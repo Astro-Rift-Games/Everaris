@@ -19,6 +19,11 @@ public sealed class AbilityDefinition : ScriptableObject
     [SerializeField]
     private float _cooldownSeconds;
 
+    [Header("Collapse (Doc 20 §5-§6)")]
+    [Tooltip("Explicit rift compatibility: when the ability's impact resolves, the dormant active collapse rifts within its reach start their cycle. It never depends on the ability's VFX.")]
+    [SerializeField]
+    private bool _activatesCollapseRifts;
+
     [Header("Display (presentation only, not validated)")]
     [SerializeField]
     private string _displayName;
@@ -38,6 +43,7 @@ public sealed class AbilityDefinition : ScriptableObject
     public AbilityResourceType Resource => _resource;
     public int Cost => _cost;
     public float CooldownSeconds => _cooldownSeconds;
+    public bool ActivatesCollapseRifts => _activatesCollapseRifts;
 
     public bool AreAttributeRequirementsSatisfiedBy(in CharacterAttributeState attributes) =>
         _attributeRequirements != null && _attributeRequirements.IsSatisfiedBy(attributes);

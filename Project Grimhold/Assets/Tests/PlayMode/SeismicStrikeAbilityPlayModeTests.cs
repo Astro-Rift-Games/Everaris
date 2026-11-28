@@ -1,9 +1,11 @@
 #if UNITY_EDITOR && UNITY_INCLUDE_TESTS
 using System;
 using System.Collections;
+using System.Collections.Generic;
 using System.Reflection;
 using Fusion;
 using NUnit.Framework;
+using UnityEditor;
 using UnityEngine;
 using UnityEngine.TestTools;
 using UnityEngine.TestTools.Utils;
@@ -21,12 +23,20 @@ namespace Tests.PlayMode.Abilities
         private const float Radius = 3f;
         private const float Damage = 5f;
         private const float KnockbackForce = 8f;
+        private const string MatchControllerPrefabPath = "Assets/Prefabs/NetworkMatchController.prefab";
+        private const float RiftEruptionDamage = 1f;
         private static readonly Vector3 Far = new Vector3(40f, 0f, 0f);
 
         private NetworkRunner _runner;
         private PlayerAbilityRuntimeSimulationDriver _driver;
         private SeismicInputDriver _input;
         private PlayerAbilityRuntimeNetworkController _avatar;
+        private CollapseHazardDirector _director;
+        private DungeonPressureController _pressure;
+        private CollapseHazardConfig _hazardConfig;
+        private RecordingDamageResolver _eruptionDamage;
+        private AbilityDefinition _riftCompatibilityOverride;
+        private bool _originalRiftCompatibility;
 
         [UnityTearDown]
         public IEnumerator TearDown()
@@ -36,6 +46,13 @@ namespace Tests.PlayMode.Abilities
                 var shutdown = _runner.Shutdown();
                 while (!shutdown.IsCompleted) yield return null;
                 Object.Destroy(_runner.gameObject);
+            }
+
+            if (_hazardConfig != null) Object.Destroy(_hazardConfig);
+            if (_riftCompatibilityOverride != null) // Restore the canonical definition shared by the catalog.
+            {
+                SetField(_riftCompatibilityOverride, "_activatesCollapseRifts", _originalRiftCompatibility);
+                _riftCompatibilityOverride = null;
             }
         }
 
@@ -265,9 +282,111 @@ namespace Tests.PlayMode.Abilities
             Assert.That(other.Health, Is.EqualTo(playerHealth), "Players are not valid enemies.");
         }
 
+        // ---- TASK-337: Golpe Sísmico activates nearby collapse rifts (Docs 20 §5-§6, 11 §14.2) ----
+
+        [UnityTest]
+        public IEnumerator Task337_Resolution_StartsTheFullWarningOfADormantActiveRiftInReachThenItErupts_LocallyOnly()
+        {
+            const float telegraphSeconds = 1f;
+            yield return Begin(rifts: new RiftField(telegraphSeconds,
+                FloorRift(0, new Vector2(2f, 0f)), FloorRift(1, new Vector2(6f, 0f))));
+            SpawnEnemy(new Vector3(1.5f, 0f, 0f));
+            AssertRift(0, CollapseRiftAuthoritativeStage.Dormant, activatable: true);
+            AssertRift(1, CollapseRiftAuthoritativeStage.Dormant, activatable: true);
+            int waveSequence = _director.WaveSequence;
+
+            yield return PressAccepted();
+            Assert.That(RiftStage(0), Is.EqualTo(CollapseRiftAuthoritativeStage.Dormant),
+                "Rifts react to the resolved impact, not to the start of the preparation.");
+
+            yield return WaitUntil(() => RiftStage(0) == CollapseRiftAuthoritativeStage.Telegraph);
+            Assert.That(_director.TryGetFloorRiftState(0, out CollapseRiftNetState telegraph), Is.True);
+            Assert.That(telegraph.PhaseEndTick - telegraph.StateStartTick,
+                Is.EqualTo(Mathf.RoundToInt(telegraphSeconds / _runner.DeltaTime)).Within(1), "The full local warning.");
+            Assert.That(RiftStage(1), Is.EqualTo(CollapseRiftAuthoritativeStage.Dormant), "A rift beyond the reach does not react.");
+            Assert.That(_director.WaveSequence, Is.EqualTo(waveSequence), "A compatible ability never raises the global wave.");
+            Assert.That((bool)_director.WaveWarningActive, Is.False);
+
+            yield return WaitUntil(() => RiftStage(0) == CollapseRiftAuthoritativeStage.Erupting);
+            Assert.That(RiftStage(1), Is.EqualTo(CollapseRiftAuthoritativeStage.Dormant));
+        }
+
+        [UnityTest]
+        public IEnumerator Task337_Resolution_LeavesOccupiedAndHarmlessRiftsInReachUntouched()
+        {
+            yield return Begin(rifts: new RiftField(telegraphSeconds: 4f,
+                FloorRift(0, new Vector2(2f, 0f)),
+                FloorRift(1, new Vector2(-2f, 0f), CollapseRiftBatch.Stage3Secondary)));
+            var enemy = SpawnEnemy(new Vector3(1.5f, 0f, 0f));
+            float enemyHealth = enemy.Health;
+            Assert.That(_director.TryActivateFloorRift(0), Is.True);
+            Assert.That(_director.TryGetFloorRiftState(0, out CollapseRiftNetState occupied), Is.True);
+            Assert.That(_director.TryGetFloorRiftState(1, out CollapseRiftNetState harmless), Is.True);
+            Assert.That(occupied.Stage, Is.EqualTo(CollapseRiftAuthoritativeStage.Telegraph));
+            Assert.That(harmless.IsActivatable, Is.False, "The secondary batch is harmless in CriticalPressure.");
+
+            yield return PressAccepted();
+            yield return WaitForCompletion();
+            yield return WaitTicks();
+
+            Assert.That(enemy.Health, Is.EqualTo(enemyHealth - Damage).Within(0.001f), "The shockwave resolved.");
+            Assert.That(_director.TryGetFloorRiftState(0, out CollapseRiftNetState occupiedAfter), Is.True);
+            Assert.That(occupiedAfter.Stage, Is.EqualTo(CollapseRiftAuthoritativeStage.Telegraph));
+            Assert.That(occupiedAfter.StateStartTick, Is.EqualTo(occupied.StateStartTick), "An occupied rift does not restart its cycle.");
+            Assert.That(occupiedAfter.PhaseEndTick, Is.EqualTo(occupied.PhaseEndTick));
+            Assert.That(_director.TryGetFloorRiftState(1, out CollapseRiftNetState harmlessAfter), Is.True);
+            Assert.That(harmlessAfter.Stage, Is.EqualTo(harmless.Stage), "A harmless rift does not react.");
+            Assert.That(harmlessAfter.IsActivatable, Is.False);
+        }
+
+        [UnityTest]
+        public IEnumerator Task337_AbilityWithoutTheRiftProperty_HurtsAndPushesButNeverActivatesRifts()
+        {
+            const float telegraphSeconds = 0.5f;
+            yield return Begin(rifts: new RiftField(telegraphSeconds, FloorRift(0, new Vector2(2f, 0f)))
+            {
+                AbilityIsRiftCompatible = false
+            });
+            var enemy = SpawnEnemy(new Vector3(1.5f, 0f, 0f));
+            float enemyHealth = enemy.Health;
+
+            yield return PressAccepted();
+            yield return WaitForCompletion();
+            yield return WaitTicks();
+
+            Assert.That(enemy.Health, Is.EqualTo(enemyHealth - Damage).Within(0.001f));
+            Assert.That(Knockback(enemy).sqrMagnitude, Is.GreaterThan(0f));
+            yield return WaitSeconds(telegraphSeconds + 0.25f);
+            AssertRift(0, CollapseRiftAuthoritativeStage.Dormant, activatable: true);
+        }
+
+        [UnityTest]
+        public IEnumerator Task337_EruptionCausedByTheAbility_KeepsTheEnvironmentalAttributionOfTask335()
+        {
+            yield return Begin(rifts: new RiftField(telegraphSeconds: 0.25f, FloorRift(0, new Vector2(2f, 0f)))
+            {
+                EruptionRadius = 3f
+            });
+            var enemy = SpawnEnemy(new Vector3(1.5f, 0f, 0f));
+
+            yield return PressAccepted();
+            yield return WaitUntil(() => RiftStage(0) == CollapseRiftAuthoritativeStage.Erupting);
+            yield return WaitTicks();
+
+            EntityId riftHazardId = CollapseHazardIdUtility.ForFloorRift(_director.Object.Id.Raw, 0);
+            List<DamageRequest> eruptionHits = _eruptionDamage.Requests.FindAll(r => r.EnvironmentalHazardId == riftHazardId);
+            Assert.That(eruptionHits.Exists(r => r.TargetId == enemy.Id), Is.True, "The eruption hit the enemy in its area.");
+            foreach (DamageRequest hit in eruptionHits)
+            {
+                Assert.That(hit.AttackerId, Is.EqualTo(default(EntityId)),
+                    "The eruption stays the direct environmental source; the caster is never its direct attacker.");
+                Assert.That(hit.Amount, Is.EqualTo(RiftEruptionDamage), "The ability adds no damage to the eruption.");
+            }
+        }
+
         // ---- Fixture ---------------------------------------------------------------------
 
-        private IEnumerator Begin(float preparationSeconds = 0.75f, float damage = Damage)
+        private IEnumerator Begin(float preparationSeconds = 0.75f, float damage = Damage, RiftField rifts = null)
         {
             var runnerObject = new GameObject("SeismicStrikeTestRunner");
             _runner = runnerObject.AddComponent<NetworkRunner>();
@@ -286,6 +405,11 @@ namespace Tests.PlayMode.Abilities
             });
             while (!start.IsCompleted) yield return null;
             Assert.That(start.Result.Ok, Is.True, start.Result.ShutdownReason.ToString());
+            if (rifts != null)
+            {
+                Assert.That(runnerObject.AddComponent<NetworkSpawnManager>().InitializeForRunner(
+                    _runner, default, default, Array.Empty<NetworkPrefabRef>(), SessionStartupContext.FreshSession, null), Is.True);
+            }
 
             Assert.That(CharacterAttributeState.TryCreate(20, 20, 20, 20, 20, 20, 0, out var attributes), Is.True);
             RaidParticipantId.TryCreate(1, out var participantId);
@@ -305,6 +429,7 @@ namespace Tests.PlayMode.Abilities
                     var catalog = (AbilityDefinitionCatalog)typeof(PlayerAbilityRuntimeNetworkController)
                         .GetField("_catalog", BindingFlags.Instance | BindingFlags.NonPublic).GetValue(runtime);
                     Assert.That(catalog.TryGet(new AbilityId("seismic_strike"), out var definition), Is.True);
+                    if (rifts != null && !rifts.AbilityIsRiftCompatible) WithoutRiftCompatibility(definition);
                     var behaviour = instance.GetComponent<SeismicStrikeAbilityBehaviour>(); // The prefab composes it; the tuning is overridden per test.
                     SetField(behaviour, "_definition", definition, typeof(AbilityExecutionBehaviour));
                     SetField(behaviour, "_radius", Radius);
@@ -317,6 +442,98 @@ namespace Tests.PlayMode.Abilities
             Assert.That(participant.TrySetCurrentAvatar(avatar), Is.True);
             _avatar = avatar.GetComponent<PlayerAbilityRuntimeNetworkController>();
             yield return WaitUntil(() => _avatar.IsInitialized);
+            if (rifts != null) yield return BeginCollapseRifts(rifts);
+        }
+
+        /// <summary>The real collapse director on the match controller, advanced to CriticalPressure.</summary>
+        private IEnumerator BeginCollapseRifts(RiftField rifts)
+        {
+            _hazardConfig = ScriptableObject.CreateInstance<CollapseHazardConfig>();
+            _hazardConfig.ConfigureForTests(
+                riftConfig: null,
+                eruptionRadius: rifts.EruptionRadius,
+                eruptionDamage: RiftEruptionDamage,
+                damageType: DamageType.Magical,
+                eruptionKnockbackForce: 0f,
+                environmentalKnockbackProtectionSeconds: 0f,
+                telegraphDurationSeconds: rifts.TelegraphSeconds,
+                eruptionDurationSeconds: 0.25f,
+                cooldownDurationSeconds: 1f,
+                globalWaveWarningSeconds: 0.25f,
+                criticalWaveRange: new Vector2(20f, 25f), // No ambient wave during a test.
+                collapseWaveRange: new Vector2(10f, 12f),
+                maxConcurrentActiveRifts: 0,
+                minSimultaneousRiftSpacing: 0f,
+                targetLayerMask: LayerMask.GetMask("Character"));
+
+            var matchPrefab = AssetDatabase.LoadAssetAtPath<NetworkObject>(MatchControllerPrefabPath);
+            Assert.That(matchPrefab, Is.Not.Null, $"Missing prefab at {MatchControllerPrefabPath}");
+            NetworkObject match = _runner.Spawn(matchPrefab, Vector3.zero, Quaternion.identity);
+            _pressure = match.GetComponent<DungeonPressureController>();
+            _director = match.GetComponent<CollapseHazardDirector>();
+            Assert.That(_pressure, Is.Not.Null);
+            Assert.That(_director, Is.Not.Null);
+            // With a match controller present, abilities only start while the raid is in progress.
+            var matchController = match.GetComponent<NetworkMatchController>();
+            yield return InSimulation(() => matchController.Phase = NetworkMatchController.MatchPhase.InProgress);
+            Assert.That(matchController.Phase, Is.EqualTo(NetworkMatchController.MatchPhase.InProgress));
+            IDamageResolver realResolver = match.GetComponent<IDamageResolver>() ??
+                                           _runner.GetComponent<IDamageResolver>() ??
+                                           Object.FindAnyObjectByType<DamageResolver>();
+            Assert.That(realResolver, Is.Not.Null, "The eruption needs the real damage pipeline.");
+            _eruptionDamage = new RecordingDamageResolver(realResolver);
+            _director.ConfigureForTests(_hazardConfig, _eruptionDamage, rifts.Placements, pressureController: _pressure);
+            yield return WaitTicks();
+
+            while (_pressure.Phase < DungeonPressurePhase.CriticalPressure) // Batch 1 active, batch 2 harmless.
+            {
+                _pressure.AdvancePhase();
+                yield return WaitTicks();
+            }
+            yield return WaitUntil(() => _director.LastAppliedPhase == DungeonPressurePhase.CriticalPressure);
+            yield return WaitUntil(() =>
+            {
+                for (int i = 0; i < _director.FloorRiftCount; i++)
+                {
+                    if (RiftStage(i) == CollapseRiftAuthoritativeStage.Spawning) return false;
+                }
+                return true;
+            });
+        }
+
+        private static CollapseRiftPlacement FloorRift(int cell, Vector2 position,
+            CollapseRiftBatch batch = CollapseRiftBatch.Stage2Initial) =>
+            new CollapseRiftPlacement(position, new Vector2Int(cell, 0), CollapseRiftSurfaceType.Floor, batch, 0f);
+
+        private CollapseRiftAuthoritativeStage RiftStage(int index)
+        {
+            Assert.That(_director.TryGetFloorRiftState(index, out CollapseRiftNetState state), Is.True);
+            return state.Stage;
+        }
+
+        private void AssertRift(int index, CollapseRiftAuthoritativeStage stage, bool activatable)
+        {
+            Assert.That(_director.TryGetFloorRiftState(index, out CollapseRiftNetState state), Is.True);
+            Assert.That(state.Stage, Is.EqualTo(stage), $"Rift {index}");
+            Assert.That(state.IsActivatable, Is.EqualTo(activatable), $"Rift {index}");
+        }
+
+        /// <summary>
+        /// The runtime only accepts the canonical catalog definition, so the flag is cleared in memory on it and
+        /// restored in TearDown. It is never saved.
+        /// </summary>
+        private void WithoutRiftCompatibility(AbilityDefinition definition)
+        {
+            _riftCompatibilityOverride = definition;
+            _originalRiftCompatibility = definition.ActivatesCollapseRifts;
+            SetField(definition, "_activatesCollapseRifts", false);
+        }
+
+        private IEnumerator PressAccepted()
+        {
+            yield return Press();
+            Assert.That(_avatar.HasActiveExecution, Is.True,
+                $"The start was not accepted: {_avatar.GetLastActivationFailure(UniversalAbilitySlot.Slot1)}");
         }
 
         private EnemyCharacter SpawnEnemy(Vector3 position)
@@ -415,6 +632,36 @@ namespace Tests.PlayMode.Abilities
         private static void SetField(object target, string name, object value, Type declaringType = null) =>
             (declaringType ?? target.GetType()).GetField(name, BindingFlags.Instance | BindingFlags.NonPublic)
                 .SetValue(target, value);
+
+        private sealed class RiftField
+        {
+            public RiftField(float telegraphSeconds, params CollapseRiftPlacement[] placements)
+            {
+                TelegraphSeconds = telegraphSeconds;
+                Placements = placements;
+            }
+
+            public float TelegraphSeconds { get; }
+            public IReadOnlyList<CollapseRiftPlacement> Placements { get; }
+            public float EruptionRadius { get; set; } = 1f;
+            public bool AbilityIsRiftCompatible { get; set; } = true;
+        }
+
+        /// <summary>Forwards to the real damage pipeline and records what the eruption asked for.</summary>
+        private sealed class RecordingDamageResolver : IDamageResolver
+        {
+            private readonly IDamageResolver _inner;
+
+            public RecordingDamageResolver(IDamageResolver inner) => _inner = inner;
+
+            public List<DamageRequest> Requests { get; } = new List<DamageRequest>();
+
+            public DamageResult Resolve(in DamageRequest request)
+            {
+                Requests.Add(request);
+                return _inner.Resolve(request);
+            }
+        }
 
         private sealed class SeismicInputDriver : NetworkRunnerCallbacksAdapter
         {

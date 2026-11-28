@@ -300,13 +300,12 @@ public sealed class CollapseHazardDirector : NetworkBehaviour, ICollapseRiftActi
 
         int telegraphTicks = SecondsToTicks(_config.TelegraphDurationSeconds, Runner.DeltaTime);
         int currentTick = Runner.Tick.Raw;
-        float radiusSq = radius * radius;
         int count = Mathf.Min(FloorRiftCount, _floorPositions.Count);
         int activated = 0;
 
         for (int i = 0; i < count; i++)
         {
-            if ((_floorPositions[i] - center).sqrMagnitude > radiusSq)
+            if (!CollapseRiftLifecycleRules.IsWithinActivationRadius(_floorPositions[i], center, radius))
             {
                 continue;
             }
