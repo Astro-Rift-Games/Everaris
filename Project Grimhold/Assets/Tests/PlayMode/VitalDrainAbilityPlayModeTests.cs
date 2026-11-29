@@ -19,9 +19,12 @@ namespace Tests.PlayMode.Abilities
         private PlayerAbilityRuntimeSimulationDriver _driver;
         private PlayerAbilityRuntimeNetworkController _avatar;
 
+        private PvpTestRoster _roster;
+
         [UnityTearDown]
         public IEnumerator TearDown()
         {
+            _roster = null;
             if (_runner == null) yield break;
             var shutdown = _runner.Shutdown();
             while (!shutdown.IsCompleted) yield return null;
@@ -29,7 +32,7 @@ namespace Tests.PlayMode.Abilities
         }
 
         [UnityTest]
-        public IEnumerator NoEnemyOrOnlyPlayer_RejectsWithoutManaSequenceOrCooldown()
+        public IEnumerator NoEnemyOrOnlyUnaffiliatedPlayer_RejectsWithoutManaSequenceOrCooldown()
         {
             yield return Begin();
             NetworkObject spawnedAvatar = _runner.Spawn(LoadPrefab("fea3a7b256f965a4eb9b965832939741"), Vector3.right);
@@ -42,6 +45,45 @@ namespace Tests.PlayMode.Abilities
             _avatar.TryGetExecutionSnapshot(UniversalAbilitySlot.Slot1, out var snapshot);
             Assert.That(snapshot.Sequence, Is.Zero);
             Assert.That(snapshot.Cooldown.IsRunning, Is.False);
+        }
+
+        // ---- TASK-324: "Jugadores enemigos y enemigos PvE contribuyen al cálculo." (Doc 11 §14.9) ----
+
+        [UnityTest]
+        public IEnumerator Task324_ConfirmedRival_IsDrainedAndHealsTheCasterFromActualDamage()
+        {
+            yield return Begin(pvp: true);
+            var caster = _avatar.GetComponent<PlayerCharacter>();
+            var rival = SpawnRosterPlayer(PvpTestRoster.Rival, Vector3.right);
+            float rivalHealth = rival.Health;
+            float beforeHealth = 0f;
+            yield return InSimulation(() =>
+            {
+                caster.ApplyDamage(new DamageRequest(default, caster.Id, 20f, DamageType.TrueDamage,
+                    Vector2.zero, Vector2.zero, _runner.Tick.Raw));
+                beforeHealth = caster.Health;
+                Assert.That(_avatar.SandboxCast(UniversalAbilitySlot.Slot1), Is.EqualTo(AbilityActivationFailure.None),
+                    "A confirmed rival alone is a valid start target.");
+            });
+            yield return WaitUntil(() => !_avatar.HasActiveExecution);
+            float damage = rivalHealth - rival.Health;
+            Assert.That(damage, Is.GreaterThan(0f));
+            Assert.That(caster.Health, Is.EqualTo(beforeHealth + damage * 0.5f).Within(0.001f));
+        }
+
+        [UnityTest]
+        public IEnumerator Task324_OnlyATeammate_RejectsEvenWithFriendlyFireEnabled()
+        {
+            yield return Begin(pvp: true);
+            var teammate = SpawnRosterPlayer(PvpTestRoster.Teammate, Vector3.right);
+            teammate.GetComponent<DamageResolver>().FriendlyFireEnabled = () => true;
+            _avatar.GetComponent<DamageResolver>().FriendlyFireEnabled = () => true;
+            float health = teammate.Health;
+            float mana = Mana();
+            yield return InSimulation(() => Assert.That(_avatar.SandboxCast(UniversalAbilitySlot.Slot1),
+                Is.EqualTo(AbilityActivationFailure.BehaviourRejected)));
+            Assert.That(Mana(), Is.EqualTo(mana));
+            Assert.That(teammate.Health, Is.EqualTo(health));
         }
 
         [UnityTest]
@@ -126,7 +168,7 @@ namespace Tests.PlayMode.Abilities
             Assert.That(_avatar.IsOnCooldown(UniversalAbilitySlot.Slot1), Is.True);
         }
 
-        private IEnumerator Begin()
+        private IEnumerator Begin(bool pvp = false)
         {
             var owner = new GameObject("VitalDrainTestRunner");
             _runner = owner.AddComponent<NetworkRunner>();
@@ -142,8 +184,10 @@ namespace Tests.PlayMode.Abilities
             });
             while (!start.IsCompleted) yield return null;
             Assert.That(start.Result.Ok, Is.True);
+            if (pvp) _roster = PvpTestRoster.Install(_runner);
             Assert.That(CharacterAttributeState.TryCreate(20, 20, 20, 20, 20, 20, 0, out var attributes), Is.True);
             RaidParticipantId.TryCreate(1, out var id);
+            if (_roster != null) id = _roster.ParticipantId(PvpTestRoster.Caster);
             var participant = _runner.Spawn(LoadPrefab("c39d451563bae6e43934008a0dadc6d6"),
                 onBeforeSpawned: (_, instance) => instance.GetComponent<NetworkRaidParticipant>().Initialize(
                     "ability-drain", id, attributes, ExperienceCurve.InitialLevel, 0, "ability-test",
@@ -173,6 +217,14 @@ namespace Tests.PlayMode.Abilities
             Assert.That(participant.TrySetCurrentAvatar(avatar), Is.True);
             _avatar = avatar.GetComponent<PlayerAbilityRuntimeNetworkController>();
             yield return WaitUntil(() => _avatar.IsInitialized && _avatar.GetComponent<PlayerManaNetworkController>().IsInitialized);
+        }
+
+        private PlayerCharacter SpawnRosterPlayer(int rosterIndex, Vector3 position)
+        {
+            var player = _roster.SpawnLinkedAvatar(_runner, LoadPrefab("c39d451563bae6e43934008a0dadc6d6"),
+                LoadPrefab("fea3a7b256f965a4eb9b965832939741"), rosterIndex, position);
+            ExtractionProgressTestAssertions.AssertRegistered(_runner, player.Object);
+            return player;
         }
 
         private EnemyCharacter SpawnEnemy(Vector3 position)

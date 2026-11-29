@@ -143,7 +143,7 @@ namespace Tests.PlayMode.Abilities
             yield return WaitTicks();
             yield return WaitTicks();
 
-            Assert.That(foreignTriggered, Is.Empty, "A player is never a valid enemy.");
+            Assert.That(foreignTriggered, Is.Empty, "A player is never a valid trap target without a confirmed rival caster.");
             Assert.That(selfTriggered, Is.Empty, "The caster never triggers its own trap.");
             Assert.That(byForeignCaster.IsTriggered, Is.False);
             Assert.That(bySelfCaster.IsTriggered, Is.False);

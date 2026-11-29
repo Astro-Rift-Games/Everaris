@@ -6,6 +6,7 @@ using UnityEngine;
 public static class CollapseHazardIdUtility
 {
     private const uint NegativeHazardDomainBit = 0x80000000u;
+    private const uint RockfallDomainBit = 0x20000000u;
 
     /// <summary>
     /// Derives a stable, deterministic, non-zero negative <see cref="EntityId"/> for a floor rift index
@@ -16,6 +17,18 @@ public static class CollapseHazardIdUtility
         uint safeIndex = (uint)(riftIndex & 0x0FFF);
         uint directorBits = (directorNetworkIdRaw & 0x7FFFu) << 12;
         uint packed = NegativeHazardDomainBit | 0x40000000u | directorBits | safeIndex;
+        return new EntityId(unchecked((int)packed));
+    }
+
+    /// <summary>
+    /// Derives a stable, deterministic, non-zero negative <see cref="EntityId"/> for a rockfall slot under a director
+    /// network object id. Uses its own domain bit so it never collides with <see cref="ForFloorRift"/> ids or live entity IDs.
+    /// </summary>
+    public static EntityId ForRockfall(uint directorNetworkIdRaw, int slot)
+    {
+        uint safeSlot = (uint)(slot & 0x0FFF);
+        uint directorBits = (directorNetworkIdRaw & 0x7FFFu) << 12;
+        uint packed = NegativeHazardDomainBit | RockfallDomainBit | directorBits | safeSlot;
         return new EntityId(unchecked((int)packed));
     }
 

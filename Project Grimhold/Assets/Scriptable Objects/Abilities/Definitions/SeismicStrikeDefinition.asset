@@ -20,6 +20,7 @@ MonoBehaviour:
   _resource: 1
   _cost: 25
   _cooldownSeconds: 10
+  _activatesCollapseRifts: 1
   _displayName: Seismic Strike
   _description: After a brief preparation, sends out a shockwave around the caster
     that damages enemies in the area and knocks them back.

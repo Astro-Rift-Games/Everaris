@@ -2,7 +2,8 @@ using Fusion;
 using UnityEngine;
 
 /// <summary>
-/// PvE Arcane Projectile: prepare using the accepted facing, then spawn an independent shared projectile once.
+/// Arcane Projectile: prepare using the accepted facing, then spawn an independent shared projectile once. It is
+/// enemy-only: creatures and confirmed rival players stop it; teammates and unresolved players never do (Doc 11 §14.5).
 /// Payment, deadlines and interruption belong to the runtime; flight belongs to NetworkProjectile.
 /// </summary>
 [DisallowMultipleComponent]

@@ -123,8 +123,26 @@ public sealed class PurificationAbilityBehaviour : AbilityExecutionBehaviour
         for (int i = 0; i < _allies.Count; i++)
         {
             if (!TryGetValidEffect(_allies[i], out PurificationNetworkEffect effect)) continue;
-            effect.TryApply(_protectionSeconds);
+            ApplyPurification(context.Character, _allies[i], effect, _protectionSeconds, context.Runner.Tick.Raw);
         }
+    }
+
+    /// <summary>
+    /// Shared resolution path: only a purification that removed a purifiable state from another avatar is
+    /// effective support. A protection-only grant or self-purification records nothing.
+    /// </summary>
+    internal static bool ApplyPurification(PlayerCharacter caster, PlayerCharacter ally, PurificationNetworkEffect effect,
+        float protectionSeconds, int tick)
+    {
+        bool removedState = effect.HasPurifiableState;
+        if (!effect.TryApply(protectionSeconds)) return false;
+        if (removedState && ally != caster &&
+            PlayerPvpCombatCreditNetworkController.TryResolveSourceParticipant(caster, out var participant) &&
+            ally.TryGetComponent(out PlayerPvpCombatCreditNetworkController credit))
+        {
+            credit.RecordSupportReceived(participant.RaidParticipantId, tick, CombatContributionKind.Purification);
+        }
+        return true;
     }
 
 #if UNITY_EDITOR

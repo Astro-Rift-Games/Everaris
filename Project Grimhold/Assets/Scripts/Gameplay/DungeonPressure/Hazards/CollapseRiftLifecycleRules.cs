@@ -68,6 +68,10 @@ public static class CollapseRiftLifecycleRules
         }
     }
 
+    /// <summary>Whether a rift lies within a local activation reach; the edge is inclusive (Doc 20 §5-§6).</summary>
+    public static bool IsWithinActivationRadius(Vector2 riftPosition, Vector2 center, float radius) =>
+        radius > 0f && (riftPosition - center).sqrMagnitude <= radius * radius;
+
     public static bool TryActivate(
         ref CollapseRiftNetState state,
         int currentTick,

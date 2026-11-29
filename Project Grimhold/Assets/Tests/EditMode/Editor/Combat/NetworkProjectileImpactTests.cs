@@ -94,7 +94,7 @@ namespace Tests.EditMode.Combat
         }
 
         [Test]
-        public void EnemyOnlyMode_IgnoresAnotherPlayersDamageCollider()
+        public void EnemyOnlyMode_IgnoresACharacterThatIsNeitherACreatureNorAConfirmedRivalPlayer()
         {
             NetworkProjectile projectile = CreateRegisteredTarget(false, out Collider2D collider);
 
@@ -191,12 +191,13 @@ namespace Tests.EditMode.Combat
         {
             MethodInfo method = typeof(NetworkProjectile).GetMethod("TryGetImpact",
                 BindingFlags.Instance | BindingFlags.NonPublic, null,
-                new[] { typeof(Collider2D), typeof(EntityId), typeof(bool), typeof(EntityId).MakeByRefType() }, null);
+                new[] { typeof(Collider2D), typeof(EntityId), typeof(ProjectileContactShooter), typeof(bool),
+                    typeof(EntityId).MakeByRefType() }, null);
             Assert.That(method, Is.Not.Null,
-                "TASK202 requires a deterministic TryGetImpact(Collider2D, EntityId, bool enemyOnly, out EntityId) seam.");
-            object[] arguments = { collider, ownerId, enemyOnly, default(EntityId) };
+                "TASK202/TASK-324 require a deterministic TryGetImpact(Collider2D, EntityId, ProjectileContactShooter, bool enemyOnly, out EntityId) seam.");
+            object[] arguments = { collider, ownerId, default(ProjectileContactShooter), enemyOnly, default(EntityId) };
             bool result = (bool)method.Invoke(projectile, arguments);
-            targetId = (EntityId)arguments[3];
+            targetId = (EntityId)arguments[4];
             return result;
         }
 

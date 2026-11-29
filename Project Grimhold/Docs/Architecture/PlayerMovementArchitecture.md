@@ -164,9 +164,9 @@ Estos elementos se consideran puntos de extensión, no requisitos de la primera 
 
 Hechos verificados en el proyecto:
 
-- Unity: `6000.5.1f1`, según `ProjectSettings/ProjectVersion.txt`.
+- Unity: `6000.6.8f1`, según `ProjectSettings/ProjectVersion.txt`.
 - Photon Fusion: `2.1.1 Stable 2177`, según `Assets/Photon/Fusion/build_info.txt`.
-- Unity Input System: `1.19.0`, según `Packages/manifest.json`.
+- Unity Input System: `1.20.1`, según `Packages/manifest.json`.
 - `NetworkProjectConfig.fusion` se encuentra en `Assets/Photon/Fusion/Resources/NetworkProjectConfig.fusion`.
 - `PhysicsForecast` está deshabilitado.
 - Lag Compensation está deshabilitado.

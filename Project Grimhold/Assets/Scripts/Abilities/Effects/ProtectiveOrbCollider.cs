@@ -42,9 +42,9 @@ public sealed class ProtectiveOrbCollider : MonoBehaviour
     public bool TryConsumeEnemyImpact(EntityId attackerId) =>
         IsActive && _effect.TryConsumeEnemyImpact(SlotIndex, attackerId);
 
-    public bool CanInterceptEnemyProjectileImpact(EntityId attackerId, bool sourceWasPvEEnemy) =>
-        IsActive && _effect.CanConsumeEnemyProjectileImpact(SlotIndex, attackerId, sourceWasPvEEnemy);
+    public bool CanInterceptEnemyProjectileImpact(EntityId attackerId, ProjectileContactShooter shooter) =>
+        IsActive && _effect.CanConsumeEnemyProjectileImpact(SlotIndex, attackerId, shooter);
 
-    public bool TryConsumeEnemyProjectileImpact(EntityId attackerId, bool sourceWasPvEEnemy) =>
-        IsActive && _effect.TryConsumeEnemyProjectileImpact(SlotIndex, attackerId, sourceWasPvEEnemy);
+    public bool TryConsumeEnemyProjectileImpact(EntityId attackerId, ProjectileContactShooter shooter) =>
+        IsActive && _effect.TryConsumeEnemyProjectileImpact(SlotIndex, attackerId, shooter);
 }

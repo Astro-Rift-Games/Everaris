@@ -23,6 +23,15 @@ public sealed class CollapseRiftPresenter : MonoBehaviour
     [Min(0f)]
     [SerializeField] private float _wallFrameIntervalOverrideSeconds = 0f;
 
+    [Header("Rockfall Presentation (TASK-338)")]
+    [Tooltip("Camera shake intensity (0-1) requested when a harmful rockfall visibly lands. 0 disables it.")]
+    [Min(0f)]
+    [SerializeField] private float _rockfallImpactShakeIntensity = 0.1f;
+
+    [Tooltip("Duration in seconds of the rockfall impact camera shake.")]
+    [Min(0f)]
+    [SerializeField] private float _rockfallImpactShakeDuration = 0.25f;
+
     [Header("Offline / Editor Preview")]
     [SerializeField] private int _fallbackSeed = 1337;
 
@@ -32,6 +41,9 @@ public sealed class CollapseRiftPresenter : MonoBehaviour
     private readonly List<CollapseRiftPlacement> _wallPlacementsBuffer = new();
 
     private Transform _riftsRoot;
+    private Transform _rockfallsRoot;
+    private CollapseRockfallVisualPool _rockfallVisuals;
+    private bool _hasSyncedRockfalls;
     private ICollapseSurfaceGrid _customGrid;
     private DungeonPressurePhase _lastPhase = DungeonPressurePhase.Normal;
     private bool _hasResolvedInitialPhase;
@@ -49,6 +61,7 @@ public sealed class CollapseRiftPresenter : MonoBehaviour
         : (_config != null ? _config.WallFrameIntervalSeconds : 0.15f);
     public IReadOnlyList<CollapseFloorRiftVisual> FloorRifts => _floorRifts;
     public IReadOnlyList<CollapseWallRiftVisual> WallRifts => _wallRifts;
+    public CollapseRockfallVisualPool RockfallVisuals => _rockfallVisuals;
 
     private void OnEnable()
     {
@@ -244,6 +257,68 @@ public sealed class CollapseRiftPresenter : MonoBehaviour
                 _wallRifts[i].TickVisual(deltaTime);
             }
         }
+
+        SyncRockfallsFromAuthority();
+    }
+
+    /// <summary>
+    /// Mirrors the authoritative rockfall slots (TASK-338) on every peer. Progress derives from replicated ticks, so late
+    /// joiners and Host Migration peers show the right warning progress; the first sync suppresses impact effects.
+    /// Read-only with respect to gameplay state.
+    /// </summary>
+    private void SyncRockfallsFromAuthority()
+    {
+        if (_hazardDirector == null ||
+            !_hazardDirector.HasReadableState ||
+            _hazardDirector.Config == null ||
+            _hazardDirector.Runner == null)
+        {
+            _rockfallVisuals?.HideAll();
+            _hasSyncedRockfalls = false;
+            return;
+        }
+
+        float radius = _hazardDirector.Config.RockfallRadius;
+        int currentTick = _hazardDirector.Runner.Tick.Raw;
+        bool suppressEffects = !_hasSyncedRockfalls;
+
+        for (int slot = 0; slot < CollapseRockfallRules.MaxRockfalls; slot++)
+        {
+            if (_hazardDirector.TryGetRockfallState(slot, out CollapseRockfallNetState state))
+            {
+                ApplyRockfallState(slot, in state, currentTick, radius, suppressEffects);
+            }
+        }
+
+        _hasSyncedRockfalls = true;
+    }
+
+    /// <summary>Applies one authoritative rockfall slot to its pooled visual; returns true when it visibly lands live.</summary>
+    public bool ApplyRockfallState(int slot, in CollapseRockfallNetState state, int currentTick, float radius, bool suppressEffects)
+    {
+        if (_config == null)
+        {
+            return false;
+        }
+
+        if (_rockfallVisuals == null)
+        {
+            if (!CollapseRockfallPresentationRules.IsVisible(state.Stage))
+            {
+                return false;
+            }
+
+            EnsureRockfallsRoot();
+            _rockfallVisuals = new CollapseRockfallVisualPool(_rockfallsRoot, _config);
+        }
+
+        bool landedLive = _rockfallVisuals.Apply(slot, in state, currentTick, radius, suppressEffects);
+        if (landedLive && _rockfallImpactShakeIntensity > 0f && Application.isPlaying)
+        {
+            CameraShakeController.Instance?.RequestShake(_rockfallImpactShakeIntensity, _rockfallImpactShakeDuration);
+        }
+
+        return landedLive;
     }
 
     private void SyncFloorRiftsFromAuthority()
@@ -501,8 +576,51 @@ public sealed class CollapseRiftPresenter : MonoBehaviour
         _riftsRoot = go.transform;
     }
 
+    private void EnsureRockfallsRoot()
+    {
+        if (_rockfallsRoot != null)
+        {
+            return;
+        }
+
+        var go = new GameObject("CollapseRockfallsRoot");
+        go.transform.SetParent(transform, false);
+        go.transform.localPosition = Vector3.zero;
+        if (!Application.isPlaying)
+        {
+            go.hideFlags = HideFlags.DontSave;
+        }
+        _rockfallsRoot = go.transform;
+    }
+
+    private void ClearRockfallVisuals()
+    {
+        _rockfallVisuals?.Dispose();
+        _rockfallVisuals = null;
+        _hasSyncedRockfalls = false;
+
+        if (_rockfallsRoot == null)
+        {
+            return;
+        }
+
+        GameObject oldRoot = _rockfallsRoot.gameObject;
+        _rockfallsRoot = null;
+        oldRoot.name = "CollapseRockfallsRoot_Disposing";
+        oldRoot.SetActive(false);
+        if (Application.isPlaying)
+        {
+            Destroy(oldRoot);
+        }
+        else
+        {
+            DestroyImmediate(oldRoot);
+        }
+    }
+
     private void ClearSpawnedRifts()
     {
+        ClearRockfallVisuals();
         _floorRifts.Clear();
         _wallRifts.Clear();
 

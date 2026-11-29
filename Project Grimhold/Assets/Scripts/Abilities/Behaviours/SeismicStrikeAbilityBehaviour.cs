@@ -7,6 +7,8 @@ using UnityEngine;
 /// at resolution. Every valid enemy inside the radius at that moment is damaged and pushed radially away from
 /// the caster, all in the same tick. Targets are determined again at resolution; the start only requires one.
 /// The preparation is interruptible and has no lasting state, so there is nothing to release on stop.
+/// When its definition is rift-compatible, the resolved shockwave also activates the collapse rifts within its
+/// radius (Doc 20 §5-§6, TASK-337); the resulting eruption deals only its own environmental damage.
 /// Knockback immunity and Stun are deliberately not applied: neither system exists yet.
 /// </summary>
 [DisallowMultipleComponent]
@@ -109,7 +111,8 @@ public sealed class SeismicStrikeAbilityBehaviour : AbilityExecutionBehaviour
 
     /// <summary>
     /// Rebuilds the targets around the caster's current position and affects each one, in the deterministic
-    /// order the finder returns them (distance, then EntityId), within this same tick.
+    /// order the finder returns them (distance, then EntityId), within this same tick. The shockwave reaches the
+    /// collapse rifts in its radius whether or not an enemy is still there.
     /// </summary>
     private void Resolve(in AbilityExecutionContext context)
     {
@@ -120,6 +123,9 @@ public sealed class SeismicStrikeAbilityBehaviour : AbilityExecutionBehaviour
         }
 
         Vector2 center = context.Character.transform.position;
+        // Only the State Authority director accepts it; a predicting peer's sink activates nothing.
+        _registry.TryGetCollapseRiftActivationSink(out ICollapseRiftActivationSink riftSink);
+        AbilityCollapseRiftActivation.TryActivate(Definition, riftSink, center, _radius);
         EntityId casterId = context.Character.Id;
         int tick = context.Runner.Tick.Raw;
         for (int i = 0; i < _targets.Count; i++)
