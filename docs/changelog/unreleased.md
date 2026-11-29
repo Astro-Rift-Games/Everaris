@@ -4,32 +4,1061 @@
 
 Release: Unreleased
 
-438 original commits; 438 canonical entries.
+453 original commits; 453 canonical entries.
 
 ## Canonical classification
 
-155 features; 139 bug fixes; 4 refactoring; 1 architecture & infrastructure; 71 documentation; 26 tests; 18 maintenance; 24 other changes
+165 features; 139 bug fixes; 4 refactoring; 1 architecture & infrastructure; 75 documentation; 27 tests; 18 maintenance; 24 other changes
 
 | System | Features | Fixes | Refactors / perf | Infrastructure | Secondary | Reverts / other |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: |
-| Abilities | 19 | 15 | 1 | 0 | 10 | 1 |
-| Art & Animation | 34 | 15 | 3 | 0 | 11 | 8 |
+| Abilities | 26 | 15 | 1 | 0 | 12 | 1 |
+| Art & Animation | 35 | 15 | 3 | 0 | 11 | 8 |
 | Audio | 9 | 2 | 0 | 0 | 2 | 1 |
-| Build & Tooling | 108 | 90 | 4 | 1 | 32 | 7 |
-| Combat | 61 | 29 | 2 | 0 | 19 | 2 |
-| Documentation | 48 | 49 | 0 | 0 | 22 | 2 |
-| Extraction | 23 | 29 | 2 | 0 | 10 | 5 |
+| Build & Tooling | 114 | 90 | 4 | 1 | 32 | 7 |
+| Combat | 68 | 29 | 2 | 0 | 21 | 2 |
+| Documentation | 51 | 49 | 0 | 0 | 23 | 2 |
+| Extraction | 23 | 29 | 2 | 0 | 11 | 5 |
 | Input | 2 | 1 | 0 | 0 | 1 | 1 |
 | Inventory & Loot | 89 | 72 | 4 | 1 | 29 | 5 |
 | Movement | 9 | 7 | 0 | 0 | 3 | 1 |
-| Networking & Sessions | 49 | 53 | 0 | 0 | 19 | 2 |
+| Networking & Sessions | 51 | 53 | 0 | 0 | 20 | 2 |
 | Persistence & Backend | 57 | 66 | 2 | 1 | 25 | 4 |
-| Tests | 141 | 129 | 4 | 1 | 42 | 4 |
+| Tests | 150 | 129 | 4 | 1 | 44 | 4 |
 | UI | 47 | 33 | 2 | 0 | 20 | 6 |
-| Unassigned | 1 | 3 | 0 | 0 | 31 | 2 |
-| World & Visibility | 43 | 22 | 1 | 0 | 7 | 13 |
+| Unassigned | 1 | 3 | 0 | 0 | 32 | 2 |
+| World & Visibility | 48 | 22 | 1 | 0 | 7 | 13 |
 
 ## Original commit records
+
+### bfe52fe0e03d66521333a5ced6582a5011f03033
+
+[bfe52fe0e03d66521333a5ced6582a5011f03033](https://github.com/Astro-Rift-Games/ProjectGrimhold/commit/bfe52fe0e03d66521333a5ced6582a5011f03033)
+
+Date: 2026-11-29T01:45:44-03:00 · Classification: Documentation (explicit) · Systems: Unassigned
+
+Flags: secondary
+
+#### Original subject
+
+```text
+docs(odd): record TASK-323 commit in the tracker
+```
+
+#### Original body
+
+```text
+
+```
+
+#### Changed paths
+
+```text
+odd/tasks/task-323-cc-debuff-purification-assists.md
+```
+
+#### Classification evidence
+
+- type → Documentation: docs
+
+#### Diagnostics
+
+- **unassigned-system:** No recognized exact path/scope token or bounded system term. Inspect the listed paths before assigning a system.
+
+### e87017435436136d4c7d005e6148b5973f927cdd
+
+[e87017435436136d4c7d005e6148b5973f927cdd](https://github.com/Astro-Rift-Games/ProjectGrimhold/commit/e87017435436136d4c7d005e6148b5973f927cdd)
+
+Date: 2026-11-29T01:45:36-03:00 · Classification: Features (explicit) · Systems: Combat, Abilities, Build & Tooling, Documentation, Tests
+
+Flags: primary or unclassified
+
+#### Original subject
+
+```text
+feat(combat): grant PvP assists for crowd control and Purification
+```
+
+#### Original body
+
+```text
+Doc 19 section 6.1 counts applied crowd control, effective debuffs and
+effective ally support toward PvP Assist, but only damage, healing and
+Empower were recorded. An accepted player Stun (Embestida) or trap
+Immobilization now records a CrowdControl contribution for the caster
+on the target, and a Purification that removed a purifiable state from
+another ally records Purification support on that ally. Assist
+resolution already uses every in-window contributor and supporter, so
+the same window applies to the new kinds.
+
+Reviewers should verify:
+- CombatContributionKind adds CrowdControl, Debuff and Purification;
+  Debuff is reserved, no MVP player debuff emits it yet.
+- Contribution and support-received kinds are packed 3 bits per
+  participant slot in a [Networked] long (16 x 3 = 48 bits); both stay
+  networked, so CopyStateFrom keeps restoring them.
+- Refused applications (Purification protection, Downed, invalid
+  duration), protection-only grants and self-purification record
+  nothing; an accepted reapplication records again with its own tick.
+- RecordSupportReceived takes the kind (default Healing) and rejects
+  None.
+
+Tests:
+- CombatContributionKindPackingTests (EditMode): every kind round-trips
+  in every slot without disturbing neighbours.
+- PvpCombatCreditPlayModeTests T323_*: Stun assist, refused Stun,
+  outside window, reapplication tick, Purification assist,
+  protection-only and self-purification.
+- PlayerImmobilizationPlayModeTests: trap immobilization records the
+  caster's CrowdControl contribution on the trigger tick.
+
+Docs: DownedAndReviveArchitecture section 11 and the
+AbilitySystemArchitecture deferred list; ODD tracker for TASK-323.
+
+Refs: TASK-323
+Player-Improved: Stunning, trapping or purifying during a fight now earns you an assist when a teammate takes the enemy down.
+```
+
+#### Changed paths
+
+```text
+Project Grimhold/Assets/Scripts/Abilities/Behaviours/ChargeAbilityBehaviour.cs
+Project Grimhold/Assets/Scripts/Abilities/Behaviours/PurificationAbilityBehaviour.cs
+Project Grimhold/Assets/Scripts/Abilities/Traps/NetworkTrap.cs
+Project Grimhold/Assets/Scripts/Combat/CombatContributionKind.cs
+Project Grimhold/Assets/Scripts/Combat/CombatContributionTracker.cs
+Project Grimhold/Assets/Scripts/Player/PlayerPvpCombatCreditNetworkController.cs
+Project Grimhold/Assets/Tests/EditMode/Editor/Combat/CombatContributionKindPackingTests.cs
+Project Grimhold/Assets/Tests/EditMode/Editor/Combat/CombatContributionKindPackingTests.cs.meta
+Project Grimhold/Assets/Tests/PlayMode/PlayerImmobilizationPlayModeTests.cs
+Project Grimhold/Assets/Tests/PlayMode/PvpCombatCreditPlayModeTests.cs
+Project Grimhold/Docs/Architecture/AbilitySystemArchitecture.md
+Project Grimhold/Docs/Architecture/DownedAndReviveArchitecture.md
+odd/tasks/task-323-cc-debuff-purification-assists.md
+```
+
+#### Classification evidence
+
+- type → Features: feat
+- path → Combat: Project Grimhold/Assets/Scripts/Combat/CombatContributionKind.cs
+- path → Combat: Project Grimhold/Assets/Scripts/Combat/CombatContributionTracker.cs
+- path → Combat: Project Grimhold/Assets/Scripts/Player/PlayerPvpCombatCreditNetworkController.cs
+- path → Combat: Project Grimhold/Assets/Tests/EditMode/Editor/Combat/CombatContributionKindPackingTests.cs
+- path → Combat: Project Grimhold/Assets/Tests/EditMode/Editor/Combat/CombatContributionKindPackingTests.cs.meta
+- path → Combat: Project Grimhold/Assets/Tests/PlayMode/PvpCombatCreditPlayModeTests.cs
+- scope → Combat: combat
+- message-term → Combat: combat
+- path → Abilities: Project Grimhold/Assets/Scripts/Abilities/Behaviours/ChargeAbilityBehaviour.cs
+- path → Abilities: Project Grimhold/Assets/Scripts/Abilities/Behaviours/PurificationAbilityBehaviour.cs
+- path → Abilities: Project Grimhold/Assets/Scripts/Abilities/Traps/NetworkTrap.cs
+- path → Abilities: Project Grimhold/Docs/Architecture/AbilitySystemArchitecture.md
+- path → Build &amp; Tooling: Project Grimhold/Assets/Tests/EditMode/Editor/Combat/CombatContributionKindPackingTests.cs
+- path → Build &amp; Tooling: Project Grimhold/Assets/Tests/EditMode/Editor/Combat/CombatContributionKindPackingTests.cs.meta
+- path → Documentation: Project Grimhold/Docs/Architecture/AbilitySystemArchitecture.md
+- path → Documentation: Project Grimhold/Docs/Architecture/DownedAndReviveArchitecture.md
+- path → Tests: Project Grimhold/Assets/Tests/EditMode/Editor/Combat/CombatContributionKindPackingTests.cs
+- path → Tests: Project Grimhold/Assets/Tests/EditMode/Editor/Combat/CombatContributionKindPackingTests.cs.meta
+- path → Tests: Project Grimhold/Assets/Tests/PlayMode/PlayerImmobilizationPlayModeTests.cs
+- path → Tests: Project Grimhold/Assets/Tests/PlayMode/PvpCombatCreditPlayModeTests.cs
+- message-term → Tests: Tests
+
+#### Diagnostics
+
+- No classification ambiguity detected.
+
+### 77a145c9b3a236a21f90d23acaf4c6f9a56f1304
+
+[77a145c9b3a236a21f90d23acaf4c6f9a56f1304](https://github.com/Astro-Rift-Games/ProjectGrimhold/commit/77a145c9b3a236a21f90d23acaf4c6f9a56f1304)
+
+Date: 2026-11-29T01:19:20-03:00 · Classification: Documentation (explicit) · Systems: Abilities
+
+Flags: secondary
+
+#### Original subject
+
+```text
+docs(odd): record TASK-324 commits in the tracker
+```
+
+#### Original body
+
+```text
+
+```
+
+#### Changed paths
+
+```text
+odd/tasks/task-324-pvp-enemy-abilities.md
+```
+
+#### Classification evidence
+
+- type → Documentation: docs
+- path → Abilities: odd/tasks/task-324-pvp-enemy-abilities.md
+
+#### Diagnostics
+
+- No classification ambiguity detected.
+
+### 8ec5307e5ec8c74c7fafb39189a873333695fad7
+
+[8ec5307e5ec8c74c7fafb39189a873333695fad7](https://github.com/Astro-Rift-Games/ProjectGrimhold/commit/8ec5307e5ec8c74c7fafb39189a873333695fad7)
+
+Date: 2026-11-29T01:19:11-03:00 · Classification: Documentation (explicit) · Systems: Combat, Abilities, Networking & Sessions, Documentation
+
+Flags: secondary
+
+#### Original subject
+
+```text
+docs(abilities): document PvP rival targeting for enemy abilities
+```
+
+#### Original body
+
+```text
+Architecture now describes the TASK-324 contract: confirmed rival
+players are valid enemies for Embestida, Golpe Sismico, Trampa,
+Proyectil Arcano, Orbes Protectores and Drenaje Vital (fail-closed
+affiliation, Downed included, never teammates or the caster); the
+Trampa player DoT and its Host Migration remap/cancel; Embestida as
+the production player Stun source; the bounded Arcane flight from
+FIX-81. Adds the TASK-324 ODD tracker.
+```
+
+#### Changed paths
+
+```text
+Project Grimhold/Docs/Architecture/AbilitySystemArchitecture.md
+Project Grimhold/Docs/Architecture/HostMigrationRecoveryArchitecture.md
+Project Grimhold/Docs/Architecture/PlayerCombatArchitecture.md
+odd/tasks/task-324-pvp-enemy-abilities.md
+```
+
+#### Classification evidence
+
+- type → Documentation: docs
+- path → Combat: Project Grimhold/Docs/Architecture/PlayerCombatArchitecture.md
+- path → Abilities: Project Grimhold/Docs/Architecture/AbilitySystemArchitecture.md
+- path → Abilities: odd/tasks/task-324-pvp-enemy-abilities.md
+- scope → Abilities: abilities
+- message-term → Abilities: abilities
+- message-term → Networking &amp; Sessions: Host Migration
+- path → Documentation: Project Grimhold/Docs/Architecture/AbilitySystemArchitecture.md
+- path → Documentation: Project Grimhold/Docs/Architecture/HostMigrationRecoveryArchitecture.md
+- path → Documentation: Project Grimhold/Docs/Architecture/PlayerCombatArchitecture.md
+
+#### Diagnostics
+
+- No classification ambiguity detected.
+
+### 6a2843ebedaba364863fdf10544686b665ffc01b
+
+[6a2843ebedaba364863fdf10544686b665ffc01b](https://github.com/Astro-Rift-Games/ProjectGrimhold/commit/6a2843ebedaba364863fdf10544686b665ffc01b)
+
+Date: 2026-11-29T01:19:11-03:00 · Classification: Tests (explicit) · Systems: Combat, Extraction, Tests
+
+Flags: secondary
+
+#### Original subject
+
+```text
+test(combat): align stale PvP credit and projectile fixtures
+```
+
+#### Original body
+
+```text
+These PlayMode tests already failed before TASK-324. None needed a
+production change:
+
+- WeaponProjectile_RoundTripsTagThroughNetworkStateAndRealDamageResolution
+  and FatalDamage_AwardsConfiguredMeleeRangedAndPlayerRewardsOnlyOnce
+  spawned players without a team roster; since FIX-79 an unresolved
+  player pair is treated as allies and Friendly Fire blocked the hit.
+  They now use a two-team launch.
+- UnresolvedAffiliation_FailsClosedForLastHit and
+  UnresolvedOriginalSource_CannotReceiveLastHit assert the current
+  fail-protective contract (FriendlyFireBlocked, no contributor, no
+  Last Hitter or XP) plus a resolved control case.
+- T06_02_HazardKeepsDamagingAfterPushEnds reports hazard presence on
+  every tick, as the one-tick grace contract requires.
+```
+
+#### Changed paths
+
+```text
+Project Grimhold/Assets/Tests/PlayMode/ExtractionProgressPlayModeTests.cs
+Project Grimhold/Assets/Tests/PlayMode/PlayerCombatNetworkControllerPlayModeTests.cs
+Project Grimhold/Assets/Tests/PlayMode/PvpCombatCreditPlayModeTests.cs
+```
+
+#### Classification evidence
+
+- type → Tests: test
+- path → Combat: Project Grimhold/Assets/Tests/PlayMode/PlayerCombatNetworkControllerPlayModeTests.cs
+- path → Combat: Project Grimhold/Assets/Tests/PlayMode/PvpCombatCreditPlayModeTests.cs
+- scope → Combat: combat
+- message-term → Combat: combat
+- path → Extraction: Project Grimhold/Assets/Tests/PlayMode/ExtractionProgressPlayModeTests.cs
+- path → Tests: Project Grimhold/Assets/Tests/PlayMode/ExtractionProgressPlayModeTests.cs
+- path → Tests: Project Grimhold/Assets/Tests/PlayMode/PlayerCombatNetworkControllerPlayModeTests.cs
+- path → Tests: Project Grimhold/Assets/Tests/PlayMode/PvpCombatCreditPlayModeTests.cs
+- message-term → Tests: test
+
+#### Diagnostics
+
+- No classification ambiguity detected.
+
+### fa105e259c1b6ef21ffe1c2338fc5d80162c8780
+
+[fa105e259c1b6ef21ffe1c2338fc5d80162c8780](https://github.com/Astro-Rift-Games/ProjectGrimhold/commit/fa105e259c1b6ef21ffe1c2338fc5d80162c8780)
+
+Date: 2026-11-29T01:19:11-03:00 · Classification: Features (explicit) · Systems: Combat, Abilities, Build & Tooling, Tests
+
+Flags: primary or unclassified
+
+#### Original subject
+
+```text
+feat(combat): hit and intercept rival players with Arcane and Orbs
+```
+
+#### Original body
+
+```text
+Proyectil Arcano and Orbes Protectores now treat confirmed rival
+players as enemies (TASK-324, Doc 11 s14.5/s14.6).
+
+- NetworkProjectile commits the shooter as networked SourceWasPlayer
+  and OwnerParticipantValue at spawn, so rivalry survives the shooter
+  despawning and Host Migration (participant ids need no remap).
+  Enemy-only flights are consumed by the first creature or confirmed
+  rival; teammates and unresolved players do not block them.
+- New ProjectileContactShooter replaces the orb API's bool flag.
+- Orb projectile interception is now fail-closed for players: only a
+  confirmed rival's flight is intercepted; own, teammate and
+  unresolved flights pass; creature, trap and unattributed flights are
+  still intercepted. Orb contact and melee use the rival predicate.
+
+Tests: Arcane rival, Downed rival, teammate and shooter-despawn cases;
+Orbs rival contact, rival melee, rival/teammate/unresolved projectile
+and CopyStateFrom cases; NetworkProjectileImpactTests seam updated.
+The pre-existing stale Arcane flight tests now assert the bounded
+FIX-81 request (renamed
+Projectile_OpenSpaceFlightIsBoundedAndDissipatesAfterItsLifetime).
+
+Player-Added: Arcane Projectile and Protective Orbs now hurt players from other teams, and orbs block their shots.
+```
+
+#### Changed paths
+
+```text
+Project Grimhold/Assets/Scripts/Abilities/Behaviours/ArcaneProjectileAbilityBehaviour.cs
+Project Grimhold/Assets/Scripts/Abilities/Effects/ProtectiveOrbCollider.cs
+Project Grimhold/Assets/Scripts/Abilities/Effects/ProtectiveOrbsNetworkEffect.cs
+Project Grimhold/Assets/Scripts/Combat/NetworkProjectile.cs
+Project Grimhold/Assets/Scripts/Combat/ProjectileContactShooter.cs
+Project Grimhold/Assets/Scripts/Combat/ProjectileContactShooter.cs.meta
+Project Grimhold/Assets/Tests/EditMode/Editor/Combat/NetworkProjectileImpactTests.cs
+Project Grimhold/Assets/Tests/PlayMode/ArcaneProjectileAbilityPlayModeTests.cs
+Project Grimhold/Assets/Tests/PlayMode/ProtectiveOrbsAbilityPlayModeTests.cs
+```
+
+#### Classification evidence
+
+- type → Features: feat
+- path → Combat: Project Grimhold/Assets/Scripts/Abilities/Behaviours/ArcaneProjectileAbilityBehaviour.cs
+- path → Combat: Project Grimhold/Assets/Scripts/Combat/NetworkProjectile.cs
+- path → Combat: Project Grimhold/Assets/Scripts/Combat/ProjectileContactShooter.cs
+- path → Combat: Project Grimhold/Assets/Scripts/Combat/ProjectileContactShooter.cs.meta
+- path → Combat: Project Grimhold/Assets/Tests/EditMode/Editor/Combat/NetworkProjectileImpactTests.cs
+- path → Combat: Project Grimhold/Assets/Tests/PlayMode/ArcaneProjectileAbilityPlayModeTests.cs
+- scope → Combat: combat
+- message-term → Combat: combat
+- path → Abilities: Project Grimhold/Assets/Scripts/Abilities/Behaviours/ArcaneProjectileAbilityBehaviour.cs
+- path → Abilities: Project Grimhold/Assets/Scripts/Abilities/Effects/ProtectiveOrbCollider.cs
+- path → Abilities: Project Grimhold/Assets/Scripts/Abilities/Effects/ProtectiveOrbsNetworkEffect.cs
+- path → Abilities: Project Grimhold/Assets/Tests/PlayMode/ArcaneProjectileAbilityPlayModeTests.cs
+- path → Abilities: Project Grimhold/Assets/Tests/PlayMode/ProtectiveOrbsAbilityPlayModeTests.cs
+- path → Build &amp; Tooling: Project Grimhold/Assets/Tests/EditMode/Editor/Combat/NetworkProjectileImpactTests.cs
+- path → Tests: Project Grimhold/Assets/Tests/EditMode/Editor/Combat/NetworkProjectileImpactTests.cs
+- path → Tests: Project Grimhold/Assets/Tests/PlayMode/ArcaneProjectileAbilityPlayModeTests.cs
+- path → Tests: Project Grimhold/Assets/Tests/PlayMode/ProtectiveOrbsAbilityPlayModeTests.cs
+- message-term → Tests: Tests
+
+#### Diagnostics
+
+- No classification ambiguity detected.
+
+### a2c024b2c36dda123d7b56140f5e5f339ef9b93f
+
+[a2c024b2c36dda123d7b56140f5e5f339ef9b93f](https://github.com/Astro-Rift-Games/ProjectGrimhold/commit/a2c024b2c36dda123d7b56140f5e5f339ef9b93f)
+
+Date: 2026-11-29T01:18:55-03:00 · Classification: Features (explicit) · Systems: Abilities, Tests
+
+Flags: primary or unclassified
+
+#### Original subject
+
+```text
+feat(abilities): stun rival players on Embestida impact
+```
+
+#### Original body
+
+```text
+Embestida now stops on the first confirmed rival player, damages and
+pushes it and applies Stun through PlayerStunNetworkEffect, its first
+production source (TASK-324, Doc 11 s14.1). A Downed rival stops the
+charge without being stunned; teammates and unaffiliated players never
+stop it, with or without Friendly Fire. Creature impacts are unchanged.
+
+Tests: ChargeAbilityPlayModeTests rival, zero-stun, Downed rival and
+teammate (Friendly Fire on/off) cases. The pre-existing stale
+Stun_CancelsQueuedEnemyHit_AndCombatRecoversAfterExpiry now follows
+the TickTimer enemy wind-up (580885aa9) instead of the no-op
+ExecutePendingDamage call.
+
+Player-Added: Charge now stops on, pushes and stuns players from other teams.
+```
+
+#### Changed paths
+
+```text
+Project Grimhold/Assets/Scripts/Abilities/Behaviours/ChargeAbilityBehaviour.cs
+Project Grimhold/Assets/Tests/PlayMode/ChargeAbilityPlayModeTests.cs
+```
+
+#### Classification evidence
+
+- type → Features: feat
+- path → Abilities: Project Grimhold/Assets/Scripts/Abilities/Behaviours/ChargeAbilityBehaviour.cs
+- path → Abilities: Project Grimhold/Assets/Tests/PlayMode/ChargeAbilityPlayModeTests.cs
+- scope → Abilities: abilities
+- message-term → Abilities: abilities
+- path → Tests: Project Grimhold/Assets/Tests/PlayMode/ChargeAbilityPlayModeTests.cs
+- message-term → Tests: Tests
+
+#### Diagnostics
+
+- No classification ambiguity detected.
+
+### e2d64ca58bec85ec8c40789427e9c12da88109f4
+
+[e2d64ca58bec85ec8c40789427e9c12da88109f4](https://github.com/Astro-Rift-Games/ProjectGrimhold/commit/e2d64ca58bec85ec8c40789427e9c12da88109f4)
+
+Date: 2026-11-29T01:18:54-03:00 · Classification: Features (explicit) · Systems: Combat, Abilities, Networking & Sessions, Tests
+
+Flags: primary or unclassified
+
+#### Original subject
+
+```text
+feat(traps): apply trap periodic damage to rival players
+```
+
+#### Original body
+
+```text
+A rival player caught by the Trampa now takes the trap's periodic
+damage for as long as the trap Immobilization lasts (TASK-324, Doc 11
+s14.3 and s13), superseding TASK-220's no-damage player rule.
+
+- PlayerImmobilizationNetworkEffect keeps networked DoT state (source,
+  damage, interval, type, next tick) and ticks only on the State
+  Authority in forward simulation through the avatar's own resolver.
+  Expiry, purification and Downed end it; re-triggering refreshes
+  without stacking; the duration-only TryApply still deals no damage.
+- NetworkTrap passes the caster and its configured DoT to players;
+  eligibility (TrapPlayerTargetRules) and creatures are unchanged.
+  Balance values are unchanged.
+- HostMigrationSnapshotRestorer remaps the DoT source by old NetworkId,
+  or ends the restored immobilization and damage together when the
+  source is not in the snapshot.
+
+Tests: PlayerImmobilizationPlayModeTests cover ticks, refresh, purify,
+Downed, invalid input and restorer remap/cancel through the real
+restorer; NetworkTrapPlayModeTests message updated.
+
+Player-Added: Traps now also damage players from other teams over time while they are held in place.
+```
+
+#### Changed paths
+
+```text
+Project Grimhold/Assets/Scripts/Abilities/Behaviours/TrapAbilityBehaviour.cs
+Project Grimhold/Assets/Scripts/Abilities/Effects/PlayerImmobilizationNetworkEffect.cs
+Project Grimhold/Assets/Scripts/Abilities/Traps/NetworkTrap.cs
+Project Grimhold/Assets/Scripts/Networking/HostMigrationSnapshotRestorer.cs
+Project Grimhold/Assets/Tests/PlayMode/NetworkTrapPlayModeTests.cs
+Project Grimhold/Assets/Tests/PlayMode/PlayerImmobilizationPlayModeTests.cs
+```
+
+#### Classification evidence
+
+- type → Features: feat
+- message-term → Combat: damage
+- path → Abilities: Project Grimhold/Assets/Scripts/Abilities/Behaviours/TrapAbilityBehaviour.cs
+- path → Abilities: Project Grimhold/Assets/Scripts/Abilities/Effects/PlayerImmobilizationNetworkEffect.cs
+- path → Abilities: Project Grimhold/Assets/Scripts/Abilities/Traps/NetworkTrap.cs
+- path → Networking &amp; Sessions: Project Grimhold/Assets/Scripts/Networking/HostMigrationSnapshotRestorer.cs
+- path → Tests: Project Grimhold/Assets/Tests/PlayMode/NetworkTrapPlayModeTests.cs
+- path → Tests: Project Grimhold/Assets/Tests/PlayMode/PlayerImmobilizationPlayModeTests.cs
+- message-term → Tests: Tests
+
+#### Diagnostics
+
+- No classification ambiguity detected.
+
+### 42fcdd59faecc5eeae30be04c183042699c4b82e
+
+[42fcdd59faecc5eeae30be04c183042699c4b82e](https://github.com/Astro-Rift-Games/ProjectGrimhold/commit/42fcdd59faecc5eeae30be04c183042699c4b82e)
+
+Date: 2026-11-29T01:18:54-03:00 · Classification: Features (explicit) · Systems: Abilities, Build & Tooling, Tests
+
+Flags: primary or unclassified
+
+#### Original subject
+
+```text
+feat(abilities): let enemy abilities target confirmed rival players
+```
+
+#### Original body
+
+```text
+Golpe Sismico and Drenaje Vital now treat a confirmed rival player as
+a valid enemy (TASK-324, Docs 11 s14.2/s14.9, 15 s6.2/s7.4, 19 s7.4).
+The single enemy rule accepts creatures or players whose initial Raid
+affiliation resolves to another team; unknown affiliation fails closed,
+Downed rivals stay valid, and the caster and teammates are never
+targets whatever the Friendly Fire setting.
+
+- AbilityTargetPredicate: IsValidEnemy(PlayerCharacter, ...), the
+  participant-id variant and IsConfirmedRival for callers that only
+  keep a committed RaidParticipantId, IsRivalPlayerEligible as the one
+  rival rule; the EntityId overload stays creature-only.
+- AbilityAllyAffiliation: participant-id and resolved
+  NetworkSpawnManager overloads, so per-tick callers avoid repeated
+  component searches; PlayerCharacter reuses its cached participant
+  link.
+- AbilityAreaTargetFinder.TryFindEnemies takes the caster character.
+
+Tests: AbilityRivalTargetingTests (EditMode); Seismic Strike and Vital
+Drain PlayMode cases for rival, teammate with Friendly Fire, Downed
+rival and unaffiliated players; shared two-team PvpTestRoster fixture.
+
+Player-Added: Seismic Strike and Vital Drain now hit players from other teams, never your teammates.
+```
+
+#### Changed paths
+
+```text
+Project Grimhold/Assets/Scripts/Abilities/Behaviours/VitalDrainAbilityBehaviour.cs
+Project Grimhold/Assets/Scripts/Abilities/Runtime/AbilityAllyAffiliation.cs
+Project Grimhold/Assets/Scripts/Abilities/Runtime/AbilityAreaTargetFinder.cs
+Project Grimhold/Assets/Scripts/Abilities/Runtime/AbilityExecutionContext.cs
+Project Grimhold/Assets/Scripts/Abilities/Runtime/AbilityTargetPredicate.cs
+Project Grimhold/Assets/Scripts/Player/PlayerCharacter.cs
+Project Grimhold/Assets/Tests/EditMode/Editor/Abilities/AbilityRivalTargetingTests.cs
+Project Grimhold/Assets/Tests/EditMode/Editor/Abilities/AbilityRivalTargetingTests.cs.meta
+Project Grimhold/Assets/Tests/PlayMode/PvpTestRoster.cs
+Project Grimhold/Assets/Tests/PlayMode/PvpTestRoster.cs.meta
+Project Grimhold/Assets/Tests/PlayMode/SeismicStrikeAbilityPlayModeTests.cs
+Project Grimhold/Assets/Tests/PlayMode/VitalDrainAbilityPlayModeTests.cs
+```
+
+#### Classification evidence
+
+- type → Features: feat
+- path → Abilities: Project Grimhold/Assets/Scripts/Abilities/Behaviours/VitalDrainAbilityBehaviour.cs
+- path → Abilities: Project Grimhold/Assets/Scripts/Abilities/Runtime/AbilityAllyAffiliation.cs
+- path → Abilities: Project Grimhold/Assets/Scripts/Abilities/Runtime/AbilityAreaTargetFinder.cs
+- path → Abilities: Project Grimhold/Assets/Scripts/Abilities/Runtime/AbilityExecutionContext.cs
+- path → Abilities: Project Grimhold/Assets/Scripts/Abilities/Runtime/AbilityTargetPredicate.cs
+- path → Abilities: Project Grimhold/Assets/Tests/EditMode/Editor/Abilities/AbilityRivalTargetingTests.cs
+- path → Abilities: Project Grimhold/Assets/Tests/EditMode/Editor/Abilities/AbilityRivalTargetingTests.cs.meta
+- path → Abilities: Project Grimhold/Assets/Tests/PlayMode/SeismicStrikeAbilityPlayModeTests.cs
+- path → Abilities: Project Grimhold/Assets/Tests/PlayMode/VitalDrainAbilityPlayModeTests.cs
+- scope → Abilities: abilities
+- message-term → Abilities: abilities
+- path → Build &amp; Tooling: Project Grimhold/Assets/Tests/EditMode/Editor/Abilities/AbilityRivalTargetingTests.cs
+- path → Build &amp; Tooling: Project Grimhold/Assets/Tests/EditMode/Editor/Abilities/AbilityRivalTargetingTests.cs.meta
+- path → Tests: Project Grimhold/Assets/Tests/EditMode/Editor/Abilities/AbilityRivalTargetingTests.cs
+- path → Tests: Project Grimhold/Assets/Tests/EditMode/Editor/Abilities/AbilityRivalTargetingTests.cs.meta
+- path → Tests: Project Grimhold/Assets/Tests/PlayMode/PvpTestRoster.cs
+- path → Tests: Project Grimhold/Assets/Tests/PlayMode/PvpTestRoster.cs.meta
+- path → Tests: Project Grimhold/Assets/Tests/PlayMode/SeismicStrikeAbilityPlayModeTests.cs
+- path → Tests: Project Grimhold/Assets/Tests/PlayMode/VitalDrainAbilityPlayModeTests.cs
+- message-term → Tests: Tests
+
+#### Diagnostics
+
+- No classification ambiguity detected.
+
+### a519592b8eb2a7c3d940b89fd94040e38f1f61f0
+
+[a519592b8eb2a7c3d940b89fd94040e38f1f61f0](https://github.com/Astro-Rift-Games/ProjectGrimhold/commit/a519592b8eb2a7c3d940b89fd94040e38f1f61f0)
+
+Date: 2026-11-28T21:18:16-03:00 · Classification: Documentation (explicit) · Systems: Tests
+
+Flags: secondary
+
+#### Original subject
+
+```text
+docs(odd): track TASK-338 collapse harmful rockfalls
+```
+
+#### Original body
+
+```text
+ODD execution tracker for TASK-338: specs quoted from HacknPlan, the
+Game Design rule agreed on 2026-11-28, the technical design, per-task
+commits and test evidence, and the static verifier verdict with the
+advisory follow-ups and QA checks still pending.
+```
+
+#### Changed paths
+
+```text
+odd/tasks/task-338-collapse-harmful-rockfalls.md
+```
+
+#### Classification evidence
+
+- type → Documentation: docs
+- message-term → Tests: test
+
+#### Diagnostics
+
+- No classification ambiguity detected.
+
+### bc576e6abb491d1be56d0f9205986ccc7ed177df
+
+[bc576e6abb491d1be56d0f9205986ccc7ed177df](https://github.com/Astro-Rift-Games/ProjectGrimhold/commit/bc576e6abb491d1be56d0f9205986ccc7ed177df)
+
+Date: 2026-11-28T21:18:08-03:00 · Classification: Features (explicit) · Systems: Combat, World & Visibility, Documentation
+
+Flags: primary or unclassified
+
+#### Original subject
+
+```text
+feat(collapse): enable harmful rockfalls in the default hazard config
+```
+
+#### Original body
+
+```text
+TASK-338: DefaultCollapseHazardConfig serializes the rockfall fields
+with working values pending balance (Doc 20 section 14): 2 rockfalls
+per Collapse wave, 12 Physical damage, radius 1.25, 1.5 s warning,
+0.6 s impact linger, wall/player weight 0.5, wall landing offset 1,
+player scatter radius 4 and spacing 2.5.
+
+Docs: EnvironmentalHazardsArchitecture gains section 5 (Collapse
+Rockfalls: agreed rule, replication, selection, lifecycle, attribution
+and closure); DungeonPressureArchitecture lists rockfalls under the
+director and config, and records as pending the Doc 20 transcription
+of the agreed rule and the lack of Sanctuary exclusion.
+
+Player-Added: During the dungeon collapse, rocks now fall near cracked walls and near players, warning where they will land before dealing damage.
+```
+
+#### Changed paths
+
+```text
+Project Grimhold/Assets/Scriptable Objects/DefaultCollapseHazardConfig.asset
+Project Grimhold/Docs/Architecture/DungeonPressureArchitecture.md
+Project Grimhold/Docs/Architecture/EnvironmentalHazardsArchitecture.md
+```
+
+#### Classification evidence
+
+- type → Features: feat
+- message-term → Combat: damage
+- path → World &amp; Visibility: Project Grimhold/Docs/Architecture/DungeonPressureArchitecture.md
+- message-term → World &amp; Visibility: dungeon
+- path → Documentation: Project Grimhold/Docs/Architecture/DungeonPressureArchitecture.md
+- path → Documentation: Project Grimhold/Docs/Architecture/EnvironmentalHazardsArchitecture.md
+
+#### Diagnostics
+
+- No classification ambiguity detected.
+
+### ec5bd5c760585aab32afb61739562fe42a3380ea
+
+[ec5bd5c760585aab32afb61739562fe42a3380ea](https://github.com/Astro-Rift-Games/ProjectGrimhold/commit/ec5bd5c760585aab32afb61739562fe42a3380ea)
+
+Date: 2026-11-28T21:17:57-03:00 · Classification: Features (explicit) · Systems: Combat, World & Visibility, Art & Animation, Build & Tooling, Tests
+
+Flags: primary or unclassified
+
+#### Original subject
+
+```text
+feat(collapse): show rockfall warnings and impacts on every peer
+```
+
+#### Original body
+
+```text
+TASK-338 presentation: CollapseRiftPresenter mirrors the replicated
+rockfall slots on every peer without writing gameplay or networked
+state (Doc 20 section 4).
+
+- Warning: a fixed ring marks the full damage area and a fill disc
+  grows and pulses until impact. Progress is derived from StartTick and
+  ImpactTick against the runner tick, so late joiners and Host
+  Migration show the right state; the first sync suppresses impact
+  effects.
+- Impact: the marker fades with a one-shot dust burst and a light
+  camera shake (serialized intensity 0.1, duration 0.25).
+- CollapseRockfallVisualPool keeps one visual per slot, created lazily
+  and reused by Sequence, under a CollapseRockfallsRoot child; no scene
+  or prefab wiring.
+- Sprites are generated at runtime and the dust reuses the ambient
+  circle material: no new art assets, no colliders, and the decorative
+  ambient debris is unchanged.
+
+Tests:
+- EditMode CollapseRockfallPresentationRulesTests (8): visibility,
+  sequence detection, entered impact, warning/impact progress, fill and
+  marker size.
+- EditMode CollapseRockfallVisualTests (9): pool reuse, hiding, no
+  colliders, presenter creating and clearing visuals from fed states.
+```
+
+#### Changed paths
+
+```text
+Project Grimhold/Assets/Scripts/Gameplay/DungeonPressure/Presentation/Rifts/CollapseRiftPresenter.cs
+Project Grimhold/Assets/Scripts/Gameplay/DungeonPressure/Presentation/Rifts/CollapseRockfallPresentationRules.cs
+Project Grimhold/Assets/Scripts/Gameplay/DungeonPressure/Presentation/Rifts/CollapseRockfallPresentationRules.cs.meta
+Project Grimhold/Assets/Scripts/Gameplay/DungeonPressure/Presentation/Rifts/CollapseRockfallVisual.cs
+Project Grimhold/Assets/Scripts/Gameplay/DungeonPressure/Presentation/Rifts/CollapseRockfallVisual.cs.meta
+Project Grimhold/Assets/Scripts/Gameplay/DungeonPressure/Presentation/Rifts/CollapseRockfallVisualPool.cs
+Project Grimhold/Assets/Scripts/Gameplay/DungeonPressure/Presentation/Rifts/CollapseRockfallVisualPool.cs.meta
+Project Grimhold/Assets/Tests/EditMode/Editor/Presentation/CollapseRockfallPresentationRulesTests.cs
+Project Grimhold/Assets/Tests/EditMode/Editor/Presentation/CollapseRockfallPresentationRulesTests.cs.meta
+Project Grimhold/Assets/Tests/EditMode/Editor/Presentation/CollapseRockfallVisualTests.cs
+Project Grimhold/Assets/Tests/EditMode/Editor/Presentation/CollapseRockfallVisualTests.cs.meta
+```
+
+#### Classification evidence
+
+- type → Features: feat
+- message-term → Combat: damage
+- path → World &amp; Visibility: Project Grimhold/Assets/Scripts/Gameplay/DungeonPressure/Presentation/Rifts/CollapseRiftPresenter.cs
+- path → World &amp; Visibility: Project Grimhold/Assets/Scripts/Gameplay/DungeonPressure/Presentation/Rifts/CollapseRockfallPresentationRules.cs
+- path → World &amp; Visibility: Project Grimhold/Assets/Scripts/Gameplay/DungeonPressure/Presentation/Rifts/CollapseRockfallPresentationRules.cs.meta
+- path → World &amp; Visibility: Project Grimhold/Assets/Scripts/Gameplay/DungeonPressure/Presentation/Rifts/CollapseRockfallVisual.cs
+- path → World &amp; Visibility: Project Grimhold/Assets/Scripts/Gameplay/DungeonPressure/Presentation/Rifts/CollapseRockfallVisual.cs.meta
+- path → World &amp; Visibility: Project Grimhold/Assets/Scripts/Gameplay/DungeonPressure/Presentation/Rifts/CollapseRockfallVisualPool.cs
+- path → World &amp; Visibility: Project Grimhold/Assets/Scripts/Gameplay/DungeonPressure/Presentation/Rifts/CollapseRockfallVisualPool.cs.meta
+- message-term → World &amp; Visibility: visibility
+- message-term → Art &amp; Animation: Sprites
+- path → Build &amp; Tooling: Project Grimhold/Assets/Tests/EditMode/Editor/Presentation/CollapseRockfallPresentationRulesTests.cs
+- path → Build &amp; Tooling: Project Grimhold/Assets/Tests/EditMode/Editor/Presentation/CollapseRockfallPresentationRulesTests.cs.meta
+- path → Build &amp; Tooling: Project Grimhold/Assets/Tests/EditMode/Editor/Presentation/CollapseRockfallVisualTests.cs
+- path → Build &amp; Tooling: Project Grimhold/Assets/Tests/EditMode/Editor/Presentation/CollapseRockfallVisualTests.cs.meta
+- path → Tests: Project Grimhold/Assets/Tests/EditMode/Editor/Presentation/CollapseRockfallPresentationRulesTests.cs
+- path → Tests: Project Grimhold/Assets/Tests/EditMode/Editor/Presentation/CollapseRockfallPresentationRulesTests.cs.meta
+- path → Tests: Project Grimhold/Assets/Tests/EditMode/Editor/Presentation/CollapseRockfallVisualTests.cs
+- path → Tests: Project Grimhold/Assets/Tests/EditMode/Editor/Presentation/CollapseRockfallVisualTests.cs.meta
+- message-term → Tests: Tests
+
+#### Diagnostics
+
+- No classification ambiguity detected.
+
+### ac7f03f9ffc7457e8a91f2dee3c8c1fcde9e16e0
+
+[ac7f03f9ffc7457e8a91f2dee3c8c1fcde9e16e0](https://github.com/Astro-Rift-Games/ProjectGrimhold/commit/ac7f03f9ffc7457e8a91f2dee3c8c1fcde9e16e0)
+
+Date: 2026-11-28T21:17:47-03:00 · Classification: Features (explicit) · Systems: Combat, Networking & Sessions, World & Visibility, Tests
+
+Flags: primary or unclassified
+
+#### Original subject
+
+```text
+feat(collapse): drop authoritative harmful rockfalls on Collapse waves
+```
+
+#### Original body
+
+```text
+TASK-338: CollapseHazardDirector, still the only State-Authority
+writer, now spawns harmful rockfalls when a global rupture wave
+executes in Collapse. Each rockfall warns, resolves environmental
+damage once per target and disappears without colliders, geometry or
+navigation changes (Doc 20 sections 4, 10 and 11).
+
+- Replicated NetworkArray<CollapseRockfallNetState> (8 slots) and
+  RockfallSequence; read through TryGetRockfallState. Fresh spawn
+  clears them, Host Migration restore keeps them.
+- Rockfalls spawn after the rift telegraphs of the same wave, so
+  freshly activated rifts count for spacing; the count is bounded by
+  RockfallsPerWave and free slots.
+- Player positions come from ICollapseRockfallPlayerPositionSource;
+  RaidAvatarCollapseRockfallPlayerSource walks ActivePlayers to Raiding
+  avatars at wave time, skipping extracted or dead ones.
+- While warning, players inside the radius are reported for causal
+  attribution (Doc 19 section 8) with ForRockfall hazard ids.
+- The eruption overlap/dedupe/damage loop is extracted into one
+  ResolveAreaDamage helper shared by rift eruptions and rockfalls;
+  eruption behavior is unchanged. Rockfalls always pass knockback 0.
+- Absolute closure cancels warning rockfalls without damage.
+
+Tests:
+- PlayMode CollapseHazardAuthorityPlayModeTests Task338_* (7): warning
+  then single damage-only impact, no rockfalls in CriticalPressure,
+  radius and PvE targets, causal attribution, closure cancellation,
+  player-sourced landing on a walkable cell, lethal rockfall downing a
+  player once. Existing Task335/336/339 tests still pass.
+```
+
+#### Changed paths
+
+```text
+Project Grimhold/Assets/Scripts/Gameplay/DungeonPressure/Hazards/CollapseHazardDirector.cs
+Project Grimhold/Assets/Scripts/Gameplay/DungeonPressure/Hazards/ICollapseRockfallPlayerPositionSource.cs
+Project Grimhold/Assets/Scripts/Gameplay/DungeonPressure/Hazards/ICollapseRockfallPlayerPositionSource.cs.meta
+Project Grimhold/Assets/Scripts/Gameplay/DungeonPressure/Hazards/RaidAvatarCollapseRockfallPlayerSource.cs
+Project Grimhold/Assets/Scripts/Gameplay/DungeonPressure/Hazards/RaidAvatarCollapseRockfallPlayerSource.cs.meta
+Project Grimhold/Assets/Tests/PlayMode/CollapseHazardAuthorityPlayModeTests.cs
+```
+
+#### Classification evidence
+
+- type → Features: feat
+- message-term → Combat: damage
+- message-term → Networking &amp; Sessions: Host Migration
+- path → World &amp; Visibility: Project Grimhold/Assets/Scripts/Gameplay/DungeonPressure/Hazards/CollapseHazardDirector.cs
+- path → World &amp; Visibility: Project Grimhold/Assets/Scripts/Gameplay/DungeonPressure/Hazards/ICollapseRockfallPlayerPositionSource.cs
+- path → World &amp; Visibility: Project Grimhold/Assets/Scripts/Gameplay/DungeonPressure/Hazards/ICollapseRockfallPlayerPositionSource.cs.meta
+- path → World &amp; Visibility: Project Grimhold/Assets/Scripts/Gameplay/DungeonPressure/Hazards/RaidAvatarCollapseRockfallPlayerSource.cs
+- path → World &amp; Visibility: Project Grimhold/Assets/Scripts/Gameplay/DungeonPressure/Hazards/RaidAvatarCollapseRockfallPlayerSource.cs.meta
+- path → Tests: Project Grimhold/Assets/Tests/PlayMode/CollapseHazardAuthorityPlayModeTests.cs
+- message-term → Tests: Tests
+
+#### Diagnostics
+
+- No classification ambiguity detected.
+
+### 7e57a262a33886d13cb671ce7317f206e943d05c
+
+[7e57a262a33886d13cb671ce7317f206e943d05c](https://github.com/Astro-Rift-Games/ProjectGrimhold/commit/7e57a262a33886d13cb671ce7317f206e943d05c)
+
+Date: 2026-11-28T21:17:34-03:00 · Classification: Features (explicit) · Systems: Combat, Abilities, World & Visibility, Build & Tooling, Tests
+
+Flags: primary or unclassified
+
+#### Original subject
+
+```text
+feat(collapse): add rockfall config and deterministic selection rules
+```
+
+#### Original body
+
+```text
+TASK-338 groundwork: pure rules and configuration for harmful Collapse
+rockfalls (Doc 20 sections 4 and 10), agreed with Game Design on
+2026-11-28: triggered by global rupture waves only in Collapse, placed
+next to wall rifts or near Raiding players, damage only.
+
+- CollapseRockfallRules: Collapse-only gating, deterministic selection
+  from (PlacementSeed, WaveSequence) with weighted wall/player sources
+  and fallback, south wall landing offset, player scatter over walkable
+  floor cells, spacing against this wave's picks, Warning rockfalls and
+  Telegraph/Erupting rifts, and the Warning -> Impact -> Inactive
+  lifecycle with absolute-closure cancellation. MaxRockfalls = 8.
+- CollapseRockfallNetState and its stage/source enums, plus small
+  selection input/output structs.
+- CollapseHazardIdUtility.ForRockfall uses a hazard domain distinct
+  from ForFloorRift.
+- CollapseHazardConfig gains ten validated rockfall fields;
+  ConfigureForTests keeps rockfalls off by default (rockfallsPerWave 0).
+- CollapseWaveScheduler.ComputeDeterministicUnitFloat becomes internal
+  for reuse; its body is unchanged.
+
+Tests:
+- EditMode CollapseRockfallRulesTests (22): phase gating, determinism,
+  source weights and fallback, spacing, count bound, landing offset,
+  scatter radius, lifecycle, closure, config validation, hazard id
+  domains and an unchanged wave interval characterization.
+```
+
+#### Changed paths
+
+```text
+Project Grimhold/Assets/Scripts/Gameplay/DungeonPressure/Hazards/CollapseHazardConfig.cs
+Project Grimhold/Assets/Scripts/Gameplay/DungeonPressure/Hazards/CollapseHazardIdUtility.cs
+Project Grimhold/Assets/Scripts/Gameplay/DungeonPressure/Hazards/CollapseRockfallNetState.cs
+Project Grimhold/Assets/Scripts/Gameplay/DungeonPressure/Hazards/CollapseRockfallNetState.cs.meta
+Project Grimhold/Assets/Scripts/Gameplay/DungeonPressure/Hazards/CollapseRockfallPlayer.cs
+Project Grimhold/Assets/Scripts/Gameplay/DungeonPressure/Hazards/CollapseRockfallPlayer.cs.meta
+Project Grimhold/Assets/Scripts/Gameplay/DungeonPressure/Hazards/CollapseRockfallRules.cs
+Project Grimhold/Assets/Scripts/Gameplay/DungeonPressure/Hazards/CollapseRockfallRules.cs.meta
+Project Grimhold/Assets/Scripts/Gameplay/DungeonPressure/Hazards/CollapseRockfallSelection.cs
+Project Grimhold/Assets/Scripts/Gameplay/DungeonPressure/Hazards/CollapseRockfallSelection.cs.meta
+Project Grimhold/Assets/Scripts/Gameplay/DungeonPressure/Hazards/CollapseRockfallSelectionSettings.cs
+Project Grimhold/Assets/Scripts/Gameplay/DungeonPressure/Hazards/CollapseRockfallSelectionSettings.cs.meta
+Project Grimhold/Assets/Scripts/Gameplay/DungeonPressure/Hazards/CollapseRockfallSource.cs
+Project Grimhold/Assets/Scripts/Gameplay/DungeonPressure/Hazards/CollapseRockfallSource.cs.meta
+Project Grimhold/Assets/Scripts/Gameplay/DungeonPressure/Hazards/CollapseRockfallStage.cs
+Project Grimhold/Assets/Scripts/Gameplay/DungeonPressure/Hazards/CollapseRockfallStage.cs.meta
+Project Grimhold/Assets/Scripts/Gameplay/DungeonPressure/Hazards/CollapseWaveScheduler.cs
+Project Grimhold/Assets/Tests/EditMode/Editor/DungeonPressure/CollapseRockfallRulesTests.cs
+Project Grimhold/Assets/Tests/EditMode/Editor/DungeonPressure/CollapseRockfallRulesTests.cs.meta
+```
+
+#### Classification evidence
+
+- type → Features: feat
+- message-term → Combat: damage
+- path → Abilities: Project Grimhold/Assets/Scripts/Gameplay/DungeonPressure/Hazards/CollapseHazardIdUtility.cs
+- path → World &amp; Visibility: Project Grimhold/Assets/Scripts/Gameplay/DungeonPressure/Hazards/CollapseHazardConfig.cs
+- path → World &amp; Visibility: Project Grimhold/Assets/Scripts/Gameplay/DungeonPressure/Hazards/CollapseHazardIdUtility.cs
+- path → World &amp; Visibility: Project Grimhold/Assets/Scripts/Gameplay/DungeonPressure/Hazards/CollapseRockfallNetState.cs
+- path → World &amp; Visibility: Project Grimhold/Assets/Scripts/Gameplay/DungeonPressure/Hazards/CollapseRockfallNetState.cs.meta
+- path → World &amp; Visibility: Project Grimhold/Assets/Scripts/Gameplay/DungeonPressure/Hazards/CollapseRockfallPlayer.cs
+- path → World &amp; Visibility: Project Grimhold/Assets/Scripts/Gameplay/DungeonPressure/Hazards/CollapseRockfallPlayer.cs.meta
+- path → World &amp; Visibility: Project Grimhold/Assets/Scripts/Gameplay/DungeonPressure/Hazards/CollapseRockfallRules.cs
+- path → World &amp; Visibility: Project Grimhold/Assets/Scripts/Gameplay/DungeonPressure/Hazards/CollapseRockfallRules.cs.meta
+- path → World &amp; Visibility: Project Grimhold/Assets/Scripts/Gameplay/DungeonPressure/Hazards/CollapseRockfallSelection.cs
+- path → World &amp; Visibility: Project Grimhold/Assets/Scripts/Gameplay/DungeonPressure/Hazards/CollapseRockfallSelection.cs.meta
+- path → World &amp; Visibility: Project Grimhold/Assets/Scripts/Gameplay/DungeonPressure/Hazards/CollapseRockfallSelectionSettings.cs
+- path → World &amp; Visibility: Project Grimhold/Assets/Scripts/Gameplay/DungeonPressure/Hazards/CollapseRockfallSelectionSettings.cs.meta
+- path → World &amp; Visibility: Project Grimhold/Assets/Scripts/Gameplay/DungeonPressure/Hazards/CollapseRockfallSource.cs
+- path → World &amp; Visibility: Project Grimhold/Assets/Scripts/Gameplay/DungeonPressure/Hazards/CollapseRockfallSource.cs.meta
+- path → World &amp; Visibility: Project Grimhold/Assets/Scripts/Gameplay/DungeonPressure/Hazards/CollapseRockfallStage.cs
+- path → World &amp; Visibility: Project Grimhold/Assets/Scripts/Gameplay/DungeonPressure/Hazards/CollapseRockfallStage.cs.meta
+- path → World &amp; Visibility: Project Grimhold/Assets/Scripts/Gameplay/DungeonPressure/Hazards/CollapseWaveScheduler.cs
+- path → World &amp; Visibility: Project Grimhold/Assets/Tests/EditMode/Editor/DungeonPressure/CollapseRockfallRulesTests.cs
+- path → World &amp; Visibility: Project Grimhold/Assets/Tests/EditMode/Editor/DungeonPressure/CollapseRockfallRulesTests.cs.meta
+- path → Build &amp; Tooling: Project Grimhold/Assets/Tests/EditMode/Editor/DungeonPressure/CollapseRockfallRulesTests.cs
+- path → Build &amp; Tooling: Project Grimhold/Assets/Tests/EditMode/Editor/DungeonPressure/CollapseRockfallRulesTests.cs.meta
+- path → Tests: Project Grimhold/Assets/Tests/EditMode/Editor/DungeonPressure/CollapseRockfallRulesTests.cs
+- path → Tests: Project Grimhold/Assets/Tests/EditMode/Editor/DungeonPressure/CollapseRockfallRulesTests.cs.meta
+- message-term → Tests: Tests
+
+#### Diagnostics
+
+- No classification ambiguity detected.
+
+### be8c925a8b46d75f4b9d0a14c3badcc3f4176584
+
+[be8c925a8b46d75f4b9d0a14c3badcc3f4176584](https://github.com/Astro-Rift-Games/ProjectGrimhold/commit/be8c925a8b46d75f4b9d0a14c3badcc3f4176584)
+
+Date: 2026-11-28T19:31:34-03:00 · Classification: Features (explicit) · Systems: Abilities, World & Visibility, Build & Tooling, Documentation, Tests
+
+Flags: primary or unclassified
+
+#### Original subject
+
+```text
+feat(collapse): let Seismic Strike activate nearby collapse rifts
+```
+
+#### Original body
+
+```text
+TASK-337: rift-compatible abilities now activate the collapse rifts
+within their reach when their impact resolves (Doc 20 sections 5-6,
+Doc 11 section 14.2). Golpe Sismico is the first case.
+
+- AbilityDefinition gains an explicit ActivatesCollapseRifts flag,
+  independent of VFX; only SeismicStrikeDefinition.asset sets it.
+- SeismicStrikeAbilityBehaviour asks the runner-scoped
+  ICollapseRiftActivationSink (TASK-335 seam on EntityRegistry) to
+  activate rifts within its radius around the caster at resolution,
+  through AbilityCollapseRiftActivation, even when no enemy remains.
+- Only dormant active rifts start, with the full local telegraph;
+  occupied and harmless rifts ignore it, no global wave is raised and
+  only the State Authority director accepts it.
+- The eruption keeps the TASK-335 environmental attribution
+  (AttackerId 0) and the ability adds no damage to it.
+- The radius check moves to
+  CollapseRiftLifecycleRules.IsWithinActivationRadius (inclusive
+  edge), used by CollapseHazardDirector without behavior change.
+
+Tests:
+- EditMode AbilityCollapseRiftActivationTests (flag default, MVP
+  catalog, gate, missing sink or definition).
+- EditMode CollapseRiftActivationRangeTests (inside, edge, outside,
+  non-positive radius).
+- PlayMode SeismicStrikeAbilityPlayModeTests Task337_* (full telegraph
+  then eruption locally only, occupied and harmless untouched, no flag
+  no activation, environmental attribution).
+
+Docs: AbilitySystemArchitecture, DungeonPressureArchitecture and
+EnvironmentalHazardsArchitecture describe the ability activation.
+
+Player-Added: Seismic Strike now sets off nearby active floor cracks during the dungeon collapse, which warn and then erupt.
+```
+
+#### Changed paths
+
+```text
+Project Grimhold/Assets/Scriptable Objects/Abilities/Definitions/SeismicStrikeDefinition.asset
+Project Grimhold/Assets/Scripts/Abilities/Behaviours/AbilityCollapseRiftActivation.cs
+Project Grimhold/Assets/Scripts/Abilities/Behaviours/AbilityCollapseRiftActivation.cs.meta
+Project Grimhold/Assets/Scripts/Abilities/Behaviours/SeismicStrikeAbilityBehaviour.cs
+Project Grimhold/Assets/Scripts/Abilities/Definitions/AbilityDefinition.cs
+Project Grimhold/Assets/Scripts/Gameplay/DungeonPressure/Hazards/CollapseHazardDirector.cs
+Project Grimhold/Assets/Scripts/Gameplay/DungeonPressure/Hazards/CollapseRiftLifecycleRules.cs
+Project Grimhold/Assets/Tests/EditMode/Editor/Abilities/AbilityCollapseRiftActivationTests.cs
+Project Grimhold/Assets/Tests/EditMode/Editor/Abilities/AbilityCollapseRiftActivationTests.cs.meta
+Project Grimhold/Assets/Tests/EditMode/Editor/DungeonPressure/CollapseRiftActivationRangeTests.cs
+Project Grimhold/Assets/Tests/EditMode/Editor/DungeonPressure/CollapseRiftActivationRangeTests.cs.meta
+Project Grimhold/Assets/Tests/PlayMode/SeismicStrikeAbilityPlayModeTests.cs
+Project Grimhold/Docs/Architecture/AbilitySystemArchitecture.md
+Project Grimhold/Docs/Architecture/DungeonPressureArchitecture.md
+Project Grimhold/Docs/Architecture/EnvironmentalHazardsArchitecture.md
+```
+
+#### Classification evidence
+
+- type → Features: feat
+- path → Abilities: Project Grimhold/Assets/Scriptable Objects/Abilities/Definitions/SeismicStrikeDefinition.asset
+- path → Abilities: Project Grimhold/Assets/Scripts/Abilities/Behaviours/AbilityCollapseRiftActivation.cs
+- path → Abilities: Project Grimhold/Assets/Scripts/Abilities/Behaviours/AbilityCollapseRiftActivation.cs.meta
+- path → Abilities: Project Grimhold/Assets/Scripts/Abilities/Behaviours/SeismicStrikeAbilityBehaviour.cs
+- path → Abilities: Project Grimhold/Assets/Scripts/Abilities/Definitions/AbilityDefinition.cs
+- path → Abilities: Project Grimhold/Assets/Tests/EditMode/Editor/Abilities/AbilityCollapseRiftActivationTests.cs
+- path → Abilities: Project Grimhold/Assets/Tests/EditMode/Editor/Abilities/AbilityCollapseRiftActivationTests.cs.meta
+- path → Abilities: Project Grimhold/Assets/Tests/PlayMode/SeismicStrikeAbilityPlayModeTests.cs
+- path → Abilities: Project Grimhold/Docs/Architecture/AbilitySystemArchitecture.md
+- message-term → Abilities: abilities
+- path → World &amp; Visibility: Project Grimhold/Assets/Scripts/Gameplay/DungeonPressure/Hazards/CollapseHazardDirector.cs
+- path → World &amp; Visibility: Project Grimhold/Assets/Scripts/Gameplay/DungeonPressure/Hazards/CollapseRiftLifecycleRules.cs
+- path → World &amp; Visibility: Project Grimhold/Assets/Tests/EditMode/Editor/DungeonPressure/CollapseRiftActivationRangeTests.cs
+- path → World &amp; Visibility: Project Grimhold/Assets/Tests/EditMode/Editor/DungeonPressure/CollapseRiftActivationRangeTests.cs.meta
+- path → World &amp; Visibility: Project Grimhold/Docs/Architecture/DungeonPressureArchitecture.md
+- message-term → World &amp; Visibility: dungeon
+- path → Build &amp; Tooling: Project Grimhold/Assets/Tests/EditMode/Editor/Abilities/AbilityCollapseRiftActivationTests.cs
+- path → Build &amp; Tooling: Project Grimhold/Assets/Tests/EditMode/Editor/Abilities/AbilityCollapseRiftActivationTests.cs.meta
+- path → Build &amp; Tooling: Project Grimhold/Assets/Tests/EditMode/Editor/DungeonPressure/CollapseRiftActivationRangeTests.cs
+- path → Build &amp; Tooling: Project Grimhold/Assets/Tests/EditMode/Editor/DungeonPressure/CollapseRiftActivationRangeTests.cs.meta
+- path → Documentation: Project Grimhold/Docs/Architecture/AbilitySystemArchitecture.md
+- path → Documentation: Project Grimhold/Docs/Architecture/DungeonPressureArchitecture.md
+- path → Documentation: Project Grimhold/Docs/Architecture/EnvironmentalHazardsArchitecture.md
+- path → Tests: Project Grimhold/Assets/Tests/EditMode/Editor/Abilities/AbilityCollapseRiftActivationTests.cs
+- path → Tests: Project Grimhold/Assets/Tests/EditMode/Editor/Abilities/AbilityCollapseRiftActivationTests.cs.meta
+- path → Tests: Project Grimhold/Assets/Tests/EditMode/Editor/DungeonPressure/CollapseRiftActivationRangeTests.cs
+- path → Tests: Project Grimhold/Assets/Tests/EditMode/Editor/DungeonPressure/CollapseRiftActivationRangeTests.cs.meta
+- path → Tests: Project Grimhold/Assets/Tests/PlayMode/SeismicStrikeAbilityPlayModeTests.cs
+- message-term → Tests: Tests
+
+#### Diagnostics
+
+- No classification ambiguity detected.
 
 ### f6077df8ba9565158b4b476c0afbef8579b75f05
 

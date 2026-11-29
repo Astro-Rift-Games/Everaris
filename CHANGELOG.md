@@ -45,6 +45,12 @@ What's new in Project Grimhold. Only changes included in published releases are 
 - You can now add multiple buyback items to the same merchant cart and confirm them together.
 - Collapse floor rifts now erupt synchronously on global rupture waves, dealing environmental damage and knockback to players and monsters without blocking movement.
 - A downed player with no way left to be revived now falls in about 5 seconds instead of waiting out the full downed timer, with an on-screen warning.
+- Seismic Strike now sets off nearby active floor cracks during the dungeon collapse, which warn and then erupt.
+- During the dungeon collapse, rocks now fall near cracked walls and near players, warning where they will land before dealing damage.
+- Seismic Strike and Vital Drain now hit players from other teams, never your teammates.
+- Traps now also damage players from other teams over time while they are held in place.
+- Charge now stops on, pushes and stuns players from other teams.
+- Arcane Projectile and Protective Orbs now hurt players from other teams, and orbs block their shots.
 
 ### Improved
 
@@ -96,6 +102,7 @@ What's new in Project Grimhold. Only changes included in published releases are 
 - Expedition preparation now explains why Create, Join, Ready, or Start failed, lists who is not ready yet, shows live launch and connecting status, and explains why a launch or room was cancelled.
 - The Raid HUD now tells you which teammate you are waiting for in the extraction area and why a team extraction countdown was cancelled.
 - Town Party invitations and leave actions now show accurate messages when an invitation is already pending, cancelled by a party change, or leaving the party fails.
+- Stunning, trapping or purifying during a fight now earns you an assist when a teammate takes the enemy down.
 
 ### Fixed
 
