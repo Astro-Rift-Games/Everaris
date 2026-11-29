@@ -339,6 +339,86 @@ public sealed class TeamExtractionCoordinator : NetworkBehaviour, ITeamExtractio
         return requiredCount > 0;
     }
 
+    public bool TryGetTeamExtractionStatus(RaidTeamId teamId, out TeamExtractionStatusSnapshot status)
+    {
+        status = default;
+#if UNITY_EDITOR
+        if (TeamExtractionStatusOverrideForTest != null)
+        {
+            var overridden = TeamExtractionStatusOverrideForTest(teamId);
+            if (overridden.HasValue)
+            {
+                status = overridden.Value;
+                return true;
+            }
+            return false;
+        }
+#endif
+        EnsureDependencies();
+
+        if (!teamId.IsValid || _assignmentService == null || _registry == null)
+        {
+            return false;
+        }
+
+        SanctuaryAssignmentResult assignment = _assignmentService.TryGetAssignment(teamId);
+        if (!assignment.Success || assignment.SanctuaryId.Value == 0)
+        {
+            return false;
+        }
+
+        if (!_registry.TryGetExtractionSanctuary(assignment.SanctuaryId, out IExtractionSanctuary sanctuary) ||
+            sanctuary == null ||
+            !_registry.TryGetExtractionZone(assignment.SanctuaryId, out IExtractionZone zone) ||
+            zone == null)
+        {
+            return false;
+        }
+
+        List<TeamMemberExtractionSnapshot> snapshots = _presenceSnapshotsBuffer;
+        snapshots.Clear();
+        _presenceControllersBuffer.Clear();
+        bool built = TryBuildMemberSnapshots(teamId, zone, snapshots, _presenceControllersBuffer);
+        _presenceControllersBuffer.Clear();
+        if (!built)
+        {
+            snapshots.Clear();
+            return false;
+        }
+
+        TeamExtractionEvaluationResult evaluation = TeamExtractionRequirementRules.EvaluateStart(
+            isRitualCompleted: true,
+            snapshots);
+        if (evaluation.RequiredMemberCount <= 0)
+        {
+            snapshots.Clear();
+            return false;
+        }
+
+        RaidParticipantId blockingId = FindBlockingParticipantId(snapshots, evaluation.CancelReason, useTolerant: false);
+        string blockingName = ResolveParticipantDisplayName(blockingId);
+
+        TeamExtractionCancelReason lastCancelReason = TeamExtractionCancelReason.None;
+        string lastCancelName = null;
+        int slotIndex = FindSlotIndex(teamId);
+        if (slotIndex >= 0)
+        {
+            TeamExtractionSlot slot = GetSlot(slotIndex);
+            lastCancelReason = slot.LastCancelReason;
+            lastCancelName = ResolveParticipantDisplayName(slot.LastBlockingParticipantId);
+        }
+
+        snapshots.Clear();
+        status = new TeamExtractionStatusSnapshot(
+            evaluation.PresentRequiredCount,
+            evaluation.RequiredMemberCount,
+            evaluation.CancelReason,
+            blockingName,
+            lastCancelReason,
+            lastCancelName);
+        return true;
+    }
+
     private void UpdateTeamExtraction(int slotIndex, TeamExtractionSlot slot)
     {
         RaidTeamId teamId = slot.TeamId;
@@ -429,7 +509,11 @@ public sealed class TeamExtractionCoordinator : NetworkBehaviour, ITeamExtractio
                     }
                 }
 
-                CancelTeamCountdown(slotIndex, slot, teamId, _memberControllersBuffer);
+                RaidParticipantId blockingId = FindBlockingParticipantId(
+                    _memberSnapshotsBuffer,
+                    contResult.CancelReason,
+                    useTolerant: true);
+                CancelTeamCountdown(slotIndex, slot, teamId, _memberControllersBuffer, contResult.CancelReason, blockingId);
                 return;
             }
 
@@ -472,6 +556,12 @@ public sealed class TeamExtractionCoordinator : NetworkBehaviour, ITeamExtractio
         {
             _roster.TryGetTeamMembers(teamId, out members);
         }
+#if UNITY_EDITOR
+        else if (TeamMembersProviderForTest != null)
+        {
+            members = TeamMembersProviderForTest(teamId);
+        }
+#endif
 
         if (members == null || members.Count == 0)
         {
@@ -482,12 +572,23 @@ public sealed class TeamExtractionCoordinator : NetworkBehaviour, ITeamExtractio
         {
             RaidParticipantId participantId = members[i];
             NetworkRaidParticipant participant = null;
+            NetworkObject participantObj = null;
             if (_spawnManager != null)
             {
-                _spawnManager.TryGetRaidParticipant(participantId, out participant);
+#if UNITY_EDITOR
+                if (ParticipantIdReaderForTest != null)
+                {
+                    _spawnManager.TryGetRaidParticipantCore(participantId, ParticipantIdReaderForTest, out participantObj, out participant);
+                }
+                else
+#endif
+                {
+                    _spawnManager.TryGetRaidParticipant(participantId, out participant);
+                    participantObj = participant != null ? participant.Object : null;
+                }
             }
 
-            if (participant == null)
+            if (participant == null && participantObj == null)
             {
                 // Fail-closed: unresolvable participant is not connected
                 snapshots.Add(new TeamMemberExtractionSnapshot(
@@ -499,22 +600,41 @@ public sealed class TeamExtractionCoordinator : NetworkBehaviour, ITeamExtractio
                 continue;
             }
 
-            RaidParticipantState state = participant.State;
-
-            // Fail-closed connectivity evaluation
-            bool isConnected = participant.TryGetComponent(out RaidParticipantConnectivity connectivity) &&
-                               !connectivity.IsDisconnected;
-
+            RaidParticipantState state;
+            bool isConnected;
             bool isInsideExact = false;
             bool isInsideTolerant = false;
             PlayerExtractionController controller = null;
 
-            if (participant.TryResolveCurrentAvatar(out NetworkObject avatar) && avatar != null)
+#if UNITY_EDITOR
+            if (ParticipantStateReaderForTest != null)
             {
-                Vector2 pos = avatar.transform.position;
-                isInsideExact = zone.ContainsExact(pos);
-                isInsideTolerant = zone.ContainsWithTolerance(pos, _config.BoundaryTolerance);
-                controller = avatar.GetComponent<PlayerExtractionController>();
+                var testState = ParticipantStateReaderForTest(participantObj);
+                state = testState.state;
+                isConnected = testState.isConnected;
+                controller = testState.controller;
+                if (testState.avatarPosition.HasValue)
+                {
+                    isInsideExact = zone.ContainsExact(testState.avatarPosition.Value);
+                    isInsideTolerant = zone.ContainsWithTolerance(testState.avatarPosition.Value, _config.BoundaryTolerance);
+                }
+            }
+            else
+#endif
+            {
+                state = participant.State;
+
+                // Fail-closed connectivity evaluation
+                isConnected = participant.TryGetComponent(out RaidParticipantConnectivity connectivity) &&
+                              !connectivity.IsDisconnected;
+
+                if (participant.TryResolveCurrentAvatar(out NetworkObject avatar) && avatar != null)
+                {
+                    Vector2 pos = avatar.transform.position;
+                    isInsideExact = zone.ContainsExact(pos);
+                    isInsideTolerant = zone.ContainsWithTolerance(pos, _config.BoundaryTolerance);
+                    controller = avatar.GetComponent<PlayerExtractionController>();
+                }
             }
 
             if (state == RaidParticipantState.Raiding && controller != null)
@@ -558,6 +678,8 @@ public sealed class TeamExtractionCoordinator : NetworkBehaviour, ITeamExtractio
         slot.ActiveZoneIdValue = zoneId.Value;
         slot.CountdownTimer = timer;
         slot.ActiveSignatureValue = signature.Value;
+        slot.LastCancelReasonRaw = 0;
+        slot.LastBlockingParticipantIdRaw = 0;
         SetSlot(slotIndex, slot);
 
         for (int i = 0; i < controllers.Count; i++)
@@ -570,11 +692,15 @@ public sealed class TeamExtractionCoordinator : NetworkBehaviour, ITeamExtractio
         int slotIndex,
         TeamExtractionSlot slot,
         RaidTeamId teamId,
-        List<PlayerExtractionController> controllers = null)
+        List<PlayerExtractionController> controllers = null,
+        TeamExtractionCancelReason cancelReason = TeamExtractionCancelReason.None,
+        RaidParticipantId blockingParticipantId = default)
     {
         slot.ActiveZoneIdValue = 0;
         slot.CountdownTimer = TickTimer.None;
         slot.ActiveSignatureValue = 0;
+        slot.LastCancelReasonRaw = (byte)cancelReason;
+        slot.LastBlockingParticipantIdRaw = blockingParticipantId.IsValid ? blockingParticipantId.Value : 0;
         SetSlot(slotIndex, slot);
 
         if (controllers != null && controllers.Count > 0)
@@ -611,6 +737,8 @@ public sealed class TeamExtractionCoordinator : NetworkBehaviour, ITeamExtractio
         slot.ActiveZoneIdValue = 0;
         slot.CountdownTimer = TickTimer.None;
         slot.ActiveSignatureValue = 0;
+        slot.LastCancelReasonRaw = 0;
+        slot.LastBlockingParticipantIdRaw = 0;
         SetSlot(slotIndex, slot);
 
         // Simultaneous completion for all required members in this exact tick
@@ -622,6 +750,54 @@ public sealed class TeamExtractionCoordinator : NetworkBehaviour, ITeamExtractio
                 controller.CompleteExtraction();
             }
         }
+    }
+
+    private static RaidParticipantId FindBlockingParticipantId(
+        IReadOnlyList<TeamMemberExtractionSnapshot> snapshots,
+        TeamExtractionCancelReason reason,
+        bool useTolerant)
+    {
+        if (snapshots == null ||
+            (reason != TeamExtractionCancelReason.RequiredMemberDisconnected &&
+             reason != TeamExtractionCancelReason.RequiredMemberOutsideArea))
+        {
+            return default;
+        }
+
+        for (int index = 0; index < snapshots.Count; index++)
+        {
+            TeamMemberExtractionSnapshot member = snapshots[index];
+            if (!member.IsRequiredMember || !member.ParticipantId.IsValid)
+            {
+                continue;
+            }
+
+            if (reason == TeamExtractionCancelReason.RequiredMemberDisconnected && !member.IsConnected)
+            {
+                return member.ParticipantId;
+            }
+
+            if (reason == TeamExtractionCancelReason.RequiredMemberOutsideArea &&
+                !(useTolerant ? member.IsInsideTolerant : member.IsInsideExact))
+            {
+                return member.ParticipantId;
+            }
+        }
+
+        return default;
+    }
+
+    private string ResolveParticipantDisplayName(RaidParticipantId participantId)
+    {
+        if (!participantId.IsValid || _spawnManager == null ||
+            !_spawnManager.TryGetRaidParticipant(participantId, out NetworkRaidParticipant participant) ||
+            participant == null)
+        {
+            return null;
+        }
+
+        string name = participant.DisplayName.ToString();
+        return string.IsNullOrWhiteSpace(name) ? null : name.Trim();
     }
 
     private void EnsureDependencies()
@@ -773,7 +949,11 @@ public sealed class TeamExtractionCoordinator : NetworkBehaviour, ITeamExtractio
     internal void SetSlotForTest(int index, TeamExtractionSlot slot) => SetSlot(index, slot);
     internal TeamExtractionSlot GetSlotForTest(int index) => GetSlot(index);
     internal Func<RaidTeamId, IExtractionZone, List<TeamMemberExtractionSnapshot>, List<PlayerExtractionController>, bool> MemberSnapshotsProviderForTest { get; set; }
+    internal Func<RaidTeamId, IReadOnlyList<RaidParticipantId>> TeamMembersProviderForTest { get; set; }
+    internal Func<NetworkObject, RaidParticipantId> ParticipantIdReaderForTest { get; set; }
+    internal Func<NetworkObject, (RaidParticipantState state, bool isConnected, Vector2? avatarPosition, PlayerExtractionController controller)> ParticipantStateReaderForTest { get; set; }
     internal Func<RaidTeamId, bool> TimerExpiredOverrideForTest { get; set; }
     internal Func<RaidTeamId, (int present, int required)?> TeamPresenceOverrideForTest { get; set; }
+    internal Func<RaidTeamId, TeamExtractionStatusSnapshot?> TeamExtractionStatusOverrideForTest { get; set; }
 #endif
 }

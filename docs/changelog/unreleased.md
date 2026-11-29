@@ -4,32 +4,1094 @@
 
 Release: Unreleased
 
-422 original commits; 422 canonical entries.
+438 original commits; 438 canonical entries.
 
 ## Canonical classification
 
-155 features; 124 bug fixes; 4 refactoring; 1 architecture & infrastructure; 70 documentation; 26 tests; 18 maintenance; 24 other changes
+155 features; 139 bug fixes; 4 refactoring; 1 architecture & infrastructure; 71 documentation; 26 tests; 18 maintenance; 24 other changes
 
 | System | Features | Fixes | Refactors / perf | Infrastructure | Secondary | Reverts / other |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: |
-| Abilities | 19 | 13 | 1 | 0 | 10 | 1 |
-| Art & Animation | 34 | 14 | 3 | 0 | 11 | 8 |
+| Abilities | 19 | 15 | 1 | 0 | 10 | 1 |
+| Art & Animation | 34 | 15 | 3 | 0 | 11 | 8 |
 | Audio | 9 | 2 | 0 | 0 | 2 | 1 |
-| Build & Tooling | 108 | 81 | 4 | 1 | 31 | 7 |
-| Combat | 61 | 27 | 2 | 0 | 19 | 2 |
-| Documentation | 48 | 47 | 0 | 0 | 22 | 2 |
-| Extraction | 23 | 24 | 2 | 0 | 10 | 5 |
+| Build & Tooling | 108 | 90 | 4 | 1 | 32 | 7 |
+| Combat | 61 | 29 | 2 | 0 | 19 | 2 |
+| Documentation | 48 | 49 | 0 | 0 | 22 | 2 |
+| Extraction | 23 | 29 | 2 | 0 | 10 | 5 |
 | Input | 2 | 1 | 0 | 0 | 1 | 1 |
-| Inventory & Loot | 89 | 66 | 4 | 1 | 29 | 5 |
+| Inventory & Loot | 89 | 72 | 4 | 1 | 29 | 5 |
 | Movement | 9 | 7 | 0 | 0 | 3 | 1 |
-| Networking & Sessions | 49 | 47 | 0 | 0 | 19 | 2 |
-| Persistence & Backend | 57 | 58 | 2 | 1 | 25 | 4 |
-| Tests | 141 | 114 | 4 | 1 | 42 | 4 |
-| UI | 47 | 27 | 2 | 0 | 20 | 6 |
+| Networking & Sessions | 49 | 53 | 0 | 0 | 19 | 2 |
+| Persistence & Backend | 57 | 66 | 2 | 1 | 25 | 4 |
+| Tests | 141 | 129 | 4 | 1 | 42 | 4 |
+| UI | 47 | 33 | 2 | 0 | 20 | 6 |
 | Unassigned | 1 | 3 | 0 | 0 | 31 | 2 |
 | World & Visibility | 43 | 22 | 1 | 0 | 7 | 13 |
 
 ## Original commit records
+
+### f6077df8ba9565158b4b476c0afbef8579b75f05
+
+[f6077df8ba9565158b4b476c0afbef8579b75f05](https://github.com/Astro-Rift-Games/ProjectGrimhold/commit/f6077df8ba9565158b4b476c0afbef8579b75f05)
+
+Date: 2026-11-27T17:06:40-03:00 · Classification: Bug Fixes (explicit) · Systems: UI, Build & Tooling, Tests
+
+Flags: primary or unclassified
+
+#### Original subject
+
+```text
+fix(ui): enforce single active EventSystem across scene transitions
+```
+
+#### Original body
+
+```text
+FIX-60: add ActiveEventSystemGuard to disable duplicate EventSystems on scene load/switch in favor of the active scene InputSystemUIInputModule EventSystem and clear stale UI selection from unloaded scenes.
+```
+
+#### Changed paths
+
+```text
+Project Grimhold/Assets/Scripts/UI/ActiveEventSystemGuard.cs
+Project Grimhold/Assets/Scripts/UI/ActiveEventSystemGuard.cs.meta
+Project Grimhold/Assets/Tests/EditMode/Editor/Presentation/ActiveEventSystemGuardTests.cs
+Project Grimhold/Assets/Tests/EditMode/Editor/Presentation/ActiveEventSystemGuardTests.cs.meta
+```
+
+#### Classification evidence
+
+- type → Bug Fixes: fix
+- path → UI: Project Grimhold/Assets/Scripts/UI/ActiveEventSystemGuard.cs
+- path → UI: Project Grimhold/Assets/Scripts/UI/ActiveEventSystemGuard.cs.meta
+- scope → UI: ui
+- message-term → UI: ui
+- path → Build &amp; Tooling: Project Grimhold/Assets/Tests/EditMode/Editor/Presentation/ActiveEventSystemGuardTests.cs
+- path → Build &amp; Tooling: Project Grimhold/Assets/Tests/EditMode/Editor/Presentation/ActiveEventSystemGuardTests.cs.meta
+- path → Tests: Project Grimhold/Assets/Tests/EditMode/Editor/Presentation/ActiveEventSystemGuardTests.cs
+- path → Tests: Project Grimhold/Assets/Tests/EditMode/Editor/Presentation/ActiveEventSystemGuardTests.cs.meta
+
+#### Diagnostics
+
+- No classification ambiguity detected.
+
+### 0de18b429e4082e5eca7d4d2ed911f8444b4382a
+
+[0de18b429e4082e5eca7d4d2ed911f8444b4382a](https://github.com/Astro-Rift-Games/ProjectGrimhold/commit/0de18b429e4082e5eca7d4d2ed911f8444b4382a)
+
+Date: 2026-11-27T17:06:39-03:00 · Classification: Bug Fixes (explicit) · Systems: Extraction, Networking & Sessions, Build & Tooling, Documentation, Tests
+
+Flags: primary or unclassified
+
+#### Original subject
+
+```text
+fix(extraction): include retained disconnected teammates in team extraction requirements
+```
+
+#### Original body
+
+```text
+FIX-47: search DisconnectedParticipantRegistry in NetworkSpawnManager.TryGetRaidParticipant so retained disconnected teammates remain required (decision 3A), block/cancel extraction with RequiredMemberDisconnected across all controllers, and allow solo extraction after Continuar sin compañero.
+```
+
+#### Changed paths
+
+```text
+Project Grimhold/Assets/Scripts/Networking/DisconnectedParticipantRegistry.cs
+Project Grimhold/Assets/Scripts/Networking/NetworkSpawnManager.cs
+Project Grimhold/Assets/Scripts/Scenario/Extraction/TeamExtractionCoordinator.cs
+Project Grimhold/Assets/Tests/EditMode/Editor/Scenario/TeamExtractionDisconnectedMemberTests.cs
+Project Grimhold/Assets/Tests/EditMode/Editor/Scenario/TeamExtractionDisconnectedMemberTests.cs.meta
+Project Grimhold/Docs/Architecture/ExtractionArchitecture.md
+```
+
+#### Classification evidence
+
+- type → Bug Fixes: fix
+- path → Extraction: Project Grimhold/Assets/Scripts/Scenario/Extraction/TeamExtractionCoordinator.cs
+- path → Extraction: Project Grimhold/Assets/Tests/EditMode/Editor/Scenario/TeamExtractionDisconnectedMemberTests.cs
+- path → Extraction: Project Grimhold/Assets/Tests/EditMode/Editor/Scenario/TeamExtractionDisconnectedMemberTests.cs.meta
+- path → Extraction: Project Grimhold/Docs/Architecture/ExtractionArchitecture.md
+- scope → Extraction: extraction
+- message-term → Extraction: extraction
+- path → Networking &amp; Sessions: Project Grimhold/Assets/Scripts/Networking/DisconnectedParticipantRegistry.cs
+- path → Networking &amp; Sessions: Project Grimhold/Assets/Scripts/Networking/NetworkSpawnManager.cs
+- path → Build &amp; Tooling: Project Grimhold/Assets/Tests/EditMode/Editor/Scenario/TeamExtractionDisconnectedMemberTests.cs
+- path → Build &amp; Tooling: Project Grimhold/Assets/Tests/EditMode/Editor/Scenario/TeamExtractionDisconnectedMemberTests.cs.meta
+- path → Documentation: Project Grimhold/Docs/Architecture/ExtractionArchitecture.md
+- path → Tests: Project Grimhold/Assets/Tests/EditMode/Editor/Scenario/TeamExtractionDisconnectedMemberTests.cs
+- path → Tests: Project Grimhold/Assets/Tests/EditMode/Editor/Scenario/TeamExtractionDisconnectedMemberTests.cs.meta
+
+#### Diagnostics
+
+- No classification ambiguity detected.
+
+### 7422d180677a37f3b338a4f247ed79d132388488
+
+[7422d180677a37f3b338a4f247ed79d132388488](https://github.com/Astro-Rift-Games/ProjectGrimhold/commit/7422d180677a37f3b338a4f247ed79d132388488)
+
+Date: 2026-11-27T17:06:39-03:00 · Classification: Bug Fixes (explicit) · Systems: Extraction, Inventory & Loot, Persistence & Backend, Build & Tooling, Tests
+
+Flags: primary or unclassified
+
+#### Original subject
+
+```text
+fix(extraction): retry authority publication and recover unconsumed extraction on login
+```
+
+#### Original body
+
+```text
+FIX-08: gate RPC_CommitExtractionOnInputAuthority on confirmed Host publication, retry transient publish failures with bounded backoff, and surface publish status to the client Results screen.
+FIX-09: expose pendingAuthoritativeExtraction on GET /character/me/inventory when an unconsumed authoritative result exists and recover/reconcile it idempotently on login instead of discarding the reservation as a loss.
+```
+
+#### Changed paths
+
+```text
+Project Grimhold/Assets/Scripts/Backend/InventoryDataTransferObjects.cs
+Project Grimhold/Assets/Scripts/Player/Extraction/ExtractionAuthorityPublishCoordinator.cs
+Project Grimhold/Assets/Scripts/Player/Extraction/ExtractionAuthorityPublishCoordinator.cs.meta
+Project Grimhold/Assets/Scripts/Player/Extraction/PlayerExtractionLootSaver.cs
+Project Grimhold/Assets/Scripts/Stash/ApplicationStashServiceBootstrapper.cs
+Project Grimhold/Assets/Tests/EditMode/Editor/Progression/ExtractionAuthorityPublishCoordinatorTests.cs
+Project Grimhold/Assets/Tests/EditMode/Editor/Progression/ExtractionAuthorityPublishCoordinatorTests.cs.meta
+Project Grimhold/Assets/Tests/EditMode/Editor/Stash/PendingAuthoritativeExtractionRecoveryTests.cs
+Project Grimhold/Assets/Tests/EditMode/Editor/Stash/PendingAuthoritativeExtractionRecoveryTests.cs.meta
+backend/src/services/InventoryService.js
+backend/tests/extraction.login.recovery.test.js
+```
+
+#### Classification evidence
+
+- type → Bug Fixes: fix
+- path → Extraction: Project Grimhold/Assets/Scripts/Player/Extraction/ExtractionAuthorityPublishCoordinator.cs
+- path → Extraction: Project Grimhold/Assets/Scripts/Player/Extraction/ExtractionAuthorityPublishCoordinator.cs.meta
+- path → Extraction: Project Grimhold/Assets/Scripts/Player/Extraction/PlayerExtractionLootSaver.cs
+- path → Extraction: Project Grimhold/Assets/Tests/EditMode/Editor/Progression/ExtractionAuthorityPublishCoordinatorTests.cs
+- path → Extraction: Project Grimhold/Assets/Tests/EditMode/Editor/Progression/ExtractionAuthorityPublishCoordinatorTests.cs.meta
+- path → Extraction: Project Grimhold/Assets/Tests/EditMode/Editor/Stash/PendingAuthoritativeExtractionRecoveryTests.cs
+- path → Extraction: Project Grimhold/Assets/Tests/EditMode/Editor/Stash/PendingAuthoritativeExtractionRecoveryTests.cs.meta
+- path → Extraction: backend/tests/extraction.login.recovery.test.js
+- scope → Extraction: extraction
+- message-term → Extraction: extraction
+- path → Inventory &amp; Loot: Project Grimhold/Assets/Scripts/Backend/InventoryDataTransferObjects.cs
+- path → Inventory &amp; Loot: Project Grimhold/Assets/Scripts/Player/Extraction/PlayerExtractionLootSaver.cs
+- path → Inventory &amp; Loot: backend/src/services/InventoryService.js
+- message-term → Inventory &amp; Loot: inventory
+- path → Persistence &amp; Backend: Project Grimhold/Assets/Scripts/Backend/InventoryDataTransferObjects.cs
+- path → Persistence &amp; Backend: backend/src/services/InventoryService.js
+- path → Persistence &amp; Backend: backend/tests/extraction.login.recovery.test.js
+- path → Build &amp; Tooling: Project Grimhold/Assets/Tests/EditMode/Editor/Progression/ExtractionAuthorityPublishCoordinatorTests.cs
+- path → Build &amp; Tooling: Project Grimhold/Assets/Tests/EditMode/Editor/Progression/ExtractionAuthorityPublishCoordinatorTests.cs.meta
+- path → Build &amp; Tooling: Project Grimhold/Assets/Tests/EditMode/Editor/Stash/PendingAuthoritativeExtractionRecoveryTests.cs
+- path → Build &amp; Tooling: Project Grimhold/Assets/Tests/EditMode/Editor/Stash/PendingAuthoritativeExtractionRecoveryTests.cs.meta
+- path → Tests: Project Grimhold/Assets/Tests/EditMode/Editor/Progression/ExtractionAuthorityPublishCoordinatorTests.cs
+- path → Tests: Project Grimhold/Assets/Tests/EditMode/Editor/Progression/ExtractionAuthorityPublishCoordinatorTests.cs.meta
+- path → Tests: Project Grimhold/Assets/Tests/EditMode/Editor/Stash/PendingAuthoritativeExtractionRecoveryTests.cs
+- path → Tests: Project Grimhold/Assets/Tests/EditMode/Editor/Stash/PendingAuthoritativeExtractionRecoveryTests.cs.meta
+- path → Tests: backend/tests/extraction.login.recovery.test.js
+
+#### Diagnostics
+
+- No classification ambiguity detected.
+
+### 88957e3ecc961cb82447679d4d4236d499b745a9
+
+[88957e3ecc961cb82447679d4d4236d499b745a9](https://github.com/Astro-Rift-Games/ProjectGrimhold/commit/88957e3ecc961cb82447679d4d4236d499b745a9)
+
+Date: 2026-11-27T17:06:39-03:00 · Classification: Bug Fixes (explicit) · Systems: Networking & Sessions, UI, Build & Tooling, Tests
+
+Flags: primary or unclassified
+
+#### Original subject
+
+```text
+fix(party): add continuation backoff/expiry and handle Town disconnects
+```
+
+#### Original body
+
+```text
+FIX-07: prevent pending continuation ACKs from re-sending on every RTT by enforcing exponential backoff and a bounded wait expiration that transitions to a usable Solo Party.
+FIX-46: implement IPlayerLeft on TownPartyDirectory to remove disconnected Town members, convert Duo to Solo, cancel stale invitations, preserve teammates in active expeditions, and show '(en expedición)' in the Town Party HUD.
+```
+
+#### Changed paths
+
+```text
+Project Grimhold/Assets/Scripts/Networking/SessionConnectionCoordinator.cs
+Project Grimhold/Assets/Scripts/Networking/TownPartyContinuationRetryPolicy.cs
+Project Grimhold/Assets/Scripts/Networking/TownPartyContinuationRetryPolicy.cs.meta
+Project Grimhold/Assets/Scripts/Networking/TownPartyDirectory.cs
+Project Grimhold/Assets/Scripts/Networking/TownPartyDisconnectPolicy.cs
+Project Grimhold/Assets/Scripts/Networking/TownPartyDisconnectPolicy.cs.meta
+Project Grimhold/Assets/Scripts/Player/Presentation/TownPartyHudPresenter.cs
+Project Grimhold/Assets/Scripts/Player/Presentation/TownPartyHudView.cs
+Project Grimhold/Assets/Scripts/Player/Presentation/TownPartyPresentation.cs
+Project Grimhold/Assets/Tests/EditMode/Editor/Networking/TownPartyContinuationRetryPolicyTests.cs
+Project Grimhold/Assets/Tests/EditMode/Editor/Networking/TownPartyContinuationRetryPolicyTests.cs.meta
+Project Grimhold/Assets/Tests/EditMode/Editor/Networking/TownPartyDisconnectAndHudTests.cs
+Project Grimhold/Assets/Tests/EditMode/Editor/Networking/TownPartyDisconnectAndHudTests.cs.meta
+```
+
+#### Classification evidence
+
+- type → Bug Fixes: fix
+- path → Networking &amp; Sessions: Project Grimhold/Assets/Scripts/Networking/SessionConnectionCoordinator.cs
+- path → Networking &amp; Sessions: Project Grimhold/Assets/Scripts/Networking/TownPartyContinuationRetryPolicy.cs
+- path → Networking &amp; Sessions: Project Grimhold/Assets/Scripts/Networking/TownPartyContinuationRetryPolicy.cs.meta
+- path → Networking &amp; Sessions: Project Grimhold/Assets/Scripts/Networking/TownPartyDirectory.cs
+- path → Networking &amp; Sessions: Project Grimhold/Assets/Scripts/Networking/TownPartyDisconnectPolicy.cs
+- path → Networking &amp; Sessions: Project Grimhold/Assets/Scripts/Networking/TownPartyDisconnectPolicy.cs.meta
+- path → Networking &amp; Sessions: Project Grimhold/Assets/Tests/EditMode/Editor/Networking/TownPartyContinuationRetryPolicyTests.cs
+- path → Networking &amp; Sessions: Project Grimhold/Assets/Tests/EditMode/Editor/Networking/TownPartyContinuationRetryPolicyTests.cs.meta
+- path → Networking &amp; Sessions: Project Grimhold/Assets/Tests/EditMode/Editor/Networking/TownPartyDisconnectAndHudTests.cs
+- path → Networking &amp; Sessions: Project Grimhold/Assets/Tests/EditMode/Editor/Networking/TownPartyDisconnectAndHudTests.cs.meta
+- path → UI: Project Grimhold/Assets/Scripts/Player/Presentation/TownPartyHudPresenter.cs
+- path → UI: Project Grimhold/Assets/Scripts/Player/Presentation/TownPartyHudView.cs
+- path → UI: Project Grimhold/Assets/Tests/EditMode/Editor/Networking/TownPartyDisconnectAndHudTests.cs
+- path → UI: Project Grimhold/Assets/Tests/EditMode/Editor/Networking/TownPartyDisconnectAndHudTests.cs.meta
+- message-term → UI: HUD
+- path → Build &amp; Tooling: Project Grimhold/Assets/Tests/EditMode/Editor/Networking/TownPartyContinuationRetryPolicyTests.cs
+- path → Build &amp; Tooling: Project Grimhold/Assets/Tests/EditMode/Editor/Networking/TownPartyContinuationRetryPolicyTests.cs.meta
+- path → Build &amp; Tooling: Project Grimhold/Assets/Tests/EditMode/Editor/Networking/TownPartyDisconnectAndHudTests.cs
+- path → Build &amp; Tooling: Project Grimhold/Assets/Tests/EditMode/Editor/Networking/TownPartyDisconnectAndHudTests.cs.meta
+- path → Tests: Project Grimhold/Assets/Tests/EditMode/Editor/Networking/TownPartyContinuationRetryPolicyTests.cs
+- path → Tests: Project Grimhold/Assets/Tests/EditMode/Editor/Networking/TownPartyContinuationRetryPolicyTests.cs.meta
+- path → Tests: Project Grimhold/Assets/Tests/EditMode/Editor/Networking/TownPartyDisconnectAndHudTests.cs
+- path → Tests: Project Grimhold/Assets/Tests/EditMode/Editor/Networking/TownPartyDisconnectAndHudTests.cs.meta
+
+#### Diagnostics
+
+- No classification ambiguity detected.
+
+### 96a133e9a1e2b207d2ff9035bf150b8ae5fc5d36
+
+[96a133e9a1e2b207d2ff9035bf150b8ae5fc5d36](https://github.com/Astro-Rift-Games/ProjectGrimhold/commit/96a133e9a1e2b207d2ff9035bf150b8ae5fc5d36)
+
+Date: 2026-11-27T15:51:27-03:00 · Classification: Bug Fixes (explicit) · Systems: Networking & Sessions, Build & Tooling, Tests
+
+Flags: primary or unclassified
+
+#### Original subject
+
+```text
+fix(town): harden sender authority lifecycle, pending verification and launch routing
+```
+
+#### Original body
+
+```text
+FIX-94: discard residual Town sender bindings on authority loss/regain and retry rejected/unconfirmed client ticket registrations with bounded backoff.
+FIX-59: queue Town RPCs while ticket verification is in flight, surface explicit user feedback on failure or missing ticket, and suppress per-tick security warning spam.
+FIX-92: clean up disconnected preparation members after authority migration only when no other active player holds or declares that ProfileId.
+FIX-93: resolve coordinated launch release and cancellation recipients strictly from verified identities owned by the sending authority.
+```
+
+#### Changed paths
+
+```text
+Project Grimhold/Assets/Scripts/Networking/SocialPlayerIdentity.cs
+Project Grimhold/Assets/Scripts/Networking/TownLaunchRecipientResolver.cs
+Project Grimhold/Assets/Scripts/Networking/TownLaunchRecipientResolver.cs.meta
+Project Grimhold/Assets/Scripts/Networking/TownMerchantNetworkController.cs
+Project Grimhold/Assets/Scripts/Networking/TownPartyDirectory.cs
+Project Grimhold/Assets/Scripts/Networking/TownPendingRpcQueue.cs
+Project Grimhold/Assets/Scripts/Networking/TownPendingRpcQueue.cs.meta
+Project Grimhold/Assets/Scripts/Networking/TownPreparationDisconnectResolver.cs
+Project Grimhold/Assets/Scripts/Networking/TownPreparationDisconnectResolver.cs.meta
+Project Grimhold/Assets/Scripts/Networking/TownRaidPreparationDirectory.cs
+Project Grimhold/Assets/Scripts/Networking/TownRaidPreparationNetworkController.cs
+Project Grimhold/Assets/Scripts/Networking/TownSenderIdentityContext.cs
+Project Grimhold/Assets/Scripts/Networking/TownSenderIdentityRegistry.cs
+Project Grimhold/Assets/Scripts/Networking/TownSenderIdentityValidator.cs
+Project Grimhold/Assets/Scripts/Networking/TownSenderRegistrationResult.cs
+Project Grimhold/Assets/Scripts/Networking/TownTicketDeliveryTracker.cs
+Project Grimhold/Assets/Scripts/Networking/TownTicketDeliveryTracker.cs.meta
+Project Grimhold/Assets/Scripts/Player/Presentation/TownPartyInvitationPresenter.cs
+Project Grimhold/Assets/Tests/EditMode/Editor/Networking/TownLaunchRecipientResolverTests.cs
+Project Grimhold/Assets/Tests/EditMode/Editor/Networking/TownLaunchRecipientResolverTests.cs.meta
+Project Grimhold/Assets/Tests/EditMode/Editor/Networking/TownPendingVerificationAndWarningTests.cs
+Project Grimhold/Assets/Tests/EditMode/Editor/Networking/TownPendingVerificationAndWarningTests.cs.meta
+Project Grimhold/Assets/Tests/EditMode/Editor/Networking/TownPreparationDisconnectResolverTests.cs
+Project Grimhold/Assets/Tests/EditMode/Editor/Networking/TownPreparationDisconnectResolverTests.cs.meta
+Project Grimhold/Assets/Tests/EditMode/Editor/Networking/TownSenderAuthorityHardeningTests.cs
+Project Grimhold/Assets/Tests/EditMode/Editor/Networking/TownSenderAuthorityHardeningTests.cs.meta
+```
+
+#### Classification evidence
+
+- type → Bug Fixes: fix
+- path → Networking &amp; Sessions: Project Grimhold/Assets/Scripts/Networking/SocialPlayerIdentity.cs
+- path → Networking &amp; Sessions: Project Grimhold/Assets/Scripts/Networking/TownLaunchRecipientResolver.cs
+- path → Networking &amp; Sessions: Project Grimhold/Assets/Scripts/Networking/TownLaunchRecipientResolver.cs.meta
+- path → Networking &amp; Sessions: Project Grimhold/Assets/Scripts/Networking/TownMerchantNetworkController.cs
+- path → Networking &amp; Sessions: Project Grimhold/Assets/Scripts/Networking/TownPartyDirectory.cs
+- path → Networking &amp; Sessions: Project Grimhold/Assets/Scripts/Networking/TownPendingRpcQueue.cs
+- path → Networking &amp; Sessions: Project Grimhold/Assets/Scripts/Networking/TownPendingRpcQueue.cs.meta
+- path → Networking &amp; Sessions: Project Grimhold/Assets/Scripts/Networking/TownPreparationDisconnectResolver.cs
+- path → Networking &amp; Sessions: Project Grimhold/Assets/Scripts/Networking/TownPreparationDisconnectResolver.cs.meta
+- path → Networking &amp; Sessions: Project Grimhold/Assets/Scripts/Networking/TownRaidPreparationDirectory.cs
+- path → Networking &amp; Sessions: Project Grimhold/Assets/Scripts/Networking/TownRaidPreparationNetworkController.cs
+- path → Networking &amp; Sessions: Project Grimhold/Assets/Scripts/Networking/TownSenderIdentityContext.cs
+- path → Networking &amp; Sessions: Project Grimhold/Assets/Scripts/Networking/TownSenderIdentityRegistry.cs
+- path → Networking &amp; Sessions: Project Grimhold/Assets/Scripts/Networking/TownSenderIdentityValidator.cs
+- path → Networking &amp; Sessions: Project Grimhold/Assets/Scripts/Networking/TownSenderRegistrationResult.cs
+- path → Networking &amp; Sessions: Project Grimhold/Assets/Scripts/Networking/TownTicketDeliveryTracker.cs
+- path → Networking &amp; Sessions: Project Grimhold/Assets/Scripts/Networking/TownTicketDeliveryTracker.cs.meta
+- path → Networking &amp; Sessions: Project Grimhold/Assets/Tests/EditMode/Editor/Networking/TownLaunchRecipientResolverTests.cs
+- path → Networking &amp; Sessions: Project Grimhold/Assets/Tests/EditMode/Editor/Networking/TownLaunchRecipientResolverTests.cs.meta
+- path → Networking &amp; Sessions: Project Grimhold/Assets/Tests/EditMode/Editor/Networking/TownPendingVerificationAndWarningTests.cs
+- path → Networking &amp; Sessions: Project Grimhold/Assets/Tests/EditMode/Editor/Networking/TownPendingVerificationAndWarningTests.cs.meta
+- path → Networking &amp; Sessions: Project Grimhold/Assets/Tests/EditMode/Editor/Networking/TownPreparationDisconnectResolverTests.cs
+- path → Networking &amp; Sessions: Project Grimhold/Assets/Tests/EditMode/Editor/Networking/TownPreparationDisconnectResolverTests.cs.meta
+- path → Networking &amp; Sessions: Project Grimhold/Assets/Tests/EditMode/Editor/Networking/TownSenderAuthorityHardeningTests.cs
+- path → Networking &amp; Sessions: Project Grimhold/Assets/Tests/EditMode/Editor/Networking/TownSenderAuthorityHardeningTests.cs.meta
+- path → Build &amp; Tooling: Project Grimhold/Assets/Tests/EditMode/Editor/Networking/TownLaunchRecipientResolverTests.cs
+- path → Build &amp; Tooling: Project Grimhold/Assets/Tests/EditMode/Editor/Networking/TownLaunchRecipientResolverTests.cs.meta
+- path → Build &amp; Tooling: Project Grimhold/Assets/Tests/EditMode/Editor/Networking/TownPendingVerificationAndWarningTests.cs
+- path → Build &amp; Tooling: Project Grimhold/Assets/Tests/EditMode/Editor/Networking/TownPendingVerificationAndWarningTests.cs.meta
+- path → Build &amp; Tooling: Project Grimhold/Assets/Tests/EditMode/Editor/Networking/TownPreparationDisconnectResolverTests.cs
+- path → Build &amp; Tooling: Project Grimhold/Assets/Tests/EditMode/Editor/Networking/TownPreparationDisconnectResolverTests.cs.meta
+- path → Build &amp; Tooling: Project Grimhold/Assets/Tests/EditMode/Editor/Networking/TownSenderAuthorityHardeningTests.cs
+- path → Build &amp; Tooling: Project Grimhold/Assets/Tests/EditMode/Editor/Networking/TownSenderAuthorityHardeningTests.cs.meta
+- path → Tests: Project Grimhold/Assets/Tests/EditMode/Editor/Networking/TownLaunchRecipientResolverTests.cs
+- path → Tests: Project Grimhold/Assets/Tests/EditMode/Editor/Networking/TownLaunchRecipientResolverTests.cs.meta
+- path → Tests: Project Grimhold/Assets/Tests/EditMode/Editor/Networking/TownPendingVerificationAndWarningTests.cs
+- path → Tests: Project Grimhold/Assets/Tests/EditMode/Editor/Networking/TownPendingVerificationAndWarningTests.cs.meta
+- path → Tests: Project Grimhold/Assets/Tests/EditMode/Editor/Networking/TownPreparationDisconnectResolverTests.cs
+- path → Tests: Project Grimhold/Assets/Tests/EditMode/Editor/Networking/TownPreparationDisconnectResolverTests.cs.meta
+- path → Tests: Project Grimhold/Assets/Tests/EditMode/Editor/Networking/TownSenderAuthorityHardeningTests.cs
+- path → Tests: Project Grimhold/Assets/Tests/EditMode/Editor/Networking/TownSenderAuthorityHardeningTests.cs.meta
+
+#### Diagnostics
+
+- No classification ambiguity detected.
+
+### 6bdba9610a6984b0e5e3b0c0eb293c2b463c161f
+
+[6bdba9610a6984b0e5e3b0c0eb293c2b463c161f](https://github.com/Astro-Rift-Games/ProjectGrimhold/commit/6bdba9610a6984b0e5e3b0c0eb293c2b463c161f)
+
+Date: 2026-11-27T15:51:26-03:00 · Classification: Bug Fixes (explicit) · Systems: Abilities, Inventory & Loot, UI, Persistence & Backend, Build & Tooling, Documentation, Tests
+
+Flags: primary or unclassified
+
+#### Original subject
+
+```text
+fix(client): add idempotent attribute spend reconciliation and unified backend config
+```
+
+#### Original body
+
+```text
+FIX-36: persist optional attribute_spend transactionId receipts on the backend and retry transient/lost-response attribute commits with the same transactionId in Unity without double spending.
+FIX-58: centralize BackendConfiguration resolution in BackendConfigurationProvider with an Editor menu toggle and GRIMHOLD_USE_LOCAL_BACKEND dev override so no service loads BackendConfiguration by name.
+```
+
+#### Changed paths
+
+```text
+Project Grimhold/Assets/Scripts/Abilities/Vendor/RemoteAbilityPurchaseService.cs
+Project Grimhold/Assets/Scripts/Backend/BackendConfigurationProvider.cs
+Project Grimhold/Assets/Scripts/Backend/BackendConfigurationProvider.cs.meta
+Project Grimhold/Assets/Scripts/Backend/LoginFlowController.cs
+Project Grimhold/Assets/Scripts/Backend/ProfileDebugUtility.cs
+Project Grimhold/Assets/Scripts/Backend/ProgressionDataTransferObjects.cs
+Project Grimhold/Assets/Scripts/Editor/BackendEnvironmentMenu.cs
+Project Grimhold/Assets/Scripts/Editor/BackendEnvironmentMenu.cs.meta
+Project Grimhold/Assets/Scripts/MainMenuController.cs
+Project Grimhold/Assets/Scripts/Missions/Engine/RemoteMissionClaimService.cs
+Project Grimhold/Assets/Scripts/Player/Presentation/TownInventoryBinder.cs
+Project Grimhold/Assets/Scripts/Progression/AttributeCommitRetryCoordinator.cs
+Project Grimhold/Assets/Scripts/Progression/AttributeCommitRetryCoordinator.cs.meta
+Project Grimhold/Assets/Scripts/Stash/ApplicationStashServiceBootstrapper.cs
+Project Grimhold/Assets/Scripts/Stash/ProfileReconciliationService.cs
+Project Grimhold/Assets/Scripts/Stash/RemoteInventoryService.cs
+Project Grimhold/Assets/Scripts/Stash/RemoteShopTransactionService.cs
+Project Grimhold/Assets/Tests/EditMode/Editor/Backend/BackendConfigurationProviderTests.cs
+Project Grimhold/Assets/Tests/EditMode/Editor/Backend/BackendConfigurationProviderTests.cs.meta
+Project Grimhold/Assets/Tests/EditMode/Editor/Progression/AttributeCommitRetryCoordinatorTests.cs
+Project Grimhold/Assets/Tests/EditMode/Editor/Progression/AttributeCommitRetryCoordinatorTests.cs.meta
+Project Grimhold/Docs/Architecture/RemoteIdentityAndAuthArchitecture.md
+backend/src/models/Character.js
+backend/src/services/ProgressionService.js
+backend/src/validators/progression.validators.js
+backend/tests/progression.idempotency.test.js
+```
+
+#### Classification evidence
+
+- type → Bug Fixes: fix
+- path → Abilities: Project Grimhold/Assets/Scripts/Abilities/Vendor/RemoteAbilityPurchaseService.cs
+- path → Abilities: Project Grimhold/Assets/Scripts/Backend/ProfileDebugUtility.cs
+- path → Inventory &amp; Loot: Project Grimhold/Assets/Scripts/Player/Presentation/TownInventoryBinder.cs
+- path → Inventory &amp; Loot: Project Grimhold/Assets/Scripts/Stash/RemoteInventoryService.cs
+- path → UI: Project Grimhold/Assets/Scripts/Editor/BackendEnvironmentMenu.cs
+- path → UI: Project Grimhold/Assets/Scripts/Editor/BackendEnvironmentMenu.cs.meta
+- path → UI: Project Grimhold/Assets/Scripts/MainMenuController.cs
+- path → Persistence &amp; Backend: Project Grimhold/Assets/Scripts/Backend/BackendConfigurationProvider.cs
+- path → Persistence &amp; Backend: Project Grimhold/Assets/Scripts/Backend/BackendConfigurationProvider.cs.meta
+- path → Persistence &amp; Backend: Project Grimhold/Assets/Scripts/Backend/LoginFlowController.cs
+- path → Persistence &amp; Backend: Project Grimhold/Assets/Scripts/Backend/ProfileDebugUtility.cs
+- path → Persistence &amp; Backend: Project Grimhold/Assets/Scripts/Backend/ProgressionDataTransferObjects.cs
+- path → Persistence &amp; Backend: Project Grimhold/Assets/Scripts/Editor/BackendEnvironmentMenu.cs
+- path → Persistence &amp; Backend: Project Grimhold/Assets/Scripts/Editor/BackendEnvironmentMenu.cs.meta
+- path → Persistence &amp; Backend: Project Grimhold/Assets/Scripts/Stash/ProfileReconciliationService.cs
+- path → Persistence &amp; Backend: Project Grimhold/Assets/Tests/EditMode/Editor/Backend/BackendConfigurationProviderTests.cs
+- path → Persistence &amp; Backend: Project Grimhold/Assets/Tests/EditMode/Editor/Backend/BackendConfigurationProviderTests.cs.meta
+- path → Persistence &amp; Backend: Project Grimhold/Docs/Architecture/RemoteIdentityAndAuthArchitecture.md
+- path → Persistence &amp; Backend: backend/src/models/Character.js
+- path → Persistence &amp; Backend: backend/src/services/ProgressionService.js
+- path → Persistence &amp; Backend: backend/src/validators/progression.validators.js
+- path → Persistence &amp; Backend: backend/tests/progression.idempotency.test.js
+- message-term → Persistence &amp; Backend: backend
+- path → Build &amp; Tooling: Project Grimhold/Assets/Scripts/Editor/BackendEnvironmentMenu.cs
+- path → Build &amp; Tooling: Project Grimhold/Assets/Scripts/Editor/BackendEnvironmentMenu.cs.meta
+- path → Build &amp; Tooling: Project Grimhold/Assets/Tests/EditMode/Editor/Backend/BackendConfigurationProviderTests.cs
+- path → Build &amp; Tooling: Project Grimhold/Assets/Tests/EditMode/Editor/Backend/BackendConfigurationProviderTests.cs.meta
+- path → Build &amp; Tooling: Project Grimhold/Assets/Tests/EditMode/Editor/Progression/AttributeCommitRetryCoordinatorTests.cs
+- path → Build &amp; Tooling: Project Grimhold/Assets/Tests/EditMode/Editor/Progression/AttributeCommitRetryCoordinatorTests.cs.meta
+- path → Documentation: Project Grimhold/Docs/Architecture/RemoteIdentityAndAuthArchitecture.md
+- path → Tests: Project Grimhold/Assets/Tests/EditMode/Editor/Backend/BackendConfigurationProviderTests.cs
+- path → Tests: Project Grimhold/Assets/Tests/EditMode/Editor/Backend/BackendConfigurationProviderTests.cs.meta
+- path → Tests: Project Grimhold/Assets/Tests/EditMode/Editor/Progression/AttributeCommitRetryCoordinatorTests.cs
+- path → Tests: Project Grimhold/Assets/Tests/EditMode/Editor/Progression/AttributeCommitRetryCoordinatorTests.cs.meta
+- path → Tests: backend/tests/progression.idempotency.test.js
+
+#### Diagnostics
+
+- No classification ambiguity detected.
+
+### 3b5776e9d56ebceffb8575d80a66571d2e09ab03
+
+[3b5776e9d56ebceffb8575d80a66571d2e09ab03](https://github.com/Astro-Rift-Games/ProjectGrimhold/commit/3b5776e9d56ebceffb8575d80a66571d2e09ab03)
+
+Date: 2026-11-27T15:51:26-03:00 · Classification: Bug Fixes (explicit) · Systems: Persistence & Backend, Tests
+
+Flags: primary or unclassified
+
+#### Original subject
+
+```text
+fix(backend): harden staging defaults, trust proxy and per-ip login lockout
+```
+
+#### Original body
+
+```text
+FIX-35: treat staging as production-like for JWT secret enforcement and disable debug request logging in staging.
+FIX-37: key failed-login lockout by (username, ip) so one attacker IP cannot lock out another IP, and default TRUST_PROXY to 1 in staging/production when unset.
+```
+
+#### Changed paths
+
+```text
+backend/.env.example
+backend/src/app.js
+backend/src/config/env.js
+backend/src/middleware/rateLimiter.js
+backend/src/routes/auth.routes.js
+backend/tests/auth.ratelimit.proxy.test.js
+backend/tests/env.hardening.test.js
+```
+
+#### Classification evidence
+
+- type → Bug Fixes: fix
+- path → Persistence &amp; Backend: backend/.env.example
+- path → Persistence &amp; Backend: backend/src/app.js
+- path → Persistence &amp; Backend: backend/src/config/env.js
+- path → Persistence &amp; Backend: backend/src/middleware/rateLimiter.js
+- path → Persistence &amp; Backend: backend/src/routes/auth.routes.js
+- path → Persistence &amp; Backend: backend/tests/auth.ratelimit.proxy.test.js
+- path → Persistence &amp; Backend: backend/tests/env.hardening.test.js
+- scope → Persistence &amp; Backend: backend
+- message-term → Persistence &amp; Backend: backend
+- path → Tests: backend/tests/auth.ratelimit.proxy.test.js
+- path → Tests: backend/tests/env.hardening.test.js
+
+#### Diagnostics
+
+- No classification ambiguity detected.
+
+### 78eee503f1bb1d37b160b9b8f996ba049e10b10a
+
+[78eee503f1bb1d37b160b9b8f996ba049e10b10a](https://github.com/Astro-Rift-Games/ProjectGrimhold/commit/78eee503f1bb1d37b160b9b8f996ba049e10b10a)
+
+Date: 2026-11-27T15:11:10-03:00 · Classification: Bug Fixes (explicit) · Systems: Networking & Sessions, UI, Build & Tooling, Tests
+
+Flags: primary or unclassified
+
+#### Original subject
+
+```text
+fix(party): differentiate party invitation and leave failure feedback
+```
+
+#### Original body
+
+```text
+Separate pending-invitation rejections (inviter vs recipient) from generic Unavailable, report party-change invitation cancellations distinctly from Busy to both players, and surface explicit Spanish feedback when leaving a Town Party fails.
+
+Tests:
+- Updated TownPartyInvitationContractTests and added TownPartyFeedbackTests (EditMode).
+
+Player-Improved: Town Party invitations and leave actions now show accurate messages when an invitation is already pending, cancelled by a party change, or leaving the party fails.
+Refs: FIX-16 (#683), FIX-US-03 (#667)
+```
+
+#### Changed paths
+
+```text
+Project Grimhold/Assets/Scripts/Networking/TownPartyDirectory.cs
+Project Grimhold/Assets/Scripts/Networking/TownPartyInvitationResult.cs
+Project Grimhold/Assets/Scripts/Networking/TownPartyLeaveResult.cs
+Project Grimhold/Assets/Scripts/Networking/TownPartyLeaveResult.cs.meta
+Project Grimhold/Assets/Scripts/Player/Presentation/TownPartyFeedbackText.cs
+Project Grimhold/Assets/Scripts/Player/Presentation/TownPartyFeedbackText.cs.meta
+Project Grimhold/Assets/Scripts/Player/Presentation/TownPartyHudPresenter.cs
+Project Grimhold/Assets/Scripts/Player/Presentation/TownPartyInvitationPresenter.cs
+Project Grimhold/Assets/Tests/EditMode/Editor/Networking/TownPartyInvitationContractTests.cs
+Project Grimhold/Assets/Tests/EditMode/Editor/Presentation/TownPartyFeedbackTests.cs
+Project Grimhold/Assets/Tests/EditMode/Editor/Presentation/TownPartyFeedbackTests.cs.meta
+```
+
+#### Classification evidence
+
+- type → Bug Fixes: fix
+- path → Networking &amp; Sessions: Project Grimhold/Assets/Scripts/Networking/TownPartyDirectory.cs
+- path → Networking &amp; Sessions: Project Grimhold/Assets/Scripts/Networking/TownPartyInvitationResult.cs
+- path → Networking &amp; Sessions: Project Grimhold/Assets/Scripts/Networking/TownPartyLeaveResult.cs
+- path → Networking &amp; Sessions: Project Grimhold/Assets/Scripts/Networking/TownPartyLeaveResult.cs.meta
+- path → Networking &amp; Sessions: Project Grimhold/Assets/Tests/EditMode/Editor/Networking/TownPartyInvitationContractTests.cs
+- path → UI: Project Grimhold/Assets/Scripts/Player/Presentation/TownPartyHudPresenter.cs
+- path → Build &amp; Tooling: Project Grimhold/Assets/Tests/EditMode/Editor/Networking/TownPartyInvitationContractTests.cs
+- path → Build &amp; Tooling: Project Grimhold/Assets/Tests/EditMode/Editor/Presentation/TownPartyFeedbackTests.cs
+- path → Build &amp; Tooling: Project Grimhold/Assets/Tests/EditMode/Editor/Presentation/TownPartyFeedbackTests.cs.meta
+- path → Tests: Project Grimhold/Assets/Tests/EditMode/Editor/Networking/TownPartyInvitationContractTests.cs
+- path → Tests: Project Grimhold/Assets/Tests/EditMode/Editor/Presentation/TownPartyFeedbackTests.cs
+- path → Tests: Project Grimhold/Assets/Tests/EditMode/Editor/Presentation/TownPartyFeedbackTests.cs.meta
+- message-term → Tests: Tests
+
+#### Diagnostics
+
+- No classification ambiguity detected.
+
+### 8ed1df0abe862332759c017ee951d8291329802f
+
+[8ed1df0abe862332759c017ee951d8291329802f](https://github.com/Astro-Rift-Games/ProjectGrimhold/commit/8ed1df0abe862332759c017ee951d8291329802f)
+
+Date: 2026-11-27T15:11:10-03:00 · Classification: Bug Fixes (explicit) · Systems: Extraction, UI, Build & Tooling, Tests
+
+Flags: primary or unclassified
+
+#### Original subject
+
+```text
+fix(hud): display team extraction blocking and cancellation reasons
+```
+
+#### Original body
+
+```text
+Replicate the last team extraction cancellation reason and blocking participant id in TeamExtractionSlot, expose TryGetTeamExtractionStatus on ITeamExtractionCoordinator with participant display names, and present concrete Spanish messages in RaidHudPresenter and RaidHudView when waiting on an outside or disconnected teammate or when an extraction countdown is cancelled.
+
+Tests:
+- Added TeamExtractionFeedbackHudTests (EditMode) and verified RaidHudPresenterTests and TeamExtractionPresentationTests.
+
+Player-Improved: The Raid HUD now tells you which teammate you are waiting for in the extraction area and why a team extraction countdown was cancelled.
+Refs: FIX-15 (#682), FIX-US-03 (#667)
+```
+
+#### Changed paths
+
+```text
+Project Grimhold/Assets/Scripts/Player/Presentation/RaidHudPresenter.cs
+Project Grimhold/Assets/Scripts/Player/Presentation/RaidHudView.cs
+Project Grimhold/Assets/Scripts/Player/Presentation/TeamExtractionFeedbackText.cs
+Project Grimhold/Assets/Scripts/Player/Presentation/TeamExtractionFeedbackText.cs.meta
+Project Grimhold/Assets/Scripts/Scenario/Extraction/ITeamExtractionCoordinator.cs
+Project Grimhold/Assets/Scripts/Scenario/Extraction/TeamExtractionCoordinator.cs
+Project Grimhold/Assets/Scripts/Scenario/Extraction/TeamExtractionSlot.cs
+Project Grimhold/Assets/Scripts/Scenario/Extraction/TeamExtractionStatusSnapshot.cs
+Project Grimhold/Assets/Scripts/Scenario/Extraction/TeamExtractionStatusSnapshot.cs.meta
+Project Grimhold/Assets/Tests/EditMode/Editor/Presentation/TeamExtractionFeedbackHudTests.cs
+Project Grimhold/Assets/Tests/EditMode/Editor/Presentation/TeamExtractionFeedbackHudTests.cs.meta
+```
+
+#### Classification evidence
+
+- type → Bug Fixes: fix
+- path → Extraction: Project Grimhold/Assets/Scripts/Player/Presentation/TeamExtractionFeedbackText.cs
+- path → Extraction: Project Grimhold/Assets/Scripts/Player/Presentation/TeamExtractionFeedbackText.cs.meta
+- path → Extraction: Project Grimhold/Assets/Scripts/Scenario/Extraction/ITeamExtractionCoordinator.cs
+- path → Extraction: Project Grimhold/Assets/Scripts/Scenario/Extraction/TeamExtractionCoordinator.cs
+- path → Extraction: Project Grimhold/Assets/Scripts/Scenario/Extraction/TeamExtractionSlot.cs
+- path → Extraction: Project Grimhold/Assets/Scripts/Scenario/Extraction/TeamExtractionStatusSnapshot.cs
+- path → Extraction: Project Grimhold/Assets/Scripts/Scenario/Extraction/TeamExtractionStatusSnapshot.cs.meta
+- path → Extraction: Project Grimhold/Assets/Tests/EditMode/Editor/Presentation/TeamExtractionFeedbackHudTests.cs
+- path → Extraction: Project Grimhold/Assets/Tests/EditMode/Editor/Presentation/TeamExtractionFeedbackHudTests.cs.meta
+- message-term → Extraction: extraction
+- path → UI: Project Grimhold/Assets/Scripts/Player/Presentation/RaidHudPresenter.cs
+- path → UI: Project Grimhold/Assets/Scripts/Player/Presentation/RaidHudView.cs
+- path → UI: Project Grimhold/Assets/Tests/EditMode/Editor/Presentation/TeamExtractionFeedbackHudTests.cs
+- path → UI: Project Grimhold/Assets/Tests/EditMode/Editor/Presentation/TeamExtractionFeedbackHudTests.cs.meta
+- scope → UI: hud
+- message-term → UI: hud
+- path → Build &amp; Tooling: Project Grimhold/Assets/Tests/EditMode/Editor/Presentation/TeamExtractionFeedbackHudTests.cs
+- path → Build &amp; Tooling: Project Grimhold/Assets/Tests/EditMode/Editor/Presentation/TeamExtractionFeedbackHudTests.cs.meta
+- path → Tests: Project Grimhold/Assets/Tests/EditMode/Editor/Presentation/TeamExtractionFeedbackHudTests.cs
+- path → Tests: Project Grimhold/Assets/Tests/EditMode/Editor/Presentation/TeamExtractionFeedbackHudTests.cs.meta
+- message-term → Tests: Tests
+
+#### Diagnostics
+
+- No classification ambiguity detected.
+
+### 0120de8de2195c733b3b84bf3b6007e5a93b37fe
+
+[0120de8de2195c733b3b84bf3b6007e5a93b37fe](https://github.com/Astro-Rift-Games/ProjectGrimhold/commit/0120de8de2195c733b3b84bf3b6007e5a93b37fe)
+
+Date: 2026-11-27T15:11:10-03:00 · Classification: Bug Fixes (explicit) · Systems: Combat, Networking & Sessions, UI, Art & Animation, Build & Tooling, Tests
+
+Flags: primary or unclassified
+
+#### Original subject
+
+```text
+fix(ui): surface Town raid preparation, cancellation, and launch status
+```
+
+#### Original body
+
+```text
+Report concrete Spanish feedback for Create, Join, Ready, and Start refusals, name unready members when Start is disabled for the Host, notify all affected members of dissolution or launch cancellation reasons, show live launch confirmation progress with Leave/Ready disabled while launching, and display animated connecting status during scene transitions.
+
+Note: weapon-consent UI from the original FIX-12 audit was removed by TASK-278; weapon rejections remain surfaced via PreparedWeaponRequired.
+
+Tests:
+- Added TownRaidPreparationActionFeedbackTests, TownRaidCancellationFeedbackTests, and TownRaidLaunchStatusFeedbackTests (EditMode).
+
+Player-Improved: Expedition preparation now explains why Create, Join, Ready, or Start failed, lists who is not ready yet, shows live launch and connecting status, and explains why a launch or room was cancelled.
+Refs: FIX-11 (#678), FIX-12 (#679), FIX-13 (#680), FIX-US-03 (#667)
+```
+
+#### Changed paths
+
+```text
+Project Grimhold/Assets/Scripts/Networking/TownRaidPreparationActionResult.cs
+Project Grimhold/Assets/Scripts/Networking/TownRaidPreparationActionResult.cs.meta
+Project Grimhold/Assets/Scripts/Networking/TownRaidPreparationCancelReason.cs
+Project Grimhold/Assets/Scripts/Networking/TownRaidPreparationCancelReason.cs.meta
+Project Grimhold/Assets/Scripts/Networking/TownRaidPreparationDirectory.cs
+Project Grimhold/Assets/Scripts/Networking/TownRaidPreparationNetworkController.cs
+Project Grimhold/Assets/Scripts/Player/Presentation/TownRaidCancellationText.cs
+Project Grimhold/Assets/Scripts/Player/Presentation/TownRaidCancellationText.cs.meta
+Project Grimhold/Assets/Scripts/Player/Presentation/TownRaidPreparationActionText.cs
+Project Grimhold/Assets/Scripts/Player/Presentation/TownRaidPreparationActionText.cs.meta
+Project Grimhold/Assets/Scripts/Player/Presentation/TownRaidPreparationPresentation.cs
+Project Grimhold/Assets/Scripts/Player/Presentation/TownRaidPreparationPresenter.cs
+Project Grimhold/Assets/Scripts/Player/Presentation/TownRaidPreparationView.cs
+Project Grimhold/Assets/Scripts/UI/Animation/SceneTransitionFadePolicy.cs
+Project Grimhold/Assets/Scripts/UI/Animation/SceneTransitionFader.cs
+Project Grimhold/Assets/Tests/EditMode/Editor/Presentation/TownRaidCancellationFeedbackTests.cs
+Project Grimhold/Assets/Tests/EditMode/Editor/Presentation/TownRaidCancellationFeedbackTests.cs.meta
+Project Grimhold/Assets/Tests/EditMode/Editor/Presentation/TownRaidLaunchStatusFeedbackTests.cs
+Project Grimhold/Assets/Tests/EditMode/Editor/Presentation/TownRaidLaunchStatusFeedbackTests.cs.meta
+Project Grimhold/Assets/Tests/EditMode/Editor/Presentation/TownRaidPreparationActionFeedbackTests.cs
+Project Grimhold/Assets/Tests/EditMode/Editor/Presentation/TownRaidPreparationActionFeedbackTests.cs.meta
+```
+
+#### Classification evidence
+
+- type → Bug Fixes: fix
+- message-term → Combat: weapon
+- path → Networking &amp; Sessions: Project Grimhold/Assets/Scripts/Networking/TownRaidPreparationActionResult.cs
+- path → Networking &amp; Sessions: Project Grimhold/Assets/Scripts/Networking/TownRaidPreparationActionResult.cs.meta
+- path → Networking &amp; Sessions: Project Grimhold/Assets/Scripts/Networking/TownRaidPreparationCancelReason.cs
+- path → Networking &amp; Sessions: Project Grimhold/Assets/Scripts/Networking/TownRaidPreparationCancelReason.cs.meta
+- path → Networking &amp; Sessions: Project Grimhold/Assets/Scripts/Networking/TownRaidPreparationDirectory.cs
+- path → Networking &amp; Sessions: Project Grimhold/Assets/Scripts/Networking/TownRaidPreparationNetworkController.cs
+- path → UI: Project Grimhold/Assets/Scripts/UI/Animation/SceneTransitionFadePolicy.cs
+- path → UI: Project Grimhold/Assets/Scripts/UI/Animation/SceneTransitionFader.cs
+- scope → UI: ui
+- message-term → UI: ui
+- path → Art &amp; Animation: Project Grimhold/Assets/Scripts/UI/Animation/SceneTransitionFadePolicy.cs
+- path → Art &amp; Animation: Project Grimhold/Assets/Scripts/UI/Animation/SceneTransitionFader.cs
+- path → Build &amp; Tooling: Project Grimhold/Assets/Tests/EditMode/Editor/Presentation/TownRaidCancellationFeedbackTests.cs
+- path → Build &amp; Tooling: Project Grimhold/Assets/Tests/EditMode/Editor/Presentation/TownRaidCancellationFeedbackTests.cs.meta
+- path → Build &amp; Tooling: Project Grimhold/Assets/Tests/EditMode/Editor/Presentation/TownRaidLaunchStatusFeedbackTests.cs
+- path → Build &amp; Tooling: Project Grimhold/Assets/Tests/EditMode/Editor/Presentation/TownRaidLaunchStatusFeedbackTests.cs.meta
+- path → Build &amp; Tooling: Project Grimhold/Assets/Tests/EditMode/Editor/Presentation/TownRaidPreparationActionFeedbackTests.cs
+- path → Build &amp; Tooling: Project Grimhold/Assets/Tests/EditMode/Editor/Presentation/TownRaidPreparationActionFeedbackTests.cs.meta
+- path → Tests: Project Grimhold/Assets/Tests/EditMode/Editor/Presentation/TownRaidCancellationFeedbackTests.cs
+- path → Tests: Project Grimhold/Assets/Tests/EditMode/Editor/Presentation/TownRaidCancellationFeedbackTests.cs.meta
+- path → Tests: Project Grimhold/Assets/Tests/EditMode/Editor/Presentation/TownRaidLaunchStatusFeedbackTests.cs
+- path → Tests: Project Grimhold/Assets/Tests/EditMode/Editor/Presentation/TownRaidLaunchStatusFeedbackTests.cs.meta
+- path → Tests: Project Grimhold/Assets/Tests/EditMode/Editor/Presentation/TownRaidPreparationActionFeedbackTests.cs
+- path → Tests: Project Grimhold/Assets/Tests/EditMode/Editor/Presentation/TownRaidPreparationActionFeedbackTests.cs.meta
+- message-term → Tests: Tests
+
+#### Diagnostics
+
+- No classification ambiguity detected.
+
+### 2f1ff30c64a44275bb7ad6396fe12a6ff2f0ebfe
+
+[2f1ff30c64a44275bb7ad6396fe12a6ff2f0ebfe](https://github.com/Astro-Rift-Games/ProjectGrimhold/commit/2f1ff30c64a44275bb7ad6396fe12a6ff2f0ebfe)
+
+Date: 2026-11-27T14:31:03-03:00 · Classification: Bug Fixes (explicit) · Systems: Combat, Abilities, Inventory & Loot, Networking & Sessions, Persistence & Backend, Tests
+
+Flags: primary or unclassified
+
+#### Original subject
+
+```text
+fix(backend): validate prepared equipment slot categories and weapon gate
+```
+
+#### Original body
+
+```text
+Enforce authoritative slot-category compatibility when saving prepared equipment across v1, v2 and v3 inventories, and guarantee that raid reservations and admission tickets require an actual weapon rather than any non-empty slot value.
+
+Mirror Unity EquipmentSlotRules in PreparedEquipmentValidation.js (hand slots accept Weapon/Shield; helmet/armor/gloves/boots accept only their matching category) and reject incompatible assignments with 422 INVALID_EQUIPMENT_SLOT without writes. Check real Weapon category across hand slots in both InventoryService.savePendingReservation and SessionTicketService.issueRaidAdmissionTicket so legacy non-weapon persisted entries also fail closed with 409 PREPARED_WEAPON_REQUIRED.
+
+Tests:
+- Added tests/equipment.slot-category.test.js (81 cases across v1/v2/v3).
+- Updated stale test fixtures in inventory.service, inventory.reservation, reservation.prepared-abilities, session.ticket, and admission.integration tests to use valid catalog weapons.
+
+Refs: FIX-95 (#840), FIX-US-04 (#685)
+```
+
+#### Changed paths
+
+```text
+backend/src/services/InventoryService.js
+backend/src/services/PreparedEquipmentValidation.js
+backend/src/services/SessionTicketService.js
+backend/tests/equipment.slot-category.test.js
+backend/tests/integration/admission.integration.test.js
+backend/tests/inventory.reservation.test.js
+backend/tests/inventory.service.test.js
+backend/tests/reservation.prepared-abilities.test.js
+backend/tests/session.ticket.test.js
+```
+
+#### Classification evidence
+
+- type → Bug Fixes: fix
+- message-term → Combat: weapon
+- path → Abilities: backend/tests/reservation.prepared-abilities.test.js
+- message-term → Abilities: abilities
+- path → Inventory &amp; Loot: backend/src/services/InventoryService.js
+- path → Inventory &amp; Loot: backend/src/services/PreparedEquipmentValidation.js
+- path → Inventory &amp; Loot: backend/tests/equipment.slot-category.test.js
+- path → Inventory &amp; Loot: backend/tests/inventory.reservation.test.js
+- path → Inventory &amp; Loot: backend/tests/inventory.service.test.js
+- message-term → Inventory &amp; Loot: equipment
+- path → Networking &amp; Sessions: backend/src/services/SessionTicketService.js
+- path → Networking &amp; Sessions: backend/tests/session.ticket.test.js
+- path → Persistence &amp; Backend: backend/src/services/InventoryService.js
+- path → Persistence &amp; Backend: backend/src/services/PreparedEquipmentValidation.js
+- path → Persistence &amp; Backend: backend/src/services/SessionTicketService.js
+- path → Persistence &amp; Backend: backend/tests/equipment.slot-category.test.js
+- path → Persistence &amp; Backend: backend/tests/integration/admission.integration.test.js
+- path → Persistence &amp; Backend: backend/tests/inventory.reservation.test.js
+- path → Persistence &amp; Backend: backend/tests/inventory.service.test.js
+- path → Persistence &amp; Backend: backend/tests/reservation.prepared-abilities.test.js
+- path → Persistence &amp; Backend: backend/tests/session.ticket.test.js
+- scope → Persistence &amp; Backend: backend
+- message-term → Persistence &amp; Backend: backend
+- path → Tests: backend/tests/equipment.slot-category.test.js
+- path → Tests: backend/tests/integration/admission.integration.test.js
+- path → Tests: backend/tests/inventory.reservation.test.js
+- path → Tests: backend/tests/inventory.service.test.js
+- path → Tests: backend/tests/reservation.prepared-abilities.test.js
+- path → Tests: backend/tests/session.ticket.test.js
+- message-term → Tests: Tests
+
+#### Diagnostics
+
+- No classification ambiguity detected.
+
+### 208220a42917b26b1195b5d2076b7acb1aea9f9c
+
+[208220a42917b26b1195b5d2076b7acb1aea9f9c](https://github.com/Astro-Rift-Games/ProjectGrimhold/commit/208220a42917b26b1195b5d2076b7acb1aea9f9c)
+
+Date: 2026-11-27T00:59:32-03:00 · Classification: Bug Fixes (explicit) · Systems: Extraction, Inventory & Loot, Persistence & Backend, Tests
+
+Flags: primary or unclassified
+
+#### Original subject
+
+```text
+fix(backend): guard v1 legacy extraction with atomic revision update
+```
+
+#### Original body
+
+```text
+Replace non-atomic character.save() in InventoryService.commitExtraction
+for v1 inventories with a revision-guarded Character.findOneAndUpdate
+that atomically checks empty loadout and replay receipts and increments
+revision, preventing concurrent shop mutations from overwriting extracted
+loot.
+
+- Verified with real MongoDB interleaved race test in
+  tests/concurrency/extraction.legacy-shop.real.test.js and full unit
+  (976/976) and concurrency (52/52) suites.
+
+Refs: FIX-US-04 (#685), FIX-33 (#705)
+```
+
+#### Changed paths
+
+```text
+backend/src/services/InventoryService.js
+backend/tests/concurrency/extraction.legacy-shop.real.test.js
+backend/tests/inventory.extraction.test.js
+backend/tests/inventory.protocol.test.js
+```
+
+#### Classification evidence
+
+- type → Bug Fixes: fix
+- path → Extraction: backend/tests/concurrency/extraction.legacy-shop.real.test.js
+- path → Extraction: backend/tests/inventory.extraction.test.js
+- message-term → Extraction: extraction
+- path → Inventory &amp; Loot: backend/src/services/InventoryService.js
+- path → Inventory &amp; Loot: backend/tests/inventory.extraction.test.js
+- path → Inventory &amp; Loot: backend/tests/inventory.protocol.test.js
+- message-term → Inventory &amp; Loot: loot
+- path → Persistence &amp; Backend: backend/src/services/InventoryService.js
+- path → Persistence &amp; Backend: backend/tests/concurrency/extraction.legacy-shop.real.test.js
+- path → Persistence &amp; Backend: backend/tests/inventory.extraction.test.js
+- path → Persistence &amp; Backend: backend/tests/inventory.protocol.test.js
+- scope → Persistence &amp; Backend: backend
+- message-term → Persistence &amp; Backend: backend
+- path → Tests: backend/tests/concurrency/extraction.legacy-shop.real.test.js
+- path → Tests: backend/tests/inventory.extraction.test.js
+- path → Tests: backend/tests/inventory.protocol.test.js
+- message-term → Tests: test
+
+#### Diagnostics
+
+- No classification ambiguity detected.
+
+### b59842ebe32c2944b29232d181c1808f4525ffc3
+
+[b59842ebe32c2944b29232d181c1808f4525ffc3](https://github.com/Astro-Rift-Games/ProjectGrimhold/commit/b59842ebe32c2944b29232d181c1808f4525ffc3)
+
+Date: 2026-11-27T00:59:32-03:00 · Classification: Bug Fixes (explicit) · Systems: Persistence & Backend, Tests
+
+Flags: primary or unclassified
+
+#### Original subject
+
+```text
+fix(backend): disable debug/legacy routes and default secrets in staging
+```
+
+#### Original body
+
+```text
+Restrict enableDebugRoutes and enableLegacyExtraction strictly to local
+development and test environments so staging and production always return
+404 NOT_FOUND even if opt-in flags are set, and fail closed on default or
+weak WEBHOOK_SECRET, JWT_SECRET, and placeholder MONGODB_URI outside test.
+
+- Verified with env.hardening.test.js (27/27 passed).
+
+Refs: FIX-US-04 (#685), FIX-23 (#693)
+```
+
+#### Changed paths
+
+```text
+backend/src/config/env.js
+backend/tests/env.hardening.test.js
+```
+
+#### Classification evidence
+
+- type → Bug Fixes: fix
+- path → Persistence &amp; Backend: backend/src/config/env.js
+- path → Persistence &amp; Backend: backend/tests/env.hardening.test.js
+- scope → Persistence &amp; Backend: backend
+- message-term → Persistence &amp; Backend: backend
+- path → Tests: backend/tests/env.hardening.test.js
+- message-term → Tests: test
+
+#### Diagnostics
+
+- No classification ambiguity detected.
+
+### 289ad07ee4c741613c20acc935e9d06c6cb19139
+
+[289ad07ee4c741613c20acc935e9d06c6cb19139](https://github.com/Astro-Rift-Games/ProjectGrimhold/commit/289ad07ee4c741613c20acc935e9d06c6cb19139)
+
+Date: 2026-11-27T00:59:31-03:00 · Classification: Bug Fixes (explicit) · Systems: Extraction, Inventory & Loot, Persistence & Backend, Tests
+
+Flags: primary or unclassified
+
+#### Original subject
+
+```text
+fix(backend): retain unconsumed extraction results via partial TTL
+```
+
+#### Original body
+
+```text
+Replace the unconditional 24-hour createdAt TTL on
+AuthoritativeExtractionResult with a consumed-only partial TTL index on
+consumedAt (expireAfterSeconds: 86400, partialFilterExpression:
+{ consumed: true }) so unconsumed raid loot never expires if a player
+reconnects after more than 24 hours.
+
+- Extend startup index health checks to flag legacy unconditional
+  createdAt TTL indexes without crashing startup.
+- Add explicit dry-run/apply migration script
+  scripts/migrate_authoritative_result_ttl.js for authorized DB rollout.
+- Verified with authoritative.result.retention.test.js,
+  authoritative.results.maintenance.test.js, and raid.result.real.test.js.
+
+Refs: FIX-US-04 (#685), FIX-21 (#691)
+Player-Fixed: Extracted raid loot is no longer lost if you reconnect more than 24 hours later.
+```
+
+#### Changed paths
+
+```text
+backend/scripts/migrate_authoritative_result_ttl.js
+backend/src/db/authoritativeResultIndexes.js
+backend/src/models/AuthoritativeExtractionResult.js
+backend/tests/authoritative.result.retention.test.js
+backend/tests/authoritative.results.maintenance.test.js
+backend/tests/concurrency/raid.result.real.test.js
+```
+
+#### Classification evidence
+
+- type → Bug Fixes: fix
+- path → Extraction: backend/src/models/AuthoritativeExtractionResult.js
+- message-term → Extraction: extraction
+- message-term → Inventory &amp; Loot: loot
+- path → Persistence &amp; Backend: backend/scripts/migrate\_authoritative\_result\_ttl.js
+- path → Persistence &amp; Backend: backend/src/db/authoritativeResultIndexes.js
+- path → Persistence &amp; Backend: backend/src/models/AuthoritativeExtractionResult.js
+- path → Persistence &amp; Backend: backend/tests/authoritative.result.retention.test.js
+- path → Persistence &amp; Backend: backend/tests/authoritative.results.maintenance.test.js
+- path → Persistence &amp; Backend: backend/tests/concurrency/raid.result.real.test.js
+- scope → Persistence &amp; Backend: backend
+- message-term → Persistence &amp; Backend: backend
+- path → Tests: backend/tests/authoritative.result.retention.test.js
+- path → Tests: backend/tests/authoritative.results.maintenance.test.js
+- path → Tests: backend/tests/concurrency/raid.result.real.test.js
+- message-term → Tests: test
+
+#### Diagnostics
+
+- No classification ambiguity detected.
+
+### 65cc986dd47e38b19d60304319fce901b8ce1661
+
+[65cc986dd47e38b19d60304319fce901b8ce1661](https://github.com/Astro-Rift-Games/ProjectGrimhold/commit/65cc986dd47e38b19d60304319fce901b8ce1661)
+
+Date: 2026-11-27T00:59:31-03:00 · Classification: Bug Fixes (explicit) · Systems: Inventory & Loot, Persistence & Backend, Tests
+
+Flags: primary or unclassified
+
+#### Original subject
+
+```text
+fix(backend): enforce bidirectional MVP shop catalog parity
+```
+
+#### Original body
+
+```text
+Remove duplicate gem entries in shopCatalog.js, enforce reverse-direction
+parity so BUY_CATALOG never exposes orphan or deprecated ids absent from
+Unity LootDefinitions, and align shop integration/concurrency fixtures
+with MVP consumables (CON_MANA_FRAGMENT, CON_HEALTH_POTION).
+
+- Verified with shop.catalog.parity.test.js, commerce.catalog.doc23.test.js,
+  shop.authoritative.test.js (18/18), and inventory.real.test.js.
+
+Refs: FIX-US-04 (#685), FIX-24 (#694)
+```
+
+#### Changed paths
+
+```text
+backend/src/config/shopCatalog.js
+backend/tests/concurrency/inventory.real.test.js
+backend/tests/integration/shop.authoritative.test.js
+backend/tests/shop.catalog.parity.test.js
+```
+
+#### Classification evidence
+
+- type → Bug Fixes: fix
+- path → Inventory &amp; Loot: backend/tests/concurrency/inventory.real.test.js
+- message-term → Inventory &amp; Loot: inventory
+- path → Persistence &amp; Backend: backend/src/config/shopCatalog.js
+- path → Persistence &amp; Backend: backend/tests/concurrency/inventory.real.test.js
+- path → Persistence &amp; Backend: backend/tests/integration/shop.authoritative.test.js
+- path → Persistence &amp; Backend: backend/tests/shop.catalog.parity.test.js
+- scope → Persistence &amp; Backend: backend
+- message-term → Persistence &amp; Backend: backend
+- path → Tests: backend/tests/concurrency/inventory.real.test.js
+- path → Tests: backend/tests/integration/shop.authoritative.test.js
+- path → Tests: backend/tests/shop.catalog.parity.test.js
+- message-term → Tests: test
+
+#### Diagnostics
+
+- No classification ambiguity detected.
+
+### 725dc293b3e08e39b7142da82e07775d8e6dd627
+
+[725dc293b3e08e39b7142da82e07775d8e6dd627](https://github.com/Astro-Rift-Games/ProjectGrimhold/commit/725dc293b3e08e39b7142da82e07775d8e6dd627)
+
+Date: 2026-11-27T01:56:13-03:00 · Classification: Documentation (inferred) · Systems: Build & Tooling
+
+Flags: secondary
+
+#### Original subject
+
+```text
+Document weekly release dry-run
+```
+
+#### Original body
+
+```text
+Correct the documented Unity version and CLI reference, and add an execution tracker for runner setup, dry-run results, reported fixes, and cleanup.
+```
+
+#### Changed paths
+
+```text
+odd/tasks/weekly-release-dry-run.md
+tools/changelog/BOOTSTRAP.md
+```
+
+#### Classification evidence
+
+- artifact-paths → Documentation: odd/tasks/weekly-release-dry-run.md, tools/changelog/BOOTSTRAP.md
+- path → Build &amp; Tooling: tools/changelog/BOOTSTRAP.md
+
+#### Diagnostics
+
+- No classification ambiguity detected.
 
 ### 8f88166b664f4775ea2cbe350b7e7128a650a52c
 
