@@ -287,7 +287,14 @@ its cast) expires the restored trap on its next tick without triggering, instead
 restore. `ImmobilizeEffect` on an enemy keeps both
 timers and its damage values as [Networked] state and only its source EntityId is remapped; a source that is
 not in the snapshot cancels the restored effect (immobilization and damage end together) instead of crediting
-a stale id. The casting execution itself restores through the ability runtime snapshot and never spawns a
+a stale id. The same applies to the periodic damage of a rival player held by a trap: the avatar's
+`PlayerImmobilizationNetworkEffect` keeps its deadline, tick timer and damage values as [Networked] state,
+and `HostMigrationSnapshotRestorer` remaps its source EntityId by the old NetworkId, or cancels the restored
+immobilization and damage together (with a warning) when the source is not part of the snapshot. Projectile
+shooter affiliation needs no such remap: `NetworkProjectile` commits `SourceWasPlayer` and the shooter's
+`RaidParticipantId` value as [Networked] state, and participant ids are stable for the whole Raid, so rival and
+orb-interception decisions survive restore and the shooter's removal (only the owner EntityId is remapped, as
+above). The casting execution itself restores through the ability runtime snapshot and never spawns a
 second trap (see [Ability System Architecture](AbilitySystemArchitecture.md), Trampa).
 
 Presentation baselines completed sequences and reconstructs only a saved pending wind-up at its

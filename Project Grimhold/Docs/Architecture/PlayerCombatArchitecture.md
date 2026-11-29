@@ -759,7 +759,9 @@ policy means disabled. Retained launch context preserves it across Host Migratio
   require `AppliedDamage > 0` and a non-ally hit.
 
 No stun system exists and knockback does not become stun. Enemy-only targeting (Seismic Strike,
-Vital Drain, Trap and `enemyOnly` projectiles) is unchanged.
+Vital Drain, Trap and `enemyOnly` projectiles) is unchanged by Friendly Fire: its valid enemies are creatures and
+confirmed rival players, never teammates or the caster whatever the policy (see the single valid-target
+predicate in [Ability System Architecture](AbilitySystemArchitecture.md#single-valid-target-predicate)).
 
 ### 3. Entity Registration (`EntityRegistry` & `CharacterBase`)
 * Any damageable character must inherit from `CharacterBase` (which implements `IDamageable` and `ICharacter`).
