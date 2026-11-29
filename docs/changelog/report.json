@@ -1,10 +1,10 @@
 {
   "schemaVersion": 1,
-  "rawCommits": 1334,
-  "canonicalEntries": 1331,
+  "rawCommits": 1337,
+  "canonicalEntries": 1334,
   "before": {
+    "Features": 489,
     "Documentation": 149,
-    "Features": 486,
     "Tests": 51,
     "Other Changes": 383,
     "Bug Fixes": 217,
@@ -12,8 +12,8 @@
     "Refactoring": 17
   },
   "after": {
+    "Features": 629,
     "Documentation": 166,
-    "Features": 626,
     "Tests": 56,
     "Other Changes": 188,
     "Bug Fixes": 233,
@@ -23,18 +23,18 @@
   },
   "systemCountsOverlap": true,
   "systems": {
+    "World & Visibility": 206,
+    "Art & Animation": 286,
+    "Build & Tooling": 692,
+    "Tests": 856,
     "Movement": 110,
     "Input": 34,
-    "Build & Tooling": 690,
     "Documentation": 469,
-    "Tests": 854,
     "Unassigned": 56,
     "Combat": 440,
     "Abilities": 159,
     "Networking & Sessions": 382,
     "Extraction": 189,
-    "World & Visibility": 203,
-    "Art & Animation": 284,
     "Audio": 47,
     "UI": 378,
     "Inventory & Loot": 517,
@@ -42,8 +42,8 @@
   },
   "canonical": {
     "sections": {
+      "Features": 628,
       "Documentation": 166,
-      "Features": 625,
       "Tests": 56,
       "Other Changes": 187,
       "Bug Fixes": 232,
@@ -52,18 +52,18 @@
       "Architecture & Infrastructure": 6
     },
     "systems": {
+      "World & Visibility": 204,
+      "Art & Animation": 283,
+      "Build & Tooling": 690,
+      "Tests": 854,
       "Movement": 110,
       "Input": 34,
-      "Build & Tooling": 688,
       "Documentation": 467,
-      "Tests": 852,
       "Unassigned": 56,
       "Combat": 438,
       "Abilities": 157,
       "Networking & Sessions": 382,
       "Extraction": 189,
-      "World & Visibility": 201,
-      "Art & Animation": 281,
       "Audio": 47,
       "UI": 377,
       "Inventory & Loot": 517,
@@ -79940,8 +79940,8 @@
       "title": "Unreleased",
       "version": "Unreleased",
       "tag": null,
-      "originalCommits": 457,
-      "canonicalEntries": 457
+      "originalCommits": 460,
+      "canonicalEntries": 460
     },
     {
       "key": "v0.5.0",
@@ -79985,6 +79985,651 @@
     }
   ],
   "commits": [
+    {
+      "sha": "ab8557787e9519486b2ddaf7063a401f25d20d78",
+      "url": "https://github.com/Astro-Rift-Games/ProjectGrimhold/commit/ab8557787e9519486b2ddaf7063a401f25d20d78",
+      "subject": "feat(collapse): add per-raid procedural rift atlas, shader, and mode",
+      "body": "Pack all floor and wall rifts into a single RGBA32 Point per-raid atlas\nwith explicit disposal and render them via CollapseRiftProcedural.shader\n(URP 2D Lit + Unlit) with SpriteSheet fallback in CollapseRiftConfig.\n\n- Passes continuous (progress, flame envelope, emission, visibility) via\n  SpriteRenderer.color without MaterialPropertyBlock to keep batching.\n- Generates pixel-art cyan eruption flames and wall wisps masked by each\n  rift's own atlas cell with smooth Telegraph glow-up, Erupting growth,\n  and Cooldown ember fade curves.\n- Verified with CollapseRift EditMode (34/34), DungeonPressure EditMode\n  (10/10), and DungeonPressure PlayMode (6/6) suites.\n\nRefs: US-92, TASK-341 (#920)\nPlayer-Improved: Floor and wall collapse rifts now generate unique fractured shapes per raid with cyan flames erupting directly from each crack.\n",
+      "date": "2026-11-26T13:12:34-03:00",
+      "files": [
+        "Project Grimhold/Assets/Art/Materials/CollapseRiftProceduralFloor.mat",
+        "Project Grimhold/Assets/Art/Materials/CollapseRiftProceduralFloor.mat.meta",
+        "Project Grimhold/Assets/Art/Materials/CollapseRiftProceduralWall.mat",
+        "Project Grimhold/Assets/Art/Materials/CollapseRiftProceduralWall.mat.meta",
+        "Project Grimhold/Assets/Art/Shaders/CollapseRiftProcedural.shader",
+        "Project Grimhold/Assets/Art/Shaders/CollapseRiftProcedural.shader.meta",
+        "Project Grimhold/Assets/Scriptable Objects/DefaultCollapseRiftConfig.asset",
+        "Project Grimhold/Assets/Scripts/Gameplay/DungeonPressure/Presentation/Rifts/CollapseFloorRiftVisual.cs",
+        "Project Grimhold/Assets/Scripts/Gameplay/DungeonPressure/Presentation/Rifts/CollapseRiftConfig.cs",
+        "Project Grimhold/Assets/Scripts/Gameplay/DungeonPressure/Presentation/Rifts/CollapseRiftPresenter.cs",
+        "Project Grimhold/Assets/Scripts/Gameplay/DungeonPressure/Presentation/Rifts/CollapseRiftStateMachine.cs",
+        "Project Grimhold/Assets/Scripts/Gameplay/DungeonPressure/Presentation/Rifts/CollapseWallRiftStepper.cs",
+        "Project Grimhold/Assets/Scripts/Gameplay/DungeonPressure/Presentation/Rifts/CollapseWallRiftVisual.cs",
+        "Project Grimhold/Assets/Scripts/Gameplay/DungeonPressure/Presentation/Rifts/Procedural/CollapseRiftAtlas.cs",
+        "Project Grimhold/Assets/Scripts/Gameplay/DungeonPressure/Presentation/Rifts/Procedural/CollapseRiftAtlas.cs.meta",
+        "Project Grimhold/Assets/Scripts/Gameplay/DungeonPressure/Presentation/Rifts/Procedural/CollapseRiftRenderMode.cs",
+        "Project Grimhold/Assets/Scripts/Gameplay/DungeonPressure/Presentation/Rifts/Procedural/CollapseRiftRenderMode.cs.meta",
+        "Project Grimhold/Assets/Scripts/Gameplay/DungeonPressure/Presentation/Rifts/Procedural/CollapseRiftShaderParameterMapper.cs",
+        "Project Grimhold/Assets/Scripts/Gameplay/DungeonPressure/Presentation/Rifts/Procedural/CollapseRiftShaderParameterMapper.cs.meta",
+        "Project Grimhold/Assets/Tests/EditMode/Editor/Presentation/CollapseRiftProceduralPresentationTests.cs",
+        "Project Grimhold/Assets/Tests/EditMode/Editor/Presentation/CollapseRiftProceduralPresentationTests.cs.meta",
+        "Project Grimhold/Assets/Tests/PlayMode/CollapseRiftProceduralPlayModeTests.cs",
+        "Project Grimhold/Assets/Tests/PlayMode/CollapseRiftProceduralPlayModeTests.cs.meta"
+      ],
+      "originalType": "feat",
+      "originalScope": "collapse",
+      "originalSection": "Features",
+      "breaking": false,
+      "reverts": null,
+      "section": "Features",
+      "confidence": "explicit",
+      "systems": [
+        "World & Visibility",
+        "Art & Animation",
+        "Build & Tooling",
+        "Tests"
+      ],
+      "evidence": [
+        {
+          "source": "type",
+          "value": "feat",
+          "supports": "Features"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Scripts/Gameplay/DungeonPressure/Presentation/Rifts/CollapseFloorRiftVisual.cs",
+          "supports": "World & Visibility"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Scripts/Gameplay/DungeonPressure/Presentation/Rifts/CollapseRiftConfig.cs",
+          "supports": "World & Visibility"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Scripts/Gameplay/DungeonPressure/Presentation/Rifts/CollapseRiftPresenter.cs",
+          "supports": "World & Visibility"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Scripts/Gameplay/DungeonPressure/Presentation/Rifts/CollapseRiftStateMachine.cs",
+          "supports": "World & Visibility"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Scripts/Gameplay/DungeonPressure/Presentation/Rifts/CollapseWallRiftStepper.cs",
+          "supports": "World & Visibility"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Scripts/Gameplay/DungeonPressure/Presentation/Rifts/CollapseWallRiftVisual.cs",
+          "supports": "World & Visibility"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Scripts/Gameplay/DungeonPressure/Presentation/Rifts/Procedural/CollapseRiftAtlas.cs",
+          "supports": "World & Visibility"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Scripts/Gameplay/DungeonPressure/Presentation/Rifts/Procedural/CollapseRiftAtlas.cs.meta",
+          "supports": "World & Visibility"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Scripts/Gameplay/DungeonPressure/Presentation/Rifts/Procedural/CollapseRiftRenderMode.cs",
+          "supports": "World & Visibility"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Scripts/Gameplay/DungeonPressure/Presentation/Rifts/Procedural/CollapseRiftRenderMode.cs.meta",
+          "supports": "World & Visibility"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Scripts/Gameplay/DungeonPressure/Presentation/Rifts/Procedural/CollapseRiftShaderParameterMapper.cs",
+          "supports": "World & Visibility"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Scripts/Gameplay/DungeonPressure/Presentation/Rifts/Procedural/CollapseRiftShaderParameterMapper.cs.meta",
+          "supports": "World & Visibility"
+        },
+        {
+          "source": "message-term",
+          "value": "visibility",
+          "supports": "World & Visibility"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Art/Materials/CollapseRiftProceduralFloor.mat",
+          "supports": "Art & Animation"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Art/Materials/CollapseRiftProceduralFloor.mat.meta",
+          "supports": "Art & Animation"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Art/Materials/CollapseRiftProceduralWall.mat",
+          "supports": "Art & Animation"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Art/Materials/CollapseRiftProceduralWall.mat.meta",
+          "supports": "Art & Animation"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Art/Shaders/CollapseRiftProcedural.shader",
+          "supports": "Art & Animation"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Art/Shaders/CollapseRiftProcedural.shader.meta",
+          "supports": "Art & Animation"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/Presentation/CollapseRiftProceduralPresentationTests.cs",
+          "supports": "Build & Tooling"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/Presentation/CollapseRiftProceduralPresentationTests.cs.meta",
+          "supports": "Build & Tooling"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/Presentation/CollapseRiftProceduralPresentationTests.cs",
+          "supports": "Tests"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/Presentation/CollapseRiftProceduralPresentationTests.cs.meta",
+          "supports": "Tests"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/PlayMode/CollapseRiftProceduralPlayModeTests.cs",
+          "supports": "Tests"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/PlayMode/CollapseRiftProceduralPlayModeTests.cs.meta",
+          "supports": "Tests"
+        }
+      ],
+      "diagnostics": [],
+      "generic": false,
+      "secondary": false
+    },
+    {
+      "sha": "22975be129af67daa90bbb512db0deb6aa63427b",
+      "url": "https://github.com/Astro-Rift-Games/ProjectGrimhold/commit/22975be129af67daa90bbb512db0deb6aa63427b",
+      "subject": "feat(collapse): implement deterministic procedural rift composer and BFS",
+      "body": "Add pure C# deterministic composition and 8-neighbor BFS growth order\nfor floor and wall collapse rifts using System.Random exclusively.\n\n- Seeded deterministically from (raidSeed, cell, surfaceType) via FNV-1a.\n- Floor composition supports 8 dihedral orientations (core, 2-3 spread\n  branches, optional second segment and sub-branch, tapered tips).\n- Wall composition enforces horizontal mirror only, <=25 deg trunk tilt,\n  alternating Y-fork branches, and WallFaceHeightCells height bounds.\n- Verified with EditMode unit tests in CollapseRiftProceduralComposerTests.\n\nRefs: US-92, TASK-340 (#919)\n",
+      "date": "2026-11-26T13:12:33-03:00",
+      "files": [
+        "Project Grimhold/Assets/Scripts/Gameplay/DungeonPressure/Presentation/Rifts/Procedural/CollapseRiftBfsGrowth.cs",
+        "Project Grimhold/Assets/Scripts/Gameplay/DungeonPressure/Presentation/Rifts/Procedural/CollapseRiftBfsGrowth.cs.meta",
+        "Project Grimhold/Assets/Scripts/Gameplay/DungeonPressure/Presentation/Rifts/Procedural/CollapseRiftComposedBitmap.cs",
+        "Project Grimhold/Assets/Scripts/Gameplay/DungeonPressure/Presentation/Rifts/Procedural/CollapseRiftComposedBitmap.cs.meta",
+        "Project Grimhold/Assets/Scripts/Gameplay/DungeonPressure/Presentation/Rifts/Procedural/CollapseRiftComposer.cs",
+        "Project Grimhold/Assets/Scripts/Gameplay/DungeonPressure/Presentation/Rifts/Procedural/CollapseRiftComposer.cs.meta",
+        "Project Grimhold/Assets/Tests/EditMode/Editor/Presentation/CollapseRiftProceduralComposerTests.cs",
+        "Project Grimhold/Assets/Tests/EditMode/Editor/Presentation/CollapseRiftProceduralComposerTests.cs.meta"
+      ],
+      "originalType": "feat",
+      "originalScope": "collapse",
+      "originalSection": "Features",
+      "breaking": false,
+      "reverts": null,
+      "section": "Features",
+      "confidence": "explicit",
+      "systems": [
+        "World & Visibility",
+        "Build & Tooling",
+        "Tests"
+      ],
+      "evidence": [
+        {
+          "source": "type",
+          "value": "feat",
+          "supports": "Features"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Scripts/Gameplay/DungeonPressure/Presentation/Rifts/Procedural/CollapseRiftBfsGrowth.cs",
+          "supports": "World & Visibility"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Scripts/Gameplay/DungeonPressure/Presentation/Rifts/Procedural/CollapseRiftBfsGrowth.cs.meta",
+          "supports": "World & Visibility"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Scripts/Gameplay/DungeonPressure/Presentation/Rifts/Procedural/CollapseRiftComposedBitmap.cs",
+          "supports": "World & Visibility"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Scripts/Gameplay/DungeonPressure/Presentation/Rifts/Procedural/CollapseRiftComposedBitmap.cs.meta",
+          "supports": "World & Visibility"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Scripts/Gameplay/DungeonPressure/Presentation/Rifts/Procedural/CollapseRiftComposer.cs",
+          "supports": "World & Visibility"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Scripts/Gameplay/DungeonPressure/Presentation/Rifts/Procedural/CollapseRiftComposer.cs.meta",
+          "supports": "World & Visibility"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/Presentation/CollapseRiftProceduralComposerTests.cs",
+          "supports": "Build & Tooling"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/Presentation/CollapseRiftProceduralComposerTests.cs.meta",
+          "supports": "Build & Tooling"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/Presentation/CollapseRiftProceduralComposerTests.cs",
+          "supports": "Tests"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/Presentation/CollapseRiftProceduralComposerTests.cs.meta",
+          "supports": "Tests"
+        },
+        {
+          "source": "message-term",
+          "value": "tests",
+          "supports": "Tests"
+        }
+      ],
+      "diagnostics": [],
+      "generic": false,
+      "secondary": false
+    },
+    {
+      "sha": "c6550805b170b5b58b4eafe584a99d2bbf6ee19c",
+      "url": "https://github.com/Astro-Rift-Games/ProjectGrimhold/commit/c6550805b170b5b58b4eafe584a99d2bbf6ee19c",
+      "subject": "feat(collapse): add cropped procedural floor and wall rift kits",
+      "body": "Crop 22 static pixel-art rift pieces (11 Floor, 11 Wall) from the\nexisting Catacombs collapse spritesheets without modifying the original\nsheets, and wire them into Inspector-configurable ScriptableObject kits.\n\n- Floor kit (DefaultFloorRiftKit): 3 cores, 5 branches, 3 tips.\n- Wall kit (DefaultWallRiftKit): 2 bases, 3 trunks, 3 branches, 3 tips.\n- CollapseRiftPieceExtractor separates #19191C interior core from\n  #29292E rim so final artist pieces can be dropped in without code\n  changes.\n\nRefs: US-92, TASK-342 (#921)\n",
+      "date": "2026-11-26T13:12:33-03:00",
+      "files": [
+        "Project Grimhold/Assets/Art/Props/Collapse/ProceduralKit.meta",
+        "Project Grimhold/Assets/Art/Props/Collapse/ProceduralKit/Floor.meta",
+        "Project Grimhold/Assets/Art/Props/Collapse/ProceduralKit/Floor/Floor_Branch_01_DiagonalLong.png",
+        "Project Grimhold/Assets/Art/Props/Collapse/ProceduralKit/Floor/Floor_Branch_01_DiagonalLong.png.meta",
+        "Project Grimhold/Assets/Art/Props/Collapse/ProceduralKit/Floor/Floor_Branch_02_DiagonalSharp.png",
+        "Project Grimhold/Assets/Art/Props/Collapse/ProceduralKit/Floor/Floor_Branch_02_DiagonalSharp.png.meta",
+        "Project Grimhold/Assets/Art/Props/Collapse/ProceduralKit/Floor/Floor_Branch_03_UpperSpur.png",
+        "Project Grimhold/Assets/Art/Props/Collapse/ProceduralKit/Floor/Floor_Branch_03_UpperSpur.png.meta",
+        "Project Grimhold/Assets/Art/Props/Collapse/ProceduralKit/Floor/Floor_Branch_04_VerticalStem.png",
+        "Project Grimhold/Assets/Art/Props/Collapse/ProceduralKit/Floor/Floor_Branch_04_VerticalStem.png.meta",
+        "Project Grimhold/Assets/Art/Props/Collapse/ProceduralKit/Floor/Floor_Branch_05_CurvedStem.png",
+        "Project Grimhold/Assets/Art/Props/Collapse/ProceduralKit/Floor/Floor_Branch_05_CurvedStem.png.meta",
+        "Project Grimhold/Assets/Art/Props/Collapse/ProceduralKit/Floor/Floor_Core_01_FullPit.png",
+        "Project Grimhold/Assets/Art/Props/Collapse/ProceduralKit/Floor/Floor_Core_01_FullPit.png.meta",
+        "Project Grimhold/Assets/Art/Props/Collapse/ProceduralKit/Floor/Floor_Core_02_CompactPit.png",
+        "Project Grimhold/Assets/Art/Props/Collapse/ProceduralKit/Floor/Floor_Core_02_CompactPit.png.meta",
+        "Project Grimhold/Assets/Art/Props/Collapse/ProceduralKit/Floor/Floor_Core_03_WidePit.png",
+        "Project Grimhold/Assets/Art/Props/Collapse/ProceduralKit/Floor/Floor_Core_03_WidePit.png.meta",
+        "Project Grimhold/Assets/Art/Props/Collapse/ProceduralKit/Floor/Floor_Tip_01_UpperLeft.png",
+        "Project Grimhold/Assets/Art/Props/Collapse/ProceduralKit/Floor/Floor_Tip_01_UpperLeft.png.meta",
+        "Project Grimhold/Assets/Art/Props/Collapse/ProceduralKit/Floor/Floor_Tip_02_UpperRight.png",
+        "Project Grimhold/Assets/Art/Props/Collapse/ProceduralKit/Floor/Floor_Tip_02_UpperRight.png.meta",
+        "Project Grimhold/Assets/Art/Props/Collapse/ProceduralKit/Floor/Floor_Tip_03_LowerRight.png",
+        "Project Grimhold/Assets/Art/Props/Collapse/ProceduralKit/Floor/Floor_Tip_03_LowerRight.png.meta",
+        "Project Grimhold/Assets/Art/Props/Collapse/ProceduralKit/Wall.meta",
+        "Project Grimhold/Assets/Art/Props/Collapse/ProceduralKit/Wall/Wall_Base_01_FullFeet.png",
+        "Project Grimhold/Assets/Art/Props/Collapse/ProceduralKit/Wall/Wall_Base_01_FullFeet.png.meta",
+        "Project Grimhold/Assets/Art/Props/Collapse/ProceduralKit/Wall/Wall_Base_02_EmergingBase.png",
+        "Project Grimhold/Assets/Art/Props/Collapse/ProceduralKit/Wall/Wall_Base_02_EmergingBase.png.meta",
+        "Project Grimhold/Assets/Art/Props/Collapse/ProceduralKit/Wall/Wall_Branch_01_UpperLeftArch.png",
+        "Project Grimhold/Assets/Art/Props/Collapse/ProceduralKit/Wall/Wall_Branch_01_UpperLeftArch.png.meta",
+        "Project Grimhold/Assets/Art/Props/Collapse/ProceduralKit/Wall/Wall_Branch_02_UpperRightSweep.png",
+        "Project Grimhold/Assets/Art/Props/Collapse/ProceduralKit/Wall/Wall_Branch_02_UpperRightSweep.png.meta",
+        "Project Grimhold/Assets/Art/Props/Collapse/ProceduralKit/Wall/Wall_Branch_03_Stage4RightBranch.png",
+        "Project Grimhold/Assets/Art/Props/Collapse/ProceduralKit/Wall/Wall_Branch_03_Stage4RightBranch.png.meta",
+        "Project Grimhold/Assets/Art/Props/Collapse/ProceduralKit/Wall/Wall_Tip_01_TopLeft.png",
+        "Project Grimhold/Assets/Art/Props/Collapse/ProceduralKit/Wall/Wall_Tip_01_TopLeft.png.meta",
+        "Project Grimhold/Assets/Art/Props/Collapse/ProceduralKit/Wall/Wall_Tip_02_TopRight.png",
+        "Project Grimhold/Assets/Art/Props/Collapse/ProceduralKit/Wall/Wall_Tip_02_TopRight.png.meta",
+        "Project Grimhold/Assets/Art/Props/Collapse/ProceduralKit/Wall/Wall_Tip_03_SideSpur.png",
+        "Project Grimhold/Assets/Art/Props/Collapse/ProceduralKit/Wall/Wall_Tip_03_SideSpur.png.meta",
+        "Project Grimhold/Assets/Art/Props/Collapse/ProceduralKit/Wall/Wall_Trunk_01_LowerVertical.png",
+        "Project Grimhold/Assets/Art/Props/Collapse/ProceduralKit/Wall/Wall_Trunk_01_LowerVertical.png.meta",
+        "Project Grimhold/Assets/Art/Props/Collapse/ProceduralKit/Wall/Wall_Trunk_02_MidLean.png",
+        "Project Grimhold/Assets/Art/Props/Collapse/ProceduralKit/Wall/Wall_Trunk_02_MidLean.png.meta",
+        "Project Grimhold/Assets/Art/Props/Collapse/ProceduralKit/Wall/Wall_Trunk_03_SpawnStem.png",
+        "Project Grimhold/Assets/Art/Props/Collapse/ProceduralKit/Wall/Wall_Trunk_03_SpawnStem.png.meta",
+        "Project Grimhold/Assets/Scriptable Objects/CollapseRifts.meta",
+        "Project Grimhold/Assets/Scriptable Objects/CollapseRifts/DefaultFloorRiftKit.asset",
+        "Project Grimhold/Assets/Scriptable Objects/CollapseRifts/DefaultFloorRiftKit.asset.meta",
+        "Project Grimhold/Assets/Scriptable Objects/CollapseRifts/DefaultWallRiftKit.asset",
+        "Project Grimhold/Assets/Scriptable Objects/CollapseRifts/DefaultWallRiftKit.asset.meta",
+        "Project Grimhold/Assets/Scripts/Gameplay/DungeonPressure/Presentation/Rifts/Procedural.meta",
+        "Project Grimhold/Assets/Scripts/Gameplay/DungeonPressure/Presentation/Rifts/Procedural/CollapseRiftKitAsset.cs",
+        "Project Grimhold/Assets/Scripts/Gameplay/DungeonPressure/Presentation/Rifts/Procedural/CollapseRiftKitAsset.cs.meta",
+        "Project Grimhold/Assets/Scripts/Gameplay/DungeonPressure/Presentation/Rifts/Procedural/CollapseRiftPieceData.cs",
+        "Project Grimhold/Assets/Scripts/Gameplay/DungeonPressure/Presentation/Rifts/Procedural/CollapseRiftPieceData.cs.meta",
+        "Project Grimhold/Assets/Scripts/Gameplay/DungeonPressure/Presentation/Rifts/Procedural/CollapseRiftPieceRole.cs",
+        "Project Grimhold/Assets/Scripts/Gameplay/DungeonPressure/Presentation/Rifts/Procedural/CollapseRiftPieceRole.cs.meta",
+        "Project Grimhold/Assets/Scripts/Gameplay/DungeonPressure/Presentation/Rifts/Procedural/CollapseRiftRuntimeKit.cs",
+        "Project Grimhold/Assets/Scripts/Gameplay/DungeonPressure/Presentation/Rifts/Procedural/CollapseRiftRuntimeKit.cs.meta"
+      ],
+      "originalType": "feat",
+      "originalScope": "collapse",
+      "originalSection": "Features",
+      "breaking": false,
+      "reverts": null,
+      "section": "Features",
+      "confidence": "explicit",
+      "systems": [
+        "World & Visibility",
+        "Art & Animation"
+      ],
+      "evidence": [
+        {
+          "source": "type",
+          "value": "feat",
+          "supports": "Features"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Scripts/Gameplay/DungeonPressure/Presentation/Rifts/Procedural.meta",
+          "supports": "World & Visibility"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Scripts/Gameplay/DungeonPressure/Presentation/Rifts/Procedural/CollapseRiftKitAsset.cs",
+          "supports": "World & Visibility"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Scripts/Gameplay/DungeonPressure/Presentation/Rifts/Procedural/CollapseRiftKitAsset.cs.meta",
+          "supports": "World & Visibility"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Scripts/Gameplay/DungeonPressure/Presentation/Rifts/Procedural/CollapseRiftPieceData.cs",
+          "supports": "World & Visibility"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Scripts/Gameplay/DungeonPressure/Presentation/Rifts/Procedural/CollapseRiftPieceData.cs.meta",
+          "supports": "World & Visibility"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Scripts/Gameplay/DungeonPressure/Presentation/Rifts/Procedural/CollapseRiftPieceRole.cs",
+          "supports": "World & Visibility"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Scripts/Gameplay/DungeonPressure/Presentation/Rifts/Procedural/CollapseRiftPieceRole.cs.meta",
+          "supports": "World & Visibility"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Scripts/Gameplay/DungeonPressure/Presentation/Rifts/Procedural/CollapseRiftRuntimeKit.cs",
+          "supports": "World & Visibility"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Scripts/Gameplay/DungeonPressure/Presentation/Rifts/Procedural/CollapseRiftRuntimeKit.cs.meta",
+          "supports": "World & Visibility"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Art/Props/Collapse/ProceduralKit.meta",
+          "supports": "Art & Animation"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Art/Props/Collapse/ProceduralKit/Floor.meta",
+          "supports": "Art & Animation"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Art/Props/Collapse/ProceduralKit/Floor/Floor_Branch_01_DiagonalLong.png",
+          "supports": "Art & Animation"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Art/Props/Collapse/ProceduralKit/Floor/Floor_Branch_01_DiagonalLong.png.meta",
+          "supports": "Art & Animation"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Art/Props/Collapse/ProceduralKit/Floor/Floor_Branch_02_DiagonalSharp.png",
+          "supports": "Art & Animation"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Art/Props/Collapse/ProceduralKit/Floor/Floor_Branch_02_DiagonalSharp.png.meta",
+          "supports": "Art & Animation"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Art/Props/Collapse/ProceduralKit/Floor/Floor_Branch_03_UpperSpur.png",
+          "supports": "Art & Animation"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Art/Props/Collapse/ProceduralKit/Floor/Floor_Branch_03_UpperSpur.png.meta",
+          "supports": "Art & Animation"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Art/Props/Collapse/ProceduralKit/Floor/Floor_Branch_04_VerticalStem.png",
+          "supports": "Art & Animation"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Art/Props/Collapse/ProceduralKit/Floor/Floor_Branch_04_VerticalStem.png.meta",
+          "supports": "Art & Animation"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Art/Props/Collapse/ProceduralKit/Floor/Floor_Branch_05_CurvedStem.png",
+          "supports": "Art & Animation"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Art/Props/Collapse/ProceduralKit/Floor/Floor_Branch_05_CurvedStem.png.meta",
+          "supports": "Art & Animation"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Art/Props/Collapse/ProceduralKit/Floor/Floor_Core_01_FullPit.png",
+          "supports": "Art & Animation"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Art/Props/Collapse/ProceduralKit/Floor/Floor_Core_01_FullPit.png.meta",
+          "supports": "Art & Animation"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Art/Props/Collapse/ProceduralKit/Floor/Floor_Core_02_CompactPit.png",
+          "supports": "Art & Animation"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Art/Props/Collapse/ProceduralKit/Floor/Floor_Core_02_CompactPit.png.meta",
+          "supports": "Art & Animation"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Art/Props/Collapse/ProceduralKit/Floor/Floor_Core_03_WidePit.png",
+          "supports": "Art & Animation"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Art/Props/Collapse/ProceduralKit/Floor/Floor_Core_03_WidePit.png.meta",
+          "supports": "Art & Animation"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Art/Props/Collapse/ProceduralKit/Floor/Floor_Tip_01_UpperLeft.png",
+          "supports": "Art & Animation"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Art/Props/Collapse/ProceduralKit/Floor/Floor_Tip_01_UpperLeft.png.meta",
+          "supports": "Art & Animation"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Art/Props/Collapse/ProceduralKit/Floor/Floor_Tip_02_UpperRight.png",
+          "supports": "Art & Animation"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Art/Props/Collapse/ProceduralKit/Floor/Floor_Tip_02_UpperRight.png.meta",
+          "supports": "Art & Animation"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Art/Props/Collapse/ProceduralKit/Floor/Floor_Tip_03_LowerRight.png",
+          "supports": "Art & Animation"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Art/Props/Collapse/ProceduralKit/Floor/Floor_Tip_03_LowerRight.png.meta",
+          "supports": "Art & Animation"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Art/Props/Collapse/ProceduralKit/Wall.meta",
+          "supports": "Art & Animation"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Art/Props/Collapse/ProceduralKit/Wall/Wall_Base_01_FullFeet.png",
+          "supports": "Art & Animation"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Art/Props/Collapse/ProceduralKit/Wall/Wall_Base_01_FullFeet.png.meta",
+          "supports": "Art & Animation"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Art/Props/Collapse/ProceduralKit/Wall/Wall_Base_02_EmergingBase.png",
+          "supports": "Art & Animation"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Art/Props/Collapse/ProceduralKit/Wall/Wall_Base_02_EmergingBase.png.meta",
+          "supports": "Art & Animation"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Art/Props/Collapse/ProceduralKit/Wall/Wall_Branch_01_UpperLeftArch.png",
+          "supports": "Art & Animation"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Art/Props/Collapse/ProceduralKit/Wall/Wall_Branch_01_UpperLeftArch.png.meta",
+          "supports": "Art & Animation"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Art/Props/Collapse/ProceduralKit/Wall/Wall_Branch_02_UpperRightSweep.png",
+          "supports": "Art & Animation"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Art/Props/Collapse/ProceduralKit/Wall/Wall_Branch_02_UpperRightSweep.png.meta",
+          "supports": "Art & Animation"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Art/Props/Collapse/ProceduralKit/Wall/Wall_Branch_03_Stage4RightBranch.png",
+          "supports": "Art & Animation"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Art/Props/Collapse/ProceduralKit/Wall/Wall_Branch_03_Stage4RightBranch.png.meta",
+          "supports": "Art & Animation"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Art/Props/Collapse/ProceduralKit/Wall/Wall_Tip_01_TopLeft.png",
+          "supports": "Art & Animation"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Art/Props/Collapse/ProceduralKit/Wall/Wall_Tip_01_TopLeft.png.meta",
+          "supports": "Art & Animation"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Art/Props/Collapse/ProceduralKit/Wall/Wall_Tip_02_TopRight.png",
+          "supports": "Art & Animation"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Art/Props/Collapse/ProceduralKit/Wall/Wall_Tip_02_TopRight.png.meta",
+          "supports": "Art & Animation"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Art/Props/Collapse/ProceduralKit/Wall/Wall_Tip_03_SideSpur.png",
+          "supports": "Art & Animation"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Art/Props/Collapse/ProceduralKit/Wall/Wall_Tip_03_SideSpur.png.meta",
+          "supports": "Art & Animation"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Art/Props/Collapse/ProceduralKit/Wall/Wall_Trunk_01_LowerVertical.png",
+          "supports": "Art & Animation"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Art/Props/Collapse/ProceduralKit/Wall/Wall_Trunk_01_LowerVertical.png.meta",
+          "supports": "Art & Animation"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Art/Props/Collapse/ProceduralKit/Wall/Wall_Trunk_02_MidLean.png",
+          "supports": "Art & Animation"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Art/Props/Collapse/ProceduralKit/Wall/Wall_Trunk_02_MidLean.png.meta",
+          "supports": "Art & Animation"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Art/Props/Collapse/ProceduralKit/Wall/Wall_Trunk_03_SpawnStem.png",
+          "supports": "Art & Animation"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Art/Props/Collapse/ProceduralKit/Wall/Wall_Trunk_03_SpawnStem.png.meta",
+          "supports": "Art & Animation"
+        }
+      ],
+      "diagnostics": [],
+      "generic": false,
+      "secondary": false
+    },
     {
       "sha": "d2ca8c10410d10208b06ac7174a3bdec328b837e",
       "url": "https://github.com/Astro-Rift-Games/ProjectGrimhold/commit/d2ca8c10410d10208b06ac7174a3bdec328b837e",

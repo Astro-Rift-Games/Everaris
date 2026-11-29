@@ -103,6 +103,7 @@ What's new in Project Grimhold. Only changes included in published releases are 
 - The Raid HUD now tells you which teammate you are waiting for in the extraction area and why a team extraction countdown was cancelled.
 - Town Party invitations and leave actions now show accurate messages when an invitation is already pending, cancelled by a party change, or leaving the party fails.
 - Stunning, trapping or purifying during a fight now earns you an assist when a teammate takes the enemy down.
+- Floor and wall collapse rifts now generate unique fractured shapes per raid with cyan flames erupting directly from each crack.
 
 ### Fixed
 
