@@ -32,3 +32,13 @@ MonoBehaviour:
   _minSimultaneousRiftSpacing: 3
   _waveWarningShakeIntensity: 0.35
   _waveWarningShakeDuration: 1.2
+  _rockfallsPerWave: 2
+  _rockfallWarningSeconds: 1.5
+  _rockfallRadius: 1.25
+  _rockfallDamage: 12
+  _rockfallDamageType: 0
+  _rockfallImpactLingerSeconds: 0.6
+  _rockfallWallSourceWeight: 0.5
+  _rockfallWallLandingOffset: 1
+  _rockfallPlayerScatterRadius: 4
+  _minRockfallSpacing: 2.5
