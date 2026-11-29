@@ -15,6 +15,7 @@ public sealed class AbilityAreaTargetFinder : MonoBehaviour
     // The existing query reads at most its collider buffer size (64) and silently drops the rest.
     private const int UnlimitedTargets = int.MaxValue;
     private static readonly Func<EntityId, IDamageable, bool> ValidEnemy = AbilityTargetPredicate.IsValidEnemy;
+    private static readonly Func<PlayerCharacter, IDamageable, bool> ValidEnemyOfPlayer = AbilityTargetPredicate.IsValidEnemy;
     private static readonly Func<PlayerCharacter, PlayerCharacter, bool> ValidAlly = AbilityTargetPredicate.IsValidAlly;
 
     [SerializeField] private Physics2DAttackTargetQuery _targetQuery;
@@ -32,12 +33,12 @@ public sealed class AbilityAreaTargetFinder : MonoBehaviour
     /// Returns false (and leaves it empty) when the finder is unconfigured or the radius is invalid.
     /// The caller owns the list; it is a copy that later queries cannot overwrite.
     /// </summary>
-    public bool TryFindEnemies(NetworkRunner runner, EntityId casterId, float radius, List<AttackTarget> results)
+    public bool TryFindEnemies(NetworkRunner runner, PlayerCharacter caster, float radius, List<AttackTarget> results)
     {
         results?.Clear();
-        if (runner == null || !IsConfigured) return false;
-        return TryCollect(_targetQuery, ResolveRegistry(runner), casterId, ResolveOrigin(), radius,
-            _targetLayerMask.value, results);
+        if (runner == null || caster == null || !IsConfigured) return false;
+        return TryCollectCore(_targetQuery, ResolveRegistry(runner), caster.Id, caster, ResolveOrigin(), radius,
+            _targetLayerMask.value, results, ValidEnemyOfPlayer);
     }
 
     /// <summary>
@@ -68,12 +69,17 @@ public sealed class AbilityAreaTargetFinder : MonoBehaviour
     /// <summary>Query plus predicate. The optional predicate exists for tests; production always uses the shared one.</summary>
     internal static bool TryCollect(IAttackTargetQuery query, EntityRegistry registry, EntityId casterId,
         Vector2 origin, float radius, int layerMask, List<AttackTarget> results,
-        Func<EntityId, IDamageable, bool> isValid = null)
+        Func<EntityId, IDamageable, bool> isValid = null) =>
+        TryCollectCore(query, registry, casterId, casterId, origin, radius, layerMask, results, isValid ?? ValidEnemy);
+
+    /// <summary>Shared body: <paramref name="caster"/> is whatever the predicate needs to identify the caster.</summary>
+    private static bool TryCollectCore<TCaster>(IAttackTargetQuery query, EntityRegistry registry, EntityId casterId,
+        TCaster caster, Vector2 origin, float radius, int layerMask, List<AttackTarget> results,
+        Func<TCaster, IDamageable, bool> isValid)
     {
         results?.Clear();
         if (query == null || registry == null || results == null || layerMask == 0 ||
             !(radius > 0f) || float.IsInfinity(radius) || float.IsNaN(origin.x) || float.IsNaN(origin.y)) return false;
-        isValid ??= ValidEnemy;
         // Hostile areas never reach through walls or closed doors: the line from the area centre must be clear.
         var found = query.FindTargets(new AttackTargetQuery(
             casterId, origin, Vector2.zero, 0f, radius, UnlimitedTargets, layerMask, origin, WorldOcclusion.Mask));
@@ -83,7 +89,7 @@ public sealed class AbilityAreaTargetFinder : MonoBehaviour
         {
             AttackTarget target = found[i];
             if (registry.TryGetDamageable(target.TargetId, out IDamageable damageable) &&
-                isValid(casterId, damageable)) results.Add(target);
+                isValid(caster, damageable)) results.Add(target);
         }
         return true;
     }

@@ -2,7 +2,8 @@ using System.Collections.Generic;
 using UnityEngine;
 
 /// <summary>
-/// PvE-only caster-centered drain. Rebuilds creature targets at resolution, then heals the caster from
+/// Caster-centered drain over valid enemies: creatures and confirmed rival players (TASK-324; never the caster or
+/// a teammate, whatever the Friendly Fire setting). Rebuilds the targets at resolution, then heals the caster from
 /// confirmed actual damage. Payment, cooldown and copied preparation state belong to the common runtime.
 /// </summary>
 [DisallowMultipleComponent]
@@ -15,7 +16,7 @@ public sealed class VitalDrainAbilityBehaviour : AbilityExecutionBehaviour
     [SerializeField, Min(0.01f)] private float _preparationSeconds = 1f;
 
     [Header("Drain")]
-    [Tooltip("Independent flat damage per creature. Provisional existing ability baseline, not final balance.")]
+    [Tooltip("Independent flat damage per valid enemy (creature or rival player). Provisional existing ability baseline, not final balance.")]
     [SerializeField, Min(0f)] private float _damage = 5f;
     [SerializeField] private DamageType _damageType = DamageType.Magical;
     [Tooltip("Fraction of summed actual damage restored to the caster. Provisional 50%, not final balance.")]

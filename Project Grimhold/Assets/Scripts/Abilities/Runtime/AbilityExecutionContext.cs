@@ -42,7 +42,7 @@ public readonly struct AbilityExecutionContext
     /// </summary>
     public bool TryFindEnemiesInArea(float radius, List<AttackTarget> results) =>
         _areaTargets != null && Character != null &&
-        _areaTargets.TryFindEnemies(Runner, Character.Id, radius, results);
+        _areaTargets.TryFindEnemies(Runner, Character, radius, results);
 
     /// <summary>
     /// Caster-centered area entry for ally abilities. The caster is part of its own ally set and comes first, then

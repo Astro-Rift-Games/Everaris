@@ -37,10 +37,12 @@ namespace Tests.PlayMode.Abilities
         private RecordingDamageResolver _eruptionDamage;
         private AbilityDefinition _riftCompatibilityOverride;
         private bool _originalRiftCompatibility;
+        private PvpTestRoster _roster;
 
         [UnityTearDown]
         public IEnumerator TearDown()
         {
+            _roster = null;
             if (_runner != null)
             {
                 var shutdown = _runner.Shutdown();
@@ -74,7 +76,7 @@ namespace Tests.PlayMode.Abilities
         }
 
         [UnityTest]
-        public IEnumerator Start_WithOnlyAPlayerInTheArea_IsRejectedWithoutPayment()
+        public IEnumerator Start_WithOnlyAnUnaffiliatedPlayerInTheArea_IsRejectedWithoutPayment()
         {
             yield return Begin();
             SpawnPlayerAvatar(new Vector3(1f, 0f, 0f));
@@ -266,7 +268,7 @@ namespace Tests.PlayMode.Abilities
         }
 
         [UnityTest]
-        public IEnumerator Resolution_IgnoresAPlayerInTheAreaAndStillHitsTheEnemy()
+        public IEnumerator Resolution_IgnoresAnUnaffiliatedPlayerInTheAreaAndStillHitsTheEnemy()
         {
             yield return Begin();
             var enemy = SpawnEnemy(new Vector3(-1.5f, 0f, 0f));
@@ -279,7 +281,85 @@ namespace Tests.PlayMode.Abilities
             yield return WaitTicks();
 
             Assert.That(enemy.Health, Is.EqualTo(enemyHealth - Damage).Within(0.001f));
-            Assert.That(other.Health, Is.EqualTo(playerHealth), "Players are not valid enemies.");
+            Assert.That(other.Health, Is.EqualTo(playerHealth), "An unresolved affiliation is never evidence of hostility.");
+        }
+
+        // ---- TASK-324: confirmed rival players are valid enemies (Docs 11 §14.2, 15 §6.2, 19 §7.4) ----
+
+        [UnityTest]
+        public IEnumerator Task324_Start_WithOnlyAConfirmedRivalInTheArea_ResolvesAndHurtsTheRivalOnce()
+        {
+            yield return Begin(pvp: true);
+            var rival = SpawnRosterPlayer(PvpTestRoster.Rival, new Vector3(1.5f, 0f, 0f));
+            float health = rival.Health;
+            float stamina = Stamina();
+            _avatar.TryGetSlot(UniversalAbilitySlot.Slot1, out var slot);
+
+            yield return Press();
+            yield return WaitForCompletion();
+            yield return WaitTicks();
+
+            Assert.That(_avatar.GetLastActivationFailure(UniversalAbilitySlot.Slot1), Is.EqualTo(AbilityActivationFailure.None));
+            Assert.That(stamina - Stamina(), Is.EqualTo(slot.Definition.Cost).Within(0.001f), "Cost is paid once.");
+            Assert.That(rival.Health, Is.EqualTo(health - Damage).Within(0.001f), "A confirmed rival is a valid enemy.");
+        }
+
+        [UnityTest]
+        public IEnumerator Task324_Start_WithOnlyATeammateInTheArea_IsRejectedEvenWithFriendlyFireEnabled()
+        {
+            yield return Begin(pvp: true);
+            var teammate = SpawnRosterPlayer(PvpTestRoster.Teammate, new Vector3(1.5f, 0f, 0f));
+            EnableFriendlyFire(teammate, _avatar.GetComponent<PlayerCharacter>());
+            float health = teammate.Health;
+            float stamina = Stamina();
+
+            yield return Press();
+            yield return WaitTicks();
+
+            Assert.That(_avatar.GetLastActivationFailure(UniversalAbilitySlot.Slot1), Is.EqualTo(AbilityActivationFailure.BehaviourRejected));
+            Assert.That(Stamina(), Is.EqualTo(stamina));
+            Assert.That(teammate.Health, Is.EqualTo(health));
+        }
+
+        [UnityTest]
+        public IEnumerator Task324_Resolution_HitsTheRivalAndTheCreatureButNeverTheTeammateOrTheCaster()
+        {
+            yield return Begin(pvp: true);
+            var caster = _avatar.GetComponent<PlayerCharacter>();
+            var enemy = SpawnEnemy(new Vector3(-1.5f, 0f, 0f));
+            var rival = SpawnRosterPlayer(PvpTestRoster.Rival, new Vector3(1.5f, 0f, 0f));
+            var teammate = SpawnRosterPlayer(PvpTestRoster.Teammate, new Vector3(0f, 1.5f, 0f));
+            EnableFriendlyFire(caster, teammate, rival);
+            float enemyHealth = enemy.Health;
+            float rivalHealth = rival.Health;
+            float teammateHealth = teammate.Health;
+            float casterHealth = caster.Health;
+
+            yield return Press();
+            yield return WaitForCompletion();
+            yield return WaitTicks();
+
+            Assert.That(enemy.Health, Is.EqualTo(enemyHealth - Damage).Within(0.001f), "The creature effect is unchanged.");
+            Assert.That(Knockback(enemy), Is.EqualTo(new Vector2(-KnockbackForce, 0f)).Using(new Vector2EqualityComparer(0.01f)));
+            Assert.That(rival.Health, Is.EqualTo(rivalHealth - Damage).Within(0.001f));
+            Assert.That(teammate.Health, Is.EqualTo(teammateHealth), "Enemy-only abilities never hurt teammates, FF or not.");
+            Assert.That(caster.Health, Is.EqualTo(casterHealth));
+        }
+
+        [UnityTest]
+        public IEnumerator Task324_Start_WithOnlyADownedRivalInTheArea_IsAccepted()
+        {
+            yield return Begin(pvp: true);
+            var rival = SpawnRosterPlayer(PvpTestRoster.Rival, new Vector3(1.5f, 0f, 0f));
+            yield return DownPlayer(rival);
+            float stamina = Stamina();
+
+            yield return Press();
+            yield return WaitTicks();
+
+            Assert.That(_avatar.GetLastActivationFailure(UniversalAbilitySlot.Slot1), Is.EqualTo(AbilityActivationFailure.None),
+                "A Downed rival stays a valid enemy (TASK-324 L2).");
+            Assert.That(Stamina(), Is.LessThan(stamina));
         }
 
         // ---- TASK-337: Golpe Sísmico activates nearby collapse rifts (Docs 20 §5-§6, 11 §14.2) ----
@@ -386,7 +466,8 @@ namespace Tests.PlayMode.Abilities
 
         // ---- Fixture ---------------------------------------------------------------------
 
-        private IEnumerator Begin(float preparationSeconds = 0.75f, float damage = Damage, RiftField rifts = null)
+        private IEnumerator Begin(float preparationSeconds = 0.75f, float damage = Damage, RiftField rifts = null,
+            bool pvp = false)
         {
             var runnerObject = new GameObject("SeismicStrikeTestRunner");
             _runner = runnerObject.AddComponent<NetworkRunner>();
@@ -405,7 +486,8 @@ namespace Tests.PlayMode.Abilities
             });
             while (!start.IsCompleted) yield return null;
             Assert.That(start.Result.Ok, Is.True, start.Result.ShutdownReason.ToString());
-            if (rifts != null)
+            if (pvp) _roster = PvpTestRoster.Install(_runner);
+            else if (rifts != null)
             {
                 Assert.That(runnerObject.AddComponent<NetworkSpawnManager>().InitializeForRunner(
                     _runner, default, default, Array.Empty<NetworkPrefabRef>(), SessionStartupContext.FreshSession, null), Is.True);
@@ -413,6 +495,7 @@ namespace Tests.PlayMode.Abilities
 
             Assert.That(CharacterAttributeState.TryCreate(20, 20, 20, 20, 20, 20, 0, out var attributes), Is.True);
             RaidParticipantId.TryCreate(1, out var participantId);
+            if (_roster != null) participantId = _roster.ParticipantId(PvpTestRoster.Caster);
             var participant = _runner.Spawn(LoadPrefab(ParticipantPrefabGuid),
                 onBeforeSpawned: (_, instance) => instance.GetComponent<NetworkRaidParticipant>().Initialize(
                     "ability-seismic", participantId, attributes, ExperienceCurve.InitialLevel, 0, "ability-test",
@@ -547,6 +630,30 @@ namespace Tests.PlayMode.Abilities
             }
             Physics2D.SyncTransforms();
             return enemy.GetComponent<EnemyCharacter>();
+        }
+
+        private PlayerCharacter SpawnRosterPlayer(int rosterIndex, Vector3 position)
+        {
+            var player = _roster.SpawnLinkedAvatar(_runner, LoadPrefab(ParticipantPrefabGuid),
+                LoadPrefab(PlayerPrefabGuid), rosterIndex, position);
+            ExtractionProgressTestAssertions.AssertRegistered(_runner, player.Object);
+            return player;
+        }
+
+        private static void EnableFriendlyFire(params PlayerCharacter[] players)
+        {
+            foreach (var player in players) player.GetComponent<DamageResolver>().FriendlyFireEnabled = () => true;
+        }
+
+        // Lethal damage from a creature puts the player in Downed; the drain is frozen so it stays there.
+        private IEnumerator DownPlayer(PlayerCharacter player)
+        {
+            var attacker = SpawnEnemy(Far);
+            SetField(player.GetComponent<PlayerDownedStateNetworkController>(), "_downedDrainPerSecond", 0f);
+            yield return InSimulation(() => player.GetComponent<DamageResolver>().Resolve(new DamageRequest(
+                attacker.Id, player.Id, 100000f, DamageType.TrueDamage, Vector2.zero, player.transform.position, _runner.Tick)));
+            yield return WaitTicks();
+            Assert.That(player.IsDowned, Is.True, "Fixture: the rival must be Downed.");
         }
 
         private PlayerCharacter SpawnPlayerAvatar(Vector3 position)

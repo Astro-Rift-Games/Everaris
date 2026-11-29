@@ -685,6 +685,21 @@ public sealed class PlayerCharacter : CharacterBase, IManaReceiver
         spawnManager?.NotifyPendingReconnectCharacterDefeated(Object);
     }
 
+    /// <summary>
+    /// The Raid participant this avatar currently belongs to, through the cached same-root link (no component
+    /// search per call). The link is re-resolved only while it has never been found. False when the link or the
+    /// participant is not resolvable yet.
+    /// </summary>
+    internal bool TryGetRaidParticipantId(out RaidParticipantId participantId)
+    {
+        participantId = default;
+        if (_participantLink == null) _participantLink = GetComponent<RaidAvatarParticipantLink>();
+        if (_participantLink == null || !_participantLink.TryResolveParticipant(out NetworkRaidParticipant participant))
+            return false;
+        participantId = participant.RaidParticipantId;
+        return participantId.IsValid;
+    }
+
     private void CacheDependencies()
     {
         _consumableController = GetComponent<PlayerConsumableNetworkController>();
