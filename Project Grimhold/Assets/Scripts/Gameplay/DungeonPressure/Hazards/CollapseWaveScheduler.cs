@@ -135,7 +135,8 @@ public static class CollapseWaveScheduler
         return false;
     }
 
-    private static float ComputeDeterministicUnitFloat(int seed, int sequence, int salt)
+    /// <summary>Deterministic FNV-based hash mapped to [0, 1); shared with other Collapse placement rules.</summary>
+    internal static float ComputeDeterministicUnitFloat(int seed, int sequence, int salt)
     {
         unchecked
         {
