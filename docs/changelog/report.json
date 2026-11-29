@@ -1,9 +1,9 @@
 {
   "schemaVersion": 1,
-  "rawCommits": 1330,
-  "canonicalEntries": 1327,
+  "rawCommits": 1331,
+  "canonicalEntries": 1328,
   "before": {
-    "Documentation": 148,
+    "Documentation": 149,
     "Features": 486,
     "Tests": 51,
     "Bug Fixes": 217,
@@ -12,7 +12,7 @@
     "Refactoring": 17
   },
   "after": {
-    "Documentation": 165,
+    "Documentation": 166,
     "Features": 625,
     "Tests": 56,
     "Bug Fixes": 233,
@@ -23,12 +23,14 @@
   },
   "systemCountsOverlap": true,
   "systems": {
+    "Movement": 110,
+    "Input": 34,
+    "Build & Tooling": 690,
+    "Documentation": 469,
+    "Tests": 854,
     "Unassigned": 56,
     "Combat": 438,
     "Abilities": 159,
-    "Build & Tooling": 689,
-    "Documentation": 468,
-    "Tests": 853,
     "Networking & Sessions": 382,
     "Extraction": 189,
     "World & Visibility": 201,
@@ -36,13 +38,11 @@
     "UI": 377,
     "Inventory & Loot": 516,
     "Persistence & Backend": 340,
-    "Audio": 44,
-    "Movement": 109,
-    "Input": 33
+    "Audio": 44
   },
   "canonical": {
     "sections": {
-      "Documentation": 165,
+      "Documentation": 166,
       "Features": 624,
       "Tests": 56,
       "Bug Fixes": 232,
@@ -52,12 +52,14 @@
       "Architecture & Infrastructure": 6
     },
     "systems": {
+      "Movement": 110,
+      "Input": 34,
+      "Build & Tooling": 688,
+      "Documentation": 467,
+      "Tests": 852,
       "Unassigned": 56,
       "Combat": 436,
       "Abilities": 157,
-      "Build & Tooling": 687,
-      "Documentation": 466,
-      "Tests": 851,
       "Networking & Sessions": 382,
       "Extraction": 189,
       "World & Visibility": 199,
@@ -65,9 +67,7 @@
       "UI": 376,
       "Inventory & Loot": 516,
       "Persistence & Backend": 340,
-      "Audio": 44,
-      "Movement": 109,
-      "Input": 33
+      "Audio": 44
     }
   },
   "unknownEntries": [
@@ -78505,8 +78505,8 @@
       "title": "Unreleased",
       "version": "Unreleased",
       "tag": null,
-      "originalCommits": 453,
-      "canonicalEntries": 453
+      "originalCommits": 454,
+      "canonicalEntries": 454
     },
     {
       "key": "v0.5.0",
@@ -78550,6 +78550,76 @@
     }
   ],
   "commits": [
+    {
+      "sha": "d2ca8c10410d10208b06ac7174a3bdec328b837e",
+      "url": "https://github.com/Astro-Rift-Games/ProjectGrimhold/commit/d2ca8c10410d10208b06ac7174a3bdec328b837e",
+      "subject": "docs(agents): align Unity version baseline with the upgraded editor",
+      "body": "The Unity instructions and the movement architecture still listed the\npre-upgrade baseline (Unity 6000.5.1f1, Input System 1.19.0, URP\n17.5.0, Test Framework 1.7.0), so agents treated stale values as the\nverified reference for version-sensitive APIs.\n\nValues now match ProjectSettings/ProjectVersion.txt and\nPackages/manifest.json: Unity 6000.6.8f1, Input System 1.20.1,\nURP 17.6.0 and Test Framework 1.8.0. Photon Fusion is unchanged.\n\nAlso renumber the validation checklist in the Unity AGENTS.md, which\nrepeated step 2.\n\nDocs updated:\n- Project Grimhold/AGENTS.md\n- Project Grimhold/Docs/Architecture/PlayerMovementArchitecture.md\n",
+      "date": "2026-11-29T02:02:03-03:00",
+      "files": [
+        "Project Grimhold/AGENTS.md",
+        "Project Grimhold/Docs/Architecture/PlayerMovementArchitecture.md"
+      ],
+      "originalType": "docs",
+      "originalScope": "agents",
+      "originalSection": "Documentation",
+      "breaking": false,
+      "reverts": null,
+      "section": "Documentation",
+      "confidence": "explicit",
+      "systems": [
+        "Movement",
+        "Input",
+        "Build & Tooling",
+        "Documentation",
+        "Tests"
+      ],
+      "evidence": [
+        {
+          "source": "type",
+          "value": "docs",
+          "supports": "Documentation"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Docs/Architecture/PlayerMovementArchitecture.md",
+          "supports": "Movement"
+        },
+        {
+          "source": "message-term",
+          "value": "movement",
+          "supports": "Movement"
+        },
+        {
+          "source": "message-term",
+          "value": "Input System",
+          "supports": "Input"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/AGENTS.md",
+          "supports": "Build & Tooling"
+        },
+        {
+          "source": "scope",
+          "value": "agents",
+          "supports": "Build & Tooling"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Docs/Architecture/PlayerMovementArchitecture.md",
+          "supports": "Documentation"
+        },
+        {
+          "source": "message-term",
+          "value": "Test",
+          "supports": "Tests"
+        }
+      ],
+      "diagnostics": [],
+      "generic": false,
+      "secondary": true
+    },
     {
       "sha": "bfe52fe0e03d66521333a5ced6582a5011f03033",
       "url": "https://github.com/Astro-Rift-Games/ProjectGrimhold/commit/bfe52fe0e03d66521333a5ced6582a5011f03033",

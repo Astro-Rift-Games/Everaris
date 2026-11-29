@@ -4,32 +4,88 @@
 
 Release: Unreleased
 
-453 original commits; 453 canonical entries.
+454 original commits; 454 canonical entries.
 
 ## Canonical classification
 
-165 features; 139 bug fixes; 4 refactoring; 1 architecture & infrastructure; 75 documentation; 27 tests; 18 maintenance; 24 other changes
+165 features; 139 bug fixes; 4 refactoring; 1 architecture & infrastructure; 76 documentation; 27 tests; 18 maintenance; 24 other changes
 
 | System | Features | Fixes | Refactors / perf | Infrastructure | Secondary | Reverts / other |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: |
 | Abilities | 26 | 15 | 1 | 0 | 12 | 1 |
 | Art & Animation | 35 | 15 | 3 | 0 | 11 | 8 |
 | Audio | 9 | 2 | 0 | 0 | 2 | 1 |
-| Build & Tooling | 114 | 90 | 4 | 1 | 32 | 7 |
+| Build & Tooling | 114 | 90 | 4 | 1 | 33 | 7 |
 | Combat | 68 | 29 | 2 | 0 | 21 | 2 |
-| Documentation | 51 | 49 | 0 | 0 | 23 | 2 |
+| Documentation | 51 | 49 | 0 | 0 | 24 | 2 |
 | Extraction | 23 | 29 | 2 | 0 | 11 | 5 |
-| Input | 2 | 1 | 0 | 0 | 1 | 1 |
+| Input | 2 | 1 | 0 | 0 | 2 | 1 |
 | Inventory & Loot | 89 | 72 | 4 | 1 | 29 | 5 |
-| Movement | 9 | 7 | 0 | 0 | 3 | 1 |
+| Movement | 9 | 7 | 0 | 0 | 4 | 1 |
 | Networking & Sessions | 51 | 53 | 0 | 0 | 20 | 2 |
 | Persistence & Backend | 57 | 66 | 2 | 1 | 25 | 4 |
-| Tests | 150 | 129 | 4 | 1 | 44 | 4 |
+| Tests | 150 | 129 | 4 | 1 | 45 | 4 |
 | UI | 47 | 33 | 2 | 0 | 20 | 6 |
 | Unassigned | 1 | 3 | 0 | 0 | 32 | 2 |
 | World & Visibility | 48 | 22 | 1 | 0 | 7 | 13 |
 
 ## Original commit records
+
+### d2ca8c10410d10208b06ac7174a3bdec328b837e
+
+[d2ca8c10410d10208b06ac7174a3bdec328b837e](https://github.com/Astro-Rift-Games/ProjectGrimhold/commit/d2ca8c10410d10208b06ac7174a3bdec328b837e)
+
+Date: 2026-11-29T02:02:03-03:00 · Classification: Documentation (explicit) · Systems: Movement, Input, Build & Tooling, Documentation, Tests
+
+Flags: secondary
+
+#### Original subject
+
+```text
+docs(agents): align Unity version baseline with the upgraded editor
+```
+
+#### Original body
+
+```text
+The Unity instructions and the movement architecture still listed the
+pre-upgrade baseline (Unity 6000.5.1f1, Input System 1.19.0, URP
+17.5.0, Test Framework 1.7.0), so agents treated stale values as the
+verified reference for version-sensitive APIs.
+
+Values now match ProjectSettings/ProjectVersion.txt and
+Packages/manifest.json: Unity 6000.6.8f1, Input System 1.20.1,
+URP 17.6.0 and Test Framework 1.8.0. Photon Fusion is unchanged.
+
+Also renumber the validation checklist in the Unity AGENTS.md, which
+repeated step 2.
+
+Docs updated:
+- Project Grimhold/AGENTS.md
+- Project Grimhold/Docs/Architecture/PlayerMovementArchitecture.md
+```
+
+#### Changed paths
+
+```text
+Project Grimhold/AGENTS.md
+Project Grimhold/Docs/Architecture/PlayerMovementArchitecture.md
+```
+
+#### Classification evidence
+
+- type → Documentation: docs
+- path → Movement: Project Grimhold/Docs/Architecture/PlayerMovementArchitecture.md
+- message-term → Movement: movement
+- message-term → Input: Input System
+- path → Build &amp; Tooling: Project Grimhold/AGENTS.md
+- scope → Build &amp; Tooling: agents
+- path → Documentation: Project Grimhold/Docs/Architecture/PlayerMovementArchitecture.md
+- message-term → Tests: Test
+
+#### Diagnostics
+
+- No classification ambiguity detected.
 
 ### bfe52fe0e03d66521333a5ced6582a5011f03033
 
