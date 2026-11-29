@@ -36,9 +36,9 @@ public sealed class TrapAbilityBehaviour : AbilityExecutionBehaviour
 
     [Header("Effect")]
     [SerializeField, Min(0.01f)] private float _immobilizeSeconds = 3f;
-    [Tooltip("Purifiable voluntary-movement restriction for rival players; never applies the creature damage ticks.")]
+    [Tooltip("Purifiable voluntary-movement restriction for rival players; the periodic damage below lasts exactly as long as it.")]
     [SerializeField, Min(0.01f)] private float _playerImmobilizeSeconds = 3f;
-    [Tooltip("Zero is allowed: the enemy is still immobilized, without damage.")]
+    [Tooltip("Damage per tick on a creature or rival player while immobilized. Zero is allowed: still immobilized, without damage.")]
     [SerializeField, Min(0f)] private float _periodicDamage = 2f;
     [SerializeField, Min(0.01f)] private float _tickIntervalSeconds = 1f;
     [SerializeField] private DamageType _damageType = DamageType.Physical;

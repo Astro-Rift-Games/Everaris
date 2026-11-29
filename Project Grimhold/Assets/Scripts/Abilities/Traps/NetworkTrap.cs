@@ -6,7 +6,7 @@ using UnityEngine;
 /// <summary>
 /// Caster-owned, runtime-spawned trap entity. Under State Authority it waits for the first valid enemy of its caster
 /// inside its trigger radius, applies the creature <see cref="ImmobilizeEffect"/> or trap-only rival-player
-/// <see cref="PlayerImmobilizationNetworkEffect"/>,
+/// <see cref="PlayerImmobilizationNetworkEffect"/> (both carry the trap's periodic damage while immobilized),
 /// raises <see cref="Triggered"/> once and despawns; it also despawns when its lifetime ends. The effect parameters
 /// are [Networked] state, so a Host Migration restore keeps a fully working trap (a C# subscription would be lost).
 /// It owns no ability or placement rules: those belong to the behaviour that spawns it.
@@ -109,7 +109,8 @@ public sealed class NetworkTrap : NetworkBehaviour
             target is PlayerCharacter player)
         {
             if (!player.TryGetComponent(out PlayerImmobilizationNetworkEffect playerEffect) ||
-                !playerEffect.TryApply(PlayerImmobilizeSeconds))
+                !playerEffect.TryApply(CasterId, PlayerImmobilizeSeconds, DamagePerTick, TickIntervalSeconds,
+                    (DamageType)DamageTypeValue))
                 Debug.LogError($"{nameof(NetworkTrap)} could not apply its effect to the triggering player.", this);
             return;
         }

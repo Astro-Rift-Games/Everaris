@@ -1,7 +1,9 @@
 #if UNITY_EDITOR && UNITY_INCLUDE_TESTS
 using System;
 using System.Collections;
+using System.Collections.Generic;
 using System.Reflection;
+using System.Text.RegularExpressions;
 using Fusion;
 using NUnit.Framework;
 using UnityEngine;
@@ -17,10 +19,13 @@ namespace Tests.PlayMode.Abilities
         private const string PlayerGuid = "fea3a7b256f965a4eb9b965832939741";
         private const string ParticipantGuid = "c39d451563bae6e43934008a0dadc6d6";
         private const string TrapGuid = "f350a40a118648c4e8e6edf70efaa3b5";
+        private const string GreenSlimePrefabGuid = "5deca87613df0fa409d98702aec643d4";
+        private const float Interval = 0.25f;
         private const BindingFlags Members = BindingFlags.Instance | BindingFlags.NonPublic | BindingFlags.Public;
         private NetworkRunner _runner;
         private PlayerAbilityRuntimeSimulationDriver _driver;
         private CharacterAttributeState _attributes;
+        private int _intervalTicks;
 
         [UnityTearDown]
         public IEnumerator TearDown()
@@ -111,20 +116,20 @@ namespace Tests.PlayMode.Abilities
         }
 
         [UnityTest]
-        public IEnumerator Trap_AlliesUnknownAndProtectedRivalDoNotConsume_EligibleRivalTriggersWithoutDamage()
+        public IEnumerator Trap_AlliesUnknownAndProtectedRivalDoNotConsume_EligibleRivalTriggersAndTakesPeriodicDamageWhileImmobilized()
         {
             yield return Begin();
             Vector3 center = new Vector3(60f, 0f, 0f);
             var caster = SpawnAvatar(1, Vector3.zero);
-            SpawnAvatar(3, center); // Initial teammate.
-            SpawnAvatar(4, center); // Not present in the frozen roster.
+            var teammate = SpawnAvatar(3, center); // Initial teammate.
+            var unknown = SpawnAvatar(4, center); // Not present in the frozen roster.
             var rival = SpawnAvatar(2, center);
             var effect = rival.GetComponent<PlayerImmobilizationNetworkEffect>();
             var purification = rival.GetComponent<PurificationNetworkEffect>();
             yield return InSimulation(() => Assert.That(purification.TryApply(0.5f), Is.True));
             var trapObject = _runner.Spawn(Load(TrapGuid), center, Quaternion.identity,
                 onBeforeSpawned: (_, instance) => instance.GetComponent<NetworkTrap>().InitializeNetworkState(
-                    caster.Id, 10f, 1.5f, LayerMask.GetMask("Character"), 3f, 999f, 0.1f,
+                    caster.Id, 10f, 1.5f, LayerMask.GetMask("Character"), 3f, 2f, 0.1f,
                     DamageType.Physical, true, 0.5f));
             NetworkId trapId = trapObject.Id;
             int triggers = 0;
@@ -134,14 +139,313 @@ namespace Tests.PlayMode.Abilities
                 triggers++;
             };
             float health = rival.Health;
+            float teammateHealth = teammate.Health;
+            float unknownHealth = unknown.Health;
             yield return WaitTicks(3);
             Assert.That(_runner.TryFindObject(trapId, out _), Is.True);
             Assert.That(triggers, Is.Zero);
             yield return WaitFor(() => effect.IsActive);
             Assert.That(triggers, Is.EqualTo(1));
             Assert.That(_runner.TryFindObject(trapId, out _), Is.False);
+            Assert.That(effect.PeriodicDamageSourceId, Is.EqualTo(caster.Id), "The caster is credited with the damage.");
+            yield return WaitFor(() => rival.Health < health);
             yield return WaitFor(() => !effect.IsActive);
-            Assert.That(rival.Health, Is.EqualTo(health), "Player immobilization never inherits creature DoT.");
+            yield return WaitTicks(3);
+            float afterExpiry = rival.Health;
+            yield return WaitTicks(_intervalTicks * 3);
+            Assert.That(afterExpiry, Is.LessThan(health), "The eligible rival takes the trap's periodic damage.");
+            Assert.That(rival.Health, Is.EqualTo(afterExpiry), "No damage once the immobilization is over.");
+            Assert.That(teammate.Health, Is.EqualTo(teammateHealth), "A teammate never triggers or suffers the trap.");
+            Assert.That(unknown.Health, Is.EqualTo(unknownHealth), "An unresolved affiliation never triggers or suffers the trap.");
+            Assert.That(effect.PeriodicDamageSourceId, Is.EqualTo(default(EntityId)));
+        }
+
+        [UnityTest]
+        public IEnumerator PeriodicDamage_TicksAtTheInterval_OnlyWhileImmobilized_AndCreditsTheSource()
+        {
+            yield return Begin();
+            var source = SpawnEnemy(new Vector3(0f, 60f, 0f));
+            var target = SpawnAvatar(2, Vector3.zero);
+            var effect = target.GetComponent<PlayerImmobilizationNetworkEffect>();
+            var recorder = source.GetComponent<DamageRecorder>();
+            float health = target.Health;
+            int appliedAt = 0;
+            bool applied = false;
+
+            yield return InSimulation(() =>
+            {
+                appliedAt = _runner.Tick.Raw;
+                applied = effect.TryApply(source.Id, 1f, 2f, Interval, DamageType.Magical);
+            });
+            Assert.That(applied, Is.True);
+            Assert.That(effect.IsActive, Is.True);
+            Assert.That(effect.PeriodicDamageSourceId, Is.EqualTo(source.Id));
+            yield return WaitFor(() => !effect.IsActive);
+            yield return WaitTicks(_intervalTicks * 2);
+
+            Assert.That(recorder.Events.Count, Is.EqualTo(4), "One tick per interval, including the one on the last instant.");
+            foreach (var resolved in recorder.Events)
+            {
+                Assert.That(resolved.Request.AttackerId, Is.EqualTo(source.Id));
+                Assert.That(resolved.Request.TargetId, Is.EqualTo(target.Id));
+                Assert.That(resolved.Request.Amount, Is.EqualTo(2f));
+                Assert.That(resolved.Request.DamageType, Is.EqualTo(DamageType.Magical));
+                Assert.That(resolved.Result.IsApplied, Is.True);
+            }
+            for (int i = 1; i < recorder.Events.Count; i++)
+                Assert.That(recorder.Events[i].Request.SimulationTick - recorder.Events[i - 1].Request.SimulationTick,
+                    Is.EqualTo(_intervalTicks), "Ticks are evenly spaced, without drift.");
+            Assert.That(recorder.Events[0].Request.SimulationTick - appliedAt, Is.EqualTo(_intervalTicks).Within(1),
+                "The first tick comes one interval after the application.");
+            Assert.That(target.Health, Is.LessThan(health));
+            Assert.That(effect.PeriodicDamageSourceId, Is.EqualTo(default(EntityId)), "Expiry clears the damage state.");
+        }
+
+        [UnityTest]
+        public IEnumerator DurationOnlyApplication_NeverDealsDamage_AndReplacesAPreviousPeriodicDamage()
+        {
+            yield return Begin();
+            var source = SpawnEnemy(new Vector3(0f, 60f, 0f));
+            var target = SpawnAvatar(2, Vector3.zero);
+            var effect = target.GetComponent<PlayerImmobilizationNetworkEffect>();
+            var recorder = source.GetComponent<DamageRecorder>();
+
+            yield return InSimulation(() => Assert.That(effect.TryApply(1f), Is.True));
+            yield return WaitFor(() => !effect.IsActive);
+            yield return WaitTicks(_intervalTicks);
+            Assert.That(recorder.Events, Is.Empty, "The duration-only overload never inflicts periodic damage.");
+
+            yield return InSimulation(() =>
+            {
+                Assert.That(effect.TryApply(source.Id, 30f, 2f, Interval, DamageType.Physical), Is.True);
+                Assert.That(effect.TryApply(30f), Is.True);
+            });
+            yield return WaitTicks(_intervalTicks * 3);
+            Assert.That(effect.IsActive, Is.True);
+            Assert.That(effect.PeriodicDamageSourceId, Is.EqualTo(default(EntityId)));
+            Assert.That(recorder.Events, Is.Empty, "A later duration-only application replaces the periodic damage.");
+        }
+
+        [UnityTest]
+        public IEnumerator Reapply_RefreshesWithoutStackingPeriodicDamage()
+        {
+            yield return Begin();
+            var source = SpawnEnemy(new Vector3(0f, 60f, 0f));
+            var target = SpawnAvatar(2, Vector3.zero);
+            var effect = target.GetComponent<PlayerImmobilizationNetworkEffect>();
+            var recorder = source.GetComponent<DamageRecorder>();
+
+            yield return InSimulation(() =>
+            {
+                Assert.That(effect.TryApply(source.Id, 1f, 2f, Interval, DamageType.Physical), Is.True);
+                Assert.That(effect.TryApply(source.Id, 1f, 2f, Interval, DamageType.Physical), Is.True);
+            });
+            yield return WaitFor(() => !effect.IsActive);
+            yield return WaitTicks(_intervalTicks * 2);
+
+            Assert.That(recorder.Events.Count, Is.EqualTo(4), "One effect, never a doubled tick.");
+        }
+
+        [UnityTest]
+        public IEnumerator Purification_EndsThePeriodicDamage_WithoutRevertingDamageDealt()
+        {
+            yield return Begin();
+            var source = SpawnEnemy(new Vector3(0f, 60f, 0f));
+            var target = SpawnAvatar(2, Vector3.zero);
+            var effect = target.GetComponent<PlayerImmobilizationNetworkEffect>();
+            var purification = target.GetComponent<PurificationNetworkEffect>();
+            var recorder = source.GetComponent<DamageRecorder>();
+
+            yield return InSimulation(() => Assert.That(effect.TryApply(source.Id, 30f, 2f, Interval, DamageType.Physical), Is.True));
+            yield return WaitFor(() => recorder.Events.Count >= 2);
+            int ticksAtPurify = 0;
+            float healthAtPurify = 0f;
+            yield return InSimulation(() =>
+            {
+                Assert.That(purification.TryApply(0.25f), Is.True);
+                ticksAtPurify = recorder.Events.Count;
+                healthAtPurify = target.Health;
+            });
+            yield return WaitTicks(_intervalTicks * 3);
+
+            Assert.That(effect.IsActive, Is.False);
+            Assert.That(effect.PeriodicDamageSourceId, Is.EqualTo(default(EntityId)));
+            Assert.That(recorder.Events.Count, Is.EqualTo(ticksAtPurify), "No tick after purification.");
+            Assert.That(target.Health, Is.EqualTo(healthAtPurify));
+            Assert.That(healthAtPurify, Is.LessThan(target.MaxHealth));
+        }
+
+        [UnityTest]
+        public IEnumerator Downed_EndsThePeriodicDamage()
+        {
+            yield return Begin();
+            var source = SpawnEnemy(new Vector3(0f, 60f, 0f));
+            var target = SpawnAvatar(2, Vector3.zero);
+            var effect = target.GetComponent<PlayerImmobilizationNetworkEffect>();
+            var recorder = source.GetComponent<DamageRecorder>();
+
+            yield return InSimulation(() => Assert.That(effect.TryApply(source.Id, 30f, 2f, Interval, DamageType.Physical), Is.True));
+            yield return WaitFor(() => recorder.Events.Count >= 1);
+            int ticksAtDowned = 0;
+            yield return InSimulation(() =>
+            {
+                Assert.That(target.GetComponent<PlayerDownedStateNetworkController>().TryEnterDowned(), Is.True);
+                ticksAtDowned = recorder.Events.Count;
+            });
+            yield return WaitTicks(_intervalTicks * 3);
+
+            Assert.That(effect.IsActive, Is.False);
+            Assert.That(effect.PeriodicDamageSourceId, Is.EqualTo(default(EntityId)));
+            Assert.That(recorder.Events.Count, Is.EqualTo(ticksAtDowned), "A Downed player no longer suffers the periodic damage.");
+        }
+
+        [UnityTest]
+        public IEnumerator Apply_WithInvalidSourceOrConfiguration_IsRejectedWithoutAnyState()
+        {
+            yield return Begin();
+            var source = SpawnEnemy(new Vector3(0f, 60f, 0f));
+            var target = SpawnAvatar(2, Vector3.zero);
+            var effect = target.GetComponent<PlayerImmobilizationNetworkEffect>();
+            LogAssert.Expect(UnityEngine.LogType.Error, new Regex("requires a valid source entity"));
+            LogAssert.Expect(UnityEngine.LogType.Error, new Regex("rejected its configuration"));
+            LogAssert.Expect(UnityEngine.LogType.Error, new Regex("rejected its configuration"));
+
+            yield return InSimulation(() =>
+            {
+                Assert.That(effect.TryApply(default, 3f, 2f, Interval, DamageType.Physical), Is.False);
+                Assert.That(effect.TryApply(source.Id, 0f, 2f, Interval, DamageType.Physical), Is.False);
+                Assert.That(effect.TryApply(source.Id, 3f, 2f, 0f, DamageType.Physical), Is.False);
+            });
+
+            Assert.That(effect.IsActive, Is.False);
+            Assert.That(effect.PeriodicDamageSourceId, Is.EqualTo(default(EntityId)));
+        }
+
+        [UnityTest]
+        public IEnumerator RestoredSource_IsRemapped_AndOnlyTheRemappedSourceIsCreditedAfterwards()
+        {
+            yield return Begin();
+            var stale = SpawnEnemy(new Vector3(0f, 60f, 0f));
+            var remapped = SpawnEnemy(new Vector3(0f, 80f, 0f));
+            var target = SpawnAvatar(2, Vector3.zero);
+            var effect = target.GetComponent<PlayerImmobilizationNetworkEffect>();
+            var staleRecorder = stale.GetComponent<DamageRecorder>();
+            var remappedRecorder = remapped.GetComponent<DamageRecorder>();
+
+            yield return InSimulation(() => Assert.That(effect.TryApply(stale.Id, 30f, 2f, Interval, DamageType.Physical), Is.True));
+            int oldSource = 0;
+            bool restored = false;
+            yield return InSimulation(() =>
+            {
+                restored = effect.HasRestoredPeriodicDamage;
+                oldSource = effect.GetRestoredSourceEntityIdValue();
+                effect.SetRestoredSourceEntityId(remapped.Id);
+            });
+            yield return WaitFor(() => remappedRecorder.Events.Count >= 2);
+
+            Assert.That(restored, Is.True);
+            Assert.That(oldSource, Is.EqualTo(stale.Id.Value));
+            Assert.That(effect.PeriodicDamageSourceId, Is.EqualTo(remapped.Id));
+            Assert.That(staleRecorder.Events, Is.Empty);
+            Assert.That(effect.IsActive, Is.True, "Remapping keeps the running effect and its timers.");
+        }
+
+        [UnityTest]
+        public IEnumerator CancelRestoredPeriodicDamage_EndsImmobilizationAndDamage_WhenTheSourceCannotBeRemapped()
+        {
+            yield return Begin();
+            var source = SpawnEnemy(new Vector3(0f, 60f, 0f));
+            var target = SpawnAvatar(2, Vector3.zero);
+            var effect = target.GetComponent<PlayerImmobilizationNetworkEffect>();
+            var recorder = source.GetComponent<DamageRecorder>();
+
+            yield return InSimulation(() => Assert.That(effect.TryApply(source.Id, 30f, 2f, Interval, DamageType.Physical), Is.True));
+            yield return WaitFor(() => recorder.Events.Count >= 1);
+            yield return InSimulation(() => effect.CancelRestoredPeriodicDamage());
+            int afterCancel = recorder.Events.Count;
+            yield return WaitTicks(_intervalTicks * 3);
+
+            Assert.That(effect.IsActive, Is.False);
+            Assert.That(effect.HasRestoredPeriodicDamage, Is.False);
+            Assert.That(recorder.Events.Count, Is.EqualTo(afterCancel));
+        }
+
+        [UnityTest]
+        public IEnumerator Restorer_RemapsTheTrapDamageSource_AndOnlyTheRemappedSourceIsCreditedAfterwards()
+        {
+            yield return Begin();
+            var stale = SpawnEnemy(new Vector3(0f, 60f, 0f));
+            var remapped = SpawnEnemy(new Vector3(0f, 80f, 0f));
+            var target = SpawnAvatar(2, Vector3.zero);
+            var effect = target.GetComponent<PlayerImmobilizationNetworkEffect>();
+            var staleRecorder = stale.GetComponent<DamageRecorder>();
+            var remappedRecorder = remapped.GetComponent<DamageRecorder>();
+            Assert.That(stale.Id.Value, Is.EqualTo((int)stale.Object.Id.Raw),
+                "The restorer keys the old source by its NetworkId, which must equal the EntityId.");
+            yield return InSimulation(() => Assert.That(effect.TryApply(stale.Id, 30f, 2f, Interval, DamageType.Physical), Is.True));
+
+            // The snapshot knows the old source (by its previous id) as the replacement object.
+            yield return ApplyRestorerFixups(target, new NetworkId { Raw = (uint)stale.Id.Value }, remapped.Object);
+
+            Assert.That(effect.PeriodicDamageSourceId, Is.EqualTo(remapped.Id));
+            Assert.That(effect.IsActive, Is.True, "Remapping keeps the running immobilization and its timers.");
+            yield return WaitFor(() => remappedRecorder.Events.Count >= 2);
+            Assert.That(staleRecorder.Events, Is.Empty, "A stale id must never be credited after the remap.");
+        }
+
+        [UnityTest]
+        public IEnumerator Restorer_CancelsImmobilizationAndDamage_WhenTheTrapDamageSourceIsNotInTheSnapshot()
+        {
+            yield return Begin();
+            var source = SpawnEnemy(new Vector3(0f, 60f, 0f));
+            var target = SpawnAvatar(2, Vector3.zero);
+            var effect = target.GetComponent<PlayerImmobilizationNetworkEffect>();
+            var recorder = source.GetComponent<DamageRecorder>();
+            yield return InSimulation(() => Assert.That(effect.TryApply(source.Id, 30f, 2f, Interval, DamageType.Physical), Is.True));
+            yield return WaitFor(() => recorder.Events.Count >= 1);
+
+            // No dynamic object of the snapshot stands for the old source (for example a caster who left).
+            LogAssert.Expect(UnityEngine.LogType.Warning, new Regex(
+                @"Cancelled a restored player trap immobilization: its damage source " + source.Id.Value));
+            yield return ApplyRestorerFixups(target, default, null);
+            int afterCancel = recorder.Events.Count;
+            yield return WaitTicks(_intervalTicks * 3);
+
+            Assert.That(effect.IsActive, Is.False, "The immobilization ends together with its damage.");
+            Assert.That(effect.HasRestoredPeriodicDamage, Is.False);
+            Assert.That(recorder.Events.Count, Is.EqualTo(afterCancel), "No damage is credited after the cancel.");
+        }
+
+        /// <summary>
+        /// Drives the production Host Migration fixup pass (<c>ApplyEntityIdFixups</c>) over a restored set made of
+        /// the target avatar, its participant and, optionally, the replacement of the old trap-damage source. The
+        /// private dictionary is filled directly (as the Orbs migration fixture does for the restorer guard) because
+        /// a full restore needs a Raid MatchController and a real migration.
+        /// </summary>
+        private IEnumerator ApplyRestorerFixups(PlayerCharacter avatar, NetworkId oldSourceId, NetworkObject replacement)
+        {
+            var restorer = _runner.gameObject.AddComponent<HostMigrationSnapshotRestorer>();
+            var restored = (Dictionary<NetworkId, NetworkObject>)typeof(HostMigrationSnapshotRestorer)
+                .GetField("_restoredDynamicObjects", Members).GetValue(restorer);
+            Assert.That(avatar.GetComponent<RaidAvatarParticipantLink>().TryResolveParticipant(out var participant), Is.True);
+            // Identity entries keep the avatar and participant links resolvable; they are not under test.
+            restored.Add(avatar.Object.Id, avatar.Object);
+            restored.Add(participant.Object.Id, participant.Object);
+            if (replacement != null) restored.Add(oldSourceId, replacement);
+
+            Exception failure = null;
+            yield return InSimulation(() =>
+            {
+                try
+                {
+                    typeof(HostMigrationSnapshotRestorer).GetMethod("ApplyEntityIdFixups", Members).Invoke(restorer, null);
+                }
+                catch (Exception exception)
+                {
+                    failure = exception;
+                }
+            });
+            Assert.That(failure, Is.Null, failure?.ToString());
         }
 
         private IEnumerator Begin()
@@ -174,6 +478,22 @@ namespace Tests.PlayMode.Abilities
             while (!start.IsCompleted) yield return null;
             Assert.That(start.Result.Ok, Is.True, start.Result.ShutdownReason.ToString());
             Assert.That(CharacterAttributeState.TryCreate(20, 20, 20, 20, 20, 20, 0, out _attributes), Is.True);
+            _intervalTicks = TickTimer.CreateFromSeconds(_runner, Interval).RemainingTicks(_runner) ?? 0;
+            Assert.That(_intervalTicks, Is.GreaterThan(1));
+        }
+
+        /// <summary>An inert creature carrying a recording damage sink: the credited source of the periodic damage.</summary>
+        private EnemyCharacter SpawnEnemy(Vector3 position)
+        {
+            var enemy = _runner.Spawn(Load(GreenSlimePrefabGuid), position, Quaternion.identity);
+            foreach (var behaviour in enemy.GetComponents<NetworkBehaviour>())
+            {
+                if (behaviour is EnemyFSM || behaviour is EnemyMovementAIController || behaviour is EnemyCombatAIController)
+                    behaviour.enabled = false;
+            }
+            enemy.gameObject.AddComponent<DamageRecorder>();
+            Physics2D.SyncTransforms();
+            return enemy.GetComponent<EnemyCharacter>();
         }
 
         private PlayerCharacter SpawnAvatar(int sequence, Vector3 position)
@@ -218,6 +538,16 @@ namespace Tests.PlayMode.Abilities
 
         private static TickTimer ReadDeadline(PlayerImmobilizationNetworkEffect effect) =>
             (TickTimer)typeof(PlayerImmobilizationNetworkEffect).GetProperty("ExpiryTimer", Members).GetValue(effect);
+
+        private sealed class DamageRecorder : MonoBehaviour, IResolvedDamageFeedbackSink
+        {
+            public readonly List<DamageResolvedEvent> Events = new List<DamageResolvedEvent>();
+
+            public void RecordResolvedDamage(in DamageResolvedEvent resolvedDamage)
+            {
+                if (resolvedDamage.Result.IsApplied) Events.Add(resolvedDamage);
+            }
+        }
     }
 }
 #endif

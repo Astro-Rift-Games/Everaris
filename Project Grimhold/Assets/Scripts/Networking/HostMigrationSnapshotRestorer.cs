@@ -293,6 +293,27 @@ public sealed class HostMigrationSnapshotRestorer : MonoBehaviour
                 }
             }
 
+            // A rival player held by a trap carries the same kind of source: remap it, or end the restored
+            // immobilization and damage together when the source (for example a caster who left) is not in the snapshot.
+            if (obj.TryGetBehaviour<PlayerImmobilizationNetworkEffect>(out var playerImmobilization) &&
+                playerImmobilization.HasRestoredPeriodicDamage)
+            {
+                EntityId oldSource = new EntityId(playerImmobilization.GetRestoredSourceEntityIdValue());
+                NetworkId oldNetId = new NetworkId { Raw = (uint)oldSource.Value };
+                if (oldSource.Value != 0 &&
+                    _restoredDynamicObjects.TryGetValue(oldNetId, out NetworkObject resolvedDynamic))
+                {
+                    playerImmobilization.SetRestoredSourceEntityId(new EntityId((int)resolvedDynamic.Id.Raw));
+                }
+                else
+                {
+                    Debug.LogWarning(
+                        $"[HostMigrationSnapshotRestorer] Cancelled a restored player trap immobilization: its damage source {oldSource.Value} is not part of the snapshot.",
+                        this);
+                    playerImmobilization.CancelRestoredPeriodicDamage();
+                }
+            }
+
             if (obj.TryGetBehaviour<PlayerExtractionController>(out var e))
             {
                 EntityId oldZone = new EntityId(e.GetRestoredActiveZoneIdValue());
