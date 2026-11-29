@@ -13,19 +13,29 @@ namespace AK
 {
     namespace EVENTS
     {
-        static const AkUniqueID ATTACK_HIT = 3248342671U;
         static const AkUniqueID ATTACK_HIT_ARROW = 2274384713U;
-        static const AkUniqueID ATTACK_SWING = 978692378U;
+        static const AkUniqueID ATTACK_HIT_MAIN = 2610636565U;
+        static const AkUniqueID ATTACK_HIT_OFF = 3931965393U;
+        static const AkUniqueID ATTACK_SWING_MAIN = 2684651110U;
+        static const AkUniqueID ATTACK_SWING_OFF = 1546826112U;
         static const AkUniqueID BOW_CHARGE = 2260571858U;
         static const AkUniqueID BOW_RELEASE = 3821338389U;
-        static const AkUniqueID SETWEAPON_ARMINGSWORD = 580151831U;
-        static const AkUniqueID SETWEAPON_BOW = 2969083474U;
-        static const AkUniqueID SETWEAPON_GREATHAMMER = 969345835U;
-        static const AkUniqueID SETWEAPON_LONGSWORD = 3633471087U;
-        static const AkUniqueID SETWEAPON_MAGICSWORD = 1019670422U;
-        static const AkUniqueID SETWEAPON_RAPIER = 3101069957U;
-        static const AkUniqueID SETWEAPON_TRAININGSHORTSWORD = 128453221U;
-        static const AkUniqueID SETWEAPON_ZWEIHANDER = 4219363623U;
+        static const AkUniqueID SETWEAPONMAIN_ARMINGSWORD = 3360887172U;
+        static const AkUniqueID SETWEAPONMAIN_BOW = 2972958741U;
+        static const AkUniqueID SETWEAPONMAIN_GREATHAMMER = 264446412U;
+        static const AkUniqueID SETWEAPONMAIN_LONGSWORD = 286793012U;
+        static const AkUniqueID SETWEAPONMAIN_MAGICSWORD = 1324516531U;
+        static const AkUniqueID SETWEAPONMAIN_RAPIER = 1673391200U;
+        static const AkUniqueID SETWEAPONMAIN_TRAININGSHORTSWORD = 3470333456U;
+        static const AkUniqueID SETWEAPONMAIN_ZWEIHANDER = 4106899602U;
+        static const AkUniqueID SETWEAPONOFF_ARMINGSWORD = 3556459642U;
+        static const AkUniqueID SETWEAPONOFF_BOW = 2256432299U;
+        static const AkUniqueID SETWEAPONOFF_GREATHAMMER = 493802898U;
+        static const AkUniqueID SETWEAPONOFF_LONGSWORD = 2838478130U;
+        static const AkUniqueID SETWEAPONOFF_MAGICSWORD = 328447417U;
+        static const AkUniqueID SETWEAPONOFF_RAPIER = 4183976582U;
+        static const AkUniqueID SETWEAPONOFF_TRAININGSHORTSWORD = 2303844522U;
+        static const AkUniqueID SETWEAPONOFF_ZWEIHANDER = 867029080U;
         static const AkUniqueID START = 1281810935U;
     } // namespace EVENTS
 
@@ -47,9 +57,9 @@ namespace AK
             } // namespace SWITCH
         } // namespace MATERIAL
 
-        namespace WEAPON
+        namespace WEAPONMAIN
         {
-            static const AkUniqueID GROUP = 3893417221U;
+            static const AkUniqueID GROUP = 959059962U;
 
             namespace SWITCH
             {
@@ -62,7 +72,24 @@ namespace AK
                 static const AkUniqueID TRAININGSHORTSWORD = 3179814814U;
                 static const AkUniqueID ZWEIHANDER = 1692362604U;
             } // namespace SWITCH
-        } // namespace WEAPON
+        } // namespace WEAPONMAIN
+
+        namespace WEAPONOFF
+        {
+            static const AkUniqueID GROUP = 3320516260U;
+
+            namespace SWITCH
+            {
+                static const AkUniqueID ARMINGSWORD = 646465998U;
+                static const AkUniqueID BOW = 546945295U;
+                static const AkUniqueID GREATHAMMER = 2932462918U;
+                static const AkUniqueID LONGSWORD = 3955957070U;
+                static const AkUniqueID MAGICSWORD = 2967815805U;
+                static const AkUniqueID RAPIER = 1238745546U;
+                static const AkUniqueID TRAININGSHORTSWORD = 3179814814U;
+                static const AkUniqueID ZWEIHANDER = 1692362604U;
+            } // namespace SWITCH
+        } // namespace WEAPONOFF
 
     } // namespace SWITCHES
 

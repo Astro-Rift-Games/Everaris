@@ -1874,7 +1874,7 @@ AnimationClip:
   m_HasMotionFloatCurves: 0
   m_Events:
   - time: 0.15
-    functionName: Audio_Swing
+    functionName: Audio_SwingMain
     data: 
     objectReferenceParameter: {fileID: 0}
     floatParameter: 0

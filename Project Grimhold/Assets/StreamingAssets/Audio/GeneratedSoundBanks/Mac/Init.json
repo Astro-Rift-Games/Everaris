@@ -10,7 +10,7 @@
     "Type": "User",
     "GUID": "{701ECBBD-9C7B-4030-8CDB-749EE5D1C7B9}",
     "Language": "SFX",
-    "Hash": "{CE656BB0-40E9-F08D-77BB-B97F92370FA6}",
+    "Hash": "{EB89E119-F0C8-A0F6-B3D9-4583F1F80490}",
     "ObjectPath": "Init",
     "ShortName": "Init",
     "Path": "Init.bnk",
@@ -86,6 +86,12 @@
       "GUID": "{536FA72C-8C7E-4C8B-AE03-EF34FDADC314}"
      },
      {
+      "Id": "3465993529",
+      "Name": "Visibility",
+      "ObjectPath": "\\Game Parameters\\Default Work Unit\\Visibility",
+      "GUID": "{E2F79CE4-81E9-4F9E-9BB9-37BE4AAAB3FE}"
+     },
+     {
       "Id": "3715662592",
       "Name": "SS_Air_Storm",
       "ObjectPath": "\\Game Parameters\\Factory Soundseed Air Game Syncs\\SS_Air_Storm",
@@ -105,6 +111,118 @@
      }
     ],
     "SwitchGroups": [
+     {
+      "Id": "959059962",
+      "Name": "WeaponMain",
+      "ObjectPath": "\\Switches\\Default Work Unit\\WeaponMain",
+      "GUID": "{7DA26330-DCBD-4F4B-9380-1F01235C33B8}",
+      "Switches": [
+       {
+        "Id": "546945295",
+        "Name": "Bow",
+        "ObjectPath": "\\Switches\\Default Work Unit\\WeaponMain\\Bow",
+        "GUID": "{781630A2-46C6-4345-975A-105B7D1AE6EB}"
+       },
+       {
+        "Id": "646465998",
+        "Name": "ArmingSword",
+        "ObjectPath": "\\Switches\\Default Work Unit\\WeaponMain\\ArmingSword",
+        "GUID": "{E265D519-F2C3-46CE-9C40-922FADDA99D6}"
+       },
+       {
+        "Id": "1238745546",
+        "Name": "Rapier",
+        "ObjectPath": "\\Switches\\Default Work Unit\\WeaponMain\\Rapier",
+        "GUID": "{2EFEC5BE-8A1A-4827-86D2-4B2FBD9C1E98}"
+       },
+       {
+        "Id": "1692362604",
+        "Name": "Zweihander",
+        "ObjectPath": "\\Switches\\Default Work Unit\\WeaponMain\\Zweihander",
+        "GUID": "{960A7E75-1EFA-484C-9C2E-681F533B364D}"
+       },
+       {
+        "Id": "2932462918",
+        "Name": "GreatHammer",
+        "ObjectPath": "\\Switches\\Default Work Unit\\WeaponMain\\GreatHammer",
+        "GUID": "{847BD021-F215-4DC7-B69F-9941210240AF}"
+       },
+       {
+        "Id": "2967815805",
+        "Name": "MagicSword",
+        "ObjectPath": "\\Switches\\Default Work Unit\\WeaponMain\\MagicSword",
+        "GUID": "{0C0EC6C3-01F1-49FA-ACBB-3C46898ADCC6}"
+       },
+       {
+        "Id": "3179814814",
+        "Name": "TrainingShortSword",
+        "ObjectPath": "\\Switches\\Default Work Unit\\WeaponMain\\TrainingShortSword",
+        "GUID": "{7AF669EA-42E5-4D5B-85B7-0F73BB981BD8}"
+       },
+       {
+        "Id": "3955957070",
+        "Name": "LongSword",
+        "ObjectPath": "\\Switches\\Default Work Unit\\WeaponMain\\LongSword",
+        "GUID": "{0A65FADE-02BE-4F9A-915D-C0AE61304299}"
+       }
+      ]
+     },
+     {
+      "Id": "3320516260",
+      "Name": "WeaponOff",
+      "ObjectPath": "\\Switches\\Default Work Unit\\WeaponOff",
+      "GUID": "{535DBBF1-2188-4645-BDDE-18A4833BAE85}",
+      "Switches": [
+       {
+        "Id": "546945295",
+        "Name": "Bow",
+        "ObjectPath": "\\Switches\\Default Work Unit\\WeaponOff\\Bow",
+        "GUID": "{0849EF1B-0073-465E-B258-216FA6574538}"
+       },
+       {
+        "Id": "646465998",
+        "Name": "ArmingSword",
+        "ObjectPath": "\\Switches\\Default Work Unit\\WeaponOff\\ArmingSword",
+        "GUID": "{9136EC48-4AD1-4C90-AE26-EAA30F528465}"
+       },
+       {
+        "Id": "1238745546",
+        "Name": "Rapier",
+        "ObjectPath": "\\Switches\\Default Work Unit\\WeaponOff\\Rapier",
+        "GUID": "{9902B373-F8E6-4C61-A8FF-026FD7A7F7B5}"
+       },
+       {
+        "Id": "1692362604",
+        "Name": "Zweihander",
+        "ObjectPath": "\\Switches\\Default Work Unit\\WeaponOff\\Zweihander",
+        "GUID": "{7F642BF5-9DF4-4F59-B934-D499BB8FC764}"
+       },
+       {
+        "Id": "2932462918",
+        "Name": "GreatHammer",
+        "ObjectPath": "\\Switches\\Default Work Unit\\WeaponOff\\GreatHammer",
+        "GUID": "{014D8387-2AAF-4CB1-A621-A3967E51601D}"
+       },
+       {
+        "Id": "2967815805",
+        "Name": "MagicSword",
+        "ObjectPath": "\\Switches\\Default Work Unit\\WeaponOff\\MagicSword",
+        "GUID": "{7DB813EA-2A2B-472C-859F-1D2DD0FDD770}"
+       },
+       {
+        "Id": "3179814814",
+        "Name": "TrainingShortSword",
+        "ObjectPath": "\\Switches\\Default Work Unit\\WeaponOff\\TrainingShortSword",
+        "GUID": "{88539619-1032-439F-83EE-16602A5010D9}"
+       },
+       {
+        "Id": "3955957070",
+        "Name": "LongSword",
+        "ObjectPath": "\\Switches\\Default Work Unit\\WeaponOff\\LongSword",
+        "GUID": "{A862D828-20AE-40EB-8965-11D768F5A32D}"
+       }
+      ]
+     },
      {
       "Id": "3865314626",
       "Name": "Material",
@@ -152,62 +270,6 @@
         "Name": "Leather",
         "ObjectPath": "\\Switches\\Default Work Unit\\Material\\Leather",
         "GUID": "{0DA55BD0-C5DE-4CEB-AD96-A249C4487BD0}"
-       }
-      ]
-     },
-     {
-      "Id": "3893417221",
-      "Name": "Weapon",
-      "ObjectPath": "\\Switches\\Default Work Unit\\Weapon",
-      "GUID": "{7DA26330-DCBD-4F4B-9380-1F01235C33B8}",
-      "Switches": [
-       {
-        "Id": "546945295",
-        "Name": "Bow",
-        "ObjectPath": "\\Switches\\Default Work Unit\\Weapon\\Bow",
-        "GUID": "{781630A2-46C6-4345-975A-105B7D1AE6EB}"
-       },
-       {
-        "Id": "646465998",
-        "Name": "ArmingSword",
-        "ObjectPath": "\\Switches\\Default Work Unit\\Weapon\\ArmingSword",
-        "GUID": "{E265D519-F2C3-46CE-9C40-922FADDA99D6}"
-       },
-       {
-        "Id": "1238745546",
-        "Name": "Rapier",
-        "ObjectPath": "\\Switches\\Default Work Unit\\Weapon\\Rapier",
-        "GUID": "{2EFEC5BE-8A1A-4827-86D2-4B2FBD9C1E98}"
-       },
-       {
-        "Id": "1692362604",
-        "Name": "Zweihander",
-        "ObjectPath": "\\Switches\\Default Work Unit\\Weapon\\Zweihander",
-        "GUID": "{960A7E75-1EFA-484C-9C2E-681F533B364D}"
-       },
-       {
-        "Id": "2932462918",
-        "Name": "GreatHammer",
-        "ObjectPath": "\\Switches\\Default Work Unit\\Weapon\\GreatHammer",
-        "GUID": "{847BD021-F215-4DC7-B69F-9941210240AF}"
-       },
-       {
-        "Id": "2967815805",
-        "Name": "MagicSword",
-        "ObjectPath": "\\Switches\\Default Work Unit\\Weapon\\MagicSword",
-        "GUID": "{0C0EC6C3-01F1-49FA-ACBB-3C46898ADCC6}"
-       },
-       {
-        "Id": "3179814814",
-        "Name": "TrainingShortSword",
-        "ObjectPath": "\\Switches\\Default Work Unit\\Weapon\\TrainingShortSword",
-        "GUID": "{7AF669EA-42E5-4D5B-85B7-0F73BB981BD8}"
-       },
-       {
-        "Id": "3955957070",
-        "Name": "LongSword",
-        "ObjectPath": "\\Switches\\Default Work Unit\\Weapon\\LongSword",
-        "GUID": "{0A65FADE-02BE-4F9A-915D-C0AE61304299}"
        }
       ]
      }
@@ -691,6 +753,6 @@
     ]
    }
   ],
-  "FileHash": "{BCB1EF6C-F7CD-B83D-358C-C1548DAC4753}"
+  "FileHash": "{9ECCCE36-78B1-9994-DFA6-9BF8E25312E7}"
  }
 }

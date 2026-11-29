@@ -10,13 +10,13 @@ public class PlayerAudioAnimEvents : MonoBehaviour
         _playerAudio = GetComponentInParent<PlayerAudio>();
     }
 
-    public void Audio_Swing_Main()
+    public void Audio_SwingMain()
     {
         Debug.Log("Anim Audio Event: Swing_Main");
         _playerAudio.Audio_Attack_Swing_Main();
     }
 
-      public void Audio_Swing_Off()
+      public void Audio_SwingOff()
     {
         Debug.Log("Anim Audio Event: Swing_Off");
         _playerAudio.Audio_Attack_Swing_Off();

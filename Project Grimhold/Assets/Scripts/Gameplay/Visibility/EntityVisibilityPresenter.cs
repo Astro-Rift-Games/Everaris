@@ -25,6 +25,11 @@ namespace ProjectGrimhold.Gameplay.Visibility
         [Tooltip("Show this entity when any sampled point inside the collider is seen by the local viewer.")]
         [SerializeField] private bool _useColliderBounds;
 
+        [Header("Wwise Audio")]
+        [SerializeField] private AK.Wwise.RTPC _visibilityRtpc;
+
+        private float _lastSentAudioVisibility = -1f;
+
         private EntityVisibilitySystem _system;
         private SpriteRenderer[] _spriteRenderers;
         private Color[] _baseColors;
@@ -88,6 +93,9 @@ namespace ProjectGrimhold.Gameplay.Visibility
 
             CacheSpriteRenderers();
             _appliedAlpha = Mathf.Clamp01(alpha);
+
+            UpdateAudioVisibility();
+
             bool isRendered = _appliedAlpha > 0f;
             bool isPartial = isRendered && _appliedAlpha < 1f;
 
@@ -102,6 +110,18 @@ namespace ProjectGrimhold.Gameplay.Visibility
                 ApplySpriteAlpha(i, isPartial);
             }
         }
+        // Audio
+        private void UpdateAudioVisibility()
+        {       
+            if (_visibilityRtpc == null)
+            return;
+
+            if (Mathf.Approximately(_appliedAlpha, _lastSentAudioVisibility))
+            return;
+
+             _visibilityRtpc.SetValue(gameObject, _appliedAlpha);
+            _lastSentAudioVisibility = _appliedAlpha;
+        }       
 
         /// <summary>
         /// Multiplies the sprite's own alpha while partially visible. Colors written by other
@@ -193,6 +213,8 @@ namespace ProjectGrimhold.Gameplay.Visibility
                 _system.Unregister(this);
             }
         }
+
+        
 
 #if UNITY_EDITOR
         private const float StateGizmoRadius = 0.25f;

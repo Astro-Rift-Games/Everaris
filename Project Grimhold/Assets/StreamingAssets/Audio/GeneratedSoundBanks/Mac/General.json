@@ -10,7 +10,7 @@
     "Type": "User",
     "GUID": "{C19017E3-1C82-4CFC-9A2F-0579A4D099FF}",
     "Language": "SFX",
-    "Hash": "{070F92CA-E3AB-A380-B766-CAD6CCA6F12C}",
+    "Hash": "{36F5E9D0-1221-88EE-A899-09D09AC0FC8C}",
     "ObjectPath": "\\SoundBanks\\Default Work Unit\\General",
     "ShortName": "General",
     "Path": "General.bnk",
@@ -112,6 +112,14 @@
       "CachePath": "C7/{C7E023F7-C305-A06F-D00A-1CE585C17BA5}.wem"
      },
      {
+      "Id": "860121170",
+      "Language": "SFX",
+      "Streaming": "false",
+      "Location": "Memory",
+      "ShortName": "Fire, Burning, Wood, Crispy, Medium Intensity SND8761.wav",
+      "CachePath": "B5/{B5FD011E-484E-2D18-D62B-6189FA0FE9D5}.wem"
+     },
+     {
       "Id": "862721013",
       "Language": "SFX",
       "Streaming": "false",
@@ -146,11 +154,23 @@
     ],
     "Events": [
      {
-      "Id": "3248342671",
-      "Name": "Attack_Hit",
-      "ObjectPath": "\\Events\\Default Work Unit\\Attacks\\Attack_Hit",
-      "GUID": "{34BB08B1-C7DE-4555-968C-03F5A39ED9DD}",
-      "Color": "10",
+      "Id": "1233590869",
+      "Name": "AmbEm_Fire_Play",
+      "ObjectPath": "\\Events\\Default Work Unit\\Ambient\\Dungeon\\AmbEm_Fire_Play",
+      "GUID": "{0A5E505C-E106-4E90-99D6-19DAAA31E79B}",
+      "MaxAttenuation": "100",
+      "DurationType": "Infinite",
+      "MediaRefs": [
+       {
+        "Id": "860121170"
+       }
+      ]
+     },
+     {
+      "Id": "3695554355",
+      "Name": "AmbEm_Fire_Stop",
+      "ObjectPath": "\\Events\\Default Work Unit\\Ambient\\Dungeon\\AmbEm_Fire_Stop",
+      "GUID": "{E2EC9CC1-C566-46B6-AEE6-1DF6FD929E8E}",
       "MaxAttenuation": "0",
       "DurationType": "OneShot",
       "DurationMin": "0",
@@ -168,9 +188,31 @@
       "DurationMax": "0"
      },
      {
-      "Id": "978692378",
-      "Name": "Attack_Swing",
-      "ObjectPath": "\\Events\\Default Work Unit\\Attacks\\Attack_Swing",
+      "Id": "2610636565",
+      "Name": "Attack_Hit_Main",
+      "ObjectPath": "\\Events\\Default Work Unit\\Attacks\\Attack_Hit_Main",
+      "GUID": "{34BB08B1-C7DE-4555-968C-03F5A39ED9DD}",
+      "Color": "10",
+      "MaxAttenuation": "0",
+      "DurationType": "OneShot",
+      "DurationMin": "0",
+      "DurationMax": "0"
+     },
+     {
+      "Id": "3931965393",
+      "Name": "Attack_Hit_Off",
+      "ObjectPath": "\\Events\\Default Work Unit\\Attacks\\Attack_Hit_Off",
+      "GUID": "{E2534C27-AADF-45A3-850D-0DF7BAC2F994}",
+      "Color": "10",
+      "MaxAttenuation": "0",
+      "DurationType": "OneShot",
+      "DurationMin": "0",
+      "DurationMax": "0"
+     },
+     {
+      "Id": "2684651110",
+      "Name": "Attack_Swing_Main",
+      "ObjectPath": "\\Events\\Default Work Unit\\Attacks\\Attack_Swing_Main",
       "GUID": "{C966BA29-845A-4662-9AED-D498C59F9458}",
       "Color": "8",
       "DurationType": "OneShot",
@@ -180,7 +222,7 @@
        {
         "SwitchValue": {
          "GroupType": "Switch",
-         "GroupId": "3893417221",
+         "GroupId": "959059962",
          "Id": "646465998",
          "GUID": "{E265D519-F2C3-46CE-9C40-922FADDA99D6}",
          "Default": "true"
@@ -200,7 +242,7 @@
        {
         "SwitchValue": {
          "GroupType": "Switch",
-         "GroupId": "3893417221",
+         "GroupId": "959059962",
          "Id": "2932462918",
          "GUID": "{847BD021-F215-4DC7-B69F-9941210240AF}"
         },
@@ -219,7 +261,7 @@
        {
         "SwitchValue": {
          "GroupType": "Switch",
-         "GroupId": "3893417221",
+         "GroupId": "959059962",
          "Id": "1692362604",
          "GUID": "{960A7E75-1EFA-484C-9C2E-681F533B364D}"
         },
@@ -241,7 +283,7 @@
        {
         "SwitchValue": {
          "GroupType": "Switch",
-         "GroupId": "3893417221",
+         "GroupId": "959059962",
          "Id": "1238745546",
          "GUID": "{2EFEC5BE-8A1A-4827-86D2-4B2FBD9C1E98}"
         },
@@ -260,7 +302,7 @@
        {
         "SwitchValue": {
          "GroupType": "Switch",
-         "GroupId": "3893417221",
+         "GroupId": "959059962",
          "Id": "2967815805",
          "GUID": "{0C0EC6C3-01F1-49FA-ACBB-3C46898ADCC6}"
         },
@@ -279,7 +321,7 @@
        {
         "SwitchValue": {
          "GroupType": "Switch",
-         "GroupId": "3893417221",
+         "GroupId": "959059962",
          "Id": "3955957070",
          "GUID": "{0A65FADE-02BE-4F9A-915D-C0AE61304299}"
         },
@@ -310,7 +352,7 @@
        {
         "SwitchValue": {
          "GroupType": "Switch",
-         "GroupId": "3893417221",
+         "GroupId": "959059962",
          "Id": "3179814814",
          "GUID": "{7AF669EA-42E5-4D5B-85B7-0F73BB981BD8}"
         },
@@ -326,14 +368,147 @@
          }
         ]
        }
-      ],
-      "ActionSetSwitch": [
+      ]
+     },
+     {
+      "Id": "1546826112",
+      "Name": "Attack_Swing_Off",
+      "ObjectPath": "\\Events\\Default Work Unit\\Attacks\\Attack_Swing_Off",
+      "GUID": "{7AA55265-8519-418F-9BF7-22102582A4E1}",
+      "Color": "8",
+      "DurationType": "OneShot",
+      "DurationMin": "0.33333334",
+      "DurationMax": "0.6666667",
+      "SwitchContainers": [
        {
-        "GroupId": "3893417221",
-        "Id": "646465998",
-        "Name": "ArmingSword",
-        "ObjectPath": "\\Switches\\Default Work Unit\\Weapon\\ArmingSword",
-        "GUID": "{E265D519-F2C3-46CE-9C40-922FADDA99D6}"
+        "SwitchValue": {
+         "GroupType": "Switch",
+         "GroupId": "3320516260",
+         "Id": "3179814814",
+         "GUID": "{88539619-1032-439F-83EE-16602A5010D9}"
+        },
+        "MediaRefs": [
+         {
+          "Id": "71106431"
+         },
+         {
+          "Id": "590411896"
+         },
+         {
+          "Id": "872773181"
+         }
+        ]
+       },
+       {
+        "SwitchValue": {
+         "GroupType": "Switch",
+         "GroupId": "3320516260",
+         "Id": "3955957070",
+         "GUID": "{A862D828-20AE-40EB-8965-11D768F5A32D}"
+        },
+        "MediaRefs": [
+         {
+          "Id": "60372916"
+         },
+         {
+          "Id": "108866475"
+         },
+         {
+          "Id": "228369822"
+         },
+         {
+          "Id": "360494308"
+         },
+         {
+          "Id": "549216478"
+         },
+         {
+          "Id": "864630040"
+         },
+         {
+          "Id": "923181226"
+         }
+        ]
+       },
+       {
+        "SwitchValue": {
+         "GroupType": "Switch",
+         "GroupId": "3320516260",
+         "Id": "646465998",
+         "GUID": "{9136EC48-4AD1-4C90-AE26-EAA30F528465}",
+         "Default": "true"
+        },
+        "MediaRefs": [
+         {
+          "Id": "360494308"
+         },
+         {
+          "Id": "864630040"
+         },
+         {
+          "Id": "923181226"
+         }
+        ]
+       },
+       {
+        "SwitchValue": {
+         "GroupType": "Switch",
+         "GroupId": "3320516260",
+         "Id": "1238745546",
+         "GUID": "{9902B373-F8E6-4C61-A8FF-026FD7A7F7B5}"
+        },
+        "MediaRefs": [
+         {
+          "Id": "163976937"
+         },
+         {
+          "Id": "560096869"
+         },
+         {
+          "Id": "862721013"
+         }
+        ]
+       },
+       {
+        "SwitchValue": {
+         "GroupType": "Switch",
+         "GroupId": "3320516260",
+         "Id": "2932462918",
+         "GUID": "{014D8387-2AAF-4CB1-A621-A3967E51601D}"
+        },
+        "MediaRefs": [
+         {
+          "Id": "67048294"
+         },
+         {
+          "Id": "89610162"
+         },
+         {
+          "Id": "300216809"
+         }
+        ]
+       },
+       {
+        "SwitchValue": {
+         "GroupType": "Switch",
+         "GroupId": "3320516260",
+         "Id": "1692362604",
+         "GUID": "{7F642BF5-9DF4-4F59-B934-D499BB8FC764}"
+        },
+        "MediaRefs": [
+         {
+          "Id": "60372916"
+         },
+         {
+          "Id": "108866475"
+         },
+         {
+          "Id": "228369822"
+         },
+         {
+          "Id": "549216478"
+         }
+        ]
        }
       ]
      },
@@ -360,9 +535,9 @@
       "DurationMax": "0"
      },
      {
-      "Id": "580151831",
-      "Name": "SetWeapon_ArmingSword",
-      "ObjectPath": "\\Events\\Default Work Unit\\Attacks\\Set_Weapon\\SetWeapon_ArmingSword",
+      "Id": "3360887172",
+      "Name": "SetWeaponMain_ArmingSword",
+      "ObjectPath": "\\Events\\Default Work Unit\\Attacks\\Set_WeaponMain\\SetWeaponMain_ArmingSword",
       "GUID": "{1985C1D7-1F54-4E4D-93B6-583107BCDA7D}",
       "Color": "8",
       "MaxAttenuation": "0",
@@ -371,18 +546,18 @@
       "DurationMax": "0",
       "ActionSetSwitch": [
        {
-        "GroupId": "3893417221",
+        "GroupId": "3320516260",
         "Id": "646465998",
         "Name": "ArmingSword",
-        "ObjectPath": "\\Switches\\Default Work Unit\\Weapon\\ArmingSword",
-        "GUID": "{E265D519-F2C3-46CE-9C40-922FADDA99D6}"
+        "ObjectPath": "\\Switches\\Default Work Unit\\WeaponOff\\ArmingSword",
+        "GUID": "{9136EC48-4AD1-4C90-AE26-EAA30F528465}"
        }
       ]
      },
      {
-      "Id": "2969083474",
-      "Name": "SetWeapon_Bow",
-      "ObjectPath": "\\Events\\Default Work Unit\\Attacks\\Set_Weapon\\SetWeapon_Bow",
+      "Id": "2972958741",
+      "Name": "SetWeaponMain_Bow",
+      "ObjectPath": "\\Events\\Default Work Unit\\Attacks\\Set_WeaponMain\\SetWeaponMain_Bow",
       "GUID": "{FA7EBAD4-557B-4654-9A36-36D3CD370B94}",
       "Color": "8",
       "MaxAttenuation": "0",
@@ -391,18 +566,18 @@
       "DurationMax": "0",
       "ActionSetSwitch": [
        {
-        "GroupId": "3893417221",
+        "GroupId": "3320516260",
         "Id": "546945295",
         "Name": "Bow",
-        "ObjectPath": "\\Switches\\Default Work Unit\\Weapon\\Bow",
-        "GUID": "{781630A2-46C6-4345-975A-105B7D1AE6EB}"
+        "ObjectPath": "\\Switches\\Default Work Unit\\WeaponOff\\Bow",
+        "GUID": "{0849EF1B-0073-465E-B258-216FA6574538}"
        }
       ]
      },
      {
-      "Id": "969345835",
-      "Name": "SetWeapon_GreatHammer",
-      "ObjectPath": "\\Events\\Default Work Unit\\Attacks\\Set_Weapon\\SetWeapon_GreatHammer",
+      "Id": "264446412",
+      "Name": "SetWeaponMain_GreatHammer",
+      "ObjectPath": "\\Events\\Default Work Unit\\Attacks\\Set_WeaponMain\\SetWeaponMain_GreatHammer",
       "GUID": "{4A0E3A1D-E6C9-4698-8E02-FAC3E471DE16}",
       "Color": "8",
       "MaxAttenuation": "0",
@@ -411,18 +586,18 @@
       "DurationMax": "0",
       "ActionSetSwitch": [
        {
-        "GroupId": "3893417221",
+        "GroupId": "3320516260",
         "Id": "2932462918",
         "Name": "GreatHammer",
-        "ObjectPath": "\\Switches\\Default Work Unit\\Weapon\\GreatHammer",
-        "GUID": "{847BD021-F215-4DC7-B69F-9941210240AF}"
+        "ObjectPath": "\\Switches\\Default Work Unit\\WeaponOff\\GreatHammer",
+        "GUID": "{014D8387-2AAF-4CB1-A621-A3967E51601D}"
        }
       ]
      },
      {
-      "Id": "3633471087",
-      "Name": "SetWeapon_LongSword",
-      "ObjectPath": "\\Events\\Default Work Unit\\Attacks\\Set_Weapon\\SetWeapon_LongSword",
+      "Id": "286793012",
+      "Name": "SetWeaponMain_LongSword",
+      "ObjectPath": "\\Events\\Default Work Unit\\Attacks\\Set_WeaponMain\\SetWeaponMain_LongSword",
       "GUID": "{1B261AD7-D177-465F-8B31-3C9D479D8041}",
       "Color": "8",
       "MaxAttenuation": "0",
@@ -431,18 +606,18 @@
       "DurationMax": "0",
       "ActionSetSwitch": [
        {
-        "GroupId": "3893417221",
+        "GroupId": "3320516260",
         "Id": "3955957070",
         "Name": "LongSword",
-        "ObjectPath": "\\Switches\\Default Work Unit\\Weapon\\LongSword",
-        "GUID": "{0A65FADE-02BE-4F9A-915D-C0AE61304299}"
+        "ObjectPath": "\\Switches\\Default Work Unit\\WeaponOff\\LongSword",
+        "GUID": "{A862D828-20AE-40EB-8965-11D768F5A32D}"
        }
       ]
      },
      {
-      "Id": "1019670422",
-      "Name": "SetWeapon_MagicSword",
-      "ObjectPath": "\\Events\\Default Work Unit\\Attacks\\Set_Weapon\\SetWeapon_MagicSword",
+      "Id": "1324516531",
+      "Name": "SetWeaponMain_MagicSword",
+      "ObjectPath": "\\Events\\Default Work Unit\\Attacks\\Set_WeaponMain\\SetWeaponMain_MagicSword",
       "GUID": "{10EFA80A-3445-4E84-A056-9D346902F241}",
       "Color": "8",
       "MaxAttenuation": "0",
@@ -451,18 +626,18 @@
       "DurationMax": "0",
       "ActionSetSwitch": [
        {
-        "GroupId": "3893417221",
+        "GroupId": "3320516260",
         "Id": "2967815805",
         "Name": "MagicSword",
-        "ObjectPath": "\\Switches\\Default Work Unit\\Weapon\\MagicSword",
-        "GUID": "{0C0EC6C3-01F1-49FA-ACBB-3C46898ADCC6}"
+        "ObjectPath": "\\Switches\\Default Work Unit\\WeaponOff\\MagicSword",
+        "GUID": "{7DB813EA-2A2B-472C-859F-1D2DD0FDD770}"
        }
       ]
      },
      {
-      "Id": "3101069957",
-      "Name": "SetWeapon_Rapier",
-      "ObjectPath": "\\Events\\Default Work Unit\\Attacks\\Set_Weapon\\SetWeapon_Rapier",
+      "Id": "1673391200",
+      "Name": "SetWeaponMain_Rapier",
+      "ObjectPath": "\\Events\\Default Work Unit\\Attacks\\Set_WeaponMain\\SetWeaponMain_Rapier",
       "GUID": "{C9063AA8-96C9-4AF1-AFDF-B98972019717}",
       "Color": "8",
       "MaxAttenuation": "0",
@@ -471,18 +646,18 @@
       "DurationMax": "0",
       "ActionSetSwitch": [
        {
-        "GroupId": "3893417221",
+        "GroupId": "3320516260",
         "Id": "1238745546",
         "Name": "Rapier",
-        "ObjectPath": "\\Switches\\Default Work Unit\\Weapon\\Rapier",
-        "GUID": "{2EFEC5BE-8A1A-4827-86D2-4B2FBD9C1E98}"
+        "ObjectPath": "\\Switches\\Default Work Unit\\WeaponOff\\Rapier",
+        "GUID": "{9902B373-F8E6-4C61-A8FF-026FD7A7F7B5}"
        }
       ]
      },
      {
-      "Id": "128453221",
-      "Name": "SetWeapon_TrainingShortSword",
-      "ObjectPath": "\\Events\\Default Work Unit\\Attacks\\Set_Weapon\\SetWeapon_TrainingShortSword",
+      "Id": "3470333456",
+      "Name": "SetWeaponMain_TrainingShortSword",
+      "ObjectPath": "\\Events\\Default Work Unit\\Attacks\\Set_WeaponMain\\SetWeaponMain_TrainingShortSword",
       "GUID": "{A9995088-4C8F-4677-9C2C-D679AD5FAE59}",
       "Color": "8",
       "MaxAttenuation": "0",
@@ -491,18 +666,18 @@
       "DurationMax": "0",
       "ActionSetSwitch": [
        {
-        "GroupId": "3893417221",
+        "GroupId": "3320516260",
         "Id": "3179814814",
         "Name": "TrainingShortSword",
-        "ObjectPath": "\\Switches\\Default Work Unit\\Weapon\\TrainingShortSword",
-        "GUID": "{7AF669EA-42E5-4D5B-85B7-0F73BB981BD8}"
+        "ObjectPath": "\\Switches\\Default Work Unit\\WeaponOff\\TrainingShortSword",
+        "GUID": "{88539619-1032-439F-83EE-16602A5010D9}"
        }
       ]
      },
      {
-      "Id": "4219363623",
-      "Name": "SetWeapon_Zweihander",
-      "ObjectPath": "\\Events\\Default Work Unit\\Attacks\\Set_Weapon\\SetWeapon_Zweihander",
+      "Id": "4106899602",
+      "Name": "SetWeaponMain_zweihander",
+      "ObjectPath": "\\Events\\Default Work Unit\\Attacks\\Set_WeaponMain\\SetWeaponMain_zweihander",
       "GUID": "{3D9935AF-09EF-443C-B2DD-F4548EF544BD}",
       "Color": "8",
       "MaxAttenuation": "0",
@@ -511,10 +686,170 @@
       "DurationMax": "0",
       "ActionSetSwitch": [
        {
-        "GroupId": "3893417221",
+        "GroupId": "3320516260",
         "Id": "1692362604",
         "Name": "Zweihander",
-        "ObjectPath": "\\Switches\\Default Work Unit\\Weapon\\Zweihander",
+        "ObjectPath": "\\Switches\\Default Work Unit\\WeaponOff\\Zweihander",
+        "GUID": "{7F642BF5-9DF4-4F59-B934-D499BB8FC764}"
+       }
+      ]
+     },
+     {
+      "Id": "3556459642",
+      "Name": "SetWeaponOff_ArmingSword",
+      "ObjectPath": "\\Events\\Default Work Unit\\Attacks\\Set_Weapon_Off\\SetWeaponOff_ArmingSword",
+      "GUID": "{B4E438A5-2C8B-40D9-BE06-5A0C5BC1FC2A}",
+      "Color": "8",
+      "MaxAttenuation": "0",
+      "DurationType": "OneShot",
+      "DurationMin": "0",
+      "DurationMax": "0",
+      "ActionSetSwitch": [
+       {
+        "GroupId": "959059962",
+        "Id": "646465998",
+        "Name": "ArmingSword",
+        "ObjectPath": "\\Switches\\Default Work Unit\\WeaponMain\\ArmingSword",
+        "GUID": "{E265D519-F2C3-46CE-9C40-922FADDA99D6}"
+       }
+      ]
+     },
+     {
+      "Id": "2256432299",
+      "Name": "SetWeaponOff_Bow",
+      "ObjectPath": "\\Events\\Default Work Unit\\Attacks\\Set_Weapon_Off\\SetWeaponOff_Bow",
+      "GUID": "{BFEFD82A-A4D8-4B94-B4CE-11FF87E09637}",
+      "Color": "8",
+      "MaxAttenuation": "0",
+      "DurationType": "OneShot",
+      "DurationMin": "0",
+      "DurationMax": "0",
+      "ActionSetSwitch": [
+       {
+        "GroupId": "959059962",
+        "Id": "546945295",
+        "Name": "Bow",
+        "ObjectPath": "\\Switches\\Default Work Unit\\WeaponMain\\Bow",
+        "GUID": "{781630A2-46C6-4345-975A-105B7D1AE6EB}"
+       }
+      ]
+     },
+     {
+      "Id": "493802898",
+      "Name": "SetWeaponOff_GreatHammer",
+      "ObjectPath": "\\Events\\Default Work Unit\\Attacks\\Set_Weapon_Off\\SetWeaponOff_GreatHammer",
+      "GUID": "{F5511C68-8453-4085-AEF6-C3B29D6C3028}",
+      "Color": "8",
+      "MaxAttenuation": "0",
+      "DurationType": "OneShot",
+      "DurationMin": "0",
+      "DurationMax": "0",
+      "ActionSetSwitch": [
+       {
+        "GroupId": "959059962",
+        "Id": "2932462918",
+        "Name": "GreatHammer",
+        "ObjectPath": "\\Switches\\Default Work Unit\\WeaponMain\\GreatHammer",
+        "GUID": "{847BD021-F215-4DC7-B69F-9941210240AF}"
+       }
+      ]
+     },
+     {
+      "Id": "2838478130",
+      "Name": "SetWeaponOff_LongSword",
+      "ObjectPath": "\\Events\\Default Work Unit\\Attacks\\Set_Weapon_Off\\SetWeaponOff_LongSword",
+      "GUID": "{279AEDD5-5884-48FF-B4AF-73D070FE4E09}",
+      "Color": "8",
+      "MaxAttenuation": "0",
+      "DurationType": "OneShot",
+      "DurationMin": "0",
+      "DurationMax": "0",
+      "ActionSetSwitch": [
+       {
+        "GroupId": "959059962",
+        "Id": "3955957070",
+        "Name": "LongSword",
+        "ObjectPath": "\\Switches\\Default Work Unit\\WeaponMain\\LongSword",
+        "GUID": "{0A65FADE-02BE-4F9A-915D-C0AE61304299}"
+       }
+      ]
+     },
+     {
+      "Id": "328447417",
+      "Name": "SetWeaponOff_MagicSword",
+      "ObjectPath": "\\Events\\Default Work Unit\\Attacks\\Set_Weapon_Off\\SetWeaponOff_MagicSword",
+      "GUID": "{7C7902D4-A982-43EF-B5F1-329AFB21DC13}",
+      "Color": "8",
+      "MaxAttenuation": "0",
+      "DurationType": "OneShot",
+      "DurationMin": "0",
+      "DurationMax": "0",
+      "ActionSetSwitch": [
+       {
+        "GroupId": "959059962",
+        "Id": "2967815805",
+        "Name": "MagicSword",
+        "ObjectPath": "\\Switches\\Default Work Unit\\WeaponMain\\MagicSword",
+        "GUID": "{0C0EC6C3-01F1-49FA-ACBB-3C46898ADCC6}"
+       }
+      ]
+     },
+     {
+      "Id": "4183976582",
+      "Name": "SetWeaponOff_Rapier",
+      "ObjectPath": "\\Events\\Default Work Unit\\Attacks\\Set_Weapon_Off\\SetWeaponOff_Rapier",
+      "GUID": "{20962314-29D5-431E-997B-4E2E56C252B2}",
+      "Color": "8",
+      "MaxAttenuation": "0",
+      "DurationType": "OneShot",
+      "DurationMin": "0",
+      "DurationMax": "0",
+      "ActionSetSwitch": [
+       {
+        "GroupId": "959059962",
+        "Id": "1238745546",
+        "Name": "Rapier",
+        "ObjectPath": "\\Switches\\Default Work Unit\\WeaponMain\\Rapier",
+        "GUID": "{2EFEC5BE-8A1A-4827-86D2-4B2FBD9C1E98}"
+       }
+      ]
+     },
+     {
+      "Id": "2303844522",
+      "Name": "SetWeaponOff_TrainingShortSword",
+      "ObjectPath": "\\Events\\Default Work Unit\\Attacks\\Set_Weapon_Off\\SetWeaponOff_TrainingShortSword",
+      "GUID": "{8CB6D3C4-FE43-4624-BC7B-E463846C3284}",
+      "Color": "8",
+      "MaxAttenuation": "0",
+      "DurationType": "OneShot",
+      "DurationMin": "0",
+      "DurationMax": "0",
+      "ActionSetSwitch": [
+       {
+        "GroupId": "959059962",
+        "Id": "3179814814",
+        "Name": "TrainingShortSword",
+        "ObjectPath": "\\Switches\\Default Work Unit\\WeaponMain\\TrainingShortSword",
+        "GUID": "{7AF669EA-42E5-4D5B-85B7-0F73BB981BD8}"
+       }
+      ]
+     },
+     {
+      "Id": "867029080",
+      "Name": "SetWeaponOff_zweihander",
+      "ObjectPath": "\\Events\\Default Work Unit\\Attacks\\Set_Weapon_Off\\SetWeaponOff_zweihander",
+      "GUID": "{851D9141-1797-4BC9-AD5E-A1FC2A89E8A2}",
+      "Color": "8",
+      "MaxAttenuation": "0",
+      "DurationType": "OneShot",
+      "DurationMin": "0",
+      "DurationMax": "0",
+      "ActionSetSwitch": [
+       {
+        "GroupId": "959059962",
+        "Id": "1692362604",
+        "Name": "Zweihander",
+        "ObjectPath": "\\Switches\\Default Work Unit\\WeaponMain\\Zweihander",
         "GUID": "{960A7E75-1EFA-484C-9C2E-681F533B364D}"
        }
       ]
@@ -534,66 +869,130 @@
       ]
      }
     ],
+    "GameParameters": [
+     {
+      "Id": "3465993529",
+      "Name": "Visibility",
+      "ObjectPath": "\\Game Parameters\\Default Work Unit\\Visibility",
+      "GUID": "{E2F79CE4-81E9-4F9E-9BB9-37BE4AAAB3FE}"
+     }
+    ],
     "SwitchGroups": [
      {
-      "Id": "3893417221",
-      "Name": "Weapon",
-      "ObjectPath": "\\Switches\\Default Work Unit\\Weapon",
+      "Id": "959059962",
+      "Name": "WeaponMain",
+      "ObjectPath": "\\Switches\\Default Work Unit\\WeaponMain",
       "GUID": "{7DA26330-DCBD-4F4B-9380-1F01235C33B8}",
       "Switches": [
        {
         "Id": "546945295",
         "Name": "Bow",
-        "ObjectPath": "\\Switches\\Default Work Unit\\Weapon\\Bow",
+        "ObjectPath": "\\Switches\\Default Work Unit\\WeaponMain\\Bow",
         "GUID": "{781630A2-46C6-4345-975A-105B7D1AE6EB}"
        },
        {
         "Id": "646465998",
         "Name": "ArmingSword",
-        "ObjectPath": "\\Switches\\Default Work Unit\\Weapon\\ArmingSword",
+        "ObjectPath": "\\Switches\\Default Work Unit\\WeaponMain\\ArmingSword",
         "GUID": "{E265D519-F2C3-46CE-9C40-922FADDA99D6}"
        },
        {
         "Id": "1238745546",
         "Name": "Rapier",
-        "ObjectPath": "\\Switches\\Default Work Unit\\Weapon\\Rapier",
+        "ObjectPath": "\\Switches\\Default Work Unit\\WeaponMain\\Rapier",
         "GUID": "{2EFEC5BE-8A1A-4827-86D2-4B2FBD9C1E98}"
        },
        {
         "Id": "1692362604",
         "Name": "Zweihander",
-        "ObjectPath": "\\Switches\\Default Work Unit\\Weapon\\Zweihander",
+        "ObjectPath": "\\Switches\\Default Work Unit\\WeaponMain\\Zweihander",
         "GUID": "{960A7E75-1EFA-484C-9C2E-681F533B364D}"
        },
        {
         "Id": "2932462918",
         "Name": "GreatHammer",
-        "ObjectPath": "\\Switches\\Default Work Unit\\Weapon\\GreatHammer",
+        "ObjectPath": "\\Switches\\Default Work Unit\\WeaponMain\\GreatHammer",
         "GUID": "{847BD021-F215-4DC7-B69F-9941210240AF}"
        },
        {
         "Id": "2967815805",
         "Name": "MagicSword",
-        "ObjectPath": "\\Switches\\Default Work Unit\\Weapon\\MagicSword",
+        "ObjectPath": "\\Switches\\Default Work Unit\\WeaponMain\\MagicSword",
         "GUID": "{0C0EC6C3-01F1-49FA-ACBB-3C46898ADCC6}"
        },
        {
         "Id": "3179814814",
         "Name": "TrainingShortSword",
-        "ObjectPath": "\\Switches\\Default Work Unit\\Weapon\\TrainingShortSword",
+        "ObjectPath": "\\Switches\\Default Work Unit\\WeaponMain\\TrainingShortSword",
         "GUID": "{7AF669EA-42E5-4D5B-85B7-0F73BB981BD8}"
        },
        {
         "Id": "3955957070",
         "Name": "LongSword",
-        "ObjectPath": "\\Switches\\Default Work Unit\\Weapon\\LongSword",
+        "ObjectPath": "\\Switches\\Default Work Unit\\WeaponMain\\LongSword",
         "GUID": "{0A65FADE-02BE-4F9A-915D-C0AE61304299}"
+       }
+      ]
+     },
+     {
+      "Id": "3320516260",
+      "Name": "WeaponOff",
+      "ObjectPath": "\\Switches\\Default Work Unit\\WeaponOff",
+      "GUID": "{535DBBF1-2188-4645-BDDE-18A4833BAE85}",
+      "Switches": [
+       {
+        "Id": "546945295",
+        "Name": "Bow",
+        "ObjectPath": "\\Switches\\Default Work Unit\\WeaponOff\\Bow",
+        "GUID": "{0849EF1B-0073-465E-B258-216FA6574538}"
+       },
+       {
+        "Id": "646465998",
+        "Name": "ArmingSword",
+        "ObjectPath": "\\Switches\\Default Work Unit\\WeaponOff\\ArmingSword",
+        "GUID": "{9136EC48-4AD1-4C90-AE26-EAA30F528465}"
+       },
+       {
+        "Id": "1238745546",
+        "Name": "Rapier",
+        "ObjectPath": "\\Switches\\Default Work Unit\\WeaponOff\\Rapier",
+        "GUID": "{9902B373-F8E6-4C61-A8FF-026FD7A7F7B5}"
+       },
+       {
+        "Id": "1692362604",
+        "Name": "Zweihander",
+        "ObjectPath": "\\Switches\\Default Work Unit\\WeaponOff\\Zweihander",
+        "GUID": "{7F642BF5-9DF4-4F59-B934-D499BB8FC764}"
+       },
+       {
+        "Id": "2932462918",
+        "Name": "GreatHammer",
+        "ObjectPath": "\\Switches\\Default Work Unit\\WeaponOff\\GreatHammer",
+        "GUID": "{014D8387-2AAF-4CB1-A621-A3967E51601D}"
+       },
+       {
+        "Id": "2967815805",
+        "Name": "MagicSword",
+        "ObjectPath": "\\Switches\\Default Work Unit\\WeaponOff\\MagicSword",
+        "GUID": "{7DB813EA-2A2B-472C-859F-1D2DD0FDD770}"
+       },
+       {
+        "Id": "3179814814",
+        "Name": "TrainingShortSword",
+        "ObjectPath": "\\Switches\\Default Work Unit\\WeaponOff\\TrainingShortSword",
+        "GUID": "{88539619-1032-439F-83EE-16602A5010D9}"
+       },
+       {
+        "Id": "3955957070",
+        "Name": "LongSword",
+        "ObjectPath": "\\Switches\\Default Work Unit\\WeaponOff\\LongSword",
+        "GUID": "{A862D828-20AE-40EB-8965-11D768F5A32D}"
        }
       ]
      }
     ]
    }
   ],
-  "FileHash": "{B7107CED-A730-97B7-2A1D-2E01E89189F7}"
+  "FileHash": "{5FE1E3AF-2B82-A9A5-6222-D7E8A45CFE0E}"
  }
 }

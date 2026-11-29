@@ -15,7 +15,8 @@ public class PlayerAudio : MonoBehaviour
     void Start()
     {
         //Para test. Borrar.
-        AkUnitySoundEngine.SetSwitch("Weapon", "ArmingSword", gameObject);
+        AkUnitySoundEngine.SetSwitch("WeaponMain", "ArmingSword", gameObject);
+        AkUnitySoundEngine.SetSwitch("WeaponOff", "ArmingSword", gameObject);
     }
     //PLAYER ATTACKS
 

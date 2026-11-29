@@ -1,0 +1,17 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 55d0e2743785546f4b486e6e15286ef5, type: 3}
+  m_Name: E2F79CE4-81E9-4F9E-9BB9-37BE4AAAB3FE
+  m_EditorClassIdentifier: AK.Wwise.Unity.API.WwiseTypes::WwiseRtpcReference
+  objectName: Visibility
+  id: 3465993529
+  guid: E2F79CE4-81E9-4F9E-9BB9-37BE4AAAB3FE
