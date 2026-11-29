@@ -8,11 +8,11 @@ Paths below are relative to this Unity project. Recheck these files on the targe
 
 | Technology | Verified version | Source |
 | --- | --- | --- |
-| Unity | `6000.5.1f1` | `ProjectSettings/ProjectVersion.txt` |
+| Unity | `6000.6.8f1` | `ProjectSettings/ProjectVersion.txt` |
 | Photon Fusion | `2.1.1 Stable 2177` | `Assets/Photon/Fusion/build_info.txt` (vendored under `Assets/Photon/`, not a UPM dependency) |
-| Unity Input System | `1.19.0` | `Packages/manifest.json` |
-| Universal Render Pipeline | `17.5.0` | `Packages/manifest.json` |
-| Unity Test Framework | `1.7.0` | `Packages/manifest.json` |
+| Unity Input System | `1.20.1` | `Packages/manifest.json` |
+| Universal Render Pipeline | `17.6.0` | `Packages/manifest.json` |
+| Unity Test Framework | `1.8.0` | `Packages/manifest.json` |
 
 Use `Packages/packages-lock.json` for resolved UPM dependencies and `Assets/Photon/Fusion/Resources/NetworkProjectConfig.fusion` for Fusion project settings.
 
@@ -92,9 +92,9 @@ For executable Unity changes:
 
 1. Execute the TDD cycle: observe failing automated tests before writing behavioral code, then verify them passing cleanly.
 2. Check Unity compilation and relevant automated tests through Unity CLI when available; report unavailable checks rather than substituting source inspection for Editor execution.
-2. Inspect generated-file and scene/prefab/asset diffs for unintended changes.
-3. For networked behavior, validate applicable State/Input Authority and proxy paths, Host/Client flows, missing/disabled input, prediction/resimulation and irreversible side effects.
-4. When restoration is affected, check Host Migration restore behavior. Real migration requires a multi-process Host plus at least two Clients; single-runner or state-copy tests do not prove that flow.
-5. List remaining manual multiplayer, visual or Editor checks and known limitations. Documentation-only changes need Markdown/reference validation, not a Unity runtime run.
+3. Inspect generated-file and scene/prefab/asset diffs for unintended changes.
+4. For networked behavior, validate applicable State/Input Authority and proxy paths, Host/Client flows, missing/disabled input, prediction/resimulation and irreversible side effects.
+5. When restoration is affected, check Host Migration restore behavior. Real migration requires a multi-process Host plus at least two Clients; single-runner or state-copy tests do not prove that flow.
+6. List remaining manual multiplayer, visual or Editor checks and known limitations. Documentation-only changes need Markdown/reference validation, not a Unity runtime run.
 
 Keep acceptance checks specific to the requested behavior and the owning architecture; do not treat an unexecuted multiplayer or visual check as completed validation.
