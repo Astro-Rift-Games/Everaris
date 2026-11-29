@@ -46,10 +46,12 @@ namespace Tests.PlayMode.Abilities
         private NetworkRunner _migrationResumeRunner;
         private Task _migrationResumeCompletion;
         private int _participantSequence;
+        private PvpTestRoster _roster;
 
         [UnityTearDown]
         public IEnumerator TearDown()
         {
+            _roster = null;
             NetworkRunner client = _client;
             NetworkRunner runner = _runner;
             GameObject clientObject = client != null ? client.gameObject : null;
@@ -220,7 +222,7 @@ namespace Tests.PlayMode.Abilities
         }
 
         [UnityTest]
-        public IEnumerator OtherPlayerAndEnemyOnlyProjectiles_PassThroughForeignOrbs()
+        public IEnumerator UnaffiliatedPlayerAndEnemyOnlyProjectiles_PassThroughForeignOrbs()
         {
             yield return Begin();
             PlayerCharacter other = SpawnAvatar(Vector3.right * 10f, false).GetComponent<PlayerCharacter>();
@@ -237,6 +239,115 @@ namespace Tests.PlayMode.Abilities
             Assert.That(friendly != null && friendly.IsValid && friendly.transform.position.x > 2.5f, Is.True);
             Assert.That(pve != null && pve.IsValid && pve.transform.position.x > 2.5f, Is.True);
             Assert.That(ActiveMask, Is.EqualTo(255u));
+            Assert.That(resolver.Requests, Is.Empty);
+        }
+
+        // ---- TASK-324: a confirmed rival player is an enemy of the orbs (Doc 11 §14.6, L2/L4) ----
+
+        [UnityTest]
+        public IEnumerator Task324_Contact_DamagesAConfirmedRivalOnceAndConsumesTheSlot() =>
+            VerifyContact(Shooter.Rival, expectContact: true);
+
+        [UnityTest]
+        public IEnumerator Task324_Contact_NeverTouchesATeammateEvenWithFriendlyFire() =>
+            VerifyContact(Shooter.Teammate, expectContact: false);
+
+        [UnityTest]
+        public IEnumerator Task324_Contact_NeverTouchesAnUnaffiliatedPlayer() =>
+            VerifyContact(Shooter.Unaffiliated, expectContact: false);
+
+        [UnityTest]
+        public IEnumerator Task324_RivalProjectile_IsInterceptedWithoutDamage() =>
+            VerifyRivalProjectileIntercepted(enemyOnly: false, despawnShooter: false);
+
+        [UnityTest]
+        public IEnumerator Task324_RivalEnemyOnlyProjectile_IsIntercepted() =>
+            VerifyRivalProjectileIntercepted(enemyOnly: true, despawnShooter: false);
+
+        [UnityTest]
+        public IEnumerator Task324_RivalProjectile_StaysInterceptedAfterTheShooterDespawns() =>
+            VerifyRivalProjectileIntercepted(enemyOnly: false, despawnShooter: true);
+
+        [UnityTest]
+        public IEnumerator Task324_TeammateProjectile_PassesThroughOrbsEvenWithFriendlyFire() =>
+            VerifyPlayerProjectilePasses(Shooter.Teammate, enemyOnly: false);
+
+        [UnityTest]
+        public IEnumerator Task324_TeammateEnemyOnlyProjectile_PassesThroughOrbs() =>
+            VerifyPlayerProjectilePasses(Shooter.Teammate, enemyOnly: true);
+
+        [UnityTest]
+        public IEnumerator Task324_UnresolvedAffiliationProjectile_PassesThroughOrbsFailClosed() =>
+            VerifyPlayerProjectilePasses(Shooter.Unaffiliated, enemyOnly: false);
+
+        [UnityTest]
+        public IEnumerator Task324_PveProjectile_IsStillInterceptedWhenARosterIsInstalled() =>
+            VerifyIndependentEnemyProjectile(ShooterState.Live, pvp: true);
+
+        [UnityTest]
+        public IEnumerator Task324_Melee_ARivalImpactIsConsumedByAnOrbButTeammateAndUnaffiliatedImpactsPass()
+        {
+            yield return Begin(pvp: true);
+            PlayerCharacter rival = SpawnPvpPlayer(Shooter.Rival, Vector3.right * 10f);
+            PlayerCharacter teammate = SpawnPvpPlayer(Shooter.Teammate, Vector3.right * 12f);
+            PlayerCharacter stranger = SpawnPvpPlayer(Shooter.Unaffiliated, Vector3.right * 14f);
+            yield return Press();
+            yield return InSimulation(() =>
+            {
+                Vector2 origin = Vector2.right * 3f;
+                var physics = _runtime.GetComponent<Physics2DAttackTargetQuery>();
+                var rivalQuery = new AttackTargetQuery(rival.Id, origin, Vector2.left, 2.9f, 2.2f, 1,
+                    LayerMask.GetMask("Character"));
+                var rivalResults = physics.FindTargets(rivalQuery);
+                Assert.That(rivalResults, Has.Count.EqualTo(1));
+                PropertyInfo orbProperty = typeof(AttackTarget).GetProperty("ProtectiveOrb");
+                Assert.That(orbProperty.GetValue(rivalResults[0]), Is.SameAs(Orb(0)),
+                    "A rival's melee is an enemy impact the orb intercepts.");
+                foreach (PlayerCharacter friend in new[] { teammate, stranger })
+                {
+                    var query = new AttackTargetQuery(friend.Id, origin, Vector2.left, 2.9f, 2.2f, 1,
+                        LayerMask.GetMask("Character"));
+                    foreach (AttackTarget result in physics.FindTargets(query))
+                        Assert.That(orbProperty.GetValue(result), Is.Null, "Teammate/unresolved melee passes the orbs.");
+                    Assert.That(Consume(_effect, 0, friend.Id), Is.False);
+                }
+                Assert.That(ActiveMask, Is.EqualTo(255u));
+                Assert.That(Consume(_effect, 0, rival.Id), Is.True);
+            });
+            Assert.That(ActiveMask, Is.EqualTo(254u));
+        }
+
+        [UnityTest]
+        public IEnumerator Task324_ProjectileCopyStateFrom_PreservesCommittedRivalAffiliationAfterShooterDespawn()
+        {
+            yield return Begin(pvp: true);
+            PlayerCharacter rival = SpawnPvpPlayer(Shooter.Rival, Vector3.right * 10f);
+            EntityId shooterId = rival.Id;
+            yield return Press();
+            var resolver = new RecordingResolver { Inner = Character.GetComponent<DamageResolver>() };
+            NetworkObject restoredObject = null;
+            int impacts = 0;
+            yield return InSimulation(() =>
+            {
+                NetworkProjectile original = SpawnProjectile(shooterId, Vector2.one * 50f, Vector2.left,
+                    resolver, isUnbounded: true).GetComponent<NetworkProjectile>();
+                Assert.That(Read<int>(original, "OwnerParticipantValue"), Is.EqualTo(_roster.ParticipantId(PvpTestRoster.Rival).Value));
+                _runner.Despawn(rival.Object);
+                restoredObject = SpawnProjectile(Character.Id, (Vector2)Orb(0).transform.position + Vector2.right,
+                    Vector2.left, resolver, isUnbounded: true);
+                NetworkProjectile restored = restoredObject.GetComponent<NetworkProjectile>();
+                Assert.That(Read<int>(restored, "OwnerParticipantValue"), Is.EqualTo(_roster.ParticipantId(PvpTestRoster.Caster).Value));
+                restored.CopyStateFrom(original);
+                restored.Spawned();
+                restored.Spawned();
+                Assert.That(Read<int>(restored, "OwnerParticipantValue"), Is.EqualTo(_roster.ParticipantId(PvpTestRoster.Rival).Value),
+                    "Spawned must not recompute the copied shooter affiliation.");
+                Assert.That((bool)Read<NetworkBool>(restored, "SourceWasPlayer"), Is.True);
+                restored.SetRuntimeDependencies(resolver);
+                restored.ImpactResolved += (_, geometry) => impacts++;
+            });
+            yield return WaitUntil(() => impacts > 0);
+            Assert.That(ActiveMask, Is.EqualTo(254u), "The restored rival flight is still intercepted by exactly one orb.");
             Assert.That(resolver.Requests, Is.Empty);
         }
 
@@ -410,7 +521,7 @@ namespace Tests.PlayMode.Abilities
         }
 
         [UnityTest]
-        public IEnumerator EnvironmentAndOtherPlayer_NeverConsumeEvenWhenOverlappingAnOrb()
+        public IEnumerator EnvironmentAndUnaffiliatedPlayer_NeverConsumeEvenWhenOverlappingAnOrb()
         {
             yield return Begin();
             yield return Press();
@@ -837,9 +948,107 @@ namespace Tests.PlayMode.Abilities
         // ---- Fixture: scene-free Single; real isolated template scene for Host + Client ----
         private enum ShooterState { Live, Dead, Despawned }
 
-        private IEnumerator VerifyIndependentEnemyProjectile(ShooterState shooterState)
+        private enum Shooter { Rival, Teammate, Unaffiliated }
+
+        private PlayerCharacter SpawnPvpPlayer(Shooter kind, Vector3 position)
         {
-            yield return Begin();
+            // Raid participant 9 is outside the launch roster: its affiliation cannot be resolved (fail-closed).
+            PlayerAbilityRuntimeNetworkController avatar = kind == Shooter.Unaffiliated
+                ? SpawnAvatar(position, false, participantValue: 9)
+                : SpawnAvatar(position, false,
+                    rosterIndex: kind == Shooter.Rival ? PvpTestRoster.Rival : PvpTestRoster.Teammate);
+            return avatar.GetComponent<PlayerCharacter>();
+        }
+
+        private static void EnableFriendlyFire(params PlayerCharacter[] players)
+        {
+            foreach (PlayerCharacter player in players) player.GetComponent<DamageResolver>().FriendlyFireEnabled = () => true;
+        }
+
+        private IEnumerator VerifyContact(Shooter kind, bool expectContact)
+        {
+            yield return Begin(pvp: true);
+            PlayerCharacter other = SpawnPvpPlayer(kind, Vector3.right * 10f);
+            EnableFriendlyFire(Character, other);
+            yield return Press();
+            float health = other.Health;
+            yield return InSimulation(() =>
+            {
+                MoveDamageHitboxTo(other, Orb(0).transform.position);
+                _effect.FixedUpdateNetwork();
+                _effect.FixedUpdateNetwork();
+                MoveDamageHitboxTo(other, Vector2.right * 10f);
+            });
+            if (expectContact)
+            {
+                Assert.That(ActiveMask, Is.EqualTo(254u), "The contacting orb slot is consumed.");
+                Assert.That(_contactResolver.Requests, Has.Count.EqualTo(1));
+                Assert.That(_contactResolver.Requests[0].AttackerId, Is.EqualTo(Character.Id));
+                Assert.That(_contactResolver.Requests[0].TargetId, Is.EqualTo(other.Id));
+                Assert.That(other.Health, Is.LessThan(health));
+            }
+            else
+            {
+                Assert.That(ActiveMask, Is.EqualTo(255u), "A non-rival never consumes or is hurt by an orb.");
+                Assert.That(_contactResolver.Requests, Is.Empty);
+                Assert.That(other.Health, Is.EqualTo(health));
+            }
+        }
+
+        private IEnumerator VerifyRivalProjectileIntercepted(bool enemyOnly, bool despawnShooter)
+        {
+            yield return Begin(pvp: true);
+            PlayerCharacter rival = SpawnPvpPlayer(Shooter.Rival, Vector3.right * 10f);
+            EntityId shooterId = rival.Id;
+            NetworkObject shooterObject = rival.Object;
+            yield return Press();
+            float health = Character.Health;
+            var resolver = new RecordingResolver { Inner = Character.GetComponent<DamageResolver>() };
+            NetworkObject projectile = null;
+            int impactCount = 0;
+            bool geometryOnly = false;
+            Vector2 orbPosition = Orb(0).transform.position;
+            yield return InSimulation(() =>
+            {
+                projectile = SpawnProjectile(shooterId, orbPosition + Vector2.right, Vector2.left, resolver,
+                    enemyOnly: enemyOnly, isUnbounded: true);
+                projectile.GetComponent<NetworkProjectile>().ImpactResolved += (_, geometry) =>
+                {
+                    impactCount++;
+                    geometryOnly = geometry;
+                };
+                if (despawnShooter) _runner.Despawn(shooterObject);
+            });
+            yield return WaitUntil(() => impactCount > 0 || (projectile != null && projectile.IsValid &&
+                projectile.transform.position.x < orbPosition.x - 0.5f));
+            Assert.That(ActiveMask, Is.EqualTo(254u), "A confirmed rival's projectile consumes exactly its collided slot.");
+            Assert.That(impactCount, Is.EqualTo(1));
+            Assert.That(geometryOnly, Is.True);
+            Assert.That(Character.Health, Is.EqualTo(health));
+            Assert.That(resolver.Requests, Is.Empty, "Blocking must not enter Resolve, feedback or Assist contribution paths.");
+        }
+
+        private IEnumerator VerifyPlayerProjectilePasses(Shooter kind, bool enemyOnly)
+        {
+            yield return Begin(pvp: true);
+            PlayerCharacter shooter = SpawnPvpPlayer(kind, Vector3.right * 10f);
+            EnableFriendlyFire(Character, shooter);
+            yield return Press();
+            var resolver = new RecordingResolver();
+            NetworkObject projectile = null;
+            // A chord across the upper orbit avoids the body.
+            yield return InSimulation(() => projectile = SpawnProjectile(shooter.Id, new Vector2(-3f, 2f),
+                Vector2.right, resolver, enemyOnly: enemyOnly));
+            yield return WaitSimulationSeconds(0.5f);
+            Assert.That(projectile != null && projectile.IsValid && projectile.transform.position.x > 2.5f, Is.True,
+                "Only a confirmed rival's projectile is intercepted (fail-closed).");
+            Assert.That(ActiveMask, Is.EqualTo(255u));
+            Assert.That(resolver.Requests, Is.Empty);
+        }
+
+        private IEnumerator VerifyIndependentEnemyProjectile(ShooterState shooterState, bool pvp = false)
+        {
+            yield return Begin(pvp: pvp);
             EnemyCharacter enemy = SpawnEnemy(Vector3.right * 10f);
             EntityId attacker = enemy.Id;
             NetworkObject shooterObject = enemy.Object;
@@ -1059,7 +1268,7 @@ namespace Tests.PlayMode.Abilities
 
         private IEnumerator Begin(int count = 8, float speed = 0f, float lifetime = 15f,
             GameMode mode = GameMode.Single, NetworkProjectConfig config = null, string sessionName = null,
-            NetworkSceneInfo? scene = null)
+            NetworkSceneInfo? scene = null, bool pvp = false)
         {
             _participantSequence = 0;
             RequiredType("ProtectiveOrbsAbilityBehaviour");
@@ -1092,16 +1301,21 @@ namespace Tests.PlayMode.Abilities
                 Assert.That(_runner.SceneInfo.SceneCount, Is.EqualTo(1));
             }
             Assert.That(CharacterAttributeState.TryCreate(20, 20, 20, 20, 20, 20, 0, out _attributes), Is.True);
-            _runtime = SpawnAvatar(Vector3.zero, true, count, speed, lifetime);
+            if (pvp) _roster = PvpTestRoster.Install(_runner);
+            _runtime = SpawnAvatar(Vector3.zero, true, count, speed, lifetime,
+                rosterIndex: pvp ? PvpTestRoster.Caster : -1);
             _effect = (NetworkBehaviour)_runtime.GetComponent(RequiredType(EffectTypeName));
             _behaviour = (AbilityExecutionBehaviour)_runtime.GetComponent(RequiredType("ProtectiveOrbsAbilityBehaviour"));
             yield return WaitUntil(() => _runtime.IsInitialized && _runtime.GetComponent<PlayerManaNetworkController>().IsInitialized);
         }
 
         private PlayerAbilityRuntimeNetworkController SpawnAvatar(Vector3 position, bool inputAuthority,
-            int count = 8, float speed = 0f, float lifetime = 15f)
+            int count = 8, float speed = 0f, float lifetime = 15f, int rosterIndex = -1, int participantValue = 0)
         {
-            Assert.That(RaidParticipantId.TryCreate(++_participantSequence, out var id), Is.True);
+            RaidParticipantId id;
+            if (rosterIndex >= 0) id = _roster.ParticipantId(rosterIndex);
+            else Assert.That(RaidParticipantId.TryCreate(participantValue > 0 ? participantValue : ++_participantSequence,
+                out id), Is.True);
             var participant = _runner.Spawn(LoadPrefab(ParticipantGuid), onBeforeSpawned: (_, instance) =>
                 instance.GetComponent<NetworkRaidParticipant>().Initialize($"orb-player-{id.Value}", id, _attributes,
                     ExperienceCurve.InitialLevel, 0, "orb-test",

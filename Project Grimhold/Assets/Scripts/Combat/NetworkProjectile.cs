@@ -68,6 +68,14 @@ public sealed class NetworkProjectile : NetworkBehaviour
     [Networked]
     private NetworkBool SourceWasPvEEnemy { get; set; }
 
+    // The shooter's Raid participant (zero when the shooter was not a resolvable player) is committed the same way,
+    // so rivalry survives the shooter's despawn and Host Migration: participant ids, unlike NetworkIds, are stable.
+    [Networked]
+    private NetworkBool SourceWasPlayer { get; set; }
+
+    [Networked]
+    private int OwnerParticipantValue { get; set; }
+
     [Networked]
     private int ImpactLayerMaskValue { get; set; }
 
@@ -175,6 +183,7 @@ public sealed class NetworkProjectile : NetworkBehaviour
     private bool _hasValidImpactSettings;
     private IDamageResolver _damageResolver;
     private EntityRegistry _registry;
+    private NetworkSpawnManager _spawnManager;
 
     private void Awake()
     {
@@ -194,6 +203,7 @@ public sealed class NetworkProjectile : NetworkBehaviour
             Debug.LogError($"{nameof(NetworkProjectile)} impact contract is invalid: {impactError} The projectile is despawned without impacts.", this);
         }
 
+        _spawnManager = Runner.GetComponent<NetworkSpawnManager>();
         _registry = Runner.GetComponent<EntityRegistry>();
         if (_registry == null)
         {
@@ -256,14 +266,24 @@ public sealed class NetworkProjectile : NetworkBehaviour
         _contactFilter.SetLayerMask(new LayerMask { value = ImpactLayerMaskValue });
     }
 
+    private ProjectileContactShooter Shooter
+    {
+        get
+        {
+            RaidParticipantId.TryCreate(OwnerParticipantValue, out RaidParticipantId participant);
+            return new ProjectileContactShooter(SourceWasPvEEnemy, SourceWasPlayer, participant);
+        }
+    }
+
     private bool TryGetImpact(Collider2D collider, out EntityId targetId)
     {
         bool hasState = Object != null && Object.IsValid;
         return TryGetImpact(collider, new EntityId(hasState ? OwnerEntityIdValue : 0),
-            hasState && EnemyOnly, out targetId);
+            hasState ? Shooter : default, hasState && EnemyOnly, out targetId);
     }
 
-    private bool TryGetImpact(Collider2D collider, EntityId ownerId, bool enemyOnly, out EntityId targetId)
+    private bool TryGetImpact(Collider2D collider, EntityId ownerId, ProjectileContactShooter shooter, bool enemyOnly,
+        out EntityId targetId)
     {
         targetId = default;
 
@@ -273,12 +293,11 @@ public sealed class NetworkProjectile : NetworkBehaviour
         }
 
         // Orb children are local interception geometry, never registry entities or ordinary world blockers.
-        // PvE player projectiles (EnemyOnly), own/friendly and consumed orbs must pass through them.
+        // Own, teammate and unresolved-affiliation player flights and consumed orbs pass through them.
         if (collider.TryGetComponent(out ProtectiveOrbCollider orb))
         {
             if (orb.OwnerId == ownerId) return false;
-            return Object != null && Object.IsValid &&
-                orb.CanInterceptEnemyProjectileImpact(ownerId, SourceWasPvEEnemy);
+            return Object != null && Object.IsValid && orb.CanInterceptEnemyProjectileImpact(ownerId, shooter);
         }
 
         // Static world geometry has no entity id but still consumes the projectile.
@@ -293,11 +312,21 @@ public sealed class NetworkProjectile : NetworkBehaviour
         if (_registry.TryGetDamageable(targetId, out IDamageable candidate) &&
             (candidate is ICharacter || candidate is IAbilityEnemyTarget))
             return _registry.IsDamageCollider(targetId, collider) &&
-                AbilityTargetPredicate.IsValidEnemy(ownerId, candidate);
+                AbilityTargetPredicate.IsValidEnemy(ownerId, shooter.Participant, candidate, ResolveSpawnManager());
 
         // Registered non-character world objects are geometry in the PvE ability mode, not damage targets.
         targetId = default;
         return true;
+    }
+
+    /// <summary>
+    /// The runner's manager, resolved in <see cref="Spawned"/>; re-resolved only while still missing so contacts
+    /// never search components per candidate.
+    /// </summary>
+    private NetworkSpawnManager ResolveSpawnManager()
+    {
+        if (_spawnManager == null && Runner != null) _spawnManager = Runner.GetComponent<NetworkSpawnManager>();
+        return _spawnManager;
     }
 
     /// <summary>
@@ -310,9 +339,14 @@ public sealed class NetworkProjectile : NetworkBehaviour
         if (!HasStateAuthority) return;
 
         EntityRegistry sourceRegistry = Runner.GetComponent<EntityRegistry>();
-        SourceWasPvEEnemy = sourceRegistry != null &&
-            sourceRegistry.TryGetDamageable(request.OwnerId, out IDamageable source) &&
-            source is IAbilityEnemyTarget;
+        IDamageable source = null;
+        bool hasSource = sourceRegistry != null && sourceRegistry.TryGetDamageable(request.OwnerId, out source);
+        SourceWasPvEEnemy = hasSource && source is IAbilityEnemyTarget;
+        PlayerCharacter shooter = hasSource ? source as PlayerCharacter : null;
+        SourceWasPlayer = shooter != null;
+        OwnerParticipantValue = shooter != null &&
+            AbilityAllyAffiliation.TryGetParticipantId(shooter, out RaidParticipantId shooterParticipant)
+            ? shooterParticipant.Value : 0;
         WeaponSourceSlotValue = (int)request.WeaponTag.SourceSlot;
         WeaponAttackSequence = request.WeaponTag.AttackSequence;
         WeaponCatalogIndexPlusOne = request.WeaponTag.WeaponCatalogIndexPlusOne;
@@ -534,7 +568,7 @@ public sealed class NetworkProjectile : NetworkBehaviour
         // projectile consumed it in this same tick, so it can never hide the contacts behind it.
         Collider2D collider = _contactColliders[contact.SourceIndex];
         return collider != null && collider.TryGetComponent(out ProtectiveOrbCollider orb) &&
-            orb.TryConsumeEnemyProjectileImpact(new EntityId(OwnerEntityIdValue), SourceWasPvEEnemy);
+            orb.TryConsumeEnemyProjectileImpact(new EntityId(OwnerEntityIdValue), Shooter);
     }
 
     private void ApplyContactImpact(in ProjectileContact contact)

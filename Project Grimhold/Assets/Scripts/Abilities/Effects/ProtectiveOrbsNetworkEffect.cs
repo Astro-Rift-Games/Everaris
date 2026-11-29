@@ -132,23 +132,29 @@ public sealed class ProtectiveOrbsNetworkEffect : NetworkBehaviour
     public bool CanConsumeEnemyImpact(int slotIndex, EntityId attackerId) =>
         CanAcceptImpact(slotIndex) && _registry != null &&
         _registry.TryGetDamageable(attackerId, out IDamageable attacker) &&
-        AbilityTargetPredicate.IsValidEnemy(OwnerId, attacker);
+        AbilityTargetPredicate.IsValidEnemy(_playerCharacter, attacker, ResolveSpawnManager());
 
-    /// <summary>Independent flight uses committed affiliation, traps and enemy players. Own/friendly projectiles pass through.</summary>
-    public bool CanConsumeEnemyProjectileImpact(int slotIndex, EntityId attackerId, bool sourceWasPvEEnemy)
+    /// <summary>
+    /// Independent flight uses the shooter affiliation committed at spawn. Creature, trap and unattributed flights
+    /// are intercepted; a player's flight only when its shooter is a confirmed rival of the orb owner. The owner's
+    /// own, teammate and unresolved-affiliation player flights pass through (fail-closed).
+    /// </summary>
+    public bool CanConsumeEnemyProjectileImpact(int slotIndex, EntityId attackerId, ProjectileContactShooter shooter)
     {
         if (!CanAcceptImpact(slotIndex)) return false;
         if (attackerId.Value != 0 && attackerId == OwnerId) return false;
-        if (sourceWasPvEEnemy || attackerId.Value == 0) return true;
-        if (_registry != null && _registry.TryGetDamageable(attackerId, out IDamageable attacker) &&
-            attacker is PlayerCharacter attackerPlayer && _playerCharacter != null)
-        {
-            if (AbilityAllyAffiliation.TryAreInitialTeammates(attackerPlayer, _playerCharacter, out bool areTeammates) && areTeammates)
-            {
-                return false;
-            }
-        }
-        return true;
+        if (shooter.IsPveEnemy || !shooter.IsPlayer) return true;
+        return AbilityTargetPredicate.IsConfirmedRival(shooter.Participant, _playerCharacter, ResolveSpawnManager());
+    }
+
+    /// <summary>
+    /// The runner's manager, resolved once in <see cref="Spawned"/>; re-resolved only while still missing so a
+    /// manager installed after this effect spawned is found without a component search per candidate.
+    /// </summary>
+    private NetworkSpawnManager ResolveSpawnManager()
+    {
+        if (_spawnManager == null && Runner != null) _spawnManager = Runner.GetComponent<NetworkSpawnManager>();
+        return _spawnManager;
     }
 
     /// <summary>Blocks one live enemy impact. No damage, Resolve, feedback or Assist contribution.</summary>
@@ -156,8 +162,8 @@ public sealed class ProtectiveOrbsNetworkEffect : NetworkBehaviour
         CanConsumeEnemyImpact(slotIndex, attackerId) && TryCommitSlotConsumption(slotIndex);
 
     /// <summary>Blocks one committed enemy projectile even after its shooter dies or despawns.</summary>
-    public bool TryConsumeEnemyProjectileImpact(int slotIndex, EntityId attackerId, bool sourceWasPvEEnemy) =>
-        CanConsumeEnemyProjectileImpact(slotIndex, attackerId, sourceWasPvEEnemy) && TryCommitSlotConsumption(slotIndex);
+    public bool TryConsumeEnemyProjectileImpact(int slotIndex, EntityId attackerId, ProjectileContactShooter shooter) =>
+        CanConsumeEnemyProjectileImpact(slotIndex, attackerId, shooter) && TryCommitSlotConsumption(slotIndex);
 
     private bool TryCommitSlotConsumption(int slotIndex)
     {
@@ -181,6 +187,7 @@ public sealed class ProtectiveOrbsNetworkEffect : NetworkBehaviour
 
         // Local transforms moved above; explicit sync is required before these nonalloc overlap queries.
         Physics2D.SyncTransforms();
+        NetworkSpawnManager spawnManager = ResolveSpawnManager();
         for (int slotIndex = 0; slotIndex < InitialCount; slotIndex++)
         {
             if (!IsSlotActive(slotIndex)) continue;
@@ -196,7 +203,7 @@ public sealed class ProtectiveOrbsNetworkEffect : NetworkBehaviour
                 if (collider == null || !_registry.TryGetEntityId(collider, out EntityId id) ||
                     !_registry.IsDamageCollider(id, collider) ||
                     !_registry.TryGetDamageable(id, out IDamageable target) ||
-                    !AbilityTargetPredicate.IsValidEnemy(OwnerId, target)) continue;
+                    !AbilityTargetPredicate.IsValidEnemy(_playerCharacter, target, spawnManager)) continue;
                 Vector2 point = collider.ClosestPoint(origin);
                 // An orb poking past a wall, railing or closed door does not touch what is behind it.
                 if (WorldOcclusion.IsBlocked(_playerCharacter.transform.position, point)) continue;

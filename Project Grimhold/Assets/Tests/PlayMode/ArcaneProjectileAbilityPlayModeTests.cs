@@ -25,10 +25,13 @@ namespace Tests.PlayMode.Abilities
         private AbilityExecutionBehaviour _behaviour;
         private RecordingSpawner _spawner;
         private GameObject _wall;
+        private PvpTestRoster _roster;
+        private static readonly Vector3 Far = new Vector3(40f, 0f, 0f);
 
         [UnityTearDown]
         public IEnumerator TearDown()
         {
+            _roster = null;
             if (_wall != null) Object.Destroy(_wall);
             if (_runner == null) yield break;
             var shutdown = _runner.Shutdown();
@@ -63,7 +66,10 @@ namespace Tests.PlayMode.Abilities
             Assert.That(_spawner.LastRequest.SimulationTick, Is.GreaterThanOrEqualTo(deadline));
             Assert.That(_spawner.LastRequest.Direction, Is.EqualTo(accepted.AimDirection));
             Assert.That(_spawner.LastRequest.ProjectilePrefab, Is.EqualTo(new NetworkPrefabRef(ProjectileGuid)));
-            Assert.That(ReadRequestFlag("IsUnbounded"), Is.True);
+            // FIX-81 (Doc 18 §5.2: every projectile has an end condition): the flight is bounded, never an unbounded request.
+            Assert.That(ReadRequestFlag("IsUnbounded"), Is.False);
+            Assert.That(_spawner.LastRequest.MaximumRange, Is.GreaterThan(0f));
+            Assert.That(_spawner.LastRequest.LifetimeSeconds, Is.GreaterThan(0f));
             Assert.That(ReadRequestFlag("EnemyOnly"), Is.True);
             Assert.That(_spawner.LastRequest.WeaponTag.HasWeaponTag, Is.False, "Abilities must not borrow a weapon tag.");
             yield return WaitTicks();
@@ -118,7 +124,7 @@ namespace Tests.PlayMode.Abilities
         }
 
         [UnityTest]
-        public IEnumerator Projectile_IgnoresOtherPlayerAndConsumesFirstEnemyWithoutPiercing()
+        public IEnumerator Projectile_IgnoresUnaffiliatedPlayerAndConsumesFirstEnemyWithoutPiercing()
         {
             yield return Begin(realSpawner: true);
             PlayerCharacter otherPlayer = SpawnOtherPlayer(new Vector3(1f, 0f, 0f));
@@ -133,7 +139,7 @@ namespace Tests.PlayMode.Abilities
             yield return WaitUntil(() => first.Health < firstHealth);
             float afterImpact = first.Health;
             yield return WaitSimulationSeconds(2.5f);
-            Assert.That(otherPlayer.Health, Is.EqualTo(playerHealth));
+            Assert.That(otherPlayer.Health, Is.EqualTo(playerHealth), "An unresolved affiliation is never evidence of hostility.");
             Assert.That(first.Health, Is.EqualTo(afterImpact), "A consumed impact cannot apply damage twice.");
             Assert.That(second.Health, Is.EqualTo(secondHealth), "The projectile never pierces the first valid enemy.");
             Assert.That(_spawner.CallCount, Is.EqualTo(1));
@@ -141,6 +147,83 @@ namespace Tests.PlayMode.Abilities
             Assert.That(feedback.Kind, Is.EqualTo(CombatFeedbackKind.ConfirmedImpact));
             Assert.That(feedback.IsWeaponImpact, Is.False);
             Assert.That(feedback.IsMeleeImpact, Is.False);
+        }
+
+        // ---- TASK-324: a confirmed rival player is a valid enemy (Doc 11 §14.5, L2) ----
+
+        [UnityTest]
+        public IEnumerator Task324_Projectile_IsConsumedByAndDamagesTheFirstConfirmedRivalWithoutPiercing()
+        {
+            yield return Begin(realSpawner: true, pvp: true);
+            PlayerCharacter rival = SpawnRosterPlayer(PvpTestRoster.Rival, new Vector3(2f, 0f, 0f));
+            EnemyCharacter creature = SpawnEnemy(new Vector3(4f, 0f, 0f));
+            float rivalHealth = rival.Health;
+            float creatureHealth = creature.Health;
+            yield return Press();
+            yield return WaitUntil(() => rival.Health < rivalHealth);
+            float afterImpact = rival.Health;
+            yield return WaitSimulationSeconds(2.5f);
+            Assert.That(rival.Health, Is.EqualTo(afterImpact), "A consumed impact cannot apply damage twice.");
+            Assert.That(creature.Health, Is.EqualTo(creatureHealth), "The projectile never pierces the first valid enemy.");
+            Assert.That(_spawner.CallCount, Is.EqualTo(1));
+            AssertNoFlightsLeft();
+        }
+
+        [UnityTest]
+        public IEnumerator Task324_Projectile_PassesATeammateEvenWithFriendlyFireAndHitsTheCreatureBehind()
+        {
+            yield return Begin(realSpawner: true, pvp: true);
+            PlayerCharacter teammate = SpawnRosterPlayer(PvpTestRoster.Teammate, new Vector3(1f, 0f, 0f));
+            EnemyCharacter creature = SpawnEnemy(new Vector3(3f, 0f, 0f));
+            EnableFriendlyFire(teammate, _runtime.GetComponent<PlayerCharacter>());
+            float teammateHealth = teammate.Health;
+            float creatureHealth = creature.Health;
+            yield return Press();
+            yield return WaitUntil(() => creature.Health < creatureHealth);
+            Assert.That(teammate.Health, Is.EqualTo(teammateHealth),
+                "Teammates neither block nor suffer an enemy-only projectile, FF on or off (Doc 15 §7.4).");
+        }
+
+        [UnityTest]
+        public IEnumerator Task324_Projectile_PassesAnUnaffiliatedPlayerEvenWhenARosterIsInstalled()
+        {
+            yield return Begin(realSpawner: true, pvp: true);
+            // Raid participant 9 is outside the launch roster: its affiliation cannot be resolved (fail-closed).
+            PlayerCharacter stranger = SpawnPlayerWithParticipant(9, new Vector3(1f, 0f, 0f));
+            EnemyCharacter creature = SpawnEnemy(new Vector3(3f, 0f, 0f));
+            EnableFriendlyFire(stranger, _runtime.GetComponent<PlayerCharacter>());
+            float strangerHealth = stranger.Health;
+            float creatureHealth = creature.Health;
+            yield return Press();
+            yield return WaitUntil(() => creature.Health < creatureHealth);
+            Assert.That(stranger.Health, Is.EqualTo(strangerHealth), "An unresolved affiliation is never evidence of hostility.");
+        }
+
+        [UnityTest]
+        public IEnumerator Task324_Projectile_IsConsumedByADownedRivalAndNeverReachesTheCreatureBehind()
+        {
+            yield return Begin(realSpawner: true, pvp: true);
+            PlayerCharacter rival = SpawnRosterPlayer(PvpTestRoster.Rival, new Vector3(2f, 0f, 0f));
+            EnemyCharacter creature = SpawnEnemy(new Vector3(4f, 0f, 0f));
+            yield return DownPlayer(rival);
+            float creatureHealth = creature.Health;
+            yield return Press();
+            yield return WaitUntil(() => _spawner.CallCount == 1);
+            yield return WaitSimulationSeconds(3.5f);
+            Assert.That(creature.Health, Is.EqualTo(creatureHealth), "A Downed rival stays a valid enemy that stops the projectile (L2).");
+            AssertNoFlightsLeft();
+        }
+
+        [UnityTest]
+        public IEnumerator Task324_Projectile_KeepsRivalryAfterTheShooterDespawnsMidFlight()
+        {
+            yield return Begin(realSpawner: true, pvp: true);
+            PlayerCharacter rival = SpawnRosterPlayer(PvpTestRoster.Rival, new Vector3(4f, 0f, 0f));
+            float rivalHealth = rival.Health;
+            yield return Press();
+            yield return WaitUntil(() => _spawner.CallCount == 1);
+            yield return InSimulation(() => _runner.Despawn(_runtime.Object));
+            yield return WaitUntil(() => rival.Health < rivalHealth);
         }
 
         [UnityTest]
@@ -157,13 +240,17 @@ namespace Tests.PlayMode.Abilities
         }
 
         [UnityTest]
-        public IEnumerator Projectile_UnboundedRequestKeepsTravellingWithZeroRangeAndLifetime()
+        public IEnumerator Projectile_OpenSpaceFlightIsBoundedAndDissipatesAfterItsLifetime()
         {
+            // FIX-81 (HacknPlan #753): "Un Proyectil Arcano lanzado a espacio abierto se despawnea dentro del límite acordado".
             yield return Begin(realSpawner: true);
             yield return Press();
             yield return WaitUntil(() => _spawner.CallCount == 1);
-            Assert.That(_spawner.LastRequest.LifetimeSeconds, Is.Zero);
-            Assert.That(_spawner.LastRequest.MaximumRange, Is.Zero);
+            Assert.That(_spawner.LastRequest.IsUnbounded, Is.False);
+            float lifetime = _spawner.LastRequest.LifetimeSeconds;
+            float maximumRange = _spawner.LastRequest.MaximumRange;
+            Assert.That(lifetime, Is.GreaterThan(0f));
+            Assert.That(maximumRange, Is.GreaterThan(0f));
             NetworkProjectile projectile = null;
             foreach (NetworkProjectile candidate in Object.FindObjectsByType<NetworkProjectile>(FindObjectsSortMode.None))
                 if (candidate.Runner == _runner) projectile = candidate;
@@ -171,9 +258,14 @@ namespace Tests.PlayMode.Abilities
             NetworkObject networkObject = projectile.Object;
             Vector2 start = projectile.transform.position;
             yield return WaitSimulationSeconds(1f);
-            Assert.That(networkObject != null && networkObject.IsValid, Is.True,
-                "Arcane cannot expire from its disabled range or lifetime limits.");
-            Assert.That(Vector2.Distance(start, projectile.transform.position), Is.GreaterThan(1.5f));
+            Assert.That(networkObject != null && networkObject.IsValid, Is.True, "The projectile is still within its lifetime and range.");
+            float travelled = Vector2.Distance(start, projectile.transform.position);
+            Assert.That(travelled, Is.GreaterThan(1.5f), "It keeps travelling along its fixed direction while bounded.");
+            Assert.That(travelled, Is.LessThanOrEqualTo(maximumRange + 0.001f));
+            yield return WaitSimulationSeconds(lifetime + 0.5f);
+            Assert.That(networkObject == null || !networkObject.IsValid, Is.True,
+                "Open space must not keep an Arcane projectile alive past its lifetime or maximum range.");
+            AssertNoFlightsLeft();
         }
 
         [UnityTest]
@@ -224,7 +316,7 @@ namespace Tests.PlayMode.Abilities
             Assert.That(stopped.Cooldown.TargetTick, Is.EqualTo(accepted.Cooldown.TargetTick));
         }
 
-        private IEnumerator Begin(bool realSpawner = false)
+        private IEnumerator Begin(bool realSpawner = false, bool pvp = false)
         {
             Type type = typeof(AbilityExecutionBehaviour).Assembly.GetType("ArcaneProjectileAbilityBehaviour");
             Assert.That(type, Is.Not.Null, "TASK202 requires ArcaneProjectileAbilityBehaviour.");
@@ -245,8 +337,10 @@ namespace Tests.PlayMode.Abilities
             });
             while (!start.IsCompleted) yield return null;
             Assert.That(start.Result.Ok, Is.True, start.Result.ShutdownReason.ToString());
+            if (pvp) _roster = PvpTestRoster.Install(_runner);
             Assert.That(CharacterAttributeState.TryCreate(20, 20, 20, 20, 20, 20, 0, out var attributes), Is.True);
             Assert.That(RaidParticipantId.TryCreate(1, out var id), Is.True);
+            if (_roster != null) id = _roster.ParticipantId(PvpTestRoster.Caster);
             var participant = _runner.Spawn(LoadPrefab(ParticipantGuid), onBeforeSpawned: (_, instance) =>
                 instance.GetComponent<NetworkRaidParticipant>().Initialize("ability-arcane", id, attributes,
                     ExperienceCurve.InitialLevel, 0, "ability-test",
@@ -298,6 +392,52 @@ namespace Tests.PlayMode.Abilities
             ExtractionProgressTestAssertions.AssertRegistered(_runner, avatar);
             Physics2D.SyncTransforms();
             return avatar.GetComponent<PlayerCharacter>();
+        }
+
+        private PlayerCharacter SpawnRosterPlayer(int rosterIndex, Vector3 position)
+        {
+            PlayerCharacter player = _roster.SpawnLinkedAvatar(_runner, LoadPrefab(ParticipantGuid),
+                LoadPrefab(PlayerGuid), rosterIndex, position);
+            ExtractionProgressTestAssertions.AssertRegistered(_runner, player.Object);
+            return player;
+        }
+
+        private PlayerCharacter SpawnPlayerWithParticipant(int participantValue, Vector3 position)
+        {
+            Assert.That(CharacterAttributeState.TryCreate(20, 20, 20, 20, 20, 20, 0, out var attributes), Is.True);
+            Assert.That(RaidParticipantId.TryCreate(participantValue, out var id), Is.True);
+            var participant = _runner.Spawn(LoadPrefab(ParticipantGuid), onBeforeSpawned: (_, instance) =>
+                instance.GetComponent<NetworkRaidParticipant>().Initialize($"arcane-other-{participantValue}", id,
+                    attributes, ExperienceCurve.InitialLevel, 0, "ability-test")).GetComponent<NetworkRaidParticipant>();
+            NetworkObject avatar = _runner.Spawn(LoadPrefab(PlayerGuid), position, Quaternion.identity,
+                inputAuthority: null, onBeforeSpawned: (_, instance) =>
+                    instance.GetComponent<RaidAvatarParticipantLink>().Initialize(participant.Object));
+            ExtractionProgressTestAssertions.AssertRegistered(_runner, avatar);
+            Assert.That(participant.TrySetCurrentAvatar(avatar), Is.True);
+            Physics2D.SyncTransforms();
+            return avatar.GetComponent<PlayerCharacter>();
+        }
+
+        private static void EnableFriendlyFire(params PlayerCharacter[] players)
+        {
+            foreach (PlayerCharacter player in players) player.GetComponent<DamageResolver>().FriendlyFireEnabled = () => true;
+        }
+
+        // Lethal creature damage puts the player in Downed; the drain is frozen so it stays there.
+        private IEnumerator DownPlayer(PlayerCharacter player)
+        {
+            EnemyCharacter attacker = SpawnEnemy(Far);
+            SetField(player.GetComponent<PlayerDownedStateNetworkController>(), "_downedDrainPerSecond", 0f);
+            yield return InSimulation(() => player.GetComponent<DamageResolver>().Resolve(new DamageRequest(
+                attacker.Id, player.Id, 100000f, DamageType.TrueDamage, Vector2.zero, player.transform.position, _runner.Tick)));
+            yield return WaitTicks();
+            Assert.That(player.IsDowned, Is.True, "Fixture: the rival must be Downed.");
+        }
+
+        private void AssertNoFlightsLeft()
+        {
+            foreach (NetworkProjectile projectile in Object.FindObjectsByType<NetworkProjectile>(FindObjectsSortMode.None))
+                Assert.That(projectile.Runner == _runner, Is.False, "The consumed projectile must be gone.");
         }
 
         private AbilityExecutionContext Context(Vector2 aim)
