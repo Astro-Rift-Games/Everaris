@@ -111,7 +111,14 @@ public sealed class NetworkTrap : NetworkBehaviour
             if (!player.TryGetComponent(out PlayerImmobilizationNetworkEffect playerEffect) ||
                 !playerEffect.TryApply(CasterId, PlayerImmobilizeSeconds, DamagePerTick, TickIntervalSeconds,
                     (DamageType)DamageTypeValue))
+            {
                 Debug.LogError($"{nameof(NetworkTrap)} could not apply its effect to the triggering player.", this);
+                return;
+            }
+
+            // Only an accepted immobilization is effective crowd control (Doc 19 §6.1).
+            if (_registry.TryGetDamageable(CasterId, out IDamageable source) && source is PlayerCharacter casterPlayer)
+                PlayerPvpCombatCreditNetworkController.RecordCrowdControlContribution(casterPlayer, player, Runner.Tick);
             return;
         }
 

@@ -178,17 +178,29 @@ public sealed class ChargeAbilityBehaviour : AbilityExecutionBehaviour
             return;
         if (target is Component targetComponent && target is ICharacter character &&
             ChargeStunRules.ShouldApplyStun(_stunSeconds, impact, character.IsAlive))
-            TryApplyStun(targetComponent);
+            TryApplyStun(context.Character, targetComponent, context.Runner.Tick.Raw);
     }
 
     /// <summary>
     /// Players receive the authoritative player Stun (which itself refuses a Downed, protected or defeated owner);
     /// creatures receive the creature Stun.
     /// </summary>
-    private void TryApplyStun(Component target)
+    private void TryApplyStun(PlayerCharacter caster, Component target, int tick)
     {
-        if (target is PlayerCharacter) target.GetComponent<PlayerStunNetworkEffect>()?.TryApply(_stunSeconds);
+        if (target is PlayerCharacter player) ApplyPlayerStun(caster, player, _stunSeconds, tick);
         else target.GetComponent<EnemyStunNetworkEffect>()?.TryApply(_stunSeconds);
+    }
+
+    /// <summary>
+    /// Shared player Stun path: only an accepted application is effective crowd control, so refusals (Downed,
+    /// protected, invalid) record no contribution for the caster.
+    /// </summary>
+    internal static bool ApplyPlayerStun(PlayerCharacter caster, PlayerCharacter target, float seconds, int tick)
+    {
+        if (target == null || !target.TryGetComponent(out PlayerStunNetworkEffect stun)) return false;
+        if (!stun.TryApply(seconds)) return false;
+        PlayerPvpCombatCreditNetworkController.RecordCrowdControlContribution(caster, target, tick);
+        return true;
     }
 
 #if UNITY_EDITOR

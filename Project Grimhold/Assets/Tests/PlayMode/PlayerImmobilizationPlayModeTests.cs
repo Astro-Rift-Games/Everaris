@@ -161,6 +161,35 @@ namespace Tests.PlayMode.Abilities
         }
 
         [UnityTest]
+        public IEnumerator Trap_AcceptedImmobilizationOnRival_RecordsCrowdControlContributionByTheCaster()
+        {
+            yield return Begin();
+            Vector3 center = new Vector3(60f, 0f, 0f);
+            var caster = SpawnAvatar(1, Vector3.zero);
+            var rival = SpawnAvatar(2, center);
+            var effect = rival.GetComponent<PlayerImmobilizationNetworkEffect>();
+            var tracker = rival.GetComponent<CombatContributionTracker>();
+            Assert.That(RaidParticipantId.TryCreate(1, out var casterParticipant), Is.True);
+            var trapObject = _runner.Spawn(Load(TrapGuid), center, Quaternion.identity,
+                onBeforeSpawned: (_, instance) => instance.GetComponent<NetworkTrap>().InitializeNetworkState(
+                    caster.Id, 10f, 1.5f, LayerMask.GetMask("Character"), 3f, 2f, 0.1f,
+                    DamageType.Physical, true, 0.5f));
+            bool recordedAtTrigger = false;
+            int triggerTick = 0;
+            int contributionTick = 0;
+            var contributionKind = CombatContributionKind.None;
+            trapObject.GetComponent<NetworkTrap>().Triggered += _ =>
+            {
+                triggerTick = _runner.Tick.Raw;
+                recordedAtTrigger = tracker.TryGetLatestContribution(casterParticipant, out contributionTick, out contributionKind);
+            };
+            yield return WaitFor(() => effect.IsActive);
+            Assert.That(recordedAtTrigger, Is.True, "The accepted trap immobilization records the caster's contribution on the trigger tick.");
+            Assert.That(contributionTick, Is.EqualTo(triggerTick));
+            Assert.That(contributionKind, Is.EqualTo(CombatContributionKind.CrowdControl));
+        }
+
+        [UnityTest]
         public IEnumerator PeriodicDamage_TicksAtTheInterval_OnlyWhileImmobilized_AndCreditsTheSource()
         {
             yield return Begin();

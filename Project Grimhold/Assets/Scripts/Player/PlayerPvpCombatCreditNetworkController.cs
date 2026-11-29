@@ -25,7 +25,7 @@ public sealed class PlayerPvpCombatCreditNetworkController : NetworkBehaviour, I
     [Networked] private TickTimer GrantRetryTimer { get; set; }
     [Networked, Capacity(RaidSessionRules.MaxParticipants)]
     public NetworkArray<int> SupportReceivedTicks { get; }
-    [Networked] private int SupportReceivedKindBits { get; set; }
+    [Networked] private long SupportReceivedKindBits { get; set; }
 
     private PlayerCharacter _character;
     private RaidAvatarParticipantLink _participantLink;
@@ -73,12 +73,17 @@ public sealed class PlayerPvpCombatCreditNetworkController : NetworkBehaviour, I
         TryGrantPendingRewards();
     }
 
-    public void RecordSupportReceived(RaidParticipantId supporter, int tick)
+    /// <summary>
+    /// Records effective support this avatar received (Healing, Purification). The latest support replaces the
+    /// previous tick and kind of that supporter; the assist window, not the kind, decides eligibility.
+    /// </summary>
+    public void RecordSupportReceived(RaidParticipantId supporter, int tick,
+        CombatContributionKind kind = CombatContributionKind.Healing)
     {
-        if (!HasStateAuthority || !supporter.IsValid) return;
+        if (!HasStateAuthority || !supporter.IsValid || !CombatContributionTracker.IsRecordableKind(kind)) return;
         SupportReceivedTicks.Set(supporter.Value - 1, tick);
         SupportReceivedKindBits = CombatContributionTracker.WriteKind(
-            SupportReceivedKindBits, supporter.Value - 1, CombatContributionKind.Healing);
+            SupportReceivedKindBits, supporter.Value - 1, kind);
     }
 
     public bool TryGetLatestSupportReceived(RaidParticipantId supporter, out int tick, out CombatContributionKind kind)
@@ -191,6 +196,19 @@ public sealed class PlayerPvpCombatCreditNetworkController : NetworkBehaviour, I
     {
         if (!HasStateAuthority || cycle != CreditCycle) return;
         ClearCredit();
+    }
+
+    /// <summary>
+    /// Records an accepted crowd-control application (Doc 19 §6.1: "control de masas aplicado") by
+    /// <paramref name="caster"/> on <paramref name="target"/>'s tracker. Callers invoke it only after the
+    /// target accepted the effect: a refused application is an action without functional effect and records nothing.
+    /// </summary>
+    internal static void RecordCrowdControlContribution(PlayerCharacter caster, PlayerCharacter target, int tick)
+    {
+        if (caster == null || target == null || caster == target ||
+            !TryResolveSourceParticipant(caster, out NetworkRaidParticipant participant) ||
+            !target.TryGetComponent(out CombatContributionTracker tracker)) return;
+        tracker.TryRecordContribution(participant.RaidParticipantId, tick, CombatContributionKind.CrowdControl);
     }
 
     /// <summary>Original source identity survives Downed, Defeat and loss of current-avatar control.</summary>

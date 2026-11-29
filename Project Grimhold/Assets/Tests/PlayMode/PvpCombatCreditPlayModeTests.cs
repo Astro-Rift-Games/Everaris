@@ -189,6 +189,125 @@ namespace Tests.PlayMode.Combat
             AssertAll(killer: 0, assistMask: Bit(2));
         }
 
+        // TASK-323 T2 (Doc 19 §6.1: control de masas aplicado).
+        [UnityTest]
+        public IEnumerator T323_AcceptedStunOnRival_RecordsCrowdControlAndGrantsAssist()
+        {
+            yield return Begin();
+            yield return InSimulation(() =>
+            {
+                Assert.That(ChargeAbilityBehaviour.ApplyPlayerStun(_players[2], _players[1], 5f, _runner.Tick), Is.True);
+                Assert.That(Tracker(1).TryGetLatestContribution(Id(2), out int tick, out var kind), Is.True);
+                Assert.That(tick, Is.EqualTo(_runner.Tick.Raw));
+                Assert.That(kind, Is.EqualTo(CombatContributionKind.CrowdControl));
+            });
+            yield return Hit(0, 1, 10000f);
+            yield return Hit(0, 1, 10000f);
+            AssertAll(killer: 0, assistMask: Bit(2));
+        }
+
+        [UnityTest]
+        public IEnumerator T323_StunRefusedByProtection_RecordsNothingAndGrantsNoAssist()
+        {
+            yield return Begin();
+            yield return InSimulation(() =>
+            {
+                Assert.That(_players[1].GetComponent<PurificationNetworkEffect>().TryApply(3f), Is.True);
+                Assert.That(ChargeAbilityBehaviour.ApplyPlayerStun(_players[2], _players[1], 5f, _runner.Tick), Is.False);
+                Assert.That(Tracker(1).TryGetLatestContribution(Id(2), out _, out _), Is.False);
+            });
+            yield return Hit(0, 1, 10000f);
+            yield return Hit(0, 1, 10000f);
+            AssertAll(killer: 0);
+        }
+
+        [UnityTest]
+        public IEnumerator T323_StunOutsideAssistWindow_DoesNotGrantAssist()
+        {
+            yield return Begin();
+            yield return InSimulation(() =>
+                Assert.That(ChargeAbilityBehaviour.ApplyPlayerStun(_players[2], _players[1], 5f, _runner.Tick), Is.True));
+            yield return WaitTicks(Tracker(1).AssistWindowTicks + 1);
+            yield return Hit(0, 1, 10000f);
+            yield return Hit(0, 1, 10000f);
+            AssertAll(killer: 0);
+        }
+
+        [UnityTest]
+        public IEnumerator T323_AcceptedStunReapplication_RefreshesTheContributionTick()
+        {
+            yield return Begin();
+            int first = 0;
+            int second = 0;
+            yield return InSimulation(() =>
+            {
+                Assert.That(ChargeAbilityBehaviour.ApplyPlayerStun(_players[2], _players[1], 5f, _runner.Tick), Is.True);
+                first = _runner.Tick.Raw;
+            });
+            yield return WaitTicks(3);
+            yield return InSimulation(() =>
+            {
+                Assert.That(ChargeAbilityBehaviour.ApplyPlayerStun(_players[2], _players[1], 5f, _runner.Tick), Is.True);
+                second = _runner.Tick.Raw;
+            });
+            Assert.That(second, Is.GreaterThan(first));
+            Assert.That(Tracker(1).TryGetLatestContribution(Id(2), out int tick, out var kind), Is.True);
+            Assert.That(tick, Is.EqualTo(second));
+            Assert.That(kind, Is.EqualTo(CombatContributionKind.CrowdControl));
+        }
+
+        // TASK-323 T3 (Doc 19 §6.1: soporte efectivo; una acción sin efecto funcional no genera Assist).
+        [UnityTest]
+        public IEnumerator T323_PurificationRemovingState_RecordsSupportAndGrantsAssist()
+        {
+            yield return Begin();
+            yield return InSimulation(() =>
+                Assert.That(ChargeAbilityBehaviour.ApplyPlayerStun(_players[1], _players[0], 5f, _runner.Tick), Is.True));
+            yield return InSimulation(() =>
+            {
+                Assert.That(PurificationAbilityBehaviour.ApplyPurification(_players[2], _players[0],
+                    _players[0].GetComponent<PurificationNetworkEffect>(), 3f, _runner.Tick), Is.True);
+                Assert.That(Credit(0).TryGetLatestSupportReceived(Id(2), out int tick, out var kind), Is.True);
+                Assert.That(tick, Is.EqualTo(_runner.Tick.Raw));
+                Assert.That(kind, Is.EqualTo(CombatContributionKind.Purification));
+            });
+            yield return Hit(0, 1, 10000f);
+            yield return Hit(0, 1, 10000f);
+            AssertAll(killer: 0, assistMask: Bit(2));
+        }
+
+        [UnityTest]
+        public IEnumerator T323_ProtectionOnlyPurification_RecordsNoSupportAndNoAssist()
+        {
+            yield return Begin();
+            yield return InSimulation(() =>
+            {
+                Assert.That(PurificationAbilityBehaviour.ApplyPurification(_players[2], _players[0],
+                    _players[0].GetComponent<PurificationNetworkEffect>(), 3f, _runner.Tick), Is.True);
+                Assert.That(Credit(0).TryGetLatestSupportReceived(Id(2), out _, out _), Is.False);
+            });
+            yield return Hit(0, 1, 10000f);
+            yield return Hit(0, 1, 10000f);
+            AssertAll(killer: 0);
+        }
+
+        [UnityTest]
+        public IEnumerator T323_SelfPurification_RecordsNoSupportAndNoAssist()
+        {
+            yield return Begin();
+            yield return InSimulation(() =>
+                Assert.That(ChargeAbilityBehaviour.ApplyPlayerStun(_players[1], _players[0], 5f, _runner.Tick), Is.True));
+            yield return InSimulation(() =>
+            {
+                Assert.That(PurificationAbilityBehaviour.ApplyPurification(_players[0], _players[0],
+                    _players[0].GetComponent<PurificationNetworkEffect>(), 3f, _runner.Tick), Is.True);
+                Assert.That(Credit(0).TryGetLatestSupportReceived(Id(0), out _, out _), Is.False);
+            });
+            yield return Hit(0, 1, 10000f);
+            yield return Hit(0, 1, 10000f);
+            AssertAll(killer: 0);
+        }
+
         [UnityTest]
         public IEnumerator SupportOnDamageContributor_IsIncludedButSelfHealingIsNot()
         {
@@ -968,6 +1087,7 @@ namespace Tests.PlayMode.Combat
             }
         }
 
+        private CombatContributionTracker Tracker(int i) => _players[i].GetComponent<CombatContributionTracker>();
         private PlayerPvpCombatCreditNetworkController Credit(int i) => _players[i].GetComponent<PlayerPvpCombatCreditNetworkController>();
         private PlayerDownedStateNetworkController Downed(int i) => _players[i].GetComponent<PlayerDownedStateNetworkController>();
         private RaidParticipantId Id(int i) => _participants[i].RaidParticipantId;

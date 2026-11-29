@@ -15,9 +15,12 @@ public sealed class CombatContributionTracker : NetworkBehaviour, ICombatContrib
     [Networked, Capacity(RaidSessionRules.MaxParticipants)]
     private NetworkArray<int> _contributionTicks { get; }
 
-    // Two bits per participant (16 x 2 = 32): one word instead of a word per participant.
+    // Three bits per participant (16 x 3 = 48): one word instead of a word per participant.
     [Networked]
-    private int ContributionKindBits { get; set; }
+    private long ContributionKindBits { get; set; }
+
+    private const int KindBitsPerSlot = 3;
+    private const long KindSlotMask = 0b111;
 
     private int _assistWindowTicks;
     public int AssistWindowTicks => _assistWindowTicks;
@@ -68,8 +71,7 @@ public sealed class CombatContributionTracker : NetworkBehaviour, ICombatContrib
     public void TryRecordContribution(RaidParticipantId contributor, int simulationTick,
         CombatContributionKind kind = CombatContributionKind.Damage)
     {
-        if (!HasStateAuthority || !contributor.IsValid ||
-            (kind != CombatContributionKind.Damage && kind != CombatContributionKind.Healing && kind != CombatContributionKind.Empower))
+        if (!HasStateAuthority || !contributor.IsValid || !IsRecordableKind(kind))
         {
             return;
         }
@@ -110,14 +112,18 @@ public sealed class CombatContributionTracker : NetworkBehaviour, ICombatContrib
         return simulationTick > 0 && kind != CombatContributionKind.None;
     }
 
-    internal static int WriteKind(int bits, int index, CombatContributionKind kind)
+    /// <summary>Every effective kind is recordable; None is only the empty-slot sentinel.</summary>
+    internal static bool IsRecordableKind(CombatContributionKind kind) =>
+        kind >= CombatContributionKind.Damage && kind <= CombatContributionKind.Purification;
+
+    internal static long WriteKind(long bits, int index, CombatContributionKind kind)
     {
-        int shift = index * 2;
-        return (bits & ~(0b11 << shift)) | (((int)kind & 0b11) << shift);
+        int shift = index * KindBitsPerSlot;
+        return (bits & ~(KindSlotMask << shift)) | (((long)kind & KindSlotMask) << shift);
     }
 
-    internal static CombatContributionKind ReadKind(int bits, int index) =>
-        (CombatContributionKind)((bits >> (index * 2)) & 0b11);
+    internal static CombatContributionKind ReadKind(long bits, int index) =>
+        (CombatContributionKind)((bits >> (index * KindBitsPerSlot)) & KindSlotMask);
 
     private void UnregisterTracker()
     {

@@ -453,14 +453,28 @@ Rules:
   Last Hit requires a resolvable original player source and target participant plus resolved initial
   enemy affiliation (fail closed). Downed/Defeated source state does not erase attribution.
   Creature/environment/unknown sources create no Last Hit or Assist.
-* `CombatContributionTracker` records effective Active-target damage and Empower support with the
-  latest kind and resolution tick per participant. The target is implicit in the owning avatar;
-  recording implies effectiveness. Neither the downing hit nor any hit on a Downed target is recorded,
-  including a hit that clears Downed. Existing PvE source/current-avatar behavior is preserved.
+* `CombatContributionTracker` records effective Active-target damage, Empower support and accepted
+  crowd control (GD 19 §6.1, TASK-323) with the latest kind and resolution tick per participant.
+  The target is implicit in the owning avatar; recording implies effectiveness. Neither the downing
+  hit nor any hit on a Downed target is recorded, including a hit that clears Downed. Existing PvE
+  source/current-avatar behavior is preserved.
+* **Crowd control (TASK-323):** a player Stun (Embestida, `ChargeAbilityBehaviour.ApplyPlayerStun`) or
+  a trap player Immobilization (`NetworkTrap`) that the target's effect accepts records
+  `CrowdControl` for the caster's participant on the target's tracker, through
+  `PlayerPvpCombatCreditNetworkController.RecordCrowdControlContribution`. A refused application
+  (Purification protection, Downed/defeated owner, invalid duration) records nothing; an accepted
+  reapplication records again with its own tick. The trap's later periodic damage is recorded as
+  `Damage` by `DamageResolver` as before. `Debuff` is a reserved kind: no MVP player debuff emits it.
 * Effective Restoration on another ally records `Healing` kind and tick on that ally's credit
-  controller. Full-health and self heals grant no support. At entry, candidates include recent
-  damage/Empower contributors and recent healers of the Last Hitter or a damage contributor.
-  Every candidate must be an initial teammate of Last Hit, excluding Last Hit and the victim.
+  controller. Full-health and self heals grant no support. A Purification that removed at least one
+  purifiable state from another ally (`PurificationAbilityBehaviour.ApplyPurification`, TASK-323)
+  records `Purification` support the same way; a protection-only grant and self-purification grant
+  no support. At entry, candidates include recent damage/Empower/crowd-control contributors and recent
+  supporters (Healing, Purification) of the Last Hitter or a contributor. The kind never changes
+  eligibility: the same assist window applies to every kind. Every candidate must be an initial
+  teammate of Last Hit, excluding Last Hit and the victim.
+* **Kind packing:** contribution and support-received kinds are 3 bits per participant slot in a
+  `[Networked] long` (16 × 3 = 48 bits); `CombatContributionKind` holds at most eight values.
 * **Assist limit:** serialized `_maxAssistsPerTarget`, default `0` (unlimited assists per GD 19 §6.2: every eligible teammate receives assist credit; FIX-80). When a positive limit applies, the most recent in-window contribution or support before
   Downed wins; a same-tick tie goes to the lowest `RaidParticipantId`. An Empower applied during the fatal downing blow is forwarded to `AssistMask`.
 
