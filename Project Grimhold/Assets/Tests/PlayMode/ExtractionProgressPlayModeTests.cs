@@ -493,8 +493,10 @@ namespace Tests.PlayMode.Extraction
         [UnityTest]
         public IEnumerator FatalDamage_AwardsConfiguredMeleeRangedAndPlayerRewardsOnlyOnce()
         {
-            yield return ComposeTeamProgress();
-            NetworkObject attacker = Spawn(PlayerGuid, Vector3.zero);
+            // Player-versus-player damage needs a resolvable initial affiliation: an unresolved one is protective
+            // (assumed ally, FIX-79) and the hit would be blocked. The two avatars are therefore rivals of a frozen roster.
+            yield return ComposeTeamProgress(CreateTwoTeamLaunch());
+            NetworkObject attacker = SpawnAffiliatedPlayer(FirstTeamProfile, Vector3.zero);
             NetworkObject melee = Spawn(EnemyMeleeGuid, Vector3.right * 2f);
             NetworkObject ranged = Spawn(EnemyRangedGuid, Vector3.right * 4f);
             PlayerExtractionProgressController progress = attacker.GetComponent<PlayerExtractionProgressController>();
@@ -516,10 +518,11 @@ namespace Tests.PlayMode.Extraction
             Assert.That(progress.CurrentProgress, Is.EqualTo(25));
 
             // An enemy player grants PvP progress only at definitive Defeat, never while Downed (GD 06).
-            NetworkObject victim = Spawn(PlayerGuid, Vector3.left * 3f);
+            NetworkObject victim = SpawnAffiliatedPlayer(SecondTeamProfile, Vector3.left * 3f);
             DamageResult downed = default;
             yield return Execute(runner => downed = resolver.Resolve(FatalRequest(attacker, victim, runner.Tick)));
-            Assert.That(downed.IsApplied, Is.True);
+            Assert.That(downed.IsApplied, Is.True,
+                $"A confirmed rival takes the hit (failure: {downed.FailureReason}).");
             Assert.That(PlayerDownedGate.IsDowned(victim.GetComponent<PlayerCharacter>()), Is.True);
             Assert.That(progress.CurrentProgress, Is.EqualTo(25));
 

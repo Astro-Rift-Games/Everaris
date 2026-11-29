@@ -34,6 +34,7 @@ namespace Tests.PlayMode.Combat
 
         private static readonly PropertyInfo PendingReleaseProperty = GetProperty("PendingRangedRelease");
         private NetworkRunner _runner;
+        private PvpTestRoster _roster;
         private PlayerCombatInputDriver _inputDriver;
         private PlayerCombatStrategySimulationDriver _strategyDriver;
 
@@ -41,6 +42,7 @@ namespace Tests.PlayMode.Combat
         public IEnumerator TearDown()
         {
             LogAssert.ignoreFailingMessages = false;
+            _roster = null;
             if (_runner != null && _runner.IsRunning)
             {
                 var shutdown = _runner.Shutdown();
@@ -1243,9 +1245,12 @@ namespace Tests.PlayMode.Combat
         [UnityTest]
         public IEnumerator WeaponProjectile_RoundTripsTagThroughNetworkStateAndRealDamageResolution()
         {
-            yield return StartGameplayRunner();
-            NetworkObject attacker = SpawnPlayerWithParticipant();
-            var victim = SpawnPlayerWithParticipant(Vector3.right * 3f, 2).GetComponent<PlayerCharacter>();
+            // Real damage resolution between players needs real hostility: the shooter and the victim belong to
+            // different teams of the launch roster instead of an unresolved (protective, Friendly-Fire-blocked) pair.
+            yield return StartGameplayRunner(withPvpRoster: true);
+            NetworkObject attacker = SpawnPlayerWithParticipant(participantNumber: _roster.ParticipantId(PvpTestRoster.Caster).Value);
+            var victim = SpawnPlayerWithParticipant(Vector3.right * 3f,
+                _roster.ParticipantId(PvpTestRoster.Rival).Value).GetComponent<PlayerCharacter>();
             var combat = attacker.GetComponent<PlayerCombatNetworkController>();
             RangedAttack ranged = ConfigureScheduledAttack(attacker, .1f, 1f, out RecordingProjectileSpawner spawner, DamageType.Magical);
             spawner.SpawnNetworkProjectile = true;
@@ -1826,9 +1831,9 @@ namespace Tests.PlayMode.Combat
             }
         }
 
-        private IEnumerator StartGameplayRunner()
+        private IEnumerator StartGameplayRunner(bool withPvpRoster = false)
         {
-            yield return StartRunner(includeMatchController: true);
+            yield return StartRunner(includeMatchController: true, withPvpRoster: withPvpRoster);
             NetworkObject matchObject = Spawn(MatchPrefabGuid, null, Vector3.zero);
             var match = matchObject.GetComponent<NetworkMatchController>();
             Assert.That(match.HasStateAuthority, Is.True);
@@ -1838,7 +1843,7 @@ namespace Tests.PlayMode.Combat
             yield return SetPhase(phaseDriver, match, NetworkMatchController.MatchPhase.InProgress);
         }
 
-        private IEnumerator StartRunner(bool includeMatchController = false)
+        private IEnumerator StartRunner(bool includeMatchController = false, bool withPvpRoster = false)
         {
             var runnerObject = new GameObject("PlayerCombatNetworkControllerTestRunner");
             _runner = runnerObject.AddComponent<NetworkRunner>();
@@ -1848,7 +1853,13 @@ namespace Tests.PlayMode.Combat
             _strategyDriver = runnerObject.AddComponent<PlayerCombatStrategySimulationDriver>();
             _runner.AddCallbacks(_inputDriver);
             _runner.ProvideInput = true;
-            if (includeMatchController)
+            if (withPvpRoster)
+            {
+                // Initial team affiliation resolves from the launch roster (Doc 19 §7): without it an unresolved pair
+                // of players fails protective and DamageResolver blocks the hit as Friendly Fire (FIX-79).
+                _roster = PvpTestRoster.Install(_runner);
+            }
+            else if (includeMatchController)
             {
                 var spawnManager = runnerObject.AddComponent<NetworkSpawnManager>();
                 Assert.That(spawnManager.InitializeForRunner(_runner, default, default,

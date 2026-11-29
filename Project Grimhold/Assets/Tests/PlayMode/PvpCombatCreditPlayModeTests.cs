@@ -454,9 +454,22 @@ namespace Tests.PlayMode.Combat
             yield return Begin();
             yield return InSimulation(() =>
                 _players[0].GetComponent<RaidAvatarParticipantLink>().SetRestoredParticipant(default));
-            yield return Hit(0, 1, 10000f);
-            yield return Hit(2, 1, 10000f);
+
+            // Damage resolution (FIX-79): an attacker whose participant link does not resolve has no affiliation, which
+            // fails protective as ally, so the hit is rejected before it can Down the target or open any contribution.
+            yield return AssertProtectivelyRejected(0, 1);
+
+            // Credit register: even if a Downed entry still named that source, it can never become the Last Hitter.
+            yield return NotifyDownedEntry(1, 0);
             Assert.That(Credit(1).LastHitParticipantValue, Is.Zero);
+            Assert.That(Credit(1).AssistMask, Is.Zero);
+            yield return InSimulation(() => Credit(1).NotifyDownedCycleDefeated(Credit(1).CreditCycle));
+            Assert.That((bool)Credit(1).IsConfirmed, Is.False);
+            Assert.That(Credit(1).PendingGrantMask, Is.Zero);
+
+            // Control: the same entry naming a resolvable rival does record that rival as Last Hitter.
+            yield return NotifyDownedEntry(1, 2);
+            Assert.That(Credit(1).LastHitParticipantValue, Is.EqualTo(Id(2).Value));
             AssertAll();
         }
 
@@ -465,12 +478,28 @@ namespace Tests.PlayMode.Combat
         {
             yield return Begin();
             // The target link resolves, but its admitted identity is absent from the frozen cohort.
+            RaidParticipantId original = Id(1);
             RaidParticipantId.TryCreate(16, out var unknown);
-            yield return InSimulation(() => typeof(NetworkRaidParticipant).GetProperty("RaidParticipantId", Members)
-                .SetValue(_participants[1], unknown));
-            yield return Hit(0, 1, 10000f);
-            yield return Hit(2, 1, 10000f);
+            PropertyInfo identity = typeof(NetworkRaidParticipant).GetProperty("RaidParticipantId", Members);
+            yield return InSimulation(() => identity.SetValue(_participants[1], unknown));
+
+            // Damage resolution (FIX-79): the unknown affiliation fails protective as ally for every attacker, rival
+            // included, so no hit can Down the target or open a contribution.
+            yield return AssertProtectivelyRejected(0, 1);
+            yield return AssertProtectivelyRejected(2, 1);
+
+            // Credit register: an unresolved affiliation never yields a Last Hitter, so Defeat grants nothing.
+            yield return NotifyDownedEntry(1, 0);
             Assert.That(Credit(1).LastHitParticipantValue, Is.Zero);
+            Assert.That(Credit(1).AssistMask, Is.Zero);
+            yield return InSimulation(() => Credit(1).NotifyDownedCycleDefeated(Credit(1).CreditCycle));
+            Assert.That((bool)Credit(1).IsConfirmed, Is.False);
+            Assert.That(Credit(1).PendingGrantMask, Is.Zero);
+
+            // Control: once the affiliation resolves again, the same entry names the rival as Last Hitter.
+            yield return InSimulation(() => identity.SetValue(_participants[1], original));
+            yield return NotifyDownedEntry(1, 0);
+            Assert.That(Credit(1).LastHitParticipantValue, Is.EqualTo(Id(0).Value));
             AssertAll();
         }
 
@@ -677,18 +706,21 @@ namespace Tests.PlayMode.Combat
         public IEnumerator T06_02_HazardKeepsDamagingAfterPushEnds_CausalityPersistsInPlayMode()
         {
             yield return Begin();
+            var hazard = _runner.gameObject.AddComponent<HazardPresenceReporter>();
+            _runner.AddGlobal(hazard);
             yield return InSimulation(() =>
             {
                 Push(0, 1);
                 Causality(1).ReportHazardPresence(HazardId);
                 AssertLinked(Causality(1).State.LinkedHazardId, Causality(1).State.LinkedPusherEntityId, 0);
+                // Doc 18 §6.5 / Doc 19 §8.2: an authoritative hazard reports presence on EVERY simulation tick while the
+                // target stays inside; the link only tolerates one tick of ordering grace.
+                hazard.OnTick = () => Causality(1).ReportHazardPresence(HazardId);
             });
             yield return WaitFor(() => !Movement(1).IsKnockbackActive);
-            for (int t = 0; t < 5; t++)
-            {
-                yield return InSimulation(() => Causality(1).ReportHazardPresence(HazardId));
-                yield return WaitTicks(1);
-            }
+            yield return WaitTicks(5);
+            Assert.That(Causality(1).State.LinkedHazardId, Is.EqualTo(HazardId.Value),
+                "The link outlives the knockback while presence stays continuous.");
             yield return InSimulation(() =>
             {
                 Causality(1).ReportHazardPresence(HazardId);
@@ -901,6 +933,40 @@ namespace Tests.PlayMode.Combat
 
         private IEnumerator Hit(int attacker, int target, float damage) =>
             InSimulation(() => Assert.That(Resolve(attacker, target, damage).IsApplied, Is.True));
+
+        /// <summary>
+        /// FIX-79: a lethal player hit whose affiliation does not resolve is rejected as protective ally damage: no
+        /// damage, no Downed and no contribution, never a half-applied hit.
+        /// </summary>
+        private IEnumerator AssertProtectivelyRejected(int attacker, int target)
+        {
+            float before = _players[target].Health;
+            DamageResult result = default;
+            yield return InSimulation(() => result = Resolve(attacker, target, 10000f));
+            Assert.That(result.IsApplied, Is.False);
+            Assert.That(result.FailureReason, Is.EqualTo(DamageFailureReason.FriendlyFireBlocked));
+            Assert.That(_players[target].Health, Is.EqualTo(before));
+            Assert.That(_players[target].IsDowned, Is.False);
+            var contributors = new HashSet<RaidParticipantId>();
+            _players[target].GetComponent<CombatContributionTracker>().GetValidContributors(_runner.Tick, contributors);
+            Assert.That(contributors, Is.Empty);
+        }
+
+        /// <summary>Opens a new credit cycle for the target naming <paramref name="attacker"/> as the Downed causer.</summary>
+        private IEnumerator NotifyDownedEntry(int target, int attacker) =>
+            InSimulation(() => Credit(target).NotifyDownedEntered(Credit(target).CreditCycle + 1,
+                _players[attacker].Id, _runner.Tick));
+
+        /// <summary>Runs on every simulation tick, like a hazard reporting that its target is still inside it.</summary>
+        private sealed class HazardPresenceReporter : SimulationBehaviour
+        {
+            public Action OnTick { get; set; }
+
+            public override void FixedUpdateNetwork()
+            {
+                if (Runner.IsForward) OnTick?.Invoke();
+            }
+        }
 
         private PlayerPvpCombatCreditNetworkController Credit(int i) => _players[i].GetComponent<PlayerPvpCombatCreditNetworkController>();
         private PlayerDownedStateNetworkController Downed(int i) => _players[i].GetComponent<PlayerDownedStateNetworkController>();
