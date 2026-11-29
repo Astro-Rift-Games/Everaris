@@ -1,20 +1,20 @@
 {
   "schemaVersion": 1,
-  "rawCommits": 1337,
-  "canonicalEntries": 1334,
+  "rawCommits": 1345,
+  "canonicalEntries": 1342,
   "before": {
-    "Features": 489,
-    "Documentation": 149,
-    "Tests": 51,
+    "Documentation": 151,
+    "Tests": 52,
+    "Features": 494,
     "Other Changes": 383,
     "Bug Fixes": 217,
     "Architecture & Infrastructure": 31,
     "Refactoring": 17
   },
   "after": {
-    "Features": 629,
-    "Documentation": 166,
-    "Tests": 56,
+    "Documentation": 168,
+    "Tests": 57,
+    "Features": 634,
     "Other Changes": 188,
     "Bug Fixes": 233,
     "Maintenance": 29,
@@ -23,28 +23,28 @@
   },
   "systemCountsOverlap": true,
   "systems": {
-    "World & Visibility": 206,
+    "Unassigned": 57,
+    "Inventory & Loot": 518,
+    "Build & Tooling": 699,
+    "Tests": 862,
+    "Networking & Sessions": 386,
+    "World & Visibility": 211,
+    "Documentation": 470,
+    "Persistence & Backend": 341,
     "Art & Animation": 286,
-    "Build & Tooling": 692,
-    "Tests": 856,
     "Movement": 110,
     "Input": 34,
-    "Documentation": 469,
-    "Unassigned": 56,
     "Combat": 440,
     "Abilities": 159,
-    "Networking & Sessions": 382,
     "Extraction": 189,
     "Audio": 47,
-    "UI": 378,
-    "Inventory & Loot": 517,
-    "Persistence & Backend": 340
+    "UI": 378
   },
   "canonical": {
     "sections": {
-      "Features": 628,
-      "Documentation": 166,
-      "Tests": 56,
+      "Documentation": 168,
+      "Tests": 57,
+      "Features": 633,
       "Other Changes": 187,
       "Bug Fixes": 232,
       "Maintenance": 29,
@@ -52,22 +52,22 @@
       "Architecture & Infrastructure": 6
     },
     "systems": {
-      "World & Visibility": 204,
+      "Unassigned": 57,
+      "Inventory & Loot": 518,
+      "Build & Tooling": 697,
+      "Tests": 860,
+      "Networking & Sessions": 386,
+      "World & Visibility": 209,
+      "Documentation": 468,
+      "Persistence & Backend": 341,
       "Art & Animation": 283,
-      "Build & Tooling": 690,
-      "Tests": 854,
       "Movement": 110,
       "Input": 34,
-      "Documentation": 467,
-      "Unassigned": 56,
       "Combat": 438,
       "Abilities": 157,
-      "Networking & Sessions": 382,
       "Extraction": 189,
       "Audio": 47,
-      "UI": 377,
-      "Inventory & Loot": 517,
-      "Persistence & Backend": 340
+      "UI": 377
     }
   },
   "unknownEntries": [
@@ -79940,8 +79940,8 @@
       "title": "Unreleased",
       "version": "Unreleased",
       "tag": null,
-      "originalCommits": 460,
-      "canonicalEntries": 460
+      "originalCommits": 468,
+      "canonicalEntries": 468
     },
     {
       "key": "v0.5.0",
@@ -79985,6 +79985,1112 @@
     }
   ],
   "commits": [
+    {
+      "sha": "b51235c72f32f280e7bb58b6f1f53d50489c97d6",
+      "url": "https://github.com/Astro-Rift-Games/ProjectGrimhold/commit/b51235c72f32f280e7bb58b6f1f53d50489c97d6",
+      "subject": "docs(odd): record TASK-330 rebase and post-rebase verification",
+      "body": "",
+      "date": "2026-11-27T16:24:41-03:00",
+      "files": [
+        "odd/tasks/task-330-encounter-lifecycle.md"
+      ],
+      "originalType": "docs",
+      "originalScope": "odd",
+      "originalSection": "Documentation",
+      "breaking": false,
+      "reverts": null,
+      "section": "Documentation",
+      "confidence": "explicit",
+      "systems": [],
+      "evidence": [
+        {
+          "source": "type",
+          "value": "docs",
+          "supports": "Documentation"
+        }
+      ],
+      "diagnostics": [
+        {
+          "code": "unassigned-system",
+          "message": "No recognized exact path/scope token or bounded system term. Inspect the listed paths before assigning a system."
+        }
+      ],
+      "generic": false,
+      "secondary": true
+    },
+    {
+      "sha": "e88dd8ddc40ce2480ce39633bed741ea160ef734",
+      "url": "https://github.com/Astro-Rift-Games/ProjectGrimhold/commit/e88dd8ddc40ce2480ce39633bed741ea160ef734",
+      "subject": "test(loot): re-pin NetworkEnemy networked word budget at 1490",
+      "body": "The enemy layout measures 1488 words before TASK-330 (enemy networked state added after the 1474 pin) plus 2 words for the encounter identity fields.\n",
+      "date": "2026-11-27T16:16:19-03:00",
+      "files": [
+        "Project Grimhold/Assets/Tests/EditMode/Editor/Loot/RaidLootOriginWordCountTests.cs",
+        "odd/tasks/task-330-encounter-lifecycle.md"
+      ],
+      "originalType": "test",
+      "originalScope": "loot",
+      "originalSection": "Tests",
+      "breaking": false,
+      "reverts": null,
+      "section": "Tests",
+      "confidence": "explicit",
+      "systems": [
+        "Inventory & Loot",
+        "Build & Tooling",
+        "Tests"
+      ],
+      "evidence": [
+        {
+          "source": "type",
+          "value": "test",
+          "supports": "Tests"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/Loot/RaidLootOriginWordCountTests.cs",
+          "supports": "Inventory & Loot"
+        },
+        {
+          "source": "scope",
+          "value": "loot",
+          "supports": "Inventory & Loot"
+        },
+        {
+          "source": "message-term",
+          "value": "loot",
+          "supports": "Inventory & Loot"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/Loot/RaidLootOriginWordCountTests.cs",
+          "supports": "Build & Tooling"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/Loot/RaidLootOriginWordCountTests.cs",
+          "supports": "Tests"
+        },
+        {
+          "source": "message-term",
+          "value": "test",
+          "supports": "Tests"
+        }
+      ],
+      "diagnostics": [],
+      "generic": false,
+      "secondary": true
+    },
+    {
+      "sha": "00559366178ff64a62afe26e8ebf3256b4ac1cf5",
+      "url": "https://github.com/Astro-Rift-Games/ProjectGrimhold/commit/00559366178ff64a62afe26e8ebf3256b4ac1cf5",
+      "subject": "docs(encounters): document the Dungeon encounter lifecycle architecture",
+      "body": "Add EncounterLifecycleArchitecture.md with the implemented contract, neutral non-GD defaults, flows, Host Migration behavior, limits, a designer authoring guide and the manual multi-process validation checklist; cross-reference it from the raid generation, Dungeon pressure and Host Migration docs and the Unity AGENTS map. Update the TASK-330 tracker.\n",
+      "date": "2026-11-27T15:35:25-03:00",
+      "files": [
+        "Project Grimhold/AGENTS.md",
+        "Project Grimhold/Docs/Architecture/DungeonPressureArchitecture.md",
+        "Project Grimhold/Docs/Architecture/EncounterLifecycleArchitecture.md",
+        "Project Grimhold/Docs/Architecture/HostMigrationRecoveryArchitecture.md",
+        "Project Grimhold/Docs/Architecture/RaidGenerationLifecycleArchitecture.md",
+        "odd/tasks/task-330-encounter-lifecycle.md"
+      ],
+      "originalType": "docs",
+      "originalScope": "encounters",
+      "originalSection": "Documentation",
+      "breaking": false,
+      "reverts": null,
+      "section": "Documentation",
+      "confidence": "explicit",
+      "systems": [
+        "Networking & Sessions",
+        "World & Visibility",
+        "Build & Tooling",
+        "Documentation"
+      ],
+      "evidence": [
+        {
+          "source": "type",
+          "value": "docs",
+          "supports": "Documentation"
+        },
+        {
+          "source": "message-term",
+          "value": "Host Migration",
+          "supports": "Networking & Sessions"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Docs/Architecture/DungeonPressureArchitecture.md",
+          "supports": "World & Visibility"
+        },
+        {
+          "source": "message-term",
+          "value": "Dungeon",
+          "supports": "World & Visibility"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/AGENTS.md",
+          "supports": "Build & Tooling"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Docs/Architecture/DungeonPressureArchitecture.md",
+          "supports": "Documentation"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Docs/Architecture/EncounterLifecycleArchitecture.md",
+          "supports": "Documentation"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Docs/Architecture/HostMigrationRecoveryArchitecture.md",
+          "supports": "Documentation"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Docs/Architecture/RaidGenerationLifecycleArchitecture.md",
+          "supports": "Documentation"
+        }
+      ],
+      "diagnostics": [],
+      "generic": false,
+      "secondary": true
+    },
+    {
+      "sha": "66c988bbaf579153c7e9a2c4e12af3e0b32aed87",
+      "url": "https://github.com/Astro-Rift-Games/ProjectGrimhold/commit/66c988bbaf579153c7e9a2c4e12af3e0b32aed87",
+      "subject": "feat(encounters): reactivate resolved encounter rooms at runtime",
+      "body": "On the State Authority, at a bounded cadence, a Reactivable room regenerates when its cooldown ended, no Raiding player is inside its generation zone, the global Spawn Population Budget fits the planned composition, the Dungeon phase is allowed (configurable, default all) and MaxReactivations was not reached. Member keys encode the cycle so earlier bodies never affect the current one. Transient spawn failures back off, structural failures park the room, partial spawns below MinEnemies are rolled back, and a missing pressure config is reported.\n",
+      "date": "2026-11-27T15:29:23-03:00",
+      "files": [
+        "Project Grimhold/Assets/Prefabs/NetworkMatchController.prefab",
+        "Project Grimhold/Assets/Scripts/Gameplay/Encounters/EncounterBootstrapPlanner.cs",
+        "Project Grimhold/Assets/Scripts/Gameplay/Encounters/EncounterGenerationPhaseGate.cs",
+        "Project Grimhold/Assets/Scripts/Gameplay/Encounters/EncounterGenerationPhaseGate.cs.meta",
+        "Project Grimhold/Assets/Scripts/Gameplay/Encounters/EncounterGenerationPhases.cs",
+        "Project Grimhold/Assets/Scripts/Gameplay/Encounters/EncounterGenerationPhases.cs.meta",
+        "Project Grimhold/Assets/Scripts/Gameplay/Encounters/EncounterMemberKeyCodec.cs",
+        "Project Grimhold/Assets/Scripts/Gameplay/Encounters/EncounterMemberKeyCodec.cs.meta",
+        "Project Grimhold/Assets/Scripts/Gameplay/Encounters/EncounterPlayerPresence.cs",
+        "Project Grimhold/Assets/Scripts/Gameplay/Encounters/EncounterPlayerPresence.cs.meta",
+        "Project Grimhold/Assets/Scripts/Gameplay/Encounters/EncounterReactivationAttempts.cs",
+        "Project Grimhold/Assets/Scripts/Gameplay/Encounters/EncounterReactivationAttempts.cs.meta",
+        "Project Grimhold/Assets/Scripts/Gameplay/Encounters/EncounterReactivationDependencies.cs",
+        "Project Grimhold/Assets/Scripts/Gameplay/Encounters/EncounterReactivationDependencies.cs.meta",
+        "Project Grimhold/Assets/Scripts/Gameplay/Encounters/EncounterReactivationOutcome.cs",
+        "Project Grimhold/Assets/Scripts/Gameplay/Encounters/EncounterReactivationOutcome.cs.meta",
+        "Project Grimhold/Assets/Scripts/Gameplay/Encounters/EncounterReactivationRules.cs",
+        "Project Grimhold/Assets/Scripts/Gameplay/Encounters/EncounterReactivationRules.cs.meta",
+        "Project Grimhold/Assets/Scripts/Gameplay/Encounters/EncounterReconcileResult.cs",
+        "Project Grimhold/Assets/Scripts/Gameplay/Encounters/EncounterReconciler.cs",
+        "Project Grimhold/Assets/Scripts/Gameplay/Encounters/EncounterRegistry.cs",
+        "Project Grimhold/Assets/Scripts/Gameplay/Encounters/EncounterRegistryModel.cs",
+        "Project Grimhold/Assets/Scripts/Gameplay/Encounters/EncounterRoom.cs",
+        "Project Grimhold/Assets/Scripts/Gameplay/Encounters/EncounterSeedRules.cs",
+        "Project Grimhold/Assets/Scripts/Gameplay/Encounters/EncounterZoneOccupancy.cs",
+        "Project Grimhold/Assets/Scripts/Gameplay/Encounters/EncounterZoneOccupancy.cs.meta",
+        "Project Grimhold/Assets/Scripts/Networking/NetworkSpawnManager.cs",
+        "Project Grimhold/Assets/Tests/EditMode/Editor/Encounters/EncounterGenerationPhaseGateTests.cs",
+        "Project Grimhold/Assets/Tests/EditMode/Editor/Encounters/EncounterGenerationPhaseGateTests.cs.meta",
+        "Project Grimhold/Assets/Tests/EditMode/Editor/Encounters/EncounterMemberKeyCodecTests.cs",
+        "Project Grimhold/Assets/Tests/EditMode/Editor/Encounters/EncounterMemberKeyCodecTests.cs.meta",
+        "Project Grimhold/Assets/Tests/EditMode/Editor/Encounters/EncounterReactivationAttemptsTests.cs",
+        "Project Grimhold/Assets/Tests/EditMode/Editor/Encounters/EncounterReactivationAttemptsTests.cs.meta",
+        "Project Grimhold/Assets/Tests/EditMode/Editor/Encounters/EncounterReactivationDependenciesTests.cs",
+        "Project Grimhold/Assets/Tests/EditMode/Editor/Encounters/EncounterReactivationDependenciesTests.cs.meta",
+        "Project Grimhold/Assets/Tests/EditMode/Editor/Encounters/EncounterReactivationRulesTests.cs",
+        "Project Grimhold/Assets/Tests/EditMode/Editor/Encounters/EncounterReactivationRulesTests.cs.meta",
+        "Project Grimhold/Assets/Tests/EditMode/Editor/Encounters/EncounterReconcilerTests.cs",
+        "Project Grimhold/Assets/Tests/EditMode/Editor/Encounters/EncounterRegistryModelTests.cs",
+        "Project Grimhold/Assets/Tests/EditMode/Editor/Encounters/EncounterRoomValidationTests.cs",
+        "Project Grimhold/Assets/Tests/EditMode/Editor/Encounters/EncounterSeedRulesTests.cs",
+        "Project Grimhold/Assets/Tests/EditMode/Editor/Encounters/EncounterSpawnAssignmentTests.cs",
+        "Project Grimhold/Assets/Tests/EditMode/Editor/Encounters/EncounterZoneOccupancyTests.cs",
+        "Project Grimhold/Assets/Tests/EditMode/Editor/Encounters/EncounterZoneOccupancyTests.cs.meta",
+        "Project Grimhold/Assets/Tests/PlayMode/Encounters/EncounterReactivationPlayModeTests.cs",
+        "Project Grimhold/Assets/Tests/PlayMode/Encounters/EncounterReactivationPlayModeTests.cs.meta",
+        "odd/tasks/task-330-encounter-lifecycle.md"
+      ],
+      "originalType": "feat",
+      "originalScope": "encounters",
+      "originalSection": "Features",
+      "breaking": false,
+      "reverts": null,
+      "section": "Features",
+      "confidence": "explicit",
+      "systems": [
+        "Networking & Sessions",
+        "World & Visibility",
+        "Build & Tooling",
+        "Tests"
+      ],
+      "evidence": [
+        {
+          "source": "type",
+          "value": "feat",
+          "supports": "Features"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Scripts/Networking/NetworkSpawnManager.cs",
+          "supports": "Networking & Sessions"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Scripts/Gameplay/Encounters/EncounterRoom.cs",
+          "supports": "World & Visibility"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/Encounters/EncounterRoomValidationTests.cs",
+          "supports": "World & Visibility"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/Encounters/EncounterGenerationPhaseGateTests.cs",
+          "supports": "Build & Tooling"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/Encounters/EncounterGenerationPhaseGateTests.cs.meta",
+          "supports": "Build & Tooling"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/Encounters/EncounterMemberKeyCodecTests.cs",
+          "supports": "Build & Tooling"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/Encounters/EncounterMemberKeyCodecTests.cs.meta",
+          "supports": "Build & Tooling"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/Encounters/EncounterReactivationAttemptsTests.cs",
+          "supports": "Build & Tooling"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/Encounters/EncounterReactivationAttemptsTests.cs.meta",
+          "supports": "Build & Tooling"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/Encounters/EncounterReactivationDependenciesTests.cs",
+          "supports": "Build & Tooling"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/Encounters/EncounterReactivationDependenciesTests.cs.meta",
+          "supports": "Build & Tooling"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/Encounters/EncounterReactivationRulesTests.cs",
+          "supports": "Build & Tooling"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/Encounters/EncounterReactivationRulesTests.cs.meta",
+          "supports": "Build & Tooling"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/Encounters/EncounterReconcilerTests.cs",
+          "supports": "Build & Tooling"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/Encounters/EncounterRegistryModelTests.cs",
+          "supports": "Build & Tooling"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/Encounters/EncounterRoomValidationTests.cs",
+          "supports": "Build & Tooling"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/Encounters/EncounterSeedRulesTests.cs",
+          "supports": "Build & Tooling"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/Encounters/EncounterSpawnAssignmentTests.cs",
+          "supports": "Build & Tooling"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/Encounters/EncounterZoneOccupancyTests.cs",
+          "supports": "Build & Tooling"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/Encounters/EncounterZoneOccupancyTests.cs.meta",
+          "supports": "Build & Tooling"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/Encounters/EncounterGenerationPhaseGateTests.cs",
+          "supports": "Tests"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/Encounters/EncounterGenerationPhaseGateTests.cs.meta",
+          "supports": "Tests"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/Encounters/EncounterMemberKeyCodecTests.cs",
+          "supports": "Tests"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/Encounters/EncounterMemberKeyCodecTests.cs.meta",
+          "supports": "Tests"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/Encounters/EncounterReactivationAttemptsTests.cs",
+          "supports": "Tests"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/Encounters/EncounterReactivationAttemptsTests.cs.meta",
+          "supports": "Tests"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/Encounters/EncounterReactivationDependenciesTests.cs",
+          "supports": "Tests"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/Encounters/EncounterReactivationDependenciesTests.cs.meta",
+          "supports": "Tests"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/Encounters/EncounterReactivationRulesTests.cs",
+          "supports": "Tests"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/Encounters/EncounterReactivationRulesTests.cs.meta",
+          "supports": "Tests"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/Encounters/EncounterReconcilerTests.cs",
+          "supports": "Tests"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/Encounters/EncounterRegistryModelTests.cs",
+          "supports": "Tests"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/Encounters/EncounterRoomValidationTests.cs",
+          "supports": "Tests"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/Encounters/EncounterSeedRulesTests.cs",
+          "supports": "Tests"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/Encounters/EncounterSpawnAssignmentTests.cs",
+          "supports": "Tests"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/Encounters/EncounterZoneOccupancyTests.cs",
+          "supports": "Tests"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/Encounters/EncounterZoneOccupancyTests.cs.meta",
+          "supports": "Tests"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/PlayMode/Encounters/EncounterReactivationPlayModeTests.cs",
+          "supports": "Tests"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/PlayMode/Encounters/EncounterReactivationPlayModeTests.cs.meta",
+          "supports": "Tests"
+        }
+      ],
+      "diagnostics": [],
+      "generic": false,
+      "secondary": false
+    },
+    {
+      "sha": "23619e20d0d5c3a0f423b1b5476a720f9db61440",
+      "url": "https://github.com/Astro-Rift-Games/ProjectGrimhold/commit/23619e20d0d5c3a0f423b1b5476a720f9db61440",
+      "subject": "feat(encounters): replicate encounter state and resolve it from enemy deaths",
+      "body": "Add EncounterRegistry on NetworkMatchController with fixed-capacity networked slots per room (state, reactivation count, member and alive masks, cooldown start on its own networked clock). The State Authority activates rooms spawned at bootstrap, resolves them when their last member dies and advances Resolved, Cooldown and Reactivable; every peer can query the state. Host Migration restores adopt the copied slots, hold early deaths, reconcile against restored enemies and discard restores that cannot be adopted. Raid closure and scene changes reset the registry.\n",
+      "date": "2026-11-27T13:54:48-03:00",
+      "files": [
+        "Project Grimhold/Assets/Prefabs/NetworkMatchController.prefab",
+        "Project Grimhold/Assets/Scripts/Character/EnemyCharacter.cs",
+        "Project Grimhold/Assets/Scripts/Gameplay/Encounters/EncounterDeathRouting.cs",
+        "Project Grimhold/Assets/Scripts/Gameplay/Encounters/EncounterDeathRouting.cs.meta",
+        "Project Grimhold/Assets/Scripts/Gameplay/Encounters/EncounterLifecycle.cs",
+        "Project Grimhold/Assets/Scripts/Gameplay/Encounters/EncounterLifecycleSnapshot.cs",
+        "Project Grimhold/Assets/Scripts/Gameplay/Encounters/EncounterLifecycleSnapshot.cs.meta",
+        "Project Grimhold/Assets/Scripts/Gameplay/Encounters/EncounterLimits.cs",
+        "Project Grimhold/Assets/Scripts/Gameplay/Encounters/EncounterLimits.cs.meta",
+        "Project Grimhold/Assets/Scripts/Gameplay/Encounters/EncounterMemberObservation.cs",
+        "Project Grimhold/Assets/Scripts/Gameplay/Encounters/EncounterMemberObservation.cs.meta",
+        "Project Grimhold/Assets/Scripts/Gameplay/Encounters/EncounterNetworkSlot.cs",
+        "Project Grimhold/Assets/Scripts/Gameplay/Encounters/EncounterNetworkSlot.cs.meta",
+        "Project Grimhold/Assets/Scripts/Gameplay/Encounters/EncounterReconcileResult.cs",
+        "Project Grimhold/Assets/Scripts/Gameplay/Encounters/EncounterReconcileResult.cs.meta",
+        "Project Grimhold/Assets/Scripts/Gameplay/Encounters/EncounterReconciler.cs",
+        "Project Grimhold/Assets/Scripts/Gameplay/Encounters/EncounterReconciler.cs.meta",
+        "Project Grimhold/Assets/Scripts/Gameplay/Encounters/EncounterRegistry.cs",
+        "Project Grimhold/Assets/Scripts/Gameplay/Encounters/EncounterRegistry.cs.meta",
+        "Project Grimhold/Assets/Scripts/Gameplay/Encounters/EncounterRegistryModel.cs",
+        "Project Grimhold/Assets/Scripts/Gameplay/Encounters/EncounterRegistryModel.cs.meta",
+        "Project Grimhold/Assets/Scripts/Gameplay/Encounters/EncounterRoom.cs",
+        "Project Grimhold/Assets/Scripts/Gameplay/Encounters/EncounterRoomDefinition.cs",
+        "Project Grimhold/Assets/Scripts/Gameplay/Encounters/EncounterRoomDefinition.cs.meta",
+        "Project Grimhold/Assets/Scripts/Gameplay/Encounters/EncounterRoomSetValidation.cs",
+        "Project Grimhold/Assets/Scripts/Gameplay/Encounters/EncounterSlotCodec.cs",
+        "Project Grimhold/Assets/Scripts/Gameplay/Encounters/EncounterSlotCodec.cs.meta",
+        "Project Grimhold/Assets/Scripts/Gameplay/Encounters/EncounterStatus.cs",
+        "Project Grimhold/Assets/Scripts/Gameplay/Encounters/EncounterStatus.cs.meta",
+        "Project Grimhold/Assets/Scripts/Networking/HostMigrationSnapshotRestorer.cs",
+        "Project Grimhold/Assets/Scripts/Networking/NetworkSpawnManager.cs",
+        "Project Grimhold/Assets/Tests/EditMode/Editor/Encounters/EncounterDeathRoutingTests.cs",
+        "Project Grimhold/Assets/Tests/EditMode/Editor/Encounters/EncounterDeathRoutingTests.cs.meta",
+        "Project Grimhold/Assets/Tests/EditMode/Editor/Encounters/EncounterLifecycleSnapshotTests.cs",
+        "Project Grimhold/Assets/Tests/EditMode/Editor/Encounters/EncounterLifecycleSnapshotTests.cs.meta",
+        "Project Grimhold/Assets/Tests/EditMode/Editor/Encounters/EncounterLimitsValidationTests.cs",
+        "Project Grimhold/Assets/Tests/EditMode/Editor/Encounters/EncounterLimitsValidationTests.cs.meta",
+        "Project Grimhold/Assets/Tests/EditMode/Editor/Encounters/EncounterReconcilerTests.cs",
+        "Project Grimhold/Assets/Tests/EditMode/Editor/Encounters/EncounterReconcilerTests.cs.meta",
+        "Project Grimhold/Assets/Tests/EditMode/Editor/Encounters/EncounterRegistryModelTests.cs",
+        "Project Grimhold/Assets/Tests/EditMode/Editor/Encounters/EncounterRegistryModelTests.cs.meta",
+        "Project Grimhold/Assets/Tests/EditMode/Editor/Encounters/EncounterSlotCodecTests.cs",
+        "Project Grimhold/Assets/Tests/EditMode/Editor/Encounters/EncounterSlotCodecTests.cs.meta",
+        "Project Grimhold/Assets/Tests/PlayMode/Encounters.meta",
+        "Project Grimhold/Assets/Tests/PlayMode/Encounters/EncounterRegistryPlayModeTests.cs",
+        "Project Grimhold/Assets/Tests/PlayMode/Encounters/EncounterRegistryPlayModeTests.cs.meta",
+        "odd/tasks/task-330-encounter-lifecycle.md"
+      ],
+      "originalType": "feat",
+      "originalScope": "encounters",
+      "originalSection": "Features",
+      "breaking": false,
+      "reverts": null,
+      "section": "Features",
+      "confidence": "explicit",
+      "systems": [
+        "Networking & Sessions",
+        "World & Visibility",
+        "Build & Tooling",
+        "Tests"
+      ],
+      "evidence": [
+        {
+          "source": "type",
+          "value": "feat",
+          "supports": "Features"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Scripts/Networking/HostMigrationSnapshotRestorer.cs",
+          "supports": "Networking & Sessions"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Scripts/Networking/NetworkSpawnManager.cs",
+          "supports": "Networking & Sessions"
+        },
+        {
+          "source": "message-term",
+          "value": "Host Migration",
+          "supports": "Networking & Sessions"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Scripts/Gameplay/Encounters/EncounterRoom.cs",
+          "supports": "World & Visibility"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Scripts/Gameplay/Encounters/EncounterRoomDefinition.cs",
+          "supports": "World & Visibility"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Scripts/Gameplay/Encounters/EncounterRoomDefinition.cs.meta",
+          "supports": "World & Visibility"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Scripts/Gameplay/Encounters/EncounterRoomSetValidation.cs",
+          "supports": "World & Visibility"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/Encounters/EncounterDeathRoutingTests.cs",
+          "supports": "Build & Tooling"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/Encounters/EncounterDeathRoutingTests.cs.meta",
+          "supports": "Build & Tooling"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/Encounters/EncounterLifecycleSnapshotTests.cs",
+          "supports": "Build & Tooling"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/Encounters/EncounterLifecycleSnapshotTests.cs.meta",
+          "supports": "Build & Tooling"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/Encounters/EncounterLimitsValidationTests.cs",
+          "supports": "Build & Tooling"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/Encounters/EncounterLimitsValidationTests.cs.meta",
+          "supports": "Build & Tooling"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/Encounters/EncounterReconcilerTests.cs",
+          "supports": "Build & Tooling"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/Encounters/EncounterReconcilerTests.cs.meta",
+          "supports": "Build & Tooling"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/Encounters/EncounterRegistryModelTests.cs",
+          "supports": "Build & Tooling"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/Encounters/EncounterRegistryModelTests.cs.meta",
+          "supports": "Build & Tooling"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/Encounters/EncounterSlotCodecTests.cs",
+          "supports": "Build & Tooling"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/Encounters/EncounterSlotCodecTests.cs.meta",
+          "supports": "Build & Tooling"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/Encounters/EncounterDeathRoutingTests.cs",
+          "supports": "Tests"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/Encounters/EncounterDeathRoutingTests.cs.meta",
+          "supports": "Tests"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/Encounters/EncounterLifecycleSnapshotTests.cs",
+          "supports": "Tests"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/Encounters/EncounterLifecycleSnapshotTests.cs.meta",
+          "supports": "Tests"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/Encounters/EncounterLimitsValidationTests.cs",
+          "supports": "Tests"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/Encounters/EncounterLimitsValidationTests.cs.meta",
+          "supports": "Tests"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/Encounters/EncounterReconcilerTests.cs",
+          "supports": "Tests"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/Encounters/EncounterReconcilerTests.cs.meta",
+          "supports": "Tests"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/Encounters/EncounterRegistryModelTests.cs",
+          "supports": "Tests"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/Encounters/EncounterRegistryModelTests.cs.meta",
+          "supports": "Tests"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/Encounters/EncounterSlotCodecTests.cs",
+          "supports": "Tests"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/Encounters/EncounterSlotCodecTests.cs.meta",
+          "supports": "Tests"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/PlayMode/Encounters.meta",
+          "supports": "Tests"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/PlayMode/Encounters/EncounterRegistryPlayModeTests.cs",
+          "supports": "Tests"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/PlayMode/Encounters/EncounterRegistryPlayModeTests.cs.meta",
+          "supports": "Tests"
+        }
+      ],
+      "diagnostics": [],
+      "generic": false,
+      "secondary": false
+    },
+    {
+      "sha": "cdea44c15f65d2c587dc2e6f789c343965709f03",
+      "url": "https://github.com/Astro-Rift-Games/ProjectGrimhold/commit/cdea44c15f65d2c587dc2e6f789c343965709f03",
+      "subject": "feat(encounters): spawn authored encounter rooms at raid bootstrap",
+      "body": "Add the EncounterRoom scene component (EncounterId, generation zone, spawn markers, composition spec, cooldown and MaxReactivations with neutral non-GD defaults) referenced by NetworkSpawnSceneConfiguration and validated as a set. At bootstrap each room plans its composition with a per-room deterministic seed and spawns it on distinct room markers; markers owned by a room leave the global Enemies group, so scenes without rooms behave as before. Enemies carry networked EncounterId and member key.\n",
+      "date": "2026-11-27T12:46:43-03:00",
+      "files": [
+        "Project Grimhold/Assets/Scripts/Character/EnemyCharacter.cs",
+        "Project Grimhold/Assets/Scripts/Gameplay/Encounters/EncounterBootstrapPlanner.cs",
+        "Project Grimhold/Assets/Scripts/Gameplay/Encounters/EncounterBootstrapPlanner.cs.meta",
+        "Project Grimhold/Assets/Scripts/Gameplay/Encounters/EncounterMarkerOwnership.cs",
+        "Project Grimhold/Assets/Scripts/Gameplay/Encounters/EncounterMarkerOwnership.cs.meta",
+        "Project Grimhold/Assets/Scripts/Gameplay/Encounters/EncounterRoom.cs",
+        "Project Grimhold/Assets/Scripts/Gameplay/Encounters/EncounterRoom.cs.meta",
+        "Project Grimhold/Assets/Scripts/Gameplay/Encounters/EncounterRoomSetValidation.cs",
+        "Project Grimhold/Assets/Scripts/Gameplay/Encounters/EncounterRoomSetValidation.cs.meta",
+        "Project Grimhold/Assets/Scripts/Gameplay/Encounters/EncounterSeedRules.cs",
+        "Project Grimhold/Assets/Scripts/Gameplay/Encounters/EncounterSeedRules.cs.meta",
+        "Project Grimhold/Assets/Scripts/Gameplay/Encounters/EncounterSpawnAssigner.cs",
+        "Project Grimhold/Assets/Scripts/Gameplay/Encounters/EncounterSpawnAssigner.cs.meta",
+        "Project Grimhold/Assets/Scripts/Gameplay/Encounters/EncounterSpawnAssignment.cs",
+        "Project Grimhold/Assets/Scripts/Gameplay/Encounters/EncounterSpawnAssignment.cs.meta",
+        "Project Grimhold/Assets/Scripts/Networking/NetworkSpawnManager.cs",
+        "Project Grimhold/Assets/Scripts/Networking/NetworkSpawnSceneConfiguration.cs",
+        "Project Grimhold/Assets/Tests/EditMode/Editor/Encounters/EncounterMarkerOwnershipTests.cs",
+        "Project Grimhold/Assets/Tests/EditMode/Editor/Encounters/EncounterMarkerOwnershipTests.cs.meta",
+        "Project Grimhold/Assets/Tests/EditMode/Editor/Encounters/EncounterRoomFactory.cs",
+        "Project Grimhold/Assets/Tests/EditMode/Editor/Encounters/EncounterRoomFactory.cs.meta",
+        "Project Grimhold/Assets/Tests/EditMode/Editor/Encounters/EncounterRoomValidationTests.cs",
+        "Project Grimhold/Assets/Tests/EditMode/Editor/Encounters/EncounterRoomValidationTests.cs.meta",
+        "Project Grimhold/Assets/Tests/EditMode/Editor/Encounters/EncounterSeedRulesTests.cs",
+        "Project Grimhold/Assets/Tests/EditMode/Editor/Encounters/EncounterSeedRulesTests.cs.meta",
+        "Project Grimhold/Assets/Tests/EditMode/Editor/Encounters/EncounterSpawnAssignmentTests.cs",
+        "Project Grimhold/Assets/Tests/EditMode/Editor/Encounters/EncounterSpawnAssignmentTests.cs.meta",
+        "Project Grimhold/Assets/Tests/EditMode/Editor/Encounters/NetworkSpawnSceneConfigurationEncounterRoomTests.cs",
+        "Project Grimhold/Assets/Tests/EditMode/Editor/Encounters/NetworkSpawnSceneConfigurationEncounterRoomTests.cs.meta",
+        "odd/tasks/task-330-encounter-lifecycle.md"
+      ],
+      "originalType": "feat",
+      "originalScope": "encounters",
+      "originalSection": "Features",
+      "breaking": false,
+      "reverts": null,
+      "section": "Features",
+      "confidence": "explicit",
+      "systems": [
+        "Networking & Sessions",
+        "World & Visibility",
+        "Build & Tooling",
+        "Tests"
+      ],
+      "evidence": [
+        {
+          "source": "type",
+          "value": "feat",
+          "supports": "Features"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Scripts/Networking/NetworkSpawnManager.cs",
+          "supports": "Networking & Sessions"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Scripts/Networking/NetworkSpawnSceneConfiguration.cs",
+          "supports": "Networking & Sessions"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Scripts/Gameplay/Encounters/EncounterRoom.cs",
+          "supports": "World & Visibility"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Scripts/Gameplay/Encounters/EncounterRoom.cs.meta",
+          "supports": "World & Visibility"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Scripts/Gameplay/Encounters/EncounterRoomSetValidation.cs",
+          "supports": "World & Visibility"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Scripts/Gameplay/Encounters/EncounterRoomSetValidation.cs.meta",
+          "supports": "World & Visibility"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/Encounters/EncounterRoomFactory.cs",
+          "supports": "World & Visibility"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/Encounters/EncounterRoomFactory.cs.meta",
+          "supports": "World & Visibility"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/Encounters/EncounterRoomValidationTests.cs",
+          "supports": "World & Visibility"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/Encounters/EncounterRoomValidationTests.cs.meta",
+          "supports": "World & Visibility"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/Encounters/NetworkSpawnSceneConfigurationEncounterRoomTests.cs",
+          "supports": "World & Visibility"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/Encounters/NetworkSpawnSceneConfigurationEncounterRoomTests.cs.meta",
+          "supports": "World & Visibility"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/Encounters/EncounterMarkerOwnershipTests.cs",
+          "supports": "Build & Tooling"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/Encounters/EncounterMarkerOwnershipTests.cs.meta",
+          "supports": "Build & Tooling"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/Encounters/EncounterRoomFactory.cs",
+          "supports": "Build & Tooling"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/Encounters/EncounterRoomFactory.cs.meta",
+          "supports": "Build & Tooling"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/Encounters/EncounterRoomValidationTests.cs",
+          "supports": "Build & Tooling"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/Encounters/EncounterRoomValidationTests.cs.meta",
+          "supports": "Build & Tooling"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/Encounters/EncounterSeedRulesTests.cs",
+          "supports": "Build & Tooling"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/Encounters/EncounterSeedRulesTests.cs.meta",
+          "supports": "Build & Tooling"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/Encounters/EncounterSpawnAssignmentTests.cs",
+          "supports": "Build & Tooling"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/Encounters/EncounterSpawnAssignmentTests.cs.meta",
+          "supports": "Build & Tooling"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/Encounters/NetworkSpawnSceneConfigurationEncounterRoomTests.cs",
+          "supports": "Build & Tooling"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/Encounters/NetworkSpawnSceneConfigurationEncounterRoomTests.cs.meta",
+          "supports": "Build & Tooling"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/Encounters/EncounterMarkerOwnershipTests.cs",
+          "supports": "Tests"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/Encounters/EncounterMarkerOwnershipTests.cs.meta",
+          "supports": "Tests"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/Encounters/EncounterRoomFactory.cs",
+          "supports": "Tests"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/Encounters/EncounterRoomFactory.cs.meta",
+          "supports": "Tests"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/Encounters/EncounterRoomValidationTests.cs",
+          "supports": "Tests"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/Encounters/EncounterRoomValidationTests.cs.meta",
+          "supports": "Tests"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/Encounters/EncounterSeedRulesTests.cs",
+          "supports": "Tests"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/Encounters/EncounterSeedRulesTests.cs.meta",
+          "supports": "Tests"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/Encounters/EncounterSpawnAssignmentTests.cs",
+          "supports": "Tests"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/Encounters/EncounterSpawnAssignmentTests.cs.meta",
+          "supports": "Tests"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/Encounters/NetworkSpawnSceneConfigurationEncounterRoomTests.cs",
+          "supports": "Tests"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/Encounters/NetworkSpawnSceneConfigurationEncounterRoomTests.cs.meta",
+          "supports": "Tests"
+        }
+      ],
+      "diagnostics": [],
+      "generic": false,
+      "secondary": false
+    },
+    {
+      "sha": "ffcc1c5c02b21f28f757d4f7db64d7086a237b65",
+      "url": "https://github.com/Astro-Rift-Games/ProjectGrimhold/commit/ffcc1c5c02b21f28f757d4f7db64d7086a237b65",
+      "subject": "feat(encounters): add configurable Encounter Profiles and room composition",
+      "body": "Add EncounterProfile ScriptableObject weight modifiers and EncounterCompositionSpec (encounter chance, MinEnemies, MaxEnemies, local Threat Budget, AllowedEnemies, profile) with EncounterCompositionPlanner following Doc 10 9.1. Composition is validated against the room spawn capacity and is deterministic for a given System.Random.\n",
+      "date": "2026-11-27T09:53:31-03:00",
+      "files": [
+        "Project Grimhold/Assets/Scripts/Gameplay/Encounters/EncounterCompositionPlanner.cs",
+        "Project Grimhold/Assets/Scripts/Gameplay/Encounters/EncounterCompositionPlanner.cs.meta",
+        "Project Grimhold/Assets/Scripts/Gameplay/Encounters/EncounterCompositionSpec.cs",
+        "Project Grimhold/Assets/Scripts/Gameplay/Encounters/EncounterCompositionSpec.cs.meta",
+        "Project Grimhold/Assets/Scripts/Gameplay/Encounters/EncounterPlanResult.cs",
+        "Project Grimhold/Assets/Scripts/Gameplay/Encounters/EncounterPlanResult.cs.meta",
+        "Project Grimhold/Assets/Scripts/Gameplay/Encounters/EncounterProfile.cs",
+        "Project Grimhold/Assets/Scripts/Gameplay/Encounters/EncounterProfile.cs.meta",
+        "Project Grimhold/Assets/Scripts/Gameplay/Encounters/EncounterProfileWeightModifier.cs",
+        "Project Grimhold/Assets/Scripts/Gameplay/Encounters/EncounterProfileWeightModifier.cs.meta",
+        "Project Grimhold/Assets/Tests/EditMode/Editor/Encounters/EncounterCompositionPlannerTests.cs",
+        "Project Grimhold/Assets/Tests/EditMode/Editor/Encounters/EncounterCompositionPlannerTests.cs.meta",
+        "odd/tasks/task-330-encounter-lifecycle.md"
+      ],
+      "originalType": "feat",
+      "originalScope": "encounters",
+      "originalSection": "Features",
+      "breaking": false,
+      "reverts": null,
+      "section": "Features",
+      "confidence": "explicit",
+      "systems": [
+        "Persistence & Backend",
+        "Build & Tooling",
+        "Tests"
+      ],
+      "evidence": [
+        {
+          "source": "type",
+          "value": "feat",
+          "supports": "Features"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Scripts/Gameplay/Encounters/EncounterProfile.cs",
+          "supports": "Persistence & Backend"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Scripts/Gameplay/Encounters/EncounterProfile.cs.meta",
+          "supports": "Persistence & Backend"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Scripts/Gameplay/Encounters/EncounterProfileWeightModifier.cs",
+          "supports": "Persistence & Backend"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Scripts/Gameplay/Encounters/EncounterProfileWeightModifier.cs.meta",
+          "supports": "Persistence & Backend"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/Encounters/EncounterCompositionPlannerTests.cs",
+          "supports": "Build & Tooling"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/Encounters/EncounterCompositionPlannerTests.cs.meta",
+          "supports": "Build & Tooling"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/Encounters/EncounterCompositionPlannerTests.cs",
+          "supports": "Tests"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/Encounters/EncounterCompositionPlannerTests.cs.meta",
+          "supports": "Tests"
+        }
+      ],
+      "diagnostics": [],
+      "generic": false,
+      "secondary": false
+    },
+    {
+      "sha": "bb532352dbfe9807f4798cdc9afe6a9ef6178549",
+      "url": "https://github.com/Astro-Rift-Games/ProjectGrimhold/commit/bb532352dbfe9807f4798cdc9afe6a9ef6178549",
+      "subject": "feat(encounters): add Dungeon encounter lifecycle domain",
+      "body": "Introduce EncounterId, EncounterState and EncounterLifecycle following Doc 10 9.2: activation with stable member keys, resolution when every member is validly eliminated, cooldown from the resolution moment and reactivation gated by cooldown, MaxReactivations, players in the generation zone, global capacity and Dungeon phase. Cooldown and MaxReactivations are configurable settings. Track TASK-330 in odd/tasks.\n",
+      "date": "2026-11-27T09:50:03-03:00",
+      "files": [
+        "Project Grimhold/Assets/Scripts/Gameplay/Encounters.meta",
+        "Project Grimhold/Assets/Scripts/Gameplay/Encounters/EncounterId.cs",
+        "Project Grimhold/Assets/Scripts/Gameplay/Encounters/EncounterId.cs.meta",
+        "Project Grimhold/Assets/Scripts/Gameplay/Encounters/EncounterLifecycle.cs",
+        "Project Grimhold/Assets/Scripts/Gameplay/Encounters/EncounterLifecycle.cs.meta",
+        "Project Grimhold/Assets/Scripts/Gameplay/Encounters/EncounterLifecycleSettings.cs",
+        "Project Grimhold/Assets/Scripts/Gameplay/Encounters/EncounterLifecycleSettings.cs.meta",
+        "Project Grimhold/Assets/Scripts/Gameplay/Encounters/EncounterReactivationBlock.cs",
+        "Project Grimhold/Assets/Scripts/Gameplay/Encounters/EncounterReactivationBlock.cs.meta",
+        "Project Grimhold/Assets/Scripts/Gameplay/Encounters/EncounterReactivationContext.cs",
+        "Project Grimhold/Assets/Scripts/Gameplay/Encounters/EncounterReactivationContext.cs.meta",
+        "Project Grimhold/Assets/Scripts/Gameplay/Encounters/EncounterState.cs",
+        "Project Grimhold/Assets/Scripts/Gameplay/Encounters/EncounterState.cs.meta",
+        "Project Grimhold/Assets/Tests/EditMode/Editor/Encounters.meta",
+        "Project Grimhold/Assets/Tests/EditMode/Editor/Encounters/EncounterLifecycleTests.cs",
+        "Project Grimhold/Assets/Tests/EditMode/Editor/Encounters/EncounterLifecycleTests.cs.meta",
+        "odd/tasks/task-330-encounter-lifecycle.md"
+      ],
+      "originalType": "feat",
+      "originalScope": "encounters",
+      "originalSection": "Features",
+      "breaking": false,
+      "reverts": null,
+      "section": "Features",
+      "confidence": "explicit",
+      "systems": [
+        "World & Visibility",
+        "Build & Tooling",
+        "Tests"
+      ],
+      "evidence": [
+        {
+          "source": "type",
+          "value": "feat",
+          "supports": "Features"
+        },
+        {
+          "source": "message-term",
+          "value": "Dungeon",
+          "supports": "World & Visibility"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/Encounters.meta",
+          "supports": "Build & Tooling"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/Encounters/EncounterLifecycleTests.cs",
+          "supports": "Build & Tooling"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/Encounters/EncounterLifecycleTests.cs.meta",
+          "supports": "Build & Tooling"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/Encounters.meta",
+          "supports": "Tests"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/Encounters/EncounterLifecycleTests.cs",
+          "supports": "Tests"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/Encounters/EncounterLifecycleTests.cs.meta",
+          "supports": "Tests"
+        }
+      ],
+      "diagnostics": [],
+      "generic": false,
+      "secondary": false
+    },
     {
       "sha": "ab8557787e9519486b2ddaf7063a401f25d20d78",
       "url": "https://github.com/Astro-Rift-Games/ProjectGrimhold/commit/ab8557787e9519486b2ddaf7063a401f25d20d78",
