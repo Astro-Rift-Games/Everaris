@@ -184,6 +184,11 @@ public sealed class NetworkSpawnManager : NetworkRunnerCallbacksAdapter
     private readonly HashSet<ProfileId> _hostMigrationRetainedProfiles = new();
     private readonly Dictionary<ProfileId, PlayerRef> _hostMigrationRecoveredProfiles = new();
     private readonly List<NetworkObject> _spawnedEnemies = new();
+
+    // Reused by every Encounter reactivation attempt (State Authority, cadence-bound), never allocated per attempt.
+    private readonly List<EncounterPlayerPresence> _encounterPresenceBuffer = new();
+    private readonly List<EncounterSpawnAssignment<NetworkPrefabRef>> _reactivationAssignments = new();
+    private readonly List<uint> _reactivationMemberIndices = new();
     private int _nextEnemyLootSpawnIndex;
     private readonly HashSet<Transform> _usedEnemySpawnPoints = new();
     private readonly List<NetworkObject> _cleanupBuffer = new();
@@ -200,6 +205,7 @@ public sealed class NetworkSpawnManager : NetworkRunnerCallbacksAdapter
 
     private NetworkRunner _runner;
     private NetworkMatchController _matchController;
+    private EncounterRegistry _encounterRegistry;
     private NetworkSpawnSceneConfiguration _sceneSpawnPointConfiguration;
     private SessionStartupContext _startupContext;
     private RaidLaunchContext _launchContext;
@@ -258,6 +264,13 @@ public sealed class NetworkSpawnManager : NetworkRunnerCallbacksAdapter
     /// Exposes the linked coordinator.
     /// </summary>
     public NetworkMatchController MatchController => _matchController;
+
+    /// <summary>
+    /// Runner-scoped replicated Encounter state, composed on the match controller prefab. Bound when the registry spawns
+    /// (every peer) and cleared when it despawns or the runner shuts down.
+    /// </summary>
+    public EncounterRegistry EncounterRegistry => _encounterRegistry;
+
     public Spawning.ReinforcementPointRegistry ReinforcementRegistry { get; } = new Spawning.ReinforcementPointRegistry();
     public PvePopulationTracker PopulationTracker { get; } = new PvePopulationTracker();
     public bool HasAdmittedRaidParticipants => _admittedProfiles.Count > 0;
@@ -335,6 +348,33 @@ public sealed class NetworkSpawnManager : NetworkRunnerCallbacksAdapter
     internal void Test_RegisterParticipant(PlayerRef player, NetworkObject participantObject)
     {
         _spawnedPlayers[player] = participantObject;
+    }
+
+    /// <summary>Testing seam: tracks an artificially spawned player avatar as this runner's avatar of <paramref name="player"/>.</summary>
+    internal void Test_RegisterAvatar(PlayerRef player, NetworkObject avatarObject)
+    {
+        _spawnedAvatars[player] = avatarObject;
+    }
+
+    /// <summary>
+    /// Testing seam: while set (0 or more), an Encounter reactivation spawns at most this many enemies and counts the rest as failed
+    /// spawns, which a real run only gets from a broken loot configuration. -1 (default) is production behavior.
+    /// </summary>
+    internal int Test_ReactivationSpawnLimit = -1;
+
+    /// <summary>Testing seam: runs after a reactivation spawned its enemies and before the registry is asked to start the cycle.</summary>
+    internal Action Test_BeforeReactivationCommit;
+
+    /// <summary>Testing seam: puts the Host Migration recovery window in <paramref name="state"/> without a real migration.</summary>
+    internal void Test_SetHostMigrationRecoveryState(HostMigrationRecoveryWindowState state)
+    {
+        _hostMigrationRecoveryState = state;
+    }
+
+    /// <summary>Testing seam: maps an admitted profile to its player, as a real admission would, so the frozen cohort's Luck resolves.</summary>
+    internal void Test_AdmitProfile(ProfileId profileId, PlayerRef player)
+    {
+        _admittedProfiles[profileId.Value] = player;
     }
 
     /// <summary>
@@ -755,6 +795,7 @@ public sealed class NetworkSpawnManager : NetworkRunnerCallbacksAdapter
         _spawnPointLookup.Clear();
         _playerSpawnAreas = null;
         _matchController = null;
+        _encounterRegistry = null;
         _runner = null;
         _sceneSpawnPointConfiguration = null;
         _startupContext = default;
@@ -830,6 +871,7 @@ public sealed class NetworkSpawnManager : NetworkRunnerCallbacksAdapter
         _spawnPointLookup.Clear();
         _playerSpawnAreas = null;
         _matchController = null;
+        _encounterRegistry = null;
         _sceneSpawnPointConfiguration = null;
 
         _currentSceneLoadGeneration = 0;
@@ -960,6 +1002,280 @@ public sealed class NetworkSpawnManager : NetworkRunnerCallbacksAdapter
     }
 
     /// <summary>
+    /// Binds the Encounter registry hosted on the match controller prefab. Scene preparation and registry spawn happen in
+    /// either order (a fresh raid prepares the scene first, a Host Migration restore may spawn the registry first); the
+    /// registry receives the scene's rooms as soon as both exist (<see cref="TryBindEncounterRooms"/>).
+    /// </summary>
+    public bool BindEncounterRegistry(EncounterRegistry registry)
+    {
+        if (_runner == null)
+        {
+            Debug.LogError("[NetworkSpawnManager] BindEncounterRegistry: Manager has not been initialized for a runner.");
+            return false;
+        }
+
+        if (registry == null)
+        {
+            Debug.LogError("[NetworkSpawnManager] BindEncounterRegistry: Encounter registry is null.");
+            return false;
+        }
+
+        if (registry.Runner != _runner)
+        {
+            Debug.LogError("[NetworkSpawnManager] BindEncounterRegistry: Registry belongs to a different runner.");
+            return false;
+        }
+
+        if (_encounterRegistry != null && _encounterRegistry != registry)
+        {
+            Debug.LogError("[NetworkSpawnManager] BindEncounterRegistry: Another Encounter registry is already bound to this manager.");
+            return false;
+        }
+
+        _encounterRegistry = registry;
+        TryBindEncounterRooms();
+        return true;
+    }
+
+    public void UnbindEncounterRegistry(EncounterRegistry registry)
+    {
+        if (_encounterRegistry == registry)
+        {
+            _encounterRegistry = null;
+        }
+    }
+
+    /// <summary>
+    /// Publishes the configured scene's rooms to the bound registry when both are present, whichever came last. The
+    /// room index in the registry is the room's position in <see cref="NetworkSpawnSceneConfiguration.EncounterRooms"/>.
+    /// Only State Authority binds rooms; other peers read the replicated result.
+    /// </summary>
+    private void TryBindEncounterRooms()
+    {
+        if (_encounterRegistry == null || !_encounterRegistry.HasStateAuthority || _sceneSpawnPointConfiguration == null)
+        {
+            return;
+        }
+
+        IReadOnlyList<EncounterRoom> rooms = _sceneSpawnPointConfiguration.EncounterRooms;
+        if (rooms == null || rooms.Count == 0)
+        {
+            // Both exist and there is nothing to bind: a restored registry would wait for a Configure that never comes.
+            _encounterRegistry.DiscardUnadoptedRestore("the restored scene has no Encounter rooms");
+            return;
+        }
+
+        var definitions = new List<EncounterRoomDefinition>(rooms.Count);
+        foreach (EncounterRoom room in rooms)
+        {
+            if (room == null || !room.Id.IsValid)
+            {
+                Debug.LogError("[NetworkSpawnManager] The scene's Encounter rooms contain a null or invalid room; the Encounter registry was not bound.", this);
+                _encounterRegistry.DiscardUnadoptedRestore("the scene's Encounter rooms contain a null or invalid room");
+                return;
+            }
+
+            definitions.Add(new EncounterRoomDefinition(room.Id, room.LifecycleSettings));
+        }
+
+        _encounterRegistry.Configure(definitions);
+    }
+
+    /// <summary>Moves a room spawned at bootstrap to Active with the member keys of its enemies.</summary>
+    public bool TryActivateEncounterRoom(EncounterId id, IReadOnlyList<uint> memberKeys, out string failure)
+    {
+        if (_encounterRegistry == null)
+        {
+            failure = $"{nameof(EncounterRegistry)} is not bound; compose it on the NetworkMatchController prefab.";
+            return false;
+        }
+
+        if (!_encounterRegistry.IsConfigured)
+        {
+            failure = $"{nameof(EncounterRegistry)} has not bound the scene's Encounter rooms, so {id} cannot be activated.";
+            return false;
+        }
+
+        if (!_encounterRegistry.TryActivate(id, memberKeys))
+        {
+            failure = $"{id} could not be activated: unknown room, invalid member keys or the room was already activated.";
+            return false;
+        }
+
+        failure = null;
+        return true;
+    }
+
+    /// <summary>
+    /// Runtime reactivation of one Reactivable room (Doc 10 §9.2, TASK-330 T5). State Authority only; called by
+    /// <see cref="EncounterRegistry"/> at its reactivation cadence with the room's index in the scene configuration.
+    /// Measures the conditions the lifecycle cannot know (players in the generation zone, Spawn Population Budget), plans a new
+    /// composition (seed = session seed + scene generation + EncounterId + cycle) and spawns it on distinct room markers through
+    /// the same spawn path as the initial activation, then asks the registry to start the cycle. Reactivated enemies keep
+    /// <see cref="Spawning.EnemyPopulationOrigin.Bootstrap"/>: they are room population, not pressure Reinforcements, so they use
+    /// the global capacity but not the Reinforcement budget. A partial spawn activates the room with the enemies that spawned.
+    /// <paramref name="detail"/> is only set when the outcome is worth logging.
+    /// </summary>
+    internal EncounterReactivationOutcome TryReactivateEncounterRoom(int roomIndex, bool phaseAllowsGeneration, int maxGlobalEnemies, out string detail)
+    {
+        detail = null;
+        IReadOnlyList<EncounterRoom> rooms = _sceneSpawnPointConfiguration != null ? _sceneSpawnPointConfiguration.EncounterRooms : null;
+        if (_runner == null || _encounterRegistry == null || !_encounterRegistry.IsConfigured || !_encounterRegistry.HasStateAuthority ||
+            rooms == null || roomIndex < 0 || roomIndex >= rooms.Count || rooms[roomIndex] == null)
+        {
+            return EncounterReactivationOutcome.Blocked;
+        }
+
+        EncounterRoom room = rooms[roomIndex];
+        EncounterId id = room.Id;
+        if (!_encounterRegistry.TryGetStatus(id, out EncounterStatus status) || status.State != EncounterState.Reactivable)
+        {
+            return EncounterReactivationOutcome.Blocked;
+        }
+
+        // Cheap conditions first: the planner only runs for a room that could take at least its smallest composition.
+        // Presence was measured once for the whole pass (RefreshEncounterPresence).
+        bool playersInZone = EncounterZoneOccupancy.HasPlayerInside(room.GenerationZone, _encounterPresenceBuffer);
+        int availableCapacity = PopulationTracker.GetAvailableGlobalCapacity(maxGlobalEnemies);
+        EncounterReactivationContext minimal = EncounterReactivationRules.BuildContext(playersInZone, availableCapacity, room.Composition.MinEnemies, phaseAllowsGeneration);
+        if (_encounterRegistry.EvaluateReactivation(id, minimal) != EncounterReactivationBlock.None)
+        {
+            return EncounterReactivationOutcome.Blocked;
+        }
+
+        if (!TryEnsureEnemyCandidates() || !EnsureLootSessionSeed(_runner))
+        {
+            detail = "Enemy prefabs or the authoritative session seed are unavailable.";
+            return EncounterReactivationOutcome.SpawnFailed;
+        }
+
+        int cycle = status.ReactivationCount + 1;
+        EncounterPlanResult plan = EncounterBootstrapPlanner.Plan(
+            _enemyCandidates,
+            DungeonEnvironment,
+            room.Composition,
+            room.SpawnPoints.Count,
+            _lootSessionSeed,
+            _currentSceneLoadGeneration,
+            id,
+            _reactivationAssignments,
+            cycle);
+
+        if (plan == EncounterPlanResult.NoEncounter)
+        {
+            detail = $"Cycle {cycle}: the initial weighted validation decided the room has no Encounter. It stays Reactivable and is not retried (the seed would decide the same).";
+            return EncounterReactivationOutcome.NoEncounter;
+        }
+
+        if (plan == EncounterPlanResult.Invalid)
+        {
+            detail = $"Cycle {cycle}: no valid composition for environment '{DungeonEnvironment}'. It stays Reactivable and is not retried.";
+            return EncounterReactivationOutcome.InvalidComposition;
+        }
+
+        // The whole planned composition has to fit the Spawn Population Budget.
+        EncounterReactivationContext planned = EncounterReactivationRules.BuildContext(playersInZone, availableCapacity, _reactivationAssignments.Count, phaseAllowsGeneration);
+        if (_encounterRegistry.EvaluateReactivation(id, planned) != EncounterReactivationBlock.None)
+        {
+            return EncounterReactivationOutcome.Blocked;
+        }
+
+        int firstSpawnedIndex = _spawnedEnemies.Count;
+        _reactivationMemberIndices.Clear();
+        foreach (EncounterSpawnAssignment<NetworkPrefabRef> assignment in _reactivationAssignments)
+        {
+            if (!EncounterMemberKeyCodec.TryCompose(cycle, assignment.MemberKey, out uint memberKey))
+            {
+                continue;
+            }
+
+            if ((Test_ReactivationSpawnLimit < 0 || _reactivationMemberIndices.Count < Test_ReactivationSpawnLimit) &&
+                SpawnSelectedEnemy(
+                    _runner,
+                    room.SpawnPoints[assignment.SpawnPointIndex],
+                    Spawning.EnemyPopulationOrigin.Bootstrap,
+                    disableLoot: false,
+                    assignment.Candidate,
+                    id.Value,
+                    memberKey,
+                    out _))
+            {
+                _reactivationMemberIndices.Add(assignment.MemberKey);
+            }
+        }
+
+        int spawned = _reactivationMemberIndices.Count;
+        int plannedCount = _reactivationAssignments.Count;
+        if (spawned == 0)
+        {
+            detail = $"Cycle {cycle}: none of the {plannedCount} planned enemies could be spawned. It stays Reactivable and is retried after a backoff.";
+            return EncounterReactivationOutcome.SpawnFailed;
+        }
+
+        // A composition below the room's MinEnemies is not an Encounter the room is authored for: no partial activation under it.
+        if (spawned < room.Composition.MinEnemies)
+        {
+            DespawnEnemiesFrom(firstSpawnedIndex);
+            detail = $"Cycle {cycle}: only {spawned} of {plannedCount} planned enemies could be spawned, below the room's MinEnemies ({room.Composition.MinEnemies}); " +
+                     "they were despawned. It stays Reactivable, no reactivation is consumed, and it is retried after a backoff.";
+            return EncounterReactivationOutcome.SpawnFailed;
+        }
+
+        Test_BeforeReactivationCommit?.Invoke();
+        if (!_encounterRegistry.TryReactivate(id, planned, _reactivationMemberIndices))
+        {
+            DespawnEnemiesFrom(firstSpawnedIndex);
+            detail = $"Cycle {cycle}: the {spawned} spawned enemies were despawned because the registry refused the reactivation. It stays Reactivable and is not retried.";
+            return EncounterReactivationOutcome.ActivationRejected;
+        }
+
+        detail = spawned == plannedCount
+            ? $"Cycle {cycle}: {spawned} enemies spawned."
+            : $"Cycle {cycle}: only {spawned} of {plannedCount} planned enemies could be spawned; the room is Active with those.";
+        return EncounterReactivationOutcome.Reactivated;
+    }
+
+    /// <summary>
+    /// Measures where the raiding players are, once, for a reactivation pass. Must be called before
+    /// <see cref="TryReactivateEncounterRoom"/> (the registry does it once per pass, only when a room is eligible).
+    /// </summary>
+    internal void RefreshEncounterPresence() => FillPlayerPresence(_encounterPresenceBuffer);
+
+    private void FillPlayerPresence(List<EncounterPlayerPresence> buffer)
+    {
+        buffer.Clear();
+        foreach (NetworkObject avatar in _spawnedAvatars.Values)
+        {
+            if (avatar == null || !avatar.IsValid)
+            {
+                continue;
+            }
+
+            // Dead avatars and participants that already left the Raid (Extracted, Defeated, Aborted: an extracted avatar is rebound
+            // after a Host Migration) are not players to protect. Without a resolvable participant the avatar counts.
+            bool isPresent = (!avatar.TryGetBehaviour(out CharacterBase character) || character.IsAlive) &&
+                             (!avatar.TryGetBehaviour(out RaidAvatarParticipantLink link) ||
+                              !link.TryResolveParticipant(out NetworkRaidParticipant participant) ||
+                              participant.State == RaidParticipantState.Raiding);
+            buffer.Add(new EncounterPlayerPresence(avatar.transform.position, isPresent));
+        }
+    }
+
+    /// <summary>Despawns the enemies this manager spawned from <paramref name="firstIndex"/> on and forgets them.</summary>
+    private void DespawnEnemiesFrom(int firstIndex)
+    {
+        for (int i = _spawnedEnemies.Count - 1; i >= firstIndex; i--)
+        {
+            NetworkObject enemy = _spawnedEnemies[i];
+            _spawnedEnemies.RemoveAt(i);
+            if (enemy != null && enemy.IsValid)
+            {
+                _runner.Despawn(enemy);
+            }
+        }
+    }
+
+    /// <summary>
     /// Configures spawn points and groups using the scene's spatial configuration.
     /// </summary>
     public void ConfigureForScene(NetworkSpawnSceneConfiguration config)
@@ -1011,6 +1327,26 @@ public sealed class NetworkSpawnManager : NetworkRunnerCallbacksAdapter
             }
         }
 
+        if (config.EncounterRooms != null)
+        {
+            foreach (EncounterRoom room in config.EncounterRooms)
+            {
+                if (room == null)
+                {
+                    continue;
+                }
+
+                foreach (Transform sp in room.SpawnPoints)
+                {
+                    if (sp != null && sp.gameObject.scene != config.gameObject.scene)
+                    {
+                        Debug.LogError($"[NetworkSpawnManager] Encounter room '{room.name}' spawn point '{sp.name}' does not belong to scene '{config.gameObject.scene.name}'. Spawning aborted.", room);
+                        return;
+                    }
+                }
+            }
+        }
+
         _sceneSpawnPointConfiguration = config;
         _spawnPointLookup.Clear();
         _playerSpawnAreas = config.PlayerSpawnAreas;
@@ -1026,7 +1362,11 @@ public sealed class NetworkSpawnManager : NetworkRunnerCallbacksAdapter
                 {
                     if (!_spawnPointLookup.ContainsKey(definition.Group))
                     {
-                        _spawnPointLookup.Add(definition.Group, definition.SpawnPoints);
+                        // Markers owned by an Encounter room are spawned only by that room (TASK-330 hybrid).
+                        Transform[] groupPoints = definition.Group == SpawnGroupType.Enemies
+                            ? EncounterMarkerOwnership.ExcludeOwned(definition.SpawnPoints, config.EncounterRooms)
+                            : definition.SpawnPoints;
+                        _spawnPointLookup.Add(definition.Group, groupPoints);
                     }
                     if (definition.Group == SpawnGroupType.Reinforcements)
                     {
@@ -1051,6 +1391,7 @@ public sealed class NetworkSpawnManager : NetworkRunnerCallbacksAdapter
             }
         }
         Debug.Log("[NetworkSpawnManager] Scene configuration applied successfully.");
+        TryBindEncounterRooms();
     }
 
     public override void OnSceneLoadStart(NetworkRunner runner)
@@ -1065,6 +1406,12 @@ public sealed class NetworkSpawnManager : NetworkRunnerCallbacksAdapter
         _lootSpawnState.Clear();
         _breakableSpawnState.Clear();
         _usedEnemySpawnPoints.Clear();
+
+        // Encounter state never carries over to another scene (TASK-330).
+        if (_encounterRegistry != null)
+        {
+            _encounterRegistry.ResetForSceneChange();
+        }
 
         // Increment scene load generation to build a unique load identity
         _currentSceneLoadGeneration++;
@@ -1214,6 +1561,11 @@ public sealed class NetworkSpawnManager : NetworkRunnerCallbacksAdapter
             _spawnPointLookup.Clear();
             _playerSpawnAreas = null;
             _sceneSpawnPointConfiguration = null;
+            if (_encounterRegistry != null)
+            {
+                _encounterRegistry.DiscardUnadoptedRestore("the restored scene does not require spawn points, so it has no Encounter rooms");
+            }
+
             Debug.Log($"[NetworkSpawnManager] Scene '{runnerScene.name}' loaded. Scene does not require configured spawn points.");
         }
         else
@@ -1338,7 +1690,10 @@ public sealed class NetworkSpawnManager : NetworkRunnerCallbacksAdapter
                 {
                     case InitialSpawnGroupPolicy.SpawnKind.Enemies:
                         int remainingBudget = group.ThreatBudget > 0 ? group.ThreatBudget : int.MaxValue;
-                        for (int index = 0; index < group.Amount; index++)
+                        int groupAmount = _spawnPointLookup.TryGetValue(group.Group, out Transform[] groupPoints) && group.SpawnPoints != null
+                            ? EncounterMarkerOwnership.EffectiveGroupAmount(group.Amount, group.SpawnPoints.Length, groupPoints.Length)
+                            : group.Amount;
+                        for (int index = 0; index < groupAmount; index++)
                         {
                             if (remainingBudget <= 0)
                             {
@@ -1385,6 +1740,12 @@ public sealed class NetworkSpawnManager : NetworkRunnerCallbacksAdapter
                             this);
                         break;
                 }
+            }
+
+            if (!TrySpawnEncounterRooms(out failure))
+            {
+                _initialRaidBootstrapState = InitialRaidBootstrapState.Failed;
+                return false;
             }
 
             _initialRaidBootstrapState = InitialRaidBootstrapState.Completed;
@@ -4041,6 +4402,11 @@ public sealed class NetworkSpawnManager : NetworkRunnerCallbacksAdapter
         _runner.GetComponent<ExtractionSanctuaryAssignmentService>()?.ResetForRaidClosure();
         ReinforcementRegistry.ResetForRaidClosure();
         PopulationTracker.ResetForRaidClosure();
+        if (_encounterRegistry != null)
+        {
+            _encounterRegistry.ResetForRaidClosure();
+        }
+
         _cleanupBuffer.Clear();
         _resultsWorldCleanupFailureCount = failureCount;
 
@@ -4069,6 +4435,38 @@ public sealed class NetworkSpawnManager : NetworkRunnerCallbacksAdapter
         {
             Debug.Log($"[NetworkSpawnManager] {log}");
         }
+    }
+
+    /// <summary>
+    /// After a Host Migration restore: compares the restored Encounter state with the restored enemies (which keep their
+    /// EncounterId and member key although their NetworkIds changed) and logs every discrepancy. The registry stays
+    /// authoritative; see <see cref="EncounterRegistry.Reconcile"/>.
+    /// </summary>
+    public void ReconcileEncounterRegistry(IReadOnlyCollection<NetworkObject> restoredObjects)
+    {
+        if (restoredObjects == null)
+            return;
+
+        var observations = new List<EncounterMemberObservation>();
+        foreach (var obj in restoredObjects)
+        {
+            if (obj != null && obj.IsValid && obj.TryGetBehaviour(out EnemyCharacter enemy) && enemy.EncounterIdValue > 0)
+            {
+                observations.Add(new EncounterMemberObservation(enemy.EncounterIdValue, enemy.EncounterMemberKey, enemy.IsAlive));
+            }
+        }
+
+        if (_encounterRegistry == null)
+        {
+            if (observations.Count > 0)
+            {
+                Debug.LogWarning($"[NetworkSpawnManager] {observations.Count} restored enemies belong to an Encounter but the restored match controller has no {nameof(EncounterRegistry)}.");
+            }
+
+            return;
+        }
+
+        _encounterRegistry.Reconcile(observations);
     }
 
     private bool IsRetainedResultsObject(NetworkObject networkObject)
@@ -4125,15 +4523,8 @@ public sealed class NetworkSpawnManager : NetworkRunnerCallbacksAdapter
         return SpawnEnemyAtTransform(runner, spawnPoint, origin, disableLoot, int.MaxValue, out _);
     }
 
-    private bool SpawnEnemyAtTransform(
-        NetworkRunner runner,
-        Transform spawnPoint,
-        Spawning.EnemyPopulationOrigin origin,
-        bool disableLoot,
-        int remainingThreatBudget,
-        out int spawnedThreatCost)
+    private bool TryEnsureEnemyCandidates()
     {
-        spawnedThreatCost = 0;
         if (_enemyPrefabs == null || _enemyPrefabs.Length <= 0)
         {
             Debug.LogError("Cannot spawn enemy: Enemy prefab reference is missing.");
@@ -4143,6 +4534,23 @@ public sealed class NetworkSpawnManager : NetworkRunnerCallbacksAdapter
         if (_enemyCandidates == null || _enemyCandidates.Length != _enemyPrefabs.Length)
         {
             RefreshEnemyCandidates();
+        }
+
+        return true;
+    }
+
+    private bool SpawnEnemyAtTransform(
+        NetworkRunner runner,
+        Transform spawnPoint,
+        Spawning.EnemyPopulationOrigin origin,
+        bool disableLoot,
+        int remainingThreatBudget,
+        out int spawnedThreatCost)
+    {
+        spawnedThreatCost = 0;
+        if (!TryEnsureEnemyCandidates())
+        {
+            return false;
         }
 
         if (!Spawning.WeightedEnemySelector.TrySelect(
@@ -4156,6 +4564,114 @@ public sealed class NetworkSpawnManager : NetworkRunnerCallbacksAdapter
             return false;
         }
 
+        return SpawnSelectedEnemy(runner, spawnPoint, origin, disableLoot, selectedCandidate, 0, 0u, out spawnedThreatCost);
+    }
+
+    /// <summary>
+    /// Initial Encounter spawn of every authored room: each room plans its own composition with a per-room
+    /// deterministic seed and spawns every planned enemy at a distinct room spawn point. NoEncounter spawns nothing;
+    /// an Invalid composition is reported and skipped without failing the raid.
+    /// </summary>
+    private bool TrySpawnEncounterRooms(out string failure)
+    {
+        failure = null;
+        IReadOnlyList<EncounterRoom> rooms = _sceneSpawnPointConfiguration != null ? _sceneSpawnPointConfiguration.EncounterRooms : null;
+        if (rooms == null || rooms.Count == 0)
+        {
+            return true;
+        }
+
+        if (!TryEnsureEnemyCandidates())
+        {
+            failure = "Encounter bootstrap requires enemy prefabs.";
+            return false;
+        }
+
+        if (!EnsureLootSessionSeed(_runner))
+        {
+            failure = "Encounter bootstrap requires the authoritative session seed.";
+            return false;
+        }
+
+        // Rooms spawn enemies bound to a registry entry. Without a bound registry their deaths could never resolve them.
+        if (_encounterRegistry == null || !_encounterRegistry.IsConfigured)
+        {
+            failure = $"Encounter bootstrap requires the {nameof(EncounterRegistry)} on the match controller to hold the scene's Encounter rooms.";
+            return false;
+        }
+
+        var memberKeys = new List<uint>();
+        var assignments = new List<EncounterSpawnAssignment<NetworkPrefabRef>>();
+        foreach (EncounterRoom room in rooms)
+        {
+            if (room == null)
+            {
+                continue;
+            }
+
+            EncounterPlanResult plan = EncounterBootstrapPlanner.Plan(
+                _enemyCandidates,
+                DungeonEnvironment,
+                room.Composition,
+                room.SpawnPoints.Count,
+                _lootSessionSeed,
+                _currentSceneLoadGeneration,
+                room.Id,
+                assignments);
+
+            if (plan == EncounterPlanResult.Invalid)
+            {
+                Debug.LogWarning($"[NetworkSpawnManager] Encounter room '{room.name}' ({room.Id}) has no valid composition for environment '{DungeonEnvironment}'. It spawns nothing.", room);
+                continue;
+            }
+
+            if (plan == EncounterPlanResult.NoEncounter)
+            {
+                continue;
+            }
+
+            memberKeys.Clear();
+            foreach (EncounterSpawnAssignment<NetworkPrefabRef> assignment in assignments)
+            {
+                Transform spawnPoint = room.SpawnPoints[assignment.SpawnPointIndex];
+                if (!SpawnSelectedEnemy(
+                        _runner,
+                        spawnPoint,
+                        Spawning.EnemyPopulationOrigin.Bootstrap,
+                        disableLoot: false,
+                        assignment.Candidate,
+                        room.Id.Value,
+                        assignment.MemberKey,
+                        out _))
+                {
+                    failure = $"Enemy bootstrap failed for encounter room '{room.name}' ({room.Id}).";
+                    return false;
+                }
+
+                memberKeys.Add(assignment.MemberKey);
+            }
+
+            if (!TryActivateEncounterRoom(room.Id, memberKeys, out string activationFailure))
+            {
+                failure = $"Encounter room '{room.name}' ({room.Id}) spawned its enemies but could not be activated. {activationFailure}";
+                return false;
+            }
+        }
+
+        return true;
+    }
+
+    private bool SpawnSelectedEnemy(
+        NetworkRunner runner,
+        Transform spawnPoint,
+        Spawning.EnemyPopulationOrigin origin,
+        bool disableLoot,
+        Spawning.EnemySpawnCandidate<NetworkPrefabRef> selectedCandidate,
+        int encounterId,
+        uint encounterMemberKey,
+        out int spawnedThreatCost)
+    {
+        spawnedThreatCost = 0;
         if (!EnsureLootSessionSeed(runner))
         {
             Debug.LogError(
@@ -4214,6 +4730,11 @@ public sealed class NetworkSpawnManager : NetworkRunnerCallbacksAdapter
                     if (instance.TryGetBehaviour(out EnemyCharacter character))
                     {
                         character.PopulationOrigin = origin;
+                        if (encounterId > 0)
+                        {
+                            character.EncounterIdValue = encounterId;
+                            character.EncounterMemberKey = encounterMemberKey;
+                        }
                     }
 
                     if (instance.TryGetBehaviour(out NetworkLootContainer container))
@@ -5456,6 +5977,7 @@ public sealed class NetworkSpawnManager : NetworkRunnerCallbacksAdapter
             _spawnPointLookup.Clear();
             _playerSpawnAreas = null;
             _matchController = null;
+            _encounterRegistry = null;
             _runner = null;
             _sceneSpawnPointConfiguration = null;
             _currentSceneLoadGeneration = 0;

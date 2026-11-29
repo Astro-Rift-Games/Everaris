@@ -13,6 +13,17 @@ public class EnemyCharacter : CharacterBase, IAbilityEnemyTarget
     [Networked]
     public EnemyPopulationOrigin PopulationOrigin { get; set; }
 
+    /// <summary>Owning Encounter (EncounterId value), 0 when the enemy belongs to none. Set before spawn, stable across Host Migration.</summary>
+    [Networked]
+    public int EncounterIdValue { get; set; }
+
+    /// <summary>
+    /// Identity of this enemy inside its Encounter cycle (unique per cycle, 0 = none). Never derive it from
+    /// <c>Object.Id</c>: NetworkIds change on Host Migration.
+    /// </summary>
+    [Networked]
+    public uint EncounterMemberKey { get; set; }
+
     [Header("Creature Classification")]
     [SerializeField]
     private CreatureTier _creatureTier = CreatureTier.Ordinary;
@@ -131,7 +142,16 @@ public class EnemyCharacter : CharacterBase, IAbilityEnemyTarget
     /// </summary>
     protected override void HandleDeath()
     {
-        if (!HasStateAuthority || !_deathDependenciesValid)
+        if (!HasStateAuthority)
+        {
+            return;
+        }
+
+        // Any death on State Authority is a valid elimination of its Encounter (TASK-330 L8). It is reported before the
+        // dependency guard so that a dependency problem cannot keep the Encounter from resolving.
+        NotifyEncounterOfDeath();
+
+        if (!_deathDependenciesValid)
         {
             return;
         }
@@ -180,6 +200,31 @@ public class EnemyCharacter : CharacterBase, IAbilityEnemyTarget
             {
                 spawnManager.PopulationTracker.Unregister(Object.Id.Raw);
             }
+        }
+    }
+
+    private void NotifyEncounterOfDeath()
+    {
+        switch (EncounterDeathRouting.Resolve(EncounterIdValue, EncounterMemberKey, out EncounterId encounterId))
+        {
+            case EncounterDeathRoute.Notify:
+                var spawnManager = Runner.GetComponent<NetworkSpawnManager>();
+                EncounterRegistry registry = spawnManager != null ? spawnManager.EncounterRegistry : null;
+                if (registry == null)
+                {
+                    Debug.LogError(
+                        $"{nameof(EncounterRegistry)} is not available; the death of an enemy of {encounterId} (member {EncounterMemberKey}) cannot resolve it.",
+                        this);
+                    return;
+                }
+
+                registry.NotifyMemberDeath(encounterId, EncounterMemberKey);
+                return;
+            case EncounterDeathRoute.InvalidMember:
+                Debug.LogError(
+                    $"Enemy of Encounter#{EncounterIdValue} has no member key; its death cannot be registered.",
+                    this);
+                return;
         }
     }
 
