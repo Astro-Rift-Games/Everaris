@@ -35,12 +35,24 @@ public sealed class CollapseHazardDirector : NetworkBehaviour, ICollapseRiftActi
     [Networked] public int NextWaveTick { get; set; }
     [Networked] public NetworkBool IsClosed { get; set; }
 
+    // TASK-338: harmful Collapse rockfalls (State-Authority written; presentation and tests read via TryGetRockfallState).
+    [Networked, Capacity(CollapseRockfallRules.MaxRockfalls)]
+    public NetworkArray<CollapseRockfallNetState> Rockfalls => default;
+
+    [Networked] public int RockfallSequence { get; set; }
+
     private readonly List<CollapseRiftPlacement> _floorPlacements = new();
     private readonly List<CollapseRiftPlacement> _wallPlacements = new();
     private readonly List<Vector2> _floorPositions = new();
     private readonly List<CollapseRiftNetState> _waveStatesScratch = new();
     private readonly List<int> _waveSelectedIndices = new();
     private readonly List<EntityId> _processedTargets = new();
+    private readonly List<Vector2> _walkableFloorPositions = new();
+    private readonly List<Vector2> _rockfallWallAnchors = new();
+    private readonly List<CollapseRockfallNetState> _rockfallActiveScratch = new();
+    private readonly List<CollapseRockfallPlayer> _rockfallPlayers = new();
+    private readonly List<CollapseRockfallSelection> _rockfallSelected = new();
+    private readonly List<int> _rockfallPlayerOrder = new();
     private readonly EnvironmentalKnockbackProtectionTracker _envKnockbackProtection = new();
 
     private NetworkSpawnManager _spawnManager;
@@ -50,6 +62,8 @@ public sealed class CollapseHazardDirector : NetworkBehaviour, ICollapseRiftActi
     private ContactFilter2D _contactFilter;
     private ICollapseSurfaceGrid _customGrid;
     private IReadOnlyList<CollapseRiftPlacement> _customFloorPlacements;
+    private IReadOnlyList<CollapseRiftPlacement> _customWallPlacements;
+    private ICollapseRockfallPlayerPositionSource _rockfallPlayerSource;
     private string _generatedRaidId = string.Empty;
     private bool _placementsBuilt;
     private bool _isSpawned;
@@ -67,11 +81,15 @@ public sealed class CollapseHazardDirector : NetworkBehaviour, ICollapseRiftActi
         IReadOnlyList<CollapseRiftPlacement> customFloorPlacements = null,
         ICollapseSurfaceGrid customGrid = null,
         DungeonPressureController pressureController = null,
-        NetworkMatchController matchController = null)
+        NetworkMatchController matchController = null,
+        IReadOnlyList<CollapseRiftPlacement> customWallPlacements = null,
+        ICollapseRockfallPlayerPositionSource rockfallPlayerSource = null)
     {
         _config = config;
         _damageResolver = damageResolver;
         _customFloorPlacements = customFloorPlacements;
+        _customWallPlacements = customWallPlacements;
+        _rockfallPlayerSource = rockfallPlayerSource;
         _customGrid = customGrid;
         if (pressureController != null) _pressureController = pressureController;
         if (matchController != null) _matchController = matchController;
@@ -107,6 +125,11 @@ public sealed class CollapseHazardDirector : NetworkBehaviour, ICollapseRiftActi
             LastAppliedPhase = DungeonPressurePhase.Normal;
             FloorRiftCount = 0;
             PlacementSeed = 0;
+            RockfallSequence = 0;
+            for (int i = 0; i < CollapseRockfallRules.MaxRockfalls; i++)
+            {
+                Rockfalls.Set(i, default);
+            }
             _envKnockbackProtection.Clear();
         }
 
@@ -143,6 +166,25 @@ public sealed class CollapseHazardDirector : NetworkBehaviour, ICollapseRiftActi
         try
         {
             state = FloorRifts[index];
+            return true;
+        }
+        catch (InvalidOperationException)
+        {
+            return false;
+        }
+    }
+
+    public bool TryGetRockfallState(int slot, out CollapseRockfallNetState state)
+    {
+        state = default;
+        if (!HasReadableState || slot < 0 || slot >= CollapseRockfallRules.MaxRockfalls)
+        {
+            return false;
+        }
+
+        try
+        {
+            state = Rockfalls[slot];
             return true;
         }
         catch (InvalidOperationException)
@@ -257,6 +299,9 @@ public sealed class CollapseHazardDirector : NetworkBehaviour, ICollapseRiftActi
 
             FloorRifts.Set(i, state);
         }
+
+        // 5. Step rockfall slots: Warning presence, single impact, linger end (TASK-338)
+        StepRockfalls(currentTick);
     }
 
     /// <summary>
@@ -343,6 +388,7 @@ public sealed class CollapseHazardDirector : NetworkBehaviour, ICollapseRiftActi
         int count = Mathf.Min(FloorRiftCount, _floorPositions.Count);
         int inFlightEruptions = 0;
         int cancelledTelegraphs = 0;
+        int cancelledRockfalls = 0;
 
         for (int i = 0; i < count; i++)
         {
@@ -367,7 +413,21 @@ public sealed class CollapseHazardDirector : NetworkBehaviour, ICollapseRiftActi
             FloorRifts.Set(i, state);
         }
 
-        Debug.Log($"[CollapseHazardDirector] Absolute closure applied at tick {currentTick}. InFlightEruptionsPreserved={inFlightEruptions}, TelegraphsCancelled={cancelledTelegraphs}.");
+        // Doc 20 §11 (TASK-338): pending rockfall warnings are cancelled without damage; landed impacts linger harmlessly.
+        for (int i = 0; i < CollapseRockfallRules.MaxRockfalls; i++)
+        {
+            CollapseRockfallNetState rockfall = Rockfalls[i];
+            if (rockfall.Stage != CollapseRockfallStage.Warning)
+            {
+                continue;
+            }
+
+            CollapseRockfallRules.ApplyAbsoluteClosure(ref rockfall);
+            Rockfalls.Set(i, rockfall);
+            cancelledRockfalls++;
+        }
+
+        Debug.Log($"[CollapseHazardDirector] Absolute closure applied at tick {currentTick}. InFlightEruptionsPreserved={inFlightEruptions}, TelegraphsCancelled={cancelledTelegraphs}, RockfallsCancelled={cancelledRockfalls}.");
     }
 
     private void StepGlobalWaveScheduler(int currentTick, float dt)
@@ -442,6 +502,168 @@ public sealed class CollapseHazardDirector : NetworkBehaviour, ICollapseRiftActi
         }
 
         Debug.Log($"[CollapseHazardDirector] Global rupture wave #{WaveSequence} activated {activatedCount}/{count} rifts.");
+
+        SpawnWaveRockfalls(currentTick, dt, count);
+    }
+
+    /// <summary>
+    /// TASK-338: places harmful rockfalls for this wave (Collapse only, never after closure). Runs right after the rift
+    /// telegraphs so freshly telegraphing rifts count for the spacing rule (Doc 20 §4).
+    /// </summary>
+    private void SpawnWaveRockfalls(int currentTick, float dt, int riftCount)
+    {
+        if (IsClosed ||
+            _config.RockfallsPerWave <= 0 ||
+            !CollapseRockfallRules.AreRockfallsEnabled(LastAppliedPhase))
+        {
+            return;
+        }
+
+        int freeSlots = 0;
+        _rockfallActiveScratch.Clear();
+        for (int i = 0; i < CollapseRockfallRules.MaxRockfalls; i++)
+        {
+            CollapseRockfallNetState slotState = Rockfalls[i];
+            _rockfallActiveScratch.Add(slotState);
+            if (!slotState.IsActive)
+            {
+                freeSlots++;
+            }
+        }
+
+        int requested = Mathf.Min(_config.RockfallsPerWave, freeSlots);
+        if (requested <= 0)
+        {
+            return;
+        }
+
+        _rockfallWallAnchors.Clear();
+        for (int i = 0; i < _wallPlacements.Count; i++)
+        {
+            _rockfallWallAnchors.Add(_wallPlacements[i].WorldPosition);
+        }
+
+        // Refill after rift activation so Telegraph rifts started this tick are seen as active.
+        _waveStatesScratch.Clear();
+        for (int i = 0; i < riftCount; i++)
+        {
+            _waveStatesScratch.Add(FloorRifts[i]);
+        }
+
+        _rockfallPlayers.Clear();
+        _rockfallPlayerSource ??= new RaidAvatarCollapseRockfallPlayerSource(Runner);
+        _rockfallPlayerSource.CollectPlayers(_rockfallPlayers);
+
+        var settings = new CollapseRockfallSelectionSettings(
+            PlacementSeed,
+            WaveSequence,
+            requested,
+            _config.RockfallWallSourceWeight,
+            _config.RockfallWallLandingOffset,
+            _config.RockfallPlayerScatterRadius,
+            _config.MinRockfallSpacing);
+
+        CollapseRockfallRules.SelectRockfallPositions(
+            settings,
+            _rockfallWallAnchors,
+            _walkableFloorPositions,
+            _rockfallPlayers,
+            _rockfallActiveScratch,
+            _waveStatesScratch,
+            _floorPositions,
+            _rockfallSelected,
+            _rockfallPlayerOrder);
+
+        int warningTicks = SecondsToTicks(_config.RockfallWarningSeconds, dt);
+        int lingerTicks = SecondsToTicks(_config.RockfallImpactLingerSeconds, dt);
+        int spawned = 0;
+        int wallCount = 0;
+        int slot = 0;
+
+        for (int s = 0; s < _rockfallSelected.Count; s++)
+        {
+            while (slot < CollapseRockfallRules.MaxRockfalls && Rockfalls[slot].IsActive)
+            {
+                slot++;
+            }
+
+            if (slot >= CollapseRockfallRules.MaxRockfalls)
+            {
+                break;
+            }
+
+            CollapseRockfallSelection selection = _rockfallSelected[s];
+            CollapseRockfallNetState state = default;
+            if (!CollapseRockfallRules.TryStart(
+                    ref state, RockfallSequence + 1, selection.Source, selection.Position, currentTick, warningTicks, lingerTicks, IsClosed))
+            {
+                continue;
+            }
+
+            RockfallSequence++;
+            Rockfalls.Set(slot, state);
+            spawned++;
+            if (selection.Source == CollapseRockfallSource.Wall)
+            {
+                wallCount++;
+            }
+            slot++;
+        }
+
+        Debug.Log($"[CollapseHazardDirector] Global rupture wave #{WaveSequence} spawned {spawned}/{requested} rockfalls (wall={wallCount}, player={spawned - wallCount}).");
+    }
+
+    /// <summary>
+    /// TASK-338 per-tick rockfall lifecycle: reports pre-damage hazard presence while Warning (Doc 19 §8),
+    /// resolves the single damage-only impact, and retires lingering impacts.
+    /// </summary>
+    private void StepRockfalls(int currentTick)
+    {
+        for (int i = 0; i < CollapseRockfallRules.MaxRockfalls; i++)
+        {
+            CollapseRockfallNetState state = Rockfalls[i];
+            if (!state.IsActive)
+            {
+                continue;
+            }
+
+            if (IsClosed)
+            {
+                CollapseRockfallRules.ApplyAbsoluteClosure(ref state);
+            }
+
+            CollapseRockfallRules.Step(ref state, currentTick, out bool enteredImpact);
+
+            if (enteredImpact)
+            {
+                EntityId hazardId = CollapseHazardIdUtility.ForRockfall(Object != null ? Object.Id.Raw : 1u, i);
+                ReportHazardPresenceAt(state.Position, _config.RockfallRadius, hazardId);
+                ResolveRockfallImpact(state.Position, hazardId, currentTick);
+            }
+            else if (state.Stage == CollapseRockfallStage.Warning)
+            {
+                ReportHazardPresenceAt(
+                    state.Position,
+                    _config.RockfallRadius,
+                    CollapseHazardIdUtility.ForRockfall(Object != null ? Object.Id.Raw : 1u, i));
+            }
+
+            Rockfalls.Set(i, state);
+        }
+    }
+
+    /// <summary>Rockfalls are damage-only (L2 "Solo daño"): no knockback force is ever requested.</summary>
+    private void ResolveRockfallImpact(Vector2 center, EntityId hazardId, int currentTick)
+    {
+        ResolveAreaDamage(
+            center,
+            _config.RockfallRadius,
+            _config.RockfallDamage,
+            _config.RockfallDamageType,
+            knockbackForceSetting: 0f,
+            protectionTicks: 0,
+            hazardId,
+            currentTick);
     }
 
     private void ScheduleNextWaveOnPhaseChange(DungeonPressurePhase newPhase, int currentTick, float dt)
@@ -497,28 +719,69 @@ public sealed class CollapseHazardDirector : NetworkBehaviour, ICollapseRiftActi
                 continue;
             }
 
-            int hitCount = OverlapTargets(_floorPositions[i], radius);
-            if (hitCount <= 0)
-            {
-                continue;
-            }
-
-            EntityId hazardId = CollapseHazardIdUtility.ForFloorRift(networkIdRaw, i);
-            for (int h = 0; h < hitCount; h++)
-            {
-                if (TryResolveTarget(_colliderBuffer[h], out _, out IDamageable damageable) &&
-                    damageable is PlayerCharacter player &&
-                    player.HazardExposureCausality != null)
-                {
-                    player.HazardExposureCausality.ReportHazardPresence(hazardId);
-                }
-            }
-
-            Array.Clear(_colliderBuffer, 0, hitCount);
+            ReportHazardPresenceAt(_floorPositions[i], radius, CollapseHazardIdUtility.ForFloorRift(networkIdRaw, i));
         }
     }
 
+    /// <summary>Reports pre-damage hazard exposure (Doc 19 §8) for every player inside the circle.</summary>
+    private void ReportHazardPresenceAt(Vector2 center, float radius, EntityId hazardId)
+    {
+        if (_registry == null || _colliderBuffer == null)
+        {
+            return;
+        }
+
+        int hitCount = OverlapTargets(center, radius);
+        if (hitCount <= 0)
+        {
+            return;
+        }
+
+        for (int h = 0; h < hitCount; h++)
+        {
+            if (TryResolveTarget(_colliderBuffer[h], out _, out IDamageable damageable) &&
+                damageable is PlayerCharacter player &&
+                player.HazardExposureCausality != null)
+            {
+                player.HazardExposureCausality.ReportHazardPresence(hazardId);
+            }
+        }
+
+        Array.Clear(_colliderBuffer, 0, hitCount);
+    }
+
     private void ResolveEruptionImpact(int riftIndex, Vector2 center, int currentTick, float dt)
+    {
+        EntityId hazardId = CollapseHazardIdUtility.ForFloorRift(Object != null ? Object.Id.Raw : 1u, riftIndex);
+        int protectionTicks = _config.EnvironmentalKnockbackProtectionSeconds > 0f
+            ? Mathf.CeilToInt(_config.EnvironmentalKnockbackProtectionSeconds / Mathf.Max(0.001f, dt))
+            : 0;
+
+        ResolveAreaDamage(
+            center,
+            _config.EruptionRadius,
+            _config.EruptionDamage,
+            _config.EruptionDamageType,
+            _config.EruptionKnockbackForce,
+            protectionTicks,
+            hazardId,
+            currentTick);
+    }
+
+    /// <summary>
+    /// Shared single-shot area damage (TASK-335 eruptions, TASK-338 rockfalls): each valid target inside the circle is
+    /// damaged once by the environment (<c>attackerId 0</c>) tagged with <paramref name="hazardId"/> for causal attribution.
+    /// Knockback is requested only when <paramref name="knockbackForce"/> &gt; 0 and the target's environmental protection allows it.
+    /// </summary>
+    private void ResolveAreaDamage(
+        Vector2 center,
+        float radius,
+        float damage,
+        DamageType damageType,
+        float knockbackForceSetting,
+        int protectionTicks,
+        EntityId hazardId,
+        int currentTick)
     {
         if (_registry == null || _colliderBuffer == null)
         {
@@ -534,16 +797,11 @@ public sealed class CollapseHazardDirector : NetworkBehaviour, ICollapseRiftActi
             }
         }
 
-        int hitCount = OverlapTargets(center, _config.EruptionRadius);
+        int hitCount = OverlapTargets(center, radius);
         if (hitCount <= 0)
         {
             return;
         }
-
-        EntityId hazardId = CollapseHazardIdUtility.ForFloorRift(Object != null ? Object.Id.Raw : 1u, riftIndex);
-        int protectionTicks = _config.EnvironmentalKnockbackProtectionSeconds > 0f
-            ? Mathf.CeilToInt(_config.EnvironmentalKnockbackProtectionSeconds / Mathf.Max(0.001f, dt))
-            : 0;
 
         for (int h = 0; h < hitCount; h++)
         {
@@ -569,17 +827,17 @@ public sealed class CollapseHazardDirector : NetworkBehaviour, ICollapseRiftActi
             Vector2 knockbackDir = CollapseHazardIdUtility.ResolveRadialKnockbackDirection(center, targetPos);
 
             float knockbackForce = 0f;
-            if (_config.EruptionKnockbackForce > 0f &&
+            if (knockbackForceSetting > 0f &&
                 _envKnockbackProtection.CanApplyEnvironmentalKnockback(targetId, currentTick, protectionTicks))
             {
-                knockbackForce = _config.EruptionKnockbackForce;
+                knockbackForce = knockbackForceSetting;
             }
 
             var request = new DamageRequest(
                 attackerId: new EntityId(0),
                 targetId: targetId,
-                amount: _config.EruptionDamage,
-                damageType: _config.EruptionDamageType,
+                amount: damage,
+                damageType: damageType,
                 direction: knockbackDir,
                 hitPoint: hitPoint,
                 simulationTick: currentTick,
@@ -587,7 +845,7 @@ public sealed class CollapseHazardDirector : NetworkBehaviour, ICollapseRiftActi
                 environmentalHazardId: hazardId);
 
             DamageResult result = _damageResolver.Resolve(in request);
-            if (knockbackForce > 0f && (result.IsApplied || _config.EruptionDamage == 0f))
+            if (knockbackForce > 0f && (result.IsApplied || damage == 0f))
             {
                 _envKnockbackProtection.RecordEnvironmentalKnockbackApplied(targetId, currentTick);
             }
@@ -647,6 +905,7 @@ public sealed class CollapseHazardDirector : NetworkBehaviour, ICollapseRiftActi
         _floorPlacements.Clear();
         _wallPlacements.Clear();
         _floorPositions.Clear();
+        _walkableFloorPositions.Clear();
 
         string raidId = ReadRaidGenerationId();
         if (!string.IsNullOrWhiteSpace(raidId))
@@ -658,6 +917,7 @@ public sealed class CollapseHazardDirector : NetworkBehaviour, ICollapseRiftActi
             ? CollapseRiftPhaseRules.ComputeDeterministicSeed(_generatedRaidId, 1337)
             : (PlacementSeed != 0 ? PlacementSeed : CollapseRiftPhaseRules.ComputeDeterministicSeed(_generatedRaidId, 1337));
 
+        ICollapseSurfaceGrid grid = _customGrid;
         if (_customFloorPlacements != null)
         {
             for (int i = 0; i < _customFloorPlacements.Count && i < MaxFloorRifts; i++)
@@ -667,8 +927,7 @@ public sealed class CollapseHazardDirector : NetworkBehaviour, ICollapseRiftActi
         }
         else if (_config != null && _config.RiftConfig != null)
         {
-            ICollapseSurfaceGrid grid = _customGrid ?? TilemapCollapseSurfaceGrid.BuildFromTilemaps(
-                FindObjectsByType<Tilemap>());
+            grid ??= TilemapCollapseSurfaceGrid.BuildFromTilemaps(FindObjectsByType<Tilemap>());
 
             List<Vector2> floorExclusions = CollectSortedFloorExclusions();
             List<Vector2> wallExclusions = CollectSortedWallExclusions();
@@ -688,10 +947,21 @@ public sealed class CollapseHazardDirector : NetworkBehaviour, ICollapseRiftActi
             }
         }
 
+        if (_customWallPlacements != null)
+        {
+            _wallPlacements.Clear();
+            for (int i = 0; i < _customWallPlacements.Count; i++)
+            {
+                _wallPlacements.Add(_customWallPlacements[i]);
+            }
+        }
+
         for (int i = 0; i < _floorPlacements.Count; i++)
         {
             _floorPositions.Add(_floorPlacements[i].WorldPosition);
         }
+
+        RebuildWalkableFloorPositions(grid);
 
         _placementsBuilt = true;
 
@@ -718,6 +988,32 @@ public sealed class CollapseHazardDirector : NetworkBehaviour, ICollapseRiftActi
 
                 LastAppliedPhase = currentPhase;
                 ScheduleNextWaveOnPhaseChange(currentPhase, currentTick, Runner.DeltaTime);
+            }
+        }
+    }
+
+    /// <summary>
+    /// Walkable floor cell centers (floor tile present, no blocking overlay) used for player-sourced rockfalls.
+    /// Built once with the placements and only when rockfalls are configured, so disabled setups pay nothing.
+    /// </summary>
+    private void RebuildWalkableFloorPositions(ICollapseSurfaceGrid grid)
+    {
+        _walkableFloorPositions.Clear();
+        if (grid == null || _config == null || _config.RockfallsPerWave <= 0)
+        {
+            return;
+        }
+
+        BoundsInt bounds = grid.CellBounds;
+        for (int y = bounds.yMin; y < bounds.yMax; y++)
+        {
+            for (int x = bounds.xMin; x < bounds.xMax; x++)
+            {
+                var cell = new Vector2Int(x, y);
+                if (grid.HasFloorTile(cell) && !grid.HasBlockingFloorOverlay(cell))
+                {
+                    _walkableFloorPositions.Add(grid.CellToWorldCenter(cell));
+                }
             }
         }
     }
