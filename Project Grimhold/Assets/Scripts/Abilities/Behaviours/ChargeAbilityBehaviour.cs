@@ -6,7 +6,8 @@ using UnityEngine;
 /// accepted. It ends at the full distance, at the first Environment obstacle, or at the first valid enemy,
 /// which it damages and pushes through the existing damage pipeline. It never passes through an enemy.
 /// The movement controller owns the displacement; this behavior only starts it, watches it and ends it.
-/// The surviving creature receives configurable Stun only after an impact that dealt effective damage
+/// A confirmed rival player is a valid enemy (never a teammate, an unaffiliated player or the caster, whatever the
+/// Friendly Fire setting; Doc 11 §14.1, Doc 15 §7.4). The surviving creature or rival receives configurable Stun only after an impact that dealt effective damage
 /// (see <see cref="ChargeStunRules"/>); a push-only or fully mitigated hit never stuns, and zero disables it.
 /// </summary>
 [DisallowMultipleComponent]
@@ -39,6 +40,7 @@ public sealed class ChargeAbilityBehaviour : AbilityExecutionBehaviour
     private IDamageResolver _damageResolver;
     private EntityRegistry _registry;
     private NetworkRunner _registryRunner;
+    private NetworkSpawnManager _spawnManager;
     private uint _lastResolvedSequence;
 
     public override bool TryPlanStart(in AbilityExecutionContext context, out AbilityExecutionPlan plan)
@@ -123,7 +125,11 @@ public sealed class ChargeAbilityBehaviour : AbilityExecutionBehaviour
         {
             _registry = context.Runner != null ? context.Runner.GetComponent<EntityRegistry>() : null;
             _registryRunner = context.Runner;
+            _spawnManager = null;
         }
+        // Resolved once per runner; looked up again only while still missing (never per candidate).
+        if (_spawnManager == null && context.Runner != null)
+            _spawnManager = context.Runner.GetComponent<NetworkSpawnManager>();
         return _movement != null;
     }
 
@@ -144,7 +150,7 @@ public sealed class ChargeAbilityBehaviour : AbilityExecutionBehaviour
         Vector2 end = _collider.transform.TransformPoint(_collider.offset);
         int hitCount = Physics2D.BoxCast(end - step, _collider.bounds.size, 0f, step / length, filter, _hits, length);
 
-        EntityId casterId = context.Character.Id;
+        PlayerCharacter caster = context.Character;
         int candidateCount = 0;
         for (int i = 0; i < hitCount; i++)
         {
@@ -152,7 +158,7 @@ public sealed class ChargeAbilityBehaviour : AbilityExecutionBehaviour
             if (collider == null || !_registry.TryGetEntityId(collider, out EntityId id) ||
                 !_registry.IsDamageCollider(id, collider) ||
                 !_registry.TryGetDamageable(id, out IDamageable damageable) ||
-                !AbilityTargetPredicate.IsValidEnemy(casterId, damageable)) continue;
+                !AbilityTargetPredicate.IsValidEnemy(caster, damageable, _spawnManager)) continue;
             _candidates[candidateCount] = new ChargeHitCandidate(id, _hits[i].distance, i);
             _candidateDamageables[candidateCount] = damageable;
             candidateCount++;
@@ -172,7 +178,17 @@ public sealed class ChargeAbilityBehaviour : AbilityExecutionBehaviour
             return;
         if (target is Component targetComponent && target is ICharacter character &&
             ChargeStunRules.ShouldApplyStun(_stunSeconds, impact, character.IsAlive))
-            targetComponent.GetComponent<EnemyStunNetworkEffect>()?.TryApply(_stunSeconds);
+            TryApplyStun(targetComponent);
+    }
+
+    /// <summary>
+    /// Players receive the authoritative player Stun (which itself refuses a Downed, protected or defeated owner);
+    /// creatures receive the creature Stun.
+    /// </summary>
+    private void TryApplyStun(Component target)
+    {
+        if (target is PlayerCharacter) target.GetComponent<PlayerStunNetworkEffect>()?.TryApply(_stunSeconds);
+        else target.GetComponent<EnemyStunNetworkEffect>()?.TryApply(_stunSeconds);
     }
 
 #if UNITY_EDITOR

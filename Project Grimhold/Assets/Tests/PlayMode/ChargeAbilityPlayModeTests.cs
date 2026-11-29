@@ -233,10 +233,10 @@ namespace Tests.PlayMode.Abilities
         }
 
         [UnityTest]
-        public IEnumerator Charge_NonEnemyCollider_DoesNotStopIt()
+        public IEnumerator Charge_UnaffiliatedPlayerCollider_DoesNotStopIt()
         {
             yield return Begin(distance: 4f, speed: 12f);
-            // Another player avatar on the target layer is not a valid enemy.
+            // A player with no confirmed affiliation is never a valid enemy (fail-closed).
             NetworkObject spawnedAvatar = _runner.Spawn(LoadPrefab(PlayerPrefabGuid), new Vector3(2f, 0f, 0f), Quaternion.identity, inputAuthority: null);
             ExtractionProgressTestAssertions.AssertRegistered(_runner, spawnedAvatar);
             Physics2D.SyncTransforms();
@@ -248,6 +248,101 @@ namespace Tests.PlayMode.Abilities
             Assert.That(Position.x, Is.GreaterThan(3f), "Only valid enemies stop the charge.");
             Assert.That(spawnedAvatar.GetComponent<PlayerStunNetworkEffect>().IsActive, Is.False,
                 "Player/party targeting is not broadened by Charge Stun.");
+        }
+
+        // ---- TASK-324: confirmed rival players are valid enemies (Doc 11 §14.1, Doc 15 §7.4) ----
+
+        [UnityTest]
+        public IEnumerator Task324_Charge_ConfirmedRival_StopsTheCasterTakesDamageIsPushedAndStunned()
+        {
+            yield return Begin(distance: 8f, speed: 8f, pvp: true);
+            var rival = SpawnRosterPlayer(PvpTestRoster.Rival, new Vector2(2f, 0f));
+            float health = rival.Health;
+            var rivalMovement = rival.GetComponent<PlayerMovementNetworkController>();
+            yield return SetAim(Vector2.right);
+
+            yield return Press();
+            yield return WaitForCompletion();
+            yield return WaitTicks();
+
+            Assert.That(Position.x, Is.LessThan(2f), "The charge stops at the first confirmed rival.");
+            Assert.That(Position.x, Is.GreaterThan(0.3f));
+            Assert.That(rival.Health, Is.EqualTo(health - Damage).Within(0.001f), "Damage is applied exactly once.");
+            Assert.That(rivalMovement.KnockbackSequence, Is.EqualTo(1), "The rival is pushed exactly once.");
+            Assert.That(rival.IsStunned, Is.True, "The surviving rival is Stunned.");
+            Assert.That(rival.GetComponent<PlayerStunNetworkEffect>().RemainingSeconds, Is.InRange(0.8f, 1f));
+            Assert.That(_endTick, Is.LessThan(_avatarDeadlineTick - 10), "The rival ends the charge before the planned duration.");
+        }
+
+        [UnityTest]
+        public IEnumerator Task324_Charge_ConfirmedRival_ZeroStunStillDamagesWithoutStunning()
+        {
+            yield return Begin(distance: 8f, speed: 8f, pvp: true);
+            SetField(_avatar.GetComponent<ChargeAbilityBehaviour>(), "_stunSeconds", 0f);
+            var rival = SpawnRosterPlayer(PvpTestRoster.Rival, new Vector2(2f, 0f));
+            float health = rival.Health;
+            yield return SetAim(Vector2.right);
+
+            yield return Press();
+            yield return WaitForCompletion();
+            yield return WaitTicks();
+
+            Assert.That(rival.Health, Is.EqualTo(health - Damage).Within(0.001f));
+            Assert.That(rival.IsStunned, Is.False, "Zero disables Stun for players too.");
+        }
+
+        [UnityTest]
+        public IEnumerator Task324_Charge_TeammateWithFriendlyFire_DoesNotStopItNorTakesDamageOrStun()
+        {
+            yield return Begin(distance: 4f, speed: 12f, pvp: true);
+            var caster = _avatar.GetComponent<PlayerCharacter>();
+            var teammate = SpawnRosterPlayer(PvpTestRoster.Teammate, new Vector2(2f, 0f));
+            EnableFriendlyFire(caster, teammate);
+            float health = teammate.Health;
+            yield return SetAim(Vector2.right);
+
+            yield return Press();
+            yield return WaitForCompletion();
+            yield return WaitTicks();
+
+            Assert.That(Position.x, Is.GreaterThan(3f), "A teammate never stops the charge, Friendly Fire or not.");
+            Assert.That(teammate.Health, Is.EqualTo(health));
+            Assert.That(teammate.GetComponent<PlayerMovementNetworkController>().KnockbackSequence, Is.Zero);
+            Assert.That(teammate.IsStunned, Is.False);
+        }
+
+        [UnityTest]
+        public IEnumerator Task324_Charge_TeammateWithoutFriendlyFire_DoesNotStopItNorTakesDamageOrStun()
+        {
+            yield return Begin(distance: 4f, speed: 12f, pvp: true);
+            var teammate = SpawnRosterPlayer(PvpTestRoster.Teammate, new Vector2(2f, 0f));
+            float health = teammate.Health;
+            yield return SetAim(Vector2.right);
+
+            yield return Press();
+            yield return WaitForCompletion();
+            yield return WaitTicks();
+
+            Assert.That(Position.x, Is.GreaterThan(3f));
+            Assert.That(teammate.Health, Is.EqualTo(health));
+            Assert.That(teammate.IsStunned, Is.False);
+        }
+
+        [UnityTest]
+        public IEnumerator Task324_Charge_DownedRival_StopsItWithoutForcingStun()
+        {
+            yield return Begin(distance: 8f, speed: 8f, pvp: true);
+            var rival = SpawnRosterPlayer(PvpTestRoster.Rival, new Vector2(2f, 0f));
+            yield return DownPlayer(rival);
+            yield return SetAim(Vector2.right);
+
+            yield return Press();
+            yield return WaitForCompletion();
+            yield return WaitTicks();
+
+            Assert.That(Position.x, Is.LessThan(2f), "A Downed rival is still a valid enemy that stops the charge (L2).");
+            Assert.That(rival.IsDowned, Is.True);
+            Assert.That(rival.IsStunned, Is.False, "A Downed player cannot receive status effects.");
         }
 
         [UnityTest]
@@ -316,25 +411,23 @@ namespace Tests.PlayMode.Abilities
                 movement.ReceiveAggroAlert(_avatar.GetComponent<PlayerCharacter>().Id, _avatar.transform);
                 combat.TrySetAttackEnabled(true);
             });
-            yield return WaitTicks();
+            // Authoritative anticipation (TASK-41 / TASK-316, EnemyCombatArchitecture): the creature winds up on the
+            // simulation clock and only releases damage when the wind-up expires; animation events no longer drive it.
+            yield return WaitUntil(() => combat.IsPreparingAttack);
             float health = _avatar.GetComponent<PlayerCharacter>().Health;
-            yield return InSimulation(() =>
-            {
-                combat.ExecutePendingDamage();
-                Assert.That(stun.TryApply(1f), Is.True);
-            });
-            for (int i = 0; i < 4; i++)
-            {
-                yield return InSimulation(() => combat.ExecutePendingDamage());
-                yield return WaitTicks();
-            }
+            Assert.That(attacks, Is.Zero, "The hit is still queued behind the wind-up.");
+            yield return InSimulation(() => Assert.That(stun.TryApply(1f), Is.True));
+            yield return WaitTicks();
+            Assert.That((bool)combat.IsPreparingAttack, Is.False, "Stun discards the wind-up of the queued hit.");
+            // Stay stunned for longer than the whole wind-up: the cancelled hit must never be released.
+            yield return WaitSimulationSeconds(combat.AnticipationDurationSeconds * 2f);
+            Assert.That(stun.IsActive, Is.True, "Fixture: the Stun must outlast the wind-up it cancelled.");
             Assert.That(attacks, Is.Zero);
             Assert.That(_avatar.GetComponent<PlayerCharacter>().Health, Is.EqualTo(health));
             Assert.That((bool)movement.IsAttacking, Is.False);
+            Assert.That((bool)combat.IsPreparingAttack, Is.False);
             yield return WaitUntil(() => !stun.IsActive);
-            yield return WaitTicks();
-            yield return InSimulation(() => combat.ExecutePendingDamage());
-            yield return WaitTicks();
+            yield return WaitUntil(() => attacks > 0, timeoutSeconds: 4f);
             Assert.That(attacks, Is.GreaterThan(0), "Expired Stun permits a fresh attack.");
         }
 
@@ -343,7 +436,9 @@ namespace Tests.PlayMode.Abilities
         private int _endTick;
         private int _avatarDeadlineTick;
 
-        private IEnumerator Begin(float distance, float speed, float damage = Damage)
+        private PvpTestRoster _roster;
+
+        private IEnumerator Begin(float distance, float speed, float damage = Damage, bool pvp = false)
         {
             var runnerObject = new GameObject("ChargeTestRunner");
             _runner = runnerObject.AddComponent<NetworkRunner>();
@@ -362,9 +457,11 @@ namespace Tests.PlayMode.Abilities
             });
             while (!start.IsCompleted) yield return null;
             Assert.That(start.Result.Ok, Is.True, start.Result.ShutdownReason.ToString());
+            _roster = pvp ? PvpTestRoster.Install(_runner) : null;
 
             Assert.That(CharacterAttributeState.TryCreate(20, 20, 20, 20, 20, 20, 0, out var attributes), Is.True);
             RaidParticipantId.TryCreate(1, out var participantId);
+            if (_roster != null) participantId = _roster.ParticipantId(PvpTestRoster.Caster);
             var participant = _runner.Spawn(LoadPrefab(ParticipantPrefabGuid),
                 onBeforeSpawned: (_, instance) => instance.GetComponent<NetworkRaidParticipant>().Initialize(
                     "ability-charge", participantId, attributes, ExperienceCurve.InitialLevel, 0, "ability-test",
@@ -398,6 +495,30 @@ namespace Tests.PlayMode.Abilities
         }
 
         private Vector2 Position => _avatar.transform.position;
+
+        private PlayerCharacter SpawnRosterPlayer(int rosterIndex, Vector3 position)
+        {
+            var player = _roster.SpawnLinkedAvatar(_runner, LoadPrefab(ParticipantPrefabGuid),
+                LoadPrefab(PlayerPrefabGuid), rosterIndex, position);
+            ExtractionProgressTestAssertions.AssertRegistered(_runner, player.Object);
+            return player;
+        }
+
+        private static void EnableFriendlyFire(params PlayerCharacter[] players)
+        {
+            foreach (var player in players) player.GetComponent<DamageResolver>().FriendlyFireEnabled = () => true;
+        }
+
+        // Lethal creature damage puts the player in Downed; the drain is frozen so it stays there.
+        private IEnumerator DownPlayer(PlayerCharacter player)
+        {
+            var attacker = SpawnEnemy(new Vector2(40f, 0f));
+            SetField(player.GetComponent<PlayerDownedStateNetworkController>(), "_downedDrainPerSecond", 0f);
+            yield return InSimulation(() => player.GetComponent<DamageResolver>().Resolve(new DamageRequest(
+                attacker.Id, player.Id, 100000f, DamageType.TrueDamage, Vector2.zero, player.transform.position, _runner.Tick)));
+            yield return WaitTicks();
+            Assert.That(player.IsDowned, Is.True, "Fixture: the rival must be Downed.");
+        }
 
         private float StepLength(float speed) => speed * _runner.DeltaTime;
 
@@ -492,6 +613,12 @@ namespace Tests.PlayMode.Abilities
         private IEnumerator WaitTicks()
         {
             int until = _runner.Tick.Raw + 3;
+            yield return WaitUntil(() => _runner.Tick.Raw >= until);
+        }
+
+        private IEnumerator WaitSimulationSeconds(float seconds)
+        {
+            int until = _runner.Tick.Raw + Mathf.CeilToInt(seconds / _runner.DeltaTime);
             yield return WaitUntil(() => _runner.Tick.Raw >= until);
         }
 
