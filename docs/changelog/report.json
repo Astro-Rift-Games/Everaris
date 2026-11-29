@@ -1,23 +1,23 @@
 {
   "schemaVersion": 1,
-  "rawCommits": 1331,
-  "canonicalEntries": 1328,
+  "rawCommits": 1334,
+  "canonicalEntries": 1331,
   "before": {
     "Documentation": 149,
     "Features": 486,
     "Tests": 51,
+    "Other Changes": 383,
     "Bug Fixes": 217,
-    "Other Changes": 380,
     "Architecture & Infrastructure": 31,
     "Refactoring": 17
   },
   "after": {
     "Documentation": 166,
-    "Features": 625,
+    "Features": 626,
     "Tests": 56,
+    "Other Changes": 188,
     "Bug Fixes": 233,
     "Maintenance": 29,
-    "Other Changes": 186,
     "Refactoring": 30,
     "Architecture & Infrastructure": 6
   },
@@ -29,25 +29,25 @@
     "Documentation": 469,
     "Tests": 854,
     "Unassigned": 56,
-    "Combat": 438,
+    "Combat": 440,
     "Abilities": 159,
     "Networking & Sessions": 382,
     "Extraction": 189,
-    "World & Visibility": 201,
-    "Art & Animation": 282,
-    "UI": 377,
-    "Inventory & Loot": 516,
-    "Persistence & Backend": 340,
-    "Audio": 44
+    "World & Visibility": 203,
+    "Art & Animation": 284,
+    "Audio": 47,
+    "UI": 378,
+    "Inventory & Loot": 517,
+    "Persistence & Backend": 340
   },
   "canonical": {
     "sections": {
       "Documentation": 166,
-      "Features": 624,
+      "Features": 625,
       "Tests": 56,
+      "Other Changes": 187,
       "Bug Fixes": 232,
       "Maintenance": 29,
-      "Other Changes": 185,
       "Refactoring": 30,
       "Architecture & Infrastructure": 6
     },
@@ -58,19 +58,829 @@
       "Documentation": 467,
       "Tests": 852,
       "Unassigned": 56,
-      "Combat": 436,
+      "Combat": 438,
       "Abilities": 157,
       "Networking & Sessions": 382,
       "Extraction": 189,
-      "World & Visibility": 199,
-      "Art & Animation": 279,
-      "UI": 376,
-      "Inventory & Loot": 516,
-      "Persistence & Backend": 340,
-      "Audio": 44
+      "World & Visibility": 201,
+      "Art & Animation": 281,
+      "Audio": 47,
+      "UI": 377,
+      "Inventory & Loot": 517,
+      "Persistence & Backend": 340
     }
   },
   "unknownEntries": [
+    {
+      "sha": "777a25ba8d1458d7c29cc9f4f1c78cf5616cb3d9",
+      "url": "https://github.com/Astro-Rift-Games/ProjectGrimhold/commit/777a25ba8d1458d7c29cc9f4f1c78cf5616cb3d9",
+      "subject": "update events on weapons + ambient fire",
+      "body": "",
+      "date": "2026-11-29T02:52:50-03:00",
+      "files": [
+        "Project Grimhold/Assets/Animations/Weapons/Directional/ArmingSword/ArmingSword_Attack_N.anim",
+        "Project Grimhold/Assets/Animations/Weapons/Directional/ArmingSword/ArmingSword_Attack_NE.anim",
+        "Project Grimhold/Assets/Animations/Weapons/Directional/ArmingSword/ArmingSword_Attack_NE_OffHand.anim",
+        "Project Grimhold/Assets/Animations/Weapons/Directional/ArmingSword/ArmingSword_Attack_NW.anim",
+        "Project Grimhold/Assets/Animations/Weapons/Directional/ArmingSword/ArmingSword_Attack_NW_OffHand.anim",
+        "Project Grimhold/Assets/Animations/Weapons/Directional/ArmingSword/ArmingSword_Attack_N_OffHand.anim",
+        "Project Grimhold/Assets/Animations/Weapons/Directional/ArmingSword/ArmingSword_Attack_S.anim",
+        "Project Grimhold/Assets/Animations/Weapons/Directional/ArmingSword/ArmingSword_Attack_SE.anim",
+        "Project Grimhold/Assets/Animations/Weapons/Directional/ArmingSword/ArmingSword_Attack_SE_OffHand.anim",
+        "Project Grimhold/Assets/Animations/Weapons/Directional/ArmingSword/ArmingSword_Attack_SW.anim",
+        "Project Grimhold/Assets/Animations/Weapons/Directional/ArmingSword/ArmingSword_Attack_SW_OffHand.anim",
+        "Project Grimhold/Assets/Animations/Weapons/Directional/ArmingSword/ArmingSword_Attack_S_OffHand.anim",
+        "Project Grimhold/Assets/Animations/Weapons/Directional/GreatHammer/GreatHammer_Attack_N.anim",
+        "Project Grimhold/Assets/Animations/Weapons/Directional/GreatHammer/GreatHammer_Attack_NE.anim",
+        "Project Grimhold/Assets/Animations/Weapons/Directional/GreatHammer/GreatHammer_Attack_NW.anim",
+        "Project Grimhold/Assets/Animations/Weapons/Directional/GreatHammer/GreatHammer_Attack_S.anim",
+        "Project Grimhold/Assets/Animations/Weapons/Directional/GreatHammer/GreatHammer_Attack_SE.anim",
+        "Project Grimhold/Assets/Animations/Weapons/Directional/GreatHammer/GreatHammer_Attack_SW.anim",
+        "Project Grimhold/Assets/Animations/Weapons/Directional/LongSword/LongSword_Attack_N.anim",
+        "Project Grimhold/Assets/Animations/Weapons/Directional/LongSword/LongSword_Attack_NE.anim",
+        "Project Grimhold/Assets/Animations/Weapons/Directional/LongSword/LongSword_Attack_NW.anim",
+        "Project Grimhold/Assets/Animations/Weapons/Directional/LongSword/LongSword_Attack_S.anim",
+        "Project Grimhold/Assets/Animations/Weapons/Directional/LongSword/LongSword_Attack_SE.anim",
+        "Project Grimhold/Assets/Animations/Weapons/Directional/LongSword/LongSword_Attack_SW.anim",
+        "Project Grimhold/Assets/Animations/Weapons/Directional/MagicSword/MagicSword_Attack_N.anim",
+        "Project Grimhold/Assets/Animations/Weapons/Directional/MagicSword/MagicSword_Attack_NE.anim",
+        "Project Grimhold/Assets/Animations/Weapons/Directional/MagicSword/MagicSword_Attack_NE_OffHand.anim",
+        "Project Grimhold/Assets/Animations/Weapons/Directional/MagicSword/MagicSword_Attack_NW.anim",
+        "Project Grimhold/Assets/Animations/Weapons/Directional/MagicSword/MagicSword_Attack_NW_OffHand.anim",
+        "Project Grimhold/Assets/Animations/Weapons/Directional/MagicSword/MagicSword_Attack_N_OffHand.anim",
+        "Project Grimhold/Assets/Animations/Weapons/Directional/MagicSword/MagicSword_Attack_S.anim",
+        "Project Grimhold/Assets/Animations/Weapons/Directional/MagicSword/MagicSword_Attack_SE.anim",
+        "Project Grimhold/Assets/Animations/Weapons/Directional/MagicSword/MagicSword_Attack_SE_OffHand.anim",
+        "Project Grimhold/Assets/Animations/Weapons/Directional/MagicSword/MagicSword_Attack_SW.anim",
+        "Project Grimhold/Assets/Animations/Weapons/Directional/MagicSword/MagicSword_Attack_SW_OffHand.anim",
+        "Project Grimhold/Assets/Animations/Weapons/Directional/MagicSword/MagicSword_Attack_S_OffHand.anim",
+        "Project Grimhold/Assets/Animations/Weapons/Directional/Rapier/Rapier_Attack_N.anim",
+        "Project Grimhold/Assets/Animations/Weapons/Directional/Rapier/Rapier_Attack_NE.anim",
+        "Project Grimhold/Assets/Animations/Weapons/Directional/Rapier/Rapier_Attack_NE_OffHand.anim",
+        "Project Grimhold/Assets/Animations/Weapons/Directional/Rapier/Rapier_Attack_NW.anim",
+        "Project Grimhold/Assets/Animations/Weapons/Directional/Rapier/Rapier_Attack_NW_OffHand.anim",
+        "Project Grimhold/Assets/Animations/Weapons/Directional/Rapier/Rapier_Attack_N_OffHand.anim",
+        "Project Grimhold/Assets/Animations/Weapons/Directional/Rapier/Rapier_Attack_S.anim",
+        "Project Grimhold/Assets/Animations/Weapons/Directional/Rapier/Rapier_Attack_SE.anim",
+        "Project Grimhold/Assets/Animations/Weapons/Directional/Rapier/Rapier_Attack_SE_OffHand.anim",
+        "Project Grimhold/Assets/Animations/Weapons/Directional/Rapier/Rapier_Attack_SW.anim",
+        "Project Grimhold/Assets/Animations/Weapons/Directional/Rapier/Rapier_Attack_SW_OffHand.anim",
+        "Project Grimhold/Assets/Animations/Weapons/Directional/Rapier/Rapier_Attack_S_OffHand.anim",
+        "Project Grimhold/Assets/Animations/Weapons/Directional/Zweihander/Zweihander_Attack_N.anim",
+        "Project Grimhold/Assets/Animations/Weapons/Directional/Zweihander/Zweihander_Attack_NE.anim",
+        "Project Grimhold/Assets/Animations/Weapons/Directional/Zweihander/Zweihander_Attack_NW.anim",
+        "Project Grimhold/Assets/Animations/Weapons/Directional/Zweihander/Zweihander_Attack_S.anim",
+        "Project Grimhold/Assets/Animations/Weapons/Directional/Zweihander/Zweihander_Attack_SE.anim",
+        "Project Grimhold/Assets/Animations/Weapons/Directional/Zweihander/Zweihander_Attack_SW.anim",
+        "Project Grimhold/Assets/Animations/Weapons/GreatHammer_Attack.anim",
+        "Project Grimhold/Assets/Animations/Weapons/LongSword_Attack.anim",
+        "Project Grimhold/Assets/Animations/Weapons/MagicSword_Attack.anim",
+        "Project Grimhold/Assets/Prefabs/Lighting Props/Brazier.prefab",
+        "Project Grimhold/Assets/Prefabs/Lighting Props/Torch.prefab",
+        "Project Grimhold/Assets/Scripts/Audio/NewScripts(Wwise)/PlayerAudio.cs",
+        "Project Grimhold/Assets/Scripts/Audio/NewScripts(Wwise)/PlayerAudioAnimEvents.cs",
+        "Project Grimhold/Assets/Scripts/Gameplay/Visibility/EntityVisibilityPresenter.cs",
+        "Project Grimhold/Assets/StreamingAssets/Audio/GeneratedSoundBanks/Mac/General.bnk",
+        "Project Grimhold/Assets/StreamingAssets/Audio/GeneratedSoundBanks/Mac/General.json",
+        "Project Grimhold/Assets/StreamingAssets/Audio/GeneratedSoundBanks/Mac/General.txt",
+        "Project Grimhold/Assets/StreamingAssets/Audio/GeneratedSoundBanks/Mac/Init.bnk",
+        "Project Grimhold/Assets/StreamingAssets/Audio/GeneratedSoundBanks/Mac/Init.json",
+        "Project Grimhold/Assets/StreamingAssets/Audio/GeneratedSoundBanks/ProjectInfo.json",
+        "Project Grimhold/Assets/StreamingAssets/Audio/GeneratedSoundBanks/ProjectInfo.json.meta",
+        "Project Grimhold/Assets/StreamingAssets/Audio/GeneratedSoundBanks/Windows/General.bnk",
+        "Project Grimhold/Assets/StreamingAssets/Audio/GeneratedSoundBanks/Windows/General.json",
+        "Project Grimhold/Assets/StreamingAssets/Audio/GeneratedSoundBanks/Windows/General.txt",
+        "Project Grimhold/Assets/StreamingAssets/Audio/GeneratedSoundBanks/Windows/Init.bnk",
+        "Project Grimhold/Assets/StreamingAssets/Audio/GeneratedSoundBanks/Windows/Init.json",
+        "Project Grimhold/Assets/StreamingAssets/Audio/GeneratedSoundBanks/Wwise_IDs.h",
+        "Project Grimhold/Assets/StreamingAssets/Audio/GeneratedSoundBanks/Wwise_IDs.h.meta",
+        "Project Grimhold/Assets/StreamingAssets/Wwise_IDs.h",
+        "Project Grimhold/Assets/Wwise/ScriptableObjects/Event/0A5E505C-E106-4E90-99D6-19DAAA31E79B.asset",
+        "Project Grimhold/Assets/Wwise/ScriptableObjects/Event/0A5E505C-E106-4E90-99D6-19DAAA31E79B.asset.meta",
+        "Project Grimhold/Assets/Wwise/ScriptableObjects/GameParameter.meta",
+        "Project Grimhold/Assets/Wwise/ScriptableObjects/GameParameter/E2F79CE4-81E9-4F9E-9BB9-37BE4AAAB3FE.asset",
+        "Project Grimhold/Assets/Wwise/ScriptableObjects/GameParameter/E2F79CE4-81E9-4F9E-9BB9-37BE4AAAB3FE.asset.meta",
+        "Project Grimhold/Assets/WwiseSettings.xml"
+      ],
+      "originalType": null,
+      "originalScope": null,
+      "originalSection": "Other Changes",
+      "breaking": false,
+      "reverts": null,
+      "section": "Other Changes",
+      "confidence": "unknown",
+      "systems": [
+        "Combat",
+        "World & Visibility",
+        "Audio",
+        "Art & Animation"
+      ],
+      "evidence": [
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Animations/Weapons/Directional/ArmingSword/ArmingSword_Attack_N.anim",
+          "supports": "Combat"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Animations/Weapons/Directional/ArmingSword/ArmingSword_Attack_NE.anim",
+          "supports": "Combat"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Animations/Weapons/Directional/ArmingSword/ArmingSword_Attack_NE_OffHand.anim",
+          "supports": "Combat"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Animations/Weapons/Directional/ArmingSword/ArmingSword_Attack_NW.anim",
+          "supports": "Combat"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Animations/Weapons/Directional/ArmingSword/ArmingSword_Attack_NW_OffHand.anim",
+          "supports": "Combat"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Animations/Weapons/Directional/ArmingSword/ArmingSword_Attack_N_OffHand.anim",
+          "supports": "Combat"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Animations/Weapons/Directional/ArmingSword/ArmingSword_Attack_S.anim",
+          "supports": "Combat"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Animations/Weapons/Directional/ArmingSword/ArmingSword_Attack_SE.anim",
+          "supports": "Combat"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Animations/Weapons/Directional/ArmingSword/ArmingSword_Attack_SE_OffHand.anim",
+          "supports": "Combat"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Animations/Weapons/Directional/ArmingSword/ArmingSword_Attack_SW.anim",
+          "supports": "Combat"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Animations/Weapons/Directional/ArmingSword/ArmingSword_Attack_SW_OffHand.anim",
+          "supports": "Combat"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Animations/Weapons/Directional/ArmingSword/ArmingSword_Attack_S_OffHand.anim",
+          "supports": "Combat"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Animations/Weapons/Directional/GreatHammer/GreatHammer_Attack_N.anim",
+          "supports": "Combat"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Animations/Weapons/Directional/GreatHammer/GreatHammer_Attack_NE.anim",
+          "supports": "Combat"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Animations/Weapons/Directional/GreatHammer/GreatHammer_Attack_NW.anim",
+          "supports": "Combat"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Animations/Weapons/Directional/GreatHammer/GreatHammer_Attack_S.anim",
+          "supports": "Combat"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Animations/Weapons/Directional/GreatHammer/GreatHammer_Attack_SE.anim",
+          "supports": "Combat"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Animations/Weapons/Directional/GreatHammer/GreatHammer_Attack_SW.anim",
+          "supports": "Combat"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Animations/Weapons/Directional/LongSword/LongSword_Attack_N.anim",
+          "supports": "Combat"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Animations/Weapons/Directional/LongSword/LongSword_Attack_NE.anim",
+          "supports": "Combat"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Animations/Weapons/Directional/LongSword/LongSword_Attack_NW.anim",
+          "supports": "Combat"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Animations/Weapons/Directional/LongSword/LongSword_Attack_S.anim",
+          "supports": "Combat"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Animations/Weapons/Directional/LongSword/LongSword_Attack_SE.anim",
+          "supports": "Combat"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Animations/Weapons/Directional/LongSword/LongSword_Attack_SW.anim",
+          "supports": "Combat"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Animations/Weapons/Directional/MagicSword/MagicSword_Attack_N.anim",
+          "supports": "Combat"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Animations/Weapons/Directional/MagicSword/MagicSword_Attack_NE.anim",
+          "supports": "Combat"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Animations/Weapons/Directional/MagicSword/MagicSword_Attack_NE_OffHand.anim",
+          "supports": "Combat"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Animations/Weapons/Directional/MagicSword/MagicSword_Attack_NW.anim",
+          "supports": "Combat"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Animations/Weapons/Directional/MagicSword/MagicSword_Attack_NW_OffHand.anim",
+          "supports": "Combat"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Animations/Weapons/Directional/MagicSword/MagicSword_Attack_N_OffHand.anim",
+          "supports": "Combat"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Animations/Weapons/Directional/MagicSword/MagicSword_Attack_S.anim",
+          "supports": "Combat"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Animations/Weapons/Directional/MagicSword/MagicSword_Attack_SE.anim",
+          "supports": "Combat"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Animations/Weapons/Directional/MagicSword/MagicSword_Attack_SE_OffHand.anim",
+          "supports": "Combat"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Animations/Weapons/Directional/MagicSword/MagicSword_Attack_SW.anim",
+          "supports": "Combat"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Animations/Weapons/Directional/MagicSword/MagicSword_Attack_SW_OffHand.anim",
+          "supports": "Combat"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Animations/Weapons/Directional/MagicSword/MagicSword_Attack_S_OffHand.anim",
+          "supports": "Combat"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Animations/Weapons/Directional/Rapier/Rapier_Attack_N.anim",
+          "supports": "Combat"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Animations/Weapons/Directional/Rapier/Rapier_Attack_NE.anim",
+          "supports": "Combat"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Animations/Weapons/Directional/Rapier/Rapier_Attack_NE_OffHand.anim",
+          "supports": "Combat"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Animations/Weapons/Directional/Rapier/Rapier_Attack_NW.anim",
+          "supports": "Combat"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Animations/Weapons/Directional/Rapier/Rapier_Attack_NW_OffHand.anim",
+          "supports": "Combat"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Animations/Weapons/Directional/Rapier/Rapier_Attack_N_OffHand.anim",
+          "supports": "Combat"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Animations/Weapons/Directional/Rapier/Rapier_Attack_S.anim",
+          "supports": "Combat"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Animations/Weapons/Directional/Rapier/Rapier_Attack_SE.anim",
+          "supports": "Combat"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Animations/Weapons/Directional/Rapier/Rapier_Attack_SE_OffHand.anim",
+          "supports": "Combat"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Animations/Weapons/Directional/Rapier/Rapier_Attack_SW.anim",
+          "supports": "Combat"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Animations/Weapons/Directional/Rapier/Rapier_Attack_SW_OffHand.anim",
+          "supports": "Combat"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Animations/Weapons/Directional/Rapier/Rapier_Attack_S_OffHand.anim",
+          "supports": "Combat"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Animations/Weapons/Directional/Zweihander/Zweihander_Attack_N.anim",
+          "supports": "Combat"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Animations/Weapons/Directional/Zweihander/Zweihander_Attack_NE.anim",
+          "supports": "Combat"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Animations/Weapons/Directional/Zweihander/Zweihander_Attack_NW.anim",
+          "supports": "Combat"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Animations/Weapons/Directional/Zweihander/Zweihander_Attack_S.anim",
+          "supports": "Combat"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Animations/Weapons/Directional/Zweihander/Zweihander_Attack_SE.anim",
+          "supports": "Combat"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Animations/Weapons/Directional/Zweihander/Zweihander_Attack_SW.anim",
+          "supports": "Combat"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Animations/Weapons/GreatHammer_Attack.anim",
+          "supports": "Combat"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Animations/Weapons/LongSword_Attack.anim",
+          "supports": "Combat"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Animations/Weapons/MagicSword_Attack.anim",
+          "supports": "Combat"
+        },
+        {
+          "source": "message-term",
+          "value": "weapons",
+          "supports": "Combat"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Scripts/Gameplay/Visibility/EntityVisibilityPresenter.cs",
+          "supports": "World & Visibility"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Scripts/Audio/NewScripts(Wwise)/PlayerAudio.cs",
+          "supports": "Audio"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Scripts/Audio/NewScripts(Wwise)/PlayerAudioAnimEvents.cs",
+          "supports": "Audio"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/StreamingAssets/Audio/GeneratedSoundBanks/Mac/General.bnk",
+          "supports": "Audio"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/StreamingAssets/Audio/GeneratedSoundBanks/Mac/General.json",
+          "supports": "Audio"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/StreamingAssets/Audio/GeneratedSoundBanks/Mac/General.txt",
+          "supports": "Audio"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/StreamingAssets/Audio/GeneratedSoundBanks/Mac/Init.bnk",
+          "supports": "Audio"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/StreamingAssets/Audio/GeneratedSoundBanks/Mac/Init.json",
+          "supports": "Audio"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/StreamingAssets/Audio/GeneratedSoundBanks/ProjectInfo.json",
+          "supports": "Audio"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/StreamingAssets/Audio/GeneratedSoundBanks/ProjectInfo.json.meta",
+          "supports": "Audio"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/StreamingAssets/Audio/GeneratedSoundBanks/Windows/General.bnk",
+          "supports": "Audio"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/StreamingAssets/Audio/GeneratedSoundBanks/Windows/General.json",
+          "supports": "Audio"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/StreamingAssets/Audio/GeneratedSoundBanks/Windows/General.txt",
+          "supports": "Audio"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/StreamingAssets/Audio/GeneratedSoundBanks/Windows/Init.bnk",
+          "supports": "Audio"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/StreamingAssets/Audio/GeneratedSoundBanks/Windows/Init.json",
+          "supports": "Audio"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/StreamingAssets/Audio/GeneratedSoundBanks/Wwise_IDs.h",
+          "supports": "Audio"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/StreamingAssets/Audio/GeneratedSoundBanks/Wwise_IDs.h.meta",
+          "supports": "Audio"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Animations/Weapons/Directional/ArmingSword/ArmingSword_Attack_N.anim",
+          "supports": "Art & Animation"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Animations/Weapons/Directional/ArmingSword/ArmingSword_Attack_NE.anim",
+          "supports": "Art & Animation"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Animations/Weapons/Directional/ArmingSword/ArmingSword_Attack_NE_OffHand.anim",
+          "supports": "Art & Animation"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Animations/Weapons/Directional/ArmingSword/ArmingSword_Attack_NW.anim",
+          "supports": "Art & Animation"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Animations/Weapons/Directional/ArmingSword/ArmingSword_Attack_NW_OffHand.anim",
+          "supports": "Art & Animation"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Animations/Weapons/Directional/ArmingSword/ArmingSword_Attack_N_OffHand.anim",
+          "supports": "Art & Animation"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Animations/Weapons/Directional/ArmingSword/ArmingSword_Attack_S.anim",
+          "supports": "Art & Animation"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Animations/Weapons/Directional/ArmingSword/ArmingSword_Attack_SE.anim",
+          "supports": "Art & Animation"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Animations/Weapons/Directional/ArmingSword/ArmingSword_Attack_SE_OffHand.anim",
+          "supports": "Art & Animation"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Animations/Weapons/Directional/ArmingSword/ArmingSword_Attack_SW.anim",
+          "supports": "Art & Animation"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Animations/Weapons/Directional/ArmingSword/ArmingSword_Attack_SW_OffHand.anim",
+          "supports": "Art & Animation"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Animations/Weapons/Directional/ArmingSword/ArmingSword_Attack_S_OffHand.anim",
+          "supports": "Art & Animation"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Animations/Weapons/Directional/GreatHammer/GreatHammer_Attack_N.anim",
+          "supports": "Art & Animation"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Animations/Weapons/Directional/GreatHammer/GreatHammer_Attack_NE.anim",
+          "supports": "Art & Animation"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Animations/Weapons/Directional/GreatHammer/GreatHammer_Attack_NW.anim",
+          "supports": "Art & Animation"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Animations/Weapons/Directional/GreatHammer/GreatHammer_Attack_S.anim",
+          "supports": "Art & Animation"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Animations/Weapons/Directional/GreatHammer/GreatHammer_Attack_SE.anim",
+          "supports": "Art & Animation"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Animations/Weapons/Directional/GreatHammer/GreatHammer_Attack_SW.anim",
+          "supports": "Art & Animation"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Animations/Weapons/Directional/LongSword/LongSword_Attack_N.anim",
+          "supports": "Art & Animation"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Animations/Weapons/Directional/LongSword/LongSword_Attack_NE.anim",
+          "supports": "Art & Animation"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Animations/Weapons/Directional/LongSword/LongSword_Attack_NW.anim",
+          "supports": "Art & Animation"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Animations/Weapons/Directional/LongSword/LongSword_Attack_S.anim",
+          "supports": "Art & Animation"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Animations/Weapons/Directional/LongSword/LongSword_Attack_SE.anim",
+          "supports": "Art & Animation"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Animations/Weapons/Directional/LongSword/LongSword_Attack_SW.anim",
+          "supports": "Art & Animation"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Animations/Weapons/Directional/MagicSword/MagicSword_Attack_N.anim",
+          "supports": "Art & Animation"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Animations/Weapons/Directional/MagicSword/MagicSword_Attack_NE.anim",
+          "supports": "Art & Animation"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Animations/Weapons/Directional/MagicSword/MagicSword_Attack_NE_OffHand.anim",
+          "supports": "Art & Animation"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Animations/Weapons/Directional/MagicSword/MagicSword_Attack_NW.anim",
+          "supports": "Art & Animation"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Animations/Weapons/Directional/MagicSword/MagicSword_Attack_NW_OffHand.anim",
+          "supports": "Art & Animation"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Animations/Weapons/Directional/MagicSword/MagicSword_Attack_N_OffHand.anim",
+          "supports": "Art & Animation"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Animations/Weapons/Directional/MagicSword/MagicSword_Attack_S.anim",
+          "supports": "Art & Animation"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Animations/Weapons/Directional/MagicSword/MagicSword_Attack_SE.anim",
+          "supports": "Art & Animation"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Animations/Weapons/Directional/MagicSword/MagicSword_Attack_SE_OffHand.anim",
+          "supports": "Art & Animation"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Animations/Weapons/Directional/MagicSword/MagicSword_Attack_SW.anim",
+          "supports": "Art & Animation"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Animations/Weapons/Directional/MagicSword/MagicSword_Attack_SW_OffHand.anim",
+          "supports": "Art & Animation"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Animations/Weapons/Directional/MagicSword/MagicSword_Attack_S_OffHand.anim",
+          "supports": "Art & Animation"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Animations/Weapons/Directional/Rapier/Rapier_Attack_N.anim",
+          "supports": "Art & Animation"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Animations/Weapons/Directional/Rapier/Rapier_Attack_NE.anim",
+          "supports": "Art & Animation"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Animations/Weapons/Directional/Rapier/Rapier_Attack_NE_OffHand.anim",
+          "supports": "Art & Animation"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Animations/Weapons/Directional/Rapier/Rapier_Attack_NW.anim",
+          "supports": "Art & Animation"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Animations/Weapons/Directional/Rapier/Rapier_Attack_NW_OffHand.anim",
+          "supports": "Art & Animation"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Animations/Weapons/Directional/Rapier/Rapier_Attack_N_OffHand.anim",
+          "supports": "Art & Animation"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Animations/Weapons/Directional/Rapier/Rapier_Attack_S.anim",
+          "supports": "Art & Animation"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Animations/Weapons/Directional/Rapier/Rapier_Attack_SE.anim",
+          "supports": "Art & Animation"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Animations/Weapons/Directional/Rapier/Rapier_Attack_SE_OffHand.anim",
+          "supports": "Art & Animation"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Animations/Weapons/Directional/Rapier/Rapier_Attack_SW.anim",
+          "supports": "Art & Animation"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Animations/Weapons/Directional/Rapier/Rapier_Attack_SW_OffHand.anim",
+          "supports": "Art & Animation"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Animations/Weapons/Directional/Rapier/Rapier_Attack_S_OffHand.anim",
+          "supports": "Art & Animation"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Animations/Weapons/Directional/Zweihander/Zweihander_Attack_N.anim",
+          "supports": "Art & Animation"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Animations/Weapons/Directional/Zweihander/Zweihander_Attack_NE.anim",
+          "supports": "Art & Animation"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Animations/Weapons/Directional/Zweihander/Zweihander_Attack_NW.anim",
+          "supports": "Art & Animation"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Animations/Weapons/Directional/Zweihander/Zweihander_Attack_S.anim",
+          "supports": "Art & Animation"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Animations/Weapons/Directional/Zweihander/Zweihander_Attack_SE.anim",
+          "supports": "Art & Animation"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Animations/Weapons/Directional/Zweihander/Zweihander_Attack_SW.anim",
+          "supports": "Art & Animation"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Animations/Weapons/GreatHammer_Attack.anim",
+          "supports": "Art & Animation"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Animations/Weapons/LongSword_Attack.anim",
+          "supports": "Art & Animation"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Animations/Weapons/MagicSword_Attack.anim",
+          "supports": "Art & Animation"
+        }
+      ],
+      "diagnostics": [
+        {
+          "code": "ambiguous-kind",
+          "message": "No supported explicit type or anchored historical action. Inspect this commit diff; use an action and object or a Conventional Commit type in future messages."
+        }
+      ],
+      "generic": false,
+      "secondary": false
+    },
+    {
+      "sha": "9acdcda87fad28caed7dbbd526a49e0c2769a876",
+      "url": "https://github.com/Astro-Rift-Games/ProjectGrimhold/commit/9acdcda87fad28caed7dbbd526a49e0c2769a876",
+      "subject": "script update",
+      "body": "",
+      "date": "2026-11-27T01:56:48-03:00",
+      "files": [
+        "Project Grimhold/Assets/Scripts/Audio/NewScripts(Wwise)/PlayerAudioAnimEvents.cs"
+      ],
+      "originalType": null,
+      "originalScope": null,
+      "originalSection": "Other Changes",
+      "breaking": false,
+      "reverts": null,
+      "section": "Other Changes",
+      "confidence": "unknown",
+      "systems": [
+        "Audio"
+      ],
+      "evidence": [
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Scripts/Audio/NewScripts(Wwise)/PlayerAudioAnimEvents.cs",
+          "supports": "Audio"
+        }
+      ],
+      "diagnostics": [
+        {
+          "code": "ambiguous-kind",
+          "message": "No supported explicit type or anchored historical action. Inspect this commit diff; use an action and object or a Conventional Commit type in future messages."
+        }
+      ],
+      "generic": false,
+      "secondary": false
+    },
     {
       "sha": "7e7fc9a00b342de929cc93261d7f6938d654d5b6",
       "url": "https://github.com/Astro-Rift-Games/ProjectGrimhold/commit/7e7fc9a00b342de929cc93261d7f6938d654d5b6",
@@ -76472,6 +77282,665 @@
       "secondary": true
     },
     {
+      "sha": "7ee3f2ced1817c71b83a49c8856171ad001f9b7e",
+      "url": "https://github.com/Astro-Rift-Games/ProjectGrimhold/commit/7ee3f2ced1817c71b83a49c8856171ad001f9b7e",
+      "subject": "add audio events for swings + anim events",
+      "body": "",
+      "date": "2026-11-27T01:53:53-03:00",
+      "files": [
+        "Project Grimhold/Assets/Animations/Player/Attack/GenericAttack_N.anim",
+        "Project Grimhold/Assets/Animations/Player/Attack/GenericAttack_NE.anim",
+        "Project Grimhold/Assets/Animations/Player/Attack/GenericAttack_NW.anim",
+        "Project Grimhold/Assets/Animations/Player/Attack/GenericAttack_S.anim",
+        "Project Grimhold/Assets/Animations/Player/Attack/GenericAttack_SE.anim",
+        "Project Grimhold/Assets/Animations/Player/Attack/GenericAttack_SW.anim",
+        "Project Grimhold/Assets/Animations/Weapons/Directional/ArmingSword/ArmingSword_Attack_N.anim",
+        "Project Grimhold/Assets/Animations/Weapons/Directional/ArmingSword/ArmingSword_Attack_NE.anim",
+        "Project Grimhold/Assets/Animations/Weapons/Directional/ArmingSword/ArmingSword_Attack_NW.anim",
+        "Project Grimhold/Assets/Animations/Weapons/Directional/ArmingSword/ArmingSword_Attack_S.anim",
+        "Project Grimhold/Assets/Animations/Weapons/Directional/ArmingSword/ArmingSword_Attack_SE.anim",
+        "Project Grimhold/Assets/Animations/Weapons/Directional/ArmingSword/ArmingSword_Attack_SW.anim",
+        "Project Grimhold/Assets/Animations/Weapons/Directional/GreatHammer/GreatHammer_Attack_N.anim",
+        "Project Grimhold/Assets/Animations/Weapons/Directional/GreatHammer/GreatHammer_Attack_NE.anim",
+        "Project Grimhold/Assets/Animations/Weapons/Directional/GreatHammer/GreatHammer_Attack_NW.anim",
+        "Project Grimhold/Assets/Animations/Weapons/Directional/GreatHammer/GreatHammer_Attack_S.anim",
+        "Project Grimhold/Assets/Animations/Weapons/Directional/GreatHammer/GreatHammer_Attack_SE.anim",
+        "Project Grimhold/Assets/Animations/Weapons/Directional/GreatHammer/GreatHammer_Attack_SW.anim",
+        "Project Grimhold/Assets/Animations/Weapons/Directional/LongSword/LongSword_Attack_N.anim",
+        "Project Grimhold/Assets/Animations/Weapons/Directional/LongSword/LongSword_Attack_NE.anim",
+        "Project Grimhold/Assets/Animations/Weapons/Directional/LongSword/LongSword_Attack_NW.anim",
+        "Project Grimhold/Assets/Animations/Weapons/Directional/LongSword/LongSword_Attack_S.anim",
+        "Project Grimhold/Assets/Animations/Weapons/Directional/LongSword/LongSword_Attack_SE.anim",
+        "Project Grimhold/Assets/Animations/Weapons/Directional/LongSword/LongSword_Attack_SW.anim",
+        "Project Grimhold/Assets/Animations/Weapons/Directional/MagicSword/MagicSword_Attack_N.anim",
+        "Project Grimhold/Assets/Animations/Weapons/Directional/MagicSword/MagicSword_Attack_NE.anim",
+        "Project Grimhold/Assets/Animations/Weapons/Directional/MagicSword/MagicSword_Attack_NW.anim",
+        "Project Grimhold/Assets/Animations/Weapons/Directional/MagicSword/MagicSword_Attack_S.anim",
+        "Project Grimhold/Assets/Animations/Weapons/Directional/MagicSword/MagicSword_Attack_SE.anim",
+        "Project Grimhold/Assets/Animations/Weapons/Directional/MagicSword/MagicSword_Attack_SW.anim",
+        "Project Grimhold/Assets/Animations/Weapons/Directional/Rapier/Rapier_Attack_N.anim",
+        "Project Grimhold/Assets/Animations/Weapons/Directional/Rapier/Rapier_Attack_NE.anim",
+        "Project Grimhold/Assets/Animations/Weapons/Directional/Rapier/Rapier_Attack_NW.anim",
+        "Project Grimhold/Assets/Animations/Weapons/Directional/Rapier/Rapier_Attack_S.anim",
+        "Project Grimhold/Assets/Animations/Weapons/Directional/Rapier/Rapier_Attack_SE.anim",
+        "Project Grimhold/Assets/Animations/Weapons/Directional/Rapier/Rapier_Attack_SW.anim",
+        "Project Grimhold/Assets/Animations/Weapons/Directional/Zweihander/Zweihander_Attack_N.anim",
+        "Project Grimhold/Assets/Animations/Weapons/Directional/Zweihander/Zweihander_Attack_NE.anim",
+        "Project Grimhold/Assets/Animations/Weapons/Directional/Zweihander/Zweihander_Attack_NW.anim",
+        "Project Grimhold/Assets/Animations/Weapons/Directional/Zweihander/Zweihander_Attack_S.anim",
+        "Project Grimhold/Assets/Animations/Weapons/Directional/Zweihander/Zweihander_Attack_SE.anim",
+        "Project Grimhold/Assets/Animations/Weapons/Directional/Zweihander/Zweihander_Attack_SW.anim",
+        "Project Grimhold/Assets/Animations/Weapons/GreatHammer_Attack.anim",
+        "Project Grimhold/Assets/Animations/Weapons/LongSword_Attack.anim",
+        "Project Grimhold/Assets/Animations/Weapons/MagicSword_Attack.anim",
+        "Project Grimhold/Assets/Animations/Weapons/Zweihander_Attack.anim",
+        "Project Grimhold/Assets/Data/Minimap/CatacombsMinimapLayout.asset",
+        "Project Grimhold/Assets/Data/Minimap/DungeonGrayboxMinimapLayout.asset",
+        "Project Grimhold/Assets/Prefabs/NetworkPlayer.prefab",
+        "Project Grimhold/Assets/Scripts/Audio/NewScripts(Wwise).meta",
+        "Project Grimhold/Assets/Scripts/Audio/NewScripts(Wwise)/AudioProperties.cs",
+        "Project Grimhold/Assets/Scripts/Audio/NewScripts(Wwise)/AudioProperties.cs.meta",
+        "Project Grimhold/Assets/Scripts/Audio/NewScripts(Wwise)/PlayerAudio.cs",
+        "Project Grimhold/Assets/Scripts/Audio/NewScripts(Wwise)/PlayerAudio.cs.meta",
+        "Project Grimhold/Assets/Scripts/Audio/NewScripts(Wwise)/PlayerAudioAnimEvents.cs",
+        "Project Grimhold/Assets/Scripts/Audio/NewScripts(Wwise)/PlayerAudioAnimEvents.cs.meta",
+        "Project Grimhold/Assets/Scripts/Player/Combat/PlayerWeaponEquipmentNetworkController.cs",
+        "Project Grimhold/Assets/StreamingAssets/Audio/GeneratedSoundBanks/Mac/General.bnk",
+        "Project Grimhold/Assets/StreamingAssets/Audio/GeneratedSoundBanks/Mac/General.json",
+        "Project Grimhold/Assets/StreamingAssets/Audio/GeneratedSoundBanks/Mac/General.txt",
+        "Project Grimhold/Assets/StreamingAssets/Audio/GeneratedSoundBanks/Windows/General.bnk",
+        "Project Grimhold/Assets/StreamingAssets/Audio/GeneratedSoundBanks/Windows/General.json",
+        "Project Grimhold/Assets/StreamingAssets/Audio/GeneratedSoundBanks/Windows/General.txt",
+        "Project Grimhold/Assets/StreamingAssets/Wwise_IDs.h",
+        "Project Grimhold/Assets/TextMesh Pro/Resources/Fonts & Materials/LiberationSans SDF - Fallback.asset"
+      ],
+      "originalType": null,
+      "originalScope": null,
+      "originalSection": "Other Changes",
+      "breaking": false,
+      "reverts": null,
+      "section": "Features",
+      "confidence": "inferred",
+      "systems": [
+        "Combat",
+        "Inventory & Loot",
+        "UI",
+        "World & Visibility",
+        "Audio",
+        "Art & Animation"
+      ],
+      "evidence": [
+        {
+          "source": "subject-action",
+          "value": "add audio events for swings + anim events",
+          "supports": "Features"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Animations/Player/Attack/GenericAttack_N.anim",
+          "supports": "Combat"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Animations/Player/Attack/GenericAttack_NE.anim",
+          "supports": "Combat"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Animations/Player/Attack/GenericAttack_NW.anim",
+          "supports": "Combat"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Animations/Player/Attack/GenericAttack_S.anim",
+          "supports": "Combat"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Animations/Player/Attack/GenericAttack_SE.anim",
+          "supports": "Combat"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Animations/Player/Attack/GenericAttack_SW.anim",
+          "supports": "Combat"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Animations/Weapons/Directional/ArmingSword/ArmingSword_Attack_N.anim",
+          "supports": "Combat"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Animations/Weapons/Directional/ArmingSword/ArmingSword_Attack_NE.anim",
+          "supports": "Combat"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Animations/Weapons/Directional/ArmingSword/ArmingSword_Attack_NW.anim",
+          "supports": "Combat"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Animations/Weapons/Directional/ArmingSword/ArmingSword_Attack_S.anim",
+          "supports": "Combat"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Animations/Weapons/Directional/ArmingSword/ArmingSword_Attack_SE.anim",
+          "supports": "Combat"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Animations/Weapons/Directional/ArmingSword/ArmingSword_Attack_SW.anim",
+          "supports": "Combat"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Animations/Weapons/Directional/GreatHammer/GreatHammer_Attack_N.anim",
+          "supports": "Combat"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Animations/Weapons/Directional/GreatHammer/GreatHammer_Attack_NE.anim",
+          "supports": "Combat"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Animations/Weapons/Directional/GreatHammer/GreatHammer_Attack_NW.anim",
+          "supports": "Combat"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Animations/Weapons/Directional/GreatHammer/GreatHammer_Attack_S.anim",
+          "supports": "Combat"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Animations/Weapons/Directional/GreatHammer/GreatHammer_Attack_SE.anim",
+          "supports": "Combat"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Animations/Weapons/Directional/GreatHammer/GreatHammer_Attack_SW.anim",
+          "supports": "Combat"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Animations/Weapons/Directional/LongSword/LongSword_Attack_N.anim",
+          "supports": "Combat"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Animations/Weapons/Directional/LongSword/LongSword_Attack_NE.anim",
+          "supports": "Combat"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Animations/Weapons/Directional/LongSword/LongSword_Attack_NW.anim",
+          "supports": "Combat"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Animations/Weapons/Directional/LongSword/LongSword_Attack_S.anim",
+          "supports": "Combat"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Animations/Weapons/Directional/LongSword/LongSword_Attack_SE.anim",
+          "supports": "Combat"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Animations/Weapons/Directional/LongSword/LongSword_Attack_SW.anim",
+          "supports": "Combat"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Animations/Weapons/Directional/MagicSword/MagicSword_Attack_N.anim",
+          "supports": "Combat"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Animations/Weapons/Directional/MagicSword/MagicSword_Attack_NE.anim",
+          "supports": "Combat"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Animations/Weapons/Directional/MagicSword/MagicSword_Attack_NW.anim",
+          "supports": "Combat"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Animations/Weapons/Directional/MagicSword/MagicSword_Attack_S.anim",
+          "supports": "Combat"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Animations/Weapons/Directional/MagicSword/MagicSword_Attack_SE.anim",
+          "supports": "Combat"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Animations/Weapons/Directional/MagicSword/MagicSword_Attack_SW.anim",
+          "supports": "Combat"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Animations/Weapons/Directional/Rapier/Rapier_Attack_N.anim",
+          "supports": "Combat"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Animations/Weapons/Directional/Rapier/Rapier_Attack_NE.anim",
+          "supports": "Combat"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Animations/Weapons/Directional/Rapier/Rapier_Attack_NW.anim",
+          "supports": "Combat"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Animations/Weapons/Directional/Rapier/Rapier_Attack_S.anim",
+          "supports": "Combat"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Animations/Weapons/Directional/Rapier/Rapier_Attack_SE.anim",
+          "supports": "Combat"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Animations/Weapons/Directional/Rapier/Rapier_Attack_SW.anim",
+          "supports": "Combat"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Animations/Weapons/Directional/Zweihander/Zweihander_Attack_N.anim",
+          "supports": "Combat"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Animations/Weapons/Directional/Zweihander/Zweihander_Attack_NE.anim",
+          "supports": "Combat"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Animations/Weapons/Directional/Zweihander/Zweihander_Attack_NW.anim",
+          "supports": "Combat"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Animations/Weapons/Directional/Zweihander/Zweihander_Attack_S.anim",
+          "supports": "Combat"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Animations/Weapons/Directional/Zweihander/Zweihander_Attack_SE.anim",
+          "supports": "Combat"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Animations/Weapons/Directional/Zweihander/Zweihander_Attack_SW.anim",
+          "supports": "Combat"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Animations/Weapons/GreatHammer_Attack.anim",
+          "supports": "Combat"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Animations/Weapons/LongSword_Attack.anim",
+          "supports": "Combat"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Animations/Weapons/MagicSword_Attack.anim",
+          "supports": "Combat"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Animations/Weapons/Zweihander_Attack.anim",
+          "supports": "Combat"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Scripts/Player/Combat/PlayerWeaponEquipmentNetworkController.cs",
+          "supports": "Combat"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Scripts/Player/Combat/PlayerWeaponEquipmentNetworkController.cs",
+          "supports": "Inventory & Loot"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Data/Minimap/CatacombsMinimapLayout.asset",
+          "supports": "UI"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Data/Minimap/DungeonGrayboxMinimapLayout.asset",
+          "supports": "UI"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Data/Minimap/CatacombsMinimapLayout.asset",
+          "supports": "World & Visibility"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Data/Minimap/DungeonGrayboxMinimapLayout.asset",
+          "supports": "World & Visibility"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Scripts/Audio/NewScripts(Wwise).meta",
+          "supports": "Audio"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Scripts/Audio/NewScripts(Wwise)/AudioProperties.cs",
+          "supports": "Audio"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Scripts/Audio/NewScripts(Wwise)/AudioProperties.cs.meta",
+          "supports": "Audio"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Scripts/Audio/NewScripts(Wwise)/PlayerAudio.cs",
+          "supports": "Audio"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Scripts/Audio/NewScripts(Wwise)/PlayerAudio.cs.meta",
+          "supports": "Audio"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Scripts/Audio/NewScripts(Wwise)/PlayerAudioAnimEvents.cs",
+          "supports": "Audio"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Scripts/Audio/NewScripts(Wwise)/PlayerAudioAnimEvents.cs.meta",
+          "supports": "Audio"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/StreamingAssets/Audio/GeneratedSoundBanks/Mac/General.bnk",
+          "supports": "Audio"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/StreamingAssets/Audio/GeneratedSoundBanks/Mac/General.json",
+          "supports": "Audio"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/StreamingAssets/Audio/GeneratedSoundBanks/Mac/General.txt",
+          "supports": "Audio"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/StreamingAssets/Audio/GeneratedSoundBanks/Windows/General.bnk",
+          "supports": "Audio"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/StreamingAssets/Audio/GeneratedSoundBanks/Windows/General.json",
+          "supports": "Audio"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/StreamingAssets/Audio/GeneratedSoundBanks/Windows/General.txt",
+          "supports": "Audio"
+        },
+        {
+          "source": "message-term",
+          "value": "audio",
+          "supports": "Audio"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Animations/Player/Attack/GenericAttack_N.anim",
+          "supports": "Art & Animation"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Animations/Player/Attack/GenericAttack_NE.anim",
+          "supports": "Art & Animation"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Animations/Player/Attack/GenericAttack_NW.anim",
+          "supports": "Art & Animation"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Animations/Player/Attack/GenericAttack_S.anim",
+          "supports": "Art & Animation"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Animations/Player/Attack/GenericAttack_SE.anim",
+          "supports": "Art & Animation"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Animations/Player/Attack/GenericAttack_SW.anim",
+          "supports": "Art & Animation"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Animations/Weapons/Directional/ArmingSword/ArmingSword_Attack_N.anim",
+          "supports": "Art & Animation"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Animations/Weapons/Directional/ArmingSword/ArmingSword_Attack_NE.anim",
+          "supports": "Art & Animation"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Animations/Weapons/Directional/ArmingSword/ArmingSword_Attack_NW.anim",
+          "supports": "Art & Animation"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Animations/Weapons/Directional/ArmingSword/ArmingSword_Attack_S.anim",
+          "supports": "Art & Animation"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Animations/Weapons/Directional/ArmingSword/ArmingSword_Attack_SE.anim",
+          "supports": "Art & Animation"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Animations/Weapons/Directional/ArmingSword/ArmingSword_Attack_SW.anim",
+          "supports": "Art & Animation"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Animations/Weapons/Directional/GreatHammer/GreatHammer_Attack_N.anim",
+          "supports": "Art & Animation"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Animations/Weapons/Directional/GreatHammer/GreatHammer_Attack_NE.anim",
+          "supports": "Art & Animation"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Animations/Weapons/Directional/GreatHammer/GreatHammer_Attack_NW.anim",
+          "supports": "Art & Animation"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Animations/Weapons/Directional/GreatHammer/GreatHammer_Attack_S.anim",
+          "supports": "Art & Animation"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Animations/Weapons/Directional/GreatHammer/GreatHammer_Attack_SE.anim",
+          "supports": "Art & Animation"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Animations/Weapons/Directional/GreatHammer/GreatHammer_Attack_SW.anim",
+          "supports": "Art & Animation"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Animations/Weapons/Directional/LongSword/LongSword_Attack_N.anim",
+          "supports": "Art & Animation"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Animations/Weapons/Directional/LongSword/LongSword_Attack_NE.anim",
+          "supports": "Art & Animation"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Animations/Weapons/Directional/LongSword/LongSword_Attack_NW.anim",
+          "supports": "Art & Animation"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Animations/Weapons/Directional/LongSword/LongSword_Attack_S.anim",
+          "supports": "Art & Animation"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Animations/Weapons/Directional/LongSword/LongSword_Attack_SE.anim",
+          "supports": "Art & Animation"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Animations/Weapons/Directional/LongSword/LongSword_Attack_SW.anim",
+          "supports": "Art & Animation"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Animations/Weapons/Directional/MagicSword/MagicSword_Attack_N.anim",
+          "supports": "Art & Animation"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Animations/Weapons/Directional/MagicSword/MagicSword_Attack_NE.anim",
+          "supports": "Art & Animation"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Animations/Weapons/Directional/MagicSword/MagicSword_Attack_NW.anim",
+          "supports": "Art & Animation"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Animations/Weapons/Directional/MagicSword/MagicSword_Attack_S.anim",
+          "supports": "Art & Animation"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Animations/Weapons/Directional/MagicSword/MagicSword_Attack_SE.anim",
+          "supports": "Art & Animation"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Animations/Weapons/Directional/MagicSword/MagicSword_Attack_SW.anim",
+          "supports": "Art & Animation"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Animations/Weapons/Directional/Rapier/Rapier_Attack_N.anim",
+          "supports": "Art & Animation"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Animations/Weapons/Directional/Rapier/Rapier_Attack_NE.anim",
+          "supports": "Art & Animation"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Animations/Weapons/Directional/Rapier/Rapier_Attack_NW.anim",
+          "supports": "Art & Animation"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Animations/Weapons/Directional/Rapier/Rapier_Attack_S.anim",
+          "supports": "Art & Animation"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Animations/Weapons/Directional/Rapier/Rapier_Attack_SE.anim",
+          "supports": "Art & Animation"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Animations/Weapons/Directional/Rapier/Rapier_Attack_SW.anim",
+          "supports": "Art & Animation"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Animations/Weapons/Directional/Zweihander/Zweihander_Attack_N.anim",
+          "supports": "Art & Animation"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Animations/Weapons/Directional/Zweihander/Zweihander_Attack_NE.anim",
+          "supports": "Art & Animation"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Animations/Weapons/Directional/Zweihander/Zweihander_Attack_NW.anim",
+          "supports": "Art & Animation"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Animations/Weapons/Directional/Zweihander/Zweihander_Attack_S.anim",
+          "supports": "Art & Animation"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Animations/Weapons/Directional/Zweihander/Zweihander_Attack_SE.anim",
+          "supports": "Art & Animation"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Animations/Weapons/Directional/Zweihander/Zweihander_Attack_SW.anim",
+          "supports": "Art & Animation"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Animations/Weapons/GreatHammer_Attack.anim",
+          "supports": "Art & Animation"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Animations/Weapons/LongSword_Attack.anim",
+          "supports": "Art & Animation"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Animations/Weapons/MagicSword_Attack.anim",
+          "supports": "Art & Animation"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Animations/Weapons/Zweihander_Attack.anim",
+          "supports": "Art & Animation"
+        }
+      ],
+      "diagnostics": [],
+      "generic": false,
+      "secondary": false
+    },
+    {
       "sha": "19b3c219f9eeeed67a1f8310d1f1bf010fd91118",
       "url": "https://github.com/Astro-Rift-Games/ProjectGrimhold/commit/19b3c219f9eeeed67a1f8310d1f1bf010fd91118",
       "subject": "Add reservation refund window config",
@@ -78463,40 +79932,6 @@
       "diagnostics": [],
       "generic": false,
       "secondary": true
-    },
-    {
-      "sha": "f3054004ef5c68dfb24e7376f71ffbad5cd31153",
-      "url": "https://github.com/Astro-Rift-Games/ProjectGrimhold/commit/f3054004ef5c68dfb24e7376f71ffbad5cd31153",
-      "subject": "Delete obsolete documents",
-      "body": "",
-      "date": "2026-10-07T17:06:10-03:00",
-      "files": [
-        "Plan-Correccion-US-49-Presion-PvE.md",
-        "Plan-Implementacion-US-49-Presion-PvE_1.md"
-      ],
-      "originalType": null,
-      "originalScope": null,
-      "originalSection": "Other Changes",
-      "breaking": false,
-      "reverts": null,
-      "section": "Documentation",
-      "confidence": "inferred",
-      "systems": [],
-      "evidence": [
-        {
-          "source": "artifact-paths",
-          "value": "Plan-Correccion-US-49-Presion-PvE.md, Plan-Implementacion-US-49-Presion-PvE_1.md",
-          "supports": "Documentation"
-        }
-      ],
-      "diagnostics": [
-        {
-          "code": "unassigned-system",
-          "message": "No recognized exact path/scope token or bounded system term. Inspect the listed paths before assigning a system."
-        }
-      ],
-      "generic": false,
-      "secondary": true
     }
   ],
   "periods": [
@@ -78505,8 +79940,8 @@
       "title": "Unreleased",
       "version": "Unreleased",
       "tag": null,
-      "originalCommits": 454,
-      "canonicalEntries": 454
+      "originalCommits": 457,
+      "canonicalEntries": 457
     },
     {
       "key": "v0.5.0",
@@ -80101,6 +81536,781 @@
         }
       ],
       "diagnostics": [],
+      "generic": false,
+      "secondary": false
+    },
+    {
+      "sha": "777a25ba8d1458d7c29cc9f4f1c78cf5616cb3d9",
+      "url": "https://github.com/Astro-Rift-Games/ProjectGrimhold/commit/777a25ba8d1458d7c29cc9f4f1c78cf5616cb3d9",
+      "subject": "update events on weapons + ambient fire",
+      "body": "",
+      "date": "2026-11-29T02:52:50-03:00",
+      "files": [
+        "Project Grimhold/Assets/Animations/Weapons/Directional/ArmingSword/ArmingSword_Attack_N.anim",
+        "Project Grimhold/Assets/Animations/Weapons/Directional/ArmingSword/ArmingSword_Attack_NE.anim",
+        "Project Grimhold/Assets/Animations/Weapons/Directional/ArmingSword/ArmingSword_Attack_NE_OffHand.anim",
+        "Project Grimhold/Assets/Animations/Weapons/Directional/ArmingSword/ArmingSword_Attack_NW.anim",
+        "Project Grimhold/Assets/Animations/Weapons/Directional/ArmingSword/ArmingSword_Attack_NW_OffHand.anim",
+        "Project Grimhold/Assets/Animations/Weapons/Directional/ArmingSword/ArmingSword_Attack_N_OffHand.anim",
+        "Project Grimhold/Assets/Animations/Weapons/Directional/ArmingSword/ArmingSword_Attack_S.anim",
+        "Project Grimhold/Assets/Animations/Weapons/Directional/ArmingSword/ArmingSword_Attack_SE.anim",
+        "Project Grimhold/Assets/Animations/Weapons/Directional/ArmingSword/ArmingSword_Attack_SE_OffHand.anim",
+        "Project Grimhold/Assets/Animations/Weapons/Directional/ArmingSword/ArmingSword_Attack_SW.anim",
+        "Project Grimhold/Assets/Animations/Weapons/Directional/ArmingSword/ArmingSword_Attack_SW_OffHand.anim",
+        "Project Grimhold/Assets/Animations/Weapons/Directional/ArmingSword/ArmingSword_Attack_S_OffHand.anim",
+        "Project Grimhold/Assets/Animations/Weapons/Directional/GreatHammer/GreatHammer_Attack_N.anim",
+        "Project Grimhold/Assets/Animations/Weapons/Directional/GreatHammer/GreatHammer_Attack_NE.anim",
+        "Project Grimhold/Assets/Animations/Weapons/Directional/GreatHammer/GreatHammer_Attack_NW.anim",
+        "Project Grimhold/Assets/Animations/Weapons/Directional/GreatHammer/GreatHammer_Attack_S.anim",
+        "Project Grimhold/Assets/Animations/Weapons/Directional/GreatHammer/GreatHammer_Attack_SE.anim",
+        "Project Grimhold/Assets/Animations/Weapons/Directional/GreatHammer/GreatHammer_Attack_SW.anim",
+        "Project Grimhold/Assets/Animations/Weapons/Directional/LongSword/LongSword_Attack_N.anim",
+        "Project Grimhold/Assets/Animations/Weapons/Directional/LongSword/LongSword_Attack_NE.anim",
+        "Project Grimhold/Assets/Animations/Weapons/Directional/LongSword/LongSword_Attack_NW.anim",
+        "Project Grimhold/Assets/Animations/Weapons/Directional/LongSword/LongSword_Attack_S.anim",
+        "Project Grimhold/Assets/Animations/Weapons/Directional/LongSword/LongSword_Attack_SE.anim",
+        "Project Grimhold/Assets/Animations/Weapons/Directional/LongSword/LongSword_Attack_SW.anim",
+        "Project Grimhold/Assets/Animations/Weapons/Directional/MagicSword/MagicSword_Attack_N.anim",
+        "Project Grimhold/Assets/Animations/Weapons/Directional/MagicSword/MagicSword_Attack_NE.anim",
+        "Project Grimhold/Assets/Animations/Weapons/Directional/MagicSword/MagicSword_Attack_NE_OffHand.anim",
+        "Project Grimhold/Assets/Animations/Weapons/Directional/MagicSword/MagicSword_Attack_NW.anim",
+        "Project Grimhold/Assets/Animations/Weapons/Directional/MagicSword/MagicSword_Attack_NW_OffHand.anim",
+        "Project Grimhold/Assets/Animations/Weapons/Directional/MagicSword/MagicSword_Attack_N_OffHand.anim",
+        "Project Grimhold/Assets/Animations/Weapons/Directional/MagicSword/MagicSword_Attack_S.anim",
+        "Project Grimhold/Assets/Animations/Weapons/Directional/MagicSword/MagicSword_Attack_SE.anim",
+        "Project Grimhold/Assets/Animations/Weapons/Directional/MagicSword/MagicSword_Attack_SE_OffHand.anim",
+        "Project Grimhold/Assets/Animations/Weapons/Directional/MagicSword/MagicSword_Attack_SW.anim",
+        "Project Grimhold/Assets/Animations/Weapons/Directional/MagicSword/MagicSword_Attack_SW_OffHand.anim",
+        "Project Grimhold/Assets/Animations/Weapons/Directional/MagicSword/MagicSword_Attack_S_OffHand.anim",
+        "Project Grimhold/Assets/Animations/Weapons/Directional/Rapier/Rapier_Attack_N.anim",
+        "Project Grimhold/Assets/Animations/Weapons/Directional/Rapier/Rapier_Attack_NE.anim",
+        "Project Grimhold/Assets/Animations/Weapons/Directional/Rapier/Rapier_Attack_NE_OffHand.anim",
+        "Project Grimhold/Assets/Animations/Weapons/Directional/Rapier/Rapier_Attack_NW.anim",
+        "Project Grimhold/Assets/Animations/Weapons/Directional/Rapier/Rapier_Attack_NW_OffHand.anim",
+        "Project Grimhold/Assets/Animations/Weapons/Directional/Rapier/Rapier_Attack_N_OffHand.anim",
+        "Project Grimhold/Assets/Animations/Weapons/Directional/Rapier/Rapier_Attack_S.anim",
+        "Project Grimhold/Assets/Animations/Weapons/Directional/Rapier/Rapier_Attack_SE.anim",
+        "Project Grimhold/Assets/Animations/Weapons/Directional/Rapier/Rapier_Attack_SE_OffHand.anim",
+        "Project Grimhold/Assets/Animations/Weapons/Directional/Rapier/Rapier_Attack_SW.anim",
+        "Project Grimhold/Assets/Animations/Weapons/Directional/Rapier/Rapier_Attack_SW_OffHand.anim",
+        "Project Grimhold/Assets/Animations/Weapons/Directional/Rapier/Rapier_Attack_S_OffHand.anim",
+        "Project Grimhold/Assets/Animations/Weapons/Directional/Zweihander/Zweihander_Attack_N.anim",
+        "Project Grimhold/Assets/Animations/Weapons/Directional/Zweihander/Zweihander_Attack_NE.anim",
+        "Project Grimhold/Assets/Animations/Weapons/Directional/Zweihander/Zweihander_Attack_NW.anim",
+        "Project Grimhold/Assets/Animations/Weapons/Directional/Zweihander/Zweihander_Attack_S.anim",
+        "Project Grimhold/Assets/Animations/Weapons/Directional/Zweihander/Zweihander_Attack_SE.anim",
+        "Project Grimhold/Assets/Animations/Weapons/Directional/Zweihander/Zweihander_Attack_SW.anim",
+        "Project Grimhold/Assets/Animations/Weapons/GreatHammer_Attack.anim",
+        "Project Grimhold/Assets/Animations/Weapons/LongSword_Attack.anim",
+        "Project Grimhold/Assets/Animations/Weapons/MagicSword_Attack.anim",
+        "Project Grimhold/Assets/Prefabs/Lighting Props/Brazier.prefab",
+        "Project Grimhold/Assets/Prefabs/Lighting Props/Torch.prefab",
+        "Project Grimhold/Assets/Scripts/Audio/NewScripts(Wwise)/PlayerAudio.cs",
+        "Project Grimhold/Assets/Scripts/Audio/NewScripts(Wwise)/PlayerAudioAnimEvents.cs",
+        "Project Grimhold/Assets/Scripts/Gameplay/Visibility/EntityVisibilityPresenter.cs",
+        "Project Grimhold/Assets/StreamingAssets/Audio/GeneratedSoundBanks/Mac/General.bnk",
+        "Project Grimhold/Assets/StreamingAssets/Audio/GeneratedSoundBanks/Mac/General.json",
+        "Project Grimhold/Assets/StreamingAssets/Audio/GeneratedSoundBanks/Mac/General.txt",
+        "Project Grimhold/Assets/StreamingAssets/Audio/GeneratedSoundBanks/Mac/Init.bnk",
+        "Project Grimhold/Assets/StreamingAssets/Audio/GeneratedSoundBanks/Mac/Init.json",
+        "Project Grimhold/Assets/StreamingAssets/Audio/GeneratedSoundBanks/ProjectInfo.json",
+        "Project Grimhold/Assets/StreamingAssets/Audio/GeneratedSoundBanks/ProjectInfo.json.meta",
+        "Project Grimhold/Assets/StreamingAssets/Audio/GeneratedSoundBanks/Windows/General.bnk",
+        "Project Grimhold/Assets/StreamingAssets/Audio/GeneratedSoundBanks/Windows/General.json",
+        "Project Grimhold/Assets/StreamingAssets/Audio/GeneratedSoundBanks/Windows/General.txt",
+        "Project Grimhold/Assets/StreamingAssets/Audio/GeneratedSoundBanks/Windows/Init.bnk",
+        "Project Grimhold/Assets/StreamingAssets/Audio/GeneratedSoundBanks/Windows/Init.json",
+        "Project Grimhold/Assets/StreamingAssets/Audio/GeneratedSoundBanks/Wwise_IDs.h",
+        "Project Grimhold/Assets/StreamingAssets/Audio/GeneratedSoundBanks/Wwise_IDs.h.meta",
+        "Project Grimhold/Assets/StreamingAssets/Wwise_IDs.h",
+        "Project Grimhold/Assets/Wwise/ScriptableObjects/Event/0A5E505C-E106-4E90-99D6-19DAAA31E79B.asset",
+        "Project Grimhold/Assets/Wwise/ScriptableObjects/Event/0A5E505C-E106-4E90-99D6-19DAAA31E79B.asset.meta",
+        "Project Grimhold/Assets/Wwise/ScriptableObjects/GameParameter.meta",
+        "Project Grimhold/Assets/Wwise/ScriptableObjects/GameParameter/E2F79CE4-81E9-4F9E-9BB9-37BE4AAAB3FE.asset",
+        "Project Grimhold/Assets/Wwise/ScriptableObjects/GameParameter/E2F79CE4-81E9-4F9E-9BB9-37BE4AAAB3FE.asset.meta",
+        "Project Grimhold/Assets/WwiseSettings.xml"
+      ],
+      "originalType": null,
+      "originalScope": null,
+      "originalSection": "Other Changes",
+      "breaking": false,
+      "reverts": null,
+      "section": "Other Changes",
+      "confidence": "unknown",
+      "systems": [
+        "Combat",
+        "World & Visibility",
+        "Audio",
+        "Art & Animation"
+      ],
+      "evidence": [
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Animations/Weapons/Directional/ArmingSword/ArmingSword_Attack_N.anim",
+          "supports": "Combat"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Animations/Weapons/Directional/ArmingSword/ArmingSword_Attack_NE.anim",
+          "supports": "Combat"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Animations/Weapons/Directional/ArmingSword/ArmingSword_Attack_NE_OffHand.anim",
+          "supports": "Combat"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Animations/Weapons/Directional/ArmingSword/ArmingSword_Attack_NW.anim",
+          "supports": "Combat"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Animations/Weapons/Directional/ArmingSword/ArmingSword_Attack_NW_OffHand.anim",
+          "supports": "Combat"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Animations/Weapons/Directional/ArmingSword/ArmingSword_Attack_N_OffHand.anim",
+          "supports": "Combat"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Animations/Weapons/Directional/ArmingSword/ArmingSword_Attack_S.anim",
+          "supports": "Combat"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Animations/Weapons/Directional/ArmingSword/ArmingSword_Attack_SE.anim",
+          "supports": "Combat"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Animations/Weapons/Directional/ArmingSword/ArmingSword_Attack_SE_OffHand.anim",
+          "supports": "Combat"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Animations/Weapons/Directional/ArmingSword/ArmingSword_Attack_SW.anim",
+          "supports": "Combat"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Animations/Weapons/Directional/ArmingSword/ArmingSword_Attack_SW_OffHand.anim",
+          "supports": "Combat"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Animations/Weapons/Directional/ArmingSword/ArmingSword_Attack_S_OffHand.anim",
+          "supports": "Combat"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Animations/Weapons/Directional/GreatHammer/GreatHammer_Attack_N.anim",
+          "supports": "Combat"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Animations/Weapons/Directional/GreatHammer/GreatHammer_Attack_NE.anim",
+          "supports": "Combat"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Animations/Weapons/Directional/GreatHammer/GreatHammer_Attack_NW.anim",
+          "supports": "Combat"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Animations/Weapons/Directional/GreatHammer/GreatHammer_Attack_S.anim",
+          "supports": "Combat"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Animations/Weapons/Directional/GreatHammer/GreatHammer_Attack_SE.anim",
+          "supports": "Combat"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Animations/Weapons/Directional/GreatHammer/GreatHammer_Attack_SW.anim",
+          "supports": "Combat"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Animations/Weapons/Directional/LongSword/LongSword_Attack_N.anim",
+          "supports": "Combat"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Animations/Weapons/Directional/LongSword/LongSword_Attack_NE.anim",
+          "supports": "Combat"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Animations/Weapons/Directional/LongSword/LongSword_Attack_NW.anim",
+          "supports": "Combat"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Animations/Weapons/Directional/LongSword/LongSword_Attack_S.anim",
+          "supports": "Combat"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Animations/Weapons/Directional/LongSword/LongSword_Attack_SE.anim",
+          "supports": "Combat"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Animations/Weapons/Directional/LongSword/LongSword_Attack_SW.anim",
+          "supports": "Combat"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Animations/Weapons/Directional/MagicSword/MagicSword_Attack_N.anim",
+          "supports": "Combat"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Animations/Weapons/Directional/MagicSword/MagicSword_Attack_NE.anim",
+          "supports": "Combat"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Animations/Weapons/Directional/MagicSword/MagicSword_Attack_NE_OffHand.anim",
+          "supports": "Combat"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Animations/Weapons/Directional/MagicSword/MagicSword_Attack_NW.anim",
+          "supports": "Combat"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Animations/Weapons/Directional/MagicSword/MagicSword_Attack_NW_OffHand.anim",
+          "supports": "Combat"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Animations/Weapons/Directional/MagicSword/MagicSword_Attack_N_OffHand.anim",
+          "supports": "Combat"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Animations/Weapons/Directional/MagicSword/MagicSword_Attack_S.anim",
+          "supports": "Combat"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Animations/Weapons/Directional/MagicSword/MagicSword_Attack_SE.anim",
+          "supports": "Combat"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Animations/Weapons/Directional/MagicSword/MagicSword_Attack_SE_OffHand.anim",
+          "supports": "Combat"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Animations/Weapons/Directional/MagicSword/MagicSword_Attack_SW.anim",
+          "supports": "Combat"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Animations/Weapons/Directional/MagicSword/MagicSword_Attack_SW_OffHand.anim",
+          "supports": "Combat"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Animations/Weapons/Directional/MagicSword/MagicSword_Attack_S_OffHand.anim",
+          "supports": "Combat"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Animations/Weapons/Directional/Rapier/Rapier_Attack_N.anim",
+          "supports": "Combat"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Animations/Weapons/Directional/Rapier/Rapier_Attack_NE.anim",
+          "supports": "Combat"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Animations/Weapons/Directional/Rapier/Rapier_Attack_NE_OffHand.anim",
+          "supports": "Combat"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Animations/Weapons/Directional/Rapier/Rapier_Attack_NW.anim",
+          "supports": "Combat"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Animations/Weapons/Directional/Rapier/Rapier_Attack_NW_OffHand.anim",
+          "supports": "Combat"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Animations/Weapons/Directional/Rapier/Rapier_Attack_N_OffHand.anim",
+          "supports": "Combat"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Animations/Weapons/Directional/Rapier/Rapier_Attack_S.anim",
+          "supports": "Combat"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Animations/Weapons/Directional/Rapier/Rapier_Attack_SE.anim",
+          "supports": "Combat"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Animations/Weapons/Directional/Rapier/Rapier_Attack_SE_OffHand.anim",
+          "supports": "Combat"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Animations/Weapons/Directional/Rapier/Rapier_Attack_SW.anim",
+          "supports": "Combat"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Animations/Weapons/Directional/Rapier/Rapier_Attack_SW_OffHand.anim",
+          "supports": "Combat"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Animations/Weapons/Directional/Rapier/Rapier_Attack_S_OffHand.anim",
+          "supports": "Combat"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Animations/Weapons/Directional/Zweihander/Zweihander_Attack_N.anim",
+          "supports": "Combat"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Animations/Weapons/Directional/Zweihander/Zweihander_Attack_NE.anim",
+          "supports": "Combat"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Animations/Weapons/Directional/Zweihander/Zweihander_Attack_NW.anim",
+          "supports": "Combat"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Animations/Weapons/Directional/Zweihander/Zweihander_Attack_S.anim",
+          "supports": "Combat"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Animations/Weapons/Directional/Zweihander/Zweihander_Attack_SE.anim",
+          "supports": "Combat"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Animations/Weapons/Directional/Zweihander/Zweihander_Attack_SW.anim",
+          "supports": "Combat"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Animations/Weapons/GreatHammer_Attack.anim",
+          "supports": "Combat"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Animations/Weapons/LongSword_Attack.anim",
+          "supports": "Combat"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Animations/Weapons/MagicSword_Attack.anim",
+          "supports": "Combat"
+        },
+        {
+          "source": "message-term",
+          "value": "weapons",
+          "supports": "Combat"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Scripts/Gameplay/Visibility/EntityVisibilityPresenter.cs",
+          "supports": "World & Visibility"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Scripts/Audio/NewScripts(Wwise)/PlayerAudio.cs",
+          "supports": "Audio"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Scripts/Audio/NewScripts(Wwise)/PlayerAudioAnimEvents.cs",
+          "supports": "Audio"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/StreamingAssets/Audio/GeneratedSoundBanks/Mac/General.bnk",
+          "supports": "Audio"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/StreamingAssets/Audio/GeneratedSoundBanks/Mac/General.json",
+          "supports": "Audio"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/StreamingAssets/Audio/GeneratedSoundBanks/Mac/General.txt",
+          "supports": "Audio"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/StreamingAssets/Audio/GeneratedSoundBanks/Mac/Init.bnk",
+          "supports": "Audio"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/StreamingAssets/Audio/GeneratedSoundBanks/Mac/Init.json",
+          "supports": "Audio"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/StreamingAssets/Audio/GeneratedSoundBanks/ProjectInfo.json",
+          "supports": "Audio"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/StreamingAssets/Audio/GeneratedSoundBanks/ProjectInfo.json.meta",
+          "supports": "Audio"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/StreamingAssets/Audio/GeneratedSoundBanks/Windows/General.bnk",
+          "supports": "Audio"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/StreamingAssets/Audio/GeneratedSoundBanks/Windows/General.json",
+          "supports": "Audio"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/StreamingAssets/Audio/GeneratedSoundBanks/Windows/General.txt",
+          "supports": "Audio"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/StreamingAssets/Audio/GeneratedSoundBanks/Windows/Init.bnk",
+          "supports": "Audio"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/StreamingAssets/Audio/GeneratedSoundBanks/Windows/Init.json",
+          "supports": "Audio"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/StreamingAssets/Audio/GeneratedSoundBanks/Wwise_IDs.h",
+          "supports": "Audio"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/StreamingAssets/Audio/GeneratedSoundBanks/Wwise_IDs.h.meta",
+          "supports": "Audio"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Animations/Weapons/Directional/ArmingSword/ArmingSword_Attack_N.anim",
+          "supports": "Art & Animation"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Animations/Weapons/Directional/ArmingSword/ArmingSword_Attack_NE.anim",
+          "supports": "Art & Animation"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Animations/Weapons/Directional/ArmingSword/ArmingSword_Attack_NE_OffHand.anim",
+          "supports": "Art & Animation"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Animations/Weapons/Directional/ArmingSword/ArmingSword_Attack_NW.anim",
+          "supports": "Art & Animation"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Animations/Weapons/Directional/ArmingSword/ArmingSword_Attack_NW_OffHand.anim",
+          "supports": "Art & Animation"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Animations/Weapons/Directional/ArmingSword/ArmingSword_Attack_N_OffHand.anim",
+          "supports": "Art & Animation"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Animations/Weapons/Directional/ArmingSword/ArmingSword_Attack_S.anim",
+          "supports": "Art & Animation"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Animations/Weapons/Directional/ArmingSword/ArmingSword_Attack_SE.anim",
+          "supports": "Art & Animation"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Animations/Weapons/Directional/ArmingSword/ArmingSword_Attack_SE_OffHand.anim",
+          "supports": "Art & Animation"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Animations/Weapons/Directional/ArmingSword/ArmingSword_Attack_SW.anim",
+          "supports": "Art & Animation"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Animations/Weapons/Directional/ArmingSword/ArmingSword_Attack_SW_OffHand.anim",
+          "supports": "Art & Animation"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Animations/Weapons/Directional/ArmingSword/ArmingSword_Attack_S_OffHand.anim",
+          "supports": "Art & Animation"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Animations/Weapons/Directional/GreatHammer/GreatHammer_Attack_N.anim",
+          "supports": "Art & Animation"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Animations/Weapons/Directional/GreatHammer/GreatHammer_Attack_NE.anim",
+          "supports": "Art & Animation"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Animations/Weapons/Directional/GreatHammer/GreatHammer_Attack_NW.anim",
+          "supports": "Art & Animation"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Animations/Weapons/Directional/GreatHammer/GreatHammer_Attack_S.anim",
+          "supports": "Art & Animation"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Animations/Weapons/Directional/GreatHammer/GreatHammer_Attack_SE.anim",
+          "supports": "Art & Animation"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Animations/Weapons/Directional/GreatHammer/GreatHammer_Attack_SW.anim",
+          "supports": "Art & Animation"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Animations/Weapons/Directional/LongSword/LongSword_Attack_N.anim",
+          "supports": "Art & Animation"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Animations/Weapons/Directional/LongSword/LongSword_Attack_NE.anim",
+          "supports": "Art & Animation"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Animations/Weapons/Directional/LongSword/LongSword_Attack_NW.anim",
+          "supports": "Art & Animation"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Animations/Weapons/Directional/LongSword/LongSword_Attack_S.anim",
+          "supports": "Art & Animation"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Animations/Weapons/Directional/LongSword/LongSword_Attack_SE.anim",
+          "supports": "Art & Animation"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Animations/Weapons/Directional/LongSword/LongSword_Attack_SW.anim",
+          "supports": "Art & Animation"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Animations/Weapons/Directional/MagicSword/MagicSword_Attack_N.anim",
+          "supports": "Art & Animation"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Animations/Weapons/Directional/MagicSword/MagicSword_Attack_NE.anim",
+          "supports": "Art & Animation"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Animations/Weapons/Directional/MagicSword/MagicSword_Attack_NE_OffHand.anim",
+          "supports": "Art & Animation"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Animations/Weapons/Directional/MagicSword/MagicSword_Attack_NW.anim",
+          "supports": "Art & Animation"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Animations/Weapons/Directional/MagicSword/MagicSword_Attack_NW_OffHand.anim",
+          "supports": "Art & Animation"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Animations/Weapons/Directional/MagicSword/MagicSword_Attack_N_OffHand.anim",
+          "supports": "Art & Animation"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Animations/Weapons/Directional/MagicSword/MagicSword_Attack_S.anim",
+          "supports": "Art & Animation"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Animations/Weapons/Directional/MagicSword/MagicSword_Attack_SE.anim",
+          "supports": "Art & Animation"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Animations/Weapons/Directional/MagicSword/MagicSword_Attack_SE_OffHand.anim",
+          "supports": "Art & Animation"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Animations/Weapons/Directional/MagicSword/MagicSword_Attack_SW.anim",
+          "supports": "Art & Animation"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Animations/Weapons/Directional/MagicSword/MagicSword_Attack_SW_OffHand.anim",
+          "supports": "Art & Animation"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Animations/Weapons/Directional/MagicSword/MagicSword_Attack_S_OffHand.anim",
+          "supports": "Art & Animation"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Animations/Weapons/Directional/Rapier/Rapier_Attack_N.anim",
+          "supports": "Art & Animation"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Animations/Weapons/Directional/Rapier/Rapier_Attack_NE.anim",
+          "supports": "Art & Animation"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Animations/Weapons/Directional/Rapier/Rapier_Attack_NE_OffHand.anim",
+          "supports": "Art & Animation"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Animations/Weapons/Directional/Rapier/Rapier_Attack_NW.anim",
+          "supports": "Art & Animation"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Animations/Weapons/Directional/Rapier/Rapier_Attack_NW_OffHand.anim",
+          "supports": "Art & Animation"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Animations/Weapons/Directional/Rapier/Rapier_Attack_N_OffHand.anim",
+          "supports": "Art & Animation"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Animations/Weapons/Directional/Rapier/Rapier_Attack_S.anim",
+          "supports": "Art & Animation"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Animations/Weapons/Directional/Rapier/Rapier_Attack_SE.anim",
+          "supports": "Art & Animation"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Animations/Weapons/Directional/Rapier/Rapier_Attack_SE_OffHand.anim",
+          "supports": "Art & Animation"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Animations/Weapons/Directional/Rapier/Rapier_Attack_SW.anim",
+          "supports": "Art & Animation"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Animations/Weapons/Directional/Rapier/Rapier_Attack_SW_OffHand.anim",
+          "supports": "Art & Animation"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Animations/Weapons/Directional/Rapier/Rapier_Attack_S_OffHand.anim",
+          "supports": "Art & Animation"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Animations/Weapons/Directional/Zweihander/Zweihander_Attack_N.anim",
+          "supports": "Art & Animation"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Animations/Weapons/Directional/Zweihander/Zweihander_Attack_NE.anim",
+          "supports": "Art & Animation"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Animations/Weapons/Directional/Zweihander/Zweihander_Attack_NW.anim",
+          "supports": "Art & Animation"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Animations/Weapons/Directional/Zweihander/Zweihander_Attack_S.anim",
+          "supports": "Art & Animation"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Animations/Weapons/Directional/Zweihander/Zweihander_Attack_SE.anim",
+          "supports": "Art & Animation"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Animations/Weapons/Directional/Zweihander/Zweihander_Attack_SW.anim",
+          "supports": "Art & Animation"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Animations/Weapons/GreatHammer_Attack.anim",
+          "supports": "Art & Animation"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Animations/Weapons/LongSword_Attack.anim",
+          "supports": "Art & Animation"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Animations/Weapons/MagicSword_Attack.anim",
+          "supports": "Art & Animation"
+        }
+      ],
+      "diagnostics": [
+        {
+          "code": "ambiguous-kind",
+          "message": "No supported explicit type or anchored historical action. Inspect this commit diff; use an action and object or a Conventional Commit type in future messages."
+        }
+      ],
       "generic": false,
       "secondary": false
     },
@@ -82262,6 +84472,700 @@
       "diagnostics": [],
       "generic": false,
       "secondary": true
+    },
+    {
+      "sha": "9acdcda87fad28caed7dbbd526a49e0c2769a876",
+      "url": "https://github.com/Astro-Rift-Games/ProjectGrimhold/commit/9acdcda87fad28caed7dbbd526a49e0c2769a876",
+      "subject": "script update",
+      "body": "",
+      "date": "2026-11-27T01:56:48-03:00",
+      "files": [
+        "Project Grimhold/Assets/Scripts/Audio/NewScripts(Wwise)/PlayerAudioAnimEvents.cs"
+      ],
+      "originalType": null,
+      "originalScope": null,
+      "originalSection": "Other Changes",
+      "breaking": false,
+      "reverts": null,
+      "section": "Other Changes",
+      "confidence": "unknown",
+      "systems": [
+        "Audio"
+      ],
+      "evidence": [
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Scripts/Audio/NewScripts(Wwise)/PlayerAudioAnimEvents.cs",
+          "supports": "Audio"
+        }
+      ],
+      "diagnostics": [
+        {
+          "code": "ambiguous-kind",
+          "message": "No supported explicit type or anchored historical action. Inspect this commit diff; use an action and object or a Conventional Commit type in future messages."
+        }
+      ],
+      "generic": false,
+      "secondary": false
+    },
+    {
+      "sha": "7ee3f2ced1817c71b83a49c8856171ad001f9b7e",
+      "url": "https://github.com/Astro-Rift-Games/ProjectGrimhold/commit/7ee3f2ced1817c71b83a49c8856171ad001f9b7e",
+      "subject": "add audio events for swings + anim events",
+      "body": "",
+      "date": "2026-11-27T01:53:53-03:00",
+      "files": [
+        "Project Grimhold/Assets/Animations/Player/Attack/GenericAttack_N.anim",
+        "Project Grimhold/Assets/Animations/Player/Attack/GenericAttack_NE.anim",
+        "Project Grimhold/Assets/Animations/Player/Attack/GenericAttack_NW.anim",
+        "Project Grimhold/Assets/Animations/Player/Attack/GenericAttack_S.anim",
+        "Project Grimhold/Assets/Animations/Player/Attack/GenericAttack_SE.anim",
+        "Project Grimhold/Assets/Animations/Player/Attack/GenericAttack_SW.anim",
+        "Project Grimhold/Assets/Animations/Weapons/Directional/ArmingSword/ArmingSword_Attack_N.anim",
+        "Project Grimhold/Assets/Animations/Weapons/Directional/ArmingSword/ArmingSword_Attack_NE.anim",
+        "Project Grimhold/Assets/Animations/Weapons/Directional/ArmingSword/ArmingSword_Attack_NW.anim",
+        "Project Grimhold/Assets/Animations/Weapons/Directional/ArmingSword/ArmingSword_Attack_S.anim",
+        "Project Grimhold/Assets/Animations/Weapons/Directional/ArmingSword/ArmingSword_Attack_SE.anim",
+        "Project Grimhold/Assets/Animations/Weapons/Directional/ArmingSword/ArmingSword_Attack_SW.anim",
+        "Project Grimhold/Assets/Animations/Weapons/Directional/GreatHammer/GreatHammer_Attack_N.anim",
+        "Project Grimhold/Assets/Animations/Weapons/Directional/GreatHammer/GreatHammer_Attack_NE.anim",
+        "Project Grimhold/Assets/Animations/Weapons/Directional/GreatHammer/GreatHammer_Attack_NW.anim",
+        "Project Grimhold/Assets/Animations/Weapons/Directional/GreatHammer/GreatHammer_Attack_S.anim",
+        "Project Grimhold/Assets/Animations/Weapons/Directional/GreatHammer/GreatHammer_Attack_SE.anim",
+        "Project Grimhold/Assets/Animations/Weapons/Directional/GreatHammer/GreatHammer_Attack_SW.anim",
+        "Project Grimhold/Assets/Animations/Weapons/Directional/LongSword/LongSword_Attack_N.anim",
+        "Project Grimhold/Assets/Animations/Weapons/Directional/LongSword/LongSword_Attack_NE.anim",
+        "Project Grimhold/Assets/Animations/Weapons/Directional/LongSword/LongSword_Attack_NW.anim",
+        "Project Grimhold/Assets/Animations/Weapons/Directional/LongSword/LongSword_Attack_S.anim",
+        "Project Grimhold/Assets/Animations/Weapons/Directional/LongSword/LongSword_Attack_SE.anim",
+        "Project Grimhold/Assets/Animations/Weapons/Directional/LongSword/LongSword_Attack_SW.anim",
+        "Project Grimhold/Assets/Animations/Weapons/Directional/MagicSword/MagicSword_Attack_N.anim",
+        "Project Grimhold/Assets/Animations/Weapons/Directional/MagicSword/MagicSword_Attack_NE.anim",
+        "Project Grimhold/Assets/Animations/Weapons/Directional/MagicSword/MagicSword_Attack_NW.anim",
+        "Project Grimhold/Assets/Animations/Weapons/Directional/MagicSword/MagicSword_Attack_S.anim",
+        "Project Grimhold/Assets/Animations/Weapons/Directional/MagicSword/MagicSword_Attack_SE.anim",
+        "Project Grimhold/Assets/Animations/Weapons/Directional/MagicSword/MagicSword_Attack_SW.anim",
+        "Project Grimhold/Assets/Animations/Weapons/Directional/Rapier/Rapier_Attack_N.anim",
+        "Project Grimhold/Assets/Animations/Weapons/Directional/Rapier/Rapier_Attack_NE.anim",
+        "Project Grimhold/Assets/Animations/Weapons/Directional/Rapier/Rapier_Attack_NW.anim",
+        "Project Grimhold/Assets/Animations/Weapons/Directional/Rapier/Rapier_Attack_S.anim",
+        "Project Grimhold/Assets/Animations/Weapons/Directional/Rapier/Rapier_Attack_SE.anim",
+        "Project Grimhold/Assets/Animations/Weapons/Directional/Rapier/Rapier_Attack_SW.anim",
+        "Project Grimhold/Assets/Animations/Weapons/Directional/Zweihander/Zweihander_Attack_N.anim",
+        "Project Grimhold/Assets/Animations/Weapons/Directional/Zweihander/Zweihander_Attack_NE.anim",
+        "Project Grimhold/Assets/Animations/Weapons/Directional/Zweihander/Zweihander_Attack_NW.anim",
+        "Project Grimhold/Assets/Animations/Weapons/Directional/Zweihander/Zweihander_Attack_S.anim",
+        "Project Grimhold/Assets/Animations/Weapons/Directional/Zweihander/Zweihander_Attack_SE.anim",
+        "Project Grimhold/Assets/Animations/Weapons/Directional/Zweihander/Zweihander_Attack_SW.anim",
+        "Project Grimhold/Assets/Animations/Weapons/GreatHammer_Attack.anim",
+        "Project Grimhold/Assets/Animations/Weapons/LongSword_Attack.anim",
+        "Project Grimhold/Assets/Animations/Weapons/MagicSword_Attack.anim",
+        "Project Grimhold/Assets/Animations/Weapons/Zweihander_Attack.anim",
+        "Project Grimhold/Assets/Data/Minimap/CatacombsMinimapLayout.asset",
+        "Project Grimhold/Assets/Data/Minimap/DungeonGrayboxMinimapLayout.asset",
+        "Project Grimhold/Assets/Prefabs/NetworkPlayer.prefab",
+        "Project Grimhold/Assets/Scripts/Audio/NewScripts(Wwise).meta",
+        "Project Grimhold/Assets/Scripts/Audio/NewScripts(Wwise)/AudioProperties.cs",
+        "Project Grimhold/Assets/Scripts/Audio/NewScripts(Wwise)/AudioProperties.cs.meta",
+        "Project Grimhold/Assets/Scripts/Audio/NewScripts(Wwise)/PlayerAudio.cs",
+        "Project Grimhold/Assets/Scripts/Audio/NewScripts(Wwise)/PlayerAudio.cs.meta",
+        "Project Grimhold/Assets/Scripts/Audio/NewScripts(Wwise)/PlayerAudioAnimEvents.cs",
+        "Project Grimhold/Assets/Scripts/Audio/NewScripts(Wwise)/PlayerAudioAnimEvents.cs.meta",
+        "Project Grimhold/Assets/Scripts/Player/Combat/PlayerWeaponEquipmentNetworkController.cs",
+        "Project Grimhold/Assets/StreamingAssets/Audio/GeneratedSoundBanks/Mac/General.bnk",
+        "Project Grimhold/Assets/StreamingAssets/Audio/GeneratedSoundBanks/Mac/General.json",
+        "Project Grimhold/Assets/StreamingAssets/Audio/GeneratedSoundBanks/Mac/General.txt",
+        "Project Grimhold/Assets/StreamingAssets/Audio/GeneratedSoundBanks/Windows/General.bnk",
+        "Project Grimhold/Assets/StreamingAssets/Audio/GeneratedSoundBanks/Windows/General.json",
+        "Project Grimhold/Assets/StreamingAssets/Audio/GeneratedSoundBanks/Windows/General.txt",
+        "Project Grimhold/Assets/StreamingAssets/Wwise_IDs.h",
+        "Project Grimhold/Assets/TextMesh Pro/Resources/Fonts & Materials/LiberationSans SDF - Fallback.asset"
+      ],
+      "originalType": null,
+      "originalScope": null,
+      "originalSection": "Other Changes",
+      "breaking": false,
+      "reverts": null,
+      "section": "Features",
+      "confidence": "inferred",
+      "systems": [
+        "Combat",
+        "Inventory & Loot",
+        "UI",
+        "World & Visibility",
+        "Audio",
+        "Art & Animation"
+      ],
+      "evidence": [
+        {
+          "source": "subject-action",
+          "value": "add audio events for swings + anim events",
+          "supports": "Features"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Animations/Player/Attack/GenericAttack_N.anim",
+          "supports": "Combat"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Animations/Player/Attack/GenericAttack_NE.anim",
+          "supports": "Combat"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Animations/Player/Attack/GenericAttack_NW.anim",
+          "supports": "Combat"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Animations/Player/Attack/GenericAttack_S.anim",
+          "supports": "Combat"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Animations/Player/Attack/GenericAttack_SE.anim",
+          "supports": "Combat"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Animations/Player/Attack/GenericAttack_SW.anim",
+          "supports": "Combat"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Animations/Weapons/Directional/ArmingSword/ArmingSword_Attack_N.anim",
+          "supports": "Combat"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Animations/Weapons/Directional/ArmingSword/ArmingSword_Attack_NE.anim",
+          "supports": "Combat"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Animations/Weapons/Directional/ArmingSword/ArmingSword_Attack_NW.anim",
+          "supports": "Combat"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Animations/Weapons/Directional/ArmingSword/ArmingSword_Attack_S.anim",
+          "supports": "Combat"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Animations/Weapons/Directional/ArmingSword/ArmingSword_Attack_SE.anim",
+          "supports": "Combat"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Animations/Weapons/Directional/ArmingSword/ArmingSword_Attack_SW.anim",
+          "supports": "Combat"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Animations/Weapons/Directional/GreatHammer/GreatHammer_Attack_N.anim",
+          "supports": "Combat"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Animations/Weapons/Directional/GreatHammer/GreatHammer_Attack_NE.anim",
+          "supports": "Combat"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Animations/Weapons/Directional/GreatHammer/GreatHammer_Attack_NW.anim",
+          "supports": "Combat"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Animations/Weapons/Directional/GreatHammer/GreatHammer_Attack_S.anim",
+          "supports": "Combat"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Animations/Weapons/Directional/GreatHammer/GreatHammer_Attack_SE.anim",
+          "supports": "Combat"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Animations/Weapons/Directional/GreatHammer/GreatHammer_Attack_SW.anim",
+          "supports": "Combat"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Animations/Weapons/Directional/LongSword/LongSword_Attack_N.anim",
+          "supports": "Combat"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Animations/Weapons/Directional/LongSword/LongSword_Attack_NE.anim",
+          "supports": "Combat"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Animations/Weapons/Directional/LongSword/LongSword_Attack_NW.anim",
+          "supports": "Combat"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Animations/Weapons/Directional/LongSword/LongSword_Attack_S.anim",
+          "supports": "Combat"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Animations/Weapons/Directional/LongSword/LongSword_Attack_SE.anim",
+          "supports": "Combat"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Animations/Weapons/Directional/LongSword/LongSword_Attack_SW.anim",
+          "supports": "Combat"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Animations/Weapons/Directional/MagicSword/MagicSword_Attack_N.anim",
+          "supports": "Combat"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Animations/Weapons/Directional/MagicSword/MagicSword_Attack_NE.anim",
+          "supports": "Combat"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Animations/Weapons/Directional/MagicSword/MagicSword_Attack_NW.anim",
+          "supports": "Combat"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Animations/Weapons/Directional/MagicSword/MagicSword_Attack_S.anim",
+          "supports": "Combat"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Animations/Weapons/Directional/MagicSword/MagicSword_Attack_SE.anim",
+          "supports": "Combat"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Animations/Weapons/Directional/MagicSword/MagicSword_Attack_SW.anim",
+          "supports": "Combat"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Animations/Weapons/Directional/Rapier/Rapier_Attack_N.anim",
+          "supports": "Combat"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Animations/Weapons/Directional/Rapier/Rapier_Attack_NE.anim",
+          "supports": "Combat"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Animations/Weapons/Directional/Rapier/Rapier_Attack_NW.anim",
+          "supports": "Combat"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Animations/Weapons/Directional/Rapier/Rapier_Attack_S.anim",
+          "supports": "Combat"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Animations/Weapons/Directional/Rapier/Rapier_Attack_SE.anim",
+          "supports": "Combat"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Animations/Weapons/Directional/Rapier/Rapier_Attack_SW.anim",
+          "supports": "Combat"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Animations/Weapons/Directional/Zweihander/Zweihander_Attack_N.anim",
+          "supports": "Combat"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Animations/Weapons/Directional/Zweihander/Zweihander_Attack_NE.anim",
+          "supports": "Combat"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Animations/Weapons/Directional/Zweihander/Zweihander_Attack_NW.anim",
+          "supports": "Combat"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Animations/Weapons/Directional/Zweihander/Zweihander_Attack_S.anim",
+          "supports": "Combat"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Animations/Weapons/Directional/Zweihander/Zweihander_Attack_SE.anim",
+          "supports": "Combat"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Animations/Weapons/Directional/Zweihander/Zweihander_Attack_SW.anim",
+          "supports": "Combat"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Animations/Weapons/GreatHammer_Attack.anim",
+          "supports": "Combat"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Animations/Weapons/LongSword_Attack.anim",
+          "supports": "Combat"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Animations/Weapons/MagicSword_Attack.anim",
+          "supports": "Combat"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Animations/Weapons/Zweihander_Attack.anim",
+          "supports": "Combat"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Scripts/Player/Combat/PlayerWeaponEquipmentNetworkController.cs",
+          "supports": "Combat"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Scripts/Player/Combat/PlayerWeaponEquipmentNetworkController.cs",
+          "supports": "Inventory & Loot"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Data/Minimap/CatacombsMinimapLayout.asset",
+          "supports": "UI"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Data/Minimap/DungeonGrayboxMinimapLayout.asset",
+          "supports": "UI"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Data/Minimap/CatacombsMinimapLayout.asset",
+          "supports": "World & Visibility"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Data/Minimap/DungeonGrayboxMinimapLayout.asset",
+          "supports": "World & Visibility"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Scripts/Audio/NewScripts(Wwise).meta",
+          "supports": "Audio"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Scripts/Audio/NewScripts(Wwise)/AudioProperties.cs",
+          "supports": "Audio"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Scripts/Audio/NewScripts(Wwise)/AudioProperties.cs.meta",
+          "supports": "Audio"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Scripts/Audio/NewScripts(Wwise)/PlayerAudio.cs",
+          "supports": "Audio"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Scripts/Audio/NewScripts(Wwise)/PlayerAudio.cs.meta",
+          "supports": "Audio"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Scripts/Audio/NewScripts(Wwise)/PlayerAudioAnimEvents.cs",
+          "supports": "Audio"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Scripts/Audio/NewScripts(Wwise)/PlayerAudioAnimEvents.cs.meta",
+          "supports": "Audio"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/StreamingAssets/Audio/GeneratedSoundBanks/Mac/General.bnk",
+          "supports": "Audio"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/StreamingAssets/Audio/GeneratedSoundBanks/Mac/General.json",
+          "supports": "Audio"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/StreamingAssets/Audio/GeneratedSoundBanks/Mac/General.txt",
+          "supports": "Audio"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/StreamingAssets/Audio/GeneratedSoundBanks/Windows/General.bnk",
+          "supports": "Audio"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/StreamingAssets/Audio/GeneratedSoundBanks/Windows/General.json",
+          "supports": "Audio"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/StreamingAssets/Audio/GeneratedSoundBanks/Windows/General.txt",
+          "supports": "Audio"
+        },
+        {
+          "source": "message-term",
+          "value": "audio",
+          "supports": "Audio"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Animations/Player/Attack/GenericAttack_N.anim",
+          "supports": "Art & Animation"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Animations/Player/Attack/GenericAttack_NE.anim",
+          "supports": "Art & Animation"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Animations/Player/Attack/GenericAttack_NW.anim",
+          "supports": "Art & Animation"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Animations/Player/Attack/GenericAttack_S.anim",
+          "supports": "Art & Animation"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Animations/Player/Attack/GenericAttack_SE.anim",
+          "supports": "Art & Animation"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Animations/Player/Attack/GenericAttack_SW.anim",
+          "supports": "Art & Animation"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Animations/Weapons/Directional/ArmingSword/ArmingSword_Attack_N.anim",
+          "supports": "Art & Animation"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Animations/Weapons/Directional/ArmingSword/ArmingSword_Attack_NE.anim",
+          "supports": "Art & Animation"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Animations/Weapons/Directional/ArmingSword/ArmingSword_Attack_NW.anim",
+          "supports": "Art & Animation"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Animations/Weapons/Directional/ArmingSword/ArmingSword_Attack_S.anim",
+          "supports": "Art & Animation"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Animations/Weapons/Directional/ArmingSword/ArmingSword_Attack_SE.anim",
+          "supports": "Art & Animation"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Animations/Weapons/Directional/ArmingSword/ArmingSword_Attack_SW.anim",
+          "supports": "Art & Animation"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Animations/Weapons/Directional/GreatHammer/GreatHammer_Attack_N.anim",
+          "supports": "Art & Animation"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Animations/Weapons/Directional/GreatHammer/GreatHammer_Attack_NE.anim",
+          "supports": "Art & Animation"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Animations/Weapons/Directional/GreatHammer/GreatHammer_Attack_NW.anim",
+          "supports": "Art & Animation"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Animations/Weapons/Directional/GreatHammer/GreatHammer_Attack_S.anim",
+          "supports": "Art & Animation"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Animations/Weapons/Directional/GreatHammer/GreatHammer_Attack_SE.anim",
+          "supports": "Art & Animation"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Animations/Weapons/Directional/GreatHammer/GreatHammer_Attack_SW.anim",
+          "supports": "Art & Animation"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Animations/Weapons/Directional/LongSword/LongSword_Attack_N.anim",
+          "supports": "Art & Animation"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Animations/Weapons/Directional/LongSword/LongSword_Attack_NE.anim",
+          "supports": "Art & Animation"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Animations/Weapons/Directional/LongSword/LongSword_Attack_NW.anim",
+          "supports": "Art & Animation"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Animations/Weapons/Directional/LongSword/LongSword_Attack_S.anim",
+          "supports": "Art & Animation"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Animations/Weapons/Directional/LongSword/LongSword_Attack_SE.anim",
+          "supports": "Art & Animation"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Animations/Weapons/Directional/LongSword/LongSword_Attack_SW.anim",
+          "supports": "Art & Animation"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Animations/Weapons/Directional/MagicSword/MagicSword_Attack_N.anim",
+          "supports": "Art & Animation"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Animations/Weapons/Directional/MagicSword/MagicSword_Attack_NE.anim",
+          "supports": "Art & Animation"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Animations/Weapons/Directional/MagicSword/MagicSword_Attack_NW.anim",
+          "supports": "Art & Animation"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Animations/Weapons/Directional/MagicSword/MagicSword_Attack_S.anim",
+          "supports": "Art & Animation"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Animations/Weapons/Directional/MagicSword/MagicSword_Attack_SE.anim",
+          "supports": "Art & Animation"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Animations/Weapons/Directional/MagicSword/MagicSword_Attack_SW.anim",
+          "supports": "Art & Animation"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Animations/Weapons/Directional/Rapier/Rapier_Attack_N.anim",
+          "supports": "Art & Animation"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Animations/Weapons/Directional/Rapier/Rapier_Attack_NE.anim",
+          "supports": "Art & Animation"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Animations/Weapons/Directional/Rapier/Rapier_Attack_NW.anim",
+          "supports": "Art & Animation"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Animations/Weapons/Directional/Rapier/Rapier_Attack_S.anim",
+          "supports": "Art & Animation"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Animations/Weapons/Directional/Rapier/Rapier_Attack_SE.anim",
+          "supports": "Art & Animation"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Animations/Weapons/Directional/Rapier/Rapier_Attack_SW.anim",
+          "supports": "Art & Animation"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Animations/Weapons/Directional/Zweihander/Zweihander_Attack_N.anim",
+          "supports": "Art & Animation"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Animations/Weapons/Directional/Zweihander/Zweihander_Attack_NE.anim",
+          "supports": "Art & Animation"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Animations/Weapons/Directional/Zweihander/Zweihander_Attack_NW.anim",
+          "supports": "Art & Animation"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Animations/Weapons/Directional/Zweihander/Zweihander_Attack_S.anim",
+          "supports": "Art & Animation"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Animations/Weapons/Directional/Zweihander/Zweihander_Attack_SE.anim",
+          "supports": "Art & Animation"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Animations/Weapons/Directional/Zweihander/Zweihander_Attack_SW.anim",
+          "supports": "Art & Animation"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Animations/Weapons/GreatHammer_Attack.anim",
+          "supports": "Art & Animation"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Animations/Weapons/LongSword_Attack.anim",
+          "supports": "Art & Animation"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Animations/Weapons/MagicSword_Attack.anim",
+          "supports": "Art & Animation"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Animations/Weapons/Zweihander_Attack.anim",
+          "supports": "Art & Animation"
+        }
+      ],
+      "diagnostics": [],
+      "generic": false,
+      "secondary": false
     },
     {
       "sha": "8f88166b664f4775ea2cbe350b7e7128a650a52c",

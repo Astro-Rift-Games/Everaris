@@ -4,30 +4,30 @@
 
 Release: Unreleased
 
-454 original commits; 454 canonical entries.
+457 original commits; 457 canonical entries.
 
 ## Canonical classification
 
-165 features; 139 bug fixes; 4 refactoring; 1 architecture & infrastructure; 76 documentation; 27 tests; 18 maintenance; 24 other changes
+166 features; 139 bug fixes; 4 refactoring; 1 architecture & infrastructure; 76 documentation; 27 tests; 18 maintenance; 26 other changes
 
 | System | Features | Fixes | Refactors / perf | Infrastructure | Secondary | Reverts / other |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: |
 | Abilities | 26 | 15 | 1 | 0 | 12 | 1 |
-| Art & Animation | 35 | 15 | 3 | 0 | 11 | 8 |
-| Audio | 9 | 2 | 0 | 0 | 2 | 1 |
+| Art & Animation | 36 | 15 | 3 | 0 | 11 | 9 |
+| Audio | 10 | 2 | 0 | 0 | 2 | 3 |
 | Build & Tooling | 114 | 90 | 4 | 1 | 33 | 7 |
-| Combat | 68 | 29 | 2 | 0 | 21 | 2 |
+| Combat | 69 | 29 | 2 | 0 | 21 | 3 |
 | Documentation | 51 | 49 | 0 | 0 | 24 | 2 |
 | Extraction | 23 | 29 | 2 | 0 | 11 | 5 |
 | Input | 2 | 1 | 0 | 0 | 2 | 1 |
-| Inventory & Loot | 89 | 72 | 4 | 1 | 29 | 5 |
+| Inventory & Loot | 90 | 72 | 4 | 1 | 29 | 5 |
 | Movement | 9 | 7 | 0 | 0 | 4 | 1 |
 | Networking & Sessions | 51 | 53 | 0 | 0 | 20 | 2 |
 | Persistence & Backend | 57 | 66 | 2 | 1 | 25 | 4 |
 | Tests | 150 | 129 | 4 | 1 | 45 | 4 |
-| UI | 47 | 33 | 2 | 0 | 20 | 6 |
+| UI | 48 | 33 | 2 | 0 | 20 | 6 |
 | Unassigned | 1 | 3 | 0 | 0 | 32 | 2 |
-| World & Visibility | 48 | 22 | 1 | 0 | 7 | 13 |
+| World & Visibility | 49 | 22 | 1 | 0 | 7 | 14 |
 
 ## Original commit records
 
@@ -1116,6 +1116,253 @@ Project Grimhold/Docs/Architecture/EnvironmentalHazardsArchitecture.md
 
 - No classification ambiguity detected.
 
+### 777a25ba8d1458d7c29cc9f4f1c78cf5616cb3d9
+
+[777a25ba8d1458d7c29cc9f4f1c78cf5616cb3d9](https://github.com/Astro-Rift-Games/ProjectGrimhold/commit/777a25ba8d1458d7c29cc9f4f1c78cf5616cb3d9)
+
+Date: 2026-11-29T02:52:50-03:00 · Classification: Other Changes (unknown) · Systems: Combat, World & Visibility, Audio, Art & Animation
+
+Flags: primary or unclassified
+
+#### Original subject
+
+```text
+update events on weapons + ambient fire
+```
+
+#### Original body
+
+```text
+
+```
+
+#### Changed paths
+
+```text
+Project Grimhold/Assets/Animations/Weapons/Directional/ArmingSword/ArmingSword_Attack_N.anim
+Project Grimhold/Assets/Animations/Weapons/Directional/ArmingSword/ArmingSword_Attack_NE.anim
+Project Grimhold/Assets/Animations/Weapons/Directional/ArmingSword/ArmingSword_Attack_NE_OffHand.anim
+Project Grimhold/Assets/Animations/Weapons/Directional/ArmingSword/ArmingSword_Attack_NW.anim
+Project Grimhold/Assets/Animations/Weapons/Directional/ArmingSword/ArmingSword_Attack_NW_OffHand.anim
+Project Grimhold/Assets/Animations/Weapons/Directional/ArmingSword/ArmingSword_Attack_N_OffHand.anim
+Project Grimhold/Assets/Animations/Weapons/Directional/ArmingSword/ArmingSword_Attack_S.anim
+Project Grimhold/Assets/Animations/Weapons/Directional/ArmingSword/ArmingSword_Attack_SE.anim
+Project Grimhold/Assets/Animations/Weapons/Directional/ArmingSword/ArmingSword_Attack_SE_OffHand.anim
+Project Grimhold/Assets/Animations/Weapons/Directional/ArmingSword/ArmingSword_Attack_SW.anim
+Project Grimhold/Assets/Animations/Weapons/Directional/ArmingSword/ArmingSword_Attack_SW_OffHand.anim
+Project Grimhold/Assets/Animations/Weapons/Directional/ArmingSword/ArmingSword_Attack_S_OffHand.anim
+Project Grimhold/Assets/Animations/Weapons/Directional/GreatHammer/GreatHammer_Attack_N.anim
+Project Grimhold/Assets/Animations/Weapons/Directional/GreatHammer/GreatHammer_Attack_NE.anim
+Project Grimhold/Assets/Animations/Weapons/Directional/GreatHammer/GreatHammer_Attack_NW.anim
+Project Grimhold/Assets/Animations/Weapons/Directional/GreatHammer/GreatHammer_Attack_S.anim
+Project Grimhold/Assets/Animations/Weapons/Directional/GreatHammer/GreatHammer_Attack_SE.anim
+Project Grimhold/Assets/Animations/Weapons/Directional/GreatHammer/GreatHammer_Attack_SW.anim
+Project Grimhold/Assets/Animations/Weapons/Directional/LongSword/LongSword_Attack_N.anim
+Project Grimhold/Assets/Animations/Weapons/Directional/LongSword/LongSword_Attack_NE.anim
+Project Grimhold/Assets/Animations/Weapons/Directional/LongSword/LongSword_Attack_NW.anim
+Project Grimhold/Assets/Animations/Weapons/Directional/LongSword/LongSword_Attack_S.anim
+Project Grimhold/Assets/Animations/Weapons/Directional/LongSword/LongSword_Attack_SE.anim
+Project Grimhold/Assets/Animations/Weapons/Directional/LongSword/LongSword_Attack_SW.anim
+Project Grimhold/Assets/Animations/Weapons/Directional/MagicSword/MagicSword_Attack_N.anim
+Project Grimhold/Assets/Animations/Weapons/Directional/MagicSword/MagicSword_Attack_NE.anim
+Project Grimhold/Assets/Animations/Weapons/Directional/MagicSword/MagicSword_Attack_NE_OffHand.anim
+Project Grimhold/Assets/Animations/Weapons/Directional/MagicSword/MagicSword_Attack_NW.anim
+Project Grimhold/Assets/Animations/Weapons/Directional/MagicSword/MagicSword_Attack_NW_OffHand.anim
+Project Grimhold/Assets/Animations/Weapons/Directional/MagicSword/MagicSword_Attack_N_OffHand.anim
+Project Grimhold/Assets/Animations/Weapons/Directional/MagicSword/MagicSword_Attack_S.anim
+Project Grimhold/Assets/Animations/Weapons/Directional/MagicSword/MagicSword_Attack_SE.anim
+Project Grimhold/Assets/Animations/Weapons/Directional/MagicSword/MagicSword_Attack_SE_OffHand.anim
+Project Grimhold/Assets/Animations/Weapons/Directional/MagicSword/MagicSword_Attack_SW.anim
+Project Grimhold/Assets/Animations/Weapons/Directional/MagicSword/MagicSword_Attack_SW_OffHand.anim
+Project Grimhold/Assets/Animations/Weapons/Directional/MagicSword/MagicSword_Attack_S_OffHand.anim
+Project Grimhold/Assets/Animations/Weapons/Directional/Rapier/Rapier_Attack_N.anim
+Project Grimhold/Assets/Animations/Weapons/Directional/Rapier/Rapier_Attack_NE.anim
+Project Grimhold/Assets/Animations/Weapons/Directional/Rapier/Rapier_Attack_NE_OffHand.anim
+Project Grimhold/Assets/Animations/Weapons/Directional/Rapier/Rapier_Attack_NW.anim
+Project Grimhold/Assets/Animations/Weapons/Directional/Rapier/Rapier_Attack_NW_OffHand.anim
+Project Grimhold/Assets/Animations/Weapons/Directional/Rapier/Rapier_Attack_N_OffHand.anim
+Project Grimhold/Assets/Animations/Weapons/Directional/Rapier/Rapier_Attack_S.anim
+Project Grimhold/Assets/Animations/Weapons/Directional/Rapier/Rapier_Attack_SE.anim
+Project Grimhold/Assets/Animations/Weapons/Directional/Rapier/Rapier_Attack_SE_OffHand.anim
+Project Grimhold/Assets/Animations/Weapons/Directional/Rapier/Rapier_Attack_SW.anim
+Project Grimhold/Assets/Animations/Weapons/Directional/Rapier/Rapier_Attack_SW_OffHand.anim
+Project Grimhold/Assets/Animations/Weapons/Directional/Rapier/Rapier_Attack_S_OffHand.anim
+Project Grimhold/Assets/Animations/Weapons/Directional/Zweihander/Zweihander_Attack_N.anim
+Project Grimhold/Assets/Animations/Weapons/Directional/Zweihander/Zweihander_Attack_NE.anim
+Project Grimhold/Assets/Animations/Weapons/Directional/Zweihander/Zweihander_Attack_NW.anim
+Project Grimhold/Assets/Animations/Weapons/Directional/Zweihander/Zweihander_Attack_S.anim
+Project Grimhold/Assets/Animations/Weapons/Directional/Zweihander/Zweihander_Attack_SE.anim
+Project Grimhold/Assets/Animations/Weapons/Directional/Zweihander/Zweihander_Attack_SW.anim
+Project Grimhold/Assets/Animations/Weapons/GreatHammer_Attack.anim
+Project Grimhold/Assets/Animations/Weapons/LongSword_Attack.anim
+Project Grimhold/Assets/Animations/Weapons/MagicSword_Attack.anim
+Project Grimhold/Assets/Prefabs/Lighting Props/Brazier.prefab
+Project Grimhold/Assets/Prefabs/Lighting Props/Torch.prefab
+Project Grimhold/Assets/Scripts/Audio/NewScripts(Wwise)/PlayerAudio.cs
+Project Grimhold/Assets/Scripts/Audio/NewScripts(Wwise)/PlayerAudioAnimEvents.cs
+Project Grimhold/Assets/Scripts/Gameplay/Visibility/EntityVisibilityPresenter.cs
+Project Grimhold/Assets/StreamingAssets/Audio/GeneratedSoundBanks/Mac/General.bnk
+Project Grimhold/Assets/StreamingAssets/Audio/GeneratedSoundBanks/Mac/General.json
+Project Grimhold/Assets/StreamingAssets/Audio/GeneratedSoundBanks/Mac/General.txt
+Project Grimhold/Assets/StreamingAssets/Audio/GeneratedSoundBanks/Mac/Init.bnk
+Project Grimhold/Assets/StreamingAssets/Audio/GeneratedSoundBanks/Mac/Init.json
+Project Grimhold/Assets/StreamingAssets/Audio/GeneratedSoundBanks/ProjectInfo.json
+Project Grimhold/Assets/StreamingAssets/Audio/GeneratedSoundBanks/ProjectInfo.json.meta
+Project Grimhold/Assets/StreamingAssets/Audio/GeneratedSoundBanks/Windows/General.bnk
+Project Grimhold/Assets/StreamingAssets/Audio/GeneratedSoundBanks/Windows/General.json
+Project Grimhold/Assets/StreamingAssets/Audio/GeneratedSoundBanks/Windows/General.txt
+Project Grimhold/Assets/StreamingAssets/Audio/GeneratedSoundBanks/Windows/Init.bnk
+Project Grimhold/Assets/StreamingAssets/Audio/GeneratedSoundBanks/Windows/Init.json
+Project Grimhold/Assets/StreamingAssets/Audio/GeneratedSoundBanks/Wwise_IDs.h
+Project Grimhold/Assets/StreamingAssets/Audio/GeneratedSoundBanks/Wwise_IDs.h.meta
+Project Grimhold/Assets/StreamingAssets/Wwise_IDs.h
+Project Grimhold/Assets/Wwise/ScriptableObjects/Event/0A5E505C-E106-4E90-99D6-19DAAA31E79B.asset
+Project Grimhold/Assets/Wwise/ScriptableObjects/Event/0A5E505C-E106-4E90-99D6-19DAAA31E79B.asset.meta
+Project Grimhold/Assets/Wwise/ScriptableObjects/GameParameter.meta
+Project Grimhold/Assets/Wwise/ScriptableObjects/GameParameter/E2F79CE4-81E9-4F9E-9BB9-37BE4AAAB3FE.asset
+Project Grimhold/Assets/Wwise/ScriptableObjects/GameParameter/E2F79CE4-81E9-4F9E-9BB9-37BE4AAAB3FE.asset.meta
+Project Grimhold/Assets/WwiseSettings.xml
+```
+
+#### Classification evidence
+
+- path → Combat: Project Grimhold/Assets/Animations/Weapons/Directional/ArmingSword/ArmingSword\_Attack\_N.anim
+- path → Combat: Project Grimhold/Assets/Animations/Weapons/Directional/ArmingSword/ArmingSword\_Attack\_NE.anim
+- path → Combat: Project Grimhold/Assets/Animations/Weapons/Directional/ArmingSword/ArmingSword\_Attack\_NE\_OffHand.anim
+- path → Combat: Project Grimhold/Assets/Animations/Weapons/Directional/ArmingSword/ArmingSword\_Attack\_NW.anim
+- path → Combat: Project Grimhold/Assets/Animations/Weapons/Directional/ArmingSword/ArmingSword\_Attack\_NW\_OffHand.anim
+- path → Combat: Project Grimhold/Assets/Animations/Weapons/Directional/ArmingSword/ArmingSword\_Attack\_N\_OffHand.anim
+- path → Combat: Project Grimhold/Assets/Animations/Weapons/Directional/ArmingSword/ArmingSword\_Attack\_S.anim
+- path → Combat: Project Grimhold/Assets/Animations/Weapons/Directional/ArmingSword/ArmingSword\_Attack\_SE.anim
+- path → Combat: Project Grimhold/Assets/Animations/Weapons/Directional/ArmingSword/ArmingSword\_Attack\_SE\_OffHand.anim
+- path → Combat: Project Grimhold/Assets/Animations/Weapons/Directional/ArmingSword/ArmingSword\_Attack\_SW.anim
+- path → Combat: Project Grimhold/Assets/Animations/Weapons/Directional/ArmingSword/ArmingSword\_Attack\_SW\_OffHand.anim
+- path → Combat: Project Grimhold/Assets/Animations/Weapons/Directional/ArmingSword/ArmingSword\_Attack\_S\_OffHand.anim
+- path → Combat: Project Grimhold/Assets/Animations/Weapons/Directional/GreatHammer/GreatHammer\_Attack\_N.anim
+- path → Combat: Project Grimhold/Assets/Animations/Weapons/Directional/GreatHammer/GreatHammer\_Attack\_NE.anim
+- path → Combat: Project Grimhold/Assets/Animations/Weapons/Directional/GreatHammer/GreatHammer\_Attack\_NW.anim
+- path → Combat: Project Grimhold/Assets/Animations/Weapons/Directional/GreatHammer/GreatHammer\_Attack\_S.anim
+- path → Combat: Project Grimhold/Assets/Animations/Weapons/Directional/GreatHammer/GreatHammer\_Attack\_SE.anim
+- path → Combat: Project Grimhold/Assets/Animations/Weapons/Directional/GreatHammer/GreatHammer\_Attack\_SW.anim
+- path → Combat: Project Grimhold/Assets/Animations/Weapons/Directional/LongSword/LongSword\_Attack\_N.anim
+- path → Combat: Project Grimhold/Assets/Animations/Weapons/Directional/LongSword/LongSword\_Attack\_NE.anim
+- path → Combat: Project Grimhold/Assets/Animations/Weapons/Directional/LongSword/LongSword\_Attack\_NW.anim
+- path → Combat: Project Grimhold/Assets/Animations/Weapons/Directional/LongSword/LongSword\_Attack\_S.anim
+- path → Combat: Project Grimhold/Assets/Animations/Weapons/Directional/LongSword/LongSword\_Attack\_SE.anim
+- path → Combat: Project Grimhold/Assets/Animations/Weapons/Directional/LongSword/LongSword\_Attack\_SW.anim
+- path → Combat: Project Grimhold/Assets/Animations/Weapons/Directional/MagicSword/MagicSword\_Attack\_N.anim
+- path → Combat: Project Grimhold/Assets/Animations/Weapons/Directional/MagicSword/MagicSword\_Attack\_NE.anim
+- path → Combat: Project Grimhold/Assets/Animations/Weapons/Directional/MagicSword/MagicSword\_Attack\_NE\_OffHand.anim
+- path → Combat: Project Grimhold/Assets/Animations/Weapons/Directional/MagicSword/MagicSword\_Attack\_NW.anim
+- path → Combat: Project Grimhold/Assets/Animations/Weapons/Directional/MagicSword/MagicSword\_Attack\_NW\_OffHand.anim
+- path → Combat: Project Grimhold/Assets/Animations/Weapons/Directional/MagicSword/MagicSword\_Attack\_N\_OffHand.anim
+- path → Combat: Project Grimhold/Assets/Animations/Weapons/Directional/MagicSword/MagicSword\_Attack\_S.anim
+- path → Combat: Project Grimhold/Assets/Animations/Weapons/Directional/MagicSword/MagicSword\_Attack\_SE.anim
+- path → Combat: Project Grimhold/Assets/Animations/Weapons/Directional/MagicSword/MagicSword\_Attack\_SE\_OffHand.anim
+- path → Combat: Project Grimhold/Assets/Animations/Weapons/Directional/MagicSword/MagicSword\_Attack\_SW.anim
+- path → Combat: Project Grimhold/Assets/Animations/Weapons/Directional/MagicSword/MagicSword\_Attack\_SW\_OffHand.anim
+- path → Combat: Project Grimhold/Assets/Animations/Weapons/Directional/MagicSword/MagicSword\_Attack\_S\_OffHand.anim
+- path → Combat: Project Grimhold/Assets/Animations/Weapons/Directional/Rapier/Rapier\_Attack\_N.anim
+- path → Combat: Project Grimhold/Assets/Animations/Weapons/Directional/Rapier/Rapier\_Attack\_NE.anim
+- path → Combat: Project Grimhold/Assets/Animations/Weapons/Directional/Rapier/Rapier\_Attack\_NE\_OffHand.anim
+- path → Combat: Project Grimhold/Assets/Animations/Weapons/Directional/Rapier/Rapier\_Attack\_NW.anim
+- path → Combat: Project Grimhold/Assets/Animations/Weapons/Directional/Rapier/Rapier\_Attack\_NW\_OffHand.anim
+- path → Combat: Project Grimhold/Assets/Animations/Weapons/Directional/Rapier/Rapier\_Attack\_N\_OffHand.anim
+- path → Combat: Project Grimhold/Assets/Animations/Weapons/Directional/Rapier/Rapier\_Attack\_S.anim
+- path → Combat: Project Grimhold/Assets/Animations/Weapons/Directional/Rapier/Rapier\_Attack\_SE.anim
+- path → Combat: Project Grimhold/Assets/Animations/Weapons/Directional/Rapier/Rapier\_Attack\_SE\_OffHand.anim
+- path → Combat: Project Grimhold/Assets/Animations/Weapons/Directional/Rapier/Rapier\_Attack\_SW.anim
+- path → Combat: Project Grimhold/Assets/Animations/Weapons/Directional/Rapier/Rapier\_Attack\_SW\_OffHand.anim
+- path → Combat: Project Grimhold/Assets/Animations/Weapons/Directional/Rapier/Rapier\_Attack\_S\_OffHand.anim
+- path → Combat: Project Grimhold/Assets/Animations/Weapons/Directional/Zweihander/Zweihander\_Attack\_N.anim
+- path → Combat: Project Grimhold/Assets/Animations/Weapons/Directional/Zweihander/Zweihander\_Attack\_NE.anim
+- path → Combat: Project Grimhold/Assets/Animations/Weapons/Directional/Zweihander/Zweihander\_Attack\_NW.anim
+- path → Combat: Project Grimhold/Assets/Animations/Weapons/Directional/Zweihander/Zweihander\_Attack\_S.anim
+- path → Combat: Project Grimhold/Assets/Animations/Weapons/Directional/Zweihander/Zweihander\_Attack\_SE.anim
+- path → Combat: Project Grimhold/Assets/Animations/Weapons/Directional/Zweihander/Zweihander\_Attack\_SW.anim
+- path → Combat: Project Grimhold/Assets/Animations/Weapons/GreatHammer\_Attack.anim
+- path → Combat: Project Grimhold/Assets/Animations/Weapons/LongSword\_Attack.anim
+- path → Combat: Project Grimhold/Assets/Animations/Weapons/MagicSword\_Attack.anim
+- message-term → Combat: weapons
+- path → World &amp; Visibility: Project Grimhold/Assets/Scripts/Gameplay/Visibility/EntityVisibilityPresenter.cs
+- path → Audio: Project Grimhold/Assets/Scripts/Audio/NewScripts(Wwise)/PlayerAudio.cs
+- path → Audio: Project Grimhold/Assets/Scripts/Audio/NewScripts(Wwise)/PlayerAudioAnimEvents.cs
+- path → Audio: Project Grimhold/Assets/StreamingAssets/Audio/GeneratedSoundBanks/Mac/General.bnk
+- path → Audio: Project Grimhold/Assets/StreamingAssets/Audio/GeneratedSoundBanks/Mac/General.json
+- path → Audio: Project Grimhold/Assets/StreamingAssets/Audio/GeneratedSoundBanks/Mac/General.txt
+- path → Audio: Project Grimhold/Assets/StreamingAssets/Audio/GeneratedSoundBanks/Mac/Init.bnk
+- path → Audio: Project Grimhold/Assets/StreamingAssets/Audio/GeneratedSoundBanks/Mac/Init.json
+- path → Audio: Project Grimhold/Assets/StreamingAssets/Audio/GeneratedSoundBanks/ProjectInfo.json
+- path → Audio: Project Grimhold/Assets/StreamingAssets/Audio/GeneratedSoundBanks/ProjectInfo.json.meta
+- path → Audio: Project Grimhold/Assets/StreamingAssets/Audio/GeneratedSoundBanks/Windows/General.bnk
+- path → Audio: Project Grimhold/Assets/StreamingAssets/Audio/GeneratedSoundBanks/Windows/General.json
+- path → Audio: Project Grimhold/Assets/StreamingAssets/Audio/GeneratedSoundBanks/Windows/General.txt
+- path → Audio: Project Grimhold/Assets/StreamingAssets/Audio/GeneratedSoundBanks/Windows/Init.bnk
+- path → Audio: Project Grimhold/Assets/StreamingAssets/Audio/GeneratedSoundBanks/Windows/Init.json
+- path → Audio: Project Grimhold/Assets/StreamingAssets/Audio/GeneratedSoundBanks/Wwise\_IDs.h
+- path → Audio: Project Grimhold/Assets/StreamingAssets/Audio/GeneratedSoundBanks/Wwise\_IDs.h.meta
+- path → Art &amp; Animation: Project Grimhold/Assets/Animations/Weapons/Directional/ArmingSword/ArmingSword\_Attack\_N.anim
+- path → Art &amp; Animation: Project Grimhold/Assets/Animations/Weapons/Directional/ArmingSword/ArmingSword\_Attack\_NE.anim
+- path → Art &amp; Animation: Project Grimhold/Assets/Animations/Weapons/Directional/ArmingSword/ArmingSword\_Attack\_NE\_OffHand.anim
+- path → Art &amp; Animation: Project Grimhold/Assets/Animations/Weapons/Directional/ArmingSword/ArmingSword\_Attack\_NW.anim
+- path → Art &amp; Animation: Project Grimhold/Assets/Animations/Weapons/Directional/ArmingSword/ArmingSword\_Attack\_NW\_OffHand.anim
+- path → Art &amp; Animation: Project Grimhold/Assets/Animations/Weapons/Directional/ArmingSword/ArmingSword\_Attack\_N\_OffHand.anim
+- path → Art &amp; Animation: Project Grimhold/Assets/Animations/Weapons/Directional/ArmingSword/ArmingSword\_Attack\_S.anim
+- path → Art &amp; Animation: Project Grimhold/Assets/Animations/Weapons/Directional/ArmingSword/ArmingSword\_Attack\_SE.anim
+- path → Art &amp; Animation: Project Grimhold/Assets/Animations/Weapons/Directional/ArmingSword/ArmingSword\_Attack\_SE\_OffHand.anim
+- path → Art &amp; Animation: Project Grimhold/Assets/Animations/Weapons/Directional/ArmingSword/ArmingSword\_Attack\_SW.anim
+- path → Art &amp; Animation: Project Grimhold/Assets/Animations/Weapons/Directional/ArmingSword/ArmingSword\_Attack\_SW\_OffHand.anim
+- path → Art &amp; Animation: Project Grimhold/Assets/Animations/Weapons/Directional/ArmingSword/ArmingSword\_Attack\_S\_OffHand.anim
+- path → Art &amp; Animation: Project Grimhold/Assets/Animations/Weapons/Directional/GreatHammer/GreatHammer\_Attack\_N.anim
+- path → Art &amp; Animation: Project Grimhold/Assets/Animations/Weapons/Directional/GreatHammer/GreatHammer\_Attack\_NE.anim
+- path → Art &amp; Animation: Project Grimhold/Assets/Animations/Weapons/Directional/GreatHammer/GreatHammer\_Attack\_NW.anim
+- path → Art &amp; Animation: Project Grimhold/Assets/Animations/Weapons/Directional/GreatHammer/GreatHammer\_Attack\_S.anim
+- path → Art &amp; Animation: Project Grimhold/Assets/Animations/Weapons/Directional/GreatHammer/GreatHammer\_Attack\_SE.anim
+- path → Art &amp; Animation: Project Grimhold/Assets/Animations/Weapons/Directional/GreatHammer/GreatHammer\_Attack\_SW.anim
+- path → Art &amp; Animation: Project Grimhold/Assets/Animations/Weapons/Directional/LongSword/LongSword\_Attack\_N.anim
+- path → Art &amp; Animation: Project Grimhold/Assets/Animations/Weapons/Directional/LongSword/LongSword\_Attack\_NE.anim
+- path → Art &amp; Animation: Project Grimhold/Assets/Animations/Weapons/Directional/LongSword/LongSword\_Attack\_NW.anim
+- path → Art &amp; Animation: Project Grimhold/Assets/Animations/Weapons/Directional/LongSword/LongSword\_Attack\_S.anim
+- path → Art &amp; Animation: Project Grimhold/Assets/Animations/Weapons/Directional/LongSword/LongSword\_Attack\_SE.anim
+- path → Art &amp; Animation: Project Grimhold/Assets/Animations/Weapons/Directional/LongSword/LongSword\_Attack\_SW.anim
+- path → Art &amp; Animation: Project Grimhold/Assets/Animations/Weapons/Directional/MagicSword/MagicSword\_Attack\_N.anim
+- path → Art &amp; Animation: Project Grimhold/Assets/Animations/Weapons/Directional/MagicSword/MagicSword\_Attack\_NE.anim
+- path → Art &amp; Animation: Project Grimhold/Assets/Animations/Weapons/Directional/MagicSword/MagicSword\_Attack\_NE\_OffHand.anim
+- path → Art &amp; Animation: Project Grimhold/Assets/Animations/Weapons/Directional/MagicSword/MagicSword\_Attack\_NW.anim
+- path → Art &amp; Animation: Project Grimhold/Assets/Animations/Weapons/Directional/MagicSword/MagicSword\_Attack\_NW\_OffHand.anim
+- path → Art &amp; Animation: Project Grimhold/Assets/Animations/Weapons/Directional/MagicSword/MagicSword\_Attack\_N\_OffHand.anim
+- path → Art &amp; Animation: Project Grimhold/Assets/Animations/Weapons/Directional/MagicSword/MagicSword\_Attack\_S.anim
+- path → Art &amp; Animation: Project Grimhold/Assets/Animations/Weapons/Directional/MagicSword/MagicSword\_Attack\_SE.anim
+- path → Art &amp; Animation: Project Grimhold/Assets/Animations/Weapons/Directional/MagicSword/MagicSword\_Attack\_SE\_OffHand.anim
+- path → Art &amp; Animation: Project Grimhold/Assets/Animations/Weapons/Directional/MagicSword/MagicSword\_Attack\_SW.anim
+- path → Art &amp; Animation: Project Grimhold/Assets/Animations/Weapons/Directional/MagicSword/MagicSword\_Attack\_SW\_OffHand.anim
+- path → Art &amp; Animation: Project Grimhold/Assets/Animations/Weapons/Directional/MagicSword/MagicSword\_Attack\_S\_OffHand.anim
+- path → Art &amp; Animation: Project Grimhold/Assets/Animations/Weapons/Directional/Rapier/Rapier\_Attack\_N.anim
+- path → Art &amp; Animation: Project Grimhold/Assets/Animations/Weapons/Directional/Rapier/Rapier\_Attack\_NE.anim
+- path → Art &amp; Animation: Project Grimhold/Assets/Animations/Weapons/Directional/Rapier/Rapier\_Attack\_NE\_OffHand.anim
+- path → Art &amp; Animation: Project Grimhold/Assets/Animations/Weapons/Directional/Rapier/Rapier\_Attack\_NW.anim
+- path → Art &amp; Animation: Project Grimhold/Assets/Animations/Weapons/Directional/Rapier/Rapier\_Attack\_NW\_OffHand.anim
+- path → Art &amp; Animation: Project Grimhold/Assets/Animations/Weapons/Directional/Rapier/Rapier\_Attack\_N\_OffHand.anim
+- path → Art &amp; Animation: Project Grimhold/Assets/Animations/Weapons/Directional/Rapier/Rapier\_Attack\_S.anim
+- path → Art &amp; Animation: Project Grimhold/Assets/Animations/Weapons/Directional/Rapier/Rapier\_Attack\_SE.anim
+- path → Art &amp; Animation: Project Grimhold/Assets/Animations/Weapons/Directional/Rapier/Rapier\_Attack\_SE\_OffHand.anim
+- path → Art &amp; Animation: Project Grimhold/Assets/Animations/Weapons/Directional/Rapier/Rapier\_Attack\_SW.anim
+- path → Art &amp; Animation: Project Grimhold/Assets/Animations/Weapons/Directional/Rapier/Rapier\_Attack\_SW\_OffHand.anim
+- path → Art &amp; Animation: Project Grimhold/Assets/Animations/Weapons/Directional/Rapier/Rapier\_Attack\_S\_OffHand.anim
+- path → Art &amp; Animation: Project Grimhold/Assets/Animations/Weapons/Directional/Zweihander/Zweihander\_Attack\_N.anim
+- path → Art &amp; Animation: Project Grimhold/Assets/Animations/Weapons/Directional/Zweihander/Zweihander\_Attack\_NE.anim
+- path → Art &amp; Animation: Project Grimhold/Assets/Animations/Weapons/Directional/Zweihander/Zweihander\_Attack\_NW.anim
+- path → Art &amp; Animation: Project Grimhold/Assets/Animations/Weapons/Directional/Zweihander/Zweihander\_Attack\_S.anim
+- path → Art &amp; Animation: Project Grimhold/Assets/Animations/Weapons/Directional/Zweihander/Zweihander\_Attack\_SE.anim
+- path → Art &amp; Animation: Project Grimhold/Assets/Animations/Weapons/Directional/Zweihander/Zweihander\_Attack\_SW.anim
+- path → Art &amp; Animation: Project Grimhold/Assets/Animations/Weapons/GreatHammer\_Attack.anim
+- path → Art &amp; Animation: Project Grimhold/Assets/Animations/Weapons/LongSword\_Attack.anim
+- path → Art &amp; Animation: Project Grimhold/Assets/Animations/Weapons/MagicSword\_Attack.anim
+
+#### Diagnostics
+
+- **ambiguous-kind:** No supported explicit type or anchored historical action. Inspect this commit diff; use an action and object or a Conventional Commit type in future messages.
+
 ### f6077df8ba9565158b4b476c0afbef8579b75f05
 
 [f6077df8ba9565158b4b476c0afbef8579b75f05](https://github.com/Astro-Rift-Games/ProjectGrimhold/commit/f6077df8ba9565158b4b476c0afbef8579b75f05)
@@ -2173,6 +2420,250 @@ tools/changelog/BOOTSTRAP.md
 
 - artifact-paths → Documentation: odd/tasks/weekly-release-dry-run.md, tools/changelog/BOOTSTRAP.md
 - path → Build &amp; Tooling: tools/changelog/BOOTSTRAP.md
+
+#### Diagnostics
+
+- No classification ambiguity detected.
+
+### 9acdcda87fad28caed7dbbd526a49e0c2769a876
+
+[9acdcda87fad28caed7dbbd526a49e0c2769a876](https://github.com/Astro-Rift-Games/ProjectGrimhold/commit/9acdcda87fad28caed7dbbd526a49e0c2769a876)
+
+Date: 2026-11-27T01:56:48-03:00 · Classification: Other Changes (unknown) · Systems: Audio
+
+Flags: primary or unclassified
+
+#### Original subject
+
+```text
+script update
+```
+
+#### Original body
+
+```text
+
+```
+
+#### Changed paths
+
+```text
+Project Grimhold/Assets/Scripts/Audio/NewScripts(Wwise)/PlayerAudioAnimEvents.cs
+```
+
+#### Classification evidence
+
+- path → Audio: Project Grimhold/Assets/Scripts/Audio/NewScripts(Wwise)/PlayerAudioAnimEvents.cs
+
+#### Diagnostics
+
+- **ambiguous-kind:** No supported explicit type or anchored historical action. Inspect this commit diff; use an action and object or a Conventional Commit type in future messages.
+
+### 7ee3f2ced1817c71b83a49c8856171ad001f9b7e
+
+[7ee3f2ced1817c71b83a49c8856171ad001f9b7e](https://github.com/Astro-Rift-Games/ProjectGrimhold/commit/7ee3f2ced1817c71b83a49c8856171ad001f9b7e)
+
+Date: 2026-11-27T01:53:53-03:00 · Classification: Features (inferred) · Systems: Combat, Inventory & Loot, UI, World & Visibility, Audio, Art & Animation
+
+Flags: primary or unclassified
+
+#### Original subject
+
+```text
+add audio events for swings + anim events
+```
+
+#### Original body
+
+```text
+
+```
+
+#### Changed paths
+
+```text
+Project Grimhold/Assets/Animations/Player/Attack/GenericAttack_N.anim
+Project Grimhold/Assets/Animations/Player/Attack/GenericAttack_NE.anim
+Project Grimhold/Assets/Animations/Player/Attack/GenericAttack_NW.anim
+Project Grimhold/Assets/Animations/Player/Attack/GenericAttack_S.anim
+Project Grimhold/Assets/Animations/Player/Attack/GenericAttack_SE.anim
+Project Grimhold/Assets/Animations/Player/Attack/GenericAttack_SW.anim
+Project Grimhold/Assets/Animations/Weapons/Directional/ArmingSword/ArmingSword_Attack_N.anim
+Project Grimhold/Assets/Animations/Weapons/Directional/ArmingSword/ArmingSword_Attack_NE.anim
+Project Grimhold/Assets/Animations/Weapons/Directional/ArmingSword/ArmingSword_Attack_NW.anim
+Project Grimhold/Assets/Animations/Weapons/Directional/ArmingSword/ArmingSword_Attack_S.anim
+Project Grimhold/Assets/Animations/Weapons/Directional/ArmingSword/ArmingSword_Attack_SE.anim
+Project Grimhold/Assets/Animations/Weapons/Directional/ArmingSword/ArmingSword_Attack_SW.anim
+Project Grimhold/Assets/Animations/Weapons/Directional/GreatHammer/GreatHammer_Attack_N.anim
+Project Grimhold/Assets/Animations/Weapons/Directional/GreatHammer/GreatHammer_Attack_NE.anim
+Project Grimhold/Assets/Animations/Weapons/Directional/GreatHammer/GreatHammer_Attack_NW.anim
+Project Grimhold/Assets/Animations/Weapons/Directional/GreatHammer/GreatHammer_Attack_S.anim
+Project Grimhold/Assets/Animations/Weapons/Directional/GreatHammer/GreatHammer_Attack_SE.anim
+Project Grimhold/Assets/Animations/Weapons/Directional/GreatHammer/GreatHammer_Attack_SW.anim
+Project Grimhold/Assets/Animations/Weapons/Directional/LongSword/LongSword_Attack_N.anim
+Project Grimhold/Assets/Animations/Weapons/Directional/LongSword/LongSword_Attack_NE.anim
+Project Grimhold/Assets/Animations/Weapons/Directional/LongSword/LongSword_Attack_NW.anim
+Project Grimhold/Assets/Animations/Weapons/Directional/LongSword/LongSword_Attack_S.anim
+Project Grimhold/Assets/Animations/Weapons/Directional/LongSword/LongSword_Attack_SE.anim
+Project Grimhold/Assets/Animations/Weapons/Directional/LongSword/LongSword_Attack_SW.anim
+Project Grimhold/Assets/Animations/Weapons/Directional/MagicSword/MagicSword_Attack_N.anim
+Project Grimhold/Assets/Animations/Weapons/Directional/MagicSword/MagicSword_Attack_NE.anim
+Project Grimhold/Assets/Animations/Weapons/Directional/MagicSword/MagicSword_Attack_NW.anim
+Project Grimhold/Assets/Animations/Weapons/Directional/MagicSword/MagicSword_Attack_S.anim
+Project Grimhold/Assets/Animations/Weapons/Directional/MagicSword/MagicSword_Attack_SE.anim
+Project Grimhold/Assets/Animations/Weapons/Directional/MagicSword/MagicSword_Attack_SW.anim
+Project Grimhold/Assets/Animations/Weapons/Directional/Rapier/Rapier_Attack_N.anim
+Project Grimhold/Assets/Animations/Weapons/Directional/Rapier/Rapier_Attack_NE.anim
+Project Grimhold/Assets/Animations/Weapons/Directional/Rapier/Rapier_Attack_NW.anim
+Project Grimhold/Assets/Animations/Weapons/Directional/Rapier/Rapier_Attack_S.anim
+Project Grimhold/Assets/Animations/Weapons/Directional/Rapier/Rapier_Attack_SE.anim
+Project Grimhold/Assets/Animations/Weapons/Directional/Rapier/Rapier_Attack_SW.anim
+Project Grimhold/Assets/Animations/Weapons/Directional/Zweihander/Zweihander_Attack_N.anim
+Project Grimhold/Assets/Animations/Weapons/Directional/Zweihander/Zweihander_Attack_NE.anim
+Project Grimhold/Assets/Animations/Weapons/Directional/Zweihander/Zweihander_Attack_NW.anim
+Project Grimhold/Assets/Animations/Weapons/Directional/Zweihander/Zweihander_Attack_S.anim
+Project Grimhold/Assets/Animations/Weapons/Directional/Zweihander/Zweihander_Attack_SE.anim
+Project Grimhold/Assets/Animations/Weapons/Directional/Zweihander/Zweihander_Attack_SW.anim
+Project Grimhold/Assets/Animations/Weapons/GreatHammer_Attack.anim
+Project Grimhold/Assets/Animations/Weapons/LongSword_Attack.anim
+Project Grimhold/Assets/Animations/Weapons/MagicSword_Attack.anim
+Project Grimhold/Assets/Animations/Weapons/Zweihander_Attack.anim
+Project Grimhold/Assets/Data/Minimap/CatacombsMinimapLayout.asset
+Project Grimhold/Assets/Data/Minimap/DungeonGrayboxMinimapLayout.asset
+Project Grimhold/Assets/Prefabs/NetworkPlayer.prefab
+Project Grimhold/Assets/Scripts/Audio/NewScripts(Wwise).meta
+Project Grimhold/Assets/Scripts/Audio/NewScripts(Wwise)/AudioProperties.cs
+Project Grimhold/Assets/Scripts/Audio/NewScripts(Wwise)/AudioProperties.cs.meta
+Project Grimhold/Assets/Scripts/Audio/NewScripts(Wwise)/PlayerAudio.cs
+Project Grimhold/Assets/Scripts/Audio/NewScripts(Wwise)/PlayerAudio.cs.meta
+Project Grimhold/Assets/Scripts/Audio/NewScripts(Wwise)/PlayerAudioAnimEvents.cs
+Project Grimhold/Assets/Scripts/Audio/NewScripts(Wwise)/PlayerAudioAnimEvents.cs.meta
+Project Grimhold/Assets/Scripts/Player/Combat/PlayerWeaponEquipmentNetworkController.cs
+Project Grimhold/Assets/StreamingAssets/Audio/GeneratedSoundBanks/Mac/General.bnk
+Project Grimhold/Assets/StreamingAssets/Audio/GeneratedSoundBanks/Mac/General.json
+Project Grimhold/Assets/StreamingAssets/Audio/GeneratedSoundBanks/Mac/General.txt
+Project Grimhold/Assets/StreamingAssets/Audio/GeneratedSoundBanks/Windows/General.bnk
+Project Grimhold/Assets/StreamingAssets/Audio/GeneratedSoundBanks/Windows/General.json
+Project Grimhold/Assets/StreamingAssets/Audio/GeneratedSoundBanks/Windows/General.txt
+Project Grimhold/Assets/StreamingAssets/Wwise_IDs.h
+Project Grimhold/Assets/TextMesh Pro/Resources/Fonts & Materials/LiberationSans SDF - Fallback.asset
+```
+
+#### Classification evidence
+
+- subject-action → Features: add audio events for swings + anim events
+- path → Combat: Project Grimhold/Assets/Animations/Player/Attack/GenericAttack\_N.anim
+- path → Combat: Project Grimhold/Assets/Animations/Player/Attack/GenericAttack\_NE.anim
+- path → Combat: Project Grimhold/Assets/Animations/Player/Attack/GenericAttack\_NW.anim
+- path → Combat: Project Grimhold/Assets/Animations/Player/Attack/GenericAttack\_S.anim
+- path → Combat: Project Grimhold/Assets/Animations/Player/Attack/GenericAttack\_SE.anim
+- path → Combat: Project Grimhold/Assets/Animations/Player/Attack/GenericAttack\_SW.anim
+- path → Combat: Project Grimhold/Assets/Animations/Weapons/Directional/ArmingSword/ArmingSword\_Attack\_N.anim
+- path → Combat: Project Grimhold/Assets/Animations/Weapons/Directional/ArmingSword/ArmingSword\_Attack\_NE.anim
+- path → Combat: Project Grimhold/Assets/Animations/Weapons/Directional/ArmingSword/ArmingSword\_Attack\_NW.anim
+- path → Combat: Project Grimhold/Assets/Animations/Weapons/Directional/ArmingSword/ArmingSword\_Attack\_S.anim
+- path → Combat: Project Grimhold/Assets/Animations/Weapons/Directional/ArmingSword/ArmingSword\_Attack\_SE.anim
+- path → Combat: Project Grimhold/Assets/Animations/Weapons/Directional/ArmingSword/ArmingSword\_Attack\_SW.anim
+- path → Combat: Project Grimhold/Assets/Animations/Weapons/Directional/GreatHammer/GreatHammer\_Attack\_N.anim
+- path → Combat: Project Grimhold/Assets/Animations/Weapons/Directional/GreatHammer/GreatHammer\_Attack\_NE.anim
+- path → Combat: Project Grimhold/Assets/Animations/Weapons/Directional/GreatHammer/GreatHammer\_Attack\_NW.anim
+- path → Combat: Project Grimhold/Assets/Animations/Weapons/Directional/GreatHammer/GreatHammer\_Attack\_S.anim
+- path → Combat: Project Grimhold/Assets/Animations/Weapons/Directional/GreatHammer/GreatHammer\_Attack\_SE.anim
+- path → Combat: Project Grimhold/Assets/Animations/Weapons/Directional/GreatHammer/GreatHammer\_Attack\_SW.anim
+- path → Combat: Project Grimhold/Assets/Animations/Weapons/Directional/LongSword/LongSword\_Attack\_N.anim
+- path → Combat: Project Grimhold/Assets/Animations/Weapons/Directional/LongSword/LongSword\_Attack\_NE.anim
+- path → Combat: Project Grimhold/Assets/Animations/Weapons/Directional/LongSword/LongSword\_Attack\_NW.anim
+- path → Combat: Project Grimhold/Assets/Animations/Weapons/Directional/LongSword/LongSword\_Attack\_S.anim
+- path → Combat: Project Grimhold/Assets/Animations/Weapons/Directional/LongSword/LongSword\_Attack\_SE.anim
+- path → Combat: Project Grimhold/Assets/Animations/Weapons/Directional/LongSword/LongSword\_Attack\_SW.anim
+- path → Combat: Project Grimhold/Assets/Animations/Weapons/Directional/MagicSword/MagicSword\_Attack\_N.anim
+- path → Combat: Project Grimhold/Assets/Animations/Weapons/Directional/MagicSword/MagicSword\_Attack\_NE.anim
+- path → Combat: Project Grimhold/Assets/Animations/Weapons/Directional/MagicSword/MagicSword\_Attack\_NW.anim
+- path → Combat: Project Grimhold/Assets/Animations/Weapons/Directional/MagicSword/MagicSword\_Attack\_S.anim
+- path → Combat: Project Grimhold/Assets/Animations/Weapons/Directional/MagicSword/MagicSword\_Attack\_SE.anim
+- path → Combat: Project Grimhold/Assets/Animations/Weapons/Directional/MagicSword/MagicSword\_Attack\_SW.anim
+- path → Combat: Project Grimhold/Assets/Animations/Weapons/Directional/Rapier/Rapier\_Attack\_N.anim
+- path → Combat: Project Grimhold/Assets/Animations/Weapons/Directional/Rapier/Rapier\_Attack\_NE.anim
+- path → Combat: Project Grimhold/Assets/Animations/Weapons/Directional/Rapier/Rapier\_Attack\_NW.anim
+- path → Combat: Project Grimhold/Assets/Animations/Weapons/Directional/Rapier/Rapier\_Attack\_S.anim
+- path → Combat: Project Grimhold/Assets/Animations/Weapons/Directional/Rapier/Rapier\_Attack\_SE.anim
+- path → Combat: Project Grimhold/Assets/Animations/Weapons/Directional/Rapier/Rapier\_Attack\_SW.anim
+- path → Combat: Project Grimhold/Assets/Animations/Weapons/Directional/Zweihander/Zweihander\_Attack\_N.anim
+- path → Combat: Project Grimhold/Assets/Animations/Weapons/Directional/Zweihander/Zweihander\_Attack\_NE.anim
+- path → Combat: Project Grimhold/Assets/Animations/Weapons/Directional/Zweihander/Zweihander\_Attack\_NW.anim
+- path → Combat: Project Grimhold/Assets/Animations/Weapons/Directional/Zweihander/Zweihander\_Attack\_S.anim
+- path → Combat: Project Grimhold/Assets/Animations/Weapons/Directional/Zweihander/Zweihander\_Attack\_SE.anim
+- path → Combat: Project Grimhold/Assets/Animations/Weapons/Directional/Zweihander/Zweihander\_Attack\_SW.anim
+- path → Combat: Project Grimhold/Assets/Animations/Weapons/GreatHammer\_Attack.anim
+- path → Combat: Project Grimhold/Assets/Animations/Weapons/LongSword\_Attack.anim
+- path → Combat: Project Grimhold/Assets/Animations/Weapons/MagicSword\_Attack.anim
+- path → Combat: Project Grimhold/Assets/Animations/Weapons/Zweihander\_Attack.anim
+- path → Combat: Project Grimhold/Assets/Scripts/Player/Combat/PlayerWeaponEquipmentNetworkController.cs
+- path → Inventory &amp; Loot: Project Grimhold/Assets/Scripts/Player/Combat/PlayerWeaponEquipmentNetworkController.cs
+- path → UI: Project Grimhold/Assets/Data/Minimap/CatacombsMinimapLayout.asset
+- path → UI: Project Grimhold/Assets/Data/Minimap/DungeonGrayboxMinimapLayout.asset
+- path → World &amp; Visibility: Project Grimhold/Assets/Data/Minimap/CatacombsMinimapLayout.asset
+- path → World &amp; Visibility: Project Grimhold/Assets/Data/Minimap/DungeonGrayboxMinimapLayout.asset
+- path → Audio: Project Grimhold/Assets/Scripts/Audio/NewScripts(Wwise).meta
+- path → Audio: Project Grimhold/Assets/Scripts/Audio/NewScripts(Wwise)/AudioProperties.cs
+- path → Audio: Project Grimhold/Assets/Scripts/Audio/NewScripts(Wwise)/AudioProperties.cs.meta
+- path → Audio: Project Grimhold/Assets/Scripts/Audio/NewScripts(Wwise)/PlayerAudio.cs
+- path → Audio: Project Grimhold/Assets/Scripts/Audio/NewScripts(Wwise)/PlayerAudio.cs.meta
+- path → Audio: Project Grimhold/Assets/Scripts/Audio/NewScripts(Wwise)/PlayerAudioAnimEvents.cs
+- path → Audio: Project Grimhold/Assets/Scripts/Audio/NewScripts(Wwise)/PlayerAudioAnimEvents.cs.meta
+- path → Audio: Project Grimhold/Assets/StreamingAssets/Audio/GeneratedSoundBanks/Mac/General.bnk
+- path → Audio: Project Grimhold/Assets/StreamingAssets/Audio/GeneratedSoundBanks/Mac/General.json
+- path → Audio: Project Grimhold/Assets/StreamingAssets/Audio/GeneratedSoundBanks/Mac/General.txt
+- path → Audio: Project Grimhold/Assets/StreamingAssets/Audio/GeneratedSoundBanks/Windows/General.bnk
+- path → Audio: Project Grimhold/Assets/StreamingAssets/Audio/GeneratedSoundBanks/Windows/General.json
+- path → Audio: Project Grimhold/Assets/StreamingAssets/Audio/GeneratedSoundBanks/Windows/General.txt
+- message-term → Audio: audio
+- path → Art &amp; Animation: Project Grimhold/Assets/Animations/Player/Attack/GenericAttack\_N.anim
+- path → Art &amp; Animation: Project Grimhold/Assets/Animations/Player/Attack/GenericAttack\_NE.anim
+- path → Art &amp; Animation: Project Grimhold/Assets/Animations/Player/Attack/GenericAttack\_NW.anim
+- path → Art &amp; Animation: Project Grimhold/Assets/Animations/Player/Attack/GenericAttack\_S.anim
+- path → Art &amp; Animation: Project Grimhold/Assets/Animations/Player/Attack/GenericAttack\_SE.anim
+- path → Art &amp; Animation: Project Grimhold/Assets/Animations/Player/Attack/GenericAttack\_SW.anim
+- path → Art &amp; Animation: Project Grimhold/Assets/Animations/Weapons/Directional/ArmingSword/ArmingSword\_Attack\_N.anim
+- path → Art &amp; Animation: Project Grimhold/Assets/Animations/Weapons/Directional/ArmingSword/ArmingSword\_Attack\_NE.anim
+- path → Art &amp; Animation: Project Grimhold/Assets/Animations/Weapons/Directional/ArmingSword/ArmingSword\_Attack\_NW.anim
+- path → Art &amp; Animation: Project Grimhold/Assets/Animations/Weapons/Directional/ArmingSword/ArmingSword\_Attack\_S.anim
+- path → Art &amp; Animation: Project Grimhold/Assets/Animations/Weapons/Directional/ArmingSword/ArmingSword\_Attack\_SE.anim
+- path → Art &amp; Animation: Project Grimhold/Assets/Animations/Weapons/Directional/ArmingSword/ArmingSword\_Attack\_SW.anim
+- path → Art &amp; Animation: Project Grimhold/Assets/Animations/Weapons/Directional/GreatHammer/GreatHammer\_Attack\_N.anim
+- path → Art &amp; Animation: Project Grimhold/Assets/Animations/Weapons/Directional/GreatHammer/GreatHammer\_Attack\_NE.anim
+- path → Art &amp; Animation: Project Grimhold/Assets/Animations/Weapons/Directional/GreatHammer/GreatHammer\_Attack\_NW.anim
+- path → Art &amp; Animation: Project Grimhold/Assets/Animations/Weapons/Directional/GreatHammer/GreatHammer\_Attack\_S.anim
+- path → Art &amp; Animation: Project Grimhold/Assets/Animations/Weapons/Directional/GreatHammer/GreatHammer\_Attack\_SE.anim
+- path → Art &amp; Animation: Project Grimhold/Assets/Animations/Weapons/Directional/GreatHammer/GreatHammer\_Attack\_SW.anim
+- path → Art &amp; Animation: Project Grimhold/Assets/Animations/Weapons/Directional/LongSword/LongSword\_Attack\_N.anim
+- path → Art &amp; Animation: Project Grimhold/Assets/Animations/Weapons/Directional/LongSword/LongSword\_Attack\_NE.anim
+- path → Art &amp; Animation: Project Grimhold/Assets/Animations/Weapons/Directional/LongSword/LongSword\_Attack\_NW.anim
+- path → Art &amp; Animation: Project Grimhold/Assets/Animations/Weapons/Directional/LongSword/LongSword\_Attack\_S.anim
+- path → Art &amp; Animation: Project Grimhold/Assets/Animations/Weapons/Directional/LongSword/LongSword\_Attack\_SE.anim
+- path → Art &amp; Animation: Project Grimhold/Assets/Animations/Weapons/Directional/LongSword/LongSword\_Attack\_SW.anim
+- path → Art &amp; Animation: Project Grimhold/Assets/Animations/Weapons/Directional/MagicSword/MagicSword\_Attack\_N.anim
+- path → Art &amp; Animation: Project Grimhold/Assets/Animations/Weapons/Directional/MagicSword/MagicSword\_Attack\_NE.anim
+- path → Art &amp; Animation: Project Grimhold/Assets/Animations/Weapons/Directional/MagicSword/MagicSword\_Attack\_NW.anim
+- path → Art &amp; Animation: Project Grimhold/Assets/Animations/Weapons/Directional/MagicSword/MagicSword\_Attack\_S.anim
+- path → Art &amp; Animation: Project Grimhold/Assets/Animations/Weapons/Directional/MagicSword/MagicSword\_Attack\_SE.anim
+- path → Art &amp; Animation: Project Grimhold/Assets/Animations/Weapons/Directional/MagicSword/MagicSword\_Attack\_SW.anim
+- path → Art &amp; Animation: Project Grimhold/Assets/Animations/Weapons/Directional/Rapier/Rapier\_Attack\_N.anim
+- path → Art &amp; Animation: Project Grimhold/Assets/Animations/Weapons/Directional/Rapier/Rapier\_Attack\_NE.anim
+- path → Art &amp; Animation: Project Grimhold/Assets/Animations/Weapons/Directional/Rapier/Rapier\_Attack\_NW.anim
+- path → Art &amp; Animation: Project Grimhold/Assets/Animations/Weapons/Directional/Rapier/Rapier\_Attack\_S.anim
+- path → Art &amp; Animation: Project Grimhold/Assets/Animations/Weapons/Directional/Rapier/Rapier\_Attack\_SE.anim
+- path → Art &amp; Animation: Project Grimhold/Assets/Animations/Weapons/Directional/Rapier/Rapier\_Attack\_SW.anim
+- path → Art &amp; Animation: Project Grimhold/Assets/Animations/Weapons/Directional/Zweihander/Zweihander\_Attack\_N.anim
+- path → Art &amp; Animation: Project Grimhold/Assets/Animations/Weapons/Directional/Zweihander/Zweihander\_Attack\_NE.anim
+- path → Art &amp; Animation: Project Grimhold/Assets/Animations/Weapons/Directional/Zweihander/Zweihander\_Attack\_NW.anim
+- path → Art &amp; Animation: Project Grimhold/Assets/Animations/Weapons/Directional/Zweihander/Zweihander\_Attack\_S.anim
+- path → Art &amp; Animation: Project Grimhold/Assets/Animations/Weapons/Directional/Zweihander/Zweihander\_Attack\_SE.anim
+- path → Art &amp; Animation: Project Grimhold/Assets/Animations/Weapons/Directional/Zweihander/Zweihander\_Attack\_SW.anim
+- path → Art &amp; Animation: Project Grimhold/Assets/Animations/Weapons/GreatHammer\_Attack.anim
+- path → Art &amp; Animation: Project Grimhold/Assets/Animations/Weapons/LongSword\_Attack.anim
+- path → Art &amp; Animation: Project Grimhold/Assets/Animations/Weapons/MagicSword\_Attack.anim
+- path → Art &amp; Animation: Project Grimhold/Assets/Animations/Weapons/Zweihander\_Attack.anim
 
 #### Diagnostics
 
