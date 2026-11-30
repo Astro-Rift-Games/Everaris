@@ -124,7 +124,7 @@ MonoBehaviour:
   _hubLauncher: {fileID: 7366466056960329881}
   _raidLauncher: {fileID: 8121898311945185702}
   _townSceneName: Lobby-Town
-  _gameplaySceneName: CatacombsMap
+  _gameplaySceneName: CatacombsElevationTest
   _clientJoinRetryDelaySeconds: 0.5
   _clientSessionAvailabilityTimeoutSeconds: 40
   _developmentRaidCode: 900001
@@ -208,6 +208,7 @@ MonoBehaviour:
   _spawnPointPolicy: 0
   _playerSpawnAreas: []
   _spawnGroups: []
+  _encounterRooms: []
 --- !u!1 &7747941592092680606
 GameObject:
   m_ObjectHideFlags: 0
