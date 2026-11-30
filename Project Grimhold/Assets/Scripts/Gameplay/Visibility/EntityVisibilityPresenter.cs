@@ -31,6 +31,8 @@ namespace ProjectGrimhold.Gameplay.Visibility
         private float _lastSentAudioVisibility = -1f;
 
         private EntityVisibilitySystem _system;
+        private IElevationProvider _elevationProvider;
+        private bool _elevationProviderChecked;
         private SpriteRenderer[] _spriteRenderers;
         private Color[] _baseColors;
         private Color[] _writtenColors;
@@ -47,15 +49,21 @@ namespace ProjectGrimhold.Gameplay.Visibility
         /// <inheritdoc />
         public bool IsVisible(in VisionQuery query)
         {
+            if (!_elevationProviderChecked)
+            {
+                _elevationProvider = GetComponent<IElevationProvider>();
+                _elevationProviderChecked = true;
+            }
+
             bool requiresCone = !_occlusionOnly;
             if (!_useColliderBounds || _visibilityCollider == null)
             {
-                return query.IsPointVisible(VisibilityPoint, transform, requiresCone);
+                return EvaluatePointVisibility(in query, VisibilityPoint, requiresCone);
             }
 
             Bounds bounds = _visibilityCollider.bounds;
             Vector2 center = bounds.center;
-            if (query.IsPointVisible(center, transform, requiresCone))
+            if (EvaluatePointVisibility(in query, center, requiresCone))
             {
                 return true;
             }
@@ -63,10 +71,23 @@ namespace ProjectGrimhold.Gameplay.Visibility
             // Sample inset corners so a meaningful portion of an authored
             // footprint can be seen without testing outside its collider.
             Vector2 extents = bounds.extents * 0.9f;
-            return query.IsPointVisible(center + new Vector2(-extents.x, -extents.y), transform, requiresCone) ||
-                   query.IsPointVisible(center + new Vector2(-extents.x, extents.y), transform, requiresCone) ||
-                   query.IsPointVisible(center + new Vector2(extents.x, -extents.y), transform, requiresCone) ||
-                   query.IsPointVisible(center + new Vector2(extents.x, extents.y), transform, requiresCone);
+            return EvaluatePointVisibility(in query, center + new Vector2(-extents.x, -extents.y), requiresCone) ||
+                   EvaluatePointVisibility(in query, center + new Vector2(-extents.x, extents.y), requiresCone) ||
+                   EvaluatePointVisibility(in query, center + new Vector2(extents.x, -extents.y), requiresCone) ||
+                   EvaluatePointVisibility(in query, center + new Vector2(extents.x, extents.y), requiresCone);
+        }
+
+        private bool EvaluatePointVisibility(in VisionQuery query, Vector2 point, bool requiresCone)
+        {
+            if (_elevationProvider == null && query.ViewerFloorIndex == 0 && query.ViewerBand == ElevationBand.Base)
+            {
+                return query.IsPointVisible(point, transform, requiresCone);
+            }
+
+            SpatialIdentity targetIdentity = _elevationProvider != null
+                ? new SpatialIdentity(_elevationProvider.FloorIndex, point, _elevationProvider.CurrentBand, _elevationProvider.LogicalHeight)
+                : SpatialIdentity.DefaultBase(point);
+            return query.IsPointVisibleAtElevation(in targetIdentity, transform, requiresCone);
         }
 
         /// <inheritdoc />
