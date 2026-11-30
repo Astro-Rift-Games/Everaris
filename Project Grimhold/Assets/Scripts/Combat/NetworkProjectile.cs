@@ -97,6 +97,29 @@ public sealed class NetworkProjectile : NetworkBehaviour
     [Networked]
     private int EnvironmentalHazardIdValue { get; set; }
 
+    // Doc 24 §6, §6.1: 3D-lite vertical trajectory locked at spawn (no horizontal correction, no homing).
+    [Networked] public byte ElevationFloorIndex { get; private set; }
+    [Networked] public float OriginLogicalHeight { get; private set; }
+    [Networked] public float VerticalSlopePerUnit { get; private set; }
+
+    public float CurrentLogicalHeight
+    {
+        get
+        {
+            if (Object == null || !Object.IsValid) return 0f;
+            float traveled = Vector2.Distance(SpawnPosition, transform.position);
+            return ElevationCombatRules.EvaluateProjectileHeight(OriginLogicalHeight, VerticalSlopePerUnit, traveled);
+        }
+    }
+
+    public void SetVerticalTrajectoryAuthoritative(byte floorIndex, float originHeight, float verticalSlopePerUnit)
+    {
+        if (!HasStateAuthority || Object == null || !Object.IsValid) return;
+        ElevationFloorIndex = floorIndex;
+        OriginLogicalHeight = ElevationMath.ClampLogicalHeight(originHeight);
+        VerticalSlopePerUnit = float.IsFinite(verticalSlopePerUnit) ? verticalSlopePerUnit : 0f;
+    }
+
     // Presentation-only flight metadata. Snapshot copying preserves it; missing metadata stays generic.
     [Networked] private int WeaponSourceSlotValue { get; set; }
     [Networked] private int WeaponAttackSequence { get; set; }
@@ -243,6 +266,128 @@ public sealed class NetworkProjectile : NetworkBehaviour
         if (_impactPresenter != null) _impactPresenter.BeginFlight(DamageType);
     }
 
+    private static bool HasOpenApertureForCrossing(
+        byte floorIndex,
+        Vector2 spawnPosition,
+        Vector2 midPoint,
+        ElevationBand prevBand,
+        ElevationBand nextBand)
+    {
+        var floors = NetworkBreakableFloor.Active;
+        for (int i = 0; i < floors.Count; i++)
+        {
+            NetworkBreakableFloor floor = floors[i];
+            if (floor == null || floor.FloorIndex != floorIndex || !floor.IsOpenAperture)
+            {
+                continue;
+            }
+
+            if (floor.ContainsPoint(midPoint))
+            {
+                return true;
+            }
+
+            var aperture = new ProjectGrimhold.Gameplay.Visibility.ElevationVisionAperture(
+                floor.FloorIndex,
+                floor.UpperBand,
+                floor.LowerBand,
+                floor.transform.position,
+                floor.FootprintHalfExtents);
+            if (aperture.ConnectsBands(prevBand, nextBand) &&
+                ProjectGrimhold.Gameplay.Visibility.ElevationVisionRules.SegmentIntersectsAabb(
+                    spawnPosition, midPoint, aperture.Center, aperture.HalfExtents))
+            {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
+    private static float ResolveContextualVerticalSlope(
+        EntityRegistry registry,
+        EntityId shooterId,
+        in SpatialIdentity shooterSpatial,
+        Vector2 aimDirection,
+        float maxRange)
+    {
+        if (registry == null || aimDirection.sqrMagnitude < 0.0001f)
+        {
+            return 0f;
+        }
+
+        Vector2 dir = aimDirection.normalized;
+        float range = maxRange > 0.1f ? maxRange : 24f;
+        const float maxPerpDistance = 1.15f;
+
+        bool foundSameCota = false;
+        bool foundOtherCota = false;
+        float bestOtherCotaPerp = float.PositiveInfinity;
+        SpatialIdentity bestOtherTarget = default;
+
+        foreach (System.Collections.Generic.KeyValuePair<EntityId, IElevationProvider> entry in registry.ElevationProviders)
+        {
+            EntityId candidateId = entry.Key;
+            IElevationProvider provider = entry.Value;
+            if (candidateId == shooterId || provider == null) continue;
+            if (!registry.TryGetDamageable(candidateId, out IDamageable dmg) || dmg == null) continue;
+            if (dmg is ICharacter character && !character.IsAlive) continue;
+
+            SpatialIdentity candidateSpatial = provider.SpatialIdentity;
+            if (candidateSpatial.FloorIndex != shooterSpatial.FloorIndex) continue;
+
+            Vector2 toTarget = candidateSpatial.Position - shooterSpatial.Position;
+            float along = Vector2.Dot(toTarget, dir);
+            if (along <= 0.15f || along > range) continue;
+
+            float perp = Mathf.Abs(toTarget.x * dir.y - toTarget.y * dir.x);
+            if (perp > maxPerpDistance) continue;
+
+            if (candidateSpatial.EffectiveBand == shooterSpatial.EffectiveBand)
+            {
+                foundSameCota = true;
+                break;
+            }
+
+            // Cross-cota candidate: must be reachable through an open floor aperture along the aim segment.
+            bool connectsThroughHole = false;
+            var floors = NetworkBreakableFloor.Active;
+            for (int i = 0; i < floors.Count; i++)
+            {
+                NetworkBreakableFloor bf = floors[i];
+                if (bf == null || !bf.IsOpenAperture || bf.FloorIndex != shooterSpatial.FloorIndex) continue;
+                var aperture = new ProjectGrimhold.Gameplay.Visibility.ElevationVisionAperture(
+                    bf.FloorIndex, bf.UpperBand, bf.LowerBand, bf.transform.position, bf.FootprintHalfExtents);
+                if (aperture.ConnectsBands(shooterSpatial.EffectiveBand, candidateSpatial.EffectiveBand) &&
+                    ProjectGrimhold.Gameplay.Visibility.ElevationVisionRules.SegmentIntersectsAabb(
+                        shooterSpatial.Position, candidateSpatial.Position, aperture.Center, aperture.HalfExtents))
+                {
+                    connectsThroughHole = true;
+                    break;
+                }
+            }
+
+            if (connectsThroughHole && perp < bestOtherCotaPerp)
+            {
+                bestOtherCotaPerp = perp;
+                bestOtherTarget = candidateSpatial;
+                foundOtherCota = true;
+            }
+        }
+
+        // Doc 24 §6.1: Prioritize attacker's own cota when targets overlap in XY.
+        if (foundSameCota || !foundOtherCota)
+        {
+            return 0f;
+        }
+
+        return ContextualHeightAimRules.ComputeSlope(
+            shooterSpatial.Position,
+            shooterSpatial.LogicalHeight,
+            bestOtherTarget.Position,
+            bestOtherTarget.LogicalHeight);
+    }
+
     private void CacheComponents()
     {
         if (_projectileCollider == null)
@@ -300,13 +445,29 @@ public sealed class NetworkProjectile : NetworkBehaviour
             return Object != null && Object.IsValid && orb.CanInterceptEnemyProjectileImpact(ownerId, shooter);
         }
 
-        // Static world geometry has no entity id but still consumes the projectile.
+        // Static world geometry has no entity id but still consumes the projectile if on the projectile's cota.
         if (_registry == null || !_registry.TryGetEntityId(collider, out targetId))
         {
+            if (Object != null && Object.IsValid)
+            {
+                ElevationSurfaceInfo surface = ElevationColliderRegistry.Active.ResolveOrDefault(collider);
+                if (!ElevationCombatRules.DoesSolidColliderInterceptProjectile(ElevationFloorIndex, CurrentLogicalHeight, in surface))
+                {
+                    return false;
+                }
+            }
             return true;
         }
 
         if (targetId == ownerId) return false;
+        if (Object != null && Object.IsValid)
+        {
+            SpatialIdentity targetIdentity = _registry.ResolveSpatialIdentityOrDefault(targetId, collider.transform.position);
+            if (!ElevationCombatRules.DoesProjectileHeightIntersectTarget(ElevationFloorIndex, CurrentLogicalHeight, in targetIdentity))
+            {
+                return false;
+            }
+        }
         if (!enemyOnly) return _registry.IsDamageCollider(targetId, collider);
         // Collision and effect eligibility are separate (Doc 18 §5.1): excluded allies are passed through.
         if (_registry.TryGetDamageable(targetId, out IDamageable candidate) &&
@@ -347,6 +508,17 @@ public sealed class NetworkProjectile : NetworkBehaviour
         OwnerParticipantValue = shooter != null &&
             AbilityAllyAffiliation.TryGetParticipantId(shooter, out RaidParticipantId shooterParticipant)
             ? shooterParticipant.Value : 0;
+        SpatialIdentity shooterSpatial = sourceRegistry != null
+            ? sourceRegistry.ResolveSpatialIdentityOrDefault(request.OwnerId, request.Origin)
+            : SpatialIdentity.DefaultBase(request.Origin);
+        ElevationFloorIndex = shooterSpatial.FloorIndex;
+        OriginLogicalHeight = shooterSpatial.LogicalHeight;
+        VerticalSlopePerUnit = ResolveContextualVerticalSlope(
+            sourceRegistry,
+            request.OwnerId,
+            in shooterSpatial,
+            request.Direction,
+            request.IsUnbounded ? 24f : request.MaximumRange);
         WeaponSourceSlotValue = (int)request.WeaponTag.SourceSlot;
         WeaponAttackSequence = request.WeaponTag.AttackSequence;
         WeaponCatalogIndexPlusOne = request.WeaponTag.WeaponCatalogIndexPlusOne;
@@ -441,6 +613,28 @@ public sealed class NetworkProjectile : NetworkBehaviour
         float requestedDistance = Speed * Runner.DeltaTime;
         bool reachesMaximumRange = !IsUnbounded && requestedDistance >= remainingRange;
         float travelDistance = IsUnbounded ? requestedDistance : Mathf.Min(requestedDistance, remainingRange);
+
+        // 3b. Doc 24 §6, CA-04: Ascending/descending projectiles crossing a solid floor plane without an open aperture are intercepted.
+        if (Mathf.Abs(VerticalSlopePerUnit) > 0.0001f)
+        {
+            float startTraveled = Vector2.Distance(SpawnPosition, currentPosition);
+            float prevHeight = ElevationCombatRules.EvaluateProjectileHeight(OriginLogicalHeight, VerticalSlopePerUnit, startTraveled);
+            float nextHeight = ElevationCombatRules.EvaluateProjectileHeight(OriginLogicalHeight, VerticalSlopePerUnit, startTraveled + travelDistance);
+            Vector2 midPoint = currentPosition + Direction * (travelDistance * 0.5f);
+            ElevationBand prevBand = ElevationMath.ToEffectiveBand(prevHeight);
+            ElevationBand nextBand = ElevationMath.ToEffectiveBand(nextHeight);
+            bool hasAperture = HasOpenApertureForCrossing(ElevationFloorIndex, SpawnPosition, midPoint, prevBand, nextBand);
+            if (ElevationCombatRules.DoesSolidFloorInterceptTrajectory(prevHeight, nextHeight, hasAperture))
+            {
+                ImpactConsumed = true;
+                ImpactWasGeometryOnly = true;
+                _rigidbody.position = midPoint;
+                transform.position = midPoint;
+                ImpactSurfacePoint = midPoint;
+                Runner.Despawn(Object);
+                return;
+            }
+        }
 
         // 4. Gather contacts along the tick's sweep using the projectile's real collision volume.
         Physics2D.SyncTransforms();

@@ -125,6 +125,14 @@ public sealed class Physics2DAttackTargetQuery : NetworkBehaviour, IAttackTarget
             // Hit point: closest point to the attack origin on the collider
             Vector2 hitPoint = col.ClosestPoint(query.Origin);
 
+            // Doc 24 §6: Melee hits only targets on the same floor and effective cota within vertical reach.
+            SpatialIdentity attackerIdentity = _registry.ResolveSpatialIdentityOrDefault(query.AttackerId, query.Origin);
+            SpatialIdentity targetIdentity = _registry.ResolveSpatialIdentityOrDefault(targetId, hitPoint);
+            if (!ElevationCombatRules.CanMeleeHit(in attackerIdentity, in targetIdentity))
+            {
+                continue;
+            }
+
             // A wall or closed door between the attacker's body and the hit point hides the target.
             if (query.ObstacleLayerMask != 0 &&
                 Physics2D.Linecast(query.OcclusionOrigin, hitPoint, query.ObstacleLayerMask).collider != null)

@@ -242,7 +242,7 @@ public sealed class PlayerCombatNetworkController : NetworkBehaviour,
         {
             if (!gameplayPhaseActive || !IsAttackEnabled || !_character.IsAlive ||
                 PlayerDownedGate.IsDowned(_character) || PlayerConsumptionGate.IsConsuming(_character) ||
-                PlayerStunGate.IsStunned(_character))
+                PlayerStunGate.IsStunned(_character) || PlayerElevationActionGate.IsActionBlocked(_character))
             {
                 CancelPendingRelease();
                 AdvanceHandReleases(true);
@@ -730,7 +730,8 @@ public sealed class PlayerCombatNetworkController : NetworkBehaviour,
         }
 
         if (!IsAttackEnabled || !_character.IsAlive || (PlayerDownedGate.IsDowned(_character) ||
-            PlayerConsumptionGate.IsConsuming(_character) || PlayerStunGate.IsStunned(_character)))
+            PlayerConsumptionGate.IsConsuming(_character) || PlayerStunGate.IsStunned(_character) ||
+            PlayerElevationActionGate.IsActionBlocked(_character)))
         {
             return AttackFailureReason.ControlDisabled;
         }
@@ -771,6 +772,7 @@ public sealed class PlayerCombatNetworkController : NetworkBehaviour,
         WeaponHandAttackState state = HandAttacks[index];
         bool available = IsAttackEnabled && _character.IsAlive && !PlayerDownedGate.IsDowned(_character) &&
             !PlayerConsumptionGate.IsConsuming(_character) && !PlayerStunGate.IsStunned(_character) &&
+            !PlayerElevationActionGate.IsActionBlocked(_character) &&
             (_abilityRuntime == null || !_abilityRuntime.HasActiveExecution) &&
             EquipmentSlotRules.GetWeaponSet(slot) == _equipmentController.ActiveWeaponSetSlot &&
             !IsExecutingWeaponAttack && state.Timing.IsReady(Runner.Tick) && !state.HasPendingRelease &&
@@ -825,7 +827,8 @@ public sealed class PlayerCombatNetworkController : NetworkBehaviour,
         if (!TryGetAttackStatus(slot, out PrimaryAttackStatus status) || !status.IsAvailable)
         {
             // Consumption disables control; it is not a weapon cooldown rejection.
-            if (pressed && !PlayerConsumptionGate.IsConsuming(_character) && !PlayerStunGate.IsStunned(_character))
+            if (pressed && !PlayerConsumptionGate.IsConsuming(_character) && !PlayerStunGate.IsStunned(_character) &&
+                !PlayerElevationActionGate.IsActionBlocked(_character))
                 RecordCombatFeedback(CombatFeedbackKind.AttackRejected, default, default, 0f,
                     Runner.Tick, _abilityRuntime != null && _abilityRuntime.HasActiveExecution
                         ? AttackFailureReason.AbilityInProgress : AttackFailureReason.CooldownActive);

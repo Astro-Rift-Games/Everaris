@@ -195,6 +195,17 @@ public sealed class NetworkTrap : NetworkBehaviour
             // A trap never triggers on someone on the other side of a wall or closed door.
             if (WorldOcclusion.IsBlocked(origin, closestPoint)) continue;
             if (!_registry.TryGetDamageable(candidateId, out IDamageable damageable)) continue;
+            SpatialIdentity trapSpatial = TryGetComponent(out WorldObjectElevation trapElevation)
+                ? trapElevation.SpatialIdentity
+                : SpatialIdentity.DefaultBase(origin);
+            SpatialIdentity candidateSpatial = _registry.ResolveSpatialIdentityOrDefault(candidateId, closestPoint);
+            VerticalMovementState candidateState = _registry.TryGetElevationProvider(candidateId, out IElevationProvider candidateElev)
+                ? candidateElev.VerticalState
+                : VerticalMovementState.Grounded;
+            if (!ElevationCombatRules.CanGroundAoeHit(trapSpatial.FloorIndex, trapSpatial.EffectiveBand, in candidateSpatial, candidateState))
+            {
+                continue;
+            }
             if (damageable is PlayerCharacter player)
             {
                 if (!AbilityTargetPredicate.IsValidCombatant(caster, damageable) ||
