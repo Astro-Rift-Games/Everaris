@@ -49,6 +49,8 @@ public sealed class LocalVisionSource : MonoBehaviour, IVisionViewer
 
     private readonly RaycastHit2D[] _hitBuffer = new RaycastHit2D[HitBufferSize];
     private readonly VisionFacingSmoother _facingSmoother = new VisionFacingSmoother();
+    private IElevationProvider _elevationProvider;
+    private bool _elevationProviderChecked;
     private CachedLight2DRadii[] _cachedAvatarLights;
     private float _lastAppliedLightMultiplier = 1f;
     private bool _hasLoggedMissingDependencies;
@@ -85,6 +87,16 @@ public sealed class LocalVisionSource : MonoBehaviour, IVisionViewer
         float visionMultiplier = ResolveVisionRadiusMultiplier();
         ApplyAvatarLightMultiplier(visionMultiplier);
 
+        if (!_elevationProviderChecked && _movement != null)
+        {
+            _elevationProvider = _movement.GetComponent<IElevationProvider>();
+            _elevationProviderChecked = true;
+        }
+
+        byte viewerFloor = _elevationProvider != null ? _elevationProvider.FloorIndex : (byte)0;
+        ElevationBand viewerBand = _elevationProvider != null ? _elevationProvider.EffectiveBand : ElevationBand.Base;
+        float viewerHeight = _elevationProvider != null ? _elevationProvider.LogicalHeight : 0f;
+
         query = new VisionQuery(
             ResolveOrigin(),
             // Smoothed once per frame: entity visibility and the fog edge share this facing.
@@ -96,7 +108,10 @@ public sealed class LocalVisionSource : MonoBehaviour, IVisionViewer
             ViewerRoot,
             _settings.FadeTimings,
             visionMultiplier,
-            _settings.ConeEdgeSoftDegrees);
+            _settings.ConeEdgeSoftDegrees,
+            viewerFloor,
+            viewerBand,
+            viewerHeight);
         return true;
     }
 

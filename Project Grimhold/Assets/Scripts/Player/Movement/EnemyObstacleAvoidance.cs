@@ -33,7 +33,7 @@ public struct EnemyObstacleAvoidanceSettings
 /// </summary>
 public sealed class EnemyObstacleAvoidance
 {
-    private readonly RaycastHit2D[] _hitBuffer = new RaycastHit2D[1];
+    private readonly RaycastHit2D[] _hitBuffer = new RaycastHit2D[16];
     
     private readonly LayerMask _obstacleLayer;
 
@@ -42,21 +42,24 @@ public sealed class EnemyObstacleAvoidance
         _obstacleLayer = obstacleLayer;
     }
 
-    /// <summary>
-    /// Evaluates the intended direction against physical obstacles and returns a steered direction.
-    /// </summary>
-    /// <param name="currentPos">The enemy's current world position.</param>
-    /// <param name="targetPos">The world position of the target (player or waypoint).</param>
-    /// <param name="intendedDirection">The original normalized movement direction computed by the AI.</param>
-    /// <param name="settings">The configuration for the avoidance cast.</param>
-    /// <param name="entityIdValue">The Raw EntityId value used as a deterministic tiebreaker for dead-on collisions.</param>
-    /// <returns>A new normalized direction vector adjusted to steer around detected obstacles.</returns>
     public Vector2 Steer(
         Vector2 currentPos,
         Vector2 targetPos,
         Vector2 intendedDirection,
         in EnemyObstacleAvoidanceSettings settings,
         int entityIdValue)
+    {
+        return Steer(currentPos, targetPos, intendedDirection, in settings, entityIdValue, 0, ElevationBand.Base);
+    }
+
+    public Vector2 Steer(
+        Vector2 currentPos,
+        Vector2 targetPos,
+        Vector2 intendedDirection,
+        in EnemyObstacleAvoidanceSettings settings,
+        int entityIdValue,
+        byte floorIndex,
+        ElevationBand elevationBand)
     {
         if (intendedDirection.sqrMagnitude < 0.001f)
         {
@@ -76,8 +79,26 @@ public sealed class EnemyObstacleAvoidance
             return intendedDirection;
         }
 
-        RaycastHit2D hit = _hitBuffer[0];
-        
+        RaycastHit2D hit = default;
+        float closestDistance = float.PositiveInfinity;
+        for (int i = 0; i < hitCount; i++)
+        {
+            RaycastHit2D candidate = _hitBuffer[i];
+            if (candidate.collider == null || candidate.distance >= closestDistance)
+            {
+                continue;
+            }
+
+            ElevationSurfaceInfo surface = ElevationColliderRegistry.Active.ResolveOrDefault(candidate.collider);
+            if (!ElevationCollisionRules.ShouldCollideWithSurface(floorIndex, elevationBand, in surface))
+            {
+                continue;
+            }
+
+            hit = candidate;
+            closestDistance = candidate.distance;
+        }
+
         if (hit.collider == null)
         {
             return intendedDirection;

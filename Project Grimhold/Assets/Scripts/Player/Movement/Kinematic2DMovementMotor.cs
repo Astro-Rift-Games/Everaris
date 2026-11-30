@@ -11,7 +11,7 @@ using UnityEngine;
 [RequireComponent(typeof(Collider2D))]
 public sealed class Kinematic2DMovementMotor : MonoBehaviour
 {
-    private const int CastHitCapacity = 8;
+    private const int CastHitCapacity = 16;
     private const float MinimumMoveSqrMagnitude = 0.0000001f;
 
     [SerializeField]
@@ -36,6 +36,23 @@ public sealed class Kinematic2DMovementMotor : MonoBehaviour
         new Collider2D[CastHitCapacity];
 
     private ContactFilter2D _contactFilter;
+    private IElevationProvider _elevationProvider;
+    private ElevationColliderRegistry _colliderRegistry;
+    private ElevationConfig _elevationConfig;
+
+    /// <summary>
+    /// Optional elevation context for multi-cota collision isolation (Doc 24 §2, CA-01).
+    /// When unset, the motor retains single-layer Base (Z0) collision behavior unchanged.
+    /// </summary>
+    public void ConfigureElevationContext(
+        IElevationProvider elevationProvider,
+        ElevationColliderRegistry colliderRegistry = null,
+        ElevationConfig elevationConfig = null)
+    {
+        _elevationProvider = elevationProvider;
+        _colliderRegistry = colliderRegistry;
+        _elevationConfig = elevationConfig;
+    }
 
     private void Awake()
     {
@@ -134,7 +151,7 @@ public sealed class Kinematic2DMovementMotor : MonoBehaviour
             {
                 Collider2D other = _overlapColliders[index];
 
-                if (other == null || other == _collider)
+                if (other == null || other == _collider || !ShouldCollideWith(other))
                 {
                     continue;
                 }
@@ -181,7 +198,38 @@ public sealed class Kinematic2DMovementMotor : MonoBehaviour
     {
         _contactFilter.useLayerMask = true;
         _contactFilter.useTriggers = false;
-        _contactFilter.SetLayerMask(_collisionMask);
+        LayerMask effectiveMask = _collisionMask;
+        if (_elevationProvider != null && _elevationConfig != null)
+        {
+            effectiveMask = _elevationConfig.ResolveLayerMask(_elevationProvider.EffectiveBand, _collisionMask);
+        }
+
+        _contactFilter.SetLayerMask(effectiveMask);
+    }
+
+    private bool ShouldCollideWith(Collider2D other)
+    {
+        if (other == null)
+        {
+            return false;
+        }
+
+        if (_elevationProvider == null)
+        {
+            return true;
+        }
+
+        if (_elevationProvider.VerticalState == VerticalMovementState.Falling)
+        {
+            return false;
+        }
+
+        ElevationColliderRegistry registry = _colliderRegistry ?? ElevationColliderRegistry.Active;
+        ElevationSurfaceInfo surfaceInfo = registry.ResolveOrDefault(other);
+        return ElevationCollisionRules.ShouldCollideWithSurface(
+            _elevationProvider.FloorIndex,
+            _elevationProvider.EffectiveBand,
+            in surfaceInfo);
     }
 
     private bool TryGetClosestHit(
@@ -196,7 +244,8 @@ public sealed class Kinematic2DMovementMotor : MonoBehaviour
             RaycastHit2D hit = _castHits[index];
 
             if (hit.collider == null ||
-                hit.distance >= closestDistance)
+                hit.distance >= closestDistance ||
+                !ShouldCollideWith(hit.collider))
             {
                 continue;
             }

@@ -48,3 +48,8 @@ MonoBehaviour:
   _sfxGroup: {fileID: 8741301818149108216, guid: 4d91bbeb2532e264b81cfa371627ddd1, type: 2}
   _musicGroup: {fileID: 7473661217214831546, guid: 4d91bbeb2532e264b81cfa371627ddd1, type: 2}
   _sfxPoolSize: 16
+  _spatialSettings:
+    _rolloffMode: 1
+    _minDistance: 2
+    _maxDistance: 20
+  _elevationConfig: {fileID: 11400000, guid: c3206e9d48024af40b078c3362291caf, type: 2}

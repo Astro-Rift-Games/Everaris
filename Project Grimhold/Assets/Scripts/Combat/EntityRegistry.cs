@@ -33,6 +33,7 @@ public sealed class EntityRegistry : MonoBehaviour
     private readonly Dictionary<Collider2D, EntityId> _colliders = new();
     private readonly Dictionary<EntityId, DamageColliderRegistration> _damageColliderRegistrations = new();
     private readonly Dictionary<Collider2D, EntityId> _damageColliders = new();
+    private readonly Dictionary<EntityId, IElevationProvider> _elevationProviders = new();
 
     /// <summary>
     /// Clears runner-local capability registrations after its raid generation has closed.
@@ -62,6 +63,7 @@ public sealed class EntityRegistry : MonoBehaviour
         _colliders.Clear();
         _damageColliderRegistrations.Clear();
         _damageColliders.Clear();
+        _elevationProviders.Clear();
         _dungeonInstabilitySink = null;
         _collapseRiftActivationSink = null;
     }
@@ -1230,5 +1232,46 @@ public sealed class EntityRegistry : MonoBehaviour
     {
         sink = _collapseRiftActivationSink;
         return sink != null;
+    }
+
+    public void RegisterElevationProvider(EntityId id, IElevationProvider provider)
+    {
+        if (id.Value == 0 || provider == null)
+        {
+            return;
+        }
+
+        _elevationProviders[id] = provider;
+    }
+
+    public void UnregisterElevationProvider(EntityId id, IElevationProvider provider)
+    {
+        if (id.Value == 0 || provider == null)
+        {
+            return;
+        }
+
+        if (_elevationProviders.TryGetValue(id, out IElevationProvider existing) && ReferenceEquals(existing, provider))
+        {
+            _elevationProviders.Remove(id);
+        }
+    }
+
+    public IReadOnlyCollection<ICharacter> Characters => _characters.Values;
+    public IReadOnlyDictionary<EntityId, IElevationProvider> ElevationProviders => _elevationProviders;
+
+    public bool TryGetElevationProvider(EntityId id, out IElevationProvider provider)
+    {
+        return _elevationProviders.TryGetValue(id, out provider);
+    }
+
+    public SpatialIdentity ResolveSpatialIdentityOrDefault(EntityId id, Vector2 fallbackPosition)
+    {
+        if (id.Value != 0 && _elevationProviders.TryGetValue(id, out IElevationProvider provider) && provider != null)
+        {
+            return provider.SpatialIdentity;
+        }
+
+        return SpatialIdentity.DefaultBase(fallbackPosition);
     }
 }

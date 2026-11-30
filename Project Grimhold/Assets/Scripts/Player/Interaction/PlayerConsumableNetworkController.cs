@@ -20,6 +20,9 @@ public sealed class PlayerConsumableNetworkController : NetworkBehaviour,
     public static readonly LootId SmokeBombId = new("CON_SMOKE_BOMB");
     public static readonly LootId RuneCompassId = new("UTL_RUNE_COMPASS");
     public static readonly LootId ArcaneDetectorId = new("UTL_ARCANE_DETECTOR");
+    public static readonly LootId PortableLadderId = new(ElevationUtilityItemIds.PortableLadder);
+    public static readonly LootId RopeId = new(ElevationUtilityItemIds.Rope);
+    private const float DeployableInstallMaxDistance = 3.2f;
 
     [SerializeField] private LootDefinitionCatalog _lootCatalog;
     [SerializeField] private MonoBehaviour _characterSource;
@@ -55,6 +58,8 @@ public sealed class PlayerConsumableNetworkController : NetworkBehaviour,
     private PlayerCombatNetworkController _combat;
     private PlayerExtractionController _extraction;
     private IMovementState _movementState;
+    private EntityElevationNetworkController _elevationController;
+    private NetworkDeployableConnection _activeDeployableInstall;
     private FusionProjectileSpawner _projectileSpawner;
     private EntityRegistry _registry;
     private bool _dependenciesValid;
@@ -90,6 +95,7 @@ public sealed class PlayerConsumableNetworkController : NetworkBehaviour,
             if (IsConsuming && TryGetConsumingDefinition(out LootDefinition def))
             {
                 if (def.LootId == ArcaneDetectorId) return 0.5f;
+                if (def.LootId == PortableLadderId || def.LootId == RopeId) return 0f;
                 if (def.ConsumableDefinition != null) return def.ConsumableDefinition.MovementSpeedMultiplier;
             }
             return 1f;
@@ -164,7 +170,7 @@ public sealed class PlayerConsumableNetworkController : NetworkBehaviour,
             _confirmations.Enqueue(new Confirmation(-1, false, ConsumableFailureReason.Downed));
             return false;
         }
-        if (PlayerStunGate.IsStunned(_character))
+        if (PlayerStunGate.IsStunned(_character) || PlayerElevationActionGate.IsFalling(_character))
         {
             _confirmations.Enqueue(new Confirmation(-1, false, ConsumableFailureReason.Stunned));
             return false;
@@ -227,16 +233,21 @@ public sealed class PlayerConsumableNetworkController : NetworkBehaviour,
 
         if (IsConsuming)
         {
-            bool isArcaneDetector = _lootCatalog != null &&
-                _lootCatalog.TryGetByIndex(ConsumptionCatalogIndex, out LootDefinition currentDef) &&
-                currentDef != null && currentDef.LootId == ArcaneDetectorId;
+            LootDefinition currentDef = null;
+            bool hasCurrentDef = _lootCatalog != null &&
+                _lootCatalog.TryGetByIndex(ConsumptionCatalogIndex, out currentDef) &&
+                currentDef != null;
+            bool isArcaneDetector = hasCurrentDef && currentDef.LootId == ArcaneDetectorId;
+            bool isDeployableUtility = hasCurrentDef &&
+                (currentDef.LootId == PortableLadderId || currentDef.LootId == RopeId);
 
-            bool movedDuringArcaneDetector = isArcaneDetector &&
+            bool movedDuringChannel = (isArcaneDetector || isDeployableUtility) &&
                 ((_movementState != null && _movementState.IsMoving) ||
                  (GetInput(out PlayerNetworkInput input) && input.MoveDirection.sqrMagnitude > 0.0001f));
 
-            if (movedDuringArcaneDetector || !IsGameplayPhaseActive() || _character == null || !_character.IsAlive ||
+            if (movedDuringChannel || !IsGameplayPhaseActive() || _character == null || !_character.IsAlive ||
                 PlayerDownedGate.IsDowned(_character) || PlayerStunGate.IsStunned(_character) ||
+                PlayerElevationActionGate.IsFalling(_character) ||
                 _extraction != null && _extraction.State == ExtractionState.Extracted)
             {
                 CancelConsumption();
@@ -251,10 +262,19 @@ public sealed class PlayerConsumableNetworkController : NetworkBehaviour,
                 {
                     IsAimedThrowActive = false;
                 }
-                else if (_lootCatalog != null && _lootCatalog.TryGetByIndex(index, out LootDefinition def) && def.LootId == ArcaneDetectorId)
+                else if (_lootCatalog != null && _lootCatalog.TryGetByIndex(index, out LootDefinition def) && def != null && def.LootId == ArcaneDetectorId)
                 {
                     ExecuteArcaneDetector(def.UtilityCooldownSeconds);
                     RPC_ReceiveConsumeConfirmation(sequence, index, true, (int)ConsumableFailureReason.None);
+                }
+                else if (_lootCatalog != null && _lootCatalog.TryGetByIndex(index, out LootDefinition deployDef) && deployDef != null &&
+                         (deployDef.LootId == PortableLadderId || deployDef.LootId == RopeId))
+                {
+                    // Installation completion & atomic 1-unit consumption are executed by NetworkDeployableConnection.
+                    bool installed = _activeDeployableInstall != null && _activeDeployableInstall.IsInstalled;
+                    _activeDeployableInstall = null;
+                    RPC_ReceiveConsumeConfirmation(sequence, index, installed,
+                        (int)(installed ? ConsumableFailureReason.None : ConsumableFailureReason.Interrupted));
                 }
                 else
                 {
@@ -306,6 +326,53 @@ public sealed class PlayerConsumableNetworkController : NetworkBehaviour,
                 ConsumptionCatalogIndex = catalogIndex;
                 ConsumptionRequestSequence = pending;
                 ConsumptionTimer = TickTimer.CreateFromSeconds(Runner, 2.0f);
+                return;
+            }
+            else if (definition.LootId == PortableLadderId || definition.LootId == RopeId)
+            {
+                ElevationConnectionType requestedType = definition.LootId == PortableLadderId
+                    ? ElevationConnectionType.PortableLadder
+                    : ElevationConnectionType.Rope;
+
+                if (!TryResolveDeployableInstallTarget(requestedType, out NetworkDeployableConnection targetConn))
+                {
+                    RPC_ReceiveConsumeConfirmation(pending, catalogIndex, false, (int)ConsumableFailureReason.EffectFailed);
+                    return;
+                }
+
+                _elevationController ??= GetComponent<EntityElevationNetworkController>();
+                SpatialIdentity actorId = _elevationController != null
+                    ? _elevationController.SpatialIdentity
+                    : SpatialIdentity.DefaultBase(transform.position);
+                VerticalMovementState vState = _elevationController != null
+                    ? _elevationController.VerticalState
+                    : VerticalMovementState.Grounded;
+
+                DeployableInstallRejectReason reject = targetConn.TryBeginInstallAuthoritative(
+                    _character.Id,
+                    in actorId,
+                    _character.IsAlive,
+                    PlayerDownedGate.IsDowned(_character),
+                    vState,
+                    requestedType,
+                    actorHasRequiredItem: _lootReceiver.GetLootAmount(definition.LootId) >= 1,
+                    consumeItemOnComplete: ConsumeDeployableUtilityUnitAuthoritative);
+
+                if (reject != DeployableInstallRejectReason.None)
+                {
+                    RPC_ReceiveConsumeConfirmation(pending, catalogIndex, false, (int)ConsumableFailureReason.EffectFailed);
+                    return;
+                }
+
+                ElevationConfig cfg = _elevationController != null ? _elevationController.Config : null;
+                float duration = requestedType == ElevationConnectionType.PortableLadder
+                    ? (cfg != null ? cfg.PortableLadderInstallSeconds : 2.0f)
+                    : (cfg != null ? cfg.RopeInstallSeconds : 1.5f);
+                _activeDeployableInstall = targetConn;
+                ConsumptionCatalogIndex = catalogIndex;
+                ConsumptionRequestSequence = pending;
+                // Wait 1 extra tick past connection InstallEndTick so connection completes right before confirmation.
+                ConsumptionTimer = TickTimer.CreateFromSeconds(Runner, duration + Runner.DeltaTime);
                 return;
             }
         }
@@ -370,7 +437,46 @@ public sealed class PlayerConsumableNetworkController : NetworkBehaviour,
         int index = ConsumptionCatalogIndex;
         ConsumptionTimer = TickTimer.None;
         IsAimedThrowActive = false;
+        if (_activeDeployableInstall != null)
+        {
+            _activeDeployableInstall.CancelInstallationAuthoritative(_character != null ? _character.Id : default);
+            _activeDeployableInstall = null;
+        }
         RPC_ReceiveConsumeConfirmation(sequence, index, false, (int)ConsumableFailureReason.Interrupted);
+    }
+
+    private bool TryResolveDeployableInstallTarget(ElevationConnectionType requestedType, out NetworkDeployableConnection target)
+    {
+        _elevationController ??= GetComponent<EntityElevationNetworkController>();
+        byte floorIndex = _elevationController != null ? _elevationController.FloorIndex : (byte)0;
+        ElevationBand band = _elevationController != null ? _elevationController.EffectiveBand : ElevationBand.Base;
+        return NetworkDeployableConnection.TryFindNearestForInstall(
+            floorIndex,
+            band,
+            transform.position,
+            requestedType,
+            DeployableInstallMaxDistance,
+            out target);
+    }
+
+    private bool ConsumeDeployableUtilityUnitAuthoritative(EntityId actorId, string lootIdValue)
+    {
+        if (_lootReceiver == null || _character == null || Runner == null)
+        {
+            return false;
+        }
+
+        LootId itemId = new LootId(lootIdValue);
+        var request = new LootTransferRequest(_character.Id, _character.Id, itemId, 1, Runner.Tick);
+        if (_lootReceiver.ValidateExtraction(request) != LootTransferFailureReason.None ||
+            !_lootReceiver.TryResolveRaidLootOriginTransfer(request, RaidLootOriginSelectionOrder.PlayerFirst,
+                out RaidLootOriginTransfer origin))
+        {
+            return false;
+        }
+
+        _lootReceiver.CommitRaidLootExtraction(request, origin);
+        return true;
     }
 
     private bool IsGameplayPhaseActive() => _matchController == null ||
@@ -426,6 +532,18 @@ public sealed class PlayerConsumableNetworkController : NetworkBehaviour,
             if (definition.LootId == ArcaneDetectorId && !ArcaneDetectorCooldown.ExpiredOrNotRunning(Runner))
             {
                 return ConsumableFailureReason.CooldownActive;
+            }
+            if (definition.LootId == PortableLadderId)
+            {
+                return TryResolveDeployableInstallTarget(ElevationConnectionType.PortableLadder, out _)
+                    ? ConsumableFailureReason.None
+                    : ConsumableFailureReason.EffectFailed;
+            }
+            if (definition.LootId == RopeId)
+            {
+                return TryResolveDeployableInstallTarget(ElevationConnectionType.Rope, out _)
+                    ? ConsumableFailureReason.None
+                    : ConsumableFailureReason.EffectFailed;
             }
             return ConsumableFailureReason.None;
         }

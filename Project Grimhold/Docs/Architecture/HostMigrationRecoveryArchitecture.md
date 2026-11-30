@@ -329,7 +329,7 @@ budget paused across the window and consumed afterwards) has recorded multi-proc
 (FIX-51). Recoverability of an `Extracted` participant with a pending commit is covered by
 EditMode tests only; its live multi-process run is still pending.
 
-*Note: For Dungeon Pressure (PvE timers, phases, and active population) recovery rules, see `DungeonPressureArchitecture.md`.*
+*Note: For Dungeon Pressure (PvE timers, phases, and active population) recovery rules, see `DungeonPressureArchitecture.md`. For Elevation, Verticality, breakable floors and deployable connection restore/EntityId fixup rules (US-94 / Doc 24), see [ElevationArchitecture.md](ElevationArchitecture.md).*
 
 *Note: For room Encounter state recovery (restore adoption, deferred deaths, reconcile, cooldown freeze and the pending multi-process checklist), see [`EncounterLifecycleArchitecture.md`](EncounterLifecycleArchitecture.md#4-host-migration).*
 

@@ -30,6 +30,56 @@ public sealed class AudioManager : MonoBehaviour, IAudioVolumeControl
     [Header("Spatial Configuration")]
     [Tooltip("Rolloff and distance range of every 3D SFX source (pooled, created or owner-controlled).")]
     [SerializeField] private AudioSpatialSettings _spatialSettings = new AudioSpatialSettings();
+
+    [Header("Elevation Attenuation (Doc 24 §5.1 / TASK-360)")]
+    [SerializeField] private ElevationConfig _elevationConfig;
+
+    private byte _listenerFloorIndex;
+    private ElevationBand _listenerElevationBand = ElevationBand.Base;
+
+    public void SetListenerElevationContext(byte floorIndex, ElevationBand band)
+    {
+        _listenerFloorIndex = floorIndex;
+        _listenerElevationBand = ElevationMath.ClampBand((int)band);
+    }
+
+    public void SetElevationConfig(ElevationConfig config)
+    {
+        _elevationConfig = config;
+    }
+
+    /// <summary>
+    /// Plays a world 3D SFX attenuated by elevation delta and solid barriers (Doc 24 §5.1, TASK-360).
+    /// Same-cota unobstructed sounds play at 100% of their configured volume.
+    /// </summary>
+    public void PlaySfxAtElevation(
+        in CustomClip config,
+        Vector3 worldPosition,
+        byte sourceFloor,
+        ElevationBand sourceBand,
+        bool hasOpenVerticalConnection = false,
+        int additionalSolidWalls = 0,
+        SfxSpatialMode spatial = SfxSpatialMode.World3D)
+    {
+        if (!config.IsValid) return;
+
+        float multiplier = ElevationAudioAttenuationRules.ResolveVolumeMultiplier(
+            ElevationAudioAttenuationRules.ClassifyAcousticPath(
+                _listenerFloorIndex,
+                _listenerElevationBand,
+                sourceFloor,
+                sourceBand,
+                hasOpenVerticalConnection,
+                additionalSolidWalls),
+            _elevationConfig);
+
+        AudioSource source = GetNextSfxSource();
+        source.transform.position = worldPosition;
+        ApplyConfigToSource(config, source);
+        source.volume = Mathf.Clamp01(source.volume * multiplier);
+        ApplySpatialMode(source, spatial);
+        source.Play();
+    }
     
     private AudioSource[] _sfxSources;
     private bool[] _sfxPlaying;       // Scratch buffer: avoids allocating on every selection.

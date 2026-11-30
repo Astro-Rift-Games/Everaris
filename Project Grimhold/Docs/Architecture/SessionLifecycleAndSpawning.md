@@ -1,5 +1,9 @@
 # Session Lifecycle & Spawning Architecture
 
+> **Elevation & Verticality Contract (US-94 / Doc 24):** Spatial identity (`Floor`, `XY`, `Band`),
+> multi-cota spawn rules and Host Migration vertical state restoration are specified in
+> [ElevationArchitecture.md](ElevationArchitecture.md).
+
 This document specifies the Raid runner lifecycle, the authoritative transition from frozen
 admission to active gameplay, late-join prevention, player participation/avatar spawning, and the
 fresh-session boundary preserved by Host Migration.

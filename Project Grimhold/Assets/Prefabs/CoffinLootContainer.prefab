@@ -56,6 +56,14 @@ PrefabInstance:
       propertyPath: SortKey
       value: 3477028030
       objectReference: {fileID: 0}
+    - target: {fileID: 3300000000000000003, guid: 2c19a78647c64b84a765ff0280706b7d, type: 3}
+      propertyPath: NetworkedBehaviours.Array.size
+      value: 7
+      objectReference: {fileID: 0}
+    - target: {fileID: 3300000000000000003, guid: 2c19a78647c64b84a765ff0280706b7d, type: 3}
+      propertyPath: 'NetworkedBehaviours.Array.data[6]'
+      value: 
+      objectReference: {fileID: 9164653811263421164}
     - target: {fileID: 3300000000000000005, guid: 2c19a78647c64b84a765ff0280706b7d, type: 3}
       propertyPath: m_Size.x
       value: 1.375
@@ -113,3 +121,14 @@ PrefabInstance:
     m_AddedGameObjects: []
     m_AddedComponents: []
   m_SourcePrefab: {fileID: 100100000, guid: 2c19a78647c64b84a765ff0280706b7d, type: 3}
+--- !u!114 &9164653811263421164 stripped
+MonoBehaviour:
+  m_CorrespondingSourceObject: {fileID: 1613432240278974916, guid: 2c19a78647c64b84a765ff0280706b7d, type: 3}
+  m_PrefabInstance: {fileID: 7587285571776842536}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 27b5c5f2229c55d4ca7536ee8f712c12, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::WorldObjectElevation

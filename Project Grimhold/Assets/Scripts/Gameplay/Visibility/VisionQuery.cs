@@ -20,6 +20,9 @@ namespace ProjectGrimhold.Gameplay.Visibility
         private readonly float _distanceMultiplier;
         private readonly float _halfAngleDegrees;
         private readonly float _edgeSoftDegrees;
+        private readonly byte _viewerFloorIndex;
+        private readonly ElevationBand _viewerBand;
+        private readonly float _viewerLogicalHeight;
 
         public VisionQuery(
             Vector2 origin,
@@ -31,7 +34,10 @@ namespace ProjectGrimhold.Gameplay.Visibility
             Transform viewerRoot,
             VisibilityFadeTimings fadeTimings,
             float distanceMultiplier = 1f,
-            float edgeSoftDegrees = 0f)
+            float edgeSoftDegrees = 0f,
+            byte viewerFloorIndex = 0,
+            ElevationBand viewerBand = ElevationBand.Base,
+            float viewerLogicalHeight = 0f)
         {
             _origin = origin;
             _facing = facing;
@@ -43,6 +49,9 @@ namespace ProjectGrimhold.Gameplay.Visibility
             _distanceMultiplier = distanceMultiplier > 0f ? distanceMultiplier : 1f;
             _halfAngleDegrees = Mathf.Acos(Mathf.Clamp(coneHalfAngleCosine, -1f, 1f)) * Mathf.Rad2Deg;
             _edgeSoftDegrees = Mathf.Max(0f, edgeSoftDegrees);
+            _viewerFloorIndex = viewerFloorIndex;
+            _viewerBand = ElevationMath.ClampBand((int)viewerBand);
+            _viewerLogicalHeight = ElevationMath.ClampLogicalHeight(viewerLogicalHeight);
             _obstacleFilter = new ContactFilter2D
             {
                 useLayerMask = true,
@@ -50,6 +59,12 @@ namespace ProjectGrimhold.Gameplay.Visibility
                 useTriggers = false
             };
         }
+
+        public byte ViewerFloorIndex => _viewerFloorIndex;
+        public ElevationBand ViewerBand => _viewerBand;
+        public float ViewerLogicalHeight => _viewerLogicalHeight;
+        public SpatialIdentity ViewerSpatialIdentity =>
+            new SpatialIdentity(_viewerFloorIndex, _origin, _viewerBand, _viewerLogicalHeight);
 
         public Vector2 Origin => _origin;
 
@@ -101,10 +116,77 @@ namespace ProjectGrimhold.Gameplay.Visibility
                     continue;
                 }
 
+                ElevationSurfaceInfo surface = ElevationColliderRegistry.Active.ResolveOrDefault(hitCollider);
+                if (!ElevationCollisionRules.ShouldCollideWithSurface(_viewerFloorIndex, _viewerBand, in surface))
+                {
+                    continue;
+                }
+
                 return false;
             }
 
             return true;
+        }
+
+        /// <summary>
+        /// Evaluates cross-cota visibility: verifies solid floor/aperture sight path (Doc 24 §5)
+        /// before delegating to 2D cone and obstacle occlusion.
+        /// </summary>
+        public bool IsPointVisibleAtElevation(
+            in SpatialIdentity targetIdentity,
+            Transform targetRoot,
+            bool requiresCone,
+            System.Collections.Generic.IReadOnlyList<ElevationVisionAperture> openApertures = null)
+        {
+            SpatialIdentity viewerIdentity = ViewerSpatialIdentity;
+            if (viewerIdentity.FloorIndex != targetIdentity.FloorIndex)
+            {
+                return false;
+            }
+
+            if (viewerIdentity.EffectiveBand != targetIdentity.EffectiveBand)
+            {
+                if (openApertures != null)
+                {
+                    if (!ElevationVisionRules.HasCrossCotaSightPath(in viewerIdentity, in targetIdentity, openApertures))
+                    {
+                        return false;
+                    }
+                }
+                else if (!HasRuntimeOpenApertureOnSegment(viewerIdentity, targetIdentity))
+                {
+                    return false;
+                }
+            }
+
+            return IsPointVisible(targetIdentity.Position, targetRoot, requiresCone);
+        }
+
+        private static bool HasRuntimeOpenApertureOnSegment(in SpatialIdentity viewer, in SpatialIdentity target)
+        {
+            var floors = NetworkBreakableFloor.Active;
+            for (int i = 0; i < floors.Count; i++)
+            {
+                NetworkBreakableFloor floor = floors[i];
+                if (floor == null || !floor.IsOpenAperture || floor.FloorIndex != viewer.FloorIndex)
+                {
+                    continue;
+                }
+
+                var aperture = new ElevationVisionAperture(
+                    floor.FloorIndex,
+                    floor.UpperBand,
+                    floor.LowerBand,
+                    floor.transform.position,
+                    floor.FootprintHalfExtents);
+                if (aperture.ConnectsBands(viewer.EffectiveBand, target.EffectiveBand) &&
+                    ElevationVisionRules.SegmentIntersectsAabb(viewer.Position, target.Position, aperture.Center, aperture.HalfExtents))
+                {
+                    return true;
+                }
+            }
+
+            return false;
         }
 
         /// <summary>
@@ -126,6 +208,12 @@ namespace ProjectGrimhold.Gameplay.Visibility
             {
                 Collider2D hitCollider = _hitBuffer[i].collider;
                 if (hitCollider == null || BelongsTo(hitCollider.transform, _viewerRoot))
+                {
+                    continue;
+                }
+
+                ElevationSurfaceInfo surface = ElevationColliderRegistry.Active.ResolveOrDefault(hitCollider);
+                if (!ElevationCollisionRules.ShouldCollideWithSurface(_viewerFloorIndex, _viewerBand, in surface))
                 {
                     continue;
                 }

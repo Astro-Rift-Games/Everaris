@@ -89,6 +89,13 @@ public sealed class FusionInputProvider : NetworkRunnerCallbacksAdapter
         PlayerNetworkInput networkInput =
             _inputReader.ConsumeNetworkInput();
 
+        // Block and discard all gameplay inputs while the local player is airborne in Falling state.
+        if (EntityElevationNetworkController.IsLocalPlayerFalling)
+        {
+            input.Set(default(PlayerNetworkInput));
+            return;
+        }
+
         input.Set(networkInput);
     }
 

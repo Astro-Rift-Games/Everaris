@@ -42,7 +42,7 @@ public sealed class EnemyMovementAIController : NetworkBehaviour, IMovementState
     [SerializeField, Min(1f)] private float _turnSpeedDegreesPerSecond = 420f;
 
     [Header("Patrol")]
-    private EnemyPatrolRoute _patrolRoute;
+    [SerializeField] private EnemyPatrolRoute _patrolRoute;
     [SerializeField, Min(0f)] private float _waypointReachRadius = 0.3f;
     
     [Tooltip("Time in seconds the enemy waits at a waypoint before moving to the next one.")]
@@ -143,6 +143,11 @@ public sealed class EnemyMovementAIController : NetworkBehaviour, IMovementState
     [SerializeField] private EnemyPathfindingNavigator _pathfindingNavigator;
     [SerializeField] private Kinematic2DMovementMotor _movementMotor;
 
+    [Header("Elevation & Verticality (Doc 24 §9)")]
+    [SerializeField] private EnemyVerticalCapabilities _verticalCapabilities = EnemyVerticalCapabilities.TerrestrialStandard;
+
+    public EnemyVerticalCapabilities VerticalCapabilities => _verticalCapabilities;
+
     // ─────────────────────────────────────────────────────────────────────────
     // Internal constants
     // ─────────────────────────────────────────────────────────────────────────
@@ -188,6 +193,9 @@ public sealed class EnemyMovementAIController : NetworkBehaviour, IMovementState
     private bool _dependenciesValid;
     private CharacterBase _characterBase;
     private EnemyStunNetworkEffect _stun;
+    private EntityElevationNetworkController _elevationController;
+    private ElevationBand _homeAreaBand = ElevationBand.Base;
+    private LayeredAStarSolver _postFallSolver;
     private EntityRegistry _entityRegistry;
     private EnemyObstacleAvoidance _obstacleAvoidance;
     private EnemyCrowdCoordinator _crowdCoordinator;
@@ -322,6 +330,13 @@ public sealed class EnemyMovementAIController : NetworkBehaviour, IMovementState
                 : null;
             _crowdCoordinator?.Register(this);
 
+            if (_elevationController != null)
+            {
+                _elevationController.FallLandedAuthoritative -= HandleElevationFallLanded;
+                _elevationController.FallLandedAuthoritative += HandleElevationFallLanded;
+                _homeAreaBand = _elevationController.EffectiveBand;
+            }
+
             if (!HostMigrationRestoreUtility.IsRestoreSpawn(this))
             {
                 IsControlEnabled = true;
@@ -372,6 +387,10 @@ public sealed class EnemyMovementAIController : NetworkBehaviour, IMovementState
 
     public override void Despawned(NetworkRunner runner, bool hasState)
     {
+        if (_elevationController != null)
+        {
+            _elevationController.FallLandedAuthoritative -= HandleElevationFallLanded;
+        }
         _crowdCoordinator?.Unregister(this);
         _crowdCoordinator = null;
         base.Despawned(runner, hasState);
@@ -379,8 +398,39 @@ public sealed class EnemyMovementAIController : NetworkBehaviour, IMovementState
 
     private void OnDestroy()
     {
+        if (_elevationController != null)
+        {
+            _elevationController.FallLandedAuthoritative -= HandleElevationFallLanded;
+        }
         _crowdCoordinator?.Unregister(this);
         _crowdCoordinator = null;
+    }
+
+    private void HandleElevationFallLanded(EntityId entityId, float fallDistance, float appliedDamage)
+    {
+        if (!HasStateAuthority || _elevationController == null)
+        {
+            return;
+        }
+
+        _postFallSolver ??= new LayeredAStarSolver();
+        SpatialIdentity currentIdentity = _elevationController.SpatialIdentity;
+        var originalHome = new SpatialIdentity(currentIdentity.FloorIndex, HomeAreaPosition, _homeAreaBand);
+
+        if (EnemyVerticalPursuitRules.TryResolvePostFallHomeAnchor(
+                LayeredNavigationGraph.Active,
+                _postFallSolver,
+                in _verticalCapabilities,
+                in currentIdentity,
+                in originalHome,
+                out SpatialIdentity resolvedHome))
+        {
+            HomeAreaPosition = resolvedHome.Position;
+            _homeAreaBand = resolvedHome.EffectiveBand;
+            _patrolRoute = FindClosestPatrolRoute(resolvedHome.Position);
+            PatrolWaypointIndex = 0;
+            _pathfindingNavigator?.InvalidatePath();
+        }
     }
 
     private EnemyPatrolRoute FindClosestPatrolRoute(Vector2 position)
@@ -439,6 +489,13 @@ public sealed class EnemyMovementAIController : NetworkBehaviour, IMovementState
     {
         if (!_dependenciesValid || !HasStateAuthority)
         {
+            return;
+        }
+
+        if (_elevationController != null && _elevationController.VerticalState == VerticalMovementState.Falling)
+        {
+            IsMoving = false;
+            CurrentVelocity = Vector2.zero;
             return;
         }
 
@@ -507,6 +564,40 @@ public sealed class EnemyMovementAIController : NetworkBehaviour, IMovementState
 
         Vector2 appliedDisplacement = _movementMotor.Move(displacement);
 
+        if (_elevationController != null)
+        {
+            _elevationController.EvaluateStructuralStairs();
+            _elevationController.EvaluateOpenBreakableFloorFall();
+
+            if (_verticalCapabilities.CanWearAndBreakFloor &&
+                HasStateAuthority &&
+                Runner != null &&
+                Runner.IsForward &&
+                appliedDisplacement.sqrMagnitude > ValidMovementSqrThreshold)
+            {
+                int wearSteps = _elevationController.AccumulateWalkDistanceForWear(appliedDisplacement.magnitude);
+                if (wearSteps > 0)
+                {
+                    var floors = NetworkBreakableFloor.Active;
+                    Vector2 pos = transform.position;
+                    byte floorIdx = _elevationController.FloorIndex;
+                    ElevationBand band = _elevationController.EffectiveBand;
+                    for (int i = 0; i < floors.Count; i++)
+                    {
+                        NetworkBreakableFloor bf = floors[i];
+                        if (bf != null && bf.FloorIndex == floorIdx && bf.UpperBand == band && bf.ContainsPoint(pos))
+                        {
+                            for (int s = 0; s < wearSteps; s++)
+                            {
+                                bf.TryApplyWearAuthoritative(BreakableFloorWearSource.StepEquivalent);
+                            }
+                            break;
+                        }
+                    }
+                }
+            }
+        }
+
         if (appliedDisplacement.sqrMagnitude > ValidMovementSqrThreshold)
         {
             IsMoving = true;
@@ -522,12 +613,33 @@ public sealed class EnemyMovementAIController : NetworkBehaviour, IMovementState
     /// </summary>
     public LayerMask ObstacleLayer => _obstacleLayer;
 
+    public byte ElevationFloorIndex => _elevationController != null ? _elevationController.FloorIndex : (byte)0;
+    public ElevationBand ElevationEffectiveBand => _elevationController != null ? _elevationController.EffectiveBand : ElevationBand.Base;
+
     /// <summary>
-    /// Evaluates unobstructed line of sight from this enemy to <paramref name="targetPosition"/>.
+    /// Evaluates unobstructed line of sight from this enemy to <paramref name="targetPosition"/>
+    /// on the enemy's current elevation band (ignoring walls on other floors).
     /// </summary>
     public bool HasLineOfSightTo(Vector2 targetPosition)
     {
-        return EnemyVisionRules.HasLineOfSight(transform.position, targetPosition, _obstacleLayer);
+        return EnemyVisionRules.HasLineOfSightOnBand(
+            ElevationFloorIndex,
+            ElevationEffectiveBand,
+            transform.position,
+            targetPosition,
+            _obstacleLayer);
+    }
+
+    private bool HasLineOfSightToTarget(EntityId targetId, Vector2 targetPosition)
+    {
+        if (_elevationController == null || _entityRegistry == null)
+        {
+            return HasLineOfSightTo(targetPosition);
+        }
+
+        SpatialIdentity observer = _elevationController.SpatialIdentity;
+        SpatialIdentity target = _entityRegistry.ResolveSpatialIdentityOrDefault(targetId, targetPosition);
+        return EnemyVisionRules.HasLineOfSightAtElevation(in observer, in target, _obstacleLayer);
     }
 
     /// <summary>
@@ -755,7 +867,7 @@ public sealed class EnemyMovementAIController : NetworkBehaviour, IMovementState
         float distance = Vector2.Distance(enemyPos, targetPos);
 
         bool aggroActive = _aggroAlertDuration > 0f && !AggroAlertTimer.ExpiredOrNotRunning(Runner);
-        bool hasLOS = HasLineOfSightTo(targetPos);
+        bool hasLOS = HasLineOfSightToTarget(targetId, targetPos);
         bool isStunned = _stun != null && _stun.IsActive;
         bool wasAttacking = IsAttacking;
         bool minStayActive = wasAttacking && _minAttackStateDurationSeconds > 0f && !MinAttackStayTimer.ExpiredOrNotRunning(Runner);
@@ -892,8 +1004,8 @@ public sealed class EnemyMovementAIController : NetworkBehaviour, IMovementState
                 continue;
             }
 
-            // LOS check: Linecast is sufficient for detection (CircleCast is reserved for wall-steering).
-            bool hasLOS = EnemyVisionRules.HasLineOfSight(enemyPos, candidatePos, _obstacleLayer);
+            // Elevation-aware LOS check: ignores walls on other floors and enforces cross-cota solid-floor occlusion.
+            bool hasLOS = HasLineOfSightToTarget(candidateId, candidatePos);
             if (!hasLOS)
             {
                 continue;
@@ -1028,7 +1140,9 @@ public sealed class EnemyMovementAIController : NetworkBehaviour, IMovementState
                 targetPos,
                 intendedDir,
                 in _avoidanceSettings,
-                (int)_characterBase.Id.Value);
+                (int)_characterBase.Id.Value,
+                ElevationFloorIndex,
+                ElevationEffectiveBand);
         }
 
         return intendedDir;
@@ -1160,8 +1274,10 @@ public sealed class EnemyMovementAIController : NetworkBehaviour, IMovementState
         bool wasAttacking)
     {
         PathfindingGrid grid = _pathfindingNavigator != null ? _pathfindingNavigator.Grid : null;
-        bool IsWalkable(Vector2 pos) => grid == null || !grid.IsBuilt || grid.IsWalkableWorldPosition(pos);
-        bool HasLos(Vector2 from, Vector2 to) => EnemyVisionRules.HasLineOfSight(from, to, _obstacleLayer);
+        byte enemyFloor = ElevationFloorIndex;
+        ElevationBand enemyBand = ElevationEffectiveBand;
+        bool IsWalkable(Vector2 pos) => grid == null || !grid.IsBuilt || grid.IsWalkableWorldPosition(pos, enemyBand);
+        bool HasLos(Vector2 from, Vector2 to) => EnemyVisionRules.HasLineOfSightOnBand(enemyFloor, enemyBand, from, to, _obstacleLayer);
 
         EnemyRangedMovementIntent intent = EnemyRangedPositioningRules.EvaluateIntent(
             distance,
@@ -1348,6 +1464,7 @@ public sealed class EnemyMovementAIController : NetworkBehaviour, IMovementState
     private void CacheDependencies()
     {
         if (_stun == null) _stun = GetComponent<EnemyStunNetworkEffect>();
+        if (_elevationController == null) _elevationController = GetComponent<EntityElevationNetworkController>();
         if (_movementMotor == null)
         {
             _movementMotor = GetComponent<Kinematic2DMovementMotor>();

@@ -1,5 +1,9 @@
 # Audio Architecture
 
+> **Elevation & Verticality Contract (US-94 / Doc 24 / TASK-360):** Cross-cota world SFX attenuation
+> multipliers (`100% / 80% / 50% / 25%`) are governed by
+> [ElevationArchitecture.md](ElevationArchitecture.md).
+
 Este documento define las responsabilidades, los límites arquitectónicos y la estructura técnica del sistema de audio del proyecto.
 
 ## Responsabilidades del Sistema de Audio

@@ -1,5 +1,10 @@
 # Player Movement Architecture
 
+> **Elevation & Verticality Contract (US-94 / Doc 24):** Vertical states (`Grounded`, `Climbing`,
+> `Falling`, `Landing`), per-cota collision filtering (`ElevationSurfaceCollider`), structural stairs,
+> landing slowdowns and knockback-induced falls are governed by
+> [ElevationArchitecture.md](ElevationArchitecture.md).
+
 ## Facing update
 
 `PlayerMovementNetworkController` resolves facing in `FixedUpdateNetwork` after

@@ -1,5 +1,10 @@
 # Player Combat Architecture
 
+> **Elevation & Verticality Contract (US-94 / Doc 24):** Same-cota melee filtering, 3D-lite projectile
+> height intersection, contextual height aiming (`ContextualHeightAimRules`), cota-scoped AoE and action
+> blocking during `Climbing`/`Falling`/`Landing` are governed by
+> [ElevationArchitecture.md](ElevationArchitecture.md).
+
 ## Shared aim direction
 
 `PlayerMovementNetworkController` resolves locomotion-facing after the player's kinematic

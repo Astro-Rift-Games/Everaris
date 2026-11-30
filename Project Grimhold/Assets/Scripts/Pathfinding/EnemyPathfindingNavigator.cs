@@ -50,6 +50,7 @@ public sealed class EnemyPathfindingNavigator : MonoBehaviour
 
     private AStarPathSolver _solver;
     private PathfindingGrid _grid;
+    private EntityElevationNetworkController _elevationController;
 
     private readonly List<Vector2> _waypointBuffer = new List<Vector2>(32);
     private int _waypointCount;
@@ -113,6 +114,7 @@ public sealed class EnemyPathfindingNavigator : MonoBehaviour
     {
         _runner = runner;
         _grid = UnityEngine.Object.FindFirstObjectByType<PathfindingGrid>();
+        _elevationController = GetComponent<EntityElevationNetworkController>();
 
         if (_config == null)
         {
@@ -364,6 +366,9 @@ public sealed class EnemyPathfindingNavigator : MonoBehaviour
         _lastKnownTargetPosition = targetPos;
         _observedTopologyVersion = _grid.TopologyVersion;
 
+        ElevationBand agentBand = _elevationController != null ? _elevationController.EffectiveBand : ElevationBand.Base;
+        byte agentFloor = _elevationController != null ? _elevationController.FloorIndex : (byte)0;
+
         AStarPathStatus status = _solver.FindPathWithStatus(
             _grid,
             currentPos,
@@ -372,7 +377,9 @@ public sealed class EnemyPathfindingNavigator : MonoBehaviour
             _config.PathSmoothingRadius,
             _waypointBuffer,
             allowPartialPath: true,
-            logIterationWarning: false);
+            logIterationWarning: false,
+            elevationBand: agentBand,
+            floorIndex: agentFloor);
 
         if (_solver.LastSearchHitIterationLimit &&
             (_lastWarningTick == int.MinValue || (currentTick - _lastWarningTick) >= WarningCooldownTicks))
