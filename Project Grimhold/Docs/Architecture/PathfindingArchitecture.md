@@ -1,5 +1,10 @@
 ﻿# Pathfinding Architecture
 
+> **Elevation & Verticality Contract (US-94 / Doc 24):** Multi-cota navigation nodes `(Floor, X, Y, Band)`,
+> static/dynamic elevation links (stairs, floor ruptures, portable ladders/ropes), per-archetype vertical
+> capabilities, no-return fallback patrol and gameplay sound perception are governed by
+> [ElevationArchitecture.md](ElevationArchitecture.md). Single-cota maps remain unchanged.
+
 ## Context
 Enemies in Project Grimhold previously relied on direct-line pursuit and a basic obstacle avoidance steering layer. This led to enemies becoming stuck behind large walls or complex room geometry in the dungeon. A pathfinding system was required to navigate around these obstacles during `Chase`, `Patrol`, and `ReturnHome` states, as well as during Catacombs Specter pursuit.
 

@@ -1,0 +1,73 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 5c6ca6c9739d55943b7531ab6e305694, type: 3}
+  m_Name: DefaultElevationConfig
+  m_EditorClassIdentifier: Assembly-CSharp::ElevationConfig
+  _potentialRupturesPerMap: 12
+  _activeRupturesPerMap: 6
+  _breakableFloorInitialIntegrity: 6
+  _stepWearCost: 1
+  _stepWearDistanceUnits: 1
+  _heavyAttackWearCost: 3
+  _groundImpactAbilityWearCost: 6
+  _ruptureWarningDurationSeconds: 0.5
+  _sectorHideDurationSeconds: 0.15
+  _sectorRestoreDurationSeconds: 0.25
+  _sectorHiddenOpacity: 0
+  _sectorVisibleOpacity: 1
+  _structuralStairSpeedMultiplier: 1
+  _portableLadderInstallSeconds: 2
+  _ropeInstallSeconds: 1.5
+  _portableLadderAscentSpeedMultiplier: 0.65
+  _portableLadderDescentSpeedMultiplier: 0.8
+  _ropeAscentSpeedMultiplier: 0.4
+  _ropeDescentSpeedMultiplier: 0.6
+  _portableLadderKnockbackMultiplier: 0.5
+  _ropeKnockbackMultiplier: 1
+  _climbDetachKnockbackThreshold: 1.5
+  _cotaVerticalWorldUnits: 3.5
+  _fallDurationPerCotaSeconds: 0.65
+  _fallDamagePercentOneCota: 0.08
+  _fallDamagePercentTwoCotas: 0.3
+  _fallDamageRounding: 0
+  _landingDurationOneCotaSeconds: 0.25
+  _landingDurationTwoCotasSeconds: 0.7
+  _landingSpeedMultiplierOneCota: 0.6
+  _landingSpeedMultiplierTwoCotas: 0.3
+  _postLandingSlowMultiplierOneCota: 0.7
+  _postLandingSlowMultiplierTwoCotas: 0.5
+  _postLandingSlowDurationOneCotaSeconds: 0.75
+  _postLandingSlowDurationTwoCotasSeconds: 1.5
+  _meleeMaxVerticalReachCotas: 0.45
+  _entityVerticalBodyHeightCotas: 0.75
+  _groundAoeVerticalHeightCotas: 0.4
+  _contextualAimCursorRadius: 0.85
+  _audioMultiplierSameCotaFree: 1
+  _audioMultiplierOtherCotaOpen: 0.8
+  _audioMultiplierOneBarrier: 0.5
+  _audioMultiplierTwoBarriers: 0.25
+  _noiseIntensityWalk: 20
+  _noiseIntensitySprint: 40
+  _noiseIntensityCombat: 60
+  _noiseIntensityHeavyImpact: 80
+  _noiseIntensityFloorRupture: 100
+  _noiseUnitsPerIntensity: 0.16
+  _noiseBarrierRetentionFactor: 0.65
+  _lowerBandLayerOverride:
+    serializedVersion: 2
+    m_Bits: 0
+  _baseBandLayerOverride:
+    serializedVersion: 2
+    m_Bits: 0
+  _upperBandLayerOverride:
+    serializedVersion: 2
+    m_Bits: 0

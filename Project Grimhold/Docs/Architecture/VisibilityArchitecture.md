@@ -1,5 +1,9 @@
 # Local vision: facing cone and near radius
 
+> **Elevation & Verticality Contract (US-94 / Doc 24):** Cross-cota line of sight, aperture partial
+> vision, local dynamic sector occlusion (`0.15s`/`0.25s`) and per-cota Fog of War exploration memory
+> are governed by [ElevationArchitecture.md](ElevationArchitecture.md).
+
 ## Context
 
 The map of a top-down 2D raid is always fully visible, so entity visibility is
