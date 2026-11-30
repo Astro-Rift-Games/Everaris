@@ -375,6 +375,46 @@ public sealed class HostMigrationSnapshotRestorer : MonoBehaviour
                     }
                 }
             }
+
+            if (obj.TryGetBehaviour<EntityElevationNetworkController>(out var elevation))
+            {
+                int oldAttackerVal = elevation.GetRestoredFallCauseAttackerIdValue();
+                if (oldAttackerVal != 0)
+                {
+                    NetworkId oldNetId = new NetworkId { Raw = unchecked((uint)oldAttackerVal) };
+                    if (_restoredDynamicObjects.TryGetValue(oldNetId, out NetworkObject resolvedAttacker))
+                    {
+                        elevation.SetRestoredFallCauseAttackerId(new EntityId(unchecked((int)resolvedAttacker.Id.Raw)));
+                    }
+                    else
+                    {
+                        elevation.SetRestoredFallCauseAttackerId(default);
+                    }
+                }
+            }
+
+            if (obj.TryGetBehaviour<NetworkDeployableConnection>(out var deployableConnection))
+            {
+                int oldOccupantVal = deployableConnection.GetRestoredOccupantIdValue();
+                if (oldOccupantVal != 0)
+                {
+                    NetworkId oldNetId = new NetworkId { Raw = unchecked((uint)oldOccupantVal) };
+                    EntityId remapped = _restoredDynamicObjects.TryGetValue(oldNetId, out NetworkObject resolvedOccupant)
+                        ? new EntityId(unchecked((int)resolvedOccupant.Id.Raw))
+                        : default;
+                    deployableConnection.SetRestoredOccupantId(remapped);
+                }
+
+                int oldInstallerVal = deployableConnection.GetRestoredInstallerIdValue();
+                if (oldInstallerVal != 0)
+                {
+                    NetworkId oldNetId = new NetworkId { Raw = unchecked((uint)oldInstallerVal) };
+                    EntityId remapped = _restoredDynamicObjects.TryGetValue(oldNetId, out NetworkObject resolvedInstaller)
+                        ? new EntityId(unchecked((int)resolvedInstaller.Id.Raw))
+                        : default;
+                    deployableConnection.SetRestoredInstallerId(remapped);
+                }
+            }
         }
         // ExtractionSanctuary slots are keyed by immutable RaidTeamId,
         // which remains valid across host migration without dynamic EntityId remapping.

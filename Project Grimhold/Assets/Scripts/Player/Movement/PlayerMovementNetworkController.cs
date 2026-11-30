@@ -39,6 +39,7 @@ public sealed class PlayerMovementNetworkController : NetworkBehaviour, IMovemen
     private bool _dependenciesValid;
     private PlayerImmobilizationNetworkEffect _immobilizationEffect;
     private PlayerStunNetworkEffect _stunEffect;
+    private EntityElevationNetworkController _elevationController;
 
     [Networked] public int SprintRejectedSequence { get; private set; }
     [Networked] private NetworkBool SprintRejectionReported { get; set; }
@@ -201,6 +202,25 @@ public sealed class PlayerMovementNetworkController : NetworkBehaviour, IMovemen
             (_stunEffect == null || !_stunEffect.IsActive) &&
             (_downedRecovery == null || !_downedRecovery.IsSelfReviveChanneling);
 
+        if (_elevationController != null)
+        {
+            if (_elevationController.VerticalState == VerticalMovementState.Falling)
+            {
+                // Falling trajectory is owned deterministically by EntityElevationNetworkController.
+                // Block all movement, facing, sprint and aim stance updates while airborne.
+                IsAimStance = false;
+                return;
+            }
+
+            if (_elevationController.VerticalState == VerticalMovementState.Climbing)
+            {
+                Vector2 climbInput = canMove ? moveDirection : Vector2.zero;
+                _elevationController.TryStepClimbing(climbInput, _moveSpeed, Runner.DeltaTime);
+                IsMoving = Mathf.Abs(climbInput.y) >= VerticalMovementRules.MinClimbInputThreshold;
+                return;
+            }
+        }
+
         // Downed is networked state, so reading it here stays resimulation-safe.
         bool isDowned = _downedState != null && _downedState.IsDowned;
         bool isActionExecuting = (_combatController != null &&
@@ -208,7 +228,8 @@ public sealed class PlayerMovementNetworkController : NetworkBehaviour, IMovemen
                 (hasInput && _combatController.IsOffensiveStartRequested(input.Buttons)))) ||
             (_abilityRuntime != null && _abilityRuntime.HasActiveExecution) ||
             isConsuming;
-        bool shouldSprint = ShouldSprint(in input, hasInput, moveDirection, canMove, isDowned, isActionExecuting);
+        bool canSprintVertically = _elevationController == null || _elevationController.CanSprint;
+        bool shouldSprint = canSprintVertically && ShouldSprint(in input, hasInput, moveDirection, canMove, isDowned, isActionExecuting);
         bool isSprinting = shouldSprint && CanSprint(Runner.DeltaTime);
         IsSprinting = isSprinting;
         if (HasStateAuthority && Runner.IsForward)
@@ -237,6 +258,10 @@ public sealed class PlayerMovementNetworkController : NetworkBehaviour, IMovemen
             isDowned ? _downedState.DownedMovementSpeedMultiplier : 1f,
             _abilityRuntime != null ? _abilityRuntime.VoluntaryMovementSpeedMultiplier : 1f,
             consumableSpeedMultiplier);
+        if (_elevationController != null)
+        {
+            effectiveSpeed *= _elevationController.CurrentMovementSpeedMultiplier;
+        }
 
         if (ForcedActive && HasStateAuthority && Runner.IsForward &&
             !ForcedDisplacementMath.ShouldRemainActive(isAlive, isDowned))
@@ -285,6 +310,36 @@ public sealed class PlayerMovementNetworkController : NetworkBehaviour, IMovemen
         LastAppliedDisplacement = appliedDisplacement;
         WasForcedDisplacementBlocked = forcedActive &&
             ForcedDisplacementMath.IsBlocked(forcedStep, appliedDisplacement);
+
+        if (_elevationController != null)
+        {
+            _elevationController.EvaluateStructuralStairs();
+            _elevationController.EvaluateOpenBreakableFloorFall();
+
+            if (HasStateAuthority && Runner.IsForward && appliedDisplacement.sqrMagnitude > ValidMovementSqrThreshold)
+            {
+                int wearSteps = _elevationController.AccumulateWalkDistanceForWear(appliedDisplacement.magnitude);
+                if (wearSteps > 0)
+                {
+                    var floors = NetworkBreakableFloor.Active;
+                    Vector2 pos = transform.position;
+                    byte floorIdx = _elevationController.FloorIndex;
+                    ElevationBand band = _elevationController.EffectiveBand;
+                    for (int i = 0; i < floors.Count; i++)
+                    {
+                        NetworkBreakableFloor bf = floors[i];
+                        if (bf != null && bf.FloorIndex == floorIdx && bf.UpperBand == band && bf.ContainsPoint(pos))
+                        {
+                            for (int s = 0; s < wearSteps; s++)
+                            {
+                                bf.TryApplyWearAuthoritative(BreakableFloorWearSource.StepEquivalent);
+                            }
+                            break;
+                        }
+                    }
+                }
+            }
+        }
 
         if (appliedDisplacement.sqrMagnitude > ValidMovementSqrThreshold)
         {
@@ -584,6 +639,7 @@ public sealed class PlayerMovementNetworkController : NetworkBehaviour, IMovemen
     {
         _immobilizationEffect = GetComponent<PlayerImmobilizationNetworkEffect>();
         _stunEffect = GetComponent<PlayerStunNetworkEffect>();
+        _elevationController = GetComponent<EntityElevationNetworkController>();
         if (_movementMotor == null)
         {
             _movementMotor =

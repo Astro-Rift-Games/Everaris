@@ -300,6 +300,16 @@ public sealed class RaidHudPresenter : MonoBehaviour
         {
             return;
         }
+        if (lootId == PlayerConsumableNetworkController.PortableLadderId)
+        {
+            ShowNotice("Escalera portátil instalada.");
+            return;
+        }
+        if (lootId == PlayerConsumableNetworkController.RopeId)
+        {
+            ShowNotice("Soga instalada.");
+            return;
+        }
 
         ShowNotice("Item used.");
     }

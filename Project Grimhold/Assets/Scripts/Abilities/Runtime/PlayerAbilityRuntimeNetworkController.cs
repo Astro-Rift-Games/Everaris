@@ -482,7 +482,7 @@ public sealed class PlayerAbilityRuntimeNetworkController : NetworkBehaviour
     {
         if (!TryBuildContext(slot, out var context) || !_playerCharacter.IsAlive ||
             (PlayerDownedGate.IsDowned(_playerCharacter) || PlayerConsumptionGate.IsConsuming(_playerCharacter) ||
-             PlayerStunGate.IsStunned(_playerCharacter))) return AbilityActivationFailure.PlayerUnavailable;
+             PlayerStunGate.IsStunned(_playerCharacter) || PlayerElevationActionGate.IsActionBlocked(_playerCharacter))) return AbilityActivationFailure.PlayerUnavailable;
         var match = _spawnManager != null ? _spawnManager.MatchController : null;
         if (match != null && match.Phase != NetworkMatchController.MatchPhase.InProgress)
             return AbilityActivationFailure.PlayerUnavailable;
