@@ -175,7 +175,8 @@ public sealed class PlayerInteractionNetworkController : NetworkBehaviour, IAfte
         }
 
         if (_character == null || !_character.IsAlive || (PlayerDownedGate.IsDowned(_character) ||
-            PlayerConsumptionGate.IsConsuming(_character) || PlayerStunGate.IsStunned(_character)) ||
+            PlayerConsumptionGate.IsConsuming(_character) || PlayerStunGate.IsStunned(_character) ||
+            PlayerElevationActionGate.IsFalling(_character)) ||
             (_abilityRuntime != null && _abilityRuntime.HasActiveExecution) ||
             (_extractionController != null && _extractionController.State == ExtractionState.Extracted))
         {
@@ -345,6 +346,20 @@ public sealed class PlayerInteractionNetworkController : NetworkBehaviour, IAfte
 
         if (!executed)
         {
+            // Fall back to entering an installed Portable Ladder / Rope when standing near one on its upper or lower cota.
+            if (TryGetComponent(out EntityElevationNetworkController elevation) &&
+                NetworkDeployableConnection.TryFindNearestForClimb(
+                    elevation.FloorIndex,
+                    elevation.EffectiveBand,
+                    originPos,
+                    Mathf.Max(2.5f, _config.MaximumDistance),
+                    out NetworkDeployableConnection connection) &&
+                connection.TryEnterConnectionAuthoritative(_character.Id, elevation, _character.IsAlive, PlayerDownedGate.IsDowned(_character)))
+            {
+                RecordInteractionResult(default, Runner.Tick, InteractionResult.Succeeded());
+                return;
+            }
+
             RecordInteractionResult(default, Runner.Tick, InteractionResult.Rejected(InteractionFailureReason.InvalidTarget));
             return;
         }
