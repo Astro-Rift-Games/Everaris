@@ -162,9 +162,18 @@ public sealed class DamageResolver : NetworkBehaviour, IDamageResolver
             request.KnockbackForce > 0f &&
             target is IKnockbackReceiver knockbackReceiver)
         {
-            KnockbackDecision decision = knockbackReceiver.ReceiveKnockback(new KnockbackRequest(
-                request.Direction, request.KnockbackForce, knockbackEligibleAtImpact));
-            RecordAcceptedKnockbackCause(request, target, decision);
+            if (target is Component targetComp &&
+                targetComp.TryGetComponent(out EntityElevationNetworkController targetElevation) &&
+                targetElevation.TryHandleKnockbackWhileClimbingAuthoritative(request.KnockbackForce, request.AttackerId))
+            {
+                // Climbing detachment into Falling preserves attacker credit directly on EntityElevationNetworkController.
+            }
+            else
+            {
+                KnockbackDecision decision = knockbackReceiver.ReceiveKnockback(new KnockbackRequest(
+                    request.Direction, request.KnockbackForce, knockbackEligibleAtImpact));
+                RecordAcceptedKnockbackCause(request, target, decision);
+            }
         }
 
         // 6. Alert enemy targets aggro'd by a player hit.
