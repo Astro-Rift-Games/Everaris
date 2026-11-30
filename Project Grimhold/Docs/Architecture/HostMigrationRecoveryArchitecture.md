@@ -282,15 +282,19 @@ history beyond Fusion recovery state.
 Trap entities are restored as dynamic objects. `NetworkTrap` keeps its caster, running lifetime timer,
 trigger parameters and the immobilize effect parameters as [Networked] state, so a restored trap still
 triggers and applies its effect without any C# subscription. Its caster EntityId is remapped like a
-projectile owner; a caster that is not in the snapshot (for example a defeated avatar, since a trap outlives
-its cast) expires the restored trap on its next tick without triggering, instead of aborting the whole
+projectile owner; a caster avatar that is not in the snapshot (extracted, defeated or disconnected, since a trap outlives
+its cast) keeps the trap working when its committed caster participant is valid: the stale caster id is replaced
+by an id no entity can own and rivalry and credit run on the participant. Only legacy state without a committed
+participant expires the restored trap on its next tick without triggering, instead of aborting the whole
 restore. `ImmobilizeEffect` on an enemy keeps both
 timers and its damage values as [Networked] state and only its source EntityId is remapped; a source that is
 not in the snapshot cancels the restored effect (immobilization and damage end together) instead of crediting
 a stale id. The same applies to the periodic damage of a rival player held by a trap: the avatar's
 `PlayerImmobilizationNetworkEffect` keeps its deadline, tick timer and damage values as [Networked] state,
-and `HostMigrationSnapshotRestorer` remaps its source EntityId by the old NetworkId, or cancels the restored
-immobilization and damage together (with a warning) when the source is not part of the snapshot. Projectile
+and `HostMigrationSnapshotRestorer` remaps its source EntityId by the old NetworkId. When the source avatar is
+not part of the snapshot, the effect keeps running if its committed source participant is valid (the stale id is
+replaced by an id no entity can own and damage contributions use the participant); legacy state without a
+committed participant cancels the restored immobilization and damage together (with a warning). Projectile
 shooter affiliation needs no such remap: `NetworkProjectile` commits `SourceWasPlayer` and the shooter's
 `RaidParticipantId` value as [Networked] state, and participant ids are stable for the whole Raid, so rival and
 orb-interception decisions survive restore and the shooter's removal (only the owner EntityId is remapped, as

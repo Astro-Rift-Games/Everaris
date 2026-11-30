@@ -7,19 +7,30 @@ using UnityEngine;
 /// Caster-owned, runtime-spawned trap entity. Under State Authority it waits for the first valid enemy of its caster
 /// inside its trigger radius, applies the creature <see cref="ImmobilizeEffect"/> or trap-only rival-player
 /// <see cref="PlayerImmobilizationNetworkEffect"/> (both carry the trap's periodic damage while immobilized),
-/// raises <see cref="Triggered"/> once and despawns; it also despawns when its lifetime ends. The effect parameters
-/// are [Networked] state, so a Host Migration restore keeps a fully working trap (a C# subscription would be lost).
-/// It owns no ability or placement rules: those belong to the behaviour that spawns it.
+/// raises <see cref="Triggered"/> once and despawns; it also despawns when its lifetime ends. When several valid
+/// enemies are inside, the nearest one triggers it (lowest entity id on an exact tie). The effect parameters and the
+/// caster's Raid participant are [Networked] state committed at placement, so a Host Migration restore keeps a fully
+/// working trap (a C# subscription would be lost) and the trap keeps targeting and crediting rivals after the
+/// caster's avatar is gone (Doc 18 section 4.2, Doc 11 section 11). It owns no ability or placement rules: those
+/// belong to the behaviour that spawns it.
 /// </summary>
 [DisallowMultipleComponent]
 public sealed class NetworkTrap : NetworkBehaviour
 {
     private const int OverlapBufferSize = 16;
 
+    /// <summary>
+    /// Entity id stored for a restored caster or source whose avatar is not in the snapshot but whose Raid
+    /// participant is committed. No entity can own it, so a reused id never inherits the attribution.
+    /// </summary>
+    internal const int GoneEntityIdValue = -1;
+
     // Eviction scratch shared by the main thread only; grown on demand and never exposed.
     private static int[] s_evictionRemainingTicks = new int[8];
 
     [Networked] private int CasterEntityIdValue { get; set; }
+    // Committed at placement like a projectile's shooter: the avatar may be gone when the trap triggers.
+    [Networked] private int CasterParticipantValue { get; set; }
     [Networked] private TickTimer LifetimeTimer { get; set; }
     [Networked] private int TargetLayerMaskValue { get; set; }
     [Networked] private float TriggerRadius { get; set; }
@@ -35,11 +46,22 @@ public sealed class NetworkTrap : NetworkBehaviour
     private readonly Collider2D[] _overlapBuffer = new Collider2D[OverlapBufferSize];
     private ContactFilter2D _contactFilter;
     private EntityRegistry _registry;
+    private NetworkSpawnManager _spawnManager;
 
     /// <summary>Raised once on State Authority with the triggering enemy, before the trap despawns.</summary>
     public event Action<EntityId> Triggered;
 
     public EntityId CasterId => new EntityId(CasterEntityIdValue);
+
+    /// <summary>The Raid participant that placed the trap; invalid when the caster was not a resolvable player.</summary>
+    public RaidParticipantId CasterParticipant
+    {
+        get
+        {
+            RaidParticipantId.TryCreate(CasterParticipantValue, out RaidParticipantId participant);
+            return participant;
+        }
+    }
     public bool IsTriggered => Object != null && Object.IsValid && HasTriggered;
     public EntityId TriggeredTargetId => new EntityId(TriggeredTargetIdValue);
 
@@ -67,6 +89,7 @@ public sealed class NetworkTrap : NetworkBehaviour
         float playerImmobilizeSeconds = 3f)
     {
         CasterEntityIdValue = casterId.Value;
+        CasterParticipantValue = ResolveCasterParticipant(casterId);
         LifetimeTimer = TickTimer.CreateFromSeconds(Runner, lifetimeSeconds);
         TriggerRadius = triggerRadius;
         TargetLayerMaskValue = targetLayerMask;
@@ -78,6 +101,15 @@ public sealed class NetworkTrap : NetworkBehaviour
         TickIntervalSeconds = tickIntervalSeconds;
         DamageTypeValue = (int)damageType;
         Purifiable = purifiable;
+    }
+
+    private int ResolveCasterParticipant(EntityId casterId)
+    {
+        EntityRegistry registry = Runner != null ? Runner.GetComponent<EntityRegistry>() : null;
+        return registry != null && registry.TryGetDamageable(casterId, out IDamageable source) &&
+            source is PlayerCharacter casterPlayer &&
+            AbilityAllyAffiliation.TryGetParticipantId(casterPlayer, out RaidParticipantId participant)
+            ? participant.Value : 0;
     }
 
     public override void FixedUpdateNetwork()
@@ -108,17 +140,19 @@ public sealed class NetworkTrap : NetworkBehaviour
         if (_registry != null && _registry.TryGetDamageable(enemyId, out IDamageable target) &&
             target is PlayerCharacter player)
         {
+            RaidParticipantId casterParticipant = CasterParticipant;
             if (!player.TryGetComponent(out PlayerImmobilizationNetworkEffect playerEffect) ||
                 !playerEffect.TryApply(CasterId, PlayerImmobilizeSeconds, DamagePerTick, TickIntervalSeconds,
-                    (DamageType)DamageTypeValue))
+                    (DamageType)DamageTypeValue, casterParticipant))
             {
                 Debug.LogError($"{nameof(NetworkTrap)} could not apply its effect to the triggering player.", this);
                 return;
             }
 
-            // Only an accepted immobilization is effective crowd control (Doc 19 §6.1).
-            if (_registry.TryGetDamageable(CasterId, out IDamageable source) && source is PlayerCharacter casterPlayer)
-                PlayerPvpCombatCreditNetworkController.RecordCrowdControlContribution(casterPlayer, player, Runner.Tick);
+            // Only an accepted immobilization is effective crowd control (Doc 19 section 6.1). The committed
+            // participant credits it even when the caster's avatar is gone.
+            if (player.TryGetComponent(out CombatContributionTracker tracker))
+                tracker.TryRecordContribution(casterParticipant, Runner.Tick.Raw, CombatContributionKind.CrowdControl);
             return;
         }
 
@@ -139,33 +173,51 @@ public sealed class NetworkTrap : NetworkBehaviour
         if (_registry == null) return false;
 
         Physics2D.SyncTransforms();
-        int count = Physics2D.OverlapCircle(transform.position, TriggerRadius, _contactFilter, _overlapBuffer);
+        Vector2 origin = transform.position;
+        int count = Physics2D.OverlapCircle(origin, TriggerRadius, _contactFilter, _overlapBuffer);
         EntityId caster = CasterId;
+        RaidParticipantId casterParticipant = CasterParticipant;
+        // Resolved once and cached: the tick path must not repeat component searches.
+        if (_spawnManager == null) _spawnManager = Runner.GetComponent<NetworkSpawnManager>();
+        NetworkSpawnManager spawnManager = _spawnManager;
+        float bestSqrDistance = float.PositiveInfinity;
+        int bestId = int.MaxValue;
         bool found = false;
-        for (int i = 0; i < count && !found; i++)
+        for (int i = 0; i < count; i++)
         {
             Collider2D collider = _overlapBuffer[i];
             if (collider == null || !_registry.TryGetEntityId(collider, out EntityId candidateId)) continue;
             if (candidateId.Value == 0 || !_registry.IsDamageCollider(candidateId, collider)) continue;
+            Vector2 closestPoint = collider.ClosestPoint(origin);
+            float sqrDistance = (closestPoint - origin).sqrMagnitude;
+            // Cheapest test first: a candidate that cannot beat the current choice needs no further validation.
+            if (!IsPreferredCandidate(sqrDistance, candidateId.Value, bestSqrDistance, bestId)) continue;
             // A trap never triggers on someone on the other side of a wall or closed door.
-            if (WorldOcclusion.IsBlocked(transform.position, collider.ClosestPoint(transform.position))) continue;
+            if (WorldOcclusion.IsBlocked(origin, closestPoint)) continue;
             if (!_registry.TryGetDamageable(candidateId, out IDamageable damageable)) continue;
             if (damageable is PlayerCharacter player)
             {
                 if (!AbilityTargetPredicate.IsValidCombatant(caster, damageable) ||
-                    !_registry.TryGetDamageable(caster, out IDamageable source) ||
-                    !(source is PlayerCharacter casterPlayer) ||
-                    !TrapPlayerTargetRules.IsValidTarget(casterPlayer, player)) continue;
+                    !TrapPlayerTargetRules.IsValidTarget(casterParticipant, player, spawnManager)) continue;
             }
             else if (!AbilityTargetPredicate.IsValidEnemy(caster, damageable)) continue;
 
             enemyId = candidateId;
+            bestSqrDistance = sqrDistance;
+            bestId = candidateId.Value;
             found = true;
         }
 
         Array.Clear(_overlapBuffer, 0, count);
         return found;
     }
+
+    /// <summary>
+    /// The deterministic trigger choice: the nearer candidate wins; on an exact distance tie the lower entity id,
+    /// so the result never depends on the physics overlap order.
+    /// </summary>
+    internal static bool IsPreferredCandidate(float sqrDistance, int candidateId, float bestSqrDistance, int bestId) =>
+        sqrDistance < bestSqrDistance || (sqrDistance == bestSqrDistance && candidateId < bestId);
 
     /// <summary>
     /// Makes room for one new trap of <paramref name="casterId"/>: when the caster already owns
@@ -206,6 +258,20 @@ public sealed class NetworkTrap : NetworkBehaviour
 
     internal int GetRestoredCasterEntityIdValue() => CasterEntityIdValue;
     internal void SetRestoredCasterEntityId(EntityId newCasterId) => CasterEntityIdValue = newCasterId.Value;
+
+    /// <summary>True when the restored trap carries a committed caster participant (not legacy state).</summary>
+    internal bool HasRestoredCommittedCaster => Object != null && Object.IsValid && CasterParticipant.IsValid;
+
+    /// <summary>
+    /// Keeps a restored trap whose caster avatar is not in the snapshot: rivalry and credit run on the committed
+    /// participant, and the stale caster entity id is replaced by <see cref="GoneEntityIdValue"/>.
+    /// </summary>
+    internal void DetachRestoredCaster()
+    {
+        if (!HasStateAuthority) return;
+
+        CasterEntityIdValue = GoneEntityIdValue;
+    }
 
     /// <summary>
     /// Ends the lifetime of a restored trap whose caster could not be remapped, so it despawns on its next

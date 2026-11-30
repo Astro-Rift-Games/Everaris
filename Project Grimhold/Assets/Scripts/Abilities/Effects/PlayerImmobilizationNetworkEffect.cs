@@ -6,7 +6,10 @@ using UnityEngine;
 /// never stacks. Consumers restrict voluntary movement/sprint only, not attacks, casts or forced displacement.
 ///
 /// A trap application may also carry periodic damage (Doc 11 §14.3): while the immobilization lasts, one tick per
-/// interval is dealt through the avatar's same-root <see cref="IDamageResolver"/>, credited to the source. Expiry,
+/// interval is dealt through the avatar's same-root <see cref="IDamageResolver"/>, credited to the source. The
+/// source's Raid participant is committed with the application, so a source whose avatar is gone (extraction,
+/// Definitive Defeat, disconnect) still contributes to the target's Last Hit/Assist register (Doc 18 section 4.2).
+/// Expiry,
 /// purification and Downed/death end both together and never revert damage already dealt. The duration-only
 /// <see cref="TryApply(float)"/> carries no damage. All state is [Networked], so a Host Migration restore resumes
 /// the same effect; only the source <see cref="EntityId"/> needs remapping (see HostMigrationSnapshotRestorer).
@@ -20,12 +23,15 @@ public sealed class PlayerImmobilizationNetworkEffect : NetworkBehaviour
     [Networked] private TickTimer ExpiryTimer { get; set; }
     [Networked] private TickTimer NextTickTimer { get; set; }
     [Networked] private int SourceEntityIdValue { get; set; }
+    [Networked] private int SourceParticipantValue { get; set; }
     [Networked] private float DamagePerTick { get; set; }
     [Networked] private float TickIntervalSeconds { get; set; }
     [Networked] private int DamageTypeValue { get; set; }
 
     private bool _hasSpawned;
     private IDamageResolver _damageResolver;
+    private EntityRegistry _registry;
+    private CombatContributionTracker _tracker;
 
     public bool IsOwnerConfigured => _character != null && _character.gameObject == gameObject &&
         _purificationEffect != null && _purificationEffect.gameObject == gameObject &&
@@ -46,6 +52,16 @@ public sealed class PlayerImmobilizationNetworkEffect : NetworkBehaviour
     /// <summary>Entity credited with the periodic damage of the running effect; default when it deals none.</summary>
     public EntityId PeriodicDamageSourceId => new EntityId(SourceEntityIdValue);
 
+    /// <summary>Raid participant committed as source of the running periodic damage; invalid when none was given.</summary>
+    public RaidParticipantId PeriodicDamageSourceParticipant
+    {
+        get
+        {
+            RaidParticipantId.TryCreate(SourceParticipantValue, out RaidParticipantId participant);
+            return participant;
+        }
+    }
+
     public override void Spawned()
     {
         // CopyStateFrom already restored the deadline and the periodic damage. Only local readiness is rebuilt here.
@@ -53,6 +69,8 @@ public sealed class PlayerImmobilizationNetworkEffect : NetworkBehaviour
         if (!IsOwnerConfigured)
             Debug.LogError($"{nameof(PlayerImmobilizationNetworkEffect)} requires same-root PlayerCharacter and PurificationNetworkEffect references.", this);
         ResolveDamageResolver();
+        _registry = Runner.GetComponent<EntityRegistry>();
+        _tracker = GetComponent<CombatContributionTracker>();
     }
 
     public override void Despawned(NetworkRunner runner, bool hasState) => _hasSpawned = false;
@@ -76,10 +94,12 @@ public sealed class PlayerImmobilizationNetworkEffect : NetworkBehaviour
     /// Immobilizes and starts periodic damage credited to <paramref name="sourceId"/>, the first tick one interval
     /// from now. Reapplying refreshes: the deadline and tick timer restart and the latest values replace the previous
     /// ones, so there is never more than one effect (and never a doubled tick). A zero <paramref name="damagePerTick"/>
-    /// immobilizes without damage. Returns false without any change when the effect cannot be applied.
+    /// immobilizes without damage. <paramref name="sourceParticipant"/> is the source's Raid participant committed
+    /// by the caller (optional): it credits the damage contribution when the source's avatar is gone. Returns false
+    /// without any change when the effect cannot be applied.
     /// </summary>
     public bool TryApply(EntityId sourceId, float durationSeconds, float damagePerTick, float tickIntervalSeconds,
-        DamageType damageType)
+        DamageType damageType, RaidParticipantId sourceParticipant = default)
     {
         if (!IsReadyToApply || IsProtectedFromApplication) return false;
         if (sourceId.Value == 0)
@@ -102,6 +122,7 @@ public sealed class PlayerImmobilizationNetworkEffect : NetworkBehaviour
 
         ExpiryTimer = TickTimer.CreateFromSeconds(Runner, durationSeconds);
         SourceEntityIdValue = sourceId.Value;
+        SourceParticipantValue = sourceParticipant.IsValid ? sourceParticipant.Value : 0;
         DamagePerTick = damagePerTick;
         TickIntervalSeconds = tickIntervalSeconds;
         DamageTypeValue = (int)damageType;
@@ -153,7 +174,25 @@ public sealed class PlayerImmobilizationNetworkEffect : NetworkBehaviour
 
         var request = new DamageRequest(new EntityId(SourceEntityIdValue), _character.Id, DamagePerTick,
             (DamageType)DamageTypeValue, Vector2.zero, transform.position, Runner.Tick.Raw);
-        _damageResolver.Resolve(in request);
+        DamageResult result = _damageResolver.Resolve(in request);
+        if (result.IsApplied && result.AppliedDamage > 0f) RecordGoneSourceContribution();
+    }
+
+    /// <summary>
+    /// The damage pipeline records a contribution only for a source whose avatar is still registered. For a source
+    /// whose avatar is gone, the participant committed with the application is credited instead, as long as it is a
+    /// confirmed rival of the target; the tick that puts the target into Downed contributes to nothing, as for any
+    /// other damage.
+    /// </summary>
+    private void RecordGoneSourceContribution()
+    {
+        if (!RaidParticipantId.TryCreate(SourceParticipantValue, out RaidParticipantId participant) ||
+            _tracker == null || _character.IsDowned) return;
+        if (_registry != null && _registry.TryGetDamageable(new EntityId(SourceEntityIdValue), out IDamageable source) &&
+            source is PlayerCharacter) return;
+        if (!AbilityTargetPredicate.IsConfirmedRival(participant, _character)) return;
+
+        _tracker.TryRecordContribution(participant, Runner.Tick.Raw);
     }
 
     private void EndEffect()
@@ -166,6 +205,7 @@ public sealed class PlayerImmobilizationNetworkEffect : NetworkBehaviour
     {
         NextTickTimer = TickTimer.None;
         SourceEntityIdValue = 0;
+        SourceParticipantValue = 0;
         DamagePerTick = 0f;
         TickIntervalSeconds = 0f;
         DamageTypeValue = 0;
@@ -181,6 +221,21 @@ public sealed class PlayerImmobilizationNetworkEffect : NetworkBehaviour
     internal bool HasRestoredPeriodicDamage => Object != null && Object.IsValid && HasPeriodicDamage;
     internal int GetRestoredSourceEntityIdValue() => SourceEntityIdValue;
     internal void SetRestoredSourceEntityId(EntityId newSourceId) => SourceEntityIdValue = newSourceId.Value;
+
+    /// <summary>True when the restored damage carries a committed source participant (not legacy state).</summary>
+    internal bool HasRestoredCommittedSource => HasRestoredPeriodicDamage && PeriodicDamageSourceParticipant.IsValid;
+
+    /// <summary>
+    /// Keeps a restored effect whose source avatar is not in the snapshot: the damage keeps running and contributing
+    /// through the committed participant, and the stale source entity id is replaced by
+    /// <see cref="NetworkTrap.GoneEntityIdValue"/> so a reused id is never credited.
+    /// </summary>
+    internal void DetachRestoredSource()
+    {
+        if (!HasRestoredCommittedSource || !HasStateAuthority) return;
+
+        SourceEntityIdValue = NetworkTrap.GoneEntityIdValue;
+    }
 
     /// <summary>
     /// Ends a restored effect whose source could not be remapped, immobilization and damage together, so no

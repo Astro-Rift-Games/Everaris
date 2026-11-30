@@ -260,10 +260,16 @@ public sealed class HostMigrationSnapshotRestorer : MonoBehaviour
                     {
                         trap.SetRestoredCasterEntityId(new EntityId((int)resolvedDynamic.Id.Raw));
                     }
+                    else if (trap.HasRestoredCommittedCaster)
+                    {
+                        // The caster's avatar is gone (extraction, defeat, disconnect) but the trap committed its
+                        // participant at placement: it keeps working and crediting, detached from the stale id.
+                        trap.DetachRestoredCaster();
+                    }
                     else
                     {
-                        // A trap outlives its cast, so its caster may be gone (for example a defeated avatar). Failing the
-                        // whole restore for it would be worse than losing the trap: it expires on its next tick instead.
+                        // Legacy state without a committed participant: the caster cannot be resolved, so failing the
+                        // whole restore would be worse than losing the trap: it expires on its next tick instead.
                         Debug.LogWarning(
                             $"[HostMigrationSnapshotRestorer] Expiring a restored NetworkTrap: its caster {oldCaster.Value} is not part of the snapshot.",
                             this);
@@ -294,8 +300,8 @@ public sealed class HostMigrationSnapshotRestorer : MonoBehaviour
                 }
             }
 
-            // A rival player held by a trap carries the same kind of source: remap it, or end the restored
-            // immobilization and damage together when the source (for example a caster who left) is not in the snapshot.
+            // A rival player held by a trap carries the same kind of source: remap it, keep it detached when only its
+            // participant survives, or end the restored immobilization and damage together for legacy state.
             if (obj.TryGetBehaviour<PlayerImmobilizationNetworkEffect>(out var playerImmobilization) &&
                 playerImmobilization.HasRestoredPeriodicDamage)
             {
@@ -305,6 +311,12 @@ public sealed class HostMigrationSnapshotRestorer : MonoBehaviour
                     _restoredDynamicObjects.TryGetValue(oldNetId, out NetworkObject resolvedDynamic))
                 {
                     playerImmobilization.SetRestoredSourceEntityId(new EntityId((int)resolvedDynamic.Id.Raw));
+                }
+                else if (playerImmobilization.HasRestoredCommittedSource)
+                {
+                    // The source avatar is gone but its participant is committed: the damage keeps running and
+                    // contributing, detached from the stale id.
+                    playerImmobilization.DetachRestoredSource();
                 }
                 else
                 {

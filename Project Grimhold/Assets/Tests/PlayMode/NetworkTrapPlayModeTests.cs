@@ -59,6 +59,38 @@ namespace Tests.PlayMode.Abilities
         }
 
         [UnityTest]
+        public IEnumerator SeveralEnemiesInside_FarOneSpawnedFirst_TriggersOnTheNearestOne()
+        {
+            yield return Begin();
+            var far = SpawnEnemy(TrapPosition + new Vector3(1.2f, 0f, 0f));
+            var near = SpawnEnemy(TrapPosition + new Vector3(0.3f, 0f, 0f));
+            var trap = SpawnTrap(TrapPosition, Caster, TrapLifetimeSeconds, out var triggered);
+            var trapId = trap.Object.Id;
+
+            yield return WaitUntil(() => !_runner.TryFindObject(trapId, out _));
+            yield return WaitTicks();
+
+            Assert.That(triggered, Is.EqualTo(new[] { near.Id.Value }), "The nearest valid target triggers, not the first found.");
+            Assert.That(far.GetComponent<ImmobilizeEffect>().IsActive, Is.False);
+        }
+
+        [UnityTest]
+        public IEnumerator SeveralEnemiesInside_NearOneSpawnedFirst_TriggersOnTheNearestOne()
+        {
+            yield return Begin();
+            var near = SpawnEnemy(TrapPosition + new Vector3(-0.3f, 0f, 0f));
+            var far = SpawnEnemy(TrapPosition + new Vector3(-1.2f, 0f, 0f));
+            var trap = SpawnTrap(TrapPosition, Caster, TrapLifetimeSeconds, out var triggered);
+            var trapId = trap.Object.Id;
+
+            yield return WaitUntil(() => !_runner.TryFindObject(trapId, out _));
+            yield return WaitTicks();
+
+            Assert.That(triggered, Is.EqualTo(new[] { near.Id.Value }));
+            Assert.That(far.GetComponent<ImmobilizeEffect>().IsActive, Is.False);
+        }
+
+        [UnityTest]
         public IEnumerator Trigger_ImmobilizesTheEnemyAndDealsPeriodicDamageAttributedToTheCaster()
         {
             yield return Begin();

@@ -17,7 +17,7 @@ public static class AbilityTargetPredicate
     /// <summary>
     /// True when <paramref name="candidate"/> is a valid enemy of <paramref name="caster"/>: a creature target or a
     /// confirmed rival player (Downed included). Teammates and the caster never are, whatever the Friendly Fire
-    /// setting: an ability's target restrictions take priority over it (Doc 15 §7.4, Doc 19 §7.4).
+    /// setting: an ability's target restrictions take priority over it (Doc 15 section 6.2 and Doc 19 section 7.4).
     /// </summary>
     public static bool IsValidEnemy(PlayerCharacter caster, IDamageable candidate) =>
         IsValidEnemy(caster, candidate, ResolveInitialTeammates);

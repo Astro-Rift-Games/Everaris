@@ -190,6 +190,185 @@ namespace Tests.PlayMode.Abilities
         }
 
         [UnityTest]
+        public IEnumerator Trap_CasterAvatarGone_StillTriggersOnRivalAndRecordsTheCrowdControlContribution()
+        {
+            yield return Begin();
+            Vector3 center = new Vector3(60f, 0f, 0f);
+            var caster = SpawnAvatar(1, Vector3.zero);
+            EntityId casterId = caster.Id;
+            Assert.That(RaidParticipantId.TryCreate(1, out var casterParticipant), Is.True);
+            var trapObject = SpawnTrap(casterId, center, 0.1f);
+            int triggers = 0;
+            bool recordedAtTrigger = false;
+            int triggerTick = 0;
+            int contributionTick = 0;
+            var contributionKind = CombatContributionKind.None;
+            PlayerCharacter rival = null;
+            trapObject.GetComponent<NetworkTrap>().Triggered += id =>
+            {
+                triggers++;
+                triggerTick = _runner.Tick.Raw;
+                var tracker = rival.GetComponent<CombatContributionTracker>();
+                recordedAtTrigger = tracker.TryGetLatestContribution(casterParticipant, out contributionTick, out contributionKind);
+            };
+            yield return DespawnAvatar(caster);
+            yield return WaitTicks(3);
+            Assert.That(_runner.TryFindObject(trapObject.Id, out _), Is.True, "The trap outlives its caster's avatar.");
+
+            rival = SpawnAvatar(2, center);
+            var effect = rival.GetComponent<PlayerImmobilizationNetworkEffect>();
+            yield return WaitFor(() => effect.IsActive);
+
+            Assert.That(triggers, Is.EqualTo(1), "A trap keeps catching rivals after its caster's avatar is gone.");
+            Assert.That(effect.PeriodicDamageSourceId, Is.EqualTo(casterId), "The damage keeps its source.");
+            Assert.That(recordedAtTrigger, Is.True,
+                "The accepted immobilization still records the original caster's crowd control contribution.");
+            Assert.That(contributionTick, Is.EqualTo(triggerTick));
+            Assert.That(contributionKind, Is.EqualTo(CombatContributionKind.CrowdControl));
+        }
+
+        [UnityTest]
+        public IEnumerator Trap_CasterAvatarGone_AllyAndUnknownAffiliationStillNeverTrigger()
+        {
+            yield return Begin();
+            Vector3 center = new Vector3(60f, 0f, 0f);
+            var caster = SpawnAvatar(1, Vector3.zero);
+            var trapObject = SpawnTrap(caster.Id, center, 0.1f);
+            int triggers = 0;
+            trapObject.GetComponent<NetworkTrap>().Triggered += _ => triggers++;
+            yield return DespawnAvatar(caster);
+            var teammate = SpawnAvatar(3, center);
+            var unknown = SpawnAvatar(4, center);
+            float teammateHealth = teammate.Health;
+            float unknownHealth = unknown.Health;
+
+            yield return WaitTicks(_intervalTicks * 4);
+
+            Assert.That(triggers, Is.Zero, "Neither an initial teammate nor an unresolved affiliation ever triggers it.");
+            Assert.That(_runner.TryFindObject(trapObject.Id, out _), Is.True);
+            Assert.That(teammate.Health, Is.EqualTo(teammateHealth));
+            Assert.That(unknown.Health, Is.EqualTo(unknownHealth));
+        }
+
+        [UnityTest]
+        public IEnumerator Trap_CasterAvatarGoneAfterTheTrigger_PeriodicDamageStillRecordsTheDamageContribution()
+        {
+            yield return Begin();
+            Vector3 center = new Vector3(60f, 0f, 0f);
+            var caster = SpawnAvatar(1, Vector3.zero);
+            EntityId casterId = caster.Id;
+            var rival = SpawnAvatar(2, center);
+            Assert.That(RaidParticipantId.TryCreate(1, out var casterParticipant), Is.True);
+            var effect = rival.GetComponent<PlayerImmobilizationNetworkEffect>();
+            var tracker = rival.GetComponent<CombatContributionTracker>();
+            float health = rival.Health;
+            // A long interval leaves time to remove the caster's avatar between the trigger and the first tick.
+            SpawnTrap(casterId, center, 0.5f, playerImmobilizeSeconds: 2f);
+            yield return WaitFor(() => effect.IsActive);
+            yield return DespawnAvatar(caster);
+            Assert.That(rival.Health, Is.EqualTo(health), "No damage tick has happened yet.");
+
+            yield return WaitFor(() => rival.Health < health);
+
+            Assert.That(effect.PeriodicDamageSourceId, Is.EqualTo(casterId));
+            Assert.That(tracker.TryGetLatestContribution(casterParticipant, out int tick, out var kind), Is.True);
+            Assert.That(kind, Is.EqualTo(CombatContributionKind.Damage),
+                "The tick of a caster whose avatar is gone still contributes, attributed to the original participant.");
+            Assert.That(tick, Is.EqualTo(_runner.Tick.Raw).Within(_intervalTicks));
+        }
+
+        [UnityTest]
+        public IEnumerator Trap_CommitsTheCasterParticipantAtPlacement_AndStateCopyAndSpawnedReplayKeepIt()
+        {
+            yield return Begin();
+            var caster = SpawnAvatar(1, Vector3.zero);
+            Assert.That(RaidParticipantId.TryCreate(1, out var casterParticipant), Is.True);
+            var far = new Vector3(0f, 90f, 0f);
+            var placed = SpawnTrap(caster.Id, far, 0.1f).GetComponent<NetworkTrap>();
+            var unresolved = SpawnTrap(new EntityId(900001), far + Vector3.right * 20f, 0.1f).GetComponent<NetworkTrap>();
+            var copy = SpawnTrap(new EntityId(900002), far + Vector3.right * 40f, 0.1f).GetComponent<NetworkTrap>();
+
+            Assert.That(placed.CasterParticipant, Is.EqualTo(casterParticipant));
+            Assert.That(unresolved.CasterParticipant.IsValid, Is.False, "A caster that is not a resolvable player commits nothing.");
+            yield return InSimulation(() =>
+            {
+                copy.CopyStateFrom(placed);
+                copy.Spawned();
+                copy.Spawned();
+            });
+
+            Assert.That(copy.CasterParticipant, Is.EqualTo(casterParticipant), "A restored trap keeps its committed caster.");
+        }
+
+        [UnityTest]
+        public IEnumerator PeriodicDamage_CommittedParticipant_IsCopiedWithTheState_AndClearedWithTheEffect()
+        {
+            yield return Begin();
+            var source = SpawnEnemy(new Vector3(0f, 60f, 0f));
+            var first = SpawnAvatar(2, Vector3.zero);
+            var second = SpawnAvatar(3, Vector3.right * 20f);
+            Assert.That(RaidParticipantId.TryCreate(1, out var committed), Is.True);
+            var effect = first.GetComponent<PlayerImmobilizationNetworkEffect>();
+            var copied = second.GetComponent<PlayerImmobilizationNetworkEffect>();
+
+            yield return InSimulation(() => Assert.That(
+                effect.TryApply(source.Id, 30f, 2f, 10f, DamageType.Physical, committed), Is.True));
+            Assert.That(effect.PeriodicDamageSourceParticipant, Is.EqualTo(committed));
+            yield return InSimulation(() =>
+            {
+                copied.CopyStateFrom(effect);
+                copied.Spawned();
+                copied.Spawned();
+            });
+            Assert.That(copied.PeriodicDamageSourceParticipant, Is.EqualTo(committed));
+
+            yield return InSimulation(() => Assert.That(effect.TryApply(30f), Is.True));
+            Assert.That(effect.PeriodicDamageSourceParticipant.IsValid, Is.False,
+                "A duration-only application replaces the periodic damage and its committed source.");
+        }
+
+        [UnityTest]
+        public IEnumerator PeriodicDamage_GoneSourceWithACommittedRival_RecordsOnlyConfirmedRivals()
+        {
+            yield return Begin();
+            // The registered creature stands for a source whose avatar is gone: it is no registered player.
+            var source = SpawnEnemy(new Vector3(0f, 60f, 0f));
+            var target = SpawnAvatar(2, Vector3.zero);
+            var teammateTarget = SpawnAvatar(3, Vector3.right * 40f);
+            Assert.That(RaidParticipantId.TryCreate(1, out var rival), Is.True);
+            var rivalTracker = target.GetComponent<CombatContributionTracker>();
+            var allyTracker = teammateTarget.GetComponent<CombatContributionTracker>();
+            var allyEffect = teammateTarget.GetComponent<PlayerImmobilizationNetworkEffect>();
+            float health = target.Health;
+            float allyHealth = teammateTarget.Health;
+
+            yield return InSimulation(() =>
+            {
+                Assert.That(target.GetComponent<PlayerImmobilizationNetworkEffect>()
+                    .TryApply(source.Id, 30f, 2f, Interval, DamageType.Physical, rival), Is.True);
+                // Participants 1 and 3 are initial teammates: never recorded.
+                Assert.That(allyEffect.TryApply(source.Id, 30f, 2f, Interval, DamageType.Physical, rival), Is.True);
+            });
+            yield return WaitFor(() => target.Health < health && teammateTarget.Health < allyHealth);
+
+            Assert.That(rivalTracker.TryGetLatestContribution(rival, out _, out var kind), Is.True);
+            Assert.That(kind, Is.EqualTo(CombatContributionKind.Damage), "A committed confirmed rival contributes.");
+            Assert.That(allyTracker.TryGetLatestContribution(rival, out _, out _), Is.False,
+                "A committed teammate of the target never contributes to it.");
+
+            // Participant 4 is not in the frozen roster: its affiliation is unresolved.
+            var unknownTarget = SpawnAvatar(4, Vector3.right * 60f);
+            var unknownEffect = unknownTarget.GetComponent<PlayerImmobilizationNetworkEffect>();
+            float unknownHealth = unknownTarget.Health;
+            yield return InSimulation(() => Assert.That(
+                unknownEffect.TryApply(source.Id, 30f, 2f, Interval, DamageType.Physical, rival), Is.True));
+            yield return WaitFor(() => unknownTarget.Health < unknownHealth);
+            Assert.That(unknownTarget.GetComponent<CombatContributionTracker>()
+                .TryGetLatestContribution(rival, out _, out _), Is.False,
+                "An unresolved affiliation fails closed: no contribution is recorded.");
+        }
+
+        [UnityTest]
         public IEnumerator PeriodicDamage_TicksAtTheInterval_OnlyWhileImmobilized_AndCreditsTheSource()
         {
             yield return Begin();
@@ -445,13 +624,78 @@ namespace Tests.PlayMode.Abilities
             Assert.That(recorder.Events.Count, Is.EqualTo(afterCancel), "No damage is credited after the cancel.");
         }
 
+        [UnityTest]
+        public IEnumerator Restorer_KeepsTheTrapDamage_WhenTheSourceAvatarIsGoneButItsParticipantIsCommitted()
+        {
+            yield return Begin();
+            var source = SpawnEnemy(new Vector3(0f, 60f, 0f));
+            var target = SpawnAvatar(2, Vector3.zero);
+            Assert.That(RaidParticipantId.TryCreate(1, out var committed), Is.True);
+            var effect = target.GetComponent<PlayerImmobilizationNetworkEffect>();
+            var tracker = target.GetComponent<CombatContributionTracker>();
+            var recorder = source.GetComponent<DamageRecorder>();
+            float health = target.Health;
+            // The creature stands for a source avatar that is not part of the snapshot.
+            yield return InSimulation(() => Assert.That(
+                effect.TryApply(source.Id, 30f, 2f, Interval, DamageType.Physical, committed), Is.True));
+
+            yield return ApplyRestorerFixups(target, default, null);
+
+            Assert.That(effect.IsActive, Is.True, "The restored immobilization keeps running.");
+            Assert.That(effect.PeriodicDamageSourceId, Is.Not.EqualTo(source.Id), "The stale id is detached, never credited.");
+            Assert.That(effect.PeriodicDamageSourceId.Value, Is.Not.Zero);
+            Assert.That(effect.PeriodicDamageSourceParticipant, Is.EqualTo(committed));
+            yield return WaitFor(() => target.Health < health);
+            Assert.That(recorder.Events, Is.Empty, "A stale id is never credited after the restore.");
+            Assert.That(tracker.TryGetLatestContribution(committed, out _, out var kind), Is.True);
+            Assert.That(kind, Is.EqualTo(CombatContributionKind.Damage), "The committed participant keeps contributing.");
+        }
+
+        [UnityTest]
+        public IEnumerator Restorer_KeepsAWorkingTrap_WhenTheCasterAvatarIsGoneButItsParticipantIsCommitted()
+        {
+            yield return Begin();
+            var caster = SpawnAvatar(1, Vector3.zero);
+            var identity = SpawnAvatar(3, Vector3.right * 20f);
+            Vector3 center = new Vector3(60f, 0f, 0f);
+            var trapObject = SpawnTrap(caster.Id, center, 0.1f);
+            NetworkId trapId = trapObject.Id;
+            int triggers = 0;
+            trapObject.GetComponent<NetworkTrap>().Triggered += _ => triggers++;
+            yield return DespawnAvatar(caster);
+
+            yield return ApplyRestorerFixups(identity, default, null, trapObject);
+            yield return WaitTicks(5);
+
+            Assert.That(_runner.TryFindObject(trapId, out _), Is.True, "The restored trap is not expired.");
+            var rival = SpawnAvatar(2, center);
+            var effect = rival.GetComponent<PlayerImmobilizationNetworkEffect>();
+            yield return WaitFor(() => effect.IsActive);
+            Assert.That(triggers, Is.EqualTo(1), "The restored trap still triggers on a rival.");
+        }
+
+        [UnityTest]
+        public IEnumerator Restorer_ExpiresALegacyTrapWithoutACommittedCaster_WhenTheCasterIsNotInTheSnapshot()
+        {
+            yield return Begin();
+            var identity = SpawnAvatar(3, Vector3.right * 20f);
+            var trapObject = SpawnTrap(new EntityId(900001), new Vector3(60f, 0f, 0f), 0.1f);
+            NetworkId trapId = trapObject.Id;
+            LogAssert.Expect(UnityEngine.LogType.Warning, new Regex("Expiring a restored NetworkTrap"));
+
+            yield return ApplyRestorerFixups(identity, default, null, trapObject);
+
+            yield return WaitFor(() => !_runner.TryFindObject(trapId, out _));
+        }
+
         /// <summary>
         /// Drives the production Host Migration fixup pass (<c>ApplyEntityIdFixups</c>) over a restored set made of
         /// the target avatar, its participant and, optionally, the replacement of the old trap-damage source. The
         /// private dictionary is filled directly (as the Orbs migration fixture does for the restorer guard) because
         /// a full restore needs a Raid MatchController and a real migration.
         /// </summary>
-        private IEnumerator ApplyRestorerFixups(PlayerCharacter avatar, NetworkId oldSourceId, NetworkObject replacement)
+        private IEnumerator ApplyRestorerFixups(PlayerCharacter avatar, NetworkId oldSourceId, NetworkObject replacement,
+            params NetworkObject[] otherRestored)
         {
             var restorer = _runner.gameObject.AddComponent<HostMigrationSnapshotRestorer>();
             var restored = (Dictionary<NetworkId, NetworkObject>)typeof(HostMigrationSnapshotRestorer)
@@ -461,6 +705,7 @@ namespace Tests.PlayMode.Abilities
             restored.Add(avatar.Object.Id, avatar.Object);
             restored.Add(participant.Object.Id, participant.Object);
             if (replacement != null) restored.Add(oldSourceId, replacement);
+            foreach (var other in otherRestored) restored.Add(other.Id, other);
 
             Exception failure = null;
             yield return InSimulation(() =>
@@ -540,6 +785,23 @@ namespace Tests.PlayMode.Abilities
             Assert.That(avatar.GetComponent<PlayerImmobilizationNetworkEffect>(), Is.Not.Null,
                 "NetworkPlayer must compose the player immobilization effect and its serialized owner/protection.");
             return avatar.GetComponent<PlayerCharacter>();
+        }
+
+        private NetworkObject SpawnTrap(EntityId casterId, Vector3 position, float tickIntervalSeconds,
+            float playerImmobilizeSeconds = 3f) =>
+            _runner.Spawn(Load(TrapGuid), position, Quaternion.identity,
+                onBeforeSpawned: (_, instance) => instance.GetComponent<NetworkTrap>().InitializeNetworkState(
+                    casterId, 30f, 1.5f, LayerMask.GetMask("Character"), 3f, 2f, tickIntervalSeconds,
+                    DamageType.Physical, true, playerImmobilizeSeconds));
+
+        /// <summary>Removes the avatar (extraction, disconnect, cleanup) and waits until its entity is gone.</summary>
+        private IEnumerator DespawnAvatar(PlayerCharacter avatar)
+        {
+            EntityId id = avatar.Id;
+            NetworkObject avatarObject = avatar.Object;
+            yield return InSimulation(() => _runner.Despawn(avatarObject));
+            var registry = _runner.GetComponent<EntityRegistry>();
+            yield return WaitFor(() => !registry.TryGetDamageable(id, out _));
         }
 
         private NetworkObject Load(string guid) =>
