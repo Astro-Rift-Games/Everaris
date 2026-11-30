@@ -4,32 +4,786 @@
 
 Release: Unreleased
 
-471 original commits; 471 canonical entries.
+483 original commits; 483 canonical entries.
 
 ## Canonical classification
 
-175 features; 141 bug fixes; 4 refactoring; 1 architecture & infrastructure; 78 documentation; 28 tests; 18 maintenance; 26 other changes
+184 features; 141 bug fixes; 4 refactoring; 1 architecture & infrastructure; 80 documentation; 28 tests; 19 maintenance; 26 other changes
 
 | System | Features | Fixes | Refactors / perf | Infrastructure | Secondary | Reverts / other |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: |
-| Abilities | 26 | 16 | 1 | 0 | 12 | 1 |
-| Art & Animation | 39 | 15 | 3 | 0 | 11 | 9 |
-| Audio | 10 | 2 | 0 | 0 | 2 | 3 |
-| Build & Tooling | 122 | 92 | 4 | 1 | 35 | 7 |
-| Combat | 69 | 31 | 2 | 0 | 21 | 3 |
-| Documentation | 51 | 51 | 0 | 0 | 25 | 2 |
+| Abilities | 29 | 16 | 1 | 0 | 13 | 1 |
+| Art & Animation | 41 | 15 | 3 | 0 | 12 | 9 |
+| Audio | 11 | 2 | 0 | 0 | 3 | 3 |
+| Build & Tooling | 127 | 92 | 4 | 1 | 37 | 7 |
+| Combat | 73 | 31 | 2 | 0 | 22 | 3 |
+| Documentation | 51 | 51 | 0 | 0 | 27 | 2 |
 | Extraction | 23 | 29 | 2 | 0 | 11 | 5 |
-| Input | 2 | 1 | 0 | 0 | 2 | 1 |
-| Inventory & Loot | 90 | 72 | 4 | 1 | 30 | 5 |
-| Movement | 9 | 7 | 0 | 0 | 4 | 1 |
-| Networking & Sessions | 54 | 55 | 0 | 0 | 21 | 2 |
+| Input | 3 | 1 | 0 | 0 | 2 | 1 |
+| Inventory & Loot | 92 | 72 | 4 | 1 | 31 | 5 |
+| Movement | 12 | 7 | 0 | 0 | 5 | 1 |
+| Networking & Sessions | 55 | 55 | 0 | 0 | 22 | 2 |
 | Persistence & Backend | 58 | 66 | 2 | 1 | 25 | 4 |
-| Tests | 158 | 131 | 4 | 1 | 46 | 4 |
-| UI | 48 | 33 | 2 | 0 | 20 | 6 |
+| Tests | 163 | 131 | 4 | 1 | 47 | 4 |
+| UI | 49 | 33 | 2 | 0 | 20 | 6 |
 | Unassigned | 1 | 3 | 0 | 0 | 33 | 2 |
-| World & Visibility | 57 | 23 | 1 | 0 | 8 | 14 |
+| World & Visibility | 59 | 23 | 1 | 0 | 11 | 14 |
 
 ## Original commit records
+
+### 8b40ff3ef5899550c93b8a974cd2f5367fa121a1
+
+[8b40ff3ef5899550c93b8a974cd2f5367fa121a1](https://github.com/Astro-Rift-Games/ProjectGrimhold/commit/8b40ff3ef5899550c93b8a974cd2f5367fa121a1)
+
+Date: 2026-11-30T16:41:41-03:00 · Classification: Documentation (explicit) · Systems: World & Visibility, Documentation
+
+Flags: secondary
+
+#### Original subject
+
+```text
+docs(elevation): add Level Design guide for multi-floor Catacombs authoring
+```
+
+#### Original body
+
+```text
+
+```
+
+#### Changed paths
+
+```text
+Project Grimhold/Docs/ElevationLevelDesignGuide.md
+Project Grimhold/Docs/ElevationLevelDesignGuide.pdf
+```
+
+#### Classification evidence
+
+- type → Documentation: docs
+- message-term → World &amp; Visibility: Catacombs
+- path → Documentation: Project Grimhold/Docs/ElevationLevelDesignGuide.md
+- path → Documentation: Project Grimhold/Docs/ElevationLevelDesignGuide.pdf
+
+#### Diagnostics
+
+- No classification ambiguity detected.
+
+### 6ac9327fc96b6a56982c4175e7c41b6157076a1e
+
+[6ac9327fc96b6a56982c4175e7c41b6157076a1e](https://github.com/Astro-Rift-Games/ProjectGrimhold/commit/6ac9327fc96b6a56982c4175e7c41b6157076a1e)
+
+Date: 2026-11-30T16:41:41-03:00 · Classification: Maintenance (explicit) · Systems: Abilities, Inventory & Loot, World & Visibility, Art & Animation, Build & Tooling, Tests
+
+Flags: secondary
+
+#### Original subject
+
+```text
+chore(elevation): add editor authoring tools and CatacombsElevationTest sandbox
+```
+
+#### Original body
+
+```text
+
+```
+
+#### Changed paths
+
+```text
+Project Grimhold/Assets/Art/Elevation/ElevationFloorTile.asset
+Project Grimhold/Assets/Art/Elevation/ElevationFloorTile.asset.meta
+Project Grimhold/Assets/Art/Elevation/ElevationTileSquare.png
+Project Grimhold/Assets/Art/Elevation/ElevationTileSquare.png.meta
+Project Grimhold/Assets/Prefabs/Loot/LootPickup_LongBow.prefab
+Project Grimhold/Assets/Prefabs/Loot/LootPickup_LongBow.prefab.meta
+Project Grimhold/Assets/Prefabs/Systems.prefab
+Project Grimhold/Assets/Scenes/CatacombsElevationTest.unity
+Project Grimhold/Assets/Scenes/CatacombsElevationTest.unity.meta
+Project Grimhold/Assets/Scripts/Editor/ElevationAssetsAndSandboxBuilder.cs
+Project Grimhold/Assets/Scripts/Editor/ElevationAssetsAndSandboxBuilder.cs.meta
+Project Grimhold/Assets/Scripts/Editor/ElevationAuthoringUtility.cs
+Project Grimhold/Assets/Scripts/Editor/ElevationAuthoringUtility.cs.meta
+Project Grimhold/ProjectSettings/EditorBuildSettings.asset
+```
+
+#### Classification evidence
+
+- type → Maintenance: chore
+- path → Abilities: Project Grimhold/Assets/Scripts/Editor/ElevationAuthoringUtility.cs
+- path → Abilities: Project Grimhold/Assets/Scripts/Editor/ElevationAuthoringUtility.cs.meta
+- path → Inventory &amp; Loot: Project Grimhold/Assets/Prefabs/Loot/LootPickup\_LongBow.prefab
+- path → Inventory &amp; Loot: Project Grimhold/Assets/Prefabs/Loot/LootPickup\_LongBow.prefab.meta
+- path → World &amp; Visibility: Project Grimhold/Assets/Scenes/CatacombsElevationTest.unity
+- path → World &amp; Visibility: Project Grimhold/Assets/Scenes/CatacombsElevationTest.unity.meta
+- path → Art &amp; Animation: Project Grimhold/Assets/Art/Elevation/ElevationFloorTile.asset
+- path → Art &amp; Animation: Project Grimhold/Assets/Art/Elevation/ElevationFloorTile.asset.meta
+- path → Art &amp; Animation: Project Grimhold/Assets/Art/Elevation/ElevationTileSquare.png
+- path → Art &amp; Animation: Project Grimhold/Assets/Art/Elevation/ElevationTileSquare.png.meta
+- path → Build &amp; Tooling: Project Grimhold/Assets/Scripts/Editor/ElevationAssetsAndSandboxBuilder.cs
+- path → Build &amp; Tooling: Project Grimhold/Assets/Scripts/Editor/ElevationAssetsAndSandboxBuilder.cs.meta
+- path → Build &amp; Tooling: Project Grimhold/Assets/Scripts/Editor/ElevationAuthoringUtility.cs
+- path → Build &amp; Tooling: Project Grimhold/Assets/Scripts/Editor/ElevationAuthoringUtility.cs.meta
+- path → Build &amp; Tooling: Project Grimhold/ProjectSettings/EditorBuildSettings.asset
+- path → Tests: Project Grimhold/Assets/Scenes/CatacombsElevationTest.unity
+- path → Tests: Project Grimhold/Assets/Scenes/CatacombsElevationTest.unity.meta
+
+#### Diagnostics
+
+- No classification ambiguity detected.
+
+### e37a051af7777e13b56f56bdee1949c81fd96c51
+
+[e37a051af7777e13b56f56bdee1949c81fd96c51](https://github.com/Astro-Rift-Games/ProjectGrimhold/commit/e37a051af7777e13b56f56bdee1949c81fd96c51)
+
+Date: 2026-11-30T16:41:41-03:00 · Classification: Features (explicit) · Systems: Audio, Build & Tooling, Tests
+
+Flags: primary or unclassified
+
+#### Original subject
+
+```text
+feat(elevation): add elevation-based audio attenuation rules and AudioManager hook (TASK-360)
+```
+
+#### Original body
+
+```text
+
+```
+
+#### Changed paths
+
+```text
+Project Grimhold/Assets/Prefabs/Audio/AudioManager.prefab
+Project Grimhold/Assets/Scripts/Audio/AudioManager.cs
+Project Grimhold/Assets/Scripts/Audio/ElevationAudioAttenuationRules.cs
+Project Grimhold/Assets/Scripts/Audio/ElevationAudioAttenuationRules.cs.meta
+Project Grimhold/Assets/Tests/EditMode/Editor/Elevation/LayeredNavigationNoiseAndAudioTests.cs
+Project Grimhold/Assets/Tests/EditMode/Editor/Elevation/LayeredNavigationNoiseAndAudioTests.cs.meta
+```
+
+#### Classification evidence
+
+- type → Features: feat
+- path → Audio: Project Grimhold/Assets/Prefabs/Audio/AudioManager.prefab
+- path → Audio: Project Grimhold/Assets/Scripts/Audio/AudioManager.cs
+- path → Audio: Project Grimhold/Assets/Scripts/Audio/ElevationAudioAttenuationRules.cs
+- path → Audio: Project Grimhold/Assets/Scripts/Audio/ElevationAudioAttenuationRules.cs.meta
+- path → Audio: Project Grimhold/Assets/Tests/EditMode/Editor/Elevation/LayeredNavigationNoiseAndAudioTests.cs
+- path → Audio: Project Grimhold/Assets/Tests/EditMode/Editor/Elevation/LayeredNavigationNoiseAndAudioTests.cs.meta
+- message-term → Audio: audio
+- path → Build &amp; Tooling: Project Grimhold/Assets/Tests/EditMode/Editor/Elevation/LayeredNavigationNoiseAndAudioTests.cs
+- path → Build &amp; Tooling: Project Grimhold/Assets/Tests/EditMode/Editor/Elevation/LayeredNavigationNoiseAndAudioTests.cs.meta
+- path → Tests: Project Grimhold/Assets/Tests/EditMode/Editor/Elevation/LayeredNavigationNoiseAndAudioTests.cs
+- path → Tests: Project Grimhold/Assets/Tests/EditMode/Editor/Elevation/LayeredNavigationNoiseAndAudioTests.cs.meta
+
+#### Diagnostics
+
+- No classification ambiguity detected.
+
+### 71aea6fe286986a81fc5454b32a2330cc5225610
+
+[71aea6fe286986a81fc5454b32a2330cc5225610](https://github.com/Astro-Rift-Games/ProjectGrimhold/commit/71aea6fe286986a81fc5454b32a2330cc5225610)
+
+Date: 2026-11-30T16:41:41-03:00 · Classification: Features (explicit) · Systems: Movement
+
+Flags: primary or unclassified
+
+#### Original subject
+
+```text
+feat(elevation): add layered PvE pathfinding, vertical pursuit, and noise perception (TASK-359)
+```
+
+#### Original body
+
+```text
+
+```
+
+#### Changed paths
+
+```text
+Project Grimhold/Assets/Prefabs/Enemies/NetworkEnemy.prefab
+Project Grimhold/Assets/Prefabs/Enemies/NetworkEnemyRanged.prefab
+Project Grimhold/Assets/Prefabs/Enemies/NetworkEnemySpecter.prefab
+Project Grimhold/Assets/Prefabs/Enemies/Slimes/BlueSlime.prefab
+Project Grimhold/Assets/Prefabs/Enemies/Slimes/GreenSlime.prefab
+Project Grimhold/Assets/Prefabs/Enemies/Slimes/RedSlime.prefab
+Project Grimhold/Assets/Scripts/Gameplay/Elevation/NoiseEvent.cs
+Project Grimhold/Assets/Scripts/Gameplay/Elevation/NoiseEvent.cs.meta
+Project Grimhold/Assets/Scripts/Pathfinding/AStarPathSolver.cs
+Project Grimhold/Assets/Scripts/Pathfinding/EnemyPathfindingNavigator.cs
+Project Grimhold/Assets/Scripts/Pathfinding/EnemyVerticalCapabilities.cs
+Project Grimhold/Assets/Scripts/Pathfinding/EnemyVerticalCapabilities.cs.meta
+Project Grimhold/Assets/Scripts/Pathfinding/EnemyVerticalPursuitRules.cs
+Project Grimhold/Assets/Scripts/Pathfinding/EnemyVerticalPursuitRules.cs.meta
+Project Grimhold/Assets/Scripts/Pathfinding/LayeredAStarSolver.cs
+Project Grimhold/Assets/Scripts/Pathfinding/LayeredAStarSolver.cs.meta
+Project Grimhold/Assets/Scripts/Pathfinding/LayeredNavigationGraph.cs
+Project Grimhold/Assets/Scripts/Pathfinding/LayeredNavigationGraph.cs.meta
+Project Grimhold/Assets/Scripts/Pathfinding/PathfindingGrid.cs
+Project Grimhold/Assets/Scripts/Player/Movement/EnemyCrowdCoordinator.cs
+Project Grimhold/Assets/Scripts/Player/Movement/EnemyMovementAIController.cs
+Project Grimhold/Assets/Scripts/Player/Movement/EnemyObstacleAvoidance.cs
+Project Grimhold/Assets/Scripts/Player/Movement/EnemyVisionRules.cs
+```
+
+#### Classification evidence
+
+- type → Features: feat
+- path → Movement: Project Grimhold/Assets/Scripts/Player/Movement/EnemyCrowdCoordinator.cs
+- path → Movement: Project Grimhold/Assets/Scripts/Player/Movement/EnemyMovementAIController.cs
+- path → Movement: Project Grimhold/Assets/Scripts/Player/Movement/EnemyObstacleAvoidance.cs
+- path → Movement: Project Grimhold/Assets/Scripts/Player/Movement/EnemyVisionRules.cs
+
+#### Diagnostics
+
+- No classification ambiguity detected.
+
+### e3c4f415576a28bb945472c319ad811672e51c89
+
+[e3c4f415576a28bb945472c319ad811672e51c89](https://github.com/Astro-Rift-Games/ProjectGrimhold/commit/e3c4f415576a28bb945472c319ad811672e51c89)
+
+Date: 2026-11-30T16:41:40-03:00 · Classification: Features (explicit) · Systems: World & Visibility, Build & Tooling, Tests
+
+Flags: primary or unclassified
+
+#### Original subject
+
+```text
+feat(elevation): implement per-band visibility, dynamic roof occlusion, and FoW (TASK-358)
+```
+
+#### Original body
+
+```text
+
+```
+
+#### Changed paths
+
+```text
+Project Grimhold/Assets/Scripts/Gameplay/Visibility/DynamicOcclusionController.cs
+Project Grimhold/Assets/Scripts/Gameplay/Visibility/DynamicOcclusionController.cs.meta
+Project Grimhold/Assets/Scripts/Gameplay/Visibility/DynamicOcclusionRules.cs
+Project Grimhold/Assets/Scripts/Gameplay/Visibility/DynamicOcclusionRules.cs.meta
+Project Grimhold/Assets/Scripts/Gameplay/Visibility/DynamicOcclusionSector.cs
+Project Grimhold/Assets/Scripts/Gameplay/Visibility/DynamicOcclusionSector.cs.meta
+Project Grimhold/Assets/Scripts/Gameplay/Visibility/ElevationFogOfWarMemory.cs
+Project Grimhold/Assets/Scripts/Gameplay/Visibility/ElevationFogOfWarMemory.cs.meta
+Project Grimhold/Assets/Scripts/Gameplay/Visibility/ElevationVisionRules.cs
+Project Grimhold/Assets/Scripts/Gameplay/Visibility/ElevationVisionRules.cs.meta
+Project Grimhold/Assets/Scripts/Gameplay/Visibility/EntityVisibilityPresenter.cs
+Project Grimhold/Assets/Scripts/Gameplay/Visibility/VisionQuery.cs
+Project Grimhold/Assets/Scripts/Player/Presentation/LocalVisionSource.cs
+Project Grimhold/Assets/Tests/EditMode/Editor/Elevation/ElevationVisibilityAndFogTests.cs
+Project Grimhold/Assets/Tests/EditMode/Editor/Elevation/ElevationVisibilityAndFogTests.cs.meta
+```
+
+#### Classification evidence
+
+- type → Features: feat
+- path → World &amp; Visibility: Project Grimhold/Assets/Scripts/Gameplay/Visibility/DynamicOcclusionController.cs
+- path → World &amp; Visibility: Project Grimhold/Assets/Scripts/Gameplay/Visibility/DynamicOcclusionController.cs.meta
+- path → World &amp; Visibility: Project Grimhold/Assets/Scripts/Gameplay/Visibility/DynamicOcclusionRules.cs
+- path → World &amp; Visibility: Project Grimhold/Assets/Scripts/Gameplay/Visibility/DynamicOcclusionRules.cs.meta
+- path → World &amp; Visibility: Project Grimhold/Assets/Scripts/Gameplay/Visibility/DynamicOcclusionSector.cs
+- path → World &amp; Visibility: Project Grimhold/Assets/Scripts/Gameplay/Visibility/DynamicOcclusionSector.cs.meta
+- path → World &amp; Visibility: Project Grimhold/Assets/Scripts/Gameplay/Visibility/ElevationFogOfWarMemory.cs
+- path → World &amp; Visibility: Project Grimhold/Assets/Scripts/Gameplay/Visibility/ElevationFogOfWarMemory.cs.meta
+- path → World &amp; Visibility: Project Grimhold/Assets/Scripts/Gameplay/Visibility/ElevationVisionRules.cs
+- path → World &amp; Visibility: Project Grimhold/Assets/Scripts/Gameplay/Visibility/ElevationVisionRules.cs.meta
+- path → World &amp; Visibility: Project Grimhold/Assets/Scripts/Gameplay/Visibility/EntityVisibilityPresenter.cs
+- path → World &amp; Visibility: Project Grimhold/Assets/Scripts/Gameplay/Visibility/VisionQuery.cs
+- path → World &amp; Visibility: Project Grimhold/Assets/Tests/EditMode/Editor/Elevation/ElevationVisibilityAndFogTests.cs
+- path → World &amp; Visibility: Project Grimhold/Assets/Tests/EditMode/Editor/Elevation/ElevationVisibilityAndFogTests.cs.meta
+- message-term → World &amp; Visibility: visibility
+- path → Build &amp; Tooling: Project Grimhold/Assets/Tests/EditMode/Editor/Elevation/ElevationVisibilityAndFogTests.cs
+- path → Build &amp; Tooling: Project Grimhold/Assets/Tests/EditMode/Editor/Elevation/ElevationVisibilityAndFogTests.cs.meta
+- path → Tests: Project Grimhold/Assets/Tests/EditMode/Editor/Elevation/ElevationVisibilityAndFogTests.cs
+- path → Tests: Project Grimhold/Assets/Tests/EditMode/Editor/Elevation/ElevationVisibilityAndFogTests.cs.meta
+
+#### Diagnostics
+
+- No classification ambiguity detected.
+
+### beccef648907c2ceb655d66409aec0de67226e5e
+
+[beccef648907c2ceb655d66409aec0de67226e5e](https://github.com/Astro-Rift-Games/ProjectGrimhold/commit/beccef648907c2ceb655d66409aec0de67226e5e)
+
+Date: 2026-11-30T16:41:40-03:00 · Classification: Features (explicit) · Systems: Combat, Abilities, Build & Tooling, Tests
+
+Flags: primary or unclassified
+
+#### Original subject
+
+```text
+feat(elevation): add cross-elevation combat, contextual aiming, and trap rules (TASK-357)
+```
+
+#### Original body
+
+```text
+
+```
+
+#### Changed paths
+
+```text
+Project Grimhold/Assets/Scripts/Abilities/Traps/NetworkTrap.cs
+Project Grimhold/Assets/Scripts/Combat/NetworkProjectile.cs
+Project Grimhold/Assets/Scripts/Combat/Physics2DAttackTargetQuery.cs
+Project Grimhold/Assets/Scripts/Gameplay/Elevation/ContextualHeightAimRules.cs
+Project Grimhold/Assets/Scripts/Gameplay/Elevation/ContextualHeightAimRules.cs.meta
+Project Grimhold/Assets/Scripts/Gameplay/Elevation/ElevationCombatRules.cs
+Project Grimhold/Assets/Scripts/Gameplay/Elevation/ElevationCombatRules.cs.meta
+Project Grimhold/Assets/Scripts/Player/Combat/PlayerCombatNetworkController.cs
+Project Grimhold/Assets/Scripts/Player/Combat/PlayerShieldDefenseNetworkController.cs
+Project Grimhold/Assets/Tests/EditMode/Editor/Elevation/DeployableConnectionAndElevationCombatTests.cs
+Project Grimhold/Assets/Tests/EditMode/Editor/Elevation/DeployableConnectionAndElevationCombatTests.cs.meta
+```
+
+#### Classification evidence
+
+- type → Features: feat
+- path → Combat: Project Grimhold/Assets/Scripts/Combat/NetworkProjectile.cs
+- path → Combat: Project Grimhold/Assets/Scripts/Combat/Physics2DAttackTargetQuery.cs
+- path → Combat: Project Grimhold/Assets/Scripts/Gameplay/Elevation/ElevationCombatRules.cs
+- path → Combat: Project Grimhold/Assets/Scripts/Gameplay/Elevation/ElevationCombatRules.cs.meta
+- path → Combat: Project Grimhold/Assets/Scripts/Player/Combat/PlayerCombatNetworkController.cs
+- path → Combat: Project Grimhold/Assets/Scripts/Player/Combat/PlayerShieldDefenseNetworkController.cs
+- path → Combat: Project Grimhold/Assets/Tests/EditMode/Editor/Elevation/DeployableConnectionAndElevationCombatTests.cs
+- path → Combat: Project Grimhold/Assets/Tests/EditMode/Editor/Elevation/DeployableConnectionAndElevationCombatTests.cs.meta
+- message-term → Combat: combat
+- path → Abilities: Project Grimhold/Assets/Scripts/Abilities/Traps/NetworkTrap.cs
+- path → Build &amp; Tooling: Project Grimhold/Assets/Tests/EditMode/Editor/Elevation/DeployableConnectionAndElevationCombatTests.cs
+- path → Build &amp; Tooling: Project Grimhold/Assets/Tests/EditMode/Editor/Elevation/DeployableConnectionAndElevationCombatTests.cs.meta
+- path → Tests: Project Grimhold/Assets/Tests/EditMode/Editor/Elevation/DeployableConnectionAndElevationCombatTests.cs
+- path → Tests: Project Grimhold/Assets/Tests/EditMode/Editor/Elevation/DeployableConnectionAndElevationCombatTests.cs.meta
+
+#### Diagnostics
+
+- No classification ambiguity detected.
+
+### 936de15fda3f9f661d70d36a0e75f49570e5ce06
+
+[936de15fda3f9f661d70d36a0e75f49570e5ce06](https://github.com/Astro-Rift-Games/ProjectGrimhold/commit/936de15fda3f9f661d70d36a0e75f49570e5ce06)
+
+Date: 2026-11-30T16:41:40-03:00 · Classification: Features (explicit) · Systems: Abilities, Inventory & Loot, Art & Animation
+
+Flags: primary or unclassified
+
+#### Original subject
+
+```text
+feat(elevation): add portable ladder and rope deployables and climbing flow (TASK-356)
+```
+
+#### Original body
+
+```text
+
+```
+
+#### Changed paths
+
+```text
+Project Grimhold/Assets/Art/Consumables & Utilities/PortableLadder.meta
+Project Grimhold/Assets/Art/Consumables & Utilities/PortableLadder/UTIL_PORTABLE_LADDER-Base.png
+Project Grimhold/Assets/Art/Consumables & Utilities/PortableLadder/UTIL_PORTABLE_LADDER-Base.png.meta
+Project Grimhold/Assets/Art/Consumables & Utilities/PortableLadder/UTIL_PORTABLE_LADDER-Icon.png
+Project Grimhold/Assets/Art/Consumables & Utilities/PortableLadder/UTIL_PORTABLE_LADDER-Icon.png.meta
+Project Grimhold/Assets/Art/Consumables & Utilities/Rope.meta
+Project Grimhold/Assets/Art/Consumables & Utilities/Rope/UTIL_ROPE-Base.png
+Project Grimhold/Assets/Art/Consumables & Utilities/Rope/UTIL_ROPE-Base.png.meta
+Project Grimhold/Assets/Art/Consumables & Utilities/Rope/UTIL_ROPE-Icon.png
+Project Grimhold/Assets/Art/Consumables & Utilities/Rope/UTIL_ROPE-Icon.png.meta
+Project Grimhold/Assets/Art/Elevation/HangingRope_LowerPart.png
+Project Grimhold/Assets/Art/Elevation/HangingRope_LowerPart.png.meta
+Project Grimhold/Assets/Art/Elevation/HangingRope_UpperPart.png
+Project Grimhold/Assets/Art/Elevation/HangingRope_UpperPart.png.meta
+Project Grimhold/Assets/Art/Elevation/PortableLadder_LowerPart.png
+Project Grimhold/Assets/Art/Elevation/PortableLadder_LowerPart.png.meta
+Project Grimhold/Assets/Art/Elevation/PortableLadder_UpperPart.png
+Project Grimhold/Assets/Art/Elevation/PortableLadder_UpperPart.png.meta
+Project Grimhold/Assets/Prefabs/Loot/LootPickup_PortableLadder.prefab
+Project Grimhold/Assets/Prefabs/Loot/LootPickup_PortableLadder.prefab.meta
+Project Grimhold/Assets/Prefabs/Loot/LootPickup_Rope.prefab
+Project Grimhold/Assets/Prefabs/Loot/LootPickup_Rope.prefab.meta
+Project Grimhold/Assets/Scriptable Objects/Loot/Catalogs/LootDefinitionCatalog.asset
+Project Grimhold/Assets/Scriptable Objects/Loot/Definitions/UTIL_PORTABLE_LADDER.asset
+Project Grimhold/Assets/Scriptable Objects/Loot/Definitions/UTIL_PORTABLE_LADDER.asset.meta
+Project Grimhold/Assets/Scriptable Objects/Loot/Definitions/UTIL_ROPE.asset
+Project Grimhold/Assets/Scriptable Objects/Loot/Definitions/UTIL_ROPE.asset.meta
+Project Grimhold/Assets/Scripts/Gameplay/Elevation/DeployableConnectionRules.cs
+Project Grimhold/Assets/Scripts/Gameplay/Elevation/DeployableConnectionRules.cs.meta
+Project Grimhold/Assets/Scripts/Gameplay/Elevation/DeployableConnectionVisualPresenter.cs
+Project Grimhold/Assets/Scripts/Gameplay/Elevation/DeployableConnectionVisualPresenter.cs.meta
+Project Grimhold/Assets/Scripts/Gameplay/Elevation/ElevationUtilityItemIds.cs
+Project Grimhold/Assets/Scripts/Gameplay/Elevation/ElevationUtilityItemIds.cs.meta
+Project Grimhold/Assets/Scripts/Gameplay/Elevation/NetworkDeployableConnection.cs
+Project Grimhold/Assets/Scripts/Gameplay/Elevation/NetworkDeployableConnection.cs.meta
+Project Grimhold/Assets/Scripts/Player/Interaction/PlayerConsumableNetworkController.cs
+Project Grimhold/Assets/Scripts/Player/Interaction/PlayerInteractionNetworkController.cs
+```
+
+#### Classification evidence
+
+- type → Features: feat
+- path → Abilities: Project Grimhold/Assets/Scripts/Gameplay/Elevation/ElevationUtilityItemIds.cs
+- path → Abilities: Project Grimhold/Assets/Scripts/Gameplay/Elevation/ElevationUtilityItemIds.cs.meta
+- path → Inventory &amp; Loot: Project Grimhold/Assets/Prefabs/Loot/LootPickup\_PortableLadder.prefab
+- path → Inventory &amp; Loot: Project Grimhold/Assets/Prefabs/Loot/LootPickup\_PortableLadder.prefab.meta
+- path → Inventory &amp; Loot: Project Grimhold/Assets/Prefabs/Loot/LootPickup\_Rope.prefab
+- path → Inventory &amp; Loot: Project Grimhold/Assets/Prefabs/Loot/LootPickup\_Rope.prefab.meta
+- path → Inventory &amp; Loot: Project Grimhold/Assets/Scriptable Objects/Loot/Catalogs/LootDefinitionCatalog.asset
+- path → Inventory &amp; Loot: Project Grimhold/Assets/Scriptable Objects/Loot/Definitions/UTIL\_PORTABLE\_LADDER.asset
+- path → Inventory &amp; Loot: Project Grimhold/Assets/Scriptable Objects/Loot/Definitions/UTIL\_PORTABLE\_LADDER.asset.meta
+- path → Inventory &amp; Loot: Project Grimhold/Assets/Scriptable Objects/Loot/Definitions/UTIL\_ROPE.asset
+- path → Inventory &amp; Loot: Project Grimhold/Assets/Scriptable Objects/Loot/Definitions/UTIL\_ROPE.asset.meta
+- path → Inventory &amp; Loot: Project Grimhold/Assets/Scripts/Player/Interaction/PlayerConsumableNetworkController.cs
+- path → Inventory &amp; Loot: Project Grimhold/Assets/Scripts/Player/Interaction/PlayerInteractionNetworkController.cs
+- path → Art &amp; Animation: Project Grimhold/Assets/Art/Consumables &amp; Utilities/PortableLadder.meta
+- path → Art &amp; Animation: Project Grimhold/Assets/Art/Consumables &amp; Utilities/PortableLadder/UTIL\_PORTABLE\_LADDER-Base.png
+- path → Art &amp; Animation: Project Grimhold/Assets/Art/Consumables &amp; Utilities/PortableLadder/UTIL\_PORTABLE\_LADDER-Base.png.meta
+- path → Art &amp; Animation: Project Grimhold/Assets/Art/Consumables &amp; Utilities/PortableLadder/UTIL\_PORTABLE\_LADDER-Icon.png
+- path → Art &amp; Animation: Project Grimhold/Assets/Art/Consumables &amp; Utilities/PortableLadder/UTIL\_PORTABLE\_LADDER-Icon.png.meta
+- path → Art &amp; Animation: Project Grimhold/Assets/Art/Consumables &amp; Utilities/Rope.meta
+- path → Art &amp; Animation: Project Grimhold/Assets/Art/Consumables &amp; Utilities/Rope/UTIL\_ROPE-Base.png
+- path → Art &amp; Animation: Project Grimhold/Assets/Art/Consumables &amp; Utilities/Rope/UTIL\_ROPE-Base.png.meta
+- path → Art &amp; Animation: Project Grimhold/Assets/Art/Consumables &amp; Utilities/Rope/UTIL\_ROPE-Icon.png
+- path → Art &amp; Animation: Project Grimhold/Assets/Art/Consumables &amp; Utilities/Rope/UTIL\_ROPE-Icon.png.meta
+- path → Art &amp; Animation: Project Grimhold/Assets/Art/Elevation/HangingRope\_LowerPart.png
+- path → Art &amp; Animation: Project Grimhold/Assets/Art/Elevation/HangingRope\_LowerPart.png.meta
+- path → Art &amp; Animation: Project Grimhold/Assets/Art/Elevation/HangingRope\_UpperPart.png
+- path → Art &amp; Animation: Project Grimhold/Assets/Art/Elevation/HangingRope\_UpperPart.png.meta
+- path → Art &amp; Animation: Project Grimhold/Assets/Art/Elevation/PortableLadder\_LowerPart.png
+- path → Art &amp; Animation: Project Grimhold/Assets/Art/Elevation/PortableLadder\_LowerPart.png.meta
+- path → Art &amp; Animation: Project Grimhold/Assets/Art/Elevation/PortableLadder\_UpperPart.png
+- path → Art &amp; Animation: Project Grimhold/Assets/Art/Elevation/PortableLadder\_UpperPart.png.meta
+
+#### Diagnostics
+
+- No classification ambiguity detected.
+
+### 98e9709890b97980c07232f3bef9b3855461a3c5
+
+[98e9709890b97980c07232f3bef9b3855461a3c5](https://github.com/Astro-Rift-Games/ProjectGrimhold/commit/98e9709890b97980c07232f3bef9b3855461a3c5)
+
+Date: 2026-11-30T16:41:40-03:00 · Classification: Features (explicit) · Systems: Combat, Art & Animation, Build & Tooling, Tests
+
+Flags: primary or unclassified
+
+#### Original subject
+
+```text
+feat(elevation): implement breakable floors, wear states, and open-pit drops (TASK-355)
+```
+
+#### Original body
+
+```text
+
+```
+
+#### Changed paths
+
+```text
+Project Grimhold/Assets/Art/Elevation.meta
+Project Grimhold/Assets/Art/Elevation/BreakableFloor_BrokenPit.png
+Project Grimhold/Assets/Art/Elevation/BreakableFloor_BrokenPit.png.meta
+Project Grimhold/Assets/Art/Elevation/BreakableFloor_Cracked1.png
+Project Grimhold/Assets/Art/Elevation/BreakableFloor_Cracked1.png.meta
+Project Grimhold/Assets/Art/Elevation/BreakableFloor_Cracked2.png
+Project Grimhold/Assets/Art/Elevation/BreakableFloor_Cracked2.png.meta
+Project Grimhold/Assets/Art/Elevation/BreakableFloor_Intact.png
+Project Grimhold/Assets/Art/Elevation/BreakableFloor_Intact.png.meta
+Project Grimhold/Assets/Prefabs/Elevation.meta
+Project Grimhold/Assets/Prefabs/Elevation/BreakableFloor.prefab
+Project Grimhold/Assets/Prefabs/Elevation/BreakableFloor.prefab.meta
+Project Grimhold/Assets/Scripts/Gameplay/Elevation/BreakableFloorRules.cs
+Project Grimhold/Assets/Scripts/Gameplay/Elevation/BreakableFloorRules.cs.meta
+Project Grimhold/Assets/Scripts/Gameplay/Elevation/BreakableFloorState.cs
+Project Grimhold/Assets/Scripts/Gameplay/Elevation/BreakableFloorState.cs.meta
+Project Grimhold/Assets/Scripts/Gameplay/Elevation/BreakableFloorVisualPresenter.cs
+Project Grimhold/Assets/Scripts/Gameplay/Elevation/BreakableFloorVisualPresenter.cs.meta
+Project Grimhold/Assets/Scripts/Gameplay/Elevation/NetworkBreakableFloor.cs
+Project Grimhold/Assets/Scripts/Gameplay/Elevation/NetworkBreakableFloor.cs.meta
+Project Grimhold/Assets/Tests/EditMode/Editor/Elevation/FallDamageAndBreakableFloorTests.cs
+Project Grimhold/Assets/Tests/EditMode/Editor/Elevation/FallDamageAndBreakableFloorTests.cs.meta
+```
+
+#### Classification evidence
+
+- type → Features: feat
+- path → Combat: Project Grimhold/Assets/Tests/EditMode/Editor/Elevation/FallDamageAndBreakableFloorTests.cs
+- path → Combat: Project Grimhold/Assets/Tests/EditMode/Editor/Elevation/FallDamageAndBreakableFloorTests.cs.meta
+- path → Art &amp; Animation: Project Grimhold/Assets/Art/Elevation.meta
+- path → Art &amp; Animation: Project Grimhold/Assets/Art/Elevation/BreakableFloor\_BrokenPit.png
+- path → Art &amp; Animation: Project Grimhold/Assets/Art/Elevation/BreakableFloor\_BrokenPit.png.meta
+- path → Art &amp; Animation: Project Grimhold/Assets/Art/Elevation/BreakableFloor\_Cracked1.png
+- path → Art &amp; Animation: Project Grimhold/Assets/Art/Elevation/BreakableFloor\_Cracked1.png.meta
+- path → Art &amp; Animation: Project Grimhold/Assets/Art/Elevation/BreakableFloor\_Cracked2.png
+- path → Art &amp; Animation: Project Grimhold/Assets/Art/Elevation/BreakableFloor\_Cracked2.png.meta
+- path → Art &amp; Animation: Project Grimhold/Assets/Art/Elevation/BreakableFloor\_Intact.png
+- path → Art &amp; Animation: Project Grimhold/Assets/Art/Elevation/BreakableFloor\_Intact.png.meta
+- path → Build &amp; Tooling: Project Grimhold/Assets/Tests/EditMode/Editor/Elevation/FallDamageAndBreakableFloorTests.cs
+- path → Build &amp; Tooling: Project Grimhold/Assets/Tests/EditMode/Editor/Elevation/FallDamageAndBreakableFloorTests.cs.meta
+- path → Tests: Project Grimhold/Assets/Tests/EditMode/Editor/Elevation/FallDamageAndBreakableFloorTests.cs
+- path → Tests: Project Grimhold/Assets/Tests/EditMode/Editor/Elevation/FallDamageAndBreakableFloorTests.cs.meta
+
+#### Diagnostics
+
+- No classification ambiguity detected.
+
+### 665e89847c3566a27e6d0962b46fdba234c9f3a7
+
+[665e89847c3566a27e6d0962b46fdba234c9f3a7](https://github.com/Astro-Rift-Games/ProjectGrimhold/commit/665e89847c3566a27e6d0962b46fdba234c9f3a7)
+
+Date: 2026-11-30T16:41:40-03:00 · Classification: Features (explicit) · Systems: Combat
+
+Flags: primary or unclassified
+
+#### Original subject
+
+```text
+feat(elevation): add fall damage, knockback falls, and receptor landing (TASK-354)
+```
+
+#### Original body
+
+```text
+
+```
+
+#### Changed paths
+
+```text
+Project Grimhold/Assets/Scripts/Combat/DamageResolver.cs
+Project Grimhold/Assets/Scripts/Gameplay/Elevation/ElevationReceptorMarker.cs
+Project Grimhold/Assets/Scripts/Gameplay/Elevation/ElevationReceptorMarker.cs.meta
+Project Grimhold/Assets/Scripts/Gameplay/Elevation/FallDamageRules.cs
+Project Grimhold/Assets/Scripts/Gameplay/Elevation/FallDamageRules.cs.meta
+Project Grimhold/Assets/Scripts/Gameplay/Elevation/KnockbackFallRules.cs
+Project Grimhold/Assets/Scripts/Gameplay/Elevation/KnockbackFallRules.cs.meta
+Project Grimhold/Assets/Scripts/Gameplay/Elevation/ReceptorLandingResolver.cs
+Project Grimhold/Assets/Scripts/Gameplay/Elevation/ReceptorLandingResolver.cs.meta
+```
+
+#### Classification evidence
+
+- type → Features: feat
+- path → Combat: Project Grimhold/Assets/Scripts/Combat/DamageResolver.cs
+- path → Combat: Project Grimhold/Assets/Scripts/Gameplay/Elevation/FallDamageRules.cs
+- path → Combat: Project Grimhold/Assets/Scripts/Gameplay/Elevation/FallDamageRules.cs.meta
+- message-term → Combat: damage
+
+#### Diagnostics
+
+- No classification ambiguity detected.
+
+### 44c96d06717c413fb11c39e8de6df04f78265240
+
+[44c96d06717c413fb11c39e8de6df04f78265240](https://github.com/Astro-Rift-Games/ProjectGrimhold/commit/44c96d06717c413fb11c39e8de6df04f78265240)
+
+Date: 2026-11-30T16:41:39-03:00 · Classification: Features (explicit) · Systems: Abilities, Movement, Networking & Sessions, UI, Input, Build & Tooling, Tests
+
+Flags: primary or unclassified
+
+#### Original subject
+
+```text
+feat(elevation): implement structural stairs and vertical movement states (TASK-353)
+```
+
+#### Original body
+
+```text
+
+```
+
+#### Changed paths
+
+```text
+Project Grimhold/Assets/Prefabs/NetworkPlayer.prefab
+Project Grimhold/Assets/Scripts/Abilities/Runtime/PlayerAbilityRuntimeNetworkController.cs
+Project Grimhold/Assets/Scripts/Gameplay/Elevation/EntityElevationNetworkController.cs
+Project Grimhold/Assets/Scripts/Gameplay/Elevation/EntityElevationNetworkController.cs.meta
+Project Grimhold/Assets/Scripts/Gameplay/Elevation/EntityVerticalVisualPresenter.cs
+Project Grimhold/Assets/Scripts/Gameplay/Elevation/EntityVerticalVisualPresenter.cs.meta
+Project Grimhold/Assets/Scripts/Gameplay/Elevation/PlayerElevationActionGate.cs
+Project Grimhold/Assets/Scripts/Gameplay/Elevation/PlayerElevationActionGate.cs.meta
+Project Grimhold/Assets/Scripts/Gameplay/Elevation/StructuralStairZone.cs
+Project Grimhold/Assets/Scripts/Gameplay/Elevation/StructuralStairZone.cs.meta
+Project Grimhold/Assets/Scripts/Gameplay/Elevation/VerticalMovementRules.cs
+Project Grimhold/Assets/Scripts/Gameplay/Elevation/VerticalMovementRules.cs.meta
+Project Grimhold/Assets/Scripts/Networking/FusionInputProvider.cs
+Project Grimhold/Assets/Scripts/Networking/HostMigrationSnapshotRestorer.cs
+Project Grimhold/Assets/Scripts/Player/Movement/PlayerMovementNetworkController.cs
+Project Grimhold/Assets/Scripts/Player/Presentation/RaidHudPresenter.cs
+Project Grimhold/Assets/Tests/EditMode/Editor/Elevation.meta
+Project Grimhold/Assets/Tests/EditMode/Editor/Elevation/ElevationIdentityAndVerticalTraversalTests.cs
+Project Grimhold/Assets/Tests/EditMode/Editor/Elevation/ElevationIdentityAndVerticalTraversalTests.cs.meta
+```
+
+#### Classification evidence
+
+- type → Features: feat
+- path → Abilities: Project Grimhold/Assets/Scripts/Abilities/Runtime/PlayerAbilityRuntimeNetworkController.cs
+- path → Movement: Project Grimhold/Assets/Scripts/Gameplay/Elevation/VerticalMovementRules.cs
+- path → Movement: Project Grimhold/Assets/Scripts/Gameplay/Elevation/VerticalMovementRules.cs.meta
+- path → Movement: Project Grimhold/Assets/Scripts/Player/Movement/PlayerMovementNetworkController.cs
+- message-term → Movement: movement
+- path → Networking &amp; Sessions: Project Grimhold/Assets/Scripts/Networking/FusionInputProvider.cs
+- path → Networking &amp; Sessions: Project Grimhold/Assets/Scripts/Networking/HostMigrationSnapshotRestorer.cs
+- path → UI: Project Grimhold/Assets/Scripts/Player/Presentation/RaidHudPresenter.cs
+- path → Input: Project Grimhold/Assets/Scripts/Networking/FusionInputProvider.cs
+- path → Build &amp; Tooling: Project Grimhold/Assets/Tests/EditMode/Editor/Elevation.meta
+- path → Build &amp; Tooling: Project Grimhold/Assets/Tests/EditMode/Editor/Elevation/ElevationIdentityAndVerticalTraversalTests.cs
+- path → Build &amp; Tooling: Project Grimhold/Assets/Tests/EditMode/Editor/Elevation/ElevationIdentityAndVerticalTraversalTests.cs.meta
+- path → Tests: Project Grimhold/Assets/Tests/EditMode/Editor/Elevation.meta
+- path → Tests: Project Grimhold/Assets/Tests/EditMode/Editor/Elevation/ElevationIdentityAndVerticalTraversalTests.cs
+- path → Tests: Project Grimhold/Assets/Tests/EditMode/Editor/Elevation/ElevationIdentityAndVerticalTraversalTests.cs.meta
+
+#### Diagnostics
+
+- No classification ambiguity detected.
+
+### d33db6ad0693358e7d4358252e61378f72b35d56
+
+[d33db6ad0693358e7d4358252e61378f72b35d56](https://github.com/Astro-Rift-Games/ProjectGrimhold/commit/d33db6ad0693358e7d4358252e61378f72b35d56)
+
+Date: 2026-11-30T16:41:39-03:00 · Classification: Features (explicit) · Systems: Combat, Movement, Inventory & Loot, World & Visibility
+
+Flags: primary or unclassified
+
+#### Original subject
+
+```text
+feat(elevation): add spatial identity and per-band surface collision (TASK-352)
+```
+
+#### Original body
+
+```text
+
+```
+
+#### Changed paths
+
+```text
+Project Grimhold/Assets/Prefabs/CoffinLootContainer.prefab
+Project Grimhold/Assets/Prefabs/LootContainer.prefab
+Project Grimhold/Assets/Prefabs/LootPickup.prefab
+Project Grimhold/Assets/Scripts/Combat/EntityRegistry.cs
+Project Grimhold/Assets/Scripts/Gameplay/Elevation/ElevationColliderRegistry.cs
+Project Grimhold/Assets/Scripts/Gameplay/Elevation/ElevationColliderRegistry.cs.meta
+Project Grimhold/Assets/Scripts/Gameplay/Elevation/ElevationCollisionRules.cs
+Project Grimhold/Assets/Scripts/Gameplay/Elevation/ElevationCollisionRules.cs.meta
+Project Grimhold/Assets/Scripts/Gameplay/Elevation/ElevationSurfaceCollider.cs
+Project Grimhold/Assets/Scripts/Gameplay/Elevation/ElevationSurfaceCollider.cs.meta
+Project Grimhold/Assets/Scripts/Gameplay/Elevation/ElevationSurfaceInfo.cs
+Project Grimhold/Assets/Scripts/Gameplay/Elevation/ElevationSurfaceInfo.cs.meta
+Project Grimhold/Assets/Scripts/Gameplay/Elevation/WorldObjectElevation.cs
+Project Grimhold/Assets/Scripts/Gameplay/Elevation/WorldObjectElevation.cs.meta
+Project Grimhold/Assets/Scripts/Player/Movement/Kinematic2DMovementMotor.cs
+```
+
+#### Classification evidence
+
+- type → Features: feat
+- path → Combat: Project Grimhold/Assets/Scripts/Combat/EntityRegistry.cs
+- path → Movement: Project Grimhold/Assets/Scripts/Gameplay/Elevation/ElevationCollisionRules.cs
+- path → Movement: Project Grimhold/Assets/Scripts/Gameplay/Elevation/ElevationCollisionRules.cs.meta
+- path → Movement: Project Grimhold/Assets/Scripts/Player/Movement/Kinematic2DMovementMotor.cs
+- path → Inventory &amp; Loot: Project Grimhold/Assets/Prefabs/CoffinLootContainer.prefab
+- path → Inventory &amp; Loot: Project Grimhold/Assets/Prefabs/LootContainer.prefab
+- path → Inventory &amp; Loot: Project Grimhold/Assets/Prefabs/LootPickup.prefab
+- path → World &amp; Visibility: Project Grimhold/Assets/Scripts/Gameplay/Elevation/WorldObjectElevation.cs
+- path → World &amp; Visibility: Project Grimhold/Assets/Scripts/Gameplay/Elevation/WorldObjectElevation.cs.meta
+
+#### Diagnostics
+
+- No classification ambiguity detected.
+
+### 542c6246788c8a710995d768d5022556ee39b560
+
+[542c6246788c8a710995d768d5022556ee39b560](https://github.com/Astro-Rift-Games/ProjectGrimhold/commit/542c6246788c8a710995d768d5022556ee39b560)
+
+Date: 2026-11-30T16:41:39-03:00 · Classification: Documentation (explicit) · Systems: Combat, Movement, Networking & Sessions, World & Visibility, Audio, Build & Tooling, Documentation
+
+Flags: secondary
+
+#### Original subject
+
+```text
+docs(elevation): define elevation architecture, config, and spatial contracts (TASK-351)
+```
+
+#### Original body
+
+```text
+
+```
+
+#### Changed paths
+
+```text
+Project Grimhold/AGENTS.md
+Project Grimhold/Assets/Scriptable Objects/Elevation.meta
+Project Grimhold/Assets/Scriptable Objects/Elevation/DefaultElevationConfig.asset
+Project Grimhold/Assets/Scriptable Objects/Elevation/DefaultElevationConfig.asset.meta
+Project Grimhold/Assets/Scripts/Gameplay/Elevation.meta
+Project Grimhold/Assets/Scripts/Gameplay/Elevation/ElevationBand.cs
+Project Grimhold/Assets/Scripts/Gameplay/Elevation/ElevationBand.cs.meta
+Project Grimhold/Assets/Scripts/Gameplay/Elevation/ElevationConfig.cs
+Project Grimhold/Assets/Scripts/Gameplay/Elevation/ElevationConfig.cs.meta
+Project Grimhold/Assets/Scripts/Gameplay/Elevation/ElevationConnectionType.cs
+Project Grimhold/Assets/Scripts/Gameplay/Elevation/ElevationConnectionType.cs.meta
+Project Grimhold/Assets/Scripts/Gameplay/Elevation/ElevationMath.cs
+Project Grimhold/Assets/Scripts/Gameplay/Elevation/ElevationMath.cs.meta
+Project Grimhold/Assets/Scripts/Gameplay/Elevation/IElevationProvider.cs
+Project Grimhold/Assets/Scripts/Gameplay/Elevation/IElevationProvider.cs.meta
+Project Grimhold/Assets/Scripts/Gameplay/Elevation/SpatialIdentity.cs
+Project Grimhold/Assets/Scripts/Gameplay/Elevation/SpatialIdentity.cs.meta
+Project Grimhold/Assets/Scripts/Gameplay/Elevation/VerticalMovementState.cs
+Project Grimhold/Assets/Scripts/Gameplay/Elevation/VerticalMovementState.cs.meta
+Project Grimhold/Docs/Architecture/AudioArchitecture.md
+Project Grimhold/Docs/Architecture/ElevationArchitecture.md
+Project Grimhold/Docs/Architecture/HostMigrationRecoveryArchitecture.md
+Project Grimhold/Docs/Architecture/PathfindingArchitecture.md
+Project Grimhold/Docs/Architecture/PlayerCombatArchitecture.md
+Project Grimhold/Docs/Architecture/PlayerMovementArchitecture.md
+Project Grimhold/Docs/Architecture/SessionLifecycleAndSpawning.md
+Project Grimhold/Docs/Architecture/VisibilityArchitecture.md
+```
+
+#### Classification evidence
+
+- type → Documentation: docs
+- path → Combat: Project Grimhold/Docs/Architecture/PlayerCombatArchitecture.md
+- path → Movement: Project Grimhold/Assets/Scripts/Gameplay/Elevation/VerticalMovementState.cs
+- path → Movement: Project Grimhold/Assets/Scripts/Gameplay/Elevation/VerticalMovementState.cs.meta
+- path → Movement: Project Grimhold/Docs/Architecture/PlayerMovementArchitecture.md
+- path → Networking &amp; Sessions: Project Grimhold/Docs/Architecture/SessionLifecycleAndSpawning.md
+- path → World &amp; Visibility: Project Grimhold/Docs/Architecture/VisibilityArchitecture.md
+- path → Audio: Project Grimhold/Docs/Architecture/AudioArchitecture.md
+- path → Build &amp; Tooling: Project Grimhold/AGENTS.md
+- path → Documentation: Project Grimhold/Docs/Architecture/AudioArchitecture.md
+- path → Documentation: Project Grimhold/Docs/Architecture/ElevationArchitecture.md
+- path → Documentation: Project Grimhold/Docs/Architecture/HostMigrationRecoveryArchitecture.md
+- path → Documentation: Project Grimhold/Docs/Architecture/PathfindingArchitecture.md
+- path → Documentation: Project Grimhold/Docs/Architecture/PlayerCombatArchitecture.md
+- path → Documentation: Project Grimhold/Docs/Architecture/PlayerMovementArchitecture.md
+- path → Documentation: Project Grimhold/Docs/Architecture/SessionLifecycleAndSpawning.md
+- path → Documentation: Project Grimhold/Docs/Architecture/VisibilityArchitecture.md
+
+#### Diagnostics
+
+- No classification ambiguity detected.
 
 ### b2840d12a804f2d33d7588239487c20a6fff2478
 

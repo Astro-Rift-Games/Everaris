@@ -1,73 +1,73 @@
 {
   "schemaVersion": 1,
-  "rawCommits": 1348,
-  "canonicalEntries": 1345,
+  "rawCommits": 1360,
+  "canonicalEntries": 1357,
   "before": {
-    "Features": 495,
+    "Documentation": 153,
+    "Architecture & Infrastructure": 32,
+    "Features": 504,
     "Bug Fixes": 219,
-    "Documentation": 151,
     "Tests": 52,
     "Other Changes": 383,
-    "Architecture & Infrastructure": 31,
     "Refactoring": 17
   },
   "after": {
-    "Features": 635,
+    "Documentation": 170,
+    "Maintenance": 30,
+    "Features": 644,
     "Bug Fixes": 235,
-    "Documentation": 168,
     "Tests": 57,
     "Other Changes": 188,
-    "Maintenance": 29,
     "Refactoring": 30,
     "Architecture & Infrastructure": 6
   },
   "systemCountsOverlap": true,
   "systems": {
-    "World & Visibility": 213,
-    "Art & Animation": 287,
-    "Build & Tooling": 702,
-    "Tests": 865,
-    "Combat": 442,
-    "Networking & Sessions": 388,
-    "Documentation": 472,
-    "Abilities": 160,
+    "World & Visibility": 218,
+    "Documentation": 474,
+    "Abilities": 164,
+    "Inventory & Loot": 521,
+    "Art & Animation": 290,
+    "Build & Tooling": 709,
+    "Tests": 871,
+    "Audio": 49,
+    "Movement": 114,
+    "Combat": 447,
+    "Networking & Sessions": 390,
+    "UI": 379,
+    "Input": 35,
     "Unassigned": 57,
-    "Inventory & Loot": 518,
     "Persistence & Backend": 341,
-    "Movement": 110,
-    "Input": 34,
-    "Extraction": 189,
-    "Audio": 47,
-    "UI": 378
+    "Extraction": 189
   },
   "canonical": {
     "sections": {
-      "Features": 634,
+      "Documentation": 170,
+      "Maintenance": 30,
+      "Features": 643,
       "Bug Fixes": 234,
-      "Documentation": 168,
       "Tests": 57,
       "Other Changes": 187,
-      "Maintenance": 29,
       "Refactoring": 30,
       "Architecture & Infrastructure": 6
     },
     "systems": {
-      "World & Visibility": 211,
-      "Art & Animation": 284,
-      "Build & Tooling": 700,
-      "Tests": 863,
-      "Combat": 440,
-      "Networking & Sessions": 388,
-      "Documentation": 470,
-      "Abilities": 158,
+      "World & Visibility": 216,
+      "Documentation": 472,
+      "Abilities": 162,
+      "Inventory & Loot": 521,
+      "Art & Animation": 287,
+      "Build & Tooling": 707,
+      "Tests": 869,
+      "Audio": 49,
+      "Movement": 114,
+      "Combat": 445,
+      "Networking & Sessions": 390,
+      "UI": 378,
+      "Input": 35,
       "Unassigned": 57,
-      "Inventory & Loot": 518,
       "Persistence & Backend": 341,
-      "Movement": 110,
-      "Input": 34,
-      "Extraction": 189,
-      "Audio": 47,
-      "UI": 377
+      "Extraction": 189
     }
   },
   "unknownEntries": [
@@ -79940,8 +79940,8 @@
       "title": "Unreleased",
       "version": "Unreleased",
       "tag": null,
-      "originalCommits": 471,
-      "canonicalEntries": 471
+      "originalCommits": 483,
+      "canonicalEntries": 483
     },
     {
       "key": "v0.5.0",
@@ -79985,6 +79985,1377 @@
     }
   ],
   "commits": [
+    {
+      "sha": "8b40ff3ef5899550c93b8a974cd2f5367fa121a1",
+      "url": "https://github.com/Astro-Rift-Games/ProjectGrimhold/commit/8b40ff3ef5899550c93b8a974cd2f5367fa121a1",
+      "subject": "docs(elevation): add Level Design guide for multi-floor Catacombs authoring",
+      "body": "",
+      "date": "2026-11-30T16:41:41-03:00",
+      "files": [
+        "Project Grimhold/Docs/ElevationLevelDesignGuide.md",
+        "Project Grimhold/Docs/ElevationLevelDesignGuide.pdf"
+      ],
+      "originalType": "docs",
+      "originalScope": "elevation",
+      "originalSection": "Documentation",
+      "breaking": false,
+      "reverts": null,
+      "section": "Documentation",
+      "confidence": "explicit",
+      "systems": [
+        "World & Visibility",
+        "Documentation"
+      ],
+      "evidence": [
+        {
+          "source": "type",
+          "value": "docs",
+          "supports": "Documentation"
+        },
+        {
+          "source": "message-term",
+          "value": "Catacombs",
+          "supports": "World & Visibility"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Docs/ElevationLevelDesignGuide.md",
+          "supports": "Documentation"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Docs/ElevationLevelDesignGuide.pdf",
+          "supports": "Documentation"
+        }
+      ],
+      "diagnostics": [],
+      "generic": false,
+      "secondary": true
+    },
+    {
+      "sha": "6ac9327fc96b6a56982c4175e7c41b6157076a1e",
+      "url": "https://github.com/Astro-Rift-Games/ProjectGrimhold/commit/6ac9327fc96b6a56982c4175e7c41b6157076a1e",
+      "subject": "chore(elevation): add editor authoring tools and CatacombsElevationTest sandbox",
+      "body": "",
+      "date": "2026-11-30T16:41:41-03:00",
+      "files": [
+        "Project Grimhold/Assets/Art/Elevation/ElevationFloorTile.asset",
+        "Project Grimhold/Assets/Art/Elevation/ElevationFloorTile.asset.meta",
+        "Project Grimhold/Assets/Art/Elevation/ElevationTileSquare.png",
+        "Project Grimhold/Assets/Art/Elevation/ElevationTileSquare.png.meta",
+        "Project Grimhold/Assets/Prefabs/Loot/LootPickup_LongBow.prefab",
+        "Project Grimhold/Assets/Prefabs/Loot/LootPickup_LongBow.prefab.meta",
+        "Project Grimhold/Assets/Prefabs/Systems.prefab",
+        "Project Grimhold/Assets/Scenes/CatacombsElevationTest.unity",
+        "Project Grimhold/Assets/Scenes/CatacombsElevationTest.unity.meta",
+        "Project Grimhold/Assets/Scripts/Editor/ElevationAssetsAndSandboxBuilder.cs",
+        "Project Grimhold/Assets/Scripts/Editor/ElevationAssetsAndSandboxBuilder.cs.meta",
+        "Project Grimhold/Assets/Scripts/Editor/ElevationAuthoringUtility.cs",
+        "Project Grimhold/Assets/Scripts/Editor/ElevationAuthoringUtility.cs.meta",
+        "Project Grimhold/ProjectSettings/EditorBuildSettings.asset"
+      ],
+      "originalType": "chore",
+      "originalScope": "elevation",
+      "originalSection": "Architecture & Infrastructure",
+      "breaking": false,
+      "reverts": null,
+      "section": "Maintenance",
+      "confidence": "explicit",
+      "systems": [
+        "Abilities",
+        "Inventory & Loot",
+        "World & Visibility",
+        "Art & Animation",
+        "Build & Tooling",
+        "Tests"
+      ],
+      "evidence": [
+        {
+          "source": "type",
+          "value": "chore",
+          "supports": "Maintenance"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Scripts/Editor/ElevationAuthoringUtility.cs",
+          "supports": "Abilities"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Scripts/Editor/ElevationAuthoringUtility.cs.meta",
+          "supports": "Abilities"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Prefabs/Loot/LootPickup_LongBow.prefab",
+          "supports": "Inventory & Loot"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Prefabs/Loot/LootPickup_LongBow.prefab.meta",
+          "supports": "Inventory & Loot"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Scenes/CatacombsElevationTest.unity",
+          "supports": "World & Visibility"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Scenes/CatacombsElevationTest.unity.meta",
+          "supports": "World & Visibility"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Art/Elevation/ElevationFloorTile.asset",
+          "supports": "Art & Animation"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Art/Elevation/ElevationFloorTile.asset.meta",
+          "supports": "Art & Animation"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Art/Elevation/ElevationTileSquare.png",
+          "supports": "Art & Animation"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Art/Elevation/ElevationTileSquare.png.meta",
+          "supports": "Art & Animation"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Scripts/Editor/ElevationAssetsAndSandboxBuilder.cs",
+          "supports": "Build & Tooling"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Scripts/Editor/ElevationAssetsAndSandboxBuilder.cs.meta",
+          "supports": "Build & Tooling"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Scripts/Editor/ElevationAuthoringUtility.cs",
+          "supports": "Build & Tooling"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Scripts/Editor/ElevationAuthoringUtility.cs.meta",
+          "supports": "Build & Tooling"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/ProjectSettings/EditorBuildSettings.asset",
+          "supports": "Build & Tooling"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Scenes/CatacombsElevationTest.unity",
+          "supports": "Tests"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Scenes/CatacombsElevationTest.unity.meta",
+          "supports": "Tests"
+        }
+      ],
+      "diagnostics": [],
+      "generic": false,
+      "secondary": true
+    },
+    {
+      "sha": "e37a051af7777e13b56f56bdee1949c81fd96c51",
+      "url": "https://github.com/Astro-Rift-Games/ProjectGrimhold/commit/e37a051af7777e13b56f56bdee1949c81fd96c51",
+      "subject": "feat(elevation): add elevation-based audio attenuation rules and AudioManager hook (TASK-360)",
+      "body": "",
+      "date": "2026-11-30T16:41:41-03:00",
+      "files": [
+        "Project Grimhold/Assets/Prefabs/Audio/AudioManager.prefab",
+        "Project Grimhold/Assets/Scripts/Audio/AudioManager.cs",
+        "Project Grimhold/Assets/Scripts/Audio/ElevationAudioAttenuationRules.cs",
+        "Project Grimhold/Assets/Scripts/Audio/ElevationAudioAttenuationRules.cs.meta",
+        "Project Grimhold/Assets/Tests/EditMode/Editor/Elevation/LayeredNavigationNoiseAndAudioTests.cs",
+        "Project Grimhold/Assets/Tests/EditMode/Editor/Elevation/LayeredNavigationNoiseAndAudioTests.cs.meta"
+      ],
+      "originalType": "feat",
+      "originalScope": "elevation",
+      "originalSection": "Features",
+      "breaking": false,
+      "reverts": null,
+      "section": "Features",
+      "confidence": "explicit",
+      "systems": [
+        "Audio",
+        "Build & Tooling",
+        "Tests"
+      ],
+      "evidence": [
+        {
+          "source": "type",
+          "value": "feat",
+          "supports": "Features"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Prefabs/Audio/AudioManager.prefab",
+          "supports": "Audio"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Scripts/Audio/AudioManager.cs",
+          "supports": "Audio"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Scripts/Audio/ElevationAudioAttenuationRules.cs",
+          "supports": "Audio"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Scripts/Audio/ElevationAudioAttenuationRules.cs.meta",
+          "supports": "Audio"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/Elevation/LayeredNavigationNoiseAndAudioTests.cs",
+          "supports": "Audio"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/Elevation/LayeredNavigationNoiseAndAudioTests.cs.meta",
+          "supports": "Audio"
+        },
+        {
+          "source": "message-term",
+          "value": "audio",
+          "supports": "Audio"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/Elevation/LayeredNavigationNoiseAndAudioTests.cs",
+          "supports": "Build & Tooling"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/Elevation/LayeredNavigationNoiseAndAudioTests.cs.meta",
+          "supports": "Build & Tooling"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/Elevation/LayeredNavigationNoiseAndAudioTests.cs",
+          "supports": "Tests"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/Elevation/LayeredNavigationNoiseAndAudioTests.cs.meta",
+          "supports": "Tests"
+        }
+      ],
+      "diagnostics": [],
+      "generic": false,
+      "secondary": false
+    },
+    {
+      "sha": "71aea6fe286986a81fc5454b32a2330cc5225610",
+      "url": "https://github.com/Astro-Rift-Games/ProjectGrimhold/commit/71aea6fe286986a81fc5454b32a2330cc5225610",
+      "subject": "feat(elevation): add layered PvE pathfinding, vertical pursuit, and noise perception (TASK-359)",
+      "body": "",
+      "date": "2026-11-30T16:41:41-03:00",
+      "files": [
+        "Project Grimhold/Assets/Prefabs/Enemies/NetworkEnemy.prefab",
+        "Project Grimhold/Assets/Prefabs/Enemies/NetworkEnemyRanged.prefab",
+        "Project Grimhold/Assets/Prefabs/Enemies/NetworkEnemySpecter.prefab",
+        "Project Grimhold/Assets/Prefabs/Enemies/Slimes/BlueSlime.prefab",
+        "Project Grimhold/Assets/Prefabs/Enemies/Slimes/GreenSlime.prefab",
+        "Project Grimhold/Assets/Prefabs/Enemies/Slimes/RedSlime.prefab",
+        "Project Grimhold/Assets/Scripts/Gameplay/Elevation/NoiseEvent.cs",
+        "Project Grimhold/Assets/Scripts/Gameplay/Elevation/NoiseEvent.cs.meta",
+        "Project Grimhold/Assets/Scripts/Pathfinding/AStarPathSolver.cs",
+        "Project Grimhold/Assets/Scripts/Pathfinding/EnemyPathfindingNavigator.cs",
+        "Project Grimhold/Assets/Scripts/Pathfinding/EnemyVerticalCapabilities.cs",
+        "Project Grimhold/Assets/Scripts/Pathfinding/EnemyVerticalCapabilities.cs.meta",
+        "Project Grimhold/Assets/Scripts/Pathfinding/EnemyVerticalPursuitRules.cs",
+        "Project Grimhold/Assets/Scripts/Pathfinding/EnemyVerticalPursuitRules.cs.meta",
+        "Project Grimhold/Assets/Scripts/Pathfinding/LayeredAStarSolver.cs",
+        "Project Grimhold/Assets/Scripts/Pathfinding/LayeredAStarSolver.cs.meta",
+        "Project Grimhold/Assets/Scripts/Pathfinding/LayeredNavigationGraph.cs",
+        "Project Grimhold/Assets/Scripts/Pathfinding/LayeredNavigationGraph.cs.meta",
+        "Project Grimhold/Assets/Scripts/Pathfinding/PathfindingGrid.cs",
+        "Project Grimhold/Assets/Scripts/Player/Movement/EnemyCrowdCoordinator.cs",
+        "Project Grimhold/Assets/Scripts/Player/Movement/EnemyMovementAIController.cs",
+        "Project Grimhold/Assets/Scripts/Player/Movement/EnemyObstacleAvoidance.cs",
+        "Project Grimhold/Assets/Scripts/Player/Movement/EnemyVisionRules.cs"
+      ],
+      "originalType": "feat",
+      "originalScope": "elevation",
+      "originalSection": "Features",
+      "breaking": false,
+      "reverts": null,
+      "section": "Features",
+      "confidence": "explicit",
+      "systems": [
+        "Movement"
+      ],
+      "evidence": [
+        {
+          "source": "type",
+          "value": "feat",
+          "supports": "Features"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Scripts/Player/Movement/EnemyCrowdCoordinator.cs",
+          "supports": "Movement"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Scripts/Player/Movement/EnemyMovementAIController.cs",
+          "supports": "Movement"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Scripts/Player/Movement/EnemyObstacleAvoidance.cs",
+          "supports": "Movement"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Scripts/Player/Movement/EnemyVisionRules.cs",
+          "supports": "Movement"
+        }
+      ],
+      "diagnostics": [],
+      "generic": false,
+      "secondary": false
+    },
+    {
+      "sha": "e3c4f415576a28bb945472c319ad811672e51c89",
+      "url": "https://github.com/Astro-Rift-Games/ProjectGrimhold/commit/e3c4f415576a28bb945472c319ad811672e51c89",
+      "subject": "feat(elevation): implement per-band visibility, dynamic roof occlusion, and FoW (TASK-358)",
+      "body": "",
+      "date": "2026-11-30T16:41:40-03:00",
+      "files": [
+        "Project Grimhold/Assets/Scripts/Gameplay/Visibility/DynamicOcclusionController.cs",
+        "Project Grimhold/Assets/Scripts/Gameplay/Visibility/DynamicOcclusionController.cs.meta",
+        "Project Grimhold/Assets/Scripts/Gameplay/Visibility/DynamicOcclusionRules.cs",
+        "Project Grimhold/Assets/Scripts/Gameplay/Visibility/DynamicOcclusionRules.cs.meta",
+        "Project Grimhold/Assets/Scripts/Gameplay/Visibility/DynamicOcclusionSector.cs",
+        "Project Grimhold/Assets/Scripts/Gameplay/Visibility/DynamicOcclusionSector.cs.meta",
+        "Project Grimhold/Assets/Scripts/Gameplay/Visibility/ElevationFogOfWarMemory.cs",
+        "Project Grimhold/Assets/Scripts/Gameplay/Visibility/ElevationFogOfWarMemory.cs.meta",
+        "Project Grimhold/Assets/Scripts/Gameplay/Visibility/ElevationVisionRules.cs",
+        "Project Grimhold/Assets/Scripts/Gameplay/Visibility/ElevationVisionRules.cs.meta",
+        "Project Grimhold/Assets/Scripts/Gameplay/Visibility/EntityVisibilityPresenter.cs",
+        "Project Grimhold/Assets/Scripts/Gameplay/Visibility/VisionQuery.cs",
+        "Project Grimhold/Assets/Scripts/Player/Presentation/LocalVisionSource.cs",
+        "Project Grimhold/Assets/Tests/EditMode/Editor/Elevation/ElevationVisibilityAndFogTests.cs",
+        "Project Grimhold/Assets/Tests/EditMode/Editor/Elevation/ElevationVisibilityAndFogTests.cs.meta"
+      ],
+      "originalType": "feat",
+      "originalScope": "elevation",
+      "originalSection": "Features",
+      "breaking": false,
+      "reverts": null,
+      "section": "Features",
+      "confidence": "explicit",
+      "systems": [
+        "World & Visibility",
+        "Build & Tooling",
+        "Tests"
+      ],
+      "evidence": [
+        {
+          "source": "type",
+          "value": "feat",
+          "supports": "Features"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Scripts/Gameplay/Visibility/DynamicOcclusionController.cs",
+          "supports": "World & Visibility"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Scripts/Gameplay/Visibility/DynamicOcclusionController.cs.meta",
+          "supports": "World & Visibility"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Scripts/Gameplay/Visibility/DynamicOcclusionRules.cs",
+          "supports": "World & Visibility"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Scripts/Gameplay/Visibility/DynamicOcclusionRules.cs.meta",
+          "supports": "World & Visibility"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Scripts/Gameplay/Visibility/DynamicOcclusionSector.cs",
+          "supports": "World & Visibility"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Scripts/Gameplay/Visibility/DynamicOcclusionSector.cs.meta",
+          "supports": "World & Visibility"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Scripts/Gameplay/Visibility/ElevationFogOfWarMemory.cs",
+          "supports": "World & Visibility"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Scripts/Gameplay/Visibility/ElevationFogOfWarMemory.cs.meta",
+          "supports": "World & Visibility"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Scripts/Gameplay/Visibility/ElevationVisionRules.cs",
+          "supports": "World & Visibility"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Scripts/Gameplay/Visibility/ElevationVisionRules.cs.meta",
+          "supports": "World & Visibility"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Scripts/Gameplay/Visibility/EntityVisibilityPresenter.cs",
+          "supports": "World & Visibility"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Scripts/Gameplay/Visibility/VisionQuery.cs",
+          "supports": "World & Visibility"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/Elevation/ElevationVisibilityAndFogTests.cs",
+          "supports": "World & Visibility"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/Elevation/ElevationVisibilityAndFogTests.cs.meta",
+          "supports": "World & Visibility"
+        },
+        {
+          "source": "message-term",
+          "value": "visibility",
+          "supports": "World & Visibility"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/Elevation/ElevationVisibilityAndFogTests.cs",
+          "supports": "Build & Tooling"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/Elevation/ElevationVisibilityAndFogTests.cs.meta",
+          "supports": "Build & Tooling"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/Elevation/ElevationVisibilityAndFogTests.cs",
+          "supports": "Tests"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/Elevation/ElevationVisibilityAndFogTests.cs.meta",
+          "supports": "Tests"
+        }
+      ],
+      "diagnostics": [],
+      "generic": false,
+      "secondary": false
+    },
+    {
+      "sha": "beccef648907c2ceb655d66409aec0de67226e5e",
+      "url": "https://github.com/Astro-Rift-Games/ProjectGrimhold/commit/beccef648907c2ceb655d66409aec0de67226e5e",
+      "subject": "feat(elevation): add cross-elevation combat, contextual aiming, and trap rules (TASK-357)",
+      "body": "",
+      "date": "2026-11-30T16:41:40-03:00",
+      "files": [
+        "Project Grimhold/Assets/Scripts/Abilities/Traps/NetworkTrap.cs",
+        "Project Grimhold/Assets/Scripts/Combat/NetworkProjectile.cs",
+        "Project Grimhold/Assets/Scripts/Combat/Physics2DAttackTargetQuery.cs",
+        "Project Grimhold/Assets/Scripts/Gameplay/Elevation/ContextualHeightAimRules.cs",
+        "Project Grimhold/Assets/Scripts/Gameplay/Elevation/ContextualHeightAimRules.cs.meta",
+        "Project Grimhold/Assets/Scripts/Gameplay/Elevation/ElevationCombatRules.cs",
+        "Project Grimhold/Assets/Scripts/Gameplay/Elevation/ElevationCombatRules.cs.meta",
+        "Project Grimhold/Assets/Scripts/Player/Combat/PlayerCombatNetworkController.cs",
+        "Project Grimhold/Assets/Scripts/Player/Combat/PlayerShieldDefenseNetworkController.cs",
+        "Project Grimhold/Assets/Tests/EditMode/Editor/Elevation/DeployableConnectionAndElevationCombatTests.cs",
+        "Project Grimhold/Assets/Tests/EditMode/Editor/Elevation/DeployableConnectionAndElevationCombatTests.cs.meta"
+      ],
+      "originalType": "feat",
+      "originalScope": "elevation",
+      "originalSection": "Features",
+      "breaking": false,
+      "reverts": null,
+      "section": "Features",
+      "confidence": "explicit",
+      "systems": [
+        "Combat",
+        "Abilities",
+        "Build & Tooling",
+        "Tests"
+      ],
+      "evidence": [
+        {
+          "source": "type",
+          "value": "feat",
+          "supports": "Features"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Scripts/Combat/NetworkProjectile.cs",
+          "supports": "Combat"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Scripts/Combat/Physics2DAttackTargetQuery.cs",
+          "supports": "Combat"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Scripts/Gameplay/Elevation/ElevationCombatRules.cs",
+          "supports": "Combat"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Scripts/Gameplay/Elevation/ElevationCombatRules.cs.meta",
+          "supports": "Combat"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Scripts/Player/Combat/PlayerCombatNetworkController.cs",
+          "supports": "Combat"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Scripts/Player/Combat/PlayerShieldDefenseNetworkController.cs",
+          "supports": "Combat"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/Elevation/DeployableConnectionAndElevationCombatTests.cs",
+          "supports": "Combat"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/Elevation/DeployableConnectionAndElevationCombatTests.cs.meta",
+          "supports": "Combat"
+        },
+        {
+          "source": "message-term",
+          "value": "combat",
+          "supports": "Combat"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Scripts/Abilities/Traps/NetworkTrap.cs",
+          "supports": "Abilities"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/Elevation/DeployableConnectionAndElevationCombatTests.cs",
+          "supports": "Build & Tooling"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/Elevation/DeployableConnectionAndElevationCombatTests.cs.meta",
+          "supports": "Build & Tooling"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/Elevation/DeployableConnectionAndElevationCombatTests.cs",
+          "supports": "Tests"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/Elevation/DeployableConnectionAndElevationCombatTests.cs.meta",
+          "supports": "Tests"
+        }
+      ],
+      "diagnostics": [],
+      "generic": false,
+      "secondary": false
+    },
+    {
+      "sha": "936de15fda3f9f661d70d36a0e75f49570e5ce06",
+      "url": "https://github.com/Astro-Rift-Games/ProjectGrimhold/commit/936de15fda3f9f661d70d36a0e75f49570e5ce06",
+      "subject": "feat(elevation): add portable ladder and rope deployables and climbing flow (TASK-356)",
+      "body": "",
+      "date": "2026-11-30T16:41:40-03:00",
+      "files": [
+        "Project Grimhold/Assets/Art/Consumables & Utilities/PortableLadder.meta",
+        "Project Grimhold/Assets/Art/Consumables & Utilities/PortableLadder/UTIL_PORTABLE_LADDER-Base.png",
+        "Project Grimhold/Assets/Art/Consumables & Utilities/PortableLadder/UTIL_PORTABLE_LADDER-Base.png.meta",
+        "Project Grimhold/Assets/Art/Consumables & Utilities/PortableLadder/UTIL_PORTABLE_LADDER-Icon.png",
+        "Project Grimhold/Assets/Art/Consumables & Utilities/PortableLadder/UTIL_PORTABLE_LADDER-Icon.png.meta",
+        "Project Grimhold/Assets/Art/Consumables & Utilities/Rope.meta",
+        "Project Grimhold/Assets/Art/Consumables & Utilities/Rope/UTIL_ROPE-Base.png",
+        "Project Grimhold/Assets/Art/Consumables & Utilities/Rope/UTIL_ROPE-Base.png.meta",
+        "Project Grimhold/Assets/Art/Consumables & Utilities/Rope/UTIL_ROPE-Icon.png",
+        "Project Grimhold/Assets/Art/Consumables & Utilities/Rope/UTIL_ROPE-Icon.png.meta",
+        "Project Grimhold/Assets/Art/Elevation/HangingRope_LowerPart.png",
+        "Project Grimhold/Assets/Art/Elevation/HangingRope_LowerPart.png.meta",
+        "Project Grimhold/Assets/Art/Elevation/HangingRope_UpperPart.png",
+        "Project Grimhold/Assets/Art/Elevation/HangingRope_UpperPart.png.meta",
+        "Project Grimhold/Assets/Art/Elevation/PortableLadder_LowerPart.png",
+        "Project Grimhold/Assets/Art/Elevation/PortableLadder_LowerPart.png.meta",
+        "Project Grimhold/Assets/Art/Elevation/PortableLadder_UpperPart.png",
+        "Project Grimhold/Assets/Art/Elevation/PortableLadder_UpperPart.png.meta",
+        "Project Grimhold/Assets/Prefabs/Loot/LootPickup_PortableLadder.prefab",
+        "Project Grimhold/Assets/Prefabs/Loot/LootPickup_PortableLadder.prefab.meta",
+        "Project Grimhold/Assets/Prefabs/Loot/LootPickup_Rope.prefab",
+        "Project Grimhold/Assets/Prefabs/Loot/LootPickup_Rope.prefab.meta",
+        "Project Grimhold/Assets/Scriptable Objects/Loot/Catalogs/LootDefinitionCatalog.asset",
+        "Project Grimhold/Assets/Scriptable Objects/Loot/Definitions/UTIL_PORTABLE_LADDER.asset",
+        "Project Grimhold/Assets/Scriptable Objects/Loot/Definitions/UTIL_PORTABLE_LADDER.asset.meta",
+        "Project Grimhold/Assets/Scriptable Objects/Loot/Definitions/UTIL_ROPE.asset",
+        "Project Grimhold/Assets/Scriptable Objects/Loot/Definitions/UTIL_ROPE.asset.meta",
+        "Project Grimhold/Assets/Scripts/Gameplay/Elevation/DeployableConnectionRules.cs",
+        "Project Grimhold/Assets/Scripts/Gameplay/Elevation/DeployableConnectionRules.cs.meta",
+        "Project Grimhold/Assets/Scripts/Gameplay/Elevation/DeployableConnectionVisualPresenter.cs",
+        "Project Grimhold/Assets/Scripts/Gameplay/Elevation/DeployableConnectionVisualPresenter.cs.meta",
+        "Project Grimhold/Assets/Scripts/Gameplay/Elevation/ElevationUtilityItemIds.cs",
+        "Project Grimhold/Assets/Scripts/Gameplay/Elevation/ElevationUtilityItemIds.cs.meta",
+        "Project Grimhold/Assets/Scripts/Gameplay/Elevation/NetworkDeployableConnection.cs",
+        "Project Grimhold/Assets/Scripts/Gameplay/Elevation/NetworkDeployableConnection.cs.meta",
+        "Project Grimhold/Assets/Scripts/Player/Interaction/PlayerConsumableNetworkController.cs",
+        "Project Grimhold/Assets/Scripts/Player/Interaction/PlayerInteractionNetworkController.cs"
+      ],
+      "originalType": "feat",
+      "originalScope": "elevation",
+      "originalSection": "Features",
+      "breaking": false,
+      "reverts": null,
+      "section": "Features",
+      "confidence": "explicit",
+      "systems": [
+        "Abilities",
+        "Inventory & Loot",
+        "Art & Animation"
+      ],
+      "evidence": [
+        {
+          "source": "type",
+          "value": "feat",
+          "supports": "Features"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Scripts/Gameplay/Elevation/ElevationUtilityItemIds.cs",
+          "supports": "Abilities"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Scripts/Gameplay/Elevation/ElevationUtilityItemIds.cs.meta",
+          "supports": "Abilities"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Prefabs/Loot/LootPickup_PortableLadder.prefab",
+          "supports": "Inventory & Loot"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Prefabs/Loot/LootPickup_PortableLadder.prefab.meta",
+          "supports": "Inventory & Loot"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Prefabs/Loot/LootPickup_Rope.prefab",
+          "supports": "Inventory & Loot"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Prefabs/Loot/LootPickup_Rope.prefab.meta",
+          "supports": "Inventory & Loot"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Scriptable Objects/Loot/Catalogs/LootDefinitionCatalog.asset",
+          "supports": "Inventory & Loot"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Scriptable Objects/Loot/Definitions/UTIL_PORTABLE_LADDER.asset",
+          "supports": "Inventory & Loot"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Scriptable Objects/Loot/Definitions/UTIL_PORTABLE_LADDER.asset.meta",
+          "supports": "Inventory & Loot"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Scriptable Objects/Loot/Definitions/UTIL_ROPE.asset",
+          "supports": "Inventory & Loot"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Scriptable Objects/Loot/Definitions/UTIL_ROPE.asset.meta",
+          "supports": "Inventory & Loot"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Scripts/Player/Interaction/PlayerConsumableNetworkController.cs",
+          "supports": "Inventory & Loot"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Scripts/Player/Interaction/PlayerInteractionNetworkController.cs",
+          "supports": "Inventory & Loot"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Art/Consumables & Utilities/PortableLadder.meta",
+          "supports": "Art & Animation"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Art/Consumables & Utilities/PortableLadder/UTIL_PORTABLE_LADDER-Base.png",
+          "supports": "Art & Animation"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Art/Consumables & Utilities/PortableLadder/UTIL_PORTABLE_LADDER-Base.png.meta",
+          "supports": "Art & Animation"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Art/Consumables & Utilities/PortableLadder/UTIL_PORTABLE_LADDER-Icon.png",
+          "supports": "Art & Animation"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Art/Consumables & Utilities/PortableLadder/UTIL_PORTABLE_LADDER-Icon.png.meta",
+          "supports": "Art & Animation"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Art/Consumables & Utilities/Rope.meta",
+          "supports": "Art & Animation"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Art/Consumables & Utilities/Rope/UTIL_ROPE-Base.png",
+          "supports": "Art & Animation"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Art/Consumables & Utilities/Rope/UTIL_ROPE-Base.png.meta",
+          "supports": "Art & Animation"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Art/Consumables & Utilities/Rope/UTIL_ROPE-Icon.png",
+          "supports": "Art & Animation"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Art/Consumables & Utilities/Rope/UTIL_ROPE-Icon.png.meta",
+          "supports": "Art & Animation"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Art/Elevation/HangingRope_LowerPart.png",
+          "supports": "Art & Animation"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Art/Elevation/HangingRope_LowerPart.png.meta",
+          "supports": "Art & Animation"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Art/Elevation/HangingRope_UpperPart.png",
+          "supports": "Art & Animation"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Art/Elevation/HangingRope_UpperPart.png.meta",
+          "supports": "Art & Animation"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Art/Elevation/PortableLadder_LowerPart.png",
+          "supports": "Art & Animation"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Art/Elevation/PortableLadder_LowerPart.png.meta",
+          "supports": "Art & Animation"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Art/Elevation/PortableLadder_UpperPart.png",
+          "supports": "Art & Animation"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Art/Elevation/PortableLadder_UpperPart.png.meta",
+          "supports": "Art & Animation"
+        }
+      ],
+      "diagnostics": [],
+      "generic": false,
+      "secondary": false
+    },
+    {
+      "sha": "98e9709890b97980c07232f3bef9b3855461a3c5",
+      "url": "https://github.com/Astro-Rift-Games/ProjectGrimhold/commit/98e9709890b97980c07232f3bef9b3855461a3c5",
+      "subject": "feat(elevation): implement breakable floors, wear states, and open-pit drops (TASK-355)",
+      "body": "",
+      "date": "2026-11-30T16:41:40-03:00",
+      "files": [
+        "Project Grimhold/Assets/Art/Elevation.meta",
+        "Project Grimhold/Assets/Art/Elevation/BreakableFloor_BrokenPit.png",
+        "Project Grimhold/Assets/Art/Elevation/BreakableFloor_BrokenPit.png.meta",
+        "Project Grimhold/Assets/Art/Elevation/BreakableFloor_Cracked1.png",
+        "Project Grimhold/Assets/Art/Elevation/BreakableFloor_Cracked1.png.meta",
+        "Project Grimhold/Assets/Art/Elevation/BreakableFloor_Cracked2.png",
+        "Project Grimhold/Assets/Art/Elevation/BreakableFloor_Cracked2.png.meta",
+        "Project Grimhold/Assets/Art/Elevation/BreakableFloor_Intact.png",
+        "Project Grimhold/Assets/Art/Elevation/BreakableFloor_Intact.png.meta",
+        "Project Grimhold/Assets/Prefabs/Elevation.meta",
+        "Project Grimhold/Assets/Prefabs/Elevation/BreakableFloor.prefab",
+        "Project Grimhold/Assets/Prefabs/Elevation/BreakableFloor.prefab.meta",
+        "Project Grimhold/Assets/Scripts/Gameplay/Elevation/BreakableFloorRules.cs",
+        "Project Grimhold/Assets/Scripts/Gameplay/Elevation/BreakableFloorRules.cs.meta",
+        "Project Grimhold/Assets/Scripts/Gameplay/Elevation/BreakableFloorState.cs",
+        "Project Grimhold/Assets/Scripts/Gameplay/Elevation/BreakableFloorState.cs.meta",
+        "Project Grimhold/Assets/Scripts/Gameplay/Elevation/BreakableFloorVisualPresenter.cs",
+        "Project Grimhold/Assets/Scripts/Gameplay/Elevation/BreakableFloorVisualPresenter.cs.meta",
+        "Project Grimhold/Assets/Scripts/Gameplay/Elevation/NetworkBreakableFloor.cs",
+        "Project Grimhold/Assets/Scripts/Gameplay/Elevation/NetworkBreakableFloor.cs.meta",
+        "Project Grimhold/Assets/Tests/EditMode/Editor/Elevation/FallDamageAndBreakableFloorTests.cs",
+        "Project Grimhold/Assets/Tests/EditMode/Editor/Elevation/FallDamageAndBreakableFloorTests.cs.meta"
+      ],
+      "originalType": "feat",
+      "originalScope": "elevation",
+      "originalSection": "Features",
+      "breaking": false,
+      "reverts": null,
+      "section": "Features",
+      "confidence": "explicit",
+      "systems": [
+        "Combat",
+        "Art & Animation",
+        "Build & Tooling",
+        "Tests"
+      ],
+      "evidence": [
+        {
+          "source": "type",
+          "value": "feat",
+          "supports": "Features"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/Elevation/FallDamageAndBreakableFloorTests.cs",
+          "supports": "Combat"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/Elevation/FallDamageAndBreakableFloorTests.cs.meta",
+          "supports": "Combat"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Art/Elevation.meta",
+          "supports": "Art & Animation"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Art/Elevation/BreakableFloor_BrokenPit.png",
+          "supports": "Art & Animation"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Art/Elevation/BreakableFloor_BrokenPit.png.meta",
+          "supports": "Art & Animation"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Art/Elevation/BreakableFloor_Cracked1.png",
+          "supports": "Art & Animation"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Art/Elevation/BreakableFloor_Cracked1.png.meta",
+          "supports": "Art & Animation"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Art/Elevation/BreakableFloor_Cracked2.png",
+          "supports": "Art & Animation"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Art/Elevation/BreakableFloor_Cracked2.png.meta",
+          "supports": "Art & Animation"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Art/Elevation/BreakableFloor_Intact.png",
+          "supports": "Art & Animation"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Art/Elevation/BreakableFloor_Intact.png.meta",
+          "supports": "Art & Animation"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/Elevation/FallDamageAndBreakableFloorTests.cs",
+          "supports": "Build & Tooling"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/Elevation/FallDamageAndBreakableFloorTests.cs.meta",
+          "supports": "Build & Tooling"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/Elevation/FallDamageAndBreakableFloorTests.cs",
+          "supports": "Tests"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/Elevation/FallDamageAndBreakableFloorTests.cs.meta",
+          "supports": "Tests"
+        }
+      ],
+      "diagnostics": [],
+      "generic": false,
+      "secondary": false
+    },
+    {
+      "sha": "665e89847c3566a27e6d0962b46fdba234c9f3a7",
+      "url": "https://github.com/Astro-Rift-Games/ProjectGrimhold/commit/665e89847c3566a27e6d0962b46fdba234c9f3a7",
+      "subject": "feat(elevation): add fall damage, knockback falls, and receptor landing (TASK-354)",
+      "body": "",
+      "date": "2026-11-30T16:41:40-03:00",
+      "files": [
+        "Project Grimhold/Assets/Scripts/Combat/DamageResolver.cs",
+        "Project Grimhold/Assets/Scripts/Gameplay/Elevation/ElevationReceptorMarker.cs",
+        "Project Grimhold/Assets/Scripts/Gameplay/Elevation/ElevationReceptorMarker.cs.meta",
+        "Project Grimhold/Assets/Scripts/Gameplay/Elevation/FallDamageRules.cs",
+        "Project Grimhold/Assets/Scripts/Gameplay/Elevation/FallDamageRules.cs.meta",
+        "Project Grimhold/Assets/Scripts/Gameplay/Elevation/KnockbackFallRules.cs",
+        "Project Grimhold/Assets/Scripts/Gameplay/Elevation/KnockbackFallRules.cs.meta",
+        "Project Grimhold/Assets/Scripts/Gameplay/Elevation/ReceptorLandingResolver.cs",
+        "Project Grimhold/Assets/Scripts/Gameplay/Elevation/ReceptorLandingResolver.cs.meta"
+      ],
+      "originalType": "feat",
+      "originalScope": "elevation",
+      "originalSection": "Features",
+      "breaking": false,
+      "reverts": null,
+      "section": "Features",
+      "confidence": "explicit",
+      "systems": [
+        "Combat"
+      ],
+      "evidence": [
+        {
+          "source": "type",
+          "value": "feat",
+          "supports": "Features"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Scripts/Combat/DamageResolver.cs",
+          "supports": "Combat"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Scripts/Gameplay/Elevation/FallDamageRules.cs",
+          "supports": "Combat"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Scripts/Gameplay/Elevation/FallDamageRules.cs.meta",
+          "supports": "Combat"
+        },
+        {
+          "source": "message-term",
+          "value": "damage",
+          "supports": "Combat"
+        }
+      ],
+      "diagnostics": [],
+      "generic": false,
+      "secondary": false
+    },
+    {
+      "sha": "44c96d06717c413fb11c39e8de6df04f78265240",
+      "url": "https://github.com/Astro-Rift-Games/ProjectGrimhold/commit/44c96d06717c413fb11c39e8de6df04f78265240",
+      "subject": "feat(elevation): implement structural stairs and vertical movement states (TASK-353)",
+      "body": "",
+      "date": "2026-11-30T16:41:39-03:00",
+      "files": [
+        "Project Grimhold/Assets/Prefabs/NetworkPlayer.prefab",
+        "Project Grimhold/Assets/Scripts/Abilities/Runtime/PlayerAbilityRuntimeNetworkController.cs",
+        "Project Grimhold/Assets/Scripts/Gameplay/Elevation/EntityElevationNetworkController.cs",
+        "Project Grimhold/Assets/Scripts/Gameplay/Elevation/EntityElevationNetworkController.cs.meta",
+        "Project Grimhold/Assets/Scripts/Gameplay/Elevation/EntityVerticalVisualPresenter.cs",
+        "Project Grimhold/Assets/Scripts/Gameplay/Elevation/EntityVerticalVisualPresenter.cs.meta",
+        "Project Grimhold/Assets/Scripts/Gameplay/Elevation/PlayerElevationActionGate.cs",
+        "Project Grimhold/Assets/Scripts/Gameplay/Elevation/PlayerElevationActionGate.cs.meta",
+        "Project Grimhold/Assets/Scripts/Gameplay/Elevation/StructuralStairZone.cs",
+        "Project Grimhold/Assets/Scripts/Gameplay/Elevation/StructuralStairZone.cs.meta",
+        "Project Grimhold/Assets/Scripts/Gameplay/Elevation/VerticalMovementRules.cs",
+        "Project Grimhold/Assets/Scripts/Gameplay/Elevation/VerticalMovementRules.cs.meta",
+        "Project Grimhold/Assets/Scripts/Networking/FusionInputProvider.cs",
+        "Project Grimhold/Assets/Scripts/Networking/HostMigrationSnapshotRestorer.cs",
+        "Project Grimhold/Assets/Scripts/Player/Movement/PlayerMovementNetworkController.cs",
+        "Project Grimhold/Assets/Scripts/Player/Presentation/RaidHudPresenter.cs",
+        "Project Grimhold/Assets/Tests/EditMode/Editor/Elevation.meta",
+        "Project Grimhold/Assets/Tests/EditMode/Editor/Elevation/ElevationIdentityAndVerticalTraversalTests.cs",
+        "Project Grimhold/Assets/Tests/EditMode/Editor/Elevation/ElevationIdentityAndVerticalTraversalTests.cs.meta"
+      ],
+      "originalType": "feat",
+      "originalScope": "elevation",
+      "originalSection": "Features",
+      "breaking": false,
+      "reverts": null,
+      "section": "Features",
+      "confidence": "explicit",
+      "systems": [
+        "Abilities",
+        "Movement",
+        "Networking & Sessions",
+        "UI",
+        "Input",
+        "Build & Tooling",
+        "Tests"
+      ],
+      "evidence": [
+        {
+          "source": "type",
+          "value": "feat",
+          "supports": "Features"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Scripts/Abilities/Runtime/PlayerAbilityRuntimeNetworkController.cs",
+          "supports": "Abilities"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Scripts/Gameplay/Elevation/VerticalMovementRules.cs",
+          "supports": "Movement"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Scripts/Gameplay/Elevation/VerticalMovementRules.cs.meta",
+          "supports": "Movement"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Scripts/Player/Movement/PlayerMovementNetworkController.cs",
+          "supports": "Movement"
+        },
+        {
+          "source": "message-term",
+          "value": "movement",
+          "supports": "Movement"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Scripts/Networking/FusionInputProvider.cs",
+          "supports": "Networking & Sessions"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Scripts/Networking/HostMigrationSnapshotRestorer.cs",
+          "supports": "Networking & Sessions"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Scripts/Player/Presentation/RaidHudPresenter.cs",
+          "supports": "UI"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Scripts/Networking/FusionInputProvider.cs",
+          "supports": "Input"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/Elevation.meta",
+          "supports": "Build & Tooling"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/Elevation/ElevationIdentityAndVerticalTraversalTests.cs",
+          "supports": "Build & Tooling"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/Elevation/ElevationIdentityAndVerticalTraversalTests.cs.meta",
+          "supports": "Build & Tooling"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/Elevation.meta",
+          "supports": "Tests"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/Elevation/ElevationIdentityAndVerticalTraversalTests.cs",
+          "supports": "Tests"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/Elevation/ElevationIdentityAndVerticalTraversalTests.cs.meta",
+          "supports": "Tests"
+        }
+      ],
+      "diagnostics": [],
+      "generic": false,
+      "secondary": false
+    },
+    {
+      "sha": "d33db6ad0693358e7d4358252e61378f72b35d56",
+      "url": "https://github.com/Astro-Rift-Games/ProjectGrimhold/commit/d33db6ad0693358e7d4358252e61378f72b35d56",
+      "subject": "feat(elevation): add spatial identity and per-band surface collision (TASK-352)",
+      "body": "",
+      "date": "2026-11-30T16:41:39-03:00",
+      "files": [
+        "Project Grimhold/Assets/Prefabs/CoffinLootContainer.prefab",
+        "Project Grimhold/Assets/Prefabs/LootContainer.prefab",
+        "Project Grimhold/Assets/Prefabs/LootPickup.prefab",
+        "Project Grimhold/Assets/Scripts/Combat/EntityRegistry.cs",
+        "Project Grimhold/Assets/Scripts/Gameplay/Elevation/ElevationColliderRegistry.cs",
+        "Project Grimhold/Assets/Scripts/Gameplay/Elevation/ElevationColliderRegistry.cs.meta",
+        "Project Grimhold/Assets/Scripts/Gameplay/Elevation/ElevationCollisionRules.cs",
+        "Project Grimhold/Assets/Scripts/Gameplay/Elevation/ElevationCollisionRules.cs.meta",
+        "Project Grimhold/Assets/Scripts/Gameplay/Elevation/ElevationSurfaceCollider.cs",
+        "Project Grimhold/Assets/Scripts/Gameplay/Elevation/ElevationSurfaceCollider.cs.meta",
+        "Project Grimhold/Assets/Scripts/Gameplay/Elevation/ElevationSurfaceInfo.cs",
+        "Project Grimhold/Assets/Scripts/Gameplay/Elevation/ElevationSurfaceInfo.cs.meta",
+        "Project Grimhold/Assets/Scripts/Gameplay/Elevation/WorldObjectElevation.cs",
+        "Project Grimhold/Assets/Scripts/Gameplay/Elevation/WorldObjectElevation.cs.meta",
+        "Project Grimhold/Assets/Scripts/Player/Movement/Kinematic2DMovementMotor.cs"
+      ],
+      "originalType": "feat",
+      "originalScope": "elevation",
+      "originalSection": "Features",
+      "breaking": false,
+      "reverts": null,
+      "section": "Features",
+      "confidence": "explicit",
+      "systems": [
+        "Combat",
+        "Movement",
+        "Inventory & Loot",
+        "World & Visibility"
+      ],
+      "evidence": [
+        {
+          "source": "type",
+          "value": "feat",
+          "supports": "Features"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Scripts/Combat/EntityRegistry.cs",
+          "supports": "Combat"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Scripts/Gameplay/Elevation/ElevationCollisionRules.cs",
+          "supports": "Movement"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Scripts/Gameplay/Elevation/ElevationCollisionRules.cs.meta",
+          "supports": "Movement"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Scripts/Player/Movement/Kinematic2DMovementMotor.cs",
+          "supports": "Movement"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Prefabs/CoffinLootContainer.prefab",
+          "supports": "Inventory & Loot"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Prefabs/LootContainer.prefab",
+          "supports": "Inventory & Loot"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Prefabs/LootPickup.prefab",
+          "supports": "Inventory & Loot"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Scripts/Gameplay/Elevation/WorldObjectElevation.cs",
+          "supports": "World & Visibility"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Scripts/Gameplay/Elevation/WorldObjectElevation.cs.meta",
+          "supports": "World & Visibility"
+        }
+      ],
+      "diagnostics": [],
+      "generic": false,
+      "secondary": false
+    },
+    {
+      "sha": "542c6246788c8a710995d768d5022556ee39b560",
+      "url": "https://github.com/Astro-Rift-Games/ProjectGrimhold/commit/542c6246788c8a710995d768d5022556ee39b560",
+      "subject": "docs(elevation): define elevation architecture, config, and spatial contracts (TASK-351)",
+      "body": "",
+      "date": "2026-11-30T16:41:39-03:00",
+      "files": [
+        "Project Grimhold/AGENTS.md",
+        "Project Grimhold/Assets/Scriptable Objects/Elevation.meta",
+        "Project Grimhold/Assets/Scriptable Objects/Elevation/DefaultElevationConfig.asset",
+        "Project Grimhold/Assets/Scriptable Objects/Elevation/DefaultElevationConfig.asset.meta",
+        "Project Grimhold/Assets/Scripts/Gameplay/Elevation.meta",
+        "Project Grimhold/Assets/Scripts/Gameplay/Elevation/ElevationBand.cs",
+        "Project Grimhold/Assets/Scripts/Gameplay/Elevation/ElevationBand.cs.meta",
+        "Project Grimhold/Assets/Scripts/Gameplay/Elevation/ElevationConfig.cs",
+        "Project Grimhold/Assets/Scripts/Gameplay/Elevation/ElevationConfig.cs.meta",
+        "Project Grimhold/Assets/Scripts/Gameplay/Elevation/ElevationConnectionType.cs",
+        "Project Grimhold/Assets/Scripts/Gameplay/Elevation/ElevationConnectionType.cs.meta",
+        "Project Grimhold/Assets/Scripts/Gameplay/Elevation/ElevationMath.cs",
+        "Project Grimhold/Assets/Scripts/Gameplay/Elevation/ElevationMath.cs.meta",
+        "Project Grimhold/Assets/Scripts/Gameplay/Elevation/IElevationProvider.cs",
+        "Project Grimhold/Assets/Scripts/Gameplay/Elevation/IElevationProvider.cs.meta",
+        "Project Grimhold/Assets/Scripts/Gameplay/Elevation/SpatialIdentity.cs",
+        "Project Grimhold/Assets/Scripts/Gameplay/Elevation/SpatialIdentity.cs.meta",
+        "Project Grimhold/Assets/Scripts/Gameplay/Elevation/VerticalMovementState.cs",
+        "Project Grimhold/Assets/Scripts/Gameplay/Elevation/VerticalMovementState.cs.meta",
+        "Project Grimhold/Docs/Architecture/AudioArchitecture.md",
+        "Project Grimhold/Docs/Architecture/ElevationArchitecture.md",
+        "Project Grimhold/Docs/Architecture/HostMigrationRecoveryArchitecture.md",
+        "Project Grimhold/Docs/Architecture/PathfindingArchitecture.md",
+        "Project Grimhold/Docs/Architecture/PlayerCombatArchitecture.md",
+        "Project Grimhold/Docs/Architecture/PlayerMovementArchitecture.md",
+        "Project Grimhold/Docs/Architecture/SessionLifecycleAndSpawning.md",
+        "Project Grimhold/Docs/Architecture/VisibilityArchitecture.md"
+      ],
+      "originalType": "docs",
+      "originalScope": "elevation",
+      "originalSection": "Documentation",
+      "breaking": false,
+      "reverts": null,
+      "section": "Documentation",
+      "confidence": "explicit",
+      "systems": [
+        "Combat",
+        "Movement",
+        "Networking & Sessions",
+        "World & Visibility",
+        "Audio",
+        "Build & Tooling",
+        "Documentation"
+      ],
+      "evidence": [
+        {
+          "source": "type",
+          "value": "docs",
+          "supports": "Documentation"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Docs/Architecture/PlayerCombatArchitecture.md",
+          "supports": "Combat"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Scripts/Gameplay/Elevation/VerticalMovementState.cs",
+          "supports": "Movement"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Scripts/Gameplay/Elevation/VerticalMovementState.cs.meta",
+          "supports": "Movement"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Docs/Architecture/PlayerMovementArchitecture.md",
+          "supports": "Movement"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Docs/Architecture/SessionLifecycleAndSpawning.md",
+          "supports": "Networking & Sessions"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Docs/Architecture/VisibilityArchitecture.md",
+          "supports": "World & Visibility"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Docs/Architecture/AudioArchitecture.md",
+          "supports": "Audio"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/AGENTS.md",
+          "supports": "Build & Tooling"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Docs/Architecture/AudioArchitecture.md",
+          "supports": "Documentation"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Docs/Architecture/ElevationArchitecture.md",
+          "supports": "Documentation"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Docs/Architecture/HostMigrationRecoveryArchitecture.md",
+          "supports": "Documentation"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Docs/Architecture/PathfindingArchitecture.md",
+          "supports": "Documentation"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Docs/Architecture/PlayerCombatArchitecture.md",
+          "supports": "Documentation"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Docs/Architecture/PlayerMovementArchitecture.md",
+          "supports": "Documentation"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Docs/Architecture/SessionLifecycleAndSpawning.md",
+          "supports": "Documentation"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Docs/Architecture/VisibilityArchitecture.md",
+          "supports": "Documentation"
+        }
+      ],
+      "diagnostics": [],
+      "generic": false,
+      "secondary": true
+    },
     {
       "sha": "b2840d12a804f2d33d7588239487c20a6fff2478",
       "url": "https://github.com/Astro-Rift-Games/ProjectGrimhold/commit/b2840d12a804f2d33d7588239487c20a6fff2478",
