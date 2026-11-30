@@ -104,6 +104,7 @@ What's new in Project Grimhold. Only changes included in published releases are 
 - Town Party invitations and leave actions now show accurate messages when an invitation is already pending, cancelled by a party change, or leaving the party fails.
 - Stunning, trapping or purifying during a fight now earns you an assist when a teammate takes the enemy down.
 - Floor and wall collapse rifts now generate unique fractured shapes per raid with cyan flames erupting directly from each crack.
+- Catacomb walls, floors and stairs now catch torchlight and show depth instead of looking flat.
 
 ### Fixed
 
@@ -184,6 +185,8 @@ What's new in Project Grimhold. Only changes included in published releases are 
 - Enemies can no longer stop attacking permanently when their animations are interrupted or off-screen.
 - Picking up loot or treasures no longer fills the extraction quota; only defeating enemies, opening chests and defeating rival players do.
 - Extracted raid loot is no longer lost if you reconnect more than 24 hours later.
+- Traps keep catching and hurting rival players after the player who placed them leaves the Raid or falls.
+- Falling rocks from walls now land on the floor in front of the wall, and rocks no longer fall inside Sanctuaries.
 
 
 ## [0.5.0](https://github.com/Astro-Rift-Games/ProjectGrimhold/releases/tag/v0.5.0) - 2026-11-08

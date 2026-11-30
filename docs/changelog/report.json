@@ -1,70 +1,70 @@
 {
   "schemaVersion": 1,
-  "rawCommits": 1345,
-  "canonicalEntries": 1342,
+  "rawCommits": 1348,
+  "canonicalEntries": 1345,
   "before": {
+    "Features": 495,
+    "Bug Fixes": 219,
     "Documentation": 151,
     "Tests": 52,
-    "Features": 494,
     "Other Changes": 383,
-    "Bug Fixes": 217,
     "Architecture & Infrastructure": 31,
     "Refactoring": 17
   },
   "after": {
+    "Features": 635,
+    "Bug Fixes": 235,
     "Documentation": 168,
     "Tests": 57,
-    "Features": 634,
     "Other Changes": 188,
-    "Bug Fixes": 233,
     "Maintenance": 29,
     "Refactoring": 30,
     "Architecture & Infrastructure": 6
   },
   "systemCountsOverlap": true,
   "systems": {
+    "World & Visibility": 213,
+    "Art & Animation": 287,
+    "Build & Tooling": 702,
+    "Tests": 865,
+    "Combat": 442,
+    "Networking & Sessions": 388,
+    "Documentation": 472,
+    "Abilities": 160,
     "Unassigned": 57,
     "Inventory & Loot": 518,
-    "Build & Tooling": 699,
-    "Tests": 862,
-    "Networking & Sessions": 386,
-    "World & Visibility": 211,
-    "Documentation": 470,
     "Persistence & Backend": 341,
-    "Art & Animation": 286,
     "Movement": 110,
     "Input": 34,
-    "Combat": 440,
-    "Abilities": 159,
     "Extraction": 189,
     "Audio": 47,
     "UI": 378
   },
   "canonical": {
     "sections": {
+      "Features": 634,
+      "Bug Fixes": 234,
       "Documentation": 168,
       "Tests": 57,
-      "Features": 633,
       "Other Changes": 187,
-      "Bug Fixes": 232,
       "Maintenance": 29,
       "Refactoring": 30,
       "Architecture & Infrastructure": 6
     },
     "systems": {
+      "World & Visibility": 211,
+      "Art & Animation": 284,
+      "Build & Tooling": 700,
+      "Tests": 863,
+      "Combat": 440,
+      "Networking & Sessions": 388,
+      "Documentation": 470,
+      "Abilities": 158,
       "Unassigned": 57,
       "Inventory & Loot": 518,
-      "Build & Tooling": 697,
-      "Tests": 860,
-      "Networking & Sessions": 386,
-      "World & Visibility": 209,
-      "Documentation": 468,
       "Persistence & Backend": 341,
-      "Art & Animation": 283,
       "Movement": 110,
       "Input": 34,
-      "Combat": 438,
-      "Abilities": 157,
       "Extraction": 189,
       "Audio": 47,
       "UI": 377
@@ -79940,8 +79940,8 @@
       "title": "Unreleased",
       "version": "Unreleased",
       "tag": null,
-      "originalCommits": 468,
-      "canonicalEntries": 468
+      "originalCommits": 471,
+      "canonicalEntries": 471
     },
     {
       "key": "v0.5.0",
@@ -79985,6 +79985,503 @@
     }
   ],
   "commits": [
+    {
+      "sha": "b2840d12a804f2d33d7588239487c20a6fff2478",
+      "url": "https://github.com/Astro-Rift-Games/ProjectGrimhold/commit/b2840d12a804f2d33d7588239487c20a6fff2478",
+      "subject": "feat(lighting): add normal maps to the Catacombs tileset",
+      "body": "The Catacombs tilemaps now react to 2D lights with relief. Each\ntileset that CatacombsMap uses (Atlas, FloorVariants, StairsVariants)\ngets a frame-aligned normal map generated with the repo\nSpriteNormalImporter and linked as its _NormalMap secondary texture.\nThe source metas change only that secondaryTextures entry.\n\n- The tool gains SpriteNormalEdge { Flat, Wrap, Clamp } so tile\n  borders do not bevel: Wrap for the opaque floor tileset, Clamp for\n  the partially transparent wall and stair tiles. The bool overloads\n  are kept and the generator window has a \"Tile border\" popup that\n  defaults to Flat.\n- Generation settings: relief 2, detail 3, smoothing 1.\n\nMeasured in Editor Play Mode on CatacombsMap without a session\n(1080p, vsync off): 22 lights 4.73 ms unlit vs 5.31 ms accurate, 10\nlights 4.55 ms vs 5.13 ms per frame; GC unchanged at ~19 KB/frame;\nrender textures +5.9 MB; the maps add ~14.1 MiB uncompressed. A build\nmeasurement during a real Raid is tracked as FIX-155.\n\nTests: CatacombsTilesetNormalMapTests (maps linked, frame-aligned, no\ntile seams), SpriteNormalFrameTests and SpriteNormalImporterTests\n(edge modes).\n\nTracker: odd/tasks/sprint-19-audit-fixes.md closes the Sprint 19\naudit fixes (TASK-324, TASK-338, TASK-306).\n\nRefs: TASK-306\nPlayer-Improved: Catacomb walls, floors and stairs now catch torchlight and show depth instead of looking flat.\n",
+      "date": "2026-11-29T21:29:34-03:00",
+      "files": [
+        "Project Grimhold/Assets/Art/Tilesets/Catacombs/Catacombs-Atlas.png.meta",
+        "Project Grimhold/Assets/Art/Tilesets/Catacombs/Catacombs-Atlas_NormalMap.png",
+        "Project Grimhold/Assets/Art/Tilesets/Catacombs/Catacombs-Atlas_NormalMap.png.meta",
+        "Project Grimhold/Assets/Art/Tilesets/Catacombs/Catacombs-FloorVariantsTileset.png.meta",
+        "Project Grimhold/Assets/Art/Tilesets/Catacombs/Catacombs-FloorVariantsTileset_NormalMap.png",
+        "Project Grimhold/Assets/Art/Tilesets/Catacombs/Catacombs-FloorVariantsTileset_NormalMap.png.meta",
+        "Project Grimhold/Assets/Art/Tilesets/Catacombs/Catacombs-Tileset-StairsVariants.png.meta",
+        "Project Grimhold/Assets/Art/Tilesets/Catacombs/Catacombs-Tileset-StairsVariants_NormalMap.png",
+        "Project Grimhold/Assets/Art/Tilesets/Catacombs/Catacombs-Tileset-StairsVariants_NormalMap.png.meta",
+        "Project Grimhold/Assets/Editor/SpriteNormalFrame.cs",
+        "Project Grimhold/Assets/Editor/SpriteNormalGeneratorWindow.cs",
+        "Project Grimhold/Assets/Editor/SpriteNormalImporter.cs",
+        "Project Grimhold/Assets/Tests/EditMode/Editor/Art.meta",
+        "Project Grimhold/Assets/Tests/EditMode/Editor/Art/CatacombsTilesetNormalMapTests.cs",
+        "Project Grimhold/Assets/Tests/EditMode/Editor/Art/CatacombsTilesetNormalMapTests.cs.meta",
+        "Project Grimhold/Assets/Tests/EditMode/Editor/Presentation/SpriteNormalFrameTests.cs",
+        "Project Grimhold/Assets/Tests/EditMode/Editor/Presentation/SpriteNormalImporterTests.cs",
+        "odd/tasks/sprint-19-audit-fixes.md"
+      ],
+      "originalType": "feat",
+      "originalScope": "lighting",
+      "originalSection": "Features",
+      "breaking": false,
+      "reverts": null,
+      "section": "Features",
+      "confidence": "explicit",
+      "systems": [
+        "World & Visibility",
+        "Art & Animation",
+        "Build & Tooling",
+        "Tests"
+      ],
+      "evidence": [
+        {
+          "source": "type",
+          "value": "feat",
+          "supports": "Features"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Art/Tilesets/Catacombs/Catacombs-Atlas.png.meta",
+          "supports": "World & Visibility"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Art/Tilesets/Catacombs/Catacombs-Atlas_NormalMap.png",
+          "supports": "World & Visibility"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Art/Tilesets/Catacombs/Catacombs-Atlas_NormalMap.png.meta",
+          "supports": "World & Visibility"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Art/Tilesets/Catacombs/Catacombs-FloorVariantsTileset.png.meta",
+          "supports": "World & Visibility"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Art/Tilesets/Catacombs/Catacombs-FloorVariantsTileset_NormalMap.png",
+          "supports": "World & Visibility"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Art/Tilesets/Catacombs/Catacombs-FloorVariantsTileset_NormalMap.png.meta",
+          "supports": "World & Visibility"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Art/Tilesets/Catacombs/Catacombs-Tileset-StairsVariants.png.meta",
+          "supports": "World & Visibility"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Art/Tilesets/Catacombs/Catacombs-Tileset-StairsVariants_NormalMap.png",
+          "supports": "World & Visibility"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Art/Tilesets/Catacombs/Catacombs-Tileset-StairsVariants_NormalMap.png.meta",
+          "supports": "World & Visibility"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/Art/CatacombsTilesetNormalMapTests.cs",
+          "supports": "World & Visibility"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/Art/CatacombsTilesetNormalMapTests.cs.meta",
+          "supports": "World & Visibility"
+        },
+        {
+          "source": "message-term",
+          "value": "Catacombs",
+          "supports": "World & Visibility"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Art/Tilesets/Catacombs/Catacombs-Atlas.png.meta",
+          "supports": "Art & Animation"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Art/Tilesets/Catacombs/Catacombs-Atlas_NormalMap.png",
+          "supports": "Art & Animation"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Art/Tilesets/Catacombs/Catacombs-Atlas_NormalMap.png.meta",
+          "supports": "Art & Animation"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Art/Tilesets/Catacombs/Catacombs-FloorVariantsTileset.png.meta",
+          "supports": "Art & Animation"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Art/Tilesets/Catacombs/Catacombs-FloorVariantsTileset_NormalMap.png",
+          "supports": "Art & Animation"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Art/Tilesets/Catacombs/Catacombs-FloorVariantsTileset_NormalMap.png.meta",
+          "supports": "Art & Animation"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Art/Tilesets/Catacombs/Catacombs-Tileset-StairsVariants.png.meta",
+          "supports": "Art & Animation"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Art/Tilesets/Catacombs/Catacombs-Tileset-StairsVariants_NormalMap.png",
+          "supports": "Art & Animation"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Art/Tilesets/Catacombs/Catacombs-Tileset-StairsVariants_NormalMap.png.meta",
+          "supports": "Art & Animation"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Editor/SpriteNormalFrame.cs",
+          "supports": "Art & Animation"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Editor/SpriteNormalGeneratorWindow.cs",
+          "supports": "Art & Animation"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Editor/SpriteNormalImporter.cs",
+          "supports": "Art & Animation"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/Art.meta",
+          "supports": "Art & Animation"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/Art/CatacombsTilesetNormalMapTests.cs",
+          "supports": "Art & Animation"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/Art/CatacombsTilesetNormalMapTests.cs.meta",
+          "supports": "Art & Animation"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/Presentation/SpriteNormalFrameTests.cs",
+          "supports": "Art & Animation"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/Presentation/SpriteNormalImporterTests.cs",
+          "supports": "Art & Animation"
+        },
+        {
+          "source": "message-term",
+          "value": "texture",
+          "supports": "Art & Animation"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Editor/SpriteNormalFrame.cs",
+          "supports": "Build & Tooling"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Editor/SpriteNormalGeneratorWindow.cs",
+          "supports": "Build & Tooling"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Editor/SpriteNormalImporter.cs",
+          "supports": "Build & Tooling"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/Art.meta",
+          "supports": "Build & Tooling"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/Art/CatacombsTilesetNormalMapTests.cs",
+          "supports": "Build & Tooling"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/Art/CatacombsTilesetNormalMapTests.cs.meta",
+          "supports": "Build & Tooling"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/Presentation/SpriteNormalFrameTests.cs",
+          "supports": "Build & Tooling"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/Presentation/SpriteNormalImporterTests.cs",
+          "supports": "Build & Tooling"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/Art.meta",
+          "supports": "Tests"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/Art/CatacombsTilesetNormalMapTests.cs",
+          "supports": "Tests"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/Art/CatacombsTilesetNormalMapTests.cs.meta",
+          "supports": "Tests"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/Presentation/SpriteNormalFrameTests.cs",
+          "supports": "Tests"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/Presentation/SpriteNormalImporterTests.cs",
+          "supports": "Tests"
+        }
+      ],
+      "diagnostics": [],
+      "generic": false,
+      "secondary": false
+    },
+    {
+      "sha": "0a4f3539dd4f1916359270e45eb428af7f0b34b8",
+      "url": "https://github.com/Astro-Rift-Games/ProjectGrimhold/commit/0a4f3539dd4f1916359270e45eb428af7f0b34b8",
+      "subject": "fix(hazards): land rockfalls on floor and keep them out of Sanctuaries",
+      "body": "Collapse rockfalls now resolve where the design expects them and the\nsame way on every peer and after Host Migration.\n\n- Wall rockfalls land on the centre of the floor row in front of the\n  wall (AnchorCell.y - 1), validated as floor; a wall without one is\n  skipped with a warning. Wall landings are built once.\n- Wall and player-sourced rockfalls never land inside a Sanctuary\n  area, using the floor-rift Sanctuary centres and\n  SanctuaryExclusionRadius (owner decision 2026-11-29).\n- Absolute closure wins on a coincident tick: CollapseHazardDirector\n  runs after the pressure controller via [DefaultExecutionOrder(1)]\n  (Fusion 2.1.1 honours MonoImporter execution order). This also fixes\n  the order of rift telegraphs and waves against closure.\n- A warning that went overdue during Host Migration recovery re-arms\n  its full RockfallWarningSeconds before it can impact.\n- Damage is resolved at most once per target per rockfall.\n\nConfig contract: RockfallWallLandingOffset is removed from\nCollapseHazardConfig, CollapseRockfallSelectionSettings and\nDefaultCollapseHazardConfig.asset; the landing row is now fixed.\n\nTests: CollapseRockfallRulesTests (wall landing, Sanctuary exclusion,\nre-arm), CollapseHazardAuthorityPlayModeTests (once per target counted\nby requests, closure order, recovery re-arm, outside radius, no\ncollider, no rockfalls after closure through the real controller,\ndefinitive defeat by rockfall). Vacuous tests replaced.\n\nDocs: DungeonPressureArchitecture, EnvironmentalHazardsArchitecture.\n\nRefs: TASK-338\nPlayer-Fixed: Falling rocks from walls now land on the floor in front of the wall, and rocks no longer fall inside Sanctuaries.\n",
+      "date": "2026-11-29T21:29:04-03:00",
+      "files": [
+        "Project Grimhold/Assets/Scriptable Objects/DefaultCollapseHazardConfig.asset",
+        "Project Grimhold/Assets/Scripts/Gameplay/DungeonPressure/Hazards/CollapseHazardConfig.cs",
+        "Project Grimhold/Assets/Scripts/Gameplay/DungeonPressure/Hazards/CollapseHazardDirector.cs",
+        "Project Grimhold/Assets/Scripts/Gameplay/DungeonPressure/Hazards/CollapseRockfallRules.cs",
+        "Project Grimhold/Assets/Scripts/Gameplay/DungeonPressure/Hazards/CollapseRockfallSelectionSettings.cs",
+        "Project Grimhold/Assets/Tests/EditMode/Editor/DungeonPressure/CollapseRockfallRulesTests.cs",
+        "Project Grimhold/Assets/Tests/PlayMode/CollapseHazardAuthorityPlayModeTests.cs",
+        "Project Grimhold/Docs/Architecture/DungeonPressureArchitecture.md",
+        "Project Grimhold/Docs/Architecture/EnvironmentalHazardsArchitecture.md"
+      ],
+      "originalType": "fix",
+      "originalScope": "hazards",
+      "originalSection": "Bug Fixes",
+      "breaking": false,
+      "reverts": null,
+      "section": "Bug Fixes",
+      "confidence": "explicit",
+      "systems": [
+        "Combat",
+        "Networking & Sessions",
+        "World & Visibility",
+        "Build & Tooling",
+        "Documentation",
+        "Tests"
+      ],
+      "evidence": [
+        {
+          "source": "type",
+          "value": "fix",
+          "supports": "Bug Fixes"
+        },
+        {
+          "source": "message-term",
+          "value": "Damage",
+          "supports": "Combat"
+        },
+        {
+          "source": "message-term",
+          "value": "Host Migration",
+          "supports": "Networking & Sessions"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Scripts/Gameplay/DungeonPressure/Hazards/CollapseHazardConfig.cs",
+          "supports": "World & Visibility"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Scripts/Gameplay/DungeonPressure/Hazards/CollapseHazardDirector.cs",
+          "supports": "World & Visibility"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Scripts/Gameplay/DungeonPressure/Hazards/CollapseRockfallRules.cs",
+          "supports": "World & Visibility"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Scripts/Gameplay/DungeonPressure/Hazards/CollapseRockfallSelectionSettings.cs",
+          "supports": "World & Visibility"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/DungeonPressure/CollapseRockfallRulesTests.cs",
+          "supports": "World & Visibility"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Docs/Architecture/DungeonPressureArchitecture.md",
+          "supports": "World & Visibility"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/DungeonPressure/CollapseRockfallRulesTests.cs",
+          "supports": "Build & Tooling"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Docs/Architecture/DungeonPressureArchitecture.md",
+          "supports": "Documentation"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Docs/Architecture/EnvironmentalHazardsArchitecture.md",
+          "supports": "Documentation"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/DungeonPressure/CollapseRockfallRulesTests.cs",
+          "supports": "Tests"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/PlayMode/CollapseHazardAuthorityPlayModeTests.cs",
+          "supports": "Tests"
+        },
+        {
+          "source": "message-term",
+          "value": "Tests",
+          "supports": "Tests"
+        }
+      ],
+      "diagnostics": [],
+      "generic": false,
+      "secondary": false
+    },
+    {
+      "sha": "8bba70632c386b732632cedd7717b90bcfb6d94b",
+      "url": "https://github.com/Astro-Rift-Games/ProjectGrimhold/commit/8bba70632c386b732632cedd7717b90bcfb6d94b",
+      "subject": "fix(traps): keep trap targeting and credit after the caster leaves",
+      "body": "A trap and the immobilization it applies to a rival player now keep\nworking once the caster's avatar is gone (extracted, defeated or\ndisconnected), as Doc 18 section 4.2 and Doc 11 section 11 require.\nRivalry and crowd-control credit run on the caster's committed\nRaidParticipantId instead of the live avatar.\n\n- NetworkTrap commits the caster participant as [Networked] state at\n  spawn; rival targeting and the TASK-323 CrowdControl contribution use\n  it. NetworkSpawnManager is cached instead of resolved per tick.\n- Nearest-target selection is deterministic: closest rival wins, lowest\n  id on a tie.\n- PlayerImmobilizationNetworkEffect commits its source participant and\n  records damage contributions for a gone source.\n- HostMigrationSnapshotRestorer keeps traps and effects with a valid\n  committed participant when the avatar is missing from the snapshot;\n  the stale id is replaced by an id no entity can own. Legacy state\n  without a participant still expires or cancels.\n- AbilityTargetPredicate cites Doc 15 section 6.2 / Doc 19 section 7.4.\n\nLast Hit credit for a gone caster needs a damage/credit contract change\nand is tracked as FIX-154.\n\nTests: NetworkTrapPlayModeTests (caster gone, several enemies inside),\nPlayerImmobilizationPlayModeTests (gone source, restorer cases),\nTrapPlayerTargetRulesTests (participant rules).\n\nDocs: AbilitySystemArchitecture, HostMigrationRecoveryArchitecture.\n\nRefs: TASK-324\nPlayer-Fixed: Traps keep catching and hurting rival players after the player who placed them leaves the Raid or falls.\n",
+      "date": "2026-11-29T21:28:47-03:00",
+      "files": [
+        "Project Grimhold/Assets/Scripts/Abilities/Effects/PlayerImmobilizationNetworkEffect.cs",
+        "Project Grimhold/Assets/Scripts/Abilities/Runtime/AbilityTargetPredicate.cs",
+        "Project Grimhold/Assets/Scripts/Abilities/Traps/NetworkTrap.cs",
+        "Project Grimhold/Assets/Scripts/Abilities/Traps/TrapPlayerTargetRules.cs",
+        "Project Grimhold/Assets/Scripts/Networking/HostMigrationSnapshotRestorer.cs",
+        "Project Grimhold/Assets/Tests/EditMode/Editor/Abilities/TrapPlayerTargetRulesTests.cs",
+        "Project Grimhold/Assets/Tests/PlayMode/NetworkTrapPlayModeTests.cs",
+        "Project Grimhold/Assets/Tests/PlayMode/PlayerImmobilizationPlayModeTests.cs",
+        "Project Grimhold/Docs/Architecture/AbilitySystemArchitecture.md",
+        "Project Grimhold/Docs/Architecture/HostMigrationRecoveryArchitecture.md"
+      ],
+      "originalType": "fix",
+      "originalScope": "traps",
+      "originalSection": "Bug Fixes",
+      "breaking": false,
+      "reverts": null,
+      "section": "Bug Fixes",
+      "confidence": "explicit",
+      "systems": [
+        "Combat",
+        "Abilities",
+        "Networking & Sessions",
+        "Build & Tooling",
+        "Documentation",
+        "Tests"
+      ],
+      "evidence": [
+        {
+          "source": "type",
+          "value": "fix",
+          "supports": "Bug Fixes"
+        },
+        {
+          "source": "message-term",
+          "value": "damage",
+          "supports": "Combat"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Scripts/Abilities/Effects/PlayerImmobilizationNetworkEffect.cs",
+          "supports": "Abilities"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Scripts/Abilities/Runtime/AbilityTargetPredicate.cs",
+          "supports": "Abilities"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Scripts/Abilities/Traps/NetworkTrap.cs",
+          "supports": "Abilities"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Scripts/Abilities/Traps/TrapPlayerTargetRules.cs",
+          "supports": "Abilities"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/Abilities/TrapPlayerTargetRulesTests.cs",
+          "supports": "Abilities"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Docs/Architecture/AbilitySystemArchitecture.md",
+          "supports": "Abilities"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Scripts/Networking/HostMigrationSnapshotRestorer.cs",
+          "supports": "Networking & Sessions"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/Abilities/TrapPlayerTargetRulesTests.cs",
+          "supports": "Build & Tooling"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Docs/Architecture/AbilitySystemArchitecture.md",
+          "supports": "Documentation"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Docs/Architecture/HostMigrationRecoveryArchitecture.md",
+          "supports": "Documentation"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/Abilities/TrapPlayerTargetRulesTests.cs",
+          "supports": "Tests"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/PlayMode/NetworkTrapPlayModeTests.cs",
+          "supports": "Tests"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/PlayMode/PlayerImmobilizationPlayModeTests.cs",
+          "supports": "Tests"
+        },
+        {
+          "source": "message-term",
+          "value": "Tests",
+          "supports": "Tests"
+        }
+      ],
+      "diagnostics": [],
+      "generic": false,
+      "secondary": false
+    },
     {
       "sha": "b51235c72f32f280e7bb58b6f1f53d50489c97d6",
       "url": "https://github.com/Astro-Rift-Games/ProjectGrimhold/commit/b51235c72f32f280e7bb58b6f1f53d50489c97d6",

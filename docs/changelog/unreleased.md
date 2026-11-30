@@ -4,32 +4,326 @@
 
 Release: Unreleased
 
-468 original commits; 468 canonical entries.
+471 original commits; 471 canonical entries.
 
 ## Canonical classification
 
-174 features; 139 bug fixes; 4 refactoring; 1 architecture & infrastructure; 78 documentation; 28 tests; 18 maintenance; 26 other changes
+175 features; 141 bug fixes; 4 refactoring; 1 architecture & infrastructure; 78 documentation; 28 tests; 18 maintenance; 26 other changes
 
 | System | Features | Fixes | Refactors / perf | Infrastructure | Secondary | Reverts / other |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: |
-| Abilities | 26 | 15 | 1 | 0 | 12 | 1 |
-| Art & Animation | 38 | 15 | 3 | 0 | 11 | 9 |
+| Abilities | 26 | 16 | 1 | 0 | 12 | 1 |
+| Art & Animation | 39 | 15 | 3 | 0 | 11 | 9 |
 | Audio | 10 | 2 | 0 | 0 | 2 | 3 |
-| Build & Tooling | 121 | 90 | 4 | 1 | 35 | 7 |
-| Combat | 69 | 29 | 2 | 0 | 21 | 3 |
-| Documentation | 51 | 49 | 0 | 0 | 25 | 2 |
+| Build & Tooling | 122 | 92 | 4 | 1 | 35 | 7 |
+| Combat | 69 | 31 | 2 | 0 | 21 | 3 |
+| Documentation | 51 | 51 | 0 | 0 | 25 | 2 |
 | Extraction | 23 | 29 | 2 | 0 | 11 | 5 |
 | Input | 2 | 1 | 0 | 0 | 2 | 1 |
 | Inventory & Loot | 90 | 72 | 4 | 1 | 30 | 5 |
 | Movement | 9 | 7 | 0 | 0 | 4 | 1 |
-| Networking & Sessions | 54 | 53 | 0 | 0 | 21 | 2 |
+| Networking & Sessions | 54 | 55 | 0 | 0 | 21 | 2 |
 | Persistence & Backend | 58 | 66 | 2 | 1 | 25 | 4 |
-| Tests | 157 | 129 | 4 | 1 | 46 | 4 |
+| Tests | 158 | 131 | 4 | 1 | 46 | 4 |
 | UI | 48 | 33 | 2 | 0 | 20 | 6 |
 | Unassigned | 1 | 3 | 0 | 0 | 33 | 2 |
-| World & Visibility | 56 | 22 | 1 | 0 | 8 | 14 |
+| World & Visibility | 57 | 23 | 1 | 0 | 8 | 14 |
 
 ## Original commit records
+
+### b2840d12a804f2d33d7588239487c20a6fff2478
+
+[b2840d12a804f2d33d7588239487c20a6fff2478](https://github.com/Astro-Rift-Games/ProjectGrimhold/commit/b2840d12a804f2d33d7588239487c20a6fff2478)
+
+Date: 2026-11-29T21:29:34-03:00 · Classification: Features (explicit) · Systems: World & Visibility, Art & Animation, Build & Tooling, Tests
+
+Flags: primary or unclassified
+
+#### Original subject
+
+```text
+feat(lighting): add normal maps to the Catacombs tileset
+```
+
+#### Original body
+
+```text
+The Catacombs tilemaps now react to 2D lights with relief. Each
+tileset that CatacombsMap uses (Atlas, FloorVariants, StairsVariants)
+gets a frame-aligned normal map generated with the repo
+SpriteNormalImporter and linked as its _NormalMap secondary texture.
+The source metas change only that secondaryTextures entry.
+
+- The tool gains SpriteNormalEdge { Flat, Wrap, Clamp } so tile
+  borders do not bevel: Wrap for the opaque floor tileset, Clamp for
+  the partially transparent wall and stair tiles. The bool overloads
+  are kept and the generator window has a "Tile border" popup that
+  defaults to Flat.
+- Generation settings: relief 2, detail 3, smoothing 1.
+
+Measured in Editor Play Mode on CatacombsMap without a session
+(1080p, vsync off): 22 lights 4.73 ms unlit vs 5.31 ms accurate, 10
+lights 4.55 ms vs 5.13 ms per frame; GC unchanged at ~19 KB/frame;
+render textures +5.9 MB; the maps add ~14.1 MiB uncompressed. A build
+measurement during a real Raid is tracked as FIX-155.
+
+Tests: CatacombsTilesetNormalMapTests (maps linked, frame-aligned, no
+tile seams), SpriteNormalFrameTests and SpriteNormalImporterTests
+(edge modes).
+
+Tracker: odd/tasks/sprint-19-audit-fixes.md closes the Sprint 19
+audit fixes (TASK-324, TASK-338, TASK-306).
+
+Refs: TASK-306
+Player-Improved: Catacomb walls, floors and stairs now catch torchlight and show depth instead of looking flat.
+```
+
+#### Changed paths
+
+```text
+Project Grimhold/Assets/Art/Tilesets/Catacombs/Catacombs-Atlas.png.meta
+Project Grimhold/Assets/Art/Tilesets/Catacombs/Catacombs-Atlas_NormalMap.png
+Project Grimhold/Assets/Art/Tilesets/Catacombs/Catacombs-Atlas_NormalMap.png.meta
+Project Grimhold/Assets/Art/Tilesets/Catacombs/Catacombs-FloorVariantsTileset.png.meta
+Project Grimhold/Assets/Art/Tilesets/Catacombs/Catacombs-FloorVariantsTileset_NormalMap.png
+Project Grimhold/Assets/Art/Tilesets/Catacombs/Catacombs-FloorVariantsTileset_NormalMap.png.meta
+Project Grimhold/Assets/Art/Tilesets/Catacombs/Catacombs-Tileset-StairsVariants.png.meta
+Project Grimhold/Assets/Art/Tilesets/Catacombs/Catacombs-Tileset-StairsVariants_NormalMap.png
+Project Grimhold/Assets/Art/Tilesets/Catacombs/Catacombs-Tileset-StairsVariants_NormalMap.png.meta
+Project Grimhold/Assets/Editor/SpriteNormalFrame.cs
+Project Grimhold/Assets/Editor/SpriteNormalGeneratorWindow.cs
+Project Grimhold/Assets/Editor/SpriteNormalImporter.cs
+Project Grimhold/Assets/Tests/EditMode/Editor/Art.meta
+Project Grimhold/Assets/Tests/EditMode/Editor/Art/CatacombsTilesetNormalMapTests.cs
+Project Grimhold/Assets/Tests/EditMode/Editor/Art/CatacombsTilesetNormalMapTests.cs.meta
+Project Grimhold/Assets/Tests/EditMode/Editor/Presentation/SpriteNormalFrameTests.cs
+Project Grimhold/Assets/Tests/EditMode/Editor/Presentation/SpriteNormalImporterTests.cs
+odd/tasks/sprint-19-audit-fixes.md
+```
+
+#### Classification evidence
+
+- type → Features: feat
+- path → World &amp; Visibility: Project Grimhold/Assets/Art/Tilesets/Catacombs/Catacombs-Atlas.png.meta
+- path → World &amp; Visibility: Project Grimhold/Assets/Art/Tilesets/Catacombs/Catacombs-Atlas\_NormalMap.png
+- path → World &amp; Visibility: Project Grimhold/Assets/Art/Tilesets/Catacombs/Catacombs-Atlas\_NormalMap.png.meta
+- path → World &amp; Visibility: Project Grimhold/Assets/Art/Tilesets/Catacombs/Catacombs-FloorVariantsTileset.png.meta
+- path → World &amp; Visibility: Project Grimhold/Assets/Art/Tilesets/Catacombs/Catacombs-FloorVariantsTileset\_NormalMap.png
+- path → World &amp; Visibility: Project Grimhold/Assets/Art/Tilesets/Catacombs/Catacombs-FloorVariantsTileset\_NormalMap.png.meta
+- path → World &amp; Visibility: Project Grimhold/Assets/Art/Tilesets/Catacombs/Catacombs-Tileset-StairsVariants.png.meta
+- path → World &amp; Visibility: Project Grimhold/Assets/Art/Tilesets/Catacombs/Catacombs-Tileset-StairsVariants\_NormalMap.png
+- path → World &amp; Visibility: Project Grimhold/Assets/Art/Tilesets/Catacombs/Catacombs-Tileset-StairsVariants\_NormalMap.png.meta
+- path → World &amp; Visibility: Project Grimhold/Assets/Tests/EditMode/Editor/Art/CatacombsTilesetNormalMapTests.cs
+- path → World &amp; Visibility: Project Grimhold/Assets/Tests/EditMode/Editor/Art/CatacombsTilesetNormalMapTests.cs.meta
+- message-term → World &amp; Visibility: Catacombs
+- path → Art &amp; Animation: Project Grimhold/Assets/Art/Tilesets/Catacombs/Catacombs-Atlas.png.meta
+- path → Art &amp; Animation: Project Grimhold/Assets/Art/Tilesets/Catacombs/Catacombs-Atlas\_NormalMap.png
+- path → Art &amp; Animation: Project Grimhold/Assets/Art/Tilesets/Catacombs/Catacombs-Atlas\_NormalMap.png.meta
+- path → Art &amp; Animation: Project Grimhold/Assets/Art/Tilesets/Catacombs/Catacombs-FloorVariantsTileset.png.meta
+- path → Art &amp; Animation: Project Grimhold/Assets/Art/Tilesets/Catacombs/Catacombs-FloorVariantsTileset\_NormalMap.png
+- path → Art &amp; Animation: Project Grimhold/Assets/Art/Tilesets/Catacombs/Catacombs-FloorVariantsTileset\_NormalMap.png.meta
+- path → Art &amp; Animation: Project Grimhold/Assets/Art/Tilesets/Catacombs/Catacombs-Tileset-StairsVariants.png.meta
+- path → Art &amp; Animation: Project Grimhold/Assets/Art/Tilesets/Catacombs/Catacombs-Tileset-StairsVariants\_NormalMap.png
+- path → Art &amp; Animation: Project Grimhold/Assets/Art/Tilesets/Catacombs/Catacombs-Tileset-StairsVariants\_NormalMap.png.meta
+- path → Art &amp; Animation: Project Grimhold/Assets/Editor/SpriteNormalFrame.cs
+- path → Art &amp; Animation: Project Grimhold/Assets/Editor/SpriteNormalGeneratorWindow.cs
+- path → Art &amp; Animation: Project Grimhold/Assets/Editor/SpriteNormalImporter.cs
+- path → Art &amp; Animation: Project Grimhold/Assets/Tests/EditMode/Editor/Art.meta
+- path → Art &amp; Animation: Project Grimhold/Assets/Tests/EditMode/Editor/Art/CatacombsTilesetNormalMapTests.cs
+- path → Art &amp; Animation: Project Grimhold/Assets/Tests/EditMode/Editor/Art/CatacombsTilesetNormalMapTests.cs.meta
+- path → Art &amp; Animation: Project Grimhold/Assets/Tests/EditMode/Editor/Presentation/SpriteNormalFrameTests.cs
+- path → Art &amp; Animation: Project Grimhold/Assets/Tests/EditMode/Editor/Presentation/SpriteNormalImporterTests.cs
+- message-term → Art &amp; Animation: texture
+- path → Build &amp; Tooling: Project Grimhold/Assets/Editor/SpriteNormalFrame.cs
+- path → Build &amp; Tooling: Project Grimhold/Assets/Editor/SpriteNormalGeneratorWindow.cs
+- path → Build &amp; Tooling: Project Grimhold/Assets/Editor/SpriteNormalImporter.cs
+- path → Build &amp; Tooling: Project Grimhold/Assets/Tests/EditMode/Editor/Art.meta
+- path → Build &amp; Tooling: Project Grimhold/Assets/Tests/EditMode/Editor/Art/CatacombsTilesetNormalMapTests.cs
+- path → Build &amp; Tooling: Project Grimhold/Assets/Tests/EditMode/Editor/Art/CatacombsTilesetNormalMapTests.cs.meta
+- path → Build &amp; Tooling: Project Grimhold/Assets/Tests/EditMode/Editor/Presentation/SpriteNormalFrameTests.cs
+- path → Build &amp; Tooling: Project Grimhold/Assets/Tests/EditMode/Editor/Presentation/SpriteNormalImporterTests.cs
+- path → Tests: Project Grimhold/Assets/Tests/EditMode/Editor/Art.meta
+- path → Tests: Project Grimhold/Assets/Tests/EditMode/Editor/Art/CatacombsTilesetNormalMapTests.cs
+- path → Tests: Project Grimhold/Assets/Tests/EditMode/Editor/Art/CatacombsTilesetNormalMapTests.cs.meta
+- path → Tests: Project Grimhold/Assets/Tests/EditMode/Editor/Presentation/SpriteNormalFrameTests.cs
+- path → Tests: Project Grimhold/Assets/Tests/EditMode/Editor/Presentation/SpriteNormalImporterTests.cs
+
+#### Diagnostics
+
+- No classification ambiguity detected.
+
+### 0a4f3539dd4f1916359270e45eb428af7f0b34b8
+
+[0a4f3539dd4f1916359270e45eb428af7f0b34b8](https://github.com/Astro-Rift-Games/ProjectGrimhold/commit/0a4f3539dd4f1916359270e45eb428af7f0b34b8)
+
+Date: 2026-11-29T21:29:04-03:00 · Classification: Bug Fixes (explicit) · Systems: Combat, Networking & Sessions, World & Visibility, Build & Tooling, Documentation, Tests
+
+Flags: primary or unclassified
+
+#### Original subject
+
+```text
+fix(hazards): land rockfalls on floor and keep them out of Sanctuaries
+```
+
+#### Original body
+
+```text
+Collapse rockfalls now resolve where the design expects them and the
+same way on every peer and after Host Migration.
+
+- Wall rockfalls land on the centre of the floor row in front of the
+  wall (AnchorCell.y - 1), validated as floor; a wall without one is
+  skipped with a warning. Wall landings are built once.
+- Wall and player-sourced rockfalls never land inside a Sanctuary
+  area, using the floor-rift Sanctuary centres and
+  SanctuaryExclusionRadius (owner decision 2026-11-29).
+- Absolute closure wins on a coincident tick: CollapseHazardDirector
+  runs after the pressure controller via [DefaultExecutionOrder(1)]
+  (Fusion 2.1.1 honours MonoImporter execution order). This also fixes
+  the order of rift telegraphs and waves against closure.
+- A warning that went overdue during Host Migration recovery re-arms
+  its full RockfallWarningSeconds before it can impact.
+- Damage is resolved at most once per target per rockfall.
+
+Config contract: RockfallWallLandingOffset is removed from
+CollapseHazardConfig, CollapseRockfallSelectionSettings and
+DefaultCollapseHazardConfig.asset; the landing row is now fixed.
+
+Tests: CollapseRockfallRulesTests (wall landing, Sanctuary exclusion,
+re-arm), CollapseHazardAuthorityPlayModeTests (once per target counted
+by requests, closure order, recovery re-arm, outside radius, no
+collider, no rockfalls after closure through the real controller,
+definitive defeat by rockfall). Vacuous tests replaced.
+
+Docs: DungeonPressureArchitecture, EnvironmentalHazardsArchitecture.
+
+Refs: TASK-338
+Player-Fixed: Falling rocks from walls now land on the floor in front of the wall, and rocks no longer fall inside Sanctuaries.
+```
+
+#### Changed paths
+
+```text
+Project Grimhold/Assets/Scriptable Objects/DefaultCollapseHazardConfig.asset
+Project Grimhold/Assets/Scripts/Gameplay/DungeonPressure/Hazards/CollapseHazardConfig.cs
+Project Grimhold/Assets/Scripts/Gameplay/DungeonPressure/Hazards/CollapseHazardDirector.cs
+Project Grimhold/Assets/Scripts/Gameplay/DungeonPressure/Hazards/CollapseRockfallRules.cs
+Project Grimhold/Assets/Scripts/Gameplay/DungeonPressure/Hazards/CollapseRockfallSelectionSettings.cs
+Project Grimhold/Assets/Tests/EditMode/Editor/DungeonPressure/CollapseRockfallRulesTests.cs
+Project Grimhold/Assets/Tests/PlayMode/CollapseHazardAuthorityPlayModeTests.cs
+Project Grimhold/Docs/Architecture/DungeonPressureArchitecture.md
+Project Grimhold/Docs/Architecture/EnvironmentalHazardsArchitecture.md
+```
+
+#### Classification evidence
+
+- type → Bug Fixes: fix
+- message-term → Combat: Damage
+- message-term → Networking &amp; Sessions: Host Migration
+- path → World &amp; Visibility: Project Grimhold/Assets/Scripts/Gameplay/DungeonPressure/Hazards/CollapseHazardConfig.cs
+- path → World &amp; Visibility: Project Grimhold/Assets/Scripts/Gameplay/DungeonPressure/Hazards/CollapseHazardDirector.cs
+- path → World &amp; Visibility: Project Grimhold/Assets/Scripts/Gameplay/DungeonPressure/Hazards/CollapseRockfallRules.cs
+- path → World &amp; Visibility: Project Grimhold/Assets/Scripts/Gameplay/DungeonPressure/Hazards/CollapseRockfallSelectionSettings.cs
+- path → World &amp; Visibility: Project Grimhold/Assets/Tests/EditMode/Editor/DungeonPressure/CollapseRockfallRulesTests.cs
+- path → World &amp; Visibility: Project Grimhold/Docs/Architecture/DungeonPressureArchitecture.md
+- path → Build &amp; Tooling: Project Grimhold/Assets/Tests/EditMode/Editor/DungeonPressure/CollapseRockfallRulesTests.cs
+- path → Documentation: Project Grimhold/Docs/Architecture/DungeonPressureArchitecture.md
+- path → Documentation: Project Grimhold/Docs/Architecture/EnvironmentalHazardsArchitecture.md
+- path → Tests: Project Grimhold/Assets/Tests/EditMode/Editor/DungeonPressure/CollapseRockfallRulesTests.cs
+- path → Tests: Project Grimhold/Assets/Tests/PlayMode/CollapseHazardAuthorityPlayModeTests.cs
+- message-term → Tests: Tests
+
+#### Diagnostics
+
+- No classification ambiguity detected.
+
+### 8bba70632c386b732632cedd7717b90bcfb6d94b
+
+[8bba70632c386b732632cedd7717b90bcfb6d94b](https://github.com/Astro-Rift-Games/ProjectGrimhold/commit/8bba70632c386b732632cedd7717b90bcfb6d94b)
+
+Date: 2026-11-29T21:28:47-03:00 · Classification: Bug Fixes (explicit) · Systems: Combat, Abilities, Networking & Sessions, Build & Tooling, Documentation, Tests
+
+Flags: primary or unclassified
+
+#### Original subject
+
+```text
+fix(traps): keep trap targeting and credit after the caster leaves
+```
+
+#### Original body
+
+```text
+A trap and the immobilization it applies to a rival player now keep
+working once the caster's avatar is gone (extracted, defeated or
+disconnected), as Doc 18 section 4.2 and Doc 11 section 11 require.
+Rivalry and crowd-control credit run on the caster's committed
+RaidParticipantId instead of the live avatar.
+
+- NetworkTrap commits the caster participant as [Networked] state at
+  spawn; rival targeting and the TASK-323 CrowdControl contribution use
+  it. NetworkSpawnManager is cached instead of resolved per tick.
+- Nearest-target selection is deterministic: closest rival wins, lowest
+  id on a tie.
+- PlayerImmobilizationNetworkEffect commits its source participant and
+  records damage contributions for a gone source.
+- HostMigrationSnapshotRestorer keeps traps and effects with a valid
+  committed participant when the avatar is missing from the snapshot;
+  the stale id is replaced by an id no entity can own. Legacy state
+  without a participant still expires or cancels.
+- AbilityTargetPredicate cites Doc 15 section 6.2 / Doc 19 section 7.4.
+
+Last Hit credit for a gone caster needs a damage/credit contract change
+and is tracked as FIX-154.
+
+Tests: NetworkTrapPlayModeTests (caster gone, several enemies inside),
+PlayerImmobilizationPlayModeTests (gone source, restorer cases),
+TrapPlayerTargetRulesTests (participant rules).
+
+Docs: AbilitySystemArchitecture, HostMigrationRecoveryArchitecture.
+
+Refs: TASK-324
+Player-Fixed: Traps keep catching and hurting rival players after the player who placed them leaves the Raid or falls.
+```
+
+#### Changed paths
+
+```text
+Project Grimhold/Assets/Scripts/Abilities/Effects/PlayerImmobilizationNetworkEffect.cs
+Project Grimhold/Assets/Scripts/Abilities/Runtime/AbilityTargetPredicate.cs
+Project Grimhold/Assets/Scripts/Abilities/Traps/NetworkTrap.cs
+Project Grimhold/Assets/Scripts/Abilities/Traps/TrapPlayerTargetRules.cs
+Project Grimhold/Assets/Scripts/Networking/HostMigrationSnapshotRestorer.cs
+Project Grimhold/Assets/Tests/EditMode/Editor/Abilities/TrapPlayerTargetRulesTests.cs
+Project Grimhold/Assets/Tests/PlayMode/NetworkTrapPlayModeTests.cs
+Project Grimhold/Assets/Tests/PlayMode/PlayerImmobilizationPlayModeTests.cs
+Project Grimhold/Docs/Architecture/AbilitySystemArchitecture.md
+Project Grimhold/Docs/Architecture/HostMigrationRecoveryArchitecture.md
+```
+
+#### Classification evidence
+
+- type → Bug Fixes: fix
+- message-term → Combat: damage
+- path → Abilities: Project Grimhold/Assets/Scripts/Abilities/Effects/PlayerImmobilizationNetworkEffect.cs
+- path → Abilities: Project Grimhold/Assets/Scripts/Abilities/Runtime/AbilityTargetPredicate.cs
+- path → Abilities: Project Grimhold/Assets/Scripts/Abilities/Traps/NetworkTrap.cs
+- path → Abilities: Project Grimhold/Assets/Scripts/Abilities/Traps/TrapPlayerTargetRules.cs
+- path → Abilities: Project Grimhold/Assets/Tests/EditMode/Editor/Abilities/TrapPlayerTargetRulesTests.cs
+- path → Abilities: Project Grimhold/Docs/Architecture/AbilitySystemArchitecture.md
+- path → Networking &amp; Sessions: Project Grimhold/Assets/Scripts/Networking/HostMigrationSnapshotRestorer.cs
+- path → Build &amp; Tooling: Project Grimhold/Assets/Tests/EditMode/Editor/Abilities/TrapPlayerTargetRulesTests.cs
+- path → Documentation: Project Grimhold/Docs/Architecture/AbilitySystemArchitecture.md
+- path → Documentation: Project Grimhold/Docs/Architecture/HostMigrationRecoveryArchitecture.md
+- path → Tests: Project Grimhold/Assets/Tests/EditMode/Editor/Abilities/TrapPlayerTargetRulesTests.cs
+- path → Tests: Project Grimhold/Assets/Tests/PlayMode/NetworkTrapPlayModeTests.cs
+- path → Tests: Project Grimhold/Assets/Tests/PlayMode/PlayerImmobilizationPlayModeTests.cs
+- message-term → Tests: Tests
+
+#### Diagnostics
+
+- No classification ambiguity detected.
 
 ### b51235c72f32f280e7bb58b6f1f53d50489c97d6
 
