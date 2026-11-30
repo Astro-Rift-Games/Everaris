@@ -1,11 +1,19 @@
 using System;
 using UnityEngine;
 
+// How a frame's border is read: Flat treats the outside as empty (silhouette bevel at the border),
+// Wrap reads the opposite border, Clamp repeats the border pixel so tile borders never bevel.
+internal enum SpriteNormalEdge { Flat, Wrap, Clamp }
+
 internal static class SpriteNormalFrame
 {
+    internal static Color32[] Generate(Color32[] pixels, int width, int height,
+        float relief, float detail, int smoothing, bool repeat) =>
+        Generate(pixels, width, height, relief, detail, smoothing, repeat ? SpriteNormalEdge.Wrap : SpriteNormalEdge.Flat);
+
     // Pixels belong to one slice, ordered from the bottom-left as in Texture2D.
     internal static Color32[] Generate(Color32[] pixels, int width, int height,
-        float relief, float detail, int smoothing, bool repeat)
+        float relief, float detail, int smoothing, SpriteNormalEdge edge)
     {
         if (width < 1 || height < 1 || pixels == null || (long)width * height != pixels.Length)
             throw new ArgumentException("Expected one complete frame.", nameof(pixels));
@@ -20,8 +28,10 @@ internal static class SpriteNormalFrame
 
         float Sample(int x, int y)
         {
-            if (repeat)
+            if (edge == SpriteNormalEdge.Wrap)
                 return heights[((y + height) % height) * width + (x + width) % width];
+            if (edge == SpriteNormalEdge.Clamp)
+                return heights[Math.Clamp(y, 0, height - 1) * width + Math.Clamp(x, 0, width - 1)];
             return x < 0 || x >= width || y < 0 || y >= height ? 0f : heights[y * width + x];
         }
 

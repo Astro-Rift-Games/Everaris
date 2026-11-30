@@ -9,7 +9,10 @@ internal static class SpriteNormalImporter
 {
     private const string NormalMapName = "_NormalMap";
 
-    internal static void Generate(string path, float relief, float detail, int smoothing, bool repeat)
+    internal static void Generate(string path, float relief, float detail, int smoothing, bool repeat) =>
+        Generate(path, relief, detail, smoothing, repeat ? SpriteNormalEdge.Wrap : SpriteNormalEdge.Flat);
+
+    internal static void Generate(string path, float relief, float detail, int smoothing, SpriteNormalEdge edge)
     {
         var source = RequireUnlinkedSprite(path);
         string output = AssetDatabase.GenerateUniqueAssetPath(path.Substring(0, path.Length - 4) + "_NormalMap.png");
@@ -28,7 +31,7 @@ internal static class SpriteNormalImporter
                 int x = (int)rect.x, y = (int)rect.y, w = (int)rect.width, h = (int)rect.height;
                 var slice = new Color32[w * h];
                 for (int row = 0; row < h; row++) Array.Copy(input, (y + row) * tex.width + x, slice, row * w, w);
-                var normals = SpriteNormalFrame.Generate(slice, w, h, relief, detail, smoothing, repeat);
+                var normals = SpriteNormalFrame.Generate(slice, w, h, relief, detail, smoothing, edge);
                 for (int row = 0; row < h; row++) Array.Copy(normals, row * w, result, (y + row) * tex.width + x, w);
             }
             tex.SetPixels32(result);
@@ -40,7 +43,7 @@ internal static class SpriteNormalImporter
         finally { UnityEngine.Object.DestroyImmediate(tex); }
 
         AssetDatabase.ImportAsset(output);
-        LinkImported(source, output, repeat);
+        LinkImported(source, output, edge == SpriteNormalEdge.Wrap);
     }
 
     // Links a normal map produced outside Unity (for example by SpriteFusion), laid out in source pixels.

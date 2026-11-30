@@ -63,6 +63,39 @@ public sealed class SpriteNormalImporterTests
     }
 
     [Test]
+    public void Generate_ClampEdge_KeepsTileBordersFlatAndLinksClampedPointNormalMap()
+    {
+        string folder = CreateFolder();
+        try
+        {
+            string source = WritePng(folder + "/Sheet.png", 8, 4);
+            ImportSpriteSheet(source);
+            Rect[] before = SliceRects(source);
+
+            SpriteNormalImporter.Generate(source, 2f, 0f, 1, SpriteNormalEdge.Clamp);
+
+            var importer = (TextureImporter)AssetImporter.GetAtPath(source);
+            Assert.That(SliceRects(source), Is.EqualTo(before));
+            var normal = importer.secondarySpriteTextures.Single(t => t.name == "_NormalMap").texture;
+            Assert.That(normal.wrapMode, Is.EqualTo(TextureWrapMode.Clamp));
+            Assert.That(normal.filterMode, Is.EqualTo(FilterMode.Point));
+            var decoded = new Texture2D(2, 2, TextureFormat.RGBA32, false, true);
+            try
+            {
+                Assert.That(decoded.LoadImage(File.ReadAllBytes(AssetDatabase.GetAssetPath(normal))), Is.True);
+                foreach (var (x, y) in new[] { (0, 1), (3, 1), (4, 1), (7, 1), (1, 0), (1, 3) })
+                {
+                    Color32 pixel = decoded.GetPixel(x, y);
+                    Assert.That((int)pixel.r, Is.EqualTo(128).Within(1), $"Border pixel {x},{y} must not bevel.");
+                    Assert.That((int)pixel.g, Is.EqualTo(128).Within(1), $"Border pixel {x},{y} must not bevel.");
+                }
+            }
+            finally { UnityEngine.Object.DestroyImmediate(decoded); }
+        }
+        finally { AssetDatabase.DeleteAsset(folder); }
+    }
+
+    [Test]
     public void Link_ExternalMapOfSameSize_LinksItAsPointNormalMapAndKeepsSlices()
     {
         string folder = CreateFolder();
