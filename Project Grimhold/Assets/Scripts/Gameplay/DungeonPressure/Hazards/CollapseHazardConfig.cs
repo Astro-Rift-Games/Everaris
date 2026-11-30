@@ -82,11 +82,8 @@ public sealed class CollapseHazardConfig : ScriptableObject
     [Tooltip("Seconds the harmless impact visual lingers after landing before the rockfall disappears.")]
     [Min(0.05f)] [SerializeField] private float _rockfallImpactLingerSeconds = 0.6f;
 
-    [Tooltip("Probability (0-1) that a rockfall is placed next to an active wall rift; otherwise it lands near a player. Falls back to the other source when empty.")]
+    [Tooltip("Probability (0-1) that a rockfall lands on the walkable floor row in front of an active wall rift (derived from the placement geometry); otherwise it lands near a player. Falls back to the other source when empty. Neither source lands inside an Extraction Sanctuary exclusion radius.")]
     [Range(0f, 1f)] [SerializeField] private float _rockfallWallSourceWeight = 0.5f;
-
-    [Tooltip("Distance in world units south of a wall rift anchor where a wall-sourced rockfall lands.")]
-    [Min(0f)] [SerializeField] private float _rockfallWallLandingOffset = 1.0f;
 
     [Tooltip("Maximum distance in world units from a player at which a player-sourced rockfall may land (walkable floor only).")]
     [Min(0f)] [SerializeField] private float _rockfallPlayerScatterRadius = 4.0f;
@@ -123,7 +120,6 @@ public sealed class CollapseHazardConfig : ScriptableObject
     public DamageType RockfallDamageType => _rockfallDamageType;
     public float RockfallImpactLingerSeconds => _rockfallImpactLingerSeconds;
     public float RockfallWallSourceWeight => _rockfallWallSourceWeight;
-    public float RockfallWallLandingOffset => _rockfallWallLandingOffset;
     public float RockfallPlayerScatterRadius => _rockfallPlayerScatterRadius;
     public float MinRockfallSpacing => _minRockfallSpacing;
 
@@ -215,11 +211,6 @@ public sealed class CollapseHazardConfig : ScriptableObject
             error = "RockfallWallSourceWeight must be within [0, 1].";
             return false;
         }
-        if (!IsFinite(_rockfallWallLandingOffset) || _rockfallWallLandingOffset < 0f)
-        {
-            error = "RockfallWallLandingOffset must be >= 0.";
-            return false;
-        }
         if (!IsFinite(_rockfallPlayerScatterRadius) || _rockfallPlayerScatterRadius < 0f)
         {
             error = "RockfallPlayerScatterRadius must be >= 0.";
@@ -260,7 +251,6 @@ public sealed class CollapseHazardConfig : ScriptableObject
         DamageType rockfallDamageType = DamageType.Physical,
         float rockfallImpactLingerSeconds = 0.3f,
         float rockfallWallSourceWeight = 0.5f,
-        float rockfallWallLandingOffset = 1.0f,
         float rockfallPlayerScatterRadius = 4.0f,
         float minRockfallSpacing = 0f)
     {
@@ -287,7 +277,6 @@ public sealed class CollapseHazardConfig : ScriptableObject
         _rockfallDamageType = rockfallDamageType;
         _rockfallImpactLingerSeconds = rockfallImpactLingerSeconds;
         _rockfallWallSourceWeight = rockfallWallSourceWeight;
-        _rockfallWallLandingOffset = rockfallWallLandingOffset;
         _rockfallPlayerScatterRadius = rockfallPlayerScatterRadius;
         _minRockfallSpacing = minRockfallSpacing;
     }
@@ -314,7 +303,6 @@ public sealed class CollapseHazardConfig : ScriptableObject
         _rockfallDamage = Mathf.Max(0f, _rockfallDamage);
         _rockfallImpactLingerSeconds = Mathf.Max(0.05f, _rockfallImpactLingerSeconds);
         _rockfallWallSourceWeight = Mathf.Clamp01(_rockfallWallSourceWeight);
-        _rockfallWallLandingOffset = Mathf.Max(0f, _rockfallWallLandingOffset);
         _rockfallPlayerScatterRadius = Mathf.Max(0f, _rockfallPlayerScatterRadius);
         _minRockfallSpacing = Mathf.Max(0f, _minRockfallSpacing);
     }

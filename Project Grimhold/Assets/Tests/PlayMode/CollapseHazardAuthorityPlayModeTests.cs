@@ -18,13 +18,15 @@ namespace Tests.PlayMode.DungeonPressure
     ///             environmental knockback protection window, Doc 19 indirect causal attribution, no colliders.
     /// - TASK-336: Global rupture wave warning preceding local telegraph, zero direct wave damage, occupied ignored.
     /// - TASK-339: Absolute closure cancels telegraphs and lets in-flight eruptions finish once then stay Disabled.
-    /// - TASK-338: Collapse-only harmful rockfalls: warning before a single damage-only impact, no colliders,
-    ///             causal attribution, and cancellation of pending warnings on absolute closure.
+    /// - TASK-338: Collapse-only harmful rockfalls: wall rockfalls land on the floor row in front of the wall, no
+    ///             Sanctuary landings, one damage request per target, damage-only, no colliders, causal attribution,
+    ///             Downed then definitive defeat, closure-tick and Host Migration determinism, and no waves after closure.
     /// </summary>
     public sealed class CollapseHazardAuthorityPlayModeTests
     {
         private const string PlayerPrefabGuid = "fea3a7b256f965a4eb9b965832939741";
         private const string GreenSlimePrefabGuid = "5deca87613df0fa409d98702aec643d4";
+        private const string ParticipantPrefabGuid = "c39d451563bae6e43934008a0dadc6d6";
         private const string MatchControllerPrefabPath = "Assets/Prefabs/NetworkMatchController.prefab";
         private const float RockfallTestTimeoutSeconds = 10f;
 
@@ -32,6 +34,9 @@ namespace Tests.PlayMode.DungeonPressure
         private CollapseHazardDirector _director;
         private DungeonPressureController _pressure;
         private CollapseHazardConfig _hazardConfig;
+        private CollapseRiftConfig _riftConfig;
+        private RecordingDamageResolver _recorder;
+        private readonly List<GameObject> _scratchObjects = new();
 
         private static int CharacterMask => LayerMask.GetMask("Character");
 
@@ -50,6 +55,23 @@ namespace Tests.PlayMode.DungeonPressure
                 Object.Destroy(_hazardConfig);
                 _hazardConfig = null;
             }
+
+            if (_riftConfig != null)
+            {
+                Object.Destroy(_riftConfig);
+                _riftConfig = null;
+            }
+
+            _recorder = null;
+            foreach (GameObject scratch in _scratchObjects)
+            {
+                if (scratch != null)
+                {
+                    Object.Destroy(scratch);
+                }
+            }
+
+            _scratchObjects.Clear();
         }
 
         [UnityTest]
@@ -299,15 +321,16 @@ namespace Tests.PlayMode.DungeonPressure
         [UnityTest]
         public IEnumerator Task338_CollapseWave_SpawnsWarningThenSingleDamageOnlyImpact_ThenDisappearsWithoutColliders()
         {
-            var anchor = new Vector2(70f, 0f);
-            yield return BeginRockfallMatch(WallAnchor(anchor), rockfallDamage: 20f);
+            var face = WallFace.At(70, 1);
+            yield return BeginWallFaceMatch(face, rockfallDamage: 20f);
 
-            var playerObj = SpawnPrefab(PlayerPrefabGuid, new Vector3(anchor.x, anchor.y, 0f));
+            var playerObj = SpawnPrefab(PlayerPrefabGuid, new Vector3(face.Landing.x, face.Landing.y, 0f));
             var player = playerObj.GetComponent<PlayerCharacter>();
             var playerMove = playerObj.GetComponent<PlayerMovementNetworkController>();
             Physics2D.SyncTransforms();
             float startHp = player.Health;
             int startKnockbackSequence = playerMove.KnockbackSequence;
+            ObjectSnapshot before = ObjectSnapshot.Capture();
 
             yield return AdvanceToPhase(DungeonPressurePhase.Collapse);
 
@@ -315,12 +338,14 @@ namespace Tests.PlayMode.DungeonPressure
             int slot = FindRockfallSlot(CollapseRockfallStage.Warning);
             Assert.That(_director.TryGetRockfallState(slot, out CollapseRockfallNetState warning), Is.True);
             Assert.That(warning.Source, Is.EqualTo(CollapseRockfallSource.Wall));
-            Assert.That(warning.Position, Is.EqualTo(anchor));
+            Assert.That(warning.Position, Is.EqualTo(face.Landing));
             Assert.That(warning.Sequence, Is.EqualTo(1));
             Assert.That(_director.RockfallSequence, Is.EqualTo(1));
             Assert.That(player.Health, Is.EqualTo(startHp), "Damage must never land before the warning ends.");
+            before.AssertUnchanged("during the warning");
 
             yield return WaitUntil(() => _director.TryGetRockfallState(slot, out var s) && s.Stage == CollapseRockfallStage.Impact, RockfallTestTimeoutSeconds);
+            before.AssertUnchanged("during the impact");
             yield return WaitTicks(3);
             Assert.That(player.Health, Is.LessThan(startHp), "The rockfall must damage the player inside its radius.");
             float hpAfterImpact = player.Health;
@@ -330,19 +355,35 @@ namespace Tests.PlayMode.DungeonPressure
 
             Assert.That(player.Health, Is.EqualTo(hpAfterImpact).Within(0.01f), "Damage resolves once per rockfall.");
             Assert.That(playerMove.KnockbackSequence, Is.EqualTo(startKnockbackSequence), "Rockfalls are damage-only (no knockback).");
-            Assert.That(_director.GetComponentInChildren<Collider2D>(true), Is.Null, "Rockfalls must leave no colliders or obstacles.");
+            before.AssertUnchanged("after the rockfall disappeared");
+        }
+
+        [UnityTest]
+        public IEnumerator Task338_WallRockfall_LandsOnTheWalkableFloorRowInFrontOfTheWall_NotInsideTheWall()
+        {
+            // Real placement service output on a wall-over-floor grid: the anchor sits half a sprite above the floor/wall seam.
+            var face = WallFace.At(300, 1);
+            yield return BeginWallFaceMatch(face, rockfallDamage: 20f);
+            Assert.That(face.Placement.WorldPosition.y, Is.EqualTo(face.Seam.y + 1.5f).Within(1e-4f), "Fixture sanity: anchor is seam + sprite half height.");
+
+            yield return AdvanceToPhase(DungeonPressurePhase.Collapse);
+            yield return WaitUntil(() => FindRockfallSlot(CollapseRockfallStage.Warning) >= 0, RockfallTestTimeoutSeconds);
+            Assert.That(_director.TryGetRockfallState(FindRockfallSlot(CollapseRockfallStage.Warning), out CollapseRockfallNetState warning), Is.True);
+
+            var cell = new Vector2Int(Mathf.FloorToInt(warning.Position.x), Mathf.FloorToInt(warning.Position.y));
+            Assert.That(face.Grid.HasFloorTile(cell), Is.True, "The impact centre must be on walkable floor.");
+            Assert.That(face.Grid.HasWallTile(cell), Is.False, "The impact centre must not be inside a wall row.");
+            Assert.That(warning.Position.y, Is.LessThan(face.Seam.y), "The impact centre is in front of the wall seam.");
+            Assert.That(warning.Position, Is.EqualTo(face.Landing));
         }
 
         [UnityTest]
         public IEnumerator Task338_CriticalPressureWave_SpawnsNoRockfalls()
         {
-            var anchor = new Vector2(80f, 0f);
-            yield return BeginRockfallMatch(
-                WallAnchor(anchor),
-                rockfallDamage: 20f,
-                criticalWaveRange: new Vector2(2.2f, 2.4f));
+            var face = WallFace.At(80, 1);
+            yield return BeginWallFaceMatch(face, rockfallDamage: 20f, criticalWaveRange: new Vector2(2.2f, 2.4f));
 
-            var player = SpawnPrefab(PlayerPrefabGuid, new Vector3(anchor.x, anchor.y, 0f)).GetComponent<PlayerCharacter>();
+            var player = SpawnPrefab(PlayerPrefabGuid, new Vector3(face.Landing.x, face.Landing.y, 0f)).GetComponent<PlayerCharacter>();
             Physics2D.SyncTransforms();
             float startHp = player.Health;
 
@@ -357,40 +398,101 @@ namespace Tests.PlayMode.DungeonPressure
         }
 
         [UnityTest]
-        public IEnumerator Task338_Impact_DamagesEnemyInsideOnce_AndIgnoresPlayerOutsideRadius()
+        public IEnumerator Task338_Impact_DamagesTargetJustInsideTheRadius_AndNeverRequestsDamageForOneJustOutside()
         {
-            var anchor = new Vector2(90f, 0f);
-            yield return BeginRockfallMatch(WallAnchor(anchor), rockfallDamage: 20f, rockfallRadius: 1.25f);
+            var face = WallFace.At(90, 1);
+            const float radius = 1.25f;
+            yield return BeginWallFaceMatch(face, rockfallDamage: 20f, rockfallRadius: radius, recordDamage: true);
 
-            var enemy = SpawnPrefab(GreenSlimePrefabGuid, new Vector3(anchor.x, anchor.y, 0f)).GetComponent<EnemyCharacter>();
-            var outsidePlayer = SpawnPrefab(PlayerPrefabGuid, new Vector3(anchor.x + 4f, anchor.y, 0f)).GetComponent<PlayerCharacter>();
-            Physics2D.SyncTransforms();
-            float enemyStartHp = enemy.Health;
+            var insidePlayer = SpawnPrefab(PlayerPrefabGuid, new Vector3(face.Landing.x, face.Landing.y, 0f)).GetComponent<PlayerCharacter>();
+            var outsidePlayer = SpawnPrefab(PlayerPrefabGuid, new Vector3(face.Landing.x, face.Landing.y, 0f)).GetComponent<PlayerCharacter>();
+            // The overlap tests colliders, not transforms: place each collider's closest point a hair inside / outside the radius.
+            PlaceColliderAtDistance(insidePlayer, face.Landing, Vector2.right, radius - 0.05f);
+            PlaceColliderAtDistance(outsidePlayer, face.Landing, Vector2.left, radius + 0.05f);
+            float insideStartHp = insidePlayer.Health;
             float outsideStartHp = outsidePlayer.Health;
 
             yield return AdvanceToPhase(DungeonPressurePhase.Collapse);
-
             yield return WaitUntil(() => FindRockfallSlot(CollapseRockfallStage.Impact) >= 0, RockfallTestTimeoutSeconds);
             int slot = FindRockfallSlot(CollapseRockfallStage.Impact);
             yield return WaitTicks(3);
-            Assert.That(enemy.Health, Is.LessThan(enemyStartHp), "PvE targets inside the radius take rockfall damage.");
-            float enemyHpAfterImpact = enemy.Health;
+
+            Assert.That(ColliderDistanceTo(insidePlayer, face.Landing), Is.LessThan(radius), "Fixture sanity: inside target stayed inside.");
+            Assert.That(ColliderDistanceTo(outsidePlayer, face.Landing), Is.GreaterThan(radius), "Fixture sanity: outside target stayed outside.");
+            Assert.That(insidePlayer.Health, Is.LessThan(insideStartHp), "A target just inside the radius takes the impact.");
+            EntityId hazardId = CollapseHazardIdUtility.ForRockfall(_director.Object.Id.Raw, slot);
+            Assert.That(_recorder.Count(insidePlayer.Id, hazardId), Is.EqualTo(1));
+            Assert.That(_recorder.Count(outsidePlayer.Id, hazardId), Is.EqualTo(0), "No damage request may name a target just outside the radius.");
+            Assert.That(outsidePlayer.Health, Is.EqualTo(outsideStartHp));
+        }
+
+        [UnityTest]
+        public IEnumerator Task338_Impact_RequestsDamageOncePerTarget_EvenForATargetWithSeveralDamageCollidersInRange()
+        {
+            var face = WallFace.At(140, 1);
+            yield return BeginWallFaceMatch(face, rockfallDamage: 20f, recordDamage: true);
+
+            var player = SpawnPrefab(PlayerPrefabGuid, new Vector3(face.Landing.x + 0.3f, face.Landing.y, 0f)).GetComponent<PlayerCharacter>();
+            var registry = _runner.GetComponent<EntityRegistry>();
+
+            // A target whose body is made of three overlapping damage colliders, all mapped to one entity.
+            var multiObject = new GameObject("MultiColliderTarget");
+            _scratchObjects.Add(multiObject);
+            multiObject.layer = LayerMask.NameToLayer("Character");
+            multiObject.transform.position = new Vector3(face.Landing.x - 0.3f, face.Landing.y, 0f);
+            var multi = multiObject.AddComponent<MultiColliderDamageable>();
+            multi.Id = new EntityId(987654);
+            var colliders = new List<Collider2D>();
+            for (int i = 0; i < 3; i++)
+            {
+                var col = multiObject.AddComponent<CircleCollider2D>();
+                col.radius = 0.3f;
+                col.offset = new Vector2(0.1f * i, 0f);
+                colliders.Add(col);
+            }
+            Assert.That(registry.TryRegister(multi.Id, multi, colliders), Is.True);
+            Physics2D.SyncTransforms();
+
+            // Precondition: the overlap really returns several damage colliders of that one entity, so deduplication is exercised.
+            var hits = new List<Collider2D>();
+            var filter = new ContactFilter2D { useLayerMask = true, useTriggers = true };
+            filter.SetLayerMask(CharacterMask);
+            Physics2D.OverlapCircle(face.Landing, 1.25f, filter, hits);
+            int multiHits = 0;
+            foreach (Collider2D hit in hits)
+            {
+                if (registry.TryGetEntityId(hit, out EntityId hitId) && hitId == multi.Id && registry.IsDamageCollider(hitId, hit))
+                {
+                    multiHits++;
+                }
+            }
+            Assert.That(multiHits, Is.EqualTo(3), "Fixture: the overlap must return every damage collider of the multi-collider target.");
+
+            yield return AdvanceToPhase(DungeonPressurePhase.Collapse);
+            yield return WaitUntil(() => FindRockfallSlot(CollapseRockfallStage.Impact) >= 0, RockfallTestTimeoutSeconds);
+            int slot = FindRockfallSlot(CollapseRockfallStage.Impact);
+            yield return WaitTicks(3);
+            EntityId hazardId = CollapseHazardIdUtility.ForRockfall(_director.Object.Id.Raw, slot);
+
+            Assert.That(_recorder.Count(multi.Id, hazardId), Is.EqualTo(1), "Several colliders of one target still mean one damage request.");
+            Assert.That(multi.ApplyDamageCalls, Is.EqualTo(1));
+            Assert.That(_recorder.Count(player.Id, hazardId), Is.EqualTo(1));
 
             yield return WaitUntil(() => _director.TryGetRockfallState(slot, out var s) && s.Stage == CollapseRockfallStage.Inactive, RockfallTestTimeoutSeconds);
             yield return WaitTicks(5);
-
-            Assert.That(enemy.Health, Is.EqualTo(enemyHpAfterImpact).Within(0.01f), "Damage resolves once per target.");
-            Assert.That(outsidePlayer.Health, Is.EqualTo(outsideStartHp), "A player outside the radius must not be damaged.");
+            Assert.That(_recorder.Count(multi.Id, hazardId), Is.EqualTo(1), "The impact never resolves again while it lingers or disappears.");
+            Assert.That(multi.ApplyDamageCalls, Is.EqualTo(1));
+            Assert.That(_recorder.Count(player.Id, hazardId), Is.EqualTo(1));
         }
 
         [UnityTest]
         public IEnumerator Task338_PlayerKnockedIntoRockfallDuringWarning_ResolvesIndirectCausalAttribution()
         {
-            var anchor = new Vector2(100f, 0f);
-            yield return BeginRockfallMatch(WallAnchor(anchor), rockfallDamage: 500f, rockfallRadius: 2.5f);
+            var face = WallFace.At(100, 1);
+            yield return BeginWallFaceMatch(face, rockfallDamage: 500f, rockfallRadius: 2.5f);
 
-            var pusher = SpawnPrefab(PlayerPrefabGuid, new Vector3(anchor.x - 8f, 0f, 0f)).GetComponent<PlayerCharacter>();
-            var victimObj = SpawnPrefab(PlayerPrefabGuid, new Vector3(anchor.x - 3.5f, 0f, 0f));
+            var pusher = SpawnPrefab(PlayerPrefabGuid, new Vector3(face.Landing.x - 8f, 0f, 0f)).GetComponent<PlayerCharacter>();
+            var victimObj = SpawnPrefab(PlayerPrefabGuid, new Vector3(face.Landing.x - 3.5f, 0f, 0f));
             var victim = victimObj.GetComponent<PlayerCharacter>();
             var victimMove = victimObj.GetComponent<PlayerMovementNetworkController>();
             Physics2D.SyncTransforms();
@@ -401,7 +503,7 @@ namespace Tests.PlayMode.DungeonPressure
 
             Assert.That(victimMove.TryApplyKnockback(Vector2.right, 35f, true), Is.EqualTo(KnockbackDecision.Started));
             victim.HazardExposureCausality.RecordAcceptedKnockback(pusher.Id);
-            victim.transform.position = new Vector3(anchor.x, anchor.y, 0f);
+            victim.transform.position = new Vector3(face.Landing.x, face.Landing.y, 0f);
             Physics2D.SyncTransforms();
 
             // Causality needs presence within the 1-tick grace while the knockback still sustains exposure,
@@ -417,11 +519,12 @@ namespace Tests.PlayMode.DungeonPressure
         [UnityTest]
         public IEnumerator Task338_LethalRockfall_DownsThePlayerThroughTheNormalPipeline_AndTheImpactResolvesOnlyOnce()
         {
-            var anchor = new Vector2(130f, 0f);
+            var face = WallFace.At(130, 1);
             // Far above any player health: the lethal hit must be intercepted into Downed by the regular damage pipeline.
-            yield return BeginRockfallMatch(WallAnchor(anchor), rockfallDamage: 10000f);
+            // Waves are far apart so a single rockfall is in play.
+            yield return BeginWallFaceMatch(face, rockfallDamage: 10000f);
 
-            var playerObj = SpawnPrefab(PlayerPrefabGuid, new Vector3(anchor.x, anchor.y, 0f));
+            var playerObj = SpawnPrefab(PlayerPrefabGuid, new Vector3(face.Landing.x, face.Landing.y, 0f));
             var player = playerObj.GetComponent<PlayerCharacter>();
             var downed = playerObj.GetComponent<PlayerDownedStateNetworkController>();
             Assert.That(downed, Is.Not.Null, "The player prefab must compose the Downed state controller.");
@@ -447,19 +550,46 @@ namespace Tests.PlayMode.DungeonPressure
         }
 
         [UnityTest]
+        public IEnumerator Task338_SecondLethalRockfall_ConfirmsDefinitiveDefeatOfTheDownedPlayer_AttributedToTheEnvironment()
+        {
+            var face = WallFace.At(150, 1);
+            yield return BeginWallFaceMatch(face, rockfallDamage: 10000f, recordDamage: true);
+
+            var playerObj = SpawnPrefab(PlayerPrefabGuid, new Vector3(face.Landing.x, face.Landing.y, 0f));
+            var player = playerObj.GetComponent<PlayerCharacter>();
+            var downed = playerObj.GetComponent<PlayerDownedStateNetworkController>();
+            Physics2D.SyncTransforms();
+
+            yield return AdvanceToPhase(DungeonPressurePhase.Collapse);
+            yield return WaitUntil(() => player.IsDowned, RockfallTestTimeoutSeconds);
+            Assert.That(downed.DownedCycle, Is.EqualTo(1));
+            Assert.That(downed.DefeatedCycle, Is.EqualTo(0));
+            int sequenceWhenDowned = _director.RockfallSequence;
+
+            // The next wave drops a second rockfall on the same spot: a Downed player still receives damage.
+            yield return WaitUntil(() => _director.RockfallSequence > sequenceWhenDowned, RockfallTestTimeoutSeconds);
+            yield return WaitUntil(() => downed.DefeatedCycle == 1, RockfallTestTimeoutSeconds);
+
+            Assert.That(downed.DefeatedCycle, Is.EqualTo(1), "The second rockfall depletes the Downed reserve: definitive defeat.");
+            Assert.That(player.IsDowned, Is.False);
+            Assert.That(player.IsAlive, Is.False, "Definitive defeat by rockfall leaves the character not alive.");
+            Assert.That(downed.DefeatCauserEntityId, Is.EqualTo(0), "Environmental damage has no attacker (Doc 20 section 10).");
+            Assert.That(_recorder.CountForTarget(player.Id), Is.EqualTo(2), "One damage request per rockfall: down, then defeat.");
+        }
+
+        [UnityTest]
         public IEnumerator Task338_AbsoluteClosureDuringWarning_CancelsRockfallWithoutDamage()
         {
-            var anchor = new Vector2(110f, 0f);
-            yield return BeginRockfallMatch(WallAnchor(anchor), rockfallDamage: 20f);
+            var face = WallFace.At(110, 1);
+            yield return BeginWallFaceMatch(face, rockfallDamage: 20f);
 
-            var player = SpawnPrefab(PlayerPrefabGuid, new Vector3(anchor.x, anchor.y, 0f)).GetComponent<PlayerCharacter>();
+            var player = SpawnPrefab(PlayerPrefabGuid, new Vector3(face.Landing.x, face.Landing.y, 0f)).GetComponent<PlayerCharacter>();
             Physics2D.SyncTransforms();
             float startHp = player.Health;
 
             yield return AdvanceToPhase(DungeonPressurePhase.Collapse);
             yield return WaitUntil(() => FindRockfallSlot(CollapseRockfallStage.Warning) >= 0, RockfallTestTimeoutSeconds);
             int slot = FindRockfallSlot(CollapseRockfallStage.Warning);
-            int sequenceAtClosure = _director.RockfallSequence;
 
             _director.HandleAbsoluteClosure();
 
@@ -470,7 +600,120 @@ namespace Tests.PlayMode.DungeonPressure
 
             Assert.That(player.Health, Is.EqualTo(startHp), "A cancelled rockfall must never deal damage.");
             Assert.That(FindRockfallSlot(CollapseRockfallStage.Impact), Is.LessThan(0));
-            Assert.That(_director.RockfallSequence, Is.EqualTo(sequenceAtClosure), "No new rockfalls after closure.");
+        }
+
+        [UnityTest]
+        public IEnumerator Task338_RealControllerClosure_StartsNoNewWavesOrRockfalls_EvenAfterSeveralWaveIntervals()
+        {
+            var face = WallFace.At(160, 1);
+            yield return BeginWallFaceMatch(face, rockfallDamage: 5f, collapseWaveRange: new Vector2(0.5f, 0.6f));
+
+            var player = SpawnPrefab(PlayerPrefabGuid, new Vector3(face.Landing.x, face.Landing.y, 0f)).GetComponent<PlayerCharacter>();
+            Physics2D.SyncTransforms();
+
+            yield return AdvanceToPhase(DungeonPressurePhase.Collapse);
+            yield return WaitUntil(() => _director.RockfallSequence >= 1, RockfallTestTimeoutSeconds);
+
+            // Let the real clock reach the absolute closure (DungeonPressureController -> HandleAbsoluteClosure).
+            _pressure.CollapseRemainingTicks = 4;
+            yield return WaitUntil(() => _director.IsClosed, RockfallTestTimeoutSeconds);
+            Assert.That(_pressure.State, Is.EqualTo(DungeonPressureState.Stopped));
+            yield return WaitTicks(2);
+            int waveAtClosure = _director.WaveSequence;
+            int rockfallAtClosure = _director.RockfallSequence;
+
+            // Several collapse wave intervals (0.5-0.6 s each) plus the global warning: any surviving scheduler would start a wave.
+            int ticksForSeveralWaves = Mathf.CeilToInt(3f / _runner.DeltaTime);
+            yield return WaitTicks(ticksForSeveralWaves);
+
+            Assert.That(_director.WaveSequence, Is.EqualTo(waveAtClosure), "No new wave may start after closure.");
+            Assert.That(_director.RockfallSequence, Is.EqualTo(rockfallAtClosure), "No new rockfall may start after closure.");
+            Assert.That((bool)_director.WaveWarningActive, Is.False);
+            Assert.That(FindRockfallSlot(CollapseRockfallStage.Warning), Is.LessThan(0));
+            Assert.That(FindRockfallSlot(CollapseRockfallStage.Impact), Is.LessThan(0), "Landed impacts only finish their linger.");
+        }
+
+        [UnityTest]
+        public IEnumerator Task338_RockfallDueOnTheClosureTick_IsCancelledBeforeAnyDamage_WhateverTheNetworkBehaviourOrder()
+        {
+            var face = WallFace.At(170, 1);
+            yield return BeginWallFaceMatch(face, rockfallDamage: 20f, rockfallWarningSeconds: 1.0f, recordDamage: true);
+
+            var player = SpawnPrefab(PlayerPrefabGuid, new Vector3(face.Landing.x, face.Landing.y, 0f)).GetComponent<PlayerCharacter>();
+            Physics2D.SyncTransforms();
+            float startHp = player.Health;
+
+            yield return AdvanceToPhase(DungeonPressurePhase.Collapse);
+            yield return WaitUntil(() => FindRockfallSlot(CollapseRockfallStage.Warning) >= 0, RockfallTestTimeoutSeconds);
+            int slot = FindRockfallSlot(CollapseRockfallStage.Warning);
+            Assert.That(_director.TryGetRockfallState(slot, out CollapseRockfallNetState warning), Is.True);
+
+            // Make the real clock hit zero on exactly the tick the rockfall would impact: DungeonPressureController closes
+            // (HandleAbsoluteClosure) while CollapseHazardDirector steps the same tick.
+            int remaining = warning.ImpactTick - _runner.Tick.Raw;
+            Assert.That(remaining, Is.GreaterThan(6), "Fixture: enough ticks left to align the closure.");
+            _pressure.CollapseRemainingTicks = remaining;
+
+            yield return WaitUntil(() => _director.IsClosed, RockfallTestTimeoutSeconds);
+            Assert.That(_director.WaveWarningEndTick, Is.EqualTo(warning.ImpactTick),
+                "Fixture sanity: the closure happened on the rockfall's impact tick.");
+            yield return WaitTicks(20);
+
+            EntityId hazardId = CollapseHazardIdUtility.ForRockfall(_director.Object.Id.Raw, slot);
+            Assert.That(_recorder.Count(player.Id, hazardId), Is.EqualTo(0), "A rockfall due on the closure tick never damages.");
+            Assert.That(player.Health, Is.EqualTo(startHp));
+            Assert.That(FindRockfallSlot(CollapseRockfallStage.Impact), Is.LessThan(0));
+            Assert.That(FindRockfallSlot(CollapseRockfallStage.Warning), Is.LessThan(0));
+        }
+
+        [UnityTest]
+        public IEnumerator Task338_WarningOverdueAfterHostMigrationRecovery_RestartsItsFullWarning_BeforeAnyImpact()
+        {
+            var face = WallFace.At(180, 1);
+            yield return BeginWallFaceMatch(face, rockfallDamage: 20f, rockfallWarningSeconds: 1.0f, recordDamage: true);
+
+            var player = SpawnPrefab(PlayerPrefabGuid, new Vector3(face.Landing.x, face.Landing.y, 0f)).GetComponent<PlayerCharacter>();
+            Physics2D.SyncTransforms();
+            float startHp = player.Health;
+
+            yield return AdvanceToPhase(DungeonPressurePhase.Collapse);
+            yield return WaitUntil(() => FindRockfallSlot(CollapseRockfallStage.Warning) >= 0, RockfallTestTimeoutSeconds);
+            int slot = FindRockfallSlot(CollapseRockfallStage.Warning);
+            Assert.That(_director.TryGetRockfallState(slot, out CollapseRockfallNetState warning), Is.True);
+            int warningTicks = warning.ImpactTick - warning.StartTick;
+
+            // A Host Migration recovery window opens: the authority simulates nothing while Fusion ticks keep passing.
+            var spawnManager = _runner.GetComponent<NetworkSpawnManager>();
+            spawnManager.Test_SetHostMigrationRecoveryState(NetworkSpawnManager.HostMigrationRecoveryWindowState.Open);
+            yield return WaitUntil(() => _runner.Tick.Raw > warning.ImpactTick + 5, RockfallTestTimeoutSeconds);
+            Assert.That(_director.TryGetRockfallState(slot, out CollapseRockfallNetState frozen), Is.True);
+            Assert.That(frozen.Stage, Is.EqualTo(CollapseRockfallStage.Warning), "Nothing steps during recovery; the restored state is intact.");
+            Assert.That(frozen.ImpactTick, Is.EqualTo(warning.ImpactTick));
+            Assert.That(player.Health, Is.EqualTo(startHp));
+
+            int resumeTick = _runner.Tick.Raw;
+            spawnManager.Test_SetHostMigrationRecoveryState(NetworkSpawnManager.HostMigrationRecoveryWindowState.Inactive);
+
+            int impactSeenAtTick = -1;
+            float deadline = Time.realtimeSinceStartup + RockfallTestTimeoutSeconds;
+            while (impactSeenAtTick < 0)
+            {
+                Assert.That(Time.realtimeSinceStartup, Is.LessThan(deadline), "The rockfall never landed after recovery.");
+                if (_director.TryGetRockfallState(slot, out CollapseRockfallNetState current) && current.Stage == CollapseRockfallStage.Impact)
+                {
+                    impactSeenAtTick = _runner.Tick.Raw;
+                }
+                else
+                {
+                    yield return null;
+                }
+            }
+
+            Assert.That(impactSeenAtTick - resumeTick, Is.GreaterThanOrEqualTo(warningTicks - 3),
+                "After recovery the impact lands only once the full warning has been shown again.");
+            yield return WaitTicks(3);
+            EntityId hazardId = CollapseHazardIdUtility.ForRockfall(_director.Object.Id.Raw, slot);
+            Assert.That(_recorder.Count(player.Id, hazardId), Is.EqualTo(1));
         }
 
         [UnityTest]
@@ -504,6 +747,133 @@ namespace Tests.PlayMode.DungeonPressure
             Assert.That(player.Health, Is.LessThan(startHp));
         }
 
+        [UnityTest]
+        public IEnumerator Task338_PlayerSourcedRockfall_NeverLandsInsideAnExtractionSanctuaryExclusionRadius()
+        {
+            var floorCell = new Vector2Int(222, 2);
+            var cellCenter = new Vector2(222.5f, 2.5f);
+            var playerSource = new FakeRockfallPlayerSource();
+            playerSource.Players.Add(new CollapseRockfallPlayer(42, cellCenter));
+            // Same source the floor rifts exclude (Extraction Sanctuary centers) and the same radius (CollapseRiftConfig, default 4.5).
+            var sanctuary = new[] { new Vector2(224f, 3f) };
+
+            yield return BeginRockfallMatch(
+                customWallPlacements: Array.Empty<CollapseRiftPlacement>(),
+                rockfallDamage: 20f,
+                rockfallWallSourceWeight: 0f,
+                customGrid: new SingleFloorCellGrid(floorCell),
+                rockfallPlayerSource: playerSource,
+                sanctuaryExclusionCenters: sanctuary,
+                useDefaultRiftConfig: true);
+
+            var player = SpawnPrefab(PlayerPrefabGuid, new Vector3(cellCenter.x, cellCenter.y, 0f)).GetComponent<PlayerCharacter>();
+            Physics2D.SyncTransforms();
+            float startHp = player.Health;
+
+            yield return AdvanceToPhase(DungeonPressurePhase.Collapse);
+            yield return WaitUntil(() => _director.WaveSequence >= 1 && !_director.WaveWarningActive, RockfallTestTimeoutSeconds);
+            yield return WaitTicks(Mathf.CeilToInt(1.5f / _runner.DeltaTime));
+
+            Assert.That(_director.RockfallSequence, Is.EqualTo(0), "The only walkable cell near the player is inside the Sanctuary exclusion radius.");
+            Assert.That(FindRockfallSlot(CollapseRockfallStage.Warning), Is.LessThan(0));
+            Assert.That(FindRockfallSlot(CollapseRockfallStage.Impact), Is.LessThan(0));
+            Assert.That(player.Health, Is.EqualTo(startHp));
+        }
+
+        [UnityTest]
+        public IEnumerator Task338_PlayerSourcedRockfall_OutsideTheSanctuaryExclusionRadius_StillLands()
+        {
+            var floorCell = new Vector2Int(232, 2);
+            var cellCenter = new Vector2(232.5f, 2.5f);
+            var playerSource = new FakeRockfallPlayerSource();
+            playerSource.Players.Add(new CollapseRockfallPlayer(42, cellCenter));
+            var distantSanctuary = new[] { new Vector2(232.5f + 6f, 2.5f) };
+
+            yield return BeginRockfallMatch(
+                customWallPlacements: Array.Empty<CollapseRiftPlacement>(),
+                rockfallDamage: 20f,
+                rockfallWallSourceWeight: 0f,
+                customGrid: new SingleFloorCellGrid(floorCell),
+                rockfallPlayerSource: playerSource,
+                sanctuaryExclusionCenters: distantSanctuary,
+                useDefaultRiftConfig: true);
+
+            yield return AdvanceToPhase(DungeonPressurePhase.Collapse);
+            yield return WaitUntil(() => FindRockfallSlot(CollapseRockfallStage.Warning) >= 0, RockfallTestTimeoutSeconds);
+            int slot = FindRockfallSlot(CollapseRockfallStage.Warning);
+            Assert.That(_director.TryGetRockfallState(slot, out CollapseRockfallNetState state), Is.True);
+            Assert.That(state.Position, Is.EqualTo(cellCenter));
+        }
+
+        [UnityTest]
+        public IEnumerator Task338_ProductionPlayerSource_ReportsTheRaidingAvatar_AndDrivesPlayerSourcedRockfalls()
+        {
+            var floorCell = new Vector2Int(242, 2);
+            var cellCenter = new Vector2(242.5f, 2.5f);
+
+            // No injected source: the director builds RaidAvatarCollapseRockfallPlayerSource over the runner at wave time.
+            yield return BeginRockfallMatch(
+                customWallPlacements: Array.Empty<CollapseRiftPlacement>(),
+                rockfallDamage: 20f,
+                rockfallWallSourceWeight: 0f,
+                customGrid: new SingleFloorCellGrid(floorCell),
+                rockfallPlayerSource: null);
+
+            Assert.That(CharacterAttributeState.TryCreate(20, 20, 20, 20, 20, 20, 0, out var attributes), Is.True);
+            RaidParticipantId.TryCreate(1, out var participantId);
+            var participantPrefab = AssetDatabase.LoadAssetAtPath<NetworkObject>(AssetDatabase.GUIDToAssetPath(ParticipantPrefabGuid));
+            Assert.That(participantPrefab, Is.Not.Null);
+            NetworkObject participantObj = _runner.Spawn(participantPrefab,
+                onBeforeSpawned: (_, instance) => instance.GetComponent<NetworkRaidParticipant>().Initialize(
+                    "rockfall-source", participantId, attributes, ExperienceCurve.InitialLevel, 0, "rockfall-source-test"));
+            var participant = participantObj.GetComponent<NetworkRaidParticipant>();
+            _runner.SetPlayerObject(_runner.LocalPlayer, participantObj);
+
+            string playerPath = AssetDatabase.GUIDToAssetPath(PlayerPrefabGuid);
+            var playerPrefab = AssetDatabase.LoadAssetAtPath<NetworkObject>(playerPath);
+            NetworkObject avatarObj = _runner.Spawn(playerPrefab, new Vector3(cellCenter.x, cellCenter.y, 0f), Quaternion.identity,
+                _runner.LocalPlayer, onBeforeSpawned: (_, instance) => instance.GetComponent<RaidAvatarParticipantLink>().Initialize(participantObj));
+            Assert.That(participant.TrySetCurrentAvatar(avatarObj), Is.True);
+            var avatar = avatarObj.GetComponent<PlayerCharacter>();
+            Physics2D.SyncTransforms();
+            Assert.That(participant.State, Is.EqualTo(RaidParticipantState.Raiding));
+
+            var source = new RaidAvatarCollapseRockfallPlayerSource(_runner);
+            var players = new List<CollapseRockfallPlayer>();
+            source.CollectPlayers(players);
+            Assert.That(players.Count, Is.EqualTo(1), "The Raiding participant's alive avatar is reported.");
+            Assert.That(players[0].EntityIdValue, Is.EqualTo(avatar.Id.Value));
+            Assert.That(players[0].Position, Is.EqualTo(cellCenter).Using(Vector2EqualityComparer.Instance));
+
+            float startHp = avatar.Health;
+            yield return AdvanceToPhase(DungeonPressurePhase.Collapse);
+            yield return WaitUntil(() => FindRockfallSlot(CollapseRockfallStage.Warning) >= 0, RockfallTestTimeoutSeconds);
+            Assert.That(_director.TryGetRockfallState(FindRockfallSlot(CollapseRockfallStage.Warning), out CollapseRockfallNetState state), Is.True);
+            Assert.That(state.Source, Is.EqualTo(CollapseRockfallSource.Player));
+            Assert.That(state.Position, Is.EqualTo(cellCenter));
+            yield return WaitUntil(() => avatar.Health < startHp, RockfallTestTimeoutSeconds);
+        }
+
+        private IEnumerator BeginWallFaceMatch(
+            WallFace face,
+            float rockfallDamage,
+            float rockfallRadius = 1.25f,
+            Vector2? criticalWaveRange = null,
+            Vector2? collapseWaveRange = null,
+            float rockfallWarningSeconds = 0.6f,
+            bool recordDamage = false)
+        {
+            yield return BeginRockfallMatch(
+                new[] { face.Placement },
+                rockfallDamage,
+                rockfallRadius,
+                criticalWaveRange: criticalWaveRange,
+                customGrid: face.Grid,
+                collapseWaveRange: collapseWaveRange,
+                rockfallWarningSeconds: rockfallWarningSeconds,
+                recordDamage: recordDamage);
+        }
+
         private IEnumerator BeginRockfallMatch(
             IReadOnlyList<CollapseRiftPlacement> customWallPlacements,
             float rockfallDamage,
@@ -511,7 +881,12 @@ namespace Tests.PlayMode.DungeonPressure
             float rockfallWallSourceWeight = 1f,
             Vector2? criticalWaveRange = null,
             ICollapseSurfaceGrid customGrid = null,
-            ICollapseRockfallPlayerPositionSource rockfallPlayerSource = null)
+            ICollapseRockfallPlayerPositionSource rockfallPlayerSource = null,
+            Vector2? collapseWaveRange = null,
+            float rockfallWarningSeconds = 0.6f,
+            bool recordDamage = false,
+            IReadOnlyList<Vector2> sanctuaryExclusionCenters = null,
+            bool useDefaultRiftConfig = false)
         {
             yield return BeginMatch(
                 Array.Empty<CollapseRiftPlacement>(),
@@ -522,23 +897,20 @@ namespace Tests.PlayMode.DungeonPressure
                 cooldownSeconds: 0.5f,
                 kbProtectionSeconds: 0f,
                 criticalWaveRange: criticalWaveRange ?? new Vector2(30f, 35f),
-                collapseWaveRange: new Vector2(2.0f, 2.1f),
+                collapseWaveRange: collapseWaveRange ?? new Vector2(2.0f, 2.1f),
                 rockfallsPerWave: 1,
-                rockfallWarningSeconds: 0.6f,
+                rockfallWarningSeconds: rockfallWarningSeconds,
                 rockfallRadius: rockfallRadius,
                 rockfallDamage: rockfallDamage,
                 rockfallImpactLingerSeconds: 0.3f,
                 rockfallWallSourceWeight: rockfallWallSourceWeight,
-                rockfallWallLandingOffset: 0f,
                 customWallPlacements: customWallPlacements,
                 customGrid: customGrid,
-                rockfallPlayerSource: rockfallPlayerSource);
+                rockfallPlayerSource: rockfallPlayerSource,
+                recordDamage: recordDamage,
+                sanctuaryExclusionCenters: sanctuaryExclusionCenters,
+                useDefaultRiftConfig: useDefaultRiftConfig);
         }
-
-        private static CollapseRiftPlacement[] WallAnchor(Vector2 position) => new[]
-        {
-            new CollapseRiftPlacement(position, Vector2Int.zero, CollapseRiftSurfaceType.Wall, CollapseRiftBatch.Stage2Initial, 0f)
-        };
 
         private int FindRockfallSlot(CollapseRockfallStage stage)
         {
@@ -553,11 +925,224 @@ namespace Tests.PlayMode.DungeonPressure
             return -1;
         }
 
+        /// <summary>
+        /// Moves a player along <paramref name="direction"/> from <paramref name="center"/> until its damage collider's closest point
+        /// to the centre is exactly <paramref name="distance"/> away (bisection: that distance grows monotonically with the offset).
+        /// </summary>
+        private void PlaceColliderAtDistance(PlayerCharacter player, Vector2 center, Vector2 direction, float distance)
+        {
+            Vector2 dir = direction.normalized;
+            float low = 0f;
+            float high = distance + 3f;
+            for (int i = 0; i < 40; i++)
+            {
+                float mid = (low + high) * 0.5f;
+                Vector2 position = center + dir * mid;
+                player.transform.position = new Vector3(position.x, position.y, 0f);
+                Physics2D.SyncTransforms();
+                if (ColliderDistanceTo(player, center) < distance)
+                {
+                    low = mid;
+                }
+                else
+                {
+                    high = mid;
+                }
+            }
+
+            Vector2 final = center + dir * high;
+            player.transform.position = new Vector3(final.x, final.y, 0f);
+            Physics2D.SyncTransforms();
+            Assert.That(ColliderDistanceTo(player, center), Is.EqualTo(distance).Within(0.005f), "Could not place the collider at the requested distance.");
+        }
+
+        /// <summary>Distance from <paramref name="center"/> to the nearest point of the player's damage colliders (the ones the overlap can hit).</summary>
+        private float ColliderDistanceTo(PlayerCharacter player, Vector2 center)
+        {
+            var registry = _runner.GetComponent<EntityRegistry>();
+            float best = float.MaxValue;
+            foreach (Collider2D col in player.GetComponentsInChildren<Collider2D>())
+            {
+                if (registry.TryGetEntityId(col, out EntityId id) && id == player.Id && registry.IsDamageCollider(id, col))
+                {
+                    best = Mathf.Min(best, (col.ClosestPoint(center) - center).magnitude);
+                }
+            }
+
+            Assert.That(best, Is.LessThan(float.MaxValue), "The player must expose a damage collider.");
+            return best;
+        }
+
+        /// <summary>Minimal damageable with an explicit identity, used to give one entity several damage colliders.</summary>
+        private sealed class MultiColliderDamageable : MonoBehaviour, IDamageable
+        {
+            public EntityId Id { get; set; }
+            public int ApplyDamageCalls { get; private set; }
+            public bool CanReceiveDamage => true;
+
+            public DamageResult ApplyDamage(in DamageRequest request)
+            {
+                ApplyDamageCalls++;
+                return new DamageResult(Id, true, request.Amount, 100f, false, DamageFailureReason.None);
+            }
+        }
+
         private sealed class FakeRockfallPlayerSource : ICollapseRockfallPlayerPositionSource
         {
             public readonly List<CollapseRockfallPlayer> Players = new();
 
             public void CollectPlayers(List<CollapseRockfallPlayer> buffer) => buffer.AddRange(Players);
+        }
+
+        private sealed class Vector2EqualityComparer : IEqualityComparer<Vector2>
+        {
+            public static readonly Vector2EqualityComparer Instance = new();
+
+            public bool Equals(Vector2 a, Vector2 b) => (a - b).sqrMagnitude < 1e-6f;
+
+            public int GetHashCode(Vector2 v) => v.GetHashCode();
+        }
+
+        /// <summary>Forwards to the real damage pipeline and records what the hazard director asked for.</summary>
+        private sealed class RecordingDamageResolver : IDamageResolver
+        {
+            private readonly Func<IDamageResolver> _resolveInner;
+            private readonly List<DamageRequest> _requests = new();
+            private IDamageResolver _inner;
+
+            public RecordingDamageResolver(Func<IDamageResolver> resolveInner) => _resolveInner = resolveInner;
+
+            public DamageResult Resolve(in DamageRequest request)
+            {
+                _requests.Add(request);
+                _inner ??= _resolveInner();
+                Assert.That(_inner, Is.Not.Null, "Recording needs the real damage pipeline.");
+                return _inner.Resolve(request);
+            }
+
+            public int Count(EntityId target, EntityId hazardId)
+            {
+                int count = 0;
+                foreach (DamageRequest request in _requests)
+                {
+                    if (request.TargetId == target && request.EnvironmentalHazardId == hazardId)
+                    {
+                        count++;
+                    }
+                }
+
+                return count;
+            }
+
+            public int CountForTarget(EntityId target)
+            {
+                int count = 0;
+                foreach (DamageRequest request in _requests)
+                {
+                    if (request.TargetId == target)
+                    {
+                        count++;
+                    }
+                }
+
+                return count;
+            }
+        }
+
+        /// <summary>Every collider (including inactive) and Network Object in the scene, to prove rockfalls add none.</summary>
+        private sealed class ObjectSnapshot
+        {
+            private readonly HashSet<Collider2D> _colliders;
+            private readonly HashSet<NetworkObject> _networkObjects;
+
+            private ObjectSnapshot(HashSet<Collider2D> colliders, HashSet<NetworkObject> networkObjects)
+            {
+                _colliders = colliders;
+                _networkObjects = networkObjects;
+            }
+
+            public static ObjectSnapshot Capture()
+            {
+                var colliders = new HashSet<Collider2D>();
+                foreach (Collider2D c in Object.FindObjectsByType<Collider2D>(FindObjectsInactive.Include))
+                {
+                    colliders.Add(c);
+                }
+
+                var networkObjects = new HashSet<NetworkObject>();
+                foreach (NetworkObject n in Object.FindObjectsByType<NetworkObject>(FindObjectsInactive.Include))
+                {
+                    networkObjects.Add(n);
+                }
+
+                return new ObjectSnapshot(colliders, networkObjects);
+            }
+
+            public void AssertUnchanged(string moment)
+            {
+                ObjectSnapshot now = Capture();
+                Assert.That(now._colliders, Is.EquivalentTo(_colliders), $"Rockfalls must add or remove no Collider2D ({moment}).");
+                Assert.That(now._networkObjects, Is.EquivalentTo(_networkObjects), $"Rockfalls must spawn no Network Object ({moment}).");
+            }
+        }
+
+        /// <summary>
+        /// One wall face built by the real <see cref="CollapseRiftPlacementService"/> on a wall-over-floor grid
+        /// (unit cells, centre = cell + 0.5): the anchor sits half a sprite above the floor/wall seam.
+        /// </summary>
+        private sealed class WallFace
+        {
+            public ICollapseSurfaceGrid Grid { get; private set; }
+            public CollapseRiftPlacement Placement { get; private set; }
+            public Vector2 Seam { get; private set; }
+            /// <summary>Centre of the floor row in front of the wall, computed from the cell size without the rules under test.</summary>
+            public Vector2 Landing { get; private set; }
+
+            public static WallFace At(int originX, int wallBaseY)
+            {
+                var grid = new WallOverFloorGrid(originX, originX + 8, wallBaseY - 4, wallBaseY - 1, wallBaseY, wallBaseY + 6);
+                var settings = new CollapseRiftPlacementSettings(0, 0, 1, 1, 3, 3, 1, 1, 2f, 2.5f, 0f, 0f);
+                var floors = new List<CollapseRiftPlacement>();
+                var walls = new List<CollapseRiftPlacement>();
+                CollapseRiftPlacementService.GeneratePlacements(grid, settings, null, null, 1337, floors, walls);
+                Assert.That(walls.Count, Is.EqualTo(1), "The real placement service must place one wall rift on the fixture grid.");
+
+                CollapseRiftPlacement wall = walls[0];
+                return new WallFace
+                {
+                    Grid = grid,
+                    Placement = wall,
+                    Seam = grid.CellToWorldBottomLeft(wall.AnchorCell),
+                    Landing = new Vector2(wall.WorldPosition.x, wall.AnchorCell.y - 0.5f)
+                };
+            }
+        }
+
+        private sealed class WallOverFloorGrid : ICollapseSurfaceGrid
+        {
+            private readonly int _minX;
+            private readonly int _maxX;
+            private readonly int _floorFromY;
+            private readonly int _floorToY;
+            private readonly int _wallFromY;
+            private readonly int _wallToY;
+
+            public WallOverFloorGrid(int minX, int maxX, int floorFromY, int floorToY, int wallFromY, int wallToY)
+            {
+                _minX = minX;
+                _maxX = maxX;
+                _floorFromY = floorFromY;
+                _floorToY = floorToY;
+                _wallFromY = wallFromY;
+                _wallToY = wallToY;
+            }
+
+            public BoundsInt CellBounds => new BoundsInt(_minX, _floorFromY, 0, _maxX - _minX + 1, _wallToY - _floorFromY + 1, 1);
+            public bool HasFloorTile(Vector2Int cell) => cell.x >= _minX && cell.x <= _maxX && cell.y >= _floorFromY && cell.y <= _floorToY;
+            public bool HasWallTile(Vector2Int cell) => cell.x >= _minX && cell.x <= _maxX && cell.y >= _wallFromY && cell.y <= _wallToY;
+            public bool HasBlockingFloorOverlay(Vector2Int cell) => false;
+            public Vector2 CellToWorldCenter(Vector2Int cell) => new Vector2(cell.x + 0.5f, cell.y + 0.5f);
+            public Vector2 CellToWorldBottomLeft(Vector2Int cell) => new Vector2(cell.x, cell.y);
         }
 
         /// <summary>Surface grid with exactly one walkable floor cell and no walls (unit cells at the origin).</summary>
@@ -592,10 +1177,12 @@ namespace Tests.PlayMode.DungeonPressure
             float rockfallDamage = 12f,
             float rockfallImpactLingerSeconds = 0.3f,
             float rockfallWallSourceWeight = 0.5f,
-            float rockfallWallLandingOffset = 1.0f,
             IReadOnlyList<CollapseRiftPlacement> customWallPlacements = null,
             ICollapseSurfaceGrid customGrid = null,
-            ICollapseRockfallPlayerPositionSource rockfallPlayerSource = null)
+            ICollapseRockfallPlayerPositionSource rockfallPlayerSource = null,
+            bool recordDamage = false,
+            IReadOnlyList<Vector2> sanctuaryExclusionCenters = null,
+            bool useDefaultRiftConfig = false)
         {
             var runnerGo = new GameObject("CollapseHazardTestRunner");
             _runner = runnerGo.AddComponent<NetworkRunner>();
@@ -615,9 +1202,15 @@ namespace Tests.PlayMode.DungeonPressure
             Assert.That(runnerGo.AddComponent<NetworkSpawnManager>().InitializeForRunner(
                 _runner, default, default, Array.Empty<NetworkPrefabRef>(), SessionStartupContext.FreshSession, null), Is.True);
 
+            if (useDefaultRiftConfig)
+            {
+                // Default CollapseRiftConfig values: the Sanctuary exclusion radius the floor rifts already use.
+                _riftConfig = ScriptableObject.CreateInstance<CollapseRiftConfig>();
+            }
+
             _hazardConfig = ScriptableObject.CreateInstance<CollapseHazardConfig>();
             _hazardConfig.ConfigureForTests(
-                riftConfig: null,
+                riftConfig: _riftConfig,
                 eruptionRadius: 1.5f,
                 eruptionDamage: eruptionDamage,
                 damageType: DamageType.Magical,
@@ -638,7 +1231,6 @@ namespace Tests.PlayMode.DungeonPressure
                 rockfallDamage: rockfallDamage,
                 rockfallImpactLingerSeconds: rockfallImpactLingerSeconds,
                 rockfallWallSourceWeight: rockfallWallSourceWeight,
-                rockfallWallLandingOffset: rockfallWallLandingOffset,
                 rockfallPlayerScatterRadius: 1f);
 
             var matchPrefab = AssetDatabase.LoadAssetAtPath<NetworkObject>(MatchControllerPrefabPath);
@@ -650,14 +1242,27 @@ namespace Tests.PlayMode.DungeonPressure
             Assert.That(_pressure, Is.Not.Null);
             Assert.That(_director, Is.Not.Null, "CollapseHazardDirector must be attached to NetworkMatchController.prefab.");
 
+            IDamageResolver resolver = null;
+            if (recordDamage)
+            {
+                // The real pipeline only exists in the scene once a damageable spawns, so the wrapper resolves it on first use
+                // with the same lookups the director itself uses.
+                _recorder = new RecordingDamageResolver(() =>
+                    matchObj.GetComponent<IDamageResolver>() ??
+                    _runner.GetComponent<IDamageResolver>() ??
+                    Object.FindAnyObjectByType<DamageResolver>());
+                resolver = _recorder;
+            }
+
             _director.ConfigureForTests(
                 _hazardConfig,
-                damageResolver: null,
+                damageResolver: resolver,
                 customFloorPlacements,
                 customGrid: customGrid,
                 pressureController: _pressure,
                 customWallPlacements: customWallPlacements,
-                rockfallPlayerSource: rockfallPlayerSource);
+                rockfallPlayerSource: rockfallPlayerSource,
+                sanctuaryExclusionCenters: sanctuaryExclusionCenters);
             yield return WaitTicks(2);
         }
 

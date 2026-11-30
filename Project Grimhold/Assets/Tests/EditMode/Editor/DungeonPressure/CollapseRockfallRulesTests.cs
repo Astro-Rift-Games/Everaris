@@ -162,15 +162,110 @@ namespace Tests.EditMode.DungeonPressure
         }
 
         [Test]
-        public void Select_WallRockfall_LandsSouthOfAnchorByLandingOffset()
+        public void Select_WallRockfall_LandsExactlyOnTheSuppliedLandingPoint()
         {
-            var walls = new List<Vector2> { new Vector2(10f, 10f) };
+            // The caller resolves landing points from the wall geometry (TryResolveWallLanding); selection adds no offset of its own.
+            var landings = new List<Vector2> { new Vector2(10f, 8.5f) };
 
-            var result = Run(Settings(count: 1, weight: 1f, wallOffset: 1.5f), walls, new List<Vector2>(), new CollapseRockfallPlayer[0]);
+            var result = Run(Settings(count: 1, weight: 1f), landings, new List<Vector2>(), new CollapseRockfallPlayer[0]);
 
             Assert.That(result.Count, Is.EqualTo(1));
             Assert.That(result[0].Source, Is.EqualTo(CollapseRockfallSource.Wall));
             Assert.That(result[0].Position, Is.EqualTo(new Vector2(10f, 8.5f)));
+        }
+
+        [Test]
+        public void TryResolveWallLanding_UsingRealPlacementGeometry_LandsOnTheFloorRowInFrontOfTheWall()
+        {
+            var grid = new WallOverFloorGrid(minX: 0, maxX: 24, floorFromY: -4, floorToY: 0, wallFromY: 1, wallToY: 9);
+            var settings = new CollapseRiftPlacementSettings(0, 0, 3, 1, 3, 3, 1, 1, 2f, 2.5f, 0f, 0f);
+            var floorPlacements = new List<CollapseRiftPlacement>();
+            var wallPlacements = new List<CollapseRiftPlacement>();
+
+            CollapseRiftPlacementService.GeneratePlacements(grid, settings, null, null, 1337, floorPlacements, wallPlacements);
+
+            Assert.That(wallPlacements, Is.Not.Empty, "The real placement service must produce wall anchors on this grid.");
+            foreach (CollapseRiftPlacement wall in wallPlacements)
+            {
+                Assert.That(CollapseRockfallRules.TryResolveWallLanding(grid, wall, out Vector2 landing), Is.True);
+
+                Vector2 seam = grid.CellToWorldBottomLeft(wall.AnchorCell);
+                var landingCell = new Vector2Int(Mathf.FloorToInt(landing.x), Mathf.FloorToInt(landing.y));
+                Assert.That(grid.HasFloorTile(landingCell), Is.True, "Landing must be a floor cell.");
+                Assert.That(grid.HasWallTile(landingCell), Is.False, "Landing must not be inside the wall rows.");
+                Assert.That(grid.HasBlockingFloorOverlay(landingCell), Is.False);
+                Assert.That(landing.y, Is.LessThan(seam.y), "Landing is in front of (south of) the floor/wall seam.");
+                Assert.That(landing.y, Is.EqualTo(seam.y - 0.5f).Within(1e-4f), "Landing is the centre of the floor row touching the seam.");
+                Assert.That(landing.x, Is.EqualTo(wall.WorldPosition.x).Within(1e-4f));
+
+                // Regression pin: the former fixed offset (anchor minus 1.0) put the impact centre inside the first wall row.
+                Vector2 legacy = wall.WorldPosition + Vector2.down * 1.0f;
+                Assert.That(grid.HasWallTile(new Vector2Int(Mathf.FloorToInt(legacy.x), Mathf.FloorToInt(legacy.y))), Is.True);
+            }
+        }
+
+        [Test]
+        public void TryResolveWallLanding_ChecksBothNeighbouringCellsWhenTheAnchorSitsOnACellBoundary()
+        {
+            // x = 5.0 sits on the boundary of cells 4 and 5 (even wall width): both front cells must be walkable.
+            var wall = new CollapseRiftPlacement(new Vector2(5f, 2.5f), new Vector2Int(4, 1), CollapseRiftSurfaceType.Wall, CollapseRiftBatch.Stage2Initial, 0f);
+
+            var bothWalkable = new WallOverFloorGrid(0, 24, -4, 0, 1, 9);
+            Assert.That(CollapseRockfallRules.TryResolveWallLanding(bothWalkable, wall, out Vector2 landing), Is.True);
+            Assert.That(landing, Is.EqualTo(new Vector2(5f, 0.5f)));
+
+            var rightBlocked = new WallOverFloorGrid(0, 24, -4, 0, 1, 9) { BlockedOverlayCell = new Vector2Int(5, 0) };
+            Assert.That(CollapseRockfallRules.TryResolveWallLanding(rightBlocked, wall, out _), Is.False);
+
+            var leftMissing = new WallOverFloorGrid(0, 24, -4, 0, 1, 9) { MissingFloorCell = new Vector2Int(4, 0) };
+            Assert.That(CollapseRockfallRules.TryResolveWallLanding(leftMissing, wall, out _), Is.False);
+        }
+
+        [Test]
+        public void TryResolveWallLanding_RejectsAFrontCellThatIsNotWalkableFloor_AndANullGrid()
+        {
+            var wall = new CollapseRiftPlacement(new Vector2(5.5f, 2.5f), new Vector2Int(4, 1), CollapseRiftSurfaceType.Wall, CollapseRiftBatch.Stage2Initial, 0f);
+
+            var blocked = new WallOverFloorGrid(0, 24, -4, 0, 1, 9) { BlockedOverlayCell = new Vector2Int(5, 0) };
+            Assert.That(CollapseRockfallRules.TryResolveWallLanding(blocked, wall, out _), Is.False);
+
+            var open = new WallOverFloorGrid(0, 24, -4, 0, 1, 9);
+            Assert.That(CollapseRockfallRules.TryResolveWallLanding(open, wall, out Vector2 landing), Is.True);
+            Assert.That(landing, Is.EqualTo(new Vector2(5.5f, 0.5f)));
+
+            Assert.That(CollapseRockfallRules.TryResolveWallLanding(null, wall, out _), Is.False);
+        }
+
+        [Test]
+        public void Select_ExcludesWallAndPlayerLandingsInsideSanctuaryRadius_KeepsTheOthers()
+        {
+            var sanctuaries = new List<Vector2> { new Vector2(0f, 0f) };
+            var walls = new List<Vector2> { new Vector2(1f, 0f), new Vector2(20f, 0f) };
+
+            var wallOnly = Run(Settings(count: 4, weight: 1f, spacing: 3f), walls, new List<Vector2>(), new CollapseRockfallPlayer[0],
+                exclusionCenters: sanctuaries, exclusionRadius: 4.5f);
+            Assert.That(wallOnly.Count, Is.EqualTo(1));
+            Assert.That(wallOnly[0].Position, Is.EqualTo(new Vector2(20f, 0f)));
+
+            var floor = new List<Vector2> { new Vector2(2f, 0f), new Vector2(3f, 1f), new Vector2(4.4f, 0f), new Vector2(6f, 0f) };
+            for (int wave = 0; wave < 20; wave++)
+            {
+                var result = Run(Settings(wave: wave, count: 3, weight: 0f, scatter: 10f, spacing: 3f), new List<Vector2>(), floor,
+                    new[] { new CollapseRockfallPlayer(1, Vector2.zero) }, exclusionCenters: sanctuaries, exclusionRadius: 4.5f);
+                Assert.That(result.Count, Is.EqualTo(1), "Only the cell outside the exclusion radius is eligible.");
+                Assert.That(result[0].Position, Is.EqualTo(new Vector2(6f, 0f)));
+            }
+        }
+
+        [Test]
+        public void Select_WithAZeroExclusionRadius_ExcludesNothing()
+        {
+            var floor = Grid(-5, 5);
+            var players = new[] { new CollapseRockfallPlayer(1, Vector2.zero) };
+            var plain = Run(Settings(wave: 3, count: 3, weight: 0f, scatter: 4f), new List<Vector2>(), floor, players);
+            var zeroRadius = Run(Settings(wave: 3, count: 3, weight: 0f, scatter: 4f), new List<Vector2>(), floor, players,
+                exclusionCenters: new List<Vector2> { Vector2.zero }, exclusionRadius: 0f);
+            Assert.That(zeroRadius, Is.EqualTo(plain), "A zero radius excludes nothing (same contract as the floor rift placement).");
         }
 
         [Test]
@@ -311,6 +406,63 @@ namespace Tests.EditMode.DungeonPressure
         }
 
         [Test]
+        public void ApplyAbsoluteClosure_CancelsAWarningDueExactlyOnTheClosureTick()
+        {
+            // Doc 20 section 11: the impact would be a new functional start at the closure tick, so closure wins.
+            var warning = Started();
+            warning.ImpactTick = 130;
+            CollapseRockfallRules.ApplyAbsoluteClosure(ref warning);
+
+            Assert.That(warning.Stage, Is.EqualTo(CollapseRockfallStage.Inactive));
+        }
+
+        [Test]
+        public void RearmOverdueWarning_RestartsTheFullWarning_SoNoImpactLandsWithoutItsWarning()
+        {
+            var state = Started(); // StartTick 100, ImpactTick 130, EndTick 142
+            const int resumeTick = 400; // Host Migration recovery skipped many ticks.
+
+            bool rearmed = CollapseRockfallRules.RearmOverdueWarning(ref state, resumeTick, WarningTicks, LingerTicks);
+
+            Assert.That(rearmed, Is.True);
+            Assert.That(state.Stage, Is.EqualTo(CollapseRockfallStage.Warning));
+            Assert.That(state.StartTick, Is.EqualTo(resumeTick));
+            Assert.That(state.ImpactTick, Is.EqualTo(resumeTick + WarningTicks));
+            Assert.That(state.EndTick, Is.EqualTo(resumeTick + WarningTicks + LingerTicks));
+            Assert.That(state.Sequence, Is.EqualTo(5));
+            Assert.That(state.Source, Is.EqualTo(CollapseRockfallSource.Wall));
+            Assert.That(state.Position, Is.EqualTo(new Vector2(1f, 1f)));
+
+            CollapseRockfallRules.Step(ref state, resumeTick, out bool impactOnResume);
+            Assert.That(impactOnResume, Is.False, "The resumed tick must not impact.");
+            CollapseRockfallRules.Step(ref state, resumeTick + WarningTicks - 1, out bool impactEarly);
+            Assert.That(impactEarly, Is.False);
+            CollapseRockfallRules.Step(ref state, resumeTick + WarningTicks, out bool impactAfterWarning);
+            Assert.That(impactAfterWarning, Is.True, "The impact lands only after the full re-armed warning.");
+        }
+
+        [Test]
+        public void RearmOverdueWarning_LeavesOnTimeWarningsImpactsAndInactiveSlotsUntouched()
+        {
+            var onTime = Started();
+            CollapseRockfallNetState before = onTime;
+            Assert.That(CollapseRockfallRules.RearmOverdueWarning(ref onTime, 130, WarningTicks, LingerTicks), Is.False, "Due exactly now is on time.");
+            AssertSameState(before, onTime);
+            Assert.That(CollapseRockfallRules.RearmOverdueWarning(ref onTime, 105, WarningTicks, LingerTicks), Is.False);
+            AssertSameState(before, onTime);
+
+            var impact = Started();
+            CollapseRockfallRules.Step(ref impact, 130, out _);
+            CollapseRockfallNetState impactBefore = impact;
+            Assert.That(CollapseRockfallRules.RearmOverdueWarning(ref impact, 500, WarningTicks, LingerTicks), Is.False);
+            AssertSameState(impactBefore, impact);
+
+            var inactive = default(CollapseRockfallNetState);
+            Assert.That(CollapseRockfallRules.RearmOverdueWarning(ref inactive, 500, WarningTicks, LingerTicks), Is.False);
+            AssertSameState(default, inactive);
+        }
+
+        [Test]
         public void Config_ValidateAcceptsDefaults_AndRejectsInvalidRockfallValues()
         {
             var defaults = ScriptableObject.CreateInstance<CollapseHazardConfig>();
@@ -332,7 +484,6 @@ namespace Tests.EditMode.DungeonPressure
             AssertInvalid("RockfallImpactLingerSeconds", c => c.ConfigureForTests(null, rockfallImpactLingerSeconds: 0f));
             AssertInvalid("RockfallWallSourceWeight", c => c.ConfigureForTests(null, rockfallWallSourceWeight: 1.1f));
             AssertInvalid("RockfallWallSourceWeight", c => c.ConfigureForTests(null, rockfallWallSourceWeight: -0.1f));
-            AssertInvalid("RockfallWallLandingOffset", c => c.ConfigureForTests(null, rockfallWallLandingOffset: -1f));
             AssertInvalid("RockfallPlayerScatterRadius", c => c.ConfigureForTests(null, rockfallPlayerScatterRadius: -1f));
             AssertInvalid("MinRockfallSpacing", c => c.ConfigureForTests(null, minRockfallSpacing: -1f));
         }
@@ -432,8 +583,8 @@ namespace Tests.EditMode.DungeonPressure
         }
 
         private static CollapseRockfallSelectionSettings Settings(
-            int seed = 1, int wave = 0, int count = 1, float weight = 0.5f, float wallOffset = 0f, float scatter = 4f, float spacing = 0f) =>
-            new CollapseRockfallSelectionSettings(seed, wave, count, weight, wallOffset, scatter, spacing);
+            int seed = 1, int wave = 0, int count = 1, float weight = 0.5f, float scatter = 4f, float spacing = 0f) =>
+            new CollapseRockfallSelectionSettings(seed, wave, count, weight, scatter, spacing);
 
         private SelectionResult Run(
             CollapseRockfallSelectionSettings settings,
@@ -442,14 +593,16 @@ namespace Tests.EditMode.DungeonPressure
             CollapseRockfallPlayer[] players,
             List<CollapseRockfallNetState> activeRockfalls = null,
             List<CollapseRiftNetState> riftStates = null,
-            List<Vector2> riftPositions = null)
+            List<Vector2> riftPositions = null,
+            List<Vector2> exclusionCenters = null,
+            float exclusionRadius = 0f)
         {
             CollapseRockfallRules.SelectRockfallPositions(
                 settings, walls, floor, players,
                 activeRockfalls ?? new List<CollapseRockfallNetState>(),
                 riftStates ?? new List<CollapseRiftNetState>(),
                 riftPositions ?? new List<Vector2>(),
-                _selected, _playerOrder);
+                _selected, _playerOrder, exclusionCenters, exclusionRadius);
             return new SelectionResult(_selected);
         }
 
@@ -474,6 +627,48 @@ namespace Tests.EditMode.DungeonPressure
                 }
             }
             return list;
+        }
+
+        /// <summary>
+        /// Unit-cell grid with floor rows [floorFromY..floorToY] and wall rows [wallFromY..wallToY] across [minX..maxX]
+        /// (cell centre = cell + 0.5), so the real placement service sees the same floor/wall seam as the Catacombs tilemaps.
+        /// </summary>
+        private sealed class WallOverFloorGrid : ICollapseSurfaceGrid
+        {
+            private readonly int _minX;
+            private readonly int _maxX;
+            private readonly int _floorFromY;
+            private readonly int _floorToY;
+            private readonly int _wallFromY;
+            private readonly int _wallToY;
+
+            public Vector2Int? BlockedOverlayCell;
+            public Vector2Int? MissingFloorCell;
+
+            public WallOverFloorGrid(int minX, int maxX, int floorFromY, int floorToY, int wallFromY, int wallToY)
+            {
+                _minX = minX;
+                _maxX = maxX;
+                _floorFromY = floorFromY;
+                _floorToY = floorToY;
+                _wallFromY = wallFromY;
+                _wallToY = wallToY;
+            }
+
+            public BoundsInt CellBounds => new BoundsInt(_minX, _floorFromY, 0, _maxX - _minX + 1, _wallToY - _floorFromY + 1, 1);
+
+            public bool HasFloorTile(Vector2Int cell) =>
+                cell.x >= _minX && cell.x <= _maxX && cell.y >= _floorFromY && cell.y <= _floorToY &&
+                !(MissingFloorCell.HasValue && MissingFloorCell.Value == cell);
+
+            public bool HasWallTile(Vector2Int cell) =>
+                cell.x >= _minX && cell.x <= _maxX && cell.y >= _wallFromY && cell.y <= _wallToY;
+
+            public bool HasBlockingFloorOverlay(Vector2Int cell) => BlockedOverlayCell.HasValue && BlockedOverlayCell.Value == cell;
+
+            public Vector2 CellToWorldCenter(Vector2Int cell) => new Vector2(cell.x + 0.5f, cell.y + 0.5f);
+
+            public Vector2 CellToWorldBottomLeft(Vector2Int cell) => new Vector2(cell.x, cell.y);
         }
 
         /// <summary>Value snapshot of the (reused) selection list so repeated runs can be compared.</summary>

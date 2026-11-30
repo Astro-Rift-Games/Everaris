@@ -17,6 +17,7 @@ public static class CollapseRockfallRules
     private const int PurposeWallPick = 1;
     private const int PurposePlayerStart = 2;
     private const int PurposeScatterPick = 3;
+    private const float CellBoundaryTolerance = 1e-3f;
 
     /// <summary>Rockfalls are exclusive to the Collapse phase (L2: "Solo en el Colapso").</summary>
     public static bool AreRockfallsEnabled(DungeonPressurePhase phase)
@@ -32,20 +33,26 @@ public static class CollapseRockfallRules
     /// Telegraph/Erupting rifts (Doc 20 §4). Players are visited in ascending <see cref="CollapseRockfallPlayer.EntityIdValue"/>
     /// order, independent of input order.
     /// </summary>
-    /// <param name="wallAnchors">World positions of active wall rift anchors; rockfalls land <see cref="CollapseRockfallSelectionSettings.WallLandingOffset"/> south of them.</param>
+    /// <param name="wallLandings">Landing points of wall-sourced rockfalls: the walkable floor row in front of each wall rift,
+    /// resolved from the placement geometry by <see cref="TryResolveWallLanding"/>. Selection adds no offset of its own.</param>
     /// <param name="walkableFloorPositions">Walkable floor cell centers eligible for player-sourced rockfalls.</param>
     /// <param name="selected">Output list, cleared first.</param>
     /// <param name="playerOrderScratch">Reusable scratch list for the deterministic player ordering.</param>
+    /// <param name="exclusionCenters">Extraction Sanctuary centers (the same source the floor rifts exclude); neither wall nor
+    /// player-sourced rockfalls land within <paramref name="exclusionRadius"/> of any of them (owner decision "Excluir Santuarios").</param>
+    /// <param name="exclusionRadius">Sanctuary exclusion radius; 0 excludes nothing, as in the rift placement service.</param>
     public static void SelectRockfallPositions(
         in CollapseRockfallSelectionSettings settings,
-        IReadOnlyList<Vector2> wallAnchors,
+        IReadOnlyList<Vector2> wallLandings,
         IReadOnlyList<Vector2> walkableFloorPositions,
         IReadOnlyList<CollapseRockfallPlayer> players,
         IReadOnlyList<CollapseRockfallNetState> activeRockfalls,
         IReadOnlyList<CollapseRiftNetState> riftStates,
         IReadOnlyList<Vector2> riftPositions,
         List<CollapseRockfallSelection> selected,
-        List<int> playerOrderScratch)
+        List<int> playerOrderScratch,
+        IReadOnlyList<Vector2> exclusionCenters = null,
+        float exclusionRadius = 0f)
     {
         if (selected == null)
         {
@@ -61,15 +68,16 @@ public static class CollapseRockfallRules
 
         List<int> playerOrder = playerOrderScratch ?? new List<int>();
         BuildPlayerOrder(players, playerOrder);
+        float exclusionRadiusSq = Mathf.Max(0f, exclusionRadius) * Mathf.Max(0f, exclusionRadius);
 
         for (int k = 0; k < requested; k++)
         {
             bool preferWall = Roll(settings, k, PurposeSourceRoll, 0) < settings.WallSourceWeight;
             bool placed = preferWall
-                ? TryPlaceWall(settings, k, wallAnchors, activeRockfalls, riftStates, riftPositions, selected) ||
-                  TryPlacePlayer(settings, k, walkableFloorPositions, players, playerOrder, activeRockfalls, riftStates, riftPositions, selected)
-                : TryPlacePlayer(settings, k, walkableFloorPositions, players, playerOrder, activeRockfalls, riftStates, riftPositions, selected) ||
-                  TryPlaceWall(settings, k, wallAnchors, activeRockfalls, riftStates, riftPositions, selected);
+                ? TryPlaceWall(settings, k, wallLandings, activeRockfalls, riftStates, riftPositions, exclusionCenters, exclusionRadiusSq, selected) ||
+                  TryPlacePlayer(settings, k, walkableFloorPositions, players, playerOrder, activeRockfalls, riftStates, riftPositions, exclusionCenters, exclusionRadiusSq, selected)
+                : TryPlacePlayer(settings, k, walkableFloorPositions, players, playerOrder, activeRockfalls, riftStates, riftPositions, exclusionCenters, exclusionRadiusSq, selected) ||
+                  TryPlaceWall(settings, k, wallLandings, activeRockfalls, riftStates, riftPositions, exclusionCenters, exclusionRadiusSq, selected);
 
             if (!placed)
             {
@@ -133,7 +141,76 @@ public static class CollapseRockfallRules
         }
     }
 
-    /// <summary>Doc 20 §11: pending warnings are cancelled without damage; an impact already landed lingers harmlessly.</summary>
+
+    /// <summary>
+    /// Resolves where a wall-sourced rockfall lands: the walkable floor row directly in front of the wall rift, i.e. the row
+    /// just south of the floor/wall seam that <see cref="CollapseRiftPlacementService"/> validated when it placed the anchor.
+    /// The wall anchor itself sits half a sprite above the seam, so a fixed offset from it cannot be trusted to leave the wall rows.
+    /// Landing x follows the anchor; landing y is the centre of that floor row. Every front cell under the anchor's x
+    /// (two when an even wall width puts the anchor on a cell boundary) must still be walkable floor, otherwise the wall
+    /// rift is not a valid rockfall source and false is returned.
+    /// </summary>
+    public static bool TryResolveWallLanding(ICollapseSurfaceGrid grid, in CollapseRiftPlacement wall, out Vector2 landing)
+    {
+        landing = default;
+        if (grid == null)
+        {
+            return false;
+        }
+
+        Vector2Int anchorCell = wall.AnchorCell;
+        Vector2 seam = grid.CellToWorldBottomLeft(anchorCell);
+        float cellWidth = grid.CellToWorldBottomLeft(new Vector2Int(anchorCell.x + 1, anchorCell.y)).x - seam.x;
+        if (!(cellWidth > 0f))
+        {
+            return false;
+        }
+
+        float columnOffset = (wall.WorldPosition.x - seam.x) / cellWidth;
+        int nearestColumn = Mathf.RoundToInt(columnOffset);
+        bool onCellBoundary = Mathf.Abs(columnOffset - nearestColumn) < CellBoundaryTolerance;
+        int firstColumn = onCellBoundary ? anchorCell.x + nearestColumn - 1 : anchorCell.x + Mathf.FloorToInt(columnOffset);
+        int lastColumn = onCellBoundary ? firstColumn + 1 : firstColumn;
+        int frontRow = anchorCell.y - 1;
+
+        for (int column = firstColumn; column <= lastColumn; column++)
+        {
+            var frontCell = new Vector2Int(column, frontRow);
+            if (!grid.HasFloorTile(frontCell) || grid.HasBlockingFloorOverlay(frontCell))
+            {
+                return false;
+            }
+        }
+
+        landing = new Vector2(wall.WorldPosition.x, grid.CellToWorldCenter(new Vector2Int(firstColumn, frontRow)).y);
+        return true;
+    }
+
+    /// <summary>
+    /// Host Migration safety net: the State Authority simulates nothing while a recovery window is open, but warning ticks are
+    /// absolute. A <see cref="CollapseRockfallStage.Warning"/> whose <see cref="CollapseRockfallNetState.ImpactTick"/> already
+    /// passed (it can never happen on a continuously simulated tick) restarts its full warning from <paramref name="currentTick"/>,
+    /// so a rockfall never impacts without its warning being visible afterwards. Returns whether the slot was re-armed.
+    /// </summary>
+    public static bool RearmOverdueWarning(ref CollapseRockfallNetState state, int currentTick, int warningTicks, int lingerTicks)
+    {
+        if (state.Stage != CollapseRockfallStage.Warning || currentTick <= state.ImpactTick)
+        {
+            return false;
+        }
+
+        int impactTick = currentTick + Mathf.Max(1, warningTicks);
+        state.StartTick = currentTick;
+        state.ImpactTick = impactTick;
+        state.EndTick = impactTick + Mathf.Max(1, lingerTicks);
+        return true;
+    }
+
+    /// <summary>
+    /// Doc 20 section 11: pending warnings are cancelled without damage, including a warning whose impact would land on the
+    /// closure tick itself (a new functional start at closure is blocked; only effects already executing complete). An impact
+    /// already landed lingers harmlessly.
+    /// </summary>
     public static void ApplyAbsoluteClosure(ref CollapseRockfallNetState state)
     {
         if (state.Stage == CollapseRockfallStage.Warning)
@@ -145,19 +222,21 @@ public static class CollapseRockfallRules
     private static bool TryPlaceWall(
         in CollapseRockfallSelectionSettings settings,
         int k,
-        IReadOnlyList<Vector2> wallAnchors,
+        IReadOnlyList<Vector2> wallLandings,
         IReadOnlyList<CollapseRockfallNetState> activeRockfalls,
         IReadOnlyList<CollapseRiftNetState> riftStates,
         IReadOnlyList<Vector2> riftPositions,
+        IReadOnlyList<Vector2> exclusionCenters,
+        float exclusionRadiusSq,
         List<CollapseRockfallSelection> selected)
     {
-        int anchorCount = wallAnchors != null ? wallAnchors.Count : 0;
-        Vector2 landing = Vector2.down * settings.WallLandingOffset;
+        int landingCount = wallLandings != null ? wallLandings.Count : 0;
 
         int eligible = 0;
-        for (int i = 0; i < anchorCount; i++)
+        for (int i = 0; i < landingCount; i++)
         {
-            if (IsSpaced(wallAnchors[i] + landing, settings.MinSpacing, selected, activeRockfalls, riftStates, riftPositions))
+            if (!IsInsideExclusion(wallLandings[i], exclusionCenters, exclusionRadiusSq) &&
+                IsSpaced(wallLandings[i], settings.MinSpacing, selected, activeRockfalls, riftStates, riftPositions))
             {
                 eligible++;
             }
@@ -169,10 +248,11 @@ public static class CollapseRockfallRules
         }
 
         int pick = PickIndex(Roll(settings, k, PurposeWallPick, 0), eligible);
-        for (int i = 0; i < anchorCount; i++)
+        for (int i = 0; i < landingCount; i++)
         {
-            Vector2 candidate = wallAnchors[i] + landing;
-            if (!IsSpaced(candidate, settings.MinSpacing, selected, activeRockfalls, riftStates, riftPositions))
+            Vector2 candidate = wallLandings[i];
+            if (IsInsideExclusion(candidate, exclusionCenters, exclusionRadiusSq) ||
+                !IsSpaced(candidate, settings.MinSpacing, selected, activeRockfalls, riftStates, riftPositions))
             {
                 continue;
             }
@@ -196,6 +276,8 @@ public static class CollapseRockfallRules
         IReadOnlyList<CollapseRockfallNetState> activeRockfalls,
         IReadOnlyList<CollapseRiftNetState> riftStates,
         IReadOnlyList<Vector2> riftPositions,
+        IReadOnlyList<Vector2> exclusionCenters,
+        float exclusionRadiusSq,
         List<CollapseRockfallSelection> selected)
     {
         int floorCount = walkableFloorPositions != null ? walkableFloorPositions.Count : 0;
@@ -219,6 +301,7 @@ public static class CollapseRockfallRules
             {
                 Vector2 cell = walkableFloorPositions[i];
                 if ((cell - origin).sqrMagnitude <= radiusSq &&
+                    !IsInsideExclusion(cell, exclusionCenters, exclusionRadiusSq) &&
                     IsSpaced(cell, settings.MinSpacing, selected, activeRockfalls, riftStates, riftPositions))
                 {
                     eligible++;
@@ -235,6 +318,7 @@ public static class CollapseRockfallRules
             {
                 Vector2 cell = walkableFloorPositions[i];
                 if ((cell - origin).sqrMagnitude > radiusSq ||
+                    IsInsideExclusion(cell, exclusionCenters, exclusionRadiusSq) ||
                     !IsSpaced(cell, settings.MinSpacing, selected, activeRockfalls, riftStates, riftPositions))
                 {
                     continue;
@@ -245,6 +329,25 @@ public static class CollapseRockfallRules
                     selected.Add(new CollapseRockfallSelection(CollapseRockfallSource.Player, cell));
                     return true;
                 }
+            }
+        }
+
+        return false;
+    }
+
+    /// <summary>Same test as the rift placement service's sanctuary exclusion: strictly closer than the radius; radius 0 excludes nothing.</summary>
+    private static bool IsInsideExclusion(Vector2 candidate, IReadOnlyList<Vector2> centers, float radiusSq)
+    {
+        if (centers == null || radiusSq <= 0f)
+        {
+            return false;
+        }
+
+        for (int i = 0; i < centers.Count; i++)
+        {
+            if ((candidate - centers[i]).sqrMagnitude < radiusSq)
+            {
+                return true;
             }
         }
 

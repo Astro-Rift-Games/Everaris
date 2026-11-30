@@ -39,6 +39,5 @@ MonoBehaviour:
   _rockfallDamageType: 0
   _rockfallImpactLingerSeconds: 0.6
   _rockfallWallSourceWeight: 0.5
-  _rockfallWallLandingOffset: 1
   _rockfallPlayerScatterRadius: 4
   _minRockfallSpacing: 2.5

@@ -12,6 +12,9 @@ using UnityEngine.Tilemaps;
 /// or altering dungeon navigation.
 /// </summary>
 [DisallowMultipleComponent]
+// Runs after DungeonPressureController (default order 0) on the shared NetworkMatchController object: the controller's
+// absolute closure (HandleAbsoluteClosure) must be visible to this tick's rockfall/rift/wave stepping (Doc 20 section 11).
+[DefaultExecutionOrder(1)]
 public sealed class CollapseHazardDirector : NetworkBehaviour, ICollapseRiftActivationSink
 {
     public const int MaxFloorRifts = 256;
@@ -48,7 +51,8 @@ public sealed class CollapseHazardDirector : NetworkBehaviour, ICollapseRiftActi
     private readonly List<int> _waveSelectedIndices = new();
     private readonly List<EntityId> _processedTargets = new();
     private readonly List<Vector2> _walkableFloorPositions = new();
-    private readonly List<Vector2> _rockfallWallAnchors = new();
+    private readonly List<Vector2> _rockfallWallLandings = new();
+    private readonly List<Vector2> _rockfallSanctuaryCenters = new();
     private readonly List<CollapseRockfallNetState> _rockfallActiveScratch = new();
     private readonly List<CollapseRockfallPlayer> _rockfallPlayers = new();
     private readonly List<CollapseRockfallSelection> _rockfallSelected = new();
@@ -64,6 +68,8 @@ public sealed class CollapseHazardDirector : NetworkBehaviour, ICollapseRiftActi
     private IReadOnlyList<CollapseRiftPlacement> _customFloorPlacements;
     private IReadOnlyList<CollapseRiftPlacement> _customWallPlacements;
     private ICollapseRockfallPlayerPositionSource _rockfallPlayerSource;
+    private IReadOnlyList<Vector2> _customSanctuaryCenters;
+    private float _rockfallSanctuaryRadius;
     private string _generatedRaidId = string.Empty;
     private bool _placementsBuilt;
     private bool _isSpawned;
@@ -83,9 +89,11 @@ public sealed class CollapseHazardDirector : NetworkBehaviour, ICollapseRiftActi
         DungeonPressureController pressureController = null,
         NetworkMatchController matchController = null,
         IReadOnlyList<CollapseRiftPlacement> customWallPlacements = null,
-        ICollapseRockfallPlayerPositionSource rockfallPlayerSource = null)
+        ICollapseRockfallPlayerPositionSource rockfallPlayerSource = null,
+        IReadOnlyList<Vector2> sanctuaryExclusionCenters = null)
     {
         _config = config;
+        _customSanctuaryCenters = sanctuaryExclusionCenters;
         _damageResolver = damageResolver;
         _customFloorPlacements = customFloorPlacements;
         _customWallPlacements = customWallPlacements;
@@ -301,7 +309,7 @@ public sealed class CollapseHazardDirector : NetworkBehaviour, ICollapseRiftActi
         }
 
         // 5. Step rockfall slots: Warning presence, single impact, linger end (TASK-338)
-        StepRockfalls(currentTick);
+        StepRockfalls(currentTick, dt);
     }
 
     /// <summary>
@@ -537,12 +545,6 @@ public sealed class CollapseHazardDirector : NetworkBehaviour, ICollapseRiftActi
             return;
         }
 
-        _rockfallWallAnchors.Clear();
-        for (int i = 0; i < _wallPlacements.Count; i++)
-        {
-            _rockfallWallAnchors.Add(_wallPlacements[i].WorldPosition);
-        }
-
         // Refill after rift activation so Telegraph rifts started this tick are seen as active.
         _waveStatesScratch.Clear();
         for (int i = 0; i < riftCount; i++)
@@ -559,20 +561,21 @@ public sealed class CollapseHazardDirector : NetworkBehaviour, ICollapseRiftActi
             WaveSequence,
             requested,
             _config.RockfallWallSourceWeight,
-            _config.RockfallWallLandingOffset,
             _config.RockfallPlayerScatterRadius,
             _config.MinRockfallSpacing);
 
         CollapseRockfallRules.SelectRockfallPositions(
             settings,
-            _rockfallWallAnchors,
+            _rockfallWallLandings,
             _walkableFloorPositions,
             _rockfallPlayers,
             _rockfallActiveScratch,
             _waveStatesScratch,
             _floorPositions,
             _rockfallSelected,
-            _rockfallPlayerOrder);
+            _rockfallPlayerOrder,
+            _rockfallSanctuaryCenters,
+            _rockfallSanctuaryRadius);
 
         int warningTicks = SecondsToTicks(_config.RockfallWarningSeconds, dt);
         int lingerTicks = SecondsToTicks(_config.RockfallImpactLingerSeconds, dt);
@@ -614,11 +617,18 @@ public sealed class CollapseHazardDirector : NetworkBehaviour, ICollapseRiftActi
     }
 
     /// <summary>
-    /// TASK-338 per-tick rockfall lifecycle: reports pre-damage hazard presence while Warning (Doc 19 §8),
+    /// TASK-338 per-tick rockfall lifecycle: reports pre-damage hazard presence while Warning (Doc 19 section 8),
     /// resolves the single damage-only impact, and retires lingering impacts.
+    /// Closure ordering (Doc 20 section 11): this director runs after <see cref="DungeonPressureController"/> (see the
+    /// execution order attribute), so a rockfall whose impact tick is the closure tick is already cancelled by
+    /// <see cref="HandleAbsoluteClosure"/> when it is stepped. Host Migration: a Warning whose impact tick passed while
+    /// the recovery window kept this method from running restarts its full warning instead of impacting unannounced.
     /// </summary>
-    private void StepRockfalls(int currentTick)
+    private void StepRockfalls(int currentTick, float dt)
     {
+        int warningTicks = SecondsToTicks(_config.RockfallWarningSeconds, dt);
+        int lingerTicks = SecondsToTicks(_config.RockfallImpactLingerSeconds, dt);
+
         for (int i = 0; i < CollapseRockfallRules.MaxRockfalls; i++)
         {
             CollapseRockfallNetState state = Rockfalls[i];
@@ -631,21 +641,22 @@ public sealed class CollapseHazardDirector : NetworkBehaviour, ICollapseRiftActi
             {
                 CollapseRockfallRules.ApplyAbsoluteClosure(ref state);
             }
+            else if (CollapseRockfallRules.RearmOverdueWarning(ref state, currentTick, warningTicks, lingerTicks))
+            {
+                Debug.LogWarning($"[CollapseHazardDirector] Rockfall slot {i} (sequence {state.Sequence}) was overdue after a simulation gap (Host Migration recovery); its warning restarts and impacts at tick {state.ImpactTick}.");
+            }
 
             CollapseRockfallRules.Step(ref state, currentTick, out bool enteredImpact);
 
+            EntityId hazardId = CollapseHazardIdUtility.ForRockfall(Object != null ? Object.Id.Raw : 1u, i);
             if (enteredImpact)
             {
-                EntityId hazardId = CollapseHazardIdUtility.ForRockfall(Object != null ? Object.Id.Raw : 1u, i);
                 ReportHazardPresenceAt(state.Position, _config.RockfallRadius, hazardId);
                 ResolveRockfallImpact(state.Position, hazardId, currentTick);
             }
             else if (state.Stage == CollapseRockfallStage.Warning)
             {
-                ReportHazardPresenceAt(
-                    state.Position,
-                    _config.RockfallRadius,
-                    CollapseHazardIdUtility.ForRockfall(Object != null ? Object.Id.Raw : 1u, i));
+                ReportHazardPresenceAt(state.Position, _config.RockfallRadius, hazardId);
             }
 
             Rockfalls.Set(i, state);
@@ -962,6 +973,8 @@ public sealed class CollapseHazardDirector : NetworkBehaviour, ICollapseRiftActi
         }
 
         RebuildWalkableFloorPositions(grid);
+        RebuildRockfallWallLandings(grid);
+        RebuildRockfallSanctuaryExclusions();
 
         _placementsBuilt = true;
 
@@ -1018,6 +1031,68 @@ public sealed class CollapseHazardDirector : NetworkBehaviour, ICollapseRiftActi
         }
     }
 
+    /// <summary>
+    /// Wall-sourced rockfall landing points: the walkable floor row in front of every wall rift, resolved once from the same
+    /// grid and placement geometry the rifts were generated from. A wall rift without validated floor in front is not a rockfall source.
+    /// </summary>
+    private void RebuildRockfallWallLandings(ICollapseSurfaceGrid grid)
+    {
+        _rockfallWallLandings.Clear();
+        if (grid == null || _config == null || _config.RockfallsPerWave <= 0)
+        {
+            return;
+        }
+
+        int rejected = 0;
+        for (int i = 0; i < _wallPlacements.Count; i++)
+        {
+            if (CollapseRockfallRules.TryResolveWallLanding(grid, _wallPlacements[i], out Vector2 landing))
+            {
+                _rockfallWallLandings.Add(landing);
+            }
+            else
+            {
+                rejected++;
+            }
+        }
+
+        if (rejected > 0)
+        {
+            Debug.LogWarning($"[CollapseHazardDirector] {rejected}/{_wallPlacements.Count} wall rifts have no walkable floor row in front and cannot source rockfalls.", this);
+        }
+    }
+
+    /// <summary>
+    /// Extraction Sanctuary exclusion for rockfalls (owner decision "Excluir Santuarios"): the same sanctuary centers
+    /// and radius the floor rifts exclude (<see cref="CollectSanctuaryCenters"/>, <see cref="CollapseRiftPlacementSettings.SanctuaryExclusionRadius"/>).
+    /// </summary>
+    private void RebuildRockfallSanctuaryExclusions()
+    {
+        _rockfallSanctuaryCenters.Clear();
+        _rockfallSanctuaryRadius = 0f;
+        if (_config == null || _config.RockfallsPerWave <= 0)
+        {
+            return;
+        }
+
+        if (_customSanctuaryCenters != null)
+        {
+            for (int i = 0; i < _customSanctuaryCenters.Count; i++)
+            {
+                _rockfallSanctuaryCenters.Add(_customSanctuaryCenters[i]);
+            }
+        }
+        else
+        {
+            _rockfallSanctuaryCenters.AddRange(CollectSanctuaryCenters());
+        }
+
+        if (_config.RiftConfig != null)
+        {
+            _rockfallSanctuaryRadius = _config.RiftConfig.BuildPlacementSettings().SanctuaryExclusionRadius;
+        }
+    }
+
     private void ApplyPhaseTransitionToAllRifts(DungeonPressurePhase newPhase, int currentTick, bool immediate)
     {
         int spawnTicks = SecondsToTicks(_config.SpawnDurationSeconds, Runner.DeltaTime);
@@ -1032,9 +1107,13 @@ public sealed class CollapseHazardDirector : NetworkBehaviour, ICollapseRiftActi
 
     private List<Vector2> CollectSortedFloorExclusions()
     {
-        var centers = new List<Vector2>();
-        if (_customGrid != null) return centers;
+        return _customGrid != null ? new List<Vector2>() : CollectSanctuaryCenters();
+    }
 
+    /// <summary>Extraction Sanctuary centers, sorted by (x, y) so every peer sees the same list whatever FindObjectsByType returns.</summary>
+    private static List<Vector2> CollectSanctuaryCenters()
+    {
+        var centers = new List<Vector2>();
         ExtractionSanctuary[] sanctuaries = FindObjectsByType<ExtractionSanctuary>();
         for (int i = 0; i < sanctuaries.Length; i++)
         {
