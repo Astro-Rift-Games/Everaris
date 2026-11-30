@@ -18,11 +18,14 @@ using UnityEngine.Tilemaps;
 public sealed class PathfindingGrid : MonoBehaviour
 {
     private const int DirtyBoundsHistoryCapacity = 16;
+    private const int ElevationBandCount = 3;
+    private static readonly Collider2D[] OverlapBuffer = new Collider2D[16];
 
     [SerializeField]
     private PathfindingGridConfig _config;
 
-    // Flat row-major array: index = y * _width + x.
+    // Flat row-major arrays per elevation band (0 = Lower, 1 = Base, 2 = Upper); _nodes aliases Base for legacy callers.
+    private PathNode[][] _bandNodes;
     private PathNode[] _nodes;
     private int _width;
     private int _height;
@@ -103,9 +106,23 @@ public sealed class PathfindingGrid : MonoBehaviour
         BuildFromBounds(bounds);
     }
 
-    public PathNode GetNode(int x, int y)
+    private static int BandToIndex(ElevationBand band) => (int)ElevationMath.ClampBand((int)band) + 1;
+
+    private PathNode[] GetBandArray(ElevationBand band)
     {
-        return _nodes[y * _width + x];
+        if (_bandNodes != null)
+        {
+            PathNode[] arr = _bandNodes[BandToIndex(band)];
+            if (arr != null) return arr;
+        }
+        return _nodes;
+    }
+
+    public PathNode GetNode(int x, int y) => GetNode(x, y, ElevationBand.Base);
+
+    public PathNode GetNode(int x, int y, ElevationBand band)
+    {
+        return GetBandArray(band)[y * _width + x];
     }
 
     internal void SetNode(int x, int y, in PathNode node)
@@ -127,7 +144,10 @@ public sealed class PathfindingGrid : MonoBehaviour
         return IsInBounds(x, y);
     }
 
-    public bool TryGetNearestWalkableNode(Vector2 worldPos, out int x, out int y)
+    public bool TryGetNearestWalkableNode(Vector2 worldPos, out int x, out int y) =>
+        TryGetNearestWalkableNode(worldPos, ElevationBand.Base, out x, out y);
+
+    public bool TryGetNearestWalkableNode(Vector2 worldPos, ElevationBand band, out int x, out int y)
     {
         x = 0;
         y = 0;
@@ -136,11 +156,12 @@ public sealed class PathfindingGrid : MonoBehaviour
             return false;
         }
 
+        PathNode[] nodes = GetBandArray(band);
         TryGetNodeFromWorldPoint(worldPos, out int cx, out int cy);
         cx = Mathf.Clamp(cx, 0, _width - 1);
         cy = Mathf.Clamp(cy, 0, _height - 1);
 
-        if (_nodes[cy * _width + cx].IsWalkable)
+        if (nodes[cy * _width + cx].IsWalkable)
         {
             x = cx;
             y = cy;
@@ -158,7 +179,7 @@ public sealed class PathfindingGrid : MonoBehaviour
                     int nx = cx + dx;
                     int ny = cy + dy;
                     if (!IsInBounds(nx, ny)) continue;
-                    if (_nodes[ny * _width + nx].IsWalkable)
+                    if (nodes[ny * _width + nx].IsWalkable)
                     {
                         x = nx;
                         y = ny;
@@ -193,16 +214,21 @@ public sealed class PathfindingGrid : MonoBehaviour
         int maxY = Mathf.Min(_height - 1, Mathf.CeilToInt((worldBounds.max.y + clearanceRadius - _worldBottomLeft.y) / nodeSize));
 
         bool anyChanged = false;
-        for (int y = minY; y <= maxY; y++)
+        for (int b = 0; b < ElevationBandCount; b++)
         {
-            for (int x = minX; x <= maxX; x++)
+            ElevationBand band = (ElevationBand)(b - 1);
+            PathNode[] bandArr = GetBandArray(band);
+            for (int y = minY; y <= maxY; y++)
             {
-                int index = y * _width + x;
-                bool walkable = !IsObstacleAt(_nodes[index].WorldPosition, clearanceRadius, obstacleLayer);
-                if (_nodes[index].IsWalkable != walkable)
+                for (int x = minX; x <= maxX; x++)
                 {
-                    _nodes[index].IsWalkable = walkable;
-                    anyChanged = true;
+                    int index = y * _width + x;
+                    bool walkable = !IsObstacleAt(bandArr[index].WorldPosition, clearanceRadius, obstacleLayer, 0, band);
+                    if (bandArr[index].IsWalkable != walkable)
+                    {
+                        bandArr[index].IsWalkable = walkable;
+                        anyChanged = true;
+                    }
                 }
             }
         }
@@ -257,20 +283,24 @@ public sealed class PathfindingGrid : MonoBehaviour
         return false;
     }
 
-    public bool IsWalkable(int x, int y)
+    public bool IsWalkable(int x, int y) => IsWalkable(x, y, ElevationBand.Base);
+
+    public bool IsWalkable(int x, int y, ElevationBand band)
     {
         if (!IsInBounds(x, y)) return false;
-        return _nodes[y * _width + x].IsWalkable;
+        return GetBandArray(band)[y * _width + x].IsWalkable;
     }
 
-    public bool IsWalkableWorldPosition(Vector2 worldPos)
+    public bool IsWalkableWorldPosition(Vector2 worldPos) => IsWalkableWorldPosition(worldPos, ElevationBand.Base);
+
+    public bool IsWalkableWorldPosition(Vector2 worldPos, ElevationBand band)
     {
         if (!_isBuilt || !TryGetNodeFromWorldPoint(worldPos, out int x, out int y))
         {
             return false;
         }
 
-        return _nodes[y * _width + x].IsWalkable;
+        return GetBandArray(band)[y * _width + x].IsWalkable;
     }
 
     public bool IsInBounds(int x, int y)
@@ -278,9 +308,12 @@ public sealed class PathfindingGrid : MonoBehaviour
         return x >= 0 && x < _width && y >= 0 && y < _height;
     }
 
-    public bool IsValidDiagonalMove(int fromX, int fromY, int dx, int dy)
+    public bool IsValidDiagonalMove(int fromX, int fromY, int dx, int dy) =>
+        IsValidDiagonalMove(fromX, fromY, dx, dy, ElevationBand.Base);
+
+    public bool IsValidDiagonalMove(int fromX, int fromY, int dx, int dy, ElevationBand band)
     {
-        return IsWalkable(fromX + dx, fromY) && IsWalkable(fromX, fromY + dy);
+        return IsWalkable(fromX + dx, fromY, band) && IsWalkable(fromX, fromY + dy, band);
     }
 
     private void BuildFromBounds(Bounds bounds)
@@ -300,24 +333,30 @@ public sealed class PathfindingGrid : MonoBehaviour
         _height = Mathf.Max(1, Mathf.RoundToInt((maxY - minY) / nodeSize) + 1);
         _worldBottomLeft = new Vector2(minX, minY);
 
-        _nodes = new PathNode[_width * _height];
-
-        for (int y = 0; y < _height; y++)
+        _bandNodes = new PathNode[ElevationBandCount][];
+        for (int b = 0; b < ElevationBandCount; b++)
         {
-            for (int x = 0; x < _width; x++)
+            ElevationBand band = (ElevationBand)(b - 1);
+            var arr = new PathNode[_width * _height];
+            for (int y = 0; y < _height; y++)
             {
-                Vector2 worldPos = _worldBottomLeft + new Vector2(x * nodeSize, y * nodeSize);
-                bool isObstacle = IsObstacleAt(worldPos, clearanceRadius, obstacleLayer);
-
-                _nodes[y * _width + x] = new PathNode
+                for (int x = 0; x < _width; x++)
                 {
-                    X = x,
-                    Y = y,
-                    WorldPosition = worldPos,
-                    IsWalkable = !isObstacle,
-                };
+                    Vector2 worldPos = _worldBottomLeft + new Vector2(x * nodeSize, y * nodeSize);
+                    bool isObstacle = IsObstacleAt(worldPos, clearanceRadius, obstacleLayer, 0, band);
+
+                    arr[y * _width + x] = new PathNode
+                    {
+                        X = x,
+                        Y = y,
+                        WorldPosition = worldPos,
+                        IsWalkable = !isObstacle,
+                    };
+                }
             }
+            _bandNodes[b] = arr;
         }
+        _nodes = _bandNodes[BandToIndex(ElevationBand.Base)];
 
         _sharedSolver = new AStarPathSolver(_width, _height, _config);
         _topologyVersion++;
@@ -329,14 +368,34 @@ public sealed class PathfindingGrid : MonoBehaviour
 
         _isBuilt = true;
         Debug.Log(
-            $"[{nameof(PathfindingGrid)}] Built {_width}x{_height} grid " +
-            $"({_width * _height} nodes, clearance={clearanceRadius:F2}) from bounds {bounds}.",
+            $"[{nameof(PathfindingGrid)}] Built {_width}x{_height} multi-band grid " +
+            $"({_width * _height} nodes x {ElevationBandCount} bands, clearance={clearanceRadius:F2}) from bounds {bounds}.",
             this);
     }
 
-    private static bool IsObstacleAt(Vector2 worldPos, float clearanceRadius, LayerMask obstacleLayer)
+    private static bool IsObstacleAt(Vector2 worldPos, float clearanceRadius, LayerMask obstacleLayer, byte floorIndex, ElevationBand band)
     {
-        return Physics2D.OverlapCircle(worldPos, clearanceRadius, obstacleLayer) != null;
+        var filter = new ContactFilter2D
+        {
+            useLayerMask = true,
+            layerMask = obstacleLayer,
+            useTriggers = false
+        };
+
+        int hitCount = Physics2D.OverlapCircle(worldPos, clearanceRadius, filter, OverlapBuffer);
+        for (int i = 0; i < hitCount; i++)
+        {
+            Collider2D col = OverlapBuffer[i];
+            if (col == null) continue;
+
+            ElevationSurfaceInfo surface = ElevationColliderRegistry.Active.ResolveOrDefault(col);
+            if (ElevationCollisionRules.ShouldCollideWithSurface(floorIndex, band, in surface))
+            {
+                return true;
+            }
+        }
+
+        return false;
     }
 
     private static Bounds CalculateSceneTilemapBounds()

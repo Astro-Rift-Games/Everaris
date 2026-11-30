@@ -29,6 +29,9 @@ public sealed class AStarPathSolver
     private readonly PathNode[] _nodeData;
     private readonly BinaryMinHeap _openHeap;
     private readonly List<int> _visitedIndices = new List<int>(256);
+    private readonly RaycastHit2D[] _directPathHitBuffer = new RaycastHit2D[16];
+    private byte _activeFloorIndex;
+    private ElevationBand _activeBand = ElevationBand.Base;
 
     /// <summary>True when the most recent search terminated early due to MaxPathIterations.</summary>
     public bool LastSearchHitIterationLimit { get; private set; }
@@ -81,18 +84,22 @@ public sealed class AStarPathSolver
         float pathSmoothingRadius,
         List<Vector2> outputWaypoints,
         bool allowPartialPath = false,
-        bool logIterationWarning = false)
+        bool logIterationWarning = false,
+        ElevationBand elevationBand = ElevationBand.Base,
+        byte floorIndex = 0)
     {
         outputWaypoints.Clear();
         LastSearchHitIterationLimit = false;
+        _activeBand = ElevationMath.ClampBand((int)elevationBand);
+        _activeFloorIndex = floorIndex;
 
         if (grid == null || !grid.IsBuilt)
         {
             return AStarPathStatus.NoPath;
         }
 
-        if (!grid.TryGetNearestWalkableNode(startWorld, out int sx, out int sy) ||
-            !grid.TryGetNearestWalkableNode(endWorld, out int ex, out int ey))
+        if (!grid.TryGetNearestWalkableNode(startWorld, _activeBand, out int sx, out int sy) ||
+            !grid.TryGetNearestWalkableNode(endWorld, _activeBand, out int ex, out int ey))
         {
             return AStarPathStatus.NoPath;
         }
@@ -112,7 +119,7 @@ public sealed class AStarPathSolver
 
         int width = grid.Width;
         int startIndex = FlatIndex(sx, sy, width);
-        PathNode startNode = grid.GetNode(sx, sy);
+        PathNode startNode = grid.GetNode(sx, sy, _activeBand);
         startNode.GCost = 0;
         startNode.HCost = Heuristic(sx, sy, ex, ey);
         startNode.InOpenSet = true;
@@ -163,10 +170,10 @@ public sealed class AStarPathSolver
                     if (dx == 0 && dy == 0) continue;
                     int nx = cx + dx;
                     int ny = cy + dy;
-                    if (!grid.IsWalkable(nx, ny)) continue;
+                    if (!grid.IsWalkable(nx, ny, _activeBand)) continue;
 
                     bool isDiagonal = dx != 0 && dy != 0;
-                    if (isDiagonal && !grid.IsValidDiagonalMove(cx, cy, dx, dy)) continue;
+                    if (isDiagonal && !grid.IsValidDiagonalMove(cx, cy, dx, dy, _activeBand)) continue;
 
                     int neighbourIndex = FlatIndex(nx, ny, width);
                     ref PathNode neighbour = ref _nodeData[neighbourIndex];
@@ -175,7 +182,7 @@ public sealed class AStarPathSolver
 
                     if (!neighbour.InOpenSet)
                     {
-                        PathNode original = grid.GetNode(nx, ny);
+                        PathNode original = grid.GetNode(nx, ny, _activeBand);
                         neighbour.X = original.X;
                         neighbour.Y = original.Y;
                         neighbour.WorldPosition = original.WorldPosition;
@@ -405,13 +412,33 @@ public sealed class AStarPathSolver
         float distance = delta.magnitude;
         if (distance < 0.001f) return true;
 
-        RaycastHit2D hit = Physics2D.CircleCast(
+        var filter = new ContactFilter2D
+        {
+            useLayerMask = true,
+            layerMask = _obstacleLayer,
+            useTriggers = false
+        };
+
+        int hitCount = Physics2D.CircleCast(
             from,
             pathSmoothingRadius,
             delta / distance,
-            distance,
-            _obstacleLayer);
+            filter,
+            _directPathHitBuffer,
+            distance);
 
-        return !hit.collider;
+        for (int i = 0; i < hitCount; i++)
+        {
+            Collider2D col = _directPathHitBuffer[i].collider;
+            if (col == null) continue;
+
+            ElevationSurfaceInfo surface = ElevationColliderRegistry.Active.ResolveOrDefault(col);
+            if (ElevationCollisionRules.ShouldCollideWithSurface(_activeFloorIndex, _activeBand, in surface))
+            {
+                return false;
+            }
+        }
+
+        return true;
     }
 }

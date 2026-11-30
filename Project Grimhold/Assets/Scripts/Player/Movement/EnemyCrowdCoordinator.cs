@@ -118,8 +118,10 @@ public sealed class EnemyCrowdCoordinator
             return false;
         }
 
-        bool IsWalkable(Vector2 pos) => grid == null || !grid.IsBuilt || grid.IsWalkableWorldPosition(pos);
-        bool HasLos(Vector2 from, Vector2 to) => EnemyVisionRules.HasLineOfSight(from, to, obstacleLayer);
+        byte selfFloor = self.ElevationFloorIndex;
+        ElevationBand selfBand = self.ElevationEffectiveBand;
+        bool IsWalkable(Vector2 pos) => grid == null || !grid.IsBuilt || grid.IsWalkableWorldPosition(pos, selfBand);
+        bool HasLos(Vector2 from, Vector2 to) => EnemyVisionRules.HasLineOfSightOnBand(selfFloor, selfBand, from, to, obstacleLayer);
 
         return EnemyCrowdRules.TryAssignSurroundSlot(
             self.SelfEntityId,
