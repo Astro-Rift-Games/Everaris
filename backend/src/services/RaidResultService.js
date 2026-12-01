@@ -225,7 +225,7 @@ class RaidResultService {
     // including signed dedicated-server publications, before accepting rewards.
     if (recipientChar) requireMigratedInventory(recipientChar);
 
-    const instanceFormat = recipientChar && inventoryVersion(recipientChar) === 3;
+    const instanceFormat = recipientChar && inventoryVersion(recipientChar) >= 3;
     const resultItems = instanceFormat ? validateResultItems(items || []) : items || [];
     const resultEquipment = instanceFormat ? validateResultEquipment(preparedEquipment || {}) : preparedEquipment || {};
 

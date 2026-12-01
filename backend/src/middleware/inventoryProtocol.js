@@ -8,9 +8,9 @@ const { inventoryVersion, requireMigratedInventory } = require('../services/Inve
 // router.use would accidentally gate metadata/progression and unrelated routes.
 async function inventoryProtocol(req, res, next) {
   try {
-    const requiredProtocol = env.inventoryInstanceProtocolGate ? '3' : env.inventoryProtocolGate ? '2' : null;
-    // The header is a minimum: a v3-capable client also handles v2 inventories by schema version.
-    const acceptedProtocols = requiredProtocol === '2' ? ['2', '3'] : [requiredProtocol];
+    const requiredProtocol = env.inventoryGemProtocolGate ? '4' : env.inventoryInstanceProtocolGate ? '3' : env.inventoryProtocolGate ? '2' : null;
+    // The header is a minimum: a v4-capable client also handles older inventories by schema version.
+    const acceptedProtocols = ['2', '3', '4'].slice(['2', '3', '4'].indexOf(requiredProtocol));
     if (requiredProtocol && !acceptedProtocols.includes(req.get('X-Grimhold-Inventory-Protocol'))) {
       throw { statusCode: 426, errorCode: 'CLIENT_UPGRADE_REQUIRED', message: `Inventory protocol ${requiredProtocol} is required.` };
     }
@@ -22,7 +22,7 @@ async function inventoryProtocol(req, res, next) {
       // retain their own CHARACTER_NOT_FOUND and payload validation contracts.
       if (character) {
         requireMigratedInventory(character);
-        if (slotInput && ![2, 3].includes(inventoryVersion(character))) {
+        if (slotInput && inventoryVersion(character) < 2) {
           throw { statusCode: 409, errorCode: 'INVENTORY_MIGRATION_REQUIRED', message: 'Inventory migration is required.' };
         }
       }

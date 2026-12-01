@@ -16,11 +16,12 @@ const {
   isBuybackEligible,
   getEquipmentTemplate,
   GEM_CATALOG,
+  isSocketableGem,
   getBuyOffer,
   getSellOffer
 } = require('../config/shopCatalog');
 
-const { inventoryVersion, copyEntry, serializeItems, requireMigratedInventory,
+const { inventoryVersion, hasInstances, usesInstance, copyEntry, serializeItems, requireMigratedInventory,
   requireSlotInventory, requireSplitEnabled, requireSourceSlot, assertUnambiguousItems, matchesLootId,
   CAPACITIES, inventoryFull, assertSlot, lowestItemIndex, receiveItem, restoreEntries, addAmount,
   inventoryItems, serializePreparedEquipment } = require('./InventoryEntries');
@@ -38,10 +39,12 @@ const { pendingLootResultFilter } = require('./ResultReservationBinding');
 const { getWeeklyRotation, isAllowedByMerchant, getMerchantOffers } = require('./CommerceRotationService');
 
 const { INSTANCE_ID, invalidInventory, createEquipment, validateResultItems, resultEquipmentToInstances,
-  equipmentToResult } = require('./ItemInstances');
+  equipmentToResult, gemOriginResolver, socketedGemSellValue } = require('./ItemInstances');
 const { UPGRADE_OPERATIONS, planUpgrade, objectValue } = require('./ItemUpgrades');
 
 const UPGRADE_MERCHANTS = Object.freeze(['general', 'blacksmith', 'arcanist']);
+// Plain materials that unlock slots (Doc 14 §9.1); they are not gems and are never socketable.
+const NON_SOCKETABLE_GEM_IDS = new Set(['RES_ATTUNEMENT_GEM', 'RES_RUNE_FRAGMENT']);
 
 function listsSnapshot(character) {
   return { stash: inventoryItems(character, 'stash'), loadout: inventoryItems(character, 'loadout'), revision: character.revision };
@@ -130,7 +133,7 @@ function restoreReservation(character) {
     const item = reservation.preparedEquipment?.[slot];
     if (!item) continue;
     if (!equipment[slot]) equipment[slot] = item;
-    else displaced.push(version === 3 ? { ...copyEntry(item), amount: 1 } : { lootId: item, amount: 1 });
+    else displaced.push(hasInstances(version) ? { ...copyEntry(item), amount: 1 } : { lootId: item, amount: 1 });
   }
   if (version >= 2) {
     const loadout = restoreEntries(character.inventory.loadout, reservation.items, 'loadout');
@@ -202,8 +205,9 @@ function shopSnapshot(character) {
 
 // Resolve an existing entry by identity; client modifiers are never accepted by equip.
 async function updateInstanceEquipment(character, requested, expectedRevision) {
+  const version = inventoryVersion(character);
   const stash = inventoryItems(character, 'stash'); const loadout = inventoryItems(character, 'loadout');
-  const old = serializePreparedEquipment(character.inventory.preparedEquipment, 3);
+  const old = serializePreparedEquipment(character.inventory.preparedEquipment, version);
   const available = new Map(Object.values(old).filter(Boolean).map(item => [item.instance.instanceId, item]));
   const selected = new Set(); const equipment = {};
   for (const slot of EQUIPMENT_SLOTS) {
@@ -228,7 +232,7 @@ async function updateInstanceEquipment(character, requested, expectedRevision) {
   }
   for (const item of available.values()) {
     if (!selected.has(item.instance.instanceId)) {
-      receiveItem(loadout, 'loadout', { ...copyEntry(item), amount: 1 }, 3);
+      receiveItem(loadout, 'loadout', { ...copyEntry(item), amount: 1 }, version);
     }
   }
   const snapshot = await writeSlotLists(character, expectedRevision, { stash, loadout, preparedEquipment: equipment }, true);
@@ -238,19 +242,20 @@ async function updateInstanceEquipment(character, requested, expectedRevision) {
 // Plan a sale on an in-memory candidate. No persisted state changes until the caller commits.
 function applyShopSale(loadout, version, lootId, amount, sourceSlot, weeklyDemandItems = []) {
   const sellOffer = isTrainingWeapon(lootId) ? null :
-    version === 3 && getEquipmentTemplate(lootId) ? getEquipmentTemplate(lootId) : getSellOffer(lootId);
+    hasInstances(version) && getEquipmentTemplate(lootId) ? getEquipmentTemplate(lootId) : getSellOffer(lootId);
   if (!sellOffer) throw { statusCode: 404, errorCode: 'ITEM_NOT_SELLABLE', message: `Item '${lootId}' cannot be sold to the shop.` };
   const index = loadout.findIndex(i => matchesLootId(i, lootId) && (version === 1 || i.slot === sourceSlot));
   const source = loadout[index];
   if (!source || source.amount < amount) throw { statusCode: 409, errorCode: 'INSUFFICIENT_ITEMS', message: `Loadout does not hold ${amount} unit(s) of '${lootId}'.` };
 
   const isDemand = (weeklyDemandItems || []).some(d => matchesLootId({ lootId: d.lootId || d }, lootId));
-  // v3 equipment sells for its ObjectValue (template value + upgrade bonuses, Doc 23 §9.3); other items for the catalog value.
-  const listedValue = version === 3 && getEquipmentTemplate(lootId) ? objectValue(lootId, source.instance) : sellOffer.sellValue;
+  // Instance equipment sells for its ObjectValue (template value + upgrade bonuses, Doc 23 §9.3); other items for the catalog value.
+  const listedValue = hasInstances(version) && getEquipmentTemplate(lootId) ? objectValue(lootId, source.instance) : sellOffer.sellValue;
   const baseSellValue = isDemand ? Math.floor(listedValue * 1.2) : listedValue;
 
-  const unitSellValue = baseSellValue + (version === 3 ? (source?.instance?.modifiers?.gems || [])
-    .reduce((sum, gem) => sum + (gem ? GEM_CATALOG[gem].sellValue : 0), 0) : 0);
+  // Each installed gem adds its own sell value (v4 socket instances; v3 legacy strings keep their old value).
+  const unitSellValue = baseSellValue + (hasInstances(version) ? (source?.instance?.modifiers?.gems || [])
+    .reduce((sum, gem) => sum + (gem ? socketedGemSellValue(gem) : 0), 0) : 0);
   const revenue = unitSellValue * amount;
   if (!Number.isSafeInteger(revenue)) throw { statusCode: 400, errorCode: 'INTEGER_OVERFLOW', message: 'Calculated transaction value causes integer overflow.' };
   if (source.amount === amount) loadout.splice(index, 1);
@@ -258,7 +263,7 @@ function applyShopSale(loadout, version, lootId, amount, sourceSlot, weeklyDeman
   const sale = { lootId, amount, revenue, demandBonus: isDemand, demandBonusGold: (baseSellValue - listedValue) * amount };
   return { revenue, sale, buybackEntry: isBuybackEligible(lootId, version) ? {
     entryId: randomUUID(), lootId, amount, unitPrice: Math.ceil(unitSellValue * BUYBACK_PRICE_MULTIPLIER),
-    ...(version === 3 && source?.instance ? { instance: copyEntry(source.instance) } : {}),
+    ...(hasInstances(version) && source?.instance ? { instance: copyEntry(source.instance) } : {}),
     soldAt: new Date()
   } : null };
 }
@@ -427,7 +432,7 @@ class InventoryService {
       const entryIndex = existingBuybacks.findIndex(e => e.entryId === line.entryId);
       if (entryIndex === -1) throw { statusCode: 404, errorCode: 'BUYBACK_ENTRY_NOT_FOUND', message: 'Buyback entry not found in this Town session.' };
       const entry = existingBuybacks[entryIndex];
-      if (isTrainingWeapon(entry.lootId) || (version >= 3 && (!isBuybackEligible(entry.lootId, version) || (getEquipmentTemplate(entry.lootId) && !entry.instance)))) {
+      if (isTrainingWeapon(entry.lootId) || (version >= 3 && (!isBuybackEligible(entry.lootId, version) || (usesInstance(version, entry.lootId) && !entry.instance)))) {
         throw { statusCode: 409, errorCode: 'BUYBACK_NOT_ELIGIBLE', message: 'This item cannot be bought back.' };
       }
       if (line.amount > entry.amount) throw { statusCode: 409, errorCode: 'INSUFFICIENT_BUYBACK_UNITS', message: 'Not enough units in this sale line.' };
@@ -489,12 +494,16 @@ class InventoryService {
     return { ...shopSnapshot(updated), alreadySecured: false };
   }
 
-  /** Permanently fills the lowest empty socket; receipt and both lists commit together. */
+  /**
+   * Permanently fills the lowest empty socket with the identified gem instance (TASK-343 S3): the socket keeps the
+   * gem's instanceId and Origin. Receipt and both lists commit together.
+   */
   static async installGem(accountId, body) {
-    const { transactionId, weaponList, weaponSlot, instanceId, gemList, gemSlot, gemLootId, expectedRevision } = body;
+    const { transactionId, weaponList, weaponSlot, instanceId, gemList, gemSlot, gemLootId, gemInstanceId, expectedRevision } = body;
     if (typeof transactionId !== 'string' || !transactionId.trim() || transactionId.length > 128 ||
         !Object.hasOwn(CAPACITIES, weaponList) || !Object.hasOwn(CAPACITIES, gemList) ||
         typeof instanceId !== 'string' || !INSTANCE_ID.test(instanceId) || typeof gemLootId !== 'string' || !gemLootId ||
+        typeof gemInstanceId !== 'string' || !INSTANCE_ID.test(gemInstanceId) ||
         !Number.isSafeInteger(expectedRevision) || expectedRevision < 0) {
       throw { statusCode: 400, errorCode: 'VALIDATION_FAILED', message: 'Invalid input parameters.' };
     }
@@ -502,8 +511,8 @@ class InventoryService {
     const character = await Character.findOne({ accountId });
     if (!character) throw { statusCode: 404, errorCode: 'CHARACTER_NOT_FOUND', message: 'No character found for this account.' };
     requireSlotInventory(character);
-    if (inventoryVersion(character) !== 3) throw { statusCode: 409, errorCode: 'INVENTORY_MIGRATION_REQUIRED', message: 'Inventory migration is required.' };
-    const intent = { weaponList, weaponSlot, instanceId, gemList, gemSlot, gemLootId };
+    if (inventoryVersion(character) !== 4) throw { statusCode: 409, errorCode: 'INVENTORY_MIGRATION_REQUIRED', message: 'Inventory migration is required.' };
+    const intent = { weaponList, weaponSlot, instanceId, gemList, gemSlot, gemLootId, gemInstanceId };
     const receipt = (character.appliedShopReceipts || []).find(receipt => receipt.transactionId === transactionId);
     if (receipt) {
       if (receipt.type !== 'install_gem' || JSON.stringify(receipt.intent) !== JSON.stringify(intent)) {
@@ -519,14 +528,19 @@ class InventoryService {
     if (getEquipmentTemplate(weapon?.lootId)?.category !== 'Weapon' || weapon?.instance?.instanceId !== instanceId) {
       throw { statusCode: 409, errorCode: 'INSTANCE_MISMATCH', message: 'The slot does not contain the weapon instance.' };
     }
-    const gem = lists[gemList].find(item => item.slot === gemSlot && item.lootId === gemLootId);
-    if (!gem || !Object.hasOwn(GEM_CATALOG, gemLootId)) throw { statusCode: 409, errorCode: 'GEM_NOT_AVAILABLE', message: 'The gem is not available at the specified slot.' };
+    // Elemental gems are consumed for imbuement and the two slot-unlock materials are plain items: none is socketable.
+    if (NON_SOCKETABLE_GEM_IDS.has(gemLootId) || (Object.hasOwn(GEM_CATALOG, gemLootId) && !isSocketableGem(gemLootId))) {
+      throw { statusCode: 409, errorCode: 'GEM_NOT_SOCKETABLE', message: 'This item cannot be installed in a weapon socket.' };
+    }
+    const gem = lists[gemList].find(item => item.slot === gemSlot && item.lootId === gemLootId && item.instance?.instanceId === gemInstanceId);
+    if (!gem || !isSocketableGem(gemLootId)) throw { statusCode: 409, errorCode: 'GEM_NOT_AVAILABLE', message: 'The gem is not available at the specified slot.' };
     const modifiers = weapon.instance.modifiers;
     if (!modifiers?.gemSocketCount) throw { statusCode: 409, errorCode: 'GEM_NO_SOCKETS', message: 'The weapon has no gem sockets.' };
     const socket = modifiers.gems.indexOf(null);
     if (socket === -1) throw { statusCode: 409, errorCode: 'GEM_NO_EMPTY_SOCKET', message: 'The weapon has no empty gem socket.' };
-    modifiers.gems[socket] = gemLootId;
-    if (--gem.amount === 0) lists[gemList].splice(lists[gemList].indexOf(gem), 1);
+    modifiers.gems[socket] = { instanceId: gem.instance.instanceId, lootId: gem.lootId, origin: gem.instance.origin,
+      ...(gem.instance.secondaryEffect === undefined ? {} : { secondaryEffect: gem.instance.secondaryEffect }) };
+    lists[gemList].splice(lists[gemList].indexOf(gem), 1);
     const outcome = { stash: serializeItems(lists.stash, true), loadout: serializeItems(lists.loadout, true), revision: expectedRevision + 1 };
     return writeSlotLists(character, expectedRevision, lists, true,
       { transactionId, type: 'install_gem', intent, outcome, timestamp: new Date() });
@@ -542,7 +556,7 @@ class InventoryService {
     const character = await Character.findOne({ accountId });
     if (!character) throw { statusCode: 404, errorCode: 'CHARACTER_NOT_FOUND', message: 'No character found for this account.' };
     requireSlotInventory(character);
-    if (inventoryVersion(character) !== 3) throw { statusCode: 409, errorCode: 'INVENTORY_MIGRATION_REQUIRED', message: 'Inventory migration is required.' };
+    if (!hasInstances(inventoryVersion(character))) throw { statusCode: 409, errorCode: 'INVENTORY_MIGRATION_REQUIRED', message: 'Inventory migration is required.' };
     const intent = { merchant, operation, instanceId, location, slot };
     const recorded = recordedUpgrade(character, transactionId, intent);
     if (recorded) return recorded;
@@ -551,7 +565,7 @@ class InventoryService {
     rejectPendingReservation(character, 'Cannot upgrade equipment while a raid reservation is pending.');
 
     const loadout = inventoryItems(character, 'loadout');
-    const preparedEquipment = serializePreparedEquipment(character.inventory.preparedEquipment, 3);
+    const preparedEquipment = serializePreparedEquipment(character.inventory.preparedEquipment, inventoryVersion(character));
     const target = location === 'loadout' ? loadout.find(item => item.slot === slot) : preparedEquipment[slot];
     if (!target?.instance || target.instance.instanceId !== instanceId) {
       throw { statusCode: 409, errorCode: 'INSTANCE_MISMATCH', message: 'The location does not contain the equipment instance.' };
@@ -871,7 +885,7 @@ class InventoryService {
       if (fromList !== toList && to.length >= CAPACITIES[toList]) inventoryFull();
       from.splice(from.indexOf(source), 1);
       to.push({ ...source, slot: toSlot });
-    } else if (matchesLootId(target, source.lootId) && !(inventoryVersion(character) === 3 && source.instance)) {
+    } else if (matchesLootId(target, source.lootId) && !(hasInstances(inventoryVersion(character)) && source.instance)) {
       addAmount(target, source.amount);
       from.splice(from.indexOf(source), 1);
     } else {
@@ -904,8 +918,8 @@ class InventoryService {
       throw { statusCode: 409, errorCode: list === 'stash' ? 'INSUFFICIENT_STASH_ITEMS' : 'INSUFFICIENT_LOADOUT_ITEMS',
         message: 'Source slot does not contain the guarded item.' };
     }
-    if (inventoryVersion(character) === 3 && source.instance) {
-      throw { statusCode: 409, errorCode: 'INSTANCE_NOT_SPLITTABLE', message: 'Equipment instances cannot be split.' };
+    if (hasInstances(inventoryVersion(character)) && source.instance) {
+      throw { statusCode: 409, errorCode: 'INSTANCE_NOT_SPLITTABLE', message: 'Equipment and gem instances cannot be split.' };
     }
     if (!Number.isSafeInteger(amount) || amount < 1 || amount >= source.amount) {
       throw { statusCode: 400, errorCode: 'INVALID_QUANTITY', message: 'Split amount must be an integer between 1 and source amount minus 1.' };
@@ -945,7 +959,7 @@ class InventoryService {
       throw { statusCode: 409, errorCode: 'REVISION_CONFLICT', message: 'Revision conflict.' };
     }
     rejectPendingReservation(character, 'Cannot change equipment while a reservation is pending.');
-    if (version === 3) return updateInstanceEquipment(character, slots, expectedRevision);
+    if (hasInstances(version)) return updateInstanceEquipment(character, slots, expectedRevision);
     normalizePreparedEquipment(slots);
     assertPreparedEquipmentCategories(slots);
 
@@ -1083,29 +1097,29 @@ class InventoryService {
 
     for (const slot of EQUIPMENT_SLOTS) {
       const current = equipment[slot];
-      const currentLootId = version === 3 ? current?.lootId : current;
+      const currentLootId = hasInstances(version) ? current?.lootId : current;
       if (isTrainingWeapon(currentLootId)) {
-        equipment[slot] = version === 3 ? null : '';
+        equipment[slot] = hasInstances(version) ? null : '';
       }
     }
 
     if (destinationSlot) {
       const previous = equipment[destinationSlot];
-      if (previous && (version === 3 ? previous.lootId : previous)) {
-        const previousLootId = version === 3 ? previous.lootId : previous;
+      if (previous && (hasInstances(version) ? previous.lootId : previous)) {
+        const previousLootId = hasInstances(version) ? previous.lootId : previous;
         if (!isTrainingWeapon(previousLootId)) {
-          const displacedEntry = version === 3 ? { ...copyEntry(previous), amount: 1 } : { lootId: previous, amount: 1 };
+          const displacedEntry = hasInstances(version) ? { ...copyEntry(previous), amount: 1 } : { lootId: previous, amount: 1 };
           receiveItem(loadout, 'loadout', displacedEntry, version);
         }
       }
 
-      if (version === 3) {
+      if (hasInstances(version)) {
         equipment[destinationSlot] = createEquipment(weaponId);
       } else {
         equipment[destinationSlot] = weaponId;
       }
     } else {
-      if (version === 3) {
+      if (hasInstances(version)) {
         const item = { ...createEquipment(weaponId), amount: 1 };
         receiveItem(loadout, 'loadout', item, version);
       } else {
@@ -1193,7 +1207,7 @@ class InventoryService {
           'inventory.stash': character.inventory.stash,
           'inventory.pendingReservation': pendingReservation,
           'inventory.loadout': [],
-          'inventory.preparedEquipment': version === 3 ? serializePreparedEquipment({}, version) : {},
+          'inventory.preparedEquipment': hasInstances(version) ? serializePreparedEquipment({}, version) : {},
           ...(character.inventory.buyback ? { 'inventory.buyback.entries': [] } : {})
         },
         $inc: { revision: 1 }
@@ -1422,7 +1436,7 @@ class InventoryService {
 
     requireMigratedInventory(character);
     const version = inventoryVersion(character);
-    items = version === 3 ? validateResultItems(items) : normalizeItems(items);
+    items = hasInstances(version) ? validateResultItems(items) : normalizeItems(items);
 
     // Idempotency check: has this exact extraction already been applied?
     const receipts = character.inventory.appliedExtractionReceipts || [];
@@ -1442,13 +1456,15 @@ class InventoryService {
 
     if (version >= 2) {
       const loadout = [];
-      for (const item of items) receiveItem(loadout, 'loadout', item, version);
+      // Gem Origin comes from the reservation, one-to-one across the items first and then the equipment (S3).
+      const issue = { originFor: gemOriginResolver(character.inventory.pendingReservation) };
+      for (const item of items) receiveItem(loadout, 'loadout', item, version, issue);
       const updated = await Character.findOneAndUpdate(
         { accountId, revision: character.revision,
           'inventory.appliedExtractionReceipts': { $not: { $elemMatch: { raidId } } } },
         { $set: { 'inventory.loadout': loadout,
-            ...(character.inventory.pendingReservation ? { 'inventory.preparedEquipment': version === 3
-              ? resultEquipmentToInstances(equipmentToResult(character.inventory.pendingReservation.preparedEquipment))
+            ...(character.inventory.pendingReservation ? { 'inventory.preparedEquipment': hasInstances(version)
+              ? resultEquipmentToInstances(equipmentToResult(character.inventory.pendingReservation.preparedEquipment), { schema: version, ...issue })
               : character.inventory.pendingReservation.preparedEquipment } : {}) },
           $unset: { 'inventory.pendingReservation': 1 }, $inc: { revision: 1 },
           $push: { 'inventory.appliedExtractionReceipts': { raidId, resultSequence } } },
@@ -1718,7 +1734,7 @@ class InventoryService {
     const entry = character.inventory.buyback?.entries?.find(e => e.entryId === entryId);
     if (!entry) throw { statusCode: 404, errorCode: 'BUYBACK_ENTRY_NOT_FOUND', message: 'Buyback entry not found in this Town session.' };
     // v3 disables equipment buy-back, including ledger entries sold before the instance migration.
-    if (isTrainingWeapon(entry.lootId) || (version >= 3 && (!isBuybackEligible(entry.lootId, version) || (getEquipmentTemplate(entry.lootId) && !entry.instance)))) {
+    if (isTrainingWeapon(entry.lootId) || (version >= 3 && (!isBuybackEligible(entry.lootId, version) || (usesInstance(version, entry.lootId) && !entry.instance)))) {
       throw { statusCode: 409, errorCode: 'BUYBACK_NOT_ELIGIBLE', message: 'This item cannot be bought back.' };
     }
     if (amount > entry.amount) throw { statusCode: 409, errorCode: 'INSUFFICIENT_BUYBACK_UNITS', message: 'Not enough units in this sale line.' };

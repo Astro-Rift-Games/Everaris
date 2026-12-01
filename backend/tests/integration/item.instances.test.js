@@ -12,20 +12,22 @@ const env = require('../../src/config/env');
 const Character = require('../../src/models/Character');
 const Result = require('../../src/models/AuthoritativeExtractionResult');
 const Inventory = require('../../src/services/InventoryService');
-const { createInstance } = require('../../src/services/ItemInstances');
+const { createInstance, createGem } = require('../../src/services/ItemInstances');
 const { migrateItemInstances } = require('../../scripts/migrate_item_instances');
 const modifiers = () => ({ primary: { attribute: 'strength', grade: 'E' }, gemSocketCount: 2, gems: [null, null] });
+const FORT = 'GEM_FORTITUDE_FRAGMENT';
 
-test('v3 HTTP durable instance ownership and extraction', async t => {
+test('v4 HTTP durable instance and gem ownership and extraction', async t => {
   await db.connect();
-  t.after(async () => { process.env.INVENTORY_INSTANCE_PROTOCOL_GATE = 'false'; await db.closeDatabase(); });
-  let accountId, token, instance;
+  const resetGates = () => { process.env.INVENTORY_INSTANCE_PROTOCOL_GATE = 'false'; process.env.INVENTORY_GEM_PROTOCOL_GATE = 'false'; };
+  t.after(async () => { resetGates(); await db.closeDatabase(); });
+  let accountId, token, instance, gem;
   t.beforeEach(async () => {
-    await db.clearDatabase(); process.env.INVENTORY_INSTANCE_PROTOCOL_GATE = 'false';
+    await db.clearDatabase(); resetGates();
     accountId = new mongoose.Types.ObjectId(); token = jwt.sign({ sub: accountId.toString() }, env.jwtSecret);
-    instance = createInstance('arming_sword', modifiers());
-    await Character.create({ accountId, name: 'V3', inventory: { inventorySchemaVersion: 3, currency: 500,
-      stash: [{ slot: 9, lootId: 'arming_sword', amount: 1, instance }], loadout: [{ slot: 3, lootId: 'RES_RUBY_GEM', amount: 2 }] } });
+    instance = createInstance('arming_sword', modifiers()); gem = createGem(FORT, 'town');
+    await Character.create({ accountId, name: 'V4', inventory: { inventorySchemaVersion: 4, currency: 500,
+      stash: [{ slot: 9, lootId: 'arming_sword', amount: 1, instance }], loadout: [{ slot: 3, amount: 1, ...gem }, { slot: 4, lootId: 'bone', amount: 2 }] } });
   });
   const send = (method, route, body, protocol) => {
     const req = request(app)[method](`/character${route}`).set('Authorization', `Bearer ${token}`);
@@ -33,9 +35,10 @@ test('v3 HTTP durable instance ownership and extraction', async t => {
     return body === undefined ? req : req.send(body);
   };
   const install = () => ({ transactionId: 'install', weaponList: 'stash', weaponSlot: 9, instanceId: instance.instanceId,
-    gemList: 'loadout', gemSlot: 3, gemLootId: 'RES_RUBY_GEM', expectedRevision: 0 });
+    gemList: 'loadout', gemSlot: 3, gemLootId: FORT, gemInstanceId: gem.instance.instanceId, expectedRevision: 0 });
+  const socketed = () => ({ instanceId: gem.instance.instanceId, lootId: FORT, origin: 'town' });
   const get = async () => {
-    const response = await send('get', '/me/inventory', undefined, '3'); assert.equal(response.status, 200, JSON.stringify(response.body)); return response.body;
+    const response = await send('get', '/me/inventory', undefined, '4'); assert.equal(response.status, 200, JSON.stringify(response.body)); return response.body;
   };
   async function reject(route, body, code, status = 409) {
     const before = await get(); const raw = await Character.findOne({ accountId }).lean();
@@ -47,8 +50,8 @@ test('v3 HTTP durable instance ownership and extraction', async t => {
     const before = await get();
     const installed = await send('post', '/me/inventory/gems/install', install());
     assert.equal(installed.status, 200, JSON.stringify(installed.body));
-    const expected = { stash: [{ ...before.stash[0], instance: { ...instance, modifiers: { ...modifiers(), gems: ['RES_RUBY_GEM', null] } } }],
-      loadout: [{ slot: 3, lootId: 'RES_RUBY_GEM', amount: 1 }], revision: 1 };
+    const expected = { stash: [{ ...before.stash[0], instance: { ...instance, modifiers: { ...modifiers(), gems: [socketed(), null] } } }],
+      loadout: [{ slot: 4, lootId: 'bone', amount: 2 }], revision: 1 };
     assert.deepEqual(installed.body, expected);
     assert.deepEqual(await get(), { ...before, ...expected });
     await Inventory.moveToLoadout(accountId, 'arming_sword', 1, 1, 9);
@@ -57,9 +60,11 @@ test('v3 HTTP durable instance ownership and extraction', async t => {
     assert.equal(replay.status, 200); assert.deepEqual(replay.body, { ...expected, alreadySecured: true });
     assert.deepEqual(await Character.findOne({ accountId }).lean(), raw);
     await reject('/me/inventory/gems/install', { ...install(), instanceId: new mongoose.Types.ObjectId().toHexString() }, 'TRANSACTION_ID_REUSED');
+    await reject('/me/inventory/gems/install', { ...install(), gemInstanceId: new mongoose.Types.ObjectId().toHexString() }, 'TRANSACTION_ID_REUSED');
   });
   for (const [patch, code] of [[{ weaponSlot: 8 }, 'INSTANCE_MISMATCH'], [{ gemSlot: 8 }, 'GEM_NOT_AVAILABLE'],
-    [{ expectedRevision: 1 }, 'REVISION_CONFLICT']]) await t.test(`gem rejection ${code} leaves raw storage unchanged`, async () => {
+    [{ gemInstanceId: new mongoose.Types.ObjectId().toHexString() }, 'GEM_NOT_AVAILABLE'], [{ gemLootId: 'GEM_FIRE_SHARD' }, 'GEM_NOT_SOCKETABLE'],
+    [{ gemLootId: 'RES_ATTUNEMENT_GEM' }, 'GEM_NOT_SOCKETABLE'], [{ expectedRevision: 1 }, 'REVISION_CONFLICT']]) await t.test(`gem rejection ${code} leaves raw storage unchanged`, async () => {
     await reject('/me/inventory/gems/install', { ...install(), ...patch }, code);
   });
   await t.test('equip intention requires ID, cannot replace modifiers, and unequip preserves installed gems', async () => {
@@ -69,8 +74,20 @@ test('v3 HTTP durable instance ownership and extraction', async t => {
     await reject('/me/inventory/gems/install', { ...install(), expectedRevision: 1 }, 'INSTANCE_MISMATCH');
     const unequipped = await send('put', '/me/inventory/prepared-equipment', { weaponSlot1: null, expectedRevision: 1 });
     assert.equal(unequipped.status, 200, JSON.stringify(unequipped.body));
-    assert.deepEqual(unequipped.body.loadout, [{ slot: 0, lootId: 'arming_sword', amount: 1, instance }, { slot: 3, lootId: 'RES_RUBY_GEM', amount: 2 }]);
+    assert.deepEqual(unequipped.body.loadout, [{ slot: 0, lootId: 'arming_sword', amount: 1, instance }, { slot: 3, amount: 1, ...gem }, { slot: 4, lootId: 'bone', amount: 2 }]);
     assert.equal(unequipped.body.preparedEquipment.weaponSlot1, null);
+  });
+  await t.test('an installed gem keeps its identity through equip and unequip, and the model rejects a duplicated gem id', async () => {
+    const installed = await send('post', '/me/inventory/gems/install', install()); assert.equal(installed.status, 200, JSON.stringify(installed.body));
+    const equipped = await send('put', '/me/inventory/prepared-equipment', { weaponSlot1: { lootId: 'arming_sword', instanceId: instance.instanceId }, expectedRevision: 1 });
+    assert.equal(equipped.status, 200, JSON.stringify(equipped.body));
+    assert.deepEqual(equipped.body.preparedEquipment.weaponSlot1.instance.modifiers.gems, [socketed(), null]);
+    const unequipped = await send('put', '/me/inventory/prepared-equipment', { weaponSlot1: null, expectedRevision: 2 });
+    assert.deepEqual(unequipped.body.loadout[0].instance.modifiers.gems, [socketed(), null]);
+    const character = await Character.findOne({ accountId });
+    character.inventory.loadout.push({ slot: 7, lootId: FORT, amount: 1, instance: { instanceId: socketed.instanceId, origin: 'town' } });
+    await assert.rejects(() => character.save(), /INVALID_INVENTORY/);
+    assert.equal((await Character.findOne({ accountId })).inventory.loadout.length, 2);
   });
   await t.test('model saves reject invalid nested instances without modifying persisted ownership', async () => {
     const before = await get();
@@ -90,20 +107,32 @@ test('v3 HTTP durable instance ownership and extraction', async t => {
     await Character.updateOne({ accountId: other }, { $set: { 'inventory.inventorySchemaVersion': 2 } });
     const response = await send('get', '/me/inventory', undefined, '3'); assert.equal(response.status, 409); assert.equal(response.body.error, 'INVENTORY_MIGRATION_REQUIRED');
   });
+  await t.test('protocol 4 applies to creation (schema 4) and rejects a v3 character without writes', async () => {
+    process.env.INVENTORY_GEM_PROTOCOL_GATE = 'true';
+    for (const header of [undefined, '3']) assert.equal((await send('get', '/me/inventory', undefined, header)).status, 426);
+    const other = new mongoose.Types.ObjectId(); token = jwt.sign({ sub: other.toString() }, env.jwtSecret);
+    const created = await send('post', '/me', { name: 'NewV4' }, '4'); assert.equal(created.status, 201, JSON.stringify(created.body));
+    assert.equal((await Character.findOne({ accountId: other })).inventory.inventorySchemaVersion, 4);
+    const inventory = await get(); assert.equal(inventory.inventorySchemaVersion, 4); assert.equal(inventory.preparedEquipment.weaponSlot1, null);
+    await Character.updateOne({ accountId: other }, { $set: { 'inventory.inventorySchemaVersion': 3 } });
+    const response = await send('get', '/me/inventory', undefined, '4'); assert.equal(response.status, 409); assert.equal(response.body.error, 'INVENTORY_MIGRATION_REQUIRED');
+  });
   await t.test('host publishes ID-free variants and equipment; commit reissues IDs and rejects invalid modifiers before consuming result', async () => {
     await Inventory.updatePreparedEquipment(accountId, { weaponSlot1: { lootId: 'arming_sword', instanceId: instance.instanceId } }, 0);
     await Inventory.savePendingReservation(accountId, 'reserve');
     await Character.updateOne({ accountId }, { $set: { 'inventory.pendingReservation.raidId': 'raid' } });
     const published = await send('post', '/raid/extraction-result', { raidId: 'raid', resultSequence: 1, experienceGranted: 0,
-      items: [{ lootId: 'arming_sword', amount: 1, modifiers: modifiers() }, { lootId: 'arming_sword', amount: 1 }],
+      items: [{ lootId: 'arming_sword', amount: 1, modifiers: modifiers() }, { lootId: 'arming_sword', amount: 1 }, { lootId: FORT, amount: 2 }],
       preparedEquipment: { weaponSlot1: { lootId: 'arming_sword', modifiers: modifiers() } } });
     assert.equal(published.status, 200, JSON.stringify(published.body));
     const storedResult = await Result.findOne({ raidId: 'raid' }).lean();
     assert.equal(storedResult.items[0].instance, undefined); assert.equal(storedResult.preparedEquipment.weaponSlot1.instance, undefined);
     const committed = await send('post', '/me/extraction/commit', { raidId: 'raid', resultSequence: 1 });
-    assert.equal(committed.status, 201, JSON.stringify(committed.body)); assert.equal(committed.body.loadout.length, 2);
+    assert.equal(committed.status, 201, JSON.stringify(committed.body)); assert.equal(committed.body.loadout.length, 4);
     const after = await get(); const ids = [after.preparedEquipment.weaponSlot1, ...after.loadout].map(item => item.instance.instanceId);
-    assert.equal(new Set(ids).size, 3); assert.ok(!ids.includes(instance.instanceId));
+    assert.equal(new Set(ids).size, 5); assert.ok(!ids.includes(instance.instanceId)); assert.ok(!ids.includes(gem.instance.instanceId));
+    // The reserved town-origin gem is consumed one-to-one by the first returned unit; the extra unit comes from the Dungeon.
+    assert.deepEqual(after.loadout.filter(item => item.lootId === FORT).map(item => item.instance.origin), ['town', 'dungeon']);
     assert.deepEqual(after.loadout[0].instance.modifiers, modifiers());
     const replay = await send('post', '/me/extraction/commit', { raidId: 'raid', resultSequence: 1 });
     assert.equal(replay.status, 200); assert.deepEqual(replay.body, { ...committed.body, alreadySecured: true });

@@ -85,7 +85,7 @@ test('inventory protocol B1', async t => {
   });
 
   for (const [method, path] of gatedRoutes) {
-    for (const header of [undefined, '1', '4']) {
+    for (const header of [undefined, '1', '5']) {
       await t.test(`gate on rejects ${method.toUpperCase()} ${path} header ${header}`, async () => {
         process.env.INVENTORY_PROTOCOL_GATE = 'true';
         const before = JSON.stringify(character);
@@ -100,6 +100,14 @@ test('inventory protocol B1', async t => {
       process.env.INVENTORY_PROTOCOL_GATE = 'true';
       const before = JSON.stringify(character);
       const res = await auth(method, path, '3').send({});
+      assert.equal(res.status, 409);
+      assert.deepEqual(res.body, { error: 'INVENTORY_MIGRATION_REQUIRED', message: 'Inventory migration is required.' });
+      assert.equal(JSON.stringify(character), before);
+    });
+    await t.test(`gate on accepts a v4-capable client (header 4) at ${method.toUpperCase()} ${path}`, async () => {
+      process.env.INVENTORY_PROTOCOL_GATE = 'true';
+      const before = JSON.stringify(character);
+      const res = await auth(method, path, '4').send({});
       assert.equal(res.status, 409);
       assert.deepEqual(res.body, { error: 'INVENTORY_MIGRATION_REQUIRED', message: 'Inventory migration is required.' });
       assert.equal(JSON.stringify(character), before);

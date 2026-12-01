@@ -18,10 +18,10 @@ const itemSchema = new mongoose.Schema({
   instance: { type: mongoose.Schema.Types.Mixed }
 }, { _id: false });
 
-// V1/v2 strings and v3 {lootId, instance} coexist during the explicit cutover.
+// V1/v2 strings and v3+ {lootId, instance} coexist during the explicit cutover.
 const preparedEquipmentSchema = new mongoose.Schema(Object.fromEntries(EQUIPMENT_SLOTS.map(slot => [slot, {
   type: mongoose.Schema.Types.Mixed,
-  default: function () { return this.ownerDocument().inventory?.inventorySchemaVersion === 3 ? null : ''; }
+  default: function () { return this.ownerDocument().inventory?.inventorySchemaVersion >= 3 ? null : ''; }
 }])), { _id: false });
 
 const preparedAbilitiesSchema = new mongoose.Schema({
@@ -162,7 +162,7 @@ const characterSchema = new mongoose.Schema({
 
 // A document save must obey the same cross-location invariants as service writes.
 characterSchema.path('inventory.inventorySchemaVersion').validate(function (version) {
-  return version !== 3 || validInventory(this.inventory);
+  return !(version >= 3) || validInventory(this.inventory);
 }, 'INVALID_INVENTORY');
 
 module.exports = mongoose.model('Character', characterSchema);

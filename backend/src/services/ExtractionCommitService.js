@@ -16,8 +16,8 @@ const {
   normalizePreparedEquipment
 } = require('./InventoryLootIdNormalizer');
 const { EQUIPMENT_SLOTS } = require('../config/equipmentSlots');
-const { serializeItems, requireMigratedInventory, inventoryVersion, receiveItem } = require('./InventoryEntries');
-const { validateResultItems, resultEquipmentToInstances, equipmentToResult } = require('./ItemInstances');
+const { serializeItems, requireMigratedInventory, inventoryVersion, hasInstances, receiveItem } = require('./InventoryEntries');
+const { validateResultItems, resultEquipmentToInstances, equipmentToResult, gemOriginResolver } = require('./ItemInstances');
 const { returnTrainingWeapons } = require('./TrainingWeapons');
 const EconomyTelemetry = require('./EconomyTelemetry');
 const {
@@ -124,13 +124,15 @@ class ExtractionCommitService {
     // must leave both the character and authoritative consumption state intact.
     const newLoadout = [];
     const version = inventoryVersion(character);
-    const rewards = version === 3 ? validateResultItems(authResult.items) : normalizeItems(authResult.items);
+    const rewards = hasInstances(version) ? validateResultItems(authResult.items) : normalizeItems(authResult.items);
+    // Gem Origin comes from the reservation, one-to-one across the rewards first and then the equipment (S3).
+    const issue = { originFor: gemOriginResolver(character.inventory.pendingReservation) };
     EconomyTelemetry.trackCapacityBlock(character, 'extraction', () => {
-      for (const item of rewards) receiveItem(newLoadout, 'loadout', item, version);
+      for (const item of rewards) receiveItem(newLoadout, 'loadout', item, version, issue);
     });
     // Equipment is validated and IDs issued before claiming, just like reward capacity.
-    const settledPreparedEquipment = version === 3
-      ? resultEquipmentToInstances(authResult.preparedEquipment || equipmentToResult(character.inventory.pendingReservation?.preparedEquipment))
+    const settledPreparedEquipment = hasInstances(version)
+      ? resultEquipmentToInstances(authResult.preparedEquipment || equipmentToResult(character.inventory.pendingReservation?.preparedEquipment), { schema: version, ...issue })
       : sanitizePreparedEquipment(authResult.preparedEquipment || character.inventory.pendingReservation?.preparedEquipment);
     // Doc 09 §15.2: the training weapon returns to the Trainer once a normal weapon is owned.
     const trainingReturn = returnTrainingWeapons({

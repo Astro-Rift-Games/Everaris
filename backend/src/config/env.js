@@ -109,8 +109,12 @@ module.exports = {
   get inventoryInstanceProtocolGate() {
     return process.env.INVENTORY_INSTANCE_PROTOCOL_GATE === 'true';
   },
+  // TASK-343: independent cutover to schema 4 (gem instances); it takes precedence over the instance and v2 gates.
+  get inventoryGemProtocolGate() {
+    return process.env.INVENTORY_GEM_PROTOCOL_GATE === 'true';
+  },
   get newInventorySchemaVersion() {
-    return this.inventoryInstanceProtocolGate ? 3 : this.inventoryProtocolGate ? 2 : 1;
+    return this.inventoryGemProtocolGate ? 4 : this.inventoryInstanceProtocolGate ? 3 : this.inventoryProtocolGate ? 2 : 1;
   },
   get inventorySplitEnabled() {
     return process.env.INVENTORY_SPLIT_ENABLED !== 'false';

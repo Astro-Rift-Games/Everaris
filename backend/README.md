@@ -25,8 +25,9 @@ Node.js + Express + Mongoose backend para Project Grimhold.
 | `JWT_REFRESH_EXPIRES_IN` | No                 | Duración del refresh token en segundos, entero positivo (default: `86400`; **placeholder**, Game Design no la definió) |
 | `JWT_REFRESH_REUSE_GRACE_SECONDS` | No           | Ventana (segundos desde el primer uso) en la que re-presentar un refresh token ya rotado se trata como reintento de una respuesta perdida y no como robo; entero ≥ 0 (default: `30`; `0` = reuso estricto, revoca la familia) |
 | `WEBHOOK_SECRET` | Sí en `production`         | Secreto compartido para endpoints internos/webhooks (mín. 32 caracteres en prod) |
-| `INVENTORY_PROTOCOL_GATE` | No (default `false`) | Sólo `true` exige protocolo 2 y documentos v2/v3, salvo que el gate de instancias esté activo |
-| `INVENTORY_INSTANCE_PROTOCOL_GATE` | No (default `false`) | Sólo `true` exige protocolo 3 y documentos v3; tiene precedencia sobre el gate v2. No migra datos |
+| `INVENTORY_PROTOCOL_GATE` | No (default `false`) | Sólo `true` exige protocolo ≥ 2 y documentos v2/v3/v4, salvo que un gate posterior esté activo |
+| `INVENTORY_INSTANCE_PROTOCOL_GATE` | No (default `false`) | Sólo `true` exige protocolo ≥ 3 y documentos v3/v4; tiene precedencia sobre el gate v2. No migra datos |
+| `INVENTORY_GEM_PROTOCOL_GATE` | No (default `false`) | TASK-343: sólo `true` exige protocolo 4 y documentos v4 (instancias de gema); precedencia sobre los gates de instancias y v2; los personajes nuevos nacen v4. No migra datos |
 | `INVENTORY_SPLIT_ENABLED` | No (default `true`) | Habilita split por slot v2/v3 (sólo stacks, nunca instancias); sólo `false` lo deshabilita; independiente de ambos gates |
 | `ENABLE_DEV_DEBUG_ROUTES` | No (default `false`) | Sólo `true` habilita `/character/debug/mock-fusion-result` fuera de producción |
 | `ENABLE_LEGACY_EXTRACTION` | No (default `false`) | Sólo `true` habilita `/character/me/inventory/extraction` fuera de producción |
@@ -482,8 +483,10 @@ los precios comunes se alinean con Unity (tabla abajo). El gate de instancias **
   Las armas de entrenamiento no poseen escalado (Doc 09 §15): `primary`/`secondary` se rechazan
   con `400 INVALID_INVENTORY` (resultados de raid, extracción, creación y validación de inventario);
   sólo se admiten `gemSocketCount`/`gems`.
-  `gemSocketCount` es 0–2 y `gems` tiene esa longitud, con `null` por socket vacío o uno de
-  `RES_ATTUNEMENT_GEM`, `RES_RUBY_GEM`, `RES_SAPPHIRE_GEM`. Escudos/armaduras no llevan modifiers.
+  `gemSocketCount` es 0–2 y `gems` tiene esa longitud, con `null` por socket vacío o, en v3, una gema como
+  string (en v4 cada gema es una instancia con id y Origin: ver «Inventario: instancias de gema v4»). Escudos/armaduras
+  no llevan modifiers. Los ids retirados `RES_RUBY_GEM`/`RES_SAPPHIRE_GEM`/`RES_ATTUNEMENT_GEM` sólo se toleran como
+  strings en documentos v3 sin migrar; ya no pertenecen a ningún catálogo de gemas (el Attunement es un material).
   Formas inconsistentes, IDs repetidos entre ubicaciones o modifiers ilegales: `400 INVALID_INVENTORY`.
 - `preparedEquipment.<slot>` es `null | {lootId, instance}`. La reserva y su snapshot de admisión
   conservan entradas completas, slots, IDs y modifiers (v3 no agrega equipamiento por lootId).
@@ -504,7 +507,7 @@ los precios comunes se alinean con Unity (tabla abajo). El gate de instancias **
   template (actualmente los 14 son 0: sin primary, daño previo intacto). No existe arma fallback:
   reserva y ticket requieren un arma equipada (`409 PREPARED_WEAPON_REQUIRED` si falta).
 - Cada instancia de equipo excepto armas de entrenamiento se puede vender, **incluso por 0**. Valor = template + cada gema
-  instalada (hoy 70 por gema); se ignora `declaredSellValue`. La venta v3 no añade buy-back.
+  instalada (v4: su `sellValue` de catálogo; un v3 sin migrar conserva 70 por gema); se ignora `declaredSellValue`. La venta v3 no añade buy-back.
   El endpoint de recompra sigue disponible para líneas preexistentes; no crea nuevas líneas v3.
 
 ### Cutover independiente
@@ -519,7 +522,10 @@ Falta/otro header: `426 CLIENT_UPGRADE_REQUIRED`; documento no migrado:
 `409 INVENTORY_MIGRATION_REQUIRED`. Se aplica a las mismas rutas B1, incluida creación,
 caller/target de Raid y la nueva ruta de gemas. Split apagado conserva su rechazo previo al gate.
 
-### Incrustar gema (Town, remoto primero)
+### Incrustar gema (Town, remoto primero; contrato v3 histórico)
+
+> **TASK-343:** la incrustación es **sólo schema v4** y exige `gemInstanceId` (ver «Inventario: instancias de gema v4»). Este
+> apartado describe el endpoint v3 anterior; un documento v3 recibe ahora `409 INVENTORY_MIGRATION_REQUIRED`.
 
 `POST /character/me/inventory/gems/install`, JWT y header según la tabla anterior:
 
@@ -644,10 +650,131 @@ mantenimiento.
 ### Alineación de precios con Unity
 
 `shop.catalog.parity.test.js` compara todos los LootDefinitions (precio/eligibilidad), e
-`item.instances.parity.test.js` compara templates, atributo natural, coeficiente legacy y gemas.
+`item.instances.parity.test.js` compara templates, atributo natural, coeficiente legacy y las 55 gemas (tipo, tamaño, familia,
+engarzable, `sellValue`, `objectValue`) con sus LootDefinitions/GemDefinitions.
 Cambio de ofertas existentes: `healthpotion` compra **20 → 40**, venta **10 → 20**.
 Se incorporan además las ofertas Unity antes ausentes (sin cambiar eligibility legacy de equipo).
-Los valores de gemas provienen de sus LootDefinitions; no se duplica aquí su daño Unity.
+El efecto de las gemas aún no existe (TASK-345/346): ningún valor de daño se duplica aquí.
+
+## Inventario: instancias de gema v4 (TASK-343)
+
+Contrato: [ItemInstanceArchitecture.md](../Project%20Grimhold/Docs/Architecture/ItemInstanceArchitecture.md);
+Game Design Doc 25 §2/§3 y Doc 14. Extiende v3 sin cambiar el equipamiento; `inventorySchemaVersion: 4`.
+
+### Catálogo (`config/shopCatalog.js`)
+
+`GEM_CATALOG` tiene las **55** definiciones `GEM_<TYPE>_<SIZE>` con `{ type, size, family, socketable, sellValue, objectValue }`
+(valores del Doc 25 §13: **placeholders** editables en Unity; `item.instances.parity.test.js` los compara con los assets):
+
+- Tipos: convencionales `SWIFTNESS FORTITUDE PHYSICAL_PROTECTION MAGIC_PROTECTION GUARDIAN ENERGY MANA AGILITY FOCUS`; elementales
+  `FIRE ICE LIGHTNING TOXIC`; especiales `STABILITY HEALING RECOVERY` (sólo tamaño `GEM`). Tamaños `FRAGMENT SHARD GEM PERFECT`.
+- `socketable` es `false` en los elementales (se consumen para imbuir). `RES_RUNE_FRAGMENT` y `RES_ATTUNEMENT_GEM` son materiales
+  planos y **nunca** se engarzan. `RES_RUBY_GEM`/`RES_SAPPHIRE_GEM` se retiraron de todo catálogo; sólo la migración los conoce.
+  Las gemas no se compran (TASK-350) y, por su clasificación, no son elegibles para recompra suelta.
+
+### Formato
+
+```text
+gem entry   { slot, lootId, amount: 1, instance: { instanceId, origin, secondaryEffect? } }
+socket      weapon.instance.modifiers.gems: [ null | { instanceId, lootId, origin, secondaryEffect? } ]
+```
+
+- `instanceId`: ObjectId de 24 hex emitido sólo por el backend, mismo emisor y **mismo espacio de ids** que el equipamiento: la
+  unicidad se valida entre Stash, Loadout, equipo preparado, reserva y gemas instaladas (`400 INVALID_INVENTORY` si se repite).
+- `origin`: `"town"` o `"dungeon"` (el id de mapa queda diferido al contrato de Origin de los Docs 07/05; **provisional**).
+- `secondaryEffect`: opcional, string con un tipo convencional o especial distinto del primario, **sólo en tamaño `PERFECT`**.
+- Una gema es siempre una unidad (`amount: 1`): `receiveItem` nunca fusiona; cada unidad ocupa su propio slot (menor hueco libre,
+  mismas reglas de capacidad) y recibe id nuevo con origin `"town"` en toda fuente de Town. Mover, swap, order, transferencias
+  masivas, equipar/desequipar, reserva y recompra conservan id y Origin. Split rechaza `409 INSTANCE_NOT_SPLITTABLE`.
+- Venta: una gema suelta se vende por unidad y línea (`sourceSlot`) a su `sellValue`; un arma suma el `sellValue` de cada gema
+  instalada. La recompra de un arma devuelve la misma instancia con sus gemas (ids y Origin).
+
+### Cutover (`INVENTORY_GEM_PROTOCOL_GATE`)
+
+| Configuración | Header | Documentos admitidos | Personajes nuevos |
+| --- | --- | --- | --- |
+| Gate de gemas | `X-Grimhold-Inventory-Protocol: 4` | Sólo v4 | v4 |
+| Gate de instancias (sin gate de gemas) | `3` o `4` | v3 y v4 | v3 |
+| Gate v2 | `2`, `3` o `4` | v2, v3 y v4 | v2 |
+
+Falta/otro header: `426 CLIENT_UPGRADE_REQUIRED` (el mensaje nombra el protocolo del gate más alto activo); documento no admitido:
+`409 INVENTORY_MIGRATION_REQUIRED`. Un v3 sin migrar sigue legible (gemas legadas como strings) mientras el gate de gemas esté apagado.
+
+### Incrustar gema (v4)
+
+`POST /character/me/inventory/gems/install` (mismo gate y receipts que v3):
+
+```json
+{"transactionId":"install-1","weaponList":"stash","weaponSlot":9,"instanceId":"<weapon id>","gemList":"loadout","gemSlot":3,
+ "gemLootId":"GEM_FORTITUDE_FRAGMENT","gemInstanceId":"<gem id>","expectedRevision":4}
+```
+
+La entrada de gema del slot debe coincidir con **`gemLootId` y `gemInstanceId`**; la gema ocupa el menor socket vacío **conservando
+su `instanceId`, `origin` y `secondaryEffect`** y su entrada se elimina (una sola escritura con receipt y `revision + 1`). El `intent`
+del receipt añade `gemInstanceId`: reutilizar un `transactionId` con otra intención (incluido un receipt v3 sin `gemInstanceId`)
+rechaza `TRANSACTION_ID_REUSED`; repetir la intención devuelve el snapshot guardado con `alreadySecured: true`.
+
+| HTTP | Código | Condición |
+| --- | --- | --- |
+| 400 | `VALIDATION_FAILED` | DTO inválido, incluido `gemInstanceId` ausente o no hexadecimal de 24 |
+| 409 | `INSTANCE_MISMATCH` | El slot no contiene esa instancia de Weapon |
+| 409 | `GEM_NOT_SOCKETABLE` | **Nuevo.** `gemLootId` es una gema elemental o uno de los materiales (`RES_ATTUNEMENT_GEM`, `RES_RUNE_FRAGMENT`): ninguna ruta los engarza |
+| 409 | `GEM_NOT_AVAILABLE` | Sin entrada de gema con ese slot, `gemLootId` e `gemInstanceId`, o lootId fuera del catálogo |
+| 409 | `GEM_NO_SOCKETS` / `GEM_NO_EMPTY_SOCKET` | Arma sin sockets / todos ocupados |
+| 409 | `REVISION_CONFLICT`, `RESERVATION_PENDING`, `TRANSACTION_ID_REUSED` | Como v3 |
+| 409 | `INVENTORY_MIGRATION_REQUIRED` | El documento no es v4 |
+
+Los rechazos no consumen la gema ni cambian listas, receipts ni revisión. Las mejoras NPC (`/inventory/upgrades`) y el resto de rutas
+de instancias funcionan igual en v3 y v4.
+
+### Raid: admisión y extracción (Origin)
+
+El estado de Raid sigue llevando sólo índices de catálogo (L3): la admisión firma `items` por unidad (`{lootId, amount: 1}` para las
+gemas sueltas) y `modifiers.gems` como **lootIds** (`[lootId | null]`), sin `instanceId` ni `origin`. El host publica el mismo
+formato sin ids (`items[].lootId/amount`, equipo `{lootId, modifiers?}`); gemas elementales, materiales, instancias o campos
+extra en sockets se rechazan (`400 INVALID_INVENTORY`) antes de reclamar el resultado.
+
+Al confirmar la extracción (`ExtractionCommitService.commit` y `InventoryService.commitExtraction`) cada unidad de gema extraída
+(suelta o instalada, incluido el equipo derivado de la reserva) recibe **id nuevo**. Su **Origin** se toma de una gema reservada del
+mismo `lootId` que el jugador llevó a la Raid, consumida uno a uno (una unidad suelta consume antes las sueltas reservadas y una
+instalada las instaladas; después la otra clase); sin gema reservada equivalente es `"dungeon"`. **Limitación conocida:** como la Raid
+no transporta identidad, dos gemas del mismo `lootId` con Origin distinto pueden intercambiarlos al volver; la identidad por instancia
+a través de la Raid es seguimiento (Docs 07/05).
+
+### Migración explícita v3 → v4
+
+Desde `backend/`:
+
+```sh
+node scripts/migrate_gem_instances.js --help
+node scripts/migrate_gem_instances.js --dry-run
+node scripts/migrate_gem_instances.js
+```
+
+Mismo procedimiento y garantías que la migración v2 → v3 (`MONGODB_URI` del entorno, **sin tráfico activo**, backup de **characters y
+authoritativeextractionresults**, dry-run sobre una copia, migrar antes v2 → v3, resultados y personaje en escrituras separadas y no
+transaccionales, tres reintentos por conflicto, exit 0/1/2; reejecutar no cambia ids ni `revision`). Tras migrar, activar
+`INVENTORY_GEM_PROTOCOL_GATE=true` al reabrir sólo con clientes/hosts de protocolo 4.
+
+- **Tabla de mapeo configurable:** `src/config/gemMigrationMap.js` (`LEGACY_GEM_MIGRATION_MAP`). Defaults provisionales (L2, FIX-157
+  pendiente): `RES_RUBY_GEM → GEM_FORTITUDE_FRAGMENT`, `RES_SAPPHIRE_GEM → GEM_MANA_FRAGMENT`, `RES_ATTUNEMENT_GEM → RES_ATTUNEMENT_GEM`
+  (material). Un destino que es gema de `GEM_CATALOG` convierte cada unidad en instancia; cualquier otro lootId queda como ítem plano.
+  Cambiar la tabla **antes** de ejecutar es la única edición necesaria; el script comprueba que los tres ids legados apunten a
+  lootIds conocidos y, si no, aborta sin tocar la base.
+- Cubre `stash`, `loadout`, `preparedEquipment`, `pendingReservation` (ítems y equipo), `buyback.entries` y los resultados guardados
+  del account. Un stack de N pasa a N instancias `origin: "town"`: la primera conserva el slot, el resto los menores huecos y luego
+  slots de overflow (nada se descarta). Las gemas instaladas pasan a sockets del mismo arma (id del arma y `gemSocketCount` intactos).
+- Una gema cuyo destino no es engarzable (el Attunement) **sale del socket y vuelve a la lista Inventory** como unidades planas de una
+  en una (menor hueco, luego overflow); si estaba en un arma reservada vuelve a la reserva (nunca a un loadout, que la extracción
+  exige vacío). En un resultado guardado pasa a ser un ítem del resultado. Un stack suelto de Attunement sigue siendo un stack de material.
+- **Excepción, recompra:** un Attunement instalado en un arma de una entrada de `buyback.entries` **no se devuelve**: la venta ya pagó
+  su valor, devolverlo duplicaría valor. Se quita del socket de la instancia de la entrada (socket `null`), el precio congelado
+  (`unitPrice`) no cambia, y la línea JSON del personaje informa `droppedBuybackMaterials` (número de unidades quitadas).
+- Los resultados siguen sin ids (lootIds en `items` y `modifiers.gems`); sólo se reescriben los que contienen gemas legadas.
+- Verifica las **unidades poseídas por lootId destino antes y después** (stacks, equipo y sockets; las entradas de recompra son
+  artículos vendidos, no unidades poseídas) y la validez v4 completa (unicidad de ids incluida). La recompra se verifica aparte: sus
+  unidades después más `droppedBuybackMaterials` deben igualar las de antes. Cualquier diferencia aborta ese personaje sin escribir. Los datos v3 inválidos también abortan, sin repararlos.
+- Summary: `dryRun,scanned,planned,migrated,skipped,aborted,conflicts,exitCode` y una línea JSON por personaje (`status`, `results`, `droppedBuybackMaterials`).
 
 ## Resultados autoritativos: unicidad y dedupe (FIX-22)
 

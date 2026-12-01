@@ -266,66 +266,25 @@ test('v3 instance public HTTP/service contract', async t => {
     t.diagnostic(`34-weapon signed admission payload: ${Buffer.byteLength(ticket.ticket, 'utf8')} bytes`);
   });
 
-  const installBody = () => ({ transactionId: 'install', weaponList: 'stash', weaponSlot: 9, instanceId: id(1),
-    gemList: 'loadout', gemSlot: 3, gemLootId: 'RES_RUBY_GEM', expectedRevision: 4 });
-  const setupInstall = (modifiers = mods(), amount = 2) => {
-    stored.inventory.stash = [unit(9, 'arming_sword', 1, modifiers)];
-    stored.inventory.loadout = [{ slot: 3, lootId: 'RES_RUBY_GEM', amount }];
-  };
-  for (const [weaponList, gemList] of [['stash', 'loadout'], ['stash', 'stash'], ['loadout', 'stash'], ['loadout', 'loadout']]) {
-    await t.test(`install ${gemList} -> ${weaponList} fills lowest empty socket in one write and replays`, async () => {
-      stored.inventory[weaponList] = [unit(9, 'arming_sword', 1, mods([null, 'RES_SAPPHIRE_GEM']))];
-      stored.inventory[gemList].push({ slot: 3, lootId: 'RES_RUBY_GEM', amount: 1 });
-      const body = { ...installBody(), weaponList, gemList };
-      const response = await send('post', '/me/inventory/gems/install', body);
-      assert.equal(response.status, 200, JSON.stringify(response.body));
-      const expected = { stash: [], loadout: [], revision: 5 };
-      expected[weaponList] = [unit(9, 'arming_sword', 1, mods(['RES_RUBY_GEM', 'RES_SAPPHIRE_GEM']))];
-      assert.deepEqual(response.body, expected); assert.equal(writes, 1);
-      const replay = await send('post', '/me/inventory/gems/install', body);
-      assert.equal(replay.status, 200); assert.deepEqual(replay.body, { ...expected, alreadySecured: true }); assert.equal(writes, 1);
-      await rejectedHttp('/me/inventory/gems/install', { ...body, gemSlot: 4 }, 'TRANSACTION_ID_REUSED');
-    });
-  }
-  for (const [label, patch, modifiers, code] of [
-    ['missing weapon', { weaponSlot: 8 }, mods(), 'INSTANCE_MISMATCH'],
-    ['instance mismatch', { instanceId: id(2) }, mods(), 'INSTANCE_MISMATCH'],
-    ['missing gem', { gemSlot: 4 }, mods(), 'GEM_NOT_AVAILABLE'],
-    ['not a gem', { gemLootId: 'bone' }, mods(), 'GEM_NOT_AVAILABLE'],
-    ['no sockets', {}, plain(), 'GEM_NO_SOCKETS'],
-    ['occupied sockets', {}, mods(['RES_ATTUNEMENT_GEM', 'RES_SAPPHIRE_GEM']), 'GEM_NO_EMPTY_SOCKET'],
-    ['stale revision', { expectedRevision: 3 }, mods(), 'REVISION_CONFLICT']
-  ]) await t.test(`install rejects ${label} without consuming gem, receipts or revision`, async () => {
-    setupInstall(modifiers); await rejectedHttp('/me/inventory/gems/install', { ...installBody(), ...patch }, code);
-  });
-  await t.test('install decrements a stack, cannot target equipped/nonweapon entries, and loses a write race safely', async () => {
-    setupInstall();
-    const success = await send('post', '/me/inventory/gems/install', installBody());
-    assert.equal(success.status, 200); assert.deepEqual(success.body.loadout, [{ slot: 3, lootId: 'RES_RUBY_GEM', amount: 1 }]);
-    assert.equal(success.body.revision, 5);
-    setupInstall(); stored.revision = 4; stored.appliedShopReceipts = []; loseWrite = true;
-    await rejectedHttp('/me/inventory/gems/install', installBody(), 'REVISION_CONFLICT'); loseWrite = false;
-    stored.inventory.preparedEquipment.weaponSlot1 = equipment('arming_sword', 1, mods()); stored.inventory.stash = [];
-    await rejectedHttp('/me/inventory/gems/install', installBody(), 'INSTANCE_MISMATCH');
-    stored.inventory.stash = [unit(9, 'shield', 2)];
-    await rejectedHttp('/me/inventory/gems/install', installBody(), 'INSTANCE_MISMATCH');
-  });
-  for (const patch of [{ weaponList: 'preparedEquipment' }, { weaponSlot: '9' }, { gemSlot: -1 }, { instanceId: 'ABC' },
-    { expectedRevision: null }, { transactionId: '' }, { gemLootId: '' }]) await t.test(`install validates DTO ${JSON.stringify(patch)}`, async () => {
-    setupInstall(); await rejectedHttp('/me/inventory/gems/install', { ...installBody(), ...patch }, 'VALIDATION_FAILED', 400);
+  // Installation moved to schema v4 (identified gem instances, TASK-343): v3 documents keep their data and are asked to migrate.
+  await t.test('gem installation is v4-only: a v3 document is rejected without consuming legacy gems, receipts or revision', async () => {
+    stored.inventory.stash = [unit(9, 'arming_sword', 1, mods([null, null]))];
+    stored.inventory.loadout = [{ slot: 3, lootId: 'RES_RUBY_GEM', amount: 2 }];
+    await rejectedHttp('/me/inventory/gems/install', { transactionId: 'install', weaponList: 'stash', weaponSlot: 9, instanceId: id(1),
+      gemList: 'loadout', gemSlot: 3, gemLootId: 'GEM_FORTITUDE_FRAGMENT', gemInstanceId: id(7), expectedRevision: 4 }, 'INVENTORY_MIGRATION_REQUIRED');
   });
 
   await t.test('extraction keeps same-template variants separate, issues fresh IDs for rewards and equipment, replay is read-only', async () => {
     result.items = [{ lootId: 'arming_sword', amount: 1, modifiers: mods() }, { lootId: 'arming_sword', amount: 1, modifiers: plain() },
       { lootId: 'bone', amount: 2 }, { lootId: 'bone', amount: 3 }];
-    result.preparedEquipment = { weaponSlot1: { lootId: 'arming_sword', modifiers: mods(['RES_RUBY_GEM', null]) } };
+    result.preparedEquipment = { weaponSlot1: { lootId: 'arming_sword', modifiers: mods(['GEM_FORTITUDE_FRAGMENT', null]) } };
     stored.inventory.stash = [unit(7, 'shield', 99)];
     const committed = await Extraction.commit(accountId, { raidId: 'raid', resultSequence: 1 });
     assert.equal(committed.revision, 5); assert.equal(committed.alreadySecured, false); assert.equal(writes, 1); assert.equal(claims, 1);
     assert.equal(committed.loadout.length, 3); assert.deepEqual(committed.loadout[0].instance.modifiers, mods());
     assert.deepEqual(committed.loadout[1].instance.modifiers, plain()); assert.deepEqual(committed.loadout[2], { slot: 2, lootId: 'bone', amount: 5 });
     const after = await snapshot(); assert.deepEqual(after.stash, [unit(7, 'shield', 99)]);
-    assert.deepEqual(after.preparedEquipment.weaponSlot1.instance.modifiers, mods(['RES_RUBY_GEM', null]));
+    assert.deepEqual(after.preparedEquipment.weaponSlot1.instance.modifiers, mods(['GEM_FORTITUDE_FRAGMENT', null]));
     const ids = [...committed.loadout.slice(0, 2).map(item => item.instance.instanceId), after.preparedEquipment.weaponSlot1.instance.instanceId];
     assert.equal(new Set(ids).size, 3); ids.forEach(value => assert.match(value, /^[a-f0-9]{24}$/));
     const replay = await Extraction.commit(accountId, { raidId: 'raid', resultSequence: 1 });
@@ -346,6 +305,8 @@ test('v3 instance public HTTP/service contract', async t => {
       { gemSocketCount: 3, gems: [null, null, null] },
       { gemSocketCount: 0, gems: ['RES_RUBY_GEM'] },
       { gemSocketCount: 1, gems: [null, 'RES_RUBY_GEM'] },
+      { gemSocketCount: 1, gems: ['GEM_FIRE_SHARD'] },
+      { gemSocketCount: 1, gems: ['RES_ATTUNEMENT_GEM'] },
       { gemSocketCount: 1, gems: ['bone'] },
       { gemSocketCount: -1, gems: [] }
     ].map(modifiers => ({ lootId: 'arming_sword', amount: 1, modifiers }))
@@ -354,7 +315,7 @@ test('v3 instance public HTTP/service contract', async t => {
     assert.equal(result.consumed, false);
   });
   for (const grade of ['E', 'D', 'C', 'B', 'A', 'S']) await t.test(`extraction accepts legal grade ${grade}, different secondary and catalog gems`, async () => {
-    const modifiers = { primary: { attribute: 'strength', grade }, secondary: { attribute: 'luck', grade }, gemSocketCount: 1, gems: ['RES_ATTUNEMENT_GEM'] };
+    const modifiers = { primary: { attribute: 'strength', grade }, secondary: { attribute: 'luck', grade }, gemSocketCount: 1, gems: ['GEM_FORTITUDE_FRAGMENT'] };
     result.items = [{ lootId: 'arming_sword', amount: 1, modifiers }];
     const committed = await Extraction.commit(accountId, { raidId: 'raid', resultSequence: 1 });
     assert.deepEqual(committed.loadout[0].instance.modifiers, modifiers); assert.equal(committed.revision, 5);
@@ -368,7 +329,7 @@ test('v3 instance public HTTP/service contract', async t => {
     assert.equal(published.alreadyPublished, false); assert.equal(publications, 1);
     Result.findOne = async () => structuredClone(result);
     assert.equal((await Raid.publishHostResult(accountId, payload)).alreadyPublished, true);
-    await rejected(() => Raid.publishHostResult(accountId, { ...payload, items: [{ ...payload.items[0], modifiers: mods(['RES_RUBY_GEM', null]) }] }), 'RESULT_CONFLICT');
+    await rejected(() => Raid.publishHostResult(accountId, { ...payload, items: [{ ...payload.items[0], modifiers: mods(['GEM_FORTITUDE_FRAGMENT', null]) }] }), 'RESULT_CONFLICT');
   });
 
   await t.test('PRESERVE v2 transfers, move, order, split, equipment, buy/sell/buyback, reservation and extraction retain their formats', async () => {

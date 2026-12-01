@@ -5,19 +5,21 @@ const mongoose = require('mongoose');
 const { startMemoryMongo } = require('../support/memoryMongo');
 const Character = require('../../src/models/Character');
 const Inventory = require('../../src/services/InventoryService');
-const { createInstance } = require('../../src/services/ItemInstances');
+const { createInstance, createGem } = require('../../src/services/ItemInstances');
+const FORT = 'GEM_FORTITUDE_FRAGMENT';
 
-test('real v3 gem installation races commit once with ownership and receipts intact', async t => {
+test('real v4 gem installation races commit once with ownership and receipts intact', async t => {
   const mongo = await startMemoryMongo(); await mongoose.connect(mongo.getUri());
   t.after(async () => { await mongoose.disconnect(); await mongo.stop(); });
   for (const contender of ['install-same-id', 'install-other-id', 'move', 'sell']) await t.test(contender, async () => {
     const accountId = new mongoose.Types.ObjectId();
     const instance = createInstance('arming_sword', { gemSocketCount: 2, gems: [null, null] });
-    await Character.create({ accountId, name: 'Race', inventory: { inventorySchemaVersion: 3, currency: 500,
-      loadout: [{ slot: 9, lootId: 'arming_sword', amount: 1, instance }, { slot: 3, lootId: 'RES_RUBY_GEM', amount: 2 }] } });
+    const [first, second] = [createGem(FORT, 'dungeon'), createGem(FORT, 'town')];
+    await Character.create({ accountId, name: 'Race', inventory: { inventorySchemaVersion: 4, currency: 500,
+      loadout: [{ slot: 9, lootId: 'arming_sword', amount: 1, instance }, { slot: 3, amount: 1, ...first }, { slot: 4, amount: 1, ...second }] } });
     const before = await Inventory.getInventory(accountId);
     const intent = { transactionId: 'install', weaponList: 'loadout', weaponSlot: 9, instanceId: instance.instanceId,
-      gemList: 'loadout', gemSlot: 3, gemLootId: 'RES_RUBY_GEM', expectedRevision: 0 };
+      gemList: 'loadout', gemSlot: 3, gemLootId: FORT, gemInstanceId: first.instance.instanceId, expectedRevision: 0 };
     const other = () => contender.startsWith('install')
       ? Inventory.installGem(accountId, { ...intent, transactionId: contender === 'install-same-id' ? 'install' : 'other' })
       : contender === 'move' ? Inventory.moveToStash(accountId, 'arming_sword', 1, 0, 9)
@@ -34,14 +36,17 @@ test('real v3 gem installation races commit once with ownership and receipts int
       assert.equal(successes.length, 1); assert.equal(failures.length, 1);
       assert.equal(failures[0].reason.statusCode, 409); assert.equal(failures[0].reason.errorCode, 'REVISION_CONFLICT');
     }
-    const weapon = [...after.stash, ...after.loadout].find(item => item.instance);
-    const gems = after.loadout.find(item => item.lootId === 'RES_RUBY_GEM');
-    const installed = weapon?.instance.modifiers.gems[0] === 'RES_RUBY_GEM';
-    assert.equal(gems.amount, installed ? 1 : 2); assert.equal(after.currency, 500); assert.deepEqual(after.buyback, { entries: [] });
+    const weapon = [...after.stash, ...after.loadout].find(item => item.lootId === 'arming_sword');
+    const loose = after.loadout.filter(item => item.lootId === FORT).map(item => item.instance.instanceId);
+    const installed = weapon?.instance.modifiers.gems[0]?.instanceId === first.instance.instanceId;
+    // The gem exists exactly once: installed in the weapon or still loose, never both and never lost.
+    assert.deepEqual(loose, installed ? [second.instance.instanceId] : [first.instance.instanceId, second.instance.instanceId]);
+    // Whoever wins the revision race is the only writer: a sale (weapon 60 + 60 first socket) pays and creates its one buy-back line.
+    assert.equal(after.currency, weapon ? 500 : 620); assert.equal(after.buyback.entries.length, weapon ? 0 : 1);
     if (weapon) {
       assert.equal(weapon.instance.instanceId, instance.instanceId); assert.equal(weapon.amount, 1);
-      assert.deepEqual(weapon.instance.modifiers.gems, installed ? ['RES_RUBY_GEM', null] : [null, null]);
-      assert.equal([...after.loadout, ...after.stash].filter(item => item.instance).length, 1);
+      assert.deepEqual(weapon.instance.modifiers.gems, installed ? [{ instanceId: first.instance.instanceId, lootId: FORT, origin: 'dungeon' }, null] : [null, null]);
+      assert.equal([...after.loadout, ...after.stash].filter(item => item.lootId === 'arming_sword').length, 1);
     } else assert.equal(contender, 'sell');
     const stored = await Character.findOne({ accountId }).lean();
     assert.equal(stored.appliedShopReceipts.length, installed || !weapon ? 1 : 0);

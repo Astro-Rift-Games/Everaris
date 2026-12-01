@@ -85,11 +85,46 @@ const EQUIPMENT_TEMPLATES = Object.freeze({
   light_armor_gloves: armor('Gloves', 50),
   light_armor_open_sallet: armor('Helmet', 75)
 });
-const GEM_CATALOG = Object.freeze({
-  RES_ATTUNEMENT_GEM: Object.freeze({ sellValue: 70 }),
-  RES_RUBY_GEM: Object.freeze({ sellValue: 70 }),
-  RES_SAPPHIRE_GEM: Object.freeze({ sellValue: 70 })
+// Doc 14 gem definitions (TASK-343 S1): 9 conventional + 4 elemental types in four sizes, plus 3 special
+// types that exist only as `GEM`. Ids are GEM_<TYPE>_<SIZE>. Every value is a Doc 25 §13 placeholder that
+// Unity LootDefinitions own; item.instances.parity.test.js keeps both sides aligned. Gems are never buyable
+// here (TASK-350). Elemental gems are consumed for imbuement and are not socketable; materials
+// (RES_RUNE_FRAGMENT, RES_ATTUNEMENT_GEM) are plain items and not gems at all.
+const GEM_SIZES = Object.freeze(['FRAGMENT', 'SHARD', 'GEM', 'PERFECT']);
+const GEM_FAMILIES = Object.freeze({
+  conventional: Object.freeze(['SWIFTNESS', 'FORTITUDE', 'PHYSICAL_PROTECTION', 'MAGIC_PROTECTION', 'GUARDIAN', 'ENERGY', 'MANA', 'AGILITY', 'FOCUS']),
+  elemental: Object.freeze(['FIRE', 'ICE', 'LIGHTNING', 'TOXIC']),
+  special: Object.freeze(['STABILITY', 'HEALING', 'RECOVERY'])
 });
+// [sellValue, objectValue] per size; special gems have a single size.
+const GEM_SIZE_VALUES = Object.freeze({ FRAGMENT: [15, 20], SHARD: [60, 60], GEM: [225, 180], PERFECT: [825, 540] });
+const SPECIAL_GEM_VALUES = Object.freeze([450, 300]);
+
+function buildGemCatalog() {
+  const catalog = {};
+  for (const [family, types] of Object.entries(GEM_FAMILIES)) {
+    for (const type of types) {
+      for (const size of family === 'special' ? ['GEM'] : GEM_SIZES) {
+        const [sellValue, objectValue] = family === 'special' ? SPECIAL_GEM_VALUES : GEM_SIZE_VALUES[size];
+        catalog[`GEM_${type}_${size}`] = Object.freeze({ type, size, family, socketable: family !== 'elemental', sellValue, objectValue });
+      }
+    }
+  }
+  return Object.freeze(catalog);
+}
+const GEM_CATALOG = buildGemCatalog();
+
+function isGemLootId(lootId) {
+  return typeof lootId === 'string' && Object.hasOwn(GEM_CATALOG, lootId);
+}
+function isSocketableGem(lootId) {
+  return isGemLootId(lootId) && GEM_CATALOG[lootId].socketable;
+}
+/** Identifier of an existing definition, or null (special gems have no other size than GEM). */
+function gemLootId(type, size) {
+  const lootId = `GEM_${type}_${size}`;
+  return isGemLootId(lootId) ? lootId : null;
+}
 function getEquipmentTemplate(lootId) {
   return Object.hasOwn(EQUIPMENT_TEMPLATES, normalizeLootId(lootId)) ? EQUIPMENT_TEMPLATES[normalizeLootId(lootId)] : null;
 }
@@ -200,7 +235,8 @@ const SELL_CATALOG = Object.freeze({
   CON_THROWING_DAGGER: { sellValue: 12 },
   RES_ANCIENT_ARMOR: { sellValue: 30 },
   RES_ANCIENT_ROOT: { sellValue: 12 },
-  ...GEM_CATALOG,
+  RES_ATTUNEMENT_GEM: { sellValue: 70 },
+  ...Object.fromEntries(Object.entries(GEM_CATALOG).map(([lootId, { sellValue }]) => [lootId, { sellValue }])),
   RES_BAT_FANG: { sellValue: 22 },
   RES_BAT_WING: { sellValue: 12 },
   RES_BLACK_IRON: { sellValue: 15 },
@@ -344,6 +380,11 @@ function isItemSellable(lootId) {
 module.exports = {
   EQUIPMENT_TEMPLATES,
   GEM_CATALOG,
+  GEM_SIZES,
+  GEM_FAMILIES,
+  isGemLootId,
+  isSocketableGem,
+  gemLootId,
   getEquipmentTemplate,
   BUYBACK_PRICE_MULTIPLIER,
   BUYBACK_MAX_ENTRIES,

@@ -2,11 +2,17 @@
 
 const { normalizeLootId } = require('./InventoryLootIdNormalizer');
 const { EQUIPMENT_SLOTS } = require('../config/equipmentSlots');
-const { getEquipmentTemplate } = require('../config/shopCatalog');
-const { validInventory, invalidInventory, createEquipment } = require('./ItemInstances');
+const { getEquipmentTemplate, isGemLootId } = require('../config/shopCatalog');
+const { validInventory, invalidInventory, createEquipment, createGem } = require('./ItemInstances');
 
 function inventoryVersion(character) {
   return character.inventory?.inventorySchemaVersion ?? 1;
+}
+
+// Schema 3 adds equipment instances; schema 4 adds gem instances (TASK-343). Newer schemas keep both.
+const hasInstances = version => version >= 3;
+function usesInstance(version, lootId) {
+  return (hasInstances(version) && Boolean(getEquipmentTemplate(lootId))) || (version >= 4 && isGemLootId(lootId));
 }
 
 // Copy declared subdocument fields together; never reconstruct a stored entry
@@ -30,7 +36,7 @@ function inventoryItems(character, list) {
  * Iterates over EQUIPMENT_SLOTS so new slots are covered automatically.
  */
 function serializePreparedEquipment(eq, version = 2) {
-  const clean = (val) => (!val || val === 'null' ? (version === 3 ? null : '') :
+  const clean = (val) => (!val || val === 'null' ? (hasInstances(version) ? null : '') :
     typeof val === 'object' ? copyEntry(val) : val);
   const result = {};
   for (const slot of EQUIPMENT_SLOTS) {
@@ -42,11 +48,12 @@ function serializePreparedEquipment(eq, version = 2) {
 function requireMigratedInventory(character) {
   const env = require('../config/env');
   const version = inventoryVersion(character);
-  if ((env.inventoryInstanceProtocolGate && version !== 3) ||
-      (!env.inventoryInstanceProtocolGate && env.inventoryProtocolGate && version !== 2 && version !== 3)) {
+  // Each cutover gate admits its own schema and every later one: gem gate 4, instance gate 3-4, v2 gate 2-4.
+  const accepted = env.inventoryGemProtocolGate ? [4] : env.inventoryInstanceProtocolGate ? [3, 4] : env.inventoryProtocolGate ? [2, 3, 4] : null;
+  if (accepted && !accepted.includes(version)) {
     throw { statusCode: 409, errorCode: 'INVENTORY_MIGRATION_REQUIRED', message: 'Inventory migration is required.' };
   }
-  if (version === 3 && !validInventory(character.inventory)) invalidInventory();
+  if (hasInstances(version) && !validInventory(character.inventory)) invalidInventory();
 }
 
 const CAPACITIES = Object.freeze({ loadout: 30, stash: 60 });
@@ -63,14 +70,14 @@ function requireSplitEnabled() {
 
 function requireSlotInventory(character) {
   requireMigratedInventory(character);
-  if (![2, 3].includes(inventoryVersion(character))) {
+  if (inventoryVersion(character) < 2) {
     throw { statusCode: 409, errorCode: 'INVENTORY_MIGRATION_REQUIRED', message: 'Inventory migration is required.' };
   }
 }
 
 function requireSourceSlot(character, sourceSlot) {
   requireMigratedInventory(character);
-  if (![2, 3].includes(inventoryVersion(character))) {
+  if (inventoryVersion(character) < 2) {
     if (sourceSlot !== undefined) requireSlotInventory(character);
     return;
   }
@@ -110,14 +117,18 @@ function addAmount(item, amount) {
 }
 
 // All receivers share this rule. Overflow entries are sources only, never targets.
-// Copies travel whole when changing list; new aggregate rewards have no slot yet.
-function receiveItem(items, list, item, version) {
+// Copies travel whole when changing list; new aggregate rewards have no slot yet. Instance units (equipment
+// from schema 3, gems from schema 4) are never merged: each new unit gets its own id from the central issuer.
+// `originFor(lootId)` gives the Origin of newly issued gem units (extraction; Town sources default to town).
+function receiveItem(items, list, item, version, { originFor } = {}) {
   const capacity = CAPACITIES[list];
-  const isInstance = version === 3 && Boolean(getEquipmentTemplate(item.lootId));
-  // Receivers of newly issued units use the same issuer and placement as all other writers.
+  const isInstance = usesInstance(version, item.lootId);
   if (isInstance && !item.instance) {
     for (let unit = 0; unit < item.amount; unit++) {
-      receiveItem(items, list, { amount: 1, ...createEquipment(item.lootId, item.modifiers) }, version);
+      const issued = isGemLootId(item.lootId)
+        ? createGem(item.lootId, originFor ? originFor(item.lootId, 'loose') : 'town')
+        : createEquipment(item.lootId, item.modifiers, { schema: version, ...(originFor ? { originFor } : {}) });
+      receiveItem(items, list, { amount: 1, ...issued }, version);
     }
     return;
   }
@@ -174,6 +185,6 @@ function matchesLootId(item, lootId) {
   return normalizeLootId(item.lootId) === normalizeLootId(lootId);
 }
 
-module.exports = { inventoryVersion, copyEntry, serializeItems, inventoryItems, serializePreparedEquipment, requireMigratedInventory, requireSplitEnabled,
+module.exports = { inventoryVersion, hasInstances, usesInstance, copyEntry, serializeItems, inventoryItems, serializePreparedEquipment, requireMigratedInventory, requireSplitEnabled,
   requireSlotInventory, requireSourceSlot, assertUnambiguousItems, matchesLootId,
   CAPACITIES, inventoryFull, assertSlot, lowestItemIndex, receiveItem, restoreEntries, addAmount };

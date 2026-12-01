@@ -14,7 +14,7 @@ const Character = require('../src/models/Character');
 const InventoryService = require('../src/services/InventoryService');
 const AbilityService = require('../src/services/AbilityService');
 const { parseTransactionTimestamp, watermarkUpdate, assertWithinRetention, SHOP_RECEIPT_WINDOW } = require('../src/services/ShopReceiptRetention');
-const { createInstance } = require('../src/services/ItemInstances');
+const { createInstance, createGem } = require('../src/services/ItemInstances');
 
 const BASE = 1_700_000_000_000;
 const hex = n => n.toString(16).padStart(32, '0');
@@ -256,11 +256,12 @@ describe('shop receipt retention (FIX-31)', () => {
     test('replaying tx-old after 64 later transactions is rejected without any change', async () => {
       const instance = createInstance('arming_sword', { gemSocketCount: 2, gems: [null, null] });
       await Character.deleteMany({});
-      await Character.create({ accountId, name: 'RetentionGem', revision: 0, inventory: { inventorySchemaVersion: 3, currency: 100000,
-        loadout: [{ slot: 9, lootId: 'arming_sword', amount: 1, instance }, { slot: 3, lootId: 'RES_RUBY_GEM', amount: 2 }] } });
+      const gem = createGem('GEM_FORTITUDE_FRAGMENT', 'town');
+      await Character.create({ accountId, name: 'RetentionGem', revision: 0, inventory: { inventorySchemaVersion: 4, currency: 100000,
+        loadout: [{ slot: 9, lootId: 'arming_sword', amount: 1, instance }, { slot: 3, amount: 1, ...gem }] } });
       const install = async (id, expectedRevision) => InventoryService.installGem(accountId, {
         transactionId: id, weaponList: 'loadout', weaponSlot: 9, instanceId: instance.instanceId,
-        gemList: 'loadout', gemSlot: 3, gemLootId: 'RES_RUBY_GEM', expectedRevision: expectedRevision ?? await revision() });
+        gemList: 'loadout', gemSlot: 3, gemLootId: gem.lootId, gemInstanceId: gem.instance.instanceId, expectedRevision: expectedRevision ?? await revision() });
       await install(txId(0));
       await fill(1, SHOP_RECEIPT_WINDOW);
       const current = await snapshot();

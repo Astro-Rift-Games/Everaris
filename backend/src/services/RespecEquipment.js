@@ -2,7 +2,7 @@
 
 const { EQUIPMENT_SLOTS } = require('../config/equipmentSlots');
 const { meetsWeaponRequirements, meetsAbilityRequirements } = require('../config/attributeRequirements');
-const { inventoryVersion, copyEntry, inventoryItems, serializePreparedEquipment, receiveItem,
+const { inventoryVersion, hasInstances, copyEntry, inventoryItems, serializePreparedEquipment, receiveItem,
   requireMigratedInventory } = require('./InventoryEntries');
 
 const ABILITY_SLOTS = Object.freeze(['slot1', 'slot2']);
@@ -24,8 +24,8 @@ function planEquipment(character, attributes) {
   for (const slot of unmet) {
     const item = equipment[slot];
     // INVENTORY_FULL is thrown here, before any write.
-    receiveItem(loadout, 'loadout', version === 3 ? { ...copyEntry(item), amount: 1 } : { lootId: item, amount: 1 }, version);
-    equipment[slot] = version === 3 ? null : '';
+    receiveItem(loadout, 'loadout', hasInstances(version) ? { ...copyEntry(item), amount: 1 } : { lootId: item, amount: 1 }, version);
+    equipment[slot] = hasInstances(version) ? null : '';
   }
   return { changed: true, preparedEquipment: equipment, loadout };
 }

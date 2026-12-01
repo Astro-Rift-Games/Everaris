@@ -83,7 +83,7 @@ const preparedEquipmentValidator = [
     body(slot).optional().custom(async (value, { req }) => {
       if (typeof value === 'string') return true;
       const character = await require('../models/Character').findOne({ accountId: req.accountId });
-      if (character?.inventory?.inventorySchemaVersion !== 3 ||
+      if (!(character?.inventory?.inventorySchemaVersion >= 3) ||
           (value !== null && (typeof value !== 'object' || Array.isArray(value)))) throw new Error('must be a string');
       return true;
     }).withMessage('must be a string')

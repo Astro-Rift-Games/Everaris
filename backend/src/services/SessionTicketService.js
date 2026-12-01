@@ -4,7 +4,7 @@ const Character = require('../models/Character');
 const env = require('../config/env');
 const { EQUIPMENT_SLOTS } = require('../config/equipmentSlots');
 const { normalizeItems, normalizeLootId } = require('./InventoryLootIdNormalizer');
-const { inventoryVersion, requireMigratedInventory, serializeItems, copyEntry } = require('./InventoryEntries');
+const { inventoryVersion, hasInstances, requireMigratedInventory, serializeItems, copyEntry } = require('./InventoryEntries');
 const { validatePreparedAbilities } = require('./PreparedAbilityValidation');
 const { requirePreparedWeapon } = require('./PreparedEquipmentValidation');
 
@@ -16,7 +16,9 @@ const RAID_TICKET_TTL_SECONDS = 600;  // 10 minutes
 function admissionEquipment(item) {
   if (!item) return null;
   const { lootId, instance } = copyEntry(item);
-  return { lootId: normalizeLootId(lootId), ...(instance?.modifiers ? { modifiers: instance.modifiers } : {}) };
+  // Installed gems cross as catalog lootIds: the Raid never carries gem identity (TASK-343 S3).
+  const gems = instance?.modifiers?.gems?.map(gem => gem && typeof gem === 'object' ? gem.lootId : gem);
+  return { lootId: normalizeLootId(lootId), ...(instance?.modifiers ? { modifiers: gems ? { ...instance.modifiers, gems } : instance.modifiers } : {}) };
 }
 
 class SessionTicketService {
@@ -195,14 +197,14 @@ class SessionTicketService {
       preparedAbilities,
       // V2 aggregates only the admission DTO; v3 keeps one entry per reserved unit,
       // without exposing durable identity in either the response or signed payload.
-      items: inventoryVersion(character) === 3
+      items: hasInstances(inventoryVersion(character))
         ? serializeItems(reservation.items, true).map(item => ({
           ...admissionEquipment(item), amount: item.amount
         }))
         : inventoryVersion(character) === 2
           ? normalizeItems(reservation.items)
           : (reservation.items || []).map(i => ({ lootId: i.lootId, amount: i.amount })),
-      preparedEquipment: inventoryVersion(character) === 3
+      preparedEquipment: hasInstances(inventoryVersion(character))
         // Read named slots: Object.entries on a Mongoose subdocument yields its internals.
         ? Object.fromEntries(EQUIPMENT_SLOTS.map(slot =>
           [slot, admissionEquipment(reservation.preparedEquipment?.[slot])]))
