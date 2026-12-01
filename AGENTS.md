@@ -91,17 +91,11 @@ Implementation work follows Organic Driven Development (ODD) as the macro workfl
 - **Substantial tasks:** keep recoverable ODD tracking in `odd/tasks/<feature>.md` (plus its Engram mirror when available), linked to the HacknPlan item as described above.
 - ODD tracking does not change delivery authorization: commits, including ODD work-unit commits, and pushes still require explicit authorization per Shared Development Standards.
 
-## Codex Orchestration
+## Delegation
 
-The main agent decides whether to delegate tasks based on scope, dependencies, and cost. It must not invoke subagents for trivial tasks or when delegation provides no clear benefit.
+Delegate only when scope, dependencies or cost justify it, never for trivial tasks. The main agent plans when complexity requires it, coordinates changes to shared files, runs only independent tasks in parallel, and requests review or validation based on risk.
 
-It may delegate to `grimhold_explorer` for codebase exploration, `grimhold_architect` for solution design, `grimhold_implementer` for implementation, `grimhold_reviewer` for code review, and `grimhold_validator` for verification.
-
-The main agent plans before implementation when the scope or complexity requires it, coordinates changes to shared files, and requests reviews or validation based on risk. It runs tasks in parallel only when they are independent.
-
-All existing rules and the source-of-truth hierarchy defined in `AGENTS.md` must be respected. Game Design decisions must never be changed without explicit authorization.
-
-Upon completion, the main agent summarizes the changes made, verification results, and any remaining blockers. It must never fabricate test results or claim actions that were not performed.
+Delegated work follows every rule and the source-of-truth hierarchy in this file; Game Design decisions never change without explicit authorization. On completion, report changes, verification results and remaining blockers, and never fabricate results.
 
 ## Project workflow and tools
 
@@ -112,7 +106,7 @@ Upon completion, the main agent summarizes the changes made, verification result
 - CoplayDev Unity MCP (`com.coplaydev.unity-mcp`) was removed; do not invoke or reinstall it. This applies only to Unity MCP; the other MCP servers in this file remain in use.
 - Ask before changing approved architecture, Game Design or dependencies. Dependency proposals must establish the existing project's gap and impact before adoption.
 - When replacing a contract, check consumers, migrate them minimally and remove the obsolete path only when safe. Update the owning architecture for an authorized contract change; do not rewrite Game Design just to match implementation.
-- Quality Gates and Git hooks: the local pre-push gate (`.githooks/pre-push`) is currently **disabled** while it is reworked; it is never configured automatically. To opt in, run `npm run setup:hooks` (from `backend/`) and set `GRIMHOLD_PREPUSH_GATE=1` in the environment; without that variable the hook exits immediately. When enabled, the hook runs the secret scan and backend suites on every push and, when the pushed commits touch `Project Grimhold/`, the EditMode subset (`PrePushUnityTestRun`, excluding the slow editor-tooling suites listed in `PrePushTestSelection`) inside the open Editor; it blocks the push if Unity is closed or in Play Mode. Full EditMode and PlayMode suites still run manually before larger deliveries. PRs and pushes targeting `New-Testing` and `main` are automatically verified by GitHub Actions CI (`.github/workflows/ci.yml`), covering secret scans, backend suites, parity contracts, and test coverage.
+- Quality Gates: do not rely on automated gates as proof of correctness; run the relevant checks yourself and report observed results. The local pre-push gate (`.githooks/pre-push`) is not working and stays **disabled** while it is reworked; do not enable it. Run full EditMode and PlayMode suites manually before larger deliveries. GitHub Actions CI (`.github/workflows/ci.yml`) runs secret scans, backend suites, parity contracts and coverage on PRs and pushes targeting `New-Testing` and `main`; check the actual run result before claiming it passed.
 
 ### Tool availability and fallbacks
 
