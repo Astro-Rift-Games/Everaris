@@ -354,8 +354,17 @@ public static class LocalProfileSaveCodec
             error = "Invalid backend inventory schema version.";
             return false;
         }
-        if (!TryReadItems(data.stash, catalog, candidate.Stash, "stash", out error, data.schemaVersion >= 10) ||
-            !TryReadItems(data.loadout, catalog, candidate.Loadout, "loadout", out error, data.schemaVersion >= 10))
+        // Caches written before gem instances may hold the retired placeholder gems in weapon sockets. They are kept as stored and
+        // the cache stays gated until the backend hydration replaces it; schema 16 / backend schema 4 data stays strict.
+        if (data.schemaVersion < 16 && candidate.InventorySchemaVersion < ApplicationStashServiceBootstrapper.GemInstanceSchemaVersion &&
+            HasLegacyGemSockets(data, catalog))
+        {
+            candidate.RequiresEquipmentHydration = true;
+        }
+        bool legacySockets = candidate.RequiresEquipmentHydration &&
+            candidate.InventorySchemaVersion < ApplicationStashServiceBootstrapper.GemInstanceSchemaVersion;
+        if (!TryReadItems(data.stash, catalog, candidate.Stash, "stash", out error, data.schemaVersion >= 10, legacySockets: legacySockets) ||
+            !TryReadItems(data.loadout, catalog, candidate.Loadout, "loadout", out error, data.schemaVersion >= 10, legacySockets: legacySockets))
         {
             return false;
         }
@@ -485,7 +494,7 @@ public static class LocalProfileSaveCodec
         {
             if (!data.preparedEquipment.Value.TryToLoadout(catalog,
                 candidate.InventorySchemaVersion >= 3 && !candidate.RequiresEquipmentHydration && !hasPendingExtractionData,
-                out var prepared, out error, HasGemIdentity(candidate) && !hasPendingExtractionData)) return false;
+                out var prepared, out error, HasGemIdentity(candidate) && !hasPendingExtractionData, legacySockets)) return false;
             candidate.PreparedEquipment = prepared;
         }
         if (data.schemaVersion < 3)
@@ -525,7 +534,7 @@ public static class LocalProfileSaveCodec
                 return false;
             }
 
-            if (!TryReadItems(data.pendingReservation.items, catalog, out List<StashItem> reservationItems, "reservation", out error, data.schemaVersion >= 10))
+            if (!TryReadItems(data.pendingReservation.items, catalog, out List<StashItem> reservationItems, "reservation", out error, data.schemaVersion >= 10, legacySockets: legacySockets))
             {
                 return false;
             }
@@ -541,7 +550,7 @@ public static class LocalProfileSaveCodec
             if (data.schemaVersion >= 11 && data.pendingReservation.preparedEquipment.HasValue &&
                 !data.pendingReservation.preparedEquipment.Value.TryToLoadout(catalog,
                     candidate.InventorySchemaVersion >= 3 && !candidate.RequiresEquipmentHydration, out reservedEquipment, out error,
-                    HasGemIdentity(candidate))) return false;
+                    HasGemIdentity(candidate), legacySockets)) return false;
             if (data.schemaVersion < 3)
             {
                 TryMigrateLegacyEquipmentOwnership(reservationItems, reservedEquipment);
@@ -583,7 +592,7 @@ public static class LocalProfileSaveCodec
                 return false;
             }
 
-            if (!TryReadItems(data.pendingExtractionCommit.items, catalog, out List<StashItem> extractionItems, "pending extraction", out error, aggregate: true))
+            if (!TryReadItems(data.pendingExtractionCommit.items, catalog, out List<StashItem> extractionItems, "pending extraction", out error, aggregate: true, legacySockets: legacySockets))
             {
                 return false;
             }
@@ -599,7 +608,7 @@ public static class LocalProfileSaveCodec
                 data.schemaVersion >= 4 ? data.pendingExtractionCommit.preparedWeaponSetBOffHand : null);
 
             if (data.schemaVersion >= 11 && data.pendingExtractionCommit.preparedEquipment.HasValue &&
-                !data.pendingExtractionCommit.preparedEquipment.Value.TryToLoadout(catalog, false, out extractionEquipment, out error)) return false;
+                !data.pendingExtractionCommit.preparedEquipment.Value.TryToLoadout(catalog, false, out extractionEquipment, out error, false, legacySockets)) return false;
             candidate.PendingExtractionCommit = new PendingExtractionCommit(
                 receipt,
                 extractionItems,
@@ -1136,7 +1145,7 @@ public static class LocalProfileSaveCodec
         return result;
     }
 
-    private static bool TryReadItems(ItemData[] data, LootDefinitionCatalog catalog, List<StashItem> destination, string label, out string error, bool physical = false, bool aggregate = false)
+    private static bool TryReadItems(ItemData[] data, LootDefinitionCatalog catalog, List<StashItem> destination, string label, out string error, bool physical = false, bool aggregate = false, bool legacySockets = false)
     {
         error = null;
         if (data == null)
@@ -1187,7 +1196,7 @@ public static class LocalProfileSaveCodec
                 }
                 else if (knownDefinition)
                 {
-                    if (item.amount != 1 || !item.instance.TryToInstance(definition, false, out instance, out error, catalog))
+                    if (item.amount != 1 || !item.instance.TryToInstance(definition, false, out instance, out error, legacySockets ? null : catalog))
                         return false;
                 }
                 else
@@ -1208,6 +1217,22 @@ public static class LocalProfileSaveCodec
             index++;
         }
         return true;
+    }
+
+    private static bool HasLegacyGemSockets(SaveData data, LootDefinitionCatalog catalog)
+    {
+        static bool Any(ItemData[] items, LootDefinitionCatalog catalog)
+        {
+            if (items == null) return false;
+            foreach (ItemData item in items)
+                if (item?.instance != null && item.instance.HasLegacyGemSockets(catalog)) return true;
+            return false;
+        }
+        static bool Prepared(PreparedEquipmentData? equipment, LootDefinitionCatalog catalog) =>
+            equipment.HasValue && equipment.Value.HasLegacyGemSockets(catalog);
+        return Any(data.stash, catalog) || Any(data.loadout, catalog) || Prepared(data.preparedEquipment, catalog) ||
+            (data.pendingReservation != null && (Any(data.pendingReservation.items, catalog) || Prepared(data.pendingReservation.preparedEquipment, catalog))) ||
+            (data.pendingExtractionCommit != null && (Any(data.pendingExtractionCommit.items, catalog) || Prepared(data.pendingExtractionCommit.preparedEquipment, catalog)));
     }
 
     /// <summary>Backend inventory schema 4 caches hold every gem as an identified unit; older ones keep gem stacks.</summary>
@@ -1251,10 +1276,10 @@ public static class LocalProfileSaveCodec
         items.Sort((a, b) => a.Slot.CompareTo(b.Slot));
     }
 
-    private static bool TryReadItems(ItemData[] data, LootDefinitionCatalog catalog, out List<StashItem> items, string label, out string error, bool physical = false, bool aggregate = false)
+    private static bool TryReadItems(ItemData[] data, LootDefinitionCatalog catalog, out List<StashItem> items, string label, out string error, bool physical = false, bool aggregate = false, bool legacySockets = false)
     {
         items = new List<StashItem>();
-        return TryReadItems(data, catalog, items, label, out error, physical, aggregate);
+        return TryReadItems(data, catalog, items, label, out error, physical, aggregate, legacySockets);
     }
 
     private static DailyRotationData ToDailyRotation(DailyMissionRotationState state)

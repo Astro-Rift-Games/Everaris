@@ -88,6 +88,128 @@ public sealed class GemInstancePersistenceTests
         Assert.That(JObject.Parse(LocalProfileSaveCodec.Encode(snapshot)).Value<int>("schemaVersion"), Is.EqualTo(16));
     }
 
+    private const string WeaponB = "4123456789abcdef01234567";
+    private const string WeaponC = "5123456789abcdef01234567";
+
+    private static string LegacyInstance(string id) =>
+        "{\"instanceId\":\"" + id + "\",\"modifiers\":{\"gemSocketCount\":2,\"gems\":[\"RES_RUBY_GEM\",\"RES_ATTUNEMENT_GEM\"]}}";
+
+    private static string LegacyItem(int slot, string id) =>
+        "{\"slot\":" + slot + ",\"lootId\":\"rapier\",\"amount\":1,\"instance\":" + LegacyInstance(id) + "}";
+
+    private static void AssertLegacySockets(EquipmentInstance instance)
+    {
+        Assert.That(instance.Modifiers.Value.TryGetGemSocket(0, out var first), Is.True);
+        Assert.That(first.GemLootId.Value, Is.EqualTo("RES_RUBY_GEM"));
+        Assert.That(first.Instance.IsPresent, Is.False);
+        Assert.That(instance.Modifiers.Value.TryGetGemSocket(1, out var second), Is.True);
+        Assert.That(second.GemLootId.Value, Is.EqualTo("RES_ATTUNEMENT_GEM"));
+    }
+
+    [Test]
+    public void V15Cache_WithLegacyPlaceholderGemsInstalledAndStacked_StillLoads()
+    {
+        string socketed = "{\"slot\":4,\"lootId\":\"rapier\",\"amount\":1,\"instance\":{\"instanceId\":\"" + WeaponId +
+            "\",\"modifiers\":{\"gemSocketCount\":2,\"gems\":[\"RES_RUBY_GEM\",\"RES_ATTUNEMENT_GEM\"]}}}";
+        string json = SaveJson(15, 3, "\"requiresEquipmentHydration\":false,\"loadout\":[{\"slot\":3,\"lootId\":\"RES_SAPPHIRE_GEM\",\"amount\":2}," + socketed + "]");
+        Assert.That(LocalProfileSaveCodec.TryDecode(json, Profile, Catalog, out var snapshot, out _, out string error), Is.True, error);
+        Assert.That(snapshot.Loadout[0].Amount, Is.EqualTo(2));
+        snapshot.Loadout[1].Instance.Modifiers.Value.TryGetGemSocket(0, out var socket);
+        Assert.That(socket.GemLootId.Value, Is.EqualTo("RES_RUBY_GEM"));
+        Assert.That(snapshot.RequiresEquipmentHydration, Is.True);
+    }
+
+    [Test]
+    public void V15Cache_WithLegacySocketsInStashPreparedEquipmentAndReservation_LoadsLosslessAndRequiresHydration()
+    {
+        string prepared = "{\"weaponSlot1\":{\"lootId\":\"rapier\",\"instance\":" + LegacyInstance(WeaponB) + "}}";
+        string reservedPrepared = "{\"weaponSlot1\":{\"lootId\":\"rapier\",\"instance\":" + LegacyInstance(WeaponC) + "}}";
+        string json = SaveJson(15, 3, "\"requiresEquipmentHydration\":false,\"loadout\":[" + LegacyItem(4, WeaponId) + "],\"stash\":[" +
+            LegacyItem(2, GemA) + "],\"preparedEquipment\":" + prepared + ",\"pendingReservation\":{\"reservationId\":\"r\",\"items\":[]," +
+            "\"preparedEquipment\":" + reservedPrepared + "}");
+        Assert.That(LocalProfileSaveCodec.TryDecode(json, Profile, Catalog, out var snapshot, out _, out string error), Is.True, error);
+        Assert.That(snapshot.RequiresEquipmentHydration, Is.True);
+        AssertLegacySockets(snapshot.Loadout[0].Instance);
+        AssertLegacySockets(snapshot.Stash[0].Instance);
+        AssertLegacySockets(snapshot.PreparedEquipment.GetInstance(EquipmentSlot.WeaponSetAMainHand));
+        AssertLegacySockets(snapshot.PendingReservation.PreparedEquipment.GetInstance(EquipmentSlot.WeaponSetAMainHand));
+    }
+
+    [Test]
+    public void V15Cache_WithLegacySockets_SurvivesSaveAndReloadAsV16_ButGatesEquipmentOperations()
+    {
+        string json = SaveJson(15, 3, "\"requiresEquipmentHydration\":false,\"loadout\":[" + LegacyItem(4, WeaponId) + "]");
+        Assert.That(LocalProfileSaveCodec.TryDecode(json, Profile, Catalog, out var snapshot, out _, out string error), Is.True, error);
+        string encoded = LocalProfileSaveCodec.Encode(snapshot);
+        Assert.That(JObject.Parse(encoded).Value<bool>("requiresEquipmentHydration"), Is.True);
+        Assert.That(LocalProfileSaveCodec.TryDecode(encoded, Profile, Catalog, out var again, out _, out error), Is.True, error);
+        Assert.That(again.RequiresEquipmentHydration, Is.True);
+        Assert.That(LocalProfileSaveCodec.Encode(again), Is.EqualTo(encoded));
+        AssertLegacySockets(again.Loadout[0].Instance);
+
+        var repository = new InMemoryLocalProfileRepository();
+        repository.Initialize(Profile, Catalog);
+        repository.TrySave(again, out _);
+        var store = new LocalProfileStore(repository, Profile, Catalog);
+        Assert.That(store.RequiresEquipmentHydration, Is.True);
+        Assert.That(store.TryAssignPreparedEquipment(EquipmentSlot.WeaponSetBMainHand, new LootId("rapier")), Is.EqualTo(StashOperationResult.InvalidInventory));
+        Assert.That(LocalProfileSaveCodec.Encode(repository.Snapshot), Is.EqualTo(encoded));
+    }
+
+    [Test]
+    public void V15Cache_WithValidGemSocketsOnly_DoesNotRequireHydration()
+    {
+        string socketed = "{\"slot\":4,\"lootId\":\"rapier\",\"amount\":1,\"instance\":{\"instanceId\":\"" + WeaponId +
+            "\",\"modifiers\":{\"gemSocketCount\":2,\"gems\":[\"" + Fortitude + "\",null]}}}";
+        string json = SaveJson(15, 3, "\"requiresEquipmentHydration\":false,\"loadout\":[" + socketed + "]");
+        Assert.That(LocalProfileSaveCodec.TryDecode(json, Profile, Catalog, out var snapshot, out _, out string error), Is.True, error);
+        Assert.That(snapshot.RequiresEquipmentHydration, Is.False);
+    }
+
+    [TestCase(false)]
+    [TestCase(true)]
+    public void V16_V4Cache_WithLegacySocketId_IsStillRejected(bool flagged)
+    {
+        string json = SaveJson(16, 4, "\"requiresEquipmentHydration\":" + (flagged ? "true" : "false") + ",\"loadout\":[" + LegacyItem(4, WeaponId) + "]");
+        Assert.That(LocalProfileSaveCodec.TryDecode(json, Profile, Catalog, out var snapshot, out _, out _), Is.False);
+        Assert.That(snapshot, Is.Null);
+    }
+
+    [Test]
+    public void V16_V3Cache_WithLegacySocketId_IsRejectedWhenNotFlaggedForHydration()
+    {
+        string json = SaveJson(16, 3, "\"requiresEquipmentHydration\":false,\"loadout\":[" + LegacyItem(4, WeaponId) + "]");
+        Assert.That(LocalProfileSaveCodec.TryDecode(json, Profile, Catalog, out var snapshot, out _, out _), Is.False);
+        Assert.That(snapshot, Is.Null);
+    }
+
+    [Test]
+    public void V3Hydration_WithLegacySocketIds_AcceptsThemLosslessly()
+    {
+        string json = "{\"inventorySchemaVersion\":3,\"revision\":9,\"loadout\":[" + LegacyItem(4, WeaponId) + "],\"stash\":[" + LegacyItem(2, GemA) + "]}";
+        var snapshot = new LocalProfileSnapshot { ProfileId = Profile, RequiresEquipmentHydration = true };
+        var data = JsonConvert.DeserializeObject<InventoryData>(json);
+        Assert.That(ApplicationStashServiceBootstrapper.HydrateSnapshot(Profile, snapshot, data, null, Catalog, null), Is.True);
+        Assert.That(snapshot.InventorySchemaVersion, Is.EqualTo(3));
+        Assert.That(snapshot.RequiresEquipmentHydration, Is.True);
+        AssertLegacySockets(snapshot.Loadout[0].Instance);
+        AssertLegacySockets(snapshot.Stash[0].Instance);
+    }
+
+    [Test]
+    public void LegacySocketIds_DoNotBreakTooltipOrGemLookups()
+    {
+        string json = SaveJson(15, 3, "\"requiresEquipmentHydration\":false,\"loadout\":[" + LegacyItem(4, WeaponId) + "]");
+        Assert.That(LocalProfileSaveCodec.TryDecode(json, Profile, Catalog, out var snapshot, out _, out string error), Is.True, error);
+        var modifiers = snapshot.Loadout[0].Instance.Modifiers.Value;
+        Assert.That(WeaponGemLootLookup.TryValidateInstalledGems(modifiers, Catalog), Is.False);
+        Assert.That(CharacterAttributeState.TryCreate(1, 1, 1, 1, 1, 1, 0, out var attributes), Is.True);
+        Catalog.TryGet("rapier", out var rapier);
+        EquipmentTooltipPresentation tooltip = default;
+        Assert.DoesNotThrow(() => tooltip = EquipmentTooltipPresentationBuilder.Build(rapier, modifiers, attributes, Catalog));
+        Assert.That(tooltip.Title, Is.Not.Null);
+    }
+
     [Test]
     public void V15Cache_ClaimingBackendSchemaFour_IsRejected()
     {

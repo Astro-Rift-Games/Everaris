@@ -60,6 +60,13 @@ namespace Grimhold.Backend
             return GemInstance.TryCreate(instanceId, parsedOrigin, secondary, out instance, out error);
         }
 
+        /// <summary>
+        /// True for a socket id the catalog does not know or cannot socket (the retired placeholder gems of caches and
+        /// v3 documents written before TASK-343). Such ids are only ever kept losslessly until the next hydration.
+        /// </summary>
+        public bool IsLegacySocket(LootDefinitionCatalog catalog) =>
+            catalog != null && !string.IsNullOrEmpty(lootId) && (!catalog.TryGet(lootId, out LootDefinition definition) || !definition.IsSocketableGem);
+
         /// <summary>Validates against the catalog: the gem must be socketable and a secondary effect legal for its definition.</summary>
         public bool TryToSocket(LootDefinitionCatalog catalog, bool requireIdentity, out WeaponGemSocket socket, out string error)
         {

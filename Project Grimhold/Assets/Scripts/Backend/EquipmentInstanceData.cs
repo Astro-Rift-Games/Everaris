@@ -40,6 +40,9 @@ namespace Grimhold.Backend
             return true;
         }
 
+        /// <summary>True when the weapon holds a legacy placeholder gem id in a socket.</summary>
+        public bool HasLegacyGemSockets(LootDefinitionCatalog catalog) => modifiers != null && modifiers.HasLegacyGemSockets(catalog);
+
         public static EquipmentInstanceData FromInstance(EquipmentInstance instance) => instance == null ? null : new()
         {
             instanceId = instance.InstanceId,
@@ -140,6 +143,15 @@ namespace Grimhold.Backend
         public bool ShouldSerializesecondary() => !IsArmorShape;
         public bool ShouldSerializegemSocketCount() => !IsArmorShape;
         public bool ShouldSerializegems() => !IsArmorShape;
+
+        /// <summary>True when an installed gem is a legacy placeholder id (<see cref="WeaponGemData.IsLegacySocket"/>).</summary>
+        public bool HasLegacyGemSockets(LootDefinitionCatalog catalog)
+        {
+            if (gems == null) return false;
+            foreach (WeaponGemData gem in gems)
+                if (gem != null && gem.IsLegacySocket(catalog)) return true;
+            return false;
+        }
 
         /// <summary>Armor shape: exactly <c>{ upgradeLevel: 0..3 }</c>, no weapon key.</summary>
         public bool TryToArmorLevel(out int level, out string error)
