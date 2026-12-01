@@ -1,21 +1,21 @@
 {
   "schemaVersion": 1,
-  "rawCommits": 1360,
-  "canonicalEntries": 1357,
+  "rawCommits": 1362,
+  "canonicalEntries": 1359,
   "before": {
+    "Bug Fixes": 220,
+    "Features": 505,
     "Documentation": 153,
     "Architecture & Infrastructure": 32,
-    "Features": 504,
-    "Bug Fixes": 219,
     "Tests": 52,
     "Other Changes": 383,
     "Refactoring": 17
   },
   "after": {
+    "Bug Fixes": 236,
+    "Features": 645,
     "Documentation": 170,
     "Maintenance": 30,
-    "Features": 644,
-    "Bug Fixes": 235,
     "Tests": 57,
     "Other Changes": 188,
     "Refactoring": 30,
@@ -23,16 +23,16 @@
   },
   "systemCountsOverlap": true,
   "systems": {
-    "World & Visibility": 218,
+    "World & Visibility": 220,
+    "Tests": 873,
+    "Combat": 448,
+    "Audio": 50,
+    "Art & Animation": 291,
+    "Build & Tooling": 710,
     "Documentation": 474,
     "Abilities": 164,
     "Inventory & Loot": 521,
-    "Art & Animation": 290,
-    "Build & Tooling": 709,
-    "Tests": 871,
-    "Audio": 49,
     "Movement": 114,
-    "Combat": 447,
     "Networking & Sessions": 390,
     "UI": 379,
     "Input": 35,
@@ -42,26 +42,26 @@
   },
   "canonical": {
     "sections": {
+      "Bug Fixes": 235,
+      "Features": 644,
       "Documentation": 170,
       "Maintenance": 30,
-      "Features": 643,
-      "Bug Fixes": 234,
       "Tests": 57,
       "Other Changes": 187,
       "Refactoring": 30,
       "Architecture & Infrastructure": 6
     },
     "systems": {
-      "World & Visibility": 216,
+      "World & Visibility": 218,
+      "Tests": 871,
+      "Combat": 446,
+      "Audio": 50,
+      "Art & Animation": 288,
+      "Build & Tooling": 708,
       "Documentation": 472,
       "Abilities": 162,
       "Inventory & Loot": 521,
-      "Art & Animation": 287,
-      "Build & Tooling": 707,
-      "Tests": 869,
-      "Audio": 49,
       "Movement": 114,
-      "Combat": 445,
       "Networking & Sessions": 390,
       "UI": 378,
       "Input": 35,
@@ -79940,8 +79940,8 @@
       "title": "Unreleased",
       "version": "Unreleased",
       "tag": null,
-      "originalCommits": 483,
-      "canonicalEntries": 483
+      "originalCommits": 485,
+      "canonicalEntries": 485
     },
     {
       "key": "v0.5.0",
@@ -79985,6 +79985,2267 @@
     }
   ],
   "commits": [
+    {
+      "sha": "74d387f6ca5afe69bdab95ab2c027f75083110cf",
+      "url": "https://github.com/Astro-Rift-Games/ProjectGrimhold/commit/74d387f6ca5afe69bdab95ab2c027f75083110cf",
+      "subject": "fix(raid): launch Raids in CatacombsMap again",
+      "body": "The US-94 elevation sandbox builder left Systems.prefab launching Raids\nin CatacombsElevationTest. Point SessionConnectionCoordinator back to\nCatacombsMap, as CatacombsRaidSceneTests requires (5/5 pass).\n\nRunning ElevationAssetsAndSandboxBuilder rewires the sandbox scene, so\nrerunning it would revert this.\n\nPlayer-Fixed: Raids start in the Catacombs map again instead of the elevation test area.\n",
+      "date": "2026-12-01T01:05:20-03:00",
+      "files": [
+        "Project Grimhold/Assets/Prefabs/Systems.prefab"
+      ],
+      "originalType": "fix",
+      "originalScope": "raid",
+      "originalSection": "Bug Fixes",
+      "breaking": false,
+      "reverts": null,
+      "section": "Bug Fixes",
+      "confidence": "explicit",
+      "systems": [
+        "World & Visibility",
+        "Tests"
+      ],
+      "evidence": [
+        {
+          "source": "type",
+          "value": "fix",
+          "supports": "Bug Fixes"
+        },
+        {
+          "source": "message-term",
+          "value": "Catacombs",
+          "supports": "World & Visibility"
+        },
+        {
+          "source": "message-term",
+          "value": "test",
+          "supports": "Tests"
+        }
+      ],
+      "diagnostics": [],
+      "generic": false,
+      "secondary": false
+    },
+    {
+      "sha": "0828d52b640671162dc523dc8dc7601fee8a83b4",
+      "url": "https://github.com/Astro-Rift-Games/ProjectGrimhold/commit/0828d52b640671162dc523dc8dc7601fee8a83b4",
+      "subject": "feat(specter): animate the Catacombs Specter with the Wraith sheets",
+      "body": "Replace the provisional color tints of the Catacombs Specter with the\nART-30 to ART-32 animations (Drive delivery \"Wraith\"), so each\nreplicated state plays its own 6-direction animation on every peer,\nand add the ART-32 spectral dispersal for absorbed physical hits.\n\n- 50 Wraith sheets under Art/Specter: 16 PPU, Point, 96x96 frames,\n  _NormalMap via the repo generator. Tools/Animations/Generate\n  Specter Animations builds 50 clips, Specter.controller (49 states)\n  and SpecterScatter.controller; it is idempotent.\n- SpecterAnimationRules/Selector map CurrentState, FacingDirection\n  and StateTimer to \"<Animation>_<Dir>\" states. One-shots (Detonation\n  0.3 s, Disappearance and Reappearance 0.4 s) span their state time;\n  a turn keeps the playback phase; a restore or late join enters at\n  the timer progress, and a dead Specter shows its collapsed body.\n- SpecterVisualPresenter drives the Body Animator, hides the body\n  while Desvanecido and no longer writes the renderer color.\n- Dispersal: CharacterBase gains a no-op OnDamageFullyMitigated hook;\n  EnemyCharacter forwards it to SpecterAIController, which counts\n  absorbed physical hits in [Networked] AbsorbedPhysicalHitCount.\n  The ScatterOverlay child plays once per new hit, never on spawn or\n  restore, stays inside Fog of War and out of HitFlash.\n- The Specter body and overlay use URP Sprite-Unlit-Default (owner\n  decision): the dark, translucent art reads in the dungeon gloom.\n- AuthorSpecterPrefab gets \"Grimhold/Apply Specter Animated Body\",\n  which updates only the Body and overlay of the existing variant.\n\nTests: SpecterAnimationRulesTests, SpecterAnimationAssetsTests,\nSpecterScatterRulesTests (EditMode \"Specter\" 148/148) and\nSpecterVisualPresenterPlayModeTests (10/10). EditMode \"Damage\"\n288/288. Independent review of the shared CharacterBase hook: no\nblockers.\n\nTracker: odd/tasks/task-361-specter-animations.md\n\nRefs: TASK-361\nPlayer-Added: The Catacombs Specter now has full animations for drifting, chasing, attacking, fading and dying, and physical hits that pass through it scatter its body.\n",
+      "date": "2026-12-01T01:05:13-03:00",
+      "files": [
+        "Project Grimhold/Assets/Animations/Enemies/Specter.meta",
+        "Project Grimhold/Assets/Animations/Enemies/Specter/Canalization.meta",
+        "Project Grimhold/Assets/Animations/Enemies/Specter/Canalization/Specter-Canalization-N.anim",
+        "Project Grimhold/Assets/Animations/Enemies/Specter/Canalization/Specter-Canalization-N.anim.meta",
+        "Project Grimhold/Assets/Animations/Enemies/Specter/Canalization/Specter-Canalization-NE.anim",
+        "Project Grimhold/Assets/Animations/Enemies/Specter/Canalization/Specter-Canalization-NE.anim.meta",
+        "Project Grimhold/Assets/Animations/Enemies/Specter/Canalization/Specter-Canalization-NW.anim",
+        "Project Grimhold/Assets/Animations/Enemies/Specter/Canalization/Specter-Canalization-NW.anim.meta",
+        "Project Grimhold/Assets/Animations/Enemies/Specter/Canalization/Specter-Canalization-S.anim",
+        "Project Grimhold/Assets/Animations/Enemies/Specter/Canalization/Specter-Canalization-S.anim.meta",
+        "Project Grimhold/Assets/Animations/Enemies/Specter/Canalization/Specter-Canalization-SE.anim",
+        "Project Grimhold/Assets/Animations/Enemies/Specter/Canalization/Specter-Canalization-SE.anim.meta",
+        "Project Grimhold/Assets/Animations/Enemies/Specter/Canalization/Specter-Canalization-SW.anim",
+        "Project Grimhold/Assets/Animations/Enemies/Specter/Canalization/Specter-Canalization-SW.anim.meta",
+        "Project Grimhold/Assets/Animations/Enemies/Specter/CanalizationLoop.meta",
+        "Project Grimhold/Assets/Animations/Enemies/Specter/CanalizationLoop/Specter-CanalizationLoop-N.anim",
+        "Project Grimhold/Assets/Animations/Enemies/Specter/CanalizationLoop/Specter-CanalizationLoop-N.anim.meta",
+        "Project Grimhold/Assets/Animations/Enemies/Specter/CanalizationLoop/Specter-CanalizationLoop-NE.anim",
+        "Project Grimhold/Assets/Animations/Enemies/Specter/CanalizationLoop/Specter-CanalizationLoop-NE.anim.meta",
+        "Project Grimhold/Assets/Animations/Enemies/Specter/CanalizationLoop/Specter-CanalizationLoop-NW.anim",
+        "Project Grimhold/Assets/Animations/Enemies/Specter/CanalizationLoop/Specter-CanalizationLoop-NW.anim.meta",
+        "Project Grimhold/Assets/Animations/Enemies/Specter/CanalizationLoop/Specter-CanalizationLoop-S.anim",
+        "Project Grimhold/Assets/Animations/Enemies/Specter/CanalizationLoop/Specter-CanalizationLoop-S.anim.meta",
+        "Project Grimhold/Assets/Animations/Enemies/Specter/CanalizationLoop/Specter-CanalizationLoop-SE.anim",
+        "Project Grimhold/Assets/Animations/Enemies/Specter/CanalizationLoop/Specter-CanalizationLoop-SE.anim.meta",
+        "Project Grimhold/Assets/Animations/Enemies/Specter/CanalizationLoop/Specter-CanalizationLoop-SW.anim",
+        "Project Grimhold/Assets/Animations/Enemies/Specter/CanalizationLoop/Specter-CanalizationLoop-SW.anim.meta",
+        "Project Grimhold/Assets/Animations/Enemies/Specter/Chase.meta",
+        "Project Grimhold/Assets/Animations/Enemies/Specter/Chase/Specter-Chase-N.anim",
+        "Project Grimhold/Assets/Animations/Enemies/Specter/Chase/Specter-Chase-N.anim.meta",
+        "Project Grimhold/Assets/Animations/Enemies/Specter/Chase/Specter-Chase-NE.anim",
+        "Project Grimhold/Assets/Animations/Enemies/Specter/Chase/Specter-Chase-NE.anim.meta",
+        "Project Grimhold/Assets/Animations/Enemies/Specter/Chase/Specter-Chase-NW.anim",
+        "Project Grimhold/Assets/Animations/Enemies/Specter/Chase/Specter-Chase-NW.anim.meta",
+        "Project Grimhold/Assets/Animations/Enemies/Specter/Chase/Specter-Chase-S.anim",
+        "Project Grimhold/Assets/Animations/Enemies/Specter/Chase/Specter-Chase-S.anim.meta",
+        "Project Grimhold/Assets/Animations/Enemies/Specter/Chase/Specter-Chase-SE.anim",
+        "Project Grimhold/Assets/Animations/Enemies/Specter/Chase/Specter-Chase-SE.anim.meta",
+        "Project Grimhold/Assets/Animations/Enemies/Specter/Chase/Specter-Chase-SW.anim",
+        "Project Grimhold/Assets/Animations/Enemies/Specter/Chase/Specter-Chase-SW.anim.meta",
+        "Project Grimhold/Assets/Animations/Enemies/Specter/Death.meta",
+        "Project Grimhold/Assets/Animations/Enemies/Specter/Death/Specter-Death.anim",
+        "Project Grimhold/Assets/Animations/Enemies/Specter/Death/Specter-Death.anim.meta",
+        "Project Grimhold/Assets/Animations/Enemies/Specter/Detonation.meta",
+        "Project Grimhold/Assets/Animations/Enemies/Specter/Detonation/Specter-Detonation-N.anim",
+        "Project Grimhold/Assets/Animations/Enemies/Specter/Detonation/Specter-Detonation-N.anim.meta",
+        "Project Grimhold/Assets/Animations/Enemies/Specter/Detonation/Specter-Detonation-NE.anim",
+        "Project Grimhold/Assets/Animations/Enemies/Specter/Detonation/Specter-Detonation-NE.anim.meta",
+        "Project Grimhold/Assets/Animations/Enemies/Specter/Detonation/Specter-Detonation-NW.anim",
+        "Project Grimhold/Assets/Animations/Enemies/Specter/Detonation/Specter-Detonation-NW.anim.meta",
+        "Project Grimhold/Assets/Animations/Enemies/Specter/Detonation/Specter-Detonation-S.anim",
+        "Project Grimhold/Assets/Animations/Enemies/Specter/Detonation/Specter-Detonation-S.anim.meta",
+        "Project Grimhold/Assets/Animations/Enemies/Specter/Detonation/Specter-Detonation-SE.anim",
+        "Project Grimhold/Assets/Animations/Enemies/Specter/Detonation/Specter-Detonation-SE.anim.meta",
+        "Project Grimhold/Assets/Animations/Enemies/Specter/Detonation/Specter-Detonation-SW.anim",
+        "Project Grimhold/Assets/Animations/Enemies/Specter/Detonation/Specter-Detonation-SW.anim.meta",
+        "Project Grimhold/Assets/Animations/Enemies/Specter/Disappearance.meta",
+        "Project Grimhold/Assets/Animations/Enemies/Specter/Disappearance/Specter-Disappearance-N.anim",
+        "Project Grimhold/Assets/Animations/Enemies/Specter/Disappearance/Specter-Disappearance-N.anim.meta",
+        "Project Grimhold/Assets/Animations/Enemies/Specter/Disappearance/Specter-Disappearance-NE.anim",
+        "Project Grimhold/Assets/Animations/Enemies/Specter/Disappearance/Specter-Disappearance-NE.anim.meta",
+        "Project Grimhold/Assets/Animations/Enemies/Specter/Disappearance/Specter-Disappearance-NW.anim",
+        "Project Grimhold/Assets/Animations/Enemies/Specter/Disappearance/Specter-Disappearance-NW.anim.meta",
+        "Project Grimhold/Assets/Animations/Enemies/Specter/Disappearance/Specter-Disappearance-S.anim",
+        "Project Grimhold/Assets/Animations/Enemies/Specter/Disappearance/Specter-Disappearance-S.anim.meta",
+        "Project Grimhold/Assets/Animations/Enemies/Specter/Disappearance/Specter-Disappearance-SE.anim",
+        "Project Grimhold/Assets/Animations/Enemies/Specter/Disappearance/Specter-Disappearance-SE.anim.meta",
+        "Project Grimhold/Assets/Animations/Enemies/Specter/Disappearance/Specter-Disappearance-SW.anim",
+        "Project Grimhold/Assets/Animations/Enemies/Specter/Disappearance/Specter-Disappearance-SW.anim.meta",
+        "Project Grimhold/Assets/Animations/Enemies/Specter/Idle.meta",
+        "Project Grimhold/Assets/Animations/Enemies/Specter/Idle/Specter-Idle-N.anim",
+        "Project Grimhold/Assets/Animations/Enemies/Specter/Idle/Specter-Idle-N.anim.meta",
+        "Project Grimhold/Assets/Animations/Enemies/Specter/Idle/Specter-Idle-NE.anim",
+        "Project Grimhold/Assets/Animations/Enemies/Specter/Idle/Specter-Idle-NE.anim.meta",
+        "Project Grimhold/Assets/Animations/Enemies/Specter/Idle/Specter-Idle-NW.anim",
+        "Project Grimhold/Assets/Animations/Enemies/Specter/Idle/Specter-Idle-NW.anim.meta",
+        "Project Grimhold/Assets/Animations/Enemies/Specter/Idle/Specter-Idle-S.anim",
+        "Project Grimhold/Assets/Animations/Enemies/Specter/Idle/Specter-Idle-S.anim.meta",
+        "Project Grimhold/Assets/Animations/Enemies/Specter/Idle/Specter-Idle-SE.anim",
+        "Project Grimhold/Assets/Animations/Enemies/Specter/Idle/Specter-Idle-SE.anim.meta",
+        "Project Grimhold/Assets/Animations/Enemies/Specter/Idle/Specter-Idle-SW.anim",
+        "Project Grimhold/Assets/Animations/Enemies/Specter/Idle/Specter-Idle-SW.anim.meta",
+        "Project Grimhold/Assets/Animations/Enemies/Specter/Reappearance.meta",
+        "Project Grimhold/Assets/Animations/Enemies/Specter/Reappearance/Specter-Reappearance-N.anim",
+        "Project Grimhold/Assets/Animations/Enemies/Specter/Reappearance/Specter-Reappearance-N.anim.meta",
+        "Project Grimhold/Assets/Animations/Enemies/Specter/Reappearance/Specter-Reappearance-NE.anim",
+        "Project Grimhold/Assets/Animations/Enemies/Specter/Reappearance/Specter-Reappearance-NE.anim.meta",
+        "Project Grimhold/Assets/Animations/Enemies/Specter/Reappearance/Specter-Reappearance-NW.anim",
+        "Project Grimhold/Assets/Animations/Enemies/Specter/Reappearance/Specter-Reappearance-NW.anim.meta",
+        "Project Grimhold/Assets/Animations/Enemies/Specter/Reappearance/Specter-Reappearance-S.anim",
+        "Project Grimhold/Assets/Animations/Enemies/Specter/Reappearance/Specter-Reappearance-S.anim.meta",
+        "Project Grimhold/Assets/Animations/Enemies/Specter/Reappearance/Specter-Reappearance-SE.anim",
+        "Project Grimhold/Assets/Animations/Enemies/Specter/Reappearance/Specter-Reappearance-SE.anim.meta",
+        "Project Grimhold/Assets/Animations/Enemies/Specter/Reappearance/Specter-Reappearance-SW.anim",
+        "Project Grimhold/Assets/Animations/Enemies/Specter/Reappearance/Specter-Reappearance-SW.anim.meta",
+        "Project Grimhold/Assets/Animations/Enemies/Specter/Recovery.meta",
+        "Project Grimhold/Assets/Animations/Enemies/Specter/Recovery/Specter-Recovery-N.anim",
+        "Project Grimhold/Assets/Animations/Enemies/Specter/Recovery/Specter-Recovery-N.anim.meta",
+        "Project Grimhold/Assets/Animations/Enemies/Specter/Recovery/Specter-Recovery-NE.anim",
+        "Project Grimhold/Assets/Animations/Enemies/Specter/Recovery/Specter-Recovery-NE.anim.meta",
+        "Project Grimhold/Assets/Animations/Enemies/Specter/Recovery/Specter-Recovery-NW.anim",
+        "Project Grimhold/Assets/Animations/Enemies/Specter/Recovery/Specter-Recovery-NW.anim.meta",
+        "Project Grimhold/Assets/Animations/Enemies/Specter/Recovery/Specter-Recovery-S.anim",
+        "Project Grimhold/Assets/Animations/Enemies/Specter/Recovery/Specter-Recovery-S.anim.meta",
+        "Project Grimhold/Assets/Animations/Enemies/Specter/Recovery/Specter-Recovery-SE.anim",
+        "Project Grimhold/Assets/Animations/Enemies/Specter/Recovery/Specter-Recovery-SE.anim.meta",
+        "Project Grimhold/Assets/Animations/Enemies/Specter/Recovery/Specter-Recovery-SW.anim",
+        "Project Grimhold/Assets/Animations/Enemies/Specter/Recovery/Specter-Recovery-SW.anim.meta",
+        "Project Grimhold/Assets/Animations/Enemies/Specter/Scatter.meta",
+        "Project Grimhold/Assets/Animations/Enemies/Specter/Scatter/Specter-Scatter.anim",
+        "Project Grimhold/Assets/Animations/Enemies/Specter/Scatter/Specter-Scatter.anim.meta",
+        "Project Grimhold/Assets/Animations/Enemies/Specter/Specter.controller",
+        "Project Grimhold/Assets/Animations/Enemies/Specter/Specter.controller.meta",
+        "Project Grimhold/Assets/Animations/Enemies/Specter/SpecterScatter.controller",
+        "Project Grimhold/Assets/Animations/Enemies/Specter/SpecterScatter.controller.meta",
+        "Project Grimhold/Assets/Art/Specter.meta",
+        "Project Grimhold/Assets/Art/Specter/Canalization.meta",
+        "Project Grimhold/Assets/Art/Specter/Canalization/Wraith-Canalization-N-Sheet.png",
+        "Project Grimhold/Assets/Art/Specter/Canalization/Wraith-Canalization-N-Sheet.png.meta",
+        "Project Grimhold/Assets/Art/Specter/Canalization/Wraith-Canalization-N-Sheet_NormalMap.png",
+        "Project Grimhold/Assets/Art/Specter/Canalization/Wraith-Canalization-N-Sheet_NormalMap.png.meta",
+        "Project Grimhold/Assets/Art/Specter/Canalization/Wraith-Canalization-NE-Sheet.png",
+        "Project Grimhold/Assets/Art/Specter/Canalization/Wraith-Canalization-NE-Sheet.png.meta",
+        "Project Grimhold/Assets/Art/Specter/Canalization/Wraith-Canalization-NE-Sheet_NormalMap.png",
+        "Project Grimhold/Assets/Art/Specter/Canalization/Wraith-Canalization-NE-Sheet_NormalMap.png.meta",
+        "Project Grimhold/Assets/Art/Specter/Canalization/Wraith-Canalization-NW-Sheet.png",
+        "Project Grimhold/Assets/Art/Specter/Canalization/Wraith-Canalization-NW-Sheet.png.meta",
+        "Project Grimhold/Assets/Art/Specter/Canalization/Wraith-Canalization-NW-Sheet_NormalMap.png",
+        "Project Grimhold/Assets/Art/Specter/Canalization/Wraith-Canalization-NW-Sheet_NormalMap.png.meta",
+        "Project Grimhold/Assets/Art/Specter/Canalization/Wraith-Canalization-S-Sheet.png",
+        "Project Grimhold/Assets/Art/Specter/Canalization/Wraith-Canalization-S-Sheet.png.meta",
+        "Project Grimhold/Assets/Art/Specter/Canalization/Wraith-Canalization-S-Sheet_NormalMap.png",
+        "Project Grimhold/Assets/Art/Specter/Canalization/Wraith-Canalization-S-Sheet_NormalMap.png.meta",
+        "Project Grimhold/Assets/Art/Specter/Canalization/Wraith-Canalization-SE-Sheet.png",
+        "Project Grimhold/Assets/Art/Specter/Canalization/Wraith-Canalization-SE-Sheet.png.meta",
+        "Project Grimhold/Assets/Art/Specter/Canalization/Wraith-Canalization-SE-Sheet_NormalMap.png",
+        "Project Grimhold/Assets/Art/Specter/Canalization/Wraith-Canalization-SE-Sheet_NormalMap.png.meta",
+        "Project Grimhold/Assets/Art/Specter/Canalization/Wraith-Canalization-SW-Sheet.png",
+        "Project Grimhold/Assets/Art/Specter/Canalization/Wraith-Canalization-SW-Sheet.png.meta",
+        "Project Grimhold/Assets/Art/Specter/Canalization/Wraith-Canalization-SW-Sheet_NormalMap.png",
+        "Project Grimhold/Assets/Art/Specter/Canalization/Wraith-Canalization-SW-Sheet_NormalMap.png.meta",
+        "Project Grimhold/Assets/Art/Specter/CanalizationLoop.meta",
+        "Project Grimhold/Assets/Art/Specter/CanalizationLoop/Wraith-CanalizationLoop-N-Sheet.png",
+        "Project Grimhold/Assets/Art/Specter/CanalizationLoop/Wraith-CanalizationLoop-N-Sheet.png.meta",
+        "Project Grimhold/Assets/Art/Specter/CanalizationLoop/Wraith-CanalizationLoop-N-Sheet_NormalMap.png",
+        "Project Grimhold/Assets/Art/Specter/CanalizationLoop/Wraith-CanalizationLoop-N-Sheet_NormalMap.png.meta",
+        "Project Grimhold/Assets/Art/Specter/CanalizationLoop/Wraith-CanalizationLoop-NE-Sheet.png",
+        "Project Grimhold/Assets/Art/Specter/CanalizationLoop/Wraith-CanalizationLoop-NE-Sheet.png.meta",
+        "Project Grimhold/Assets/Art/Specter/CanalizationLoop/Wraith-CanalizationLoop-NE-Sheet_NormalMap.png",
+        "Project Grimhold/Assets/Art/Specter/CanalizationLoop/Wraith-CanalizationLoop-NE-Sheet_NormalMap.png.meta",
+        "Project Grimhold/Assets/Art/Specter/CanalizationLoop/Wraith-CanalizationLoop-NW-Sheet.png",
+        "Project Grimhold/Assets/Art/Specter/CanalizationLoop/Wraith-CanalizationLoop-NW-Sheet.png.meta",
+        "Project Grimhold/Assets/Art/Specter/CanalizationLoop/Wraith-CanalizationLoop-NW-Sheet_NormalMap.png",
+        "Project Grimhold/Assets/Art/Specter/CanalizationLoop/Wraith-CanalizationLoop-NW-Sheet_NormalMap.png.meta",
+        "Project Grimhold/Assets/Art/Specter/CanalizationLoop/Wraith-CanalizationLoop-S-Sheet.png",
+        "Project Grimhold/Assets/Art/Specter/CanalizationLoop/Wraith-CanalizationLoop-S-Sheet.png.meta",
+        "Project Grimhold/Assets/Art/Specter/CanalizationLoop/Wraith-CanalizationLoop-S-Sheet_NormalMap.png",
+        "Project Grimhold/Assets/Art/Specter/CanalizationLoop/Wraith-CanalizationLoop-S-Sheet_NormalMap.png.meta",
+        "Project Grimhold/Assets/Art/Specter/CanalizationLoop/Wraith-CanalizationLoop-SE-Sheet.png",
+        "Project Grimhold/Assets/Art/Specter/CanalizationLoop/Wraith-CanalizationLoop-SE-Sheet.png.meta",
+        "Project Grimhold/Assets/Art/Specter/CanalizationLoop/Wraith-CanalizationLoop-SE-Sheet_NormalMap.png",
+        "Project Grimhold/Assets/Art/Specter/CanalizationLoop/Wraith-CanalizationLoop-SE-Sheet_NormalMap.png.meta",
+        "Project Grimhold/Assets/Art/Specter/CanalizationLoop/Wraith-CanalizationLoop-SW-Sheet.png",
+        "Project Grimhold/Assets/Art/Specter/CanalizationLoop/Wraith-CanalizationLoop-SW-Sheet.png.meta",
+        "Project Grimhold/Assets/Art/Specter/CanalizationLoop/Wraith-CanalizationLoop-SW-Sheet_NormalMap.png",
+        "Project Grimhold/Assets/Art/Specter/CanalizationLoop/Wraith-CanalizationLoop-SW-Sheet_NormalMap.png.meta",
+        "Project Grimhold/Assets/Art/Specter/Chase.meta",
+        "Project Grimhold/Assets/Art/Specter/Chase/Wraith-Chase-N-Sheet.png",
+        "Project Grimhold/Assets/Art/Specter/Chase/Wraith-Chase-N-Sheet.png.meta",
+        "Project Grimhold/Assets/Art/Specter/Chase/Wraith-Chase-N-Sheet_NormalMap.png",
+        "Project Grimhold/Assets/Art/Specter/Chase/Wraith-Chase-N-Sheet_NormalMap.png.meta",
+        "Project Grimhold/Assets/Art/Specter/Chase/Wraith-Chase-NE-Sheet.png",
+        "Project Grimhold/Assets/Art/Specter/Chase/Wraith-Chase-NE-Sheet.png.meta",
+        "Project Grimhold/Assets/Art/Specter/Chase/Wraith-Chase-NE-Sheet_NormalMap.png",
+        "Project Grimhold/Assets/Art/Specter/Chase/Wraith-Chase-NE-Sheet_NormalMap.png.meta",
+        "Project Grimhold/Assets/Art/Specter/Chase/Wraith-Chase-NW-Sheet.png",
+        "Project Grimhold/Assets/Art/Specter/Chase/Wraith-Chase-NW-Sheet.png.meta",
+        "Project Grimhold/Assets/Art/Specter/Chase/Wraith-Chase-NW-Sheet_NormalMap.png",
+        "Project Grimhold/Assets/Art/Specter/Chase/Wraith-Chase-NW-Sheet_NormalMap.png.meta",
+        "Project Grimhold/Assets/Art/Specter/Chase/Wraith-Chase-S-Sheet.png",
+        "Project Grimhold/Assets/Art/Specter/Chase/Wraith-Chase-S-Sheet.png.meta",
+        "Project Grimhold/Assets/Art/Specter/Chase/Wraith-Chase-S-Sheet_NormalMap.png",
+        "Project Grimhold/Assets/Art/Specter/Chase/Wraith-Chase-S-Sheet_NormalMap.png.meta",
+        "Project Grimhold/Assets/Art/Specter/Chase/Wraith-Chase-SE-Sheet.png",
+        "Project Grimhold/Assets/Art/Specter/Chase/Wraith-Chase-SE-Sheet.png.meta",
+        "Project Grimhold/Assets/Art/Specter/Chase/Wraith-Chase-SE-Sheet_NormalMap.png",
+        "Project Grimhold/Assets/Art/Specter/Chase/Wraith-Chase-SE-Sheet_NormalMap.png.meta",
+        "Project Grimhold/Assets/Art/Specter/Chase/Wraith-Chase-SW-Sheet.png",
+        "Project Grimhold/Assets/Art/Specter/Chase/Wraith-Chase-SW-Sheet.png.meta",
+        "Project Grimhold/Assets/Art/Specter/Chase/Wraith-Chase-SW-Sheet_NormalMap.png",
+        "Project Grimhold/Assets/Art/Specter/Chase/Wraith-Chase-SW-Sheet_NormalMap.png.meta",
+        "Project Grimhold/Assets/Art/Specter/Death.meta",
+        "Project Grimhold/Assets/Art/Specter/Death/Wraith-Death-Sheet.png",
+        "Project Grimhold/Assets/Art/Specter/Death/Wraith-Death-Sheet.png.meta",
+        "Project Grimhold/Assets/Art/Specter/Death/Wraith-Death-Sheet_NormalMap.png",
+        "Project Grimhold/Assets/Art/Specter/Death/Wraith-Death-Sheet_NormalMap.png.meta",
+        "Project Grimhold/Assets/Art/Specter/Detonation.meta",
+        "Project Grimhold/Assets/Art/Specter/Detonation/Wraith-Detonation-N-Sheet.png",
+        "Project Grimhold/Assets/Art/Specter/Detonation/Wraith-Detonation-N-Sheet.png.meta",
+        "Project Grimhold/Assets/Art/Specter/Detonation/Wraith-Detonation-N-Sheet_NormalMap.png",
+        "Project Grimhold/Assets/Art/Specter/Detonation/Wraith-Detonation-N-Sheet_NormalMap.png.meta",
+        "Project Grimhold/Assets/Art/Specter/Detonation/Wraith-Detonation-NE-Sheet.png",
+        "Project Grimhold/Assets/Art/Specter/Detonation/Wraith-Detonation-NE-Sheet.png.meta",
+        "Project Grimhold/Assets/Art/Specter/Detonation/Wraith-Detonation-NE-Sheet_NormalMap.png",
+        "Project Grimhold/Assets/Art/Specter/Detonation/Wraith-Detonation-NE-Sheet_NormalMap.png.meta",
+        "Project Grimhold/Assets/Art/Specter/Detonation/Wraith-Detonation-NW-Sheet.png",
+        "Project Grimhold/Assets/Art/Specter/Detonation/Wraith-Detonation-NW-Sheet.png.meta",
+        "Project Grimhold/Assets/Art/Specter/Detonation/Wraith-Detonation-NW-Sheet_NormalMap.png",
+        "Project Grimhold/Assets/Art/Specter/Detonation/Wraith-Detonation-NW-Sheet_NormalMap.png.meta",
+        "Project Grimhold/Assets/Art/Specter/Detonation/Wraith-Detonation-S-Sheet.png",
+        "Project Grimhold/Assets/Art/Specter/Detonation/Wraith-Detonation-S-Sheet.png.meta",
+        "Project Grimhold/Assets/Art/Specter/Detonation/Wraith-Detonation-S-Sheet_NormalMap.png",
+        "Project Grimhold/Assets/Art/Specter/Detonation/Wraith-Detonation-S-Sheet_NormalMap.png.meta",
+        "Project Grimhold/Assets/Art/Specter/Detonation/Wraith-Detonation-SE-Sheet.png",
+        "Project Grimhold/Assets/Art/Specter/Detonation/Wraith-Detonation-SE-Sheet.png.meta",
+        "Project Grimhold/Assets/Art/Specter/Detonation/Wraith-Detonation-SE-Sheet_NormalMap.png",
+        "Project Grimhold/Assets/Art/Specter/Detonation/Wraith-Detonation-SE-Sheet_NormalMap.png.meta",
+        "Project Grimhold/Assets/Art/Specter/Detonation/Wraith-Detonation-SW-Sheet.png",
+        "Project Grimhold/Assets/Art/Specter/Detonation/Wraith-Detonation-SW-Sheet.png.meta",
+        "Project Grimhold/Assets/Art/Specter/Detonation/Wraith-Detonation-SW-Sheet_NormalMap.png",
+        "Project Grimhold/Assets/Art/Specter/Detonation/Wraith-Detonation-SW-Sheet_NormalMap.png.meta",
+        "Project Grimhold/Assets/Art/Specter/Disappearance.meta",
+        "Project Grimhold/Assets/Art/Specter/Disappearance/Wraith-Disappearance-N-Sheet.png",
+        "Project Grimhold/Assets/Art/Specter/Disappearance/Wraith-Disappearance-N-Sheet.png.meta",
+        "Project Grimhold/Assets/Art/Specter/Disappearance/Wraith-Disappearance-N-Sheet_NormalMap.png",
+        "Project Grimhold/Assets/Art/Specter/Disappearance/Wraith-Disappearance-N-Sheet_NormalMap.png.meta",
+        "Project Grimhold/Assets/Art/Specter/Disappearance/Wraith-Disappearance-NE-Sheet.png",
+        "Project Grimhold/Assets/Art/Specter/Disappearance/Wraith-Disappearance-NE-Sheet.png.meta",
+        "Project Grimhold/Assets/Art/Specter/Disappearance/Wraith-Disappearance-NE-Sheet_NormalMap.png",
+        "Project Grimhold/Assets/Art/Specter/Disappearance/Wraith-Disappearance-NE-Sheet_NormalMap.png.meta",
+        "Project Grimhold/Assets/Art/Specter/Disappearance/Wraith-Disappearance-NW-Sheet.png",
+        "Project Grimhold/Assets/Art/Specter/Disappearance/Wraith-Disappearance-NW-Sheet.png.meta",
+        "Project Grimhold/Assets/Art/Specter/Disappearance/Wraith-Disappearance-NW-Sheet_NormalMap.png",
+        "Project Grimhold/Assets/Art/Specter/Disappearance/Wraith-Disappearance-NW-Sheet_NormalMap.png.meta",
+        "Project Grimhold/Assets/Art/Specter/Disappearance/Wraith-Disappearance-S-Sheet.png",
+        "Project Grimhold/Assets/Art/Specter/Disappearance/Wraith-Disappearance-S-Sheet.png.meta",
+        "Project Grimhold/Assets/Art/Specter/Disappearance/Wraith-Disappearance-S-Sheet_NormalMap.png",
+        "Project Grimhold/Assets/Art/Specter/Disappearance/Wraith-Disappearance-S-Sheet_NormalMap.png.meta",
+        "Project Grimhold/Assets/Art/Specter/Disappearance/Wraith-Disappearance-SE-Sheet.png",
+        "Project Grimhold/Assets/Art/Specter/Disappearance/Wraith-Disappearance-SE-Sheet.png.meta",
+        "Project Grimhold/Assets/Art/Specter/Disappearance/Wraith-Disappearance-SE-Sheet_NormalMap.png",
+        "Project Grimhold/Assets/Art/Specter/Disappearance/Wraith-Disappearance-SE-Sheet_NormalMap.png.meta",
+        "Project Grimhold/Assets/Art/Specter/Disappearance/Wraith-Disappearance-SW-Sheet.png",
+        "Project Grimhold/Assets/Art/Specter/Disappearance/Wraith-Disappearance-SW-Sheet.png.meta",
+        "Project Grimhold/Assets/Art/Specter/Disappearance/Wraith-Disappearance-SW-Sheet_NormalMap.png",
+        "Project Grimhold/Assets/Art/Specter/Disappearance/Wraith-Disappearance-SW-Sheet_NormalMap.png.meta",
+        "Project Grimhold/Assets/Art/Specter/Idle.meta",
+        "Project Grimhold/Assets/Art/Specter/Idle/Wraith-Idle-N-Sheet.png",
+        "Project Grimhold/Assets/Art/Specter/Idle/Wraith-Idle-N-Sheet.png.meta",
+        "Project Grimhold/Assets/Art/Specter/Idle/Wraith-Idle-N-Sheet_NormalMap.png",
+        "Project Grimhold/Assets/Art/Specter/Idle/Wraith-Idle-N-Sheet_NormalMap.png.meta",
+        "Project Grimhold/Assets/Art/Specter/Idle/Wraith-Idle-NE-Sheet.png",
+        "Project Grimhold/Assets/Art/Specter/Idle/Wraith-Idle-NE-Sheet.png.meta",
+        "Project Grimhold/Assets/Art/Specter/Idle/Wraith-Idle-NE-Sheet_NormalMap.png",
+        "Project Grimhold/Assets/Art/Specter/Idle/Wraith-Idle-NE-Sheet_NormalMap.png.meta",
+        "Project Grimhold/Assets/Art/Specter/Idle/Wraith-Idle-NW-Sheet.png",
+        "Project Grimhold/Assets/Art/Specter/Idle/Wraith-Idle-NW-Sheet.png.meta",
+        "Project Grimhold/Assets/Art/Specter/Idle/Wraith-Idle-NW-Sheet_NormalMap.png",
+        "Project Grimhold/Assets/Art/Specter/Idle/Wraith-Idle-NW-Sheet_NormalMap.png.meta",
+        "Project Grimhold/Assets/Art/Specter/Idle/Wraith-Idle-S-Sheet.png",
+        "Project Grimhold/Assets/Art/Specter/Idle/Wraith-Idle-S-Sheet.png.meta",
+        "Project Grimhold/Assets/Art/Specter/Idle/Wraith-Idle-S-Sheet_NormalMap.png",
+        "Project Grimhold/Assets/Art/Specter/Idle/Wraith-Idle-S-Sheet_NormalMap.png.meta",
+        "Project Grimhold/Assets/Art/Specter/Idle/Wraith-Idle-SE-Sheet.png",
+        "Project Grimhold/Assets/Art/Specter/Idle/Wraith-Idle-SE-Sheet.png.meta",
+        "Project Grimhold/Assets/Art/Specter/Idle/Wraith-Idle-SE-Sheet_NormalMap.png",
+        "Project Grimhold/Assets/Art/Specter/Idle/Wraith-Idle-SE-Sheet_NormalMap.png.meta",
+        "Project Grimhold/Assets/Art/Specter/Idle/Wraith-Idle-SW-Sheet.png",
+        "Project Grimhold/Assets/Art/Specter/Idle/Wraith-Idle-SW-Sheet.png.meta",
+        "Project Grimhold/Assets/Art/Specter/Idle/Wraith-Idle-SW-Sheet_NormalMap.png",
+        "Project Grimhold/Assets/Art/Specter/Idle/Wraith-Idle-SW-Sheet_NormalMap.png.meta",
+        "Project Grimhold/Assets/Art/Specter/Reappearance.meta",
+        "Project Grimhold/Assets/Art/Specter/Reappearance/Wraith-Reappearance-N-Sheet.png",
+        "Project Grimhold/Assets/Art/Specter/Reappearance/Wraith-Reappearance-N-Sheet.png.meta",
+        "Project Grimhold/Assets/Art/Specter/Reappearance/Wraith-Reappearance-N-Sheet_NormalMap.png",
+        "Project Grimhold/Assets/Art/Specter/Reappearance/Wraith-Reappearance-N-Sheet_NormalMap.png.meta",
+        "Project Grimhold/Assets/Art/Specter/Reappearance/Wraith-Reappearance-NE-Sheet.png",
+        "Project Grimhold/Assets/Art/Specter/Reappearance/Wraith-Reappearance-NE-Sheet.png.meta",
+        "Project Grimhold/Assets/Art/Specter/Reappearance/Wraith-Reappearance-NE-Sheet_NormalMap.png",
+        "Project Grimhold/Assets/Art/Specter/Reappearance/Wraith-Reappearance-NE-Sheet_NormalMap.png.meta",
+        "Project Grimhold/Assets/Art/Specter/Reappearance/Wraith-Reappearance-NW-Sheet.png",
+        "Project Grimhold/Assets/Art/Specter/Reappearance/Wraith-Reappearance-NW-Sheet.png.meta",
+        "Project Grimhold/Assets/Art/Specter/Reappearance/Wraith-Reappearance-NW-Sheet_NormalMap.png",
+        "Project Grimhold/Assets/Art/Specter/Reappearance/Wraith-Reappearance-NW-Sheet_NormalMap.png.meta",
+        "Project Grimhold/Assets/Art/Specter/Reappearance/Wraith-Reappearance-S-Sheet.png",
+        "Project Grimhold/Assets/Art/Specter/Reappearance/Wraith-Reappearance-S-Sheet.png.meta",
+        "Project Grimhold/Assets/Art/Specter/Reappearance/Wraith-Reappearance-S-Sheet_NormalMap.png",
+        "Project Grimhold/Assets/Art/Specter/Reappearance/Wraith-Reappearance-S-Sheet_NormalMap.png.meta",
+        "Project Grimhold/Assets/Art/Specter/Reappearance/Wraith-Reappearance-SE-Sheet.png",
+        "Project Grimhold/Assets/Art/Specter/Reappearance/Wraith-Reappearance-SE-Sheet.png.meta",
+        "Project Grimhold/Assets/Art/Specter/Reappearance/Wraith-Reappearance-SE-Sheet_NormalMap.png",
+        "Project Grimhold/Assets/Art/Specter/Reappearance/Wraith-Reappearance-SE-Sheet_NormalMap.png.meta",
+        "Project Grimhold/Assets/Art/Specter/Reappearance/Wraith-Reappearance-SW-Sheet.png",
+        "Project Grimhold/Assets/Art/Specter/Reappearance/Wraith-Reappearance-SW-Sheet.png.meta",
+        "Project Grimhold/Assets/Art/Specter/Reappearance/Wraith-Reappearance-SW-Sheet_NormalMap.png",
+        "Project Grimhold/Assets/Art/Specter/Reappearance/Wraith-Reappearance-SW-Sheet_NormalMap.png.meta",
+        "Project Grimhold/Assets/Art/Specter/Recovery.meta",
+        "Project Grimhold/Assets/Art/Specter/Recovery/Wraith-Recovery-N-Sheet.png",
+        "Project Grimhold/Assets/Art/Specter/Recovery/Wraith-Recovery-N-Sheet.png.meta",
+        "Project Grimhold/Assets/Art/Specter/Recovery/Wraith-Recovery-N-Sheet_NormalMap.png",
+        "Project Grimhold/Assets/Art/Specter/Recovery/Wraith-Recovery-N-Sheet_NormalMap.png.meta",
+        "Project Grimhold/Assets/Art/Specter/Recovery/Wraith-Recovery-NE-Sheet.png",
+        "Project Grimhold/Assets/Art/Specter/Recovery/Wraith-Recovery-NE-Sheet.png.meta",
+        "Project Grimhold/Assets/Art/Specter/Recovery/Wraith-Recovery-NE-Sheet_NormalMap.png",
+        "Project Grimhold/Assets/Art/Specter/Recovery/Wraith-Recovery-NE-Sheet_NormalMap.png.meta",
+        "Project Grimhold/Assets/Art/Specter/Recovery/Wraith-Recovery-NW-Sheet.png",
+        "Project Grimhold/Assets/Art/Specter/Recovery/Wraith-Recovery-NW-Sheet.png.meta",
+        "Project Grimhold/Assets/Art/Specter/Recovery/Wraith-Recovery-NW-Sheet_NormalMap.png",
+        "Project Grimhold/Assets/Art/Specter/Recovery/Wraith-Recovery-NW-Sheet_NormalMap.png.meta",
+        "Project Grimhold/Assets/Art/Specter/Recovery/Wraith-Recovery-S-Sheet.png",
+        "Project Grimhold/Assets/Art/Specter/Recovery/Wraith-Recovery-S-Sheet.png.meta",
+        "Project Grimhold/Assets/Art/Specter/Recovery/Wraith-Recovery-S-Sheet_NormalMap.png",
+        "Project Grimhold/Assets/Art/Specter/Recovery/Wraith-Recovery-S-Sheet_NormalMap.png.meta",
+        "Project Grimhold/Assets/Art/Specter/Recovery/Wraith-Recovery-SE-Sheet.png",
+        "Project Grimhold/Assets/Art/Specter/Recovery/Wraith-Recovery-SE-Sheet.png.meta",
+        "Project Grimhold/Assets/Art/Specter/Recovery/Wraith-Recovery-SE-Sheet_NormalMap.png",
+        "Project Grimhold/Assets/Art/Specter/Recovery/Wraith-Recovery-SE-Sheet_NormalMap.png.meta",
+        "Project Grimhold/Assets/Art/Specter/Recovery/Wraith-Recovery-SW-Sheet.png",
+        "Project Grimhold/Assets/Art/Specter/Recovery/Wraith-Recovery-SW-Sheet.png.meta",
+        "Project Grimhold/Assets/Art/Specter/Recovery/Wraith-Recovery-SW-Sheet_NormalMap.png",
+        "Project Grimhold/Assets/Art/Specter/Recovery/Wraith-Recovery-SW-Sheet_NormalMap.png.meta",
+        "Project Grimhold/Assets/Art/Specter/Scatter.meta",
+        "Project Grimhold/Assets/Art/Specter/Scatter/Wraith-Scatter-Sheet.png",
+        "Project Grimhold/Assets/Art/Specter/Scatter/Wraith-Scatter-Sheet.png.meta",
+        "Project Grimhold/Assets/Art/Specter/Scatter/Wraith-Scatter-Sheet_NormalMap.png",
+        "Project Grimhold/Assets/Art/Specter/Scatter/Wraith-Scatter-Sheet_NormalMap.png.meta",
+        "Project Grimhold/Assets/Editor/Animation/SpecterAnimationAssetGenerator.cs",
+        "Project Grimhold/Assets/Editor/Animation/SpecterAnimationAssetGenerator.cs.meta",
+        "Project Grimhold/Assets/Editor/AuthorSpecterPrefab.cs",
+        "Project Grimhold/Assets/Prefabs/Enemies/NetworkEnemySpecter.prefab",
+        "Project Grimhold/Assets/Scripts/Character/CharacterBase.cs",
+        "Project Grimhold/Assets/Scripts/Character/EnemyCharacter.cs",
+        "Project Grimhold/Assets/Scripts/Character/Specter/SpecterAIController.cs",
+        "Project Grimhold/Assets/Scripts/Character/Specter/SpecterAnimation.cs",
+        "Project Grimhold/Assets/Scripts/Character/Specter/SpecterAnimation.cs.meta",
+        "Project Grimhold/Assets/Scripts/Character/Specter/SpecterAnimationCommand.cs",
+        "Project Grimhold/Assets/Scripts/Character/Specter/SpecterAnimationCommand.cs.meta",
+        "Project Grimhold/Assets/Scripts/Character/Specter/SpecterAnimationRules.cs",
+        "Project Grimhold/Assets/Scripts/Character/Specter/SpecterAnimationRules.cs.meta",
+        "Project Grimhold/Assets/Scripts/Character/Specter/SpecterAnimationSelector.cs",
+        "Project Grimhold/Assets/Scripts/Character/Specter/SpecterAnimationSelector.cs.meta",
+        "Project Grimhold/Assets/Scripts/Character/Specter/SpecterRules.cs",
+        "Project Grimhold/Assets/Scripts/Character/Specter/SpecterScatterObserver.cs",
+        "Project Grimhold/Assets/Scripts/Character/Specter/SpecterScatterObserver.cs.meta",
+        "Project Grimhold/Assets/Scripts/Character/Specter/SpecterVisualPresenter.cs",
+        "Project Grimhold/Assets/Tests/EditMode/Editor/Enemies/SpecterAnimationAssetsTests.cs",
+        "Project Grimhold/Assets/Tests/EditMode/Editor/Enemies/SpecterAnimationAssetsTests.cs.meta",
+        "Project Grimhold/Assets/Tests/EditMode/Editor/Enemies/SpecterAnimationRulesTests.cs",
+        "Project Grimhold/Assets/Tests/EditMode/Editor/Enemies/SpecterAnimationRulesTests.cs.meta",
+        "Project Grimhold/Assets/Tests/EditMode/Editor/Enemies/SpecterScatterRulesTests.cs",
+        "Project Grimhold/Assets/Tests/EditMode/Editor/Enemies/SpecterScatterRulesTests.cs.meta",
+        "Project Grimhold/Assets/Tests/PlayMode/Audio/SpecterStateSimulationDriver.cs",
+        "Project Grimhold/Assets/Tests/PlayMode/EnemyFatalDamageSimulationDriver.cs",
+        "Project Grimhold/Assets/Tests/PlayMode/SpecterVisualPresenterPlayModeTests.cs",
+        "Project Grimhold/Assets/Tests/PlayMode/SpecterVisualPresenterPlayModeTests.cs.meta",
+        "odd/tasks/task-361-specter-animations.md"
+      ],
+      "originalType": "feat",
+      "originalScope": "specter",
+      "originalSection": "Features",
+      "breaking": false,
+      "reverts": null,
+      "section": "Features",
+      "confidence": "explicit",
+      "systems": [
+        "Combat",
+        "World & Visibility",
+        "Audio",
+        "Art & Animation",
+        "Build & Tooling",
+        "Tests"
+      ],
+      "evidence": [
+        {
+          "source": "type",
+          "value": "feat",
+          "supports": "Features"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/PlayMode/EnemyFatalDamageSimulationDriver.cs",
+          "supports": "Combat"
+        },
+        {
+          "source": "message-term",
+          "value": "Damage",
+          "supports": "Combat"
+        },
+        {
+          "source": "message-term",
+          "value": "Catacombs",
+          "supports": "World & Visibility"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/PlayMode/Audio/SpecterStateSimulationDriver.cs",
+          "supports": "Audio"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Animations/Enemies/Specter.meta",
+          "supports": "Art & Animation"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Animations/Enemies/Specter/Canalization.meta",
+          "supports": "Art & Animation"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Animations/Enemies/Specter/Canalization/Specter-Canalization-N.anim",
+          "supports": "Art & Animation"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Animations/Enemies/Specter/Canalization/Specter-Canalization-N.anim.meta",
+          "supports": "Art & Animation"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Animations/Enemies/Specter/Canalization/Specter-Canalization-NE.anim",
+          "supports": "Art & Animation"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Animations/Enemies/Specter/Canalization/Specter-Canalization-NE.anim.meta",
+          "supports": "Art & Animation"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Animations/Enemies/Specter/Canalization/Specter-Canalization-NW.anim",
+          "supports": "Art & Animation"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Animations/Enemies/Specter/Canalization/Specter-Canalization-NW.anim.meta",
+          "supports": "Art & Animation"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Animations/Enemies/Specter/Canalization/Specter-Canalization-S.anim",
+          "supports": "Art & Animation"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Animations/Enemies/Specter/Canalization/Specter-Canalization-S.anim.meta",
+          "supports": "Art & Animation"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Animations/Enemies/Specter/Canalization/Specter-Canalization-SE.anim",
+          "supports": "Art & Animation"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Animations/Enemies/Specter/Canalization/Specter-Canalization-SE.anim.meta",
+          "supports": "Art & Animation"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Animations/Enemies/Specter/Canalization/Specter-Canalization-SW.anim",
+          "supports": "Art & Animation"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Animations/Enemies/Specter/Canalization/Specter-Canalization-SW.anim.meta",
+          "supports": "Art & Animation"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Animations/Enemies/Specter/CanalizationLoop.meta",
+          "supports": "Art & Animation"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Animations/Enemies/Specter/CanalizationLoop/Specter-CanalizationLoop-N.anim",
+          "supports": "Art & Animation"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Animations/Enemies/Specter/CanalizationLoop/Specter-CanalizationLoop-N.anim.meta",
+          "supports": "Art & Animation"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Animations/Enemies/Specter/CanalizationLoop/Specter-CanalizationLoop-NE.anim",
+          "supports": "Art & Animation"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Animations/Enemies/Specter/CanalizationLoop/Specter-CanalizationLoop-NE.anim.meta",
+          "supports": "Art & Animation"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Animations/Enemies/Specter/CanalizationLoop/Specter-CanalizationLoop-NW.anim",
+          "supports": "Art & Animation"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Animations/Enemies/Specter/CanalizationLoop/Specter-CanalizationLoop-NW.anim.meta",
+          "supports": "Art & Animation"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Animations/Enemies/Specter/CanalizationLoop/Specter-CanalizationLoop-S.anim",
+          "supports": "Art & Animation"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Animations/Enemies/Specter/CanalizationLoop/Specter-CanalizationLoop-S.anim.meta",
+          "supports": "Art & Animation"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Animations/Enemies/Specter/CanalizationLoop/Specter-CanalizationLoop-SE.anim",
+          "supports": "Art & Animation"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Animations/Enemies/Specter/CanalizationLoop/Specter-CanalizationLoop-SE.anim.meta",
+          "supports": "Art & Animation"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Animations/Enemies/Specter/CanalizationLoop/Specter-CanalizationLoop-SW.anim",
+          "supports": "Art & Animation"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Animations/Enemies/Specter/CanalizationLoop/Specter-CanalizationLoop-SW.anim.meta",
+          "supports": "Art & Animation"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Animations/Enemies/Specter/Chase.meta",
+          "supports": "Art & Animation"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Animations/Enemies/Specter/Chase/Specter-Chase-N.anim",
+          "supports": "Art & Animation"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Animations/Enemies/Specter/Chase/Specter-Chase-N.anim.meta",
+          "supports": "Art & Animation"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Animations/Enemies/Specter/Chase/Specter-Chase-NE.anim",
+          "supports": "Art & Animation"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Animations/Enemies/Specter/Chase/Specter-Chase-NE.anim.meta",
+          "supports": "Art & Animation"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Animations/Enemies/Specter/Chase/Specter-Chase-NW.anim",
+          "supports": "Art & Animation"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Animations/Enemies/Specter/Chase/Specter-Chase-NW.anim.meta",
+          "supports": "Art & Animation"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Animations/Enemies/Specter/Chase/Specter-Chase-S.anim",
+          "supports": "Art & Animation"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Animations/Enemies/Specter/Chase/Specter-Chase-S.anim.meta",
+          "supports": "Art & Animation"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Animations/Enemies/Specter/Chase/Specter-Chase-SE.anim",
+          "supports": "Art & Animation"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Animations/Enemies/Specter/Chase/Specter-Chase-SE.anim.meta",
+          "supports": "Art & Animation"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Animations/Enemies/Specter/Chase/Specter-Chase-SW.anim",
+          "supports": "Art & Animation"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Animations/Enemies/Specter/Chase/Specter-Chase-SW.anim.meta",
+          "supports": "Art & Animation"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Animations/Enemies/Specter/Death.meta",
+          "supports": "Art & Animation"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Animations/Enemies/Specter/Death/Specter-Death.anim",
+          "supports": "Art & Animation"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Animations/Enemies/Specter/Death/Specter-Death.anim.meta",
+          "supports": "Art & Animation"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Animations/Enemies/Specter/Detonation.meta",
+          "supports": "Art & Animation"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Animations/Enemies/Specter/Detonation/Specter-Detonation-N.anim",
+          "supports": "Art & Animation"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Animations/Enemies/Specter/Detonation/Specter-Detonation-N.anim.meta",
+          "supports": "Art & Animation"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Animations/Enemies/Specter/Detonation/Specter-Detonation-NE.anim",
+          "supports": "Art & Animation"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Animations/Enemies/Specter/Detonation/Specter-Detonation-NE.anim.meta",
+          "supports": "Art & Animation"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Animations/Enemies/Specter/Detonation/Specter-Detonation-NW.anim",
+          "supports": "Art & Animation"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Animations/Enemies/Specter/Detonation/Specter-Detonation-NW.anim.meta",
+          "supports": "Art & Animation"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Animations/Enemies/Specter/Detonation/Specter-Detonation-S.anim",
+          "supports": "Art & Animation"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Animations/Enemies/Specter/Detonation/Specter-Detonation-S.anim.meta",
+          "supports": "Art & Animation"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Animations/Enemies/Specter/Detonation/Specter-Detonation-SE.anim",
+          "supports": "Art & Animation"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Animations/Enemies/Specter/Detonation/Specter-Detonation-SE.anim.meta",
+          "supports": "Art & Animation"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Animations/Enemies/Specter/Detonation/Specter-Detonation-SW.anim",
+          "supports": "Art & Animation"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Animations/Enemies/Specter/Detonation/Specter-Detonation-SW.anim.meta",
+          "supports": "Art & Animation"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Animations/Enemies/Specter/Disappearance.meta",
+          "supports": "Art & Animation"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Animations/Enemies/Specter/Disappearance/Specter-Disappearance-N.anim",
+          "supports": "Art & Animation"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Animations/Enemies/Specter/Disappearance/Specter-Disappearance-N.anim.meta",
+          "supports": "Art & Animation"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Animations/Enemies/Specter/Disappearance/Specter-Disappearance-NE.anim",
+          "supports": "Art & Animation"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Animations/Enemies/Specter/Disappearance/Specter-Disappearance-NE.anim.meta",
+          "supports": "Art & Animation"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Animations/Enemies/Specter/Disappearance/Specter-Disappearance-NW.anim",
+          "supports": "Art & Animation"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Animations/Enemies/Specter/Disappearance/Specter-Disappearance-NW.anim.meta",
+          "supports": "Art & Animation"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Animations/Enemies/Specter/Disappearance/Specter-Disappearance-S.anim",
+          "supports": "Art & Animation"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Animations/Enemies/Specter/Disappearance/Specter-Disappearance-S.anim.meta",
+          "supports": "Art & Animation"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Animations/Enemies/Specter/Disappearance/Specter-Disappearance-SE.anim",
+          "supports": "Art & Animation"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Animations/Enemies/Specter/Disappearance/Specter-Disappearance-SE.anim.meta",
+          "supports": "Art & Animation"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Animations/Enemies/Specter/Disappearance/Specter-Disappearance-SW.anim",
+          "supports": "Art & Animation"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Animations/Enemies/Specter/Disappearance/Specter-Disappearance-SW.anim.meta",
+          "supports": "Art & Animation"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Animations/Enemies/Specter/Idle.meta",
+          "supports": "Art & Animation"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Animations/Enemies/Specter/Idle/Specter-Idle-N.anim",
+          "supports": "Art & Animation"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Animations/Enemies/Specter/Idle/Specter-Idle-N.anim.meta",
+          "supports": "Art & Animation"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Animations/Enemies/Specter/Idle/Specter-Idle-NE.anim",
+          "supports": "Art & Animation"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Animations/Enemies/Specter/Idle/Specter-Idle-NE.anim.meta",
+          "supports": "Art & Animation"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Animations/Enemies/Specter/Idle/Specter-Idle-NW.anim",
+          "supports": "Art & Animation"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Animations/Enemies/Specter/Idle/Specter-Idle-NW.anim.meta",
+          "supports": "Art & Animation"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Animations/Enemies/Specter/Idle/Specter-Idle-S.anim",
+          "supports": "Art & Animation"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Animations/Enemies/Specter/Idle/Specter-Idle-S.anim.meta",
+          "supports": "Art & Animation"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Animations/Enemies/Specter/Idle/Specter-Idle-SE.anim",
+          "supports": "Art & Animation"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Animations/Enemies/Specter/Idle/Specter-Idle-SE.anim.meta",
+          "supports": "Art & Animation"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Animations/Enemies/Specter/Idle/Specter-Idle-SW.anim",
+          "supports": "Art & Animation"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Animations/Enemies/Specter/Idle/Specter-Idle-SW.anim.meta",
+          "supports": "Art & Animation"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Animations/Enemies/Specter/Reappearance.meta",
+          "supports": "Art & Animation"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Animations/Enemies/Specter/Reappearance/Specter-Reappearance-N.anim",
+          "supports": "Art & Animation"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Animations/Enemies/Specter/Reappearance/Specter-Reappearance-N.anim.meta",
+          "supports": "Art & Animation"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Animations/Enemies/Specter/Reappearance/Specter-Reappearance-NE.anim",
+          "supports": "Art & Animation"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Animations/Enemies/Specter/Reappearance/Specter-Reappearance-NE.anim.meta",
+          "supports": "Art & Animation"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Animations/Enemies/Specter/Reappearance/Specter-Reappearance-NW.anim",
+          "supports": "Art & Animation"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Animations/Enemies/Specter/Reappearance/Specter-Reappearance-NW.anim.meta",
+          "supports": "Art & Animation"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Animations/Enemies/Specter/Reappearance/Specter-Reappearance-S.anim",
+          "supports": "Art & Animation"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Animations/Enemies/Specter/Reappearance/Specter-Reappearance-S.anim.meta",
+          "supports": "Art & Animation"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Animations/Enemies/Specter/Reappearance/Specter-Reappearance-SE.anim",
+          "supports": "Art & Animation"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Animations/Enemies/Specter/Reappearance/Specter-Reappearance-SE.anim.meta",
+          "supports": "Art & Animation"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Animations/Enemies/Specter/Reappearance/Specter-Reappearance-SW.anim",
+          "supports": "Art & Animation"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Animations/Enemies/Specter/Reappearance/Specter-Reappearance-SW.anim.meta",
+          "supports": "Art & Animation"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Animations/Enemies/Specter/Recovery.meta",
+          "supports": "Art & Animation"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Animations/Enemies/Specter/Recovery/Specter-Recovery-N.anim",
+          "supports": "Art & Animation"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Animations/Enemies/Specter/Recovery/Specter-Recovery-N.anim.meta",
+          "supports": "Art & Animation"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Animations/Enemies/Specter/Recovery/Specter-Recovery-NE.anim",
+          "supports": "Art & Animation"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Animations/Enemies/Specter/Recovery/Specter-Recovery-NE.anim.meta",
+          "supports": "Art & Animation"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Animations/Enemies/Specter/Recovery/Specter-Recovery-NW.anim",
+          "supports": "Art & Animation"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Animations/Enemies/Specter/Recovery/Specter-Recovery-NW.anim.meta",
+          "supports": "Art & Animation"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Animations/Enemies/Specter/Recovery/Specter-Recovery-S.anim",
+          "supports": "Art & Animation"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Animations/Enemies/Specter/Recovery/Specter-Recovery-S.anim.meta",
+          "supports": "Art & Animation"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Animations/Enemies/Specter/Recovery/Specter-Recovery-SE.anim",
+          "supports": "Art & Animation"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Animations/Enemies/Specter/Recovery/Specter-Recovery-SE.anim.meta",
+          "supports": "Art & Animation"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Animations/Enemies/Specter/Recovery/Specter-Recovery-SW.anim",
+          "supports": "Art & Animation"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Animations/Enemies/Specter/Recovery/Specter-Recovery-SW.anim.meta",
+          "supports": "Art & Animation"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Animations/Enemies/Specter/Scatter.meta",
+          "supports": "Art & Animation"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Animations/Enemies/Specter/Scatter/Specter-Scatter.anim",
+          "supports": "Art & Animation"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Animations/Enemies/Specter/Scatter/Specter-Scatter.anim.meta",
+          "supports": "Art & Animation"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Animations/Enemies/Specter/Specter.controller",
+          "supports": "Art & Animation"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Animations/Enemies/Specter/Specter.controller.meta",
+          "supports": "Art & Animation"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Animations/Enemies/Specter/SpecterScatter.controller",
+          "supports": "Art & Animation"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Animations/Enemies/Specter/SpecterScatter.controller.meta",
+          "supports": "Art & Animation"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Art/Specter.meta",
+          "supports": "Art & Animation"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Art/Specter/Canalization.meta",
+          "supports": "Art & Animation"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Art/Specter/Canalization/Wraith-Canalization-N-Sheet.png",
+          "supports": "Art & Animation"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Art/Specter/Canalization/Wraith-Canalization-N-Sheet.png.meta",
+          "supports": "Art & Animation"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Art/Specter/Canalization/Wraith-Canalization-N-Sheet_NormalMap.png",
+          "supports": "Art & Animation"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Art/Specter/Canalization/Wraith-Canalization-N-Sheet_NormalMap.png.meta",
+          "supports": "Art & Animation"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Art/Specter/Canalization/Wraith-Canalization-NE-Sheet.png",
+          "supports": "Art & Animation"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Art/Specter/Canalization/Wraith-Canalization-NE-Sheet.png.meta",
+          "supports": "Art & Animation"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Art/Specter/Canalization/Wraith-Canalization-NE-Sheet_NormalMap.png",
+          "supports": "Art & Animation"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Art/Specter/Canalization/Wraith-Canalization-NE-Sheet_NormalMap.png.meta",
+          "supports": "Art & Animation"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Art/Specter/Canalization/Wraith-Canalization-NW-Sheet.png",
+          "supports": "Art & Animation"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Art/Specter/Canalization/Wraith-Canalization-NW-Sheet.png.meta",
+          "supports": "Art & Animation"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Art/Specter/Canalization/Wraith-Canalization-NW-Sheet_NormalMap.png",
+          "supports": "Art & Animation"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Art/Specter/Canalization/Wraith-Canalization-NW-Sheet_NormalMap.png.meta",
+          "supports": "Art & Animation"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Art/Specter/Canalization/Wraith-Canalization-S-Sheet.png",
+          "supports": "Art & Animation"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Art/Specter/Canalization/Wraith-Canalization-S-Sheet.png.meta",
+          "supports": "Art & Animation"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Art/Specter/Canalization/Wraith-Canalization-S-Sheet_NormalMap.png",
+          "supports": "Art & Animation"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Art/Specter/Canalization/Wraith-Canalization-S-Sheet_NormalMap.png.meta",
+          "supports": "Art & Animation"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Art/Specter/Canalization/Wraith-Canalization-SE-Sheet.png",
+          "supports": "Art & Animation"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Art/Specter/Canalization/Wraith-Canalization-SE-Sheet.png.meta",
+          "supports": "Art & Animation"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Art/Specter/Canalization/Wraith-Canalization-SE-Sheet_NormalMap.png",
+          "supports": "Art & Animation"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Art/Specter/Canalization/Wraith-Canalization-SE-Sheet_NormalMap.png.meta",
+          "supports": "Art & Animation"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Art/Specter/Canalization/Wraith-Canalization-SW-Sheet.png",
+          "supports": "Art & Animation"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Art/Specter/Canalization/Wraith-Canalization-SW-Sheet.png.meta",
+          "supports": "Art & Animation"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Art/Specter/Canalization/Wraith-Canalization-SW-Sheet_NormalMap.png",
+          "supports": "Art & Animation"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Art/Specter/Canalization/Wraith-Canalization-SW-Sheet_NormalMap.png.meta",
+          "supports": "Art & Animation"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Art/Specter/CanalizationLoop.meta",
+          "supports": "Art & Animation"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Art/Specter/CanalizationLoop/Wraith-CanalizationLoop-N-Sheet.png",
+          "supports": "Art & Animation"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Art/Specter/CanalizationLoop/Wraith-CanalizationLoop-N-Sheet.png.meta",
+          "supports": "Art & Animation"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Art/Specter/CanalizationLoop/Wraith-CanalizationLoop-N-Sheet_NormalMap.png",
+          "supports": "Art & Animation"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Art/Specter/CanalizationLoop/Wraith-CanalizationLoop-N-Sheet_NormalMap.png.meta",
+          "supports": "Art & Animation"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Art/Specter/CanalizationLoop/Wraith-CanalizationLoop-NE-Sheet.png",
+          "supports": "Art & Animation"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Art/Specter/CanalizationLoop/Wraith-CanalizationLoop-NE-Sheet.png.meta",
+          "supports": "Art & Animation"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Art/Specter/CanalizationLoop/Wraith-CanalizationLoop-NE-Sheet_NormalMap.png",
+          "supports": "Art & Animation"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Art/Specter/CanalizationLoop/Wraith-CanalizationLoop-NE-Sheet_NormalMap.png.meta",
+          "supports": "Art & Animation"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Art/Specter/CanalizationLoop/Wraith-CanalizationLoop-NW-Sheet.png",
+          "supports": "Art & Animation"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Art/Specter/CanalizationLoop/Wraith-CanalizationLoop-NW-Sheet.png.meta",
+          "supports": "Art & Animation"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Art/Specter/CanalizationLoop/Wraith-CanalizationLoop-NW-Sheet_NormalMap.png",
+          "supports": "Art & Animation"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Art/Specter/CanalizationLoop/Wraith-CanalizationLoop-NW-Sheet_NormalMap.png.meta",
+          "supports": "Art & Animation"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Art/Specter/CanalizationLoop/Wraith-CanalizationLoop-S-Sheet.png",
+          "supports": "Art & Animation"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Art/Specter/CanalizationLoop/Wraith-CanalizationLoop-S-Sheet.png.meta",
+          "supports": "Art & Animation"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Art/Specter/CanalizationLoop/Wraith-CanalizationLoop-S-Sheet_NormalMap.png",
+          "supports": "Art & Animation"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Art/Specter/CanalizationLoop/Wraith-CanalizationLoop-S-Sheet_NormalMap.png.meta",
+          "supports": "Art & Animation"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Art/Specter/CanalizationLoop/Wraith-CanalizationLoop-SE-Sheet.png",
+          "supports": "Art & Animation"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Art/Specter/CanalizationLoop/Wraith-CanalizationLoop-SE-Sheet.png.meta",
+          "supports": "Art & Animation"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Art/Specter/CanalizationLoop/Wraith-CanalizationLoop-SE-Sheet_NormalMap.png",
+          "supports": "Art & Animation"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Art/Specter/CanalizationLoop/Wraith-CanalizationLoop-SE-Sheet_NormalMap.png.meta",
+          "supports": "Art & Animation"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Art/Specter/CanalizationLoop/Wraith-CanalizationLoop-SW-Sheet.png",
+          "supports": "Art & Animation"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Art/Specter/CanalizationLoop/Wraith-CanalizationLoop-SW-Sheet.png.meta",
+          "supports": "Art & Animation"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Art/Specter/CanalizationLoop/Wraith-CanalizationLoop-SW-Sheet_NormalMap.png",
+          "supports": "Art & Animation"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Art/Specter/CanalizationLoop/Wraith-CanalizationLoop-SW-Sheet_NormalMap.png.meta",
+          "supports": "Art & Animation"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Art/Specter/Chase.meta",
+          "supports": "Art & Animation"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Art/Specter/Chase/Wraith-Chase-N-Sheet.png",
+          "supports": "Art & Animation"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Art/Specter/Chase/Wraith-Chase-N-Sheet.png.meta",
+          "supports": "Art & Animation"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Art/Specter/Chase/Wraith-Chase-N-Sheet_NormalMap.png",
+          "supports": "Art & Animation"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Art/Specter/Chase/Wraith-Chase-N-Sheet_NormalMap.png.meta",
+          "supports": "Art & Animation"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Art/Specter/Chase/Wraith-Chase-NE-Sheet.png",
+          "supports": "Art & Animation"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Art/Specter/Chase/Wraith-Chase-NE-Sheet.png.meta",
+          "supports": "Art & Animation"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Art/Specter/Chase/Wraith-Chase-NE-Sheet_NormalMap.png",
+          "supports": "Art & Animation"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Art/Specter/Chase/Wraith-Chase-NE-Sheet_NormalMap.png.meta",
+          "supports": "Art & Animation"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Art/Specter/Chase/Wraith-Chase-NW-Sheet.png",
+          "supports": "Art & Animation"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Art/Specter/Chase/Wraith-Chase-NW-Sheet.png.meta",
+          "supports": "Art & Animation"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Art/Specter/Chase/Wraith-Chase-NW-Sheet_NormalMap.png",
+          "supports": "Art & Animation"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Art/Specter/Chase/Wraith-Chase-NW-Sheet_NormalMap.png.meta",
+          "supports": "Art & Animation"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Art/Specter/Chase/Wraith-Chase-S-Sheet.png",
+          "supports": "Art & Animation"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Art/Specter/Chase/Wraith-Chase-S-Sheet.png.meta",
+          "supports": "Art & Animation"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Art/Specter/Chase/Wraith-Chase-S-Sheet_NormalMap.png",
+          "supports": "Art & Animation"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Art/Specter/Chase/Wraith-Chase-S-Sheet_NormalMap.png.meta",
+          "supports": "Art & Animation"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Art/Specter/Chase/Wraith-Chase-SE-Sheet.png",
+          "supports": "Art & Animation"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Art/Specter/Chase/Wraith-Chase-SE-Sheet.png.meta",
+          "supports": "Art & Animation"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Art/Specter/Chase/Wraith-Chase-SE-Sheet_NormalMap.png",
+          "supports": "Art & Animation"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Art/Specter/Chase/Wraith-Chase-SE-Sheet_NormalMap.png.meta",
+          "supports": "Art & Animation"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Art/Specter/Chase/Wraith-Chase-SW-Sheet.png",
+          "supports": "Art & Animation"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Art/Specter/Chase/Wraith-Chase-SW-Sheet.png.meta",
+          "supports": "Art & Animation"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Art/Specter/Chase/Wraith-Chase-SW-Sheet_NormalMap.png",
+          "supports": "Art & Animation"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Art/Specter/Chase/Wraith-Chase-SW-Sheet_NormalMap.png.meta",
+          "supports": "Art & Animation"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Art/Specter/Death.meta",
+          "supports": "Art & Animation"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Art/Specter/Death/Wraith-Death-Sheet.png",
+          "supports": "Art & Animation"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Art/Specter/Death/Wraith-Death-Sheet.png.meta",
+          "supports": "Art & Animation"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Art/Specter/Death/Wraith-Death-Sheet_NormalMap.png",
+          "supports": "Art & Animation"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Art/Specter/Death/Wraith-Death-Sheet_NormalMap.png.meta",
+          "supports": "Art & Animation"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Art/Specter/Detonation.meta",
+          "supports": "Art & Animation"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Art/Specter/Detonation/Wraith-Detonation-N-Sheet.png",
+          "supports": "Art & Animation"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Art/Specter/Detonation/Wraith-Detonation-N-Sheet.png.meta",
+          "supports": "Art & Animation"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Art/Specter/Detonation/Wraith-Detonation-N-Sheet_NormalMap.png",
+          "supports": "Art & Animation"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Art/Specter/Detonation/Wraith-Detonation-N-Sheet_NormalMap.png.meta",
+          "supports": "Art & Animation"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Art/Specter/Detonation/Wraith-Detonation-NE-Sheet.png",
+          "supports": "Art & Animation"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Art/Specter/Detonation/Wraith-Detonation-NE-Sheet.png.meta",
+          "supports": "Art & Animation"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Art/Specter/Detonation/Wraith-Detonation-NE-Sheet_NormalMap.png",
+          "supports": "Art & Animation"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Art/Specter/Detonation/Wraith-Detonation-NE-Sheet_NormalMap.png.meta",
+          "supports": "Art & Animation"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Art/Specter/Detonation/Wraith-Detonation-NW-Sheet.png",
+          "supports": "Art & Animation"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Art/Specter/Detonation/Wraith-Detonation-NW-Sheet.png.meta",
+          "supports": "Art & Animation"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Art/Specter/Detonation/Wraith-Detonation-NW-Sheet_NormalMap.png",
+          "supports": "Art & Animation"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Art/Specter/Detonation/Wraith-Detonation-NW-Sheet_NormalMap.png.meta",
+          "supports": "Art & Animation"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Art/Specter/Detonation/Wraith-Detonation-S-Sheet.png",
+          "supports": "Art & Animation"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Art/Specter/Detonation/Wraith-Detonation-S-Sheet.png.meta",
+          "supports": "Art & Animation"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Art/Specter/Detonation/Wraith-Detonation-S-Sheet_NormalMap.png",
+          "supports": "Art & Animation"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Art/Specter/Detonation/Wraith-Detonation-S-Sheet_NormalMap.png.meta",
+          "supports": "Art & Animation"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Art/Specter/Detonation/Wraith-Detonation-SE-Sheet.png",
+          "supports": "Art & Animation"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Art/Specter/Detonation/Wraith-Detonation-SE-Sheet.png.meta",
+          "supports": "Art & Animation"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Art/Specter/Detonation/Wraith-Detonation-SE-Sheet_NormalMap.png",
+          "supports": "Art & Animation"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Art/Specter/Detonation/Wraith-Detonation-SE-Sheet_NormalMap.png.meta",
+          "supports": "Art & Animation"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Art/Specter/Detonation/Wraith-Detonation-SW-Sheet.png",
+          "supports": "Art & Animation"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Art/Specter/Detonation/Wraith-Detonation-SW-Sheet.png.meta",
+          "supports": "Art & Animation"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Art/Specter/Detonation/Wraith-Detonation-SW-Sheet_NormalMap.png",
+          "supports": "Art & Animation"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Art/Specter/Detonation/Wraith-Detonation-SW-Sheet_NormalMap.png.meta",
+          "supports": "Art & Animation"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Art/Specter/Disappearance.meta",
+          "supports": "Art & Animation"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Art/Specter/Disappearance/Wraith-Disappearance-N-Sheet.png",
+          "supports": "Art & Animation"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Art/Specter/Disappearance/Wraith-Disappearance-N-Sheet.png.meta",
+          "supports": "Art & Animation"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Art/Specter/Disappearance/Wraith-Disappearance-N-Sheet_NormalMap.png",
+          "supports": "Art & Animation"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Art/Specter/Disappearance/Wraith-Disappearance-N-Sheet_NormalMap.png.meta",
+          "supports": "Art & Animation"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Art/Specter/Disappearance/Wraith-Disappearance-NE-Sheet.png",
+          "supports": "Art & Animation"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Art/Specter/Disappearance/Wraith-Disappearance-NE-Sheet.png.meta",
+          "supports": "Art & Animation"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Art/Specter/Disappearance/Wraith-Disappearance-NE-Sheet_NormalMap.png",
+          "supports": "Art & Animation"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Art/Specter/Disappearance/Wraith-Disappearance-NE-Sheet_NormalMap.png.meta",
+          "supports": "Art & Animation"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Art/Specter/Disappearance/Wraith-Disappearance-NW-Sheet.png",
+          "supports": "Art & Animation"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Art/Specter/Disappearance/Wraith-Disappearance-NW-Sheet.png.meta",
+          "supports": "Art & Animation"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Art/Specter/Disappearance/Wraith-Disappearance-NW-Sheet_NormalMap.png",
+          "supports": "Art & Animation"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Art/Specter/Disappearance/Wraith-Disappearance-NW-Sheet_NormalMap.png.meta",
+          "supports": "Art & Animation"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Art/Specter/Disappearance/Wraith-Disappearance-S-Sheet.png",
+          "supports": "Art & Animation"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Art/Specter/Disappearance/Wraith-Disappearance-S-Sheet.png.meta",
+          "supports": "Art & Animation"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Art/Specter/Disappearance/Wraith-Disappearance-S-Sheet_NormalMap.png",
+          "supports": "Art & Animation"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Art/Specter/Disappearance/Wraith-Disappearance-S-Sheet_NormalMap.png.meta",
+          "supports": "Art & Animation"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Art/Specter/Disappearance/Wraith-Disappearance-SE-Sheet.png",
+          "supports": "Art & Animation"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Art/Specter/Disappearance/Wraith-Disappearance-SE-Sheet.png.meta",
+          "supports": "Art & Animation"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Art/Specter/Disappearance/Wraith-Disappearance-SE-Sheet_NormalMap.png",
+          "supports": "Art & Animation"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Art/Specter/Disappearance/Wraith-Disappearance-SE-Sheet_NormalMap.png.meta",
+          "supports": "Art & Animation"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Art/Specter/Disappearance/Wraith-Disappearance-SW-Sheet.png",
+          "supports": "Art & Animation"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Art/Specter/Disappearance/Wraith-Disappearance-SW-Sheet.png.meta",
+          "supports": "Art & Animation"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Art/Specter/Disappearance/Wraith-Disappearance-SW-Sheet_NormalMap.png",
+          "supports": "Art & Animation"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Art/Specter/Disappearance/Wraith-Disappearance-SW-Sheet_NormalMap.png.meta",
+          "supports": "Art & Animation"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Art/Specter/Idle.meta",
+          "supports": "Art & Animation"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Art/Specter/Idle/Wraith-Idle-N-Sheet.png",
+          "supports": "Art & Animation"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Art/Specter/Idle/Wraith-Idle-N-Sheet.png.meta",
+          "supports": "Art & Animation"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Art/Specter/Idle/Wraith-Idle-N-Sheet_NormalMap.png",
+          "supports": "Art & Animation"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Art/Specter/Idle/Wraith-Idle-N-Sheet_NormalMap.png.meta",
+          "supports": "Art & Animation"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Art/Specter/Idle/Wraith-Idle-NE-Sheet.png",
+          "supports": "Art & Animation"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Art/Specter/Idle/Wraith-Idle-NE-Sheet.png.meta",
+          "supports": "Art & Animation"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Art/Specter/Idle/Wraith-Idle-NE-Sheet_NormalMap.png",
+          "supports": "Art & Animation"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Art/Specter/Idle/Wraith-Idle-NE-Sheet_NormalMap.png.meta",
+          "supports": "Art & Animation"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Art/Specter/Idle/Wraith-Idle-NW-Sheet.png",
+          "supports": "Art & Animation"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Art/Specter/Idle/Wraith-Idle-NW-Sheet.png.meta",
+          "supports": "Art & Animation"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Art/Specter/Idle/Wraith-Idle-NW-Sheet_NormalMap.png",
+          "supports": "Art & Animation"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Art/Specter/Idle/Wraith-Idle-NW-Sheet_NormalMap.png.meta",
+          "supports": "Art & Animation"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Art/Specter/Idle/Wraith-Idle-S-Sheet.png",
+          "supports": "Art & Animation"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Art/Specter/Idle/Wraith-Idle-S-Sheet.png.meta",
+          "supports": "Art & Animation"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Art/Specter/Idle/Wraith-Idle-S-Sheet_NormalMap.png",
+          "supports": "Art & Animation"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Art/Specter/Idle/Wraith-Idle-S-Sheet_NormalMap.png.meta",
+          "supports": "Art & Animation"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Art/Specter/Idle/Wraith-Idle-SE-Sheet.png",
+          "supports": "Art & Animation"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Art/Specter/Idle/Wraith-Idle-SE-Sheet.png.meta",
+          "supports": "Art & Animation"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Art/Specter/Idle/Wraith-Idle-SE-Sheet_NormalMap.png",
+          "supports": "Art & Animation"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Art/Specter/Idle/Wraith-Idle-SE-Sheet_NormalMap.png.meta",
+          "supports": "Art & Animation"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Art/Specter/Idle/Wraith-Idle-SW-Sheet.png",
+          "supports": "Art & Animation"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Art/Specter/Idle/Wraith-Idle-SW-Sheet.png.meta",
+          "supports": "Art & Animation"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Art/Specter/Idle/Wraith-Idle-SW-Sheet_NormalMap.png",
+          "supports": "Art & Animation"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Art/Specter/Idle/Wraith-Idle-SW-Sheet_NormalMap.png.meta",
+          "supports": "Art & Animation"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Art/Specter/Reappearance.meta",
+          "supports": "Art & Animation"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Art/Specter/Reappearance/Wraith-Reappearance-N-Sheet.png",
+          "supports": "Art & Animation"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Art/Specter/Reappearance/Wraith-Reappearance-N-Sheet.png.meta",
+          "supports": "Art & Animation"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Art/Specter/Reappearance/Wraith-Reappearance-N-Sheet_NormalMap.png",
+          "supports": "Art & Animation"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Art/Specter/Reappearance/Wraith-Reappearance-N-Sheet_NormalMap.png.meta",
+          "supports": "Art & Animation"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Art/Specter/Reappearance/Wraith-Reappearance-NE-Sheet.png",
+          "supports": "Art & Animation"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Art/Specter/Reappearance/Wraith-Reappearance-NE-Sheet.png.meta",
+          "supports": "Art & Animation"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Art/Specter/Reappearance/Wraith-Reappearance-NE-Sheet_NormalMap.png",
+          "supports": "Art & Animation"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Art/Specter/Reappearance/Wraith-Reappearance-NE-Sheet_NormalMap.png.meta",
+          "supports": "Art & Animation"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Art/Specter/Reappearance/Wraith-Reappearance-NW-Sheet.png",
+          "supports": "Art & Animation"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Art/Specter/Reappearance/Wraith-Reappearance-NW-Sheet.png.meta",
+          "supports": "Art & Animation"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Art/Specter/Reappearance/Wraith-Reappearance-NW-Sheet_NormalMap.png",
+          "supports": "Art & Animation"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Art/Specter/Reappearance/Wraith-Reappearance-NW-Sheet_NormalMap.png.meta",
+          "supports": "Art & Animation"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Art/Specter/Reappearance/Wraith-Reappearance-S-Sheet.png",
+          "supports": "Art & Animation"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Art/Specter/Reappearance/Wraith-Reappearance-S-Sheet.png.meta",
+          "supports": "Art & Animation"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Art/Specter/Reappearance/Wraith-Reappearance-S-Sheet_NormalMap.png",
+          "supports": "Art & Animation"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Art/Specter/Reappearance/Wraith-Reappearance-S-Sheet_NormalMap.png.meta",
+          "supports": "Art & Animation"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Art/Specter/Reappearance/Wraith-Reappearance-SE-Sheet.png",
+          "supports": "Art & Animation"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Art/Specter/Reappearance/Wraith-Reappearance-SE-Sheet.png.meta",
+          "supports": "Art & Animation"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Art/Specter/Reappearance/Wraith-Reappearance-SE-Sheet_NormalMap.png",
+          "supports": "Art & Animation"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Art/Specter/Reappearance/Wraith-Reappearance-SE-Sheet_NormalMap.png.meta",
+          "supports": "Art & Animation"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Art/Specter/Reappearance/Wraith-Reappearance-SW-Sheet.png",
+          "supports": "Art & Animation"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Art/Specter/Reappearance/Wraith-Reappearance-SW-Sheet.png.meta",
+          "supports": "Art & Animation"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Art/Specter/Reappearance/Wraith-Reappearance-SW-Sheet_NormalMap.png",
+          "supports": "Art & Animation"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Art/Specter/Reappearance/Wraith-Reappearance-SW-Sheet_NormalMap.png.meta",
+          "supports": "Art & Animation"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Art/Specter/Recovery.meta",
+          "supports": "Art & Animation"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Art/Specter/Recovery/Wraith-Recovery-N-Sheet.png",
+          "supports": "Art & Animation"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Art/Specter/Recovery/Wraith-Recovery-N-Sheet.png.meta",
+          "supports": "Art & Animation"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Art/Specter/Recovery/Wraith-Recovery-N-Sheet_NormalMap.png",
+          "supports": "Art & Animation"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Art/Specter/Recovery/Wraith-Recovery-N-Sheet_NormalMap.png.meta",
+          "supports": "Art & Animation"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Art/Specter/Recovery/Wraith-Recovery-NE-Sheet.png",
+          "supports": "Art & Animation"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Art/Specter/Recovery/Wraith-Recovery-NE-Sheet.png.meta",
+          "supports": "Art & Animation"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Art/Specter/Recovery/Wraith-Recovery-NE-Sheet_NormalMap.png",
+          "supports": "Art & Animation"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Art/Specter/Recovery/Wraith-Recovery-NE-Sheet_NormalMap.png.meta",
+          "supports": "Art & Animation"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Art/Specter/Recovery/Wraith-Recovery-NW-Sheet.png",
+          "supports": "Art & Animation"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Art/Specter/Recovery/Wraith-Recovery-NW-Sheet.png.meta",
+          "supports": "Art & Animation"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Art/Specter/Recovery/Wraith-Recovery-NW-Sheet_NormalMap.png",
+          "supports": "Art & Animation"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Art/Specter/Recovery/Wraith-Recovery-NW-Sheet_NormalMap.png.meta",
+          "supports": "Art & Animation"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Art/Specter/Recovery/Wraith-Recovery-S-Sheet.png",
+          "supports": "Art & Animation"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Art/Specter/Recovery/Wraith-Recovery-S-Sheet.png.meta",
+          "supports": "Art & Animation"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Art/Specter/Recovery/Wraith-Recovery-S-Sheet_NormalMap.png",
+          "supports": "Art & Animation"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Art/Specter/Recovery/Wraith-Recovery-S-Sheet_NormalMap.png.meta",
+          "supports": "Art & Animation"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Art/Specter/Recovery/Wraith-Recovery-SE-Sheet.png",
+          "supports": "Art & Animation"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Art/Specter/Recovery/Wraith-Recovery-SE-Sheet.png.meta",
+          "supports": "Art & Animation"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Art/Specter/Recovery/Wraith-Recovery-SE-Sheet_NormalMap.png",
+          "supports": "Art & Animation"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Art/Specter/Recovery/Wraith-Recovery-SE-Sheet_NormalMap.png.meta",
+          "supports": "Art & Animation"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Art/Specter/Recovery/Wraith-Recovery-SW-Sheet.png",
+          "supports": "Art & Animation"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Art/Specter/Recovery/Wraith-Recovery-SW-Sheet.png.meta",
+          "supports": "Art & Animation"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Art/Specter/Recovery/Wraith-Recovery-SW-Sheet_NormalMap.png",
+          "supports": "Art & Animation"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Art/Specter/Recovery/Wraith-Recovery-SW-Sheet_NormalMap.png.meta",
+          "supports": "Art & Animation"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Art/Specter/Scatter.meta",
+          "supports": "Art & Animation"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Art/Specter/Scatter/Wraith-Scatter-Sheet.png",
+          "supports": "Art & Animation"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Art/Specter/Scatter/Wraith-Scatter-Sheet.png.meta",
+          "supports": "Art & Animation"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Art/Specter/Scatter/Wraith-Scatter-Sheet_NormalMap.png",
+          "supports": "Art & Animation"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Art/Specter/Scatter/Wraith-Scatter-Sheet_NormalMap.png.meta",
+          "supports": "Art & Animation"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Editor/Animation/SpecterAnimationAssetGenerator.cs",
+          "supports": "Art & Animation"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Editor/Animation/SpecterAnimationAssetGenerator.cs.meta",
+          "supports": "Art & Animation"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Scripts/Character/Specter/SpecterAnimation.cs",
+          "supports": "Art & Animation"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Scripts/Character/Specter/SpecterAnimation.cs.meta",
+          "supports": "Art & Animation"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Scripts/Character/Specter/SpecterAnimationCommand.cs",
+          "supports": "Art & Animation"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Scripts/Character/Specter/SpecterAnimationCommand.cs.meta",
+          "supports": "Art & Animation"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Scripts/Character/Specter/SpecterAnimationRules.cs",
+          "supports": "Art & Animation"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Scripts/Character/Specter/SpecterAnimationRules.cs.meta",
+          "supports": "Art & Animation"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Scripts/Character/Specter/SpecterAnimationSelector.cs",
+          "supports": "Art & Animation"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Scripts/Character/Specter/SpecterAnimationSelector.cs.meta",
+          "supports": "Art & Animation"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/Enemies/SpecterAnimationAssetsTests.cs",
+          "supports": "Art & Animation"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/Enemies/SpecterAnimationAssetsTests.cs.meta",
+          "supports": "Art & Animation"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/Enemies/SpecterAnimationRulesTests.cs",
+          "supports": "Art & Animation"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/Enemies/SpecterAnimationRulesTests.cs.meta",
+          "supports": "Art & Animation"
+        },
+        {
+          "source": "path",
+          "value": "odd/tasks/task-361-specter-animations.md",
+          "supports": "Art & Animation"
+        },
+        {
+          "source": "message-term",
+          "value": "animations",
+          "supports": "Art & Animation"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Editor/Animation/SpecterAnimationAssetGenerator.cs",
+          "supports": "Build & Tooling"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Editor/Animation/SpecterAnimationAssetGenerator.cs.meta",
+          "supports": "Build & Tooling"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Editor/AuthorSpecterPrefab.cs",
+          "supports": "Build & Tooling"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/Enemies/SpecterAnimationAssetsTests.cs",
+          "supports": "Build & Tooling"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/Enemies/SpecterAnimationAssetsTests.cs.meta",
+          "supports": "Build & Tooling"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/Enemies/SpecterAnimationRulesTests.cs",
+          "supports": "Build & Tooling"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/Enemies/SpecterAnimationRulesTests.cs.meta",
+          "supports": "Build & Tooling"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/Enemies/SpecterScatterRulesTests.cs",
+          "supports": "Build & Tooling"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/Enemies/SpecterScatterRulesTests.cs.meta",
+          "supports": "Build & Tooling"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/Enemies/SpecterAnimationAssetsTests.cs",
+          "supports": "Tests"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/Enemies/SpecterAnimationAssetsTests.cs.meta",
+          "supports": "Tests"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/Enemies/SpecterAnimationRulesTests.cs",
+          "supports": "Tests"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/Enemies/SpecterAnimationRulesTests.cs.meta",
+          "supports": "Tests"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/Enemies/SpecterScatterRulesTests.cs",
+          "supports": "Tests"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/Enemies/SpecterScatterRulesTests.cs.meta",
+          "supports": "Tests"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/PlayMode/Audio/SpecterStateSimulationDriver.cs",
+          "supports": "Tests"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/PlayMode/EnemyFatalDamageSimulationDriver.cs",
+          "supports": "Tests"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/PlayMode/SpecterVisualPresenterPlayModeTests.cs",
+          "supports": "Tests"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/PlayMode/SpecterVisualPresenterPlayModeTests.cs.meta",
+          "supports": "Tests"
+        },
+        {
+          "source": "message-term",
+          "value": "Tests",
+          "supports": "Tests"
+        }
+      ],
+      "diagnostics": [],
+      "generic": false,
+      "secondary": false
+    },
     {
       "sha": "8b40ff3ef5899550c93b8a974cd2f5367fa121a1",
       "url": "https://github.com/Astro-Rift-Games/ProjectGrimhold/commit/8b40ff3ef5899550c93b8a974cd2f5367fa121a1",

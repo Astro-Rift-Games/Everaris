@@ -51,6 +51,7 @@ What's new in Project Grimhold. Only changes included in published releases are 
 - Traps now also damage players from other teams over time while they are held in place.
 - Charge now stops on, pushes and stuns players from other teams.
 - Arcane Projectile and Protective Orbs now hurt players from other teams, and orbs block their shots.
+- The Catacombs Specter now has full animations for drifting, chasing, attacking, fading and dying, and physical hits that pass through it scatter its body.
 
 ### Improved
 
@@ -187,6 +188,7 @@ What's new in Project Grimhold. Only changes included in published releases are 
 - Extracted raid loot is no longer lost if you reconnect more than 24 hours later.
 - Traps keep catching and hurting rival players after the player who placed them leaves the Raid or falls.
 - Falling rocks from walls now land on the floor in front of the wall, and rocks no longer fall inside Sanctuaries.
+- Raids start in the Catacombs map again instead of the elevation test area.
 
 
 ## [0.5.0](https://github.com/Astro-Rift-Games/ProjectGrimhold/releases/tag/v0.5.0) - 2026-11-08
