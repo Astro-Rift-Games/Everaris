@@ -197,6 +197,84 @@ public sealed class GemInstancePersistenceTests
     }
 
     [Test]
+    public void V4Hydration_WithLegacySocketId_IsRejected()
+    {
+        string json = "{\"inventorySchemaVersion\":4,\"revision\":9,\"loadout\":[" + LegacyItem(4, WeaponId) + "]}";
+        var snapshot = new LocalProfileSnapshot { ProfileId = Profile, RequiresEquipmentHydration = true };
+        var data = JsonConvert.DeserializeObject<InventoryData>(json);
+        Assert.That(ApplicationStashServiceBootstrapper.HydrateSnapshot(Profile, snapshot, data, null, Catalog, null), Is.False);
+    }
+
+    private LocalProfileStore StoreWithPreparedWeapon(int saveVersion, int inventorySchema, string weaponInstance, bool gated)
+    {
+        string prepared = "{\"weaponSlot1\":{\"lootId\":\"rapier\",\"instance\":" + weaponInstance + "}}";
+        string json = SaveJson(saveVersion, inventorySchema, "\"requiresEquipmentHydration\":false,\"preparedEquipment\":" + prepared);
+        Assert.That(LocalProfileSaveCodec.TryDecode(json, Profile, Catalog, out var snapshot, out _, out string error), Is.True, error);
+        Assert.That(snapshot.RequiresEquipmentHydration, Is.EqualTo(gated));
+        Assert.That(CharacterAttributeState.TryCreate(5, 5, 10, 5, 5, 5, 0, out var attributes), Is.True);
+        snapshot.CharacterAttributes = attributes;
+        var repository = new InMemoryLocalProfileRepository();
+        repository.Initialize(Profile, Catalog);
+        Assert.That(repository.TrySave(snapshot, out error), Is.True, error);
+        return new LocalProfileStore(repository, Profile, Catalog);
+    }
+
+    private static string ValidSocketInstance(string id, bool instanceGem) =>
+        "{\"instanceId\":\"" + id + "\",\"modifiers\":{\"gemSocketCount\":2,\"gems\":[" +
+        (instanceGem
+            ? "{\"instanceId\":\"" + GemB + "\",\"lootId\":\"" + Fortitude + "\",\"origin\":\"town\"}"
+            : "\"" + Fortitude + "\"") + ",null]}}";
+
+    [Test]
+    public void GatedProfile_CannotPrepareExpeditionEquipment_OrCreateReservation_AndStateIsUntouched()
+    {
+        var store = StoreWithPreparedWeapon(15, 3, LegacyInstance(WeaponId), gated: true);
+        int commits = 0;
+        store.ProfileCommitted += _ => commits++;
+
+        Assert.That(store.TryPrepareExpeditionEquipment(), Is.EqualTo(ExpeditionPreparationResult.ProfileUnavailable));
+        Assert.That(store.TryCreateLoadoutReservation("gated-reservation", out var reservation), Is.EqualTo(StashOperationResult.InvalidInventory));
+
+        Assert.That(reservation, Is.Null);
+        Assert.That(store.PendingReservation, Is.Null);
+        Assert.That(store.GetPreparedEquipment().WeaponSetAMainHand.Value, Is.EqualTo("rapier"));
+        AssertLegacySockets(store.GetPreparedEquipment().GetInstance(EquipmentSlot.WeaponSetAMainHand));
+        Assert.That(store.RequiresEquipmentHydration, Is.True);
+        Assert.That(commits, Is.Zero);
+    }
+
+    [TestCase(15, 3)]
+    [TestCase(16, 4)]
+    public void NonGatedProfile_StillPreparesAndReservesExpeditionEquipment(int saveVersion, int inventorySchema)
+    {
+        var store = StoreWithPreparedWeapon(saveVersion, inventorySchema, ValidSocketInstance(WeaponId, inventorySchema >= 4), gated: false);
+
+        Assert.That(store.TryPrepareExpeditionEquipment(), Is.EqualTo(ExpeditionPreparationResult.Success));
+        Assert.That(store.TryCreateLoadoutReservation("ok-reservation", out var reservation), Is.EqualTo(StashOperationResult.Success));
+
+        Assert.That(reservation.ReservationId, Is.EqualTo("ok-reservation"));
+        Assert.That(store.PendingReservation.ReservationId, Is.EqualTo("ok-reservation"));
+        Assert.That(store.GetPreparedEquipment().HasAnyWeapon, Is.False);
+    }
+
+    [Test]
+    public async System.Threading.Tasks.Task GatedProfile_DoesNotSaveReservationToTheBackend()
+    {
+        var store = StoreWithPreparedWeapon(15, 3, LegacyInstance(WeaponId), gated: true);
+        using var server = new LoopbackBackendServer(LoopbackBackendServer.Reply.Ok("{\"revision\":10}"));
+        using var fixture = new RemoteServiceFixture(server.BaseUrl, store);
+
+        var result = await fixture.Service.SavePendingReservationAsync(
+            new PendingLoadoutReservation("gated-reservation", new List<StashItem>(), default));
+
+        Assert.That(result.success, Is.False);
+        Assert.That(result.error.error, Is.EqualTo("INVENTORY_MIGRATION_REQUIRED"));
+        Assert.That(server.Requests, Is.Empty);
+        Assert.That(fixture.Delays, Is.Empty, "A gated save is final, not retried.");
+        Assert.That(store.RemoteRevision, Is.EqualTo(0));
+    }
+
+    [Test]
     public void LegacySocketIds_DoNotBreakTooltipOrGemLookups()
     {
         string json = SaveJson(15, 3, "\"requiresEquipmentHydration\":false,\"loadout\":[" + LegacyItem(4, WeaponId) + "]");

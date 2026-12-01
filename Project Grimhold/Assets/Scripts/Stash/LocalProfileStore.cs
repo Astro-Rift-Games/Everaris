@@ -2322,6 +2322,10 @@ public sealed class LocalProfileStore : IMissionClaimService
             LocalProfileSnapshot current = _repository.Snapshot;
             if (!IsAvailable || current == null || current.ProfileId != _profileId || _lootCatalog == null)
                 return ExpeditionPreparationResult.ProfileUnavailable;
+            // Legacy placeholder gems cannot enter a Raid admission; like every other equipment
+            // operation, launch waits for the schema 4 hydration that replaces them.
+            if (current.RequiresEquipmentHydration)
+                return ExpeditionPreparationResult.ProfileUnavailable;
 
             PreparedEquipmentLoadout prepared = current.PendingReservation?.PreparedEquipment ?? current.PreparedEquipment;
             if (prepared.HasAnyWeapon && !PreparedEquipmentLoadout.TryValidate(
@@ -2348,6 +2352,7 @@ public sealed class LocalProfileStore : IMissionClaimService
         }
         
         var current = _repository.Snapshot;
+        if (current.RequiresEquipmentHydration) return StashOperationResult.InvalidInventory;
         if (current.PendingReservation != null)
         {
             if (!string.Equals(current.PendingReservation.ReservationId, reservationId, StringComparison.Ordinal))

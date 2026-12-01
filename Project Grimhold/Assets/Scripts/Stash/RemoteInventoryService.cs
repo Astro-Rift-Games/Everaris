@@ -336,6 +336,8 @@ public class RemoteInventoryService : MonoBehaviour, IRemoteInventoryService, IS
             await _mutationLock.WaitAsync();
             try
             {
+                if (_store != null && _store.RequiresEquipmentHydration)
+                    return (false, new BackendError { error = "INVENTORY_MIGRATION_REQUIRED", message = "Equipment hydration required" });
                 var request = new SaveReservationRequest
                 {
                     reservationId = reservation.ReservationId
