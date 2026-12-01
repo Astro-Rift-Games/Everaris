@@ -4,18 +4,18 @@
 
 Release: Unreleased
 
-485 original commits; 485 canonical entries.
+486 original commits; 486 canonical entries.
 
 ## Canonical classification
 
-185 features; 142 bug fixes; 4 refactoring; 1 architecture & infrastructure; 80 documentation; 28 tests; 19 maintenance; 26 other changes
+185 features; 142 bug fixes; 4 refactoring; 1 architecture & infrastructure; 81 documentation; 28 tests; 19 maintenance; 26 other changes
 
 | System | Features | Fixes | Refactors / perf | Infrastructure | Secondary | Reverts / other |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: |
 | Abilities | 29 | 16 | 1 | 0 | 13 | 1 |
 | Art & Animation | 42 | 15 | 3 | 0 | 12 | 9 |
 | Audio | 12 | 2 | 0 | 0 | 3 | 3 |
-| Build & Tooling | 128 | 92 | 4 | 1 | 37 | 7 |
+| Build & Tooling | 128 | 92 | 4 | 1 | 38 | 7 |
 | Combat | 74 | 31 | 2 | 0 | 22 | 3 |
 | Documentation | 51 | 51 | 0 | 0 | 27 | 2 |
 | Extraction | 23 | 29 | 2 | 0 | 11 | 5 |
@@ -30,6 +30,41 @@ Release: Unreleased
 | World & Visibility | 60 | 24 | 1 | 0 | 11 | 14 |
 
 ## Original commit records
+
+### f99a867fe6b2be1de55bd006f367471322dee569
+
+[f99a867fe6b2be1de55bd006f367471322dee569](https://github.com/Astro-Rift-Games/ProjectGrimhold/commit/f99a867fe6b2be1de55bd006f367471322dee569)
+
+Date: 2026-12-01T11:37:19-03:00 · Classification: Documentation (inferred) · Systems: Build & Tooling
+
+Flags: secondary
+
+#### Original subject
+
+```text
+Clarify delegation and quality gate guidance
+```
+
+#### Original body
+
+```text
+Simplify the delegation instructions and clarify that the local pre-push gate must remain disabled while it is reworked. Emphasize running relevant checks directly and verifying CI results before reporting success.
+```
+
+#### Changed paths
+
+```text
+AGENTS.md
+```
+
+#### Classification evidence
+
+- artifact-paths → Documentation: AGENTS.md
+- path → Build &amp; Tooling: AGENTS.md
+
+#### Diagnostics
+
+- No classification ambiguity detected.
 
 ### 74d387f6ca5afe69bdab95ab2c027f75083110cf
 

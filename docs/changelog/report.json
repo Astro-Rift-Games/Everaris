@@ -1,20 +1,20 @@
 {
   "schemaVersion": 1,
-  "rawCommits": 1362,
-  "canonicalEntries": 1359,
+  "rawCommits": 1363,
+  "canonicalEntries": 1360,
   "before": {
+    "Other Changes": 384,
     "Bug Fixes": 220,
     "Features": 505,
     "Documentation": 153,
     "Architecture & Infrastructure": 32,
     "Tests": 52,
-    "Other Changes": 383,
     "Refactoring": 17
   },
   "after": {
+    "Documentation": 171,
     "Bug Fixes": 236,
     "Features": 645,
-    "Documentation": 170,
     "Maintenance": 30,
     "Tests": 57,
     "Other Changes": 188,
@@ -23,12 +23,12 @@
   },
   "systemCountsOverlap": true,
   "systems": {
+    "Build & Tooling": 711,
     "World & Visibility": 220,
     "Tests": 873,
     "Combat": 448,
     "Audio": 50,
     "Art & Animation": 291,
-    "Build & Tooling": 710,
     "Documentation": 474,
     "Abilities": 164,
     "Inventory & Loot": 521,
@@ -42,9 +42,9 @@
   },
   "canonical": {
     "sections": {
+      "Documentation": 171,
       "Bug Fixes": 235,
       "Features": 644,
-      "Documentation": 170,
       "Maintenance": 30,
       "Tests": 57,
       "Other Changes": 187,
@@ -52,12 +52,12 @@
       "Architecture & Infrastructure": 6
     },
     "systems": {
+      "Build & Tooling": 709,
       "World & Visibility": 218,
       "Tests": 871,
       "Combat": 446,
       "Audio": 50,
       "Art & Animation": 288,
-      "Build & Tooling": 708,
       "Documentation": 472,
       "Abilities": 162,
       "Inventory & Loot": 521,
@@ -77246,6 +77246,41 @@
   ],
   "examples": [
     {
+      "sha": "f99a867fe6b2be1de55bd006f367471322dee569",
+      "url": "https://github.com/Astro-Rift-Games/ProjectGrimhold/commit/f99a867fe6b2be1de55bd006f367471322dee569",
+      "subject": "Clarify delegation and quality gate guidance",
+      "body": "Simplify the delegation instructions and clarify that the local pre-push gate must remain disabled while it is reworked. Emphasize running relevant checks directly and verifying CI results before reporting success.\n",
+      "date": "2026-12-01T11:37:19-03:00",
+      "files": [
+        "AGENTS.md"
+      ],
+      "originalType": null,
+      "originalScope": null,
+      "originalSection": "Other Changes",
+      "breaking": false,
+      "reverts": null,
+      "section": "Documentation",
+      "confidence": "inferred",
+      "systems": [
+        "Build & Tooling"
+      ],
+      "evidence": [
+        {
+          "source": "artifact-paths",
+          "value": "AGENTS.md",
+          "supports": "Documentation"
+        },
+        {
+          "source": "path",
+          "value": "AGENTS.md",
+          "supports": "Build & Tooling"
+        }
+      ],
+      "diagnostics": [],
+      "generic": false,
+      "secondary": true
+    },
+    {
       "sha": "725dc293b3e08e39b7142da82e07775d8e6dd627",
       "url": "https://github.com/Astro-Rift-Games/ProjectGrimhold/commit/725dc293b3e08e39b7142da82e07775d8e6dd627",
       "subject": "Document weekly release dry-run",
@@ -79886,52 +79921,6 @@
       "diagnostics": [],
       "generic": false,
       "secondary": true
-    },
-    {
-      "sha": "4687a5940a593f65664baf74c363de8175d2c290",
-      "url": "https://github.com/Astro-Rift-Games/ProjectGrimhold/commit/4687a5940a593f65664baf74c363de8175d2c290",
-      "subject": "Documentation Update",
-      "body": "",
-      "date": "2026-10-07T17:30:55-03:00",
-      "files": [
-        "Project Grimhold/Docs/Architecture/DungeonPressureArchitecture.md"
-      ],
-      "originalType": null,
-      "originalScope": null,
-      "originalSection": "Other Changes",
-      "breaking": false,
-      "reverts": null,
-      "section": "Documentation",
-      "confidence": "inferred",
-      "systems": [
-        "World & Visibility",
-        "Documentation"
-      ],
-      "evidence": [
-        {
-          "source": "artifact-paths",
-          "value": "Project Grimhold/Docs/Architecture/DungeonPressureArchitecture.md",
-          "supports": "Documentation"
-        },
-        {
-          "source": "path",
-          "value": "Project Grimhold/Docs/Architecture/DungeonPressureArchitecture.md",
-          "supports": "World & Visibility"
-        },
-        {
-          "source": "path",
-          "value": "Project Grimhold/Docs/Architecture/DungeonPressureArchitecture.md",
-          "supports": "Documentation"
-        },
-        {
-          "source": "message-term",
-          "value": "Documentation",
-          "supports": "Documentation"
-        }
-      ],
-      "diagnostics": [],
-      "generic": false,
-      "secondary": true
     }
   ],
   "periods": [
@@ -79940,8 +79929,8 @@
       "title": "Unreleased",
       "version": "Unreleased",
       "tag": null,
-      "originalCommits": 485,
-      "canonicalEntries": 485
+      "originalCommits": 486,
+      "canonicalEntries": 486
     },
     {
       "key": "v0.5.0",
@@ -79985,6 +79974,41 @@
     }
   ],
   "commits": [
+    {
+      "sha": "f99a867fe6b2be1de55bd006f367471322dee569",
+      "url": "https://github.com/Astro-Rift-Games/ProjectGrimhold/commit/f99a867fe6b2be1de55bd006f367471322dee569",
+      "subject": "Clarify delegation and quality gate guidance",
+      "body": "Simplify the delegation instructions and clarify that the local pre-push gate must remain disabled while it is reworked. Emphasize running relevant checks directly and verifying CI results before reporting success.\n",
+      "date": "2026-12-01T11:37:19-03:00",
+      "files": [
+        "AGENTS.md"
+      ],
+      "originalType": null,
+      "originalScope": null,
+      "originalSection": "Other Changes",
+      "breaking": false,
+      "reverts": null,
+      "section": "Documentation",
+      "confidence": "inferred",
+      "systems": [
+        "Build & Tooling"
+      ],
+      "evidence": [
+        {
+          "source": "artifact-paths",
+          "value": "AGENTS.md",
+          "supports": "Documentation"
+        },
+        {
+          "source": "path",
+          "value": "AGENTS.md",
+          "supports": "Build & Tooling"
+        }
+      ],
+      "diagnostics": [],
+      "generic": false,
+      "secondary": true
+    },
     {
       "sha": "74d387f6ca5afe69bdab95ab2c027f75083110cf",
       "url": "https://github.com/Astro-Rift-Games/ProjectGrimhold/commit/74d387f6ca5afe69bdab95ab2c027f75083110cf",
