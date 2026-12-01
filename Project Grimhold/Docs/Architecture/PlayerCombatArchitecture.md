@@ -478,20 +478,22 @@ zero means no scaling. They have no sockets or gems
 ([Item Instances §4.4](ItemInstanceArchitecture.md#44-plain-instances)). All 14 current weapon
 templates have coefficient 0, so plain instances preserve their current damage. Runtime contributions resolve
 values from the confirmed `CharacterAttributeState` already owned by the Raid participant.
-`WeaponGemDamageBonusResolver` sums installed gems through the loot catalog. The canonical runtime
+Installed gems add no damage: `WeaponGemDamageBonusResolver` and the flat gem term were removed by
+TASK-343, and gem effects arrive with TASK-345/346
+([Item Instances §6.2](ItemInstanceArchitecture.md#62-damage)). The canonical runtime
 rule, also used by Town statistics and the instance tooltip, is:
 
 ```text
-EffectiveDamage = floor((BaseDamage + GemDamageBonus) * (1 + sum(AttributeValue/100 * Coefficient)))
+EffectiveDamage = floor(BaseDamage * (1 + sum(AttributeValue/100 * Coefficient)))
 ```
 
 **Current rollout (F3/T5):** Town inventory, stash and prepared Equipment retain their confirmed
-`EquipmentInstance`; Town statistics and their tooltips resolve its scaling and installed gems using
+`EquipmentInstance`; Town statistics and their tooltips resolve its scaling using
 the character's confirmed attributes and the existing loot catalog. Definition-only merchant offers
 and remote Town preparation inspection remain template-only (remote instances/attributes are not
 available). Raid combat reads the hand unit's own modifiers: the equipment controller replicates one
 packed modifier word per hand slot (cleared whenever the slot is reassigned or emptied), and effective
-damage resolves instance scaling and installed gems from that word through the loot catalog. An empty
+damage resolves instance scaling from that word through the loot catalog; installed gems in the word add no damage. An empty
 word projects the plain template instance, so plain weapons keep their damage ([Item Instances
 §6.3](ItemInstanceArchitecture.md#63-raid-transport)). A local Town instance is never borrowed.
 

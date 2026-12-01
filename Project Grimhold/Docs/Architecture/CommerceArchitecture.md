@@ -103,7 +103,9 @@ Merchant interaction
   `SellValuePerUnit` the template sell value, resolved through the merchant's `LootDefinitionCatalog`.
   Equipment instance sell price is the template sell value plus the sell value of each installed
   gem (*provisional*); backend pricing stays authoritative
-  ([Item Instances §4.3](ItemInstanceArchitecture.md#43-operations)).
+  ([Item Instances §4.3](ItemInstanceArchitecture.md#43-operations)). Gem sell values come from the
+  Doc 25 §13 gem catalog ([Item Instances §2.1](ItemInstanceArchitecture.md#21-gem-catalog)); a legacy
+  v3 gem that was never migrated sells at 70.
   `ExtractionValuePerUnit` is extraction progress only and is never a Commerce price or fallback.
   Every merchant stock item must reference a valid definition with a positive buy value.
 - The preview is advisory. The persistent transaction revalidates everything.

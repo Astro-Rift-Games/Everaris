@@ -1,9 +1,9 @@
 # Equipment Item Instance Architecture
 
-**Status:** Approved (TASK-283, 2026-11-04).
-**Owns:** equipment instance identity, instance data, instance persistence/transport rules and Town
-gem incrustation. Values marked *provisional* follow the project rule of placeholder values until
-balance; Game Design corrections are a separate final step.
+**Status:** Approved (TASK-283, 2026-11-04); extended by TASK-343 (gems are instances, inventory schema v4).
+**Owns:** equipment and gem instance identity, instance data, instance persistence/transport rules, the
+gem catalog contract, gem Origin and Town gem incrustation. Values marked *provisional* follow the
+project rule of placeholder values until balance; Game Design corrections are a separate final step.
 
 Doc 09 §20 defines the conceptual split: a shared **Template** (`LootDefinition` + its functional
 definition) and a unique **Instance** that exists in Inventory, Stash, Equipment, the world,
@@ -15,13 +15,17 @@ containers or corpses. This document is the technical contract for that split.
 
 | In scope | Out of scope |
 | --- | --- |
-| Every equipment item (Weapon, Shield, Helmet, Armor, Gloves, Boots) is an instance | Instances for Resource, Treasure, Consumable, Utility |
+| Every equipment item (Weapon, Shield, Helmet, Armor, Gloves, Boots) is an instance | Instances for Resource, Treasure, Consumable, Utility (gems are the exception, below) |
 | Weapon modifiers: optional primary/secondary scaling, 0-2 gem sockets | Modifiers on shields |
 | Armor modifier: `upgradeLevel` 0-3 only (§4.4) | Any other armor modifier |
 | Town-only gem incrustation ("Incrustar gema") | Gem removal/extraction, artisan NPCs (GD-25) |
 | NPC equipment upgrades: backend (§5.1, TASK-302) and Unity flow (§5.2, TASK-303) | B/A/S NPC upgrades; armor level carried through the Raid (follow-up) |
 | Raid transport of modifiers, extraction re-issue | Server-side Raid registry, signed host results |
 | Equipment buy-back keeps the instance (§4.3) | Buy-back redesign (Game Design follow-up) |
+| Gems are non-stackable instances with `instanceId` and Origin: 55-definition catalog, identity (loose and installed), Origin, schema v4 and the v3 → v4 migration (TASK-343, §2.1, §4.5-§4.7) | Sockets on non-weapon pieces (TASK-344) |
+| Gem install by instance (§5) | Gem effects, secondary-effect behavior (TASK-345/346) |
+| Gem Origin assigned on extraction commit (§7) | Gem fusion and extraction/removal (TASK-347); gem obtention and buy prices (TASK-350) |
+| | Gem identity carried across the Raid (follow-up, §9) |
 
 TASK-278 L20/L22 supersedes the `arming_sword` recovery fallback: there is no automatic weapon
 grant or auto-equip at Ready/launch (GD Doc 04 §13 / Doc 09 §15). The Trainer provides the chosen
@@ -41,32 +45,92 @@ EquipmentInstance
                  primary   { attribute, grade E..S } | none
                  secondary { attribute, grade E..S } | none
                  gemSocketCount 0..2
-                 gems[socketCount]  gem lootId | empty
+                 gems[socketCount]  GemInstance | empty            (v3 and Raid: gem lootId | empty)
+
+GemInstance                                                            Town/backend only
+  instanceId      backend-issued opaque id, same issuer and id space as equipment
+  lootId          immutable Template reference (GEM_<TYPE>_<SIZE>, §2.1)
+  origin          town | dungeon (provisional until the Docs 07/05 Origin contract)
+  secondaryEffect optional type token (Perfect size only, §2.1)
 ```
+
+A gem is a loose Inventory/Stash entry or, once installed, the value of a socket. Installing moves
+the same `GemInstance` into the socket; `instanceId`, `origin` and `secondaryEffect` never change.
 
 - Validation is `WeaponInstanceModifiers.TryValidate(naturalAttribute)`: primary matches the
   Template natural attribute, secondary requires a primary and uses a different attribute, grades
-  are E-S, socket count 0-2, and no gem beyond the last socket. An installed gem must be a catalog
-  gem (`LootDefinition.GemDefinition != null`).
-- An instance always has quantity 1. Equipment entries never merge, stack or split.
-- Instance identity has no provenance: Raid origin buckets stay Raid-only
-  (`ExtractionArchitecture.md`, "Raid provenance never enters stash or backend storage").
-- The instance ID exists only in Town and backend storage. Raid state carries modifiers, not IDs
-  (§6), because extraction re-issues IDs (§7).
+  are E-S, socket count 0-2, and no gem beyond the last socket. An installed gem must be a
+  **socketable** catalog gem (`LootDefinition.GemDefinition != null`, family conventional or special,
+  §2.1).
+- An instance always has quantity 1. Equipment and gem entries never merge, stack or split.
+- **Origin rule.** Equipment instances carry no provenance. Only a gem instance carries `origin`
+  (`town | dungeon`), a Town/backend field that is part of the instance and never changes on owner
+  change, transfer, install, equip, corpse loot or container move. Raid origin buckets
+  (`RaidLootOrigin`: Dungeon or a participant) stay Raid-only and never enter stash or backend storage
+  (`ExtractionArchitecture.md`, "Raid provenance never enters stash or backend storage"); the only
+  bridge is the commit-time assignment of §7. The two values `town | dungeon` are *provisional*
+  until the Origin/XP contract of Game Design Docs 07/05 defines the final set (e.g. a map id).
+- The instance ID exists only in Town and backend storage. Raid state carries modifiers and catalog
+  indices, not IDs (§6), because extraction re-issues IDs (§7). Gem identity across the Raid is a
+  follow-up (§9).
+
+### 2.1 Gem catalog
+
+55 `LootDefinition`s `GEM_<TYPE>_<SIZE>`, each referencing one `GemDefinition` (type, size; family is
+derived from the type). Gems are non-stackable (`Stackable = false`, `StackMax = 1`; Doc 14, Doc 25 §3).
+Display names are Spanish ("Fragmento de Rapidez", "Gema Perfecta de Rapidez").
+
+| Family | Types | Sizes | Socketable |
+| --- | --- | --- | --- |
+| Conventional (9) | `SWIFTNESS FORTITUDE PHYSICAL_PROTECTION MAGIC_PROTECTION GUARDIAN ENERGY MANA AGILITY FOCUS` | `FRAGMENT SHARD GEM PERFECT` | Yes |
+| Elemental (4) | `FIRE ICE LIGHTNING TOXIC` | `FRAGMENT SHARD GEM PERFECT` | **No**: consumed for imbuement |
+| Special (3) | `STABILITY HEALING RECOVERY` | `GEM` only | Yes |
+
+9×4 + 4×4 + 3 = 55. Rules:
+
+- Only conventional and special gems are socketable. Elemental gems and the materials
+  `RES_RUNE_FRAGMENT` (StackMax 10) and `RES_ATTUNEMENT_GEM` (StackMax 3) are rejected by every install
+  path (backend `409 GEM_NOT_SOCKETABLE`, §5; Unity install validation). The materials are plain
+  stackable items, not gems.
+- `secondaryEffect` exists only on `PERFECT` size and names a conventional or special type different
+  from the primary type.
+- `RES_RUBY_GEM` and `RES_SAPPHIRE_GEM` are retired from the Unity and backend catalogs; only the
+  v3 → v4 migration knows them (§4.7).
+- Values follow Doc 25 §13 and are **placeholders** tunable in the Inspector (*provisional*); buy prices
+  and listing are TASK-350:
+
+| Size | Sell value | ObjectValue |
+| --- | --- | --- |
+| Fragment | 15 | 20 |
+| Shard | 60 | 60 |
+| Gem | 225 | 180 |
+| Perfect | 825 | 540 |
+| Special (Gem only) | 450 | 300 |
+
+- Authoring: the editor menu `Grimhold/Loot/Generate Gem Catalog` creates the missing gem assets and
+  catalog entries idempotently and never overwrites values edited by designers. The backend keeps the
+  same 55 ids and values in `GEM_CATALOG` (`{ type, size, family, socketable, sellValue, objectValue }`);
+  `item.instances.parity.test.js` keeps both sides aligned.
+- Gems have no effect yet: installed gems do not change any stat until TASK-345/346 (§6.2).
 
 ## 3. Ownership
 
 | Concern | Owner |
 | --- | --- |
-| Issuing instance IDs | Backend only: purchase, migration, fallback, extraction commit |
+| Issuing instance IDs (equipment and gems) | Backend only: purchase, migration, fallback, extraction commit |
 | Durable instance data | Backend `Character.inventory` (stash, loadout, preparedEquipment, pendingReservation) |
 | Local cache of the aggregate | `LocalProfileStore` / save codec (never an ID issuer) |
 | Raid modifiers | Fusion state owned by the existing Raid owners (`PlayerLootReceiver`, equipment controller, pickups, containers, corpses) |
-| Gem effect values | Unity `GemDefinition` (`DamageBonus`); backend keeps only the gem lootId set and sell values |
+| Gem catalog values (type, size, sell/object value) | Unity `GemDefinition` / `LootDefinition` (Inspector-tunable placeholders); backend `GEM_CATALOG` mirrors them (parity test) |
+| Gem effect values | None yet: the flat `DamageBonus` was removed; effects arrive with TASK-345/346 |
+| Gem Origin | Backend issues and stores it; Unity only caches it. Raid never owns it |
 
 ## 4. Backend persistence
 
 ### 4.1 Schema v3
+
+> Schema v4 (TASK-343) turns gems into instances and replaces the v3 socket shape; §4.5-§4.7 override
+> the gem parts of this section. Equipment rules below are unchanged.
 
 `inventory.inventorySchemaVersion = 3` gates the instance format; the existing v1/v2 gate rules
 apply unchanged otherwise. Rollout uses a separate cutover flag, `INVENTORY_INSTANCE_PROTOCOL_GATE`
@@ -90,7 +154,7 @@ pendingReservation.items   item[] (instances preserved per entry)
 ```
 
 - Equipment category ⇔ `instance` present ⇔ `amount == 1`. Validators reject any other shape
-  (`INVALID_INVENTORY`).
+  (`INVALID_INVENTORY`). In v4 the same holds for gems (§4.5).
 - `receiveItem` never merges equipment; each unit takes the lowest free slot under the existing
   capacity/overflow rules (loadout 30, stash 60).
 
@@ -117,7 +181,7 @@ An explicit one-time script, following `scripts/migrate_inventory_slots.js`:
 | Split | Equipment rejects `409 INSTANCE_NOT_SPLITTABLE` |
 | Equip / unequip | The entry (with its instance) moves between the list and `preparedEquipment`; equip requires `instanceId` |
 | Buy | Each purchased equipment unit is a new plain instance |
-| Sell | Every equipment instance is sellable, even for 0; unit price = ObjectValue of the instance + sell value of each installed gem (see "Equipment price" below). Implemented in TASK-302 (`applyShopSale`). |
+| Sell | Every equipment instance is sellable, even for 0; unit price = ObjectValue of the instance + sell value of each installed gem (v4: its catalog `sellValue`; see "Equipment price" below). Implemented in TASK-302 (`applyShopSale`). Loose gems: §4.6. |
 | Buy-back | Doc 23 §8.3 shared buyback applies to equipment: the entry keeps its instance; price = `ceil(received × 1.5)` (see "Equipment price" below) |
 | Reservation / admission | Reserved entries keep their instances in `pendingReservation` and the admission snapshot |
 | Gem incrustation | §5 |
@@ -135,7 +199,8 @@ de una recompra ya registrada." ObjectValue of an instance (`ItemUpgrades.object
 | First gem socket | +60 |
 | Armor `upgradeLevel` | +1 → +15, +2 → +35, +3 → +60 (cumulative, replacing the previous level's bonus) |
 
-The sale unit price adds the sell value of each installed gem. Example: a MagicSword with base 125,
+The sale unit price adds the sell value of each installed gem (v4: the gem's `GEM_CATALOG.sellValue`;
+a v3 document that was never migrated keeps the legacy 70 per gem). Example: a MagicSword with base 125,
 primary scaling C and one socket is worth 125 + 50 + 60 = 235. Buy-back is frozen at
 `ceil(received × 1.5)` of the gold actually paid at sale and is not recomputed afterwards.
 Bonuses for B/A/S scaling and for a second socket are GD-09 and are not defined yet; they add 0.
@@ -155,47 +220,116 @@ The bonus is cumulative over the base (not compounded) and applies to physical a
 separately. The backend owns the level and the formula (`ItemUpgrades.upgradedDefense`); the base
 defense lives only in Unity.
 
+### 4.5 Schema v4: gem instances (TASK-343)
+
+`inventory.inventorySchemaVersion = 4` gates gem instances. Rollout uses `INVENTORY_GEM_PROTOCOL_GATE`
+(default false): when true the backend requires inventory protocol header **4** and a v4 document;
+older clients get `426 CLIENT_UPGRADE_REQUIRED` and a v3 document gets
+`409 INVENTORY_MIGRATION_REQUIRED`. With only the instance gate on, header `3` or `4` and v3 or v4
+documents are accepted (new characters stay v3); with the v2 gate, `2`, `3` or `4`. A v3 document that
+is not migrated stays readable (legacy gems as strings) while the gem gate is off.
+
+```text
+gem entry   { slot, lootId, amount: 1, instance: { instanceId, origin, secondaryEffect? } }
+socket      modifiers.gems: [ null | { instanceId, lootId, origin, secondaryEffect? } ]
+```
+
+- `instanceId`: 24 lowercase hex issued only by the backend, same issuer and **same id space** as
+  equipment. Uniqueness is validated across stash, loadout, prepared equipment, reservation and
+  installed gems (`400 INVALID_INVENTORY` on a repeat).
+- `origin` is `"town"` or `"dungeon"` (*provisional*, §2). `secondaryEffect` follows §2.1.
+- A gem entry always has `amount = 1` and an `instance`; the Raid boundary stays ID-free (§7).
+- v4 does not change equipment, upgrades or prices: `/inventory/upgrades` and the other instance
+  routes behave the same on v3 and v4.
+
+### 4.6 Gem operations (v4)
+
+| Operation | Rule |
+| --- | --- |
+| `receiveItem` | Never merges gems. Each unit takes the lowest free slot under the existing capacity/overflow rules and gets a new id with `origin: "town"` from every Town source |
+| Move / swap / order / transfer-all / equip / reservation | Keep `instanceId` and `origin` |
+| Split | `409 INSTANCE_NOT_SPLITTABLE` |
+| Sell | A loose gem sells per unit and per line (`sourceSlot`) at its catalog `sellValue`; a weapon adds the `sellValue` of each installed gem (§4.3) |
+| Buy-back | A sold weapon returns the same instance with its gems (ids and Origin). Loose gems are not buy-back eligible by classification |
+| Buy | Gems are not sold by merchants (TASK-350) |
+| Install | §5 |
+
+### 4.7 Migration v3 → v4
+
+An explicit, idempotent one-time script (`backend/scripts/migrate_gem_instances.js`, supports
+`--help` and `--dry-run`), following §4.2. Run it **without active traffic**, after backing up
+`characters` and `authoritativeextractionresults`, and after v2 → v3; then enable
+`INVENTORY_GEM_PROTOCOL_GATE`. It saves with `revision + 1`.
+
+| Rule | Detail |
+| --- | --- |
+| Mapping table | Configurable in `src/config/gemMigrationMap.js` (`LEGACY_GEM_MIGRATION_MAP`); defaults are *provisional* placeholders until FIX-157: `RES_RUBY_GEM → GEM_FORTITUDE_FRAGMENT`, `RES_SAPPHIRE_GEM → GEM_MANA_FRAGMENT`, `RES_ATTUNEMENT_GEM → RES_ATTUNEMENT_GEM` (material). Editing the table before running is the only change FIX-157 needs; unknown targets abort before any write |
+| Stacks | A gem stack of N becomes N instances with `origin: "town"`: the first keeps the slot, the rest the lowest free slots, then overflow addresses. Nothing is discarded |
+| Installed gems | Become socket instances of the same weapon (weapon id and `gemSocketCount` intact) |
+| Attunement | A loose stack stays a material stack. An installed one leaves the socket and returns to the Inventory list as material units (lowest free slot, then overflow); on a reserved weapon it returns to the reservation items; in a stored result it becomes a result item |
+| Buy-back exception | An Attunement installed in a weapon held in a buy-back entry is **removed, not returned**: the sale already paid its value. The frozen `unitPrice` does not change and the per-character report counts it as `droppedBuybackMaterials` |
+| Coverage | `stash`, `loadout`, `preparedEquipment`, `pendingReservation`, `buyback.entries` and stored results (which stay ID-free, §7) |
+| Count checks | Owned units per target lootId before and after must match (buy-back entries are sold items, not owned units); buy-back units after plus `droppedBuybackMaterials` must equal those before; the result must pass full v4 validation including id uniqueness. Any mismatch or invalid v3 data aborts that character without writing and without repair |
+| Idempotence | Re-running changes neither ids nor `revision` |
+
 ## 5. Town gem incrustation
 
 Player-facing name: **"Incrustar gema"**; context action **"Incrustar"**. Code uses *InstallGem*.
+Schema v4 only: a v3 document gets `409 INVENTORY_MIGRATION_REQUIRED`.
 
 `POST /character/me/inventory/gems/install`
 
 ```text
-{ transactionId, weaponList, weaponSlot, instanceId, gemList, gemSlot, gemLootId, expectedRevision }
+{ transactionId, weaponList, weaponSlot, instanceId, gemList, gemSlot, gemLootId, gemInstanceId, expectedRevision }
 ```
 
 One revision-guarded `findOneAndUpdate` (the `writeSlotLists` pattern):
 
 1. The weapon entry at `weaponList/weaponSlot` (`stash` or `loadout`) matches `instanceId` and is a
    Weapon. Equipped weapons are not addressable (unequip first).
-2. The gem entry at `gemList/gemSlot` matches `gemLootId`, which is in the backend gem set.
-3. The weapon has at least one empty socket; the gem fills the lowest empty one, permanently.
-4. The gem stack decrements by 1 (removed at 0) and the weapon instance is rewritten in the same
-   update. Any rejection mutates nothing.
+2. The gem entry at `gemList/gemSlot` matches **both `gemLootId` and `gemInstanceId`**, and
+   `gemLootId` is a socketable gem of the backend catalog (§2.1).
+3. The weapon has at least one empty socket; the gem fills the lowest empty one, permanently,
+   **keeping its `instanceId`, `origin` and `secondaryEffect`**.
+4. The gem entry is removed (it is a single unit) and the weapon instance is rewritten in the same
+   update, with one receipt and `revision + 1`. Any rejection mutates nothing (the gem is not
+   consumed; lists, receipts and revision stay unchanged).
+
+The receipt `intent` includes `gemInstanceId`: reusing a `transactionId` with another intent
+(including a v3 receipt without it) rejects `TRANSACTION_ID_REUSED`; repeating the intent returns the
+stored snapshot with `alreadySecured: true`.
 
 | Rejection | Code |
 | --- | --- |
+| Malformed body, including `gemInstanceId` missing or not 24 hex | `400 VALIDATION_FAILED` |
 | Not a weapon / instance mismatch | `409 INSTANCE_MISMATCH` |
-| Gem missing or not a gem | `409 GEM_NOT_AVAILABLE` |
+| Elemental gem or material (`RES_ATTUNEMENT_GEM`, `RES_RUNE_FRAGMENT`): no path installs it | `409 GEM_NOT_SOCKETABLE` |
+| No gem entry with that slot, `gemLootId` and `gemInstanceId`, or lootId outside the catalog | `409 GEM_NOT_AVAILABLE` |
 | Weapon without sockets | `409 GEM_NO_SOCKETS` |
 | All sockets occupied | `409 GEM_NO_EMPTY_SOCKET` |
 | Revision changed | `409 REVISION_CONFLICT` |
 
-The shared inventory codes also apply: `400 VALIDATION_FAILED`, `409 RESERVATION_PENDING`,
-`409 INVENTORY_MIGRATION_REQUIRED` and `409 TRANSACTION_ID_REUSED`.
+The shared inventory codes also apply: `409 RESERVATION_PENDING`, `409 INVENTORY_MIGRATION_REQUIRED`
+and `409 TRANSACTION_ID_REUSED`.
 
 Replays with the same `transactionId` return the stored outcome (shop receipt pattern). Unity calls
 it remote-first: the UI asks for confirmation ("¿Incrustar {gema} en {arma}? Es permanente."), shows
 pending state, and applies the returned snapshot; it never mutates locally first. Unity's pure
 `WeaponInstanceModifiers.TryInstallGem` mirrors the rules for previews and tests.
 
+**Unity status (*pending*).** The Unity codec, hydration and local save already carry gem instances
+(TASK-343 T6a). Sending `gemInstanceId` (the `TryInstallGem` overload taking a `GemInstance`,
+`InstallGemRequest.gemInstanceId`, the `TownGemInstallSession` gate and the `GEM_NOT_SOCKETABLE`
+message) lands with T6c; the v4 Town protocol (header 4 and the schema 3 → 3|4 gates) lands with T6b.
+Until both land Unity keeps sending header 3 and Town operations stay gated on schema 3, so the
+backend gem gate must stay off.
+
 ### 5.1 NPC equipment upgrades (TASK-302)
 
 Backend contract for the Town NPC upgrade services of Doc 23 §9 (weapon primary scaling, first gem
 socket, armor +0 → +3). The Unity flow is §5.2.
 
-`POST /character/me/inventory/upgrades` (schema v3 only)
+`POST /character/me/inventory/upgrades` (schema v3 and v4)
 
 ```text
 { transactionId, expectedRevision, merchant, operation, instanceId, location, slot }
@@ -271,10 +405,20 @@ tables in `ItemUpgrades.js`, so extending the NPC to S means adding rows, not ch
 
 ### 6.1 Local persistence
 
-Save schema **v11**: `ItemData` and prepared equipment entries gain the optional instance block of
-§4.1. v10 and older remain readable; a v10 equipment stack decodes as plain instances without IDs
-only as a transient cache state, replaced by the next backend hydration. Legacy equipment-ownership
+Save schema **v11** (TASK-283): `ItemData` and prepared equipment entries gain the optional instance
+block of §4.1. v10 and older remain readable; a v10 equipment stack decodes as plain instances without
+IDs only as a transient cache state, replaced by the next backend hydration. Legacy equipment-ownership
 repair never runs on v11. `StashItem` gains an optional `EquipmentInstance`.
+
+Save schema **v16** (TASK-343, current; v15 was the previous): adds the gem instance block. A
+`GemInstance` (`InstanceId`, `GemOrigin` Town/Dungeon, optional secondary `GemType`) lives on
+`StashItem.GemInstance` for loose gems and on `WeaponGemSocket.Instance` for installed ones;
+`StashItem.IsUniqueInstance` covers equipment and gems, so gem units never merge or split in any
+merge, move, capacity or transfer path. `WeaponGemData` reads a socket as a lootId string (v3 and
+Raid), an instance object (v4) or `null`; `secondaryEffect` uses the uppercase backend type token.
+Hydration accepts backend schema 4 with one id space for equipment, loose gems and socketed gems; v3
+documents still load. v15 and older caches remain readable until the next hydration, but a v15 cache
+claiming backend schema 4 is rejected. Publish bodies and Raid projections stay ID-free.
 
 ### 6.2 Damage
 
@@ -282,11 +426,13 @@ repair never runs on v11. `StashItem` gains an optional `EquipmentInstance`.
 legacy `WeaponOffensiveScaling` path in the equipment controller and Town statistics:
 
 ```text
-EffectiveDamage = floor((BaseDamage + GemDamageBonus) * (1 + sum(AttributeValue/100 * Coefficient)))
+EffectiveDamage = floor(BaseDamage * (1 + sum(AttributeValue/100 * Coefficient)))
 ```
 
-`WeaponDamageCalculator` stays the only implementation. `WeaponGemDamageBonusResolver` sums
-installed gems through the loot catalog. The instance tooltip shows the same value.
+`WeaponDamageCalculator` stays the only implementation, and the instance tooltip shows the same value.
+There is **no gem term**: TASK-343 removed the placeholder flat damage (`DamageBonus`,
+`WeaponGemDamageBonusResolver`), so installed gems change no stat until their effects land with
+TASK-345/346, which will add their own terms here.
 
 ### 6.3 Raid transport
 
@@ -300,13 +446,16 @@ Raid state carries `WeaponInstanceModifiersNetworkData` per weapon unit, never i
 - Host Migration restores these networked fields with the existing `CopyStateFrom` path.
 - Modifiers travel packed in one 32-bit word per weapon unit: primary attribute and grade (6 bits),
   secondary attribute and grade (6 bits), socket count (2 bits) and two gem catalog indices + 1
-  (7 bits each): **28 bits total**, with the upper four bits reserved and required to be zero.
+  (8 bits each): **30 bits total**, with the upper two bits (30-31) reserved and required to be zero.
   The packed order, from least significant bit, is primary attribute (0–2), primary grade (3–5),
-  secondary attribute (6–8), secondary grade (9–11), socket count (12–13), first gem (14–20),
-  second gem (21–27). An absent scaling slot is canonical zero; gem zero means an empty socket.
-  The catalog stays under 128 entries (`RaidLootOriginPackedBuffer`), so the highest supported
-  gem index is 126 (encoded as 127). Encoding and decoding reject unsupported attributes/grades,
-  invalid socket combinations, reserved bits, and missing/non-gem catalog references.
+  secondary attribute (6–8), secondary grade (9–11), socket count (12–13), first gem (14–21),
+  second gem (22–29), reserved (30–31). An absent scaling slot is canonical zero; gem zero means an
+  empty socket. The catalog must stay under 256 entries (`RaidLootOriginPackedBuffer.MaximumCatalogEntries`,
+  widened from 128 by TASK-343 because the 55 gems raised the catalog to 140 entries), so the highest
+  supported gem index is 254 (encoded as 255). Encoding and decoding reject unsupported
+  attributes/grades, invalid socket combinations, reserved bits, and missing/non-gem catalog
+  references. A gem in the word is a catalog index only: no `instanceId`, `origin` or
+  `secondaryEffect` crosses the Raid.
 - Container presentation: every weapon unit in a container, enemy drop or corpse is its own cell
   with its own tooltip, and the player takes exactly the selected unit (addressed by its unit
   position, like Inventory slots).
@@ -336,19 +485,32 @@ As built (TASK-283 T7):
   `WeaponInstanceGenerationDefaults`: primary scaling 40%, secondary 10%, grade weights E-S
   40/30/18/8/3/1, socket counts 0/1/2 at 80/17/3, 25% per socket to hold a gem from the three
   catalog gems. Explicit initial content stays plain, and a catalog without the whole gem pool
-  generates plain units. Table-rolled enemy drops roll the same per-unit variants when the container commits its pre-spawn content (the roll seed is the variant seed). Breakable drops roll a variant only for single-unit weapon pickups (amount 1), indexed by drop position; exact drops and stacks stay plain.
-- Measured Fusion word counts with modifiers (ceilings in `RaidLootOriginWordCountTests`): container
-  1230, enemy 1291, pickup 24.
+  generates plain units. (TASK-343: the gem pool is now the nine conventional `GEM_<TYPE>_FRAGMENT` definitions; the old three-gem pool was retired with the placeholder gems.) Table-rolled enemy drops roll the same per-unit variants when the container commits its pre-spawn content (the roll seed is the variant seed). Breakable drops roll a variant only for single-unit weapon pickups (amount 1), indexed by drop position; exact drops and stacks stay plain.
+- Measured Fusion word counts with modifiers (ceilings in `RaidLootOriginWordCountTests`), re-measured
+  by TASK-343 with the 8-bit catalog index: container 1436, enemy 1538, player 1997, pickup 27
+  (before the 8-bit change: 1416 / 1518 / 1977 / 27; the older pins of 1230 / 1291 / 24 were
+  already stale).
 - Measured network budgets (`RaidLootOriginWordCountTests`) are re-measured after implementation
   and the test ceilings are set to the measured values.
 
 ## 7. Extraction and reservation
 
 - The host publishes items as `{ lootId, amount, modifiers? }`; equipment entries have
-  `amount = 1`. The backend validates modifiers against the Template rules (§2) and the gem set; it
-  does not regenerate seeds. This keeps today's trust model: the host is trusted, and signed results
-  remain future work.
-- On commit, every equipment entry receives a **new** instance ID. Defeat keeps today's loss clear.
+  `amount = 1`, and each gem unit is `{ lootId, amount: 1 }`. Sockets stay `[lootId | null]`. The
+  backend validates modifiers against the Template rules (§2) and the socketable gem set; it
+  rejects elemental gems, materials in sockets, instances or extra socket fields
+  (`400 INVALID_INVENTORY`) before claiming the result. It does not regenerate seeds. This keeps
+  today's trust model: the host is trusted, and signed results remain future work. Admission signs
+  reserved gems the same ID-free way.
+- On commit, every equipment entry and every gem unit (loose or installed, including equipment
+  derived from the reservation) receives a **new** instance ID. Defeat keeps today's loss clear.
+- **Gem Origin on commit** (*provisional* until the Docs 07/05 Origin contract): each extracted gem
+  takes the Origin of a reserved gem instance of the same `lootId` that the player brought into the
+  Raid, consumed one to one (a loose unit consumes reserved loose gems first and an installed one
+  reserved installed gems first, then the other class); without an equivalent reserved gem the Origin
+  is `"dungeon"`.
+- **Known limitation:** because the Raid carries no gem identity, two gems of the same `lootId` with
+  different Origin may swap Origin when they return. Identity across the Raid is a follow-up (§9).
 - Dungeon variants (Template + `WeaponInstanceGenerator` roll on the host, *provisional* rules)
   travel by the same path.
 
@@ -360,13 +522,29 @@ As built (TASK-283 T7):
 - `CommerceArchitecture.md`: buy-back eligibility (disabled for equipment), instance sell price.
 - `ExtractionArchitecture.md` / `LootInteractionArchitecture.md`: modifiers in the result payload,
   ID re-issue on commit, modifiers in pickups/containers/corpses.
+- TASK-343 (gem contract): statements elsewhere that gem instances carry no provenance, that gems add
+  flat weapon damage, or that the Raid catalog index is seven bits / 128 entries are superseded by
+  §2, §6.2 and §6.3.
 
 ## 9. Open points (to confirm during implementation)
 
 - **v10 local cache:** confirm in F2 whether any local-first Town path can mutate equipment before
   backend hydration; if so, v10 equipment must not be usable until hydrated.
 - **Gem sell values on the backend:** the backend gem set and gem sell values come from
-  `shopCatalog`; a cross-check test keeps them aligned with Unity `GemDefinition` assets.
+  `shopCatalog` (`GEM_CATALOG`); `item.instances.parity.test.js` keeps them aligned with the Unity gem
+  assets.
+- **Origin contract (Docs 07/05):** `town | dungeon` is *provisional*; the final Origin values (e.g.
+  a map id) and how Origin feeds XP are defined by Game Design Docs 07/05. Changing them touches §2,
+  §4.5 and §7.
+- **FIX-157 mapping:** the v3 → v4 mapping table (§4.7) is a placeholder; FIX-157 decides the final
+  targets, and only the table needs editing before the script runs.
+- **Gem identity across the Raid:** the Raid carries catalog indices only, so Origin can swap between
+  same-`lootId` gems on extraction (§7). Carrying identity through Fusion state is a follow-up.
+- **Attunement sell value:** the backend keeps `RES_ATTUNEMENT_GEM` at 70 while Doc 25 §13 lists
+  Venta 75; prices belong to TASK-350.
+- **Unity v4 Town protocol and install by instance:** TASK-343 T6b/T6c (§5, *pending*) must land,
+  and the Host/Client Raid check of the 8-bit catalog index must run, before
+  `INVENTORY_GEM_PROTOCOL_GATE` is enabled.
 - **Container representation (F5):** weapon units stored individually may change the container
   network budget; measured before choosing array sizes.
 
@@ -375,3 +553,8 @@ As built (TASK-283 T7):
 F1 backend v3 + migration + incrustation endpoint → F2 Unity codec v11 → F3 Town runtime and damage
 → F4 incrustation UI → F5 Raid transport and extraction → F6 Dungeon variants → Game Design
 corrections. Work stays on `feat/equipment-item-instances` until F1-F5 are verified.
+
+TASK-343 (branch `feat/task-343-gem-instances`): 8-bit Raid catalog index → Unity gem catalog →
+backend catalog, v4 schema and install → v3 → v4 migration script → Unity codec (T6a) → Unity v4 Town
+protocol (T6b, *pending*) → install by instance (T6c, *pending*) → this document → independent
+verification → enable `INVENTORY_GEM_PROTOCOL_GATE` after running the migration.

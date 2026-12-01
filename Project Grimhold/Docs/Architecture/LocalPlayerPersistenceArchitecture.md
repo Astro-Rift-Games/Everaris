@@ -252,6 +252,8 @@ not authorize v2 data for instance-aware flows. Existing gate rules otherwise re
 under Item Instances §4.1. The header advertises minimum compatible capability: instance-capable
 Unity clients always send `3`, including before hydration, and select v2/v3 data behavior from
 `inventorySchemaVersion`. The v2 gate accepts `2` or `3`; the instance gate requires `3` and schema 3.
+The gem gate (TASK-343, schema **4**) is separate and requires header `4` and a v4 document; see
+[Item Instances §4.5](ItemInstanceArchitecture.md#45-schema-v4-gem-instances-task-343).
 
 Gate-off v1 retains lootId operations, but rejects ambiguous legacy duplicates rather than
 repairing them. Slot input on v1 rejects `409 INVENTORY_MIGRATION_REQUIRED`; v2 move/sell without
@@ -744,10 +746,11 @@ application-level Loadout. A valid admission consumes the pending reservation an
 that Loadout empty during the raid. Result items are `{ lootId, amount, modifiers? }`; equipment
 units remain separate with `amount = 1`, while non-equipment may fold by `lootId`. The backend
 validates legal modifiers against template rules and the gem set, never regenerates seeds, and
-issues new equipment instance IDs on commit
+issues new instance IDs on commit for every equipment entry and every gem unit
 ([Item Instances §7](ItemInstanceArchitecture.md#7-extraction-and-reservation)). Reception uses
 physical Town slots `0..n-1`; Equipment remains separately assigned. Raid slot positions and
-provenance are not persisted, and instances carry no provenance. Stash is not an automatic extraction destination.
+provenance are not persisted; only gem instances carry an Origin, assigned on commit
+([Item Instances §2](ItemInstanceArchitecture.md#2-model), §7). Stash is not an automatic extraction destination.
 A new receipt is accepted only when the Loadout is empty and fits its capacity, so an unexpected pre-existing Loadout
 fails without changing either inventory. An ACK is sent only after the current aggregate accepts
 the transaction, and the raid inventory is cleared only after the ACK. Transport duplicates cannot

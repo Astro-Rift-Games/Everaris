@@ -112,7 +112,8 @@ equality before exposing a snapshot; equipment units must not collapse into a te
 Raid Inventory, Equipment, pickups, containers and corpses preserve modifiers, never backend
 instance IDs ([Item Instances §6.3](ItemInstanceArchitecture.md#63-raid-transport)). Persistent result
 items are `{ lootId, amount, modifiers? }`, with `amount = 1` for equipment. Raid provenance never
-enters stash or backend storage: the persisted instances carry no provenance
+enters stash or backend storage: persisted equipment instances carry no provenance, and a gem
+instance carries only its Town/backend `origin`, assigned on commit
 ([Item Instances §§2, 7](ItemInstanceArchitecture.md#7-extraction-and-reservation)).
 
 When a participant becomes `Extracted`, State Authority's `PlayerExtractionLootSaver` retains the
@@ -127,7 +128,9 @@ not Raid addresses. `AuthoritativeExtractionResult.items`, the RPC payload and
 `PendingExtractionCommit` retain each equipment unit's modifiers; only non-equipment aggregates
 by `lootId`. Equipment remains separate. The backend validates modifiers against the template
 rules and catalog gem set, never regenerates seeds, and issues a new backend instance ID for
-every equipment unit on commit ([Item Instances §7](ItemInstanceArchitecture.md#7-extraction-and-reservation)).
+every equipment unit and every gem unit on commit. Each extracted gem takes the Origin of an
+equivalent reserved gem, else `dungeon` (*provisional*)
+([Item Instances §7](ItemInstanceArchitecture.md#7-extraction-and-reservation)).
 
 As built, `RPC_CommitExtractionOnInputAuthority` keeps the aggregate `catalogIndices`/`amounts`
 arrays and adds the per-unit modifiers: `modifiedIndices`/`modifiedPacked` (one entry per backpack unit
