@@ -189,9 +189,9 @@ public sealed class RemoteShopTransactionService : MonoBehaviour, IShopTransacti
                     await ReconcileSafelyAsync();
                     return StashOperationResult.Success;
                 }
-                // V3 equipment identities and gem-inclusive totals belong to the backend.
+                // V3/V4 equipment and gem identities and gem-inclusive totals belong to the backend.
                 // Hydrate the acknowledged aggregate and receipt in one commit, not a local re-plan.
-                StashOperationResult committed = _store.InventorySchemaVersion == 3
+                StashOperationResult committed = ApplicationStashServiceBootstrapper.IsInstanceSchema(_store.InventorySchemaVersion)
                     ? _store.ApplyBuybackAcknowledgement(profileId, ticket.TransactionId, response.data)
                     : _store.TryCommitTrade(profileId, ticket);
                 if (_store.InventorySchemaVersion == 2) _store.SetRemoteRevision(response.data.revision);
@@ -235,8 +235,8 @@ public sealed class RemoteShopTransactionService : MonoBehaviour, IShopTransacti
     private bool SupportsInventorySchema()
     {
         int schema = _store.InventorySchemaVersion;
-        if (schema == 2 || schema == 3) return true;
-        Debug.LogWarning($"[RemoteShopTransactionService] Unsupported inventory schema version {schema}; commerce requires schema 2 or 3.");
+        if (ApplicationStashServiceBootstrapper.SupportsSlots(schema)) return true;
+        Debug.LogWarning($"[RemoteShopTransactionService] Unsupported inventory schema version {schema}; commerce requires schema 2, 3 or 4.");
         return false;
     }
 

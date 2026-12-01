@@ -1327,14 +1327,14 @@ public sealed class LocalProfileStore : IMissionClaimService
         {
             var current = _repository.Snapshot;
             if (!IsAvailable || current == null || current.RemoteRevision != expectedRevision ||
-                current.InventorySchemaVersion != 3 || current.RequiresEquipmentHydration ||
+                !ApplicationStashServiceBootstrapper.IsInstanceSchema(current.InventorySchemaVersion) || current.RequiresEquipmentHydration ||
                 current.PendingReservation != null || current.PendingExtractionCommit != null ||
                 result.stash == null || result.loadout == null || result.revision <= expectedRevision)
                 return StashOperationResult.InvalidInventory;
             // The endpoint changes only these lists and revision. Retain the aggregate's other fields.
             return ReconcileRemoteState(new Grimhold.Backend.InventoryData
             {
-                inventorySchemaVersion = 3, stash = result.stash, loadout = result.loadout,
+                inventorySchemaVersion = current.InventorySchemaVersion, stash = result.stash, loadout = result.loadout,
                 revision = result.revision, currency = current.Currency,
                 preparedEquipment = Grimhold.Backend.PreparedEquipmentData.FromLoadout(current.PreparedEquipment)
             }, null, _lootCatalog, _abilityCatalog);
@@ -1352,13 +1352,13 @@ public sealed class LocalProfileStore : IMissionClaimService
         {
             var current = _repository.Snapshot;
             if (!IsAvailable || current == null || current.RemoteRevision != expectedRevision ||
-                current.InventorySchemaVersion != 3 || current.RequiresEquipmentHydration ||
+                !ApplicationStashServiceBootstrapper.IsInstanceSchema(current.InventorySchemaVersion) || current.RequiresEquipmentHydration ||
                 current.PendingReservation != null || current.PendingExtractionCommit != null ||
                 result.stash == null || result.loadout == null || result.revision <= expectedRevision)
                 return StashOperationResult.InvalidInventory;
             return ReconcileRemoteState(new Grimhold.Backend.InventoryData
             {
-                inventorySchemaVersion = 3, stash = result.stash, loadout = result.loadout,
+                inventorySchemaVersion = current.InventorySchemaVersion, stash = result.stash, loadout = result.loadout,
                 revision = result.revision, currency = result.currency, preparedEquipment = result.preparedEquipment
             }, null, _lootCatalog, _abilityCatalog);
         }
@@ -1388,7 +1388,7 @@ public sealed class LocalProfileStore : IMissionClaimService
         }
     }
 
-    private static bool InventorySchemaSupportsSlots(int schema) => schema == 2 || schema == 3;
+    private static bool InventorySchemaSupportsSlots(int schema) => ApplicationStashServiceBootstrapper.SupportsSlots(schema);
 
     /// <summary>Commits the complete training grant acknowledgement without re-planning ownership locally.</summary>
     public StashOperationResult ApplyConfirmedTrainingWeapon(Grimhold.Backend.TrainingWeaponResult result, int expectedRevision)
@@ -1650,7 +1650,7 @@ public sealed class LocalProfileStore : IMissionClaimService
             var purchased = new List<StashItem>(ticket.Purchases.Count + (ticket.Buybacks?.Count ?? 0));
             foreach (MerchantPricedTradeLine purchase in ticket.Purchases)
             {
-                if (purchaseTotal > long.MaxValue - purchase.Total)
+                if (purchaseTotal > long.MaxValue - purchase.Total || CannotMintGem(current, purchase.LootId))
                     return StashOperationResult.InvalidInventory;
                 purchaseTotal += purchase.Total;
                 purchased.Add(new StashItem(purchase.LootId, purchase.Amount));
@@ -1660,7 +1660,7 @@ public sealed class LocalProfileStore : IMissionClaimService
             {
                 foreach (MerchantPricedBuybackLine buyback in ticket.Buybacks)
                 {
-                    if (purchaseTotal > long.MaxValue - buyback.Total)
+                    if (purchaseTotal > long.MaxValue - buyback.Total || CannotMintGem(current, buyback.LootId))
                         return StashOperationResult.InvalidInventory;
                     purchaseTotal += buyback.Total;
                     purchased.Add(new StashItem(buyback.LootId, buyback.Amount));
@@ -1711,7 +1711,7 @@ public sealed class LocalProfileStore : IMissionClaimService
             var gate = BeginTownMutation(out var current);
             if (gate != StashOperationResult.Success) return gate;
             var items = new[] { new StashItem(lootId, amount) };
-            if (current.Currency < totalPrice || ExceedsCapacity(current.Loadout, items, LocalProfileSnapshot.MaxLoadoutSlots))
+            if (CannotMintGem(current, lootId) || current.Currency < totalPrice || ExceedsCapacity(current.Loadout, items, LocalProfileSnapshot.MaxLoadoutSlots))
                 return StashOperationResult.InvalidInventory;
             var candidate = current.Clone();
             if (!TryMerge(candidate.Loadout, items, LocalProfileSnapshot.MaxLoadoutSlots)) return StashOperationResult.InvalidInventory;
@@ -1737,12 +1737,12 @@ public sealed class LocalProfileStore : IMissionClaimService
             if (gate != StashOperationResult.Success) return gate;
             var next = current.Clone();
             next.Loadout.Clear();
-            if (current.InventorySchemaVersion == 3)
+            if (ApplicationStashServiceBootstrapper.IsInstanceSchema(current.InventorySchemaVersion))
             {
                 if (!ApplicationStashServiceBootstrapper.HydrateSnapshot(_profileId, next,
                     new Grimhold.Backend.InventoryData
                     {
-                        inventorySchemaVersion = 3, loadout = response.loadout, stash = response.stash,
+                        inventorySchemaVersion = current.InventorySchemaVersion, loadout = response.loadout, stash = response.stash,
                         currency = response.currency, preparedEquipment = response.preparedEquipment,
                         revision = response.revision
                     }, null, _lootCatalog, _abilityCatalog)) return StashOperationResult.HydrationFailed;
@@ -1781,6 +1781,15 @@ public sealed class LocalProfileStore : IMissionClaimService
             if (applied.Equals(receipt)) return true;
         return false;
     }
+
+    /// <summary>
+    /// A v4 gem unit carries a backend-issued id, so a local plan can neither mint nor stack one: an identity-less unit
+    /// would merge into a stack and fail v4 validation. Gems reach the profile only through authoritative snapshots.
+    /// </summary>
+    private bool CannotMintGem(LocalProfileSnapshot snapshot, LootId lootId) =>
+        snapshot.InventorySchemaVersion >= ApplicationStashServiceBootstrapper.GemInstanceSchemaVersion &&
+        _lootCatalog != null && _lootCatalog.TryGet(lootId.Value, out LootDefinition definition) &&
+        definition.GemDefinition != null;
 
     private static void RecordShopReceipt(LocalProfileSnapshot next, ShopTransactionReceipt receipt)
     {

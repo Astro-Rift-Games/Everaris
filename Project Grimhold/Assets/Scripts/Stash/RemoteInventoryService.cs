@@ -16,7 +16,7 @@ public class RemoteInventoryService : MonoBehaviour, IRemoteInventoryService, IS
         await _mutationLock.WaitAsync();
         try
         {
-            if (_store == null || _store.InventorySchemaVersion != 3 || _store.RequiresEquipmentHydration)
+            if (_store == null || !ApplicationStashServiceBootstrapper.IsInstanceSchema(_store.InventorySchemaVersion) || _store.RequiresEquipmentHydration)
                 return (false, default, new BackendError { error = "INVENTORY_MIGRATION_REQUIRED" });
             var result = await InventoryClient.UpgradeItemAsync(_backendConfig, AuthToken, request);
             if (!result.success && result.error.error == BackendErrorUtility.Unauthorized)
@@ -33,7 +33,7 @@ public class RemoteInventoryService : MonoBehaviour, IRemoteInventoryService, IS
         await _mutationLock.WaitAsync();
         try
         {
-            if (_store == null || _store.InventorySchemaVersion != 3 || _store.RequiresEquipmentHydration)
+            if (_store == null || !ApplicationStashServiceBootstrapper.IsInstanceSchema(_store.InventorySchemaVersion) || _store.RequiresEquipmentHydration)
                 return (false, default, new BackendError { error = "INVENTORY_MIGRATION_REQUIRED" });
             var result = await InventoryClient.InstallGemAsync(_backendConfig, AuthToken, request);
             if (!result.success && result.error.error == BackendErrorUtility.Unauthorized)
@@ -52,7 +52,7 @@ public class RemoteInventoryService : MonoBehaviour, IRemoteInventoryService, IS
         await _mutationLock.WaitAsync();
         try
         {
-            if (_store == null || _store.InventorySchemaVersion < 2 || _store.InventorySchemaVersion > 3)
+            if (_store == null || !ApplicationStashServiceBootstrapper.SupportsSlots(_store.InventorySchemaVersion))
                 return (false, default, new BackendError { error = "INVENTORY_MIGRATION_REQUIRED", message = "Inventory migration required" });
             var result = await InventoryClient.TransferAllAsync(_backendConfig, AuthToken, new TransferAllRequest
             {
@@ -135,7 +135,7 @@ public class RemoteInventoryService : MonoBehaviour, IRemoteInventoryService, IS
         await _mutationLock.WaitAsync();
         try
         {
-            if (_store == null || _store.InventorySchemaVersion < 2 || _store.InventorySchemaVersion > 3)
+            if (_store == null || !ApplicationStashServiceBootstrapper.SupportsSlots(_store.InventorySchemaVersion))
                 return (false, new BackendError { error = "INVENTORY_MIGRATION_REQUIRED", message = "Inventory migration required" });
             var (success, data, error) = await operation();
             if (!success && error.error == BackendErrorUtility.Unauthorized)
@@ -301,7 +301,7 @@ public class RemoteInventoryService : MonoBehaviour, IRemoteInventoryService, IS
                 offHand2    = equipment.WeaponSetBOffHand.IsValid ? equipment.WeaponSetBOffHand.Value : ""
             };
 
-            if (_store.InventorySchemaVersion == 3)
+            if (ApplicationStashServiceBootstrapper.IsInstanceSchema(_store.InventorySchemaVersion))
                 request.instanceEquipment = PreparedEquipmentData.FromLoadout(equipment);
             var (success, result, error) = await InventoryClient.UpdatePreparedEquipmentAsync(_backendConfig, AuthToken, request, expectedRevision);
             if (!success && error.error == BackendErrorUtility.Unauthorized)

@@ -127,6 +127,19 @@ namespace Tests.EditMode.Presentation
         }
 
         [Test]
+        public void V4Profile_IsNotRefusedAsNeedingMigration_AndBuildsTheSameIntent()
+        {
+            var v4 = InventoryWith(currency: 999, runes: 2);
+            v4.inventorySchemaVersion = 4;
+            _store.ReconcileRemoteState(v4, null, _catalog, null);
+            Assert.That(_store.InventorySchemaVersion, Is.EqualTo(4));
+            Assert.That(_session.Select(Target(_rapier), NpcUpgradeOperation.PrimaryScaling), Is.True);
+            Assert.That(_session.Message, Is.Not.EqualTo(TownUpgradeSession.FailureMessage("INVENTORY_MIGRATION_REQUIRED")));
+            Assert.That(_session.IsConfirming, Is.True);
+            Assert.That(_session.Request.instanceId, Is.EqualTo(RapierId));
+        }
+
+        [Test]
         public async Task Confirm_AppliesAuthoritativeResult_KeepsArmorEquippedWithNewLevel_AndCallsOnce()
         {
             Assert.That(_session.Select(Target(_armor), NpcUpgradeOperation.ArmorLevel), Is.True);

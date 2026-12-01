@@ -183,7 +183,7 @@ public sealed class TownUpgradeSession : IDisposable
     private bool Available()
     {
         if (!MutationAllowed()) return false;
-        if (!_store.IsAvailable || _store.InventorySchemaVersion != 3 || _store.RequiresEquipmentHydration)
+        if (!_store.IsAvailable || !ApplicationStashServiceBootstrapper.IsInstanceSchema(_store.InventorySchemaVersion) || _store.RequiresEquipmentHydration)
             return Reject(FailureMessage("INVENTORY_MIGRATION_REQUIRED"));
         return _store.PendingReservation == null || Reject(FailureMessage("RESERVATION_PENDING"));
     }

@@ -17,6 +17,15 @@ public static class ApplicationStashServiceBootstrapper
     public const int GemInstanceSchemaVersion = 4;
     public const int MaxInventorySchemaVersion = GemInstanceSchemaVersion;
 
+    /// <summary>
+    /// Schemas whose Town protocol returns authoritative full snapshots with unique instances: v3 (equipment) and v4
+    /// (equipment and gems). Town gates must use this instead of comparing against one version.
+    /// </summary>
+    public static bool IsInstanceSchema(int schema) => schema == 3 || schema == GemInstanceSchemaVersion;
+
+    /// <summary>Schemas with physical Town slots: v2 stacks plus every instance schema.</summary>
+    public static bool SupportsSlots(int schema) => schema == 2 || IsInstanceSchema(schema);
+
     private static ApplicationStashContext _context;
     private static LocalProfilePersistenceConfiguration _configuration;
     private static ProfileId _initializedProfileId;

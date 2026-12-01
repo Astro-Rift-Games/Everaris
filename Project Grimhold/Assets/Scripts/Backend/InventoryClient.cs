@@ -55,7 +55,7 @@ namespace Grimhold.Backend
             PutJson<InventorySlotOrderRequest, MoveItemResult>(config, token,
                 $"{config.BaseUrl}/character/me/inventory/order", body);
 
-        /// <summary>Splits one v2/v3 stack in place; the shared POST path sends minimum protocol header 3.</summary>
+        /// <summary>Splits one v2/v3 stack in place; the shared POST path sends the client protocol header (4; the backend admits v2/v3/v4 documents under it).</summary>
         public static Task<(bool success, MoveItemResult data, BackendError error)> SplitSlotAsync(
             BackendConfiguration config, string token, InventorySlotSplitRequest body) =>
             PostJson<InventorySlotSplitRequest, MoveItemResult>(config, token,

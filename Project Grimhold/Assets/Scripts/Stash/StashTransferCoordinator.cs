@@ -150,7 +150,7 @@ public sealed class StashTransferCoordinator
         RunExclusiveAsync(async () =>
         {
             if (store == null || store.ProfileId != _profileId || !store.IsAvailable ||
-                store.InventorySchemaVersion != 3 || store.RequiresEquipmentHydration)
+                !ApplicationStashServiceBootstrapper.IsInstanceSchema(store.InventorySchemaVersion) || store.RequiresEquipmentHydration)
                 return StashTransferOutcome.RemoteFailed(null, "INVENTORY_MIGRATION_REQUIRED");
             if (store.PendingReservation != null)
                 return StashTransferOutcome.RemoteFailed(null, "RESERVATION_PENDING");
@@ -176,7 +176,7 @@ public sealed class StashTransferCoordinator
         RunExclusiveAsync(async () =>
         {
             if (store == null || store.ProfileId != _profileId || !store.IsAvailable ||
-                store.InventorySchemaVersion != 3 || store.RequiresEquipmentHydration)
+                !ApplicationStashServiceBootstrapper.IsInstanceSchema(store.InventorySchemaVersion) || store.RequiresEquipmentHydration)
                 return StashTransferOutcome.RemoteFailed(null, "INVENTORY_MIGRATION_REQUIRED");
             if (store.PendingReservation != null)
                 return StashTransferOutcome.RemoteFailed(null, "RESERVATION_PENDING");
@@ -214,7 +214,7 @@ public sealed class StashTransferCoordinator
         _ => false
     };
 
-    private static bool SupportsSlots(int schema) => schema == 2 || schema == 3;
+    private static bool SupportsSlots(int schema) => ApplicationStashServiceBootstrapper.SupportsSlots(schema);
 
     private async Task<StashTransferOutcome> RunExclusiveAsync(Func<Task<StashTransferOutcome>> operation)
     {

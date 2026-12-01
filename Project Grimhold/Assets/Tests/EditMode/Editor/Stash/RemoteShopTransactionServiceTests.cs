@@ -482,7 +482,7 @@ public sealed class RemoteShopTransactionServiceTests
     public async Task UnsupportedSchema_LogsVersionWithoutCallingBackend(bool buyback)
     {
         UseSchema(1);
-        LogAssert.Expect(LogType.Warning, "[RemoteShopTransactionService] Unsupported inventory schema version 1; commerce requires schema 2 or 3.");
+        LogAssert.Expect(LogType.Warning, "[RemoteShopTransactionService] Unsupported inventory schema version 1; commerce requires schema 2, 3 or 4.");
         var result = buyback ? await _service.ExecuteBuybackAsync(Profile, Buyback()) :
             await _service.ExecuteTradeAsync(Profile, Ticket());
         Assert.That(result, Is.EqualTo(StashOperationResult.PersistenceFailed));
