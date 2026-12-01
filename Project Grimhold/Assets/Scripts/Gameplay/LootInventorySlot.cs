@@ -3,7 +3,7 @@ using Fusion;
 
 /// <summary>
 /// One physical Inventory slot. Zero quantity/key is empty, not catalog entry zero.
-/// Uses the existing 7-bit catalog and 5-bit Dungeon/participant encoding for Fusion.
+/// Uses the 8-bit catalog index and 5-bit Dungeon/participant encoding of <see cref="RaidLootOriginPackedBuffer"/> for Fusion.
 /// </summary>
 public struct LootInventorySlot : INetworkStruct, IEquatable<LootInventorySlot>
 {

@@ -29,11 +29,11 @@ namespace Tests.EditMode.Loot
         [TestCase(16)]
         public void Slot_PlayerOriginRoundTripsExactParticipant(int participant)
         {
-            Assert.That(Slot(127, 2, Player(participant)).Origin, Is.EqualTo(Player(participant)));
+            Assert.That(Slot(255, 2, Player(participant)).Origin, Is.EqualTo(Player(participant)));
         }
 
         [TestCase(-1, 1)]
-        [TestCase(128, 1)]
+        [TestCase(256, 1)]
         [TestCase(0, 0)]
         [TestCase(0, -1)]
         public void Slot_InvalidIndexOrAmount_IsRejected(int catalogIndex, int quantity)
@@ -189,7 +189,7 @@ namespace Tests.EditMode.Loot
         public void Receive_InvalidLootOrOrigin_Rejects()
         {
             Assert.That(LootInventoryRules.TryReceive(_slots, -1, RaidLootOrigin.Dungeon, 10, 0, 1), Is.EqualTo(LootTransferFailureReason.InvalidLoot));
-            Assert.That(LootInventoryRules.TryReceive(_slots, 128, RaidLootOrigin.Dungeon, 10, 0, 1), Is.EqualTo(LootTransferFailureReason.InvalidLoot));
+            Assert.That(LootInventoryRules.TryReceive(_slots, 256, RaidLootOrigin.Dungeon, 10, 0, 1), Is.EqualTo(LootTransferFailureReason.InvalidLoot));
             Assert.That(LootInventoryRules.TryReceive(_slots, 0, default, 10, 0, 1), Is.EqualTo(LootTransferFailureReason.InvalidLoot));
         }
 

@@ -135,6 +135,39 @@ namespace Tests.EditMode.Loot
             Assert.That(amountOutput, Is.Empty);
         }
 
+        [TestCase(141, true)]
+        [TestCase(256, true)]
+        [TestCase(257, false)]
+        public void CatalogSize_IsBoundedByTheEightBitRaidCatalogIndex(int definitionCount, bool accepted)
+        {
+            var definitions = new LootDefinition[definitionCount];
+            for (int index = 0; index < definitions.Length; index++)
+            {
+                definitions[index] = CreateDefinition($"item_{index:000}");
+            }
+
+            SetCatalog(definitions);
+            LootDefinition last = definitions[definitionCount - 1];
+
+            bool valid = LootContainerInitializationRules.TryBuild(
+                new[] { new LootContainerInitialEntry(last, 1) },
+                _catalog,
+                4,
+                NetworkLootContainer.MaxDistinctLootTypes,
+                out IReadOnlyList<KeyValuePair<int, int>> entries,
+                out string error);
+
+            Assert.That(valid, Is.EqualTo(accepted), error);
+            if (accepted)
+            {
+                Assert.That(entries, Has.Count.EqualTo(1));
+                Assert.That(entries[0].Key, Is.EqualTo(definitionCount - 1));
+                return;
+            }
+
+            Assert.That(entries, Is.Empty);
+        }
+
         [Test]
         public void InitialContentBeyondSlotCapacity_IsRejectedWithoutOutput()
         {

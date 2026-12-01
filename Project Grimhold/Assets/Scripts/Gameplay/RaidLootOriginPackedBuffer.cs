@@ -1,9 +1,11 @@
 using System;
 
-/// <summary>Bit packing for 7-bit catalog index, 5-bit stable origin slot and positive int amount.</summary>
+/// <summary>Bit packing for 8-bit catalog index, 5-bit stable origin slot and positive int amount.</summary>
 public static class RaidLootOriginPackedBuffer
 {
-    public const int MaximumCatalogEntries = 128;
+    public const int CatalogIndexBits = 8;
+    public const int OriginSlotBits = 5;
+    public const int MaximumCatalogEntries = 1 << CatalogIndexBits;
     public const int MaximumPlayerOrigins = RaidSessionRules.MaxParticipants;
     public const int OriginsPerLoot = MaximumPlayerOrigins + 1;
     /// <summary>
@@ -12,18 +14,18 @@ public static class RaidLootOriginPackedBuffer
     /// </summary>
     public const int MaximumStacks = LootInventoryRules.PhysicalSlotCount + 8;
     public const int MaximumBuckets = MaximumStacks * OriginsPerLoot;
-    public const int KeyBits = 12;
+    public const int KeyBits = CatalogIndexBits + OriginSlotBits;
     public const int AmountBits = 31;
     public const int BitsPerBucket = KeyBits + AmountBits;
     public const int WordCapacity = (MaximumBuckets * BitsPerBucket + 31) / 32;
 
     public static int PackKey(int catalogIndex, int originSlot) =>
-        (catalogIndex << 5) | originSlot;
+        (catalogIndex << OriginSlotBits) | originSlot;
 
     public static bool TryUnpackKey(int key, out int catalogIndex, out int originSlot)
     {
-        originSlot = key & 31;
-        catalogIndex = key >> 5;
+        originSlot = key & ((1 << OriginSlotBits) - 1);
+        catalogIndex = key >> OriginSlotBits;
         return catalogIndex >= 0 && catalogIndex < MaximumCatalogEntries &&
             originSlot >= 0 && originSlot <= MaximumPlayerOrigins;
     }

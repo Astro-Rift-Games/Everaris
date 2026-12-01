@@ -16,10 +16,15 @@ namespace Tests.EditMode.Loot
         // full corpse loot capacity (30 inventory + 8 equipped), adding 183 words to ContainerRaidLootOriginState.
         // TASK-330: enemy re-measured at 1490 = 1488 from enemy networked state added after the 1474 pin
         // + 2 words for the Encounter identity (EncounterIdValue, EncounterMemberKey).
-        [TestCase("Assets/Prefabs/NetworkPlayer.prefab", 1289, null, 2048)]
-        [TestCase("Assets/Prefabs/LootContainer.prefab", 820, 1413, 1413)]
-        [TestCase("Assets/Prefabs/Enemies/NetworkEnemy.prefab", 844, 1490, 1490)]
-        [TestCase("Assets/Prefabs/LootPickup.prefab", 6, 24, 192)]
+        // TASK-343 S7: the Raid catalog index widened from 7 to 8 bits, so every compact origin bucket grows from
+        // 43 to 44 bits (+20 words per packed origin state: 646 buckets). Measured on this branch before the change:
+        // player 1977, container 1416, enemy 1518, pickup 27; after: player 1997, container 1436, enemy 1538,
+        // pickup 27. The earlier pins (container 1413, enemy 1490, pickup 24, player < 1884) were already stale on
+        // the base: 62 commits since the last pin added networked state (elevation, traps, PvP) before this task.
+        [TestCase("Assets/Prefabs/NetworkPlayer.prefab", 1289, 1997, 2048)]
+        [TestCase("Assets/Prefabs/LootContainer.prefab", 820, 1436, 1436)]
+        [TestCase("Assets/Prefabs/Enemies/NetworkEnemy.prefab", 844, 1538, 1538)]
+        [TestCase("Assets/Prefabs/LootPickup.prefab", 6, 27, 192)]
         public void ProductivePrefab_UsesMeasuredCompactBudget(
             string prefabPath,
             int baselineWords,

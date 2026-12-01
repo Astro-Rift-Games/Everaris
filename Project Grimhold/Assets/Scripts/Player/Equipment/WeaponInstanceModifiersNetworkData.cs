@@ -3,13 +3,21 @@ using Fusion;
 
 /// <summary>
 /// One Fusion word per weapon unit. Scaling slots use attribute(3)+grade(3) bits each,
-/// socket count uses 2 bits and gem catalog indices plus one use 7 bits each (28 bits total).
-/// Zero is a plain, unscaled, socketless instance. Backend identity never enters this value.
+/// socket count uses 2 bits and gem catalog indices plus one use 8 bits each (30 bits total; bits 30-31 are
+/// reserved and must be zero). Zero is a plain, unscaled, socketless instance. Backend identity never enters this value.
+/// From the least significant bit: primary 0-5, secondary 6-11, socket count 12-13, first gem 14-21, second gem 22-29.
 /// </summary>
 public struct WeaponInstanceModifiersNetworkData : INetworkStruct, IEquatable<WeaponInstanceModifiersNetworkData>
 {
     private int _packedValue;
-    private const int UsedBits = 28;
+    private const int GemFieldBits = 8;
+    private const int GemFieldMask = (1 << GemFieldBits) - 1;
+    private const int FirstGemShift = 14;
+    private const int SecondGemShift = FirstGemShift + GemFieldBits;
+    private const int UsedBits = SecondGemShift + GemFieldBits;
+
+    /// <summary>Highest gem catalog index the 8-bit index-plus-one field can carry (255 encoded).</summary>
+    private const int MaximumGemCatalogIndex = GemFieldMask - 1;
     public int PackedValue => _packedValue;
     public bool IsEmpty => _packedValue == 0;
 
@@ -26,7 +34,7 @@ public struct WeaponInstanceModifiersNetworkData : INetworkStruct, IEquatable<We
             !TryEncodeGem(modifiers, 1, catalog, out int second, out error))
             return false;
         data._packedValue = EncodeScaling(modifiers.Primary) | (EncodeScaling(modifiers.Secondary) << 6) |
-            (modifiers.GemSocketCount << 12) | (first << 14) | (second << 21);
+            (modifiers.GemSocketCount << 12) | (first << FirstGemShift) | (second << SecondGemShift);
         return true;
     }
 
@@ -42,8 +50,8 @@ public struct WeaponInstanceModifiersNetworkData : INetworkStruct, IEquatable<We
         }
         if (!TryDecodeScaling(_packedValue & 63, out var primary, out error) ||
             !TryDecodeScaling((_packedValue >> 6) & 63, out var secondary, out error) ||
-            !TryDecodeGem((_packedValue >> 14) & 127, catalog, out var first, out error) ||
-            !TryDecodeGem((_packedValue >> 21) & 127, catalog, out var second, out error))
+            !TryDecodeGem((_packedValue >> FirstGemShift) & GemFieldMask, catalog, out var first, out error) ||
+            !TryDecodeGem((_packedValue >> SecondGemShift) & GemFieldMask, catalog, out var second, out error))
             return false;
         return WeaponInstanceModifiers.TryCreate(primary, secondary, naturalAttribute,
             (_packedValue >> 12) & 3, first, second, out modifiers, out error);
@@ -58,7 +66,7 @@ public struct WeaponInstanceModifiersNetworkData : INetworkStruct, IEquatable<We
         error = null;
         if (catalog != null && catalog.DefinitionCount < RaidLootOriginPackedBuffer.MaximumCatalogEntries)
             return true;
-        error = "Weapon modifier transport requires a loot catalog with fewer than 128 entries.";
+        error = "Weapon modifier transport requires a loot catalog with fewer than 256 entries.";
         return false;
     }
 
@@ -80,7 +88,7 @@ public struct WeaponInstanceModifiersNetworkData : INetworkStruct, IEquatable<We
         indexPlusOne = 0;
         error = null;
         if (!modifiers.TryGetGemSocket(socketIndex, out var socket) || !socket.IsOccupied) return true;
-        if (!catalog.TryGetIndex(socket.GemLootId, out int index) || index < 0 || index >= 127 ||
+        if (!catalog.TryGetIndex(socket.GemLootId, out int index) || index < 0 || index > MaximumGemCatalogIndex ||
             !catalog.TryGetByIndex(index, out LootDefinition gem) || gem.GemDefinition == null)
         {
             error = $"Installed gem '{socket.GemLootId}' is missing or outside the packed catalog range.";
