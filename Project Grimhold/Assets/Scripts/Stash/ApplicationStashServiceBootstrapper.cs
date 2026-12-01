@@ -13,6 +13,10 @@ public static class ApplicationStashServiceBootstrapper
 {
     private const string ContextName = "ApplicationStashContext";
 
+    /// <summary>First backend inventory schema whose gems are non-stackable instances with id and Origin (TASK-343).</summary>
+    public const int GemInstanceSchemaVersion = 4;
+    public const int MaxInventorySchemaVersion = GemInstanceSchemaVersion;
+
     private static ApplicationStashContext _context;
     private static LocalProfilePersistenceConfiguration _configuration;
     private static ProfileId _initializedProfileId;
@@ -377,7 +381,7 @@ public static class ApplicationStashServiceBootstrapper
             }
 
             int schema = data.inventorySchemaVersion == 0 ? 1 : data.inventorySchemaVersion;
-            if ((schema < 1 || schema > 3) ||
+            if ((schema < 1 || schema > MaxInventorySchemaVersion) ||
                 !TryNormalizeItems(data.stash, catalog, "stash", out stash, schema) ||
                 !TryNormalizeItems(data.loadout, catalog, "loadout", out loadout, schema) ||
                 (!string.IsNullOrEmpty(data.pendingReservation.reservationId) &&
@@ -385,10 +389,10 @@ public static class ApplicationStashServiceBootstrapper
             {
                 return false;
             }
-            if (!data.preparedEquipment.TryToLoadout(catalog, schema == 3, out equipment, out _) ||
+            if (!data.preparedEquipment.TryToLoadout(catalog, schema >= 3, out equipment, out _, schema >= GemInstanceSchemaVersion) ||
                 (!string.IsNullOrEmpty(data.pendingReservation.reservationId) &&
-                 !data.pendingReservation.preparedEquipment.TryToLoadout(catalog, schema == 3, out reservedEquipment, out _))) return false;
-            if (schema == 3 && !HaveUniqueInstanceIds(stash, loadout, reservationItems, equipment, reservedEquipment)) return false;
+                 !data.pendingReservation.preparedEquipment.TryToLoadout(catalog, schema >= 3, out reservedEquipment, out _, schema >= GemInstanceSchemaVersion))) return false;
+            if (schema >= 3 && !HaveUniqueInstanceIds(stash, loadout, reservationItems, equipment, reservedEquipment)) return false;
         }
 
         if (inventoryData.HasValue)
@@ -496,12 +500,20 @@ public static class ApplicationStashServiceBootstrapper
             if (string.IsNullOrWhiteSpace(item.lootId) || catalog == null || !catalog.TryGet(item.lootId, out var definition))
                 continue;
             EquipmentInstance instance = null;
-            if (inventorySchemaVersion == 3 &&
-                ((EquipmentInstance.IsEquipment(definition) != (item.instance != null)) ||
+            GemInstance gemInstance = default;
+            // Schema v4 (TASK-343): every gem is one unit with its own instance; v3 gems are plain stacks.
+            bool gem = definition.GemDefinition != null && inventorySchemaVersion >= GemInstanceSchemaVersion;
+            if (inventorySchemaVersion >= 3 &&
+                (((EquipmentInstance.IsEquipment(definition) || gem) != (item.instance != null)) ||
                  (item.instance != null && item.amount != 1))) return false;
             if (item.amount <= 0) continue;
-            if (item.instance != null && !item.instance.TryToInstance(definition, inventorySchemaVersion == 3, out instance, out _, catalog)) return false;
-            normalized.Add(new StashItem(definition.LootId, item.amount, slot, instance));
+            if (gem)
+            {
+                if (!item.instance.TryToGemInstance(definition, out gemInstance, out _)) return false;
+            }
+            else if (item.instance != null &&
+                !item.instance.TryToInstance(definition, inventorySchemaVersion >= 3, out instance, out _, catalog, inventorySchemaVersion >= GemInstanceSchemaVersion)) return false;
+            normalized.Add(new StashItem(definition.LootId, item.amount, slot, instance, null, null, gemInstance));
         }
         normalized.Sort((a, b) => a.Slot.CompareTo(b.Slot));
 
@@ -514,19 +526,27 @@ public static class ApplicationStashServiceBootstrapper
         System.Collections.Generic.IReadOnlyList<StashItem> reservation,
         PreparedEquipmentLoadout equipment, PreparedEquipmentLoadout reservedEquipment)
     {
+        // Equipment and gems share one id space (TASK-343), including gems installed in weapon sockets.
         var ids = new System.Collections.Generic.HashSet<string>(System.StringComparer.Ordinal);
         foreach (var list in new[] { stash, loadout, reservation })
         {
             if (list == null) continue;
             foreach (var item in list)
-                if (item.Instance != null && item.Instance.HasIdentity && !ids.Add(item.Instance.InstanceId)) return false;
+                if (!TryClaimInstanceIds(ids, item.Instance) || (item.GemInstance.IsPresent && !ids.Add(item.GemInstance.InstanceId))) return false;
         }
         foreach (var prepared in new[] { equipment, reservedEquipment })
             foreach (var slot in EquipmentSlotRules.AllSlots)
-            {
-                var instance = prepared.GetInstance(slot);
-                if (instance != null && instance.HasIdentity && !ids.Add(instance.InstanceId)) return false;
-            }
+                if (!TryClaimInstanceIds(ids, prepared.GetInstance(slot))) return false;
+        return true;
+    }
+
+    private static bool TryClaimInstanceIds(System.Collections.Generic.HashSet<string> ids, EquipmentInstance instance)
+    {
+        if (instance == null) return true;
+        if (instance.HasIdentity && !ids.Add(instance.InstanceId)) return false;
+        for (int socket = 0; socket < WeaponInstanceModifiers.MaxGemSocketCount; socket++)
+            if (instance.Modifiers.HasValue && instance.Modifiers.Value.TryGetGemSocket(socket, out var gem) &&
+                gem.Instance.IsPresent && !ids.Add(gem.Instance.InstanceId)) return false;
         return true;
     }
 

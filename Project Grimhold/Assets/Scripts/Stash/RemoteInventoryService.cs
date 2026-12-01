@@ -854,7 +854,7 @@ public class RemoteInventoryService : MonoBehaviour, IRemoteInventoryService, IS
             {
                 lootId = items[i].LootId.Value,
                 amount = items[i].Amount,
-                instance = EquipmentInstanceData.FromInstance(items[i].Instance)
+                instance = EquipmentInstanceData.FromItem(items[i])
             };
         }
         return result;

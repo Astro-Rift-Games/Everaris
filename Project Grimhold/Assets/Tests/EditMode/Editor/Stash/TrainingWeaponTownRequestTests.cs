@@ -144,7 +144,7 @@ public sealed class TrainingWeaponTownRequestTests
                 instance = new EquipmentInstanceData
                 {
                     instanceId = "555555555555555555555555",
-                    modifiers = new WeaponInstanceModifiersData { gemSocketCount = 1, gems = new string[] { null } }
+                    modifiers = new WeaponInstanceModifiersData { gemSocketCount = 1, gems = new WeaponGemData[] { null } }
                 }
             } }
         };

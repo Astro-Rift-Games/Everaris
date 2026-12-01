@@ -1944,7 +1944,7 @@ public sealed class LocalProfileStore : IMissionClaimService
         int index = FindSlotIndex(source, sourceSlot);
         if (index < 0 || source[index].LootId != id) return StashOperationResult.InvalidInventory;
         int actual = Math.Min(amount, source[index].Amount);
-        var incoming = new[] { new StashItem(id, actual, -1, source[index].Instance, source[index].ExpeditionId, source[index].Origin) };
+        var incoming = new[] { new StashItem(id, actual, -1, source[index].Instance, source[index].ExpeditionId, source[index].Origin, source[index].GemInstance) };
         int capacity = fromStash ? LocalProfileSnapshot.MaxLoadoutSlots : StashCapacity;
         if (ExceedsCapacity(destination, incoming, capacity)) return StashOperationResult.InventoryFull;
         if (!TryRemoveAt(source, sourceSlot, id, actual) || !TryMerge(destination, incoming, capacity))
@@ -1994,7 +1994,7 @@ public sealed class LocalProfileStore : IMissionClaimService
         StashItem source = items[index];
         // Use addressed removal, never the receive/merge rule: duplicate IDs stay separate.
         if (!TryRemoveAt(target, sourceSlot, lootId, amount)) return StashOperationResult.InvalidInventory;
-        target.Add(new StashItem(source.LootId, amount, destinationSlot, source.Instance, source.ExpeditionId, source.Origin));
+        target.Add(new StashItem(source.LootId, amount, destinationSlot, source.Instance, source.ExpeditionId, source.Origin, source.GemInstance));
         target.Sort((a, b) => a.Slot.CompareTo(b.Slot));
         next = candidate;
         return StashOperationResult.Success;
@@ -2574,7 +2574,7 @@ public sealed class LocalProfileStore : IMissionClaimService
             var item = items[i];
             string expId = string.IsNullOrEmpty(item.ExpeditionId) ? receipt.RaidId : item.ExpeditionId;
             string origin = string.IsNullOrEmpty(item.Origin) ? "Dungeon" : item.Origin;
-            expeditionItems.Add(new StashItem(item.LootId, item.Amount, item.Slot, item.Instance, expId, origin));
+            expeditionItems.Add(new StashItem(item.LootId, item.Amount, item.Slot, item.Instance, expId, origin, item.GemInstance));
         }
 
         if (!TryMerge(next.Loadout, expeditionItems, LocalProfileSnapshot.MaxLoadoutSlots))

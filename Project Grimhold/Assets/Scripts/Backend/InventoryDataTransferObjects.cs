@@ -98,7 +98,8 @@ namespace Grimhold.Backend
             return data;
         }
 
-        public bool TryToLoadout(LootDefinitionCatalog catalog, bool requireIdentity, out PreparedEquipmentLoadout loadout, out string error)
+        public bool TryToLoadout(LootDefinitionCatalog catalog, bool requireIdentity, out PreparedEquipmentLoadout loadout, out string error,
+            bool requireGemIdentity = false)
         {
             loadout = default;
             error = null;
@@ -110,7 +111,7 @@ namespace Grimhold.Backend
                 EquipmentInstance instance = null;
                 EquipmentInstanceData data = null;
                 instances?.TryGetValue(slot, out data);
-                if (data != null && !data.TryToInstance(definition, requireIdentity, out instance, out error, catalog)) return false;
+                if (data != null && !data.TryToInstance(definition, requireIdentity, out instance, out error, catalog, requireGemIdentity)) return false;
                 if (requireIdentity && instance == null) { error = "Prepared equipment requires an instance."; return false; }
                 loadout = loadout.With(slot, new LootId(id), instance);
             }

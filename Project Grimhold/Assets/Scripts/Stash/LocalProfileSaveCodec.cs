@@ -347,7 +347,9 @@ public static class LocalProfileSaveCodec
             InventorySchemaVersion = data.schemaVersion >= 10 ? data.inventorySchemaVersion : 1,
             RequiresEquipmentHydration = data.schemaVersion <= 10 || data.requiresEquipmentHydration
         };
-        if (candidate.InventorySchemaVersion < 1 || candidate.InventorySchemaVersion > 3)
+        // Gem instances (backend inventory schema 4) were introduced with local schema 16.
+        int maxInventorySchema = data.schemaVersion >= 16 ? ApplicationStashServiceBootstrapper.MaxInventorySchemaVersion : 3;
+        if (candidate.InventorySchemaVersion < 1 || candidate.InventorySchemaVersion > maxInventorySchema)
         {
             error = "Invalid backend inventory schema version.";
             return false;
@@ -482,8 +484,8 @@ public static class LocalProfileSaveCodec
         if (data.schemaVersion >= 11 && data.preparedEquipment.HasValue)
         {
             if (!data.preparedEquipment.Value.TryToLoadout(catalog,
-                candidate.InventorySchemaVersion == 3 && !candidate.RequiresEquipmentHydration && !hasPendingExtractionData,
-                out var prepared, out error)) return false;
+                candidate.InventorySchemaVersion >= 3 && !candidate.RequiresEquipmentHydration && !hasPendingExtractionData,
+                out var prepared, out error, HasGemIdentity(candidate) && !hasPendingExtractionData)) return false;
             candidate.PreparedEquipment = prepared;
         }
         if (data.schemaVersion < 3)
@@ -538,7 +540,8 @@ public static class LocalProfileSaveCodec
                 data.schemaVersion >= 4 ? data.pendingReservation.preparedWeaponSetBOffHand : null);
             if (data.schemaVersion >= 11 && data.pendingReservation.preparedEquipment.HasValue &&
                 !data.pendingReservation.preparedEquipment.Value.TryToLoadout(catalog,
-                    candidate.InventorySchemaVersion == 3 && !candidate.RequiresEquipmentHydration, out reservedEquipment, out error)) return false;
+                    candidate.InventorySchemaVersion >= 3 && !candidate.RequiresEquipmentHydration, out reservedEquipment, out error,
+                    HasGemIdentity(candidate))) return false;
             if (data.schemaVersion < 3)
             {
                 TryMigrateLegacyEquipmentOwnership(reservationItems, reservedEquipment);
@@ -696,15 +699,16 @@ public static class LocalProfileSaveCodec
             candidate.DailyRotation = decodedRotation;
         }
 
-        if (data.schemaVersion >= 11 && candidate.InventorySchemaVersion == 3 && !candidate.RequiresEquipmentHydration)
+        if (data.schemaVersion >= 11 && candidate.InventorySchemaVersion >= 3 && !candidate.RequiresEquipmentHydration)
         {
-            if (!ValidateInstanceItems(candidate.Stash, catalog) ||
+            bool gems = HasGemIdentity(candidate);
+            if (!ValidateInstanceItems(candidate.Stash, catalog, gems) ||
                 (candidate.PendingExtractionCommit == null &&
-                 (!ValidateInstanceItems(candidate.Loadout, catalog) ||
-                  !PreparedEquipmentData.FromLoadout(candidate.PreparedEquipment).TryToLoadout(catalog, true, out _, out _))) ||
+                 (!ValidateInstanceItems(candidate.Loadout, catalog, gems) ||
+                  !PreparedEquipmentData.FromLoadout(candidate.PreparedEquipment).TryToLoadout(catalog, true, out _, out _, gems))) ||
                 (candidate.PendingReservation != null &&
-                 (!ValidateInstanceItems(candidate.PendingReservation.Items, catalog) ||
-                  !PreparedEquipmentData.FromLoadout(candidate.PendingReservation.PreparedEquipment).TryToLoadout(catalog, true, out _, out _))) ||
+                 (!ValidateInstanceItems(candidate.PendingReservation.Items, catalog, gems) ||
+                  !PreparedEquipmentData.FromLoadout(candidate.PendingReservation.PreparedEquipment).TryToLoadout(catalog, true, out _, out _, gems))) ||
                 !ApplicationStashServiceBootstrapper.HaveUniqueInstanceIds(candidate.Stash, candidate.Loadout,
                     candidate.PendingReservation?.Items, candidate.PreparedEquipment, candidate.PendingReservation?.PreparedEquipment ?? default))
             { error = "Invalid or duplicate equipment instances."; return false; }
@@ -905,7 +909,7 @@ public static class LocalProfileSaveCodec
                 slot = items[i].Slot,
                 lootId = items[i].LootId.Value,
                 amount = items[i].Amount,
-                instance = EquipmentInstanceData.FromInstance(items[i].Instance),
+                instance = EquipmentInstanceData.FromItem(items[i]),
                 expeditionId = items[i].ExpeditionId ?? string.Empty,
                 origin = items[i].Origin ?? string.Empty
             };
@@ -1167,9 +1171,21 @@ public static class LocalProfileSaveCodec
                 return false;
             }
             EquipmentInstance instance = null;
+            GemInstance gemInstance = default;
             if (item.instance != null)
             {
-                if (catalog != null && catalog.TryGet(lootId.Value, out var definition))
+                LootDefinition definition = null;
+                bool knownDefinition = catalog != null && catalog.TryGet(lootId.Value, out definition);
+                if (knownDefinition ? definition.GemDefinition != null : item.instance.origin != null)
+                {
+                    // Gem instance block (local schema 16): identity and Origin are validated, never invented.
+                    if (item.amount != 1 || !item.instance.TryToGemInstance(definition, out gemInstance, out error))
+                    {
+                        error ??= $"{label} contains an invalid gem instance amount.";
+                        return false;
+                    }
+                }
+                else if (knownDefinition)
                 {
                     if (item.amount != 1 || !item.instance.TryToInstance(definition, false, out instance, out error, catalog))
                         return false;
@@ -1188,19 +1204,25 @@ public static class LocalProfileSaveCodec
                         out instance, out error)) return false;
                 }
             }
-            destination.Add(new StashItem(lootId, item.amount, aggregate ? -1 : slot, instance, item.expeditionId ?? string.Empty, item.origin ?? string.Empty));
+            destination.Add(new StashItem(lootId, item.amount, aggregate ? -1 : slot, instance, item.expeditionId ?? string.Empty, item.origin ?? string.Empty, gemInstance));
             index++;
         }
         return true;
     }
 
-    private static bool ValidateInstanceItems(IReadOnlyList<StashItem> items, LootDefinitionCatalog catalog)
+    /// <summary>Backend inventory schema 4 caches hold every gem as an identified unit; older ones keep gem stacks.</summary>
+    private static bool HasGemIdentity(LocalProfileSnapshot snapshot) =>
+        snapshot.InventorySchemaVersion >= ApplicationStashServiceBootstrapper.GemInstanceSchemaVersion && !snapshot.RequiresEquipmentHydration;
+
+    private static bool ValidateInstanceItems(IReadOnlyList<StashItem> items, LootDefinitionCatalog catalog, bool requireGemInstances)
     {
         foreach (var item in items)
         {
             if (catalog == null || !catalog.TryGet(item.LootId.Value, out var definition)) continue;
             if (EquipmentInstance.IsEquipment(definition) != (item.Instance != null)) return false;
             if (item.Instance != null && (item.Amount != 1 || !item.Instance.HasIdentity)) return false;
+            if (requireGemInstances && (definition.GemDefinition != null) != item.GemInstance.IsPresent) return false;
+            if (item.GemInstance.IsPresent && item.Amount != 1) return false;
         }
         return true;
     }

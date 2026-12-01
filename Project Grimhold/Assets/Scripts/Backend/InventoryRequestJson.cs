@@ -191,8 +191,9 @@ namespace Grimhold.Backend
             if (modifiers.secondary != null) json["secondary"] = ScalingJson(modifiers.secondary);
             json["gemSocketCount"] = modifiers.gemSocketCount;
             var gems = new JArray();
-            foreach (string gem in modifiers.gems ?? Array.Empty<string>())
-                gems.Add(string.IsNullOrEmpty(gem) ? JValue.CreateNull() : (JToken)gem);
+            // The Raid result boundary stays id-free (TASK-343 L3): sockets carry the gem LootId only.
+            foreach (WeaponGemData gem in modifiers.gems ?? Array.Empty<WeaponGemData>())
+                gems.Add(string.IsNullOrEmpty(gem?.lootId) ? JValue.CreateNull() : (JToken)gem.lootId);
             json["gems"] = gems;
             return json;
         }

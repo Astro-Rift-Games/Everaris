@@ -8,7 +8,7 @@ public static class ProfileInventoryRules
     public static bool CanMerge(StashItem a, StashItem b)
     {
         if (a.LootId != b.LootId) return false;
-        if (a.Instance != null || b.Instance != null) return false;
+        if (a.IsUniqueInstance || b.IsUniqueInstance) return false;
         if (!string.Equals(a.Origin, b.Origin, StringComparison.Ordinal)) return false;
         if (!string.Equals(a.ExpeditionId, b.ExpeditionId, StringComparison.Ordinal)) return false;
         return true;
@@ -24,7 +24,7 @@ public static class ProfileInventoryRules
         {
             if (!item.IsValid) return false;
             int index = -1;
-            if (item.Instance == null)
+            if (!item.IsUniqueInstance)
             {
                 for (int i = 0; i < next.Count; i++)
                 {
@@ -91,7 +91,7 @@ public static class ProfileInventoryRules
         if (slot < 0 || index < 0 || amount <= 0 || items[index].LootId != lootId || items[index].Amount < amount) return false;
         StashItem item = items[index];
         if (amount == item.Amount) items.RemoveAt(index);
-        else items[index] = new StashItem(lootId, item.Amount - amount, item.Slot, item.Instance, item.ExpeditionId, item.Origin);
+        else items[index] = new StashItem(lootId, item.Amount - amount, item.Slot, item.Instance, item.ExpeditionId, item.Origin, item.GemInstance);
         return true;
     }
 
@@ -148,7 +148,7 @@ public static class ProfileInventoryRules
         int count = 0;
         foreach (StashItem item in incoming)
         {
-            if (item.Instance != null)
+            if (item.IsUniqueInstance)
             {
                 count++;
                 availableSlots.Add(item);
@@ -186,7 +186,7 @@ public static class ProfileInventoryRules
         foreach (StashItem item in incoming)
         {
             int index = -1;
-            if (item.Instance == null)
+            if (!item.IsUniqueInstance)
             {
                 for (int i = 0; i < next.Count; i++)
                 {
@@ -230,7 +230,7 @@ public static class ProfileInventoryRules
             source.RemoveAt(from);
             target.Add(moving.AtSlot(toSlot));
         }
-        else if (target[to].LootId == guard && moving.Instance == null && target[to].Instance == null && CanMerge(target[to], moving))
+        else if (target[to].LootId == guard && !moving.IsUniqueInstance && !target[to].IsUniqueInstance && CanMerge(target[to], moving))
         {
             StashItem receiving = target[to];
             if (receiving.Amount > int.MaxValue - moving.Amount) return false;

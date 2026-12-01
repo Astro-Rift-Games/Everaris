@@ -67,6 +67,19 @@ public static class GemCatalogRules
         return EntriesById.TryGetValue(BuildId(type, size), out entry);
     }
 
+    /// <summary>Wire token of a type (<c>SWIFTNESS</c>, <c>PHYSICAL_PROTECTION</c>...), or null for an undefined type.</summary>
+    public static string GetTypeToken(GemType type) => GetFamily(type) == GemFamily.None ? null : TypeToken(type);
+
+    public static bool TryParseTypeToken(string token, out GemType type)
+    {
+        type = GemType.None;
+        if (string.IsNullOrEmpty(token)) return false;
+        foreach (GemType[] types in new[] { ConventionalTypes, ElementalTypes, SpecialTypes })
+            foreach (GemType candidate in types)
+                if (string.Equals(TypeToken(candidate), token, System.StringComparison.Ordinal)) { type = candidate; return true; }
+        return false;
+    }
+
     public static bool TryGetEntry(string id, out GemCatalogEntry entry)
     {
         entry = default;
