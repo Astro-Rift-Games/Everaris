@@ -66,6 +66,7 @@ public sealed class MinimapSceneSourceTests
     [Test]
     public void RepeatedSceneGenerationDoesNotRewriteSourceDesignOrCycleThroughTheGeneratedAsset()
     {
+        AssertCommittedLayoutsAreFresh();
         byte[] scene = File.ReadAllBytes(GameplayPath);
         byte[] prefab = File.ReadAllBytes(MinimapLayoutGenerator.SourcePrefabPath);
         Assert.That(MinimapLayoutGenerator.EnsureCurrentLayout(out string error), Is.True, error);
@@ -74,6 +75,24 @@ public sealed class MinimapSceneSourceTests
         Assert.That(File.ReadAllBytes(MinimapLayoutGenerator.LayoutAssetPath), Is.EqualTo(generated));
         Assert.That(File.ReadAllBytes(GameplayPath), Is.EqualTo(scene));
         Assert.That(File.ReadAllBytes(MinimapLayoutGenerator.SourcePrefabPath), Is.EqualTo(prefab));
+    }
+
+/// <summary>
+    /// Read-only guard: generation rewrites tracked layout assets whenever their hash is stale, so tests that
+    /// call it must first prove the committed layouts are fresh and fail instead of rewriting them.
+    /// </summary>
+    private static void AssertCommittedLayoutsAreFresh()
+    {
+        foreach (string scenePath in MinimapLayoutGenerator.FindMinimapScenes())
+        {
+            Assert.That(MinimapLayoutGenerator.TryBuildGeneratedData(scenePath, out MinimapLayoutGeneratedData data,
+                out string layoutPath, out string error), Is.True, error);
+            var layout = AssetDatabase.LoadAssetAtPath<MinimapLayout>(layoutPath);
+            Assert.That(layout, Is.Not.Null, layoutPath);
+            Assert.That(layout.SourceHash, Is.EqualTo(data.SourceHash),
+                $"{layoutPath} is stale. Regenerate it with Tools/Project Grimhold/Regenerate Dungeon Minimap Layout and commit it.");
+            Assert.That(layout.TryValidate(out error), Is.True, error);
+        }
     }
 
     private static GameObject FindDungeon(Scene scene)

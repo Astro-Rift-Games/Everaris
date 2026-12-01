@@ -130,11 +130,30 @@ public sealed class RaidSceneMinimapTests
     [Test]
     public void Generator_UnchangedScenesDoNotRewriteTheirLayouts()
     {
+        AssertCommittedLayoutsAreFresh();
         byte[] gameplay = File.ReadAllBytes(MinimapLayoutGenerator.LayoutAssetPath);
 
         Assert.That(MinimapLayoutGenerator.EnsureCurrentLayout(out string error), Is.True, error);
 
         Assert.That(File.ReadAllBytes(MinimapLayoutGenerator.LayoutAssetPath), Is.EqualTo(gameplay));
+    }
+
+/// <summary>
+    /// Read-only guard: generation rewrites tracked layout assets whenever their hash is stale, so tests that
+    /// call it must first prove the committed layouts are fresh and fail instead of rewriting them.
+    /// </summary>
+    private static void AssertCommittedLayoutsAreFresh()
+    {
+        foreach (string scenePath in MinimapLayoutGenerator.FindMinimapScenes())
+        {
+            Assert.That(MinimapLayoutGenerator.TryBuildGeneratedData(scenePath, out MinimapLayoutGeneratedData data,
+                out string layoutPath, out string error), Is.True, error);
+            var layout = AssetDatabase.LoadAssetAtPath<MinimapLayout>(layoutPath);
+            Assert.That(layout, Is.Not.Null, layoutPath);
+            Assert.That(layout.SourceHash, Is.EqualTo(data.SourceHash),
+                $"{layoutPath} is stale. Regenerate it with Tools/Project Grimhold/Regenerate Dungeon Minimap Layout and commit it.");
+            Assert.That(layout.TryValidate(out error), Is.True, error);
+        }
     }
 
     [Test]

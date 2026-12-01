@@ -227,6 +227,7 @@ public sealed class MinimapTileArtTests
     [Test]
     public void PrebuildRegenerationIsFreshAndAnUnchangedSecondPassDoesNotRewriteTheAsset()
     {
+        AssertCommittedLayoutsAreFresh();
         new MinimapLayoutBuildPreprocessor().OnPreprocessBuild(null);
         byte[] before = File.ReadAllBytes(MinimapLayoutGenerator.LayoutAssetPath);
         var generated = AssetDatabase.LoadAssetAtPath<MinimapLayout>(MinimapLayoutGenerator.LayoutAssetPath);
@@ -235,6 +236,24 @@ public sealed class MinimapTileArtTests
         new MinimapLayoutBuildPreprocessor().OnPreprocessBuild(null);
         Assert.That(File.ReadAllBytes(MinimapLayoutGenerator.LayoutAssetPath), Is.EqualTo(before));
         Assert.That(EditorUtility.IsDirty(generated), Is.False);
+    }
+
+/// <summary>
+    /// Read-only guard: generation rewrites tracked layout assets whenever their hash is stale, so tests that
+    /// call it must first prove the committed layouts are fresh and fail instead of rewriting them.
+    /// </summary>
+    private static void AssertCommittedLayoutsAreFresh()
+    {
+        foreach (string scenePath in MinimapLayoutGenerator.FindMinimapScenes())
+        {
+            Assert.That(MinimapLayoutGenerator.TryBuildGeneratedData(scenePath, out MinimapLayoutGeneratedData data,
+                out string layoutPath, out string error), Is.True, error);
+            var layout = AssetDatabase.LoadAssetAtPath<MinimapLayout>(layoutPath);
+            Assert.That(layout, Is.Not.Null, layoutPath);
+            Assert.That(layout.SourceHash, Is.EqualTo(data.SourceHash),
+                $"{layoutPath} is stale. Regenerate it with Tools/Project Grimhold/Regenerate Dungeon Minimap Layout and commit it.");
+            Assert.That(layout.TryValidate(out error), Is.True, error);
+        }
     }
 
     private Tilemap CreateMap(string name, int order)
