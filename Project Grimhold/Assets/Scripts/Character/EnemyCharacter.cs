@@ -80,6 +80,14 @@ public class EnemyCharacter : CharacterBase, IAbilityEnemyTarget
         return base.CalculateMitigatedDamage(request);
     }
 
+    protected override void OnDamageFullyMitigated(in DamageRequest request)
+    {
+        if (_specterController != null)
+        {
+            _specterController.OnHitFullyMitigated(request.DamageType, request.Amount);
+        }
+    }
+
     protected override void OnDamageApplied(in DamageRequest request, float amount)
     {
         base.OnDamageApplied(request, amount);

@@ -142,6 +142,10 @@ public abstract class CharacterBase : NetworkBehaviour, ICharacter, IDamageable,
         }
 
         float finalDamage = CalculateMitigatedDamage(request);
+        if (finalDamage <= 0f)
+        {
+            OnDamageFullyMitigated(request);
+        }
 
         if (TryApplyAlternateDamage(request, finalDamage, out DamageResult alternateResult))
         {
@@ -262,6 +266,12 @@ public abstract class CharacterBase : NetworkBehaviour, ICharacter, IDamageable,
     {
         return request.Amount;
     }
+
+    /// <summary>
+    /// State Authority notification that an accepted hit was mitigated to no damage (for example a physical hit
+    /// through the incorporeal Specter). Called before damage resolution continues; it must not change the result.
+    /// </summary>
+    protected virtual void OnDamageFullyMitigated(in DamageRequest request) { }
 
     /// <summary>Authoritative gameplay hook, invoked only after positive damage was committed.</summary>
     protected virtual void OnDamageApplied(float amount) { }

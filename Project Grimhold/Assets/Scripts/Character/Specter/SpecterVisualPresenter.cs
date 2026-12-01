@@ -4,10 +4,11 @@ using Fusion;
 namespace ProjectGrimhold.Gameplay.Enemies.Specter
 {
     /// <summary>
-    /// Visual and client-side presentation for the Catacombs Specter (MVP US-78 / TASK-285).
-    /// Dynamically modulates sprite transparency for alternating incorporeity
-    /// and renders the static 1.5m ground telegraph circle during attack channeling,
+    /// Visual and client-side presentation for the Catacombs Specter (MVP US-78 / TASK-285, TASK-361).
+    /// Plays the animation of the replicated state in the replicated facing (art ART-30 to ART-32), hides the body
+    /// while Desvanecido, and renders the static 1.5m ground telegraph circle during attack channeling,
     /// progressively intensifying visual warning without altering its 1.5m radius.
+    /// It never writes the renderer color, so hit reactions (HitFlash) own it.
     /// </summary>
     [DisallowMultipleComponent]
     [RequireComponent(typeof(SpecterAIController))]
@@ -15,10 +16,9 @@ namespace ProjectGrimhold.Gameplay.Enemies.Specter
     {
         [Header("Visual Config")]
         [SerializeField] private SpriteRenderer _spriteRenderer;
-        [SerializeField, Range(0.1f, 1f)] private float _incorporealAlpha = 0.5f;
-        [SerializeField, Range(0.1f, 1f)] private float _manifestedAlpha = 1.0f;
-        [SerializeField] private Color _incorporealTint = new(0.7f, 0.85f, 1.0f, 0.5f);
-        [SerializeField] private Color _manifestedTint = new(1.0f, 0.9f, 0.9f, 1.0f);
+        [SerializeField] private Animator _animator;
+        [Tooltip("Overlay that plays the spectral dispersal when the incorporeal body absorbs a physical hit (ART-32).")]
+        [SerializeField] private Animator _scatterAnimator;
 
         [Header("Telegraph Config")]
         [SerializeField] private LineRenderer _telegraphLine;
@@ -29,7 +29,8 @@ namespace ProjectGrimhold.Gameplay.Enemies.Specter
         [Header("Dependencies")]
         [SerializeField] private SpecterAIController _controller;
 
-        private Color _originalColor = Color.white;
+        private readonly SpecterAnimationSelector _animationSelector = new();
+        private readonly SpecterScatterObserver _scatterObserver = new();
 
         /// <summary>Arrows only stay embedded in the manifested body; read from replicated state on every peer.</summary>
         public bool HoldsStuckProjectiles =>
@@ -46,56 +47,62 @@ namespace ProjectGrimhold.Gameplay.Enemies.Specter
         {
             CacheDependencies();
             EnsureTelegraphLine();
+            // Fresh spawn and Host Migration restore both start from the replicated state, never a cached clip.
+            _animationSelector.Reset();
+            _scatterObserver.Reset();
+            if (_spriteRenderer == null || _animator == null)
+            {
+                Debug.LogError($"{nameof(SpecterVisualPresenter)}: the Specter body needs a SpriteRenderer and an Animator; its animations will not play.", this);
+            }
+
+            if (_scatterAnimator == null)
+            {
+                Debug.LogError($"{nameof(SpecterVisualPresenter)}: no scatter overlay Animator; absorbed physical hits will show no dispersal.", this);
+            }
         }
 
         public override void Render()
         {
-            if (_controller == null || _spriteRenderer == null) return;
+            if (_controller == null) return;
 
-            UpdateSpritePresentation(_controller.CurrentState);
+            if (_spriteRenderer != null && _animator != null)
+            {
+                UpdateBodyPresentation(_controller.CurrentState, _controller.FacingDirection);
+            }
+
+            if (_scatterAnimator != null)
+            {
+                UpdateScatterPresentation();
+            }
+
             UpdateTelegraphPresentation(_controller.CurrentState, _controller.AttackTargetPosition);
         }
 
-        private void UpdateSpritePresentation(SpecterStateType state)
+        private void UpdateScatterPresentation()
         {
-            switch (state)
+            bool isReadable = Object != null && Object.IsValid;
+            if (_scatterObserver.Observe(isReadable, isReadable ? _controller.AbsorbedPhysicalHitCount : 0))
             {
-                case SpecterStateType.Reposo:
-                case SpecterStateType.Persecucion:
-                    _spriteRenderer.enabled = true;
-                    _spriteRenderer.color = _incorporealTint;
-                    break;
-
-                case SpecterStateType.Canalizacion:
-                case SpecterStateType.Detonacion:
-                case SpecterStateType.Recuperacion:
-                    _spriteRenderer.enabled = true;
-                    _spriteRenderer.color = _manifestedTint;
-                    break;
-
-                case SpecterStateType.Desvanecimiento:
-                    _spriteRenderer.enabled = true;
-                    float fadeOutProgress = GetStateProgress();
-                    float alphaOut = Mathf.Lerp(_incorporealAlpha, 0f, fadeOutProgress);
-                    _spriteRenderer.color = new Color(_incorporealTint.r, _incorporealTint.g, _incorporealTint.b, alphaOut);
-                    break;
-
-                case SpecterStateType.Desvanecido:
-                    _spriteRenderer.enabled = false;
-                    break;
-
-                case SpecterStateType.Reaparicion:
-                    _spriteRenderer.enabled = true;
-                    float fadeInProgress = GetStateProgress();
-                    float alphaIn = Mathf.Lerp(0f, _incorporealAlpha, fadeInProgress);
-                    _spriteRenderer.color = new Color(_incorporealTint.r, _incorporealTint.g, _incorporealTint.b, alphaIn);
-                    break;
-
-                case SpecterStateType.Muerte:
-                    _spriteRenderer.enabled = true;
-                    _spriteRenderer.color = new Color(0.5f, 0.5f, 0.5f, 0.6f);
-                    break;
+                _scatterAnimator.Play(SpecterScatterObserver.ScatterStateName, 0, 0f);
             }
+        }
+
+        private void UpdateBodyPresentation(SpecterStateType state, Vector2 facing)
+        {
+            if (!_animationSelector.TryGetChange(state, facing, GetStateProgress(), out SpecterAnimationCommand command)) return;
+
+            _spriteRenderer.enabled = command.Visible;
+            if (!command.Visible) return;
+
+            if (command.RestartFromBeginning)
+            {
+                _animator.Play(command.StateName, 0, command.EntryNormalizedTime);
+                return;
+            }
+
+            // Same animation, new direction: keep the playback phase so the turn shows no jump.
+            AnimatorStateInfo current = _animator.GetCurrentAnimatorStateInfo(0);
+            _animator.Play(command.StateName, 0, current.normalizedTime - Mathf.Floor(current.normalizedTime));
         }
 
         private void UpdateTelegraphPresentation(SpecterStateType state, Vector2 center)
@@ -218,7 +225,7 @@ namespace ProjectGrimhold.Gameplay.Enemies.Specter
         {
             if (_controller == null) _controller = GetComponent<SpecterAIController>();
             if (_spriteRenderer == null) _spriteRenderer = GetComponentInChildren<SpriteRenderer>();
-            if (_spriteRenderer != null) _originalColor = _spriteRenderer.color;
+            if (_animator == null && _spriteRenderer != null) _animator = _spriteRenderer.GetComponent<Animator>();
         }
 
 #if UNITY_EDITOR

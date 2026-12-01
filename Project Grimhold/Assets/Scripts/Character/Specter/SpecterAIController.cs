@@ -50,6 +50,8 @@ namespace ProjectGrimhold.Gameplay.Enemies.Specter
         [Networked] public Vector2 AttackTargetPosition { get; set; }
         [Networked] public Vector2 FacingDirection { get; set; }
         [Networked] public Vector2 HomeAreaPosition { get; set; }
+        /// <summary>Physical hits the incorporeal body absorbed; presentation shows one dispersal per increase (ART-32).</summary>
+        [Networked] public int AbsorbedPhysicalHitCount { get; private set; }
 
         // Host-only runtime tracking
         public EntityId CurrentTargetId { get; private set; }
@@ -202,6 +204,15 @@ namespace ProjectGrimhold.Gameplay.Enemies.Specter
                     SetCollidersActive(false);
                     break;
             }
+        }
+
+        /// <summary>State Authority: records a hit that resolved to no damage when the incorporeal body absorbed it.</summary>
+        public void OnHitFullyMitigated(DamageType damageType, float requestedAmount)
+        {
+            if (!HasStateAuthority) return;
+            if (!SpecterRules.AbsorbsPhysicalHit(CurrentState, damageType, requestedAmount)) return;
+
+            AbsorbedPhysicalHitCount++;
         }
 
         public void OnDamageReceived(EntityId attackerId, float damage, DamageType damageType, bool isFatal)

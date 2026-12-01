@@ -11,6 +11,8 @@ public sealed class SpecterStateSimulationDriver : SimulationBehaviour
 {
     public SpecterAIController Target { get; set; }
     public Vector2 AttackTargetPosition { get; set; }
+    /// <summary>Optional replicated facing applied with the next requested state.</summary>
+    public Vector2? Facing { get; set; }
     public bool IsRequested { get; private set; }
 
     private SpecterStateType _requested;
@@ -27,6 +29,7 @@ public sealed class SpecterStateSimulationDriver : SimulationBehaviour
 
         IsRequested = false;
         Target.AttackTargetPosition = AttackTargetPosition;
+        if (Facing.HasValue) Target.FacingDirection = Facing.Value;
         Target.TransitionTo(_requested);
     }
 }

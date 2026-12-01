@@ -111,6 +111,16 @@ namespace ProjectGrimhold.Gameplay.Enemies.Specter
             state != SpecterStateType.Muerte;
 
         /// <summary>
+        /// A physical hit that passes through the incorporeal body without damage: the case that shows the spectral
+        /// dispersal (Espectro doc section 2, ART-32). Fades and death take no hit at all, so they never scatter.
+        /// </summary>
+        public static bool AbsorbsPhysicalHit(SpecterStateType state, DamageType damageType, float amount) =>
+            amount > 0f &&
+            damageType == DamageType.Physical &&
+            CanReceiveDamage(state) &&
+            !CanReceivePhysicalDamage(state);
+
+        /// <summary>
         /// Calcula el daño mitigado por las reglas de incorporeidad del espectro (§3, TASK-285).
         /// Inmunidad estricta al componente físico en estados incorpóreos; daño mágico efectivo en estados visibles.
         /// Inmunidad total tanto a físico como a mágico durante Desvanecimiento, Desvanecido o Muerte.

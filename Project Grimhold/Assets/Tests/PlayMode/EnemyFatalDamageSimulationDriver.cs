@@ -12,6 +12,7 @@ public sealed class EnemyFatalDamageSimulationDriver : SimulationBehaviour
     public DamageResolver Resolver { get; set; }
     public EntityId AttackerId { get; set; } = new EntityId(int.MaxValue);
     public float DamageAmount { get; set; } = 1000f;
+    public DamageType DamageType { get; set; } = DamageType.TrueDamage;
     public bool IsRequested { get; set; }
     public DamageResult LastResult { get; private set; }
 
@@ -27,7 +28,7 @@ public sealed class EnemyFatalDamageSimulationDriver : SimulationBehaviour
             AttackerId,
             Target.Id,
             DamageAmount,
-            DamageType.TrueDamage,
+            DamageType,
             Vector2.down,
             Target.transform.position,
             Runner.Tick);

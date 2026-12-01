@@ -23,6 +23,7 @@ namespace ProjectGrimhold.Editor
         private const string SystemsPath = "Assets/Prefabs/Systems.prefab";
         private const string LootTablePath = "Assets/Scriptable Objects/Loot/Tables/SpecterLootContainerContentTable.asset";
         private const string TelegraphMaterialPath = "Assets/Art/Materials/SpecterTelegraphLine.mat";
+        private const string UnlitSpriteMaterialPath = "Packages/com.unity.render-pipelines.universal/Runtime/Materials/Sprite-Unlit-Default.mat";
 
         [MenuItem("Grimhold/Author Specter Prefab Variant")]
         public static void CreateOrUpdateSpecterPrefab()
@@ -143,10 +144,6 @@ namespace ProjectGrimhold.Editor
                 if (bodyTrans != null)
                 {
                     sr = bodyTrans.GetComponent<SpriteRenderer>();
-                    if (sr != null)
-                    {
-                        sr.color = new Color(0.7f, 0.85f, 1.0f, 0.5f);
-                    }
 
                     // Disable standard combat presenters and animators that conflict with Specter
                     var combatPresenter = bodyTrans.GetComponent<EnemyCombatPresenter>();
@@ -154,9 +151,6 @@ namespace ProjectGrimhold.Editor
 
                     var animView = bodyTrans.GetComponent<EnemyAnimatorView>();
                     if (animView != null) animView.enabled = false;
-
-                    var animator = bodyTrans.GetComponent<Animator>();
-                    if (animator != null) animator.enabled = false;
 
                     var audioListener = bodyTrans.GetComponent<EnemyAnimationAudioListener>();
                     if (audioListener != null) audioListener.enabled = false;
@@ -204,13 +198,10 @@ namespace ProjectGrimhold.Editor
                 presenterSerialized.FindProperty("_controller").objectReferenceValue = specterAi;
                 presenterSerialized.FindProperty("_spriteRenderer").objectReferenceValue = sr;
                 presenterSerialized.FindProperty("_telegraphLine").objectReferenceValue = line;
-                presenterSerialized.FindProperty("_incorporealAlpha").floatValue = 0.5f;
-                presenterSerialized.FindProperty("_manifestedAlpha").floatValue = 1.0f;
-                presenterSerialized.FindProperty("_incorporealTint").colorValue = new Color(0.7f, 0.85f, 1.0f, 0.5f);
-                presenterSerialized.FindProperty("_manifestedTint").colorValue = new Color(1.0f, 0.9f, 0.9f, 1.0f);
                 presenterSerialized.FindProperty("_telegraphColor").colorValue = new Color(0.9f, 0.2f, 0.2f, 0.6f);
                 presenterSerialized.FindProperty("_detonationColor").colorValue = new Color(1.0f, 0.8f, 0.2f, 0.9f);
                 presenterSerialized.ApplyModifiedPropertiesWithoutUndo();
+                ApplyAnimatedBody(root);
 
                 // 5. Ensure EntityVisibilityPresenter tracks Specter
                 var visibilityPresenter = root.GetComponent<EntityVisibilityPresenter>();
@@ -253,6 +244,105 @@ namespace ProjectGrimhold.Editor
 
             // 7. Wire into Systems Prefab table if needed
             EnsurePrefabInSystemsTable();
+        }
+
+        /// <summary>
+        /// Updates only the Body of the existing Specter variant to the Wraith animations (TASK-361), keeping every
+        /// other override. Run after "Tools/Animations/Generate Specter Animations".
+        /// </summary>
+        [MenuItem("Grimhold/Apply Specter Animated Body")]
+        public static void ApplyAnimatedBodyToPrefab()
+        {
+            using var scope = new PrefabUtility.EditPrefabContentsScope(PrefabPath);
+            ApplyAnimatedBody(scope.prefabContentsRoot);
+        }
+
+        /// <summary>
+        /// The Wraith animations carry the incorporeal/manifested reading, so the body is untinted and its Animator,
+        /// driven by <see cref="SpecterVisualPresenter"/> from replicated state, plays the Specter controller.
+        /// </summary>
+        private static void ApplyAnimatedBody(GameObject root)
+        {
+            Transform body = root.transform.Find("Body");
+            if (body == null || !body.TryGetComponent(out SpriteRenderer sprite) || !body.TryGetComponent(out Animator animator))
+                throw new InvalidOperationException("[AuthorSpecterPrefab] The Specter variant needs a Body with SpriteRenderer and Animator.");
+
+            var controller = AssetDatabase.LoadAssetAtPath<RuntimeAnimatorController>(SpecterAnimationAssetGenerator.ControllerPath);
+            Sprite idleSouth = AssetDatabase.LoadAllAssetsAtPath($"{SpecterAnimationAssetGenerator.ArtRoot}/Idle/Wraith-Idle-S-Sheet.png")
+                .OfType<Sprite>()
+                .FirstOrDefault(candidate => candidate.name == "Wraith-Idle-S-Sheet_0");
+            if (controller == null || idleSouth == null)
+                throw new InvalidOperationException("[AuthorSpecterPrefab] Generate the Specter animations first.");
+
+            // Owner decision (2026-12-01): the dark, translucent Wraith art is self-lit like a spirit, so it reads in the
+            // dungeon gloom like the other enemies. Fog of War still hides it; HitFlash still swaps its material.
+            var unlit = AssetDatabase.LoadAssetAtPath<Material>(UnlitSpriteMaterialPath);
+            if (unlit == null)
+                throw new InvalidOperationException($"[AuthorSpecterPrefab] Missing {UnlitSpriteMaterialPath}.");
+
+            sprite.sharedMaterial = unlit;
+            sprite.color = Color.white;
+            sprite.sprite = idleSouth;
+            animator.runtimeAnimatorController = controller;
+            animator.enabled = true;
+
+            Animator scatter = EnsureScatterOverlay(root, sprite);
+
+            var presenter = new SerializedObject(root.GetComponent<SpecterVisualPresenter>());
+            presenter.FindProperty("_spriteRenderer").objectReferenceValue = sprite;
+            presenter.FindProperty("_animator").objectReferenceValue = animator;
+            presenter.FindProperty("_scatterAnimator").objectReferenceValue = scatter;
+            presenter.ApplyModifiedPropertiesWithoutUndo();
+        }
+
+        /// <summary>
+        /// ART-32 dispersal overlay: drawn just above the body, hidden by Fog of War with it, and left out of the
+        /// body's hit flash list so an absorbed hit never reads as damage.
+        /// </summary>
+        private static Animator EnsureScatterOverlay(GameObject root, SpriteRenderer body)
+        {
+            var controller = AssetDatabase.LoadAssetAtPath<RuntimeAnimatorController>(SpecterAnimationAssetGenerator.ScatterControllerPath);
+            if (controller == null)
+                throw new InvalidOperationException("[AuthorSpecterPrefab] Generate the Specter animations first.");
+
+            Transform overlay = root.transform.Find("ScatterOverlay");
+            if (overlay == null)
+            {
+                overlay = new GameObject("ScatterOverlay").transform;
+                overlay.SetParent(root.transform, false);
+            }
+
+            overlay.localPosition = body.transform.localPosition;
+            if (!overlay.TryGetComponent(out SpriteRenderer renderer)) renderer = overlay.gameObject.AddComponent<SpriteRenderer>();
+            renderer.sprite = null;
+            renderer.color = Color.white;
+            renderer.sharedMaterial = body.sharedMaterial;
+            renderer.sortingLayerID = body.sortingLayerID;
+            renderer.sortingOrder = body.sortingOrder + 1;
+
+            if (!overlay.TryGetComponent(out Animator animator)) animator = overlay.gameObject.AddComponent<Animator>();
+            animator.runtimeAnimatorController = controller;
+
+            var visibility = root.GetComponent<EntityVisibilityPresenter>();
+            if (visibility != null)
+            {
+                var serialized = new SerializedObject(visibility);
+                SerializedProperty renderers = serialized.FindProperty("_renderers");
+                bool listed = false;
+                for (int index = 0; index < renderers.arraySize; index++)
+                {
+                    listed |= renderers.GetArrayElementAtIndex(index).objectReferenceValue == renderer;
+                }
+
+                if (!listed)
+                {
+                    renderers.InsertArrayElementAtIndex(renderers.arraySize);
+                    renderers.GetArrayElementAtIndex(renderers.arraySize - 1).objectReferenceValue = renderer;
+                    serialized.ApplyModifiedPropertiesWithoutUndo();
+                }
+            }
+
+            return animator;
         }
 
         private static void EnsurePrefabInSystemsTable()
