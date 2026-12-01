@@ -63,7 +63,7 @@ public sealed class TownGemInstallSession : IDisposable
         if (!IsSelecting || _store.RemoteRevision != _revision || !IsWeapon(list, slot, out var weapon)) return false;
         StashItem gem = Read(_gemList, _gemSlot);
         return Resolve(gem.LootId, out var definition) && weapon.Instance.Modifiers.GetValueOrDefault()
-            .TryInstallGem(definition, out _, out _);
+            .TryInstallGem(definition, gem.GemInstance, out _, out _);
     }
 
     public bool Choose(InventoryList list, int slot)
@@ -74,14 +74,14 @@ public sealed class TownGemInstallSession : IDisposable
         if (!IsWeapon(list, slot, out var weapon)) return false;
         var gem = Read(_gemList, _gemSlot);
         Resolve(gem.LootId, out var gemDefinition);
-        if (!weapon.Instance.Modifiers.GetValueOrDefault().TryInstallGem(gemDefinition, out _, out var failure))
+        if (!weapon.Instance.Modifiers.GetValueOrDefault().TryInstallGem(gemDefinition, gem.GemInstance, out _, out var failure))
             return Reject(failure == WeaponGemInstallFailure.NotAGem ? "GEM_NOT_AVAILABLE" : "GEM_NO_EMPTY_SOCKET");
         Resolve(weapon.LootId, out var weaponDefinition);
         Request = new InstallGemRequest
         {
             transactionId = Guid.NewGuid().ToString("N"), weaponList = list, weaponSlot = slot,
             instanceId = weapon.Instance.InstanceId, gemList = _gemList, gemSlot = _gemSlot,
-            gemLootId = gem.LootId.Value, expectedRevision = _revision
+            gemLootId = gem.LootId.Value, gemInstanceId = gem.GemInstance.InstanceId, expectedRevision = _revision
         };
         Confirmation = $"¿Incrustar {gemDefinition.DisplayName} en {weaponDefinition.DisplayName}? Es permanente.";
         IsSelecting = false;
@@ -134,7 +134,7 @@ public sealed class TownGemInstallSession : IDisposable
 
     private bool Available()
     {
-        if (!_store.IsAvailable || _store.InventorySchemaVersion != 3 || _store.RequiresEquipmentHydration)
+        if (!_store.IsAvailable || !ApplicationStashServiceBootstrapper.IsInstanceSchema(_store.InventorySchemaVersion) || _store.RequiresEquipmentHydration)
             return Reject("INVENTORY_MIGRATION_REQUIRED");
         return _store.PendingReservation == null || Reject("RESERVATION_PENDING");
     }
@@ -181,6 +181,7 @@ public sealed class TownGemInstallSession : IDisposable
     {
         "INSTANCE_MISMATCH" => "El arma ya no está disponible",
         "GEM_NOT_AVAILABLE" => "La gema ya no está disponible",
+        "GEM_NOT_SOCKETABLE" => "Esta gema no se puede incrustar",
         "GEM_NO_SOCKETS" or "GEM_NO_EMPTY_SOCKET" => "Esta arma no tiene ranuras libres",
         "REVISION_CONFLICT" => "El inventario cambió. Vuelve a intentarlo",
         "RESERVATION_PENDING" => "No se puede modificar el inventario mientras hay una reserva de Raid pendiente",

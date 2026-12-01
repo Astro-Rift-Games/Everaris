@@ -179,6 +179,7 @@ namespace Tests.EditMode.Presentation
         [TestCase("GEM_NOT_AVAILABLE", "La gema ya no está disponible")]
         [TestCase("GEM_NO_SOCKETS", "Esta arma no tiene ranuras libres")]
         [TestCase("GEM_NO_EMPTY_SOCKET", "Esta arma no tiene ranuras libres")]
+        [TestCase("GEM_NOT_SOCKETABLE", "Esta gema no se puede incrustar")]
         [TestCase("REVISION_CONFLICT", "El inventario cambió. Vuelve a intentarlo")]
         [TestCase("RESERVATION_PENDING", "No se puede modificar el inventario mientras hay una reserva de Raid pendiente")]
         [TestCase("INVENTORY_MIGRATION_REQUIRED", "El inventario debe sincronizarse antes de incrustar gemas")]
@@ -235,7 +236,7 @@ namespace Tests.EditMode.Presentation
         }
 
         [TestCase("INSTANCE_MISMATCH")] [TestCase("GEM_NOT_AVAILABLE")]
-        [TestCase("GEM_NO_SOCKETS")] [TestCase("GEM_NO_EMPTY_SOCKET")]
+        [TestCase("GEM_NO_SOCKETS")] [TestCase("GEM_NO_EMPTY_SOCKET")] [TestCase("GEM_NOT_SOCKETABLE")]
         [TestCase("REVISION_CONFLICT")] [TestCase("RESERVATION_PENDING")]
         [TestCase("INVENTORY_MIGRATION_REQUIRED")]
         public async Task Confirm_RejectionHasNoLocalEffectAndReleasesPending(string code)

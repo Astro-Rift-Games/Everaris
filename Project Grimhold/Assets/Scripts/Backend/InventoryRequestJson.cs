@@ -45,13 +45,19 @@ namespace Grimhold.Backend
                         ? PreparedEquipmentJsonConverter.Name(upgrade.equipmentSlot) : (JToken)upgrade.loadoutSlot
                 }.ToString(Formatting.None);
             if (body is InstallGemRequest install)
-                return new JObject
+            {
+                var json = new JObject
                 {
                     ["transactionId"] = install.transactionId, ["weaponList"] = ListName(install.weaponList),
                     ["weaponSlot"] = install.weaponSlot, ["instanceId"] = install.instanceId,
                     ["gemList"] = ListName(install.gemList), ["gemSlot"] = install.gemSlot,
-                    ["gemLootId"] = install.gemLootId, ["expectedRevision"] = install.expectedRevision
-                }.ToString(Formatting.None);
+                    ["gemLootId"] = install.gemLootId
+                };
+                // Schema 4 names the exact gem unit; a schema 3 request has none and keeps its previous shape.
+                if (!string.IsNullOrEmpty(install.gemInstanceId)) json["gemInstanceId"] = install.gemInstanceId;
+                json["expectedRevision"] = install.expectedRevision;
+                return json.ToString(Formatting.None);
+            }
             if (body is UpdatePreparedEquipmentRequest equipment && equipment.instanceEquipment.HasValue)
             {
                 var json = new JObject();

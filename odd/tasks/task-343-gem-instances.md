@@ -47,7 +47,7 @@ User decision L2 (FIX-157 pending): configurable mapping table in backend config
 | T4 | S2, S3, S5 | Backend worker: schema v4 gem instances (validators, receiveItem, shop, install by instance, sale, reservation/extraction origin) | done | 0dfa6b4b1 |
 | T5 | S4, S5 | Backend worker: v3 → v4 migration script + configurable mapping (risk item 1, own commit) | done | b3a72cdbd |
 | T6a | S2, S3, S5 | Unity worker: v4 DTOs, hydration, request JSON and local save codec for gem instances and socket instances | done | 093384d1b |
-| T6b | S2, S5 | Unity worker: v4 Town protocol — header 4, widen schema gates (3 → 3|4) in LocalProfileStore, RemoteInventoryService, RemoteShopTransactionService, StashTransferCoordinator, TownUpgradeSession; result builders keep the snapshot schema; gem-instance-aware local remove/shop/sale | pending | — |
+| T6b | S2, S5 | Unity worker: v4 Town protocol — header 4, widen schema gates (3 → 3|4) in LocalProfileStore, RemoteInventoryService, RemoteShopTransactionService, StashTransferCoordinator, TownUpgradeSession; result builders keep the snapshot schema; gem-instance-aware local remove/shop/sale | done | d48ef7e2e |
 | T6c | S3 | Unity worker: install gem by instance (TryInstallGem overload with GemInstance, InstallGemRequest.gemInstanceId, TownGemInstallSession gate, GEM_NOT_SOCKETABLE message) + Raid admission/extraction round-trip check on v4 | pending | — |
 | T7 | S6 | Docs worker: ItemInstanceArchitecture.md gem contract + contradicted docs | done (RaidInventoryUI L271 schema wording and §8 list finish with T6c) | ac4d624c1 |
 | T8 | S1-S8 | Independent verification (gentle-ai-verify) + pre-change save load check | pending | — |

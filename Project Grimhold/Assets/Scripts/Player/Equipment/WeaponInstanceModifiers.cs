@@ -91,6 +91,17 @@ public struct WeaponInstanceModifiers
     public bool TryInstallGem(
         LootDefinition gem,
         out WeaponInstanceModifiers installed,
+        out WeaponGemInstallFailure failure) =>
+        TryInstallGem(gem, default, out installed, out failure);
+
+    /// <summary>
+    /// Same rules as the id-free overload, but the socket keeps the installed unit's <see cref="GemInstance"/>
+    /// (id, Origin, secondary effect) instead of dropping it. A default instance installs an id-free gem.
+    /// </summary>
+    public bool TryInstallGem(
+        LootDefinition gem,
+        GemInstance instance,
+        out WeaponInstanceModifiers installed,
         out WeaponGemInstallFailure failure)
     {
         installed = this;
@@ -106,7 +117,7 @@ public struct WeaponInstanceModifiers
             return false;
         }
 
-        WeaponGemSocket.TryCreateOccupied(gem.LootId, out WeaponGemSocket occupied, out _);
+        WeaponGemSocket.TryCreateOccupied(gem.LootId, instance, out WeaponGemSocket occupied, out _);
         if (!_firstGemSocket.IsOccupied)
         {
             installed._firstGemSocket = occupied;

@@ -13,6 +13,8 @@ namespace Grimhold.Backend
         public InventoryList gemList;
         public int gemSlot;
         public string gemLootId;
+        /// <summary>The exact gem unit (schema v4); null on schema 3, whose gems are stacks without identity.</summary>
+        public string gemInstanceId;
         public int expectedRevision;
     }
 }

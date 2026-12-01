@@ -125,6 +125,20 @@ public sealed class EquipmentInstanceBackendTests
     }
 
     [Test]
+    public void InstallGem_V4_CarriesTheExactGemInstanceId()
+    {
+        string json = InventoryRequestJson.Encode(new InstallGemRequest
+        {
+            transactionId = "install-1", weaponList = InventoryList.Stash, weaponSlot = 9, instanceId = Id,
+            gemList = InventoryList.Loadout, gemSlot = 3, gemLootId = "GEM_FORTITUDE_FRAGMENT",
+            gemInstanceId = "2123456789abcdef01234567", expectedRevision = 4
+        });
+        Assert.That(json, Is.EqualTo("{\"transactionId\":\"install-1\",\"weaponList\":\"stash\",\"weaponSlot\":9,\"instanceId\":\"" + Id +
+            "\",\"gemList\":\"loadout\",\"gemSlot\":3,\"gemLootId\":\"GEM_FORTITUDE_FRAGMENT\"," +
+            "\"gemInstanceId\":\"2123456789abcdef01234567\",\"expectedRevision\":4}"));
+    }
+
+    [Test]
     public async System.Threading.Tasks.Task GemInstallWithoutBackendId_IsRejectedBeforeSending()
     {
         var request = new InstallGemRequest { transactionId = "install-1", weaponList = InventoryList.Stash,

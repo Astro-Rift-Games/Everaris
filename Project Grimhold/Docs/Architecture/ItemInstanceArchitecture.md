@@ -317,12 +317,13 @@ it remote-first: the UI asks for confirmation ("¿Incrustar {gema} en {arma}? Es
 pending state, and applies the returned snapshot; it never mutates locally first. Unity's pure
 `WeaponInstanceModifiers.TryInstallGem` mirrors the rules for previews and tests.
 
-**Unity status (*pending*).** The Unity codec, hydration and local save already carry gem instances
-(TASK-343 T6a). Sending `gemInstanceId` (the `TryInstallGem` overload taking a `GemInstance`,
-`InstallGemRequest.gemInstanceId`, the `TownGemInstallSession` gate and the `GEM_NOT_SOCKETABLE`
-message) lands with T6c; the v4 Town protocol (header 4 and the schema 3 → 3|4 gates) lands with T6b.
-Until both land Unity keeps sending header 3 and Town operations stay gated on schema 3, so the
-backend gem gate must stay off.
+**Unity.** The Unity codec, hydration and local save carry gem instances, Town sends protocol header
+4 and accepts schema 3 or 4 (`ApplicationStashServiceBootstrapper.IsInstanceSchema`). Installing a
+gem selects the exact unit: `TownGemInstallSession` captures its `GemInstance`, `InstallGemRequest.gemInstanceId`
+is sent on schema 4 (omitted on schema 3), the `WeaponInstanceModifiers.TryInstallGem` overload taking a
+`GemInstance` keeps id, Origin and secondary effect in the preview socket, and the confirmed snapshot
+shows the same instance in the socket. `409 GEM_NOT_SOCKETABLE` shows "Esta gema no se puede incrustar";
+the context action is never offered for elemental gems or materials. The Raid boundary stays id-free (§7).
 
 ### 5.1 NPC equipment upgrades (TASK-302)
 
@@ -525,6 +526,8 @@ As built (TASK-283 T7):
 - TASK-343 (gem contract): statements elsewhere that gem instances carry no provenance, that gems add
   flat weapon damage, or that the Raid catalog index is seven bits / 128 entries are superseded by
   §2, §6.2 and §6.3.
+- `RaidInventoryUIArchitecture.md` (Town gem incrustation): confirmation, schema gate and refusal
+  table follow §5 (gem instance ID, schema 3 or 4, `GEM_NOT_SOCKETABLE`).
 
 ## 9. Open points (to confirm during implementation)
 
@@ -542,9 +545,9 @@ As built (TASK-283 T7):
   same-`lootId` gems on extraction (§7). Carrying identity through Fusion state is a follow-up.
 - **Attunement sell value:** the backend keeps `RES_ATTUNEMENT_GEM` at 70 while Doc 25 §13 lists
   Venta 75; prices belong to TASK-350.
-- **Unity v4 Town protocol and install by instance:** TASK-343 T6b/T6c (§5, *pending*) must land,
-  and the Host/Client Raid check of the 8-bit catalog index must run, before
-  `INVENTORY_GEM_PROTOCOL_GATE` is enabled.
+- **Host/Client Raid check:** the 8-bit catalog index (§6.3) must be verified in a Host/Client session
+  before `INVENTORY_GEM_PROTOCOL_GATE` is enabled; the Unity v4 Town protocol and install by instance
+  are implemented (§5).
 - **Container representation (F5):** weapon units stored individually may change the container
   network budget; measured before choosing array sizes.
 
@@ -556,5 +559,5 @@ corrections. Work stays on `feat/equipment-item-instances` until F1-F5 are verif
 
 TASK-343 (branch `feat/task-343-gem-instances`): 8-bit Raid catalog index → Unity gem catalog →
 backend catalog, v4 schema and install → v3 → v4 migration script → Unity codec (T6a) → Unity v4 Town
-protocol (T6b, *pending*) → install by instance (T6c, *pending*) → this document → independent
+protocol (T6b) → install by instance (T6c) → this document → independent
 verification → enable `INVENTORY_GEM_PROTOCOL_GATE` after running the migration.

@@ -55,6 +55,44 @@ namespace Tests.EditMode.Equipment
         }
 
         [Test]
+        public void TryInstallGem_WithGemInstance_KeepsIdOriginAndSecondaryInTheSocket()
+        {
+            LootDefinition perfect = CreateGem("GEM_FORTITUDE_PERFECT", GemType.Fortitude, GemSize.Perfect);
+            Assert.That(GemInstance.TryCreate("2123456789abcdef01234567", GemOrigin.Dungeon, GemType.Mana,
+                out GemInstance unit, out string identityError), Is.True, identityError);
+
+            Assert.That(CreateWeapon(2, default, default).TryInstallGem(perfect, unit,
+                out WeaponInstanceModifiers result, out WeaponGemInstallFailure failure), Is.True);
+
+            Assert.That(failure, Is.EqualTo(WeaponGemInstallFailure.None));
+            Assert.That(result.TryGetGemSocket(0, out WeaponGemSocket socket), Is.True);
+            Assert.That(socket.GemLootId, Is.EqualTo(new LootId("GEM_FORTITUDE_PERFECT")));
+            Assert.That(socket.Instance, Is.EqualTo(unit));
+            Assert.That(socket.Instance.Origin, Is.EqualTo(GemOrigin.Dungeon));
+            Assert.That(socket.Instance.SecondaryEffect, Is.EqualTo(GemType.Mana));
+            Assert.That(result.TryGetGemSocket(1, out WeaponGemSocket second), Is.True);
+            Assert.That(second.IsOccupied, Is.False);
+        }
+
+        [Test]
+        public void TryInstallGem_WithGemInstance_RejectsNonSocketableGemAndFullWeaponWithoutChange()
+        {
+            Assert.That(GemInstance.TryCreate("2123456789abcdef01234567", GemOrigin.Town, GemType.None,
+                out GemInstance unit, out string identityError), Is.True, identityError);
+            WeaponInstanceModifiers weapon = CreateWeapon(1, CreateSocket("GEM_FORTITUDE_FRAGMENT"), default);
+
+            Assert.That(weapon.TryInstallGem(CreateGem("GEM_FIRE_FRAGMENT", GemType.Fire), unit,
+                out WeaponInstanceModifiers elemental, out WeaponGemInstallFailure notAGem), Is.False);
+            Assert.That(notAGem, Is.EqualTo(WeaponGemInstallFailure.NotAGem));
+            Assert.That(elemental, Is.EqualTo(weapon));
+
+            Assert.That(weapon.TryInstallGem(CreateGem("GEM_MANA_FRAGMENT", GemType.Mana), unit,
+                out WeaponInstanceModifiers full, out WeaponGemInstallFailure noSocket), Is.False);
+            Assert.That(noSocket, Is.EqualTo(WeaponGemInstallFailure.NoEmptyGemSocket));
+            Assert.That(full, Is.EqualTo(weapon));
+        }
+
+        [Test]
         public void TryInstallGem_InstallationPreservesScalingModifiers()
         {
             LootDefinition ruby = CreateGem("GEM_FORTITUDE_FRAGMENT");

@@ -256,9 +256,11 @@ moves or changes.
 consent modal (removed by TASK-278), not its coordinator or behavior. The existing screen feedback channels show selection,
 pending, success and refusal messages; no cells or modal hierarchy are generated at runtime.
 
-Confirmation captures both list/slot addresses, backend weapon instance ID, gem LootId, expected
-revision and a new transaction ID. It will also capture the gem instance ID
-([Item Instances §5](ItemInstanceArchitecture.md#5-town-gem-incrustation)) — *pending*, lands with TASK-343 T6c. `StashTransferCoordinator.InstallGemAsync` shares the existing
+Confirmation captures both list/slot addresses, backend weapon instance ID, gem LootId, the gem
+instance ID of the exact selected unit (schema 4; a gem entry is one unit, so two gems of one
+LootId stay distinguishable; [Item Instances §5](ItemInstanceArchitecture.md#5-town-gem-incrustation)),
+expected revision and a new transaction ID. A confirmed install shows the socket with that same
+instance ID, Origin and secondary effect. `StashTransferCoordinator.InstallGemAsync` shares the existing
 application-owned exclusive queue and calls `InventoryClient.InstallGemAsync` through
 `IRemoteGemInstallService` / `RemoteInventoryService`. No local `TryInstallGem` result is committed:
 it is only an eligibility preview. After remote success, `LocalProfileStore.ApplyConfirmedGemInstall`
@@ -271,14 +273,15 @@ reconciliation, never an automatic mutation retry.
 Selection/confirmation blocks other item intentions. Pending installation blocks item inputs across
 both screens and close/reopen through the shared coordinator; disposal only detaches presentation,
 never cancels an already-sent irreversible request. A profile commit invalidates any unsent selection
-or confirmation. Installation requires schema 3, hydrated equipment, no pending Raid reservation and
-the captured revision; the existing move/order/transfer queue supports both schema 2 and schema 3.
+or confirmation. Installation requires schema 3 or 4 (`ApplicationStashServiceBootstrapper.IsInstanceSchema`),
+hydrated equipment, no pending Raid reservation and the captured revision; the request carries
+`gemInstanceId` on schema 4. The move/order/transfer queue supports schemas 2, 3 and 4.
 
 | Refusal | Spanish screen feedback |
 | --- | --- |
 | `INSTANCE_MISMATCH` | El arma ya no está disponible |
 | `GEM_NOT_AVAILABLE` | La gema ya no está disponible |
-| `GEM_NOT_SOCKETABLE` (elemental gem or material; *pending*, T6c) | Esta gema no se puede incrustar |
+| `GEM_NOT_SOCKETABLE` (elemental gem or material) | Esta gema no se puede incrustar |
 | `GEM_NO_SOCKETS`, `GEM_NO_EMPTY_SOCKET` | Esta arma no tiene ranuras libres |
 | `REVISION_CONFLICT` | El inventario cambió. Vuelve a intentarlo |
 | `RESERVATION_PENDING` | No se puede modificar el inventario mientras hay una reserva de Raid pendiente |
