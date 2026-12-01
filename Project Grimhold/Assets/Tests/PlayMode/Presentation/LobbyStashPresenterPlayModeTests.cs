@@ -829,7 +829,7 @@ namespace Tests.PlayMode.Presentation
             CreateScreen(snapshot =>
             {
                 snapshot.InventorySchemaVersion = 3;
-                snapshot.Stash.Add(new StashItem(new LootId("RES_ATTUNEMENT_GEM"), 2, 2));
+                snapshot.Stash.Add(new StashItem(new LootId("GEM_AGILITY_FRAGMENT"), 2, 2));
                 snapshot.Loadout.Add(new StashItem(new LootId("rapier"), 1, 4,
                     new EquipmentInstance("123456789012345678901234", modifiers)));
             });
@@ -859,7 +859,7 @@ namespace Tests.PlayMode.Presentation
             for (int frame = 0; frame < 5; frame++) yield return null;
             Assert.That(_store.GetStash().Single().Amount, Is.EqualTo(1));
             Assert.That(_store.GetLoadout().Single().Instance.Modifiers.Value.TryGetGemSocket(0, out var socket), Is.True);
-            Assert.That(socket.GemLootId, Is.EqualTo(new LootId("RES_ATTUNEMENT_GEM")));
+            Assert.That(socket.GemLootId, Is.EqualTo(new LootId("GEM_AGILITY_FRAGMENT")));
             Assert.That(modal.IsOpen, Is.False);
             var tooltip = (EquipmentTooltipView)typeof(LobbyStashUI).GetField("_tooltipView",
                 System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic).GetValue(_view);
@@ -917,7 +917,7 @@ namespace Tests.PlayMode.Presentation
             CreateScreen(snapshot =>
             {
                 snapshot.InventorySchemaVersion = 3;
-                snapshot.Loadout.Add(new StashItem(new LootId("RES_ATTUNEMENT_GEM"), 2, 2));
+                snapshot.Loadout.Add(new StashItem(new LootId("GEM_AGILITY_FRAGMENT"), 2, 2));
                 snapshot.Loadout.Add(new StashItem(new LootId("rapier"), 1, 4,
                     new EquipmentInstance("123456789012345678901234", modifiers)));
             });
@@ -960,7 +960,7 @@ namespace Tests.PlayMode.Presentation
             CreateScreen(snapshot =>
             {
                 snapshot.InventorySchemaVersion = 3;
-                snapshot.Loadout.Add(new StashItem(new LootId("RES_ATTUNEMENT_GEM"), 2, 2));
+                snapshot.Loadout.Add(new StashItem(new LootId("GEM_AGILITY_FRAGMENT"), 2, 2));
                 snapshot.Stash.Add(new StashItem(new LootId("rapier"), 1, 19,
                     new EquipmentInstance("123456789012345678901234", modifiers)));
             });

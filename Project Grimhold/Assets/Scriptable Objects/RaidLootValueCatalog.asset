@@ -173,7 +173,113 @@ MonoBehaviour:
     _valuePerUnit: 100
   - _lootDefinition: {fileID: 11400000, guid: 2dab6115653dd92ce00289a6f6fcb3f4, type: 2}
     _valuePerUnit: 100
-  - _lootDefinition: {fileID: 11400000, guid: b4df2ba373b64cc40aec721f2b1af364, type: 2}
-    _valuePerUnit: 100
-  - _lootDefinition: {fileID: 11400000, guid: c3a938a66f2e47540b9ce57f7bb9cdfb, type: 2}
-    _valuePerUnit: 100
+  - _lootDefinition: {fileID: 11400000, guid: e7b509513a72c2e4cbceb3c561634ab8, type: 2}
+    _valuePerUnit: 20
+  - _lootDefinition: {fileID: 11400000, guid: 1f0f0629e0223c0459a56cf4f97b55b7, type: 2}
+    _valuePerUnit: 60
+  - _lootDefinition: {fileID: 11400000, guid: 3e32bbeafc677f349bb615ec56b1c037, type: 2}
+    _valuePerUnit: 180
+  - _lootDefinition: {fileID: 11400000, guid: 3bf169bae1ac81642a6f5d03c17bafa1, type: 2}
+    _valuePerUnit: 540
+  - _lootDefinition: {fileID: 11400000, guid: 4500908a77dd4664e8d1ae53f6698b48, type: 2}
+    _valuePerUnit: 20
+  - _lootDefinition: {fileID: 11400000, guid: edd7b4920eb925247a07e44ed6f9eda6, type: 2}
+    _valuePerUnit: 60
+  - _lootDefinition: {fileID: 11400000, guid: d7c550b606e3df64c9db403763dd8bf0, type: 2}
+    _valuePerUnit: 180
+  - _lootDefinition: {fileID: 11400000, guid: f901c09f7632a1d45956946ca12eb06f, type: 2}
+    _valuePerUnit: 540
+  - _lootDefinition: {fileID: 11400000, guid: 9c3dd34b2318f534ea9af8688ad6303c, type: 2}
+    _valuePerUnit: 20
+  - _lootDefinition: {fileID: 11400000, guid: 0d47620f3508f3f4da08a26bdcf83fc0, type: 2}
+    _valuePerUnit: 60
+  - _lootDefinition: {fileID: 11400000, guid: 1421206ebba88934995b3f92797438ca, type: 2}
+    _valuePerUnit: 180
+  - _lootDefinition: {fileID: 11400000, guid: f5f36ef01f40faf44853fa5510786aad, type: 2}
+    _valuePerUnit: 540
+  - _lootDefinition: {fileID: 11400000, guid: b4d870a7942197e4891ccc569859f5d9, type: 2}
+    _valuePerUnit: 20
+  - _lootDefinition: {fileID: 11400000, guid: ba97f49b07e01f34cb759472a894a565, type: 2}
+    _valuePerUnit: 60
+  - _lootDefinition: {fileID: 11400000, guid: dd7969bf5c35ab84e8429a98e6dc2a94, type: 2}
+    _valuePerUnit: 180
+  - _lootDefinition: {fileID: 11400000, guid: 66a82dccd50d3fa47aaba2126a01e3d2, type: 2}
+    _valuePerUnit: 540
+  - _lootDefinition: {fileID: 11400000, guid: 7841c6ee1e33665429873adf2f7c95a2, type: 2}
+    _valuePerUnit: 20
+  - _lootDefinition: {fileID: 11400000, guid: 6706d171480ff7a449dab61c58955cd0, type: 2}
+    _valuePerUnit: 60
+  - _lootDefinition: {fileID: 11400000, guid: f6b4cc084c5931c459c355b544dfb0da, type: 2}
+    _valuePerUnit: 180
+  - _lootDefinition: {fileID: 11400000, guid: 537cc82e7f13a6b4ea5df6a9e908bc88, type: 2}
+    _valuePerUnit: 540
+  - _lootDefinition: {fileID: 11400000, guid: 5d465e7db2a89cd498c8b52eaec825a8, type: 2}
+    _valuePerUnit: 20
+  - _lootDefinition: {fileID: 11400000, guid: 0612ba3c42ec01440b56853af1eb248d, type: 2}
+    _valuePerUnit: 60
+  - _lootDefinition: {fileID: 11400000, guid: 3d78b96e20e6ecd4b874ef75c8611960, type: 2}
+    _valuePerUnit: 180
+  - _lootDefinition: {fileID: 11400000, guid: aecccfafb793ef5438d468345fd739ff, type: 2}
+    _valuePerUnit: 540
+  - _lootDefinition: {fileID: 11400000, guid: 308dfba7b31571f4c8772709b44d9ac3, type: 2}
+    _valuePerUnit: 20
+  - _lootDefinition: {fileID: 11400000, guid: cae305e6397dc8b4d8d30eb30eafb8e1, type: 2}
+    _valuePerUnit: 60
+  - _lootDefinition: {fileID: 11400000, guid: 1c5b5a3bf6a3f764cb76fcf91fa56784, type: 2}
+    _valuePerUnit: 180
+  - _lootDefinition: {fileID: 11400000, guid: 18d476783100eb24c818a2007cc68223, type: 2}
+    _valuePerUnit: 540
+  - _lootDefinition: {fileID: 11400000, guid: 7f3c9f470fd189845937b23bd5b598eb, type: 2}
+    _valuePerUnit: 20
+  - _lootDefinition: {fileID: 11400000, guid: 501e3097aceb1304787165a542f8a636, type: 2}
+    _valuePerUnit: 60
+  - _lootDefinition: {fileID: 11400000, guid: 81cbf13f245b34947aa6312396b6d416, type: 2}
+    _valuePerUnit: 180
+  - _lootDefinition: {fileID: 11400000, guid: 632a43e215387b94fa1d8ee5ca02bce5, type: 2}
+    _valuePerUnit: 540
+  - _lootDefinition: {fileID: 11400000, guid: d5544ec7f77f06e45a8e61470cbff59b, type: 2}
+    _valuePerUnit: 20
+  - _lootDefinition: {fileID: 11400000, guid: 54a464f74a9ec894e8b8bc55cc4bce21, type: 2}
+    _valuePerUnit: 60
+  - _lootDefinition: {fileID: 11400000, guid: c0579acd39bb7db4fb6b681f1d3a38a9, type: 2}
+    _valuePerUnit: 180
+  - _lootDefinition: {fileID: 11400000, guid: 320e12cf3c3efd9449affd4427793e41, type: 2}
+    _valuePerUnit: 540
+  - _lootDefinition: {fileID: 11400000, guid: 8bcbe39137f0720449f5331395819dc4, type: 2}
+    _valuePerUnit: 20
+  - _lootDefinition: {fileID: 11400000, guid: 18f52955ce921314cae35c02cc8b03ab, type: 2}
+    _valuePerUnit: 60
+  - _lootDefinition: {fileID: 11400000, guid: 5bf288fa9e1cd8c4d96625e20647b84e, type: 2}
+    _valuePerUnit: 180
+  - _lootDefinition: {fileID: 11400000, guid: e69748ccb283e54469e133b36093b1b1, type: 2}
+    _valuePerUnit: 540
+  - _lootDefinition: {fileID: 11400000, guid: 2838b168dec18bc449dc377ecb444793, type: 2}
+    _valuePerUnit: 20
+  - _lootDefinition: {fileID: 11400000, guid: aa73d052d5dd8c1468d25e60188a798d, type: 2}
+    _valuePerUnit: 60
+  - _lootDefinition: {fileID: 11400000, guid: 35727ac688f328b4da3ae29d4361c6be, type: 2}
+    _valuePerUnit: 180
+  - _lootDefinition: {fileID: 11400000, guid: 49001b8c3ef245440a53442a4998b512, type: 2}
+    _valuePerUnit: 540
+  - _lootDefinition: {fileID: 11400000, guid: 90782409df3c1b34cbdcf7212322148f, type: 2}
+    _valuePerUnit: 20
+  - _lootDefinition: {fileID: 11400000, guid: 1e493b8f5f9acec4ea52fce593aaf253, type: 2}
+    _valuePerUnit: 60
+  - _lootDefinition: {fileID: 11400000, guid: adcbaee09eeb6e942808fc15565841aa, type: 2}
+    _valuePerUnit: 180
+  - _lootDefinition: {fileID: 11400000, guid: 5a14c15a91e351645b73c9e5f1e2f0cf, type: 2}
+    _valuePerUnit: 540
+  - _lootDefinition: {fileID: 11400000, guid: 7af44c50729cbb64c9f07cd226af3b4b, type: 2}
+    _valuePerUnit: 20
+  - _lootDefinition: {fileID: 11400000, guid: 0ba88a3b214ae6f49b91920841dee3b4, type: 2}
+    _valuePerUnit: 60
+  - _lootDefinition: {fileID: 11400000, guid: d913e3d5f0519bb46b1507eec2d14dde, type: 2}
+    _valuePerUnit: 180
+  - _lootDefinition: {fileID: 11400000, guid: 5ba2f62a1bd3ccb4f94fd2d9132fe00f, type: 2}
+    _valuePerUnit: 540
+  - _lootDefinition: {fileID: 11400000, guid: a1b3ce4cf43bd8b4196bbab5ea06c28b, type: 2}
+    _valuePerUnit: 300
+  - _lootDefinition: {fileID: 11400000, guid: c2e55ab1856b88b4f979414e1cf840e1, type: 2}
+    _valuePerUnit: 300
+  - _lootDefinition: {fileID: 11400000, guid: 5cf0245195b95244f9ada0ade286c9c3, type: 2}
+    _valuePerUnit: 300

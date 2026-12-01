@@ -1,0 +1,183 @@
+using System.Collections.Generic;
+
+/// <summary>
+/// Pure gem catalog rules (Doc 25 sections 2 and 13, Doc 14): the 55 definitions, their ids and Spanish names,
+/// family derivation, the socketable rule and the placeholder values per size. The editor generator and the
+/// tests read this single source; designers tune the generated assets afterwards.
+/// </summary>
+public static class GemCatalogRules
+{
+    public const int DefinitionCount = 55;
+    public const string IdPrefix = "GEM_";
+
+    private static readonly GemType[] ConventionalTypes =
+    {
+        GemType.Swiftness, GemType.Fortitude, GemType.PhysicalProtection, GemType.MagicProtection,
+        GemType.Guardian, GemType.Energy, GemType.Mana, GemType.Agility, GemType.Focus
+    };
+
+    private static readonly GemType[] ElementalTypes = { GemType.Fire, GemType.Ice, GemType.Lightning, GemType.Toxic };
+    private static readonly GemType[] SpecialTypes = { GemType.Stability, GemType.Healing, GemType.Recovery };
+    private static readonly GemSize[] LadderSizes = { GemSize.Fragment, GemSize.Shard, GemSize.Gem, GemSize.Perfect };
+
+    private static readonly IReadOnlyList<GemCatalogEntry> AllEntries = BuildEntries();
+    private static readonly Dictionary<string, GemCatalogEntry> EntriesById = IndexById(AllEntries);
+
+    /// <summary>The 55 catalog definitions in stable order: conventional, elemental, then special types.</summary>
+    public static IReadOnlyList<GemCatalogEntry> Entries => AllEntries;
+
+    public static GemFamily GetFamily(GemType type)
+    {
+        if (System.Array.IndexOf(ConventionalTypes, type) >= 0) return GemFamily.Conventional;
+        if (System.Array.IndexOf(ElementalTypes, type) >= 0) return GemFamily.Elemental;
+        if (System.Array.IndexOf(SpecialTypes, type) >= 0) return GemFamily.Special;
+        return GemFamily.None;
+    }
+
+    /// <summary>Conventional and special gems are socketed; elemental gems are consumed for imbuement instead.</summary>
+    public static bool IsSocketable(GemType type)
+    {
+        GemFamily family = GetFamily(type);
+        return family == GemFamily.Conventional || family == GemFamily.Special;
+    }
+
+    /// <summary>Conventional and elemental types exist in every size; special types only as <see cref="GemSize.Gem"/>.</summary>
+    public static bool IsValidCombination(GemType type, GemSize size)
+    {
+        switch (GetFamily(type))
+        {
+            case GemFamily.Conventional:
+            case GemFamily.Elemental:
+                return System.Array.IndexOf(LadderSizes, size) >= 0;
+            case GemFamily.Special:
+                return size == GemSize.Gem;
+            default:
+                return false;
+        }
+    }
+
+    public static bool TryGetEntry(GemType type, GemSize size, out GemCatalogEntry entry)
+    {
+        if (!IsValidCombination(type, size))
+        {
+            entry = default;
+            return false;
+        }
+
+        return EntriesById.TryGetValue(BuildId(type, size), out entry);
+    }
+
+    public static bool TryGetEntry(string id, out GemCatalogEntry entry)
+    {
+        entry = default;
+        return !string.IsNullOrEmpty(id) && EntriesById.TryGetValue(id, out entry);
+    }
+
+    private static IReadOnlyList<GemCatalogEntry> BuildEntries()
+    {
+        var entries = new List<GemCatalogEntry>(DefinitionCount);
+        foreach (GemType type in ConventionalTypes) AddLadder(entries, type);
+        foreach (GemType type in ElementalTypes) AddLadder(entries, type);
+        foreach (GemType type in SpecialTypes) entries.Add(CreateEntry(type, GemSize.Gem));
+        return entries.AsReadOnly();
+    }
+
+    private static void AddLadder(List<GemCatalogEntry> entries, GemType type)
+    {
+        foreach (GemSize size in LadderSizes) entries.Add(CreateEntry(type, size));
+    }
+
+    private static Dictionary<string, GemCatalogEntry> IndexById(IReadOnlyList<GemCatalogEntry> entries)
+    {
+        var index = new Dictionary<string, GemCatalogEntry>(entries.Count, System.StringComparer.Ordinal);
+        foreach (GemCatalogEntry entry in entries) index.Add(entry.Id, entry);
+        return index;
+    }
+
+    private static GemCatalogEntry CreateEntry(GemType type, GemSize size) =>
+        new(type, size, BuildId(type, size), BuildDisplayName(type, size), GetObjectValue(type, size), GetSellValue(type, size));
+
+    private static string BuildId(GemType type, GemSize size) => $"{IdPrefix}{TypeToken(type)}_{SizeToken(size)}";
+
+    private static string BuildDisplayName(GemType type, GemSize size) => size switch
+    {
+        GemSize.Fragment => $"Fragmento de {TypeName(type)}",
+        GemSize.Shard => $"Esquirla de {TypeName(type)}",
+        GemSize.Perfect => $"Gema Perfecta de {TypeName(type)}",
+        _ => $"Gema de {TypeName(type)}"
+    };
+
+    // Doc 25 section 13 ObjectValue column; special gems (Gem size only) use their own row.
+    private static int GetObjectValue(GemType type, GemSize size)
+    {
+        if (GetFamily(type) == GemFamily.Special) return 300;
+        return size switch
+        {
+            GemSize.Fragment => 20,
+            GemSize.Shard => 60,
+            GemSize.Gem => 180,
+            _ => 540
+        };
+    }
+
+    // Doc 25 section 13 Venta column. The Compra column is TASK-350 and is intentionally not modelled.
+    private static int GetSellValue(GemType type, GemSize size)
+    {
+        if (GetFamily(type) == GemFamily.Special) return 450;
+        return size switch
+        {
+            GemSize.Fragment => 15,
+            GemSize.Shard => 60,
+            GemSize.Gem => 225,
+            _ => 825
+        };
+    }
+
+    private static string TypeToken(GemType type) => type switch
+    {
+        GemType.Swiftness => "SWIFTNESS",
+        GemType.Fortitude => "FORTITUDE",
+        GemType.PhysicalProtection => "PHYSICAL_PROTECTION",
+        GemType.MagicProtection => "MAGIC_PROTECTION",
+        GemType.Guardian => "GUARDIAN",
+        GemType.Energy => "ENERGY",
+        GemType.Mana => "MANA",
+        GemType.Agility => "AGILITY",
+        GemType.Focus => "FOCUS",
+        GemType.Fire => "FIRE",
+        GemType.Ice => "ICE",
+        GemType.Lightning => "LIGHTNING",
+        GemType.Toxic => "TOXIC",
+        GemType.Stability => "STABILITY",
+        GemType.Healing => "HEALING",
+        _ => "RECOVERY"
+    };
+
+    private static string SizeToken(GemSize size) => size switch
+    {
+        GemSize.Fragment => "FRAGMENT",
+        GemSize.Shard => "SHARD",
+        GemSize.Gem => "GEM",
+        _ => "PERFECT"
+    };
+
+    private static string TypeName(GemType type) => type switch
+    {
+        GemType.Swiftness => "Rapidez",
+        GemType.Fortitude => "Fortaleza",
+        GemType.PhysicalProtection => "Protección Física",
+        GemType.MagicProtection => "Protección Mágica",
+        GemType.Guardian => "Guardián",
+        GemType.Energy => "Energía",
+        GemType.Mana => "Maná",
+        GemType.Agility => "Agilidad",
+        GemType.Focus => "Concentración",
+        GemType.Fire => "Fuego",
+        GemType.Ice => "Hielo",
+        GemType.Lightning => "Electricidad",
+        GemType.Toxic => "Tóxico",
+        GemType.Stability => "Estabilidad",
+        GemType.Healing => "Sanación",
+        _ => "Recuperación"
+    };
+}

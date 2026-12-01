@@ -265,11 +265,11 @@ MonoBehaviour:
     _weight: 3
     _minimumAmount: 1
     _maximumAmount: 1
-  - _definition: {fileID: 11400000, guid: b4df2ba373b64cc40aec721f2b1af364, type: 2}
+  - _definition: {fileID: 11400000, guid: 4500908a77dd4664e8d1ae53f6698b48, type: 2}
     _weight: 3
     _minimumAmount: 1
     _maximumAmount: 1
-  - _definition: {fileID: 11400000, guid: c3a938a66f2e47540b9ce57f7bb9cdfb, type: 2}
+  - _definition: {fileID: 11400000, guid: 308dfba7b31571f4c8772709b44d9ac3, type: 2}
     _weight: 3
     _minimumAmount: 1
     _maximumAmount: 1

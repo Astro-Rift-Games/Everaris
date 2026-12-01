@@ -30,8 +30,8 @@ namespace Tests.PlayMode.Equipment
             "Assets/Scriptable Objects/Loot/Definitions/Shield.asset";
         private const string GreatswordPath =
             "Assets/Scriptable Objects/Loot/Definitions/LongSwordLoot.asset";
-        private const string RubyPath =
-            "Assets/Scriptable Objects/Loot/Definitions/RES_RUBY_GEM.asset";
+        private const string GemPath =
+            "Assets/Scriptable Objects/Loot/Definitions/GEM_FORTITUDE_FRAGMENT.asset";
 
         private NetworkRunner _runner;
         private PlayerEquipmentSimulationDriver _driver;
@@ -56,7 +56,7 @@ namespace Tests.PlayMode.Equipment
         private LootDefinition _gloves;
         private LootDefinition _boots;
         private LootDefinition _trinket;
-        private LootDefinition _ruby;
+        private LootDefinition _gem;
         private LootDefinitionCatalog _catalog;
         private readonly List<Object> _ownedDefinitions = new();
 
@@ -282,7 +282,7 @@ namespace Tests.PlayMode.Equipment
             EquipmentTestContent.SetField(weapon, "_executionWindowSeconds", 0.1f);
             EquipmentTestContent.SetField(sword, "_weaponDefinition", weapon);
             _catalog = EquipmentTestContent.CreateCatalog(sword, _rangedWeapon, _greatsword,
-                _helmet, _armor, _gloves, _boots, _trinket, _shield, _ruby);
+                _helmet, _armor, _gloves, _boots, _trinket, _shield, _gem);
             EquipmentTestContent.SetField(_equipment, "_lootCatalog", _catalog);
             EquipmentTestContent.SetField(_receiver, "_lootCatalog", _catalog);
             yield return EquipThroughAuthority(sword, EquipmentSlot.WeaponSetAMainHand, EquipmentOperationResult.Succeeded);
@@ -1229,10 +1229,10 @@ namespace Tests.PlayMode.Equipment
         }
 
         [UnityTest]
-        public IEnumerator AddressedEquip_ModifiedWeaponAddsGemDamageAndUnequipReturnsItsModifiers()
+        public IEnumerator AddressedEquip_ModifiedWeaponKeepsBaseDamageAndUnequipReturnsItsModifiers()
         {
             yield return StartRaidPlayer(CreateAttributes(strength: 10));
-            WeaponInstanceModifiers socketed = CreateRubySocketedSword();
+            WeaponInstanceModifiers socketed = CreateGemSocketedSword();
             WeaponInstanceModifiersNetworkData socketedData = EncodeSword(socketed);
             yield return SyncInventory(new[]
             {
@@ -1245,9 +1245,9 @@ namespace Tests.PlayMode.Equipment
             Assert.That(_equipment.TryGetSlotModifiers(EquipmentSlot.WeaponSetAMainHand,
                 out WeaponInstanceModifiersNetworkData equipped), Is.True);
             Assert.That(equipped, Is.EqualTo(socketedData));
-            float expectedDamage = Mathf.Floor(_meleeWeapon.WeaponDefinition.BaseDamage + 5f);
+            float expectedDamage = Mathf.Floor(_meleeWeapon.WeaponDefinition.BaseDamage);
             Assert.That(TryGetRuntimeDamage(_equipment.GetComponent<MeleeAttack>(), out float damage), Is.True);
-            Assert.That(damage, Is.EqualTo(expectedDamage).Within(0.0001f), "The installed Ruby adds +5 before scaling.");
+            Assert.That(damage, Is.EqualTo(expectedDamage).Within(0.0001f), "An installed gem adds no damage until TASK-345/346.");
             Assert.That(_receiver.TryGetInventorySlotModifiers(0, out WeaponInstanceModifiersNetworkData plain), Is.True);
             Assert.That(plain.IsEmpty, Is.True, "The plain sword stays in its slot.");
 
@@ -1270,7 +1270,7 @@ namespace Tests.PlayMode.Equipment
                     CapacityParticipant(), _receiver, _equipment, out string error), Is.True, error);
                 Assert.That(_equipment.TryGetSlotModifiers(EquipmentSlot.WeaponSetAMainHand,
                     out var modifiers), Is.True);
-                Assert.That(modifiers, Is.EqualTo(EncodeSword(CreateRubySocketedSword())));
+                Assert.That(modifiers, Is.EqualTo(EncodeSword(CreateGemSocketedSword())));
                 AssertCapacityOwnership(admission, 30, 31);
             });
         }
@@ -1346,7 +1346,7 @@ namespace Tests.PlayMode.Equipment
             var combined = new List<LootEntry>();
             for (int i = 0; i < backpackUnits; i++)
                 combined.Add(new LootEntry(_meleeWeapon.LootId, 1, isEquipmentUnit: true));
-            combined.Add(new LootEntry(_meleeWeapon.LootId, 1, CreateRubySocketedSword(), isEquipmentUnit: true));
+            combined.Add(new LootEntry(_meleeWeapon.LootId, 1, CreateGemSocketedSword(), isEquipmentUnit: true));
             var indices = new int[EquipmentSlotRules.AllSlots.Length];
             indices[0] = combined.Count;
             if (twoSets)
@@ -1390,7 +1390,7 @@ namespace Tests.PlayMode.Equipment
         public IEnumerator PreparedEquipment_EquipsTheReferencedUnitWithItsModifiers()
         {
             yield return StartRaidPlayer(CreateAttributes(strength: 10));
-            WeaponInstanceModifiers socketed = CreateRubySocketedSword();
+            WeaponInstanceModifiers socketed = CreateGemSocketedSword();
             WeaponInstanceModifiersNetworkData socketedData = EncodeSword(socketed);
             var reserved = new[]
             {
@@ -1409,9 +1409,9 @@ namespace Tests.PlayMode.Equipment
             Assert.That(_receiver.GetLootAmount(_meleeWeapon.LootId), Is.EqualTo(1), "The plain sword stays in inventory.");
         }
 
-        private WeaponInstanceModifiers CreateRubySocketedSword()
+        private WeaponInstanceModifiers CreateGemSocketedSword()
         {
-            Assert.That(WeaponGemSocket.TryCreateOccupied(_ruby.LootId, out WeaponGemSocket socket, out string error), Is.True, error);
+            Assert.That(WeaponGemSocket.TryCreateOccupied(_gem.LootId, out WeaponGemSocket socket, out string error), Is.True, error);
             Assert.That(WeaponInstanceModifiers.TryCreate(default, default,
                 _meleeWeapon.WeaponDefinition.NaturalScalingAttribute, 1, socket, default,
                 out WeaponInstanceModifiers modifiers, out error), Is.True, error);
@@ -1569,7 +1569,7 @@ namespace Tests.PlayMode.Equipment
             EquipmentTestContent.SetField(loot, "_weaponDefinition", weapon);
             _rangedWeapon = loot;
             _catalog = EquipmentTestContent.CreateCatalog(_meleeWeapon, _rangedWeapon, _greatsword,
-                _helmet, _armor, _gloves, _boots, _trinket, _shield, _ruby);
+                _helmet, _armor, _gloves, _boots, _trinket, _shield, _gem);
             EquipmentTestContent.SetField(_equipment, "_lootCatalog", _catalog);
             EquipmentTestContent.SetField(_receiver, "_lootCatalog", _catalog);
             yield return EquipThroughAuthority(_rangedWeapon, EquipmentSlot.WeaponSetAMainHand, EquipmentOperationResult.Succeeded);
@@ -1621,12 +1621,12 @@ namespace Tests.PlayMode.Equipment
             _boots = EquipmentTestContent.CreateArmorDefinition(
                 "test_boots", LootCategory.Boots, 4, 40, MaximumResourceType.Health, 5);
             _trinket = EquipmentTestContent.CreateNonEquippableDefinition("test_trinket");
-            _ruby = AssetDatabase.LoadAssetAtPath<LootDefinition>(RubyPath);
-            Assert.That(_ruby, Is.Not.Null, RubyPath);
+            _gem = AssetDatabase.LoadAssetAtPath<LootDefinition>(GemPath);
+            Assert.That(_gem, Is.Not.Null, GemPath);
 
             _catalog = EquipmentTestContent.CreateCatalog(
                 _meleeWeapon, _rangedWeapon, _greatsword,
-                _helmet, _armor, _gloves, _boots, _trinket, _shield, _ruby);
+                _helmet, _armor, _gloves, _boots, _trinket, _shield, _gem);
         }
 
         private NetworkObject SpawnParticipant(CharacterAttributeState attributes)

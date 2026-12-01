@@ -35,7 +35,9 @@ namespace Tests.EditMode.Progression
                     continue;
                 }
                 Assert.That(covered, Is.True, definition.Id);
-                Assert.That(value, Is.EqualTo(100), definition.Id);
+                // TASK-343 S1: catalog gems carry their Doc 25 section 13 ObjectValue; everything else keeps the placeholder.
+                long expected = GemCatalogRules.TryGetEntry(definition.Id, out GemCatalogEntry gem) ? gem.ObjectValue : 100;
+                Assert.That(value, Is.EqualTo(expected), definition.Id);
             }
         }
 

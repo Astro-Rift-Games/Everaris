@@ -73,7 +73,7 @@ public sealed class ArmorUpgradeLevelRoundTripTests
     [Test]
     public void WeaponModifiersJson_KeySetAndOrderUnchanged()
     {
-        var json = JObject.Parse(JsonConvert.SerializeObject(new WeaponInstanceModifiersData { gemSocketCount = 1, gems = new[] { "RES_RUBY_GEM" } }));
+        var json = JObject.Parse(JsonConvert.SerializeObject(new WeaponInstanceModifiersData { gemSocketCount = 1, gems = new[] { "GEM_FORTITUDE_FRAGMENT" } }));
         Assert.That(string.Join(",", System.Linq.Enumerable.Select(json.Properties(), p => p.Name)),
             Is.EqualTo("primary,secondary,gemSocketCount,gems"));
     }

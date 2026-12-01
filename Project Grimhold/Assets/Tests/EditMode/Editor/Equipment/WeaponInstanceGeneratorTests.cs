@@ -9,7 +9,7 @@ namespace Tests.EditMode.Equipment
     public sealed class WeaponInstanceGeneratorTests
     {
         private const int GeneratedWeaponCount = 1000;
-        private static readonly LootId FirstGem = new("RES_ATTUNEMENT_GEM");
+        private static readonly LootId FirstGem = new("GEM_AGILITY_FRAGMENT");
         private static readonly LootId SecondGem = new("RES_TEST_GEM");
         private readonly List<Object> _createdObjects = new();
 

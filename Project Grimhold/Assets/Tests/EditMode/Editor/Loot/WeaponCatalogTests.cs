@@ -327,17 +327,35 @@ namespace Tests.EditMode.Loot
             AssertTableEntry(table, "RES_BLACK_IRON", 20, 1, 3);
         }
 
-        [TestCase("RES_ATTUNEMENT_GEM")]
-        [TestCase("RES_RUBY_GEM")]
-        [TestCase("RES_SAPPHIRE_GEM")]
-        public void LootTables_IncludeProvisionalGems(string id)
+        [TestCase("RES_ATTUNEMENT_GEM", 3, 1)]
+        [TestCase("GEM_FORTITUDE_FRAGMENT", 3, 1)]
+        [TestCase("GEM_MANA_FRAGMENT", 3, 1)]
+        public void LootTables_IncludeGemDrops(string id, int defaultWeight, int enemyWeight)
         {
             AssertTableEntry(
-                AssetDatabase.LoadAssetAtPath<LootContainerContentTable>(TablePath), id, 3, 1, 1);
+                AssetDatabase.LoadAssetAtPath<LootContainerContentTable>(TablePath), id, (ulong)defaultWeight, 1, 1);
             AssertTableEntry(
                 AssetDatabase.LoadAssetAtPath<LootContainerContentTable>(
                     "Assets/Scriptable Objects/Loot/Tables/EnemyLootContainerContentTable.asset"),
-                id, 1, 1, 1);
+                id, (ulong)enemyWeight, 1, 1);
+        }
+
+        [TestCase("RES_RUBY_GEM")]
+        [TestCase("RES_SAPPHIRE_GEM")]
+        public void LootTables_DoNotReferenceRetiredGems(string id)
+        {
+            foreach (string path in new[]
+            {
+                TablePath, "Assets/Scriptable Objects/Loot/Tables/EnemyLootContainerContentTable.asset"
+            })
+            {
+                LootContainerContentTable table = AssetDatabase.LoadAssetAtPath<LootContainerContentTable>(path);
+                foreach (LootContainerContentTableEntry entry in table.Entries)
+                {
+                    Assert.That(entry.Definition, Is.Not.Null, $"{path} has a missing entry.");
+                    Assert.That(entry.Definition.Id, Is.Not.EqualTo(id), path);
+                }
+            }
         }
 
         [Test]

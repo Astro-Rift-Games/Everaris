@@ -26,10 +26,10 @@ namespace Tests.EditMode.Presentation
         {
             LootDefinition loot = CreateWeaponLoot("Espada", 0f);
             SetPrivateField(loot, "_id", "sword");
-            LootDefinition gem = CreateGemLoot("RES_RUBY_GEM", "Ruby", 5);
+            LootDefinition gem = CreateGemLoot("GEM_FORTITUDE_FRAGMENT", "Ruby");
             LootDefinitionCatalog catalog = CreateCatalog(loot, gem);
             var modifiers = CreateInstance(CharacterAttribute.Strength, WeaponScalingGrade.S,
-                CharacterAttribute.Strength, WeaponScalingGrade.None, 1, CreateGemSocket("RES_RUBY_GEM"), default);
+                CharacterAttribute.Strength, WeaponScalingGrade.None, 1, CreateGemSocket("GEM_FORTITUDE_FRAGMENT"), default);
             var instance = new EquipmentInstance("0123456789abcdef01234567", modifiers);
             var profile = new ProfileId("11111111111111111111111111111111");
             var repository = new InMemoryLocalProfileRepository();
@@ -80,7 +80,7 @@ namespace Tests.EditMode.Presentation
                     cell.OnPointerEnter(null);
                     Assert.That(shown.Status, Is.EqualTo(EquipmentTooltipPresentationStatus.FunctionalStatistics));
                     Assert.That(shown.Body, Does.Contain("Ranuras: 1 (Ruby)"));
-                    Assert.That(shown.Body, Does.Contain("Daño efectivo: 42"));
+                    Assert.That(shown.Body, Does.Contain("Daño efectivo: 36"));
                     cell.OnPointerExit(null);
                 }
                 Assert.That(store.GetStash()[0], Is.EqualTo(snapshot.Stash[0]));
@@ -346,31 +346,41 @@ namespace Tests.EditMode.Presentation
                     loot,
                     instance,
                     CreateAttributes(strength: 0, vitality: 0),
-                    CreateCatalog(CreateGemLoot("RES_ATTUNEMENT_GEM", "Attunement Gem", 5)));
+                    CreateCatalog(CreateGemLoot("GEM_AGILITY_FRAGMENT", "Attunement Gem")));
 
             Assert.That(presentation.Status, Is.EqualTo(EquipmentTooltipPresentationStatus.FunctionalStatistics));
             Assert.That(presentation.Body, Does.Contain(expected));
         }
 
         [Test]
-        public void BuildInstance_WithInstalledGems_ShowsGemNamesAndAddsBonusToEffectiveDamage()
+        public void BuildInstance_WithInstalledGems_ShowsGemNamesAndLeavesEffectiveDamageUnchanged()
         {
             LootDefinition loot = CreateWeaponLoot("Espada", 0f);
-            WeaponInstanceModifiers instance = CreateInstance(
+            WeaponInstanceModifiers withGems = CreateInstance(
                 CharacterAttribute.Strength,
                 WeaponScalingGrade.A,
                 CharacterAttribute.Strength,
                 WeaponScalingGrade.None,
                 2,
-                CreateGemSocket("RES_RUBY_GEM"),
-                CreateGemSocket("RES_SAPPHIRE_GEM"));
+                CreateGemSocket("GEM_FORTITUDE_FRAGMENT"),
+                CreateGemSocket("GEM_MANA_FRAGMENT"));
+            WeaponInstanceModifiers withoutGems = CreateInstance(
+                CharacterAttribute.Strength,
+                WeaponScalingGrade.A,
+                CharacterAttribute.Strength,
+                WeaponScalingGrade.None,
+                2,
+                default,
+                default);
             LootDefinitionCatalog catalog = CreateCatalog(
-                CreateGemLoot("RES_RUBY_GEM", "Ruby Gem", 5),
-                CreateGemLoot("RES_SAPPHIRE_GEM", "Sapphire Gem", 5));
+                CreateGemLoot("GEM_FORTITUDE_FRAGMENT", "Ruby Gem"),
+                CreateGemLoot("GEM_MANA_FRAGMENT", "Sapphire Gem"));
             CharacterAttributeState attributes = CreateAttributes(strength: 20, vitality: 0);
 
             EquipmentTooltipPresentation presentation =
-                EquipmentTooltipPresentationBuilder.Build(loot, instance, attributes, catalog);
+                EquipmentTooltipPresentationBuilder.Build(loot, withGems, attributes, catalog);
+            EquipmentTooltipPresentation plain =
+                EquipmentTooltipPresentationBuilder.Build(loot, withoutGems, attributes, catalog);
 
             Assert.That(presentation.Status, Is.EqualTo(EquipmentTooltipPresentationStatus.FunctionalStatistics));
             Assert.That(
@@ -378,18 +388,9 @@ namespace Tests.EditMode.Presentation
                 Does.Contain(
                     $"Escalado: FUE A{System.Environment.NewLine}" +
                     $"Ranuras: 2 (Ruby Gem, Sapphire Gem){System.Environment.NewLine}" +
-                    $"Bono de gemas: +10{System.Environment.NewLine}" +
-                    "Daño efectivo: 46"));
-
-            Assert.That(WeaponGemDamageBonusResolver.TryResolve(instance, catalog, out int bonus), Is.True);
-            Assert.That(
-                WeaponScalingContributionsResolver.TryResolve(
-                    instance, CharacterAttribute.Strength, out WeaponScalingContributions contributions),
-                Is.True);
-            Assert.That(
-                WeaponDamageCalculator.TryCalculate(30f, bonus, attributes, contributions, out float combatDamage),
-                Is.True);
-            Assert.That(presentation.Body, Does.Contain($"Daño efectivo: {combatDamage}"));
+                    "Daño efectivo: 35"));
+            Assert.That(presentation.Body, Does.Not.Contain("Bono de gemas"));
+            Assert.That(plain.Body, Does.Contain("Daño efectivo: 35"));
         }
 
         [Test]
@@ -402,7 +403,7 @@ namespace Tests.EditMode.Presentation
                 CharacterAttribute.Strength,
                 WeaponScalingGrade.None,
                 1,
-                CreateGemSocket("RES_RUBY_GEM"),
+                CreateGemSocket("GEM_FORTITUDE_FRAGMENT"),
                 default);
 
             EquipmentTooltipPresentation presentation =
@@ -491,7 +492,7 @@ namespace Tests.EditMode.Presentation
             return modifiers;
         }
 
-        private static WeaponGemSocket CreateGemSocket(string gemId = "RES_ATTUNEMENT_GEM")
+        private static WeaponGemSocket CreateGemSocket(string gemId = "GEM_AGILITY_FRAGMENT")
         {
             Assert.That(
                 WeaponGemSocket.TryCreateOccupied(new LootId(gemId), out WeaponGemSocket socket, out string error),
@@ -500,10 +501,10 @@ namespace Tests.EditMode.Presentation
             return socket;
         }
 
-        private LootDefinition CreateGemLoot(string id, string displayName, int damageBonus)
+        private LootDefinition CreateGemLoot(string id, string displayName)
         {
-            GemDefinition gem = Create<GemDefinition>();
-            SetPrivateField(gem, "_damageBonus", damageBonus);
+            GemDefinition gem = Tests.EditMode.Equipment.GemTestFactory.CreateDefinition(GemType.Fortitude, GemSize.Fragment);
+            _createdObjects.Add(gem);
 
             LootDefinition loot = CreateLoot(displayName, LootCategory.Resource);
             SetPrivateField(loot, "_id", id);

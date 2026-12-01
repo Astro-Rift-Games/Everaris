@@ -6,7 +6,14 @@ using System.Collections.Generic;
 /// </summary>
 public static class WeaponInstanceGenerationDefaults
 {
-    private static readonly string[] GemPool = { "RES_ATTUNEMENT_GEM", "RES_RUBY_GEM", "RES_SAPPHIRE_GEM" };
+    // Placeholder pool until Balance defines Dungeon gem generation (Doc 09 section 8.1): the nine conventional
+    // Fragment gems of the Doc 25 catalog.
+    private static readonly string[] GemPool =
+    {
+        "GEM_SWIFTNESS_FRAGMENT", "GEM_FORTITUDE_FRAGMENT", "GEM_PHYSICAL_PROTECTION_FRAGMENT",
+        "GEM_MAGIC_PROTECTION_FRAGMENT", "GEM_GUARDIAN_FRAGMENT", "GEM_ENERGY_FRAGMENT",
+        "GEM_MANA_FRAGMENT", "GEM_AGILITY_FRAGMENT", "GEM_FOCUS_FRAGMENT"
+    };
 
     /// <summary>
     /// Builds the provisional rules. Variants require every gem of the pool in the catalog; a catalog
@@ -23,7 +30,7 @@ public static class WeaponInstanceGenerationDefaults
         var pool = new List<LootId>(GemPool.Length);
         foreach (string gemId in GemPool)
         {
-            if (!catalog.TryGet(gemId, out LootDefinition gem) || gem == null || gem.GemDefinition == null)
+            if (!catalog.TryGet(gemId, out LootDefinition gem) || gem == null || !gem.IsSocketableGem)
             {
                 return false;
             }

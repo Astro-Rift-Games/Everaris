@@ -7,7 +7,13 @@ using UnityEditor;
 public sealed class WeaponInstanceGenerationDefaultsTests
 {
     private const string CatalogPath = "Assets/Scriptable Objects/Loot/Catalogs/LootDefinitionCatalog.asset";
-    private static readonly string[] Gems = { "RES_ATTUNEMENT_GEM", "RES_RUBY_GEM", "RES_SAPPHIRE_GEM" };
+    // Placeholder pool (Balance owns it, Doc 09 section 8.1): the nine conventional Fragment gems.
+    private static readonly string[] Gems =
+    {
+        "GEM_SWIFTNESS_FRAGMENT", "GEM_FORTITUDE_FRAGMENT", "GEM_PHYSICAL_PROTECTION_FRAGMENT",
+        "GEM_MAGIC_PROTECTION_FRAGMENT", "GEM_GUARDIAN_FRAGMENT", "GEM_ENERGY_FRAGMENT",
+        "GEM_MANA_FRAGMENT", "GEM_AGILITY_FRAGMENT", "GEM_FOCUS_FRAGMENT"
+    };
 
     private LootDefinitionCatalog _catalog;
 
@@ -38,7 +44,7 @@ public sealed class WeaponInstanceGenerationDefaultsTests
     {
         Assert.That(WeaponInstanceGenerationDefaults.TryGetRules(_catalog, out WeaponInstanceGenerationRules rules), Is.True);
         Assert.That(rules.TryValidate(out string error), Is.True, error);
-        Assert.That(rules.GemPoolCount, Is.EqualTo(3));
+        Assert.That(rules.GemPoolCount, Is.EqualTo(9));
     }
 
     [Test]

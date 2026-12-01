@@ -9,7 +9,7 @@ public sealed class EquipmentInstancePersistenceTests
     private LootDefinitionCatalog Catalog => AssetDatabase.LoadAssetAtPath<LootDefinitionCatalog>(
         "Assets/Scriptable Objects/Loot/Catalogs/LootDefinitionCatalog.asset");
     private const string Id = "0123456789abcdef01234567";
-    private const string Instance = "{\"instanceId\":\"" + Id + "\",\"modifiers\":{\"gemSocketCount\":2,\"gems\":[\"RES_RUBY_GEM\",null]}}";
+    private const string Instance = "{\"instanceId\":\"" + Id + "\",\"modifiers\":{\"gemSocketCount\":2,\"gems\":[\"GEM_FORTITUDE_FRAGMENT\",null]}}";
 
     private static string Save(int version, string fields) =>
         "{\"schemaVersion\":" + version + ",\"inventorySchemaVersion\":2,\"profileId\":\"" + Profile.Value +
@@ -30,7 +30,7 @@ public sealed class EquipmentInstancePersistenceTests
         string encoded = LocalProfileSaveCodec.Encode(snapshot);
         foreach (string id in new[] { Id, "1123456789abcdef01234567", "2123456789abcdef01234567", "3123456789abcdef01234567" })
             Assert.That(encoded, Does.Contain(id));
-        Assert.That(encoded, Does.Contain("RES_RUBY_GEM"));
+        Assert.That(encoded, Does.Contain("GEM_FORTITUDE_FRAGMENT"));
         Assert.That(LocalProfileSaveCodec.TryDecode(encoded, Profile, Catalog, out var again, out _, out error), Is.True, error);
         Assert.That(again.Loadout, Is.EqualTo(snapshot.Loadout));
         Assert.That(again.PreparedEquipment, Is.EqualTo(snapshot.PreparedEquipment));

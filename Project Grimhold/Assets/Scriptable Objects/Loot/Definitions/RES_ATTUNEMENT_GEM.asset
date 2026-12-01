@@ -34,6 +34,7 @@ MonoBehaviour:
   _canBeUsed: 0
   _missionCompatible: 0
   _useMode: 0
+  _utilityCooldownSeconds: 0
   _isTrainingWeapon: 0
   _extractionValuePerUnit: 70
   _sellValuePerUnit: 70
@@ -43,7 +44,7 @@ MonoBehaviour:
   _weaponDefinition: {fileID: 0}
   _shieldDefinition: {fileID: 0}
   _armorDefinition: {fileID: 0}
-  _gemDefinition: {fileID: 11400000, guid: 7f19a34eb83dc6a4dad8d19c97b84209, type: 2}
+  _gemDefinition: {fileID: 0}
   _equipmentVisualDefinition:
     _usesBaseSpritesAsPlaceholder: 1
     _tint: {r: 1, g: 1, b: 1, a: 1}

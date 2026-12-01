@@ -81,6 +81,60 @@ namespace Tests.EditMode.Presentation
             AssertUnchanged();
         }
 
+        [TestCase("GEM_FIRE_FRAGMENT")] [TestCase("GEM_LIGHTNING_PERFECT")]
+        [TestCase("RES_ATTUNEMENT_GEM")] [TestCase("RES_RUNE_FRAGMENT")]
+        public void NonSocketableStack_CannotBeginSelectionAndLeavesEverythingUnchanged(string id)
+        {
+            AddStashItem(id, 20);
+
+            Assert.That(_session.Begin(InventoryList.Stash, 20), Is.False);
+
+            Assert.That(_session.IsSelecting || _session.IsConfirming || _session.LocksMutations, Is.False);
+            Assert.That(_session.Message, Is.EqualTo(TownGemInstallSession.FailureMessage("GEM_NOT_AVAILABLE")));
+            Assert.That(_store.GetLoadout(), Is.EqualTo(new[] { new StashItem(_sword, 1, 4, _instance) }));
+            Assert.That(_store.RemoteRevision, Is.EqualTo(7)); Assert.That(_commits, Is.Zero);
+        }
+
+        [TestCase("GEM_ICE_SHARD")] [TestCase("RES_ATTUNEMENT_GEM")]
+        public void DroppingNonSocketableStackOnAWeapon_FallsThroughWithoutInstallIntent(string id)
+        {
+            AddStashItem(id, 20);
+
+            Assert.That(_session.Drop(InventoryList.Stash, 20, InventoryList.Loadout, 4), Is.False);
+
+            Assert.That(_session.IsSelecting || _session.IsConfirming, Is.False);
+            Assert.That(_session.Message, Is.Null);
+            Assert.That(_commits, Is.Zero);
+        }
+
+        [TestCase("GEM_SWIFTNESS_FRAGMENT", true)] [TestCase("GEM_STABILITY_GEM", true)]
+        [TestCase("GEM_FIRE_SHARD", false)] [TestCase("GEM_TOXIC_GEM", false)]
+        [TestCase("RES_ATTUNEMENT_GEM", false)] [TestCase("RES_RUNE_FRAGMENT", false)]
+        public void ContextAction_IsOfferedAndExecutedOnlyForSocketableGems(string id, bool socketable)
+        {
+            AddStashItem(id, 20);
+            _catalog.TryGet(id, out var definition);
+            var provider = new TownLootGemInstallContextActionProvider();
+            provider.Bind(_session, InventoryList.Stash, 20);
+            var context = new LootContextActionContext(new LootEntry(definition.LootId, 1), definition);
+            var actions = new List<LootContextActionDescriptor>();
+
+            provider.CollectActions(context, actions);
+
+            Assert.That(actions.Count, Is.EqualTo(socketable ? 1 : 0));
+            if (!socketable)
+            {
+                Assert.That(provider.TryExecute(new LootContextActionId("town.gem.install"), context), Is.False);
+                Assert.That(_session.IsSelecting, Is.False);
+                return;
+            }
+
+            Assert.That(actions[0].Label, Is.EqualTo("Incrustar"));
+            Assert.That(actions[0].IsEnabled, Is.True);
+            Assert.That(provider.TryExecute(actions[0].Id, context), Is.True);
+            Assert.That(_session.IsSelecting, Is.True);
+        }
+
         [TestCase(false)] [TestCase(true)]
         public void Drop_NoSocketsOrFull_HandlesWithoutConfirmationAndShowsExactNotice(bool full)
         {
@@ -231,6 +285,14 @@ namespace Tests.EditMode.Presentation
             public Task<(bool success, BackendError error)> MoveToLoadoutAsync(LootId id, int amount) => throw new NotSupportedException();
             public Task<(bool success, BackendError error)> MoveToStashAsync(LootId id, int amount) => throw new NotSupportedException();
             public Task<(bool success, BackendError error)> UpdatePreparedEquipmentAsync(PreparedEquipmentLoadout equipment) => throw new NotSupportedException();
+        }
+
+        private void AddStashItem(string id, int slot)
+        {
+            var next = _repository.Snapshot.Clone();
+            next.Stash.Add(new StashItem(new LootId(id), 1, slot));
+            Assert.That(_repository.TrySave(next, out _), Is.True);
+            _commits = 0;
         }
 
         private void AssertUnchanged()

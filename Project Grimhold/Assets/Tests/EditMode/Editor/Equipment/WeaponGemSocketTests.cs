@@ -8,7 +8,7 @@ namespace Tests.EditMode.Equipment
 {
     public sealed class WeaponGemSocketTests
     {
-        private const string GemId = "RES_ATTUNEMENT_GEM";
+        private const string GemId = "GEM_AGILITY_FRAGMENT";
         private readonly List<Object> _createdObjects = new();
 
         [TearDown]
@@ -296,7 +296,10 @@ namespace Tests.EditMode.Equipment
         }
 
         [TestCase(127, true)]
-        [TestCase(128, false)]
+        [TestCase(128, true)]
+        [TestCase(141, true)]
+        [TestCase(255, true)]
+        [TestCase(256, false)]
         public void NetworkData_CatalogBoundPreventsGemIndexTruncation(int count, bool accepted)
         {
             var ids = new string[count];
@@ -317,6 +320,60 @@ namespace Tests.EditMode.Equipment
             Assert.That(gem.GemLootId, Is.EqualTo(new LootId(GemId)));
         }
 
+        [TestCase(0, 14, 1)]
+        [TestCase(127, 14, 128)]
+        [TestCase(128, 14, 129)]
+        [TestCase(200, 14, 201)]
+        [TestCase(254, 14, 255)]
+        [TestCase(200, 22, 201)]
+        [TestCase(254, 22, 255)]
+        public void NetworkData_PacksGemCatalogIndexPlusOneInAnEightBitField(int gemIndex, int shift, int encodedField)
+        {
+            var ids = new string[gemIndex + 1];
+            for (int i = 0; i < gemIndex; i++) ids[i] = $"AAA_{i:D3}";
+            ids[gemIndex] = GemId;
+            LootDefinitionCatalog catalog = CreateCatalog(ids);
+            WeaponInstanceModifiers source = shift == 14
+                ? CreateModifiers(CharacterAttribute.Strength, WeaponScalingGrade.None, CharacterAttribute.Luck,
+                    WeaponScalingGrade.None, 1, CreateOccupiedSocket(), default)
+                : CreateModifiers(CharacterAttribute.Strength, WeaponScalingGrade.None, CharacterAttribute.Luck,
+                    WeaponScalingGrade.None, 2, default, CreateOccupiedSocket());
+
+            Assert.That(WeaponInstanceModifiersNetworkData.TryCreate(source, CharacterAttribute.Strength, catalog,
+                out var data, out string error), Is.True, error);
+
+            int socketCount = shift == 14 ? 1 : 2;
+            Assert.That(data.PackedValue, Is.EqualTo((socketCount << 12) | (encodedField << shift)));
+            Assert.That(data.TryResolve(catalog, CharacterAttribute.Strength, out var resolved, out error), Is.True, error);
+            Assert.That(resolved.GemSocketCount, Is.EqualTo(socketCount));
+            Assert.That(resolved.TryGetGemSocket(shift == 14 ? 0 : 1, out var gem), Is.True);
+            Assert.That(gem.GemLootId, Is.EqualTo(new LootId(GemId)));
+        }
+
+        [Test]
+        public void NetworkData_TwoGemsAtHighIndicesDoNotOverlap()
+        {
+            var ids = new string[255];
+            for (int i = 0; i < 253; i++) ids[i] = $"AAA_{i:D3}";
+            ids[253] = GemId;
+            ids[254] = GemId + "_B";
+            LootDefinitionCatalog catalog = CreateCatalog(ids);
+            WeaponGemSocket.TryCreateOccupied(new LootId(GemId), out var first, out _);
+            WeaponGemSocket.TryCreateOccupied(new LootId(GemId + "_B"), out var second, out _);
+            Assert.That(WeaponInstanceModifiers.TryCreate(default, default, CharacterAttribute.Strength,
+                2, first, second, out var source, out _), Is.True);
+
+            Assert.That(WeaponInstanceModifiersNetworkData.TryCreate(source, CharacterAttribute.Strength, catalog,
+                out var data, out string error), Is.True, error);
+
+            Assert.That(data.PackedValue, Is.EqualTo((2 << 12) | (254 << 14) | (255 << 22)));
+            Assert.That(data.TryResolve(catalog, CharacterAttribute.Strength, out var resolved, out error), Is.True, error);
+            Assert.That(resolved.TryGetGemSocket(0, out var resolvedFirst), Is.True);
+            Assert.That(resolvedFirst.GemLootId, Is.EqualTo(new LootId(GemId)));
+            Assert.That(resolved.TryGetGemSocket(1, out var resolvedSecond), Is.True);
+            Assert.That(resolvedSecond.GemLootId, Is.EqualTo(new LootId(GemId + "_B")));
+        }
+
         [TestCase(7, 1)]
         [TestCase(2, 7)]
         [TestCase(-1, 1)]
@@ -335,7 +392,10 @@ namespace Tests.EditMode.Equipment
         [TestCase(7 | (1 << 3))] // unsupported attribute
         [TestCase(2 | (7 << 3))] // unsupported grade
         [TestCase(2)] // absent grade with noncanonical attribute
-        [TestCase(1 << 28)] // reserved bits
+        [TestCase(1 << 30)] // reserved bit 30
+        [TestCase(1 << 31)] // reserved bit 31
+        [TestCase((1 << 30) | (2 << 12) | (1 << 14) | (1 << 22))] // reserved bit beside a valid-looking layout
+        [TestCase((2 << 12) | (1 << 14) | (255 << 22))] // second gem index outside this catalog
         [TestCase(3 << 12)] // socket count three
         [TestCase(127 << 14)] // catalog reference outside this catalog
         [TestCase((1 << 14))] // gem beyond last socket
@@ -418,9 +478,10 @@ namespace Tests.EditMode.Equipment
                 LootDefinition definition = ScriptableObject.CreateInstance<LootDefinition>();
                 _createdObjects.Add(definition);
                 SetPrivateField(definition, "_id", id);
-                if (id == GemId)
+                if (id.StartsWith(GemId, System.StringComparison.Ordinal))
                 {
-                    GemDefinition gem = ScriptableObject.CreateInstance<GemDefinition>();
+                    GemDefinition gem = GemTestFactory.CreateDefinition(
+                        GemType.Agility, GemSize.Fragment);
                     _createdObjects.Add(gem);
                     SetPrivateField(definition, "_gemDefinition", gem);
                 }

@@ -67,10 +67,9 @@ public static class EquipmentTooltipPresentationBuilder
                 instance,
                 weapon.NaturalScalingAttribute,
                 out WeaponScalingContributions contributions) ||
-            !WeaponGemDamageBonusResolver.TryResolve(instance, catalog, out int gemDamageBonus) ||
+            !WeaponGemLootLookup.TryValidateInstalledGems(instance, catalog) ||
             !WeaponDamageCalculator.TryCalculate(
                 weapon.BaseDamage,
-                gemDamageBonus,
                 attributes,
                 contributions,
                 out float effectiveDamage))
@@ -82,11 +81,6 @@ public static class EquipmentTooltipPresentationBuilder
         body.Append("Escalado: ");
         body.Append(FormatScaling(instance));
         AppendLine(body, FormatGemSockets(instance, catalog));
-        if (gemDamageBonus > 0)
-        {
-            AppendLine(body, $"Bono de gemas: +{gemDamageBonus}");
-        }
-
         AppendLine(body, $"Daño efectivo: {FormatNumber(effectiveDamage)}");
 
         return new EquipmentTooltipPresentation(
@@ -258,7 +252,7 @@ public static class EquipmentTooltipPresentationBuilder
             }
 
             if (instance.TryGetGemSocket(index, out WeaponGemSocket socket) && socket.IsOccupied &&
-                WeaponGemDamageBonusResolver.TryGetGemLoot(socket.GemLootId, catalog, out LootDefinition gem))
+                WeaponGemLootLookup.TryGetGemLoot(socket.GemLootId, catalog, out LootDefinition gem))
             {
                 anyOccupied = true;
                 sockets.Append(ResolveTitle(gem));

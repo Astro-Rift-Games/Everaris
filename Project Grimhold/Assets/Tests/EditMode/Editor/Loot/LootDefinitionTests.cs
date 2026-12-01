@@ -434,7 +434,7 @@ namespace Tests.EditMode.Loot
         [Test]
         public void ResourceCategory_WithValidGemDefinition_PassesValidationAndExposesIt()
         {
-            GemDefinition gem = CreateGemDefinition(5);
+            GemDefinition gem = CreateGemDefinition();
             try
             {
                 SetValidDefaults();
@@ -443,7 +443,7 @@ namespace Tests.EditMode.Loot
 
                 Assert.That(_loot.TryValidate(out string error), Is.True, error);
                 Assert.That(_loot.GemDefinition, Is.SameAs(gem));
-                Assert.That(gem.DamageBonus, Is.EqualTo(5));
+                Assert.That(_loot.GemDefinition.Type, Is.EqualTo(GemType.Fortitude));
             }
             finally
             {
@@ -454,7 +454,7 @@ namespace Tests.EditMode.Loot
         [Test]
         public void NonResourceCategory_WithGemDefinition_FailsValidation()
         {
-            GemDefinition gem = CreateGemDefinition(5);
+            GemDefinition gem = CreateGemDefinition();
             try
             {
                 SetValidDefaults();
@@ -470,11 +470,10 @@ namespace Tests.EditMode.Loot
             }
         }
 
-        [TestCase(0)]
-        [TestCase(-5)]
-        public void GemDefinition_WithNonPositiveDamageBonus_FailsValidation(int damageBonus)
+        [Test]
+        public void GemDefinition_WithoutTypeOrSize_FailsValidation()
         {
-            GemDefinition gem = CreateGemDefinition(damageBonus);
+            GemDefinition gem = CreateGemDefinition(GemType.None, GemSize.None);
             try
             {
                 SetValidDefaults();
@@ -488,6 +487,56 @@ namespace Tests.EditMode.Loot
             {
                 Object.DestroyImmediate(gem);
             }
+        }
+
+        [Test]
+        public void Gem_WithStackMaxAboveOne_FailsValidation_BecauseGemsNeverStack()
+        {
+            GemDefinition gem = CreateGemDefinition();
+            try
+            {
+                SetValidDefaults();
+                SetField("_category", LootCategory.Resource);
+                SetField("_gemDefinition", gem);
+                SetField("_stackMax", 3);
+
+                Assert.That(_loot.TryValidate(out string error), Is.False);
+                Assert.That(error, Does.Contain("StackMax"));
+            }
+            finally
+            {
+                Object.DestroyImmediate(gem);
+            }
+        }
+
+        [TestCase(GemType.Fortitude, GemSize.Shard, true)]
+        [TestCase(GemType.Stability, GemSize.Gem, true)]
+        [TestCase(GemType.Fire, GemSize.Fragment, false)]
+        public void IsSocketableGem_FollowsTheGemDefinition(GemType type, GemSize size, bool socketable)
+        {
+            GemDefinition gem = CreateGemDefinition(type, size);
+            try
+            {
+                SetValidDefaults();
+                SetField("_category", LootCategory.Resource);
+                SetField("_gemDefinition", gem);
+
+                Assert.That(_loot.IsSocketableGem, Is.EqualTo(socketable));
+            }
+            finally
+            {
+                Object.DestroyImmediate(gem);
+            }
+        }
+
+        [Test]
+        public void MaterialWithoutGemDefinition_IsNeverASocketableGem()
+        {
+            SetValidDefaults();
+            SetField("_category", LootCategory.Resource);
+
+            Assert.That(_loot.GemDefinition, Is.Null);
+            Assert.That(_loot.IsSocketableGem, Is.False);
         }
 
         [Test]
@@ -626,10 +675,11 @@ namespace Tests.EditMode.Loot
             Assert.That(_loot.IsTrainingWeapon, Is.True);
         }
 
-        private static GemDefinition CreateGemDefinition(int damageBonus)
+        private static GemDefinition CreateGemDefinition(GemType type = GemType.Fortitude, GemSize size = GemSize.Fragment)
         {
             GemDefinition gem = ScriptableObject.CreateInstance<GemDefinition>();
-            SetPrivateField(gem, "_damageBonus", damageBonus);
+            SetPrivateField(gem, "_type", type);
+            SetPrivateField(gem, "_size", size);
             return gem;
         }
 

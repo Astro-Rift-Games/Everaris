@@ -46,7 +46,7 @@ public sealed class TownGemInstallSession : IDisposable
         if (_disposed || IsPending) return false;
         if (!Available()) return false;
         StashItem gem = Read(list, slot);
-        if (!gem.IsValid || !Resolve(gem.LootId, out var definition) || definition.GemDefinition == null)
+        if (!gem.IsValid || !Resolve(gem.LootId, out var definition) || !definition.IsSocketableGem)
             return Reject("GEM_NOT_AVAILABLE");
         _gemList = list;
         _gemSlot = slot;
@@ -96,7 +96,7 @@ public sealed class TownGemInstallSession : IDisposable
     {
         var gem = Read(gemList, gemSlot);
         var weapon = Read(weaponList, weaponSlot);
-        if (!Resolve(gem.LootId, out var definition) || definition.GemDefinition == null ||
+        if (!Resolve(gem.LootId, out var definition) || !definition.IsSocketableGem ||
             !Resolve(weapon.LootId, out var target) || target.Category != LootCategory.Weapon) return false;
         if (LocksMutations) return true;
         if (Begin(gemList, gemSlot)) Choose(weaponList, weaponSlot);

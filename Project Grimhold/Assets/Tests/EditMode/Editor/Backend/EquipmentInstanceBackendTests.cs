@@ -9,7 +9,7 @@ using UnityEditor;
 public sealed class EquipmentInstanceBackendTests
 {
     private const string Id = "0123456789abcdef01234567";
-    private const string Block = "{\"instanceId\":\"" + Id + "\",\"modifiers\":{\"primary\":{\"attribute\":\"strength\",\"grade\":\"C\"},\"gemSocketCount\":1,\"gems\":[\"RES_RUBY_GEM\"]}}";
+    private const string Block = "{\"instanceId\":\"" + Id + "\",\"modifiers\":{\"primary\":{\"attribute\":\"strength\",\"grade\":\"C\"},\"gemSocketCount\":1,\"gems\":[\"GEM_FORTITUDE_FRAGMENT\"]}}";
     private LootDefinitionCatalog Catalog => AssetDatabase.LoadAssetAtPath<LootDefinitionCatalog>(
         "Assets/Scriptable Objects/Loot/Catalogs/LootDefinitionCatalog.asset");
 
@@ -29,7 +29,7 @@ public sealed class EquipmentInstanceBackendTests
         Assert.That(modifiers.Primary.Attribute, Is.EqualTo(CharacterAttribute.Strength));
         Assert.That(modifiers.Primary.Grade, Is.EqualTo(WeaponScalingGrade.C));
         Assert.That(modifiers.TryGetGemSocket(0, out var socket), Is.True);
-        Assert.That(socket.GemLootId.Value, Is.EqualTo("RES_RUBY_GEM"));
+        Assert.That(socket.GemLootId.Value, Is.EqualTo("GEM_FORTITUDE_FRAGMENT"));
         Assert.That(snapshot.PreparedEquipment.GetInstance(EquipmentSlot.WeaponSetAMainHand).InstanceId, Is.EqualTo("1123456789abcdef01234567"));
         Assert.That(snapshot.PendingReservation.Items[0].Slot, Is.EqualTo(40));
         Assert.That(snapshot.PendingReservation.Items[0].Instance.InstanceId, Is.EqualTo("2123456789abcdef01234567"));
@@ -82,7 +82,7 @@ public sealed class EquipmentInstanceBackendTests
         if (invalid == "resource") item = item.Replace("rapier", "bone");
         if (invalid == "duplicate") item += "," + item.Replace("\"slot\":7", "\"slot\":8");
         if (invalid == "wrong-natural") item = item.Replace("strength", "dexterity");
-        if (invalid == "not-a-gem") item = item.Replace("RES_RUBY_GEM", "bone");
+        if (invalid == "not-a-gem") item = item.Replace("GEM_FORTITUDE_FRAGMENT", "bone");
         var data = JsonConvert.DeserializeObject<InventoryData>("{\"inventorySchemaVersion\":3,\"revision\":99,\"currency\":99,\"loadout\":[" + item + "]}");
         var profile = new ProfileId("49494949494949494949494949494949");
         var snapshot = new LocalProfileSnapshot { ProfileId = profile, Currency = 3, RemoteRevision = 2, RequiresEquipmentHydration = true };
@@ -118,17 +118,17 @@ public sealed class EquipmentInstanceBackendTests
         string json = InventoryRequestJson.Encode(new InstallGemRequest
         {
             transactionId = "install-1", weaponList = InventoryList.Stash, weaponSlot = 9, instanceId = Id,
-            gemList = InventoryList.Loadout, gemSlot = 3, gemLootId = "RES_RUBY_GEM", expectedRevision = 4
+            gemList = InventoryList.Loadout, gemSlot = 3, gemLootId = "GEM_FORTITUDE_FRAGMENT", expectedRevision = 4
         });
         Assert.That(json, Is.EqualTo("{\"transactionId\":\"install-1\",\"weaponList\":\"stash\",\"weaponSlot\":9,\"instanceId\":\"" + Id +
-            "\",\"gemList\":\"loadout\",\"gemSlot\":3,\"gemLootId\":\"RES_RUBY_GEM\",\"expectedRevision\":4}"));
+            "\",\"gemList\":\"loadout\",\"gemSlot\":3,\"gemLootId\":\"GEM_FORTITUDE_FRAGMENT\",\"expectedRevision\":4}"));
     }
 
     [Test]
     public async System.Threading.Tasks.Task GemInstallWithoutBackendId_IsRejectedBeforeSending()
     {
         var request = new InstallGemRequest { transactionId = "install-1", weaponList = InventoryList.Stash,
-            weaponSlot = 9, gemList = InventoryList.Loadout, gemSlot = 3, gemLootId = "RES_RUBY_GEM" };
+            weaponSlot = 9, gemList = InventoryList.Loadout, gemSlot = 3, gemLootId = "GEM_FORTITUDE_FRAGMENT" };
         var result = await InventoryClient.InstallGemAsync(null, null, request);
         Assert.That(result.success, Is.False);
         Assert.That(result.error.error, Is.EqualTo("INSTANCE_MISMATCH"));

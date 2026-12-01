@@ -34,7 +34,7 @@ namespace Grimhold.Backend
                     !modifiers.TryToModifiers(definition.WeaponDefinition.NaturalScalingAttribute, out var parsed, out error)) return false;
                 if (catalog != null)
                     foreach (string gem in modifiers.gems)
-                        if (gem != null && (!catalog.TryGet(gem, out var gemDefinition) || gemDefinition.GemDefinition == null))
+                        if (gem != null && (!catalog.TryGet(gem, out var gemDefinition) || !gemDefinition.IsSocketableGem))
                         { error = "Installed gem is not a catalog gem."; return false; }
                 value = parsed;
             }

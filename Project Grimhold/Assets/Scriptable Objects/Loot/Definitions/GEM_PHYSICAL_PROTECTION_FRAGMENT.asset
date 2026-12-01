@@ -1,0 +1,54 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: aeed099a389008b44ad97674fa3f48c3, type: 3}
+  m_Name: GEM_PHYSICAL_PROTECTION_FRAGMENT
+  m_EditorClassIdentifier: Assembly-CSharp::LootDefinition
+  _id: GEM_PHYSICAL_PROTECTION_FRAGMENT
+  _displayName: "Fragmento de Protecci\xF3n F\xEDsica"
+  _description: Se engasta de forma permanente en un arma.
+  _icon: {fileID: 21300000, guid: d9e1770f8011b59459dcdd06505bd43f, type: 3}
+  _worldSprite: {fileID: 21300000, guid: fb6a680dce5a865458a82bfa31e0a031, type: 3}
+  _category: 1
+  _rarity: 0
+  _objectValue: 20
+  _stackMax: 1
+  _maxTransportable: 0
+  _family: Gems
+  _tags:
+  - resource
+  - gem
+  - conventional
+  _tradable: 1
+  _canBeTransferred: 1
+  _canEnterDungeon: 1
+  _canBeFoundInDungeon: 1
+  _canBeDiscarded: 1
+  _canBeUsed: 0
+  _missionCompatible: 0
+  _useMode: 0
+  _utilityCooldownSeconds: 0
+  _isTrainingWeapon: 0
+  _extractionValuePerUnit: 20
+  _sellValuePerUnit: 15
+  _buyValuePerUnit: 0
+  _defaultPickupQuantity: 1
+  _consumableDefinition: {fileID: 0}
+  _weaponDefinition: {fileID: 0}
+  _shieldDefinition: {fileID: 0}
+  _armorDefinition: {fileID: 0}
+  _gemDefinition: {fileID: 11400000, guid: 5df04c93e8b804141acdb64a93e2e658, type: 2}
+  _equipmentVisualDefinition:
+    _usesBaseSpritesAsPlaceholder: 1
+    _tint: {r: 1, g: 1, b: 1, a: 1}
+    _spriteMappings: []
+  _defenseSprites: {fileID: 0}
+  _quickSlotCompatible: 0

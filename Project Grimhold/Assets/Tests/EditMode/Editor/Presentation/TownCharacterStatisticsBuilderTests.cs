@@ -211,9 +211,10 @@ namespace Tests.EditMode.Presentation
             Assert.That(with.LootBonusPercent, Is.EqualTo(without.LootBonusPercent));
         }
 
+        // TASK-343 S8: installed gems add no damage until TASK-345/346, so every gem count yields the plain value.
         [TestCase(0, 42f)]
-        [TestCase(1, 49f)]
-        [TestCase(2, 56f)]
+        [TestCase(1, 42f)]
+        [TestCase(2, 42f)]
         public void TryBuild_ConfirmedInstanceOverridesTemplateAndMatchesTooltip(int gemCount, float expected)
         {
             LootDefinition loot = CreateWeaponLoot("Sword", 30f, DamageType.Physical,
@@ -227,7 +228,8 @@ namespace Tests.EditMode.Presentation
             LootDefinition gem = CreateLoot("Ruby", LootCategory.Resource);
             SetPrivateField(gem, "_id", "ruby");
             GemDefinition gemDefinition = Create<GemDefinition>();
-            SetPrivateField(gemDefinition, "_damageBonus", 5);
+            SetPrivateField(gemDefinition, "_type", GemType.Fortitude);
+            SetPrivateField(gemDefinition, "_size", GemSize.Fragment);
             SetPrivateField(gem, "_gemDefinition", gemDefinition);
             Register("ruby", gem);
             LootDefinitionCatalog catalog = Create<LootDefinitionCatalog>();

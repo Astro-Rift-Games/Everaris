@@ -1638,15 +1638,13 @@ public sealed class PlayerWeaponEquipmentNetworkController : NetworkBehaviour, I
         if (!WeaponScalingContributionsResolver.TryResolve(
                 instance,
                 weaponDefinition.NaturalScalingAttribute,
-                out WeaponScalingContributions contributions) ||
-            !WeaponGemDamageBonusResolver.TryResolve(instance, _lootCatalog, out int gemBonus))
+                out WeaponScalingContributions contributions))
         {
             return false;
         }
 
         return WeaponDamageCalculator.TryCalculate(
             weaponDefinition.BaseDamage,
-            gemBonus,
             attributes,
             contributions,
             out effectiveDamage) && effectiveDamage > 0f;

@@ -1421,8 +1421,8 @@ namespace Tests.PlayMode.Presentation
             Assert.That(swords[1].SourceUnitIndex, Is.EqualTo(1));
             Assert.That(swords[1].SourceUnitModifiers, Is.EqualTo(socketed));
             Assert.That(swords[1].Amount, Is.EqualTo(1));
-            Assert.That(swords[1].Tooltip.Body, Does.Contain("Ruby Gem"));
-            Assert.That(swords[1].Tooltip.Body, Does.Contain("Bono de gemas: +5"));
+            Assert.That(swords[1].Tooltip.Body, Does.Contain("Fragmento de Fortaleza"));
+            Assert.That(swords[1].Tooltip.Body, Does.Not.Contain("Bono de gemas"));
             RaidInventorySlotData[] bones = ContainerCells(Bone);
             Assert.That(bones, Has.Length.EqualTo(1));
             Assert.That(bones[0].HasSourceUnitAddress, Is.False, "Stacks keep the aggregate request path.");
@@ -1495,7 +1495,7 @@ namespace Tests.PlayMode.Presentation
         private WeaponInstanceModifiersNetworkData SocketedSwordData()
         {
             CharacterAttribute natural = Definition(UiSword).WeaponDefinition.NaturalScalingAttribute;
-            Assert.That(WeaponGemSocket.TryCreateOccupied(new LootId("RES_RUBY_GEM"), out WeaponGemSocket socket,
+            Assert.That(WeaponGemSocket.TryCreateOccupied(new LootId("GEM_FORTITUDE_FRAGMENT"), out WeaponGemSocket socket,
                 out string error), Is.True, error);
             Assert.That(WeaponInstanceModifiers.TryCreate(default, default, natural, 1, socket, default,
                 out WeaponInstanceModifiers modifiers, out error), Is.True, error);

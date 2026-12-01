@@ -165,10 +165,9 @@ public static class TownCharacterStatisticsBuilder
                     instance,
                     weapon.NaturalScalingAttribute,
                     out WeaponScalingContributions contributions) &&
-                WeaponGemDamageBonusResolver.TryResolveWithLookup(instance, resolveLoot, out int gemBonus) &&
+                WeaponGemLootLookup.TryValidateInstalledGems(instance, resolveLoot) &&
                 WeaponDamageCalculator.TryCalculate(
                     weapon.BaseDamage,
-                    gemBonus,
                     attributes,
                     contributions,
                     out float calculated)

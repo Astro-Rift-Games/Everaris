@@ -89,7 +89,7 @@ public struct WeaponInstanceModifiersNetworkData : INetworkStruct, IEquatable<We
         error = null;
         if (!modifiers.TryGetGemSocket(socketIndex, out var socket) || !socket.IsOccupied) return true;
         if (!catalog.TryGetIndex(socket.GemLootId, out int index) || index < 0 || index > MaximumGemCatalogIndex ||
-            !catalog.TryGetByIndex(index, out LootDefinition gem) || gem.GemDefinition == null)
+            !catalog.TryGetByIndex(index, out LootDefinition gem) || !gem.IsSocketableGem)
         {
             error = $"Installed gem '{socket.GemLootId}' is missing or outside the packed catalog range.";
             return false;
@@ -104,7 +104,7 @@ public struct WeaponInstanceModifiersNetworkData : INetworkStruct, IEquatable<We
         socket = default;
         error = null;
         if (indexPlusOne == 0) return true;
-        if (!catalog.TryGetByIndex(indexPlusOne - 1, out LootDefinition gem) || gem == null || gem.GemDefinition == null)
+        if (!catalog.TryGetByIndex(indexPlusOne - 1, out LootDefinition gem) || gem == null || !gem.IsSocketableGem)
         {
             error = $"Installed gem catalog index '{indexPlusOne - 1}' is not present in the loot catalog.";
             return false;

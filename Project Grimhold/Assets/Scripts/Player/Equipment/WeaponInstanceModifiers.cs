@@ -84,8 +84,9 @@ public struct WeaponInstanceModifiers
     }
 
     /// <summary>
-    /// Installs a gem permanently in the lowest empty socket. A rejection leaves the instance
-    /// unchanged and returns it as <paramref name="installed"/>.
+    /// Installs a socketable gem (conventional or special) permanently in the lowest empty socket. Elemental
+    /// gems and materials are rejected as <see cref="WeaponGemInstallFailure.NotAGem"/>. A rejection leaves
+    /// the instance unchanged and returns it as <paramref name="installed"/>.
     /// </summary>
     public bool TryInstallGem(
         LootDefinition gem,
@@ -93,7 +94,7 @@ public struct WeaponInstanceModifiers
         out WeaponGemInstallFailure failure)
     {
         installed = this;
-        if (gem == null || gem.GemDefinition == null || !gem.LootId.IsValid)
+        if (gem == null || !gem.IsSocketableGem || !gem.LootId.IsValid)
         {
             failure = WeaponGemInstallFailure.NotAGem;
             return false;

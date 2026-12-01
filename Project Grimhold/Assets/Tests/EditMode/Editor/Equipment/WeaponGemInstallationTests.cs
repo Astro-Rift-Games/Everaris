@@ -24,7 +24,7 @@ namespace Tests.EditMode.Equipment
         [Test]
         public void TryInstallGem_WithEmptySocket_OccupiesItWithTheGemLootId()
         {
-            LootDefinition ruby = CreateGem("RES_RUBY_GEM", 5);
+            LootDefinition ruby = CreateGem("GEM_FORTITUDE_FRAGMENT");
             WeaponInstanceModifiers weapon = CreateWeapon(1, default, default);
 
             bool installed = weapon.TryInstallGem(
@@ -36,28 +36,28 @@ namespace Tests.EditMode.Equipment
             Assert.That(failure, Is.EqualTo(WeaponGemInstallFailure.None));
             Assert.That(result.GemSocketCount, Is.EqualTo(1));
             Assert.That(result.TryGetGemSocket(0, out WeaponGemSocket socket), Is.True);
-            Assert.That(socket.GemLootId, Is.EqualTo(new LootId("RES_RUBY_GEM")));
+            Assert.That(socket.GemLootId, Is.EqualTo(new LootId("GEM_FORTITUDE_FRAGMENT")));
             Assert.That(result.TryValidate(CharacterAttribute.Strength, out string error), Is.True, error);
         }
 
         [Test]
         public void TryInstallGem_WithFirstSocketOccupied_UsesTheNextEmptySocket()
         {
-            LootDefinition sapphire = CreateGem("RES_SAPPHIRE_GEM", 5);
-            WeaponInstanceModifiers weapon = CreateWeapon(2, CreateSocket("RES_RUBY_GEM"), default);
+            LootDefinition sapphire = CreateGem("GEM_MANA_FRAGMENT");
+            WeaponInstanceModifiers weapon = CreateWeapon(2, CreateSocket("GEM_FORTITUDE_FRAGMENT"), default);
 
             Assert.That(weapon.TryInstallGem(sapphire, out WeaponInstanceModifiers result, out _), Is.True);
 
             Assert.That(result.TryGetGemSocket(0, out WeaponGemSocket first), Is.True);
             Assert.That(result.TryGetGemSocket(1, out WeaponGemSocket second), Is.True);
-            Assert.That(first.GemLootId, Is.EqualTo(new LootId("RES_RUBY_GEM")));
-            Assert.That(second.GemLootId, Is.EqualTo(new LootId("RES_SAPPHIRE_GEM")));
+            Assert.That(first.GemLootId, Is.EqualTo(new LootId("GEM_FORTITUDE_FRAGMENT")));
+            Assert.That(second.GemLootId, Is.EqualTo(new LootId("GEM_MANA_FRAGMENT")));
         }
 
         [Test]
         public void TryInstallGem_InstallationPreservesScalingModifiers()
         {
-            LootDefinition ruby = CreateGem("RES_RUBY_GEM", 5);
+            LootDefinition ruby = CreateGem("GEM_FORTITUDE_FRAGMENT");
             Assert.That(
                 WeaponScalingModifier.TryCreate(
                     CharacterAttribute.Strength, WeaponScalingGrade.A, out WeaponScalingModifier primary, out _),
@@ -78,11 +78,11 @@ namespace Tests.EditMode.Equipment
         [Test]
         public void TryInstallGem_WithAllSocketsOccupied_IsRejectedWithoutChangingTheWeapon()
         {
-            LootDefinition ruby = CreateGem("RES_RUBY_GEM", 5);
+            LootDefinition ruby = CreateGem("GEM_FORTITUDE_FRAGMENT");
             WeaponInstanceModifiers weapon = CreateWeapon(
                 2,
-                CreateSocket("RES_ATTUNEMENT_GEM"),
-                CreateSocket("RES_SAPPHIRE_GEM"));
+                CreateSocket("GEM_AGILITY_FRAGMENT"),
+                CreateSocket("GEM_MANA_FRAGMENT"));
             WeaponInstanceModifiers original = weapon;
 
             bool installed = weapon.TryInstallGem(
@@ -99,7 +99,7 @@ namespace Tests.EditMode.Equipment
         [Test]
         public void TryInstallGem_OnWeaponWithoutSockets_IsRejected()
         {
-            LootDefinition ruby = CreateGem("RES_RUBY_GEM", 5);
+            LootDefinition ruby = CreateGem("GEM_FORTITUDE_FRAGMENT");
             WeaponInstanceModifiers weapon = CreateWeapon(0, default, default);
 
             bool installed = weapon.TryInstallGem(
@@ -142,49 +142,81 @@ namespace Tests.EditMode.Equipment
             Assert.That(failure, Is.EqualTo(WeaponGemInstallFailure.NotAGem));
         }
 
-        [Test]
-        public void DamageBonusResolver_SumsEveryInstalledGem()
+        [TestCase(GemType.Swiftness, GemSize.Fragment)]
+        [TestCase(GemType.PhysicalProtection, GemSize.Perfect)]
+        [TestCase(GemType.Stability, GemSize.Gem)]
+        [TestCase(GemType.Recovery, GemSize.Gem)]
+        public void TryInstallGem_WithSocketableGem_InstallsConventionalAndSpecialGems(GemType type, GemSize size)
         {
-            LootDefinitionCatalog catalog = CreateCatalog(
-                CreateGem("RES_RUBY_GEM", 5),
-                CreateGem("RES_SAPPHIRE_GEM", 7));
-            WeaponInstanceModifiers weapon = CreateWeapon(
-                2,
-                CreateSocket("RES_RUBY_GEM"),
-                CreateSocket("RES_SAPPHIRE_GEM"));
+            LootDefinition gem = GemTestFactory.CreateLoot(type, size, out GemDefinition definition);
+            _createdObjects.Add(definition);
+            _createdObjects.Add(gem);
+            WeaponInstanceModifiers weapon = CreateWeapon(1, default, default);
 
-            Assert.That(WeaponGemDamageBonusResolver.TryResolve(weapon, catalog, out int bonus), Is.True);
-            Assert.That(bonus, Is.EqualTo(12));
+            Assert.That(weapon.TryInstallGem(gem, out WeaponInstanceModifiers result, out WeaponGemInstallFailure failure), Is.True);
+
+            Assert.That(failure, Is.EqualTo(WeaponGemInstallFailure.None));
+            Assert.That(result.TryGetGemSocket(0, out WeaponGemSocket socket), Is.True);
+            Assert.That(socket.GemLootId, Is.EqualTo(gem.LootId));
         }
 
-        [Test]
-        public void DamageBonusResolver_WithEmptySocketsAndNoCatalog_ReturnsZero()
+        [TestCase(GemType.Fire, GemSize.Fragment)]
+        [TestCase(GemType.Ice, GemSize.Shard)]
+        [TestCase(GemType.Lightning, GemSize.Gem)]
+        [TestCase(GemType.Toxic, GemSize.Perfect)]
+        public void TryInstallGem_WithElementalGem_IsRejectedWithoutChangingTheWeapon(GemType type, GemSize size)
         {
+            LootDefinition gem = GemTestFactory.CreateLoot(type, size, out GemDefinition definition);
+            _createdObjects.Add(definition);
+            _createdObjects.Add(gem);
             WeaponInstanceModifiers weapon = CreateWeapon(2, default, default);
 
-            Assert.That(WeaponGemDamageBonusResolver.TryResolve(weapon, null, out int bonus), Is.True);
-            Assert.That(bonus, Is.EqualTo(0));
+            bool installed = weapon.TryInstallGem(gem, out WeaponInstanceModifiers result, out WeaponGemInstallFailure failure);
+
+            Assert.That(installed, Is.False);
+            Assert.That(failure, Is.EqualTo(WeaponGemInstallFailure.NotAGem));
+            AssertSameSockets(result, weapon);
+            Assert.That(result.TryGetGemSocket(0, out WeaponGemSocket socket), Is.True);
+            Assert.That(socket.IsOccupied, Is.False);
+        }
+
+        [TestCase("RES_ATTUNEMENT_GEM")]
+        [TestCase("RES_RUNE_FRAGMENT")]
+        public void TryInstallGem_WithSlotUnlockMaterial_IsRejected(string id)
+        {
+            LootDefinition material = Create<LootDefinition>();
+            SetPrivateField(material, "_id", id);
+            SetPrivateField(material, "_category", LootCategory.Resource);
+            WeaponInstanceModifiers weapon = CreateWeapon(1, default, default);
+
+            bool installed = weapon.TryInstallGem(material, out _, out WeaponGemInstallFailure failure);
+
+            Assert.That(installed, Is.False);
+            Assert.That(failure, Is.EqualTo(WeaponGemInstallFailure.NotAGem));
         }
 
         [Test]
-        public void DamageBonusResolver_WithGemMissingFromCatalog_IsRejected()
+        public void TryInstallGem_WithGemConfiguredWithoutTypeAndSize_IsRejected()
         {
-            LootDefinitionCatalog catalog = CreateCatalog(CreateGem("RES_RUBY_GEM", 5));
-            WeaponInstanceModifiers weapon = CreateWeapon(1, CreateSocket("RES_SAPPHIRE_GEM"), default);
+            LootDefinition gem = CreateGem("GEM_UNCONFIGURED", GemType.None, GemSize.None);
+            WeaponInstanceModifiers weapon = CreateWeapon(1, default, default);
 
-            Assert.That(WeaponGemDamageBonusResolver.TryResolve(weapon, catalog, out int bonus), Is.False);
-            Assert.That(bonus, Is.EqualTo(0));
+            Assert.That(weapon.TryInstallGem(gem, out _, out WeaponGemInstallFailure failure), Is.False);
+            Assert.That(failure, Is.EqualTo(WeaponGemInstallFailure.NotAGem));
         }
 
         [Test]
-        public void DamageBonusResolver_WithInstalledLootThatIsNotAGem_IsRejected()
+        public void GemLootLookup_ResolvesOnlyCatalogSocketableGems()
         {
-            LootDefinition ore = Create<LootDefinition>();
-            SetPrivateField(ore, "_id", "RES_BLACK_IRON");
-            LootDefinitionCatalog catalog = CreateCatalog(ore);
-            WeaponInstanceModifiers weapon = CreateWeapon(1, CreateSocket("RES_BLACK_IRON"), default);
+            LootDefinition conventional = CreateGem("GEM_FORTITUDE_FRAGMENT");
+            LootDefinition elemental = CreateGem("GEM_FIRE_FRAGMENT", GemType.Fire, GemSize.Fragment);
+            LootDefinitionCatalog catalog = CreateCatalog(conventional, elemental);
 
-            Assert.That(WeaponGemDamageBonusResolver.TryResolve(weapon, catalog, out _), Is.False);
+            Assert.That(WeaponGemLootLookup.TryGetGemLoot(conventional.LootId, catalog, out LootDefinition found), Is.True);
+            Assert.That(found, Is.SameAs(conventional));
+            Assert.That(WeaponGemLootLookup.TryGetGemLoot(elemental.LootId, catalog, out _), Is.False);
+            Assert.That(WeaponGemLootLookup.TryGetGemLoot(new LootId("GEM_MANA_FRAGMENT"), catalog, out _), Is.False);
+            Assert.That(WeaponGemLootLookup.TryGetGemLoot(conventional.LootId, null, out _), Is.False);
         }
 
         private static void AssertSameSockets(in WeaponInstanceModifiers actual, in WeaponInstanceModifiers expected)
@@ -221,16 +253,12 @@ namespace Tests.EditMode.Equipment
             return socket;
         }
 
-        private LootDefinition CreateGem(string id, int damageBonus)
+        private LootDefinition CreateGem(string id, GemType type = GemType.Fortitude, GemSize size = GemSize.Fragment)
         {
-            GemDefinition gem = Create<GemDefinition>();
-            SetPrivateField(gem, "_damageBonus", damageBonus);
-
-            LootDefinition loot = Create<LootDefinition>();
-            SetPrivateField(loot, "_id", id);
-            SetPrivateField(loot, "_displayName", id);
-            SetPrivateField(loot, "_category", LootCategory.Resource);
-            SetPrivateField(loot, "_gemDefinition", gem);
+            GemDefinition gem = GemTestFactory.CreateDefinition(type, size);
+            _createdObjects.Add(gem);
+            LootDefinition loot = GemTestFactory.CreateLoot(id, id, gem);
+            _createdObjects.Add(loot);
             return loot;
         }
 

@@ -24,7 +24,7 @@ public sealed class ExtractionPayloadModifiersTests
         Assert.That(_catalog.TryGetIndex(new LootId("bone"), out _bone), Is.True);
         _catalog.TryGetByIndex(_sword, out LootDefinition sword);
         CharacterAttribute natural = sword.WeaponDefinition.NaturalScalingAttribute;
-        Assert.That(WeaponGemSocket.TryCreateOccupied(new LootId("RES_RUBY_GEM"), out WeaponGemSocket ruby, out string error),
+        Assert.That(WeaponGemSocket.TryCreateOccupied(new LootId("GEM_FORTITUDE_FRAGMENT"), out WeaponGemSocket ruby, out string error),
             Is.True, error);
         Assert.That(WeaponInstanceModifiers.TryCreate(default, default, natural, 1, ruby, default, out _modifiers, out error),
             Is.True, error);
@@ -110,13 +110,13 @@ public sealed class ExtractionPayloadModifiersTests
         Assert.That(jsonItems, Has.Count.EqualTo(2));
         Assert.That((int)jsonItems[0]["amount"], Is.EqualTo(1));
         Assert.That(jsonItems[0]["modifiers"]["gemSocketCount"].Value<int>(), Is.EqualTo(1));
-        Assert.That(jsonItems[0]["modifiers"]["gems"][0].Value<string>(), Is.EqualTo("RES_RUBY_GEM"));
+        Assert.That(jsonItems[0]["modifiers"]["gems"][0].Value<string>(), Is.EqualTo("GEM_FORTITUDE_FRAGMENT"));
         Assert.That(jsonItems[0]["instanceId"], Is.Null);
         Assert.That((int)jsonItems[1]["amount"], Is.EqualTo(1));
         Assert.That(jsonItems[1]["modifiers"], Is.Null);
         JToken slot = body["preparedEquipment"]["weaponSlot1"];
         Assert.That(slot["lootId"].Value<string>(), Is.EqualTo("arming_sword"));
-        Assert.That(slot["modifiers"]["gems"][0].Value<string>(), Is.EqualTo("RES_RUBY_GEM"));
+        Assert.That(slot["modifiers"]["gems"][0].Value<string>(), Is.EqualTo("GEM_FORTITUDE_FRAGMENT"));
         Assert.That(slot["instance"], Is.Null);
         Assert.That(body["preparedEquipment"]["weaponSlot2"].Type, Is.EqualTo(JTokenType.Null));
         Assert.That(body["preparedEquipment"]["offHand1"].Type, Is.EqualTo(JTokenType.Null));

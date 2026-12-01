@@ -11,10 +11,10 @@ public sealed class TownLootGemInstallContextActionProvider : ILootContextAction
     { _session = session; _list = list; _slot = slot; }
     public void CollectActions(in LootContextActionContext context, List<LootContextActionDescriptor> actions)
     {
-        if (actions == null || !context.IsValid || context.Definition.GemDefinition == null || _session == null) return;
+        if (actions == null || !context.IsValid || !context.Definition.IsSocketableGem || _session == null) return;
         actions.Add(new LootContextActionDescriptor(InstallId, "Incrustar", !_session.LocksMutations, this));
     }
     public bool TryExecute(LootContextActionId id, in LootContextActionContext context) =>
-        id == InstallId && context.IsValid && context.Definition.GemDefinition != null &&
+        id == InstallId && context.IsValid && context.Definition.IsSocketableGem &&
         _session != null && !_session.LocksMutations && _session.Begin(_list, _slot);
 }

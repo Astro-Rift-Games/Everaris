@@ -19,7 +19,7 @@ namespace Tests.PlayMode.Loot
     {
         private const string PlayerPrefabGuid = "fea3a7b256f965a4eb9b965832939741";
         private static readonly LootId Sword = new("arming_sword");
-        private static readonly LootId Ruby = new("RES_RUBY_GEM");
+        private static readonly LootId Ruby = new("GEM_FORTITUDE_FRAGMENT");
         private static readonly LootId Bone = new("bone");
         private NetworkRunner _runner;
         private ExtractionProgressSimulationDriver _driver;

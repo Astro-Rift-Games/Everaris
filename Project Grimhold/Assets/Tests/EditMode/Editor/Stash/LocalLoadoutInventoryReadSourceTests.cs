@@ -78,7 +78,8 @@ public sealed class LocalLoadoutInventoryReadSourceTests
         SetField(gem, "_id", "ruby");
         SetField(gem, "_displayName", "Ruby");
         var gemDefinition = Create<GemDefinition>();
-        SetField(gemDefinition, "_damageBonus", 5);
+        SetField(gemDefinition, "_type", GemType.Fortitude);
+        SetField(gemDefinition, "_size", GemSize.Fragment);
         SetField(gem, "_gemDefinition", gemDefinition);
         var catalog = Create<LootDefinitionCatalog>();
         SetField(catalog, "_definitions", new List<LootDefinition> { definition, gem });
@@ -111,7 +112,7 @@ public sealed class LocalLoadoutInventoryReadSourceTests
             RaidLootSlotInteractionMode.ReadOnly, default, root), Is.True);
         Assert.That(presenter.Slots[0].IsOccupied || presenter.Slots[1].IsOccupied, Is.False);
         Assert.That(presenter.Slots[2].Tooltip.Body, Does.Contain("Ruby"));
-        Assert.That(presenter.Slots[2].Tooltip.Body, Does.Contain("Daño efectivo: 42"));
+        Assert.That(presenter.Slots[2].Tooltip.Body, Does.Contain("Daño efectivo: 36"));
         Assert.That(presenter.Slots[7].Tooltip.Body, Does.Contain("Daño efectivo: 30"));
         Assert.That(presenter.Slots[7].Tooltip.Body, Does.Not.Contain("Ruby"));
         Assert.That(_source.TryGetLootContent(out var content), Is.True);
@@ -147,7 +148,7 @@ public sealed class LocalLoadoutInventoryReadSourceTests
             EquipmentTooltipPresentation shown = default;
             cell.TooltipRequested += (tooltip, _) => shown = tooltip;
             cell.OnPointerEnter(null);
-            Assert.That(shown.Body, Does.Contain(cell == mainA ? "Daño efectivo: 42" : "Daño efectivo: 30"));
+            Assert.That(shown.Body, Does.Contain(cell == mainA ? "Daño efectivo: 36" : "Daño efectivo: 30"));
             cell.OnPointerExit(null);
         }
         inventory.Unbind();

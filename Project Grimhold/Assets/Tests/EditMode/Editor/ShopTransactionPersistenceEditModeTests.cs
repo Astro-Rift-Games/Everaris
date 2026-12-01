@@ -468,17 +468,28 @@ public sealed class ShopTransactionPersistenceEditModeTests
     private LootId[] FillLoadoutToCapacity(out LootId unusedLoot)
     {
         var ids = new List<LootId>();
+        LootId? singleUnitLoot = null;
         for (int i = 0; i < _catalog.DefinitionCount; i++)
         {
             Assert.That(_catalog.TryGetByIndex(i, out LootDefinition definition), Is.True);
             // Equipment never stacks (one physical slot per unit), so it cannot fill the Loadout one slot per id.
-            if (EquipmentInstance.IsEquipment(definition) || definition.StackMax < 2) continue;
+            if (EquipmentInstance.IsEquipment(definition)) continue;
+            // Non-stackable loot (gems, TASK-343) cannot hold the two units seeded per slot, but it still needs a free
+            // slot, so it serves as the loot beyond the capacity when the stackable ids only just fill the Loadout.
+            if (definition.StackMax < 2)
+            {
+                singleUnitLoot ??= new LootId(definition.Id);
+                continue;
+            }
+
             ids.Add(new LootId(definition.Id));
         }
 
-        Assume.That(ids.Count, Is.GreaterThan(LocalProfileSnapshot.MaxLoadoutSlots), "Capacity tests need one loot beyond the slot capacity.");
+        Assume.That(ids.Count, Is.GreaterThanOrEqualTo(LocalProfileSnapshot.MaxLoadoutSlots), "Capacity tests need a full Loadout of stackable loot.");
+        LootId? beyondCapacity = ids.Count > LocalProfileSnapshot.MaxLoadoutSlots ? ids[LocalProfileSnapshot.MaxLoadoutSlots] : singleUnitLoot;
+        Assume.That(beyondCapacity.HasValue, "Capacity tests need one loot beyond the slot capacity.");
         LootId[] loadout = ids.Take(LocalProfileSnapshot.MaxLoadoutSlots).ToArray();
-        unusedLoot = ids[LocalProfileSnapshot.MaxLoadoutSlots];
+        unusedLoot = beyondCapacity.Value;
         Seed(currency: 100, loadout.Select(id => (id, 2)).ToArray());
         return loadout;
     }

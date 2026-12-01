@@ -122,7 +122,7 @@ public sealed class LootDefinition : ScriptableObject
     private ArmorDefinition _armorDefinition;
 
     [SerializeField]
-    [Tooltip("Optional effect when this loot is a gem that can be installed in a weapon gem socket.")]
+    [Tooltip("Optional gem type and size when this loot is a gem. Only socketable gems can be installed in a weapon gem socket.")]
     private GemDefinition _gemDefinition;
 
     [SerializeField]
@@ -169,6 +169,12 @@ public sealed class LootDefinition : ScriptableObject
     public ShieldDefinition ShieldDefinition => _shieldDefinition;
     public ArmorDefinition ArmorDefinition => _armorDefinition;
     public GemDefinition GemDefinition => _gemDefinition;
+
+    /// <summary>
+    /// True only for gems that can be installed in a weapon socket (conventional and special). Elemental gems
+    /// and every material, including the slot-unlock ones, are not.
+    /// </summary>
+    public bool IsSocketableGem => _gemDefinition != null && _gemDefinition.IsSocketable;
     public EquipmentVisualDefinition EquipmentVisualDefinition => _equipmentVisualDefinition;
     public DirectionalShieldSpriteSet DefenseSprites => _defenseSprites;
     public bool QuickSlotCompatible => _quickSlotCompatible;
@@ -388,6 +394,12 @@ public sealed class LootDefinition : ScriptableObject
             if (!_gemDefinition.TryValidate(out string gemError))
             {
                 error = $"Loot definition '{_id}' has an invalid GemDefinition: {gemError}";
+                return false;
+            }
+
+            if (_stackMax != 1)
+            {
+                error = $"Loot definition '{_id}' is a gem and must not be stackable (StackMax must be 1, but is {_stackMax}).";
                 return false;
             }
         }

@@ -191,17 +191,23 @@ namespace Tests.EditMode.Loot
             Assert.That(healthPotion.ConsumableDefinition.ConsumptionDurationSeconds, Is.EqualTo(2.5f));
         }
 
-        // TASK-283 provisional MVP gems: each grants +5 flat weapon damage until GD-25 defines the catalog.
-        [TestCase("RES_ATTUNEMENT_GEM")]
+        // TASK-343: the slot-unlock material is not a gem; the gem catalog is generated (Doc 25 section 2).
+        [Test]
+        public void AttunementGem_IsAValidNonSocketableMaterialWithStackMaxThree()
+        {
+            Assert.That(_catalog.TryGet("RES_ATTUNEMENT_GEM", out LootDefinition material), Is.True);
+            Assert.That(material.TryValidate(out string error), Is.True, error);
+            Assert.That(material.Category, Is.EqualTo(LootCategory.Resource));
+            Assert.That(material.StackMax, Is.EqualTo(3));
+            Assert.That(material.GemDefinition, Is.Null, "A material must never be a gem.");
+            Assert.That(material.IsSocketableGem, Is.False);
+        }
+
         [TestCase("RES_RUBY_GEM")]
         [TestCase("RES_SAPPHIRE_GEM")]
-        public void ProvisionalGems_AreValidResourcesGrantingFiveDamage(string id)
+        public void RetiredProvisionalGems_AreNoLongerInTheCatalog(string id)
         {
-            Assert.That(_catalog.TryGet(id, out LootDefinition gem), Is.True, id);
-            Assert.That(gem.TryValidate(out string error), Is.True, error);
-            Assert.That(gem.Category, Is.EqualTo(LootCategory.Resource));
-            Assert.That(gem.GemDefinition, Is.Not.Null, $"{id} has no GemDefinition.");
-            Assert.That(gem.GemDefinition.DamageBonus, Is.EqualTo(5));
+            Assert.That(_catalog.TryGet(id, out _), Is.False, id);
         }
 
         [Test]
