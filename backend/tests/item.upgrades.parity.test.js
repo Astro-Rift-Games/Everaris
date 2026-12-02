@@ -7,6 +7,7 @@ const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const path = require('node:path');
 const { planUpgrade, objectValue, upgradedDefense } = require('../src/services/ItemUpgrades');
+const { npcUnlockGoldCost } = require('../src/config/gemSockets');
 
 const rulesPath = path.resolve(__dirname,
   '../../Project Grimhold/Assets/Scripts/Commerce/Upgrades/NpcUpgradeRules.cs');
@@ -48,11 +49,15 @@ test('primary scaling steps match the backend plan for every NPC transition', ()
     instance: weaponInstance('C') }), { errorCode: 'UPGRADE_LIMIT_REACHED' });
 });
 
-test('first socket cost matches the backend plan', () => {
+// TASK-344: the 100/250 Gold unlock costs and the merchants are pinned against GemSocketRules.cs by
+// gem.sockets.parity.test.js; NpcUpgradeRules.cs must not keep its own copy of the old first-socket cost.
+test('socket unlock costs have one Unity source (GemSocketRules) and the backend alias charges the same Gold', () => {
+  assert.doesNotMatch(source, /FirstSocketGold|FirstSocketMaterials/);
+  assert.match(source, /GemSocketRules\./);
   const plan = planUpgrade({ merchant: 'arcanist', operation: 'first_socket', lootId: 'magic_wand',
     instance: weaponInstance('None') });
-  assert.equal(plan.gold, constant('FirstSocketGold'));
-  assert.deepEqual(plan.materials, materialsOf(block('FirstSocketMaterials =')));
+  assert.equal(plan.gold, npcUnlockGoldCost(1));
+  assert.deepEqual(plan.materials, {});
 });
 
 test('armor steps, family materials, defense and value bonuses match the backend', () => {

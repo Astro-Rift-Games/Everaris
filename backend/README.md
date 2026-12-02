@@ -782,8 +782,8 @@ transaccionales, tres reintentos por conflicto, exit 0/1/2; reejecutar no cambia
 
 Contrato: [ItemInstanceArchitecture.md](../Project%20Grimhold/Docs/Architecture/ItemInstanceArchitecture.md) (sección 4.8);
 Game Design Doc 25 sección 6. `inventorySchemaVersion: 5`. Un documento v4 válido ya es un documento v5 válido: v5 sólo amplía las
-ranuras que cada pieza puede llevar. Esta entrega persiste y valida; el desbloqueo en NPC, el engarce en piezas distintas del arma y
-la compatibilidad por tipo de efecto son entregas posteriores de TASK-344.
+ranuras que cada pieza puede llevar. Esta entrega persiste y valida; el desbloqueo en NPC (sección siguiente) ya está disponible, mientras
+que el engarce en piezas distintas del arma y la compatibilidad por tipo de efecto son entregas posteriores de TASK-344.
 
 Máximos por pieza (`src/config/gemSockets.js`, `MAX_SOCKETS`; la categoría del template se resuelve con `PIECE_KIND_BY_CATEGORY`):
 Weapon 4, Shield 4, Armor (pechera) 5, Gloves 2, Helmet 1, Boots 2. Ninguna pieza supera su máximo.
@@ -801,6 +801,36 @@ sumo 2 ranuras, armadura sólo `{ upgradeLevel }` y escudo sin modifiers (`400 I
 `validateResultItems(items, schema)` y `validateResultEquipment(equipment, schema)` reciben el schema del dueño del resultado; sin él
 aplican el contrato anterior a v5. `tests/fixtures/socket-wire-contract.json` publica la tabla de documentos y veredictos que el test de
 Unity carga también (generada por `tests/item.instances.wire.contract.test.js`).
+
+### Desbloqueo de ranuras en NPC (`unlock_socket`)
+
+`POST /character/me/inventory/upgrades` con `operation: "unlock_socket"` desbloquea la **siguiente** ranura que un NPC puede abrir en la
+pieza indicada (Doc 25 sección 6; reglas en `src/config/gemSockets.js`: `nextNpcUnlock`, `resolveUnlockMerchant`,
+`pieceKindOfCategory`). Sólo cuesta Oro, **sin materiales**: 1.ª ranura 100, 2.ª ranura 250. La ranura nueva queda vacía (`null`) y las
+ranuras y gemas existentes no cambian.
+
+| Pieza | Ranuras por NPC | Merchant |
+| --- | --- | --- |
+| Weapon (física) | 2 | `blacksmith` |
+| Weapon (mágica) | 2 | `arcanist` |
+| Shield | 2 | `blacksmith` |
+| Armor (pechera) | 2 | `blacksmith` |
+| Gloves | 1 | `blacksmith` |
+| Boots | 1 | `blacksmith` |
+| Helmet | 0 | ninguno |
+
+El resto de ranuras hasta el máximo de la pieza se desbloquea en el Altar de Dungeon, no aquí. Rechazos: `409 UPGRADE_SOCKET_LIMIT` (la pieza
+no tiene ranura de NPC pendiente: el casco siempre, o la cuenta de ranuras ya alcanza las de NPC aunque el máximo sea mayor),
+`422 UPGRADE_WRONG_MERCHANT`, `422 UPGRADE_NOT_ELIGIBLE`, `409 INSUFFICIENT_FUNDS` y los de siempre (revisión, reserva, idempotencia).
+Una pieza que no es arma sólo guarda ranuras desde el schema 5: con un inventario menor se rechaza `409 INVENTORY_MIGRATION_REQUIRED`
+(un arma desbloquea en schema 3, 4 y 5). Forma resultante: pieza de armadura `{ upgradeLevel, gemSocketCount, gems }` (nivel 0 si no tenía),
+escudo `{ gemSocketCount, gems }`, arma como hasta ahora.
+
+`first_socket` sigue aceptándose como alias de compatibilidad: es `unlock_socket` sólo para un arma con 0 ranuras (100 Oro, sin materiales)
+y, si ya tiene alguna, responde `409 UPGRADE_SOCKET_EXISTS`; en piezas que no son arma es `422 UPGRADE_NOT_ELIGIBLE`. Ya no cobra los
+180 Oro ni los materiales anteriores. El valor de objeto no cambia: el arma suma +60 con cualquier ranura y la armadura y el escudo
+ignoran las ranuras (el Doc 25 sección 14 deja abiertos los pesos). La telemetría registra el Oro en `weapon_upgrade` para armas y en
+`armor_upgrade` para el resto de piezas (único otro sumidero de mejoras), con la cuenta de ranuras como `levelAfter`.
 
 ### Cutover (`INVENTORY_SOCKETS_PROTOCOL_GATE`)
 

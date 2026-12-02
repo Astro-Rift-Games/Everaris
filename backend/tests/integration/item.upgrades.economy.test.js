@@ -94,7 +94,7 @@ test('upgraded equipment sale, buyback and ECO-03/ECO-04 cycles', async t => {
     const ticket = (revision, operation) => ({ transactionId: `up-${revision}`, expectedRevision: revision, merchant: 'blacksmith',
       operation, instanceId: sword.instance.instanceId, location: 'loadout', slot: sword.slot });
     let revision = 1; let gold = START_GOLD - 120;
-    for (const [operation, cost] of [['primary_scaling', 60], ['primary_scaling', 100], ['primary_scaling', 160], ['first_socket', 180]]) {
+    for (const [operation, cost] of [['primary_scaling', 60], ['primary_scaling', 100], ['primary_scaling', 160], ['first_socket', 100]]) {
       const res = await upgrade(ticket(revision, operation));
       assert.equal(res.status, 200, JSON.stringify(res.body));
       gold -= cost; revision += 1;
@@ -102,8 +102,8 @@ test('upgraded equipment sale, buyback and ECO-03/ECO-04 cycles', async t => {
     }
     const sold = await sell('arming_sword', sword.slot, revision);
     assert.equal(sold.status, 200, JSON.stringify(sold.body));
-    // 1000 - 120 (buy) - 500 (NPC) + 170 (ObjectValue of C + first socket) = 550.
-    assert.equal(sold.body.currency, 550);
+    // 1000 - 120 (buy) - 420 (NPC: 60 + 100 + 160 + 100) + 170 (ObjectValue of C + first socket) = 630.
+    assert.equal(sold.body.currency, 630);
     assert.ok(sold.body.currency < START_GOLD);
   });
 

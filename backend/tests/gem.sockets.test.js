@@ -77,11 +77,11 @@ test('resolveUnlockMerchant returns null for the helmet, which has no NPC unlock
 });
 
 // TASK-344 T2 (S2): gem effect category by type and which pieces accept each category (Doc 25 sections 6 and 9).
-// The category of the 9 conventional gems is a provisional decision approved 2026-12-01, pending Doc 25.
+// Categories come from Doc 25 section 8 (conventional gems, Game Design 2026-12-02) and section 9 (special gems).
 const { GEM_FAMILIES } = require('../src/config/shopCatalog');
 
 const EXPECTED_CATEGORY = {
-  SWIFTNESS: 'offensive', FOCUS: 'offensive',
+  SWIFTNESS: 'offensive', FOCUS: 'utility',
   FORTITUDE: 'defensive', PHYSICAL_PROTECTION: 'defensive', MAGIC_PROTECTION: 'defensive', GUARDIAN: 'defensive',
   ENERGY: 'utility', MANA: 'utility', AGILITY: 'utility',
   STABILITY: 'defensive', HEALING: 'defensive', RECOVERY: 'utility'
@@ -108,6 +108,11 @@ test('gemEffectCategory returns the approved category of every socketable gem ty
   for (const [type, category] of Object.entries(EXPECTED_CATEGORY)) {
     assert.equal(sockets.gemEffectCategory(type), category, type);
   }
+});
+
+test('Focus is a Utility gem (Doc 25 section 8): it fits every piece, chest, helmet and boots included', () => {
+  assert.equal(sockets.gemEffectCategory('FOCUS'), 'utility');
+  for (const kind of KINDS) assert.equal(sockets.canSocket('FOCUS', kind), true, `FOCUS on ${kind}`);
 });
 
 test('gemEffectCategory returns null for elemental gems and unknown types', () => {

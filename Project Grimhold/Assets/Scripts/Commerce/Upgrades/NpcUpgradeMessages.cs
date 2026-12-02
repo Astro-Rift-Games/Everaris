@@ -1,11 +1,14 @@
-/// <summary>Player-facing Spanish copy for blocked upgrade previews (Doc 23 §§9.4, 11).</summary>
+/// <summary>Player-facing Spanish copy for blocked upgrade previews (Doc 23 §§9.4, 11; Doc 25 §6).</summary>
 public static class NpcUpgradeMessages
 {
     public const string NpcLimit = "Límite de mejora del NPC alcanzado; grados superiores disponibles en Dungeon";
     public const string GradeLocked = "El NPC no modifica escalados de grado B, A o S; grados superiores disponibles en Dungeon";
-    public const string SocketExists = "El arma ya tiene una ranura; el NPC solo crea la primera";
+    public const string SocketLimit = "Las demás ranuras se desbloquean en el Altar de la Dungeon.";
+    /// <summary>Kept for the backend alias path (UPGRADE_SOCKET_EXISTS); the NPC unlocks up to two sockets, so the old "first only" copy no longer holds.</summary>
+    public const string SocketExists = SocketLimit;
     public const string WrongMerchant = "Este mercader no mejora este objeto";
     public const string MissingMaterialsStash = "Faltan materiales en el Inventario; los del Stash no se usan para mejorar.";
+    public const string MigrationRequired = "El inventario debe sincronizarse antes de mejorar";
 
     public static string For(NpcUpgradePreview preview)
     {
@@ -14,10 +17,16 @@ public static class NpcUpgradeMessages
         {
             case NpcUpgradeBlockReason.None: return string.Empty;
             case NpcUpgradeBlockReason.LimitReached:
-                return preview.Operation == NpcUpgradeOperation.ArmorLevel ? "Límite de mejora del NPC alcanzado (+3)" : NpcLimit;
+                return preview.Operation switch
+                {
+                    NpcUpgradeOperation.ArmorLevel => "Límite de mejora del NPC alcanzado (+3)",
+                    NpcUpgradeOperation.UnlockSocket => SocketLimit,
+                    _ => NpcLimit
+                };
             case NpcUpgradeBlockReason.GradeLocked: return GradeLocked;
             case NpcUpgradeBlockReason.SocketExists: return SocketExists;
             case NpcUpgradeBlockReason.WrongMerchant: return WrongMerchant;
+            case NpcUpgradeBlockReason.InventoryMigrationRequired: return MigrationRequired;
             case NpcUpgradeBlockReason.InsufficientGold:
                 return $"Oro insuficiente: se requieren {preview.GoldRequired} y tienes {preview.GoldAvailable}.";
             case NpcUpgradeBlockReason.MissingMaterials:

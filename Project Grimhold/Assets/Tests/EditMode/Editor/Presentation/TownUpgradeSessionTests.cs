@@ -371,7 +371,7 @@ namespace Tests.EditMode.Presentation
             Assert.That(changes, Is.EqualTo(1));
             Assert.That(model.Rows[0].IsSelected, Is.True);
             Assert.That(model.SelectedTitle, Is.EqualTo($"{Name(_armor)} (Equipado)"));
-            Assert.That(model.Operations.Select(o => o.Label), Is.EqualTo(new[] { "Reforzar armadura" }));
+            Assert.That(model.Operations.Select(o => o.Label), Is.EqualTo(new[] { "Reforzar armadura", "Desbloquear ranura" }));
             Assert.That(model.SelectedOperation, Is.EqualTo(NpcUpgradeOperation.ArmorLevel));
             Assert.That(model.PreviewLines[0], Is.EqualTo("Nivel: +0 -> +1"));
             Assert.That(model.PreviewLines, Does.Contain("Oro: 40 (tienes 100)"));
@@ -407,15 +407,15 @@ namespace Tests.EditMode.Presentation
             presentation.SelectTarget(1);
             var model = presentation.Current;
             Assert.That(model.Operations.Select(o => o.Operation),
-                Is.EqualTo(new[] { NpcUpgradeOperation.PrimaryScaling, NpcUpgradeOperation.FirstSocket }));
+                Is.EqualTo(new[] { NpcUpgradeOperation.PrimaryScaling, NpcUpgradeOperation.UnlockSocket }));
             Assert.That(model.Operations[0].Enabled, Is.False);
             Assert.That(model.Operations[0].Reason, Is.EqualTo(NpcUpgradeMessages.MissingMaterialsStash));
             Assert.That(model.CanConfirm, Is.False);
             await presentation.ConfirmAsync();
             Assert.That(_remote.Calls, Is.Zero);
 
-            presentation.SelectOperation(NpcUpgradeOperation.FirstSocket);
-            Assert.That(presentation.Current.SelectedOperation, Is.EqualTo(NpcUpgradeOperation.FirstSocket));
+            presentation.SelectOperation(NpcUpgradeOperation.UnlockSocket);
+            Assert.That(presentation.Current.SelectedOperation, Is.EqualTo(NpcUpgradeOperation.UnlockSocket));
             Assert.That(presentation.Current.PreviewLines[0], Is.EqualTo("Ranuras: 0 -> 1"));
             AssertUnchanged();
         }

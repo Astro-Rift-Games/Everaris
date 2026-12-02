@@ -7,7 +7,7 @@ namespace Tests.EditMode.Equipment
 {
     /// <summary>
     /// TASK-344 T2 (S2): gem effect category by type and piece compatibility (Doc 25 sections 6 and 9).
-    /// The category of the 9 conventional gems is provisional (approved 2026-12-01, pending Doc 25).
+    /// Categories: Doc 25 section 8 (conventional gems) and section 9 (special gems); pieces: section 6.
     /// </summary>
     public sealed class GemSocketCompatibilityRulesTests
     {
@@ -20,7 +20,7 @@ namespace Tests.EditMode.Equipment
         private static readonly Dictionary<GemType, GemEffectCategory> ExpectedCategory = new Dictionary<GemType, GemEffectCategory>
         {
             { GemType.Swiftness, GemEffectCategory.Offensive },
-            { GemType.Focus, GemEffectCategory.Offensive },
+            { GemType.Focus, GemEffectCategory.Utility },
             { GemType.Fortitude, GemEffectCategory.Defensive },
             { GemType.PhysicalProtection, GemEffectCategory.Defensive },
             { GemType.MagicProtection, GemEffectCategory.Defensive },
@@ -112,6 +112,17 @@ namespace Tests.EditMode.Equipment
                     Assert.That(GemSocketCompatibilityRules.CanSocket(gem.Key, piece),
                         Is.EqualTo(Array.IndexOf(ExpectedPieces[gem.Value], piece) >= 0), $"{gem.Key} on {piece}");
                 }
+            }
+        }
+
+        [Test]
+        public void CanSocket_Focus_IsUtilityAndFitsEveryPiece()
+        {
+            Assert.That(GemSocketCompatibilityRules.TryGetEffectCategory(GemType.Focus, out GemEffectCategory category), Is.True);
+            Assert.That(category, Is.EqualTo(GemEffectCategory.Utility));
+            foreach (GemSocketPieceKind piece in AllPieces)
+            {
+                Assert.That(GemSocketCompatibilityRules.CanSocket(GemType.Focus, piece), Is.True, $"Focus on {piece}");
             }
         }
 

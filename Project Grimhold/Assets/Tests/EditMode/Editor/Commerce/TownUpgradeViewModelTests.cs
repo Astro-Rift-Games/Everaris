@@ -72,8 +72,7 @@ public sealed class TownUpgradeViewModelTests
     [Test]
     public void SocketPreview_ShowsSocketTransition()
     {
-        var preview = Preview("rapier", NpcUpgradeOperation.FirstSocket, Weapon(WeaponScalingGrade.E), 0, 999,
-            Counts(("RES_ATTUNEMENT_GEM", 1), ("RES_RUNE_FRAGMENT", 2)), Counts());
+        var preview = Preview("rapier", NpcUpgradeOperation.UnlockSocket, Weapon(WeaponScalingGrade.E), 0, 999, Counts(), Counts());
         Assert.That(TownUpgradeViewModel.PreviewLines(preview, _catalog)[0], Is.EqualTo("Ranuras: 0 -> 1"));
     }
 
@@ -97,9 +96,8 @@ public sealed class TownUpgradeViewModelTests
         Assert.That(blocked.Enabled, Is.False);
         Assert.That(blocked.Reason, Is.EqualTo("Límite de mejora del NPC alcanzado (+3)"));
 
-        var ready = TownUpgradeViewModel.Operation(Preview("rapier", NpcUpgradeOperation.FirstSocket, null, 0, 999,
-            Counts(("RES_ATTUNEMENT_GEM", 1), ("RES_RUNE_FRAGMENT", 2)), Counts()));
-        Assert.That(ready.Label, Is.EqualTo("Crear ranura"));
+        var ready = TownUpgradeViewModel.Operation(Preview("rapier", NpcUpgradeOperation.UnlockSocket, null, 0, 999, Counts(), Counts()));
+        Assert.That(ready.Label, Is.EqualTo("Desbloquear ranura"));
         Assert.That(ready.Enabled, Is.True);
         Assert.That(ready.Reason, Is.Empty);
         Assert.That(TownUpgradeViewModel.Operation(Preview("rapier", NpcUpgradeOperation.PrimaryScaling, null, 0, 0, Counts(), Counts())).Label,

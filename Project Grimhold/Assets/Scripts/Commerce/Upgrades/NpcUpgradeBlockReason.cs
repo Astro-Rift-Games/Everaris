@@ -8,5 +8,7 @@ public enum NpcUpgradeBlockReason
     GradeLocked,
     SocketExists,
     InsufficientGold,
-    MissingMaterials
+    MissingMaterials,
+    /// <summary>The local inventory schema predates the item shape the operation needs; the backend would answer INVENTORY_MIGRATION_REQUIRED.</summary>
+    InventoryMigrationRequired
 }

@@ -52,7 +52,7 @@ router.post('/me/inventory/gems/install', inventoryProtocol, async (req, res, ne
 });
 
 // POST /character/me/inventory/upgrades (v3 and later; Doc 23 §9, TASK-302)
-// Body: { transactionId, expectedRevision, merchant, operation: primary_scaling|first_socket|armor_level,
+// Body: { transactionId, expectedRevision, merchant, operation: primary_scaling|unlock_socket|armor_level (first_socket: weapon-only alias of unlock_socket),
 //         instanceId, location: loadout|equipment, slot: loadout slot number or equipment slot name }
 router.post('/me/inventory/upgrades', inventoryProtocol, async (req, res, next) => {
   try { res.json(await InventoryService.upgradeItem(req.accountId, req.body)); }

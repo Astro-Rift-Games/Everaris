@@ -2,7 +2,7 @@ using System;
 using System.Collections.Generic;
 
 /// <summary>
-/// Pure gem-to-piece compatibility (Doc 25 sections 6 and 9): the gem type decides an effect category and the
+/// Pure gem-to-piece compatibility (Doc 25 sections 6, 8 and 9): the gem type decides an effect category and the
 /// category decides which pieces accept it; slot shapes or colors never restrict socketing. Mirrors
 /// backend/src/config/gemSockets.js; backend/tests/gem.sockets.parity.test.js fails when the two drift.
 ///
@@ -12,13 +12,12 @@ using System.Collections.Generic;
 /// </summary>
 public static class GemSocketCompatibilityRules
 {
-    // PROVISIONAL (approved 2026-12-01, pending Game Design in Doc 25): Doc 25 section 9 classifies only the
-    // special gems; the 9 conventional ones were assigned by the team. Elemental gems are not socketable and
-    // have no entry. The backend mirror (GEM_EFFECT_CATEGORY in gemSockets.js) must change together with it.
+    // Source: Doc 25 sections 8 (conventional) and 9 (special). Elemental gems are not socketable and have no
+    // entry. The backend mirror (GEM_EFFECT_CATEGORY in gemSockets.js) must change together with it.
     private static readonly Dictionary<GemType, GemEffectCategory> EffectCategoryByGemType = new Dictionary<GemType, GemEffectCategory>
     {
         [GemType.Swiftness] = GemEffectCategory.Offensive,
-        [GemType.Focus] = GemEffectCategory.Offensive,
+        [GemType.Focus] = GemEffectCategory.Utility,
         [GemType.Fortitude] = GemEffectCategory.Defensive,
         [GemType.PhysicalProtection] = GemEffectCategory.Defensive,
         [GemType.MagicProtection] = GemEffectCategory.Defensive,
@@ -31,7 +30,7 @@ public static class GemSocketCompatibilityRules
         [GemType.Recovery] = GemEffectCategory.Utility
     };
 
-    // PROVISIONAL (approved 2026-12-01, pending Game Design in Doc 25): Doc 25 section 6 also lists Collar for the
+    // Source: Doc 25 section 6, which also lists Collar for the
     // offensive and defensive categories; it has no equipment in code yet. The backend mirror
     // (CATEGORY_PIECES in gemSockets.js) must change together with it.
     private static readonly Dictionary<GemEffectCategory, GemSocketPieceKind[]> PiecesByCategory = new Dictionary<GemEffectCategory, GemSocketPieceKind[]>

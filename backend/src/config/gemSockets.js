@@ -43,13 +43,12 @@ const NPC_UNLOCK_GOLD = Object.freeze([100, 250]);
 
 const EFFECT_CATEGORIES = Object.freeze(['offensive', 'defensive', 'utility']);
 
-// PROVISIONAL (approved 2026-12-01, pending Game Design in Doc 25): Doc 25 section 9 classifies only the
-// special gems; the 9 conventional ones were assigned by the team. One line per gem type; elemental gems are
-// not socketable and have no entry. Type names are the GEM_FAMILIES names of shopCatalog.js.
+// Source: Doc 25 sections 8 (conventional) and 9 (special). One line per gem type; elemental gems are not
+// socketable and have no entry. Type names are the GEM_FAMILIES names of shopCatalog.js.
 // The Unity mirror (EffectCategoryByGemType) must change together with it.
 const GEM_EFFECT_CATEGORY = Object.freeze({
   SWIFTNESS: 'offensive',
-  FOCUS: 'offensive',
+  FOCUS: 'utility',
   FORTITUDE: 'defensive',
   PHYSICAL_PROTECTION: 'defensive',
   MAGIC_PROTECTION: 'defensive',
@@ -62,8 +61,7 @@ const GEM_EFFECT_CATEGORY = Object.freeze({
   RECOVERY: 'utility'
 });
 
-// PROVISIONAL (approved 2026-12-01, pending Game Design in Doc 25): the pieces that accept each category.
-// Doc 25 section 6 also lists Collar for offensive and defensive; it has no equipment in code yet.
+// Source: Doc 25 section 6, the pieces that accept each category. It also lists Collar for offensive and defensive; it has no equipment in code yet.
 // The Unity mirror (PiecesByCategory) must change together with it.
 const CATEGORY_PIECES = Object.freeze({
   offensive: Object.freeze(['weapon', 'shield', 'gloves']),

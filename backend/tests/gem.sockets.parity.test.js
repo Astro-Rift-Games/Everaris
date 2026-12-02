@@ -52,7 +52,7 @@ test('the unlock merchant rule matches the backend: Arcanist only for a magic we
   assert.equal(sockets.resolveUnlockMerchant('helmet', false), null);
 });
 
-// TASK-344 T2: gem effect classification and piece compatibility tables (provisional, approved 2026-12-01).
+// TASK-344 T2: gem effect classification and piece compatibility tables (Doc 25 sections 6, 8 and 9).
 const compatibilitySource = fs.readFileSync(path.join(equipmentDir, 'GemSocketCompatibilityRules.cs'), 'utf8');
 const categorySource = fs.readFileSync(path.join(equipmentDir, 'GemEffectCategory.cs'), 'utf8');
 
@@ -87,8 +87,11 @@ test('the category to pieces table matches the backend compatibility table', () 
   assert.deepEqual(unity, Object.fromEntries(Object.entries(sockets.CATEGORY_PIECES).map(([c, p]) => [c, [...p]])));
 });
 
-test('both sides mark their compatibility tables as provisional', () => {
-  assert.match(compatibilitySource, /PROVISIONAL \(approved 2026-12-01, pending Game Design in Doc 25\)/);
+test('both sides cite Doc 25 as the source of their compatibility tables', () => {
   const backendSource = fs.readFileSync(path.resolve(__dirname, '../src/config/gemSockets.js'), 'utf8');
-  assert.match(backendSource, /PROVISIONAL \(approved 2026-12-01, pending Game Design in Doc 25\)/);
+  for (const [side, source] of [['Unity', compatibilitySource], ['backend', backendSource]]) {
+    assert.match(source, /Doc 25 sections 8 \(conventional\) and 9 \(special\)/, `${side} must cite the category source`);
+    assert.match(source, /Doc 25 section 6/, `${side} must cite the piece table source`);
+    assert.doesNotMatch(source, /PROVISIONAL/, `${side} tables are no longer provisional`);
+  }
 });

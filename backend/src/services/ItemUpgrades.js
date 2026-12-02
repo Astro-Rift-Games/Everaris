@@ -7,9 +7,12 @@
 const { getEquipmentTemplate } = require('../config/shopCatalog');
 const { normalizeLootId } = require('./InventoryLootIdNormalizer');
 const { PHYSICAL_WEAPONS, MAGICAL_WEAPONS } = require('./CommerceRotationService');
-const { ARMOR_CATEGORIES, ARMOR_MAX_UPGRADE_LEVEL } = require('./ItemInstances');
+const { ARMOR_CATEGORIES, ARMOR_MAX_UPGRADE_LEVEL, INSTANCE_SCHEMA, SOCKETS_SCHEMA } = require('./ItemInstances');
+const { nextNpcUnlock, npcUnlockableSocketCount, pieceKindOfCategory, resolveUnlockMerchant } = require('../config/gemSockets');
 
-const UPGRADE_OPERATIONS = Object.freeze(['primary_scaling', 'first_socket', 'armor_level']);
+// `first_socket` is the pre-TASK-344 wire name of the weapon's first socket; it stays accepted as an alias that is
+// `unlock_socket` only while the weapon has no socket.
+const UPGRADE_OPERATIONS = Object.freeze(['primary_scaling', 'unlock_socket', 'first_socket', 'armor_level']);
 
 // Physical weapons the Blacksmith upgrades but never sells in the weekly rotation (Doc 23 §14 pool stays at 12).
 const UPGRADE_ONLY_PHYSICAL_WEAPONS = Object.freeze(['zweihander', 'long_bow']);
@@ -22,7 +25,6 @@ const PRIMARY_SCALING_STEPS = Object.freeze({
 });
 // Doc 23 §14 WeaponNpcMaxScaling = C; grades above it come only from the Dungeon.
 const NPC_LOCKED_GRADES = Object.freeze(['B', 'A', 'S']);
-const FIRST_SOCKET = Object.freeze({ gold: 180, materials: Object.freeze({ RES_ATTUNEMENT_GEM: 1, RES_RUNE_FRAGMENT: 2 }) });
 
 // Index = target level. Each row is the transition from the previous level (Doc 23 §9.2).
 const ARMOR_LEVEL_STEPS = Object.freeze([
@@ -35,6 +37,7 @@ const ARMOR_DEFENSE_BONUS_PERCENT = Object.freeze([0, 5, 10, 15]);
 const ARMOR_VALUE_BONUS = Object.freeze([0, 15, 35, 60]);
 // Doc 23 §9.3. B/A/S value bonuses belong to GD-09 and are not invented here.
 const PRIMARY_SCALING_VALUE_BONUS = Object.freeze({ E: 20, D: 35, C: 50 });
+// Doc 25 section 14 leaves socket value weights open: the flat weapon bonus (any socket) stays and armor ignores sockets.
 const FIRST_SOCKET_VALUE_BONUS = 60;
 
 // Family basic material (Doc 23 §9.2): Caballero = Black Iron, Ranger = Tanned Leather, Mago = Ether Dust.
@@ -47,6 +50,8 @@ const ARMOR_FAMILY_MATERIALS = Object.freeze([
 const reject = (statusCode, errorCode, message) => { throw { statusCode, errorCode, message }; };
 const limitReached = () => reject(409, 'UPGRADE_LIMIT_REACHED',
   'NPC upgrade limit reached; higher grades are available in the Dungeon.');
+const socketLimit = () => reject(409, 'UPGRADE_SOCKET_LIMIT',
+  'The NPC has no socket left to unlock on this piece; the remaining sockets are unlocked at the Dungeon Altar.');
 
 function armorBasicMaterial(lootId) {
   return ARMOR_FAMILY_MATERIALS.find(([prefix]) => lootId.startsWith(prefix))?.[1] ?? null;
@@ -71,10 +76,40 @@ function planPrimaryScaling(modifiers) {
     modifiers: { ...modifiers, primary: { attribute: modifiers.primary?.attribute, grade: step.grade } } };
 }
 
-function planFirstSocket(modifiers) {
-  if (modifiers.gemSocketCount > 0) reject(409, 'UPGRADE_SOCKET_EXISTS', 'The weapon already has a gem socket.');
-  return { gold: FIRST_SOCKET.gold, materials: { ...FIRST_SOCKET.materials },
-    modifiers: { ...modifiers, gemSocketCount: 1, gems: [null] } };
+/**
+ * Piece an `unlock_socket` may target and the merchant that serves it (Doc 25 section 6). Weapons keep the
+ * physical/magic split of the other weapon upgrades; every other equipment piece resolves by its template category.
+ */
+function socketTarget(lootId) {
+  const weapon = itemKind(lootId);
+  if (weapon?.kind === 'weapon') return { kind: 'weapon', merchant: resolveUnlockMerchant('weapon', weapon.merchant === 'arcanist') };
+  const kind = pieceKindOfCategory(getEquipmentTemplate(lootId)?.category);
+  return kind && kind !== 'weapon' ? { kind, merchant: resolveUnlockMerchant(kind, false) } : null;
+}
+
+/**
+ * Unlocks the next NPC-unlockable socket (Doc 25 section 6): 1st socket 100 Gold, 2nd 250 Gold, no materials. The new
+ * socket is empty; every existing field and gem stays. The Altar owns the sockets past the NPC ones, and only
+ * schema 5 stores sockets on pieces other than weapons.
+ */
+function planSocketUnlock({ merchant, lootId, modifiers, schema }) {
+  const target = socketTarget(lootId);
+  if (!target) reject(422, 'UPGRADE_NOT_ELIGIBLE', `Item '${lootId}' does not support the 'unlock_socket' upgrade.`);
+  // A piece without NPC sockets (the helmet) has no merchant either: the limit is the meaningful answer.
+  if (npcUnlockableSocketCount(target.kind) === 0) socketLimit();
+  if (merchant !== target.merchant) reject(422, 'UPGRADE_WRONG_MERCHANT', `Merchant '${merchant}' does not upgrade '${lootId}'.`);
+  if (target.kind !== 'weapon' && schema < SOCKETS_SCHEMA) {
+    reject(409, 'INVENTORY_MIGRATION_REQUIRED', 'Inventory migration is required to unlock sockets on this piece.');
+  }
+  const count = modifiers?.gemSocketCount ?? 0;
+  const next = nextNpcUnlock(target.kind, count);
+  if (!next) socketLimit();
+  const unlocked = {
+    // A plain armor piece has no modifiers yet; the schema 5 armor shape always carries its upgrade level.
+    ...(ARMOR_CATEGORIES.includes(getEquipmentTemplate(lootId).category) ? { upgradeLevel: 0 } : {}),
+    ...structuredClone(modifiers ?? {}), gemSocketCount: next.socketOrdinal, gems: [...(modifiers?.gems ?? []), null]
+  };
+  return { gold: next.gold, materials: {}, modifiers: unlocked };
 }
 
 function planArmorLevel(lootId, modifiers) {
@@ -91,9 +126,12 @@ function planArmorLevel(lootId, modifiers) {
  * Plan one upgrade for a validated instance. Returns { gold, materials: { lootId: amount }, modifiers }
  * with new modifiers; never mutates the input. Throws a service error when the upgrade is not allowed.
  */
-function planUpgrade({ merchant, operation, lootId, instance }) {
+function planUpgrade({ merchant, operation, lootId, instance, inventorySchemaVersion = INSTANCE_SCHEMA }) {
   if (!UPGRADE_OPERATIONS.includes(operation)) reject(400, 'VALIDATION_FAILED', 'Unknown upgrade operation.');
   lootId = normalizeLootId(lootId);
+  if (operation === 'unlock_socket') {
+    return planSocketUnlock({ merchant, lootId, modifiers: instance.modifiers, schema: inventorySchemaVersion });
+  }
   const kind = itemKind(lootId);
   const wantsArmor = operation === 'armor_level';
   if (!kind || (kind.kind === 'armor') !== wantsArmor) {
@@ -105,7 +143,10 @@ function planUpgrade({ merchant, operation, lootId, instance }) {
   if (wantsArmor) return planArmorLevel(lootId, instance.modifiers);
   // A weapon instance may omit modifiers; that is the plain state (no scaling, no sockets).
   const modifiers = structuredClone(instance.modifiers ?? { gemSocketCount: 0, gems: [] });
-  if (operation === 'first_socket') return planFirstSocket(modifiers);
+  if (operation === 'first_socket') {
+    if (modifiers.gemSocketCount > 0) reject(409, 'UPGRADE_SOCKET_EXISTS', 'The weapon already has a gem socket.');
+    return planSocketUnlock({ merchant, lootId, modifiers, schema: inventorySchemaVersion });
+  }
   if (!modifiers.primary) modifiers.primary = { attribute: getEquipmentTemplate(lootId).naturalAttribute };
   return planPrimaryScaling(modifiers);
 }

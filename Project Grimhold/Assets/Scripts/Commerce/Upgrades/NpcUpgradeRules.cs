@@ -2,9 +2,10 @@ using System;
 using System.Collections.Generic;
 
 /// <summary>
-/// Client mirror of the Town NPC upgrade rules (Doc 23 §9) used only to preview. The backend
+/// Client mirror of the Town NPC upgrade rules (Doc 23 §9, Doc 25 §6) used only to preview. The backend
 /// (backend/src/services/ItemUpgrades.js) stays authoritative; backend/tests/item.upgrades.parity.test.js
-/// keeps the tables below in parity. Previewing never mutates or reserves an instance.
+/// keeps the tables below in parity. Socket unlock costs and merchants come from <see cref="GemSocketRules"/>.
+/// Previewing never mutates or reserves an instance.
 /// </summary>
 public static class NpcUpgradeRules
 {
@@ -51,12 +52,8 @@ public static class NpcUpgradeRules
         new(WeaponScalingGrade.D, WeaponScalingGrade.C, 160, new NpcUpgradeMaterialCost("RES_RUNE_FRAGMENT", 4), new NpcUpgradeMaterialCost("RES_ETHER_DUST", 2)),
     };
 
-    // parity:first-socket (Doc 23 §9.1)
-    private const int FirstSocketGold = 180;
-    private static readonly NpcUpgradeMaterialCost[] FirstSocketMaterials =
-    {
-        new NpcUpgradeMaterialCost("RES_ATTUNEMENT_GEM", 1), new NpcUpgradeMaterialCost("RES_RUNE_FRAGMENT", 2)
-    };
+    // A socket unlock costs only Gold (Doc 25 §6: no additional materials); the Gold comes from GemSocketRules.
+    private static readonly NpcUpgradeMaterialCost[] NoMaterials = Array.Empty<NpcUpgradeMaterialCost>();
 
     // parity:armor-steps; index = target level, each row is the transition from the previous level (Doc 23 §9.2).
     private static readonly ArmorStep[] ArmorSteps =
@@ -79,13 +76,14 @@ public static class NpcUpgradeRules
         ("placeholder_", "RES_ETHER_DUST"), ("fire_mage_", "RES_ETHER_DUST"),
     };
 
-    private static readonly NpcUpgradeOperation[] WeaponOperations = { NpcUpgradeOperation.PrimaryScaling, NpcUpgradeOperation.FirstSocket };
-    private static readonly NpcUpgradeOperation[] ArmorOperations = { NpcUpgradeOperation.ArmorLevel };
+    private static readonly NpcUpgradeOperation[] WeaponOperations = { NpcUpgradeOperation.PrimaryScaling, NpcUpgradeOperation.UnlockSocket };
+    private static readonly NpcUpgradeOperation[] ArmorOperations = { NpcUpgradeOperation.ArmorLevel, NpcUpgradeOperation.UnlockSocket };
+    private static readonly NpcUpgradeOperation[] ShieldOperations = { NpcUpgradeOperation.UnlockSocket };
 
     public static string WireName(NpcUpgradeOperation operation) => operation switch
     {
         NpcUpgradeOperation.PrimaryScaling => "primary_scaling",
-        NpcUpgradeOperation.FirstSocket => "first_socket",
+        NpcUpgradeOperation.UnlockSocket => "unlock_socket",
         _ => "armor_level"
     };
 
@@ -100,6 +98,7 @@ public static class NpcUpgradeRules
             if (MerchantSpecializationPolicy.IsMagicalWeapon(id)) return TownMerchantType.Arcanist;
             return null;
         }
+        if (definition.Category == LootCategory.Shield) return TownMerchantType.Blacksmith;
         return IsArmorPiece(definition.Category) && ArmorBasicMaterial(id) != null ? TownMerchantType.Blacksmith : null;
     }
 
@@ -108,7 +107,8 @@ public static class NpcUpgradeRules
     public static IReadOnlyList<NpcUpgradeOperation> OperationsFor(LootDefinition definition)
     {
         if (UpgradingMerchant(definition) == null) return Array.Empty<NpcUpgradeOperation>();
-        return definition.Category == LootCategory.Weapon ? WeaponOperations : ArmorOperations;
+        if (definition.Category == LootCategory.Weapon) return WeaponOperations;
+        return definition.Category == LootCategory.Shield ? ShieldOperations : ArmorOperations;
     }
 
     /// <summary>DefensaFinal = floor(DefensaBase × (1 + BonoMejora)); single source in ArmorUpgradeDefense.</summary>
@@ -124,8 +124,7 @@ public static class NpcUpgradeRules
         var definition = subject.Definition;
         var preview = new NpcUpgradePreview { Operation = operation, LootId = definition?.Id, GoldAvailable = gold };
         var owner = UpgradingMerchant(definition);
-        bool isArmor = owner != null && definition.Category != LootCategory.Weapon;
-        if (owner == null || isArmor != (operation == NpcUpgradeOperation.ArmorLevel))
+        if (owner == null || !Supports(definition, operation))
         {
             preview.BlockReason = NpcUpgradeBlockReason.NotEligible;
             return preview;
@@ -133,9 +132,21 @@ public static class NpcUpgradeRules
 
         int stepGold;
         NpcUpgradeMaterialCost[] materials;
-        preview.BlockReason = isArmor ? ProjectArmor(preview, subject, out stepGold, out materials)
-            : ProjectWeapon(preview, operation, subject, out stepGold, out materials);
-        if (owner != merchant && preview.BlockReason == NpcUpgradeBlockReason.None) preview.BlockReason = NpcUpgradeBlockReason.WrongMerchant;
+        // Socket unlocks decide the merchant themselves, in the backend order, so only the other operations compare the owner here.
+        var expectedMerchant = operation == NpcUpgradeOperation.UnlockSocket ? merchant : owner.Value;
+        switch (operation)
+        {
+            case NpcUpgradeOperation.UnlockSocket:
+                preview.BlockReason = ProjectSocketUnlock(preview, subject, merchant, out stepGold, out materials);
+                break;
+            case NpcUpgradeOperation.ArmorLevel:
+                preview.BlockReason = ProjectArmor(preview, subject, out stepGold, out materials);
+                break;
+            default:
+                preview.BlockReason = ProjectWeapon(preview, subject, out stepGold, out materials);
+                break;
+        }
+        if (preview.BlockReason == NpcUpgradeBlockReason.None && expectedMerchant != merchant) preview.BlockReason = NpcUpgradeBlockReason.WrongMerchant;
         if (materials == null) return preview;
 
         preview.GoldRequired = stepGold;
@@ -154,27 +165,67 @@ public static class NpcUpgradeRules
         return preview;
     }
 
-    private static NpcUpgradeBlockReason ProjectWeapon(NpcUpgradePreview preview, NpcUpgradeOperation operation, NpcUpgradeSubject subject,
+    private static bool Supports(LootDefinition definition, NpcUpgradeOperation operation) => operation switch
+    {
+        NpcUpgradeOperation.PrimaryScaling => definition.Category == LootCategory.Weapon,
+        NpcUpgradeOperation.ArmorLevel => IsArmorPiece(definition.Category),
+        _ => GemSocketRules.TryGetPieceKind(definition.Category, out _)
+    };
+
+    /// <summary>
+    /// Projects unlocking the next NPC socket (Doc 25 section 6). Cost and merchant come from <see cref="GemSocketRules"/>; the
+    /// projection only adds one empty socket, so the existing sockets and their gems are untouched. Blocks follow the backend
+    /// order: a piece with no NPC socket at all (Helmet), the merchant, the inventory schema, the NPC socket limit, then gold
+    /// (decided by the caller). A weapon needs schema 3 or newer; every other piece stores sockets only from schema 5.
+    /// </summary>
+    private static NpcUpgradeBlockReason ProjectSocketUnlock(NpcUpgradePreview preview, NpcUpgradeSubject subject,
+        TownMerchantType viewingMerchant, out int gold, out NpcUpgradeMaterialCost[] materials)
+    {
+        gold = 0;
+        materials = null;
+        var definition = subject.Definition;
+        bool isWeapon = definition.Category == LootCategory.Weapon;
+        int sockets = subject.GemSocketCount;
+        int baseValue = definition.ObjectValue;
+        int level = IsArmorPiece(definition.Category) ? Math.Clamp(subject.ArmorLevel, 0, ArmorMaxLevel) : 0;
+        var grade = subject.Weapon.HasValue && subject.Weapon.Value.HasPrimary ? subject.Weapon.Value.Primary.Grade : WeaponScalingGrade.None;
+
+        preview.CurrentSocketCount = preview.ProjectedSocketCount = sockets;
+        preview.CurrentGrade = preview.ProjectedGrade = grade;
+        preview.CurrentArmorLevel = preview.ProjectedArmorLevel = level;
+        // Weapons keep the flat first-socket bonus; no value weights exist yet for the sockets of other pieces (Doc 25 section 14).
+        preview.CurrentObjectValue = preview.ProjectedObjectValue = isWeapon ? WeaponValue(baseValue, grade, sockets) : baseValue + ArmorValueBonus[level];
+
+        GemSocketRules.TryGetPieceKind(definition.Category, out var kind);
+        if (!GemSocketRules.TryResolveUnlockMerchant(kind, MerchantSpecializationPolicy.IsMagicalWeapon(definition.Id), out var unlockMerchant))
+            return NpcUpgradeBlockReason.LimitReached;
+
+        bool hasNext = GemSocketRules.TryGetNextNpcUnlock(kind, sockets, out _, out gold);
+        if (hasNext)
+        {
+            preview.ProjectedSocketCount = sockets + 1;
+            if (isWeapon) preview.ProjectedObjectValue = WeaponValue(baseValue, grade, sockets + 1);
+            materials = NoMaterials;
+        }
+        else gold = 0;
+
+        if (unlockMerchant != viewingMerchant) return NpcUpgradeBlockReason.WrongMerchant;
+        if (!isWeapon && subject.InventorySchemaVersion < ApplicationStashServiceBootstrapper.GemSocketsSchemaVersion)
+            return NpcUpgradeBlockReason.InventoryMigrationRequired;
+        return hasNext ? NpcUpgradeBlockReason.None : NpcUpgradeBlockReason.LimitReached;
+    }
+
+    private static NpcUpgradeBlockReason ProjectWeapon(NpcUpgradePreview preview, NpcUpgradeSubject subject,
         out int gold, out NpcUpgradeMaterialCost[] materials)
     {
         gold = 0;
         materials = null;
         var grade = subject.Weapon.HasValue && subject.Weapon.Value.HasPrimary ? subject.Weapon.Value.Primary.Grade : WeaponScalingGrade.None;
-        int sockets = subject.Weapon?.GemSocketCount ?? 0;
+        int sockets = subject.GemSocketCount;
         int baseValue = subject.Definition.ObjectValue;
         preview.CurrentGrade = preview.ProjectedGrade = grade;
         preview.CurrentSocketCount = preview.ProjectedSocketCount = sockets;
         preview.CurrentObjectValue = preview.ProjectedObjectValue = WeaponValue(baseValue, grade, sockets);
-
-        if (operation == NpcUpgradeOperation.FirstSocket)
-        {
-            if (sockets > 0) return NpcUpgradeBlockReason.SocketExists;
-            preview.ProjectedSocketCount = 1;
-            preview.ProjectedObjectValue = WeaponValue(baseValue, grade, 1);
-            gold = FirstSocketGold;
-            materials = FirstSocketMaterials;
-            return NpcUpgradeBlockReason.None;
-        }
 
         if (grade >= WeaponScalingGrade.B) return NpcUpgradeBlockReason.GradeLocked;
         foreach (var step in PrimaryScalingSteps)

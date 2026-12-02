@@ -55,10 +55,10 @@ test('S1: C is the NPC limit and B/A/S are never degraded or replaced', () => {
   }
 });
 
-test('S2: first empty socket only when the weapon has none', () => {
+test('S2: first empty socket only when the weapon has none (TASK-344: 100 Gold, no materials)', () => {
   const plan = planUpgrade({ merchant: 'arcanist', operation: 'first_socket', lootId: 'magic_sword', instance: scaled('C') });
-  assert.equal(plan.gold, 180);
-  assert.deepEqual(plan.materials, { RES_ATTUNEMENT_GEM: 1, RES_RUNE_FRAGMENT: 2 });
+  assert.equal(plan.gold, 100);
+  assert.deepEqual(plan.materials, {});
   assert.deepEqual(plan.modifiers, { primary: { attribute: 'strength', grade: 'C' }, gemSocketCount: 1, gems: [null] });
   for (const modifiers of [{ gemSocketCount: 1, gems: [null] }, { gemSocketCount: 2, gems: ['RES_RUBY_GEM', null] }]) {
     rejects(() => planUpgrade({ merchant: 'arcanist', operation: 'first_socket', lootId: 'magic_sword', instance: weapon(modifiers) }),
@@ -115,7 +115,7 @@ test('S5: Blacksmith upgrades physical weapons and all armor; Arcanist only magi
     'UPGRADE_NOT_ELIGIBLE');
   rejects(() => planUpgrade({ merchant: 'blacksmith', operation: 'first_socket', lootId: 'heavy_armor_helmet', instance: armorPiece() }),
     'UPGRADE_NOT_ELIGIBLE');
-  assert.deepEqual([...UPGRADE_OPERATIONS].sort(), ['armor_level', 'first_socket', 'primary_scaling']);
+  assert.deepEqual([...UPGRADE_OPERATIONS].sort(), ['armor_level', 'first_socket', 'primary_scaling', 'unlock_socket']);
 });
 
 test('S5: zweihander and long_bow are Blacksmith-upgradable physical weapons outside the rotation pool', () => {
@@ -124,7 +124,7 @@ test('S5: zweihander and long_bow are Blacksmith-upgradable physical weapons out
     assert.equal(PHYSICAL_WEAPONS.includes(lootId), false);
     const plan = planUpgrade({ merchant: 'blacksmith', operation: 'primary_scaling', lootId, instance: weapon() });
     assert.deepEqual(plan.modifiers.primary, { attribute, grade: 'E' });
-    assert.equal(planUpgrade({ merchant: 'blacksmith', operation: 'first_socket', lootId, instance: weapon() }).gold, 180);
+    assert.equal(planUpgrade({ merchant: 'blacksmith', operation: 'first_socket', lootId, instance: weapon() }).gold, 100);
     rejects(() => planUpgrade({ merchant: 'arcanist', operation: 'primary_scaling', lootId, instance: weapon() }),
       'UPGRADE_WRONG_MERCHANT');
   }

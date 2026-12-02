@@ -89,14 +89,14 @@ public sealed class NpcUpgradePreviewTests
     }
 
     [Test]
-    public void FirstSocket_ProjectsOneSocketAndSixtyValue()
+    public void UnlockSocket_FirstSocket_CostsHundredGoldWithoutMaterialsAndAddsSixtyValue()
     {
-        var preview = NpcUpgradeRules.Preview(TownMerchantType.Blacksmith, NpcUpgradeOperation.FirstSocket,
-            new NpcUpgradeSubject(Def("rapier"), Weapon(WeaponScalingGrade.E), 0), 180,
-            Counts(("RES_ATTUNEMENT_GEM", 1), ("RES_RUNE_FRAGMENT", 2)), Counts());
+        var preview = NpcUpgradeRules.Preview(TownMerchantType.Blacksmith, NpcUpgradeOperation.UnlockSocket,
+            new NpcUpgradeSubject(Def("rapier"), Weapon(WeaponScalingGrade.E), 0), 100, Counts(), Counts());
         Assert.That(preview.CurrentSocketCount, Is.EqualTo(0));
         Assert.That(preview.ProjectedSocketCount, Is.EqualTo(1));
-        Assert.That(preview.GoldRequired, Is.EqualTo(180));
+        Assert.That(preview.GoldRequired, Is.EqualTo(100));
+        Assert.That(preview.Materials, Is.Empty);
         Assert.That(preview.ProjectedObjectValue - preview.CurrentObjectValue, Is.EqualTo(60));
         Assert.That(preview.CanConfirm, Is.True);
     }
@@ -164,7 +164,7 @@ public sealed class NpcUpgradePreviewTests
     [TestCase(WeaponScalingGrade.C, 0, NpcUpgradeOperation.PrimaryScaling, NpcUpgradeBlockReason.LimitReached, NpcLimitMessage)]
     [TestCase(WeaponScalingGrade.B, 0, NpcUpgradeOperation.PrimaryScaling, NpcUpgradeBlockReason.GradeLocked, "El NPC no modifica escalados de grado B, A o S; grados superiores disponibles en Dungeon")]
     [TestCase(WeaponScalingGrade.S, 0, NpcUpgradeOperation.PrimaryScaling, NpcUpgradeBlockReason.GradeLocked, "El NPC no modifica escalados de grado B, A o S; grados superiores disponibles en Dungeon")]
-    [TestCase(WeaponScalingGrade.E, 1, NpcUpgradeOperation.FirstSocket, NpcUpgradeBlockReason.SocketExists, "El arma ya tiene una ranura; el NPC solo crea la primera")]
+    [TestCase(WeaponScalingGrade.E, 2, NpcUpgradeOperation.UnlockSocket, NpcUpgradeBlockReason.LimitReached, "Las demás ranuras se desbloquean en el Altar de la Dungeon.")]
     public void WeaponAtLimit_StaysVisibleButBlockedWithReason(WeaponScalingGrade grade, int sockets, NpcUpgradeOperation operation,
         NpcUpgradeBlockReason reason, string message)
     {
@@ -196,11 +196,12 @@ public sealed class NpcUpgradePreviewTests
     }
 
     [Test]
-    public void OperationsFor_WeaponsOfferScalingAndSocket_ArmorOffersLevel()
+    public void OperationsFor_WeaponsOfferScalingAndSocket_ArmorOffersLevelAndSocket()
     {
         Assert.That(NpcUpgradeRules.OperationsFor(Def("rapier")),
-            Is.EqualTo(new[] { NpcUpgradeOperation.PrimaryScaling, NpcUpgradeOperation.FirstSocket }));
-        Assert.That(NpcUpgradeRules.OperationsFor(Def("heavy_armor_breastplate")), Is.EqualTo(new[] { NpcUpgradeOperation.ArmorLevel }));
+            Is.EqualTo(new[] { NpcUpgradeOperation.PrimaryScaling, NpcUpgradeOperation.UnlockSocket }));
+        Assert.That(NpcUpgradeRules.OperationsFor(Def("heavy_armor_breastplate")),
+            Is.EqualTo(new[] { NpcUpgradeOperation.ArmorLevel, NpcUpgradeOperation.UnlockSocket }));
         Assert.That(NpcUpgradeRules.OperationsFor(Def("RES_RUNE_FRAGMENT")), Is.Empty);
     }
 }

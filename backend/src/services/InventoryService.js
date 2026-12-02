@@ -292,7 +292,8 @@ function recordedUpgrade(character, transactionId, intent) {
   if (receipt.type !== 'upgrade' || JSON.stringify(receipt.intent) !== JSON.stringify(intent)) {
     throw { statusCode: 409, errorCode: 'TRANSACTION_ID_REUSED', message: 'Transaction ID was previously applied with a different operation or parameters.' };
   }
-  return { ...shopSnapshot(character), upgrade: copyEntry(receipt.outcome), alreadySecured: true };
+  // An upgrade that costs no materials (unlock_socket) stores `materials: {}`, which the receipt subdocument minimizes away.
+  return { ...shopSnapshot(character), upgrade: { materials: {}, ...copyEntry(receipt.outcome) }, alreadySecured: true };
 }
 
 function validUpgradeTicket({ transactionId, expectedRevision, merchant, operation, instanceId, location, slot }) {
@@ -550,6 +551,7 @@ class InventoryService {
   /**
    * Town NPC upgrade (Doc 23 §9). The item stays where it is (Inventory slot or equipped slot) with the same
    * InstanceID; gold and Inventory materials are debited once in the same revision-guarded write as the receipt.
+   * `unlock_socket` (TASK-344, Doc 25 section 6) costs Gold only; non-weapon pieces need inventory schema 5.
    */
   static async upgradeItem(accountId, body = {}) {
     if (!validUpgradeTicket(body)) throw { statusCode: 400, errorCode: 'VALIDATION_FAILED', message: 'Invalid upgrade parameters.' };
@@ -571,7 +573,7 @@ class InventoryService {
     if (!target?.instance || target.instance.instanceId !== instanceId) {
       throw { statusCode: 409, errorCode: 'INSTANCE_MISMATCH', message: 'The location does not contain the equipment instance.' };
     }
-    const plan = planUpgrade({ merchant, operation, lootId: target.lootId, instance: target.instance });
+    const plan = planUpgrade({ merchant, operation, lootId: target.lootId, instance: target.instance, inventorySchemaVersion: inventoryVersion(character) });
     const currency = character.inventory.currency || 0;
     if (currency < plan.gold) throw { statusCode: 409, errorCode: 'INSUFFICIENT_FUNDS', message: 'Not enough currency for this upgrade.' };
     consumeLoadoutMaterials(loadout, plan.materials);

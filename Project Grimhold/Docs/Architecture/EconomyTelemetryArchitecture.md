@@ -51,7 +51,7 @@ Gold categories (the schema rejects a category in the wrong direction):
 | generated | `mission_reward` | `MissionClaimService.claim` (`POST /character/me/missions/claim`, TASK-310) |
 | spent | `purchase` (`offerType`: `consumable`, `utility`, `weapon`, `armor`, `other`) | `shopBuy`, `shopTrade` |
 | spent | `buyback` | `shopBuyback`, `shopTrade` |
-| spent | `weapon_upgrade` (`primary_scaling`, `first_socket`) / `armor_upgrade` (`armor_level`) | `InventoryService.upgradeItem` |
+| spent | `weapon_upgrade` (`primary_scaling`; `unlock_socket` and its alias `first_socket` on a weapon) / `armor_upgrade` (`armor_level`; `unlock_socket` on every other piece, Shield included). For socket unlocks `levelAfter` is the new socket count | `InventoryService.upgradeItem` |
 | spent | `respec` | `ProgressionService.respec` |
 
 `details` per operation:

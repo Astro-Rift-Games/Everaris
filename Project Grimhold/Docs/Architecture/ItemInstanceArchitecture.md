@@ -376,20 +376,21 @@ the context action is never offered for elemental gems or materials. The Raid bo
 
 ### 5.1 NPC equipment upgrades (TASK-302)
 
-Backend contract for the Town NPC upgrade services of Doc 23 §9 (weapon primary scaling, first gem
-socket, armor +0 → +3). The Unity flow is §5.2.
+Backend contract for the Town NPC upgrade services of Doc 23 section 9 (weapon primary scaling, armor +0 → +3)
+and Doc 25 section 6 (gem socket unlock, TASK-344). The Unity flow is section 5.2.
 
-`POST /character/me/inventory/upgrades` (schema v3 and v4)
+`POST /character/me/inventory/upgrades` (schema v3, v4 and v5)
 
 ```text
 { transactionId, expectedRevision, merchant, operation, instanceId, location, slot }
 ```
 
-- `merchant`: `blacksmith` (physical weapons and all armor) or `arcanist` (magical weapons). Physical
+- `merchant`: `blacksmith` (physical weapons, all armor and shields) or `arcanist` (magical weapons). Physical
   weapons are the rotation pool plus `zweihander` and `long_bow`, which are upgradable but never offered in
   the weekly rotation (`UPGRADE_ONLY_PHYSICAL_WEAPONS`).
-- `operation`: `primary_scaling` (none → E → D → C), `first_socket` (one empty socket, only if the
-  weapon has none; never installs or removes gems) or `armor_level` (next level up to +3).
+- `operation`: `primary_scaling` (none → E → D → C), `unlock_socket` (one more empty socket, see below;
+  never installs or removes gems), `first_socket` (alias of `unlock_socket`, weapon only) or `armor_level`
+  (next level up to +3).
 - `location`: `loadout` (the Inventory list) or `equipment` (prepared equipment); `slot` is the
   Inventory slot number or the equipment slot name. The instance must match `instanceId`. Items in
   the Stash are not addressable.
@@ -418,15 +419,45 @@ upgrade { operation, location, slot, lootId, instance, gold, materials, objectVa
 | Wrong NPC for the item | `422 UPGRADE_WRONG_MERCHANT` |
 | Already at the NPC limit (C weapon scaling, armor +3) | `409 UPGRADE_LIMIT_REACHED` |
 | Primary scaling B, A or S (the NPC never modifies it) | `409 UPGRADE_GRADE_LOCKED` |
-| Weapon already has a socket | `409 UPGRADE_SOCKET_EXISTS` |
+| `first_socket` on a weapon that already has a socket | `409 UPGRADE_SOCKET_EXISTS` |
+| `unlock_socket` with no NPC socket left (helmet always; at or above the piece's NPC count) | `409 UPGRADE_SOCKET_LIMIT` |
 | Not enough gold | `409 INSUFFICIENT_FUNDS` |
 | Materials missing from the Inventory | `409 INSUFFICIENT_MATERIALS` |
 | `transactionId` reused with another intent | `409 TRANSACTION_ID_REUSED` |
 | Revision changed | `409 REVISION_CONFLICT` |
 | Raid reservation pending | `409 RESERVATION_PENDING` |
-| Pre-v3 inventory | `409 INVENTORY_MIGRATION_REQUIRED` |
+| Pre-v3 inventory, or `unlock_socket` on a piece other than a weapon below schema 5 | `409 INVENTORY_MIGRATION_REQUIRED` |
 | Timestamped transaction id older than the receipt watermark | `409 TRANSACTION_RETENTION_EXCEEDED` |
 | No character for the account | `404 CHARACTER_NOT_FOUND` |
+
+**`unlock_socket` (TASK-344, Doc 25 section 6).** It unlocks the next NPC-unlockable socket of the target piece
+using `config/gemSockets.js` (`nextNpcUnlock`, `resolveUnlockMerchant`, `pieceKindOfCategory`); Unity mirrors it
+in `GemSocketRules.cs` (`gem.sockets.parity.test.js`). Gold only, no materials:
+
+| Piece | NPC sockets (1st / 2nd Gold) | Merchant | Max (rest at the Dungeon Altar) |
+| --- | --- | --- | --- |
+| Weapon | 2 (100 / 250) | `arcanist` for magical weapons, otherwise `blacksmith` | 4 |
+| Shield | 2 (100 / 250) | `blacksmith` | 4 |
+| Armor (chest) | 2 (100 / 250) | `blacksmith` | 5 |
+| Gloves | 1 (100) | `blacksmith` | 2 |
+| Boots | 1 (100) | `blacksmith` | 2 |
+| Helmet | 0 | none | 1 |
+
+- The new socket is appended as `null` (empty); existing sockets, gems, scaling and `upgradeLevel` are untouched. A plain
+  armor piece becomes `{ upgradeLevel: 0, gemSocketCount: 1, gems: [null] }` and a plain shield `{ gemSocketCount: 1, gems: [null] }`
+  (the schema 5 canonical forms of section 4.8).
+- Check order: eligibility (`UPGRADE_NOT_ELIGIBLE`), a piece without NPC sockets (`UPGRADE_SOCKET_LIMIT`, so the helmet
+  is never a merchant error), merchant (`UPGRADE_WRONG_MERCHANT`), schema (`INVENTORY_MIGRATION_REQUIRED`), NPC limit
+  (`UPGRADE_SOCKET_LIMIT`), then Gold (`INSUFFICIENT_FUNDS`). The NPC never goes past its own sockets even when the piece
+  maximum is higher.
+- Pieces other than weapons only store sockets from schema 5; a weapon unlocks at schema 3, 4 or 5.
+- `first_socket` stays as a backward-compatible alias: it is `unlock_socket` only for a weapon with 0 sockets (100 Gold, no
+  materials; the former 180 Gold plus Attunement Gem and Rune Fragments are gone) and otherwise gives `UPGRADE_SOCKET_EXISTS`;
+  on other pieces it is `UPGRADE_NOT_ELIGIBLE`.
+- `ObjectValue` keeps the flat rule (weapon +60 with any socket, armor and shield ignore sockets): Doc 25 section 14 leaves the
+  socket weights open. Telemetry books the Gold in `weapon_upgrade` for weapons and `armor_upgrade` for every other piece,
+  with the socket count as `levelAfter`.
+- An outcome with no materials replays with `materials: {}` like the original response.
 
 The C / +3 limit is the MVP value (Doc 23 §9.1, `WeaponNpcMaxScaling`). Limits come from the step
 tables in `ItemUpgrades.js`, so extending the NPC to S means adding rows, not changing the contract.
@@ -443,7 +474,9 @@ tables in `ItemUpgrades.js`, so extending the NPC to S means adding rows, not ch
   (`TownCharacterStatisticsBuilder`) applies it per piece. The Raid avatar still uses +0.
 - **Preview.** `NpcUpgradeRules` mirrors `ItemUpgrades.js` for previews only (eligibility incl.
   upgrade-only `zweihander`/`long_bow`, step costs, Inventory-only materials, limits). The backend stays
-  authoritative; `backend/tests/item.upgrades.parity.test.js` keeps the tables in parity.
+  authoritative; `backend/tests/item.upgrades.parity.test.js` keeps the tables in parity. The socket unlock
+  (`unlock_socket`, section 5.1) takes its Gold and merchant from `GemSocketRules`, pinned by
+  `gem.sockets.parity.test.js`, not from `NpcUpgradeRules`.
 - **Confirm.** `TownUpgradeSession` builds one request with a `ShopTransactionId`, confirms once through
   `StashTransferCoordinator` (shared Town queue and `RemoteInventoryService` lock) and
   `LocalProfileStore.ApplyConfirmedUpgrade` applies the response snapshot (gold, lists and prepared

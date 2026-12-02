@@ -448,8 +448,11 @@ test('v4 gem instance public HTTP/service contract', async t => {
     const upgraded = await Inventory.upgradeItem(accountId, { transactionId: 'up', expectedRevision: 4, merchant: 'blacksmith', operation: 'first_socket',
       instanceId: id(1), location: 'loadout', slot: 0 });
     assert.deepEqual(upgraded.upgrade.instance.modifiers, { gemSocketCount: 1, gems: [null] });
-    assert.deepEqual(upgraded.loadout, [{ slot: 0, amount: 1, lootId: 'arming_sword', instance: { instanceId: id(1), modifiers: { gemSocketCount: 1, gems: [null] } } }],
-      'the Attunement Gem is consumed as a plain material');
+    // TASK-344: the socket costs 100 Gold only, so the Attunement Gem and the Rune Fragments stay in the loadout.
+    assert.deepEqual(upgraded.loadout, [{ slot: 0, amount: 1, lootId: 'arming_sword', instance: { instanceId: id(1), modifiers: { gemSocketCount: 1, gems: [null] } } },
+      { slot: 1, lootId: 'RES_ATTUNEMENT_GEM', amount: 1 }, { slot: 2, lootId: 'RES_RUNE_FRAGMENT', amount: 2 }],
+      'the socket unlock consumes no materials');
+    assert.equal(upgraded.currency, 400, 'the first socket costs 100 Gold');
   });
 
   await t.test('PRESERVE v3: aggregate gem stacks, legacy installed strings and equipment instances behave as before; install needs v4', async () => {

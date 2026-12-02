@@ -62,7 +62,8 @@ public sealed class TownUpgradeSession : IDisposable
     public NpcUpgradePreview Preview(in TownUpgradeTarget target, NpcUpgradeOperation operation)
     {
         Resolve(target.LootId, out var definition);
-        var subject = new NpcUpgradeSubject(definition, target.Instance?.Modifiers, target.Instance?.ArmorUpgradeLevel ?? 0);
+        var subject = new NpcUpgradeSubject(definition, target.Instance?.Modifiers, target.Instance?.ArmorUpgradeLevel ?? 0,
+            target.Instance?.GemSocketCount ?? 0, _store.InventorySchemaVersion);
         long gold = _store.GetCurrency();
         return NpcUpgradeRules.Preview(_merchant, operation, subject, gold > int.MaxValue ? int.MaxValue : (int)gold,
             Counts(_store.GetLoadout()), Counts(_store.GetStash()));
@@ -152,12 +153,12 @@ public sealed class TownUpgradeSession : IDisposable
         "INSUFFICIENT_MATERIALS" => NpcUpgradeMessages.MissingMaterialsStash,
         "UPGRADE_LIMIT_REACHED" => NpcUpgradeMessages.NpcLimit,
         "UPGRADE_GRADE_LOCKED" => NpcUpgradeMessages.GradeLocked,
-        "UPGRADE_SOCKET_EXISTS" => NpcUpgradeMessages.SocketExists,
+        "UPGRADE_SOCKET_LIMIT" or "UPGRADE_SOCKET_EXISTS" => NpcUpgradeMessages.SocketLimit,
         "UPGRADE_WRONG_MERCHANT" or "UPGRADE_NOT_ELIGIBLE" => NpcUpgradeMessages.WrongMerchant,
         "INSTANCE_MISMATCH" => "El objeto ya no está disponible",
         "REVISION_CONFLICT" => "El inventario cambió. Vuelve a intentarlo",
         "RESERVATION_PENDING" => "No se puede modificar el inventario mientras hay una reserva de Raid pendiente",
-        "INVENTORY_MIGRATION_REQUIRED" => "El inventario debe sincronizarse antes de mejorar",
+        "INVENTORY_MIGRATION_REQUIRED" => NpcUpgradeMessages.MigrationRequired,
         null or "" or "REMOTE_RESULT_UNKNOWN" or "TRANSACTION_ID_REUSED" or "TIMEOUT" or "NETWORK_ERROR" or
             "REQUEST_CANCELLED" or "INVALID_INVENTORY" or "INTERNAL_SERVER_ERROR" or "SERVICE_UNAVAILABLE" or
             "TRANSACTION_RETENTION_EXCEEDED" => UnconfirmedMessage,
