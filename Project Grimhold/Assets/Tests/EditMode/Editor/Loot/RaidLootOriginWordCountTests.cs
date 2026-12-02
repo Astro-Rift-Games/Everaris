@@ -21,7 +21,11 @@ namespace Tests.EditMode.Loot
         // player 1977, container 1416, enemy 1518, pickup 27; after: player 1997, container 1436, enemy 1538,
         // pickup 27. The earlier pins (container 1413, enemy 1490, pickup 24, player < 1884) were already stale on
         // the base: 62 commits since the last pin added networked state (elevation, traps, PvP) before this task.
-        [TestCase("Assets/Prefabs/NetworkPlayer.prefab", 1289, 1997, 2048)]
+        // TASK-344 T6a-2: the player stores the two-word equipment unit record per Inventory slot (30 x 1 more word), per hand
+        // (4 x 1 more word) and for Helmet, Armor, Gloves and Boots (4 x 2 new words): 1997 + 30 + 4 + 8 = 2039, measured. The
+        // container, enemy and pickup pins stay at their one-word values until T6a-3 widens them. The 2048 ceiling is a test
+        // pin, not a Fusion limit (unverified: per-array overhead and snapshot compression).
+        [TestCase("Assets/Prefabs/NetworkPlayer.prefab", 1289, 2039, 2048)]
         [TestCase("Assets/Prefabs/LootContainer.prefab", 820, 1436, 1436)]
         [TestCase("Assets/Prefabs/Enemies/NetworkEnemy.prefab", 844, 1538, 1538)]
         [TestCase("Assets/Prefabs/LootPickup.prefab", 6, 27, 192)]

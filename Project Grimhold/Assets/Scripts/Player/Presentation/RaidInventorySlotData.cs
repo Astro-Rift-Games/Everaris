@@ -86,7 +86,7 @@ public readonly struct RaidInventorySlotData
     public static RaidInventorySlotData CreateInventorySlot(
         LootEntry entry, LootDefinition definition, Sprite placeholder,
         int index, int revision, RaidLootOrigin origin,
-        WeaponInstanceModifiersNetworkData modifiers = default,
+        EquipmentUnitNetworkData modifiers = default,
         CharacterAttributeState? attributes = null, LootDefinitionCatalog catalog = null)
     {
         if (!entry.IsValid || !origin.IsValid || !LootTransferRequest.IsValidInventorySlotAddress(index, revision))
@@ -115,7 +115,21 @@ public readonly struct RaidInventorySlotData
             sourceUnitModifiers: modifiers);
     }
 
-    /// <summary>Plain units keep the definition tooltip; modified units decode an ID-less instance.</summary>
+    /// <summary>
+    /// Plain units keep the definition tooltip; a modified weapon decodes an ID-less instance. A shield or armor record
+    /// (sockets, level) is carried by the cell's unit but its tooltip waits for the socketing action (TASK-344 T6b).
+    /// </summary>
+    private static EquipmentInstance ResolveRaidInstance(LootDefinition definition,
+        EquipmentUnitNetworkData modifiers, LootDefinitionCatalog catalog)
+    {
+        if (modifiers.IsEmpty || definition?.WeaponDefinition == null || catalog == null ||
+            !modifiers.TryResolveWeapon(definition.WeaponDefinition.NaturalScalingAttribute, catalog,
+                out WeaponInstanceModifiers decoded, out _))
+            return null;
+        return new EquipmentInstance(null, decoded);
+    }
+
+    /// <summary>Container unit cells still carry the one-word weapon carrier until T6a-3.</summary>
     private static EquipmentInstance ResolveRaidInstance(LootDefinition definition,
         WeaponInstanceModifiersNetworkData modifiers, LootDefinitionCatalog catalog)
     {

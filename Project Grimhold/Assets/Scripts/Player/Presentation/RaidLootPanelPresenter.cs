@@ -52,7 +52,7 @@ public sealed class RaidLootPanelPresenter
                 view.ShowUnavailable();
                 return false;
             }
-            receiver.TryGetInventorySlotModifiers(index, out WeaponInstanceModifiersNetworkData modifiers);
+            receiver.TryGetInventorySlotRecord(index, out EquipmentUnitNetworkData modifiers);
             _slotData.Add(RaidInventorySlotData.CreateInventorySlot(
                 new LootEntry(definition.LootId, slot.Quantity), definition, view.PlaceholderIcon,
                 index, revision, slot.Origin, modifiers, attributes, catalog));

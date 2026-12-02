@@ -98,6 +98,14 @@ public sealed class PlayerCorpseGenerationController : NetworkBehaviour
                 return false;
             }
 
+            // The container still stores one word per weapon unit (T6a-3 widens it to the record). A unit it cannot hold
+            // fails the conversion explicitly, before anything is loaded or cleared, never dropping sockets.
+            if (!ownershipSnapshot.TryEnsureCorpseContainerCanCarry(out snapshotError))
+            {
+                FailAndCompensate(ownershipSnapshot, contentLoaded, playerCleared: false, snapshot, originSnapshot, modifiedUnits, simulationTick, $"Cannot generate the corpse. {snapshotError}");
+                return false;
+            }
+
             if (!TryValidateSnapshot(ownershipSnapshot.Combined, out snapshotError))
             {
                 FailAndCompensate(ownershipSnapshot, contentLoaded, playerCleared: false, snapshot, originSnapshot, modifiedUnits, simulationTick, $"Cannot capture a valid inventory snapshot. {snapshotError}");

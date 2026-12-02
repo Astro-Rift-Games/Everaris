@@ -34,11 +34,11 @@ public struct EquipmentUnitNetworkData : INetworkStruct, IEquatable<EquipmentUni
     /// <summary>Highest gem catalog index the 8-bit index-plus-one field can carry (255 encoded).</summary>
     private const int MaximumGemCatalogIndex = GemFieldMask - 1;
 
-    public int Word0 => _word0;
-    public int Word1 => _word1;
+    public readonly int Word0 => _word0;
+    public readonly int Word1 => _word1;
 
     /// <summary>The plain unit of any kind: no scaling, no sockets, armor level 0.</summary>
-    public bool IsEmpty => _word0 == 0 && _word1 == 0;
+    public readonly bool IsEmpty => _word0 == 0 && _word1 == 0;
 
     /// <summary>Untrusted wire data must pass a TryResolve before being committed.</summary>
     public static EquipmentUnitNetworkData FromWords(int word0, int word1) => new() { _word0 = word0, _word1 = word1 };
@@ -107,6 +107,35 @@ public struct EquipmentUnitNetworkData : INetworkStruct, IEquatable<EquipmentUni
         sockets = decoded;
         armorUpgradeLevel = level;
         return true;
+    }
+
+    /// <summary>
+    /// Whether this record decodes against the template of an equipment piece: weapon scaling and sockets for a weapon, the
+    /// sockets and armor level of a shield or armor piece for every other kind. The zero record is the plain unit of every
+    /// equipment template; a non-equipment template never has a unit record. Never clamps (TASK-344 S8).
+    /// </summary>
+    public readonly bool TryValidateFor(LootDefinition definition, LootDefinitionCatalog catalog, out string error)
+    {
+        error = null;
+        if (definition == null || !EquipmentInstance.IsEquipment(definition))
+        {
+            error = "A unit record belongs to an equipment template.";
+            return false;
+        }
+
+        if (IsEmpty) return true;
+        if (definition.Category == LootCategory.Weapon)
+        {
+            if (definition.WeaponDefinition != null)
+                return TryResolveWeapon(definition.WeaponDefinition.NaturalScalingAttribute, catalog, out _, out error);
+            error = "A weapon template without a weapon definition cannot carry a unit record.";
+            return false;
+        }
+
+        if (GemSocketRules.TryGetPieceKind(definition.Category, out GemSocketPieceKind kind))
+            return TryResolve(kind, catalog, out _, out _, out error);
+        error = $"Category '{definition.Category}' has no gem socket piece kind.";
+        return false;
     }
 
     /// <summary>

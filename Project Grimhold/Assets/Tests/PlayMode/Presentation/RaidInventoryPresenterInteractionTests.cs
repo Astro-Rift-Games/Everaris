@@ -1095,6 +1095,105 @@ namespace Tests.PlayMode.Presentation
             Assert.That(origin, Is.EqualTo(useContext ? RaidLootOrigin.Dungeon : PlayerOrigin(2)));
         }
 
+        // TASK-344 T6a-2 (S7, S8): a backpack drag is addressed by slot and revision, so the unit record never leaves the
+        // receiver; the drop equips that exact unit and the drag back returns it, sockets and level intact.
+        [UnityTest, Category(PhysicalUiCategory)]
+        public IEnumerator PhysicalDrag_KeepsTheFiveSocketLeveledArmorRecordIntoTheEquipmentSlotAndOnUnequip()
+        {
+            yield return BeginPhysicalUi();
+            _createdEquipmentContent = true;
+            LootDefinition chest = EquipmentTestContent.CreateArmorDefinition("physical_ui_chest", LootCategory.Armor);
+            LootDefinition gem = AssetDatabase.LoadAssetAtPath<LootDefinition>(
+                "Assets/Scriptable Objects/Loot/Definitions/GEM_FORTITUDE_FRAGMENT.asset");
+            Assert.That(gem, Is.Not.Null);
+            _uiCatalog = EquipmentTestContent.CreateCatalog(chest, gem);
+            EquipmentTestContent.SetField(_uiReceiver, "_lootCatalog", _uiCatalog);
+            var equipment = _uiReceiver.GetComponent<PlayerWeaponEquipmentNetworkController>();
+            EquipmentTestContent.SetField(equipment, "_lootCatalog", _uiCatalog);
+            SetPresenterField(_presenter, "_lootCatalog", _uiCatalog);
+            Assert.That(WeaponGemSocket.TryCreateOccupied(gem.LootId, out WeaponGemSocket socket, out string error), Is.True, error);
+            Assert.That(GemSocketSet.TryCreate(GemSocketPieceKind.Chest, new[] { socket, socket, default, socket, socket },
+                out GemSocketSet sockets, out error), Is.True, error);
+            Assert.That(EquipmentUnitNetworkData.TryCreate(GemSocketPieceKind.Chest, sockets, 3, _uiCatalog,
+                out EquipmentUnitNetworkData record, out error), Is.True, error);
+            Assert.That(record.IsEmpty, Is.False);
+
+            yield return UiTick(() =>
+            {
+                Assert.That(_uiReceiver.TryReceiveEquipmentUnit(chest.LootId, PlayerOrigin(2), record,
+                    out LootTransferFailureReason failure), Is.True, failure.ToString());
+                Assert.That(_uiReceiver.TryReceiveEquipmentUnit(chest.LootId, RaidLootOrigin.Dungeon, default,
+                    out failure), Is.True, failure.ToString());
+            });
+            EquipmentOperationResult result = EquipmentOperationResult.None;
+            equipment.EquipRequestResolved += observed => result = observed;
+
+            BeginUiDrag(0);
+            var armorView = (RaidInventorySlotView)typeof(RaidInventoryView).GetField("_armorView",
+                BindingFlags.Instance | BindingFlags.NonPublic).GetValue(_view);
+            yield return UiTick(() =>
+                armorView.OnDrop(new PointerEventData(null) { button = PointerEventData.InputButton.Left }));
+            yield return WaitForUi(() => result != EquipmentOperationResult.None);
+
+            Assert.That(result, Is.EqualTo(EquipmentOperationResult.Succeeded));
+            Assert.That(equipment.TryGetSlotRecord(EquipmentSlot.Armor, out EquipmentUnitNetworkData equipped), Is.True);
+            Assert.That(equipped, Is.EqualTo(record), "The dragged unit keeps every socket and its armor level.");
+            Assert.That(_uiReceiver.TryGetInventorySlotRecord(0, out EquipmentUnitNetworkData vacated), Is.True);
+            Assert.That(vacated.IsEmpty, Is.True);
+            Assert.That(_uiReceiver.TryGetInventorySlot(1, out LootInventorySlot plain), Is.True);
+            Assert.That(plain.Quantity, Is.EqualTo(1), "The plain chest stayed behind as its own unit.");
+
+            result = EquipmentOperationResult.None;
+            InvokeMethod(_presenter, "RefreshPlayerPanel");
+            equipment.EquipRequestResolved += observed => result = observed;
+            yield return UiTick(() => Assert.That(equipment.TryRequestUnequip(EquipmentSlot.Armor), Is.True));
+            yield return WaitForUi(() => result != EquipmentOperationResult.None);
+            Assert.That(result, Is.EqualTo(EquipmentOperationResult.Succeeded));
+            Assert.That(equipment.TryGetSlotRecord(EquipmentSlot.Armor, out EquipmentUnitNetworkData cleared), Is.True);
+            Assert.That(cleared.IsEmpty, Is.True);
+            Assert.That(_uiReceiver.TryGetInventorySlotRecord(0, out EquipmentUnitNetworkData returned), Is.True);
+            Assert.That(returned, Is.EqualTo(record), "The unit returns to the backpack with the same record.");
+            Assert.That(_uiReceiver.TryGetInventorySlot(0, out LootInventorySlot slot), Is.True);
+            Assert.That(slot.Origin, Is.EqualTo(PlayerOrigin(2)));
+            RaidInventorySlotData cell = SlotData(PlayerSlots()[0]);
+            Assert.That(cell.LootId, Is.EqualTo(chest.LootId));
+            Assert.That(cell.Amount, Is.EqualTo(1));
+        }
+
+        [UnityTest, Category(PhysicalUiCategory)]
+        public IEnumerator PhysicalDragDeposit_OfAUnitTheContainerCannotCarry_IsRefusedWithoutMutation()
+        {
+            yield return BeginPhysicalUi();
+            _createdEquipmentContent = true;
+            LootDefinition chest = EquipmentTestContent.CreateArmorDefinition("physical_ui_chest", LootCategory.Armor);
+            LootDefinition gem = AssetDatabase.LoadAssetAtPath<LootDefinition>(
+                "Assets/Scriptable Objects/Loot/Definitions/GEM_FORTITUDE_FRAGMENT.asset");
+            _uiCatalog = EquipmentTestContent.CreateCatalog(chest, gem);
+            EquipmentTestContent.SetField(_uiReceiver, "_lootCatalog", _uiCatalog);
+            EquipmentTestContent.SetField(_uiReceiver.GetComponent<PlayerWeaponEquipmentNetworkController>(),
+                "_lootCatalog", _uiCatalog);
+            SetPresenterField(_presenter, "_lootCatalog", _uiCatalog);
+            Assert.That(WeaponGemSocket.TryCreateOccupied(gem.LootId, out WeaponGemSocket socket, out string error), Is.True, error);
+            Assert.That(GemSocketSet.TryCreate(GemSocketPieceKind.Chest, new[] { socket }, out GemSocketSet sockets, out error), Is.True, error);
+            Assert.That(EquipmentUnitNetworkData.TryCreate(GemSocketPieceKind.Chest, sockets, 0, _uiCatalog,
+                out EquipmentUnitNetworkData record, out error), Is.True, error);
+            yield return UiTick(() => Assert.That(_uiReceiver.TryReceiveEquipmentUnit(chest.LootId, RaidLootOrigin.Dungeon,
+                record, out _), Is.True));
+            NetworkLootContainer container = BindUiContainer();
+            LootInventorySlot[] before = ReadUiInventory();
+            int revision = _uiReceiver.Revision;
+            int containerRevision = container.LootChangeSequence;
+            int equipmentRevision = _uiReceiver.GetComponent<PlayerWeaponEquipmentNetworkController>().EquipmentRevision;
+
+            BeginUiDrag(0);
+            yield return UiTick(() => DropUiOnContainer());
+            yield return UiTick(() => { });
+
+            AssertUiNoGameplayMutation(before, revision, container, containerRevision, equipmentRevision);
+            Assert.That(_uiReceiver.TryGetInventorySlotRecord(0, out EquipmentUnitNetworkData kept), Is.True);
+            Assert.That(kept, Is.EqualTo(record), "The refused drag leaves the unit and its record in the backpack.");
+        }
+
         [UnityTest, Category(PhysicalUiCategory)]
         public IEnumerator PhysicalContext_RevisionChangeClosesMenuAndCannotRetargetSameItem()
         {

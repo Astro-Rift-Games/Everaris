@@ -2,12 +2,13 @@ using System;
 using Fusion;
 
 /// <summary>
-/// The one-word weapon carrier that every Raid [Networked] field stores today (receiver backpack, the four hand slots, container
-/// units, ground pickups and the transfer RPC argument). It is a compact projection of <see cref="EquipmentUnitNetworkData"/>,
-/// the two-word record that owns every encode and decode rule: this type only fits a weapon with at most
-/// <see cref="MaxCarriedSockets"/> sockets, no armor level and no gem 3 to 5, and rejects anything else instead of truncating.
-/// The networked storage widens to the record in TASK-344 T6a-2 and T6a-3; until then this word keeps its exact layout, so no
-/// [Networked] field, prefab or in-flight word changes.
+/// The one-word weapon carrier that the container units, ground pickups, the transfer RPC argument and the extraction ints
+/// still store. The player (the Inventory slots and the eight Equipment slots) stores the two-word record since TASK-344 T6a-2,
+/// and widens this word into it losslessly. This word is a compact projection of <see cref="EquipmentUnitNetworkData"/>, the
+/// record that owns every encode and decode rule: it only fits a weapon with at most <see cref="MaxCarriedSockets"/> sockets,
+/// no armor level and no gem 3 to 5, and rejects anything else instead of truncating (<see cref="TryFromUnit"/> also rejects
+/// a shield or armor record that carries anything). The container, pickup and extraction storage widens in T6a-3 and T6a-5; until
+/// then this word keeps its exact layout, so no such [Networked] field, prefab or in-flight word changes.
 /// Scaling slots use attribute(3)+grade(3) bits each, socket count uses 2 bits and gem catalog indices plus one use 8 bits each
 /// (30 bits total; bits 30-31 are reserved and must be zero). Zero is a plain, unscaled, socketless instance. Backend identity
 /// never enters this value. From the least significant bit: primary 0-5, secondary 6-11, socket count 12-13, first gem 14-21,
@@ -111,6 +112,27 @@ public struct WeaponInstanceModifiersNetworkData : INetworkStruct, IEquatable<We
         word._packedValue = (word0 & ScalingMask) | (count << SocketCountShift) |
             (((word0 >> 16) & GemFieldMask) << FirstGemShift) | (((word0 >> 24) & GemFieldMask) << SecondGemShift);
         return true;
+    }
+
+    /// <summary>
+    /// The one place a unit record of a known piece kind becomes this one-word carrier. The word is read by containers, pickups
+    /// and the transfer RPC as weapon modifiers, so a shield or armor record that carries anything (sockets or an armor level)
+    /// is rejected here instead of travelling as a weapon word, and the zero record of any kind narrows to the empty word.
+    /// A weapon record goes through <see cref="TryFromRecord"/>. Never truncates: a failure leaves <paramref name="word"/> empty.
+    /// </summary>
+    public static bool TryFromUnit(in EquipmentUnitNetworkData unit, GemSocketPieceKind kind,
+        out WeaponInstanceModifiersNetworkData word, out string error)
+    {
+        word = default;
+        if (kind == GemSocketPieceKind.Weapon) return TryFromRecord(unit, out word, out error);
+        if (unit.IsEmpty)
+        {
+            error = null;
+            return true;
+        }
+
+        error = $"A {kind} record with sockets or an armor level cannot cross into the one-word weapon carrier of the Raid.";
+        return false;
     }
 
     public bool Equals(WeaponInstanceModifiersNetworkData other) => _packedValue == other._packedValue;

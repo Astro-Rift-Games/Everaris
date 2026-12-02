@@ -251,7 +251,7 @@ two Clients), which remains a manual check.
 
 ### Proposed: equipment unit records and gem sockets (TASK-344 T6a)
 
-**Status: Proposed — TASK-344 T6a, pending implementation.** The paragraph above stays the as-built contract. The record, its
+**Status: Proposed — TASK-344 T6a; the `PlayerLootReceiver` and eight-slot rows are built (T6a-2), the container and pickup rows stay proposed (T6a-3).** The paragraph above stays the as-built contract for the container and pickup. The record, its
 layout and every transport point are defined in [Item Instances, section 6.4](ItemInstanceArchitecture.md#64-proposed-raid-transport-of-gem-sockets-on-every-piece-task-344-t6a).
 Gem sockets of every piece, and the armor `upgradeLevel` (word 1 bits 24-25 of the record, decided 2026-12-02), travel inside the
 same networked unit record as the weapon scaling, so they are restored by the same mechanism and the restore rule is
@@ -261,8 +261,8 @@ Networked state that must round-trip through `CopyStateFrom` with sockets intact
 
 | Owner | Networked field | Restore requirement |
 | --- | --- | --- |
-| `PlayerLootReceiver` | `LootModifiers`, 30 records (two words each) | `Spawned()` never repacks or re-derives a record from the slots; slot and record stay in lockstep after the copy |
-| `PlayerWeaponEquipmentNetworkController` | eight slot records (four hand fields plus helmet, armor, gloves, boots) | The restore-spawn guard skips every fresh initialization, including the four new fields; `EquipmentRevision` and the active weapon set restore with them |
+| `PlayerLootReceiver` | `LootModifiers`, 30 records (two words each) | **Built (T6a-2).** `CopyStateFrom` restores the 30 `EquipmentUnitNetworkData` records; `Spawned()` never repacks or re-derives a record from the slots; slot and record stay in lockstep after the copy (`ReceiverCopyStateFrom_PreservesTheRecordOfEveryKindAcrossSpawnedReplay`) |
+| `PlayerWeaponEquipmentNetworkController` | eight slot records (four hand fields plus helmet, armor, gloves, boots) | **Built (T6a-2).** The restore-spawn guard skips every fresh initialization, including the four armor-slot fields; `CopyStateFrom` restores all eight records (`EquipmentCopyStateFrom_PreservesTheRecordOfAllEightSlots`); `EquipmentRevision` and the active weapon set restore with them |
 | `NetworkLootContainer` | `EquipmentUnits`, 38 units (catalog index, origin and record) for every equipment piece, plain ones included, plus the derived per-template counters (aggregate dictionaries) and origin state | Written together; the restore spawn does not re-roll, reload initial content or rebuild units from the counters, which are never the source (no equipment stacks, so a unit cannot be reconstructed from a count) |
 | `NetworkLootPickup` | `Modifiers`, one record | `Spawned()` validates the restored record against the template but does not rewrite it |
 
