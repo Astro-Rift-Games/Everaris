@@ -4,32 +4,255 @@
 
 Release: Unreleased
 
-502 original commits; 502 canonical entries.
+506 original commits; 506 canonical entries.
 
 ## Canonical classification
 
-192 features; 146 bug fixes; 4 refactoring; 1 architecture & infrastructure; 84 documentation; 28 tests; 19 maintenance; 28 other changes
+192 features; 149 bug fixes; 4 refactoring; 1 architecture & infrastructure; 84 documentation; 28 tests; 20 maintenance; 28 other changes
 
 | System | Features | Fixes | Refactors / perf | Infrastructure | Secondary | Reverts / other |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: |
 | Abilities | 29 | 16 | 1 | 0 | 13 | 1 |
 | Art & Animation | 42 | 16 | 3 | 0 | 12 | 9 |
 | Audio | 12 | 2 | 0 | 0 | 3 | 5 |
-| Build & Tooling | 133 | 95 | 4 | 1 | 38 | 7 |
+| Build & Tooling | 133 | 96 | 4 | 1 | 39 | 7 |
 | Combat | 79 | 32 | 2 | 0 | 23 | 3 |
-| Documentation | 52 | 52 | 0 | 0 | 28 | 2 |
-| Extraction | 26 | 29 | 2 | 0 | 12 | 5 |
+| Documentation | 52 | 53 | 0 | 0 | 28 | 2 |
+| Extraction | 26 | 31 | 2 | 0 | 12 | 5 |
 | Input | 3 | 1 | 0 | 0 | 2 | 1 |
-| Inventory & Loot | 99 | 74 | 4 | 1 | 32 | 5 |
+| Inventory & Loot | 99 | 75 | 4 | 1 | 32 | 5 |
 | Movement | 12 | 7 | 0 | 0 | 5 | 1 |
-| Networking & Sessions | 59 | 56 | 0 | 0 | 22 | 2 |
-| Persistence & Backend | 64 | 68 | 2 | 1 | 26 | 4 |
-| Tests | 171 | 135 | 4 | 1 | 47 | 4 |
+| Networking & Sessions | 59 | 57 | 0 | 0 | 22 | 2 |
+| Persistence & Backend | 64 | 70 | 2 | 1 | 26 | 4 |
+| Tests | 171 | 137 | 4 | 1 | 47 | 4 |
 | UI | 50 | 35 | 2 | 0 | 20 | 6 |
 | Unassigned | 1 | 3 | 0 | 0 | 35 | 2 |
 | World & Visibility | 63 | 25 | 1 | 0 | 11 | 14 |
 
 ## Original commit records
+
+### fada9a83302600316ee36a0b9d29e39a12e531ab
+
+[fada9a83302600316ee36a0b9d29e39a12e531ab](https://github.com/Astro-Rift-Games/ProjectGrimhold/commit/fada9a83302600316ee36a0b9d29e39a12e531ab)
+
+Date: 2026-12-02T02:51:01-03:00 · Classification: Maintenance (explicit) · Systems: Build & Tooling
+
+Flags: secondary
+
+#### Original subject
+
+```text
+chore(packages): update com.unity.pipeline to 1.0.1 and drop Rider
+```
+
+#### Original body
+
+```text
+- com.unity.pipeline 0.10.0-exp.1 -> 1.0.1 (manifest and lock).
+- Remove com.unity.ide.rider 3.1.0; Visual Studio integration stays.
+
+Docs: AGENTS.md records com.unity.pipeline 1.0.1.
+```
+
+#### Changed paths
+
+```text
+AGENTS.md
+Project Grimhold/Packages/manifest.json
+Project Grimhold/Packages/packages-lock.json
+```
+
+#### Classification evidence
+
+- type → Maintenance: chore
+- path → Build &amp; Tooling: AGENTS.md
+- path → Build &amp; Tooling: Project Grimhold/Packages/manifest.json
+- path → Build &amp; Tooling: Project Grimhold/Packages/packages-lock.json
+- scope → Build &amp; Tooling: packages
+
+#### Diagnostics
+
+- No classification ambiguity detected.
+
+### 498eb43f66f53fd42aeb1c582ff550686bc10eaa
+
+[498eb43f66f53fd42aeb1c582ff550686bc10eaa](https://github.com/Astro-Rift-Games/ProjectGrimhold/commit/498eb43f66f53fd42aeb1c582ff550686bc10eaa)
+
+Date: 2026-12-02T02:50:17-03:00 · Classification: Bug Fixes (explicit) · Systems: Networking & Sessions
+
+Flags: primary or unclassified
+
+#### Original subject
+
+```text
+fix(networking): double the Fusion native heap per runner
+```
+
+#### Original body
+
+```text
+Clients hit an [Allocator] OutOfMemoryException (all buckets full)
+while receiving Raid state. NetworkMatchController grew with the
+Collapse director (256 floor rifts) and encounter slots, so each
+snapshot of it is about 6 KB and the 8 MB heap ran out.
+
+Heap.PageCount 256 -> 512 (PageShift 15): 16 MB per runner.
+Stopgap only; reducing MaxFloorRifts or moving the Collapse director
+to its own NetworkObject remains the structural fix. Not yet verified
+in a full Raid.
+```
+
+#### Changed paths
+
+```text
+Project Grimhold/Assets/Photon/Fusion/Resources/NetworkProjectConfig.fusion
+```
+
+#### Classification evidence
+
+- type → Bug Fixes: fix
+- path → Networking &amp; Sessions: Project Grimhold/Assets/Photon/Fusion/Resources/NetworkProjectConfig.fusion
+- scope → Networking &amp; Sessions: networking
+- message-term → Networking &amp; Sessions: networking
+
+#### Diagnostics
+
+- No classification ambiguity detected.
+
+### 1c5741de4129b0edb87191a25f3942bcda074345
+
+[1c5741de4129b0edb87191a25f3942bcda074345](https://github.com/Astro-Rift-Games/ProjectGrimhold/commit/1c5741de4129b0edb87191a25f3942bcda074345)
+
+Date: 2026-12-02T02:50:07-03:00 · Classification: Bug Fixes (explicit) · Systems: Extraction, Persistence & Backend, Build & Tooling, Documentation, Tests
+
+Flags: primary or unclassified
+
+#### Original subject
+
+```text
+fix(stash): retire uncreditable pending extractions on login
+```
+
+#### Original body
+
+```text
+A pending extraction that the backend answers with
+422 NO_AUTHORITATIVE_RESULT can never be credited: the Host publishes
+the authoritative result before the client commit RPC and unconsumed
+results never expire. It was retried on every login forever and kept
+blocking gem install, upgrade, transfer-all, respec and new loadout
+reservations.
+
+Login replay now retires only the matching pending extraction in one
+store write, logs one warning and runs ordinary reconciliation, like
+pending defeats. Every other failure keeps the record. Retirement is
+not a credit; that raid's loot is lost. The live extraction path,
+error classification and the save format are unchanged.
+
+- LocalProfileStore.TryRetireExtractionCommit (receipt-guarded).
+- RetryPendingExtractionAsync gains an injectable seam.
+- PendingExtractionRecoveryTests: retire, retain on other failures,
+  failed write, receipt mismatch, success paths.
+
+Docs: ExtractionArchitecture and LocalPlayerPersistenceArchitecture
+describe the new login rule and exact-receipt replay after TTL.
+
+Player-Fixed: Characters stuck after a raid result could not be saved can upgrade items, socket gems and prepare for raids again.
+```
+
+#### Changed paths
+
+```text
+Project Grimhold/Assets/Scripts/Stash/ApplicationStashServiceBootstrapper.cs
+Project Grimhold/Assets/Scripts/Stash/LocalProfileStore.cs
+Project Grimhold/Assets/Tests/EditMode/Editor/Stash/PendingExtractionRecoveryTests.cs
+Project Grimhold/Assets/Tests/EditMode/Editor/Stash/PendingExtractionRecoveryTests.cs.meta
+Project Grimhold/Docs/Architecture/ExtractionArchitecture.md
+Project Grimhold/Docs/Architecture/LocalPlayerPersistenceArchitecture.md
+```
+
+#### Classification evidence
+
+- type → Bug Fixes: fix
+- path → Extraction: Project Grimhold/Assets/Tests/EditMode/Editor/Stash/PendingExtractionRecoveryTests.cs
+- path → Extraction: Project Grimhold/Assets/Tests/EditMode/Editor/Stash/PendingExtractionRecoveryTests.cs.meta
+- path → Extraction: Project Grimhold/Docs/Architecture/ExtractionArchitecture.md
+- message-term → Extraction: extraction
+- path → Persistence &amp; Backend: Project Grimhold/Assets/Scripts/Stash/LocalProfileStore.cs
+- path → Persistence &amp; Backend: Project Grimhold/Docs/Architecture/LocalPlayerPersistenceArchitecture.md
+- message-term → Persistence &amp; Backend: backend
+- path → Build &amp; Tooling: Project Grimhold/Assets/Tests/EditMode/Editor/Stash/PendingExtractionRecoveryTests.cs
+- path → Build &amp; Tooling: Project Grimhold/Assets/Tests/EditMode/Editor/Stash/PendingExtractionRecoveryTests.cs.meta
+- path → Documentation: Project Grimhold/Docs/Architecture/ExtractionArchitecture.md
+- path → Documentation: Project Grimhold/Docs/Architecture/LocalPlayerPersistenceArchitecture.md
+- path → Tests: Project Grimhold/Assets/Tests/EditMode/Editor/Stash/PendingExtractionRecoveryTests.cs
+- path → Tests: Project Grimhold/Assets/Tests/EditMode/Editor/Stash/PendingExtractionRecoveryTests.cs.meta
+
+#### Diagnostics
+
+- No classification ambiguity detected.
+
+### b97eee262a094748cd50c92d76ef920e77ed89c2
+
+[b97eee262a094748cd50c92d76ef920e77ed89c2](https://github.com/Astro-Rift-Games/ProjectGrimhold/commit/b97eee262a094748cd50c92d76ef920e77ed89c2)
+
+Date: 2026-12-02T02:49:57-03:00 · Classification: Bug Fixes (explicit) · Systems: Extraction, Inventory & Loot, Persistence & Backend, Tests
+
+Flags: primary or unclassified
+
+#### Original subject
+
+```text
+fix(extraction): accept exact replays after the result TTL expires
+```
+
+#### Original body
+
+```text
+An exact extraction replay whose receipt is already applied to the
+character now returns alreadySecured even when the consumed
+authoritative result was TTL-deleted (24 h after consumption).
+Previously the missing result was checked first, so a client that
+never received the ACK got 422 NO_AUTHORITATIVE_RESULT forever.
+
+- No result + exact receipt: alreadySecured, no write.
+- No result + no receipt (or another sequence): 422 as before.
+- Consumed result without exact receipt: 409 as before.
+
+Tests: extraction.replay.test.js adds the post-TTL replay and four
+regression pins; extraction.commit.test.js stubs Character.findOne
+in the existing 422 case.
+
+Player-Fixed: Loot from a raid that was saved but never confirmed is recovered on your next login.
+```
+
+#### Changed paths
+
+```text
+backend/src/services/ExtractionCommitService.js
+backend/tests/extraction.commit.test.js
+backend/tests/extraction.replay.test.js
+```
+
+#### Classification evidence
+
+- type → Bug Fixes: fix
+- path → Extraction: backend/src/services/ExtractionCommitService.js
+- path → Extraction: backend/tests/extraction.commit.test.js
+- path → Extraction: backend/tests/extraction.replay.test.js
+- scope → Extraction: extraction
+- message-term → Extraction: extraction
+- message-term → Inventory &amp; Loot: Loot
+- path → Persistence &amp; Backend: backend/src/services/ExtractionCommitService.js
+- path → Persistence &amp; Backend: backend/tests/extraction.commit.test.js
+- path → Persistence &amp; Backend: backend/tests/extraction.replay.test.js
+- path → Tests: backend/tests/extraction.commit.test.js
+- path → Tests: backend/tests/extraction.replay.test.js
+- message-term → Tests: Tests
+
+#### Diagnostics
+
+- No classification ambiguity detected.
 
 ### 61cf62656e0b492ba5bc8a7dfd16a10616070c9a
 

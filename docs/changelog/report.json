@@ -1,70 +1,70 @@
 {
   "schemaVersion": 1,
-  "rawCommits": 1379,
-  "canonicalEntries": 1376,
+  "rawCommits": 1383,
+  "canonicalEntries": 1380,
   "before": {
-    "Bug Fixes": 224,
+    "Architecture & Infrastructure": 33,
+    "Bug Fixes": 227,
     "Other Changes": 386,
     "Documentation": 156,
     "Features": 512,
-    "Architecture & Infrastructure": 32,
     "Tests": 52,
     "Refactoring": 17
   },
   "after": {
-    "Bug Fixes": 240,
+    "Maintenance": 31,
+    "Bug Fixes": 243,
     "Other Changes": 190,
     "Documentation": 174,
     "Features": 652,
-    "Maintenance": 30,
     "Tests": 57,
     "Refactoring": 30,
     "Architecture & Infrastructure": 6
   },
   "systemCountsOverlap": true,
   "systems": {
-    "Networking & Sessions": 395,
+    "Build & Tooling": 721,
+    "Networking & Sessions": 396,
+    "Extraction": 195,
+    "Persistence & Backend": 352,
+    "Documentation": 478,
+    "Tests": 885,
+    "Inventory & Loot": 532,
     "Audio": 52,
     "Unassigned": 59,
-    "Inventory & Loot": 531,
-    "Persistence & Backend": 350,
-    "Build & Tooling": 719,
-    "Tests": 883,
     "Combat": 455,
     "UI": 382,
-    "Documentation": 477,
     "World & Visibility": 224,
     "Art & Animation": 292,
-    "Extraction": 193,
     "Abilities": 164,
     "Movement": 114,
     "Input": 35
   },
   "canonical": {
     "sections": {
-      "Bug Fixes": 239,
+      "Maintenance": 31,
+      "Bug Fixes": 242,
       "Other Changes": 189,
       "Documentation": 174,
       "Features": 651,
-      "Maintenance": 30,
       "Tests": 57,
       "Refactoring": 30,
       "Architecture & Infrastructure": 6
     },
     "systems": {
-      "Networking & Sessions": 395,
+      "Build & Tooling": 719,
+      "Networking & Sessions": 396,
+      "Extraction": 195,
+      "Persistence & Backend": 352,
+      "Documentation": 476,
+      "Tests": 883,
+      "Inventory & Loot": 532,
       "Audio": 52,
       "Unassigned": 59,
-      "Inventory & Loot": 531,
-      "Persistence & Backend": 350,
-      "Build & Tooling": 717,
-      "Tests": 881,
       "Combat": 453,
       "UI": 381,
-      "Documentation": 475,
       "World & Visibility": 222,
       "Art & Animation": 289,
-      "Extraction": 193,
       "Abilities": 162,
       "Movement": 114,
       "Input": 35
@@ -80051,8 +80051,8 @@
       "title": "Unreleased",
       "version": "Unreleased",
       "tag": null,
-      "originalCommits": 502,
-      "canonicalEntries": 502
+      "originalCommits": 506,
+      "canonicalEntries": 506
     },
     {
       "key": "v0.5.0",
@@ -80096,6 +80096,302 @@
     }
   ],
   "commits": [
+    {
+      "sha": "fada9a83302600316ee36a0b9d29e39a12e531ab",
+      "url": "https://github.com/Astro-Rift-Games/ProjectGrimhold/commit/fada9a83302600316ee36a0b9d29e39a12e531ab",
+      "subject": "chore(packages): update com.unity.pipeline to 1.0.1 and drop Rider",
+      "body": "- com.unity.pipeline 0.10.0-exp.1 -> 1.0.1 (manifest and lock).\n- Remove com.unity.ide.rider 3.1.0; Visual Studio integration stays.\n\nDocs: AGENTS.md records com.unity.pipeline 1.0.1.\n",
+      "date": "2026-12-02T02:51:01-03:00",
+      "files": [
+        "AGENTS.md",
+        "Project Grimhold/Packages/manifest.json",
+        "Project Grimhold/Packages/packages-lock.json"
+      ],
+      "originalType": "chore",
+      "originalScope": "packages",
+      "originalSection": "Architecture & Infrastructure",
+      "breaking": false,
+      "reverts": null,
+      "section": "Maintenance",
+      "confidence": "explicit",
+      "systems": [
+        "Build & Tooling"
+      ],
+      "evidence": [
+        {
+          "source": "type",
+          "value": "chore",
+          "supports": "Maintenance"
+        },
+        {
+          "source": "path",
+          "value": "AGENTS.md",
+          "supports": "Build & Tooling"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Packages/manifest.json",
+          "supports": "Build & Tooling"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Packages/packages-lock.json",
+          "supports": "Build & Tooling"
+        },
+        {
+          "source": "scope",
+          "value": "packages",
+          "supports": "Build & Tooling"
+        }
+      ],
+      "diagnostics": [],
+      "generic": false,
+      "secondary": true
+    },
+    {
+      "sha": "498eb43f66f53fd42aeb1c582ff550686bc10eaa",
+      "url": "https://github.com/Astro-Rift-Games/ProjectGrimhold/commit/498eb43f66f53fd42aeb1c582ff550686bc10eaa",
+      "subject": "fix(networking): double the Fusion native heap per runner",
+      "body": "Clients hit an [Allocator] OutOfMemoryException (all buckets full)\nwhile receiving Raid state. NetworkMatchController grew with the\nCollapse director (256 floor rifts) and encounter slots, so each\nsnapshot of it is about 6 KB and the 8 MB heap ran out.\n\nHeap.PageCount 256 -> 512 (PageShift 15): 16 MB per runner.\nStopgap only; reducing MaxFloorRifts or moving the Collapse director\nto its own NetworkObject remains the structural fix. Not yet verified\nin a full Raid.\n",
+      "date": "2026-12-02T02:50:17-03:00",
+      "files": [
+        "Project Grimhold/Assets/Photon/Fusion/Resources/NetworkProjectConfig.fusion"
+      ],
+      "originalType": "fix",
+      "originalScope": "networking",
+      "originalSection": "Bug Fixes",
+      "breaking": false,
+      "reverts": null,
+      "section": "Bug Fixes",
+      "confidence": "explicit",
+      "systems": [
+        "Networking & Sessions"
+      ],
+      "evidence": [
+        {
+          "source": "type",
+          "value": "fix",
+          "supports": "Bug Fixes"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Photon/Fusion/Resources/NetworkProjectConfig.fusion",
+          "supports": "Networking & Sessions"
+        },
+        {
+          "source": "scope",
+          "value": "networking",
+          "supports": "Networking & Sessions"
+        },
+        {
+          "source": "message-term",
+          "value": "networking",
+          "supports": "Networking & Sessions"
+        }
+      ],
+      "diagnostics": [],
+      "generic": false,
+      "secondary": false
+    },
+    {
+      "sha": "1c5741de4129b0edb87191a25f3942bcda074345",
+      "url": "https://github.com/Astro-Rift-Games/ProjectGrimhold/commit/1c5741de4129b0edb87191a25f3942bcda074345",
+      "subject": "fix(stash): retire uncreditable pending extractions on login",
+      "body": "A pending extraction that the backend answers with\n422 NO_AUTHORITATIVE_RESULT can never be credited: the Host publishes\nthe authoritative result before the client commit RPC and unconsumed\nresults never expire. It was retried on every login forever and kept\nblocking gem install, upgrade, transfer-all, respec and new loadout\nreservations.\n\nLogin replay now retires only the matching pending extraction in one\nstore write, logs one warning and runs ordinary reconciliation, like\npending defeats. Every other failure keeps the record. Retirement is\nnot a credit; that raid's loot is lost. The live extraction path,\nerror classification and the save format are unchanged.\n\n- LocalProfileStore.TryRetireExtractionCommit (receipt-guarded).\n- RetryPendingExtractionAsync gains an injectable seam.\n- PendingExtractionRecoveryTests: retire, retain on other failures,\n  failed write, receipt mismatch, success paths.\n\nDocs: ExtractionArchitecture and LocalPlayerPersistenceArchitecture\ndescribe the new login rule and exact-receipt replay after TTL.\n\nPlayer-Fixed: Characters stuck after a raid result could not be saved can upgrade items, socket gems and prepare for raids again.\n",
+      "date": "2026-12-02T02:50:07-03:00",
+      "files": [
+        "Project Grimhold/Assets/Scripts/Stash/ApplicationStashServiceBootstrapper.cs",
+        "Project Grimhold/Assets/Scripts/Stash/LocalProfileStore.cs",
+        "Project Grimhold/Assets/Tests/EditMode/Editor/Stash/PendingExtractionRecoveryTests.cs",
+        "Project Grimhold/Assets/Tests/EditMode/Editor/Stash/PendingExtractionRecoveryTests.cs.meta",
+        "Project Grimhold/Docs/Architecture/ExtractionArchitecture.md",
+        "Project Grimhold/Docs/Architecture/LocalPlayerPersistenceArchitecture.md"
+      ],
+      "originalType": "fix",
+      "originalScope": "stash",
+      "originalSection": "Bug Fixes",
+      "breaking": false,
+      "reverts": null,
+      "section": "Bug Fixes",
+      "confidence": "explicit",
+      "systems": [
+        "Extraction",
+        "Persistence & Backend",
+        "Build & Tooling",
+        "Documentation",
+        "Tests"
+      ],
+      "evidence": [
+        {
+          "source": "type",
+          "value": "fix",
+          "supports": "Bug Fixes"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/Stash/PendingExtractionRecoveryTests.cs",
+          "supports": "Extraction"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/Stash/PendingExtractionRecoveryTests.cs.meta",
+          "supports": "Extraction"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Docs/Architecture/ExtractionArchitecture.md",
+          "supports": "Extraction"
+        },
+        {
+          "source": "message-term",
+          "value": "extraction",
+          "supports": "Extraction"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Scripts/Stash/LocalProfileStore.cs",
+          "supports": "Persistence & Backend"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Docs/Architecture/LocalPlayerPersistenceArchitecture.md",
+          "supports": "Persistence & Backend"
+        },
+        {
+          "source": "message-term",
+          "value": "backend",
+          "supports": "Persistence & Backend"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/Stash/PendingExtractionRecoveryTests.cs",
+          "supports": "Build & Tooling"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/Stash/PendingExtractionRecoveryTests.cs.meta",
+          "supports": "Build & Tooling"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Docs/Architecture/ExtractionArchitecture.md",
+          "supports": "Documentation"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Docs/Architecture/LocalPlayerPersistenceArchitecture.md",
+          "supports": "Documentation"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/Stash/PendingExtractionRecoveryTests.cs",
+          "supports": "Tests"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/Stash/PendingExtractionRecoveryTests.cs.meta",
+          "supports": "Tests"
+        }
+      ],
+      "diagnostics": [],
+      "generic": false,
+      "secondary": false
+    },
+    {
+      "sha": "b97eee262a094748cd50c92d76ef920e77ed89c2",
+      "url": "https://github.com/Astro-Rift-Games/ProjectGrimhold/commit/b97eee262a094748cd50c92d76ef920e77ed89c2",
+      "subject": "fix(extraction): accept exact replays after the result TTL expires",
+      "body": "An exact extraction replay whose receipt is already applied to the\ncharacter now returns alreadySecured even when the consumed\nauthoritative result was TTL-deleted (24 h after consumption).\nPreviously the missing result was checked first, so a client that\nnever received the ACK got 422 NO_AUTHORITATIVE_RESULT forever.\n\n- No result + exact receipt: alreadySecured, no write.\n- No result + no receipt (or another sequence): 422 as before.\n- Consumed result without exact receipt: 409 as before.\n\nTests: extraction.replay.test.js adds the post-TTL replay and four\nregression pins; extraction.commit.test.js stubs Character.findOne\nin the existing 422 case.\n\nPlayer-Fixed: Loot from a raid that was saved but never confirmed is recovered on your next login.\n",
+      "date": "2026-12-02T02:49:57-03:00",
+      "files": [
+        "backend/src/services/ExtractionCommitService.js",
+        "backend/tests/extraction.commit.test.js",
+        "backend/tests/extraction.replay.test.js"
+      ],
+      "originalType": "fix",
+      "originalScope": "extraction",
+      "originalSection": "Bug Fixes",
+      "breaking": false,
+      "reverts": null,
+      "section": "Bug Fixes",
+      "confidence": "explicit",
+      "systems": [
+        "Extraction",
+        "Inventory & Loot",
+        "Persistence & Backend",
+        "Tests"
+      ],
+      "evidence": [
+        {
+          "source": "type",
+          "value": "fix",
+          "supports": "Bug Fixes"
+        },
+        {
+          "source": "path",
+          "value": "backend/src/services/ExtractionCommitService.js",
+          "supports": "Extraction"
+        },
+        {
+          "source": "path",
+          "value": "backend/tests/extraction.commit.test.js",
+          "supports": "Extraction"
+        },
+        {
+          "source": "path",
+          "value": "backend/tests/extraction.replay.test.js",
+          "supports": "Extraction"
+        },
+        {
+          "source": "scope",
+          "value": "extraction",
+          "supports": "Extraction"
+        },
+        {
+          "source": "message-term",
+          "value": "extraction",
+          "supports": "Extraction"
+        },
+        {
+          "source": "message-term",
+          "value": "Loot",
+          "supports": "Inventory & Loot"
+        },
+        {
+          "source": "path",
+          "value": "backend/src/services/ExtractionCommitService.js",
+          "supports": "Persistence & Backend"
+        },
+        {
+          "source": "path",
+          "value": "backend/tests/extraction.commit.test.js",
+          "supports": "Persistence & Backend"
+        },
+        {
+          "source": "path",
+          "value": "backend/tests/extraction.replay.test.js",
+          "supports": "Persistence & Backend"
+        },
+        {
+          "source": "path",
+          "value": "backend/tests/extraction.commit.test.js",
+          "supports": "Tests"
+        },
+        {
+          "source": "path",
+          "value": "backend/tests/extraction.replay.test.js",
+          "supports": "Tests"
+        },
+        {
+          "source": "message-term",
+          "value": "Tests",
+          "supports": "Tests"
+        }
+      ],
+      "diagnostics": [],
+      "generic": false,
+      "secondary": false
+    },
     {
       "sha": "61cf62656e0b492ba5bc8a7dfd16a10616070c9a",
       "url": "https://github.com/Astro-Rift-Games/ProjectGrimhold/commit/61cf62656e0b492ba5bc8a7dfd16a10616070c9a",

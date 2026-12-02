@@ -189,6 +189,8 @@ What's new in Project Grimhold. Only changes included in published releases are 
 - Traps keep catching and hurting rival players after the player who placed them leaves the Raid or falls.
 - Falling rocks from walls now land on the floor in front of the wall, and rocks no longer fall inside Sanctuaries.
 - Raids start in the Catacombs map again instead of the elevation test area.
+- Loot from a raid that was saved but never confirmed is recovered on your next login.
+- Characters stuck after a raid result could not be saved can upgrade items, socket gems and prepare for raids again.
 
 
 ## [0.5.0](https://github.com/Astro-Rift-Games/ProjectGrimhold/releases/tag/v0.5.0) - 2026-11-08
