@@ -1,9 +1,9 @@
 {
   "schemaVersion": 1,
-  "rawCommits": 1363,
-  "canonicalEntries": 1360,
+  "rawCommits": 1364,
+  "canonicalEntries": 1361,
   "before": {
-    "Other Changes": 384,
+    "Other Changes": 385,
     "Bug Fixes": 220,
     "Features": 505,
     "Documentation": 153,
@@ -12,22 +12,22 @@
     "Refactoring": 17
   },
   "after": {
+    "Other Changes": 189,
     "Documentation": 171,
     "Bug Fixes": 236,
     "Features": 645,
     "Maintenance": 30,
     "Tests": 57,
-    "Other Changes": 188,
     "Refactoring": 30,
     "Architecture & Infrastructure": 6
   },
   "systemCountsOverlap": true,
   "systems": {
+    "Audio": 51,
     "Build & Tooling": 711,
     "World & Visibility": 220,
     "Tests": 873,
     "Combat": 448,
-    "Audio": 50,
     "Art & Animation": 291,
     "Documentation": 474,
     "Abilities": 164,
@@ -42,21 +42,21 @@
   },
   "canonical": {
     "sections": {
+      "Other Changes": 188,
       "Documentation": 171,
       "Bug Fixes": 235,
       "Features": 644,
       "Maintenance": 30,
       "Tests": 57,
-      "Other Changes": 187,
       "Refactoring": 30,
       "Architecture & Infrastructure": 6
     },
     "systems": {
+      "Audio": 51,
       "Build & Tooling": 709,
       "World & Visibility": 218,
       "Tests": 871,
       "Combat": 446,
-      "Audio": 50,
       "Art & Animation": 288,
       "Documentation": 472,
       "Abilities": 162,
@@ -71,6 +71,70 @@
     }
   },
   "unknownEntries": [
+    {
+      "sha": "7755d03ab898048f00271343bba5ece3102f94b5",
+      "url": "https://github.com/Astro-Rift-Games/ProjectGrimhold/commit/7755d03ab898048f00271343bba5ece3102f94b5",
+      "subject": "separate hands in Audio attack scripts + banks",
+      "body": "",
+      "date": "2026-12-01T23:36:31-03:00",
+      "files": [
+        "Project Grimhold/Assets/Scripts/Audio/NewScripts(Wwise)/PlayerAudio.cs",
+        "Project Grimhold/Assets/StreamingAssets/Audio/GeneratedSoundBanks/Mac/General.bnk",
+        "Project Grimhold/Assets/StreamingAssets/Audio/GeneratedSoundBanks/Mac/General.json",
+        "Project Grimhold/Assets/StreamingAssets/Audio/GeneratedSoundBanks/Windows/General.bnk",
+        "Project Grimhold/Assets/StreamingAssets/Audio/GeneratedSoundBanks/Windows/General.json"
+      ],
+      "originalType": null,
+      "originalScope": null,
+      "originalSection": "Other Changes",
+      "breaking": false,
+      "reverts": null,
+      "section": "Other Changes",
+      "confidence": "unknown",
+      "systems": [
+        "Audio"
+      ],
+      "evidence": [
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Scripts/Audio/NewScripts(Wwise)/PlayerAudio.cs",
+          "supports": "Audio"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/StreamingAssets/Audio/GeneratedSoundBanks/Mac/General.bnk",
+          "supports": "Audio"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/StreamingAssets/Audio/GeneratedSoundBanks/Mac/General.json",
+          "supports": "Audio"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/StreamingAssets/Audio/GeneratedSoundBanks/Windows/General.bnk",
+          "supports": "Audio"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/StreamingAssets/Audio/GeneratedSoundBanks/Windows/General.json",
+          "supports": "Audio"
+        },
+        {
+          "source": "message-term",
+          "value": "Audio",
+          "supports": "Audio"
+        }
+      ],
+      "diagnostics": [
+        {
+          "code": "ambiguous-kind",
+          "message": "No supported explicit type or anchored historical action. Inspect this commit diff; use an action and object or a Conventional Commit type in future messages."
+        }
+      ],
+      "generic": false,
+      "secondary": false
+    },
     {
       "sha": "777a25ba8d1458d7c29cc9f4f1c78cf5616cb3d9",
       "url": "https://github.com/Astro-Rift-Games/ProjectGrimhold/commit/777a25ba8d1458d7c29cc9f4f1c78cf5616cb3d9",
@@ -79929,8 +79993,8 @@
       "title": "Unreleased",
       "version": "Unreleased",
       "tag": null,
-      "originalCommits": 486,
-      "canonicalEntries": 486
+      "originalCommits": 487,
+      "canonicalEntries": 487
     },
     {
       "key": "v0.5.0",
@@ -79974,6 +80038,70 @@
     }
   ],
   "commits": [
+    {
+      "sha": "7755d03ab898048f00271343bba5ece3102f94b5",
+      "url": "https://github.com/Astro-Rift-Games/ProjectGrimhold/commit/7755d03ab898048f00271343bba5ece3102f94b5",
+      "subject": "separate hands in Audio attack scripts + banks",
+      "body": "",
+      "date": "2026-12-01T23:36:31-03:00",
+      "files": [
+        "Project Grimhold/Assets/Scripts/Audio/NewScripts(Wwise)/PlayerAudio.cs",
+        "Project Grimhold/Assets/StreamingAssets/Audio/GeneratedSoundBanks/Mac/General.bnk",
+        "Project Grimhold/Assets/StreamingAssets/Audio/GeneratedSoundBanks/Mac/General.json",
+        "Project Grimhold/Assets/StreamingAssets/Audio/GeneratedSoundBanks/Windows/General.bnk",
+        "Project Grimhold/Assets/StreamingAssets/Audio/GeneratedSoundBanks/Windows/General.json"
+      ],
+      "originalType": null,
+      "originalScope": null,
+      "originalSection": "Other Changes",
+      "breaking": false,
+      "reverts": null,
+      "section": "Other Changes",
+      "confidence": "unknown",
+      "systems": [
+        "Audio"
+      ],
+      "evidence": [
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Scripts/Audio/NewScripts(Wwise)/PlayerAudio.cs",
+          "supports": "Audio"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/StreamingAssets/Audio/GeneratedSoundBanks/Mac/General.bnk",
+          "supports": "Audio"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/StreamingAssets/Audio/GeneratedSoundBanks/Mac/General.json",
+          "supports": "Audio"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/StreamingAssets/Audio/GeneratedSoundBanks/Windows/General.bnk",
+          "supports": "Audio"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/StreamingAssets/Audio/GeneratedSoundBanks/Windows/General.json",
+          "supports": "Audio"
+        },
+        {
+          "source": "message-term",
+          "value": "Audio",
+          "supports": "Audio"
+        }
+      ],
+      "diagnostics": [
+        {
+          "code": "ambiguous-kind",
+          "message": "No supported explicit type or anchored historical action. Inspect this commit diff; use an action and object or a Conventional Commit type in future messages."
+        }
+      ],
+      "generic": false,
+      "secondary": false
+    },
     {
       "sha": "f99a867fe6b2be1de55bd006f367471322dee569",
       "url": "https://github.com/Astro-Rift-Games/ProjectGrimhold/commit/f99a867fe6b2be1de55bd006f367471322dee569",

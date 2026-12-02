@@ -4,17 +4,17 @@
 
 Release: Unreleased
 
-486 original commits; 486 canonical entries.
+487 original commits; 487 canonical entries.
 
 ## Canonical classification
 
-185 features; 142 bug fixes; 4 refactoring; 1 architecture & infrastructure; 81 documentation; 28 tests; 19 maintenance; 26 other changes
+185 features; 142 bug fixes; 4 refactoring; 1 architecture & infrastructure; 81 documentation; 28 tests; 19 maintenance; 27 other changes
 
 | System | Features | Fixes | Refactors / perf | Infrastructure | Secondary | Reverts / other |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: |
 | Abilities | 29 | 16 | 1 | 0 | 13 | 1 |
 | Art & Animation | 42 | 15 | 3 | 0 | 12 | 9 |
-| Audio | 12 | 2 | 0 | 0 | 3 | 3 |
+| Audio | 12 | 2 | 0 | 0 | 3 | 4 |
 | Build & Tooling | 128 | 92 | 4 | 1 | 38 | 7 |
 | Combat | 74 | 31 | 2 | 0 | 22 | 3 |
 | Documentation | 51 | 51 | 0 | 0 | 27 | 2 |
@@ -30,6 +30,49 @@ Release: Unreleased
 | World & Visibility | 60 | 24 | 1 | 0 | 11 | 14 |
 
 ## Original commit records
+
+### 7755d03ab898048f00271343bba5ece3102f94b5
+
+[7755d03ab898048f00271343bba5ece3102f94b5](https://github.com/Astro-Rift-Games/ProjectGrimhold/commit/7755d03ab898048f00271343bba5ece3102f94b5)
+
+Date: 2026-12-01T23:36:31-03:00 · Classification: Other Changes (unknown) · Systems: Audio
+
+Flags: primary or unclassified
+
+#### Original subject
+
+```text
+separate hands in Audio attack scripts + banks
+```
+
+#### Original body
+
+```text
+
+```
+
+#### Changed paths
+
+```text
+Project Grimhold/Assets/Scripts/Audio/NewScripts(Wwise)/PlayerAudio.cs
+Project Grimhold/Assets/StreamingAssets/Audio/GeneratedSoundBanks/Mac/General.bnk
+Project Grimhold/Assets/StreamingAssets/Audio/GeneratedSoundBanks/Mac/General.json
+Project Grimhold/Assets/StreamingAssets/Audio/GeneratedSoundBanks/Windows/General.bnk
+Project Grimhold/Assets/StreamingAssets/Audio/GeneratedSoundBanks/Windows/General.json
+```
+
+#### Classification evidence
+
+- path → Audio: Project Grimhold/Assets/Scripts/Audio/NewScripts(Wwise)/PlayerAudio.cs
+- path → Audio: Project Grimhold/Assets/StreamingAssets/Audio/GeneratedSoundBanks/Mac/General.bnk
+- path → Audio: Project Grimhold/Assets/StreamingAssets/Audio/GeneratedSoundBanks/Mac/General.json
+- path → Audio: Project Grimhold/Assets/StreamingAssets/Audio/GeneratedSoundBanks/Windows/General.bnk
+- path → Audio: Project Grimhold/Assets/StreamingAssets/Audio/GeneratedSoundBanks/Windows/General.json
+- message-term → Audio: Audio
+
+#### Diagnostics
+
+- **ambiguous-kind:** No supported explicit type or anchored historical action. Inspect this commit diff; use an action and object or a Conventional Commit type in future messages.
 
 ### f99a867fe6b2be1de55bd006f367471322dee569
 
