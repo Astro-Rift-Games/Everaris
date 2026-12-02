@@ -87,16 +87,17 @@ public sealed class PlayerExpeditionLootSnapshot
     public IReadOnlyList<ExpeditionEquipmentUnit> EquipmentUnits { get; }
 
     /// <summary>
-    /// One-word projection for the corpse container (T6a-3 replaces it with <see cref="EquipmentUnits"/>): the weapon units
-    /// that carry modifiers, Inventory slots first, then the four hands. A unit the one-word carrier cannot hold is absent
-    /// here and makes <see cref="TryEnsureCorpseContainerCanCarry"/> fail, so it is never silently dropped.
+    /// One-word weapon projection kept for the admission loadout matcher (T6a-4 moves it to <see cref="EquipmentUnits"/>): the
+    /// weapon units that carry modifiers, Inventory slots first, then the four hands. A record the word cannot hold is absent
+    /// here. The corpse container does not read it: it stores the records of <see cref="EquipmentUnits"/>.
     /// </summary>
     public IReadOnlyList<ExpeditionWeaponUnit> ModifiedWeaponUnits { get; }
 
     /// <summary>
-    /// The corpse container still stores one word per weapon unit and no shield or armor record. False, with the reason,
-    /// when this snapshot holds a record it cannot carry (a socketed or leveled non-weapon, a weapon with more than two
-    /// sockets): corpse generation then fails explicitly instead of dropping sockets (TASK-344 S8).
+    /// The corpse container stores every equipment unit with its two-word record since TASK-344 T6a-3. False, with the
+    /// reason, only for a snapshot it still cannot represent (more units than container addresses, a unit whose template or
+    /// origin does not fit a container unit): corpse generation then fails explicitly before anything is loaded or cleared
+    /// instead of dropping a unit or its sockets (S8).
     /// </summary>
     public bool TryEnsureCorpseContainerCanCarry(out string error)
     {
@@ -189,8 +190,8 @@ public sealed class PlayerExpeditionLootSnapshot
             return false;
         }
 
-        List<ExpeditionWeaponUnit> modifiedUnits = ProjectCorpseWeaponUnits(
-            equipmentUnits, lootReceiver.LootCatalog, out string corpseContainerError);
+        List<ExpeditionWeaponUnit> modifiedUnits = ProjectWeaponUnits(equipmentUnits, lootReceiver.LootCatalog);
+        string corpseContainerError = CheckCorpseContainerCanCarry(equipmentUnits, lootReceiver.LootCatalog);
 
         snapshot = new PlayerExpeditionLootSnapshot(
             inventory,
@@ -354,14 +355,10 @@ public sealed class PlayerExpeditionLootSnapshot
         return true;
     }
 
-    /// <summary>
-    /// The one-word weapon projection the corpse container still stores, plus the reason a unit does not fit it. A unit the
-    /// word cannot hold is left out of the list and named in the reason, so the corpse fails instead of losing sockets.
-    /// </summary>
-    private static List<ExpeditionWeaponUnit> ProjectCorpseWeaponUnits(
-        IReadOnlyList<ExpeditionEquipmentUnit> equipmentUnits, LootDefinitionCatalog catalog, out string error)
+    /// <summary>The weapon units that carry a record the one-word weapon word can hold (what the loadout matcher compares).</summary>
+    private static List<ExpeditionWeaponUnit> ProjectWeaponUnits(
+        IReadOnlyList<ExpeditionEquipmentUnit> equipmentUnits, LootDefinitionCatalog catalog)
     {
-        error = null;
         var weaponUnits = new List<ExpeditionWeaponUnit>();
         for (int index = 0; index < equipmentUnits.Count; index++)
         {
@@ -371,16 +368,31 @@ public sealed class PlayerExpeditionLootSnapshot
                 definition.Category == LootCategory.Weapon;
             if (isWeapon && WeaponInstanceModifiersNetworkData.TryFromUnit(unit.Record, GemSocketPieceKind.Weapon,
                     out WeaponInstanceModifiersNetworkData word, out _))
-            {
                 weaponUnits.Add(new ExpeditionWeaponUnit(unit.LootId, unit.Origin, word));
-                continue;
-            }
-
-            error ??= $"The corpse container cannot yet carry the record of '{unit.LootId.Value}' " +
-                "(sockets or an armor level beyond a weapon with two sockets).";
         }
 
         return weaponUnits;
+    }
+
+    /// <summary>
+    /// The reason the corpse container cannot carry this snapshot, or null. Every unit must fit a container unit (a catalog
+    /// index below 256 and an origin slot a unit can hold) and the container has addresses for 30 Inventory units plus the
+    /// 8 Equipment slots.
+    /// </summary>
+    private static string CheckCorpseContainerCanCarry(
+        IReadOnlyList<ExpeditionEquipmentUnit> equipmentUnits, LootDefinitionCatalog catalog)
+    {
+        if (equipmentUnits.Count > NetworkLootContainer.MaxWeaponUnits)
+            return $"The corpse container holds at most {NetworkLootContainer.MaxWeaponUnits} equipment units, not {equipmentUnits.Count}.";
+        for (int index = 0; index < equipmentUnits.Count; index++)
+        {
+            ExpeditionEquipmentUnit unit = equipmentUnits[index];
+            if (catalog == null || !catalog.TryGetIndex(unit.LootId, out int catalogIndex) ||
+                !ContainerWeaponUnit.TryCreate(catalogIndex, unit.Origin, unit.Record, out _))
+                return $"The corpse container cannot carry the unit '{unit.LootId.Value}' (catalog index or origin out of range).";
+        }
+
+        return null;
     }
 
     private static LootEntry? CaptureSlot(

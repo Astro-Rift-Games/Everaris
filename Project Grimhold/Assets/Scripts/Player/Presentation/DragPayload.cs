@@ -18,7 +18,7 @@ public readonly struct DragPayload
     public bool HasInventorySlotAddress => SourceInventorySlotIndex != -1 || ExpectedInventoryRevision != -1;
     private readonly int? _sourceUnitIndex;
     public int SourceUnitIndex => _sourceUnitIndex ?? -1;
-    public readonly WeaponInstanceModifiersNetworkData SourceUnitModifiers;
+    public readonly EquipmentUnitNetworkData SourceUnitRecord;
     public bool HasSourceUnitAddress => SourceUnitIndex != -1;
 
     public bool IsValid => LootId.IsValid && Source != DragSlotLocation.None &&
@@ -43,10 +43,10 @@ public readonly struct DragPayload
         LootId lootId, DragSlotLocation source, EquipmentSlot equipmentSlot, Sprite icon,
         int amount, LootCategory category, WeaponHandedness weaponHandedness,
         int sourceInventorySlotIndex, int expectedInventoryRevision,
-        int sourceUnitIndex = -1, WeaponInstanceModifiersNetworkData sourceUnitModifiers = default)
+        int sourceUnitIndex = -1, EquipmentUnitNetworkData sourceUnitRecord = default)
     {
         _sourceUnitIndex = sourceUnitIndex;
-        SourceUnitModifiers = sourceUnitModifiers;
+        SourceUnitRecord = sourceUnitRecord;
         _sourceInventorySlotIndex = sourceInventorySlotIndex;
         _expectedInventoryRevision = expectedInventoryRevision;
         LootId = lootId;
@@ -71,7 +71,7 @@ public readonly struct DragPayload
             data.SourceInventorySlotIndex,
             data.ExpectedInventoryRevision,
             data.SourceUnitIndex,
-            data.SourceUnitModifiers
+            data.SourceUnitRecord
         );
     }
 }

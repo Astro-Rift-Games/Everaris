@@ -13,7 +13,8 @@ public readonly struct LootTransferRequestIdentity : IEquatable<LootTransferRequ
     public int SourceInventorySlotIndex { get; }
     public int ExpectedInventoryRevision { get; }
     public int SourceUnitIndex { get; }
-    public WeaponInstanceModifiersNetworkData SourceUnitModifiers { get; }
+    /// <summary>The two-word record the addressed container unit was observed to hold (compared in full, never truncated).</summary>
+    public EquipmentUnitNetworkData SourceUnitRecord { get; }
     public bool HasInventorySlotAddress => SourceInventorySlotIndex != -1 || ExpectedInventoryRevision != -1;
     public bool HasSourceUnitAddress => SourceUnitIndex != -1;
 
@@ -39,7 +40,7 @@ public readonly struct LootTransferRequestIdentity : IEquatable<LootTransferRequ
         SourceInventorySlotIndex = sourceInventorySlotIndex;
         ExpectedInventoryRevision = expectedInventoryRevision;
         SourceUnitIndex = -1;
-        SourceUnitModifiers = default;
+        SourceUnitRecord = default;
         RequestSequence = requestSequence;
         SourceId = sourceId;
         DestinationId = destinationId;
@@ -54,15 +55,30 @@ public readonly struct LootTransferRequestIdentity : IEquatable<LootTransferRequ
         int catalogIndex,
         LootTransferQuantityMode quantityMode,
         int sourceUnitIndex,
-        WeaponInstanceModifiersNetworkData sourceUnitModifiers,
+        EquipmentUnitNetworkData sourceUnitRecord,
         bool _)
         : this(requestSequence, sourceId, destinationId, catalogIndex, quantityMode)
     {
         SourceUnitIndex = sourceUnitIndex;
-        SourceUnitModifiers = sourceUnitModifiers;
+        SourceUnitRecord = sourceUnitRecord;
     }
 
-    /// <summary>A withdrawal of one addressed container weapon unit.</summary>
+    /// <summary>A withdrawal of one addressed container equipment unit.</summary>
+    public static LootTransferRequestIdentity ForSourceUnit(
+        uint requestSequence,
+        EntityId sourceId,
+        EntityId destinationId,
+        int catalogIndex,
+        LootTransferQuantityMode quantityMode,
+        int sourceUnitIndex,
+        EquipmentUnitNetworkData sourceUnitRecord) =>
+        new(requestSequence, sourceId, destinationId, catalogIndex, quantityMode, sourceUnitIndex, sourceUnitRecord, true);
+
+    /// <summary>
+    /// Same withdrawal for a caller that still holds the one-word weapon view. The word widens into its record; a word that
+    /// cannot widen (reserved bits) becomes a record that matches no unit, so the request is rejected, never read as plain.
+    /// </summary>
+    [System.Obsolete("Pass the unit's EquipmentUnitNetworkData record.")]
     public static LootTransferRequestIdentity ForSourceUnit(
         uint requestSequence,
         EntityId sourceId,
@@ -71,7 +87,10 @@ public readonly struct LootTransferRequestIdentity : IEquatable<LootTransferRequ
         LootTransferQuantityMode quantityMode,
         int sourceUnitIndex,
         WeaponInstanceModifiersNetworkData sourceUnitModifiers) =>
-        new(requestSequence, sourceId, destinationId, catalogIndex, quantityMode, sourceUnitIndex, sourceUnitModifiers, true);
+        ForSourceUnit(requestSequence, sourceId, destinationId, catalogIndex, quantityMode, sourceUnitIndex,
+            sourceUnitModifiers.TryWiden(out EquipmentUnitNetworkData record, out _)
+                ? record
+                : EquipmentUnitNetworkData.FromWords(int.MinValue, int.MinValue));
 
     public bool Equals(LootTransferRequestIdentity other) =>
         RequestSequence == other.RequestSequence &&
@@ -82,7 +101,7 @@ public readonly struct LootTransferRequestIdentity : IEquatable<LootTransferRequ
         SourceInventorySlotIndex == other.SourceInventorySlotIndex &&
         ExpectedInventoryRevision == other.ExpectedInventoryRevision &&
         SourceUnitIndex == other.SourceUnitIndex &&
-        SourceUnitModifiers.Equals(other.SourceUnitModifiers);
+        SourceUnitRecord.Equals(other.SourceUnitRecord);
 
     public override bool Equals(object obj) => obj is LootTransferRequestIdentity other && Equals(other);
 
@@ -98,7 +117,8 @@ public readonly struct LootTransferRequestIdentity : IEquatable<LootTransferRequ
             hashCode = (hashCode * 397) ^ SourceInventorySlotIndex;
             hashCode = (hashCode * 397) ^ ExpectedInventoryRevision;
             hashCode = (hashCode * 397) ^ SourceUnitIndex;
-            return (hashCode * 397) ^ SourceUnitModifiers.PackedValue;
+            hashCode = (hashCode * 397) ^ SourceUnitRecord.Word0;
+            return (hashCode * 397) ^ SourceUnitRecord.Word1;
         }
     }
 

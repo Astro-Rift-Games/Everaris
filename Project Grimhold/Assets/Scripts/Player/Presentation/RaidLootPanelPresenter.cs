@@ -164,8 +164,8 @@ public sealed class RaidLootPanelPresenter
     }
 
     /// <summary>
-    /// Raid container cells: stacks keep one aggregate cell, and every weapon unit has its own cell
-    /// addressed by unit position, with its own tooltip (ItemInstanceArchitecture section 6.3).
+    /// Raid container cells: stacks keep one aggregate cell, and every equipment unit of every kind, plain ones included, has
+    /// its own cell addressed by unit position, with its own tooltip (ItemInstanceArchitecture section 6.4).
     /// </summary>
     public bool RefreshContainer(
         NetworkLootContainer container, LootDefinitionCatalog catalog, RaidLootPanelView view,
@@ -191,7 +191,7 @@ public sealed class RaidLootPanelPresenter
                 Debug.LogError($"{nameof(RaidLootPanelPresenter)} could not resolve metadata for loot '{entry.LootId.Value}'.", logContext);
             }
 
-            if (definition == null || definition.Category != LootCategory.Weapon ||
+            if (definition == null || !EquipmentInstance.IsEquipment(definition) ||
                 !catalog.TryGetIndex(entry.LootId, out int catalogIndex))
             {
                 _slotData.Add(RaidInventorySlotData.Create(entry, definition, view.PlaceholderIcon));
@@ -204,7 +204,7 @@ public sealed class RaidLootPanelPresenter
                 if (!container.TryGetWeaponUnit(unitIndex, out ContainerWeaponUnit unit) || unit.IsEmpty ||
                     unit.CatalogIndex != catalogIndex) continue;
                 _slotData.Add(RaidInventorySlotData.CreateContainerUnit(definition, view.PlaceholderIcon,
-                    unitIndex, unit.Modifiers, attributes, catalog));
+                    unitIndex, unit.Record, attributes, catalog));
                 units++;
             }
 

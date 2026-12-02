@@ -225,7 +225,7 @@ namespace Tests.PlayMode.Loot
             yield return Interact(container.GetComponent<NetworkLootContainerInteractable>());
             Assert.That(container.GenerationState, Is.EqualTo(LootSourceGenerationState.Resolved));
 
-            var expectedByTemplate = new Dictionary<int, List<WeaponInstanceModifiersNetworkData>>();
+            var expectedByTemplate = new Dictionary<int, List<EquipmentUnitNetworkData>>();
             foreach (LootEntry entry in rolled)
             {
                 template.LootCatalog.TryGetIndex(entry.LootId, out int index);
@@ -235,23 +235,25 @@ namespace Tests.PlayMode.Loot
                     continue;
                 }
 
-                var expected = new List<WeaponInstanceModifiersNetworkData>();
+                var expected = new List<EquipmentUnitNetworkData>();
                 for (int unit = 0; unit < entry.Amount; unit++)
                 {
                     Assert.That(WeaponInstanceGenerationDefaults.TryGenerateUnit(
                         template.LootCatalog, rules, index, seed, unit,
                         out WeaponInstanceModifiersNetworkData data, out error), Is.True, error);
-                    expected.Add(data);
+                    Assert.That(data.TryWiden(out EquipmentUnitNetworkData record, out error), Is.True, error);
+                    expected.Add(record);
                 }
 
                 expectedByTemplate[index] = expected;
             }
 
-            var actualByTemplate = new Dictionary<int, List<WeaponInstanceModifiersNetworkData>>();
+            var actualByTemplate = new Dictionary<int, List<EquipmentUnitNetworkData>>();
             for (int unitIndex = 0; unitIndex < NetworkLootContainer.MaxWeaponUnits; unitIndex++)
             {
                 Assert.That(container.TryGetWeaponUnit(unitIndex, out ContainerWeaponUnit unit), Is.True);
-                if (unit.IsEmpty)
+                // Only the weapon templates roll a variant; other equipment pieces are plain units of their own.
+                if (unit.IsEmpty || !expectedByTemplate.ContainsKey(unit.CatalogIndex))
                 {
                     continue;
                 }
@@ -259,10 +261,10 @@ namespace Tests.PlayMode.Loot
                 Assert.That(unit.Origin, Is.EqualTo(RaidLootOrigin.Dungeon));
                 if (!actualByTemplate.TryGetValue(unit.CatalogIndex, out var list))
                 {
-                    actualByTemplate[unit.CatalogIndex] = list = new List<WeaponInstanceModifiersNetworkData>();
+                    actualByTemplate[unit.CatalogIndex] = list = new List<EquipmentUnitNetworkData>();
                 }
 
-                list.Add(unit.Modifiers);
+                list.Add(unit.Record);
             }
 
             Assert.That(actualByTemplate.Keys, Is.EquivalentTo(expectedByTemplate.Keys));
@@ -270,6 +272,69 @@ namespace Tests.PlayMode.Loot
             {
                 Assert.That(actualByTemplate[pair.Key], Is.EquivalentTo(pair.Value));
             }
+        }
+
+        // TASK-344 T6a-3 (S10, S13): with variants on, only weapons roll a variant; every other equipment piece is a plain unit
+        // with the zero record, and every piece (weapons included) takes its own container entry.
+        [UnityTest]
+        public IEnumerator TableRolledContent_EveryEquipmentPieceIsAUnit_OnlyWeaponsRollVariants()
+        {
+            yield return StartRunnerAndLoadPrefab(LootContainerPrefabGuid);
+
+            var sword = new LootId("arming_sword");
+            var helmet = new LootId("heavy_armor_helmet");
+            var shield = new LootId("shield");
+            var bone = new LootId("bone");
+            var template = _prefab.GetComponent<NetworkLootContainer>();
+            Assert.That(WeaponInstanceGenerationDefaults.TryGetRules(
+                template.LootCatalog, out WeaponInstanceGenerationRules rules), Is.True);
+            Assert.That(template.LootCatalog.TryGetIndex(sword, out int swordIndex), Is.True);
+            bool initialized = false;
+            NetworkObject spawned = _runner.Spawn(_prefab, Vector3.zero, Quaternion.identity, inputAuthority: null,
+                onBeforeSpawned: (callbackRunner, instance) =>
+                {
+                    var spawnedContainer = instance.GetComponent<NetworkLootContainer>();
+                    initialized = spawnedContainer.TrySetInitialContentOverride(callbackRunner, instance, new[]
+                    {
+                        new LootEntry(sword, 2), new LootEntry(helmet, 1), new LootEntry(shield, 1), new LootEntry(bone, 3)
+                    }, 77UL);
+                });
+            Assert.That(initialized, Is.True);
+            NetworkLootContainer container = spawned.GetComponent<NetworkLootContainer>();
+
+            int swords = 0;
+            int plainArmorUnits = 0;
+            var rolledSwords = new List<EquipmentUnitNetworkData>();
+            for (int unitIndex = 0; unitIndex < NetworkLootContainer.MaxWeaponUnits; unitIndex++)
+            {
+                Assert.That(container.TryGetWeaponUnit(unitIndex, out ContainerWeaponUnit unit), Is.True);
+                if (unit.IsEmpty) continue;
+                if (unit.CatalogIndex == swordIndex)
+                {
+                    swords++;
+                    rolledSwords.Add(unit.Record);
+                }
+                else
+                {
+                    plainArmorUnits++;
+                    Assert.That(unit.Record.IsEmpty, Is.True, "Only weapons roll a variant; the other pieces are plain units.");
+                }
+            }
+
+            Assert.That(swords, Is.EqualTo(2));
+            Assert.That(plainArmorUnits, Is.EqualTo(2), "The helmet and the shield are one unit each.");
+            for (int unit = 0; unit < 2; unit++)
+            {
+                Assert.That(WeaponInstanceGenerationDefaults.TryGenerateUnit(template.LootCatalog, rules, swordIndex, 77UL,
+                    unit, out WeaponInstanceModifiersNetworkData word, out string error), Is.True, error);
+                Assert.That(word.TryWiden(out EquipmentUnitNetworkData expected, out error), Is.True, error);
+                Assert.That(rolledSwords, Does.Contain(expected), "The same seed still yields the same weapon variant.");
+            }
+
+            Assert.That(container.GetLootAmount(sword), Is.EqualTo(2));
+            Assert.That(container.GetLootAmount(helmet), Is.EqualTo(1));
+            Assert.That(container.GetLootAmount(bone), Is.EqualTo(3));
+            Assert.That(container.OccupiedSlotCount, Is.EqualTo(5), "Two swords, a helmet, a shield and the bone stack.");
         }
 
         [UnityTest]
@@ -313,7 +378,8 @@ namespace Tests.PlayMode.Loot
             Assert.That(configured, Is.True, error);
             NetworkLootContainer container = spawned.GetComponent<NetworkLootContainer>();
 
-            var expected = new List<WeaponInstanceModifiersNetworkData>();
+            var expected = new List<EquipmentUnitNetworkData>();
+            var weaponIndices = new HashSet<int>();
             foreach (LootEntry entry in rolled)
             {
                 template.LootCatalog.TryGetIndex(entry.LootId, out int index);
@@ -323,22 +389,25 @@ namespace Tests.PlayMode.Loot
                     continue;
                 }
 
+                weaponIndices.Add(index);
                 for (int unit = 0; unit < entry.Amount; unit++)
                 {
                     Assert.That(WeaponInstanceGenerationDefaults.TryGenerateUnit(
                         template.LootCatalog, rules, index, seed, unit,
                         out WeaponInstanceModifiersNetworkData data, out error), Is.True, error);
-                    expected.Add(data);
+                    Assert.That(data.TryWiden(out EquipmentUnitNetworkData record, out error), Is.True, error);
+                    expected.Add(record);
                 }
             }
 
-            var actual = new List<WeaponInstanceModifiersNetworkData>();
+            var actual = new List<EquipmentUnitNetworkData>();
             for (int unitIndex = 0; unitIndex < NetworkLootContainer.MaxWeaponUnits; unitIndex++)
             {
                 Assert.That(container.TryGetWeaponUnit(unitIndex, out ContainerWeaponUnit unit), Is.True);
-                if (!unit.IsEmpty)
+                // Other equipment pieces are plain units of their own; only the weapons roll a variant.
+                if (!unit.IsEmpty && weaponIndices.Contains(unit.CatalogIndex))
                 {
-                    actual.Add(unit.Modifiers);
+                    actual.Add(unit.Record);
                 }
             }
 

@@ -1,7 +1,7 @@
 /// <summary>
 /// Immutable domain request to move a complete loot quantity between two entities.
 /// Optional source Inventory metadata binds extraction to one observed physical slot; an optional
-/// source unit address binds a container extraction to one observed weapon unit.
+/// source unit address binds a container extraction to one observed equipment unit.
 /// </summary>
 public readonly struct LootTransferRequest
 {
@@ -12,9 +12,10 @@ public readonly struct LootTransferRequest
     public int SimulationTick { get; }
     public int SourceInventorySlotIndex { get; }
     public int ExpectedInventoryRevision { get; }
-    /// <summary>Container weapon unit address, or -1. Guarded by the unit's observed modifiers.</summary>
+    /// <summary>Container equipment unit address, or -1. Guarded by the unit's observed two-word record.</summary>
     public int SourceUnitIndex { get; }
-    public WeaponInstanceModifiersNetworkData SourceUnitModifiers { get; }
+    /// <summary>The record the addressed unit was observed to hold; the unit must still hold exactly these two words.</summary>
+    public EquipmentUnitNetworkData SourceUnitRecord { get; }
 
     public bool HasInventorySlotAddress => SourceInventorySlotIndex != -1 || ExpectedInventoryRevision != -1;
     public bool HasSourceUnitAddress => SourceUnitIndex != -1;
@@ -60,7 +61,7 @@ public readonly struct LootTransferRequest
         SourceInventorySlotIndex = sourceInventorySlotIndex;
         ExpectedInventoryRevision = expectedInventoryRevision;
         SourceUnitIndex = -1;
-        SourceUnitModifiers = default;
+        SourceUnitRecord = default;
         SourceId = sourceId;
         DestinationId = destinationId;
         LootId = lootId;
@@ -74,15 +75,15 @@ public readonly struct LootTransferRequest
         LootId lootId,
         int simulationTick,
         int sourceUnitIndex,
-        WeaponInstanceModifiersNetworkData sourceUnitModifiers)
+        EquipmentUnitNetworkData sourceUnitRecord)
         : this(sourceId, destinationId, lootId, 1, simulationTick)
     {
         SourceUnitIndex = sourceUnitIndex;
-        SourceUnitModifiers = sourceUnitModifiers;
+        SourceUnitRecord = sourceUnitRecord;
     }
 
-    /// <summary>One addressed container weapon unit, expected to still carry <paramref name="expectedModifiers"/>.</summary>
+    /// <summary>One addressed container equipment unit, expected to still carry exactly <paramref name="expectedRecord"/>.</summary>
     public static LootTransferRequest ForSourceUnit(EntityId sourceId, EntityId destinationId, LootId lootId,
-        int simulationTick, int sourceUnitIndex, WeaponInstanceModifiersNetworkData expectedModifiers) =>
-        new(sourceId, destinationId, lootId, simulationTick, sourceUnitIndex, expectedModifiers);
+        int simulationTick, int sourceUnitIndex, EquipmentUnitNetworkData expectedRecord) =>
+        new(sourceId, destinationId, lootId, simulationTick, sourceUnitIndex, expectedRecord);
 }

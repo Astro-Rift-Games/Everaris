@@ -593,12 +593,14 @@ As built (TASK-283 T7):
 
 ### 6.4 Proposed: Raid transport of gem sockets on every piece (TASK-344 T6a)
 
-**Status: Proposed — TASK-344 T6a; the record (T6a-1) and the player-side storage (T6a-2) are built.** Built: the
-`EquipmentUnitNetworkData` record and its rules, the player's 30 Inventory records and eight Equipment slot records, equip,
-unequip, swap and the corpse snapshot, each marked "built (T6a-2)" below. Everything else stays proposed until T6a-3 to T6a-6 land
-(containers, pickups, transfer RPC, admission, extraction, final pins), and section 6.3 above stays the as-built contract for those
-owners; once they land this subsection supersedes its 32-bit word, its "weapon unit" wording and the Raid cap of two weapon sockets.
-The numbers marked *unverified* are assumptions to measure.
+**Status: Proposed — TASK-344 T6a; the record (T6a-1), the player-side storage (T6a-2) and the container, corpse, pickup and
+transfer owners (T6a-3) are built.** Built: the `EquipmentUnitNetworkData` record and its rules, the player's 30 Inventory records
+and eight Equipment slot records, equip, unequip, swap and the corpse snapshot (each marked "built (T6a-2)" below), and the
+38 container units, the ground pickup record, the transfer request, RPC argument and guard, the corpse load and the container
+presentation (each marked "built (T6a-3)"). Everything else stays proposed until T6a-4 to T6a-6 land (admission, extraction,
+final pins and the Host Migration closure), and section 6.3 above stays the as-built contract for those owners; once they land
+this subsection supersedes its 32-bit word, its "weapon unit" wording and the Raid cap of two weapon sockets. The numbers marked
+*unverified* are assumptions to measure.
 
 **Problem.** Schema 5 (section 4.8) lets every piece hold sockets in Town (Weapon 4, Shield 4, Chest 5, Gloves 2, Helmet 1,
 Boots 2). The Raid carries only weapons with at most two sockets (`WeaponInstanceModifiersNetworkData`, 30 of 32 bits used) and
@@ -647,8 +649,9 @@ moved. Weapon scaling keeps its bit positions (bits 0-11 of word 0). Sockets are
 **T6a-1 as built (the record, and the adapter for the owners that still store a word).** `EquipmentUnitNetworkData` (two words,
 `EquipmentUnitNetworkDataTests`) is the one codec: it owns the layout, the reject list above and the `GemSocketRules` maximum.
 `TryValidateFor(definition, catalog)` decodes a record against the kind of its template. Since T6a-2 the player stores the record
-(see "T6a-2 as built" below); the container unit array, the ground pickup, the transfer RPC argument and the extraction ints still
-store the one-word `WeaponInstanceModifiersNetworkData`, with its unchanged bit layout (count 12-13, gems 14-21 and 22-29). That
+(see "T6a-2 as built" below) and since T6a-3 so do the container unit array, the ground pickup and the transfer request and RPC
+argument (see "T6a-3 as built"); only the extraction ints and the admission loadout matcher still use the one-word
+`WeaponInstanceModifiersNetworkData`, with its unchanged bit layout (count 12-13, gems 14-21 and 22-29). That
 word is a lossless projection of the record for a weapon with at
 most two sockets: it encodes and decodes through the record (`TryWiden`, `TryFromRecord`) and rejects, naming the Raid, whatever it
 cannot hold (more than two sockets, a gem 3 to 5, an armor level, a reserved bit); it never truncates. The constant
@@ -699,6 +702,77 @@ lifts them. `LootDefinition.TryValidate` enforces `StackMax` 1 and `DefaultPicku
 - *Presentation.* Backpack cells read the record (`RaidLootPanelPresenter`, `RaidInventorySlotData.CreateInventorySlot`); a backpack
   drag is addressed by slot and revision, so its record never leaves the receiver. `DragPayload`, `RaidLootTakeAllState` and the
   container paths address container units and stay on the one-word carrier until T6a-3. Raid socket tooltips are T6b.
+
+**T6a-3 as built (containers, corpses, pickups, transfers and their guard).**
+- *Container storage.* `NetworkLootContainer.EquipmentUnits` is a `NetworkArray` of 38 `ContainerWeaponUnit` (the type keeps its
+  name; it is the equipment unit): a catalog index plus origin word and the two-word record, three words per unit, 30 Inventory
+  slots plus the 8 Equipment slots of a defeated player (`MaxWeaponUnits` is 38, the constant keeps its name). Every equipment
+  piece of every kind, plain ones included, is its own unit with its own address; an authored amount of N pieces expands into N
+  units (table-rolled weapons still roll their own variant by the same seed and unit index, every other piece is the zero record).
+  The per-template counters (`LootInventory`, `FirstAcquisitionEligibleInventory`) and the Raid origin buckets stay as derived
+  accounting: each equals the number of units of its template, and `ValidateExtraction` and `HasExactContent` check that.
+  Restored by the state copy; `Spawned()` never rebuilds a unit from a counter.
+- *Entries.* A world container counts every equipment unit as one entry (`CountOccupiedEntries`, `CanHoldEquipmentUnits`): three
+  identical plain boots take three of the six entries; a stack of a non-equipment item is still one entry whatever its amount.
+- *Quantities.* Equipment never moves as a quantity: a container extraction or reception of equipment with an amount other than 1
+  answers `InvalidAmount` (the player rules of T6a-2 already did). A unit leaves alone, by its address or, without an address,
+  the lowest-address unit of the lowest origin, with its record.
+- *Transfer carrier.* `RaidLootOriginTransfer.Record` carries the exact two-word record; `WithRecord` sets it. `Modifiers` and
+  `WithModifiers` remain as the one-word weapon view for callers that still hold a word (the equipment controller, older tests): a
+  record the word cannot hold answers `WeaponInstanceModifiersNetworkData.Unrepresentable`, which sets a reserved bit and never
+  decodes, so such a reader rejects the unit instead of reading it as plain. `PlayerLootReceiver.TryResolveRaidLootOriginTransfer`
+  and `TryResolveInventoryTransfer` now answer `WithRecord(unit)`, so a socketed or leveled unit leaves the player for a
+  container or pickup whole; the `NotTransferable` narrowing of T6a-2 on that path is gone.
+- *Guard (Risk item 4).* A unit withdrawal names the unit address and the record it observed (`LootTransferRequest.SourceUnitRecord`,
+  `LootTransferRequestIdentity.SourceUnitRecord`). The container accepts it only while that address still holds the same template
+  and exactly the same two words (`TryGetAddressedUnit`), so a taken, replaced or re-socketed unit never substitutes another; a
+  record that differs only in word 1 (the armor level) is another unit. The transfer RPC sends the record as two ints
+  (`sourceUnitWord0`, `sourceUnitWord1`), the identity hash combines both words, and the idempotency cache compares both.
+  Reception validates the incoming record against the destination template kind (`TryValidateFor`) and rejects with `InvalidLoot`
+  a record that does not decode (five sockets on a helmet, a level on a weapon) or that arrives on a non-equipment item.
+- *Pickups.* `NetworkLootPickup.Modifiers` is the record (word count 27 to 28). A pickup holds exactly one equipment piece: an
+  equipment amount other than 1 is rejected at spawn, and `BreakableObject` expands a drop that names N pieces into N single-piece
+  pickups at the same offset (the first piece keeps its drop's variant index, so the same seed gives the same weapon variant).
+  `AreModifiersValidFor` accepts a record only on an equipment template whose kind it decodes for. The pickup carries the record
+  through `TryResolveRaidOriginTransfer` into the receiver, so the drop of a socketed unit and its pickup keep every socket.
+- *Corpses.* `PlayerExpeditionLootSnapshot.EquipmentUnits` (30 plus 8) loads whole: `TryLoadExactContent`, `HasExactContent` and
+  `TryClearExactContent` take `ExpeditionEquipmentUnit` lists (a listed unit keeps its record, any other unit of an origin bucket is
+  created plain) and verify every counter against its units. The T6a-2 interim failure is removed; `TryEnsureCorpseContainerCanCarry`
+  now fails only for a snapshot a container cannot represent (more than 38 units, a catalog index or origin that does not fit a
+  container unit), before anything is loaded or cleared, so a socketed or leveled unit no longer fails the corpse. A training
+  weapon is still excluded from the corpse and cleared from the player. `ModifiedWeaponUnits` and `ExpeditionWeaponUnit` stay as the
+  one-word weapon projection that the admission loadout matcher compares (T6a-4).
+- *Presentation.* `RaidLootPanelPresenter.RefreshContainer` shows every equipment unit of every kind as its own cell addressed by
+  unit position (`RaidInventorySlotData.CreateContainerUnit` takes the record, `SourceUnitRecord`); `DragPayload` and
+  `RaidLootTakeAllState` carry the record, so a drag or a Take All step moves exactly one unit with its record (Take All is one
+  transfer per unit, and one per stack for non-equipment). Raid socket tooltips are T6b.
+- *Extraction and admission.* Unchanged: `PlayerExtractionLootSaver` and `ExtractionPayloadBuilder` read the player through the
+  one-word view (`TryGetInventorySlotModifiers`, `TryGetSlotModifiers`), which still rejects a record it cannot hold; the admission
+  rejections stay until T6a-4 and T6a-5.
+- *Measured network cost.* `LootContainer` 1436 to 1482 (+46: 34 two-word units become 38 three-word units), `NetworkEnemy` 1538
+  to 1584 (it composes the same container component: confirmed), `LootPickup` 27 to 28, and `NetworkPlayer` 2039 to 2085 (+46:
+  the player prefab carries a `NetworkLootContainer` of its own for its corpse, which the forecast of 2039 did not include).
+  The 2048 ceiling of T6a-2 is a test pin, not a Fusion limit, and moves to 2085 on purpose in `RaidLootOriginWordCountTests`.
+- *Container equip.* `PlayerWeaponEquipmentNetworkController` reads `RaidLootOriginTransfer.Record` (it used the one-word view, which
+  rejected a weapon with three or more sockets and every socketed or leveled shield or armor piece). The record is validated against
+  the destination template before it is stored (`TryValidateFor`), and the origin and the container unit leave together
+  (`ContainerEquip_EveryKind_KeepsTheExactRecord_EvenBeyondTheOneWordCarrier`, `ContainerEquip_OfAPlainPiece_StillEquipsAPlainUnit`).
+  The admission rejections are untouched (T6a-4).
+- *Corpse projection.* `CorpseLootProjection.ExcludeTrainingWeapons` has an overload over `ExpeditionEquipmentUnit` lists that the
+  corpse uses; the `ExpeditionWeaponUnit` overload stays because `CorpseLootProjectionTests` (outside this unit's surface) calls it.
+- *Fusion size limit.* Fusion 2.1.1 Stable 2177 (`Assets/Photon/Fusion/build_info.txt`) documents no maximum size per NetworkObject or
+  NetworkBehaviour: the Photon manual ("Networked Properties", "Network Collections") only says the declared `Capacity` is allocated
+  whether used or not and that collection elements cost traffic only when they change; "Bandwidth Limits and Best Practices" gives
+  about 2,200 bytes per network send shared by changed state, RPCs and input, with excess spread over later sends and nothing lost.
+  The vendored runtime assemblies carry no per-object word limit (their strings and constants were searched). So 2085 words (8,340
+  bytes) violates no documented limit, and the pin and ceiling stay at 2085; the join cost of a full-state send (about four sends
+  of 2,200 bytes for the player alone) is the open point, with delta replication assumed, not verified, and the real Host plus two
+  Clients check stays manual.
+- *Compatibility.* A weapon with at most two sockets keeps its variant for the same seed and still answers in one word; a
+  non-equipment stack keeps its aggregate, partial withdrawal and one entry per type; a record never truncates.
+- *Host Migration.* `EquipmentUnits` and the pickup `Modifiers` are restored by the state copy (`CopyStateFrom`), and `Spawned()`
+  does not rebuild them; state-copy tests read back a socketed or leveled unit of every kind and a plain unit from the container and
+  the pickup. They are state-copy tests: the real multi-process check (Host plus two Clients) stays manual.
 
 **Which units carry a record.** Every equipment unit of every kind (Weapon, Shield, Helmet, Armor, Gloves, Boots), whether
 socketed, upgraded, scaled or plain. A plain unit carries the zero record; the record is never absent and a unit is never implied
@@ -775,14 +849,14 @@ What the player visibly gets, and what does not change:
 | Host admission validation and staging (`NetworkSpawnManager`: the `admission.TryProjectLoadout(_lootCatalog, ...)` sites for token validation and spawn, and the staging call that feeds `PlayerLootReceiver` and the equipment controller) | The one catalog-aware step: binds each socket list to its template kind and maximum, then hands the records to the receiver and the eight equipment slots | See Admission rules |
 | Prepared equipment, eight slots (`PlayerWeaponEquipmentNetworkController`: four hand modifier fields plus catalog indices for the other four) | **Built (T6a-2).** Eight `[Networked]` `EquipmentUnitNetworkData` records, one per `EquipmentSlot`; `GetSlotModifiers` and `SetSlotModifiers` cover all eight; `CopyStateFrom` restores them and `Spawned()` never rebuilds them | A slot whose record fails decode for its template |
 | Raid Inventory (`PlayerLootReceiver.LootModifiers`, 30 words) and its rules (`LootInventoryRules`) | **Built (T6a-2).** `NetworkArray` of 30 `EquipmentUnitNetworkData` records, in lockstep with `LootInventorySlot` through `LootInventoryRules`; every equipment unit of every kind takes its own slot with quantity 1 and a record (zero when plain); `TryReceiveEquipmentUnit` is the entry for a record | A record on a non-equipment item or that does not decode for its template kind; an equipment unit asked to stack, split or merge; quantity above 1 for equipment |
-| Containers, enemy drops and corpses (`NetworkLootContainer.WeaponUnits`, 34 units) | `EquipmentUnits` array of 38 (30 backpack slots plus 8 equipment slots), unit = catalog index and origin word plus a record, for every equipment piece of every kind. The aggregate dictionary keeps only a derived per-template count (see "No equipment stacking in the Raid") | No free unit record; the container entry limit of 6 (every equipment unit is one entry, plain or not) |
-| Ground pickup and breakable drops (`NetworkLootPickup.Modifiers`, `BreakableObject`) | `Modifiers` becomes a record; an equipment pickup always has amount 1 and the zero record when plain; `AreModifiersValidFor` accepts any record for any equipment template; producers that name N pieces spawn N pickups | Amount above 1 for an equipment template; a record on a non-equipment template |
-| Loot transfer between any two places (`RaidLootOriginTransfer.Modifiers`, `LootTransferRequest.SourceUnitModifiers`, `LootTransferRequestIdentity`, the `sourceUnitModifiers` RPC argument) | The transfer carries the record; the guard compares the full record (two words), so a replaced unit never substitutes another. The RPC argument becomes two ints and the identity hash combines both | The observed record differs from the unit at the source |
-| Equip, unequip, container equip (`RaidLootOriginTransfer` through `SetSlotModifiers`) | **Built (T6a-2) inside the player.** The record moves between backpack and equipment slot beside an origin-only transfer, for armor and shields too; a container still hands over the one-word weapon carrier, which widens into the slot record. Container, pickup and RPC owners take a record only through the kind-checked narrowing (`TryFromUnit`) until T6a-3 | A unit the one-word carrier cannot hold (`NotTransferable` when it leaves the player); a record that does not decode for its template |
-| Corpse capture (`PlayerExpeditionLootSnapshot.ModifiedWeaponUnits`, `ExpeditionWeaponUnit`, `PlayerCorpseGenerationController`) | **Snapshot built (T6a-2), container proposed (T6a-3).** `PlayerExpeditionLootSnapshot.EquipmentUnits` (`ExpeditionEquipmentUnit`) lists every equipment unit, plain ones included: backpack slots first, then the eight equipment slots. The container still stores the narrowed `ModifiedWeaponUnits` | A unit the container cannot hold fails the corpse through `FailAndCompensate` before anything is loaded or cleared (built); a unit that does not fit the 38 records (proposed) |
+| Containers, enemy drops and corpses (`NetworkLootContainer.EquipmentUnits`, formerly `WeaponUnits` with 34 units) | **Built (T6a-3).** `EquipmentUnits` array of 38 (30 backpack slots plus 8 equipment slots), unit = catalog index and origin word plus a record, for every equipment piece of every kind. The aggregate dictionary keeps only a derived per-template count (see "No equipment stacking in the Raid") | No free unit record; the container entry limit of 6 (every equipment unit is one entry, plain or not); a record that does not decode for its template; an equipment amount other than 1 |
+| Ground pickup and breakable drops (`NetworkLootPickup.Modifiers`, `BreakableObject`) | **Built (T6a-3).** `Modifiers` is a record; an equipment pickup always has amount 1 and the zero record when plain; `AreModifiersValidFor` accepts a record only when it decodes for its equipment template's kind; `BreakableObject` spawns N pickups for N pieces | Amount above 1 for an equipment template; a record on a non-equipment template; a record that does not decode for its template |
+| Loot transfer between any two places (`RaidLootOriginTransfer.Record`, `LootTransferRequest.SourceUnitRecord`, `LootTransferRequestIdentity`, the `sourceUnitWord0` and `sourceUnitWord1` RPC arguments) | **Built (T6a-3).** The transfer carries the record; the guard compares the full record (two words), so a replaced unit never substitutes another. The RPC argument is two ints and the identity hash combines both | The observed record differs from the unit at the source (`ContainerUnavailable`) |
+| Equip, unequip, container equip (`RaidLootOriginTransfer` through `SetSlotModifiers`) | **Built (T6a-2) inside the player; container equip built (T6a-3).** The record moves between backpack and equipment slot beside an origin-only transfer, for armor and shields too. A container hands over the record on the transfer and `PlayerWeaponEquipmentNetworkController` reads it (`TryReadCarriedUnit`), so equipping from a container keeps a weapon with three or four sockets and a socketed or leveled shield or armor piece whole | A record that does not decode for its template (`ItemNotOwned`) |
+| Corpse capture (`PlayerExpeditionLootSnapshot.EquipmentUnits`, `ExpeditionEquipmentUnit`, `PlayerCorpseGenerationController`) | **Snapshot built (T6a-2), container built (T6a-3).** `PlayerExpeditionLootSnapshot.EquipmentUnits` (`ExpeditionEquipmentUnit`) lists every equipment unit, plain ones included: backpack slots first, then the eight equipment slots. The corpse container loads all of them with their records (`TryLoadExactContent` over the units); `ModifiedWeaponUnits` remains only as the one-word weapon projection of the admission matcher | A snapshot the container cannot represent (more than 38 units, an index or origin that does not fit a unit) fails the corpse through `FailAndCompensate` before anything is loaded or cleared |
 | Extraction commit, State Authority publish and Input Authority commit (`ExtractionPayloadBuilder`, `PlayerExtractionLootSaver`) | See `ExtractionArchitecture.md`, "Proposed: socketed units in the extraction commit" | Any unit that cannot be decoded, a count mismatch, or a stage and commit that disagree |
 | Dungeon variants and drops (`WeaponInstanceGenerator`) | Unchanged for weapons: the same seeds yield the same logical variant (0-2 sockets). Non-weapon pieces are generated as plain units (zero record), one unit per piece; probabilities of pre-unlocked sockets are a Loot Tables parameter | None new |
-| Presentation (`DragPayload`, `RaidInventoryPresenter`, `RaidInventorySlotData`, `RaidLootPanelPresenter`, `RaidLootTakeAllState`) | **Backpack cells built (T6a-2):** `RaidLootPanelPresenter` and `RaidInventorySlotData.CreateInventorySlot` read the record, and a backpack drag keeps it because it is addressed by slot and revision. Container-unit paths (`DragPayload`, `RaidLootTakeAllState`) carry the record unchanged in T6a-3. Showing Raid sockets in tooltips and the socketing action are T6b | None new |
+| Presentation (`DragPayload`, `RaidInventoryPresenter`, `RaidInventorySlotData`, `RaidLootPanelPresenter`, `RaidLootTakeAllState`) | **Backpack cells built (T6a-2):** `RaidLootPanelPresenter` and `RaidInventorySlotData.CreateInventorySlot` read the record, and a backpack drag keeps it because it is addressed by slot and revision. **Container cells built (T6a-3):** every equipment unit is its own cell with its record (`SourceUnitRecord`), `DragPayload` and `RaidLootTakeAllState` carry it, and Take All is one transfer per unit. Showing Raid sockets in tooltips and the socketing action are T6b | None new |
 
 #### Admission rules
 
@@ -844,17 +918,21 @@ A word is 4 bytes. Sockets change only on loot, equip and socketing events, whic
 
 | Prefab | Today (words) | Proposed | Delta | Derivation |
 | --- | --- | --- | --- | --- |
-| `NetworkPlayer` | 1997 (ceiling 2048) | 2039 | +42 (+168 B) | receiver array 30 slots x +1; four hand fields x +1; four new armor slot fields x 2 |
-| `LootContainer` | 1436 (pinned equal) | 1482 | +46 (+184 B) | 34 units x 2 words becomes 38 units x 3 words |
-| `NetworkEnemy` | 1538 (pinned equal) | 1584 | +46 if it composes the same container component | *Unverified*: confirm the composition before re-pinning |
-| `LootPickup` | 27 (ceiling 192) | 28 | +1 (+4 B) | modifiers one word becomes two |
+| `NetworkPlayer` | 1997 (ceiling 2048) | 2085 measured (2039 after T6a-2, +46 with T6a-3) | +88 (+352 B) | receiver array 30 slots x +1; four hand fields x +1; four new armor slot fields x 2 (T6a-2, 2039); plus the 46 words of the container component the player prefab carries for its own corpse (T6a-3, 2085) |
+| `LootContainer` | 1436 (pinned equal) | 1482 measured | +46 (+184 B) | 34 units x 2 words becomes 38 units x 3 words |
+| `NetworkEnemy` | 1538 (pinned equal) | 1584 measured | +46 (composes the same container component, confirmed) | the same 46 words |
+| `LootPickup` | 27 (ceiling 192) | 28 measured | +1 (+4 B) | modifiers one word becomes two |
 
 - Re-checked under the no-stacking rule (every equipment piece is a unit with a record): the numbers do not change. The sizing was
   already the worst case in which every unit carries a record: 30 receiver records, 8 slot records, 38 container units (30 backpack
   plus 8 equipment slots) and one pickup record. Making plain units records adds no capacity; it only means the arrays are
   used more often. The cost of the rule is behavioral (entries, pickups), not network words.
-- The 2048 maximum of the player prefab is a test ceiling (`RaidLootOriginWordCountTests`), not a Fusion limit;
-  `NetworkProjectConfig.fusion` declares no state size limit. The proposed player total leaves 9 words of headroom.
+- The 2048 maximum of the player prefab was a test ceiling (`RaidLootOriginWordCountTests`), not a Fusion limit;
+  `NetworkProjectConfig.fusion` declares no state size limit. The forecast of 2039 left 9 words of headroom but did not count the
+  player's own corpse container: the measured total after T6a-3 is 2085, 37 words above that ceiling, so the T6a-3 re-pin sets the
+  player ceiling to the measured 2085 on purpose. Checked in T6a-3: the Fusion 2.1.1 documentation and the vendored runtime state no
+  per-object size limit (see "Fusion size limit" in "T6a-3 as built"), so the pin stays at 2085; array overhead and snapshot
+  compression remain *unverified*.
 - Container and enemy ceilings are equality pins; the re-pin is a deliberate result of this contract, set to the measured values
   after implementation.
 - Alternatives measured on paper. A separate two-word socket struct next to the old weapon word: three words per record, player

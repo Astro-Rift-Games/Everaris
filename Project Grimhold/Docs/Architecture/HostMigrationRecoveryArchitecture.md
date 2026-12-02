@@ -243,7 +243,9 @@ initializes them only when `!IsRestoreSpawn`, so a restored avatar keeps its aim
 Packed weapon modifiers are networked state restored by `CopyStateFrom`, never rebuilt by `Spawned()`:
 `PlayerLootReceiver.LootModifiers` (one word per Inventory slot), the four hand modifier words of
 `PlayerWeaponEquipmentNetworkController`, `NetworkLootContainer.WeaponUnits` (catalog index, origin and
-modifiers per unit) and `NetworkLootPickup.Modifiers`. The equipment, container and pickup `Spawned()` paths
+modifiers per unit) and `NetworkLootPickup.Modifiers`. (TASK-344 T6a-2 and T6a-3 widened every one of these to the two-word
+unit record and renamed the container array `EquipmentUnits`; see the next subsection. The restore rule below is unchanged.)
+The equipment, container and pickup `Spawned()` paths
 skip their fresh initialization on restore spawns (`HostMigrationRestoreUtility.IsRestoreSpawn`), and the
 receiver's `Spawned()` never repacks slots. Focused PlayMode tests copy each behaviour and read the modifiers
 back; they are state-copy tests and do not prove a real multi-process Host Migration (a separate Host plus
@@ -251,7 +253,7 @@ two Clients), which remains a manual check.
 
 ### Proposed: equipment unit records and gem sockets (TASK-344 T6a)
 
-**Status: Proposed — TASK-344 T6a; the `PlayerLootReceiver` and eight-slot rows are built (T6a-2), the container and pickup rows stay proposed (T6a-3).** The paragraph above stays the as-built contract for the container and pickup. The record, its
+**Status: Proposed — TASK-344 T6a; the `PlayerLootReceiver` and eight-slot rows are built (T6a-2), and the container and pickup rows are built (T6a-3, see the block below); the real multi-process check stays manual.** The paragraph above is the older one-word contract that these rows supersede. The record, its
 layout and every transport point are defined in [Item Instances, section 6.4](ItemInstanceArchitecture.md#64-proposed-raid-transport-of-gem-sockets-on-every-piece-task-344-t6a).
 Gem sockets of every piece, and the armor `upgradeLevel` (word 1 bits 24-25 of the record, decided 2026-12-02), travel inside the
 same networked unit record as the weapon scaling, so they are restored by the same mechanism and the restore rule is
@@ -263,8 +265,8 @@ Networked state that must round-trip through `CopyStateFrom` with sockets intact
 | --- | --- | --- |
 | `PlayerLootReceiver` | `LootModifiers`, 30 records (two words each) | **Built (T6a-2).** `CopyStateFrom` restores the 30 `EquipmentUnitNetworkData` records; `Spawned()` never repacks or re-derives a record from the slots; slot and record stay in lockstep after the copy (`ReceiverCopyStateFrom_PreservesTheRecordOfEveryKindAcrossSpawnedReplay`) |
 | `PlayerWeaponEquipmentNetworkController` | eight slot records (four hand fields plus helmet, armor, gloves, boots) | **Built (T6a-2).** The restore-spawn guard skips every fresh initialization, including the four armor-slot fields; `CopyStateFrom` restores all eight records (`EquipmentCopyStateFrom_PreservesTheRecordOfAllEightSlots`); `EquipmentRevision` and the active weapon set restore with them |
-| `NetworkLootContainer` | `EquipmentUnits`, 38 units (catalog index, origin and record) for every equipment piece, plain ones included, plus the derived per-template counters (aggregate dictionaries) and origin state | Written together; the restore spawn does not re-roll, reload initial content or rebuild units from the counters, which are never the source (no equipment stacks, so a unit cannot be reconstructed from a count) |
-| `NetworkLootPickup` | `Modifiers`, one record | `Spawned()` validates the restored record against the template but does not rewrite it |
+| `NetworkLootContainer` | `EquipmentUnits`, 38 units (catalog index, origin and record) for every equipment piece, plain ones included, plus the derived per-template counters (aggregate dictionaries) and origin state | **Built (T6a-3).** Written together; the restore spawn does not re-roll, reload initial content or rebuild units from the counters, which are never the source (no equipment stacks, so a unit cannot be reconstructed from a count); `ContainerCopyStateFrom_PreservesEveryUnitOfEveryKind_PlainOnesToo` reads every unit back from the receiver |
+| `NetworkLootPickup` | `Modifiers`, one record | **Built (T6a-3).** `Spawned()` leaves the restored record alone (its fresh initialization is skipped on a restore spawn) and `CopyStateFrom` restores it; `PickupCopyStateFrom_PreservesTheRecordOfEveryKind` reads it back. The record is validated against its template when it is next used (a transfer, a pickup interaction), where a record that does not decode is rejected, never truncated |
 
 Requirements:
 
@@ -280,6 +282,18 @@ Requirements:
   ([Extraction, proposed commit](ExtractionArchitecture.md#proposed-socketed-units-in-the-extraction-commit-task-344-t6a)). The
   Input Authority staging buffer is local and is rebuilt; no socket data lives only there.
 - The bandwidth and word counts of these fields are in Item Instances section 6.4.
+
+**T6a-3 as built (container and pickup).** `NetworkLootContainer.EquipmentUnits` (`NetworkArray<ContainerWeaponUnit>`, 38 units of
+three words) and `NetworkLootPickup.Modifiers` (`EquipmentUnitNetworkData`, two words) are the new `[Networked]` state; the
+container's `LootInventory` and `FirstAcquisitionEligibleInventory` stay as derived per-template counters and the origin state is
+unchanged. Neither `Spawned()` writes them on a restore spawn (the container's natural-content commit and the pickup's
+`InitializeAuthoritativeState` sit behind `HostMigrationRestoreUtility.IsRestoreSpawn`), and neither owner overrides
+`CopyStateFrom`: the engine copy restores the arrays and the record. The corpse load, the transfer guard and the entry accounting
+do not touch the state copy: the guard compares the observed two-word record with the unit at the address, so a migration that kept
+the unit keeps the guard valid. Measured words: container 1482, enemy 1584, pickup 28, player 2085 (the player prefab carries a
+container of its own). Tests: `LootContainerSocketedUnitsPlayModeTests` (state copy of the container and of the pickup with a
+socketed or leveled unit of every kind and a plain unit); `RaidLootOriginWordCountTests` (the pins). The extraction result of an
+`Extracted` participant is still carried by the one-word path until T6a-5.
 
 Validation: focused PlayMode state-copy tests copy each owner with socketed units of every piece kind and read them back (the
 existing `PlayerLootReceiverWeaponModifiersPlayModeTests` pattern). They are state-copy tests and do not prove a real

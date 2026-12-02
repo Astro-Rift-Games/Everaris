@@ -135,6 +135,21 @@ public struct WeaponInstanceModifiersNetworkData : INetworkStruct, IEquatable<We
         return false;
     }
 
+    /// <summary>
+    /// The word answered by a read-only compatibility view of a record this word cannot hold (see
+    /// <see cref="FromRecordOrUnrepresentable"/>). It sets a reserved bit, so it never decodes (<see cref="TryWiden"/> and
+    /// <see cref="TryResolve"/> fail) and it never equals a real word: a reader that only knows the word rejects the unit
+    /// instead of reading it as plain.
+    /// </summary>
+    public static WeaponInstanceModifiersNetworkData Unrepresentable => FromPacked(1 << UsedBits);
+
+    /// <summary>
+    /// The one-word view of a record for readers that still hold a word: the exact word when the record is a weapon
+    /// record that fits it (<see cref="TryFromRecord"/>), otherwise <see cref="Unrepresentable"/>. Never empty by mistake.
+    /// </summary>
+    public static WeaponInstanceModifiersNetworkData FromRecordOrUnrepresentable(in EquipmentUnitNetworkData record) =>
+        TryFromRecord(record, out WeaponInstanceModifiersNetworkData word, out _) ? word : Unrepresentable;
+
     public bool Equals(WeaponInstanceModifiersNetworkData other) => _packedValue == other._packedValue;
     public override bool Equals(object obj) => obj is WeaponInstanceModifiersNetworkData other && Equals(other);
     public override int GetHashCode() => _packedValue;

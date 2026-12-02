@@ -1150,14 +1150,15 @@ public sealed class PlayerWeaponEquipmentNetworkController : NetworkBehaviour, I
             // Read-only preview of the container unit; its own ownership check follows below.
             EquipmentUnitNetworkData incoming =
                 container.TryResolveRaidLootOriginTransfer(extraction, out RaidLootOriginTransfer preview) &&
-                TryWidenCarriedUnit(definition, preview, out EquipmentUnitNetworkData previewUnit) ? previewUnit : default;
+                TryReadCarriedUnit(preview, out EquipmentUnitNetworkData previewUnit) ? previewUnit : default;
             if (becomesActive && !TryConfigureStrategy(definition.WeaponDefinition, incoming, attackConfig, attributes, out _)) return EquipmentOperationResult.InvalidEquipment;
         }
 
-        // The container still stores the one-word weapon carrier (T6a-3); it widens losslessly into the slot record.
+        // The container hands over the exact two-word record (T6a-3); it must decode for the template, so a weapon with
+        // three or four sockets and a socketed or leveled shield or armor piece reach the slot whole, never truncated.
         if (container.ValidateExtraction(extraction) != LootTransferFailureReason.None ||
             !container.TryResolveRaidLootOriginTransfer(extraction, out RaidLootOriginTransfer originTransfer) ||
-            !TryWidenCarriedUnit(definition, originTransfer, out EquipmentUnitNetworkData unit) ||
+            !TryReadCarriedUnit(originTransfer, out EquipmentUnitNetworkData unit) ||
             !unit.TryValidateFor(definition, _lootCatalog, out _)) return EquipmentOperationResult.ItemNotOwned;
 
         EquipmentSlot secondDisplacedSlot = EquipmentSlot.None;
@@ -1527,15 +1528,13 @@ public sealed class PlayerWeaponEquipmentNetworkController : NetworkBehaviour, I
         RaidLootOriginTransfer.TryCreate(origin, 1, out transfer);
 
     /// <summary>
-    /// A container still stores the one-word weapon carrier: it widens losslessly into the slot record, and a non-empty word
-    /// belongs to a weapon only (the container never carries a shield or armor record).
+    /// The unit a container hands over: the exact record on the transfer. Whether it decodes for the destination template is
+    /// checked by the caller (<see cref="EquipmentUnitNetworkData.TryValidateFor"/>), so a record is never stored under another kind.
     /// </summary>
-    private static bool TryWidenCarriedUnit(LootDefinition definition, RaidLootOriginTransfer transfer,
-        out EquipmentUnitNetworkData unit)
+    private static bool TryReadCarriedUnit(RaidLootOriginTransfer transfer, out EquipmentUnitNetworkData unit)
     {
-        unit = default;
-        if (transfer == null || !transfer.Modifiers.TryWiden(out unit, out _)) return false;
-        return unit.IsEmpty || definition.Category == LootCategory.Weapon;
+        unit = transfer != null ? transfer.Record : default;
+        return transfer != null;
     }
 
     private LootTransferRequest CreateInventoryTransfer(LootId lootId) => new(

@@ -1160,38 +1160,151 @@ namespace Tests.PlayMode.Presentation
             Assert.That(cell.Amount, Is.EqualTo(1));
         }
 
+        // TASK-344 T6a-3: the container stores the two-word record, so a socketed unit deposits whole. This replaces the T6a-2
+        // test that pinned the refusal of such a deposit ("a unit the container cannot carry").
         [UnityTest, Category(PhysicalUiCategory)]
-        public IEnumerator PhysicalDragDeposit_OfAUnitTheContainerCannotCarry_IsRefusedWithoutMutation()
+        public IEnumerator PhysicalDragDeposit_OfASocketedUnit_CarriesItsRecordIntoTheContainer()
         {
             yield return BeginPhysicalUi();
             _createdEquipmentContent = true;
             LootDefinition chest = EquipmentTestContent.CreateArmorDefinition("physical_ui_chest", LootCategory.Armor);
             LootDefinition gem = AssetDatabase.LoadAssetAtPath<LootDefinition>(
                 "Assets/Scriptable Objects/Loot/Definitions/GEM_FORTITUDE_FRAGMENT.asset");
-            _uiCatalog = EquipmentTestContent.CreateCatalog(chest, gem);
-            EquipmentTestContent.SetField(_uiReceiver, "_lootCatalog", _uiCatalog);
-            EquipmentTestContent.SetField(_uiReceiver.GetComponent<PlayerWeaponEquipmentNetworkController>(),
-                "_lootCatalog", _uiCatalog);
-            SetPresenterField(_presenter, "_lootCatalog", _uiCatalog);
+            UseUiCatalog(EquipmentTestContent.CreateCatalog(chest, gem));
             Assert.That(WeaponGemSocket.TryCreateOccupied(gem.LootId, out WeaponGemSocket socket, out string error), Is.True, error);
             Assert.That(GemSocketSet.TryCreate(GemSocketPieceKind.Chest, new[] { socket }, out GemSocketSet sockets, out error), Is.True, error);
-            Assert.That(EquipmentUnitNetworkData.TryCreate(GemSocketPieceKind.Chest, sockets, 0, _uiCatalog,
+            Assert.That(EquipmentUnitNetworkData.TryCreate(GemSocketPieceKind.Chest, sockets, 2, _uiCatalog,
                 out EquipmentUnitNetworkData record, out error), Is.True, error);
             yield return UiTick(() => Assert.That(_uiReceiver.TryReceiveEquipmentUnit(chest.LootId, RaidLootOrigin.Dungeon,
                 record, out _), Is.True));
-            NetworkLootContainer container = BindUiContainer();
-            LootInventorySlot[] before = ReadUiInventory();
-            int revision = _uiReceiver.Revision;
-            int containerRevision = container.LootChangeSequence;
-            int equipmentRevision = _uiReceiver.GetComponent<PlayerWeaponEquipmentNetworkController>().EquipmentRevision;
+            NetworkLootContainer container = BindUiEquipmentContainer(Array.Empty<LootEntry>());
 
             BeginUiDrag(0);
             yield return UiTick(() => DropUiOnContainer());
-            yield return UiTick(() => { });
+            yield return WaitForUi(() => container.GetLootAmount(chest.LootId) == 1 &&
+                !_uiReceiver.GetComponent<PlayerLootTransferNetworkController>().HasRequestInFlight);
 
-            AssertUiNoGameplayMutation(before, revision, container, containerRevision, equipmentRevision);
-            Assert.That(_uiReceiver.TryGetInventorySlotRecord(0, out EquipmentUnitNetworkData kept), Is.True);
-            Assert.That(kept, Is.EqualTo(record), "The refused drag leaves the unit and its record in the backpack.");
+            Assert.That(container.TryGetWeaponUnit(0, out ContainerWeaponUnit stored), Is.True);
+            Assert.That(stored.Record, Is.EqualTo(record), "The container keeps every socket and the armor level.");
+            Assert.That(_uiReceiver.TryGetInventorySlot(0, out LootInventorySlot vacated), Is.True);
+            Assert.That(vacated.IsEmpty, Is.True, "The unit left the backpack.");
+        }
+
+        [UnityTest, Category(PhysicalUiCategory)]
+        public IEnumerator PhysicalContainer_ShowsEveryEquipmentPieceAsItsOwnCell_AndTakeAllMovesOneTransferPerUnit()
+        {
+            yield return BeginPhysicalUi();
+            _createdEquipmentContent = true;
+            LootDefinition chest = EquipmentTestContent.CreateArmorDefinition("physical_ui_chest", LootCategory.Armor);
+            LootDefinition boots = EquipmentTestContent.CreateArmorDefinition("physical_ui_boots", LootCategory.Boots);
+            LootDefinition gem = AssetDatabase.LoadAssetAtPath<LootDefinition>(
+                "Assets/Scriptable Objects/Loot/Definitions/GEM_FORTITUDE_FRAGMENT.asset");
+            UseUiCatalog(EquipmentTestContent.CreateCatalog(chest, boots, gem));
+            Assert.That(WeaponGemSocket.TryCreateOccupied(gem.LootId, out WeaponGemSocket socket, out string error), Is.True, error);
+            Assert.That(GemSocketSet.TryCreate(GemSocketPieceKind.Chest, new[] { socket, socket }, out GemSocketSet sockets,
+                out error), Is.True, error);
+            Assert.That(EquipmentUnitNetworkData.TryCreate(GemSocketPieceKind.Chest, sockets, 3, _uiCatalog,
+                out EquipmentUnitNetworkData record, out error), Is.True, error);
+            // Three identical plain boots and one socketed chest: four units, four entries.
+            NetworkLootContainer container = BindUiEquipmentContainer(new[] { new LootEntry(boots.LootId, 3) });
+            yield return UiTick(() =>
+            {
+                var request = new LootTransferRequest(new EntityId(int.MaxValue), container.Id, chest.LootId, 1, _uiRunner.Tick);
+                Assert.That(container.ValidateReceive(request), Is.EqualTo(LootTransferFailureReason.None));
+                Assert.That(RaidLootOriginTransfer.TryCreate(PlayerOrigin(2), 1, out RaidLootOriginTransfer transfer), Is.True);
+                transfer = transfer.WithRecord(record);
+                Assert.That(container.ValidateRaidLootOriginReceive(request, transfer), Is.EqualTo(LootTransferFailureReason.None));
+                container.CommitRaidLootReceive(request, transfer);
+            });
+            InvokeMethod(_presenter, "RefreshContainerPanel");
+
+            RaidInventorySlotData[] bootCells = ContainerCells(boots.LootId);
+            Assert.That(bootCells, Has.Length.EqualTo(3), "Three identical plain boots are three cells.");
+            foreach (RaidInventorySlotData cell in bootCells)
+            {
+                Assert.That(cell.Amount, Is.EqualTo(1), "No cell reads as a stack.");
+                Assert.That(cell.HasSourceUnitAddress, Is.True);
+                Assert.That(cell.SourceUnitRecord.IsEmpty, Is.True);
+            }
+            RaidInventorySlotData[] chestCells = ContainerCells(chest.LootId);
+            Assert.That(chestCells, Has.Length.EqualTo(1));
+            Assert.That(chestCells[0].SourceUnitRecord, Is.EqualTo(record));
+
+            var transferController = _uiReceiver.GetComponent<PlayerLootTransferNetworkController>();
+            int confirmations = 0;
+            void CountConfirmation(LootTransferConfirmation confirmation) { if (confirmation.Result.Success) confirmations++; }
+            transferController.TransferConfirmed += CountConfirmation;
+            try
+            {
+                InvokeMethod(_presenter, "OnTakeAllRequested");
+                yield return WaitForUi(() => container.IsEmpty && !transferController.HasRequestInFlight);
+            }
+            finally
+            {
+                transferController.TransferConfirmed -= CountConfirmation;
+            }
+
+            Assert.That(confirmations, Is.EqualTo(4), "Take All performs one transfer per unit.");
+            Assert.That(_uiReceiver.OccupiedSlotCount, Is.EqualTo(4), "Four units, four backpack slots.");
+            int plainBoots = 0;
+            int socketedChests = 0;
+            for (int index = 0; index < PlayerLootReceiver.PhysicalSlotCount; index++)
+            {
+                if (!_uiReceiver.TryGetInventorySlot(index, out LootInventorySlot slot) || !slot.IsValid) continue;
+                Assert.That(slot.Quantity, Is.EqualTo(1));
+                Assert.That(_uiReceiver.TryGetInventorySlotRecord(index, out EquipmentUnitNetworkData held), Is.True);
+                Assert.That(_uiCatalog.TryGetByIndex(slot.CatalogIndex, out LootDefinition definition), Is.True);
+                if (definition.LootId == boots.LootId && held.IsEmpty) plainBoots++;
+                else if (definition.LootId == chest.LootId && held.Equals(record)) socketedChests++;
+            }
+            Assert.That(plainBoots, Is.EqualTo(3));
+            Assert.That(socketedChests, Is.EqualTo(1), "The socketed chest arrived with its exact record.");
+        }
+
+        [Test]
+        public void TakeAllState_CapturesOneStepPerEquipmentUnit_EachWithItsOwnRecordAndOnlyStacksAggregate()
+        {
+            try
+            {
+                LootDefinition boots = EquipmentTestContent.CreateArmorDefinition("take_all_boots", LootCategory.Boots);
+                LootDefinition chest = EquipmentTestContent.CreateArmorDefinition("take_all_chest", LootCategory.Armor);
+                LootDefinition bone = EquipmentTestContent.CreateNonEquippableDefinition("take_all_bone");
+                LootDefinitionCatalog catalog = EquipmentTestContent.CreateCatalog(boots, chest, bone);
+                Assert.That(GemSocketSet.TryCreate(GemSocketPieceKind.Chest, new[] { default(WeaponGemSocket) }, out GemSocketSet sockets,
+                    out string error), Is.True, error);
+                Assert.That(EquipmentUnitNetworkData.TryCreate(GemSocketPieceKind.Chest, sockets, 1, catalog,
+                    out EquipmentUnitNetworkData record, out error), Is.True, error);
+                var cells = new System.Collections.Generic.List<RaidInventorySlotData>
+                {
+                    RaidInventorySlotData.CreateContainerUnit(boots, null, 0, default, null, catalog),
+                    RaidInventorySlotData.CreateContainerUnit(boots, null, 1, default, null, catalog),
+                    RaidInventorySlotData.CreateContainerUnit(chest, null, 2, record, null, catalog),
+                    RaidInventorySlotData.CreateContainerUnit(boots, null, 3, default, null, catalog),
+                    RaidInventorySlotData.Create(new LootEntry(bone.LootId, 4), bone, null)
+                };
+                var state = new RaidLootTakeAllState();
+                Assert.That(state.TryBegin(cells), Is.True);
+
+                var steps = new System.Collections.Generic.List<(LootId Id, int Unit, EquipmentUnitNetworkData Record)>();
+                while (state.IsActive)
+                {
+                    LootId current = state.CurrentLootId;
+                    steps.Add((current, state.CurrentUnitIndex, state.CurrentUnitRecord));
+                    Assert.That(state.TryMarkRequestSent(current), Is.True);
+                    Assert.That(state.TryAdvance(current), Is.True);
+                }
+
+                Assert.That(steps, Is.EqualTo(new[]
+                {
+                    (boots.LootId, 0, default(EquipmentUnitNetworkData)), (boots.LootId, 1, default(EquipmentUnitNetworkData)),
+                    (chest.LootId, 2, record), (boots.LootId, 3, default(EquipmentUnitNetworkData)),
+                    (bone.LootId, -1, default(EquipmentUnitNetworkData))
+                }), "Every piece is a step of its own; the bone stack is one step for its whole amount.");
+            }
+            finally
+            {
+                EquipmentTestContent.Cleanup();
+            }
         }
 
         [UnityTest, Category(PhysicalUiCategory)]
@@ -1514,11 +1627,11 @@ namespace Tests.PlayMode.Presentation
             RaidInventorySlotData[] swords = ContainerCells(UiSword);
             Assert.That(swords, Has.Length.EqualTo(2), "Each sword unit has its own cell.");
             Assert.That(swords[0].SourceUnitIndex, Is.EqualTo(0));
-            Assert.That(swords[0].SourceUnitModifiers.IsEmpty, Is.True);
+            Assert.That(swords[0].SourceUnitRecord.IsEmpty, Is.True);
             Assert.That(swords[0].Amount, Is.EqualTo(1));
             Assert.That(swords[0].Tooltip.Body, Does.Not.Contain("Bono de gemas"));
             Assert.That(swords[1].SourceUnitIndex, Is.EqualTo(1));
-            Assert.That(swords[1].SourceUnitModifiers, Is.EqualTo(socketed));
+            Assert.That(swords[1].SourceUnitRecord, Is.EqualTo(RecordOf(socketed)));
             Assert.That(swords[1].Amount, Is.EqualTo(1));
             Assert.That(swords[1].Tooltip.Body, Does.Contain("Fragmento de Fortaleza"));
             Assert.That(swords[1].Tooltip.Body, Does.Not.Contain("Bono de gemas"));
@@ -1543,7 +1656,7 @@ namespace Tests.PlayMode.Presentation
 
             Assert.That(container.TryGetWeaponUnit(0, out ContainerWeaponUnit plain), Is.True);
             Assert.That(plain.IsEmpty, Is.False, "The plain sword stays in the container.");
-            Assert.That(plain.Modifiers.IsEmpty, Is.True);
+            Assert.That(plain.Record.IsEmpty, Is.True);
             Assert.That(CountReceiverUnits(socketed), Is.EqualTo(1), "The selected gemmed sword reached the Inventory.");
         }
 
@@ -1591,6 +1704,47 @@ namespace Tests.PlayMode.Presentation
             return container;
         }
 
+        private void UseUiCatalog(LootDefinitionCatalog catalog)
+        {
+            _uiCatalog = catalog;
+            EquipmentTestContent.SetField(_uiReceiver, "_lootCatalog", _uiCatalog);
+            EquipmentTestContent.SetField(_uiReceiver.GetComponent<PlayerWeaponEquipmentNetworkController>(),
+                "_lootCatalog", _uiCatalog);
+            EquipmentTestContent.SetField(_uiReceiver.GetComponent<PlayerLootTransferNetworkController>(),
+                "_lootCatalog", _uiCatalog);
+            SetPresenterField(_presenter, "_lootCatalog", _uiCatalog);
+        }
+
+        /// <summary>A world container that reads the same catalog as the test player (capacity six), bound to the presenter.</summary>
+        private NetworkLootContainer BindUiEquipmentContainer(System.Collections.Generic.IReadOnlyList<LootEntry> content)
+        {
+            bool initialized = false;
+            NetworkObject spawned = _uiRunner.Spawn(UiPrefab("2c19a78647c64b84a765ff0280706b7d"),
+                Vector3.right, Quaternion.identity, inputAuthority: null,
+                onBeforeSpawned: (runner, instance) =>
+                {
+                    var spawnedContainer = instance.GetComponent<NetworkLootContainer>();
+                    EquipmentTestContent.SetField(spawnedContainer, "_lootCatalog", _uiCatalog);
+                    EquipmentTestContent.SetField(spawnedContainer, "_slotCapacity", 6);
+                    initialized = spawnedContainer.TrySetInitialContentOverride(runner, instance, content);
+                });
+            Assert.That(initialized, Is.True);
+            NetworkLootContainer container = spawned.GetComponent<NetworkLootContainer>();
+            SetPresenterField(_presenter, "_container", container);
+            SetPresenterMode(_presenter, 2);
+            Physics2D.SyncTransforms();
+            InvokeMethod(_presenter, "RefreshPlayerPanel");
+            InvokeMethod(_presenter, "RefreshContainerPanel");
+            _view.SetContainerPanelVisible(true);
+            return container;
+        }
+
+        private static EquipmentUnitNetworkData RecordOf(WeaponInstanceModifiersNetworkData word)
+        {
+            Assert.That(word.TryWiden(out EquipmentUnitNetworkData record, out string error), Is.True, error);
+            return record;
+        }
+
         private WeaponInstanceModifiersNetworkData SocketedSwordData()
         {
             CharacterAttribute natural = Definition(UiSword).WeaponDefinition.NaturalScalingAttribute;
@@ -1634,7 +1788,7 @@ namespace Tests.PlayMode.Presentation
             {
                 RaidInventorySlotData data = SlotData(view);
                 if (data.IsOccupied && data.LootId == lootId && data.HasSourceUnitAddress &&
-                    data.SourceUnitModifiers.Equals(modifiers)) return view;
+                    data.SourceUnitRecord.Equals(RecordOf(modifiers))) return view;
             }
             Assert.Fail("The weapon unit cell was not presented.");
             return null;

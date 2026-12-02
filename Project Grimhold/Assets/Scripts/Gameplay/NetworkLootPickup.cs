@@ -52,9 +52,12 @@ public sealed class NetworkLootPickup : NetworkBehaviour, IPickup
     [Networked]
     private RaidLootPickupCompactOriginState RaidOriginState { get; set; }
 
-    /// <summary>Packed modifiers of the single weapon unit this pickup holds; empty otherwise.</summary>
+    /// <summary>
+    /// The two-word record of the single equipment unit this pickup holds (sockets, weapon scaling, armor level); the zero
+    /// record for a plain unit and for every non-equipment item. An equipment pickup always holds exactly one piece (S13).
+    /// </summary>
     [Networked]
-    public WeaponInstanceModifiersNetworkData Modifiers { get; private set; }
+    public EquipmentUnitNetworkData Modifiers { get; private set; }
 
     /// <summary>Remaining cooldown for reusable expedition utilities (Doc 14 TASK-234).</summary>
     [Networked]
@@ -220,7 +223,7 @@ public sealed class NetworkLootPickup : NetworkBehaviour, IPickup
             firstAcquisitionEligibleAmount > entry.Amount || originTransfer == null ||
             !originTransfer.TryGetTotal(out int originTotal) || originTotal != entry.Amount ||
             originTransfer.Count > RaidLootOriginPackedBuffer.OriginsPerLoot ||
-            !AreModifiersValidFor(entry, originTransfer.Modifiers))
+            !AreModifiersValidFor(entry, originTransfer.Record))
         {
             return false;
         }
@@ -523,9 +526,20 @@ public sealed class NetworkLootPickup : NetworkBehaviour, IPickup
             return;
         }
 
+        // A prefab-authored stack of equipment is not a valid pickup: each piece is its own pickup (S13).
+        if (!_hasSpawnContentOverride && entry.Amount != 1 && _lootDefinition != null &&
+            EquipmentInstance.IsEquipment(_lootDefinition))
+        {
+            Debug.LogError(
+                $"{nameof(NetworkLootPickup)} cannot hold {entry.Amount} equipment pieces on '{name}': one pickup per piece.",
+                this);
+            IsInitialized = false;
+            return;
+        }
+
         LootCatalogIndex = catalogIndex;
         SynchronizedAmount = entry.Amount;
-        Modifiers = _hasSpawnContentOverride ? _spawnOriginOverride.Modifiers : default;
+        Modifiers = _hasSpawnContentOverride ? _spawnOriginOverride.Record : default;
         if (_lootCatalog != null && _lootCatalog.TryGetByIndex(catalogIndex, out LootDefinition authoritativeDefinition))
         {
             _lootDefinition = authoritativeDefinition;
@@ -553,17 +567,19 @@ public sealed class NetworkLootPickup : NetworkBehaviour, IPickup
     {
         if (!RaidLootPickupOriginStateCodec.TryDecode(RaidOriginState, SynchronizedAmount, out transfer))
             return false;
-        if (!Modifiers.IsEmpty) transfer = transfer.WithModifiers(Modifiers);
+        if (!Modifiers.IsEmpty) transfer = transfer.WithRecord(Modifiers);
         return true;
     }
 
-    /// <summary>Modifiers belong to exactly one weapon unit; stacks and plain weapons carry none.</summary>
-    private bool AreModifiersValidFor(in LootEntry entry, WeaponInstanceModifiersNetworkData modifiers)
+    /// <summary>
+    /// An equipment pickup holds exactly one piece (amount 1) whose record decodes for its template kind; any other amount
+    /// of equipment is rejected, and so is a record on a non-equipment item (S8, S13). Stacks of other items carry none.
+    /// </summary>
+    private bool AreModifiersValidFor(in LootEntry entry, EquipmentUnitNetworkData record)
     {
-        if (modifiers.IsEmpty) return true;
-        return entry.Amount == 1 && _lootCatalog.TryGet(entry.LootId.Value, out LootDefinition definition) &&
-            definition != null && definition.Category == LootCategory.Weapon &&
-            modifiers.TryResolve(_lootCatalog, definition.WeaponDefinition.NaturalScalingAttribute, out _, out _);
+        if (!_lootCatalog.TryGet(entry.LootId.Value, out LootDefinition definition) || definition == null) return false;
+        if (!EquipmentInstance.IsEquipment(definition)) return record.IsEmpty;
+        return entry.Amount == 1 && record.TryValidateFor(definition, _lootCatalog, out _);
     }
 
     private bool TryWriteRaidOriginTransfer(RaidLootOriginTransfer transfer, int expectedAmount)

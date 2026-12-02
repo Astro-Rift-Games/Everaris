@@ -797,7 +797,7 @@ public sealed class RaidInventoryPresenter : MonoBehaviour
         _view.SetScreenVisible(true);
     }
 
-    /// <summary>Withdraws exactly the selected container weapon unit.</summary>
+    /// <summary>Withdraws exactly the selected container equipment unit.</summary>
     private void OnContainerUnitSelected(RaidInventorySlotData data, LootTransferQuantityMode quantityMode)
     {
         if (!data.HasSourceUnitAddress || MutationsBlocked || _mode != ScreenMode.ContainerLoot || _container == null ||
@@ -811,7 +811,7 @@ public sealed class RaidInventoryPresenter : MonoBehaviour
         _view.HideTransferFeedback();
         if (!TryRequestTransferWithFeedback(_container.Id, _lootReceiver.Id, data.LootId,
                 LootTransferQuantityMode.SingleUnit, sourceUnitIndex: data.SourceUnitIndex,
-                sourceUnitModifiers: data.SourceUnitModifiers))
+                sourceUnitRecord: data.SourceUnitRecord))
         {
             _containerSelection.Reconcile(_containerPanelPresenter.OccupiedEntries);
             _view.ShowTransferFeedback("No se pudo solicitar la transferencia");
@@ -952,7 +952,7 @@ public sealed class RaidInventoryPresenter : MonoBehaviour
             if (_container != null && _transferController != null)
                 TryRequestTransferWithFeedback(_container.Id, _lootReceiver.Id, payload.LootId,
                     payload.HasSourceUnitAddress ? LootTransferQuantityMode.SingleUnit : LootTransferQuantityMode.FullStack,
-                    sourceUnitIndex: payload.SourceUnitIndex, sourceUnitModifiers: payload.SourceUnitModifiers);
+                    sourceUnitIndex: payload.SourceUnitIndex, sourceUnitRecord: payload.SourceUnitRecord);
         }
         else if (payload.Source == DragSlotLocation.Inventory && targetLocation == DragSlotLocation.Equipment)
         {
@@ -1573,7 +1573,7 @@ public sealed class RaidInventoryPresenter : MonoBehaviour
     private bool TryRequestTransferWithFeedback(
         EntityId sourceId, EntityId destinationId, LootId lootId, LootTransferQuantityMode mode,
         int sourceInventorySlotIndex = -1, int expectedInventoryRevision = -1,
-        int sourceUnitIndex = -1, WeaponInstanceModifiersNetworkData sourceUnitModifiers = default)
+        int sourceUnitIndex = -1, EquipmentUnitNetworkData sourceUnitRecord = default)
     {
         // Capture the displayed destination before either snapshots or confirmation can arrive.
         LootTransferFeedbackState feedback = destinationId == _container.Id
@@ -1583,7 +1583,7 @@ public sealed class RaidInventoryPresenter : MonoBehaviour
         bool addressed = sourceInventorySlotIndex != -1 || expectedInventoryRevision != -1;
         bool accepted = sourceUnitIndex != -1
             ? _transferController.TryRequestUnitTransfer(sourceId, destinationId, lootId,
-                sourceUnitIndex, sourceUnitModifiers)
+                sourceUnitIndex, sourceUnitRecord)
             : addressed
                 ? _transferController.TryRequestTransfer(sourceId, destinationId, lootId, mode,
                     sourceInventorySlotIndex, expectedInventoryRevision)
@@ -1722,7 +1722,7 @@ public sealed class RaidInventoryPresenter : MonoBehaviour
                     lootId,
                     unit ? LootTransferQuantityMode.SingleUnit : LootTransferQuantityMode.FullStack,
                     sourceUnitIndex: _takeAllState.CurrentUnitIndex,
-                    sourceUnitModifiers: _takeAllState.CurrentUnitModifiers))
+                    sourceUnitRecord: _takeAllState.CurrentUnitRecord))
             {
                 if (!_takeAllState.TryMarkRequestSent(lootId))
                 {

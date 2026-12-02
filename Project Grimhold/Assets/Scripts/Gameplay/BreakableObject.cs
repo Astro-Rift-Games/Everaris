@@ -323,75 +323,91 @@ public sealed class BreakableObject : NetworkBehaviour, IDamageable
 
         for (int i = 0; i < _initialDrops.Length; i++)
         {
-            LootEntry entry = _initialDrops[i];
-            RaidLootOriginTransfer originTransfer = RaidLootOriginTransfer.Dungeon(entry.Amount);
-            if (_dropsFromTable)
+            LootEntry drop = _initialDrops[i];
+            // Every equipment piece is its own pickup (S13): a drop that names N pieces expands into N single-piece pickups
+            // at the same offset. Other items keep their stack in one pickup.
+            bool isEquipmentStack = drop.Amount > 1 && _lootCatalog != null &&
+                _lootCatalog.TryGet(drop.LootId.Value, out LootDefinition dropDefinition) &&
+                EquipmentInstance.IsEquipment(dropDefinition);
+            int pieces = isEquipmentStack ? drop.Amount : 1;
+            for (int piece = 0; piece < pieces; piece++)
             {
-                // Table-rolled single weapons roll their own Dungeon variant; exact drops stay plain.
-                if (!WeaponInstanceGenerationDefaults.TryRollPickupModifiers(
-                        _lootCatalog, entry, unchecked((ulong)RandomGenerationSeedBits), i,
-                        out WeaponInstanceModifiersNetworkData variant, out string variantError))
-                {
-                    Debug.LogError(
-                        $"{nameof(BreakableObject)} could not roll a weapon variant for drop {i} of '{name}'. " +
-                        $"The drop stays plain. {variantError}",
-                        this);
-                }
-                else if (!variant.IsEmpty)
-                {
-                    originTransfer = originTransfer.WithModifiers(variant);
-                }
+                SpawnDropPickup(i, piece, isEquipmentStack ? new LootEntry(drop.LootId, 1) : drop);
             }
+        }
+    }
 
-            Vector2 offset = _dropOffsets[i];
-            Vector3 position = transform.TransformPoint(new Vector3(offset.x, offset.y, 0f));
-            bool callbackApplied = false;
-            NetworkLootPickup callbackPickup = null;
-            NetworkObject pickupObject;
-            try
-            {
-                pickupObject = Runner.Spawn(
-                    _pickupPrefab,
-                    position,
-                    Quaternion.identity,
-                    inputAuthority: null,
-                    onBeforeSpawned: (callbackRunner, instance) =>
-                    {
-                        callbackPickup = instance != null
-                            ? instance.GetComponent<NetworkLootPickup>()
-                            : null;
-                        callbackApplied = callbackPickup != null &&
-                            callbackPickup.TrySetSpawnContentOverride(
-                                callbackRunner, instance, entry, true, entry.Amount, originTransfer);
-                    });
-            }
-            catch (Exception exception)
+    private void SpawnDropPickup(int dropIndex, int piece, LootEntry entry)
+    {
+        RaidLootOriginTransfer originTransfer = RaidLootOriginTransfer.Dungeon(entry.Amount);
+        if (_dropsFromTable)
+        {
+            // Table-rolled single weapons roll their own Dungeon variant; exact drops stay plain. The first piece keeps the
+            // index of its drop, so the same seed still yields the same variant.
+            if (!WeaponInstanceGenerationDefaults.TryRollPickupModifiers(
+                    _lootCatalog, entry, unchecked((ulong)RandomGenerationSeedBits),
+                    dropIndex + piece * _initialDrops.Length,
+                    out WeaponInstanceModifiersNetworkData variant, out string variantError))
             {
                 Debug.LogError(
-                    $"{nameof(BreakableObject)} failed to materialize drop {i} for '{name}'. " +
-                    $"The resolved generation will not be retried. {exception.Message}",
+                    $"{nameof(BreakableObject)} could not roll a weapon variant for drop {dropIndex} of '{name}'. " +
+                    $"The drop stays plain. {variantError}",
                     this);
-                continue;
             }
-
-            bool initialized = pickupObject != null &&
-                pickupObject.Id.IsValid &&
-                callbackPickup != null &&
-                callbackPickup.Object == pickupObject &&
-                callbackApplied &&
-                callbackPickup.IsInitialized;
-            if (initialized)
+            else if (!variant.IsEmpty)
             {
-                continue;
+                originTransfer = originTransfer.WithModifiers(variant);
             }
+        }
 
+        Vector2 offset = _dropOffsets[dropIndex];
+        Vector3 position = transform.TransformPoint(new Vector3(offset.x, offset.y, 0f));
+        bool callbackApplied = false;
+        NetworkLootPickup callbackPickup = null;
+        NetworkObject pickupObject;
+        try
+        {
+            pickupObject = Runner.Spawn(
+                _pickupPrefab,
+                position,
+                Quaternion.identity,
+                inputAuthority: null,
+                onBeforeSpawned: (callbackRunner, instance) =>
+                {
+                    callbackPickup = instance != null
+                        ? instance.GetComponent<NetworkLootPickup>()
+                        : null;
+                    callbackApplied = callbackPickup != null &&
+                        callbackPickup.TrySetSpawnContentOverride(
+                            callbackRunner, instance, entry, true, entry.Amount, originTransfer);
+                });
+        }
+        catch (Exception exception)
+        {
             Debug.LogError(
-                $"{nameof(BreakableObject)} failed to initialize drop {i} for '{name}'.",
+                $"{nameof(BreakableObject)} failed to materialize drop {dropIndex} for '{name}'. " +
+                $"The resolved generation will not be retried. {exception.Message}",
                 this);
-            if (pickupObject != null && pickupObject.Id.IsValid)
-            {
-                Runner.Despawn(pickupObject);
-            }
+            return;
+        }
+
+        bool initialized = pickupObject != null &&
+            pickupObject.Id.IsValid &&
+            callbackPickup != null &&
+            callbackPickup.Object == pickupObject &&
+            callbackApplied &&
+            callbackPickup.IsInitialized;
+        if (initialized)
+        {
+            return;
+        }
+
+        Debug.LogError(
+            $"{nameof(BreakableObject)} failed to initialize drop {dropIndex} for '{name}'.",
+            this);
+        if (pickupObject != null && pickupObject.Id.IsValid)
+        {
+            Runner.Despawn(pickupObject);
         }
     }
 

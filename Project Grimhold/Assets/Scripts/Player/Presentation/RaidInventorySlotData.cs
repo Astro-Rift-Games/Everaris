@@ -22,10 +22,10 @@ public readonly struct RaidInventorySlotData
     public int ExpectedInventoryRevision => _expectedInventoryRevision ?? -1;
     public RaidLootOrigin? Origin { get; }
     public bool HasInventorySlotAddress => SourceInventorySlotIndex != -1 || ExpectedInventoryRevision != -1;
-    // Container weapon unit address, guarded by the unit's observed modifiers.
+    // Container equipment unit address, guarded by the unit's observed two-word record.
     private readonly int? _sourceUnitIndex;
     public int SourceUnitIndex => _sourceUnitIndex ?? -1;
-    public WeaponInstanceModifiersNetworkData SourceUnitModifiers { get; }
+    public EquipmentUnitNetworkData SourceUnitRecord { get; }
     public bool HasSourceUnitAddress => SourceUnitIndex != -1;
 
     /// <summary>Catalog classification of the unit, or None when its definition is unresolved.</summary>
@@ -49,10 +49,10 @@ public readonly struct RaidInventorySlotData
         RaidLootOrigin? origin = null,
         EquipmentInstance instance = null,
         int sourceUnitIndex = -1,
-        WeaponInstanceModifiersNetworkData sourceUnitModifiers = default)
+        EquipmentUnitNetworkData sourceUnitRecord = default)
     {
         _sourceUnitIndex = sourceUnitIndex;
-        SourceUnitModifiers = sourceUnitModifiers;
+        SourceUnitRecord = sourceUnitRecord;
         IsOccupied = isOccupied;
         LootId = lootId;
         Icon = icon;
@@ -75,7 +75,7 @@ public readonly struct RaidInventorySlotData
     public RaidInventorySlotData WithDisplayName(string displayName) => new(
         IsOccupied, LootId, Icon, displayName, Amount, UsesFallback, Tooltip,
         Category, WeaponHandedness, HasWeaponDefinition,
-        SourceInventorySlotIndex, ExpectedInventoryRevision, Origin, Instance, SourceUnitIndex, SourceUnitModifiers);
+        SourceInventorySlotIndex, ExpectedInventoryRevision, Origin, Instance, SourceUnitIndex, SourceUnitRecord);
 
     public static RaidInventorySlotData EmptyInventorySlot(int index, int revision) =>
         LootTransferRequest.IsValidInventorySlotAddress(index, revision)
@@ -99,20 +99,21 @@ public readonly struct RaidInventorySlotData
     }
 
     /// <summary>
-    /// One container weapon unit cell (ItemInstanceArchitecture section 6.3), addressed by its unit
-    /// position and observed modifiers. A modified unit shows its own instance tooltip.
+    /// One container equipment unit cell (ItemInstanceArchitecture section 6.4), addressed by its unit position and its
+    /// observed two-word record. Every equipment piece of a container has its own cell, plain ones included; a modified
+    /// weapon shows its own instance tooltip.
     /// </summary>
     public static RaidInventorySlotData CreateContainerUnit(
-        LootDefinition definition, Sprite placeholder, int unitIndex, WeaponInstanceModifiersNetworkData modifiers,
+        LootDefinition definition, Sprite placeholder, int unitIndex, EquipmentUnitNetworkData record,
         CharacterAttributeState? attributes, LootDefinitionCatalog catalog)
     {
         if (definition == null || !LootTransferRequest.IsValidSourceUnitAddress(unitIndex)) return Empty;
         RaidInventorySlotData data = Create(new LootEntry(definition.LootId, 1), definition, placeholder,
-            ResolveRaidInstance(definition, modifiers, catalog), attributes, catalog);
+            ResolveRaidInstance(definition, record, catalog), attributes, catalog);
         return new RaidInventorySlotData(data.IsOccupied, data.LootId, data.Icon, data.DisplayName,
             data.Amount, data.UsesFallback, data.Tooltip, data.Category, data.WeaponHandedness,
             data.HasWeaponDefinition, instance: data.Instance, sourceUnitIndex: unitIndex,
-            sourceUnitModifiers: modifiers);
+            sourceUnitRecord: record);
     }
 
     /// <summary>
@@ -124,17 +125,6 @@ public readonly struct RaidInventorySlotData
     {
         if (modifiers.IsEmpty || definition?.WeaponDefinition == null || catalog == null ||
             !modifiers.TryResolveWeapon(definition.WeaponDefinition.NaturalScalingAttribute, catalog,
-                out WeaponInstanceModifiers decoded, out _))
-            return null;
-        return new EquipmentInstance(null, decoded);
-    }
-
-    /// <summary>Container unit cells still carry the one-word weapon carrier until T6a-3.</summary>
-    private static EquipmentInstance ResolveRaidInstance(LootDefinition definition,
-        WeaponInstanceModifiersNetworkData modifiers, LootDefinitionCatalog catalog)
-    {
-        if (modifiers.IsEmpty || definition?.WeaponDefinition == null || catalog == null ||
-            !modifiers.TryResolve(catalog, definition.WeaponDefinition.NaturalScalingAttribute,
                 out WeaponInstanceModifiers decoded, out _))
             return null;
         return new EquipmentInstance(null, decoded);

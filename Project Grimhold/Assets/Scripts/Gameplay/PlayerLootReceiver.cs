@@ -235,19 +235,11 @@ public sealed class PlayerLootReceiver : NetworkBehaviour,
         if (!TryReadSlots(slots)) return LootTransferFailureReason.ContainerUnavailable;
         if (request.HasInventorySlotAddress)
         {
-            failure = ValidateAddressedSlot(slots, catalogIndex, request);
-            // A unit that leaves the player travels in the one-word carrier of the other owner (container, pickup):
-            // one it cannot hold is refused here, with a reason, instead of failing after validation (TASK-344 S8).
-            return failure == LootTransferFailureReason.None && request.DestinationId != Id &&
-                !TryNarrowUnit(catalogIndex, LootModifiers[request.SourceInventorySlotIndex], out _)
-                ? LootTransferFailureReason.NotTransferable : failure;
+            return ValidateAddressedSlot(slots, catalogIndex, request);
         }
         if (!TryGetTotal(slots, catalogIndex, out int amount)) return LootTransferFailureReason.Overflow;
         if (amount < request.RequestedAmount) return LootTransferFailureReason.InsufficientAmount;
-        return request.DestinationId != Id && request.RequestedAmount == 1 &&
-            !(TryResolveInventoryTransfer(catalogIndex, 1, RaidLootOriginSelectionOrder.Canonical, out _) &&
-              TryResolveInventoryTransfer(catalogIndex, 1, RaidLootOriginSelectionOrder.PlayerFirst, out _))
-            ? LootTransferFailureReason.NotTransferable : LootTransferFailureReason.None;
+        return LootTransferFailureReason.None;
     }
 
     public void CommitReceive(in LootTransferRequest request)
@@ -391,24 +383,23 @@ public sealed class PlayerLootReceiver : NetworkBehaviour,
         TryResolveRaidLootOriginTransfer(request, RaidLootOriginSelectionOrder.Canonical, out transfer);
 
     /// <summary>
-    /// Resolves the origin transfer for the one-word carrier that containers, pickups and the transfer RPC read as weapon
-    /// modifiers. A unit whose record the word cannot hold (sockets or a level on a non-weapon, more than two weapon
-    /// sockets) does not resolve: the move is rejected explicitly, never truncated (TASK-344 S8).
+    /// Resolves the origin transfer of the addressed or selected unit with its exact two-word record. Containers and ground
+    /// pickups store the record since TASK-344 T6a-3, so every kind of unit, socketed or leveled, travels whole.
     /// </summary>
     public bool TryResolveRaidLootOriginTransfer(in LootTransferRequest request,
         RaidLootOriginSelectionOrder selectionOrder, out RaidLootOriginTransfer transfer)
     {
         transfer = null;
         if (!TryResolveInventoryUnitTransfer(request, selectionOrder, out RaidLootOriginTransfer origins,
-                out EquipmentUnitNetworkData unit) ||
-            !TryNarrowUnit(request.LootId, unit, out WeaponInstanceModifiersNetworkData word)) return false;
-        transfer = origins.WithModifiers(word);
+                out EquipmentUnitNetworkData unit)) return false;
+        transfer = origins.WithRecord(unit);
         return true;
     }
 
     /// <summary>
     /// Resolves the origin transfer and, apart from it, the exact two-word record of the addressed unit. The transfer carries
-    /// no modifiers: it is only valid with the unit-aware commit methods of this receiver, never for another owner.
+    /// no record: it is for the unit-aware commit methods of this receiver (moves inside the player), where the unit travels
+    /// beside it.
     /// </summary>
     internal bool TryResolveInventoryUnitTransfer(in LootTransferRequest request, out RaidLootOriginTransfer transfer,
         out EquipmentUnitNetworkData unit) =>
@@ -441,9 +432,8 @@ public sealed class PlayerLootReceiver : NetworkBehaviour,
     {
         transfer = null;
         if (!TryResolveAggregateUnitTransfer(catalogIndex, amount, selectionOrder, out RaidLootOriginTransfer origins,
-                out EquipmentUnitNetworkData unit) ||
-            !TryNarrowUnit(catalogIndex, unit, out WeaponInstanceModifiersNetworkData word)) return false;
-        transfer = origins.WithModifiers(word);
+                out EquipmentUnitNetworkData unit)) return false;
+        transfer = origins.WithRecord(unit);
         return true;
     }
 
@@ -927,25 +917,22 @@ public sealed class PlayerLootReceiver : NetworkBehaviour,
     }
 
     /// <summary>
-    /// The unit a one-word carrier stands for. That word is read by containers, pickups and the transfer RPC as weapon
-    /// modifiers, so a non-empty word is valid for a weapon template only.
+    /// The unit a transfer stands for: the exact record it carries. A non-empty record is valid for an equipment template
+    /// only; whether it decodes for that template's kind is checked where it is stored.
     /// </summary>
     private bool TryGetCarriedUnit(LootId lootId, RaidLootOriginTransfer transfer, out EquipmentUnitNetworkData unit)
     {
         unit = default;
-        if (transfer == null || !transfer.Modifiers.TryWiden(out unit, out _)) return false;
+        if (transfer == null) return false;
+        unit = transfer.Record;
         if (unit.IsEmpty) return true;
-        return _lootCatalog != null && _lootCatalog.TryGetIndex(lootId, out int catalogIndex) && IsWeapon(catalogIndex);
+        return _lootCatalog != null && _lootCatalog.TryGetIndex(lootId, out int catalogIndex) && IsEquipment(catalogIndex);
     }
 
-    /// <summary>The one-word carrier of a unit of this template (see <see cref="WeaponInstanceModifiersNetworkData.TryFromUnit"/>).</summary>
-    private bool TryNarrowUnit(LootId lootId, in EquipmentUnitNetworkData unit, out WeaponInstanceModifiersNetworkData word)
-    {
-        word = default;
-        return unit.IsEmpty || (_lootCatalog != null && _lootCatalog.TryGetIndex(lootId, out int catalogIndex) &&
-            TryNarrowUnit(catalogIndex, unit, out word));
-    }
-
+    /// <summary>
+    /// The one-word view of a unit of this template for the readers that still hold a word (extraction, see
+    /// <see cref="WeaponInstanceModifiersNetworkData.TryFromUnit"/>); a unit the word cannot hold does not answer.
+    /// </summary>
     private bool TryNarrowUnit(int catalogIndex, in EquipmentUnitNetworkData unit, out WeaponInstanceModifiersNetworkData word)
     {
         word = default;

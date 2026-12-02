@@ -1551,6 +1551,106 @@ namespace Tests.PlayMode.Equipment
             Assert.That(_receiver.OccupiedSlotCount, Is.EqualTo(pieces.Length));
         }
 
+        // TASK-344 T6a-3: a container hands over the two-word record on the transfer, so equipping from it keeps a weapon
+        // with three or four sockets and a socketed or leveled shield or armor piece whole (the one-word view used to reject them).
+        [UnityTest]
+        public IEnumerator ContainerEquip_EveryKind_KeepsTheExactRecord_EvenBeyondTheOneWordCarrier()
+        {
+            yield return StartRaidPlayer(CreateAttributes(strength: 10));
+            yield return SyncInventory(Array.Empty<LootEntry>());
+            var pieces = new (LootDefinition Definition, EquipmentSlot Slot, EquipmentUnitNetworkData Record)[]
+            {
+                (_meleeWeapon, EquipmentSlot.WeaponSetAMainHand, UnitRecord(GemSocketPieceKind.Weapon, 4, 3)),
+                (_shield, EquipmentSlot.WeaponSetAOffHand, UnitRecord(GemSocketPieceKind.Shield, 4, 2)),
+                (_helmet, EquipmentSlot.Helmet, UnitRecord(GemSocketPieceKind.Helmet, 1, 1, 2)),
+                (_armor, EquipmentSlot.Armor, UnitRecord(GemSocketPieceKind.Chest, 5, 5, 3)),
+                (_gloves, EquipmentSlot.Gloves, UnitRecord(GemSocketPieceKind.Gloves, 2, 1, 1)),
+                (_boots, EquipmentSlot.Boots, UnitRecord(GemSocketPieceKind.Boots, 2, 2))
+            };
+            NetworkLootContainer container = SpawnEquipmentContainer();
+            yield return InSlotSimulation(() =>
+            {
+                foreach (var piece in pieces)
+                    GrantContainerUnit(container, piece.Definition, piece.Record);
+            });
+            Assert.That(container.OccupiedSlotCount, Is.EqualTo(pieces.Length));
+
+            foreach (var piece in pieces)
+            {
+                yield return EquipFromContainer(container, piece.Definition, piece.Slot);
+                AssertSlotRecord(piece.Slot, piece.Record);
+                Assert.That(container.GetLootAmount(piece.Definition.LootId), Is.Zero,
+                    $"{piece.Definition.Id} left the container.");
+                Assert.That(_equipment.TryGetSlotRaidOrigin(piece.Slot, out _), Is.True);
+            }
+
+            Assert.That(container.IsEmpty, Is.True);
+            Assert.That(_receiver.OccupiedSlotCount, Is.Zero, "Nothing passed through the backpack.");
+        }
+
+        [UnityTest]
+        public IEnumerator ContainerEquip_OfAPlainPiece_StillEquipsAPlainUnit()
+        {
+            yield return StartRaidPlayer(CreateAttributes(strength: 10));
+            yield return SyncInventory(Array.Empty<LootEntry>());
+            NetworkLootContainer container = SpawnEquipmentContainer();
+            yield return InSlotSimulation(() => GrantContainerUnit(container, _armor, default));
+
+            yield return EquipFromContainer(container, _armor, EquipmentSlot.Armor);
+
+            AssertSlotRecord(EquipmentSlot.Armor, default);
+            Assert.That(_equipment.TryGetSlotLoot(EquipmentSlot.Armor, out LootEntry equipped), Is.True);
+            Assert.That(equipped.LootId, Is.EqualTo(_armor.LootId));
+            Assert.That(container.IsEmpty, Is.True);
+        }
+
+        private NetworkLootContainer SpawnEquipmentContainer()
+        {
+            NetworkObject prefab = LoadPrefab("2c19a78647c64b84a765ff0280706b7d");
+            bool initialized = false;
+            NetworkObject spawned = _runner.Spawn(prefab, Vector3.zero, Quaternion.identity, PlayerRef.None,
+                (runner, instance) =>
+                {
+                    var container = instance.GetComponent<NetworkLootContainer>();
+                    EquipmentTestContent.SetField(container, "_lootCatalog", _catalog);
+                    EquipmentTestContent.SetField(container, "_slotCapacity", 6);
+                    initialized = container.TrySetInitialContentOverride(runner, instance, Array.Empty<LootEntry>());
+                });
+            Assert.That(initialized, Is.True);
+            NetworkLootContainer result = spawned.GetComponent<NetworkLootContainer>();
+            Assert.That((bool)result.IsAvailable, Is.True);
+            return result;
+        }
+
+        private void GrantContainerUnit(NetworkLootContainer container, LootDefinition definition, EquipmentUnitNetworkData record)
+        {
+            var request = new LootTransferRequest(new EntityId(int.MaxValue), container.Id, definition.LootId, 1, _runner.Tick);
+            Assert.That(container.ValidateReceive(request), Is.EqualTo(LootTransferFailureReason.None));
+            Assert.That(RaidLootOriginTransfer.TryCreate(RaidLootOrigin.Dungeon, 1, out RaidLootOriginTransfer transfer), Is.True);
+            transfer = transfer.WithRecord(record);
+            Assert.That(container.ValidateRaidLootOriginReceive(request, transfer), Is.EqualTo(LootTransferFailureReason.None));
+            container.CommitRaidLootReceive(request, transfer);
+        }
+
+        private IEnumerator EquipFromContainer(NetworkLootContainer container, LootDefinition definition, EquipmentSlot target)
+        {
+            EquipmentOperationResult observed = EquipmentOperationResult.None;
+            void OnResolved(EquipmentOperationResult result) => observed = result;
+            _equipment.EquipRequestResolved += OnResolved;
+            try
+            {
+                yield return InSlotSimulation(() =>
+                    Assert.That(_equipment.TryRequestContainerEquip(container.Id, definition.LootId, target), Is.True));
+                yield return WaitUntil(() => observed != EquipmentOperationResult.None,
+                    $"The container equip of {definition.Id} never resolved.");
+            }
+            finally
+            {
+                _equipment.EquipRequestResolved -= OnResolved;
+            }
+            Assert.That(observed, Is.EqualTo(EquipmentOperationResult.Succeeded), $"Equipping {definition.Id} from a container into {target}.");
+        }
+
         [UnityTest]
         public IEnumerator Swap_ReturnsTheDisplacedUnitWithItsRecord_AndEquipsTheNewOneWithItsOwn()
         {
@@ -1656,8 +1756,8 @@ namespace Tests.PlayMode.Equipment
                     $"The {slot} slot is listed after the backpack, in slot order, with its own record.");
             }
             Assert.That(snapshot.MatchesCurrent(_receiver, _equipment, out error), Is.True, error);
-            Assert.That(snapshot.TryEnsureCorpseContainerCanCarry(out _), Is.False,
-                "The corpse container still carries one word per weapon and no armor record.");
+            // TASK-344 T6a-3: the corpse container stores the two-word record, so every one of the 38 units fits it.
+            Assert.That(snapshot.TryEnsureCorpseContainerCanCarry(out string carrierError), Is.True, carrierError);
         }
 
         [UnityTest]

@@ -2,8 +2,9 @@ using System;
 using System.Collections.Generic;
 
 /// <summary>
-/// Immutable origin breakdown for one transferred LootId quantity. A weapon unit (always one
-/// unit) also carries its packed instance modifiers, resolved by the source's State Authority.
+/// Immutable origin breakdown for one transferred LootId quantity. An equipment unit (always one unit, plain ones included)
+/// also carries its exact two-word <see cref="EquipmentUnitNetworkData"/> record, resolved by the source's State Authority
+/// (ItemInstanceArchitecture section 6.4).
 /// </summary>
 public sealed class RaidLootOriginTransfer
 {
@@ -11,14 +12,13 @@ public sealed class RaidLootOriginTransfer
     private readonly RaidLootOriginBucket[] _buckets;
 
     public RaidLootOriginTransfer(IReadOnlyList<RaidLootOriginBucket> buckets)
-        : this(buckets, default)
+        : this(buckets, default(EquipmentUnitNetworkData))
     {
     }
 
-    public RaidLootOriginTransfer(IReadOnlyList<RaidLootOriginBucket> buckets,
-        WeaponInstanceModifiersNetworkData modifiers)
+    public RaidLootOriginTransfer(IReadOnlyList<RaidLootOriginBucket> buckets, EquipmentUnitNetworkData record)
     {
-        Modifiers = modifiers;
+        Record = record;
         if (buckets == null)
         {
             throw new ArgumentNullException(nameof(buckets));
@@ -32,11 +32,26 @@ public sealed class RaidLootOriginTransfer
     }
 
     public IReadOnlyList<RaidLootOriginBucket> Buckets => _buckets;
-    /// <summary>Modifiers of the transferred weapon unit; empty for stacks and plain weapons.</summary>
-    public WeaponInstanceModifiersNetworkData Modifiers { get; }
 
+    /// <summary>The record of the transferred equipment unit; the zero record for stacks and plain units.</summary>
+    public EquipmentUnitNetworkData Record { get; }
+
+    /// <summary>
+    /// The one-word weapon view of <see cref="Record"/> for readers that still hold a word. A record the word cannot hold
+    /// answers <see cref="WeaponInstanceModifiersNetworkData.Unrepresentable"/>, which never decodes: read
+    /// <see cref="Record"/>.
+    /// </summary>
+    public WeaponInstanceModifiersNetworkData Modifiers =>
+        WeaponInstanceModifiersNetworkData.FromRecordOrUnrepresentable(Record);
+
+    public RaidLootOriginTransfer WithRecord(EquipmentUnitNetworkData record) => new(_buckets, record);
+
+    /// <summary>Carries a weapon word as its record. A word with reserved bits carries the unrepresentable record, never a plain one.</summary>
     public RaidLootOriginTransfer WithModifiers(WeaponInstanceModifiersNetworkData modifiers) =>
-        new(_buckets, modifiers);
+        modifiers.TryWiden(out EquipmentUnitNetworkData record, out _)
+            ? new RaidLootOriginTransfer(_buckets, record)
+            : new RaidLootOriginTransfer(_buckets, EquipmentUnitNetworkData.FromWords(int.MinValue, int.MinValue));
+
     public int Count => _buckets.Length;
     public static RaidLootOriginTransfer Empty => EmptyTransfer;
 
@@ -100,8 +115,8 @@ public sealed class RaidLootOriginTransfer
             }
         }
 
-        // Only a whole transfer keeps its modifiers: a weapon unit cannot be divided.
-        taken = new RaidLootOriginTransfer(takenBuckets, remainderBuckets.Count == 0 ? Modifiers : default);
+        // Only a whole transfer keeps its record: an equipment unit cannot be divided.
+        taken = new RaidLootOriginTransfer(takenBuckets, remainderBuckets.Count == 0 ? Record : default);
         remainder = remainderBuckets.Count == 0 ? EmptyTransfer : new RaidLootOriginTransfer(remainderBuckets);
         return true;
     }

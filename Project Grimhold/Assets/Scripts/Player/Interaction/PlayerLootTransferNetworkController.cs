@@ -133,18 +133,18 @@ public sealed class PlayerLootTransferNetworkController : NetworkBehaviour
             sourceInventorySlotIndex, expectedInventoryRevision);
 
     /// <summary>
-    /// Requests exactly one addressed weapon unit from a container. The State Authority rejects the
-    /// request without mutation when that address no longer holds a unit with these modifiers.
+    /// Requests exactly one addressed equipment unit from a container. The State Authority rejects the
+    /// request without mutation when that address no longer holds a unit with exactly this two-word record.
     /// </summary>
     public bool TryRequestUnitTransfer(EntityId sourceId, EntityId destinationId, LootId lootId,
-        int sourceUnitIndex, WeaponInstanceModifiersNetworkData expectedModifiers) =>
+        int sourceUnitIndex, EquipmentUnitNetworkData expectedRecord) =>
         LootTransferRequest.IsValidSourceUnitAddress(sourceUnitIndex) &&
         TryRequestTransferCore(sourceId, destinationId, lootId, LootTransferQuantityMode.SingleUnit, -1, -1,
-            sourceUnitIndex, expectedModifiers);
+            sourceUnitIndex, expectedRecord);
 
     private bool TryRequestTransferCore(EntityId sourceId, EntityId destinationId, LootId lootId,
         LootTransferQuantityMode quantityMode, int sourceInventorySlotIndex, int expectedInventoryRevision,
-        int sourceUnitIndex = -1, WeaponInstanceModifiersNetworkData expectedModifiers = default)
+        int sourceUnitIndex = -1, EquipmentUnitNetworkData expectedRecord = default)
     {
         EntityId playerId = _character?.Id ?? default;
         bool playerIsSource = sourceId == playerId;
@@ -166,7 +166,7 @@ public sealed class PlayerLootTransferNetworkController : NetworkBehaviour
         LootTransferRequestIdentity identity;
         bool created = sourceUnitIndex != -1
             ? _clientRequest.TryCreateUnitCandidate(sourceId, destinationId, catalogIndex,
-                sourceUnitIndex, expectedModifiers, out identity)
+                sourceUnitIndex, expectedRecord, out identity)
             : sourceInventorySlotIndex == -1
                 ? _clientRequest.TryCreateCandidate(sourceId, destinationId, catalogIndex, quantityMode, out identity)
                 : _clientRequest.TryCreateCandidate(sourceId, destinationId, catalogIndex, quantityMode,
@@ -182,7 +182,8 @@ public sealed class PlayerLootTransferNetworkController : NetworkBehaviour
             identity.SourceInventorySlotIndex,
             identity.ExpectedInventoryRevision,
             identity.SourceUnitIndex,
-            identity.SourceUnitModifiers.PackedValue);
+            identity.SourceUnitRecord.Word0,
+            identity.SourceUnitRecord.Word1);
         if (!WasAccepted(invokeInfo, HasStateAuthority))
         {
             return false;
@@ -225,6 +226,7 @@ public sealed class PlayerLootTransferNetworkController : NetworkBehaviour
                 -1,
                 -1,
                 -1,
+                0,
                 0),
             HasStateAuthority);
     }
@@ -323,7 +325,8 @@ public sealed class PlayerLootTransferNetworkController : NetworkBehaviour
         int sourceInventorySlotIndex,
         int expectedInventoryRevision,
         int sourceUnitIndex,
-        int sourceUnitModifiers,
+        int sourceUnitWord0,
+        int sourceUnitWord1,
         RpcInfo info = default)
     {
         if (!HasStateAuthority || info.Source != Object.InputAuthority)
@@ -370,7 +373,7 @@ public sealed class PlayerLootTransferNetworkController : NetworkBehaviour
                 catalogIndex,
                 (LootTransferQuantityMode)quantityModeValue,
                 sourceUnitIndex,
-                WeaponInstanceModifiersNetworkData.FromPacked(sourceUnitModifiers));
+                EquipmentUnitNetworkData.FromWords(sourceUnitWord0, sourceUnitWord1));
 
         LootTransferRequestState.Disposition disposition =
             _authoritativeRequests.TryEnqueue(identity, out LootTransferConfirmation cached);
@@ -507,7 +510,7 @@ public sealed class PlayerLootTransferNetworkController : NetworkBehaviour
         // An addressed source is always this authenticated actor's Inventory, never a container.
         if (identity.HasInventorySlotAddress && !isDeposit)
             return RejectedConfirmation(identity, tick, LootTransferFailureReason.MissingAuthority);
-        // A unit address always selects a container weapon unit for this actor to withdraw.
+        // A unit address always selects a container equipment unit for this actor to withdraw.
         if (identity.HasSourceUnitAddress && (!isWithdrawal || identity.HasInventorySlotAddress))
             return RejectedConfirmation(identity, tick, LootTransferFailureReason.MissingAuthority);
         if (identity.HasSourceUnitAddress && !LootTransferRequest.IsValidSourceUnitAddress(identity.SourceUnitIndex))
@@ -560,7 +563,7 @@ public sealed class PlayerLootTransferNetworkController : NetworkBehaviour
         else if (identity.HasSourceUnitAddress)
         {
             request = LootTransferRequest.ForSourceUnit(identity.SourceId, identity.DestinationId, definition.LootId,
-                tick, identity.SourceUnitIndex, identity.SourceUnitModifiers);
+                tick, identity.SourceUnitIndex, identity.SourceUnitRecord);
             quantityFailure = LootTransferFailureReason.None;
         }
         else

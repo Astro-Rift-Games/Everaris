@@ -257,8 +257,10 @@ namespace Tests.PlayMode.Loot
             AssertModifiers(_receiver, 1, _scaledData);
         }
 
+        // TASK-344 T6a-3 (S13): equipment never moves as a quantity. The T6a-2 contract (several units only move together as
+        // plain units, so two swords answered InsufficientAmount) became InvalidAmount: each unit leaves alone.
         [UnityTest]
-        public IEnumerator MultiUnitWithdrawal_RejectsModifiedUnitsWithoutMutation()
+        public IEnumerator MultiUnitWithdrawal_RejectsAnyQuantityOfEquipmentWithoutMutation()
         {
             NetworkLootContainer container = SpawnContainer(6, new[] { new LootEntry(Sword, 1) });
             yield return Execute(() =>
@@ -268,8 +270,8 @@ namespace Tests.PlayMode.Loot
                 Deposit(container, 0);
                 int revision = container.LootChangeSequence;
                 var request = new LootTransferRequest(container.Id, _receiver.Id, Sword, 2, _runner.Tick);
-                Assert.That(container.ValidateExtraction(request), Is.EqualTo(LootTransferFailureReason.InsufficientAmount),
-                    "Two swords can only move together as plain units.");
+                Assert.That(container.ValidateExtraction(request), Is.EqualTo(LootTransferFailureReason.InvalidAmount),
+                    "Equipment never moves as a quantity: two swords are two requests.");
                 Assert.That(container.LootChangeSequence, Is.EqualTo(revision));
                 Assert.That(container.GetLootAmount(Sword), Is.EqualTo(2));
             });
@@ -378,9 +380,10 @@ namespace Tests.PlayMode.Loot
         {
             NetworkLootPickup pickup = SpawnWeaponPickup(Sword, _socketedData, out bool accepted);
             Assert.That(accepted, Is.True);
-            Assert.That(pickup.Modifiers, Is.EqualTo(_socketedData));
+            // TASK-344 T6a-3: the pickup holds the two-word record (a two-socket weapon widens losslessly from its word).
+            Assert.That(pickup.Modifiers, Is.EqualTo(_socketedRecord));
             Assert.That(pickup.TryResolveRaidOriginTransfer(out RaidLootOriginTransfer origins), Is.True);
-            Assert.That(origins.Modifiers, Is.EqualTo(_socketedData));
+            Assert.That(origins.Record, Is.EqualTo(_socketedRecord));
             InteractionResult result = default;
             yield return Execute(() => result = pickup.Interact(new InteractionRequest(_receiver.Id, pickup.Id, _runner.Tick)));
 
@@ -432,7 +435,8 @@ namespace Tests.PlayMode.Loot
                 if (candidate.IsAvailable && candidate.LootDefinition != null && candidate.LootDefinition.LootId == Sword)
                     dropped = candidate;
             Assert.That(dropped, Is.Not.Null, "The drop published a sword pickup.");
-            Assert.That(dropped.Modifiers, Is.EqualTo(productionSocketed));
+            Assert.That(productionSocketed.TryWiden(out EquipmentUnitNetworkData productionRecord, out encodeError), Is.True, encodeError);
+            Assert.That(dropped.Modifiers, Is.EqualTo(productionRecord), "The dropped pickup keeps the unit's record.");
         }
 
         private NetworkLootPickup SpawnWeaponPickup(LootId lootId, WeaponInstanceModifiersNetworkData modifiers,
@@ -610,7 +614,7 @@ namespace Tests.PlayMode.Loot
             Assert.That(accepted, Is.True);
             yield return Execute(() => restored.CopyStateFrom(source));
 
-            Assert.That(restored.Modifiers, Is.EqualTo(_socketedData));
+            Assert.That(restored.Modifiers, Is.EqualTo(_socketedRecord), "The state copy restores the two-word record.");
         }
 
         // Deliberate change (T6a-2): the eight slots are records and SetSlotModifiers takes one.
@@ -901,8 +905,12 @@ namespace Tests.PlayMode.Loot
             Assert.That(plain.IsEmpty, Is.True);
         }
 
+        // TASK-344 T6a-3: replaces OneWordCarriers_RejectUnitsTheyCannotHold_WithoutMutation. The container stores the two-word
+        // record, so the units the one-word carrier could not hold (a socketed shield, a leveled chest, a three-socket sword)
+        // deposit whole. What stays rejected is the one-word VIEW (extraction still reads it until T6a-5): it never answers a record
+        // it cannot hold, and never truncates it.
         [UnityTest]
-        public IEnumerator OneWordCarriers_RejectUnitsTheyCannotHold_WithoutMutation()
+        public IEnumerator Containers_CarryTheUnitsTheOneWordCarrierCannotHold_WhileTheWordViewsStillRefuseThem()
         {
             NetworkLootContainer container = SpawnContainer(6, Array.Empty<LootEntry>());
             EquipmentUnitNetworkData socketedShield = KindRecord(GemSocketPieceKind.Shield, 1, 1, 0);
@@ -917,39 +925,36 @@ namespace Tests.PlayMode.Loot
                 for (int index = 0; index < pieces.Length; index++)
                     Assert.That(_receiver.TryReceiveEquipmentUnit(pieces[index].Id, PlayerOrigin(1), pieces[index].Record,
                         out LootTransferFailureReason failure), Is.True, failure.ToString());
-                int revision = _receiver.Revision;
-                for (int index = 0; index < 3; index++)
-                {
-                    Assert.That(_receiver.ResolveInventorySlotExtraction(container.Id, pieces[index].Id,
-                        LootTransferQuantityMode.FullStack, index, _receiver.Revision, _runner.Tick,
-                        out _), Is.EqualTo(LootTransferFailureReason.NotTransferable),
-                        $"{pieces[index].Id} unit {index} does not fit the one-word carrier of a container.");
-                    var request = new LootTransferRequest(_receiver.Id, container.Id, pieces[index].Id, 1, _runner.Tick,
-                        index, _receiver.Revision);
-                    Assert.That(_receiver.TryResolveRaidLootOriginTransfer(request, out _), Is.False);
-                    LootTransferResult result = LootTransferTransaction.Execute(_receiver, container, request);
-                    Assert.That(result.Success, Is.False, $"Depositing {pieces[index].Id} unit {index} must be rejected.");
-                    Assert.That(result.FailureReason, Is.EqualTo(LootTransferFailureReason.NotTransferable));
-                }
-                var unaddressed = new LootTransferRequest(_receiver.Id, container.Id, Chest, 1, _runner.Tick);
-                Assert.That(_receiver.ValidateExtraction(unaddressed), Is.EqualTo(LootTransferFailureReason.NotTransferable),
-                    "Taking the only chest by template resolves the unit that does not fit.");
-                Assert.That(_receiver.Revision, Is.EqualTo(revision), "A rejected deposit leaves the Inventory unchanged.");
                 Assert.That(_receiver.TryGetInventorySlotModifiers(0, out WeaponInstanceModifiersNetworkData shieldWord), Is.False);
                 Assert.That(shieldWord.IsEmpty, Is.True);
                 Assert.That(_receiver.TryGetInventorySlotModifiers(1, out _), Is.False);
                 Assert.That(_receiver.TryGetInventorySlotModifiers(2, out _), Is.False);
                 Assert.That(_receiver.TryGetInventorySlotModifiers(3, out WeaponInstanceModifiersNetworkData fitting), Is.True);
                 Assert.That(fitting, Is.EqualTo(_socketedData), "A weapon with two sockets keeps answering in one word.");
+
+                for (int index = 0; index < pieces.Length; index++)
+                {
+                    Assert.That(_receiver.ResolveInventorySlotExtraction(container.Id, pieces[index].Id,
+                        LootTransferQuantityMode.FullStack, index, _receiver.Revision, _runner.Tick,
+                        out LootTransferRequest request), Is.EqualTo(LootTransferFailureReason.None),
+                        $"{pieces[index].Id} unit {index} resolves for the container.");
+                    Assert.That(_receiver.TryResolveRaidLootOriginTransfer(request, out RaidLootOriginTransfer transfer), Is.True);
+                    Assert.That(transfer.Record, Is.EqualTo(pieces[index].Record), "The transfer carries the whole record.");
+                    LootTransferResult result = LootTransferTransaction.Execute(_receiver, container, request);
+                    Assert.That(result.Success, Is.True, $"Depositing {pieces[index].Id} unit {index}: {result.FailureReason}.");
+                }
             });
 
-            Assert.That(container.GetLootAmount(Shield), Is.Zero);
-            Assert.That(container.GetLootAmount(Chest), Is.Zero);
-            Assert.That(container.GetLootAmount(Sword), Is.Zero);
+            Assert.That(_receiver.OccupiedSlotCount, Is.Zero);
+            Assert.That(container.GetLootAmount(Shield), Is.EqualTo(1));
+            Assert.That(container.GetLootAmount(Chest), Is.EqualTo(1));
+            Assert.That(container.GetLootAmount(Sword), Is.EqualTo(2));
             for (int index = 0; index < pieces.Length; index++)
             {
-                Assert.That(_receiver.TryGetInventorySlotRecord(index, out EquipmentUnitNetworkData record), Is.True);
-                Assert.That(record, Is.EqualTo(pieces[index].Record), $"Slot {index} keeps its record.");
+                Assert.That(container.TryGetWeaponUnit(index, out ContainerWeaponUnit unit), Is.True);
+                Assert.That(container.LootCatalog.TryGetByIndex(unit.CatalogIndex, out LootDefinition definition), Is.True);
+                Assert.That(definition.LootId, Is.EqualTo(pieces[index].Id));
+                Assert.That(unit.Record, Is.EqualTo(pieces[index].Record), $"Unit {index} keeps its exact record.");
             }
         }
 
@@ -1026,18 +1031,19 @@ namespace Tests.PlayMode.Loot
                 new ExpeditionEquipmentUnit(Boots, PlayerOrigin(2), default),
                 new ExpeditionEquipmentUnit(Boots, PlayerOrigin(2), default)
             }), "Every unit is listed one by one, plain ones too, in Inventory order.");
-            Assert.That(snapshot.TryEnsureCorpseContainerCanCarry(out string carrierError), Is.False);
-            Assert.That(carrierError, Does.Contain(Chest.Value), "The chest record does not fit the corpse container yet.");
+            // TASK-344 T6a-3: the corpse container stores the two-word record, so the five-socket chest fits it.
+            Assert.That(snapshot.TryEnsureCorpseContainerCanCarry(out string carrierError), Is.True, carrierError);
         }
 
+        // TASK-344 T6a-3: replaces Corpse_RejectsAUnitItsContainerCannotCarry_KeepingEveryItemWithThePlayer. The corpse container
+        // stores the two-word record, so a socketed shield and a socketed sword no longer fail the corpse: both arrive whole.
+        // The full 30 plus 8 scenario lives in LootContainerSocketedUnitsPlayModeTests.
         [UnityTest]
-        public IEnumerator Corpse_RejectsAUnitItsContainerCannotCarry_KeepingEveryItemWithThePlayer()
+        public IEnumerator Corpse_CarriesASocketedShieldAndSwordWhole_LeavingNothingWithThePlayer()
         {
             NetworkLootContainer corpse = _receiver.GetComponent<NetworkLootContainer>();
             EquipmentUnitNetworkData socketedShield = KindRecord(GemSocketPieceKind.Shield, 2, 2, 0);
-            bool converted = true;
-            LogAssert.Expect(UnityEngine.LogType.Error, new System.Text.RegularExpressions.Regex(
-                "PlayerCorpseGenerationController failed .*cannot yet carry the record of 'shield'"));
+            bool converted = false;
             yield return Execute(() =>
             {
                 Assert.That(_receiver.TryReceiveEquipmentUnit(Shield, PlayerOrigin(1), socketedShield, out _), Is.True);
@@ -1046,12 +1052,20 @@ namespace Tests.PlayMode.Loot
                     .TryConvertInventoryToCorpseLoot(_runner.Tick);
             });
 
-            Assert.That(converted, Is.False, "The corpse cannot carry a socketed shield yet, so it is rejected explicitly.");
-            Assert.That(corpse.GetLootAmount(Shield), Is.Zero);
-            Assert.That(corpse.GetLootAmount(Sword), Is.Zero);
-            Assert.That(_receiver.TryGetInventorySlotRecord(0, out EquipmentUnitNetworkData shield), Is.True);
-            Assert.That(shield, Is.EqualTo(socketedShield), "The shield keeps its sockets with the player.");
-            AssertModifiers(_receiver, 1, _socketedData);
+            Assert.That(converted, Is.True, "The corpse carries a socketed shield: nothing is rejected.");
+            Assert.That(corpse.GetLootAmount(Shield), Is.EqualTo(1));
+            Assert.That(corpse.GetLootAmount(Sword), Is.EqualTo(1));
+            var records = new Dictionary<LootId, EquipmentUnitNetworkData>();
+            for (int index = 0; index < NetworkLootContainer.MaxWeaponUnits; index++)
+            {
+                Assert.That(corpse.TryGetWeaponUnit(index, out ContainerWeaponUnit unit), Is.True);
+                if (unit.IsEmpty) continue;
+                Assert.That(corpse.LootCatalog.TryGetByIndex(unit.CatalogIndex, out LootDefinition definition), Is.True);
+                records[definition.LootId] = unit.Record;
+            }
+            Assert.That(records[Shield], Is.EqualTo(socketedShield), "The shield keeps its sockets in the corpse.");
+            Assert.That(records[Sword], Is.EqualTo(_socketedRecord));
+            Assert.That(_receiver.OccupiedSlotCount, Is.Zero, "The player keeps nothing.");
         }
 
         [UnityTest]
