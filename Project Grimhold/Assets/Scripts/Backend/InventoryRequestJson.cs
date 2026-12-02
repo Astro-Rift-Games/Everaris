@@ -190,11 +190,15 @@ namespace Grimhold.Backend
 
         private static JObject ModifiersJson(WeaponInstanceModifiersData modifiers)
         {
-            // Armor pieces carry only their level (ItemInstanceArchitecture §4.4).
-            if (modifiers.IsArmorShape) return new JObject { ["upgradeLevel"] = modifiers.upgradeLevel.Value };
             var json = new JObject();
-            if (modifiers.primary != null) json["primary"] = ScalingJson(modifiers.primary);
-            if (modifiers.secondary != null) json["secondary"] = ScalingJson(modifiers.secondary);
+            // Armor pieces carry their level (ItemInstanceArchitecture §4.4) and, with sockets, the socket fields after it.
+            if (modifiers.IsArmorShape) json["upgradeLevel"] = modifiers.upgradeLevel.Value;
+            else
+            {
+                if (modifiers.primary != null) json["primary"] = ScalingJson(modifiers.primary);
+                if (modifiers.secondary != null) json["secondary"] = ScalingJson(modifiers.secondary);
+            }
+            if (modifiers.IsArmorShape && modifiers.gemSocketCount == 0) return json;
             json["gemSocketCount"] = modifiers.gemSocketCount;
             var gems = new JArray();
             // The Raid result boundary stays id-free (TASK-343 L3): sockets carry the gem LootId only.

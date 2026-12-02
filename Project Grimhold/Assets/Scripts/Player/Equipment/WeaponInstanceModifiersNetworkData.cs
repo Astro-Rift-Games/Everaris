@@ -28,6 +28,12 @@ public struct WeaponInstanceModifiersNetworkData : INetworkStruct, IEquatable<We
         LootDefinitionCatalog catalog, out WeaponInstanceModifiersNetworkData data, out string error)
     {
         data = default;
+        // Town data holds up to four weapon sockets, but this word carries two (TASK-344 T6 lifts it): reject, never truncate.
+        if (modifiers.GemSocketCount > WeaponInstanceModifiers.MaxGemSocketCount)
+        {
+            error = $"The Raid carries at most {WeaponInstanceModifiers.MaxGemSocketCount} weapon gem sockets, not {modifiers.GemSocketCount}.";
+            return false;
+        }
         if (!ValidateCatalog(catalog, out error) || !modifiers.TryValidate(naturalAttribute, out error))
             return false;
         if (!TryEncodeGem(modifiers, 0, catalog, out int first, out error) ||
@@ -48,13 +54,19 @@ public struct WeaponInstanceModifiersNetworkData : INetworkStruct, IEquatable<We
             error = "Weapon modifier word contains reserved bits.";
             return false;
         }
+        int socketCount = (_packedValue >> 12) & 3;
+        if (socketCount > WeaponInstanceModifiers.MaxGemSocketCount)
+        {
+            error = $"Weapon modifier word carries {socketCount} gem sockets; the Raid carries at most {WeaponInstanceModifiers.MaxGemSocketCount}.";
+            return false;
+        }
         if (!TryDecodeScaling(_packedValue & 63, out var primary, out error) ||
             !TryDecodeScaling((_packedValue >> 6) & 63, out var secondary, out error) ||
             !TryDecodeGem((_packedValue >> FirstGemShift) & GemFieldMask, catalog, out var first, out error) ||
             !TryDecodeGem((_packedValue >> SecondGemShift) & GemFieldMask, catalog, out var second, out error))
             return false;
         return WeaponInstanceModifiers.TryCreate(primary, secondary, naturalAttribute,
-            (_packedValue >> 12) & 3, first, second, out modifiers, out error);
+            socketCount, first, second, out modifiers, out error);
     }
 
     public bool Equals(WeaponInstanceModifiersNetworkData other) => _packedValue == other._packedValue;

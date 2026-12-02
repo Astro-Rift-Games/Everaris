@@ -4,7 +4,9 @@ namespace Grimhold.Backend
 {
     /// <summary>
     /// Wire <c>instance</c> block of one inventory entry. Equipment carries <c>modifiers</c>; a schema v4 gem carries
-    /// <c>origin</c> and optionally <c>secondaryEffect</c> (TASK-343), never <c>modifiers</c>.
+    /// <c>origin</c> and optionally <c>secondaryEffect</c> (TASK-343), never <c>modifiers</c>. Schema v5 (TASK-344) adds gem
+    /// sockets to every piece, up to the piece maximum: <c>pieceSockets</c> on the parsers selects that schema, and the
+    /// default stays the strict schema v4 contract.
     /// </summary>
     [Serializable]
     public sealed class EquipmentInstanceData
@@ -47,11 +49,14 @@ namespace Grimhold.Backend
         {
             instanceId = instance.InstanceId,
             modifiers = instance.Modifiers.HasValue ? WeaponInstanceModifiersData.FromModifiers(instance.Modifiers.Value, includeGemIdentity: true)
+                : instance.GemSockets.Count > 0 ? WeaponInstanceModifiersData.FromPieceSockets(instance.GemSockets, instance.ArmorUpgradeLevel, includeGemIdentity: true)
                 : WeaponInstanceModifiersData.FromArmorLevel(instance.ArmorUpgradeLevel)
         };
 
+        /// <param name="pieceSockets">Backend inventory schema 5: sockets on every piece up to its maximum, and up to four on a
+        /// weapon. False is the strict schema 4 contract (two weapon sockets, none on any other piece).</param>
         public bool TryToInstance(LootDefinition definition, bool requireIdentity, out EquipmentInstance instance, out string error,
-            LootDefinitionCatalog catalog = null, bool requireGemIdentity = false)
+            LootDefinitionCatalog catalog = null, bool requireGemIdentity = false, bool pieceSockets = false)
         {
             instance = null;
             error = "Invalid equipment instance.";
@@ -59,41 +64,59 @@ namespace Grimhold.Backend
                 (requireIdentity ? !EquipmentInstance.IsValidId(instanceId) : !string.IsNullOrEmpty(instanceId) && !EquipmentInstance.IsValidId(instanceId))) return false;
             WeaponInstanceModifiers? value = null;
             int armorLevel = 0;
+            GemSocketSet sockets = default;
             if (modifiers != null && EquipmentInstance.IsArmorPiece(definition))
             {
-                if (!modifiers.TryToArmorLevel(out armorLevel, out error)) return false;
+                if (pieceSockets)
+                {
+                    GemSocketRules.TryGetPieceKind(definition.Category, out GemSocketPieceKind kind);
+                    if (!modifiers.TryToArmorShape(kind, catalog, requireGemIdentity, out armorLevel, out sockets, out error)) return false;
+                }
+                else if (!modifiers.TryToArmorLevel(out armorLevel, out error)) return false;
+            }
+            else if (modifiers != null && definition.Category == LootCategory.Shield)
+            {
+                if (!pieceSockets) { error = "A shield carries no modifiers before inventory schema 5."; return false; }
+                if (!modifiers.TryToShieldSockets(catalog, requireGemIdentity, out sockets, out error)) return false;
             }
             else if (modifiers != null)
             {
                 if (modifiers.IsArmorShape ||
                     definition.Category != LootCategory.Weapon || definition.WeaponDefinition == null ||
-                    !modifiers.TryToModifiers(definition.WeaponDefinition.NaturalScalingAttribute, out var parsed, out error, catalog, requireGemIdentity))
+                    !modifiers.TryToModifiers(definition.WeaponDefinition.NaturalScalingAttribute, out var parsed, out error, catalog, requireGemIdentity, pieceSockets))
                     return false;
                 value = parsed;
             }
-            instance = new EquipmentInstance(instanceId, value, armorLevel);
+            instance = new EquipmentInstance(instanceId, value, armorLevel, sockets);
             error = null;
             return true;
         }
 
-        /// <summary>Transport shape only (no template): weapon modifiers or an armor level, never both.</summary>
+        /// <summary>
+        /// Transport shape only (no template): weapon modifiers or an armor level, never both. <paramref name="pieceSockets"/>
+        /// (persisted schema 5 caches) admits sockets without a catalog definition; the default is the Raid contract.
+        /// </summary>
         public static bool TryToTransportInstance(string instanceId, WeaponInstanceModifiersData modifiers,
-            out EquipmentInstance instance, out string error)
+            out EquipmentInstance instance, out string error, bool pieceSockets = false)
         {
             instance = null;
             error = null;
             WeaponInstanceModifiers? weapon = null;
             int armorLevel = 0;
+            GemSocketSet sockets = default;
             if (modifiers != null && modifiers.IsArmorShape)
             {
-                if (!modifiers.TryToArmorLevel(out armorLevel, out error)) return false;
+                // Without a definition the piece is unknown, so the largest piece bounds the count; the definition re-checks later.
+                if (pieceSockets
+                    ? !modifiers.TryToArmorShape(GemSocketPieceKind.Chest, null, false, out armorLevel, out sockets, out error)
+                    : !modifiers.TryToArmorLevel(out armorLevel, out error)) return false;
             }
             else if (modifiers != null)
             {
-                if (!modifiers.TryToTransportModifiers(out var parsed, out error)) return false;
+                if (!modifiers.TryToTransportModifiers(out var parsed, out error, pieceSockets)) return false;
                 weapon = parsed;
             }
-            instance = new EquipmentInstance(instanceId, weapon, armorLevel);
+            instance = new EquipmentInstance(instanceId, weapon, armorLevel, sockets);
             return true;
         }
     }
@@ -122,27 +145,58 @@ namespace Grimhold.Backend
     }
 
     /// <summary>
-    /// Wire <c>modifiers</c> of one equipment instance: the weapon shape, or <c>{ upgradeLevel }</c> alone for armor
-    /// pieces (ItemInstanceArchitecture §4.4). <c>upgradeLevel</c> is omitted for weapons so their JSON is unchanged.
+    /// Wire <c>modifiers</c> of one equipment instance: the weapon shape, <c>{ upgradeLevel }</c> for armor pieces
+    /// (ItemInstanceArchitecture 4.4) and, from inventory schema 5 (TASK-344), gem sockets on every piece:
+    /// <c>{ upgradeLevel, gemSocketCount?, gems? }</c> for armor (the socket fields are omitted with 0 sockets, so a plain
+    /// armor serializes exactly as before) and <c>{ gemSocketCount, gems }</c> alone for a shield. <c>upgradeLevel</c> is
+    /// omitted for weapons so their JSON is unchanged.
     /// </summary>
     [Serializable]
     public sealed class WeaponInstanceModifiersData
     {
         public WeaponScalingModifierData primary;
         public WeaponScalingModifierData secondary;
-        public int gemSocketCount;
-        public WeaponGemData[] gems;
+        [Newtonsoft.Json.JsonIgnore] public int gemSocketCount;
+        [Newtonsoft.Json.JsonIgnore] public WeaponGemData[] gems;
 
-        [Newtonsoft.Json.JsonProperty(NullValueHandling = Newtonsoft.Json.NullValueHandling.Ignore)]
+        // Presence tracking: the C# defaults of the two socket fields cannot tell an absent field from an explicit 0 or null.
+        // Armor and shield sockets have one canonical form (both fields, or neither), so a lone field must be rejected.
+        [NonSerialized] private bool _socketCountPresent;
+        [NonSerialized] private bool _gemsPresent;
+
+        /// <summary>Wire <c>gemSocketCount</c>; the setter records that the field was present, even as an explicit 0 or null.</summary>
+        [Newtonsoft.Json.JsonProperty("gemSocketCount", Order = 1)]
+        public int? WireGemSocketCount
+        {
+            get => gemSocketCount;
+            set { gemSocketCount = value ?? 0; _socketCountPresent = true; }
+        }
+
+        /// <summary>Wire <c>gems</c>; the setter records that the field was present, even as an explicit null.</summary>
+        [Newtonsoft.Json.JsonProperty("gems", Order = 2)]
+        public WeaponGemData[] WireGems
+        {
+            get => gems;
+            set { gems = value; _gemsPresent = true; }
+        }
+
+        private bool HasSocketCountField => _socketCountPresent || gemSocketCount != 0;
+        private bool HasGemsField => _gemsPresent || gems != null;
+
+        [Newtonsoft.Json.JsonProperty(NullValueHandling = Newtonsoft.Json.NullValueHandling.Ignore, Order = -2)]
         public int? upgradeLevel;
+
+        /// <summary>Set by <see cref="FromPieceSockets"/> for a shield: only the socket fields are written.</summary>
+        [NonSerialized]
+        private bool _socketFieldsOnly;
 
         [Newtonsoft.Json.JsonIgnore]
         public bool IsArmorShape => upgradeLevel.HasValue;
 
-        public bool ShouldSerializeprimary() => !IsArmorShape;
-        public bool ShouldSerializesecondary() => !IsArmorShape;
-        public bool ShouldSerializegemSocketCount() => !IsArmorShape;
-        public bool ShouldSerializegems() => !IsArmorShape;
+        public bool ShouldSerializeprimary() => !IsArmorShape && !_socketFieldsOnly;
+        public bool ShouldSerializesecondary() => !IsArmorShape && !_socketFieldsOnly;
+        public bool ShouldSerializeWireGemSocketCount() => !IsArmorShape || gemSocketCount > 0;
+        public bool ShouldSerializeWireGems() => !IsArmorShape || gemSocketCount > 0;
 
         /// <summary>True when an installed gem is a legacy placeholder id (<see cref="WeaponGemData.IsLegacySocket"/>).</summary>
         public bool HasLegacyGemSockets(LootDefinitionCatalog catalog)
@@ -153,24 +207,85 @@ namespace Grimhold.Backend
             return false;
         }
 
-        /// <summary>Armor shape: exactly <c>{ upgradeLevel: 0..3 }</c>, no weapon key.</summary>
+        /// <summary>
+        /// Armor shape without sockets: exactly <c>{ upgradeLevel: 0..3 }</c>. This is the schema 4 contract and the only armor
+        /// shape the Raid transport carries.
+        /// </summary>
         public bool TryToArmorLevel(out int level, out string error)
         {
             level = 0;
             error = "Invalid armor upgrade modifiers.";
             if (!upgradeLevel.HasValue || upgradeLevel < 0 || upgradeLevel > EquipmentInstance.MaxArmorUpgradeLevel ||
-                primary != null || secondary != null || gemSocketCount != 0 || gems != null) return false;
+                primary != null || secondary != null) return false;
+            if (HasSocketCountField || HasGemsField)
+            {
+                error = "Armor gem sockets are not carried by this schema or by the Raid transport yet.";
+                return false;
+            }
             level = upgradeLevel.Value;
             error = null;
             return true;
         }
 
+        /// <summary>
+        /// Schema 5 armor shape: <c>upgradeLevel</c> 0..3 plus, only when the piece has sockets, <c>gemSocketCount</c> 1..max of
+        /// <paramref name="kind"/> and exactly that many <c>gems</c> entries.
+        /// </summary>
+        public bool TryToArmorShape(GemSocketPieceKind kind, LootDefinitionCatalog catalog, bool requireGemIdentity,
+            out int level, out GemSocketSet sockets, out string error)
+        {
+            level = 0;
+            sockets = default;
+            error = "Invalid armor modifiers.";
+            if (!upgradeLevel.HasValue || upgradeLevel < 0 || upgradeLevel > EquipmentInstance.MaxArmorUpgradeLevel ||
+                primary != null || secondary != null) return false;
+            // Either socket field alone, or an explicit 0 count, is never read as a plain armor: it is rejected below.
+            if (!HasSocketCountField && !HasGemsField)
+            {
+                level = upgradeLevel.Value;
+                error = null;
+                return true;
+            }
+            if (!TryToSockets(kind, GemSocketRules.MaxSockets(kind), catalog, requireGemIdentity, out sockets, out error)) return false;
+            level = upgradeLevel.Value;
+            return true;
+        }
+
+        /// <summary>Schema 5 shield shape: <c>gemSocketCount</c> 1..max and its <c>gems</c>, with no scaling and no level.</summary>
+        public bool TryToShieldSockets(LootDefinitionCatalog catalog, bool requireGemIdentity, out GemSocketSet sockets, out string error)
+        {
+            sockets = default;
+            error = "Invalid shield modifiers.";
+            if (upgradeLevel.HasValue || primary != null || secondary != null) return false;
+            return TryToSockets(GemSocketPieceKind.Shield, GemSocketRules.MaxSockets(GemSocketPieceKind.Shield), catalog, requireGemIdentity,
+                out sockets, out error);
+        }
+
         public static WeaponInstanceModifiersData FromArmorLevel(int level) => level > 0 ? new() { upgradeLevel = level } : null;
+
+        /// <summary>
+        /// Sockets of a shield or armor piece: armor keeps its level (even +0) beside the sockets, a shield writes the socket
+        /// fields alone. An empty set is the schema 4 shape.
+        /// </summary>
+        public static WeaponInstanceModifiersData FromPieceSockets(GemSocketSet sockets, int armorLevel, bool includeGemIdentity = false)
+        {
+            if (sockets.Count == 0) return FromArmorLevel(armorLevel);
+            var gems = new WeaponGemData[sockets.Count];
+            for (int i = 0; i < gems.Length; i++)
+                if (sockets.TryGetSocket(i, out var socket)) gems[i] = WeaponGemData.FromSocket(socket, includeGemIdentity);
+            bool shield = sockets.Kind == GemSocketPieceKind.Shield;
+            return new WeaponInstanceModifiersData
+            {
+                gemSocketCount = sockets.Count, gems = gems, _socketFieldsOnly = shield,
+                upgradeLevel = shield ? null : armorLevel
+            };
+        }
 
         /// <param name="catalog">When present, every installed gem must be a socketable catalog gem with a legal secondary effect.</param>
         /// <param name="requireGemIdentity">Schema v4: every installed gem must carry its id and Origin.</param>
+        /// <param name="extendedSockets">Schema v5: up to the weapon maximum (four) sockets; false keeps the two of schema 4.</param>
         public bool TryToModifiers(CharacterAttribute naturalAttribute, out WeaponInstanceModifiers value, out string error,
-            LootDefinitionCatalog catalog = null, bool requireGemIdentity = false)
+            LootDefinitionCatalog catalog = null, bool requireGemIdentity = false, bool extendedSockets = false)
         {
             value = default;
             error = "Invalid weapon modifier sockets.";
@@ -178,15 +293,17 @@ namespace Grimhold.Backend
             WeaponScalingModifier first = default, second = default;
             if (primary != null && !primary.TryToModifier(out first, out error) ||
                 secondary != null && !secondary.TryToModifier(out second, out error)) return false;
-            if (gemSocketCount < 0 || gemSocketCount > 2 || gems == null || gems.Length != gemSocketCount) return false;
-            WeaponGemSocket socket0 = default, socket1 = default;
-            if (gemSocketCount > 0 && gems[0] != null && !gems[0].TryToSocket(catalog, requireGemIdentity, out socket0, out error)) return false;
-            if (gemSocketCount > 1 && gems[1] != null && !gems[1].TryToSocket(catalog, requireGemIdentity, out socket1, out error)) return false;
-            return WeaponInstanceModifiers.TryCreate(first, second, naturalAttribute, gemSocketCount, socket0, socket1, out value, out error);
+            int cap = extendedSockets ? WeaponInstanceModifiers.PersistedMaxGemSocketCount : WeaponInstanceModifiers.MaxGemSocketCount;
+            if (!TryToSockets(GemSocketPieceKind.Weapon, cap, catalog, requireGemIdentity, out GemSocketSet sockets, out error)) return false;
+            return WeaponInstanceModifiers.TryCreate(first, second, naturalAttribute, sockets, out value, out error);
         }
 
-        /// <summary>Transport shape only; admission must subsequently validate against the template/catalog.</summary>
-        public bool TryToTransportModifiers(out WeaponInstanceModifiers value, out string error)
+        /// <summary>
+        /// Transport shape only; admission must subsequently validate against the template/catalog. The default is the Raid
+        /// contract: at most <see cref="WeaponInstanceModifiers.MaxGemSocketCount"/> sockets, rejected explicitly beyond.
+        /// <paramref name="extendedSockets"/> is for persisted caches (schema 5), never for Raid admission.
+        /// </summary>
+        public bool TryToTransportModifiers(out WeaponInstanceModifiers value, out string error, bool extendedSockets = false)
         {
             value = default;
             CharacterAttribute natural = CharacterAttribute.Strength;
@@ -195,7 +312,7 @@ namespace Grimhold.Backend
                 if (!primary.TryToModifier(out var scaling, out error)) return false;
                 natural = scaling.Attribute;
             }
-            return TryToModifiers(natural, out value, out error);
+            return TryToModifiers(natural, out value, out error, null, false, extendedSockets);
         }
 
         /// <param name="includeGemIdentity">Town transport and caches keep installed gem ids and Origin; the default id-free form
@@ -208,6 +325,31 @@ namespace Grimhold.Backend
             return new WeaponInstanceModifiersData
             { primary = WeaponScalingModifierData.FromModifier(value.Primary), secondary = WeaponScalingModifierData.FromModifier(value.Secondary),
                 gemSocketCount = value.GemSocketCount, gems = gems };
+        }
+
+        /// <summary>
+        /// The <c>gemSocketCount</c> and <c>gems</c> fields as one validated set. The count must be 1..<paramref name="cap"/>
+        /// (0 is only a legal weapon count) and the <c>gems</c> entries must match it.
+        /// </summary>
+        private bool TryToSockets(GemSocketPieceKind kind, int cap, LootDefinitionCatalog catalog, bool requireGemIdentity,
+            out GemSocketSet sockets, out string error)
+        {
+            sockets = default;
+            error = $"Invalid {kind} gem sockets.";
+            if (gems == null || gems.Length != gemSocketCount) return false;
+            // Armor and shield sockets are omitted at 0: an explicit empty list is a second spelling of the same data.
+            if (gemSocketCount < (kind == GemSocketPieceKind.Weapon ? 0 : 1)) return false;
+            if (gemSocketCount > cap)
+            {
+                error = kind == GemSocketPieceKind.Weapon && cap == WeaponInstanceModifiers.MaxGemSocketCount
+                    ? $"The Raid and inventory schema 4 carry at most {cap} weapon gem sockets, not {gemSocketCount}."
+                    : $"A {kind} holds at most {cap} gem sockets, not {gemSocketCount}.";
+                return false;
+            }
+            var parsed = new WeaponGemSocket[gemSocketCount];
+            for (int i = 0; i < parsed.Length; i++)
+                if (gems[i] != null && !gems[i].TryToSocket(catalog, requireGemIdentity, out parsed[i], out error)) return false;
+            return GemSocketSet.TryCreate(kind, parsed, out sockets, out error);
         }
     }
 }

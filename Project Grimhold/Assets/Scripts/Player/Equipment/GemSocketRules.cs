@@ -11,6 +11,24 @@ public static class GemSocketRules
     /// <summary>Gold per NPC-unlocked socket ordinal (index 0 is the first socket); no additional materials.</summary>
     private static readonly int[] NpcUnlockGold = { 100, 250 };
 
+    /// <summary>
+    /// The single loot category to socket piece mapping (Armor is the Chest piece). False for every category that
+    /// cannot hold gem sockets, so callers never infer a piece kind on their own.
+    /// </summary>
+    public static bool TryGetPieceKind(LootCategory category, out GemSocketPieceKind kind)
+    {
+        switch (category)
+        {
+            case LootCategory.Weapon: kind = GemSocketPieceKind.Weapon; return true;
+            case LootCategory.Shield: kind = GemSocketPieceKind.Shield; return true;
+            case LootCategory.Armor: kind = GemSocketPieceKind.Chest; return true;
+            case LootCategory.Helmet: kind = GemSocketPieceKind.Helmet; return true;
+            case LootCategory.Gloves: kind = GemSocketPieceKind.Gloves; return true;
+            case LootCategory.Boots: kind = GemSocketPieceKind.Boots; return true;
+            default: kind = default; return false;
+        }
+    }
+
     public static int MaxSockets(GemSocketPieceKind kind) => kind switch
     {
         GemSocketPieceKind.Weapon => 4,

@@ -12,13 +12,62 @@ public sealed class EquipmentInstance : IEquatable<EquipmentInstance>
     public int ArmorUpgradeLevel { get; }
     public bool HasIdentity => IsValidId(InstanceId);
 
-    public EquipmentInstance(string instanceId, WeaponInstanceModifiers? modifiers = null, int armorUpgradeLevel = 0)
+    /// <summary>
+    /// Gem sockets of a shield or armor piece (TASK-344). A weapon keeps its sockets inside <see cref="Modifiers"/>, so this
+    /// is always empty for weapons; use <see cref="GemSocketCount"/> and <see cref="TryGetGemSocket"/> to read either.
+    /// </summary>
+    public GemSocketSet GemSockets { get; }
+
+    /// <summary>Sockets of the instance, wherever the piece stores them.</summary>
+    public int GemSocketCount => Modifiers.HasValue ? Modifiers.Value.GemSocketCount : GemSockets.Count;
+
+    public EquipmentInstance(string instanceId, WeaponInstanceModifiers? modifiers = null, int armorUpgradeLevel = 0,
+        GemSocketSet gemSockets = default)
     {
         if (armorUpgradeLevel < 0 || armorUpgradeLevel > MaxArmorUpgradeLevel)
             throw new ArgumentOutOfRangeException(nameof(armorUpgradeLevel), armorUpgradeLevel, "Armor upgrade level must be 0..3.");
+        if (gemSockets.Count > 0)
+        {
+            if (modifiers.HasValue || gemSockets.Kind == GemSocketPieceKind.Weapon)
+                throw new ArgumentException("A weapon keeps its gem sockets in its modifiers.", nameof(gemSockets));
+            if (gemSockets.Kind == GemSocketPieceKind.Shield && armorUpgradeLevel != 0)
+                throw new ArgumentException("A shield has no upgrade level.", nameof(gemSockets));
+            if (!gemSockets.TryValidate(out string socketError))
+                throw new ArgumentException(socketError, nameof(gemSockets));
+        }
         InstanceId = instanceId;
         Modifiers = modifiers?.Normalize();
         ArmorUpgradeLevel = armorUpgradeLevel;
+        GemSockets = gemSockets.Count > 0 ? gemSockets : default;
+    }
+
+    /// <summary>Returns one of the existing gem sockets, empty or occupied, whichever way the piece stores them.</summary>
+    public bool TryGetGemSocket(int index, out WeaponGemSocket socket)
+    {
+        if (Modifiers.HasValue) return Modifiers.Value.TryGetGemSocket(index, out socket);
+        return GemSockets.TryGetSocket(index, out socket);
+    }
+
+    /// <summary>
+    /// The Raid carries at most <see cref="WeaponInstanceModifiers.MaxGemSocketCount"/> weapon sockets and no sockets on any
+    /// other piece until TASK-344 T6. Admission rejects with this explicit error instead of silently truncating.
+    /// </summary>
+    public bool TryValidateRaidTransport(out string error)
+    {
+        if (GemSockets.Count > 0)
+        {
+            error = $"The Raid does not carry the {GemSockets.Count} gem sockets of a {GemSockets.Kind} yet.";
+            return false;
+        }
+
+        if (Modifiers.HasValue && Modifiers.Value.GemSocketCount > WeaponInstanceModifiers.MaxGemSocketCount)
+        {
+            error = $"The Raid carries at most {WeaponInstanceModifiers.MaxGemSocketCount} weapon gem sockets, not {Modifiers.Value.GemSocketCount}.";
+            return false;
+        }
+
+        error = null;
+        return true;
     }
 
     public static bool IsArmorPiece(LootDefinition definition) => definition != null &&
@@ -64,7 +113,7 @@ public sealed class EquipmentInstance : IEquatable<EquipmentInstance>
 
     public bool Equals(EquipmentInstance other) => other != null &&
         string.Equals(InstanceId, other.InstanceId, StringComparison.Ordinal) && Nullable.Equals(Modifiers, other.Modifiers) &&
-        ArmorUpgradeLevel == other.ArmorUpgradeLevel;
+        ArmorUpgradeLevel == other.ArmorUpgradeLevel && GemSockets.Equals(other.GemSockets);
     public override bool Equals(object obj) => obj is EquipmentInstance other && Equals(other);
-    public override int GetHashCode() => (InstanceId?.GetHashCode() ?? 0) ^ (Modifiers?.GetHashCode() ?? 0) ^ (ArmorUpgradeLevel * 397);
+    public override int GetHashCode() => (InstanceId?.GetHashCode() ?? 0) ^ (Modifiers?.GetHashCode() ?? 0) ^ (ArmorUpgradeLevel * 397) ^ GemSockets.GetHashCode();
 }

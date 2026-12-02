@@ -347,8 +347,10 @@ public static class LocalProfileSaveCodec
             InventorySchemaVersion = data.schemaVersion >= 10 ? data.inventorySchemaVersion : 1,
             RequiresEquipmentHydration = data.schemaVersion <= 10 || data.requiresEquipmentHydration
         };
-        // Gem instances (backend inventory schema 4) were introduced with local schema 16.
-        int maxInventorySchema = data.schemaVersion >= 16 ? ApplicationStashServiceBootstrapper.MaxInventorySchemaVersion : 3;
+        // Gem instances (backend inventory schema 4) were introduced with local schema 16, gem sockets on every piece
+        // (backend inventory schema 5) with local schema 17.
+        int maxInventorySchema = data.schemaVersion >= 17 ? ApplicationStashServiceBootstrapper.MaxInventorySchemaVersion
+            : data.schemaVersion >= 16 ? ApplicationStashServiceBootstrapper.GemInstanceSchemaVersion : 3;
         if (candidate.InventorySchemaVersion < 1 || candidate.InventorySchemaVersion > maxInventorySchema)
         {
             error = "Invalid backend inventory schema version.";
@@ -363,8 +365,9 @@ public static class LocalProfileSaveCodec
         }
         bool legacySockets = candidate.RequiresEquipmentHydration &&
             candidate.InventorySchemaVersion < ApplicationStashServiceBootstrapper.GemInstanceSchemaVersion;
-        if (!TryReadItems(data.stash, catalog, candidate.Stash, "stash", out error, data.schemaVersion >= 10, legacySockets: legacySockets) ||
-            !TryReadItems(data.loadout, catalog, candidate.Loadout, "loadout", out error, data.schemaVersion >= 10, legacySockets: legacySockets))
+        bool pieceSockets = HasPieceSockets(candidate);
+        if (!TryReadItems(data.stash, catalog, candidate.Stash, "stash", out error, data.schemaVersion >= 10, legacySockets: legacySockets, pieceSockets: pieceSockets) ||
+            !TryReadItems(data.loadout, catalog, candidate.Loadout, "loadout", out error, data.schemaVersion >= 10, legacySockets: legacySockets, pieceSockets: pieceSockets))
         {
             return false;
         }
@@ -494,7 +497,7 @@ public static class LocalProfileSaveCodec
         {
             if (!data.preparedEquipment.Value.TryToLoadout(catalog,
                 candidate.InventorySchemaVersion >= 3 && !candidate.RequiresEquipmentHydration && !hasPendingExtractionData,
-                out var prepared, out error, HasGemIdentity(candidate) && !hasPendingExtractionData, legacySockets)) return false;
+                out var prepared, out error, HasGemIdentity(candidate) && !hasPendingExtractionData, legacySockets, pieceSockets)) return false;
             candidate.PreparedEquipment = prepared;
         }
         if (data.schemaVersion < 3)
@@ -534,7 +537,7 @@ public static class LocalProfileSaveCodec
                 return false;
             }
 
-            if (!TryReadItems(data.pendingReservation.items, catalog, out List<StashItem> reservationItems, "reservation", out error, data.schemaVersion >= 10, legacySockets: legacySockets))
+            if (!TryReadItems(data.pendingReservation.items, catalog, out List<StashItem> reservationItems, "reservation", out error, data.schemaVersion >= 10, legacySockets: legacySockets, pieceSockets: pieceSockets))
             {
                 return false;
             }
@@ -550,7 +553,7 @@ public static class LocalProfileSaveCodec
             if (data.schemaVersion >= 11 && data.pendingReservation.preparedEquipment.HasValue &&
                 !data.pendingReservation.preparedEquipment.Value.TryToLoadout(catalog,
                     candidate.InventorySchemaVersion >= 3 && !candidate.RequiresEquipmentHydration, out reservedEquipment, out error,
-                    HasGemIdentity(candidate), legacySockets)) return false;
+                    HasGemIdentity(candidate), legacySockets, pieceSockets)) return false;
             if (data.schemaVersion < 3)
             {
                 TryMigrateLegacyEquipmentOwnership(reservationItems, reservedEquipment);
@@ -1145,7 +1148,7 @@ public static class LocalProfileSaveCodec
         return result;
     }
 
-    private static bool TryReadItems(ItemData[] data, LootDefinitionCatalog catalog, List<StashItem> destination, string label, out string error, bool physical = false, bool aggregate = false, bool legacySockets = false)
+    private static bool TryReadItems(ItemData[] data, LootDefinitionCatalog catalog, List<StashItem> destination, string label, out string error, bool physical = false, bool aggregate = false, bool legacySockets = false, bool pieceSockets = false)
     {
         error = null;
         if (data == null)
@@ -1196,7 +1199,7 @@ public static class LocalProfileSaveCodec
                 }
                 else if (knownDefinition)
                 {
-                    if (item.amount != 1 || !item.instance.TryToInstance(definition, false, out instance, out error, legacySockets ? null : catalog))
+                    if (item.amount != 1 || !item.instance.TryToInstance(definition, false, out instance, out error, legacySockets ? null : catalog, pieceSockets: pieceSockets))
                         return false;
                 }
                 else
@@ -1210,7 +1213,7 @@ public static class LocalProfileSaveCodec
                         return false;
                     }
                     if (!EquipmentInstanceData.TryToTransportInstance(item.instance.instanceId, item.instance.modifiers,
-                        out instance, out error)) return false;
+                        out instance, out error, pieceSockets)) return false;
                 }
             }
             destination.Add(new StashItem(lootId, item.amount, aggregate ? -1 : slot, instance, item.expeditionId ?? string.Empty, item.origin ?? string.Empty, gemInstance));
@@ -1234,6 +1237,10 @@ public static class LocalProfileSaveCodec
             (data.pendingReservation != null && (Any(data.pendingReservation.items, catalog) || Prepared(data.pendingReservation.preparedEquipment, catalog))) ||
             (data.pendingExtractionCommit != null && (Any(data.pendingExtractionCommit.items, catalog) || Prepared(data.pendingExtractionCommit.preparedEquipment, catalog)));
     }
+
+    /// <summary>Backend inventory schema 5 caches may hold gem sockets on every equipment piece (TASK-344).</summary>
+    private static bool HasPieceSockets(LocalProfileSnapshot snapshot) =>
+        snapshot.InventorySchemaVersion >= ApplicationStashServiceBootstrapper.GemSocketsSchemaVersion;
 
     /// <summary>Backend inventory schema 4 caches hold every gem as an identified unit; older ones keep gem stacks.</summary>
     private static bool HasGemIdentity(LocalProfileSnapshot snapshot) =>
@@ -1276,10 +1283,10 @@ public static class LocalProfileSaveCodec
         items.Sort((a, b) => a.Slot.CompareTo(b.Slot));
     }
 
-    private static bool TryReadItems(ItemData[] data, LootDefinitionCatalog catalog, out List<StashItem> items, string label, out string error, bool physical = false, bool aggregate = false, bool legacySockets = false)
+    private static bool TryReadItems(ItemData[] data, LootDefinitionCatalog catalog, out List<StashItem> items, string label, out string error, bool physical = false, bool aggregate = false, bool legacySockets = false, bool pieceSockets = false)
     {
         items = new List<StashItem>();
-        return TryReadItems(data, catalog, items, label, out error, physical, aggregate, legacySockets);
+        return TryReadItems(data, catalog, items, label, out error, physical, aggregate, legacySockets, pieceSockets);
     }
 
     private static DailyRotationData ToDailyRotation(DailyMissionRotationState state)

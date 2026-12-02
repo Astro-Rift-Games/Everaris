@@ -24,13 +24,13 @@ public sealed class InventoryProtocolSlotTests
     }
 
     [Test]
-    public void EveryBackendRequestFactory_AddsProtocolFourHeader_BeforeHydration()
+    public void EveryBackendRequestFactory_AddsProtocolFiveHeader_BeforeHydration()
     {
         using var get = InventoryProtocol.Get("http://localhost/inventory");
         using var post = InventoryProtocol.Create("http://localhost/inventory", "POST");
         using var delete = InventoryProtocol.Delete("http://localhost/inventory");
         foreach (var request in new[] { get, post, delete })
-            Assert.That(request.GetRequestHeader("X-Grimhold-Inventory-Protocol"), Is.EqualTo("4"));
+            Assert.That(request.GetRequestHeader("X-Grimhold-Inventory-Protocol"), Is.EqualTo("5"));
     }
 
     [Test]

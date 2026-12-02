@@ -71,6 +71,8 @@ public static class AuthoritativeRaidAdmissionTicketCodec
             prepared.Definitions.Set(slot, equipment.Get(slot).Value);
             var instance = equipment.GetInstance(slot);
             if (instance == null) continue;
+            // The ticket carries weapon modifiers only: refuse to build one that would drop piece sockets (TASK-344 T6 extends it).
+            if (!instance.TryValidateRaidTransport(out string transportError)) throw new InvalidOperationException(transportError);
             prepared.Units ??= new System.Collections.Generic.Dictionary<EquipmentSlot, WeaponInstanceModifiersData>();
             prepared.Units[slot] = instance.Modifiers.HasValue ? WeaponInstanceModifiersData.FromModifiers(instance.Modifiers.Value) : null;
         }

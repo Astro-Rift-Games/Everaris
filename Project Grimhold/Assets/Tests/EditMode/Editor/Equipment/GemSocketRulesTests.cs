@@ -30,6 +30,25 @@ namespace Tests.EditMode.Equipment
             Assert.That(GemSocketRules.NpcUnlockableSocketCount(kind), Is.LessThanOrEqualTo(GemSocketRules.MaxSockets(kind)));
         }
 
+        [TestCase(LootCategory.Weapon, GemSocketPieceKind.Weapon)]
+        [TestCase(LootCategory.Shield, GemSocketPieceKind.Shield)]
+        [TestCase(LootCategory.Armor, GemSocketPieceKind.Chest)]
+        [TestCase(LootCategory.Helmet, GemSocketPieceKind.Helmet)]
+        [TestCase(LootCategory.Gloves, GemSocketPieceKind.Gloves)]
+        [TestCase(LootCategory.Boots, GemSocketPieceKind.Boots)]
+        public void TryGetPieceKind_MapsEveryEquipmentCategory(LootCategory category, GemSocketPieceKind expected)
+        {
+            Assert.That(GemSocketRules.TryGetPieceKind(category, out GemSocketPieceKind kind), Is.True);
+            Assert.That(kind, Is.EqualTo(expected));
+        }
+
+        [TestCase(LootCategory.Resource)]
+        [TestCase(LootCategory.Consumable)]
+        public void TryGetPieceKind_NonEquipmentCategory_IsRejected(LootCategory category)
+        {
+            Assert.That(GemSocketRules.TryGetPieceKind(category, out _), Is.False);
+        }
+
         [Test]
         public void MaxSockets_UndefinedKind_Throws()
         {
