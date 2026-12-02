@@ -2804,6 +2804,24 @@ public sealed class LocalProfileStore : IMissionClaimService
         }
     }
 
+    /// <summary>
+    /// Retires the exact uncreditable pending extraction in one write; it is not a credit. Ordinary
+    /// reconciliation then replaces the optimistic local loot, equipment and progression with the backend's.
+    /// </summary>
+    public StashOperationResult TryRetireExtractionCommit(ExtractionReceipt receipt)
+    {
+        lock (_sync)
+        {
+            LocalProfileSnapshot current = _repository.Snapshot;
+            if (!IsAvailable || current == null) return StashOperationResult.PersistenceFailed;
+            if (current.PendingExtractionCommit == null || !current.PendingExtractionCommit.Receipt.Equals(receipt))
+                return StashOperationResult.InvalidInventory;
+            LocalProfileSnapshot next = current.Clone();
+            next.PendingExtractionCommit = null;
+            return Commit(next);
+        }
+    }
+
     public StashOperationResult ClearPendingExtractionCommit()
     {
         lock (_sync)

@@ -101,6 +101,22 @@ is reported and retains the pending payload and current snapshot for idempotent 
 reconciliation continues to preserve pending extraction ownership. Unity never fabricates instance IDs
 or relaxes reservation validation to acknowledge extraction.
 
+Retry rule: the login replay (`ApplicationStashServiceBootstrapper.RetryPendingExtractionAsync`) retires
+the matching pending extraction only when the backend answers `422 NO_AUTHORITATIVE_RESULT`. Since the
+Host publishes the authoritative result before dispatching the client commit RPC, and unconsumed results
+never expire, that answer cannot be cured by waiting. `LocalProfileStore.TryRetireExtractionCommit(receipt)`
+clears only the record whose receipt equals the replayed one, in **one write**; a receipt mismatch (the
+record was replaced meanwhile) or a write failure retires nothing and skips reconciliation. After the
+save succeeds, one warning is logged and ordinary authoritative reconciliation runs, so the backend
+replaces the optimistic local loot, equipment and progression: the loot of that raid is treated as lost.
+Retirement is not a credit and is never reported as saved. The pending extraction stores no
+`ReservationId` (no persisted-format change); the reservation is already confirmed locally at login, and
+the next login's orphan recovery owns backend reservation cleanup. Every other failure (transport,
+`TIMEOUT`, `REVISION_CONFLICT`, `RESULT_CONFLICT`, `RESULT_ALREADY_CONSUMED`, any other code) and a
+successful commit whose hydration fails retain the record unchanged; a successful commit still completes
+through `TryCompleteExtractionCommit`. The live extraction path is unchanged: it keeps deferring to the
+login retry, and `NO_AUTHORITATIVE_RESULT` stays classified as retryable.
+
 Known limitations (follow-up, not yet handled):
 
 - **Superseded pending extraction.** Acknowledgement requires the backend's
@@ -108,7 +124,9 @@ Known limitations (follow-up, not yet handled):
   *later* extraction for the profile (for example from another device), the receipts never match:
   the pending payload is retained and logged on every login and keeps blocking new loadout
   reservations. This fails safe (no ownership is lost or invented) but there is no automatic
-  recovery; a future rule must decide when a newer backend receipt proves the pending one applied.
+  recovery, except the `NO_AUTHORITATIVE_RESULT` retirement described above (a replay answered with
+  any other code retains the record); a future rule must decide when a newer backend receipt proves
+  the pending one applied.
 - **Misleading live-path error.** When the pending extraction was already acknowledged (for example
   by the login retry), `PlayerExtractionLootSaver` still logs "authoritative hydration failed" after
   `CompleteExtractionAsync` returns false, although no state changed.
