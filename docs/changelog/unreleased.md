@@ -4,11 +4,11 @@
 
 Release: Unreleased
 
-501 original commits; 501 canonical entries.
+502 original commits; 502 canonical entries.
 
 ## Canonical classification
 
-192 features; 145 bug fixes; 4 refactoring; 1 architecture & infrastructure; 84 documentation; 28 tests; 19 maintenance; 28 other changes
+192 features; 146 bug fixes; 4 refactoring; 1 architecture & infrastructure; 84 documentation; 28 tests; 19 maintenance; 28 other changes
 
 | System | Features | Fixes | Refactors / perf | Infrastructure | Secondary | Reverts / other |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: |
@@ -22,7 +22,7 @@ Release: Unreleased
 | Input | 3 | 1 | 0 | 0 | 2 | 1 |
 | Inventory & Loot | 99 | 74 | 4 | 1 | 32 | 5 |
 | Movement | 12 | 7 | 0 | 0 | 5 | 1 |
-| Networking & Sessions | 59 | 55 | 0 | 0 | 22 | 2 |
+| Networking & Sessions | 59 | 56 | 0 | 0 | 22 | 2 |
 | Persistence & Backend | 64 | 68 | 2 | 1 | 26 | 4 |
 | Tests | 171 | 135 | 4 | 1 | 47 | 4 |
 | UI | 50 | 35 | 2 | 0 | 20 | 6 |
@@ -30,6 +30,57 @@ Release: Unreleased
 | World & Visibility | 63 | 25 | 1 | 0 | 11 | 14 |
 
 ## Original commit records
+
+### 61cf62656e0b492ba5bc8a7dfd16a10616070c9a
+
+[61cf62656e0b492ba5bc8a7dfd16a10616070c9a](https://github.com/Astro-Rift-Games/ProjectGrimhold/commit/61cf62656e0b492ba5bc8a7dfd16a10616070c9a)
+
+Date: 2026-12-02T02:49:17-03:00 · Classification: Bug Fixes (explicit) · Systems: Networking & Sessions
+
+Flags: primary or unclassified
+
+#### Original subject
+
+```text
+fix(networking): keep import workers from wiping Fusion MPPM state
+```
+
+#### Original body
+
+```text
+Multiplayer Play Mode virtual players failed every login with
+"Failed to load NetworkProjectConfigAsset". Asset import workers run
+[InitializeOnLoad], share the main project path, and so treated
+themselves as the main Fusion MPPM instance with an empty SessionState.
+Each new worker deleted Temp/FusionMppm, the folder virtual players read
+Fusion custom dependency hashes from. Without them the read-only virtual
+player saw NetworkProjectConfig.fusion as out of date and could not load
+it.
+
+FusionMppm's static constructor now returns early in import worker
+processes, leaving MPPM disabled there. This patches vendored Photon
+Fusion 2.1.1 and must be reapplied after a Fusion upgrade. After a main
+Editor restart the hashes still need one resend (Rebuild Prefab Table
+plus a SimulationBehaviour script reimport) before starting a virtual
+player.
+```
+
+#### Changed paths
+
+```text
+Project Grimhold/Assets/Photon/Fusion/Runtime/Fusion.Unity.cs
+```
+
+#### Classification evidence
+
+- type → Bug Fixes: fix
+- path → Networking &amp; Sessions: Project Grimhold/Assets/Photon/Fusion/Runtime/Fusion.Unity.cs
+- scope → Networking &amp; Sessions: networking
+- message-term → Networking &amp; Sessions: networking
+
+#### Diagnostics
+
+- No classification ambiguity detected.
 
 ### 28b7d99e1089eb7d5a1039940dff79e701609d5e
 
