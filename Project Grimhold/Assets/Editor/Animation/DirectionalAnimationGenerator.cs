@@ -266,8 +266,11 @@ public static class DirectionalAnimationGenerator
 
     // A two-handed weapon passes its definition: its second-hand presentation selects whether its handle
     // geometry places the second hand or the hand keeps its authored motion. The south source defaults to
-    // <weaponName>_Attack.anim; a source authored under another name is passed explicitly.
-    public static void GenerateAssets(string weaponName, WeaponDefinition weapon = null, string sourceName = null)
+    // <weaponName>_Attack.anim; a source authored under another name is passed explicitly. The clips go under
+    // <outputRoot>/<weaponName>; a canonical slash configures the definition's own sets and VFX, so a caller
+    // generating elsewhere than the project's output passes the definition that owns them.
+    public static void GenerateAssets(string weaponName, WeaponDefinition weapon = null, string sourceName = null,
+        string outputRoot = OutputRoot)
     {
         ValidateWeaponName(weaponName);
         sourceName ??= weaponName;
@@ -282,17 +285,17 @@ public static class DirectionalAnimationGenerator
                 RequireClip($"Assets/Animations/Player/Idle/LeftHand/LeftHand_Idle_{direction}.anim");
         }
 
-        if (!AssetDatabase.IsValidFolder($"{OutputRoot}/{weaponName}"))
-            AssetDatabase.CreateFolder(OutputRoot, weaponName);
+        if (!AssetDatabase.IsValidFolder($"{outputRoot}/{weaponName}"))
+            AssetDatabase.CreateFolder(outputRoot, weaponName);
         foreach (string direction in Directions)
         {
             Bake(original, direction,
-                $"{OutputRoot}/{weaponName}/{weaponName}_Attack_{direction}.anim",
+                $"{outputRoot}/{weaponName}/{weaponName}_Attack_{direction}.anim",
                 weaponName, weapon);
         }
-        if (IsCanonicalSlash(weaponName)) ConfigureCanonicalSlash(weaponName, original);
+        if (IsCanonicalSlash(weaponName)) ConfigureCanonicalSlash(weapon ?? RequireCanonicalWeapon(weaponName), original);
         OffHandAnimationGenerator.GenerateAffectedBy(
-            Directions.Select(direction => $"{OutputRoot}/{weaponName}/{weaponName}_Attack_{direction}.anim"));
+            Directions.Select(direction => $"{outputRoot}/{weaponName}/{weaponName}_Attack_{direction}.anim"));
     }
 
     public static void Bake(AnimationClip original, string direction, string path, string weaponName,
@@ -392,6 +395,9 @@ public static class DirectionalAnimationGenerator
         try
         {
             AnimationClip destination = AssetDatabase.LoadAssetAtPath<AnimationClip>(path);
+            // Animation events are authored by hand on the clip (audio cues); the bake rebuilds only its curves.
+            // A clip that already exists keeps its own events; a new one takes the source's.
+            AnimationEvent[] keptEvents = destination != null ? AnimationUtility.GetAnimationEvents(destination) : null;
             if (destination == null)
             {
                 AssetDatabase.CreateAsset(new AnimationClip(), path);
@@ -426,6 +432,7 @@ public static class DirectionalAnimationGenerator
                 AnimationUtility.SetObjectReferenceCurve(destination, binding, null);
                 AnimationUtility.SetObjectReferenceCurve(destination, binding, curve);
             }
+            if (keptEvents != null) AnimationUtility.SetAnimationEvents(destination, keptEvents);
             destination.name = generated.name;
             EditorUtility.SetDirty(destination);
             AssetDatabase.SaveAssetIfDirty(destination);
@@ -592,9 +599,11 @@ public static class DirectionalAnimationGenerator
         finally { UnityEngine.Object.DestroyImmediate(rig); }
     }
 
-    private static void ConfigureCanonicalSlash(string weaponName, AnimationClip original)
+    private static WeaponDefinition RequireCanonicalWeapon(string weaponName) =>
+        RequireWeapon($"Assets/Scriptable Objects/Loot/Definitions/{weaponName}WeaponDefinition.asset");
+
+    private static void ConfigureCanonicalSlash(WeaponDefinition weapon, AnimationClip original)
     {
-        var weapon = RequireWeapon($"Assets/Scriptable Objects/Loot/Definitions/{weaponName}WeaponDefinition.asset");
         using (var set = new SerializedObject(weapon.Presentation.AttackAnimationSet))
         {
             set.FindProperty("_canonicalSlash").boolValue = true;

@@ -288,8 +288,6 @@ public sealed class DirectionalAnimationGeneratorTests
     private const string Root = "Assets/Animations/Weapons/Directional/ArmingSword/ArmingSword_Attack_";
     private const string RapierRoot = "Assets/Animations/Weapons/Directional/Rapier/Rapier_Attack_";
     private const string RondelRoot = "Assets/Animations/Weapons/Directional/RondelDagger/RondelDagger_Attack_";
-    private const string WandRoot = "Assets/Animations/Weapons/Directional/MagicWand/MagicWand_Attack_";
-    private const string SpellbookRoot = "Assets/Animations/Weapons/Directional/Spellbook/Spellbook_Attack_";
     private const string SpellbookDefinitionPath = "Assets/Scriptable Objects/Loot/Definitions/SpellbookWeaponDefinition.asset";
     private const string MagicSwordRoot = "Assets/Animations/Weapons/Directional/MagicSword/MagicSword_Attack_";
     private const string SecondHand = "LeftHandPivot/LeftHand";
@@ -326,19 +324,22 @@ public sealed class DirectionalAnimationGeneratorTests
     [TestCase("LightCrossbow")]
     public void TwoHandedOutputs_BakeFromSouthAndRemainStableOnRepeat(string weapon)
     {
+        // Generating into a sandbox keeps the committed clips, and the events authored on them, untouched.
+        string root = GeneratedAnimationTestSandbox.Create();
+        try { AssertTwoHandedOutputsBakeFromSouthAndRemainStable(weapon, root); }
+        finally { GeneratedAnimationTestSandbox.Delete(root); }
+    }
+
+    private static void AssertTwoHandedOutputsBakeFromSouthAndRemainStable(string weapon, string root)
+    {
         AnimationClip source = TwoHandedSource(weapon);
         Assert.That(source, Is.Not.Null);
         string[] directions = { "N", "NE", "NW", "S", "SE", "SW" };
-        if (weapon == "LongSword") DirectionalAnimationGenerator.GenerateLongSwordAssets();
-        else if (weapon == "Zweihander") DirectionalAnimationGenerator.GenerateZweihanderAssets();
-        else if (weapon == "GreatHammer") DirectionalAnimationGenerator.GenerateGreatHammerAssets();
-        else if (weapon == "MagicStaff") DirectionalAnimationGenerator.GenerateMagicStaffAssets();
-        else if (weapon == "LongBow") DirectionalAnimationGenerator.GenerateLongBowAssets();
-        else if (weapon == "LightCrossbow") DirectionalAnimationGenerator.GenerateLightCrossbowAssets();
-        else DirectionalAnimationGenerator.GenerateCompoundBowAssets();
+        // The menu entries run this same GenerateAssets call, with this definition and source name.
+        DirectionalAnimationGenerator.GenerateAssets(weapon, TwoHandedDefinition(weapon), TwoHandedSourceName(weapon), root);
         foreach (string direction in directions)
         {
-            string path = TwoHandedOutput(weapon, direction);
+            string path = $"{root}/{weapon}/{weapon}_Attack_{direction}.anim";
             string guid = AssetDatabase.AssetPathToGUID(path);
             Assert.That(guid, Is.Not.Empty, direction);
             AnimationClip expected = DirectionalAnimationGenerator.CreateClip(source, direction, weapon, TwoHandedDefinition(weapon));
@@ -1208,14 +1209,21 @@ public sealed class DirectionalAnimationGeneratorTests
     [Test]
     public void MagicWandOutputs_BakeFromSouthAndRemainStableOnRepeat()
     {
+        string root = GeneratedAnimationTestSandbox.Create();
+        try { AssertMagicWandOutputsBakeFromSouthAndRemainStable(root); }
+        finally { GeneratedAnimationTestSandbox.Delete(root); }
+    }
+
+    private static void AssertMagicWandOutputsBakeFromSouthAndRemainStable(string root)
+    {
         AnimationClip source = AssetDatabase.LoadAssetAtPath<AnimationClip>("Assets/Animations/Weapons/MagicWand_Attack.anim");
         Assert.That(source, Is.Not.Null);
         string[] directions = { "N", "NE", "NW", "S", "SE", "SW" };
         // The production menu and this check share the same Bake path. Re-running must retain asset identities.
-        DirectionalAnimationGenerator.GenerateMagicWandAssets();
+        DirectionalAnimationGenerator.GenerateAssets("MagicWand", outputRoot: root);
         foreach (string direction in directions)
         {
-            string path = WandRoot + direction + ".anim";
+            string path = $"{root}/MagicWand/MagicWand_Attack_{direction}.anim";
             string guid = AssetDatabase.AssetPathToGUID(path);
             Assert.That(guid, Is.Not.Empty, direction);
             AnimationClip expected = DirectionalAnimationGenerator.CreateClip(source, direction, "MagicWand");
@@ -1244,6 +1252,13 @@ public sealed class DirectionalAnimationGeneratorTests
     [Test]
     public void SpellbookOutputs_BakeFromSouthKeepAuthoredLeftHandAndRemainStableOnRepeat()
     {
+        string root = GeneratedAnimationTestSandbox.Create();
+        try { AssertSpellbookOutputsBakeFromSouthKeepAuthoredLeftHandAndRemainStable(root); }
+        finally { GeneratedAnimationTestSandbox.Delete(root); }
+    }
+
+    private static void AssertSpellbookOutputsBakeFromSouthKeepAuthoredLeftHandAndRemainStable(string root)
+    {
         AnimationClip source = AssetDatabase.LoadAssetAtPath<AnimationClip>("Assets/Animations/Weapons/Spellbook_Attack.anim");
         Assert.That(source, Is.Not.Null);
         Assert.That(AnimationUtility.GetCurveBindings(source).Any(b => b.path.StartsWith("LeftHandPivot", StringComparison.Ordinal)),
@@ -1254,10 +1269,10 @@ public sealed class DirectionalAnimationGeneratorTests
         Assert.That(weapon.Presentation.SecondHand, Is.EqualTo(SecondHandPresentation.FollowsAuthoredMotion));
         Assert.That(weapon.Presentation.Rig, Is.EqualTo(WeaponRig.HandHeld));
         string[] directions = { "N", "NE", "NW", "S", "SE", "SW" };
-        DirectionalAnimationGenerator.GenerateSpellbookAssets();
+        DirectionalAnimationGenerator.GenerateAssets("Spellbook", weapon, outputRoot: root);
         foreach (string direction in directions)
         {
-            string path = SpellbookRoot + direction + ".anim";
+            string path = $"{root}/Spellbook/Spellbook_Attack_{direction}.anim";
             string guid = AssetDatabase.AssetPathToGUID(path);
             Assert.That(guid, Is.Not.Empty, direction);
             AnimationClip expected = DirectionalAnimationGenerator.CreateClip(source, direction, "Spellbook", weapon);
@@ -1287,13 +1302,22 @@ public sealed class DirectionalAnimationGeneratorTests
     [Test]
     public void MagicSwordOutputs_BakeFromSouthAndRemainStableOnRepeat()
     {
+        string root = GeneratedAnimationTestSandbox.Create();
+        try { AssertMagicSwordOutputsBakeFromSouthAndRemainStable(root); }
+        finally { GeneratedAnimationTestSandbox.Delete(root); }
+    }
+
+    private static void AssertMagicSwordOutputsBakeFromSouthAndRemainStable(string root)
+    {
         AnimationClip source = AssetDatabase.LoadAssetAtPath<AnimationClip>("Assets/Animations/Weapons/MagicSword_Attack.anim");
         Assert.That(source, Is.Not.Null);
         string[] directions = { "N", "NE", "NW", "S", "SE", "SW" };
-        DirectionalAnimationGenerator.GenerateMagicSwordAssets();
+        // A canonical slash also rewrites its definition's set and VFX: the sandbox copy takes those writes.
+        WeaponDefinition weapon = GeneratedAnimationTestSandbox.CopyWeapon("MagicSword", root);
+        DirectionalAnimationGenerator.GenerateAssets("MagicSword", weapon, outputRoot: root);
         foreach (string direction in directions)
         {
-            string path = MagicSwordRoot + direction + ".anim";
+            string path = $"{root}/MagicSword/MagicSword_Attack_{direction}.anim";
             string guid = AssetDatabase.AssetPathToGUID(path);
             Assert.That(guid, Is.Not.Empty, direction);
             AnimationClip expected = DirectionalAnimationGenerator.CreateClip(source, direction, "MagicSword");
@@ -1827,8 +1851,11 @@ public sealed class DirectionalAnimationGeneratorTests
             weapon == "LightCrossbow" ? LightCrossbowDefinitionPath : CompoundBowDefinitionPath);
 
     // Compound Bow's and Light Crossbow's south sources are authored under the name of their own art.
+    private static string TwoHandedSourceName(string weapon) =>
+        weapon == "CompoundBow" ? "RecurveBow" : weapon == "LightCrossbow" ? "Crossbow" : weapon;
+
     private static AnimationClip TwoHandedSource(string weapon) => AssetDatabase.LoadAssetAtPath<AnimationClip>(
-        $"Assets/Animations/Weapons/{(weapon == "CompoundBow" ? "RecurveBow" : weapon == "LightCrossbow" ? "Crossbow" : weapon)}_Attack.anim");
+        $"Assets/Animations/Weapons/{TwoHandedSourceName(weapon)}_Attack.anim");
 
     private static string TwoHandedOutput(string weapon, string direction) =>
         $"Assets/Animations/Weapons/Directional/{weapon}/{weapon}_Attack_{direction}.anim";

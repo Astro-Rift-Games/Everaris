@@ -8,29 +8,46 @@ namespace Tests.EditMode.AttackAnimationValidator
 {
     public sealed class CanonicalSlashGeneratorTests
     {
+        // Regeneration rewrites the canonical clips, their Main and Off Hand sets and the slash VFX, so it runs on
+        // sandbox copies of each weapon: the committed assets, and the audio events authored on them, stay as they are.
         [Test]
         public void CanonicalRegeneration_PreservesGuidsAndSecondRunBytes()
         {
-            void Generate()
+            string root = GeneratedAnimationTestSandbox.Create();
+            try
             {
-                DirectionalAnimationGenerator.GenerateAssets("ArmingSword");
-                DirectionalAnimationGenerator.GenerateAssets("MagicSword");
+                var weapons = new[] { "ArmingSword", "MagicSword" }
+                    .ToDictionary(name => name, name => GeneratedAnimationTestSandbox.CopyWeapon(name, root));
+                void Generate()
+                {
+                    foreach (var pair in weapons)
+                        DirectionalAnimationGenerator.GenerateAssets(pair.Key, pair.Value, outputRoot: root);
+                }
+                Generate();
+                var paths = weapons.SelectMany(pair => SandboxArtifacts(pair.Key, pair.Value, root)).ToArray();
+                Assert.That(paths, Has.Length.EqualTo(2 * (6 + 6 + 2 + 1)), "Six Main Hand and six Off Hand clips, both sets and the VFX per weapon.");
+                Assert.That(paths, Is.All.StartWith(root + "/"));
+                var bytes = paths.Select(System.IO.File.ReadAllBytes).ToArray();
+                var guids = paths.Select(AssetDatabase.AssetPathToGUID).ToArray();
+                Generate();
+                for (int i = 0; i < paths.Length; i++)
+                {
+                    Assert.That(AssetDatabase.AssetPathToGUID(paths[i]), Is.EqualTo(guids[i]), paths[i]);
+                    Assert.That(System.IO.File.ReadAllBytes(paths[i]), Is.EqualTo(bytes[i]), paths[i]);
+                }
             }
-            Generate();
-            var paths = new[] { "ArmingSword", "MagicSword" }.SelectMany(name =>
-                System.IO.Directory.GetFiles("Assets/Animations/Weapons/Directional/" + name, "*.anim"))
-                .Concat(new[] { "Sword1H", "MagicSword", "Sword1H_OffHand", "MagicSword_OffHand" }
-                    .Select(name => "Assets/Scriptable Objects/Loot/AttackAnimationSets/" + name + ".asset"))
-                .Concat(new[] { "ArmingSword", "MagicSword" }.Select(name =>
-                    "Assets/Scriptable Objects/Loot/Definitions/" + name + "SlashAttackVfx.asset")).ToArray();
-            var bytes = paths.Select(System.IO.File.ReadAllBytes).ToArray();
-            var guids = paths.Select(AssetDatabase.AssetPathToGUID).ToArray();
-            Generate();
-            for (int i = 0; i < paths.Length; i++)
-            {
-                Assert.That(AssetDatabase.AssetPathToGUID(paths[i]), Is.EqualTo(guids[i]), paths[i]);
-                Assert.That(System.IO.File.ReadAllBytes(paths[i]), Is.EqualTo(bytes[i]), paths[i]);
-            }
+            finally { GeneratedAnimationTestSandbox.Delete(root); }
+        }
+
+        private static string[] SandboxArtifacts(string name, WeaponDefinition weapon, string root)
+        {
+            var presentation = weapon.Presentation;
+            Assert.That(presentation.OffHandAttackAnimationSet, Is.Not.Null, name);
+            return Enumerable.Range(0, 6).Select(direction => presentation.GetAttackClip(direction))
+                .Concat(Enumerable.Range(0, 6).Select(direction => presentation.GetOffHandAttackClip(direction)))
+                .Cast<Object>()
+                .Concat(new Object[] { presentation.AttackAnimationSet, presentation.OffHandAttackAnimationSet, presentation.AttackVfx })
+                .Select(AssetDatabase.GetAssetPath).ToArray();
         }
 
         [TestCase("ArmingSword", .6f, .265f, .15f, .45f, .6f)]
