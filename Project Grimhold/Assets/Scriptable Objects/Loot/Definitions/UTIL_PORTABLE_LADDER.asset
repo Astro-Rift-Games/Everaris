@@ -35,8 +35,8 @@ MonoBehaviour:
   _utilityCooldownSeconds: 0
   _isTrainingWeapon: 0
   _extractionValuePerUnit: 35
-  _sellValuePerUnit: 20
-  _buyValuePerUnit: 50
+  _sellValuePerUnit: 0
+  _buyValuePerUnit: 0
   _defaultPickupQuantity: 1
   _consumableDefinition: {fileID: 0}
   _weaponDefinition: {fileID: 0}

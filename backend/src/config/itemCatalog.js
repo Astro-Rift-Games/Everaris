@@ -9,11 +9,18 @@
 const { EQUIPMENT_TEMPLATES, GEM_CATALOG, BUY_CATALOG, SELL_CATALOG } = require('./shopCatalog');
 const { normalizeLootId } = require('../services/InventoryLootIdNormalizer');
 
+// Traversal utility items introduced by US-94 / TASK-356 (pricing/merchant offers deferred to Docs 14 & 22).
+const NON_MERCHANT_UTILITY_IDS = Object.freeze([
+  'UTIL_PORTABLE_LADDER',
+  'UTIL_ROPE'
+]);
+
 const KNOWN_LOOT_IDS = Object.freeze(new Set([
   ...Object.keys(EQUIPMENT_TEMPLATES),
   ...Object.keys(GEM_CATALOG),
   ...Object.keys(BUY_CATALOG),
-  ...Object.keys(SELL_CATALOG)
+  ...Object.keys(SELL_CATALOG),
+  ...NON_MERCHANT_UTILITY_IDS
 ]));
 
 /**
