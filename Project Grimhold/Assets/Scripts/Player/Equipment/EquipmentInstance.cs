@@ -70,8 +70,10 @@ public sealed class EquipmentInstance : IEquatable<EquipmentInstance>
     }
 
     /// <summary>
-    /// The Raid carries at most <see cref="WeaponInstanceModifiers.MaxGemSocketCount"/> weapon sockets and no sockets on any
-    /// other piece until TASK-344 T6. Admission rejects with this explicit error instead of silently truncating.
+    /// Admission gate: what today's Raid storage can represent. The one-word carrier holds at most
+    /// <see cref="WeaponInstanceModifiersNetworkData.MaxCarriedSockets"/> weapon sockets and no sockets on any other piece, even
+    /// though <see cref="EquipmentUnitNetworkData"/> can encode more; the networked storage widens to the record in TASK-344 T6a-2
+    /// and T6a-3, and T6a-4 lifts these rejections. Admission rejects with this explicit error instead of silently truncating.
     /// </summary>
     public bool TryValidateRaidTransport(out string error)
     {
@@ -81,9 +83,9 @@ public sealed class EquipmentInstance : IEquatable<EquipmentInstance>
             return false;
         }
 
-        if (Modifiers.HasValue && Modifiers.Value.GemSocketCount > WeaponInstanceModifiers.MaxGemSocketCount)
+        if (Modifiers.HasValue && Modifiers.Value.GemSocketCount > WeaponInstanceModifiersNetworkData.MaxCarriedSockets)
         {
-            error = $"The Raid carries at most {WeaponInstanceModifiers.MaxGemSocketCount} weapon gem sockets, not {Modifiers.Value.GemSocketCount}.";
+            error = $"The Raid carries at most {WeaponInstanceModifiersNetworkData.MaxCarriedSockets} weapon gem sockets, not {Modifiers.Value.GemSocketCount}.";
             return false;
         }
 

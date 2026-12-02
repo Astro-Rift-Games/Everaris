@@ -6,8 +6,9 @@ using UnityEngine;
 public struct WeaponInstanceModifiers
 {
     /// <summary>
-    /// Sockets the weapon generation rules and the Raid transport carry today (two). A weapon can hold up to
-    /// <see cref="PersistedMaxGemSocketCount"/> in Town data; the Raid word lifts to it in TASK-344 T6. The six-argument
+    /// Sockets the weapon generation rules and the one-word Raid carrier hold today (two). A weapon can hold up to
+    /// <see cref="PersistedMaxGemSocketCount"/> in Town data, and <see cref="EquipmentUnitNetworkData"/> encodes them all; the
+    /// networked storage lifts to it in TASK-344 T6a-2 and T6a-3. The six-argument
     /// <see cref="TryCreate(WeaponScalingModifier, WeaponScalingModifier, CharacterAttribute, int, WeaponGemSocket, WeaponGemSocket, out WeaponInstanceModifiers, out string)"/>
     /// can only express two sockets and keeps this cap.
     /// </summary>

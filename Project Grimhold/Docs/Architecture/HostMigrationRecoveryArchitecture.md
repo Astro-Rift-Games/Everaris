@@ -249,6 +249,43 @@ receiver's `Spawned()` never repacks slots. Focused PlayMode tests copy each beh
 back; they are state-copy tests and do not prove a real multi-process Host Migration (a separate Host plus
 two Clients), which remains a manual check.
 
+### Proposed: equipment unit records and gem sockets (TASK-344 T6a)
+
+**Status: Proposed — TASK-344 T6a, pending implementation.** The paragraph above stays the as-built contract. The record, its
+layout and every transport point are defined in [Item Instances, section 6.4](ItemInstanceArchitecture.md#64-proposed-raid-transport-of-gem-sockets-on-every-piece-task-344-t6a).
+Gem sockets of every piece, and the armor `upgradeLevel` (word 1 bits 24-25 of the record, decided 2026-12-02), travel inside the
+same networked unit record as the weapon scaling, so they are restored by the same mechanism and the restore rule is
+unchanged: `CopyStateFrom` restores them, `Spawned()` never rebuilds them.
+
+Networked state that must round-trip through `CopyStateFrom` with sockets intact:
+
+| Owner | Networked field | Restore requirement |
+| --- | --- | --- |
+| `PlayerLootReceiver` | `LootModifiers`, 30 records (two words each) | `Spawned()` never repacks or re-derives a record from the slots; slot and record stay in lockstep after the copy |
+| `PlayerWeaponEquipmentNetworkController` | eight slot records (four hand fields plus helmet, armor, gloves, boots) | The restore-spawn guard skips every fresh initialization, including the four new fields; `EquipmentRevision` and the active weapon set restore with them |
+| `NetworkLootContainer` | `EquipmentUnits`, 38 units (catalog index, origin and record) for every equipment piece, plain ones included, plus the derived per-template counters (aggregate dictionaries) and origin state | Written together; the restore spawn does not re-roll, reload initial content or rebuild units from the counters, which are never the source (no equipment stacks, so a unit cannot be reconstructed from a count) |
+| `NetworkLootPickup` | `Modifiers`, one record | `Spawned()` validates the restored record against the template but does not rewrite it |
+
+Requirements:
+
+- Under the no-stacking rule (user decision 2026-12-02) every equipment piece is a unit with a record in these fields, plain ones
+  included, so the restore checks include a plain armor or shield unit: it must come back as the same unit, never as a count.
+- Every new `[Networked]` field is restored by `CopyStateFrom` and never initialized by `Spawned()` on a restore spawn
+  (`HostMigrationRestoreUtility.IsRestoreSpawn`); a restore guard alone is not the restoration mechanism.
+- After the restore, a socketed unit in any of the four places above decodes against its template to the same sockets,
+  count, gem catalog indices and armor level as before the migration. A record that no longer decodes after the copy is a restore failure and
+  is reported, never truncated or replaced by a plain unit.
+- An `Extracted` participant whose commit is unconfirmed keeps its records in Fusion state; the new State Authority recaptures
+  the pending projection from them and dispatches the unit-staging and commit RPCs again
+  ([Extraction, proposed commit](ExtractionArchitecture.md#proposed-socketed-units-in-the-extraction-commit-task-344-t6a)). The
+  Input Authority staging buffer is local and is rebuilt; no socket data lives only there.
+- The bandwidth and word counts of these fields are in Item Instances section 6.4.
+
+Validation: focused PlayMode state-copy tests copy each owner with socketed units of every piece kind and read them back (the
+existing `PlayerLootReceiverWeaponModifiersPlayModeTests` pattern). They are state-copy tests and do not prove a real
+multi-process migration. The manual check stays open: a Host plus two Clients, socketed pieces equipped, in the backpack, in a
+container, in a corpse and on the ground, the Host killed, and every socket compared on the new Host and on both Clients.
+
 ### Accepted ranged release restoration
 
 `PlayerCombatNetworkController` also copies TASK-222's four `WeaponHandAttackState` values and

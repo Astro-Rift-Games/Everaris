@@ -209,6 +209,107 @@ after the ACK applies the same candidate to the ledger, extraction finalization 
 prepared resolution/application without recalculating the award, validates the confirmed candidate,
 freezes the ledger and publishes `Committed`. Other outcomes retain their existing calculation.
 
+### Proposed: socketed units in the extraction commit (TASK-344 T6a)
+
+**Status: Proposed — TASK-344 T6a, pending implementation.** The as-built payload above stays current until this lands. The
+record layout and the other Raid transport points are in [Item Instances, section 6.4](ItemInstanceArchitecture.md#64-proposed-raid-transport-of-gem-sockets-on-every-piece-task-344-t6a).
+
+**Problem.** `RPC_CommitExtractionOnInputAuthority` carries per-unit modifiers only for weapons (`modifiedIndices` and
+`modifiedPacked`, one word each, plus four hand words), and `ExtractionPayloadBuilder.TryResolve` accepts a packed word only for
+a weapon template. A socketed shield or armor piece, or a weapon with three or four sockets, would come back plain or be
+refused, and an upgraded armor piece already comes back at level 0 (the TASK-303 gap, fixed here by carrying the level in the
+record). The worst case of the current shape is about 420 bytes (test bound 480, project figure for Fusion's RPC limit 512,
+*unverified* against Fusion documentation); a record of two words per unit plus eight slot records does not fit the same
+RPC: about 590 bytes with the same catalog assumptions.
+
+**Contract.**
+
+- No equipment aggregates or stacks (user decision 2026-12-02, "ningun tipo de equipamiento tiene que apilarse"). The staged
+  unit set is every equipment unit in the backpack, of every kind, plain ones included, each with its own catalog index and
+  record (a plain unit stages the zero record), plus the record of each of the eight equipment slots (zero for an empty slot). No
+  equipment unit is implied by an aggregate amount any more, and the aggregate arrays hold only non-equipment items (resources,
+  consumables, gems, utilities), which keep their stacks. The 30-unit bound is unchanged.
+- The commit becomes two reliable RPCs, both State Authority to Input Authority, both carrying the same `resultSequence`:
+  - `RPC_StageExtractionUnitsOnInputAuthority(resultSequence, unitCatalogIndices[<=30], unitWords[<=60], slotWords[16])`:
+    one catalog index and two record words per backpack equipment unit, and two record words per equipment slot in the existing
+    slot order. At most 107 ints (1 + 30 + 60 + 16), about 430 bytes.
+  - `RPC_CommitExtractionOnInputAuthority`: the aggregates of non-equipment items, the eight slot catalog indices and the
+    progression values, without `modifiedIndices`, `modifiedPacked` and the four hand words; it adds `stagedUnitCount` and
+    `stagedDigest` (an int hash of the staged arrays). At most 30 aggregate entries (a non-equipment type needs a backpack slot),
+    so at most 83 ints (2 x 30 + 8 slot indices + 13 fixed + 2), about 330 bytes.
+  - Both bounds follow from the slot counts, not from the catalog, and the backpack slots are shared: staged units plus
+    non-equipment types never exceed 30, so one payload is at its worst only while the other is nearly empty.
+  - Size verdict under the no-stacking rule: the two-RPC split still fits the 480-byte test bound (about 430 and about 330 bytes,
+    margins of about 50 and 150 bytes; 80 and 180 against the 512 project figure). A single RPC would not: with every backpack slot
+    an equipment unit it needs about 128 ints, about 510 bytes, at or over the 512 limit. *Unverified*: Fusion's per-array overhead
+    (three arrays in the staging RPC) and whether two reliable RPCs of one object arrive in order; the design does not assume
+    either. Contingency if the measured overhead eats the staging margin: split the staging into two chunks of at most 15 units,
+    extending the pairing below with `chunkIndex` and `chunkCount`; no other change.
+- Pairing and validation on Input Authority, before any local commit: process a pair only when both halves for the same
+  `resultSequence` are present, `stagedUnitCount` equals the staged unit count and `stagedDigest` matches; every staged catalog
+  index is an equipment template and no aggregate entry names an equipment template; every record decodes against its template
+  with the rules of Item Instances section 6.4; a slot record is non-zero only for an occupied slot. A newer complete pair for the
+  same sequence replaces a partial or older one. A failure sets `ExtractionLootSaveStatus.PersistenceFailed`, retains ownership
+  and follows the existing retry path (State Authority re-dispatches both halves); nothing is truncated.
+- One builder serves both authorities. `ExtractionPayloadBuilder.TryBuildItems` and `TryBuildPrepared` take the staged arrays;
+  every staged unit becomes an ID-less `EquipmentInstance` or a plain equipment item (a zero record is a plain unit, no longer
+  "the aggregate amount minus the modified units"), with `Modifiers` for a weapon, `GemSockets` for a shield or armor piece and
+  `ArmorUpgradeLevel` for an armor piece, the kind coming from the template; non-equipment stays aggregated. `TryResolve` no
+  longer requires a weapon template or a non-zero word: it resolves by kind.
+- Result body: `POST /character/raid/extraction-result` keeps its shape: equipment `{ lootId, amount: 1, modifiers? }` with the
+  schema 5 Raid result forms of Item Instances section 4.8: weapon `{ primary?, secondary?, gemSocketCount, gems }` (0 to 4
+  sockets), shield `{ gemSocketCount, gems }`, armor `{ upgradeLevel, gemSocketCount, gems }` with the `upgradeLevel` (0..3) carried
+  through the Raid (decided 2026-12-02; an armor piece with a level and no sockets is the section 4.4 form `{ upgradeLevel }`,
+  valid for owners below schema 5), `gems` holding socketable `lootId` strings or `null`. Canonical zero form per Item Instances
+  section 4.8: a Helmet, Armor, Gloves or Boots piece with no sockets omits both socket fields, a shield with no sockets has no
+  `modifiers`, and a weapon keeps `gemSocketCount: 0` as today. Only the new forms (any socket on a non-weapon piece, a weapon with
+  more than two sockets) require an owner on schema 5; otherwise the backend answers `400 INVALID_INVENTORY` before claiming the
+  result. A weapon with up to two sockets and a piece with no sockets keep the pre-5 contract and stay valid for an owner on
+  schema 3 or 4, as today. The backend validators already accept all of these (`validateResultItems`, `validateResultEquipment`).
+- Ownership snapshot: `PlayerExpeditionLootSnapshot` lists `ExpeditionEquipmentUnit` entries for every equipment unit (backpack
+  slots, then the eight equipment slots), plain ones included, in place of `ModifiedWeaponUnits`; its `Combined` aggregate keeps
+  only non-equipment items. The exact-clear checks compare the full record, so a socket changed between snapshot and ACK keeps
+  ownership instead of clearing it. The 38-entry bound is unchanged.
+- Results loot grid (user decision 2026-12-02, "Sí, pieza por pieza"): the Results screen lists equipment one entry per piece and
+  never as an aggregate, for the extracted summary and for the lost summary and the Town loss notice. Non-equipment keeps one
+  entry per `LootId` with its amount. Today it aggregates by `LootId` end to end (paths under
+  `Project Grimhold/Assets/Scripts`): `Progression/RaidResultsLootEntry.cs:1-14` is `(LootId, Amount)`;
+  `Progression/RaidResultsLootSummaryBuilder.cs:85` and `:124` reject a repeated `LootId`, and `TryBuildExtracted` (`:12-41`) turns
+  the eligibility snapshot's per-`LootId` `EligibleAmount` into one entry; `Progression/RaidResultsLootWire.cs:38-61` rejects a
+  repeated catalog index and `NetworkRaidParticipant.cs:64-65` replicates `ResultsLootAmounts` as a `NetworkDictionary<int, int>`
+  keyed by catalog index (`:732-795` store and read); `Player/Presentation/RaidMenuView.cs:520-551` fills one slot per entry with
+  `Present(icon, name, amount, isReward)` (`RaidMenuPresenter.cs:675-695` observes it); the lost path is
+  `Networking/RaidLossNotice.cs:79-113` (`FoldByLootId`) and `Player/Presentation/TownRaidLossNoticePresentation.cs:33-43`
+  (`"{name} x{amount}"`).
+  - Contract: an equipment entry always has amount 1 and the same `LootId` may repeat for equipment only; the duplicate rule of the
+    builder and the wire applies to non-equipment. `FoldByLootId` skips equipment, and the loss notice prints one line per piece,
+    never "x2". An extracted template with `EligibleAmount` N produces N entries: eligibility is a count by Raid origin and does
+    not say which physical piece is eligible, and the grid shows the template name and icon per entry, not sockets or level. The
+    total Value is unchanged (the per-unit Value of each piece is summed as before).
+  - Replication carrier, proposed so that no Fusion word is added: keep `ResultsLootAmounts` and make its key unique per entry,
+    `key = (unitOrdinal << 8) | catalogIndex` (catalog index below 256; ordinal 0 for non-equipment, 0 to 37 for the units of an
+    equipment template); the wire and the decoder rebuild the entries. The entry count (non-equipment types plus equipment units)
+    is at most 38 because each needs a slot, which equals `PlayerExtractionLootSaver.MaximumSnapshotEntries`; *unverified*: the
+    implementation test must prove that bound and the dictionary capacity. The loss notice is an in-memory
+    `RaidLossNoticeSlot`, not a persisted record, so it needs no versioned decode.
+- Backend result: equipment is already one amount-1 entry per unit and never aggregated (`validateResultItems`; see
+  "No equipment stacking in the Raid" in Item Instances section 6.4); the Raid side now produces exactly that, with no implied units.
+- Signed legacy encoding: `sortedItems` (`lootId:amount`, sorted) in the canonical string below can merge entries of one
+  `lootId`; how per-unit equipment enters it stays the unresolved question already noted there. This contract does not change it.
+- Local durability: `PendingExtractionCommit` stores `ItemData` and `PreparedEquipmentData`, not packed words; it must keep
+  non-weapon sockets through its round trip (covered by the schema 5 persistence tests, extended in the implementation).
+- Gem Origin on commit is the rule of Item Instances section 7: the reservation pools already read `instance.modifiers.gems` of
+  any piece, with cross-class fallback. A gem socketed in the Dungeon returns with the Origin of an equivalent reserved gem,
+  otherwise `"dungeon"`; it never keeps its Raid provenance or its backend id. A socketed gem is not Raid XP eligible and carries
+  no per-socket origin (decided 2026-12-02), as for weapon gems today. The split into the two RPCs above was approved by the
+  orchestrator on 2026-12-02. The Doc 25 contradictions on Origin and `InstanceID` stay open for Game Design (Item Instances
+  section 6.4).
+- Host Migration: State Authority recaptures the pending projection from the restored state and dispatches both halves again;
+  the Input Authority staging buffer is local, never networked, and is discarded and rebuilt.
+- Replacing the worst-case test: the bound of `ExtractionRpc_WorstCasePayloadStaysBelowTheRpcLimit` is recomputed for both RPCs
+  from the slot counts and each must stay under 480 bytes, including the case of 30 backpack equipment units and the case of 30
+non-equipment types.
+
 ## Team quota progress (supersedes Individual quota progress)
 
 The expedition supports team progress and shared quotas across participants. Initial team roster and team sizes are defined immutably at raid launch via `RaidTeamRoster` (MVP supports teams of size 1 and 2 per rule A-1).
