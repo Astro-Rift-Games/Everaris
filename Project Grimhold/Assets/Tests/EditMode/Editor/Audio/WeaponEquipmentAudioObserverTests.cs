@@ -16,6 +16,14 @@ namespace Tests.EditMode.Audio
 
             public void PostWeaponEquip(WeaponAudioHand hand) =>
                 Calls.Add(("Equip", hand, 0u));
+
+            public void PostAttackSwing(WeaponAudioHand hand) { }
+
+            public uint PostWeaponCharge(WeaponAudioHand hand) => 0u;
+
+            public void PostWeaponRelease(WeaponAudioHand hand) { }
+
+            public void StopPlayingId(uint playingId, int fadeOutMs) { }
         }
 
         [TestCase("WeaponMain", 959059962u)]
