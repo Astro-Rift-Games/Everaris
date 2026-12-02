@@ -41,7 +41,7 @@ public sealed class PlayerLootDropNetworkController : NetworkBehaviour
     private readonly LootDropClientRequestState _clientRequest = new();
     private readonly LootDropRequestState _authoritativeRequests = new();
     private readonly Queue<PresentationNotification> _presentationNotifications = new(8);
-    private readonly Collider2D[] _placementHits = new Collider2D[1];
+    private readonly Collider2D[] _placementHits = new Collider2D[8];
 
     private ICharacter _character;
     private IMovementState _movementState;
@@ -385,6 +385,9 @@ public sealed class PlayerLootDropNetworkController : NetworkBehaviour
 
         bool overrideApplied = false;
         NetworkLootPickup callbackPickup = null;
+        IElevationProvider dropperElevation = GetComponent<IElevationProvider>();
+        byte dropperFloor = dropperElevation != null ? dropperElevation.FloorIndex : (byte)0;
+        ElevationBand dropperBand = dropperElevation != null ? dropperElevation.EffectiveBand : ElevationBand.Base;
         NetworkSpawnStatus spawnStatus = Runner.TrySpawn(
             _pickupPrefab,
             out NetworkObject pickupObject,
@@ -393,6 +396,11 @@ public sealed class PlayerLootDropNetworkController : NetworkBehaviour
             inputAuthority: null,
             onBeforeSpawned: (callbackRunner, instance) =>
             {
+                if (instance != null && instance.TryGetComponent(out WorldObjectElevation pickupElevation))
+                {
+                    pickupElevation.SetElevationAuthoritative(dropperFloor, dropperBand);
+                }
+
                 callbackPickup = instance != null
                     ? instance.GetComponent<NetworkLootPickup>()
                     : null;
@@ -462,6 +470,10 @@ public sealed class PlayerLootDropNetworkController : NetworkBehaviour
         };
         filter.SetLayerMask(_worldCollisionMask);
 
+        IElevationProvider dropperElev = GetComponent<IElevationProvider>();
+        byte dropperFloor = dropperElev != null ? dropperElev.FloorIndex : (byte)0;
+        ElevationBand dropperBand = dropperElev != null ? dropperElev.EffectiveBand : ElevationBand.Base;
+
         for (int i = 0; i < LootDropPlacementMath.CandidateCount; i++)
         {
             Vector2 candidate = LootDropPlacementMath.GetCandidate(
@@ -474,7 +486,19 @@ public sealed class PlayerLootDropNetworkController : NetworkBehaviour
                 _clearanceRadius,
                 filter,
                 _placementHits);
-            if (hitCount == 0)
+            bool blocked = false;
+            for (int h = 0; h < hitCount; h++)
+            {
+                Collider2D col = _placementHits[h];
+                if (col == null) continue;
+                ElevationSurfaceInfo surface = ElevationColliderRegistry.Active.ResolveOrDefault(col);
+                if (ElevationCollisionRules.ShouldCollideWithSurface(dropperFloor, dropperBand, in surface))
+                {
+                    blocked = true;
+                    break;
+                }
+            }
+            if (!blocked)
             {
                 position = candidate;
                 return true;

@@ -10,6 +10,12 @@ public sealed class StructuralStairZone : MonoBehaviour
 {
     private static readonly List<StructuralStairZone> ActiveZones = new List<StructuralStairZone>();
 
+    [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
+    private static void ResetStaticState()
+    {
+        ActiveZones.Clear();
+    }
+
     [SerializeField] private byte _floorIndex;
     [SerializeField] private ElevationBand _lowerBand = ElevationBand.Base;
     [SerializeField] private ElevationBand _upperBand = ElevationBand.Upper;

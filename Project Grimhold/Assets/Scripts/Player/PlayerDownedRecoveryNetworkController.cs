@@ -60,6 +60,7 @@ public sealed class PlayerDownedRecoveryNetworkController :
     private PlayerMovementNetworkController _movement;
     private PlayerAbilityRuntimeNetworkController _abilityRuntime;
     private PlayerLootReceiver _lootReceiver;
+    private EntityElevationNetworkController _elevation;
     private bool _isConfigurationValid;
     private bool _reportedInvalidConfiguration;
     private float _previousReviverHealth;
@@ -214,9 +215,21 @@ public sealed class PlayerDownedRecoveryNetworkController :
     /// Presentation hint: true when <paramref name="giver"/> carries a Self-reviver this Downed avatar
     /// could still receive and use. Team, range and capacity are revalidated by State Authority.
     /// </summary>
+    private bool MatchesElevationWith(PlayerCharacter other)
+    {
+        if (other == null) return false;
+        byte myFloor = _elevation != null ? _elevation.FloorIndex : (byte)0;
+        ElevationBand myBand = _elevation != null ? _elevation.EffectiveBand : ElevationBand.Base;
+        EntityElevationNetworkController otherElev = other.GetComponent<EntityElevationNetworkController>();
+        byte otherFloor = otherElev != null ? otherElev.FloorIndex : (byte)0;
+        ElevationBand otherBand = otherElev != null ? otherElev.EffectiveBand : ElevationBand.Base;
+        return myFloor == otherFloor && myBand == otherBand;
+    }
+
     public bool CanOfferHandoff(PlayerCharacter giver)
     {
         return giver != null && giver != _playerCharacter &&
+               MatchesElevationWith(giver) &&
                _downedState != null && _downedState.IsDowned &&
                !SelfReviveUsed && !CarriesSelfReviver &&
                giver.TryGetComponent(out PlayerDownedRecoveryNetworkController giverRecovery) &&
@@ -232,6 +245,7 @@ public sealed class PlayerDownedRecoveryNetworkController :
         if (!_isConfigurationValid || _downedState == null || _lootReceiver == null ||
             giver == null || giver == _playerCharacter ||
             giver.Object == null || !giver.Object.IsValid ||
+            !MatchesElevationWith(giver) ||
             !giver.TryGetComponent(out PlayerDownedRecoveryNetworkController giverRecovery) ||
             !giver.TryGetComponent(out PlayerLootReceiver giverLoot) ||
             !giverLoot.TryResolveDefinition(SelfReviverLootId, out LootDefinition definition) ||
@@ -301,6 +315,7 @@ public sealed class PlayerDownedRecoveryNetworkController :
         if (!_isConfigurationValid || _downedState == null ||
             reviver == null || reviver == _playerCharacter ||
             reviver.Object == null || !reviver.Object.IsValid ||
+            !MatchesElevationWith(reviver) ||
             !reviver.TryGetComponent(out reviverRecovery) ||
             (reviverRecovery._abilityRuntime != null && reviverRecovery._abilityRuntime.HasActiveExecution))
         {
@@ -376,6 +391,14 @@ public sealed class PlayerDownedRecoveryNetworkController :
         if (!TryBuildSnapshot(out DownedRecoveryInterruptionSnapshot snapshot, out PlayerCharacter reviver))
         {
             RecordOutcome(RecoveryOutcomeKind.Interrupted, DownedRecoveryInterruptReason.DownedDefeated);
+            ClearSession();
+            return;
+        }
+
+        // Doc 24 §11: Revive/handoff requires matching floor and effective cota throughout the channel.
+        if (reviver != null && !MatchesElevationWith(reviver))
+        {
+            RecordOutcome(RecoveryOutcomeKind.Interrupted, DownedRecoveryInterruptReason.OutOfRange);
             ClearSession();
             return;
         }
@@ -690,6 +713,7 @@ public sealed class PlayerDownedRecoveryNetworkController :
         _movement ??= GetComponent<PlayerMovementNetworkController>();
         _abilityRuntime ??= GetComponent<PlayerAbilityRuntimeNetworkController>();
         _lootReceiver ??= GetComponent<PlayerLootReceiver>();
+        _elevation ??= GetComponent<EntityElevationNetworkController>();
     }
 
     private void ValidateConfiguration()

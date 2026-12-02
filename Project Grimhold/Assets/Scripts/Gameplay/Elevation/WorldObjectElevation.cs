@@ -19,6 +19,7 @@ public sealed class WorldObjectElevation : NetworkBehaviour, IElevationProvider
     private EntityRegistry _registry;
     private EntityId _registeredEntityId;
     private bool _isRegistered;
+    private bool _networkedStateInitialized;
 
     public byte FloorIndex => HasValidNetworkState ? ReplicatedFloorIndex : _initialFloorIndex;
     public ElevationBand CurrentBand => HasValidNetworkState
@@ -33,7 +34,7 @@ public sealed class WorldObjectElevation : NetworkBehaviour, IElevationProvider
 
     public override void Spawned()
     {
-        if (HasStateAuthority && !HostMigrationRestoreUtility.IsRestoreSpawn(this))
+        if (HasStateAuthority && !HostMigrationRestoreUtility.IsRestoreSpawn(this) && !_networkedStateInitialized)
         {
             SetElevationAuthoritative(_initialFloorIndex, _initialBand);
         }
@@ -58,10 +59,13 @@ public sealed class WorldObjectElevation : NetworkBehaviour, IElevationProvider
 
     /// <summary>
     /// Updates floor and cota authoritatively (e.g., when a pickup or corpse drops through a broken floor).
+    /// Safe to invoke both before Fusion finishes spawning (e.g., inside <c>onBeforeSpawned</c>) and post-spawn.
     /// </summary>
     public void SetElevationAuthoritative(byte floorIndex, ElevationBand band)
     {
         ElevationBand clamped = ElevationMath.ClampBand((int)band);
+        _initialFloorIndex = floorIndex;
+        _initialBand = clamped;
         if (HasValidNetworkState)
         {
             if (!HasStateAuthority)
@@ -72,11 +76,7 @@ public sealed class WorldObjectElevation : NetworkBehaviour, IElevationProvider
             ReplicatedFloorIndex = floorIndex;
             ReplicatedBandValue = (sbyte)clamped;
             ReplicatedLogicalHeight = (float)clamped;
-        }
-        else
-        {
-            _initialFloorIndex = floorIndex;
-            _initialBand = clamped;
+            _networkedStateInitialized = true;
         }
     }
 

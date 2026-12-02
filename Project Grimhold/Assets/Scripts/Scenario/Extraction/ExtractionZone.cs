@@ -27,7 +27,31 @@ public sealed class ExtractionZone : NetworkBehaviour, IExtractionZone
     private LayerMask _participantMask;
 
     private EntityRegistry _entityRegistry;
+    private IElevationProvider _elevation;
     private bool _isRegistered;
+
+    public byte ElevationFloorIndex => _elevation != null ? _elevation.FloorIndex : (byte)0;
+    public ElevationBand ElevationEffectiveBand => _elevation != null ? _elevation.EffectiveBand : ElevationBand.Base;
+
+    /// <summary>
+    /// Returns true when the given entity/transform shares this zone's (FloorIndex, EffectiveBand) (Doc 24 §11, TASK-352).
+    /// </summary>
+    public bool MatchesElevation(Component candidate)
+    {
+        byte candidateFloor = 0;
+        ElevationBand candidateBand = ElevationBand.Base;
+        if (candidate != null)
+        {
+            IElevationProvider provider = candidate.GetComponentInParent<IElevationProvider>();
+            if (provider != null)
+            {
+                candidateFloor = provider.FloorIndex;
+                candidateBand = provider.EffectiveBand;
+            }
+        }
+
+        return candidateFloor == ElevationFloorIndex && candidateBand == ElevationEffectiveBand;
+    }
     private bool _configurationValid;
     private bool _reportedBroadphaseSaturation;
     private ContactFilter2D _participantFilter;
@@ -186,6 +210,7 @@ public sealed class ExtractionZone : NetworkBehaviour, IExtractionZone
         {
             Collider2D hit = _overlapBuffer[i];
             if (hit == null ||
+                !MatchesElevation(hit) ||
                 !_entityRegistry.TryGetEntityId(hit, out EntityId participantId) ||
                 !_entityRegistry.TryGetExtractionParticipant(participantId, out _))
             {
@@ -230,6 +255,11 @@ public sealed class ExtractionZone : NetworkBehaviour, IExtractionZone
         if (_zoneCollider == null)
         {
             _zoneCollider = GetComponent<Collider2D>();
+        }
+
+        if (_elevation == null)
+        {
+            _elevation = GetComponent<IElevationProvider>();
         }
     }
 

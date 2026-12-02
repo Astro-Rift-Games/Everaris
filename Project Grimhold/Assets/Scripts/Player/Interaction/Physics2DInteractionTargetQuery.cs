@@ -97,6 +97,16 @@ public sealed class Physics2DInteractionTargetQuery : NetworkBehaviour, IInterac
             }
 
             Vector2 closestPoint = col.ClosestPoint(query.Origin);
+
+            // Doc 24 §11 / TASK-352: Loot, containers and interactables require matching floor and effective cota.
+            SpatialIdentity interactorSpatial = _registry.ResolveSpatialIdentityOrDefault(query.InteractorId, query.Origin);
+            SpatialIdentity targetSpatial = _registry.ResolveSpatialIdentityOrDefault(targetId, closestPoint);
+            if (interactorSpatial.FloorIndex != targetSpatial.FloorIndex ||
+                interactorSpatial.EffectiveBand != targetSpatial.EffectiveBand)
+            {
+                continue;
+            }
+
             float distance = Vector2.Distance(closestPoint, query.Origin);
 
             // Deduplicate: keep the closest hit per EntityId

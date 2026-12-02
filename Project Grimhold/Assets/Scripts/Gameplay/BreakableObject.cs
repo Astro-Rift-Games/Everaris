@@ -347,6 +347,9 @@ public sealed class BreakableObject : NetworkBehaviour, IDamageable
             Vector3 position = transform.TransformPoint(new Vector3(offset.x, offset.y, 0f));
             bool callbackApplied = false;
             NetworkLootPickup callbackPickup = null;
+            IElevationProvider propElevation = GetComponent<IElevationProvider>();
+            byte propFloor = propElevation != null ? propElevation.FloorIndex : (byte)0;
+            ElevationBand propBand = propElevation != null ? propElevation.EffectiveBand : ElevationBand.Base;
             NetworkObject pickupObject;
             try
             {
@@ -357,6 +360,11 @@ public sealed class BreakableObject : NetworkBehaviour, IDamageable
                     inputAuthority: null,
                     onBeforeSpawned: (callbackRunner, instance) =>
                     {
+                        if (instance != null && instance.TryGetComponent(out WorldObjectElevation pickupElevation))
+                        {
+                            pickupElevation.SetElevationAuthoritative(propFloor, propBand);
+                        }
+
                         callbackPickup = instance != null
                             ? instance.GetComponent<NetworkLootPickup>()
                             : null;

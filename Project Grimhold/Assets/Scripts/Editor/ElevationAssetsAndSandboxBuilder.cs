@@ -84,7 +84,7 @@ public static class ElevationAssetsAndSandboxBuilder
         // 2. ElevationConfig
         ElevationConfig elevationConfig = CreateOrLoadElevationConfig();
 
-        // 3. Utility LootDefinitions & Catalog registration
+        // 3. Utility LootDefinitions & Catalog registration (prices remain 0 until Docs 14/22 confirm merchant offers)
         LootDefinition ladderDef = CreateOrUpdateUtilityLootDefinition(
             LadderLootPath,
             ElevationUtilityItemIds.PortableLadder,
@@ -92,7 +92,7 @@ public static class ElevationAssetsAndSandboxBuilder
             "Se instala desde la cota superior en una abertura (1 cota). No apilable.",
             ladderIcon,
             ladderBase,
-            35, 20, 50);
+            35, 0, 0);
 
         LootDefinition ropeDef = CreateOrUpdateUtilityLootDefinition(
             RopeLootPath,
@@ -101,7 +101,7 @@ public static class ElevationAssetsAndSandboxBuilder
             "Se instala desde la cota superior en una abertura (1 a 2 cotas). No apilable.",
             ropeIcon,
             ropeBase,
-            45, 25, 60);
+            45, 0, 0);
 
         RegisterInLootCatalog(ladderDef, ropeDef);
 
@@ -124,22 +124,34 @@ public static class ElevationAssetsAndSandboxBuilder
         WireEnemyPrefab("Assets/Prefabs/Enemies/NetworkEnemySpecter.prefab", elevationConfig, EnemyVerticalCapabilities.SpecterStandard);
         WireWorldObjectElevation("Assets/Prefabs/LootPickup.prefab");
         WireWorldObjectElevation("Assets/Prefabs/LootContainer.prefab");
+        WireWorldObjectElevation("Assets/Prefabs/Abilities/NetworkTrap.prefab");
         WireAudioManagerPrefab(elevationConfig);
 
-        // 6. Build Catacombs-styled 3-level Test Scene & wire into normal game flow
+        // 6. Build Catacombs-styled 3-level Test Scene (never mutates Systems.prefab or EditorBuildSettings)
         BuildElevationTestScene(
             elevationConfig,
             breakableFloorPrefab,
             ladderPickupPrefab,
             ropePickupPrefab,
             longBowPickupPrefab);
-        EnsureSceneInBuildSettings(TestScenePath);
-        WireSystemsPrefabGameplayScene(TestSceneName);
 
         AssetDatabase.SaveAssets();
         AssetDatabase.Refresh();
         Fusion.Editor.NetworkProjectConfigUtilities.RebuildPrefabTable();
-        Debug.Log("[US-94 Builder] Built Catacombs-styled CatacombsElevationTest.unity with real tileset + LongBow pickup!");
+        Debug.Log("[US-94 Builder] Built Catacombs-styled CatacombsElevationTest.unity without altering Systems.prefab or Build Settings.");
+    }
+
+    public static void WireProductionElevationPrefabs()
+    {
+        ElevationConfig elevationConfig = CreateOrLoadElevationConfig();
+        WirePlayerPrefab(elevationConfig);
+        WireWorldObjectElevation("Assets/Prefabs/Abilities/NetworkTrap.prefab");
+        WireWorldObjectElevation("Assets/Prefabs/LootPickup.prefab");
+        WireWorldObjectElevation("Assets/Prefabs/LootContainer.prefab");
+        WireAudioManagerPrefab(elevationConfig);
+        AssetDatabase.SaveAssets();
+        AssetDatabase.Refresh();
+        Debug.Log("[US-94 Builder] Wired production elevation components on NetworkPlayer, NetworkTrap, Loot, and AudioManager prefabs.");
     }
 
     private static TileBase LoadCatacombsTile(string fileName)
@@ -576,37 +588,6 @@ public static class ElevationAssetsAndSandboxBuilder
         {
             PrefabUtility.UnloadPrefabContents(root);
         }
-    }
-
-    private static void WireSystemsPrefabGameplayScene(string sceneName)
-    {
-        const string path = "Assets/Prefabs/Systems.prefab";
-        if (!File.Exists(path)) return;
-        GameObject root = PrefabUtility.LoadPrefabContents(path);
-        try
-        {
-            var coord = root.GetComponentInChildren<SessionConnectionCoordinator>(true);
-            if (coord != null)
-            {
-                var so = new SerializedObject(coord);
-                so.FindProperty("_gameplaySceneName").stringValue = sceneName;
-                so.ApplyModifiedPropertiesWithoutUndo();
-                PrefabUtility.SaveAsPrefabAsset(root, path);
-            }
-        }
-        finally
-        {
-            PrefabUtility.UnloadPrefabContents(root);
-        }
-    }
-
-    private static void EnsureSceneInBuildSettings(string scenePath)
-    {
-        var scenes = EditorBuildSettings.scenes.ToList();
-        int idx = scenes.FindIndex(s => s.path.Equals(scenePath, StringComparison.OrdinalIgnoreCase));
-        if (idx < 0) scenes.Add(new EditorBuildSettingsScene(scenePath, true));
-        else scenes[idx].enabled = true;
-        EditorBuildSettings.scenes = scenes.ToArray();
     }
 
     private static void BuildElevationTestScene(

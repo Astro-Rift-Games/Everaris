@@ -39,6 +39,7 @@ public sealed class Kinematic2DMovementMotor : MonoBehaviour
     private IElevationProvider _elevationProvider;
     private ElevationColliderRegistry _colliderRegistry;
     private ElevationConfig _elevationConfig;
+    private EntityRegistry _entityRegistry;
 
     /// <summary>
     /// Optional elevation context for multi-cota collision isolation (Doc 24 §2, CA-01).
@@ -47,11 +48,13 @@ public sealed class Kinematic2DMovementMotor : MonoBehaviour
     public void ConfigureElevationContext(
         IElevationProvider elevationProvider,
         ElevationColliderRegistry colliderRegistry = null,
-        ElevationConfig elevationConfig = null)
+        ElevationConfig elevationConfig = null,
+        EntityRegistry entityRegistry = null)
     {
         _elevationProvider = elevationProvider;
         _colliderRegistry = colliderRegistry;
         _elevationConfig = elevationConfig;
+        _entityRegistry = entityRegistry;
     }
 
     private void Awake()
@@ -222,6 +225,22 @@ public sealed class Kinematic2DMovementMotor : MonoBehaviour
         if (_elevationProvider.VerticalState == VerticalMovementState.Falling)
         {
             return false;
+        }
+
+        // Entity-vs-entity isolation across cotas and during Falling (Doc 24 §2, §11, CA-01).
+        if (_entityRegistry != null && _entityRegistry.TryGetEntityId(other, out EntityId otherEntityId))
+        {
+            SpatialIdentity otherSpatial = _entityRegistry.ResolveSpatialIdentityOrDefault(otherEntityId, other.transform.position);
+            VerticalMovementState otherState = _entityRegistry.TryGetElevationProvider(otherEntityId, out IElevationProvider otherElev)
+                ? otherElev.VerticalState
+                : VerticalMovementState.Grounded;
+            return ElevationCollisionRules.ShouldEntitiesCollide(
+                _elevationProvider.FloorIndex,
+                _elevationProvider.EffectiveBand,
+                _elevationProvider.VerticalState,
+                otherSpatial.FloorIndex,
+                otherSpatial.EffectiveBand,
+                otherState);
         }
 
         ElevationColliderRegistry registry = _colliderRegistry ?? ElevationColliderRegistry.Active;

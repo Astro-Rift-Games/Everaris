@@ -16,7 +16,29 @@ public sealed class ElevationColliderRegistry
     /// </summary>
     public static ElevationColliderRegistry Active { get; } = new ElevationColliderRegistry();
 
+    [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
+    private static void ResetStaticState()
+    {
+        Active.Clear();
+    }
+
     public int RegisteredCount => _surfaces.Count;
+
+    /// <summary>True when at least one registered collider belongs exclusively to Lower or Upper band.</summary>
+    public bool HasNonBaseSurfaces
+    {
+        get
+        {
+            foreach (KeyValuePair<Collider2D, ElevationSurfaceInfo> entry in _surfaces)
+            {
+                if (entry.Key != null && !entry.Value.SpansAllBands && entry.Value.Band != ElevationBand.Base)
+                {
+                    return true;
+                }
+            }
+            return false;
+        }
+    }
 
     public void Register(Collider2D collider, in ElevationSurfaceInfo info)
     {

@@ -631,8 +631,9 @@ public sealed class TeamExtractionCoordinator : NetworkBehaviour, ITeamExtractio
                 if (participant.TryResolveCurrentAvatar(out NetworkObject avatar) && avatar != null)
                 {
                     Vector2 pos = avatar.transform.position;
-                    isInsideExact = zone.ContainsExact(pos);
-                    isInsideTolerant = zone.ContainsWithTolerance(pos, _config.BoundaryTolerance);
+                    bool sameElevation = !(zone is ExtractionZone physicalZone) || physicalZone.MatchesElevation(avatar);
+                    isInsideExact = sameElevation && zone.ContainsExact(pos);
+                    isInsideTolerant = sameElevation && zone.ContainsWithTolerance(pos, _config.BoundaryTolerance);
                     controller = avatar.GetComponent<PlayerExtractionController>();
                 }
             }

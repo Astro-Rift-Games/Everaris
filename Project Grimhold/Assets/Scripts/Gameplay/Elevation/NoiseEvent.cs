@@ -106,6 +106,12 @@ public sealed class NoisePerceptionRegistry
 {
     public static NoisePerceptionRegistry Active { get; } = new NoisePerceptionRegistry();
 
+    [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
+    private static void ResetStaticState()
+    {
+        Active.Clear();
+    }
+
     private const int Capacity = 64;
     private readonly NoiseEvent[] _events = new NoiseEvent[Capacity];
     private int _writeIndex;

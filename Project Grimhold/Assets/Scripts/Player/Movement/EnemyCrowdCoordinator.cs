@@ -54,11 +54,15 @@ public sealed class EnemyCrowdCoordinator
             return Vector2.zero;
         }
 
+        byte selfFloor = self.ElevationFloorIndex;
+        ElevationBand selfBand = self.ElevationEffectiveBand;
         _peerBuffer.Clear();
         for (int i = 0; i < _agents.Count; i++)
         {
             EnemyMovementAIController agent = _agents[i];
-            if (agent == null || !agent.IsAliveForCrowd)
+            if (agent == null || !agent.IsAliveForCrowd ||
+                agent.ElevationFloorIndex != selfFloor ||
+                agent.ElevationEffectiveBand != selfBand)
             {
                 continue;
             }
@@ -66,7 +70,7 @@ public sealed class EnemyCrowdCoordinator
             _peerBuffer.Add(new EnemyCrowdPeerSnapshot(agent.SelfEntityId, agent.transform.position));
         }
 
-        bool inNarrowCorridor = IsInNarrowCorridor(self.transform.position, intendedDirection, grid);
+        bool inNarrowCorridor = IsInNarrowCorridor(self.transform.position, intendedDirection, grid, selfBand);
 
         return EnemyCrowdRules.ComputeSeparationVector(
             self.transform.position,
@@ -134,7 +138,11 @@ public sealed class EnemyCrowdCoordinator
             out slotPosition);
     }
 
-    private static bool IsInNarrowCorridor(Vector2 position, Vector2 intendedDirection, PathfindingGrid grid)
+    private static bool IsInNarrowCorridor(
+        Vector2 position,
+        Vector2 intendedDirection,
+        PathfindingGrid grid,
+        ElevationBand band)
     {
         if (grid == null || !grid.IsBuilt || intendedDirection.sqrMagnitude < 0.0001f)
         {
@@ -145,8 +153,8 @@ public sealed class EnemyCrowdCoordinator
         Vector2 lateral = new Vector2(-forward.y, forward.x);
         float probeDist = grid.Config != null ? Mathf.Max(0.6f, grid.Config.NodeSize * 1.4f) : 0.7f;
 
-        bool leftBlocked = !grid.IsWalkableWorldPosition(position + lateral * probeDist);
-        bool rightBlocked = !grid.IsWalkableWorldPosition(position - lateral * probeDist);
+        bool leftBlocked = !grid.IsWalkableWorldPosition(position + lateral * probeDist, band);
+        bool rightBlocked = !grid.IsWalkableWorldPosition(position - lateral * probeDist, band);
         return leftBlocked && rightBlocked;
     }
 }

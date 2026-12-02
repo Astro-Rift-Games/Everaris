@@ -34,6 +34,15 @@ public sealed class EntityRegistry : MonoBehaviour
     private readonly Dictionary<EntityId, DamageColliderRegistration> _damageColliderRegistrations = new();
     private readonly Dictionary<Collider2D, EntityId> _damageColliders = new();
     private readonly Dictionary<EntityId, IElevationProvider> _elevationProviders = new();
+    private readonly NoisePerceptionRegistry _noiseRegistry = new();
+
+    /// <summary>Runner-scoped authoritative gameplay noise ring buffer (Doc 24 §9.1, CA-11, TASK-359).</summary>
+    public NoisePerceptionRegistry NoiseRegistry => _noiseRegistry;
+
+    private void OnDestroy()
+    {
+        _noiseRegistry.Clear();
+    }
 
     /// <summary>
     /// Clears runner-local capability registrations after its raid generation has closed.
@@ -64,6 +73,7 @@ public sealed class EntityRegistry : MonoBehaviour
         _damageColliderRegistrations.Clear();
         _damageColliders.Clear();
         _elevationProviders.Clear();
+        _noiseRegistry.Clear();
         _dungeonInstabilitySink = null;
         _collapseRiftActivationSink = null;
     }

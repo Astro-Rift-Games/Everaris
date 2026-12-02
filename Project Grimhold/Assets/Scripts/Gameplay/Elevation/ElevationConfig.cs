@@ -44,7 +44,7 @@ public sealed class ElevationConfig : ScriptableObject
     [SerializeField, Range(0.05f, 2f)] private float _ropeDescentSpeedMultiplier = 0.60f;
     [SerializeField, Range(0f, 2f)] private float _portableLadderKnockbackMultiplier = 0.50f;
     [SerializeField, Range(0f, 2f)] private float _ropeKnockbackMultiplier = 1.00f;
-    [SerializeField, Min(0f)] private float _climbDetachKnockbackThreshold = 1.5f;
+    [SerializeField, Min(0f)] private float _climbDetachKnockbackThreshold = 5.0f;
     [SerializeField, Min(0.1f)] private float _cotaVerticalWorldUnits = 3.5f;
     [SerializeField, Min(0.05f)] private float _fallDurationPerCotaSeconds = 0.65f;
 

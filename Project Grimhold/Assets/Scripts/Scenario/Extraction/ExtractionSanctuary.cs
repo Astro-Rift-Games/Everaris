@@ -418,6 +418,13 @@ public sealed class ExtractionSanctuary : NetworkBehaviour, IExtractionSanctuary
             return false;
         }
 
+        // TASK-352 / Doc 24 §11: Extraction sanctuary interaction requires matching (FloorIndex, EffectiveBand).
+        if (_extractionZone != null && character is Component interactorComponent &&
+            !_extractionZone.MatchesElevation(interactorComponent))
+        {
+            return false;
+        }
+
         bool isAlive = character.IsAlive;
         bool isDowned = PlayerDownedGate.IsDowned(character);
         bool isConnected = IsMemberConnected(request.InteractorId);
