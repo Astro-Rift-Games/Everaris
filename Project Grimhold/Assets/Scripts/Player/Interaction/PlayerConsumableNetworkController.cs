@@ -170,7 +170,7 @@ public sealed class PlayerConsumableNetworkController : NetworkBehaviour,
             _confirmations.Enqueue(new Confirmation(-1, false, ConsumableFailureReason.Downed));
             return false;
         }
-        if (PlayerStunGate.IsStunned(_character) || PlayerElevationActionGate.IsFalling(_character))
+        if (PlayerStunGate.IsStunned(_character) || PlayerElevationActionGate.IsActionBlocked(_character))
         {
             _confirmations.Enqueue(new Confirmation(-1, false, ConsumableFailureReason.Stunned));
             return false;
@@ -247,7 +247,7 @@ public sealed class PlayerConsumableNetworkController : NetworkBehaviour,
 
             if (movedDuringChannel || !IsGameplayPhaseActive() || _character == null || !_character.IsAlive ||
                 PlayerDownedGate.IsDowned(_character) || PlayerStunGate.IsStunned(_character) ||
-                PlayerElevationActionGate.IsFalling(_character) ||
+                PlayerElevationActionGate.IsActionBlocked(_character) ||
                 _extraction != null && _extraction.State == ExtractionState.Extracted)
             {
                 CancelConsumption();
@@ -459,7 +459,7 @@ public sealed class PlayerConsumableNetworkController : NetworkBehaviour,
             out target);
     }
 
-    private bool ConsumeDeployableUtilityUnitAuthoritative(EntityId actorId, string lootIdValue)
+    internal bool ConsumeDeployableUtilityUnitAuthoritative(EntityId actorId, string lootIdValue)
     {
         if (_lootReceiver == null || _character == null || Runner == null)
         {
@@ -671,12 +671,15 @@ public sealed class PlayerConsumableNetworkController : NetworkBehaviour,
         if (!_explosiveBombPrefab.IsValid || Runner == null) return;
 
         Vector2 startPos = (Vector2)transform.position;
+        byte floorIdx = _elevationController != null ? _elevationController.FloorIndex : (byte)0;
+        ElevationBand band = _elevationController != null ? _elevationController.EffectiveBand : ElevationBand.Base;
+        ElevationConfig cfg = _elevationController != null ? _elevationController.Config : null;
         Runner.TrySpawn(_explosiveBombPrefab, out NetworkObject _, startPos, Quaternion.identity, null, (_, no) =>
         {
             if (no.TryGetComponent(out NetworkExplosiveBomb bomb))
             {
                 bomb.Configure(_explosiveBombDamage, _explosiveBombRadius, _explosiveBombFuseSeconds);
-                bomb.InitializeNetworkState(_character.Id, startPos, targetPosition, GetComponent<IDamageResolver>());
+                bomb.InitializeNetworkState(_character.Id, startPos, targetPosition, GetComponent<IDamageResolver>(), floorIdx, band, cfg);
             }
         });
     }
@@ -685,12 +688,14 @@ public sealed class PlayerConsumableNetworkController : NetworkBehaviour,
     {
         if (!_smokeZonePrefab.IsValid || Runner == null) return;
 
+        byte floorIdx = _elevationController != null ? _elevationController.FloorIndex : (byte)0;
+        ElevationBand band = _elevationController != null ? _elevationController.EffectiveBand : ElevationBand.Base;
         Runner.TrySpawn(_smokeZonePrefab, out NetworkObject _, startPos, Quaternion.identity, null, (_, no) =>
         {
             if (no.TryGetComponent(out NetworkSmokeZone zone))
             {
                 zone.Configure(_smokeBombRadius, _smokeBombDuration, _smokeBombActivationSeconds);
-                zone.InitializeThrow(startPos, targetPosition, _smokeBombRadius, _smokeBombDuration, _smokeBombActivationSeconds);
+                zone.InitializeThrow(startPos, targetPosition, _smokeBombRadius, _smokeBombDuration, _smokeBombActivationSeconds, floorIdx, band);
             }
         });
     }

@@ -1,3 +1,4 @@
+using ProjectGrimhold.Gameplay.Visibility;
 using UnityEngine;
 
 /// <summary>
@@ -16,9 +17,12 @@ public sealed class DeployableConnectionVisualPresenter : MonoBehaviour
     [SerializeField] private SpriteRenderer _ropeUpperPart;
     [SerializeField] private SpriteRenderer _ropeLowerPart;
 
+    private EntityVisibilitySystem _visibilitySystem;
+
     private void Awake()
     {
         if (_connection == null) _connection = GetComponent<NetworkDeployableConnection>();
+        _visibilitySystem = FindFirstObjectByType<EntityVisibilitySystem>();
     }
 
     private void LateUpdate()
@@ -41,11 +45,17 @@ public sealed class DeployableConnectionVisualPresenter : MonoBehaviour
             return;
         }
 
-        EntityElevationNetworkController localViewer = EntityElevationNetworkController.LocalInputAuthority;
+        if (_visibilitySystem == null)
+        {
+            _visibilitySystem = FindFirstObjectByType<EntityVisibilitySystem>();
+        }
+
         float upperHeight = (float)_connection.UpperBand;
         float lowerHeight = (float)_connection.LowerBand;
         float midHeight = (lowerHeight + upperHeight) * 0.5f;
-        float viewerHeight = localViewer != null ? localViewer.LogicalHeight : upperHeight;
+        float viewerHeight = _visibilitySystem != null && _visibilitySystem.TryBuildActiveQuery(out VisionQuery q)
+            ? q.ViewerLogicalHeight
+            : upperHeight;
 
         // Clean single-part handoff at midHeight (never render both parts overlapping at 50% alpha).
         bool showUpper = viewerHeight >= midHeight;

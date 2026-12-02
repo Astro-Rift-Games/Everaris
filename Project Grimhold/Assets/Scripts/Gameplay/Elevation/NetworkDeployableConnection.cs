@@ -16,6 +16,12 @@ public sealed class NetworkDeployableConnection : NetworkBehaviour
     private static readonly System.Collections.Generic.List<NetworkDeployableConnection> ActiveConnections =
         new System.Collections.Generic.List<NetworkDeployableConnection>();
 
+    [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
+    private static void ResetStaticState()
+    {
+        ActiveConnections.Clear();
+    }
+
     [SerializeField] private ElevationConfig _config;
     [SerializeField] private NetworkBreakableFloor _breakableFloor;
     [SerializeField] private byte _floorIndex;
@@ -31,7 +37,11 @@ public sealed class NetworkDeployableConnection : NetworkBehaviour
     [Networked] public int InstallEndTick { get; private set; }
     [Networked] public Vector2 InstallerAnchorPosition { get; private set; }
 
+    private const float MaxInstallerDriftSqrDistance = 0.75f * 0.75f;
+
     private Func<EntityId, string, bool> _consumeItemCallback;
+    private EntityRegistry _registry;
+    private PathfindingGrid _pathfindingGrid;
 
     public bool IsOpeningOpen => _permanentOpening || (_breakableFloor != null && _breakableFloor.IsOpenAperture);
     public bool IsInstalled => InstalledType == ElevationConnectionType.PortableLadder || InstalledType == ElevationConnectionType.Rope;
@@ -142,6 +152,9 @@ public sealed class NetworkDeployableConnection : NetworkBehaviour
             _breakableFloor = GetComponent<NetworkBreakableFloor>();
         }
 
+        _registry = Runner != null ? Runner.GetComponent<EntityRegistry>() : null;
+        _pathfindingGrid = FindAnyObjectByType<PathfindingGrid>(FindObjectsInactive.Exclude);
+
         if (HasStateAuthority && !HostMigrationRestoreUtility.IsRestoreSpawn(this))
         {
             InstalledType = ElevationConnectionType.None;
@@ -163,9 +176,100 @@ public sealed class NetworkDeployableConnection : NetworkBehaviour
             return;
         }
 
+        ValidateActiveOccupancyAuthoritative();
+        ValidateActiveInstallationAuthoritative();
+
         if (IsInstallationInProgress && Runner.Tick >= InstallEndTick)
         {
             CompleteInstallationAuthoritative();
+        }
+    }
+
+    /// <summary>
+    /// Ensures a ladder or rope can never stay permanently locked when the climber dies, gets downed,
+    /// disconnects, despawns, or exits Climbing through another path (TASK-356).
+    /// </summary>
+    private void ValidateActiveOccupancyAuthoritative()
+    {
+        if (CurrentOccupantEntityIdValue == 0)
+        {
+            return;
+        }
+
+        EntityId occupantId = new EntityId(CurrentOccupantEntityIdValue);
+        if (_registry == null)
+        {
+            _registry = Runner.GetComponent<EntityRegistry>();
+        }
+
+        if (_registry == null ||
+            !_registry.TryGetElevationProvider(occupantId, out IElevationProvider provider) ||
+            provider is not EntityElevationNetworkController occupantElevation ||
+            occupantElevation == null ||
+            occupantElevation.Object == null ||
+            !occupantElevation.Object.IsValid)
+        {
+            ReleaseOccupancyAuthoritative(default);
+            return;
+        }
+
+        int myNetId = unchecked((int)Object.Id.Raw);
+        bool stillClimbingThisConnection =
+            occupantElevation.VerticalState == VerticalMovementState.Climbing &&
+            occupantElevation.ActiveConnectionNetworkIdValue == myNetId;
+
+        bool stillAliveAndActive = true;
+        if (_registry.TryGetDamageable(occupantId, out IDamageable dmg) && dmg is ICharacter ch)
+        {
+            stillAliveAndActive = ch.IsAlive && !PlayerDownedGate.IsDowned(ch);
+        }
+
+        if (!stillClimbingThisConnection || !stillAliveAndActive)
+        {
+            ReleaseOccupancyAuthoritative(default);
+        }
+    }
+
+    /// <summary>
+    /// Cancels an active installation cleanly (0 consumption) if the installer dies, disconnects,
+    /// falls, or moves away from the installation anchor.
+    /// </summary>
+    private void ValidateActiveInstallationAuthoritative()
+    {
+        if (!IsInstallationInProgress)
+        {
+            return;
+        }
+
+        EntityId installerId = new EntityId(InstallingEntityIdValue);
+        if (_registry == null)
+        {
+            _registry = Runner.GetComponent<EntityRegistry>();
+        }
+
+        if (_registry == null ||
+            !_registry.TryGetElevationProvider(installerId, out IElevationProvider provider) ||
+            provider == null)
+        {
+            CancelInstallationAuthoritative();
+            return;
+        }
+
+        bool aliveAndUp = true;
+        if (_registry.TryGetDamageable(installerId, out IDamageable dmg) && dmg is ICharacter ch)
+        {
+            aliveAndUp = ch.IsAlive && !PlayerDownedGate.IsDowned(ch);
+        }
+
+        SpatialIdentity id = provider.SpatialIdentity;
+        bool drifted = (id.Position - InstallerAnchorPosition).sqrMagnitude > MaxInstallerDriftSqrDistance;
+        if (!aliveAndUp ||
+            provider.VerticalState != VerticalMovementState.Grounded ||
+            id.FloorIndex != FloorIndex ||
+            id.EffectiveBand != UpperBand ||
+            drifted)
+        {
+            CancelInstallationAuthoritative();
         }
     }
 
@@ -280,7 +384,7 @@ public sealed class NetworkDeployableConnection : NetworkBehaviour
         }
 
         CurrentOccupantEntityIdValue = actorId.Value;
-        LayeredNavigationGraph.Active?.SetLinkOccupancy(GetLinkId(), true);
+        ResolveLayeredGraph()?.SetLinkOccupancy(GetLinkId(), true);
         return true;
     }
 
@@ -297,7 +401,7 @@ public sealed class NetworkDeployableConnection : NetworkBehaviour
         }
 
         CurrentOccupantEntityIdValue = 0;
-        LayeredNavigationGraph.Active?.SetLinkOccupancy(GetLinkId(), false);
+        ResolveLayeredGraph()?.SetLinkOccupancy(GetLinkId(), false);
     }
 
     // Host Migration EntityId fixup hooks.
@@ -308,7 +412,7 @@ public sealed class NetworkDeployableConnection : NetworkBehaviour
         if (HasStateAuthority)
         {
             CurrentOccupantEntityIdValue = remapped.Value;
-            LayeredNavigationGraph.Active?.SetLinkOccupancy(GetLinkId(), remapped.Value != 0);
+            ResolveLayeredGraph()?.SetLinkOccupancy(GetLinkId(), remapped.Value != 0);
         }
     }
 
@@ -341,7 +445,7 @@ public sealed class NetworkDeployableConnection : NetworkBehaviour
             ? ElevationUtilityItemIds.PortableLadder
             : ElevationUtilityItemIds.Rope;
 
-        bool consumed = _consumeItemCallback == null || _consumeItemCallback(installer, requiredLootId);
+        bool consumed = TryConsumeInstallerItemAuthoritative(installer, requiredLootId);
         InstallingEntityIdValue = 0;
         PendingInstallType = ElevationConnectionType.None;
         InstallEndTick = 0;
@@ -356,9 +460,48 @@ public sealed class NetworkDeployableConnection : NetworkBehaviour
         RegisterDynamicNavLink();
     }
 
+    /// <summary>
+    /// Consumes 1 unit of <paramref name="requiredLootId"/> from <paramref name="installer"/>.
+    /// Never assumes success when the transient C# delegate is null (e.g. after Host Migration):
+    /// falls back to resolving the installer's <see cref="PlayerConsumableNetworkController"/> via
+    /// <see cref="EntityRegistry"/> and fails closed if consumption cannot be proven.
+    /// </summary>
+    internal bool TryConsumeInstallerItemAuthoritative(EntityId installer, string requiredLootId)
+    {
+        if (_consumeItemCallback != null)
+        {
+            return _consumeItemCallback(installer, requiredLootId);
+        }
+
+        if (installer.Value == 0)
+        {
+            return false;
+        }
+
+        if (_registry == null && Runner != null)
+        {
+            _registry = Runner.GetComponent<EntityRegistry>();
+        }
+
+        if (_registry != null &&
+            _registry.TryGetTransform(installer, out Transform installerTransform) &&
+            installerTransform != null &&
+            installerTransform.TryGetComponent(out PlayerConsumableNetworkController consumableController))
+        {
+            return consumableController.ConsumeDeployableUtilityUnitAuthoritative(installer, requiredLootId);
+        }
+
+        return false;
+    }
+
+    private LayeredNavigationGraph ResolveLayeredGraph() =>
+        _pathfindingGrid != null && _pathfindingGrid.LayeredGraph != null
+            ? _pathfindingGrid.LayeredGraph
+            : LayeredNavigationGraph.Active;
+
     private void RegisterDynamicNavLink()
     {
-        LayeredNavigationGraph.Active?.RegisterDynamicConnectionLink(
+        ResolveLayeredGraph()?.RegisterDynamicConnectionLink(
             GetLinkId(),
             FloorIndex,
             LowerBand,
