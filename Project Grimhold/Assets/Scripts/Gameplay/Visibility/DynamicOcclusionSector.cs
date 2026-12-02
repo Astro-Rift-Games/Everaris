@@ -14,6 +14,12 @@ namespace ProjectGrimhold.Gameplay.Visibility
     {
         private static readonly List<DynamicOcclusionSector> ActiveSectors = new List<DynamicOcclusionSector>();
 
+        [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
+        private static void ResetStaticState()
+        {
+            ActiveSectors.Clear();
+        }
+
         [SerializeField] private byte _floorIndex;
         [SerializeField] private ElevationBand _sectorBand = ElevationBand.Upper;
         [SerializeField] private Vector2 _sectorHalfExtents = new Vector2(3f, 3f);

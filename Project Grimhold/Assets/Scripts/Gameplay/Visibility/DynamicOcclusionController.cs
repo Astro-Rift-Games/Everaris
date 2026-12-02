@@ -13,7 +13,10 @@ namespace ProjectGrimhold.Gameplay.Visibility
     {
         [SerializeField] private EntityVisibilitySystem _visibilitySystem;
 
-        public ElevationFogOfWarMemory FogOfWarMemory { get; } = new ElevationFogOfWarMemory();
+        public ElevationFogOfWarMemory FogOfWarMemory =>
+            _visibilitySystem != null ? _visibilitySystem.FogOfWarMemory : _fallbackMemory;
+
+        private readonly ElevationFogOfWarMemory _fallbackMemory = new ElevationFogOfWarMemory();
 
         private void Awake()
         {
@@ -30,6 +33,7 @@ namespace ProjectGrimhold.Gameplay.Visibility
                 return;
             }
 
+            _visibilitySystem.MarkDynamicOcclusionEvaluatedThisFrame();
             SpatialIdentity viewerIdentity = query.ViewerSpatialIdentity;
             var sectors = DynamicOcclusionSector.Active;
             float dt = Time.deltaTime;
