@@ -3,15 +3,19 @@ using UnityEngine;
 public class PlayerAudio : MonoBehaviour
 {
     //CHANGE WEAPONS
-    //Valores validos para weapon: 
+    //Valores validos por ahora para weapon: 
     //ArmingSword, GreatHammer, LongSword, MagicSword, Rapier, 
     //TrainingShortSword, zweihander, Bow
-    public void Audio_SetWeapon(string weapon)
+    public void Audio_SetWeapon_Main(string weapon)
 {
     // En Wwise setea el switch de arma y le da play al sonido de cambio (aun no).
-    AkUnitySoundEngine.PostEvent("SetWeapon_" + weapon, gameObject);
+    AkUnitySoundEngine.PostEvent("SetWeaponMain_" + weapon, gameObject);
 }
-
+    public void Audio_SetWeapon_Off(string weapon)
+{
+    // En Wwise setea el switch de arma y le da play al sonido de cambio (aun no).
+    AkUnitySoundEngine.PostEvent("SetWeaponOff_" + weapon, gameObject);
+}
     void Start()
     {
         //Para test. Borrar.
