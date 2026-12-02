@@ -37,6 +37,9 @@ public sealed class AudioManager : MonoBehaviour, IAudioVolumeControl
     private byte _listenerFloorIndex;
     private ElevationBand _listenerElevationBand = ElevationBand.Base;
 
+    public byte ListenerFloorIndex => _listenerFloorIndex;
+    public ElevationBand ListenerElevationBand => _listenerElevationBand;
+
     public void SetListenerElevationContext(byte floorIndex, ElevationBand band)
     {
         _listenerFloorIndex = floorIndex;
@@ -46,6 +49,70 @@ public sealed class AudioManager : MonoBehaviour, IAudioVolumeControl
     public void SetElevationConfig(ElevationConfig config)
     {
         _elevationConfig = config;
+    }
+
+    /// <summary>
+    /// Computes the elevation attenuation multiplier for a world SFX from (<paramref name="sourceFloor"/>, <paramref name="sourceBand"/>).
+    /// </summary>
+    public float ComputeElevationVolumeMultiplier(
+        Vector3 worldPosition,
+        byte sourceFloor,
+        ElevationBand sourceBand,
+        bool hasOpenVerticalConnection = false,
+        int additionalSolidWalls = 0)
+    {
+        bool openConnection = hasOpenVerticalConnection ||
+            HasOpenVerticalConnectionBetween(_listenerFloorIndex, _listenerElevationBand, sourceFloor, sourceBand, worldPosition);
+        return ElevationAudioAttenuationRules.ResolveVolumeMultiplier(
+            ElevationAudioAttenuationRules.ClassifyAcousticPath(
+                _listenerFloorIndex,
+                _listenerElevationBand,
+                sourceFloor,
+                sourceBand,
+                openConnection,
+                additionalSolidWalls),
+            _elevationConfig);
+    }
+
+    private static bool HasOpenVerticalConnectionBetween(
+        byte listenerFloor,
+        ElevationBand listenerBand,
+        byte sourceFloor,
+        ElevationBand sourceBand,
+        Vector2 sourcePosition)
+    {
+        if (listenerFloor != sourceFloor || listenerBand == sourceBand)
+        {
+            return false;
+        }
+
+        var floors = NetworkBreakableFloor.Active;
+        for (int i = 0; i < floors.Count; i++)
+        {
+            NetworkBreakableFloor bf = floors[i];
+            if (bf == null || !bf.IsOpenAperture || bf.FloorIndex != sourceFloor) continue;
+            bool spansBands = (bf.UpperBand == listenerBand && bf.LowerBand == sourceBand) ||
+                              (bf.UpperBand == sourceBand && bf.LowerBand == listenerBand);
+            if (spansBands && ((Vector2)bf.transform.position - sourcePosition).sqrMagnitude <= 64f)
+            {
+                return true;
+            }
+        }
+
+        var stairs = StructuralStairZone.Active;
+        for (int i = 0; i < stairs.Count; i++)
+        {
+            StructuralStairZone stair = stairs[i];
+            if (stair == null || stair.FloorIndex != sourceFloor) continue;
+            bool spansBands = (stair.UpperBand == listenerBand && stair.LowerBand == sourceBand) ||
+                              (stair.UpperBand == sourceBand && stair.LowerBand == listenerBand);
+            if (spansBands && (stair.LowerAnchorWorld - sourcePosition).sqrMagnitude <= 64f)
+            {
+                return true;
+            }
+        }
+
+        return false;
     }
 
     /// <summary>
@@ -63,21 +130,43 @@ public sealed class AudioManager : MonoBehaviour, IAudioVolumeControl
     {
         if (!config.IsValid) return;
 
-        float multiplier = ElevationAudioAttenuationRules.ResolveVolumeMultiplier(
-            ElevationAudioAttenuationRules.ClassifyAcousticPath(
-                _listenerFloorIndex,
-                _listenerElevationBand,
-                sourceFloor,
-                sourceBand,
-                hasOpenVerticalConnection,
-                additionalSolidWalls),
-            _elevationConfig);
+        float multiplier = ComputeElevationVolumeMultiplier(
+            worldPosition, sourceFloor, sourceBand, hasOpenVerticalConnection, additionalSolidWalls);
 
         AudioSource source = GetNextSfxSource();
         source.transform.position = worldPosition;
         ApplyConfigToSource(config, source);
         source.volume = Mathf.Clamp01(source.volume * multiplier);
         ApplySpatialMode(source, spatial);
+        source.Play();
+    }
+
+    /// <summary>
+    /// AudioClip overload for world 3D SFX attenuated by elevation delta (Doc 24 §5.1, TASK-360).
+    /// </summary>
+    public void PlaySfxAtElevation(
+        AudioClip clip,
+        Vector3 worldPosition,
+        byte sourceFloor,
+        ElevationBand sourceBand,
+        float volume = 1f,
+        float pitch = 1f,
+        bool hasOpenVerticalConnection = false,
+        int additionalSolidWalls = 0,
+        SfxSpatialMode spatial = SfxSpatialMode.World3D)
+    {
+        if (clip == null) return;
+
+        float multiplier = ComputeElevationVolumeMultiplier(
+            worldPosition, sourceFloor, sourceBand, hasOpenVerticalConnection, additionalSolidWalls);
+
+        AudioSource source = GetNextSfxSource();
+        source.transform.position = worldPosition;
+        source.clip = clip;
+        source.volume = Mathf.Clamp01(volume * multiplier);
+        source.pitch = pitch;
+        source.spatialBlend = spatial == SfxSpatialMode.World3D ? 1f : 0f;
+        source.loop = false;
         source.Play();
     }
     

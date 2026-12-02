@@ -56,6 +56,9 @@ public sealed class ConsumableParticlePresenter : MonoBehaviour
             ParticleEffectPlayer.InstantiateAndPlay(consumableDef.ConsumeParticles, transform.position);
         }
 
-        AudioManager.Instance?.PlaySfx(consumableDef.ConsumeSound, transform.position, 1f, 1f, SfxSpatialMode.World3D);
+        IElevationProvider elev = GetComponentInParent<IElevationProvider>();
+        byte floor = elev != null ? elev.FloorIndex : (byte)0;
+        ElevationBand band = elev != null ? elev.EffectiveBand : ElevationBand.Base;
+        AudioManager.Instance?.PlaySfxAtElevation(consumableDef.ConsumeSound, transform.position, floor, band, 1f, 1f);
     }
 }

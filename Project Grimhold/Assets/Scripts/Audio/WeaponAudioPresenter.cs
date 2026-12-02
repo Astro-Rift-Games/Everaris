@@ -220,11 +220,23 @@ public class WeaponAudioPresenter : MonoBehaviour
             new Vector3(hitPoint.x, hitPoint.y, transform.position.z), spatial);
     }
 
-    private static void Play(WeaponAudioConfig config, string key, Vector3 position,
+    private void Play(WeaponAudioConfig config, string key, Vector3 position,
         SfxSpatialMode spatial = SfxSpatialMode.Default)
     {
         if (AudioManager.Instance != null && config != null && config.TryGetClip(key, out CustomClip clip))
-            AudioManager.Instance.PlaySfx(clip, position, spatial);
+        {
+            if (spatial == SfxSpatialMode.World3D)
+            {
+                IElevationProvider elevation = GetComponentInParent<IElevationProvider>();
+                byte floor = elevation != null ? elevation.FloorIndex : (byte)0;
+                ElevationBand band = elevation != null ? elevation.EffectiveBand : ElevationBand.Base;
+                AudioManager.Instance.PlaySfxAtElevation(in clip, position, floor, band, spatial: spatial);
+            }
+            else
+            {
+                AudioManager.Instance.PlaySfx(clip, position, spatial);
+            }
+        }
     }
 
     private bool IsCharacterEntity(EntityId targetId) =>

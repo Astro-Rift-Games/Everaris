@@ -28,6 +28,7 @@ public class PlayerAudioPresenter : MonoBehaviour
     private float _stepInterval = 0.35f;
 
     private IMovementState _movementState;
+    private IElevationProvider _elevationProvider;
     private readonly HealthAudioObserver _healthObserver = new();
     private float _stepTimer;
 
@@ -61,7 +62,9 @@ public class PlayerAudioPresenter : MonoBehaviour
 
         if (_audioConfig.TryGetClip(soundKey, out CustomClip clip))
         {
-            AudioManager.Instance.PlaySfx(clip, transform.position);
+            byte floor = _elevationProvider != null ? _elevationProvider.FloorIndex : (byte)0;
+            ElevationBand band = _elevationProvider != null ? _elevationProvider.EffectiveBand : ElevationBand.Base;
+            AudioManager.Instance.PlaySfxAtElevation(in clip, transform.position, floor, band, spatial: SfxSpatialMode.Default);
         }
     }
 
@@ -80,6 +83,11 @@ public class PlayerAudioPresenter : MonoBehaviour
         if (_movementState == null)
         {
             _movementState = GetComponentInParent<IMovementState>();
+        }
+
+        if (_elevationProvider == null)
+        {
+            _elevationProvider = GetComponentInParent<IElevationProvider>();
         }
     }
 

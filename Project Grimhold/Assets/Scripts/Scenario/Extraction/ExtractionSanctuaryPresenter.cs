@@ -365,7 +365,10 @@ public sealed class ExtractionSanctuaryPresenter : MonoBehaviour
     {
         if (clip.IsValid && AudioManager.Instance != null)
         {
-            AudioManager.Instance.PlaySfx(clip, transform.position, SfxSpatialMode.World3D);
+            IElevationProvider elev = GetComponentInParent<IElevationProvider>();
+            byte floor = elev != null ? elev.FloorIndex : (byte)0;
+            ElevationBand band = elev != null ? elev.EffectiveBand : ElevationBand.Base;
+            AudioManager.Instance.PlaySfxAtElevation(in clip, transform.position, floor, band);
         }
 
         GameObject effect = ParticleEffectPlayer.InstantiateAndPlay(particles, transform.position);

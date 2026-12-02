@@ -31,7 +31,12 @@ public sealed class AimStanceDrawPresenter : MonoBehaviour
     {
         if (!isActiveAndEnabled) return;
         if (_drawCompleteClip != null && AudioManager.Instance != null)
-            AudioManager.Instance.PlaySfx(_drawCompleteClip, transform.position, 1f, 1f, SfxSpatialMode.World3D);
+        {
+            IElevationProvider elev = GetComponentInParent<IElevationProvider>();
+            byte floor = elev != null ? elev.FloorIndex : (byte)0;
+            ElevationBand band = elev != null ? elev.EffectiveBand : ElevationBand.Base;
+            AudioManager.Instance.PlaySfxAtElevation(_drawCompleteClip, transform.position, floor, band, 1f, 1f);
+        }
         if (_pulseRoot != null) _remaining = Mathf.Max(0.01f, _pulseDuration);
     }
 

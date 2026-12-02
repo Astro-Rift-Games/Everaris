@@ -16,6 +16,7 @@ public sealed class ChestOpeningPresenter : NetworkBehaviour
     private bool _initialized;
     private bool _configurationValid;
     private bool _reportedMissingAudio;
+    private IElevationProvider _elevation;
 
     public bool IsOpening => isActiveAndEnabled && _configurationValid && _initialized &&
         _interactable != null && _renderer != null && _interactable.Object != null &&
@@ -44,6 +45,7 @@ public sealed class ChestOpeningPresenter : NetworkBehaviour
             return;
         }
 
+        _elevation = GetComponentInParent<IElevationProvider>();
         _closedPosition = _renderer.transform.localPosition;
         ApplyFrame(0);
     }
@@ -114,7 +116,9 @@ public sealed class ChestOpeningPresenter : NetworkBehaviour
         ApplyFrame(0);
         if (_openingSound.IsValid && !_openingSound.Loop && AudioManager.Instance != null)
         {
-            AudioManager.Instance.PlaySfx(_openingSound, transform.position, SfxSpatialMode.World3D);
+            byte floor = _elevation != null ? _elevation.FloorIndex : (byte)0;
+            ElevationBand band = _elevation != null ? _elevation.EffectiveBand : ElevationBand.Base;
+            AudioManager.Instance.PlaySfxAtElevation(_openingSound, transform.position, floor, band);
         }
         else if (!_reportedMissingAudio)
         {

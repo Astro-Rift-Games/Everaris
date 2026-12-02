@@ -389,7 +389,10 @@ public sealed class PlayerInventoryPassiveEffectsController : MonoBehaviour
         {
             if (_voidBellChimeSfx.IsValid)
             {
-                audioManager.PlaySfx(in _voidBellChimeSfx, transform.position, SfxSpatialMode.World3D);
+                IElevationProvider elev = GetComponentInParent<IElevationProvider>();
+                byte floor = elev != null ? elev.FloorIndex : (byte)0;
+                ElevationBand band = elev != null ? elev.EffectiveBand : ElevationBand.Base;
+                audioManager.PlaySfxAtElevation(in _voidBellChimeSfx, transform.position, floor, band);
                 return;
             }
 

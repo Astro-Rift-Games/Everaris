@@ -95,7 +95,10 @@ public sealed class SpecterAudioPresenter : MonoBehaviour
 
         if (_audioConfig.TryGetClip(key, out CustomClip clip))
         {
-            AudioManager.Instance.PlaySfx(clip, position, SfxSpatialMode.World3D);
+            IElevationProvider elevation = _controller != null ? _controller.GetComponent<IElevationProvider>() : null;
+            byte floor = elevation != null ? elevation.FloorIndex : (byte)0;
+            ElevationBand band = elevation != null ? elevation.EffectiveBand : ElevationBand.Base;
+            AudioManager.Instance.PlaySfxAtElevation(in clip, position, floor, band, spatial: SfxSpatialMode.World3D);
         }
     }
 

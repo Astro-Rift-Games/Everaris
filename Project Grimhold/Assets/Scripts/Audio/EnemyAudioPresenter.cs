@@ -30,6 +30,7 @@ public class EnemyAudioPresenter : MonoBehaviour
 
     private ICombatController _combatController;
     private IMovementState _movementState;
+    private IElevationProvider _elevationProvider;
     private readonly HealthAudioObserver _healthObserver = new();
     private bool _isSubscribed;
     private float _stepTimer;
@@ -66,8 +67,15 @@ public class EnemyAudioPresenter : MonoBehaviour
 
         if (_audioConfig.TryGetClip(soundKey, out CustomClip clip))
         {
-            AudioManager.Instance.PlaySfx(clip, transform.position);
+            PlayClipAtElevation(in clip);
         }
+    }
+
+    private void PlayClipAtElevation(in CustomClip clip)
+    {
+        byte floor = _elevationProvider != null ? _elevationProvider.FloorIndex : (byte)0;
+        ElevationBand band = _elevationProvider != null ? _elevationProvider.EffectiveBand : ElevationBand.Base;
+        AudioManager.Instance.PlaySfxAtElevation(in clip, transform.position, floor, band, spatial: SfxSpatialMode.Default);
     }
 
     private void CacheDependencies()
@@ -90,6 +98,11 @@ public class EnemyAudioPresenter : MonoBehaviour
         if (_movementState == null)
         {
             _movementState = GetComponentInParent<IMovementState>();
+        }
+
+        if (_elevationProvider == null)
+        {
+            _elevationProvider = GetComponentInParent<IElevationProvider>();
         }
     }
 
@@ -123,14 +136,14 @@ public class EnemyAudioPresenter : MonoBehaviour
         {
             if (_audioConfig.TryGetClip(AudioKeys.Attack, out var attackClip))
             {
-                AudioManager.Instance.PlaySfx(attackClip, transform.position);
+                PlayClipAtElevation(in attackClip);
             }
         }
         else if (attackEvent.AttackType == AttackType.Ranged)
         {
             if (_audioConfig.TryGetClip(AudioKeys.Shoot, out var shootClip))
             {
-                AudioManager.Instance.PlaySfx(shootClip, transform.position);
+                PlayClipAtElevation(in shootClip);
             }
         }
     }
