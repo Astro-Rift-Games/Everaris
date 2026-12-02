@@ -2077,6 +2077,12 @@ namespace Fusion {
 
     static FusionMppm() {
 
+      // Asset import workers share the main project path and would otherwise act as the main instance,
+      // wiping the persistent command folder that virtual instances read on startup. Keep MPPM disabled there.
+      if (UnityEditor.AssetDatabase.IsAssetImportWorkerProcess()) {
+        return;
+      }
+
       var indexOfMppmPrefix = Application.dataPath.LastIndexOf("/Library/VP/mppm", StringComparison.OrdinalIgnoreCase);
       Status = indexOfMppmPrefix < 0 ? FusionMppmStatus.MainInstance : FusionMppmStatus.VirtualInstance;
 
