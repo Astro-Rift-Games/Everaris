@@ -599,8 +599,8 @@ and eight Equipment slot records, equip, unequip, swap and the corpse snapshot (
 38 container units, the ground pickup record, the transfer request, RPC argument and guard, the corpse load and the container
 presentation (each marked "built (T6a-3)"), and the ticket projection, the loadout rules, the matcher, the admission codec and the
 spawn initialization (each marked "built (T6a-4)"), and the unit-staging and commit RPCs, the builder, the capture and the result body
-(marked "built (T6a-5)"). Everything else stays proposed until T6a-5b and T6a-6 land (the Results loot grid, final pins and the Host
-Migration closure), and section 6.3 above stays the as-built contract for those owners; once they land
+(marked "built (T6a-5)"), and the Results loot grid (built, T6a-5b). Everything else stays proposed until T6a-6 lands (final pins and
+the Host Migration closure), and section 6.3 above stays the as-built contract for those owners; once they land
 this subsection supersedes its 32-bit word, its "weapon unit" wording and the Raid cap of two weapon sockets. The numbers marked
 *unverified* are assumptions to measure.
 
@@ -906,7 +906,7 @@ What the player visibly gets, and what does not change:
 - Ground: a pickup that holds a stack of N equipment pieces becomes N pickups. Take All is one transfer per unit.
 - Backpack: no change for the current assets, since each piece already takes one slot (`StackMax` 1; admission already counts
   `remaining` equipment entries as slots). The guarantee is now enforced instead of implied by data.
-- Results screen (user decision 2026-12-02, "Sí, pieza por pieza"): the Results loot grid, for the extracted summary and for the
+- Results screen (built, T6a-5b; user decision 2026-12-02, "Sí, pieza por pieza"): the Results loot grid, for the extracted summary and for the
   lost summary and the Town loss notice, lists equipment one entry per piece and never as an aggregate; a repeated piece never
   shows "x2". Non-equipment keeps one entry per `LootId` with its amount. The Results code and the contract are in
   `ExtractionArchitecture.md`, "Results loot grid".

@@ -181,6 +181,84 @@ namespace Tests.PlayMode.Presentation
         }
 
         [UnityTest]
+        public IEnumerator RaidMenu_ResultsLoot_ListsEquipmentPieceByPiece_ThroughTheReplicatedCarrier_AndKeepsResourceAmounts()
+        {
+            // TASK-344 T6a-5b (S13, user: "Sí, pieza por pieza"): three identical boots are three slots with no "x" label,
+            // while a resource still shows its amount. The summary goes through the real NetworkDictionary carrier.
+            yield return StartRunnerAndSpawnPlayer();
+
+            RaidMenuView menuView = _playerObject.GetComponentInChildren<RaidMenuView>(true);
+            LootDefinitionCatalog catalog = _playerObject.GetComponent<PlayerLootReceiver>().LootCatalog;
+            Assert.That(
+                _playerObject.GetComponent<RaidAvatarParticipantLink>().TryResolveParticipant(out NetworkRaidParticipant participant),
+                Is.True);
+            LootDefinition boots = null;
+            LootDefinition resource = null;
+            for (int index = 0; index < catalog.DefinitionCount && (boots == null || resource == null); index++)
+            {
+                if (!catalog.TryGetByIndex(index, out LootDefinition candidate))
+                {
+                    continue;
+                }
+
+                if (boots == null && candidate.Category == LootCategory.Boots)
+                {
+                    boots = candidate;
+                }
+                else if (resource == null && !EquipmentInstance.IsEquipment(candidate) && !candidate.IsTrainingWeapon)
+                {
+                    resource = candidate;
+                }
+            }
+
+            Assert.That(boots, Is.Not.Null, "the catalog must hold a Boots template");
+            Assert.That(resource, Is.Not.Null, "the catalog must hold a non-equipment template");
+
+            Assert.That(
+                RaidResultsLootSummaryBuilder.TryBuildLost(
+                    new[] { new LootEntry(resource.LootId, 2), new LootEntry(boots.LootId, 3) },
+                    static _ => false,
+                    RaidResultsLootSummaryBuilder.CreateEquipmentPredicate(null, catalog),
+                    out RaidResultsLootSummary lost,
+                    out string error),
+                Is.True,
+                error);
+            Assert.That(lost.Entries.Count, Is.EqualTo(4));
+            Assert.That(participant.TryStoreResultsLoot(lost, catalog), Is.True);
+            Assert.That(participant.TryGetResultsLoot(catalog, out RaidResultsLootSummary stored), Is.True);
+            Assert.That(stored.Entries, Is.EquivalentTo(lost.Entries));
+
+            menuView.PresentResultsLoot(stored, catalog);
+
+            RaidResultLootSlotView[] slots = FindChild(menuView.transform, "LootGrid").GetComponentsInChildren<RaidResultLootSlotView>();
+            Assert.That(slots.Length, Is.EqualTo(4));
+            FieldInfo amountField = typeof(RaidResultLootSlotView).GetField("_amountText", BindingFlags.Instance | BindingFlags.NonPublic);
+            FieldInfo nameField = typeof(RaidResultLootSlotView).GetField("_nameText", BindingFlags.Instance | BindingFlags.NonPublic);
+            Assert.That(amountField, Is.Not.Null);
+            Assert.That(nameField, Is.Not.Null);
+            int bootSlots = 0;
+            int resourceSlots = 0;
+            foreach (RaidResultLootSlotView slot in slots)
+            {
+                string name = ((TMPro.TMP_Text)nameField.GetValue(slot)).text;
+                string amount = ((TMPro.TMP_Text)amountField.GetValue(slot)).text;
+                if (name == boots.DisplayName)
+                {
+                    bootSlots++;
+                    Assert.That(amount, Is.Empty, "an equipment piece never carries an amount label");
+                }
+                else if (name == resource.DisplayName)
+                {
+                    resourceSlots++;
+                    Assert.That(amount, Is.EqualTo("x2"));
+                }
+            }
+
+            Assert.That(bootSlots, Is.EqualTo(3));
+            Assert.That(resourceSlots, Is.EqualTo(1));
+        }
+
+        [UnityTest]
         public IEnumerator RaidMenu_SettingsOpensWithoutPausingAndMenuCloseClosesSettings()
         {
             yield return StartRunnerAndSpawnPlayer();

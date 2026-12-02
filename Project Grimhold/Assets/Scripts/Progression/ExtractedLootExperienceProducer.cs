@@ -56,7 +56,10 @@ public sealed class ExtractedLootExperienceProducer : MonoBehaviour
         return candidate.IsValid;
     }
 
-    /// <summary>Builds the Results grid for an extraction: only XP-eligible quantities.</summary>
+    /// <summary>
+    /// Builds the Results grid for an extraction: only XP-eligible quantities. Equipment is listed piece by piece
+    /// (TASK-344 S13): a template the snapshot holds units of gives one entry of amount 1 per eligible piece.
+    /// </summary>
     public bool TryPrepareExtractedResultsSummary(
         RaidParticipantId extractorId,
         PlayerExpeditionLootSnapshot lootSnapshot,
@@ -74,13 +77,15 @@ public sealed class ExtractedLootExperienceProducer : MonoBehaviour
                RaidResultsLootSummaryBuilder.TryBuildExtracted(
                    eligibility,
                    _valueCatalog,
+                   RaidResultsLootSummaryBuilder.CreateEquipmentPredicate(lootSnapshot.EquipmentUnits, null),
                    out summary,
                    out error);
     }
 
     /// <summary>
     /// Builds the Lost-loot summary for Defeat or voluntary Abandon: everything carried except training
-    /// weapons, which return to the Trainer instead of being lost (Doc 09 §15.2).
+    /// weapons, which return to the Trainer instead of being lost (Doc 09 §15.2). Equipment is listed piece by piece
+    /// (TASK-344 S13); the catalog tells equipment from other loot.
     /// </summary>
     public bool TryPrepareLostResultsSummary(
         PlayerExpeditionLootSnapshot lootSnapshot,
@@ -104,6 +109,7 @@ public sealed class ExtractedLootExperienceProducer : MonoBehaviour
         return RaidResultsLootSummaryBuilder.TryBuildLost(
             lootSnapshot.Combined,
             lootId => CorpseLootProjection.IsTrainingWeapon(lootId, catalog),
+            RaidResultsLootSummaryBuilder.CreateEquipmentPredicate(lootSnapshot.EquipmentUnits, catalog),
             out summary,
             out error);
     }

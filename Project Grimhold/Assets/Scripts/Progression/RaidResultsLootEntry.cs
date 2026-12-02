@@ -1,6 +1,9 @@
 using System;
 
-/// <summary>One LootId and quantity shown on the Results screen.</summary>
+/// <summary>
+/// One LootId and quantity shown on the Results screen. An equipment piece is always its own entry of amount 1 and the
+/// same <see cref="LootId"/> repeats for equipment only (TASK-344 S13); every other loot is one entry per LootId.
+/// </summary>
 public readonly struct RaidResultsLootEntry : IEquatable<RaidResultsLootEntry>
 {
     public RaidResultsLootEntry(LootId lootId, int amount)

@@ -49,6 +49,30 @@ public sealed class TownRaidLossNoticePresentationTests
     }
 
     [Test]
+    public void Build_ListsThreeIdenticalEquipmentPiecesAsThreeLinesWithNoAmount_AndAResourceWithItsAmount()
+    {
+        // TASK-344 T6a-5b (S13, user: "Sí, pieza por pieza"): equipment is one line per piece, never "Espada x3".
+        var plain = new EquipmentInstance(null, default(WeaponInstanceModifiers));
+        var reservation = new PendingLoadoutReservation(
+            "reservation-1",
+            new[]
+            {
+                new StashItem(new LootId("bone"), 3, 0),
+                new StashItem(new LootId("sword"), 1, 1, plain),
+                new StashItem(new LootId("sword"), 1, 2, plain)
+            },
+            new PreparedEquipmentLoadout(new LootId("sword"), default));
+        Assert.That(
+            RaidLossNotice.TryCreate(RaidLossNoticeReason.ConnectionLost, reservation, out RaidLossNotice notice, out string error),
+            Is.True,
+            error);
+
+        TownRaidLossNoticePresentation view = TownRaidLossNoticePresentation.Build(notice, Name);
+
+        Assert.That(view.Lines, Is.EqualTo(new[] { "bone x3", "Espada", "Espada", "Espada" }));
+    }
+
+    [Test]
     public void Build_FallsBackToTheLootId_WhenTheNameIsUnknown()
     {
         TownRaidLossNoticePresentation view =

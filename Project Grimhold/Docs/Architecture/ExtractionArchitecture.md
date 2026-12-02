@@ -167,7 +167,9 @@ In the same preparation step State Authority publishes the Results loot summary 
 same Raid origin resolution that feeds the Experience candidate: Dungeon origin plus players of another
 initial team. Loot that left Town with the player, or came from a teammate, is omitted, and the
 displayed total Value matches the eligible Value of the candidate. Publication is write-once and
-presentation-only: a failure is reported but never blocks or retries the extraction transaction.
+presentation-only: a failure is reported but never blocks or retries the extraction transaction. Equipment is listed piece
+by piece (see "Results loot grid" in the socketed-units subsection below): an eligible quantity of N pieces of one template is N
+entries of amount 1.
 
 The authoritative phases are `AwaitingExperiencePreparation -> AwaitingPersistenceAck ->
 ExtractedLootPending -> ProgressionPending -> Complete`. A valid ACK exact-clears ownership and
@@ -200,7 +202,7 @@ freezes the ledger and publishes `Committed`. Other outcomes retain their existi
 
 ### Proposed: socketed units in the extraction commit (TASK-344 T6a)
 
-**Status: the unit-staging and commit RPCs, the builder, the capture and the result body are built (TASK-344 T6a-5, see "T6a-5 as built" at the end of this subsection); the Results loot grid stays proposed (T6a-5b).** The record layout and the other Raid transport points are in [Item Instances, section 6.4](ItemInstanceArchitecture.md#64-proposed-raid-transport-of-gem-sockets-on-every-piece-task-344-t6a).
+**Status: the unit-staging and commit RPCs, the builder, the capture and the result body are built (TASK-344 T6a-5, see "T6a-5 as built" at the end of this subsection); the Results loot grid lists equipment piece by piece (TASK-344 T6a-5b, see "Results loot grid" below).** The record layout and the other Raid transport points are in [Item Instances, section 6.4](ItemInstanceArchitecture.md#64-proposed-raid-transport-of-gem-sockets-on-every-piece-task-344-t6a).
 
 **Problem.** `RPC_CommitExtractionOnInputAuthority` carries per-unit modifiers only for weapons (`modifiedIndices` and
 `modifiedPacked`, one word each, plus four hand words), and `ExtractionPayloadBuilder.TryResolve` accepts a packed word only for
@@ -258,28 +260,32 @@ RPC: about 590 bytes with the same catalog assumptions.
   slots, then the eight equipment slots), plain ones included, in place of `ModifiedWeaponUnits`; its `Combined` aggregate keeps
   only non-equipment items. The exact-clear checks compare the full record, so a socket changed between snapshot and ACK keeps
   ownership instead of clearing it. The 38-entry bound is unchanged.
-- Results loot grid (user decision 2026-12-02, "Sí, pieza por pieza"): the Results screen lists equipment one entry per piece and
-  never as an aggregate, for the extracted summary and for the lost summary and the Town loss notice. Non-equipment keeps one
-  entry per `LootId` with its amount. Today it aggregates by `LootId` end to end (paths under
-  `Project Grimhold/Assets/Scripts`): `Progression/RaidResultsLootEntry.cs:1-14` is `(LootId, Amount)`;
-  `Progression/RaidResultsLootSummaryBuilder.cs:85` and `:124` reject a repeated `LootId`, and `TryBuildExtracted` (`:12-41`) turns
-  the eligibility snapshot's per-`LootId` `EligibleAmount` into one entry; `Progression/RaidResultsLootWire.cs:38-61` rejects a
-  repeated catalog index and `NetworkRaidParticipant.cs:64-65` replicates `ResultsLootAmounts` as a `NetworkDictionary<int, int>`
-  keyed by catalog index (`:732-795` store and read); `Player/Presentation/RaidMenuView.cs:520-551` fills one slot per entry with
-  `Present(icon, name, amount, isReward)` (`RaidMenuPresenter.cs:675-695` observes it); the lost path is
-  `Networking/RaidLossNotice.cs:79-113` (`FoldByLootId`) and `Player/Presentation/TownRaidLossNoticePresentation.cs:33-43`
-  (`"{name} x{amount}"`).
-  - Contract: an equipment entry always has amount 1 and the same `LootId` may repeat for equipment only; the duplicate rule of the
-    builder and the wire applies to non-equipment. `FoldByLootId` skips equipment, and the loss notice prints one line per piece,
-    never "x2". An extracted template with `EligibleAmount` N produces N entries: eligibility is a count by Raid origin and does
-    not say which physical piece is eligible, and the grid shows the template name and icon per entry, not sockets or level. The
-    total Value is unchanged (the per-unit Value of each piece is summed as before).
-  - Replication carrier, proposed so that no Fusion word is added: keep `ResultsLootAmounts` and make its key unique per entry,
-    `key = (unitOrdinal << 8) | catalogIndex` (catalog index below 256; ordinal 0 for non-equipment, 0 to 37 for the units of an
-    equipment template); the wire and the decoder rebuild the entries. The entry count (non-equipment types plus equipment units)
-    is at most 38 because each needs a slot, which equals `PlayerExtractionLootSaver.MaximumSnapshotEntries`; *unverified*: the
-    implementation test must prove that bound and the dictionary capacity. The loss notice is an in-memory
-    `RaidLossNoticeSlot`, not a persisted record, so it needs no versioned decode.
+- Results loot grid (**built**, TASK-344 T6a-5b; user decision 2026-12-02, "Sí, pieza por pieza"): the Results screen lists
+  equipment one entry per piece and never as an aggregate, for the extracted summary and for the lost summary and the Town loss
+  notice. Non-equipment keeps one entry per `LootId` with its amount. As built (paths under `Project Grimhold/Assets/Scripts`):
+  - Entry and builder: an equipment entry always has amount 1 and the same `LootId` repeats for equipment only
+    (`Progression/RaidResultsLootEntry.cs`, `RaidResultsLootSummaryBuilder.cs`). `TryBuildExtracted` and `TryBuildLost` take an
+    equipment rule (`Func<LootId, bool>`, built by `CreateEquipmentPredicate` from the snapshot's `EquipmentUnits` and, for the
+    lost path, the loot catalog); a template selected by it with an eligible or carried quantity of N gives N entries, and a
+    `LootEntry` flagged as an equipment unit is equipment with no rule. The duplicate rule still rejects a repeated `LootId` of
+    non-equipment. An expansion beyond `MaximumEntries` (38) is rejected before it is built. The eligibility count is by Raid
+    origin and does not say which physical piece is eligible, so the grid shows the template name and icon per entry, no
+    sockets and no level. The total Value is unchanged (each piece adds the per-unit Value once, as the aggregate did).
+  - Carrier, no Fusion word added: `NetworkRaidParticipant.ResultsLootAmounts` stays a `NetworkDictionary<int, int>` of capacity
+    `PlayerExtractionLootSaver.MaximumSnapshotEntries` (38) and its key is now `(unitOrdinal << 8) | catalogIndex`
+    (`Progression/RaidResultsLootWire.cs`). The ordinal is 0 for an entry that is alone for its template and 0, 1, 2, ... for the
+    pieces of a template that repeats; a repeated template holds single units only, so a repeated stack stays a duplicate. The
+    decoder rejects a negative or repeated key, an ordinal gap and a repeated stack, and lists the pieces of one template
+    together by catalog index whatever order the dictionary enumerates. The 38 bound is proven by a test
+    (`RaidResultsLootWireTests.ResultsEntryBound_EqualsTheRaidSlotsAndTheReplicatedDictionaryCapacity`): each entry is a
+    non-equipment type or one equipment piece and occupies one of the 30 Raid inventory slots or one of the 8 equipment slots.
+    The catalog index must stay below 256 (the Raid origin catalog index width); the encoder rejects a larger one.
+  - Loss notice: `Networking/RaidLossNotice.cs` is an in-memory `RaidLossNoticeSlot`, so it needed no versioned decode.
+    `FoldByLootId` folds non-equipment only; every equipment unit, or legacy stack of a template the catalog classifies as
+    equipment, stays separate and is listed piece by piece. `TownRaidLossNoticePresentation` prints one line per entry and adds
+    "x{amount}" only above 1, so three identical pieces are three lines with no "x".
+  - Presentation: `RaidMenuView.PresentResultsLootSlots` already fills one slot per entry and `RaidResultLootSlotView` shows the
+    amount label only above 1, so neither changed; a PlayMode test drives the real carrier and the view.
 - Backend result: equipment is already one amount-1 entry per unit and never aggregated (`validateResultItems`; see
   "No equipment stacking in the Raid" in Item Instances section 6.4); the Raid side now produces exactly that, with no implied units.
 - Signed legacy encoding: `sortedItems` (`lootId:amount`, sorted) in the canonical string below can merge entries of one
@@ -356,7 +362,7 @@ equipment piece, plain ones included, travels as its own staged unit. Paths are 
   `TryReadItems` and `TryToLoadout`, so a save that held a socketed non-weapon or a weapon with 3 or 4 sockets in its pending
   extraction could not be read back. Both reads now pass `pieceSockets` (the same flag the loadout, the reservation and the prepared
   equipment use); `SocketSchemaV5PersistenceTests.PendingExtraction_*` (3 tests) covers it.
-- *Not built here.* The Results loot grid (T6a-5b) still aggregates by `LootId`. The two RPCs themselves are not driven end to end by
+- *Not built here.* The two RPCs themselves are not driven end to end by
   a PlayMode test: no existing harness runs an `Extracted` participant, an `ApplicationStashContext` with a matching store and the
   experience producer together. PlayMode covers the capture from a real player through the pairing and the builder
   (`PlayerEquipmentPlayModeTests.ExtractionCapture_*`).

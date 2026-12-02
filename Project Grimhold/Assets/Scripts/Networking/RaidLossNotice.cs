@@ -50,6 +50,7 @@ public sealed class RaidLossNotice
             reason,
             reservation,
             lootId => CorpseLootProjection.IsTrainingWeapon(lootId, catalog),
+            RaidResultsLootSummaryBuilder.CreateEquipmentPredicate(null, catalog),
             out notice,
             out error);
     }
@@ -58,6 +59,15 @@ public sealed class RaidLossNotice
         RaidLossNoticeReason reason,
         PendingLoadoutReservation reservation,
         Func<LootId, bool> isExcluded,
+        out RaidLossNotice notice,
+        out string error) =>
+        TryCreate(reason, reservation, isExcluded, static _ => false, out notice, out error);
+
+    private static bool TryCreate(
+        RaidLossNoticeReason reason,
+        PendingLoadoutReservation reservation,
+        Func<LootId, bool> isExcluded,
+        Func<LootId, bool> isEquipment,
         out RaidLossNotice notice,
         out string error)
     {
@@ -76,8 +86,8 @@ public sealed class RaidLossNotice
             return false;
         }
 
-        List<LootEntry> folded = FoldByLootId(carried);
-        if (!RaidResultsLootSummaryBuilder.TryBuildLost(folded, isExcluded, out RaidResultsLootSummary lost, out error))
+        List<LootEntry> folded = FoldByLootId(carried, isEquipment);
+        if (!RaidResultsLootSummaryBuilder.TryBuildLost(folded, isExcluded, isEquipment, out RaidResultsLootSummary lost, out error))
         {
             return false;
         }
@@ -92,14 +102,21 @@ public sealed class RaidLossNotice
         return true;
     }
 
-    // Equipment units stay separate entries after aggregation; the Results list shows one line per definition.
-    private static List<LootEntry> FoldByLootId(List<LootEntry> entries)
+    // Non-equipment folds into one entry per definition. Equipment is never folded (TASK-344 S13): every piece, a unit or a
+    // legacy stack of a template the rule selects, stays its own entry for the builder to list piece by piece.
+    private static List<LootEntry> FoldByLootId(List<LootEntry> entries, Func<LootId, bool> isEquipment)
     {
         var folded = new List<LootEntry>(entries.Count);
         var indices = new Dictionary<LootId, int>();
         for (int index = 0; index < entries.Count; index++)
         {
             LootEntry entry = entries[index];
+            if (entry.IsEquipmentUnit || isEquipment(entry.LootId))
+            {
+                folded.Add(entry);
+                continue;
+            }
+
             if (indices.TryGetValue(entry.LootId, out int existing))
             {
                 folded[existing] = new LootEntry(entry.LootId, folded[existing].Amount + entry.Amount);
