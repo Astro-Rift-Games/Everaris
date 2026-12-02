@@ -6353,6 +6353,15 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 3587bb52d588e4e9db1c02366bedd1b1, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::PlayerAudio
+  _equipmentSource: {fileID: 8300000000000000005}
+  _equipWeaponMainEvent:
+    idInternal: 0
+    valueGuidInternal: 
+    WwiseObjectReference: {fileID: 0}
+  _equipWeaponOffEvent:
+    idInternal: 0
+    valueGuidInternal: 
+    WwiseObjectReference: {fileID: 0}
 --- !u!114 &3473828723639858201
 MonoBehaviour:
   m_ObjectHideFlags: 0
