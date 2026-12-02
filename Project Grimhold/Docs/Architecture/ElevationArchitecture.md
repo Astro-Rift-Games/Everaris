@@ -182,5 +182,25 @@ Runs immediately before `PlayerMovementNetworkController` (`-10`) and `PlayerCom
 3. Place `NetworkBreakableFloor` prefabs on potential rupture sites (recommended 12 potential -> 6 active)
    and link each to an `ElevationReceptorMarker` on the lower cota (verified walkable, non-extraction,
    `ΔZ ∈ [1, 2]`, with safe structural exit).
-4. Group upper-level roof/gallery renderers under `DynamicOcclusionSector` bounds for local player fade.
-5. Run `Grimhold/Elevation/Validate Scene Elevation Setup` (Editor validator) to verify `CA-10` invariants.
+4. Place `ElevationDropEdgeZone` volumes on non-breakable open elevated ledges (balconies, broken railings)
+   and link each to an `ElevationReceptorMarker` on the lower cota (`ΔZ ∈ [1, 2]`, never inside an
+   `ExtractionSanctuary`).
+5. Tag `EnemyPatrolRoute` objects with their `FloorIndex` and `Band` (defaults to `0 / Base`) so fallen
+   enemies select fallback routes only on their current cota.
+6. Group upper-level roof/gallery renderers under `DynamicOcclusionSector` bounds for local player fade.
+7. Run `Grimhold/Elevation/Validate Scene Elevation Setup` (Editor validator) to verify `CA-10` invariants.
+
+---
+
+## 6. Temporary QA Sandbox Access (US-94)
+
+- The standalone sandbox scene `Assets/Scenes/CatacombsElevationTest.unity` is decoupled from the main Raid
+  flow (`Systems.prefab` remains configured to `CatacombsMap`, and `TownRaidNpc` / Raid queue are untouched).
+- Access during QA is provided solely through the temporary NPC `TempElevationSandboxNpc` in
+  `Assets/Scenes/Lobby-Town.unity` (`TownElevationSandboxNpcInteractable` →
+  `SessionConnectionCoordinator.TryEnterTemporarySandboxSceneAsync("CatacombsElevationTest")`), which launches
+  a standalone local Host session without touching backend Stash reservations.
+- To remove after QA sign-off: delete `TempElevationSandboxNpc` from `Lobby-Town.unity`, delete
+  `TempElevationSandboxNpc.prefab` and `TownElevationSandboxNpcInteractable.cs`, remove
+  `TryEnterTemporarySandboxSceneAsync` from `SessionConnectionCoordinator.cs`, and remove index `4`
+  (`CatacombsElevationTest.unity`) from `ProjectSettings/EditorBuildSettings.asset`.

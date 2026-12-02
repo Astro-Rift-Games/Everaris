@@ -18,7 +18,7 @@ El mapa sigue siendo 2D top-down, pero cada entidad, pared, suelo y objeto conoc
 - **Piso superior = Techo del piso inferior (Oclusión Dinámica):** cuando dos niveles se superponen en el mismo `(X, Y)`, el piso superior oculta lo que hay abajo. En cuanto el jugador entra por debajo (caminando o cayendo por un agujero), el piso superior desaparece suavemente (`0.15s`) solo para ese jugador y vuelve a aparecer (`0.25s`) al salir.
 - **Visión y combate entre cotas:** un suelo sólido bloquea visión y disparos entre pisos. Si hay una **abertura abierta** (suelo quebradizo roto), jugadores y enemigos pueden verse y **dispararse proyectiles** a través del agujero en ambos sentidos. El ataque melee siempre exige misma cota.
 - **Caídas y daño:** caer **1 cota** inflige **8% de MaxHP** de daño verdadero + `Landing` breve (`0.25s`) + slow (`0.75s`). Caer **2 cotas** inflige **30% de MaxHP** + `Landing` (`0.70s`) + slow (`1.50s`). Durante la caída el input del jugador queda bloqueado.
-- **Enemigos al caer:** reciben daño de caída (excepto espectros/voladores) y nunca se teletransportan de vuelta. Si existe una escalera estructural válida para volver a su zona original, intentan regresar; si quedan aislados, reasignan su zona de guardia a la cota donde cayeron y toman la `EnemyPatrolRoute` más cercana.
+- **Enemigos al caer:** todos los enemigos actuales (incluidos los espectros, según Doc 24 §9) reciben daño de caída y nunca se teletransportan de vuelta. Si existe una escalera estructural válida para volver a su zona original, intentan regresar; si quedan aislados, reasignan su zona de guardia a la cota donde cayeron y toman la `EnemyPatrolRoute` más cercana.
 
 ---
 
@@ -75,7 +75,6 @@ Actualmente `CatacombsMap.unity` tiene todo en un único nivel (`Z0 / Base`). Pa
 - **Orientación de escaleras y desplegables:** el arte y el control de escalado (`W` = subir, `S` = bajar) asumen orientación **Norte = Arriba (+Y)** y **Sur = Abajo (-Y)**. Dejar espacio caminable libre justo al Norte (`+1.35u`, borde superior) y al Sur (`-1.40u`, base inferior) de cada `BreakableFloor` para poder instalar y trepar sin chocar contra paredes.
 - **Patrullas cerca de suelos quebradizos:** si un enemigo patrulla en un piso superior con suelos quebradizos, trazá los waypoints **alrededor** de las losas (no por el centro) para que no las rompa solo antes de que lleguen los jugadores.
 - **Enemigos y capacidades verticales:**
-  - Terrestres estándar (`NetworkEnemy`, `NetworkEnemyRanged`): usan escaleras estructurales, desgastan suelos quebradizos y reciben daño de caída; **no** usan escaleras portátiles ni sogas.
-  - Espectros (`NetworkEnemySpecter`): ignoran daño de caída y pueden cambiar de cota libremente.
+  - Terrestres estándar (`NetworkEnemy`, `NetworkEnemyRanged`) y Espectros (`NetworkEnemySpecter`): usan escaleras estructurales, desgastan suelos quebradizos y reciben daño de caída (Doc 24 §9); **no** usan escaleras portátiles ni sogas, y no cambian de cota libremente.
 - **Distribución de loot vertical:** `UTIL_PORTABLE_LADDER` y `UTIL_ROPE` ya están registrados en `LootDefinitionCatalog.asset` — se pueden agregar a tablas de contenedores o colocar directamente como `LootPickup_*` en zonas elevadas o previas a desniveles.
 - **Balance sin tocar código:** todos los valores de gameplay (integridad, daño de caída, tiempos de instalación, velocidades de trepada, rangos de ruido y atenuación de audio) se ajustan desde `DefaultElevationConfig.asset`.
