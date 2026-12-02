@@ -40,8 +40,9 @@ namespace Grimhold.Backend
             return true;
         }
 
-        /// <summary>True when the weapon holds a legacy placeholder gem id in a socket.</summary>
-        public bool HasLegacyGemSockets(LootDefinitionCatalog catalog) => modifiers != null && modifiers.HasLegacyGemSockets(catalog);
+        /// <inheritdoc cref="WeaponInstanceModifiersData.ScanLegacyTolerance"/>
+        public void ScanLegacyTolerance(LootDefinitionCatalog catalog, ref bool hasLegacy, ref bool hasInvalid) =>
+            modifiers?.ScanLegacyTolerance(catalog, ref hasLegacy, ref hasInvalid);
 
         public static EquipmentInstanceData FromInstance(EquipmentInstance instance) => instance == null ? null : new()
         {
@@ -144,13 +145,15 @@ namespace Grimhold.Backend
         public bool ShouldSerializegemSocketCount() => !IsArmorShape;
         public bool ShouldSerializegems() => !IsArmorShape;
 
-        /// <summary>True when an installed gem is a legacy placeholder id (<see cref="WeaponGemData.IsLegacySocket"/>).</summary>
-        public bool HasLegacyGemSockets(LootDefinitionCatalog catalog)
+        /// <summary>
+        /// Accumulates, over every installed gem, whether a legacy placeholder id is present and whether any other socket would
+        /// be rejected against <paramref name="catalog"/>. Legacy tolerance may only apply when the second flag stays false.
+        /// </summary>
+        public void ScanLegacyTolerance(LootDefinitionCatalog catalog, ref bool hasLegacy, ref bool hasInvalid)
         {
-            if (gems == null) return false;
+            if (gems == null) return;
             foreach (WeaponGemData gem in gems)
-                if (gem != null && gem.IsLegacySocket(catalog)) return true;
-            return false;
+                gem?.ScanLegacyTolerance(catalog, ref hasLegacy, ref hasInvalid);
         }
 
         /// <summary>Armor shape: exactly <c>{ upgradeLevel: 0..3 }</c>, no weapon key.</summary>
