@@ -1,24 +1,17 @@
 using UnityEngine;
 
-//Contiene todos los eventos que son llamados desde animacion del player y los ejecuta en el PlayerAudio colocado en el Parent.
-public class PlayerAudioAnimEvents : MonoBehaviour
+/// <summary>
+/// No-op AnimationEvent receiver for legacy/authored weapon attack clip audio markers.
+/// Clips still carry visual markers placed by Audio Design, while <see cref="PlayerAudio"/>
+/// reads their timestamps through <see cref="WeaponAudioClipMarkerCache"/> against the confirmed
+/// combat timeline so Main Hand, Off Hand (OneHandPoseSampler), hitstop and late join all stay
+/// synchronized without duplicate triggers or missing-receiver warnings.
+/// </summary>
+public sealed class PlayerAudioAnimEvents : MonoBehaviour
 {
-    private PlayerAudio _playerAudio;
+    public void Audio_SwingMain() { }
 
-    private void Start()
-    {
-        _playerAudio = GetComponentInParent<PlayerAudio>();
-    }
+    public void Audio_SwingOff() { }
 
-    public void Audio_SwingMain()
-    {
-        Debug.Log("Anim Audio Event: Swing_Main");
-        _playerAudio.Audio_Attack_Swing_Main();
-    }
-
-      public void Audio_SwingOff()
-    {
-        Debug.Log("Anim Audio Event: Swing_Off");
-        _playerAudio.Audio_Attack_Swing_Off();
-    }
+    public void Audio_Swing() { }
 }

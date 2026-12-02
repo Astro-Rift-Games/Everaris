@@ -2,44 +2,77 @@ using System.Collections.Generic;
 using UnityEngine;
 
 /// <summary>
-/// Presentation-layer Wwise bridge for player weapon equipment (and upcoming combat audio).
-/// Observes replicated equipment state in LateUpdate so every client stays synchronized without extra RPCs,
-/// using precomputed numeric Wwise IDs (no runtime string allocations).
+/// Presentation-layer Wwise bridge for player weapon audio (equip, melee swing, ranged aim/charge
+/// and ranged release). Observes replicated equipment, movement and combat state in LateUpdate so
+/// every client stays synchronized with zero extra RPCs and zero runtime string allocations.
 /// </summary>
 [DisallowMultipleComponent]
 public sealed class PlayerAudio : MonoBehaviour, IWwiseWeaponAudioSink
 {
     [Header("Dependencies")]
     [SerializeField] private PlayerWeaponEquipmentNetworkController _equipmentSource;
+    [SerializeField] private PlayerCombatNetworkController _combatController;
+    [SerializeField] private PlayerMovementNetworkController _movementController;
 
-    [Header("Wwise Equip Events (Optional Overrides)")]
+    [Header("Wwise Weapon Events (Optional Overrides)")]
     [Tooltip("Optional Wwise Picker reference for Equip_Weapon_Main. Falls back to precomputed numeric ID when unassigned.")]
     [SerializeField] private AK.Wwise.Event _equipWeaponMainEvent;
 
     [Tooltip("Optional Wwise Picker reference for Equip_Weapon_Off. Falls back to precomputed numeric ID when unassigned.")]
     [SerializeField] private AK.Wwise.Event _equipWeaponOffEvent;
 
+    [Tooltip("Optional Wwise Picker reference for Attack_Swing_Main. Falls back to precomputed numeric ID when unassigned.")]
+    [SerializeField] private AK.Wwise.Event _attackSwingMainEvent;
+
+    [Tooltip("Optional Wwise Picker reference for Attack_Swing_Off. Falls back to precomputed numeric ID when unassigned.")]
+    [SerializeField] private AK.Wwise.Event _attackSwingOffEvent;
+
+    [Tooltip("Optional Wwise Picker reference for Weapon_Charge_Main. Falls back to precomputed numeric ID when unassigned.")]
+    [SerializeField] private AK.Wwise.Event _weaponChargeMainEvent;
+
+    [Tooltip("Optional Wwise Picker reference for Weapon_Charge_Off. Falls back to precomputed numeric ID when unassigned.")]
+    [SerializeField] private AK.Wwise.Event _weaponChargeOffEvent;
+
+    [Tooltip("Optional Wwise Picker reference for Weapon_Release_Main. Falls back to precomputed numeric ID when unassigned.")]
+    [SerializeField] private AK.Wwise.Event _weaponReleaseMainEvent;
+
+    [Tooltip("Optional Wwise Picker reference for Weapon_Release_Off. Falls back to precomputed numeric ID when unassigned.")]
+    [SerializeField] private AK.Wwise.Event _weaponReleaseOffEvent;
+
     private readonly WeaponEquipmentAudioObserver _equipmentObserver = new();
+    private readonly WeaponAimStanceAudioObserver _aimStanceObserver = new();
+    private readonly WeaponAttackAudioCue[] _attackCues = { new(), new(), new(), new(), new() };
+    private readonly WeaponAudioClipMarkerCache _clipMarkerCache = new();
     private readonly Dictionary<LootDefinition, uint> _switchIdCache = new();
+
     private int _lastPolledRevision = int.MinValue;
+    private uint _lastSentMainSwitchId;
+    private uint _lastSentOffSwitchId;
+    private bool _isSubscribed;
     private IWwiseWeaponAudioSink _sinkOverride;
+
+    private IWwiseWeaponAudioSink ActiveSink => _sinkOverride ?? this;
 
     private void Awake() => CacheDependencies();
 
     private void OnEnable()
     {
         CacheDependencies();
-        ResetEquipmentObservation();
+        ResetAllObservations();
+        SubscribeCombatEvents();
     }
 
     private void OnDisable()
     {
-        ResetEquipmentObservation();
+        UnsubscribeCombatEvents();
+        ResetAllObservations();
     }
 
     private void LateUpdate()
     {
         ObserveReplicatedEquipment();
+        ObserveReplicatedAimStance();
+        AdvanceAttackCues();
     }
 
     /// <summary>Test seam for PlayMode/EditMode verification without native Wwise runtime.</summary>
@@ -71,7 +104,134 @@ public sealed class PlayerAudio : MonoBehaviour, IWwiseWeaponAudioSink
         uint mainSwitchId = ResolveActiveHandSwitchId(activeSet, offHand: false);
         uint offSwitchId = ResolveActiveHandSwitchId(activeSet, offHand: true);
 
-        _equipmentObserver.Observe(true, revision, activeSet, mainSwitchId, offSwitchId, _sinkOverride ?? this);
+        _equipmentObserver.Observe(true, revision, activeSet, mainSwitchId, offSwitchId, ActiveSink);
+    }
+
+    private void ObserveReplicatedAimStance()
+    {
+        if (_movementController == null)
+        {
+            return;
+        }
+
+        bool isReadable = _movementController.Object != null && _movementController.Object.IsValid;
+        if (!isReadable)
+        {
+            return;
+        }
+
+        bool isAimStance = _movementController.IsAimStance;
+        int startTick = _movementController.AimStanceStartTick;
+        uint mainSwitchId = isAimStance && _equipmentSource != null
+            ? ResolveActiveHandSwitchId(_equipmentSource.ActiveWeaponSetSlot, offHand: false)
+            : WwiseIdHash.InvalidId;
+
+        _aimStanceObserver.Observe(true, isAimStance, startTick, mainSwitchId, ActiveSink);
+    }
+
+    private void OnAttackPerformed(AttackPerformedEvent attack) => AcceptAttack(attack, resumed: false);
+
+    private void OnAttackPresentationResumed(AttackPerformedEvent attack) => AcceptAttack(attack, resumed: true);
+
+    private void AcceptAttack(in AttackPerformedEvent attack, bool resumed)
+    {
+        int index = CueIndex(attack.SourceSlot);
+        WeaponAttackAudioCue cue = _attackCues[index];
+
+        ResolveAttackClipTiming(attack, out uint switchId, out float triggerSeconds,
+            out float authoredReleaseSeconds, out float drawnClipSeconds);
+
+        uint previousCharge = cue.ConsumeChargePlayingId();
+        if (cue.Accept(attack, switchId, triggerSeconds, authoredReleaseSeconds, drawnClipSeconds, resumed))
+        {
+            StopChargePlayingId(previousCharge);
+            if (!resumed && _combatController != null &&
+                _combatController.TryGetAttackPresentationSeconds(attack, out float elapsed))
+            {
+                EvaluateCue(cue, elapsed);
+            }
+            else if (!resumed && !attack.HasReleaseTimeline)
+            {
+                EvaluateCue(cue, 0f);
+            }
+        }
+        else if (previousCharge != WwiseIdHash.InvalidId)
+        {
+            cue.SetChargePlayingId(previousCharge);
+        }
+    }
+
+    private void AdvanceAttackCues()
+    {
+        if (_combatController == null)
+        {
+            return;
+        }
+
+        for (int i = 0; i < _attackCues.Length; i++)
+        {
+            WeaponAttackAudioCue cue = _attackCues[i];
+            if (!cue.Active)
+            {
+                continue;
+            }
+
+            if (cue.Attack.HasReleaseTimeline)
+            {
+                if (!_combatController.TryGetAttackPresentationSeconds(cue.Attack, out float elapsed))
+                {
+                    cue.Cancel();
+                    StopChargePlayingId(cue.ConsumeChargePlayingId());
+                    continue;
+                }
+
+                EvaluateCue(cue, elapsed);
+            }
+            else
+            {
+                EvaluateCue(cue, 0f);
+            }
+        }
+    }
+
+    private void EvaluateCue(WeaponAttackAudioCue cue, float elapsedSeconds)
+    {
+        cue.Evaluate(elapsedSeconds, out bool shouldStartCharge, out bool shouldTriggerRelease);
+        WeaponAudioHand hand = ResolveHand(cue.Attack.SourceSlot);
+
+        if (shouldStartCharge)
+        {
+            if (cue.WeaponSwitchId != WwiseIdHash.InvalidId)
+            {
+                ActiveSink.SetWeaponSwitch(hand, cue.WeaponSwitchId);
+            }
+
+            uint playingId = ActiveSink.PostWeaponCharge(hand);
+            cue.SetChargePlayingId(playingId);
+        }
+
+        if (shouldTriggerRelease)
+        {
+            StopChargePlayingId(cue.ConsumeChargePlayingId());
+            if (cue.Attack.AttackType == AttackType.Ranged && cue.Attack.IsAimed)
+            {
+                _aimStanceObserver.NotifyAimedRelease(ActiveSink);
+            }
+
+            if (cue.WeaponSwitchId != WwiseIdHash.InvalidId)
+            {
+                ActiveSink.SetWeaponSwitch(hand, cue.WeaponSwitchId);
+            }
+
+            if (cue.Attack.AttackType == AttackType.Melee)
+            {
+                ActiveSink.PostAttackSwing(hand);
+            }
+            else
+            {
+                ActiveSink.PostWeaponRelease(hand);
+            }
+        }
     }
 
     public void SetWeaponSwitch(WeaponAudioHand hand, uint weaponSwitchId)
@@ -81,50 +241,116 @@ public sealed class PlayerAudio : MonoBehaviour, IWwiseWeaponAudioSink
             return;
         }
 
-        uint groupId = hand == WeaponAudioHand.Main
-            ? WwiseIdHash.WeaponMainSwitchGroupId
-            : WwiseIdHash.WeaponOffSwitchGroupId;
-        AkUnitySoundEngine.SetSwitch(groupId, weaponSwitchId, gameObject);
+        if (hand == WeaponAudioHand.Main)
+        {
+            if (_lastSentMainSwitchId == weaponSwitchId) return;
+            _lastSentMainSwitchId = weaponSwitchId;
+            AkUnitySoundEngine.SetSwitch(WwiseIdHash.WeaponMainSwitchGroupId, weaponSwitchId, gameObject);
+        }
+        else
+        {
+            if (_lastSentOffSwitchId == weaponSwitchId) return;
+            _lastSentOffSwitchId = weaponSwitchId;
+            AkUnitySoundEngine.SetSwitch(WwiseIdHash.WeaponOffSwitchGroupId, weaponSwitchId, gameObject);
+        }
     }
 
     public void PostWeaponEquip(WeaponAudioHand hand)
     {
-        if (!AkUnitySoundEngine.IsInitialized())
+        PostEventIfInitialized(ResolveEventId(
+            hand == WeaponAudioHand.Main ? _equipWeaponMainEvent : _equipWeaponOffEvent,
+            hand == WeaponAudioHand.Main ? WwiseIdHash.EquipWeaponMainEventId : WwiseIdHash.EquipWeaponOffEventId));
+    }
+
+    public void PostAttackSwing(WeaponAudioHand hand)
+    {
+        PostEventIfInitialized(ResolveEventId(
+            hand == WeaponAudioHand.Main ? _attackSwingMainEvent : _attackSwingOffEvent,
+            hand == WeaponAudioHand.Main ? WwiseIdHash.AttackSwingMainEventId : WwiseIdHash.AttackSwingOffEventId));
+    }
+
+    public uint PostWeaponCharge(WeaponAudioHand hand)
+    {
+        return PostEventIfInitialized(ResolveEventId(
+            hand == WeaponAudioHand.Main ? _weaponChargeMainEvent : _weaponChargeOffEvent,
+            hand == WeaponAudioHand.Main ? WwiseIdHash.WeaponChargeMainEventId : WwiseIdHash.WeaponChargeOffEventId));
+    }
+
+    public void PostWeaponRelease(WeaponAudioHand hand)
+    {
+        PostEventIfInitialized(ResolveEventId(
+            hand == WeaponAudioHand.Main ? _weaponReleaseMainEvent : _weaponReleaseOffEvent,
+            hand == WeaponAudioHand.Main ? WwiseIdHash.WeaponReleaseMainEventId : WwiseIdHash.WeaponReleaseOffEventId));
+    }
+
+    public void StopPlayingId(uint playingId, int fadeOutMs)
+    {
+        if (playingId == WwiseIdHash.InvalidId || !AkUnitySoundEngine.IsInitialized())
         {
             return;
         }
 
-        uint eventId = ResolveEquipEventId(hand);
-        if (eventId != WwiseIdHash.InvalidId)
+        AkUnitySoundEngine.ExecuteActionOnPlayingID(
+            AkActionOnEventType.AkActionOnEventType_Stop,
+            playingId,
+            fadeOutMs);
+    }
+
+    private uint PostEventIfInitialized(uint eventId)
+    {
+        if (eventId == WwiseIdHash.InvalidId || !AkUnitySoundEngine.IsInitialized())
         {
-            AkUnitySoundEngine.PostEvent(eventId, gameObject);
+            return WwiseIdHash.InvalidId;
+        }
+
+        return AkUnitySoundEngine.PostEvent(eventId, gameObject);
+    }
+
+    private void StopChargePlayingId(uint playingId)
+    {
+        if (playingId != WwiseIdHash.InvalidId)
+        {
+            ActiveSink.StopPlayingId(playingId, WeaponAimStanceAudioObserver.DefaultStopFadeMs);
         }
     }
 
-    // Legacy attack placeholders retained until attack Wwise integration.
-    public void Audio_Attack_Swing_Main()
+    private void ResolveAttackClipTiming(
+        in AttackPerformedEvent attack,
+        out uint weaponSwitchId,
+        out float triggerClipSeconds,
+        out float authoredReleaseSeconds,
+        out float drawnClipSeconds)
     {
-        if (AkUnitySoundEngine.IsInitialized())
-        {
-            AkUnitySoundEngine.PostEvent("Attack_Swing_Main", gameObject);
-        }
-    }
+        weaponSwitchId = WwiseIdHash.InvalidId;
+        authoredReleaseSeconds = attack.ScheduledWindupSeconds;
+        triggerClipSeconds = attack.ScheduledWindupSeconds;
+        drawnClipSeconds = 0f;
 
-    public void Audio_Attack_Swing_Off()
-    {
-        if (AkUnitySoundEngine.IsInitialized())
+        if (_equipmentSource == null ||
+            attack.WeaponCatalogIndexPlusOne <= 0 ||
+            !_equipmentSource.TryGetWeaponByCatalogIndexPlusOne(attack.WeaponCatalogIndexPlusOne, out LootDefinition loot) ||
+            loot == null)
         {
-            AkUnitySoundEngine.PostEvent("Attack_Swing_Off", gameObject);
+            return;
         }
-    }
 
-    public void Audio_Attack_Hit(string audioSurface)
-    {
-        if (AkUnitySoundEngine.IsInitialized())
+        weaponSwitchId = ResolveSwitchId(loot);
+        WeaponDefinition weapon = loot.WeaponDefinition;
+        if (weapon == null)
         {
-            AkUnitySoundEngine.SetSwitch("Material", audioSurface, gameObject);
-            AkUnitySoundEngine.PostEvent("Attack_Hit", gameObject);
+            return;
         }
+
+        authoredReleaseSeconds = weapon.AttackReleaseSeconds;
+        drawnClipSeconds = weapon.AimStanceDrawnClipSeconds;
+
+        int directionIndex = PlayerAnimatorView.DirectionIndex(attack.Direction);
+        bool isOffHand = EquipmentSlotRules.IsOffHandSlot(attack.SourceSlot);
+        AnimationClip clip = isOffHand
+            ? weapon.Presentation.GetOffHandAttackClip(directionIndex)
+            : weapon.Presentation.GetAttackClip(directionIndex);
+
+        triggerClipSeconds = _clipMarkerCache.ResolveTriggerSeconds(clip, authoredReleaseSeconds);
     }
 
     private uint ResolveActiveHandSwitchId(WeaponSetSlot activeSet, bool offHand)
@@ -172,17 +398,43 @@ public sealed class PlayerAudio : MonoBehaviour, IWwiseWeaponAudioSink
         return computed;
     }
 
-    private uint ResolveEquipEventId(WeaponAudioHand hand)
+    private static uint ResolveEventId(AK.Wwise.Event configured, uint fallbackId) =>
+        configured != null && configured.IsValid() ? configured.Id : fallbackId;
+
+    private static WeaponAudioHand ResolveHand(EquipmentSlot slot) =>
+        EquipmentSlotRules.IsOffHandSlot(slot) ? WeaponAudioHand.Off : WeaponAudioHand.Main;
+
+    private static int CueIndex(EquipmentSlot slot) => slot switch
     {
-        AK.Wwise.Event configured = hand == WeaponAudioHand.Main ? _equipWeaponMainEvent : _equipWeaponOffEvent;
-        if (configured != null && configured.IsValid())
+        EquipmentSlot.WeaponSetAMainHand => 0,
+        EquipmentSlot.WeaponSetAOffHand => 1,
+        EquipmentSlot.WeaponSetBMainHand => 2,
+        EquipmentSlot.WeaponSetBOffHand => 3,
+        _ => 4
+    };
+
+    private void SubscribeCombatEvents()
+    {
+        if (_isSubscribed || _combatController == null)
         {
-            return configured.Id;
+            return;
         }
 
-        return hand == WeaponAudioHand.Main
-            ? WwiseIdHash.EquipWeaponMainEventId
-            : WwiseIdHash.EquipWeaponOffEventId;
+        _combatController.AttackPerformed += OnAttackPerformed;
+        _combatController.AttackPresentationResumed += OnAttackPresentationResumed;
+        _isSubscribed = true;
+    }
+
+    private void UnsubscribeCombatEvents()
+    {
+        if (!_isSubscribed || _combatController == null)
+        {
+            return;
+        }
+
+        _combatController.AttackPerformed -= OnAttackPerformed;
+        _combatController.AttackPresentationResumed -= OnAttackPresentationResumed;
+        _isSubscribed = false;
     }
 
     private void CacheDependencies()
@@ -192,11 +444,32 @@ public sealed class PlayerAudio : MonoBehaviour, IWwiseWeaponAudioSink
             _equipmentSource = GetComponent<PlayerWeaponEquipmentNetworkController>()
                 ?? GetComponentInParent<PlayerWeaponEquipmentNetworkController>();
         }
+
+        if (_combatController == null)
+        {
+            _combatController = GetComponent<PlayerCombatNetworkController>()
+                ?? GetComponentInParent<PlayerCombatNetworkController>();
+        }
+
+        if (_movementController == null)
+        {
+            _movementController = GetComponent<PlayerMovementNetworkController>()
+                ?? GetComponentInParent<PlayerMovementNetworkController>();
+        }
     }
 
-    private void ResetEquipmentObservation()
+    private void ResetAllObservations()
     {
         _equipmentObserver.Reset();
+        _aimStanceObserver.Reset(ActiveSink);
+        for (int i = 0; i < _attackCues.Length; i++)
+        {
+            _attackCues[i].Suspend();
+            StopChargePlayingId(_attackCues[i].ConsumeChargePlayingId());
+        }
+
         _lastPolledRevision = int.MinValue;
+        _lastSentMainSwitchId = WwiseIdHash.InvalidId;
+        _lastSentOffSwitchId = WwiseIdHash.InvalidId;
     }
 }
