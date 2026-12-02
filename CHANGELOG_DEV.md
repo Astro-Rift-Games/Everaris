@@ -10,9 +10,9 @@ At most 6 periods and 3 selected advances per period. Selection favors concrete 
 
 ### [Unreleased](docs/changelog/unreleased.md)
 
+- **Art & Animation / Inventory & Loot** — Added portable ladder and rope deployables and climbing flow, with related fixes. ([936de15](https://github.com/Astro-Rift-Games/ProjectGrimhold/commit/936de15fda3f9f661d70d36a0e75f49570e5ce06), [49e9e56](https://github.com/Astro-Rift-Games/ProjectGrimhold/commit/49e9e56615517fefa0afaef4ec0ec6943f083bce), [610d558](https://github.com/Astro-Rift-Games/ProjectGrimhold/commit/610d5581b9e37faef461d5487456390e356031f4)).
 - **Inventory & Loot / Persistence & Backend** — **gems:** Install the exact gem instance chosen in Town, with related fixes. ([cbdd9e5](https://github.com/Astro-Rift-Games/ProjectGrimhold/commit/cbdd9e5286644b30b8cd52bbcb79c22eb50d28ca), [fec0b9b](https://github.com/Astro-Rift-Games/ProjectGrimhold/commit/fec0b9baf515cd41eb7c108b928939c5ac128d27), [4786e79](https://github.com/Astro-Rift-Games/ProjectGrimhold/commit/4786e798e7f1896a8ca3c5818e52ed1a2401946d)).
 - **Art & Animation / World & Visibility** — Added normal maps to the Catacombs tileset. ([b2840d1](https://github.com/Astro-Rift-Games/ProjectGrimhold/commit/b2840d12a804f2d33d7588239487c20a6fff2478), [489f4d0](https://github.com/Astro-Rift-Games/ProjectGrimhold/commit/489f4d02330a994f8b4330a255635d1a45d66738), [ee6c2f0](https://github.com/Astro-Rift-Games/ProjectGrimhold/commit/ee6c2f04a2fc8d99c368c165dccf16b956e0607d)).
-- **Networking & Sessions / Build & Tooling / Persistence & Backend** — **progression:** Move attribute respec to the Mentor NPC. ([5faad87](https://github.com/Astro-Rift-Games/ProjectGrimhold/commit/5faad871f6db36944c265b3ba75182e967d01e3a), [9d5d9f3](https://github.com/Astro-Rift-Games/ProjectGrimhold/commit/9d5d9f3c81f8aead8efe93f75a01d52c06e03c6b), [0e6bb2a](https://github.com/Astro-Rift-Games/ProjectGrimhold/commit/0e6bb2a6e979c7ef2ed74542c01c8f3da8d9b312)).
 
 [Full period history](docs/changelog/unreleased.md)
 

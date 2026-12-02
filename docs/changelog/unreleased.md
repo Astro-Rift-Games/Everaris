@@ -4,32 +4,719 @@
 
 Release: Unreleased
 
-506 original commits; 506 canonical entries.
+519 original commits; 519 canonical entries.
 
 ## Canonical classification
 
-192 features; 149 bug fixes; 4 refactoring; 1 architecture & infrastructure; 84 documentation; 28 tests; 20 maintenance; 28 other changes
+194 features; 158 bug fixes; 4 refactoring; 1 architecture & infrastructure; 85 documentation; 29 tests; 20 maintenance; 28 other changes
 
 | System | Features | Fixes | Refactors / perf | Infrastructure | Secondary | Reverts / other |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: |
-| Abilities | 29 | 16 | 1 | 0 | 13 | 1 |
+| Abilities | 30 | 19 | 1 | 0 | 13 | 1 |
 | Art & Animation | 42 | 16 | 3 | 0 | 12 | 9 |
-| Audio | 12 | 2 | 0 | 0 | 3 | 5 |
-| Build & Tooling | 133 | 96 | 4 | 1 | 39 | 7 |
-| Combat | 79 | 32 | 2 | 0 | 23 | 3 |
-| Documentation | 52 | 53 | 0 | 0 | 28 | 2 |
-| Extraction | 26 | 31 | 2 | 0 | 12 | 5 |
-| Input | 3 | 1 | 0 | 0 | 2 | 1 |
-| Inventory & Loot | 99 | 75 | 4 | 1 | 32 | 5 |
-| Movement | 12 | 7 | 0 | 0 | 5 | 1 |
-| Networking & Sessions | 59 | 57 | 0 | 0 | 22 | 2 |
-| Persistence & Backend | 64 | 70 | 2 | 1 | 26 | 4 |
-| Tests | 171 | 137 | 4 | 1 | 47 | 4 |
+| Audio | 12 | 3 | 0 | 0 | 4 | 5 |
+| Build & Tooling | 134 | 97 | 4 | 1 | 40 | 7 |
+| Combat | 80 | 37 | 2 | 0 | 25 | 3 |
+| Documentation | 52 | 53 | 0 | 0 | 29 | 2 |
+| Extraction | 26 | 33 | 2 | 0 | 12 | 5 |
+| Input | 3 | 2 | 0 | 0 | 2 | 1 |
+| Inventory & Loot | 99 | 81 | 4 | 1 | 32 | 5 |
+| Movement | 13 | 10 | 0 | 0 | 5 | 1 |
+| Networking & Sessions | 60 | 59 | 0 | 0 | 24 | 2 |
+| Persistence & Backend | 64 | 71 | 2 | 1 | 26 | 4 |
+| Tests | 172 | 138 | 4 | 1 | 48 | 4 |
 | UI | 50 | 35 | 2 | 0 | 20 | 6 |
 | Unassigned | 1 | 3 | 0 | 0 | 35 | 2 |
-| World & Visibility | 63 | 25 | 1 | 0 | 11 | 14 |
+| World & Visibility | 63 | 28 | 1 | 0 | 11 | 14 |
 
 ## Original commit records
+
+### e4097824b0872e1ed9e7da0bb41d2fe58d6b3668
+
+[e4097824b0872e1ed9e7da0bb41d2fe58d6b3668](https://github.com/Astro-Rift-Games/ProjectGrimhold/commit/e4097824b0872e1ed9e7da0bb41d2fe58d6b3668)
+
+Date: 2026-12-02T15:53:02-03:00 · Classification: Tests (explicit) · Systems: Combat, Networking & Sessions, Audio, Build & Tooling, Tests
+
+Flags: secondary
+
+#### Original subject
+
+```text
+test(elevation): add US-94 EditMode and PlayMode integration suites
+```
+
+#### Original body
+
+```text
+Add EditMode audit/completion contract suites and PlayMode integration
+suites covering collision isolation, stairs, drop edges, breakable
+floors, deployables, cross-cota combat, smoke isolation, dynamic
+occlusion, multi-cota navigation, noise barriers, audio and Lobby NPC.
+
+Refs: US-94
+```
+
+#### Changed paths
+
+```text
+Project Grimhold/Assets/Tests/EditMode/Editor/Elevation/ElevationAuditContractTests.cs
+Project Grimhold/Assets/Tests/EditMode/Editor/Elevation/ElevationAuditContractTests.cs.meta
+Project Grimhold/Assets/Tests/EditMode/Editor/Elevation/ElevationCompletionContractTests.cs
+Project Grimhold/Assets/Tests/EditMode/Editor/Elevation/ElevationCompletionContractTests.cs.meta
+Project Grimhold/Assets/Tests/PlayMode/ElevationFullSuitePlayModeTests.cs
+Project Grimhold/Assets/Tests/PlayMode/ElevationFullSuitePlayModeTests.cs.meta
+Project Grimhold/Assets/Tests/PlayMode/ElevationIntegrationPlayModeTests.cs
+Project Grimhold/Assets/Tests/PlayMode/ElevationIntegrationPlayModeTests.cs.meta
+```
+
+#### Classification evidence
+
+- type → Tests: test
+- message-term → Combat: combat
+- message-term → Networking &amp; Sessions: Lobby
+- message-term → Audio: audio
+- path → Build &amp; Tooling: Project Grimhold/Assets/Tests/EditMode/Editor/Elevation/ElevationAuditContractTests.cs
+- path → Build &amp; Tooling: Project Grimhold/Assets/Tests/EditMode/Editor/Elevation/ElevationAuditContractTests.cs.meta
+- path → Build &amp; Tooling: Project Grimhold/Assets/Tests/EditMode/Editor/Elevation/ElevationCompletionContractTests.cs
+- path → Build &amp; Tooling: Project Grimhold/Assets/Tests/EditMode/Editor/Elevation/ElevationCompletionContractTests.cs.meta
+- path → Tests: Project Grimhold/Assets/Tests/EditMode/Editor/Elevation/ElevationAuditContractTests.cs
+- path → Tests: Project Grimhold/Assets/Tests/EditMode/Editor/Elevation/ElevationAuditContractTests.cs.meta
+- path → Tests: Project Grimhold/Assets/Tests/EditMode/Editor/Elevation/ElevationCompletionContractTests.cs
+- path → Tests: Project Grimhold/Assets/Tests/EditMode/Editor/Elevation/ElevationCompletionContractTests.cs.meta
+- path → Tests: Project Grimhold/Assets/Tests/PlayMode/ElevationFullSuitePlayModeTests.cs
+- path → Tests: Project Grimhold/Assets/Tests/PlayMode/ElevationFullSuitePlayModeTests.cs.meta
+- path → Tests: Project Grimhold/Assets/Tests/PlayMode/ElevationIntegrationPlayModeTests.cs
+- path → Tests: Project Grimhold/Assets/Tests/PlayMode/ElevationIntegrationPlayModeTests.cs.meta
+- message-term → Tests: test
+
+#### Diagnostics
+
+- No classification ambiguity detected.
+
+### 0a3be3e086217b38b62d71aae5a84498bda8c00d
+
+[0a3be3e086217b38b62d71aae5a84498bda8c00d](https://github.com/Astro-Rift-Games/ProjectGrimhold/commit/0a3be3e086217b38b62d71aae5a84498bda8c00d)
+
+Date: 2026-12-02T15:53:01-03:00 · Classification: Documentation (explicit) · Systems: Combat, Networking & Sessions, Documentation
+
+Flags: secondary
+
+#### Original subject
+
+```text
+docs(elevation): update architecture and level design guide for US-94
+```
+
+#### Original body
+
+```text
+Document ElevationDropEdgeZone, cota-tagged EnemyPatrolRoute and the
+temporary Lobby-Town sandbox NPC removal checklist in
+ElevationArchitecture.md, align Specter fall-damage rules in
+ElevationLevelDesignGuide.md, and remove the duplicate binary PDF.
+
+Refs: TASK-351, US-94
+```
+
+#### Changed paths
+
+```text
+Project Grimhold/Docs/Architecture/ElevationArchitecture.md
+Project Grimhold/Docs/ElevationLevelDesignGuide.md
+Project Grimhold/Docs/ElevationLevelDesignGuide.pdf
+```
+
+#### Classification evidence
+
+- type → Documentation: docs
+- message-term → Combat: damage
+- message-term → Networking &amp; Sessions: Lobby
+- path → Documentation: Project Grimhold/Docs/Architecture/ElevationArchitecture.md
+- path → Documentation: Project Grimhold/Docs/ElevationLevelDesignGuide.md
+- path → Documentation: Project Grimhold/Docs/ElevationLevelDesignGuide.pdf
+
+#### Diagnostics
+
+- No classification ambiguity detected.
+
+### 9e6816b4dd2c85f95ec85999a3387b073cd405ba
+
+[9e6816b4dd2c85f95ec85999a3387b073cd405ba](https://github.com/Astro-Rift-Games/ProjectGrimhold/commit/9e6816b4dd2c85f95ec85999a3387b073cd405ba)
+
+Date: 2026-12-02T15:53:01-03:00 · Classification: Features (explicit) · Systems: Networking & Sessions
+
+Flags: primary or unclassified
+
+#### Original subject
+
+```text
+feat(town): add temporary Lobby NPC for decoupled elevation sandbox
+```
+
+#### Original body
+
+```text
+Keep Systems.prefab and TownRaidNpc strictly pointed at CatacombsMap
+while providing QA access to CatacombsElevationTest (EditorBuildSettings
+index 4) exclusively through a temporary Town NPC
+(TempElevationSandboxNpc) launching an isolated solo Host session.
+
+Refs: US-94
+```
+
+#### Changed paths
+
+```text
+Project Grimhold/Assets/Prefabs/TempElevationSandboxNpc.prefab
+Project Grimhold/Assets/Prefabs/TempElevationSandboxNpc.prefab.meta
+Project Grimhold/Assets/Scenes/Lobby-Town.unity
+Project Grimhold/Assets/Scripts/Networking/SessionConnectionCoordinator.cs
+Project Grimhold/Assets/Scripts/Networking/TownElevationSandboxNpcInteractable.cs
+Project Grimhold/Assets/Scripts/Networking/TownElevationSandboxNpcInteractable.cs.meta
+```
+
+#### Classification evidence
+
+- type → Features: feat
+- path → Networking &amp; Sessions: Project Grimhold/Assets/Scenes/Lobby-Town.unity
+- path → Networking &amp; Sessions: Project Grimhold/Assets/Scripts/Networking/SessionConnectionCoordinator.cs
+- path → Networking &amp; Sessions: Project Grimhold/Assets/Scripts/Networking/TownElevationSandboxNpcInteractable.cs
+- path → Networking &amp; Sessions: Project Grimhold/Assets/Scripts/Networking/TownElevationSandboxNpcInteractable.cs.meta
+- message-term → Networking &amp; Sessions: Lobby
+
+#### Diagnostics
+
+- No classification ambiguity detected.
+
+### c813e58cf050d80b6aa345b9013f665e811f9f23
+
+[c813e58cf050d80b6aa345b9013f665e811f9f23](https://github.com/Astro-Rift-Games/ProjectGrimhold/commit/c813e58cf050d80b6aa345b9013f665e811f9f23)
+
+Date: 2026-12-02T15:53:00-03:00 · Classification: Bug Fixes (explicit) · Systems: World & Visibility
+
+Flags: primary or unclassified
+
+#### Original subject
+
+```text
+fix(visibility): drive dynamic roof occlusion and listener elevation sync
+```
+
+#### Original body
+
+```text
+Drive DynamicOcclusionSector fades and AudioManager listener elevation
+context from EntityVisibilitySystem in production Raid scenes without
+requiring a separate sandbox controller, and add domain-reload resets.
+
+Refs: TASK-358, US-94
+```
+
+#### Changed paths
+
+```text
+Project Grimhold/Assets/Scripts/Gameplay/Visibility/DynamicOcclusionController.cs
+Project Grimhold/Assets/Scripts/Gameplay/Visibility/DynamicOcclusionSector.cs
+Project Grimhold/Assets/Scripts/Gameplay/Visibility/EntityVisibilitySystem.cs
+```
+
+#### Classification evidence
+
+- type → Bug Fixes: fix
+- path → World &amp; Visibility: Project Grimhold/Assets/Scripts/Gameplay/Visibility/DynamicOcclusionController.cs
+- path → World &amp; Visibility: Project Grimhold/Assets/Scripts/Gameplay/Visibility/DynamicOcclusionSector.cs
+- path → World &amp; Visibility: Project Grimhold/Assets/Scripts/Gameplay/Visibility/EntityVisibilitySystem.cs
+- scope → World &amp; Visibility: visibility
+- message-term → World &amp; Visibility: visibility
+
+#### Diagnostics
+
+- No classification ambiguity detected.
+
+### 49e9e56615517fefa0afaef4ec0ec6943f083bce
+
+[49e9e56615517fefa0afaef4ec0ec6943f083bce](https://github.com/Astro-Rift-Games/ProjectGrimhold/commit/49e9e56615517fefa0afaef4ec0ec6943f083bce)
+
+Date: 2026-12-02T15:53:00-03:00 · Classification: Bug Fixes (explicit) · Systems: Inventory & Loot
+
+Flags: primary or unclassified
+
+#### Original subject
+
+```text
+fix(elevation): harden deployable occupancy and fail-closed consumption
+```
+
+#### Original body
+
+```text
+Release deployable ladder/rope occupancy automatically on climber death,
+downed or despawn, fail closed on post-Host-Migration item consumption
+to prevent duplication, block consumables during climbing/falling/
+landing, and decouple visual presenter from static viewer globals.
+
+Refs: TASK-356, US-94
+```
+
+#### Changed paths
+
+```text
+Project Grimhold/Assets/Scripts/Gameplay/Elevation/DeployableConnectionVisualPresenter.cs
+Project Grimhold/Assets/Scripts/Gameplay/Elevation/NetworkDeployableConnection.cs
+Project Grimhold/Assets/Scripts/Player/Interaction/PlayerConsumableNetworkController.cs
+```
+
+#### Classification evidence
+
+- type → Bug Fixes: fix
+- path → Inventory &amp; Loot: Project Grimhold/Assets/Scripts/Player/Interaction/PlayerConsumableNetworkController.cs
+
+#### Diagnostics
+
+- No classification ambiguity detected.
+
+### f3d75a251eb017fcca436e573c14f168093acee3
+
+[f3d75a251eb017fcca436e573c14f168093acee3](https://github.com/Astro-Rift-Games/ProjectGrimhold/commit/f3d75a251eb017fcca436e573c14f168093acee3)
+
+Date: 2026-12-02T15:53:00-03:00 · Classification: Bug Fixes (explicit) · Systems: Combat, Abilities, Inventory & Loot, Networking & Sessions
+
+Flags: primary or unclassified
+
+#### Original subject
+
+```text
+fix(elevation): wire breakable floor wear, corpse drops and site selection
+```
+
+#### Original body
+
+```text
+Wire HeavyAttack (-3) and GroundImpactAbility (-6) floor wear, select
+deterministic 6-of-12 active rupture sites on fresh Raid bootstrap,
+relocate defeated player corpses and pickups to lower receptors on
+rupture, support optional Interact voluntary descent when walk-in is
+blocked, and restore scene-object elevation state after Host Migration.
+
+Refs: TASK-355, US-94
+```
+
+#### Changed paths
+
+```text
+Project Grimhold/Assets/Scripts/Abilities/Behaviours/ChargeAbilityBehaviour.cs
+Project Grimhold/Assets/Scripts/Abilities/Behaviours/SeismicStrikeAbilityBehaviour.cs
+Project Grimhold/Assets/Scripts/Combat/MeleeAttack.cs
+Project Grimhold/Assets/Scripts/Gameplay/Consumables/NetworkExplosiveBomb.cs
+Project Grimhold/Assets/Scripts/Gameplay/Elevation/NetworkBreakableFloor.cs
+Project Grimhold/Assets/Scripts/Networking/HostMigrationSnapshotRestorer.cs
+Project Grimhold/Assets/Scripts/Networking/NetworkSpawnManager.cs
+```
+
+#### Classification evidence
+
+- type → Bug Fixes: fix
+- path → Combat: Project Grimhold/Assets/Scripts/Combat/MeleeAttack.cs
+- path → Abilities: Project Grimhold/Assets/Scripts/Abilities/Behaviours/ChargeAbilityBehaviour.cs
+- path → Abilities: Project Grimhold/Assets/Scripts/Abilities/Behaviours/SeismicStrikeAbilityBehaviour.cs
+- message-term → Inventory &amp; Loot: pickups
+- path → Networking &amp; Sessions: Project Grimhold/Assets/Scripts/Networking/HostMigrationSnapshotRestorer.cs
+- path → Networking &amp; Sessions: Project Grimhold/Assets/Scripts/Networking/NetworkSpawnManager.cs
+- message-term → Networking &amp; Sessions: Host Migration
+
+#### Diagnostics
+
+- No classification ambiguity detected.
+
+### db1cd0d3f1079d01808cf07966ffdda6876c375c
+
+[db1cd0d3f1079d01808cf07966ffdda6876c375c](https://github.com/Astro-Rift-Games/ProjectGrimhold/commit/db1cd0d3f1079d01808cf07966ffdda6876c375c)
+
+Date: 2026-12-02T15:52:59-03:00 · Classification: Bug Fixes (explicit) · Systems: Movement
+
+Flags: primary or unclassified
+
+#### Original subject
+
+```text
+fix(ai): optimize multi-cota pathfinding, patrol filtering and noise
+```
+
+#### Original body
+
+```text
+Keep single-cota PathfindingGrid on one band while building owned
+LayeredNavigationGraph on multi-cota scenes with trigger obstacle
+parity, wire cross-cota pursuit, enemy knockback edge-falls, cota-tagged
+EnemyPatrolRoute fallback selection, and open-connection noise barrier
+counting in EnemyMovementAIController.
+
+Refs: TASK-359, US-94
+```
+
+#### Changed paths
+
+```text
+Project Grimhold/Assets/Scripts/Character/EnemyPatrolRoute.cs
+Project Grimhold/Assets/Scripts/Pathfinding/EnemyPathfindingNavigator.cs
+Project Grimhold/Assets/Scripts/Pathfinding/LayeredNavigationGraph.cs
+Project Grimhold/Assets/Scripts/Pathfinding/PathfindingGrid.cs
+Project Grimhold/Assets/Scripts/Player/Movement/EnemyMovementAIController.cs
+```
+
+#### Classification evidence
+
+- type → Bug Fixes: fix
+- path → Movement: Project Grimhold/Assets/Scripts/Player/Movement/EnemyMovementAIController.cs
+
+#### Diagnostics
+
+- No classification ambiguity detected.
+
+### c8e3d64712333fe1acf5b3edd1b1684b892109b2
+
+[c8e3d64712333fe1acf5b3edd1b1684b892109b2](https://github.com/Astro-Rift-Games/ProjectGrimhold/commit/c8e3d64712333fe1acf5b3edd1b1684b892109b2)
+
+Date: 2026-12-02T15:52:59-03:00 · Classification: Bug Fixes (explicit) · Systems: Combat, Abilities, Movement, World & Visibility
+
+Flags: primary or unclassified
+
+#### Original subject
+
+```text
+fix(combat): isolate traps, projectiles, smoke zones and Specter by cota
+```
+
+#### Original body
+
+```text
+Add WorldObjectElevation to NetworkTrap.prefab, resolve exact XY
+band-crossing points and upward contextual aim on NetworkProjectile,
+filter SmokeZoneRegistry occlusion and Specter detection/teleport/AoE
+by (FloorIndex, EffectiveBand), and add elevation-aware WorldOcclusion.
+
+Refs: TASK-357, US-94
+```
+
+#### Changed paths
+
+```text
+Project Grimhold/Assets/Prefabs/Abilities/NetworkTrap.prefab
+Project Grimhold/Assets/Scripts/Abilities/Behaviours/TrapAbilityBehaviour.cs
+Project Grimhold/Assets/Scripts/Abilities/Traps/NetworkTrap.cs
+Project Grimhold/Assets/Scripts/Character/Specter/SpecterAIController.cs
+Project Grimhold/Assets/Scripts/Combat/NetworkProjectile.cs
+Project Grimhold/Assets/Scripts/Combat/Physics2DAttackTargetQuery.cs
+Project Grimhold/Assets/Scripts/Combat/WorldOcclusion.cs
+Project Grimhold/Assets/Scripts/Gameplay/Consumables/ISmokeZone.cs
+Project Grimhold/Assets/Scripts/Gameplay/Consumables/NetworkSmokeZone.cs
+Project Grimhold/Assets/Scripts/Gameplay/Consumables/SmokeZoneRegistry.cs
+Project Grimhold/Assets/Scripts/Gameplay/Visibility/VisionQuery.cs
+Project Grimhold/Assets/Scripts/Player/Movement/EnemyVisionRules.cs
+```
+
+#### Classification evidence
+
+- type → Bug Fixes: fix
+- path → Combat: Project Grimhold/Assets/Scripts/Combat/NetworkProjectile.cs
+- path → Combat: Project Grimhold/Assets/Scripts/Combat/Physics2DAttackTargetQuery.cs
+- path → Combat: Project Grimhold/Assets/Scripts/Combat/WorldOcclusion.cs
+- scope → Combat: combat
+- message-term → Combat: combat
+- path → Abilities: Project Grimhold/Assets/Prefabs/Abilities/NetworkTrap.prefab
+- path → Abilities: Project Grimhold/Assets/Scripts/Abilities/Behaviours/TrapAbilityBehaviour.cs
+- path → Abilities: Project Grimhold/Assets/Scripts/Abilities/Traps/NetworkTrap.cs
+- path → Movement: Project Grimhold/Assets/Scripts/Player/Movement/EnemyVisionRules.cs
+- path → World &amp; Visibility: Project Grimhold/Assets/Scripts/Combat/WorldOcclusion.cs
+- path → World &amp; Visibility: Project Grimhold/Assets/Scripts/Gameplay/Visibility/VisionQuery.cs
+
+#### Diagnostics
+
+- No classification ambiguity detected.
+
+### 811d4e2299946e0ce16a916b654c30a233ba7c41
+
+[811d4e2299946e0ce16a916b654c30a233ba7c41](https://github.com/Astro-Rift-Games/ProjectGrimhold/commit/811d4e2299946e0ce16a916b654c30a233ba7c41)
+
+Date: 2026-12-02T15:52:58-03:00 · Classification: Features (explicit) · Systems: Combat, Abilities, Movement, Build & Tooling, Tests
+
+Flags: primary or unclassified
+
+#### Original subject
+
+```text
+feat(elevation): add drop edge zones, fall true damage and knockback falls
+```
+
+#### Original body
+
+```text
+Add ElevationDropEdgeZone for non-breakable elevated ledges with CA-10
+scene validation, bypass friendly-fire mitigation on environmental
+TrueDamage fall requests without crediting ally pushers, calibrate
+post-RE climb detach threshold to 5.0, remove static LocalInputAuthority
+global, and wire forced attack/ability interruption on fall start.
+
+Refs: TASK-354, US-94
+```
+
+#### Changed paths
+
+```text
+Project Grimhold/Assets/Scriptable Objects/Elevation/DefaultElevationConfig.asset
+Project Grimhold/Assets/Scripts/Character/CharacterBase.cs
+Project Grimhold/Assets/Scripts/Combat/DamageResolver.cs
+Project Grimhold/Assets/Scripts/Core/DamageRequest.cs
+Project Grimhold/Assets/Scripts/Editor/ElevationAuthoringUtility.cs
+Project Grimhold/Assets/Scripts/Gameplay/Elevation/ElevationDropEdgeZone.cs
+Project Grimhold/Assets/Scripts/Gameplay/Elevation/ElevationDropEdgeZone.cs.meta
+Project Grimhold/Assets/Scripts/Gameplay/Elevation/EntityElevationNetworkController.cs
+Project Grimhold/Assets/Scripts/Gameplay/Elevation/KnockbackFallRules.cs
+Project Grimhold/Assets/Scripts/Player/Movement/PlayerMovementNetworkController.cs
+Project Grimhold/Assets/Tests/EditMode/Editor/Elevation/FallDamageAndBreakableFloorTests.cs
+```
+
+#### Classification evidence
+
+- type → Features: feat
+- path → Combat: Project Grimhold/Assets/Scripts/Combat/DamageResolver.cs
+- path → Combat: Project Grimhold/Assets/Scripts/Core/DamageRequest.cs
+- path → Combat: Project Grimhold/Assets/Tests/EditMode/Editor/Elevation/FallDamageAndBreakableFloorTests.cs
+- message-term → Combat: damage
+- path → Abilities: Project Grimhold/Assets/Scripts/Editor/ElevationAuthoringUtility.cs
+- message-term → Abilities: ability
+- path → Movement: Project Grimhold/Assets/Scripts/Player/Movement/PlayerMovementNetworkController.cs
+- path → Build &amp; Tooling: Project Grimhold/Assets/Scripts/Editor/ElevationAuthoringUtility.cs
+- path → Build &amp; Tooling: Project Grimhold/Assets/Tests/EditMode/Editor/Elevation/FallDamageAndBreakableFloorTests.cs
+- path → Tests: Project Grimhold/Assets/Tests/EditMode/Editor/Elevation/FallDamageAndBreakableFloorTests.cs
+
+#### Diagnostics
+
+- No classification ambiguity detected.
+
+### 9fea59a46fea2fa7c6480eed518c574d3833690a
+
+[9fea59a46fea2fa7c6480eed518c574d3833690a](https://github.com/Astro-Rift-Games/ProjectGrimhold/commit/9fea59a46fea2fa7c6480eed518c574d3833690a)
+
+Date: 2026-12-02T15:52:57-03:00 · Classification: Bug Fixes (explicit) · Systems: Combat, Abilities, Inventory & Loot, Networking & Sessions, Input
+
+Flags: primary or unclassified
+
+#### Original subject
+
+```text
+fix(elevation): enforce forced action interruption and vertical gates
+```
+
+#### Original body
+
+```text
+Add authoritative attack interruption on PlayerCombatNetworkController
+and mandatory AbilityExecutionStopReason.Fall on
+PlayerAbilityRuntimeNetworkController so active wind-ups and abilities
+stop immediately upon forced falls, and enforce IsActionBlocked across
+climbing, falling and landing interactions.
+
+Refs: TASK-353, US-94
+```
+
+#### Changed paths
+
+```text
+Project Grimhold/Assets/Scripts/Abilities/Runtime/AbilityExecutionStopReason.cs
+Project Grimhold/Assets/Scripts/Abilities/Runtime/PlayerAbilityRuntimeNetworkController.cs
+Project Grimhold/Assets/Scripts/Gameplay/Elevation/EntityVerticalVisualPresenter.cs
+Project Grimhold/Assets/Scripts/Networking/FusionInputProvider.cs
+Project Grimhold/Assets/Scripts/Player/Combat/PlayerCombatNetworkController.cs
+Project Grimhold/Assets/Scripts/Player/Interaction/PlayerInteractionNetworkController.cs
+```
+
+#### Classification evidence
+
+- type → Bug Fixes: fix
+- path → Combat: Project Grimhold/Assets/Scripts/Player/Combat/PlayerCombatNetworkController.cs
+- path → Abilities: Project Grimhold/Assets/Scripts/Abilities/Runtime/AbilityExecutionStopReason.cs
+- path → Abilities: Project Grimhold/Assets/Scripts/Abilities/Runtime/PlayerAbilityRuntimeNetworkController.cs
+- message-term → Abilities: abilities
+- path → Inventory &amp; Loot: Project Grimhold/Assets/Scripts/Player/Interaction/PlayerInteractionNetworkController.cs
+- path → Networking &amp; Sessions: Project Grimhold/Assets/Scripts/Networking/FusionInputProvider.cs
+- path → Input: Project Grimhold/Assets/Scripts/Networking/FusionInputProvider.cs
+
+#### Diagnostics
+
+- No classification ambiguity detected.
+
+### 39b6da2a2fe46c6d7dd170bb50320c275ab022ea
+
+[39b6da2a2fe46c6d7dd170bb50320c275ab022ea](https://github.com/Astro-Rift-Games/ProjectGrimhold/commit/39b6da2a2fe46c6d7dd170bb50320c275ab022ea)
+
+Date: 2026-12-02T15:52:56-03:00 · Classification: Bug Fixes (explicit) · Systems: Combat, Extraction, Movement, Inventory & Loot, World & Visibility, Build & Tooling
+
+Flags: primary or unclassified
+
+#### Original subject
+
+```text
+fix(elevation): isolate cross-cota collisions, drops, extraction and crowds
+```
+
+#### Original body
+
+```text
+Enforce entity-vs-entity cota isolation in Kinematic2DMovementMotor,
+filter interaction, downed revive, extraction zones and enemy crowd
+separation by (FloorIndex, EffectiveBand), propagate dropper elevation
+to spawned loot pickups with cota-aware drop placement, scope noise
+registries per runner, strip DialogueUI contamination from
+NetworkPlayer.prefab, and keep sandbox builder decoupled from Systems.
+
+Refs: TASK-352, US-94
+```
+
+#### Changed paths
+
+```text
+Project Grimhold/Assets/Prefabs/NetworkPlayer.prefab
+Project Grimhold/Assets/Scripts/Combat/EntityRegistry.cs
+Project Grimhold/Assets/Scripts/Editor/ElevationAssetsAndSandboxBuilder.cs
+Project Grimhold/Assets/Scripts/Gameplay/BreakableObject.cs
+Project Grimhold/Assets/Scripts/Gameplay/Elevation/ElevationColliderRegistry.cs
+Project Grimhold/Assets/Scripts/Gameplay/Elevation/ElevationConfig.cs
+Project Grimhold/Assets/Scripts/Gameplay/Elevation/NoiseEvent.cs
+Project Grimhold/Assets/Scripts/Gameplay/Elevation/StructuralStairZone.cs
+Project Grimhold/Assets/Scripts/Gameplay/Elevation/WorldObjectElevation.cs
+Project Grimhold/Assets/Scripts/Player/Interaction/Physics2DInteractionTargetQuery.cs
+Project Grimhold/Assets/Scripts/Player/Interaction/PlayerLootDropNetworkController.cs
+Project Grimhold/Assets/Scripts/Player/Movement/EnemyCrowdCoordinator.cs
+Project Grimhold/Assets/Scripts/Player/Movement/Kinematic2DMovementMotor.cs
+Project Grimhold/Assets/Scripts/Player/PlayerDownedRecoveryNetworkController.cs
+Project Grimhold/Assets/Scripts/Scenario/Extraction/ExtractionSanctuary.cs
+Project Grimhold/Assets/Scripts/Scenario/Extraction/ExtractionZone.cs
+Project Grimhold/Assets/Scripts/Scenario/Extraction/TeamExtractionCoordinator.cs
+```
+
+#### Classification evidence
+
+- type → Bug Fixes: fix
+- path → Combat: Project Grimhold/Assets/Scripts/Combat/EntityRegistry.cs
+- path → Extraction: Project Grimhold/Assets/Scripts/Scenario/Extraction/ExtractionSanctuary.cs
+- path → Extraction: Project Grimhold/Assets/Scripts/Scenario/Extraction/ExtractionZone.cs
+- path → Extraction: Project Grimhold/Assets/Scripts/Scenario/Extraction/TeamExtractionCoordinator.cs
+- message-term → Extraction: extraction
+- path → Movement: Project Grimhold/Assets/Scripts/Player/Movement/EnemyCrowdCoordinator.cs
+- path → Movement: Project Grimhold/Assets/Scripts/Player/Movement/Kinematic2DMovementMotor.cs
+- path → Inventory &amp; Loot: Project Grimhold/Assets/Scripts/Player/Interaction/Physics2DInteractionTargetQuery.cs
+- path → Inventory &amp; Loot: Project Grimhold/Assets/Scripts/Player/Interaction/PlayerLootDropNetworkController.cs
+- message-term → Inventory &amp; Loot: interaction
+- path → World &amp; Visibility: Project Grimhold/Assets/Scripts/Gameplay/Elevation/WorldObjectElevation.cs
+- path → Build &amp; Tooling: Project Grimhold/Assets/Scripts/Editor/ElevationAssetsAndSandboxBuilder.cs
+
+#### Diagnostics
+
+- No classification ambiguity detected.
+
+### d2da565dd750ed596649dafba5315a84dfd7592d
+
+[d2da565dd750ed596649dafba5315a84dfd7592d](https://github.com/Astro-Rift-Games/ProjectGrimhold/commit/d2da565dd750ed596649dafba5315a84dfd7592d)
+
+Date: 2026-12-02T15:52:55-03:00 · Classification: Bug Fixes (explicit) · Systems: Combat, Extraction, Inventory & Loot, Audio
+
+Flags: primary or unclassified
+
+#### Original subject
+
+```text
+fix(audio): route world 3D SFX presenters through elevation attenuation
+```
+
+#### Original body
+
+```text
+Route all Raid World3D SFX presenters through AudioManager
+PlaySfxAtElevation using Doc 24 section 5.1 acoustic multipliers
+(100% / 80% / 50% / 25%) and add listener elevation context syncing.
+
+Refs: TASK-360, US-94
+```
+
+#### Changed paths
+
+```text
+Project Grimhold/Assets/Scripts/Audio/AudioManager.cs
+Project Grimhold/Assets/Scripts/Audio/EnemyAudioPresenter.cs
+Project Grimhold/Assets/Scripts/Audio/PlayerAudioPresenter.cs
+Project Grimhold/Assets/Scripts/Audio/SpecterAudioPresenter.cs
+Project Grimhold/Assets/Scripts/Audio/WeaponAudioPresenter.cs
+Project Grimhold/Assets/Scripts/Gameplay/Presentation/ChestOpeningPresenter.cs
+Project Grimhold/Assets/Scripts/Player/Interaction/PlayerInventoryPassiveEffectsController.cs
+Project Grimhold/Assets/Scripts/Player/Presentation/AimStanceDrawPresenter.cs
+Project Grimhold/Assets/Scripts/Player/Presentation/ConsumableParticlePresenter.cs
+Project Grimhold/Assets/Scripts/Scenario/Extraction/ExtractionSanctuaryPresenter.cs
+```
+
+#### Classification evidence
+
+- type → Bug Fixes: fix
+- path → Combat: Project Grimhold/Assets/Scripts/Audio/WeaponAudioPresenter.cs
+- path → Extraction: Project Grimhold/Assets/Scripts/Scenario/Extraction/ExtractionSanctuaryPresenter.cs
+- path → Inventory &amp; Loot: Project Grimhold/Assets/Scripts/Player/Interaction/PlayerInventoryPassiveEffectsController.cs
+- path → Audio: Project Grimhold/Assets/Scripts/Audio/AudioManager.cs
+- path → Audio: Project Grimhold/Assets/Scripts/Audio/EnemyAudioPresenter.cs
+- path → Audio: Project Grimhold/Assets/Scripts/Audio/PlayerAudioPresenter.cs
+- path → Audio: Project Grimhold/Assets/Scripts/Audio/SpecterAudioPresenter.cs
+- path → Audio: Project Grimhold/Assets/Scripts/Audio/WeaponAudioPresenter.cs
+- scope → Audio: audio
+- message-term → Audio: audio
+
+#### Diagnostics
+
+- No classification ambiguity detected.
+
+### 610d5581b9e37faef461d5487456390e356031f4
+
+[610d5581b9e37faef461d5487456390e356031f4](https://github.com/Astro-Rift-Games/ProjectGrimhold/commit/610d5581b9e37faef461d5487456390e356031f4)
+
+Date: 2026-12-02T15:52:54-03:00 · Classification: Bug Fixes (explicit) · Systems: Inventory & Loot, Persistence & Backend, Tests
+
+Flags: primary or unclassified
+
+#### Original subject
+
+```text
+fix(catalog): register portable ladder and rope utilities in backend
+```
+
+#### Original body
+
+```text
+Register UTIL_PORTABLE_LADDER and UTIL_ROPE in backend itemCatalog.js
+and align buy/sell prices to 0 on the Unity loot definition assets so
+backend item and shop catalog parity tests pass cleanly.
+
+Refs: TASK-356, US-94
+```
+
+#### Changed paths
+
+```text
+Project Grimhold/Assets/Scriptable Objects/Loot/Definitions/UTIL_PORTABLE_LADDER.asset
+Project Grimhold/Assets/Scriptable Objects/Loot/Definitions/UTIL_ROPE.asset
+backend/src/config/itemCatalog.js
+```
+
+#### Classification evidence
+
+- type → Bug Fixes: fix
+- path → Inventory &amp; Loot: Project Grimhold/Assets/Scriptable Objects/Loot/Definitions/UTIL\_PORTABLE\_LADDER.asset
+- path → Inventory &amp; Loot: Project Grimhold/Assets/Scriptable Objects/Loot/Definitions/UTIL\_ROPE.asset
+- message-term → Inventory &amp; Loot: loot
+- path → Persistence &amp; Backend: backend/src/config/itemCatalog.js
+- message-term → Persistence &amp; Backend: backend
+- message-term → Tests: tests
+
+#### Diagnostics
+
+- No classification ambiguity detected.
 
 ### fada9a83302600316ee36a0b9d29e39a12e531ab
 
