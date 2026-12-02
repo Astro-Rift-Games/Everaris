@@ -1,20 +1,20 @@
 {
   "schemaVersion": 1,
-  "rawCommits": 1378,
-  "canonicalEntries": 1375,
+  "rawCommits": 1379,
+  "canonicalEntries": 1376,
   "before": {
+    "Bug Fixes": 224,
     "Other Changes": 386,
     "Documentation": 156,
-    "Bug Fixes": 223,
     "Features": 512,
     "Architecture & Infrastructure": 32,
     "Tests": 52,
     "Refactoring": 17
   },
   "after": {
+    "Bug Fixes": 240,
     "Other Changes": 190,
     "Documentation": 174,
-    "Bug Fixes": 239,
     "Features": 652,
     "Maintenance": 30,
     "Tests": 57,
@@ -23,6 +23,7 @@
   },
   "systemCountsOverlap": true,
   "systems": {
+    "Networking & Sessions": 395,
     "Audio": 52,
     "Unassigned": 59,
     "Inventory & Loot": 531,
@@ -35,16 +36,15 @@
     "World & Visibility": 224,
     "Art & Animation": 292,
     "Extraction": 193,
-    "Networking & Sessions": 394,
     "Abilities": 164,
     "Movement": 114,
     "Input": 35
   },
   "canonical": {
     "sections": {
+      "Bug Fixes": 239,
       "Other Changes": 189,
       "Documentation": 174,
-      "Bug Fixes": 238,
       "Features": 651,
       "Maintenance": 30,
       "Tests": 57,
@@ -52,6 +52,7 @@
       "Architecture & Infrastructure": 6
     },
     "systems": {
+      "Networking & Sessions": 395,
       "Audio": 52,
       "Unassigned": 59,
       "Inventory & Loot": 531,
@@ -64,7 +65,6 @@
       "World & Visibility": 222,
       "Art & Animation": 289,
       "Extraction": 193,
-      "Networking & Sessions": 394,
       "Abilities": 162,
       "Movement": 114,
       "Input": 35
@@ -80051,8 +80051,8 @@
       "title": "Unreleased",
       "version": "Unreleased",
       "tag": null,
-      "originalCommits": 501,
-      "canonicalEntries": 501
+      "originalCommits": 502,
+      "canonicalEntries": 502
     },
     {
       "key": "v0.5.0",
@@ -80096,6 +80096,51 @@
     }
   ],
   "commits": [
+    {
+      "sha": "61cf62656e0b492ba5bc8a7dfd16a10616070c9a",
+      "url": "https://github.com/Astro-Rift-Games/ProjectGrimhold/commit/61cf62656e0b492ba5bc8a7dfd16a10616070c9a",
+      "subject": "fix(networking): keep import workers from wiping Fusion MPPM state",
+      "body": "Multiplayer Play Mode virtual players failed every login with\n\"Failed to load NetworkProjectConfigAsset\". Asset import workers run\n[InitializeOnLoad], share the main project path, and so treated\nthemselves as the main Fusion MPPM instance with an empty SessionState.\nEach new worker deleted Temp/FusionMppm, the folder virtual players read\nFusion custom dependency hashes from. Without them the read-only virtual\nplayer saw NetworkProjectConfig.fusion as out of date and could not load\nit.\n\nFusionMppm's static constructor now returns early in import worker\nprocesses, leaving MPPM disabled there. This patches vendored Photon\nFusion 2.1.1 and must be reapplied after a Fusion upgrade. After a main\nEditor restart the hashes still need one resend (Rebuild Prefab Table\nplus a SimulationBehaviour script reimport) before starting a virtual\nplayer.\n",
+      "date": "2026-12-02T02:49:17-03:00",
+      "files": [
+        "Project Grimhold/Assets/Photon/Fusion/Runtime/Fusion.Unity.cs"
+      ],
+      "originalType": "fix",
+      "originalScope": "networking",
+      "originalSection": "Bug Fixes",
+      "breaking": false,
+      "reverts": null,
+      "section": "Bug Fixes",
+      "confidence": "explicit",
+      "systems": [
+        "Networking & Sessions"
+      ],
+      "evidence": [
+        {
+          "source": "type",
+          "value": "fix",
+          "supports": "Bug Fixes"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Photon/Fusion/Runtime/Fusion.Unity.cs",
+          "supports": "Networking & Sessions"
+        },
+        {
+          "source": "scope",
+          "value": "networking",
+          "supports": "Networking & Sessions"
+        },
+        {
+          "source": "message-term",
+          "value": "networking",
+          "supports": "Networking & Sessions"
+        }
+      ],
+      "diagnostics": [],
+      "generic": false,
+      "secondary": false
+    },
     {
       "sha": "28b7d99e1089eb7d5a1039940dff79e701609d5e",
       "url": "https://github.com/Astro-Rift-Games/ProjectGrimhold/commit/28b7d99e1089eb7d5a1039940dff79e701609d5e",
