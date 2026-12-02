@@ -511,7 +511,8 @@ class InventoryService {
     const character = await Character.findOne({ accountId });
     if (!character) throw { statusCode: 404, errorCode: 'CHARACTER_NOT_FOUND', message: 'No character found for this account.' };
     requireSlotInventory(character);
-    if (inventoryVersion(character) !== 4) throw { statusCode: 409, errorCode: 'INVENTORY_MIGRATION_REQUIRED', message: 'Inventory migration is required.' };
+    // Gem instances exist from schema 4; schema 5 (TASK-344) keeps the weapon install unchanged.
+    if (inventoryVersion(character) < 4) throw { statusCode: 409, errorCode: 'INVENTORY_MIGRATION_REQUIRED', message: 'Inventory migration is required.' };
     const intent = { weaponList, weaponSlot, instanceId, gemList, gemSlot, gemLootId, gemInstanceId };
     const receipt = (character.appliedShopReceipts || []).find(receipt => receipt.transactionId === transactionId);
     if (receipt) {
@@ -1436,7 +1437,7 @@ class InventoryService {
 
     requireMigratedInventory(character);
     const version = inventoryVersion(character);
-    items = hasInstances(version) ? validateResultItems(items) : normalizeItems(items);
+    items = hasInstances(version) ? validateResultItems(items, version) : normalizeItems(items);
 
     // Idempotency check: has this exact extraction already been applied?
     const receipts = character.inventory.appliedExtractionReceipts || [];

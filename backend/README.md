@@ -28,6 +28,7 @@ Node.js + Express + Mongoose backend para Project Grimhold.
 | `INVENTORY_PROTOCOL_GATE` | No (default `false`) | Sólo `true` exige protocolo ≥ 2 y documentos v2/v3/v4, salvo que un gate posterior esté activo |
 | `INVENTORY_INSTANCE_PROTOCOL_GATE` | No (default `false`) | Sólo `true` exige protocolo ≥ 3 y documentos v3/v4; tiene precedencia sobre el gate v2. No migra datos |
 | `INVENTORY_GEM_PROTOCOL_GATE` | No (default `false`) | TASK-343: sólo `true` exige protocolo 4 y documentos v4 (instancias de gema); precedencia sobre los gates de instancias y v2; los personajes nuevos nacen v4. No migra datos |
+| `INVENTORY_SOCKETS_PROTOCOL_GATE` | No (default `false`) | TASK-344: sólo `true` **y** `INVENTORY_GEM_PROTOCOL_GATE=true` exigen protocolo 5 y documentos v5 (ranuras de gema en todo el equipamiento); sin el gate de gemas no hace nada; los personajes nuevos nacen v5. No migra datos |
 | `INVENTORY_SPLIT_ENABLED` | No (default `true`) | Habilita split por slot v2/v3 (sólo stacks, nunca instancias); sólo `false` lo deshabilita; independiente de ambos gates |
 | `ENABLE_DEV_DEBUG_ROUTES` | No (default `false`) | Sólo `true` habilita `/character/debug/mock-fusion-result` fuera de producción |
 | `ENABLE_LEGACY_EXTRACTION` | No (default `false`) | Sólo `true` habilita `/character/me/inventory/extraction` fuera de producción |
@@ -693,9 +694,10 @@ socket      weapon.instance.modifiers.gems: [ null | { instanceId, lootId, origi
 
 | Configuración | Header | Documentos admitidos | Personajes nuevos |
 | --- | --- | --- | --- |
-| Gate de gemas | `X-Grimhold-Inventory-Protocol: 4` | Sólo v4 | v4 |
-| Gate de instancias (sin gate de gemas) | `3` o `4` | v3 y v4 | v3 |
-| Gate v2 | `2`, `3` o `4` | v2, v3 y v4 | v2 |
+| Gate de ranuras (con gate de gemas, TASK-344) | `X-Grimhold-Inventory-Protocol: 5` | Sólo v5 | v5 |
+| Gate de gemas | `4` o `5` | v4 y v5 | v4 |
+| Gate de instancias (sin gate de gemas) | `3`, `4` o `5` | v3, v4 y v5 | v3 |
+| Gate v2 | `2`, `3`, `4` o `5` | v2, v3, v4 y v5 | v2 |
 
 Falta/otro header: `426 CLIENT_UPGRADE_REQUIRED` (el mensaje nombra el protocolo del gate más alto activo); documento no admitido:
 `409 INVENTORY_MIGRATION_REQUIRED`. Un v3 sin migrar sigue legible (gemas legadas como strings) mientras el gate de gemas esté apagado.
@@ -722,7 +724,7 @@ rechaza `TRANSACTION_ID_REUSED`; repetir la intención devuelve el snapshot guar
 | 409 | `GEM_NOT_AVAILABLE` | Sin entrada de gema con ese slot, `gemLootId` e `gemInstanceId`, o lootId fuera del catálogo |
 | 409 | `GEM_NO_SOCKETS` / `GEM_NO_EMPTY_SOCKET` | Arma sin sockets / todos ocupados |
 | 409 | `REVISION_CONFLICT`, `RESERVATION_PENDING`, `TRANSACTION_ID_REUSED` | Como v3 |
-| 409 | `INVENTORY_MIGRATION_REQUIRED` | El documento no es v4 |
+| 409 | `INVENTORY_MIGRATION_REQUIRED` | El documento no es v4 ni v5 (el engarce de arma funciona igual en v5) |
 
 Los rechazos no consumen la gema ni cambian listas, receipts ni revisión. Las mejoras NPC (`/inventory/upgrades`) y el resto de rutas
 de instancias funcionan igual en v3 y v4.
@@ -775,6 +777,58 @@ transaccionales, tres reintentos por conflicto, exit 0/1/2; reejecutar no cambia
   artículos vendidos, no unidades poseídas) y la validez v4 completa (unicidad de ids incluida). La recompra se verifica aparte: sus
   unidades después más `droppedBuybackMaterials` deben igualar las de antes. Cualquier diferencia aborta ese personaje sin escribir. Los datos v3 inválidos también abortan, sin repararlos.
 - Summary: `dryRun,scanned,planned,migrated,skipped,aborted,conflicts,exitCode` y una línea JSON por personaje (`status`, `results`, `droppedBuybackMaterials`).
+
+## Inventario: ranuras de gema en todo el equipamiento v5 (TASK-344)
+
+Contrato: [ItemInstanceArchitecture.md](../Project%20Grimhold/Docs/Architecture/ItemInstanceArchitecture.md) (sección 4.8);
+Game Design Doc 25 sección 6. `inventorySchemaVersion: 5`. Un documento v4 válido ya es un documento v5 válido: v5 sólo amplía las
+ranuras que cada pieza puede llevar. Esta entrega persiste y valida; el desbloqueo en NPC, el engarce en piezas distintas del arma y
+la compatibilidad por tipo de efecto son entregas posteriores de TASK-344.
+
+Máximos por pieza (`src/config/gemSockets.js`, `MAX_SOCKETS`; la categoría del template se resuelve con `PIECE_KIND_BY_CATEGORY`):
+Weapon 4, Shield 4, Armor (pechera) 5, Gloves 2, Helmet 1, Boots 2. Ninguna pieza supera su máximo.
+
+| Pieza | Modifiers v5 (almacenado) | Sin ranuras |
+| --- | --- | --- |
+| Weapon | `{ primary?, secondary?, gemSocketCount, gems }`, 0 a 4 | Como v4 (`gemSocketCount: 0`) |
+| Helmet, Armor, Gloves, Boots | `{ upgradeLevel, gemSocketCount?, gems? }`: `upgradeLevel` 0 a 3; los campos de ranura van juntos con 1 a máximo ranuras, o se omiten ambos | Se omiten ambos (forma canónica única): el documento es idéntico al de v4. `gemSocketCount: 0` explícito, o un campo sin el otro, es `400 INVALID_INVENTORY` |
+| Shield | `{ gemSocketCount, gems }`, 1 a 4 | Sin `modifiers` |
+
+`gems.length` es `gemSocketCount`; cada entrada es `null` o un socket `{ instanceId, lootId, origin, secondaryEffect? }`. El resultado de
+Raid usa el mismo shape con lootIds (`gems: [lootId | null]`), sin ids. Con schema menor que 5 el contrato no cambia: arma con a lo
+sumo 2 ranuras, armadura sólo `{ upgradeLevel }` y escudo sin modifiers (`400 INVALID_INVENTORY` en otro caso).
+
+`validateResultItems(items, schema)` y `validateResultEquipment(equipment, schema)` reciben el schema del dueño del resultado; sin él
+aplican el contrato anterior a v5. `tests/fixtures/socket-wire-contract.json` publica la tabla de documentos y veredictos que el test de
+Unity carga también (generada por `tests/item.instances.wire.contract.test.js`).
+
+### Cutover (`INVENTORY_SOCKETS_PROTOCOL_GATE`)
+
+Orden de despliegue: (1) desplegar el backend con soporte v5 **antes de cualquier cliente u host que envíe el header de protocolo 5**;
+(2) desplegar clientes y hosts capaces de leer v5; (3) migrar; (4) activar el gate. El orden de (1) importa: un backend sin soporte v5
+responde `426 CLIENT_UPGRADE_REQUIRED` al header 5 siempre que haya algún gate de inventario activo (su lista de headers termina en 4),
+así que un cliente v5 publicado antes queda sin inventario. Un rollback del backend a una versión sin soporte v5 una vez publicados esos
+clientes tiene el mismo efecto (y tampoco lee los documentos v5 migrados): sólo se revierte junto con los clientes. El gate exige también
+`INVENTORY_GEM_PROTOCOL_GATE=true`: v5 implica v4, y el flag solo no cambia nada. Con el gate activo se exige el header
+`X-Grimhold-Inventory-Protocol: 5` (`426 CLIENT_UPGRADE_REQUIRED`, mensaje "Inventory protocol 5 is required.") y un documento v5
+(`409 INVENTORY_MIGRATION_REQUIRED`). Un header 5 también es válido con los gates anteriores.
+
+### Migración explícita v4 → v5
+
+Desde `backend/`:
+
+```sh
+node scripts/migrate_socket_instances.js --help
+node scripts/migrate_socket_instances.js --dry-run
+node scripts/migrate_socket_instances.js
+```
+
+Mismas condiciones que la migración v3 → v4 (`MONGODB_URI` del entorno, **sin tráfico activo**, backup de **characters**, dry-run sobre
+una copia, migrar antes v3 → v4, tres reintentos por conflicto, exit 0/1/2). Sólo se migran documentos v4 y sólo sube
+`inventory.inventorySchemaVersion` a 5 con `revision + 1`, en una escritura guardada por versión y revisión: no reescribe inventario
+ni resultados guardados (no llevan ids). Valida el origen como v4 y el candidato como v5; un v4 inválido aborta ese personaje sin
+escribir ni reparar (`INVALID_INVENTORY`). Un v5 se omite (`ALREADY_V5`) y otra versión también (`UNSUPPORTED_VERSION`); reejecutar no
+cambia nada. Summary: `dryRun,scanned,planned,migrated,skipped,aborted,conflicts,exitCode`.
 
 ## Resultados autoritativos: unicidad y dedupe (FIX-22)
 

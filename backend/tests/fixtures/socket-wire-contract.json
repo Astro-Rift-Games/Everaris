@@ -1,0 +1,1151 @@
+[
+  {
+    "name": "weapon4",
+    "schema": 5,
+    "lootId": "arming_sword",
+    "expected": true,
+    "inventory": {
+      "inventorySchemaVersion": 5,
+      "currency": 0,
+      "stash": [
+        {
+          "slot": 0,
+          "lootId": "arming_sword",
+          "amount": 1,
+          "instance": {
+            "instanceId": "aaaaaaaaaaaaaaaaaaaaaaa1",
+            "modifiers": {
+              "gemSocketCount": 4,
+              "gems": [
+                {
+                  "instanceId": "aaaaaaaaaaaaaaaaaaaaaa65",
+                  "lootId": "GEM_FORTITUDE_FRAGMENT",
+                  "origin": "town"
+                },
+                null,
+                {
+                  "instanceId": "aaaaaaaaaaaaaaaaaaaaaa66",
+                  "lootId": "GEM_SWIFTNESS_PERFECT",
+                  "origin": "town"
+                },
+                null
+              ]
+            }
+          }
+        }
+      ],
+      "loadout": [],
+      "preparedEquipment": {},
+      "pendingReservation": null
+    }
+  },
+  {
+    "name": "armorLvlSockets",
+    "schema": 5,
+    "lootId": "placeholder_armor",
+    "expected": true,
+    "inventory": {
+      "inventorySchemaVersion": 5,
+      "currency": 0,
+      "stash": [
+        {
+          "slot": 0,
+          "lootId": "placeholder_armor",
+          "amount": 1,
+          "instance": {
+            "instanceId": "aaaaaaaaaaaaaaaaaaaaaaa1",
+            "modifiers": {
+              "upgradeLevel": 2,
+              "gemSocketCount": 5,
+              "gems": [
+                {
+                  "instanceId": "aaaaaaaaaaaaaaaaaaaaaa6f",
+                  "lootId": "GEM_FORTITUDE_FRAGMENT",
+                  "origin": "town"
+                },
+                null,
+                {
+                  "instanceId": "aaaaaaaaaaaaaaaaaaaaaa70",
+                  "lootId": "GEM_FORTITUDE_FRAGMENT",
+                  "origin": "town"
+                },
+                null,
+                null
+              ]
+            }
+          }
+        }
+      ],
+      "loadout": [],
+      "preparedEquipment": {},
+      "pendingReservation": null
+    }
+  },
+  {
+    "name": "armorNoSockets",
+    "schema": 5,
+    "lootId": "placeholder_helmet",
+    "expected": true,
+    "inventory": {
+      "inventorySchemaVersion": 5,
+      "currency": 0,
+      "stash": [
+        {
+          "slot": 0,
+          "lootId": "placeholder_helmet",
+          "amount": 1,
+          "instance": {
+            "instanceId": "aaaaaaaaaaaaaaaaaaaaaaa1",
+            "modifiers": {
+              "upgradeLevel": 1
+            }
+          }
+        }
+      ],
+      "loadout": [],
+      "preparedEquipment": {},
+      "pendingReservation": null
+    }
+  },
+  {
+    "name": "shield3",
+    "schema": 5,
+    "lootId": "shield",
+    "expected": true,
+    "inventory": {
+      "inventorySchemaVersion": 5,
+      "currency": 0,
+      "stash": [
+        {
+          "slot": 0,
+          "lootId": "shield",
+          "amount": 1,
+          "instance": {
+            "instanceId": "aaaaaaaaaaaaaaaaaaaaaaa1",
+            "modifiers": {
+              "gemSocketCount": 3,
+              "gems": [
+                null,
+                {
+                  "instanceId": "aaaaaaaaaaaaaaaaaaaaaa79",
+                  "lootId": "GEM_FORTITUDE_FRAGMENT",
+                  "origin": "town"
+                },
+                null
+              ]
+            }
+          }
+        }
+      ],
+      "loadout": [],
+      "preparedEquipment": {},
+      "pendingReservation": null
+    }
+  },
+  {
+    "name": "shield4",
+    "schema": 5,
+    "lootId": "shield",
+    "expected": true,
+    "inventory": {
+      "inventorySchemaVersion": 5,
+      "currency": 0,
+      "stash": [
+        {
+          "slot": 0,
+          "lootId": "shield",
+          "amount": 1,
+          "instance": {
+            "instanceId": "aaaaaaaaaaaaaaaaaaaaaaa1",
+            "modifiers": {
+              "gemSocketCount": 4,
+              "gems": [
+                {
+                  "instanceId": "aaaaaaaaaaaaaaaaaaaaaac9",
+                  "lootId": "GEM_FORTITUDE_FRAGMENT",
+                  "origin": "town"
+                },
+                null,
+                {
+                  "instanceId": "aaaaaaaaaaaaaaaaaaaaaaca",
+                  "lootId": "GEM_FORTITUDE_FRAGMENT",
+                  "origin": "town"
+                },
+                {
+                  "instanceId": "aaaaaaaaaaaaaaaaaaaaaacb",
+                  "lootId": "GEM_FORTITUDE_FRAGMENT",
+                  "origin": "town"
+                }
+              ]
+            }
+          }
+        }
+      ],
+      "loadout": [],
+      "preparedEquipment": {},
+      "pendingReservation": null
+    }
+  },
+  {
+    "name": "chest5Empty",
+    "schema": 5,
+    "lootId": "placeholder_armor",
+    "expected": true,
+    "inventory": {
+      "inventorySchemaVersion": 5,
+      "currency": 0,
+      "stash": [
+        {
+          "slot": 0,
+          "lootId": "placeholder_armor",
+          "amount": 1,
+          "instance": {
+            "instanceId": "aaaaaaaaaaaaaaaaaaaaaaa1",
+            "modifiers": {
+              "upgradeLevel": 3,
+              "gemSocketCount": 5,
+              "gems": [
+                null,
+                null,
+                null,
+                null,
+                null
+              ]
+            }
+          }
+        }
+      ],
+      "loadout": [],
+      "preparedEquipment": {},
+      "pendingReservation": null
+    }
+  },
+  {
+    "name": "shieldNoMods",
+    "schema": 5,
+    "lootId": "shield",
+    "expected": true,
+    "inventory": {
+      "inventorySchemaVersion": 5,
+      "currency": 0,
+      "stash": [
+        {
+          "slot": 0,
+          "lootId": "shield",
+          "amount": 1,
+          "instance": {
+            "instanceId": "aaaaaaaaaaaaaaaaaaaaaaa1"
+          }
+        }
+      ],
+      "loadout": [],
+      "preparedEquipment": {},
+      "pendingReservation": null
+    }
+  },
+  {
+    "name": "gloves2",
+    "schema": 5,
+    "lootId": "placeholder_gloves",
+    "expected": true,
+    "inventory": {
+      "inventorySchemaVersion": 5,
+      "currency": 0,
+      "stash": [
+        {
+          "slot": 0,
+          "lootId": "placeholder_gloves",
+          "amount": 1,
+          "instance": {
+            "instanceId": "aaaaaaaaaaaaaaaaaaaaaaa1",
+            "modifiers": {
+              "upgradeLevel": 0,
+              "gemSocketCount": 2,
+              "gems": [
+                null,
+                null
+              ]
+            }
+          }
+        }
+      ],
+      "loadout": [],
+      "preparedEquipment": {},
+      "pendingReservation": null
+    }
+  },
+  {
+    "name": "helmet1",
+    "schema": 5,
+    "lootId": "placeholder_helmet",
+    "expected": true,
+    "inventory": {
+      "inventorySchemaVersion": 5,
+      "currency": 0,
+      "stash": [
+        {
+          "slot": 0,
+          "lootId": "placeholder_helmet",
+          "amount": 1,
+          "instance": {
+            "instanceId": "aaaaaaaaaaaaaaaaaaaaaaa1",
+            "modifiers": {
+              "upgradeLevel": 3,
+              "gemSocketCount": 1,
+              "gems": [
+                {
+                  "instanceId": "aaaaaaaaaaaaaaaaaaaaaa83",
+                  "lootId": "GEM_FORTITUDE_FRAGMENT",
+                  "origin": "town"
+                }
+              ]
+            }
+          }
+        }
+      ],
+      "loadout": [],
+      "preparedEquipment": {},
+      "pendingReservation": null
+    }
+  },
+  {
+    "name": "boots2",
+    "schema": 5,
+    "lootId": "placeholder_boots",
+    "expected": true,
+    "inventory": {
+      "inventorySchemaVersion": 5,
+      "currency": 0,
+      "stash": [
+        {
+          "slot": 0,
+          "lootId": "placeholder_boots",
+          "amount": 1,
+          "instance": {
+            "instanceId": "aaaaaaaaaaaaaaaaaaaaaaa1",
+            "modifiers": {
+              "upgradeLevel": 0,
+              "gemSocketCount": 2,
+              "gems": [
+                {
+                  "instanceId": "aaaaaaaaaaaaaaaaaaaaaa8d",
+                  "lootId": "GEM_FORTITUDE_FRAGMENT",
+                  "origin": "town"
+                },
+                {
+                  "instanceId": "aaaaaaaaaaaaaaaaaaaaaa8e",
+                  "lootId": "GEM_FORTITUDE_FRAGMENT",
+                  "origin": "town"
+                }
+              ]
+            }
+          }
+        }
+      ],
+      "loadout": [],
+      "preparedEquipment": {},
+      "pendingReservation": null
+    }
+  },
+  {
+    "name": "weapon0",
+    "schema": 5,
+    "lootId": "arming_sword",
+    "expected": true,
+    "inventory": {
+      "inventorySchemaVersion": 5,
+      "currency": 0,
+      "stash": [
+        {
+          "slot": 0,
+          "lootId": "arming_sword",
+          "amount": 1,
+          "instance": {
+            "instanceId": "aaaaaaaaaaaaaaaaaaaaaaa1",
+            "modifiers": {
+              "gemSocketCount": 0,
+              "gems": []
+            }
+          }
+        }
+      ],
+      "loadout": [],
+      "preparedEquipment": {},
+      "pendingReservation": null
+    }
+  },
+  {
+    "name": "v4armor",
+    "schema": 4,
+    "lootId": "placeholder_armor",
+    "expected": true,
+    "inventory": {
+      "inventorySchemaVersion": 4,
+      "currency": 0,
+      "stash": [
+        {
+          "slot": 0,
+          "lootId": "placeholder_armor",
+          "amount": 1,
+          "instance": {
+            "instanceId": "aaaaaaaaaaaaaaaaaaaaaaa1",
+            "modifiers": {
+              "upgradeLevel": 2
+            }
+          }
+        }
+      ],
+      "loadout": [],
+      "preparedEquipment": {},
+      "pendingReservation": null
+    }
+  },
+  {
+    "name": "v4weapon2",
+    "schema": 4,
+    "lootId": "arming_sword",
+    "expected": true,
+    "inventory": {
+      "inventorySchemaVersion": 4,
+      "currency": 0,
+      "stash": [
+        {
+          "slot": 0,
+          "lootId": "arming_sword",
+          "amount": 1,
+          "instance": {
+            "instanceId": "aaaaaaaaaaaaaaaaaaaaaaa1",
+            "modifiers": {
+              "gemSocketCount": 2,
+              "gems": [
+                {
+                  "instanceId": "aaaaaaaaaaaaaaaaaaaaaa97",
+                  "lootId": "GEM_FORTITUDE_FRAGMENT",
+                  "origin": "town"
+                },
+                null
+              ]
+            }
+          }
+        }
+      ],
+      "loadout": [],
+      "preparedEquipment": {},
+      "pendingReservation": null
+    }
+  },
+  {
+    "name": "weapon5",
+    "schema": 5,
+    "lootId": "arming_sword",
+    "expected": false,
+    "inventory": {
+      "inventorySchemaVersion": 5,
+      "currency": 0,
+      "stash": [
+        {
+          "slot": 0,
+          "lootId": "arming_sword",
+          "amount": 1,
+          "instance": {
+            "instanceId": "aaaaaaaaaaaaaaaaaaaaaaa1",
+            "modifiers": {
+              "gemSocketCount": 5,
+              "gems": [
+                null,
+                null,
+                null,
+                null,
+                null
+              ]
+            }
+          }
+        }
+      ],
+      "loadout": [],
+      "preparedEquipment": {},
+      "pendingReservation": null
+    }
+  },
+  {
+    "name": "shield5",
+    "schema": 5,
+    "lootId": "shield",
+    "expected": false,
+    "inventory": {
+      "inventorySchemaVersion": 5,
+      "currency": 0,
+      "stash": [
+        {
+          "slot": 0,
+          "lootId": "shield",
+          "amount": 1,
+          "instance": {
+            "instanceId": "aaaaaaaaaaaaaaaaaaaaaaa1",
+            "modifiers": {
+              "gemSocketCount": 5,
+              "gems": [
+                null,
+                null,
+                null,
+                null,
+                null
+              ]
+            }
+          }
+        }
+      ],
+      "loadout": [],
+      "preparedEquipment": {},
+      "pendingReservation": null
+    }
+  },
+  {
+    "name": "chest6",
+    "schema": 5,
+    "lootId": "placeholder_armor",
+    "expected": false,
+    "inventory": {
+      "inventorySchemaVersion": 5,
+      "currency": 0,
+      "stash": [
+        {
+          "slot": 0,
+          "lootId": "placeholder_armor",
+          "amount": 1,
+          "instance": {
+            "instanceId": "aaaaaaaaaaaaaaaaaaaaaaa1",
+            "modifiers": {
+              "upgradeLevel": 0,
+              "gemSocketCount": 6,
+              "gems": [
+                null,
+                null,
+                null,
+                null,
+                null,
+                null
+              ]
+            }
+          }
+        }
+      ],
+      "loadout": [],
+      "preparedEquipment": {},
+      "pendingReservation": null
+    }
+  },
+  {
+    "name": "gloves3",
+    "schema": 5,
+    "lootId": "placeholder_gloves",
+    "expected": false,
+    "inventory": {
+      "inventorySchemaVersion": 5,
+      "currency": 0,
+      "stash": [
+        {
+          "slot": 0,
+          "lootId": "placeholder_gloves",
+          "amount": 1,
+          "instance": {
+            "instanceId": "aaaaaaaaaaaaaaaaaaaaaaa1",
+            "modifiers": {
+              "upgradeLevel": 0,
+              "gemSocketCount": 3,
+              "gems": [
+                null,
+                null,
+                null
+              ]
+            }
+          }
+        }
+      ],
+      "loadout": [],
+      "preparedEquipment": {},
+      "pendingReservation": null
+    }
+  },
+  {
+    "name": "helmet2",
+    "schema": 5,
+    "lootId": "placeholder_helmet",
+    "expected": false,
+    "inventory": {
+      "inventorySchemaVersion": 5,
+      "currency": 0,
+      "stash": [
+        {
+          "slot": 0,
+          "lootId": "placeholder_helmet",
+          "amount": 1,
+          "instance": {
+            "instanceId": "aaaaaaaaaaaaaaaaaaaaaaa1",
+            "modifiers": {
+              "upgradeLevel": 0,
+              "gemSocketCount": 2,
+              "gems": [
+                null,
+                null
+              ]
+            }
+          }
+        }
+      ],
+      "loadout": [],
+      "preparedEquipment": {},
+      "pendingReservation": null
+    }
+  },
+  {
+    "name": "boots3",
+    "schema": 5,
+    "lootId": "placeholder_boots",
+    "expected": false,
+    "inventory": {
+      "inventorySchemaVersion": 5,
+      "currency": 0,
+      "stash": [
+        {
+          "slot": 0,
+          "lootId": "placeholder_boots",
+          "amount": 1,
+          "instance": {
+            "instanceId": "aaaaaaaaaaaaaaaaaaaaaaa1",
+            "modifiers": {
+              "upgradeLevel": 0,
+              "gemSocketCount": 3,
+              "gems": [
+                null,
+                null,
+                null
+              ]
+            }
+          }
+        }
+      ],
+      "loadout": [],
+      "preparedEquipment": {},
+      "pendingReservation": null
+    }
+  },
+  {
+    "name": "armorCount0",
+    "schema": 5,
+    "lootId": "placeholder_armor",
+    "expected": false,
+    "inventory": {
+      "inventorySchemaVersion": 5,
+      "currency": 0,
+      "stash": [
+        {
+          "slot": 0,
+          "lootId": "placeholder_armor",
+          "amount": 1,
+          "instance": {
+            "instanceId": "aaaaaaaaaaaaaaaaaaaaaaa1",
+            "modifiers": {
+              "upgradeLevel": 0,
+              "gemSocketCount": 0,
+              "gems": []
+            }
+          }
+        }
+      ],
+      "loadout": [],
+      "preparedEquipment": {},
+      "pendingReservation": null
+    }
+  },
+  {
+    "name": "helmetCount0",
+    "schema": 5,
+    "lootId": "placeholder_helmet",
+    "expected": false,
+    "inventory": {
+      "inventorySchemaVersion": 5,
+      "currency": 0,
+      "stash": [
+        {
+          "slot": 0,
+          "lootId": "placeholder_helmet",
+          "amount": 1,
+          "instance": {
+            "instanceId": "aaaaaaaaaaaaaaaaaaaaaaa1",
+            "modifiers": {
+              "upgradeLevel": 1,
+              "gemSocketCount": 0,
+              "gems": []
+            }
+          }
+        }
+      ],
+      "loadout": [],
+      "preparedEquipment": {},
+      "pendingReservation": null
+    }
+  },
+  {
+    "name": "glovesCount0",
+    "schema": 5,
+    "lootId": "placeholder_gloves",
+    "expected": false,
+    "inventory": {
+      "inventorySchemaVersion": 5,
+      "currency": 0,
+      "stash": [
+        {
+          "slot": 0,
+          "lootId": "placeholder_gloves",
+          "amount": 1,
+          "instance": {
+            "instanceId": "aaaaaaaaaaaaaaaaaaaaaaa1",
+            "modifiers": {
+              "upgradeLevel": 0,
+              "gemSocketCount": 0,
+              "gems": []
+            }
+          }
+        }
+      ],
+      "loadout": [],
+      "preparedEquipment": {},
+      "pendingReservation": null
+    }
+  },
+  {
+    "name": "bootsCount0",
+    "schema": 5,
+    "lootId": "placeholder_boots",
+    "expected": false,
+    "inventory": {
+      "inventorySchemaVersion": 5,
+      "currency": 0,
+      "stash": [
+        {
+          "slot": 0,
+          "lootId": "placeholder_boots",
+          "amount": 1,
+          "instance": {
+            "instanceId": "aaaaaaaaaaaaaaaaaaaaaaa1",
+            "modifiers": {
+              "upgradeLevel": 0,
+              "gemSocketCount": 0,
+              "gems": []
+            }
+          }
+        }
+      ],
+      "loadout": [],
+      "preparedEquipment": {},
+      "pendingReservation": null
+    }
+  },
+  {
+    "name": "armorCount0Only",
+    "schema": 5,
+    "lootId": "placeholder_armor",
+    "expected": false,
+    "inventory": {
+      "inventorySchemaVersion": 5,
+      "currency": 0,
+      "stash": [
+        {
+          "slot": 0,
+          "lootId": "placeholder_armor",
+          "amount": 1,
+          "instance": {
+            "instanceId": "aaaaaaaaaaaaaaaaaaaaaaa1",
+            "modifiers": {
+              "upgradeLevel": 0,
+              "gemSocketCount": 0
+            }
+          }
+        }
+      ],
+      "loadout": [],
+      "preparedEquipment": {},
+      "pendingReservation": null
+    }
+  },
+  {
+    "name": "armorCount0Gems",
+    "schema": 5,
+    "lootId": "placeholder_armor",
+    "expected": false,
+    "inventory": {
+      "inventorySchemaVersion": 5,
+      "currency": 0,
+      "stash": [
+        {
+          "slot": 0,
+          "lootId": "placeholder_armor",
+          "amount": 1,
+          "instance": {
+            "instanceId": "aaaaaaaaaaaaaaaaaaaaaaa1",
+            "modifiers": {
+              "upgradeLevel": 0,
+              "gemSocketCount": 0,
+              "gems": [
+                null
+              ]
+            }
+          }
+        }
+      ],
+      "loadout": [],
+      "preparedEquipment": {},
+      "pendingReservation": null
+    }
+  },
+  {
+    "name": "armorGemsNull",
+    "schema": 5,
+    "lootId": "placeholder_armor",
+    "expected": false,
+    "inventory": {
+      "inventorySchemaVersion": 5,
+      "currency": 0,
+      "stash": [
+        {
+          "slot": 0,
+          "lootId": "placeholder_armor",
+          "amount": 1,
+          "instance": {
+            "instanceId": "aaaaaaaaaaaaaaaaaaaaaaa1",
+            "modifiers": {
+              "upgradeLevel": 0,
+              "gems": null
+            }
+          }
+        }
+      ],
+      "loadout": [],
+      "preparedEquipment": {},
+      "pendingReservation": null
+    }
+  },
+  {
+    "name": "armorGemsEmpty",
+    "schema": 5,
+    "lootId": "placeholder_armor",
+    "expected": false,
+    "inventory": {
+      "inventorySchemaVersion": 5,
+      "currency": 0,
+      "stash": [
+        {
+          "slot": 0,
+          "lootId": "placeholder_armor",
+          "amount": 1,
+          "instance": {
+            "instanceId": "aaaaaaaaaaaaaaaaaaaaaaa1",
+            "modifiers": {
+              "upgradeLevel": 0,
+              "gems": []
+            }
+          }
+        }
+      ],
+      "loadout": [],
+      "preparedEquipment": {},
+      "pendingReservation": null
+    }
+  },
+  {
+    "name": "shieldCount0",
+    "schema": 5,
+    "lootId": "shield",
+    "expected": false,
+    "inventory": {
+      "inventorySchemaVersion": 5,
+      "currency": 0,
+      "stash": [
+        {
+          "slot": 0,
+          "lootId": "shield",
+          "amount": 1,
+          "instance": {
+            "instanceId": "aaaaaaaaaaaaaaaaaaaaaaa1",
+            "modifiers": {
+              "gemSocketCount": 0,
+              "gems": []
+            }
+          }
+        }
+      ],
+      "loadout": [],
+      "preparedEquipment": {},
+      "pendingReservation": null
+    }
+  },
+  {
+    "name": "armorCountNoGems",
+    "schema": 5,
+    "lootId": "placeholder_armor",
+    "expected": false,
+    "inventory": {
+      "inventorySchemaVersion": 5,
+      "currency": 0,
+      "stash": [
+        {
+          "slot": 0,
+          "lootId": "placeholder_armor",
+          "amount": 1,
+          "instance": {
+            "instanceId": "aaaaaaaaaaaaaaaaaaaaaaa1",
+            "modifiers": {
+              "upgradeLevel": 0,
+              "gemSocketCount": 1
+            }
+          }
+        }
+      ],
+      "loadout": [],
+      "preparedEquipment": {},
+      "pendingReservation": null
+    }
+  },
+  {
+    "name": "armorGemsNoCount",
+    "schema": 5,
+    "lootId": "placeholder_armor",
+    "expected": false,
+    "inventory": {
+      "inventorySchemaVersion": 5,
+      "currency": 0,
+      "stash": [
+        {
+          "slot": 0,
+          "lootId": "placeholder_armor",
+          "amount": 1,
+          "instance": {
+            "instanceId": "aaaaaaaaaaaaaaaaaaaaaaa1",
+            "modifiers": {
+              "upgradeLevel": 0,
+              "gems": [
+                null
+              ]
+            }
+          }
+        }
+      ],
+      "loadout": [],
+      "preparedEquipment": {},
+      "pendingReservation": null
+    }
+  },
+  {
+    "name": "shieldWithLevel",
+    "schema": 5,
+    "lootId": "shield",
+    "expected": false,
+    "inventory": {
+      "inventorySchemaVersion": 5,
+      "currency": 0,
+      "stash": [
+        {
+          "slot": 0,
+          "lootId": "shield",
+          "amount": 1,
+          "instance": {
+            "instanceId": "aaaaaaaaaaaaaaaaaaaaaaa1",
+            "modifiers": {
+              "upgradeLevel": 0,
+              "gemSocketCount": 1,
+              "gems": [
+                null
+              ]
+            }
+          }
+        }
+      ],
+      "loadout": [],
+      "preparedEquipment": {},
+      "pendingReservation": null
+    }
+  },
+  {
+    "name": "armorNoLevelSockets",
+    "schema": 5,
+    "lootId": "placeholder_armor",
+    "expected": false,
+    "inventory": {
+      "inventorySchemaVersion": 5,
+      "currency": 0,
+      "stash": [
+        {
+          "slot": 0,
+          "lootId": "placeholder_armor",
+          "amount": 1,
+          "instance": {
+            "instanceId": "aaaaaaaaaaaaaaaaaaaaaaa1",
+            "modifiers": {
+              "gemSocketCount": 1,
+              "gems": [
+                null
+              ]
+            }
+          }
+        }
+      ],
+      "loadout": [],
+      "preparedEquipment": {},
+      "pendingReservation": null
+    }
+  },
+  {
+    "name": "countMismatch",
+    "schema": 5,
+    "lootId": "placeholder_armor",
+    "expected": false,
+    "inventory": {
+      "inventorySchemaVersion": 5,
+      "currency": 0,
+      "stash": [
+        {
+          "slot": 0,
+          "lootId": "placeholder_armor",
+          "amount": 1,
+          "instance": {
+            "instanceId": "aaaaaaaaaaaaaaaaaaaaaaa1",
+            "modifiers": {
+              "upgradeLevel": 0,
+              "gemSocketCount": 2,
+              "gems": [
+                null
+              ]
+            }
+          }
+        }
+      ],
+      "loadout": [],
+      "preparedEquipment": {},
+      "pendingReservation": null
+    }
+  },
+  {
+    "name": "weaponShapeOnArmor",
+    "schema": 5,
+    "lootId": "placeholder_armor",
+    "expected": false,
+    "inventory": {
+      "inventorySchemaVersion": 5,
+      "currency": 0,
+      "stash": [
+        {
+          "slot": 0,
+          "lootId": "placeholder_armor",
+          "amount": 1,
+          "instance": {
+            "instanceId": "aaaaaaaaaaaaaaaaaaaaaaa1",
+            "modifiers": {
+              "gemSocketCount": 1,
+              "gems": [
+                null
+              ],
+              "primary": {
+                "attribute": "strength",
+                "grade": "E"
+              }
+            }
+          }
+        }
+      ],
+      "loadout": [],
+      "preparedEquipment": {},
+      "pendingReservation": null
+    }
+  },
+  {
+    "name": "armorSocketsV4",
+    "schema": 4,
+    "lootId": "placeholder_armor",
+    "expected": false,
+    "inventory": {
+      "inventorySchemaVersion": 4,
+      "currency": 0,
+      "stash": [
+        {
+          "slot": 0,
+          "lootId": "placeholder_armor",
+          "amount": 1,
+          "instance": {
+            "instanceId": "aaaaaaaaaaaaaaaaaaaaaaa1",
+            "modifiers": {
+              "upgradeLevel": 0,
+              "gemSocketCount": 1,
+              "gems": [
+                null
+              ]
+            }
+          }
+        }
+      ],
+      "loadout": [],
+      "preparedEquipment": {},
+      "pendingReservation": null
+    }
+  },
+  {
+    "name": "weapon3V4",
+    "schema": 4,
+    "lootId": "arming_sword",
+    "expected": false,
+    "inventory": {
+      "inventorySchemaVersion": 4,
+      "currency": 0,
+      "stash": [
+        {
+          "slot": 0,
+          "lootId": "arming_sword",
+          "amount": 1,
+          "instance": {
+            "instanceId": "aaaaaaaaaaaaaaaaaaaaaaa1",
+            "modifiers": {
+              "gemSocketCount": 3,
+              "gems": [
+                null,
+                null,
+                null
+              ]
+            }
+          }
+        }
+      ],
+      "loadout": [],
+      "preparedEquipment": {},
+      "pendingReservation": null
+    }
+  },
+  {
+    "name": "shieldSocketsV4",
+    "schema": 4,
+    "lootId": "shield",
+    "expected": false,
+    "inventory": {
+      "inventorySchemaVersion": 4,
+      "currency": 0,
+      "stash": [
+        {
+          "slot": 0,
+          "lootId": "shield",
+          "amount": 1,
+          "instance": {
+            "instanceId": "aaaaaaaaaaaaaaaaaaaaaaa1",
+            "modifiers": {
+              "gemSocketCount": 1,
+              "gems": [
+                null
+              ]
+            }
+          }
+        }
+      ],
+      "loadout": [],
+      "preparedEquipment": {},
+      "pendingReservation": null
+    }
+  }
+]

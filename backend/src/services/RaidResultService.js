@@ -226,8 +226,10 @@ class RaidResultService {
     if (recipientChar) requireMigratedInventory(recipientChar);
 
     const instanceFormat = recipientChar && inventoryVersion(recipientChar) >= 3;
-    const resultItems = instanceFormat ? validateResultItems(items || []) : items || [];
-    const resultEquipment = instanceFormat ? validateResultEquipment(preparedEquipment || {}) : preparedEquipment || {};
+    // Result sockets follow the recipient's schema: non-weapon sockets are only valid for a schema 5 owner.
+    const schema = instanceFormat ? inventoryVersion(recipientChar) : undefined;
+    const resultItems = instanceFormat ? validateResultItems(items || [], schema) : items || [];
+    const resultEquipment = instanceFormat ? validateResultEquipment(preparedEquipment || {}, schema) : preparedEquipment || {};
 
     // Under Bounded Player-Host Authority (TASK-223 / SEC-223):
     if (!isDedicatedServerVerified) {
@@ -399,8 +401,8 @@ class RaidResultService {
       const isIdentical = (
         existing.experienceGranted === (experienceGranted || 0) &&
         (instanceFormat
-          ? stableStringify(validateResultItems(existing.items).map(stableStringify).sort()) === stableStringify(resultItems.map(stableStringify).sort()) &&
-            stableStringify(validateResultEquipment(existing.preparedEquipment || {})) === stableStringify(resultEquipment)
+          ? stableStringify(validateResultItems(existing.items, schema).map(stableStringify).sort()) === stableStringify(resultItems.map(stableStringify).sort()) &&
+            stableStringify(validateResultEquipment(existing.preparedEquipment || {}, schema)) === stableStringify(resultEquipment)
           : areItemsEquivalent(existing.items, items || []) && areEquipmentEquivalent(existing.preparedEquipment, preparedEquipment || {}))
       );
 

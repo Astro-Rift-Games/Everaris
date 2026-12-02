@@ -9,7 +9,8 @@ function inventoryVersion(character) {
   return character.inventory?.inventorySchemaVersion ?? 1;
 }
 
-// Schema 3 adds equipment instances; schema 4 adds gem instances (TASK-343). Newer schemas keep both.
+// Schema 3 adds equipment instances; schema 4 adds gem instances (TASK-343); schema 5 adds sockets on every piece
+// (TASK-344). Newer schemas keep all of them.
 const hasInstances = version => version >= 3;
 function usesInstance(version, lootId) {
   return (hasInstances(version) && Boolean(getEquipmentTemplate(lootId))) || (version >= 4 && isGemLootId(lootId));
@@ -48,8 +49,8 @@ function serializePreparedEquipment(eq, version = 2) {
 function requireMigratedInventory(character) {
   const env = require('../config/env');
   const version = inventoryVersion(character);
-  // Each cutover gate admits its own schema and every later one: gem gate 4, instance gate 3-4, v2 gate 2-4.
-  const accepted = env.inventoryGemProtocolGate ? [4] : env.inventoryInstanceProtocolGate ? [3, 4] : env.inventoryProtocolGate ? [2, 3, 4] : null;
+  // Each cutover gate admits its own schema and every later one: sockets gate 5, gem gate 4-5, instance gate 3-5, v2 gate 2-5.
+  const accepted = env.inventorySocketsProtocolGate ? [5] : env.inventoryGemProtocolGate ? [4, 5] : env.inventoryInstanceProtocolGate ? [3, 4, 5] : env.inventoryProtocolGate ? [2, 3, 4, 5] : null;
   if (accepted && !accepted.includes(version)) {
     throw { statusCode: 409, errorCode: 'INVENTORY_MIGRATION_REQUIRED', message: 'Inventory migration is required.' };
   }

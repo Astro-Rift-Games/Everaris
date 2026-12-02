@@ -246,6 +246,15 @@ test('v4 gem instance public HTTP/service contract', async t => {
     assert.deepEqual(second.body.loadout, [gem(5, FORT, 10, 'town')]);
     await rejectedHttp('/me/inventory/gems/install', { ...installBody(), transactionId: 'install-3', gemSlot: 5, gemInstanceId: id(10), expectedRevision: second.body.revision }, 'GEM_NO_EMPTY_SOCKET');
   });
+  await t.test('TASK-344 S5: a schema 5 character still installs a gem in a weapon (up to four sockets), in one write', async () => {
+    stored.inventory.inventorySchemaVersion = 5;
+    setupInstall([null, null, null, null]);
+    const response = await send('post', '/me/inventory/gems/install', installBody());
+    assert.equal(response.status, 200, JSON.stringify(response.body));
+    assert.deepEqual(response.body.stash, [weapon(9, 1, [socket(FORT, 7, 'dungeon'), null, null, null])]);
+    assert.deepEqual(response.body.loadout, []); assert.equal(response.body.revision, 5); assert.equal(writes, 1);
+    assert.equal(stored.inventory.inventorySchemaVersion, 5);
+  });
   for (const [label, patch, setup, code] of [
     ['missing weapon', { weaponSlot: 8 }, [], 'INSTANCE_MISMATCH'],
     ['instance mismatch', { instanceId: id(2) }, [], 'INSTANCE_MISMATCH'],
@@ -396,6 +405,41 @@ test('v4 gem instance public HTTP/service contract', async t => {
     await rejected(() => Raid.publishHostResult(accountId, { ...payload, items: [{ lootId: FORT, amount: 3 }, payload.items[1]] }), 'RESULT_CONFLICT');
     await rejected(() => Raid.publishHostResult(accountId, { ...payload, items: [{ lootId: 'arming_sword', amount: 1, modifiers: mods([FIRE, null]) }] }), 'INVALID_INVENTORY', 400);
     await rejected(() => Raid.publishHostResult(accountId, { ...payload, items: [{ lootId: 'RES_RUBY_GEM', amount: 1 }] }), 'UNKNOWN_LOOT_ID', 422);
+  });
+
+  // TASK-344 T3a: the result validators follow the OWNER's schema through each public path.
+  const chestResult = () => ({ lootId: 'placeholder_armor', amount: 1, modifiers: { upgradeLevel: 1, gemSocketCount: 2, gems: [FORT, null] } });
+  const reserved = () => { stored.inventory.pendingReservation = { reservationId: 'reserve', raidId: 'raid', items: [], preparedEquipment: emptyEquipment() }; };
+  await t.test('extraction commit: a v5 owner receives non-weapon sockets, a v4 owner is rejected before the claim', async () => {
+    result.items = [chestResult()];
+    await rejected(() => Extraction.commit(accountId, { raidId: 'raid', resultSequence: 1 }), 'INVALID_INVENTORY', 400);
+    assert.equal(result.consumed, false);
+    stored.inventory.inventorySchemaVersion = 5;
+    const committed = await Extraction.commit(accountId, { raidId: 'raid', resultSequence: 1 });
+    assert.equal(committed.revision, 5); assert.equal(claims, 1); assert.equal(writes, 1);
+    const [received] = committed.loadout;
+    assert.equal(received.lootId, 'placeholder_armor');
+    assert.deepEqual(received.instance.modifiers.gems.map(entry => entry?.lootId ?? null), [FORT, null]);
+    assert.equal(received.instance.modifiers.upgradeLevel, 1); assert.equal(received.instance.modifiers.gemSocketCount, 2);
+    assert.match(received.instance.modifiers.gems[0].instanceId, /^[a-f0-9]{24}$/);
+  });
+  await t.test('direct extraction commit: a v5 owner receives non-weapon sockets, a v4 owner is rejected', async () => {
+    await rejected(() => Inventory.commitExtraction(accountId, 'raid', 1, [chestResult()]), 'INVALID_INVENTORY', 400);
+    stored.inventory.inventorySchemaVersion = 5;
+    const committed = await Inventory.commitExtraction(accountId, 'raid', 1, [chestResult()]);
+    assert.equal(committed.alreadySecured, false); assert.equal(writes, 1);
+    assert.deepEqual(committed.loadout[0].instance.modifiers.gems.map(entry => entry?.lootId ?? null), [FORT, null]);
+  });
+  await t.test('host result publication: a v5 owner publishes and replays non-weapon sockets, a v4 owner is rejected', async () => {
+    reserved(); Result.findOne = async () => null;
+    const payload = { raidId: 'raid', resultSequence: 1, items: [chestResult()],
+      preparedEquipment: { armor: { lootId: 'placeholder_armor', modifiers: { upgradeLevel: 0, gemSocketCount: 1, gems: [MANA] } } }, experienceGranted: 0 };
+    await rejected(() => Raid.publishHostResult(accountId, payload), 'INVALID_INVENTORY', 400);
+    stored.inventory.inventorySchemaVersion = 5;
+    assert.equal((await Raid.publishHostResult(accountId, payload)).alreadyPublished, false); assert.equal(publications, 1);
+    assert.deepEqual(result.items, payload.items); assert.deepEqual(result.preparedEquipment.armor, payload.preparedEquipment.armor);
+    Result.findOne = async () => structuredClone(result);
+    assert.equal((await Raid.publishHostResult(accountId, payload)).alreadyPublished, true, 'the stored result is validated with the same schema');
   });
 
   await t.test('NPC upgrades keep installed gem identities (first socket on a plain weapon, then install)', async () => {

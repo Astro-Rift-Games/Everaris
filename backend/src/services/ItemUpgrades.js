@@ -83,7 +83,8 @@ function planArmorLevel(lootId, modifiers) {
   const step = ARMOR_LEVEL_STEPS[target];
   return { gold: step.gold,
     materials: { [armorBasicMaterial(lootId)]: step.basic, ...(step.ancient ? { RES_ANCIENT_ARMOR: step.ancient } : {}) },
-    modifiers: { upgradeLevel: target } };
+    // Only the level changes: schema 5 armor may also carry gem sockets (gemSocketCount, gems), which must survive.
+    modifiers: { ...structuredClone(modifiers ?? {}), upgradeLevel: target } };
 }
 
 /**

@@ -124,7 +124,7 @@ class ExtractionCommitService {
     // must leave both the character and authoritative consumption state intact.
     const newLoadout = [];
     const version = inventoryVersion(character);
-    const rewards = hasInstances(version) ? validateResultItems(authResult.items) : normalizeItems(authResult.items);
+    const rewards = hasInstances(version) ? validateResultItems(authResult.items, version) : normalizeItems(authResult.items);
     // Gem Origin comes from the reservation, one-to-one across the rewards first and then the equipment (S3).
     const issue = { originFor: gemOriginResolver(character.inventory.pendingReservation) };
     EconomyTelemetry.trackCapacityBlock(character, 'extraction', () => {

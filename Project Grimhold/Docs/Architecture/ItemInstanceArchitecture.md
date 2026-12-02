@@ -1,6 +1,7 @@
 # Equipment Item Instance Architecture
 
-**Status:** Approved (TASK-283, 2026-11-04); extended by TASK-343 (gems are instances, inventory schema v4).
+**Status:** Approved (TASK-283, 2026-11-04); extended by TASK-343 (gems are instances, inventory schema v4) and
+TASK-344 (gem sockets on every equipment piece, inventory schema v5, section 4.8).
 **Owns:** equipment and gem instance identity, instance data, instance persistence/transport rules, the
 gem catalog contract, gem Origin and Town gem incrustation. Values marked *provisional* follow the
 project rule of placeholder values until balance; Game Design corrections are a separate final step.
@@ -16,13 +17,14 @@ containers or corpses. This document is the technical contract for that split.
 | In scope | Out of scope |
 | --- | --- |
 | Every equipment item (Weapon, Shield, Helmet, Armor, Gloves, Boots) is an instance | Instances for Resource, Treasure, Consumable, Utility (gems are the exception, below) |
-| Weapon modifiers: optional primary/secondary scaling, 0-2 gem sockets | Modifiers on shields |
+| Weapon modifiers: optional primary/secondary scaling, 0-2 gem sockets (0-4 from schema v5, section 4.8) | Shield modifiers other than gem sockets |
 | Armor modifier: `upgradeLevel` 0-3 only (§4.4) | Any other armor modifier |
 | Town-only gem incrustation ("Incrustar gema") | Gem removal/extraction, artisan NPCs (GD-25) |
 | NPC equipment upgrades: backend (§5.1, TASK-302) and Unity flow (§5.2, TASK-303) | B/A/S NPC upgrades; armor level carried through the Raid (follow-up) |
 | Raid transport of modifiers, extraction re-issue | Server-side Raid registry, signed host results |
 | Equipment buy-back keeps the instance (§4.3) | Buy-back redesign (Game Design follow-up) |
-| Gems are non-stackable instances with `instanceId` and Origin: 55-definition catalog, identity (loose and installed), Origin, schema v4 and the v3 → v4 migration (TASK-343, §2.1, §4.5-§4.7) | Sockets on non-weapon pieces (TASK-344) |
+| Gems are non-stackable instances with `instanceId` and Origin: 55-definition catalog, identity (loose and installed), Origin, schema v4 and the v3 → v4 migration (TASK-343, sections 2.1 and 4.5 to 4.7) | NPC socket unlock, install into non-weapon pieces and gem compatibility by effect type (TASK-344, later deliveries) |
+| Gem sockets on every equipment piece: maximum per piece, persisted shapes, schema v5 and the v4 → v5 migration (TASK-344, section 4.8) | |
 | Gem install by instance (§5) | Gem effects, secondary-effect behavior (TASK-345/346) |
 | Gem Origin assigned on extraction commit (§7) | Gem fusion and extraction/removal (TASK-347); gem obtention and buy prices (TASK-350) |
 | | Gem identity carried across the Raid (follow-up, §9) |
@@ -40,11 +42,12 @@ EquipmentInstance
   instanceId   backend-issued opaque id (24 lowercase hex, Mongo ObjectId)   Town/backend only
   lootId       immutable Template reference
   modifiers    WeaponInstanceModifiers (weapons) or { upgradeLevel 0..3 } (armor pieces, §4.4);
-               absent for shields and plain (+0) armor. Unity: EquipmentInstance.Modifiers /
+               absent for shields and plain (+0) armor; from schema v5 also the sockets of section 4.8.
+               Unity: EquipmentInstance.Modifiers /
                EquipmentInstance.ArmorUpgradeLevel
                  primary   { attribute, grade E..S } | none
                  secondary { attribute, grade E..S } | none
-                 gemSocketCount 0..2
+                 gemSocketCount 0..2                               (0..4 from schema v5, section 4.8)
                  gems[socketCount]  GemInstance | empty            (v3 and Raid: gem lootId | empty)
 
 GemInstance                                                            Town/backend only
@@ -59,7 +62,7 @@ the same `GemInstance` into the socket; `instanceId`, `origin` and `secondaryEff
 
 - Validation is `WeaponInstanceModifiers.TryValidate(naturalAttribute)`: primary matches the
   Template natural attribute, secondary requires a primary and uses a different attribute, grades
-  are E-S, socket count 0-2, and no gem beyond the last socket. An installed gem must be a
+  are E-S, socket count 0-2 (0-4 from schema v5, section 4.8), and no gem beyond the last socket. An installed gem must be a
   **socketable** catalog gem (`LootDefinition.GemDefinition != null`, family conventional or special,
   §2.1).
 - An instance always has quantity 1. Equipment and gem entries never merge, stack or split.
@@ -272,10 +275,56 @@ An explicit, idempotent one-time script (`backend/scripts/migrate_gem_instances.
 | Count checks | Owned units per target lootId before and after must match (buy-back entries are sold items, not owned units); buy-back units after plus `droppedBuybackMaterials` must equal those before; the result must pass full v4 validation including id uniqueness. Any mismatch or invalid v3 data aborts that character without writing and without repair |
 | Idempotence | Re-running changes neither ids nor `revision` |
 
+### 4.8 Schema v5: gem sockets on every piece (TASK-344)
+
+`inventory.inventorySchemaVersion = 5` lets every equipment piece carry gem sockets up to its maximum in Game Design Doc 25
+section 6. A valid v4 document is already a valid v5 document: v5 only widens what the sockets may hold. This delivery persists and
+validates the sockets; NPC unlock, install into non-weapon pieces and gem compatibility by effect type are later TASK-344 deliveries
+(a v5 document that already holds non-weapon sockets is only stored and validated here).
+
+| Piece | Template category | Maximum | Stored `modifiers` at v5 | With 0 sockets |
+| --- | --- | --- | --- | --- |
+| Weapon | `Weapon` | 4 | `{ primary?, secondary?, gemSocketCount, gems }`, count 0..4 | unchanged (`gemSocketCount: 0`) |
+| Shield | `Shield` | 4 | `{ gemSocketCount, gems }`, count 1..4 | no `modifiers` |
+| Chest | `Armor` | 5 | `{ upgradeLevel, gemSocketCount?, gems? }` | both socket fields omitted |
+| Gloves | `Gloves` | 2 | same as Chest | both omitted |
+| Helmet | `Helmet` | 1 | same as Chest | both omitted |
+| Boots | `Boots` | 2 | same as Chest | both omitted |
+
+- The maximum and the category to piece-kind mapping (`PIECE_KIND_BY_CATEGORY`) live once in `backend/src/config/gemSockets.js`;
+  the validators of `ItemInstances.js` and the Unity side reuse that table.
+- `gems.length` equals `gemSocketCount`; each entry is `null` (empty) or a socket of section 4.5. `upgradeLevel` stays 0..3. The two socket
+  fields of a Helmet, Armor, Gloves or Boots piece come together with 1..max sockets, or are both omitted: a piece with no sockets has
+  one canonical form (no `gemSocketCount`, no `gems`), so an explicit `gemSocketCount: 0` (with `gems: []` or anything else), or either
+  field alone, is invalid in the stored and the result shape. A shield never carries `upgradeLevel`.
+- `backend/tests/fixtures/socket-wire-contract.json` publishes one table of documents with their expected verdict (generated by
+  `backend/tests/item.instances.wire.contract.test.js`); the Unity codec test loads the same table, so a document one side accepts and
+  the other cannot load fails a test.
+- The Raid result shape is the same with socketable lootIds in `gems` and no ids (sections 6 and 7); `validateResultItems` and
+  `validateResultEquipment` take the owner's schema, and without it apply the pre-v5 contract.
+- Schema 4 and older are unchanged: a weapon holds at most 2 sockets, armor carries only `{ upgradeLevel }`, and a shield carries no
+  modifiers. A document that breaks that is `400 INVALID_INVENTORY`.
+- Installed gems of every piece share the one id space of section 4.5 (stash, loadout, prepared equipment, reservation, loose gems).
+- Compatibility between a gem and a piece is not a persistence rule: it is enforced when a gem is socketed, never by the validators.
+
+**Gate and rollout.** `INVENTORY_SOCKETS_PROTOCOL_GATE` (default false) requires `INVENTORY_GEM_PROTOCOL_GATE`: v5 implies v4, and
+the flag alone changes nothing. When active the backend requires inventory protocol header **5** and a v5 document
+(`426 CLIENT_UPGRADE_REQUIRED`, `409 INVENTORY_MIGRATION_REQUIRED`) and new characters are born v5. Lower gates also admit header 5
+and v5 documents. Rollout order: (1) deploy the backend with v5 support **before any client or host that sends inventory protocol
+header 5**; (2) deploy the clients and hosts able to read v5; (3) run the migration; (4) enable the gate. The order of (1) matters because a
+backend without v5 support answers `426 CLIENT_UPGRADE_REQUIRED` to header 5 whenever any inventory gate is on (its accepted header list
+ends at 4), so a v5 client shipped first cannot reach the inventory. A backend rollback to a version without v5 support after such
+clients have shipped has the same effect, and it also cannot read migrated v5 documents: roll back only together with the clients.
+
+**Migration v4 → v5.** `backend/scripts/migrate_socket_instances.js` (`--help`, `--dry-run`), following section 4.7 without active
+traffic and after a backup of `characters`. It validates each v4 inventory and its v5 candidate, then raises the version to 5 with
+`revision + 1` in one guarded write; it rewrites no inventory data and no stored result. An invalid v4 aborts that character
+unrepaired; v5 and any other version are skipped. Re-running changes nothing.
+
 ## 5. Town gem incrustation
 
 Player-facing name: **"Incrustar gema"**; context action **"Incrustar"**. Code uses *InstallGem*.
-Schema v4 only: a v3 document gets `409 INVENTORY_MIGRATION_REQUIRED`.
+Schema v4 or v5: a v3 document gets `409 INVENTORY_MIGRATION_REQUIRED`.
 
 `POST /character/me/inventory/gems/install`
 
@@ -318,9 +367,9 @@ pending state, and applies the returned snapshot; it never mutates locally first
 `WeaponInstanceModifiers.TryInstallGem` mirrors the rules for previews and tests.
 
 **Unity.** The Unity codec, hydration and local save carry gem instances, Town sends protocol header
-4 and accepts schema 3 or 4 (`ApplicationStashServiceBootstrapper.IsInstanceSchema`). Installing a
+5 and accepts schema 3 to 5 (`ApplicationStashServiceBootstrapper.IsInstanceSchema`). Installing a
 gem selects the exact unit: `TownGemInstallSession` captures its `GemInstance`, `InstallGemRequest.gemInstanceId`
-is sent on schema 4 (omitted on schema 3), the `WeaponInstanceModifiers.TryInstallGem` overload taking a
+is sent on schema 4 or 5 (omitted on schema 3), the `WeaponInstanceModifiers.TryInstallGem` overload taking a
 `GemInstance` keeps id, Origin and secondary effect in the preview socket, and the confirmed snapshot
 shows the same instance in the socket. `409 GEM_NOT_SOCKETABLE` shows "Esta gema no se puede incrustar";
 the context action is never offered for elemental gems or materials. The Raid boundary stays id-free (§7).
@@ -564,3 +613,7 @@ TASK-343 (branch `feat/task-343-gem-instances`): 8-bit Raid catalog index → Un
 backend catalog, v4 schema and install → v3 → v4 migration script → Unity codec (T6a) → Unity v4 Town
 protocol (T6b) → install by instance (T6c) → this document → independent
 verification → enable `INVENTORY_GEM_PROTOCOL_GATE` after running the migration.
+
+TASK-344 (branch `feat/task-344-gem-sockets`): socket rules → compatibility rules → persisted sockets on every piece and the v4 → v5
+migration (section 4.8; deploy readers, migrate, then enable `INVENTORY_SOCKETS_PROTOCOL_GATE`) → NPC unlock → Town socketing → Dungeon
+socketing.

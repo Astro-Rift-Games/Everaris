@@ -168,3 +168,30 @@ test('S7: every NPC step raises ObjectValue by strictly less than its gold cost 
   for (const lootId of MAGICAL_WEAPONS) assert.equal(walk('arcanist', lootId, ['primary_scaling', 'first_socket']), 4, lootId);
   for (const lootId of ARMOR_POOL) assert.equal(walk('blacksmith', lootId, ['armor_level']), 3, lootId);
 });
+
+// TASK-344 T3a: schema 5 sockets must survive every NPC plan (only the targeted field changes).
+test('T3a: an armor level upgrade keeps the sockets and gems of a schema 5 piece and changes only upgradeLevel', () => {
+  const gems = [{ instanceId: id(10), lootId: 'GEM_FORTITUDE_FRAGMENT', origin: 'town' }, null, { instanceId: id(11), lootId: 'GEM_MANA_SHARD', origin: 'dungeon' }];
+  for (const [lootId, merchant] of [['army_ranger_armor', 'blacksmith'], ['placeholder_gloves', 'blacksmith'], ['placeholder_helmet', 'blacksmith']]) {
+    const modifiers = { upgradeLevel: 1, gemSocketCount: gems.length, gems };
+    const instance = { instanceId: id(2), modifiers };
+    const before = structuredClone(instance);
+    const plan = planUpgrade({ merchant, operation: 'armor_level', lootId, instance });
+    assert.equal(JSON.stringify(plan.modifiers), JSON.stringify({ upgradeLevel: 2, gemSocketCount: 3, gems }), lootId);
+    assert.deepEqual(instance, before, 'the input instance is not mutated');
+  }
+  // A plain (+0) piece and one with only a level keep the exact v4 result.
+  assert.deepEqual(planUpgrade({ merchant: 'blacksmith', operation: 'armor_level', lootId: 'army_ranger_armor', instance: armorPiece() }).modifiers, { upgradeLevel: 1 });
+  assert.deepEqual(planUpgrade({ merchant: 'blacksmith', operation: 'armor_level', lootId: 'army_ranger_armor', instance: armorPiece(2) }).modifiers, { upgradeLevel: 3 });
+});
+
+test('T3a: a weapon with 3 or 4 sockets keeps every socket on scaling and cannot take a first socket', () => {
+  for (const count of [3, 4]) {
+    const gems = Array.from({ length: count }, (_, index) => (index === 0 ? { instanceId: id(20), lootId: 'GEM_FORTITUDE_FRAGMENT', origin: 'town' } : null));
+    const instance = weapon({ primary: { attribute: 'strength', grade: 'E' }, gemSocketCount: count, gems });
+    const scaling = planUpgrade({ merchant: 'blacksmith', operation: 'primary_scaling', lootId: 'arming_sword', instance });
+    assert.equal(scaling.modifiers.gemSocketCount, count); assert.deepEqual(scaling.modifiers.gems, gems);
+    assert.equal(validInstance('arming_sword', { instanceId: id(1), modifiers: scaling.modifiers }, 5), true);
+    rejects(() => planUpgrade({ merchant: 'blacksmith', operation: 'first_socket', lootId: 'arming_sword', instance }), 'UPGRADE_SOCKET_EXISTS');
+  }
+});

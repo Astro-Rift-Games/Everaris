@@ -1,8 +1,9 @@
 'use strict';
 
 /**
- * Gem socket rules per equipment piece (TASK-344 T1, Doc 25 section 6). Pure data and functions with no
- * consumers yet: persisted sockets (T3) and the NPC unlock service (T4) build on them.
+ * Gem socket rules per equipment piece (TASK-344 T1, Doc 25 section 6). Pure data and functions: the persisted
+ * socket validators (T3, ItemInstances schema 5) consume the maximum per piece; the NPC unlock service (T4) builds
+ * on the rest.
  *
  * Mirrors Project Grimhold/Assets/Scripts/Player/Equipment/GemSocketRules.cs; tests/gem.sockets.parity.test.js
  * keeps both tables aligned. A Necklace/Collar piece (Doc 25) is not modelled because no such equipment exists.
@@ -17,6 +18,17 @@
  * The remaining sockets up to the max are unlocked at the Dungeon Altar, not by this module.
  */
 const PIECE_KINDS = Object.freeze(['weapon', 'shield', 'chest', 'gloves', 'helmet', 'boots']);
+
+// Piece kind of each equipment template category (shopCatalog `category`). The wire contract shared with Unity: the
+// socket validators of ItemInstances (schema 5) and every later consumer resolve a piece's maximum through it.
+const PIECE_KIND_BY_CATEGORY = Object.freeze({
+  Weapon: 'weapon',
+  Shield: 'shield',
+  Armor: 'chest',
+  Helmet: 'helmet',
+  Gloves: 'gloves',
+  Boots: 'boots'
+});
 
 const MAX_SOCKETS = Object.freeze({ weapon: 4, shield: 4, chest: 5, gloves: 2, helmet: 1, boots: 2 });
 const NPC_UNLOCKABLE_SOCKETS = Object.freeze({ weapon: 2, shield: 2, chest: 2, gloves: 1, helmet: 0, boots: 1 });
@@ -63,6 +75,12 @@ function assertKnownKind(kind) {
   if (!Object.prototype.hasOwnProperty.call(MAX_SOCKETS, kind)) {
     throw new TypeError(`Unknown gem socket piece kind: ${String(kind)}`);
   }
+}
+
+/** Piece kind of an equipment template category, or null when the category is not an equipment piece. */
+function pieceKindOfCategory(category) {
+  return typeof category === 'string' && Object.prototype.hasOwnProperty.call(PIECE_KIND_BY_CATEGORY, category)
+    ? PIECE_KIND_BY_CATEGORY[category] : null;
 }
 
 function maxSockets(kind) {
@@ -121,12 +139,14 @@ function canSocket(type, kind) {
 
 module.exports = {
   PIECE_KINDS,
+  PIECE_KIND_BY_CATEGORY,
   MAX_SOCKETS,
   NPC_UNLOCKABLE_SOCKETS,
   NPC_UNLOCK_GOLD,
   EFFECT_CATEGORIES,
   GEM_EFFECT_CATEGORY,
   CATEGORY_PIECES,
+  pieceKindOfCategory,
   maxSockets,
   npcUnlockableSocketCount,
   npcUnlockGoldCost,
