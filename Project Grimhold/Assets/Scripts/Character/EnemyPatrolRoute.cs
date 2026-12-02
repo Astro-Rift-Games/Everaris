@@ -11,6 +11,19 @@ public sealed class EnemyPatrolRoute : MonoBehaviour
     [Tooltip("The ordered list of waypoints forming the patrol route.")]
     [SerializeField] private Transform[] _waypoints;
 
+    [Header("Elevation (Doc 24 / TASK-359)")]
+    [SerializeField] private byte _floorIndex;
+    [SerializeField] private ElevationBand _band = ElevationBand.Base;
+
+    public byte FloorIndex => _floorIndex;
+    public ElevationBand Band => ElevationMath.ClampBand((int)_band);
+
+    public void ConfigureElevation(byte floorIndex, ElevationBand band)
+    {
+        _floorIndex = floorIndex;
+        _band = ElevationMath.ClampBand((int)band);
+    }
+
     /// <summary>
     /// Returns true if the route has at least one valid waypoint.
     /// </summary>

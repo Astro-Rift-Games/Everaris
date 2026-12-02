@@ -203,6 +203,19 @@ public sealed class EnemyMovementAIController : NetworkBehaviour, IMovementState
     private bool _hasActiveRangedDestination;
     private Vector2 _activeRangedDestination;
 
+    // Host-only sound perception investigation state (Doc 24 §9.1, CA-11, TASK-359).
+    private const int NoiseMaxAgeTicks = 120;
+    private const int NoiseInvestigationDurationTicks = 240;
+    private const float NoiseHearingThreshold = 12f;
+    private bool _hasNoiseInvestigation;
+    private Vector2 _noiseInvestigatePosition;
+    private ElevationBand _noiseInvestigateBand = ElevationBand.Base;
+    private int _noiseInvestigateEndTick;
+
+    public bool HasActiveNoiseInvestigation => _hasNoiseInvestigation;
+    public Vector2 NoiseInvestigatePosition => _noiseInvestigatePosition;
+    public ElevationBand NoiseInvestigateBand => _noiseInvestigateBand;
+
     // ─────────────────────────────────────────────────────────────────────────
     // Networked state
     // ─────────────────────────────────────────────────────────────────────────
@@ -379,7 +392,7 @@ public sealed class EnemyMovementAIController : NetworkBehaviour, IMovementState
 
                 if (_patrolRoute == null)
                 {
-                    _patrolRoute = FindClosestPatrolRoute(transform.position);
+                    _patrolRoute = FindClosestPatrolRoute(transform.position, ElevationFloorIndex, ElevationEffectiveBand);
                 }
             }
         }
@@ -417,8 +430,12 @@ public sealed class EnemyMovementAIController : NetworkBehaviour, IMovementState
         SpatialIdentity currentIdentity = _elevationController.SpatialIdentity;
         var originalHome = new SpatialIdentity(currentIdentity.FloorIndex, HomeAreaPosition, _homeAreaBand);
 
+        LayeredNavigationGraph layeredGraph = _pathfindingNavigator != null && _pathfindingNavigator.Grid != null
+            ? _pathfindingNavigator.Grid.LayeredGraph
+            : LayeredNavigationGraph.Active;
+
         if (EnemyVerticalPursuitRules.TryResolvePostFallHomeAnchor(
-                LayeredNavigationGraph.Active,
+                layeredGraph,
                 _postFallSolver,
                 in _verticalCapabilities,
                 in currentIdentity,
@@ -427,13 +444,13 @@ public sealed class EnemyMovementAIController : NetworkBehaviour, IMovementState
         {
             HomeAreaPosition = resolvedHome.Position;
             _homeAreaBand = resolvedHome.EffectiveBand;
-            _patrolRoute = FindClosestPatrolRoute(resolvedHome.Position);
+            _patrolRoute = FindClosestPatrolRoute(resolvedHome.Position, resolvedHome.FloorIndex, resolvedHome.EffectiveBand);
             PatrolWaypointIndex = 0;
             _pathfindingNavigator?.InvalidatePath();
         }
     }
 
-    private EnemyPatrolRoute FindClosestPatrolRoute(Vector2 position)
+    private EnemyPatrolRoute FindClosestPatrolRoute(Vector2 position, byte floorIndex, ElevationBand band)
     {
         EnemyPatrolRoute[] routes = FindObjectsByType<EnemyPatrolRoute>(FindObjectsSortMode.None);
         EnemyPatrolRoute closest = null;
@@ -441,7 +458,8 @@ public sealed class EnemyMovementAIController : NetworkBehaviour, IMovementState
 
         foreach (var route in routes)
         {
-            if (!route.HasWaypoints) continue;
+            if (route == null || !route.HasWaypoints) continue;
+            if (route.FloorIndex != floorIndex || route.Band != band) continue;
 
             for (int i = 0; i < route.Count; i++)
             {
@@ -539,6 +557,7 @@ public sealed class EnemyMovementAIController : NetworkBehaviour, IMovementState
             displacement = CurrentVelocity * Runner.DeltaTime;
         }
 
+        bool knockbackWasActive = KnockbackActive;
         if (KnockbackActive)
         {
             if (!KnockbackRules.ShouldContinue(isAlive))
@@ -567,6 +586,11 @@ public sealed class EnemyMovementAIController : NetworkBehaviour, IMovementState
         if (_elevationController != null)
         {
             _elevationController.EvaluateStructuralStairs();
+            if (knockbackWasActive && _elevationController.EvaluateKnockbackEdgeFallAuthoritative(true))
+            {
+                ClearKnockback();
+            }
+
             _elevationController.EvaluateOpenBreakableFloorFall();
 
             if (_verticalCapabilities.CanWearAndBreakFloor &&
@@ -835,9 +859,122 @@ public sealed class EnemyMovementAIController : NetworkBehaviour, IMovementState
             if (_scanTimer.ExpiredOrNotRunning(Runner))
             {
                 ScanForTargets();
+                if (!TryGetCurrentTarget(out _, out _))
+                {
+                    EvaluateHeardNoise();
+                }
+                else
+                {
+                    _hasNoiseInvestigation = false;
+                }
                 _scanTimer = TickTimer.CreateFromSeconds(Runner, _scanInterval);
             }
         }
+    }
+
+    /// <summary>
+    /// Queries the runner-scoped gameplay <see cref="NoisePerceptionRegistry"/> (independent of client audio
+    /// volume) so enemies react to nearby footsteps, combat, heavy impacts, and floor ruptures (Doc 24 §9.1, CA-11).
+    /// Communicates ONLY event position and cota — never reveals emitter identity.
+    /// </summary>
+    private void EvaluateHeardNoise()
+    {
+        if (_entityRegistry == null || Runner == null) return;
+
+        SpatialIdentity listenerIdentity = _elevationController != null
+            ? _elevationController.SpatialIdentity
+            : SpatialIdentity.DefaultBase(transform.position);
+        ElevationConfig elevCfg = _elevationController != null ? _elevationController.Config : null;
+        int currentTick = Runner.Tick;
+
+        if (_entityRegistry.NoiseRegistry.TryFindStrongestDetectableNoise(
+                in listenerIdentity,
+                currentTick,
+                NoiseMaxAgeTicks,
+                NoiseHearingThreshold,
+                barrierCounter: CountElevationNoiseBarriers,
+                out NoiseEvent strongestNoise,
+                out _,
+                elevCfg))
+        {
+            _hasNoiseInvestigation = true;
+            _noiseInvestigatePosition = strongestNoise.Position;
+            _noiseInvestigateBand = strongestNoise.Band;
+            _noiseInvestigateEndTick = currentTick + NoiseInvestigationDurationTicks;
+        }
+    }
+
+    /// <summary>
+    /// Counts solid elevation barriers between a listener and a noise event (Doc 24 §9.1, TASK-359).
+    /// Returns 0 when an open vertical connection (structural stair, open floor aperture, or deployed
+    /// ladder/rope) bridges both bands within local proximity; otherwise returns the band delta.
+    /// </summary>
+    internal static int CountElevationNoiseBarriers(SpatialIdentity listener, NoiseEvent ev)
+    {
+        if (listener.FloorIndex != ev.FloorIndex)
+        {
+            return 2;
+        }
+
+        int bandDelta = ElevationMath.BandDelta(listener.EffectiveBand, ev.Band);
+        if (bandDelta == 0)
+        {
+            return 0;
+        }
+
+        ElevationBand low = listener.EffectiveBand < ev.Band ? listener.EffectiveBand : ev.Band;
+        ElevationBand high = listener.EffectiveBand > ev.Band ? listener.EffectiveBand : ev.Band;
+        const float MaxConnectionProximitySqr = 64f; // 8m proximity to either listener or noise origin
+
+        var stairs = StructuralStairZone.Active;
+        for (int i = 0; i < stairs.Count; i++)
+        {
+            StructuralStairZone stair = stairs[i];
+            if (stair == null || stair.FloorIndex != listener.FloorIndex) continue;
+            if (stair.LowerBand <= low && stair.UpperBand >= high)
+            {
+                Vector2 mid = (stair.LowerAnchorWorld + stair.UpperAnchorWorld) * 0.5f;
+                if ((mid - listener.Position).sqrMagnitude <= MaxConnectionProximitySqr ||
+                    (mid - ev.Position).sqrMagnitude <= MaxConnectionProximitySqr)
+                {
+                    return 0;
+                }
+            }
+        }
+
+        var floors = NetworkBreakableFloor.Active;
+        for (int i = 0; i < floors.Count; i++)
+        {
+            NetworkBreakableFloor bf = floors[i];
+            if (bf == null || !bf.IsOpenAperture || bf.FloorIndex != listener.FloorIndex) continue;
+            if (bf.LowerBand <= low && bf.UpperBand >= high)
+            {
+                Vector2 pos = bf.transform.position;
+                if ((pos - listener.Position).sqrMagnitude <= MaxConnectionProximitySqr ||
+                    (pos - ev.Position).sqrMagnitude <= MaxConnectionProximitySqr)
+                {
+                    return 0;
+                }
+            }
+        }
+
+        var connections = NetworkDeployableConnection.Active;
+        for (int i = 0; i < connections.Count; i++)
+        {
+            NetworkDeployableConnection conn = connections[i];
+            if (conn == null || !conn.IsInstalled || conn.FloorIndex != listener.FloorIndex) continue;
+            if (conn.LowerBand <= low && conn.UpperBand >= high)
+            {
+                Vector2 pos = conn.transform.position;
+                if ((pos - listener.Position).sqrMagnitude <= MaxConnectionProximitySqr ||
+                    (pos - ev.Position).sqrMagnitude <= MaxConnectionProximitySqr)
+                {
+                    return 0;
+                }
+            }
+        }
+
+        return bandDelta;
     }
 
     /// <summary>
@@ -1102,6 +1239,7 @@ public sealed class EnemyMovementAIController : NetworkBehaviour, IMovementState
 
         if (IsOnPursuit && TryGetCurrentTarget(out _, out Transform targetTransform))
         {
+            _hasNoiseInvestigation = false;
             targetPos = targetTransform.position;
             intendedDir = ComputePursuitDirection(targetTransform);
         }
@@ -1109,6 +1247,10 @@ public sealed class EnemyMovementAIController : NetworkBehaviour, IMovementState
         {
             targetPos = HomeAreaPosition;
             intendedDir = ComputeReturnHomeDirection();
+        }
+        else if (_hasNoiseInvestigation)
+        {
+            intendedDir = ComputeNoiseInvestigationDirection(out targetPos);
         }
         else if (IsPatrolActive)
         {
@@ -1249,8 +1391,11 @@ public sealed class EnemyMovementAIController : NetworkBehaviour, IMovementState
 
         if (_pathfindingNavigator != null)
         {
+            ElevationBand targetBand = _entityRegistry != null && _currentTarget.Id.Value != 0
+                ? _entityRegistry.ResolveSpatialIdentityOrDefault(_currentTarget.Id, navigationGoal).EffectiveBand
+                : ElevationEffectiveBand;
             Vector2 dir = _pathfindingNavigator.GetDirectionToTarget(
-                transform.position, navigationGoal, Runner.Tick);
+                transform.position, navigationGoal, Runner.Tick, targetBand, _verticalCapabilities);
 
             if (_pathfindingNavigator.IsStuck && !IsAttacking)
             {
@@ -1360,7 +1505,8 @@ public sealed class EnemyMovementAIController : NetworkBehaviour, IMovementState
 
         if (_pathfindingNavigator != null)
         {
-            Vector2 dir = _pathfindingNavigator.GetDirectionToTarget(myPos, HomeAreaPosition, Runner.Tick);
+            Vector2 dir = _pathfindingNavigator.GetDirectionToTarget(
+                myPos, HomeAreaPosition, Runner.Tick, _homeAreaBand, _verticalCapabilities);
             if (_pathfindingNavigator.HasReachedDestination || _pathfindingNavigator.IsStuck)
             {
                 CompleteReturnHome();
@@ -1371,6 +1517,45 @@ public sealed class EnemyMovementAIController : NetworkBehaviour, IMovementState
 
         Vector2 toHome = HomeAreaPosition - myPos;
         return toHome.sqrMagnitude > ValidDirectionSqrThreshold ? toHome.normalized : Vector2.zero;
+    }
+
+    private Vector2 ComputeNoiseInvestigationDirection(out Vector2 goalPos)
+    {
+        goalPos = _noiseInvestigatePosition;
+        if (Runner == null || (int)Runner.Tick >= _noiseInvestigateEndTick)
+        {
+            _hasNoiseInvestigation = false;
+            return Vector2.zero;
+        }
+
+        Vector2 myPos = transform.position;
+        bool sameBand = ElevationEffectiveBand == _noiseInvestigateBand;
+        if (sameBand && (goalPos - myPos).sqrMagnitude <= _waypointReachRadius * _waypointReachRadius * 2.25f)
+        {
+            _hasNoiseInvestigation = false;
+            return Vector2.zero;
+        }
+
+        if (EnemyLeashRules.IsBeyondLeash(myPos, HomeAreaPosition, _leashRadius))
+        {
+            _hasNoiseInvestigation = false;
+            return Vector2.zero;
+        }
+
+        if (_pathfindingNavigator != null)
+        {
+            Vector2 dir = _pathfindingNavigator.GetDirectionToTarget(
+                myPos, goalPos, Runner.Tick, _noiseInvestigateBand, _verticalCapabilities);
+            if (_pathfindingNavigator.HasReachedDestination || _pathfindingNavigator.IsStuck)
+            {
+                _hasNoiseInvestigation = false;
+                return Vector2.zero;
+            }
+            return dir;
+        }
+
+        Vector2 toNoise = goalPos - myPos;
+        return toNoise.sqrMagnitude > ValidDirectionSqrThreshold ? toNoise.normalized : Vector2.zero;
     }
 
     private void AbandonTargetAndBeginReturn(EntityId leashedTargetId)

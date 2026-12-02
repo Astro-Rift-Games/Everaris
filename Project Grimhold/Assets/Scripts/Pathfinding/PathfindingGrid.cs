@@ -25,8 +25,11 @@ public sealed class PathfindingGrid : MonoBehaviour
     private PathfindingGridConfig _config;
 
     // Flat row-major arrays per elevation band (0 = Lower, 1 = Base, 2 = Upper); _nodes aliases Base for legacy callers.
+    // On single-cota maps (e.g. CatacombsMap without elevation surfaces), ONLY Base is allocated (1x memory & build cost).
     private PathNode[][] _bandNodes;
     private PathNode[] _nodes;
+    private bool _isMultiBand;
+    private LayeredNavigationGraph _layeredGraph;
     private int _width;
     private int _height;
     private Vector2 _worldBottomLeft;
@@ -68,9 +71,20 @@ public sealed class PathfindingGrid : MonoBehaviour
     /// <summary>Grid-scoped enemy crowd separation and surround coordinator (Host only).</summary>
     public EnemyCrowdCoordinator CrowdCoordinator => _crowdCoordinator;
 
+    /// <summary>True when this grid built multi-cota elevation bands (Lower/Base/Upper) and a LayeredNavigationGraph.</summary>
+    public bool IsMultiBand => _isMultiBand;
+
+    /// <summary>Grid-owned multi-cota navigation graph (Host only; null on single-cota maps).</summary>
+    public LayeredNavigationGraph LayeredGraph => _layeredGraph;
+
     private void OnDestroy()
     {
         _crowdCoordinator.Clear();
+        if (_layeredGraph != null && ReferenceEquals(LayeredNavigationGraph.Active, _layeredGraph))
+        {
+            LayeredNavigationGraph.Active = null;
+        }
+        _layeredGraph = null;
     }
 
     /// <summary>
@@ -216,8 +230,9 @@ public sealed class PathfindingGrid : MonoBehaviour
         bool anyChanged = false;
         for (int b = 0; b < ElevationBandCount; b++)
         {
+            PathNode[] bandArr = _bandNodes != null ? _bandNodes[b] : (b == 1 ? _nodes : null);
+            if (bandArr == null) continue;
             ElevationBand band = (ElevationBand)(b - 1);
-            PathNode[] bandArr = GetBandArray(band);
             for (int y = minY; y <= maxY; y++)
             {
                 for (int x = minX; x <= maxX; x++)
@@ -227,6 +242,7 @@ public sealed class PathfindingGrid : MonoBehaviour
                     if (bandArr[index].IsWalkable != walkable)
                     {
                         bandArr[index].IsWalkable = walkable;
+                        _layeredGraph?.SetWalkable(band, x, y, walkable);
                         anyChanged = true;
                     }
                 }
@@ -333,8 +349,12 @@ public sealed class PathfindingGrid : MonoBehaviour
         _height = Mathf.Max(1, Mathf.RoundToInt((maxY - minY) / nodeSize) + 1);
         _worldBottomLeft = new Vector2(minX, minY);
 
+        _isMultiBand = HasMultiBandElevationInScene();
         _bandNodes = new PathNode[ElevationBandCount][];
-        for (int b = 0; b < ElevationBandCount; b++)
+        int startBand = _isMultiBand ? 0 : BandToIndex(ElevationBand.Base);
+        int endBand = _isMultiBand ? ElevationBandCount - 1 : BandToIndex(ElevationBand.Base);
+
+        for (int b = startBand; b <= endBand; b++)
         {
             ElevationBand band = (ElevationBand)(b - 1);
             var arr = new PathNode[_width * _height];
@@ -358,6 +378,19 @@ public sealed class PathfindingGrid : MonoBehaviour
         }
         _nodes = _bandNodes[BandToIndex(ElevationBand.Base)];
 
+        if (_isMultiBand)
+        {
+            RebuildLayeredGraph();
+        }
+        else
+        {
+            if (_layeredGraph != null && ReferenceEquals(LayeredNavigationGraph.Active, _layeredGraph))
+            {
+                LayeredNavigationGraph.Active = null;
+            }
+            _layeredGraph = null;
+        }
+
         _sharedSolver = new AStarPathSolver(_width, _height, _config);
         _topologyVersion++;
         _dirtyWriteCursor = 0;
@@ -367,10 +400,120 @@ public sealed class PathfindingGrid : MonoBehaviour
         }
 
         _isBuilt = true;
+        int builtBands = _isMultiBand ? ElevationBandCount : 1;
         Debug.Log(
-            $"[{nameof(PathfindingGrid)}] Built {_width}x{_height} multi-band grid " +
-            $"({_width * _height} nodes x {ElevationBandCount} bands, clearance={clearanceRadius:F2}) from bounds {bounds}.",
+            $"[{nameof(PathfindingGrid)}] Built {_width}x{_height} {(builtBands > 1 ? "multi-band" : "single-band")} grid " +
+            $"({_width * _height} nodes x {builtBands} band(s), clearance={clearanceRadius:F2}) from bounds {bounds}.",
             this);
+    }
+
+    /// <summary>
+    /// Re-ingests all structural stairs, broken breakable floors, and installed deployable connections
+    /// into this grid and its <see cref="LayeredNavigationGraph"/> (used on initial Build and after Host Migration).
+    /// </summary>
+    public void ReconcileElevationTopology()
+    {
+        if (!_isBuilt) return;
+
+        if (!_isMultiBand && HasMultiBandElevationInScene())
+        {
+            Build();
+            return;
+        }
+
+        if (_layeredGraph != null)
+        {
+            RebuildLayeredGraph();
+        }
+
+        var floors = NetworkBreakableFloor.Active;
+        for (int i = 0; i < floors.Count; i++)
+        {
+            NetworkBreakableFloor bf = floors[i];
+            if (bf != null && bf.IsOpenAperture)
+            {
+                RefreshRegion(bf.WorldBounds);
+                _layeredGraph?.NotifyFloorRuptured(bf.FloorIndex, bf.UpperBand, bf.WorldBounds);
+            }
+        }
+    }
+
+    private void RebuildLayeredGraph()
+    {
+        _layeredGraph = new LayeredNavigationGraph(0, _width, _height, _config.NodeSize, _worldBottomLeft);
+        for (int b = 0; b < ElevationBandCount; b++)
+        {
+            PathNode[] arr = _bandNodes[b];
+            if (arr == null) continue;
+            ElevationBand band = (ElevationBand)(b - 1);
+            for (int y = 0; y < _height; y++)
+            {
+                for (int x = 0; x < _width; x++)
+                {
+                    _layeredGraph.SetWalkable(band, x, y, arr[y * _width + x].IsWalkable);
+                }
+            }
+        }
+
+        // Register static structural stair links.
+        var stairs = StructuralStairZone.Active;
+        for (int i = 0; i < stairs.Count; i++)
+        {
+            StructuralStairZone stair = stairs[i];
+            if (stair == null || stair.FloorIndex != 0) continue;
+            _layeredGraph.RegisterDynamicConnectionLink(
+                stair.GetHashCode(),
+                stair.FloorIndex,
+                stair.LowerBand,
+                stair.LowerAnchorWorld,
+                stair.UpperBand,
+                stair.UpperAnchorWorld,
+                ElevationConnectionType.StructuralStair,
+                isOccupied: false);
+        }
+
+        // Mark already-broken breakable floor apertures unwalkable on UpperBand.
+        var floors = NetworkBreakableFloor.Active;
+        for (int i = 0; i < floors.Count; i++)
+        {
+            NetworkBreakableFloor bf = floors[i];
+            if (bf != null && bf.IsOpenAperture && bf.FloorIndex == 0)
+            {
+                _layeredGraph.NotifyFloorRuptured(bf.FloorIndex, bf.UpperBand, bf.WorldBounds);
+            }
+        }
+
+        // Register already-installed deployable ladders/ropes (including Host Migration restores).
+        var connections = NetworkDeployableConnection.Active;
+        for (int i = 0; i < connections.Count; i++)
+        {
+            NetworkDeployableConnection conn = connections[i];
+            if (conn != null && conn.IsInstalled && conn.FloorIndex == 0)
+            {
+                int linkId = conn.Object != null && conn.Object.IsValid
+                    ? unchecked((int)conn.Object.Id.Raw)
+                    : conn.GetHashCode();
+                _layeredGraph.RegisterDynamicConnectionLink(
+                    linkId,
+                    conn.FloorIndex,
+                    conn.LowerBand,
+                    conn.LowerAnchor,
+                    conn.UpperBand,
+                    conn.UpperAnchor,
+                    conn.InstalledType,
+                    conn.IsOccupied);
+            }
+        }
+
+        LayeredNavigationGraph.Active = _layeredGraph;
+    }
+
+    private static bool HasMultiBandElevationInScene()
+    {
+        return StructuralStairZone.Active.Count > 0 ||
+               NetworkBreakableFloor.Active.Count > 0 ||
+               NetworkDeployableConnection.Active.Count > 0 ||
+               ElevationColliderRegistry.Active.HasNonBaseSurfaces;
     }
 
     private static bool IsObstacleAt(Vector2 worldPos, float clearanceRadius, LayerMask obstacleLayer, byte floorIndex, ElevationBand band)
@@ -379,7 +522,7 @@ public sealed class PathfindingGrid : MonoBehaviour
         {
             useLayerMask = true,
             layerMask = obstacleLayer,
-            useTriggers = false
+            useTriggers = Physics2D.queriesHitTriggers
         };
 
         int hitCount = Physics2D.OverlapCircle(worldPos, clearanceRadius, filter, OverlapBuffer);

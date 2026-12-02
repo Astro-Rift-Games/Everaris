@@ -71,6 +71,12 @@ public sealed class LayeredNavigationGraph
 {
     public static LayeredNavigationGraph Active { get; set; }
 
+    [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
+    private static void ResetStaticState()
+    {
+        Active = null;
+    }
+
     public byte FloorIndex { get; }
     public int Width { get; }
     public int Height { get; }

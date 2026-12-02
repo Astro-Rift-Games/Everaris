@@ -49,10 +49,13 @@ public sealed class EnemyPathfindingNavigator : MonoBehaviour
     private bool _enablePathSmoothing = false;
 
     private AStarPathSolver _solver;
+    private LayeredAStarSolver _layeredSolver;
     private PathfindingGrid _grid;
     private EntityElevationNetworkController _elevationController;
 
     private readonly List<Vector2> _waypointBuffer = new List<Vector2>(32);
+    private readonly List<LayeredNodeCoord> _layeredPathBuffer = new List<LayeredNodeCoord>(64);
+    private ElevationBand _lastKnownTargetBand = ElevationBand.Base;
     private int _waypointCount;
     private int _waypointIndex;
 
@@ -153,6 +156,18 @@ public sealed class EnemyPathfindingNavigator : MonoBehaviour
     /// invalidates immediately on map topology changes, and tracks arrival and stuck status.
     /// </summary>
     public Vector2 GetDirectionToTarget(Vector2 currentPos, Vector2 targetPos, int currentTick)
+        => GetDirectionToTarget(currentPos, targetPos, currentTick, null, null);
+
+    /// <summary>
+    /// Elevation-aware overload that uses <see cref="LayeredNavigationGraph"/> and <see cref="LayeredAStarSolver"/>
+    /// whenever the agent and target are on different cotas and the agent's vertical capabilities permit traversal.
+    /// </summary>
+    public Vector2 GetDirectionToTarget(
+        Vector2 currentPos,
+        Vector2 targetPos,
+        int currentTick,
+        ElevationBand? targetBandOverride,
+        EnemyVerticalCapabilities? capabilitiesOverride)
     {
         if (_grid == null || !_grid.IsBuilt)
         {
@@ -164,6 +179,10 @@ public sealed class EnemyPathfindingNavigator : MonoBehaviour
             _solver = _grid.SharedSolver ?? new AStarPathSolver(_grid.Width, _grid.Height, _config);
         }
 
+        ElevationBand agentBand = _elevationController != null ? _elevationController.EffectiveBand : ElevationBand.Base;
+        ElevationBand resolvedTargetBand = targetBandOverride ?? agentBand;
+        bool targetBandChanged = _hasAttemptedPath && resolvedTargetBand != _lastKnownTargetBand;
+
         bool topologyInvalidated = CheckTopologyInvalidation(currentPos);
 
         if (!_hasAttemptedPath)
@@ -173,14 +192,15 @@ public sealed class EnemyPathfindingNavigator : MonoBehaviour
                 return Vector2.zero;
             }
 
-            RequestPath(currentPos, targetPos, currentTick);
+            RequestPath(currentPos, targetPos, currentTick, resolvedTargetBand, capabilitiesOverride);
         }
         else if (_forceRepathOnNextQuery ||
                  topologyInvalidated ||
+                 targetBandChanged ||
                  ShouldRepath(currentTick) ||
                  TargetHasMoved(targetPos))
         {
-            RequestPath(currentPos, targetPos, currentTick);
+            RequestPath(currentPos, targetPos, currentTick, resolvedTargetBand, capabilitiesOverride);
         }
 
         if (_hasReachedDestination)
@@ -358,37 +378,81 @@ public sealed class EnemyPathfindingNavigator : MonoBehaviour
                _targetMovedThreshold * _targetMovedThreshold;
     }
 
-    private void RequestPath(Vector2 currentPos, Vector2 targetPos, int currentTick)
+    private void RequestPath(
+        Vector2 currentPos,
+        Vector2 targetPos,
+        int currentTick,
+        ElevationBand targetBand,
+        EnemyVerticalCapabilities? capabilitiesOverride)
     {
         _hasAttemptedPath = true;
         _forceRepathOnNextQuery = false;
         _lastRepathTick = currentTick;
         _lastKnownTargetPosition = targetPos;
+        _lastKnownTargetBand = targetBand;
         _observedTopologyVersion = _grid.TopologyVersion;
 
         ElevationBand agentBand = _elevationController != null ? _elevationController.EffectiveBand : ElevationBand.Base;
         byte agentFloor = _elevationController != null ? _elevationController.FloorIndex : (byte)0;
 
-        AStarPathStatus status = _solver.FindPathWithStatus(
-            _grid,
-            currentPos,
-            targetPos,
-            _enablePathSmoothing,
-            _config.PathSmoothingRadius,
-            _waypointBuffer,
-            allowPartialPath: true,
-            logIterationWarning: false,
-            elevationBand: agentBand,
-            floorIndex: agentFloor);
+        AStarPathStatus status;
+        LayeredNavigationGraph layeredGraph = _grid.LayeredGraph;
+        EnemyVerticalCapabilities caps = capabilitiesOverride ?? EnemyVerticalCapabilities.TerrestrialStandard;
 
-        if (_solver.LastSearchHitIterationLimit &&
-            (_lastWarningTick == int.MinValue || (currentTick - _lastWarningTick) >= WarningCooldownTicks))
+        // Cross-cota pursuit / navigation via LayeredNavigationGraph (Doc 24 §9, CA-09, TASK-359).
+        if (layeredGraph != null && agentBand != targetBand)
         {
-            _lastWarningTick = currentTick;
-            Debug.LogWarning(
-                $"[{nameof(EnemyPathfindingNavigator)}] '{name}' path search hit {_config.MaxPathIterations} iterations " +
-                $"(start={currentPos}, end={targetPos}, status={status}).",
-                this);
+            _waypointBuffer.Clear();
+            _layeredSolver ??= new LayeredAStarSolver();
+            bool hasStart = _grid.TryGetNearestWalkableNode(currentPos, agentBand, out int sx, out int sy);
+            bool hasGoal = _grid.TryGetNearestWalkableNode(targetPos, targetBand, out int gx, out int gy);
+            if (hasStart && hasGoal)
+            {
+                var startCoord = new LayeredNodeCoord(agentFloor, agentBand, sx, sy);
+                var goalCoord = new LayeredNodeCoord(agentFloor, targetBand, gx, gy);
+                if (_layeredSolver.TryFindPath(layeredGraph, in startCoord, in goalCoord, in caps, _layeredPathBuffer) &&
+                    _layeredPathBuffer.Count > 0)
+                {
+                    for (int i = 0; i < _layeredPathBuffer.Count; i++)
+                    {
+                        LayeredNodeCoord node = _layeredPathBuffer[i];
+                        _waypointBuffer.Add(layeredGraph.GetWorldPosition(node.X, node.Y));
+                    }
+                    status = AStarPathStatus.Complete;
+                }
+                else
+                {
+                    status = AStarPathStatus.NoPath;
+                }
+            }
+            else
+            {
+                status = AStarPathStatus.NoPath;
+            }
+        }
+        else
+        {
+            status = _solver.FindPathWithStatus(
+                _grid,
+                currentPos,
+                targetPos,
+                _enablePathSmoothing,
+                _config.PathSmoothingRadius,
+                _waypointBuffer,
+                allowPartialPath: true,
+                logIterationWarning: false,
+                elevationBand: agentBand,
+                floorIndex: agentFloor);
+
+            if (_solver.LastSearchHitIterationLimit &&
+                (_lastWarningTick == int.MinValue || (currentTick - _lastWarningTick) >= WarningCooldownTicks))
+            {
+                _lastWarningTick = currentTick;
+                Debug.LogWarning(
+                    $"[{nameof(EnemyPathfindingNavigator)}] '{name}' path search hit {_config.MaxPathIterations} iterations " +
+                    $"(start={currentPos}, end={targetPos}, status={status}).",
+                    this);
+            }
         }
 
         _lastPathStatus = status;
