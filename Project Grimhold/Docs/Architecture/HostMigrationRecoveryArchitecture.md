@@ -298,7 +298,15 @@ do not touch the state copy: the guard compares the observed two-word record wit
 the unit keeps the guard valid. Measured words: container 1482, enemy 1584, pickup 28, player 2085 (the player prefab carries a
 container of its own). Tests: `LootContainerSocketedUnitsPlayModeTests` (state copy of the container and of the pickup with a
 socketed or leveled unit of every kind and a plain unit); `RaidLootOriginWordCountTests` (the pins). The extraction result of an
-`Extracted` participant is still carried by the one-word path until T6a-5.
+`Extracted` participant is carried by the two-RPC transport of T6a-5 (below).
+
+**T6a-5 as built (extraction).** The extraction transport adds no `[Networked]` field and nothing to restore. The unit stage, the
+commit half and the staged arrays of `PlayerExtractionLootSaver` are plain C# state: State Authority rebuilds them in `Spawned()`
+through `PreparePendingTransaction` from the records of the receiver and the eight slots that T6a-2 restores with `CopyStateFrom`
+(the snapshot lists every equipment unit, plain ones included), and dispatches both RPCs again; Input Authority keeps its two
+incoming buffers locally and discards them on despawn, so a half that was in flight during the migration is simply sent again. A
+migration cannot leave a stage without its commit: pairing never commits a lone half. The real Host plus two Clients check of an
+extraction with socketed pieces stays manual (T6a-6).
 
 Validation: focused PlayMode state-copy tests copy each owner with socketed units of every piece kind and read them back (the
 existing `PlayerLootReceiverWeaponModifiersPlayModeTests` pattern). They are state-copy tests and do not prove a real

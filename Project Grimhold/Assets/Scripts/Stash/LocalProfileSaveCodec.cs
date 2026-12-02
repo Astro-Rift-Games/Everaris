@@ -597,7 +597,7 @@ public static class LocalProfileSaveCodec
                 return false;
             }
 
-            if (!TryReadItems(data.pendingExtractionCommit.items, catalog, out List<StashItem> extractionItems, "pending extraction", out error, aggregate: true, legacySockets: legacySockets))
+            if (!TryReadItems(data.pendingExtractionCommit.items, catalog, out List<StashItem> extractionItems, "pending extraction", out error, aggregate: true, legacySockets: legacySockets, pieceSockets: pieceSockets))
             {
                 return false;
             }
@@ -613,7 +613,7 @@ public static class LocalProfileSaveCodec
                 data.schemaVersion >= 4 ? data.pendingExtractionCommit.preparedWeaponSetBOffHand : null);
 
             if (data.schemaVersion >= 11 && data.pendingExtractionCommit.preparedEquipment.HasValue &&
-                !data.pendingExtractionCommit.preparedEquipment.Value.TryToLoadout(catalog, false, out extractionEquipment, out error, false, legacySockets)) return false;
+                !data.pendingExtractionCommit.preparedEquipment.Value.TryToLoadout(catalog, false, out extractionEquipment, out error, false, legacySockets, pieceSockets)) return false;
             candidate.PendingExtractionCommit = new PendingExtractionCommit(
                 receipt,
                 extractionItems,

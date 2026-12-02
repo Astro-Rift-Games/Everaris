@@ -5,7 +5,10 @@ using Newtonsoft.Json.Linq;
 using NUnit.Framework;
 using UnityEditor;
 
-/// <summary>TASK-283 T7f: extraction carries weapon instance modifiers end to end (ID-free).</summary>
+/// <summary>
+/// TASK-283 T7f: extraction carries weapon instance modifiers end to end (ID-free). Since TASK-344 T6a-5 every equipment piece is
+/// a staged unit with a two-word record (see <see cref="ExtractionSocketedUnitsTests"/> for the socketed forms and the pairing).
+/// </summary>
 public sealed class ExtractionPayloadModifiersTests
 {
     private LootDefinitionCatalog _catalog;
@@ -13,7 +16,7 @@ public sealed class ExtractionPayloadModifiersTests
     private int _bone;
 
     private WeaponInstanceModifiers _modifiers;
-    private int _packed;
+    private int[] _words;
 
     [SetUp]
     public void SetUp()
@@ -28,17 +31,21 @@ public sealed class ExtractionPayloadModifiersTests
             Is.True, error);
         Assert.That(WeaponInstanceModifiers.TryCreate(default, default, natural, 1, ruby, default, out _modifiers, out error),
             Is.True, error);
-        Assert.That(WeaponInstanceModifiersNetworkData.TryCreate(_modifiers, natural, _catalog,
-            out WeaponInstanceModifiersNetworkData data, out error), Is.True, error);
-        _packed = data.PackedValue;
-        Assert.That(_packed, Is.Not.Zero);
-
+        Assert.That(EquipmentUnitNetworkData.TryCreateWeapon(_modifiers, natural, _catalog, out EquipmentUnitNetworkData record, out error),
+            Is.True, error);
+        _words = new[] { record.Word0, record.Word1 };
+        Assert.That(record.IsEmpty, Is.False);
     }
 
-    // TASK-344 T6a-4 guard, until T6a-5 carries the records through extraction: the one-word extraction view reads only the
-    // backpack words and the four hands, so a leveled or socketed armor piece in an armor slot would be extracted as plain,
-    // silently losing its level and sockets. The capture must fail explicitly instead.
-    private EquipmentUnitNetworkData ArmorRecord(string armorId, int sockets, int level)
+    private static int[] NoSlots() => new[] { -1, -1, -1, -1, -1, -1, -1, -1 };
+    private static int[] NoSlotWords() => new int[ExtractionPayloadBuilder.SlotWordCount];
+
+    // TASK-344 T6a-5 replaces the T6a-4 guard (an extraction with a leveled or socketed armor piece failed explicitly): every armor
+    // slot now extracts the piece whole. The same cases are driven through a real player in PlayerEquipmentPlayModeTests.
+    [TestCase("heavy_armor_breastplate", 0, 2)]
+    [TestCase("heavy_armor_breastplate", 3, 0)]
+    [TestCase("heavy_armor_breastplate", 1, 3)]
+    public void ArmorSlot_ALeveledOrSocketedPiece_ExtractsWholeInTheArmorSlot(string armorId, int sockets, int level)
     {
         Assert.That(_catalog.TryGet(armorId, out LootDefinition definition), Is.True, armorId);
         Assert.That(GemSocketRules.TryGetPieceKind(definition.Category, out GemSocketPieceKind kind), Is.True);
@@ -46,39 +53,28 @@ public sealed class ExtractionPayloadModifiersTests
         if (sockets > 0) Assert.That(GemSocketSet.TryCreate(kind, sockets, out set, out string error), Is.True, error);
         Assert.That(EquipmentUnitNetworkData.TryCreate(kind, set, level, _catalog, out EquipmentUnitNetworkData record, out string create),
             Is.True, create);
-        return record;
-    }
+        Assert.That(_catalog.TryGetIndex(definition.LootId, out int armorIndex), Is.True);
+        int armor = System.Array.IndexOf(ExtractionPayloadBuilder.SlotOrder, EquipmentSlot.Armor);
+        int[] slots = NoSlots();
+        int[] words = NoSlotWords();
+        slots[armor] = armorIndex;
+        words[armor * 2] = record.Word0;
+        words[armor * 2 + 1] = record.Word1;
 
-    [TestCase("heavy_armor_breastplate", 0, 2)]
-    [TestCase("heavy_armor_breastplate", 3, 0)]
-    public void ArmorSlotGuard_RejectsALeveledOrSocketedArmorPieceInEveryArmorSlot_WithAnExplicitError(string armorId, int sockets, int level)
-    {
-        EquipmentUnitNetworkData record = ArmorRecord(armorId, sockets, level);
-        var plain = default(EquipmentUnitNetworkData);
-        for (int slot = 0; slot < 4; slot++)
-        {
-            var records = new[] { plain, plain, plain, plain };
-            records[slot] = record;
-            Assert.That(PlayerExtractionLootSaver.TryValidateArmorRecordsCarriable(records, out string error), Is.False, $"slot {slot}");
-            Assert.That(error, Does.Contain("extraction"));
-        }
+        Assert.That(ExtractionPayloadBuilder.TryBuildPrepared(_catalog, slots, words, out PreparedEquipmentLoadout prepared), Is.True);
+
+        EquipmentInstance instance = prepared.GetInstance(EquipmentSlot.Armor);
+        Assert.That(instance.ArmorUpgradeLevel, Is.EqualTo(level));
+        Assert.That(instance.GemSocketCount, Is.EqualTo(sockets));
     }
 
     [Test]
-    public void ArmorSlotGuard_AdmitsPlainArmorInEverySlot()
+    public void Items_StageEveryEquipmentPieceAsItsOwnUnit_AndKeepModifiersOnTheModifiedOne()
     {
-        var plain = default(EquipmentUnitNetworkData);
-        Assert.That(PlayerExtractionLootSaver.TryValidateArmorRecordsCarriable(new[] { plain, plain, plain, plain }, out string error),
-            Is.True, error);
-        Assert.That(PlayerExtractionLootSaver.TryValidateArmorRecordsCarriable(null, out _), Is.False);
-        Assert.That(PlayerExtractionLootSaver.TryValidateArmorRecordsCarriable(new[] { plain }, out _), Is.False);
-    }
-
-    [Test]
-    public void Items_ExpandEquipmentIntoUnitsAndKeepModifiersOnTheModifiedOne()
-    {
+        // Three swords (one modified) and a bone stack: the equipment never aggregates, only the bone does.
         Assert.That(ExtractionPayloadBuilder.TryBuildItems(_catalog,
-            new[] { _sword, _bone }, new[] { 3, 2 }, new[] { _sword }, new[] { _packed }, out List<StashItem> items), Is.True);
+            new[] { _bone }, new[] { 2 }, new[] { _sword, _sword, _sword },
+            new[] { _words[0], _words[1], 0, 0, 0, 0 }, out List<StashItem> items), Is.True);
 
         Assert.That(items, Has.Count.EqualTo(4));
         Assert.That(items[0].Amount, Is.EqualTo(1));
@@ -94,27 +90,29 @@ public sealed class ExtractionPayloadModifiersTests
     }
 
     [Test]
-    public void Items_RejectMoreModifiedUnitsThanTheAmount()
+    public void Items_RejectAnEquipmentAmountInTheAggregate()
     {
         Assert.That(ExtractionPayloadBuilder.TryBuildItems(_catalog,
-            new[] { _sword }, new[] { 1 }, new[] { _sword, _sword }, new[] { _packed, _packed }, out _), Is.False);
+            new[] { _sword }, new[] { 2 }, new int[0], new int[0], out _), Is.False);
     }
 
     [Test]
-    public void Items_RejectModifiersOnNonEquipmentAndOrphanUnits()
+    public void Items_RejectARecordOnNonEquipmentAndMismatchedWordCounts()
     {
         Assert.That(ExtractionPayloadBuilder.TryBuildItems(_catalog,
-            new[] { _bone }, new[] { 1 }, new[] { _bone }, new[] { _packed }, out _), Is.False);
+            new int[0], new int[0], new[] { _bone }, _words, out _), Is.False);
         Assert.That(ExtractionPayloadBuilder.TryBuildItems(_catalog,
-            new[] { _bone }, new[] { 1 }, new[] { _sword }, new[] { _packed }, out _), Is.False);
+            new int[0], new int[0], new[] { _sword }, new[] { _words[0] }, out _), Is.False);
     }
 
     [Test]
     public void Prepared_CarriesHandModifiersAndOffHands()
     {
         int[] slots = { _sword, -1, -1, -1, -1, -1, _sword, -1 };
-        Assert.That(ExtractionPayloadBuilder.TryBuildPrepared(_catalog, slots, new[] { _packed, 0, 0, 0 },
-            out PreparedEquipmentLoadout prepared), Is.True);
+        int[] words = NoSlotWords();
+        words[0] = _words[0];
+        words[1] = _words[1];
+        Assert.That(ExtractionPayloadBuilder.TryBuildPrepared(_catalog, slots, words, out PreparedEquipmentLoadout prepared), Is.True);
 
         Assert.That(prepared.Get(EquipmentSlot.WeaponSetAMainHand).Value, Is.EqualTo("arming_sword"));
         Assert.That(prepared.GetInstance(EquipmentSlot.WeaponSetAMainHand).Modifiers, Is.EqualTo(_modifiers.Normalize()));
@@ -125,17 +123,23 @@ public sealed class ExtractionPayloadModifiersTests
     [Test]
     public void Prepared_RejectsModifiersOnAnEmptySlot()
     {
-        int[] slots = { -1, -1, -1, -1, -1, -1, -1, -1 };
-        Assert.That(ExtractionPayloadBuilder.TryBuildPrepared(_catalog, slots, new[] { _packed, 0, 0, 0 }, out _), Is.False);
+        int[] words = NoSlotWords();
+        words[0] = _words[0];
+        words[1] = _words[1];
+        Assert.That(ExtractionPayloadBuilder.TryBuildPrepared(_catalog, NoSlots(), words, out _), Is.False);
     }
 
     [Test]
     public void PublishBody_IsIdFreeWithModifiersOnlyOnModifiedUnits()
     {
         Assert.That(ExtractionPayloadBuilder.TryBuildItems(_catalog,
-            new[] { _sword }, new[] { 2 }, new[] { _sword }, new[] { _packed }, out List<StashItem> items), Is.True);
-        Assert.That(ExtractionPayloadBuilder.TryBuildPrepared(_catalog,
-            new[] { _sword, -1, -1, -1, -1, -1, -1, -1 }, new[] { _packed, 0, 0, 0 }, out PreparedEquipmentLoadout prepared), Is.True);
+            new int[0], new int[0], new[] { _sword, _sword }, new[] { _words[0], _words[1], 0, 0 }, out List<StashItem> items), Is.True);
+        int[] slots = NoSlots();
+        int[] slotWords = NoSlotWords();
+        slots[0] = _sword;
+        slotWords[0] = _words[0];
+        slotWords[1] = _words[1];
+        Assert.That(ExtractionPayloadBuilder.TryBuildPrepared(_catalog, slots, slotWords, out PreparedEquipmentLoadout prepared), Is.True);
         var request = new PublishExtractionResultRequest
         {
             raidId = "raid", resultId = "raid:profile:1", resultSequence = 1, targetCharacterId = "profile",
@@ -165,7 +169,8 @@ public sealed class ExtractionPayloadModifiersTests
     public void CommitBodies_StayQuantityOnlyAndMergeUnitsOfOneTemplate()
     {
         Assert.That(ExtractionPayloadBuilder.TryBuildItems(_catalog,
-            new[] { _sword, _bone }, new[] { 3, 2 }, new[] { _sword }, new[] { _packed }, out List<StashItem> items), Is.True);
+            new[] { _bone }, new[] { 2 }, new[] { _sword, _sword, _sword },
+            new[] { _words[0], _words[1], 0, 0, 0, 0 }, out List<StashItem> items), Is.True);
 
         JObject unified = JObject.Parse(InventoryRequestJson.Encode(
             new CommitExtractionUnifiedRequest { items = ToDto(items) }));

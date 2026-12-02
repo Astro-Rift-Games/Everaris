@@ -20,7 +20,9 @@ public enum ExtractionLootSaveStatus
 
 /// <summary>
 /// Coordinates the authoritative extraction result with the local player's
-/// durable local Loadout commit.
+/// durable local Loadout commit. The commit travels as two reliable RPCs, a unit stage
+/// (every equipment unit and the eight slot records) and a commit (the non-equipment
+/// aggregates), that Input Authority pairs on the result sequence (TASK-344 T6a-5).
 ///
 /// State Authority retains the raid snapshot until Input Authority acknowledges
 /// an idempotent local commit. The raid inventory is therefore never cleared
@@ -49,17 +51,24 @@ public sealed class PlayerExtractionLootSaver : NetworkBehaviour
     private int[] _pendingAmounts;
     private int _pendingResultSequence;
     private ExtractedLootExperienceCandidate? _pendingExperienceCandidate;
-    private int _pendingWeaponSlot1Idx = -1;
-    private int _pendingWeaponSlot2Idx = -1;
-    private int _pendingHelmetIdx = -1;
-    private int _pendingArmorIdx = -1;
-    private int _pendingGlovesIdx = -1;
-    private int _pendingBootsIdx = -1;
-    private int _pendingOffHandAIdx = -1;
-    private int _pendingOffHandBIdx = -1;
-    private int[] _pendingModifiedIndices = System.Array.Empty<int>();
-    private int[] _pendingModifiedPacked = System.Array.Empty<int>();
-    private int[] _pendingHandPacked = new int[ExtractionPayloadBuilder.HandCount];
+
+    // The staged equipment units (TASK-344 T6a-5): one catalog index and two record words per backpack unit, plain ones included,
+    // and one catalog index and two record words per equipment slot in ExtractionPayloadBuilder.SlotOrder. Plain C# state, never
+    // networked: State Authority rebuilds it from the restored Fusion inventory after a Host Migration (PreparePendingTransaction).
+    private int[] _pendingSlotIndices = EmptySlotIndices();
+    private int[] _pendingUnitIndices = System.Array.Empty<int>();
+    private int[] _pendingUnitWords = System.Array.Empty<int>();
+    private int[] _pendingSlotWords = new int[ExtractionPayloadBuilder.SlotWordCount];
+
+    // Input Authority buffers of the two halves of one extraction, local only. They are kept apart from the pending fields above
+    // because the Host that extracts its own avatar runs both RPCs on the component that holds State Authority's pending state:
+    // an incoming half only reaches the pending fields after a successful pair.
+    private ExtractionPayloadBuilder.StagedHalf? _incomingStage;
+    private ExtractionPayloadBuilder.CommitHalf? _incomingCommit;
+    private long _incomingConsolidatedExperience;
+    private int _incomingResultingLevel;
+    private long _incomingResultingExperience;
+    private int _lastRejectionKey;
     private bool _localCommitAttempted;
     private int _authorityResultPublishedSequence;
     private bool _authorityPublishInFlight;
@@ -224,41 +233,51 @@ public sealed class PlayerExtractionLootSaver : NetworkBehaviour
             }
             return false;
         }
-        // Send only the backpack items to the Stash Loadout;
-        // equipped items will be explicitly persisted to PreparedEquipment.
-        IReadOnlyList<LootEntry> snapshot = ownershipSnapshot.Inventory;
+        // The backpack aggregates are the non-equipment items only: no equipment stacks (TASK-344 S13), so every equipment piece
+        // travels as a staged unit with its own record instead (TryCaptureUnits). The ownership snapshot keeps its per-template
+        // equipment counters for Raid origin and XP accounting.
+        IReadOnlyList<LootEntry> inventory = ownershipSnapshot.Inventory;
 
         LootDefinitionCatalog catalog = _lootReceiver.LootCatalog;
-        if (catalog == null || snapshot.Count > MaximumSnapshotEntries)
+        if (catalog == null || inventory.Count > MaximumSnapshotEntries)
         {
             Debug.LogError($"{nameof(PlayerExtractionLootSaver)}: Extraction snapshot cannot be resolved.", this);
             return false;
         }
 
-        var indices = new int[snapshot.Count];
-        var amounts = new int[snapshot.Count];
-        for (int i = 0; i < snapshot.Count; i++)
+        var aggregateEntries = new List<LootEntry>(inventory.Count);
+        var indicesList = new List<int>(inventory.Count);
+        var amountsList = new List<int>(inventory.Count);
+        for (int i = 0; i < inventory.Count; i++)
         {
-            LootEntry entry = snapshot[i];
+            LootEntry entry = inventory[i];
             if (!entry.IsValid || !catalog.TryGetIndex(entry.LootId, out int index) ||
-                index < 0 || index >= PlayerLootReceiver.MaxCatalogEntries)
+                index < 0 || index >= PlayerLootReceiver.MaxCatalogEntries ||
+                !catalog.TryGetByIndex(index, out LootDefinition entryDefinition))
             {
                 Debug.LogError($"{nameof(PlayerExtractionLootSaver)}: Invalid extraction snapshot entry.", this);
                 return false;
             }
 
-            for (int previous = 0; previous < i; previous++)
+            if (indicesList.Contains(index))
             {
-                if (indices[previous] == index)
-                {
-                    Debug.LogError($"{nameof(PlayerExtractionLootSaver)}: Duplicate extraction snapshot entry.", this);
-                    return false;
-                }
+                Debug.LogError($"{nameof(PlayerExtractionLootSaver)}: Duplicate extraction snapshot entry.", this);
+                return false;
             }
 
-            indices[i] = index;
-            amounts[i] = entry.Amount;
+            if (EquipmentInstance.IsEquipment(entryDefinition))
+            {
+                continue;
+            }
+
+            aggregateEntries.Add(entry);
+            indicesList.Add(index);
+            amountsList.Add(entry.Amount);
         }
+
+        int[] indices = indicesList.ToArray();
+        int[] amounts = amountsList.ToArray();
+        IReadOnlyList<LootEntry> snapshot = aggregateEntries.AsReadOnly();
 
         int resultSequence = _participant.ResultSequence;
         ExtractedLootExperienceCandidate experienceCandidate;
@@ -322,25 +341,20 @@ public sealed class PlayerExtractionLootSaver : NetworkBehaviour
             }
         }
 
-        int GetEqIdx(LootEntry? entry) => (entry.HasValue && entry.Value.IsValid && catalog.TryGetIndex(entry.Value.LootId, out int idx)) ? idx : -1;
-
-        if (!TryCaptureModifiers(out int[] modifiedIndices, out int[] modifiedPacked, out int[] handPacked))
+        if (!TryCaptureUnits(
+                ownershipSnapshot, catalog, out int[] unitIndices, out int[] unitWords,
+                out int[] slotIndices, out int[] slotWords, out string captureError))
         {
-            Debug.LogError($"{nameof(PlayerExtractionLootSaver)}: Weapon modifiers cannot be captured.", this);
+            Debug.LogError(
+                $"{nameof(PlayerExtractionLootSaver)}: The equipment units cannot be captured: {captureError}",
+                this);
             return false;
         }
 
-        _pendingModifiedIndices = modifiedIndices;
-        _pendingModifiedPacked = modifiedPacked;
-        _pendingHandPacked = handPacked;
-        _pendingOffHandAIdx = GetEqIdx(ownershipSnapshot.WeaponSetAOffHand);
-        _pendingOffHandBIdx = GetEqIdx(ownershipSnapshot.WeaponSetBOffHand);
-        _pendingWeaponSlot1Idx = GetEqIdx(ownershipSnapshot.WeaponSetAMainHand);
-        _pendingWeaponSlot2Idx = GetEqIdx(ownershipSnapshot.WeaponSetBMainHand);
-        _pendingHelmetIdx = GetEqIdx(ownershipSnapshot.Helmet);
-        _pendingArmorIdx = GetEqIdx(ownershipSnapshot.Armor);
-        _pendingGlovesIdx = GetEqIdx(ownershipSnapshot.Gloves);
-        _pendingBootsIdx = GetEqIdx(ownershipSnapshot.Boots);
+        _pendingUnitIndices = unitIndices;
+        _pendingUnitWords = unitWords;
+        _pendingSlotIndices = slotIndices;
+        _pendingSlotWords = slotWords;
 
         _pendingSnapshot = snapshot;
         _pendingOwnershipSnapshot = ownershipSnapshot;
@@ -358,99 +372,105 @@ public sealed class PlayerExtractionLootSaver : NetworkBehaviour
     }
 
     /// <summary>
-    /// Reads the weapon units that carry modifiers: one entry per backpack unit plus the four hand
-    /// words. Plain units are implied by the aggregate amounts.
+    /// Stages every equipment unit of the ownership snapshot (TASK-344 T6a-5, S7, S8, S13): one catalog index and two record words
+    /// per backpack unit, plain ones included, and one catalog index and two record words per equipment slot in
+    /// <see cref="ExtractionPayloadBuilder.SlotOrder"/> (-1 and zero for an empty slot). It reads the same
+    /// <see cref="PlayerExpeditionLootSnapshot.EquipmentUnits"/> that the ACK clears, so the staged set and the cleared set
+    /// cannot disagree. Fails, naming the reason, for anything it cannot stage; never truncates or drops a unit.
     /// </summary>
-    private bool TryCaptureModifiers(out int[] indices, out int[] packed, out int[] handPacked)
+    internal static bool TryCaptureUnits(
+        PlayerExpeditionLootSnapshot snapshot,
+        LootDefinitionCatalog catalog,
+        out int[] unitIndices,
+        out int[] unitWords,
+        out int[] slotIndices,
+        out int[] slotWords,
+        out string error)
     {
-        var unitIndices = new List<int>();
-        var unitPacked = new List<int>();
-        handPacked = new int[ExtractionPayloadBuilder.HandCount];
-        indices = null;
-        packed = null;
-        for (int slotIndex = 0; slotIndex < PlayerLootReceiver.PhysicalSlotCount; slotIndex++)
-        {
-            if (!_lootReceiver.TryGetInventorySlotModifiers(slotIndex, out WeaponInstanceModifiersNetworkData modifiers))
-            {
-                return false;
-            }
-
-            if (modifiers.IsEmpty)
-            {
-                continue;
-            }
-
-            if (!_lootReceiver.TryGetInventorySlot(slotIndex, out LootInventorySlot slot) ||
-                !slot.IsValid || slot.Quantity != 1)
-            {
-                return false;
-            }
-
-            unitIndices.Add(slot.CatalogIndex);
-            unitPacked.Add(modifiers.PackedValue);
-        }
-
-        // Interim boundary until TASK-344 T6a-5 carries the unit records: the four armor slots are not read here and the payload
-        // rebuilds them plain, so a leveled or socketed piece in one of them must fail the capture explicitly, never extract lossy.
-        var armorRecords = new EquipmentUnitNetworkData[ArmorSlots.Length];
-        for (int armor = 0; armor < armorRecords.Length; armor++)
-        {
-            if (!_weaponEquipment.TryGetSlotRecord(ArmorSlots[armor], out armorRecords[armor])) return false;
-        }
-
-        if (!TryValidateArmorRecordsCarriable(armorRecords, out string armorError))
-        {
-            Debug.LogError($"{nameof(PlayerExtractionLootSaver)}: {armorError}", this);
-            return false;
-        }
-
-        for (int hand = 0; hand < handPacked.Length; hand++)
-        {
-            if (!_weaponEquipment.TryGetSlotModifiers(ExtractionPayloadBuilder.HandSlots[hand], out var modifiers))
-            {
-                return false;
-            }
-
-            handPacked[hand] = modifiers.PackedValue;
-        }
-
-        indices = unitIndices.ToArray();
-        packed = unitPacked.ToArray();
-        return true;
-    }
-
-    private static readonly EquipmentSlot[] ArmorSlots =
-        { EquipmentSlot.Helmet, EquipmentSlot.Armor, EquipmentSlot.Gloves, EquipmentSlot.Boots };
-
-    /// <summary>
-    /// Fails, with an explicit extraction error, when an equipped Helmet, Armor, Gloves or Boots piece (records in that order)
-    /// carries a level or a socket: the extraction payload still rebuilds those slots as plain units, so extracting them would
-    /// silently drop the level and the sockets (TASK-344 S8). TASK-344 T6a-5 replaces this guard with real transport.
-    /// </summary>
-    internal static bool TryValidateArmorRecordsCarriable(IReadOnlyList<EquipmentUnitNetworkData> armorSlotRecords, out string error)
-    {
+        unitIndices = null;
+        unitWords = null;
+        slotIndices = EmptySlotIndices();
+        slotWords = new int[ExtractionPayloadBuilder.SlotWordCount];
         error = null;
-        if (armorSlotRecords == null || armorSlotRecords.Count != ArmorSlots.Length)
+        if (snapshot == null || catalog == null)
         {
-            error = "Extraction cannot read the four armor slot records.";
+            error = "The ownership snapshot or the loot catalog is unavailable.";
             return false;
         }
 
-        for (int index = 0; index < armorSlotRecords.Count; index++)
+        // The snapshot lists the backpack units first, then the occupied equipment slots in EquipmentSlotRules.AllSlots order.
+        IReadOnlyList<ExpeditionEquipmentUnit> units = snapshot.EquipmentUnits;
+        int occupiedSlots = 0;
+        foreach (EquipmentSlot slot in EquipmentSlotRules.AllSlots)
         {
-            if (armorSlotRecords[index].IsEmpty) continue;
-            error = $"The extraction cannot carry the sockets or upgrade level of the equipped {ArmorSlots[index]} yet; unequip it to extract.";
+            if (SlotEntry(snapshot, slot).HasValue) occupiedSlots++;
+        }
+
+        int backpackUnits = units.Count - occupiedSlots;
+        if (backpackUnits < 0 || backpackUnits > ExtractionPayloadBuilder.MaxStagedUnits)
+        {
+            error = $"The snapshot holds {backpackUnits} backpack equipment units; the extraction stages at most {ExtractionPayloadBuilder.MaxStagedUnits}.";
             return false;
         }
 
+        var indices = new int[backpackUnits];
+        var words = new int[backpackUnits * ExtractionPayloadBuilder.WordsPerUnit];
+        for (int unit = 0; unit < backpackUnits; unit++)
+        {
+            if (!catalog.TryGetIndex(units[unit].LootId, out indices[unit]) || indices[unit] < 0 ||
+                indices[unit] >= PlayerLootReceiver.MaxCatalogEntries)
+            {
+                error = $"The unit '{units[unit].LootId.Value}' has no catalog index.";
+                return false;
+            }
+
+            words[unit * 2] = units[unit].Record.Word0;
+            words[unit * 2 + 1] = units[unit].Record.Word1;
+        }
+
+        int next = backpackUnits;
+        foreach (EquipmentSlot slot in EquipmentSlotRules.AllSlots)
+        {
+            LootEntry? entry = SlotEntry(snapshot, slot);
+            if (!entry.HasValue) continue;
+            ExpeditionEquipmentUnit unit = units[next++];
+            int position = System.Array.IndexOf(ExtractionPayloadBuilder.SlotOrder, slot);
+            if (position < 0 || unit.LootId != entry.Value.LootId || !catalog.TryGetIndex(unit.LootId, out int index) ||
+                index < 0 || index >= PlayerLootReceiver.MaxCatalogEntries)
+            {
+                error = $"The equipment slot {slot} does not match its staged unit.";
+                return false;
+            }
+
+            slotIndices[position] = index;
+            slotWords[position * 2] = unit.Record.Word0;
+            slotWords[position * 2 + 1] = unit.Record.Word1;
+        }
+
+        unitIndices = indices;
+        unitWords = words;
         return true;
     }
 
-    private int[] PendingSlotIndices() => new[]
+    private static LootEntry? SlotEntry(PlayerExpeditionLootSnapshot snapshot, EquipmentSlot slot) => slot switch
     {
-        _pendingWeaponSlot1Idx, _pendingWeaponSlot2Idx, _pendingHelmetIdx, _pendingArmorIdx,
-        _pendingGlovesIdx, _pendingBootsIdx, _pendingOffHandAIdx, _pendingOffHandBIdx
+        EquipmentSlot.WeaponSetAMainHand => snapshot.WeaponSetAMainHand,
+        EquipmentSlot.WeaponSetBMainHand => snapshot.WeaponSetBMainHand,
+        EquipmentSlot.WeaponSetAOffHand => snapshot.WeaponSetAOffHand,
+        EquipmentSlot.WeaponSetBOffHand => snapshot.WeaponSetBOffHand,
+        EquipmentSlot.Helmet => snapshot.Helmet,
+        EquipmentSlot.Armor => snapshot.Armor,
+        EquipmentSlot.Gloves => snapshot.Gloves,
+        EquipmentSlot.Boots => snapshot.Boots,
+        _ => null
     };
+
+    private static int[] EmptySlotIndices()
+    {
+        var indices = new int[ExtractionPayloadBuilder.SlotCount];
+        for (int slot = 0; slot < indices.Length; slot++) indices[slot] = -1;
+        return indices;
+    }
 
     private bool TryBuildPendingPayload(
         out List<StashItem> items,
@@ -462,9 +482,9 @@ public sealed class PlayerExtractionLootSaver : NetworkBehaviour
         return catalog != null &&
             ExtractionPayloadBuilder.TryBuildItems(
                 catalog, _pendingCatalogIndices, _pendingAmounts,
-                _pendingModifiedIndices, _pendingModifiedPacked, out items) &&
+                _pendingUnitIndices, _pendingUnitWords, out items) &&
             ExtractionPayloadBuilder.TryBuildPrepared(
-                catalog, PendingSlotIndices(), _pendingHandPacked, out preparedEquipment);
+                catalog, _pendingSlotIndices, _pendingSlotWords, out preparedEquipment);
     }
 
     /// <summary>
@@ -641,31 +661,76 @@ public sealed class PlayerExtractionLootSaver : NetworkBehaviour
         }
     }
 
+    /// <summary>
+    /// Sends the two halves of the extraction to Input Authority: the unit stage and the commit (non-equipment aggregates, the
+    /// slot indices, and the count and digest of the stage). The halves are paired there on the result sequence and nothing
+    /// assumes which one arrives first; a State Authority retry sends both again.
+    /// </summary>
     private void DispatchCommitExtractionRpc()
     {
+        int stagedDigest = ExtractionPayloadBuilder.ComputeDigest(
+            _pendingResultSequence, _pendingUnitIndices, _pendingUnitWords, _pendingSlotIndices, _pendingSlotWords);
+        RPC_StageExtractionUnitsOnInputAuthority(
+            _pendingResultSequence,
+            _pendingUnitIndices,
+            _pendingUnitWords,
+            _pendingSlotWords);
         RPC_CommitExtractionOnInputAuthority(
             _pendingResultSequence,
             _pendingCatalogIndices,
             _pendingAmounts,
-            _pendingWeaponSlot1Idx,
-            _pendingWeaponSlot2Idx,
-            _pendingHelmetIdx,
-            _pendingArmorIdx,
-            _pendingGlovesIdx,
-            _pendingBootsIdx,
-            _pendingOffHandAIdx,
-            _pendingOffHandBIdx,
-            _pendingModifiedIndices,
-            _pendingModifiedPacked,
-            _pendingHandPacked[0],
-            _pendingHandPacked[1],
-            _pendingHandPacked[2],
-            _pendingHandPacked[3],
+            _pendingSlotIndices[0],
+            _pendingSlotIndices[1],
+            _pendingSlotIndices[2],
+            _pendingSlotIndices[3],
+            _pendingSlotIndices[4],
+            _pendingSlotIndices[5],
+            _pendingSlotIndices[6],
+            _pendingSlotIndices[7],
+            _pendingUnitIndices.Length,
+            stagedDigest,
             _pendingConsolidatedExperience,
             _pendingResultingLevel,
             _pendingResultingExperience);
     }
 
+    /// <summary>
+    /// Unit-staging half of the extraction commit (TASK-344 T6a-5): one catalog index and two record words per backpack equipment
+    /// unit, plain ones included, plus the two record words of each equipment slot. At most 107 ints, bounded by the slot counts.
+    /// </summary>
+    [Rpc(RpcSources.StateAuthority, RpcTargets.InputAuthority)]
+    private void RPC_StageExtractionUnitsOnInputAuthority(
+        int resultSequence,
+        int[] unitCatalogIndices,
+        int[] unitWords,
+        int[] slotWords)
+    {
+        var stage = new ExtractionPayloadBuilder.StagedHalf(
+            resultSequence,
+            (int[])unitCatalogIndices?.Clone(),
+            (int[])unitWords?.Clone(),
+            (int[])slotWords?.Clone());
+        string shapeError = null;
+        if (resultSequence <= 0 || !ExtractionPayloadBuilder.IsStageShapeValid(stage, out shapeError))
+        {
+            RejectIncomingExtraction(resultSequence, shapeError ?? "The unit stage has no result sequence.");
+            return;
+        }
+
+        if (IsStaleIncomingHalf(resultSequence))
+        {
+            return;
+        }
+
+        DropIncomingHalvesOlderThan(resultSequence);
+        _incomingStage = stage;
+        TryProcessIncomingExtraction();
+    }
+
+    /// <summary>
+    /// Commit half of the extraction commit: the non-equipment aggregates, the eight slot catalog indices, the count and digest of
+    /// the stage, and the prepared progression values. It commits nothing until its stage has arrived and agrees with it.
+    /// </summary>
     [Rpc(RpcSources.StateAuthority, RpcTargets.InputAuthority)]
     private void RPC_CommitExtractionOnInputAuthority(
         int resultSequence,
@@ -679,72 +744,131 @@ public sealed class PlayerExtractionLootSaver : NetworkBehaviour
         int bootsIdx,
         int offHandAIdx,
         int offHandBIdx,
-        int[] modifiedIndices,
-        int[] modifiedPacked,
-        int handAMainPacked,
-        int handBMainPacked,
-        int handAOffPacked,
-        int handBOffPacked,
+        int stagedUnitCount,
+        int stagedDigest,
         long consolidatedExperience,
         int resultingLevel,
         long resultingExperience)
     {
-        int[] handPacked = { handAMainPacked, handBMainPacked, handAOffPacked, handBOffPacked };
-        if (consolidatedExperience < 0 ||
+        if (resultSequence <= 0 || consolidatedExperience < 0 ||
             !PlayerExpeditionProgressionResolver.IsValidBaseline(resultingLevel, resultingExperience))
         {
             LocalSaveStatus = ExtractionLootSaveStatus.PersistenceFailed;
             return;
         }
-        if (!ValidateIncomingPayload(catalogIndices, amounts) ||
-            !ValidateIncomingModifiers(
-                catalogIndices, amounts, modifiedIndices, modifiedPacked,
-                new[] { weaponSlot1Idx, weaponSlot2Idx, helmetIdx, armorIdx, glovesIdx, bootsIdx, offHandAIdx, offHandBIdx },
-                handPacked))
+
+        if (IsStaleIncomingHalf(resultSequence))
         {
-            LocalSaveStatus = ExtractionLootSaveStatus.PersistenceFailed;
+            return;
+        }
+
+        DropIncomingHalvesOlderThan(resultSequence);
+        _incomingConsolidatedExperience = consolidatedExperience;
+        _incomingResultingLevel = resultingLevel;
+        _incomingResultingExperience = resultingExperience;
+        _incomingCommit = new ExtractionPayloadBuilder.CommitHalf(
+            resultSequence,
+            (int[])catalogIndices?.Clone(),
+            (int[])amounts?.Clone(),
+            new[]
+            {
+                weaponSlot1Idx, weaponSlot2Idx, helmetIdx, armorIdx, glovesIdx, bootsIdx, offHandAIdx, offHandBIdx
+            },
+            stagedUnitCount,
+            stagedDigest);
+        TryProcessIncomingExtraction();
+    }
+
+    private bool IsStaleIncomingHalf(int resultSequence) =>
+        (_incomingStage.HasValue && _incomingStage.Value.ResultSequence > resultSequence) ||
+        (_incomingCommit.HasValue && _incomingCommit.Value.ResultSequence > resultSequence);
+
+    private void DropIncomingHalvesOlderThan(int resultSequence)
+    {
+        if (_incomingStage.HasValue && _incomingStage.Value.ResultSequence < resultSequence) _incomingStage = null;
+        if (_incomingCommit.HasValue && _incomingCommit.Value.ResultSequence < resultSequence) _incomingCommit = null;
+    }
+
+    /// <summary>
+    /// Pairs the two halves once both are here. A lone half waits for the other (the retry re-sends both), a disagreement or an
+    /// unrepresentable unit is rejected explicitly with no partial commit, and a consistent pair becomes the pending payload and
+    /// follows the existing local commit path.
+    /// </summary>
+    private void TryProcessIncomingExtraction()
+    {
+        LootDefinitionCatalog catalog = _lootReceiver != null ? _lootReceiver.LootCatalog : null;
+        ExtractionPayloadBuilder.PairOutcome outcome = ExtractionPayloadBuilder.TryPair(
+            _incomingStage, _incomingCommit, catalog, out _, out _, out string pairError);
+        if (outcome == ExtractionPayloadBuilder.PairOutcome.Incomplete)
+        {
+            return;
+        }
+
+        ExtractionPayloadBuilder.StagedHalf stage = _incomingStage.Value;
+        ExtractionPayloadBuilder.CommitHalf commit = _incomingCommit.Value;
+        _incomingStage = null;
+        _incomingCommit = null;
+        if (outcome == ExtractionPayloadBuilder.PairOutcome.Rejected)
+        {
+            RejectIncomingExtraction(commit.ResultSequence, pairError);
+            return;
+        }
+
+        if (!ValidateIncomingPayload(commit.AggregateIndices, commit.AggregateAmounts))
+        {
+            RejectIncomingExtraction(commit.ResultSequence, "The commit aggregates are malformed or the extraction is already confirmed.");
             return;
         }
 
         if (LocalSaveStatus == ExtractionLootSaveStatus.PersistenceFailed &&
-            _localCommitAttempted && _pendingResultSequence == resultSequence)
+            _localCommitAttempted && _pendingResultSequence == commit.ResultSequence)
         {
             return;
         }
 
-        _pendingResultSequence = resultSequence;
+        _pendingResultSequence = commit.ResultSequence;
         if (!_pendingExperienceCandidate.HasValue ||
-            !_pendingExperienceCandidate.Value.Matches(resultSequence))
+            !_pendingExperienceCandidate.Value.Matches(commit.ResultSequence))
         {
             _pendingExperienceCandidate = null;
         }
-        _pendingCatalogIndices = (int[])catalogIndices.Clone();
-        _pendingAmounts = (int[])amounts.Clone();
-        _pendingSnapshot = BuildSnapshot(catalogIndices, amounts);
+        _pendingCatalogIndices = (int[])commit.AggregateIndices.Clone();
+        _pendingAmounts = (int[])commit.AggregateAmounts.Clone();
+        _pendingSnapshot = BuildSnapshot(commit.AggregateIndices, commit.AggregateAmounts);
         if (_pendingSnapshot == null)
         {
             LocalSaveStatus = ExtractionLootSaveStatus.PersistenceFailed;
             return;
         }
 
-        _pendingConsolidatedExperience = consolidatedExperience;
-        _pendingResultingLevel = resultingLevel;
-        _pendingResultingExperience = resultingExperience;
-        _pendingWeaponSlot1Idx = weaponSlot1Idx;
-        _pendingWeaponSlot2Idx = weaponSlot2Idx;
-        _pendingHelmetIdx = helmetIdx;
-        _pendingArmorIdx = armorIdx;
-        _pendingGlovesIdx = glovesIdx;
-        _pendingBootsIdx = bootsIdx;
-        _pendingOffHandAIdx = offHandAIdx;
-        _pendingOffHandBIdx = offHandBIdx;
-        _pendingModifiedIndices = (int[])modifiedIndices.Clone();
-        _pendingModifiedPacked = (int[])modifiedPacked.Clone();
-        _pendingHandPacked = handPacked;
+        _pendingConsolidatedExperience = _incomingConsolidatedExperience;
+        _pendingResultingLevel = _incomingResultingLevel;
+        _pendingResultingExperience = _incomingResultingExperience;
+        _pendingSlotIndices = (int[])commit.SlotIndices.Clone();
+        _pendingUnitIndices = (int[])stage.UnitIndices.Clone();
+        _pendingUnitWords = (int[])stage.UnitWords.Clone();
+        _pendingSlotWords = (int[])stage.SlotWords.Clone();
 
         _localCommitAttempted = false;
         LocalSaveStatus = ExtractionLootSaveStatus.Pending;
         TryCommitPendingLocally();
+    }
+
+    private void RejectIncomingExtraction(int resultSequence, string reason)
+    {
+        LocalSaveStatus = ExtractionLootSaveStatus.PersistenceFailed;
+        // State Authority re-sends both halves every second until the ACK, so the same rejection is logged once.
+        int key = System.HashCode.Combine(resultSequence, reason);
+        if (key == _lastRejectionKey)
+        {
+            return;
+        }
+
+        _lastRejectionKey = key;
+        Debug.LogError(
+            $"{nameof(PlayerExtractionLootSaver)}: The extraction (result sequence {resultSequence}) was rejected and nothing was " +
+            $"committed: {reason}",
+            this);
     }
 
     private void TryCommitPendingLocally()
@@ -775,6 +899,15 @@ public sealed class PlayerExtractionLootSaver : NetworkBehaviour
 
         if (!TryBuildPendingPayload(out List<StashItem> items, out PreparedEquipmentLoadout preparedEquipment))
         {
+            LocalSaveStatus = ExtractionLootSaveStatus.PersistenceFailed;
+            return;
+        }
+
+        // An owner below inventory schema 5 cannot hold the new forms (a socketed non-weapon, a weapon with more than two sockets):
+        // reject explicitly before committing instead of writing a save that profile could not read back.
+        if (!ExtractionPayloadBuilder.TryRequireOwnerSchema(items, preparedEquipment, context.Store.InventorySchemaVersion, out string schemaError))
+        {
+            Debug.LogError($"{nameof(PlayerExtractionLootSaver)}: The extraction was rejected and nothing was committed: {schemaError}", this);
             LocalSaveStatus = ExtractionLootSaveStatus.PersistenceFailed;
             return;
         }
@@ -952,27 +1085,6 @@ public sealed class PlayerExtractionLootSaver : NetworkBehaviour
             index => _lootReceiver.LootCatalog.TryGetByIndex(index, out _));
     }
 
-    private bool ValidateIncomingModifiers(
-        int[] catalogIndices,
-        int[] amounts,
-        int[] modifiedIndices,
-        int[] modifiedPacked,
-        int[] slotIndices,
-        int[] handPacked)
-    {
-        if (modifiedIndices == null || modifiedPacked == null ||
-            modifiedIndices.Length != modifiedPacked.Length ||
-            modifiedIndices.Length > PlayerLootReceiver.PhysicalSlotCount)
-        {
-            return false;
-        }
-
-        LootDefinitionCatalog catalog = _lootReceiver.LootCatalog;
-        return ExtractionPayloadBuilder.TryBuildItems(
-                catalog, catalogIndices, amounts, modifiedIndices, modifiedPacked, out _) &&
-            ExtractionPayloadBuilder.TryBuildPrepared(catalog, slotIndices, handPacked, out _);
-    }
-
     /// <summary>
     /// Validates the complete wire payload before any local commit begins.
     /// </summary>
@@ -1012,9 +1124,15 @@ public sealed class PlayerExtractionLootSaver : NetworkBehaviour
 
     private bool HasValidPendingPayload()
     {
+        // The staged units are part of the payload: a commit half alone is never enough to commit.
         return _pendingSnapshot != null && _pendingCatalogIndices != null &&
             _pendingAmounts != null && _pendingCatalogIndices.Length == _pendingAmounts.Length &&
             _pendingCatalogIndices.Length == _pendingSnapshot.Count &&
+            _pendingUnitIndices != null && _pendingUnitWords != null &&
+            _pendingUnitIndices.Length <= ExtractionPayloadBuilder.MaxStagedUnits &&
+            _pendingUnitWords.Length == _pendingUnitIndices.Length * ExtractionPayloadBuilder.WordsPerUnit &&
+            _pendingSlotIndices != null && _pendingSlotIndices.Length == ExtractionPayloadBuilder.SlotCount &&
+            _pendingSlotWords != null && _pendingSlotWords.Length == ExtractionPayloadBuilder.SlotWordCount &&
             _pendingResultSequence > 0 && _pendingResultingLevel > 0;
     }
 
@@ -1118,11 +1236,12 @@ public sealed class PlayerExtractionLootSaver : NetworkBehaviour
         _pendingOwnershipSnapshot = null;
         _pendingCatalogIndices = null;
         _pendingAmounts = null;
-        _pendingModifiedIndices = System.Array.Empty<int>();
-        _pendingModifiedPacked = System.Array.Empty<int>();
-        _pendingHandPacked = new int[ExtractionPayloadBuilder.HandCount];
-        _pendingOffHandAIdx = -1;
-        _pendingOffHandBIdx = -1;
+        _pendingUnitIndices = System.Array.Empty<int>();
+        _pendingUnitWords = System.Array.Empty<int>();
+        _pendingSlotIndices = EmptySlotIndices();
+        _pendingSlotWords = new int[ExtractionPayloadBuilder.SlotWordCount];
+        _incomingStage = null;
+        _incomingCommit = null;
         _pendingResultSequence = 0;
         _pendingExperienceCandidate = null;
         _authorityResultPublishedSequence = 0;

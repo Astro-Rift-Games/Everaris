@@ -594,12 +594,13 @@ As built (TASK-283 T7):
 ### 6.4 Proposed: Raid transport of gem sockets on every piece (TASK-344 T6a)
 
 **Status: Proposed — TASK-344 T6a; the record (T6a-1), the player-side storage (T6a-2), the container, corpse, pickup and
-transfer owners (T6a-3) and the admission path (T6a-4) are built.** Built: the `EquipmentUnitNetworkData` record and its rules, the player's 30 Inventory records
+transfer owners (T6a-3), the admission path (T6a-4) and the extraction transport (T6a-5) are built.** Built: the `EquipmentUnitNetworkData` record and its rules, the player's 30 Inventory records
 and eight Equipment slot records, equip, unequip, swap and the corpse snapshot (each marked "built (T6a-2)" below), and the
 38 container units, the ground pickup record, the transfer request, RPC argument and guard, the corpse load and the container
 presentation (each marked "built (T6a-3)"), and the ticket projection, the loadout rules, the matcher, the admission codec and the
-spawn initialization (each marked "built (T6a-4)"). Everything else stays proposed until T6a-5 and T6a-6 land (extraction, final
-pins and the Host Migration closure), and section 6.3 above stays the as-built contract for those owners; once they land
+spawn initialization (each marked "built (T6a-4)"), and the unit-staging and commit RPCs, the builder, the capture and the result body
+(marked "built (T6a-5)"). Everything else stays proposed until T6a-5b and T6a-6 land (the Results loot grid, final pins and the Host
+Migration closure), and section 6.3 above stays the as-built contract for those owners; once they land
 this subsection supersedes its 32-bit word, its "weapon unit" wording and the Raid cap of two weapon sockets. The numbers marked
 *unverified* are assumptions to measure.
 
@@ -651,7 +652,8 @@ moved. Weapon scaling keeps its bit positions (bits 0-11 of word 0). Sockets are
 `EquipmentUnitNetworkDataTests`) is the one codec: it owns the layout, the reject list above and the `GemSocketRules` maximum.
 `TryValidateFor(definition, catalog)` decodes a record against the kind of its template. Since T6a-2 the player stores the record
 (see "T6a-2 as built" below) and since T6a-3 so do the container unit array, the ground pickup and the transfer request and RPC
-argument (see "T6a-3 as built"); only the extraction ints and the admission loadout matcher still use the one-word
+argument (see "T6a-3 as built") and since T6a-5 the extraction RPCs carry the record too (see "T6a-5 as built"); only the
+one-word weapon projection of the admission loadout matcher still uses the one-word
 `WeaponInstanceModifiersNetworkData`, with its unchanged bit layout (count 12-13, gems 14-21 and 22-29). That
 word is a lossless projection of the record for a weapon with at
 most two sockets: it encodes and decodes through the record (`TryWiden`, `TryFromRecord`) and rejects, naming the Raid, whatever it
@@ -805,7 +807,7 @@ lifts them. `LootDefinition.TryValidate` enforces `StackMax` 1 and `DefaultPicku
   sockets at most). All `NetworkSpawnManager` decode sites use the catalog overload.
 - *Matcher.* `RaidAdmissionLoadoutMatcher` compares the record of every unit (`PlayerExpeditionLootSnapshot.EquipmentUnits`, plain ones
   included) and of each of the eight slots (`TryGetSlotRecord`), so a spawned loadout that lost a socket or a level fails the match.
-- *Extraction boundary until T6a-5.* The capture of an extraction (`PlayerExtractionLootSaver.TryCaptureModifiers`) reads the
+- *Extraction boundary until T6a-5 (replaced: the guard is removed and the extraction carries the records, see "T6a-5 as built").* The capture of an extraction (`PlayerExtractionLootSaver.TryCaptureModifiers`) reads the
   backpack and the four hands through the one-word view, which already refuses a unit it cannot hold. It did not read the four armor
   slots, so a leveled or socketed Helmet, Armor, Gloves or Boots piece would have been extracted plain without any error. T6a-4 adds the guard
   `TryValidateArmorRecordsCarriable`: the capture fails explicitly (an extraction error is logged and the extraction does not
@@ -825,6 +827,24 @@ lifts them. `LootDefinition.TryValidate` enforces `StackMax` 1 and `DefaultPicku
   the backpack and the eight slots with the exact record, a legacy stack becomes units, an unrepresentable piece is rejected without
   mutation; `ExtractionCapture_*`: leveled or socketed equipped armor fails the capture, plain armor still captures),
   `ExtractionPayloadModifiersTests` (the guard).
+
+**T6a-5 as built (extraction).**
+- *Transport.* `RPC_StageExtractionUnitsOnInputAuthority` stages one catalog index and two record words per backpack equipment unit
+  (30 at most, plain ones included) and two record words per equipment slot; `RPC_CommitExtractionOnInputAuthority` carries the
+  non-equipment aggregates, the eight slot catalog indices, `stagedUnitCount` and `stagedDigest`. Input Authority pairs them on
+  `resultSequence` with `ExtractionPayloadBuilder.TryPair` (incomplete waits, a disagreement is rejected with nothing committed).
+  Measured worst case from the real parameter list: 440 bytes for the stage and 312 for the commit (bound 480 each).
+- *Builder.* Every record is resolved by the template kind (weapon scaling and sockets, shield sockets, armor level and sockets), a zero
+  record is a plain unit, and a record that does not decode is rejected, never truncated. The result body keeps the section 4.8 Raid
+  result forms; an armor piece with a level and no sockets is `{ upgradeLevel }`, valid below schema 5.
+- *Owner below schema 5.* A socketed non-weapon or a weapon with more than two sockets is rejected explicitly by Input Authority
+  before its local commit (`ExtractionPayloadBuilder.TryRequireOwnerSchema`); the backend answers `400 INVALID_INVENTORY` for the
+  publish. The old forms stay valid on schema 3 and 4.
+- *Gem origin.* Unchanged: the backend resolution (an equivalent reserved gem, else `"dungeon"`); a socketed gem is not Raid XP
+  eligible and carries no per-socket origin.
+- *Local save.* The reader of the pending extraction commit (`LocalProfileSaveCodec`, pending-extraction branch) now passes
+  `pieceSockets`, so a pending commit with a socketed non-weapon or a weapon with 3 or 4 sockets reads back
+  (`SocketSchemaV5PersistenceTests.PendingExtraction_*`).
 
 **Which units carry a record.** Every equipment unit of every kind (Weapon, Shield, Helmet, Armor, Gloves, Boots), whether
 socketed, upgraded, scaled or plain. A plain unit carries the zero record; the record is never absent and a unit is never implied
@@ -866,8 +886,8 @@ What today's code aggregates equipment in (current behavior the implementation m
 | `Gameplay/NetworkLootPickup.cs:47`, `:82`, `:432`, `:561-566` | One pickup holds `SynchronizedAmount` N of any item, equipment included; modifiers are valid only for a weapon with amount 1 | Equipment pickups have amount 1; producers (breakable and discard drops, initial content) spawn one pickup per unit |
 | `Gameplay/RaidLootOriginPackedBuffer.cs:15-16` | Origin buckets are per catalog index with an amount (38 stacks) | Kept as the derived mirror above; unit origin is carried by the slot or the container unit |
 | `Player/PlayerExpeditionLootSnapshot.cs:6`, `:65` (`Combined`), `:271` | Aggregated snapshot per `LootId`; per-unit list only for units with modifiers (`ModifiedWeaponUnits`) | `ExpeditionEquipmentUnit` for every equipment unit; aggregates only for non-equipment |
-| `Player/Extraction/PlayerExtractionLootSaver.cs:370-395`, `:980` | `BuildSnapshot` aggregates every `catalogIndex` with an amount; the unit arrays hold only units whose modifiers are non-empty | Equipment leaves the aggregate arrays; every unit goes in the staged arrays |
-| `Player/Extraction/ExtractionPayloadBuilder.cs:57-92` | Equipment amount N is rebuilt as N plain units "implied by the aggregate" (`:86-89`) | No implied units: a plain unit is a staged zero-record unit |
+| `Player/Extraction/PlayerExtractionLootSaver.cs:370-395`, `:980` | `BuildSnapshot` aggregates every `catalogIndex` with an amount; the unit arrays hold only units whose modifiers are non-empty | **Built (T6a-5).** Equipment leaves the aggregate arrays; every unit goes in the staged arrays (`TryCaptureUnits`) |
+| `Player/Extraction/ExtractionPayloadBuilder.cs:57-92` | Equipment amount N is rebuilt as N plain units "implied by the aggregate" (`:86-89`) | **Built (T6a-5).** No implied units: a plain unit is a staged zero-record unit |
 | `Gameplay/LootEntry.cs:13` | An equipment `LootEntry` may be a stack (amount above 1) when not flagged `IsEquipmentUnit` | **Built (T6a-4).** Equipment entries are units of amount 1 (a legacy stack is split by `RaidAdmissionData.TryNormalizeEquipmentUnits`; `LootEntry` also carries the sockets and the armor level) |
 | `Networking/RaidAdmissionData.cs:213-214`, `:262-290`, `:352`, `:438`, `:500-501` | Prepared equipment without an instance is folded into entries by amount; slots are `ceil(amount / StackMax)` | **Built (T6a-4).** Every prepared equipment piece is its own unit entry; a legacy backpack aggregate is split into units by the projection |
 | `Networking/RaidAdmissionDataCodec.cs:29`, version 11 | Canonical aggregate form (no `IsEquipmentUnit`) | **Built (T6a-4).** Version 13 carries units only (a stack is rejected on decode); versions 11 and 12 still decode, and the catalog overload of `TryDecode` splits their stacks into units |
@@ -906,7 +926,7 @@ What the player visibly gets, and what does not change:
 | Loot transfer between any two places (`RaidLootOriginTransfer.Record`, `LootTransferRequest.SourceUnitRecord`, `LootTransferRequestIdentity`, the `sourceUnitWord0` and `sourceUnitWord1` RPC arguments) | **Built (T6a-3).** The transfer carries the record; the guard compares the full record (two words), so a replaced unit never substitutes another. The RPC argument is two ints and the identity hash combines both | The observed record differs from the unit at the source (`ContainerUnavailable`) |
 | Equip, unequip, container equip (`RaidLootOriginTransfer` through `SetSlotModifiers`) | **Built (T6a-2) inside the player; container equip built (T6a-3).** The record moves between backpack and equipment slot beside an origin-only transfer, for armor and shields too. A container hands over the record on the transfer and `PlayerWeaponEquipmentNetworkController` reads it (`TryReadCarriedUnit`), so equipping from a container keeps a weapon with three or four sockets and a socketed or leveled shield or armor piece whole | A record that does not decode for its template (`ItemNotOwned`) |
 | Corpse capture (`PlayerExpeditionLootSnapshot.EquipmentUnits`, `ExpeditionEquipmentUnit`, `PlayerCorpseGenerationController`) | **Snapshot built (T6a-2), container built (T6a-3).** `PlayerExpeditionLootSnapshot.EquipmentUnits` (`ExpeditionEquipmentUnit`) lists every equipment unit, plain ones included: backpack slots first, then the eight equipment slots. The corpse container loads all of them with their records (`TryLoadExactContent` over the units); `ModifiedWeaponUnits` remains only as the one-word weapon projection of the admission matcher | A snapshot the container cannot represent (more than 38 units, an index or origin that does not fit a unit) fails the corpse through `FailAndCompensate` before anything is loaded or cleared |
-| Extraction commit, State Authority publish and Input Authority commit (`ExtractionPayloadBuilder`, `PlayerExtractionLootSaver`) | See `ExtractionArchitecture.md`, "Proposed: socketed units in the extraction commit" | Any unit that cannot be decoded, a count mismatch, or a stage and commit that disagree |
+| Extraction commit, State Authority publish and Input Authority commit (`ExtractionPayloadBuilder`, `PlayerExtractionLootSaver`) | **Built (T6a-5).** Two RPCs paired on the result sequence: a unit stage (every equipment unit and the eight slot records, two words each) and a commit (non-equipment aggregates, slot indices, count and digest); see `ExtractionArchitecture.md`, "T6a-5 as built" | Any unit that cannot be decoded, a count mismatch, or a stage and commit that disagree |
 | Dungeon variants and drops (`WeaponInstanceGenerator`) | Unchanged for weapons: the same seeds yield the same logical variant (0-2 sockets). Non-weapon pieces are generated as plain units (zero record), one unit per piece; probabilities of pre-unlocked sockets are a Loot Tables parameter | None new |
 | Presentation (`DragPayload`, `RaidInventoryPresenter`, `RaidInventorySlotData`, `RaidLootPanelPresenter`, `RaidLootTakeAllState`) | **Backpack cells built (T6a-2):** `RaidLootPanelPresenter` and `RaidInventorySlotData.CreateInventorySlot` read the record, and a backpack drag keeps it because it is addressed by slot and revision. **Container cells built (T6a-3):** every equipment unit is its own cell with its record (`SourceUnitRecord`), `DragPayload` and `RaidLootTakeAllState` carry it, and Take All is one transfer per unit. Showing Raid sockets in tooltips and the socketing action are T6b | None new |
 

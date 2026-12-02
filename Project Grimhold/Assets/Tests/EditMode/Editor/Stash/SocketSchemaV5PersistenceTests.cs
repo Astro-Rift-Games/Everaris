@@ -348,6 +348,103 @@ public sealed class SocketSchemaV5PersistenceTests
         Assert.That(loaded.Loadout[0].Instance.GemSocketCount, Is.EqualTo(2));
     }
 
+    // --- Extraction of socketed pieces (TASK-344 T6a-5) ---------------------------------------------------------------
+
+    private static WeaponGemSocket[] RaidGems(int count)
+    {
+        var sockets = new WeaponGemSocket[count];
+        for (int i = 0; i < count; i++)
+            Assert.That(WeaponGemSocket.TryCreateOccupied(new LootId(i % 2 == 0 ? Fortitude : Swiftness), out sockets[i], out string error), Is.True, error);
+        return sockets;
+    }
+
+    private static EquipmentInstance RaidPiece(GemSocketPieceKind kind, int sockets, int level)
+    {
+        Assert.That(GemSocketSet.TryCreate(kind, RaidGems(sockets), out GemSocketSet set, out string error), Is.True, error);
+        return new EquipmentInstance(null, null, kind == GemSocketPieceKind.Shield ? 0 : level, set);
+    }
+
+    private (LocalProfileStore store, InMemoryLocalProfileRepository repository) StoreOnSchema(int schema)
+    {
+        var repository = new InMemoryLocalProfileRepository();
+        Assert.That(repository.Initialize(Profile, Catalog), Is.True);
+        var store = new LocalProfileStore(repository, Profile, Catalog);
+        Assert.That(store.ReconcileRemoteState(new InventoryData
+        {
+            inventorySchemaVersion = schema, stash = new InventoryItemData[0], loadout = new InventoryItemData[0], revision = 1
+        }, null, Catalog, null), Is.EqualTo(StashOperationResult.Success));
+        return (store, repository);
+    }
+
+    // The pending extraction is the durable retry record of the commit. It is saved with the pieces the Raid returned (ID-less, the
+    // gems carry their lootId only) and read back on the next login, so its reader must accept the same schema 5 forms as the
+    // loadout and the prepared equipment do.
+    [Test]
+    public void PendingExtraction_WithSocketedPieces_SurvivesTheLocalSaveRoundTrip()
+    {
+        var (store, repository) = StoreOnSchema(5);
+        var receipt = new ExtractionReceipt("raid_t6a5", Profile, 1);
+        var items = new[]
+        {
+            new StashItem(new LootId("shield"), 1, -1, RaidPiece(GemSocketPieceKind.Shield, 2, 0)),
+            new StashItem(new LootId("placeholder_armor"), 1, -1, RaidPiece(GemSocketPieceKind.Chest, 5, 2)),
+            new StashItem(new LootId("placeholder_helmet"), 1, -1, RaidPiece(GemSocketPieceKind.Helmet, 0, 3)),
+        };
+        PreparedEquipmentLoadout prepared = default;
+        prepared = prepared.With(EquipmentSlot.Gloves, new LootId("placeholder_gloves"), RaidPiece(GemSocketPieceKind.Gloves, 2, 1));
+        Assert.That(store.TryCommitExtraction(receipt, items, prepared, 0, 1, 0), Is.EqualTo(StashOperationResult.Success));
+
+        string encoded = LocalProfileSaveCodec.Encode(repository.Snapshot);
+        bool decoded = LocalProfileSaveCodec.TryDecode(encoded, Profile, Catalog, out LocalProfileSnapshot loaded, out _, out string error);
+
+        Assert.That(decoded, Is.True, error);
+        PendingExtractionCommit pending = loaded.PendingExtractionCommit;
+        Assert.That(pending, Is.Not.Null);
+        Assert.That(pending.Items.Select(item => item.Instance?.GemSocketCount ?? 0), Is.EqualTo(new[] { 2, 5, 0 }));
+        Assert.That(pending.Items[1].Instance.ArmorUpgradeLevel, Is.EqualTo(2));
+        Assert.That(pending.Items[2].Instance.ArmorUpgradeLevel, Is.EqualTo(3));
+        Assert.That(pending.PreparedEquipment.GetInstance(EquipmentSlot.Gloves).GemSocketCount, Is.EqualTo(2));
+        Assert.That(pending.PreparedEquipment.GetInstance(EquipmentSlot.Gloves).ArmorUpgradeLevel, Is.EqualTo(1));
+        Assert.That(LocalProfileSaveCodec.Encode(loaded), Is.EqualTo(encoded), "The pending commit round-trips byte for byte.");
+    }
+
+    [Test]
+    public void PendingExtraction_WithAWeaponOfFourSockets_SurvivesTheLocalSaveRoundTrip()
+    {
+        var (store, repository) = StoreOnSchema(5);
+        var receipt = new ExtractionReceipt("raid_t6a5_weapon", Profile, 1);
+        Assert.That(GemSocketSet.TryCreate(GemSocketPieceKind.Weapon, RaidGems(4), out GemSocketSet set, out string error), Is.True, error);
+        Assert.That(WeaponInstanceModifiers.TryCreate(default, default, CharacterAttribute.Strength, set, out var weapon, out error), Is.True, error);
+        var items = new[] { new StashItem(new LootId("rapier"), 1, -1, new EquipmentInstance(null, weapon)) };
+        Assert.That(store.TryCommitExtraction(receipt, items, default, 0, 1, 0), Is.EqualTo(StashOperationResult.Success));
+
+        string encoded = LocalProfileSaveCodec.Encode(repository.Snapshot);
+
+        Assert.That(LocalProfileSaveCodec.TryDecode(encoded, Profile, Catalog, out LocalProfileSnapshot loaded, out _, out error), Is.True, error);
+        Assert.That(loaded.PendingExtractionCommit.Items[0].Instance.GemSocketCount, Is.EqualTo(4));
+    }
+
+    [Test]
+    public void PendingExtraction_OfAWeaponWithTwoSockets_AndALeveledPiece_StillRoundTripsOnSchemaFour()
+    {
+        var (store, repository) = StoreOnSchema(4);
+        var receipt = new ExtractionReceipt("raid_t6a5_old", Profile, 1);
+        Assert.That(GemSocketSet.TryCreate(GemSocketPieceKind.Weapon, RaidGems(2), out GemSocketSet set, out string error), Is.True, error);
+        Assert.That(WeaponInstanceModifiers.TryCreate(default, default, CharacterAttribute.Strength, set, out var weapon, out error), Is.True, error);
+        var items = new[]
+        {
+            new StashItem(new LootId("rapier"), 1, -1, new EquipmentInstance(null, weapon)),
+            new StashItem(new LootId("placeholder_armor"), 1, -1, new EquipmentInstance(null, null, 2)),
+        };
+        Assert.That(store.TryCommitExtraction(receipt, items, default, 0, 1, 0), Is.EqualTo(StashOperationResult.Success));
+
+        string encoded = LocalProfileSaveCodec.Encode(repository.Snapshot);
+
+        Assert.That(LocalProfileSaveCodec.TryDecode(encoded, Profile, Catalog, out LocalProfileSnapshot loaded, out _, out error), Is.True, error);
+        Assert.That(loaded.PendingExtractionCommit.Items[0].Instance.GemSocketCount, Is.EqualTo(2));
+        Assert.That(loaded.PendingExtractionCommit.Items[1].Instance.ArmorUpgradeLevel, Is.EqualTo(2));
+    }
+
     // --- Raid transport stays capped at two weapon sockets; anything else is an explicit error --------------------
 
     private LootDefinitionCatalog _raidCatalog;

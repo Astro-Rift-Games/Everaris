@@ -1484,14 +1484,14 @@ namespace Tests.PlayMode.Equipment
             });
         }
 
-        // Interim boundary until TASK-344 T6a-5: the extraction capture reads the backpack and the four hands only, so an equipped
-        // armor piece with a level or sockets must make it fail explicitly instead of extracting the piece plain.
-        [UnityTest] public IEnumerator ExtractionCapture_FailsForAnEquippedArmorWithALevelOnly() => ExtractionCaptureWith(0, 2, false);
-        [UnityTest] public IEnumerator ExtractionCapture_FailsForAnEquippedArmorWithSocketsOnly() => ExtractionCaptureWith(3, 0, false);
-        [UnityTest] public IEnumerator ExtractionCapture_FailsForAnEquippedArmorWithSocketsAndALevel() => ExtractionCaptureWith(1, 3, false);
-        [UnityTest] public IEnumerator ExtractionCapture_StillCapturesPlainEquippedArmor() => ExtractionCaptureWith(0, 0, true);
+        // TASK-344 T6a-5 replaces the T6a-4 guard: an equipped armor piece with a level or sockets is staged whole with its record,
+        // and the stage pairs with the commit half and rebuilds the same piece (the guard tests became these extracts-whole tests).
+        [UnityTest] public IEnumerator ExtractionCapture_AnEquippedArmorWithALevelOnly_StagesWhole() => ExtractionCaptureWith(0, 2);
+        [UnityTest] public IEnumerator ExtractionCapture_AnEquippedArmorWithSocketsOnly_StagesWhole() => ExtractionCaptureWith(3, 0);
+        [UnityTest] public IEnumerator ExtractionCapture_AnEquippedArmorWithSocketsAndALevel_StagesWhole() => ExtractionCaptureWith(1, 3);
+        [UnityTest] public IEnumerator ExtractionCapture_PlainEquippedArmor_StillStagesAsAZeroRecord() => ExtractionCaptureWith(0, 0);
 
-        private IEnumerator ExtractionCaptureWith(int sockets, int level, bool captured)
+        private IEnumerator ExtractionCaptureWith(int sockets, int level)
         {
             yield return StartRaidPlayer(CreateAttributes(strength: 10));
             LootEntry armor = sockets == 0 && level == 0 ? new LootEntry(_armor.LootId, 1, isEquipmentUnit: true)
@@ -1501,21 +1501,140 @@ namespace Tests.PlayMode.Equipment
             indices[Array.IndexOf(EquipmentSlotRules.AllSlots, EquipmentSlot.WeaponSetAMainHand)] = 1;
             indices[Array.IndexOf(EquipmentSlotRules.AllSlots, EquipmentSlot.Armor)] = 2;
             Assert.That(RaidCode.TryParse("123456", out var code), Is.True);
-            var admission = new RaidAdmissionData(code, new ProfileId("equipment-test-profile"), "extraction-guard",
+            var admission = new RaidAdmissionData(code, new ProfileId("equipment-test-profile"), "extraction-whole",
                 new[] { new LootEntry(_meleeWeapon.LootId, 1, isEquipmentUnit: true), armor }, CreateAttributes(strength: 10), indices);
-            var saver = _receiver.GetComponent<PlayerExtractionLootSaver>();
-            Assert.That(saver, Is.Not.Null, "The player prefab carries the extraction saver.");
-            MethodInfo capture = typeof(PlayerExtractionLootSaver).GetMethod("TryCaptureModifiers", BindingFlags.Instance | BindingFlags.NonPublic);
-            Assert.That(capture, Is.Not.Null);
 
             yield return InSlotSimulation(() =>
             {
                 Assert.That(NetworkSpawnManager.TryInitializeRaidAdmission(admission, _catalog,
                     CapacityParticipant(), _receiver, _equipment, out string error), Is.True, error);
-                if (!captured)
-                    LogAssert.Expect(UnityEngine.LogType.Error, new System.Text.RegularExpressions.Regex("extraction cannot carry the sockets or upgrade level"));
-                var args = new object[3];
-                Assert.That((bool)capture.Invoke(saver, args), Is.EqualTo(captured));
+                EquipmentUnitNetworkData expected = Bound(armor);
+                Assert.That(expected.IsEmpty, Is.EqualTo(sockets == 0 && level == 0));
+
+                StageAndPair(out ExtractionPayloadBuilder.StagedHalf stage, out List<StashItem> items, out PreparedEquipmentLoadout prepared);
+
+                int armorSlot = Array.IndexOf(ExtractionPayloadBuilder.SlotOrder, EquipmentSlot.Armor);
+                Assert.That(stage.SlotWords[armorSlot * 2], Is.EqualTo(expected.Word0));
+                Assert.That(stage.SlotWords[armorSlot * 2 + 1], Is.EqualTo(expected.Word1));
+                Assert.That(items, Is.Empty, "Only equipped pieces: the backpack holds nothing.");
+                EquipmentInstance rebuilt = prepared.GetInstance(EquipmentSlot.Armor);
+                Assert.That(prepared.Get(EquipmentSlot.Armor), Is.EqualTo(_armor.LootId));
+                Assert.That(rebuilt?.GemSocketCount ?? 0, Is.EqualTo(sockets));
+                Assert.That(rebuilt?.ArmorUpgradeLevel ?? 0, Is.EqualTo(level));
+                Assert.That(prepared.Get(EquipmentSlot.WeaponSetAMainHand), Is.EqualTo(_meleeWeapon.LootId));
+            });
+        }
+
+        private static int SocketCountOf(LootEntry entry) => entry.Modifiers.HasValue ? entry.Modifiers.Value.GemSocketCount : entry.GemSockets.Count;
+
+        /// <summary>Captures the live ownership snapshot, stages every equipment unit and pairs it with a commit half built from it.</summary>
+        private void StageAndPair(
+            out ExtractionPayloadBuilder.StagedHalf stage, out List<StashItem> items, out PreparedEquipmentLoadout prepared)
+        {
+            Assert.That(PlayerExpeditionLootSnapshot.TryCapture(_receiver, _equipment, out var snapshot, out string error), Is.True, error);
+            Assert.That(PlayerExtractionLootSaver.TryCaptureUnits(snapshot, _catalog, out int[] unitIndices, out int[] unitWords,
+                out int[] slotIndices, out int[] slotWords, out error), Is.True, error);
+            var aggregates = new List<LootEntry>();
+            foreach (LootEntry entry in snapshot.Inventory)
+            {
+                Assert.That(_catalog.TryGet(entry.LootId.Value, out LootDefinition definition), Is.True);
+                if (!EquipmentInstance.IsEquipment(definition)) aggregates.Add(entry);
+            }
+
+            int[] aggregateIndices = new int[aggregates.Count];
+            int[] aggregateAmounts = new int[aggregates.Count];
+            for (int i = 0; i < aggregates.Count; i++)
+            {
+                Assert.That(_catalog.TryGetIndex(aggregates[i].LootId, out aggregateIndices[i]), Is.True);
+                aggregateAmounts[i] = aggregates[i].Amount;
+            }
+
+            stage = new ExtractionPayloadBuilder.StagedHalf(7, unitIndices, unitWords, slotWords);
+            var commit = new ExtractionPayloadBuilder.CommitHalf(7, aggregateIndices, aggregateAmounts, slotIndices, unitIndices.Length,
+                ExtractionPayloadBuilder.ComputeDigest(7, unitIndices, unitWords, slotIndices, slotWords));
+            Assert.That(ExtractionPayloadBuilder.TryPair(stage, commit, _catalog, out items, out prepared, out error),
+                Is.EqualTo(ExtractionPayloadBuilder.PairOutcome.Paired), error);
+        }
+
+        [UnityTest]
+        public IEnumerator ExtractionCapture_EveryKindInTheBackpackAndTheEightSlots_StagesAndRebuildsWhole()
+        {
+            yield return StartRaidPlayer(CreateAttributes(strength: 10));
+            yield return SyncInventory(Array.Empty<LootEntry>());
+            var entries = new List<LootEntry>
+            {
+                WeaponUnit(4),                                                       // 1 set A main
+                WeaponUnit(3),                                                       // 2 set B main
+                PieceUnit(_shield, SocketsOf(GemSocketPieceKind.Shield, 2)),         // 3 set A off hand
+                PieceUnit(_helmet, SocketsOf(GemSocketPieceKind.Helmet, 1), 3),      // 4
+                PieceUnit(_armor, SocketsOf(GemSocketPieceKind.Chest, 5), 2),        // 5
+                PieceUnit(_gloves, SocketsOf(GemSocketPieceKind.Gloves, 2)),         // 6
+                PieceUnit(_boots, default, 1),                                       // 7 level only
+                WeaponUnit(4),                                                       // backpack from here
+                PieceUnit(_armor, SocketsOf(GemSocketPieceKind.Chest, 5), 3),
+                PieceUnit(_shield, SocketsOf(GemSocketPieceKind.Shield, 4)),
+                new LootEntry(_boots.LootId, 1, isEquipmentUnit: true),              // plain, one piece each, never merged
+                new LootEntry(_boots.LootId, 1, isEquipmentUnit: true)
+            };
+            var indices = new int[EquipmentSlotRules.AllSlots.Length];
+            void Reference(EquipmentSlot slot, int entry) => indices[Array.IndexOf(EquipmentSlotRules.AllSlots, slot)] = entry;
+            Reference(EquipmentSlot.WeaponSetAMainHand, 1);
+            Reference(EquipmentSlot.WeaponSetBMainHand, 2);
+            Reference(EquipmentSlot.WeaponSetAOffHand, 3);
+            Reference(EquipmentSlot.Helmet, 4);
+            Reference(EquipmentSlot.Armor, 5);
+            Reference(EquipmentSlot.Gloves, 6);
+            Reference(EquipmentSlot.Boots, 7);
+            Assert.That(RaidCode.TryParse("123456", out var code), Is.True);
+            var admission = new RaidAdmissionData(code, new ProfileId("equipment-test-profile"), "extraction-every-kind", entries,
+                CreateAttributes(strength: 10), indices);
+
+            yield return InSlotSimulation(() =>
+            {
+                Assert.That(NetworkSpawnManager.TryInitializeRaidAdmission(admission, _catalog,
+                    CapacityParticipant(), _receiver, _equipment, out string error), Is.True, error);
+
+                StageAndPair(out ExtractionPayloadBuilder.StagedHalf stage, out List<StashItem> items, out PreparedEquipmentLoadout prepared);
+
+                Assert.That(stage.UnitIndices.Length, Is.EqualTo(5), "Five backpack pieces: one unit each, none merged.");
+                Assert.That(items, Has.Count.EqualTo(5));
+                Assert.That(items.TrueForAll(item => item.Amount == 1), Is.True, "No equipment stacks.");
+                var expected = new List<(string, int, int)>();
+                for (int unit = 7; unit < entries.Count; unit++)
+                {
+                    EquipmentUnitNetworkData record = Bound(entries[unit]);
+                    expected.Add((entries[unit].LootId.Value, record.Word0, record.Word1));
+                }
+
+                for (int unit = 0; unit < stage.UnitIndices.Length; unit++)
+                {
+                    Assert.That(_catalog.TryGetByIndex(stage.UnitIndices[unit], out LootDefinition definition), Is.True);
+                    Assert.That(expected.Remove((definition.LootId.Value, stage.UnitWords[unit * 2], stage.UnitWords[unit * 2 + 1])), Is.True,
+                        $"Staged unit {definition.LootId.Value} carries a record the Raid did not hold.");
+                }
+
+                Assert.That(expected, Is.Empty, "Every backpack unit was staged with its record.");
+
+                for (int slot = 0; slot < EquipmentSlotRules.AllSlots.Length; slot++)
+                {
+                    EquipmentSlot equipmentSlot = EquipmentSlotRules.AllSlots[slot];
+                    int position = Array.IndexOf(ExtractionPayloadBuilder.SlotOrder, equipmentSlot);
+                    Assert.That(_equipment.TryGetSlotRecord(equipmentSlot, out EquipmentUnitNetworkData live), Is.True);
+                    Assert.That(stage.SlotWords[position * 2], Is.EqualTo(live.Word0), equipmentSlot.ToString());
+                    Assert.That(stage.SlotWords[position * 2 + 1], Is.EqualTo(live.Word1), equipmentSlot.ToString());
+                    EquipmentInstance rebuilt = prepared.GetInstance(equipmentSlot);
+                    int entry = indices[slot];
+                    if (entry == 0)
+                    {
+                        Assert.That(prepared.Get(equipmentSlot).IsValid, Is.False, equipmentSlot.ToString());
+                        Assert.That(live.IsEmpty, Is.True, equipmentSlot.ToString());
+                        continue;
+                    }
+
+                    Assert.That(prepared.Get(equipmentSlot), Is.EqualTo(entries[entry - 1].LootId));
+                    Assert.That(rebuilt?.GemSocketCount ?? 0, Is.EqualTo(SocketCountOf(entries[entry - 1])), equipmentSlot.ToString());
+                    Assert.That(rebuilt?.ArmorUpgradeLevel ?? 0, Is.EqualTo(entries[entry - 1].ArmorUpgradeLevel), equipmentSlot.ToString());
+                }
             });
         }
 
