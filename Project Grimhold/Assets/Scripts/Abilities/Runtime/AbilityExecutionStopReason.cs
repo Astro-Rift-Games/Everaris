@@ -5,5 +5,6 @@ public enum AbilityExecutionStopReason : byte
     Stun,
     Knockback,
     ParticipationEnded,
-    ConfigurationUnavailable
+    ConfigurationUnavailable,
+    Fall
 }

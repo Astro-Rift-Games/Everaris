@@ -218,13 +218,15 @@ public sealed class PlayerAbilityRuntimeNetworkController : NetworkBehaviour
     public bool TryInterrupt(UniversalAbilitySlot slot, uint sequence, AbilityExecutionStopReason reason)
     {
         if (!HasStateAuthority || Runner == null || !Runner.IsSimulationUpdating || !Runner.IsForward ||
-            reason == AbilityExecutionStopReason.Completed || reason > AbilityExecutionStopReason.ConfigurationUnavailable ||
+            reason == AbilityExecutionStopReason.Completed || reason > AbilityExecutionStopReason.Fall ||
             !TryGetExecutionSnapshot(slot, out var snapshot) ||
             !snapshot.IsActive || snapshot.Sequence != sequence) return false;
         var behaviour = ReadBehaviour(slot);
         bool mandatory = reason == AbilityExecutionStopReason.ParticipationEnded ||
                          reason == AbilityExecutionStopReason.ConfigurationUnavailable ||
-                         reason == AbilityExecutionStopReason.Downed || reason == AbilityExecutionStopReason.Stun;
+                         reason == AbilityExecutionStopReason.Downed ||
+                         reason == AbilityExecutionStopReason.Stun ||
+                         reason == AbilityExecutionStopReason.Fall;
         if (!mandatory && (behaviour == null || !behaviour.CanInterrupt(reason))) return false;
         StopExecution(slot, reason);
         return true;

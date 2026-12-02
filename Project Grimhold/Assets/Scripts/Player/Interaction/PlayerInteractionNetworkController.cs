@@ -176,7 +176,7 @@ public sealed class PlayerInteractionNetworkController : NetworkBehaviour, IAfte
 
         if (_character == null || !_character.IsAlive || (PlayerDownedGate.IsDowned(_character) ||
             PlayerConsumptionGate.IsConsuming(_character) || PlayerStunGate.IsStunned(_character) ||
-            PlayerElevationActionGate.IsFalling(_character)) ||
+            PlayerElevationActionGate.IsActionBlocked(_character)) ||
             (_abilityRuntime != null && _abilityRuntime.HasActiveExecution) ||
             (_extractionController != null && _extractionController.State == ExtractionState.Extracted))
         {

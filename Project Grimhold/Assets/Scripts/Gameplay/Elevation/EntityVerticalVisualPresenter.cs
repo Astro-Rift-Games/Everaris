@@ -117,7 +117,7 @@ public sealed class EntityVerticalVisualPresenter : MonoBehaviour
         float fallCotas = Mathf.Max(1f, _elevationController.LandingFallDistance);
         EmitLandingParticles(fallCotas);
 
-        if (EntityElevationNetworkController.LocalInputAuthority == _elevationController &&
+        if (_elevationController.HasInputAuthority &&
             CameraShakeController.Instance != null)
         {
             float intensity = fallCotas >= 1.5f ? 0.55f : 0.30f;

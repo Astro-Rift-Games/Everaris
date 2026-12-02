@@ -638,6 +638,21 @@ public sealed class PlayerCombatNetworkController : NetworkBehaviour,
             LastAttackCancellationTick = -1;
     }
 
+    /// <summary>
+    /// Force-cancels any pending melee/ranged attack wind-ups (legacy and hand-slot) on State Authority
+    /// when an involuntary interruption occurs (e.g. floor rupture or forced fall, Doc 24 §11, TASK-353).
+    /// </summary>
+    public void InterruptActiveAttacksAuthoritative()
+    {
+        if (!HasStateAuthority || Runner == null || Object == null || !Object.IsValid)
+        {
+            return;
+        }
+
+        CancelPendingRelease();
+        AdvanceHandReleases(cancel: true);
+    }
+
     private void CancelPendingRelease()
     {
         RangedAttackRelease release = PendingRangedRelease;
