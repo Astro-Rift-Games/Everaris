@@ -66,6 +66,18 @@ public sealed class NetworkExplosiveBomb : NetworkBehaviour
     [Networked]
     private TickTimer DespawnTimer { get; set; }
 
+    [Networked]
+    public byte ElevationFloorIndex { get; private set; }
+
+    [Networked]
+    public sbyte ElevationBandValue { get; private set; }
+
+    private ElevationConfig _elevationConfig;
+
+    public ElevationBand EffectiveElevationBand => Object != null && Object.IsValid
+        ? ElevationMath.ClampBand(ElevationBandValue)
+        : ElevationBand.Base;
+
     public float Damage { get => _damage; set => _damage = value; }
     public float Radius { get => _radius; set => _radius = value; }
     public float FuseSeconds { get => _fuseSeconds; set => _fuseSeconds = value; }
@@ -74,14 +86,19 @@ public sealed class NetworkExplosiveBomb : NetworkBehaviour
     /// <summary>Raised once per detonation on every peer when the replicated detonation marker is observed (position, radius).</summary>
     public event Action<Vector2, float> DetonationPresented;
 
-    public void InitializeNetworkState(EntityId ownerId, Vector2 start, Vector2 target, IDamageResolver resolver = null)
+    public void InitializeNetworkState(EntityId ownerId, Vector2 start, Vector2 target, IDamageResolver resolver = null,
+        byte floorIndex = 0, ElevationBand elevationBand = ElevationBand.Base, ElevationConfig elevationConfig = null)
     {
         if (!HasStateAuthority) return;
 
+        ElevationBand clampedBand = ElevationMath.ClampBand((int)elevationBand);
+        ElevationFloorIndex = floorIndex;
+        ElevationBandValue = (sbyte)clampedBand;
+        _elevationConfig = elevationConfig;
         OwnerEntityIdValue = ownerId.Value;
         StartPosition = start;
-        // A thrown bomb lands against the first wall or closed door it crosses instead of passing through it.
-        TargetPosition = WorldOcclusion.ClampToFirstObstacle(start, target);
+        // A thrown bomb lands against the first wall or closed door on its cota instead of passing through it.
+        TargetPosition = WorldOcclusion.ClampToFirstObstacle(start, target, floorIndex, clampedBand);
         FuseTimer = TickTimer.CreateFromSeconds(Runner, _fuseSeconds);
         HasDetonated = false;
         _damageResolver = resolver;
@@ -172,6 +189,19 @@ public sealed class NetworkExplosiveBomb : NetworkBehaviour
         if (_visualRoot != null) _visualRoot.localPosition = Vector3.zero;
 
         EntityRegistry registry = Runner != null ? Runner.GetComponent<EntityRegistry>() : null;
+        ElevationBand bombBand = EffectiveElevationBand;
+        byte bombFloor = ElevationFloorIndex;
+
+        // Doc 24 §3.1 & §9.1: Explosive detonation wears breakable floors (-6) and emits HeavyImpact noise (80).
+        NetworkBreakableFloor.ApplyWearInAreaAuthoritative(
+            bombFloor, bombBand, TargetPosition, _radius, BreakableFloorWearSource.GroundImpactAbility);
+        if (registry != null && Runner != null)
+        {
+            float noiseIntensity = NoisePerceptionRules.ResolveDefaultIntensity(NoiseEventKind.HeavyImpact, _elevationConfig);
+            registry.NoiseRegistry.EmitNoise(new NoiseEvent(
+                bombFloor, bombBand, TargetPosition, noiseIntensity, NoiseEventKind.HeavyImpact, Runner.Tick));
+        }
+
         Collider2D[] colliders = Physics2D.OverlapCircleAll(TargetPosition, _radius, _impactLayerMask);
 
         HashSet<EntityId> hitTargets = new();
@@ -179,8 +209,8 @@ public sealed class NetworkExplosiveBomb : NetworkBehaviour
         {
             Collider2D col = colliders[i];
             if (col == null) continue;
-            // The blast does not reach through walls or closed doors.
-            if (WorldOcclusion.IsBlocked(TargetPosition, col.ClosestPoint(TargetPosition))) continue;
+            // The blast does not reach through walls or closed doors on its cota.
+            if (WorldOcclusion.IsBlocked(TargetPosition, col.ClosestPoint(TargetPosition), bombFloor, bombBand)) continue;
 
             EntityId targetId = default;
             if (registry != null)
@@ -195,6 +225,19 @@ public sealed class NetworkExplosiveBomb : NetworkBehaviour
 
             if (targetId.Value == 0 || targetId.Value == OwnerEntityIdValue) continue;
             if (!hitTargets.Add(targetId)) continue;
+
+            // Doc 24 §6: Ground AoE only affects entities on the bomb's floor and cota ground volume.
+            if (registry != null)
+            {
+                SpatialIdentity targetSpatial = registry.ResolveSpatialIdentityOrDefault(targetId, col.transform.position);
+                VerticalMovementState targetState = registry.TryGetElevationProvider(targetId, out IElevationProvider targetElev)
+                    ? targetElev.VerticalState
+                    : VerticalMovementState.Grounded;
+                if (!ElevationCombatRules.CanGroundAoeHit(bombFloor, bombBand, in targetSpatial, targetState, _elevationConfig))
+                {
+                    continue;
+                }
+            }
 
             IDamageable damageable = null;
             if (registry != null)
@@ -242,7 +285,7 @@ public sealed class NetworkExplosiveBomb : NetworkBehaviour
 
         if (_explosionSound != null && AudioManager.Instance != null)
         {
-            AudioManager.Instance.PlaySfx(_explosionSound, position, 1f, 1f, SfxSpatialMode.World3D);
+            AudioManager.Instance.PlaySfxAtElevation(_explosionSound, position, ElevationFloorIndex, EffectiveElevationBand, 1f, 1f, spatial: SfxSpatialMode.World3D);
         }
 
         DetonationPresented?.Invoke(position, radius);

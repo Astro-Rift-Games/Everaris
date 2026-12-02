@@ -14,9 +14,15 @@ using UnityEngine;
 /// - State is replicated across all peers and preserved across Host Migration.
 /// </summary>
 [DisallowMultipleComponent]
-public sealed class NetworkBreakableFloor : NetworkBehaviour
+public sealed class NetworkBreakableFloor : NetworkBehaviour, IInteractable
 {
     private static readonly List<NetworkBreakableFloor> ActiveFloors = new List<NetworkBreakableFloor>();
+
+    [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
+    private static void ResetStaticState()
+    {
+        ActiveFloors.Clear();
+    }
 
     [SerializeField] private ElevationConfig _config;
     [SerializeField] private int _siteIndex;
@@ -39,6 +45,13 @@ public sealed class NetworkBreakableFloor : NetworkBehaviour
 
     private EntityRegistry _registry;
     private PathfindingGrid _pathfindingGrid;
+    private Collider2D[] _interactColliders;
+    private EntityId _registeredInteractId;
+    private bool _isRegisteredAsInteractable;
+
+    public new EntityId Id => Object != null && Object.IsValid
+        ? new EntityId(unchecked((int)Object.Id.Raw))
+        : default;
 
     /// <summary>Raised on State Authority when this floor irreversibly breaks.</summary>
     public event Action<NetworkBreakableFloor> FloorBrokenAuthoritative;
@@ -73,7 +86,90 @@ public sealed class NetworkBreakableFloor : NetworkBehaviour
 
     private void OnDestroy()
     {
+        UnregisterInteractable();
         ActiveFloors.Remove(this);
+    }
+
+    public override void Despawned(NetworkRunner runner, bool hasState)
+    {
+        UnregisterInteractable();
+    }
+
+    public bool CanInteract(in InteractionRequest request)
+    {
+        if (!_blockWalkInWhenBroken || FloorState != BreakableFloorState.Broken ||
+            !HasNetworkState || request.TargetId != Id || request.InteractorId.Value == 0 ||
+            _registry == null)
+        {
+            return false;
+        }
+
+        if (!_registry.TryGetElevationProvider(request.InteractorId, out IElevationProvider provider) ||
+            !(provider is EntityElevationNetworkController actorElevation))
+        {
+            return false;
+        }
+
+        if (actorElevation.FloorIndex != FloorIndex ||
+            actorElevation.EffectiveBand != UpperBand ||
+            actorElevation.VerticalState != VerticalMovementState.Grounded)
+        {
+            return false;
+        }
+
+        if (actorElevation.TryGetComponent(out PlayerCharacter player) && (!player.IsAlive || player.IsDowned))
+        {
+            return false;
+        }
+
+        return true;
+    }
+
+    public InteractionResult Interact(in InteractionRequest request)
+    {
+        if (!HasStateAuthority)
+        {
+            return InteractionResult.Rejected(InteractionFailureReason.MissingStateAuthority);
+        }
+
+        if (!CanInteract(request) ||
+            !_registry.TryGetElevationProvider(request.InteractorId, out IElevationProvider provider) ||
+            !(provider is EntityElevationNetworkController actorElevation))
+        {
+            return InteractionResult.Rejected(InteractionFailureReason.TargetUnavailable);
+        }
+
+        return TryVoluntaryDescentAuthoritative(actorElevation)
+            ? InteractionResult.Succeeded(isConsumed: false)
+            : InteractionResult.Rejected(InteractionFailureReason.TargetUnavailable);
+    }
+
+    private void SyncInteractableRegistration()
+    {
+        bool shouldRegister = _blockWalkInWhenBroken && FloorState == BreakableFloorState.Broken && HasNetworkState && _registry != null;
+        if (shouldRegister && !_isRegisteredAsInteractable)
+        {
+            _interactColliders ??= GetComponentsInChildren<Collider2D>(true);
+            _registeredInteractId = Id;
+            if (_registeredInteractId.Value != 0 && _interactColliders != null && _interactColliders.Length > 0)
+            {
+                _isRegisteredAsInteractable = _registry.TryRegisterEntity(_registeredInteractId, this, _interactColliders);
+            }
+        }
+        else if (!shouldRegister && _isRegisteredAsInteractable)
+        {
+            UnregisterInteractable();
+        }
+    }
+
+    private void UnregisterInteractable()
+    {
+        if (_isRegisteredAsInteractable && _registry != null)
+        {
+            _registry.TryUnregisterEntity(_registeredInteractId, this);
+        }
+
+        _isRegisteredAsInteractable = false;
     }
 
     public override void Spawned()
@@ -92,12 +188,28 @@ public sealed class NetworkBreakableFloor : NetworkBehaviour
             WarningEndTick = 0;
         }
 
+        else if (HasStateAuthority && FloorState == BreakableFloorState.Broken)
+        {
+            // Host Migration restore: re-register already-broken apertures in local pathfinding and layered nav graph.
+            if (_pathfindingGrid != null && _pathfindingGrid.IsBuilt)
+            {
+                _pathfindingGrid.RefreshRegion(WorldBounds);
+                _pathfindingGrid.LayeredGraph?.NotifyFloorRuptured(FloorIndex, UpperBand, WorldBounds);
+            }
+            else
+            {
+                LayeredNavigationGraph.Active?.NotifyFloorRuptured(FloorIndex, UpperBand, WorldBounds);
+            }
+        }
+
         SyncEdgeBlocker();
+        SyncInteractableRegistration();
     }
 
     public override void FixedUpdateNetwork()
     {
         SyncEdgeBlocker();
+        SyncInteractableRegistration();
 
         if (!HasStateAuthority || !HasNetworkState || Runner == null || !Runner.IsForward)
         {
@@ -241,6 +353,105 @@ public sealed class NetworkBreakableFloor : NetworkBehaviour
         return receptorPosition;
     }
 
+    /// <summary>
+    /// Selects active breakable floor sites for a fresh expedition (Doc 24 §3.1: e.g. 6 active of 12 potential).
+    /// Must only be invoked on fresh Raid bootstrap, never during Host Migration restore.
+    /// </summary>
+    public static int SelectExpeditionActiveSitesAuthoritative(int raidSeed, ElevationConfig configOverride = null)
+    {
+        if (ActiveFloors.Count == 0)
+        {
+            return 0;
+        }
+
+        // Collect valid State-Authority floors sorted deterministically by SiteIndex then position.
+        var candidates = new List<NetworkBreakableFloor>(ActiveFloors.Count);
+        ElevationConfig resolvedConfig = configOverride;
+        for (int i = 0; i < ActiveFloors.Count; i++)
+        {
+            NetworkBreakableFloor bf = ActiveFloors[i];
+            if (bf == null || !bf.HasNetworkState || !bf.HasStateAuthority) continue;
+            candidates.Add(bf);
+            if (resolvedConfig == null && bf._config != null) resolvedConfig = bf._config;
+        }
+
+        if (candidates.Count == 0)
+        {
+            return 0;
+        }
+
+        candidates.Sort((a, b) =>
+        {
+            int idxCmp = a._siteIndex.CompareTo(b._siteIndex);
+            if (idxCmp != 0) return idxCmp;
+            int xCmp = a.transform.position.x.CompareTo(b.transform.position.x);
+            return xCmp != 0 ? xCmp : a.transform.position.y.CompareTo(b.transform.position.y);
+        });
+
+        int desiredActive = resolvedConfig != null
+            ? resolvedConfig.ActiveRupturesPerMap
+            : 6;
+
+        // If the scene has fewer or equal potential sites than desiredActive (e.g., small test scenes),
+        // activate all of them; if more (e.g., 12 potential in Catacombs), deterministically pick desiredActive.
+        var selectedIndices = new List<int>(Mathf.Min(candidates.Count, desiredActive));
+        BreakableFloorRules.SelectActiveSiteIndices(candidates.Count, desiredActive, raidSeed, selectedIndices);
+        var activeSet = new HashSet<int>(selectedIndices);
+        int activated = 0;
+        for (int i = 0; i < candidates.Count; i++)
+        {
+            bool isActive = activeSet.Contains(i);
+            candidates[i].SetExpeditionActiveAuthoritative(isActive);
+            if (isActive) activated++;
+        }
+
+        return activated;
+    }
+
+    /// <summary>
+    /// Applies authoritative wear to all active breakable floors on (<paramref name="floorIndex"/>, <paramref name="band"/>)
+    /// whose footprint intersects the circle (<paramref name="center"/>, <paramref name="radius"/>)
+    /// (Doc 24 §3.1: HeavyAttack = 3, GroundImpactAbility = 6).
+    /// </summary>
+    public static int ApplyWearInAreaAuthoritative(
+        byte floorIndex,
+        ElevationBand band,
+        Vector2 center,
+        float radius,
+        BreakableFloorWearSource source)
+    {
+        if (source == BreakableFloorWearSource.OtherAttackOrProjectile || ActiveFloors.Count == 0)
+        {
+            return 0;
+        }
+
+        float clampedRadius = Mathf.Max(0f, radius);
+        int affected = 0;
+        for (int i = 0; i < ActiveFloors.Count; i++)
+        {
+            NetworkBreakableFloor bf = ActiveFloors[i];
+            if (bf == null || !bf.HasNetworkState || !bf.HasStateAuthority) continue;
+            if (bf.FloorState != BreakableFloorState.Intact) continue;
+            if (bf.FloorIndex != floorIndex || bf.UpperBand != band) continue;
+
+            Vector2 pos = bf.transform.position;
+            Vector2 half = bf._footprintHalfExtents;
+            float closestX = Mathf.Clamp(center.x, pos.x - half.x, pos.x + half.x);
+            float closestY = Mathf.Clamp(center.y, pos.y - half.y, pos.y + half.y);
+            float dx = center.x - closestX;
+            float dy = center.y - closestY;
+            if (dx * dx + dy * dy <= clampedRadius * clampedRadius)
+            {
+                if (bf.TryApplyWearAuthoritative(source))
+                {
+                    affected++;
+                }
+            }
+        }
+
+        return affected;
+    }
+
     public bool ContainsPoint(Vector2 worldPos)
     {
         Vector2 delta = worldPos - (Vector2)transform.position;
@@ -268,7 +479,15 @@ public sealed class NetworkBreakableFloor : NetworkBehaviour
                 Vector2 landingPos = ResolveFallTargetPosition(id.Position);
                 if (provider is EntityElevationNetworkController entityElevation)
                 {
-                    entityElevation.TryBeginFallAuthoritative(LowerBand, landingPos, default);
+                    // Defeated player corpses drop directly to the lower receptor without live fall states (Doc 24 §11).
+                    if (entityElevation.TryGetComponent(out CharacterBase character) && !character.IsAlive)
+                    {
+                        entityElevation.RelocateCorpseToReceptorAuthoritative(FloorIndex, LowerBand, landingPos);
+                    }
+                    else
+                    {
+                        entityElevation.TryBeginFallAuthoritative(LowerBand, landingPos, default);
+                    }
                 }
                 else if (provider is WorldObjectElevation worldObject)
                 {
@@ -281,13 +500,17 @@ public sealed class NetworkBreakableFloor : NetworkBehaviour
         if (_pathfindingGrid != null && _pathfindingGrid.IsBuilt)
         {
             _pathfindingGrid.RefreshRegion(WorldBounds);
+            _pathfindingGrid.LayeredGraph?.NotifyFloorRuptured(FloorIndex, UpperBand, WorldBounds);
         }
-
-        LayeredNavigationGraph.Active?.NotifyFloorRuptured(FloorIndex, UpperBand, WorldBounds);
+        else
+        {
+            LayeredNavigationGraph.Active?.NotifyFloorRuptured(FloorIndex, UpperBand, WorldBounds);
+        }
 
         // 3. Emit gameplay noise event (intensity 100) independent of client volume (Doc 24 §9.1, CA-11).
         float ruptureIntensity = _config != null ? _config.NoiseIntensityFloorRupture : 100f;
-        NoisePerceptionRegistry.Active.EmitNoise(new NoiseEvent(
+        NoisePerceptionRegistry noiseReg = _registry != null ? _registry.NoiseRegistry : NoisePerceptionRegistry.Active;
+        noiseReg.EmitNoise(new NoiseEvent(
             FloorIndex,
             UpperBand,
             transform.position,

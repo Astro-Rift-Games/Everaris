@@ -50,6 +50,9 @@ public sealed class MeleeAttack : MonoBehaviour, IAttack
         : 0f;
 #endif
 
+    private const float HeavyAttackKnockbackThreshold = 10f;
+    private EntityElevationNetworkController _elevationController;
+
     private void Awake()
     {
         _runtimeParameters = _defaultParameters;
@@ -260,6 +263,31 @@ public sealed class MeleeAttack : MonoBehaviour, IAttack
 
         // 2. Perform spatial query
         var targets = _targetQuery.FindTargets(in targetQuery);
+
+        // Doc 24 §3.1 & §9.1: Heavy melee impacts wear breakable floors (-3) and melee swings emit combat noise.
+        if (_elevationController == null) _elevationController = GetComponentInParent<EntityElevationNetworkController>();
+        byte floorIdx = _elevationController != null ? _elevationController.FloorIndex : (byte)0;
+        ElevationBand band = _elevationController != null ? _elevationController.EffectiveBand : ElevationBand.Base;
+        ElevationConfig elevCfg = _elevationController != null ? _elevationController.Config : null;
+        Vector2 impactCenter = targetQuery.Origin + targetQuery.Direction * targetQuery.Range;
+        bool isHeavyAttack = parameters.KnockbackForce >= HeavyAttackKnockbackThreshold;
+        if (isHeavyAttack)
+        {
+            NetworkBreakableFloor.ApplyWearInAreaAuthoritative(
+                floorIdx, band, impactCenter, _config.Radius, BreakableFloorWearSource.HeavyAttack);
+        }
+
+        if (_elevationController != null && _elevationController.Runner != null)
+        {
+            EntityRegistry noiseOwner = _elevationController.Runner.GetComponent<EntityRegistry>();
+            if (noiseOwner != null)
+            {
+                NoiseEventKind noiseKind = isHeavyAttack ? NoiseEventKind.HeavyImpact : NoiseEventKind.ConventionalCombat;
+                float intensity = NoisePerceptionRules.ResolveDefaultIntensity(noiseKind, elevCfg);
+                noiseOwner.NoiseRegistry.EmitNoise(new NoiseEvent(
+                    floorIdx, band, impactCenter, intensity, noiseKind, request.SimulationTick));
+            }
+        }
 
         // 3. Generate and delegate damage requests for each unique deduplicated target
         int targetsCount = 0;

@@ -391,33 +391,73 @@ public sealed class HostMigrationSnapshotRestorer : MonoBehaviour
                         elevation.SetRestoredFallCauseAttackerId(default);
                     }
                 }
+
+                // Remap ActiveConnectionNetworkIdValue across both scene-placed and dynamic connections (TASK-353/356).
+                int oldConnectionVal = elevation.GetRestoredActiveConnectionNetworkIdValue();
+                if (oldConnectionVal != 0)
+                {
+                    NetworkId oldConnNetId = new NetworkId { Raw = unchecked((uint)oldConnectionVal) };
+                    if (_restoredSceneObjects.TryGetValue(oldConnNetId, out NetworkObject resolvedSceneConn))
+                    {
+                        elevation.SetRestoredActiveConnectionNetworkId(resolvedSceneConn.Id);
+                    }
+                    else if (_restoredDynamicObjects.TryGetValue(oldConnNetId, out NetworkObject resolvedDynConn))
+                    {
+                        elevation.SetRestoredActiveConnectionNetworkId(resolvedDynConn.Id);
+                    }
+                    else
+                    {
+                        elevation.SetRestoredActiveConnectionNetworkId(default);
+                    }
+                }
             }
 
             if (obj.TryGetBehaviour<NetworkDeployableConnection>(out var deployableConnection))
             {
-                int oldOccupantVal = deployableConnection.GetRestoredOccupantIdValue();
-                if (oldOccupantVal != 0)
-                {
-                    NetworkId oldNetId = new NetworkId { Raw = unchecked((uint)oldOccupantVal) };
-                    EntityId remapped = _restoredDynamicObjects.TryGetValue(oldNetId, out NetworkObject resolvedOccupant)
-                        ? new EntityId(unchecked((int)resolvedOccupant.Id.Raw))
-                        : default;
-                    deployableConnection.SetRestoredOccupantId(remapped);
-                }
-
-                int oldInstallerVal = deployableConnection.GetRestoredInstallerIdValue();
-                if (oldInstallerVal != 0)
-                {
-                    NetworkId oldNetId = new NetworkId { Raw = unchecked((uint)oldInstallerVal) };
-                    EntityId remapped = _restoredDynamicObjects.TryGetValue(oldNetId, out NetworkObject resolvedInstaller)
-                        ? new EntityId(unchecked((int)resolvedInstaller.Id.Raw))
-                        : default;
-                    deployableConnection.SetRestoredInstallerId(remapped);
-                }
+                RemapDeployableConnectionIds(deployableConnection);
             }
+        }
+
+        // Scene-placed deployable connections & breakable floors live in _restoredSceneObjects (TASK-355/356).
+        foreach (var sceneObj in _restoredSceneObjects.Values)
+        {
+            if (sceneObj != null && sceneObj.TryGetBehaviour<NetworkDeployableConnection>(out var sceneConn))
+            {
+                RemapDeployableConnectionIds(sceneConn);
+            }
+        }
+
+        // Reconcile restored broken floors & installed connections if PathfindingGrid is already built.
+        PathfindingGrid existingGrid = UnityEngine.Object.FindFirstObjectByType<PathfindingGrid>();
+        if (existingGrid != null && existingGrid.IsBuilt)
+        {
+            existingGrid.ReconcileElevationTopology();
         }
         // ExtractionSanctuary slots are keyed by immutable RaidTeamId,
         // which remains valid across host migration without dynamic EntityId remapping.
+    }
+
+    private void RemapDeployableConnectionIds(NetworkDeployableConnection deployableConnection)
+    {
+        int oldOccupantVal = deployableConnection.GetRestoredOccupantIdValue();
+        if (oldOccupantVal != 0)
+        {
+            NetworkId oldNetId = new NetworkId { Raw = unchecked((uint)oldOccupantVal) };
+            EntityId remapped = _restoredDynamicObjects.TryGetValue(oldNetId, out NetworkObject resolvedOccupant)
+                ? new EntityId(unchecked((int)resolvedOccupant.Id.Raw))
+                : default;
+            deployableConnection.SetRestoredOccupantId(remapped);
+        }
+
+        int oldInstallerVal = deployableConnection.GetRestoredInstallerIdValue();
+        if (oldInstallerVal != 0)
+        {
+            NetworkId oldNetId = new NetworkId { Raw = unchecked((uint)oldInstallerVal) };
+            EntityId remapped = _restoredDynamicObjects.TryGetValue(oldNetId, out NetworkObject resolvedInstaller)
+                ? new EntityId(unchecked((int)resolvedInstaller.Id.Raw))
+                : default;
+            deployableConnection.SetRestoredInstallerId(remapped);
+        }
     }
 
     private bool ValidateMatchController(out string errorMessage)

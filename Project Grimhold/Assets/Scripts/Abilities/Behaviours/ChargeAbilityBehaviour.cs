@@ -36,6 +36,7 @@ public sealed class ChargeAbilityBehaviour : AbilityExecutionBehaviour
     private readonly IDamageable[] _candidateDamageables = new IDamageable[HitBufferSize];
 
     private PlayerMovementNetworkController _movement;
+    private EntityElevationNetworkController _casterElevation;
     private Collider2D _collider;
     private IDamageResolver _damageResolver;
     private EntityRegistry _registry;
@@ -116,6 +117,7 @@ public sealed class ChargeAbilityBehaviour : AbilityExecutionBehaviour
         if (_movement == null || _movement.gameObject != character.gameObject)
         {
             _movement = character.GetComponent<PlayerMovementNetworkController>();
+            _casterElevation = character.GetComponent<EntityElevationNetworkController>();
             _collider = character.GetComponent<Collider2D>();
             _damageResolver = character.GetComponent<IDamageResolver>() ??
                               character.GetComponentInChildren<IDamageResolver>() ??
@@ -151,6 +153,10 @@ public sealed class ChargeAbilityBehaviour : AbilityExecutionBehaviour
         int hitCount = Physics2D.BoxCast(end - step, _collider.bounds.size, 0f, step / length, filter, _hits, length);
 
         PlayerCharacter caster = context.Character;
+        SpatialIdentity casterSpatial = _casterElevation != null
+            ? _casterElevation.SpatialIdentity
+            : SpatialIdentity.DefaultBase(end);
+        ElevationConfig casterConfig = _casterElevation != null ? _casterElevation.Config : null;
         int candidateCount = 0;
         for (int i = 0; i < hitCount; i++)
         {
@@ -159,6 +165,11 @@ public sealed class ChargeAbilityBehaviour : AbilityExecutionBehaviour
                 !_registry.IsDamageCollider(id, collider) ||
                 !_registry.TryGetDamageable(id, out IDamageable damageable) ||
                 !AbilityTargetPredicate.IsValidEnemy(caster, damageable, _spawnManager)) continue;
+            SpatialIdentity targetSpatial = _registry.ResolveSpatialIdentityOrDefault(id, collider.transform.position);
+            if (!ElevationCombatRules.CanMeleeHit(in casterSpatial, in targetSpatial, casterConfig))
+            {
+                continue;
+            }
             _candidates[candidateCount] = new ChargeHitCandidate(id, _hits[i].distance, i);
             _candidateDamageables[candidateCount] = damageable;
             candidateCount++;
@@ -172,6 +183,12 @@ public sealed class ChargeAbilityBehaviour : AbilityExecutionBehaviour
         IDamageable target = _candidateDamageables[candidateIndex];
         Vector2 direction = snapshot.AimDirection.normalized;
         Vector2 hitPoint = _hits[candidate.HitIndex].collider.ClosestPoint(_collider.bounds.center);
+
+        // Doc 24 §3.1: Ground-impact charge impact wears breakable floors on the caster's cota (-6).
+        byte floorIdx = _casterElevation != null ? _casterElevation.FloorIndex : (byte)0;
+        ElevationBand band = _casterElevation != null ? _casterElevation.EffectiveBand : ElevationBand.Base;
+        NetworkBreakableFloor.ApplyWearInAreaAuthoritative(
+            floorIdx, band, hitPoint, 0.75f, BreakableFloorWearSource.GroundImpactAbility);
 
         if (!AbilityImpact.TryApply(_damageResolver, context.Character.Id, candidate.Id, target, _damage, _damageType,
                 _knockbackForce, direction, hitPoint, context.Runner.Tick.Raw, this, out DamageResult impact))

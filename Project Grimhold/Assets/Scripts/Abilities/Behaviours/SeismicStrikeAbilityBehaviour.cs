@@ -128,6 +128,16 @@ public sealed class SeismicStrikeAbilityBehaviour : AbilityExecutionBehaviour
         AbilityCollapseRiftActivation.TryActivate(Definition, riftSink, center, _radius);
         EntityId casterId = context.Character.Id;
         int tick = context.Runner.Tick.Raw;
+
+        // Doc 24 §3.1 & §9.1: Seismic Strike is a ground-impact ability (-6 breakable floor wear, 80 HeavyImpact noise).
+        SpatialIdentity casterSpatial = _registry.ResolveSpatialIdentityOrDefault(casterId, center);
+        ElevationConfig elevCfg = _registry.TryGetElevationProvider(casterId, out IElevationProvider casterElev) &&
+            casterElev is EntityElevationNetworkController elevCtrl ? elevCtrl.Config : null;
+        NetworkBreakableFloor.ApplyWearInAreaAuthoritative(
+            casterSpatial.FloorIndex, casterSpatial.EffectiveBand, center, _radius, BreakableFloorWearSource.GroundImpactAbility);
+        float noiseIntensity = NoisePerceptionRules.ResolveDefaultIntensity(NoiseEventKind.HeavyImpact, elevCfg);
+        _registry.NoiseRegistry.EmitNoise(new NoiseEvent(
+            casterSpatial.FloorIndex, casterSpatial.EffectiveBand, center, noiseIntensity, NoiseEventKind.HeavyImpact, tick));
         for (int i = 0; i < _targets.Count; i++)
         {
             AttackTarget target = _targets[i];

@@ -1673,6 +1673,10 @@ public sealed class NetworkSpawnManager : NetworkRunnerCallbacksAdapter
                 pathfindingGrid.Build();
             }
 
+            // Doc 24 §3.1 / TASK-355: Select active breakable floor sites (e.g. 6 of 12) once on fresh Raid start.
+            int breakableSeed = _runner != null ? unchecked((int)_runner.Tick.Raw ^ UnityEngine.Random.Range(1, int.MaxValue)) : 1;
+            NetworkBreakableFloor.SelectExpeditionActiveSitesAuthoritative(breakableSeed);
+
             if (_sceneSpawnPointConfiguration?.SpawnGroups == null)
             {
                 _initialRaidBootstrapState = InitialRaidBootstrapState.Completed;
@@ -2295,10 +2299,14 @@ public sealed class NetworkSpawnManager : NetworkRunnerCallbacksAdapter
             // can navigate immediately after migration. The grid is not networked state;
             // it is reconstructed locally from scene geometry on the new host.
             PathfindingGrid pathfindingGrid = UnityEngine.Object.FindFirstObjectByType<PathfindingGrid>();
-            if (pathfindingGrid != null && !pathfindingGrid.IsBuilt)
+            if (pathfindingGrid != null)
             {
                 Physics2D.SyncTransforms();
-                pathfindingGrid.Build();
+                if (!pathfindingGrid.IsBuilt)
+                {
+                    pathfindingGrid.Build();
+                }
+                pathfindingGrid.ReconcileElevationTopology();
             }
 
             // The session gate (UpdateMatchSessionGate) owns IsOpen after the seal.
