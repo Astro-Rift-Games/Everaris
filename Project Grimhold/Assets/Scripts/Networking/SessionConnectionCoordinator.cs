@@ -1114,6 +1114,169 @@ public sealed class SessionConnectionCoordinator : MonoBehaviour
         return await EnterRaidAsync(ticket, true);
     }
 
+    /// <summary>
+    /// TEMPORARY QA SANDBOX ROUTE (US-94): Launches a standalone solo Host session into a
+    /// non-primary sandbox scene (e.g. "CatacombsElevationTest") directly from Town without
+    /// altering _gameplaySceneName ("CatacombsMap") or the main Raid matchmaking flow.
+    /// Remove alongside TempElevationSandboxNpc and TownElevationSandboxNpcInteractable after QA.
+    /// </summary>
+    public async Task<SessionTransitionResult> TryEnterTemporarySandboxSceneAsync(string sandboxSceneName)
+    {
+        if (_isQuitting)
+        {
+            return SessionTransitionResult.ConnectionFailed;
+        }
+
+        if (_operationActive)
+        {
+            return SessionTransitionResult.Busy;
+        }
+
+        if (string.IsNullOrWhiteSpace(sandboxSceneName) || !IsSceneEnabled(sandboxSceneName))
+        {
+            Debug.LogWarning(
+                $"[{nameof(SessionConnectionCoordinator)}] Temporary sandbox scene '{sandboxSceneName}' is not enabled in build settings.",
+                this);
+            return SessionTransitionResult.InvalidRequest;
+        }
+
+        if (State != SessionConnectionState.Town || _hubLauncher == null || _raidLauncher == null)
+        {
+            return SessionTransitionResult.InvalidState;
+        }
+
+        ProfileId localProfile = LocalProfileProvider.GetOrCreateLocalProfile();
+        if (!RaidCode.TryParse("900094", out RaidCode sandboxRaidCode) &&
+            !RaidCode.TryParse(_developmentRaidCode, out sandboxRaidCode))
+        {
+            return SessionTransitionResult.InvalidRequest;
+        }
+
+        RaidTeamId.TryCreate(1, out RaidTeamId soloTeamId);
+        var participants = new[] { new RaidLaunchParticipant(localProfile, soloTeamId) };
+        if (!RaidLaunchContext.TryCreate(
+                sandboxRaidCode,
+                localProfile,
+                participants,
+                localProfile,
+                Mathf.Max(1, _developmentLaunchSequence),
+                out RaidLaunchContext launchContext,
+                _developmentFriendlyFireEnabled))
+        {
+            return SessionTransitionResult.InvalidRequest;
+        }
+
+        ApplicationStashContext stashContext = ResolveRecoveryStashContext();
+        if (stashContext == null || stashContext.LoadoutService == null)
+        {
+            Debug.LogError($"[{nameof(SessionConnectionCoordinator)}] Cannot enter sandbox without ApplicationStashContext.", this);
+            return SessionTransitionResult.LoadoutReservationFailed;
+        }
+
+        string reservationId = Guid.NewGuid().ToString("N");
+        if (stashContext.LoadoutService.TryCreateLoadoutReservation(
+                localProfile,
+                reservationId,
+                out PendingLoadoutReservation reservation) != StashOperationResult.Success)
+        {
+            Debug.LogWarning($"[{nameof(SessionConnectionCoordinator)}] Could not reserve loadout for temporary sandbox launch.", this);
+            return SessionTransitionResult.LoadoutReservationFailed;
+        }
+
+        _operationActive = true;
+        CancellationToken cancellationToken = BeginTransitionCancellation();
+        var request = new RaidConnectionRequest(launchContext.RaidCode, RaidConnectionRole.Host);
+        _activeTicket = new RaidTransitionTicket(
+            request,
+            reservation,
+            SessionConnectionState.PreparingRaid,
+            launchContext);
+        try
+        {
+            TransitionTo(SessionConnectionState.PreparingRaid);
+
+            bool shutdownSucceeded = await _hubLauncher.ShutdownAndDestroyRunnerAsync();
+            if (_isQuitting)
+            {
+                return SessionTransitionResult.ConnectionFailed;
+            }
+
+            if (!shutdownSucceeded)
+            {
+                TryRollbackActiveReservation();
+                return await RecoverTownAfterRaidFailureAsync(SessionTransitionResult.ShutdownFailed);
+            }
+
+            TransitionTo(SessionConnectionState.ConnectingRaid);
+            UpdateTicketState(SessionConnectionState.ConnectingRaid);
+
+            string sessionName = request.SessionName;
+            bool started = await _raidLauncher.StartCoordinatedSessionAsync(
+                sessionName,
+                GameMode.Host,
+                sandboxSceneName,
+                launchContext,
+                reservation,
+                cancellationToken);
+            if (_isQuitting)
+            {
+                return SessionTransitionResult.ConnectionFailed;
+            }
+
+            if (!started)
+            {
+                TryRollbackActiveReservation();
+                return await RecoverTownAfterRaidFailureAsync(
+                    _raidLauncher.LastLaunchFailure ?? SessionStartFailurePolicy.Classify(_raidLauncher.LastStartShutdownReason));
+            }
+
+            TransitionTo(SessionConnectionState.Raid);
+            UpdateTicketState(SessionConnectionState.Raid);
+            _raidAdmissionConfirmed = true;
+            _loadoutConfirmationPending = true;
+            _currentRaidCode = launchContext.RaidCode;
+            _currentProfileId = launchContext.LocalProfileId;
+            _currentRaidGenerationId = launchContext.RaidCode.RaidId;
+            _reservationParticipationRaidId = _currentRaidGenerationId;
+            _reservationParticipationReservationId = _activeTicket.HasValue && _activeTicket.Value.HasLoadoutReservation
+                ? _activeTicket.Value.LoadoutReservation.ReservationId
+                : stashContext.Store?.PendingReservation?.ReservationId;
+            ResetRaidStartTracking();
+            _currentSessionName = sessionName;
+            _currentRole = RaidConnectionRole.Host;
+            TryConfirmActiveReservation();
+            ResetHostResultsReturn();
+            _pendingTransitionFailure = null;
+            return SessionTransitionResult.Succeeded;
+        }
+        catch (OperationCanceledException)
+        {
+            if (this == null || _isQuitting)
+            {
+                return SessionTransitionResult.ConnectionFailed;
+            }
+
+            TryRollbackActiveReservation();
+            return await RecoverTownAfterRaidFailureAsync(SessionTransitionResult.ConnectionFailed);
+        }
+        catch (Exception ex)
+        {
+            Debug.LogException(ex, this);
+            if (this == null || _isQuitting)
+            {
+                return SessionTransitionResult.ConnectionFailed;
+            }
+
+            TryRollbackActiveReservation();
+            return await RecoverTownAfterRaidFailureAsync(SessionTransitionResult.ConnectionFailed);
+        }
+        finally
+        {
+            _operationActive = false;
+            EndTransitionCancellation();
+        }
+    }
+
     private async Task<SessionTransitionResult> EnterRaidAsync(
         RaidTransitionTicket ticket,
         bool recoverTownOnFailure)
