@@ -29,6 +29,7 @@ public sealed class Physics2DAttackTargetQuery : NetworkBehaviour, IAttackTarget
     private readonly List<CandidateTarget> _candidates = new();
     private readonly List<AttackTarget> _results = new();
     private readonly Dictionary<EntityId, int> _entityIdToCandidateIndex = new();
+    private readonly RaycastHit2D[] _occlusionHits = new RaycastHit2D[16];
 
     private void Awake()
     {
@@ -74,6 +75,13 @@ public sealed class Physics2DAttackTargetQuery : NetworkBehaviour, IAttackTarget
 
         _candidates.Clear();
         _entityIdToCandidateIndex.Clear();
+
+        SpatialIdentity attackerIdentity = _registry.ResolveSpatialIdentityOrDefault(query.AttackerId, query.Origin);
+        ElevationConfig attackerConfig =
+            _registry.TryGetElevationProvider(query.AttackerId, out IElevationProvider attackerElevProvider) &&
+            attackerElevProvider is EntityElevationNetworkController attackerElevCtrl
+                ? attackerElevCtrl.Config
+                : null;
 
         for (int i = 0; i < hitCount; i++)
         {
@@ -126,16 +134,15 @@ public sealed class Physics2DAttackTargetQuery : NetworkBehaviour, IAttackTarget
             Vector2 hitPoint = col.ClosestPoint(query.Origin);
 
             // Doc 24 §6: Melee hits only targets on the same floor and effective cota within vertical reach.
-            SpatialIdentity attackerIdentity = _registry.ResolveSpatialIdentityOrDefault(query.AttackerId, query.Origin);
             SpatialIdentity targetIdentity = _registry.ResolveSpatialIdentityOrDefault(targetId, hitPoint);
-            if (!ElevationCombatRules.CanMeleeHit(in attackerIdentity, in targetIdentity))
+            if (!ElevationCombatRules.CanMeleeHit(in attackerIdentity, in targetIdentity, attackerConfig))
             {
                 continue;
             }
 
-            // A wall or closed door between the attacker's body and the hit point hides the target.
+            // A wall or closed door on the attacker's cota between the attacker's body and the hit point hides the target.
             if (query.ObstacleLayerMask != 0 &&
-                Physics2D.Linecast(query.OcclusionOrigin, hitPoint, query.ObstacleLayerMask).collider != null)
+                IsMeleeOccludedOnBand(query.OcclusionOrigin, hitPoint, query.ObstacleLayerMask, attackerIdentity.FloorIndex, attackerIdentity.EffectiveBand))
             {
                 continue;
             }
@@ -196,6 +203,30 @@ public sealed class Physics2DAttackTargetQuery : NetworkBehaviour, IAttackTarget
         }
 
         return _results;
+    }
+
+    private bool IsMeleeOccludedOnBand(Vector2 from, Vector2 to, int obstacleLayerMask, byte floorIndex, ElevationBand band)
+    {
+        if ((to - from).sqrMagnitude <= 0f) return false;
+        var filter = new ContactFilter2D
+        {
+            useLayerMask = true,
+            layerMask = obstacleLayerMask,
+            useTriggers = false
+        };
+        int count = Physics2D.Linecast(from, to, filter, _occlusionHits);
+        ElevationColliderRegistry registry = ElevationColliderRegistry.Active;
+        for (int i = 0; i < count; i++)
+        {
+            Collider2D col = _occlusionHits[i].collider;
+            if (col == null) continue;
+            ElevationSurfaceInfo surface = registry.ResolveOrDefault(col);
+            if (ElevationCollisionRules.ShouldCollideWithSurface(floorIndex, band, in surface))
+            {
+                return true;
+            }
+        }
+        return false;
     }
 
     private static int CompareCandidates(CandidateTarget a, CandidateTarget b)

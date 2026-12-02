@@ -47,6 +47,8 @@ public sealed class NetworkTrap : NetworkBehaviour
     private ContactFilter2D _contactFilter;
     private EntityRegistry _registry;
     private NetworkSpawnManager _spawnManager;
+    private WorldObjectElevation _elevation;
+    private ElevationConfig _elevationConfig;
 
     /// <summary>Raised once on State Authority with the triggering enemy, before the trap despawns.</summary>
     public event Action<EntityId> Triggered;
@@ -68,10 +70,16 @@ public sealed class NetworkTrap : NetworkBehaviour
     /// <summary>Remaining lifetime in simulation ticks; zero once the lifetime is over or not running.</summary>
     public int RemainingLifetimeTicks(NetworkRunner runner) => LifetimeTimer.RemainingTicks(runner) ?? 0;
 
+    private void Awake()
+    {
+        _elevation = GetComponent<WorldObjectElevation>();
+    }
+
     public override void Spawned()
     {
         // Initial state is written by InitializeNetworkState before spawning; a Host Migration restore spawn must
         // keep the restored values (including the running lifetime timer), so nothing is written here.
+        if (_elevation == null) _elevation = GetComponent<WorldObjectElevation>();
         _registry = Runner.GetComponent<EntityRegistry>();
         if (_registry == null)
             Debug.LogError($"{nameof(NetworkTrap)}: EntityRegistry was not found on the NetworkRunner GameObject.", this);
@@ -86,7 +94,8 @@ public sealed class NetworkTrap : NetworkBehaviour
     /// </summary>
     public void InitializeNetworkState(EntityId casterId, float lifetimeSeconds, float triggerRadius, int targetLayerMask,
         float immobilizeSeconds, float damagePerTick, float tickIntervalSeconds, DamageType damageType, bool purifiable,
-        float playerImmobilizeSeconds = 3f)
+        float playerImmobilizeSeconds = 3f, byte floorIndex = 0, ElevationBand elevationBand = ElevationBand.Base,
+        ElevationConfig elevationConfig = null)
     {
         CasterEntityIdValue = casterId.Value;
         CasterParticipantValue = ResolveCasterParticipant(casterId);
@@ -101,6 +110,12 @@ public sealed class NetworkTrap : NetworkBehaviour
         TickIntervalSeconds = tickIntervalSeconds;
         DamageTypeValue = (int)damageType;
         Purifiable = purifiable;
+        _elevationConfig = elevationConfig;
+        if (_elevation == null) _elevation = GetComponent<WorldObjectElevation>();
+        if (_elevation != null)
+        {
+            _elevation.SetElevationAuthoritative(floorIndex, elevationBand);
+        }
     }
 
     private int ResolveCasterParticipant(EntityId casterId)
@@ -180,6 +195,9 @@ public sealed class NetworkTrap : NetworkBehaviour
         // Resolved once and cached: the tick path must not repeat component searches.
         if (_spawnManager == null) _spawnManager = Runner.GetComponent<NetworkSpawnManager>();
         NetworkSpawnManager spawnManager = _spawnManager;
+        SpatialIdentity trapSpatial = _elevation != null
+            ? _elevation.SpatialIdentity
+            : SpatialIdentity.DefaultBase(origin);
         float bestSqrDistance = float.PositiveInfinity;
         int bestId = int.MaxValue;
         bool found = false;
@@ -192,20 +210,17 @@ public sealed class NetworkTrap : NetworkBehaviour
             float sqrDistance = (closestPoint - origin).sqrMagnitude;
             // Cheapest test first: a candidate that cannot beat the current choice needs no further validation.
             if (!IsPreferredCandidate(sqrDistance, candidateId.Value, bestSqrDistance, bestId)) continue;
-            // A trap never triggers on someone on the other side of a wall or closed door.
-            if (WorldOcclusion.IsBlocked(origin, closestPoint)) continue;
-            if (!_registry.TryGetDamageable(candidateId, out IDamageable damageable)) continue;
-            SpatialIdentity trapSpatial = TryGetComponent(out WorldObjectElevation trapElevation)
-                ? trapElevation.SpatialIdentity
-                : SpatialIdentity.DefaultBase(origin);
+            // A trap never triggers on someone on another cota or behind a wall on its own cota.
             SpatialIdentity candidateSpatial = _registry.ResolveSpatialIdentityOrDefault(candidateId, closestPoint);
             VerticalMovementState candidateState = _registry.TryGetElevationProvider(candidateId, out IElevationProvider candidateElev)
                 ? candidateElev.VerticalState
                 : VerticalMovementState.Grounded;
-            if (!ElevationCombatRules.CanGroundAoeHit(trapSpatial.FloorIndex, trapSpatial.EffectiveBand, in candidateSpatial, candidateState))
+            if (!ElevationCombatRules.CanGroundAoeHit(trapSpatial.FloorIndex, trapSpatial.EffectiveBand, in candidateSpatial, candidateState, _elevationConfig))
             {
                 continue;
             }
+            if (WorldOcclusion.IsBlocked(origin, closestPoint, trapSpatial.FloorIndex, trapSpatial.EffectiveBand)) continue;
+            if (!_registry.TryGetDamageable(candidateId, out IDamageable damageable)) continue;
             if (damageable is PlayerCharacter player)
             {
                 if (!AbilityTargetPredicate.IsValidCombatant(caster, damageable) ||

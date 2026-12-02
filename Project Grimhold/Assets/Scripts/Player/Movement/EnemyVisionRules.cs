@@ -69,7 +69,7 @@ public static class EnemyVisionRules
         Vector2 to,
         LayerMask obstacleLayer)
     {
-        if (SmokeZoneRegistry.IsLineOccluded(from, to))
+        if (SmokeZoneRegistry.IsLineOccluded(from, to, floorIndex: floorIndex, band: band, filterByElevation: true))
         {
             return false;
         }

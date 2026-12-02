@@ -61,6 +61,7 @@ namespace ProjectGrimhold.Gameplay.Enemies.Specter
         private TickTimer _scanTimer;
         private EntityRegistry _entityRegistry;
         private EnemyStunNetworkEffect _stun;
+        private EntityElevationNetworkController _elevationController;
 
         public SpecterHateList HateList => _hateList;
 
@@ -425,6 +426,10 @@ namespace ProjectGrimhold.Gameplay.Enemies.Specter
 
         private void ExecuteDetonation()
         {
+            byte specterFloor = _elevationController != null ? _elevationController.FloorIndex : (byte)0;
+            ElevationBand specterBand = _elevationController != null ? _elevationController.EffectiveBand : ElevationBand.Base;
+            ElevationConfig elevationConfig = _elevationController != null ? _elevationController.Config : null;
+
             int count = Physics2D.OverlapCircleNonAlloc(
                 AttackTargetPosition,
                 SpecterRules.DetonationRadius,
@@ -444,6 +449,18 @@ namespace ProjectGrimhold.Gameplay.Enemies.Specter
                     PlayerCharacter player = col.GetComponentInParent<PlayerCharacter>();
                     if (player != null && player.IsAlive && !playerMap.ContainsKey(player.Id))
                     {
+                        SpatialIdentity targetSpatial = _entityRegistry != null
+                            ? _entityRegistry.ResolveSpatialIdentityOrDefault(player.Id, player.transform.position)
+                            : SpatialIdentity.DefaultBase(player.transform.position);
+                        VerticalMovementState targetState = _entityRegistry != null &&
+                            _entityRegistry.TryGetElevationProvider(player.Id, out IElevationProvider targetElev)
+                                ? targetElev.VerticalState
+                                : VerticalMovementState.Grounded;
+                        if (!ElevationCombatRules.CanGroundAoeHit(specterFloor, specterBand, in targetSpatial, targetState, elevationConfig))
+                        {
+                            continue;
+                        }
+
                         candidates.Add((player.Id, (Vector2)player.transform.position));
                         playerMap[player.Id] = player;
                     }
@@ -452,7 +469,7 @@ namespace ProjectGrimhold.Gameplay.Enemies.Specter
 
             bool LinecastWallCheck(Vector2 from, Vector2 to)
             {
-                return Physics2D.Linecast(from, to, _obstacleLayer);
+                return WorldOcclusion.IsBlocked(from, to, specterFloor, specterBand);
             }
 
             List<EntityId> affected = SpecterAttackOcclusion.ResolveAffectedTargets(
@@ -520,10 +537,24 @@ namespace ProjectGrimhold.Gameplay.Enemies.Specter
                         targetPos = candidates[0].Position;
                     }
 
-                    // Checks that destination itself is free of walls/obstacles; does not require line-of-sight from origin (TASK-285)
+                    // Checks that destination itself is free of walls/obstacles on the Specter's cota (TASK-285, TASK-357)
+                    byte specterFloor = _elevationController != null ? _elevationController.FloorIndex : (byte)0;
+                    ElevationBand specterBand = _elevationController != null ? _elevationController.EffectiveBand : ElevationBand.Base;
                     bool IsPointBlocked(Vector2 pt)
                     {
-                        return Physics2D.OverlapCircle(pt, 0.4f, _obstacleLayer) != null;
+                        int hitCount = Physics2D.OverlapCircleNonAlloc(pt, 0.4f, _scanHits, _obstacleLayer);
+                        for (int h = 0; h < hitCount; h++)
+                        {
+                            Collider2D col = _scanHits[h];
+                            if (col == null) continue;
+                            ElevationSurfaceInfo surface = ElevationColliderRegistry.Active.ResolveOrDefault(col);
+                            if (ElevationCollisionRules.ShouldCollideWithSurface(specterFloor, specterBand, in surface))
+                            {
+                                return true;
+                            }
+                        }
+
+                        return false;
                     }
 
                     destination = SpecterTeleportRules.FindDestination(
@@ -573,6 +604,8 @@ namespace ProjectGrimhold.Gameplay.Enemies.Specter
                 _scanHits,
                 _playerLayer);
 
+            byte specterFloor = _elevationController != null ? _elevationController.FloorIndex : (byte)0;
+            ElevationBand specterBand = _elevationController != null ? _elevationController.EffectiveBand : ElevationBand.Base;
             var list = new List<SpecterHateList.CandidateTarget>(count);
             var seen = new HashSet<EntityId>();
 
@@ -584,6 +617,14 @@ namespace ProjectGrimhold.Gameplay.Enemies.Specter
                     PlayerCharacter player = col.GetComponentInParent<PlayerCharacter>();
                     if (player != null && player.IsAlive && seen.Add(player.Id))
                     {
+                        IElevationProvider playerElev = player.GetComponent<IElevationProvider>();
+                        byte playerFloor = playerElev != null ? playerElev.FloorIndex : (byte)0;
+                        ElevationBand playerBand = playerElev != null ? playerElev.EffectiveBand : ElevationBand.Base;
+                        if (playerFloor != specterFloor || playerBand != specterBand)
+                        {
+                            continue;
+                        }
+
                         list.Add(new SpecterHateList.CandidateTarget(player.Id, player.transform.position));
                     }
                 }
@@ -601,6 +642,8 @@ namespace ProjectGrimhold.Gameplay.Enemies.Specter
                 _scanHits,
                 _playerLayer);
 
+            byte specterFloor = _elevationController != null ? _elevationController.FloorIndex : (byte)0;
+            ElevationBand specterBand = _elevationController != null ? _elevationController.EffectiveBand : ElevationBand.Base;
             float closestDist = float.MaxValue;
             Vector2 myPos = transform.position;
             var seen = new HashSet<EntityId>();
@@ -613,6 +656,14 @@ namespace ProjectGrimhold.Gameplay.Enemies.Specter
                     PlayerCharacter player = col.GetComponentInParent<PlayerCharacter>();
                     if (player != null && player.IsAlive && seen.Add(player.Id))
                     {
+                        IElevationProvider playerElev = player.GetComponent<IElevationProvider>();
+                        byte playerFloor = playerElev != null ? playerElev.FloorIndex : (byte)0;
+                        ElevationBand playerBand = playerElev != null ? playerElev.EffectiveBand : ElevationBand.Base;
+                        if (playerFloor != specterFloor || playerBand != specterBand)
+                        {
+                            continue;
+                        }
+
                         Vector2 playerPos = player.transform.position;
                         if (HasLineOfSight(myPos, playerPos))
                         {
@@ -666,8 +717,9 @@ namespace ProjectGrimhold.Gameplay.Enemies.Specter
 
         private bool HasLineOfSight(Vector2 from, Vector2 to)
         {
-            return !Physics2D.Linecast(from, to, _obstacleLayer) &&
-                   !SmokeZoneRegistry.IsLineOccluded(from, to);
+            byte specterFloor = _elevationController != null ? _elevationController.FloorIndex : (byte)0;
+            ElevationBand specterBand = _elevationController != null ? _elevationController.EffectiveBand : ElevationBand.Base;
+            return EnemyVisionRules.HasLineOfSightOnBand(specterFloor, specterBand, from, to, _obstacleLayer);
         }
 
         /// <summary>
@@ -705,6 +757,7 @@ namespace ProjectGrimhold.Gameplay.Enemies.Specter
             if (_pathfindingNavigator == null) _pathfindingNavigator = GetComponent<EnemyPathfindingNavigator>();
             if (_rigidbody == null) _rigidbody = GetComponent<Rigidbody2D>();
             if (_collider == null) _collider = GetComponent<Collider2D>();
+            if (_elevationController == null) _elevationController = GetComponent<EntityElevationNetworkController>();
             _allColliders = GetComponentsInChildren<Collider2D>(true);
         }
 

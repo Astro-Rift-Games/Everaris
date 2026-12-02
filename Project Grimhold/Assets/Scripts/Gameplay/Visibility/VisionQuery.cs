@@ -103,7 +103,7 @@ namespace ProjectGrimhold.Gameplay.Visibility
             }
 
             int hitCount = Physics2D.Linecast(_origin, point, _obstacleFilter, _hitBuffer);
-            if (SmokeZoneRegistry.IsLineOccluded(_origin, point))
+            if (SmokeZoneRegistry.IsLineOccluded(_origin, point, floorIndex: _viewerFloorIndex, band: _viewerBand, filterByElevation: true))
             {
                 return false;
             }
@@ -221,7 +221,13 @@ namespace ProjectGrimhold.Gameplay.Visibility
                 nearestDistance = Mathf.Min(nearestDistance, _hitBuffer[i].distance);
             }
 
-            nearestDistance = SmokeZoneRegistry.CastOcclusion(_origin, direction, nearestDistance);
+            nearestDistance = SmokeZoneRegistry.CastOcclusion(
+                _origin,
+                direction,
+                nearestDistance,
+                floorIndex: _viewerFloorIndex,
+                band: _viewerBand,
+                filterByElevation: true);
             return nearestDistance;
         }
 

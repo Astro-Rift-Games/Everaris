@@ -13,6 +13,7 @@ GameObject:
   - component: {fileID: 1756968833685266222}
   - component: {fileID: 768673748151547832}
   - component: {fileID: 6340725194196850006}
+  - component: {fileID: 4064016140644916883}
   m_Layer: 0
   m_Name: NetworkTrap
   m_TagString: Untagged
@@ -81,7 +82,7 @@ SpriteRenderer:
   m_LightmapParameters: {fileID: 0}
   m_GlobalIlluminationMeshLod: 0
   m_SortingLayerID: -551736471
-  m_SortingLayer: 2
+  m_SortingLayer: 3
   m_SortingOrder: 0
   m_MaskInteraction: 0
   m_Sprite: {fileID: 4702899422589728862, guid: cddac14ea5f5cd94c990ead87c7690ac, type: 3}
@@ -114,6 +115,7 @@ MonoBehaviour:
   NestedObjects: []
   NetworkedBehaviours:
   - {fileID: 768673748151547832}
+  - {fileID: 4064016140644916883}
   ForceRemoteRenderTimeframe: 0
 --- !u!114 &768673748151547832
 MonoBehaviour:
@@ -145,3 +147,24 @@ MonoBehaviour:
   _visibilityOffset: {x: 0, y: 0}
   _visibilityCollider: {fileID: 0}
   _useColliderBounds: 0
+  _visibilityRtpc:
+    idInternal: 0
+    valueGuidInternal: 
+    WwiseObjectReference: {fileID: 0}
+--- !u!114 &4064016140644916883
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 2806603499892547580}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 27b5c5f2229c55d4ca7536ee8f712c12, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::WorldObjectElevation
+  _initialFloorIndex: 0
+  _initialBand: 0
+  _ReplicatedFloorIndex: 0
+  _ReplicatedBandValue: 0
+  _ReplicatedLogicalHeight: 0

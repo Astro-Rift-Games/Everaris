@@ -58,8 +58,9 @@ public sealed class TrapAbilityBehaviour : AbilityExecutionBehaviour
         if (context.Character == null) return false;
 
         Vector2 origin = context.Character.transform.position;
+        SpatialIdentity casterSpatial = ResolveCasterSpatial(context.Character, origin);
         if (!TrapRules.TryResolvePlacement(origin, context.AimDirection, _placementDistance, out Vector2 position) ||
-            !IsPlacementFree(origin, position)) return false;
+            !IsPlacementFree(origin, position, casterSpatial.FloorIndex, casterSpatial.EffectiveBand)) return false;
 
         // Instant cast: no preparation or lasting execution; Simulate completes it on the next tick.
         plan = new AbilityExecutionPlan(AbilityExecutionPhase.Executing);
@@ -84,6 +85,10 @@ public sealed class TrapAbilityBehaviour : AbilityExecutionBehaviour
 
         NetworkRunner runner = context.Runner;
         EntityId casterId = context.Character.Id;
+        SpatialIdentity casterSpatial = ResolveCasterSpatial(context.Character, origin);
+        ElevationConfig casterConfig = context.Character.TryGetComponent(out EntityElevationNetworkController casterElevation)
+            ? casterElevation.Config
+            : null;
         NetworkTrap.TryEvictForNewTrap(runner, casterId, _maxTrapsPerCaster, _evictionScratch);
 
         NetworkSpawnStatus status = runner.TrySpawn(_trapPrefab, out NetworkObject trapObject, position,
@@ -93,7 +98,7 @@ public sealed class TrapAbilityBehaviour : AbilityExecutionBehaviour
                 if (trap == null) return;
                 trap.InitializeNetworkState(casterId, _lifetimeSeconds, _triggerRadius, _targetLayerMask.value,
                     _immobilizeSeconds, _periodicDamage, _tickIntervalSeconds, _damageType, _purifiable,
-                    _playerImmobilizeSeconds);
+                    _playerImmobilizeSeconds, casterSpatial.FloorIndex, casterSpatial.EffectiveBand, casterConfig);
             });
 
         if (status != NetworkSpawnStatus.Spawned || trapObject == null || trapObject.GetComponent<NetworkTrap>() == null)
@@ -146,14 +151,53 @@ public sealed class TrapAbilityBehaviour : AbilityExecutionBehaviour
     /// Walkable floor has no collider of its own (the Floor tilemap is render-only), so "free of blockers" is the
     /// check the project's colliders can express.
     /// </summary>
-    private bool IsPlacementFree(Vector2 origin, Vector2 position)
+    private static SpatialIdentity ResolveCasterSpatial(PlayerCharacter character, Vector2 origin)
+    {
+        if (character != null && character.TryGetComponent(out EntityElevationNetworkController elev))
+        {
+            return elev.SpatialIdentity;
+        }
+        return SpatialIdentity.DefaultBase(origin);
+    }
+
+    private bool IsPlacementFree(Vector2 origin, Vector2 position, byte floorIndex, ElevationBand band)
     {
         Physics2D.SyncTransforms();
         var filter = new ContactFilter2D { useLayerMask = true, useTriggers = false };
         filter.SetLayerMask(_groundBlockingMask);
 
-        bool blocked = Physics2D.OverlapCircle(position, _placementClearanceRadius, filter, _blockers) > 0 ||
-                       Physics2D.Linecast(origin, position, filter, _lineHits) > 0;
+        ElevationColliderRegistry registry = ElevationColliderRegistry.Active;
+        bool blocked = false;
+
+        int overlapCount = Physics2D.OverlapCircle(position, _placementClearanceRadius, filter, _blockers);
+        for (int i = 0; i < overlapCount; i++)
+        {
+            Collider2D col = _blockers[i];
+            if (col == null) continue;
+            ElevationSurfaceInfo surface = registry.ResolveOrDefault(col);
+            if (ElevationCollisionRules.ShouldCollideWithSurface(floorIndex, band, in surface))
+            {
+                blocked = true;
+                break;
+            }
+        }
+
+        if (!blocked)
+        {
+            int lineCount = Physics2D.Linecast(origin, position, filter, _lineHits);
+            for (int i = 0; i < lineCount; i++)
+            {
+                Collider2D col = _lineHits[i].collider;
+                if (col == null) continue;
+                ElevationSurfaceInfo surface = registry.ResolveOrDefault(col);
+                if (ElevationCollisionRules.ShouldCollideWithSurface(floorIndex, band, in surface))
+                {
+                    blocked = true;
+                    break;
+                }
+            }
+        }
+
         System.Array.Clear(_blockers, 0, _blockers.Length);
         return !blocked;
     }

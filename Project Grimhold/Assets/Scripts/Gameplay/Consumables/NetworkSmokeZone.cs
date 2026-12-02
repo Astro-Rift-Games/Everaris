@@ -64,6 +64,19 @@ public sealed class NetworkSmokeZone : NetworkBehaviour, ISmokeZone
     [Networked]
     private NetworkBool IsThrown { get; set; }
 
+    [Networked]
+    public byte ElevationFloorIndex { get; private set; }
+
+    [Networked]
+    public sbyte ElevationBandValue { get; private set; }
+
+    public ElevationBand EffectiveElevationBand => Object != null && Object.IsValid
+        ? ElevationMath.ClampBand(ElevationBandValue)
+        : ElevationBand.Base;
+
+    public byte FloorIndex => Object != null && Object.IsValid ? ElevationFloorIndex : (byte)0;
+    public ElevationBand EffectiveBand => EffectiveElevationBand;
+
     public Vector2 Position => transform.position;
     public float Radius => NetworkedRadius > 0f ? NetworkedRadius : _radius;
     public float DurationSeconds { get => _durationSeconds; set => _durationSeconds = value; }
@@ -71,16 +84,20 @@ public sealed class NetworkSmokeZone : NetworkBehaviour, ISmokeZone
     public float ArcHeight { get => _arcHeight; set => _arcHeight = value; }
     public bool IsActive => Object != null && Object.IsValid && HasDetonated && (!LifetimeTimer.IsRunning || !LifetimeTimer.Expired(Runner));
 
-    public void InitializeThrow(Vector2 start, Vector2 target, float radius, float duration, float flightDuration = 0.5f)
+    public void InitializeThrow(Vector2 start, Vector2 target, float radius, float duration, float flightDuration = 0.5f,
+        byte floorIndex = 0, ElevationBand elevationBand = ElevationBand.Base)
     {
         if (!HasStateAuthority) return;
 
+        ElevationBand clampedBand = ElevationMath.ClampBand((int)elevationBand);
+        ElevationFloorIndex = floorIndex;
+        ElevationBandValue = (sbyte)clampedBand;
         _radius = radius;
         _durationSeconds = duration;
         _flightDuration = Mathf.Max(0.1f, flightDuration);
         NetworkedRadius = radius;
         StartPosition = start;
-        TargetPosition = target;
+        TargetPosition = WorldOcclusion.ClampToFirstObstacle(start, target, floorIndex, clampedBand);
         transform.position = start;
         IsThrown = true;
         HasDetonated = false;
@@ -223,7 +240,7 @@ public sealed class NetworkSmokeZone : NetworkBehaviour, ISmokeZone
     {
         if (_detonationSound != null && AudioManager.Instance != null)
         {
-            AudioManager.Instance.PlaySfx(_detonationSound, position, 0.8f, 1f, SfxSpatialMode.World3D);
+            AudioManager.Instance.PlaySfxAtElevation(_detonationSound, position, ElevationFloorIndex, EffectiveElevationBand, 0.8f, 1f, spatial: SfxSpatialMode.World3D);
         }
 
         GameObject puffGo = new GameObject("VFX_SmokeDetonationBurst");

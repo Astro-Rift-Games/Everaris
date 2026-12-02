@@ -207,6 +207,7 @@ public sealed class NetworkProjectile : NetworkBehaviour
     private IDamageResolver _damageResolver;
     private EntityRegistry _registry;
     private NetworkSpawnManager _spawnManager;
+    private ElevationConfig _elevationConfig;
 
     private void Awake()
     {
@@ -266,13 +267,46 @@ public sealed class NetworkProjectile : NetworkBehaviour
         if (_impactPresenter != null) _impactPresenter.BeginFlight(DamageType);
     }
 
-    private static bool HasOpenApertureForCrossing(
-        byte floorIndex,
-        Vector2 spawnPosition,
-        Vector2 midPoint,
+    /// <summary>
+    /// Computes the exact XY point where the projectile crosses the horizontal plane separating
+    /// <paramref name="prevBand"/> and <paramref name="nextBand"/> and verifies that an open
+    /// floor aperture actually covers that crossing point (Doc 24 §6, CA-04).
+    /// Prevents a nearby hole behind/beside the shooter from letting a shot pass through solid floor.
+    /// </summary>
+    internal static Vector2 ComputeBandCrossingPoint(
+        Vector2 segmentStart,
+        Vector2 segmentEnd,
+        float prevHeight,
+        float nextHeight,
         ElevationBand prevBand,
         ElevationBand nextBand)
     {
+        float crossingHeight = ((float)prevBand + (float)nextBand) * 0.5f;
+        float dh = nextHeight - prevHeight;
+        if (Mathf.Abs(dh) <= 0.00001f)
+        {
+            return (segmentStart + segmentEnd) * 0.5f;
+        }
+
+        float t = Mathf.Clamp01((crossingHeight - prevHeight) / dh);
+        return Vector2.Lerp(segmentStart, segmentEnd, t);
+    }
+
+    private static bool HasOpenApertureForCrossing(
+        byte floorIndex,
+        Vector2 segmentStart,
+        Vector2 segmentEnd,
+        float prevHeight,
+        float nextHeight,
+        ElevationBand prevBand,
+        ElevationBand nextBand)
+    {
+        if (prevBand == nextBand)
+        {
+            return true;
+        }
+
+        Vector2 crossingPoint = ComputeBandCrossingPoint(segmentStart, segmentEnd, prevHeight, nextHeight, prevBand, nextBand);
         var floors = NetworkBreakableFloor.Active;
         for (int i = 0; i < floors.Count; i++)
         {
@@ -282,20 +316,13 @@ public sealed class NetworkProjectile : NetworkBehaviour
                 continue;
             }
 
-            if (floor.ContainsPoint(midPoint))
-            {
-                return true;
-            }
-
             var aperture = new ProjectGrimhold.Gameplay.Visibility.ElevationVisionAperture(
                 floor.FloorIndex,
                 floor.UpperBand,
                 floor.LowerBand,
                 floor.transform.position,
                 floor.FootprintHalfExtents);
-            if (aperture.ConnectsBands(prevBand, nextBand) &&
-                ProjectGrimhold.Gameplay.Visibility.ElevationVisionRules.SegmentIntersectsAabb(
-                    spawnPosition, midPoint, aperture.Center, aperture.HalfExtents))
+            if (aperture.ConnectsBands(prevBand, nextBand) && floor.ContainsPoint(crossingPoint))
             {
                 return true;
             }
@@ -309,7 +336,8 @@ public sealed class NetworkProjectile : NetworkBehaviour
         EntityId shooterId,
         in SpatialIdentity shooterSpatial,
         Vector2 aimDirection,
-        float maxRange)
+        float maxRange,
+        ElevationConfig elevationConfig = null)
     {
         if (registry == null || aimDirection.sqrMagnitude < 0.0001f)
         {
@@ -318,7 +346,12 @@ public sealed class NetworkProjectile : NetworkBehaviour
 
         Vector2 dir = aimDirection.normalized;
         float range = maxRange > 0.1f ? maxRange : 24f;
-        const float maxPerpDistance = 1.15f;
+        float maxPerpDistance = elevationConfig != null
+            ? Mathf.Max(0.85f, elevationConfig.ContextualAimCursorRadius)
+            : 1.15f;
+        float bodyHeight = elevationConfig != null
+            ? elevationConfig.EntityVerticalBodyHeightCotas
+            : ElevationCombatRules.DefaultEntityVerticalBodyHeight;
 
         bool foundSameCota = false;
         bool foundOtherCota = false;
@@ -381,11 +414,15 @@ public sealed class NetworkProjectile : NetworkBehaviour
             return 0f;
         }
 
+        // Aim at the vertical center of the target's body volume [LogicalHeight, LogicalHeight + bodyHeight]
+        // so upward and downward shots land safely inside the hit interval instead of clipping the feet.
+        float shooterOriginHeight = shooterSpatial.LogicalHeight + bodyHeight * 0.35f;
+        float targetCenterHeight = bestOtherTarget.LogicalHeight + bodyHeight * 0.5f;
         return ContextualHeightAimRules.ComputeSlope(
             shooterSpatial.Position,
-            shooterSpatial.LogicalHeight,
+            shooterOriginHeight,
             bestOtherTarget.Position,
-            bestOtherTarget.LogicalHeight);
+            targetCenterHeight);
     }
 
     private void CacheComponents()
@@ -463,7 +500,7 @@ public sealed class NetworkProjectile : NetworkBehaviour
         if (Object != null && Object.IsValid)
         {
             SpatialIdentity targetIdentity = _registry.ResolveSpatialIdentityOrDefault(targetId, collider.transform.position);
-            if (!ElevationCombatRules.DoesProjectileHeightIntersectTarget(ElevationFloorIndex, CurrentLogicalHeight, in targetIdentity))
+            if (!ElevationCombatRules.DoesProjectileHeightIntersectTarget(ElevationFloorIndex, CurrentLogicalHeight, in targetIdentity, _elevationConfig))
             {
                 return false;
             }
@@ -511,14 +548,36 @@ public sealed class NetworkProjectile : NetworkBehaviour
         SpatialIdentity shooterSpatial = sourceRegistry != null
             ? sourceRegistry.ResolveSpatialIdentityOrDefault(request.OwnerId, request.Origin)
             : SpatialIdentity.DefaultBase(request.Origin);
+        _elevationConfig = sourceRegistry != null &&
+            sourceRegistry.TryGetElevationProvider(request.OwnerId, out IElevationProvider shooterProvider) &&
+            shooterProvider is EntityElevationNetworkController shooterElev
+                ? shooterElev.Config
+                : null;
+        float bodyHeight = _elevationConfig != null
+            ? _elevationConfig.EntityVerticalBodyHeightCotas
+            : ElevationCombatRules.DefaultEntityVerticalBodyHeight;
         ElevationFloorIndex = shooterSpatial.FloorIndex;
-        OriginLogicalHeight = shooterSpatial.LogicalHeight;
+        OriginLogicalHeight = shooterSpatial.LogicalHeight + bodyHeight * 0.35f;
         VerticalSlopePerUnit = ResolveContextualVerticalSlope(
             sourceRegistry,
             request.OwnerId,
             in shooterSpatial,
             request.Direction,
-            request.IsUnbounded ? 24f : request.MaximumRange);
+            request.IsUnbounded ? 24f : request.MaximumRange,
+            _elevationConfig);
+
+        // Doc 24 §9.1: Weapon projectile launch emits ConventionalCombat gameplay noise (intensity 60).
+        if (sourceRegistry != null && Runner != null)
+        {
+            float shotNoise = NoisePerceptionRules.ResolveDefaultIntensity(NoiseEventKind.ConventionalCombat, _elevationConfig);
+            sourceRegistry.NoiseRegistry.EmitNoise(new NoiseEvent(
+                ElevationFloorIndex,
+                shooterSpatial.EffectiveBand,
+                request.Origin,
+                shotNoise,
+                NoiseEventKind.ConventionalCombat,
+                Runner.Tick));
+        }
         WeaponSourceSlotValue = (int)request.WeaponTag.SourceSlot;
         WeaponAttackSequence = request.WeaponTag.AttackSequence;
         WeaponCatalogIndexPlusOne = request.WeaponTag.WeaponCatalogIndexPlusOne;
@@ -620,17 +679,20 @@ public sealed class NetworkProjectile : NetworkBehaviour
             float startTraveled = Vector2.Distance(SpawnPosition, currentPosition);
             float prevHeight = ElevationCombatRules.EvaluateProjectileHeight(OriginLogicalHeight, VerticalSlopePerUnit, startTraveled);
             float nextHeight = ElevationCombatRules.EvaluateProjectileHeight(OriginLogicalHeight, VerticalSlopePerUnit, startTraveled + travelDistance);
-            Vector2 midPoint = currentPosition + Direction * (travelDistance * 0.5f);
+            Vector2 sweepEndPos = currentPosition + Direction * travelDistance;
             ElevationBand prevBand = ElevationMath.ToEffectiveBand(prevHeight);
             ElevationBand nextBand = ElevationMath.ToEffectiveBand(nextHeight);
-            bool hasAperture = HasOpenApertureForCrossing(ElevationFloorIndex, SpawnPosition, midPoint, prevBand, nextBand);
+            bool hasAperture = HasOpenApertureForCrossing(
+                ElevationFloorIndex, currentPosition, sweepEndPos, prevHeight, nextHeight, prevBand, nextBand);
             if (ElevationCombatRules.DoesSolidFloorInterceptTrajectory(prevHeight, nextHeight, hasAperture))
             {
+                Vector2 crossingPoint = ComputeBandCrossingPoint(
+                    currentPosition, sweepEndPos, prevHeight, nextHeight, prevBand, nextBand);
                 ImpactConsumed = true;
                 ImpactWasGeometryOnly = true;
-                _rigidbody.position = midPoint;
-                transform.position = midPoint;
-                ImpactSurfacePoint = midPoint;
+                _rigidbody.position = crossingPoint;
+                transform.position = crossingPoint;
+                ImpactSurfacePoint = crossingPoint;
                 Runner.Despawn(Object);
                 return;
             }

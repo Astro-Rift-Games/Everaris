@@ -73,14 +73,25 @@ public static class SmokeZoneRegistry
     /// Checks whether the line between start and end intersects any active smoke zone.
     /// If both points are within the same smoke zone, vision is preserved only if the distance
     /// between them is within <paramref name="closeVisionDistance"/> (default 1.2m).
+    /// When <paramref name="filterByElevation"/> is true, only smoke zones on the caller's
+    /// (<paramref name="floorIndex"/>, <paramref name="band"/>) occlude the line (Doc 24 §8, TASK-357).
     /// </summary>
-    public static bool IsLineOccluded(Vector2 start, Vector2 end, float closeVisionDistance = 1.2f, NetworkRunner runner = null)
+    public static bool IsLineOccluded(
+        Vector2 start,
+        Vector2 end,
+        float closeVisionDistance = 1.2f,
+        NetworkRunner runner = null,
+        byte floorIndex = 0,
+        ElevationBand band = ElevationBand.Base,
+        bool filterByElevation = false)
     {
         var zones = ResolveZonesForQuery(runner);
         for (int i = 0; i < zones.Count; i++)
         {
             ISmokeZone zone = zones[i];
-            if (zone != null && zone.IsActive && zone.BlocksLine(start, end, closeVisionDistance))
+            if (zone == null || !zone.IsActive) continue;
+            if (filterByElevation && (zone.FloorIndex != floorIndex || zone.EffectiveBand != band)) continue;
+            if (zone.BlocksLine(start, end, closeVisionDistance))
             {
                 return true;
             }
@@ -91,13 +102,20 @@ public static class SmokeZoneRegistry
     /// <summary>
     /// Checks whether the specified point is inside any active smoke zone.
     /// </summary>
-    public static bool IsPointInSmoke(Vector2 point, NetworkRunner runner = null)
+    public static bool IsPointInSmoke(
+        Vector2 point,
+        NetworkRunner runner = null,
+        byte floorIndex = 0,
+        ElevationBand band = ElevationBand.Base,
+        bool filterByElevation = false)
     {
         var zones = ResolveZonesForQuery(runner);
         for (int i = 0; i < zones.Count; i++)
         {
             ISmokeZone zone = zones[i];
-            if (zone != null && zone.IsActive && zone.ContainsPoint(point))
+            if (zone == null || !zone.IsActive) continue;
+            if (filterByElevation && (zone.FloorIndex != floorIndex || zone.EffectiveBand != band)) continue;
+            if (zone.ContainsPoint(point))
             {
                 return true;
             }
@@ -109,7 +127,15 @@ public static class SmokeZoneRegistry
     /// Evaluates ray occlusion against active smoke zones for vision fan calculations.
     /// Returns the distance to the smoke perimeter, or <paramref name="maxDistance"/> if clear.
     /// </summary>
-    public static float CastOcclusion(Vector2 origin, Vector2 direction, float maxDistance, float closeVisionDistance = 1.2f, NetworkRunner runner = null)
+    public static float CastOcclusion(
+        Vector2 origin,
+        Vector2 direction,
+        float maxDistance,
+        float closeVisionDistance = 1.2f,
+        NetworkRunner runner = null,
+        byte floorIndex = 0,
+        ElevationBand band = ElevationBand.Base,
+        bool filterByElevation = false)
     {
         if (maxDistance <= 0f) return 0f;
         float nearest = maxDistance;
@@ -119,6 +145,7 @@ public static class SmokeZoneRegistry
         {
             ISmokeZone zone = zones[i];
             if (zone == null || !zone.IsActive) continue;
+            if (filterByElevation && (zone.FloorIndex != floorIndex || zone.EffectiveBand != band)) continue;
 
             Vector2 center = zone.Position;
             float radius = zone.Radius;
