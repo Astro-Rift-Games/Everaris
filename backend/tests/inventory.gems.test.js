@@ -19,6 +19,8 @@ const { EQUIPMENT_SLOTS } = require('../src/config/equipmentSlots');
 const id = n => n.toString(16).padStart(24, '0');
 const FORT = 'GEM_FORTITUDE_FRAGMENT';
 const MANA = 'GEM_MANA_SHARD';
+// Offensive, so it fits a weapon (TASK-344 T5 compatibility); Fortitude is defensive and no longer installs into weapons.
+const SWIFT = 'GEM_SWIFTNESS_FRAGMENT';
 const FIRE = 'GEM_FIRE_SHARD';
 const PERFECT = 'GEM_SWIFTNESS_PERFECT';
 const gem = (slot, lootId = FORT, n = 1, origin = 'town', extra = {}) => ({ slot, lootId, amount: 1, instance: { instanceId: id(n), origin, ...extra } });
@@ -208,8 +210,8 @@ test('v4 gem instance public HTTP/service contract', async t => {
   });
 
   const installBody = () => ({ transactionId: 'install', weaponList: 'stash', weaponSlot: 9, instanceId: id(1),
-    gemList: 'loadout', gemSlot: 3, gemLootId: FORT, gemInstanceId: id(7), expectedRevision: 4 });
-  const setupInstall = (gems = [null, null], gemEntry = gem(3, FORT, 7, 'dungeon')) => {
+    gemList: 'loadout', gemSlot: 3, gemLootId: SWIFT, gemInstanceId: id(7), expectedRevision: 4 });
+  const setupInstall = (gems = [null, null], gemEntry = gem(3, SWIFT, 7, 'dungeon')) => {
     stored.inventory.stash = [weapon(9, 1, gems)]; stored.inventory.loadout = [gemEntry];
   };
   for (const [weaponList, gemList] of [['stash', 'loadout'], ['stash', 'stash'], ['loadout', 'stash'], ['loadout', 'loadout']]) {
@@ -238,12 +240,12 @@ test('v4 gem instance public HTTP/service contract', async t => {
     await rejectedHttp('/me/inventory/gems/install', installBody(), 'TRANSACTION_ID_REUSED');
   });
   await t.test('installing two gems of the same lootId keeps two distinct installed instances', async () => {
-    setupInstall(); stored.inventory.loadout.push(gem(4, FORT, 9, 'town'), gem(5, FORT, 10, 'town'));
+    setupInstall(); stored.inventory.loadout.push(gem(4, SWIFT, 9, 'town'), gem(5, SWIFT, 10, 'town'));
     const first = await send('post', '/me/inventory/gems/install', installBody());
     const second = await send('post', '/me/inventory/gems/install', { ...installBody(), transactionId: 'install-2', gemSlot: 4, gemInstanceId: id(9), expectedRevision: first.body.revision });
     assert.equal(second.status, 200, JSON.stringify(second.body));
-    assert.deepEqual(second.body.stash[0].instance.modifiers.gems, [socket(FORT, 7, 'dungeon'), socket(FORT, 9, 'town')]);
-    assert.deepEqual(second.body.loadout, [gem(5, FORT, 10, 'town')]);
+    assert.deepEqual(second.body.stash[0].instance.modifiers.gems, [socket(SWIFT, 7, 'dungeon'), socket(SWIFT, 9, 'town')]);
+    assert.deepEqual(second.body.loadout, [gem(5, SWIFT, 10, 'town')]);
     await rejectedHttp('/me/inventory/gems/install', { ...installBody(), transactionId: 'install-3', gemSlot: 5, gemInstanceId: id(10), expectedRevision: second.body.revision }, 'GEM_NO_EMPTY_SOCKET');
   });
   await t.test('TASK-344 S5: a schema 5 character still installs a gem in a weapon (up to four sockets), in one write', async () => {
@@ -251,7 +253,7 @@ test('v4 gem instance public HTTP/service contract', async t => {
     setupInstall([null, null, null, null]);
     const response = await send('post', '/me/inventory/gems/install', installBody());
     assert.equal(response.status, 200, JSON.stringify(response.body));
-    assert.deepEqual(response.body.stash, [weapon(9, 1, [socket(FORT, 7, 'dungeon'), null, null, null])]);
+    assert.deepEqual(response.body.stash, [weapon(9, 1, [socket(SWIFT, 7, 'dungeon'), null, null, null])]);
     assert.deepEqual(response.body.loadout, []); assert.equal(response.body.revision, 5); assert.equal(writes, 1);
     assert.equal(stored.inventory.inventorySchemaVersion, 5);
   });

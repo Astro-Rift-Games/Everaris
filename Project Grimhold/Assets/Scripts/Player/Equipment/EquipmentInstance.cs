@@ -49,6 +49,27 @@ public sealed class EquipmentInstance : IEquatable<EquipmentInstance>
     }
 
     /// <summary>
+    /// Installs a socketable gem permanently in the lowest empty socket, wherever the piece stores its sockets (weapon
+    /// modifiers, or <see cref="GemSockets"/> for a shield or armor piece). Gem-to-piece compatibility is not decided here
+    /// (<see cref="GemSocketCompatibilityRules"/>). A rejection leaves the instance unchanged and returns it as
+    /// <paramref name="installed"/>.
+    /// </summary>
+    public bool TryInstallGem(LootDefinition gem, GemInstance gemInstance, out EquipmentInstance installed, out WeaponGemInstallFailure failure)
+    {
+        installed = this;
+        if (Modifiers.HasValue)
+        {
+            if (!Modifiers.Value.TryInstallGem(gem, gemInstance, out WeaponInstanceModifiers modifiers, out failure)) return false;
+            installed = new EquipmentInstance(InstanceId, modifiers, ArmorUpgradeLevel);
+            return true;
+        }
+
+        if (!GemSockets.TryInstall(gem, gemInstance, out GemSocketSet sockets, out failure)) return false;
+        installed = new EquipmentInstance(InstanceId, null, ArmorUpgradeLevel, sockets);
+        return true;
+    }
+
+    /// <summary>
     /// The Raid carries at most <see cref="WeaponInstanceModifiers.MaxGemSocketCount"/> weapon sockets and no sockets on any
     /// other piece until TASK-344 T6. Admission rejects with this explicit error instead of silently truncating.
     /// </summary>

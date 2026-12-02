@@ -16,11 +16,11 @@ const Inventory = require('../../src/services/InventoryService');
 const { EQUIPMENT_SLOTS } = require('../../src/config/equipmentSlots');
 
 const id = n => n.toString(16).padStart(24, '0');
-const FORT = 'GEM_FORTITUDE_FRAGMENT';
+const SWIFT = 'GEM_SWIFTNESS_FRAGMENT';
 const emptyEquipment = () => Object.fromEntries(EQUIPMENT_SLOTS.map(slot => [slot, null]));
 const sword = (slot, n, gems) => ({ slot, amount: 1, lootId: 'arming_sword', instance: { instanceId: id(n), modifiers: { gemSocketCount: gems.length, gems } } });
 const armor = (slot, n, level) => ({ slot, amount: 1, lootId: 'placeholder_armor', instance: { instanceId: id(n), modifiers: { upgradeLevel: level } } });
-const looseGem = (slot, n) => ({ slot, amount: 1, lootId: FORT, instance: { instanceId: id(n), origin: 'dungeon' } });
+const looseGem = (slot, n) => ({ slot, amount: 1, lootId: SWIFT, instance: { instanceId: id(n), origin: 'dungeon' } });
 const character = (accountId, name, inventory) => ({ _id: new mongoose.Types.ObjectId(), accountId, name, revision: 7, level: 1, experience: 0,
   inventory: { currency: 123, weeklyStock: {}, appliedExtractionReceipts: [], stash: [], loadout: [], preparedEquipment: emptyEquipment(), pendingReservation: null,
     buyback: { sessionEpoch: 'town', entries: [] }, ...inventory } });
@@ -42,7 +42,7 @@ test('v4 -> v5 socket migration CLI: dry-run, version bump only, load without er
   const characters = mongoose.connection.db.collection('characters');
   const accountId = new mongoose.Types.ObjectId();
   const v4 = character(accountId, 'Valid', { inventorySchemaVersion: 4,
-    stash: [sword(1, 1, [{ instanceId: id(2), lootId: FORT, origin: 'town' }, null]), armor(2, 3, 2), looseGem(5, 4)],
+    stash: [sword(1, 1, [{ instanceId: id(2), lootId: SWIFT, origin: 'town' }, null]), armor(2, 3, 2), looseGem(5, 4)],
     preparedEquipment: { ...emptyEquipment(), armor: { lootId: 'placeholder_armor', instance: armor(0, 5, 1).instance } } });
   const v3 = character(new mongoose.Types.ObjectId(), 'Old', { inventorySchemaVersion: 3, stash: [sword(0, 6, [null, null])] });
   const v5 = character(new mongoose.Types.ObjectId(), 'Done', { inventorySchemaVersion: 5, stash: [sword(0, 7, [null, null, null, null])] });
@@ -79,7 +79,7 @@ test('v4 -> v5 socket migration CLI: dry-run, version bump only, load without er
   const old = await request(app).get('/character/me/inventory').set('Authorization', `Bearer ${token}`).set('X-Grimhold-Inventory-Protocol', '4');
   assert.equal(old.status, 426);
   const installed = await Inventory.installGem(accountId, { transactionId: 'after-v5', weaponList: 'stash', weaponSlot: 1, instanceId: id(1),
-    gemList: 'stash', gemSlot: 5, gemLootId: FORT, gemInstanceId: id(4), expectedRevision: 8 });
+    gemList: 'stash', gemSlot: 5, gemLootId: SWIFT, gemInstanceId: id(4), expectedRevision: 8 });
   assert.deepEqual(installed.stash.find(item => item.lootId === 'arming_sword').instance.modifiers.gems.map(entry => entry && entry.instanceId), [id(2), id(4)]);
   for (const key of gates) process.env[key] = 'false';
 

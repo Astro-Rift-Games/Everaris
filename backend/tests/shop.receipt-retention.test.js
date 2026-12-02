@@ -256,7 +256,7 @@ describe('shop receipt retention (FIX-31)', () => {
     test('replaying tx-old after 64 later transactions is rejected without any change', async () => {
       const instance = createInstance('arming_sword', { gemSocketCount: 2, gems: [null, null] });
       await Character.deleteMany({});
-      const gem = createGem('GEM_FORTITUDE_FRAGMENT', 'town');
+      const gem = createGem('GEM_SWIFTNESS_FRAGMENT', 'town');
       await Character.create({ accountId, name: 'RetentionGem', revision: 0, inventory: { inventorySchemaVersion: 4, currency: 100000,
         loadout: [{ slot: 9, lootId: 'arming_sword', amount: 1, instance }, { slot: 3, amount: 1, ...gem }] } });
       const install = async (id, expectedRevision) => InventoryService.installGem(accountId, {

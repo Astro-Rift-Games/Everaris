@@ -17,7 +17,8 @@ namespace Tests.EditMode.Presentation
         private const string WeaponId = "0123456789abcdef01234567";
         private const string GemA = "1123456789abcdef01234567";
         private const string GemB = "2123456789abcdef01234567";
-        private const string Perfect = "GEM_FORTITUDE_PERFECT";
+        // TASK-344 T5 (deliberate): a Fortitude gem is Defensive and no longer fits a weapon (Doc 25 section 6); Swiftness is Offensive.
+        private const string Perfect = "GEM_SWIFTNESS_PERFECT";
         private static readonly ProfileId Profile = new("49494949494949494949494949494949");
 
         private LootDefinitionCatalog _catalog;

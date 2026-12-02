@@ -44,8 +44,10 @@ router.get('/me/inventory', inventoryProtocol, async (req, res, next) => {
   }
 });
 
-// POST /character/me/inventory/gems/install (v4 only; the gem keeps its instanceId and Origin in the socket)
+// POST /character/me/inventory/gems/install (v4 and later; the gem keeps its instanceId and Origin in the socket)
 // Body: { transactionId, weaponList, weaponSlot, instanceId, gemList, gemSlot, gemLootId, gemInstanceId, expectedRevision }
+// weaponList/weaponSlot keep their names for compatibility and address the TARGET equipment piece (TASK-344): any of
+// Weapon, Shield, Helmet, Armor, Gloves, Boots; a non-weapon target needs schema 5. Incompatible gem type: 409 GEM_INCOMPATIBLE.
 router.post('/me/inventory/gems/install', inventoryProtocol, async (req, res, next) => {
   try { res.json(await InventoryService.installGem(req.accountId, req.body)); }
   catch (err) { next(err); }

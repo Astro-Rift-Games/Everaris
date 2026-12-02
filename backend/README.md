@@ -702,7 +702,7 @@ socket      weapon.instance.modifiers.gems: [ null | { instanceId, lootId, origi
 Falta/otro header: `426 CLIENT_UPGRADE_REQUIRED` (el mensaje nombra el protocolo del gate más alto activo); documento no admitido:
 `409 INVENTORY_MIGRATION_REQUIRED`. Un v3 sin migrar sigue legible (gemas legadas como strings) mientras el gate de gemas esté apagado.
 
-### Incrustar gema (v4)
+### Incrustar gema (v4 y v5; cualquier pieza desde TASK-344)
 
 `POST /character/me/inventory/gems/install` (mismo gate y receipts que v3):
 
@@ -710,6 +710,16 @@ Falta/otro header: `426 CLIENT_UPGRADE_REQUIRED` (el mensaje nombra el protocolo
 {"transactionId":"install-1","weaponList":"stash","weaponSlot":9,"instanceId":"<weapon id>","gemList":"loadout","gemSlot":3,
  "gemLootId":"GEM_FORTITUDE_FRAGMENT","gemInstanceId":"<gem id>","expectedRevision":4}
 ```
+
+**Pieza objetivo (TASK-344, Doc 25 sección 6).** El cuerpo no cambia: `weaponList`/`weaponSlot` conservan su nombre por
+compatibilidad y ahora significan «lista/slot del **objetivo**», que puede ser cualquier pieza de equipo (Weapon, Shield, Helmet,
+Armor, Gloves, Boots) en `stash` o `loadout`; una pieza equipada (preparada) sigue sin ser direccionable (primero desequipar). Un arma
+se engarza igual en schema 4 y 5; el resto de piezas exige **schema 5** (`409 INVENTORY_MIGRATION_REQUIRED` en schema 4). Antes de
+cualquier escritura se comprueba la compatibilidad por tipo de efecto (`canSocket(tipo de la gema, tipo de pieza)` de
+`src/config/gemSockets.js`): ofensivas en arma, escudo y guantes; defensivas en escudo, pechera, guantes, casco y botas; utilidad en
+todas. Una pareja incompatible rechaza `409 GEM_INCOMPATIBLE` sin cambiar equipo, inventario, receipts ni revisión. Orden de
+comprobaciones: DTO, migración, receipt, revisión, reserva, objetivo (`INSTANCE_MISMATCH`), schema del objetivo, gema no engarzable,
+gema disponible, compatibilidad, `GEM_NO_SOCKETS`, `GEM_NO_EMPTY_SOCKET`.
 
 La entrada de gema del slot debe coincidir con **`gemLootId` y `gemInstanceId`**; la gema ocupa el menor socket vacío **conservando
 su `instanceId`, `origin` y `secondaryEffect`** y su entrada se elimina (una sola escritura con receipt y `revision + 1`). El `intent`
@@ -719,12 +729,13 @@ rechaza `TRANSACTION_ID_REUSED`; repetir la intención devuelve el snapshot guar
 | HTTP | Código | Condición |
 | --- | --- | --- |
 | 400 | `VALIDATION_FAILED` | DTO inválido, incluido `gemInstanceId` ausente o no hexadecimal de 24 |
-| 409 | `INSTANCE_MISMATCH` | El slot no contiene esa instancia de Weapon |
+| 409 | `INSTANCE_MISMATCH` | El slot no contiene esa instancia de una pieza de equipo (Weapon, Shield, Helmet, Armor, Gloves o Boots) |
 | 409 | `GEM_NOT_SOCKETABLE` | **Nuevo.** `gemLootId` es una gema elemental o uno de los materiales (`RES_ATTUNEMENT_GEM`, `RES_RUNE_FRAGMENT`): ninguna ruta los engarza |
 | 409 | `GEM_NOT_AVAILABLE` | Sin entrada de gema con ese slot, `gemLootId` e `gemInstanceId`, o lootId fuera del catálogo |
-| 409 | `GEM_NO_SOCKETS` / `GEM_NO_EMPTY_SOCKET` | Arma sin sockets / todos ocupados |
+| 409 | `GEM_INCOMPATIBLE` | **Nuevo (TASK-344).** El tipo de efecto de la gema no es compatible con el tipo de pieza (Doc 25 sección 6); no cambia nada |
+| 409 | `GEM_NO_SOCKETS` / `GEM_NO_EMPTY_SOCKET` | Pieza sin sockets / todos ocupados |
 | 409 | `REVISION_CONFLICT`, `RESERVATION_PENDING`, `TRANSACTION_ID_REUSED` | Como v3 |
-| 409 | `INVENTORY_MIGRATION_REQUIRED` | El documento no es v4 ni v5 (el engarce de arma funciona igual en v5) |
+| 409 | `INVENTORY_MIGRATION_REQUIRED` | El documento no es v4 ni v5, o el objetivo no es un arma y el documento es v4 (el engarce de arma funciona igual en v5) |
 
 Los rechazos no consumen la gema ni cambian listas, receipts ni revisión. Las mejoras NPC (`/inventory/upgrades`) y el resto de rutas
 de instancias funcionan igual en v3 y v4.

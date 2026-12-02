@@ -36,7 +36,7 @@ test('v3 -> v4 gem migration CLI: dry-run, conversion, load without errors, resu
   const loadout = Array.from({ length: 30 }, (_, slot) => slot === 0 ? { slot, lootId: 'RES_ATTUNEMENT_GEM', amount: 3 } : { slot, lootId: 'bone', amount: 1 });
   const legacy = { _id: new mongoose.Types.ObjectId(), accountId, name: 'Legacy', revision: 7, level: 1, experience: 0,
     inventory: { inventorySchemaVersion: 3, currency: 123, weeklyStock: {}, appliedExtractionReceipts: [],
-      stash: [{ slot: 5, lootId: 'RES_RUBY_GEM', amount: 3 }, sword(1, 1, ['RES_RUBY_GEM', 'RES_ATTUNEMENT_GEM'])], loadout,
+      stash: [{ slot: 5, lootId: 'RES_RUBY_GEM', amount: 3 }, { slot: 6, lootId: 'RES_SAPPHIRE_GEM', amount: 1 }, sword(1, 1, ['RES_RUBY_GEM', 'RES_ATTUNEMENT_GEM'])], loadout,
       preparedEquipment: { ...emptyEquipment(), weaponSlot1: { lootId: 'arming_sword', instance: sword(0, 2, ['RES_SAPPHIRE_GEM', null]).instance } },
       pendingReservation: null,
       buyback: { sessionEpoch: 'town', entries: [{ entryId: 'sold', lootId: 'arming_sword', amount: 1, unitPrice: 300, instance: sword(0, 9, ['RES_RUBY_GEM', 'RES_ATTUNEMENT_GEM']).instance }] } } };
@@ -76,17 +76,37 @@ test('v3 -> v4 gem migration CLI: dry-run, conversion, load without errors, resu
     { lootId: 'RES_ATTUNEMENT_GEM', amount: 1 }]);
   assert.deepEqual(await results.findOne({ _id: plain._id }), plain, 'results without legacy gems are untouched');
 
-  // Loads without errors: the model validates, the HTTP read answers under the v4 gate, and the migrated weapon takes a migrated gem.
+  // Loads without errors: the model validates and the HTTP read answers under the v4 gate; the migrated weapon then takes the
+  // migrated Sapphire (utility) and rejects the migrated Ruby (defensive).
   const hydrated = await Character.findOne({ _id: legacy._id }); assert.equal(hydrated.validateSync(), undefined);
   process.env.INVENTORY_GEM_PROTOCOL_GATE = 'true';
   const token = jwt.sign({ sub: accountId.toString() }, env.jwtSecret);
   const read = await request(app).get('/character/me/inventory').set('Authorization', `Bearer ${token}`).set('X-Grimhold-Inventory-Protocol', '4');
   assert.equal(read.status, 200, JSON.stringify(read.body)); assert.equal(read.body.inventorySchemaVersion, 4); assert.equal(read.body.revision, 8);
   const gem = after.inventory.stash.find(item => item.slot === 5);
-  const installed = await Inventory.installGem(accountId, { transactionId: 'after-migration', weaponList: 'stash', weaponSlot: 1, instanceId: id(1),
-    gemList: 'stash', gemSlot: 5, gemLootId: gem.lootId, gemInstanceId: gem.instance.instanceId, expectedRevision: 8 });
+  // TASK-344 T5 compatibility (Doc 25 secciones 6 and 8): the migrated Ruby is a Fortaleza (defensive) gem by design, and a
+  // defensive gem no longer installs into a weapon. The rejection changes neither the revision nor the gem entry; the Ruby
+  // that was already installed in the weapon before the migration stays untouched (stored documents are not re-checked).
+  const beforeInstall = await characters.findOne({ _id: legacy._id });
+  await assert.rejects(() => Inventory.installGem(accountId, { transactionId: 'after-migration', weaponList: 'stash', weaponSlot: 1, instanceId: id(1),
+    gemList: 'stash', gemSlot: 5, gemLootId: gem.lootId, gemInstanceId: gem.instance.instanceId, expectedRevision: 8 }),
+  { statusCode: 409, errorCode: 'GEM_INCOMPATIBLE' });
+  const afterInstall = await characters.findOne({ _id: legacy._id });
+  assert.deepEqual(afterInstall, beforeInstall, 'the rejected install changes nothing'); assert.equal(afterInstall.revision, 8);
+  const keptGem = afterInstall.inventory.stash.find(item => item.slot === 5);
+  assert.equal(keptGem.lootId, gem.lootId); assert.equal(keptGem.instance.instanceId, gem.instance.instanceId);
+
+  // The loose legacy Sapphire (added to the fixture at stash slot 6) migrates to GEM_MANA_FRAGMENT, a utility gem that fits a weapon:
+  // it fills the lowest empty socket, keeps the instanceId the migration gave it, and the revision bumps once.
+  const mana = after.inventory.stash.find(item => item.slot === 6);
+  assert.equal(mana.lootId, 'GEM_MANA_FRAGMENT'); assert.equal(mana.instance.origin, 'town');
+  const installed = await Inventory.installGem(accountId, { transactionId: 'after-migration-mana', weaponList: 'stash', weaponSlot: 1, instanceId: id(1),
+    gemList: 'stash', gemSlot: 6, gemLootId: mana.lootId, gemInstanceId: mana.instance.instanceId, expectedRevision: 8 });
+  assert.equal(installed.revision, 9);
   assert.deepEqual(installed.stash.find(item => item.lootId === 'arming_sword').instance.modifiers.gems.map(entry => entry && entry.instanceId),
-    [stashSword.instance.modifiers.gems[0].instanceId, gem.instance.instanceId]);
+    [stashSword.instance.modifiers.gems[0].instanceId, mana.instance.instanceId]);
+  assert.ok(!installed.stash.some(item => item.slot === 6), 'the installed gem leaves its stash slot');
+  assert.equal((await characters.findOne({ _id: legacy._id })).revision, 9);
   process.env.INVENTORY_GEM_PROTOCOL_GATE = 'false';
 
   const settled = await characters.findOne({ _id: legacy._id }); const settledResult = await results.findOne({ _id: stored._id });

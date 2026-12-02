@@ -324,7 +324,8 @@ unrepaired; v5 and any other version are skipped. Re-running changes nothing.
 ## 5. Town gem incrustation
 
 Player-facing name: **"Incrustar gema"**; context action **"Incrustar"**. Code uses *InstallGem*.
-Schema v4 or v5: a v3 document gets `409 INVENTORY_MIGRATION_REQUIRED`.
+Schema v4 or v5: a v3 document gets `409 INVENTORY_MIGRATION_REQUIRED`. From TASK-344 the target can be **any equipment
+piece** (Weapon, Shield, Helmet, Armor, Gloves, Boots; Doc 25 section 6); a non-weapon target needs schema 5, a weapon works at 4 and 5.
 
 `POST /character/me/inventory/gems/install`
 
@@ -334,13 +335,19 @@ Schema v4 or v5: a v3 document gets `409 INVENTORY_MIGRATION_REQUIRED`.
 
 One revision-guarded `findOneAndUpdate` (the `writeSlotLists` pattern):
 
-1. The weapon entry at `weaponList/weaponSlot` (`stash` or `loadout`) matches `instanceId` and is a
-   Weapon. Equipped weapons are not addressable (unequip first).
+1. The target entry at `weaponList/weaponSlot` (`stash` or `loadout`) matches `instanceId` and is an
+   equipment piece of any kind (`pieceKindOfCategory` of `gemSockets.js`). The field names stay for compatibility and
+   mean "target list/slot". Equipped (prepared) pieces are not addressable (unequip first; installing into an equipped
+   piece is a follow-up). A non-weapon piece at inventory schema 4 gets `409 INVENTORY_MIGRATION_REQUIRED`.
 2. The gem entry at `gemList/gemSlot` matches **both `gemLootId` and `gemInstanceId`**, and
    `gemLootId` is a socketable gem of the backend catalog (§2.1).
-3. The weapon has at least one empty socket; the gem fills the lowest empty one, permanently,
-   **keeping its `instanceId`, `origin` and `secondaryEffect`**.
-4. The gem entry is removed (it is a single unit) and the weapon instance is rewritten in the same
+3. The gem type satisfies `canSocket(type, pieceKind)` (offensive: weapon, shield, gloves; defensive: shield, chest,
+   gloves, helmet, boots; utility: every piece), otherwise `409 GEM_INCOMPATIBLE`. This check runs after the gem
+   checks and before the socket checks, and a rejection changes nothing (no write, revision or receipt).
+4. The piece has at least one empty socket; the gem fills the lowest empty one, permanently,
+   **keeping its `instanceId`, `origin` and `secondaryEffect`**. The canonical shape of each piece stays valid
+   under the schema 5 validators (section 4.8).
+5. The gem entry is removed (it is a single unit) and the target instance is rewritten in the same
    update, with one receipt and `revision + 1`. Any rejection mutates nothing (the gem is not
    consumed; lists, receipts and revision stay unchanged).
 
@@ -351,10 +358,11 @@ stored snapshot with `alreadySecured: true`.
 | Rejection | Code |
 | --- | --- |
 | Malformed body, including `gemInstanceId` missing or not 24 hex | `400 VALIDATION_FAILED` |
-| Not a weapon / instance mismatch | `409 INSTANCE_MISMATCH` |
+| Not an equipment piece / instance mismatch | `409 INSTANCE_MISMATCH` |
 | Elemental gem or material (`RES_ATTUNEMENT_GEM`, `RES_RUNE_FRAGMENT`): no path installs it | `409 GEM_NOT_SOCKETABLE` |
 | No gem entry with that slot, `gemLootId` and `gemInstanceId`, or lootId outside the catalog | `409 GEM_NOT_AVAILABLE` |
-| Weapon without sockets | `409 GEM_NO_SOCKETS` |
+| Gem type not compatible with the piece kind (Doc 25 section 6) | `409 GEM_INCOMPATIBLE` |
+| Piece without sockets | `409 GEM_NO_SOCKETS` |
 | All sockets occupied | `409 GEM_NO_EMPTY_SOCKET` |
 | Revision changed | `409 REVISION_CONFLICT` |
 

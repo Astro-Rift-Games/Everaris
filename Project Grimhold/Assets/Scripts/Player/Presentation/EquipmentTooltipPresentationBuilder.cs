@@ -96,11 +96,43 @@ public static class EquipmentTooltipPresentationBuilder
         CharacterAttributeState? attributes,
         LootDefinitionCatalog catalog)
     {
-        if (definition == null || definition.Category != LootCategory.Weapon || instance == null)
-            return Build(definition);
+        if (definition == null || instance == null) return Build(definition);
+        if (definition.Category != LootCategory.Weapon) return BuildPieceWithSockets(definition, instance, catalog);
         if (!instance.Modifiers.HasValue || !attributes.HasValue)
             return Invalid(ResolveTitle(definition));
         return Build(definition, instance.Modifiers.Value, attributes.Value, catalog);
+    }
+
+    /// <summary>
+    /// A shield or armor piece shows its definition statistics and, once it has sockets (TASK-344), the same socket line as a
+    /// weapon. A piece without sockets keeps the definition-only presentation.
+    /// </summary>
+    private static EquipmentTooltipPresentation BuildPieceWithSockets(
+        LootDefinition definition,
+        EquipmentInstance instance,
+        LootDefinitionCatalog catalog)
+    {
+        EquipmentTooltipPresentation statistics = Build(definition);
+        int socketCount = instance.GemSocketCount;
+        if (statistics.Status != EquipmentTooltipPresentationStatus.FunctionalStatistics || socketCount <= 0)
+        {
+            return statistics;
+        }
+
+        var sockets = new WeaponGemSocket[socketCount];
+        for (int index = 0; index < socketCount; index++)
+        {
+            instance.TryGetGemSocket(index, out sockets[index]);
+            if (sockets[index].IsOccupied && !WeaponGemLootLookup.TryGetGemLoot(sockets[index].GemLootId, catalog, out _))
+            {
+                return Invalid(statistics.Title);
+            }
+        }
+
+        return new EquipmentTooltipPresentation(
+            statistics.Status,
+            statistics.Title,
+            statistics.Body + Environment.NewLine + FormatGemSockets(sockets, catalog));
     }
 
     private static EquipmentTooltipPresentation BuildWeapon(string title, WeaponDefinition weapon)
@@ -236,30 +268,41 @@ public static class EquipmentTooltipPresentationBuilder
     /// <summary>Lists each socket in order: the installed gem's name, or "vacía" when empty.</summary>
     private static string FormatGemSockets(in WeaponInstanceModifiers instance, LootDefinitionCatalog catalog)
     {
-        int socketCount = instance.GemSocketCount;
+        var sockets = new WeaponGemSocket[instance.GemSocketCount];
+        for (int index = 0; index < sockets.Length; index++)
+        {
+            instance.TryGetGemSocket(index, out sockets[index]);
+        }
+
+        return FormatGemSockets(sockets, catalog);
+    }
+
+    private static string FormatGemSockets(WeaponGemSocket[] sockets, LootDefinitionCatalog catalog)
+    {
+        int socketCount = sockets.Length;
         if (socketCount == 0)
         {
             return "Ranuras: 0";
         }
 
-        var sockets = new StringBuilder(48);
+        var names = new StringBuilder(48);
         bool anyOccupied = false;
         for (int index = 0; index < socketCount; index++)
         {
             if (index > 0)
             {
-                sockets.Append(", ");
+                names.Append(", ");
             }
 
-            if (instance.TryGetGemSocket(index, out WeaponGemSocket socket) && socket.IsOccupied &&
-                WeaponGemLootLookup.TryGetGemLoot(socket.GemLootId, catalog, out LootDefinition gem))
+            if (sockets[index].IsOccupied &&
+                WeaponGemLootLookup.TryGetGemLoot(sockets[index].GemLootId, catalog, out LootDefinition gem))
             {
                 anyOccupied = true;
-                sockets.Append(ResolveTitle(gem));
+                names.Append(ResolveTitle(gem));
             }
             else
             {
-                sockets.Append("vacía");
+                names.Append("vacía");
             }
         }
 
@@ -268,7 +311,7 @@ public static class EquipmentTooltipPresentationBuilder
             return socketCount > 1 ? $"Ranuras: {socketCount} (vacías)" : "Ranuras: 1 (vacía)";
         }
 
-        return $"Ranuras: {socketCount} ({sockets})";
+        return $"Ranuras: {socketCount} ({names})";
     }
 
     private static bool TryGetExactGrade(float coefficient, out WeaponScalingGrade grade)
