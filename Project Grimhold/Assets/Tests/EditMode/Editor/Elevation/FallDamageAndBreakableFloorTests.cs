@@ -59,14 +59,19 @@ namespace Tests.EditMode.Elevation
         [Test]
         public void KnockbackWhileClimbing_Scales50PercentOnLadder_100PercentOnRope()
         {
-            // Power 2.0 -> 50% on ladder = 1.0 (< 1.5 threshold -> holds), 100% on rope = 2.0 (>= 1.5 -> detaches).
+            // Light sword PE=5 -> 50% on ladder = 2.5 (< 5.0 threshold -> holds), 100% on rope = 5.0 (>= 5.0 -> detaches).
             Assert.That(KnockbackFallRules.ShouldDetachFromClimb(
-                VerticalMovementState.Climbing, ElevationConnectionType.PortableLadder, 2.0f, _config, out float ladderPower), Is.False);
-            Assert.That(ladderPower, Is.EqualTo(1.0f).Within(0.001f));
+                VerticalMovementState.Climbing, ElevationConnectionType.PortableLadder, 5.0f, _config, out float ladderPower), Is.False);
+            Assert.That(ladderPower, Is.EqualTo(2.5f).Within(0.001f));
 
             Assert.That(KnockbackFallRules.ShouldDetachFromClimb(
-                VerticalMovementState.Climbing, ElevationConnectionType.Rope, 2.0f, _config, out float ropePower), Is.True);
-            Assert.That(ropePower, Is.EqualTo(2.0f).Within(0.001f));
+                VerticalMovementState.Climbing, ElevationConnectionType.Rope, 5.0f, _config, out float ropePower), Is.True);
+            Assert.That(ropePower, Is.EqualTo(5.0f).Within(0.001f));
+
+            // Heavy weapon PE=10 -> 50% on ladder = 5.0 (>= 5.0 -> detaches both).
+            Assert.That(KnockbackFallRules.ShouldDetachFromClimb(
+                VerticalMovementState.Climbing, ElevationConnectionType.PortableLadder, 10.0f, _config, out float heavyLadderPower), Is.True);
+            Assert.That(heavyLadderPower, Is.EqualTo(5.0f).Within(0.001f));
 
             // Edge fall requires a valid lower receptor.
             Assert.That(KnockbackFallRules.ShouldTriggerEdgeFall(true, ElevationBand.Upper, true, ElevationBand.Base), Is.True);

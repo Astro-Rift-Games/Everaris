@@ -32,6 +32,12 @@ public readonly struct DamageRequest
     /// </summary>
     public EntityId EnvironmentalHazardId { get; }
 
+    /// <summary>
+    /// True for unmitigated environmental TrueDamage such as fall damage (Doc 24 §8) that must never be
+    /// blocked or scaled by friendly-fire rules even when an ally caused the push.
+    /// </summary>
+    public bool BypassFriendlyFire { get; }
+
     public DamageRequest(
         EntityId attackerId,
         EntityId targetId,
@@ -44,7 +50,8 @@ public readonly struct DamageRequest
         bool isAllyDirectDamage = false,
         RaidParticipantId empowerSourceId = default,
         EntityId environmentalHazardId = default,
-        WeaponAttackTag weaponTag = default)
+        WeaponAttackTag weaponTag = default,
+        bool bypassFriendlyFire = false)
     {
         WeaponTag = weaponTag;
         AttackerId     = attackerId;
@@ -58,5 +65,6 @@ public readonly struct DamageRequest
         EmpowerSourceId = empowerSourceId;
         KnockbackForce = Mathf.Max(0f, knockbackForce);
         EnvironmentalHazardId = environmentalHazardId;
+        BypassFriendlyFire = bypassFriendlyFire;
     }
 }

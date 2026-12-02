@@ -121,17 +121,24 @@ public sealed class DamageResolver : NetworkBehaviour, IDamageResolver
                 isAlly = true;
             }
         }
-        if (FriendlyFireRules.IsBlocked(isAlly, ResolveFriendlyFireEnabled()))
+        bool bypassFriendlyFire = request.BypassFriendlyFire && request.DamageType == DamageType.TrueDamage;
+        if (!bypassFriendlyFire && FriendlyFireRules.IsBlocked(isAlly, ResolveFriendlyFireEnabled()))
         {
             return CompleteResolution(request, new DamageResult(request.TargetId, false, 0f, 0f,
                 false, DamageFailureReason.FriendlyFireBlocked));
         }
 
         // Always reconstruct: callers cannot opt into the protected ally path themselves.
-        var resolvedRequest = new DamageRequest(request.AttackerId, request.TargetId,
-            FriendlyFireRules.ScaleDamage(request.Amount, isAlly, _allyDamageMultiplier),
+        // Unmitigated fall TrueDamage is never scaled down by friendly-fire rules (Doc 24 §8).
+        float resolvedAmount = bypassFriendlyFire
+            ? request.Amount
+            : FriendlyFireRules.ScaleDamage(request.Amount, isAlly, _allyDamageMultiplier);
+        EntityId resolvedAttackerId = bypassFriendlyFire && isAlly ? default : request.AttackerId;
+        var resolvedRequest = new DamageRequest(resolvedAttackerId, request.TargetId,
+            resolvedAmount,
             request.DamageType, request.Direction, request.HitPoint, request.SimulationTick,
-            request.KnockbackForce, isAlly, request.EmpowerSourceId, request.EnvironmentalHazardId);
+            request.KnockbackForce, !bypassFriendlyFire && isAlly, request.EmpowerSourceId, request.EnvironmentalHazardId,
+            request.WeaponTag, request.BypassFriendlyFire);
 
         // 3. Verify target can receive damage
         if (!target.CanReceiveDamage)
@@ -162,9 +169,17 @@ public sealed class DamageResolver : NetworkBehaviour, IDamageResolver
             request.KnockbackForce > 0f &&
             target is IKnockbackReceiver knockbackReceiver)
         {
-            if (target is Component targetComp &&
-                targetComp.TryGetComponent(out EntityElevationNetworkController targetElevation) &&
-                targetElevation.TryHandleKnockbackWhileClimbingAuthoritative(request.KnockbackForce, request.AttackerId))
+            EntityElevationNetworkController targetElevation =
+                _registry.TryGetElevationProvider(request.TargetId, out IElevationProvider targetElevProvider)
+                    ? targetElevProvider as EntityElevationNetworkController
+                    : (target is Component targetComp ? targetComp.GetComponent<EntityElevationNetworkController>() : null);
+
+            float postResistanceKnockback = target is CharacterBase targetCharBase
+                ? targetCharBase.ComputeEffectiveKnockbackPower(request.KnockbackForce)
+                : request.KnockbackForce;
+
+            if (targetElevation != null &&
+                targetElevation.TryHandleKnockbackWhileClimbingAuthoritative(postResistanceKnockback, request.AttackerId))
             {
                 // Climbing detachment into Falling preserves attacker credit directly on EntityElevationNetworkController.
             }
@@ -173,6 +188,11 @@ public sealed class DamageResolver : NetworkBehaviour, IDamageResolver
                 KnockbackDecision decision = knockbackReceiver.ReceiveKnockback(new KnockbackRequest(
                     request.Direction, request.KnockbackForce, knockbackEligibleAtImpact));
                 RecordAcceptedKnockbackCause(request, target, decision);
+                if (targetElevation != null &&
+                    (decision == KnockbackDecision.Started || decision == KnockbackDecision.Replaced))
+                {
+                    targetElevation.RecordKnockbackAttackerAuthoritative(request.AttackerId, request.SimulationTick);
+                }
             }
         }
 

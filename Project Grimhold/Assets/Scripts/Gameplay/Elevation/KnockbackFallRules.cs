@@ -6,7 +6,10 @@ using UnityEngine;
 /// </summary>
 public static class KnockbackFallRules
 {
-    public const float DefaultClimbDetachThreshold = 1.5f;
+    // Calibrated against weapon KnockbackForce scale (Light swords = 5, LongSword/Zweihander = 10, GreatHammer = 15):
+    // 5 * 0.5 (Portable Ladder) = 2.5 < 5.0 (stays attached); 5 * 1.0 (Rope) = 5.0 >= 5.0 (detaches);
+    // 10 * 0.5 = 5.0 >= 5.0 (heavy weapons detach both).
+    public const float DefaultClimbDetachThreshold = 5.0f;
 
     /// <summary>
     /// Evaluates whether a knockback impulse applied while Climbing detaches the climber

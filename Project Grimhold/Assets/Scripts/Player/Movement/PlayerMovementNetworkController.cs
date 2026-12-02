@@ -40,6 +40,9 @@ public sealed class PlayerMovementNetworkController : NetworkBehaviour, IMovemen
     private PlayerImmobilizationNetworkEffect _immobilizationEffect;
     private PlayerStunNetworkEffect _stunEffect;
     private EntityElevationNetworkController _elevationController;
+    private EntityRegistry _entityRegistry;
+    private int _lastFootstepNoiseTick = int.MinValue;
+    private const int FootstepNoiseCooldownTicks = 25;
 
     [Networked] public int SprintRejectedSequence { get; private set; }
     [Networked] private NetworkBool SprintRejectionReported { get; set; }
@@ -280,6 +283,7 @@ public sealed class PlayerMovementNetworkController : NetworkBehaviour, IMovemen
             : Vector2.zero;
         displacement += forcedStep;
 
+        bool knockbackWasActiveThisTick = KnockbackActive;
         if (KnockbackActive)
         {
             if (!KnockbackRules.ShouldContinue(isAlive))
@@ -314,7 +318,15 @@ public sealed class PlayerMovementNetworkController : NetworkBehaviour, IMovemen
         if (_elevationController != null)
         {
             _elevationController.EvaluateStructuralStairs();
-            _elevationController.EvaluateOpenBreakableFloorFall();
+            if (HasStateAuthority && knockbackWasActiveThisTick &&
+                _elevationController.EvaluateKnockbackEdgeFallAuthoritative(true))
+            {
+                ClearKnockback();
+            }
+            else
+            {
+                _elevationController.EvaluateOpenBreakableFloorFall();
+            }
 
             if (HasStateAuthority && Runner.IsForward && appliedDisplacement.sqrMagnitude > ValidMovementSqrThreshold)
             {
@@ -344,6 +356,24 @@ public sealed class PlayerMovementNetworkController : NetworkBehaviour, IMovemen
         if (appliedDisplacement.sqrMagnitude > ValidMovementSqrThreshold)
         {
             IsMoving = true;
+
+            // Doc 24 §9.1 / CA-11: Emit throttled Walk (20) or Sprint (40) gameplay noise on State Authority.
+            if (HasStateAuthority && Runner != null && Runner.IsForward)
+            {
+                if (_entityRegistry == null) _entityRegistry = Runner.GetComponent<EntityRegistry>();
+                int tick = Runner.Tick;
+                if (_entityRegistry != null && tick - _lastFootstepNoiseTick >= FootstepNoiseCooldownTicks)
+                {
+                    _lastFootstepNoiseTick = tick;
+                    NoiseEventKind kind = IsSprinting ? NoiseEventKind.Sprint : NoiseEventKind.Walk;
+                    ElevationConfig elevCfg = _elevationController != null ? _elevationController.Config : null;
+                    byte floorIdx = _elevationController != null ? _elevationController.FloorIndex : (byte)0;
+                    ElevationBand band = _elevationController != null ? _elevationController.EffectiveBand : ElevationBand.Base;
+                    float intensity = NoisePerceptionRules.ResolveDefaultIntensity(kind, elevCfg);
+                    _entityRegistry.NoiseRegistry.EmitNoise(new NoiseEvent(
+                        floorIdx, band, transform.position, intensity, kind, tick));
+                }
+            }
         }
 
         bool aimStanceAccepted = hasInput && PlayerAimStanceRules.IsAccepted(

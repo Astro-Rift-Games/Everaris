@@ -256,6 +256,10 @@ public abstract class CharacterBase : NetworkBehaviour, ICharacter, IDamageable,
     /// <summary>Resolves knockback resistance (RE), independently of damage defenses.</summary>
     protected virtual float ResolveKnockbackResistance() => 0f;
 
+    /// <summary>Computes effective knockback power after this character's knockback resistance (RE).</summary>
+    internal float ComputeEffectiveKnockbackPower(float originalPower) =>
+        KnockbackRules.ComputeEffectivePower(originalPower, ResolveKnockbackResistance());
+
     /// <summary>
     /// Allows calculation of specific damage mitigations.
     /// Can be overridden by derived classes to incorporate armor, resistances, etc.

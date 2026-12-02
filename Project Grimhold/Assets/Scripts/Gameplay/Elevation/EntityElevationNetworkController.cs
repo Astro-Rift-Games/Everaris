@@ -47,20 +47,18 @@ public sealed class EntityElevationNetworkController : NetworkBehaviour, IElevat
 
     private CharacterBase _character;
     private Kinematic2DMovementMotor _motor;
+    private Rigidbody2D _rigidbody;
     private EntityRegistry _registry;
     private IDamageResolver _damageResolver;
     private EntityId _registeredId;
     private bool _isRegistered;
     private Vector2 _lastRecordedPosition;
+    private int _recentKnockbackAttackerIdValue;
+    private int _recentKnockbackTick;
+    private const int KnockbackEdgeCreditWindowTicks = 180; // ~3s window to attribute edge fall to pusher
 
     /// <summary>Raised on State Authority when a fall completes on the target cota (victim, distance, damage).</summary>
     public event Action<EntityId, float, float> FallLandedAuthoritative;
-
-    public static EntityElevationNetworkController LocalInputAuthority { get; private set; }
-    public static bool IsLocalPlayerFalling =>
-        LocalInputAuthority != null &&
-        LocalInputAuthority.HasNetworkState &&
-        LocalInputAuthority.VerticalState == VerticalMovementState.Falling;
 
     public ElevationConfig Config => _config;
     public bool TakesFallDamage => _takesFallDamage;
@@ -129,7 +127,7 @@ public sealed class EntityElevationNetworkController : NetworkBehaviour, IElevat
 
         if (_motor != null)
         {
-            _motor.ConfigureElevationContext(this, ElevationColliderRegistry.Active, _config);
+            _motor.ConfigureElevationContext(this, ElevationColliderRegistry.Active, _config, _registry);
         }
 
         if (_registry != null && Object != null && Object.IsValid)
@@ -139,20 +137,13 @@ public sealed class EntityElevationNetworkController : NetworkBehaviour, IElevat
             _isRegistered = true;
         }
 
-        if (HasInputAuthority)
-        {
-            LocalInputAuthority = this;
-        }
-
         _lastRecordedPosition = transform.position;
     }
 
     public override void Despawned(NetworkRunner runner, bool hasState)
     {
-        if (LocalInputAuthority == this)
-        {
-            LocalInputAuthority = null;
-        }
+        // Always release deployed ladder/rope occupancy if the climber disconnects or despawns (TASK-356).
+        ReleaseActiveConnectionOccupancy();
 
         if (_isRegistered && _registry != null)
         {
@@ -189,7 +180,16 @@ public sealed class EntityElevationNetworkController : NetworkBehaviour, IElevat
                 break;
 
             case VerticalMovementState.Climbing:
-                // Climb stepping is driven via StepClimbFromMovement() from the movement controller
+                if (HasStateAuthority && Runner.IsForward && _character != null &&
+                    (!_character.IsAlive || (_character is PlayerCharacter climbingPlayer && climbingPlayer.IsDowned)))
+                {
+                    ElevationBand dropBand = ElevationMath.ClampBand(ClimbLowerBandValue);
+                    if (!TryBeginFallAuthoritative(dropBand, ClimbLowerAnchor, default))
+                    {
+                        FinishClimb(dropBand, ClimbLowerAnchor);
+                    }
+                }
+                // Climb stepping is driven via TryStepClimbing() from the movement controller
                 // so Input Authority predicts and State Authority validates identically.
                 break;
         }
@@ -229,6 +229,88 @@ public sealed class EntityElevationNetworkController : NetworkBehaviour, IElevat
     }
 
     /// <summary>
+    /// Records the attacker that initiated an accepted knockback so a resulting edge fall
+    /// attributes PvP kill credit to the pusher (Doc 24 §3, §8, TASK-354).
+    /// </summary>
+    public void RecordKnockbackAttackerAuthoritative(EntityId attackerId, int simulationTick)
+    {
+        if (!HasStateAuthority) return;
+        _recentKnockbackAttackerIdValue = attackerId.Value;
+        _recentKnockbackTick = simulationTick;
+    }
+
+    /// <summary>
+    /// Evaluates whether an active knockback pushed this entity onto an open floor opening or validated
+    /// edge drop zone and initiates a Falling trajectory preserving pusher credit (Doc 24 §3, §8, TASK-354).
+    /// </summary>
+    public bool EvaluateKnockbackEdgeFallAuthoritative(bool isKnockbackActive)
+    {
+        if (!HasStateAuthority || !HasNetworkState || Runner == null || !Runner.IsForward ||
+            !isKnockbackActive || ReplicatedVerticalState != VerticalMovementState.Grounded)
+        {
+            return false;
+        }
+
+        Vector2 pos = transform.position;
+        byte floorIdx = ReplicatedFloorIndex;
+        ElevationBand band = EffectiveBand;
+        EntityId causalPusher = ResolveRecentKnockbackAttacker((int)Runner.Tick);
+
+        var floors = NetworkBreakableFloor.Active;
+        for (int i = 0; i < floors.Count; i++)
+        {
+            NetworkBreakableFloor bf = floors[i];
+            if (bf == null || !bf.IsOpenAperture || bf.FloorIndex != floorIdx || bf.UpperBand != band)
+            {
+                continue;
+            }
+
+            if (!bf.ContainsPoint(pos))
+            {
+                continue;
+            }
+
+            if (KnockbackFallRules.ShouldTriggerEdgeFall(true, band, true, bf.LowerBand))
+            {
+                return TryBeginFallAuthoritative(bf.LowerBand, bf.ResolveFallTargetPosition(pos), causalPusher);
+            }
+        }
+
+        // Also evaluate non-breakable open elevated drop edges (balconies, broken railings, Doc 24 §3, TASK-354).
+        var edges = ElevationDropEdgeZone.Active;
+        for (int i = 0; i < edges.Count; i++)
+        {
+            ElevationDropEdgeZone edge = edges[i];
+            if (edge == null || !edge.HasValidDropSpan || edge.FloorIndex != floorIdx || edge.SourceBand != band)
+            {
+                continue;
+            }
+
+            if (!edge.ContainsPoint(pos))
+            {
+                continue;
+            }
+
+            if (KnockbackFallRules.ShouldTriggerEdgeFall(true, band, true, edge.TargetBand))
+            {
+                return TryBeginFallAuthoritative(edge.TargetBand, edge.ResolveFallTargetPosition(pos), causalPusher);
+            }
+        }
+
+        return false;
+    }
+
+    private EntityId ResolveRecentKnockbackAttacker(int currentTick)
+    {
+        if (_recentKnockbackAttackerIdValue != 0 &&
+            currentTick - _recentKnockbackTick <= KnockbackEdgeCreditWindowTicks)
+        {
+            return new EntityId(_recentKnockbackAttackerIdValue);
+        }
+        return default;
+    }
+
+    /// <summary>
     /// Drops any Grounded character on UpperBand who steps onto an already-broken floor opening.
     /// </summary>
     public void EvaluateOpenBreakableFloorFall()
@@ -243,13 +325,14 @@ public sealed class EntityElevationNetworkController : NetworkBehaviour, IElevat
         Vector2 pos = transform.position;
         byte floorIdx = ReplicatedFloorIndex;
         ElevationBand band = EffectiveBand;
+        EntityId causalPusher = ResolveRecentKnockbackAttacker((int)Runner.Tick);
 
         for (int i = 0; i < floors.Count; i++)
         {
             NetworkBreakableFloor bf = floors[i];
             if (bf != null && bf.IsOpenAperture && bf.FloorIndex == floorIdx && bf.UpperBand == band && bf.ContainsPoint(pos))
             {
-                bf.TryTriggerOpenHoleFallAuthoritative(this);
+                TryBeginFallAuthoritative(bf.LowerBand, bf.ResolveFallTargetPosition(pos), causalPusher);
                 return;
             }
         }
@@ -290,9 +373,9 @@ public sealed class EntityElevationNetworkController : NetworkBehaviour, IElevat
         ReplicatedBandValue = (sbyte)ElevationMath.ToEffectiveBand(ReplicatedLogicalHeight);
         Vector2 interpPos = Vector2.Lerp(ClimbLowerAnchor, ClimbUpperAnchor, nextProgress);
         transform.position = new Vector3(interpPos.x, interpPos.y, transform.position.z);
-        if (TryGetComponent(out Rigidbody2D climbRb))
+        if (_rigidbody != null)
         {
-            climbRb.position = interpPos;
+            _rigidbody.position = interpPos;
         }
 
         if (completed)
@@ -351,9 +434,9 @@ public sealed class EntityElevationNetworkController : NetworkBehaviour, IElevat
         ReplicatedBandValue = (sbyte)(startingAtTop ? upperBand : lowerBand);
         Vector2 startPos = Vector2.Lerp(lowerAnchor, upperAnchor, ClimbProgress);
         transform.position = new Vector3(startPos.x, startPos.y, transform.position.z);
-        if (TryGetComponent(out Rigidbody2D startRb))
+        if (_rigidbody != null)
         {
-            startRb.position = startPos;
+            _rigidbody.position = startPos;
         }
         return true;
     }
@@ -383,10 +466,20 @@ public sealed class EntityElevationNetworkController : NetworkBehaviour, IElevat
         // Release any deployed connection occupancy if detaching from a climb.
         ReleaseActiveConnectionOccupancy();
 
-        // Forced interruption of active consumables/channels/attacks/abilities (Doc 24 §7, §11).
+        // Forced interruption of active consumables/channels/attacks/abilities (Doc 24 §7, §11, TASK-353).
         if (_character is PlayerCharacter player)
         {
             player.InterruptActionsOnIncapacitation();
+        }
+
+        if (TryGetComponent(out PlayerCombatNetworkController combatController))
+        {
+            combatController.InterruptActiveAttacksAuthoritative();
+        }
+
+        if (TryGetComponent(out PlayerAbilityRuntimeNetworkController abilityRuntime))
+        {
+            abilityRuntime.InterruptActiveExecutions(AbilityExecutionStopReason.Fall);
         }
 
         FallStartHeight = startHeight;
@@ -403,6 +496,34 @@ public sealed class EntityElevationNetworkController : NetworkBehaviour, IElevat
         ClimbDirection = 0;
         ClimbProgress = 0f;
         return true;
+    }
+
+    /// <summary>
+    /// Relocates a defeated player's corpse directly onto a lower cota receptor when a breakable floor
+    /// ruptures beneath it (Doc 24 §11, TASK-355) without running live fall/landing movement states.
+    /// </summary>
+    public void RelocateCorpseToReceptorAuthoritative(
+        byte floorIndex,
+        ElevationBand targetBand,
+        Vector2 receptorWorldPosition)
+    {
+        if (!HasStateAuthority || !HasNetworkState)
+        {
+            return;
+        }
+
+        ElevationBand clamped = ElevationMath.ClampBand((int)targetBand);
+        ReplicatedFloorIndex = floorIndex;
+        ReplicatedBandValue = (sbyte)clamped;
+        ReplicatedLogicalHeight = (float)clamped;
+        ReplicatedVerticalState = VerticalMovementState.Grounded;
+        ActiveConnectionType = ElevationConnectionType.None;
+        ActiveConnectionNetworkIdValue = 0;
+        transform.position = new Vector3(receptorWorldPosition.x, receptorWorldPosition.y, transform.position.z);
+        if (_rigidbody != null)
+        {
+            _rigidbody.position = receptorWorldPosition;
+        }
     }
 
     /// <summary>
@@ -473,13 +594,41 @@ public sealed class EntityElevationNetworkController : NetworkBehaviour, IElevat
         }
     }
 
-    // Host Migration EntityId fixup hooks (called by HostMigrationSnapshotRestorer).
+    // Host Migration EntityId/NetworkId fixup hooks (called by HostMigrationSnapshotRestorer).
     internal int GetRestoredFallCauseAttackerIdValue() => FallCauseAttackerIdValue;
     internal void SetRestoredFallCauseAttackerId(EntityId remapped)
     {
         if (HasStateAuthority)
         {
             FallCauseAttackerIdValue = remapped.Value;
+        }
+    }
+
+    internal int GetRestoredActiveConnectionNetworkIdValue() => ActiveConnectionNetworkIdValue;
+    internal void SetRestoredActiveConnectionNetworkId(NetworkId remapped)
+    {
+        if (!HasStateAuthority)
+        {
+            return;
+        }
+
+        if (remapped.IsValid)
+        {
+            ActiveConnectionNetworkIdValue = unchecked((int)remapped.Raw);
+        }
+        else
+        {
+            ActiveConnectionNetworkIdValue = 0;
+            if (ReplicatedVerticalState == VerticalMovementState.Climbing)
+            {
+                ElevationBand settled = ElevationMath.ToEffectiveBand(ReplicatedLogicalHeight);
+                ReplicatedBandValue = (sbyte)settled;
+                ReplicatedLogicalHeight = (float)settled;
+                ReplicatedVerticalState = VerticalMovementState.Grounded;
+                ActiveConnectionType = ElevationConnectionType.None;
+                ClimbDirection = 0;
+                ClimbProgress = 0f;
+            }
         }
     }
 
@@ -496,9 +645,9 @@ public sealed class EntityElevationNetworkController : NetworkBehaviour, IElevat
 
         Vector2 pos = Vector2.Lerp(FallOriginPosition, FallTargetPosition, gravityT);
         transform.position = new Vector3(pos.x, pos.y, transform.position.z);
-        if (TryGetComponent(out Rigidbody2D rb))
+        if (_rigidbody != null)
         {
-            rb.position = pos;
+            _rigidbody.position = pos;
         }
 
         if (elapsed >= duration)
@@ -539,9 +688,9 @@ public sealed class EntityElevationNetworkController : NetworkBehaviour, IElevat
             _registry,
             _registeredId);
         transform.position = new Vector3(settledPos.x, settledPos.y, transform.position.z);
-        if (TryGetComponent(out Rigidbody2D landRb))
+        if (_rigidbody != null)
         {
-            landRb.position = settledPos;
+            _rigidbody.position = settledPos;
         }
 
         // Apply unmitigated percentage-of-MaxHealth fall damage (Doc 24 §8, TASK-354).
@@ -564,7 +713,8 @@ public sealed class EntityElevationNetworkController : NetworkBehaviour, IElevat
                     damageType: DamageType.TrueDamage,
                     direction: Vector2.down,
                     hitPoint: settledPos,
-                    simulationTick: currentTick);
+                    simulationTick: currentTick,
+                    bypassFriendlyFire: true);
 
                 if (_damageResolver != null)
                 {
@@ -577,6 +727,19 @@ public sealed class EntityElevationNetworkController : NetworkBehaviour, IElevat
                     appliedDamage = result.AppliedDamage;
                 }
             }
+        }
+
+        // Doc 24 §9.1: Heavy impact landing emits gameplay noise (intensity 80) for enemy sound perception.
+        if (_registry != null && fallDistance >= 0.5f)
+        {
+            float landingNoise = NoisePerceptionRules.ResolveDefaultIntensity(NoiseEventKind.HeavyImpact, _config);
+            _registry.NoiseRegistry.EmitNoise(new NoiseEvent(
+                ReplicatedFloorIndex,
+                landedBand,
+                settledPos,
+                landingNoise,
+                NoiseEventKind.HeavyImpact,
+                currentTick));
         }
 
         FallCauseAttackerIdValue = 0;
@@ -594,9 +757,9 @@ public sealed class EntityElevationNetworkController : NetworkBehaviour, IElevat
         ClimbDirection = 0;
         ClimbProgress = 0f;
         transform.position = new Vector3(arrivedPos.x, arrivedPos.y, transform.position.z);
-        if (TryGetComponent(out Rigidbody2D doneRb))
+        if (_rigidbody != null)
         {
-            doneRb.position = arrivedPos;
+            _rigidbody.position = arrivedPos;
         }
     }
 
@@ -619,5 +782,6 @@ public sealed class EntityElevationNetworkController : NetworkBehaviour, IElevat
     {
         if (_character == null) _character = GetComponent<CharacterBase>();
         if (_motor == null) _motor = GetComponent<Kinematic2DMovementMotor>();
+        if (_rigidbody == null) _rigidbody = GetComponent<Rigidbody2D>();
     }
 }
