@@ -396,7 +396,7 @@ public static class ApplicationStashServiceBootstrapper
             int schema = data.inventorySchemaVersion == 0 ? 1 : data.inventorySchemaVersion;
             // Documents older than schema 4 may still hold the retired placeholder gems in weapon sockets (the backend keeps them
             // readable while the gem gate is off): keep them as stored and stay gated until a schema 4 hydration replaces them.
-            legacySockets = schema < GemInstanceSchemaVersion && HasLegacyGemSockets(data, catalog);
+            legacySockets = schema < GemInstanceSchemaVersion && AllowsLegacyGemSockets(data, catalog);
             if ((schema < 1 || schema > MaxInventorySchemaVersion) ||
                 !TryNormalizeItems(data.stash, catalog, "stash", out stash, schema, legacySockets) ||
                 !TryNormalizeItems(data.loadout, catalog, "loadout", out loadout, schema, legacySockets) ||
@@ -538,18 +538,32 @@ public static class ApplicationStashServiceBootstrapper
         return true;
     }
 
-    /// <summary>True when any weapon of the inventory document holds a legacy placeholder gem id in a socket.</summary>
-    public static bool HasLegacyGemSockets(InventoryData data, LootDefinitionCatalog catalog)
+    /// <summary>
+    /// True when the inventory document holds a legacy placeholder gem id (<see cref="GemCatalogRules.LegacyV3GemIds"/>) in a
+    /// weapon socket and every other installed gem is a valid catalog gem. Legacy sockets are kept as stored without catalog
+    /// validation, so any other invalid socket anywhere in the document withholds the tolerance and the document is rejected.
+    /// </summary>
+    public static bool AllowsLegacyGemSockets(InventoryData data, LootDefinitionCatalog catalog)
     {
-        static bool Any(InventoryItemData[] items, LootDefinitionCatalog catalog)
+        bool hasLegacy = false, hasInvalid = false;
+        static void Scan(InventoryItemData[] items, LootDefinitionCatalog catalog, ref bool hasLegacy, ref bool hasInvalid)
         {
-            if (items == null) return false;
+            if (items == null) return;
             foreach (var item in items)
-                if (item.instance != null && item.instance.HasLegacyGemSockets(catalog)) return true;
-            return false;
+                item.instance?.ScanLegacyTolerance(catalog, ref hasLegacy, ref hasInvalid);
         }
-        return Any(data.stash, catalog) || Any(data.loadout, catalog) || Any(data.pendingReservation.items, catalog) ||
-            data.preparedEquipment.HasLegacyGemSockets(catalog) || data.pendingReservation.preparedEquipment.HasLegacyGemSockets(catalog);
+        static void ScanPrepared(PreparedEquipmentData equipment, LootDefinitionCatalog catalog, ref bool hasLegacy, ref bool hasInvalid)
+        {
+            if (equipment.instances == null) return;
+            foreach (var instance in equipment.instances.Values)
+                instance?.ScanLegacyTolerance(catalog, ref hasLegacy, ref hasInvalid);
+        }
+        Scan(data.stash, catalog, ref hasLegacy, ref hasInvalid);
+        Scan(data.loadout, catalog, ref hasLegacy, ref hasInvalid);
+        Scan(data.pendingReservation.items, catalog, ref hasLegacy, ref hasInvalid);
+        ScanPrepared(data.preparedEquipment, catalog, ref hasLegacy, ref hasInvalid);
+        ScanPrepared(data.pendingReservation.preparedEquipment, catalog, ref hasLegacy, ref hasInvalid);
+        return hasLegacy && !hasInvalid;
     }
 
     public static bool HaveUniqueInstanceIds(

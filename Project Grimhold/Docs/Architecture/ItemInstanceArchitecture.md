@@ -510,9 +510,13 @@ Raid), an instance object (v4) or `null`; `secondaryEffect` uses the uppercase b
 Hydration accepts backend schema 4 with one id space for equipment, loose gems and socketed gems; v3
 documents still load. v15 and older caches remain readable until the next hydration, but a v15 cache
 claiming backend schema 4 is rejected. A v15 cache (or a v3 hydration) whose weapon sockets hold a retired
-placeholder id (`RES_RUBY_GEM`, `RES_SAPPHIRE_GEM`, `RES_ATTUNEMENT_GEM`, or any id the catalog cannot socket) decodes losslessly
-without a Unity-side mapping and sets `RequiresEquipmentHydration`, so equipment operations stay blocked until the backend migration and
-hydration replace it; v16 and backend schema 4 data stays strict. Publish bodies and Raid projections stay ID-free.
+placeholder id decodes losslessly without a Unity-side mapping and sets `RequiresEquipmentHydration`, so equipment
+operations stay blocked until the backend migration and hydration replace it. Only the three retired ids
+`RES_ATTUNEMENT_GEM`, `RES_RUBY_GEM` and `RES_SAPPHIRE_GEM` are tolerated (`GemCatalogRules.LegacyV3GemIds`, mirrored
+from the backend `LEGACY_V3_GEM_IDS` and pinned by `backend/tests/gem.legacy.parity.test.js`). Any other unknown or
+non-socketable id in a socket is invalid and the whole document is rejected: the tolerance never hides an invalid
+socket, so a legacy id next to an invalid one is rejected too. v16 and backend schema 4 data stays strict. Publish
+bodies and Raid projections stay ID-free.
 
 ### 6.2 Damage
 

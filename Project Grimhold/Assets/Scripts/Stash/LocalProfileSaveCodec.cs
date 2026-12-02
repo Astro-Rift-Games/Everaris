@@ -358,13 +358,15 @@ public static class LocalProfileSaveCodec
         }
         // Caches written before gem instances may hold the retired placeholder gems in weapon sockets. They are kept as stored and
         // the cache stays gated until the backend hydration replaces it; schema 16 / backend schema 4 data stays strict.
-        if (data.schemaVersion < 16 && candidate.InventorySchemaVersion < ApplicationStashServiceBootstrapper.GemInstanceSchemaVersion &&
-            HasLegacyGemSockets(data, catalog))
+        // Legacy tolerance never hides an invalid socket: when any non-legacy socket is invalid the strict catalog validation runs.
+        bool preGemInstances = candidate.InventorySchemaVersion < ApplicationStashServiceBootstrapper.GemInstanceSchemaVersion;
+        bool hasLegacy = false, hasInvalid = false;
+        if (preGemInstances) ScanLegacyGemSockets(data, catalog, out hasLegacy, out hasInvalid);
+        if (data.schemaVersion < 16 && preGemInstances && hasLegacy && !hasInvalid)
         {
             candidate.RequiresEquipmentHydration = true;
         }
-        bool legacySockets = candidate.RequiresEquipmentHydration &&
-            candidate.InventorySchemaVersion < ApplicationStashServiceBootstrapper.GemInstanceSchemaVersion;
+        bool legacySockets = candidate.RequiresEquipmentHydration && preGemInstances && !hasInvalid;
         bool pieceSockets = HasPieceSockets(candidate);
         if (!TryReadItems(data.stash, catalog, candidate.Stash, "stash", out error, data.schemaVersion >= 10, legacySockets: legacySockets, pieceSockets: pieceSockets) ||
             !TryReadItems(data.loadout, catalog, candidate.Loadout, "loadout", out error, data.schemaVersion >= 10, legacySockets: legacySockets, pieceSockets: pieceSockets))
@@ -1222,20 +1224,41 @@ public static class LocalProfileSaveCodec
         return true;
     }
 
-    private static bool HasLegacyGemSockets(SaveData data, LootDefinitionCatalog catalog)
+    /// <summary>
+    /// Scans every weapon socket of the save for the legacy placeholder gems (<see cref="GemCatalogRules.LegacyV3GemIds"/>) and for
+    /// any other socket the catalog would reject. Legacy sockets skip catalog validation, so the tolerance only applies while
+    /// <paramref name="hasInvalid"/> stays false.
+    /// </summary>
+    private static void ScanLegacyGemSockets(SaveData data, LootDefinitionCatalog catalog, out bool hasLegacy, out bool hasInvalid)
     {
-        static bool Any(ItemData[] items, LootDefinitionCatalog catalog)
+        bool legacy = false, invalid = false;
+        static void Items(ItemData[] items, LootDefinitionCatalog catalog, ref bool legacy, ref bool invalid)
         {
-            if (items == null) return false;
+            if (items == null) return;
             foreach (ItemData item in items)
-                if (item?.instance != null && item.instance.HasLegacyGemSockets(catalog)) return true;
-            return false;
+                item?.instance?.ScanLegacyTolerance(catalog, ref legacy, ref invalid);
         }
-        static bool Prepared(PreparedEquipmentData? equipment, LootDefinitionCatalog catalog) =>
-            equipment.HasValue && equipment.Value.HasLegacyGemSockets(catalog);
-        return Any(data.stash, catalog) || Any(data.loadout, catalog) || Prepared(data.preparedEquipment, catalog) ||
-            (data.pendingReservation != null && (Any(data.pendingReservation.items, catalog) || Prepared(data.pendingReservation.preparedEquipment, catalog))) ||
-            (data.pendingExtractionCommit != null && (Any(data.pendingExtractionCommit.items, catalog) || Prepared(data.pendingExtractionCommit.preparedEquipment, catalog)));
+        static void Prepared(PreparedEquipmentData? equipment, LootDefinitionCatalog catalog, ref bool legacy, ref bool invalid)
+        {
+            if (!equipment.HasValue || equipment.Value.instances == null) return;
+            foreach (EquipmentInstanceData instance in equipment.Value.instances.Values)
+                instance?.ScanLegacyTolerance(catalog, ref legacy, ref invalid);
+        }
+        Items(data.stash, catalog, ref legacy, ref invalid);
+        Items(data.loadout, catalog, ref legacy, ref invalid);
+        Prepared(data.preparedEquipment, catalog, ref legacy, ref invalid);
+        if (data.pendingReservation != null)
+        {
+            Items(data.pendingReservation.items, catalog, ref legacy, ref invalid);
+            Prepared(data.pendingReservation.preparedEquipment, catalog, ref legacy, ref invalid);
+        }
+        if (data.pendingExtractionCommit != null)
+        {
+            Items(data.pendingExtractionCommit.items, catalog, ref legacy, ref invalid);
+            Prepared(data.pendingExtractionCommit.preparedEquipment, catalog, ref legacy, ref invalid);
+        }
+        hasLegacy = legacy;
+        hasInvalid = invalid;
     }
 
     /// <summary>Backend inventory schema 5 caches may hold gem sockets on every equipment piece (TASK-344).</summary>

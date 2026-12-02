@@ -10,6 +10,21 @@ public static class GemCatalogRules
     public const int DefinitionCount = 55;
     public const string IdPrefix = "GEM_";
 
+    /// <summary>
+    /// The retired placeholder gems that schema 3 documents and pre-instance caches may still hold in weapon sockets.
+    /// Mirrors the backend <c>LEGACY_V3_GEM_IDS</c> (<c>gem.legacy.parity.test.js</c> pins the two together); only these ids
+    /// are tolerated as legacy sockets, every other id in a socket must be a socketable catalog gem.
+    /// </summary>
+    public static readonly IReadOnlyList<string> LegacyV3GemIds = new[] { "RES_ATTUNEMENT_GEM", "RES_RUBY_GEM", "RES_SAPPHIRE_GEM" };
+
+    public static bool IsLegacyV3GemId(string id)
+    {
+        if (string.IsNullOrEmpty(id)) return false;
+        foreach (string legacyId in LegacyV3GemIds)
+            if (string.Equals(legacyId, id, System.StringComparison.Ordinal)) return true;
+        return false;
+    }
+
     private static readonly GemType[] ConventionalTypes =
     {
         GemType.Swiftness, GemType.Fortitude, GemType.PhysicalProtection, GemType.MagicProtection,

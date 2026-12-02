@@ -61,11 +61,21 @@ namespace Grimhold.Backend
         }
 
         /// <summary>
-        /// True for a socket id the catalog does not know or cannot socket (the retired placeholder gems of caches and
-        /// v3 documents written before TASK-343). Such ids are only ever kept losslessly until the next hydration.
+        /// True for one of the retired placeholder gems of caches and v3 documents written before TASK-343
+        /// (<see cref="GemCatalogRules.LegacyV3GemIds"/>). Such ids are only ever kept losslessly until the next hydration;
+        /// any other id that is not a socketable catalog gem stays invalid.
         /// </summary>
-        public bool IsLegacySocket(LootDefinitionCatalog catalog) =>
-            catalog != null && !string.IsNullOrEmpty(lootId) && (!catalog.TryGet(lootId, out LootDefinition definition) || !definition.IsSocketableGem);
+        public bool IsLegacySocket() => GemCatalogRules.IsLegacyV3GemId(lootId);
+
+        /// <summary>
+        /// Classifies this socket for the legacy tolerance: a legacy id sets <paramref name="hasLegacy"/>, any other gem that
+        /// <see cref="TryToSocket"/> would reject against <paramref name="catalog"/> sets <paramref name="hasInvalid"/>.
+        /// </summary>
+        public void ScanLegacyTolerance(LootDefinitionCatalog catalog, ref bool hasLegacy, ref bool hasInvalid)
+        {
+            if (IsLegacySocket()) hasLegacy = true;
+            else if (!TryToSocket(catalog, false, out _, out _)) hasInvalid = true;
+        }
 
         /// <summary>Validates against the catalog: the gem must be socketable and a secondary effect legal for its definition.</summary>
         public bool TryToSocket(LootDefinitionCatalog catalog, bool requireIdentity, out WeaponGemSocket socket, out string error)
