@@ -3164,7 +3164,7 @@ public sealed class NetworkSpawnManager : NetworkRunnerCallbacksAdapter
             else
             {
                 // In case full admission token was sent directly (e.g. unit tests)
-                if (RaidAdmissionDataCodec.TryDecode(token, out admission) &&
+                if (RaidAdmissionDataCodec.TryDecode(token, _lootCatalog, out admission) &&
                     IsRaidAdmissionValid(admission) &&
                     admission.TryProjectLoadout(
                         _lootCatalog,
@@ -3402,7 +3402,7 @@ public sealed class NetworkSpawnManager : NetworkRunnerCallbacksAdapter
             return false;
         }
 
-        if (_launchContext != null && RaidAdmissionDataCodec.TryDecode(token, out RaidAdmissionData raidAdmission))
+        if (_launchContext != null && RaidAdmissionDataCodec.TryDecode(token, _lootCatalog, out RaidAdmissionData raidAdmission))
         {
             if (IsRaidAdmissionValid(raidAdmission))
             {
@@ -3445,7 +3445,7 @@ public sealed class NetworkSpawnManager : NetworkRunnerCallbacksAdapter
     {
         admission = default;
         byte[] token = runner.GetPlayerConnectionToken(player);
-        if (!RaidAdmissionDataCodec.TryDecode(token, out admission) || !IsRaidAdmissionValid(admission))
+        if (!RaidAdmissionDataCodec.TryDecode(token, _lootCatalog, out admission) || !IsRaidAdmissionValid(admission))
         {
             return false;
         }
@@ -3506,7 +3506,7 @@ public sealed class NetworkSpawnManager : NetworkRunnerCallbacksAdapter
             return RaidAdmissionRules.IsAdmitted(_launchContext, ticket);
         }
 
-        if (RaidAdmissionDataCodec.TryDecode(token, out RaidAdmissionData admission))
+        if (RaidAdmissionDataCodec.TryDecode(token, _lootCatalog, out RaidAdmissionData admission))
         {
             if (RaidAdmissionRules.IsAdmitted(_launchContext, admission) &&
                 admission.TryProjectLoadout(
@@ -3530,7 +3530,7 @@ public sealed class NetworkSpawnManager : NetworkRunnerCallbacksAdapter
 
     private bool TryValidateRaidAdmissionToken(byte[] token, out RaidAdmissionData admission)
     {
-        return RaidAdmissionDataCodec.TryDecode(token, out admission) &&
+        return RaidAdmissionDataCodec.TryDecode(token, _lootCatalog, out admission) &&
                IsRaidAdmissionValid(admission) &&
                admission.TryProjectLoadout(
                    _lootCatalog,
@@ -3592,7 +3592,7 @@ public sealed class NetworkSpawnManager : NetworkRunnerCallbacksAdapter
             }
         }
 
-        if (RaidAdmissionDataCodec.TryDecode(token, out RaidAdmissionData admission))
+        if (RaidAdmissionDataCodec.TryDecode(token, _lootCatalog, out RaidAdmissionData admission))
         {
             if (admission.ProfileId.IsValid &&
                 IsRaidAdmissionValid(admission) &&
@@ -3766,7 +3766,7 @@ public sealed class NetworkSpawnManager : NetworkRunnerCallbacksAdapter
             return true;
         }
 
-        if (RaidAdmissionDataCodec.TryDecode(admissionPayload, out _))
+        if (RaidAdmissionDataCodec.TryDecode(admissionPayload, catalog, out _))
         {
             Debug.LogWarning($"[SECURITY] Client-declared admission payload without authoritative ticket rejected for player {playerIdentifierForLogging}.");
             return false;
@@ -4034,14 +4034,16 @@ public sealed class NetworkSpawnManager : NetworkRunnerCallbacksAdapter
             error = "Raid admission requires fresh Inventory and Equipment under State Authority.";
             return false;
         }
-        if (!admission.TryProjectLoadout(catalog, lootReceiver.SlotCapacity,
+        // Equipment is never an amount: a legacy stack is split into units before anything is staged (TASK-344 S13).
+        if (!admission.TryNormalizeEquipmentUnits(catalog, out RaidAdmissionData units, out error) ||
+            !units.TryProjectLoadout(catalog, lootReceiver.SlotCapacity,
                 out LootEntry[] backpack, out LootEntry[] equipmentUnits, out error)) return false;
 
         // Stage only the referenced units. Equipping consumes all of them, leaving the
         // physical inventory empty before its independent backpack payload is admitted.
         if (!lootReceiver.TryInitializeRaidLoadout(equipmentUnits, participantId, out error) ||
-            !equipment.TryInitializePreparedEquipment(admission.ReservedLoadout,
-                admission.EntryIndicesPlusOne, admission.ActiveWeaponSet, out error)) return false;
+            !equipment.TryInitializePreparedEquipment(units.ReservedLoadout,
+                units.EntryIndicesPlusOne, units.ActiveWeaponSet, out error)) return false;
         return lootReceiver.TryInitializeRaidLoadout(backpack, participantId, out error);
     }
 

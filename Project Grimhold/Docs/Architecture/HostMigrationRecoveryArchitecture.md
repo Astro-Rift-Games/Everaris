@@ -283,6 +283,11 @@ Requirements:
   Input Authority staging buffer is local and is rebuilt; no socket data lives only there.
 - The bandwidth and word counts of these fields are in Item Instances section 6.4.
 
+**T6a-4 as built (admission).** Admission adds no `[Networked]` field and nothing to restore: it writes the records of the player's
+inventory and the eight slots (already built and restored by the state copy, T6a-2) through `TryInitializeRaidAdmission`, once, on a
+fresh spawn. The admission token and ticket are not part of the migrated state, and a restore spawn never runs the admission
+initialization. A restored player keeps the records admission wrote; the state-copy tests of T6a-6 cover them.
+
 **T6a-3 as built (container and pickup).** `NetworkLootContainer.EquipmentUnits` (`NetworkArray<ContainerWeaponUnit>`, 38 units of
 three words) and `NetworkLootPickup.Modifiers` (`EquipmentUnitNetworkData`, two words) are the new `[Networked]` state; the
 container's `LootInventory` and `FirstAcquisitionEligibleInventory` stay as derived per-template counters and the origin state is

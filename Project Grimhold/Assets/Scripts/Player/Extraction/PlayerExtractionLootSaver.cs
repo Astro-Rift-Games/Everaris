@@ -390,6 +390,20 @@ public sealed class PlayerExtractionLootSaver : NetworkBehaviour
             unitPacked.Add(modifiers.PackedValue);
         }
 
+        // Interim boundary until TASK-344 T6a-5 carries the unit records: the four armor slots are not read here and the payload
+        // rebuilds them plain, so a leveled or socketed piece in one of them must fail the capture explicitly, never extract lossy.
+        var armorRecords = new EquipmentUnitNetworkData[ArmorSlots.Length];
+        for (int armor = 0; armor < armorRecords.Length; armor++)
+        {
+            if (!_weaponEquipment.TryGetSlotRecord(ArmorSlots[armor], out armorRecords[armor])) return false;
+        }
+
+        if (!TryValidateArmorRecordsCarriable(armorRecords, out string armorError))
+        {
+            Debug.LogError($"{nameof(PlayerExtractionLootSaver)}: {armorError}", this);
+            return false;
+        }
+
         for (int hand = 0; hand < handPacked.Length; hand++)
         {
             if (!_weaponEquipment.TryGetSlotModifiers(ExtractionPayloadBuilder.HandSlots[hand], out var modifiers))
@@ -402,6 +416,33 @@ public sealed class PlayerExtractionLootSaver : NetworkBehaviour
 
         indices = unitIndices.ToArray();
         packed = unitPacked.ToArray();
+        return true;
+    }
+
+    private static readonly EquipmentSlot[] ArmorSlots =
+        { EquipmentSlot.Helmet, EquipmentSlot.Armor, EquipmentSlot.Gloves, EquipmentSlot.Boots };
+
+    /// <summary>
+    /// Fails, with an explicit extraction error, when an equipped Helmet, Armor, Gloves or Boots piece (records in that order)
+    /// carries a level or a socket: the extraction payload still rebuilds those slots as plain units, so extracting them would
+    /// silently drop the level and the sockets (TASK-344 S8). TASK-344 T6a-5 replaces this guard with real transport.
+    /// </summary>
+    internal static bool TryValidateArmorRecordsCarriable(IReadOnlyList<EquipmentUnitNetworkData> armorSlotRecords, out string error)
+    {
+        error = null;
+        if (armorSlotRecords == null || armorSlotRecords.Count != ArmorSlots.Length)
+        {
+            error = "Extraction cannot read the four armor slot records.";
+            return false;
+        }
+
+        for (int index = 0; index < armorSlotRecords.Count; index++)
+        {
+            if (armorSlotRecords[index].IsEmpty) continue;
+            error = $"The extraction cannot carry the sockets or upgrade level of the equipped {ArmorSlots[index]} yet; unequip it to extract.";
+            return false;
+        }
+
         return true;
     }
 

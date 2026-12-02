@@ -1387,6 +1387,195 @@ namespace Tests.PlayMode.Equipment
             Assert.That(eligibility.EligibleAmount, Is.Zero, "All introduced units retain their participant provenance.");
         }
 
+        // ---- TASK-344 T6a-4: admission carries every socket and the armor level into the backpack and the eight slots ---------
+
+        private GemSocketSet SocketsOf(GemSocketPieceKind kind, int count)
+        {
+            var list = new List<WeaponGemSocket>();
+            for (int index = 0; index < count; index++)
+            {
+                WeaponGemSocket socket = default;
+                if (index % 2 == 0)
+                    Assert.That(WeaponGemSocket.TryCreateOccupied(_gem.LootId, out socket, out string socketError), Is.True, socketError);
+                list.Add(socket);
+            }
+            Assert.That(GemSocketSet.TryCreate(kind, list, out GemSocketSet set, out string error), Is.True, error);
+            return set;
+        }
+
+        private LootEntry WeaponUnit(int sockets)
+        {
+            Assert.That(WeaponInstanceModifiers.TryCreate(default, default, _meleeWeapon.WeaponDefinition.NaturalScalingAttribute,
+                SocketsOf(GemSocketPieceKind.Weapon, sockets), out WeaponInstanceModifiers modifiers, out string error), Is.True, error);
+            return new LootEntry(_meleeWeapon.LootId, 1, modifiers, isEquipmentUnit: true);
+        }
+
+        private static LootEntry PieceUnit(LootDefinition definition, GemSocketSet sockets, int level = 0) =>
+            new LootEntry(definition.LootId, 1, gemSockets: sockets, armorUpgradeLevel: level, isEquipmentUnit: true);
+
+        private EquipmentUnitNetworkData Bound(LootEntry entry)
+        {
+            Assert.That(_catalog.TryGet(entry.LootId.Value, out LootDefinition definition), Is.True);
+            Assert.That(entry.TryToUnitRecord(definition, _catalog, out EquipmentUnitNetworkData record, out string error), Is.True, error);
+            return record;
+        }
+
+        [UnityTest]
+        public IEnumerator RaidAdmission_SocketedAndLeveledPiecesOfEveryKind_ReachTheBackpackAndTheEightSlotsWhole()
+        {
+            yield return StartRaidPlayer(CreateAttributes(strength: 10));
+            yield return SyncInventory(Array.Empty<LootEntry>());
+            var entries = new List<LootEntry>
+            {
+                WeaponUnit(4),                                                       // 1 set A main
+                WeaponUnit(3),                                                       // 2 set B main
+                PieceUnit(_shield, SocketsOf(GemSocketPieceKind.Shield, 2)),         // 3 set A off hand
+                PieceUnit(_helmet, SocketsOf(GemSocketPieceKind.Helmet, 1), 3),      // 4
+                PieceUnit(_armor, SocketsOf(GemSocketPieceKind.Chest, 5), 2),        // 5
+                PieceUnit(_gloves, SocketsOf(GemSocketPieceKind.Gloves, 2)),         // 6
+                PieceUnit(_boots, default, 1),                                       // 7 level only
+                WeaponUnit(4),                                                       // backpack from here
+                PieceUnit(_armor, SocketsOf(GemSocketPieceKind.Chest, 5), 3),
+                PieceUnit(_shield, SocketsOf(GemSocketPieceKind.Shield, 4)),
+                new LootEntry(_boots.LootId, 1, isEquipmentUnit: true)               // plain
+            };
+            var indices = new int[EquipmentSlotRules.AllSlots.Length];
+            void Reference(EquipmentSlot slot, int entry) => indices[Array.IndexOf(EquipmentSlotRules.AllSlots, slot)] = entry;
+            Reference(EquipmentSlot.WeaponSetAMainHand, 1);
+            Reference(EquipmentSlot.WeaponSetBMainHand, 2);
+            Reference(EquipmentSlot.WeaponSetAOffHand, 3);
+            Reference(EquipmentSlot.Helmet, 4);
+            Reference(EquipmentSlot.Armor, 5);
+            Reference(EquipmentSlot.Gloves, 6);
+            Reference(EquipmentSlot.Boots, 7);
+            Assert.That(RaidCode.TryParse("123456", out var code), Is.True);
+            var admission = new RaidAdmissionData(code, new ProfileId("equipment-test-profile"), "socket-admission", entries,
+                CreateAttributes(strength: 10), indices);
+            Assert.That(admission.IsValid, Is.True);
+
+            yield return InSlotSimulation(() =>
+            {
+                Assert.That(NetworkSpawnManager.TryInitializeRaidAdmission(admission, _catalog,
+                    CapacityParticipant(), _receiver, _equipment, out string error), Is.True, error);
+
+                for (int slot = 0; slot < EquipmentSlotRules.AllSlots.Length; slot++)
+                {
+                    int reference = indices[slot];
+                    Assert.That(_equipment.TryGetSlotRecord(EquipmentSlotRules.AllSlots[slot], out EquipmentUnitNetworkData record), Is.True);
+                    if (reference == 0) Assert.That(record.IsEmpty, Is.True, EquipmentSlotRules.AllSlots[slot].ToString());
+                    else Assert.That(record, Is.EqualTo(Bound(entries[reference - 1])), EquipmentSlotRules.AllSlots[slot].ToString());
+                }
+
+                var expected = new List<(string, EquipmentUnitNetworkData)>();
+                for (int unit = 7; unit < entries.Count; unit++) expected.Add((entries[unit].LootId.Value, Bound(entries[unit])));
+                for (int index = 0; index < PlayerLootReceiver.PhysicalSlotCount; index++)
+                {
+                    if (!_receiver.TryGetInventorySlot(index, out LootInventorySlot slot) || !slot.IsValid) continue;
+                    Assert.That(_receiver.TryGetInventorySlotRecord(index, out EquipmentUnitNetworkData record), Is.True);
+                    Assert.That(_catalog.TryGetByIndex(slot.CatalogIndex, out LootDefinition definition), Is.True);
+                    Assert.That(expected.Remove((definition.LootId.Value, record)), Is.True,
+                        $"Backpack unit {definition.LootId.Value} carries a record admission did not name.");
+                }
+                Assert.That(expected, Is.Empty, "Every backpack unit reached the Raid state with its record.");
+
+                Assert.That(PlayerExpeditionLootSnapshot.TryCapture(_receiver, _equipment, out var snapshot, out error), Is.True, error);
+                Assert.That(snapshot.EquipmentUnits.Count, Is.EqualTo(entries.Count));
+                Assert.That(RaidAdmissionLoadoutMatcher.Matches(admission, snapshot, _equipment, _catalog), Is.True);
+            });
+        }
+
+        // Interim boundary until TASK-344 T6a-5: the extraction capture reads the backpack and the four hands only, so an equipped
+        // armor piece with a level or sockets must make it fail explicitly instead of extracting the piece plain.
+        [UnityTest] public IEnumerator ExtractionCapture_FailsForAnEquippedArmorWithALevelOnly() => ExtractionCaptureWith(0, 2, false);
+        [UnityTest] public IEnumerator ExtractionCapture_FailsForAnEquippedArmorWithSocketsOnly() => ExtractionCaptureWith(3, 0, false);
+        [UnityTest] public IEnumerator ExtractionCapture_FailsForAnEquippedArmorWithSocketsAndALevel() => ExtractionCaptureWith(1, 3, false);
+        [UnityTest] public IEnumerator ExtractionCapture_StillCapturesPlainEquippedArmor() => ExtractionCaptureWith(0, 0, true);
+
+        private IEnumerator ExtractionCaptureWith(int sockets, int level, bool captured)
+        {
+            yield return StartRaidPlayer(CreateAttributes(strength: 10));
+            LootEntry armor = sockets == 0 && level == 0 ? new LootEntry(_armor.LootId, 1, isEquipmentUnit: true)
+                : PieceUnit(_armor, sockets == 0 ? default : SocketsOf(GemSocketPieceKind.Chest, sockets), level);
+            yield return SyncInventory(Array.Empty<LootEntry>());
+            var indices = new int[EquipmentSlotRules.AllSlots.Length];
+            indices[Array.IndexOf(EquipmentSlotRules.AllSlots, EquipmentSlot.WeaponSetAMainHand)] = 1;
+            indices[Array.IndexOf(EquipmentSlotRules.AllSlots, EquipmentSlot.Armor)] = 2;
+            Assert.That(RaidCode.TryParse("123456", out var code), Is.True);
+            var admission = new RaidAdmissionData(code, new ProfileId("equipment-test-profile"), "extraction-guard",
+                new[] { new LootEntry(_meleeWeapon.LootId, 1, isEquipmentUnit: true), armor }, CreateAttributes(strength: 10), indices);
+            var saver = _receiver.GetComponent<PlayerExtractionLootSaver>();
+            Assert.That(saver, Is.Not.Null, "The player prefab carries the extraction saver.");
+            MethodInfo capture = typeof(PlayerExtractionLootSaver).GetMethod("TryCaptureModifiers", BindingFlags.Instance | BindingFlags.NonPublic);
+            Assert.That(capture, Is.Not.Null);
+
+            yield return InSlotSimulation(() =>
+            {
+                Assert.That(NetworkSpawnManager.TryInitializeRaidAdmission(admission, _catalog,
+                    CapacityParticipant(), _receiver, _equipment, out string error), Is.True, error);
+                if (!captured)
+                    LogAssert.Expect(UnityEngine.LogType.Error, new System.Text.RegularExpressions.Regex("extraction cannot carry the sockets or upgrade level"));
+                var args = new object[3];
+                Assert.That((bool)capture.Invoke(saver, args), Is.EqualTo(captured));
+            });
+        }
+
+        [UnityTest]
+        public IEnumerator RaidAdmission_ALegacyEquipmentStack_BecomesOneUnitPerPiece()
+        {
+            yield return StartRaidPlayer(CreateAttributes(strength: 10));
+            yield return SyncInventory(Array.Empty<LootEntry>());
+            Assert.That(RaidCode.TryParse("123456", out var code), Is.True);
+            var indices = new int[EquipmentSlotRules.AllSlots.Length];
+            indices[Array.IndexOf(EquipmentSlotRules.AllSlots, EquipmentSlot.WeaponSetAMainHand)] = 1;
+            indices[Array.IndexOf(EquipmentSlotRules.AllSlots, EquipmentSlot.Boots)] = 2;
+            var admission = new RaidAdmissionData(code, new ProfileId("equipment-test-profile"), "legacy-stack",
+                new[] { new LootEntry(_meleeWeapon.LootId, 1, isEquipmentUnit: true), new LootEntry(_boots.LootId, 3) },
+                CreateAttributes(strength: 10), indices);
+
+            yield return InSlotSimulation(() =>
+            {
+                Assert.That(NetworkSpawnManager.TryInitializeRaidAdmission(admission, _catalog,
+                    CapacityParticipant(), _receiver, _equipment, out string error), Is.True, error);
+                int units = 0;
+                for (int index = 0; index < PlayerLootReceiver.PhysicalSlotCount; index++)
+                    if (_receiver.TryGetInventorySlot(index, out LootInventorySlot slot) && slot.IsValid)
+                    {
+                        Assert.That(slot.Quantity, Is.EqualTo(1), "Equipment never stacks.");
+                        units++;
+                    }
+                Assert.That(units, Is.EqualTo(2), "Three boots, one of them equipped.");
+                Assert.That(_equipment.TryGetSlotLoot(EquipmentSlot.Boots, out _), Is.True);
+            });
+        }
+
+        [UnityTest]
+        public IEnumerator RaidAdmission_APieceTheRecordCannotHold_IsRejectedWithoutMutation()
+        {
+            yield return StartRaidPlayer(CreateAttributes(strength: 10));
+            yield return SyncInventory(Array.Empty<LootEntry>());
+            Assert.That(RaidCode.TryParse("123456", out var code), Is.True);
+            var indices = new int[EquipmentSlotRules.AllSlots.Length];
+            indices[Array.IndexOf(EquipmentSlotRules.AllSlots, EquipmentSlot.WeaponSetAMainHand)] = 1;
+            // A helmet holds one socket: a two-socket block (parsed without a catalog it is Chest-sized) must fail the admission.
+            var tooMany = new LootEntry(_helmet.LootId, 1, gemSockets: SocketsOf(GemSocketPieceKind.Chest, 2), isEquipmentUnit: true);
+            var admission = new RaidAdmissionData(code, new ProfileId("equipment-test-profile"), "too-many-sockets",
+                new[] { new LootEntry(_meleeWeapon.LootId, 1, isEquipmentUnit: true), tooMany },
+                CreateAttributes(strength: 10), indices);
+
+            yield return InSlotSimulation(() =>
+            {
+                int inventoryRevision = _receiver.Revision;
+                int equipmentRevision = _equipment.EquipmentRevision;
+                Assert.That(NetworkSpawnManager.TryInitializeRaidAdmission(admission, _catalog,
+                    CapacityParticipant(), _receiver, _equipment, out string error), Is.False);
+                Assert.That(error, Is.Not.Empty);
+                Assert.That(_receiver.GetLootContent(), Is.Empty);
+                Assert.That(_equipment.HasAnyEquipment, Is.False);
+                Assert.That(_receiver.Revision, Is.EqualTo(inventoryRevision));
+                Assert.That(_equipment.EquipmentRevision, Is.EqualTo(equipmentRevision));
+            });
+        }
+
         [UnityTest]
         public IEnumerator PreparedEquipment_EquipsTheReferencedUnitWithItsModifiers()
         {

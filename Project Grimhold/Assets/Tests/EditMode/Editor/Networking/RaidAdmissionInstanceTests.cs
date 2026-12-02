@@ -74,8 +74,8 @@ public sealed class RaidAdmissionInstanceTests
         Assert.That(AuthoritativeRaidAdmissionTicketCodec.TryDecode(changed, out _), Is.False);
     }
 
-    // TASK-344 T3b: the Raid carries no sockets on non-weapon pieces and at most two on a weapon until T6. Admission rejects
-    // explicitly instead of dropping them or reading a shield block as a weapon.
+    // TASK-344 T6a-4: the Raid carries every socket of every piece (weapon 4, shield 4, chest 5, gloves 2, helmet 1, boots 2) and
+    // the armor level. Whatever a piece cannot hold is rejected explicitly instead of being dropped.
 
     private const string SocketAttributes = "\"characterAttributes\":{\"vitality\":5,\"resistance\":5,\"strength\":5,\"dexterity\":5,\"intelligence\":5,\"luck\":5,\"availablePoints\":0},\"preparedAbilities\":{}";
     private const string OneSocket = "{\"gemSocketCount\":1,\"gems\":[null]}";
@@ -92,12 +92,15 @@ public sealed class RaidAdmissionInstanceTests
         "{\"lootId\":\"" + lootId + "\",\"amount\":1,\"modifiers\":" + modifiers + "}";
 
     [Test]
-    public void Mapper_ArmorSlot_RejectsAWeaponShapedSocketBlock_AndArmorSockets()
+    public void Mapper_ArmorSlot_RejectsAWeaponShapedSocketBlock_ButCarriesArmorSocketsAndLevel()
     {
         Assert.That(RaidAdmissionSnapshotMapper.TryProject(Snapshot("", Slot("armor", "placeholder_armor", OneSocket)),
             out _, out _, out _, out _), Is.False);
         Assert.That(RaidAdmissionSnapshotMapper.TryProject(Snapshot("", Slot("helmet", "placeholder_helmet",
-            "{\"upgradeLevel\":1,\"gemSocketCount\":1,\"gems\":[null]}")), out _, out _, out _, out _), Is.False);
+            "{\"upgradeLevel\":1,\"gemSocketCount\":1,\"gems\":[null]}")), out _, out _, out _, out var equipment), Is.True);
+        EquipmentInstance helmet = equipment.GetInstance(EquipmentSlot.Helmet);
+        Assert.That(helmet.ArmorUpgradeLevel, Is.EqualTo(1));
+        Assert.That(helmet.GemSockets.Count, Is.EqualTo(1));
     }
 
     [Test]
@@ -110,12 +113,24 @@ public sealed class RaidAdmissionInstanceTests
     }
 
     [Test]
-    public void Mapper_WithTheCatalog_RejectsASocketBlockOnAShield_InAnOffHandSlotAndAsAnItem()
+    public void Mapper_WithTheCatalog_CarriesTheSocketsOfAShield_InAnOffHandSlotAndAsAnItem()
     {
-        Assert.That(RaidAdmissionSnapshotMapper.TryProject(Snapshot("", Slot("offHand1", "shield", TwoSockets)),
-            out _, out _, out _, out _, Catalog), Is.False);
-        Assert.That(RaidAdmissionSnapshotMapper.TryProject(Snapshot(Item("shield", OneSocket), ""),
-            out _, out _, out _, out _, Catalog), Is.False);
+        Assert.That(RaidAdmissionSnapshotMapper.TryProject(Snapshot(Item("shield", OneSocket), Slot("offHand1", "shield", TwoSockets)),
+            out _, out _, out var items, out var equipment, Catalog), Is.True);
+        Assert.That(items[0].GemSockets.Count, Is.EqualTo(1));
+        Assert.That(items[0].GemSockets.Kind, Is.EqualTo(GemSocketPieceKind.Shield));
+        Assert.That(items[0].IsEquipmentUnit, Is.True);
+        EquipmentInstance shield = equipment.GetInstance(EquipmentSlot.WeaponSetAOffHand);
+        Assert.That(shield.GemSockets.Count, Is.EqualTo(2));
+        Assert.That(shield.GemSockets.Kind, Is.EqualTo(GemSocketPieceKind.Shield));
+    }
+
+    [Test]
+    public void Mapper_WithTheCatalog_RejectsMoreSocketsThanThePieceHolds()
+    {
+        string five = "{\"upgradeLevel\":0,\"gemSocketCount\":2,\"gems\":[null,null]}";
+        Assert.That(RaidAdmissionSnapshotMapper.TryProject(Snapshot("", Slot("helmet", "placeholder_helmet", five)),
+            out _, out _, out _, out _, Catalog), Is.False, "a helmet holds one socket");
     }
 
     [Test]
@@ -137,38 +152,51 @@ public sealed class RaidAdmissionInstanceTests
     }
 
     [Test]
-    public void TestTicket_RefusesToDropPieceSockets_ButBuildsWeaponsWithTwoSockets()
+    public void TestTicket_CarriesPieceSocketsLevelAndFourWeaponSockets()
     {
         GemSocketSet.TryCreate(GemSocketPieceKind.Shield, 1, out GemSocketSet shield, out _);
-        GemSocketSet.TryCreate(GemSocketPieceKind.Weapon, 3, out GemSocketSet three, out _);
-        WeaponInstanceModifiers.TryCreate(default, default, CharacterAttribute.Strength, three, out var big, out _);
-        WeaponInstanceModifiers.TryCreate(default, default, CharacterAttribute.Strength, 2, default, default, out var two, out _);
+        GemSocketSet.TryCreate(GemSocketPieceKind.Weapon, 4, out GemSocketSet four, out _);
+        GemSocketSet.TryCreate(GemSocketPieceKind.Chest, 5, out GemSocketSet chest, out _);
+        WeaponInstanceModifiers.TryCreate(default, default, CharacterAttribute.Strength, four, out var big, out _);
         RaidCode.TryParse("123456", out var code);
-        string Build(EquipmentSlot slot, string lootId, EquipmentInstance instance) => AuthoritativeRaidAdmissionTicketCodec.CreateTestTicket(
-            new ProfileId("profile"), code, "0123456789abcdef0123456789abcdef", 1, 0,
-            ProgressionBalanceDefaults.InitialCharacterAttributeState, default, new LootEntry[0],
-            default(PreparedEquipmentLoadout).With(slot, new LootId(lootId), instance));
+        EquipmentInstance Decode(EquipmentSlot slot, string lootId, EquipmentInstance instance)
+        {
+            string ticket = AuthoritativeRaidAdmissionTicketCodec.CreateTestTicket(
+                new ProfileId("profile"), code, "0123456789abcdef0123456789abcdef", 1, 0,
+                ProgressionBalanceDefaults.InitialCharacterAttributeState, default, new LootEntry[0],
+                default(PreparedEquipmentLoadout).With(slot, new LootId(lootId), instance));
+            Assert.That(AuthoritativeRaidAdmissionTicketCodec.TryDecode(ticket, out var decoded), Is.True);
+            return decoded.PreparedEquipment.GetInstance(slot);
+        }
 
-        var shieldError = Assert.Throws<InvalidOperationException>(() => Build(EquipmentSlot.WeaponSetAOffHand, "shield", new EquipmentInstance(null, null, 0, shield)));
-        Assert.That(shieldError.Message, Does.Contain("Raid"));
-        Assert.Throws<InvalidOperationException>(() => Build(EquipmentSlot.WeaponSetAMainHand, "rapier", new EquipmentInstance(null, big)));
-        string ticket = Build(EquipmentSlot.WeaponSetAMainHand, "rapier", new EquipmentInstance(null, two));
-        Assert.That(AuthoritativeRaidAdmissionTicketCodec.TryDecode(ticket, out var decoded), Is.True);
-        Assert.That(decoded.PreparedEquipment.GetInstance(EquipmentSlot.WeaponSetAMainHand).Modifiers.Value.GemSocketCount, Is.EqualTo(2));
+        Assert.That(Decode(EquipmentSlot.WeaponSetAOffHand, "shield", new EquipmentInstance(null, null, 0, shield)).GemSocketCount, Is.EqualTo(1));
+        Assert.That(Decode(EquipmentSlot.WeaponSetAMainHand, "rapier", new EquipmentInstance(null, big)).Modifiers.Value.GemSocketCount, Is.EqualTo(4));
+        EquipmentInstance armor = Decode(EquipmentSlot.Armor, "placeholder_armor", new EquipmentInstance(null, null, 2, chest));
+        Assert.That(armor.GemSockets.Count, Is.EqualTo(5));
+        Assert.That(armor.ArmorUpgradeLevel, Is.EqualTo(2));
+        Assert.That(Decode(EquipmentSlot.Helmet, "placeholder_helmet", new EquipmentInstance(null, null, 3)).ArmorUpgradeLevel, Is.EqualTo(3));
     }
 
     [Test]
-    public void LoadoutValidation_RejectsAShieldCarryingAWeaponShapedSocketBlock_EvenThoughTheCatalogFreeDecodeAcceptsIt()
+    public void LoadoutValidation_AdmitsAShieldCarryingSockets_ButRejectsAShieldCarryingWeaponScaling()
     {
         WeaponInstanceModifiers.TryCreate(default, default, CharacterAttribute.Strength, 2, default, default, out var sockets, out _);
+        WeaponScalingModifier.TryCreate(CharacterAttribute.Strength, WeaponScalingGrade.E, out var scaling, out _);
+        WeaponInstanceModifiers.TryCreate(scaling, default, CharacterAttribute.Strength, 1, default, default, out var scaled, out _);
         RaidCode.TryParse("123456", out var code);
-        string ticket = AuthoritativeRaidAdmissionTicketCodec.CreateTestTicket(new ProfileId("profile"), code,
-            "0123456789abcdef0123456789abcdef", 1, 0, ProgressionBalanceDefaults.InitialCharacterAttributeState, default, new LootEntry[0],
-            default(PreparedEquipmentLoadout).With(EquipmentSlot.WeaponSetAOffHand, new LootId("shield"), new EquipmentInstance(null, sockets)));
+        RaidAdmissionData Admission(WeaponInstanceModifiers modifiers)
+        {
+            string ticket = AuthoritativeRaidAdmissionTicketCodec.CreateTestTicket(new ProfileId("profile"), code,
+                "0123456789abcdef0123456789abcdef", 1, 0, ProgressionBalanceDefaults.InitialCharacterAttributeState, default, new LootEntry[0],
+                default(PreparedEquipmentLoadout).With(EquipmentSlot.WeaponSetAOffHand, new LootId("shield"), new EquipmentInstance(null, modifiers)));
+            Assert.That(AuthoritativeRaidAdmissionTicketCodec.TryDecode(ticket, out var decoded), Is.True);
+            Assert.That(decoded.TryToRaidAdmissionData(out var admission, default), Is.True);
+            return admission;
+        }
 
-        Assert.That(AuthoritativeRaidAdmissionTicketCodec.TryDecode(ticket, out var decoded), Is.True);
-        Assert.That(decoded.TryToRaidAdmissionData(out var admission, default, Catalog), Is.True);
-        Assert.That(RaidLoadoutRules.TryValidate(admission.ReservedLoadout, Catalog, RaidLoadoutRules.MaximumEntries, out string error), Is.False);
+        Assert.That(RaidLoadoutRules.TryValidate(Admission(sockets).ReservedLoadout, Catalog, RaidLoadoutRules.MaximumEntries, out string error),
+            Is.True, error);
+        Assert.That(RaidLoadoutRules.TryValidate(Admission(scaled).ReservedLoadout, Catalog, RaidLoadoutRules.MaximumEntries, out error), Is.False);
         Assert.That(error, Does.Contain("require a weapon"));
     }
 
@@ -182,27 +210,51 @@ public sealed class RaidAdmissionInstanceTests
     }
 
     [TestCase("armorItem")]
-    [TestCase("shieldOffHand")]
     [TestCase("both")]
-    public void SignedSnapshot_WithSocketsOnArmorOrAShield_DecodesWithoutACatalog_ButTheLoadoutProjectionRejectsIt(string which)
+    public void SignedSnapshot_WithAWeaponShapedBlockOnArmor_DecodesWithoutACatalog_ButTheFirstCatalogAwareStepRejectsIt(string which)
     {
-        string items = which != "shieldOffHand" ? Item("placeholder_armor", OneSocket) : "";
+        string items = Item("placeholder_armor", OneSocket);
         string prepared = which == "armorItem" ? "\"weaponSlot1\":\"rapier\"" : Slot("offHand1", "shield", TwoSockets);
 
         Assert.That(AuthoritativeRaidAdmissionTicketCodec.TryDecode(RawTicket(items, prepared), out var ticket), Is.True);
+        Assert.That(ticket.TryToRaidAdmissionData(out _, default, Catalog), Is.False);
+    }
+
+    [Test]
+    public void SignedSnapshot_WithSocketsOnAShieldAndArmor_ProjectsWholeIntoTheLoadout()
+    {
+        string items = Item("placeholder_armor", "{\"upgradeLevel\":2,\"gemSocketCount\":2,\"gems\":[null,null]}");
+        string prepared = Slot("offHand1", "shield", TwoSockets) + ",\"weaponSlot1\":\"rapier\"";
+
+        Assert.That(AuthoritativeRaidAdmissionTicketCodec.TryDecode(RawTicket(items, prepared), out var ticket), Is.True);
         Assert.That(ticket.TryToRaidAdmissionData(out var admission, default, Catalog), Is.True);
-        Assert.That(admission.TryProjectLoadout(Catalog, 30, out _, out _, out string error), Is.False);
-        Assert.That(error, Is.EqualTo("Loadout modifiers require a weapon."));
+        Assert.That(admission.TryProjectLoadout(Catalog, 30, out var backpack, out var equipment, out string error), Is.True, error);
+        Assert.That(backpack, Has.Length.EqualTo(1));
+        Assert.That(backpack[0].ArmorUpgradeLevel, Is.EqualTo(2));
+        Assert.That(backpack[0].GemSockets.Count, Is.EqualTo(2));
+        Assert.That(equipment.Single(e => e.LootId.Value == "shield").TryToUnitRecord(Catalog.TryGet("shield", out var shield) ? shield : null,
+            Catalog, out var shieldRecord, out error), Is.True, error);
+        Assert.That(shieldRecord.IsEmpty, Is.False);
     }
 
     [TestCase("slot")]
     [TestCase("item")]
-    public void SignedSnapshot_WithAWeaponOfThreeSockets_IsNotDecoded(string where)
+    public void SignedSnapshot_WithAWeaponOfThreeSockets_IsDecodedWhole(string where)
     {
         string three = "{\"gemSocketCount\":3,\"gems\":[null,null,null]}";
         string ticket = where == "slot" ? RawTicket("", Slot("weaponSlot1", "rapier", three)) : RawTicket(Item("rapier", three), "");
 
-        Assert.That(AuthoritativeRaidAdmissionTicketCodec.TryDecode(ticket, out _), Is.False);
+        Assert.That(AuthoritativeRaidAdmissionTicketCodec.TryDecode(ticket, out var decoded), Is.True);
+        int count = where == "slot" ? decoded.PreparedEquipment.GetInstance(EquipmentSlot.WeaponSetAMainHand).Modifiers.Value.GemSocketCount
+            : decoded.ReservedItems[0].Modifiers.Value.GemSocketCount;
+        Assert.That(count, Is.EqualTo(3));
+    }
+
+    [Test]
+    public void SignedSnapshot_WithAWeaponOfFiveSockets_IsNotDecoded()
+    {
+        string five = "{\"gemSocketCount\":5,\"gems\":[null,null,null,null,null]}";
+        Assert.That(AuthoritativeRaidAdmissionTicketCodec.TryDecode(RawTicket(Item("rapier", five), ""), out _), Is.False);
     }
 }
 #endif

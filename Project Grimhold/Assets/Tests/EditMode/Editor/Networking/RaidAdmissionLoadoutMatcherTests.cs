@@ -15,9 +15,9 @@ public sealed class RaidAdmissionLoadoutMatcherTests
     {
         public RaidAdmissionData Expected;
         public LootEntry[] Combined;
-        public List<ExpeditionWeaponUnit> Units = new();
+        public List<ExpeditionEquipmentUnit> Units = new();
         public LootEntry?[] Slots = new LootEntry?[EquipmentSlotRules.AllSlots.Length];
-        public WeaponInstanceModifiersNetworkData[] Modifiers = new WeaponInstanceModifiersNetworkData[EquipmentSlotRules.AllSlots.Length];
+        public EquipmentUnitNetworkData[] Modifiers = new EquipmentUnitNetworkData[EquipmentSlotRules.AllSlots.Length];
         public WeaponSetSlot ActiveSet = WeaponSetSlot.SetA;
         public bool Matches() => RaidAdmissionLoadoutMatcher.Matches(Expected, Combined, Units, Slots, Modifiers, ActiveSet, Catalog);
     }
@@ -59,18 +59,20 @@ public sealed class RaidAdmissionLoadoutMatcherTests
                 ? new[] { new LootEntry(Sword, 4), new LootEntry(Bone, 5) }
                 : new[] { new LootEntry(Sword, 4), new LootEntry(Bone, 5), new LootEntry(Potion, 2) } };
         Assert.That(Catalog.TryGet(Sword.Value, out var definition), Is.True);
-        Assert.That(WeaponInstanceModifiersNetworkData.TryCreate(first,
+        Assert.That(EquipmentUnitNetworkData.TryCreateWeapon(first,
             definition.WeaponDefinition.NaturalScalingAttribute, Catalog, out var firstPacked, out _), Is.True);
-        Assert.That(WeaponInstanceModifiersNetworkData.TryCreate(second,
+        Assert.That(EquipmentUnitNetworkData.TryCreateWeapon(second,
             definition.WeaponDefinition.NaturalScalingAttribute, Catalog, out var secondPacked, out _), Is.True);
         int a = Array.IndexOf(EquipmentSlotRules.AllSlots, EquipmentSlot.WeaponSetAMainHand);
         int b = Array.IndexOf(EquipmentSlotRules.AllSlots, EquipmentSlot.WeaponSetBMainHand);
         result.Slots[a] = result.Slots[b] = new LootEntry(Sword, 1);
         result.Modifiers[a] = firstPacked;
         result.Modifiers[b] = secondPacked;
-        result.Units.Add(new ExpeditionWeaponUnit(Sword, RaidLootOrigin.Dungeon, firstPacked));
-        result.Units.Add(new ExpeditionWeaponUnit(Sword, RaidLootOrigin.Dungeon, secondPacked));
-        result.Units.Add(new ExpeditionWeaponUnit(Sword, RaidLootOrigin.Dungeon, firstPacked));
+        // Every equipment unit is listed, the plain one included (TASK-344 S13): two prepared, two in the backpack.
+        result.Units.Add(new ExpeditionEquipmentUnit(Sword, RaidLootOrigin.Dungeon, firstPacked));
+        result.Units.Add(new ExpeditionEquipmentUnit(Sword, RaidLootOrigin.Dungeon, secondPacked));
+        result.Units.Add(new ExpeditionEquipmentUnit(Sword, RaidLootOrigin.Dungeon, firstPacked));
+        result.Units.Add(new ExpeditionEquipmentUnit(Sword, RaidLootOrigin.Dungeon, default));
         return result;
     }
 
@@ -145,7 +147,7 @@ public sealed class RaidAdmissionLoadoutMatcherTests
         var totals = (LootEntry[])c.Combined.Clone();
         var units = c.Units.ToArray();
         var slots = (LootEntry?[])c.Slots.Clone();
-        var modifiers = (WeaponInstanceModifiersNetworkData[])c.Modifiers.Clone();
+        var modifiers = (EquipmentUnitNetworkData[])c.Modifiers.Clone();
         Assert.That(c.Matches(), Is.False);
         Assert.That(c.Combined, Is.EqualTo(totals));
         Assert.That(c.Units, Is.EqualTo(units));
@@ -177,15 +179,14 @@ public sealed class RaidAdmissionLoadoutMatcherTests
         Assert.That(ticket.TryToRaidAdmissionData(out var expected, catalog: Catalog), Is.True);
         var prepared = store.GetPreparedEquipment();
         Assert.That(prepared.GetInstance(EquipmentSlot.WeaponSetAMainHand).HasIdentity, Is.True);
-        Assert.That(WeaponInstanceModifiersNetworkData.TryCreate(prepared.GetInstance(EquipmentSlot.WeaponSetAMainHand).Modifiers.Value,
+        Assert.That(EquipmentUnitNetworkData.TryCreateWeapon(prepared.GetInstance(EquipmentSlot.WeaponSetAMainHand).Modifiers.Value,
             definition.WeaponDefinition.NaturalScalingAttribute, Catalog, out var packed, out _), Is.True);
         var slots = new LootEntry?[EquipmentSlotRules.AllSlots.Length];
-        var modifiers = new WeaponInstanceModifiersNetworkData[slots.Length];
+        var modifiers = new EquipmentUnitNetworkData[slots.Length];
         int a = Array.IndexOf(EquipmentSlotRules.AllSlots, EquipmentSlot.WeaponSetAMainHand);
         slots[a] = new LootEntry(new LootId(id), 1);
         modifiers[a] = packed;
-        var units = new List<ExpeditionWeaponUnit>();
-        if (!packed.IsEmpty) units.Add(new ExpeditionWeaponUnit(new LootId(id), RaidLootOrigin.Dungeon, packed));
+        var units = new List<ExpeditionEquipmentUnit> { new ExpeditionEquipmentUnit(new LootId(id), RaidLootOrigin.Dungeon, packed) };
         Assert.That(RaidAdmissionLoadoutMatcher.Matches(expected, new[] { new LootEntry(new LootId(id), 1) },
             units, slots, modifiers, WeaponSetSlot.SetA, Catalog), Is.True);
     }
@@ -204,8 +205,12 @@ public sealed class RaidAdmissionLoadoutMatcherTests
         Assert.That(ProfileInventoryRules.TryAggregate(combined, out var totals), Is.True);
         var slots = new LootEntry?[EquipmentSlotRules.AllSlots.Length];
         slots[Array.IndexOf(EquipmentSlotRules.AllSlots, EquipmentSlot.WeaponSetAMainHand)] = new LootEntry(Sword, 1);
-        return RaidAdmissionLoadoutMatcher.Matches(expected, totals, Array.Empty<ExpeditionWeaponUnit>(), slots,
-            new WeaponInstanceModifiersNetworkData[slots.Length], WeaponSetSlot.SetA, Catalog);
+        // Every equipment unit is listed (TASK-344 S13): the backpack units that carry an instance plus the prepared sword.
+        var units = new List<ExpeditionEquipmentUnit> { new ExpeditionEquipmentUnit(Sword, RaidLootOrigin.Dungeon, default) };
+        foreach (var item in inventory)
+            if (item.Instance != null) units.Add(new ExpeditionEquipmentUnit(item.LootId, RaidLootOrigin.Dungeon, default));
+        return RaidAdmissionLoadoutMatcher.Matches(expected, totals, units, slots,
+            new EquipmentUnitNetworkData[slots.Length], WeaponSetSlot.SetA, Catalog);
     }
 }
 #endif

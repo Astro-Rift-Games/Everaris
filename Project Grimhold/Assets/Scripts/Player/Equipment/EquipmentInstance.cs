@@ -70,22 +70,20 @@ public sealed class EquipmentInstance : IEquatable<EquipmentInstance>
     }
 
     /// <summary>
-    /// Admission gate: what today's Raid storage can represent. The one-word carrier holds at most
-    /// <see cref="WeaponInstanceModifiersNetworkData.MaxCarriedSockets"/> weapon sockets and no sockets on any other piece, even
-    /// though <see cref="EquipmentUnitNetworkData"/> can encode more; the networked storage widens to the record in TASK-344 T6a-2
-    /// and T6a-3, and T6a-4 lifts these rejections. Admission rejects with this explicit error instead of silently truncating.
+    /// Admission gate: what the Raid record (<see cref="EquipmentUnitNetworkData"/>) can represent, which since TASK-344 T6a-4 is
+    /// every piece up to its kind maximum (Weapon 4, Shield 4, Chest 5, Gloves 2, Helmet 1, Boots 2) plus the armor level. The
+    /// kind of an armor piece is not known without its template, so the largest piece bounds a set here and
+    /// <see cref="LootEntry.TryToUnitRecord"/> binds the real kind and maximum at the first catalog-aware step.
+    /// Admission rejects with an explicit error instead of silently truncating.
     /// </summary>
     public bool TryValidateRaidTransport(out string error)
     {
-        if (GemSockets.Count > 0)
-        {
-            error = $"The Raid does not carry the {GemSockets.Count} gem sockets of a {GemSockets.Kind} yet.";
+        if (GemSockets.Count > 0 && (!GemSockets.TryValidate(out error) || GemSockets.Count > GemSocketSet.AbsoluteMaxCount))
             return false;
-        }
 
-        if (Modifiers.HasValue && Modifiers.Value.GemSocketCount > WeaponInstanceModifiersNetworkData.MaxCarriedSockets)
+        if (Modifiers.HasValue && Modifiers.Value.GemSocketCount > GemSocketRules.MaxSockets(GemSocketPieceKind.Weapon))
         {
-            error = $"The Raid carries at most {WeaponInstanceModifiersNetworkData.MaxCarriedSockets} weapon gem sockets, not {Modifiers.Value.GemSocketCount}.";
+            error = $"The Raid carries at most {GemSocketRules.MaxSockets(GemSocketPieceKind.Weapon)} weapon gem sockets, not {Modifiers.Value.GemSocketCount}.";
             return false;
         }
 

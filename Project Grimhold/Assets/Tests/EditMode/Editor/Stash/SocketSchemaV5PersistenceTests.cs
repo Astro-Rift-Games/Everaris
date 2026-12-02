@@ -413,22 +413,23 @@ public sealed class SocketSchemaV5PersistenceTests
         Assert.That(resolved.GemSocketCount, Is.EqualTo(2));
     }
 
+    // TASK-344 T6a-4 (deliberate change): the Raid record carries every piece up to its maximum, so the transport gate admits
+    // sockets on every piece and four on a weapon. It still names the Raid when a set cannot be represented.
     [TestCase(GemSocketPieceKind.Shield)]
     [TestCase(GemSocketPieceKind.Chest)]
     [TestCase(GemSocketPieceKind.Gloves)]
     [TestCase(GemSocketPieceKind.Helmet)]
     [TestCase(GemSocketPieceKind.Boots)]
-    public void RaidTransport_RejectsAnyNonWeaponPieceWithSockets(GemSocketPieceKind kind)
+    public void RaidTransport_AdmitsAnyPieceWithItsSockets(GemSocketPieceKind kind)
     {
         GemSocketSet.TryCreate(kind, 1, out GemSocketSet sockets, out _);
         var instance = new EquipmentInstance(Id(1), null, 0, sockets);
 
-        Assert.That(instance.TryValidateRaidTransport(out string error), Is.False);
-        Assert.That(error, Does.Contain("Raid"));
+        Assert.That(instance.TryValidateRaidTransport(out string error), Is.True, error);
     }
 
     [Test]
-    public void RaidTransport_AcceptsPiecesWithoutSockets_AndWeaponsUpToTwo()
+    public void RaidTransport_AdmitsPiecesWithoutSockets_AndWeaponsUpToFour()
     {
         GemSocketSet.TryCreate(GemSocketPieceKind.Weapon, 2, out GemSocketSet two, out _);
         WeaponInstanceModifiers.TryCreate(default, default, CharacterAttribute.Strength, two, out var weapon, out _);
@@ -437,8 +438,7 @@ public sealed class SocketSchemaV5PersistenceTests
 
         Assert.That(new EquipmentInstance(Id(1), null, 3).TryValidateRaidTransport(out _), Is.True);
         Assert.That(new EquipmentInstance(Id(1), weapon).TryValidateRaidTransport(out _), Is.True);
-        Assert.That(new EquipmentInstance(Id(1), big).TryValidateRaidTransport(out string error), Is.False);
-        Assert.That(error, Does.Contain("Raid"));
+        Assert.That(new EquipmentInstance(Id(1), big).TryValidateRaidTransport(out string error), Is.True, error);
     }
 
     [Test]

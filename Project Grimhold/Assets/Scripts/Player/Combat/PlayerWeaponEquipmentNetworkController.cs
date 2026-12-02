@@ -1495,11 +1495,10 @@ public sealed class PlayerWeaponEquipmentNetworkController : NetworkBehaviour, I
     private bool TryEncodeEntryModifiers(in LootEntry entry, out EquipmentUnitNetworkData data)
     {
         data = default;
-        if (!entry.Modifiers.HasValue) return true;
+        if (!entry.Modifiers.HasValue && entry.GemSockets.Count == 0 && entry.ArmorUpgradeLevel == 0) return true;
+        // Binds the sockets and level of the unit to the kind and maximum of its template (TASK-344 T6a-4).
         return _lootCatalog.TryGet(entry.LootId.Value, out LootDefinition definition) &&
-            definition.WeaponDefinition != null &&
-            EquipmentUnitNetworkData.TryCreateWeapon(entry.Modifiers.Value,
-                definition.WeaponDefinition.NaturalScalingAttribute, _lootCatalog, out data, out _);
+            entry.TryToUnitRecord(definition, _lootCatalog, out data, out _);
     }
 
     /// <summary>

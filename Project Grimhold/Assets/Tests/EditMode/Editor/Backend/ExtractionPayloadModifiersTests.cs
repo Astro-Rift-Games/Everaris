@@ -35,6 +35,45 @@ public sealed class ExtractionPayloadModifiersTests
 
     }
 
+    // TASK-344 T6a-4 guard, until T6a-5 carries the records through extraction: the one-word extraction view reads only the
+    // backpack words and the four hands, so a leveled or socketed armor piece in an armor slot would be extracted as plain,
+    // silently losing its level and sockets. The capture must fail explicitly instead.
+    private EquipmentUnitNetworkData ArmorRecord(string armorId, int sockets, int level)
+    {
+        Assert.That(_catalog.TryGet(armorId, out LootDefinition definition), Is.True, armorId);
+        Assert.That(GemSocketRules.TryGetPieceKind(definition.Category, out GemSocketPieceKind kind), Is.True);
+        GemSocketSet set = default;
+        if (sockets > 0) Assert.That(GemSocketSet.TryCreate(kind, sockets, out set, out string error), Is.True, error);
+        Assert.That(EquipmentUnitNetworkData.TryCreate(kind, set, level, _catalog, out EquipmentUnitNetworkData record, out string create),
+            Is.True, create);
+        return record;
+    }
+
+    [TestCase("heavy_armor_breastplate", 0, 2)]
+    [TestCase("heavy_armor_breastplate", 3, 0)]
+    public void ArmorSlotGuard_RejectsALeveledOrSocketedArmorPieceInEveryArmorSlot_WithAnExplicitError(string armorId, int sockets, int level)
+    {
+        EquipmentUnitNetworkData record = ArmorRecord(armorId, sockets, level);
+        var plain = default(EquipmentUnitNetworkData);
+        for (int slot = 0; slot < 4; slot++)
+        {
+            var records = new[] { plain, plain, plain, plain };
+            records[slot] = record;
+            Assert.That(PlayerExtractionLootSaver.TryValidateArmorRecordsCarriable(records, out string error), Is.False, $"slot {slot}");
+            Assert.That(error, Does.Contain("extraction"));
+        }
+    }
+
+    [Test]
+    public void ArmorSlotGuard_AdmitsPlainArmorInEverySlot()
+    {
+        var plain = default(EquipmentUnitNetworkData);
+        Assert.That(PlayerExtractionLootSaver.TryValidateArmorRecordsCarriable(new[] { plain, plain, plain, plain }, out string error),
+            Is.True, error);
+        Assert.That(PlayerExtractionLootSaver.TryValidateArmorRecordsCarriable(null, out _), Is.False);
+        Assert.That(PlayerExtractionLootSaver.TryValidateArmorRecordsCarriable(new[] { plain }, out _), Is.False);
+    }
+
     [Test]
     public void Items_ExpandEquipmentIntoUnitsAndKeepModifiersOnTheModifiedOne()
     {
