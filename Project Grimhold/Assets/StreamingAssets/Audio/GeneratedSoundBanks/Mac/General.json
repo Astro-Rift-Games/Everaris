@@ -10,7 +10,7 @@
     "Type": "User",
     "GUID": "{C19017E3-1C82-4CFC-9A2F-0579A4D099FF}",
     "Language": "SFX",
-    "Hash": "{36F5E9D0-1221-88EE-A899-09D09AC0FC8C}",
+    "Hash": "{7E9F12AD-9FA1-A86B-7596-D25E0E1263DD}",
     "ObjectPath": "\\SoundBanks\\Default Work Unit\\General",
     "ShortName": "General",
     "Path": "General.bnk",
@@ -215,6 +215,7 @@
       "ObjectPath": "\\Events\\Default Work Unit\\Attacks\\Attack_Swing_Main",
       "GUID": "{C966BA29-845A-4662-9AED-D498C59F9458}",
       "Color": "8",
+      "MaxAttenuation": "300",
       "DurationType": "OneShot",
       "DurationMin": "0.33333334",
       "DurationMax": "0.6666667",
@@ -376,6 +377,7 @@
       "ObjectPath": "\\Events\\Default Work Unit\\Attacks\\Attack_Swing_Off",
       "GUID": "{7AA55265-8519-418F-9BF7-22102582A4E1}",
       "Color": "8",
+      "MaxAttenuation": "300",
       "DurationType": "OneShot",
       "DurationMin": "0.33333334",
       "DurationMax": "0.6666667",
@@ -859,6 +861,7 @@
       "Name": "Start",
       "ObjectPath": "\\Events\\Default Work Unit\\Start",
       "GUID": "{6D419FAB-AAD8-4399-9CDE-03D9901BCC0C}",
+      "MaxAttenuation": "300",
       "DurationType": "OneShot",
       "DurationMin": "0.458322",
       "DurationMax": "0.458322",
@@ -993,6 +996,6 @@
     ]
    }
   ],
-  "FileHash": "{5FE1E3AF-2B82-A9A5-6222-D7E8A45CFE0E}"
+  "FileHash": "{0790C886-C544-C077-BBFB-9EC197C7251C}"
  }
 }

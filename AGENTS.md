@@ -102,7 +102,7 @@ Delegated work follows every rule and the source-of-truth hierarchy in this file
 - Confirm the repository, target branch and working tree before edits. Stay on a specified branch; do not create worktrees unless explicitly requested.
 - Inspect relevant architecture and identify ownership, authority, persistence and dependency boundaries before implementation.
 - Verify version-sensitive APIs against the target branch's configuration, then Context7 or official documentation. `New-Testing` is the existing version baseline; compare it when relevant, but do not substitute its state for the branch being edited.
-- Unity Editor, serialized-state and runtime checks belong to the nested Unity instructions; Unity CLI does not replace source inspection. The project uses Unity 6000.6.8f1 with `com.unity.pipeline` 0.10.0-exp.1.
+- Unity Editor, serialized-state and runtime checks belong to the nested Unity instructions; Unity CLI does not replace source inspection. The project uses Unity 6000.6.8f1 with `com.unity.pipeline` 1.0.1.
 - CoplayDev Unity MCP (`com.coplaydev.unity-mcp`) was removed; do not invoke or reinstall it. This applies only to Unity MCP; the other MCP servers in this file remain in use.
 - Ask before changing approved architecture, Game Design or dependencies. Dependency proposals must establish the existing project's gap and impact before adoption.
 - When replacing a contract, check consumers, migrate them minimally and remove the obsolete path only when safe. Update the owning architecture for an authorized contract change; do not rewrite Game Design just to match implementation.

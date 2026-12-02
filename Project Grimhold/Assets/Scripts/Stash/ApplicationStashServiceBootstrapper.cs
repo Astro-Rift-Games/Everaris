@@ -686,14 +686,32 @@ public static class ApplicationStashServiceBootstrapper
         return reconciled;
     }
 
-    private static async System.Threading.Tasks.Task RetryPendingExtractionAsync(
+    private static System.Threading.Tasks.Task<bool> RetryPendingExtractionAsync(
         LocalProfileStore store,
         BackendConfiguration backendConfig,
         string authToken,
-        ProfileReconciliationService reconciliationService)
+        ProfileReconciliationService reconciliationService) =>
+        RetryPendingExtractionAsync(
+            store,
+            request => InventoryClient.CommitExtractionUnifiedAsync(backendConfig, authToken, request),
+            reconciliationService.CompleteExtractionAsync,
+            reconciliationService.ReconcileAsync);
+
+    /// <summary>
+    /// Login replay of the exact durable extraction receipt. A success completes it through
+    /// <paramref name="complete"/>. A <c>NO_AUTHORITATIVE_RESULT</c> response cannot be cured by waiting
+    /// (the Host publishes the result before the client commit RPC, and unconsumed results never expire),
+    /// so it retires the matching record in one write, then <paramref name="reconcile"/> applies the backend
+    /// state. Retirement is not a credit; the raid's loot is lost. Every other failure retains the record.
+    /// </summary>
+    internal static async System.Threading.Tasks.Task<bool> RetryPendingExtractionAsync(
+        LocalProfileStore store,
+        System.Func<CommitExtractionUnifiedRequest, System.Threading.Tasks.Task<(bool success, CommitExtractionUnifiedResult result, BackendError error)>> commitAsync,
+        System.Func<ExtractionReceipt, int, System.Threading.Tasks.Task<bool>> complete,
+        System.Func<System.Threading.Tasks.Task<bool>> reconcile)
     {
         var commit = store.PendingExtractionCommit;
-        if (commit == null) return;
+        if (commit == null) return true;
 
         var requestItems = new InventoryItemData[commit.Items.Count];
         for (int i = 0; i < commit.Items.Count; i++)
@@ -728,19 +746,30 @@ public static class ApplicationStashServiceBootstrapper
             }
         };
 
-        var (success, result, error) = await InventoryClient.CommitExtractionUnifiedAsync(backendConfig, authToken, request);
+        var (success, result, error) = await commitAsync(request);
 
         if (success)
         {
-            if (await reconciliationService.CompleteExtractionAsync(commit.Receipt, result.revision))
+            if (await complete(commit.Receipt, result.revision))
+            {
                 Debug.Log($"[{nameof(ApplicationStashServiceBootstrapper)}] Successfully recovered pending extraction commit.");
-            else
-                Debug.LogError($"[{nameof(ApplicationStashServiceBootstrapper)}] Backend extraction succeeded but authoritative hydration failed. Pending extraction retained for retry.");
+                return true;
+            }
+            Debug.LogError($"[{nameof(ApplicationStashServiceBootstrapper)}] Backend extraction succeeded but authoritative hydration failed. Pending extraction retained for retry.");
+            return false;
         }
-        else
+
+        if (error.error == "NO_AUTHORITATIVE_RESULT" &&
+            store.TryRetireExtractionCommit(commit.Receipt) == StashOperationResult.Success)
         {
-            Debug.LogError($"[{nameof(ApplicationStashServiceBootstrapper)}] Failed to recover pending extraction commit: {error.error} - {error.message}");
+            Debug.LogWarning($"[{nameof(ApplicationStashServiceBootstrapper)}] Pending extraction retired: the backend can no longer credit this result. The loot of this raid is lost; backend inventory remains authoritative.");
+            // Retirement is not a credit; never report the extraction as saved.
+            if (reconcile != null) await reconcile();
+            return false;
         }
+
+        Debug.LogError($"[{nameof(ApplicationStashServiceBootstrapper)}] Failed to recover pending extraction commit: {error.error} - {error.message}");
+        return false;
     }
 
     /// <summary>

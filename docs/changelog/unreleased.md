@@ -4,32 +4,1897 @@
 
 Release: Unreleased
 
-486 original commits; 486 canonical entries.
+502 original commits; 502 canonical entries.
 
 ## Canonical classification
 
-185 features; 142 bug fixes; 4 refactoring; 1 architecture & infrastructure; 81 documentation; 28 tests; 19 maintenance; 26 other changes
+192 features; 146 bug fixes; 4 refactoring; 1 architecture & infrastructure; 84 documentation; 28 tests; 19 maintenance; 28 other changes
 
 | System | Features | Fixes | Refactors / perf | Infrastructure | Secondary | Reverts / other |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: |
 | Abilities | 29 | 16 | 1 | 0 | 13 | 1 |
-| Art & Animation | 42 | 15 | 3 | 0 | 12 | 9 |
-| Audio | 12 | 2 | 0 | 0 | 3 | 3 |
-| Build & Tooling | 128 | 92 | 4 | 1 | 38 | 7 |
-| Combat | 74 | 31 | 2 | 0 | 22 | 3 |
-| Documentation | 51 | 51 | 0 | 0 | 27 | 2 |
-| Extraction | 23 | 29 | 2 | 0 | 11 | 5 |
+| Art & Animation | 42 | 16 | 3 | 0 | 12 | 9 |
+| Audio | 12 | 2 | 0 | 0 | 3 | 5 |
+| Build & Tooling | 133 | 95 | 4 | 1 | 38 | 7 |
+| Combat | 79 | 32 | 2 | 0 | 23 | 3 |
+| Documentation | 52 | 52 | 0 | 0 | 28 | 2 |
+| Extraction | 26 | 29 | 2 | 0 | 12 | 5 |
 | Input | 3 | 1 | 0 | 0 | 2 | 1 |
-| Inventory & Loot | 92 | 72 | 4 | 1 | 31 | 5 |
+| Inventory & Loot | 99 | 74 | 4 | 1 | 32 | 5 |
 | Movement | 12 | 7 | 0 | 0 | 5 | 1 |
-| Networking & Sessions | 55 | 55 | 0 | 0 | 22 | 2 |
-| Persistence & Backend | 58 | 66 | 2 | 1 | 25 | 4 |
-| Tests | 164 | 132 | 4 | 1 | 47 | 4 |
-| UI | 49 | 33 | 2 | 0 | 20 | 6 |
-| Unassigned | 1 | 3 | 0 | 0 | 33 | 2 |
-| World & Visibility | 60 | 24 | 1 | 0 | 11 | 14 |
+| Networking & Sessions | 59 | 56 | 0 | 0 | 22 | 2 |
+| Persistence & Backend | 64 | 68 | 2 | 1 | 26 | 4 |
+| Tests | 171 | 135 | 4 | 1 | 47 | 4 |
+| UI | 50 | 35 | 2 | 0 | 20 | 6 |
+| Unassigned | 1 | 3 | 0 | 0 | 35 | 2 |
+| World & Visibility | 63 | 25 | 1 | 0 | 11 | 14 |
 
 ## Original commit records
+
+### 61cf62656e0b492ba5bc8a7dfd16a10616070c9a
+
+[61cf62656e0b492ba5bc8a7dfd16a10616070c9a](https://github.com/Astro-Rift-Games/ProjectGrimhold/commit/61cf62656e0b492ba5bc8a7dfd16a10616070c9a)
+
+Date: 2026-12-02T02:49:17-03:00 · Classification: Bug Fixes (explicit) · Systems: Networking & Sessions
+
+Flags: primary or unclassified
+
+#### Original subject
+
+```text
+fix(networking): keep import workers from wiping Fusion MPPM state
+```
+
+#### Original body
+
+```text
+Multiplayer Play Mode virtual players failed every login with
+"Failed to load NetworkProjectConfigAsset". Asset import workers run
+[InitializeOnLoad], share the main project path, and so treated
+themselves as the main Fusion MPPM instance with an empty SessionState.
+Each new worker deleted Temp/FusionMppm, the folder virtual players read
+Fusion custom dependency hashes from. Without them the read-only virtual
+player saw NetworkProjectConfig.fusion as out of date and could not load
+it.
+
+FusionMppm's static constructor now returns early in import worker
+processes, leaving MPPM disabled there. This patches vendored Photon
+Fusion 2.1.1 and must be reapplied after a Fusion upgrade. After a main
+Editor restart the hashes still need one resend (Rebuild Prefab Table
+plus a SimulationBehaviour script reimport) before starting a virtual
+player.
+```
+
+#### Changed paths
+
+```text
+Project Grimhold/Assets/Photon/Fusion/Runtime/Fusion.Unity.cs
+```
+
+#### Classification evidence
+
+- type → Bug Fixes: fix
+- path → Networking &amp; Sessions: Project Grimhold/Assets/Photon/Fusion/Runtime/Fusion.Unity.cs
+- scope → Networking &amp; Sessions: networking
+- message-term → Networking &amp; Sessions: networking
+
+#### Diagnostics
+
+- No classification ambiguity detected.
+
+### 28b7d99e1089eb7d5a1039940dff79e701609d5e
+
+[28b7d99e1089eb7d5a1039940dff79e701609d5e](https://github.com/Astro-Rift-Games/ProjectGrimhold/commit/28b7d99e1089eb7d5a1039940dff79e701609d5e)
+
+Date: 2026-12-02T00:00:36-03:00 · Classification: Other Changes (unknown) · Systems: Audio
+
+Flags: primary or unclassified
+
+#### Original subject
+
+```text
+update audio swing to 3d
+```
+
+#### Original body
+
+```text
+
+```
+
+#### Changed paths
+
+```text
+Project Grimhold/Assets/StreamingAssets/Audio/GeneratedSoundBanks/Mac/General.bnk
+Project Grimhold/Assets/StreamingAssets/Audio/GeneratedSoundBanks/Mac/General.json
+Project Grimhold/Assets/StreamingAssets/Audio/GeneratedSoundBanks/Windows/General.bnk
+Project Grimhold/Assets/StreamingAssets/Audio/GeneratedSoundBanks/Windows/General.json
+```
+
+#### Classification evidence
+
+- path → Audio: Project Grimhold/Assets/StreamingAssets/Audio/GeneratedSoundBanks/Mac/General.bnk
+- path → Audio: Project Grimhold/Assets/StreamingAssets/Audio/GeneratedSoundBanks/Mac/General.json
+- path → Audio: Project Grimhold/Assets/StreamingAssets/Audio/GeneratedSoundBanks/Windows/General.bnk
+- path → Audio: Project Grimhold/Assets/StreamingAssets/Audio/GeneratedSoundBanks/Windows/General.json
+- message-term → Audio: audio
+
+#### Diagnostics
+
+- **ambiguous-kind:** No supported explicit type or anchored historical action. Inspect this commit diff; use an action and object or a Conventional Commit type in future messages.
+
+### 7755d03ab898048f00271343bba5ece3102f94b5
+
+[7755d03ab898048f00271343bba5ece3102f94b5](https://github.com/Astro-Rift-Games/ProjectGrimhold/commit/7755d03ab898048f00271343bba5ece3102f94b5)
+
+Date: 2026-12-01T23:36:31-03:00 · Classification: Other Changes (unknown) · Systems: Audio
+
+Flags: primary or unclassified
+
+#### Original subject
+
+```text
+separate hands in Audio attack scripts + banks
+```
+
+#### Original body
+
+```text
+
+```
+
+#### Changed paths
+
+```text
+Project Grimhold/Assets/Scripts/Audio/NewScripts(Wwise)/PlayerAudio.cs
+Project Grimhold/Assets/StreamingAssets/Audio/GeneratedSoundBanks/Mac/General.bnk
+Project Grimhold/Assets/StreamingAssets/Audio/GeneratedSoundBanks/Mac/General.json
+Project Grimhold/Assets/StreamingAssets/Audio/GeneratedSoundBanks/Windows/General.bnk
+Project Grimhold/Assets/StreamingAssets/Audio/GeneratedSoundBanks/Windows/General.json
+```
+
+#### Classification evidence
+
+- path → Audio: Project Grimhold/Assets/Scripts/Audio/NewScripts(Wwise)/PlayerAudio.cs
+- path → Audio: Project Grimhold/Assets/StreamingAssets/Audio/GeneratedSoundBanks/Mac/General.bnk
+- path → Audio: Project Grimhold/Assets/StreamingAssets/Audio/GeneratedSoundBanks/Mac/General.json
+- path → Audio: Project Grimhold/Assets/StreamingAssets/Audio/GeneratedSoundBanks/Windows/General.bnk
+- path → Audio: Project Grimhold/Assets/StreamingAssets/Audio/GeneratedSoundBanks/Windows/General.json
+- message-term → Audio: Audio
+
+#### Diagnostics
+
+- **ambiguous-kind:** No supported explicit type or anchored historical action. Inspect this commit diff; use an action and object or a Conventional Commit type in future messages.
+
+### a440d9e2fd58eb8f5787b06aae3b17fbac176ff3
+
+[a440d9e2fd58eb8f5787b06aae3b17fbac176ff3](https://github.com/Astro-Rift-Games/ProjectGrimhold/commit/a440d9e2fd58eb8f5787b06aae3b17fbac176ff3)
+
+Date: 2026-12-01T19:07:14-03:00 · Classification: Documentation (explicit) · Systems: Unassigned
+
+Flags: secondary
+
+#### Original subject
+
+```text
+docs(odd): record TASK-343 manual validation
+```
+
+#### Original body
+
+```text
+Refs: TASK-343
+```
+
+#### Changed paths
+
+```text
+odd/tasks/task-343-gem-instances.md
+```
+
+#### Classification evidence
+
+- type → Documentation: docs
+
+#### Diagnostics
+
+- **unassigned-system:** No recognized exact path/scope token or bounded system term. Inspect the listed paths before assigning a system.
+
+### afc3ce11fae2a164ceba1a1edd4266c9df31b227
+
+[afc3ce11fae2a164ceba1a1edd4266c9df31b227](https://github.com/Astro-Rift-Games/ProjectGrimhold/commit/afc3ce11fae2a164ceba1a1edd4266c9df31b227)
+
+Date: 2026-12-01T18:40:59-03:00 · Classification: Documentation (explicit) · Systems: Unassigned
+
+Flags: secondary
+
+#### Original subject
+
+```text
+docs(odd): close the TASK-343 tracker
+```
+
+#### Original body
+
+```text
+Refs: TASK-343
+```
+
+#### Changed paths
+
+```text
+odd/tasks/task-343-gem-instances.md
+```
+
+#### Classification evidence
+
+- type → Documentation: docs
+
+#### Diagnostics
+
+- **unassigned-system:** No recognized exact path/scope token or bounded system term. Inspect the listed paths before assigning a system.
+
+### fec0b9baf515cd41eb7c108b928939c5ac128d27
+
+[fec0b9baf515cd41eb7c108b928939c5ac128d27](https://github.com/Astro-Rift-Games/ProjectGrimhold/commit/fec0b9baf515cd41eb7c108b928939c5ac128d27)
+
+Date: 2026-12-01T18:40:58-03:00 · Classification: Bug Fixes (explicit) · Systems: Inventory & Loot, Persistence & Backend, Build & Tooling, Tests
+
+Flags: primary or unclassified
+
+#### Original subject
+
+```text
+fix(gems): block Raid launch until a legacy-gem profile is hydrated
+```
+
+#### Original body
+
+```text
+A profile marked RequiresEquipmentHydration (for example one still
+holding placeholder gems in a socket) could prepare expedition
+equipment, commit a reservation locally and save it to the backend,
+failing only later while building the Raid admission.
+
+- LocalProfileStore.TryPrepareExpeditionEquipment returns
+  ProfileUnavailable and TryCreateLoadoutReservation returns
+  InvalidInventory while the profile requires hydration; nothing is
+  reserved or saved.
+- RemoteInventoryService.SavePendingReservationAsync fails with
+  INVENTORY_MIGRATION_REQUIRED without sending a request or retrying.
+- The player sees the existing "El perfil local no está disponible."
+  message before any reservation or ticket exists.
+
+Tests: gated prepare/reserve and gated backend save (both fail without
+the guards), non-gated v3/v4 launch preserved, and backend v4
+hydration still rejecting legacy socket ids.
+
+Refs: TASK-343
+```
+
+#### Changed paths
+
+```text
+Project Grimhold/Assets/Scripts/Stash/LocalProfileStore.cs
+Project Grimhold/Assets/Scripts/Stash/RemoteInventoryService.cs
+Project Grimhold/Assets/Tests/EditMode/Editor/Stash/GemInstancePersistenceTests.cs
+```
+
+#### Classification evidence
+
+- type → Bug Fixes: fix
+- path → Inventory &amp; Loot: Project Grimhold/Assets/Scripts/Stash/RemoteInventoryService.cs
+- message-term → Inventory &amp; Loot: equipment
+- path → Persistence &amp; Backend: Project Grimhold/Assets/Scripts/Stash/LocalProfileStore.cs
+- path → Persistence &amp; Backend: Project Grimhold/Assets/Tests/EditMode/Editor/Stash/GemInstancePersistenceTests.cs
+- message-term → Persistence &amp; Backend: backend
+- path → Build &amp; Tooling: Project Grimhold/Assets/Tests/EditMode/Editor/Stash/GemInstancePersistenceTests.cs
+- path → Tests: Project Grimhold/Assets/Tests/EditMode/Editor/Stash/GemInstancePersistenceTests.cs
+
+#### Diagnostics
+
+- No classification ambiguity detected.
+
+### 4786e798e7f1896a8ca3c5818e52ed1a2401946d
+
+[4786e798e7f1896a8ca3c5818e52ed1a2401946d](https://github.com/Astro-Rift-Games/ProjectGrimhold/commit/4786e798e7f1896a8ca3c5818e52ed1a2401946d)
+
+Date: 2026-12-01T16:48:56-03:00 · Classification: Bug Fixes (explicit) · Systems: Combat, Inventory & Loot, UI, Persistence & Backend, Build & Tooling, Documentation, Tests
+
+Flags: primary or unclassified
+
+#### Original subject
+
+```text
+fix(gems): load pre-v4 profiles that still hold placeholder gems
+```
+
+#### Original body
+
+```text
+A local save from before the gem catalog change, or a v3 backend
+document, with RES_RUBY_GEM, RES_SAPPHIRE_GEM or RES_ATTUNEMENT_GEM
+installed in a weapon was rejected as a whole because those ids are no
+longer socketable catalog gems.
+
+- Socket ids unknown to the catalog or not socketable are kept exactly
+  as stored when decoding a cache with inventory schema below 4 or
+  hydrating a v3 document; no gem mapping happens in Unity (the backend
+  migration owns it).
+- Such profiles are marked RequiresEquipmentHydration, so equipment
+  operations stay gated until a schema 4 hydration replaces them.
+- Schema 4 data stays strict.
+
+Rollout: run backend/scripts/migrate_gem_instances.js before or with
+this client, otherwise affected players keep equipment operations
+blocked until their character is migrated.
+
+Tests: 9 new GemInstancePersistenceTests cases (v15 cache, prepared and
+reserved equipment, save and reload, v3 hydration, gated tooltip,
+strict v16).
+
+Refs: TASK-343
+```
+
+#### Changed paths
+
+```text
+Project Grimhold/Assets/Scripts/Backend/EquipmentInstanceData.cs
+Project Grimhold/Assets/Scripts/Backend/InventoryDataTransferObjects.cs
+Project Grimhold/Assets/Scripts/Backend/WeaponGemData.cs
+Project Grimhold/Assets/Scripts/Stash/ApplicationStashServiceBootstrapper.cs
+Project Grimhold/Assets/Scripts/Stash/LocalProfileSaveCodec.cs
+Project Grimhold/Assets/Tests/EditMode/Editor/Stash/GemInstancePersistenceTests.cs
+Project Grimhold/Docs/Architecture/ItemInstanceArchitecture.md
+odd/tasks/task-343-gem-instances.md
+```
+
+#### Classification evidence
+
+- type → Bug Fixes: fix
+- path → Combat: Project Grimhold/Assets/Scripts/Backend/WeaponGemData.cs
+- path → Inventory &amp; Loot: Project Grimhold/Assets/Scripts/Backend/EquipmentInstanceData.cs
+- path → Inventory &amp; Loot: Project Grimhold/Assets/Scripts/Backend/InventoryDataTransferObjects.cs
+- message-term → Inventory &amp; Loot: inventory
+- message-term → UI: tooltip
+- path → Persistence &amp; Backend: Project Grimhold/Assets/Scripts/Backend/EquipmentInstanceData.cs
+- path → Persistence &amp; Backend: Project Grimhold/Assets/Scripts/Backend/InventoryDataTransferObjects.cs
+- path → Persistence &amp; Backend: Project Grimhold/Assets/Scripts/Backend/WeaponGemData.cs
+- path → Persistence &amp; Backend: Project Grimhold/Assets/Scripts/Stash/LocalProfileSaveCodec.cs
+- path → Persistence &amp; Backend: Project Grimhold/Assets/Tests/EditMode/Editor/Stash/GemInstancePersistenceTests.cs
+- message-term → Persistence &amp; Backend: backend
+- path → Build &amp; Tooling: Project Grimhold/Assets/Tests/EditMode/Editor/Stash/GemInstancePersistenceTests.cs
+- path → Documentation: Project Grimhold/Docs/Architecture/ItemInstanceArchitecture.md
+- path → Tests: Project Grimhold/Assets/Tests/EditMode/Editor/Stash/GemInstancePersistenceTests.cs
+- message-term → Tests: Tests
+
+#### Diagnostics
+
+- No classification ambiguity detected.
+
+### e1a5a51a1b2d49933e58cb35d950fd60296276f3
+
+[e1a5a51a1b2d49933e58cb35d950fd60296276f3](https://github.com/Astro-Rift-Games/ProjectGrimhold/commit/e1a5a51a1b2d49933e58cb35d950fd60296276f3)
+
+Date: 2026-12-01T15:48:34-03:00 · Classification: Bug Fixes (explicit) · Systems: UI, World & Visibility, Art & Animation, Build & Tooling, Tests
+
+Flags: primary or unclassified
+
+#### Original subject
+
+```text
+fix(minimap): stop EditMode tests from rewriting the minimap layouts
+```
+
+#### Original body
+
+```text
+Four minimap tests called the layout generator against the committed
+assets. With a stale source hash, every EditMode run rewrote
+CatacombsMinimapLayout.asset and DungeonGrayboxMinimapLayout.asset
+(new hash plus texture sub-asset fileID churn), leaving unrelated
+changes in every working tree.
+
+- The tests first assert, read-only, that each committed layout's
+  SourceHash matches its scene sources and validates; a stale layout
+  now fails with a "regenerate" message instead of being rewritten.
+  Their idempotence and byte-equality assertions are unchanged.
+- Both layouts are regenerated once from the current scenes (menu
+  Tools/Project Grimhold/Regenerate Dungeon Minimap Layout): only the
+  source hash and texture sub-asset ids change.
+
+Tests: MinimapSceneSourceTests, CatacombsMinimapSceneTests,
+MinimapTileArtTests and RaidSceneMinimapTests pass twice in a row
+with the layouts byte-identical between runs.
+```
+
+#### Changed paths
+
+```text
+Project Grimhold/Assets/Data/Minimap/CatacombsMinimapLayout.asset
+Project Grimhold/Assets/Data/Minimap/DungeonGrayboxMinimapLayout.asset
+Project Grimhold/Assets/Tests/EditMode/Editor/Presentation/CatacombsMinimapSceneTests.cs
+Project Grimhold/Assets/Tests/EditMode/Editor/Presentation/MinimapSceneSourceTests.cs
+Project Grimhold/Assets/Tests/EditMode/Editor/Presentation/MinimapTileArtTests.cs
+Project Grimhold/Assets/Tests/EditMode/Editor/Presentation/RaidSceneMinimapTests.cs
+```
+
+#### Classification evidence
+
+- type → Bug Fixes: fix
+- path → UI: Project Grimhold/Assets/Data/Minimap/CatacombsMinimapLayout.asset
+- path → UI: Project Grimhold/Assets/Data/Minimap/DungeonGrayboxMinimapLayout.asset
+- path → UI: Project Grimhold/Assets/Tests/EditMode/Editor/Presentation/CatacombsMinimapSceneTests.cs
+- path → UI: Project Grimhold/Assets/Tests/EditMode/Editor/Presentation/MinimapSceneSourceTests.cs
+- path → UI: Project Grimhold/Assets/Tests/EditMode/Editor/Presentation/MinimapTileArtTests.cs
+- path → UI: Project Grimhold/Assets/Tests/EditMode/Editor/Presentation/RaidSceneMinimapTests.cs
+- scope → UI: minimap
+- message-term → UI: minimap
+- path → World &amp; Visibility: Project Grimhold/Assets/Data/Minimap/CatacombsMinimapLayout.asset
+- path → World &amp; Visibility: Project Grimhold/Assets/Data/Minimap/DungeonGrayboxMinimapLayout.asset
+- path → World &amp; Visibility: Project Grimhold/Assets/Tests/EditMode/Editor/Presentation/CatacombsMinimapSceneTests.cs
+- message-term → World &amp; Visibility: Dungeon
+- path → Art &amp; Animation: Project Grimhold/Assets/Tests/EditMode/Editor/Presentation/MinimapTileArtTests.cs
+- message-term → Art &amp; Animation: texture
+- path → Build &amp; Tooling: Project Grimhold/Assets/Tests/EditMode/Editor/Presentation/CatacombsMinimapSceneTests.cs
+- path → Build &amp; Tooling: Project Grimhold/Assets/Tests/EditMode/Editor/Presentation/MinimapSceneSourceTests.cs
+- path → Build &amp; Tooling: Project Grimhold/Assets/Tests/EditMode/Editor/Presentation/MinimapTileArtTests.cs
+- path → Build &amp; Tooling: Project Grimhold/Assets/Tests/EditMode/Editor/Presentation/RaidSceneMinimapTests.cs
+- path → Tests: Project Grimhold/Assets/Tests/EditMode/Editor/Presentation/CatacombsMinimapSceneTests.cs
+- path → Tests: Project Grimhold/Assets/Tests/EditMode/Editor/Presentation/MinimapSceneSourceTests.cs
+- path → Tests: Project Grimhold/Assets/Tests/EditMode/Editor/Presentation/MinimapTileArtTests.cs
+- path → Tests: Project Grimhold/Assets/Tests/EditMode/Editor/Presentation/RaidSceneMinimapTests.cs
+- message-term → Tests: tests
+
+#### Diagnostics
+
+- No classification ambiguity detected.
+
+### cbdd9e5286644b30b8cd52bbcb79c22eb50d28ca
+
+[cbdd9e5286644b30b8cd52bbcb79c22eb50d28ca](https://github.com/Astro-Rift-Games/ProjectGrimhold/commit/cbdd9e5286644b30b8cd52bbcb79c22eb50d28ca)
+
+Date: 2026-12-01T15:41:25-03:00 · Classification: Features (explicit) · Systems: Combat, Extraction, Inventory & Loot, Networking & Sessions, Persistence & Backend, Build & Tooling, Documentation, Tests
+
+Flags: primary or unclassified
+
+#### Original subject
+
+```text
+feat(gems): install the exact gem instance chosen in Town
+```
+
+#### Original body
+
+```text
+Installing a gem now targets the gem unit the player picked, and the
+weapon socket keeps that gem's id, Origin and secondary effect.
+
+- WeaponInstanceModifiers.TryInstallGem overload taking a GemInstance;
+  the id-free overload delegates to it.
+- InstallGemRequest carries gemInstanceId; the request JSON omits it
+  when empty, so the v3 body is unchanged.
+- TownGemInstallSession captures the selected gem instance, accepts
+  schemas 3 and 4, and maps 409 GEM_NOT_SOCKETABLE to "Esta gema no se
+  puede incrustar".
+- Raid admission stays id-free for loose and socketed gems, and a v4
+  extraction acknowledgement hydrates the new gem instances with
+  their Origin (covered by tests; no production change needed).
+- Architecture docs drop the pending markers for this slice.
+
+Tests: TownGemInstallInstanceTests, GemInstanceRaidRoundTripTests;
+WeaponGemInstallation, EquipmentInstanceBackend and
+TownGemInstallSession cases added.
+
+Refs: TASK-343
+```
+
+#### Changed paths
+
+```text
+Project Grimhold/Assets/Scripts/Backend/InstallGemRequest.cs
+Project Grimhold/Assets/Scripts/Backend/InventoryRequestJson.cs
+Project Grimhold/Assets/Scripts/Player/Equipment/WeaponInstanceModifiers.cs
+Project Grimhold/Assets/Scripts/Player/Presentation/TownGemInstallSession.cs
+Project Grimhold/Assets/Tests/EditMode/Editor/Backend/EquipmentInstanceBackendTests.cs
+Project Grimhold/Assets/Tests/EditMode/Editor/Equipment/WeaponGemInstallationTests.cs
+Project Grimhold/Assets/Tests/EditMode/Editor/Networking/GemInstanceRaidRoundTripTests.cs
+Project Grimhold/Assets/Tests/EditMode/Editor/Networking/GemInstanceRaidRoundTripTests.cs.meta
+Project Grimhold/Assets/Tests/EditMode/Editor/Presentation/TownGemInstallInstanceTests.cs
+Project Grimhold/Assets/Tests/EditMode/Editor/Presentation/TownGemInstallInstanceTests.cs.meta
+Project Grimhold/Assets/Tests/EditMode/Editor/Presentation/TownGemInstallSessionTests.cs
+Project Grimhold/Docs/Architecture/ItemInstanceArchitecture.md
+Project Grimhold/Docs/Architecture/RaidInventoryUIArchitecture.md
+odd/tasks/task-343-gem-instances.md
+```
+
+#### Classification evidence
+
+- type → Features: feat
+- path → Combat: Project Grimhold/Assets/Scripts/Player/Equipment/WeaponInstanceModifiers.cs
+- path → Combat: Project Grimhold/Assets/Tests/EditMode/Editor/Equipment/WeaponGemInstallationTests.cs
+- message-term → Combat: weapon
+- message-term → Extraction: extraction
+- path → Inventory &amp; Loot: Project Grimhold/Assets/Scripts/Backend/InventoryRequestJson.cs
+- path → Inventory &amp; Loot: Project Grimhold/Assets/Scripts/Player/Equipment/WeaponInstanceModifiers.cs
+- path → Inventory &amp; Loot: Project Grimhold/Assets/Tests/EditMode/Editor/Backend/EquipmentInstanceBackendTests.cs
+- path → Inventory &amp; Loot: Project Grimhold/Assets/Tests/EditMode/Editor/Equipment/WeaponGemInstallationTests.cs
+- path → Inventory &amp; Loot: Project Grimhold/Docs/Architecture/RaidInventoryUIArchitecture.md
+- path → Networking &amp; Sessions: Project Grimhold/Assets/Scripts/Player/Presentation/TownGemInstallSession.cs
+- path → Networking &amp; Sessions: Project Grimhold/Assets/Tests/EditMode/Editor/Networking/GemInstanceRaidRoundTripTests.cs
+- path → Networking &amp; Sessions: Project Grimhold/Assets/Tests/EditMode/Editor/Networking/GemInstanceRaidRoundTripTests.cs.meta
+- path → Networking &amp; Sessions: Project Grimhold/Assets/Tests/EditMode/Editor/Presentation/TownGemInstallSessionTests.cs
+- path → Persistence &amp; Backend: Project Grimhold/Assets/Scripts/Backend/InstallGemRequest.cs
+- path → Persistence &amp; Backend: Project Grimhold/Assets/Scripts/Backend/InventoryRequestJson.cs
+- path → Persistence &amp; Backend: Project Grimhold/Assets/Tests/EditMode/Editor/Backend/EquipmentInstanceBackendTests.cs
+- path → Build &amp; Tooling: Project Grimhold/Assets/Tests/EditMode/Editor/Backend/EquipmentInstanceBackendTests.cs
+- path → Build &amp; Tooling: Project Grimhold/Assets/Tests/EditMode/Editor/Equipment/WeaponGemInstallationTests.cs
+- path → Build &amp; Tooling: Project Grimhold/Assets/Tests/EditMode/Editor/Networking/GemInstanceRaidRoundTripTests.cs
+- path → Build &amp; Tooling: Project Grimhold/Assets/Tests/EditMode/Editor/Networking/GemInstanceRaidRoundTripTests.cs.meta
+- path → Build &amp; Tooling: Project Grimhold/Assets/Tests/EditMode/Editor/Presentation/TownGemInstallInstanceTests.cs
+- path → Build &amp; Tooling: Project Grimhold/Assets/Tests/EditMode/Editor/Presentation/TownGemInstallInstanceTests.cs.meta
+- path → Build &amp; Tooling: Project Grimhold/Assets/Tests/EditMode/Editor/Presentation/TownGemInstallSessionTests.cs
+- path → Documentation: Project Grimhold/Docs/Architecture/ItemInstanceArchitecture.md
+- path → Documentation: Project Grimhold/Docs/Architecture/RaidInventoryUIArchitecture.md
+- message-term → Documentation: Architecture docs
+- path → Tests: Project Grimhold/Assets/Tests/EditMode/Editor/Backend/EquipmentInstanceBackendTests.cs
+- path → Tests: Project Grimhold/Assets/Tests/EditMode/Editor/Equipment/WeaponGemInstallationTests.cs
+- path → Tests: Project Grimhold/Assets/Tests/EditMode/Editor/Networking/GemInstanceRaidRoundTripTests.cs
+- path → Tests: Project Grimhold/Assets/Tests/EditMode/Editor/Networking/GemInstanceRaidRoundTripTests.cs.meta
+- path → Tests: Project Grimhold/Assets/Tests/EditMode/Editor/Presentation/TownGemInstallInstanceTests.cs
+- path → Tests: Project Grimhold/Assets/Tests/EditMode/Editor/Presentation/TownGemInstallInstanceTests.cs.meta
+- path → Tests: Project Grimhold/Assets/Tests/EditMode/Editor/Presentation/TownGemInstallSessionTests.cs
+- message-term → Tests: Tests
+
+#### Diagnostics
+
+- No classification ambiguity detected.
+
+### d48ef7e2ef9e3902cbbcc5af708af47e2e6af39e
+
+[d48ef7e2ef9e3902cbbcc5af708af47e2e6af39e](https://github.com/Astro-Rift-Games/ProjectGrimhold/commit/d48ef7e2ef9e3902cbbcc5af708af47e2e6af39e)
+
+Date: 2026-12-01T15:29:19-03:00 · Classification: Features (explicit) · Systems: Inventory & Loot, Networking & Sessions, Persistence & Backend, Build & Tooling, Tests
+
+Flags: primary or unclassified
+
+#### Original subject
+
+```text
+feat(gems): run Town operations on inventory schema v4
+```
+
+#### Original body
+
+```text
+Unity now speaks the v4 Town protocol, so Town operations work on
+characters whose gems are instances.
+
+- The client sends inventory protocol header 4.
+- ApplicationStashServiceBootstrapper.IsInstanceSchema (3 or 4) and
+  SupportsSlots (2, 3 or 4) replace the hardcoded schema gates in
+  LocalProfileStore, RemoteInventoryService,
+  RemoteShopTransactionService, StashTransferCoordinator and
+  TownUpgradeSession; v3 characters keep working.
+- Confirmed install and upgrade results keep the snapshot schema
+  instead of forcing 3.
+- The v4 buy-back acknowledgement hydrates the full snapshot, so gem
+  identity survives.
+- Local trade and buy-back planning reject gem lines on v4: only the
+  backend issues gem instance ids.
+
+Tests: GemInstanceTownProtocolTests (17) and a v4 TownUpgradeSession
+case; protocol header pins updated to 4.
+
+Refs: TASK-343
+```
+
+#### Changed paths
+
+```text
+Project Grimhold/Assets/Scripts/Backend/InventoryClient.cs
+Project Grimhold/Assets/Scripts/Backend/InventoryProtocol.cs
+Project Grimhold/Assets/Scripts/Player/Presentation/TownUpgradeSession.cs
+Project Grimhold/Assets/Scripts/Stash/ApplicationStashServiceBootstrapper.cs
+Project Grimhold/Assets/Scripts/Stash/LocalProfileStore.cs
+Project Grimhold/Assets/Scripts/Stash/RemoteInventoryService.cs
+Project Grimhold/Assets/Scripts/Stash/RemoteShopTransactionService.cs
+Project Grimhold/Assets/Scripts/Stash/StashTransferCoordinator.cs
+Project Grimhold/Assets/Tests/EditMode/Editor/Backend/EquipmentInstanceBackendTests.cs
+Project Grimhold/Assets/Tests/EditMode/Editor/Backend/InventoryProtocolSlotTests.cs
+Project Grimhold/Assets/Tests/EditMode/Editor/Presentation/TownUpgradeSessionTests.cs
+Project Grimhold/Assets/Tests/EditMode/Editor/Stash/GemInstanceTownProtocolTests.cs
+Project Grimhold/Assets/Tests/EditMode/Editor/Stash/GemInstanceTownProtocolTests.cs.meta
+Project Grimhold/Assets/Tests/EditMode/Editor/Stash/RemoteShopTransactionServiceTests.cs
+Project Grimhold/Assets/Tests/EditMode/Editor/Stash/StashSplitTests.cs
+odd/tasks/task-343-gem-instances.md
+```
+
+#### Classification evidence
+
+- type → Features: feat
+- path → Inventory &amp; Loot: Project Grimhold/Assets/Scripts/Backend/InventoryClient.cs
+- path → Inventory &amp; Loot: Project Grimhold/Assets/Scripts/Backend/InventoryProtocol.cs
+- path → Inventory &amp; Loot: Project Grimhold/Assets/Scripts/Stash/RemoteInventoryService.cs
+- path → Inventory &amp; Loot: Project Grimhold/Assets/Tests/EditMode/Editor/Backend/EquipmentInstanceBackendTests.cs
+- path → Inventory &amp; Loot: Project Grimhold/Assets/Tests/EditMode/Editor/Backend/InventoryProtocolSlotTests.cs
+- message-term → Inventory &amp; Loot: inventory
+- path → Networking &amp; Sessions: Project Grimhold/Assets/Scripts/Player/Presentation/TownUpgradeSession.cs
+- path → Networking &amp; Sessions: Project Grimhold/Assets/Tests/EditMode/Editor/Presentation/TownUpgradeSessionTests.cs
+- path → Persistence &amp; Backend: Project Grimhold/Assets/Scripts/Backend/InventoryClient.cs
+- path → Persistence &amp; Backend: Project Grimhold/Assets/Scripts/Backend/InventoryProtocol.cs
+- path → Persistence &amp; Backend: Project Grimhold/Assets/Scripts/Stash/LocalProfileStore.cs
+- path → Persistence &amp; Backend: Project Grimhold/Assets/Tests/EditMode/Editor/Backend/EquipmentInstanceBackendTests.cs
+- path → Persistence &amp; Backend: Project Grimhold/Assets/Tests/EditMode/Editor/Backend/InventoryProtocolSlotTests.cs
+- message-term → Persistence &amp; Backend: backend
+- path → Build &amp; Tooling: Project Grimhold/Assets/Tests/EditMode/Editor/Backend/EquipmentInstanceBackendTests.cs
+- path → Build &amp; Tooling: Project Grimhold/Assets/Tests/EditMode/Editor/Backend/InventoryProtocolSlotTests.cs
+- path → Build &amp; Tooling: Project Grimhold/Assets/Tests/EditMode/Editor/Presentation/TownUpgradeSessionTests.cs
+- path → Build &amp; Tooling: Project Grimhold/Assets/Tests/EditMode/Editor/Stash/GemInstanceTownProtocolTests.cs
+- path → Build &amp; Tooling: Project Grimhold/Assets/Tests/EditMode/Editor/Stash/GemInstanceTownProtocolTests.cs.meta
+- path → Build &amp; Tooling: Project Grimhold/Assets/Tests/EditMode/Editor/Stash/RemoteShopTransactionServiceTests.cs
+- path → Build &amp; Tooling: Project Grimhold/Assets/Tests/EditMode/Editor/Stash/StashSplitTests.cs
+- path → Tests: Project Grimhold/Assets/Tests/EditMode/Editor/Backend/EquipmentInstanceBackendTests.cs
+- path → Tests: Project Grimhold/Assets/Tests/EditMode/Editor/Backend/InventoryProtocolSlotTests.cs
+- path → Tests: Project Grimhold/Assets/Tests/EditMode/Editor/Presentation/TownUpgradeSessionTests.cs
+- path → Tests: Project Grimhold/Assets/Tests/EditMode/Editor/Stash/GemInstanceTownProtocolTests.cs
+- path → Tests: Project Grimhold/Assets/Tests/EditMode/Editor/Stash/GemInstanceTownProtocolTests.cs.meta
+- path → Tests: Project Grimhold/Assets/Tests/EditMode/Editor/Stash/RemoteShopTransactionServiceTests.cs
+- path → Tests: Project Grimhold/Assets/Tests/EditMode/Editor/Stash/StashSplitTests.cs
+- message-term → Tests: Tests
+
+#### Diagnostics
+
+- No classification ambiguity detected.
+
+### ac4d624c19e2c184a109ca4e0aa3e79f7ecbdb37
+
+[ac4d624c19e2c184a109ca4e0aa3e79f7ecbdb37](https://github.com/Astro-Rift-Games/ProjectGrimhold/commit/ac4d624c19e2c184a109ca4e0aa3e79f7ecbdb37)
+
+Date: 2026-12-01T15:25:36-03:00 · Classification: Documentation (explicit) · Systems: Combat, Extraction, Inventory & Loot, Persistence & Backend, Documentation
+
+Flags: secondary
+
+#### Original subject
+
+```text
+docs(architecture): document the gem instance contract (TASK-343)
+```
+
+#### Original body
+
+```text
+ItemInstanceArchitecture.md now owns the Doc 25 gem contract: the
+55-gem catalog and its Inspector-tunable placeholder values, gem
+instances with a provisional Town/backend Origin, schema v4 behind
+INVENTORY_GEM_PROTOCOL_GATE (header 4), install by gemInstanceId and
+GEM_NOT_SOCKETABLE, the v3 -> v4 migration with its configurable
+mapping, local save v16, the 8-bit Raid catalog index with re-measured
+word counts, and new ids plus Origin on extraction commit.
+
+Statements contradicted by the new contract are corrected in the
+LocalPlayerPersistence, Extraction, PlayerCombat, LootInteraction,
+RaidInventoryUI and Commerce architecture documents, pointing to the
+owning ItemInstanceArchitecture sections. Unity install by instance and
+the v4 Town protocol are marked pending.
+
+Refs: TASK-343
+```
+
+#### Changed paths
+
+```text
+Project Grimhold/Docs/Architecture/CommerceArchitecture.md
+Project Grimhold/Docs/Architecture/ExtractionArchitecture.md
+Project Grimhold/Docs/Architecture/ItemInstanceArchitecture.md
+Project Grimhold/Docs/Architecture/LocalPlayerPersistenceArchitecture.md
+Project Grimhold/Docs/Architecture/LootInteractionArchitecture.md
+Project Grimhold/Docs/Architecture/PlayerCombatArchitecture.md
+Project Grimhold/Docs/Architecture/RaidInventoryUIArchitecture.md
+odd/tasks/task-343-gem-instances.md
+```
+
+#### Classification evidence
+
+- type → Documentation: docs
+- path → Combat: Project Grimhold/Docs/Architecture/PlayerCombatArchitecture.md
+- path → Extraction: Project Grimhold/Docs/Architecture/ExtractionArchitecture.md
+- message-term → Extraction: extraction
+- path → Inventory &amp; Loot: Project Grimhold/Docs/Architecture/LootInteractionArchitecture.md
+- path → Inventory &amp; Loot: Project Grimhold/Docs/Architecture/RaidInventoryUIArchitecture.md
+- path → Persistence &amp; Backend: Project Grimhold/Docs/Architecture/LocalPlayerPersistenceArchitecture.md
+- message-term → Persistence &amp; Backend: backend
+- path → Documentation: Project Grimhold/Docs/Architecture/CommerceArchitecture.md
+- path → Documentation: Project Grimhold/Docs/Architecture/ExtractionArchitecture.md
+- path → Documentation: Project Grimhold/Docs/Architecture/ItemInstanceArchitecture.md
+- path → Documentation: Project Grimhold/Docs/Architecture/LocalPlayerPersistenceArchitecture.md
+- path → Documentation: Project Grimhold/Docs/Architecture/LootInteractionArchitecture.md
+- path → Documentation: Project Grimhold/Docs/Architecture/PlayerCombatArchitecture.md
+- path → Documentation: Project Grimhold/Docs/Architecture/RaidInventoryUIArchitecture.md
+
+#### Diagnostics
+
+- No classification ambiguity detected.
+
+### 093384d1bf14c2c64f5cfe440c3266b970854140
+
+[093384d1bf14c2c64f5cfe440c3266b970854140](https://github.com/Astro-Rift-Games/ProjectGrimhold/commit/093384d1bf14c2c64f5cfe440c3266b970854140)
+
+Date: 2026-12-01T15:13:28-03:00 · Classification: Features (explicit) · Systems: Combat, Inventory & Loot, World & Visibility, Persistence & Backend, Build & Tooling, Tests
+
+Flags: primary or unclassified
+
+#### Original subject
+
+```text
+feat(gems): keep gem identity and Origin in the Unity inventory (v4)
+```
+
+#### Original body
+
+```text
+Unity now hydrates, saves and loads backend schema v4 gem instances,
+so a gem keeps its id, Origin and optional secondary effect whether it
+is loose in the Inventory/Stash or installed in a weapon socket.
+
+- GemInstance (id, GemOrigin Town/Dungeon, secondary GemType) on
+  StashItem.GemInstance and WeaponGemSocket.Instance.
+- StashItem.IsUniqueInstance covers equipment and gems: gem units
+  never merge or split in merge, move, capacity and transfer paths.
+- WeaponGemData reads socket entries as a lootId string (v3/Raid),
+  an instance object (v4) or null; secondaryEffect uses the uppercase
+  backend type token.
+- Hydration accepts inventory schema 4 with one id space for
+  equipment, loose gems and socketed gems; v3 documents still load.
+- Local save schema 15 -> 16 with the gem instance block; v15 caches
+  stay readable, and a v15 cache claiming backend schema 4 is rejected.
+- Publish and Raid projections stay id-free.
+
+Town operations stay gated on schema 3 and the client still sends
+protocol header 3 until the v4 Town protocol slice lands.
+
+Tests: GemInstanceBackendTests and GemInstancePersistenceTests (30);
+round-trip and schema pins updated in ArmorUpgradeLevelRoundTrip,
+TrainingWeaponTownRequest and LocalProfilePersistence tests.
+
+Refs: TASK-343
+```
+
+#### Changed paths
+
+```text
+Project Grimhold/Assets/Scripts/Backend/EquipmentInstanceData.cs
+Project Grimhold/Assets/Scripts/Backend/InventoryDataTransferObjects.cs
+Project Grimhold/Assets/Scripts/Backend/InventoryRequestJson.cs
+Project Grimhold/Assets/Scripts/Backend/WeaponGemData.cs
+Project Grimhold/Assets/Scripts/Backend/WeaponGemData.cs.meta
+Project Grimhold/Assets/Scripts/Player/Equipment/GemCatalogRules.cs
+Project Grimhold/Assets/Scripts/Player/Equipment/GemInstance.cs
+Project Grimhold/Assets/Scripts/Player/Equipment/GemInstance.cs.meta
+Project Grimhold/Assets/Scripts/Player/Equipment/GemOrigin.cs
+Project Grimhold/Assets/Scripts/Player/Equipment/GemOrigin.cs.meta
+Project Grimhold/Assets/Scripts/Player/Equipment/WeaponGemSocket.cs
+Project Grimhold/Assets/Scripts/Stash/ApplicationStashServiceBootstrapper.cs
+Project Grimhold/Assets/Scripts/Stash/LocalProfileSaveCodec.cs
+Project Grimhold/Assets/Scripts/Stash/LocalProfileSnapshot.cs
+Project Grimhold/Assets/Scripts/Stash/LocalProfileStore.cs
+Project Grimhold/Assets/Scripts/Stash/ProfileInventoryRules.cs
+Project Grimhold/Assets/Scripts/Stash/RemoteInventoryService.cs
+Project Grimhold/Assets/Scripts/Stash/StashItem.cs
+Project Grimhold/Assets/Tests/EditMode/Editor/Backend/ArmorUpgradeLevelRoundTripTests.cs
+Project Grimhold/Assets/Tests/EditMode/Editor/Backend/GemInstanceBackendTests.cs
+Project Grimhold/Assets/Tests/EditMode/Editor/Backend/GemInstanceBackendTests.cs.meta
+Project Grimhold/Assets/Tests/EditMode/Editor/LocalProfilePersistenceEditModeTests.cs
+Project Grimhold/Assets/Tests/EditMode/Editor/Stash/GemInstancePersistenceTests.cs
+Project Grimhold/Assets/Tests/EditMode/Editor/Stash/GemInstancePersistenceTests.cs.meta
+Project Grimhold/Assets/Tests/EditMode/Editor/Stash/TrainingWeaponTownRequestTests.cs
+odd/tasks/task-343-gem-instances.md
+```
+
+#### Classification evidence
+
+- type → Features: feat
+- path → Combat: Project Grimhold/Assets/Scripts/Backend/WeaponGemData.cs
+- path → Combat: Project Grimhold/Assets/Scripts/Backend/WeaponGemData.cs.meta
+- path → Combat: Project Grimhold/Assets/Scripts/Player/Equipment/WeaponGemSocket.cs
+- path → Combat: Project Grimhold/Assets/Tests/EditMode/Editor/Stash/TrainingWeaponTownRequestTests.cs
+- message-term → Combat: weapon
+- path → Inventory &amp; Loot: Project Grimhold/Assets/Scripts/Backend/EquipmentInstanceData.cs
+- path → Inventory &amp; Loot: Project Grimhold/Assets/Scripts/Backend/InventoryDataTransferObjects.cs
+- path → Inventory &amp; Loot: Project Grimhold/Assets/Scripts/Backend/InventoryRequestJson.cs
+- path → Inventory &amp; Loot: Project Grimhold/Assets/Scripts/Player/Equipment/GemCatalogRules.cs
+- path → Inventory &amp; Loot: Project Grimhold/Assets/Scripts/Player/Equipment/GemInstance.cs
+- path → Inventory &amp; Loot: Project Grimhold/Assets/Scripts/Player/Equipment/GemInstance.cs.meta
+- path → Inventory &amp; Loot: Project Grimhold/Assets/Scripts/Player/Equipment/GemOrigin.cs
+- path → Inventory &amp; Loot: Project Grimhold/Assets/Scripts/Player/Equipment/GemOrigin.cs.meta
+- path → Inventory &amp; Loot: Project Grimhold/Assets/Scripts/Player/Equipment/WeaponGemSocket.cs
+- path → Inventory &amp; Loot: Project Grimhold/Assets/Scripts/Stash/ProfileInventoryRules.cs
+- path → Inventory &amp; Loot: Project Grimhold/Assets/Scripts/Stash/RemoteInventoryService.cs
+- message-term → Inventory &amp; Loot: inventory
+- message-term → World &amp; Visibility: Dungeon
+- path → Persistence &amp; Backend: Project Grimhold/Assets/Scripts/Backend/EquipmentInstanceData.cs
+- path → Persistence &amp; Backend: Project Grimhold/Assets/Scripts/Backend/InventoryDataTransferObjects.cs
+- path → Persistence &amp; Backend: Project Grimhold/Assets/Scripts/Backend/InventoryRequestJson.cs
+- path → Persistence &amp; Backend: Project Grimhold/Assets/Scripts/Backend/WeaponGemData.cs
+- path → Persistence &amp; Backend: Project Grimhold/Assets/Scripts/Backend/WeaponGemData.cs.meta
+- path → Persistence &amp; Backend: Project Grimhold/Assets/Scripts/Stash/LocalProfileSaveCodec.cs
+- path → Persistence &amp; Backend: Project Grimhold/Assets/Scripts/Stash/LocalProfileSnapshot.cs
+- path → Persistence &amp; Backend: Project Grimhold/Assets/Scripts/Stash/LocalProfileStore.cs
+- path → Persistence &amp; Backend: Project Grimhold/Assets/Scripts/Stash/ProfileInventoryRules.cs
+- path → Persistence &amp; Backend: Project Grimhold/Assets/Tests/EditMode/Editor/Backend/ArmorUpgradeLevelRoundTripTests.cs
+- path → Persistence &amp; Backend: Project Grimhold/Assets/Tests/EditMode/Editor/Backend/GemInstanceBackendTests.cs
+- path → Persistence &amp; Backend: Project Grimhold/Assets/Tests/EditMode/Editor/Backend/GemInstanceBackendTests.cs.meta
+- path → Persistence &amp; Backend: Project Grimhold/Assets/Tests/EditMode/Editor/LocalProfilePersistenceEditModeTests.cs
+- path → Persistence &amp; Backend: Project Grimhold/Assets/Tests/EditMode/Editor/Stash/GemInstancePersistenceTests.cs
+- path → Persistence &amp; Backend: Project Grimhold/Assets/Tests/EditMode/Editor/Stash/GemInstancePersistenceTests.cs.meta
+- message-term → Persistence &amp; Backend: backend
+- path → Build &amp; Tooling: Project Grimhold/Assets/Tests/EditMode/Editor/Backend/ArmorUpgradeLevelRoundTripTests.cs
+- path → Build &amp; Tooling: Project Grimhold/Assets/Tests/EditMode/Editor/Backend/GemInstanceBackendTests.cs
+- path → Build &amp; Tooling: Project Grimhold/Assets/Tests/EditMode/Editor/Backend/GemInstanceBackendTests.cs.meta
+- path → Build &amp; Tooling: Project Grimhold/Assets/Tests/EditMode/Editor/LocalProfilePersistenceEditModeTests.cs
+- path → Build &amp; Tooling: Project Grimhold/Assets/Tests/EditMode/Editor/Stash/GemInstancePersistenceTests.cs
+- path → Build &amp; Tooling: Project Grimhold/Assets/Tests/EditMode/Editor/Stash/GemInstancePersistenceTests.cs.meta
+- path → Build &amp; Tooling: Project Grimhold/Assets/Tests/EditMode/Editor/Stash/TrainingWeaponTownRequestTests.cs
+- path → Tests: Project Grimhold/Assets/Tests/EditMode/Editor/Backend/ArmorUpgradeLevelRoundTripTests.cs
+- path → Tests: Project Grimhold/Assets/Tests/EditMode/Editor/Backend/GemInstanceBackendTests.cs
+- path → Tests: Project Grimhold/Assets/Tests/EditMode/Editor/Backend/GemInstanceBackendTests.cs.meta
+- path → Tests: Project Grimhold/Assets/Tests/EditMode/Editor/LocalProfilePersistenceEditModeTests.cs
+- path → Tests: Project Grimhold/Assets/Tests/EditMode/Editor/Stash/GemInstancePersistenceTests.cs
+- path → Tests: Project Grimhold/Assets/Tests/EditMode/Editor/Stash/GemInstancePersistenceTests.cs.meta
+- path → Tests: Project Grimhold/Assets/Tests/EditMode/Editor/Stash/TrainingWeaponTownRequestTests.cs
+- message-term → Tests: Tests
+
+#### Diagnostics
+
+- No classification ambiguity detected.
+
+### b3a72cdbd211eaa2a8adb77cbf7d44bfc2826df8
+
+[b3a72cdbd211eaa2a8adb77cbf7d44bfc2826df8](https://github.com/Astro-Rift-Games/ProjectGrimhold/commit/b3a72cdbd211eaa2a8adb77cbf7d44bfc2826df8)
+
+Date: 2026-12-01T14:55:36-03:00 · Classification: Features (explicit) · Systems: Combat, Inventory & Loot, Persistence & Backend, Tests
+
+Flags: primary or unclassified
+
+#### Original subject
+
+```text
+feat(backend): migrate placeholder gems to v4 gem instances
+```
+
+#### Original body
+
+```text
+One-time, idempotent script backend/scripts/migrate_gem_instances.js
+moves v3 characters to schema v4 following the configurable mapping in
+src/config/gemMigrationMap.js (placeholder until FIX-157 decides:
+RES_RUBY_GEM -> GEM_FORTITUDE_FRAGMENT, RES_SAPPHIRE_GEM ->
+GEM_MANA_FRAGMENT, RES_ATTUNEMENT_GEM -> material).
+
+- A stack of N gems becomes N instances with origin "town": the first
+  keeps the slot, the rest take the lowest free slots, then overflow
+  addresses. Nothing is discarded.
+- Installed gems become socket instances; an installed Attunement
+  returns to the Inventory as a material (to the reservation items when
+  the weapon is reserved).
+- Covers stash, loadout, prepared equipment, pending reservation,
+  buy-back entries and stored results; one revision-guarded update per
+  character with revision + 1.
+- An Attunement socketed in a buy-back weapon is removed, not returned
+  (the sale already paid for it), and counted in the per-character
+  report as droppedBuybackMaterials.
+- Owned unit counts per lootId must match before and after; buy-back
+  units plus dropped materials must match; any mismatch aborts that
+  character without writing.
+
+Tests: migrate.gem.instances (14 cases) and a real-Mongo integration
+test for dry-run, migrate and rerun.
+
+Refs: TASK-343
+```
+
+#### Changed paths
+
+```text
+backend/scripts/migrate_gem_instances.js
+backend/tests/integration/migrate.gem.instances.test.js
+backend/tests/migrate.gem.instances.test.js
+```
+
+#### Classification evidence
+
+- type → Features: feat
+- message-term → Combat: weapon
+- message-term → Inventory &amp; Loot: Inventory
+- path → Persistence &amp; Backend: backend/scripts/migrate\_gem\_instances.js
+- path → Persistence &amp; Backend: backend/tests/integration/migrate.gem.instances.test.js
+- path → Persistence &amp; Backend: backend/tests/migrate.gem.instances.test.js
+- scope → Persistence &amp; Backend: backend
+- message-term → Persistence &amp; Backend: backend
+- path → Tests: backend/tests/integration/migrate.gem.instances.test.js
+- path → Tests: backend/tests/migrate.gem.instances.test.js
+- message-term → Tests: Tests
+
+#### Diagnostics
+
+- No classification ambiguity detected.
+
+### 0dfa6b4b180a7e2cf8b86ee22686cf720722d736
+
+[0dfa6b4b180a7e2cf8b86ee22686cf720722d736](https://github.com/Astro-Rift-Games/ProjectGrimhold/commit/0dfa6b4b180a7e2cf8b86ee22686cf720722d736)
+
+Date: 2026-12-01T14:55:27-03:00 · Classification: Features (explicit) · Systems: Extraction, Inventory & Loot, Networking & Sessions, World & Visibility, Persistence & Backend, Tests
+
+Flags: primary or unclassified
+
+#### Original subject
+
+```text
+feat(backend): store gems as unique instances with Origin (schema v4)
+```
+
+#### Original body
+
+```text
+Each gem is now a non-stackable instance with its own id and Origin,
+and a socket keeps the installed gem instance instead of a lootId, as
+Doc 25 section 3 requires.
+
+- GEM_CATALOG holds the 55 Doc 25 gems ({ type, size, family,
+  socketable, sellValue, objectValue }) generated from type and size
+  tables; RES_RUBY_GEM and RES_SAPPHIRE_GEM are retired and
+  RES_ATTUNEMENT_GEM is a plain material.
+- Schema v4 behind INVENTORY_GEM_PROTOCOL_GATE (header 4). Gem entry
+  { slot, lootId, amount: 1, instance: { instanceId, origin,
+  secondaryEffect? } }; socket gems [null | { instanceId, lootId,
+  origin, secondaryEffect? }]; origin "town" | "dungeon". Instance ids
+  share one uniqueness space with equipment.
+- receiveItem issues one instance per gem unit; move, swap, order,
+  transfer-all, equip, sale and buy-back keep id and Origin; split
+  rejects INSTANCE_NOT_SPLITTABLE.
+- Install requires gemInstanceId; elemental gems and materials reject
+  409 GEM_NOT_SOCKETABLE; v3 documents get
+  INVENTORY_MIGRATION_REQUIRED. Receipt intent includes gemInstanceId.
+- The Raid boundary stays id-free. On extraction commit, gems get new
+  ids and take Origin from reserved gems of the same lootId, else
+  "dungeon" (provisional until the Docs 07/05 Origin contract).
+- gemMigrationMap.js holds the legacy gem ids used for v3 tolerance and
+  the configurable placeholder mapping for the v4 migration.
+
+Tests: gem.catalog, item.instances.gems and inventory.gems suites;
+protocol, instances, parity, receipt-retention, split and concurrency
+suites moved to v4 fixtures. README documents the v4 gem contract.
+
+Refs: TASK-343
+```
+
+#### Changed paths
+
+```text
+backend/README.md
+backend/src/config/env.js
+backend/src/config/gemMigrationMap.js
+backend/src/config/shopCatalog.js
+backend/src/middleware/inventoryProtocol.js
+backend/src/models/Character.js
+backend/src/routes/inventory.routes.js
+backend/src/services/ExtractionCommitService.js
+backend/src/services/InventoryEntries.js
+backend/src/services/InventoryService.js
+backend/src/services/ItemInstances.js
+backend/src/services/RaidResultService.js
+backend/src/services/RespecEquipment.js
+backend/src/services/SessionTicketService.js
+backend/src/validators/inventory.validators.js
+backend/tests/concurrency/item.instances.real.test.js
+backend/tests/gem.catalog.test.js
+backend/tests/integration/inventory.split.test.js
+backend/tests/integration/item.instances.test.js
+backend/tests/inventory.gems.test.js
+backend/tests/inventory.instances.test.js
+backend/tests/inventory.protocol.test.js
+backend/tests/item.instances.gems.test.js
+backend/tests/item.instances.parity.test.js
+backend/tests/setup.js
+backend/tests/shop.receipt-retention.test.js
+```
+
+#### Classification evidence
+
+- type → Features: feat
+- path → Extraction: backend/src/services/ExtractionCommitService.js
+- message-term → Extraction: extraction
+- path → Inventory &amp; Loot: backend/src/middleware/inventoryProtocol.js
+- path → Inventory &amp; Loot: backend/src/routes/inventory.routes.js
+- path → Inventory &amp; Loot: backend/src/services/InventoryEntries.js
+- path → Inventory &amp; Loot: backend/src/services/InventoryService.js
+- path → Inventory &amp; Loot: backend/src/services/RespecEquipment.js
+- path → Inventory &amp; Loot: backend/src/validators/inventory.validators.js
+- path → Inventory &amp; Loot: backend/tests/integration/inventory.split.test.js
+- path → Inventory &amp; Loot: backend/tests/inventory.gems.test.js
+- path → Inventory &amp; Loot: backend/tests/inventory.instances.test.js
+- path → Inventory &amp; Loot: backend/tests/inventory.protocol.test.js
+- message-term → Inventory &amp; Loot: equipment
+- path → Networking &amp; Sessions: backend/src/services/SessionTicketService.js
+- message-term → World &amp; Visibility: dungeon
+- path → Persistence &amp; Backend: backend/README.md
+- path → Persistence &amp; Backend: backend/src/config/env.js
+- path → Persistence &amp; Backend: backend/src/config/gemMigrationMap.js
+- path → Persistence &amp; Backend: backend/src/config/shopCatalog.js
+- path → Persistence &amp; Backend: backend/src/middleware/inventoryProtocol.js
+- path → Persistence &amp; Backend: backend/src/models/Character.js
+- path → Persistence &amp; Backend: backend/src/routes/inventory.routes.js
+- path → Persistence &amp; Backend: backend/src/services/ExtractionCommitService.js
+- path → Persistence &amp; Backend: backend/src/services/InventoryEntries.js
+- path → Persistence &amp; Backend: backend/src/services/InventoryService.js
+- path → Persistence &amp; Backend: backend/src/services/ItemInstances.js
+- path → Persistence &amp; Backend: backend/src/services/RaidResultService.js
+- path → Persistence &amp; Backend: backend/src/services/RespecEquipment.js
+- path → Persistence &amp; Backend: backend/src/services/SessionTicketService.js
+- path → Persistence &amp; Backend: backend/src/validators/inventory.validators.js
+- path → Persistence &amp; Backend: backend/tests/concurrency/item.instances.real.test.js
+- path → Persistence &amp; Backend: backend/tests/gem.catalog.test.js
+- path → Persistence &amp; Backend: backend/tests/integration/inventory.split.test.js
+- path → Persistence &amp; Backend: backend/tests/integration/item.instances.test.js
+- path → Persistence &amp; Backend: backend/tests/inventory.gems.test.js
+- path → Persistence &amp; Backend: backend/tests/inventory.instances.test.js
+- path → Persistence &amp; Backend: backend/tests/inventory.protocol.test.js
+- path → Persistence &amp; Backend: backend/tests/item.instances.gems.test.js
+- path → Persistence &amp; Backend: backend/tests/item.instances.parity.test.js
+- path → Persistence &amp; Backend: backend/tests/setup.js
+- path → Persistence &amp; Backend: backend/tests/shop.receipt-retention.test.js
+- scope → Persistence &amp; Backend: backend
+- message-term → Persistence &amp; Backend: backend
+- path → Tests: backend/tests/concurrency/item.instances.real.test.js
+- path → Tests: backend/tests/gem.catalog.test.js
+- path → Tests: backend/tests/integration/inventory.split.test.js
+- path → Tests: backend/tests/integration/item.instances.test.js
+- path → Tests: backend/tests/inventory.gems.test.js
+- path → Tests: backend/tests/inventory.instances.test.js
+- path → Tests: backend/tests/inventory.protocol.test.js
+- path → Tests: backend/tests/item.instances.gems.test.js
+- path → Tests: backend/tests/item.instances.parity.test.js
+- path → Tests: backend/tests/setup.js
+- path → Tests: backend/tests/shop.receipt-retention.test.js
+- message-term → Tests: Tests
+
+#### Diagnostics
+
+- No classification ambiguity detected.
+
+### ea0785a5f60fb4dc7b6346c792c8722f43eb1883
+
+[ea0785a5f60fb4dc7b6346c792c8722f43eb1883](https://github.com/Astro-Rift-Games/ProjectGrimhold/commit/ea0785a5f60fb4dc7b6346c792c8722f43eb1883)
+
+Date: 2026-12-01T14:55:07-03:00 · Classification: Features (explicit) · Systems: Combat, Extraction, Inventory & Loot, Networking & Sessions, UI, World & Visibility, Persistence & Backend, Build & Tooling, Tests
+
+Flags: primary or unclassified
+
+#### Original subject
+
+```text
+feat(gems): add the Doc 25 gem catalog and retire the placeholder gems
+```
+
+#### Original body
+
+```text
+Gems now follow the Doc 25 catalog instead of the provisional cut.
+55 gem definitions exist (9 conventional and 4 elemental types in
+Fragment, Shard, Gem and Perfect sizes, plus 3 special types in Gem
+size only), each a non-stackable LootDefinition GEM_<TYPE>_<SIZE>
+with a GemDefinition carrying type and size; family and
+socketability derive from the type.
+
+- Only conventional and special gems are socketable. Elemental gems
+  and the Rune Fragment and Attunement Gem materials are rejected by
+  every Unity install path; RES_ATTUNEMENT_GEM is now a plain
+  material (StackMax 3).
+- Gems no longer add flat weapon damage (WeaponGemDamageBonusResolver
+  removed); their effects arrive with TASK-345/346.
+- RES_RUBY_GEM and RES_SAPPHIRE_GEM are retired. Loot tables move
+  their weights to GEM_FORTITUDE_FRAGMENT and GEM_MANA_FRAGMENT; the
+  Dungeon variant gem pool uses the 9 conventional fragments.
+- Values are Doc 25 section 13 placeholders (ObjectValue 20/60/180/540,
+  special 300) in the loot and Raid value catalogs, tunable in the
+  Inspector.
+- Editor menu Grimhold/Loot/Generate Gem Catalog creates missing gem
+  assets and catalog entries idempotently and never overwrites values
+  edited by designers.
+
+Tests: GemCatalogRules, GemDefinition, GemInstallValidation,
+GemCatalogAssets and GemCatalogGenerator suites; gem install, damage,
+tooltip, statistics, persistence and catalog suites updated.
+
+Includes the ODD tracker odd/tasks/task-343-gem-instances.md.
+
+Refs: TASK-343
+```
+
+#### Changed paths
+
+```text
+Project Grimhold/Assets/Scriptable Objects/Loot/Catalogs/LootDefinitionCatalog.asset
+Project Grimhold/Assets/Scriptable Objects/Loot/Definitions/GEM_AGILITY_FRAGMENT.asset
+Project Grimhold/Assets/Scriptable Objects/Loot/Definitions/GEM_AGILITY_FRAGMENT.asset.meta
+Project Grimhold/Assets/Scriptable Objects/Loot/Definitions/GEM_AGILITY_GEM.asset
+Project Grimhold/Assets/Scriptable Objects/Loot/Definitions/GEM_AGILITY_GEM.asset.meta
+Project Grimhold/Assets/Scriptable Objects/Loot/Definitions/GEM_AGILITY_PERFECT.asset
+Project Grimhold/Assets/Scriptable Objects/Loot/Definitions/GEM_AGILITY_PERFECT.asset.meta
+Project Grimhold/Assets/Scriptable Objects/Loot/Definitions/GEM_AGILITY_SHARD.asset
+Project Grimhold/Assets/Scriptable Objects/Loot/Definitions/GEM_AGILITY_SHARD.asset.meta
+Project Grimhold/Assets/Scriptable Objects/Loot/Definitions/GEM_ENERGY_FRAGMENT.asset
+Project Grimhold/Assets/Scriptable Objects/Loot/Definitions/GEM_ENERGY_FRAGMENT.asset.meta
+Project Grimhold/Assets/Scriptable Objects/Loot/Definitions/GEM_ENERGY_GEM.asset
+Project Grimhold/Assets/Scriptable Objects/Loot/Definitions/GEM_ENERGY_GEM.asset.meta
+Project Grimhold/Assets/Scriptable Objects/Loot/Definitions/GEM_ENERGY_PERFECT.asset
+Project Grimhold/Assets/Scriptable Objects/Loot/Definitions/GEM_ENERGY_PERFECT.asset.meta
+Project Grimhold/Assets/Scriptable Objects/Loot/Definitions/GEM_ENERGY_SHARD.asset
+Project Grimhold/Assets/Scriptable Objects/Loot/Definitions/GEM_ENERGY_SHARD.asset.meta
+Project Grimhold/Assets/Scriptable Objects/Loot/Definitions/GEM_FIRE_FRAGMENT.asset
+Project Grimhold/Assets/Scriptable Objects/Loot/Definitions/GEM_FIRE_FRAGMENT.asset.meta
+Project Grimhold/Assets/Scriptable Objects/Loot/Definitions/GEM_FIRE_GEM.asset
+Project Grimhold/Assets/Scriptable Objects/Loot/Definitions/GEM_FIRE_GEM.asset.meta
+Project Grimhold/Assets/Scriptable Objects/Loot/Definitions/GEM_FIRE_PERFECT.asset
+Project Grimhold/Assets/Scriptable Objects/Loot/Definitions/GEM_FIRE_PERFECT.asset.meta
+Project Grimhold/Assets/Scriptable Objects/Loot/Definitions/GEM_FIRE_SHARD.asset
+Project Grimhold/Assets/Scriptable Objects/Loot/Definitions/GEM_FIRE_SHARD.asset.meta
+Project Grimhold/Assets/Scriptable Objects/Loot/Definitions/GEM_FOCUS_FRAGMENT.asset
+Project Grimhold/Assets/Scriptable Objects/Loot/Definitions/GEM_FOCUS_FRAGMENT.asset.meta
+Project Grimhold/Assets/Scriptable Objects/Loot/Definitions/GEM_FOCUS_GEM.asset
+Project Grimhold/Assets/Scriptable Objects/Loot/Definitions/GEM_FOCUS_GEM.asset.meta
+Project Grimhold/Assets/Scriptable Objects/Loot/Definitions/GEM_FOCUS_PERFECT.asset
+Project Grimhold/Assets/Scriptable Objects/Loot/Definitions/GEM_FOCUS_PERFECT.asset.meta
+Project Grimhold/Assets/Scriptable Objects/Loot/Definitions/GEM_FOCUS_SHARD.asset
+Project Grimhold/Assets/Scriptable Objects/Loot/Definitions/GEM_FOCUS_SHARD.asset.meta
+Project Grimhold/Assets/Scriptable Objects/Loot/Definitions/GEM_FORTITUDE_FRAGMENT.asset
+Project Grimhold/Assets/Scriptable Objects/Loot/Definitions/GEM_FORTITUDE_FRAGMENT.asset.meta
+Project Grimhold/Assets/Scriptable Objects/Loot/Definitions/GEM_FORTITUDE_GEM.asset
+Project Grimhold/Assets/Scriptable Objects/Loot/Definitions/GEM_FORTITUDE_GEM.asset.meta
+Project Grimhold/Assets/Scriptable Objects/Loot/Definitions/GEM_FORTITUDE_PERFECT.asset
+Project Grimhold/Assets/Scriptable Objects/Loot/Definitions/GEM_FORTITUDE_PERFECT.asset.meta
+Project Grimhold/Assets/Scriptable Objects/Loot/Definitions/GEM_FORTITUDE_SHARD.asset
+Project Grimhold/Assets/Scriptable Objects/Loot/Definitions/GEM_FORTITUDE_SHARD.asset.meta
+Project Grimhold/Assets/Scriptable Objects/Loot/Definitions/GEM_GUARDIAN_FRAGMENT.asset
+Project Grimhold/Assets/Scriptable Objects/Loot/Definitions/GEM_GUARDIAN_FRAGMENT.asset.meta
+Project Grimhold/Assets/Scriptable Objects/Loot/Definitions/GEM_GUARDIAN_GEM.asset
+Project Grimhold/Assets/Scriptable Objects/Loot/Definitions/GEM_GUARDIAN_GEM.asset.meta
+Project Grimhold/Assets/Scriptable Objects/Loot/Definitions/GEM_GUARDIAN_PERFECT.asset
+Project Grimhold/Assets/Scriptable Objects/Loot/Definitions/GEM_GUARDIAN_PERFECT.asset.meta
+Project Grimhold/Assets/Scriptable Objects/Loot/Definitions/GEM_GUARDIAN_SHARD.asset
+Project Grimhold/Assets/Scriptable Objects/Loot/Definitions/GEM_GUARDIAN_SHARD.asset.meta
+Project Grimhold/Assets/Scriptable Objects/Loot/Definitions/GEM_HEALING_GEM.asset
+Project Grimhold/Assets/Scriptable Objects/Loot/Definitions/GEM_HEALING_GEM.asset.meta
+Project Grimhold/Assets/Scriptable Objects/Loot/Definitions/GEM_ICE_FRAGMENT.asset
+Project Grimhold/Assets/Scriptable Objects/Loot/Definitions/GEM_ICE_FRAGMENT.asset.meta
+Project Grimhold/Assets/Scriptable Objects/Loot/Definitions/GEM_ICE_GEM.asset
+Project Grimhold/Assets/Scriptable Objects/Loot/Definitions/GEM_ICE_GEM.asset.meta
+Project Grimhold/Assets/Scriptable Objects/Loot/Definitions/GEM_ICE_PERFECT.asset
+Project Grimhold/Assets/Scriptable Objects/Loot/Definitions/GEM_ICE_PERFECT.asset.meta
+Project Grimhold/Assets/Scriptable Objects/Loot/Definitions/GEM_ICE_SHARD.asset
+Project Grimhold/Assets/Scriptable Objects/Loot/Definitions/GEM_ICE_SHARD.asset.meta
+Project Grimhold/Assets/Scriptable Objects/Loot/Definitions/GEM_LIGHTNING_FRAGMENT.asset
+Project Grimhold/Assets/Scriptable Objects/Loot/Definitions/GEM_LIGHTNING_FRAGMENT.asset.meta
+Project Grimhold/Assets/Scriptable Objects/Loot/Definitions/GEM_LIGHTNING_GEM.asset
+Project Grimhold/Assets/Scriptable Objects/Loot/Definitions/GEM_LIGHTNING_GEM.asset.meta
+Project Grimhold/Assets/Scriptable Objects/Loot/Definitions/GEM_LIGHTNING_PERFECT.asset
+Project Grimhold/Assets/Scriptable Objects/Loot/Definitions/GEM_LIGHTNING_PERFECT.asset.meta
+Project Grimhold/Assets/Scriptable Objects/Loot/Definitions/GEM_LIGHTNING_SHARD.asset
+Project Grimhold/Assets/Scriptable Objects/Loot/Definitions/GEM_LIGHTNING_SHARD.asset.meta
+Project Grimhold/Assets/Scriptable Objects/Loot/Definitions/GEM_MAGIC_PROTECTION_FRAGMENT.asset
+Project Grimhold/Assets/Scriptable Objects/Loot/Definitions/GEM_MAGIC_PROTECTION_FRAGMENT.asset.meta
+Project Grimhold/Assets/Scriptable Objects/Loot/Definitions/GEM_MAGIC_PROTECTION_GEM.asset
+Project Grimhold/Assets/Scriptable Objects/Loot/Definitions/GEM_MAGIC_PROTECTION_GEM.asset.meta
+Project Grimhold/Assets/Scriptable Objects/Loot/Definitions/GEM_MAGIC_PROTECTION_PERFECT.asset
+Project Grimhold/Assets/Scriptable Objects/Loot/Definitions/GEM_MAGIC_PROTECTION_PERFECT.asset.meta
+Project Grimhold/Assets/Scriptable Objects/Loot/Definitions/GEM_MAGIC_PROTECTION_SHARD.asset
+Project Grimhold/Assets/Scriptable Objects/Loot/Definitions/GEM_MAGIC_PROTECTION_SHARD.asset.meta
+Project Grimhold/Assets/Scriptable Objects/Loot/Definitions/GEM_MANA_FRAGMENT.asset
+Project Grimhold/Assets/Scriptable Objects/Loot/Definitions/GEM_MANA_FRAGMENT.asset.meta
+Project Grimhold/Assets/Scriptable Objects/Loot/Definitions/GEM_MANA_GEM.asset
+Project Grimhold/Assets/Scriptable Objects/Loot/Definitions/GEM_MANA_GEM.asset.meta
+Project Grimhold/Assets/Scriptable Objects/Loot/Definitions/GEM_MANA_PERFECT.asset
+Project Grimhold/Assets/Scriptable Objects/Loot/Definitions/GEM_MANA_PERFECT.asset.meta
+Project Grimhold/Assets/Scriptable Objects/Loot/Definitions/GEM_MANA_SHARD.asset
+Project Grimhold/Assets/Scriptable Objects/Loot/Definitions/GEM_MANA_SHARD.asset.meta
+Project Grimhold/Assets/Scriptable Objects/Loot/Definitions/GEM_PHYSICAL_PROTECTION_FRAGMENT.asset
+Project Grimhold/Assets/Scriptable Objects/Loot/Definitions/GEM_PHYSICAL_PROTECTION_FRAGMENT.asset.meta
+Project Grimhold/Assets/Scriptable Objects/Loot/Definitions/GEM_PHYSICAL_PROTECTION_GEM.asset
+Project Grimhold/Assets/Scriptable Objects/Loot/Definitions/GEM_PHYSICAL_PROTECTION_GEM.asset.meta
+Project Grimhold/Assets/Scriptable Objects/Loot/Definitions/GEM_PHYSICAL_PROTECTION_PERFECT.asset
+Project Grimhold/Assets/Scriptable Objects/Loot/Definitions/GEM_PHYSICAL_PROTECTION_PERFECT.asset.meta
+Project Grimhold/Assets/Scriptable Objects/Loot/Definitions/GEM_PHYSICAL_PROTECTION_SHARD.asset
+Project Grimhold/Assets/Scriptable Objects/Loot/Definitions/GEM_PHYSICAL_PROTECTION_SHARD.asset.meta
+Project Grimhold/Assets/Scriptable Objects/Loot/Definitions/GEM_RECOVERY_GEM.asset
+Project Grimhold/Assets/Scriptable Objects/Loot/Definitions/GEM_RECOVERY_GEM.asset.meta
+Project Grimhold/Assets/Scriptable Objects/Loot/Definitions/GEM_STABILITY_GEM.asset
+Project Grimhold/Assets/Scriptable Objects/Loot/Definitions/GEM_STABILITY_GEM.asset.meta
+Project Grimhold/Assets/Scriptable Objects/Loot/Definitions/GEM_SWIFTNESS_FRAGMENT.asset
+Project Grimhold/Assets/Scriptable Objects/Loot/Definitions/GEM_SWIFTNESS_FRAGMENT.asset.meta
+Project Grimhold/Assets/Scriptable Objects/Loot/Definitions/GEM_SWIFTNESS_GEM.asset
+Project Grimhold/Assets/Scriptable Objects/Loot/Definitions/GEM_SWIFTNESS_GEM.asset.meta
+Project Grimhold/Assets/Scriptable Objects/Loot/Definitions/GEM_SWIFTNESS_PERFECT.asset
+Project Grimhold/Assets/Scriptable Objects/Loot/Definitions/GEM_SWIFTNESS_PERFECT.asset.meta
+Project Grimhold/Assets/Scriptable Objects/Loot/Definitions/GEM_SWIFTNESS_SHARD.asset
+Project Grimhold/Assets/Scriptable Objects/Loot/Definitions/GEM_SWIFTNESS_SHARD.asset.meta
+Project Grimhold/Assets/Scriptable Objects/Loot/Definitions/GEM_TOXIC_FRAGMENT.asset
+Project Grimhold/Assets/Scriptable Objects/Loot/Definitions/GEM_TOXIC_FRAGMENT.asset.meta
+Project Grimhold/Assets/Scriptable Objects/Loot/Definitions/GEM_TOXIC_GEM.asset
+Project Grimhold/Assets/Scriptable Objects/Loot/Definitions/GEM_TOXIC_GEM.asset.meta
+Project Grimhold/Assets/Scriptable Objects/Loot/Definitions/GEM_TOXIC_PERFECT.asset
+Project Grimhold/Assets/Scriptable Objects/Loot/Definitions/GEM_TOXIC_PERFECT.asset.meta
+Project Grimhold/Assets/Scriptable Objects/Loot/Definitions/GEM_TOXIC_SHARD.asset
+Project Grimhold/Assets/Scriptable Objects/Loot/Definitions/GEM_TOXIC_SHARD.asset.meta
+Project Grimhold/Assets/Scriptable Objects/Loot/Definitions/RES_ATTUNEMENT_GEM.asset
+Project Grimhold/Assets/Scriptable Objects/Loot/Gems/GEM_AGILITY_FRAGMENT.asset
+Project Grimhold/Assets/Scriptable Objects/Loot/Gems/GEM_AGILITY_FRAGMENT.asset.meta
+Project Grimhold/Assets/Scriptable Objects/Loot/Gems/GEM_AGILITY_GEM.asset
+Project Grimhold/Assets/Scriptable Objects/Loot/Gems/GEM_AGILITY_GEM.asset.meta
+Project Grimhold/Assets/Scriptable Objects/Loot/Gems/GEM_AGILITY_PERFECT.asset
+Project Grimhold/Assets/Scriptable Objects/Loot/Gems/GEM_AGILITY_PERFECT.asset.meta
+Project Grimhold/Assets/Scriptable Objects/Loot/Gems/GEM_AGILITY_SHARD.asset
+Project Grimhold/Assets/Scriptable Objects/Loot/Gems/GEM_AGILITY_SHARD.asset.meta
+Project Grimhold/Assets/Scriptable Objects/Loot/Gems/GEM_ENERGY_FRAGMENT.asset
+Project Grimhold/Assets/Scriptable Objects/Loot/Gems/GEM_ENERGY_FRAGMENT.asset.meta
+Project Grimhold/Assets/Scriptable Objects/Loot/Gems/GEM_ENERGY_GEM.asset
+Project Grimhold/Assets/Scriptable Objects/Loot/Gems/GEM_ENERGY_GEM.asset.meta
+Project Grimhold/Assets/Scriptable Objects/Loot/Gems/GEM_ENERGY_PERFECT.asset
+Project Grimhold/Assets/Scriptable Objects/Loot/Gems/GEM_ENERGY_PERFECT.asset.meta
+Project Grimhold/Assets/Scriptable Objects/Loot/Gems/GEM_ENERGY_SHARD.asset
+Project Grimhold/Assets/Scriptable Objects/Loot/Gems/GEM_ENERGY_SHARD.asset.meta
+Project Grimhold/Assets/Scriptable Objects/Loot/Gems/GEM_FIRE_FRAGMENT.asset
+Project Grimhold/Assets/Scriptable Objects/Loot/Gems/GEM_FIRE_FRAGMENT.asset.meta
+Project Grimhold/Assets/Scriptable Objects/Loot/Gems/GEM_FIRE_GEM.asset
+Project Grimhold/Assets/Scriptable Objects/Loot/Gems/GEM_FIRE_GEM.asset.meta
+Project Grimhold/Assets/Scriptable Objects/Loot/Gems/GEM_FIRE_PERFECT.asset
+Project Grimhold/Assets/Scriptable Objects/Loot/Gems/GEM_FIRE_PERFECT.asset.meta
+Project Grimhold/Assets/Scriptable Objects/Loot/Gems/GEM_FIRE_SHARD.asset
+Project Grimhold/Assets/Scriptable Objects/Loot/Gems/GEM_FIRE_SHARD.asset.meta
+Project Grimhold/Assets/Scriptable Objects/Loot/Gems/GEM_FOCUS_FRAGMENT.asset
+Project Grimhold/Assets/Scriptable Objects/Loot/Gems/GEM_FOCUS_FRAGMENT.asset.meta
+Project Grimhold/Assets/Scriptable Objects/Loot/Gems/GEM_FOCUS_GEM.asset
+Project Grimhold/Assets/Scriptable Objects/Loot/Gems/GEM_FOCUS_GEM.asset.meta
+Project Grimhold/Assets/Scriptable Objects/Loot/Gems/GEM_FOCUS_PERFECT.asset
+Project Grimhold/Assets/Scriptable Objects/Loot/Gems/GEM_FOCUS_PERFECT.asset.meta
+Project Grimhold/Assets/Scriptable Objects/Loot/Gems/GEM_FOCUS_SHARD.asset
+Project Grimhold/Assets/Scriptable Objects/Loot/Gems/GEM_FOCUS_SHARD.asset.meta
+Project Grimhold/Assets/Scriptable Objects/Loot/Gems/GEM_FORTITUDE_FRAGMENT.asset
+Project Grimhold/Assets/Scriptable Objects/Loot/Gems/GEM_FORTITUDE_FRAGMENT.asset.meta
+Project Grimhold/Assets/Scriptable Objects/Loot/Gems/GEM_FORTITUDE_GEM.asset
+Project Grimhold/Assets/Scriptable Objects/Loot/Gems/GEM_FORTITUDE_GEM.asset.meta
+Project Grimhold/Assets/Scriptable Objects/Loot/Gems/GEM_FORTITUDE_PERFECT.asset
+Project Grimhold/Assets/Scriptable Objects/Loot/Gems/GEM_FORTITUDE_PERFECT.asset.meta
+Project Grimhold/Assets/Scriptable Objects/Loot/Gems/GEM_FORTITUDE_SHARD.asset
+Project Grimhold/Assets/Scriptable Objects/Loot/Gems/GEM_FORTITUDE_SHARD.asset.meta
+Project Grimhold/Assets/Scriptable Objects/Loot/Gems/GEM_GUARDIAN_FRAGMENT.asset
+Project Grimhold/Assets/Scriptable Objects/Loot/Gems/GEM_GUARDIAN_FRAGMENT.asset.meta
+Project Grimhold/Assets/Scriptable Objects/Loot/Gems/GEM_GUARDIAN_GEM.asset
+Project Grimhold/Assets/Scriptable Objects/Loot/Gems/GEM_GUARDIAN_GEM.asset.meta
+Project Grimhold/Assets/Scriptable Objects/Loot/Gems/GEM_GUARDIAN_PERFECT.asset
+Project Grimhold/Assets/Scriptable Objects/Loot/Gems/GEM_GUARDIAN_PERFECT.asset.meta
+Project Grimhold/Assets/Scriptable Objects/Loot/Gems/GEM_GUARDIAN_SHARD.asset
+Project Grimhold/Assets/Scriptable Objects/Loot/Gems/GEM_GUARDIAN_SHARD.asset.meta
+Project Grimhold/Assets/Scriptable Objects/Loot/Gems/GEM_HEALING_GEM.asset
+Project Grimhold/Assets/Scriptable Objects/Loot/Gems/GEM_HEALING_GEM.asset.meta
+Project Grimhold/Assets/Scriptable Objects/Loot/Gems/GEM_ICE_FRAGMENT.asset
+Project Grimhold/Assets/Scriptable Objects/Loot/Gems/GEM_ICE_FRAGMENT.asset.meta
+Project Grimhold/Assets/Scriptable Objects/Loot/Gems/GEM_ICE_GEM.asset
+Project Grimhold/Assets/Scriptable Objects/Loot/Gems/GEM_ICE_GEM.asset.meta
+Project Grimhold/Assets/Scriptable Objects/Loot/Gems/GEM_ICE_PERFECT.asset
+Project Grimhold/Assets/Scriptable Objects/Loot/Gems/GEM_ICE_PERFECT.asset.meta
+Project Grimhold/Assets/Scriptable Objects/Loot/Gems/GEM_ICE_SHARD.asset
+Project Grimhold/Assets/Scriptable Objects/Loot/Gems/GEM_ICE_SHARD.asset.meta
+Project Grimhold/Assets/Scriptable Objects/Loot/Gems/GEM_LIGHTNING_FRAGMENT.asset
+Project Grimhold/Assets/Scriptable Objects/Loot/Gems/GEM_LIGHTNING_FRAGMENT.asset.meta
+Project Grimhold/Assets/Scriptable Objects/Loot/Gems/GEM_LIGHTNING_GEM.asset
+Project Grimhold/Assets/Scriptable Objects/Loot/Gems/GEM_LIGHTNING_GEM.asset.meta
+Project Grimhold/Assets/Scriptable Objects/Loot/Gems/GEM_LIGHTNING_PERFECT.asset
+Project Grimhold/Assets/Scriptable Objects/Loot/Gems/GEM_LIGHTNING_PERFECT.asset.meta
+Project Grimhold/Assets/Scriptable Objects/Loot/Gems/GEM_LIGHTNING_SHARD.asset
+Project Grimhold/Assets/Scriptable Objects/Loot/Gems/GEM_LIGHTNING_SHARD.asset.meta
+Project Grimhold/Assets/Scriptable Objects/Loot/Gems/GEM_MAGIC_PROTECTION_FRAGMENT.asset
+Project Grimhold/Assets/Scriptable Objects/Loot/Gems/GEM_MAGIC_PROTECTION_FRAGMENT.asset.meta
+Project Grimhold/Assets/Scriptable Objects/Loot/Gems/GEM_MAGIC_PROTECTION_GEM.asset
+Project Grimhold/Assets/Scriptable Objects/Loot/Gems/GEM_MAGIC_PROTECTION_GEM.asset.meta
+Project Grimhold/Assets/Scriptable Objects/Loot/Gems/GEM_MAGIC_PROTECTION_PERFECT.asset
+Project Grimhold/Assets/Scriptable Objects/Loot/Gems/GEM_MAGIC_PROTECTION_PERFECT.asset.meta
+Project Grimhold/Assets/Scriptable Objects/Loot/Gems/GEM_MAGIC_PROTECTION_SHARD.asset
+Project Grimhold/Assets/Scriptable Objects/Loot/Gems/GEM_MAGIC_PROTECTION_SHARD.asset.meta
+Project Grimhold/Assets/Scriptable Objects/Loot/Gems/GEM_MANA_FRAGMENT.asset
+Project Grimhold/Assets/Scriptable Objects/Loot/Gems/GEM_MANA_FRAGMENT.asset.meta
+Project Grimhold/Assets/Scriptable Objects/Loot/Gems/GEM_MANA_GEM.asset
+Project Grimhold/Assets/Scriptable Objects/Loot/Gems/GEM_MANA_GEM.asset.meta
+Project Grimhold/Assets/Scriptable Objects/Loot/Gems/GEM_MANA_PERFECT.asset
+Project Grimhold/Assets/Scriptable Objects/Loot/Gems/GEM_MANA_PERFECT.asset.meta
+Project Grimhold/Assets/Scriptable Objects/Loot/Gems/GEM_MANA_SHARD.asset
+Project Grimhold/Assets/Scriptable Objects/Loot/Gems/GEM_MANA_SHARD.asset.meta
+Project Grimhold/Assets/Scriptable Objects/Loot/Gems/GEM_PHYSICAL_PROTECTION_FRAGMENT.asset
+Project Grimhold/Assets/Scriptable Objects/Loot/Gems/GEM_PHYSICAL_PROTECTION_FRAGMENT.asset.meta
+Project Grimhold/Assets/Scriptable Objects/Loot/Gems/GEM_PHYSICAL_PROTECTION_GEM.asset
+Project Grimhold/Assets/Scriptable Objects/Loot/Gems/GEM_PHYSICAL_PROTECTION_GEM.asset.meta
+Project Grimhold/Assets/Scriptable Objects/Loot/Gems/GEM_PHYSICAL_PROTECTION_PERFECT.asset
+Project Grimhold/Assets/Scriptable Objects/Loot/Gems/GEM_PHYSICAL_PROTECTION_PERFECT.asset.meta
+Project Grimhold/Assets/Scriptable Objects/Loot/Gems/GEM_PHYSICAL_PROTECTION_SHARD.asset
+Project Grimhold/Assets/Scriptable Objects/Loot/Gems/GEM_PHYSICAL_PROTECTION_SHARD.asset.meta
+Project Grimhold/Assets/Scriptable Objects/Loot/Gems/GEM_RECOVERY_GEM.asset
+Project Grimhold/Assets/Scriptable Objects/Loot/Gems/GEM_RECOVERY_GEM.asset.meta
+Project Grimhold/Assets/Scriptable Objects/Loot/Gems/GEM_SAPPHIRE.asset.meta
+Project Grimhold/Assets/Scriptable Objects/Loot/Gems/GEM_STABILITY_GEM.asset
+Project Grimhold/Assets/Scriptable Objects/Loot/Gems/GEM_STABILITY_GEM.asset.meta
+Project Grimhold/Assets/Scriptable Objects/Loot/Gems/GEM_SWIFTNESS_FRAGMENT.asset
+Project Grimhold/Assets/Scriptable Objects/Loot/Gems/GEM_SWIFTNESS_FRAGMENT.asset.meta
+Project Grimhold/Assets/Scriptable Objects/Loot/Gems/GEM_SWIFTNESS_GEM.asset
+Project Grimhold/Assets/Scriptable Objects/Loot/Gems/GEM_SWIFTNESS_GEM.asset.meta
+Project Grimhold/Assets/Scriptable Objects/Loot/Gems/GEM_SWIFTNESS_PERFECT.asset
+Project Grimhold/Assets/Scriptable Objects/Loot/Gems/GEM_SWIFTNESS_PERFECT.asset.meta
+Project Grimhold/Assets/Scriptable Objects/Loot/Gems/GEM_SWIFTNESS_SHARD.asset
+Project Grimhold/Assets/Scriptable Objects/Loot/Gems/GEM_SWIFTNESS_SHARD.asset.meta
+Project Grimhold/Assets/Scriptable Objects/Loot/Gems/GEM_TOXIC_FRAGMENT.asset
+Project Grimhold/Assets/Scriptable Objects/Loot/Gems/GEM_TOXIC_FRAGMENT.asset.meta
+Project Grimhold/Assets/Scriptable Objects/Loot/Gems/GEM_TOXIC_GEM.asset
+Project Grimhold/Assets/Scriptable Objects/Loot/Gems/GEM_TOXIC_GEM.asset.meta
+Project Grimhold/Assets/Scriptable Objects/Loot/Gems/GEM_TOXIC_PERFECT.asset
+Project Grimhold/Assets/Scriptable Objects/Loot/Gems/GEM_TOXIC_PERFECT.asset.meta
+Project Grimhold/Assets/Scriptable Objects/Loot/Gems/GEM_TOXIC_SHARD.asset
+Project Grimhold/Assets/Scriptable Objects/Loot/Gems/GEM_TOXIC_SHARD.asset.meta
+Project Grimhold/Assets/Scriptable Objects/Loot/Tables/DefaultLootContainerContentTable.asset
+Project Grimhold/Assets/Scriptable Objects/Loot/Tables/EnemyLootContainerContentTable.asset
+Project Grimhold/Assets/Scriptable Objects/RaidLootValueCatalog.asset
+Project Grimhold/Assets/Scripts/Backend/EquipmentInstanceData.cs
+Project Grimhold/Assets/Scripts/Combat/WeaponDamageCalculator.cs
+Project Grimhold/Assets/Scripts/Editor/Loot.meta
+Project Grimhold/Assets/Scripts/Editor/Loot/GemCatalogGenerationReport.cs
+Project Grimhold/Assets/Scripts/Editor/Loot/GemCatalogGenerationReport.cs.meta
+Project Grimhold/Assets/Scripts/Editor/Loot/GemCatalogGenerationTargets.cs
+Project Grimhold/Assets/Scripts/Editor/Loot/GemCatalogGenerationTargets.cs.meta
+Project Grimhold/Assets/Scripts/Editor/Loot/GemCatalogGenerator.cs
+Project Grimhold/Assets/Scripts/Editor/Loot/GemCatalogGenerator.cs.meta
+Project Grimhold/Assets/Scripts/Loot/LootDefinition.cs
+Project Grimhold/Assets/Scripts/Player/Combat/PlayerWeaponEquipmentNetworkController.cs
+Project Grimhold/Assets/Scripts/Player/Equipment/GemCatalogEntry.cs
+Project Grimhold/Assets/Scripts/Player/Equipment/GemCatalogEntry.cs.meta
+Project Grimhold/Assets/Scripts/Player/Equipment/GemCatalogRules.cs
+Project Grimhold/Assets/Scripts/Player/Equipment/GemCatalogRules.cs.meta
+Project Grimhold/Assets/Scripts/Player/Equipment/GemDefinition.cs
+Project Grimhold/Assets/Scripts/Player/Equipment/GemFamily.cs
+Project Grimhold/Assets/Scripts/Player/Equipment/GemFamily.cs.meta
+Project Grimhold/Assets/Scripts/Player/Equipment/GemSize.cs
+Project Grimhold/Assets/Scripts/Player/Equipment/GemSize.cs.meta
+Project Grimhold/Assets/Scripts/Player/Equipment/GemType.cs
+Project Grimhold/Assets/Scripts/Player/Equipment/GemType.cs.meta
+Project Grimhold/Assets/Scripts/Player/Equipment/WeaponGemDamageBonusResolver.cs
+Project Grimhold/Assets/Scripts/Player/Equipment/WeaponGemDamageBonusResolver.cs.meta
+Project Grimhold/Assets/Scripts/Player/Equipment/WeaponGemLootLookup.cs
+Project Grimhold/Assets/Scripts/Player/Equipment/WeaponGemLootLookup.cs.meta
+Project Grimhold/Assets/Scripts/Player/Equipment/WeaponInstanceGenerationDefaults.cs
+Project Grimhold/Assets/Scripts/Player/Equipment/WeaponInstanceModifiers.cs
+Project Grimhold/Assets/Scripts/Player/Equipment/WeaponInstanceModifiersNetworkData.cs
+Project Grimhold/Assets/Scripts/Player/Presentation/EquipmentTooltipPresentationBuilder.cs
+Project Grimhold/Assets/Scripts/Player/Presentation/TownCharacterStatisticsBuilder.cs
+Project Grimhold/Assets/Scripts/Player/Presentation/TownGemInstallSession.cs
+Project Grimhold/Assets/Scripts/Player/Presentation/TownLootGemInstallContextActionProvider.cs
+Project Grimhold/Assets/Tests/EditMode/Editor/Backend/ArmorUpgradeLevelRoundTripTests.cs
+Project Grimhold/Assets/Tests/EditMode/Editor/Backend/EquipmentInstanceBackendTests.cs
+Project Grimhold/Assets/Tests/EditMode/Editor/Backend/ExtractionPayloadModifiersTests.cs
+Project Grimhold/Assets/Tests/EditMode/Editor/Combat/WeaponDamageCalculatorTests.cs
+Project Grimhold/Assets/Tests/EditMode/Editor/Commerce/ArmorCommerceParityTests.cs
+Project Grimhold/Assets/Tests/EditMode/Editor/Equipment/GemCatalogRulesTests.cs
+Project Grimhold/Assets/Tests/EditMode/Editor/Equipment/GemCatalogRulesTests.cs.meta
+Project Grimhold/Assets/Tests/EditMode/Editor/Equipment/GemDefinitionTests.cs
+Project Grimhold/Assets/Tests/EditMode/Editor/Equipment/GemDefinitionTests.cs.meta
+Project Grimhold/Assets/Tests/EditMode/Editor/Equipment/GemInstallValidationTests.cs
+Project Grimhold/Assets/Tests/EditMode/Editor/Equipment/GemInstallValidationTests.cs.meta
+Project Grimhold/Assets/Tests/EditMode/Editor/Equipment/GemTestFactory.cs
+Project Grimhold/Assets/Tests/EditMode/Editor/Equipment/GemTestFactory.cs.meta
+Project Grimhold/Assets/Tests/EditMode/Editor/Equipment/WeaponGemInstallationTests.cs
+Project Grimhold/Assets/Tests/EditMode/Editor/Equipment/WeaponGemSocketTests.cs
+Project Grimhold/Assets/Tests/EditMode/Editor/Equipment/WeaponInstanceGeneratorTests.cs
+Project Grimhold/Assets/Tests/EditMode/Editor/Loot/GemCatalogAssetsTests.cs
+Project Grimhold/Assets/Tests/EditMode/Editor/Loot/GemCatalogAssetsTests.cs.meta
+Project Grimhold/Assets/Tests/EditMode/Editor/Loot/GemCatalogGeneratorTests.cs
+Project Grimhold/Assets/Tests/EditMode/Editor/Loot/GemCatalogGeneratorTests.cs.meta
+Project Grimhold/Assets/Tests/EditMode/Editor/Loot/LootDefinitionTests.cs
+Project Grimhold/Assets/Tests/EditMode/Editor/Loot/MvpItemCatalogTests.cs
+Project Grimhold/Assets/Tests/EditMode/Editor/Loot/WeaponCatalogTests.cs
+Project Grimhold/Assets/Tests/EditMode/Editor/Loot/WeaponInstanceGenerationDefaultsTests.cs
+Project Grimhold/Assets/Tests/EditMode/Editor/Presentation/EquipmentTooltipPresentationBuilderTests.cs
+Project Grimhold/Assets/Tests/EditMode/Editor/Presentation/TownCharacterStatisticsBuilderTests.cs
+Project Grimhold/Assets/Tests/EditMode/Editor/Presentation/TownGemInstallSessionTests.cs
+Project Grimhold/Assets/Tests/EditMode/Editor/Progression/RaidLootValueCatalogTests.cs
+Project Grimhold/Assets/Tests/EditMode/Editor/ShopTransactionPersistenceEditModeTests.cs
+Project Grimhold/Assets/Tests/EditMode/Editor/Stash/EquipmentInstancePersistenceTests.cs
+Project Grimhold/Assets/Tests/EditMode/Editor/Stash/LocalLoadoutInventoryReadSourceTests.cs
+Project Grimhold/Assets/Tests/PlayMode/Loot/PlayerLootReceiverWeaponModifiersPlayModeTests.cs
+Project Grimhold/Assets/Tests/PlayMode/PlayerEquipmentPlayModeTests.cs
+Project Grimhold/Assets/Tests/PlayMode/Presentation/LobbyStashPresenterPlayModeTests.cs
+Project Grimhold/Assets/Tests/PlayMode/Presentation/RaidInventoryPresenterInteractionTests.cs
+odd/tasks/task-343-gem-instances.md
+```
+
+#### Classification evidence
+
+- type → Features: feat
+- path → Combat: Project Grimhold/Assets/Scripts/Combat/WeaponDamageCalculator.cs
+- path → Combat: Project Grimhold/Assets/Scripts/Player/Combat/PlayerWeaponEquipmentNetworkController.cs
+- path → Combat: Project Grimhold/Assets/Scripts/Player/Equipment/WeaponGemDamageBonusResolver.cs
+- path → Combat: Project Grimhold/Assets/Scripts/Player/Equipment/WeaponGemDamageBonusResolver.cs.meta
+- path → Combat: Project Grimhold/Assets/Scripts/Player/Equipment/WeaponGemLootLookup.cs
+- path → Combat: Project Grimhold/Assets/Scripts/Player/Equipment/WeaponGemLootLookup.cs.meta
+- path → Combat: Project Grimhold/Assets/Scripts/Player/Equipment/WeaponInstanceGenerationDefaults.cs
+- path → Combat: Project Grimhold/Assets/Scripts/Player/Equipment/WeaponInstanceModifiers.cs
+- path → Combat: Project Grimhold/Assets/Scripts/Player/Equipment/WeaponInstanceModifiersNetworkData.cs
+- path → Combat: Project Grimhold/Assets/Tests/EditMode/Editor/Combat/WeaponDamageCalculatorTests.cs
+- path → Combat: Project Grimhold/Assets/Tests/EditMode/Editor/Equipment/WeaponGemInstallationTests.cs
+- path → Combat: Project Grimhold/Assets/Tests/EditMode/Editor/Equipment/WeaponGemSocketTests.cs
+- path → Combat: Project Grimhold/Assets/Tests/EditMode/Editor/Equipment/WeaponInstanceGeneratorTests.cs
+- path → Combat: Project Grimhold/Assets/Tests/EditMode/Editor/Loot/WeaponCatalogTests.cs
+- path → Combat: Project Grimhold/Assets/Tests/EditMode/Editor/Loot/WeaponInstanceGenerationDefaultsTests.cs
+- path → Combat: Project Grimhold/Assets/Tests/PlayMode/Loot/PlayerLootReceiverWeaponModifiersPlayModeTests.cs
+- message-term → Combat: damage
+- path → Extraction: Project Grimhold/Assets/Tests/EditMode/Editor/Backend/ExtractionPayloadModifiersTests.cs
+- path → Inventory &amp; Loot: Project Grimhold/Assets/Scriptable Objects/Loot/Catalogs/LootDefinitionCatalog.asset
+- path → Inventory &amp; Loot: Project Grimhold/Assets/Scriptable Objects/Loot/Definitions/GEM\_AGILITY\_FRAGMENT.asset
+- path → Inventory &amp; Loot: Project Grimhold/Assets/Scriptable Objects/Loot/Definitions/GEM\_AGILITY\_FRAGMENT.asset.meta
+- path → Inventory &amp; Loot: Project Grimhold/Assets/Scriptable Objects/Loot/Definitions/GEM\_AGILITY\_GEM.asset
+- path → Inventory &amp; Loot: Project Grimhold/Assets/Scriptable Objects/Loot/Definitions/GEM\_AGILITY\_GEM.asset.meta
+- path → Inventory &amp; Loot: Project Grimhold/Assets/Scriptable Objects/Loot/Definitions/GEM\_AGILITY\_PERFECT.asset
+- path → Inventory &amp; Loot: Project Grimhold/Assets/Scriptable Objects/Loot/Definitions/GEM\_AGILITY\_PERFECT.asset.meta
+- path → Inventory &amp; Loot: Project Grimhold/Assets/Scriptable Objects/Loot/Definitions/GEM\_AGILITY\_SHARD.asset
+- path → Inventory &amp; Loot: Project Grimhold/Assets/Scriptable Objects/Loot/Definitions/GEM\_AGILITY\_SHARD.asset.meta
+- path → Inventory &amp; Loot: Project Grimhold/Assets/Scriptable Objects/Loot/Definitions/GEM\_ENERGY\_FRAGMENT.asset
+- path → Inventory &amp; Loot: Project Grimhold/Assets/Scriptable Objects/Loot/Definitions/GEM\_ENERGY\_FRAGMENT.asset.meta
+- path → Inventory &amp; Loot: Project Grimhold/Assets/Scriptable Objects/Loot/Definitions/GEM\_ENERGY\_GEM.asset
+- path → Inventory &amp; Loot: Project Grimhold/Assets/Scriptable Objects/Loot/Definitions/GEM\_ENERGY\_GEM.asset.meta
+- path → Inventory &amp; Loot: Project Grimhold/Assets/Scriptable Objects/Loot/Definitions/GEM\_ENERGY\_PERFECT.asset
+- path → Inventory &amp; Loot: Project Grimhold/Assets/Scriptable Objects/Loot/Definitions/GEM\_ENERGY\_PERFECT.asset.meta
+- path → Inventory &amp; Loot: Project Grimhold/Assets/Scriptable Objects/Loot/Definitions/GEM\_ENERGY\_SHARD.asset
+- path → Inventory &amp; Loot: Project Grimhold/Assets/Scriptable Objects/Loot/Definitions/GEM\_ENERGY\_SHARD.asset.meta
+- path → Inventory &amp; Loot: Project Grimhold/Assets/Scriptable Objects/Loot/Definitions/GEM\_FIRE\_FRAGMENT.asset
+- path → Inventory &amp; Loot: Project Grimhold/Assets/Scriptable Objects/Loot/Definitions/GEM\_FIRE\_FRAGMENT.asset.meta
+- path → Inventory &amp; Loot: Project Grimhold/Assets/Scriptable Objects/Loot/Definitions/GEM\_FIRE\_GEM.asset
+- path → Inventory &amp; Loot: Project Grimhold/Assets/Scriptable Objects/Loot/Definitions/GEM\_FIRE\_GEM.asset.meta
+- path → Inventory &amp; Loot: Project Grimhold/Assets/Scriptable Objects/Loot/Definitions/GEM\_FIRE\_PERFECT.asset
+- path → Inventory &amp; Loot: Project Grimhold/Assets/Scriptable Objects/Loot/Definitions/GEM\_FIRE\_PERFECT.asset.meta
+- path → Inventory &amp; Loot: Project Grimhold/Assets/Scriptable Objects/Loot/Definitions/GEM\_FIRE\_SHARD.asset
+- path → Inventory &amp; Loot: Project Grimhold/Assets/Scriptable Objects/Loot/Definitions/GEM\_FIRE\_SHARD.asset.meta
+- path → Inventory &amp; Loot: Project Grimhold/Assets/Scriptable Objects/Loot/Definitions/GEM\_FOCUS\_FRAGMENT.asset
+- path → Inventory &amp; Loot: Project Grimhold/Assets/Scriptable Objects/Loot/Definitions/GEM\_FOCUS\_FRAGMENT.asset.meta
+- path → Inventory &amp; Loot: Project Grimhold/Assets/Scriptable Objects/Loot/Definitions/GEM\_FOCUS\_GEM.asset
+- path → Inventory &amp; Loot: Project Grimhold/Assets/Scriptable Objects/Loot/Definitions/GEM\_FOCUS\_GEM.asset.meta
+- path → Inventory &amp; Loot: Project Grimhold/Assets/Scriptable Objects/Loot/Definitions/GEM\_FOCUS\_PERFECT.asset
+- path → Inventory &amp; Loot: Project Grimhold/Assets/Scriptable Objects/Loot/Definitions/GEM\_FOCUS\_PERFECT.asset.meta
+- path → Inventory &amp; Loot: Project Grimhold/Assets/Scriptable Objects/Loot/Definitions/GEM\_FOCUS\_SHARD.asset
+- path → Inventory &amp; Loot: Project Grimhold/Assets/Scriptable Objects/Loot/Definitions/GEM\_FOCUS\_SHARD.asset.meta
+- path → Inventory &amp; Loot: Project Grimhold/Assets/Scriptable Objects/Loot/Definitions/GEM\_FORTITUDE\_FRAGMENT.asset
+- path → Inventory &amp; Loot: Project Grimhold/Assets/Scriptable Objects/Loot/Definitions/GEM\_FORTITUDE\_FRAGMENT.asset.meta
+- path → Inventory &amp; Loot: Project Grimhold/Assets/Scriptable Objects/Loot/Definitions/GEM\_FORTITUDE\_GEM.asset
+- path → Inventory &amp; Loot: Project Grimhold/Assets/Scriptable Objects/Loot/Definitions/GEM\_FORTITUDE\_GEM.asset.meta
+- path → Inventory &amp; Loot: Project Grimhold/Assets/Scriptable Objects/Loot/Definitions/GEM\_FORTITUDE\_PERFECT.asset
+- path → Inventory &amp; Loot: Project Grimhold/Assets/Scriptable Objects/Loot/Definitions/GEM\_FORTITUDE\_PERFECT.asset.meta
+- path → Inventory &amp; Loot: Project Grimhold/Assets/Scriptable Objects/Loot/Definitions/GEM\_FORTITUDE\_SHARD.asset
+- path → Inventory &amp; Loot: Project Grimhold/Assets/Scriptable Objects/Loot/Definitions/GEM\_FORTITUDE\_SHARD.asset.meta
+- path → Inventory &amp; Loot: Project Grimhold/Assets/Scriptable Objects/Loot/Definitions/GEM\_GUARDIAN\_FRAGMENT.asset
+- path → Inventory &amp; Loot: Project Grimhold/Assets/Scriptable Objects/Loot/Definitions/GEM\_GUARDIAN\_FRAGMENT.asset.meta
+- path → Inventory &amp; Loot: Project Grimhold/Assets/Scriptable Objects/Loot/Definitions/GEM\_GUARDIAN\_GEM.asset
+- path → Inventory &amp; Loot: Project Grimhold/Assets/Scriptable Objects/Loot/Definitions/GEM\_GUARDIAN\_GEM.asset.meta
+- path → Inventory &amp; Loot: Project Grimhold/Assets/Scriptable Objects/Loot/Definitions/GEM\_GUARDIAN\_PERFECT.asset
+- path → Inventory &amp; Loot: Project Grimhold/Assets/Scriptable Objects/Loot/Definitions/GEM\_GUARDIAN\_PERFECT.asset.meta
+- path → Inventory &amp; Loot: Project Grimhold/Assets/Scriptable Objects/Loot/Definitions/GEM\_GUARDIAN\_SHARD.asset
+- path → Inventory &amp; Loot: Project Grimhold/Assets/Scriptable Objects/Loot/Definitions/GEM\_GUARDIAN\_SHARD.asset.meta
+- path → Inventory &amp; Loot: Project Grimhold/Assets/Scriptable Objects/Loot/Definitions/GEM\_HEALING\_GEM.asset
+- path → Inventory &amp; Loot: Project Grimhold/Assets/Scriptable Objects/Loot/Definitions/GEM\_HEALING\_GEM.asset.meta
+- path → Inventory &amp; Loot: Project Grimhold/Assets/Scriptable Objects/Loot/Definitions/GEM\_ICE\_FRAGMENT.asset
+- path → Inventory &amp; Loot: Project Grimhold/Assets/Scriptable Objects/Loot/Definitions/GEM\_ICE\_FRAGMENT.asset.meta
+- path → Inventory &amp; Loot: Project Grimhold/Assets/Scriptable Objects/Loot/Definitions/GEM\_ICE\_GEM.asset
+- path → Inventory &amp; Loot: Project Grimhold/Assets/Scriptable Objects/Loot/Definitions/GEM\_ICE\_GEM.asset.meta
+- path → Inventory &amp; Loot: Project Grimhold/Assets/Scriptable Objects/Loot/Definitions/GEM\_ICE\_PERFECT.asset
+- path → Inventory &amp; Loot: Project Grimhold/Assets/Scriptable Objects/Loot/Definitions/GEM\_ICE\_PERFECT.asset.meta
+- path → Inventory &amp; Loot: Project Grimhold/Assets/Scriptable Objects/Loot/Definitions/GEM\_ICE\_SHARD.asset
+- path → Inventory &amp; Loot: Project Grimhold/Assets/Scriptable Objects/Loot/Definitions/GEM\_ICE\_SHARD.asset.meta
+- path → Inventory &amp; Loot: Project Grimhold/Assets/Scriptable Objects/Loot/Definitions/GEM\_LIGHTNING\_FRAGMENT.asset
+- path → Inventory &amp; Loot: Project Grimhold/Assets/Scriptable Objects/Loot/Definitions/GEM\_LIGHTNING\_FRAGMENT.asset.meta
+- path → Inventory &amp; Loot: Project Grimhold/Assets/Scriptable Objects/Loot/Definitions/GEM\_LIGHTNING\_GEM.asset
+- path → Inventory &amp; Loot: Project Grimhold/Assets/Scriptable Objects/Loot/Definitions/GEM\_LIGHTNING\_GEM.asset.meta
+- path → Inventory &amp; Loot: Project Grimhold/Assets/Scriptable Objects/Loot/Definitions/GEM\_LIGHTNING\_PERFECT.asset
+- path → Inventory &amp; Loot: Project Grimhold/Assets/Scriptable Objects/Loot/Definitions/GEM\_LIGHTNING\_PERFECT.asset.meta
+- path → Inventory &amp; Loot: Project Grimhold/Assets/Scriptable Objects/Loot/Definitions/GEM\_LIGHTNING\_SHARD.asset
+- path → Inventory &amp; Loot: Project Grimhold/Assets/Scriptable Objects/Loot/Definitions/GEM\_LIGHTNING\_SHARD.asset.meta
+- path → Inventory &amp; Loot: Project Grimhold/Assets/Scriptable Objects/Loot/Definitions/GEM\_MAGIC\_PROTECTION\_FRAGMENT.asset
+- path → Inventory &amp; Loot: Project Grimhold/Assets/Scriptable Objects/Loot/Definitions/GEM\_MAGIC\_PROTECTION\_FRAGMENT.asset.meta
+- path → Inventory &amp; Loot: Project Grimhold/Assets/Scriptable Objects/Loot/Definitions/GEM\_MAGIC\_PROTECTION\_GEM.asset
+- path → Inventory &amp; Loot: Project Grimhold/Assets/Scriptable Objects/Loot/Definitions/GEM\_MAGIC\_PROTECTION\_GEM.asset.meta
+- path → Inventory &amp; Loot: Project Grimhold/Assets/Scriptable Objects/Loot/Definitions/GEM\_MAGIC\_PROTECTION\_PERFECT.asset
+- path → Inventory &amp; Loot: Project Grimhold/Assets/Scriptable Objects/Loot/Definitions/GEM\_MAGIC\_PROTECTION\_PERFECT.asset.meta
+- path → Inventory &amp; Loot: Project Grimhold/Assets/Scriptable Objects/Loot/Definitions/GEM\_MAGIC\_PROTECTION\_SHARD.asset
+- path → Inventory &amp; Loot: Project Grimhold/Assets/Scriptable Objects/Loot/Definitions/GEM\_MAGIC\_PROTECTION\_SHARD.asset.meta
+- path → Inventory &amp; Loot: Project Grimhold/Assets/Scriptable Objects/Loot/Definitions/GEM\_MANA\_FRAGMENT.asset
+- path → Inventory &amp; Loot: Project Grimhold/Assets/Scriptable Objects/Loot/Definitions/GEM\_MANA\_FRAGMENT.asset.meta
+- path → Inventory &amp; Loot: Project Grimhold/Assets/Scriptable Objects/Loot/Definitions/GEM\_MANA\_GEM.asset
+- path → Inventory &amp; Loot: Project Grimhold/Assets/Scriptable Objects/Loot/Definitions/GEM\_MANA\_GEM.asset.meta
+- path → Inventory &amp; Loot: Project Grimhold/Assets/Scriptable Objects/Loot/Definitions/GEM\_MANA\_PERFECT.asset
+- path → Inventory &amp; Loot: Project Grimhold/Assets/Scriptable Objects/Loot/Definitions/GEM\_MANA\_PERFECT.asset.meta
+- path → Inventory &amp; Loot: Project Grimhold/Assets/Scriptable Objects/Loot/Definitions/GEM\_MANA\_SHARD.asset
+- path → Inventory &amp; Loot: Project Grimhold/Assets/Scriptable Objects/Loot/Definitions/GEM\_MANA\_SHARD.asset.meta
+- path → Inventory &amp; Loot: Project Grimhold/Assets/Scriptable Objects/Loot/Definitions/GEM\_PHYSICAL\_PROTECTION\_FRAGMENT.asset
+- path → Inventory &amp; Loot: Project Grimhold/Assets/Scriptable Objects/Loot/Definitions/GEM\_PHYSICAL\_PROTECTION\_FRAGMENT.asset.meta
+- path → Inventory &amp; Loot: Project Grimhold/Assets/Scriptable Objects/Loot/Definitions/GEM\_PHYSICAL\_PROTECTION\_GEM.asset
+- path → Inventory &amp; Loot: Project Grimhold/Assets/Scriptable Objects/Loot/Definitions/GEM\_PHYSICAL\_PROTECTION\_GEM.asset.meta
+- path → Inventory &amp; Loot: Project Grimhold/Assets/Scriptable Objects/Loot/Definitions/GEM\_PHYSICAL\_PROTECTION\_PERFECT.asset
+- path → Inventory &amp; Loot: Project Grimhold/Assets/Scriptable Objects/Loot/Definitions/GEM\_PHYSICAL\_PROTECTION\_PERFECT.asset.meta
+- path → Inventory &amp; Loot: Project Grimhold/Assets/Scriptable Objects/Loot/Definitions/GEM\_PHYSICAL\_PROTECTION\_SHARD.asset
+- path → Inventory &amp; Loot: Project Grimhold/Assets/Scriptable Objects/Loot/Definitions/GEM\_PHYSICAL\_PROTECTION\_SHARD.asset.meta
+- path → Inventory &amp; Loot: Project Grimhold/Assets/Scriptable Objects/Loot/Definitions/GEM\_RECOVERY\_GEM.asset
+- path → Inventory &amp; Loot: Project Grimhold/Assets/Scriptable Objects/Loot/Definitions/GEM\_RECOVERY\_GEM.asset.meta
+- path → Inventory &amp; Loot: Project Grimhold/Assets/Scriptable Objects/Loot/Definitions/GEM\_STABILITY\_GEM.asset
+- path → Inventory &amp; Loot: Project Grimhold/Assets/Scriptable Objects/Loot/Definitions/GEM\_STABILITY\_GEM.asset.meta
+- path → Inventory &amp; Loot: Project Grimhold/Assets/Scriptable Objects/Loot/Definitions/GEM\_SWIFTNESS\_FRAGMENT.asset
+- path → Inventory &amp; Loot: Project Grimhold/Assets/Scriptable Objects/Loot/Definitions/GEM\_SWIFTNESS\_FRAGMENT.asset.meta
+- path → Inventory &amp; Loot: Project Grimhold/Assets/Scriptable Objects/Loot/Definitions/GEM\_SWIFTNESS\_GEM.asset
+- path → Inventory &amp; Loot: Project Grimhold/Assets/Scriptable Objects/Loot/Definitions/GEM\_SWIFTNESS\_GEM.asset.meta
+- path → Inventory &amp; Loot: Project Grimhold/Assets/Scriptable Objects/Loot/Definitions/GEM\_SWIFTNESS\_PERFECT.asset
+- path → Inventory &amp; Loot: Project Grimhold/Assets/Scriptable Objects/Loot/Definitions/GEM\_SWIFTNESS\_PERFECT.asset.meta
+- path → Inventory &amp; Loot: Project Grimhold/Assets/Scriptable Objects/Loot/Definitions/GEM\_SWIFTNESS\_SHARD.asset
+- path → Inventory &amp; Loot: Project Grimhold/Assets/Scriptable Objects/Loot/Definitions/GEM\_SWIFTNESS\_SHARD.asset.meta
+- path → Inventory &amp; Loot: Project Grimhold/Assets/Scriptable Objects/Loot/Definitions/GEM\_TOXIC\_FRAGMENT.asset
+- path → Inventory &amp; Loot: Project Grimhold/Assets/Scriptable Objects/Loot/Definitions/GEM\_TOXIC\_FRAGMENT.asset.meta
+- path → Inventory &amp; Loot: Project Grimhold/Assets/Scriptable Objects/Loot/Definitions/GEM\_TOXIC\_GEM.asset
+- path → Inventory &amp; Loot: Project Grimhold/Assets/Scriptable Objects/Loot/Definitions/GEM\_TOXIC\_GEM.asset.meta
+- path → Inventory &amp; Loot: Project Grimhold/Assets/Scriptable Objects/Loot/Definitions/GEM\_TOXIC\_PERFECT.asset
+- path → Inventory &amp; Loot: Project Grimhold/Assets/Scriptable Objects/Loot/Definitions/GEM\_TOXIC\_PERFECT.asset.meta
+- path → Inventory &amp; Loot: Project Grimhold/Assets/Scriptable Objects/Loot/Definitions/GEM\_TOXIC\_SHARD.asset
+- path → Inventory &amp; Loot: Project Grimhold/Assets/Scriptable Objects/Loot/Definitions/GEM\_TOXIC\_SHARD.asset.meta
+- path → Inventory &amp; Loot: Project Grimhold/Assets/Scriptable Objects/Loot/Definitions/RES\_ATTUNEMENT\_GEM.asset
+- path → Inventory &amp; Loot: Project Grimhold/Assets/Scriptable Objects/Loot/Gems/GEM\_AGILITY\_FRAGMENT.asset
+- path → Inventory &amp; Loot: Project Grimhold/Assets/Scriptable Objects/Loot/Gems/GEM\_AGILITY\_FRAGMENT.asset.meta
+- path → Inventory &amp; Loot: Project Grimhold/Assets/Scriptable Objects/Loot/Gems/GEM\_AGILITY\_GEM.asset
+- path → Inventory &amp; Loot: Project Grimhold/Assets/Scriptable Objects/Loot/Gems/GEM\_AGILITY\_GEM.asset.meta
+- path → Inventory &amp; Loot: Project Grimhold/Assets/Scriptable Objects/Loot/Gems/GEM\_AGILITY\_PERFECT.asset
+- path → Inventory &amp; Loot: Project Grimhold/Assets/Scriptable Objects/Loot/Gems/GEM\_AGILITY\_PERFECT.asset.meta
+- path → Inventory &amp; Loot: Project Grimhold/Assets/Scriptable Objects/Loot/Gems/GEM\_AGILITY\_SHARD.asset
+- path → Inventory &amp; Loot: Project Grimhold/Assets/Scriptable Objects/Loot/Gems/GEM\_AGILITY\_SHARD.asset.meta
+- path → Inventory &amp; Loot: Project Grimhold/Assets/Scriptable Objects/Loot/Gems/GEM\_ENERGY\_FRAGMENT.asset
+- path → Inventory &amp; Loot: Project Grimhold/Assets/Scriptable Objects/Loot/Gems/GEM\_ENERGY\_FRAGMENT.asset.meta
+- path → Inventory &amp; Loot: Project Grimhold/Assets/Scriptable Objects/Loot/Gems/GEM\_ENERGY\_GEM.asset
+- path → Inventory &amp; Loot: Project Grimhold/Assets/Scriptable Objects/Loot/Gems/GEM\_ENERGY\_GEM.asset.meta
+- path → Inventory &amp; Loot: Project Grimhold/Assets/Scriptable Objects/Loot/Gems/GEM\_ENERGY\_PERFECT.asset
+- path → Inventory &amp; Loot: Project Grimhold/Assets/Scriptable Objects/Loot/Gems/GEM\_ENERGY\_PERFECT.asset.meta
+- path → Inventory &amp; Loot: Project Grimhold/Assets/Scriptable Objects/Loot/Gems/GEM\_ENERGY\_SHARD.asset
+- path → Inventory &amp; Loot: Project Grimhold/Assets/Scriptable Objects/Loot/Gems/GEM\_ENERGY\_SHARD.asset.meta
+- path → Inventory &amp; Loot: Project Grimhold/Assets/Scriptable Objects/Loot/Gems/GEM\_FIRE\_FRAGMENT.asset
+- path → Inventory &amp; Loot: Project Grimhold/Assets/Scriptable Objects/Loot/Gems/GEM\_FIRE\_FRAGMENT.asset.meta
+- path → Inventory &amp; Loot: Project Grimhold/Assets/Scriptable Objects/Loot/Gems/GEM\_FIRE\_GEM.asset
+- path → Inventory &amp; Loot: Project Grimhold/Assets/Scriptable Objects/Loot/Gems/GEM\_FIRE\_GEM.asset.meta
+- path → Inventory &amp; Loot: Project Grimhold/Assets/Scriptable Objects/Loot/Gems/GEM\_FIRE\_PERFECT.asset
+- path → Inventory &amp; Loot: Project Grimhold/Assets/Scriptable Objects/Loot/Gems/GEM\_FIRE\_PERFECT.asset.meta
+- path → Inventory &amp; Loot: Project Grimhold/Assets/Scriptable Objects/Loot/Gems/GEM\_FIRE\_SHARD.asset
+- path → Inventory &amp; Loot: Project Grimhold/Assets/Scriptable Objects/Loot/Gems/GEM\_FIRE\_SHARD.asset.meta
+- path → Inventory &amp; Loot: Project Grimhold/Assets/Scriptable Objects/Loot/Gems/GEM\_FOCUS\_FRAGMENT.asset
+- path → Inventory &amp; Loot: Project Grimhold/Assets/Scriptable Objects/Loot/Gems/GEM\_FOCUS\_FRAGMENT.asset.meta
+- path → Inventory &amp; Loot: Project Grimhold/Assets/Scriptable Objects/Loot/Gems/GEM\_FOCUS\_GEM.asset
+- path → Inventory &amp; Loot: Project Grimhold/Assets/Scriptable Objects/Loot/Gems/GEM\_FOCUS\_GEM.asset.meta
+- path → Inventory &amp; Loot: Project Grimhold/Assets/Scriptable Objects/Loot/Gems/GEM\_FOCUS\_PERFECT.asset
+- path → Inventory &amp; Loot: Project Grimhold/Assets/Scriptable Objects/Loot/Gems/GEM\_FOCUS\_PERFECT.asset.meta
+- path → Inventory &amp; Loot: Project Grimhold/Assets/Scriptable Objects/Loot/Gems/GEM\_FOCUS\_SHARD.asset
+- path → Inventory &amp; Loot: Project Grimhold/Assets/Scriptable Objects/Loot/Gems/GEM\_FOCUS\_SHARD.asset.meta
+- path → Inventory &amp; Loot: Project Grimhold/Assets/Scriptable Objects/Loot/Gems/GEM\_FORTITUDE\_FRAGMENT.asset
+- path → Inventory &amp; Loot: Project Grimhold/Assets/Scriptable Objects/Loot/Gems/GEM\_FORTITUDE\_FRAGMENT.asset.meta
+- path → Inventory &amp; Loot: Project Grimhold/Assets/Scriptable Objects/Loot/Gems/GEM\_FORTITUDE\_GEM.asset
+- path → Inventory &amp; Loot: Project Grimhold/Assets/Scriptable Objects/Loot/Gems/GEM\_FORTITUDE\_GEM.asset.meta
+- path → Inventory &amp; Loot: Project Grimhold/Assets/Scriptable Objects/Loot/Gems/GEM\_FORTITUDE\_PERFECT.asset
+- path → Inventory &amp; Loot: Project Grimhold/Assets/Scriptable Objects/Loot/Gems/GEM\_FORTITUDE\_PERFECT.asset.meta
+- path → Inventory &amp; Loot: Project Grimhold/Assets/Scriptable Objects/Loot/Gems/GEM\_FORTITUDE\_SHARD.asset
+- path → Inventory &amp; Loot: Project Grimhold/Assets/Scriptable Objects/Loot/Gems/GEM\_FORTITUDE\_SHARD.asset.meta
+- path → Inventory &amp; Loot: Project Grimhold/Assets/Scriptable Objects/Loot/Gems/GEM\_GUARDIAN\_FRAGMENT.asset
+- path → Inventory &amp; Loot: Project Grimhold/Assets/Scriptable Objects/Loot/Gems/GEM\_GUARDIAN\_FRAGMENT.asset.meta
+- path → Inventory &amp; Loot: Project Grimhold/Assets/Scriptable Objects/Loot/Gems/GEM\_GUARDIAN\_GEM.asset
+- path → Inventory &amp; Loot: Project Grimhold/Assets/Scriptable Objects/Loot/Gems/GEM\_GUARDIAN\_GEM.asset.meta
+- path → Inventory &amp; Loot: Project Grimhold/Assets/Scriptable Objects/Loot/Gems/GEM\_GUARDIAN\_PERFECT.asset
+- path → Inventory &amp; Loot: Project Grimhold/Assets/Scriptable Objects/Loot/Gems/GEM\_GUARDIAN\_PERFECT.asset.meta
+- path → Inventory &amp; Loot: Project Grimhold/Assets/Scriptable Objects/Loot/Gems/GEM\_GUARDIAN\_SHARD.asset
+- path → Inventory &amp; Loot: Project Grimhold/Assets/Scriptable Objects/Loot/Gems/GEM\_GUARDIAN\_SHARD.asset.meta
+- path → Inventory &amp; Loot: Project Grimhold/Assets/Scriptable Objects/Loot/Gems/GEM\_HEALING\_GEM.asset
+- path → Inventory &amp; Loot: Project Grimhold/Assets/Scriptable Objects/Loot/Gems/GEM\_HEALING\_GEM.asset.meta
+- path → Inventory &amp; Loot: Project Grimhold/Assets/Scriptable Objects/Loot/Gems/GEM\_ICE\_FRAGMENT.asset
+- path → Inventory &amp; Loot: Project Grimhold/Assets/Scriptable Objects/Loot/Gems/GEM\_ICE\_FRAGMENT.asset.meta
+- path → Inventory &amp; Loot: Project Grimhold/Assets/Scriptable Objects/Loot/Gems/GEM\_ICE\_GEM.asset
+- path → Inventory &amp; Loot: Project Grimhold/Assets/Scriptable Objects/Loot/Gems/GEM\_ICE\_GEM.asset.meta
+- path → Inventory &amp; Loot: Project Grimhold/Assets/Scriptable Objects/Loot/Gems/GEM\_ICE\_PERFECT.asset
+- path → Inventory &amp; Loot: Project Grimhold/Assets/Scriptable Objects/Loot/Gems/GEM\_ICE\_PERFECT.asset.meta
+- path → Inventory &amp; Loot: Project Grimhold/Assets/Scriptable Objects/Loot/Gems/GEM\_ICE\_SHARD.asset
+- path → Inventory &amp; Loot: Project Grimhold/Assets/Scriptable Objects/Loot/Gems/GEM\_ICE\_SHARD.asset.meta
+- path → Inventory &amp; Loot: Project Grimhold/Assets/Scriptable Objects/Loot/Gems/GEM\_LIGHTNING\_FRAGMENT.asset
+- path → Inventory &amp; Loot: Project Grimhold/Assets/Scriptable Objects/Loot/Gems/GEM\_LIGHTNING\_FRAGMENT.asset.meta
+- path → Inventory &amp; Loot: Project Grimhold/Assets/Scriptable Objects/Loot/Gems/GEM\_LIGHTNING\_GEM.asset
+- path → Inventory &amp; Loot: Project Grimhold/Assets/Scriptable Objects/Loot/Gems/GEM\_LIGHTNING\_GEM.asset.meta
+- path → Inventory &amp; Loot: Project Grimhold/Assets/Scriptable Objects/Loot/Gems/GEM\_LIGHTNING\_PERFECT.asset
+- path → Inventory &amp; Loot: Project Grimhold/Assets/Scriptable Objects/Loot/Gems/GEM\_LIGHTNING\_PERFECT.asset.meta
+- path → Inventory &amp; Loot: Project Grimhold/Assets/Scriptable Objects/Loot/Gems/GEM\_LIGHTNING\_SHARD.asset
+- path → Inventory &amp; Loot: Project Grimhold/Assets/Scriptable Objects/Loot/Gems/GEM\_LIGHTNING\_SHARD.asset.meta
+- path → Inventory &amp; Loot: Project Grimhold/Assets/Scriptable Objects/Loot/Gems/GEM\_MAGIC\_PROTECTION\_FRAGMENT.asset
+- path → Inventory &amp; Loot: Project Grimhold/Assets/Scriptable Objects/Loot/Gems/GEM\_MAGIC\_PROTECTION\_FRAGMENT.asset.meta
+- path → Inventory &amp; Loot: Project Grimhold/Assets/Scriptable Objects/Loot/Gems/GEM\_MAGIC\_PROTECTION\_GEM.asset
+- path → Inventory &amp; Loot: Project Grimhold/Assets/Scriptable Objects/Loot/Gems/GEM\_MAGIC\_PROTECTION\_GEM.asset.meta
+- path → Inventory &amp; Loot: Project Grimhold/Assets/Scriptable Objects/Loot/Gems/GEM\_MAGIC\_PROTECTION\_PERFECT.asset
+- path → Inventory &amp; Loot: Project Grimhold/Assets/Scriptable Objects/Loot/Gems/GEM\_MAGIC\_PROTECTION\_PERFECT.asset.meta
+- path → Inventory &amp; Loot: Project Grimhold/Assets/Scriptable Objects/Loot/Gems/GEM\_MAGIC\_PROTECTION\_SHARD.asset
+- path → Inventory &amp; Loot: Project Grimhold/Assets/Scriptable Objects/Loot/Gems/GEM\_MAGIC\_PROTECTION\_SHARD.asset.meta
+- path → Inventory &amp; Loot: Project Grimhold/Assets/Scriptable Objects/Loot/Gems/GEM\_MANA\_FRAGMENT.asset
+- path → Inventory &amp; Loot: Project Grimhold/Assets/Scriptable Objects/Loot/Gems/GEM\_MANA\_FRAGMENT.asset.meta
+- path → Inventory &amp; Loot: Project Grimhold/Assets/Scriptable Objects/Loot/Gems/GEM\_MANA\_GEM.asset
+- path → Inventory &amp; Loot: Project Grimhold/Assets/Scriptable Objects/Loot/Gems/GEM\_MANA\_GEM.asset.meta
+- path → Inventory &amp; Loot: Project Grimhold/Assets/Scriptable Objects/Loot/Gems/GEM\_MANA\_PERFECT.asset
+- path → Inventory &amp; Loot: Project Grimhold/Assets/Scriptable Objects/Loot/Gems/GEM\_MANA\_PERFECT.asset.meta
+- path → Inventory &amp; Loot: Project Grimhold/Assets/Scriptable Objects/Loot/Gems/GEM\_MANA\_SHARD.asset
+- path → Inventory &amp; Loot: Project Grimhold/Assets/Scriptable Objects/Loot/Gems/GEM\_MANA\_SHARD.asset.meta
+- path → Inventory &amp; Loot: Project Grimhold/Assets/Scriptable Objects/Loot/Gems/GEM\_PHYSICAL\_PROTECTION\_FRAGMENT.asset
+- path → Inventory &amp; Loot: Project Grimhold/Assets/Scriptable Objects/Loot/Gems/GEM\_PHYSICAL\_PROTECTION\_FRAGMENT.asset.meta
+- path → Inventory &amp; Loot: Project Grimhold/Assets/Scriptable Objects/Loot/Gems/GEM\_PHYSICAL\_PROTECTION\_GEM.asset
+- path → Inventory &amp; Loot: Project Grimhold/Assets/Scriptable Objects/Loot/Gems/GEM\_PHYSICAL\_PROTECTION\_GEM.asset.meta
+- path → Inventory &amp; Loot: Project Grimhold/Assets/Scriptable Objects/Loot/Gems/GEM\_PHYSICAL\_PROTECTION\_PERFECT.asset
+- path → Inventory &amp; Loot: Project Grimhold/Assets/Scriptable Objects/Loot/Gems/GEM\_PHYSICAL\_PROTECTION\_PERFECT.asset.meta
+- path → Inventory &amp; Loot: Project Grimhold/Assets/Scriptable Objects/Loot/Gems/GEM\_PHYSICAL\_PROTECTION\_SHARD.asset
+- path → Inventory &amp; Loot: Project Grimhold/Assets/Scriptable Objects/Loot/Gems/GEM\_PHYSICAL\_PROTECTION\_SHARD.asset.meta
+- path → Inventory &amp; Loot: Project Grimhold/Assets/Scriptable Objects/Loot/Gems/GEM\_RECOVERY\_GEM.asset
+- path → Inventory &amp; Loot: Project Grimhold/Assets/Scriptable Objects/Loot/Gems/GEM\_RECOVERY\_GEM.asset.meta
+- path → Inventory &amp; Loot: Project Grimhold/Assets/Scriptable Objects/Loot/Gems/GEM\_SAPPHIRE.asset.meta
+- path → Inventory &amp; Loot: Project Grimhold/Assets/Scriptable Objects/Loot/Gems/GEM\_STABILITY\_GEM.asset
+- path → Inventory &amp; Loot: Project Grimhold/Assets/Scriptable Objects/Loot/Gems/GEM\_STABILITY\_GEM.asset.meta
+- path → Inventory &amp; Loot: Project Grimhold/Assets/Scriptable Objects/Loot/Gems/GEM\_SWIFTNESS\_FRAGMENT.asset
+- path → Inventory &amp; Loot: Project Grimhold/Assets/Scriptable Objects/Loot/Gems/GEM\_SWIFTNESS\_FRAGMENT.asset.meta
+- path → Inventory &amp; Loot: Project Grimhold/Assets/Scriptable Objects/Loot/Gems/GEM\_SWIFTNESS\_GEM.asset
+- path → Inventory &amp; Loot: Project Grimhold/Assets/Scriptable Objects/Loot/Gems/GEM\_SWIFTNESS\_GEM.asset.meta
+- path → Inventory &amp; Loot: Project Grimhold/Assets/Scriptable Objects/Loot/Gems/GEM\_SWIFTNESS\_PERFECT.asset
+- path → Inventory &amp; Loot: Project Grimhold/Assets/Scriptable Objects/Loot/Gems/GEM\_SWIFTNESS\_PERFECT.asset.meta
+- path → Inventory &amp; Loot: Project Grimhold/Assets/Scriptable Objects/Loot/Gems/GEM\_SWIFTNESS\_SHARD.asset
+- path → Inventory &amp; Loot: Project Grimhold/Assets/Scriptable Objects/Loot/Gems/GEM\_SWIFTNESS\_SHARD.asset.meta
+- path → Inventory &amp; Loot: Project Grimhold/Assets/Scriptable Objects/Loot/Gems/GEM\_TOXIC\_FRAGMENT.asset
+- path → Inventory &amp; Loot: Project Grimhold/Assets/Scriptable Objects/Loot/Gems/GEM\_TOXIC\_FRAGMENT.asset.meta
+- path → Inventory &amp; Loot: Project Grimhold/Assets/Scriptable Objects/Loot/Gems/GEM\_TOXIC\_GEM.asset
+- path → Inventory &amp; Loot: Project Grimhold/Assets/Scriptable Objects/Loot/Gems/GEM\_TOXIC\_GEM.asset.meta
+- path → Inventory &amp; Loot: Project Grimhold/Assets/Scriptable Objects/Loot/Gems/GEM\_TOXIC\_PERFECT.asset
+- path → Inventory &amp; Loot: Project Grimhold/Assets/Scriptable Objects/Loot/Gems/GEM\_TOXIC\_PERFECT.asset.meta
+- path → Inventory &amp; Loot: Project Grimhold/Assets/Scriptable Objects/Loot/Gems/GEM\_TOXIC\_SHARD.asset
+- path → Inventory &amp; Loot: Project Grimhold/Assets/Scriptable Objects/Loot/Gems/GEM\_TOXIC\_SHARD.asset.meta
+- path → Inventory &amp; Loot: Project Grimhold/Assets/Scriptable Objects/Loot/Tables/DefaultLootContainerContentTable.asset
+- path → Inventory &amp; Loot: Project Grimhold/Assets/Scriptable Objects/Loot/Tables/EnemyLootContainerContentTable.asset
+- path → Inventory &amp; Loot: Project Grimhold/Assets/Scriptable Objects/RaidLootValueCatalog.asset
+- path → Inventory &amp; Loot: Project Grimhold/Assets/Scripts/Backend/EquipmentInstanceData.cs
+- path → Inventory &amp; Loot: Project Grimhold/Assets/Scripts/Editor/Loot.meta
+- path → Inventory &amp; Loot: Project Grimhold/Assets/Scripts/Editor/Loot/GemCatalogGenerationReport.cs
+- path → Inventory &amp; Loot: Project Grimhold/Assets/Scripts/Editor/Loot/GemCatalogGenerationReport.cs.meta
+- path → Inventory &amp; Loot: Project Grimhold/Assets/Scripts/Editor/Loot/GemCatalogGenerationTargets.cs
+- path → Inventory &amp; Loot: Project Grimhold/Assets/Scripts/Editor/Loot/GemCatalogGenerationTargets.cs.meta
+- path → Inventory &amp; Loot: Project Grimhold/Assets/Scripts/Editor/Loot/GemCatalogGenerator.cs
+- path → Inventory &amp; Loot: Project Grimhold/Assets/Scripts/Editor/Loot/GemCatalogGenerator.cs.meta
+- path → Inventory &amp; Loot: Project Grimhold/Assets/Scripts/Loot/LootDefinition.cs
+- path → Inventory &amp; Loot: Project Grimhold/Assets/Scripts/Player/Combat/PlayerWeaponEquipmentNetworkController.cs
+- path → Inventory &amp; Loot: Project Grimhold/Assets/Scripts/Player/Equipment/GemCatalogEntry.cs
+- path → Inventory &amp; Loot: Project Grimhold/Assets/Scripts/Player/Equipment/GemCatalogEntry.cs.meta
+- path → Inventory &amp; Loot: Project Grimhold/Assets/Scripts/Player/Equipment/GemCatalogRules.cs
+- path → Inventory &amp; Loot: Project Grimhold/Assets/Scripts/Player/Equipment/GemCatalogRules.cs.meta
+- path → Inventory &amp; Loot: Project Grimhold/Assets/Scripts/Player/Equipment/GemDefinition.cs
+- path → Inventory &amp; Loot: Project Grimhold/Assets/Scripts/Player/Equipment/GemFamily.cs
+- path → Inventory &amp; Loot: Project Grimhold/Assets/Scripts/Player/Equipment/GemFamily.cs.meta
+- path → Inventory &amp; Loot: Project Grimhold/Assets/Scripts/Player/Equipment/GemSize.cs
+- path → Inventory &amp; Loot: Project Grimhold/Assets/Scripts/Player/Equipment/GemSize.cs.meta
+- path → Inventory &amp; Loot: Project Grimhold/Assets/Scripts/Player/Equipment/GemType.cs
+- path → Inventory &amp; Loot: Project Grimhold/Assets/Scripts/Player/Equipment/GemType.cs.meta
+- path → Inventory &amp; Loot: Project Grimhold/Assets/Scripts/Player/Equipment/WeaponGemDamageBonusResolver.cs
+- path → Inventory &amp; Loot: Project Grimhold/Assets/Scripts/Player/Equipment/WeaponGemDamageBonusResolver.cs.meta
+- path → Inventory &amp; Loot: Project Grimhold/Assets/Scripts/Player/Equipment/WeaponGemLootLookup.cs
+- path → Inventory &amp; Loot: Project Grimhold/Assets/Scripts/Player/Equipment/WeaponGemLootLookup.cs.meta
+- path → Inventory &amp; Loot: Project Grimhold/Assets/Scripts/Player/Equipment/WeaponInstanceGenerationDefaults.cs
+- path → Inventory &amp; Loot: Project Grimhold/Assets/Scripts/Player/Equipment/WeaponInstanceModifiers.cs
+- path → Inventory &amp; Loot: Project Grimhold/Assets/Scripts/Player/Equipment/WeaponInstanceModifiersNetworkData.cs
+- path → Inventory &amp; Loot: Project Grimhold/Assets/Scripts/Player/Presentation/EquipmentTooltipPresentationBuilder.cs
+- path → Inventory &amp; Loot: Project Grimhold/Assets/Scripts/Player/Presentation/TownLootGemInstallContextActionProvider.cs
+- path → Inventory &amp; Loot: Project Grimhold/Assets/Tests/EditMode/Editor/Backend/EquipmentInstanceBackendTests.cs
+- path → Inventory &amp; Loot: Project Grimhold/Assets/Tests/EditMode/Editor/Equipment/GemCatalogRulesTests.cs
+- path → Inventory &amp; Loot: Project Grimhold/Assets/Tests/EditMode/Editor/Equipment/GemCatalogRulesTests.cs.meta
+- path → Inventory &amp; Loot: Project Grimhold/Assets/Tests/EditMode/Editor/Equipment/GemDefinitionTests.cs
+- path → Inventory &amp; Loot: Project Grimhold/Assets/Tests/EditMode/Editor/Equipment/GemDefinitionTests.cs.meta
+- path → Inventory &amp; Loot: Project Grimhold/Assets/Tests/EditMode/Editor/Equipment/GemInstallValidationTests.cs
+- path → Inventory &amp; Loot: Project Grimhold/Assets/Tests/EditMode/Editor/Equipment/GemInstallValidationTests.cs.meta
+- path → Inventory &amp; Loot: Project Grimhold/Assets/Tests/EditMode/Editor/Equipment/GemTestFactory.cs
+- path → Inventory &amp; Loot: Project Grimhold/Assets/Tests/EditMode/Editor/Equipment/GemTestFactory.cs.meta
+- path → Inventory &amp; Loot: Project Grimhold/Assets/Tests/EditMode/Editor/Equipment/WeaponGemInstallationTests.cs
+- path → Inventory &amp; Loot: Project Grimhold/Assets/Tests/EditMode/Editor/Equipment/WeaponGemSocketTests.cs
+- path → Inventory &amp; Loot: Project Grimhold/Assets/Tests/EditMode/Editor/Equipment/WeaponInstanceGeneratorTests.cs
+- path → Inventory &amp; Loot: Project Grimhold/Assets/Tests/EditMode/Editor/Loot/GemCatalogAssetsTests.cs
+- path → Inventory &amp; Loot: Project Grimhold/Assets/Tests/EditMode/Editor/Loot/GemCatalogAssetsTests.cs.meta
+- path → Inventory &amp; Loot: Project Grimhold/Assets/Tests/EditMode/Editor/Loot/GemCatalogGeneratorTests.cs
+- path → Inventory &amp; Loot: Project Grimhold/Assets/Tests/EditMode/Editor/Loot/GemCatalogGeneratorTests.cs.meta
+- path → Inventory &amp; Loot: Project Grimhold/Assets/Tests/EditMode/Editor/Loot/LootDefinitionTests.cs
+- path → Inventory &amp; Loot: Project Grimhold/Assets/Tests/EditMode/Editor/Loot/MvpItemCatalogTests.cs
+- path → Inventory &amp; Loot: Project Grimhold/Assets/Tests/EditMode/Editor/Loot/WeaponCatalogTests.cs
+- path → Inventory &amp; Loot: Project Grimhold/Assets/Tests/EditMode/Editor/Loot/WeaponInstanceGenerationDefaultsTests.cs
+- path → Inventory &amp; Loot: Project Grimhold/Assets/Tests/EditMode/Editor/Presentation/EquipmentTooltipPresentationBuilderTests.cs
+- path → Inventory &amp; Loot: Project Grimhold/Assets/Tests/EditMode/Editor/Progression/RaidLootValueCatalogTests.cs
+- path → Inventory &amp; Loot: Project Grimhold/Assets/Tests/EditMode/Editor/Stash/EquipmentInstancePersistenceTests.cs
+- path → Inventory &amp; Loot: Project Grimhold/Assets/Tests/EditMode/Editor/Stash/LocalLoadoutInventoryReadSourceTests.cs
+- path → Inventory &amp; Loot: Project Grimhold/Assets/Tests/PlayMode/Loot/PlayerLootReceiverWeaponModifiersPlayModeTests.cs
+- path → Inventory &amp; Loot: Project Grimhold/Assets/Tests/PlayMode/PlayerEquipmentPlayModeTests.cs
+- path → Inventory &amp; Loot: Project Grimhold/Assets/Tests/PlayMode/Presentation/RaidInventoryPresenterInteractionTests.cs
+- message-term → Inventory &amp; Loot: Loot
+- path → Networking &amp; Sessions: Project Grimhold/Assets/Scripts/Player/Presentation/TownGemInstallSession.cs
+- path → Networking &amp; Sessions: Project Grimhold/Assets/Tests/EditMode/Editor/Presentation/TownGemInstallSessionTests.cs
+- path → Networking &amp; Sessions: Project Grimhold/Assets/Tests/PlayMode/Presentation/LobbyStashPresenterPlayModeTests.cs
+- path → UI: Project Grimhold/Assets/Scripts/Player/Presentation/EquipmentTooltipPresentationBuilder.cs
+- path → UI: Project Grimhold/Assets/Tests/EditMode/Editor/Presentation/EquipmentTooltipPresentationBuilderTests.cs
+- message-term → UI: menu
+- message-term → World &amp; Visibility: Dungeon
+- path → Persistence &amp; Backend: Project Grimhold/Assets/Scripts/Backend/EquipmentInstanceData.cs
+- path → Persistence &amp; Backend: Project Grimhold/Assets/Tests/EditMode/Editor/Backend/ArmorUpgradeLevelRoundTripTests.cs
+- path → Persistence &amp; Backend: Project Grimhold/Assets/Tests/EditMode/Editor/Backend/EquipmentInstanceBackendTests.cs
+- path → Persistence &amp; Backend: Project Grimhold/Assets/Tests/EditMode/Editor/Backend/ExtractionPayloadModifiersTests.cs
+- path → Persistence &amp; Backend: Project Grimhold/Assets/Tests/EditMode/Editor/ShopTransactionPersistenceEditModeTests.cs
+- path → Persistence &amp; Backend: Project Grimhold/Assets/Tests/EditMode/Editor/Stash/EquipmentInstancePersistenceTests.cs
+- message-term → Persistence &amp; Backend: persistence
+- path → Build &amp; Tooling: Project Grimhold/Assets/Scripts/Editor/Loot.meta
+- path → Build &amp; Tooling: Project Grimhold/Assets/Scripts/Editor/Loot/GemCatalogGenerationReport.cs
+- path → Build &amp; Tooling: Project Grimhold/Assets/Scripts/Editor/Loot/GemCatalogGenerationReport.cs.meta
+- path → Build &amp; Tooling: Project Grimhold/Assets/Scripts/Editor/Loot/GemCatalogGenerationTargets.cs
+- path → Build &amp; Tooling: Project Grimhold/Assets/Scripts/Editor/Loot/GemCatalogGenerationTargets.cs.meta
+- path → Build &amp; Tooling: Project Grimhold/Assets/Scripts/Editor/Loot/GemCatalogGenerator.cs
+- path → Build &amp; Tooling: Project Grimhold/Assets/Scripts/Editor/Loot/GemCatalogGenerator.cs.meta
+- path → Build &amp; Tooling: Project Grimhold/Assets/Tests/EditMode/Editor/Backend/ArmorUpgradeLevelRoundTripTests.cs
+- path → Build &amp; Tooling: Project Grimhold/Assets/Tests/EditMode/Editor/Backend/EquipmentInstanceBackendTests.cs
+- path → Build &amp; Tooling: Project Grimhold/Assets/Tests/EditMode/Editor/Backend/ExtractionPayloadModifiersTests.cs
+- path → Build &amp; Tooling: Project Grimhold/Assets/Tests/EditMode/Editor/Combat/WeaponDamageCalculatorTests.cs
+- path → Build &amp; Tooling: Project Grimhold/Assets/Tests/EditMode/Editor/Commerce/ArmorCommerceParityTests.cs
+- path → Build &amp; Tooling: Project Grimhold/Assets/Tests/EditMode/Editor/Equipment/GemCatalogRulesTests.cs
+- path → Build &amp; Tooling: Project Grimhold/Assets/Tests/EditMode/Editor/Equipment/GemCatalogRulesTests.cs.meta
+- path → Build &amp; Tooling: Project Grimhold/Assets/Tests/EditMode/Editor/Equipment/GemDefinitionTests.cs
+- path → Build &amp; Tooling: Project Grimhold/Assets/Tests/EditMode/Editor/Equipment/GemDefinitionTests.cs.meta
+- path → Build &amp; Tooling: Project Grimhold/Assets/Tests/EditMode/Editor/Equipment/GemInstallValidationTests.cs
+- path → Build &amp; Tooling: Project Grimhold/Assets/Tests/EditMode/Editor/Equipment/GemInstallValidationTests.cs.meta
+- path → Build &amp; Tooling: Project Grimhold/Assets/Tests/EditMode/Editor/Equipment/GemTestFactory.cs
+- path → Build &amp; Tooling: Project Grimhold/Assets/Tests/EditMode/Editor/Equipment/GemTestFactory.cs.meta
+- path → Build &amp; Tooling: Project Grimhold/Assets/Tests/EditMode/Editor/Equipment/WeaponGemInstallationTests.cs
+- path → Build &amp; Tooling: Project Grimhold/Assets/Tests/EditMode/Editor/Equipment/WeaponGemSocketTests.cs
+- path → Build &amp; Tooling: Project Grimhold/Assets/Tests/EditMode/Editor/Equipment/WeaponInstanceGeneratorTests.cs
+- path → Build &amp; Tooling: Project Grimhold/Assets/Tests/EditMode/Editor/Loot/GemCatalogAssetsTests.cs
+- path → Build &amp; Tooling: Project Grimhold/Assets/Tests/EditMode/Editor/Loot/GemCatalogAssetsTests.cs.meta
+- path → Build &amp; Tooling: Project Grimhold/Assets/Tests/EditMode/Editor/Loot/GemCatalogGeneratorTests.cs
+- path → Build &amp; Tooling: Project Grimhold/Assets/Tests/EditMode/Editor/Loot/GemCatalogGeneratorTests.cs.meta
+- path → Build &amp; Tooling: Project Grimhold/Assets/Tests/EditMode/Editor/Loot/LootDefinitionTests.cs
+- path → Build &amp; Tooling: Project Grimhold/Assets/Tests/EditMode/Editor/Loot/MvpItemCatalogTests.cs
+- path → Build &amp; Tooling: Project Grimhold/Assets/Tests/EditMode/Editor/Loot/WeaponCatalogTests.cs
+- path → Build &amp; Tooling: Project Grimhold/Assets/Tests/EditMode/Editor/Loot/WeaponInstanceGenerationDefaultsTests.cs
+- path → Build &amp; Tooling: Project Grimhold/Assets/Tests/EditMode/Editor/Presentation/EquipmentTooltipPresentationBuilderTests.cs
+- path → Build &amp; Tooling: Project Grimhold/Assets/Tests/EditMode/Editor/Presentation/TownCharacterStatisticsBuilderTests.cs
+- path → Build &amp; Tooling: Project Grimhold/Assets/Tests/EditMode/Editor/Presentation/TownGemInstallSessionTests.cs
+- path → Build &amp; Tooling: Project Grimhold/Assets/Tests/EditMode/Editor/Progression/RaidLootValueCatalogTests.cs
+- path → Build &amp; Tooling: Project Grimhold/Assets/Tests/EditMode/Editor/ShopTransactionPersistenceEditModeTests.cs
+- path → Build &amp; Tooling: Project Grimhold/Assets/Tests/EditMode/Editor/Stash/EquipmentInstancePersistenceTests.cs
+- path → Build &amp; Tooling: Project Grimhold/Assets/Tests/EditMode/Editor/Stash/LocalLoadoutInventoryReadSourceTests.cs
+- path → Tests: Project Grimhold/Assets/Tests/EditMode/Editor/Backend/ArmorUpgradeLevelRoundTripTests.cs
+- path → Tests: Project Grimhold/Assets/Tests/EditMode/Editor/Backend/EquipmentInstanceBackendTests.cs
+- path → Tests: Project Grimhold/Assets/Tests/EditMode/Editor/Backend/ExtractionPayloadModifiersTests.cs
+- path → Tests: Project Grimhold/Assets/Tests/EditMode/Editor/Combat/WeaponDamageCalculatorTests.cs
+- path → Tests: Project Grimhold/Assets/Tests/EditMode/Editor/Commerce/ArmorCommerceParityTests.cs
+- path → Tests: Project Grimhold/Assets/Tests/EditMode/Editor/Equipment/GemCatalogRulesTests.cs
+- path → Tests: Project Grimhold/Assets/Tests/EditMode/Editor/Equipment/GemCatalogRulesTests.cs.meta
+- path → Tests: Project Grimhold/Assets/Tests/EditMode/Editor/Equipment/GemDefinitionTests.cs
+- path → Tests: Project Grimhold/Assets/Tests/EditMode/Editor/Equipment/GemDefinitionTests.cs.meta
+- path → Tests: Project Grimhold/Assets/Tests/EditMode/Editor/Equipment/GemInstallValidationTests.cs
+- path → Tests: Project Grimhold/Assets/Tests/EditMode/Editor/Equipment/GemInstallValidationTests.cs.meta
+- path → Tests: Project Grimhold/Assets/Tests/EditMode/Editor/Equipment/GemTestFactory.cs
+- path → Tests: Project Grimhold/Assets/Tests/EditMode/Editor/Equipment/GemTestFactory.cs.meta
+- path → Tests: Project Grimhold/Assets/Tests/EditMode/Editor/Equipment/WeaponGemInstallationTests.cs
+- path → Tests: Project Grimhold/Assets/Tests/EditMode/Editor/Equipment/WeaponGemSocketTests.cs
+- path → Tests: Project Grimhold/Assets/Tests/EditMode/Editor/Equipment/WeaponInstanceGeneratorTests.cs
+- path → Tests: Project Grimhold/Assets/Tests/EditMode/Editor/Loot/GemCatalogAssetsTests.cs
+- path → Tests: Project Grimhold/Assets/Tests/EditMode/Editor/Loot/GemCatalogAssetsTests.cs.meta
+- path → Tests: Project Grimhold/Assets/Tests/EditMode/Editor/Loot/GemCatalogGeneratorTests.cs
+- path → Tests: Project Grimhold/Assets/Tests/EditMode/Editor/Loot/GemCatalogGeneratorTests.cs.meta
+- path → Tests: Project Grimhold/Assets/Tests/EditMode/Editor/Loot/LootDefinitionTests.cs
+- path → Tests: Project Grimhold/Assets/Tests/EditMode/Editor/Loot/MvpItemCatalogTests.cs
+- path → Tests: Project Grimhold/Assets/Tests/EditMode/Editor/Loot/WeaponCatalogTests.cs
+- path → Tests: Project Grimhold/Assets/Tests/EditMode/Editor/Loot/WeaponInstanceGenerationDefaultsTests.cs
+- path → Tests: Project Grimhold/Assets/Tests/EditMode/Editor/Presentation/EquipmentTooltipPresentationBuilderTests.cs
+- path → Tests: Project Grimhold/Assets/Tests/EditMode/Editor/Presentation/TownCharacterStatisticsBuilderTests.cs
+- path → Tests: Project Grimhold/Assets/Tests/EditMode/Editor/Presentation/TownGemInstallSessionTests.cs
+- path → Tests: Project Grimhold/Assets/Tests/EditMode/Editor/Progression/RaidLootValueCatalogTests.cs
+- path → Tests: Project Grimhold/Assets/Tests/EditMode/Editor/ShopTransactionPersistenceEditModeTests.cs
+- path → Tests: Project Grimhold/Assets/Tests/EditMode/Editor/Stash/EquipmentInstancePersistenceTests.cs
+- path → Tests: Project Grimhold/Assets/Tests/EditMode/Editor/Stash/LocalLoadoutInventoryReadSourceTests.cs
+- path → Tests: Project Grimhold/Assets/Tests/PlayMode/Loot/PlayerLootReceiverWeaponModifiersPlayModeTests.cs
+- path → Tests: Project Grimhold/Assets/Tests/PlayMode/PlayerEquipmentPlayModeTests.cs
+- path → Tests: Project Grimhold/Assets/Tests/PlayMode/Presentation/LobbyStashPresenterPlayModeTests.cs
+- path → Tests: Project Grimhold/Assets/Tests/PlayMode/Presentation/RaidInventoryPresenterInteractionTests.cs
+- message-term → Tests: Tests
+
+#### Diagnostics
+
+- No classification ambiguity detected.
+
+### bd2079c6627510cce4cca117606a3cb6f52ef468
+
+[bd2079c6627510cce4cca117606a3cb6f52ef468](https://github.com/Astro-Rift-Games/ProjectGrimhold/commit/bd2079c6627510cce4cca117606a3cb6f52ef468)
+
+Date: 2026-12-01T14:54:54-03:00 · Classification: Features (explicit) · Systems: Combat, Inventory & Loot, Build & Tooling, Tests
+
+Flags: primary or unclassified
+
+#### Original subject
+
+```text
+feat(loot): widen the Raid loot catalog index to 8 bits
+```
+
+#### Original body
+
+```text
+The Doc 25 gem catalog adds 55 loot definitions, which takes the
+loot catalog past the 128 entries the Raid transport could address.
+The packed origin key and the weapon modifiers word now carry 8-bit
+catalog indices so the catalog can grow to 256 entries.
+
+- RaidLootOriginPackedBuffer: MaximumCatalogEntries 128 -> 256,
+  KeyBits 13.
+- WeaponInstanceModifiersNetworkData: gem fields at bits 14-21 and
+  22-29 (index + 1, highest gem index 254); bits 30-31 are reserved
+  and rejected on decode.
+- Fusion word counts re-measured and pinned (before -> after):
+  container 1416 -> 1436, enemy 1518 -> 1538, player 1977 -> 1997,
+  pickup 27 -> 27. The previous pins were already stale.
+
+Tests: RaidLootOriginCatalogIndexTests (indices above 127, reserved
+bits, catalogs over 128 entries); updated LootInventorySlotRules,
+PlayerLootReceiver, LootContainerInitializationRules and
+RaidLootOriginWordCount expectations.
+
+Refs: TASK-343
+```
+
+#### Changed paths
+
+```text
+Project Grimhold/Assets/Scripts/Gameplay/LootInventorySlot.cs
+Project Grimhold/Assets/Scripts/Gameplay/RaidLootOriginPackedBuffer.cs
+Project Grimhold/Assets/Scripts/Player/Equipment/WeaponInstanceModifiersNetworkData.cs
+Project Grimhold/Assets/Tests/EditMode/Editor/Loot/LootContainerInitializationRulesTests.cs
+Project Grimhold/Assets/Tests/EditMode/Editor/Loot/LootInventorySlotRulesTests.cs
+Project Grimhold/Assets/Tests/EditMode/Editor/Loot/PlayerLootReceiverTests.cs
+Project Grimhold/Assets/Tests/EditMode/Editor/Loot/RaidLootOriginCatalogIndexTests.cs
+Project Grimhold/Assets/Tests/EditMode/Editor/Loot/RaidLootOriginCatalogIndexTests.cs.meta
+Project Grimhold/Assets/Tests/EditMode/Editor/Loot/RaidLootOriginWordCountTests.cs
+```
+
+#### Classification evidence
+
+- type → Features: feat
+- path → Combat: Project Grimhold/Assets/Scripts/Player/Equipment/WeaponInstanceModifiersNetworkData.cs
+- message-term → Combat: weapon
+- path → Inventory &amp; Loot: Project Grimhold/Assets/Scripts/Gameplay/LootInventorySlot.cs
+- path → Inventory &amp; Loot: Project Grimhold/Assets/Scripts/Gameplay/RaidLootOriginPackedBuffer.cs
+- path → Inventory &amp; Loot: Project Grimhold/Assets/Scripts/Player/Equipment/WeaponInstanceModifiersNetworkData.cs
+- path → Inventory &amp; Loot: Project Grimhold/Assets/Tests/EditMode/Editor/Loot/LootContainerInitializationRulesTests.cs
+- path → Inventory &amp; Loot: Project Grimhold/Assets/Tests/EditMode/Editor/Loot/LootInventorySlotRulesTests.cs
+- path → Inventory &amp; Loot: Project Grimhold/Assets/Tests/EditMode/Editor/Loot/PlayerLootReceiverTests.cs
+- path → Inventory &amp; Loot: Project Grimhold/Assets/Tests/EditMode/Editor/Loot/RaidLootOriginCatalogIndexTests.cs
+- path → Inventory &amp; Loot: Project Grimhold/Assets/Tests/EditMode/Editor/Loot/RaidLootOriginCatalogIndexTests.cs.meta
+- path → Inventory &amp; Loot: Project Grimhold/Assets/Tests/EditMode/Editor/Loot/RaidLootOriginWordCountTests.cs
+- scope → Inventory &amp; Loot: loot
+- message-term → Inventory &amp; Loot: loot
+- path → Build &amp; Tooling: Project Grimhold/Assets/Tests/EditMode/Editor/Loot/LootContainerInitializationRulesTests.cs
+- path → Build &amp; Tooling: Project Grimhold/Assets/Tests/EditMode/Editor/Loot/LootInventorySlotRulesTests.cs
+- path → Build &amp; Tooling: Project Grimhold/Assets/Tests/EditMode/Editor/Loot/PlayerLootReceiverTests.cs
+- path → Build &amp; Tooling: Project Grimhold/Assets/Tests/EditMode/Editor/Loot/RaidLootOriginCatalogIndexTests.cs
+- path → Build &amp; Tooling: Project Grimhold/Assets/Tests/EditMode/Editor/Loot/RaidLootOriginCatalogIndexTests.cs.meta
+- path → Build &amp; Tooling: Project Grimhold/Assets/Tests/EditMode/Editor/Loot/RaidLootOriginWordCountTests.cs
+- path → Tests: Project Grimhold/Assets/Tests/EditMode/Editor/Loot/LootContainerInitializationRulesTests.cs
+- path → Tests: Project Grimhold/Assets/Tests/EditMode/Editor/Loot/LootInventorySlotRulesTests.cs
+- path → Tests: Project Grimhold/Assets/Tests/EditMode/Editor/Loot/PlayerLootReceiverTests.cs
+- path → Tests: Project Grimhold/Assets/Tests/EditMode/Editor/Loot/RaidLootOriginCatalogIndexTests.cs
+- path → Tests: Project Grimhold/Assets/Tests/EditMode/Editor/Loot/RaidLootOriginCatalogIndexTests.cs.meta
+- path → Tests: Project Grimhold/Assets/Tests/EditMode/Editor/Loot/RaidLootOriginWordCountTests.cs
+- message-term → Tests: Tests
+
+#### Diagnostics
+
+- No classification ambiguity detected.
 
 ### f99a867fe6b2be1de55bd006f367471322dee569
 
