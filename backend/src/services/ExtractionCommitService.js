@@ -53,6 +53,12 @@ class ExtractionCommitService {
     // but in Stage 1 we fallback to the client payload if the mock webhook isn't used.
     let authResult = await AuthoritativeExtractionResult.findOne({ raidId, accountId });
     if (!authResult) {
+      // Consumed results are TTL-deleted, but the receipt on the character is the durable
+      // replay barrier: an exact replay (e.g. a never-delivered ACK) must still succeed.
+      const replayCharacter = await Character.findOne({ accountId });
+      if (replayCharacter && hasExactReceipt(replayCharacter, raidId, resultSequence)) {
+        return alreadySecuredResponse(replayCharacter);
+      }
       throw {
         statusCode: 422,
         errorCode: 'NO_AUTHORITATIVE_RESULT',
@@ -75,19 +81,9 @@ class ExtractionCommitService {
     requireMigratedInventory(character);
 
     const extractionReceipts = character.inventory.appliedExtractionReceipts || [];
-    const exactReceiptMatch = extractionReceipts.some(
-      r => r.raidId === raidId && r.resultSequence === resultSequence
-    );
 
-    if (exactReceiptMatch) {
-      return {
-        alreadySecured:      true,
-        loadout:             serializeItems(character.inventory.loadout),
-        level:               character.level,
-        experience:          character.experience,
-        characterAttributes: serializeAttributes(character.characterAttributes),
-        revision:            character.revision || 0
-      };
+    if (hasExactReceipt(character, raidId, resultSequence)) {
+      return alreadySecuredResponse(character);
     }
 
     // If result was already marked consumed in database
@@ -323,6 +319,23 @@ async function releaseClaim(authQuery) {
   } catch (releaseError) {
     console.error('[ExtractionCommit] Failed to release the authoritative result claim:', releaseError);
   }
+}
+
+function hasExactReceipt(character, raidId, resultSequence) {
+  return (character.inventory?.appliedExtractionReceipts || []).some(
+    r => r.raidId === raidId && r.resultSequence === resultSequence
+  );
+}
+
+function alreadySecuredResponse(character) {
+  return {
+    alreadySecured:      true,
+    loadout:             serializeItems(character.inventory.loadout),
+    level:               character.level,
+    experience:          character.experience,
+    characterAttributes: serializeAttributes(character.characterAttributes),
+    revision:            character.revision || 0
+  };
 }
 
 function serializeAttributes(attrs) {

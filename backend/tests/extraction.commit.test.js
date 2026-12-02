@@ -122,6 +122,7 @@ test('ExtractionCommitService.commit', async (t) => {
 
   await t.test('throws 422 if no AuthoritativeExtractionResult is found', async () => {
     AuthoritativeExtractionResult.findOne = async () => null; // Missing result
+    Character.findOne = async () => null; // No character holding a replay receipt
     
     await assert.rejects(
       () => ExtractionCommitService.commit('acc123', { raidId: 'r', resultSequence: 1 }),
