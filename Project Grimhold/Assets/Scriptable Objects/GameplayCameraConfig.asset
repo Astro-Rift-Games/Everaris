@@ -19,6 +19,8 @@ MonoBehaviour:
   _followSpeed: 50
   _smoothTime: 0.1
   _snapOnTargetAssigned: 1
+  _sprintLookAheadDistance: 1
+  _sprintLookAheadSmoothTime: 0.25
   _orthographicSize: 10
   _maxOffsetDistanceRange: {x: 0, y: 6}
   _smoothTimeRange: {x: 0, y: 0.5}

@@ -1,3 +1,4 @@
+using System;
 using UnityEngine;
 
 /// <summary>
@@ -10,6 +11,10 @@ using UnityEngine;
 /// <see cref="CameraShakeController"/> is present on the same GameObject, its
 /// <see cref="CameraShakeController.ShakeOffset"/> is added on top every frame and never
 /// feeds back into the follow.
+///
+/// While the local player sprints, the camera also leads in the observed movement direction
+/// (<see cref="CameraLookAheadRules"/>, tuned in <see cref="GameplayCameraConfig"/>). The look-ahead is
+/// presentation only: it reads the replicated sprint state and the target's rendered motion, never writes either.
 /// </summary>
 [DisallowMultipleComponent]
 [RequireComponent(typeof(Camera))]
@@ -43,6 +48,10 @@ public sealed class LocalCameraController : MonoBehaviour
     private Vector2 _followVelocity;
     private Camera _camera;
     private CameraShakeController _shakeController;
+    private Func<bool> _isSprinting;
+    private ObservedMotion _targetMotion;
+    private Vector2 _lookAheadOffset;
+    private Vector2 _lookAheadVelocity;
 
     private void Awake()
     {
@@ -71,6 +80,7 @@ public sealed class LocalCameraController : MonoBehaviour
 
         Instance = this;
         _followVelocity = Vector2.zero;
+        ResetLookAhead();
 
         // If the local player binder is already spawned, attach immediately.
         LocalPlayerCameraBinder localPlayer = LocalPlayerCameraBinder.LocalPlayerInstance;
@@ -88,6 +98,7 @@ public sealed class LocalCameraController : MonoBehaviour
         }
 
         _followVelocity = Vector2.zero;
+        ResetLookAhead();
     }
 
     /// <summary>
@@ -123,6 +134,9 @@ public sealed class LocalCameraController : MonoBehaviour
 
         _target = target;
         _followVelocity = Vector2.zero;
+        ResetLookAhead();
+        _targetMotion.Observe(target.position, 0f);
+        _isSprinting = GameplayCameraSprintSource.ResolveFor(target);
 
         if (_config == null || _config.SnapOnTargetAssigned)
         {
@@ -144,6 +158,17 @@ public sealed class LocalCameraController : MonoBehaviour
         _target = null;
         _followCursor = false;
         _followVelocity = Vector2.zero;
+        _isSprinting = null;
+        ResetLookAhead();
+    }
+
+    /// <summary>
+    /// Replaces the source that tells whether the followed local player is sprinting
+    /// (explicit initialization and test seam). Cleared when the target changes.
+    /// </summary>
+    public void SetSprintSource(Func<bool> isSprinting)
+    {
+        _isSprinting = isSprinting;
     }
 
     private void LateUpdate()
@@ -168,7 +193,14 @@ public sealed class LocalCameraController : MonoBehaviour
             return;
         }
 
-        Vector2 desired = ClampToMap(ResolveTargetCenter() + ResolveCursorOffset());
+        ObserveTargetMotion(deltaTime);
+        Vector2 offset = CameraLookAheadRules.Combine(
+            ResolveCursorOffset(),
+            ResolveLookAhead(deltaTime),
+            Effective(GameplayCameraPreferences.Setting.MaxOffsetDistance),
+            ViewHalfExtents(),
+            _config.SafeMargin);
+        Vector2 desired = ClampToMap(ResolveTargetCenter() + offset);
         // Clamp again after following: the ortho size can change live and shrink the allowed area.
         _followPosition = ClampToMap(Follow(_followPosition, desired, deltaTime));
         ApplyTransform();
@@ -194,6 +226,30 @@ public sealed class LocalCameraController : MonoBehaviour
             Effective(GameplayCameraPreferences.Setting.MaxOffsetDistance),
             _config.SafeMargin,
             _config.CursorDeadZone);
+    }
+
+    // Rendered planar motion of the followed target. ObservedMotion measures it over the time since the render
+    // position last changed (network tick granularity), holds it across repeated positions and releases it once
+    // the target has stopped.
+    private void ObserveTargetMotion(float deltaTime)
+    {
+        _targetMotion.Observe(_target.position, deltaTime);
+    }
+
+    private Vector2 ResolveLookAhead(float deltaTime)
+    {
+        bool leading = _followCursor && _isSprinting != null && _isSprinting() && _targetMotion.HasRecentMotion;
+        Vector2 target = CameraLookAheadRules.ResolveTarget(leading, _targetMotion.Direction, _config.SprintLookAheadDistance);
+        _lookAheadOffset = CameraLookAheadRules.Smooth(
+            _lookAheadOffset, target, ref _lookAheadVelocity, _config.SprintLookAheadSmoothTime, deltaTime);
+        return _lookAheadOffset;
+    }
+
+    private void ResetLookAhead()
+    {
+        _targetMotion.Reset();
+        _lookAheadOffset = Vector2.zero;
+        _lookAheadVelocity = Vector2.zero;
     }
 
     private Vector2 Follow(Vector2 current, Vector2 desired, float deltaTime)

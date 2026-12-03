@@ -27,10 +27,15 @@ public class PlayerAudioPresenter : MonoBehaviour
     [Tooltip("Intervalo en segundos entre cada sonido de paso mientras el jugador se desplaza (solo si _enableTimerFootsteps está activo).")]
     private float _stepInterval = 0.35f;
 
+    [SerializeField, Min(0.1f)]
+    [Tooltip("Walk speed (units/second) at which _stepInterval applies. Faster observed speed shortens the interval proportionally.")]
+    private float _referenceSpeed = FootstepCadenceRules.DefaultReferenceSpeed;
+
     private IMovementState _movementState;
     private IElevationProvider _elevationProvider;
     private readonly HealthAudioObserver _healthObserver = new();
     private float _stepTimer;
+    private ObservedMotion _motion;
 
     private void Awake()
     {
@@ -42,6 +47,7 @@ public class PlayerAudioPresenter : MonoBehaviour
         CacheDependencies();
         InitializeHealthTracking();
         _stepTimer = 0f;
+        _motion.Reset();
     }
 
     private void OnDisable()
@@ -93,6 +99,9 @@ public class PlayerAudioPresenter : MonoBehaviour
 
     private void LateUpdate()
     {
+        // Sampled every frame, even when audio is skipped below, so a resumed observation never sees a stale position.
+        float observedSpeed = SampleObservedPlanarSpeed(Time.deltaTime);
+
         if (_characterBase == null || _audioConfig == null) return;
 
         // La observación continúa aunque no exista AudioManager (PlayAudio lo omite) para no reproducir daño "atrasado".
@@ -105,11 +114,24 @@ public class PlayerAudioPresenter : MonoBehaviour
         if (!IsHealthReadable() || _healthObserver.IsDead) return;
 
         // Verificación de locomoción por temporizador (opcional si se usan AnimationEvents)
-        string stepKey = PollTimerFootstep(_movementState != null && _movementState.IsMoving, Time.deltaTime);
+        string stepKey = PollTimerFootstep(_movementState != null && _movementState.IsMoving, Time.deltaTime, observedSpeed);
         if (stepKey != null)
         {
             PlayAudio(stepKey);
         }
+    }
+
+    /// <summary>
+    /// Smoothed planar (X/Y) speed observed from the rendered position (<see cref="ObservedMotion"/>): measured over the
+    /// time since the position last changed, so a render position that only changes on network ticks reads the same
+    /// speed at any frame rate. Presentation only: it never reads or writes simulation state.
+    /// The first sample after enabling reads as 0.
+    /// </summary>
+    internal float SampleObservedPlanarSpeed(float deltaTime)
+    {
+        Vector3 position = transform.position;
+        _motion.Observe(new Vector2(position.x, position.y), deltaTime);
+        return _motion.HasRecentMotion ? _motion.Speed : 0f;
     }
 
     /// <summary>
@@ -118,16 +140,28 @@ public class PlayerAudioPresenter : MonoBehaviour
     /// </summary>
     public string PollTimerFootstep(bool isMoving, float deltaTime)
     {
-        if (!_enableTimerFootsteps || !isMoving)
+        return PollTimerFootstep(isMoving, deltaTime, _referenceSpeed);
+    }
+
+    /// <summary>
+    /// Same as <see cref="PollTimerFootstep(bool, float)"/> but scales the interval with the observed planar speed
+    /// (<see cref="FootstepCadenceRules"/>). Standing still, or a speed that is not plausible motion, resets the timer.
+    /// </summary>
+    public string PollTimerFootstep(bool isMoving, float deltaTime, float observedSpeed)
+    {
+        if (!_enableTimerFootsteps || !isMoving
+            || !FootstepCadenceRules.TryResolveInterval(
+                _stepInterval, _referenceSpeed, observedSpeed, FootstepCadenceRules.DefaultMinInterval, out float interval))
         {
             _stepTimer = 0f;
             return null;
         }
 
-        _stepTimer -= deltaTime;
+        // A timer armed at a slower cadence (walking) must not delay the first step after speeding up (sprint).
+        _stepTimer = Mathf.Min(_stepTimer, interval) - deltaTime;
         if (_stepTimer > 0f) return null;
 
-        _stepTimer = _stepInterval;
+        _stepTimer = interval;
         return AudioKeys.Step;
     }
 
