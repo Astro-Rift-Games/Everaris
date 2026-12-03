@@ -224,8 +224,10 @@ public abstract class CharacterBase : NetworkBehaviour, ICharacter, IDamageable,
             return new HealResult(Id, false, 0f, Health, HealFailureReason.HealthFull);
         }
 
+        // The received amount is resolved before the clamp, so the maximum Health still bounds the applied healing.
+        float receivedAmount = ResolveReceivedHealing(request.Amount);
         float previousHealth = Health;
-        Health = Mathf.Min(maximumHealth, Health + request.Amount);
+        Health = Mathf.Min(maximumHealth, Health + receivedAmount);
         float actualHealed = Health - previousHealth;
 
         return new HealResult(
@@ -236,6 +238,12 @@ public abstract class CharacterBase : NetworkBehaviour, ICharacter, IDamageable,
             HealFailureReason.None
         );
     }
+
+    /// <summary>
+    /// Resolves the healing this character actually receives from a validated, positive request, before the maximum Health
+    /// clamp. Non-player characters receive exactly the requested amount; revives that restore Health directly do not pass here.
+    /// </summary>
+    protected virtual float ResolveReceivedHealing(float requestedAmount) => requestedAmount;
 
     /// <summary>Current eligibility, captured by callers before damage is applied.</summary>
     public virtual bool IsKnockbackEligible => IsAlive;

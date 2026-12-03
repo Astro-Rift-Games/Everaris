@@ -2,10 +2,11 @@ using System;
 using System.Collections.Generic;
 
 /// <summary>
-/// The value of every conventional gem by size (Doc 25 section 8) plus the caps of the combined totals. Immutable pure C#
+/// The value of every conventional gem by size (Doc 25 section 8), the per-gem magnitude of the three special gems (Doc 25
+/// section 9, <see cref="SpecialValues"/>) plus the caps of the combined totals. Immutable pure C#
 /// data: the Doc 25 numbers are baselines that playtests may tune (Doc 25 section 14), so the runtime reads them from a
 /// table built by <see cref="GemEffectConfig"/> and never from literals at the point of use. <see cref="Default"/> is the
-/// Doc 25 section 8 baseline and lets tests and tools work without any asset.
+/// Doc 25 sections 8 and 9 baseline and lets tests and tools work without any asset.
 /// <para>
 /// Values are flat amounts for Fortaleza (HP), Energía (Stamina) and Maná, and fractions (0.04 is +4%) for every other gem.
 /// Non-conventional types and undefined sizes have no effect: <see cref="GetValue"/> returns zero for them.
@@ -35,17 +36,21 @@ public sealed class GemEffectTable
     private readonly float[] _values;
     private readonly GemEffectValue[] _entries;
 
-    private GemEffectTable(float[] values, GemEffectValue[] entries, GemEffectCaps caps)
+    private GemEffectTable(float[] values, GemEffectValue[] entries, GemEffectCaps caps, GemSpecialEffectValues specialValues)
     {
         _values = values;
         _entries = entries;
         Caps = caps;
+        SpecialValues = specialValues;
     }
 
     /// <summary>The Doc 25 section 8 baseline values and caps.</summary>
     public static GemEffectTable Default { get; } = CreateDefault();
 
     public GemEffectCaps Caps { get; }
+
+    /// <summary>The per-gem magnitude of Estabilidad, Sanación and Recuperación (Doc 25 section 9).</summary>
+    public GemSpecialEffectValues SpecialValues { get; }
 
     /// <summary>All 36 values (nine conventional types by four sizes) in stable order: by type, then by size.</summary>
     public IReadOnlyList<GemEffectValue> Values => _entries;
@@ -77,10 +82,18 @@ public sealed class GemEffectTable
     /// Builds a table from one value per conventional type and size. Rejects a missing, duplicated or non-conventional
     /// entry, a negative or non-finite value, a fraction above 1 and invalid caps, leaving no partial table.
     /// </summary>
-    public static bool TryCreate(IReadOnlyList<GemEffectValue> values, GemEffectCaps caps, out GemEffectTable table, out string error)
+    public static bool TryCreate(IReadOnlyList<GemEffectValue> values, GemEffectCaps caps, out GemEffectTable table, out string error) =>
+        TryCreate(values, caps, GemSpecialEffectValues.Default, out table, out error);
+
+    /// <summary>
+    /// The same table with the per-gem magnitude of the special gems, which must be finite fractions between 0 and 1.
+    /// </summary>
+    public static bool TryCreate(IReadOnlyList<GemEffectValue> values, GemEffectCaps caps, GemSpecialEffectValues specialValues,
+        out GemEffectTable table, out string error)
     {
         table = null;
         if (!caps.TryValidate(out error)) return false;
+        if (!specialValues.TryValidate(out error)) return false;
         if (values == null || values.Count != ConventionalTypeCount * SizeCount)
         {
             error = $"A gem effect table needs exactly {ConventionalTypeCount * SizeCount} values (one per conventional type and size), not '{values?.Count ?? 0}'.";
@@ -121,7 +134,7 @@ public sealed class GemEffectTable
             entries[index] = entry;
         }
 
-        table = new GemEffectTable(byIndex, entries, caps);
+        table = new GemEffectTable(byIndex, entries, caps, specialValues);
         error = null;
         return true;
     }

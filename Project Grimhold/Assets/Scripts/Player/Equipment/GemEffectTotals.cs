@@ -1,9 +1,9 @@
 using System;
 
 /// <summary>
-/// The combined effect of the installed conventional gems of the active equipment pieces (Doc 25 section 8), as produced by
-/// <see cref="GemEffectAggregator"/>. Flat bonuses are absolute amounts; every other member is a fraction (0.10 is 10%) and
-/// already respects its cap. Elemental and special gems and empty sockets contribute nothing.
+/// The combined effect of the installed conventional and special gems of the active equipment pieces (Doc 25 sections 8 and
+/// 9), as produced by <see cref="GemEffectAggregator"/>. Flat bonuses are absolute amounts; every other member is a fraction
+/// (0.10 is 10%) and already respects its cap. Elemental gems and empty sockets contribute nothing.
 /// </summary>
 public readonly struct GemEffectTotals : IEquatable<GemEffectTotals>
 {
@@ -34,8 +34,32 @@ public readonly struct GemEffectTotals : IEquatable<GemEffectTotals>
     /// <summary>Concentración: multiplicative composition of the gems, capped. Reduces the ability Mana cost.</summary>
     public float FocusReduction { get; }
 
+    /// <summary>
+    /// Estabilidad: multiplicative composition of the gems, capped. Reduces the knockback displacement; use
+    /// <see cref="GemEffectRules.KnockbackDisplacementFactor"/>. Never touches PE or RE.
+    /// </summary>
+    public float StabilityReduction { get; }
+
+    /// <summary>Sanación: summed received healing bonus, capped. Use <see cref="GemEffectRules.ReceivedHealingMultiplier"/>.</summary>
+    public float HealingBonus { get; }
+
+    /// <summary>
+    /// Recuperación: summed bonus to the Stamina restored by consumables, capped. Use
+    /// <see cref="GemEffectRules.ConsumableStaminaMultiplier"/>. Never touches passive regeneration.
+    /// </summary>
+    public float RecoveryBonus { get; }
+
+    /// <summary>Totals of the conventional gems only; every special total is zero.</summary>
     public GemEffectTotals(float maxHealthBonus, float maxStaminaBonus, float maxManaBonus, float attackSpeedBonus,
         float sprintSpeedBonus, float physicalProtection, float magicProtection, float guardianReduction, float focusReduction)
+        : this(maxHealthBonus, maxStaminaBonus, maxManaBonus, attackSpeedBonus, sprintSpeedBonus, physicalProtection, magicProtection,
+            guardianReduction, focusReduction, 0f, 0f, 0f)
+    {
+    }
+
+    public GemEffectTotals(float maxHealthBonus, float maxStaminaBonus, float maxManaBonus, float attackSpeedBonus,
+        float sprintSpeedBonus, float physicalProtection, float magicProtection, float guardianReduction, float focusReduction,
+        float stabilityReduction, float healingBonus, float recoveryBonus)
     {
         MaxHealthBonus = maxHealthBonus;
         MaxStaminaBonus = maxStaminaBonus;
@@ -46,6 +70,9 @@ public readonly struct GemEffectTotals : IEquatable<GemEffectTotals>
         MagicProtection = magicProtection;
         GuardianReduction = guardianReduction;
         FocusReduction = focusReduction;
+        StabilityReduction = stabilityReduction;
+        HealingBonus = healingBonus;
+        RecoveryBonus = recoveryBonus;
     }
 
     /// <summary>No gem effect: every bonus is zero.</summary>
@@ -55,7 +82,8 @@ public readonly struct GemEffectTotals : IEquatable<GemEffectTotals>
         MaxHealthBonus == other.MaxHealthBonus && MaxStaminaBonus == other.MaxStaminaBonus && MaxManaBonus == other.MaxManaBonus &&
         AttackSpeedBonus == other.AttackSpeedBonus && SprintSpeedBonus == other.SprintSpeedBonus &&
         PhysicalProtection == other.PhysicalProtection && MagicProtection == other.MagicProtection &&
-        GuardianReduction == other.GuardianReduction && FocusReduction == other.FocusReduction;
+        GuardianReduction == other.GuardianReduction && FocusReduction == other.FocusReduction &&
+        StabilityReduction == other.StabilityReduction && HealingBonus == other.HealingBonus && RecoveryBonus == other.RecoveryBonus;
 
     public override bool Equals(object obj) => obj is GemEffectTotals other && Equals(other);
 
@@ -71,6 +99,9 @@ public readonly struct GemEffectTotals : IEquatable<GemEffectTotals>
         hash.Add(MagicProtection);
         hash.Add(GuardianReduction);
         hash.Add(FocusReduction);
+        hash.Add(StabilityReduction);
+        hash.Add(HealingBonus);
+        hash.Add(RecoveryBonus);
         return hash.ToHashCode();
     }
 }

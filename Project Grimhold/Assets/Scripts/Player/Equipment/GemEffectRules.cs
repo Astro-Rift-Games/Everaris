@@ -1,8 +1,9 @@
 using System;
 
 /// <summary>
-/// Pure rules of the conventional gem effects (Doc 25 section 8) that the runtime units share: which equipment slots are
-/// active, the Rapidez attack interval, a composed reduction applied to a cost and the Guardián block Stamina cost.
+/// Pure rules of the gem effects (Doc 25 sections 8 and 9) that the runtime units share: which equipment slots are active, the
+/// Rapidez attack interval, a composed reduction applied to a cost, the Guardián block Stamina cost and the multipliers of the
+/// three special gems (knockback displacement, received healing and consumable Stamina).
 /// </summary>
 public static class GemEffectRules
 {
@@ -49,6 +50,27 @@ public static class GemEffectRules
         double cost = (double)incomingDamage * NonNegative(coefficient) * (1.0 - Fraction(guardStability)) * (1.0 - Fraction(guardianReduction));
         return Math.Max(0, (int)Math.Ceiling(cost - CeilTolerance));
     }
+
+    /// <summary>
+    /// Estabilidad (Doc 25 section 9): the fraction of the resolved knockback displacement that remains,
+    /// <c>1 - reduction</c>, with the reduction (<see cref="GemEffectTotals.StabilityReduction"/>, already capped) held between 0
+    /// and 1. Multiply the displacement that results after the effective PE (<c>max(0, PE - RE)</c>, Doc 18 section 6) is resolved;
+    /// it never changes PE or RE. Without the gem it is exactly 1, so the displacement is untouched.
+    /// </summary>
+    public static float KnockbackDisplacementFactor(float stabilityReduction) => 1f - Fraction(stabilityReduction);
+
+    /// <summary>
+    /// Sanación (Doc 25 section 9): multiplier of the healing received, <c>1 + bonus</c> with the bonus
+    /// (<see cref="GemEffectTotals.HealingBonus"/>, already capped) held at 0 or more. Without the gem it is exactly 1.
+    /// </summary>
+    public static float ReceivedHealingMultiplier(float healingBonus) => 1f + NonNegative(healingBonus);
+
+    /// <summary>
+    /// Recuperación (Doc 25 section 9): multiplier of the Stamina restored by a consumable, <c>1 + bonus</c> with the bonus
+    /// (<see cref="GemEffectTotals.RecoveryBonus"/>, already capped) held at 0 or more. Passive regeneration is never scaled by it.
+    /// Without the gem it is exactly 1.
+    /// </summary>
+    public static float ConsumableStaminaMultiplier(float recoveryBonus) => 1f + NonNegative(recoveryBonus);
 
     private static float NonNegative(float value) => float.IsNaN(value) || value < 0f ? 0f : value;
 

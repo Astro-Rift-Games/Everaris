@@ -198,6 +198,20 @@ public sealed class PlayerCharacter : CharacterBase, IManaReceiver
     protected override bool CanReceiveHealing => !IsDowned && base.CanReceiveHealing;
 
     /// <summary>
+    /// Sanación (Doc 25 section 9): the active Weapon Set's gems multiply the healing received through ApplyHealing
+    /// (+25% per gem, additive, capped by the totals). Without the gem, or when the totals cannot resolve, it is unchanged.
+    /// </summary>
+    protected override float ResolveReceivedHealing(float requestedAmount)
+    {
+        if (_equipmentController == null || !_equipmentController.TryGetGemEffects(out GemEffectTotals gemEffects))
+        {
+            return requestedAmount;
+        }
+
+        return requestedAmount * GemEffectRules.ReceivedHealingMultiplier(gemEffects.HealingBonus);
+    }
+
+    /// <summary>
     /// Indicates whether the player character can receive damage.
     /// Returns false if the player is alive and in Extracted process state.
     /// </summary>

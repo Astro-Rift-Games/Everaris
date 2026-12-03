@@ -296,15 +296,14 @@ namespace Tests.EditMode.Equipment
         // --- Gems that do not contribute ------------------------------------------------------------------------
 
         [Test]
-        public void ElementalAndSpecialGems_EmptySockets_AndUnknownGems_ContributeNothing()
+        public void ElementalGems_EmptySockets_AndUnknownGems_ContributeNothing()
         {
             LootDefinition unknown = GemTestFactory.CreateLoot(GemType.Swiftness, GemSize.Perfect, out GemDefinition unknownGem);
             _created.Add(unknown);
             _created.Add(unknownGem);
             var equipped = new Dictionary<EquipmentSlot, GemSocketSet>
             {
-                [EquipmentSlot.Armor] = Sockets(GemSocketPieceKind.Chest, Gem(GemType.Fire, GemSize.Perfect), Gem(GemType.Toxic, GemSize.Fragment),
-                    Gem(GemType.Stability, GemSize.Gem), Gem(GemType.Healing, GemSize.Gem), Gem(GemType.Recovery, GemSize.Gem)),
+                [EquipmentSlot.Armor] = Sockets(GemSocketPieceKind.Chest, Gem(GemType.Fire, GemSize.Perfect), Gem(GemType.Toxic, GemSize.Fragment)),
                 [EquipmentSlot.Helmet] = Sockets(GemSocketPieceKind.Helmet, default(WeaponGemSocket)),
                 [EquipmentSlot.Boots] = Sockets(GemSocketPieceKind.Boots, Occupied(unknown)) // not part of the resolver below
             };
