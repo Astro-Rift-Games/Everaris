@@ -273,6 +273,161 @@ namespace Tests.EditMode.Presentation
             AssertUnchanged();
         }
 
+        // ---- modal view model: preview, pending, result ------------------------------------------------------------------
+
+        [Test]
+        public void ViewModel_AfterChoosing_PreviewsTheGemThePieceAndTheSocketChange()
+        {
+            Assert.That(_session.ViewModel.IsVisible, Is.False);
+            _session.Drop(InventoryList.Stash, 19, InventoryList.Loadout, 4);
+            _catalog.TryGet(_gem.Value, out var gem); _catalog.TryGet(_sword.Value, out var weapon);
+            GemSocketCompatibilityRules.TryGetEffectCategory(gem.GemDefinition.Type, out var category);
+
+            var model = _session.ViewModel;
+
+            Assert.That(model.Stage, Is.EqualTo(GemInstallStage.Preview));
+            Assert.That(model.Preview.GemName, Is.EqualTo(gem.DisplayName));
+            Assert.That(model.Preview.PieceName, Is.EqualTo(weapon.DisplayName));
+            Assert.That(model.Preview.CategoryLabel, Is.EqualTo(GemInstallPreview.Create("x", category, "y", 0, 0, 0).CategoryLabel));
+            Assert.That(model.Preview.CategoryLabel, Is.Not.Empty);
+            Assert.That(model.Preview.SocketsPlainText, Is.EqualTo("Ranuras: 0/1 → 1/1"));
+            Assert.That(model.ShowConfirm && model.ConfirmInteractable, Is.True);
+        }
+
+        [Test]
+        public void ViewModel_WhenCancelledBeforeConfirming_HidesAndChangesNothing()
+        {
+            _session.Drop(InventoryList.Stash, 19, InventoryList.Loadout, 4);
+
+            _session.Cancel();
+
+            Assert.That(_session.ViewModel.IsVisible, Is.False);
+            Assert.That(_session.HasResult, Is.False);
+            AssertUnchanged();
+        }
+
+        [Test]
+        public async Task ViewModel_WhilePending_KeepsTheModalWithDisabledButtonsAndTheProgressLabel()
+        {
+            _session.Drop(InventoryList.Stash, 19, InventoryList.Loadout, 4);
+            _remote.Error = new BackendError { error = "REVISION_CONFLICT" };
+
+            var pending = _session.ConfirmAsync();
+
+            var model = _session.ViewModel;
+            Assert.That(model.Stage, Is.EqualTo(GemInstallStage.Pending));
+            Assert.That(model.ConfirmText, Is.EqualTo("Incrustando gema…"));
+            Assert.That(model.ConfirmInteractable || model.CancelInteractable, Is.False);
+            Assert.That(model.Preview.GemName, Is.Not.Empty);
+            _remote.Gate.SetResult(false);
+            await pending;
+        }
+
+        [Test]
+        public async Task ViewModel_AfterSuccess_StaysOpenWithTheSuccessPlateUntilDismissed()
+        {
+            _session.Drop(InventoryList.Stash, 19, InventoryList.Loadout, 4);
+            _catalog.TryGet(_gem.Value, out var gem);
+            Assert.That(_instance.Modifiers.Value.TryInstallGem(gem, out var installed, out _), Is.True);
+            _remote.Result = new MoveItemResult {
+                revision = 8,
+                stash = new[] { new InventoryItemData { slot = 19, lootId = _gem.Value, amount = 1 } },
+                loadout = new[] { new InventoryItemData { slot = 4, lootId = _sword.Value, amount = 1,
+                    instance = EquipmentInstanceData.FromInstance(new EquipmentInstance(_instance.InstanceId, installed)) } }
+            };
+            var pending = _session.ConfirmAsync();
+            _remote.Gate.SetResult(true);
+            await pending;
+
+            var model = _session.ViewModel;
+            Assert.That(model.Stage, Is.EqualTo(GemInstallStage.Result));
+            Assert.That(model.FeedbackKind, Is.EqualTo(UpgradeFeedbackKind.Success));
+            Assert.That(model.FeedbackMessage, Is.EqualTo("Gema incrustada"));
+            Assert.That(model.Preview.SocketsPlainText, Is.EqualTo("Ranuras: 0/1 → 1/1"));
+            Assert.That(model.ShowClose, Is.True);
+            Assert.That(_session.HasResult, Is.True);
+            Assert.That(_session.LocksMutations, Is.False, "the result is modal-only state, not a mutation lock");
+
+            _session.DismissResult();
+
+            Assert.That(_session.ViewModel.IsVisible, Is.False);
+            Assert.That(_session.HasResult, Is.False);
+            Assert.That(_session.Message, Is.Null);
+        }
+
+        [TestCase("GEM_NO_EMPTY_SOCKET")] [TestCase("REVISION_CONFLICT")] [TestCase("INSTANCE_MISMATCH")]
+        public async Task ViewModel_AfterBackendRejection_StaysOpenWithTheErrorPlateAndUnchangedSockets(string code)
+        {
+            _session.Drop(InventoryList.Stash, 19, InventoryList.Loadout, 4);
+            _remote.Error = new BackendError { error = code };
+            var pending = _session.ConfirmAsync();
+            _remote.Gate.SetResult(false);
+            await pending;
+
+            var model = _session.ViewModel;
+            Assert.That(model.Stage, Is.EqualTo(GemInstallStage.Result));
+            Assert.That(model.FeedbackKind, Is.EqualTo(UpgradeFeedbackKind.Error));
+            Assert.That(model.FeedbackMessage, Is.EqualTo(TownGemInstallSession.FailureMessage(code)));
+            Assert.That(model.Preview.SocketsPlainText, Is.EqualTo("Ranuras: 0/1"));
+            AssertUnchanged();
+        }
+
+        [Test]
+        public void ViewModel_WhenTheInventoryChangesWhileTheModalIsOpen_ShowsTheErrorInsteadOfVanishing()
+        {
+            _session.Drop(InventoryList.Stash, 19, InventoryList.Loadout, 4);
+
+            _store.SetRemoteRevision(8);
+
+            var model = _session.ViewModel;
+            Assert.That(model.Stage, Is.EqualTo(GemInstallStage.Result));
+            Assert.That(model.FeedbackKind, Is.EqualTo(UpgradeFeedbackKind.Error));
+            Assert.That(model.FeedbackMessage, Is.EqualTo(TownGemInstallSession.FailureMessage("REVISION_CONFLICT")));
+            Assert.That(_session.LocksMutations, Is.False);
+        }
+
+        [Test]
+        public void ViewModel_ARejectionBeforeThePreviewStaysAToastAndNeverOpensTheModal()
+        {
+            var next = _repository.Snapshot.Clone();
+            _catalog.TryGet(_gem.Value, out var gem);
+            var modifiers = _instance.Modifiers.Value;
+            Assert.That(modifiers.TryInstallGem(gem, out modifiers, out _), Is.True);
+            next.Loadout[0] = new StashItem(_sword, 1, 4, new EquipmentInstance(_instance.InstanceId, modifiers));
+            Assert.That(_repository.TrySave(next, out _), Is.True);
+
+            Assert.That(_session.Drop(InventoryList.Stash, 19, InventoryList.Loadout, 4), Is.True);
+
+            Assert.That(_session.ViewModel.IsVisible, Is.False);
+            Assert.That(_session.HasResult, Is.False);
+            Assert.That(_session.Message, Is.EqualTo("Esta arma no tiene ranuras libres"));
+        }
+
+        [Test]
+        public void ViewModel_ABeginAfterAResultClearsTheStalePlate()
+        {
+            _session.Drop(InventoryList.Stash, 19, InventoryList.Loadout, 4);
+            _store.SetRemoteRevision(8);
+            Assert.That(_session.HasResult, Is.True);
+
+            Assert.That(_session.Begin(InventoryList.Stash, 19), Is.True);
+
+            Assert.That(_session.HasResult, Is.False);
+            Assert.That(_session.ViewModel.IsVisible, Is.False);
+        }
+
+        [Test]
+        public void ViewModel_CancelClosesAnOpenResult()
+        {
+            _session.Drop(InventoryList.Stash, 19, InventoryList.Loadout, 4);
+            _store.SetRemoteRevision(8);
+
+            _session.Cancel();
+
+            Assert.That(_session.HasResult, Is.False);
+            Assert.That(_session.ViewModel.IsVisible, Is.False);
+        }
+
         private sealed class FakeRemote : IRemoteInventoryService, IRemoteGemInstallService
         {
             public int Calls;

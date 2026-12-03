@@ -15,6 +15,11 @@ public sealed class RaidGemSocketSession : IDisposable
     private int _damageTickAtOpen;
     private bool _isPending;
     private bool _disposed;
+    private GemInstallPreview _preview;
+    private bool _hasResult;
+    private UpgradeFeedbackKind _resultKind;
+    private string _resultMessage;
+    private const string PendingMessage = "Engarzando gema…";
 
     public event Action Changed;
 
@@ -27,6 +32,21 @@ public sealed class RaidGemSocketSession : IDisposable
     public bool LocksMutations => IsConfirming || IsPending;
     public string Confirmation { get; private set; }
     public string Message { get; private set; }
+
+    /// <summary>An outcome (success or error) is waiting for the player to close the modal. It never locks the backpack.</summary>
+    public bool HasResult => _hasResult;
+
+    /// <summary>What the modal shows now: the preview, the in-flight request, or the outcome until it is dismissed.</summary>
+    public GemInstallViewModel ViewModel
+    {
+        get
+        {
+            if (_preview == null) return GemInstallViewModel.Hidden;
+            if (IsPending) return GemInstallViewModel.ForPending(_preview, Message ?? PendingMessage);
+            if (IsConfirming) return GemInstallViewModel.ForPreview(_preview);
+            return _hasResult ? GemInstallViewModel.ForResult(_preview, _resultKind, _resultMessage) : GemInstallViewModel.Hidden;
+        }
+    }
 
     public RaidGemSocketSession(PlayerLootReceiver receiver, LootDefinitionCatalog catalog)
     {
@@ -46,12 +66,14 @@ public sealed class RaidGemSocketSession : IDisposable
             !TryRead(targetSlot, out LootInventorySlot targetInventory, out LootDefinition target, out EquipmentUnitNetworkData record) ||
             !GemSocketRules.TryGetPieceKind(target.Category, out _)) return false;
         if (LocksMutations) return true;
+        ClearOutcome();
 
-        RaidGemSocketFailure plan = RaidGemSocketRules.TryPlan(gem, target, record, _catalog, out _);
+        RaidGemSocketFailure plan = RaidGemSocketRules.TryPlan(gem, target, record, _catalog, out EquipmentUnitNetworkData installed);
         if (plan != RaidGemSocketFailure.None) return Reject(plan);
         _request = new RaidGemSocketRequest(gemSlot, targetSlot, gemInventory.CatalogIndex, targetInventory.CatalogIndex, record);
         _damageTickAtOpen = _receiver.LastDamageTickPlusOne;
         Confirmation = $"¿Engarzar {gem.DisplayName} en {target.DisplayName}? Es permanente.";
+        _preview = BuildPreview(gem, target, record, installed);
         Message = null;
         IsConfirming = true;
         Changed?.Invoke();
@@ -72,6 +94,15 @@ public sealed class RaidGemSocketSession : IDisposable
         }
 
         if (!StillPreviewed()) Close(FailureMessage(RaidGemSocketFailure.StaleRequest));
+    }
+
+    /// <summary>Closes the outcome the modal is showing and returns to the backpack; nothing else changes.</summary>
+    public void DismissResult()
+    {
+        if (_disposed || !_hasResult || IsPending) return;
+        ClearOutcome();
+        Message = null;
+        Changed?.Invoke();
     }
 
     /// <summary>Cancelling changes nothing and sends nothing.</summary>
@@ -96,9 +127,13 @@ public sealed class RaidGemSocketSession : IDisposable
         if (_receiver.TryRequestSocketGem(_request))
         {
             _isPending = true;
-            Message = "Engarzando gema…";
+            Message = PendingMessage;
         }
-        else Message = "No se pudo engarzar la gema";
+        else
+        {
+            Message = "No se pudo engarzar la gema";
+            ShowResult(UpgradeFeedbackKind.Error, Message);
+        }
         Changed?.Invoke();
     }
 
@@ -130,6 +165,7 @@ public sealed class RaidGemSocketSession : IDisposable
     {
         _isPending = false;
         Message = FailureMessage(failure);
+        ShowResult(failure == RaidGemSocketFailure.None ? UpgradeFeedbackKind.Success : UpgradeFeedbackKind.Error, Message);
         if (!_disposed) Changed?.Invoke();
     }
 
@@ -140,12 +176,41 @@ public sealed class RaidGemSocketSession : IDisposable
         return true;
     }
 
+    /// <summary>A silent close (cancel) leaves nothing on screen; one with a reason (damage, stale preview) shows it as an error.</summary>
     private void Close(string message)
     {
         IsConfirming = false;
         Confirmation = null;
         Message = message;
+        if (message != null) ShowResult(UpgradeFeedbackKind.Error, message);
+        else ClearOutcome();
         Changed?.Invoke();
+    }
+
+    private void ShowResult(UpgradeFeedbackKind kind, string message)
+    {
+        _hasResult = _preview != null;
+        _resultKind = kind;
+        _resultMessage = message;
+    }
+
+    private void ClearOutcome()
+    {
+        _preview = null;
+        _hasResult = false;
+        _resultKind = UpgradeFeedbackKind.None;
+        _resultMessage = null;
+    }
+
+    /// <summary>The blocks of the modal, with the sockets before and after read from the rules' own planned record.</summary>
+    private GemInstallPreview BuildPreview(LootDefinition gem, LootDefinition target, in EquipmentUnitNetworkData before,
+        in EquipmentUnitNetworkData after)
+    {
+        GemSocketCompatibilityRules.TryGetEffectCategory(gem.GemDefinition.Type, out GemEffectCategory category);
+        int usedBefore = 0, usedAfter = 0, total = 0;
+        GemInstallSocketCounter.TryCount(before, target, _catalog, out usedBefore, out total);
+        GemInstallSocketCounter.TryCount(after, target, _catalog, out usedAfter, out total);
+        return GemInstallPreview.Create(gem.DisplayName, category, target.DisplayName, usedBefore, usedAfter, total);
     }
 
     private bool StillPreviewed() =>

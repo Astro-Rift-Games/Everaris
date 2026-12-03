@@ -197,6 +197,130 @@ namespace Tests.PlayMode.Loot
             Assert.That(Slot(GemSlot).IsEmpty, Is.True);
         }
 
+        // ---- modal view model: preview, pending, result ------------------------------------------------------------------
+
+        [UnityTest]
+        public IEnumerator ViewModel_WhenTheWindowOpens_PreviewsTheGemThePieceAndTheSocketChange()
+        {
+            using var session = new RaidGemSocketSession(_receiver, _catalog);
+            Assert.That(session.ViewModel.IsVisible, Is.False);
+            Assert.That(session.Drop(GemSlot, Ruby, ChestSlot), Is.True);
+            _catalog.TryGet(Ruby.Value, out LootDefinition gem);
+            _catalog.TryGet(Chest.Value, out LootDefinition chest);
+
+            GemInstallViewModel model = session.ViewModel;
+
+            Assert.That(model.Stage, Is.EqualTo(GemInstallStage.Preview));
+            Assert.That(model.Preview.GemName, Is.EqualTo(gem.DisplayName));
+            Assert.That(model.Preview.PieceName, Is.EqualTo(chest.DisplayName));
+            Assert.That(model.Preview.CategoryLabel, Is.EqualTo("Defensiva"));
+            Assert.That(model.Preview.SocketsPlainText, Is.EqualTo("Ranuras: 0/2 → 1/2"));
+            Assert.That(model.ConfirmInteractable && model.CancelInteractable, Is.True);
+            yield return null;
+        }
+
+        [UnityTest]
+        public IEnumerator ViewModel_WhenCancelled_HidesWithoutAResult()
+        {
+            using var session = new RaidGemSocketSession(_receiver, _catalog);
+            session.Drop(GemSlot, Ruby, ChestSlot);
+
+            session.Cancel();
+
+            Assert.That(session.ViewModel.IsVisible, Is.False);
+            Assert.That(session.HasResult, Is.False);
+            Assert.That(session.Message, Is.Null);
+            AssertBackpackIsAsSetUp();
+            yield return null;
+        }
+
+        [UnityTest]
+        public IEnumerator ViewModel_WhenDamageClosesTheWindow_ShowsTheExistingTextAsAnErrorUntilDismissed()
+        {
+            using var session = new RaidGemSocketSession(_receiver, _catalog);
+            session.Drop(GemSlot, Ruby, ChestSlot);
+
+            yield return Damage();
+            session.Observe();
+
+            GemInstallViewModel model = session.ViewModel;
+            Assert.That(model.Stage, Is.EqualTo(GemInstallStage.Result));
+            Assert.That(model.FeedbackKind, Is.EqualTo(UpgradeFeedbackKind.Error));
+            Assert.That(model.FeedbackMessage, Is.EqualTo("El daño canceló el engarce"));
+            Assert.That(model.Preview.SocketsPlainText, Is.EqualTo("Ranuras: 0/2"));
+            Assert.That(session.IsConfirming, Is.False);
+            Assert.That(session.LocksMutations, Is.False);
+
+            session.DismissResult();
+
+            Assert.That(session.ViewModel.IsVisible, Is.False);
+            Assert.That(session.HasResult, Is.False);
+            AssertBackpackIsAsSetUp();
+        }
+
+        [UnityTest]
+        public IEnumerator ViewModel_WhenConfirmed_ShowsPendingThenTheSuccessPlateAndStaysOpen()
+        {
+            using var session = new RaidGemSocketSession(_receiver, _catalog);
+            session.Drop(GemSlot, Ruby, ChestSlot);
+
+            session.Confirm();
+
+            GemInstallViewModel pending = session.ViewModel;
+            Assert.That(pending.Stage, Is.EqualTo(GemInstallStage.Pending));
+            Assert.That(pending.ConfirmText, Is.EqualTo("Engarzando gema…"));
+            Assert.That(pending.ConfirmInteractable || pending.CancelInteractable, Is.False);
+            float deadline = Time.realtimeSinceStartup + 5f;
+            while (_results.Count == 0 && Time.realtimeSinceStartup < deadline) yield return null;
+
+            GemInstallViewModel model = session.ViewModel;
+            Assert.That(_results, Is.EqualTo(new[] { RaidGemSocketFailure.None }), State);
+            Assert.That(model.Stage, Is.EqualTo(GemInstallStage.Result));
+            Assert.That(model.FeedbackKind, Is.EqualTo(UpgradeFeedbackKind.Success));
+            Assert.That(model.FeedbackMessage, Is.EqualTo("Gema engarzada"));
+            Assert.That(model.Preview.SocketsPlainText, Is.EqualTo("Ranuras: 0/2 → 1/2"));
+
+            session.DismissResult();
+            Assert.That(session.ViewModel.IsVisible, Is.False);
+        }
+
+        [UnityTest]
+        public IEnumerator ViewModel_WhenStateAuthorityRejects_ShowsTheExistingTextAsAnErrorWithUnchangedSockets()
+        {
+            using var session = new RaidGemSocketSession(_receiver, _catalog);
+            session.Drop(GemSlot, Ruby, ChestSlot);
+            _input.MoveRight = true;
+            yield return Frames(10);
+
+            session.Confirm();
+            float deadline = Time.realtimeSinceStartup + 5f;
+            while (_results.Count == 0 && Time.realtimeSinceStartup < deadline) yield return null;
+            _input.MoveRight = false;
+
+            GemInstallViewModel model = session.ViewModel;
+            Assert.That(_results, Is.EqualTo(new[] { RaidGemSocketFailure.Moving }), State);
+            Assert.That(model.Stage, Is.EqualTo(GemInstallStage.Result));
+            Assert.That(model.FeedbackKind, Is.EqualTo(UpgradeFeedbackKind.Error));
+            Assert.That(model.FeedbackMessage, Is.EqualTo("No podés engarzar en movimiento"));
+            Assert.That(model.Preview.SocketsPlainText, Is.EqualTo("Ranuras: 0/2"));
+            AssertBackpackIsAsSetUp();
+        }
+
+        [UnityTest]
+        public IEnumerator ViewModel_ANewDropClearsAStaleResult()
+        {
+            using var session = new RaidGemSocketSession(_receiver, _catalog);
+            session.Drop(GemSlot, Ruby, ChestSlot);
+            yield return Damage();
+            session.Observe();
+            Assert.That(session.HasResult, Is.True);
+
+            session.Drop(GemSlot, Ruby, ChestSlot);
+
+            Assert.That(session.HasResult, Is.False);
+            Assert.That(session.ViewModel.Stage, Is.Not.EqualTo(GemInstallStage.Result));
+        }
+
         // ---- correction batch: reconnect, interruption, state copy -------------------------------------------------------------
 
         [UnityTest]

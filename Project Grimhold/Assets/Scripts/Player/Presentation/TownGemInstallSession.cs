@@ -33,6 +33,35 @@ public sealed class TownGemInstallSession : IDisposable
     public string Confirmation { get; private set; }
     public InstallGemRequest Request { get; private set; }
 
+    private GemInstallPreview _preview;
+    private bool _hasResult;
+    private UpgradeFeedbackKind _resultKind;
+    private string _resultMessage;
+
+    /// <summary>An outcome (success or error) is waiting for the player to close the modal. It never locks the inventory.</summary>
+    public bool HasResult => _hasResult;
+
+    /// <summary>What the modal shows now: the preview, the in-flight request, or the outcome until it is dismissed.</summary>
+    public GemInstallViewModel ViewModel
+    {
+        get
+        {
+            if (_preview == null) return GemInstallViewModel.Hidden;
+            if (IsPending) return GemInstallViewModel.ForPending(_preview, Message);
+            if (IsConfirming) return GemInstallViewModel.ForPreview(_preview);
+            return _hasResult ? GemInstallViewModel.ForResult(_preview, _resultKind, _resultMessage) : GemInstallViewModel.Hidden;
+        }
+    }
+
+    /// <summary>Closes the outcome the modal is showing and returns to the inventory; nothing else changes.</summary>
+    public void DismissResult()
+    {
+        if (!_hasResult || IsPending) return;
+        ClearOutcome();
+        Message = null;
+        Changed?.Invoke();
+    }
+
     public TownGemInstallSession(LocalProfileStore store, StashTransferCoordinator coordinator, LootDefinitionCatalog catalog)
     {
         _store = store ?? throw new ArgumentNullException(nameof(store));
@@ -49,6 +78,7 @@ public sealed class TownGemInstallSession : IDisposable
         StashItem gem = Read(list, slot);
         if (!gem.IsValid || !Resolve(gem.LootId, out var definition) || !definition.IsSocketableGem)
             return Reject("GEM_NOT_AVAILABLE");
+        ClearOutcome();
         _gemList = list;
         _gemSlot = slot;
         _revision = _store.RemoteRevision;
@@ -62,7 +92,7 @@ public sealed class TownGemInstallSession : IDisposable
 
     public bool CanTarget(InventoryList list, int slot) =>
         IsSelecting && _store.RemoteRevision == _revision && TryGetPiece(list, slot, out _, out _, out _) &&
-        Evaluate(list, slot, out _, out _, out _) == null;
+        Evaluate(list, slot, out _, out _, out _, out _) == null;
 
     public bool Choose(InventoryList list, int slot)
     {
@@ -71,7 +101,7 @@ public sealed class TownGemInstallSession : IDisposable
         if (_store.RemoteRevision != _revision) return Reject("REVISION_CONFLICT");
         if (!TryGetPiece(list, slot, out _, out _, out var kind)) return false;
         _targetIsWeapon = kind == GemSocketPieceKind.Weapon;
-        string failure = Evaluate(list, slot, out var piece, out var pieceDefinition, out var gemDefinition);
+        string failure = Evaluate(list, slot, out var piece, out var pieceDefinition, out var gemDefinition, out var installed);
         if (failure != null) return Reject(failure);
         var gem = Read(_gemList, _gemSlot);
         Request = new InstallGemRequest
@@ -81,6 +111,9 @@ public sealed class TownGemInstallSession : IDisposable
             gemLootId = gem.LootId.Value, gemInstanceId = gem.GemInstance.InstanceId, expectedRevision = _revision
         };
         Confirmation = $"¿Incrustar {gemDefinition.DisplayName} en {pieceDefinition.DisplayName}? Es permanente.";
+        GemSocketCompatibilityRules.TryGetEffectCategory(gemDefinition.GemDefinition.Type, out var category);
+        _preview = GemInstallPreview.Create(gemDefinition.DisplayName, category, pieceDefinition.DisplayName,
+            GemInstallSocketCounter.CountOccupied(piece.Instance), GemInstallSocketCounter.CountOccupied(installed), installed.GemSocketCount);
         IsSelecting = false;
         IsConfirming = true;
         Message = null;
@@ -106,6 +139,7 @@ public sealed class TownGemInstallSession : IDisposable
         IsSelecting = IsConfirming = false;
         Message = Confirmation = null;
         Request = default;
+        ClearOutcome();
         Changed?.Invoke();
     }
 
@@ -120,7 +154,9 @@ public sealed class TownGemInstallSession : IDisposable
         {
             var result = _coordinator != null
                 ? await _coordinator.InstallGemAsync(Request, _store) : StashTransferOutcome.Unavailable();
-            Message = result.IsSuccess ? "Gema incrustada" : FailureMessage(result.RemoteErrorCode, _targetIsWeapon);
+            string outcome = result.IsSuccess ? "Gema incrustada" : FailureMessage(result.RemoteErrorCode, _targetIsWeapon);
+            Message = outcome;
+            ShowResult(result.IsSuccess ? UpgradeFeedbackKind.Success : UpgradeFeedbackKind.Error, outcome);
         }
         finally
         {
@@ -150,16 +186,18 @@ public sealed class TownGemInstallSession : IDisposable
     /// Why the selected gem cannot go into the piece at the address (a failure code for <see cref="FailureMessage"/>), or null
     /// when it can. Order: gem, schema (a non-weapon piece needs schema 5), compatibility, then a free socket.
     /// </summary>
-    private string Evaluate(InventoryList list, int slot, out StashItem piece, out LootDefinition pieceDefinition, out LootDefinition gemDefinition)
+    private string Evaluate(InventoryList list, int slot, out StashItem piece, out LootDefinition pieceDefinition,
+        out LootDefinition gemDefinition, out EquipmentInstance installed)
     {
         gemDefinition = null;
+        installed = null;
         if (!TryGetPiece(list, slot, out piece, out pieceDefinition, out var kind)) return "INSTANCE_MISMATCH";
         var gem = Read(_gemList, _gemSlot);
         if (!Resolve(gem.LootId, out gemDefinition) || !gemDefinition.IsSocketableGem) return "GEM_NOT_AVAILABLE";
         if (kind != GemSocketPieceKind.Weapon && _store.InventorySchemaVersion < ApplicationStashServiceBootstrapper.GemSocketsSchemaVersion)
             return "INVENTORY_MIGRATION_REQUIRED";
         if (!GemSocketCompatibilityRules.CanSocket(gemDefinition.GemDefinition.Type, kind)) return "GEM_INCOMPATIBLE";
-        return piece.Instance.TryInstallGem(gemDefinition, gem.GemInstance, out _, out var failure) ? null :
+        return piece.Instance.TryInstallGem(gemDefinition, gem.GemInstance, out installed, out var failure) ? null :
             failure == WeaponGemInstallFailure.NotAGem ? "GEM_NOT_AVAILABLE" : "GEM_NO_EMPTY_SOCKET";
     }
     private bool Resolve(LootId id, out LootDefinition definition)
@@ -176,8 +214,12 @@ public sealed class TownGemInstallSession : IDisposable
     }
     private bool Reject(string code)
     {
+        bool modalOpen = IsConfirming;
         IsSelecting = IsConfirming = false;
         Message = FailureMessage(code, _targetIsWeapon);
+        // A rejection before the preview is only a toast; one that closes an open preview is shown in the modal instead of vanishing.
+        if (modalOpen) ShowResult(UpgradeFeedbackKind.Error, Message);
+        else ClearOutcome();
         Changed?.Invoke();
         return false;
     }
@@ -188,6 +230,7 @@ public sealed class TownGemInstallSession : IDisposable
             IsSelecting = IsConfirming = false;
             Request = default;
             Confirmation = null;
+            ClearOutcome();
         }
         Changed?.Invoke();
     }
@@ -195,6 +238,21 @@ public sealed class TownGemInstallSession : IDisposable
     {
         if (profile == _store.ProfileId && !IsPending && (IsSelecting || IsConfirming)) Reject("REVISION_CONFLICT");
     }
+    private void ShowResult(UpgradeFeedbackKind kind, string message)
+    {
+        _hasResult = _preview != null;
+        _resultKind = kind;
+        _resultMessage = message;
+    }
+
+    private void ClearOutcome()
+    {
+        _preview = null;
+        _hasResult = false;
+        _resultKind = UpgradeFeedbackKind.None;
+        _resultMessage = null;
+    }
+
     /// <summary>Spanish feedback for a rejection; <paramref name="weapon"/> false names a piece instead of an arma.</summary>
     public static string FailureMessage(string code, bool weapon = true) => code switch
     {

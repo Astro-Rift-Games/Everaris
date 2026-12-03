@@ -358,6 +358,7 @@ public sealed class RaidInventoryPresenter : MonoBehaviour
     {
         _gemSession?.Cancel();
         _raidGemSession?.Cancel();
+        _raidGemSession?.DismissResult();
         CancelActiveDrag();
         _downedReadOnly = false;
         _view?.SetDownedReadOnly(false);
@@ -404,13 +405,14 @@ public sealed class RaidInventoryPresenter : MonoBehaviour
             return;
         }
 
-        if (_gemSession?.LocksMutations == true && !_gemSession.IsPending &&
-            UnityEngine.InputSystem.Keyboard.current?.escapeKey.wasPressedThisFrame == true) _gemSession.Cancel();
+        bool escape = UnityEngine.InputSystem.Keyboard.current?.escapeKey.wasPressedThisFrame == true;
+        if (_gemSession?.LocksMutations == true && !_gemSession.IsPending && escape) _gemSession.Cancel();
+        else if (_gemSession?.HasResult == true && escape) _gemSession.DismissResult();
         if (_raidGemSession != null)
         {
             _raidGemSession.Observe();
-            if (_raidGemSession.IsConfirming &&
-                UnityEngine.InputSystem.Keyboard.current?.escapeKey.wasPressedThisFrame == true) _raidGemSession.Cancel();
+            if (_raidGemSession.IsConfirming && escape) _raidGemSession.Cancel();
+            else if (_raidGemSession.HasResult && escape) _raidGemSession.DismissResult();
         }
         InvalidateStaleInventoryInteractions();
         ObserveDowned();
@@ -1976,6 +1978,7 @@ public sealed class RaidInventoryPresenter : MonoBehaviour
         {
             _raidGemView.ConfirmRequested += OnRaidGemConfirm;
             _raidGemView.CancelRequested += OnRaidGemCancel;
+            _raidGemView.CloseRequested += OnRaidGemClose;
         }
         var panel = _view.PlayerPanel;
         for (int i = 0; i < panel.AuthoredSlotCount; i++)
@@ -1997,6 +2000,7 @@ public sealed class RaidInventoryPresenter : MonoBehaviour
         {
             _raidGemView.ConfirmRequested -= OnRaidGemConfirm;
             _raidGemView.CancelRequested -= OnRaidGemCancel;
+            _raidGemView.CloseRequested -= OnRaidGemClose;
             _raidGemView.PresentRaid(null);
         }
         _raidGemView = null;
@@ -2018,6 +2022,7 @@ public sealed class RaidInventoryPresenter : MonoBehaviour
 
     private void OnRaidGemConfirm() => _raidGemSession?.Confirm();
     private void OnRaidGemCancel() => _raidGemSession?.Cancel();
+    private void OnRaidGemClose() => _raidGemSession?.DismissResult();
 
     private void OnRaidGemChanged()
     {

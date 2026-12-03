@@ -10,6 +10,8 @@ using NUnit.Framework;
 using UnityEditor;
 using UnityEngine;
 using UnityEngine.EventSystems;
+using UnityEngine.InputSystem;
+using UnityEngine.InputSystem.LowLevel;
 using UnityEngine.TestTools;
 using UnityEngine.UI;
 using Object = UnityEngine.Object;
@@ -845,8 +847,12 @@ namespace Tests.PlayMode.Presentation
             var modal = _instance.GetComponentInChildren<GemInstallConfirmationView>(true);
             Assert.That(modal, Is.Not.Null);
             Assert.That(modal.IsOpen, Is.True);
-            Assert.That(modal.GetComponentsInChildren<TMPro.TMP_Text>(true).Any(t =>
-                t.text.StartsWith("¿Incrustar ") && t.text.EndsWith("? Es permanente.")), Is.True);
+            _catalog.TryGet("GEM_AGILITY_FRAGMENT", out var gemDefinition);
+            _catalog.TryGet("rapier", out var pieceDefinition);
+            Assert.That(ShownTexts(modal), Does.Contain(gemDefinition.DisplayName));
+            Assert.That(ShownTexts(modal), Does.Contain(pieceDefinition.DisplayName));
+            Assert.That(ShownTexts(modal), Does.Contain("Es permanente"));
+            Assert.That(ShownTexts(modal), Does.Contain("Ranuras: 0/1 → 1/1"));
             Assert.That(_remote.Calls, Is.Empty);
             Assert.That(_store.GetStash().Single().Amount, Is.EqualTo(2));
             var gate = new TaskCompletionSource<bool>(); _remote.Gates.Enqueue(gate.Task);
@@ -855,17 +861,82 @@ namespace Tests.PlayMode.Presentation
             Assert.That(_remote.Calls, Is.EqualTo(new[] { "gem:Stash:2:Loadout:4" }));
             Assert.That(source.GetComponent<Button>().IsInteractable(), Is.False);
             Assert.That(_store.GetStash().Single().Amount, Is.EqualTo(2));
+            Assert.That(modal.IsOpen, Is.True, "the modal stays open while the request is in flight");
+            Assert.That(ShownTexts(modal), Does.Contain("Incrustando gema…"));
+            Assert.That(modal.transform.Find("Modal/Confirm").GetComponent<Button>().interactable, Is.False);
+            Assert.That(modal.transform.Find("Modal/Cancel").GetComponent<Button>().interactable, Is.False);
             gate.SetResult(true);
             for (int frame = 0; frame < 5; frame++) yield return null;
             Assert.That(_store.GetStash().Single().Amount, Is.EqualTo(1));
             Assert.That(_store.GetLoadout().Single().Instance.Modifiers.Value.TryGetGemSocket(0, out var socket), Is.True);
             Assert.That(socket.GemLootId, Is.EqualTo(new LootId("GEM_AGILITY_FRAGMENT")));
+            Assert.That(modal.IsOpen, Is.True, "the modal stays open with the outcome until it is closed");
+            Assert.That(ShownTexts(modal), Does.Contain("Gema incrustada"));
+            Assert.That(modal.transform.Find("Modal/Close").gameObject.activeSelf, Is.True);
+            Assert.That(modal.transform.Find("Modal/Confirm").gameObject.activeSelf, Is.False);
+            modal.transform.Find("Modal/Close").GetComponent<Button>().onClick.Invoke();
             Assert.That(modal.IsOpen, Is.False);
             var tooltip = (EquipmentTooltipView)typeof(LobbyStashUI).GetField("_tooltipView",
                 System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic).GetValue(_view);
             target.OnPointerEnter(new PointerEventData(null));
             Assert.That(tooltip.gameObject.activeSelf, Is.True);
         }
+
+        [UnityTest]
+        public IEnumerator GemModal_EscapeClosesTheShownResult()
+        {
+            SeedGemScreen(); yield return null;
+            var source = StashPanel().GetComponentsInChildren<RaidInventorySlotView>(true)[2];
+            var target = LoadoutPanel().GetComponentsInChildren<RaidInventorySlotView>(true)[4];
+            Drag(source, target);
+            var modal = _instance.GetComponentInChildren<GemInstallConfirmationView>(true);
+            modal.transform.Find("Modal/Confirm").GetComponent<Button>().onClick.Invoke();
+            for (int frame = 0; frame < 5; frame++) yield return null;
+            Assert.That(modal.IsOpen, Is.True);
+            Assert.That(ShownTexts(modal), Does.Contain("Gema incrustada"));
+
+            var keyboard = InputSystem.AddDevice<Keyboard>();
+            try
+            {
+                InputSystem.QueueStateEvent(keyboard, new KeyboardState(Key.Escape));
+                yield return null;
+                InputSystem.QueueStateEvent(keyboard, new KeyboardState());
+                yield return null;
+            }
+            finally { InputSystem.RemoveDevice(keyboard); }
+
+            Assert.That(modal.IsOpen, Is.False, "Escape closes the outcome like the Close button");
+            Assert.That(_remote.Calls, Is.EqualTo(new[] { "gem:Stash:2:Loadout:4" }), "closing sends nothing more");
+        }
+
+        [UnityTest]
+        public IEnumerator GemModal_EscapeDuringThePreviewCancelsWithoutSending()
+        {
+            SeedGemScreen(); yield return null;
+            var source = StashPanel().GetComponentsInChildren<RaidInventorySlotView>(true)[2];
+            var target = LoadoutPanel().GetComponentsInChildren<RaidInventorySlotView>(true)[4];
+            Drag(source, target);
+            var modal = _instance.GetComponentInChildren<GemInstallConfirmationView>(true);
+            Assert.That(modal.IsOpen, Is.True);
+
+            var keyboard = InputSystem.AddDevice<Keyboard>();
+            try
+            {
+                InputSystem.QueueStateEvent(keyboard, new KeyboardState(Key.Escape));
+                yield return null;
+                InputSystem.QueueStateEvent(keyboard, new KeyboardState());
+                yield return null;
+            }
+            finally { InputSystem.RemoveDevice(keyboard); }
+
+            Assert.That(modal.IsOpen, Is.False);
+            Assert.That(_remote.Calls, Is.Empty);
+            Assert.That(_store.GetStash().Single().Amount, Is.EqualTo(2));
+            Assert.That(source.GetComponent<Button>().IsInteractable(), Is.True);
+        }
+
+        private static List<string> ShownTexts(GemInstallConfirmationView modal) =>
+            modal.GetComponentsInChildren<TMPro.TMP_Text>(false).Select(t => Regex.Replace(t.text, "<[^>]+>", string.Empty)).ToList();
 
         [UnityTest]
         public IEnumerator GemContext_SelectsHighlightedTarget_CancelDoesNotSend_ExistingMoveContextPreserved()
