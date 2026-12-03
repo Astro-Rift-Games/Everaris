@@ -9,7 +9,7 @@ public sealed class RaidAdmissionDataCodecTests
     private const string ReservationId = "0123456789abcdef0123456789abcdef";
 
     [Test]
-    public void TryCreate_UsesCompactPreparedEquipmentReferences()
+    public void TryCreate_GivesEveryPreparedPieceItsOwnUnitEntryAndReference()
     {
         Assert.That(RaidCode.TryParse("038271", out RaidCode code), Is.True);
         LootId sword = new("arming_sword");
@@ -32,9 +32,13 @@ public sealed class RaidAdmissionDataCodecTests
                 0,
                 out RaidAdmissionData data),
             Is.True);
+        // Equipment is never an amount (TASK-344 S13): each prepared piece is its own unit entry, referenced once.
+        Assert.That(data.ReservedLoadout.Count, Is.EqualTo(3));
         Assert.That(data.WeaponSetAMainHandEntryIndexPlusOne, Is.EqualTo(2));
-        Assert.That(data.WeaponSetBMainHandEntryIndexPlusOne, Is.EqualTo(2));
-        Assert.That(data.ReservedLoadout[1].Amount, Is.EqualTo(2));
+        Assert.That(data.WeaponSetBMainHandEntryIndexPlusOne, Is.EqualTo(3));
+        Assert.That(data.ReservedLoadout[1].Amount, Is.EqualTo(1));
+        Assert.That(data.ReservedLoadout[2].Amount, Is.EqualTo(1));
+        Assert.That(data.ReservedLoadout[1].IsEquipmentUnit && data.ReservedLoadout[2].IsEquipmentUnit, Is.True);
     }
 
     [Test]

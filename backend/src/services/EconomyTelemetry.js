@@ -7,6 +7,7 @@ const { normalizeLootId } = require('./InventoryLootIdNormalizer');
 const { EQUIPMENT_SLOTS } = require('../config/equipmentSlots');
 const { objectValue } = require('./ItemUpgrades');
 const { isTrainingWeapon } = require('./TrainingWeapons');
+const { pieceKindOfCategory } = require('../config/gemSockets');
 
 /*
  * Internal economy telemetry (TASK-305). Callers record only after their guarded write
@@ -96,11 +97,19 @@ function recordCommerce(character, operation, { sales = [], purchases = [], buyb
 const UPGRADE_GOLD_CATEGORY = Object.freeze({
   primary_scaling: 'weapon_upgrade', first_socket: 'weapon_upgrade', armor_level: 'armor_upgrade'
 });
+const SOCKET_OPERATIONS = Object.freeze(['unlock_socket', 'first_socket']);
+
+// The gold sink of one upgrade. An unlocked socket is booked with its piece (TASK-344): weapons in weapon_upgrade and
+// every other piece, Shield included, in armor_upgrade, the only other upgrade sink.
+function upgradeGoldCategory(upgradeOperation, lootId) {
+  if (upgradeOperation !== 'unlock_socket') return UPGRADE_GOLD_CATEGORY[upgradeOperation];
+  return pieceKindOfCategory(getEquipmentTemplate(lootId)?.category) === 'weapon' ? 'weapon_upgrade' : 'armor_upgrade';
+}
 
 /** Level reached by one upgrade: primary grade, socket count or armor upgradeLevel (Doc 23 §9). */
 function upgradeLevelAfter(upgradeOperation, modifiers) {
   if (upgradeOperation === 'primary_scaling') return modifiers?.primary?.grade ?? null;
-  if (upgradeOperation === 'first_socket') return modifiers?.gemSocketCount ?? 0;
+  if (SOCKET_OPERATIONS.includes(upgradeOperation)) return modifiers?.gemSocketCount ?? 0;
   return modifiers?.upgradeLevel ?? 0;
 }
 
@@ -109,7 +118,7 @@ function recordUpgrade(character, { merchant, upgradeOperation, lootId, gold, ma
   return record({
     characterId: character._id,
     operation: 'upgrade',
-    gold: [{ direction: 'spent', category: UPGRADE_GOLD_CATEGORY[upgradeOperation], amount: gold }],
+    gold: [{ direction: 'spent', category: upgradeGoldCategory(upgradeOperation, lootId), amount: gold }],
     balanceAfter: character.inventory?.currency,
     details: { merchant, upgradeOperation, lootId, levelAfter: upgradeLevelAfter(upgradeOperation, modifiers), materials, objectValueAfter }
   });

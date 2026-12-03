@@ -26,11 +26,13 @@ public sealed class PlayerLootReceiver : NetworkBehaviour,
     private NetworkArray<LootInventorySlot> LootInventory => default;
 
     /// <summary>
-    /// Packed weapon modifiers per physical slot (ItemInstanceArchitecture section 6.3). Written only
-    /// together with <see cref="LootInventory"/>; empty for stacks, plain weapons and holes.
+    /// The two-word equipment unit record per physical slot (ItemInstanceArchitecture section 6.4: sockets, weapon scaling
+    /// and armor level). Written only together with <see cref="LootInventory"/>; every equipment piece, plain ones
+    /// included, is one unit of quantity 1 with its record (the zero record when plain); empty for non-equipment and holes.
+    /// Host Migration restores it with <c>CopyStateFrom</c>; <c>Spawned()</c> never rebuilds it.
     /// </summary>
     [Networked, Capacity(PhysicalSlotCount)]
-    private NetworkArray<WeaponInstanceModifiersNetworkData> LootModifiers => default;
+    private NetworkArray<EquipmentUnitNetworkData> LootModifiers => default;
 
     [Networked] public int LootChangeSequence { get; private set; }
 
@@ -38,6 +40,12 @@ public sealed class PlayerLootReceiver : NetworkBehaviour,
     private ICharacter _character;
     private PlayerExtractionController _extractionController;
     private PlayerRaidLootOriginState _raidOriginState;
+    private PlayerCharacter _player;
+    private PlayerMovementNetworkController _movement;
+    private PlayerCombatNetworkController _combat;
+    private PlayerAbilityRuntimeNetworkController _abilityRuntime;
+    private PlayerInteractionNetworkController _interaction;
+    private NetworkMatchController _matchController;
     private bool _isRegistered;
     private EntityId _registeredId;
     private readonly Queue<LootGrantPresentationEvent> _pendingPresentationEvents = new();
@@ -95,13 +103,27 @@ public sealed class PlayerLootReceiver : NetworkBehaviour,
         return slot.IsEmpty || slot.IsValid;
     }
 
-    /// <summary>Reads the packed weapon modifiers of one physical address without authority.</summary>
+    /// <summary>Reads the unit record of one physical address without authority (zero for holes and non-equipment).</summary>
+    public bool TryGetInventorySlotRecord(int slotIndex, out EquipmentUnitNetworkData record)
+    {
+        record = default;
+        if (slotIndex < 0 || slotIndex >= PhysicalSlotCount) return false;
+        record = LootModifiers[slotIndex];
+        return true;
+    }
+
+    /// <summary>
+    /// One-word view of <see cref="TryGetInventorySlotRecord"/> for owners that still carry the weapon word (container,
+    /// pickup, extraction until T6a-3 and T6a-5). Returns false, with an empty word, when the record cannot be represented
+    /// there (sockets or a level on a non-weapon, more than two weapon sockets): it never truncates.
+    /// </summary>
     public bool TryGetInventorySlotModifiers(int slotIndex, out WeaponInstanceModifiersNetworkData modifiers)
     {
         modifiers = default;
-        if (slotIndex < 0 || slotIndex >= PhysicalSlotCount) return false;
-        modifiers = LootModifiers[slotIndex];
-        return true;
+        if (!TryGetInventorySlotRecord(slotIndex, out EquipmentUnitNetworkData record)) return false;
+        if (record.IsEmpty) return true;
+        LootInventorySlot slot = LootInventory[slotIndex];
+        return slot.IsValid && TryNarrowUnit(slot.CatalogIndex, record, out modifiers);
     }
 
     private void Awake()
@@ -109,6 +131,11 @@ public sealed class PlayerLootReceiver : NetworkBehaviour,
         _character = GetComponent<ICharacter>();
         _extractionController = GetComponent<PlayerExtractionController>();
         _raidOriginState = GetComponent<PlayerRaidLootOriginState>();
+        _player = GetComponent<PlayerCharacter>();
+        _movement = GetComponent<PlayerMovementNetworkController>();
+        _combat = GetComponent<PlayerCombatNetworkController>();
+        _abilityRuntime = GetComponent<PlayerAbilityRuntimeNetworkController>();
+        _interaction = GetComponent<PlayerInteractionNetworkController>();
     }
 
     public override void Spawned()
@@ -217,15 +244,19 @@ public sealed class PlayerLootReceiver : NetworkBehaviour,
         if (failure != LootTransferFailureReason.None) return failure;
         Span<LootInventorySlot> slots = stackalloc LootInventorySlot[PhysicalSlotCount];
         if (!TryReadSlots(slots)) return LootTransferFailureReason.ContainerUnavailable;
-        if (request.HasInventorySlotAddress) return ValidateAddressedSlot(slots, catalogIndex, request);
+        if (request.HasInventorySlotAddress)
+        {
+            return ValidateAddressedSlot(slots, catalogIndex, request);
+        }
         if (!TryGetTotal(slots, catalogIndex, out int amount)) return LootTransferFailureReason.Overflow;
-        return amount < request.RequestedAmount ? LootTransferFailureReason.InsufficientAmount : LootTransferFailureReason.None;
+        if (amount < request.RequestedAmount) return LootTransferFailureReason.InsufficientAmount;
+        return LootTransferFailureReason.None;
     }
 
     public void CommitReceive(in LootTransferRequest request)
     {
         Span<LootInventorySlot> slots = stackalloc LootInventorySlot[PhysicalSlotCount];
-        Span<WeaponInstanceModifiersNetworkData> modifiers = stackalloc WeaponInstanceModifiersNetworkData[PhysicalSlotCount];
+        Span<EquipmentUnitNetworkData> modifiers = stackalloc EquipmentUnitNetworkData[PhysicalSlotCount];
         if (IsRaidLootOriginAware || ValidateReceive(request) != LootTransferFailureReason.None ||
             !TryReadState(slots, modifiers) || !_lootCatalog.TryGetIndex(request.LootId, out int catalogIndex) ||
             TryReceiveOrigin(slots, modifiers, catalogIndex, RaidLootOrigin.Dungeon, request.RequestedAmount, default) !=
@@ -240,10 +271,10 @@ public sealed class PlayerLootReceiver : NetworkBehaviour,
     public void CommitExtraction(in LootTransferRequest request)
     {
         Span<LootInventorySlot> slots = stackalloc LootInventorySlot[PhysicalSlotCount];
-        Span<WeaponInstanceModifiersNetworkData> modifiers = stackalloc WeaponInstanceModifiersNetworkData[PhysicalSlotCount];
+        Span<EquipmentUnitNetworkData> modifiers = stackalloc EquipmentUnitNetworkData[PhysicalSlotCount];
         if (IsRaidLootOriginAware || ValidateExtraction(request) != LootTransferFailureReason.None ||
             !TryReadState(slots, modifiers) || !_lootCatalog.TryGetIndex(request.LootId, out int catalogIndex) ||
-            !TryExtractInventoryRequest(slots, modifiers, catalogIndex, request, null))
+            !TryExtractInventoryRequest(slots, modifiers, catalogIndex, request, null, default))
         {
             FailCommitContract(nameof(CommitExtraction));
             return;
@@ -257,20 +288,54 @@ public sealed class PlayerLootReceiver : NetworkBehaviour,
         if (failure != LootTransferFailureReason.None) return failure;
         if (!IsRaidLootOriginAware || !IsExactTransfer(transfer, request.RequestedAmount))
             return LootTransferFailureReason.ContainerUnavailable;
+        return TryGetCarriedUnit(request.LootId, transfer, out EquipmentUnitNetworkData unit)
+            ? ValidateRaidReceiveCore(request, transfer, unit)
+            : LootTransferFailureReason.InvalidLoot;
+    }
+
+    /// <summary>
+    /// Same validation for a unit that travels as its two-word record instead of the one-word carrier of
+    /// <paramref name="transfer"/> (an equipment move inside the player: Inventory to slot and back). The transfer
+    /// supplies only the origin; its modifiers are ignored.
+    /// </summary>
+    internal LootTransferFailureReason ValidateRaidLootOriginReceive(in LootTransferRequest request,
+        RaidLootOriginTransfer transfer, in EquipmentUnitNetworkData unit)
+    {
+        LootTransferFailureReason failure = ValidateReceive(request);
+        if (failure != LootTransferFailureReason.None) return failure;
+        if (!IsRaidLootOriginAware || !IsExactTransfer(transfer, request.RequestedAmount))
+            return LootTransferFailureReason.ContainerUnavailable;
+        return ValidateRaidReceiveCore(request, transfer, unit);
+    }
+
+    private LootTransferFailureReason ValidateRaidReceiveCore(in LootTransferRequest request,
+        RaidLootOriginTransfer transfer, in EquipmentUnitNetworkData unit)
+    {
         Span<LootInventorySlot> slots = stackalloc LootInventorySlot[PhysicalSlotCount];
-        Span<WeaponInstanceModifiersNetworkData> modifiers = stackalloc WeaponInstanceModifiersNetworkData[PhysicalSlotCount];
+        Span<EquipmentUnitNetworkData> modifiers = stackalloc EquipmentUnitNetworkData[PhysicalSlotCount];
         if (!TryReadState(slots, modifiers) || !_lootCatalog.TryGetIndex(request.LootId, out int catalogIndex))
             return LootTransferFailureReason.ContainerUnavailable;
-        return TryReceiveTransfer(slots, modifiers, catalogIndex, transfer);
+        return TryReceiveTransfer(slots, modifiers, catalogIndex, transfer, unit);
     }
 
     public void CommitRaidLootReceive(in LootTransferRequest request, RaidLootOriginTransfer transfer)
     {
+        if (!TryGetCarriedUnit(request.LootId, transfer, out EquipmentUnitNetworkData unit))
+        {
+            FailCommitContract(nameof(CommitRaidLootReceive));
+            return;
+        }
+        CommitRaidLootReceive(request, transfer, unit);
+    }
+
+    internal void CommitRaidLootReceive(in LootTransferRequest request, RaidLootOriginTransfer transfer,
+        in EquipmentUnitNetworkData unit)
+    {
         Span<LootInventorySlot> slots = stackalloc LootInventorySlot[PhysicalSlotCount];
-        Span<WeaponInstanceModifiersNetworkData> modifiers = stackalloc WeaponInstanceModifiersNetworkData[PhysicalSlotCount];
-        if (ValidateRaidLootOriginReceive(request, transfer) != LootTransferFailureReason.None ||
+        Span<EquipmentUnitNetworkData> modifiers = stackalloc EquipmentUnitNetworkData[PhysicalSlotCount];
+        if (ValidateRaidLootOriginReceive(request, transfer, unit) != LootTransferFailureReason.None ||
             !TryReadState(slots, modifiers) || !_lootCatalog.TryGetIndex(request.LootId, out int catalogIndex) ||
-            TryReceiveTransfer(slots, modifiers, catalogIndex, transfer) != LootTransferFailureReason.None)
+            TryReceiveTransfer(slots, modifiers, catalogIndex, transfer, unit) != LootTransferFailureReason.None)
         {
             FailCommitContract(nameof(CommitRaidLootReceive));
             return;
@@ -280,12 +345,23 @@ public sealed class PlayerLootReceiver : NetworkBehaviour,
 
     public void CommitRaidLootExtraction(in LootTransferRequest request, RaidLootOriginTransfer transfer)
     {
+        if (!TryGetCarriedUnit(request.LootId, transfer, out EquipmentUnitNetworkData unit))
+        {
+            FailCommitContract(nameof(CommitRaidLootExtraction));
+            return;
+        }
+        CommitRaidLootExtraction(request, transfer, unit);
+    }
+
+    internal void CommitRaidLootExtraction(in LootTransferRequest request, RaidLootOriginTransfer transfer,
+        in EquipmentUnitNetworkData unit)
+    {
         Span<LootInventorySlot> slots = stackalloc LootInventorySlot[PhysicalSlotCount];
-        Span<WeaponInstanceModifiersNetworkData> modifiers = stackalloc WeaponInstanceModifiersNetworkData[PhysicalSlotCount];
+        Span<EquipmentUnitNetworkData> modifiers = stackalloc EquipmentUnitNetworkData[PhysicalSlotCount];
         if (!IsRaidLootOriginAware || ValidateExtraction(request) != LootTransferFailureReason.None ||
             !IsExactTransfer(transfer, request.RequestedAmount) || !TryReadState(slots, modifiers) ||
             !_lootCatalog.TryGetIndex(request.LootId, out int catalogIndex) ||
-            !TryExtractInventoryRequest(slots, modifiers, catalogIndex, request, transfer))
+            !TryExtractInventoryRequest(slots, modifiers, catalogIndex, request, transfer, unit))
         {
             FailCommitContract(nameof(CommitRaidLootExtraction));
             return;
@@ -305,7 +381,7 @@ public sealed class PlayerLootReceiver : NetworkBehaviour,
         if (IsExtractionLocked() || expectedInventoryRevision != Revision)
             return LootTransferFailureReason.ContainerUnavailable;
         Span<LootInventorySlot> slots = stackalloc LootInventorySlot[PhysicalSlotCount];
-        Span<WeaponInstanceModifiersNetworkData> modifiers = stackalloc WeaponInstanceModifiersNetworkData[PhysicalSlotCount];
+        Span<EquipmentUnitNetworkData> modifiers = stackalloc EquipmentUnitNetworkData[PhysicalSlotCount];
         if (!TryReadState(slots, modifiers)) return LootTransferFailureReason.ContainerUnavailable;
         LootTransferFailureReason failure = LootInventoryRules.TrySplit(
             slots, modifiers, sourceSlotIndex, splitAmount, destinationSlotIndex, _slotCapacity);
@@ -317,10 +393,34 @@ public sealed class PlayerLootReceiver : NetworkBehaviour,
     public bool TryResolveRaidLootOriginTransfer(in LootTransferRequest request, out RaidLootOriginTransfer transfer) =>
         TryResolveRaidLootOriginTransfer(request, RaidLootOriginSelectionOrder.Canonical, out transfer);
 
+    /// <summary>
+    /// Resolves the origin transfer of the addressed or selected unit with its exact two-word record. Containers and ground
+    /// pickups store the record since TASK-344 T6a-3, so every kind of unit, socketed or leveled, travels whole.
+    /// </summary>
     public bool TryResolveRaidLootOriginTransfer(in LootTransferRequest request,
         RaidLootOriginSelectionOrder selectionOrder, out RaidLootOriginTransfer transfer)
     {
         transfer = null;
+        if (!TryResolveInventoryUnitTransfer(request, selectionOrder, out RaidLootOriginTransfer origins,
+                out EquipmentUnitNetworkData unit)) return false;
+        transfer = origins.WithRecord(unit);
+        return true;
+    }
+
+    /// <summary>
+    /// Resolves the origin transfer and, apart from it, the exact two-word record of the addressed unit. The transfer carries
+    /// no record: it is for the unit-aware commit methods of this receiver (moves inside the player), where the unit travels
+    /// beside it.
+    /// </summary>
+    internal bool TryResolveInventoryUnitTransfer(in LootTransferRequest request, out RaidLootOriginTransfer transfer,
+        out EquipmentUnitNetworkData unit) =>
+        TryResolveInventoryUnitTransfer(request, RaidLootOriginSelectionOrder.Canonical, out transfer, out unit);
+
+    private bool TryResolveInventoryUnitTransfer(in LootTransferRequest request,
+        RaidLootOriginSelectionOrder selectionOrder, out RaidLootOriginTransfer transfer, out EquipmentUnitNetworkData unit)
+    {
+        transfer = null;
+        unit = default;
         if (!IsRaidLootOriginAware || request.SourceId != Id || _lootCatalog == null ||
             (selectionOrder != RaidLootOriginSelectionOrder.Canonical && selectionOrder != RaidLootOriginSelectionOrder.PlayerFirst) ||
             !LootTransferRequest.IsValidInventorySource(request.SourceInventorySlotIndex, request.ExpectedInventoryRevision) ||
@@ -332,29 +432,40 @@ public sealed class PlayerLootReceiver : NetworkBehaviour,
                 ValidateAddressedSlot(slots, catalogIndex, request) != LootTransferFailureReason.None) return false;
             if (!RaidLootOriginTransfer.TryCreate(slots[request.SourceInventorySlotIndex].Origin,
                 request.RequestedAmount, out transfer)) return false;
-            transfer = transfer.WithModifiers(LootModifiers[request.SourceInventorySlotIndex]);
+            unit = LootModifiers[request.SourceInventorySlotIndex];
             return true;
         }
-        return TryResolveInventoryTransfer(catalogIndex, request.RequestedAmount, selectionOrder, out transfer);
+        return TryResolveAggregateUnitTransfer(catalogIndex, request.RequestedAmount, selectionOrder, out transfer, out unit);
     }
 
     internal bool TryResolveInventoryTransfer(int catalogIndex, int amount,
         RaidLootOriginSelectionOrder selectionOrder, out RaidLootOriginTransfer transfer)
     {
         transfer = null;
+        if (!TryResolveAggregateUnitTransfer(catalogIndex, amount, selectionOrder, out RaidLootOriginTransfer origins,
+                out EquipmentUnitNetworkData unit)) return false;
+        transfer = origins.WithRecord(unit);
+        return true;
+    }
+
+    private bool TryResolveAggregateUnitTransfer(int catalogIndex, int amount,
+        RaidLootOriginSelectionOrder selectionOrder, out RaidLootOriginTransfer transfer, out EquipmentUnitNetworkData unit)
+    {
+        transfer = null;
+        unit = default;
         if (amount <= 0 || (selectionOrder != RaidLootOriginSelectionOrder.Canonical &&
             selectionOrder != RaidLootOriginSelectionOrder.PlayerFirst)) return false;
         Span<LootInventorySlot> slots = stackalloc LootInventorySlot[PhysicalSlotCount];
         Span<int> quantities = stackalloc int[OriginCount];
         quantities.Clear();
         if (!TryReadSlots(slots) || !TryGetTotal(slots, catalogIndex, out int total) || total < amount) return false;
-        bool isWeapon = IsWeapon(catalogIndex);
+        bool isEquipment = IsEquipment(catalogIndex);
         for (int index = 0; index < PhysicalSlotCount; index++)
         {
             LootInventorySlot slot = slots[index];
-            // Several weapon units can only move as plain units; one unit carries its own modifiers.
+            // Several equipment units can only move as plain units; one unit carries its own record.
             if (!slot.IsValid || slot.CatalogIndex != catalogIndex ||
-                (isWeapon && amount > 1 && !LootModifiers[index].IsEmpty)) continue;
+                (isEquipment && amount > 1 && !LootModifiers[index].IsEmpty)) continue;
             quantities[OriginIndex(slot.Origin)] += slot.Quantity;
         }
         Span<int> selected = stackalloc int[OriginCount];
@@ -375,30 +486,29 @@ public sealed class PlayerLootReceiver : NetworkBehaviour,
         int destination = 0;
         for (int index = 0; index < OriginCount; index++)
             if (selected[index] > 0) buckets[destination++] = new RaidLootOriginBucket(OriginAt(index), selected[index]);
-        WeaponInstanceModifiersNetworkData unitModifiers = default;
-        if (isWeapon && amount == 1)
+        if (isEquipment && amount == 1)
         {
             // The first unit of the selected origin is the one extraction removes.
             for (int index = 0; index < PhysicalSlotCount; index++)
             {
                 LootInventorySlot slot = slots[index];
                 if (!slot.IsValid || slot.CatalogIndex != catalogIndex || slot.Origin != buckets[0].Origin) continue;
-                unitModifiers = LootModifiers[index];
+                unit = LootModifiers[index];
                 break;
             }
         }
-        transfer = new RaidLootOriginTransfer(buckets, unitModifiers);
+        transfer = new RaidLootOriginTransfer(buckets);
         return true;
     }
 
-    /// <summary>Finds the origin of the first unit of a template that carries exactly these modifiers.</summary>
-    internal bool TryFindInventoryUnit(int catalogIndex, WeaponInstanceModifiersNetworkData modifiers, out RaidLootOrigin origin)
+    /// <summary>Finds the origin of the first unit of a template that carries exactly this record.</summary>
+    internal bool TryFindInventoryUnit(int catalogIndex, in EquipmentUnitNetworkData unit, out RaidLootOrigin origin)
     {
         origin = default;
         for (int index = 0; index < PhysicalSlotCount; index++)
         {
             LootInventorySlot slot = LootInventory[index];
-            if (!slot.IsValid || slot.CatalogIndex != catalogIndex || !LootModifiers[index].Equals(modifiers)) continue;
+            if (!slot.IsValid || slot.CatalogIndex != catalogIndex || !LootModifiers[index].Equals(unit)) continue;
             origin = slot.Origin;
             return true;
         }
@@ -415,25 +525,44 @@ public sealed class PlayerLootReceiver : NetworkBehaviour,
     {
         if (!HasStateAuthority) return false;
         LootTransferRequest? request = null;
+        EquipmentUnitNetworkData outgoingUnit = default;
         if (outgoingLootId.HasValue)
         {
-            if (!TryGetTransferTotal(outgoing, out int amount)) return false;
+            if (!TryGetTransferTotal(outgoing, out int amount) ||
+                !TryGetCarriedUnit(outgoingLootId.Value, outgoing, out outgoingUnit)) return false;
             request = new LootTransferRequest(Id, Id, outgoingLootId.Value, amount, 0);
         }
-        return CanApplyInventoryExchangeCore(request, outgoing, incoming, origins);
+        return CanApplyInventoryExchangeCore(request, outgoing, outgoingUnit, incoming, origins, null);
     }
 
     internal bool CanApplyInventoryExchange(in LootTransferRequest outgoing, RaidLootOriginTransfer transfer,
         IReadOnlyList<LootEntry?> incoming, IReadOnlyList<RaidLootOrigin> origins) =>
-        CanApplyInventoryExchangeCore(outgoing, transfer, incoming, origins);
+        TryGetCarriedUnit(outgoing.LootId, transfer, out EquipmentUnitNetworkData unit) &&
+        CanApplyInventoryExchangeCore(outgoing, transfer, unit, incoming, origins, null);
+
+    /// <summary>
+    /// Equipment exchange of two-word units: the removed Inventory unit and every displaced slot unit keep their record.
+    /// <paramref name="incomingUnits"/> holds one record per incoming entry.
+    /// </summary>
+    internal bool CanApplyInventoryExchange(in LootTransferRequest outgoing, RaidLootOriginTransfer transfer,
+        in EquipmentUnitNetworkData outgoingUnit, IReadOnlyList<LootEntry?> incoming,
+        IReadOnlyList<RaidLootOrigin> origins, IReadOnlyList<EquipmentUnitNetworkData> incomingUnits) =>
+        CanApplyInventoryExchangeCore(outgoing, transfer, outgoingUnit, incoming, origins, incomingUnits);
+
+    /// <summary>Equipment exchange that removes nothing from Inventory (container equip) and receives displaced units.</summary>
+    internal bool CanApplyInventoryExchange(IReadOnlyList<LootEntry?> incoming, IReadOnlyList<RaidLootOrigin> origins,
+        IReadOnlyList<EquipmentUnitNetworkData> incomingUnits) =>
+        HasStateAuthority && CanApplyInventoryExchangeCore(null, null, default, incoming, origins, incomingUnits);
 
     private bool CanApplyInventoryExchangeCore(LootTransferRequest? outgoing, RaidLootOriginTransfer transfer,
-        IReadOnlyList<LootEntry?> incoming, IReadOnlyList<RaidLootOrigin> origins)
+        in EquipmentUnitNetworkData outgoingUnit, IReadOnlyList<LootEntry?> incoming,
+        IReadOnlyList<RaidLootOrigin> origins, IReadOnlyList<EquipmentUnitNetworkData> incomingUnits)
     {
         if (!HasStateAuthority || IsExtractionLocked() || !IsRaidLootOriginAware || incoming == null ||
-            origins == null || incoming.Count != origins.Count) return false;
+            origins == null || incoming.Count != origins.Count ||
+            (incomingUnits != null && incomingUnits.Count != incoming.Count)) return false;
         Span<LootInventorySlot> slots = stackalloc LootInventorySlot[PhysicalSlotCount];
-        Span<WeaponInstanceModifiersNetworkData> modifiers = stackalloc WeaponInstanceModifiersNetworkData[PhysicalSlotCount];
+        Span<EquipmentUnitNetworkData> modifiers = stackalloc EquipmentUnitNetworkData[PhysicalSlotCount];
         if (!TryReadState(slots, modifiers)) return false;
         if (outgoing.HasValue)
         {
@@ -441,15 +570,17 @@ public sealed class PlayerLootReceiver : NetworkBehaviour,
             if (ValidateExtraction(request) != LootTransferFailureReason.None ||
                 !IsExactTransfer(transfer, request.RequestedAmount) ||
                 !_lootCatalog.TryGetIndex(request.LootId, out int catalogIndex) ||
-                !TryExtractInventoryRequest(slots, modifiers, catalogIndex, request, transfer)) return false;
+                !TryExtractInventoryRequest(slots, modifiers, catalogIndex, request, transfer, outgoingUnit)) return false;
         }
         for (int index = 0; index < incoming.Count; index++)
         {
             if (!incoming[index].HasValue) continue;
             LootEntry entry = incoming[index].Value;
-            if (!entry.IsValid || !_lootCatalog.TryGetIndex(entry.LootId, out int incomingIndex) ||
-                !TryEncodeModifiers(entry, out WeaponInstanceModifiersNetworkData incomingModifiers) ||
-                TryReceiveOrigin(slots, modifiers, incomingIndex, origins[index], entry.Amount, incomingModifiers) !=
+            if (!entry.IsValid || !_lootCatalog.TryGetIndex(entry.LootId, out int incomingIndex)) return false;
+            EquipmentUnitNetworkData incomingUnit = default;
+            if (incomingUnits != null) incomingUnit = incomingUnits[index];
+            else if (!TryEncodeModifiers(entry, out incomingUnit)) return false;
+            if (TryReceiveOrigin(slots, modifiers, incomingIndex, origins[index], entry.Amount, incomingUnit) !=
                 LootTransferFailureReason.None)
                 return false;
         }
@@ -602,7 +733,7 @@ public sealed class PlayerLootReceiver : NetworkBehaviour,
         }
         if (!RaidLoadoutRules.TryValidate(entries, _lootCatalog, _slotCapacity, out error)) return false;
         Span<LootInventorySlot> planned = stackalloc LootInventorySlot[PhysicalSlotCount];
-        Span<WeaponInstanceModifiersNetworkData> plannedModifiers = stackalloc WeaponInstanceModifiersNetworkData[PhysicalSlotCount];
+        Span<EquipmentUnitNetworkData> plannedModifiers = stackalloc EquipmentUnitNetworkData[PhysicalSlotCount];
         planned.Clear();
         plannedModifiers.Clear();
         // Build and validate the complete physical loadout before writing any quantity/origin.
@@ -610,7 +741,7 @@ public sealed class PlayerLootReceiver : NetworkBehaviour,
         {
             LootEntry entry = entries[index];
             if (!_lootCatalog.TryGetIndex(entry.LootId, out int catalogIndex) ||
-                !TryEncodeModifiers(entry, out WeaponInstanceModifiersNetworkData entryModifiers) ||
+                !TryEncodeModifiers(entry, out EquipmentUnitNetworkData entryModifiers) ||
                 TryReceiveOrigin(planned, plannedModifiers, catalogIndex, origin, entry.Amount, entryModifiers) !=
                 LootTransferFailureReason.None)
             {
@@ -674,6 +805,148 @@ public sealed class PlayerLootReceiver : NetworkBehaviour,
             sequence, new EntityId(sourceIdValue), Id, definition.LootId, amount, simulationTick));
     }
 
+    // ---- Raid socketing from the backpack (TASK-344 T6b) ---------------------------------------------------------------
+
+    private uint _socketNextSequence;
+    private uint _socketInFlight;
+    private uint _socketLastProcessed;
+    private uint _socketPendingSequence;
+    private RaidGemSocketRequest _socketPending;
+
+    /// <summary>Raised on Input Authority when State Authority answers a socketing request (None means it was installed).</summary>
+    public event Action<RaidGemSocketFailure> GemSocketResolved;
+
+    public bool HasSocketRequestInFlight => _socketInFlight != 0;
+
+    /// <summary>Socketing requests this peer dispatched (a diagnostic counter: a cancelled or closed preview never raises it).</summary>
+    public int SocketRequestsSent { get; private set; }
+
+    /// <summary>
+    /// Replicated tick of the last damage the player received, plus one (zero: none yet). A confirm window opened before this
+    /// value changes is closed by the presenter, on every peer, because the value replicates.
+    /// </summary>
+    public int LastDamageTickPlusOne => _player != null && _player.Object != null && _player.Object.IsValid
+        ? _player.LastDamageTickPlusOne : 0;
+
+    /// <summary>
+    /// Input Authority entry: asks State Authority to socket one gem of the backpack into one equipment piece of the backpack.
+    /// Nothing changes here; State Authority validates on a simulation tick and answers with <see cref="GemSocketResolved"/>.
+    /// </summary>
+    public bool TryRequestSocketGem(in RaidGemSocketRequest request)
+    {
+        if (!HasInputAuthority || HasSocketRequestInFlight || _lootCatalog == null) return false;
+        uint sequence = unchecked(++_socketNextSequence);
+        if (sequence == 0) sequence = ++_socketNextSequence;
+        // In flight BEFORE the send: on the host that is also the client, the answer can come back inside the call itself.
+        _socketInFlight = sequence;
+        RpcInvokeInfo result = RPC_RequestSocketGem(sequence, request.GemSlot, request.TargetSlot, request.GemCatalogIndex,
+            request.TargetCatalogIndex, request.TargetRecord.Word0, request.TargetRecord.Word1);
+        bool accepted = result.SendMessageResult == RpcSendMessageResult.Sent ||
+            HasStateAuthority && result.LocalInvokeResult == RpcLocalInvokeResult.Invoked;
+        if (!accepted)
+        {
+            _socketInFlight = 0;
+            return false;
+        }
+
+        SocketRequestsSent++;
+        return true;
+    }
+
+    /// <summary>
+    /// State Authority: drops a request that was accepted but not yet processed. Called when the player takes damage
+    /// (<c>PlayerCharacter.OnDamageApplied</c>), next to the consumption and lockpicking cancels: "el daño cancela una acción
+    /// pendiente". A request that already committed is not undone.
+    /// </summary>
+    internal void CancelPendingSocketing()
+    {
+        if (!HasStateAuthority || _socketPendingSequence == 0) return;
+        uint sequence = _socketPendingSequence;
+        _socketPendingSequence = 0;
+        _socketLastProcessed = sequence;
+        RPC_ReceiveSocketResult(sequence, (int)RaidGemSocketFailure.InterruptedByDamage, _socketLastProcessed);
+    }
+
+    [Rpc(RpcSources.InputAuthority, RpcTargets.StateAuthority, InvokeLocal = true, HostMode = RpcHostMode.SourceIsHostPlayer)]
+    private RpcInvokeInfo RPC_RequestSocketGem(uint sequence, int gemSlot, int targetSlot, int gemCatalogIndex,
+        int targetCatalogIndex, int targetWord0, int targetWord1, RpcInfo info = default)
+    {
+        if (!HasStateAuthority || info.Source != Object.InputAuthority || sequence == 0) return default;
+        // The same request delivered twice: the first one is queued and will be answered, so the copy is dropped.
+        if (_socketPendingSequence == sequence) return default;
+        // Every other request is answered exactly once. A sequence at or below the last one processed is a replay, or a client
+        // whose counter restarted (a reconnect keeps this host avatar but gives the client a fresh receiver): it is rejected, never
+        // installed, and the answer carries the host's counter so the client resumes above it and is never left waiting.
+        if (sequence <= _socketLastProcessed)
+        {
+            RPC_ReceiveSocketResult(sequence, (int)RaidGemSocketFailure.StaleRequest, _socketLastProcessed);
+            return default;
+        }
+
+        // Never overwrite an accepted request; a second one in the same tick is answered as busy.
+        if (_socketPendingSequence != 0)
+        {
+            RPC_ReceiveSocketResult(sequence, (int)RaidGemSocketFailure.Unavailable, _socketLastProcessed);
+            return default;
+        }
+
+        _socketPendingSequence = sequence;
+        _socketPending = new RaidGemSocketRequest(gemSlot, targetSlot, gemCatalogIndex, targetCatalogIndex,
+            EquipmentUnitNetworkData.FromWords(targetWord0, targetWord1));
+        return default;
+    }
+
+    public override void FixedUpdateNetwork()
+    {
+        if (_socketPendingSequence == 0 || !HasStateAuthority || Runner == null || !Runner.IsForward) return;
+        uint sequence = _socketPendingSequence;
+        RaidGemSocketRequest request = _socketPending;
+        _socketPendingSequence = 0;
+        _socketLastProcessed = sequence;
+        RPC_ReceiveSocketResult(sequence, (int)ProcessSocketRequest(request), sequence);
+    }
+
+    [Rpc(RpcSources.StateAuthority, RpcTargets.InputAuthority)]
+    private void RPC_ReceiveSocketResult(uint sequence, int failure, uint hostLastProcessed)
+    {
+        if (sequence != _socketInFlight) return;
+        _socketInFlight = 0;
+        // Resume above the host's counter (a no-op in the normal flow, where it equals the sequence just answered).
+        if (hostLastProcessed > _socketNextSequence) _socketNextSequence = hostLastProcessed;
+        GemSocketResolved?.Invoke((RaidGemSocketFailure)failure);
+    }
+
+    /// <summary>
+    /// State Authority, on a forward tick: reads the backpack, applies the pure rules and, only on success, writes the two
+    /// slots and the record in one commit (<see cref="WriteSlots"/>), so no tick ever shows the gem gone with the socket empty.
+    /// </summary>
+    private RaidGemSocketFailure ProcessSocketRequest(in RaidGemSocketRequest request)
+    {
+        Span<LootInventorySlot> slots = stackalloc LootInventorySlot[PhysicalSlotCount];
+        Span<EquipmentUnitNetworkData> records = stackalloc EquipmentUnitNetworkData[PhysicalSlotCount];
+        if (!HasStateAuthority || _lootCatalog == null || !TryReadState(slots, records))
+            return RaidGemSocketFailure.Unavailable;
+        RaidGemSocketFailure failure = RaidGemSocketRules.TryApply(slots, records, request, CaptureSocketActor(), _lootCatalog);
+        if (failure == RaidGemSocketFailure.None) WriteSlots(slots, records);
+        return failure;
+    }
+
+    private RaidGemSocketActor CaptureSocketActor()
+    {
+        if (_matchController == null) _matchController = Runner.GetComponent<NetworkMatchController>();
+        bool canAct = _character != null && _character.IsAlive && !IsExtractionLocked() &&
+            !PlayerDownedGate.IsDowned(_character) && !PlayerStunGate.IsStunned(_character) &&
+            !PlayerConsumptionGate.IsConsuming(_character) && !PlayerElevationActionGate.IsFalling(_character) &&
+            (_matchController == null || _matchController.Phase == NetworkMatchController.MatchPhase.InProgress) &&
+            (_abilityRuntime == null || !_abilityRuntime.HasActiveExecution) &&
+            (_combat == null || !_combat.IsExecutingWeaponAttack && !_combat.HasPendingAttackRelease) &&
+            (_interaction == null || !_interaction.IsLockpicking);
+        bool moving = _movement != null && _movement.IsMoving ||
+            GetInput(out PlayerNetworkInput input) && input.MoveDirection.sqrMagnitude > 0.0001f;
+        return new RaidGemSocketActor(canAct, moving, Runner.Tick.Raw, _player != null ? _player.LastDamageTickPlusOne : 0,
+            _combat != null ? _combat.LastOffensiveActionTick : -1, Runner.TickRate);
+    }
+
     private LootTransferFailureReason ValidateRequest(in LootTransferRequest request, bool receiving, out int catalogIndex)
     {
         catalogIndex = -1;
@@ -710,19 +983,56 @@ public sealed class PlayerLootReceiver : NetworkBehaviour,
     }
 
     /// <summary>
-    /// Receives one quantity with its modifiers. Weapon units are individual: several units can only
-    /// arrive as plain weapons, one unit at a time; modifiers on non-weapons are rejected.
+    /// State Authority entry for one equipment unit that carries its two-word record (the admission, container and pickup
+    /// owners of TASK-344 T6a-3 and T6a-4 use it once they carry the record; tests use it today). The unit takes one free
+    /// slot with quantity 1 whatever its template's StackMax says. Rejects without writing when no slot is free, the
+    /// template is not equipment, or the record does not decode against the template kind (a level on a weapon, scaling on
+    /// a shield, more sockets than the kind holds).
+    /// </summary>
+    internal bool TryReceiveEquipmentUnit(LootId lootId, RaidLootOrigin origin, in EquipmentUnitNetworkData unit,
+        out LootTransferFailureReason failure)
+    {
+        failure = LootTransferFailureReason.None;
+        if (!HasStateAuthority) failure = LootTransferFailureReason.MissingAuthority;
+        else if (IsExtractionLocked() || _lootCatalog == null ||
+            !LootInventoryRules.IsValidSlotCapacity(_slotCapacity, PhysicalSlotCount))
+            failure = LootTransferFailureReason.ContainerUnavailable;
+        else if (!_lootCatalog.TryGetIndex(lootId, out int catalogIndex) ||
+            !_lootCatalog.TryGetByIndex(catalogIndex, out LootDefinition definition) ||
+            !EquipmentInstance.IsEquipment(definition)) failure = LootTransferFailureReason.InvalidLoot;
+        else
+        {
+            Span<LootInventorySlot> slots = stackalloc LootInventorySlot[PhysicalSlotCount];
+            Span<EquipmentUnitNetworkData> modifiers = stackalloc EquipmentUnitNetworkData[PhysicalSlotCount];
+            if (!TryReadState(slots, modifiers)) failure = LootTransferFailureReason.ContainerUnavailable;
+            else
+            {
+                failure = TryReceiveOrigin(slots, modifiers, catalogIndex, origin, 1, unit);
+                if (failure == LootTransferFailureReason.None) WriteSlots(slots, modifiers);
+            }
+        }
+        return failure == LootTransferFailureReason.None;
+    }
+
+    /// <summary>
+    /// Receives one quantity with its record. Every equipment piece is an individual unit (TASK-344 S13): N plain pieces
+    /// arrive as N units of one slot each, one unit carries its own record, and a record on a non-equipment item is rejected.
+    /// A record must decode against the destination template's kind, so it is never stored under another kind.
     /// </summary>
     private LootTransferFailureReason TryReceiveOrigin(Span<LootInventorySlot> slots,
-        Span<WeaponInstanceModifiersNetworkData> modifiers, int catalogIndex, RaidLootOrigin origin, int amount,
-        WeaponInstanceModifiersNetworkData incoming)
+        Span<EquipmentUnitNetworkData> modifiers, int catalogIndex, RaidLootOrigin origin, int amount,
+        EquipmentUnitNetworkData incoming)
     {
         if (catalogIndex < 0 || catalogIndex >= MaxCatalogEntries ||
             !_lootCatalog.TryGetByIndex(catalogIndex, out LootDefinition definition)) return LootTransferFailureReason.InvalidLoot;
-        bool isWeapon = definition.Category == LootCategory.Weapon;
-        if (!isWeapon || amount <= 1)
+        bool isEquipment = EquipmentInstance.IsEquipment(definition);
+        if (!isEquipment)
             return LootInventoryRules.TryReceive(slots, modifiers, catalogIndex, origin, definition.StackMax,
-                definition.MaxTransportable, amount, isWeapon, incoming, _slotCapacity);
+                definition.MaxTransportable, amount, false, incoming, _slotCapacity);
+        if (!incoming.TryValidateFor(definition, _lootCatalog, out _)) return LootTransferFailureReason.InvalidLoot;
+        if (amount <= 1)
+            return LootInventoryRules.TryReceive(slots, modifiers, catalogIndex, origin, definition.StackMax,
+                definition.MaxTransportable, amount, true, incoming, _slotCapacity);
         if (!incoming.IsEmpty) return LootTransferFailureReason.InvalidLoot;
         for (int unit = 0; unit < amount; unit++)
         {
@@ -734,33 +1044,62 @@ public sealed class PlayerLootReceiver : NetworkBehaviour,
     }
 
     private LootTransferFailureReason TryReceiveTransfer(Span<LootInventorySlot> slots,
-        Span<WeaponInstanceModifiersNetworkData> modifiers, int catalogIndex, RaidLootOriginTransfer transfer)
+        Span<EquipmentUnitNetworkData> modifiers, int catalogIndex, RaidLootOriginTransfer transfer,
+        in EquipmentUnitNetworkData unit)
     {
-        if (!transfer.Modifiers.IsEmpty && (transfer.Count != 1 || transfer.Buckets[0].Amount != 1))
+        if (!unit.IsEmpty && (transfer.Count != 1 || transfer.Buckets[0].Amount != 1))
             return LootTransferFailureReason.InvalidLoot;
         for (int index = 0; index < transfer.Count; index++)
         {
             RaidLootOriginBucket bucket = transfer.Buckets[index];
             LootTransferFailureReason failure = TryReceiveOrigin(slots, modifiers, catalogIndex, bucket.Origin,
-                bucket.Amount, transfer.Modifiers);
+                bucket.Amount, unit);
             if (failure != LootTransferFailureReason.None) return failure;
         }
         return LootTransferFailureReason.None;
     }
 
-    private bool TryEncodeModifiers(in LootEntry entry, out WeaponInstanceModifiersNetworkData data)
+    private bool TryEncodeModifiers(in LootEntry entry, out EquipmentUnitNetworkData data)
     {
         data = default;
-        if (!entry.Modifiers.HasValue) return true;
+        if (!entry.Modifiers.HasValue && entry.GemSockets.Count == 0 && entry.ArmorUpgradeLevel == 0) return true;
+        // Binds the sockets and level of the unit to the kind and maximum of its template (TASK-344 T6a-4).
         return _lootCatalog.TryGet(entry.LootId.Value, out LootDefinition definition) &&
-            definition.WeaponDefinition != null &&
-            WeaponInstanceModifiersNetworkData.TryCreate(entry.Modifiers.Value,
-                definition.WeaponDefinition.NaturalScalingAttribute, _lootCatalog, out data, out _);
+            entry.TryToUnitRecord(definition, _lootCatalog, out data, out _);
+    }
+
+    /// <summary>
+    /// The unit a transfer stands for: the exact record it carries. A non-empty record is valid for an equipment template
+    /// only; whether it decodes for that template's kind is checked where it is stored.
+    /// </summary>
+    private bool TryGetCarriedUnit(LootId lootId, RaidLootOriginTransfer transfer, out EquipmentUnitNetworkData unit)
+    {
+        unit = default;
+        if (transfer == null) return false;
+        unit = transfer.Record;
+        if (unit.IsEmpty) return true;
+        return _lootCatalog != null && _lootCatalog.TryGetIndex(lootId, out int catalogIndex) && IsEquipment(catalogIndex);
+    }
+
+    /// <summary>
+    /// The one-word view of a unit of this template for the readers that still hold a word (extraction, see
+    /// <see cref="WeaponInstanceModifiersNetworkData.TryFromUnit"/>); a unit the word cannot hold does not answer.
+    /// </summary>
+    private bool TryNarrowUnit(int catalogIndex, in EquipmentUnitNetworkData unit, out WeaponInstanceModifiersNetworkData word)
+    {
+        word = default;
+        if (unit.IsEmpty) return true;
+        return _lootCatalog != null && _lootCatalog.TryGetByIndex(catalogIndex, out LootDefinition definition) &&
+            GemSocketRules.TryGetPieceKind(definition.Category, out GemSocketPieceKind kind) &&
+            WeaponInstanceModifiersNetworkData.TryFromUnit(unit, kind, out word, out _);
     }
 
     private bool IsWeapon(int catalogIndex) =>
         _lootCatalog.TryGetByIndex(catalogIndex, out LootDefinition definition) &&
         definition.Category == LootCategory.Weapon;
+
+    private bool IsEquipment(int catalogIndex) =>
+        _lootCatalog.TryGetByIndex(catalogIndex, out LootDefinition definition) && EquipmentInstance.IsEquipment(definition);
 
     private static LootTransferFailureReason ValidateAddressedSlot(ReadOnlySpan<LootInventorySlot> slots,
         int catalogIndex, in LootTransferRequest request)
@@ -774,39 +1113,38 @@ public sealed class PlayerLootReceiver : NetworkBehaviour,
     }
 
     private bool TryExtractInventoryRequest(Span<LootInventorySlot> slots,
-        Span<WeaponInstanceModifiersNetworkData> modifiers, int catalogIndex,
-        in LootTransferRequest request, RaidLootOriginTransfer transfer)
+        Span<EquipmentUnitNetworkData> modifiers, int catalogIndex,
+        in LootTransferRequest request, RaidLootOriginTransfer transfer, in EquipmentUnitNetworkData unit)
     {
-        WeaponInstanceModifiersNetworkData unit = transfer?.Modifiers ?? default;
         if (!request.HasInventorySlotAddress)
             return transfer == null
-                ? TryExtractOrigin(slots, modifiers, catalogIndex, RaidLootOrigin.Dungeon, request.RequestedAmount, unit)
-                : TryExtractTransfer(slots, modifiers, catalogIndex, transfer);
+                ? TryExtractOrigin(slots, modifiers, catalogIndex, RaidLootOrigin.Dungeon, request.RequestedAmount, default)
+                : TryExtractTransfer(slots, modifiers, catalogIndex, transfer, unit);
         if (!LootTransferRequest.IsValidInventorySlotAddress(request.SourceInventorySlotIndex, request.ExpectedInventoryRevision) ||
             ValidateAddressedSlot(slots, catalogIndex, request) != LootTransferFailureReason.None) return false;
         LootInventorySlot selected = slots[request.SourceInventorySlotIndex];
         if (transfer != null && (transfer.Count != 1 || transfer.Buckets[0].Origin != selected.Origin ||
             transfer.Buckets[0].Amount != request.RequestedAmount ||
-            !transfer.Modifiers.Equals(modifiers[request.SourceInventorySlotIndex]))) return false;
+            !unit.Equals(modifiers[request.SourceInventorySlotIndex]))) return false;
         return LootInventoryRules.TryExtract(slots, modifiers, request.SourceInventorySlotIndex, request.RequestedAmount) ==
             LootTransferFailureReason.None;
     }
 
     /// <summary>
-    /// Removes an origin's quantity in address order. For weapons, only units whose modifiers match
-    /// the resolved unit are removed, so a modified weapon is never consumed in place of another.
+    /// Removes an origin's quantity in address order. For equipment, only units whose record matches
+    /// the resolved unit are removed, so a modified unit is never consumed in place of another.
     /// </summary>
-    private bool TryExtractOrigin(Span<LootInventorySlot> slots, Span<WeaponInstanceModifiersNetworkData> modifiers,
-        int catalogIndex, RaidLootOrigin origin, int amount, WeaponInstanceModifiersNetworkData unit)
+    private bool TryExtractOrigin(Span<LootInventorySlot> slots, Span<EquipmentUnitNetworkData> modifiers,
+        int catalogIndex, RaidLootOrigin origin, int amount, in EquipmentUnitNetworkData unit)
     {
-        bool isWeapon = IsWeapon(catalogIndex);
-        if (!isWeapon && !unit.IsEmpty) return false;
+        bool isEquipment = IsEquipment(catalogIndex);
+        if (!isEquipment && !unit.IsEmpty) return false;
         int remaining = amount;
         for (int index = 0; index < slots.Length && remaining > 0; index++)
         {
             LootInventorySlot slot = slots[index];
             if (!slot.IsValid || slot.CatalogIndex != catalogIndex || slot.Origin != origin ||
-                (isWeapon && !modifiers[index].Equals(unit))) continue;
+                (isEquipment && !modifiers[index].Equals(unit))) continue;
             int taken = Math.Min(remaining, slot.Quantity);
             if (LootInventoryRules.TryExtract(slots, modifiers, index, taken) != LootTransferFailureReason.None) return false;
             remaining -= taken;
@@ -814,13 +1152,13 @@ public sealed class PlayerLootReceiver : NetworkBehaviour,
         return remaining == 0;
     }
 
-    private bool TryExtractTransfer(Span<LootInventorySlot> slots, Span<WeaponInstanceModifiersNetworkData> modifiers,
-        int catalogIndex, RaidLootOriginTransfer transfer)
+    private bool TryExtractTransfer(Span<LootInventorySlot> slots, Span<EquipmentUnitNetworkData> modifiers,
+        int catalogIndex, RaidLootOriginTransfer transfer, in EquipmentUnitNetworkData unit)
     {
         for (int index = 0; index < transfer.Count; index++)
         {
             RaidLootOriginBucket bucket = transfer.Buckets[index];
-            if (!TryExtractOrigin(slots, modifiers, catalogIndex, bucket.Origin, bucket.Amount, transfer.Modifiers))
+            if (!TryExtractOrigin(slots, modifiers, catalogIndex, bucket.Origin, bucket.Amount, unit))
                 return false;
         }
         return true;
@@ -853,26 +1191,28 @@ public sealed class PlayerLootReceiver : NetworkBehaviour,
         return sum <= int.MaxValue;
     }
 
-    private bool TryReadState(Span<LootInventorySlot> slots, Span<WeaponInstanceModifiersNetworkData> modifiers)
+    private bool TryReadState(Span<LootInventorySlot> slots, Span<EquipmentUnitNetworkData> modifiers)
     {
         if (!TryReadSlots(slots)) return false;
         for (int index = 0; index < PhysicalSlotCount; index++)
         {
-            WeaponInstanceModifiersNetworkData unit = LootModifiers[index];
-            // Stored modifiers must belong to one weapon unit; anything else is corrupted lockstep.
+            EquipmentUnitNetworkData unit = LootModifiers[index];
+            // An equipment slot holds exactly one unit, and a record belongs to one equipment unit; anything else is
+            // corrupted lockstep.
+            if (slots[index].IsValid && IsEquipment(slots[index].CatalogIndex) && slots[index].Quantity != 1) return false;
             if (!unit.IsEmpty && (!slots[index].IsValid || slots[index].Quantity != 1 ||
-                !IsWeapon(slots[index].CatalogIndex))) return false;
+                !IsEquipment(slots[index].CatalogIndex))) return false;
             modifiers[index] = unit;
         }
         return true;
     }
 
-    private void WriteSlots(ReadOnlySpan<LootInventorySlot> slots, ReadOnlySpan<WeaponInstanceModifiersNetworkData> modifiers,
+    private void WriteSlots(ReadOnlySpan<LootInventorySlot> slots, ReadOnlySpan<EquipmentUnitNetworkData> modifiers,
         bool advanceIfUnchanged = false)
     {
         bool changed = false;
         NetworkArray<LootInventorySlot> inventory = LootInventory;
-        NetworkArray<WeaponInstanceModifiersNetworkData> slotModifiers = LootModifiers;
+        NetworkArray<EquipmentUnitNetworkData> slotModifiers = LootModifiers;
         for (int index = 0; index < PhysicalSlotCount; index++)
         {
             if (inventory[index] != slots[index])
@@ -892,7 +1232,7 @@ public sealed class PlayerLootReceiver : NetworkBehaviour,
     private void ClearSlots()
     {
         Span<LootInventorySlot> empty = stackalloc LootInventorySlot[PhysicalSlotCount];
-        Span<WeaponInstanceModifiersNetworkData> emptyModifiers = stackalloc WeaponInstanceModifiersNetworkData[PhysicalSlotCount];
+        Span<EquipmentUnitNetworkData> emptyModifiers = stackalloc EquipmentUnitNetworkData[PhysicalSlotCount];
         empty.Clear();
         emptyModifiers.Clear();
         WriteSlots(empty, emptyModifiers);

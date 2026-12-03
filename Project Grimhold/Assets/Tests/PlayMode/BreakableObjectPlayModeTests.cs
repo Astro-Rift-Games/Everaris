@@ -103,6 +103,32 @@ namespace Tests.PlayMode.Loot
             Assert.That(FindSpawnedPickups(), Has.Length.Zero);
         }
 
+        // TASK-344 T6a-3 (S13): a drop that names N equipment pieces is N single-piece pickups, never a pickup of amount N.
+        [UnityTest]
+        public IEnumerator ExactDrops_OfEquipmentPieces_ExpandIntoOnePickupPerPiece()
+        {
+            yield return StartRunner();
+            var boots = new LootId("heavy_armor_leg_plate");
+
+            BreakableObject target = SpawnBreakable(new LootEntry(boots, 3), Vector3.zero);
+            _damageDriver.Target = target;
+            _damageDriver.DamageAmount = 1000f;
+            _damageDriver.RequestedHits = 1;
+            yield return WaitForRequests(1);
+            yield return null;
+
+            NetworkLootPickup[] pickups = FindSpawnedPickups();
+            Assert.That(pickups, Has.Length.EqualTo(3), "Three plain boots are three pickups.");
+            foreach (NetworkLootPickup pickup in pickups)
+            {
+                Assert.That((bool)pickup.IsInitialized, Is.True);
+                Assert.That(pickup.LootDefinition.LootId, Is.EqualTo(boots));
+                Assert.That(pickup.Amount, Is.EqualTo(1), "Each pickup holds exactly one piece.");
+                Assert.That(pickup.Modifiers.IsEmpty, Is.True, "A plain piece carries the zero record.");
+                Assert.That(pickup.IsAvailable, Is.True);
+            }
+        }
+
         [UnityTest]
         public IEnumerator Jar_FatalDamage_HidesTheJarAndLeavesItsRemains()
         {
@@ -223,7 +249,7 @@ namespace Tests.PlayMode.Loot
             yield return WaitForRequests(1);
             yield return null;
 
-            var expected = new List<WeaponInstanceModifiersNetworkData>();
+            var expected = new List<EquipmentUnitNetworkData>();
             for (int index = 0; index < rolled.Count; index++)
             {
                 LootEntry entry = rolled[index];
@@ -233,11 +259,12 @@ namespace Tests.PlayMode.Loot
                     Assert.That(WeaponInstanceGenerationDefaults.TryRollPickupModifiers(
                         template.LootCatalog, entry, seed, index,
                         out WeaponInstanceModifiersNetworkData data, out error), Is.True, error);
-                    expected.Add(data);
+                    Assert.That(data.TryWiden(out EquipmentUnitNetworkData record, out error), Is.True, error);
+                    expected.Add(record);
                 }
             }
 
-            var actual = new List<WeaponInstanceModifiersNetworkData>();
+            var actual = new List<EquipmentUnitNetworkData>();
             foreach (NetworkLootPickup pickup in FindSpawnedPickups())
             {
                 if (pickup.LootDefinition.Category == LootCategory.Weapon)

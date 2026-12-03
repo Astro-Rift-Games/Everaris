@@ -456,6 +456,84 @@ namespace Tests.EditMode.Presentation
             Assert.That(presentation.Status, Is.EqualTo(EquipmentTooltipPresentationStatus.UnresolvedDefinition));
         }
 
+        // TASK-344 T5: a socketed shield or armor piece shows its sockets in the same format as a weapon.
+        [TestCase(LootCategory.Armor, GemSocketPieceKind.Chest, 2, true, "Ranuras: 2 (Ruby Gem, vacía)")]
+        [TestCase(LootCategory.Helmet, GemSocketPieceKind.Helmet, 1, false, "Ranuras: 1 (vacía)")]
+        [TestCase(LootCategory.Boots, GemSocketPieceKind.Boots, 2, false, "Ranuras: 2 (vacías)")]
+        [TestCase(LootCategory.Gloves, GemSocketPieceKind.Gloves, 1, true, "Ranuras: 1 (Ruby Gem)")]
+        [TestCase(LootCategory.Shield, GemSocketPieceKind.Shield, 4, true, "Ranuras: 4 (Ruby Gem, vacía, vacía, vacía)")]
+        public void BuildInstance_SocketedNonWeaponPiece_ShowsItsSocketsAfterTheDefinitionStatistics(
+            LootCategory category, GemSocketPieceKind kind, int sockets, bool firstOccupied, string expected)
+        {
+            LootDefinition loot = CreateSocketablePiece(category);
+            EquipmentInstance instance = CreatePiece(kind, sockets, firstOccupied);
+            LootDefinitionCatalog catalog = CreateCatalog(CreateGemLoot("GEM_FORTITUDE_FRAGMENT", "Ruby Gem"));
+            EquipmentTooltipPresentation definitionOnly = EquipmentTooltipPresentationBuilder.Build(loot);
+
+            EquipmentTooltipPresentation presentation = EquipmentTooltipPresentationBuilder.Build(
+                loot, instance, CreateAttributes(strength: 0, vitality: 0), catalog);
+
+            Assert.That(presentation.Status, Is.EqualTo(EquipmentTooltipPresentationStatus.FunctionalStatistics));
+            Assert.That(presentation.Title, Is.EqualTo(definitionOnly.Title));
+            Assert.That(presentation.Body, Is.EqualTo(definitionOnly.Body + System.Environment.NewLine + expected));
+        }
+
+        [Test]
+        public void BuildInstance_NonWeaponPieceWithoutSockets_KeepsTheDefinitionOnlyPresentation()
+        {
+            LootDefinition loot = CreateSocketablePiece(LootCategory.Armor);
+            EquipmentTooltipPresentation definitionOnly = EquipmentTooltipPresentationBuilder.Build(loot);
+
+            EquipmentTooltipPresentation withInstance = EquipmentTooltipPresentationBuilder.Build(
+                loot, new EquipmentInstance(null, null, 2), CreateAttributes(strength: 0, vitality: 0), null);
+            EquipmentTooltipPresentation withoutInstance = EquipmentTooltipPresentationBuilder.Build(
+                loot, (EquipmentInstance)null, CreateAttributes(strength: 0, vitality: 0), null);
+
+            Assert.That(withInstance.Body, Is.EqualTo(definitionOnly.Body));
+            Assert.That(withoutInstance.Body, Is.EqualTo(definitionOnly.Body));
+            Assert.That(withInstance.Body, Does.Not.Contain("Ranuras"));
+        }
+
+        [Test]
+        public void BuildInstance_NonWeaponPieceWithUnresolvableInstalledGem_ReportsInvalidConfiguration()
+        {
+            LootDefinition loot = CreateSocketablePiece(LootCategory.Armor);
+
+            EquipmentTooltipPresentation presentation = EquipmentTooltipPresentationBuilder.Build(
+                loot, CreatePiece(GemSocketPieceKind.Chest, 2, true), CreateAttributes(strength: 0, vitality: 0), null);
+
+            Assert.That(presentation.Status, Is.EqualTo(EquipmentTooltipPresentationStatus.InvalidEquipmentConfiguration));
+            Assert.That(presentation.Body, Is.EqualTo("Estadísticas no disponibles por configuración inválida"));
+        }
+
+        private LootDefinition CreateSocketablePiece(LootCategory category)
+        {
+            LootDefinition loot = CreateLoot("Pieza", category);
+            if (category == LootCategory.Shield)
+            {
+                ShieldDefinition shield = Create<ShieldDefinition>();
+                SetPrivateField(shield, "_damageReduction", 0.5f);
+                SetPrivateField(shield, "_defensiveConeDegrees", 90f);
+                SetPrivateField(loot, "_shieldDefinition", shield);
+                return loot;
+            }
+
+            ArmorDefinition armor = Create<ArmorDefinition>();
+            SetPrivateField(armor, "_physicalDefense", 16);
+            SetPrivateField(armor, "_magicalDefense", 4);
+            SetPrivateField(armor, "_maximumResourceModifier", new MaximumResourceModifier(MaximumResourceType.Health, 5));
+            SetPrivateField(loot, "_armorDefinition", armor);
+            return loot;
+        }
+
+        private static EquipmentInstance CreatePiece(GemSocketPieceKind kind, int sockets, bool firstOccupied)
+        {
+            WeaponGemSocket[] entries = new WeaponGemSocket[sockets];
+            if (firstOccupied) entries[0] = CreateGemSocket("GEM_FORTITUDE_FRAGMENT");
+            Assert.That(GemSocketSet.TryCreate(kind, entries, out GemSocketSet set, out string error), Is.True, error);
+            return new EquipmentInstance(null, null, 0, set);
+        }
+
         private static WeaponInstanceModifiers CreateInstance(
             CharacterAttribute primaryAttribute,
             WeaponScalingGrade primaryGrade,

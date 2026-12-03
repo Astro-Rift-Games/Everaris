@@ -12,6 +12,7 @@ public sealed class TownGemInstallSession : IDisposable
     private InventoryList _gemList;
     private int _gemSlot;
     private int _revision;
+    private bool _targetIsWeapon = true;
     private bool _disposed;
     public event Action Changed;
     public bool IsSelecting { get; private set; }
@@ -51,39 +52,35 @@ public sealed class TownGemInstallSession : IDisposable
         _gemList = list;
         _gemSlot = slot;
         _revision = _store.RemoteRevision;
+        _targetIsWeapon = true;
         IsSelecting = true;
         IsConfirming = false;
-        Message = "Selecciona un arma para incrustar la gema";
+        Message = "Selecciona una pieza de equipo para incrustar la gema";
         Changed?.Invoke();
         return true;
     }
 
-    public bool CanTarget(InventoryList list, int slot)
-    {
-        if (!IsSelecting || _store.RemoteRevision != _revision || !IsWeapon(list, slot, out var weapon)) return false;
-        StashItem gem = Read(_gemList, _gemSlot);
-        return Resolve(gem.LootId, out var definition) && weapon.Instance.Modifiers.GetValueOrDefault()
-            .TryInstallGem(definition, gem.GemInstance, out _, out _);
-    }
+    public bool CanTarget(InventoryList list, int slot) =>
+        IsSelecting && _store.RemoteRevision == _revision && TryGetPiece(list, slot, out _, out _, out _) &&
+        Evaluate(list, slot, out _, out _, out _) == null;
 
     public bool Choose(InventoryList list, int slot)
     {
         if (!IsSelecting || IsPending) return false;
         if (!Available()) return false;
         if (_store.RemoteRevision != _revision) return Reject("REVISION_CONFLICT");
-        if (!IsWeapon(list, slot, out var weapon)) return false;
+        if (!TryGetPiece(list, slot, out _, out _, out var kind)) return false;
+        _targetIsWeapon = kind == GemSocketPieceKind.Weapon;
+        string failure = Evaluate(list, slot, out var piece, out var pieceDefinition, out var gemDefinition);
+        if (failure != null) return Reject(failure);
         var gem = Read(_gemList, _gemSlot);
-        Resolve(gem.LootId, out var gemDefinition);
-        if (!weapon.Instance.Modifiers.GetValueOrDefault().TryInstallGem(gemDefinition, gem.GemInstance, out _, out var failure))
-            return Reject(failure == WeaponGemInstallFailure.NotAGem ? "GEM_NOT_AVAILABLE" : "GEM_NO_EMPTY_SOCKET");
-        Resolve(weapon.LootId, out var weaponDefinition);
         Request = new InstallGemRequest
         {
             transactionId = Guid.NewGuid().ToString("N"), weaponList = list, weaponSlot = slot,
-            instanceId = weapon.Instance.InstanceId, gemList = _gemList, gemSlot = _gemSlot,
+            instanceId = piece.Instance.InstanceId, gemList = _gemList, gemSlot = _gemSlot,
             gemLootId = gem.LootId.Value, gemInstanceId = gem.GemInstance.InstanceId, expectedRevision = _revision
         };
-        Confirmation = $"¿Incrustar {gemDefinition.DisplayName} en {weaponDefinition.DisplayName}? Es permanente.";
+        Confirmation = $"¿Incrustar {gemDefinition.DisplayName} en {pieceDefinition.DisplayName}? Es permanente.";
         IsSelecting = false;
         IsConfirming = true;
         Message = null;
@@ -91,13 +88,13 @@ public sealed class TownGemInstallSession : IDisposable
         return true;
     }
 
-    /// <summary>True consumes gem-on-weapon gestures even when rejected; all other drops fall through.</summary>
+    /// <summary>True consumes gem-on-piece gestures even when rejected; all other drops fall through.</summary>
     public bool Drop(InventoryList gemList, int gemSlot, InventoryList weaponList, int weaponSlot)
     {
         var gem = Read(gemList, gemSlot);
-        var weapon = Read(weaponList, weaponSlot);
+        var piece = Read(weaponList, weaponSlot);
         if (!Resolve(gem.LootId, out var definition) || !definition.IsSocketableGem ||
-            !Resolve(weapon.LootId, out var target) || target.Category != LootCategory.Weapon) return false;
+            !Resolve(piece.LootId, out var target) || !GemSocketRules.TryGetPieceKind(target.Category, out _)) return false;
         if (LocksMutations) return true;
         if (Begin(gemList, gemSlot)) Choose(weaponList, weaponSlot);
         return true;
@@ -123,7 +120,7 @@ public sealed class TownGemInstallSession : IDisposable
         {
             var result = _coordinator != null
                 ? await _coordinator.InstallGemAsync(Request, _store) : StashTransferOutcome.Unavailable();
-            Message = result.IsSuccess ? "Gema incrustada" : FailureMessage(result.RemoteErrorCode);
+            Message = result.IsSuccess ? "Gema incrustada" : FailureMessage(result.RemoteErrorCode, _targetIsWeapon);
         }
         finally
         {
@@ -138,11 +135,32 @@ public sealed class TownGemInstallSession : IDisposable
             return Reject("INVENTORY_MIGRATION_REQUIRED");
         return _store.PendingReservation == null || Reject("RESERVATION_PENDING");
     }
-    private bool IsWeapon(InventoryList list, int slot, out StashItem item)
+    /// <summary>A single equipment unit with a durable identity whose category can hold gem sockets (stash or loadout only).</summary>
+    private bool TryGetPiece(InventoryList list, int slot, out StashItem item, out LootDefinition definition, out GemSocketPieceKind kind)
     {
+        kind = default;
+        definition = null;
         item = Read(list, slot);
-        return item.IsValid && item.Amount == 1 && item.Instance?.HasIdentity == true &&
-            Resolve(item.LootId, out var definition) && definition.Category == LootCategory.Weapon && definition.WeaponDefinition != null;
+        return item.IsValid && item.Amount == 1 && item.Instance?.HasIdentity == true && Resolve(item.LootId, out definition) &&
+            GemSocketRules.TryGetPieceKind(definition.Category, out kind) &&
+            (kind != GemSocketPieceKind.Weapon || definition.WeaponDefinition != null);
+    }
+
+    /// <summary>
+    /// Why the selected gem cannot go into the piece at the address (a failure code for <see cref="FailureMessage"/>), or null
+    /// when it can. Order: gem, schema (a non-weapon piece needs schema 5), compatibility, then a free socket.
+    /// </summary>
+    private string Evaluate(InventoryList list, int slot, out StashItem piece, out LootDefinition pieceDefinition, out LootDefinition gemDefinition)
+    {
+        gemDefinition = null;
+        if (!TryGetPiece(list, slot, out piece, out pieceDefinition, out var kind)) return "INSTANCE_MISMATCH";
+        var gem = Read(_gemList, _gemSlot);
+        if (!Resolve(gem.LootId, out gemDefinition) || !gemDefinition.IsSocketableGem) return "GEM_NOT_AVAILABLE";
+        if (kind != GemSocketPieceKind.Weapon && _store.InventorySchemaVersion < ApplicationStashServiceBootstrapper.GemSocketsSchemaVersion)
+            return "INVENTORY_MIGRATION_REQUIRED";
+        if (!GemSocketCompatibilityRules.CanSocket(gemDefinition.GemDefinition.Type, kind)) return "GEM_INCOMPATIBLE";
+        return piece.Instance.TryInstallGem(gemDefinition, gem.GemInstance, out _, out var failure) ? null :
+            failure == WeaponGemInstallFailure.NotAGem ? "GEM_NOT_AVAILABLE" : "GEM_NO_EMPTY_SOCKET";
     }
     private bool Resolve(LootId id, out LootDefinition definition)
     {
@@ -159,7 +177,7 @@ public sealed class TownGemInstallSession : IDisposable
     private bool Reject(string code)
     {
         IsSelecting = IsConfirming = false;
-        Message = FailureMessage(code);
+        Message = FailureMessage(code, _targetIsWeapon);
         Changed?.Invoke();
         return false;
     }
@@ -177,12 +195,14 @@ public sealed class TownGemInstallSession : IDisposable
     {
         if (profile == _store.ProfileId && !IsPending && (IsSelecting || IsConfirming)) Reject("REVISION_CONFLICT");
     }
-    public static string FailureMessage(string code) => code switch
+    /// <summary>Spanish feedback for a rejection; <paramref name="weapon"/> false names a piece instead of an arma.</summary>
+    public static string FailureMessage(string code, bool weapon = true) => code switch
     {
-        "INSTANCE_MISMATCH" => "El arma ya no está disponible",
+        "INSTANCE_MISMATCH" => weapon ? "El arma ya no está disponible" : "La pieza ya no está disponible",
         "GEM_NOT_AVAILABLE" => "La gema ya no está disponible",
         "GEM_NOT_SOCKETABLE" => "Esta gema no se puede incrustar",
-        "GEM_NO_SOCKETS" or "GEM_NO_EMPTY_SOCKET" => "Esta arma no tiene ranuras libres",
+        "GEM_INCOMPATIBLE" => "Esta gema no es compatible con esta pieza",
+        "GEM_NO_SOCKETS" or "GEM_NO_EMPTY_SOCKET" => weapon ? "Esta arma no tiene ranuras libres" : "Esta pieza no tiene ranuras libres",
         "REVISION_CONFLICT" => "El inventario cambió. Vuelve a intentarlo",
         "RESERVATION_PENDING" => "No se puede modificar el inventario mientras hay una reserva de Raid pendiente",
         "INVENTORY_MIGRATION_REQUIRED" => "El inventario debe sincronizarse antes de incrustar gemas",

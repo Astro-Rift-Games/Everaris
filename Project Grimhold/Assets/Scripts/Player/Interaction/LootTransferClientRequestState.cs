@@ -37,7 +37,7 @@ public sealed class LootTransferClientRequestState
         EntityId destinationId,
         int catalogIndex,
         int sourceUnitIndex,
-        WeaponInstanceModifiersNetworkData expectedModifiers,
+        EquipmentUnitNetworkData expectedRecord,
         out LootTransferRequestIdentity identity)
     {
         identity = default;
@@ -46,7 +46,7 @@ public sealed class LootTransferClientRequestState
                 -1, -1, out LootTransferRequestIdentity plain))
             return false;
         identity = LootTransferRequestIdentity.ForSourceUnit(plain.RequestSequence, sourceId, destinationId,
-            catalogIndex, LootTransferQuantityMode.SingleUnit, sourceUnitIndex, expectedModifiers);
+            catalogIndex, LootTransferQuantityMode.SingleUnit, sourceUnitIndex, expectedRecord);
         return true;
     }
 

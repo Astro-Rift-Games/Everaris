@@ -37,15 +37,15 @@ const BREASTPLATE = { slot: 1, lootId: 'heavy_armor_breastplate', amount: 1, ins
 const EMPTY_EQUIPMENT = Object.fromEntries(['helmet', 'chest', 'gloves', 'boots', 'weaponSlot1', 'weaponSlot2', 'shield'].map(s => [s, null]));
 const DEFAULT_MATERIALS = { RES_RUNE_FRAGMENT: 5, RES_BLACK_IRON: 5, RES_ATTUNEMENT_GEM: 2 };
 
-async function createCharacter({ currency = 1000, materials = DEFAULT_MATERIALS, attributes } = {}) {
+async function createCharacter({ currency = 1000, materials = DEFAULT_MATERIALS, attributes, schema = 3, pieces = [] } = {}) {
   const account = await Account.create({ username: `user_${Math.random().toString(36).slice(2, 10)}`, passwordHash: 'hash' });
   const materialItems = Object.entries(materials).map(([lootId, amount], index) => ({ slot: 2 + index, lootId, amount }));
   const character = await Character.create({
     accountId: account._id, name: 'Tabor', revision: 1,
     ...(attributes ? { characterAttributes: attributes } : {}),
     inventory: {
-      inventorySchemaVersion: 3, currency, stash: [], preparedEquipment: EMPTY_EQUIPMENT,
-      loadout: [SWORD, BREASTPLATE, ...materialItems]
+      inventorySchemaVersion: schema, currency, stash: [], preparedEquipment: EMPTY_EQUIPMENT,
+      loadout: [SWORD, BREASTPLATE, ...materialItems, ...pieces]
     }
   });
   return { accountId: account._id, characterId: String(character._id) };
@@ -87,7 +87,7 @@ test('a confirmed weapon upgrade emits one weapon_upgrade event with materials a
   assert.equal(JSON.stringify(event).includes(String(accountId)), false, 'account id must never be stored');
 });
 
-test('a first_socket upgrade records weapon_upgrade with the socket count as level', async () => {
+test('a first_socket alias upgrade records weapon_upgrade for 100 Gold with the socket count as level', async () => {
   const { accountId } = await createCharacter();
   await assert.rejects(InventoryService.upgradeItem(accountId, weaponTicket({ merchant: 'arcanist', operation: 'first_socket' })),
     { errorCode: 'UPGRADE_WRONG_MERCHANT' });
@@ -99,6 +99,28 @@ test('a first_socket upgrade records weapon_upgrade with the socket count as lev
   assert.equal(event.gold[0].category, 'weapon_upgrade');
   assert.equal(event.details.upgradeOperation, 'first_socket');
   assert.equal(event.details.levelAfter, 1);
+  assert.deepEqual(goldOf(event), [{ direction: 'spent', category: 'weapon_upgrade', amount: 100 }]);
+});
+
+// TASK-344 T4a: the economy keeps only two upgrade sinks, so an unlocked socket on any non-weapon piece (Shield included)
+// is booked as armor_upgrade and one on a weapon as weapon_upgrade; the level reached is the socket count.
+test('an unlock_socket upgrade records the sink of its piece with the new socket count as level', async () => {
+  const SHIELD_ID = '333333333333333333333333';
+  const { accountId } = await createCharacter({ schema: 5, pieces: [{ slot: 10, lootId: 'shield', amount: 1, instance: { instanceId: SHIELD_ID } }] });
+  const ticket = overrides => weaponTicket({ operation: 'unlock_socket', ...overrides });
+  await InventoryService.upgradeItem(accountId, ticket({ transactionId: 'tx-1', expectedRevision: 1 }));
+  await InventoryService.upgradeItem(accountId, ticket({ transactionId: 'tx-2', expectedRevision: 2 }));
+  await InventoryService.upgradeItem(accountId, ticket({ transactionId: 'tx-3', expectedRevision: 3, instanceId: SHIELD_ID, slot: 10 }));
+  await InventoryService.upgradeItem(accountId, ticket({ transactionId: 'tx-4', expectedRevision: 4, instanceId: ARMOR_ID, slot: 1 }));
+
+  const recorded = (await events()).map(event => ({ category: event.gold[0].category, amount: event.gold[0].amount,
+    lootId: event.details.lootId, upgradeOperation: event.details.upgradeOperation, levelAfter: event.details.levelAfter }));
+  assert.deepEqual(recorded, [
+    { category: 'weapon_upgrade', amount: 100, lootId: 'arming_sword', upgradeOperation: 'unlock_socket', levelAfter: 1 },
+    { category: 'weapon_upgrade', amount: 250, lootId: 'arming_sword', upgradeOperation: 'unlock_socket', levelAfter: 2 },
+    { category: 'armor_upgrade', amount: 100, lootId: 'shield', upgradeOperation: 'unlock_socket', levelAfter: 1 },
+    { category: 'armor_upgrade', amount: 100, lootId: 'heavy_armor_breastplate', upgradeOperation: 'unlock_socket', levelAfter: 1 }
+  ]);
 });
 
 test('a confirmed armor upgrade emits armor_upgrade with the new upgrade level', async () => {

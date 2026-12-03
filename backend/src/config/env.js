@@ -113,8 +113,13 @@ module.exports = {
   get inventoryGemProtocolGate() {
     return process.env.INVENTORY_GEM_PROTOCOL_GATE === 'true';
   },
+  // TASK-344: cutover to schema 5 (gem sockets on every equipment piece). It implies the gem gate: v5 never exists
+  // without v4, so the flag alone changes nothing.
+  get inventorySocketsProtocolGate() {
+    return process.env.INVENTORY_SOCKETS_PROTOCOL_GATE === 'true' && this.inventoryGemProtocolGate;
+  },
   get newInventorySchemaVersion() {
-    return this.inventoryGemProtocolGate ? 4 : this.inventoryInstanceProtocolGate ? 3 : this.inventoryProtocolGate ? 2 : 1;
+    return this.inventorySocketsProtocolGate ? 5 : this.inventoryGemProtocolGate ? 4 : this.inventoryInstanceProtocolGate ? 3 : this.inventoryProtocolGate ? 2 : 1;
   },
   get inventorySplitEnabled() {
     return process.env.INVENTORY_SPLIT_ENABLED !== 'false';

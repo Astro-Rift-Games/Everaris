@@ -5,32 +5,36 @@ using UnityEngine;
 [Serializable]
 public struct WeaponInstanceModifiers
 {
+    /// <summary>
+    /// Sockets the weapon generation rules and the one-word Raid carrier hold today (two). A weapon can hold up to
+    /// <see cref="PersistedMaxGemSocketCount"/> in Town data, and <see cref="EquipmentUnitNetworkData"/> encodes them all; the
+    /// networked storage lifts to it in TASK-344 T6a-2 and T6a-3. The six-argument
+    /// <see cref="TryCreate(WeaponScalingModifier, WeaponScalingModifier, CharacterAttribute, int, WeaponGemSocket, WeaponGemSocket, out WeaponInstanceModifiers, out string)"/>
+    /// can only express two sockets and keeps this cap.
+    /// </summary>
     public const int MaxGemSocketCount = 2;
+
+    /// <summary>Sockets a weapon can hold at most (Doc 25 section 6), owned by <see cref="GemSocketRules"/>.</summary>
+    public static int PersistedMaxGemSocketCount => GemSocketRules.MaxSockets(GemSocketPieceKind.Weapon);
 
     [SerializeField] private WeaponScalingModifier _primary;
     [SerializeField] private WeaponScalingModifier _secondary;
-    [SerializeField] private int _gemSocketCount;
-    [SerializeField] private WeaponGemSocket _firstGemSocket;
-    [SerializeField] private WeaponGemSocket _secondGemSocket;
+    [SerializeField] private GemSocketSet _gems;
 
     public WeaponScalingModifier Primary => _primary.Normalize();
     public WeaponScalingModifier Secondary => _secondary.Normalize();
     public bool HasPrimary => _primary.IsPresent;
     public bool HasSecondary => _secondary.IsPresent;
-    public int GemSocketCount => _gemSocketCount;
+    public int GemSocketCount => _gems.Count;
 
-    private WeaponInstanceModifiers(
-        WeaponScalingModifier primary,
-        WeaponScalingModifier secondary,
-        int gemSocketCount,
-        WeaponGemSocket firstGemSocket,
-        WeaponGemSocket secondGemSocket)
+    /// <summary>The weapon's sockets as one set; a valid instance always holds the Weapon piece kind.</summary>
+    public GemSocketSet GemSockets => _gems;
+
+    private WeaponInstanceModifiers(WeaponScalingModifier primary, WeaponScalingModifier secondary, GemSocketSet gems)
     {
         _primary = primary.Normalize();
         _secondary = secondary.Normalize();
-        _gemSocketCount = gemSocketCount;
-        _firstGemSocket = firstGemSocket.Normalize();
-        _secondGemSocket = secondGemSocket.Normalize();
+        _gems = gems;
     }
 
     public static bool TryCreate(
@@ -51,12 +55,39 @@ public struct WeaponInstanceModifiers
         out WeaponInstanceModifiers modifiers,
         out string error)
     {
-        modifiers = new WeaponInstanceModifiers(
+        if (gemSocketCount < 0 || gemSocketCount > MaxGemSocketCount)
+        {
+            modifiers = default;
+            error = $"Weapon gem socket count must be between 0 and {MaxGemSocketCount}, not '{gemSocketCount}'.";
+            return false;
+        }
+
+        return TryCreate(
             primary,
             secondary,
-            gemSocketCount,
-            firstGemSocket,
-            secondGemSocket);
+            naturalAttribute,
+            GemSocketSet.CreateUnchecked(GemSocketPieceKind.Weapon, gemSocketCount, firstGemSocket, secondGemSocket, default, default, default),
+            out modifiers,
+            out error);
+    }
+
+    /// <summary>Creates a weapon with up to <see cref="PersistedMaxGemSocketCount"/> sockets held by <paramref name="gems"/>.</summary>
+    public static bool TryCreate(
+        WeaponScalingModifier primary,
+        WeaponScalingModifier secondary,
+        CharacterAttribute naturalAttribute,
+        GemSocketSet gems,
+        out WeaponInstanceModifiers modifiers,
+        out string error)
+    {
+        modifiers = new WeaponInstanceModifiers(primary, secondary, gems);
+        if (gems.Count > 0 && gems.Kind != GemSocketPieceKind.Weapon)
+        {
+            modifiers = default;
+            error = $"A weapon cannot hold the sockets of a {gems.Kind}.";
+            return false;
+        }
+
         if (!modifiers.TryValidate(naturalAttribute, out error))
         {
             modifiers = default;
@@ -67,20 +98,12 @@ public struct WeaponInstanceModifiers
     }
 
     /// <summary>Removes ignored attributes from absent serialized slots.</summary>
-    public WeaponInstanceModifiers Normalize() =>
-        new(_primary, _secondary, _gemSocketCount, _firstGemSocket, _secondGemSocket);
+    public WeaponInstanceModifiers Normalize() => new(_primary, _secondary, _gems);
 
     /// <summary>Returns one of the instance's existing gem sockets, empty or occupied.</summary>
     public bool TryGetGemSocket(int index, out WeaponGemSocket socket)
     {
-        if (index < 0 || index >= _gemSocketCount || index >= MaxGemSocketCount)
-        {
-            socket = default;
-            return false;
-        }
-
-        socket = index == 0 ? _firstGemSocket.Normalize() : _secondGemSocket.Normalize();
-        return true;
+        return _gems.TryGetSocket(index, out socket);
     }
 
     /// <summary>
@@ -105,34 +128,9 @@ public struct WeaponInstanceModifiers
         out WeaponGemInstallFailure failure)
     {
         installed = this;
-        if (gem == null || !gem.IsSocketableGem || !gem.LootId.IsValid)
-        {
-            failure = WeaponGemInstallFailure.NotAGem;
-            return false;
-        }
+        if (!_gems.TryInstall(gem, instance, out GemSocketSet gems, out failure)) return false;
 
-        if (_gemSocketCount <= 0)
-        {
-            failure = WeaponGemInstallFailure.NoGemSockets;
-            return false;
-        }
-
-        WeaponGemSocket.TryCreateOccupied(gem.LootId, instance, out WeaponGemSocket occupied, out _);
-        if (!_firstGemSocket.IsOccupied)
-        {
-            installed._firstGemSocket = occupied;
-        }
-        else if (_gemSocketCount > 1 && !_secondGemSocket.IsOccupied)
-        {
-            installed._secondGemSocket = occupied;
-        }
-        else
-        {
-            failure = WeaponGemInstallFailure.NoEmptyGemSocket;
-            return false;
-        }
-
-        failure = WeaponGemInstallFailure.None;
+        installed._gems = gems;
         return true;
     }
 
@@ -189,20 +187,12 @@ public struct WeaponInstanceModifiers
 
     private bool TryValidateGemSockets(out string error)
     {
-        if (_gemSocketCount < 0 || _gemSocketCount > MaxGemSocketCount)
+        if (_gems.Count > 0 && _gems.Kind != GemSocketPieceKind.Weapon)
         {
-            error = $"Weapon gem socket count must be between 0 and {MaxGemSocketCount}, not '{_gemSocketCount}'.";
+            error = $"A weapon cannot hold the sockets of a {_gems.Kind}.";
             return false;
         }
 
-        if ((_gemSocketCount < 1 && _firstGemSocket.IsOccupied) ||
-            (_gemSocketCount < 2 && _secondGemSocket.IsOccupied))
-        {
-            error = $"A weapon with {_gemSocketCount} gem sockets cannot hold a gem beyond its last socket.";
-            return false;
-        }
-
-        error = null;
-        return true;
+        return _gems.TryValidate(out error);
     }
 }

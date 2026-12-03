@@ -3,7 +3,7 @@ using System.Collections.Generic;
 using NUnit.Framework;
 using UnityEditor;
 
-/// <summary>TASK-283 T8: provisional Dungeon weapon-variant generation and extraction RPC bound.</summary>
+/// <summary>TASK-283 T8: provisional Dungeon weapon-variant generation; TASK-344 T6a-5: the bound of each extraction RPC.</summary>
 public sealed class WeaponInstanceGenerationDefaultsTests
 {
     private const string CatalogPath = "Assets/Scriptable Objects/Loot/Catalogs/LootDefinitionCatalog.asset";
@@ -103,17 +103,73 @@ public sealed class WeaponInstanceGenerationDefaultsTests
         Assert.That(seen.Count, Is.GreaterThan(1));
     }
 
-    [Test]
-    public void ExtractionRpc_WorstCasePayloadStaysBelowTheRpcLimit()
+    // TASK-344 T6a-5 (S12): the extraction is two RPCs, each bounded by slot counts and never by the catalog. The bytes are counted
+    // from the real parameter list of each RPC, so adding a parameter or an array without giving it a bound here fails the test.
+    // Assumptions that are not verified against Fusion: 4 bytes of length header per array, and the 512-byte RPC limit (a project
+    // figure); the test keeps each RPC under 480 bytes to leave that headroom.
+    private const int RpcBudgetBytes = 480;
+    private const int ArrayHeaderBytes = sizeof(int);
+
+    private static readonly Dictionary<string, int> RpcArrayBounds = new()
     {
-        // Aggregate entries: one per non-weapon type plus one per weapon template; modified units: one
-        // per backpack slot. Every modified unit and every non-weapon type occupies a distinct slot.
-        int weaponTemplates = WeaponIndices().Count;
-        int slots = PlayerLootReceiver.PhysicalSlotCount;
-        int worstElements = 2 * (slots + weaponTemplates);
-        int bytes = worstElements * sizeof(int) + 4 * sizeof(int) + 13 * sizeof(int);
-        Assert.That(bytes, Is.LessThan(480),
-            $"Worst-case extraction RPC payload is {bytes} bytes; keep headroom under Fusion's 512-byte limit.");
+        ["unitCatalogIndices"] = ExtractionPayloadBuilder.MaxStagedUnits,
+        ["unitWords"] = ExtractionPayloadBuilder.MaxStagedUnits * ExtractionPayloadBuilder.WordsPerUnit,
+        ["slotWords"] = ExtractionPayloadBuilder.SlotWordCount,
+        // At most one aggregate entry per non-equipment type, and each type needs a backpack slot.
+        ["catalogIndices"] = ExtractionPayloadBuilder.MaxStagedUnits,
+        ["amounts"] = ExtractionPayloadBuilder.MaxStagedUnits,
+    };
+
+    private static int RpcWorstCaseBytes(string methodName)
+    {
+        System.Reflection.MethodInfo method = typeof(PlayerExtractionLootSaver).GetMethod(
+            methodName, System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic);
+        Assert.That(method, Is.Not.Null, methodName);
+        int bytes = 0;
+        foreach (System.Reflection.ParameterInfo parameter in method.GetParameters())
+        {
+            if (parameter.ParameterType == typeof(int)) bytes += sizeof(int);
+            else if (parameter.ParameterType == typeof(long)) bytes += sizeof(long);
+            else if (parameter.ParameterType == typeof(int[]))
+            {
+                Assert.That(RpcArrayBounds.TryGetValue(parameter.Name, out int bound), Is.True,
+                    $"{methodName}.{parameter.Name} has no slot-count bound in this test.");
+                bytes += ArrayHeaderBytes + bound * sizeof(int);
+            }
+            else Assert.Fail($"{methodName}.{parameter.Name} is a {parameter.ParameterType.Name}: give it a size here.");
+        }
+
+        return bytes;
+    }
+
+    [Test]
+    public void ExtractionStageRpc_WorstCasePayloadStaysBelowTheRpcLimit()
+    {
+        // 30 backpack equipment units (index and two words each) plus the two words of each of the eight slots.
+        int bytes = RpcWorstCaseBytes("RPC_StageExtractionUnitsOnInputAuthority");
+
+        Assert.That(bytes, Is.LessThan(RpcBudgetBytes),
+            $"Worst-case unit-staging RPC payload is {bytes} bytes; keep headroom under Fusion's 512-byte limit.");
+        Assert.That(bytes, Is.GreaterThan(4 * (1 + 30 + 60 + 16)), "The count must include every staged array.");
+    }
+
+    [Test]
+    public void ExtractionCommitRpc_WorstCasePayloadStaysBelowTheRpcLimit()
+    {
+        // 30 non-equipment types (index and amount), the eight slot indices, the staged count and digest, and the progression values.
+        int bytes = RpcWorstCaseBytes("RPC_CommitExtractionOnInputAuthority");
+
+        Assert.That(bytes, Is.LessThan(RpcBudgetBytes),
+            $"Worst-case extraction commit RPC payload is {bytes} bytes; keep headroom under Fusion's 512-byte limit.");
+        Assert.That(bytes, Is.GreaterThan(4 * (1 + 60 + 8 + 2)), "The count must include every commit parameter.");
+    }
+
+    [Test]
+    public void ExtractionRpcBounds_DoNotDependOnTheCatalogSize()
+    {
+        // The old single RPC grew with one aggregate entry per weapon template; the two bounds above use slot counts only.
+        Assert.That(WeaponIndices().Count, Is.GreaterThan(0));
+        Assert.That(RpcArrayBounds.Values, Has.All.LessThanOrEqualTo(2 * PlayerLootReceiver.PhysicalSlotCount));
     }
 }
 #endif

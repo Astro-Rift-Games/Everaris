@@ -1,6 +1,7 @@
 # Equipment Item Instance Architecture
 
-**Status:** Approved (TASK-283, 2026-11-04); extended by TASK-343 (gems are instances, inventory schema v4).
+**Status:** Approved (TASK-283, 2026-11-04); extended by TASK-343 (gems are instances, inventory schema v4) and
+TASK-344 (gem sockets on every equipment piece, inventory schema v5, section 4.8).
 **Owns:** equipment and gem instance identity, instance data, instance persistence/transport rules, the
 gem catalog contract, gem Origin and Town gem incrustation. Values marked *provisional* follow the
 project rule of placeholder values until balance; Game Design corrections are a separate final step.
@@ -16,13 +17,14 @@ containers or corpses. This document is the technical contract for that split.
 | In scope | Out of scope |
 | --- | --- |
 | Every equipment item (Weapon, Shield, Helmet, Armor, Gloves, Boots) is an instance | Instances for Resource, Treasure, Consumable, Utility (gems are the exception, below) |
-| Weapon modifiers: optional primary/secondary scaling, 0-2 gem sockets | Modifiers on shields |
+| Weapon modifiers: optional primary/secondary scaling, 0-2 gem sockets (0-4 from schema v5, section 4.8) | Shield modifiers other than gem sockets |
 | Armor modifier: `upgradeLevel` 0-3 only (§4.4) | Any other armor modifier |
 | Town-only gem incrustation ("Incrustar gema") | Gem removal/extraction, artisan NPCs (GD-25) |
 | NPC equipment upgrades: backend (§5.1, TASK-302) and Unity flow (§5.2, TASK-303) | B/A/S NPC upgrades; armor level carried through the Raid (follow-up) |
 | Raid transport of modifiers, extraction re-issue | Server-side Raid registry, signed host results |
 | Equipment buy-back keeps the instance (§4.3) | Buy-back redesign (Game Design follow-up) |
-| Gems are non-stackable instances with `instanceId` and Origin: 55-definition catalog, identity (loose and installed), Origin, schema v4 and the v3 → v4 migration (TASK-343, §2.1, §4.5-§4.7) | Sockets on non-weapon pieces (TASK-344) |
+| Gems are non-stackable instances with `instanceId` and Origin: 55-definition catalog, identity (loose and installed), Origin, schema v4 and the v3 → v4 migration (TASK-343, sections 2.1 and 4.5 to 4.7) | NPC socket unlock, install into non-weapon pieces and gem compatibility by effect type (TASK-344, later deliveries) |
+| Gem sockets on every equipment piece: maximum per piece, persisted shapes, schema v5 and the v4 → v5 migration (TASK-344, section 4.8) | |
 | Gem install by instance (§5) | Gem effects, secondary-effect behavior (TASK-345/346) |
 | Gem Origin assigned on extraction commit (§7) | Gem fusion and extraction/removal (TASK-347); gem obtention and buy prices (TASK-350) |
 | | Gem identity carried across the Raid (follow-up, §9) |
@@ -40,11 +42,12 @@ EquipmentInstance
   instanceId   backend-issued opaque id (24 lowercase hex, Mongo ObjectId)   Town/backend only
   lootId       immutable Template reference
   modifiers    WeaponInstanceModifiers (weapons) or { upgradeLevel 0..3 } (armor pieces, §4.4);
-               absent for shields and plain (+0) armor. Unity: EquipmentInstance.Modifiers /
+               absent for shields and plain (+0) armor; from schema v5 also the sockets of section 4.8.
+               Unity: EquipmentInstance.Modifiers /
                EquipmentInstance.ArmorUpgradeLevel
                  primary   { attribute, grade E..S } | none
                  secondary { attribute, grade E..S } | none
-                 gemSocketCount 0..2
+                 gemSocketCount 0..2                               (0..4 from schema v5, section 4.8)
                  gems[socketCount]  GemInstance | empty            (v3 and Raid: gem lootId | empty)
 
 GemInstance                                                            Town/backend only
@@ -59,7 +62,7 @@ the same `GemInstance` into the socket; `instanceId`, `origin` and `secondaryEff
 
 - Validation is `WeaponInstanceModifiers.TryValidate(naturalAttribute)`: primary matches the
   Template natural attribute, secondary requires a primary and uses a different attribute, grades
-  are E-S, socket count 0-2, and no gem beyond the last socket. An installed gem must be a
+  are E-S, socket count 0-2 (0-4 from schema v5, section 4.8), and no gem beyond the last socket. An installed gem must be a
   **socketable** catalog gem (`LootDefinition.GemDefinition != null`, family conventional or special,
   §2.1).
 - An instance always has quantity 1. Equipment and gem entries never merge, stack or split.
@@ -272,10 +275,57 @@ An explicit, idempotent one-time script (`backend/scripts/migrate_gem_instances.
 | Count checks | Owned units per target lootId before and after must match (buy-back entries are sold items, not owned units); buy-back units after plus `droppedBuybackMaterials` must equal those before; the result must pass full v4 validation including id uniqueness. Any mismatch or invalid v3 data aborts that character without writing and without repair |
 | Idempotence | Re-running changes neither ids nor `revision` |
 
+### 4.8 Schema v5: gem sockets on every piece (TASK-344)
+
+`inventory.inventorySchemaVersion = 5` lets every equipment piece carry gem sockets up to its maximum in Game Design Doc 25
+section 6. A valid v4 document is already a valid v5 document: v5 only widens what the sockets may hold. This delivery persists and
+validates the sockets; NPC unlock, install into non-weapon pieces and gem compatibility by effect type are later TASK-344 deliveries
+(a v5 document that already holds non-weapon sockets is only stored and validated here).
+
+| Piece | Template category | Maximum | Stored `modifiers` at v5 | With 0 sockets |
+| --- | --- | --- | --- | --- |
+| Weapon | `Weapon` | 4 | `{ primary?, secondary?, gemSocketCount, gems }`, count 0..4 | unchanged (`gemSocketCount: 0`) |
+| Shield | `Shield` | 4 | `{ gemSocketCount, gems }`, count 1..4 | no `modifiers` |
+| Chest | `Armor` | 5 | `{ upgradeLevel, gemSocketCount?, gems? }` | both socket fields omitted |
+| Gloves | `Gloves` | 2 | same as Chest | both omitted |
+| Helmet | `Helmet` | 1 | same as Chest | both omitted |
+| Boots | `Boots` | 2 | same as Chest | both omitted |
+
+- The maximum and the category to piece-kind mapping (`PIECE_KIND_BY_CATEGORY`) live once in `backend/src/config/gemSockets.js`;
+  the validators of `ItemInstances.js` and the Unity side reuse that table.
+- `gems.length` equals `gemSocketCount`; each entry is `null` (empty) or a socket of section 4.5. `upgradeLevel` stays 0..3. The two socket
+  fields of a Helmet, Armor, Gloves or Boots piece come together with 1..max sockets, or are both omitted: a piece with no sockets has
+  one canonical form (no `gemSocketCount`, no `gems`), so an explicit `gemSocketCount: 0` (with `gems: []` or anything else), or either
+  field alone, is invalid in the stored and the result shape. A shield never carries `upgradeLevel`.
+- `backend/tests/fixtures/socket-wire-contract.json` publishes one table of documents with their expected verdict (generated by
+  `backend/tests/item.instances.wire.contract.test.js`); the Unity codec test loads the same table, so a document one side accepts and
+  the other cannot load fails a test.
+- The Raid result shape is the same with socketable lootIds in `gems` and no ids (sections 6 and 7); `validateResultItems` and
+  `validateResultEquipment` take the owner's schema, and without it apply the pre-v5 contract.
+- Schema 4 and older are unchanged: a weapon holds at most 2 sockets, armor carries only `{ upgradeLevel }`, and a shield carries no
+  modifiers. A document that breaks that is `400 INVALID_INVENTORY`.
+- Installed gems of every piece share the one id space of section 4.5 (stash, loadout, prepared equipment, reservation, loose gems).
+- Compatibility between a gem and a piece is not a persistence rule: it is enforced when a gem is socketed, never by the validators.
+
+**Gate and rollout.** `INVENTORY_SOCKETS_PROTOCOL_GATE` (default false) requires `INVENTORY_GEM_PROTOCOL_GATE`: v5 implies v4, and
+the flag alone changes nothing. When active the backend requires inventory protocol header **5** and a v5 document
+(`426 CLIENT_UPGRADE_REQUIRED`, `409 INVENTORY_MIGRATION_REQUIRED`) and new characters are born v5. Lower gates also admit header 5
+and v5 documents. Rollout order: (1) deploy the backend with v5 support **before any client or host that sends inventory protocol
+header 5**; (2) deploy the clients and hosts able to read v5; (3) run the migration; (4) enable the gate. The order of (1) matters because a
+backend without v5 support answers `426 CLIENT_UPGRADE_REQUIRED` to header 5 whenever any inventory gate is on (its accepted header list
+ends at 4), so a v5 client shipped first cannot reach the inventory. A backend rollback to a version without v5 support after such
+clients have shipped has the same effect, and it also cannot read migrated v5 documents: roll back only together with the clients.
+
+**Migration v4 → v5.** `backend/scripts/migrate_socket_instances.js` (`--help`, `--dry-run`), following section 4.7 without active
+traffic and after a backup of `characters`. It validates each v4 inventory and its v5 candidate, then raises the version to 5 with
+`revision + 1` in one guarded write; it rewrites no inventory data and no stored result. An invalid v4 aborts that character
+unrepaired; v5 and any other version are skipped. Re-running changes nothing.
+
 ## 5. Town gem incrustation
 
 Player-facing name: **"Incrustar gema"**; context action **"Incrustar"**. Code uses *InstallGem*.
-Schema v4 only: a v3 document gets `409 INVENTORY_MIGRATION_REQUIRED`.
+Schema v4 or v5: a v3 document gets `409 INVENTORY_MIGRATION_REQUIRED`. From TASK-344 the target can be **any equipment
+piece** (Weapon, Shield, Helmet, Armor, Gloves, Boots; Doc 25 section 6); a non-weapon target needs schema 5, a weapon works at 4 and 5.
 
 `POST /character/me/inventory/gems/install`
 
@@ -285,13 +335,19 @@ Schema v4 only: a v3 document gets `409 INVENTORY_MIGRATION_REQUIRED`.
 
 One revision-guarded `findOneAndUpdate` (the `writeSlotLists` pattern):
 
-1. The weapon entry at `weaponList/weaponSlot` (`stash` or `loadout`) matches `instanceId` and is a
-   Weapon. Equipped weapons are not addressable (unequip first).
+1. The target entry at `weaponList/weaponSlot` (`stash` or `loadout`) matches `instanceId` and is an
+   equipment piece of any kind (`pieceKindOfCategory` of `gemSockets.js`). The field names stay for compatibility and
+   mean "target list/slot". Equipped (prepared) pieces are not addressable (unequip first; installing into an equipped
+   piece is a follow-up). A non-weapon piece at inventory schema 4 gets `409 INVENTORY_MIGRATION_REQUIRED`.
 2. The gem entry at `gemList/gemSlot` matches **both `gemLootId` and `gemInstanceId`**, and
    `gemLootId` is a socketable gem of the backend catalog (§2.1).
-3. The weapon has at least one empty socket; the gem fills the lowest empty one, permanently,
-   **keeping its `instanceId`, `origin` and `secondaryEffect`**.
-4. The gem entry is removed (it is a single unit) and the weapon instance is rewritten in the same
+3. The gem type satisfies `canSocket(type, pieceKind)` (offensive: weapon, shield, gloves; defensive: shield, chest,
+   gloves, helmet, boots; utility: every piece), otherwise `409 GEM_INCOMPATIBLE`. This check runs after the gem
+   checks and before the socket checks, and a rejection changes nothing (no write, revision or receipt).
+4. The piece has at least one empty socket; the gem fills the lowest empty one, permanently,
+   **keeping its `instanceId`, `origin` and `secondaryEffect`**. The canonical shape of each piece stays valid
+   under the schema 5 validators (section 4.8).
+5. The gem entry is removed (it is a single unit) and the target instance is rewritten in the same
    update, with one receipt and `revision + 1`. Any rejection mutates nothing (the gem is not
    consumed; lists, receipts and revision stay unchanged).
 
@@ -302,10 +358,11 @@ stored snapshot with `alreadySecured: true`.
 | Rejection | Code |
 | --- | --- |
 | Malformed body, including `gemInstanceId` missing or not 24 hex | `400 VALIDATION_FAILED` |
-| Not a weapon / instance mismatch | `409 INSTANCE_MISMATCH` |
+| Not an equipment piece / instance mismatch | `409 INSTANCE_MISMATCH` |
 | Elemental gem or material (`RES_ATTUNEMENT_GEM`, `RES_RUNE_FRAGMENT`): no path installs it | `409 GEM_NOT_SOCKETABLE` |
 | No gem entry with that slot, `gemLootId` and `gemInstanceId`, or lootId outside the catalog | `409 GEM_NOT_AVAILABLE` |
-| Weapon without sockets | `409 GEM_NO_SOCKETS` |
+| Gem type not compatible with the piece kind (Doc 25 section 6) | `409 GEM_INCOMPATIBLE` |
+| Piece without sockets | `409 GEM_NO_SOCKETS` |
 | All sockets occupied | `409 GEM_NO_EMPTY_SOCKET` |
 | Revision changed | `409 REVISION_CONFLICT` |
 
@@ -318,29 +375,30 @@ pending state, and applies the returned snapshot; it never mutates locally first
 `WeaponInstanceModifiers.TryInstallGem` mirrors the rules for previews and tests.
 
 **Unity.** The Unity codec, hydration and local save carry gem instances, Town sends protocol header
-4 and accepts schema 3 or 4 (`ApplicationStashServiceBootstrapper.IsInstanceSchema`). Installing a
+5 and accepts schema 3 to 5 (`ApplicationStashServiceBootstrapper.IsInstanceSchema`). Installing a
 gem selects the exact unit: `TownGemInstallSession` captures its `GemInstance`, `InstallGemRequest.gemInstanceId`
-is sent on schema 4 (omitted on schema 3), the `WeaponInstanceModifiers.TryInstallGem` overload taking a
+is sent on schema 4 or 5 (omitted on schema 3), the `WeaponInstanceModifiers.TryInstallGem` overload taking a
 `GemInstance` keeps id, Origin and secondary effect in the preview socket, and the confirmed snapshot
 shows the same instance in the socket. `409 GEM_NOT_SOCKETABLE` shows "Esta gema no se puede incrustar";
 the context action is never offered for elemental gems or materials. The Raid boundary stays id-free (§7).
 
 ### 5.1 NPC equipment upgrades (TASK-302)
 
-Backend contract for the Town NPC upgrade services of Doc 23 §9 (weapon primary scaling, first gem
-socket, armor +0 → +3). The Unity flow is §5.2.
+Backend contract for the Town NPC upgrade services of Doc 23 section 9 (weapon primary scaling, armor +0 → +3)
+and Doc 25 section 6 (gem socket unlock, TASK-344). The Unity flow is section 5.2.
 
-`POST /character/me/inventory/upgrades` (schema v3 and v4)
+`POST /character/me/inventory/upgrades` (schema v3, v4 and v5)
 
 ```text
 { transactionId, expectedRevision, merchant, operation, instanceId, location, slot }
 ```
 
-- `merchant`: `blacksmith` (physical weapons and all armor) or `arcanist` (magical weapons). Physical
+- `merchant`: `blacksmith` (physical weapons, all armor and shields) or `arcanist` (magical weapons). Physical
   weapons are the rotation pool plus `zweihander` and `long_bow`, which are upgradable but never offered in
   the weekly rotation (`UPGRADE_ONLY_PHYSICAL_WEAPONS`).
-- `operation`: `primary_scaling` (none → E → D → C), `first_socket` (one empty socket, only if the
-  weapon has none; never installs or removes gems) or `armor_level` (next level up to +3).
+- `operation`: `primary_scaling` (none → E → D → C), `unlock_socket` (one more empty socket, see below;
+  never installs or removes gems), `first_socket` (alias of `unlock_socket`, weapon only) or `armor_level`
+  (next level up to +3).
 - `location`: `loadout` (the Inventory list) or `equipment` (prepared equipment); `slot` is the
   Inventory slot number or the equipment slot name. The instance must match `instanceId`. Items in
   the Stash are not addressable.
@@ -369,15 +427,45 @@ upgrade { operation, location, slot, lootId, instance, gold, materials, objectVa
 | Wrong NPC for the item | `422 UPGRADE_WRONG_MERCHANT` |
 | Already at the NPC limit (C weapon scaling, armor +3) | `409 UPGRADE_LIMIT_REACHED` |
 | Primary scaling B, A or S (the NPC never modifies it) | `409 UPGRADE_GRADE_LOCKED` |
-| Weapon already has a socket | `409 UPGRADE_SOCKET_EXISTS` |
+| `first_socket` on a weapon that already has a socket | `409 UPGRADE_SOCKET_EXISTS` |
+| `unlock_socket` with no NPC socket left (helmet always; at or above the piece's NPC count) | `409 UPGRADE_SOCKET_LIMIT` |
 | Not enough gold | `409 INSUFFICIENT_FUNDS` |
 | Materials missing from the Inventory | `409 INSUFFICIENT_MATERIALS` |
 | `transactionId` reused with another intent | `409 TRANSACTION_ID_REUSED` |
 | Revision changed | `409 REVISION_CONFLICT` |
 | Raid reservation pending | `409 RESERVATION_PENDING` |
-| Pre-v3 inventory | `409 INVENTORY_MIGRATION_REQUIRED` |
+| Pre-v3 inventory, or `unlock_socket` on a piece other than a weapon below schema 5 | `409 INVENTORY_MIGRATION_REQUIRED` |
 | Timestamped transaction id older than the receipt watermark | `409 TRANSACTION_RETENTION_EXCEEDED` |
 | No character for the account | `404 CHARACTER_NOT_FOUND` |
+
+**`unlock_socket` (TASK-344, Doc 25 section 6).** It unlocks the next NPC-unlockable socket of the target piece
+using `config/gemSockets.js` (`nextNpcUnlock`, `resolveUnlockMerchant`, `pieceKindOfCategory`); Unity mirrors it
+in `GemSocketRules.cs` (`gem.sockets.parity.test.js`). Gold only, no materials:
+
+| Piece | NPC sockets (1st / 2nd Gold) | Merchant | Max (rest at the Dungeon Altar) |
+| --- | --- | --- | --- |
+| Weapon | 2 (100 / 250) | `arcanist` for magical weapons, otherwise `blacksmith` | 4 |
+| Shield | 2 (100 / 250) | `blacksmith` | 4 |
+| Armor (chest) | 2 (100 / 250) | `blacksmith` | 5 |
+| Gloves | 1 (100) | `blacksmith` | 2 |
+| Boots | 1 (100) | `blacksmith` | 2 |
+| Helmet | 0 | none | 1 |
+
+- The new socket is appended as `null` (empty); existing sockets, gems, scaling and `upgradeLevel` are untouched. A plain
+  armor piece becomes `{ upgradeLevel: 0, gemSocketCount: 1, gems: [null] }` and a plain shield `{ gemSocketCount: 1, gems: [null] }`
+  (the schema 5 canonical forms of section 4.8).
+- Check order: eligibility (`UPGRADE_NOT_ELIGIBLE`), a piece without NPC sockets (`UPGRADE_SOCKET_LIMIT`, so the helmet
+  is never a merchant error), merchant (`UPGRADE_WRONG_MERCHANT`), schema (`INVENTORY_MIGRATION_REQUIRED`), NPC limit
+  (`UPGRADE_SOCKET_LIMIT`), then Gold (`INSUFFICIENT_FUNDS`). The NPC never goes past its own sockets even when the piece
+  maximum is higher.
+- Pieces other than weapons only store sockets from schema 5; a weapon unlocks at schema 3, 4 or 5.
+- `first_socket` stays as a backward-compatible alias: it is `unlock_socket` only for a weapon with 0 sockets (100 Gold, no
+  materials; the former 180 Gold plus Attunement Gem and Rune Fragments are gone) and otherwise gives `UPGRADE_SOCKET_EXISTS`;
+  on other pieces it is `UPGRADE_NOT_ELIGIBLE`.
+- `ObjectValue` keeps the flat rule (weapon +60 with any socket, armor and shield ignore sockets): Doc 25 section 14 leaves the
+  socket weights open. Telemetry books the Gold in `weapon_upgrade` for weapons and `armor_upgrade` for every other piece,
+  with the socket count as `levelAfter`.
+- An outcome with no materials replays with `materials: {}` like the original response.
 
 The C / +3 limit is the MVP value (Doc 23 §9.1, `WeaponNpcMaxScaling`). Limits come from the step
 tables in `ItemUpgrades.js`, so extending the NPC to S means adding rows, not changing the contract.
@@ -394,7 +482,9 @@ tables in `ItemUpgrades.js`, so extending the NPC to S means adding rows, not ch
   (`TownCharacterStatisticsBuilder`) applies it per piece. The Raid avatar still uses +0.
 - **Preview.** `NpcUpgradeRules` mirrors `ItemUpgrades.js` for previews only (eligibility incl.
   upgrade-only `zweihander`/`long_bow`, step costs, Inventory-only materials, limits). The backend stays
-  authoritative; `backend/tests/item.upgrades.parity.test.js` keeps the tables in parity.
+  authoritative; `backend/tests/item.upgrades.parity.test.js` keeps the tables in parity. The socket unlock
+  (`unlock_socket`, section 5.1) takes its Gold and merchant from `GemSocketRules`, pinned by
+  `gem.sockets.parity.test.js`, not from `NpcUpgradeRules`.
 - **Confirm.** `TownUpgradeSession` builds one request with a `ShopTransactionId`, confirms once through
   `StashTransferCoordinator` (shared Town queue and `RemoteInventoryService` lock) and
   `LocalProfileStore.ApplyConfirmedUpgrade` applies the response snapshot (gold, lists and prepared
@@ -420,9 +510,13 @@ Raid), an instance object (v4) or `null`; `secondaryEffect` uses the uppercase b
 Hydration accepts backend schema 4 with one id space for equipment, loose gems and socketed gems; v3
 documents still load. v15 and older caches remain readable until the next hydration, but a v15 cache
 claiming backend schema 4 is rejected. A v15 cache (or a v3 hydration) whose weapon sockets hold a retired
-placeholder id (`RES_RUBY_GEM`, `RES_SAPPHIRE_GEM`, `RES_ATTUNEMENT_GEM`, or any id the catalog cannot socket) decodes losslessly
-without a Unity-side mapping and sets `RequiresEquipmentHydration`, so equipment operations stay blocked until the backend migration and
-hydration replace it; v16 and backend schema 4 data stays strict. Publish bodies and Raid projections stay ID-free.
+placeholder id decodes losslessly without a Unity-side mapping and sets `RequiresEquipmentHydration`, so equipment
+operations stay blocked until the backend migration and hydration replace it. Only the three retired ids
+`RES_ATTUNEMENT_GEM`, `RES_RUBY_GEM` and `RES_SAPPHIRE_GEM` are tolerated (`GemCatalogRules.LegacyV3GemIds`, mirrored
+from the backend `LEGACY_V3_GEM_IDS` and pinned by `backend/tests/gem.legacy.parity.test.js`). Any other unknown or
+non-socketable id in a socket is invalid and the whole document is rejected: the tolerance never hides an invalid
+socket, so a legacy id next to an invalid one is rejected too. v16 and backend schema 4 data stays strict. Publish
+bodies and Raid projections stay ID-free.
 
 ### 6.2 Damage
 
@@ -440,62 +534,589 @@ TASK-345/346, which will add their own terms here.
 
 ### 6.3 Raid transport
 
-Raid state carries `WeaponInstanceModifiersNetworkData` per weapon unit, never instance IDs:
+This is the TASK-283 weapon-modifiers design, superseded by section 6.4 for the record and its owners. Since TASK-344 T6a the Raid no longer carries `WeaponInstanceModifiersNetworkData` per weapon unit. Every equipment piece of every
+kind, plain ones included, is its own unit with one two-word `EquipmentUnitNetworkData` record, in the player, the equipment
+slots, containers, corpses, pickups, transfers, admission and extraction. The record layout, the owners, the Raid cap (the Town
+maximum per kind, no longer two weapon sockets) and the Host Migration restore are in section 6.4. What remains of the TASK-283
+design, still in force:
 
-- `PlayerLootReceiver`: a modifiers array parallel to `LootInventorySlot`, kept in lockstep by
-  `LootInventoryRules`; empty for non-weapon slots.
-- Equipment controller: modifiers per weapon hand slot next to the catalog index.
-- `NetworkLootPickup`, `NetworkLootContainer` and corpses keep the modifiers of every weapon unit
-  they hold. Containers store weapon units individually, not in the catalog-index aggregate.
-- Host Migration restores these networked fields with the existing `CopyStateFrom` path.
-- Modifiers travel packed in one 32-bit word per weapon unit: primary attribute and grade (6 bits),
-  secondary attribute and grade (6 bits), socket count (2 bits) and two gem catalog indices + 1
-  (8 bits each): **30 bits total**, with the upper two bits (30-31) reserved and required to be zero.
-  The packed order, from least significant bit, is primary attribute (0–2), primary grade (3–5),
-  secondary attribute (6–8), secondary grade (9–11), socket count (12–13), first gem (14–21),
-  second gem (22–29), reserved (30–31). An absent scaling slot is canonical zero; gem zero means an
-  empty socket. The catalog must stay under 256 entries (`RaidLootOriginPackedBuffer.MaximumCatalogEntries`,
-  widened from 128 by TASK-343 because the 55 gems raised the catalog to 140 entries), so the highest
-  supported gem index is 254 (encoded as 255). Encoding and decoding reject unsupported
-  attributes/grades, invalid socket combinations, reserved bits, and missing/non-gem catalog
-  references. A gem in the word is a catalog index only: no `instanceId`, `origin` or
-  `secondaryEffect` crosses the Raid.
-- Container presentation: every weapon unit in a container, enemy drop or corpse is its own cell
-  with its own tooltip, and the player takes exactly the selected unit (addressed by its unit
-  position, like Inventory slots).
-- Container capacity: world and enemy containers keep their limit of 6 distinct entries, and each
-  weapon unit counts as one entry. Player corpses use their own capacity for every weapon the
-  player carried (30 inventory slots + 4 hand slots).
-
-As built (TASK-283 T7):
-
-- `NetworkLootContainer.WeaponUnits` is a `NetworkArray<ContainerWeaponUnit>` of 34 units. Each unit
-  packs catalog index and origin in one word and the modifiers in a second. The aggregate and the
-  origin state stay in sync with it. A transfer of one unit carries its modifiers; several weapon
-  units move only as plain units, one by one.
-- A unit is addressed by `LootTransferRequest.SourceUnitIndex` plus the observed
-  `SourceUnitModifiers`; the guard is the unit's modifiers, not the container revision, so an
-  unrelated change never stales the request and a replaced unit never substitutes another.
-- `NetworkLootPickup.Modifiers` is validated at spawn (amount 1, weapon, decodable) and returned
-  through the origin transfer so the interaction delivers it to the receiver.
-- Corpses: `PlayerExpeditionLootSnapshot.ModifiedWeaponUnits` lists the units that carry modifiers
-  (Inventory slots first, then the four hands). `NetworkLootContainer.TryLoadExactContent`,
-  `HasExactContent` and `TryClearExactContent` take that list; the rest of each provenance bucket is
-  created plain and a modified unit must belong to an existing bucket.
+- The Raid carries gem catalog indices, never instance IDs: no `instanceId`, `origin` or `secondaryEffect` crosses it. The catalog
+  must stay under 256 entries (`RaidLootOriginPackedBuffer.MaximumCatalogEntries`, widened from 128 by TASK-343 because the 55 gems
+  raised the catalog to 140 entries), so the highest supported gem index is 254 (encoded as 255).
+- Encoding and decoding reject unsupported attributes and grades, invalid socket combinations, reserved bits and missing or
+  non-gem catalog references; they never clamp.
+- Host Migration restores the networked fields with the existing `CopyStateFrom` path; `Spawned()` never rebuilds them.
+- Container presentation: every equipment unit in a container, enemy drop or corpse is its own cell with its own tooltip, and the
+  player takes exactly the selected unit (addressed by its unit position, like Inventory slots). World and enemy containers keep
+  their limit of 6 distinct entries and each equipment unit counts as one entry; a corpse carries 30 Inventory units plus the 8
+  Equipment slots.
+- A unit is addressed by `LootTransferRequest.SourceUnitIndex` plus the observed record; the guard is the unit's record, not the
+  container revision, so an unrelated change never stales the request and a replaced unit never substitutes another.
 - Dungeon variants (T8): a table-rolled chest resolved on first interaction
   (`NetworkLootContainer.TryResolveRandomContent`) rolls one deterministic variant per weapon unit with
   `WeaponInstanceGenerator`, seeded from the chest seed, the template and the unit position
   (`WeaponInstanceGenerationDefaults.UnitSeed`). Provisional Balance values live in
   `WeaponInstanceGenerationDefaults`: primary scaling 40%, secondary 10%, grade weights E-S
-  40/30/18/8/3/1, socket counts 0/1/2 at 80/17/3, 25% per socket to hold a gem from the three
-  catalog gems. Explicit initial content stays plain, and a catalog without the whole gem pool
-  generates plain units. (TASK-343: the gem pool is now the nine conventional `GEM_<TYPE>_FRAGMENT` definitions; the old three-gem pool was retired with the placeholder gems.) Table-rolled enemy drops roll the same per-unit variants when the container commits its pre-spawn content (the roll seed is the variant seed). Breakable drops roll a variant only for single-unit weapon pickups (amount 1), indexed by drop position; exact drops and stacks stay plain.
-- Measured Fusion word counts with modifiers (ceilings in `RaidLootOriginWordCountTests`), re-measured
-  by TASK-343 with the 8-bit catalog index: container 1436, enemy 1538, player 1997, pickup 27
-  (before the 8-bit change: 1416 / 1518 / 1977 / 27; the older pins of 1230 / 1291 / 24 were
-  already stale).
-- Measured network budgets (`RaidLootOriginWordCountTests`) are re-measured after implementation
-  and the test ceilings are set to the measured values.
+  40/30/18/8/3/1, socket counts 0/1/2 at 80/17/3, 25% per socket to hold a gem from the nine conventional
+  `GEM_<TYPE>_FRAGMENT` definitions (TASK-343 retired the old three-gem pool). Explicit initial content stays plain, and a catalog
+  without the whole gem pool generates plain units. Table-rolled enemy drops roll the same per-unit variants when the container
+  commits its pre-spawn content (the roll seed is the variant seed). Breakable drops roll a variant only for single-unit weapon
+  pickups (amount 1), indexed by drop position; exact drops and stacks stay plain.
+
+Replaced by TASK-344 T6a (see section 6.4): the packed 32-bit weapon word (primary and secondary scaling 12 bits, socket count 2
+bits, two gem indices, bits 30-31 reserved), the "weapon unit" wording, the 34-unit container array (now 38 equipment units), the
+corpse list of modified weapon units (now every equipment unit) and the two-socket Raid cap. The one-word
+`WeaponInstanceModifiersNetworkData` survives only as the lossless projection of a weapon record with at most two sockets for the
+admission loadout matcher. Word counts are pinned in `RaidLootOriginWordCountTests` (section 6.4, "Host Migration restore and final
+pins").
+
+### 6.4 Raid transport of gem sockets on every piece (TASK-344 T6a, as built)
+
+**Status: as built — TASK-344 T6a, units T6a-1 to T6a-6.** Built: the `EquipmentUnitNetworkData` record and its rules (T6a-1), the player's 30 Inventory records and
+eight Equipment slot records, equip, unequip, swap and the corpse snapshot (T6a-2), the 38 container units, the ground pickup
+record, the transfer request, RPC argument and guard, the corpse load and the container presentation (T6a-3), the ticket
+projection, the loadout rules, the matcher, the admission codec and the spawn initialization (T6a-4), the unit-staging and
+commit RPCs, the builder, the capture and the result body (T6a-5), the Results loot grid (T6a-5b), and the final word-count pins
+and the Host Migration state-copy tests (T6a-6). Each point below is marked with the unit that built it. This subsection
+supersedes the 32-bit word, the "weapon unit" wording and the Raid cap of two weapon sockets of section 6.3, which now keeps only
+what this subsection does not replace. What is still not verified is listed in "Not verified" at the end of this subsection.
+The numbers marked *unverified* are assumptions that were not measured.
+
+**Problem.** Schema 5 (section 4.8) lets every piece hold sockets in Town (Weapon 4, Shield 4, Chest 5, Gloves 2, Helmet 1,
+Boots 2). The Raid carries only weapons with at most two sockets (`WeaponInstanceModifiersNetworkData`, 30 of 32 bits used) and
+rejects the rest at admission (`EquipmentInstance.TryValidateRaidTransport`, `RaidAdmissionSnapshotMapper`). Shields and armor
+pieces have no per-unit state in the Raid at all: the equipment controller keeps a catalog index per armor slot, containers
+keep them as aggregate counts, and the extraction payload implies plain units from aggregate amounts. The Raid also drops the
+armor `upgradeLevel` (see "Armor level" below); T6a fixes that gap in the same record. By user decision of 2026-12-02 no
+equipment of any kind stacks or aggregates in the Raid (see "No equipment stacking in the Raid"), so every equipment piece, plain
+or not, becomes its own unit with its own record.
+
+**Rule: lossless or rejected.** A socketed piece of any kind keeps every socket, its count and its gem catalog indices wherever
+it lives in the Raid: equipped slot, backpack, container, corpse, ground pickup, admission ticket and extraction payload. It
+survives admission, every move between those places, extraction and Host Migration. Wherever sockets cannot be represented the
+operation is rejected explicitly; no path truncates, drops or reorders sockets.
+
+#### Representation: `EquipmentUnitNetworkData` (one record, two Fusion words)
+
+One `INetworkStruct` of two 32-bit words replaces `WeaponInstanceModifiersNetworkData` everywhere a unit's data is stored or
+moved. Weapon scaling keeps its bit positions (bits 0-11 of word 0). Sockets are the same for every piece kind, and the armor
+`upgradeLevel` of a Helmet, Armor, Gloves or Boots piece travels in the same record.
+
+| Word | Bits | Field |
+| --- | --- | --- |
+| 0 | 0-2, 3-5 | primary scaling attribute, grade (weapons only; zero otherwise) |
+| 0 | 6-8, 9-11 | secondary scaling attribute, grade (weapons only; zero otherwise) |
+| 0 | 12-14 | socket count, 0..5 |
+| 0 | 15 | reserved, must be zero |
+| 0 | 16-23, 24-31 | gem 1, gem 2 |
+| 1 | 0-7, 8-15, 16-23 | gem 3, gem 4, gem 5 |
+| 1 | 24-25 | armor `upgradeLevel`, 0..3 (Helmet, Armor, Gloves, Boots only; zero otherwise) |
+| 1 | 26-31 | reserved, must be zero |
+
+- A gem field is the gem's loot catalog index plus one; zero is an empty socket. The highest supported gem catalog index stays
+  254 and the catalog stays under 256 entries (`RaidLootOriginPackedBuffer.MaximumCatalogEntries`), as in section 6.3.
+- A gem field at or beyond the socket count must be zero. The all-zero record is a plain unit with no scaling, no sockets and armor level 0.
+- The record never carries `instanceId`, `origin` or `secondaryEffect`; see "Gem identity and origin" below.
+- The maximum per kind comes from the one table in `GemSocketRules` (Weapon 4, Shield 4, Chest 5, Gloves 2, Helmet 1, Boots 2),
+  resolved from the template category. The record does not store its kind: encode and decode take the `LootDefinition`.
+- Encoding rejects: a count above the kind maximum or above 5; more gems than sockets; a gem that is not a socketable catalog
+  gem; a gem catalog index above 254; scaling on a non-weapon; an armor level above 3, or any level on a weapon or a shield;
+  weapon scaling that fails the existing weapon validation. Decoding rejects the same cases plus reserved bits, and returns
+  `false` with an error; it never clamps.
+- Gem to piece compatibility is not a transport rule (section 4.8): a stored legacy gem that no longer fits its piece, such as a
+  migrated `GEM_FORTITUDE_FRAGMENT` in a weapon, is carried unchanged. Compatibility is enforced only when a gem is socketed.
+
+**T6a-1 as built (the record, and the adapter for the owners that still store a word).** `EquipmentUnitNetworkData` (two words,
+`EquipmentUnitNetworkDataTests`) is the one codec: it owns the layout, the reject list above and the `GemSocketRules` maximum.
+`TryValidateFor(definition, catalog)` decodes a record against the kind of its template. Since T6a-2 the player stores the record
+(see "T6a-2 as built" below) and since T6a-3 so do the container unit array, the ground pickup and the transfer request and RPC
+argument (see "T6a-3 as built") and since T6a-5 the extraction RPCs carry the record too (see "T6a-5 as built"); only the
+one-word weapon projection of the admission loadout matcher still uses the one-word
+`WeaponInstanceModifiersNetworkData`, with its unchanged bit layout (count 12-13, gems 14-21 and 22-29). That
+word is a lossless projection of the record for a weapon with at
+most two sockets: it encodes and decodes through the record (`TryWiden`, `TryFromRecord`) and rejects, naming the Raid, whatever it
+cannot hold (more than two sockets, a gem 3 to 5, an armor level, a reserved bit); it never truncates. The constant
+`WeaponInstanceModifiers.MaxGemSocketCount` (2) therefore stays: it is the weapon generation cap (seeded variants, S10) and the cap
+of this one-word Raid carrier, until T6a-3 and T6a-5 widen the remaining storage to the record. It is not removed. The Town cap of
+four weapon sockets is `GemSocketRules.MaxSockets`. `EquipmentInstance.TryValidateRaidTransport` keeps rejecting non-weapon sockets
+and three or more weapon sockets (now named by the carrier cap, `WeaponInstanceModifiersNetworkData.MaxCarriedSockets`) until T6a-4
+lifts them. `LootDefinition.TryValidate` enforces `StackMax` 1 and `DefaultPickupQuantity` 1 for the six equipment categories.
+
+**T6a-2 as built (backpack, eight slots, corpse snapshot).**
+- *Storage.* `PlayerLootReceiver.LootModifiers` is a `NetworkArray<EquipmentUnitNetworkData>` of 30 records in lockstep with
+  `LootInventorySlot`, and `PlayerWeaponEquipmentNetworkController` holds eight `[Networked]` records (the four hands, then
+  `HelmetModifiers`, `ArmorModifiers`, `GlovesModifiers`, `BootsModifiers`). `SetCatalogIndexPlusOne` clears a slot record and the
+  operation that equips writes the unit's record right after. Host Migration restores both by `CopyStateFrom`; `Spawned()` never
+  rebuilds them. Measured `NetworkPlayer` words: 1997 to 2039 (+30 receiver, +4 hands, +8 armor slots), pinned in
+  `RaidLootOriginWordCountTests`; container, enemy and pickup are unchanged at 1436, 1538 and 27.
+- *Rules.* `LootInventoryRules.TryReceive/TryExtract/TrySplit` take record spans and `isEquipment`: every equipment piece, plain ones
+  included, takes one slot with quantity 1 and never stacks or splits (a quantity other than 1 is `InvalidAmount`); N plain pieces
+  arrive as N units. A record on a non-equipment item is rejected.
+- *Entry of a record.* `PlayerLootReceiver.TryReceiveEquipmentUnit(lootId, origin, record)` (internal, State Authority) is the one
+  entry that carries a two-word record into the backpack. The record must decode against the destination template kind
+  (`EquipmentUnitNetworkData.TryValidateFor`): scaling on a shield, a level on a weapon, more sockets than the kind holds, a
+  non-socketable gem or a reserved bit is rejected with `InvalidLoot` and no state change. T6a-3 and T6a-4 use it.
+- *Moves inside the player.* Equip, container equip, unequip, swap and prepared-equipment initialization keep the exact record for
+  every kind. The unit travels beside an origin-only `RaidLootOriginTransfer` through unit-aware overloads
+  (`TryResolveInventoryUnitTransfer`, `CommitRaidLootExtraction` and `CommitRaidLootReceive` with a unit argument,
+  `CanApplyInventoryExchange` with record lists, `TryFindInventoryUnit`). A container still hands over its one-word weapon carrier,
+  which widens losslessly into the slot record and is accepted only for a weapon template.
+- *Narrowing for the one-word owners (S8).* `WeaponInstanceModifiersNetworkData.TryFromUnit(record, kind)` is the only place a record
+  becomes the weapon word: a weapon record that fits (two sockets, no level) narrows, the zero record of any kind narrows, and
+  anything else (a shield or armor record that carries sockets or a level, a weapon with three or more sockets) is rejected, so a
+  shield record is never read as weapon modifiers. The one-word views `TryGetInventorySlotModifiers` and `TryGetSlotModifiers`
+  (and `TryResolveRaidLootOriginTransfer`, `TryResolveInventoryTransfer`) use it and return false for such a unit;
+  `TryGetSlotModifiers` also needs the slot to be occupied, to know the kind. New record getters are `TryGetInventorySlotRecord`
+  and `TryGetSlotRecord`.
+- *Explicit failure where a one-word carrier cannot hold the unit.* `PlayerLootReceiver.ValidateExtraction` answers
+  `NotTransferable` when a unit that does not fit the weapon word would leave the player toward a container or pickup, instead of
+  failing after validation inside the transfer transaction. The corpse snapshot lists every unit
+  (`PlayerExpeditionLootSnapshot.EquipmentUnits`, `ExpeditionEquipmentUnit`: backpack in address order, then the eight slots in
+  `EquipmentSlotRules.AllSlots` order, plain ones included); `ModifiedWeaponUnits` stays as the narrowed projection the container
+  still stores, and `PlayerCorpseGenerationController` fails the corpse through `FailAndCompensate`, before anything is loaded or
+  cleared, when a unit does not fit it. Containers, pickups, the transfer RPC and extraction stay on the one-word carrier until
+  T6a-3 and T6a-5.
+- *Ordering constraint.* A corpse that cannot carry a unit fails, and the existing forced-defeat fallback then liquidates the
+  player's ownership, which destroys the unit. No production path creates such a unit before T6a-4 lifts the admission rejections,
+  so T6a-3 (container units) must land before T6a-4.
+- *Presentation.* Backpack cells read the record (`RaidLootPanelPresenter`, `RaidInventorySlotData.CreateInventorySlot`); a backpack
+  drag is addressed by slot and revision, so its record never leaves the receiver. `DragPayload`, `RaidLootTakeAllState` and the
+  container paths address container units and stay on the one-word carrier until T6a-3. Raid socket tooltips are T6b.
+
+**T6a-3 as built (containers, corpses, pickups, transfers and their guard).**
+- *Container storage.* `NetworkLootContainer.EquipmentUnits` is a `NetworkArray` of 38 `ContainerWeaponUnit` (the type keeps its
+  name; it is the equipment unit): a catalog index plus origin word and the two-word record, three words per unit, 30 Inventory
+  slots plus the 8 Equipment slots of a defeated player (`MaxWeaponUnits` is 38, the constant keeps its name). Every equipment
+  piece of every kind, plain ones included, is its own unit with its own address; an authored amount of N pieces expands into N
+  units (table-rolled weapons still roll their own variant by the same seed and unit index, every other piece is the zero record).
+  The per-template counters (`LootInventory`, `FirstAcquisitionEligibleInventory`) and the Raid origin buckets stay as derived
+  accounting: each equals the number of units of its template, and `ValidateExtraction` and `HasExactContent` check that.
+  Restored by the state copy; `Spawned()` never rebuilds a unit from a counter.
+- *Entries.* A world container counts every equipment unit as one entry (`CountOccupiedEntries`, `CanHoldEquipmentUnits`): three
+  identical plain boots take three of the six entries; a stack of a non-equipment item is still one entry whatever its amount.
+- *Quantities.* Equipment never moves as a quantity: a container extraction or reception of equipment with an amount other than 1
+  answers `InvalidAmount` (the player rules of T6a-2 already did). A unit leaves alone, by its address or, without an address,
+  the lowest-address unit of the lowest origin, with its record.
+- *Transfer carrier.* `RaidLootOriginTransfer.Record` carries the exact two-word record; `WithRecord` sets it. `Modifiers` and
+  `WithModifiers` remain as the one-word weapon view for callers that still hold a word (the equipment controller, older tests): a
+  record the word cannot hold answers `WeaponInstanceModifiersNetworkData.Unrepresentable`, which sets a reserved bit and never
+  decodes, so such a reader rejects the unit instead of reading it as plain. `PlayerLootReceiver.TryResolveRaidLootOriginTransfer`
+  and `TryResolveInventoryTransfer` now answer `WithRecord(unit)`, so a socketed or leveled unit leaves the player for a
+  container or pickup whole; the `NotTransferable` narrowing of T6a-2 on that path is gone.
+- *Guard (Risk item 4).* A unit withdrawal names the unit address and the record it observed (`LootTransferRequest.SourceUnitRecord`,
+  `LootTransferRequestIdentity.SourceUnitRecord`). The container accepts it only while that address still holds the same template
+  and exactly the same two words (`TryGetAddressedUnit`), so a taken, replaced or re-socketed unit never substitutes another; a
+  record that differs only in word 1 (the armor level) is another unit. The transfer RPC sends the record as two ints
+  (`sourceUnitWord0`, `sourceUnitWord1`), the identity hash combines both words, and the idempotency cache compares both.
+  Reception validates the incoming record against the destination template kind (`TryValidateFor`) and rejects with `InvalidLoot`
+  a record that does not decode (five sockets on a helmet, a level on a weapon) or that arrives on a non-equipment item.
+- *Pickups.* `NetworkLootPickup.Modifiers` is the record (word count 27 to 28). A pickup holds exactly one equipment piece: an
+  equipment amount other than 1 is rejected at spawn, and `BreakableObject` expands a drop that names N pieces into N single-piece
+  pickups at the same offset (the first piece keeps its drop's variant index, so the same seed gives the same weapon variant).
+  `AreModifiersValidFor` accepts a record only on an equipment template whose kind it decodes for. The pickup carries the record
+  through `TryResolveRaidOriginTransfer` into the receiver, so the drop of a socketed unit and its pickup keep every socket.
+- *Corpses.* `PlayerExpeditionLootSnapshot.EquipmentUnits` (30 plus 8) loads whole: `TryLoadExactContent`, `HasExactContent` and
+  `TryClearExactContent` take `ExpeditionEquipmentUnit` lists (a listed unit keeps its record, any other unit of an origin bucket is
+  created plain) and verify every counter against its units. The T6a-2 interim failure is removed; `TryEnsureCorpseContainerCanCarry`
+  now fails only for a snapshot a container cannot represent (more than 38 units, a catalog index or origin that does not fit a
+  container unit), before anything is loaded or cleared, so a socketed or leveled unit no longer fails the corpse. A training
+  weapon is still excluded from the corpse and cleared from the player. `ModifiedWeaponUnits` and `ExpeditionWeaponUnit` stay as the
+  one-word weapon projection that the admission loadout matcher compares (T6a-4).
+- *Presentation.* `RaidLootPanelPresenter.RefreshContainer` shows every equipment unit of every kind as its own cell addressed by
+  unit position (`RaidInventorySlotData.CreateContainerUnit` takes the record, `SourceUnitRecord`); `DragPayload` and
+  `RaidLootTakeAllState` carry the record, so a drag or a Take All step moves exactly one unit with its record (Take All is one
+  transfer per unit, and one per stack for non-equipment). Raid socket tooltips are T6b.
+- *Extraction and admission.* Unchanged: `PlayerExtractionLootSaver` and `ExtractionPayloadBuilder` read the player through the
+  one-word view (`TryGetInventorySlotModifiers`, `TryGetSlotModifiers`), which still rejects a record it cannot hold; the admission
+  rejections stay until T6a-4 and T6a-5.
+- *Measured network cost.* `LootContainer` 1436 to 1482 (+46: 34 two-word units become 38 three-word units), `NetworkEnemy` 1538
+  to 1584 (it composes the same container component: confirmed), `LootPickup` 27 to 28, and `NetworkPlayer` 2039 to 2085 (+46:
+  the player prefab carries a `NetworkLootContainer` of its own for its corpse, which the forecast of 2039 did not include).
+  The 2048 ceiling of T6a-2 is a test pin, not a Fusion limit, and moves to 2085 on purpose in `RaidLootOriginWordCountTests`.
+- *Container equip.* `PlayerWeaponEquipmentNetworkController` reads `RaidLootOriginTransfer.Record` (it used the one-word view, which
+  rejected a weapon with three or more sockets and every socketed or leveled shield or armor piece). The record is validated against
+  the destination template before it is stored (`TryValidateFor`), and the origin and the container unit leave together
+  (`ContainerEquip_EveryKind_KeepsTheExactRecord_EvenBeyondTheOneWordCarrier`, `ContainerEquip_OfAPlainPiece_StillEquipsAPlainUnit`).
+  The admission rejections are untouched (T6a-4).
+- *Corpse projection.* `CorpseLootProjection.ExcludeTrainingWeapons` has an overload over `ExpeditionEquipmentUnit` lists that the
+  corpse uses; the `ExpeditionWeaponUnit` overload stays because `CorpseLootProjectionTests` (outside this unit's surface) calls it.
+- *Fusion size limit.* Fusion 2.1.1 Stable 2177 (`Assets/Photon/Fusion/build_info.txt`) documents no maximum size per NetworkObject or
+  NetworkBehaviour: the Photon manual ("Networked Properties", "Network Collections") only says the declared `Capacity` is allocated
+  whether used or not and that collection elements cost traffic only when they change; "Bandwidth Limits and Best Practices" gives
+  about 2,200 bytes per network send shared by changed state, RPCs and input, with excess spread over later sends and nothing lost.
+  The vendored runtime assemblies carry no per-object word limit (their strings and constants were searched). So 2085 words (8,340
+  bytes) violates no documented limit, and the pin and ceiling stay at 2085; the join cost of a full-state send (about four sends
+  of 2,200 bytes for the player alone) is the open point, with delta replication assumed, not verified, and the real Host plus two
+  Clients check stays manual.
+- *Compatibility.* A weapon with at most two sockets keeps its variant for the same seed and still answers in one word; a
+  non-equipment stack keeps its aggregate, partial withdrawal and one entry per type; a record never truncates.
+- *Host Migration.* `EquipmentUnits` and the pickup `Modifiers` are restored by the state copy (`CopyStateFrom`), and `Spawned()`
+  does not rebuild them; state-copy tests read back a socketed or leveled unit of every kind and a plain unit from the container and
+  the pickup. They are state-copy tests: the real multi-process check (Host plus two Clients) stays manual.
+
+**T6a-4 as built (admission).**
+- *Entry.* `LootEntry` carries the sockets and the level of a unit besides its weapon modifiers: `GemSockets` (a `GemSocketSet`, for a
+  shield or armor piece) and `ArmorUpgradeLevel` (0..3); either one flags the entry as an equipment unit. The ticket projection
+  (`RaidAdmissionSnapshotMapper.TryProject`) stays catalog-free: it reads the armor shape as a Chest-sized set plus the level, a
+  shield block as weapon-shaped modifiers, and a weapon with up to four sockets, so the kind is bound later. With a catalog (tests) it
+  binds at once. `AuthoritativeRaidAdmissionTicket.TryToRaidAdmissionData` rebuilds each unit as an `EquipmentInstance` with its
+  sockets and level (`LootEntry.TryToEquipmentInstance`), and `ProfileInventoryRules.TryAggregate` and
+  `RaidAdmissionData.TryAppendPreparedEquipment` copy them too, so no path drops them any more.
+- *Bind point.* `LootEntry.TryToUnitRecord(definition, catalog, ...)` is the one first catalog-aware step. It re-kinds the provisional
+  set to the kind of the template (so the maximum of section 4.8 applies: weapon 4, shield 4, chest 5, gloves 2, helmet 1, boots 2),
+  rejects the wrong shape (weapon scaling on a shield, a weapon-shaped block on armor, the armor shape on a shield with sockets, an
+  explicit empty shield block, a level on a weapon or shield) and builds the `EquipmentUnitNetworkData` record. It is called by
+  `RaidLoadoutRules.TryValidate` (which `TryProjectLoadout`, the matcher and `PlayerLootReceiver.TrySetLoadout` use),
+  `PlayerLootReceiver.TryEncodeModifiers` and `PlayerWeaponEquipmentNetworkController.TryEncodeEntryModifiers`
+  (`TryInitializePreparedEquipment`, which writes the record into the slot). `TryProject` itself never needs the catalog.
+  `EquipmentInstance.TryValidateRaidTransport` now only checks representability (the interim rejections are lifted).
+- *Equipment is never an amount.* Every prepared equipment piece is its own amount-1 unit entry and its own reference. A legacy
+  stack (an equipment entry that is not a unit and has an amount above one, from a version 11 or 12 token or a local reservation of
+  items without an instance) is split into units, with the prepared references remapped, by `RaidAdmissionData.TryNormalizeEquipmentUnits`,
+  which the catalog overload of `RaidAdmissionDataCodec.TryDecode`, `TryProjectLoadout`, `NetworkSpawnManager.TryInitializeRaidAdmission` and the
+  matcher call; a stack that would not fit the 38 entries is refused ("Loadout exceeds physical stack capacity or item transport
+  limits."). A new equipment stack is rejected in a ticket (`TryToRaidAdmissionData` already required amount 1) and in a version 13
+  token. Non-equipment keeps its stacks.
+- *Codec.* Version 13 uses the version 12 entry layout with the full modifier block (weapon with up to four sockets, armor with level and
+  sockets, shield with sockets). The writer picks it only when a unit needs it (a socket on a non-weapon, a level, or more than two weapon
+  sockets); otherwise the token stays version 11 or 12, which an older host still reads, and a version 13 token is refused by an
+  older host instead of being read with its sockets dropped. Versions 11 and 12 keep decoding with their old rules (two weapon
+  sockets at most). All `NetworkSpawnManager` decode sites use the catalog overload.
+- *Matcher.* `RaidAdmissionLoadoutMatcher` compares the record of every unit (`PlayerExpeditionLootSnapshot.EquipmentUnits`, plain ones
+  included) and of each of the eight slots (`TryGetSlotRecord`), so a spawned loadout that lost a socket or a level fails the match.
+- *Extraction boundary until T6a-5 (replaced: the guard is removed and the extraction carries the records, see "T6a-5 as built").* The capture of an extraction (`PlayerExtractionLootSaver.TryCaptureModifiers`) reads the
+  backpack and the four hands through the one-word view, which already refuses a unit it cannot hold. It did not read the four armor
+  slots, so a leveled or socketed Helmet, Armor, Gloves or Boots piece would have been extracted plain without any error. T6a-4 adds the guard
+  `TryValidateArmorRecordsCarriable`: the capture fails explicitly (an extraction error is logged and the extraction does not
+  commit) when an armor slot record is not empty. **Player-facing consequence until T6a-5:** a player who extracts while carrying a
+  weapon with three or four sockets, a socketed or leveled shield, or any socketed or leveled armor piece (equipped or in the
+  backpack) gets the normal extraction failure ("the extraction remains pending") and must unequip or drop the piece to extract;
+  nothing is extracted lossy. T6a-5 replaces this boundary with the unit-staging transport.
+- *Backend.* No change: `SessionTicketService.admissionEquipment` already copies `instance.modifiers` (gems as lootIds) for every piece, so
+  schema 5 armor `{ upgradeLevel, gemSocketCount?, gems? }`, shields `{ gemSocketCount, gems }` and weapons with three or four sockets
+  already reach the ticket and the verification response (`payload.snapshot`). The Raid projection carries no inventory schema; the
+  schema 4 gate on sockets stays in the backend, which never signs a ticket with shapes the owner's schema forbids.
+- *Limits.* Without a catalog, a shield `{ upgradeLevel: 0 }` with no sockets projects as a plain armor-shaped entry and binds as a plain
+  shield (a level above 0 or any socket on it is rejected). The real Host plus two Clients check is still manual.
+- *Tests.* `RaidAdmissionSocketTransportTests` (the 37-entry fixture through the ticket path: every valid piece reaches the same
+  record, as a backpack unit and as a prepared slot; every invalid one is rejected, except the schema 4 entries; legacy stack split;
+  new stack rejected; version 13 round trip; worst-case size), `PlayerEquipmentPlayModeTests` (`RaidAdmission_*`: every kind reaches
+  the backpack and the eight slots with the exact record, a legacy stack becomes units, an unrepresentable piece is rejected without
+  mutation; `ExtractionCapture_*`: leveled or socketed equipped armor fails the capture, plain armor still captures),
+  `ExtractionPayloadModifiersTests` (the guard).
+
+**T6a-5 as built (extraction).**
+- *Transport.* `RPC_StageExtractionUnitsOnInputAuthority` stages one catalog index and two record words per backpack equipment unit
+  (30 at most, plain ones included) and two record words per equipment slot; `RPC_CommitExtractionOnInputAuthority` carries the
+  non-equipment aggregates, the eight slot catalog indices, `stagedUnitCount` and `stagedDigest`. Input Authority pairs them on
+  `resultSequence` with `ExtractionPayloadBuilder.TryPair` (incomplete waits, a disagreement is rejected with nothing committed).
+  Measured worst case from the real parameter list: 440 bytes for the stage and 312 for the commit (bound 480 each).
+- *Builder.* Every record is resolved by the template kind (weapon scaling and sockets, shield sockets, armor level and sockets), a zero
+  record is a plain unit, and a record that does not decode is rejected, never truncated. The result body keeps the section 4.8 Raid
+  result forms; an armor piece with a level and no sockets is `{ upgradeLevel }`, valid below schema 5.
+- *Owner below schema 5.* A socketed non-weapon or a weapon with more than two sockets is rejected explicitly by Input Authority
+  before its local commit (`ExtractionPayloadBuilder.TryRequireOwnerSchema`); the backend answers `400 INVALID_INVENTORY` for the
+  publish. The old forms stay valid on schema 3 and 4.
+- *Gem origin.* Unchanged: the backend resolution (an equivalent reserved gem, else `"dungeon"`); a socketed gem is not Raid XP
+  eligible and carries no per-socket origin.
+- *Local save.* The reader of the pending extraction commit (`LocalProfileSaveCodec`, pending-extraction branch) now passes
+  `pieceSockets`, so a pending commit with a socketed non-weapon or a weapon with 3 or 4 sockets reads back
+  (`SocketSchemaV5PersistenceTests.PendingExtraction_*`).
+
+**Which units carry a record.** Every equipment unit of every kind (Weapon, Shield, Helmet, Armor, Gloves, Boots), whether
+socketed, upgraded, scaled or plain. A plain unit carries the zero record; the record is never absent and a unit is never implied
+by a count. Each unit has its own backpack slot, its own equipment slot, its own container entry or corpse unit, its own ground
+pickup and its own entry in the extraction payload, and it never merges, splits or stacks, whatever its template says. Non-equipment
+items (resources, consumables, utilities, gems) keep their stacks and aggregates as today.
+
+#### No equipment stacking in the Raid
+
+User decision, 2026-12-02, verbatim: "ningun tipo de equipamiento tiene que apilarse". It replaces the earlier design under
+which plain armor and shields stayed aggregated.
+
+Rules:
+
+- `StackMax` and `DefaultPickupQuantity` of every equipment category must be 1. Today `LootDefinition` forbids stacking only for
+  Treasure and gems, and all 42 equipment assets happen to be 1 (none serializes another value; the three training weapons
+  serialize 1), so this becomes an enforced validation, next to the Treasure check, instead of a data accident.
+- An equipment entry with an amount above 1 is not a valid Raid entry in any structure. Authored container content, loot-table
+  rolls, breakable and discard drops that name N pieces expand into N units (container units, or N single-unit pickups) before
+  they enter the structure; an admission ticket or loadout entry that arrives as an equipment stack is rejected.
+- Scope of "no aggregates" (orchestrator technical decision, 2026-12-02): no stacking in storage, capacity, transport and
+  presentation. The per-template counters that already exist for weapons stay as internal accounting for origin and XP, because
+  the player never sees them as stacks: the container `LootInventory` and `FirstAcquisitionEligibleInventory` dictionaries, the
+  Raid origin buckets (`RaidLootOriginPackedBuffer`) and the loot quantity readers. They are derived mirrors, never storage,
+  capacity or transport, and each must equal the number of unit records of that template. Removing them would rewrite Raid origin
+  and XP accounting and is not part of T6a.
+
+What today's code aggregates equipment in (current behavior the implementation must change; paths under
+`Project Grimhold/Assets/Scripts`):
+
+| Place | What it does today | Change |
+| --- | --- | --- |
+| `Loot/LootDefinition.cs:39`, `:185`, `:256-261`, `:106`, `:190` | `StackMax` defaults to 1 and only Treasure (and gems, `:400-405`) forbid more; `DefaultPickupQuantity` has no equipment rule | Validation: equipment categories require `StackMax` 1 and `DefaultPickupQuantity` 1 |
+| `Gameplay/LootInventoryRules.cs:26-27`, `:34-35` | Unit semantics (`isWeapon`: amount 1, own slot, record) only for weapons; other categories use `definition.StackMax` | Unit semantics for every equipment category |
+| `Gameplay/PlayerLootReceiver.cs:351-357`, `:379`, `:722-731`, `:761-763`, `:802-809`, `:864` | Weapon-only unit path (`amount <= 1` or non-weapon goes to the stack path; extraction by `Quantity` for non-weapons); `:162-183` capacity by `StackMax` | Every equipment category takes the unit path; quantity 1 per slot |
+| `Gameplay/NetworkLootContainer.cs:59-63`, `:69-70` | `LootInventory` and `FirstAcquisitionEligibleInventory` are per-template counts; only weapons have `WeaponUnits` records | Derived mirrors for all equipment; units for all equipment |
+| `Gameplay/NetworkLootContainer.cs:511`, `:673-691`, `:771-773`, `:822-823`, `:865-866`, `:932-938`, `:957`, `:977`, `:997`, `:1122`, `:1416-1418` | Branches on `IsWeapon`; non-weapon equipment is added, removed and generated as a count (random content skips non-weapons at `:511`) | Branch on "is equipment"; non-weapon equipment is generated, added and removed as units |
+| `Gameplay/NetworkLootContainer.cs:1443-1450`, `:1463-1475` | `CountOccupiedEntries` counts each non-weapon type as one entry whatever the amount; `CanHoldWeaponUnits` separates `nonWeaponTypes` from weapon units | Every equipment unit is one entry; N pieces of one template take N entries |
+| `Gameplay/NetworkLootPickup.cs:47`, `:82`, `:432`, `:561-566` | One pickup holds `SynchronizedAmount` N of any item, equipment included; modifiers are valid only for a weapon with amount 1 | Equipment pickups have amount 1; producers (breakable and discard drops, initial content) spawn one pickup per unit |
+| `Gameplay/RaidLootOriginPackedBuffer.cs:15-16` | Origin buckets are per catalog index with an amount (38 stacks) | Kept as the derived mirror above; unit origin is carried by the slot or the container unit |
+| `Player/PlayerExpeditionLootSnapshot.cs:6`, `:65` (`Combined`), `:271` | Aggregated snapshot per `LootId`; per-unit list only for units with modifiers (`ModifiedWeaponUnits`) | `ExpeditionEquipmentUnit` for every equipment unit; aggregates only for non-equipment |
+| `Player/Extraction/PlayerExtractionLootSaver.cs:370-395`, `:980` | `BuildSnapshot` aggregates every `catalogIndex` with an amount; the unit arrays hold only units whose modifiers are non-empty | **Built (T6a-5).** Equipment leaves the aggregate arrays; every unit goes in the staged arrays (`TryCaptureUnits`) |
+| `Player/Extraction/ExtractionPayloadBuilder.cs:57-92` | Equipment amount N is rebuilt as N plain units "implied by the aggregate" (`:86-89`) | **Built (T6a-5).** No implied units: a plain unit is a staged zero-record unit |
+| `Gameplay/LootEntry.cs:13` | An equipment `LootEntry` may be a stack (amount above 1) when not flagged `IsEquipmentUnit` | **Built (T6a-4).** Equipment entries are units of amount 1 (a legacy stack is split by `RaidAdmissionData.TryNormalizeEquipmentUnits`; `LootEntry` also carries the sockets and the armor level) |
+| `Networking/RaidAdmissionData.cs:213-214`, `:262-290`, `:352`, `:438`, `:500-501` | Prepared equipment without an instance is folded into entries by amount; slots are `ceil(amount / StackMax)` | **Built (T6a-4).** Every prepared equipment piece is its own unit entry; a legacy backpack aggregate is split into units by the projection |
+| `Networking/RaidAdmissionDataCodec.cs:29`, version 11 | Canonical aggregate form (no `IsEquipmentUnit`) | **Built (T6a-4).** Version 13 carries units only (a stack is rejected on decode); versions 11 and 12 still decode, and the catalog overload of `TryDecode` splits their stacks into units |
+
+Persisted and backend data: no equipment amount above 1 exists at schema 3 or later. The backend validators require `amount === 1`
+for equipment items (`backend/src/services/ItemInstances.js:112` for stored items, `:210` for Raid results), and
+`ExtractionCommitService` gives every equipment unit one free slot and never merges. Schema 2 stacks were split into one entry per unit by the migration of section 4.2, and stored legacy
+results became amount-1 entries; the migration precedes rollout. The older non-instance form (`normalizeItems`) is only
+used for owners below schema 3 and is not reachable from a Raid of this contract.
+
+What the player visibly gets, and what does not change:
+
+- World containers and enemy drops: identical pieces no longer share an entry. Three plain boots of one template used to take one of
+  the six entries and now take three, so a chest holds fewer identical armor pieces; each piece shows as its own cell, as weapons
+  already do. A corpse keeps its own capacity (30 backpack units plus 8 equipment slots), unchanged in kind.
+- Ground: a pickup that holds a stack of N equipment pieces becomes N pickups. Take All is one transfer per unit.
+- Backpack: no change for the current assets, since each piece already takes one slot (`StackMax` 1; admission already counts
+  `remaining` equipment entries as slots). The guarantee is now enforced instead of implied by data.
+- Results screen (built, T6a-5b; user decision 2026-12-02, "Sí, pieza por pieza"): the Results loot grid, for the extracted summary and for the
+  lost summary and the Town loss notice, lists equipment one entry per piece and never as an aggregate; a repeated piece never
+  shows "x2". Non-equipment keeps one entry per `LootId` with its amount. The Results code and the contract are in
+  `ExtractionArchitecture.md`, "Results loot grid".
+
+#### Transport points
+
+| Point | How sockets travel (as built; the unit that built it is marked) | Rejected when |
+| --- | --- | --- |
+| Admission ticket and verification response (`AuthoritativeRaidAdmissionTicketCodec`, `RaidAdmissionVerifier`, `RaidAdmissionSnapshotMapper.TryProject`) | **Built (T6a-4).** Shape per section 4.8 (Raid result shape, socketable lootIds, no ids). `LootEntry` gains a socket set for non-weapon units (`GemSocketSet`, as `EquipmentInstance.GemSockets`) and the armor `upgradeLevel` (as `EquipmentInstance.ArmorUpgradeLevel`). The mapper keeps the raw socket list and the level; the template kind is bound at the first step that holds the catalog (see Admission rules) | The cases of the record rejection list (a level above 3, more sockets than the kind holds, a non-socketable gem, scaling on a shield) plus a wrong shape for the kind (a weapon-shaped block on armor, the armor shape on a shield with sockets) |
+| Admission data built from the reservation (`RaidAdmissionData`, prepared equipment: `new LootEntry(eqLootId, 1, instance.Modifiers, isEquipmentUnit: true)`) | **Built (T6a-4).** Before T6a-4 this dropped `instance.GemSockets` and `instance.ArmorUpgradeLevel` of a shield or armor piece without any error. It must copy the socket set and the level into the `LootEntry`, so a non-weapon unit stays an equipment unit, and it stops folding equipment into amounts (`:213-214`, `:262-290`): every prepared and backpack equipment piece is its own entry of amount 1 | A prepared slot whose instance has sockets that the entry cannot hold is rejected, never built without them; an equipment entry with an amount above 1 |
+| Admission token codec (`RaidAdmissionDataCodec`, versioned binary: versions 11, 12 and 13) | **Built (T6a-4).** Before T6a-4 it wrote and reads only `entry.Modifiers`, so a new socket set would be dropped silently. A new codec version writes the socket count, the gem lootIds and the armor level of each equipment unit; versions 11 and 12 keep decoding as before | A block that fails the socket rules fails the whole `TryEncode` or `TryDecode`; the token is never written without the sockets of a unit |
+| Host admission validation and staging (`NetworkSpawnManager`: the `admission.TryProjectLoadout(_lootCatalog, ...)` sites for token validation and spawn, and the staging call that feeds `PlayerLootReceiver` and the equipment controller) | **Built (T6a-4).** The one catalog-aware step: binds each socket list to its template kind and maximum, then hands the records to the receiver and the eight equipment slots | See Admission rules |
+| Prepared equipment, eight slots (`PlayerWeaponEquipmentNetworkController`: four hand modifier fields plus catalog indices for the other four) | **Built (T6a-2); initialization from admission built (T6a-4).** Eight `[Networked]` `EquipmentUnitNetworkData` records, one per `EquipmentSlot`; `GetSlotModifiers` and `SetSlotModifiers` cover all eight; `CopyStateFrom` restores them and `Spawned()` never rebuilds them | A slot whose record fails decode for its template |
+| Raid Inventory (`PlayerLootReceiver.LootModifiers`, 30 words) and its rules (`LootInventoryRules`) | **Built (T6a-2).** `NetworkArray` of 30 `EquipmentUnitNetworkData` records, in lockstep with `LootInventorySlot` through `LootInventoryRules`; every equipment unit of every kind takes its own slot with quantity 1 and a record (zero when plain); `TryReceiveEquipmentUnit` is the entry for a record | A record on a non-equipment item or that does not decode for its template kind; an equipment unit asked to stack, split or merge; quantity above 1 for equipment |
+| Containers, enemy drops and corpses (`NetworkLootContainer.EquipmentUnits`, formerly `WeaponUnits` with 34 units) | **Built (T6a-3).** `EquipmentUnits` array of 38 (30 backpack slots plus 8 equipment slots), unit = catalog index and origin word plus a record, for every equipment piece of every kind. The aggregate dictionary keeps only a derived per-template count (see "No equipment stacking in the Raid") | No free unit record; the container entry limit of 6 (every equipment unit is one entry, plain or not); a record that does not decode for its template; an equipment amount other than 1 |
+| Ground pickup and breakable drops (`NetworkLootPickup.Modifiers`, `BreakableObject`) | **Built (T6a-3).** `Modifiers` is a record; an equipment pickup always has amount 1 and the zero record when plain; `AreModifiersValidFor` accepts a record only when it decodes for its equipment template's kind; `BreakableObject` spawns N pickups for N pieces | Amount above 1 for an equipment template; a record on a non-equipment template; a record that does not decode for its template |
+| Loot transfer between any two places (`RaidLootOriginTransfer.Record`, `LootTransferRequest.SourceUnitRecord`, `LootTransferRequestIdentity`, the `sourceUnitWord0` and `sourceUnitWord1` RPC arguments) | **Built (T6a-3).** The transfer carries the record; the guard compares the full record (two words), so a replaced unit never substitutes another. The RPC argument is two ints and the identity hash combines both | The observed record differs from the unit at the source (`ContainerUnavailable`) |
+| Equip, unequip, container equip (`RaidLootOriginTransfer` through `SetSlotModifiers`) | **Built (T6a-2) inside the player; container equip built (T6a-3).** The record moves between backpack and equipment slot beside an origin-only transfer, for armor and shields too. A container hands over the record on the transfer and `PlayerWeaponEquipmentNetworkController` reads it (`TryReadCarriedUnit`), so equipping from a container keeps a weapon with three or four sockets and a socketed or leveled shield or armor piece whole | A record that does not decode for its template (`ItemNotOwned`) |
+| Corpse capture (`PlayerExpeditionLootSnapshot.EquipmentUnits`, `ExpeditionEquipmentUnit`, `PlayerCorpseGenerationController`) | **Snapshot built (T6a-2), container built (T6a-3).** `PlayerExpeditionLootSnapshot.EquipmentUnits` (`ExpeditionEquipmentUnit`) lists every equipment unit, plain ones included: backpack slots first, then the eight equipment slots. The corpse container loads all of them with their records (`TryLoadExactContent` over the units); `ModifiedWeaponUnits` remains only as the one-word weapon projection of the admission matcher | A snapshot the container cannot represent (more than 38 units, an index or origin that does not fit a unit) fails the corpse through `FailAndCompensate` before anything is loaded or cleared |
+| Extraction commit, State Authority publish and Input Authority commit (`ExtractionPayloadBuilder`, `PlayerExtractionLootSaver`) | **Built (T6a-5).** Two RPCs paired on the result sequence: a unit stage (every equipment unit and the eight slot records, two words each) and a commit (non-equipment aggregates, slot indices, count and digest); see `ExtractionArchitecture.md`, "T6a-5 as built" | Any unit that cannot be decoded, a count mismatch, or a stage and commit that disagree |
+| Dungeon variants and drops (`WeaponInstanceGenerator`) | Unchanged for weapons: the same seeds yield the same logical variant (0-2 sockets). Non-weapon pieces are generated as plain units (zero record), one unit per piece; probabilities of pre-unlocked sockets are a Loot Tables parameter | None new |
+| Presentation (`DragPayload`, `RaidInventoryPresenter`, `RaidInventorySlotData`, `RaidLootPanelPresenter`, `RaidLootTakeAllState`) | **Backpack cells built (T6a-2):** `RaidLootPanelPresenter` and `RaidInventorySlotData.CreateInventorySlot` read the record, and a backpack drag keeps it because it is addressed by slot and revision. **Container cells built (T6a-3):** every equipment unit is its own cell with its record (`SourceUnitRecord`), `DragPayload` and `RaidLootTakeAllState` carry it, and Take All is one transfer per unit. Showing Raid sockets in tooltips and the socketing action are T6b | None new |
+
+#### Admission rules
+
+- The backend already validates schema 5 pieces (section 4.8) and the reservation is built from validated documents; the Raid
+  never receives a shape the backend would reject. These rules are defense in depth against a forged or stale ticket.
+- Weapon and shield blocks are both `{ gemSocketCount, gems }`, and an unscaled weapon is indistinguishable from a shield without
+  the template. Today `RaidAdmissionSnapshotMapper.TryProject` takes an optional catalog and both production call sites omit it
+  (`AuthoritativeRaidAdmissionTicketCodec`, `RaidAdmissionVerifier`). They stay catalog-free (they only parse the
+  JSON and keep the raw socket list) and moves the kind and maximum check to the first catalog-aware step: the host loadout
+  validation (`RaidAdmissionData.TryProjectLoadout`, which calls `RaidLoadoutRules.TryValidate`, at the `NetworkSpawnManager`
+  sites; then `PlayerLootReceiver.TrySetLoadout` and `PlayerWeaponEquipmentNetworkController.TryInitializePreparedEquipment`).
+  `EquipmentInstance.TryValidateRaidTransport` stops rejecting by count and keeps only the representability checks.
+- Admission checks, in this order: known template; equipment template for any socket block; shape matches the kind (armor shape
+  `{ upgradeLevel, gemSocketCount?, gems? }` with `upgradeLevel` 0..3 carried into the record, shield `{ gemSocketCount, gems }`
+  with no `upgradeLevel`, weapon shape);
+  canonical form of section 4.8 (a Helmet, Armor, Gloves or Boots piece with no sockets omits both fields and an explicit count 0
+  is invalid there; a weapon keeps `gemSocketCount: 0` as today and a shield with no sockets has no block); count at most the kind
+  maximum; each gem socketable and encodable. No gem
+  compatibility check.
+- The loadout matcher (`RaidAdmissionLoadoutMatcher`) compares the full record for every unit and every slot, so a spawned
+  loadout that lost a socket fails the match instead of passing.
+- Where the player sees a rejection: unchanged from today. The ticket is decoded and the loadout validated after the reservation
+  exists, so a rejection is late and follows the existing admission failure and reservation rollback path
+  (`RaidAdmissionDiagnostics`, `RaidAdmissionAbortPolicy`). T6a adds no earlier check; because the Raid cap now equals the
+  persisted maximum, the only expected rejections are forged or corrupt data.
+- Ticket size: sockets add about 35 bytes per gem to the JSON. My estimate for the worst loadout (38 units, four to five gems on
+  the largest pieces) is about 10 KB of JSON and about 13 KB after base64, against `RaidAdmissionPayloadChunking.MaxPayloadBytes`
+  16384. **Measured (T6a-4):** the worst loadout (38 units, weapons with four sockets and scaling, chests with five sockets and a
+  level, shields and armor slots full, the longest gem id) is a ticket of 13,931 bytes and an admission token of 9,077 bytes, both
+  under 16,384 (`WorstCaseLoadout_OfThirtyEightFullySocketedUnits_FitsTheTicketAndTheTokenBounds`). A ticket over the limit is
+  rejected (`TrySplit` and the decoder already refuse it); it is never truncated.
+
+#### Gem identity and origin
+
+The Raid keeps its identity model: gems are catalog indices, not instances; extraction issues new ids and origins (section 7).
+What this means for a gem socketed in the Dungeon:
+
+- A socket holds no Raid provenance. Its gem leaves its Raid origin bucket when socketed (T6b) and travels inside the piece's
+  record; the piece's bucket covers the unit. Raid origin accounting does not read sockets today either (no gem handling in
+  `PlayerExpeditionLootSnapshot` or the extraction origin code, checked by search), so weapon gems are already outside Raid XP
+  eligibility; T6a does not change that. Decided 2026-12-02 ("No cuenta, como hoy"): a socketed gem is not Raid XP eligible,
+  and the record carries no per-socket origin bit.
+- On extraction every gem unit, loose or socketed, takes the Origin of section 7: the Origin of a reserved gem of the same
+  `lootId` that the player brought in, consumed one to one with cross-class fallback (`gemOriginResolver`: own pool first, then
+  the other pool, then `"dungeon"`), otherwise `"dungeon"`. A Town gem brought loose and socketed in the Dungeon therefore
+  returns with the Town Origin by the cross-class rule; a gem found in the Dungeon returns with `"dungeon"`. The reservation
+  pools already read `instance.modifiers.gems`, which has the same shape on every piece.
+- Known limitation, extended: two gems of the same `lootId` and different Origin may swap Origin when they return, now also
+  inside non-weapon pieces. Counts of each Origin per `lootId` are preserved.
+- Game Design Doc 25, section 3: "Todo ítem generado en Dungeon conserva Origin del mapa original; los creados originalmente en
+  Pueblo tienen Origin=Pueblo" and "Cambiar de dueño, transferir, engarzar, equipar, saquear cadáveres o mover entre contenedores
+  no modifica Origin." Section 3 also says "luego se registra su primera extracción exitosa sin modificar Origin", while section
+  16 says "La extracción convierte todos los ítems recuperados en Origin=Pueblo después del cálculo de XP." and "Una gema puede
+  ser obtenida, almacenada, transferida, engarzada y extraída sin perder InstanceID ni duplicarse." Those statements conflict with
+  each other and with the as-built model (new ids on commit, Origin by equivalence). They are flagged for Game Design and do not
+  change this contract; see "Open decision".
+
+#### Network cost
+
+A word is 4 bytes. Sockets change only on loot, equip and socketing events, which already change aggregates and slots.
+
+| Prefab | Before T6a (words) | As built (words) | Delta | Derivation |
+| --- | --- | --- | --- | --- |
+| `NetworkPlayer` | 1997 (ceiling 2048) | 2085 measured (2039 after T6a-2, +46 with T6a-3) | +88 (+352 B) | receiver array 30 slots x +1; four hand fields x +1; four new armor slot fields x 2 (T6a-2, 2039); plus the 46 words of the container component the player prefab carries for its own corpse (T6a-3, 2085) |
+| `LootContainer` | 1436 (pinned equal) | 1482 measured | +46 (+184 B) | 34 units x 2 words becomes 38 units x 3 words |
+| `NetworkEnemy` | 1538 (pinned equal) | 1584 measured | +46 (composes the same container component, confirmed) | the same 46 words |
+| `LootPickup` | 27 (ceiling 192) | 28 measured | +1 (+4 B) | modifiers one word becomes two |
+
+- Re-checked under the no-stacking rule (every equipment piece is a unit with a record): the numbers do not change. The sizing was
+  already the worst case in which every unit carries a record: 30 receiver records, 8 slot records, 38 container units (30 backpack
+  plus 8 equipment slots) and one pickup record. Making plain units records adds no capacity; it only means the arrays are
+  used more often. The cost of the rule is behavioral (entries, pickups), not network words.
+- The 2048 maximum of the player prefab was a test ceiling (`RaidLootOriginWordCountTests`), not a Fusion limit;
+  `NetworkProjectConfig.fusion` declares no state size limit. The forecast of 2039 left 9 words of headroom but did not count the
+  player's own corpse container: the measured total after T6a-3 is 2085, 37 words above that ceiling, so the T6a-3 re-pin sets the
+  player ceiling to the measured 2085 on purpose. Checked in T6a-3: the Fusion 2.1.1 documentation and the vendored runtime state no
+  per-object size limit (see "Fusion size limit" in "T6a-3 as built"), so the pin stays at 2085; array overhead and snapshot
+  compression remain *unverified*.
+- Container and enemy ceilings are equality pins; the re-pin is a deliberate result of this contract, set to the measured values
+  after implementation.
+- Alternatives measured on paper. A separate two-word socket struct next to the old weapon word: three words per record, player
+  about +80 (about 2077), over the ceiling. One word with a 6-bit gem ordinal (39 socketable gems, five sockets in 30 bits)
+  carries sockets but not the scaling, so it still needs a second word and gives the same two words with an extra catalog
+  mapping layer: no saving.
+- *Unverified*: Fusion's delta replication and snapshot compression (assumed to send only changed words), and the number of
+  containers and corpses in one Raid. The full state cost at join is about 168 B per player and 184 B per container in range.
+
+#### Backward compatibility
+
+- A weapon with at most two sockets keeps its logical variants for the same seed and its extraction result. A non-weapon piece
+  with no sockets and level 0 keeps its behavior except one deliberate, user-decided change: it no longer stacks or aggregates
+  (see "No equipment stacking in the Raid": its container entries, pickups and payload entries). The on-wire Fusion layout changes
+  (gem fields move, count grows to three bits), which is internal: no packed Raid word is persisted. Verified: the pending extraction commit stores `ItemData`
+  and `PreparedEquipmentData` (ID-free instances), not packed ints, so no versioned decode of old words is needed.
+- Tests that assert `PackedValue` or exact word counts are updated deliberately; behavior tests are not weakened.
+- Armor `upgradeLevel` (in scope of T6a, decided 2026-12-02: "Arreglarlo en T6a"). As built, the Raid does not carry it:
+  `RaidAdmission_AcceptsUpgradedArmor_WithoutCarryingTheLevel` pins that the level is validated and dropped (TASK-303 follow-up,
+  section 1), and `ExtractionPayloadBuilder` rebuilds armor as plain, a silent loss of a paid upgrade. T6a carries the level
+  (0..3) in word 1 bits 24-25 of the record, so a paid upgrade survives admission, every Raid move, extraction and Host
+  Migration. That test is changed deliberately in the implementation: it must now assert that the level reaches the prepared
+  equipment and the backpack unit; `RaidAdmission_RejectsInvalidArmorLevel` (level 7) stays. Like every equipment piece, an
+  upgraded armor piece is a unit with a record. The extraction body sends the carried level in `upgradeLevel` (an armor level with no sockets is the section 4.4
+  form `{ upgradeLevel }`, valid for owners below schema 5).
+
+#### Host Migration restore and final pins (T6a-6 as built)
+
+- *Rule.* Every networked field of the record owners is restored by `CopyStateFrom` and never re-initialized by `Spawned()`:
+  `PlayerLootReceiver.LootModifiers` (30 records), the eight slot records of `PlayerWeaponEquipmentNetworkController`,
+  `NetworkLootContainer.EquipmentUnits` (38 units) and `NetworkLootPickup.Modifiers`. The detail per owner is in
+  `HostMigrationRecoveryArchitecture.md`, "Equipment unit records and gem sockets".
+- *State-copy tests (PlayMode).* `EquipmentUnitStateCopyPlayModeTests`: the full 30-unit backpack with template, origin and record
+  across the copy and two `Spawned()` replays of the receiver, the eight slots with template, origin and record of every kind, and
+  the 38 units of a corpse container. They add to the container test with six units of every kind and the pickup test of every
+  kind in `LootContainerSocketedUnitsPlayModeTests`, to `EquipmentCopyStateFrom_PreservesTheRecordOfAllEightSlots` and to
+  `ReceiverCopyStateFrom_PreservesTheRecordOfEveryKindAcrossSpawnedReplay` in `PlayerLootReceiverWeaponModifiersPlayModeTests`.
+  Each of the new tests first asserts that its comparison fails on the object that has not been copied yet.
+- *Final pins (`RaidLootOriginWordCountTests`).* Measured words: `NetworkPlayer` 2085, `LootContainer` 1482, `NetworkEnemy` 1584,
+  `LootPickup` 28 (it also keeps a looser ceiling of 192); `EquipmentUnitNetworkData` 2 words and `ContainerWeaponUnit` 3 words. The
+  four prefab totals are equality pins; the test comments cite the source of each value.
+
+#### Dungeon socketing from the backpack (TASK-344 T6b as built)
+
+Doc 25 section 6: "El engarce se realiza desde Inventario, tanto en Pueblo como en Dungeon, sin costo adicional y de forma inmediata
+una vez validada la acción. El jugador debe estar inmóvil y fuera de combate (al menos 5 s desde daño recibido o acción ofensiva); el
+daño cancela una acción pendiente." Scope decided by the orchestrator: in the Raid a gem in a backpack slot goes into an equipment
+piece in a backpack slot; equipped pieces are out of scope (as in Town) and are a follow-up.
+
+- *Pending action.* By user decision ("La confirmación abierta") the pending action is the open preview and confirm window
+  (`RaidGemSocketSession`, drag a gem onto a compatible backpack piece). Damage received while it is open closes it and sends nothing;
+  cancelling changes nothing. On confirm one request goes to State Authority (`PlayerLootReceiver.TryRequestSocketGem`, an Input to State
+  RPC with a sequence and one request in flight), which validates on a simulation tick and installs immediately.
+- *Every accepted request is answered exactly once, even after a reconnect.* The sequence fields are plain C#. On a reconnect into
+  the same Raid the host keeps its avatar (only Input Authority is reassigned) and remembers the last sequence it processed, while the
+  client gets a fresh receiver whose counter restarts, so its first request used to be dropped silently as a replay and the client
+  stayed "pending" with the whole inventory locked. Design: the host never drops a request without an answer. The same request
+  delivered twice (equal to the queued one) is ignored because the first copy is answered; a sequence at or below the last processed one
+  is rejected as `StaleRequest` (never installed, so replay protection is kept) and answered; a request that finds another one queued is
+  answered `Unavailable`. Every answer carries the host's last processed sequence and the client resumes its counter above it, so the
+  retry after a reconnect goes through. The client also marks the request in flight before the send, because on the host that is also
+  the client the answer can arrive inside the call itself.
+- *Damage cancel on every peer.* `CharacterBase.ApplyDamage` runs on State Authority only, so the cancel travels as state: the new
+  `[Networked] PlayerCharacter.LastDamageTickPlusOne` (zero means never damaged, so `Spawned()` initializes nothing and `CopyStateFrom`
+  restores it in a Host Migration) is written in `PlayerCharacter.OnDamageApplied`, next to the consumption and lockpicking cancels. The
+  session records it when the window opens and closes when it changes. The same hook also drops a request that is queued on State
+  Authority and not yet processed (answered as `InterruptedByDamage`, never left unanswered). A request already in flight when the damage
+  lands is rejected by the host's own 5 s rule.
+- *Host validation* (`RaidGemSocketRules.TryApply`, pure; nothing changes on a rejection). Order: the player can act (alive, not Downed,
+  stunned, consuming, falling or lockpicking, no active ability, no weapon attack executing or pending, not `Extracted`, match in
+  progress); immobile (`PlayerMovementNetworkController.IsMoving` or a non-zero input move direction, read in `FixedUpdateNetwork`); out of
+  combat; the two slots still hold the previewed templates and the full target record (the stale guard of the T6a-3 transfer, no
+  inventory revision, so an unrelated pickup does not invalidate a preview); the gem is socketable; the piece kind accepts the gem
+  (`GemSocketCompatibilityRules`); the record decodes; a socket is free. The commit takes one gem out of its slot
+  (`LootInventoryRules.TryExtract`) and sets the record (decode, `TryInstall` in the lowest empty socket, re-encode with the
+  `EquipmentUnitNetworkData` encoders, weapon scaling and armor level preserved) in one `WriteSlots`. No cost.
+- *Five seconds.* `5 * Runner.TickRate` ticks since the most recent of the last damage received and the last offensive action;
+  `elapsed >= required` is out of combat (exactly 5 s is allowed). The rate is the runner's, never hard-coded. Offensive action, by user
+  decision ("Habilidades y arrojables (Recomendado)"): a weapon attack release, any accepted ability use, and any accepted thrown
+  consumable (dagger, bomb, smoke bomb). `PlayerCombatNetworkController.LastOffensiveActionTick` is the single read point: the later of
+  `LastAttackReleaseTick` and the new `[Networked] LastUtilityOffensiveTickPlusOne` (zero means none, so a fresh spawn initializes nothing
+  and `CopyStateFrom` restores it). State Authority writes the new tick through `RecordOffensiveAction()` at the two accepted-action points
+  only: `PlayerAbilityRuntimeNetworkController.TryStartExecution` right after the execution is written, and
+  `PlayerConsumableNetworkController` right after a throw's unit is paid. A rejected request writes nothing. Both read as -1 for "never"
+  (a never-written networked int reads 0, which is also treated as none).
+- *Network cost.* Two new networked ints on the player, `PlayerCharacter.LastDamageTickPlusOne` and
+  `PlayerCombatNetworkController.LastUtilityOffensiveTickPlusOne`: `NetworkPlayer.prefab` 2085 to 2087 words (+8 B), pinned in
+  `RaidLootOriginWordCountTests`. The container, enemy and pickup do not hold these components and are unchanged. The RPCs add no state
+  and no prefab edit was needed.
+- *Accepted choices.* Extraction is locked only once `Extracted` (the unit staging happens after it). A hit that is fully mitigated or
+  blocked never reaches `OnDamageApplied` and does not count as damage received. Reviving another avatar is not gated. The ability and
+  thrown-consumable scope of "acción ofensiva" is the user decision above; Game Design may still refine which abilities count.
+- *Tests.* EditMode `RaidGemSocketRulesTests` (27): moving, cannot act, the 5 s boundary for damage and for attacks, the most recent of
+  both, the never-sentinels, lowest empty socket, stack consumption, weapon scaling kept, incompatible, elemental, no free socket, not
+  representable, stale and malformed requests, and that every rejection leaves the backpack unchanged. PlayMode
+  `RaidGemSocketingPlayModeTests` (13): host install, moving, recent damage, damage closing an open window with zero requests sent, cancel,
+  confirm, a reconnect with a fresh client sequence (answered, then the retry installs), damage before the next forward tick
+  (`InterruptedByDamage`, backpack unchanged), `CopyStateFrom` of the last damage tick and of the last offensive tick, and the nested
+  `OffensiveActions` fixture (real ability use and real dagger throw each reject with `InCombat`, and a control with no action
+  installs); all pass. The real multi-process path (a remote client's window closing on the replicated damage tick) is not covered by a
+  single-runner test and stays on the manual checklist of T7.
+
+#### Not verified
+
+Left open by T6a, to be checked by hand (the checklist is in the T7 row of `odd/tasks/task-344-gem-sockets.md`) or measured:
+
+- The real multi-process Host Migration (a Host plus two Clients, a migration in the middle of a Raid). No single-peer runner is
+  `IsResume`, so `HostMigrationRestoreUtility.IsRestoreSpawn` is never true in the tests: the `Spawned()` of the equipment
+  controller, the container and the pickup skip their fresh-spawn initialization only behind that guard, and the tests replay
+  only the receiver's `Spawned()`, which has no such guard. The state-copy tests do not claim the migration.
+- The transfer RPC and the extraction RPCs (unit stage and commit) over the wire between two peers: the argument shapes, the
+  pairing on `resultSequence` and the Fusion 512-byte RPC limit are asserted by size bounds and by single-runner tests only.
+- Delta replication cost: the assumption that only changed words are sent (collection elements generate traffic only when they
+  change) and the snapshot cost at join, about 168 B per player and 184 B per container in range, are not measured on a real
+  session. The 2085-word player is a test pin, not a Fusion limit.
+- The mutation checks owed for T6a-5 (the extraction builder) and T6a-5b (Results presentation): the Editor was blocked by a modal
+  dialog during them, so those units have their GREEN evidence but not their mutation evidence.
+
+#### Decisions and open decisions
+
+Decided on 2026-12-02 (user): armor `upgradeLevel` carried in the record (above); socketed gems are not Raid XP eligible and have
+no per-socket origin bit (Gem identity and origin); a socketed non-weapon piece takes its own world-container entry ("Sí, un
+espacio cada una"), and by the later correction "ningun tipo de equipamiento tiene que apilarse" no equipment of any kind stacks
+or aggregates in the Raid, plain pieces included (No equipment stacking in the Raid). Decided by the orchestrator: the extraction commit splits into a unit-staging
+RPC plus a commit RPC paired on `resultSequence` (`ExtractionArchitecture.md`), and the network cost above and the deliberate
+re-pin of the container and enemy word-count equality pins are accepted.
+
+Also decided on 2026-12-02: the Results loot grid lists equipment piece by piece ("Sí, pieza por pieza", user), and "no
+aggregates" means no stacking in storage, capacity, transport and presentation while the derived per-template counters stay as
+internal accounting for origin and XP (orchestrator technical decision).
+
+Open decision, for Game Design: resolve the Doc 25 contradictions on Origin after extraction (section 3 against section 16) and
+on `InstanceID` across the Raid ("sin perder InstanceID"), quoted above. This contract keeps the as-built model until they answer.
 
 ## 7. Extraction and reservation
 
@@ -546,6 +1167,7 @@ As built (TASK-283 T7):
   targets, and only the table needs editing before the script runs.
 - **Gem identity across the Raid:** the Raid carries catalog indices only, so Origin can swap between
   same-`lootId` gems on extraction (§7). Carrying identity through Fusion state is a follow-up.
+  TASK-344 T6a keeps this model; section 6.4 records the origin rule for socketed gems and the Game Design contradictions.
 - **Attunement sell value:** the backend keeps `RES_ATTUNEMENT_GEM` at 70 while Doc 25 §13 lists
   Venta 75; prices belong to TASK-350.
 - **Host/Client Raid check:** the 8-bit catalog index (§6.3) must be verified in a Host/Client session
@@ -564,3 +1186,7 @@ TASK-343 (branch `feat/task-343-gem-instances`): 8-bit Raid catalog index → Un
 backend catalog, v4 schema and install → v3 → v4 migration script → Unity codec (T6a) → Unity v4 Town
 protocol (T6b) → install by instance (T6c) → this document → independent
 verification → enable `INVENTORY_GEM_PROTOCOL_GATE` after running the migration.
+
+TASK-344 (branch `feat/task-344-gem-sockets`): socket rules → compatibility rules → persisted sockets on every piece and the v4 → v5
+migration (section 4.8; deploy readers, migrate, then enable `INVENTORY_SOCKETS_PROTOCOL_GATE`) → NPC unlock → Town socketing → Dungeon
+socketing.

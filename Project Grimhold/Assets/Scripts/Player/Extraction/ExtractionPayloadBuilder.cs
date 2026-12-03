@@ -3,106 +3,280 @@ using System.Collections.Generic;
 /// <summary>
 /// Builds the extraction stash items and prepared equipment from the wire arrays shared by the State
 /// Authority publish and the Input Authority local commit, so both sides derive the same unit set
-/// (ItemInstanceArchitecture sections 6.3 and 7). Equipment travels as amount-1 units: units that
-/// carry modifiers become ID-less instances, plain units stay plain.
+/// (ItemInstanceArchitecture sections 6.3 and 6.4, ExtractionArchitecture "Socketed units in the extraction commit").
+///
+/// No equipment ever stacks (TASK-344 S13): every equipment piece, plain ones included, is one staged unit with its own
+/// catalog index and two-word <see cref="EquipmentUnitNetworkData"/> record, and the eight equipment slots carry one record
+/// each. Only non-equipment travels as aggregates. The extraction is two reliable RPCs that Input Authority pairs on the
+/// result sequence (<see cref="TryPair"/>) without assuming an arrival order; nothing is built from a lone or disagreeing half.
 /// </summary>
 internal static class ExtractionPayloadBuilder
 {
     internal const int SlotCount = 8;
-    internal const int HandCount = 4;
 
-    // Order of the prepared-equipment slot indices carried by the RPC.
-    private static readonly EquipmentSlot[] SlotOrder =
+    /// <summary>Two Fusion words per equipment slot, in <see cref="SlotOrder"/> order.</summary>
+    internal const int SlotWordCount = SlotCount * 2;
+
+    internal const int WordsPerUnit = 2;
+
+    /// <summary>One backpack slot per staged unit, and the non-equipment types share the same thirty slots.</summary>
+    internal const int MaxStagedUnits = PlayerLootReceiver.PhysicalSlotCount;
+
+    /// <summary>Order of the prepared-equipment slot indices and slot records carried by the RPCs.</summary>
+    internal static readonly EquipmentSlot[] SlotOrder =
     {
         EquipmentSlot.WeaponSetAMainHand, EquipmentSlot.WeaponSetBMainHand, EquipmentSlot.Helmet,
         EquipmentSlot.Armor, EquipmentSlot.Gloves, EquipmentSlot.Boots,
         EquipmentSlot.WeaponSetAOffHand, EquipmentSlot.WeaponSetBOffHand
     };
 
-    // Slots that can carry modifiers, in the order of the hand-modifier words.
-    internal static readonly EquipmentSlot[] HandSlots =
+    /// <summary>The unit-staging half: every backpack equipment unit and the eight slot records.</summary>
+    internal readonly struct StagedHalf
     {
-        EquipmentSlot.WeaponSetAMainHand, EquipmentSlot.WeaponSetBMainHand,
-        EquipmentSlot.WeaponSetAOffHand, EquipmentSlot.WeaponSetBOffHand
-    };
+        internal StagedHalf(int resultSequence, int[] unitIndices, int[] unitWords, int[] slotWords)
+        {
+            ResultSequence = resultSequence;
+            UnitIndices = unitIndices;
+            UnitWords = unitWords;
+            SlotWords = slotWords;
+        }
 
+        internal int ResultSequence { get; }
+        internal int[] UnitIndices { get; }
+        internal int[] UnitWords { get; }
+        internal int[] SlotWords { get; }
+    }
+
+    /// <summary>The commit half: the non-equipment aggregates, the slot catalog indices, and the count and digest of the stage.</summary>
+    internal readonly struct CommitHalf
+    {
+        internal CommitHalf(
+            int resultSequence, int[] aggregateIndices, int[] aggregateAmounts, int[] slotIndices, int stagedUnitCount, int stagedDigest)
+        {
+            ResultSequence = resultSequence;
+            AggregateIndices = aggregateIndices;
+            AggregateAmounts = aggregateAmounts;
+            SlotIndices = slotIndices;
+            StagedUnitCount = stagedUnitCount;
+            StagedDigest = stagedDigest;
+        }
+
+        internal int ResultSequence { get; }
+        internal int[] AggregateIndices { get; }
+        internal int[] AggregateAmounts { get; }
+        internal int[] SlotIndices { get; }
+        internal int StagedUnitCount { get; }
+        internal int StagedDigest { get; }
+    }
+
+    internal enum PairOutcome
+    {
+        /// <summary>One half has not arrived. Nothing is built and nothing fails: the retry re-dispatches both halves.</summary>
+        Incomplete,
+
+        /// <summary>The halves disagree or a unit cannot be represented. Nothing is built, nothing is committed.</summary>
+        Rejected,
+
+        /// <summary>Both halves agree and every unit decodes.</summary>
+        Paired
+    }
+
+    /// <summary>
+    /// Pairs the two halves of one extraction. A missing half is <see cref="PairOutcome.Incomplete"/> (named in
+    /// <paramref name="error"/>), a disagreement is <see cref="PairOutcome.Rejected"/>, and only a complete, consistent pair builds
+    /// the items and the prepared equipment. Never builds a partial result.
+    /// </summary>
+    internal static PairOutcome TryPair(
+        StagedHalf? stage,
+        CommitHalf? commit,
+        LootDefinitionCatalog catalog,
+        out List<StashItem> items,
+        out PreparedEquipmentLoadout prepared,
+        out string error)
+    {
+        items = null;
+        prepared = default;
+        if (!stage.HasValue)
+        {
+            error = "The unit stage for this extraction has not arrived.";
+            return PairOutcome.Incomplete;
+        }
+
+        if (!commit.HasValue)
+        {
+            error = "The commit half for this extraction has not arrived.";
+            return PairOutcome.Incomplete;
+        }
+
+        StagedHalf staged = stage.Value;
+        CommitHalf committed = commit.Value;
+        if (catalog == null)
+        {
+            error = "The loot catalog is unavailable.";
+            return PairOutcome.Rejected;
+        }
+
+        if (staged.ResultSequence != committed.ResultSequence)
+        {
+            error = $"The unit stage (result sequence {staged.ResultSequence}) and the commit (result sequence {committed.ResultSequence}) disagree on the result sequence.";
+            return PairOutcome.Rejected;
+        }
+
+        if (!IsStageShapeValid(staged, out error)) return PairOutcome.Rejected;
+        if (committed.SlotIndices == null || committed.SlotIndices.Length != SlotCount ||
+            committed.AggregateIndices == null || committed.AggregateAmounts == null ||
+            committed.AggregateIndices.Length != committed.AggregateAmounts.Length)
+        {
+            error = "The commit half is malformed.";
+            return PairOutcome.Rejected;
+        }
+
+        if (committed.StagedUnitCount != staged.UnitIndices.Length)
+        {
+            error = $"The commit names {committed.StagedUnitCount} staged units but the stage holds {staged.UnitIndices.Length}: unit count mismatch.";
+            return PairOutcome.Rejected;
+        }
+
+        if (committed.AggregateIndices.Length + staged.UnitIndices.Length > MaxStagedUnits)
+        {
+            error = $"Staged units and non-equipment types share {MaxStagedUnits} backpack slots.";
+            return PairOutcome.Rejected;
+        }
+
+        if (committed.StagedDigest != ComputeDigest(
+                staged.ResultSequence, staged.UnitIndices, staged.UnitWords, committed.SlotIndices, staged.SlotWords))
+        {
+            error = "The staged units do not match the digest of the commit.";
+            return PairOutcome.Rejected;
+        }
+
+        if (!TryBuildItems(catalog, committed.AggregateIndices, committed.AggregateAmounts, staged.UnitIndices, staged.UnitWords,
+                out items) ||
+            !TryBuildPrepared(catalog, committed.SlotIndices, staged.SlotWords, out prepared))
+        {
+            items = null;
+            prepared = default;
+            error = "A staged unit or slot record does not decode for its template, or a slot record names an empty slot.";
+            return PairOutcome.Rejected;
+        }
+
+        error = null;
+        return PairOutcome.Paired;
+    }
+
+    /// <summary>Whether the arrays of one stage have the exact lengths the slot counts allow (the check Input Authority runs on arrival).</summary>
+    internal static bool IsStageShapeValid(in StagedHalf stage, out string error)
+    {
+        error = null;
+        if (stage.UnitIndices == null || stage.UnitWords == null || stage.SlotWords == null ||
+            stage.UnitIndices.Length > MaxStagedUnits ||
+            stage.UnitWords.Length != stage.UnitIndices.Length * WordsPerUnit ||
+            stage.SlotWords.Length != SlotWordCount)
+        {
+            error = $"The unit stage is malformed: at most {MaxStagedUnits} units with {WordsPerUnit} words each and {SlotWordCount} slot words.";
+            return false;
+        }
+
+        return true;
+    }
+
+    /// <summary>
+    /// A 32-bit FNV-1a hash of everything the stage carries plus the slot catalog indices of the commit, so a commit can only
+    /// pair with the stage it was built from. It is an integrity check between two RPCs, not a security boundary.
+    /// </summary>
+    internal static int ComputeDigest(int resultSequence, int[] unitIndices, int[] unitWords, int[] slotIndices, int[] slotWords)
+    {
+        unchecked
+        {
+            uint hash = 2166136261;
+            hash = Mix(hash, resultSequence);
+            hash = MixAll(hash, unitIndices);
+            hash = MixAll(hash, unitWords);
+            hash = MixAll(hash, slotIndices);
+            hash = MixAll(hash, slotWords);
+            return (int)hash;
+        }
+    }
+
+    private static uint MixAll(uint hash, int[] values)
+    {
+        // The length goes first so that moving a value across two adjacent arrays changes the digest.
+        hash = Mix(hash, values?.Length ?? -1);
+        if (values == null) return hash;
+        for (int i = 0; i < values.Length; i++) hash = Mix(hash, values[i]);
+        return hash;
+    }
+
+    private static uint Mix(uint hash, int value)
+    {
+        unchecked
+        {
+            uint bits = (uint)value;
+            for (int shift = 0; shift < 32; shift += 8) hash = (hash ^ ((bits >> shift) & 0xFF)) * 16777619;
+            return hash;
+        }
+    }
+
+    /// <param name="aggregateIndices">Non-equipment items only: a catalog index of an equipment template is rejected.</param>
+    /// <param name="unitIndices">One catalog index per staged equipment unit.</param>
+    /// <param name="unitWords">Two record words per staged unit; the all-zero record is a plain unit.</param>
     internal static bool TryBuildItems(
         LootDefinitionCatalog catalog,
-        int[] catalogIndices,
-        int[] amounts,
-        int[] modifiedIndices,
-        int[] modifiedPacked,
+        int[] aggregateIndices,
+        int[] aggregateAmounts,
+        int[] unitIndices,
+        int[] unitWords,
         out List<StashItem> items,
         string expeditionId = null,
         string origin = null)
     {
         items = new List<StashItem>();
-        modifiedIndices ??= System.Array.Empty<int>();
-        modifiedPacked ??= System.Array.Empty<int>();
-        if (catalog == null || catalogIndices == null || amounts == null ||
-            catalogIndices.Length != amounts.Length || modifiedIndices.Length != modifiedPacked.Length)
+        if (catalog == null || aggregateIndices == null || aggregateAmounts == null || unitIndices == null || unitWords == null ||
+            aggregateIndices.Length != aggregateAmounts.Length || unitWords.Length != unitIndices.Length * WordsPerUnit)
         {
+            items = null;
             return false;
         }
 
-        int consumed = 0;
-        for (int entry = 0; entry < catalogIndices.Length; entry++)
+        for (int unit = 0; unit < unitIndices.Length; unit++)
         {
-            if (!catalog.TryGetByIndex(catalogIndices[entry], out LootDefinition definition) ||
-                definition == null || amounts[entry] <= 0)
+            if (!catalog.TryGetByIndex(unitIndices[unit], out LootDefinition definition) || !EquipmentInstance.IsEquipment(definition) ||
+                !TryResolveUnit(catalog, definition, EquipmentUnitNetworkData.FromWords(unitWords[unit * 2], unitWords[unit * 2 + 1]),
+                    out EquipmentInstance instance))
             {
+                items = null;
                 return false;
             }
 
-            if (!EquipmentInstance.IsEquipment(definition))
-            {
-                if (HasModified(modifiedIndices, catalogIndices[entry]))
-                {
-                    return false;
-                }
-
-                items.Add(new StashItem(definition.LootId, amounts[entry], -1, null, expeditionId, origin));
-                continue;
-            }
-
-            int modifiedCount = 0;
-            for (int unit = 0; unit < modifiedIndices.Length; unit++)
-            {
-                if (modifiedIndices[unit] != catalogIndices[entry])
-                {
-                    continue;
-                }
-
-                if (++modifiedCount > amounts[entry] ||
-                    !TryResolve(catalog, definition, modifiedPacked[unit], out WeaponInstanceModifiers modifiers))
-                {
-                    return false;
-                }
-
-                items.Add(new StashItem(definition.LootId, 1, -1, new EquipmentInstance(null, modifiers), expeditionId, origin));
-            }
-
-            consumed += modifiedCount;
-            for (int plain = amounts[entry] - modifiedCount; plain > 0; plain--)
-            {
-                items.Add(new StashItem(definition.LootId, 1, -1, null, expeditionId, origin));
-            }
+            items.Add(new StashItem(definition.LootId, 1, -1, instance, expeditionId, origin));
         }
 
-        return consumed == modifiedIndices.Length;
+        for (int entry = 0; entry < aggregateIndices.Length; entry++)
+        {
+            if (!catalog.TryGetByIndex(aggregateIndices[entry], out LootDefinition definition) || definition == null ||
+                aggregateAmounts[entry] <= 0 || EquipmentInstance.IsEquipment(definition))
+            {
+                items = null;
+                return false;
+            }
+
+            items.Add(new StashItem(definition.LootId, aggregateAmounts[entry], -1, null, expeditionId, origin));
+        }
+
+        return true;
     }
 
     /// <param name="slotIndices">Catalog index or -1 per slot, in <see cref="SlotOrder"/> order.</param>
-    /// <param name="handPacked">Packed modifiers of the four hand slots, in <see cref="HandSlots"/> order.</param>
+    /// <param name="slotWords">Two record words per slot, in <see cref="SlotOrder"/> order; non-zero only for an occupied slot.</param>
     internal static bool TryBuildPrepared(
         LootDefinitionCatalog catalog,
         int[] slotIndices,
-        int[] handPacked,
+        int[] slotWords,
         out PreparedEquipmentLoadout prepared)
     {
         prepared = default;
         if (catalog == null || slotIndices == null || slotIndices.Length != SlotCount ||
-            handPacked == null || handPacked.Length != HandCount)
+            slotWords == null || slotWords.Length != SlotWordCount)
         {
             return false;
         }
@@ -111,11 +285,10 @@ internal static class ExtractionPayloadBuilder
         var instances = new EquipmentInstance[SlotCount];
         for (int slot = 0; slot < SlotCount; slot++)
         {
-            int handIndex = System.Array.IndexOf(HandSlots, SlotOrder[slot]);
-            int packed = handIndex >= 0 ? handPacked[handIndex] : 0;
+            var record = EquipmentUnitNetworkData.FromWords(slotWords[slot * 2], slotWords[slot * 2 + 1]);
             if (slotIndices[slot] < 0)
             {
-                if (packed != 0)
+                if (!record.IsEmpty)
                 {
                     return false;
                 }
@@ -123,53 +296,105 @@ internal static class ExtractionPayloadBuilder
                 continue;
             }
 
-            if (!catalog.TryGetByIndex(slotIndices[slot], out LootDefinition definition) || definition == null)
+            if (!catalog.TryGetByIndex(slotIndices[slot], out LootDefinition definition) || !EquipmentInstance.IsEquipment(definition) ||
+                !TryResolveUnit(catalog, definition, record, out EquipmentInstance instance))
             {
                 return false;
             }
 
             ids[slot] = definition.LootId;
-            if (packed == 0)
-            {
-                continue;
-            }
-
-            if (!TryResolve(catalog, definition, packed, out WeaponInstanceModifiers modifiers))
-            {
-                return false;
-            }
-
-            instances[slot] = new EquipmentInstance(null, modifiers);
+            instances[slot] = instance;
         }
 
+        // Prepared slots are listed in SlotOrder; the loadout constructor takes them in its own order, as before.
         prepared = new PreparedEquipmentLoadout(
             ids[0], ids[1], ids[2], ids[3], ids[4], ids[5], ids[6], ids[7],
             instances[0], instances[1], instances[2], instances[3], instances[4], instances[5], instances[6], instances[7]);
         return true;
     }
 
-    private static bool HasModified(int[] modifiedIndices, int catalogIndex)
+    /// <summary>
+    /// The unit a record describes, by kind (weapon scaling and sockets, shield sockets, armor level and sockets). A zero record
+    /// is a plain unit and resolves to a null instance, exactly as a plain item was extracted before. Never clamps: a record that
+    /// does not decode for its template fails.
+    /// </summary>
+    private static bool TryResolveUnit(
+        LootDefinitionCatalog catalog,
+        LootDefinition definition,
+        in EquipmentUnitNetworkData record,
+        out EquipmentInstance instance)
     {
-        for (int index = 0; index < modifiedIndices.Length; index++)
+        instance = null;
+        if (record.IsEmpty) return true;
+        if (definition.Category == LootCategory.Weapon)
         {
-            if (modifiedIndices[index] == catalogIndex)
+            if (definition.WeaponDefinition == null ||
+                !record.TryResolveWeapon(definition.WeaponDefinition.NaturalScalingAttribute, catalog,
+                    out WeaponInstanceModifiers modifiers, out _))
             {
-                return true;
+                return false;
+            }
+
+            instance = new EquipmentInstance(null, modifiers);
+            return true;
+        }
+
+        if (!GemSocketRules.TryGetPieceKind(definition.Category, out GemSocketPieceKind kind) ||
+            !record.TryResolve(kind, catalog, out GemSocketSet sockets, out int armorLevel, out _))
+        {
+            return false;
+        }
+
+        try
+        {
+            instance = new EquipmentInstance(null, null, armorLevel, sockets);
+            return true;
+        }
+        catch (System.ArgumentException)
+        {
+            // A record the decode accepted but the instance refuses (for example a level on a shield): rejected, never repaired.
+            return false;
+        }
+    }
+
+    /// <summary>
+    /// Owner below inventory schema 5. The two new forms, any gem socket on a non-weapon piece and a weapon with more than
+    /// <see cref="WeaponInstanceModifiers.MaxGemSocketCount"/> sockets, need an owner on schema 5 (ItemInstanceArchitecture 4.8).
+    /// The old forms (a plain piece, a leveled piece without sockets as <c>{ upgradeLevel }</c>, a weapon with up to two sockets)
+    /// are valid on schema 3 and 4. Input Authority applies this before its local commit, so an owner that cannot hold the piece
+    /// is rejected explicitly instead of writing a save its own schema cannot read back.
+    /// </summary>
+    internal static bool TryRequireOwnerSchema(
+        IReadOnlyList<StashItem> items, in PreparedEquipmentLoadout prepared, int inventorySchemaVersion, out string error)
+    {
+        error = null;
+        if (inventorySchemaVersion >= ApplicationStashServiceBootstrapper.GemSocketsSchemaVersion) return true;
+        if (items != null)
+        {
+            for (int index = 0; index < items.Count; index++)
+            {
+                if (NeedsSocketSchema(items[index].Instance, items[index].LootId, out error)) return false;
             }
         }
 
-        return false;
+        foreach (EquipmentSlot slot in SlotOrder)
+        {
+            if (NeedsSocketSchema(prepared.GetInstance(slot), prepared.Get(slot), out error)) return false;
+        }
+
+        return true;
     }
 
-    private static bool TryResolve(
-        LootDefinitionCatalog catalog,
-        LootDefinition definition,
-        int packed,
-        out WeaponInstanceModifiers modifiers)
+    private static bool NeedsSocketSchema(EquipmentInstance instance, LootId lootId, out string error)
     {
-        modifiers = default;
-        return packed != 0 && definition.Category == LootCategory.Weapon && definition.WeaponDefinition != null &&
-            WeaponInstanceModifiersNetworkData.FromPacked(packed).TryResolve(
-                catalog, definition.WeaponDefinition.NaturalScalingAttribute, out modifiers, out _);
+        error = null;
+        if (instance == null) return false;
+        bool socketedNonWeapon = instance.GemSockets.Count > 0;
+        bool extendedWeapon = instance.Modifiers.HasValue &&
+            instance.Modifiers.Value.GemSocketCount > WeaponInstanceModifiers.MaxGemSocketCount;
+        if (!socketedNonWeapon && !extendedWeapon) return false;
+        error = $"The extracted '{lootId.Value}' carries {instance.GemSocketCount} gem sockets, which need inventory schema " +
+            $"{ApplicationStashServiceBootstrapper.GemSocketsSchemaVersion}; this profile is on an older schema.";
+        return true;
     }
 }

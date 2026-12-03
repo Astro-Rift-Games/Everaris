@@ -96,7 +96,12 @@ public sealed class RaidInventoryPresenter : MonoBehaviour
     // Deterministic test seam; production reads the cached avatar, never Fusion state writes.
     private Func<bool> _readDowned;
     private bool _downedReadOnly;
-    private bool MutationsBlocked => _gameplayMutationsBlocked || _downedReadOnly || _gemSession?.LocksMutations == true;
+    private bool MutationsBlocked => _gameplayMutationsBlocked || _downedReadOnly || _gemSession?.LocksMutations == true ||
+        _raidGemSession?.LocksMutations == true;
+    // TASK-344 T6b: Raid socketing from the backpack (the open preview is the pending action).
+    private RaidGemSocketSession _raidGemSession;
+    private GemInstallConfirmationView _raidGemView;
+    private DragPayload _raidGemDrag;
     private TownGemInstallSession _gemSession;
     private TownGemInstallUIBinding _gemBinding;
     private readonly TownLootGemInstallContextActionProvider _gemActionProvider = new();
@@ -218,6 +223,7 @@ public sealed class RaidInventoryPresenter : MonoBehaviour
 
         _isRaidBinding = true;
         _view.SetEquipmentPanelVisible(true);
+        BindRaidGemSocketing(lootReceiver);
         _isBound = true;
         if (isActiveAndEnabled)
         {
@@ -297,6 +303,7 @@ public sealed class RaidInventoryPresenter : MonoBehaviour
 
     public void Unbind()
     {
+        UnbindRaidGemSocketing();
         _gemBinding?.Dispose(); _gemBinding = null;
         foreach (var unbind in _townCellUnbind) unbind();
         _townCellUnbind.Clear();
@@ -350,6 +357,7 @@ public sealed class RaidInventoryPresenter : MonoBehaviour
     public void Close()
     {
         _gemSession?.Cancel();
+        _raidGemSession?.Cancel();
         CancelActiveDrag();
         _downedReadOnly = false;
         _view?.SetDownedReadOnly(false);
@@ -398,6 +406,12 @@ public sealed class RaidInventoryPresenter : MonoBehaviour
 
         if (_gemSession?.LocksMutations == true && !_gemSession.IsPending &&
             UnityEngine.InputSystem.Keyboard.current?.escapeKey.wasPressedThisFrame == true) _gemSession.Cancel();
+        if (_raidGemSession != null)
+        {
+            _raidGemSession.Observe();
+            if (_raidGemSession.IsConfirming &&
+                UnityEngine.InputSystem.Keyboard.current?.escapeKey.wasPressedThisFrame == true) _raidGemSession.Cancel();
+        }
         InvalidateStaleInventoryInteractions();
         ObserveDowned();
         UpdateSortInteractable();
@@ -797,7 +811,7 @@ public sealed class RaidInventoryPresenter : MonoBehaviour
         _view.SetScreenVisible(true);
     }
 
-    /// <summary>Withdraws exactly the selected container weapon unit.</summary>
+    /// <summary>Withdraws exactly the selected container equipment unit.</summary>
     private void OnContainerUnitSelected(RaidInventorySlotData data, LootTransferQuantityMode quantityMode)
     {
         if (!data.HasSourceUnitAddress || MutationsBlocked || _mode != ScreenMode.ContainerLoot || _container == null ||
@@ -811,7 +825,7 @@ public sealed class RaidInventoryPresenter : MonoBehaviour
         _view.HideTransferFeedback();
         if (!TryRequestTransferWithFeedback(_container.Id, _lootReceiver.Id, data.LootId,
                 LootTransferQuantityMode.SingleUnit, sourceUnitIndex: data.SourceUnitIndex,
-                sourceUnitModifiers: data.SourceUnitModifiers))
+                sourceUnitRecord: data.SourceUnitRecord))
         {
             _containerSelection.Reconcile(_containerPanelPresenter.OccupiedEntries);
             _view.ShowTransferFeedback("No se pudo solicitar la transferencia");
@@ -952,7 +966,7 @@ public sealed class RaidInventoryPresenter : MonoBehaviour
             if (_container != null && _transferController != null)
                 TryRequestTransferWithFeedback(_container.Id, _lootReceiver.Id, payload.LootId,
                     payload.HasSourceUnitAddress ? LootTransferQuantityMode.SingleUnit : LootTransferQuantityMode.FullStack,
-                    sourceUnitIndex: payload.SourceUnitIndex, sourceUnitModifiers: payload.SourceUnitModifiers);
+                    sourceUnitIndex: payload.SourceUnitIndex, sourceUnitRecord: payload.SourceUnitRecord);
         }
         else if (payload.Source == DragSlotLocation.Inventory && targetLocation == DragSlotLocation.Equipment)
         {
@@ -1573,7 +1587,7 @@ public sealed class RaidInventoryPresenter : MonoBehaviour
     private bool TryRequestTransferWithFeedback(
         EntityId sourceId, EntityId destinationId, LootId lootId, LootTransferQuantityMode mode,
         int sourceInventorySlotIndex = -1, int expectedInventoryRevision = -1,
-        int sourceUnitIndex = -1, WeaponInstanceModifiersNetworkData sourceUnitModifiers = default)
+        int sourceUnitIndex = -1, EquipmentUnitNetworkData sourceUnitRecord = default)
     {
         // Capture the displayed destination before either snapshots or confirmation can arrive.
         LootTransferFeedbackState feedback = destinationId == _container.Id
@@ -1583,7 +1597,7 @@ public sealed class RaidInventoryPresenter : MonoBehaviour
         bool addressed = sourceInventorySlotIndex != -1 || expectedInventoryRevision != -1;
         bool accepted = sourceUnitIndex != -1
             ? _transferController.TryRequestUnitTransfer(sourceId, destinationId, lootId,
-                sourceUnitIndex, sourceUnitModifiers)
+                sourceUnitIndex, sourceUnitRecord)
             : addressed
                 ? _transferController.TryRequestTransfer(sourceId, destinationId, lootId, mode,
                     sourceInventorySlotIndex, expectedInventoryRevision)
@@ -1722,7 +1736,7 @@ public sealed class RaidInventoryPresenter : MonoBehaviour
                     lootId,
                     unit ? LootTransferQuantityMode.SingleUnit : LootTransferQuantityMode.FullStack,
                     sourceUnitIndex: _takeAllState.CurrentUnitIndex,
-                    sourceUnitModifiers: _takeAllState.CurrentUnitModifiers))
+                    sourceUnitRecord: _takeAllState.CurrentUnitRecord))
             {
                 if (!_takeAllState.TryMarkRequestSent(lootId))
                 {
@@ -1952,6 +1966,70 @@ public sealed class RaidInventoryPresenter : MonoBehaviour
         var result = await _townSortCoordinator.MoveAsync(InventoryList.Loadout, source, InventoryList.Loadout, target, id);
         if (this != null && !result.IsSuccess) _view.ShowTransferFeedback("No se pudo mover el objeto");
     }
+    private void BindRaidGemSocketing(PlayerLootReceiver receiver)
+    {
+        if (_raidGemSession != null || receiver == null || _lootCatalog == null) return;
+        _raidGemSession = new RaidGemSocketSession(receiver, _lootCatalog);
+        _raidGemSession.Changed += OnRaidGemChanged;
+        _raidGemView = _view != null ? _view.GemInstallView : null;
+        if (_raidGemView != null)
+        {
+            _raidGemView.ConfirmRequested += OnRaidGemConfirm;
+            _raidGemView.CancelRequested += OnRaidGemCancel;
+        }
+        var panel = _view.PlayerPanel;
+        for (int i = 0; i < panel.AuthoredSlotCount; i++)
+        {
+            var cell = panel.GetAuthoredSlot(i);
+            if (cell == null) continue;
+            // The panel-level drop handler ends the drag first, so the cell keeps its own copy of the payload.
+            Action<DragPayload> drag = payload => _raidGemDrag = payload.IsValid && !MutationsBlocked ? payload : default;
+            Action<DragSlotLocation, EquipmentSlot> drop = (_, __) => OnRaidCellDrop(cell.SourceInventorySlotIndex);
+            cell.DragStarted += drag;
+            cell.DropReceived += drop;
+            _townCellUnbind.Add(() => { if (cell != null) { cell.DragStarted -= drag; cell.DropReceived -= drop; } });
+        }
+    }
+
+    private void UnbindRaidGemSocketing()
+    {
+        if (_raidGemView != null)
+        {
+            _raidGemView.ConfirmRequested -= OnRaidGemConfirm;
+            _raidGemView.CancelRequested -= OnRaidGemCancel;
+            _raidGemView.PresentRaid(null);
+        }
+        _raidGemView = null;
+        _raidGemDrag = default;
+        if (_raidGemSession == null) return;
+        _raidGemSession.Changed -= OnRaidGemChanged;
+        _raidGemSession.Dispose();
+        _raidGemSession = null;
+    }
+
+    private void OnRaidCellDrop(int targetSlot)
+    {
+        DragPayload payload = _raidGemDrag;
+        _raidGemDrag = default;
+        if (_raidGemSession == null || !_isRaidBinding || targetSlot < 0 || !payload.IsValid ||
+            payload.Source != DragSlotLocation.Inventory || !payload.HasInventorySlotAddress) return;
+        _raidGemSession.Drop(payload.SourceInventorySlotIndex, payload.LootId, targetSlot);
+    }
+
+    private void OnRaidGemConfirm() => _raidGemSession?.Confirm();
+    private void OnRaidGemCancel() => _raidGemSession?.Cancel();
+
+    private void OnRaidGemChanged()
+    {
+        CancelActiveDrag(); HideContextMenu();
+        RefreshPlayerPanel(); RefreshEquipmentSlots(); RefreshQuickSlots();
+        if (_raidGemSession == null) return;
+        if (_raidGemSession.IsPending) _view.ShowPersistentTransferFeedback(_raidGemSession.Message);
+        else if (!string.IsNullOrEmpty(_raidGemSession.Message)) _view.ShowTransferFeedback(_raidGemSession.Message);
+        else _view.HideTransferFeedback();
+        _raidGemView?.PresentRaid(_raidGemSession);
+    }
+
     private void OnTownGemChanged()
     {
         CancelActiveDrag(); HideContextMenu();

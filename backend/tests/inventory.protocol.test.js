@@ -85,7 +85,7 @@ test('inventory protocol B1', async t => {
   });
 
   for (const [method, path] of gatedRoutes) {
-    for (const header of [undefined, '1', '5']) {
+    for (const header of [undefined, '1', '6']) {
       await t.test(`gate on rejects ${method.toUpperCase()} ${path} header ${header}`, async () => {
         process.env.INVENTORY_PROTOCOL_GATE = 'true';
         const before = JSON.stringify(character);
@@ -112,6 +112,14 @@ test('inventory protocol B1', async t => {
       assert.deepEqual(res.body, { error: 'INVENTORY_MIGRATION_REQUIRED', message: 'Inventory migration is required.' });
       assert.equal(JSON.stringify(character), before);
     });
+    await t.test(`gate on accepts a v5-capable client (header 5) at ${method.toUpperCase()} ${path}`, async () => {
+      process.env.INVENTORY_PROTOCOL_GATE = 'true';
+      const before = JSON.stringify(character);
+      const res = await auth(method, path, '5').send({});
+      assert.equal(res.status, 409);
+      assert.deepEqual(res.body, { error: 'INVENTORY_MIGRATION_REQUIRED', message: 'Inventory migration is required.' });
+      assert.equal(JSON.stringify(character), before);
+    });
     await t.test(`gate on rejects v1 at ${method.toUpperCase()} ${path}`, async () => {
       process.env.INVENTORY_PROTOCOL_GATE = 'true';
       const before = JSON.stringify(character);
@@ -122,6 +130,43 @@ test('inventory protocol B1', async t => {
       assert.equal(writes + saves + claims, 0);
     });
   }
+
+  const SOCKET_GATES = ['INVENTORY_INSTANCE_PROTOCOL_GATE', 'INVENTORY_GEM_PROTOCOL_GATE', 'INVENTORY_SOCKETS_PROTOCOL_GATE'];
+  await t.test('sockets gate requires protocol 5 and a v5 document; the gem gate admits 4 and 5', async () => {
+    const previous = SOCKET_GATES.map(key => process.env[key]);
+    try {
+      process.env.INVENTORY_GEM_PROTOCOL_GATE = 'true'; process.env.INVENTORY_SOCKETS_PROTOCOL_GATE = 'true';
+      character.inventory.inventorySchemaVersion = 5;
+      for (const header of [undefined, '1', '2', '3', '4', '6']) {
+        const before = JSON.stringify(character);
+        const res = await auth('get', '/me/inventory', header);
+        assert.equal(res.status, 426, `header ${header}`);
+        assert.deepEqual(res.body, { error: 'CLIENT_UPGRADE_REQUIRED', message: 'Inventory protocol 5 is required.' });
+        assert.equal(JSON.stringify(character), before); assert.equal(writes + saves + claims, 0);
+      }
+      assert.equal((await auth('get', '/me/inventory', '5')).status, 200);
+      character.inventory.inventorySchemaVersion = 4;
+      const stale = await auth('get', '/me/inventory', '5');
+      assert.equal(stale.status, 409);
+      assert.deepEqual(stale.body, { error: 'INVENTORY_MIGRATION_REQUIRED', message: 'Inventory migration is required.' });
+      // Without the sockets flag the gem gate keeps its contract and now also admits a protocol-5 client and v5 documents.
+      delete process.env.INVENTORY_SOCKETS_PROTOCOL_GATE;
+      for (const version of [4, 5]) {
+        character.inventory.inventorySchemaVersion = version;
+        for (const header of ['4', '5']) assert.equal((await auth('get', '/me/inventory', header)).status, 200, `v${version} header ${header}`);
+      }
+      for (const header of [undefined, '3']) {
+        const res = await auth('get', '/me/inventory', header);
+        assert.equal(res.status, 426); assert.equal(res.body.message, 'Inventory protocol 4 is required.');
+      }
+      // The sockets flag alone does nothing: v5 implies v4.
+      delete process.env.INVENTORY_GEM_PROTOCOL_GATE; process.env.INVENTORY_SOCKETS_PROTOCOL_GATE = 'true';
+      character.inventory.inventorySchemaVersion = 1;
+      assert.equal((await auth('get', '/me/inventory', undefined)).status, 200);
+    } finally {
+      SOCKET_GATES.forEach((key, index) => { if (previous[index] === undefined) delete process.env[key]; else process.env[key] = previous[index]; });
+    }
+  });
 
   for (const version of [undefined, 1, 2]) {
     await t.test(`read version ${version} never repairs aliases, duplicates, order or revision`, async () => {

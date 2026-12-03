@@ -167,9 +167,9 @@ public sealed class GemInstanceBackendTests
     }
 
     [Test]
-    public void SchemaAboveFour_IsRejected()
+    public void SchemaAboveFive_IsRejected()
     {
-        Assert.That(Hydrate(Document(Gem(0, Fortitude, GemA), 5), out _), Is.False);
+        Assert.That(Hydrate(Document(Gem(0, Fortitude, GemA), 6), out _), Is.False);
     }
 
     [Test]

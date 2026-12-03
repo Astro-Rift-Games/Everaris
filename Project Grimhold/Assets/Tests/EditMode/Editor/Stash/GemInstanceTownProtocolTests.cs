@@ -77,11 +77,11 @@ public sealed class GemInstanceTownProtocolTests
     // ---- protocol header -------------------------------------------------------------------------------------------
 
     [Test]
-    public void EveryRequestFactory_SendsInventoryProtocolFour()
+    public void EveryRequestFactory_SendsInventoryProtocolFive()
     {
-        Assert.That(InventoryProtocol.Version, Is.EqualTo("4"));
+        Assert.That(InventoryProtocol.Version, Is.EqualTo("5"));
         using var get = InventoryProtocol.Get("http://localhost/inventory");
-        Assert.That(get.GetRequestHeader(InventoryProtocol.Header), Is.EqualTo("4"));
+        Assert.That(get.GetRequestHeader(InventoryProtocol.Header), Is.EqualTo("5"));
     }
 
     // ---- store: authoritative snapshots keep schema 4 ---------------------------------------------------------------

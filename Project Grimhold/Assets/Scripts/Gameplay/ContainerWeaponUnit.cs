@@ -2,8 +2,11 @@ using System;
 using Fusion;
 
 /// <summary>
-/// One weapon unit held by a <see cref="NetworkLootContainer"/>: its template, Raid origin and packed
-/// instance modifiers (ItemInstanceArchitecture section 6.3). A zero key is an empty unit address.
+/// One equipment unit held by a <see cref="NetworkLootContainer"/>: its template, Raid origin and two-word
+/// <see cref="EquipmentUnitNetworkData"/> record (ItemInstanceArchitecture section 6.4). Every equipment piece of every kind,
+/// plain ones included, is its own unit with its own record (TASK-344 S13); the zero record is a plain unit. A zero key is an
+/// empty unit address. The type keeps its original name, which two older fixtures still reference; it no longer means
+/// "weapon only".
 /// </summary>
 public struct ContainerWeaponUnit : INetworkStruct, IEquatable<ContainerWeaponUnit>
 {
@@ -11,11 +14,20 @@ public struct ContainerWeaponUnit : INetworkStruct, IEquatable<ContainerWeaponUn
     private const int OriginMask = (1 << OriginBits) - 1;
 
     private int _catalogIndexPlusOneAndOrigin;
-    private WeaponInstanceModifiersNetworkData _modifiers;
+    private EquipmentUnitNetworkData _record;
 
     public bool IsEmpty => _catalogIndexPlusOneAndOrigin == 0;
     public int CatalogIndex => IsEmpty ? -1 : (_catalogIndexPlusOneAndOrigin >> OriginBits) - 1;
-    public WeaponInstanceModifiersNetworkData Modifiers => _modifiers;
+
+    /// <summary>The exact record of this unit: sockets, weapon scaling and armor level. Zero for a plain unit.</summary>
+    public EquipmentUnitNetworkData Record => _record;
+
+    /// <summary>
+    /// The one-word weapon view of <see cref="Record"/>, kept for callers that still read a word. A record the word cannot hold
+    /// answers <see cref="WeaponInstanceModifiersNetworkData.Unrepresentable"/>, which never decodes: read <see cref="Record"/>.
+    /// </summary>
+    [Obsolete("Read Record: the unit holds the two-word record.")]
+    public WeaponInstanceModifiersNetworkData Modifiers => WeaponInstanceModifiersNetworkData.FromRecordOrUnrepresentable(_record);
 
     public RaidLootOrigin Origin
     {
@@ -31,7 +43,7 @@ public struct ContainerWeaponUnit : INetworkStruct, IEquatable<ContainerWeaponUn
     }
 
     public static bool TryCreate(int catalogIndex, RaidLootOrigin origin,
-        WeaponInstanceModifiersNetworkData modifiers, out ContainerWeaponUnit unit)
+        EquipmentUnitNetworkData record, out ContainerWeaponUnit unit)
     {
         unit = default;
         if (catalogIndex < 0 || catalogIndex >= RaidLootOriginPackedBuffer.MaximumCatalogEntries || !origin.IsValid)
@@ -39,13 +51,13 @@ public struct ContainerWeaponUnit : INetworkStruct, IEquatable<ContainerWeaponUn
         int originSlot = origin.IsDungeon ? 0 : origin.PlayerParticipantId.Value;
         if (originSlot > OriginMask) return false;
         unit._catalogIndexPlusOneAndOrigin = ((catalogIndex + 1) << OriginBits) | originSlot;
-        unit._modifiers = modifiers;
+        unit._record = record;
         return true;
     }
 
     public bool Equals(ContainerWeaponUnit other) =>
-        _catalogIndexPlusOneAndOrigin == other._catalogIndexPlusOneAndOrigin && _modifiers.Equals(other._modifiers);
+        _catalogIndexPlusOneAndOrigin == other._catalogIndexPlusOneAndOrigin && _record.Equals(other._record);
 
     public override bool Equals(object obj) => obj is ContainerWeaponUnit other && Equals(other);
-    public override int GetHashCode() => HashCode.Combine(_catalogIndexPlusOneAndOrigin, _modifiers.PackedValue);
+    public override int GetHashCode() => HashCode.Combine(_catalogIndexPlusOneAndOrigin, _record);
 }

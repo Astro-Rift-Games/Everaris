@@ -28,7 +28,9 @@ public sealed class PlayerExpeditionLootSnapshot
         RaidLootOrigin? weaponSetAOffHandOrigin,
         RaidLootOrigin? weaponSetBOffHandOrigin,
         IReadOnlyList<RaidLootOriginEntry> combinedOrigins,
-        IReadOnlyList<ExpeditionWeaponUnit> modifiedWeaponUnits)
+        IReadOnlyList<ExpeditionEquipmentUnit> equipmentUnits,
+        IReadOnlyList<ExpeditionWeaponUnit> modifiedWeaponUnits,
+        string corpseContainerError)
     {
         Inventory = inventory;
         WeaponSetAMainHand = weaponSetAMainHand;
@@ -50,8 +52,12 @@ public sealed class PlayerExpeditionLootSnapshot
         WeaponSetAOffHandOrigin = weaponSetAOffHandOrigin;
         WeaponSetBOffHandOrigin = weaponSetBOffHandOrigin;
         CombinedOrigins = combinedOrigins;
+        EquipmentUnits = equipmentUnits;
         ModifiedWeaponUnits = modifiedWeaponUnits;
+        _corpseContainerError = corpseContainerError;
     }
+
+    private readonly string _corpseContainerError;
 
     public IReadOnlyList<LootEntry> Inventory { get; }
     public LootEntry? WeaponSetAMainHand { get; }
@@ -74,8 +80,30 @@ public sealed class PlayerExpeditionLootSnapshot
     public RaidLootOrigin? WeaponSetBOffHandOrigin { get; }
     public IReadOnlyList<RaidLootOriginEntry> CombinedOrigins { get; }
 
-    /// <summary>Weapon units that carry modifiers: Inventory slots first, then the four hands.</summary>
+    /// <summary>
+    /// Every equipment unit with its two-word record, plain ones included (TASK-344 S13): the Inventory slots in address
+    /// order first (at most 30), then the eight Equipment slots in slot order. Never an aggregate and never implied by an amount.
+    /// </summary>
+    public IReadOnlyList<ExpeditionEquipmentUnit> EquipmentUnits { get; }
+
+    /// <summary>
+    /// One-word weapon projection kept for the admission loadout matcher (T6a-4 moves it to <see cref="EquipmentUnits"/>): the
+    /// weapon units that carry modifiers, Inventory slots first, then the four hands. A record the word cannot hold is absent
+    /// here. The corpse container does not read it: it stores the records of <see cref="EquipmentUnits"/>.
+    /// </summary>
     public IReadOnlyList<ExpeditionWeaponUnit> ModifiedWeaponUnits { get; }
+
+    /// <summary>
+    /// The corpse container stores every equipment unit with its two-word record since TASK-344 T6a-3. False, with the
+    /// reason, only for a snapshot it still cannot represent (more units than container addresses, a unit whose template or
+    /// origin does not fit a container unit): corpse generation then fails explicitly before anything is loaded or cleared
+    /// instead of dropping a unit or its sockets (S8).
+    /// </summary>
+    public bool TryEnsureCorpseContainerCanCarry(out string error)
+    {
+        error = _corpseContainerError;
+        return error == null;
+    }
 
     public static bool TryCapture(
         PlayerLootReceiver lootReceiver,
@@ -157,10 +185,13 @@ public sealed class PlayerExpeditionLootSnapshot
             return catalogOrder != 0 ? catalogOrder : left.Origin.CompareTo(right.Origin);
         });
 
-        if (!TryCaptureModifiedUnits(lootReceiver, equipment, out List<ExpeditionWeaponUnit> modifiedUnits, out error))
+        if (!TryCaptureEquipmentUnits(lootReceiver, equipment, out List<ExpeditionEquipmentUnit> equipmentUnits, out error))
         {
             return false;
         }
+
+        List<ExpeditionWeaponUnit> modifiedUnits = ProjectWeaponUnits(equipmentUnits, lootReceiver.LootCatalog);
+        string corpseContainerError = CheckCorpseContainerCanCarry(equipmentUnits, lootReceiver.LootCatalog);
 
         snapshot = new PlayerExpeditionLootSnapshot(
             inventory,
@@ -183,7 +214,9 @@ public sealed class PlayerExpeditionLootSnapshot
             weaponSetAOffHandOrigin,
             weaponSetBOffHandOrigin,
             combinedOrigins.AsReadOnly(),
-            modifiedUnits.AsReadOnly());
+            equipmentUnits.AsReadOnly(),
+            modifiedUnits.AsReadOnly(),
+            corpseContainerError);
         return true;
     }
 
@@ -197,14 +230,14 @@ public sealed class PlayerExpeditionLootSnapshot
             return false;
         }
 
-        if (!TryCaptureModifiedUnits(lootReceiver, equipment, out List<ExpeditionWeaponUnit> current, out error))
+        if (!TryCaptureEquipmentUnits(lootReceiver, equipment, out List<ExpeditionEquipmentUnit> current, out error))
         {
             return false;
         }
 
-        if (!ExpeditionWeaponUnit.SequenceEquivalent(ModifiedWeaponUnits, current))
+        if (!ExpeditionEquipmentUnit.SequenceEquivalent(EquipmentUnits, current))
         {
-            error = "Weapon instance modifiers differ from the expected snapshot.";
+            error = "Equipment unit records differ from the expected snapshot.";
             return false;
         }
 
@@ -245,73 +278,122 @@ public sealed class PlayerExpeditionLootSnapshot
             WeaponSetAOffHand, WeaponSetBOffHand, out error);
     }
 
-    private static bool TryCaptureModifiedUnits(
+    private static bool TryCaptureEquipmentUnits(
         PlayerLootReceiver lootReceiver,
         PlayerWeaponEquipmentNetworkController equipment,
-        out List<ExpeditionWeaponUnit> units,
+        out List<ExpeditionEquipmentUnit> units,
         out string error)
     {
         error = null;
-        units = new List<ExpeditionWeaponUnit>();
+        units = new List<ExpeditionEquipmentUnit>(PlayerLootReceiver.PhysicalSlotCount + EquipmentSlotRules.AllSlots.Length);
         LootDefinitionCatalog catalog = lootReceiver.LootCatalog;
         for (int index = 0; index < PlayerLootReceiver.PhysicalSlotCount; index++)
         {
             if (!lootReceiver.TryGetInventorySlot(index, out LootInventorySlot slot) ||
-                !lootReceiver.TryGetInventorySlotModifiers(index, out WeaponInstanceModifiersNetworkData modifiers))
+                !lootReceiver.TryGetInventorySlotRecord(index, out EquipmentUnitNetworkData record))
             {
-                error = "Inventory slot modifiers cannot be read.";
+                error = "Inventory slot unit records cannot be read.";
                 return false;
             }
 
-            if (modifiers.IsEmpty)
+            if (slot.IsEmpty)
             {
-                continue;
-            }
-
-            if (!slot.IsValid || slot.Quantity != 1 || catalog == null ||
-                !catalog.TryGetByIndex(slot.CatalogIndex, out LootDefinition definition))
-            {
-                error = "Inventory modifiers must belong to exactly one valid weapon unit.";
+                if (record.IsEmpty) continue;
+                error = "An empty Inventory slot holds a unit record.";
                 return false;
             }
 
-            units.Add(new ExpeditionWeaponUnit(definition.LootId, slot.Origin, modifiers));
+            if (!slot.IsValid || catalog == null || !catalog.TryGetByIndex(slot.CatalogIndex, out LootDefinition definition))
+            {
+                error = "Inventory slot does not resolve to a loot definition.";
+                return false;
+            }
+
+            if (!EquipmentInstance.IsEquipment(definition))
+            {
+                if (record.IsEmpty) continue;
+                error = "An Inventory unit record must belong to an equipment unit.";
+                return false;
+            }
+
+            // Every equipment piece is one unit; a stack of equipment is not a valid expedition state.
+            if (slot.Quantity != 1)
+            {
+                error = "Inventory equipment must be exactly one unit per slot.";
+                return false;
+            }
+
+            units.Add(new ExpeditionEquipmentUnit(definition.LootId, slot.Origin, record));
         }
 
-        for (int index = 0; index < HandSlots.Length; index++)
+        EquipmentSlot[] slots = EquipmentSlotRules.AllSlots;
+        for (int index = 0; index < slots.Length; index++)
         {
-            EquipmentSlot handSlot = HandSlots[index];
-            if (!equipment.TryGetSlotModifiers(handSlot, out WeaponInstanceModifiersNetworkData modifiers))
+            EquipmentSlot equipmentSlot = slots[index];
+            if (!equipment.TryGetSlotRecord(equipmentSlot, out EquipmentUnitNetworkData record))
             {
-                error = "Equipment slot modifiers cannot be read.";
+                error = "Equipment slot unit records cannot be read.";
                 return false;
             }
 
-            if (modifiers.IsEmpty)
+            if (!equipment.TryGetSlotLoot(equipmentSlot, out LootEntry loot))
             {
-                continue;
-            }
-
-            if (!equipment.TryGetSlotLoot(handSlot, out LootEntry loot) ||
-                !equipment.TryGetSlotRaidOrigin(handSlot, out RaidLootOrigin origin))
-            {
-                error = "Equipment modifiers must belong to an occupied slot with Raid provenance.";
+                if (record.IsEmpty) continue;
+                error = "An empty Equipment slot holds a unit record.";
                 return false;
             }
 
-            units.Add(new ExpeditionWeaponUnit(loot.LootId, origin, modifiers));
+            if (!equipment.TryGetSlotRaidOrigin(equipmentSlot, out RaidLootOrigin origin))
+            {
+                error = "An occupied Equipment slot must have Raid provenance.";
+                return false;
+            }
+
+            units.Add(new ExpeditionEquipmentUnit(loot.LootId, origin, record));
         }
 
         return true;
     }
 
-    private static readonly EquipmentSlot[] HandSlots =
+    /// <summary>The weapon units that carry a record the one-word weapon word can hold (what the loadout matcher compares).</summary>
+    private static List<ExpeditionWeaponUnit> ProjectWeaponUnits(
+        IReadOnlyList<ExpeditionEquipmentUnit> equipmentUnits, LootDefinitionCatalog catalog)
     {
-        EquipmentSlot.WeaponSetAMainHand,
-        EquipmentSlot.WeaponSetBMainHand,
-        EquipmentSlot.WeaponSetAOffHand,
-        EquipmentSlot.WeaponSetBOffHand
-    };
+        var weaponUnits = new List<ExpeditionWeaponUnit>();
+        for (int index = 0; index < equipmentUnits.Count; index++)
+        {
+            ExpeditionEquipmentUnit unit = equipmentUnits[index];
+            if (unit.Record.IsEmpty) continue;
+            bool isWeapon = catalog != null && catalog.TryGet(unit.LootId.Value, out LootDefinition definition) &&
+                definition.Category == LootCategory.Weapon;
+            if (isWeapon && WeaponInstanceModifiersNetworkData.TryFromUnit(unit.Record, GemSocketPieceKind.Weapon,
+                    out WeaponInstanceModifiersNetworkData word, out _))
+                weaponUnits.Add(new ExpeditionWeaponUnit(unit.LootId, unit.Origin, word));
+        }
+
+        return weaponUnits;
+    }
+
+    /// <summary>
+    /// The reason the corpse container cannot carry this snapshot, or null. Every unit must fit a container unit (a catalog
+    /// index below 256 and an origin slot a unit can hold) and the container has addresses for 30 Inventory units plus the
+    /// 8 Equipment slots.
+    /// </summary>
+    private static string CheckCorpseContainerCanCarry(
+        IReadOnlyList<ExpeditionEquipmentUnit> equipmentUnits, LootDefinitionCatalog catalog)
+    {
+        if (equipmentUnits.Count > NetworkLootContainer.MaxWeaponUnits)
+            return $"The corpse container holds at most {NetworkLootContainer.MaxWeaponUnits} equipment units, not {equipmentUnits.Count}.";
+        for (int index = 0; index < equipmentUnits.Count; index++)
+        {
+            ExpeditionEquipmentUnit unit = equipmentUnits[index];
+            if (catalog == null || !catalog.TryGetIndex(unit.LootId, out int catalogIndex) ||
+                !ContainerWeaponUnit.TryCreate(catalogIndex, unit.Origin, unit.Record, out _))
+                return $"The corpse container cannot carry the unit '{unit.LootId.Value}' (catalog index or origin out of range).";
+        }
+
+        return null;
+    }
 
     private static LootEntry? CaptureSlot(
         PlayerWeaponEquipmentNetworkController equipment,

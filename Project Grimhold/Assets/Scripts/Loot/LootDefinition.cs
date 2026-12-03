@@ -259,6 +259,22 @@ public sealed class LootDefinition : ScriptableObject
             return false;
         }
 
+        // TASK-344 S13: no equipment stacks in the Raid; every piece is its own unit, so the template never allows a stack.
+        if (IsEquipmentCategory(_category))
+        {
+            if (_stackMax != 1)
+            {
+                error = $"Loot definition '{_id}' is equipment ({_category}) and must not be stackable (StackMax must be 1, but is {_stackMax}).";
+                return false;
+            }
+
+            if (_defaultPickupQuantity != 1)
+            {
+                error = $"Loot definition '{_id}' is equipment ({_category}) and drops one unit at a time (DefaultPickupQuantity must be 1, but is {_defaultPickupQuantity}).";
+                return false;
+            }
+        }
+
         if (_extractionValuePerUnit < 0)
         {
             error = $"Loot definition '{_id}' has a negative extraction value: {_extractionValuePerUnit}.";
@@ -472,4 +488,9 @@ public sealed class LootDefinition : ScriptableObject
         category == LootCategory.Armor ||
         category == LootCategory.Gloves ||
         category == LootCategory.Boots;
+
+    private static bool IsEquipmentCategory(LootCategory category) =>
+        category == LootCategory.Weapon ||
+        category == LootCategory.Shield ||
+        IsArmorCategory(category);
 }

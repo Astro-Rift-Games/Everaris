@@ -15,7 +15,7 @@ const Inventory = require('../../src/services/InventoryService');
 const { createInstance, createGem } = require('../../src/services/ItemInstances');
 const { migrateItemInstances } = require('../../scripts/migrate_item_instances');
 const modifiers = () => ({ primary: { attribute: 'strength', grade: 'E' }, gemSocketCount: 2, gems: [null, null] });
-const FORT = 'GEM_FORTITUDE_FRAGMENT';
+const SWIFT = 'GEM_SWIFTNESS_FRAGMENT';
 
 test('v4 HTTP durable instance and gem ownership and extraction', async t => {
   await db.connect();
@@ -25,7 +25,7 @@ test('v4 HTTP durable instance and gem ownership and extraction', async t => {
   t.beforeEach(async () => {
     await db.clearDatabase(); resetGates();
     accountId = new mongoose.Types.ObjectId(); token = jwt.sign({ sub: accountId.toString() }, env.jwtSecret);
-    instance = createInstance('arming_sword', modifiers()); gem = createGem(FORT, 'town');
+    instance = createInstance('arming_sword', modifiers()); gem = createGem(SWIFT, 'town');
     await Character.create({ accountId, name: 'V4', inventory: { inventorySchemaVersion: 4, currency: 500,
       stash: [{ slot: 9, lootId: 'arming_sword', amount: 1, instance }], loadout: [{ slot: 3, amount: 1, ...gem }, { slot: 4, lootId: 'bone', amount: 2 }] } });
   });
@@ -35,8 +35,8 @@ test('v4 HTTP durable instance and gem ownership and extraction', async t => {
     return body === undefined ? req : req.send(body);
   };
   const install = () => ({ transactionId: 'install', weaponList: 'stash', weaponSlot: 9, instanceId: instance.instanceId,
-    gemList: 'loadout', gemSlot: 3, gemLootId: FORT, gemInstanceId: gem.instance.instanceId, expectedRevision: 0 });
-  const socketed = () => ({ instanceId: gem.instance.instanceId, lootId: FORT, origin: 'town' });
+    gemList: 'loadout', gemSlot: 3, gemLootId: SWIFT, gemInstanceId: gem.instance.instanceId, expectedRevision: 0 });
+  const socketed = () => ({ instanceId: gem.instance.instanceId, lootId: SWIFT, origin: 'town' });
   const get = async () => {
     const response = await send('get', '/me/inventory', undefined, '4'); assert.equal(response.status, 200, JSON.stringify(response.body)); return response.body;
   };
@@ -85,7 +85,7 @@ test('v4 HTTP durable instance and gem ownership and extraction', async t => {
     const unequipped = await send('put', '/me/inventory/prepared-equipment', { weaponSlot1: null, expectedRevision: 2 });
     assert.deepEqual(unequipped.body.loadout[0].instance.modifiers.gems, [socketed(), null]);
     const character = await Character.findOne({ accountId });
-    character.inventory.loadout.push({ slot: 7, lootId: FORT, amount: 1, instance: { instanceId: socketed.instanceId, origin: 'town' } });
+    character.inventory.loadout.push({ slot: 7, lootId: SWIFT, amount: 1, instance: { instanceId: socketed.instanceId, origin: 'town' } });
     await assert.rejects(() => character.save(), /INVALID_INVENTORY/);
     assert.equal((await Character.findOne({ accountId })).inventory.loadout.length, 2);
   });
@@ -122,7 +122,7 @@ test('v4 HTTP durable instance and gem ownership and extraction', async t => {
     await Inventory.savePendingReservation(accountId, 'reserve');
     await Character.updateOne({ accountId }, { $set: { 'inventory.pendingReservation.raidId': 'raid' } });
     const published = await send('post', '/raid/extraction-result', { raidId: 'raid', resultSequence: 1, experienceGranted: 0,
-      items: [{ lootId: 'arming_sword', amount: 1, modifiers: modifiers() }, { lootId: 'arming_sword', amount: 1 }, { lootId: FORT, amount: 2 }],
+      items: [{ lootId: 'arming_sword', amount: 1, modifiers: modifiers() }, { lootId: 'arming_sword', amount: 1 }, { lootId: SWIFT, amount: 2 }],
       preparedEquipment: { weaponSlot1: { lootId: 'arming_sword', modifiers: modifiers() } } });
     assert.equal(published.status, 200, JSON.stringify(published.body));
     const storedResult = await Result.findOne({ raidId: 'raid' }).lean();
@@ -132,7 +132,7 @@ test('v4 HTTP durable instance and gem ownership and extraction', async t => {
     const after = await get(); const ids = [after.preparedEquipment.weaponSlot1, ...after.loadout].map(item => item.instance.instanceId);
     assert.equal(new Set(ids).size, 5); assert.ok(!ids.includes(instance.instanceId)); assert.ok(!ids.includes(gem.instance.instanceId));
     // The reserved town-origin gem is consumed one-to-one by the first returned unit; the extra unit comes from the Dungeon.
-    assert.deepEqual(after.loadout.filter(item => item.lootId === FORT).map(item => item.instance.origin), ['town', 'dungeon']);
+    assert.deepEqual(after.loadout.filter(item => item.lootId === SWIFT).map(item => item.instance.origin), ['town', 'dungeon']);
     assert.deepEqual(after.loadout[0].instance.modifiers, modifiers());
     const replay = await send('post', '/me/extraction/commit', { raidId: 'raid', resultSequence: 1 });
     assert.equal(replay.status, 200); assert.deepEqual(replay.body, { ...committed.body, alreadySecured: true });

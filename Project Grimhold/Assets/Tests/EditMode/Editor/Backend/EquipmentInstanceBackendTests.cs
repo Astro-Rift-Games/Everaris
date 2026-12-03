@@ -94,6 +94,19 @@ public sealed class EquipmentInstanceBackendTests
     }
 
     [Test]
+    public void V3Hydration_WithKnownNonGemSocket_IsRejected()
+    {
+        // "bone" is a real catalog resource, but neither a socketable gem nor one of the retired placeholder gems.
+        string item = "{\"slot\":7,\"lootId\":\"rapier\",\"amount\":1,\"instance\":" + Block.Replace("GEM_FORTITUDE_FRAGMENT", "bone") + "}";
+        var data = JsonConvert.DeserializeObject<InventoryData>("{\"inventorySchemaVersion\":3,\"revision\":99,\"loadout\":[" + item + "]}");
+        var profile = new ProfileId("49494949494949494949494949494949");
+        var snapshot = new LocalProfileSnapshot { ProfileId = profile, RequiresEquipmentHydration = true };
+        Assert.That(ApplicationStashServiceBootstrapper.HydrateSnapshot(profile, snapshot, data, null, Catalog, null), Is.False);
+        Assert.That(snapshot.Loadout, Is.Empty);
+        Assert.That(snapshot.RemoteRevision, Is.Not.EqualTo(99));
+    }
+
+    [Test]
     public void EquipV3_SendsIdentityOnlyAndNullUnassignments_WhileV2StillSendsStrings()
     {
         var equipment = new PreparedEquipmentLoadout(new LootId("rapier"), default,
@@ -163,7 +176,7 @@ public sealed class EquipmentInstanceBackendTests
         Assert.That(snapshot.Loadout[0], Is.EqualTo(new StashItem(new LootId("bone"), 2, 7)));
         Assert.That(snapshot.RequiresEquipmentHydration, Is.False);
         using var request = InventoryProtocol.Get("http://localhost/inventory");
-        Assert.That(request.GetRequestHeader(InventoryProtocol.Header), Is.EqualTo("4"), "v2 documents are admitted under the v4 client header");
+        Assert.That(request.GetRequestHeader(InventoryProtocol.Header), Is.EqualTo("5"), "v2 documents are admitted under the v5 client header");
     }
 }
 #endif

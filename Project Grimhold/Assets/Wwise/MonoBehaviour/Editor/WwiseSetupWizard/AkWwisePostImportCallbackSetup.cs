@@ -310,6 +310,13 @@ public class AkWwisePostImportCallbackSetup
 	public static void CheckWwiseGlobalExistance()
 	{
 		var activeSceneName = UnityEngine.SceneManagement.SceneManager.GetActiveScene().name;
+		// Project Grimhold: do not dirty Test Runner scenes (re-apply after a Wwise upgrade).
+		// Test Runner scenes (InitTestScene*) and the unsaved Untitled scene have no asset path; adding objects there
+		// raises a modal "Scene(s) Have Been Modified" prompt that blocks the next test run. A saved scene still gets WwiseGlobal.
+		var activeScene = UnityEngine.SceneManagement.SceneManager.GetActiveScene();
+		if (activeSceneName.StartsWith("InitTestScene", System.StringComparison.Ordinal) || string.IsNullOrEmpty(activeScene.path))
+			return;
+
 		if (!string.IsNullOrEmpty(s_CurrentScene) && s_CurrentScene.Equals(activeSceneName))
 			return;
 

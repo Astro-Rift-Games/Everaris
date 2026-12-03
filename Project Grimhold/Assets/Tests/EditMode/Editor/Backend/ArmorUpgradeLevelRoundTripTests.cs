@@ -8,7 +8,7 @@ using UnityEditor;
 /// <summary>
 /// TASK-303 T1 (S5, S7): backend armor instances carry modifiers {upgradeLevel: 0..3} only (TASK-302,
 /// ItemInstanceArchitecture §4.4). Unity must round-trip that level in Town without changing weapon shapes,
-/// and Raid admission must accept it (the level is not carried into the Raid; follow-up per L6).
+/// and Raid admission carries it into the Raid record (TASK-344 T6a-4).
 /// </summary>
 public sealed class ArmorUpgradeLevelRoundTripTests
 {
@@ -143,7 +143,7 @@ public sealed class ArmorUpgradeLevelRoundTripTests
     private const string Attributes = "\"characterAttributes\":{\"vitality\":5,\"resistance\":5,\"strength\":5,\"dexterity\":5,\"intelligence\":5,\"luck\":5,\"availablePoints\":0},\"preparedAbilities\":{}";
 
     [Test]
-    public void RaidAdmission_AcceptsUpgradedArmor_WithoutCarryingTheLevel()
+    public void RaidAdmission_CarriesTheArmorLevel_IntoThePreparedEquipmentAndTheBackpackUnit()
     {
         string json = "{\"level\":1,\"experience\":0," + Attributes + ",\"items\":[{\"lootId\":\"" + Armor +
             "\",\"amount\":1,\"modifiers\":{\"upgradeLevel\":2}}],\"preparedEquipment\":{\"armor\":{\"lootId\":\"" + Armor +
@@ -153,7 +153,16 @@ public sealed class ArmorUpgradeLevelRoundTripTests
         Assert.That(RaidAdmissionSnapshotMapper.TryProject(dto, out _, out _, out var items, out var equipment), Is.True);
         Assert.That(items[0].LootId.Value, Is.EqualTo(Armor));
         Assert.That(items[0].Modifiers, Is.Null);
+        Assert.That(items[0].ArmorUpgradeLevel, Is.EqualTo(2));
+        Assert.That(items[0].IsEquipmentUnit, Is.True);
         Assert.That(equipment.Get(EquipmentSlot.Armor).Value, Is.EqualTo(Armor));
+        Assert.That(equipment.GetInstance(EquipmentSlot.Armor).ArmorUpgradeLevel, Is.EqualTo(1));
+
+        // The level reaches the Raid record (word 1 bits 24-25) through the first catalog-aware step.
+        Assert.That(items[0].TryToUnitRecord(Def(Armor), Catalog, out EquipmentUnitNetworkData record, out string error), Is.True, error);
+        Assert.That(record.Word1 >> 24, Is.EqualTo(2));
+        Assert.That(record.TryResolve(GemSocketPieceKind.Chest, Catalog, out _, out int level, out _), Is.True);
+        Assert.That(level, Is.EqualTo(2));
     }
 
     [Test]

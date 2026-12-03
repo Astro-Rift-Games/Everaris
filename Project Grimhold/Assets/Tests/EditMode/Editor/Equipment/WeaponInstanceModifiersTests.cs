@@ -158,6 +158,87 @@ namespace Tests.EditMode.Equipment
             Assert.That(error, Does.Contain("E through S"));
         }
 
+        // TASK-344 T3b (S1): a weapon holds up to four sockets in Town data; the generation/Raid cap stays two.
+
+        [Test]
+        public void Weapon_HoldsFourSockets_FilledFromTheLowestEmptyOne()
+        {
+            Assert.That(GemSocketSet.TryCreate(GemSocketPieceKind.Weapon, 4, out GemSocketSet sockets, out string error), Is.True, error);
+            Assert.That(WeaponInstanceModifiers.TryCreate(default, default, CharacterAttribute.Strength, sockets,
+                out WeaponInstanceModifiers weapon, out error), Is.True, error);
+            Assert.That(weapon.GemSocketCount, Is.EqualTo(4));
+
+            for (int index = 0; index < 4; index++)
+            {
+                LootDefinition gem = CreateGem("GEM_" + index);
+                Assert.That(weapon.TryInstallGem(gem, out weapon, out WeaponGemInstallFailure failure), Is.True, failure.ToString());
+            }
+
+            for (int index = 0; index < 4; index++)
+            {
+                Assert.That(weapon.TryGetGemSocket(index, out WeaponGemSocket socket), Is.True);
+                Assert.That(socket.GemLootId.Value, Is.EqualTo("GEM_" + index));
+            }
+            Assert.That(weapon.TryGetGemSocket(4, out _), Is.False);
+            Assert.That(weapon.TryInstallGem(CreateGem("GEM_5"), out _, out WeaponGemInstallFailure full), Is.False);
+            Assert.That(full, Is.EqualTo(WeaponGemInstallFailure.NoEmptyGemSocket));
+            Assert.That(weapon.TryValidate(CharacterAttribute.Strength, out error), Is.True, error);
+        }
+
+        [Test]
+        public void Weapon_WithAnotherPiecesSockets_IsRejected()
+        {
+            GemSocketSet.TryCreate(GemSocketPieceKind.Shield, 1, out GemSocketSet shield, out _);
+
+            Assert.That(WeaponInstanceModifiers.TryCreate(default, default, CharacterAttribute.Strength, shield, out _, out string error), Is.False);
+            Assert.That(error, Is.Not.Empty);
+        }
+
+        [Test]
+        public void SixArgumentTryCreate_StillCapsAtTwoSockets_WhileTheSetOverloadReachesFour()
+        {
+            Assert.That(WeaponInstanceModifiers.TryCreate(default, default, CharacterAttribute.Strength, 3, default, default, out _, out string error), Is.False);
+            Assert.That(error, Does.Contain("between 0 and 2"));
+            Assert.That(WeaponInstanceModifiers.MaxGemSocketCount, Is.EqualTo(2));
+            Assert.That(WeaponInstanceModifiers.PersistedMaxGemSocketCount, Is.EqualTo(4));
+        }
+
+        [Test]
+        public void WeaponWithTwoSockets_KeepsItsPreviousSocketApi()
+        {
+            WeaponGemSocket.TryCreateOccupied(new LootId("GEM_X"), out WeaponGemSocket gem, out _);
+            Assert.That(WeaponInstanceModifiers.TryCreate(default, default, CharacterAttribute.Strength, 2, default, gem,
+                out WeaponInstanceModifiers weapon, out string error), Is.True, error);
+
+            Assert.That(weapon.GemSocketCount, Is.EqualTo(2));
+            Assert.That(weapon.TryGetGemSocket(0, out WeaponGemSocket first), Is.True);
+            Assert.That(first.IsOccupied, Is.False);
+            Assert.That(weapon.TryGetGemSocket(1, out WeaponGemSocket second), Is.True);
+            Assert.That(second.GemLootId.Value, Is.EqualTo("GEM_X"));
+            Assert.That(weapon.TryGetGemSocket(2, out _), Is.False);
+            Assert.That(weapon.TryInstallGem(CreateGem("GEM_Y"), out WeaponInstanceModifiers installed, out _), Is.True);
+            installed.TryGetGemSocket(0, out first);
+            Assert.That(first.GemLootId.Value, Is.EqualTo("GEM_Y"));
+        }
+
+        private readonly System.Collections.Generic.List<UnityEngine.Object> _created = new();
+
+        [TearDown]
+        public void DestroyCreated()
+        {
+            foreach (UnityEngine.Object created in _created) UnityEngine.Object.DestroyImmediate(created);
+            _created.Clear();
+        }
+
+        private LootDefinition CreateGem(string id)
+        {
+            GemDefinition gem = GemTestFactory.CreateDefinition(GemType.Fortitude, GemSize.Fragment);
+            _created.Add(gem);
+            LootDefinition loot = GemTestFactory.CreateLoot(id, id, gem);
+            _created.Add(loot);
+            return loot;
+        }
+
         private static WeaponScalingModifier CreateModifier(
             CharacterAttribute attribute,
             WeaponScalingGrade grade)

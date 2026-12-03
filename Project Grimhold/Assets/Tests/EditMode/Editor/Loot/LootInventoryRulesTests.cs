@@ -60,13 +60,17 @@ namespace Tests.EditMode.Loot
             Assert.That(result.FailureReason, Is.EqualTo(LootTransferFailureReason.NotTransferable));
         }
 
+        // T6a-2: the physical Inventory keeps one two-word record per slot (ItemInstanceArchitecture section 6.4).
+        private static EquipmentUnitNetworkData Record(int word0, int word1 = 0) =>
+            EquipmentUnitNetworkData.FromWords(word0, word1);
+
         [Test]
         public void WeaponReceptionExtractionAndRejectedSplit_KeepParallelModifiersInLockstep()
         {
             var slots = new LootInventorySlot[30];
-            var modifiers = new WeaponInstanceModifiersNetworkData[30];
-            var first = WeaponInstanceModifiersNetworkData.FromPacked(2 << 12);
-            var second = WeaponInstanceModifiersNetworkData.FromPacked(1 << 12);
+            var modifiers = new EquipmentUnitNetworkData[30];
+            EquipmentUnitNetworkData first = Record(2 << 12);
+            EquipmentUnitNetworkData second = Record(1 << 12);
             Assert.That(LootInventoryRules.TryReceive(slots, modifiers, 0, RaidLootOrigin.Dungeon,
                 1, 0, 1, true, first), Is.EqualTo(LootTransferFailureReason.None));
             Assert.That(LootInventoryRules.TryReceive(slots, modifiers, 0, RaidLootOrigin.Dungeon,
@@ -76,7 +80,7 @@ namespace Tests.EditMode.Loot
             Assert.That(modifiers[0], Is.EqualTo(first));
             Assert.That(modifiers[1], Is.EqualTo(second));
             var before = (LootInventorySlot[])slots.Clone();
-            var modifiersBefore = (WeaponInstanceModifiersNetworkData[])modifiers.Clone();
+            var modifiersBefore = (EquipmentUnitNetworkData[])modifiers.Clone();
             Assert.That(LootInventoryRules.TrySplit(slots, modifiers, 0, 1, 2), Is.EqualTo(LootTransferFailureReason.InvalidAmount));
             Assert.That(slots, Is.EqualTo(before));
             Assert.That(modifiers, Is.EqualTo(modifiersBefore));
@@ -86,7 +90,7 @@ namespace Tests.EditMode.Loot
             Assert.That(modifiers[0], Is.EqualTo(first));
             Assert.That(LootInventoryRules.TryReceive(slots, modifiers, 1, RaidLootOrigin.Dungeon,
                 10, 0, 3, false, default), Is.EqualTo(LootTransferFailureReason.None));
-            Assert.That(modifiers[1].IsEmpty, Is.True, "A reused non-weapon slot must not retain a weapon's modifiers.");
+            Assert.That(modifiers[1].IsEmpty, Is.True, "A reused non-equipment slot must not retain a unit record.");
             Assert.That(LootInventoryRules.TrySplit(slots, modifiers, 1, 1, 2), Is.EqualTo(LootTransferFailureReason.None));
             Assert.That(slots[1].Quantity, Is.EqualTo(2));
             Assert.That(slots[2].Quantity, Is.EqualTo(1));
@@ -94,17 +98,114 @@ namespace Tests.EditMode.Loot
         }
 
         [Test]
-        public void WeaponBulkReceptionOrNonWeaponModifiers_RejectWithoutMutation()
+        public void EquipmentBulkReceptionOrNonEquipmentRecord_RejectWithoutMutation()
         {
             var slots = new LootInventorySlot[30];
-            var modifiers = new WeaponInstanceModifiersNetworkData[30];
-            var weapon = WeaponInstanceModifiersNetworkData.FromPacked(2 << 12);
+            var modifiers = new EquipmentUnitNetworkData[30];
+            EquipmentUnitNetworkData weapon = Record(2 << 12);
             Assert.That(LootInventoryRules.TryReceive(slots, modifiers, 0, RaidLootOrigin.Dungeon,
                 10, 0, 2, true, weapon), Is.EqualTo(LootTransferFailureReason.InvalidAmount));
             Assert.That(LootInventoryRules.TryReceive(slots, modifiers, 0, RaidLootOrigin.Dungeon,
                 10, 0, 1, false, weapon), Is.EqualTo(LootTransferFailureReason.InvalidLoot));
             Assert.That(slots, Is.EqualTo(new LootInventorySlot[30]));
-            Assert.That(modifiers, Is.EqualTo(new WeaponInstanceModifiersNetworkData[30]));
+            Assert.That(modifiers, Is.EqualTo(new EquipmentUnitNetworkData[30]));
+        }
+
+        // S13: every equipment piece, plain ones included, is its own unit with its own slot and record.
+        [Test]
+        public void EquipmentUnits_TakeOneSlotEachWithTheirRecordAndNeverStack()
+        {
+            var slots = new LootInventorySlot[30];
+            var modifiers = new EquipmentUnitNetworkData[30];
+            EquipmentUnitNetworkData fiveSockets = Record(5 << 12 | 0x10 << 16 | 0x20 << 24, 0x30 | 0x40 << 8 | 0x50 << 16);
+            EquipmentUnitNetworkData leveled = Record(0, 2 << 24);
+            for (int unit = 0; unit < 3; unit++)
+                Assert.That(LootInventoryRules.TryReceive(slots, modifiers, 4, RaidLootOrigin.Dungeon,
+                    1, 0, 1, true, default), Is.EqualTo(LootTransferFailureReason.None));
+            Assert.That(LootInventoryRules.TryReceive(slots, modifiers, 4, RaidLootOrigin.Dungeon,
+                1, 0, 1, true, fiveSockets), Is.EqualTo(LootTransferFailureReason.None));
+            Assert.That(LootInventoryRules.TryReceive(slots, modifiers, 4, RaidLootOrigin.Dungeon,
+                1, 0, 1, true, leveled), Is.EqualTo(LootTransferFailureReason.None));
+
+            for (int index = 0; index < 5; index++)
+            {
+                Assert.That(slots[index].CatalogIndex, Is.EqualTo(4));
+                Assert.That(slots[index].Quantity, Is.EqualTo(1), $"Plain pieces never share slot {index}.");
+            }
+            Assert.That(slots[5].IsEmpty, Is.True);
+            Assert.That(modifiers[3], Is.EqualTo(fiveSockets));
+            Assert.That(modifiers[4], Is.EqualTo(leveled));
+            Assert.That(modifiers[0].IsEmpty && modifiers[1].IsEmpty && modifiers[2].IsEmpty, Is.True);
+        }
+
+        [Test]
+        public void EquipmentQuantityAboveOne_IsRejectedWithoutMutation_EvenForAStackableTemplate()
+        {
+            var slots = new LootInventorySlot[30];
+            var modifiers = new EquipmentUnitNetworkData[30];
+            Assert.That(LootInventoryRules.TryReceive(slots, modifiers, 4, RaidLootOrigin.Dungeon,
+                5, 0, 2, true, default), Is.EqualTo(LootTransferFailureReason.InvalidAmount));
+            Assert.That(slots, Is.EqualTo(new LootInventorySlot[30]));
+            Assert.That(LootInventoryRules.TryReceive(slots, modifiers, 4, RaidLootOrigin.Dungeon,
+                5, 0, 1, true, default), Is.EqualTo(LootTransferFailureReason.None));
+            Assert.That(slots[0].Quantity, Is.EqualTo(1), "Equipment ignores StackMax: one unit per slot.");
+            Assert.That(LootInventoryRules.TryReceive(slots, modifiers, 4, RaidLootOrigin.Dungeon,
+                5, 0, 1, true, default), Is.EqualTo(LootTransferFailureReason.None));
+            Assert.That(slots[0].Quantity, Is.EqualTo(1), "A second identical piece never merges into the first.");
+            Assert.That(slots[1].Quantity, Is.EqualTo(1));
+        }
+
+        [Test]
+        public void EquipmentUnit_CannotBeSplit_AndExtractionClearsItsRecord()
+        {
+            var slots = new LootInventorySlot[30];
+            var modifiers = new EquipmentUnitNetworkData[30];
+            EquipmentUnitNetworkData record = Record(3 << 12 | 0x11 << 16, 0);
+            Assert.That(LootInventoryRules.TryReceive(slots, modifiers, 4, RaidLootOrigin.Dungeon,
+                1, 0, 1, true, record), Is.EqualTo(LootTransferFailureReason.None));
+            var slotsBefore = (LootInventorySlot[])slots.Clone();
+            var modifiersBefore = (EquipmentUnitNetworkData[])modifiers.Clone();
+
+            Assert.That(LootInventoryRules.TrySplit(slots, modifiers, 0, 1, 1), Is.EqualTo(LootTransferFailureReason.InvalidAmount));
+            Assert.That(slots, Is.EqualTo(slotsBefore));
+            Assert.That(modifiers, Is.EqualTo(modifiersBefore));
+            Assert.That(LootInventoryRules.TryExtract(slots, modifiers, 0, 1), Is.EqualTo(LootTransferFailureReason.None));
+            Assert.That(slots[0].IsEmpty && modifiers[0].IsEmpty, Is.True);
+        }
+
+        // S8: a 2-word record crosses into a 1-word carrier (container, pickup, transfer RPC) only when the word can
+        // hold it and the kind is a weapon; a shield or armor record is never read as weapon modifiers.
+        [Test]
+        public void OneWordCarrier_NarrowsAWeaponRecordItCanHold_AndTheZeroRecordOfAnyKind()
+        {
+            foreach (GemSocketPieceKind kind in System.Enum.GetValues(typeof(GemSocketPieceKind)))
+            {
+                Assert.That(WeaponInstanceModifiersNetworkData.TryFromUnit(default, kind,
+                    out WeaponInstanceModifiersNetworkData plain, out string error), Is.True, $"{kind}: {error}");
+                Assert.That(plain.IsEmpty, Is.True);
+            }
+
+            EquipmentUnitNetworkData twoSockets = Record(2 << 12 | 0x11 << 16 | 0x22 << 24);
+            Assert.That(WeaponInstanceModifiersNetworkData.TryFromUnit(twoSockets, GemSocketPieceKind.Weapon,
+                out WeaponInstanceModifiersNetworkData word, out string weaponError), Is.True, weaponError);
+            Assert.That(word.TryWiden(out EquipmentUnitNetworkData widened, out _), Is.True);
+            Assert.That(widened, Is.EqualTo(twoSockets), "Narrowing then widening a weapon record is lossless.");
+        }
+
+        [TestCase(GemSocketPieceKind.Weapon, 3 << 12 | 0x11 << 16, 0, TestName = "ThreeWeaponSockets")]
+        [TestCase(GemSocketPieceKind.Weapon, 0, 0x10, TestName = "WeaponGemInWordOne")]
+        [TestCase(GemSocketPieceKind.Weapon, 0, 1 << 24, TestName = "WeaponArmorLevel")]
+        [TestCase(GemSocketPieceKind.Shield, 1 << 12 | 0x11 << 16, 0, TestName = "ShieldWithOneSocket")]
+        [TestCase(GemSocketPieceKind.Chest, 0, 2 << 24, TestName = "LeveledChest")]
+        [TestCase(GemSocketPieceKind.Boots, 2 << 12 | 0x11 << 16 | 0x22 << 24, 0, TestName = "BootsWithTwoSockets")]
+        [TestCase(GemSocketPieceKind.Helmet, 1 << 12 | 0x11 << 16, 3 << 24, TestName = "SocketedLeveledHelmet")]
+        public void OneWordCarrier_RejectsEverythingItCannotHold_NeverTruncatingOrReadingArmorAsAWeapon(
+            GemSocketPieceKind kind, int word0, int word1)
+        {
+            Assert.That(WeaponInstanceModifiersNetworkData.TryFromUnit(Record(word0, word1), kind,
+                out WeaponInstanceModifiersNetworkData word, out string error), Is.False);
+            Assert.That(error, Is.Not.Null.And.Not.Empty);
+            Assert.That(word.IsEmpty, Is.True, "A rejected narrowing writes nothing.");
         }
 
         [TestCase(1, true)]

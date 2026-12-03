@@ -44,10 +44,10 @@ public sealed class GemInstancePersistenceTests
         "\",\"level\":1," + fields + "}";
 
     [Test]
-    public void CurrentSchemaIsSixteen_AndSaveCarriesIt()
+    public void CurrentSchemaIsSeventeen_AndSaveCarriesIt()
     {
-        Assert.That(LocalProfileSnapshot.CurrentSchemaVersion, Is.EqualTo(16));
-        Assert.That(JObject.Parse(LocalProfileSaveCodec.Encode(HydratedV4())).Value<int>("schemaVersion"), Is.EqualTo(16));
+        Assert.That(LocalProfileSnapshot.CurrentSchemaVersion, Is.EqualTo(17));
+        Assert.That(JObject.Parse(LocalProfileSaveCodec.Encode(HydratedV4())).Value<int>("schemaVersion"), Is.EqualTo(17));
     }
 
     [Test]
@@ -85,7 +85,7 @@ public sealed class GemInstancePersistenceTests
         snapshot.Loadout[1].Instance.Modifiers.Value.TryGetGemSocket(0, out var socket);
         Assert.That(socket.GemLootId.Value, Is.EqualTo(Fortitude));
         Assert.That(socket.Instance.IsPresent, Is.False);
-        Assert.That(JObject.Parse(LocalProfileSaveCodec.Encode(snapshot)).Value<int>("schemaVersion"), Is.EqualTo(16));
+        Assert.That(JObject.Parse(LocalProfileSaveCodec.Encode(snapshot)).Value<int>("schemaVersion"), Is.EqualTo(17));
     }
 
     private const string WeaponB = "4123456789abcdef01234567";
@@ -203,6 +203,90 @@ public sealed class GemInstancePersistenceTests
         var snapshot = new LocalProfileSnapshot { ProfileId = Profile, RequiresEquipmentHydration = true };
         var data = JsonConvert.DeserializeObject<InventoryData>(json);
         Assert.That(ApplicationStashServiceBootstrapper.HydrateSnapshot(Profile, snapshot, data, null, Catalog, null), Is.False);
+    }
+
+    // Legacy tolerance is exactly the retired placeholder gems; any other id in a socket stays invalid, even next to a legacy one.
+    private static string SocketedItem(int slot, string id, string first, string second) =>
+        "{\"slot\":" + slot + ",\"lootId\":\"rapier\",\"amount\":1,\"instance\":{\"instanceId\":\"" + id +
+        "\",\"modifiers\":{\"gemSocketCount\":2,\"gems\":[\"" + first + "\",\"" + second + "\"]}}}";
+
+    private bool Hydrate(string inventoryJson)
+    {
+        var snapshot = new LocalProfileSnapshot { ProfileId = Profile, RequiresEquipmentHydration = true };
+        var data = JsonConvert.DeserializeObject<InventoryData>(inventoryJson);
+        return ApplicationStashServiceBootstrapper.HydrateSnapshot(Profile, snapshot, data, null, Catalog, null);
+    }
+
+    [Test]
+    public void LegacyGemIds_AreExactlyTheRetiredPlaceholders_AndNeverSocketableCatalogGems()
+    {
+        Assert.That(GemCatalogRules.LegacyV3GemIds, Is.EquivalentTo(new[] { "RES_ATTUNEMENT_GEM", "RES_RUBY_GEM", "RES_SAPPHIRE_GEM" }));
+        foreach (string id in GemCatalogRules.LegacyV3GemIds)
+        {
+            Assert.That(GemCatalogRules.IsLegacyV3GemId(id), Is.True, id);
+            Assert.That(Catalog.TryGet(id, out LootDefinition definition) && definition.IsSocketableGem, Is.False, id);
+        }
+        foreach (string id in new[] { null, "", "bone", "GEM_UNKNOWN_X", "res_ruby_gem", Fortitude })
+            Assert.That(GemCatalogRules.IsLegacyV3GemId(id), Is.False, id);
+    }
+
+    [TestCase("bone")]
+    [TestCase("GEM_UNKNOWN_X")]
+    public void V3Hydration_SocketOutsideTheLegacySet_IsRejected(string socketId)
+    {
+        Assert.That(Hydrate("{\"inventorySchemaVersion\":3,\"revision\":9,\"loadout\":[" + SocketedItem(4, WeaponId, socketId, socketId) + "]}"), Is.False);
+    }
+
+    [TestCase("bone")]
+    [TestCase("GEM_UNKNOWN_X")]
+    public void V3Hydration_SocketOutsideTheLegacySet_BesideALegacyGem_IsRejected(string socketId)
+    {
+        Assert.That(Hydrate("{\"inventorySchemaVersion\":3,\"revision\":9,\"loadout\":[" +
+            SocketedItem(4, WeaponId, "RES_RUBY_GEM", socketId) + "]}"), Is.False, "same weapon");
+        Assert.That(Hydrate("{\"inventorySchemaVersion\":3,\"revision\":9,\"loadout\":[" + LegacyItem(4, WeaponId) + "],\"stash\":[" +
+            SocketedItem(2, GemA, socketId, socketId) + "]}"), Is.False, "another weapon");
+        string prepared = "{\"weaponSlot1\":{\"lootId\":\"rapier\",\"instance\":" + LegacyInstance(WeaponB) + "},\"weaponSlot2\":{\"lootId\":\"rapier\",\"instance\":" +
+            "{\"instanceId\":\"" + WeaponC + "\",\"modifiers\":{\"gemSocketCount\":1,\"gems\":[\"" + socketId + "\"]}}}}";
+        Assert.That(Hydrate("{\"inventorySchemaVersion\":3,\"revision\":9,\"preparedEquipment\":" + prepared + "}"), Is.False, "prepared equipment");
+    }
+
+    [Test]
+    public void V3Hydration_LegacyGemBesideAValidCatalogGem_StaysLossless()
+    {
+        string json = "{\"inventorySchemaVersion\":3,\"revision\":9,\"loadout\":[" + SocketedItem(4, WeaponId, "RES_RUBY_GEM", Fortitude) + "]}";
+        var snapshot = new LocalProfileSnapshot { ProfileId = Profile, RequiresEquipmentHydration = true };
+        Assert.That(ApplicationStashServiceBootstrapper.HydrateSnapshot(Profile, snapshot, JsonConvert.DeserializeObject<InventoryData>(json), null, Catalog, null), Is.True);
+        Assert.That(snapshot.RequiresEquipmentHydration, Is.True);
+        Assert.That(snapshot.Loadout[0].Instance.Modifiers.Value.TryGetGemSocket(0, out var legacy), Is.True);
+        Assert.That(legacy.GemLootId.Value, Is.EqualTo("RES_RUBY_GEM"));
+        Assert.That(snapshot.Loadout[0].Instance.Modifiers.Value.TryGetGemSocket(1, out var valid), Is.True);
+        Assert.That(valid.GemLootId.Value, Is.EqualTo(Fortitude));
+    }
+
+    private static string SocketSave(int version, bool flagged, string weapon) =>
+        SaveJson(version, 3, "\"requiresEquipmentHydration\":" + (flagged ? "true" : "false") + ",\"loadout\":[" + weapon + "]");
+
+    [TestCase("bone", false)]
+    [TestCase("bone", true)]
+    [TestCase("GEM_UNKNOWN_X", false)]
+    [TestCase("GEM_UNKNOWN_X", true)]
+    public void V15Cache_SocketOutsideTheLegacySet_IsRejected(string socketId, bool flagged)
+    {
+        string json = SocketSave(15, flagged, SocketedItem(4, WeaponId, socketId, socketId));
+        Assert.That(LocalProfileSaveCodec.TryDecode(json, Profile, Catalog, out var snapshot, out _, out _), Is.False);
+        Assert.That(snapshot, Is.Null);
+    }
+
+    [TestCase("bone", false)]
+    [TestCase("bone", true)]
+    [TestCase("GEM_UNKNOWN_X", false)]
+    [TestCase("GEM_UNKNOWN_X", true)]
+    public void V15Cache_SocketOutsideTheLegacySet_BesideALegacyGem_IsRejected(string socketId, bool flagged)
+    {
+        string json = SaveJson(15, 3, "\"requiresEquipmentHydration\":" + (flagged ? "true" : "false") + ",\"loadout\":[" +
+            SocketedItem(4, WeaponId, "RES_RUBY_GEM", socketId) + "],\"stash\":[" + LegacyItem(2, GemA) + "]");
+        Assert.That(LocalProfileSaveCodec.TryDecode(json, Profile, Catalog, out var snapshot, out _, out _), Is.False);
+        Assert.That(snapshot, Is.Null);
     }
 
     private LocalProfileStore StoreWithPreparedWeapon(int saveVersion, int inventorySchema, string weaponInstance, bool gated)

@@ -4,17 +4,23 @@ const { Types } = require('mongoose');
 const { EQUIPMENT_SLOTS } = require('../config/equipmentSlots');
 const { getEquipmentTemplate, GEM_CATALOG, GEM_FAMILIES, isGemLootId, isSocketableGem } = require('../config/shopCatalog');
 const { LEGACY_V3_GEM_IDS, LEGACY_GEM_SELL_VALUE } = require('../config/gemMigrationMap');
+const { pieceKindOfCategory, maxSockets } = require('../config/gemSockets');
 const { normalizeLootId } = require('./InventoryLootIdNormalizer');
 const { isTrainingWeapon } = require('./TrainingWeapons');
 
 const ATTRIBUTES = Object.freeze(['vitality', 'resistance', 'strength', 'dexterity', 'intelligence', 'luck']);
 const GRADE_COEFFICIENTS = Object.freeze({ E: 0.25, D: 0.40, C: 0.55, B: 0.70, A: 0.85, S: 1 });
 const INSTANCE_ID = /^[a-f0-9]{24}$/;
-// Wearable armor pieces (Doc 23 §6.2); shields are not armor and carry no modifiers.
+// Wearable armor pieces (Doc 23 section 6.2); shields are not armor. Before schema 5 shields carry no modifiers.
 const ARMOR_CATEGORIES = Object.freeze(['Helmet', 'Armor', 'Gloves', 'Boots']);
 const ARMOR_MAX_UPGRADE_LEVEL = 3;
 // Schema v4 (TASK-343): gems are non-stackable instances. Origin is provisional until the Docs 07/05 contract.
-const INSTANCE_SCHEMA = 4;
+const GEM_INSTANCE_SCHEMA = 4;
+// Schema v5 (TASK-344): every equipment piece may carry gem sockets up to its Doc 25 maximum (config/gemSockets.js).
+// A valid v4 document is already a valid v5 document. Before v5 only weapons carry sockets, at most two.
+const SOCKETS_SCHEMA = 5;
+const INSTANCE_SCHEMA = SOCKETS_SCHEMA;
+const PRE_SOCKETS_WEAPON_MAX_SOCKETS = 2;
 const GEM_ORIGINS = Object.freeze(['town', 'dungeon']);
 const SECONDARY_EFFECT_TYPES = Object.freeze([...GEM_FAMILIES.conventional, ...GEM_FAMILIES.special]);
 const plainObject = value => value !== null && typeof value === 'object' && !Array.isArray(value);
@@ -57,30 +63,44 @@ const SOCKET_VALIDATORS = Object.freeze({
   legacy: gem => typeof gem === 'string' && (LEGACY_V3_GEM_IDS.includes(gem) || isSocketableGem(gem)),
   instance: gem => validSocket(gem)
 });
-const storedShape = schema => schema >= INSTANCE_SCHEMA ? 'instance' : 'legacy';
+const storedShape = schema => schema >= GEM_INSTANCE_SCHEMA ? 'instance' : 'legacy';
 
-function validModifiers(lootId, modifiers, shape = 'result') {
+// `gemSocketCount` sockets in `gems` (null = empty), `min..max` of them, each valid for the modifiers shape.
+function validSocketList(modifiers, shape, max, min = 0) {
+  const count = modifiers.gemSocketCount;
+  return Number.isInteger(count) && count >= min && count <= max && Array.isArray(modifiers.gems) &&
+    modifiers.gems.length === count && modifiers.gems.every(gem => gem === null || SOCKET_VALIDATORS[shape](gem));
+}
+const hasSocketFields = modifiers => Object.hasOwn(modifiers, 'gemSocketCount') || Object.hasOwn(modifiers, 'gems');
+
+// `schema` selects the socket contract: below 5 only weapons carry sockets (at most two); from 5 every piece may,
+// up to its maximum. Callers that do not know the schema get the strict pre-5 contract.
+function validModifiers(lootId, modifiers, shape = 'result', schema = GEM_INSTANCE_SCHEMA) {
   const template = getEquipmentTemplate(lootId);
   if (modifiers === undefined) return true;
-  // Doc 23 §9.2: armor carries only its +0..+3 upgrade level.
+  const sockets = schema >= SOCKETS_SCHEMA;
+  const max = sockets ? maxSockets(pieceKindOfCategory(template?.category) ?? 'weapon') : PRE_SOCKETS_WEAPON_MAX_SOCKETS;
+  // Doc 23 section 9.2: armor carries its +0..+3 upgrade level; from schema 5 also sockets in one canonical form: both fields
+  // with 1..max sockets, or neither (a piece with no sockets omits them, so an explicit count 0 is invalid).
   if (ARMOR_CATEGORIES.includes(template?.category)) {
-    return onlyKeys(modifiers, ['upgradeLevel']) && Number.isInteger(modifiers.upgradeLevel) &&
-      modifiers.upgradeLevel >= 0 && modifiers.upgradeLevel <= ARMOR_MAX_UPGRADE_LEVEL;
+    return onlyKeys(modifiers, sockets ? ['upgradeLevel', 'gemSocketCount', 'gems'] : ['upgradeLevel']) && Number.isInteger(modifiers.upgradeLevel) &&
+      modifiers.upgradeLevel >= 0 && modifiers.upgradeLevel <= ARMOR_MAX_UPGRADE_LEVEL &&
+      (!hasSocketFields(modifiers) || validSocketList(modifiers, shape, max, 1));
   }
+  // A shield has no modifiers until schema 5; then it carries exactly its sockets, and none means no modifiers.
+  if (template?.category === 'Shield') return sockets && onlyKeys(modifiers, ['gemSocketCount', 'gems']) && validSocketList(modifiers, shape, max, 1);
   if (template?.category !== 'Weapon' || !onlyKeys(modifiers, ['primary', 'secondary', 'gemSocketCount', 'gems'])) return false;
   // Doc 09 §15: training weapons have fixed damage and never carry attribute scaling.
   if (isTrainingWeapon(lootId) && (modifiers.primary !== undefined || modifiers.secondary !== undefined)) return false;
   if (modifiers.primary !== undefined && (!validScaling(modifiers.primary) || modifiers.primary.attribute !== template.naturalAttribute)) return false;
   if (modifiers.secondary !== undefined && (!modifiers.primary || !validScaling(modifiers.secondary) || modifiers.secondary.attribute === modifiers.primary.attribute)) return false;
-  const count = modifiers.gemSocketCount;
-  return Number.isInteger(count) && count >= 0 && count <= 2 && Array.isArray(modifiers.gems) &&
-    modifiers.gems.length === count && modifiers.gems.every(gem => gem === null || SOCKET_VALIDATORS[shape](gem));
+  return validSocketList(modifiers, shape, max);
 }
 
 function validInstance(lootId, instance, schema = INSTANCE_SCHEMA) {
-  if (!getEquipmentTemplate(lootId)) return schema >= INSTANCE_SCHEMA && validGemInstance(lootId, instance);
+  if (!getEquipmentTemplate(lootId)) return schema >= GEM_INSTANCE_SCHEMA && validGemInstance(lootId, instance);
   return onlyKeys(instance, ['instanceId', 'modifiers']) && validId(instance.instanceId) &&
-    validModifiers(lootId, instance.modifiers, storedShape(schema));
+    validModifiers(lootId, instance.modifiers, storedShape(schema), schema);
 }
 
 function validItem(item, requireSlot = true, schema = INSTANCE_SCHEMA) {
@@ -88,7 +108,7 @@ function validItem(item, requireSlot = true, schema = INSTANCE_SCHEMA) {
   return plainObject(item) && typeof item.lootId === 'string' && item.lootId.length > 0 &&
     Number.isSafeInteger(item.amount) && item.amount >= 1 &&
     (!requireSlot || (Number.isSafeInteger(item.slot) && item.slot >= 0)) &&
-    (getEquipmentTemplate(item.lootId) || (schema >= INSTANCE_SCHEMA && isGemLootId(item.lootId))
+    (getEquipmentTemplate(item.lootId) || (schema >= GEM_INSTANCE_SCHEMA && isGemLootId(item.lootId))
       ? item.amount === 1 && validInstance(item.lootId, item.instance, schema)
       : item.instance === undefined);
 }
@@ -123,14 +143,14 @@ function validInventory(inventory) {
 // This is the only instance ID issuer. All creation paths use it, including migration.
 const newInstanceId = () => new Types.ObjectId().toHexString();
 
-// Result DTOs carry gems as lootIds; schema v4 stores each as an instance with a fresh id and an Origin from
+// Result DTOs carry gems as lootIds; schema v4+ stores each as an instance with a fresh id and an Origin from
 // `originFor` (Town sources default to `town`; extraction resolves it from the reservation, S3).
 function createInstance(lootId, modifiers = plainModifiers(lootId), { schema = INSTANCE_SCHEMA, originFor = () => 'town' } = {}) {
   if (!getEquipmentTemplate(lootId)) invalidInventory();
-  const issued = schema >= INSTANCE_SCHEMA && Array.isArray(modifiers?.gems)
+  const issued = schema >= GEM_INSTANCE_SCHEMA && Array.isArray(modifiers?.gems)
     ? { ...modifiers, gems: modifiers.gems.map(gem => typeof gem === 'string' ? { instanceId: newInstanceId(), lootId: gem, origin: originFor(gem, 'installed') } : gem) }
     : modifiers;
-  if (!validModifiers(lootId, issued, storedShape(schema))) invalidInventory();
+  if (!validModifiers(lootId, issued, storedShape(schema), schema)) invalidInventory();
   return { instanceId: newInstanceId(), ...(issued === undefined ? {} : { modifiers: structuredClone(issued) }) };
 }
 function createGem(lootId, origin = 'town', secondaryEffect) {
@@ -178,30 +198,31 @@ function socketedGemSellValue(gem) {
   return GEM_CATALOG[gem?.lootId]?.sellValue ?? 0;
 }
 
-// Raid DTOs are ID-free. Do not fold equipment variants into a lootId aggregate.
-function validateResultItems(items) {
+// Raid DTOs are ID-free. Do not fold equipment variants into a lootId aggregate. `schema` is the owner's inventory
+// schema; without it the strict pre-5 socket contract applies.
+function validateResultItems(items, schema = GEM_INSTANCE_SCHEMA) {
   if (!Array.isArray(items)) invalidInventory();
   return items.map(raw => {
     const item = plain(raw);
     if (!onlyKeys(item, ['lootId', 'amount', 'modifiers']) || typeof item.lootId !== 'string' || !item.lootId ||
         !Number.isSafeInteger(item.amount) || item.amount < 1) invalidInventory();
     const lootId = normalizeLootId(item.lootId);
-    if ((getEquipmentTemplate(lootId) && item.amount !== 1) || !validModifiers(lootId, item.modifiers)) invalidInventory();
+    if ((getEquipmentTemplate(lootId) && item.amount !== 1) || !validModifiers(lootId, item.modifiers, 'result', schema)) invalidInventory();
     return { lootId, amount: item.amount, ...(item.modifiers === undefined ? {} : { modifiers: structuredClone(item.modifiers) }) };
   });
 }
-function validateResultEquipment(equipment = {}) {
+function validateResultEquipment(equipment = {}, schema = GEM_INSTANCE_SCHEMA) {
   equipment = plain(equipment);
   if (!onlyKeys(equipment, EQUIPMENT_SLOTS)) invalidInventory();
   return Object.fromEntries(EQUIPMENT_SLOTS.map(slot => {
     const value = plain(equipment[slot]) ?? null;
     if (value === null) return [slot, null];
-    if (!onlyKeys(value, ['lootId', 'modifiers']) || !getEquipmentTemplate(value.lootId) || !validModifiers(value.lootId, value.modifiers)) invalidInventory();
+    if (!onlyKeys(value, ['lootId', 'modifiers']) || !getEquipmentTemplate(value.lootId) || !validModifiers(value.lootId, value.modifiers, 'result', schema)) invalidInventory();
     return [slot, { lootId: normalizeLootId(value.lootId), ...(value.modifiers === undefined ? {} : { modifiers: structuredClone(value.modifiers) }) }];
   }));
 }
 function resultEquipmentToInstances(equipment, options) {
-  return Object.fromEntries(Object.entries(validateResultEquipment(equipment)).map(([slot, value]) =>
+  return Object.fromEntries(Object.entries(validateResultEquipment(equipment, options?.schema)).map(([slot, value]) =>
     [slot, value ? createEquipment(value.lootId, value.modifiers, options) : null]));
 }
 // Back to the ID-free Raid DTO: installed gems return to their lootId.
@@ -217,7 +238,7 @@ function equipmentToResult(equipment) {
   }));
 }
 
-module.exports = { ATTRIBUTES, INSTANCE_ID, ARMOR_CATEGORIES, ARMOR_MAX_UPGRADE_LEVEL, INSTANCE_SCHEMA, GEM_ORIGINS, SECONDARY_EFFECT_TYPES,
+module.exports = { ATTRIBUTES, INSTANCE_ID, ARMOR_CATEGORIES, ARMOR_MAX_UPGRADE_LEVEL, INSTANCE_SCHEMA, GEM_INSTANCE_SCHEMA, SOCKETS_SCHEMA, GEM_ORIGINS, SECONDARY_EFFECT_TYPES,
   validModifiers, validInstance, validGemInstance, validItem, validEquipment, validInventory,
   invalidInventory, createInstance, createEquipment, createGem, plainModifiers, validateResultItems, validateResultEquipment,
   resultEquipmentToInstances, equipmentToResult, gemOriginResolver, socketedGemSellValue };

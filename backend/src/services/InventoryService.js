@@ -38,9 +38,10 @@ const EconomyTelemetry = require('./EconomyTelemetry');
 const { pendingLootResultFilter } = require('./ResultReservationBinding');
 const { getWeeklyRotation, isAllowedByMerchant, getMerchantOffers } = require('./CommerceRotationService');
 
-const { INSTANCE_ID, invalidInventory, createEquipment, validateResultItems, resultEquipmentToInstances,
+const { INSTANCE_ID, SOCKETS_SCHEMA, invalidInventory, createEquipment, validateResultItems, resultEquipmentToInstances,
   equipmentToResult, gemOriginResolver, socketedGemSellValue } = require('./ItemInstances');
 const { UPGRADE_OPERATIONS, planUpgrade, objectValue } = require('./ItemUpgrades');
+const { pieceKindOfCategory, canSocket } = require('../config/gemSockets');
 
 const UPGRADE_MERCHANTS = Object.freeze(['general', 'blacksmith', 'arcanist']);
 // Plain materials that unlock slots (Doc 14 §9.1); they are not gems and are never socketable.
@@ -292,7 +293,8 @@ function recordedUpgrade(character, transactionId, intent) {
   if (receipt.type !== 'upgrade' || JSON.stringify(receipt.intent) !== JSON.stringify(intent)) {
     throw { statusCode: 409, errorCode: 'TRANSACTION_ID_REUSED', message: 'Transaction ID was previously applied with a different operation or parameters.' };
   }
-  return { ...shopSnapshot(character), upgrade: copyEntry(receipt.outcome), alreadySecured: true };
+  // An upgrade that costs no materials (unlock_socket) stores `materials: {}`, which the receipt subdocument minimizes away.
+  return { ...shopSnapshot(character), upgrade: { materials: {}, ...copyEntry(receipt.outcome) }, alreadySecured: true };
 }
 
 function validUpgradeTicket({ transactionId, expectedRevision, merchant, operation, instanceId, location, slot }) {
@@ -495,8 +497,13 @@ class InventoryService {
   }
 
   /**
-   * Permanently fills the lowest empty socket with the identified gem instance (TASK-343 S3): the socket keeps the
-   * gem's instanceId and Origin. Receipt and both lists commit together.
+   * Permanently fills the lowest empty socket of the target piece with the identified gem instance (TASK-343 S3): the
+   * socket keeps the gem's instanceId and Origin. Receipt and both lists commit together.
+   *
+   * TASK-344 T5 (Doc 25 section 6): the target may be ANY equipment piece (Weapon, Shield, Helmet, Armor, Gloves, Boots)
+   * of the stash or loadout. The body fields `weaponList`/`weaponSlot` keep their names for compatibility and mean
+   * "target list/slot". A non-weapon target needs inventory schema 5, and the gem type must fit the piece kind
+   * (`canSocket`); an incompatible pair is rejected `GEM_INCOMPATIBLE` before any write.
    */
   static async installGem(accountId, body) {
     const { transactionId, weaponList, weaponSlot, instanceId, gemList, gemSlot, gemLootId, gemInstanceId, expectedRevision } = body;
@@ -511,7 +518,8 @@ class InventoryService {
     const character = await Character.findOne({ accountId });
     if (!character) throw { statusCode: 404, errorCode: 'CHARACTER_NOT_FOUND', message: 'No character found for this account.' };
     requireSlotInventory(character);
-    if (inventoryVersion(character) !== 4) throw { statusCode: 409, errorCode: 'INVENTORY_MIGRATION_REQUIRED', message: 'Inventory migration is required.' };
+    // Gem instances exist from schema 4; weapon sockets work the same from schema 5 (TASK-344).
+    if (inventoryVersion(character) < 4) throw { statusCode: 409, errorCode: 'INVENTORY_MIGRATION_REQUIRED', message: 'Inventory migration is required.' };
     const intent = { weaponList, weaponSlot, instanceId, gemList, gemSlot, gemLootId, gemInstanceId };
     const receipt = (character.appliedShopReceipts || []).find(receipt => receipt.transactionId === transactionId);
     if (receipt) {
@@ -524,20 +532,29 @@ class InventoryService {
     if (character.revision !== expectedRevision) throw { statusCode: 409, errorCode: 'REVISION_CONFLICT', message: 'Revision conflict.' };
     if (character.inventory.pendingReservation) throw { statusCode: 409, errorCode: 'RESERVATION_PENDING', message: 'Cannot install gems while a raid reservation is pending.' };
     const lists = { stash: inventoryItems(character, 'stash'), loadout: inventoryItems(character, 'loadout') };
-    const weapon = lists[weaponList].find(item => item.slot === weaponSlot);
-    if (getEquipmentTemplate(weapon?.lootId)?.category !== 'Weapon' || weapon?.instance?.instanceId !== instanceId) {
-      throw { statusCode: 409, errorCode: 'INSTANCE_MISMATCH', message: 'The slot does not contain the weapon instance.' };
+    const piece = lists[weaponList].find(item => item.slot === weaponSlot);
+    const pieceKind = pieceKindOfCategory(getEquipmentTemplate(piece?.lootId)?.category);
+    if (pieceKind === null || piece?.instance?.instanceId !== instanceId) {
+      throw { statusCode: 409, errorCode: 'INSTANCE_MISMATCH', message: 'The slot does not contain the equipment instance.' };
+    }
+    // Sockets on pieces other than weapons exist from schema 5 (TASK-344); a weapon install works from schema 4.
+    if (pieceKind !== 'weapon' && inventoryVersion(character) < SOCKETS_SCHEMA) {
+      throw { statusCode: 409, errorCode: 'INVENTORY_MIGRATION_REQUIRED', message: 'Inventory migration is required.' };
     }
     // Elemental gems are consumed for imbuement and the two slot-unlock materials are plain items: none is socketable.
     if (NON_SOCKETABLE_GEM_IDS.has(gemLootId) || (Object.hasOwn(GEM_CATALOG, gemLootId) && !isSocketableGem(gemLootId))) {
-      throw { statusCode: 409, errorCode: 'GEM_NOT_SOCKETABLE', message: 'This item cannot be installed in a weapon socket.' };
+      throw { statusCode: 409, errorCode: 'GEM_NOT_SOCKETABLE', message: 'This item cannot be installed in a gem socket.' };
     }
     const gem = lists[gemList].find(item => item.slot === gemSlot && item.lootId === gemLootId && item.instance?.instanceId === gemInstanceId);
     if (!gem || !isSocketableGem(gemLootId)) throw { statusCode: 409, errorCode: 'GEM_NOT_AVAILABLE', message: 'The gem is not available at the specified slot.' };
-    const modifiers = weapon.instance.modifiers;
-    if (!modifiers?.gemSocketCount) throw { statusCode: 409, errorCode: 'GEM_NO_SOCKETS', message: 'The weapon has no gem sockets.' };
+    // Doc 25 section 6: compatibility depends only on the effect type of the gem and the kind of the piece.
+    if (!canSocket(GEM_CATALOG[gemLootId].type, pieceKind)) {
+      throw { statusCode: 409, errorCode: 'GEM_INCOMPATIBLE', message: 'This gem cannot be installed in this equipment piece.' };
+    }
+    const modifiers = piece.instance.modifiers;
+    if (!modifiers?.gemSocketCount) throw { statusCode: 409, errorCode: 'GEM_NO_SOCKETS', message: 'The piece has no gem sockets.' };
     const socket = modifiers.gems.indexOf(null);
-    if (socket === -1) throw { statusCode: 409, errorCode: 'GEM_NO_EMPTY_SOCKET', message: 'The weapon has no empty gem socket.' };
+    if (socket === -1) throw { statusCode: 409, errorCode: 'GEM_NO_EMPTY_SOCKET', message: 'The piece has no empty gem socket.' };
     modifiers.gems[socket] = { instanceId: gem.instance.instanceId, lootId: gem.lootId, origin: gem.instance.origin,
       ...(gem.instance.secondaryEffect === undefined ? {} : { secondaryEffect: gem.instance.secondaryEffect }) };
     lists[gemList].splice(lists[gemList].indexOf(gem), 1);
@@ -549,6 +566,7 @@ class InventoryService {
   /**
    * Town NPC upgrade (Doc 23 §9). The item stays where it is (Inventory slot or equipped slot) with the same
    * InstanceID; gold and Inventory materials are debited once in the same revision-guarded write as the receipt.
+   * `unlock_socket` (TASK-344, Doc 25 section 6) costs Gold only; non-weapon pieces need inventory schema 5.
    */
   static async upgradeItem(accountId, body = {}) {
     if (!validUpgradeTicket(body)) throw { statusCode: 400, errorCode: 'VALIDATION_FAILED', message: 'Invalid upgrade parameters.' };
@@ -570,7 +588,7 @@ class InventoryService {
     if (!target?.instance || target.instance.instanceId !== instanceId) {
       throw { statusCode: 409, errorCode: 'INSTANCE_MISMATCH', message: 'The location does not contain the equipment instance.' };
     }
-    const plan = planUpgrade({ merchant, operation, lootId: target.lootId, instance: target.instance });
+    const plan = planUpgrade({ merchant, operation, lootId: target.lootId, instance: target.instance, inventorySchemaVersion: inventoryVersion(character) });
     const currency = character.inventory.currency || 0;
     if (currency < plan.gold) throw { statusCode: 409, errorCode: 'INSUFFICIENT_FUNDS', message: 'Not enough currency for this upgrade.' };
     consumeLoadoutMaterials(loadout, plan.materials);
@@ -1436,7 +1454,7 @@ class InventoryService {
 
     requireMigratedInventory(character);
     const version = inventoryVersion(character);
-    items = hasInstances(version) ? validateResultItems(items) : normalizeItems(items);
+    items = hasInstances(version) ? validateResultItems(items, version) : normalizeItems(items);
 
     // Idempotency check: has this exact extraction already been applied?
     const receipts = character.inventory.appliedExtractionReceipts || [];

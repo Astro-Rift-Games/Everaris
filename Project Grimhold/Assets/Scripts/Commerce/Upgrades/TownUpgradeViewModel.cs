@@ -9,7 +9,7 @@ public static class TownUpgradeViewModel
     public static string OperationLabel(NpcUpgradeOperation operation) => operation switch
     {
         NpcUpgradeOperation.PrimaryScaling => "Mejorar escalado",
-        NpcUpgradeOperation.FirstSocket => "Crear ranura",
+        NpcUpgradeOperation.UnlockSocket => "Desbloquear ranura",
         _ => "Reforzar armadura"
     };
 
@@ -21,11 +21,13 @@ public static class TownUpgradeViewModel
     {
         string title = definition != null ? definition.DisplayName : string.Empty;
         if (instance != null && instance.ArmorUpgradeLevel > 0) title += $" +{instance.ArmorUpgradeLevel}";
-        if (instance?.Modifiers is { } weapon)
+        if (instance != null)
         {
             var parts = new List<string>(2);
-            if (weapon.HasPrimary && weapon.Primary.Grade != WeaponScalingGrade.None) parts.Add(weapon.Primary.Grade.ToString());
-            if (weapon.GemSocketCount > 0) parts.Add(weapon.GemSocketCount == 1 ? "1 ranura" : $"{weapon.GemSocketCount} ranuras");
+            if (instance.Modifiers is { } weapon && weapon.HasPrimary && weapon.Primary.Grade != WeaponScalingGrade.None)
+                parts.Add(weapon.Primary.Grade.ToString());
+            int sockets = instance.GemSocketCount;
+            if (sockets > 0) parts.Add(sockets == 1 ? "1 ranura" : $"{sockets} ranuras");
             if (parts.Count > 0) title += $" [{string.Join(", ", parts)}]";
         }
         return isEquipped ? title + " (Equipado)" : title;
@@ -36,14 +38,15 @@ public static class TownUpgradeViewModel
     {
         var lines = new List<string>(8);
         if (preview == null) return lines;
-        bool hasStep = preview.Materials.Count > 0;
+        // A priced step (gold, with or without materials) means there is a next state to show; a blocked limit has neither.
+        bool hasStep = preview.GoldRequired > 0 || preview.Materials.Count > 0;
         switch (preview.Operation)
         {
             case NpcUpgradeOperation.PrimaryScaling:
                 lines.Add(hasStep ? $"Escalado principal: {Grade(preview.CurrentGrade)} -> {Grade(preview.ProjectedGrade)}"
                     : $"Escalado principal: {Grade(preview.CurrentGrade)}");
                 break;
-            case NpcUpgradeOperation.FirstSocket:
+            case NpcUpgradeOperation.UnlockSocket:
                 lines.Add(hasStep ? $"Ranuras: {preview.CurrentSocketCount} -> {preview.ProjectedSocketCount}"
                     : $"Ranuras: {preview.CurrentSocketCount}");
                 break;

@@ -61,6 +61,8 @@ public sealed class NetworkRaidParticipant : NetworkBehaviour, IInputAuthorityGa
     [Networked]
     public long ResultsLootTotalValue { get; private set; }
 
+    // One entry per non-equipment type or equipment piece (TASK-344 S13): the key is (unitOrdinal << 8) | catalogIndex, see
+    // RaidResultsLootWire. Capacity 38 = 30 Raid inventory slots + 8 equipment slots, so no Fusion word was added.
     [Networked, Capacity(PlayerExtractionLootSaver.MaximumSnapshotEntries)]
     private NetworkDictionary<int, int> ResultsLootAmounts => default;
 
@@ -737,7 +739,7 @@ public sealed class NetworkRaidParticipant : NetworkBehaviour, IInputAuthorityGa
                 catalog.TryGetIndex,
                 PlayerExtractionLootSaver.MaximumSnapshotEntries,
                 PlayerLootReceiver.MaxCatalogEntries,
-                out int[] indices,
+                out int[] keys,
                 out int[] amounts,
                 out _))
         {
@@ -745,9 +747,9 @@ public sealed class NetworkRaidParticipant : NetworkBehaviour, IInputAuthorityGa
         }
 
         ResultsLootAmounts.Clear();
-        for (int index = 0; index < indices.Length; index++)
+        for (int index = 0; index < keys.Length; index++)
         {
-            ResultsLootAmounts.Set(indices[index], amounts[index]);
+            ResultsLootAmounts.Set(keys[index], amounts[index]);
         }
 
         ResultsLootTotalValue = summary.TotalValue;
@@ -765,17 +767,17 @@ public sealed class NetworkRaidParticipant : NetworkBehaviour, IInputAuthorityGa
             return false;
         }
 
-        var indices = new List<int>(ResultsLootAmounts.Count);
+        var keys = new List<int>(ResultsLootAmounts.Count);
         foreach (KeyValuePair<int, int> pair in ResultsLootAmounts)
         {
-            indices.Add(pair.Key);
+            keys.Add(pair.Key);
         }
 
-        indices.Sort();
-        var amounts = new List<int>(indices.Count);
-        for (int index = 0; index < indices.Count; index++)
+        keys.Sort();
+        var amounts = new List<int>(keys.Count);
+        for (int index = 0; index < keys.Count; index++)
         {
-            amounts.Add(ResultsLootAmounts[indices[index]]);
+            amounts.Add(ResultsLootAmounts[keys[index]]);
         }
 
         bool TryGetLootId(int catalogIndex, out LootId lootId)
@@ -793,7 +795,7 @@ public sealed class NetworkRaidParticipant : NetworkBehaviour, IInputAuthorityGa
         return RaidResultsLootWire.TryDecode(
             ResultsLootKind,
             ResultsLootTotalValue,
-            indices,
+            keys,
             amounts,
             TryGetLootId,
             out summary);

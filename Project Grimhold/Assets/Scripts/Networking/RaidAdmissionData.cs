@@ -201,23 +201,28 @@ public readonly struct RaidAdmissionData
             EquipmentInstance instance = prepared.GetInstance(slots[index]);
             if (eqLootId.IsValid && instance != null)
             {
-                entries.Add(new LootEntry(eqLootId, 1, instance.Modifiers, isEquipmentUnit: true));
+                // Equipment is never an amount (TASK-344 S13): the prepared piece is its own unit with every socket and its level.
+                entries.Add(new LootEntry(eqLootId, 1, instance.Modifiers, isEquipmentUnit: true,
+                    instance.GemSockets, instance.ArmorUpgradeLevel));
                 indices[index] = entries.Count;
                 continue;
             }
             if (eqLootId.IsValid)
             {
+                // A plain prepared piece is its own unit too. Only a legacy aggregate of the same template that already sits in
+                // the reserved items is still extended (the codec and the projection split it into units).
                 int entryIndex = FindEntryIndexPlusOne(entries, eqLootId) - 1;
                 if (entryIndex >= 0)
                 {
                     if (entries[entryIndex].Amount == int.MaxValue) return false;
                     entries[entryIndex] = new LootEntry(eqLootId, entries[entryIndex].Amount + 1);
+                    indices[index] = entryIndex + 1;
                 }
                 else
                 {
-                    entries.Add(new LootEntry(eqLootId, 1));
+                    entries.Add(new LootEntry(eqLootId, 1, isEquipmentUnit: true));
+                    indices[index] = entries.Count;
                 }
-                indices[index] = FindEntryIndexPlusOne(entries, eqLootId);
             }
             else
             {
@@ -229,10 +234,91 @@ public readonly struct RaidAdmissionData
     }
 
     /// <summary>
+    /// Splits every legacy equipment stack (an equipment entry that is not a unit and has an amount above one) into one unit
+    /// entry per piece and remaps the prepared references, so equipment is never an amount (TASK-344 S13). It needs the catalog,
+    /// the only place that tells equipment from an item. Returns this data unchanged when there is nothing to split.
+    /// </summary>
+    public bool TryNormalizeEquipmentUnits(LootDefinitionCatalog catalog, out RaidAdmissionData normalized, out string error)
+    {
+        normalized = this;
+        error = null;
+        if (catalog == null || _reservedLoadout == null) return true;
+        bool hasStack = false;
+        foreach (LootEntry entry in _reservedLoadout)
+            hasStack |= IsEquipmentStack(entry, catalog);
+        if (!hasStack) return true;
+
+        var entries = new List<LootEntry>();
+        var firstUnit = new int[_reservedLoadout.Length];
+        var unitCount = new int[_reservedLoadout.Length];
+        for (int index = 0; index < _reservedLoadout.Length; index++)
+        {
+            LootEntry entry = _reservedLoadout[index];
+            firstUnit[index] = entries.Count;
+            if (IsEquipmentStack(entry, catalog))
+            {
+                if (entries.Count + entry.Amount > RaidLoadoutRules.MaximumEntries)
+                {
+                    // N pieces take N entries: a stack beyond the loadout capacity is a stack-capacity refusal.
+                    error = "Loadout exceeds physical stack capacity or item transport limits.";
+                    return false;
+                }
+
+                for (int unit = 0; unit < entry.Amount; unit++) entries.Add(new LootEntry(entry.LootId, 1, isEquipmentUnit: true));
+                unitCount[index] = entry.Amount;
+                continue;
+            }
+
+            entries.Add(entry);
+            unitCount[index] = 1;
+        }
+
+        int[] source = _entryIndicesPlusOne ?? EmptyIndices;
+        var indices = new int[source.Length];
+        var used = new int[_reservedLoadout.Length];
+        for (int slot = 0; slot < source.Length; slot++)
+        {
+            int reference = source[slot];
+            if (reference <= 0) continue;
+            int original = reference - 1;
+            if (original >= _reservedLoadout.Length || used[original] >= unitCount[original])
+            {
+                error = "Prepared slots reference more units than the reserved loadout owns.";
+                return false;
+            }
+
+            indices[slot] = firstUnit[original] + used[original]++ + 1;
+        }
+
+        normalized = new RaidAdmissionData(RaidCode, ProfileId, ReservationId, entries, CharacterAttributes, indices, Level,
+            CurrentExperience, LastAppliedProgressionResultSequence, ActiveWeaponSet, PreparedAbilities)
+            .WithDisplayName(_displayName);
+        return true;
+    }
+
+    internal static bool IsEquipmentStack(in LootEntry entry, LootDefinitionCatalog catalog) =>
+        entry.Amount > 1 && !entry.IsEquipmentUnit && catalog.TryGet(entry.LootId.Value, out LootDefinition definition) &&
+        EquipmentInstance.IsEquipment(definition);
+
+    /// <summary>
     /// Projects combined ownership into its separate physical destinations without changing the
-    /// transported references. Each Equipment reference consumes exactly one reserved unit.
+    /// transported references. Each Equipment reference consumes exactly one reserved unit. A legacy equipment
+    /// stack is split into units first (<see cref="TryNormalizeEquipmentUnits"/>); sockets and armor levels are bound to
+    /// the kind of their template by <see cref="RaidLoadoutRules.TryValidate"/>.
     /// </summary>
     public bool TryProjectLoadout(
+        LootDefinitionCatalog catalog,
+        int backpackCapacity,
+        out LootEntry[] backpack,
+        out LootEntry[] equipment,
+        out string error)
+    {
+        backpack = equipment = null;
+        if (!TryNormalizeEquipmentUnits(catalog, out RaidAdmissionData data, out error)) return false;
+        return data.ProjectNormalized(catalog, backpackCapacity, out backpack, out equipment, out error);
+    }
+
+    private bool ProjectNormalized(
         LootDefinitionCatalog catalog,
         int backpackCapacity,
         out LootEntry[] backpack,
@@ -279,11 +365,11 @@ public readonly struct RaidAdmissionData
             }
             if (prepared > 0)
                 equipmentEntries.Add(new LootEntry(entry.LootId, prepared, entry.Modifiers,
-                    isEquipmentUnit: entry.IsEquipmentUnit));
+                    isEquipmentUnit: entry.IsEquipmentUnit, entry.GemSockets, entry.ArmorUpgradeLevel));
             int remaining = entry.Amount - prepared;
             if (remaining <= 0) continue;
             inventoryEntries.Add(new LootEntry(entry.LootId, remaining, entry.Modifiers,
-                isEquipmentUnit: entry.IsEquipmentUnit));
+                isEquipmentUnit: entry.IsEquipmentUnit, entry.GemSockets, entry.ArmorUpgradeLevel));
             int stackMax = definition.StackMax > 0 ? definition.StackMax : 1;
             physicalSlots += isEquipment ? remaining : (remaining - 1) / stackMax + 1;
         }
@@ -489,13 +575,9 @@ public static class RaidLoadoutRules
                 error = "Loadout equipment unit references non-equipment loot.";
                 return false;
             }
-            if (entry.Modifiers.HasValue && (definition.WeaponDefinition == null ||
-                !WeaponInstanceModifiersNetworkData.TryCreate(entry.Modifiers.Value,
-                    definition.WeaponDefinition.NaturalScalingAttribute, catalog, out _, out error)))
-            {
-                error ??= "Loadout modifiers require a weapon.";
-                return false;
-            }
+            // The first catalog-aware step: bind the sockets and the armor level of the unit to the kind and the
+            // maximum of its template (TASK-344 T6a-4). The record is what the Raid state will hold.
+            if (!entry.TryToUnitRecord(definition, catalog, out _, out error)) return false;
 
             int stackMax = definition.StackMax > 0 ? definition.StackMax : 1;
             int slotsForEntry = (entry.Amount + stackMax - 1) / stackMax;

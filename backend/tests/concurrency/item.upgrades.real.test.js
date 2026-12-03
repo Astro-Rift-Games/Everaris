@@ -85,9 +85,10 @@ test('real v3 upgrade races commit once and never leave a partial mutation', asy
         assert.deepEqual(weapon.instance.modifiers, { primary: { attribute: 'strength', grade: 'E' }, gemSocketCount: 0, gems: [] });
       } else {
         assert.equal(receipt.transactionId, 'socket');
-        assert.equal(stored.inventory.currency, GOLD - 180);
-        assert.equal(amountOf(stored.inventory.loadout, 'RES_RUNE_FRAGMENT'), 2);
-        assert.equal(amountOf(stored.inventory.loadout, 'RES_ATTUNEMENT_GEM'), 0);
+        // TASK-344: the socket costs 100 Gold and no materials.
+        assert.equal(stored.inventory.currency, GOLD - 100);
+        assert.equal(amountOf(stored.inventory.loadout, 'RES_RUNE_FRAGMENT'), 4);
+        assert.equal(amountOf(stored.inventory.loadout, 'RES_ATTUNEMENT_GEM'), 1);
         assert.deepEqual(weapon.instance.modifiers, { gemSocketCount: 1, gems: [null] });
       }
     }
@@ -104,6 +105,37 @@ test('real v3 upgrade races commit once and never leave a partial mutation', asy
       const stored = await Character.findOne({ accountId }).lean();
       assert.equal(stored.revision, 1); assert.equal(upgradeReceipts(stored).length, 1);
       assert.equal(stored.inventory.currency, GOLD - upgradeReceipts(stored)[0].totalAmount);
+    }
+  });
+
+  // TASK-344 T4a (Doc 25 section 12): two unlocks racing for the same piece never unlock two sockets or debit twice.
+  await t.test('unlock_socket on a schema 5 shield: racing unlocks commit one socket and one debit; the same transactionId is one commit', async () => {
+    for (let round = 0; round < ROUNDS; round++) {
+      const accountId = new mongoose.Types.ObjectId();
+      const shield = createInstance('shield');
+      await Character.create({ accountId, name: 'Smith', inventory: { inventorySchemaVersion: 5, currency: GOLD,
+        loadout: [{ slot: 9, lootId: 'shield', amount: 1, instance: shield }] } });
+      const ticket = (patch = {}) => ({ transactionId: 'unlock', expectedRevision: 0, merchant: 'blacksmith',
+        operation: 'unlock_socket', instanceId: shield.instanceId, location: 'loadout', slot: 9, ...patch });
+      const outcomes = await Promise.allSettled([Inventory.upgradeItem(accountId, ticket({ transactionId: 'a' })),
+        Inventory.upgradeItem(accountId, ticket({ transactionId: 'b' }))]);
+      const { successes, failures } = settle(outcomes);
+      assert.equal(successes.length, 1, `round ${round}`); assert.equal(failures.length, 1, `round ${round}`);
+      assert.equal(failures[0].errorCode, 'REVISION_CONFLICT');
+      let stored = await Character.findOne({ accountId }).lean();
+      assert.equal(stored.revision, 1);
+      assert.equal(stored.inventory.currency, GOLD - 100);
+      assert.deepEqual(stored.inventory.loadout[0].instance.modifiers, { gemSocketCount: 1, gems: [null] });
+      assert.equal(upgradeReceipts(stored).length, 1);
+
+      const duplicates = await Promise.allSettled([Inventory.upgradeItem(accountId, ticket({ transactionId: 'same', expectedRevision: 1 })),
+        Inventory.upgradeItem(accountId, ticket({ transactionId: 'same', expectedRevision: 1 }))]);
+      assert.deepEqual(settle(duplicates).failures, [], `round ${round}`);
+      assert.equal(settle(duplicates).successes.filter(result => result.alreadySecured === false).length, 1);
+      stored = await Character.findOne({ accountId }).lean();
+      assert.equal(stored.revision, 2);
+      assert.equal(stored.inventory.currency, GOLD - 350);
+      assert.deepEqual(stored.inventory.loadout[0].instance.modifiers, { gemSocketCount: 2, gems: [null, null] });
     }
   });
 

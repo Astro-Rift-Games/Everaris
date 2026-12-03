@@ -71,13 +71,15 @@ public static class AuthoritativeRaidAdmissionTicketCodec
             prepared.Definitions.Set(slot, equipment.Get(slot).Value);
             var instance = equipment.GetInstance(slot);
             if (instance == null) continue;
+            // The ticket carries every socket and the armor level; refuse to build one the Raid record could not hold.
+            if (!instance.TryValidateRaidTransport(out string transportError)) throw new InvalidOperationException(transportError);
             prepared.Units ??= new System.Collections.Generic.Dictionary<EquipmentSlot, WeaponInstanceModifiersData>();
-            prepared.Units[slot] = instance.Modifiers.HasValue ? WeaponInstanceModifiersData.FromModifiers(instance.Modifiers.Value) : null;
+            prepared.Units[slot] = ToModifiersData(instance.Modifiers, instance.GemSockets, instance.ArmorUpgradeLevel);
         }
         var itemData = new LootEntryDto[items?.Length ?? 0];
         for (int index = 0; index < itemData.Length; index++)
             itemData[index] = new LootEntryDto { lootId = items[index].LootId.Value, amount = items[index].Amount,
-                modifiers = items[index].Modifiers.HasValue ? WeaponInstanceModifiersData.FromModifiers(items[index].Modifiers.Value) : null };
+                modifiers = ToModifiersData(items[index].Modifiers, items[index].GemSockets, items[index].ArmorUpgradeLevel) };
         var payload = new TicketPayloadJson { characterId = profileId.Value,
             raidCode = raidCode.Value, reservationId = reservationId, issuedAt = now, expiresAt = now + ttlSeconds,
             snapshot = new AuthoritativeRaidAdmissionSnapshotDto { level = level, experience = experience,
@@ -91,4 +93,9 @@ public static class AuthoritativeRaidAdmissionTicketCodec
         string body = Convert.ToBase64String(Encoding.UTF8.GetBytes(json)).TrimEnd('=').Replace('+', '-').Replace('/', '_');
         return body + "." + new string('0', 64);
     }
+
+    private static WeaponInstanceModifiersData ToModifiersData(WeaponInstanceModifiers? modifiers, GemSocketSet sockets, int armorLevel) =>
+        modifiers.HasValue ? WeaponInstanceModifiersData.FromModifiers(modifiers.Value)
+        : sockets.Count > 0 ? WeaponInstanceModifiersData.FromPieceSockets(sockets, armorLevel)
+        : WeaponInstanceModifiersData.FromArmorLevel(armorLevel);
 }

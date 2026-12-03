@@ -262,7 +262,8 @@ public static class ProfileInventoryRules
             if (!item.IsValid) return false;
             if (item.Instance != null)
             {
-                entries.Add(new LootEntry(item.LootId, 1, item.Instance.Modifiers, isEquipmentUnit: true));
+                entries.Add(new LootEntry(item.LootId, 1, item.Instance.Modifiers, isEquipmentUnit: true,
+                    item.Instance.GemSockets, item.Instance.ArmorUpgradeLevel));
                 continue;
             }
             if (indices.TryGetValue(item.LootId, out int index))

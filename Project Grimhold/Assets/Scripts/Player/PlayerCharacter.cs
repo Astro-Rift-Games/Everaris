@@ -53,6 +53,14 @@ public sealed class PlayerCharacter : CharacterBase, IManaReceiver
     [Networked]
     public int VoidBellChimeSequence { get; private set; }
 
+    /// <summary>
+    /// Simulation tick of the last damage this player received, plus one; zero means none yet, so a fresh spawn needs no
+    /// initialization and Host Migration restores it with <c>CopyStateFrom</c> (TASK-344 T6b: a Raid gem socket needs five
+    /// seconds since the last damage). Written by State Authority in <see cref="OnDamageApplied(float)"/> only.
+    /// </summary>
+    [Networked]
+    public int LastDamageTickPlusOne { get; private set; }
+
     public PlayerInventoryPassiveEffectsController PassiveEffectsController => _passiveEffectsController;
     public PlayerExtractionController ExtractionController => _extractionController;
     public bool IsExtracted => _extractionController != null && _extractionController.State == ExtractionState.Extracted;
@@ -125,8 +133,11 @@ public sealed class PlayerCharacter : CharacterBase, IManaReceiver
 
     protected override void OnDamageApplied(float amount)
     {
+        if (amount > 0f && Runner != null) LastDamageTickPlusOne = Runner.Tick.Raw + 1;
         _consumableController?.CancelConsumption();
         if (amount > 0f) _interactionController?.CancelLockpicking();
+        // "El daño cancela una acción pendiente" (Doc 25 section 6): a socketing request still queued on State Authority.
+        if (amount > 0f) _lootReceiver?.CancelPendingSocketing();
     }
     private bool _reportedMissingExtractionController;
     private bool _hasCachedEquipmentStatistics;

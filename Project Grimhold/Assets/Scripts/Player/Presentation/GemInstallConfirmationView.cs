@@ -27,12 +27,16 @@ public sealed class GemInstallConfirmationView : MonoBehaviour
     }
     private void OnConfirm() => ConfirmRequested?.Invoke();
     private void OnCancel() => CancelRequested?.Invoke();
-    public void Present(TownGemInstallSession session)
+    public void Present(TownGemInstallSession session) =>
+        Show(session != null && session.IsConfirming, session != null && session.IsConfirming ? session.Confirmation : string.Empty);
+    /// <summary>Raid socketing (TASK-344 T6b): the same modal for the open preview of a <see cref="RaidGemSocketSession"/>.</summary>
+    public void PresentRaid(RaidGemSocketSession session) =>
+        Show(session != null && session.IsConfirming, session != null && session.IsConfirming ? session.Confirmation : string.Empty);
+    private void Show(bool visible, string text)
     {
-        bool visible = session != null && session.IsConfirming;
         if (_root == null || _message == null || _confirmButton == null || _cancelButton == null) return;
         bool wasVisible = IsOpen;
-        _message.text = visible ? session.Confirmation : string.Empty;
+        _message.text = visible ? text : string.Empty;
         _root.SetActive(visible);
         if (visible && !wasVisible && EventSystem.current != null)
             EventSystem.current.SetSelectedGameObject(_cancelButton.gameObject);

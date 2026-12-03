@@ -76,7 +76,7 @@ public sealed class PlayerCorpseGenerationController : NetworkBehaviour
         IReadOnlyList<LootEntry> snapshot = null;
         IReadOnlyList<RaidLootOriginEntry> originSnapshot = null;
         PlayerExpeditionLootSnapshot ownershipSnapshot = null;
-        IReadOnlyList<ExpeditionWeaponUnit> modifiedUnits = null;
+        IReadOnlyList<ExpeditionEquipmentUnit> modifiedUnits = null;
         try
         {
             CacheDependencies();
@@ -98,6 +98,14 @@ public sealed class PlayerCorpseGenerationController : NetworkBehaviour
                 return false;
             }
 
+            // The container stores every unit with its two-word record. A snapshot it still cannot represent fails the
+            // conversion explicitly, before anything is loaded or cleared, never dropping a unit or its sockets.
+            if (!ownershipSnapshot.TryEnsureCorpseContainerCanCarry(out snapshotError))
+            {
+                FailAndCompensate(ownershipSnapshot, contentLoaded, playerCleared: false, snapshot, originSnapshot, modifiedUnits, simulationTick, $"Cannot generate the corpse. {snapshotError}");
+                return false;
+            }
+
             if (!TryValidateSnapshot(ownershipSnapshot.Combined, out snapshotError))
             {
                 FailAndCompensate(ownershipSnapshot, contentLoaded, playerCleared: false, snapshot, originSnapshot, modifiedUnits, simulationTick, $"Cannot capture a valid inventory snapshot. {snapshotError}");
@@ -108,7 +116,7 @@ public sealed class PlayerCorpseGenerationController : NetworkBehaviour
             CorpseLootProjection.ExcludeTrainingWeapons(
                 ownershipSnapshot.Combined,
                 ownershipSnapshot.CombinedOrigins,
-                ownershipSnapshot.ModifiedWeaponUnits,
+                ownershipSnapshot.EquipmentUnits,
                 _lootReceiver.LootCatalog,
                 out snapshot,
                 out originSnapshot,
@@ -304,7 +312,7 @@ public sealed class PlayerCorpseGenerationController : NetworkBehaviour
         bool playerCleared,
         IReadOnlyList<LootEntry> snapshot,
         IReadOnlyList<RaidLootOriginEntry> originSnapshot,
-        IReadOnlyList<ExpeditionWeaponUnit> modifiedUnits,
+        IReadOnlyList<ExpeditionEquipmentUnit> modifiedUnits,
         int simulationTick,
         string reason)
     {

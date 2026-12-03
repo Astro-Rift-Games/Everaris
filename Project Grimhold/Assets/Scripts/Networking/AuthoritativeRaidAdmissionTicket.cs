@@ -123,8 +123,9 @@ public readonly struct AuthoritativeRaidAdmissionTicket : IEquatable<Authoritati
                 EquipmentInstance instance = null;
                 if (EquipmentInstance.IsEquipment(definition))
                 {
-                    if (entry.Amount != 1) return false;
-                    instance = entry.Modifiers.HasValue ? new EquipmentInstance(null, entry.Modifiers) : EquipmentInstance.PlainCache(definition);
+                    // Equipment is never an amount (TASK-344 S13): a stack in a ticket is rejected. The first catalog-aware
+                    // step binds the sockets and the armor level of the unit to its kind and maximum.
+                    if (entry.Amount != 1 || !entry.TryToEquipmentInstance(definition, catalog, out instance, out _)) return false;
                 }
                 else if (entry.IsEquipmentUnit || entry.Modifiers.HasValue) return false;
                 physical[index] = new StashItem(entry.LootId, entry.Amount, index, instance);

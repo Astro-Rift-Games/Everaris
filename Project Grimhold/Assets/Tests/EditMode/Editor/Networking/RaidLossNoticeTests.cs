@@ -7,6 +7,8 @@ public sealed class RaidLossNoticeTests
     private static readonly LootId Sword = new("sword");
     private static readonly LootId Helmet = new("helmet");
     private static readonly LootId TrainingDagger = new("training_dagger");
+    private static readonly LootId Resource = new("RES_ANCIENT_ROOT");
+    private static readonly LootId CatalogHelmet = new("heavy_armor_helmet");
 
     private static LootDefinitionCatalog LoadCatalog()
     {
@@ -43,10 +45,11 @@ public sealed class RaidLossNoticeTests
         }));
     }
 
+    // TASK-344 T6a-5b (S13), deliberate change of TryCreate_FoldsEquipmentUnitsOfTheSameDefinitionIntoOneEntry: the three identical
+    // swords used to fold into one entry of amount 3; the user ruled "Sí, pieza por pieza" (L17), so each is its own entry.
     [Test]
-    public void TryCreate_FoldsEquipmentUnitsOfTheSameDefinitionIntoOneEntry()
+    public void TryCreate_ListsEquipmentUnitsOfTheSameDefinitionOneEntryPerPiece_NeverFolded()
     {
-        // The lost builder rejects duplicate LootIds; two identical swords must show as one line.
         var plain = new EquipmentInstance(null, default(WeaponInstanceModifiers));
         PendingLoadoutReservation reservation = Reservation(
             new[] { new StashItem(Sword, 1, 0, plain), new StashItem(Sword, 1, 1, plain) },
@@ -56,7 +59,49 @@ public sealed class RaidLossNoticeTests
             RaidLossNoticeReason.ConnectionLost, reservation, out RaidLossNotice notice, out string error);
 
         Assert.That(created, Is.True, error);
-        Assert.That(notice.Lost.Entries, Is.EqualTo(new[] { new RaidResultsLootEntry(Sword, 3) }));
+        Assert.That(notice.Lost.Entries, Is.EqualTo(new[]
+        {
+            new RaidResultsLootEntry(Sword, 1), new RaidResultsLootEntry(Sword, 1), new RaidResultsLootEntry(Sword, 1)
+        }));
+    }
+
+    [Test]
+    public void TryCreate_StillFoldsNonEquipmentIntoOneEntryWithItsAmount_AlongsideUnfoldedEquipment()
+    {
+        var plain = new EquipmentInstance(null, default(WeaponInstanceModifiers));
+        PendingLoadoutReservation reservation = Reservation(
+            new[] { new StashItem(Bone, 2, 0), new StashItem(Sword, 1, 1, plain), new StashItem(Bone, 3, 2) },
+            new PreparedEquipmentLoadout(Sword, default));
+
+        bool created = RaidLossNotice.TryCreate(
+            RaidLossNoticeReason.RaidStartFailed, reservation, out RaidLossNotice notice, out string error);
+
+        Assert.That(created, Is.True, error);
+        Assert.That(notice.Lost.Entries, Is.EquivalentTo(new[]
+        {
+            new RaidResultsLootEntry(Bone, 5), new RaidResultsLootEntry(Sword, 1), new RaidResultsLootEntry(Sword, 1)
+        }));
+    }
+
+    [Test]
+    public void TryCreate_WithCatalog_ListsALegacyEquipmentStackOfNAsNPieces_AndKeepsTheResourceAmount()
+    {
+        // A stash row with no instance and an amount above one can only be a legacy equipment stack: the catalog says
+        // that the template is equipment, so it is listed piece by piece, while the resource keeps its amount.
+        PendingLoadoutReservation reservation = Reservation(
+            new[] { new StashItem(Resource, 2, 0), new StashItem(CatalogHelmet, 3, 1) });
+
+        bool created = RaidLossNotice.TryCreate(
+            RaidLossNoticeReason.ConnectionLost, reservation, LoadCatalog(), out RaidLossNotice notice, out string error);
+
+        Assert.That(created, Is.True, error);
+        Assert.That(notice.Lost.Entries, Is.EquivalentTo(new[]
+        {
+            new RaidResultsLootEntry(Resource, 2),
+            new RaidResultsLootEntry(CatalogHelmet, 1),
+            new RaidResultsLootEntry(CatalogHelmet, 1),
+            new RaidResultsLootEntry(CatalogHelmet, 1)
+        }));
     }
 
     [Test]

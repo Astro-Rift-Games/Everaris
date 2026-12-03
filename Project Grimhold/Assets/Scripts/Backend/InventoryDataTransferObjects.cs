@@ -98,19 +98,11 @@ namespace Grimhold.Backend
             return data;
         }
 
-        /// <summary>True when any prepared weapon holds a legacy placeholder gem id in a socket.</summary>
-        public bool HasLegacyGemSockets(LootDefinitionCatalog catalog)
-        {
-            if (instances == null) return false;
-            foreach (var instance in instances.Values)
-                if (instance != null && instance.HasLegacyGemSockets(catalog)) return true;
-            return false;
-        }
-
         /// <param name="legacySockets">Keeps legacy placeholder socket ids as stored (caches and v3 documents that predate TASK-343)
         /// instead of validating installed gems against the catalog; the caller marks the snapshot as requiring hydration.</param>
+        /// <param name="pieceSockets">Backend inventory schema 5: gem sockets on every prepared piece.</param>
         public bool TryToLoadout(LootDefinitionCatalog catalog, bool requireIdentity, out PreparedEquipmentLoadout loadout, out string error,
-            bool requireGemIdentity = false, bool legacySockets = false)
+            bool requireGemIdentity = false, bool legacySockets = false, bool pieceSockets = false)
         {
             loadout = default;
             error = null;
@@ -122,7 +114,7 @@ namespace Grimhold.Backend
                 EquipmentInstance instance = null;
                 EquipmentInstanceData data = null;
                 instances?.TryGetValue(slot, out data);
-                if (data != null && !data.TryToInstance(definition, requireIdentity, out instance, out error, legacySockets ? null : catalog, requireGemIdentity)) return false;
+                if (data != null && !data.TryToInstance(definition, requireIdentity, out instance, out error, legacySockets ? null : catalog, requireGemIdentity, pieceSockets)) return false;
                 if (requireIdentity && instance == null) { error = "Prepared equipment requires an instance."; return false; }
                 loadout = loadout.With(slot, new LootId(id), instance);
             }

@@ -67,6 +67,41 @@ public sealed class PlayerCombatNetworkController : NetworkBehaviour,
     [Networked] private MeleeAttackRelease PendingMeleeRelease { get; set; }
     [Networked] private int LastAttackReleaseTick { get; set; }
     [Networked] private int LastAttackCancellationTick { get; set; }
+
+    /// <summary>
+    /// Simulation tick of the last accepted ability use or thrown consumable, plus one; zero means none, so a fresh spawn needs
+    /// no initialization and Host Migration restores it with <c>CopyStateFrom</c> (never written in <c>Spawned()</c>). Written
+    /// only by State Authority through <see cref="RecordOffensiveAction"/>.
+    /// </summary>
+    [Networked] private int LastUtilityOffensiveTickPlusOne { get; set; }
+
+    /// <summary>
+    /// Simulation tick of the most recent offensive action this player took, or -1 when there was none: a weapon attack release
+    /// (it may lie ahead of the current tick during a wind-up), an ability use, or a thrown consumable (TASK-344 T6b: the Raid gem
+    /// socketing rule measures its five seconds from it). A never-written networked int reads 0, which is no action either (an
+    /// action at simulation tick 0 cannot happen), so zero and below both mean none. Restored by Host Migration.
+    /// </summary>
+    public int LastOffensiveActionTick
+    {
+        get
+        {
+            if (Object == null || !Object.IsValid) return -1;
+            int weapon = LastAttackReleaseTick > 0 ? LastAttackReleaseTick : -1;
+            int utility = LastUtilityOffensiveTickPlusOne > 0 ? LastUtilityOffensiveTickPlusOne - 1 : -1;
+            return weapon > utility ? weapon : utility;
+        }
+    }
+
+    /// <summary>
+    /// State Authority only: records an accepted ability use or thrown consumable at the current simulation tick. Called from the
+    /// two accepted-action points (<c>PlayerAbilityRuntimeNetworkController</c> and <c>PlayerConsumableNetworkController</c>),
+    /// never from a presentation or a rejected request.
+    /// </summary>
+    public void RecordOffensiveAction()
+    {
+        if (!HasStateAuthority || Object == null || !Object.IsValid || Runner == null) return;
+        LastUtilityOffensiveTickPlusOne = Runner.Tick.Raw + 1;
+    }
     public bool HasPendingAttackRelease
     {
         get

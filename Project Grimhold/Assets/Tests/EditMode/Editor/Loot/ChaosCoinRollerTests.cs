@@ -431,11 +431,11 @@ namespace Tests.EditMode.Loot
         }
 
         [Test]
-        public void Snapshot_EntriesCarryStackMaxAndFoldWeaponsToOne()
+        public void Snapshot_EntriesCarryStackMaxAndAWeaponIsASingleUnit()
         {
             LootDefinition stackable = CreateDefinition("stackable", stackMax: 7);
             LootDefinition single = CreateDefinition("single");
-            LootDefinition weapon = CreateWeaponDefinitionWithStackMax("weapon", 5);
+            LootDefinition weapon = CreateWeaponDefinitionWithStackMax("weapon", 1);
             SetCatalog(stackable, single, weapon);
             LootContainerContentTable table = CreateTable(
                 1, 1, false,
@@ -454,6 +454,24 @@ namespace Tests.EditMode.Loot
             Assert.That(byId["stackable"], Is.EqualTo(7));
             Assert.That(byId["single"], Is.EqualTo(1));
             Assert.That(byId["weapon"], Is.EqualTo(1));
+        }
+
+        // TASK-344 S13 (deliberate change): the fixture used to build a Weapon with StackMax 5 to prove the snapshot folds it
+        // to 1. No equipment stacks any more, so such a definition is invalid and the catalog rejects it before any snapshot.
+        [Test]
+        public void Snapshot_RejectsAWeaponWithAStackMaxAboveOne_WithTheEquipmentStackingError()
+        {
+            LootDefinition stackable = CreateDefinition("stackable", stackMax: 7);
+            LootDefinition weapon = CreateWeaponDefinitionWithStackMax("weapon", 5);
+            SetCatalog(stackable, weapon);
+            LootContainerContentTable table = CreateTable(
+                1, 1, false,
+                new LootContainerContentTableEntry(stackable, 10, 1, 1),
+                new LootContainerContentTableEntry(weapon, 10, 1, 1));
+
+            Assert.That(TrySnapshot(table, out _, out string error), Is.False);
+            Assert.That(error, Does.Contain("'weapon' is equipment (Weapon)"));
+            Assert.That(error, Does.Contain("StackMax must be 1, but is 5"));
         }
 
         private LootDefinition CreateDefinition(

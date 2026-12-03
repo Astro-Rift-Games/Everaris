@@ -16,34 +16,37 @@ public static class LootInventoryRules
     public static bool CanTransferItem(LootDefinition definition) =>
         definition != null && definition.CanBeTransferred;
 
-    /// <summary>Joint quantity/origin/modifier reception. Weapons are individual units, never stacks.</summary>
+    /// <summary>
+    /// Joint quantity/origin/record reception. Every equipment piece (Weapon, Shield and each armor kind), plain ones
+    /// included, is its own unit: one slot, quantity 1 and its two-word record, never a stack (TASK-344 S13).
+    /// </summary>
     public static LootTransferFailureReason TryReceive(Span<LootInventorySlot> slots,
-        Span<WeaponInstanceModifiersNetworkData> modifiers, int catalogIndex, RaidLootOrigin origin,
-        int stackMax, int maxTransportable, int requestedAmount, bool isWeapon,
-        WeaponInstanceModifiersNetworkData incoming, int slotCapacity = PhysicalSlotCount)
+        Span<EquipmentUnitNetworkData> modifiers, int catalogIndex, RaidLootOrigin origin,
+        int stackMax, int maxTransportable, int requestedAmount, bool isEquipment,
+        EquipmentUnitNetworkData incoming, int slotCapacity = PhysicalSlotCount)
     {
         if (modifiers.Length != slots.Length) return LootTransferFailureReason.ContainerUnavailable;
-        if (isWeapon && requestedAmount != 1) return LootTransferFailureReason.InvalidAmount;
-        if (!isWeapon && !incoming.IsEmpty) return LootTransferFailureReason.InvalidLoot;
+        if (isEquipment && requestedAmount != 1) return LootTransferFailureReason.InvalidAmount;
+        if (!isEquipment && !incoming.IsEmpty) return LootTransferFailureReason.InvalidLoot;
         int target = -1;
-        if (isWeapon)
+        if (isEquipment)
         {
             for (int i = 0; i < slots.Length; i++)
                 if (slots[i].IsEmpty) { target = i; break; }
         }
         LootTransferFailureReason failure = TryReceive(slots, catalogIndex, origin,
-            isWeapon ? 1 : stackMax, maxTransportable, requestedAmount, slotCapacity);
+            isEquipment ? 1 : stackMax, maxTransportable, requestedAmount, slotCapacity);
         if (failure != LootTransferFailureReason.None) return failure;
-        if (isWeapon) modifiers[target] = incoming;
+        if (isEquipment) modifiers[target] = incoming;
         else
             for (int i = 0; i < slots.Length; i++)
                 if (slots[i].IsValid && slots[i].CatalogIndex == catalogIndex) modifiers[i] = default;
         return LootTransferFailureReason.None;
     }
 
-    /// <summary>Clears a depleted unit's modifiers with its physical slot.</summary>
+    /// <summary>Clears a depleted unit's record with its physical slot.</summary>
     public static LootTransferFailureReason TryExtract(Span<LootInventorySlot> slots,
-        Span<WeaponInstanceModifiersNetworkData> modifiers, int slotIndex, int requestedAmount)
+        Span<EquipmentUnitNetworkData> modifiers, int slotIndex, int requestedAmount)
     {
         if (modifiers.Length != slots.Length) return LootTransferFailureReason.ContainerUnavailable;
         LootTransferFailureReason failure = TryExtract(slots, slotIndex, requestedAmount);
@@ -51,9 +54,9 @@ public static class LootInventoryRules
         return failure;
     }
 
-    /// <summary>A non-weapon split never manufactures a weapon modifier.</summary>
+    /// <summary>A split never manufactures or duplicates a unit record: equipment units (quantity 1) cannot be split.</summary>
     public static LootTransferFailureReason TrySplit(Span<LootInventorySlot> slots,
-        Span<WeaponInstanceModifiersNetworkData> modifiers, int sourceSlotIndex, int splitAmount,
+        Span<EquipmentUnitNetworkData> modifiers, int sourceSlotIndex, int splitAmount,
         int destinationSlotIndex, int slotCapacity = PhysicalSlotCount)
     {
         if (modifiers.Length != slots.Length) return LootTransferFailureReason.ContainerUnavailable;

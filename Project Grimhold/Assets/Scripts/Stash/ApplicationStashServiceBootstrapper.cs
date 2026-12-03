@@ -15,13 +15,16 @@ public static class ApplicationStashServiceBootstrapper
 
     /// <summary>First backend inventory schema whose gems are non-stackable instances with id and Origin (TASK-343).</summary>
     public const int GemInstanceSchemaVersion = 4;
-    public const int MaxInventorySchemaVersion = GemInstanceSchemaVersion;
+
+    /// <summary>First backend inventory schema with gem sockets on every equipment piece, up to its maximum (TASK-344).</summary>
+    public const int GemSocketsSchemaVersion = 5;
+    public const int MaxInventorySchemaVersion = GemSocketsSchemaVersion;
 
     /// <summary>
-    /// Schemas whose Town protocol returns authoritative full snapshots with unique instances: v3 (equipment) and v4
-    /// (equipment and gems). Town gates must use this instead of comparing against one version.
+    /// Schemas whose Town protocol returns authoritative full snapshots with unique instances: v3 (equipment), v4
+    /// (equipment and gems) and v5 (gem sockets on every piece). Town gates must use this instead of comparing against one version.
     /// </summary>
-    public static bool IsInstanceSchema(int schema) => schema == 3 || schema == GemInstanceSchemaVersion;
+    public static bool IsInstanceSchema(int schema) => schema >= 3 && schema <= MaxInventorySchemaVersion;
 
     /// <summary>Schemas with physical Town slots: v2 stacks plus every instance schema.</summary>
     public static bool SupportsSlots(int schema) => schema == 2 || IsInstanceSchema(schema);
@@ -393,7 +396,7 @@ public static class ApplicationStashServiceBootstrapper
             int schema = data.inventorySchemaVersion == 0 ? 1 : data.inventorySchemaVersion;
             // Documents older than schema 4 may still hold the retired placeholder gems in weapon sockets (the backend keeps them
             // readable while the gem gate is off): keep them as stored and stay gated until a schema 4 hydration replaces them.
-            legacySockets = schema < GemInstanceSchemaVersion && HasLegacyGemSockets(data, catalog);
+            legacySockets = schema < GemInstanceSchemaVersion && AllowsLegacyGemSockets(data, catalog);
             if ((schema < 1 || schema > MaxInventorySchemaVersion) ||
                 !TryNormalizeItems(data.stash, catalog, "stash", out stash, schema, legacySockets) ||
                 !TryNormalizeItems(data.loadout, catalog, "loadout", out loadout, schema, legacySockets) ||
@@ -402,9 +405,9 @@ public static class ApplicationStashServiceBootstrapper
             {
                 return false;
             }
-            if (!data.preparedEquipment.TryToLoadout(catalog, schema >= 3, out equipment, out _, schema >= GemInstanceSchemaVersion, legacySockets) ||
+            if (!data.preparedEquipment.TryToLoadout(catalog, schema >= 3, out equipment, out _, schema >= GemInstanceSchemaVersion, legacySockets, schema >= GemSocketsSchemaVersion) ||
                 (!string.IsNullOrEmpty(data.pendingReservation.reservationId) &&
-                 !data.pendingReservation.preparedEquipment.TryToLoadout(catalog, schema >= 3, out reservedEquipment, out _, schema >= GemInstanceSchemaVersion, legacySockets))) return false;
+                 !data.pendingReservation.preparedEquipment.TryToLoadout(catalog, schema >= 3, out reservedEquipment, out _, schema >= GemInstanceSchemaVersion, legacySockets, schema >= GemSocketsSchemaVersion))) return false;
             if (schema >= 3 && !HaveUniqueInstanceIds(stash, loadout, reservationItems, equipment, reservedEquipment)) return false;
         }
 
@@ -526,7 +529,8 @@ public static class ApplicationStashServiceBootstrapper
                 if (!item.instance.TryToGemInstance(definition, out gemInstance, out _)) return false;
             }
             else if (item.instance != null &&
-                !item.instance.TryToInstance(definition, inventorySchemaVersion >= 3, out instance, out _, legacySockets ? null : catalog, inventorySchemaVersion >= GemInstanceSchemaVersion)) return false;
+                !item.instance.TryToInstance(definition, inventorySchemaVersion >= 3, out instance, out _, legacySockets ? null : catalog, inventorySchemaVersion >= GemInstanceSchemaVersion,
+                    inventorySchemaVersion >= GemSocketsSchemaVersion)) return false;
             normalized.Add(new StashItem(definition.LootId, item.amount, slot, instance, null, null, gemInstance));
         }
         normalized.Sort((a, b) => a.Slot.CompareTo(b.Slot));
@@ -534,18 +538,32 @@ public static class ApplicationStashServiceBootstrapper
         return true;
     }
 
-    /// <summary>True when any weapon of the inventory document holds a legacy placeholder gem id in a socket.</summary>
-    public static bool HasLegacyGemSockets(InventoryData data, LootDefinitionCatalog catalog)
+    /// <summary>
+    /// True when the inventory document holds a legacy placeholder gem id (<see cref="GemCatalogRules.LegacyV3GemIds"/>) in a
+    /// weapon socket and every other installed gem is a valid catalog gem. Legacy sockets are kept as stored without catalog
+    /// validation, so any other invalid socket anywhere in the document withholds the tolerance and the document is rejected.
+    /// </summary>
+    public static bool AllowsLegacyGemSockets(InventoryData data, LootDefinitionCatalog catalog)
     {
-        static bool Any(InventoryItemData[] items, LootDefinitionCatalog catalog)
+        bool hasLegacy = false, hasInvalid = false;
+        static void Scan(InventoryItemData[] items, LootDefinitionCatalog catalog, ref bool hasLegacy, ref bool hasInvalid)
         {
-            if (items == null) return false;
+            if (items == null) return;
             foreach (var item in items)
-                if (item.instance != null && item.instance.HasLegacyGemSockets(catalog)) return true;
-            return false;
+                item.instance?.ScanLegacyTolerance(catalog, ref hasLegacy, ref hasInvalid);
         }
-        return Any(data.stash, catalog) || Any(data.loadout, catalog) || Any(data.pendingReservation.items, catalog) ||
-            data.preparedEquipment.HasLegacyGemSockets(catalog) || data.pendingReservation.preparedEquipment.HasLegacyGemSockets(catalog);
+        static void ScanPrepared(PreparedEquipmentData equipment, LootDefinitionCatalog catalog, ref bool hasLegacy, ref bool hasInvalid)
+        {
+            if (equipment.instances == null) return;
+            foreach (var instance in equipment.instances.Values)
+                instance?.ScanLegacyTolerance(catalog, ref hasLegacy, ref hasInvalid);
+        }
+        Scan(data.stash, catalog, ref hasLegacy, ref hasInvalid);
+        Scan(data.loadout, catalog, ref hasLegacy, ref hasInvalid);
+        Scan(data.pendingReservation.items, catalog, ref hasLegacy, ref hasInvalid);
+        ScanPrepared(data.preparedEquipment, catalog, ref hasLegacy, ref hasInvalid);
+        ScanPrepared(data.pendingReservation.preparedEquipment, catalog, ref hasLegacy, ref hasInvalid);
+        return hasLegacy && !hasInvalid;
     }
 
     public static bool HaveUniqueInstanceIds(
@@ -572,8 +590,9 @@ public static class ApplicationStashServiceBootstrapper
     {
         if (instance == null) return true;
         if (instance.HasIdentity && !ids.Add(instance.InstanceId)) return false;
-        for (int socket = 0; socket < WeaponInstanceModifiers.MaxGemSocketCount; socket++)
-            if (instance.Modifiers.HasValue && instance.Modifiers.Value.TryGetGemSocket(socket, out var gem) &&
+        // Weapon sockets and the sockets of every other piece (TASK-344) share the id space.
+        for (int socket = 0; socket < instance.GemSocketCount; socket++)
+            if (instance.TryGetGemSocket(socket, out var gem) &&
                 gem.Instance.IsPresent && !ids.Add(gem.Instance.InstanceId)) return false;
         return true;
     }

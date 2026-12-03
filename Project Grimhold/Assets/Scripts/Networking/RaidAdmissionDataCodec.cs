@@ -11,6 +11,15 @@ public static class RaidAdmissionDataCodec
 {
     private const byte CanonicalVersion = 11;
     private const byte InstanceVersion = 12;
+
+    /// <summary>
+    /// Version 13 (TASK-344 T6a-4) carries every socket and the armor upgrade level of an equipment unit: weapons with up to
+    /// four sockets, and shields and armor pieces with their sockets and level. It uses the version 12 entry layout with the
+    /// full modifier block. A token is written as version 13 only when a unit needs it, so a token without such units stays
+    /// readable by an older host, and one with them is refused by it (never decoded with the sockets dropped). Equipment is never
+    /// an amount in version 13; versions 11 and 12 keep decoding and their legacy stacks are split by the catalog overload.
+    /// </summary>
+    private const byte RecordVersion = 13;
     private static readonly Encoding Utf8 = new UTF8Encoding(false, true);
 
     public static bool TryEncode(in RaidAdmissionData data, out byte[] token)
@@ -26,8 +35,15 @@ public static class RaidAdmissionDataCodec
             using var stream = new MemoryStream();
             using var writer = new BinaryWriter(stream, Utf8, true);
             bool instanceFormat = false;
-            foreach (LootEntry entry in data.ReservedLoadout) instanceFormat |= entry.IsEquipmentUnit;
-            writer.Write(instanceFormat ? InstanceVersion : CanonicalVersion);
+            bool recordFormat = false;
+            foreach (LootEntry entry in data.ReservedLoadout)
+            {
+                instanceFormat |= entry.IsEquipmentUnit;
+                recordFormat |= entry.GemSockets.Count > 0 || entry.ArmorUpgradeLevel != 0 ||
+                    entry.Modifiers.HasValue && entry.Modifiers.Value.GemSocketCount > WeaponInstanceModifiers.MaxGemSocketCount;
+            }
+            instanceFormat |= recordFormat;
+            writer.Write(recordFormat ? RecordVersion : instanceFormat ? InstanceVersion : CanonicalVersion);
             
             if (!TryWriteText(writer, data.RaidCode.Value))
             {
@@ -77,11 +93,11 @@ public static class RaidAdmissionDataCodec
                 if (instanceFormat)
                 {
                     writer.Write(entry.IsEquipmentUnit);
-                    writer.Write(entry.Modifiers.HasValue);
-                    if (entry.Modifiers.HasValue)
+                    Grimhold.Backend.WeaponInstanceModifiersData dto = ToDto(entry);
+                    writer.Write(dto != null);
+                    if (dto != null)
                     {
-                        var dto = Grimhold.Backend.WeaponInstanceModifiersData.FromModifiers(entry.Modifiers.Value);
-                        if (!dto.TryToTransportModifiers(out _, out _)) return false;
+                        if (!TryParseDto(dto, recordFormat, out _, out _, out _)) return false;
                         writer.Write(Newtonsoft.Json.JsonConvert.SerializeObject(dto));
                     }
                 }
@@ -109,9 +125,32 @@ public static class RaidAdmissionDataCodec
         }
     }
 
-    public static bool TryDecode(byte[] token, out RaidAdmissionData data)
+    public static bool TryDecode(byte[] token, out RaidAdmissionData data) => TryDecode(token, null, out data);
+
+    /// <summary>
+    /// Decodes a token and, with the catalog, makes equipment never an amount (TASK-344 S13): a legacy stack of version 11 or
+    /// 12 is split into one unit per piece with its prepared references remapped, and a version 13 token that holds an
+    /// equipment stack is rejected. Without a catalog, equipment cannot be told from an item and nothing is split.
+    /// </summary>
+    public static bool TryDecode(byte[] token, LootDefinitionCatalog catalog, out RaidAdmissionData data)
+    {
+        if (!TryDecodeRaw(token, out data, out byte version)) return false;
+        if (catalog == null) return true;
+        if (version == RecordVersion)
+        {
+            foreach (LootEntry entry in data.ReservedLoadout)
+                if (RaidAdmissionData.IsEquipmentStack(entry, catalog)) { data = default; return false; }
+            return true;
+        }
+        if (!data.TryNormalizeEquipmentUnits(catalog, out RaidAdmissionData normalized, out _)) { data = default; return false; }
+        data = normalized;
+        return data.IsValid;
+    }
+
+    private static bool TryDecodeRaw(byte[] token, out RaidAdmissionData data, out byte version)
     {
         data = default;
+        version = 0;
         if (token == null || token.Length == 0 || token.Length > RaidLoadoutRules.MaximumTokenBytes)
         {
             return false;
@@ -121,8 +160,8 @@ public static class RaidAdmissionDataCodec
         {
             using var stream = new MemoryStream(token, false);
             using var reader = new BinaryReader(stream, Utf8, true);
-            byte version = reader.ReadByte();
-            if (version != CanonicalVersion && version != InstanceVersion)
+            version = reader.ReadByte();
+            if (version != CanonicalVersion && version != InstanceVersion && version != RecordVersion)
             {
                 return false;
             }
@@ -191,7 +230,9 @@ public static class RaidAdmissionDataCodec
                 int amount = reader.ReadInt32();
                 bool isUnit = false;
                 WeaponInstanceModifiers? modifiers = null;
-                if (version == InstanceVersion)
+                GemSocketSet sockets = default;
+                int armorLevel = 0;
+                if (version != CanonicalVersion)
                 {
                     int unitFlag = reader.ReadByte();
                     int modifierFlag = reader.ReadByte();
@@ -200,11 +241,10 @@ public static class RaidAdmissionDataCodec
                     if (modifierFlag == 1)
                     {
                         var dto = Newtonsoft.Json.JsonConvert.DeserializeObject<Grimhold.Backend.WeaponInstanceModifiersData>(reader.ReadString());
-                        if (dto == null || !dto.TryToTransportModifiers(out var parsed, out _)) return false;
-                        modifiers = parsed;
+                        if (dto == null || !TryParseDto(dto, version == RecordVersion, out modifiers, out sockets, out armorLevel)) return false;
                     }
                 }
-                entries[index] = new LootEntry(new LootId(lootIdValue), amount, modifiers, isUnit);
+                entries[index] = new LootEntry(new LootId(lootIdValue), amount, modifiers, isUnit, sockets, armorLevel);
             }
 
             var indices = new int[EquipmentSlotRules.AllSlots.Length];
@@ -245,6 +285,31 @@ public static class RaidAdmissionDataCodec
         {
             return false;
         }
+    }
+
+    private static Grimhold.Backend.WeaponInstanceModifiersData ToDto(in LootEntry entry) =>
+        entry.Modifiers.HasValue ? Grimhold.Backend.WeaponInstanceModifiersData.FromModifiers(entry.Modifiers.Value)
+        : entry.GemSockets.Count > 0 ? Grimhold.Backend.WeaponInstanceModifiersData.FromPieceSockets(entry.GemSockets, entry.ArmorUpgradeLevel)
+        : Grimhold.Backend.WeaponInstanceModifiersData.FromArmorLevel(entry.ArmorUpgradeLevel);
+
+    /// <summary>Catalog-free parse of a modifier block: version 13 reads the armor and shield shapes and up to four weapon
+    /// sockets, earlier versions the weapon shape with at most two sockets.</summary>
+    private static bool TryParseDto(Grimhold.Backend.WeaponInstanceModifiersData dto, bool records,
+        out WeaponInstanceModifiers? modifiers, out GemSocketSet sockets, out int armorLevel)
+    {
+        modifiers = null;
+        sockets = default;
+        armorLevel = 0;
+        if (!records)
+        {
+            if (!dto.TryToTransportModifiers(out var parsedWeapon, out _)) return false;
+            modifiers = parsedWeapon;
+            return true;
+        }
+        if (dto.IsArmorShape) return dto.TryToArmorShape(GemSocketPieceKind.Chest, null, false, out armorLevel, out sockets, out _);
+        if (!dto.TryToTransportModifiers(out var parsed, out _, extendedSockets: true)) return false;
+        modifiers = parsed;
+        return true;
     }
 
     private static bool TryWriteText(BinaryWriter writer, string value)

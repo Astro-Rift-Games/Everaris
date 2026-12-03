@@ -44,12 +44,17 @@ public sealed class PlayerWeaponEquipmentNetworkController : NetworkBehaviour, I
     [Networked] private int ArmorCatalogIndexPlusOne { get; set; }
     [Networked] private int GlovesCatalogIndexPlusOne { get; set; }
     [Networked] private int BootsCatalogIndexPlusOne { get; set; }
-    // Packed weapon modifiers per hand (ItemInstanceArchitecture section 6.3). SetCatalogIndexPlusOne
-    // clears them; the operation that equips a unit writes its modifiers right after.
-    [Networked] private WeaponInstanceModifiersNetworkData WeaponSetAMainHandModifiers { get; set; }
-    [Networked] private WeaponInstanceModifiersNetworkData WeaponSetBMainHandModifiers { get; set; }
-    [Networked] private WeaponInstanceModifiersNetworkData WeaponSetAOffHandModifiers { get; set; }
-    [Networked] private WeaponInstanceModifiersNetworkData WeaponSetBOffHandModifiers { get; set; }
+    // One two-word unit record per Equipment slot (ItemInstanceArchitecture section 6.4): the four hands plus Helmet, Armor,
+    // Gloves and Boots. SetCatalogIndexPlusOne clears the record; the operation that equips a unit writes its record right
+    // after. CopyStateFrom restores them on Host Migration, and Spawned() never rebuilds them.
+    [Networked] private EquipmentUnitNetworkData WeaponSetAMainHandModifiers { get; set; }
+    [Networked] private EquipmentUnitNetworkData WeaponSetBMainHandModifiers { get; set; }
+    [Networked] private EquipmentUnitNetworkData WeaponSetAOffHandModifiers { get; set; }
+    [Networked] private EquipmentUnitNetworkData WeaponSetBOffHandModifiers { get; set; }
+    [Networked] private EquipmentUnitNetworkData HelmetModifiers { get; set; }
+    [Networked] private EquipmentUnitNetworkData ArmorModifiers { get; set; }
+    [Networked] private EquipmentUnitNetworkData GlovesModifiers { get; set; }
+    [Networked] private EquipmentUnitNetworkData BootsModifiers { get; set; }
     [Networked] private int ActiveWeaponSetSlotValue { get; set; }
     [Networked] private NetworkButtons PreviousButtons { get; set; }
     [Networked] public int EquipmentRevision { get; private set; }
@@ -72,12 +77,12 @@ public sealed class PlayerWeaponEquipmentNetworkController : NetworkBehaviour, I
     private int _appliedOffHandA = int.MinValue;
     private int _appliedOffHandB = int.MinValue;
     private int _appliedActiveSlot = int.MinValue;
-    private readonly WeaponInstanceModifiersNetworkData[] _appliedModifiers = new WeaponInstanceModifiersNetworkData[4];
+    private readonly EquipmentUnitNetworkData[] _appliedModifiers = new EquipmentUnitNetworkData[4];
     private int _appliedAttributeRevision = int.MinValue;
     private bool _initializedBeforeSpawn;
     private bool _reportedUnavailableWeaponAttributes;
     private WeaponDefinition _preparedWeapon;
-    private WeaponInstanceModifiersNetworkData _preparedModifiers;
+    private EquipmentUnitNetworkData _preparedModifiers;
     private MonoBehaviour _preparedSource;
     private int _preparedAttributeRevision = int.MinValue;
     private readonly Queue<EquipmentOperationResult> _pendingPresentationResults = new();
@@ -312,11 +317,26 @@ public sealed class PlayerWeaponEquipmentNetworkController : NetworkBehaviour, I
     public bool TryGetSlotLoot(WeaponSetSlot slot, out LootEntry entry) =>
         TryGetSlotLoot(EquipmentSlotRules.GetMainHandSlot(slot), out entry);
 
-    /// <summary>Reads the packed modifiers of a hand slot; non-hand slots never carry modifiers.</summary>
+    /// <summary>Reads the two-word unit record of any of the eight Equipment slots (zero when empty or plain).</summary>
+    public bool TryGetSlotRecord(EquipmentSlot slot, out EquipmentUnitNetworkData record)
+    {
+        record = GetSlotModifiers(slot);
+        return EquipmentSlotRules.IsEquipmentSlot(slot);
+    }
+
+    /// <summary>
+    /// One-word view of <see cref="TryGetSlotRecord"/> for owners that still carry the weapon word (admission matcher,
+    /// extraction until T6a-4 and T6a-5). False, with an empty word, when the record cannot be represented there: it never
+    /// truncates and never reads a shield or armor record as weapon modifiers.
+    /// </summary>
     public bool TryGetSlotModifiers(EquipmentSlot slot, out WeaponInstanceModifiersNetworkData modifiers)
     {
-        modifiers = GetSlotModifiers(slot);
-        return EquipmentSlotRules.IsEquipmentSlot(slot);
+        modifiers = default;
+        if (!TryGetSlotRecord(slot, out EquipmentUnitNetworkData record)) return false;
+        if (record.IsEmpty) return true;
+        return TryGetSlotDefinition(slot, out LootDefinition definition) &&
+            GemSocketRules.TryGetPieceKind(definition.Category, out GemSocketPieceKind kind) &&
+            WeaponInstanceModifiersNetworkData.TryFromUnit(record, kind, out modifiers, out _);
     }
 
     public bool TryGetSlotRaidOrigin(EquipmentSlot slot, out RaidLootOrigin origin)
@@ -407,7 +427,7 @@ public sealed class PlayerWeaponEquipmentNetworkController : NetworkBehaviour, I
         int revision = _participantLink != null && _participantLink.TryGetCharacterAttributeRevision(out int value)
             ? value : int.MinValue;
         MonoBehaviour source = _preparedSource;
-        WeaponInstanceModifiersNetworkData modifiers = GetSlotModifiers(slot);
+        EquipmentUnitNetworkData modifiers = GetSlotModifiers(slot);
         if (_preparedWeapon != loot.WeaponDefinition || !_preparedModifiers.Equals(modifiers) ||
             _preparedAttributeRevision != revision || source == null)
             if (!TryConfigureStrategy(loot.WeaponDefinition, modifiers, config, attributes, out source)) return false;
@@ -449,7 +469,7 @@ public sealed class PlayerWeaponEquipmentNetworkController : NetworkBehaviour, I
         }
 
         var catalogIndices = new int[slots.Length];
-        var slotModifiers = new WeaponInstanceModifiersNetworkData[slots.Length];
+        var slotModifiers = new EquipmentUnitNetworkData[slots.Length];
         for (int index = 0; index < slots.Length; index++)
         {
             if (!TryResolveAdmissionSlot(
@@ -1009,9 +1029,9 @@ public sealed class PlayerWeaponEquipmentNetworkController : NetworkBehaviour, I
             if (becomesActive && _abilityRuntime != null && _abilityRuntime.HasActiveExecution)
                 return EquipmentOperationResult.PlayerUnavailable;
             // Read-only preview of the unit that will move; its own ownership check follows below.
-            WeaponInstanceModifiersNetworkData incoming =
-                _lootReceiver.TryResolveRaidLootOriginTransfer(extraction, out RaidLootOriginTransfer preview)
-                    ? preview.Modifiers : default;
+            EquipmentUnitNetworkData incoming =
+                _lootReceiver.TryResolveInventoryUnitTransfer(extraction, out _, out EquipmentUnitNetworkData preview)
+                    ? preview : default;
             if (becomesActive && !TryConfigureStrategy(
                     definition.WeaponDefinition,
                     incoming,
@@ -1023,8 +1043,11 @@ public sealed class PlayerWeaponEquipmentNetworkController : NetworkBehaviour, I
             }
         }
 
+        // The unit keeps its two-word record end to end: the transfer carries only the origin.
         if (_lootReceiver.ValidateExtraction(extraction) != LootTransferFailureReason.None ||
-            !_lootReceiver.TryResolveRaidLootOriginTransfer(extraction, out RaidLootOriginTransfer originTransfer))
+            !_lootReceiver.TryResolveInventoryUnitTransfer(extraction, out RaidLootOriginTransfer originTransfer,
+                out EquipmentUnitNetworkData unit) ||
+            !unit.TryValidateFor(definition, _lootCatalog, out _))
         {
             return EquipmentOperationResult.ItemNotOwned;
         }
@@ -1040,6 +1063,7 @@ public sealed class PlayerWeaponEquipmentNetworkController : NetworkBehaviour, I
         var displacedEntries = new LootEntry?[2];
         var displacedOrigins = new RaidLootOrigin[2];
         var displacedTransfers = new RaidLootOriginTransfer[2];
+        var displacedUnits = new EquipmentUnitNetworkData[2];
         for (int index = 0; index < displacedSlots.Length; index++)
         {
             EquipmentSlot displacedSlot = displacedSlots[index];
@@ -1056,22 +1080,23 @@ public sealed class PlayerWeaponEquipmentNetworkController : NetworkBehaviour, I
             }
 
             displacedEntries[index] = displaced;
+            displacedUnits[index] = GetSlotModifiers(displacedSlot);
         }
 
         // Plan outgoing removal and every displaced origin together, without touching
         // replicated state. Separate receive validation here would miss the freed space.
         if (!_lootReceiver.CanApplyInventoryExchange(
-                extraction, originTransfer, displacedEntries, displacedOrigins))
+                extraction, originTransfer, unit, displacedEntries, displacedOrigins, displacedUnits))
         {
             return EquipmentOperationResult.InventoryFull;
         }
 
-        _lootReceiver.CommitRaidLootExtraction(extraction, originTransfer);
+        _lootReceiver.CommitRaidLootExtraction(extraction, originTransfer, unit);
         for (int index = 0; index < displacedEntries.Length; index++)
         {
             if (!displacedEntries[index].HasValue) continue;
             LootTransferRequest receive = CreateInventoryTransfer(displacedEntries[index].Value.LootId);
-            _lootReceiver.CommitRaidLootReceive(receive, displacedTransfers[index]);
+            _lootReceiver.CommitRaidLootReceive(receive, displacedTransfers[index], displacedUnits[index]);
             if (!_raidOriginState.TryClearEquipmentOrigin(displacedSlots[index], displacedOrigins[index]))
             {
                 throw new InvalidOperationException("Validated displaced Equipment provenance could not be cleared.");
@@ -1083,7 +1108,7 @@ public sealed class PlayerWeaponEquipmentNetworkController : NetworkBehaviour, I
             throw new InvalidOperationException("Validated Equipment provenance could not be committed.");
         }
         SetCatalogIndexPlusOne(targetSlot, catalogIndex + 1);
-        SetSlotModifiers(targetSlot, originTransfer.Modifiers);
+        SetSlotModifiers(targetSlot, unit);
         EquipmentRevision++;
         if (becomesActive)
         {
@@ -1123,12 +1148,18 @@ public sealed class PlayerWeaponEquipmentNetworkController : NetworkBehaviour, I
             if (becomesActive && _abilityRuntime != null && _abilityRuntime.HasActiveExecution)
                 return EquipmentOperationResult.PlayerUnavailable;
             // Read-only preview of the container unit; its own ownership check follows below.
-            WeaponInstanceModifiersNetworkData incoming =
-                container.TryResolveRaidLootOriginTransfer(extraction, out RaidLootOriginTransfer preview) ? preview.Modifiers : default;
+            EquipmentUnitNetworkData incoming =
+                container.TryResolveRaidLootOriginTransfer(extraction, out RaidLootOriginTransfer preview) &&
+                TryReadCarriedUnit(preview, out EquipmentUnitNetworkData previewUnit) ? previewUnit : default;
             if (becomesActive && !TryConfigureStrategy(definition.WeaponDefinition, incoming, attackConfig, attributes, out _)) return EquipmentOperationResult.InvalidEquipment;
         }
 
-        if (container.ValidateExtraction(extraction) != LootTransferFailureReason.None || !container.TryResolveRaidLootOriginTransfer(extraction, out RaidLootOriginTransfer originTransfer)) return EquipmentOperationResult.ItemNotOwned;
+        // The container hands over the exact two-word record (T6a-3); it must decode for the template, so a weapon with
+        // three or four sockets and a socketed or leveled shield or armor piece reach the slot whole, never truncated.
+        if (container.ValidateExtraction(extraction) != LootTransferFailureReason.None ||
+            !container.TryResolveRaidLootOriginTransfer(extraction, out RaidLootOriginTransfer originTransfer) ||
+            !TryReadCarriedUnit(originTransfer, out EquipmentUnitNetworkData unit) ||
+            !unit.TryValidateFor(definition, _lootCatalog, out _)) return EquipmentOperationResult.ItemNotOwned;
 
         EquipmentSlot secondDisplacedSlot = EquipmentSlot.None;
         if (definition.Category == LootCategory.Weapon && definition.WeaponDefinition.Handedness == WeaponHandedness.TwoHanded) secondDisplacedSlot = EquipmentSlotRules.GetOffHandSlot(targetSlot);
@@ -1136,6 +1167,7 @@ public sealed class PlayerWeaponEquipmentNetworkController : NetworkBehaviour, I
         var displacedEntries = new LootEntry?[2];
         var displacedOrigins = new RaidLootOrigin[2];
         var displacedTransfers = new RaidLootOriginTransfer[2];
+        var displacedUnits = new EquipmentUnitNetworkData[2];
         for (int index = 0; index < displacedSlots.Length; index++)
         {
             EquipmentSlot displacedSlot = displacedSlots[index];
@@ -1144,10 +1176,11 @@ public sealed class PlayerWeaponEquipmentNetworkController : NetworkBehaviour, I
                 !TryCreateSlotTransfer(displacedSlot, displacedOrigins[index], out displacedTransfers[index]) ||
                 !TryGetSlotUnit(displacedSlot, out displaced)) return EquipmentOperationResult.DependenciesUnavailable;
             displacedEntries[index] = displaced;
+            displacedUnits[index] = GetSlotModifiers(displacedSlot);
         }
         // A container-owned incoming item frees no Inventory slot. Only the displaced
         // equipment is received by Inventory, with its original exact origins.
-        if (!_lootReceiver.CanApplyInventoryExchange(null, null, displacedEntries, displacedOrigins))
+        if (!_lootReceiver.CanApplyInventoryExchange(displacedEntries, displacedOrigins, displacedUnits))
             return EquipmentOperationResult.InventoryFull;
 
         container.CommitRaidLootExtraction(extraction, originTransfer);
@@ -1155,13 +1188,13 @@ public sealed class PlayerWeaponEquipmentNetworkController : NetworkBehaviour, I
         {
             if (!displacedEntries[index].HasValue) continue;
             LootTransferRequest receive = CreateInventoryTransfer(displacedEntries[index].Value.LootId);
-            _lootReceiver.CommitRaidLootReceive(receive, displacedTransfers[index]);
+            _lootReceiver.CommitRaidLootReceive(receive, displacedTransfers[index], displacedUnits[index]);
             if (!_raidOriginState.TryClearEquipmentOrigin(displacedSlots[index], displacedOrigins[index])) throw new InvalidOperationException("Validated displaced Equipment provenance could not be cleared.");
             SetCatalogIndexPlusOne(displacedSlots[index], 0);
         }
         if (!_raidOriginState.TrySetEquipmentOrigin(targetSlot, originTransfer.Buckets[0].Origin)) throw new InvalidOperationException("Validated Equipment provenance could not be committed.");
         SetCatalogIndexPlusOne(targetSlot, catalogIndex + 1);
-        SetSlotModifiers(targetSlot, originTransfer.Modifiers);
+        SetSlotModifiers(targetSlot, unit);
         EquipmentRevision++;
         if (becomesActive)
         {
@@ -1186,15 +1219,16 @@ public sealed class PlayerWeaponEquipmentNetworkController : NetworkBehaviour, I
         if (!TryGetSlotLoot(slot, out LootEntry equipped)) return EquipmentOperationResult.EmptySlot;
 
         LootTransferRequest receive = CreateInventoryTransfer(equipped.LootId);
+        EquipmentUnitNetworkData unit = GetSlotModifiers(slot);
         if (!TryGetSlotRaidOrigin(slot, out RaidLootOrigin origin) ||
             !TryCreateSlotTransfer(slot, origin, out RaidLootOriginTransfer originTransfer) ||
             _lootReceiver.ValidateReceive(receive) != LootTransferFailureReason.None ||
-            _lootReceiver.ValidateRaidLootOriginReceive(receive, originTransfer) != LootTransferFailureReason.None)
+            _lootReceiver.ValidateRaidLootOriginReceive(receive, originTransfer, unit) != LootTransferFailureReason.None)
         {
             return EquipmentOperationResult.InventoryFull;
         }
 
-        _lootReceiver.CommitRaidLootReceive(receive, originTransfer);
+        _lootReceiver.CommitRaidLootReceive(receive, originTransfer, unit);
         if (!_raidOriginState.TryClearEquipmentOrigin(slot, origin))
         {
             throw new InvalidOperationException("Validated Equipment provenance could not be cleared.");
@@ -1398,7 +1432,7 @@ public sealed class PlayerWeaponEquipmentNetworkController : NetworkBehaviour, I
 
     private bool TryValidateInventoryUnit(
         int catalogIndexPlusOne,
-        WeaponInstanceModifiersNetworkData modifiers,
+        EquipmentUnitNetworkData modifiers,
         out RaidLootOriginTransfer originTransfer,
         out string error)
     {
@@ -1424,7 +1458,7 @@ public sealed class PlayerWeaponEquipmentNetworkController : NetworkBehaviour, I
 
     private bool TryCommitInventoryExtraction(
         int catalogIndexPlusOne,
-        WeaponInstanceModifiersNetworkData modifiers,
+        EquipmentUnitNetworkData modifiers,
         out RaidLootOriginTransfer originTransfer,
         out string error)
     {
@@ -1440,58 +1474,66 @@ public sealed class PlayerWeaponEquipmentNetworkController : NetworkBehaviour, I
             return false;
         }
 
-        _lootReceiver.CommitRaidLootExtraction(request, originTransfer);
+        _lootReceiver.CommitRaidLootExtraction(request, originTransfer, modifiers);
         return true;
     }
 
     /// <summary>
     /// Resolves the exact admitted unit: the canonical origin, retargeted to the unit that carries
-    /// <paramref name="modifiers"/> so an identical template with other modifiers is never taken.
+    /// <paramref name="unit"/> so an identical template with another record is never taken. The transfer holds only the
+    /// origin; the record is passed to the receiver separately.
     /// </summary>
     private bool TryResolveUnitTransfer(in LootTransferRequest request, int catalogIndex,
-        WeaponInstanceModifiersNetworkData modifiers, out RaidLootOriginTransfer transfer)
+        EquipmentUnitNetworkData unit, out RaidLootOriginTransfer transfer)
     {
-        if (!_lootReceiver.TryResolveRaidLootOriginTransfer(request, out transfer)) return false;
-        if (transfer.Modifiers.Equals(modifiers)) return true;
-        if (!_lootReceiver.TryFindInventoryUnit(catalogIndex, modifiers, out RaidLootOrigin origin) ||
-            !RaidLootOriginTransfer.TryCreate(origin, 1, out transfer)) return false;
-        transfer = transfer.WithModifiers(modifiers);
-        return true;
+        if (!_lootReceiver.TryResolveInventoryUnitTransfer(request, out transfer, out EquipmentUnitNetworkData resolved)) return false;
+        if (resolved.Equals(unit)) return true;
+        return _lootReceiver.TryFindInventoryUnit(catalogIndex, unit, out RaidLootOrigin origin) &&
+            RaidLootOriginTransfer.TryCreate(origin, 1, out transfer);
     }
 
-    private bool TryEncodeEntryModifiers(in LootEntry entry, out WeaponInstanceModifiersNetworkData data)
+    private bool TryEncodeEntryModifiers(in LootEntry entry, out EquipmentUnitNetworkData data)
     {
         data = default;
-        if (!entry.Modifiers.HasValue) return true;
+        if (!entry.Modifiers.HasValue && entry.GemSockets.Count == 0 && entry.ArmorUpgradeLevel == 0) return true;
+        // Binds the sockets and level of the unit to the kind and maximum of its template (TASK-344 T6a-4).
         return _lootCatalog.TryGet(entry.LootId.Value, out LootDefinition definition) &&
-            definition.WeaponDefinition != null &&
-            WeaponInstanceModifiersNetworkData.TryCreate(entry.Modifiers.Value,
-                definition.WeaponDefinition.NaturalScalingAttribute, _lootCatalog, out data, out _);
+            entry.TryToUnitRecord(definition, _lootCatalog, out data, out _);
     }
 
-    /// <summary>The equipped unit as a detached entry, with decoded modifiers when it has any.</summary>
+    /// <summary>
+    /// The equipped unit as a detached entry for exchange planning: a weapon with modifiers decodes them, every other unit is
+    /// a plain entry because a shield or armor record travels beside the entry (the entry has no room for it).
+    /// </summary>
     private bool TryGetSlotUnit(EquipmentSlot slot, out LootEntry entry)
     {
         entry = default;
         if (!TryGetSlotDefinition(slot, out LootDefinition definition)) return false;
-        WeaponInstanceModifiersNetworkData modifiers = GetSlotModifiers(slot);
-        if (modifiers.IsEmpty)
+        EquipmentUnitNetworkData modifiers = GetSlotModifiers(slot);
+        if (modifiers.IsEmpty || definition.Category != LootCategory.Weapon)
         {
             entry = new LootEntry(definition.LootId, 1);
             return true;
         }
         if (definition.WeaponDefinition == null ||
-            !modifiers.TryResolve(_lootCatalog, definition.WeaponDefinition.NaturalScalingAttribute,
+            !modifiers.TryResolveWeapon(definition.WeaponDefinition.NaturalScalingAttribute, _lootCatalog,
                 out WeaponInstanceModifiers decoded, out _)) return false;
         entry = new LootEntry(definition.LootId, 1, decoded, isEquipmentUnit: true);
         return true;
     }
 
-    private bool TryCreateSlotTransfer(EquipmentSlot slot, RaidLootOrigin origin, out RaidLootOriginTransfer transfer)
+    /// <summary>The origin of an equipped unit as a transfer; its record is read from the slot, never from the transfer.</summary>
+    private static bool TryCreateSlotTransfer(EquipmentSlot slot, RaidLootOrigin origin, out RaidLootOriginTransfer transfer) =>
+        RaidLootOriginTransfer.TryCreate(origin, 1, out transfer);
+
+    /// <summary>
+    /// The unit a container hands over: the exact record on the transfer. Whether it decodes for the destination template is
+    /// checked by the caller (<see cref="EquipmentUnitNetworkData.TryValidateFor"/>), so a record is never stored under another kind.
+    /// </summary>
+    private static bool TryReadCarriedUnit(RaidLootOriginTransfer transfer, out EquipmentUnitNetworkData unit)
     {
-        if (!RaidLootOriginTransfer.TryCreate(origin, 1, out transfer)) return false;
-        transfer = transfer.WithModifiers(GetSlotModifiers(slot));
-        return true;
+        unit = transfer != null ? transfer.Record : default;
+        return transfer != null;
     }
 
     private LootTransferRequest CreateInventoryTransfer(LootId lootId) => new(
@@ -1556,7 +1598,7 @@ public sealed class PlayerWeaponEquipmentNetworkController : NetworkBehaviour, I
 
     private bool TryConfigureStrategy(
         WeaponDefinition weaponDefinition,
-        WeaponInstanceModifiersNetworkData modifiers,
+        EquipmentUnitNetworkData modifiers,
         AttackConfig attackConfig,
         in CharacterAttributeState attributes,
         out MonoBehaviour attackSource)
@@ -1593,7 +1635,7 @@ public sealed class PlayerWeaponEquipmentNetworkController : NetworkBehaviour, I
         return false;
     }
 
-    private void RememberPreparedStrategy(WeaponDefinition weapon, WeaponInstanceModifiersNetworkData modifiers,
+    private void RememberPreparedStrategy(WeaponDefinition weapon, EquipmentUnitNetworkData modifiers,
         MonoBehaviour source)
     {
         _preparedWeapon = weapon;
@@ -1624,7 +1666,7 @@ public sealed class PlayerWeaponEquipmentNetworkController : NetworkBehaviour, I
     /// </summary>
     private bool TryResolveEffectiveDamage(
         WeaponDefinition weaponDefinition,
-        WeaponInstanceModifiersNetworkData modifiers,
+        EquipmentUnitNetworkData modifiers,
         in CharacterAttributeState attributes,
         out float effectiveDamage)
     {
@@ -1633,7 +1675,7 @@ public sealed class PlayerWeaponEquipmentNetworkController : NetworkBehaviour, I
         WeaponInstanceModifiers instance;
         if (modifiers.IsEmpty)
             instance = EquipmentInstance.PlainCache(weaponDefinition).Modifiers ?? default;
-        else if (!modifiers.TryResolve(_lootCatalog, weaponDefinition.NaturalScalingAttribute, out instance, out _))
+        else if (!modifiers.TryResolveWeapon(weaponDefinition.NaturalScalingAttribute, _lootCatalog, out instance, out _))
             return false;
         if (!WeaponScalingContributionsResolver.TryResolve(
                 instance,
@@ -1699,18 +1741,22 @@ public sealed class PlayerWeaponEquipmentNetworkController : NetworkBehaviour, I
         SetSlotModifiers(slot, default);
     }
 
-    private WeaponInstanceModifiersNetworkData GetSlotModifiers(EquipmentSlot slot) => IsEquipmentReadable
+    private EquipmentUnitNetworkData GetSlotModifiers(EquipmentSlot slot) => IsEquipmentReadable
         ? slot switch
         {
             EquipmentSlot.WeaponSetAMainHand => WeaponSetAMainHandModifiers,
             EquipmentSlot.WeaponSetBMainHand => WeaponSetBMainHandModifiers,
             EquipmentSlot.WeaponSetAOffHand => WeaponSetAOffHandModifiers,
             EquipmentSlot.WeaponSetBOffHand => WeaponSetBOffHandModifiers,
+            EquipmentSlot.Helmet => HelmetModifiers,
+            EquipmentSlot.Armor => ArmorModifiers,
+            EquipmentSlot.Gloves => GlovesModifiers,
+            EquipmentSlot.Boots => BootsModifiers,
             _ => default
         }
         : default;
 
-    private void SetSlotModifiers(EquipmentSlot slot, WeaponInstanceModifiersNetworkData value)
+    private void SetSlotModifiers(EquipmentSlot slot, EquipmentUnitNetworkData value)
     {
         switch (slot)
         {
@@ -1718,6 +1764,10 @@ public sealed class PlayerWeaponEquipmentNetworkController : NetworkBehaviour, I
             case EquipmentSlot.WeaponSetBMainHand: WeaponSetBMainHandModifiers = value; break;
             case EquipmentSlot.WeaponSetAOffHand: WeaponSetAOffHandModifiers = value; break;
             case EquipmentSlot.WeaponSetBOffHand: WeaponSetBOffHandModifiers = value; break;
+            case EquipmentSlot.Helmet: HelmetModifiers = value; break;
+            case EquipmentSlot.Armor: ArmorModifiers = value; break;
+            case EquipmentSlot.Gloves: GlovesModifiers = value; break;
+            case EquipmentSlot.Boots: BootsModifiers = value; break;
         }
     }
 

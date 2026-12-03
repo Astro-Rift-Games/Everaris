@@ -19,6 +19,8 @@ const { EQUIPMENT_SLOTS } = require('../src/config/equipmentSlots');
 const id = n => n.toString(16).padStart(24, '0');
 const FORT = 'GEM_FORTITUDE_FRAGMENT';
 const MANA = 'GEM_MANA_SHARD';
+// Offensive, so it fits a weapon (TASK-344 T5 compatibility); Fortitude is defensive and no longer installs into weapons.
+const SWIFT = 'GEM_SWIFTNESS_FRAGMENT';
 const FIRE = 'GEM_FIRE_SHARD';
 const PERFECT = 'GEM_SWIFTNESS_PERFECT';
 const gem = (slot, lootId = FORT, n = 1, origin = 'town', extra = {}) => ({ slot, lootId, amount: 1, instance: { instanceId: id(n), origin, ...extra } });
@@ -208,8 +210,8 @@ test('v4 gem instance public HTTP/service contract', async t => {
   });
 
   const installBody = () => ({ transactionId: 'install', weaponList: 'stash', weaponSlot: 9, instanceId: id(1),
-    gemList: 'loadout', gemSlot: 3, gemLootId: FORT, gemInstanceId: id(7), expectedRevision: 4 });
-  const setupInstall = (gems = [null, null], gemEntry = gem(3, FORT, 7, 'dungeon')) => {
+    gemList: 'loadout', gemSlot: 3, gemLootId: SWIFT, gemInstanceId: id(7), expectedRevision: 4 });
+  const setupInstall = (gems = [null, null], gemEntry = gem(3, SWIFT, 7, 'dungeon')) => {
     stored.inventory.stash = [weapon(9, 1, gems)]; stored.inventory.loadout = [gemEntry];
   };
   for (const [weaponList, gemList] of [['stash', 'loadout'], ['stash', 'stash'], ['loadout', 'stash'], ['loadout', 'loadout']]) {
@@ -238,13 +240,22 @@ test('v4 gem instance public HTTP/service contract', async t => {
     await rejectedHttp('/me/inventory/gems/install', installBody(), 'TRANSACTION_ID_REUSED');
   });
   await t.test('installing two gems of the same lootId keeps two distinct installed instances', async () => {
-    setupInstall(); stored.inventory.loadout.push(gem(4, FORT, 9, 'town'), gem(5, FORT, 10, 'town'));
+    setupInstall(); stored.inventory.loadout.push(gem(4, SWIFT, 9, 'town'), gem(5, SWIFT, 10, 'town'));
     const first = await send('post', '/me/inventory/gems/install', installBody());
     const second = await send('post', '/me/inventory/gems/install', { ...installBody(), transactionId: 'install-2', gemSlot: 4, gemInstanceId: id(9), expectedRevision: first.body.revision });
     assert.equal(second.status, 200, JSON.stringify(second.body));
-    assert.deepEqual(second.body.stash[0].instance.modifiers.gems, [socket(FORT, 7, 'dungeon'), socket(FORT, 9, 'town')]);
-    assert.deepEqual(second.body.loadout, [gem(5, FORT, 10, 'town')]);
+    assert.deepEqual(second.body.stash[0].instance.modifiers.gems, [socket(SWIFT, 7, 'dungeon'), socket(SWIFT, 9, 'town')]);
+    assert.deepEqual(second.body.loadout, [gem(5, SWIFT, 10, 'town')]);
     await rejectedHttp('/me/inventory/gems/install', { ...installBody(), transactionId: 'install-3', gemSlot: 5, gemInstanceId: id(10), expectedRevision: second.body.revision }, 'GEM_NO_EMPTY_SOCKET');
+  });
+  await t.test('TASK-344 S5: a schema 5 character still installs a gem in a weapon (up to four sockets), in one write', async () => {
+    stored.inventory.inventorySchemaVersion = 5;
+    setupInstall([null, null, null, null]);
+    const response = await send('post', '/me/inventory/gems/install', installBody());
+    assert.equal(response.status, 200, JSON.stringify(response.body));
+    assert.deepEqual(response.body.stash, [weapon(9, 1, [socket(SWIFT, 7, 'dungeon'), null, null, null])]);
+    assert.deepEqual(response.body.loadout, []); assert.equal(response.body.revision, 5); assert.equal(writes, 1);
+    assert.equal(stored.inventory.inventorySchemaVersion, 5);
   });
   for (const [label, patch, setup, code] of [
     ['missing weapon', { weaponSlot: 8 }, [], 'INSTANCE_MISMATCH'],
@@ -398,14 +409,52 @@ test('v4 gem instance public HTTP/service contract', async t => {
     await rejected(() => Raid.publishHostResult(accountId, { ...payload, items: [{ lootId: 'RES_RUBY_GEM', amount: 1 }] }), 'UNKNOWN_LOOT_ID', 422);
   });
 
+  // TASK-344 T3a: the result validators follow the OWNER's schema through each public path.
+  const chestResult = () => ({ lootId: 'placeholder_armor', amount: 1, modifiers: { upgradeLevel: 1, gemSocketCount: 2, gems: [FORT, null] } });
+  const reserved = () => { stored.inventory.pendingReservation = { reservationId: 'reserve', raidId: 'raid', items: [], preparedEquipment: emptyEquipment() }; };
+  await t.test('extraction commit: a v5 owner receives non-weapon sockets, a v4 owner is rejected before the claim', async () => {
+    result.items = [chestResult()];
+    await rejected(() => Extraction.commit(accountId, { raidId: 'raid', resultSequence: 1 }), 'INVALID_INVENTORY', 400);
+    assert.equal(result.consumed, false);
+    stored.inventory.inventorySchemaVersion = 5;
+    const committed = await Extraction.commit(accountId, { raidId: 'raid', resultSequence: 1 });
+    assert.equal(committed.revision, 5); assert.equal(claims, 1); assert.equal(writes, 1);
+    const [received] = committed.loadout;
+    assert.equal(received.lootId, 'placeholder_armor');
+    assert.deepEqual(received.instance.modifiers.gems.map(entry => entry?.lootId ?? null), [FORT, null]);
+    assert.equal(received.instance.modifiers.upgradeLevel, 1); assert.equal(received.instance.modifiers.gemSocketCount, 2);
+    assert.match(received.instance.modifiers.gems[0].instanceId, /^[a-f0-9]{24}$/);
+  });
+  await t.test('direct extraction commit: a v5 owner receives non-weapon sockets, a v4 owner is rejected', async () => {
+    await rejected(() => Inventory.commitExtraction(accountId, 'raid', 1, [chestResult()]), 'INVALID_INVENTORY', 400);
+    stored.inventory.inventorySchemaVersion = 5;
+    const committed = await Inventory.commitExtraction(accountId, 'raid', 1, [chestResult()]);
+    assert.equal(committed.alreadySecured, false); assert.equal(writes, 1);
+    assert.deepEqual(committed.loadout[0].instance.modifiers.gems.map(entry => entry?.lootId ?? null), [FORT, null]);
+  });
+  await t.test('host result publication: a v5 owner publishes and replays non-weapon sockets, a v4 owner is rejected', async () => {
+    reserved(); Result.findOne = async () => null;
+    const payload = { raidId: 'raid', resultSequence: 1, items: [chestResult()],
+      preparedEquipment: { armor: { lootId: 'placeholder_armor', modifiers: { upgradeLevel: 0, gemSocketCount: 1, gems: [MANA] } } }, experienceGranted: 0 };
+    await rejected(() => Raid.publishHostResult(accountId, payload), 'INVALID_INVENTORY', 400);
+    stored.inventory.inventorySchemaVersion = 5;
+    assert.equal((await Raid.publishHostResult(accountId, payload)).alreadyPublished, false); assert.equal(publications, 1);
+    assert.deepEqual(result.items, payload.items); assert.deepEqual(result.preparedEquipment.armor, payload.preparedEquipment.armor);
+    Result.findOne = async () => structuredClone(result);
+    assert.equal((await Raid.publishHostResult(accountId, payload)).alreadyPublished, true, 'the stored result is validated with the same schema');
+  });
+
   await t.test('NPC upgrades keep installed gem identities (first socket on a plain weapon, then install)', async () => {
     stored.inventory.loadout = [{ slot: 0, amount: 1, lootId: 'arming_sword', instance: { instanceId: id(1), modifiers: { gemSocketCount: 0, gems: [] } } },
       { slot: 1, lootId: 'RES_ATTUNEMENT_GEM', amount: 1 }, { slot: 2, lootId: 'RES_RUNE_FRAGMENT', amount: 2 }]; stored.inventory.currency = 500;
     const upgraded = await Inventory.upgradeItem(accountId, { transactionId: 'up', expectedRevision: 4, merchant: 'blacksmith', operation: 'first_socket',
       instanceId: id(1), location: 'loadout', slot: 0 });
     assert.deepEqual(upgraded.upgrade.instance.modifiers, { gemSocketCount: 1, gems: [null] });
-    assert.deepEqual(upgraded.loadout, [{ slot: 0, amount: 1, lootId: 'arming_sword', instance: { instanceId: id(1), modifiers: { gemSocketCount: 1, gems: [null] } } }],
-      'the Attunement Gem is consumed as a plain material');
+    // TASK-344: the socket costs 100 Gold only, so the Attunement Gem and the Rune Fragments stay in the loadout.
+    assert.deepEqual(upgraded.loadout, [{ slot: 0, amount: 1, lootId: 'arming_sword', instance: { instanceId: id(1), modifiers: { gemSocketCount: 1, gems: [null] } } },
+      { slot: 1, lootId: 'RES_ATTUNEMENT_GEM', amount: 1 }, { slot: 2, lootId: 'RES_RUNE_FRAGMENT', amount: 2 }],
+      'the socket unlock consumes no materials');
+    assert.equal(upgraded.currency, 400, 'the first socket costs 100 Gold');
   });
 
   await t.test('PRESERVE v3: aggregate gem stacks, legacy installed strings and equipment instances behave as before; install needs v4', async () => {

@@ -21,10 +21,33 @@ namespace Tests.EditMode.Loot
         // player 1977, container 1416, enemy 1518, pickup 27; after: player 1997, container 1436, enemy 1538,
         // pickup 27. The earlier pins (container 1413, enemy 1490, pickup 24, player < 1884) were already stale on
         // the base: 62 commits since the last pin added networked state (elevation, traps, PvP) before this task.
-        [TestCase("Assets/Prefabs/NetworkPlayer.prefab", 1289, 1997, 2048)]
-        [TestCase("Assets/Prefabs/LootContainer.prefab", 820, 1436, 1436)]
-        [TestCase("Assets/Prefabs/Enemies/NetworkEnemy.prefab", 844, 1538, 1538)]
-        [TestCase("Assets/Prefabs/LootPickup.prefab", 6, 27, 192)]
+        // TASK-344 T6a-2: the player stores the two-word equipment unit record per Inventory slot (30 x 1 more word), per hand
+        // (4 x 1 more word) and for Helmet, Armor, Gloves and Boots (4 x 2 new words): 1997 + 30 + 4 + 8 = 2039, measured.
+        // TASK-344 T6a-3: the container holds 38 units (30 Inventory slots plus the 8 Equipment slots) of one origin word and
+        // a two-word record, so 34 x 2 = 68 words become 38 x 3 = 114 (+46): container 1436 -> 1482, enemy 1538 -> 1584 (the
+        // enemy composes the same container component, measured), and the pickup holds a two-word record, 27 -> 28. The player
+        // prefab also carries the container component (its own corpse), so it grows by the same 46 words: 2039 -> 2085, which is
+        // above the 2048 ceiling of T6a-2. The ceiling is a test pin, not a Fusion limit, and moves to the measured value on
+        // purpose. Checked for T6a-3: Fusion 2.1.1 Stable 2177 (Assets/Photon/Fusion/build_info.txt) documents no maximum size per
+        // NetworkObject or NetworkBehaviour (Photon manual, "Networked Properties" and "Network Collections": memory is allocated
+        // for the declared Capacity whether used or not; "Bandwidth Limits and Best Practices": a send carries about 2,200 bytes
+        // shared by changed state, RPCs and input, and excess is spread over later sends, nothing is lost), and the vendored
+        // runtime assemblies hold no per-object word limit (searched). 2085 words is 8,340 bytes of state; the documented traffic rule
+        // is that collection elements generate traffic only when they change (delta replication of the rest is assumed, not
+        // verified), so the join cost, not a hard limit, is the open point. The container, enemy and pickup pins are equality pins re-set to the
+        // measured values.
+        // TASK-344 T6b: the player replicates one more int, PlayerCharacter.LastDamageTickPlusOne (the tick of the last damage
+        // received, written by State Authority), because Raid gem socketing needs five seconds since the last damage and a remote
+        // client's avatar is the one place that tick can live: 2085 -> 2086 (+1 word, +4 B). The container, enemy and pickup
+        // prefabs do not hold a PlayerCharacter and stay as measured above.
+        // TASK-344 T6b correction (user decision "Habilidades y arrojables (Recomendado)"): any ability use and any thrown consumable
+        // also restart the five seconds, so the combat controller replicates one more int,
+        // PlayerCombatNetworkController.LastUtilityOffensiveTickPlusOne, written by State Authority at the accepted action:
+        // 2086 -> 2087 (+1 word, +4 B). Measured.
+        [TestCase("Assets/Prefabs/NetworkPlayer.prefab", 1289, 2087, 2087)]
+        [TestCase("Assets/Prefabs/LootContainer.prefab", 820, 1482, 1482)]
+        [TestCase("Assets/Prefabs/Enemies/NetworkEnemy.prefab", 844, 1584, 1584)]
+        [TestCase("Assets/Prefabs/LootPickup.prefab", 6, 28, 192)]
         public void ProductivePrefab_UsesMeasuredCompactBudget(
             string prefabPath,
             int baselineWords,
@@ -80,6 +103,20 @@ namespace Tests.EditMode.Loot
             Assert.That(tableEndpoint, Is.GreaterThan(packedEndpoint));
             Assert.That(tablePlayer, Is.GreaterThan(packedPlayer));
             Assert.That(tablePickup, Is.GreaterThan(16));
+        }
+
+        [Test]
+        public void EquipmentUnitTransport_PinsTheRecordAndTheContainerUnitStride()
+        {
+            // TASK-344 T6a-3 (S12): one two-word record for every piece, three words per container unit (origin word plus record),
+            // 38 units. Derived from the same structs the prefab totals above weave, so a layout change shows here first.
+            int record = NetworkStructUtils.GetWordCount<EquipmentUnitNetworkData>();
+            int unit = NetworkStructUtils.GetWordCount<ContainerWeaponUnit>();
+            Assert.That(record, Is.EqualTo(2));
+            Assert.That(unit, Is.EqualTo(3));
+            Assert.That(NetworkLootContainer.MaxWeaponUnits, Is.EqualTo(38), "30 Inventory slots plus the 8 Equipment slots.");
+            Assert.That(NetworkLootContainer.MaxWeaponUnits * unit - 34 * 2, Is.EqualTo(46),
+                "The container grows by 46 words: 34 two-word weapon units become 38 three-word equipment units.");
         }
 
         [Test]

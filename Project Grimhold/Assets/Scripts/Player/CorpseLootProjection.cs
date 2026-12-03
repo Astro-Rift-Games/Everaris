@@ -39,6 +39,28 @@ public static class CorpseLootProjection
         corpseWeaponUnits = keptUnits;
     }
 
+    /// <summary>
+    /// Same projection for the two-word equipment units the corpse container stores (TASK-344 T6a-3): every unit of a
+    /// training weapon is dropped, every other unit keeps its record.
+    /// </summary>
+    public static void ExcludeTrainingWeapons(
+        IReadOnlyList<LootEntry> loot,
+        IReadOnlyList<RaidLootOriginEntry> origins,
+        IReadOnlyList<ExpeditionEquipmentUnit> equipmentUnits,
+        LootDefinitionCatalog catalog,
+        out IReadOnlyList<LootEntry> corpseLoot,
+        out IReadOnlyList<RaidLootOriginEntry> corpseOrigins,
+        out IReadOnlyList<ExpeditionEquipmentUnit> corpseEquipmentUnits)
+    {
+        if (equipmentUnits == null) throw new ArgumentNullException(nameof(equipmentUnits));
+        ExcludeTrainingWeapons(loot, origins, Array.Empty<ExpeditionWeaponUnit>(), catalog,
+            out corpseLoot, out corpseOrigins, out _);
+        var keptUnits = new List<ExpeditionEquipmentUnit>(equipmentUnits.Count);
+        foreach (ExpeditionEquipmentUnit unit in equipmentUnits)
+            if (!IsTrainingWeapon(unit.LootId, catalog)) keptUnits.Add(unit);
+        corpseEquipmentUnits = keptUnits;
+    }
+
     public static bool IsTrainingWeapon(LootId lootId, LootDefinitionCatalog catalog) =>
         lootId.IsValid && catalog.TryGet(lootId.Value, out LootDefinition definition) &&
         definition != null && definition.IsTrainingWeapon;
