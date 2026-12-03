@@ -606,8 +606,9 @@ namespace Tests.EditMode.Presentation
                 "Gema Perfecta de Guardián: −8% costo de Stamina al bloquear"));
         }
 
+        // TASK-346 S4: a socketed special gem lists its effect like a conventional one; empty sockets add nothing.
         [Test]
-        public void BuildInstance_SpecialGemAndEmptySockets_AddNoEffectLine()
+        public void BuildInstance_SpecialGemAndEmptySocket_ListsTheSpecialEffectLineOnly()
         {
             LootDefinition loot = CreateSocketablePiece(LootCategory.Armor);
             LootDefinition stability = CreateConventionalGemLoot(GemType.Stability, GemSize.Gem);
@@ -618,7 +619,63 @@ namespace Tests.EditMode.Presentation
                 CreateAttributes(strength: 0, vitality: 0), CreateCatalog(stability), GemEffectTable.Default);
 
             Assert.That(presentation.Body, Is.EqualTo(
-                definitionOnly.Body + System.Environment.NewLine + "Ranuras: 2 (Gema de Estabilidad, vacía)"));
+                definitionOnly.Body + System.Environment.NewLine + "Ranuras: 2 (Gema de Estabilidad, vacía)" +
+                System.Environment.NewLine + "Gema de Estabilidad: −25% desplazamiento de knockback"));
+        }
+
+        [Test]
+        public void BuildInstance_ArmorWithConventionalAndSpecialGems_ListsEachEffectInSocketOrderAndKeepsTheConventionalLines()
+        {
+            LootDefinition loot = CreateSocketablePiece(LootCategory.Armor);
+            LootDefinition fortitude = CreateConventionalGemLoot(GemType.Fortitude, GemSize.Gem);
+            LootDefinition healing = CreateConventionalGemLoot(GemType.Healing, GemSize.Gem);
+            LootDefinition recovery = CreateConventionalGemLoot(GemType.Recovery, GemSize.Gem);
+            EquipmentTooltipPresentation definitionOnly = EquipmentTooltipPresentationBuilder.Build(loot);
+
+            EquipmentTooltipPresentation presentation = EquipmentTooltipPresentationBuilder.Build(
+                loot, CreatePiece(GemSocketPieceKind.Chest, 3, fortitude.Id, healing.Id, recovery.Id),
+                CreateAttributes(strength: 0, vitality: 0), CreateCatalog(fortitude, healing, recovery), GemEffectTable.Default);
+
+            Assert.That(presentation.Body, Is.EqualTo(
+                definitionOnly.Body + System.Environment.NewLine +
+                "Ranuras: 3 (Gema de Fortaleza, Gema de Sanación, Gema de Recuperación)" + System.Environment.NewLine +
+                "Gema de Fortaleza: +25 HP" + System.Environment.NewLine +
+                "Gema de Sanación: +25% curación recibida" + System.Environment.NewLine +
+                "Gema de Recuperación: +25% Stamina de consumibles"));
+        }
+
+        [Test]
+        public void BuildInstance_SpecialGemEffects_FollowTheConfiguredTable()
+        {
+            LootDefinition loot = CreateSocketablePiece(LootCategory.Armor);
+            LootDefinition stability = CreateConventionalGemLoot(GemType.Stability, GemSize.Gem);
+            LootDefinition healing = CreateConventionalGemLoot(GemType.Healing, GemSize.Gem);
+            LootDefinition recovery = CreateConventionalGemLoot(GemType.Recovery, GemSize.Gem);
+            var special = new GemSpecialEffectValues(stability: 0.3f, healing: 0.125f, recovery: 0.4f);
+            Assert.That(GemEffectTable.TryCreate(GemEffectTable.CreateDefaultValues(), GemEffectCaps.Default, special, out GemEffectTable tuned, out string error), Is.True, error);
+
+            EquipmentTooltipPresentation presentation = EquipmentTooltipPresentationBuilder.Build(
+                loot, CreatePiece(GemSocketPieceKind.Chest, 3, stability.Id, healing.Id, recovery.Id),
+                CreateAttributes(strength: 0, vitality: 0), CreateCatalog(stability, healing, recovery), tuned);
+
+            Assert.That(presentation.Body, Does.Contain("Gema de Estabilidad: −30% desplazamiento de knockback"));
+            Assert.That(presentation.Body, Does.Contain("Gema de Sanación: +12,5% curación recibida"));
+            Assert.That(presentation.Body, Does.Contain("Gema de Recuperación: +40% Stamina de consumibles"));
+        }
+
+        [Test]
+        public void BuildInstance_SpecialGemWithoutAGemEffectTable_KeepsTheSocketLineOnly()
+        {
+            LootDefinition loot = CreateSocketablePiece(LootCategory.Armor);
+            LootDefinition healing = CreateConventionalGemLoot(GemType.Healing, GemSize.Gem);
+            EquipmentTooltipPresentation definitionOnly = EquipmentTooltipPresentationBuilder.Build(loot);
+
+            EquipmentTooltipPresentation presentation = EquipmentTooltipPresentationBuilder.Build(
+                loot, CreatePiece(GemSocketPieceKind.Chest, 1, healing.Id),
+                CreateAttributes(strength: 0, vitality: 0), CreateCatalog(healing), null);
+
+            Assert.That(presentation.Body, Is.EqualTo(
+                definitionOnly.Body + System.Environment.NewLine + "Ranuras: 1 (Gema de Sanación)"));
         }
 
         [Test]

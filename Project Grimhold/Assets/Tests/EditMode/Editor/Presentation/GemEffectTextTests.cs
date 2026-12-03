@@ -60,13 +60,45 @@ namespace Tests.EditMode.Presentation
         }
 
         [TestCase(GemType.Fire, GemSize.Gem)]
-        [TestCase(GemType.Stability, GemSize.Gem)]
-        [TestCase(GemType.Healing, GemSize.Gem)]
-        public void TryDescribe_ElementalAndSpecialGems_HaveNoConventionalEffect(GemType type, GemSize size)
+        [TestCase(GemType.Toxic, GemSize.Gem)]
+        public void TryDescribe_ElementalGems_HaveNoEffectLine(GemType type, GemSize size)
         {
             bool described = GemEffectText.TryDescribe(Gem(type, size), GemEffectTable.Default, out string description);
 
             Assert.That(described, Is.False);
+            Assert.That(description, Is.Null);
+        }
+
+        // TASK-346 S1-S4 (Doc 25 section 9): each special gem names its effect with the configured per-gem magnitude.
+        [TestCase(GemType.Stability, "−25% desplazamiento de knockback")]
+        [TestCase(GemType.Healing, "+25% curación recibida")]
+        [TestCase(GemType.Recovery, "+25% Stamina de consumibles")]
+        public void TryDescribe_SpecialGem_NamesItsEffectWithTheDocValue(GemType type, string expected)
+        {
+            bool described = GemEffectText.TryDescribe(Gem(type, GemSize.Gem), GemEffectTable.Default, out string description);
+
+            Assert.That(described, Is.True);
+            Assert.That(description, Is.EqualTo(expected));
+        }
+
+        [Test]
+        public void TryDescribe_SpecialGem_ReadsTheMagnitudeFromTheConfiguredTable()
+        {
+            var special = new GemSpecialEffectValues(stability: 0.3f, healing: 0.125f, recovery: 0.4f);
+            Assert.That(GemEffectTable.TryCreate(GemEffectTable.CreateDefaultValues(), GemEffectCaps.Default, special, out GemEffectTable tuned, out string error), Is.True, error);
+
+            Assert.That(GemEffectText.TryDescribe(Gem(GemType.Stability, GemSize.Gem), tuned, out string stability), Is.True);
+            Assert.That(stability, Is.EqualTo("−30% desplazamiento de knockback"));
+            Assert.That(GemEffectText.TryDescribe(Gem(GemType.Healing, GemSize.Gem), tuned, out string healing), Is.True);
+            Assert.That(healing, Is.EqualTo("+12,5% curación recibida"));
+            Assert.That(GemEffectText.TryDescribe(Gem(GemType.Recovery, GemSize.Gem), tuned, out string recovery), Is.True);
+            Assert.That(recovery, Is.EqualTo("+40% Stamina de consumibles"));
+        }
+
+        [Test]
+        public void TryDescribe_SpecialGemWithoutTable_DescribesNothing()
+        {
+            Assert.That(GemEffectText.TryDescribe(Gem(GemType.Healing, GemSize.Gem), null, out string description), Is.False);
             Assert.That(description, Is.Null);
         }
 
