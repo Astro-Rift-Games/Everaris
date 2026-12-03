@@ -4,32 +4,1944 @@
 
 Release: Unreleased
 
-519 original commits; 519 canonical entries.
+536 original commits; 536 canonical entries.
 
 ## Canonical classification
 
-194 features; 158 bug fixes; 4 refactoring; 1 architecture & infrastructure; 85 documentation; 29 tests; 20 maintenance; 28 other changes
+206 features; 162 bug fixes; 4 refactoring; 1 architecture & infrastructure; 85 documentation; 30 tests; 20 maintenance; 28 other changes
 
 | System | Features | Fixes | Refactors / perf | Infrastructure | Secondary | Reverts / other |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: |
-| Abilities | 30 | 19 | 1 | 0 | 13 | 1 |
-| Art & Animation | 42 | 16 | 3 | 0 | 12 | 9 |
-| Audio | 12 | 3 | 0 | 0 | 4 | 5 |
-| Build & Tooling | 134 | 97 | 4 | 1 | 40 | 7 |
-| Combat | 80 | 37 | 2 | 0 | 25 | 3 |
-| Documentation | 52 | 53 | 0 | 0 | 29 | 2 |
-| Extraction | 26 | 33 | 2 | 0 | 12 | 5 |
+| Abilities | 31 | 20 | 1 | 0 | 13 | 1 |
+| Art & Animation | 42 | 18 | 3 | 0 | 12 | 9 |
+| Audio | 12 | 4 | 0 | 0 | 4 | 5 |
+| Build & Tooling | 145 | 101 | 4 | 1 | 40 | 7 |
+| Combat | 91 | 41 | 2 | 0 | 26 | 3 |
+| Documentation | 62 | 55 | 0 | 0 | 30 | 2 |
+| Extraction | 32 | 33 | 2 | 0 | 13 | 5 |
 | Input | 3 | 2 | 0 | 0 | 2 | 1 |
-| Inventory & Loot | 99 | 81 | 4 | 1 | 32 | 5 |
+| Inventory & Loot | 111 | 84 | 4 | 1 | 33 | 5 |
 | Movement | 13 | 10 | 0 | 0 | 5 | 1 |
-| Networking & Sessions | 60 | 59 | 0 | 0 | 24 | 2 |
-| Persistence & Backend | 64 | 71 | 2 | 1 | 26 | 4 |
-| Tests | 172 | 138 | 4 | 1 | 48 | 4 |
-| UI | 50 | 35 | 2 | 0 | 20 | 6 |
+| Networking & Sessions | 68 | 59 | 0 | 0 | 25 | 2 |
+| Persistence & Backend | 71 | 72 | 2 | 1 | 26 | 4 |
+| Tests | 184 | 142 | 4 | 1 | 49 | 4 |
+| UI | 52 | 36 | 2 | 0 | 20 | 6 |
 | Unassigned | 1 | 3 | 0 | 0 | 35 | 2 |
-| World & Visibility | 63 | 28 | 1 | 0 | 11 | 14 |
+| World & Visibility | 65 | 29 | 1 | 0 | 11 | 14 |
 
 ## Original commit records
+
+### 1bcf5755364dcd3bd91b024c5234a906b97be6a8
+
+[1bcf5755364dcd3bd91b024c5234a906b97be6a8](https://github.com/Astro-Rift-Games/ProjectGrimhold/commit/1bcf5755364dcd3bd91b024c5234a906b97be6a8)
+
+Date: 2026-12-03T01:32:38-03:00 · Classification: Bug Fixes (explicit) · Systems: Combat, Abilities, Inventory & Loot, World & Visibility, Build & Tooling, Documentation, Tests
+
+Flags: primary or unclassified
+
+#### Original subject
+
+```text
+fix(gems): answer every Raid socketing request and count all offensive actions
+```
+
+#### Original body
+
+```text
+Two blockers found by the final TASK-344 verification of Raid gem
+socketing.
+
+Reconnect lock: a client that reconnected into the same Raid got a
+fresh request counter while the host kept its last processed one, so
+the host dropped the next request without answering and the Raid
+inventory stayed locked. The host now answers every request: a replay
+or a restarted counter gets StaleRequest (never installed), a request
+while another is queued gets Unavailable, and every answer carries the
+host's counter so the client resumes above it. The client marks the
+request in flight before sending.
+
+Offensive actions: any accepted ability use and any accepted thrown
+consumable (dagger, bomb, smoke bomb) now restart the 5 s window, as
+weapon attack releases already did (Doc 25 section 6, user decision).
+
+Contracts to verify:
+- PlayerCombatNetworkController.LastUtilityOffensiveTickPlusOne is a
+  new networked int written only by State Authority through
+  RecordOffensiveAction, restored by CopyStateFrom, never written in
+  Spawned(); NetworkPlayer grows from 2086 to 2087 words.
+- LastOffensiveActionTick reads the later of both ticks.
+
+Tests (RaidGemSocketingPlayModeTests):
+- Request_AfterReconnect_WithAFreshClientSequence_IsAnswered
+- Request_DamagedBeforeTheNextForwardTick_AnswersInterruptedByDamage
+- LastDamageTickPlusOne_SurvivesCopyStateFrom
+- OffensiveActions: ability and thrown consumable within 5 s are
+  rejected; LastOffensiveActionTick survives CopyStateFrom
+- RaidLootOriginWordCountTests: player pin 2087
+
+Docs: ItemInstanceArchitecture section 6.4; TASK-344 tracker S4, L26.
+
+Player-Fixed: After reconnecting to a Dungeon run, socketing a gem no longer leaves your inventory stuck.
+Player-Balanced: Using an ability or throwing a bomb or dagger now also counts as combat, so you must wait 5 seconds before socketing a gem in a Dungeon.
+```
+
+#### Changed paths
+
+```text
+Project Grimhold/Assets/Scripts/Abilities/Runtime/PlayerAbilityRuntimeNetworkController.cs
+Project Grimhold/Assets/Scripts/Gameplay/PlayerLootReceiver.cs
+Project Grimhold/Assets/Scripts/Player/Combat/PlayerCombatNetworkController.cs
+Project Grimhold/Assets/Scripts/Player/Interaction/PlayerConsumableNetworkController.cs
+Project Grimhold/Assets/Tests/EditMode/Editor/Loot/RaidLootOriginWordCountTests.cs
+Project Grimhold/Assets/Tests/PlayMode/Loot/RaidGemSocketingPlayModeTests.cs
+Project Grimhold/Docs/Architecture/ItemInstanceArchitecture.md
+odd/tasks/task-344-gem-sockets.md
+```
+
+#### Classification evidence
+
+- type → Bug Fixes: fix
+- path → Combat: Project Grimhold/Assets/Scripts/Player/Combat/PlayerCombatNetworkController.cs
+- message-term → Combat: weapon
+- path → Abilities: Project Grimhold/Assets/Scripts/Abilities/Runtime/PlayerAbilityRuntimeNetworkController.cs
+- message-term → Abilities: ability
+- path → Inventory &amp; Loot: Project Grimhold/Assets/Scripts/Gameplay/PlayerLootReceiver.cs
+- path → Inventory &amp; Loot: Project Grimhold/Assets/Scripts/Player/Interaction/PlayerConsumableNetworkController.cs
+- path → Inventory &amp; Loot: Project Grimhold/Assets/Tests/EditMode/Editor/Loot/RaidLootOriginWordCountTests.cs
+- path → Inventory &amp; Loot: Project Grimhold/Assets/Tests/PlayMode/Loot/RaidGemSocketingPlayModeTests.cs
+- message-term → Inventory &amp; Loot: inventory
+- message-term → World &amp; Visibility: Dungeon
+- path → Build &amp; Tooling: Project Grimhold/Assets/Tests/EditMode/Editor/Loot/RaidLootOriginWordCountTests.cs
+- path → Documentation: Project Grimhold/Docs/Architecture/ItemInstanceArchitecture.md
+- path → Tests: Project Grimhold/Assets/Tests/EditMode/Editor/Loot/RaidLootOriginWordCountTests.cs
+- path → Tests: Project Grimhold/Assets/Tests/PlayMode/Loot/RaidGemSocketingPlayModeTests.cs
+- message-term → Tests: Tests
+
+#### Diagnostics
+
+- No classification ambiguity detected.
+
+### 67c9954a4d4c5425a27ac937c254baf5c0e1a97e
+
+[67c9954a4d4c5425a27ac937c254baf5c0e1a97e](https://github.com/Astro-Rift-Games/ProjectGrimhold/commit/67c9954a4d4c5425a27ac937c254baf5c0e1a97e)
+
+Date: 2026-12-03T00:20:02-03:00 · Classification: Features (explicit) · Systems: Combat, Abilities, Inventory & Loot, Networking & Sessions, World & Visibility, Build & Tooling, Documentation, Tests
+
+Flags: primary or unclassified
+
+#### Original subject
+
+```text
+feat(gems): socket gems from the backpack during a Raid
+```
+
+#### Original body
+
+```text
+Players can socket a gem into an equipment piece of their backpack
+in the Dungeon, through the same preview and confirm window used in
+Town (Doc 25 section 6). The host validates and commits on a forward
+simulation tick, writing the gem slot and the piece record in one
+step.
+
+Rules (RaidGemSocketRules, pure):
+- rejected while moving, or within 5 s of the last damage received
+  or the last weapon attack release;
+- rejected while downed, stunned, consuming, falling, lockpicking,
+  attacking, executing an ability, extracted or outside the match;
+- rejected when the gem or the piece changed since the preview.
+Damage closes an open confirm window and cancels a request the host
+has not processed yet.
+
+Contracts to verify:
+- PlayerCharacter.LastDamageTickPlusOne is a new networked int,
+  restored by CopyStateFrom and never written in Spawned();
+  NetworkPlayer grows from 2085 to 2086 words.
+- PlayerCombatNetworkController.LastOffensiveActionTick answers -1
+  for an unwritten release tick.
+- Known gap: thrown consumables do not count as an offensive action
+  (pending Game Design).
+
+Tests:
+- RaidGemSocketRulesTests (27)
+- RaidGemSocketingPlayModeTests (6)
+- RaidLootOriginWordCountTests: player pin 2086
+
+Docs: ItemInstanceArchitecture section 6.4 "T6b as built"; TASK-344
+tracker T6b and L25.
+
+Player-Added: You can now socket gems into gear in your backpack during a Dungeon run, as long as you stand still and stay out of combat for 5 seconds.
+```
+
+#### Changed paths
+
+```text
+Project Grimhold/Assets/Scripts/Gameplay/PlayerLootReceiver.cs
+Project Grimhold/Assets/Scripts/Player/Combat/PlayerCombatNetworkController.cs
+Project Grimhold/Assets/Scripts/Player/Equipment/RaidGemSocketRules.cs
+Project Grimhold/Assets/Scripts/Player/Equipment/RaidGemSocketRules.cs.meta
+Project Grimhold/Assets/Scripts/Player/PlayerCharacter.cs
+Project Grimhold/Assets/Scripts/Player/Presentation/GemInstallConfirmationView.cs
+Project Grimhold/Assets/Scripts/Player/Presentation/RaidGemSocketSession.cs
+Project Grimhold/Assets/Scripts/Player/Presentation/RaidGemSocketSession.cs.meta
+Project Grimhold/Assets/Scripts/Player/Presentation/RaidInventoryPresenter.cs
+Project Grimhold/Assets/Tests/EditMode/Editor/Equipment/RaidGemSocketRulesTests.cs
+Project Grimhold/Assets/Tests/EditMode/Editor/Equipment/RaidGemSocketRulesTests.cs.meta
+Project Grimhold/Assets/Tests/EditMode/Editor/Loot/RaidLootOriginWordCountTests.cs
+Project Grimhold/Assets/Tests/PlayMode/Loot/RaidGemSocketingPlayModeTests.cs
+Project Grimhold/Assets/Tests/PlayMode/Loot/RaidGemSocketingPlayModeTests.cs.meta
+Project Grimhold/Docs/Architecture/ItemInstanceArchitecture.md
+odd/tasks/task-344-gem-sockets.md
+```
+
+#### Classification evidence
+
+- type → Features: feat
+- path → Combat: Project Grimhold/Assets/Scripts/Player/Combat/PlayerCombatNetworkController.cs
+- message-term → Combat: damage
+- message-term → Abilities: ability
+- path → Inventory &amp; Loot: Project Grimhold/Assets/Scripts/Gameplay/PlayerLootReceiver.cs
+- path → Inventory &amp; Loot: Project Grimhold/Assets/Scripts/Player/Equipment/RaidGemSocketRules.cs
+- path → Inventory &amp; Loot: Project Grimhold/Assets/Scripts/Player/Equipment/RaidGemSocketRules.cs.meta
+- path → Inventory &amp; Loot: Project Grimhold/Assets/Scripts/Player/Presentation/RaidInventoryPresenter.cs
+- path → Inventory &amp; Loot: Project Grimhold/Assets/Tests/EditMode/Editor/Equipment/RaidGemSocketRulesTests.cs
+- path → Inventory &amp; Loot: Project Grimhold/Assets/Tests/EditMode/Editor/Equipment/RaidGemSocketRulesTests.cs.meta
+- path → Inventory &amp; Loot: Project Grimhold/Assets/Tests/EditMode/Editor/Loot/RaidLootOriginWordCountTests.cs
+- path → Inventory &amp; Loot: Project Grimhold/Assets/Tests/PlayMode/Loot/RaidGemSocketingPlayModeTests.cs
+- path → Inventory &amp; Loot: Project Grimhold/Assets/Tests/PlayMode/Loot/RaidGemSocketingPlayModeTests.cs.meta
+- message-term → Inventory &amp; Loot: equipment
+- path → Networking &amp; Sessions: Project Grimhold/Assets/Scripts/Player/Presentation/RaidGemSocketSession.cs
+- path → Networking &amp; Sessions: Project Grimhold/Assets/Scripts/Player/Presentation/RaidGemSocketSession.cs.meta
+- message-term → World &amp; Visibility: Dungeon
+- path → Build &amp; Tooling: Project Grimhold/Assets/Tests/EditMode/Editor/Equipment/RaidGemSocketRulesTests.cs
+- path → Build &amp; Tooling: Project Grimhold/Assets/Tests/EditMode/Editor/Equipment/RaidGemSocketRulesTests.cs.meta
+- path → Build &amp; Tooling: Project Grimhold/Assets/Tests/EditMode/Editor/Loot/RaidLootOriginWordCountTests.cs
+- path → Documentation: Project Grimhold/Docs/Architecture/ItemInstanceArchitecture.md
+- path → Tests: Project Grimhold/Assets/Tests/EditMode/Editor/Equipment/RaidGemSocketRulesTests.cs
+- path → Tests: Project Grimhold/Assets/Tests/EditMode/Editor/Equipment/RaidGemSocketRulesTests.cs.meta
+- path → Tests: Project Grimhold/Assets/Tests/EditMode/Editor/Loot/RaidLootOriginWordCountTests.cs
+- path → Tests: Project Grimhold/Assets/Tests/PlayMode/Loot/RaidGemSocketingPlayModeTests.cs
+- path → Tests: Project Grimhold/Assets/Tests/PlayMode/Loot/RaidGemSocketingPlayModeTests.cs.meta
+- message-term → Tests: Tests
+
+#### Diagnostics
+
+- No classification ambiguity detected.
+
+### bc42680778dae74f9ac6ebd9db1e6761be25cb1c
+
+[bc42680778dae74f9ac6ebd9db1e6761be25cb1c](https://github.com/Astro-Rift-Games/ProjectGrimhold/commit/bc42680778dae74f9ac6ebd9db1e6761be25cb1c)
+
+Date: 2026-12-03T00:19:49-03:00 · Classification: Bug Fixes (explicit) · Systems: Combat, Inventory & Loot, Art & Animation, Build & Tooling, Tests
+
+Flags: primary or unclassified
+
+#### Original subject
+
+```text
+fix(tests): keep Editor test runs from dirtying scenes or hanging
+```
+
+#### Original body
+
+```text
+Test runs no longer leave a modified scene behind, so the Editor
+stops prompting "Scene(s) Have Been Modified", and the attack preview
+validator no longer floods the Editor during long runs.
+
+- Wwise: CheckWwiseGlobalExistance skips Test Runner scenes
+  (InitTestScene*) and unsaved scenes, which it used to dirty by
+  creating WwiseGlobal. Vendored code: re-apply after a Wwise upgrade.
+- AttackPreviewRig destroys the release bursts of the previous cell
+  on reconfigure and dispose instead of accumulating them.
+- RaidLootTestSpawnerSecurityTests uses a preview scene closed in a
+  finally block instead of replacing the active scene.
+
+Tests:
+- AttackPreviewRigTests.Reconfigure_DestroysReleaseBurstsOfThePreviousCell
+```
+
+#### Changed paths
+
+```text
+Project Grimhold/Assets/Editor/AttackAnimationValidator/AttackPreviewRig.cs
+Project Grimhold/Assets/Tests/EditMode/Editor/AttackAnimationValidator/AttackPreviewRigTests.cs
+Project Grimhold/Assets/Tests/EditMode/Editor/Loot/RaidLootTestSpawnerSecurityTests.cs
+Project Grimhold/Assets/Wwise/MonoBehaviour/Editor/WwiseSetupWizard/AkWwisePostImportCallbackSetup.cs
+```
+
+#### Classification evidence
+
+- type → Bug Fixes: fix
+- path → Combat: Project Grimhold/Assets/Editor/AttackAnimationValidator/AttackPreviewRig.cs
+- path → Combat: Project Grimhold/Assets/Tests/EditMode/Editor/AttackAnimationValidator/AttackPreviewRigTests.cs
+- path → Inventory &amp; Loot: Project Grimhold/Assets/Tests/EditMode/Editor/Loot/RaidLootTestSpawnerSecurityTests.cs
+- path → Art &amp; Animation: Project Grimhold/Assets/Editor/AttackAnimationValidator/AttackPreviewRig.cs
+- path → Art &amp; Animation: Project Grimhold/Assets/Tests/EditMode/Editor/AttackAnimationValidator/AttackPreviewRigTests.cs
+- path → Build &amp; Tooling: Project Grimhold/Assets/Editor/AttackAnimationValidator/AttackPreviewRig.cs
+- path → Build &amp; Tooling: Project Grimhold/Assets/Tests/EditMode/Editor/AttackAnimationValidator/AttackPreviewRigTests.cs
+- path → Build &amp; Tooling: Project Grimhold/Assets/Tests/EditMode/Editor/Loot/RaidLootTestSpawnerSecurityTests.cs
+- path → Build &amp; Tooling: Project Grimhold/Assets/Wwise/MonoBehaviour/Editor/WwiseSetupWizard/AkWwisePostImportCallbackSetup.cs
+- path → Tests: Project Grimhold/Assets/Tests/EditMode/Editor/AttackAnimationValidator/AttackPreviewRigTests.cs
+- path → Tests: Project Grimhold/Assets/Tests/EditMode/Editor/Loot/RaidLootTestSpawnerSecurityTests.cs
+- scope → Tests: tests
+- message-term → Tests: tests
+
+#### Diagnostics
+
+- No classification ambiguity detected.
+
+### fb9a98051cbaea42f6c997dd185b773c3a7d136f
+
+[fb9a98051cbaea42f6c997dd185b773c3a7d136f](https://github.com/Astro-Rift-Games/ProjectGrimhold/commit/fb9a98051cbaea42f6c997dd185b773c3a7d136f)
+
+Date: 2026-12-02T22:04:10-03:00 · Classification: Tests (explicit) · Systems: Combat, Extraction, Inventory & Loot, Networking & Sessions, Documentation, Tests
+
+Flags: secondary
+
+#### Original subject
+
+```text
+test(gems): pin Host Migration restore of every equipment unit record
+```
+
+#### Original body
+
+```text
+Closes TASK-344 T6a: the Raid transport of gem sockets and armor levels
+is built end to end, and its Host Migration restore is pinned by
+state-copy tests.
+
+- EquipmentUnitStateCopyPlayModeTests (new): the 30 backpack units
+  survive CopyStateFrom and two Spawned() replays of the receiver; the
+  eight slot records (socketed and leveled weapons, shields and armor)
+  and a 38-unit corpse container survive the copy. Each test first
+  shows that its comparison fails on the uncopied object.
+- Word-count pins confirmed unchanged: player 2085, container 1482,
+  enemy 1584, pickup 28.
+
+Docs: every T6a "Proposed" section in ItemInstanceArchitecture.md,
+ExtractionArchitecture.md and HostMigrationRecoveryArchitecture.md is
+now as built; section 6.3 is kept as the superseded TASK-283 design; a
+"Not verified" note lists the real multi-process migration, the RPC
+wire between peers, delta replication cost and the owed mutation
+checks. Tracker: T6a-6 and Log L24; T7 carries the Host + 2 Clients
+manual checklist.
+
+Refs: TASK-344
+```
+
+#### Changed paths
+
+```text
+Project Grimhold/Assets/Tests/PlayMode/Loot/EquipmentUnitStateCopyPlayModeTests.cs
+Project Grimhold/Assets/Tests/PlayMode/Loot/EquipmentUnitStateCopyPlayModeTests.cs.meta
+Project Grimhold/Docs/Architecture/ExtractionArchitecture.md
+Project Grimhold/Docs/Architecture/HostMigrationRecoveryArchitecture.md
+Project Grimhold/Docs/Architecture/ItemInstanceArchitecture.md
+odd/tasks/task-344-gem-sockets.md
+```
+
+#### Classification evidence
+
+- type → Tests: test
+- message-term → Combat: weapons
+- path → Extraction: Project Grimhold/Docs/Architecture/ExtractionArchitecture.md
+- path → Inventory &amp; Loot: Project Grimhold/Assets/Tests/PlayMode/Loot/EquipmentUnitStateCopyPlayModeTests.cs
+- path → Inventory &amp; Loot: Project Grimhold/Assets/Tests/PlayMode/Loot/EquipmentUnitStateCopyPlayModeTests.cs.meta
+- message-term → Inventory &amp; Loot: equipment
+- message-term → Networking &amp; Sessions: Host Migration
+- path → Documentation: Project Grimhold/Docs/Architecture/ExtractionArchitecture.md
+- path → Documentation: Project Grimhold/Docs/Architecture/HostMigrationRecoveryArchitecture.md
+- path → Documentation: Project Grimhold/Docs/Architecture/ItemInstanceArchitecture.md
+- path → Tests: Project Grimhold/Assets/Tests/PlayMode/Loot/EquipmentUnitStateCopyPlayModeTests.cs
+- path → Tests: Project Grimhold/Assets/Tests/PlayMode/Loot/EquipmentUnitStateCopyPlayModeTests.cs.meta
+- message-term → Tests: test
+
+#### Diagnostics
+
+- No classification ambiguity detected.
+
+### 5bf9330e6c3cd75f33332030257eaada16b79431
+
+[5bf9330e6c3cd75f33332030257eaada16b79431](https://github.com/Astro-Rift-Games/ProjectGrimhold/commit/5bf9330e6c3cd75f33332030257eaada16b79431)
+
+Date: 2026-12-02T17:40:31-03:00 · Classification: Features (explicit) · Systems: Extraction, Inventory & Loot, Networking & Sessions, UI, Build & Tooling, Documentation, Tests
+
+Flags: primary or unclassified
+
+#### Original subject
+
+```text
+feat(gems): list equipment piece by piece in Raid results
+```
+
+#### Original body
+
+```text
+Unit T6a-5b of TASK-344: the Results loot grid, the lost summary and
+the Town loss notice list every equipment piece as its own entry of
+amount 1, never as an aggregate ("x3"); non-equipment keeps one entry
+per LootId with its amount and the total Value is unchanged.
+
+- RaidResultsLootSummaryBuilder: TryBuildExtracted and TryBuildLost take
+  an equipment rule; N eligible or carried pieces give N entries, only
+  equipment may repeat a LootId, and the expansion is bounded by
+  MaximumSnapshotEntries (38). CreateEquipmentPredicate derives the
+  rule from the snapshot units and the catalog.
+- RaidResultsLootWire keys each entry as (unitOrdinal << 8) |
+  catalogIndex in the existing ResultsLootAmounts dictionary (capacity
+  38, no new networked field); decode rejects repeated keys, ordinal
+  gaps and repeated stacks.
+- RaidLossNotice folds non-equipment only.
+- ExtractedLootExperienceProducer passes the equipment rule for the
+  extracted and lost paths.
+
+Tests:
+- RaidResultsLootSummaryBuilderTests, RaidResultsLootWireTests (38-entry
+  bound against the slot constants and the dictionary capacity),
+  RaidLossNoticeTests, TownRaidLossNoticePresentationTests, and a
+  RaidMenuPlayModeTests case with three identical boots shown as three
+  slots through the replicated carrier.
+- Deliberate change: the loss notice lists same-definition equipment
+  units one entry per piece instead of folding them.
+
+Docs: ExtractionArchitecture.md "Results loot grid" and
+ItemInstanceArchitecture.md section 6.4 marked built; tracker T6a-5b
+and Log L23.
+
+Refs: TASK-344
+```
+
+#### Changed paths
+
+```text
+Project Grimhold/Assets/Scripts/Networking/NetworkRaidParticipant.cs
+Project Grimhold/Assets/Scripts/Networking/RaidLossNotice.cs
+Project Grimhold/Assets/Scripts/Progression/ExtractedLootExperienceProducer.cs
+Project Grimhold/Assets/Scripts/Progression/RaidResultsLootEntry.cs
+Project Grimhold/Assets/Scripts/Progression/RaidResultsLootSummaryBuilder.cs
+Project Grimhold/Assets/Scripts/Progression/RaidResultsLootWire.cs
+Project Grimhold/Assets/Tests/EditMode/Editor/Networking/RaidLossNoticeTests.cs
+Project Grimhold/Assets/Tests/EditMode/Editor/Presentation/TownRaidLossNoticePresentationTests.cs
+Project Grimhold/Assets/Tests/EditMode/Editor/Progression/RaidResultsLootSummaryBuilderTests.cs
+Project Grimhold/Assets/Tests/EditMode/Editor/Progression/RaidResultsLootWireTests.cs
+Project Grimhold/Assets/Tests/PlayMode/Presentation/RaidMenuPlayModeTests.cs
+Project Grimhold/Docs/Architecture/ExtractionArchitecture.md
+Project Grimhold/Docs/Architecture/ItemInstanceArchitecture.md
+odd/tasks/task-344-gem-sockets.md
+```
+
+#### Classification evidence
+
+- type → Features: feat
+- path → Extraction: Project Grimhold/Docs/Architecture/ExtractionArchitecture.md
+- message-term → Extraction: Raid results
+- path → Inventory &amp; Loot: Project Grimhold/Assets/Scripts/Progression/ExtractedLootExperienceProducer.cs
+- path → Inventory &amp; Loot: Project Grimhold/Assets/Scripts/Progression/RaidResultsLootEntry.cs
+- path → Inventory &amp; Loot: Project Grimhold/Assets/Scripts/Progression/RaidResultsLootSummaryBuilder.cs
+- path → Inventory &amp; Loot: Project Grimhold/Assets/Scripts/Progression/RaidResultsLootWire.cs
+- path → Inventory &amp; Loot: Project Grimhold/Assets/Tests/EditMode/Editor/Progression/RaidResultsLootSummaryBuilderTests.cs
+- path → Inventory &amp; Loot: Project Grimhold/Assets/Tests/EditMode/Editor/Progression/RaidResultsLootWireTests.cs
+- message-term → Inventory &amp; Loot: equipment
+- path → Networking &amp; Sessions: Project Grimhold/Assets/Scripts/Networking/NetworkRaidParticipant.cs
+- path → Networking &amp; Sessions: Project Grimhold/Assets/Scripts/Networking/RaidLossNotice.cs
+- path → Networking &amp; Sessions: Project Grimhold/Assets/Tests/EditMode/Editor/Networking/RaidLossNoticeTests.cs
+- path → UI: Project Grimhold/Assets/Tests/PlayMode/Presentation/RaidMenuPlayModeTests.cs
+- path → Build &amp; Tooling: Project Grimhold/Assets/Tests/EditMode/Editor/Networking/RaidLossNoticeTests.cs
+- path → Build &amp; Tooling: Project Grimhold/Assets/Tests/EditMode/Editor/Presentation/TownRaidLossNoticePresentationTests.cs
+- path → Build &amp; Tooling: Project Grimhold/Assets/Tests/EditMode/Editor/Progression/RaidResultsLootSummaryBuilderTests.cs
+- path → Build &amp; Tooling: Project Grimhold/Assets/Tests/EditMode/Editor/Progression/RaidResultsLootWireTests.cs
+- path → Documentation: Project Grimhold/Docs/Architecture/ExtractionArchitecture.md
+- path → Documentation: Project Grimhold/Docs/Architecture/ItemInstanceArchitecture.md
+- path → Tests: Project Grimhold/Assets/Tests/EditMode/Editor/Networking/RaidLossNoticeTests.cs
+- path → Tests: Project Grimhold/Assets/Tests/EditMode/Editor/Presentation/TownRaidLossNoticePresentationTests.cs
+- path → Tests: Project Grimhold/Assets/Tests/EditMode/Editor/Progression/RaidResultsLootSummaryBuilderTests.cs
+- path → Tests: Project Grimhold/Assets/Tests/EditMode/Editor/Progression/RaidResultsLootWireTests.cs
+- path → Tests: Project Grimhold/Assets/Tests/PlayMode/Presentation/RaidMenuPlayModeTests.cs
+- message-term → Tests: Tests
+
+#### Diagnostics
+
+- No classification ambiguity detected.
+
+### fb50dd251070603341d3a6d84ff001cdc2bb82e8
+
+[fb50dd251070603341d3a6d84ff001cdc2bb82e8](https://github.com/Astro-Rift-Games/ProjectGrimhold/commit/fb50dd251070603341d3a6d84ff001cdc2bb82e8)
+
+Date: 2026-12-02T16:13:47-03:00 · Classification: Features (explicit) · Systems: Combat, Extraction, Inventory & Loot, Persistence & Backend, Build & Tooling, Documentation, Tests
+
+Flags: primary or unclassified
+
+#### Original subject
+
+```text
+feat(gems): extract socketed and upgraded equipment whole
+```
+
+#### Original body
+
+```text
+Fifth unit of TASK-344 T6a: the extraction commit now carries the
+two-word record of every equipment unit, so gem sockets and the armor
+upgrade level reach the backend result instead of failing or being
+rebuilt plain.
+
+- PlayerExtractionLootSaver splits the commit into two RPCs paired on
+  resultSequence: a unit-staging RPC with every equipment unit record
+  (backpack pieces, plain ones included, plus the eight slots) and a
+  commit RPC with the non-equipment aggregates, slot indices, a staged
+  count and an FNV-1a digest. A missing half waits; any disagreement
+  rejects the pair and commits nothing. The T6a-4 interim guard is
+  removed. Measured sizes: stage 440 bytes, commit 312, each under 480.
+- ExtractionPayloadBuilder resolves records by kind (weapon scaling and
+  sockets, shield sockets, armor level and sockets) into the canonical
+  result forms; a zero record stays a plain item.
+- An owner below inventory schema 5 extracting a socketed non-weapon or
+  a weapon with more than two sockets is rejected explicitly before the
+  local commit.
+- LocalProfileSaveCodec passes pieceSockets to the pending-extraction
+  reads, so a saved pending extraction with socketed pieces loads back.
+- No new networked field; the backend accepts the result shapes as is.
+
+Tests:
+- ExtractionSocketedUnitsTests (new): every kind round trip, pairing
+  outcomes, digest and bounds, schema gate, golden check for weapons
+  with zero to two sockets.
+- SocketSchemaV5PersistenceTests: pending extraction round trips.
+- PlayerEquipmentPlayModeTests: capture of every kind in the backpack
+  and the eight slots.
+- Deliberate changes: the T6a-4 guard tests now assert whole
+  extraction; the worst-case RPC size test is one bound per RPC.
+
+Docs: ExtractionArchitecture.md, ItemInstanceArchitecture.md section
+6.4 and HostMigrationRecoveryArchitecture.md mark extraction as built;
+tracker T6a-5 and Log L22.
+
+Refs: TASK-344
+```
+
+#### Changed paths
+
+```text
+Project Grimhold/Assets/Scripts/Player/Extraction/ExtractionPayloadBuilder.cs
+Project Grimhold/Assets/Scripts/Player/Extraction/PlayerExtractionLootSaver.cs
+Project Grimhold/Assets/Scripts/Stash/LocalProfileSaveCodec.cs
+Project Grimhold/Assets/Tests/EditMode/Editor/Backend/ExtractionPayloadModifiersTests.cs
+Project Grimhold/Assets/Tests/EditMode/Editor/Backend/ExtractionSocketedUnitsTests.cs
+Project Grimhold/Assets/Tests/EditMode/Editor/Backend/ExtractionSocketedUnitsTests.cs.meta
+Project Grimhold/Assets/Tests/EditMode/Editor/Loot/WeaponInstanceGenerationDefaultsTests.cs
+Project Grimhold/Assets/Tests/EditMode/Editor/Stash/SocketSchemaV5PersistenceTests.cs
+Project Grimhold/Assets/Tests/PlayMode/PlayerEquipmentPlayModeTests.cs
+Project Grimhold/Docs/Architecture/ExtractionArchitecture.md
+Project Grimhold/Docs/Architecture/HostMigrationRecoveryArchitecture.md
+Project Grimhold/Docs/Architecture/ItemInstanceArchitecture.md
+odd/tasks/task-344-gem-sockets.md
+```
+
+#### Classification evidence
+
+- type → Features: feat
+- path → Combat: Project Grimhold/Assets/Tests/EditMode/Editor/Loot/WeaponInstanceGenerationDefaultsTests.cs
+- message-term → Combat: weapon
+- path → Extraction: Project Grimhold/Assets/Scripts/Player/Extraction/ExtractionPayloadBuilder.cs
+- path → Extraction: Project Grimhold/Assets/Scripts/Player/Extraction/PlayerExtractionLootSaver.cs
+- path → Extraction: Project Grimhold/Assets/Tests/EditMode/Editor/Backend/ExtractionPayloadModifiersTests.cs
+- path → Extraction: Project Grimhold/Assets/Tests/EditMode/Editor/Backend/ExtractionSocketedUnitsTests.cs
+- path → Extraction: Project Grimhold/Assets/Tests/EditMode/Editor/Backend/ExtractionSocketedUnitsTests.cs.meta
+- path → Extraction: Project Grimhold/Docs/Architecture/ExtractionArchitecture.md
+- message-term → Extraction: extraction
+- path → Inventory &amp; Loot: Project Grimhold/Assets/Scripts/Player/Extraction/PlayerExtractionLootSaver.cs
+- path → Inventory &amp; Loot: Project Grimhold/Assets/Tests/EditMode/Editor/Loot/WeaponInstanceGenerationDefaultsTests.cs
+- path → Inventory &amp; Loot: Project Grimhold/Assets/Tests/PlayMode/PlayerEquipmentPlayModeTests.cs
+- message-term → Inventory &amp; Loot: equipment
+- path → Persistence &amp; Backend: Project Grimhold/Assets/Scripts/Stash/LocalProfileSaveCodec.cs
+- path → Persistence &amp; Backend: Project Grimhold/Assets/Tests/EditMode/Editor/Backend/ExtractionPayloadModifiersTests.cs
+- path → Persistence &amp; Backend: Project Grimhold/Assets/Tests/EditMode/Editor/Backend/ExtractionSocketedUnitsTests.cs
+- path → Persistence &amp; Backend: Project Grimhold/Assets/Tests/EditMode/Editor/Backend/ExtractionSocketedUnitsTests.cs.meta
+- path → Persistence &amp; Backend: Project Grimhold/Assets/Tests/EditMode/Editor/Stash/SocketSchemaV5PersistenceTests.cs
+- message-term → Persistence &amp; Backend: backend
+- path → Build &amp; Tooling: Project Grimhold/Assets/Tests/EditMode/Editor/Backend/ExtractionPayloadModifiersTests.cs
+- path → Build &amp; Tooling: Project Grimhold/Assets/Tests/EditMode/Editor/Backend/ExtractionSocketedUnitsTests.cs
+- path → Build &amp; Tooling: Project Grimhold/Assets/Tests/EditMode/Editor/Backend/ExtractionSocketedUnitsTests.cs.meta
+- path → Build &amp; Tooling: Project Grimhold/Assets/Tests/EditMode/Editor/Loot/WeaponInstanceGenerationDefaultsTests.cs
+- path → Build &amp; Tooling: Project Grimhold/Assets/Tests/EditMode/Editor/Stash/SocketSchemaV5PersistenceTests.cs
+- path → Documentation: Project Grimhold/Docs/Architecture/ExtractionArchitecture.md
+- path → Documentation: Project Grimhold/Docs/Architecture/HostMigrationRecoveryArchitecture.md
+- path → Documentation: Project Grimhold/Docs/Architecture/ItemInstanceArchitecture.md
+- path → Tests: Project Grimhold/Assets/Tests/EditMode/Editor/Backend/ExtractionPayloadModifiersTests.cs
+- path → Tests: Project Grimhold/Assets/Tests/EditMode/Editor/Backend/ExtractionSocketedUnitsTests.cs
+- path → Tests: Project Grimhold/Assets/Tests/EditMode/Editor/Backend/ExtractionSocketedUnitsTests.cs.meta
+- path → Tests: Project Grimhold/Assets/Tests/EditMode/Editor/Loot/WeaponInstanceGenerationDefaultsTests.cs
+- path → Tests: Project Grimhold/Assets/Tests/EditMode/Editor/Stash/SocketSchemaV5PersistenceTests.cs
+- path → Tests: Project Grimhold/Assets/Tests/PlayMode/PlayerEquipmentPlayModeTests.cs
+- message-term → Tests: Tests
+
+#### Diagnostics
+
+- No classification ambiguity detected.
+
+### 49575817021e6ffde1922ef62db79c64319b443a
+
+[49575817021e6ffde1922ef62db79c64319b443a](https://github.com/Astro-Rift-Games/ProjectGrimhold/commit/49575817021e6ffde1922ef62db79c64319b443a)
+
+Date: 2026-12-02T15:16:49-03:00 · Classification: Features (explicit) · Systems: Combat, Extraction, Inventory & Loot, Networking & Sessions, Persistence & Backend, Build & Tooling, Documentation, Tests
+
+Flags: primary or unclassified
+
+#### Original subject
+
+```text
+feat(gems): admit socketed and upgraded equipment into the Raid whole
+```
+
+#### Original body
+
+```text
+Fourth unit of TASK-344 T6a: Raid admission now carries every gem socket
+and the armor upgrade level of each equipment piece into the Raid
+state, and never folds equipment into amounts.
+
+- LootEntry carries GemSockets and ArmorUpgradeLevel; TryToUnitRecord is
+  the single catalog-aware bind to EquipmentUnitNetworkData (kind and
+  maximum from the template). The catalog-free snapshot mapper carries
+  armor sockets and level, shield sockets and up to four weapon sockets.
+- Two silent drops are fixed: AuthoritativeRaidAdmissionTicket and
+  ProfileInventoryRules.TryAggregate now keep sockets and level, and
+  every prepared piece becomes its own amount-1 unit entry.
+- RaidAdmissionDataCodec version 13 carries the full modifier block and
+  is written only when a unit needs it; versions 11 and 12 still decode
+  and their legacy equipment stacks are split into units, while a stack
+  in v13 is rejected. The loadout matcher compares full records.
+- The interim Raid-transport rejections are lifted; only unrepresentable
+  pieces are refused on the existing admission failure path.
+- Until extraction transports records (T6a-5), extraction fails
+  explicitly when an equipped armor slot or any unit cannot be carried
+  by the one-word extraction view, instead of extracting it plain.
+
+Tests:
+- RaidAdmissionSocketTransportTests (new): every entry of the shared
+  socket-wire-contract fixture through the admission path, legacy
+  stack split, worst-case ticket 13931 of 16384 bytes.
+- PlayerEquipmentPlayModeTests and ExtractionPayloadModifiersTests:
+  admission into all eight slots and the extraction guard.
+- Deliberate changes: the armor level now reaches the Raid
+  (ArmorUpgradeLevelRoundTripTests), prepared pieces are no longer
+  folded, and the interim socket rejections become admissions.
+
+Docs: ItemInstanceArchitecture.md section 6.4 marks admission as built;
+tracker T6a-4 and Log L21.
+
+Refs: TASK-344
+```
+
+#### Changed paths
+
+```text
+Project Grimhold/Assets/Scripts/Gameplay/LootEntry.cs
+Project Grimhold/Assets/Scripts/Gameplay/PlayerLootReceiver.cs
+Project Grimhold/Assets/Scripts/Networking/AuthoritativeRaidAdmissionTicket.cs
+Project Grimhold/Assets/Scripts/Networking/AuthoritativeRaidAdmissionTicketCodec.cs
+Project Grimhold/Assets/Scripts/Networking/NetworkSpawnManager.cs
+Project Grimhold/Assets/Scripts/Networking/RaidAdmissionData.cs
+Project Grimhold/Assets/Scripts/Networking/RaidAdmissionDataCodec.cs
+Project Grimhold/Assets/Scripts/Networking/RaidAdmissionLoadoutMatcher.cs
+Project Grimhold/Assets/Scripts/Networking/RaidAdmissionSnapshotMapper.cs
+Project Grimhold/Assets/Scripts/Player/Combat/PlayerWeaponEquipmentNetworkController.cs
+Project Grimhold/Assets/Scripts/Player/Equipment/EquipmentInstance.cs
+Project Grimhold/Assets/Scripts/Player/Extraction/PlayerExtractionLootSaver.cs
+Project Grimhold/Assets/Scripts/Stash/ProfileInventoryRules.cs
+Project Grimhold/Assets/Tests/EditMode/Editor/Backend/ArmorUpgradeLevelRoundTripTests.cs
+Project Grimhold/Assets/Tests/EditMode/Editor/Backend/ExtractionPayloadModifiersTests.cs
+Project Grimhold/Assets/Tests/EditMode/Editor/Networking/RaidAdmissionDataCodecTests.cs
+Project Grimhold/Assets/Tests/EditMode/Editor/Networking/RaidAdmissionInstanceTests.cs
+Project Grimhold/Assets/Tests/EditMode/Editor/Networking/RaidAdmissionLoadoutMatcherTests.cs
+Project Grimhold/Assets/Tests/EditMode/Editor/Networking/RaidAdmissionSocketTransportTests.cs
+Project Grimhold/Assets/Tests/EditMode/Editor/Networking/RaidAdmissionSocketTransportTests.cs.meta
+Project Grimhold/Assets/Tests/EditMode/Editor/Stash/SocketSchemaV5PersistenceTests.cs
+Project Grimhold/Assets/Tests/PlayMode/PlayerEquipmentPlayModeTests.cs
+Project Grimhold/Docs/Architecture/HostMigrationRecoveryArchitecture.md
+Project Grimhold/Docs/Architecture/ItemInstanceArchitecture.md
+odd/tasks/task-344-gem-sockets.md
+```
+
+#### Classification evidence
+
+- type → Features: feat
+- path → Combat: Project Grimhold/Assets/Scripts/Player/Combat/PlayerWeaponEquipmentNetworkController.cs
+- message-term → Combat: weapon
+- path → Extraction: Project Grimhold/Assets/Scripts/Player/Extraction/PlayerExtractionLootSaver.cs
+- path → Extraction: Project Grimhold/Assets/Tests/EditMode/Editor/Backend/ExtractionPayloadModifiersTests.cs
+- message-term → Extraction: extraction
+- path → Inventory &amp; Loot: Project Grimhold/Assets/Scripts/Gameplay/LootEntry.cs
+- path → Inventory &amp; Loot: Project Grimhold/Assets/Scripts/Gameplay/PlayerLootReceiver.cs
+- path → Inventory &amp; Loot: Project Grimhold/Assets/Scripts/Player/Combat/PlayerWeaponEquipmentNetworkController.cs
+- path → Inventory &amp; Loot: Project Grimhold/Assets/Scripts/Player/Equipment/EquipmentInstance.cs
+- path → Inventory &amp; Loot: Project Grimhold/Assets/Scripts/Player/Extraction/PlayerExtractionLootSaver.cs
+- path → Inventory &amp; Loot: Project Grimhold/Assets/Scripts/Stash/ProfileInventoryRules.cs
+- path → Inventory &amp; Loot: Project Grimhold/Assets/Tests/PlayMode/PlayerEquipmentPlayModeTests.cs
+- message-term → Inventory &amp; Loot: equipment
+- path → Networking &amp; Sessions: Project Grimhold/Assets/Scripts/Networking/AuthoritativeRaidAdmissionTicket.cs
+- path → Networking &amp; Sessions: Project Grimhold/Assets/Scripts/Networking/AuthoritativeRaidAdmissionTicketCodec.cs
+- path → Networking &amp; Sessions: Project Grimhold/Assets/Scripts/Networking/NetworkSpawnManager.cs
+- path → Networking &amp; Sessions: Project Grimhold/Assets/Scripts/Networking/RaidAdmissionData.cs
+- path → Networking &amp; Sessions: Project Grimhold/Assets/Scripts/Networking/RaidAdmissionDataCodec.cs
+- path → Networking &amp; Sessions: Project Grimhold/Assets/Scripts/Networking/RaidAdmissionLoadoutMatcher.cs
+- path → Networking &amp; Sessions: Project Grimhold/Assets/Scripts/Networking/RaidAdmissionSnapshotMapper.cs
+- path → Networking &amp; Sessions: Project Grimhold/Assets/Tests/EditMode/Editor/Networking/RaidAdmissionDataCodecTests.cs
+- path → Networking &amp; Sessions: Project Grimhold/Assets/Tests/EditMode/Editor/Networking/RaidAdmissionInstanceTests.cs
+- path → Networking &amp; Sessions: Project Grimhold/Assets/Tests/EditMode/Editor/Networking/RaidAdmissionLoadoutMatcherTests.cs
+- path → Networking &amp; Sessions: Project Grimhold/Assets/Tests/EditMode/Editor/Networking/RaidAdmissionSocketTransportTests.cs
+- path → Networking &amp; Sessions: Project Grimhold/Assets/Tests/EditMode/Editor/Networking/RaidAdmissionSocketTransportTests.cs.meta
+- path → Persistence &amp; Backend: Project Grimhold/Assets/Scripts/Stash/ProfileInventoryRules.cs
+- path → Persistence &amp; Backend: Project Grimhold/Assets/Tests/EditMode/Editor/Backend/ArmorUpgradeLevelRoundTripTests.cs
+- path → Persistence &amp; Backend: Project Grimhold/Assets/Tests/EditMode/Editor/Backend/ExtractionPayloadModifiersTests.cs
+- path → Persistence &amp; Backend: Project Grimhold/Assets/Tests/EditMode/Editor/Stash/SocketSchemaV5PersistenceTests.cs
+- path → Build &amp; Tooling: Project Grimhold/Assets/Tests/EditMode/Editor/Backend/ArmorUpgradeLevelRoundTripTests.cs
+- path → Build &amp; Tooling: Project Grimhold/Assets/Tests/EditMode/Editor/Backend/ExtractionPayloadModifiersTests.cs
+- path → Build &amp; Tooling: Project Grimhold/Assets/Tests/EditMode/Editor/Networking/RaidAdmissionDataCodecTests.cs
+- path → Build &amp; Tooling: Project Grimhold/Assets/Tests/EditMode/Editor/Networking/RaidAdmissionInstanceTests.cs
+- path → Build &amp; Tooling: Project Grimhold/Assets/Tests/EditMode/Editor/Networking/RaidAdmissionLoadoutMatcherTests.cs
+- path → Build &amp; Tooling: Project Grimhold/Assets/Tests/EditMode/Editor/Networking/RaidAdmissionSocketTransportTests.cs
+- path → Build &amp; Tooling: Project Grimhold/Assets/Tests/EditMode/Editor/Networking/RaidAdmissionSocketTransportTests.cs.meta
+- path → Build &amp; Tooling: Project Grimhold/Assets/Tests/EditMode/Editor/Stash/SocketSchemaV5PersistenceTests.cs
+- path → Documentation: Project Grimhold/Docs/Architecture/HostMigrationRecoveryArchitecture.md
+- path → Documentation: Project Grimhold/Docs/Architecture/ItemInstanceArchitecture.md
+- path → Tests: Project Grimhold/Assets/Tests/EditMode/Editor/Backend/ArmorUpgradeLevelRoundTripTests.cs
+- path → Tests: Project Grimhold/Assets/Tests/EditMode/Editor/Backend/ExtractionPayloadModifiersTests.cs
+- path → Tests: Project Grimhold/Assets/Tests/EditMode/Editor/Networking/RaidAdmissionDataCodecTests.cs
+- path → Tests: Project Grimhold/Assets/Tests/EditMode/Editor/Networking/RaidAdmissionInstanceTests.cs
+- path → Tests: Project Grimhold/Assets/Tests/EditMode/Editor/Networking/RaidAdmissionLoadoutMatcherTests.cs
+- path → Tests: Project Grimhold/Assets/Tests/EditMode/Editor/Networking/RaidAdmissionSocketTransportTests.cs
+- path → Tests: Project Grimhold/Assets/Tests/EditMode/Editor/Networking/RaidAdmissionSocketTransportTests.cs.meta
+- path → Tests: Project Grimhold/Assets/Tests/EditMode/Editor/Stash/SocketSchemaV5PersistenceTests.cs
+- path → Tests: Project Grimhold/Assets/Tests/PlayMode/PlayerEquipmentPlayModeTests.cs
+- message-term → Tests: Tests
+
+#### Diagnostics
+
+- No classification ambiguity detected.
+
+### 3c1d9203c7e695546a236d5efeed24925f882665
+
+[3c1d9203c7e695546a236d5efeed24925f882665](https://github.com/Astro-Rift-Games/ProjectGrimhold/commit/3c1d9203c7e695546a236d5efeed24925f882665)
+
+Date: 2026-12-02T14:34:03-03:00 · Classification: Features (explicit) · Systems: Combat, Inventory & Loot, Networking & Sessions, Build & Tooling, Documentation, Tests
+
+Flags: primary or unclassified
+
+#### Original subject
+
+```text
+feat(gems): carry equipment unit records through containers, pickups and transfers
+```
+
+#### Original body
+
+```text
+Third unit of TASK-344 T6a: world containers, corpses, ground pickups,
+breakables and loot transfers now carry the two-word
+EquipmentUnitNetworkData record, so gem sockets and the armor upgrade
+level survive every move inside the Raid. No equipment ever stacks.
+
+- NetworkLootContainer holds 38 equipment units (30 backpack + 8
+  slots); every equipment piece of every kind is its own unit and its
+  own entry against the six-entry limit, and an authored amount of N
+  expands into N units. Non-equipment keeps its aggregate; per-template
+  counters stay as derived accounting.
+- NetworkLootPickup stores the record and validates it by kind; an
+  equipment amount other than 1 is rejected. Breakables drop N pieces
+  as N single pickups.
+- Transfers carry the record: LootTransferRequest.SourceUnitRecord, the
+  RPC sends both words, and the guard accepts a unit only while the
+  container still holds the same template and exactly the same record.
+- The corpse loads all 38 units with their records; equipping from a
+  container keeps the exact record (TryReadCarriedUnit). Take All moves
+  one unit per transfer.
+- Host Migration: the container and pickup records are restored by
+  CopyStateFrom. Word counts: container 1482, enemy 1584, pickup 28,
+  player 2085 (it composes its corpse container); Fusion 2.1.1 documents
+  no per-object state limit.
+
+Tests:
+- LootContainerSocketedUnitsPlayModeTests (new): every kind round trip,
+  stale-record guard, N plain boots take N entries, entry limit, pickup
+  and corpse (30 + 8) round trips, state copy.
+- Deliberate changes: word-count pins and a stride test; eight tests
+  that pinned the T6a-2 interim rejections now assert the units travel
+  whole; pickup and weapon-variant tests compare records.
+
+Docs: ItemInstanceArchitecture.md section 6.4 and
+HostMigrationRecoveryArchitecture.md mark containers, pickups,
+transfers and the corpse as built; tracker T6a-3 and Log L20.
+
+Refs: TASK-344
+```
+
+#### Changed paths
+
+```text
+Project Grimhold/Assets/Scripts/Core/LootTransferRequest.cs
+Project Grimhold/Assets/Scripts/Gameplay/BreakableObject.cs
+Project Grimhold/Assets/Scripts/Gameplay/ContainerWeaponUnit.cs
+Project Grimhold/Assets/Scripts/Gameplay/NetworkLootContainer.cs
+Project Grimhold/Assets/Scripts/Gameplay/NetworkLootPickup.cs
+Project Grimhold/Assets/Scripts/Gameplay/PlayerLootReceiver.cs
+Project Grimhold/Assets/Scripts/Gameplay/RaidLootOriginTransfer.cs
+Project Grimhold/Assets/Scripts/Player/Combat/PlayerWeaponEquipmentNetworkController.cs
+Project Grimhold/Assets/Scripts/Player/CorpseLootProjection.cs
+Project Grimhold/Assets/Scripts/Player/Equipment/WeaponInstanceModifiersNetworkData.cs
+Project Grimhold/Assets/Scripts/Player/Interaction/LootTransferClientRequestState.cs
+Project Grimhold/Assets/Scripts/Player/Interaction/LootTransferRequestIdentity.cs
+Project Grimhold/Assets/Scripts/Player/Interaction/PlayerLootTransferNetworkController.cs
+Project Grimhold/Assets/Scripts/Player/PlayerCorpseGenerationController.cs
+Project Grimhold/Assets/Scripts/Player/PlayerExpeditionLootSnapshot.cs
+Project Grimhold/Assets/Scripts/Player/Presentation/DragPayload.cs
+Project Grimhold/Assets/Scripts/Player/Presentation/RaidInventoryPresenter.cs
+Project Grimhold/Assets/Scripts/Player/Presentation/RaidInventorySlotData.cs
+Project Grimhold/Assets/Scripts/Player/Presentation/RaidLootPanelPresenter.cs
+Project Grimhold/Assets/Scripts/Player/Presentation/RaidLootTakeAllState.cs
+Project Grimhold/Assets/Tests/EditMode/Editor/Loot/RaidLootOriginWordCountTests.cs
+Project Grimhold/Assets/Tests/PlayMode/BreakableObjectPlayModeTests.cs
+Project Grimhold/Assets/Tests/PlayMode/Loot/LootContainerSocketedUnitsPlayModeTests.cs
+Project Grimhold/Assets/Tests/PlayMode/Loot/LootContainerSocketedUnitsPlayModeTests.cs.meta
+Project Grimhold/Assets/Tests/PlayMode/Loot/PlayerLootReceiverWeaponModifiersPlayModeTests.cs
+Project Grimhold/Assets/Tests/PlayMode/LootContainerPreSpawnPlayModeTests.cs
+Project Grimhold/Assets/Tests/PlayMode/PlayerEquipmentPlayModeTests.cs
+Project Grimhold/Assets/Tests/PlayMode/Presentation/RaidInventoryPresenterInteractionTests.cs
+Project Grimhold/Docs/Architecture/HostMigrationRecoveryArchitecture.md
+Project Grimhold/Docs/Architecture/ItemInstanceArchitecture.md
+odd/tasks/task-344-gem-sockets.md
+```
+
+#### Classification evidence
+
+- type → Features: feat
+- path → Combat: Project Grimhold/Assets/Scripts/Gameplay/ContainerWeaponUnit.cs
+- path → Combat: Project Grimhold/Assets/Scripts/Player/Combat/PlayerWeaponEquipmentNetworkController.cs
+- path → Combat: Project Grimhold/Assets/Scripts/Player/Equipment/WeaponInstanceModifiersNetworkData.cs
+- path → Combat: Project Grimhold/Assets/Tests/PlayMode/Loot/PlayerLootReceiverWeaponModifiersPlayModeTests.cs
+- message-term → Combat: weapon
+- path → Inventory &amp; Loot: Project Grimhold/Assets/Scripts/Core/LootTransferRequest.cs
+- path → Inventory &amp; Loot: Project Grimhold/Assets/Scripts/Gameplay/NetworkLootContainer.cs
+- path → Inventory &amp; Loot: Project Grimhold/Assets/Scripts/Gameplay/NetworkLootPickup.cs
+- path → Inventory &amp; Loot: Project Grimhold/Assets/Scripts/Gameplay/PlayerLootReceiver.cs
+- path → Inventory &amp; Loot: Project Grimhold/Assets/Scripts/Gameplay/RaidLootOriginTransfer.cs
+- path → Inventory &amp; Loot: Project Grimhold/Assets/Scripts/Player/Combat/PlayerWeaponEquipmentNetworkController.cs
+- path → Inventory &amp; Loot: Project Grimhold/Assets/Scripts/Player/CorpseLootProjection.cs
+- path → Inventory &amp; Loot: Project Grimhold/Assets/Scripts/Player/Equipment/WeaponInstanceModifiersNetworkData.cs
+- path → Inventory &amp; Loot: Project Grimhold/Assets/Scripts/Player/Interaction/LootTransferClientRequestState.cs
+- path → Inventory &amp; Loot: Project Grimhold/Assets/Scripts/Player/Interaction/LootTransferRequestIdentity.cs
+- path → Inventory &amp; Loot: Project Grimhold/Assets/Scripts/Player/Interaction/PlayerLootTransferNetworkController.cs
+- path → Inventory &amp; Loot: Project Grimhold/Assets/Scripts/Player/PlayerExpeditionLootSnapshot.cs
+- path → Inventory &amp; Loot: Project Grimhold/Assets/Scripts/Player/Presentation/RaidInventoryPresenter.cs
+- path → Inventory &amp; Loot: Project Grimhold/Assets/Scripts/Player/Presentation/RaidInventorySlotData.cs
+- path → Inventory &amp; Loot: Project Grimhold/Assets/Scripts/Player/Presentation/RaidLootPanelPresenter.cs
+- path → Inventory &amp; Loot: Project Grimhold/Assets/Scripts/Player/Presentation/RaidLootTakeAllState.cs
+- path → Inventory &amp; Loot: Project Grimhold/Assets/Tests/EditMode/Editor/Loot/RaidLootOriginWordCountTests.cs
+- path → Inventory &amp; Loot: Project Grimhold/Assets/Tests/PlayMode/Loot/LootContainerSocketedUnitsPlayModeTests.cs
+- path → Inventory &amp; Loot: Project Grimhold/Assets/Tests/PlayMode/Loot/LootContainerSocketedUnitsPlayModeTests.cs.meta
+- path → Inventory &amp; Loot: Project Grimhold/Assets/Tests/PlayMode/Loot/PlayerLootReceiverWeaponModifiersPlayModeTests.cs
+- path → Inventory &amp; Loot: Project Grimhold/Assets/Tests/PlayMode/LootContainerPreSpawnPlayModeTests.cs
+- path → Inventory &amp; Loot: Project Grimhold/Assets/Tests/PlayMode/PlayerEquipmentPlayModeTests.cs
+- path → Inventory &amp; Loot: Project Grimhold/Assets/Tests/PlayMode/Presentation/RaidInventoryPresenterInteractionTests.cs
+- message-term → Inventory &amp; Loot: equipment
+- message-term → Networking &amp; Sessions: Host Migration
+- path → Build &amp; Tooling: Project Grimhold/Assets/Tests/EditMode/Editor/Loot/RaidLootOriginWordCountTests.cs
+- path → Documentation: Project Grimhold/Docs/Architecture/HostMigrationRecoveryArchitecture.md
+- path → Documentation: Project Grimhold/Docs/Architecture/ItemInstanceArchitecture.md
+- path → Tests: Project Grimhold/Assets/Tests/EditMode/Editor/Loot/RaidLootOriginWordCountTests.cs
+- path → Tests: Project Grimhold/Assets/Tests/PlayMode/BreakableObjectPlayModeTests.cs
+- path → Tests: Project Grimhold/Assets/Tests/PlayMode/Loot/LootContainerSocketedUnitsPlayModeTests.cs
+- path → Tests: Project Grimhold/Assets/Tests/PlayMode/Loot/LootContainerSocketedUnitsPlayModeTests.cs.meta
+- path → Tests: Project Grimhold/Assets/Tests/PlayMode/Loot/PlayerLootReceiverWeaponModifiersPlayModeTests.cs
+- path → Tests: Project Grimhold/Assets/Tests/PlayMode/LootContainerPreSpawnPlayModeTests.cs
+- path → Tests: Project Grimhold/Assets/Tests/PlayMode/PlayerEquipmentPlayModeTests.cs
+- path → Tests: Project Grimhold/Assets/Tests/PlayMode/Presentation/RaidInventoryPresenterInteractionTests.cs
+- message-term → Tests: Tests
+
+#### Diagnostics
+
+- No classification ambiguity detected.
+
+### 15925899486e3df87f59a109d9ce58c06b5815bc
+
+[15925899486e3df87f59a109d9ce58c06b5815bc](https://github.com/Astro-Rift-Games/ProjectGrimhold/commit/15925899486e3df87f59a109d9ce58c06b5815bc)
+
+Date: 2026-12-02T13:05:41-03:00 · Classification: Features (explicit) · Systems: Combat, Extraction, Inventory & Loot, Networking & Sessions, Build & Tooling, Documentation, Tests
+
+Flags: primary or unclassified
+
+#### Original subject
+
+```text
+feat(gems): carry equipment unit records in the Raid backpack and slots
+```
+
+#### Original body
+
+```text
+Second unit of TASK-344 T6a: the player's Raid storage now holds the
+two-word EquipmentUnitNetworkData record for every equipment piece, so
+gem sockets and the armor upgrade level survive receive, equip,
+unequip, swap, drag and corpse capture. No equipment ever stacks.
+
+- PlayerLootReceiver: the 30 Inventory slots store a record per unit;
+  every equipment category is a unit (amount 1, one slot per piece),
+  records are validated against the template kind on receive, and
+  TryReceiveEquipmentUnit is the State Authority entry for a record.
+- PlayerWeaponEquipmentNetworkController: eight slot records (four
+  hands plus Helmet, Armor, Gloves and Boots); equip, container equip,
+  unequip, swap and prepared-equipment initialization move the exact
+  record.
+- PlayerExpeditionLootSnapshot lists every unit with its record and the
+  corpse fails explicitly, before loading or clearing anything, when a
+  unit does not fit the container's still one-word carrier.
+- The one-word carriers (containers, pickups, transfer RPC, extraction)
+  stay until T6a-3/T6a-5; narrowing goes through TryFromUnit with a
+  kind check and rejects instead of truncating (NotTransferable).
+- Host Migration: the new networked records are restored by
+  CopyStateFrom and never rebuilt in Spawned(). NetworkPlayer grows
+  from 1997 to 2039 words.
+
+Tests:
+- LootInventoryRulesTests, PlayerLootReceiverWeaponModifiersPlayModeTests,
+  PlayerEquipmentPlayModeTests, RaidInventoryPresenterInteractionTests:
+  every kind round trips, plain pieces never stack, state copy of the
+  receiver and all eight slots.
+- Deliberate changes: the player word-count pin 1997 -> 2039; weapon
+  rule tests use record spans; two renamed state-copy and rejection
+  tests now cover every equipment kind.
+
+Docs: ItemInstanceArchitecture.md section 6.4 and
+HostMigrationRecoveryArchitecture.md mark the player storage as built;
+tracker T6a-2 and Log L19.
+
+Refs: TASK-344
+```
+
+#### Changed paths
+
+```text
+Project Grimhold/Assets/Scripts/Gameplay/LootInventoryRules.cs
+Project Grimhold/Assets/Scripts/Gameplay/PlayerLootReceiver.cs
+Project Grimhold/Assets/Scripts/Player/Combat/PlayerWeaponEquipmentNetworkController.cs
+Project Grimhold/Assets/Scripts/Player/Equipment/EquipmentUnitNetworkData.cs
+Project Grimhold/Assets/Scripts/Player/Equipment/WeaponInstanceModifiersNetworkData.cs
+Project Grimhold/Assets/Scripts/Player/ExpeditionEquipmentUnit.cs
+Project Grimhold/Assets/Scripts/Player/ExpeditionEquipmentUnit.cs.meta
+Project Grimhold/Assets/Scripts/Player/PlayerCorpseGenerationController.cs
+Project Grimhold/Assets/Scripts/Player/PlayerExpeditionLootSnapshot.cs
+Project Grimhold/Assets/Scripts/Player/Presentation/RaidInventorySlotData.cs
+Project Grimhold/Assets/Scripts/Player/Presentation/RaidLootPanelPresenter.cs
+Project Grimhold/Assets/Tests/EditMode/Editor/Loot/LootInventoryRulesTests.cs
+Project Grimhold/Assets/Tests/EditMode/Editor/Loot/RaidLootOriginWordCountTests.cs
+Project Grimhold/Assets/Tests/PlayMode/Loot/PlayerLootReceiverWeaponModifiersPlayModeTests.cs
+Project Grimhold/Assets/Tests/PlayMode/PlayerEquipmentPlayModeTests.cs
+Project Grimhold/Assets/Tests/PlayMode/Presentation/RaidInventoryPresenterInteractionTests.cs
+Project Grimhold/Docs/Architecture/HostMigrationRecoveryArchitecture.md
+Project Grimhold/Docs/Architecture/ItemInstanceArchitecture.md
+odd/tasks/task-344-gem-sockets.md
+```
+
+#### Classification evidence
+
+- type → Features: feat
+- path → Combat: Project Grimhold/Assets/Scripts/Player/Combat/PlayerWeaponEquipmentNetworkController.cs
+- path → Combat: Project Grimhold/Assets/Scripts/Player/Equipment/WeaponInstanceModifiersNetworkData.cs
+- path → Combat: Project Grimhold/Assets/Tests/PlayMode/Loot/PlayerLootReceiverWeaponModifiersPlayModeTests.cs
+- message-term → Combat: weapon
+- message-term → Extraction: extraction
+- path → Inventory &amp; Loot: Project Grimhold/Assets/Scripts/Gameplay/LootInventoryRules.cs
+- path → Inventory &amp; Loot: Project Grimhold/Assets/Scripts/Gameplay/PlayerLootReceiver.cs
+- path → Inventory &amp; Loot: Project Grimhold/Assets/Scripts/Player/Combat/PlayerWeaponEquipmentNetworkController.cs
+- path → Inventory &amp; Loot: Project Grimhold/Assets/Scripts/Player/Equipment/EquipmentUnitNetworkData.cs
+- path → Inventory &amp; Loot: Project Grimhold/Assets/Scripts/Player/Equipment/WeaponInstanceModifiersNetworkData.cs
+- path → Inventory &amp; Loot: Project Grimhold/Assets/Scripts/Player/ExpeditionEquipmentUnit.cs
+- path → Inventory &amp; Loot: Project Grimhold/Assets/Scripts/Player/ExpeditionEquipmentUnit.cs.meta
+- path → Inventory &amp; Loot: Project Grimhold/Assets/Scripts/Player/PlayerExpeditionLootSnapshot.cs
+- path → Inventory &amp; Loot: Project Grimhold/Assets/Scripts/Player/Presentation/RaidInventorySlotData.cs
+- path → Inventory &amp; Loot: Project Grimhold/Assets/Scripts/Player/Presentation/RaidLootPanelPresenter.cs
+- path → Inventory &amp; Loot: Project Grimhold/Assets/Tests/EditMode/Editor/Loot/LootInventoryRulesTests.cs
+- path → Inventory &amp; Loot: Project Grimhold/Assets/Tests/EditMode/Editor/Loot/RaidLootOriginWordCountTests.cs
+- path → Inventory &amp; Loot: Project Grimhold/Assets/Tests/PlayMode/Loot/PlayerLootReceiverWeaponModifiersPlayModeTests.cs
+- path → Inventory &amp; Loot: Project Grimhold/Assets/Tests/PlayMode/PlayerEquipmentPlayModeTests.cs
+- path → Inventory &amp; Loot: Project Grimhold/Assets/Tests/PlayMode/Presentation/RaidInventoryPresenterInteractionTests.cs
+- message-term → Inventory &amp; Loot: equipment
+- message-term → Networking &amp; Sessions: Host Migration
+- path → Build &amp; Tooling: Project Grimhold/Assets/Tests/EditMode/Editor/Loot/LootInventoryRulesTests.cs
+- path → Build &amp; Tooling: Project Grimhold/Assets/Tests/EditMode/Editor/Loot/RaidLootOriginWordCountTests.cs
+- path → Documentation: Project Grimhold/Docs/Architecture/HostMigrationRecoveryArchitecture.md
+- path → Documentation: Project Grimhold/Docs/Architecture/ItemInstanceArchitecture.md
+- path → Tests: Project Grimhold/Assets/Tests/EditMode/Editor/Loot/LootInventoryRulesTests.cs
+- path → Tests: Project Grimhold/Assets/Tests/EditMode/Editor/Loot/RaidLootOriginWordCountTests.cs
+- path → Tests: Project Grimhold/Assets/Tests/PlayMode/Loot/PlayerLootReceiverWeaponModifiersPlayModeTests.cs
+- path → Tests: Project Grimhold/Assets/Tests/PlayMode/PlayerEquipmentPlayModeTests.cs
+- path → Tests: Project Grimhold/Assets/Tests/PlayMode/Presentation/RaidInventoryPresenterInteractionTests.cs
+- message-term → Tests: Tests
+
+#### Diagnostics
+
+- No classification ambiguity detected.
+
+### cb3d950b997d3cbb8b87d4a35ec835feef003713
+
+[cb3d950b997d3cbb8b87d4a35ec835feef003713](https://github.com/Astro-Rift-Games/ProjectGrimhold/commit/cb3d950b997d3cbb8b87d4a35ec835feef003713)
+
+Date: 2026-12-02T11:51:57-03:00 · Classification: Features (explicit) · Systems: Combat, Extraction, Inventory & Loot, Build & Tooling, Documentation, Tests
+
+Flags: primary or unclassified
+
+#### Original subject
+
+```text
+feat(gems): add the two-word equipment unit record for Raid transport
+```
+
+#### Original body
+
+```text
+First unit of TASK-344 T6a: the Raid representation that will carry
+gem sockets and the armor upgrade level for every equipment piece, plus
+the rule that equipment never stacks. No networked field, prefab or
+word-count pin changes yet.
+
+- EquipmentUnitNetworkData: two Fusion words per unit. Word 0 holds
+  weapon scaling (bits 0-11), socket count 0..5 (12-14) and gems 1-2;
+  word 1 holds gems 3-5 and the armor upgradeLevel 0..3 (bits 24-25).
+  Gems are catalog index + 1. Encode and decode reject reserved bits,
+  counts above the kind maximum, gems beyond the count, non-socketable
+  gems, indices above 254, scaling on non-weapons and levels on weapons
+  or shields; the all-zero record is the plain unit of every kind.
+- The one-word WeaponInstanceModifiersNetworkData keeps its exact layout
+  and becomes a lossless projection of the record for weapons with at
+  most two sockets (TryWiden / TryFromRecord); anything else is rejected
+  naming the Raid. MaxGemSocketCount (2) stays the generation and
+  Raid-carrier cap until the storage widens in T6a-2/3.
+- LootDefinition validation requires StackMax 1 and
+  DefaultPickupQuantity 1 for the six equipment categories; all 42
+  current equipment assets pass.
+
+Tests:
+- EquipmentUnitNetworkDataTests (new): round trips for six kinds and
+  every count, armor levels, the full reject matrix, a golden check of
+  the previous weapon words, hash and equality.
+- LootDefinitionEquipmentStackingTests (new).
+- ChaosCoinRollerTests: deliberate change, the weapon fixture is a
+  single unit and a stackable weapon is now rejected by the catalog.
+
+Docs: T6a design marked Proposed in ItemInstanceArchitecture.md section
+6.4, ExtractionArchitecture.md and HostMigrationRecoveryArchitecture.md
+(user-approved contract change); tracker T6a split and Log L14-L18.
+
+Refs: TASK-344
+```
+
+#### Changed paths
+
+```text
+Project Grimhold/Assets/Scripts/Loot/LootDefinition.cs
+Project Grimhold/Assets/Scripts/Player/Equipment/EquipmentInstance.cs
+Project Grimhold/Assets/Scripts/Player/Equipment/EquipmentUnitNetworkData.cs
+Project Grimhold/Assets/Scripts/Player/Equipment/EquipmentUnitNetworkData.cs.meta
+Project Grimhold/Assets/Scripts/Player/Equipment/WeaponInstanceModifiers.cs
+Project Grimhold/Assets/Scripts/Player/Equipment/WeaponInstanceModifiersNetworkData.cs
+Project Grimhold/Assets/Tests/EditMode/Editor/Equipment/EquipmentUnitNetworkDataTests.cs
+Project Grimhold/Assets/Tests/EditMode/Editor/Equipment/EquipmentUnitNetworkDataTests.cs.meta
+Project Grimhold/Assets/Tests/EditMode/Editor/Loot/ChaosCoinRollerTests.cs
+Project Grimhold/Assets/Tests/EditMode/Editor/Loot/LootDefinitionEquipmentStackingTests.cs
+Project Grimhold/Assets/Tests/EditMode/Editor/Loot/LootDefinitionEquipmentStackingTests.cs.meta
+Project Grimhold/Docs/Architecture/ExtractionArchitecture.md
+Project Grimhold/Docs/Architecture/HostMigrationRecoveryArchitecture.md
+Project Grimhold/Docs/Architecture/ItemInstanceArchitecture.md
+odd/tasks/task-344-gem-sockets.md
+```
+
+#### Classification evidence
+
+- type → Features: feat
+- path → Combat: Project Grimhold/Assets/Scripts/Player/Equipment/WeaponInstanceModifiers.cs
+- path → Combat: Project Grimhold/Assets/Scripts/Player/Equipment/WeaponInstanceModifiersNetworkData.cs
+- message-term → Combat: weapon
+- path → Extraction: Project Grimhold/Docs/Architecture/ExtractionArchitecture.md
+- path → Inventory &amp; Loot: Project Grimhold/Assets/Scripts/Loot/LootDefinition.cs
+- path → Inventory &amp; Loot: Project Grimhold/Assets/Scripts/Player/Equipment/EquipmentInstance.cs
+- path → Inventory &amp; Loot: Project Grimhold/Assets/Scripts/Player/Equipment/EquipmentUnitNetworkData.cs
+- path → Inventory &amp; Loot: Project Grimhold/Assets/Scripts/Player/Equipment/EquipmentUnitNetworkData.cs.meta
+- path → Inventory &amp; Loot: Project Grimhold/Assets/Scripts/Player/Equipment/WeaponInstanceModifiers.cs
+- path → Inventory &amp; Loot: Project Grimhold/Assets/Scripts/Player/Equipment/WeaponInstanceModifiersNetworkData.cs
+- path → Inventory &amp; Loot: Project Grimhold/Assets/Tests/EditMode/Editor/Equipment/EquipmentUnitNetworkDataTests.cs
+- path → Inventory &amp; Loot: Project Grimhold/Assets/Tests/EditMode/Editor/Equipment/EquipmentUnitNetworkDataTests.cs.meta
+- path → Inventory &amp; Loot: Project Grimhold/Assets/Tests/EditMode/Editor/Loot/ChaosCoinRollerTests.cs
+- path → Inventory &amp; Loot: Project Grimhold/Assets/Tests/EditMode/Editor/Loot/LootDefinitionEquipmentStackingTests.cs
+- path → Inventory &amp; Loot: Project Grimhold/Assets/Tests/EditMode/Editor/Loot/LootDefinitionEquipmentStackingTests.cs.meta
+- message-term → Inventory &amp; Loot: equipment
+- path → Build &amp; Tooling: Project Grimhold/Assets/Tests/EditMode/Editor/Equipment/EquipmentUnitNetworkDataTests.cs
+- path → Build &amp; Tooling: Project Grimhold/Assets/Tests/EditMode/Editor/Equipment/EquipmentUnitNetworkDataTests.cs.meta
+- path → Build &amp; Tooling: Project Grimhold/Assets/Tests/EditMode/Editor/Loot/ChaosCoinRollerTests.cs
+- path → Build &amp; Tooling: Project Grimhold/Assets/Tests/EditMode/Editor/Loot/LootDefinitionEquipmentStackingTests.cs
+- path → Build &amp; Tooling: Project Grimhold/Assets/Tests/EditMode/Editor/Loot/LootDefinitionEquipmentStackingTests.cs.meta
+- path → Documentation: Project Grimhold/Docs/Architecture/ExtractionArchitecture.md
+- path → Documentation: Project Grimhold/Docs/Architecture/HostMigrationRecoveryArchitecture.md
+- path → Documentation: Project Grimhold/Docs/Architecture/ItemInstanceArchitecture.md
+- path → Tests: Project Grimhold/Assets/Tests/EditMode/Editor/Equipment/EquipmentUnitNetworkDataTests.cs
+- path → Tests: Project Grimhold/Assets/Tests/EditMode/Editor/Equipment/EquipmentUnitNetworkDataTests.cs.meta
+- path → Tests: Project Grimhold/Assets/Tests/EditMode/Editor/Loot/ChaosCoinRollerTests.cs
+- path → Tests: Project Grimhold/Assets/Tests/EditMode/Editor/Loot/LootDefinitionEquipmentStackingTests.cs
+- path → Tests: Project Grimhold/Assets/Tests/EditMode/Editor/Loot/LootDefinitionEquipmentStackingTests.cs.meta
+- message-term → Tests: Tests
+
+#### Diagnostics
+
+- No classification ambiguity detected.
+
+### 55a03ec8de0d3b7ccc96f118709f80006ee5b15d
+
+[55a03ec8de0d3b7ccc96f118709f80006ee5b15d](https://github.com/Astro-Rift-Games/ProjectGrimhold/commit/55a03ec8de0d3b7ccc96f118709f80006ee5b15d)
+
+Date: 2026-12-01T21:32:07-03:00 · Classification: Bug Fixes (explicit) · Systems: Combat, Inventory & Loot, Persistence & Backend, Build & Tooling, Documentation, Tests
+
+Flags: primary or unclassified
+
+#### Original subject
+
+```text
+fix(gems): tolerate only retired placeholder gems in legacy sockets
+```
+
+#### Original body
+
+```text
+4786e798e let pre-v4 caches and v3 backend documents keep any socket id
+the catalog could not socket, so a weapon holding a known non-gem item
+(e.g. "bone") or an unknown id hydrated successfully instead of being
+rejected (EquipmentInstanceBackendTests "not-a-gem" failed).
+
+- A legacy socket is now only one of RES_ATTUNEMENT_GEM, RES_RUBY_GEM
+  or RES_SAPPHIRE_GEM (GemCatalogRules.LegacyV3GemIds), the Unity
+  mirror of the backend LEGACY_V3_GEM_IDS.
+- Cache decode and v3 hydration scan every socket first; when any
+  non-legacy socket is invalid the strict catalog validation runs and
+  the whole document is rejected, even beside a legacy gem.
+- Legacy documents with only the placeholder ids still load losslessly
+  and stay gated by RequiresEquipmentHydration; schema 4 / v16 data
+  stays strict. Backend behavior is unchanged.
+- Removed the unused HasLegacyGemSockets helpers.
+
+Tests:
+- GemInstancePersistenceTests: non-legacy sockets rejected alone and
+  beside a legacy gem (cache and hydration); legacy beside a valid gem
+  stays lossless; the legacy id set is pinned.
+- EquipmentInstanceBackendTests: v3 hydration with a non-gem socket.
+- backend/tests/gem.legacy.parity.test.js pins the Unity list to the
+  backend one.
+
+Docs: ItemInstanceArchitecture.md section 6.1 describes the narrowed
+legacy tolerance.
+
+Refs: TASK-343
+```
+
+#### Changed paths
+
+```text
+Project Grimhold/Assets/Scripts/Backend/EquipmentInstanceData.cs
+Project Grimhold/Assets/Scripts/Backend/InventoryDataTransferObjects.cs
+Project Grimhold/Assets/Scripts/Backend/WeaponGemData.cs
+Project Grimhold/Assets/Scripts/Player/Equipment/GemCatalogRules.cs
+Project Grimhold/Assets/Scripts/Stash/ApplicationStashServiceBootstrapper.cs
+Project Grimhold/Assets/Scripts/Stash/LocalProfileSaveCodec.cs
+Project Grimhold/Assets/Tests/EditMode/Editor/Backend/EquipmentInstanceBackendTests.cs
+Project Grimhold/Assets/Tests/EditMode/Editor/Stash/GemInstancePersistenceTests.cs
+Project Grimhold/Docs/Architecture/ItemInstanceArchitecture.md
+backend/tests/gem.legacy.parity.test.js
+```
+
+#### Classification evidence
+
+- type → Bug Fixes: fix
+- path → Combat: Project Grimhold/Assets/Scripts/Backend/WeaponGemData.cs
+- path → Inventory &amp; Loot: Project Grimhold/Assets/Scripts/Backend/EquipmentInstanceData.cs
+- path → Inventory &amp; Loot: Project Grimhold/Assets/Scripts/Backend/InventoryDataTransferObjects.cs
+- path → Inventory &amp; Loot: Project Grimhold/Assets/Scripts/Player/Equipment/GemCatalogRules.cs
+- path → Inventory &amp; Loot: Project Grimhold/Assets/Tests/EditMode/Editor/Backend/EquipmentInstanceBackendTests.cs
+- path → Persistence &amp; Backend: Project Grimhold/Assets/Scripts/Backend/EquipmentInstanceData.cs
+- path → Persistence &amp; Backend: Project Grimhold/Assets/Scripts/Backend/InventoryDataTransferObjects.cs
+- path → Persistence &amp; Backend: Project Grimhold/Assets/Scripts/Backend/WeaponGemData.cs
+- path → Persistence &amp; Backend: Project Grimhold/Assets/Scripts/Stash/LocalProfileSaveCodec.cs
+- path → Persistence &amp; Backend: Project Grimhold/Assets/Tests/EditMode/Editor/Backend/EquipmentInstanceBackendTests.cs
+- path → Persistence &amp; Backend: Project Grimhold/Assets/Tests/EditMode/Editor/Stash/GemInstancePersistenceTests.cs
+- path → Persistence &amp; Backend: backend/tests/gem.legacy.parity.test.js
+- message-term → Persistence &amp; Backend: backend
+- path → Build &amp; Tooling: Project Grimhold/Assets/Tests/EditMode/Editor/Backend/EquipmentInstanceBackendTests.cs
+- path → Build &amp; Tooling: Project Grimhold/Assets/Tests/EditMode/Editor/Stash/GemInstancePersistenceTests.cs
+- path → Documentation: Project Grimhold/Docs/Architecture/ItemInstanceArchitecture.md
+- path → Tests: Project Grimhold/Assets/Tests/EditMode/Editor/Backend/EquipmentInstanceBackendTests.cs
+- path → Tests: Project Grimhold/Assets/Tests/EditMode/Editor/Stash/GemInstancePersistenceTests.cs
+- path → Tests: backend/tests/gem.legacy.parity.test.js
+- message-term → Tests: Tests
+
+#### Diagnostics
+
+- No classification ambiguity detected.
+
+### 0db94dac3fe9104fbc3e8c3b081087df1ab3306b
+
+[0db94dac3fe9104fbc3e8c3b081087df1ab3306b](https://github.com/Astro-Rift-Games/ProjectGrimhold/commit/0db94dac3fe9104fbc3e8c3b081087df1ab3306b)
+
+Date: 2026-12-01T21:01:50-03:00 · Classification: Bug Fixes (explicit) · Systems: Combat, UI, Audio, Art & Animation, Build & Tooling, Tests
+
+Flags: primary or unclassified
+
+#### Original subject
+
+```text
+fix(animation): keep authored clip events when regenerating weapons
+```
+
+#### Original body
+
+```text
+Running the EditMode suite rewrote committed directional weapon clips
+and wiped the audio animation events (Audio_SwingMain, Audio_SwingOff)
+authored on them, because the generator copied the source clip's
+events over every regenerated clip and several tests regenerated the
+committed assets in place.
+
+- DirectionalAnimationGenerator.WriteGenerated keeps the events of a
+  clip that already exists and only rebuilds its curves; a clip created
+  for the first time still takes the source's events. Applies to main-
+  and off-hand clips, including the menu generators.
+- GenerateAssets takes an optional output root (default unchanged) and
+  the canonical slash configures the definition passed by the caller.
+- Generator tests run on sandbox copies and no longer write committed
+  assets; their GUID-stability and idempotence assertions are kept.
+
+Tests:
+- DirectionalAnimationEventPreservationTests (new): events survive
+  regeneration on main- and off-hand clips; a first bake takes the
+  source's events.
+- CanonicalSlashGeneratorTests, DirectionalAnimationGeneratorTests:
+  moved to GeneratedAnimationTestSandbox.
+```
+
+#### Changed paths
+
+```text
+Project Grimhold/Assets/Editor/Animation/DirectionalAnimationGenerator.cs
+Project Grimhold/Assets/Tests/EditMode/Editor/AttackAnimationValidator/CanonicalSlashGeneratorTests.cs
+Project Grimhold/Assets/Tests/EditMode/Editor/Player/Presentation/DirectionalAnimationEventPreservationTests.cs
+Project Grimhold/Assets/Tests/EditMode/Editor/Player/Presentation/DirectionalAnimationEventPreservationTests.cs.meta
+Project Grimhold/Assets/Tests/EditMode/Editor/Player/Presentation/DirectionalAnimationGeneratorTests.cs
+Project Grimhold/Assets/Tests/EditMode/Editor/Player/Presentation/GeneratedAnimationTestSandbox.cs
+Project Grimhold/Assets/Tests/EditMode/Editor/Player/Presentation/GeneratedAnimationTestSandbox.cs.meta
+```
+
+#### Classification evidence
+
+- type → Bug Fixes: fix
+- path → Combat: Project Grimhold/Assets/Tests/EditMode/Editor/AttackAnimationValidator/CanonicalSlashGeneratorTests.cs
+- message-term → Combat: weapons
+- message-term → UI: menu
+- message-term → Audio: audio
+- path → Art &amp; Animation: Project Grimhold/Assets/Editor/Animation/DirectionalAnimationGenerator.cs
+- path → Art &amp; Animation: Project Grimhold/Assets/Tests/EditMode/Editor/AttackAnimationValidator/CanonicalSlashGeneratorTests.cs
+- path → Art &amp; Animation: Project Grimhold/Assets/Tests/EditMode/Editor/Player/Presentation/DirectionalAnimationEventPreservationTests.cs
+- path → Art &amp; Animation: Project Grimhold/Assets/Tests/EditMode/Editor/Player/Presentation/DirectionalAnimationEventPreservationTests.cs.meta
+- path → Art &amp; Animation: Project Grimhold/Assets/Tests/EditMode/Editor/Player/Presentation/DirectionalAnimationGeneratorTests.cs
+- path → Art &amp; Animation: Project Grimhold/Assets/Tests/EditMode/Editor/Player/Presentation/GeneratedAnimationTestSandbox.cs
+- path → Art &amp; Animation: Project Grimhold/Assets/Tests/EditMode/Editor/Player/Presentation/GeneratedAnimationTestSandbox.cs.meta
+- scope → Art &amp; Animation: animation
+- message-term → Art &amp; Animation: animation
+- path → Build &amp; Tooling: Project Grimhold/Assets/Editor/Animation/DirectionalAnimationGenerator.cs
+- path → Build &amp; Tooling: Project Grimhold/Assets/Tests/EditMode/Editor/AttackAnimationValidator/CanonicalSlashGeneratorTests.cs
+- path → Build &amp; Tooling: Project Grimhold/Assets/Tests/EditMode/Editor/Player/Presentation/DirectionalAnimationEventPreservationTests.cs
+- path → Build &amp; Tooling: Project Grimhold/Assets/Tests/EditMode/Editor/Player/Presentation/DirectionalAnimationEventPreservationTests.cs.meta
+- path → Build &amp; Tooling: Project Grimhold/Assets/Tests/EditMode/Editor/Player/Presentation/DirectionalAnimationGeneratorTests.cs
+- path → Build &amp; Tooling: Project Grimhold/Assets/Tests/EditMode/Editor/Player/Presentation/GeneratedAnimationTestSandbox.cs
+- path → Build &amp; Tooling: Project Grimhold/Assets/Tests/EditMode/Editor/Player/Presentation/GeneratedAnimationTestSandbox.cs.meta
+- path → Tests: Project Grimhold/Assets/Tests/EditMode/Editor/AttackAnimationValidator/CanonicalSlashGeneratorTests.cs
+- path → Tests: Project Grimhold/Assets/Tests/EditMode/Editor/Player/Presentation/DirectionalAnimationEventPreservationTests.cs
+- path → Tests: Project Grimhold/Assets/Tests/EditMode/Editor/Player/Presentation/DirectionalAnimationEventPreservationTests.cs.meta
+- path → Tests: Project Grimhold/Assets/Tests/EditMode/Editor/Player/Presentation/DirectionalAnimationGeneratorTests.cs
+- path → Tests: Project Grimhold/Assets/Tests/EditMode/Editor/Player/Presentation/GeneratedAnimationTestSandbox.cs
+- path → Tests: Project Grimhold/Assets/Tests/EditMode/Editor/Player/Presentation/GeneratedAnimationTestSandbox.cs.meta
+- message-term → Tests: tests
+
+#### Diagnostics
+
+- No classification ambiguity detected.
+
+### aba5bdf045d0c939368fc757886947632e39cfa2
+
+[aba5bdf045d0c939368fc757886947632e39cfa2](https://github.com/Astro-Rift-Games/ProjectGrimhold/commit/aba5bdf045d0c939368fc757886947632e39cfa2)
+
+Date: 2026-12-02T00:25:35-03:00 · Classification: Features (explicit) · Systems: Combat, Inventory & Loot, Networking & Sessions, UI, Persistence & Backend, Build & Tooling, Documentation, Tests
+
+Flags: primary or unclassified
+
+#### Original subject
+
+```text
+feat(gems): socket gems into any equipment piece in Town
+```
+
+#### Original body
+
+```text
+Town gem socketing now targets any equipment piece with a free socket,
+not only weapons, and rejects a gem whose effect category does not fit
+the piece (Doc 25 sections 6, 8 and 9) without changing anything.
+
+- installGem addresses weapons, shields, chest, gloves, helmets and
+  boots in stash or loadout; the request fields keep their names and
+  now mean the target. Non-weapon targets need inventory schema 5.
+- New GEM_INCOMPATIBLE (409) runs after the socketable-gem check and
+  before the socket checks, with no write, revision or receipt.
+- Unity TownGemInstallSession lists and accepts any socketable piece
+  with the same rules and order (schema, compatibility, free socket),
+  rejects incompatible pairs before any request ("Esta gema no es
+  compatible con esta pieza") and keeps the preview, confirm and cancel
+  flow. EquipmentInstance.TryInstallGem covers every piece and the
+  tooltip lists the sockets of shields and armor pieces.
+- Weapon socketing is unchanged for compatible gems; a defensive gem
+  no longer fits a weapon, so a migrated legacy Ruby (Fortitude) cannot
+  be newly installed into one. Already installed gems are untouched.
+- Equipped (prepared) pieces remain out of scope: follow-up.
+
+Tests:
+- backend inventory.gems.pieces (new): every piece, compatibility
+  matrix, schema gate, replay, no mutation on rejection.
+- Unity TownGemInstallPiecesTests (new), tooltip socket lines.
+- Deliberate changes: weapon install fixtures use Swiftness instead of
+  Fortitude (inventory.gems, shop.receipt-retention, concurrency and
+  integration item.instances, migrate.socket.instances,
+  TownGemInstallInstanceTests); migrate.gem.instances now asserts the
+  Ruby is GEM_INCOMPATIBLE and a migrated Sapphire installs.
+
+Docs: ItemInstanceArchitecture.md section 5, backend README. Tracker:
+T5a, T5b, L12, L13.
+
+Refs: TASK-344
+```
+
+#### Changed paths
+
+```text
+Project Grimhold/Assets/Scripts/Player/Equipment/EquipmentInstance.cs
+Project Grimhold/Assets/Scripts/Player/Presentation/EquipmentTooltipPresentationBuilder.cs
+Project Grimhold/Assets/Scripts/Player/Presentation/TownGemInstallSession.cs
+Project Grimhold/Assets/Tests/EditMode/Editor/Presentation/EquipmentTooltipPresentationBuilderTests.cs
+Project Grimhold/Assets/Tests/EditMode/Editor/Presentation/TownGemInstallInstanceTests.cs
+Project Grimhold/Assets/Tests/EditMode/Editor/Presentation/TownGemInstallPiecesTests.cs
+Project Grimhold/Assets/Tests/EditMode/Editor/Presentation/TownGemInstallPiecesTests.cs.meta
+Project Grimhold/Docs/Architecture/ItemInstanceArchitecture.md
+backend/README.md
+backend/src/routes/inventory.routes.js
+backend/src/services/InventoryService.js
+backend/tests/concurrency/item.instances.real.test.js
+backend/tests/integration/item.instances.test.js
+backend/tests/integration/migrate.gem.instances.test.js
+backend/tests/integration/migrate.socket.instances.test.js
+backend/tests/inventory.gems.pieces.test.js
+backend/tests/inventory.gems.test.js
+backend/tests/shop.receipt-retention.test.js
+odd/tasks/task-344-gem-sockets.md
+```
+
+#### Classification evidence
+
+- type → Features: feat
+- message-term → Combat: weapons
+- path → Inventory &amp; Loot: Project Grimhold/Assets/Scripts/Player/Equipment/EquipmentInstance.cs
+- path → Inventory &amp; Loot: Project Grimhold/Assets/Scripts/Player/Presentation/EquipmentTooltipPresentationBuilder.cs
+- path → Inventory &amp; Loot: Project Grimhold/Assets/Tests/EditMode/Editor/Presentation/EquipmentTooltipPresentationBuilderTests.cs
+- path → Inventory &amp; Loot: backend/src/routes/inventory.routes.js
+- path → Inventory &amp; Loot: backend/src/services/InventoryService.js
+- path → Inventory &amp; Loot: backend/tests/inventory.gems.pieces.test.js
+- path → Inventory &amp; Loot: backend/tests/inventory.gems.test.js
+- message-term → Inventory &amp; Loot: equipment
+- path → Networking &amp; Sessions: Project Grimhold/Assets/Scripts/Player/Presentation/TownGemInstallSession.cs
+- path → UI: Project Grimhold/Assets/Scripts/Player/Presentation/EquipmentTooltipPresentationBuilder.cs
+- path → UI: Project Grimhold/Assets/Tests/EditMode/Editor/Presentation/EquipmentTooltipPresentationBuilderTests.cs
+- message-term → UI: tooltip
+- path → Persistence &amp; Backend: backend/README.md
+- path → Persistence &amp; Backend: backend/src/routes/inventory.routes.js
+- path → Persistence &amp; Backend: backend/src/services/InventoryService.js
+- path → Persistence &amp; Backend: backend/tests/concurrency/item.instances.real.test.js
+- path → Persistence &amp; Backend: backend/tests/integration/item.instances.test.js
+- path → Persistence &amp; Backend: backend/tests/integration/migrate.gem.instances.test.js
+- path → Persistence &amp; Backend: backend/tests/integration/migrate.socket.instances.test.js
+- path → Persistence &amp; Backend: backend/tests/inventory.gems.pieces.test.js
+- path → Persistence &amp; Backend: backend/tests/inventory.gems.test.js
+- path → Persistence &amp; Backend: backend/tests/shop.receipt-retention.test.js
+- message-term → Persistence &amp; Backend: backend
+- path → Build &amp; Tooling: Project Grimhold/Assets/Tests/EditMode/Editor/Presentation/EquipmentTooltipPresentationBuilderTests.cs
+- path → Build &amp; Tooling: Project Grimhold/Assets/Tests/EditMode/Editor/Presentation/TownGemInstallInstanceTests.cs
+- path → Build &amp; Tooling: Project Grimhold/Assets/Tests/EditMode/Editor/Presentation/TownGemInstallPiecesTests.cs
+- path → Build &amp; Tooling: Project Grimhold/Assets/Tests/EditMode/Editor/Presentation/TownGemInstallPiecesTests.cs.meta
+- path → Documentation: Project Grimhold/Docs/Architecture/ItemInstanceArchitecture.md
+- path → Tests: Project Grimhold/Assets/Tests/EditMode/Editor/Presentation/EquipmentTooltipPresentationBuilderTests.cs
+- path → Tests: Project Grimhold/Assets/Tests/EditMode/Editor/Presentation/TownGemInstallInstanceTests.cs
+- path → Tests: Project Grimhold/Assets/Tests/EditMode/Editor/Presentation/TownGemInstallPiecesTests.cs
+- path → Tests: Project Grimhold/Assets/Tests/EditMode/Editor/Presentation/TownGemInstallPiecesTests.cs.meta
+- path → Tests: backend/tests/concurrency/item.instances.real.test.js
+- path → Tests: backend/tests/integration/item.instances.test.js
+- path → Tests: backend/tests/integration/migrate.gem.instances.test.js
+- path → Tests: backend/tests/integration/migrate.socket.instances.test.js
+- path → Tests: backend/tests/inventory.gems.pieces.test.js
+- path → Tests: backend/tests/inventory.gems.test.js
+- path → Tests: backend/tests/shop.receipt-retention.test.js
+- message-term → Tests: Tests
+
+#### Diagnostics
+
+- No classification ambiguity detected.
+
+### e789c99a1861cedb45dbd73b45cb2d3d0d373f86
+
+[e789c99a1861cedb45dbd73b45cb2d3d0d373f86](https://github.com/Astro-Rift-Games/ProjectGrimhold/commit/e789c99a1861cedb45dbd73b45cb2d3d0d373f86)
+
+Date: 2026-12-01T23:55:50-03:00 · Classification: Features (explicit) · Systems: Combat, Inventory & Loot, Networking & Sessions, World & Visibility, Persistence & Backend, Build & Tooling, Documentation, Tests
+
+Flags: primary or unclassified
+
+#### Original subject
+
+```text
+feat(gems): unlock gem sockets at the Blacksmith and Arcanist
+```
+
+#### Original body
+
+```text
+NPC socket unlock now follows Doc 25 section 6 and Doc 23 section 9.1:
+the 1st socket costs 100 Gold and the 2nd 250 Gold, with no materials,
+on every piece the table allows. The remaining sockets are left to the
+Dungeon Altar.
+
+- New upgrade operation unlock_socket unlocks the next NPC socket:
+  Weapon, Shield and Chest 2; Gloves and Boots 1; Helmet none. The
+  Arcanist serves magic weapons and the Blacksmith every other piece,
+  shields included. Non-weapon pieces need inventory schema 5.
+- first_socket stays a weapon-only alias for older clients; the old
+  180 Gold + Attunement Gem + Rune Fragment cost is removed.
+- New sockets are appended empty; existing gems and the armor upgrade
+  level are kept. ObjectValue keeps its flat socket rule (Doc 25
+  section 14 leaves socket value weights open).
+- Telemetry books weapon_upgrade for weapons and armor_upgrade for the
+  other pieces. An idempotent replay of a material-free upgrade now
+  returns the same response as the first call.
+- Unity previews the unlock with the same rules and check order as the
+  backend (helmet limit, merchant, schema, NPC limit, gold), lists
+  shields and armor pieces at the Blacksmith, sends unlock_socket and
+  keeps the preview, confirm and cancel flow.
+- Gem effect categories follow the official Doc 25 sections 8 and 9:
+  Concentracion (Focus) is Utility, so it fits every piece.
+
+Tests:
+- backend item.upgrades.sockets (new), item.upgrades, integration and
+  concurrency upgrade suites, economy telemetry, inventory.gems,
+  gem.sockets and its parity test (now requires the Doc 25 source
+  reference on both sides).
+- Unity NpcSocketUnlockTests (new), NpcUpgradePreviewTests,
+  TownUpgradeViewModelTests, TownUpgradeSessionTests,
+  GemSocketCompatibilityRulesTests.
+- Deliberate pins: socket cost 180 -> 100 with no materials,
+  FirstSocket -> UnlockSocket, armor operation lists.
+
+Docs: ItemInstanceArchitecture.md section 5.1/5.2,
+EconomyTelemetryArchitecture.md, backend README. Tracker: T4a, T4b,
+L10, L11.
+
+Refs: TASK-344
+```
+
+#### Changed paths
+
+```text
+Project Grimhold/Assets/Scripts/Commerce/Upgrades/NpcUpgradeBlockReason.cs
+Project Grimhold/Assets/Scripts/Commerce/Upgrades/NpcUpgradeMessages.cs
+Project Grimhold/Assets/Scripts/Commerce/Upgrades/NpcUpgradeOperation.cs
+Project Grimhold/Assets/Scripts/Commerce/Upgrades/NpcUpgradeRules.cs
+Project Grimhold/Assets/Scripts/Commerce/Upgrades/NpcUpgradeSubject.cs
+Project Grimhold/Assets/Scripts/Commerce/Upgrades/TownUpgradeViewModel.cs
+Project Grimhold/Assets/Scripts/Player/Equipment/GemSocketCompatibilityRules.cs
+Project Grimhold/Assets/Scripts/Player/Presentation/TownUpgradeSession.cs
+Project Grimhold/Assets/Tests/EditMode/Editor/Commerce/NpcSocketUnlockTests.cs
+Project Grimhold/Assets/Tests/EditMode/Editor/Commerce/NpcSocketUnlockTests.cs.meta
+Project Grimhold/Assets/Tests/EditMode/Editor/Commerce/NpcUpgradePreviewTests.cs
+Project Grimhold/Assets/Tests/EditMode/Editor/Commerce/TownUpgradeViewModelTests.cs
+Project Grimhold/Assets/Tests/EditMode/Editor/Equipment/GemSocketCompatibilityRulesTests.cs
+Project Grimhold/Assets/Tests/EditMode/Editor/Presentation/TownUpgradeSessionTests.cs
+Project Grimhold/Docs/Architecture/EconomyTelemetryArchitecture.md
+Project Grimhold/Docs/Architecture/ItemInstanceArchitecture.md
+backend/README.md
+backend/src/config/gemSockets.js
+backend/src/routes/inventory.routes.js
+backend/src/services/EconomyTelemetry.js
+backend/src/services/InventoryService.js
+backend/src/services/ItemUpgrades.js
+backend/tests/concurrency/item.upgrades.real.test.js
+backend/tests/economy.telemetry.services.test.js
+backend/tests/gem.sockets.parity.test.js
+backend/tests/gem.sockets.test.js
+backend/tests/integration/item.upgrades.economy.test.js
+backend/tests/integration/item.upgrades.test.js
+backend/tests/inventory.gems.test.js
+backend/tests/item.upgrades.parity.test.js
+backend/tests/item.upgrades.sockets.test.js
+backend/tests/item.upgrades.test.js
+odd/tasks/task-344-gem-sockets.md
+```
+
+#### Classification evidence
+
+- type → Features: feat
+- message-term → Combat: Weapon
+- path → Inventory &amp; Loot: Project Grimhold/Assets/Scripts/Player/Equipment/GemSocketCompatibilityRules.cs
+- path → Inventory &amp; Loot: Project Grimhold/Assets/Tests/EditMode/Editor/Equipment/GemSocketCompatibilityRulesTests.cs
+- path → Inventory &amp; Loot: backend/src/routes/inventory.routes.js
+- path → Inventory &amp; Loot: backend/src/services/InventoryService.js
+- path → Inventory &amp; Loot: backend/tests/inventory.gems.test.js
+- message-term → Inventory &amp; Loot: inventory
+- path → Networking &amp; Sessions: Project Grimhold/Assets/Scripts/Player/Presentation/TownUpgradeSession.cs
+- path → Networking &amp; Sessions: Project Grimhold/Assets/Tests/EditMode/Editor/Presentation/TownUpgradeSessionTests.cs
+- message-term → World &amp; Visibility: Dungeon
+- path → Persistence &amp; Backend: backend/README.md
+- path → Persistence &amp; Backend: backend/src/config/gemSockets.js
+- path → Persistence &amp; Backend: backend/src/routes/inventory.routes.js
+- path → Persistence &amp; Backend: backend/src/services/EconomyTelemetry.js
+- path → Persistence &amp; Backend: backend/src/services/InventoryService.js
+- path → Persistence &amp; Backend: backend/src/services/ItemUpgrades.js
+- path → Persistence &amp; Backend: backend/tests/concurrency/item.upgrades.real.test.js
+- path → Persistence &amp; Backend: backend/tests/economy.telemetry.services.test.js
+- path → Persistence &amp; Backend: backend/tests/gem.sockets.parity.test.js
+- path → Persistence &amp; Backend: backend/tests/gem.sockets.test.js
+- path → Persistence &amp; Backend: backend/tests/integration/item.upgrades.economy.test.js
+- path → Persistence &amp; Backend: backend/tests/integration/item.upgrades.test.js
+- path → Persistence &amp; Backend: backend/tests/inventory.gems.test.js
+- path → Persistence &amp; Backend: backend/tests/item.upgrades.parity.test.js
+- path → Persistence &amp; Backend: backend/tests/item.upgrades.sockets.test.js
+- path → Persistence &amp; Backend: backend/tests/item.upgrades.test.js
+- message-term → Persistence &amp; Backend: backend
+- path → Build &amp; Tooling: Project Grimhold/Assets/Tests/EditMode/Editor/Commerce/NpcSocketUnlockTests.cs
+- path → Build &amp; Tooling: Project Grimhold/Assets/Tests/EditMode/Editor/Commerce/NpcSocketUnlockTests.cs.meta
+- path → Build &amp; Tooling: Project Grimhold/Assets/Tests/EditMode/Editor/Commerce/NpcUpgradePreviewTests.cs
+- path → Build &amp; Tooling: Project Grimhold/Assets/Tests/EditMode/Editor/Commerce/TownUpgradeViewModelTests.cs
+- path → Build &amp; Tooling: Project Grimhold/Assets/Tests/EditMode/Editor/Equipment/GemSocketCompatibilityRulesTests.cs
+- path → Build &amp; Tooling: Project Grimhold/Assets/Tests/EditMode/Editor/Presentation/TownUpgradeSessionTests.cs
+- path → Documentation: Project Grimhold/Docs/Architecture/EconomyTelemetryArchitecture.md
+- path → Documentation: Project Grimhold/Docs/Architecture/ItemInstanceArchitecture.md
+- path → Tests: Project Grimhold/Assets/Tests/EditMode/Editor/Commerce/NpcSocketUnlockTests.cs
+- path → Tests: Project Grimhold/Assets/Tests/EditMode/Editor/Commerce/NpcSocketUnlockTests.cs.meta
+- path → Tests: Project Grimhold/Assets/Tests/EditMode/Editor/Commerce/NpcUpgradePreviewTests.cs
+- path → Tests: Project Grimhold/Assets/Tests/EditMode/Editor/Commerce/TownUpgradeViewModelTests.cs
+- path → Tests: Project Grimhold/Assets/Tests/EditMode/Editor/Equipment/GemSocketCompatibilityRulesTests.cs
+- path → Tests: Project Grimhold/Assets/Tests/EditMode/Editor/Presentation/TownUpgradeSessionTests.cs
+- path → Tests: backend/tests/concurrency/item.upgrades.real.test.js
+- path → Tests: backend/tests/economy.telemetry.services.test.js
+- path → Tests: backend/tests/gem.sockets.parity.test.js
+- path → Tests: backend/tests/gem.sockets.test.js
+- path → Tests: backend/tests/integration/item.upgrades.economy.test.js
+- path → Tests: backend/tests/integration/item.upgrades.test.js
+- path → Tests: backend/tests/inventory.gems.test.js
+- path → Tests: backend/tests/item.upgrades.parity.test.js
+- path → Tests: backend/tests/item.upgrades.sockets.test.js
+- path → Tests: backend/tests/item.upgrades.test.js
+- message-term → Tests: Tests
+
+#### Diagnostics
+
+- No classification ambiguity detected.
+
+### 6a452bfc8f2944be2c5c1a62a21b7879eac4d275
+
+[6a452bfc8f2944be2c5c1a62a21b7879eac4d275](https://github.com/Astro-Rift-Games/ProjectGrimhold/commit/6a452bfc8f2944be2c5c1a62a21b7879eac4d275)
+
+Date: 2026-12-01T23:15:34-03:00 · Classification: Features (explicit) · Systems: Combat, Inventory & Loot, Networking & Sessions, Persistence & Backend, Build & Tooling, Tests
+
+Flags: primary or unclassified
+
+#### Original subject
+
+```text
+feat(gems): read and write inventory schema 5 sockets in Unity
+```
+
+#### Original body
+
+```text
+The Unity client stores gem sockets on every equipment piece using the
+schema 5 contract shared with the backend, sends inventory protocol
+header 5 and keeps schema 4 data strict and unchanged.
+
+- GemSocketSet is the single socket collection, capped by
+  GemSocketRules.MaxSockets; GemSocketRules.TryGetPieceKind maps loot
+  categories (Armor -> Chest). Weapons persist up to 4 sockets and
+  shields, helmets, armor, gloves and boots their own maximum.
+- EquipmentInstanceData reads and writes the v5 shapes with presence
+  tracking: a non-weapon piece with 0 sockets omits both fields, and an
+  explicit 0 or a lone field is rejected instead of silently corrected.
+- Local save schema 17 may hold inventory schema 5; hydration claims
+  gem ids in every piece socket.
+- Raid transport stays at 2 weapon sockets until T6: admission rejects
+  weapons with more and any non-weapon sockets explicitly, never
+  truncating them.
+
+Tests:
+- GemSocketSetTests, SocketSchemaV5PersistenceTests,
+  SocketWireContractTests (reads backend/tests/fixtures/
+  socket-wire-contract.json), RaidAdmissionInstanceTests, plus
+  extended GemSocketRules and WeaponInstanceModifiers tests.
+- Deliberate pins: local schema 16 -> 17, protocol header 4 -> 5,
+  unsupported backend schema 5 -> 6.
+
+Tracker: odd/tasks/task-344-gem-sockets.md (T3a, T3b, L6-L9).
+
+Refs: TASK-344
+```
+
+#### Changed paths
+
+```text
+Project Grimhold/Assets/Scripts/Backend/EquipmentInstanceData.cs
+Project Grimhold/Assets/Scripts/Backend/InventoryDataTransferObjects.cs
+Project Grimhold/Assets/Scripts/Backend/InventoryProtocol.cs
+Project Grimhold/Assets/Scripts/Backend/InventoryRequestJson.cs
+Project Grimhold/Assets/Scripts/Networking/AuthoritativeRaidAdmissionTicketCodec.cs
+Project Grimhold/Assets/Scripts/Networking/RaidAdmissionSnapshotMapper.cs
+Project Grimhold/Assets/Scripts/Player/Equipment/EquipmentInstance.cs
+Project Grimhold/Assets/Scripts/Player/Equipment/GemSocketRules.cs
+Project Grimhold/Assets/Scripts/Player/Equipment/GemSocketSet.cs
+Project Grimhold/Assets/Scripts/Player/Equipment/GemSocketSet.cs.meta
+Project Grimhold/Assets/Scripts/Player/Equipment/WeaponInstanceModifiers.cs
+Project Grimhold/Assets/Scripts/Player/Equipment/WeaponInstanceModifiersNetworkData.cs
+Project Grimhold/Assets/Scripts/Stash/ApplicationStashServiceBootstrapper.cs
+Project Grimhold/Assets/Scripts/Stash/LocalProfileSaveCodec.cs
+Project Grimhold/Assets/Scripts/Stash/LocalProfileSnapshot.cs
+Project Grimhold/Assets/Tests/EditMode/Editor/Backend/EquipmentInstanceBackendTests.cs
+Project Grimhold/Assets/Tests/EditMode/Editor/Backend/GemInstanceBackendTests.cs
+Project Grimhold/Assets/Tests/EditMode/Editor/Backend/InventoryProtocolSlotTests.cs
+Project Grimhold/Assets/Tests/EditMode/Editor/Equipment/GemSocketRulesTests.cs
+Project Grimhold/Assets/Tests/EditMode/Editor/Equipment/GemSocketSetTests.cs
+Project Grimhold/Assets/Tests/EditMode/Editor/Equipment/GemSocketSetTests.cs.meta
+Project Grimhold/Assets/Tests/EditMode/Editor/Equipment/WeaponInstanceModifiersTests.cs
+Project Grimhold/Assets/Tests/EditMode/Editor/LocalProfilePersistenceEditModeTests.cs
+Project Grimhold/Assets/Tests/EditMode/Editor/Networking/RaidAdmissionInstanceTests.cs
+Project Grimhold/Assets/Tests/EditMode/Editor/Stash/GemInstancePersistenceTests.cs
+Project Grimhold/Assets/Tests/EditMode/Editor/Stash/GemInstanceTownProtocolTests.cs
+Project Grimhold/Assets/Tests/EditMode/Editor/Stash/SocketSchemaV5PersistenceTests.cs
+Project Grimhold/Assets/Tests/EditMode/Editor/Stash/SocketSchemaV5PersistenceTests.cs.meta
+Project Grimhold/Assets/Tests/EditMode/Editor/Stash/SocketWireContractTests.cs
+Project Grimhold/Assets/Tests/EditMode/Editor/Stash/SocketWireContractTests.cs.meta
+Project Grimhold/Assets/Tests/EditMode/Editor/Stash/StashSplitTests.cs
+odd/tasks/task-344-gem-sockets.md
+```
+
+#### Classification evidence
+
+- type → Features: feat
+- path → Combat: Project Grimhold/Assets/Scripts/Player/Equipment/WeaponInstanceModifiers.cs
+- path → Combat: Project Grimhold/Assets/Scripts/Player/Equipment/WeaponInstanceModifiersNetworkData.cs
+- path → Combat: Project Grimhold/Assets/Tests/EditMode/Editor/Equipment/WeaponInstanceModifiersTests.cs
+- message-term → Combat: Weapons
+- path → Inventory &amp; Loot: Project Grimhold/Assets/Scripts/Backend/EquipmentInstanceData.cs
+- path → Inventory &amp; Loot: Project Grimhold/Assets/Scripts/Backend/InventoryDataTransferObjects.cs
+- path → Inventory &amp; Loot: Project Grimhold/Assets/Scripts/Backend/InventoryProtocol.cs
+- path → Inventory &amp; Loot: Project Grimhold/Assets/Scripts/Backend/InventoryRequestJson.cs
+- path → Inventory &amp; Loot: Project Grimhold/Assets/Scripts/Player/Equipment/EquipmentInstance.cs
+- path → Inventory &amp; Loot: Project Grimhold/Assets/Scripts/Player/Equipment/GemSocketRules.cs
+- path → Inventory &amp; Loot: Project Grimhold/Assets/Scripts/Player/Equipment/GemSocketSet.cs
+- path → Inventory &amp; Loot: Project Grimhold/Assets/Scripts/Player/Equipment/GemSocketSet.cs.meta
+- path → Inventory &amp; Loot: Project Grimhold/Assets/Scripts/Player/Equipment/WeaponInstanceModifiers.cs
+- path → Inventory &amp; Loot: Project Grimhold/Assets/Scripts/Player/Equipment/WeaponInstanceModifiersNetworkData.cs
+- path → Inventory &amp; Loot: Project Grimhold/Assets/Tests/EditMode/Editor/Backend/EquipmentInstanceBackendTests.cs
+- path → Inventory &amp; Loot: Project Grimhold/Assets/Tests/EditMode/Editor/Backend/InventoryProtocolSlotTests.cs
+- path → Inventory &amp; Loot: Project Grimhold/Assets/Tests/EditMode/Editor/Equipment/GemSocketRulesTests.cs
+- path → Inventory &amp; Loot: Project Grimhold/Assets/Tests/EditMode/Editor/Equipment/GemSocketSetTests.cs
+- path → Inventory &amp; Loot: Project Grimhold/Assets/Tests/EditMode/Editor/Equipment/GemSocketSetTests.cs.meta
+- path → Inventory &amp; Loot: Project Grimhold/Assets/Tests/EditMode/Editor/Equipment/WeaponInstanceModifiersTests.cs
+- message-term → Inventory &amp; Loot: inventory
+- path → Networking &amp; Sessions: Project Grimhold/Assets/Scripts/Networking/AuthoritativeRaidAdmissionTicketCodec.cs
+- path → Networking &amp; Sessions: Project Grimhold/Assets/Scripts/Networking/RaidAdmissionSnapshotMapper.cs
+- path → Networking &amp; Sessions: Project Grimhold/Assets/Tests/EditMode/Editor/Networking/RaidAdmissionInstanceTests.cs
+- path → Persistence &amp; Backend: Project Grimhold/Assets/Scripts/Backend/EquipmentInstanceData.cs
+- path → Persistence &amp; Backend: Project Grimhold/Assets/Scripts/Backend/InventoryDataTransferObjects.cs
+- path → Persistence &amp; Backend: Project Grimhold/Assets/Scripts/Backend/InventoryProtocol.cs
+- path → Persistence &amp; Backend: Project Grimhold/Assets/Scripts/Backend/InventoryRequestJson.cs
+- path → Persistence &amp; Backend: Project Grimhold/Assets/Scripts/Stash/LocalProfileSaveCodec.cs
+- path → Persistence &amp; Backend: Project Grimhold/Assets/Scripts/Stash/LocalProfileSnapshot.cs
+- path → Persistence &amp; Backend: Project Grimhold/Assets/Tests/EditMode/Editor/Backend/EquipmentInstanceBackendTests.cs
+- path → Persistence &amp; Backend: Project Grimhold/Assets/Tests/EditMode/Editor/Backend/GemInstanceBackendTests.cs
+- path → Persistence &amp; Backend: Project Grimhold/Assets/Tests/EditMode/Editor/Backend/InventoryProtocolSlotTests.cs
+- path → Persistence &amp; Backend: Project Grimhold/Assets/Tests/EditMode/Editor/LocalProfilePersistenceEditModeTests.cs
+- path → Persistence &amp; Backend: Project Grimhold/Assets/Tests/EditMode/Editor/Stash/GemInstancePersistenceTests.cs
+- path → Persistence &amp; Backend: Project Grimhold/Assets/Tests/EditMode/Editor/Stash/SocketSchemaV5PersistenceTests.cs
+- path → Persistence &amp; Backend: Project Grimhold/Assets/Tests/EditMode/Editor/Stash/SocketSchemaV5PersistenceTests.cs.meta
+- message-term → Persistence &amp; Backend: backend
+- path → Build &amp; Tooling: Project Grimhold/Assets/Tests/EditMode/Editor/Backend/EquipmentInstanceBackendTests.cs
+- path → Build &amp; Tooling: Project Grimhold/Assets/Tests/EditMode/Editor/Backend/GemInstanceBackendTests.cs
+- path → Build &amp; Tooling: Project Grimhold/Assets/Tests/EditMode/Editor/Backend/InventoryProtocolSlotTests.cs
+- path → Build &amp; Tooling: Project Grimhold/Assets/Tests/EditMode/Editor/Equipment/GemSocketRulesTests.cs
+- path → Build &amp; Tooling: Project Grimhold/Assets/Tests/EditMode/Editor/Equipment/GemSocketSetTests.cs
+- path → Build &amp; Tooling: Project Grimhold/Assets/Tests/EditMode/Editor/Equipment/GemSocketSetTests.cs.meta
+- path → Build &amp; Tooling: Project Grimhold/Assets/Tests/EditMode/Editor/Equipment/WeaponInstanceModifiersTests.cs
+- path → Build &amp; Tooling: Project Grimhold/Assets/Tests/EditMode/Editor/LocalProfilePersistenceEditModeTests.cs
+- path → Build &amp; Tooling: Project Grimhold/Assets/Tests/EditMode/Editor/Networking/RaidAdmissionInstanceTests.cs
+- path → Build &amp; Tooling: Project Grimhold/Assets/Tests/EditMode/Editor/Stash/GemInstancePersistenceTests.cs
+- path → Build &amp; Tooling: Project Grimhold/Assets/Tests/EditMode/Editor/Stash/GemInstanceTownProtocolTests.cs
+- path → Build &amp; Tooling: Project Grimhold/Assets/Tests/EditMode/Editor/Stash/SocketSchemaV5PersistenceTests.cs
+- path → Build &amp; Tooling: Project Grimhold/Assets/Tests/EditMode/Editor/Stash/SocketSchemaV5PersistenceTests.cs.meta
+- path → Build &amp; Tooling: Project Grimhold/Assets/Tests/EditMode/Editor/Stash/SocketWireContractTests.cs
+- path → Build &amp; Tooling: Project Grimhold/Assets/Tests/EditMode/Editor/Stash/SocketWireContractTests.cs.meta
+- path → Build &amp; Tooling: Project Grimhold/Assets/Tests/EditMode/Editor/Stash/StashSplitTests.cs
+- path → Tests: Project Grimhold/Assets/Tests/EditMode/Editor/Backend/EquipmentInstanceBackendTests.cs
+- path → Tests: Project Grimhold/Assets/Tests/EditMode/Editor/Backend/GemInstanceBackendTests.cs
+- path → Tests: Project Grimhold/Assets/Tests/EditMode/Editor/Backend/InventoryProtocolSlotTests.cs
+- path → Tests: Project Grimhold/Assets/Tests/EditMode/Editor/Equipment/GemSocketRulesTests.cs
+- path → Tests: Project Grimhold/Assets/Tests/EditMode/Editor/Equipment/GemSocketSetTests.cs
+- path → Tests: Project Grimhold/Assets/Tests/EditMode/Editor/Equipment/GemSocketSetTests.cs.meta
+- path → Tests: Project Grimhold/Assets/Tests/EditMode/Editor/Equipment/WeaponInstanceModifiersTests.cs
+- path → Tests: Project Grimhold/Assets/Tests/EditMode/Editor/LocalProfilePersistenceEditModeTests.cs
+- path → Tests: Project Grimhold/Assets/Tests/EditMode/Editor/Networking/RaidAdmissionInstanceTests.cs
+- path → Tests: Project Grimhold/Assets/Tests/EditMode/Editor/Stash/GemInstancePersistenceTests.cs
+- path → Tests: Project Grimhold/Assets/Tests/EditMode/Editor/Stash/GemInstanceTownProtocolTests.cs
+- path → Tests: Project Grimhold/Assets/Tests/EditMode/Editor/Stash/SocketSchemaV5PersistenceTests.cs
+- path → Tests: Project Grimhold/Assets/Tests/EditMode/Editor/Stash/SocketSchemaV5PersistenceTests.cs.meta
+- path → Tests: Project Grimhold/Assets/Tests/EditMode/Editor/Stash/SocketWireContractTests.cs
+- path → Tests: Project Grimhold/Assets/Tests/EditMode/Editor/Stash/SocketWireContractTests.cs.meta
+- path → Tests: Project Grimhold/Assets/Tests/EditMode/Editor/Stash/StashSplitTests.cs
+- message-term → Tests: Tests
+
+#### Diagnostics
+
+- No classification ambiguity detected.
+
+### d567d4464b2e1bcade66eb41f45e1052884a0721
+
+[d567d4464b2e1bcade66eb41f45e1052884a0721](https://github.com/Astro-Rift-Games/ProjectGrimhold/commit/d567d4464b2e1bcade66eb41f45e1052884a0721)
+
+Date: 2026-12-01T23:15:26-03:00 · Classification: Features (explicit) · Systems: Combat, Extraction, Inventory & Loot, Persistence & Backend, Documentation, Tests
+
+Flags: primary or unclassified
+
+#### Original subject
+
+```text
+feat(backend): add inventory schema 5 with gem sockets on all equipment
+```
+
+#### Original body
+
+```text
+Inventory schema 5 lets every equipment piece hold gem sockets up to
+its Doc 25 maximum (Weapon 4, Shield 4, Chest 5, Gloves 2, Helmet 1,
+Boots 2). Schema 4 and older keep their strict contract unchanged.
+
+- ItemInstances validates schema 5 per piece kind (category Armor maps
+  to the chest). Non-weapon pieces with 0 sockets omit gemSocketCount
+  and gems; an explicit 0 or a lone field is invalid. Shields carry
+  modifiers only when socketed.
+- New INVENTORY_SOCKETS_PROTOCOL_GATE (requires the gem gate) makes new
+  characters schema 5 and requires inventory protocol header 5; the gem
+  gate also admits header 5.
+- Weapon gem install accepts schema 4 and 5; armor upgrades keep their
+  sockets; Raid result and extraction validation use the owner's schema.
+- scripts/migrate_socket_instances.js migrates v4 to v5 by bumping the
+  version only (dry-run, idempotent, aborts invalid v4).
+
+Rollout: deploy this backend BEFORE any client or host that sends
+inventory protocol header 5 (an older backend answers 426), then
+migrate, then enable the gate.
+
+Tests:
+- item.instances.sockets, item.instances.wire.contract (shared
+  fixture tests/fixtures/socket-wire-contract.json, also read by the
+  Unity SocketWireContractTests), migrate.socket.instances (unit and
+  integration), inventory.gems, item.upgrades, inventory.protocol.
+
+Docs: ItemInstanceArchitecture.md section 4.8 and section 5, backend
+README.
+
+Refs: TASK-344
+```
+
+#### Changed paths
+
+```text
+Project Grimhold/Docs/Architecture/ItemInstanceArchitecture.md
+backend/README.md
+backend/scripts/migrate_socket_instances.js
+backend/src/config/env.js
+backend/src/config/gemSockets.js
+backend/src/middleware/inventoryProtocol.js
+backend/src/services/ExtractionCommitService.js
+backend/src/services/InventoryEntries.js
+backend/src/services/InventoryService.js
+backend/src/services/ItemInstances.js
+backend/src/services/ItemUpgrades.js
+backend/src/services/RaidResultService.js
+backend/tests/fixtures/socket-wire-contract.json
+backend/tests/integration/inventory.split.test.js
+backend/tests/integration/migrate.socket.instances.test.js
+backend/tests/inventory.gems.test.js
+backend/tests/inventory.protocol.test.js
+backend/tests/item.instances.sockets.test.js
+backend/tests/item.instances.wire.contract.test.js
+backend/tests/item.upgrades.test.js
+backend/tests/migrate.socket.instances.test.js
+```
+
+#### Classification evidence
+
+- type → Features: feat
+- message-term → Combat: Weapon
+- path → Extraction: backend/src/services/ExtractionCommitService.js
+- message-term → Extraction: extraction
+- path → Inventory &amp; Loot: backend/src/middleware/inventoryProtocol.js
+- path → Inventory &amp; Loot: backend/src/services/InventoryEntries.js
+- path → Inventory &amp; Loot: backend/src/services/InventoryService.js
+- path → Inventory &amp; Loot: backend/tests/integration/inventory.split.test.js
+- path → Inventory &amp; Loot: backend/tests/inventory.gems.test.js
+- path → Inventory &amp; Loot: backend/tests/inventory.protocol.test.js
+- message-term → Inventory &amp; Loot: inventory
+- path → Persistence &amp; Backend: backend/README.md
+- path → Persistence &amp; Backend: backend/scripts/migrate\_socket\_instances.js
+- path → Persistence &amp; Backend: backend/src/config/env.js
+- path → Persistence &amp; Backend: backend/src/config/gemSockets.js
+- path → Persistence &amp; Backend: backend/src/middleware/inventoryProtocol.js
+- path → Persistence &amp; Backend: backend/src/services/ExtractionCommitService.js
+- path → Persistence &amp; Backend: backend/src/services/InventoryEntries.js
+- path → Persistence &amp; Backend: backend/src/services/InventoryService.js
+- path → Persistence &amp; Backend: backend/src/services/ItemInstances.js
+- path → Persistence &amp; Backend: backend/src/services/ItemUpgrades.js
+- path → Persistence &amp; Backend: backend/src/services/RaidResultService.js
+- path → Persistence &amp; Backend: backend/tests/fixtures/socket-wire-contract.json
+- path → Persistence &amp; Backend: backend/tests/integration/inventory.split.test.js
+- path → Persistence &amp; Backend: backend/tests/integration/migrate.socket.instances.test.js
+- path → Persistence &amp; Backend: backend/tests/inventory.gems.test.js
+- path → Persistence &amp; Backend: backend/tests/inventory.protocol.test.js
+- path → Persistence &amp; Backend: backend/tests/item.instances.sockets.test.js
+- path → Persistence &amp; Backend: backend/tests/item.instances.wire.contract.test.js
+- path → Persistence &amp; Backend: backend/tests/item.upgrades.test.js
+- path → Persistence &amp; Backend: backend/tests/migrate.socket.instances.test.js
+- scope → Persistence &amp; Backend: backend
+- message-term → Persistence &amp; Backend: backend
+- path → Documentation: Project Grimhold/Docs/Architecture/ItemInstanceArchitecture.md
+- path → Tests: backend/tests/fixtures/socket-wire-contract.json
+- path → Tests: backend/tests/integration/inventory.split.test.js
+- path → Tests: backend/tests/integration/migrate.socket.instances.test.js
+- path → Tests: backend/tests/inventory.gems.test.js
+- path → Tests: backend/tests/inventory.protocol.test.js
+- path → Tests: backend/tests/item.instances.sockets.test.js
+- path → Tests: backend/tests/item.instances.wire.contract.test.js
+- path → Tests: backend/tests/item.upgrades.test.js
+- path → Tests: backend/tests/migrate.socket.instances.test.js
+- message-term → Tests: Tests
+
+#### Diagnostics
+
+- No classification ambiguity detected.
+
+### 1eaac336e72fbd87f9938ad08134cc4f28efb7b7
+
+[1eaac336e72fbd87f9938ad08134cc4f28efb7b7](https://github.com/Astro-Rift-Games/ProjectGrimhold/commit/1eaac336e72fbd87f9938ad08134cc4f28efb7b7)
+
+Date: 2026-12-01T21:35:22-03:00 · Classification: Features (explicit) · Systems: Combat, Inventory & Loot, Persistence & Backend, Build & Tooling, Tests
+
+Flags: primary or unclassified
+
+#### Original subject
+
+```text
+feat(gems): add gem socket capacity, unlock and compatibility rules
+```
+
+#### Original body
+
+```text
+Pure rules for TASK-344 from Doc 25 section 6, mirrored in Unity and
+the backend and not wired into any flow yet.
+
+- GemSocketRules: max sockets per piece (Weapon 4, Shield 4, Chest 5,
+  Gloves 2, Helmet 1, Boots 2), sockets an NPC can unlock (2/2/2/1/0/1),
+  NPC unlock cost (100 and 250 Gold, no materials) and the unlocking
+  merchant (Arcanist for magic weapons, Blacksmith otherwise).
+- GemSocketCompatibilityRules: gem type -> effect category and
+  category -> compatible pieces, as two editable tables. The
+  conventional-gem classification is provisional (approved 2026-12-01,
+  pending Doc 25): Offensive Swiftness/Focus; Defensive Fortitude,
+  Physical/Magic Protection, Guardian; Utility Energy/Mana/Agility.
+  Specials follow Doc 25 section 9; elemental gems never socket.
+- Collar has no equipment in code yet and is left out.
+
+Tests:
+- GemSocketRulesTests, GemSocketCompatibilityRulesTests (EditMode).
+- backend gem.sockets.test.js and gem.sockets.parity.test.js, which
+  fail when the Unity and backend tables drift.
+
+Tracker: odd/tasks/task-344-gem-sockets.md.
+
+Refs: TASK-344
+```
+
+#### Changed paths
+
+```text
+Project Grimhold/Assets/Scripts/Player/Equipment/GemEffectCategory.cs
+Project Grimhold/Assets/Scripts/Player/Equipment/GemEffectCategory.cs.meta
+Project Grimhold/Assets/Scripts/Player/Equipment/GemSocketCompatibilityRules.cs
+Project Grimhold/Assets/Scripts/Player/Equipment/GemSocketCompatibilityRules.cs.meta
+Project Grimhold/Assets/Scripts/Player/Equipment/GemSocketPieceKind.cs
+Project Grimhold/Assets/Scripts/Player/Equipment/GemSocketPieceKind.cs.meta
+Project Grimhold/Assets/Scripts/Player/Equipment/GemSocketRules.cs
+Project Grimhold/Assets/Scripts/Player/Equipment/GemSocketRules.cs.meta
+Project Grimhold/Assets/Tests/EditMode/Editor/Equipment/GemSocketCompatibilityRulesTests.cs
+Project Grimhold/Assets/Tests/EditMode/Editor/Equipment/GemSocketCompatibilityRulesTests.cs.meta
+Project Grimhold/Assets/Tests/EditMode/Editor/Equipment/GemSocketRulesTests.cs
+Project Grimhold/Assets/Tests/EditMode/Editor/Equipment/GemSocketRulesTests.cs.meta
+backend/src/config/gemSockets.js
+backend/tests/gem.sockets.parity.test.js
+backend/tests/gem.sockets.test.js
+odd/tasks/task-344-gem-sockets.md
+```
+
+#### Classification evidence
+
+- type → Features: feat
+- message-term → Combat: Weapon
+- path → Inventory &amp; Loot: Project Grimhold/Assets/Scripts/Player/Equipment/GemEffectCategory.cs
+- path → Inventory &amp; Loot: Project Grimhold/Assets/Scripts/Player/Equipment/GemEffectCategory.cs.meta
+- path → Inventory &amp; Loot: Project Grimhold/Assets/Scripts/Player/Equipment/GemSocketCompatibilityRules.cs
+- path → Inventory &amp; Loot: Project Grimhold/Assets/Scripts/Player/Equipment/GemSocketCompatibilityRules.cs.meta
+- path → Inventory &amp; Loot: Project Grimhold/Assets/Scripts/Player/Equipment/GemSocketPieceKind.cs
+- path → Inventory &amp; Loot: Project Grimhold/Assets/Scripts/Player/Equipment/GemSocketPieceKind.cs.meta
+- path → Inventory &amp; Loot: Project Grimhold/Assets/Scripts/Player/Equipment/GemSocketRules.cs
+- path → Inventory &amp; Loot: Project Grimhold/Assets/Scripts/Player/Equipment/GemSocketRules.cs.meta
+- path → Inventory &amp; Loot: Project Grimhold/Assets/Tests/EditMode/Editor/Equipment/GemSocketCompatibilityRulesTests.cs
+- path → Inventory &amp; Loot: Project Grimhold/Assets/Tests/EditMode/Editor/Equipment/GemSocketCompatibilityRulesTests.cs.meta
+- path → Inventory &amp; Loot: Project Grimhold/Assets/Tests/EditMode/Editor/Equipment/GemSocketRulesTests.cs
+- path → Inventory &amp; Loot: Project Grimhold/Assets/Tests/EditMode/Editor/Equipment/GemSocketRulesTests.cs.meta
+- path → Persistence &amp; Backend: backend/src/config/gemSockets.js
+- path → Persistence &amp; Backend: backend/tests/gem.sockets.parity.test.js
+- path → Persistence &amp; Backend: backend/tests/gem.sockets.test.js
+- message-term → Persistence &amp; Backend: backend
+- path → Build &amp; Tooling: Project Grimhold/Assets/Tests/EditMode/Editor/Equipment/GemSocketCompatibilityRulesTests.cs
+- path → Build &amp; Tooling: Project Grimhold/Assets/Tests/EditMode/Editor/Equipment/GemSocketCompatibilityRulesTests.cs.meta
+- path → Build &amp; Tooling: Project Grimhold/Assets/Tests/EditMode/Editor/Equipment/GemSocketRulesTests.cs
+- path → Build &amp; Tooling: Project Grimhold/Assets/Tests/EditMode/Editor/Equipment/GemSocketRulesTests.cs.meta
+- path → Tests: Project Grimhold/Assets/Tests/EditMode/Editor/Equipment/GemSocketCompatibilityRulesTests.cs
+- path → Tests: Project Grimhold/Assets/Tests/EditMode/Editor/Equipment/GemSocketCompatibilityRulesTests.cs.meta
+- path → Tests: Project Grimhold/Assets/Tests/EditMode/Editor/Equipment/GemSocketRulesTests.cs
+- path → Tests: Project Grimhold/Assets/Tests/EditMode/Editor/Equipment/GemSocketRulesTests.cs.meta
+- path → Tests: backend/tests/gem.sockets.parity.test.js
+- path → Tests: backend/tests/gem.sockets.test.js
+- message-term → Tests: Tests
+
+#### Diagnostics
+
+- No classification ambiguity detected.
 
 ### e4097824b0872e1ed9e7da0bb41d2fe58d6b3668
 

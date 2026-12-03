@@ -52,6 +52,7 @@ What's new in Project Grimhold. Only changes included in published releases are 
 - Charge now stops on, pushes and stuns players from other teams.
 - Arcane Projectile and Protective Orbs now hurt players from other teams, and orbs block their shots.
 - The Catacombs Specter now has full animations for drifting, chasing, attacking, fading and dying, and physical hits that pass through it scatter its body.
+- You can now socket gems into gear in your backpack during a Dungeon run, as long as you stand still and stay out of combat for 5 seconds.
 
 ### Improved
 
@@ -191,6 +192,11 @@ What's new in Project Grimhold. Only changes included in published releases are 
 - Raids start in the Catacombs map again instead of the elevation test area.
 - Loot from a raid that was saved but never confirmed is recovered on your next login.
 - Characters stuck after a raid result could not be saved can upgrade items, socket gems and prepare for raids again.
+- After reconnecting to a Dungeon run, socketing a gem no longer leaves your inventory stuck.
+
+### Balanced
+
+- Using an ability or throwing a bomb or dagger now also counts as combat, so you must wait 5 seconds before socketing a gem in a Dungeon.
 
 
 ## [0.5.0](https://github.com/Astro-Rift-Games/ProjectGrimhold/releases/tag/v0.5.0) - 2026-11-08

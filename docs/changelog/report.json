@@ -1,21 +1,21 @@
 {
   "schemaVersion": 1,
-  "rawCommits": 1396,
-  "canonicalEntries": 1393,
+  "rawCommits": 1413,
+  "canonicalEntries": 1410,
   "before": {
-    "Tests": 53,
+    "Bug Fixes": 240,
+    "Features": 526,
+    "Tests": 54,
     "Documentation": 157,
-    "Features": 514,
-    "Bug Fixes": 236,
     "Architecture & Infrastructure": 33,
     "Other Changes": 386,
     "Refactoring": 17
   },
   "after": {
-    "Tests": 58,
+    "Bug Fixes": 256,
+    "Features": 666,
+    "Tests": 59,
     "Documentation": 175,
-    "Features": 654,
-    "Bug Fixes": 252,
     "Maintenance": 31,
     "Other Changes": 190,
     "Refactoring": 30,
@@ -23,51 +23,51 @@
   },
   "systemCountsOverlap": true,
   "systems": {
-    "Combat": 463,
-    "Networking & Sessions": 401,
-    "Audio": 54,
-    "Build & Tooling": 724,
-    "Tests": 888,
-    "Documentation": 479,
-    "World & Visibility": 227,
-    "Inventory & Loot": 538,
-    "Abilities": 168,
+    "Combat": 479,
+    "Abilities": 170,
+    "Inventory & Loot": 554,
+    "World & Visibility": 230,
+    "Build & Tooling": 739,
+    "Documentation": 492,
+    "Tests": 905,
+    "Networking & Sessions": 410,
+    "Art & Animation": 294,
+    "Extraction": 204,
+    "UI": 385,
+    "Persistence & Backend": 361,
+    "Audio": 55,
     "Movement": 118,
     "Input": 36,
-    "Extraction": 197,
-    "Persistence & Backend": 353,
-    "Unassigned": 59,
-    "UI": 382,
-    "Art & Animation": 292
+    "Unassigned": 59
   },
   "canonical": {
     "sections": {
-      "Tests": 58,
+      "Bug Fixes": 255,
+      "Features": 665,
+      "Tests": 59,
       "Documentation": 175,
-      "Features": 653,
-      "Bug Fixes": 251,
       "Maintenance": 31,
       "Other Changes": 189,
       "Refactoring": 30,
       "Architecture & Infrastructure": 6
     },
     "systems": {
-      "Combat": 461,
-      "Networking & Sessions": 401,
-      "Audio": 54,
-      "Build & Tooling": 722,
-      "Tests": 886,
-      "Documentation": 477,
-      "World & Visibility": 225,
-      "Inventory & Loot": 538,
-      "Abilities": 166,
+      "Combat": 477,
+      "Abilities": 168,
+      "Inventory & Loot": 554,
+      "World & Visibility": 228,
+      "Build & Tooling": 737,
+      "Documentation": 490,
+      "Tests": 903,
+      "Networking & Sessions": 410,
+      "Art & Animation": 291,
+      "Extraction": 204,
+      "UI": 384,
+      "Persistence & Backend": 361,
+      "Audio": 55,
       "Movement": 118,
       "Input": 36,
-      "Extraction": 197,
-      "Persistence & Backend": 353,
-      "Unassigned": 59,
-      "UI": 381,
-      "Art & Animation": 289
+      "Unassigned": 59
     }
   },
   "unknownEntries": [
@@ -80051,8 +80051,8 @@
       "title": "Unreleased",
       "version": "Unreleased",
       "tag": null,
-      "originalCommits": 519,
-      "canonicalEntries": 519
+      "originalCommits": 536,
+      "canonicalEntries": 536
     },
     {
       "key": "v0.5.0",
@@ -80096,6 +80096,3683 @@
     }
   ],
   "commits": [
+    {
+      "sha": "1bcf5755364dcd3bd91b024c5234a906b97be6a8",
+      "url": "https://github.com/Astro-Rift-Games/ProjectGrimhold/commit/1bcf5755364dcd3bd91b024c5234a906b97be6a8",
+      "subject": "fix(gems): answer every Raid socketing request and count all offensive actions",
+      "body": "Two blockers found by the final TASK-344 verification of Raid gem\nsocketing.\n\nReconnect lock: a client that reconnected into the same Raid got a\nfresh request counter while the host kept its last processed one, so\nthe host dropped the next request without answering and the Raid\ninventory stayed locked. The host now answers every request: a replay\nor a restarted counter gets StaleRequest (never installed), a request\nwhile another is queued gets Unavailable, and every answer carries the\nhost's counter so the client resumes above it. The client marks the\nrequest in flight before sending.\n\nOffensive actions: any accepted ability use and any accepted thrown\nconsumable (dagger, bomb, smoke bomb) now restart the 5 s window, as\nweapon attack releases already did (Doc 25 section 6, user decision).\n\nContracts to verify:\n- PlayerCombatNetworkController.LastUtilityOffensiveTickPlusOne is a\n  new networked int written only by State Authority through\n  RecordOffensiveAction, restored by CopyStateFrom, never written in\n  Spawned(); NetworkPlayer grows from 2086 to 2087 words.\n- LastOffensiveActionTick reads the later of both ticks.\n\nTests (RaidGemSocketingPlayModeTests):\n- Request_AfterReconnect_WithAFreshClientSequence_IsAnswered\n- Request_DamagedBeforeTheNextForwardTick_AnswersInterruptedByDamage\n- LastDamageTickPlusOne_SurvivesCopyStateFrom\n- OffensiveActions: ability and thrown consumable within 5 s are\n  rejected; LastOffensiveActionTick survives CopyStateFrom\n- RaidLootOriginWordCountTests: player pin 2087\n\nDocs: ItemInstanceArchitecture section 6.4; TASK-344 tracker S4, L26.\n\nPlayer-Fixed: After reconnecting to a Dungeon run, socketing a gem no longer leaves your inventory stuck.\nPlayer-Balanced: Using an ability or throwing a bomb or dagger now also counts as combat, so you must wait 5 seconds before socketing a gem in a Dungeon.\n",
+      "date": "2026-12-03T01:32:38-03:00",
+      "files": [
+        "Project Grimhold/Assets/Scripts/Abilities/Runtime/PlayerAbilityRuntimeNetworkController.cs",
+        "Project Grimhold/Assets/Scripts/Gameplay/PlayerLootReceiver.cs",
+        "Project Grimhold/Assets/Scripts/Player/Combat/PlayerCombatNetworkController.cs",
+        "Project Grimhold/Assets/Scripts/Player/Interaction/PlayerConsumableNetworkController.cs",
+        "Project Grimhold/Assets/Tests/EditMode/Editor/Loot/RaidLootOriginWordCountTests.cs",
+        "Project Grimhold/Assets/Tests/PlayMode/Loot/RaidGemSocketingPlayModeTests.cs",
+        "Project Grimhold/Docs/Architecture/ItemInstanceArchitecture.md",
+        "odd/tasks/task-344-gem-sockets.md"
+      ],
+      "originalType": "fix",
+      "originalScope": "gems",
+      "originalSection": "Bug Fixes",
+      "breaking": false,
+      "reverts": null,
+      "section": "Bug Fixes",
+      "confidence": "explicit",
+      "systems": [
+        "Combat",
+        "Abilities",
+        "Inventory & Loot",
+        "World & Visibility",
+        "Build & Tooling",
+        "Documentation",
+        "Tests"
+      ],
+      "evidence": [
+        {
+          "source": "type",
+          "value": "fix",
+          "supports": "Bug Fixes"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Scripts/Player/Combat/PlayerCombatNetworkController.cs",
+          "supports": "Combat"
+        },
+        {
+          "source": "message-term",
+          "value": "weapon",
+          "supports": "Combat"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Scripts/Abilities/Runtime/PlayerAbilityRuntimeNetworkController.cs",
+          "supports": "Abilities"
+        },
+        {
+          "source": "message-term",
+          "value": "ability",
+          "supports": "Abilities"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Scripts/Gameplay/PlayerLootReceiver.cs",
+          "supports": "Inventory & Loot"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Scripts/Player/Interaction/PlayerConsumableNetworkController.cs",
+          "supports": "Inventory & Loot"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/Loot/RaidLootOriginWordCountTests.cs",
+          "supports": "Inventory & Loot"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/PlayMode/Loot/RaidGemSocketingPlayModeTests.cs",
+          "supports": "Inventory & Loot"
+        },
+        {
+          "source": "message-term",
+          "value": "inventory",
+          "supports": "Inventory & Loot"
+        },
+        {
+          "source": "message-term",
+          "value": "Dungeon",
+          "supports": "World & Visibility"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/Loot/RaidLootOriginWordCountTests.cs",
+          "supports": "Build & Tooling"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Docs/Architecture/ItemInstanceArchitecture.md",
+          "supports": "Documentation"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/Loot/RaidLootOriginWordCountTests.cs",
+          "supports": "Tests"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/PlayMode/Loot/RaidGemSocketingPlayModeTests.cs",
+          "supports": "Tests"
+        },
+        {
+          "source": "message-term",
+          "value": "Tests",
+          "supports": "Tests"
+        }
+      ],
+      "diagnostics": [],
+      "generic": false,
+      "secondary": false
+    },
+    {
+      "sha": "67c9954a4d4c5425a27ac937c254baf5c0e1a97e",
+      "url": "https://github.com/Astro-Rift-Games/ProjectGrimhold/commit/67c9954a4d4c5425a27ac937c254baf5c0e1a97e",
+      "subject": "feat(gems): socket gems from the backpack during a Raid",
+      "body": "Players can socket a gem into an equipment piece of their backpack\nin the Dungeon, through the same preview and confirm window used in\nTown (Doc 25 section 6). The host validates and commits on a forward\nsimulation tick, writing the gem slot and the piece record in one\nstep.\n\nRules (RaidGemSocketRules, pure):\n- rejected while moving, or within 5 s of the last damage received\n  or the last weapon attack release;\n- rejected while downed, stunned, consuming, falling, lockpicking,\n  attacking, executing an ability, extracted or outside the match;\n- rejected when the gem or the piece changed since the preview.\nDamage closes an open confirm window and cancels a request the host\nhas not processed yet.\n\nContracts to verify:\n- PlayerCharacter.LastDamageTickPlusOne is a new networked int,\n  restored by CopyStateFrom and never written in Spawned();\n  NetworkPlayer grows from 2085 to 2086 words.\n- PlayerCombatNetworkController.LastOffensiveActionTick answers -1\n  for an unwritten release tick.\n- Known gap: thrown consumables do not count as an offensive action\n  (pending Game Design).\n\nTests:\n- RaidGemSocketRulesTests (27)\n- RaidGemSocketingPlayModeTests (6)\n- RaidLootOriginWordCountTests: player pin 2086\n\nDocs: ItemInstanceArchitecture section 6.4 \"T6b as built\"; TASK-344\ntracker T6b and L25.\n\nPlayer-Added: You can now socket gems into gear in your backpack during a Dungeon run, as long as you stand still and stay out of combat for 5 seconds.\n",
+      "date": "2026-12-03T00:20:02-03:00",
+      "files": [
+        "Project Grimhold/Assets/Scripts/Gameplay/PlayerLootReceiver.cs",
+        "Project Grimhold/Assets/Scripts/Player/Combat/PlayerCombatNetworkController.cs",
+        "Project Grimhold/Assets/Scripts/Player/Equipment/RaidGemSocketRules.cs",
+        "Project Grimhold/Assets/Scripts/Player/Equipment/RaidGemSocketRules.cs.meta",
+        "Project Grimhold/Assets/Scripts/Player/PlayerCharacter.cs",
+        "Project Grimhold/Assets/Scripts/Player/Presentation/GemInstallConfirmationView.cs",
+        "Project Grimhold/Assets/Scripts/Player/Presentation/RaidGemSocketSession.cs",
+        "Project Grimhold/Assets/Scripts/Player/Presentation/RaidGemSocketSession.cs.meta",
+        "Project Grimhold/Assets/Scripts/Player/Presentation/RaidInventoryPresenter.cs",
+        "Project Grimhold/Assets/Tests/EditMode/Editor/Equipment/RaidGemSocketRulesTests.cs",
+        "Project Grimhold/Assets/Tests/EditMode/Editor/Equipment/RaidGemSocketRulesTests.cs.meta",
+        "Project Grimhold/Assets/Tests/EditMode/Editor/Loot/RaidLootOriginWordCountTests.cs",
+        "Project Grimhold/Assets/Tests/PlayMode/Loot/RaidGemSocketingPlayModeTests.cs",
+        "Project Grimhold/Assets/Tests/PlayMode/Loot/RaidGemSocketingPlayModeTests.cs.meta",
+        "Project Grimhold/Docs/Architecture/ItemInstanceArchitecture.md",
+        "odd/tasks/task-344-gem-sockets.md"
+      ],
+      "originalType": "feat",
+      "originalScope": "gems",
+      "originalSection": "Features",
+      "breaking": false,
+      "reverts": null,
+      "section": "Features",
+      "confidence": "explicit",
+      "systems": [
+        "Combat",
+        "Abilities",
+        "Inventory & Loot",
+        "Networking & Sessions",
+        "World & Visibility",
+        "Build & Tooling",
+        "Documentation",
+        "Tests"
+      ],
+      "evidence": [
+        {
+          "source": "type",
+          "value": "feat",
+          "supports": "Features"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Scripts/Player/Combat/PlayerCombatNetworkController.cs",
+          "supports": "Combat"
+        },
+        {
+          "source": "message-term",
+          "value": "damage",
+          "supports": "Combat"
+        },
+        {
+          "source": "message-term",
+          "value": "ability",
+          "supports": "Abilities"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Scripts/Gameplay/PlayerLootReceiver.cs",
+          "supports": "Inventory & Loot"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Scripts/Player/Equipment/RaidGemSocketRules.cs",
+          "supports": "Inventory & Loot"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Scripts/Player/Equipment/RaidGemSocketRules.cs.meta",
+          "supports": "Inventory & Loot"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Scripts/Player/Presentation/RaidInventoryPresenter.cs",
+          "supports": "Inventory & Loot"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/Equipment/RaidGemSocketRulesTests.cs",
+          "supports": "Inventory & Loot"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/Equipment/RaidGemSocketRulesTests.cs.meta",
+          "supports": "Inventory & Loot"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/Loot/RaidLootOriginWordCountTests.cs",
+          "supports": "Inventory & Loot"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/PlayMode/Loot/RaidGemSocketingPlayModeTests.cs",
+          "supports": "Inventory & Loot"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/PlayMode/Loot/RaidGemSocketingPlayModeTests.cs.meta",
+          "supports": "Inventory & Loot"
+        },
+        {
+          "source": "message-term",
+          "value": "equipment",
+          "supports": "Inventory & Loot"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Scripts/Player/Presentation/RaidGemSocketSession.cs",
+          "supports": "Networking & Sessions"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Scripts/Player/Presentation/RaidGemSocketSession.cs.meta",
+          "supports": "Networking & Sessions"
+        },
+        {
+          "source": "message-term",
+          "value": "Dungeon",
+          "supports": "World & Visibility"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/Equipment/RaidGemSocketRulesTests.cs",
+          "supports": "Build & Tooling"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/Equipment/RaidGemSocketRulesTests.cs.meta",
+          "supports": "Build & Tooling"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/Loot/RaidLootOriginWordCountTests.cs",
+          "supports": "Build & Tooling"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Docs/Architecture/ItemInstanceArchitecture.md",
+          "supports": "Documentation"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/Equipment/RaidGemSocketRulesTests.cs",
+          "supports": "Tests"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/Equipment/RaidGemSocketRulesTests.cs.meta",
+          "supports": "Tests"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/Loot/RaidLootOriginWordCountTests.cs",
+          "supports": "Tests"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/PlayMode/Loot/RaidGemSocketingPlayModeTests.cs",
+          "supports": "Tests"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/PlayMode/Loot/RaidGemSocketingPlayModeTests.cs.meta",
+          "supports": "Tests"
+        },
+        {
+          "source": "message-term",
+          "value": "Tests",
+          "supports": "Tests"
+        }
+      ],
+      "diagnostics": [],
+      "generic": false,
+      "secondary": false
+    },
+    {
+      "sha": "bc42680778dae74f9ac6ebd9db1e6761be25cb1c",
+      "url": "https://github.com/Astro-Rift-Games/ProjectGrimhold/commit/bc42680778dae74f9ac6ebd9db1e6761be25cb1c",
+      "subject": "fix(tests): keep Editor test runs from dirtying scenes or hanging",
+      "body": "Test runs no longer leave a modified scene behind, so the Editor\nstops prompting \"Scene(s) Have Been Modified\", and the attack preview\nvalidator no longer floods the Editor during long runs.\n\n- Wwise: CheckWwiseGlobalExistance skips Test Runner scenes\n  (InitTestScene*) and unsaved scenes, which it used to dirty by\n  creating WwiseGlobal. Vendored code: re-apply after a Wwise upgrade.\n- AttackPreviewRig destroys the release bursts of the previous cell\n  on reconfigure and dispose instead of accumulating them.\n- RaidLootTestSpawnerSecurityTests uses a preview scene closed in a\n  finally block instead of replacing the active scene.\n\nTests:\n- AttackPreviewRigTests.Reconfigure_DestroysReleaseBurstsOfThePreviousCell\n",
+      "date": "2026-12-03T00:19:49-03:00",
+      "files": [
+        "Project Grimhold/Assets/Editor/AttackAnimationValidator/AttackPreviewRig.cs",
+        "Project Grimhold/Assets/Tests/EditMode/Editor/AttackAnimationValidator/AttackPreviewRigTests.cs",
+        "Project Grimhold/Assets/Tests/EditMode/Editor/Loot/RaidLootTestSpawnerSecurityTests.cs",
+        "Project Grimhold/Assets/Wwise/MonoBehaviour/Editor/WwiseSetupWizard/AkWwisePostImportCallbackSetup.cs"
+      ],
+      "originalType": "fix",
+      "originalScope": "tests",
+      "originalSection": "Bug Fixes",
+      "breaking": false,
+      "reverts": null,
+      "section": "Bug Fixes",
+      "confidence": "explicit",
+      "systems": [
+        "Combat",
+        "Inventory & Loot",
+        "Art & Animation",
+        "Build & Tooling",
+        "Tests"
+      ],
+      "evidence": [
+        {
+          "source": "type",
+          "value": "fix",
+          "supports": "Bug Fixes"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Editor/AttackAnimationValidator/AttackPreviewRig.cs",
+          "supports": "Combat"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/AttackAnimationValidator/AttackPreviewRigTests.cs",
+          "supports": "Combat"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/Loot/RaidLootTestSpawnerSecurityTests.cs",
+          "supports": "Inventory & Loot"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Editor/AttackAnimationValidator/AttackPreviewRig.cs",
+          "supports": "Art & Animation"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/AttackAnimationValidator/AttackPreviewRigTests.cs",
+          "supports": "Art & Animation"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Editor/AttackAnimationValidator/AttackPreviewRig.cs",
+          "supports": "Build & Tooling"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/AttackAnimationValidator/AttackPreviewRigTests.cs",
+          "supports": "Build & Tooling"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/Loot/RaidLootTestSpawnerSecurityTests.cs",
+          "supports": "Build & Tooling"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Wwise/MonoBehaviour/Editor/WwiseSetupWizard/AkWwisePostImportCallbackSetup.cs",
+          "supports": "Build & Tooling"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/AttackAnimationValidator/AttackPreviewRigTests.cs",
+          "supports": "Tests"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/Loot/RaidLootTestSpawnerSecurityTests.cs",
+          "supports": "Tests"
+        },
+        {
+          "source": "scope",
+          "value": "tests",
+          "supports": "Tests"
+        },
+        {
+          "source": "message-term",
+          "value": "tests",
+          "supports": "Tests"
+        }
+      ],
+      "diagnostics": [],
+      "generic": false,
+      "secondary": false
+    },
+    {
+      "sha": "fb9a98051cbaea42f6c997dd185b773c3a7d136f",
+      "url": "https://github.com/Astro-Rift-Games/ProjectGrimhold/commit/fb9a98051cbaea42f6c997dd185b773c3a7d136f",
+      "subject": "test(gems): pin Host Migration restore of every equipment unit record",
+      "body": "Closes TASK-344 T6a: the Raid transport of gem sockets and armor levels\nis built end to end, and its Host Migration restore is pinned by\nstate-copy tests.\n\n- EquipmentUnitStateCopyPlayModeTests (new): the 30 backpack units\n  survive CopyStateFrom and two Spawned() replays of the receiver; the\n  eight slot records (socketed and leveled weapons, shields and armor)\n  and a 38-unit corpse container survive the copy. Each test first\n  shows that its comparison fails on the uncopied object.\n- Word-count pins confirmed unchanged: player 2085, container 1482,\n  enemy 1584, pickup 28.\n\nDocs: every T6a \"Proposed\" section in ItemInstanceArchitecture.md,\nExtractionArchitecture.md and HostMigrationRecoveryArchitecture.md is\nnow as built; section 6.3 is kept as the superseded TASK-283 design; a\n\"Not verified\" note lists the real multi-process migration, the RPC\nwire between peers, delta replication cost and the owed mutation\nchecks. Tracker: T6a-6 and Log L24; T7 carries the Host + 2 Clients\nmanual checklist.\n\nRefs: TASK-344\n",
+      "date": "2026-12-02T22:04:10-03:00",
+      "files": [
+        "Project Grimhold/Assets/Tests/PlayMode/Loot/EquipmentUnitStateCopyPlayModeTests.cs",
+        "Project Grimhold/Assets/Tests/PlayMode/Loot/EquipmentUnitStateCopyPlayModeTests.cs.meta",
+        "Project Grimhold/Docs/Architecture/ExtractionArchitecture.md",
+        "Project Grimhold/Docs/Architecture/HostMigrationRecoveryArchitecture.md",
+        "Project Grimhold/Docs/Architecture/ItemInstanceArchitecture.md",
+        "odd/tasks/task-344-gem-sockets.md"
+      ],
+      "originalType": "test",
+      "originalScope": "gems",
+      "originalSection": "Tests",
+      "breaking": false,
+      "reverts": null,
+      "section": "Tests",
+      "confidence": "explicit",
+      "systems": [
+        "Combat",
+        "Extraction",
+        "Inventory & Loot",
+        "Networking & Sessions",
+        "Documentation",
+        "Tests"
+      ],
+      "evidence": [
+        {
+          "source": "type",
+          "value": "test",
+          "supports": "Tests"
+        },
+        {
+          "source": "message-term",
+          "value": "weapons",
+          "supports": "Combat"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Docs/Architecture/ExtractionArchitecture.md",
+          "supports": "Extraction"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/PlayMode/Loot/EquipmentUnitStateCopyPlayModeTests.cs",
+          "supports": "Inventory & Loot"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/PlayMode/Loot/EquipmentUnitStateCopyPlayModeTests.cs.meta",
+          "supports": "Inventory & Loot"
+        },
+        {
+          "source": "message-term",
+          "value": "equipment",
+          "supports": "Inventory & Loot"
+        },
+        {
+          "source": "message-term",
+          "value": "Host Migration",
+          "supports": "Networking & Sessions"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Docs/Architecture/ExtractionArchitecture.md",
+          "supports": "Documentation"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Docs/Architecture/HostMigrationRecoveryArchitecture.md",
+          "supports": "Documentation"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Docs/Architecture/ItemInstanceArchitecture.md",
+          "supports": "Documentation"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/PlayMode/Loot/EquipmentUnitStateCopyPlayModeTests.cs",
+          "supports": "Tests"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/PlayMode/Loot/EquipmentUnitStateCopyPlayModeTests.cs.meta",
+          "supports": "Tests"
+        },
+        {
+          "source": "message-term",
+          "value": "test",
+          "supports": "Tests"
+        }
+      ],
+      "diagnostics": [],
+      "generic": false,
+      "secondary": true
+    },
+    {
+      "sha": "5bf9330e6c3cd75f33332030257eaada16b79431",
+      "url": "https://github.com/Astro-Rift-Games/ProjectGrimhold/commit/5bf9330e6c3cd75f33332030257eaada16b79431",
+      "subject": "feat(gems): list equipment piece by piece in Raid results",
+      "body": "Unit T6a-5b of TASK-344: the Results loot grid, the lost summary and\nthe Town loss notice list every equipment piece as its own entry of\namount 1, never as an aggregate (\"x3\"); non-equipment keeps one entry\nper LootId with its amount and the total Value is unchanged.\n\n- RaidResultsLootSummaryBuilder: TryBuildExtracted and TryBuildLost take\n  an equipment rule; N eligible or carried pieces give N entries, only\n  equipment may repeat a LootId, and the expansion is bounded by\n  MaximumSnapshotEntries (38). CreateEquipmentPredicate derives the\n  rule from the snapshot units and the catalog.\n- RaidResultsLootWire keys each entry as (unitOrdinal << 8) |\n  catalogIndex in the existing ResultsLootAmounts dictionary (capacity\n  38, no new networked field); decode rejects repeated keys, ordinal\n  gaps and repeated stacks.\n- RaidLossNotice folds non-equipment only.\n- ExtractedLootExperienceProducer passes the equipment rule for the\n  extracted and lost paths.\n\nTests:\n- RaidResultsLootSummaryBuilderTests, RaidResultsLootWireTests (38-entry\n  bound against the slot constants and the dictionary capacity),\n  RaidLossNoticeTests, TownRaidLossNoticePresentationTests, and a\n  RaidMenuPlayModeTests case with three identical boots shown as three\n  slots through the replicated carrier.\n- Deliberate change: the loss notice lists same-definition equipment\n  units one entry per piece instead of folding them.\n\nDocs: ExtractionArchitecture.md \"Results loot grid\" and\nItemInstanceArchitecture.md section 6.4 marked built; tracker T6a-5b\nand Log L23.\n\nRefs: TASK-344\n",
+      "date": "2026-12-02T17:40:31-03:00",
+      "files": [
+        "Project Grimhold/Assets/Scripts/Networking/NetworkRaidParticipant.cs",
+        "Project Grimhold/Assets/Scripts/Networking/RaidLossNotice.cs",
+        "Project Grimhold/Assets/Scripts/Progression/ExtractedLootExperienceProducer.cs",
+        "Project Grimhold/Assets/Scripts/Progression/RaidResultsLootEntry.cs",
+        "Project Grimhold/Assets/Scripts/Progression/RaidResultsLootSummaryBuilder.cs",
+        "Project Grimhold/Assets/Scripts/Progression/RaidResultsLootWire.cs",
+        "Project Grimhold/Assets/Tests/EditMode/Editor/Networking/RaidLossNoticeTests.cs",
+        "Project Grimhold/Assets/Tests/EditMode/Editor/Presentation/TownRaidLossNoticePresentationTests.cs",
+        "Project Grimhold/Assets/Tests/EditMode/Editor/Progression/RaidResultsLootSummaryBuilderTests.cs",
+        "Project Grimhold/Assets/Tests/EditMode/Editor/Progression/RaidResultsLootWireTests.cs",
+        "Project Grimhold/Assets/Tests/PlayMode/Presentation/RaidMenuPlayModeTests.cs",
+        "Project Grimhold/Docs/Architecture/ExtractionArchitecture.md",
+        "Project Grimhold/Docs/Architecture/ItemInstanceArchitecture.md",
+        "odd/tasks/task-344-gem-sockets.md"
+      ],
+      "originalType": "feat",
+      "originalScope": "gems",
+      "originalSection": "Features",
+      "breaking": false,
+      "reverts": null,
+      "section": "Features",
+      "confidence": "explicit",
+      "systems": [
+        "Extraction",
+        "Inventory & Loot",
+        "Networking & Sessions",
+        "UI",
+        "Build & Tooling",
+        "Documentation",
+        "Tests"
+      ],
+      "evidence": [
+        {
+          "source": "type",
+          "value": "feat",
+          "supports": "Features"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Docs/Architecture/ExtractionArchitecture.md",
+          "supports": "Extraction"
+        },
+        {
+          "source": "message-term",
+          "value": "Raid results",
+          "supports": "Extraction"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Scripts/Progression/ExtractedLootExperienceProducer.cs",
+          "supports": "Inventory & Loot"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Scripts/Progression/RaidResultsLootEntry.cs",
+          "supports": "Inventory & Loot"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Scripts/Progression/RaidResultsLootSummaryBuilder.cs",
+          "supports": "Inventory & Loot"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Scripts/Progression/RaidResultsLootWire.cs",
+          "supports": "Inventory & Loot"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/Progression/RaidResultsLootSummaryBuilderTests.cs",
+          "supports": "Inventory & Loot"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/Progression/RaidResultsLootWireTests.cs",
+          "supports": "Inventory & Loot"
+        },
+        {
+          "source": "message-term",
+          "value": "equipment",
+          "supports": "Inventory & Loot"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Scripts/Networking/NetworkRaidParticipant.cs",
+          "supports": "Networking & Sessions"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Scripts/Networking/RaidLossNotice.cs",
+          "supports": "Networking & Sessions"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/Networking/RaidLossNoticeTests.cs",
+          "supports": "Networking & Sessions"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/PlayMode/Presentation/RaidMenuPlayModeTests.cs",
+          "supports": "UI"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/Networking/RaidLossNoticeTests.cs",
+          "supports": "Build & Tooling"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/Presentation/TownRaidLossNoticePresentationTests.cs",
+          "supports": "Build & Tooling"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/Progression/RaidResultsLootSummaryBuilderTests.cs",
+          "supports": "Build & Tooling"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/Progression/RaidResultsLootWireTests.cs",
+          "supports": "Build & Tooling"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Docs/Architecture/ExtractionArchitecture.md",
+          "supports": "Documentation"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Docs/Architecture/ItemInstanceArchitecture.md",
+          "supports": "Documentation"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/Networking/RaidLossNoticeTests.cs",
+          "supports": "Tests"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/Presentation/TownRaidLossNoticePresentationTests.cs",
+          "supports": "Tests"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/Progression/RaidResultsLootSummaryBuilderTests.cs",
+          "supports": "Tests"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/Progression/RaidResultsLootWireTests.cs",
+          "supports": "Tests"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/PlayMode/Presentation/RaidMenuPlayModeTests.cs",
+          "supports": "Tests"
+        },
+        {
+          "source": "message-term",
+          "value": "Tests",
+          "supports": "Tests"
+        }
+      ],
+      "diagnostics": [],
+      "generic": false,
+      "secondary": false
+    },
+    {
+      "sha": "fb50dd251070603341d3a6d84ff001cdc2bb82e8",
+      "url": "https://github.com/Astro-Rift-Games/ProjectGrimhold/commit/fb50dd251070603341d3a6d84ff001cdc2bb82e8",
+      "subject": "feat(gems): extract socketed and upgraded equipment whole",
+      "body": "Fifth unit of TASK-344 T6a: the extraction commit now carries the\ntwo-word record of every equipment unit, so gem sockets and the armor\nupgrade level reach the backend result instead of failing or being\nrebuilt plain.\n\n- PlayerExtractionLootSaver splits the commit into two RPCs paired on\n  resultSequence: a unit-staging RPC with every equipment unit record\n  (backpack pieces, plain ones included, plus the eight slots) and a\n  commit RPC with the non-equipment aggregates, slot indices, a staged\n  count and an FNV-1a digest. A missing half waits; any disagreement\n  rejects the pair and commits nothing. The T6a-4 interim guard is\n  removed. Measured sizes: stage 440 bytes, commit 312, each under 480.\n- ExtractionPayloadBuilder resolves records by kind (weapon scaling and\n  sockets, shield sockets, armor level and sockets) into the canonical\n  result forms; a zero record stays a plain item.\n- An owner below inventory schema 5 extracting a socketed non-weapon or\n  a weapon with more than two sockets is rejected explicitly before the\n  local commit.\n- LocalProfileSaveCodec passes pieceSockets to the pending-extraction\n  reads, so a saved pending extraction with socketed pieces loads back.\n- No new networked field; the backend accepts the result shapes as is.\n\nTests:\n- ExtractionSocketedUnitsTests (new): every kind round trip, pairing\n  outcomes, digest and bounds, schema gate, golden check for weapons\n  with zero to two sockets.\n- SocketSchemaV5PersistenceTests: pending extraction round trips.\n- PlayerEquipmentPlayModeTests: capture of every kind in the backpack\n  and the eight slots.\n- Deliberate changes: the T6a-4 guard tests now assert whole\n  extraction; the worst-case RPC size test is one bound per RPC.\n\nDocs: ExtractionArchitecture.md, ItemInstanceArchitecture.md section\n6.4 and HostMigrationRecoveryArchitecture.md mark extraction as built;\ntracker T6a-5 and Log L22.\n\nRefs: TASK-344\n",
+      "date": "2026-12-02T16:13:47-03:00",
+      "files": [
+        "Project Grimhold/Assets/Scripts/Player/Extraction/ExtractionPayloadBuilder.cs",
+        "Project Grimhold/Assets/Scripts/Player/Extraction/PlayerExtractionLootSaver.cs",
+        "Project Grimhold/Assets/Scripts/Stash/LocalProfileSaveCodec.cs",
+        "Project Grimhold/Assets/Tests/EditMode/Editor/Backend/ExtractionPayloadModifiersTests.cs",
+        "Project Grimhold/Assets/Tests/EditMode/Editor/Backend/ExtractionSocketedUnitsTests.cs",
+        "Project Grimhold/Assets/Tests/EditMode/Editor/Backend/ExtractionSocketedUnitsTests.cs.meta",
+        "Project Grimhold/Assets/Tests/EditMode/Editor/Loot/WeaponInstanceGenerationDefaultsTests.cs",
+        "Project Grimhold/Assets/Tests/EditMode/Editor/Stash/SocketSchemaV5PersistenceTests.cs",
+        "Project Grimhold/Assets/Tests/PlayMode/PlayerEquipmentPlayModeTests.cs",
+        "Project Grimhold/Docs/Architecture/ExtractionArchitecture.md",
+        "Project Grimhold/Docs/Architecture/HostMigrationRecoveryArchitecture.md",
+        "Project Grimhold/Docs/Architecture/ItemInstanceArchitecture.md",
+        "odd/tasks/task-344-gem-sockets.md"
+      ],
+      "originalType": "feat",
+      "originalScope": "gems",
+      "originalSection": "Features",
+      "breaking": false,
+      "reverts": null,
+      "section": "Features",
+      "confidence": "explicit",
+      "systems": [
+        "Combat",
+        "Extraction",
+        "Inventory & Loot",
+        "Persistence & Backend",
+        "Build & Tooling",
+        "Documentation",
+        "Tests"
+      ],
+      "evidence": [
+        {
+          "source": "type",
+          "value": "feat",
+          "supports": "Features"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/Loot/WeaponInstanceGenerationDefaultsTests.cs",
+          "supports": "Combat"
+        },
+        {
+          "source": "message-term",
+          "value": "weapon",
+          "supports": "Combat"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Scripts/Player/Extraction/ExtractionPayloadBuilder.cs",
+          "supports": "Extraction"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Scripts/Player/Extraction/PlayerExtractionLootSaver.cs",
+          "supports": "Extraction"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/Backend/ExtractionPayloadModifiersTests.cs",
+          "supports": "Extraction"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/Backend/ExtractionSocketedUnitsTests.cs",
+          "supports": "Extraction"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/Backend/ExtractionSocketedUnitsTests.cs.meta",
+          "supports": "Extraction"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Docs/Architecture/ExtractionArchitecture.md",
+          "supports": "Extraction"
+        },
+        {
+          "source": "message-term",
+          "value": "extraction",
+          "supports": "Extraction"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Scripts/Player/Extraction/PlayerExtractionLootSaver.cs",
+          "supports": "Inventory & Loot"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/Loot/WeaponInstanceGenerationDefaultsTests.cs",
+          "supports": "Inventory & Loot"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/PlayMode/PlayerEquipmentPlayModeTests.cs",
+          "supports": "Inventory & Loot"
+        },
+        {
+          "source": "message-term",
+          "value": "equipment",
+          "supports": "Inventory & Loot"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Scripts/Stash/LocalProfileSaveCodec.cs",
+          "supports": "Persistence & Backend"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/Backend/ExtractionPayloadModifiersTests.cs",
+          "supports": "Persistence & Backend"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/Backend/ExtractionSocketedUnitsTests.cs",
+          "supports": "Persistence & Backend"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/Backend/ExtractionSocketedUnitsTests.cs.meta",
+          "supports": "Persistence & Backend"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/Stash/SocketSchemaV5PersistenceTests.cs",
+          "supports": "Persistence & Backend"
+        },
+        {
+          "source": "message-term",
+          "value": "backend",
+          "supports": "Persistence & Backend"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/Backend/ExtractionPayloadModifiersTests.cs",
+          "supports": "Build & Tooling"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/Backend/ExtractionSocketedUnitsTests.cs",
+          "supports": "Build & Tooling"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/Backend/ExtractionSocketedUnitsTests.cs.meta",
+          "supports": "Build & Tooling"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/Loot/WeaponInstanceGenerationDefaultsTests.cs",
+          "supports": "Build & Tooling"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/Stash/SocketSchemaV5PersistenceTests.cs",
+          "supports": "Build & Tooling"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Docs/Architecture/ExtractionArchitecture.md",
+          "supports": "Documentation"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Docs/Architecture/HostMigrationRecoveryArchitecture.md",
+          "supports": "Documentation"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Docs/Architecture/ItemInstanceArchitecture.md",
+          "supports": "Documentation"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/Backend/ExtractionPayloadModifiersTests.cs",
+          "supports": "Tests"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/Backend/ExtractionSocketedUnitsTests.cs",
+          "supports": "Tests"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/Backend/ExtractionSocketedUnitsTests.cs.meta",
+          "supports": "Tests"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/Loot/WeaponInstanceGenerationDefaultsTests.cs",
+          "supports": "Tests"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/Stash/SocketSchemaV5PersistenceTests.cs",
+          "supports": "Tests"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/PlayMode/PlayerEquipmentPlayModeTests.cs",
+          "supports": "Tests"
+        },
+        {
+          "source": "message-term",
+          "value": "Tests",
+          "supports": "Tests"
+        }
+      ],
+      "diagnostics": [],
+      "generic": false,
+      "secondary": false
+    },
+    {
+      "sha": "49575817021e6ffde1922ef62db79c64319b443a",
+      "url": "https://github.com/Astro-Rift-Games/ProjectGrimhold/commit/49575817021e6ffde1922ef62db79c64319b443a",
+      "subject": "feat(gems): admit socketed and upgraded equipment into the Raid whole",
+      "body": "Fourth unit of TASK-344 T6a: Raid admission now carries every gem socket\nand the armor upgrade level of each equipment piece into the Raid\nstate, and never folds equipment into amounts.\n\n- LootEntry carries GemSockets and ArmorUpgradeLevel; TryToUnitRecord is\n  the single catalog-aware bind to EquipmentUnitNetworkData (kind and\n  maximum from the template). The catalog-free snapshot mapper carries\n  armor sockets and level, shield sockets and up to four weapon sockets.\n- Two silent drops are fixed: AuthoritativeRaidAdmissionTicket and\n  ProfileInventoryRules.TryAggregate now keep sockets and level, and\n  every prepared piece becomes its own amount-1 unit entry.\n- RaidAdmissionDataCodec version 13 carries the full modifier block and\n  is written only when a unit needs it; versions 11 and 12 still decode\n  and their legacy equipment stacks are split into units, while a stack\n  in v13 is rejected. The loadout matcher compares full records.\n- The interim Raid-transport rejections are lifted; only unrepresentable\n  pieces are refused on the existing admission failure path.\n- Until extraction transports records (T6a-5), extraction fails\n  explicitly when an equipped armor slot or any unit cannot be carried\n  by the one-word extraction view, instead of extracting it plain.\n\nTests:\n- RaidAdmissionSocketTransportTests (new): every entry of the shared\n  socket-wire-contract fixture through the admission path, legacy\n  stack split, worst-case ticket 13931 of 16384 bytes.\n- PlayerEquipmentPlayModeTests and ExtractionPayloadModifiersTests:\n  admission into all eight slots and the extraction guard.\n- Deliberate changes: the armor level now reaches the Raid\n  (ArmorUpgradeLevelRoundTripTests), prepared pieces are no longer\n  folded, and the interim socket rejections become admissions.\n\nDocs: ItemInstanceArchitecture.md section 6.4 marks admission as built;\ntracker T6a-4 and Log L21.\n\nRefs: TASK-344\n",
+      "date": "2026-12-02T15:16:49-03:00",
+      "files": [
+        "Project Grimhold/Assets/Scripts/Gameplay/LootEntry.cs",
+        "Project Grimhold/Assets/Scripts/Gameplay/PlayerLootReceiver.cs",
+        "Project Grimhold/Assets/Scripts/Networking/AuthoritativeRaidAdmissionTicket.cs",
+        "Project Grimhold/Assets/Scripts/Networking/AuthoritativeRaidAdmissionTicketCodec.cs",
+        "Project Grimhold/Assets/Scripts/Networking/NetworkSpawnManager.cs",
+        "Project Grimhold/Assets/Scripts/Networking/RaidAdmissionData.cs",
+        "Project Grimhold/Assets/Scripts/Networking/RaidAdmissionDataCodec.cs",
+        "Project Grimhold/Assets/Scripts/Networking/RaidAdmissionLoadoutMatcher.cs",
+        "Project Grimhold/Assets/Scripts/Networking/RaidAdmissionSnapshotMapper.cs",
+        "Project Grimhold/Assets/Scripts/Player/Combat/PlayerWeaponEquipmentNetworkController.cs",
+        "Project Grimhold/Assets/Scripts/Player/Equipment/EquipmentInstance.cs",
+        "Project Grimhold/Assets/Scripts/Player/Extraction/PlayerExtractionLootSaver.cs",
+        "Project Grimhold/Assets/Scripts/Stash/ProfileInventoryRules.cs",
+        "Project Grimhold/Assets/Tests/EditMode/Editor/Backend/ArmorUpgradeLevelRoundTripTests.cs",
+        "Project Grimhold/Assets/Tests/EditMode/Editor/Backend/ExtractionPayloadModifiersTests.cs",
+        "Project Grimhold/Assets/Tests/EditMode/Editor/Networking/RaidAdmissionDataCodecTests.cs",
+        "Project Grimhold/Assets/Tests/EditMode/Editor/Networking/RaidAdmissionInstanceTests.cs",
+        "Project Grimhold/Assets/Tests/EditMode/Editor/Networking/RaidAdmissionLoadoutMatcherTests.cs",
+        "Project Grimhold/Assets/Tests/EditMode/Editor/Networking/RaidAdmissionSocketTransportTests.cs",
+        "Project Grimhold/Assets/Tests/EditMode/Editor/Networking/RaidAdmissionSocketTransportTests.cs.meta",
+        "Project Grimhold/Assets/Tests/EditMode/Editor/Stash/SocketSchemaV5PersistenceTests.cs",
+        "Project Grimhold/Assets/Tests/PlayMode/PlayerEquipmentPlayModeTests.cs",
+        "Project Grimhold/Docs/Architecture/HostMigrationRecoveryArchitecture.md",
+        "Project Grimhold/Docs/Architecture/ItemInstanceArchitecture.md",
+        "odd/tasks/task-344-gem-sockets.md"
+      ],
+      "originalType": "feat",
+      "originalScope": "gems",
+      "originalSection": "Features",
+      "breaking": false,
+      "reverts": null,
+      "section": "Features",
+      "confidence": "explicit",
+      "systems": [
+        "Combat",
+        "Extraction",
+        "Inventory & Loot",
+        "Networking & Sessions",
+        "Persistence & Backend",
+        "Build & Tooling",
+        "Documentation",
+        "Tests"
+      ],
+      "evidence": [
+        {
+          "source": "type",
+          "value": "feat",
+          "supports": "Features"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Scripts/Player/Combat/PlayerWeaponEquipmentNetworkController.cs",
+          "supports": "Combat"
+        },
+        {
+          "source": "message-term",
+          "value": "weapon",
+          "supports": "Combat"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Scripts/Player/Extraction/PlayerExtractionLootSaver.cs",
+          "supports": "Extraction"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/Backend/ExtractionPayloadModifiersTests.cs",
+          "supports": "Extraction"
+        },
+        {
+          "source": "message-term",
+          "value": "extraction",
+          "supports": "Extraction"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Scripts/Gameplay/LootEntry.cs",
+          "supports": "Inventory & Loot"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Scripts/Gameplay/PlayerLootReceiver.cs",
+          "supports": "Inventory & Loot"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Scripts/Player/Combat/PlayerWeaponEquipmentNetworkController.cs",
+          "supports": "Inventory & Loot"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Scripts/Player/Equipment/EquipmentInstance.cs",
+          "supports": "Inventory & Loot"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Scripts/Player/Extraction/PlayerExtractionLootSaver.cs",
+          "supports": "Inventory & Loot"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Scripts/Stash/ProfileInventoryRules.cs",
+          "supports": "Inventory & Loot"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/PlayMode/PlayerEquipmentPlayModeTests.cs",
+          "supports": "Inventory & Loot"
+        },
+        {
+          "source": "message-term",
+          "value": "equipment",
+          "supports": "Inventory & Loot"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Scripts/Networking/AuthoritativeRaidAdmissionTicket.cs",
+          "supports": "Networking & Sessions"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Scripts/Networking/AuthoritativeRaidAdmissionTicketCodec.cs",
+          "supports": "Networking & Sessions"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Scripts/Networking/NetworkSpawnManager.cs",
+          "supports": "Networking & Sessions"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Scripts/Networking/RaidAdmissionData.cs",
+          "supports": "Networking & Sessions"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Scripts/Networking/RaidAdmissionDataCodec.cs",
+          "supports": "Networking & Sessions"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Scripts/Networking/RaidAdmissionLoadoutMatcher.cs",
+          "supports": "Networking & Sessions"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Scripts/Networking/RaidAdmissionSnapshotMapper.cs",
+          "supports": "Networking & Sessions"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/Networking/RaidAdmissionDataCodecTests.cs",
+          "supports": "Networking & Sessions"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/Networking/RaidAdmissionInstanceTests.cs",
+          "supports": "Networking & Sessions"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/Networking/RaidAdmissionLoadoutMatcherTests.cs",
+          "supports": "Networking & Sessions"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/Networking/RaidAdmissionSocketTransportTests.cs",
+          "supports": "Networking & Sessions"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/Networking/RaidAdmissionSocketTransportTests.cs.meta",
+          "supports": "Networking & Sessions"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Scripts/Stash/ProfileInventoryRules.cs",
+          "supports": "Persistence & Backend"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/Backend/ArmorUpgradeLevelRoundTripTests.cs",
+          "supports": "Persistence & Backend"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/Backend/ExtractionPayloadModifiersTests.cs",
+          "supports": "Persistence & Backend"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/Stash/SocketSchemaV5PersistenceTests.cs",
+          "supports": "Persistence & Backend"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/Backend/ArmorUpgradeLevelRoundTripTests.cs",
+          "supports": "Build & Tooling"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/Backend/ExtractionPayloadModifiersTests.cs",
+          "supports": "Build & Tooling"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/Networking/RaidAdmissionDataCodecTests.cs",
+          "supports": "Build & Tooling"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/Networking/RaidAdmissionInstanceTests.cs",
+          "supports": "Build & Tooling"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/Networking/RaidAdmissionLoadoutMatcherTests.cs",
+          "supports": "Build & Tooling"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/Networking/RaidAdmissionSocketTransportTests.cs",
+          "supports": "Build & Tooling"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/Networking/RaidAdmissionSocketTransportTests.cs.meta",
+          "supports": "Build & Tooling"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/Stash/SocketSchemaV5PersistenceTests.cs",
+          "supports": "Build & Tooling"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Docs/Architecture/HostMigrationRecoveryArchitecture.md",
+          "supports": "Documentation"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Docs/Architecture/ItemInstanceArchitecture.md",
+          "supports": "Documentation"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/Backend/ArmorUpgradeLevelRoundTripTests.cs",
+          "supports": "Tests"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/Backend/ExtractionPayloadModifiersTests.cs",
+          "supports": "Tests"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/Networking/RaidAdmissionDataCodecTests.cs",
+          "supports": "Tests"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/Networking/RaidAdmissionInstanceTests.cs",
+          "supports": "Tests"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/Networking/RaidAdmissionLoadoutMatcherTests.cs",
+          "supports": "Tests"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/Networking/RaidAdmissionSocketTransportTests.cs",
+          "supports": "Tests"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/Networking/RaidAdmissionSocketTransportTests.cs.meta",
+          "supports": "Tests"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/Stash/SocketSchemaV5PersistenceTests.cs",
+          "supports": "Tests"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/PlayMode/PlayerEquipmentPlayModeTests.cs",
+          "supports": "Tests"
+        },
+        {
+          "source": "message-term",
+          "value": "Tests",
+          "supports": "Tests"
+        }
+      ],
+      "diagnostics": [],
+      "generic": false,
+      "secondary": false
+    },
+    {
+      "sha": "3c1d9203c7e695546a236d5efeed24925f882665",
+      "url": "https://github.com/Astro-Rift-Games/ProjectGrimhold/commit/3c1d9203c7e695546a236d5efeed24925f882665",
+      "subject": "feat(gems): carry equipment unit records through containers, pickups and transfers",
+      "body": "Third unit of TASK-344 T6a: world containers, corpses, ground pickups,\nbreakables and loot transfers now carry the two-word\nEquipmentUnitNetworkData record, so gem sockets and the armor upgrade\nlevel survive every move inside the Raid. No equipment ever stacks.\n\n- NetworkLootContainer holds 38 equipment units (30 backpack + 8\n  slots); every equipment piece of every kind is its own unit and its\n  own entry against the six-entry limit, and an authored amount of N\n  expands into N units. Non-equipment keeps its aggregate; per-template\n  counters stay as derived accounting.\n- NetworkLootPickup stores the record and validates it by kind; an\n  equipment amount other than 1 is rejected. Breakables drop N pieces\n  as N single pickups.\n- Transfers carry the record: LootTransferRequest.SourceUnitRecord, the\n  RPC sends both words, and the guard accepts a unit only while the\n  container still holds the same template and exactly the same record.\n- The corpse loads all 38 units with their records; equipping from a\n  container keeps the exact record (TryReadCarriedUnit). Take All moves\n  one unit per transfer.\n- Host Migration: the container and pickup records are restored by\n  CopyStateFrom. Word counts: container 1482, enemy 1584, pickup 28,\n  player 2085 (it composes its corpse container); Fusion 2.1.1 documents\n  no per-object state limit.\n\nTests:\n- LootContainerSocketedUnitsPlayModeTests (new): every kind round trip,\n  stale-record guard, N plain boots take N entries, entry limit, pickup\n  and corpse (30 + 8) round trips, state copy.\n- Deliberate changes: word-count pins and a stride test; eight tests\n  that pinned the T6a-2 interim rejections now assert the units travel\n  whole; pickup and weapon-variant tests compare records.\n\nDocs: ItemInstanceArchitecture.md section 6.4 and\nHostMigrationRecoveryArchitecture.md mark containers, pickups,\ntransfers and the corpse as built; tracker T6a-3 and Log L20.\n\nRefs: TASK-344\n",
+      "date": "2026-12-02T14:34:03-03:00",
+      "files": [
+        "Project Grimhold/Assets/Scripts/Core/LootTransferRequest.cs",
+        "Project Grimhold/Assets/Scripts/Gameplay/BreakableObject.cs",
+        "Project Grimhold/Assets/Scripts/Gameplay/ContainerWeaponUnit.cs",
+        "Project Grimhold/Assets/Scripts/Gameplay/NetworkLootContainer.cs",
+        "Project Grimhold/Assets/Scripts/Gameplay/NetworkLootPickup.cs",
+        "Project Grimhold/Assets/Scripts/Gameplay/PlayerLootReceiver.cs",
+        "Project Grimhold/Assets/Scripts/Gameplay/RaidLootOriginTransfer.cs",
+        "Project Grimhold/Assets/Scripts/Player/Combat/PlayerWeaponEquipmentNetworkController.cs",
+        "Project Grimhold/Assets/Scripts/Player/CorpseLootProjection.cs",
+        "Project Grimhold/Assets/Scripts/Player/Equipment/WeaponInstanceModifiersNetworkData.cs",
+        "Project Grimhold/Assets/Scripts/Player/Interaction/LootTransferClientRequestState.cs",
+        "Project Grimhold/Assets/Scripts/Player/Interaction/LootTransferRequestIdentity.cs",
+        "Project Grimhold/Assets/Scripts/Player/Interaction/PlayerLootTransferNetworkController.cs",
+        "Project Grimhold/Assets/Scripts/Player/PlayerCorpseGenerationController.cs",
+        "Project Grimhold/Assets/Scripts/Player/PlayerExpeditionLootSnapshot.cs",
+        "Project Grimhold/Assets/Scripts/Player/Presentation/DragPayload.cs",
+        "Project Grimhold/Assets/Scripts/Player/Presentation/RaidInventoryPresenter.cs",
+        "Project Grimhold/Assets/Scripts/Player/Presentation/RaidInventorySlotData.cs",
+        "Project Grimhold/Assets/Scripts/Player/Presentation/RaidLootPanelPresenter.cs",
+        "Project Grimhold/Assets/Scripts/Player/Presentation/RaidLootTakeAllState.cs",
+        "Project Grimhold/Assets/Tests/EditMode/Editor/Loot/RaidLootOriginWordCountTests.cs",
+        "Project Grimhold/Assets/Tests/PlayMode/BreakableObjectPlayModeTests.cs",
+        "Project Grimhold/Assets/Tests/PlayMode/Loot/LootContainerSocketedUnitsPlayModeTests.cs",
+        "Project Grimhold/Assets/Tests/PlayMode/Loot/LootContainerSocketedUnitsPlayModeTests.cs.meta",
+        "Project Grimhold/Assets/Tests/PlayMode/Loot/PlayerLootReceiverWeaponModifiersPlayModeTests.cs",
+        "Project Grimhold/Assets/Tests/PlayMode/LootContainerPreSpawnPlayModeTests.cs",
+        "Project Grimhold/Assets/Tests/PlayMode/PlayerEquipmentPlayModeTests.cs",
+        "Project Grimhold/Assets/Tests/PlayMode/Presentation/RaidInventoryPresenterInteractionTests.cs",
+        "Project Grimhold/Docs/Architecture/HostMigrationRecoveryArchitecture.md",
+        "Project Grimhold/Docs/Architecture/ItemInstanceArchitecture.md",
+        "odd/tasks/task-344-gem-sockets.md"
+      ],
+      "originalType": "feat",
+      "originalScope": "gems",
+      "originalSection": "Features",
+      "breaking": false,
+      "reverts": null,
+      "section": "Features",
+      "confidence": "explicit",
+      "systems": [
+        "Combat",
+        "Inventory & Loot",
+        "Networking & Sessions",
+        "Build & Tooling",
+        "Documentation",
+        "Tests"
+      ],
+      "evidence": [
+        {
+          "source": "type",
+          "value": "feat",
+          "supports": "Features"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Scripts/Gameplay/ContainerWeaponUnit.cs",
+          "supports": "Combat"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Scripts/Player/Combat/PlayerWeaponEquipmentNetworkController.cs",
+          "supports": "Combat"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Scripts/Player/Equipment/WeaponInstanceModifiersNetworkData.cs",
+          "supports": "Combat"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/PlayMode/Loot/PlayerLootReceiverWeaponModifiersPlayModeTests.cs",
+          "supports": "Combat"
+        },
+        {
+          "source": "message-term",
+          "value": "weapon",
+          "supports": "Combat"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Scripts/Core/LootTransferRequest.cs",
+          "supports": "Inventory & Loot"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Scripts/Gameplay/NetworkLootContainer.cs",
+          "supports": "Inventory & Loot"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Scripts/Gameplay/NetworkLootPickup.cs",
+          "supports": "Inventory & Loot"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Scripts/Gameplay/PlayerLootReceiver.cs",
+          "supports": "Inventory & Loot"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Scripts/Gameplay/RaidLootOriginTransfer.cs",
+          "supports": "Inventory & Loot"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Scripts/Player/Combat/PlayerWeaponEquipmentNetworkController.cs",
+          "supports": "Inventory & Loot"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Scripts/Player/CorpseLootProjection.cs",
+          "supports": "Inventory & Loot"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Scripts/Player/Equipment/WeaponInstanceModifiersNetworkData.cs",
+          "supports": "Inventory & Loot"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Scripts/Player/Interaction/LootTransferClientRequestState.cs",
+          "supports": "Inventory & Loot"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Scripts/Player/Interaction/LootTransferRequestIdentity.cs",
+          "supports": "Inventory & Loot"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Scripts/Player/Interaction/PlayerLootTransferNetworkController.cs",
+          "supports": "Inventory & Loot"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Scripts/Player/PlayerExpeditionLootSnapshot.cs",
+          "supports": "Inventory & Loot"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Scripts/Player/Presentation/RaidInventoryPresenter.cs",
+          "supports": "Inventory & Loot"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Scripts/Player/Presentation/RaidInventorySlotData.cs",
+          "supports": "Inventory & Loot"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Scripts/Player/Presentation/RaidLootPanelPresenter.cs",
+          "supports": "Inventory & Loot"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Scripts/Player/Presentation/RaidLootTakeAllState.cs",
+          "supports": "Inventory & Loot"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/Loot/RaidLootOriginWordCountTests.cs",
+          "supports": "Inventory & Loot"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/PlayMode/Loot/LootContainerSocketedUnitsPlayModeTests.cs",
+          "supports": "Inventory & Loot"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/PlayMode/Loot/LootContainerSocketedUnitsPlayModeTests.cs.meta",
+          "supports": "Inventory & Loot"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/PlayMode/Loot/PlayerLootReceiverWeaponModifiersPlayModeTests.cs",
+          "supports": "Inventory & Loot"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/PlayMode/LootContainerPreSpawnPlayModeTests.cs",
+          "supports": "Inventory & Loot"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/PlayMode/PlayerEquipmentPlayModeTests.cs",
+          "supports": "Inventory & Loot"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/PlayMode/Presentation/RaidInventoryPresenterInteractionTests.cs",
+          "supports": "Inventory & Loot"
+        },
+        {
+          "source": "message-term",
+          "value": "equipment",
+          "supports": "Inventory & Loot"
+        },
+        {
+          "source": "message-term",
+          "value": "Host Migration",
+          "supports": "Networking & Sessions"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/Loot/RaidLootOriginWordCountTests.cs",
+          "supports": "Build & Tooling"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Docs/Architecture/HostMigrationRecoveryArchitecture.md",
+          "supports": "Documentation"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Docs/Architecture/ItemInstanceArchitecture.md",
+          "supports": "Documentation"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/Loot/RaidLootOriginWordCountTests.cs",
+          "supports": "Tests"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/PlayMode/BreakableObjectPlayModeTests.cs",
+          "supports": "Tests"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/PlayMode/Loot/LootContainerSocketedUnitsPlayModeTests.cs",
+          "supports": "Tests"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/PlayMode/Loot/LootContainerSocketedUnitsPlayModeTests.cs.meta",
+          "supports": "Tests"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/PlayMode/Loot/PlayerLootReceiverWeaponModifiersPlayModeTests.cs",
+          "supports": "Tests"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/PlayMode/LootContainerPreSpawnPlayModeTests.cs",
+          "supports": "Tests"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/PlayMode/PlayerEquipmentPlayModeTests.cs",
+          "supports": "Tests"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/PlayMode/Presentation/RaidInventoryPresenterInteractionTests.cs",
+          "supports": "Tests"
+        },
+        {
+          "source": "message-term",
+          "value": "Tests",
+          "supports": "Tests"
+        }
+      ],
+      "diagnostics": [],
+      "generic": false,
+      "secondary": false
+    },
+    {
+      "sha": "15925899486e3df87f59a109d9ce58c06b5815bc",
+      "url": "https://github.com/Astro-Rift-Games/ProjectGrimhold/commit/15925899486e3df87f59a109d9ce58c06b5815bc",
+      "subject": "feat(gems): carry equipment unit records in the Raid backpack and slots",
+      "body": "Second unit of TASK-344 T6a: the player's Raid storage now holds the\ntwo-word EquipmentUnitNetworkData record for every equipment piece, so\ngem sockets and the armor upgrade level survive receive, equip,\nunequip, swap, drag and corpse capture. No equipment ever stacks.\n\n- PlayerLootReceiver: the 30 Inventory slots store a record per unit;\n  every equipment category is a unit (amount 1, one slot per piece),\n  records are validated against the template kind on receive, and\n  TryReceiveEquipmentUnit is the State Authority entry for a record.\n- PlayerWeaponEquipmentNetworkController: eight slot records (four\n  hands plus Helmet, Armor, Gloves and Boots); equip, container equip,\n  unequip, swap and prepared-equipment initialization move the exact\n  record.\n- PlayerExpeditionLootSnapshot lists every unit with its record and the\n  corpse fails explicitly, before loading or clearing anything, when a\n  unit does not fit the container's still one-word carrier.\n- The one-word carriers (containers, pickups, transfer RPC, extraction)\n  stay until T6a-3/T6a-5; narrowing goes through TryFromUnit with a\n  kind check and rejects instead of truncating (NotTransferable).\n- Host Migration: the new networked records are restored by\n  CopyStateFrom and never rebuilt in Spawned(). NetworkPlayer grows\n  from 1997 to 2039 words.\n\nTests:\n- LootInventoryRulesTests, PlayerLootReceiverWeaponModifiersPlayModeTests,\n  PlayerEquipmentPlayModeTests, RaidInventoryPresenterInteractionTests:\n  every kind round trips, plain pieces never stack, state copy of the\n  receiver and all eight slots.\n- Deliberate changes: the player word-count pin 1997 -> 2039; weapon\n  rule tests use record spans; two renamed state-copy and rejection\n  tests now cover every equipment kind.\n\nDocs: ItemInstanceArchitecture.md section 6.4 and\nHostMigrationRecoveryArchitecture.md mark the player storage as built;\ntracker T6a-2 and Log L19.\n\nRefs: TASK-344\n",
+      "date": "2026-12-02T13:05:41-03:00",
+      "files": [
+        "Project Grimhold/Assets/Scripts/Gameplay/LootInventoryRules.cs",
+        "Project Grimhold/Assets/Scripts/Gameplay/PlayerLootReceiver.cs",
+        "Project Grimhold/Assets/Scripts/Player/Combat/PlayerWeaponEquipmentNetworkController.cs",
+        "Project Grimhold/Assets/Scripts/Player/Equipment/EquipmentUnitNetworkData.cs",
+        "Project Grimhold/Assets/Scripts/Player/Equipment/WeaponInstanceModifiersNetworkData.cs",
+        "Project Grimhold/Assets/Scripts/Player/ExpeditionEquipmentUnit.cs",
+        "Project Grimhold/Assets/Scripts/Player/ExpeditionEquipmentUnit.cs.meta",
+        "Project Grimhold/Assets/Scripts/Player/PlayerCorpseGenerationController.cs",
+        "Project Grimhold/Assets/Scripts/Player/PlayerExpeditionLootSnapshot.cs",
+        "Project Grimhold/Assets/Scripts/Player/Presentation/RaidInventorySlotData.cs",
+        "Project Grimhold/Assets/Scripts/Player/Presentation/RaidLootPanelPresenter.cs",
+        "Project Grimhold/Assets/Tests/EditMode/Editor/Loot/LootInventoryRulesTests.cs",
+        "Project Grimhold/Assets/Tests/EditMode/Editor/Loot/RaidLootOriginWordCountTests.cs",
+        "Project Grimhold/Assets/Tests/PlayMode/Loot/PlayerLootReceiverWeaponModifiersPlayModeTests.cs",
+        "Project Grimhold/Assets/Tests/PlayMode/PlayerEquipmentPlayModeTests.cs",
+        "Project Grimhold/Assets/Tests/PlayMode/Presentation/RaidInventoryPresenterInteractionTests.cs",
+        "Project Grimhold/Docs/Architecture/HostMigrationRecoveryArchitecture.md",
+        "Project Grimhold/Docs/Architecture/ItemInstanceArchitecture.md",
+        "odd/tasks/task-344-gem-sockets.md"
+      ],
+      "originalType": "feat",
+      "originalScope": "gems",
+      "originalSection": "Features",
+      "breaking": false,
+      "reverts": null,
+      "section": "Features",
+      "confidence": "explicit",
+      "systems": [
+        "Combat",
+        "Extraction",
+        "Inventory & Loot",
+        "Networking & Sessions",
+        "Build & Tooling",
+        "Documentation",
+        "Tests"
+      ],
+      "evidence": [
+        {
+          "source": "type",
+          "value": "feat",
+          "supports": "Features"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Scripts/Player/Combat/PlayerWeaponEquipmentNetworkController.cs",
+          "supports": "Combat"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Scripts/Player/Equipment/WeaponInstanceModifiersNetworkData.cs",
+          "supports": "Combat"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/PlayMode/Loot/PlayerLootReceiverWeaponModifiersPlayModeTests.cs",
+          "supports": "Combat"
+        },
+        {
+          "source": "message-term",
+          "value": "weapon",
+          "supports": "Combat"
+        },
+        {
+          "source": "message-term",
+          "value": "extraction",
+          "supports": "Extraction"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Scripts/Gameplay/LootInventoryRules.cs",
+          "supports": "Inventory & Loot"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Scripts/Gameplay/PlayerLootReceiver.cs",
+          "supports": "Inventory & Loot"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Scripts/Player/Combat/PlayerWeaponEquipmentNetworkController.cs",
+          "supports": "Inventory & Loot"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Scripts/Player/Equipment/EquipmentUnitNetworkData.cs",
+          "supports": "Inventory & Loot"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Scripts/Player/Equipment/WeaponInstanceModifiersNetworkData.cs",
+          "supports": "Inventory & Loot"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Scripts/Player/ExpeditionEquipmentUnit.cs",
+          "supports": "Inventory & Loot"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Scripts/Player/ExpeditionEquipmentUnit.cs.meta",
+          "supports": "Inventory & Loot"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Scripts/Player/PlayerExpeditionLootSnapshot.cs",
+          "supports": "Inventory & Loot"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Scripts/Player/Presentation/RaidInventorySlotData.cs",
+          "supports": "Inventory & Loot"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Scripts/Player/Presentation/RaidLootPanelPresenter.cs",
+          "supports": "Inventory & Loot"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/Loot/LootInventoryRulesTests.cs",
+          "supports": "Inventory & Loot"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/Loot/RaidLootOriginWordCountTests.cs",
+          "supports": "Inventory & Loot"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/PlayMode/Loot/PlayerLootReceiverWeaponModifiersPlayModeTests.cs",
+          "supports": "Inventory & Loot"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/PlayMode/PlayerEquipmentPlayModeTests.cs",
+          "supports": "Inventory & Loot"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/PlayMode/Presentation/RaidInventoryPresenterInteractionTests.cs",
+          "supports": "Inventory & Loot"
+        },
+        {
+          "source": "message-term",
+          "value": "equipment",
+          "supports": "Inventory & Loot"
+        },
+        {
+          "source": "message-term",
+          "value": "Host Migration",
+          "supports": "Networking & Sessions"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/Loot/LootInventoryRulesTests.cs",
+          "supports": "Build & Tooling"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/Loot/RaidLootOriginWordCountTests.cs",
+          "supports": "Build & Tooling"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Docs/Architecture/HostMigrationRecoveryArchitecture.md",
+          "supports": "Documentation"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Docs/Architecture/ItemInstanceArchitecture.md",
+          "supports": "Documentation"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/Loot/LootInventoryRulesTests.cs",
+          "supports": "Tests"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/Loot/RaidLootOriginWordCountTests.cs",
+          "supports": "Tests"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/PlayMode/Loot/PlayerLootReceiverWeaponModifiersPlayModeTests.cs",
+          "supports": "Tests"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/PlayMode/PlayerEquipmentPlayModeTests.cs",
+          "supports": "Tests"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/PlayMode/Presentation/RaidInventoryPresenterInteractionTests.cs",
+          "supports": "Tests"
+        },
+        {
+          "source": "message-term",
+          "value": "Tests",
+          "supports": "Tests"
+        }
+      ],
+      "diagnostics": [],
+      "generic": false,
+      "secondary": false
+    },
+    {
+      "sha": "cb3d950b997d3cbb8b87d4a35ec835feef003713",
+      "url": "https://github.com/Astro-Rift-Games/ProjectGrimhold/commit/cb3d950b997d3cbb8b87d4a35ec835feef003713",
+      "subject": "feat(gems): add the two-word equipment unit record for Raid transport",
+      "body": "First unit of TASK-344 T6a: the Raid representation that will carry\ngem sockets and the armor upgrade level for every equipment piece, plus\nthe rule that equipment never stacks. No networked field, prefab or\nword-count pin changes yet.\n\n- EquipmentUnitNetworkData: two Fusion words per unit. Word 0 holds\n  weapon scaling (bits 0-11), socket count 0..5 (12-14) and gems 1-2;\n  word 1 holds gems 3-5 and the armor upgradeLevel 0..3 (bits 24-25).\n  Gems are catalog index + 1. Encode and decode reject reserved bits,\n  counts above the kind maximum, gems beyond the count, non-socketable\n  gems, indices above 254, scaling on non-weapons and levels on weapons\n  or shields; the all-zero record is the plain unit of every kind.\n- The one-word WeaponInstanceModifiersNetworkData keeps its exact layout\n  and becomes a lossless projection of the record for weapons with at\n  most two sockets (TryWiden / TryFromRecord); anything else is rejected\n  naming the Raid. MaxGemSocketCount (2) stays the generation and\n  Raid-carrier cap until the storage widens in T6a-2/3.\n- LootDefinition validation requires StackMax 1 and\n  DefaultPickupQuantity 1 for the six equipment categories; all 42\n  current equipment assets pass.\n\nTests:\n- EquipmentUnitNetworkDataTests (new): round trips for six kinds and\n  every count, armor levels, the full reject matrix, a golden check of\n  the previous weapon words, hash and equality.\n- LootDefinitionEquipmentStackingTests (new).\n- ChaosCoinRollerTests: deliberate change, the weapon fixture is a\n  single unit and a stackable weapon is now rejected by the catalog.\n\nDocs: T6a design marked Proposed in ItemInstanceArchitecture.md section\n6.4, ExtractionArchitecture.md and HostMigrationRecoveryArchitecture.md\n(user-approved contract change); tracker T6a split and Log L14-L18.\n\nRefs: TASK-344\n",
+      "date": "2026-12-02T11:51:57-03:00",
+      "files": [
+        "Project Grimhold/Assets/Scripts/Loot/LootDefinition.cs",
+        "Project Grimhold/Assets/Scripts/Player/Equipment/EquipmentInstance.cs",
+        "Project Grimhold/Assets/Scripts/Player/Equipment/EquipmentUnitNetworkData.cs",
+        "Project Grimhold/Assets/Scripts/Player/Equipment/EquipmentUnitNetworkData.cs.meta",
+        "Project Grimhold/Assets/Scripts/Player/Equipment/WeaponInstanceModifiers.cs",
+        "Project Grimhold/Assets/Scripts/Player/Equipment/WeaponInstanceModifiersNetworkData.cs",
+        "Project Grimhold/Assets/Tests/EditMode/Editor/Equipment/EquipmentUnitNetworkDataTests.cs",
+        "Project Grimhold/Assets/Tests/EditMode/Editor/Equipment/EquipmentUnitNetworkDataTests.cs.meta",
+        "Project Grimhold/Assets/Tests/EditMode/Editor/Loot/ChaosCoinRollerTests.cs",
+        "Project Grimhold/Assets/Tests/EditMode/Editor/Loot/LootDefinitionEquipmentStackingTests.cs",
+        "Project Grimhold/Assets/Tests/EditMode/Editor/Loot/LootDefinitionEquipmentStackingTests.cs.meta",
+        "Project Grimhold/Docs/Architecture/ExtractionArchitecture.md",
+        "Project Grimhold/Docs/Architecture/HostMigrationRecoveryArchitecture.md",
+        "Project Grimhold/Docs/Architecture/ItemInstanceArchitecture.md",
+        "odd/tasks/task-344-gem-sockets.md"
+      ],
+      "originalType": "feat",
+      "originalScope": "gems",
+      "originalSection": "Features",
+      "breaking": false,
+      "reverts": null,
+      "section": "Features",
+      "confidence": "explicit",
+      "systems": [
+        "Combat",
+        "Extraction",
+        "Inventory & Loot",
+        "Build & Tooling",
+        "Documentation",
+        "Tests"
+      ],
+      "evidence": [
+        {
+          "source": "type",
+          "value": "feat",
+          "supports": "Features"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Scripts/Player/Equipment/WeaponInstanceModifiers.cs",
+          "supports": "Combat"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Scripts/Player/Equipment/WeaponInstanceModifiersNetworkData.cs",
+          "supports": "Combat"
+        },
+        {
+          "source": "message-term",
+          "value": "weapon",
+          "supports": "Combat"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Docs/Architecture/ExtractionArchitecture.md",
+          "supports": "Extraction"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Scripts/Loot/LootDefinition.cs",
+          "supports": "Inventory & Loot"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Scripts/Player/Equipment/EquipmentInstance.cs",
+          "supports": "Inventory & Loot"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Scripts/Player/Equipment/EquipmentUnitNetworkData.cs",
+          "supports": "Inventory & Loot"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Scripts/Player/Equipment/EquipmentUnitNetworkData.cs.meta",
+          "supports": "Inventory & Loot"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Scripts/Player/Equipment/WeaponInstanceModifiers.cs",
+          "supports": "Inventory & Loot"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Scripts/Player/Equipment/WeaponInstanceModifiersNetworkData.cs",
+          "supports": "Inventory & Loot"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/Equipment/EquipmentUnitNetworkDataTests.cs",
+          "supports": "Inventory & Loot"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/Equipment/EquipmentUnitNetworkDataTests.cs.meta",
+          "supports": "Inventory & Loot"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/Loot/ChaosCoinRollerTests.cs",
+          "supports": "Inventory & Loot"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/Loot/LootDefinitionEquipmentStackingTests.cs",
+          "supports": "Inventory & Loot"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/Loot/LootDefinitionEquipmentStackingTests.cs.meta",
+          "supports": "Inventory & Loot"
+        },
+        {
+          "source": "message-term",
+          "value": "equipment",
+          "supports": "Inventory & Loot"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/Equipment/EquipmentUnitNetworkDataTests.cs",
+          "supports": "Build & Tooling"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/Equipment/EquipmentUnitNetworkDataTests.cs.meta",
+          "supports": "Build & Tooling"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/Loot/ChaosCoinRollerTests.cs",
+          "supports": "Build & Tooling"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/Loot/LootDefinitionEquipmentStackingTests.cs",
+          "supports": "Build & Tooling"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/Loot/LootDefinitionEquipmentStackingTests.cs.meta",
+          "supports": "Build & Tooling"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Docs/Architecture/ExtractionArchitecture.md",
+          "supports": "Documentation"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Docs/Architecture/HostMigrationRecoveryArchitecture.md",
+          "supports": "Documentation"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Docs/Architecture/ItemInstanceArchitecture.md",
+          "supports": "Documentation"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/Equipment/EquipmentUnitNetworkDataTests.cs",
+          "supports": "Tests"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/Equipment/EquipmentUnitNetworkDataTests.cs.meta",
+          "supports": "Tests"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/Loot/ChaosCoinRollerTests.cs",
+          "supports": "Tests"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/Loot/LootDefinitionEquipmentStackingTests.cs",
+          "supports": "Tests"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/Loot/LootDefinitionEquipmentStackingTests.cs.meta",
+          "supports": "Tests"
+        },
+        {
+          "source": "message-term",
+          "value": "Tests",
+          "supports": "Tests"
+        }
+      ],
+      "diagnostics": [],
+      "generic": false,
+      "secondary": false
+    },
+    {
+      "sha": "55a03ec8de0d3b7ccc96f118709f80006ee5b15d",
+      "url": "https://github.com/Astro-Rift-Games/ProjectGrimhold/commit/55a03ec8de0d3b7ccc96f118709f80006ee5b15d",
+      "subject": "fix(gems): tolerate only retired placeholder gems in legacy sockets",
+      "body": "4786e798e let pre-v4 caches and v3 backend documents keep any socket id\nthe catalog could not socket, so a weapon holding a known non-gem item\n(e.g. \"bone\") or an unknown id hydrated successfully instead of being\nrejected (EquipmentInstanceBackendTests \"not-a-gem\" failed).\n\n- A legacy socket is now only one of RES_ATTUNEMENT_GEM, RES_RUBY_GEM\n  or RES_SAPPHIRE_GEM (GemCatalogRules.LegacyV3GemIds), the Unity\n  mirror of the backend LEGACY_V3_GEM_IDS.\n- Cache decode and v3 hydration scan every socket first; when any\n  non-legacy socket is invalid the strict catalog validation runs and\n  the whole document is rejected, even beside a legacy gem.\n- Legacy documents with only the placeholder ids still load losslessly\n  and stay gated by RequiresEquipmentHydration; schema 4 / v16 data\n  stays strict. Backend behavior is unchanged.\n- Removed the unused HasLegacyGemSockets helpers.\n\nTests:\n- GemInstancePersistenceTests: non-legacy sockets rejected alone and\n  beside a legacy gem (cache and hydration); legacy beside a valid gem\n  stays lossless; the legacy id set is pinned.\n- EquipmentInstanceBackendTests: v3 hydration with a non-gem socket.\n- backend/tests/gem.legacy.parity.test.js pins the Unity list to the\n  backend one.\n\nDocs: ItemInstanceArchitecture.md section 6.1 describes the narrowed\nlegacy tolerance.\n\nRefs: TASK-343\n",
+      "date": "2026-12-01T21:32:07-03:00",
+      "files": [
+        "Project Grimhold/Assets/Scripts/Backend/EquipmentInstanceData.cs",
+        "Project Grimhold/Assets/Scripts/Backend/InventoryDataTransferObjects.cs",
+        "Project Grimhold/Assets/Scripts/Backend/WeaponGemData.cs",
+        "Project Grimhold/Assets/Scripts/Player/Equipment/GemCatalogRules.cs",
+        "Project Grimhold/Assets/Scripts/Stash/ApplicationStashServiceBootstrapper.cs",
+        "Project Grimhold/Assets/Scripts/Stash/LocalProfileSaveCodec.cs",
+        "Project Grimhold/Assets/Tests/EditMode/Editor/Backend/EquipmentInstanceBackendTests.cs",
+        "Project Grimhold/Assets/Tests/EditMode/Editor/Stash/GemInstancePersistenceTests.cs",
+        "Project Grimhold/Docs/Architecture/ItemInstanceArchitecture.md",
+        "backend/tests/gem.legacy.parity.test.js"
+      ],
+      "originalType": "fix",
+      "originalScope": "gems",
+      "originalSection": "Bug Fixes",
+      "breaking": false,
+      "reverts": null,
+      "section": "Bug Fixes",
+      "confidence": "explicit",
+      "systems": [
+        "Combat",
+        "Inventory & Loot",
+        "Persistence & Backend",
+        "Build & Tooling",
+        "Documentation",
+        "Tests"
+      ],
+      "evidence": [
+        {
+          "source": "type",
+          "value": "fix",
+          "supports": "Bug Fixes"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Scripts/Backend/WeaponGemData.cs",
+          "supports": "Combat"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Scripts/Backend/EquipmentInstanceData.cs",
+          "supports": "Inventory & Loot"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Scripts/Backend/InventoryDataTransferObjects.cs",
+          "supports": "Inventory & Loot"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Scripts/Player/Equipment/GemCatalogRules.cs",
+          "supports": "Inventory & Loot"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/Backend/EquipmentInstanceBackendTests.cs",
+          "supports": "Inventory & Loot"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Scripts/Backend/EquipmentInstanceData.cs",
+          "supports": "Persistence & Backend"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Scripts/Backend/InventoryDataTransferObjects.cs",
+          "supports": "Persistence & Backend"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Scripts/Backend/WeaponGemData.cs",
+          "supports": "Persistence & Backend"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Scripts/Stash/LocalProfileSaveCodec.cs",
+          "supports": "Persistence & Backend"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/Backend/EquipmentInstanceBackendTests.cs",
+          "supports": "Persistence & Backend"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/Stash/GemInstancePersistenceTests.cs",
+          "supports": "Persistence & Backend"
+        },
+        {
+          "source": "path",
+          "value": "backend/tests/gem.legacy.parity.test.js",
+          "supports": "Persistence & Backend"
+        },
+        {
+          "source": "message-term",
+          "value": "backend",
+          "supports": "Persistence & Backend"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/Backend/EquipmentInstanceBackendTests.cs",
+          "supports": "Build & Tooling"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/Stash/GemInstancePersistenceTests.cs",
+          "supports": "Build & Tooling"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Docs/Architecture/ItemInstanceArchitecture.md",
+          "supports": "Documentation"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/Backend/EquipmentInstanceBackendTests.cs",
+          "supports": "Tests"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/Stash/GemInstancePersistenceTests.cs",
+          "supports": "Tests"
+        },
+        {
+          "source": "path",
+          "value": "backend/tests/gem.legacy.parity.test.js",
+          "supports": "Tests"
+        },
+        {
+          "source": "message-term",
+          "value": "Tests",
+          "supports": "Tests"
+        }
+      ],
+      "diagnostics": [],
+      "generic": false,
+      "secondary": false
+    },
+    {
+      "sha": "0db94dac3fe9104fbc3e8c3b081087df1ab3306b",
+      "url": "https://github.com/Astro-Rift-Games/ProjectGrimhold/commit/0db94dac3fe9104fbc3e8c3b081087df1ab3306b",
+      "subject": "fix(animation): keep authored clip events when regenerating weapons",
+      "body": "Running the EditMode suite rewrote committed directional weapon clips\nand wiped the audio animation events (Audio_SwingMain, Audio_SwingOff)\nauthored on them, because the generator copied the source clip's\nevents over every regenerated clip and several tests regenerated the\ncommitted assets in place.\n\n- DirectionalAnimationGenerator.WriteGenerated keeps the events of a\n  clip that already exists and only rebuilds its curves; a clip created\n  for the first time still takes the source's events. Applies to main-\n  and off-hand clips, including the menu generators.\n- GenerateAssets takes an optional output root (default unchanged) and\n  the canonical slash configures the definition passed by the caller.\n- Generator tests run on sandbox copies and no longer write committed\n  assets; their GUID-stability and idempotence assertions are kept.\n\nTests:\n- DirectionalAnimationEventPreservationTests (new): events survive\n  regeneration on main- and off-hand clips; a first bake takes the\n  source's events.\n- CanonicalSlashGeneratorTests, DirectionalAnimationGeneratorTests:\n  moved to GeneratedAnimationTestSandbox.\n",
+      "date": "2026-12-01T21:01:50-03:00",
+      "files": [
+        "Project Grimhold/Assets/Editor/Animation/DirectionalAnimationGenerator.cs",
+        "Project Grimhold/Assets/Tests/EditMode/Editor/AttackAnimationValidator/CanonicalSlashGeneratorTests.cs",
+        "Project Grimhold/Assets/Tests/EditMode/Editor/Player/Presentation/DirectionalAnimationEventPreservationTests.cs",
+        "Project Grimhold/Assets/Tests/EditMode/Editor/Player/Presentation/DirectionalAnimationEventPreservationTests.cs.meta",
+        "Project Grimhold/Assets/Tests/EditMode/Editor/Player/Presentation/DirectionalAnimationGeneratorTests.cs",
+        "Project Grimhold/Assets/Tests/EditMode/Editor/Player/Presentation/GeneratedAnimationTestSandbox.cs",
+        "Project Grimhold/Assets/Tests/EditMode/Editor/Player/Presentation/GeneratedAnimationTestSandbox.cs.meta"
+      ],
+      "originalType": "fix",
+      "originalScope": "animation",
+      "originalSection": "Bug Fixes",
+      "breaking": false,
+      "reverts": null,
+      "section": "Bug Fixes",
+      "confidence": "explicit",
+      "systems": [
+        "Combat",
+        "UI",
+        "Audio",
+        "Art & Animation",
+        "Build & Tooling",
+        "Tests"
+      ],
+      "evidence": [
+        {
+          "source": "type",
+          "value": "fix",
+          "supports": "Bug Fixes"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/AttackAnimationValidator/CanonicalSlashGeneratorTests.cs",
+          "supports": "Combat"
+        },
+        {
+          "source": "message-term",
+          "value": "weapons",
+          "supports": "Combat"
+        },
+        {
+          "source": "message-term",
+          "value": "menu",
+          "supports": "UI"
+        },
+        {
+          "source": "message-term",
+          "value": "audio",
+          "supports": "Audio"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Editor/Animation/DirectionalAnimationGenerator.cs",
+          "supports": "Art & Animation"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/AttackAnimationValidator/CanonicalSlashGeneratorTests.cs",
+          "supports": "Art & Animation"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/Player/Presentation/DirectionalAnimationEventPreservationTests.cs",
+          "supports": "Art & Animation"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/Player/Presentation/DirectionalAnimationEventPreservationTests.cs.meta",
+          "supports": "Art & Animation"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/Player/Presentation/DirectionalAnimationGeneratorTests.cs",
+          "supports": "Art & Animation"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/Player/Presentation/GeneratedAnimationTestSandbox.cs",
+          "supports": "Art & Animation"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/Player/Presentation/GeneratedAnimationTestSandbox.cs.meta",
+          "supports": "Art & Animation"
+        },
+        {
+          "source": "scope",
+          "value": "animation",
+          "supports": "Art & Animation"
+        },
+        {
+          "source": "message-term",
+          "value": "animation",
+          "supports": "Art & Animation"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Editor/Animation/DirectionalAnimationGenerator.cs",
+          "supports": "Build & Tooling"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/AttackAnimationValidator/CanonicalSlashGeneratorTests.cs",
+          "supports": "Build & Tooling"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/Player/Presentation/DirectionalAnimationEventPreservationTests.cs",
+          "supports": "Build & Tooling"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/Player/Presentation/DirectionalAnimationEventPreservationTests.cs.meta",
+          "supports": "Build & Tooling"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/Player/Presentation/DirectionalAnimationGeneratorTests.cs",
+          "supports": "Build & Tooling"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/Player/Presentation/GeneratedAnimationTestSandbox.cs",
+          "supports": "Build & Tooling"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/Player/Presentation/GeneratedAnimationTestSandbox.cs.meta",
+          "supports": "Build & Tooling"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/AttackAnimationValidator/CanonicalSlashGeneratorTests.cs",
+          "supports": "Tests"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/Player/Presentation/DirectionalAnimationEventPreservationTests.cs",
+          "supports": "Tests"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/Player/Presentation/DirectionalAnimationEventPreservationTests.cs.meta",
+          "supports": "Tests"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/Player/Presentation/DirectionalAnimationGeneratorTests.cs",
+          "supports": "Tests"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/Player/Presentation/GeneratedAnimationTestSandbox.cs",
+          "supports": "Tests"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/Player/Presentation/GeneratedAnimationTestSandbox.cs.meta",
+          "supports": "Tests"
+        },
+        {
+          "source": "message-term",
+          "value": "tests",
+          "supports": "Tests"
+        }
+      ],
+      "diagnostics": [],
+      "generic": false,
+      "secondary": false
+    },
+    {
+      "sha": "aba5bdf045d0c939368fc757886947632e39cfa2",
+      "url": "https://github.com/Astro-Rift-Games/ProjectGrimhold/commit/aba5bdf045d0c939368fc757886947632e39cfa2",
+      "subject": "feat(gems): socket gems into any equipment piece in Town",
+      "body": "Town gem socketing now targets any equipment piece with a free socket,\nnot only weapons, and rejects a gem whose effect category does not fit\nthe piece (Doc 25 sections 6, 8 and 9) without changing anything.\n\n- installGem addresses weapons, shields, chest, gloves, helmets and\n  boots in stash or loadout; the request fields keep their names and\n  now mean the target. Non-weapon targets need inventory schema 5.\n- New GEM_INCOMPATIBLE (409) runs after the socketable-gem check and\n  before the socket checks, with no write, revision or receipt.\n- Unity TownGemInstallSession lists and accepts any socketable piece\n  with the same rules and order (schema, compatibility, free socket),\n  rejects incompatible pairs before any request (\"Esta gema no es\n  compatible con esta pieza\") and keeps the preview, confirm and cancel\n  flow. EquipmentInstance.TryInstallGem covers every piece and the\n  tooltip lists the sockets of shields and armor pieces.\n- Weapon socketing is unchanged for compatible gems; a defensive gem\n  no longer fits a weapon, so a migrated legacy Ruby (Fortitude) cannot\n  be newly installed into one. Already installed gems are untouched.\n- Equipped (prepared) pieces remain out of scope: follow-up.\n\nTests:\n- backend inventory.gems.pieces (new): every piece, compatibility\n  matrix, schema gate, replay, no mutation on rejection.\n- Unity TownGemInstallPiecesTests (new), tooltip socket lines.\n- Deliberate changes: weapon install fixtures use Swiftness instead of\n  Fortitude (inventory.gems, shop.receipt-retention, concurrency and\n  integration item.instances, migrate.socket.instances,\n  TownGemInstallInstanceTests); migrate.gem.instances now asserts the\n  Ruby is GEM_INCOMPATIBLE and a migrated Sapphire installs.\n\nDocs: ItemInstanceArchitecture.md section 5, backend README. Tracker:\nT5a, T5b, L12, L13.\n\nRefs: TASK-344\n",
+      "date": "2026-12-02T00:25:35-03:00",
+      "files": [
+        "Project Grimhold/Assets/Scripts/Player/Equipment/EquipmentInstance.cs",
+        "Project Grimhold/Assets/Scripts/Player/Presentation/EquipmentTooltipPresentationBuilder.cs",
+        "Project Grimhold/Assets/Scripts/Player/Presentation/TownGemInstallSession.cs",
+        "Project Grimhold/Assets/Tests/EditMode/Editor/Presentation/EquipmentTooltipPresentationBuilderTests.cs",
+        "Project Grimhold/Assets/Tests/EditMode/Editor/Presentation/TownGemInstallInstanceTests.cs",
+        "Project Grimhold/Assets/Tests/EditMode/Editor/Presentation/TownGemInstallPiecesTests.cs",
+        "Project Grimhold/Assets/Tests/EditMode/Editor/Presentation/TownGemInstallPiecesTests.cs.meta",
+        "Project Grimhold/Docs/Architecture/ItemInstanceArchitecture.md",
+        "backend/README.md",
+        "backend/src/routes/inventory.routes.js",
+        "backend/src/services/InventoryService.js",
+        "backend/tests/concurrency/item.instances.real.test.js",
+        "backend/tests/integration/item.instances.test.js",
+        "backend/tests/integration/migrate.gem.instances.test.js",
+        "backend/tests/integration/migrate.socket.instances.test.js",
+        "backend/tests/inventory.gems.pieces.test.js",
+        "backend/tests/inventory.gems.test.js",
+        "backend/tests/shop.receipt-retention.test.js",
+        "odd/tasks/task-344-gem-sockets.md"
+      ],
+      "originalType": "feat",
+      "originalScope": "gems",
+      "originalSection": "Features",
+      "breaking": false,
+      "reverts": null,
+      "section": "Features",
+      "confidence": "explicit",
+      "systems": [
+        "Combat",
+        "Inventory & Loot",
+        "Networking & Sessions",
+        "UI",
+        "Persistence & Backend",
+        "Build & Tooling",
+        "Documentation",
+        "Tests"
+      ],
+      "evidence": [
+        {
+          "source": "type",
+          "value": "feat",
+          "supports": "Features"
+        },
+        {
+          "source": "message-term",
+          "value": "weapons",
+          "supports": "Combat"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Scripts/Player/Equipment/EquipmentInstance.cs",
+          "supports": "Inventory & Loot"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Scripts/Player/Presentation/EquipmentTooltipPresentationBuilder.cs",
+          "supports": "Inventory & Loot"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/Presentation/EquipmentTooltipPresentationBuilderTests.cs",
+          "supports": "Inventory & Loot"
+        },
+        {
+          "source": "path",
+          "value": "backend/src/routes/inventory.routes.js",
+          "supports": "Inventory & Loot"
+        },
+        {
+          "source": "path",
+          "value": "backend/src/services/InventoryService.js",
+          "supports": "Inventory & Loot"
+        },
+        {
+          "source": "path",
+          "value": "backend/tests/inventory.gems.pieces.test.js",
+          "supports": "Inventory & Loot"
+        },
+        {
+          "source": "path",
+          "value": "backend/tests/inventory.gems.test.js",
+          "supports": "Inventory & Loot"
+        },
+        {
+          "source": "message-term",
+          "value": "equipment",
+          "supports": "Inventory & Loot"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Scripts/Player/Presentation/TownGemInstallSession.cs",
+          "supports": "Networking & Sessions"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Scripts/Player/Presentation/EquipmentTooltipPresentationBuilder.cs",
+          "supports": "UI"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/Presentation/EquipmentTooltipPresentationBuilderTests.cs",
+          "supports": "UI"
+        },
+        {
+          "source": "message-term",
+          "value": "tooltip",
+          "supports": "UI"
+        },
+        {
+          "source": "path",
+          "value": "backend/README.md",
+          "supports": "Persistence & Backend"
+        },
+        {
+          "source": "path",
+          "value": "backend/src/routes/inventory.routes.js",
+          "supports": "Persistence & Backend"
+        },
+        {
+          "source": "path",
+          "value": "backend/src/services/InventoryService.js",
+          "supports": "Persistence & Backend"
+        },
+        {
+          "source": "path",
+          "value": "backend/tests/concurrency/item.instances.real.test.js",
+          "supports": "Persistence & Backend"
+        },
+        {
+          "source": "path",
+          "value": "backend/tests/integration/item.instances.test.js",
+          "supports": "Persistence & Backend"
+        },
+        {
+          "source": "path",
+          "value": "backend/tests/integration/migrate.gem.instances.test.js",
+          "supports": "Persistence & Backend"
+        },
+        {
+          "source": "path",
+          "value": "backend/tests/integration/migrate.socket.instances.test.js",
+          "supports": "Persistence & Backend"
+        },
+        {
+          "source": "path",
+          "value": "backend/tests/inventory.gems.pieces.test.js",
+          "supports": "Persistence & Backend"
+        },
+        {
+          "source": "path",
+          "value": "backend/tests/inventory.gems.test.js",
+          "supports": "Persistence & Backend"
+        },
+        {
+          "source": "path",
+          "value": "backend/tests/shop.receipt-retention.test.js",
+          "supports": "Persistence & Backend"
+        },
+        {
+          "source": "message-term",
+          "value": "backend",
+          "supports": "Persistence & Backend"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/Presentation/EquipmentTooltipPresentationBuilderTests.cs",
+          "supports": "Build & Tooling"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/Presentation/TownGemInstallInstanceTests.cs",
+          "supports": "Build & Tooling"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/Presentation/TownGemInstallPiecesTests.cs",
+          "supports": "Build & Tooling"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/Presentation/TownGemInstallPiecesTests.cs.meta",
+          "supports": "Build & Tooling"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Docs/Architecture/ItemInstanceArchitecture.md",
+          "supports": "Documentation"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/Presentation/EquipmentTooltipPresentationBuilderTests.cs",
+          "supports": "Tests"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/Presentation/TownGemInstallInstanceTests.cs",
+          "supports": "Tests"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/Presentation/TownGemInstallPiecesTests.cs",
+          "supports": "Tests"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/Presentation/TownGemInstallPiecesTests.cs.meta",
+          "supports": "Tests"
+        },
+        {
+          "source": "path",
+          "value": "backend/tests/concurrency/item.instances.real.test.js",
+          "supports": "Tests"
+        },
+        {
+          "source": "path",
+          "value": "backend/tests/integration/item.instances.test.js",
+          "supports": "Tests"
+        },
+        {
+          "source": "path",
+          "value": "backend/tests/integration/migrate.gem.instances.test.js",
+          "supports": "Tests"
+        },
+        {
+          "source": "path",
+          "value": "backend/tests/integration/migrate.socket.instances.test.js",
+          "supports": "Tests"
+        },
+        {
+          "source": "path",
+          "value": "backend/tests/inventory.gems.pieces.test.js",
+          "supports": "Tests"
+        },
+        {
+          "source": "path",
+          "value": "backend/tests/inventory.gems.test.js",
+          "supports": "Tests"
+        },
+        {
+          "source": "path",
+          "value": "backend/tests/shop.receipt-retention.test.js",
+          "supports": "Tests"
+        },
+        {
+          "source": "message-term",
+          "value": "Tests",
+          "supports": "Tests"
+        }
+      ],
+      "diagnostics": [],
+      "generic": false,
+      "secondary": false
+    },
+    {
+      "sha": "e789c99a1861cedb45dbd73b45cb2d3d0d373f86",
+      "url": "https://github.com/Astro-Rift-Games/ProjectGrimhold/commit/e789c99a1861cedb45dbd73b45cb2d3d0d373f86",
+      "subject": "feat(gems): unlock gem sockets at the Blacksmith and Arcanist",
+      "body": "NPC socket unlock now follows Doc 25 section 6 and Doc 23 section 9.1:\nthe 1st socket costs 100 Gold and the 2nd 250 Gold, with no materials,\non every piece the table allows. The remaining sockets are left to the\nDungeon Altar.\n\n- New upgrade operation unlock_socket unlocks the next NPC socket:\n  Weapon, Shield and Chest 2; Gloves and Boots 1; Helmet none. The\n  Arcanist serves magic weapons and the Blacksmith every other piece,\n  shields included. Non-weapon pieces need inventory schema 5.\n- first_socket stays a weapon-only alias for older clients; the old\n  180 Gold + Attunement Gem + Rune Fragment cost is removed.\n- New sockets are appended empty; existing gems and the armor upgrade\n  level are kept. ObjectValue keeps its flat socket rule (Doc 25\n  section 14 leaves socket value weights open).\n- Telemetry books weapon_upgrade for weapons and armor_upgrade for the\n  other pieces. An idempotent replay of a material-free upgrade now\n  returns the same response as the first call.\n- Unity previews the unlock with the same rules and check order as the\n  backend (helmet limit, merchant, schema, NPC limit, gold), lists\n  shields and armor pieces at the Blacksmith, sends unlock_socket and\n  keeps the preview, confirm and cancel flow.\n- Gem effect categories follow the official Doc 25 sections 8 and 9:\n  Concentracion (Focus) is Utility, so it fits every piece.\n\nTests:\n- backend item.upgrades.sockets (new), item.upgrades, integration and\n  concurrency upgrade suites, economy telemetry, inventory.gems,\n  gem.sockets and its parity test (now requires the Doc 25 source\n  reference on both sides).\n- Unity NpcSocketUnlockTests (new), NpcUpgradePreviewTests,\n  TownUpgradeViewModelTests, TownUpgradeSessionTests,\n  GemSocketCompatibilityRulesTests.\n- Deliberate pins: socket cost 180 -> 100 with no materials,\n  FirstSocket -> UnlockSocket, armor operation lists.\n\nDocs: ItemInstanceArchitecture.md section 5.1/5.2,\nEconomyTelemetryArchitecture.md, backend README. Tracker: T4a, T4b,\nL10, L11.\n\nRefs: TASK-344\n",
+      "date": "2026-12-01T23:55:50-03:00",
+      "files": [
+        "Project Grimhold/Assets/Scripts/Commerce/Upgrades/NpcUpgradeBlockReason.cs",
+        "Project Grimhold/Assets/Scripts/Commerce/Upgrades/NpcUpgradeMessages.cs",
+        "Project Grimhold/Assets/Scripts/Commerce/Upgrades/NpcUpgradeOperation.cs",
+        "Project Grimhold/Assets/Scripts/Commerce/Upgrades/NpcUpgradeRules.cs",
+        "Project Grimhold/Assets/Scripts/Commerce/Upgrades/NpcUpgradeSubject.cs",
+        "Project Grimhold/Assets/Scripts/Commerce/Upgrades/TownUpgradeViewModel.cs",
+        "Project Grimhold/Assets/Scripts/Player/Equipment/GemSocketCompatibilityRules.cs",
+        "Project Grimhold/Assets/Scripts/Player/Presentation/TownUpgradeSession.cs",
+        "Project Grimhold/Assets/Tests/EditMode/Editor/Commerce/NpcSocketUnlockTests.cs",
+        "Project Grimhold/Assets/Tests/EditMode/Editor/Commerce/NpcSocketUnlockTests.cs.meta",
+        "Project Grimhold/Assets/Tests/EditMode/Editor/Commerce/NpcUpgradePreviewTests.cs",
+        "Project Grimhold/Assets/Tests/EditMode/Editor/Commerce/TownUpgradeViewModelTests.cs",
+        "Project Grimhold/Assets/Tests/EditMode/Editor/Equipment/GemSocketCompatibilityRulesTests.cs",
+        "Project Grimhold/Assets/Tests/EditMode/Editor/Presentation/TownUpgradeSessionTests.cs",
+        "Project Grimhold/Docs/Architecture/EconomyTelemetryArchitecture.md",
+        "Project Grimhold/Docs/Architecture/ItemInstanceArchitecture.md",
+        "backend/README.md",
+        "backend/src/config/gemSockets.js",
+        "backend/src/routes/inventory.routes.js",
+        "backend/src/services/EconomyTelemetry.js",
+        "backend/src/services/InventoryService.js",
+        "backend/src/services/ItemUpgrades.js",
+        "backend/tests/concurrency/item.upgrades.real.test.js",
+        "backend/tests/economy.telemetry.services.test.js",
+        "backend/tests/gem.sockets.parity.test.js",
+        "backend/tests/gem.sockets.test.js",
+        "backend/tests/integration/item.upgrades.economy.test.js",
+        "backend/tests/integration/item.upgrades.test.js",
+        "backend/tests/inventory.gems.test.js",
+        "backend/tests/item.upgrades.parity.test.js",
+        "backend/tests/item.upgrades.sockets.test.js",
+        "backend/tests/item.upgrades.test.js",
+        "odd/tasks/task-344-gem-sockets.md"
+      ],
+      "originalType": "feat",
+      "originalScope": "gems",
+      "originalSection": "Features",
+      "breaking": false,
+      "reverts": null,
+      "section": "Features",
+      "confidence": "explicit",
+      "systems": [
+        "Combat",
+        "Inventory & Loot",
+        "Networking & Sessions",
+        "World & Visibility",
+        "Persistence & Backend",
+        "Build & Tooling",
+        "Documentation",
+        "Tests"
+      ],
+      "evidence": [
+        {
+          "source": "type",
+          "value": "feat",
+          "supports": "Features"
+        },
+        {
+          "source": "message-term",
+          "value": "Weapon",
+          "supports": "Combat"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Scripts/Player/Equipment/GemSocketCompatibilityRules.cs",
+          "supports": "Inventory & Loot"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/Equipment/GemSocketCompatibilityRulesTests.cs",
+          "supports": "Inventory & Loot"
+        },
+        {
+          "source": "path",
+          "value": "backend/src/routes/inventory.routes.js",
+          "supports": "Inventory & Loot"
+        },
+        {
+          "source": "path",
+          "value": "backend/src/services/InventoryService.js",
+          "supports": "Inventory & Loot"
+        },
+        {
+          "source": "path",
+          "value": "backend/tests/inventory.gems.test.js",
+          "supports": "Inventory & Loot"
+        },
+        {
+          "source": "message-term",
+          "value": "inventory",
+          "supports": "Inventory & Loot"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Scripts/Player/Presentation/TownUpgradeSession.cs",
+          "supports": "Networking & Sessions"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/Presentation/TownUpgradeSessionTests.cs",
+          "supports": "Networking & Sessions"
+        },
+        {
+          "source": "message-term",
+          "value": "Dungeon",
+          "supports": "World & Visibility"
+        },
+        {
+          "source": "path",
+          "value": "backend/README.md",
+          "supports": "Persistence & Backend"
+        },
+        {
+          "source": "path",
+          "value": "backend/src/config/gemSockets.js",
+          "supports": "Persistence & Backend"
+        },
+        {
+          "source": "path",
+          "value": "backend/src/routes/inventory.routes.js",
+          "supports": "Persistence & Backend"
+        },
+        {
+          "source": "path",
+          "value": "backend/src/services/EconomyTelemetry.js",
+          "supports": "Persistence & Backend"
+        },
+        {
+          "source": "path",
+          "value": "backend/src/services/InventoryService.js",
+          "supports": "Persistence & Backend"
+        },
+        {
+          "source": "path",
+          "value": "backend/src/services/ItemUpgrades.js",
+          "supports": "Persistence & Backend"
+        },
+        {
+          "source": "path",
+          "value": "backend/tests/concurrency/item.upgrades.real.test.js",
+          "supports": "Persistence & Backend"
+        },
+        {
+          "source": "path",
+          "value": "backend/tests/economy.telemetry.services.test.js",
+          "supports": "Persistence & Backend"
+        },
+        {
+          "source": "path",
+          "value": "backend/tests/gem.sockets.parity.test.js",
+          "supports": "Persistence & Backend"
+        },
+        {
+          "source": "path",
+          "value": "backend/tests/gem.sockets.test.js",
+          "supports": "Persistence & Backend"
+        },
+        {
+          "source": "path",
+          "value": "backend/tests/integration/item.upgrades.economy.test.js",
+          "supports": "Persistence & Backend"
+        },
+        {
+          "source": "path",
+          "value": "backend/tests/integration/item.upgrades.test.js",
+          "supports": "Persistence & Backend"
+        },
+        {
+          "source": "path",
+          "value": "backend/tests/inventory.gems.test.js",
+          "supports": "Persistence & Backend"
+        },
+        {
+          "source": "path",
+          "value": "backend/tests/item.upgrades.parity.test.js",
+          "supports": "Persistence & Backend"
+        },
+        {
+          "source": "path",
+          "value": "backend/tests/item.upgrades.sockets.test.js",
+          "supports": "Persistence & Backend"
+        },
+        {
+          "source": "path",
+          "value": "backend/tests/item.upgrades.test.js",
+          "supports": "Persistence & Backend"
+        },
+        {
+          "source": "message-term",
+          "value": "backend",
+          "supports": "Persistence & Backend"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/Commerce/NpcSocketUnlockTests.cs",
+          "supports": "Build & Tooling"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/Commerce/NpcSocketUnlockTests.cs.meta",
+          "supports": "Build & Tooling"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/Commerce/NpcUpgradePreviewTests.cs",
+          "supports": "Build & Tooling"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/Commerce/TownUpgradeViewModelTests.cs",
+          "supports": "Build & Tooling"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/Equipment/GemSocketCompatibilityRulesTests.cs",
+          "supports": "Build & Tooling"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/Presentation/TownUpgradeSessionTests.cs",
+          "supports": "Build & Tooling"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Docs/Architecture/EconomyTelemetryArchitecture.md",
+          "supports": "Documentation"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Docs/Architecture/ItemInstanceArchitecture.md",
+          "supports": "Documentation"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/Commerce/NpcSocketUnlockTests.cs",
+          "supports": "Tests"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/Commerce/NpcSocketUnlockTests.cs.meta",
+          "supports": "Tests"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/Commerce/NpcUpgradePreviewTests.cs",
+          "supports": "Tests"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/Commerce/TownUpgradeViewModelTests.cs",
+          "supports": "Tests"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/Equipment/GemSocketCompatibilityRulesTests.cs",
+          "supports": "Tests"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/Presentation/TownUpgradeSessionTests.cs",
+          "supports": "Tests"
+        },
+        {
+          "source": "path",
+          "value": "backend/tests/concurrency/item.upgrades.real.test.js",
+          "supports": "Tests"
+        },
+        {
+          "source": "path",
+          "value": "backend/tests/economy.telemetry.services.test.js",
+          "supports": "Tests"
+        },
+        {
+          "source": "path",
+          "value": "backend/tests/gem.sockets.parity.test.js",
+          "supports": "Tests"
+        },
+        {
+          "source": "path",
+          "value": "backend/tests/gem.sockets.test.js",
+          "supports": "Tests"
+        },
+        {
+          "source": "path",
+          "value": "backend/tests/integration/item.upgrades.economy.test.js",
+          "supports": "Tests"
+        },
+        {
+          "source": "path",
+          "value": "backend/tests/integration/item.upgrades.test.js",
+          "supports": "Tests"
+        },
+        {
+          "source": "path",
+          "value": "backend/tests/inventory.gems.test.js",
+          "supports": "Tests"
+        },
+        {
+          "source": "path",
+          "value": "backend/tests/item.upgrades.parity.test.js",
+          "supports": "Tests"
+        },
+        {
+          "source": "path",
+          "value": "backend/tests/item.upgrades.sockets.test.js",
+          "supports": "Tests"
+        },
+        {
+          "source": "path",
+          "value": "backend/tests/item.upgrades.test.js",
+          "supports": "Tests"
+        },
+        {
+          "source": "message-term",
+          "value": "Tests",
+          "supports": "Tests"
+        }
+      ],
+      "diagnostics": [],
+      "generic": false,
+      "secondary": false
+    },
+    {
+      "sha": "6a452bfc8f2944be2c5c1a62a21b7879eac4d275",
+      "url": "https://github.com/Astro-Rift-Games/ProjectGrimhold/commit/6a452bfc8f2944be2c5c1a62a21b7879eac4d275",
+      "subject": "feat(gems): read and write inventory schema 5 sockets in Unity",
+      "body": "The Unity client stores gem sockets on every equipment piece using the\nschema 5 contract shared with the backend, sends inventory protocol\nheader 5 and keeps schema 4 data strict and unchanged.\n\n- GemSocketSet is the single socket collection, capped by\n  GemSocketRules.MaxSockets; GemSocketRules.TryGetPieceKind maps loot\n  categories (Armor -> Chest). Weapons persist up to 4 sockets and\n  shields, helmets, armor, gloves and boots their own maximum.\n- EquipmentInstanceData reads and writes the v5 shapes with presence\n  tracking: a non-weapon piece with 0 sockets omits both fields, and an\n  explicit 0 or a lone field is rejected instead of silently corrected.\n- Local save schema 17 may hold inventory schema 5; hydration claims\n  gem ids in every piece socket.\n- Raid transport stays at 2 weapon sockets until T6: admission rejects\n  weapons with more and any non-weapon sockets explicitly, never\n  truncating them.\n\nTests:\n- GemSocketSetTests, SocketSchemaV5PersistenceTests,\n  SocketWireContractTests (reads backend/tests/fixtures/\n  socket-wire-contract.json), RaidAdmissionInstanceTests, plus\n  extended GemSocketRules and WeaponInstanceModifiers tests.\n- Deliberate pins: local schema 16 -> 17, protocol header 4 -> 5,\n  unsupported backend schema 5 -> 6.\n\nTracker: odd/tasks/task-344-gem-sockets.md (T3a, T3b, L6-L9).\n\nRefs: TASK-344\n",
+      "date": "2026-12-01T23:15:34-03:00",
+      "files": [
+        "Project Grimhold/Assets/Scripts/Backend/EquipmentInstanceData.cs",
+        "Project Grimhold/Assets/Scripts/Backend/InventoryDataTransferObjects.cs",
+        "Project Grimhold/Assets/Scripts/Backend/InventoryProtocol.cs",
+        "Project Grimhold/Assets/Scripts/Backend/InventoryRequestJson.cs",
+        "Project Grimhold/Assets/Scripts/Networking/AuthoritativeRaidAdmissionTicketCodec.cs",
+        "Project Grimhold/Assets/Scripts/Networking/RaidAdmissionSnapshotMapper.cs",
+        "Project Grimhold/Assets/Scripts/Player/Equipment/EquipmentInstance.cs",
+        "Project Grimhold/Assets/Scripts/Player/Equipment/GemSocketRules.cs",
+        "Project Grimhold/Assets/Scripts/Player/Equipment/GemSocketSet.cs",
+        "Project Grimhold/Assets/Scripts/Player/Equipment/GemSocketSet.cs.meta",
+        "Project Grimhold/Assets/Scripts/Player/Equipment/WeaponInstanceModifiers.cs",
+        "Project Grimhold/Assets/Scripts/Player/Equipment/WeaponInstanceModifiersNetworkData.cs",
+        "Project Grimhold/Assets/Scripts/Stash/ApplicationStashServiceBootstrapper.cs",
+        "Project Grimhold/Assets/Scripts/Stash/LocalProfileSaveCodec.cs",
+        "Project Grimhold/Assets/Scripts/Stash/LocalProfileSnapshot.cs",
+        "Project Grimhold/Assets/Tests/EditMode/Editor/Backend/EquipmentInstanceBackendTests.cs",
+        "Project Grimhold/Assets/Tests/EditMode/Editor/Backend/GemInstanceBackendTests.cs",
+        "Project Grimhold/Assets/Tests/EditMode/Editor/Backend/InventoryProtocolSlotTests.cs",
+        "Project Grimhold/Assets/Tests/EditMode/Editor/Equipment/GemSocketRulesTests.cs",
+        "Project Grimhold/Assets/Tests/EditMode/Editor/Equipment/GemSocketSetTests.cs",
+        "Project Grimhold/Assets/Tests/EditMode/Editor/Equipment/GemSocketSetTests.cs.meta",
+        "Project Grimhold/Assets/Tests/EditMode/Editor/Equipment/WeaponInstanceModifiersTests.cs",
+        "Project Grimhold/Assets/Tests/EditMode/Editor/LocalProfilePersistenceEditModeTests.cs",
+        "Project Grimhold/Assets/Tests/EditMode/Editor/Networking/RaidAdmissionInstanceTests.cs",
+        "Project Grimhold/Assets/Tests/EditMode/Editor/Stash/GemInstancePersistenceTests.cs",
+        "Project Grimhold/Assets/Tests/EditMode/Editor/Stash/GemInstanceTownProtocolTests.cs",
+        "Project Grimhold/Assets/Tests/EditMode/Editor/Stash/SocketSchemaV5PersistenceTests.cs",
+        "Project Grimhold/Assets/Tests/EditMode/Editor/Stash/SocketSchemaV5PersistenceTests.cs.meta",
+        "Project Grimhold/Assets/Tests/EditMode/Editor/Stash/SocketWireContractTests.cs",
+        "Project Grimhold/Assets/Tests/EditMode/Editor/Stash/SocketWireContractTests.cs.meta",
+        "Project Grimhold/Assets/Tests/EditMode/Editor/Stash/StashSplitTests.cs",
+        "odd/tasks/task-344-gem-sockets.md"
+      ],
+      "originalType": "feat",
+      "originalScope": "gems",
+      "originalSection": "Features",
+      "breaking": false,
+      "reverts": null,
+      "section": "Features",
+      "confidence": "explicit",
+      "systems": [
+        "Combat",
+        "Inventory & Loot",
+        "Networking & Sessions",
+        "Persistence & Backend",
+        "Build & Tooling",
+        "Tests"
+      ],
+      "evidence": [
+        {
+          "source": "type",
+          "value": "feat",
+          "supports": "Features"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Scripts/Player/Equipment/WeaponInstanceModifiers.cs",
+          "supports": "Combat"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Scripts/Player/Equipment/WeaponInstanceModifiersNetworkData.cs",
+          "supports": "Combat"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/Equipment/WeaponInstanceModifiersTests.cs",
+          "supports": "Combat"
+        },
+        {
+          "source": "message-term",
+          "value": "Weapons",
+          "supports": "Combat"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Scripts/Backend/EquipmentInstanceData.cs",
+          "supports": "Inventory & Loot"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Scripts/Backend/InventoryDataTransferObjects.cs",
+          "supports": "Inventory & Loot"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Scripts/Backend/InventoryProtocol.cs",
+          "supports": "Inventory & Loot"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Scripts/Backend/InventoryRequestJson.cs",
+          "supports": "Inventory & Loot"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Scripts/Player/Equipment/EquipmentInstance.cs",
+          "supports": "Inventory & Loot"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Scripts/Player/Equipment/GemSocketRules.cs",
+          "supports": "Inventory & Loot"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Scripts/Player/Equipment/GemSocketSet.cs",
+          "supports": "Inventory & Loot"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Scripts/Player/Equipment/GemSocketSet.cs.meta",
+          "supports": "Inventory & Loot"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Scripts/Player/Equipment/WeaponInstanceModifiers.cs",
+          "supports": "Inventory & Loot"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Scripts/Player/Equipment/WeaponInstanceModifiersNetworkData.cs",
+          "supports": "Inventory & Loot"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/Backend/EquipmentInstanceBackendTests.cs",
+          "supports": "Inventory & Loot"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/Backend/InventoryProtocolSlotTests.cs",
+          "supports": "Inventory & Loot"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/Equipment/GemSocketRulesTests.cs",
+          "supports": "Inventory & Loot"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/Equipment/GemSocketSetTests.cs",
+          "supports": "Inventory & Loot"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/Equipment/GemSocketSetTests.cs.meta",
+          "supports": "Inventory & Loot"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/Equipment/WeaponInstanceModifiersTests.cs",
+          "supports": "Inventory & Loot"
+        },
+        {
+          "source": "message-term",
+          "value": "inventory",
+          "supports": "Inventory & Loot"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Scripts/Networking/AuthoritativeRaidAdmissionTicketCodec.cs",
+          "supports": "Networking & Sessions"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Scripts/Networking/RaidAdmissionSnapshotMapper.cs",
+          "supports": "Networking & Sessions"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/Networking/RaidAdmissionInstanceTests.cs",
+          "supports": "Networking & Sessions"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Scripts/Backend/EquipmentInstanceData.cs",
+          "supports": "Persistence & Backend"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Scripts/Backend/InventoryDataTransferObjects.cs",
+          "supports": "Persistence & Backend"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Scripts/Backend/InventoryProtocol.cs",
+          "supports": "Persistence & Backend"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Scripts/Backend/InventoryRequestJson.cs",
+          "supports": "Persistence & Backend"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Scripts/Stash/LocalProfileSaveCodec.cs",
+          "supports": "Persistence & Backend"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Scripts/Stash/LocalProfileSnapshot.cs",
+          "supports": "Persistence & Backend"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/Backend/EquipmentInstanceBackendTests.cs",
+          "supports": "Persistence & Backend"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/Backend/GemInstanceBackendTests.cs",
+          "supports": "Persistence & Backend"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/Backend/InventoryProtocolSlotTests.cs",
+          "supports": "Persistence & Backend"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/LocalProfilePersistenceEditModeTests.cs",
+          "supports": "Persistence & Backend"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/Stash/GemInstancePersistenceTests.cs",
+          "supports": "Persistence & Backend"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/Stash/SocketSchemaV5PersistenceTests.cs",
+          "supports": "Persistence & Backend"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/Stash/SocketSchemaV5PersistenceTests.cs.meta",
+          "supports": "Persistence & Backend"
+        },
+        {
+          "source": "message-term",
+          "value": "backend",
+          "supports": "Persistence & Backend"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/Backend/EquipmentInstanceBackendTests.cs",
+          "supports": "Build & Tooling"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/Backend/GemInstanceBackendTests.cs",
+          "supports": "Build & Tooling"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/Backend/InventoryProtocolSlotTests.cs",
+          "supports": "Build & Tooling"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/Equipment/GemSocketRulesTests.cs",
+          "supports": "Build & Tooling"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/Equipment/GemSocketSetTests.cs",
+          "supports": "Build & Tooling"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/Equipment/GemSocketSetTests.cs.meta",
+          "supports": "Build & Tooling"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/Equipment/WeaponInstanceModifiersTests.cs",
+          "supports": "Build & Tooling"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/LocalProfilePersistenceEditModeTests.cs",
+          "supports": "Build & Tooling"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/Networking/RaidAdmissionInstanceTests.cs",
+          "supports": "Build & Tooling"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/Stash/GemInstancePersistenceTests.cs",
+          "supports": "Build & Tooling"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/Stash/GemInstanceTownProtocolTests.cs",
+          "supports": "Build & Tooling"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/Stash/SocketSchemaV5PersistenceTests.cs",
+          "supports": "Build & Tooling"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/Stash/SocketSchemaV5PersistenceTests.cs.meta",
+          "supports": "Build & Tooling"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/Stash/SocketWireContractTests.cs",
+          "supports": "Build & Tooling"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/Stash/SocketWireContractTests.cs.meta",
+          "supports": "Build & Tooling"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/Stash/StashSplitTests.cs",
+          "supports": "Build & Tooling"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/Backend/EquipmentInstanceBackendTests.cs",
+          "supports": "Tests"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/Backend/GemInstanceBackendTests.cs",
+          "supports": "Tests"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/Backend/InventoryProtocolSlotTests.cs",
+          "supports": "Tests"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/Equipment/GemSocketRulesTests.cs",
+          "supports": "Tests"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/Equipment/GemSocketSetTests.cs",
+          "supports": "Tests"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/Equipment/GemSocketSetTests.cs.meta",
+          "supports": "Tests"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/Equipment/WeaponInstanceModifiersTests.cs",
+          "supports": "Tests"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/LocalProfilePersistenceEditModeTests.cs",
+          "supports": "Tests"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/Networking/RaidAdmissionInstanceTests.cs",
+          "supports": "Tests"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/Stash/GemInstancePersistenceTests.cs",
+          "supports": "Tests"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/Stash/GemInstanceTownProtocolTests.cs",
+          "supports": "Tests"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/Stash/SocketSchemaV5PersistenceTests.cs",
+          "supports": "Tests"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/Stash/SocketSchemaV5PersistenceTests.cs.meta",
+          "supports": "Tests"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/Stash/SocketWireContractTests.cs",
+          "supports": "Tests"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/Stash/SocketWireContractTests.cs.meta",
+          "supports": "Tests"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/Stash/StashSplitTests.cs",
+          "supports": "Tests"
+        },
+        {
+          "source": "message-term",
+          "value": "Tests",
+          "supports": "Tests"
+        }
+      ],
+      "diagnostics": [],
+      "generic": false,
+      "secondary": false
+    },
+    {
+      "sha": "d567d4464b2e1bcade66eb41f45e1052884a0721",
+      "url": "https://github.com/Astro-Rift-Games/ProjectGrimhold/commit/d567d4464b2e1bcade66eb41f45e1052884a0721",
+      "subject": "feat(backend): add inventory schema 5 with gem sockets on all equipment",
+      "body": "Inventory schema 5 lets every equipment piece hold gem sockets up to\nits Doc 25 maximum (Weapon 4, Shield 4, Chest 5, Gloves 2, Helmet 1,\nBoots 2). Schema 4 and older keep their strict contract unchanged.\n\n- ItemInstances validates schema 5 per piece kind (category Armor maps\n  to the chest). Non-weapon pieces with 0 sockets omit gemSocketCount\n  and gems; an explicit 0 or a lone field is invalid. Shields carry\n  modifiers only when socketed.\n- New INVENTORY_SOCKETS_PROTOCOL_GATE (requires the gem gate) makes new\n  characters schema 5 and requires inventory protocol header 5; the gem\n  gate also admits header 5.\n- Weapon gem install accepts schema 4 and 5; armor upgrades keep their\n  sockets; Raid result and extraction validation use the owner's schema.\n- scripts/migrate_socket_instances.js migrates v4 to v5 by bumping the\n  version only (dry-run, idempotent, aborts invalid v4).\n\nRollout: deploy this backend BEFORE any client or host that sends\ninventory protocol header 5 (an older backend answers 426), then\nmigrate, then enable the gate.\n\nTests:\n- item.instances.sockets, item.instances.wire.contract (shared\n  fixture tests/fixtures/socket-wire-contract.json, also read by the\n  Unity SocketWireContractTests), migrate.socket.instances (unit and\n  integration), inventory.gems, item.upgrades, inventory.protocol.\n\nDocs: ItemInstanceArchitecture.md section 4.8 and section 5, backend\nREADME.\n\nRefs: TASK-344\n",
+      "date": "2026-12-01T23:15:26-03:00",
+      "files": [
+        "Project Grimhold/Docs/Architecture/ItemInstanceArchitecture.md",
+        "backend/README.md",
+        "backend/scripts/migrate_socket_instances.js",
+        "backend/src/config/env.js",
+        "backend/src/config/gemSockets.js",
+        "backend/src/middleware/inventoryProtocol.js",
+        "backend/src/services/ExtractionCommitService.js",
+        "backend/src/services/InventoryEntries.js",
+        "backend/src/services/InventoryService.js",
+        "backend/src/services/ItemInstances.js",
+        "backend/src/services/ItemUpgrades.js",
+        "backend/src/services/RaidResultService.js",
+        "backend/tests/fixtures/socket-wire-contract.json",
+        "backend/tests/integration/inventory.split.test.js",
+        "backend/tests/integration/migrate.socket.instances.test.js",
+        "backend/tests/inventory.gems.test.js",
+        "backend/tests/inventory.protocol.test.js",
+        "backend/tests/item.instances.sockets.test.js",
+        "backend/tests/item.instances.wire.contract.test.js",
+        "backend/tests/item.upgrades.test.js",
+        "backend/tests/migrate.socket.instances.test.js"
+      ],
+      "originalType": "feat",
+      "originalScope": "backend",
+      "originalSection": "Features",
+      "breaking": false,
+      "reverts": null,
+      "section": "Features",
+      "confidence": "explicit",
+      "systems": [
+        "Combat",
+        "Extraction",
+        "Inventory & Loot",
+        "Persistence & Backend",
+        "Documentation",
+        "Tests"
+      ],
+      "evidence": [
+        {
+          "source": "type",
+          "value": "feat",
+          "supports": "Features"
+        },
+        {
+          "source": "message-term",
+          "value": "Weapon",
+          "supports": "Combat"
+        },
+        {
+          "source": "path",
+          "value": "backend/src/services/ExtractionCommitService.js",
+          "supports": "Extraction"
+        },
+        {
+          "source": "message-term",
+          "value": "extraction",
+          "supports": "Extraction"
+        },
+        {
+          "source": "path",
+          "value": "backend/src/middleware/inventoryProtocol.js",
+          "supports": "Inventory & Loot"
+        },
+        {
+          "source": "path",
+          "value": "backend/src/services/InventoryEntries.js",
+          "supports": "Inventory & Loot"
+        },
+        {
+          "source": "path",
+          "value": "backend/src/services/InventoryService.js",
+          "supports": "Inventory & Loot"
+        },
+        {
+          "source": "path",
+          "value": "backend/tests/integration/inventory.split.test.js",
+          "supports": "Inventory & Loot"
+        },
+        {
+          "source": "path",
+          "value": "backend/tests/inventory.gems.test.js",
+          "supports": "Inventory & Loot"
+        },
+        {
+          "source": "path",
+          "value": "backend/tests/inventory.protocol.test.js",
+          "supports": "Inventory & Loot"
+        },
+        {
+          "source": "message-term",
+          "value": "inventory",
+          "supports": "Inventory & Loot"
+        },
+        {
+          "source": "path",
+          "value": "backend/README.md",
+          "supports": "Persistence & Backend"
+        },
+        {
+          "source": "path",
+          "value": "backend/scripts/migrate_socket_instances.js",
+          "supports": "Persistence & Backend"
+        },
+        {
+          "source": "path",
+          "value": "backend/src/config/env.js",
+          "supports": "Persistence & Backend"
+        },
+        {
+          "source": "path",
+          "value": "backend/src/config/gemSockets.js",
+          "supports": "Persistence & Backend"
+        },
+        {
+          "source": "path",
+          "value": "backend/src/middleware/inventoryProtocol.js",
+          "supports": "Persistence & Backend"
+        },
+        {
+          "source": "path",
+          "value": "backend/src/services/ExtractionCommitService.js",
+          "supports": "Persistence & Backend"
+        },
+        {
+          "source": "path",
+          "value": "backend/src/services/InventoryEntries.js",
+          "supports": "Persistence & Backend"
+        },
+        {
+          "source": "path",
+          "value": "backend/src/services/InventoryService.js",
+          "supports": "Persistence & Backend"
+        },
+        {
+          "source": "path",
+          "value": "backend/src/services/ItemInstances.js",
+          "supports": "Persistence & Backend"
+        },
+        {
+          "source": "path",
+          "value": "backend/src/services/ItemUpgrades.js",
+          "supports": "Persistence & Backend"
+        },
+        {
+          "source": "path",
+          "value": "backend/src/services/RaidResultService.js",
+          "supports": "Persistence & Backend"
+        },
+        {
+          "source": "path",
+          "value": "backend/tests/fixtures/socket-wire-contract.json",
+          "supports": "Persistence & Backend"
+        },
+        {
+          "source": "path",
+          "value": "backend/tests/integration/inventory.split.test.js",
+          "supports": "Persistence & Backend"
+        },
+        {
+          "source": "path",
+          "value": "backend/tests/integration/migrate.socket.instances.test.js",
+          "supports": "Persistence & Backend"
+        },
+        {
+          "source": "path",
+          "value": "backend/tests/inventory.gems.test.js",
+          "supports": "Persistence & Backend"
+        },
+        {
+          "source": "path",
+          "value": "backend/tests/inventory.protocol.test.js",
+          "supports": "Persistence & Backend"
+        },
+        {
+          "source": "path",
+          "value": "backend/tests/item.instances.sockets.test.js",
+          "supports": "Persistence & Backend"
+        },
+        {
+          "source": "path",
+          "value": "backend/tests/item.instances.wire.contract.test.js",
+          "supports": "Persistence & Backend"
+        },
+        {
+          "source": "path",
+          "value": "backend/tests/item.upgrades.test.js",
+          "supports": "Persistence & Backend"
+        },
+        {
+          "source": "path",
+          "value": "backend/tests/migrate.socket.instances.test.js",
+          "supports": "Persistence & Backend"
+        },
+        {
+          "source": "scope",
+          "value": "backend",
+          "supports": "Persistence & Backend"
+        },
+        {
+          "source": "message-term",
+          "value": "backend",
+          "supports": "Persistence & Backend"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Docs/Architecture/ItemInstanceArchitecture.md",
+          "supports": "Documentation"
+        },
+        {
+          "source": "path",
+          "value": "backend/tests/fixtures/socket-wire-contract.json",
+          "supports": "Tests"
+        },
+        {
+          "source": "path",
+          "value": "backend/tests/integration/inventory.split.test.js",
+          "supports": "Tests"
+        },
+        {
+          "source": "path",
+          "value": "backend/tests/integration/migrate.socket.instances.test.js",
+          "supports": "Tests"
+        },
+        {
+          "source": "path",
+          "value": "backend/tests/inventory.gems.test.js",
+          "supports": "Tests"
+        },
+        {
+          "source": "path",
+          "value": "backend/tests/inventory.protocol.test.js",
+          "supports": "Tests"
+        },
+        {
+          "source": "path",
+          "value": "backend/tests/item.instances.sockets.test.js",
+          "supports": "Tests"
+        },
+        {
+          "source": "path",
+          "value": "backend/tests/item.instances.wire.contract.test.js",
+          "supports": "Tests"
+        },
+        {
+          "source": "path",
+          "value": "backend/tests/item.upgrades.test.js",
+          "supports": "Tests"
+        },
+        {
+          "source": "path",
+          "value": "backend/tests/migrate.socket.instances.test.js",
+          "supports": "Tests"
+        },
+        {
+          "source": "message-term",
+          "value": "Tests",
+          "supports": "Tests"
+        }
+      ],
+      "diagnostics": [],
+      "generic": false,
+      "secondary": false
+    },
+    {
+      "sha": "1eaac336e72fbd87f9938ad08134cc4f28efb7b7",
+      "url": "https://github.com/Astro-Rift-Games/ProjectGrimhold/commit/1eaac336e72fbd87f9938ad08134cc4f28efb7b7",
+      "subject": "feat(gems): add gem socket capacity, unlock and compatibility rules",
+      "body": "Pure rules for TASK-344 from Doc 25 section 6, mirrored in Unity and\nthe backend and not wired into any flow yet.\n\n- GemSocketRules: max sockets per piece (Weapon 4, Shield 4, Chest 5,\n  Gloves 2, Helmet 1, Boots 2), sockets an NPC can unlock (2/2/2/1/0/1),\n  NPC unlock cost (100 and 250 Gold, no materials) and the unlocking\n  merchant (Arcanist for magic weapons, Blacksmith otherwise).\n- GemSocketCompatibilityRules: gem type -> effect category and\n  category -> compatible pieces, as two editable tables. The\n  conventional-gem classification is provisional (approved 2026-12-01,\n  pending Doc 25): Offensive Swiftness/Focus; Defensive Fortitude,\n  Physical/Magic Protection, Guardian; Utility Energy/Mana/Agility.\n  Specials follow Doc 25 section 9; elemental gems never socket.\n- Collar has no equipment in code yet and is left out.\n\nTests:\n- GemSocketRulesTests, GemSocketCompatibilityRulesTests (EditMode).\n- backend gem.sockets.test.js and gem.sockets.parity.test.js, which\n  fail when the Unity and backend tables drift.\n\nTracker: odd/tasks/task-344-gem-sockets.md.\n\nRefs: TASK-344\n",
+      "date": "2026-12-01T21:35:22-03:00",
+      "files": [
+        "Project Grimhold/Assets/Scripts/Player/Equipment/GemEffectCategory.cs",
+        "Project Grimhold/Assets/Scripts/Player/Equipment/GemEffectCategory.cs.meta",
+        "Project Grimhold/Assets/Scripts/Player/Equipment/GemSocketCompatibilityRules.cs",
+        "Project Grimhold/Assets/Scripts/Player/Equipment/GemSocketCompatibilityRules.cs.meta",
+        "Project Grimhold/Assets/Scripts/Player/Equipment/GemSocketPieceKind.cs",
+        "Project Grimhold/Assets/Scripts/Player/Equipment/GemSocketPieceKind.cs.meta",
+        "Project Grimhold/Assets/Scripts/Player/Equipment/GemSocketRules.cs",
+        "Project Grimhold/Assets/Scripts/Player/Equipment/GemSocketRules.cs.meta",
+        "Project Grimhold/Assets/Tests/EditMode/Editor/Equipment/GemSocketCompatibilityRulesTests.cs",
+        "Project Grimhold/Assets/Tests/EditMode/Editor/Equipment/GemSocketCompatibilityRulesTests.cs.meta",
+        "Project Grimhold/Assets/Tests/EditMode/Editor/Equipment/GemSocketRulesTests.cs",
+        "Project Grimhold/Assets/Tests/EditMode/Editor/Equipment/GemSocketRulesTests.cs.meta",
+        "backend/src/config/gemSockets.js",
+        "backend/tests/gem.sockets.parity.test.js",
+        "backend/tests/gem.sockets.test.js",
+        "odd/tasks/task-344-gem-sockets.md"
+      ],
+      "originalType": "feat",
+      "originalScope": "gems",
+      "originalSection": "Features",
+      "breaking": false,
+      "reverts": null,
+      "section": "Features",
+      "confidence": "explicit",
+      "systems": [
+        "Combat",
+        "Inventory & Loot",
+        "Persistence & Backend",
+        "Build & Tooling",
+        "Tests"
+      ],
+      "evidence": [
+        {
+          "source": "type",
+          "value": "feat",
+          "supports": "Features"
+        },
+        {
+          "source": "message-term",
+          "value": "Weapon",
+          "supports": "Combat"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Scripts/Player/Equipment/GemEffectCategory.cs",
+          "supports": "Inventory & Loot"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Scripts/Player/Equipment/GemEffectCategory.cs.meta",
+          "supports": "Inventory & Loot"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Scripts/Player/Equipment/GemSocketCompatibilityRules.cs",
+          "supports": "Inventory & Loot"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Scripts/Player/Equipment/GemSocketCompatibilityRules.cs.meta",
+          "supports": "Inventory & Loot"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Scripts/Player/Equipment/GemSocketPieceKind.cs",
+          "supports": "Inventory & Loot"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Scripts/Player/Equipment/GemSocketPieceKind.cs.meta",
+          "supports": "Inventory & Loot"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Scripts/Player/Equipment/GemSocketRules.cs",
+          "supports": "Inventory & Loot"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Scripts/Player/Equipment/GemSocketRules.cs.meta",
+          "supports": "Inventory & Loot"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/Equipment/GemSocketCompatibilityRulesTests.cs",
+          "supports": "Inventory & Loot"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/Equipment/GemSocketCompatibilityRulesTests.cs.meta",
+          "supports": "Inventory & Loot"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/Equipment/GemSocketRulesTests.cs",
+          "supports": "Inventory & Loot"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/Equipment/GemSocketRulesTests.cs.meta",
+          "supports": "Inventory & Loot"
+        },
+        {
+          "source": "path",
+          "value": "backend/src/config/gemSockets.js",
+          "supports": "Persistence & Backend"
+        },
+        {
+          "source": "path",
+          "value": "backend/tests/gem.sockets.parity.test.js",
+          "supports": "Persistence & Backend"
+        },
+        {
+          "source": "path",
+          "value": "backend/tests/gem.sockets.test.js",
+          "supports": "Persistence & Backend"
+        },
+        {
+          "source": "message-term",
+          "value": "backend",
+          "supports": "Persistence & Backend"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/Equipment/GemSocketCompatibilityRulesTests.cs",
+          "supports": "Build & Tooling"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/Equipment/GemSocketCompatibilityRulesTests.cs.meta",
+          "supports": "Build & Tooling"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/Equipment/GemSocketRulesTests.cs",
+          "supports": "Build & Tooling"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/Equipment/GemSocketRulesTests.cs.meta",
+          "supports": "Build & Tooling"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/Equipment/GemSocketCompatibilityRulesTests.cs",
+          "supports": "Tests"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/Equipment/GemSocketCompatibilityRulesTests.cs.meta",
+          "supports": "Tests"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/Equipment/GemSocketRulesTests.cs",
+          "supports": "Tests"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/Equipment/GemSocketRulesTests.cs.meta",
+          "supports": "Tests"
+        },
+        {
+          "source": "path",
+          "value": "backend/tests/gem.sockets.parity.test.js",
+          "supports": "Tests"
+        },
+        {
+          "source": "path",
+          "value": "backend/tests/gem.sockets.test.js",
+          "supports": "Tests"
+        },
+        {
+          "source": "message-term",
+          "value": "Tests",
+          "supports": "Tests"
+        }
+      ],
+      "diagnostics": [],
+      "generic": false,
+      "secondary": false
+    },
     {
       "sha": "e4097824b0872e1ed9e7da0bb41d2fe58d6b3668",
       "url": "https://github.com/Astro-Rift-Games/ProjectGrimhold/commit/e4097824b0872e1ed9e7da0bb41d2fe58d6b3668",
