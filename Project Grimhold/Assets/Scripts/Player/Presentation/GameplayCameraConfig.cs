@@ -40,6 +40,15 @@ public sealed class GameplayCameraConfig : ScriptableObject
     [SerializeField]
     private bool _snapOnTargetAssigned = true;
 
+    [Header("Sprint Look-Ahead")]
+    [Tooltip("Distance in world units the camera leads the local player in the movement direction while sprinting. Zero disables the look-ahead. Designer-only; it is not a player setting. The combined cursor and look-ahead offset still never exceeds the maximum offset distance.")]
+    [SerializeField, Min(0f)]
+    private float _sprintLookAheadDistance = 1f;
+
+    [Tooltip("Approximate time in seconds for the look-ahead to ease in when sprinting starts and out when it ends. Zero applies it instantly.")]
+    [SerializeField, Min(0f)]
+    private float _sprintLookAheadSmoothTime = 0.25f;
+
     [Header("View")]
     [Tooltip("Orthographic size (half the visible height in world units).")]
     [SerializeField, Min(0.01f)]
@@ -65,6 +74,8 @@ public sealed class GameplayCameraConfig : ScriptableObject
     public float FollowSpeed => _followSpeed;
     public float SmoothTime => _smoothTime;
     public bool SnapOnTargetAssigned => _snapOnTargetAssigned;
+    public float SprintLookAheadDistance => _sprintLookAheadDistance;
+    public float SprintLookAheadSmoothTime => _sprintLookAheadSmoothTime;
     public float OrthographicSize => _orthographicSize;
     public Vector2 MaxOffsetDistanceRange => _maxOffsetDistanceRange;
     public Vector2 SmoothTimeRange => _smoothTimeRange;
@@ -78,6 +89,8 @@ public sealed class GameplayCameraConfig : ScriptableObject
         _safeMargin = Mathf.Clamp01(_safeMargin);
         _followSpeed = Mathf.Max(0.01f, _followSpeed);
         _smoothTime = Mathf.Max(0f, _smoothTime);
+        _sprintLookAheadDistance = Mathf.Max(0f, _sprintLookAheadDistance);
+        _sprintLookAheadSmoothTime = Mathf.Max(0f, _sprintLookAheadSmoothTime);
         _orthographicSize = Mathf.Max(0.01f, _orthographicSize);
         _maxOffsetDistanceRange = SanitizeRange(_maxOffsetDistanceRange, 0f);
         _smoothTimeRange = SanitizeRange(_smoothTimeRange, 0f);

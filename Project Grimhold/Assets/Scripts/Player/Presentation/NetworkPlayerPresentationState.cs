@@ -12,6 +12,7 @@ public sealed class NetworkPlayerPresentationState : IPlayerPresentationState, I
     private readonly bool _useCharacterDownedGate;
     private readonly CharacterBase _character;
     private readonly PlayerConsumableNetworkController _consumables;
+    private readonly PlayerStaminaNetworkController _stamina;
     private bool _disposed;
 
     public event Action<AttackPerformedEvent> AttackPerformed;
@@ -25,7 +26,8 @@ public sealed class NetworkPlayerPresentationState : IPlayerPresentationState, I
         PlayerDownedStateNetworkController downed,
         CharacterBase character,
         PlayerConsumableNetworkController consumables,
-        bool useCharacterDownedGate = false)
+        bool useCharacterDownedGate = false,
+        PlayerStaminaNetworkController stamina = null)
     {
         _combat = combat;
         _equipment = equipment;
@@ -35,11 +37,26 @@ public sealed class NetworkPlayerPresentationState : IPlayerPresentationState, I
         _useCharacterDownedGate = useCharacterDownedGate;
         _character = character;
         _consumables = consumables;
+        _stamina = stamina;
         if (_combat != null)
         {
             _combat.AttackPerformed += OnAttackPerformed;
             _combat.AttackPresentationResumed += OnAttackPresentationResumed;
         }
+    }
+
+    /// <summary>
+    /// Presentation adapter for the exhaustion feedback and its audio: movement (readability), downed controller,
+    /// character and stamina resolved from the network root above <paramref name="owner"/>.
+    /// </summary>
+    public static NetworkPlayerPresentationState ForExhaustionFeedback(Component owner)
+    {
+        if (owner == null) throw new ArgumentNullException(nameof(owner));
+        return new NetworkPlayerPresentationState(
+            null, null, owner.GetComponentInParent<PlayerMovementNetworkController>(), null,
+            owner.GetComponentInParent<PlayerDownedStateNetworkController>(),
+            owner.GetComponentInParent<CharacterBase>(), null,
+            stamina: owner.GetComponentInParent<PlayerStaminaNetworkController>());
     }
 
     public bool IsAlive => _character != null && _character.IsAlive;
@@ -56,6 +73,8 @@ public sealed class NetworkPlayerPresentationState : IPlayerPresentationState, I
     public bool HasInputAuthority => IsAimReadable && _movement.Object.HasInputAuthority;
     public bool IsDefending => _shield != null && _shield.Object != null && _shield.Object.IsValid && _shield.IsDefending;
     public bool IsSprinting => IsAimReadable && _movement.IsSprinting;
+    // The stamina controller is its own NetworkBehaviour: guard its own Object, a [Networked] read before Spawned() throws.
+    public bool IsExhausted => _stamina != null && _stamina.Object != null && _stamina.Object.IsValid && _stamina.IsExhausted;
     public WeaponSetSlot ActiveWeaponSetSlot => _equipment != null ? _equipment.ActiveWeaponSetSlot : WeaponSetSlot.None;
 
     public bool TryGetAttackPresentationSeconds(in AttackPerformedEvent attack, out float seconds)

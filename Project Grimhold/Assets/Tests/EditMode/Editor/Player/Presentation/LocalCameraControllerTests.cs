@@ -437,6 +437,293 @@ public sealed class LocalCameraControllerTests
         AssertCameraAt(new Vector2(-20f, 30f));
     }
 
+    // --- Sprint look-ahead (presentation only) ---
+
+    private const float Frame = 1f / 60f;
+    private bool _sprinting;
+
+    private void StartFollowingLocalPlayer(float lookAheadSmoothTime = 0f)
+    {
+        EditConfigField("_sprintLookAheadSmoothTime", lookAheadSmoothTime);
+        _controller.SetTarget(_localPlayer.transform, followCursor: true);
+        _controller.SetSprintSource(() => _sprinting);
+    }
+
+    private void MovePlayerAndUpdate(Vector2 delta, float deltaTime = Frame)
+    {
+        _localPlayer.transform.position += new Vector3(delta.x, delta.y, 0f);
+        _controller.UpdateCamera(deltaTime);
+    }
+
+    private float LeadX()
+    {
+        return _cameraObject.transform.position.x - _localPlayer.transform.position.x;
+    }
+
+    [Test]
+    public void UpdateCamera_SprintingWhileMoving_CameraLeadsInMovementDirectionByConfiguredDistance()
+    {
+        StartFollowingLocalPlayer();
+        _sprinting = true;
+
+        MovePlayerAndUpdate(new Vector2(0.1f, 0f));
+
+        AssertCameraAt(new Vector2(10f + 0.1f + 1f, 5f));
+    }
+
+    [Test]
+    public void UpdateCamera_MovingWithoutSprinting_HasNoLookAhead()
+    {
+        StartFollowingLocalPlayer();
+        _sprinting = false;
+
+        MovePlayerAndUpdate(new Vector2(0.1f, 0f));
+
+        AssertCameraAt(new Vector2(10.1f, 5f));
+    }
+
+    [Test]
+    public void UpdateCamera_LookAheadDistanceZero_IsDisabled()
+    {
+        StartFollowingLocalPlayer();
+        EditConfigField("_sprintLookAheadDistance", 0f);
+        _sprinting = true;
+
+        MovePlayerAndUpdate(new Vector2(0.1f, 0f));
+
+        AssertCameraAt(new Vector2(10.1f, 5f));
+    }
+
+    [Test]
+    public void UpdateCamera_SprintingWithoutObservedMotion_HasNoLookAhead()
+    {
+        StartFollowingLocalPlayer();
+        _sprinting = true;
+
+        _controller.UpdateCamera(Frame);
+        _controller.UpdateCamera(Frame);
+
+        AssertCameraAt(new Vector2(10f, 5f));
+    }
+
+    [Test]
+    public void UpdateCamera_SpectatedTarget_HasNoLookAhead()
+    {
+        _controller.SetTarget(_teammate.transform);
+        _controller.SetSprintSource(() => true);
+
+        _teammate.transform.position += new Vector3(0.1f, 0f, 0f);
+        _controller.UpdateCamera(Frame);
+
+        AssertCameraAt(new Vector2(-19.9f, 30f));
+    }
+
+    [Test]
+    public void UpdateCamera_LookAheadDiagonal_LeadsAlongNormalizedDirection()
+    {
+        StartFollowingLocalPlayer();
+        _sprinting = true;
+
+        MovePlayerAndUpdate(new Vector2(0.06f, 0.08f));
+
+        AssertCameraAt(new Vector2(10.06f + 0.6f, 5.08f + 0.8f));
+    }
+
+    [Test]
+    public void UpdateCamera_CursorPlusLookAhead_IsClampedToMaxOffsetDistance()
+    {
+        StartFollowingLocalPlayer();
+        _sprinting = true;
+        _cursor.Viewport = new Vector2(0.5f, 1f);
+
+        MovePlayerAndUpdate(new Vector2(0.1f, 0f));
+
+        // Cursor alone is (0, 4); adding the (1, 0) look-ahead exceeds the 4 unit maximum, so the sum is scaled back.
+        Vector2 expectedOffset = new Vector2(1f, 4f).normalized * 4f;
+        AssertCameraAt(new Vector2(10.1f + expectedOffset.x, 5f + expectedOffset.y));
+    }
+
+    [Test]
+    public void UpdateCamera_PlayerMaxOffsetPreferenceZero_AlsoSuppressesLookAhead()
+    {
+        GameplayCameraPreferences.Set(GameplayCameraPreferences.Setting.MaxOffsetDistance, 0f, _config);
+        StartFollowingLocalPlayer();
+        _sprinting = true;
+
+        MovePlayerAndUpdate(new Vector2(0.1f, 0f));
+
+        AssertCameraAt(new Vector2(10.1f, 5f));
+    }
+
+    [Test]
+    public void UpdateCamera_LookAheadNearMapEdge_ViewStaysInsideBounds()
+    {
+        UseMapBounds(new Rect(-50f, -40f, 100f, 80f));
+        _localPlayer.transform.position = new Vector3(33.5f, 5f, 0f);
+        StartFollowingLocalPlayer();
+        _sprinting = true;
+
+        MovePlayerAndUpdate(new Vector2(0.1f, 0f));
+
+        // Half view width at ortho 9 and aspect 16:9 is 16; the map ends at x=50.
+        AssertCameraAt(new Vector2(34f, 5f));
+    }
+
+    [Test]
+    public void UpdateCamera_LookAheadSmoothTime_EasesInThenOutWhenSprintEnds()
+    {
+        StartFollowingLocalPlayer(lookAheadSmoothTime: 0.25f);
+        _sprinting = true;
+
+        MovePlayerAndUpdate(new Vector2(0.1f, 0f));
+        float firstFrameLead = LeadX() - 0f;
+        Assert.That(firstFrameLead, Is.GreaterThan(0f).And.LessThan(0.5f), "eases in instead of snapping");
+
+        for (int frame = 0; frame < 120; frame++)
+        {
+            MovePlayerAndUpdate(new Vector2(0.1f, 0f));
+        }
+
+        Assert.That(LeadX(), Is.EqualTo(1f).Within(0.02f), "converges on the configured distance");
+
+        _sprinting = false;
+        MovePlayerAndUpdate(new Vector2(0.0667f, 0f));
+        Assert.That(LeadX(), Is.GreaterThan(0.5f), "eases out instead of snapping back");
+
+        for (int frame = 0; frame < 120; frame++)
+        {
+            MovePlayerAndUpdate(new Vector2(0.0667f, 0f));
+        }
+
+        Assert.That(LeadX(), Is.EqualTo(0f).Within(0.02f), "returns to zero after the sprint ends");
+    }
+
+    [Test]
+    public void UpdateCamera_RenderPositionRepeatedBetweenTicks_KeepsTheLastObservedDirection()
+    {
+        StartFollowingLocalPlayer();
+        _sprinting = true;
+        MovePlayerAndUpdate(new Vector2(0.1f, 0f));
+
+        _controller.UpdateCamera(Frame);
+        _controller.UpdateCamera(Frame);
+
+        Assert.That(LeadX(), Is.EqualTo(1f).Within(Tolerance));
+    }
+
+    [Test]
+    public void UpdateCamera_StoppedWhileSprintFlagStillSet_LookAheadReleases()
+    {
+        StartFollowingLocalPlayer();
+        _sprinting = true;
+        MovePlayerAndUpdate(new Vector2(0.1f, 0f));
+
+        for (int frame = 0; frame < 60; frame++)
+        {
+            _controller.UpdateCamera(Frame);
+        }
+
+        Assert.That(LeadX(), Is.EqualTo(0f).Within(Tolerance));
+    }
+
+    [Test]
+    public void UpdateCamera_TeleportSnapWhileSprinting_DoesNotChangeLookAheadDirection()
+    {
+        EditConfigField("_followSpeed", 100000f);
+        StartFollowingLocalPlayer();
+        _sprinting = true;
+        MovePlayerAndUpdate(new Vector2(0.1f, 0f));
+
+        MovePlayerAndUpdate(new Vector2(0f, 40f));
+
+        Assert.That(LeadX(), Is.EqualTo(1f).Within(Tolerance), "still leads to the right, not toward the teleport");
+    }
+
+    [Test]
+    public void SetTarget_NewTarget_ResetsLookAheadAndSprintSource()
+    {
+        StartFollowingLocalPlayer();
+        _sprinting = true;
+        MovePlayerAndUpdate(new Vector2(0.1f, 0f));
+
+        _controller.ClearTarget(_localPlayer.transform);
+        _controller.SetTarget(_localPlayer.transform, followCursor: true);
+        MovePlayerAndUpdate(new Vector2(0.1f, 0f));
+
+        AssertCameraAt(new Vector2(10.2f, 5f));
+    }
+
+    [TestCase(360f)]
+    [TestCase(240f)]
+    [TestCase(144f)]
+    [TestCase(60f)]
+    public void UpdateCamera_PlayerPositionSteppedOnNetworkTicks_KeepsLeadingAtAnyFrameRate(float fps)
+    {
+        StartFollowingLocalPlayer();
+        _sprinting = true;
+        float originX = _localPlayer.transform.position.x;
+        float deltaTime = 1f / fps;
+        int frames = Mathf.RoundToInt(fps);
+
+        for (int frame = 1; frame <= frames; frame++)
+        {
+            float time = frame * deltaTime;
+            // Sprint speed 6 u/s, positions only change on 64 Hz ticks; the frame where a tick lands must not read as a snap.
+            float x = originX + 6f * Mathf.Floor(time * 64f + 1e-4f) / 64f;
+            _localPlayer.transform.position = new Vector3(x, 5f, 0f);
+            _controller.UpdateCamera(deltaTime);
+
+            if (time > 0.1f)
+            {
+                Assert.That(LeadX(), Is.EqualTo(1f).Within(0.01f), $"frame {frame} at {fps} fps");
+            }
+        }
+    }
+
+    [Test]
+    public void UpdateCamera_CursorPlusVerticalLookAhead_KeepsTheTargetInsideTheSafeAreaOnThatAxis()
+    {
+        EditConfig(maxOffsetDistance: 20f, followSpeed: 1000f, smoothTime: 0f, orthographicSize: 9f, safeMargin: 0.2f);
+        StartFollowingLocalPlayer();
+        _sprinting = true;
+        _cursor.Viewport = new Vector2(0.5f, 1f);
+
+        MovePlayerAndUpdate(new Vector2(0f, 0.1f));
+
+        // The cursor alone already reaches the safe limit (half height 9 x (1 - 0.2) = 7.2); the sum stays within 20,
+        // so only the per-axis safe-area clamp can keep the look-ahead from pushing the player closer to the screen edge.
+        AssertCameraAt(new Vector2(10f, 5.1f + 7.2f));
+    }
+
+    [Test]
+    public void UpdateCamera_CursorPlusHorizontalLookAhead_KeepsTheTargetInsideTheSafeAreaOnThatAxis()
+    {
+        EditConfig(maxOffsetDistance: 20f, followSpeed: 1000f, smoothTime: 0f, orthographicSize: 9f, safeMargin: 0.2f);
+        StartFollowingLocalPlayer();
+        _sprinting = true;
+        _cursor.Viewport = new Vector2(1f, 0.5f);
+
+        MovePlayerAndUpdate(new Vector2(0.1f, 0f));
+
+        // Half width at ortho 9 and aspect 16:9 is 16, so the safe limit is 16 x 0.8 = 12.8.
+        AssertCameraAt(new Vector2(10.1f + 12.8f, 5f));
+    }
+
+    [Test]
+    public void UpdateCamera_CursorPlusLookAheadInsideTheSafeArea_IsUnchanged()
+    {
+        EditConfig(maxOffsetDistance: 4f, followSpeed: 1000f, smoothTime: 0f, orthographicSize: 9f, safeMargin: 0.2f);
+        StartFollowingLocalPlayer();
+        _sprinting = true;
+        _cursor.Viewport = new Vector2(0.75f, 0.5f);
+
+        MovePlayerAndUpdate(new Vector2(0.1f, 0f));
+
+        // Cursor halfway to the edge (offset 1.77 after the dead zone) plus the 1 unit look-ahead stays well inside 12.8.
+        float cursorX = 4f * ((0.5f - 0.1f) / (1f - 0.1f));
+        AssertCameraAt(new Vector2(10.1f + cursorX + 1f, 5f));
+    }
+
     private void EditConfigVector(string field, Vector2 value)
     {
         var configObject = new SerializedObject(_config);
