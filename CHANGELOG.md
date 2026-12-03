@@ -54,6 +54,9 @@ What's new in Project Grimhold. Only changes included in published releases are 
 - The Catacombs Specter now has full animations for drifting, chasing, attacking, fading and dying, and physical hits that pass through it scatter its body.
 - You can now socket gems into gear in your backpack during a Dungeon run, as long as you stand still and stay out of combat for 5 seconds.
 - Exhausted characters now visibly pant, so you can tell when an opponent or ally is out of stamina.
+- Estabilidad gems reduce the distance you are knocked back.
+- Sanacion gems increase the healing you receive.
+- equipment tooltips describe special gem effects.
 
 ### Improved
 

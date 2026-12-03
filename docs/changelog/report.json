@@ -1,21 +1,21 @@
 {
   "schemaVersion": 1,
-  "rawCommits": 1427,
-  "canonicalEntries": 1424,
+  "rawCommits": 1432,
+  "canonicalEntries": 1429,
   "before": {
-    "Features": 536,
+    "Documentation": 159,
+    "Features": 540,
     "Bug Fixes": 242,
     "Architecture & Infrastructure": 34,
-    "Documentation": 158,
     "Tests": 54,
     "Other Changes": 386,
     "Refactoring": 17
   },
   "after": {
-    "Features": 676,
+    "Documentation": 177,
+    "Features": 680,
     "Bug Fixes": 258,
     "Maintenance": 32,
-    "Documentation": 176,
     "Tests": 59,
     "Other Changes": 190,
     "Refactoring": 30,
@@ -23,18 +23,18 @@
   },
   "systemCountsOverlap": true,
   "systems": {
-    "Combat": 486,
-    "Movement": 122,
+    "Combat": 487,
+    "Movement": 124,
+    "Inventory & Loot": 566,
+    "Build & Tooling": 754,
+    "Documentation": 497,
+    "Tests": 922,
+    "UI": 390,
     "World & Visibility": 233,
     "Audio": 57,
     "Art & Animation": 296,
-    "Build & Tooling": 751,
-    "Documentation": 496,
-    "Tests": 917,
     "Networking & Sessions": 414,
-    "Inventory & Loot": 563,
     "Unassigned": 60,
-    "UI": 389,
     "Abilities": 171,
     "Persistence & Backend": 362,
     "Extraction": 204,
@@ -42,28 +42,28 @@
   },
   "canonical": {
     "sections": {
-      "Features": 675,
+      "Documentation": 177,
+      "Features": 679,
       "Bug Fixes": 257,
       "Maintenance": 32,
-      "Documentation": 176,
       "Tests": 59,
       "Other Changes": 189,
       "Refactoring": 30,
       "Architecture & Infrastructure": 6
     },
     "systems": {
-      "Combat": 484,
-      "Movement": 122,
+      "Combat": 485,
+      "Movement": 124,
+      "Inventory & Loot": 566,
+      "Build & Tooling": 752,
+      "Documentation": 495,
+      "Tests": 920,
+      "UI": 389,
       "World & Visibility": 231,
       "Audio": 57,
       "Art & Animation": 293,
-      "Build & Tooling": 749,
-      "Documentation": 494,
-      "Tests": 915,
       "Networking & Sessions": 414,
-      "Inventory & Loot": 563,
       "Unassigned": 60,
-      "UI": 388,
       "Abilities": 169,
       "Persistence & Backend": 362,
       "Extraction": 204,
@@ -80051,8 +80051,8 @@
       "title": "Unreleased",
       "version": "Unreleased",
       "tag": null,
-      "originalCommits": 550,
-      "canonicalEntries": 550
+      "originalCommits": 555,
+      "canonicalEntries": 555
     },
     {
       "key": "v0.5.0",
@@ -80096,6 +80096,521 @@
     }
   ],
   "commits": [
+    {
+      "sha": "4290d20ec746b185e3611e9d85faaa02c0b26de5",
+      "url": "https://github.com/Astro-Rift-Games/ProjectGrimhold/commit/4290d20ec746b185e3611e9d85faaa02c0b26de5",
+      "subject": "docs(gems): document special gem effects and pin their size rules (TASK-346)",
+      "body": "ItemInstanceArchitecture section 6.6 describes the special gem totals, config, rules and runtime hooks as built, with open points for Recuperacion (no Stamina consumable yet) and the conventional secondary effects the TASK-345 aggregator still ignores. Combat and Movement docs link to it. GemSpecialSizeRulesTests pins that special gems exist only as size Gema and never as a Perfect primary. The ODD tracker records the RED and GREEN evidence.\n",
+      "date": "2026-12-03T19:59:57-03:00",
+      "files": [
+        "Project Grimhold/Assets/Tests/EditMode/Editor/Equipment/GemSpecialSizeRulesTests.cs",
+        "Project Grimhold/Assets/Tests/EditMode/Editor/Equipment/GemSpecialSizeRulesTests.cs.meta",
+        "Project Grimhold/Docs/Architecture/ItemInstanceArchitecture.md",
+        "Project Grimhold/Docs/Architecture/PlayerCombatArchitecture.md",
+        "Project Grimhold/Docs/Architecture/PlayerMovementArchitecture.md",
+        "odd/tasks/task-346-special-gem-effects.md"
+      ],
+      "originalType": "docs",
+      "originalScope": "gems",
+      "originalSection": "Documentation",
+      "breaking": false,
+      "reverts": null,
+      "section": "Documentation",
+      "confidence": "explicit",
+      "systems": [
+        "Combat",
+        "Movement",
+        "Inventory & Loot",
+        "Build & Tooling",
+        "Documentation",
+        "Tests"
+      ],
+      "evidence": [
+        {
+          "source": "type",
+          "value": "docs",
+          "supports": "Documentation"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Docs/Architecture/PlayerCombatArchitecture.md",
+          "supports": "Combat"
+        },
+        {
+          "source": "message-term",
+          "value": "Combat",
+          "supports": "Combat"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Docs/Architecture/PlayerMovementArchitecture.md",
+          "supports": "Movement"
+        },
+        {
+          "source": "message-term",
+          "value": "Movement",
+          "supports": "Movement"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/Equipment/GemSpecialSizeRulesTests.cs",
+          "supports": "Inventory & Loot"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/Equipment/GemSpecialSizeRulesTests.cs.meta",
+          "supports": "Inventory & Loot"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/Equipment/GemSpecialSizeRulesTests.cs",
+          "supports": "Build & Tooling"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/Equipment/GemSpecialSizeRulesTests.cs.meta",
+          "supports": "Build & Tooling"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Docs/Architecture/ItemInstanceArchitecture.md",
+          "supports": "Documentation"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Docs/Architecture/PlayerCombatArchitecture.md",
+          "supports": "Documentation"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Docs/Architecture/PlayerMovementArchitecture.md",
+          "supports": "Documentation"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/Equipment/GemSpecialSizeRulesTests.cs",
+          "supports": "Tests"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/Equipment/GemSpecialSizeRulesTests.cs.meta",
+          "supports": "Tests"
+        }
+      ],
+      "diagnostics": [],
+      "generic": false,
+      "secondary": true
+    },
+    {
+      "sha": "8d357492e708ef90557078b01785ffd5f3e998cc",
+      "url": "https://github.com/Astro-Rift-Games/ProjectGrimhold/commit/8d357492e708ef90557078b01785ffd5f3e998cc",
+      "subject": "feat(gems): show special gem effects in equipment tooltips (TASK-346)",
+      "body": "Tooltips list the configured per-gem effect of socketed Estabilidad, Sanacion and Recuperacion gems next to the conventional lines, which are unchanged.\n\nTests: GemEffectTextTests, EquipmentTooltipPresentationBuilderTests.\n\nPlayer-Added: equipment tooltips describe special gem effects.\n",
+      "date": "2026-12-03T19:59:56-03:00",
+      "files": [
+        "Project Grimhold/Assets/Scripts/Player/Presentation/GemEffectText.cs",
+        "Project Grimhold/Assets/Tests/EditMode/Editor/Presentation/EquipmentTooltipPresentationBuilderTests.cs",
+        "Project Grimhold/Assets/Tests/EditMode/Editor/Presentation/GemEffectTextTests.cs"
+      ],
+      "originalType": "feat",
+      "originalScope": "gems",
+      "originalSection": "Features",
+      "breaking": false,
+      "reverts": null,
+      "section": "Features",
+      "confidence": "explicit",
+      "systems": [
+        "Inventory & Loot",
+        "UI",
+        "Build & Tooling",
+        "Tests"
+      ],
+      "evidence": [
+        {
+          "source": "type",
+          "value": "feat",
+          "supports": "Features"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/Presentation/EquipmentTooltipPresentationBuilderTests.cs",
+          "supports": "Inventory & Loot"
+        },
+        {
+          "source": "message-term",
+          "value": "equipment",
+          "supports": "Inventory & Loot"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/Presentation/EquipmentTooltipPresentationBuilderTests.cs",
+          "supports": "UI"
+        },
+        {
+          "source": "message-term",
+          "value": "tooltips",
+          "supports": "UI"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/Presentation/EquipmentTooltipPresentationBuilderTests.cs",
+          "supports": "Build & Tooling"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/Presentation/GemEffectTextTests.cs",
+          "supports": "Build & Tooling"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/Presentation/EquipmentTooltipPresentationBuilderTests.cs",
+          "supports": "Tests"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/Presentation/GemEffectTextTests.cs",
+          "supports": "Tests"
+        },
+        {
+          "source": "message-term",
+          "value": "Tests",
+          "supports": "Tests"
+        }
+      ],
+      "diagnostics": [],
+      "generic": false,
+      "secondary": false
+    },
+    {
+      "sha": "2108994951ce86c3adb1474d10cde336036c7132",
+      "url": "https://github.com/Astro-Rift-Games/ProjectGrimhold/commit/2108994951ce86c3adb1474d10cde336036c7132",
+      "subject": "feat(gems): apply Sanacion to the healing players receive (TASK-346)",
+      "body": "CharacterBase.ApplyHealing passes the amount through a ResolveReceivedHealing hook before the maximum health clamp; PlayerCharacter applies the Sanacion multiplier. Potions, Restoration and Vital Drain are scaled; revive from Downed and enemy healing are not.\n\nTests: GemHealingPlayModeTests.\n\nPlayer-Added: Sanacion gems increase the healing you receive.\n",
+      "date": "2026-12-03T19:59:56-03:00",
+      "files": [
+        "Project Grimhold/Assets/Scripts/Character/CharacterBase.cs",
+        "Project Grimhold/Assets/Scripts/Player/PlayerCharacter.cs",
+        "Project Grimhold/Assets/Tests/PlayMode/GemHealingPlayModeTests.cs",
+        "Project Grimhold/Assets/Tests/PlayMode/GemHealingPlayModeTests.cs.meta"
+      ],
+      "originalType": "feat",
+      "originalScope": "gems",
+      "originalSection": "Features",
+      "breaking": false,
+      "reverts": null,
+      "section": "Features",
+      "confidence": "explicit",
+      "systems": [
+        "Tests"
+      ],
+      "evidence": [
+        {
+          "source": "type",
+          "value": "feat",
+          "supports": "Features"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/PlayMode/GemHealingPlayModeTests.cs",
+          "supports": "Tests"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/PlayMode/GemHealingPlayModeTests.cs.meta",
+          "supports": "Tests"
+        },
+        {
+          "source": "message-term",
+          "value": "Tests",
+          "supports": "Tests"
+        }
+      ],
+      "diagnostics": [],
+      "generic": false,
+      "secondary": false
+    },
+    {
+      "sha": "c27eb9e4e282b324fff6e0b376bff8c9c0d70b5c",
+      "url": "https://github.com/Astro-Rift-Games/ProjectGrimhold/commit/c27eb9e4e282b324fff6e0b376bff8c9c0d70b5c",
+      "subject": "feat(gems): apply Estabilidad to the player knockback displacement (TASK-346)",
+      "body": "The player motor scales the resolved knockback distance by the Estabilidad factor after effective PE is computed, on the State Authority path. PE, RE, the replacement rule and the duration are unchanged, and the climb detach is not scaled because it has no horizontal displacement. Enemies are untouched.\n\nTests: GemStabilityKnockbackPlayModeTests.\n\nPlayer-Added: Estabilidad gems reduce the distance you are knocked back.\n",
+      "date": "2026-12-03T19:59:56-03:00",
+      "files": [
+        "Project Grimhold/Assets/Scripts/Player/Movement/PlayerMovementNetworkController.cs",
+        "Project Grimhold/Assets/Tests/PlayMode/GemStabilityKnockbackPlayModeTests.cs",
+        "Project Grimhold/Assets/Tests/PlayMode/GemStabilityKnockbackPlayModeTests.cs.meta"
+      ],
+      "originalType": "feat",
+      "originalScope": "gems",
+      "originalSection": "Features",
+      "breaking": false,
+      "reverts": null,
+      "section": "Features",
+      "confidence": "explicit",
+      "systems": [
+        "Movement",
+        "Tests"
+      ],
+      "evidence": [
+        {
+          "source": "type",
+          "value": "feat",
+          "supports": "Features"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Scripts/Player/Movement/PlayerMovementNetworkController.cs",
+          "supports": "Movement"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/PlayMode/GemStabilityKnockbackPlayModeTests.cs",
+          "supports": "Tests"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/PlayMode/GemStabilityKnockbackPlayModeTests.cs.meta",
+          "supports": "Tests"
+        },
+        {
+          "source": "message-term",
+          "value": "Tests",
+          "supports": "Tests"
+        }
+      ],
+      "diagnostics": [],
+      "generic": false,
+      "secondary": false
+    },
+    {
+      "sha": "aff66605712b9530782ef4f332b0cae156aae83f",
+      "url": "https://github.com/Astro-Rift-Games/ProjectGrimhold/commit/aff66605712b9530782ef4f332b0cae156aae83f",
+      "subject": "feat(gems): add the special gem effect model (TASK-346)",
+      "body": "Estabilidad, Sanacion and Recuperacion now produce totals from the socketed gems of the active pieces, including a special secondary effect on a Perfect gem at 100% (Doc 25 section 5). Pure rules turn them into a knockback displacement factor (1 - min(0.75, 1 - 0.75^n)), a received healing multiplier and a consumable Stamina multiplier (1 + min(0.5, 0.25n)); each is exactly 1 without the gem. Per-gem values and caps live in GemEffectConfig (0.25 per gem, caps 0.75 / 0.5 / 0.5).\n\nTests: GemSpecialEffectAggregatorTests, GemSpecialEffectRulesTests, GemSpecialEffectTableTests, GemSpecialEffectConfigTests.\n",
+      "date": "2026-12-03T19:59:56-03:00",
+      "files": [
+        "Project Grimhold/Assets/Scriptable Objects/GemEffectConfig.asset",
+        "Project Grimhold/Assets/Scripts/Player/Equipment/GemEffectAggregator.cs",
+        "Project Grimhold/Assets/Scripts/Player/Equipment/GemEffectCaps.cs",
+        "Project Grimhold/Assets/Scripts/Player/Equipment/GemEffectConfig.cs",
+        "Project Grimhold/Assets/Scripts/Player/Equipment/GemEffectRules.cs",
+        "Project Grimhold/Assets/Scripts/Player/Equipment/GemEffectTable.cs",
+        "Project Grimhold/Assets/Scripts/Player/Equipment/GemEffectTotals.cs",
+        "Project Grimhold/Assets/Scripts/Player/Equipment/GemSpecialEffectValues.cs",
+        "Project Grimhold/Assets/Scripts/Player/Equipment/GemSpecialEffectValues.cs.meta",
+        "Project Grimhold/Assets/Tests/EditMode/Editor/Equipment/GemEffectAggregatorTests.cs",
+        "Project Grimhold/Assets/Tests/EditMode/Editor/Equipment/GemSpecialEffectAggregatorTests.cs",
+        "Project Grimhold/Assets/Tests/EditMode/Editor/Equipment/GemSpecialEffectAggregatorTests.cs.meta",
+        "Project Grimhold/Assets/Tests/EditMode/Editor/Equipment/GemSpecialEffectConfigTests.cs",
+        "Project Grimhold/Assets/Tests/EditMode/Editor/Equipment/GemSpecialEffectConfigTests.cs.meta",
+        "Project Grimhold/Assets/Tests/EditMode/Editor/Equipment/GemSpecialEffectRulesTests.cs",
+        "Project Grimhold/Assets/Tests/EditMode/Editor/Equipment/GemSpecialEffectRulesTests.cs.meta",
+        "Project Grimhold/Assets/Tests/EditMode/Editor/Equipment/GemSpecialEffectTableTests.cs",
+        "Project Grimhold/Assets/Tests/EditMode/Editor/Equipment/GemSpecialEffectTableTests.cs.meta"
+      ],
+      "originalType": "feat",
+      "originalScope": "gems",
+      "originalSection": "Features",
+      "breaking": false,
+      "reverts": null,
+      "section": "Features",
+      "confidence": "explicit",
+      "systems": [
+        "Inventory & Loot",
+        "Build & Tooling",
+        "Tests"
+      ],
+      "evidence": [
+        {
+          "source": "type",
+          "value": "feat",
+          "supports": "Features"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Scripts/Player/Equipment/GemEffectAggregator.cs",
+          "supports": "Inventory & Loot"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Scripts/Player/Equipment/GemEffectCaps.cs",
+          "supports": "Inventory & Loot"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Scripts/Player/Equipment/GemEffectConfig.cs",
+          "supports": "Inventory & Loot"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Scripts/Player/Equipment/GemEffectRules.cs",
+          "supports": "Inventory & Loot"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Scripts/Player/Equipment/GemEffectTable.cs",
+          "supports": "Inventory & Loot"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Scripts/Player/Equipment/GemEffectTotals.cs",
+          "supports": "Inventory & Loot"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Scripts/Player/Equipment/GemSpecialEffectValues.cs",
+          "supports": "Inventory & Loot"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Scripts/Player/Equipment/GemSpecialEffectValues.cs.meta",
+          "supports": "Inventory & Loot"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/Equipment/GemEffectAggregatorTests.cs",
+          "supports": "Inventory & Loot"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/Equipment/GemSpecialEffectAggregatorTests.cs",
+          "supports": "Inventory & Loot"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/Equipment/GemSpecialEffectAggregatorTests.cs.meta",
+          "supports": "Inventory & Loot"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/Equipment/GemSpecialEffectConfigTests.cs",
+          "supports": "Inventory & Loot"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/Equipment/GemSpecialEffectConfigTests.cs.meta",
+          "supports": "Inventory & Loot"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/Equipment/GemSpecialEffectRulesTests.cs",
+          "supports": "Inventory & Loot"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/Equipment/GemSpecialEffectRulesTests.cs.meta",
+          "supports": "Inventory & Loot"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/Equipment/GemSpecialEffectTableTests.cs",
+          "supports": "Inventory & Loot"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/Equipment/GemSpecialEffectTableTests.cs.meta",
+          "supports": "Inventory & Loot"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/Equipment/GemEffectAggregatorTests.cs",
+          "supports": "Build & Tooling"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/Equipment/GemSpecialEffectAggregatorTests.cs",
+          "supports": "Build & Tooling"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/Equipment/GemSpecialEffectAggregatorTests.cs.meta",
+          "supports": "Build & Tooling"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/Equipment/GemSpecialEffectConfigTests.cs",
+          "supports": "Build & Tooling"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/Equipment/GemSpecialEffectConfigTests.cs.meta",
+          "supports": "Build & Tooling"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/Equipment/GemSpecialEffectRulesTests.cs",
+          "supports": "Build & Tooling"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/Equipment/GemSpecialEffectRulesTests.cs.meta",
+          "supports": "Build & Tooling"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/Equipment/GemSpecialEffectTableTests.cs",
+          "supports": "Build & Tooling"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/Equipment/GemSpecialEffectTableTests.cs.meta",
+          "supports": "Build & Tooling"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/Equipment/GemEffectAggregatorTests.cs",
+          "supports": "Tests"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/Equipment/GemSpecialEffectAggregatorTests.cs",
+          "supports": "Tests"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/Equipment/GemSpecialEffectAggregatorTests.cs.meta",
+          "supports": "Tests"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/Equipment/GemSpecialEffectConfigTests.cs",
+          "supports": "Tests"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/Equipment/GemSpecialEffectConfigTests.cs.meta",
+          "supports": "Tests"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/Equipment/GemSpecialEffectRulesTests.cs",
+          "supports": "Tests"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/Equipment/GemSpecialEffectRulesTests.cs.meta",
+          "supports": "Tests"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/Equipment/GemSpecialEffectTableTests.cs",
+          "supports": "Tests"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/Equipment/GemSpecialEffectTableTests.cs.meta",
+          "supports": "Tests"
+        },
+        {
+          "source": "message-term",
+          "value": "Tests",
+          "supports": "Tests"
+        }
+      ],
+      "diagnostics": [],
+      "generic": false,
+      "secondary": false
+    },
     {
       "sha": "d6b4410c68da8e0f3c4f5e0f845ca611007507c7",
       "url": "https://github.com/Astro-Rift-Games/ProjectGrimhold/commit/d6b4410c68da8e0f3c4f5e0f845ca611007507c7",

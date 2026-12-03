@@ -4,32 +4,310 @@
 
 Release: Unreleased
 
-550 original commits; 550 canonical entries.
+555 original commits; 555 canonical entries.
 
 ## Canonical classification
 
-216 features; 164 bug fixes; 4 refactoring; 1 architecture & infrastructure; 86 documentation; 30 tests; 21 maintenance; 28 other changes
+220 features; 164 bug fixes; 4 refactoring; 1 architecture & infrastructure; 87 documentation; 30 tests; 21 maintenance; 28 other changes
 
 | System | Features | Fixes | Refactors / perf | Infrastructure | Secondary | Reverts / other |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: |
 | Abilities | 32 | 20 | 1 | 0 | 13 | 1 |
 | Art & Animation | 44 | 18 | 3 | 0 | 12 | 9 |
 | Audio | 14 | 4 | 0 | 0 | 4 | 5 |
-| Build & Tooling | 155 | 103 | 4 | 1 | 40 | 7 |
-| Combat | 96 | 42 | 2 | 0 | 27 | 3 |
-| Documentation | 65 | 55 | 0 | 0 | 31 | 2 |
+| Build & Tooling | 157 | 103 | 4 | 1 | 41 | 7 |
+| Combat | 96 | 42 | 2 | 0 | 28 | 3 |
+| Documentation | 65 | 55 | 0 | 0 | 32 | 2 |
 | Extraction | 32 | 33 | 2 | 0 | 13 | 5 |
 | Input | 3 | 2 | 0 | 0 | 2 | 1 |
-| Inventory & Loot | 117 | 86 | 4 | 1 | 34 | 5 |
-| Movement | 17 | 10 | 0 | 0 | 5 | 1 |
+| Inventory & Loot | 119 | 86 | 4 | 1 | 35 | 5 |
+| Movement | 18 | 10 | 0 | 0 | 6 | 1 |
 | Networking & Sessions | 72 | 59 | 0 | 0 | 25 | 2 |
 | Persistence & Backend | 71 | 73 | 2 | 1 | 26 | 4 |
-| Tests | 194 | 144 | 4 | 1 | 49 | 4 |
-| UI | 55 | 36 | 2 | 0 | 21 | 6 |
+| Tests | 198 | 144 | 4 | 1 | 50 | 4 |
+| UI | 56 | 36 | 2 | 0 | 21 | 6 |
 | Unassigned | 1 | 3 | 0 | 0 | 36 | 2 |
 | World & Visibility | 68 | 29 | 1 | 0 | 11 | 14 |
 
 ## Original commit records
+
+### 4290d20ec746b185e3611e9d85faaa02c0b26de5
+
+[4290d20ec746b185e3611e9d85faaa02c0b26de5](https://github.com/Astro-Rift-Games/ProjectGrimhold/commit/4290d20ec746b185e3611e9d85faaa02c0b26de5)
+
+Date: 2026-12-03T19:59:57-03:00 · Classification: Documentation (explicit) · Systems: Combat, Movement, Inventory & Loot, Build & Tooling, Documentation, Tests
+
+Flags: secondary
+
+#### Original subject
+
+```text
+docs(gems): document special gem effects and pin their size rules (TASK-346)
+```
+
+#### Original body
+
+```text
+ItemInstanceArchitecture section 6.6 describes the special gem totals, config, rules and runtime hooks as built, with open points for Recuperacion (no Stamina consumable yet) and the conventional secondary effects the TASK-345 aggregator still ignores. Combat and Movement docs link to it. GemSpecialSizeRulesTests pins that special gems exist only as size Gema and never as a Perfect primary. The ODD tracker records the RED and GREEN evidence.
+```
+
+#### Changed paths
+
+```text
+Project Grimhold/Assets/Tests/EditMode/Editor/Equipment/GemSpecialSizeRulesTests.cs
+Project Grimhold/Assets/Tests/EditMode/Editor/Equipment/GemSpecialSizeRulesTests.cs.meta
+Project Grimhold/Docs/Architecture/ItemInstanceArchitecture.md
+Project Grimhold/Docs/Architecture/PlayerCombatArchitecture.md
+Project Grimhold/Docs/Architecture/PlayerMovementArchitecture.md
+odd/tasks/task-346-special-gem-effects.md
+```
+
+#### Classification evidence
+
+- type → Documentation: docs
+- path → Combat: Project Grimhold/Docs/Architecture/PlayerCombatArchitecture.md
+- message-term → Combat: Combat
+- path → Movement: Project Grimhold/Docs/Architecture/PlayerMovementArchitecture.md
+- message-term → Movement: Movement
+- path → Inventory &amp; Loot: Project Grimhold/Assets/Tests/EditMode/Editor/Equipment/GemSpecialSizeRulesTests.cs
+- path → Inventory &amp; Loot: Project Grimhold/Assets/Tests/EditMode/Editor/Equipment/GemSpecialSizeRulesTests.cs.meta
+- path → Build &amp; Tooling: Project Grimhold/Assets/Tests/EditMode/Editor/Equipment/GemSpecialSizeRulesTests.cs
+- path → Build &amp; Tooling: Project Grimhold/Assets/Tests/EditMode/Editor/Equipment/GemSpecialSizeRulesTests.cs.meta
+- path → Documentation: Project Grimhold/Docs/Architecture/ItemInstanceArchitecture.md
+- path → Documentation: Project Grimhold/Docs/Architecture/PlayerCombatArchitecture.md
+- path → Documentation: Project Grimhold/Docs/Architecture/PlayerMovementArchitecture.md
+- path → Tests: Project Grimhold/Assets/Tests/EditMode/Editor/Equipment/GemSpecialSizeRulesTests.cs
+- path → Tests: Project Grimhold/Assets/Tests/EditMode/Editor/Equipment/GemSpecialSizeRulesTests.cs.meta
+
+#### Diagnostics
+
+- No classification ambiguity detected.
+
+### 8d357492e708ef90557078b01785ffd5f3e998cc
+
+[8d357492e708ef90557078b01785ffd5f3e998cc](https://github.com/Astro-Rift-Games/ProjectGrimhold/commit/8d357492e708ef90557078b01785ffd5f3e998cc)
+
+Date: 2026-12-03T19:59:56-03:00 · Classification: Features (explicit) · Systems: Inventory & Loot, UI, Build & Tooling, Tests
+
+Flags: primary or unclassified
+
+#### Original subject
+
+```text
+feat(gems): show special gem effects in equipment tooltips (TASK-346)
+```
+
+#### Original body
+
+```text
+Tooltips list the configured per-gem effect of socketed Estabilidad, Sanacion and Recuperacion gems next to the conventional lines, which are unchanged.
+
+Tests: GemEffectTextTests, EquipmentTooltipPresentationBuilderTests.
+
+Player-Added: equipment tooltips describe special gem effects.
+```
+
+#### Changed paths
+
+```text
+Project Grimhold/Assets/Scripts/Player/Presentation/GemEffectText.cs
+Project Grimhold/Assets/Tests/EditMode/Editor/Presentation/EquipmentTooltipPresentationBuilderTests.cs
+Project Grimhold/Assets/Tests/EditMode/Editor/Presentation/GemEffectTextTests.cs
+```
+
+#### Classification evidence
+
+- type → Features: feat
+- path → Inventory &amp; Loot: Project Grimhold/Assets/Tests/EditMode/Editor/Presentation/EquipmentTooltipPresentationBuilderTests.cs
+- message-term → Inventory &amp; Loot: equipment
+- path → UI: Project Grimhold/Assets/Tests/EditMode/Editor/Presentation/EquipmentTooltipPresentationBuilderTests.cs
+- message-term → UI: tooltips
+- path → Build &amp; Tooling: Project Grimhold/Assets/Tests/EditMode/Editor/Presentation/EquipmentTooltipPresentationBuilderTests.cs
+- path → Build &amp; Tooling: Project Grimhold/Assets/Tests/EditMode/Editor/Presentation/GemEffectTextTests.cs
+- path → Tests: Project Grimhold/Assets/Tests/EditMode/Editor/Presentation/EquipmentTooltipPresentationBuilderTests.cs
+- path → Tests: Project Grimhold/Assets/Tests/EditMode/Editor/Presentation/GemEffectTextTests.cs
+- message-term → Tests: Tests
+
+#### Diagnostics
+
+- No classification ambiguity detected.
+
+### 2108994951ce86c3adb1474d10cde336036c7132
+
+[2108994951ce86c3adb1474d10cde336036c7132](https://github.com/Astro-Rift-Games/ProjectGrimhold/commit/2108994951ce86c3adb1474d10cde336036c7132)
+
+Date: 2026-12-03T19:59:56-03:00 · Classification: Features (explicit) · Systems: Tests
+
+Flags: primary or unclassified
+
+#### Original subject
+
+```text
+feat(gems): apply Sanacion to the healing players receive (TASK-346)
+```
+
+#### Original body
+
+```text
+CharacterBase.ApplyHealing passes the amount through a ResolveReceivedHealing hook before the maximum health clamp; PlayerCharacter applies the Sanacion multiplier. Potions, Restoration and Vital Drain are scaled; revive from Downed and enemy healing are not.
+
+Tests: GemHealingPlayModeTests.
+
+Player-Added: Sanacion gems increase the healing you receive.
+```
+
+#### Changed paths
+
+```text
+Project Grimhold/Assets/Scripts/Character/CharacterBase.cs
+Project Grimhold/Assets/Scripts/Player/PlayerCharacter.cs
+Project Grimhold/Assets/Tests/PlayMode/GemHealingPlayModeTests.cs
+Project Grimhold/Assets/Tests/PlayMode/GemHealingPlayModeTests.cs.meta
+```
+
+#### Classification evidence
+
+- type → Features: feat
+- path → Tests: Project Grimhold/Assets/Tests/PlayMode/GemHealingPlayModeTests.cs
+- path → Tests: Project Grimhold/Assets/Tests/PlayMode/GemHealingPlayModeTests.cs.meta
+- message-term → Tests: Tests
+
+#### Diagnostics
+
+- No classification ambiguity detected.
+
+### c27eb9e4e282b324fff6e0b376bff8c9c0d70b5c
+
+[c27eb9e4e282b324fff6e0b376bff8c9c0d70b5c](https://github.com/Astro-Rift-Games/ProjectGrimhold/commit/c27eb9e4e282b324fff6e0b376bff8c9c0d70b5c)
+
+Date: 2026-12-03T19:59:56-03:00 · Classification: Features (explicit) · Systems: Movement, Tests
+
+Flags: primary or unclassified
+
+#### Original subject
+
+```text
+feat(gems): apply Estabilidad to the player knockback displacement (TASK-346)
+```
+
+#### Original body
+
+```text
+The player motor scales the resolved knockback distance by the Estabilidad factor after effective PE is computed, on the State Authority path. PE, RE, the replacement rule and the duration are unchanged, and the climb detach is not scaled because it has no horizontal displacement. Enemies are untouched.
+
+Tests: GemStabilityKnockbackPlayModeTests.
+
+Player-Added: Estabilidad gems reduce the distance you are knocked back.
+```
+
+#### Changed paths
+
+```text
+Project Grimhold/Assets/Scripts/Player/Movement/PlayerMovementNetworkController.cs
+Project Grimhold/Assets/Tests/PlayMode/GemStabilityKnockbackPlayModeTests.cs
+Project Grimhold/Assets/Tests/PlayMode/GemStabilityKnockbackPlayModeTests.cs.meta
+```
+
+#### Classification evidence
+
+- type → Features: feat
+- path → Movement: Project Grimhold/Assets/Scripts/Player/Movement/PlayerMovementNetworkController.cs
+- path → Tests: Project Grimhold/Assets/Tests/PlayMode/GemStabilityKnockbackPlayModeTests.cs
+- path → Tests: Project Grimhold/Assets/Tests/PlayMode/GemStabilityKnockbackPlayModeTests.cs.meta
+- message-term → Tests: Tests
+
+#### Diagnostics
+
+- No classification ambiguity detected.
+
+### aff66605712b9530782ef4f332b0cae156aae83f
+
+[aff66605712b9530782ef4f332b0cae156aae83f](https://github.com/Astro-Rift-Games/ProjectGrimhold/commit/aff66605712b9530782ef4f332b0cae156aae83f)
+
+Date: 2026-12-03T19:59:56-03:00 · Classification: Features (explicit) · Systems: Inventory & Loot, Build & Tooling, Tests
+
+Flags: primary or unclassified
+
+#### Original subject
+
+```text
+feat(gems): add the special gem effect model (TASK-346)
+```
+
+#### Original body
+
+```text
+Estabilidad, Sanacion and Recuperacion now produce totals from the socketed gems of the active pieces, including a special secondary effect on a Perfect gem at 100% (Doc 25 section 5). Pure rules turn them into a knockback displacement factor (1 - min(0.75, 1 - 0.75^n)), a received healing multiplier and a consumable Stamina multiplier (1 + min(0.5, 0.25n)); each is exactly 1 without the gem. Per-gem values and caps live in GemEffectConfig (0.25 per gem, caps 0.75 / 0.5 / 0.5).
+
+Tests: GemSpecialEffectAggregatorTests, GemSpecialEffectRulesTests, GemSpecialEffectTableTests, GemSpecialEffectConfigTests.
+```
+
+#### Changed paths
+
+```text
+Project Grimhold/Assets/Scriptable Objects/GemEffectConfig.asset
+Project Grimhold/Assets/Scripts/Player/Equipment/GemEffectAggregator.cs
+Project Grimhold/Assets/Scripts/Player/Equipment/GemEffectCaps.cs
+Project Grimhold/Assets/Scripts/Player/Equipment/GemEffectConfig.cs
+Project Grimhold/Assets/Scripts/Player/Equipment/GemEffectRules.cs
+Project Grimhold/Assets/Scripts/Player/Equipment/GemEffectTable.cs
+Project Grimhold/Assets/Scripts/Player/Equipment/GemEffectTotals.cs
+Project Grimhold/Assets/Scripts/Player/Equipment/GemSpecialEffectValues.cs
+Project Grimhold/Assets/Scripts/Player/Equipment/GemSpecialEffectValues.cs.meta
+Project Grimhold/Assets/Tests/EditMode/Editor/Equipment/GemEffectAggregatorTests.cs
+Project Grimhold/Assets/Tests/EditMode/Editor/Equipment/GemSpecialEffectAggregatorTests.cs
+Project Grimhold/Assets/Tests/EditMode/Editor/Equipment/GemSpecialEffectAggregatorTests.cs.meta
+Project Grimhold/Assets/Tests/EditMode/Editor/Equipment/GemSpecialEffectConfigTests.cs
+Project Grimhold/Assets/Tests/EditMode/Editor/Equipment/GemSpecialEffectConfigTests.cs.meta
+Project Grimhold/Assets/Tests/EditMode/Editor/Equipment/GemSpecialEffectRulesTests.cs
+Project Grimhold/Assets/Tests/EditMode/Editor/Equipment/GemSpecialEffectRulesTests.cs.meta
+Project Grimhold/Assets/Tests/EditMode/Editor/Equipment/GemSpecialEffectTableTests.cs
+Project Grimhold/Assets/Tests/EditMode/Editor/Equipment/GemSpecialEffectTableTests.cs.meta
+```
+
+#### Classification evidence
+
+- type → Features: feat
+- path → Inventory &amp; Loot: Project Grimhold/Assets/Scripts/Player/Equipment/GemEffectAggregator.cs
+- path → Inventory &amp; Loot: Project Grimhold/Assets/Scripts/Player/Equipment/GemEffectCaps.cs
+- path → Inventory &amp; Loot: Project Grimhold/Assets/Scripts/Player/Equipment/GemEffectConfig.cs
+- path → Inventory &amp; Loot: Project Grimhold/Assets/Scripts/Player/Equipment/GemEffectRules.cs
+- path → Inventory &amp; Loot: Project Grimhold/Assets/Scripts/Player/Equipment/GemEffectTable.cs
+- path → Inventory &amp; Loot: Project Grimhold/Assets/Scripts/Player/Equipment/GemEffectTotals.cs
+- path → Inventory &amp; Loot: Project Grimhold/Assets/Scripts/Player/Equipment/GemSpecialEffectValues.cs
+- path → Inventory &amp; Loot: Project Grimhold/Assets/Scripts/Player/Equipment/GemSpecialEffectValues.cs.meta
+- path → Inventory &amp; Loot: Project Grimhold/Assets/Tests/EditMode/Editor/Equipment/GemEffectAggregatorTests.cs
+- path → Inventory &amp; Loot: Project Grimhold/Assets/Tests/EditMode/Editor/Equipment/GemSpecialEffectAggregatorTests.cs
+- path → Inventory &amp; Loot: Project Grimhold/Assets/Tests/EditMode/Editor/Equipment/GemSpecialEffectAggregatorTests.cs.meta
+- path → Inventory &amp; Loot: Project Grimhold/Assets/Tests/EditMode/Editor/Equipment/GemSpecialEffectConfigTests.cs
+- path → Inventory &amp; Loot: Project Grimhold/Assets/Tests/EditMode/Editor/Equipment/GemSpecialEffectConfigTests.cs.meta
+- path → Inventory &amp; Loot: Project Grimhold/Assets/Tests/EditMode/Editor/Equipment/GemSpecialEffectRulesTests.cs
+- path → Inventory &amp; Loot: Project Grimhold/Assets/Tests/EditMode/Editor/Equipment/GemSpecialEffectRulesTests.cs.meta
+- path → Inventory &amp; Loot: Project Grimhold/Assets/Tests/EditMode/Editor/Equipment/GemSpecialEffectTableTests.cs
+- path → Inventory &amp; Loot: Project Grimhold/Assets/Tests/EditMode/Editor/Equipment/GemSpecialEffectTableTests.cs.meta
+- path → Build &amp; Tooling: Project Grimhold/Assets/Tests/EditMode/Editor/Equipment/GemEffectAggregatorTests.cs
+- path → Build &amp; Tooling: Project Grimhold/Assets/Tests/EditMode/Editor/Equipment/GemSpecialEffectAggregatorTests.cs
+- path → Build &amp; Tooling: Project Grimhold/Assets/Tests/EditMode/Editor/Equipment/GemSpecialEffectAggregatorTests.cs.meta
+- path → Build &amp; Tooling: Project Grimhold/Assets/Tests/EditMode/Editor/Equipment/GemSpecialEffectConfigTests.cs
+- path → Build &amp; Tooling: Project Grimhold/Assets/Tests/EditMode/Editor/Equipment/GemSpecialEffectConfigTests.cs.meta
+- path → Build &amp; Tooling: Project Grimhold/Assets/Tests/EditMode/Editor/Equipment/GemSpecialEffectRulesTests.cs
+- path → Build &amp; Tooling: Project Grimhold/Assets/Tests/EditMode/Editor/Equipment/GemSpecialEffectRulesTests.cs.meta
+- path → Build &amp; Tooling: Project Grimhold/Assets/Tests/EditMode/Editor/Equipment/GemSpecialEffectTableTests.cs
+- path → Build &amp; Tooling: Project Grimhold/Assets/Tests/EditMode/Editor/Equipment/GemSpecialEffectTableTests.cs.meta
+- path → Tests: Project Grimhold/Assets/Tests/EditMode/Editor/Equipment/GemEffectAggregatorTests.cs
+- path → Tests: Project Grimhold/Assets/Tests/EditMode/Editor/Equipment/GemSpecialEffectAggregatorTests.cs
+- path → Tests: Project Grimhold/Assets/Tests/EditMode/Editor/Equipment/GemSpecialEffectAggregatorTests.cs.meta
+- path → Tests: Project Grimhold/Assets/Tests/EditMode/Editor/Equipment/GemSpecialEffectConfigTests.cs
+- path → Tests: Project Grimhold/Assets/Tests/EditMode/Editor/Equipment/GemSpecialEffectConfigTests.cs.meta
+- path → Tests: Project Grimhold/Assets/Tests/EditMode/Editor/Equipment/GemSpecialEffectRulesTests.cs
+- path → Tests: Project Grimhold/Assets/Tests/EditMode/Editor/Equipment/GemSpecialEffectRulesTests.cs.meta
+- path → Tests: Project Grimhold/Assets/Tests/EditMode/Editor/Equipment/GemSpecialEffectTableTests.cs
+- path → Tests: Project Grimhold/Assets/Tests/EditMode/Editor/Equipment/GemSpecialEffectTableTests.cs.meta
+- message-term → Tests: Tests
+
+#### Diagnostics
+
+- No classification ambiguity detected.
 
 ### d6b4410c68da8e0f3c4f5e0f845ca611007507c7
 
