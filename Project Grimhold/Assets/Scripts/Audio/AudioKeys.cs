@@ -10,6 +10,8 @@ public static class AudioKeys
     public const string Step = "Step";
     public const string TakeDamage = "TakeDamage";
     public const string Death = "Death";
+    // Looping breathing of an exhausted player (PlayerAudioConfig only, optional: silent until a clip is assigned).
+    public const string ExhaustedBreath = "ExhaustedBreath";
 
     // Weapons and enemy attacks
     public const string Swing = "Swing";
@@ -31,10 +33,11 @@ public static class AudioKeys
     public const string Raid = "Raid";
 
     // Death, Charge, Cast and ranged Block have no content yet: optional and silent while absent.
+    // ExhaustedBreath is the exhaustion loop: an entry with no clip keeps it silent until audio delivers one.
     private static readonly AudioKeySpec PlayerSpec = new AudioKeySpec(
         required: new[] { TakeDamage, Step },
         requiredAnyOf: null,
-        optional: new[] { Death });
+        optional: new[] { Death, ExhaustedBreath });
 
     private static readonly AudioKeySpec EnemySpec = new AudioKeySpec(
         required: new[] { TakeDamage, Step },

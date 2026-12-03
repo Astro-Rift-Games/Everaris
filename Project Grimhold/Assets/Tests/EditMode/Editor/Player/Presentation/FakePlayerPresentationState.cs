@@ -25,6 +25,7 @@ namespace Tests.EditMode.Player.Presentation
         public bool HasInputAuthority { get; set; } = true;
         public bool IsDefending { get; set; }
         public bool IsSprinting { get; set; }
+        public bool IsExhausted { get; set; }
         public WeaponSetSlot ActiveWeaponSetSlot { get; set; } = WeaponSetSlot.SetA;
         public NetworkBool IsMoving { get; set; }
         public NetworkBool IsControlEnabled { get; set; } = true;

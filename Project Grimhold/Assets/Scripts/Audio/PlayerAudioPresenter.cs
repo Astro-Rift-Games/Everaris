@@ -3,6 +3,8 @@ using UnityEngine;
 /// <summary>
 /// Observa el estado del personaje jugador (PlayerCharacter) para reproducir efectos de sonido
 /// de daño (TakeDamage), muerte (Death) y locomoción (Step) sin acoplarse a la simulación ni a la red.
+/// También mantiene el loop de respiración agitada (ExhaustedBreath) mientras el estado replicado de agotamiento
+/// sea observable, visible para todos los peers: es una señal de combate deliberada.
 /// </summary>
 [DisallowMultipleComponent]
 public class PlayerAudioPresenter : MonoBehaviour
@@ -37,6 +39,141 @@ public class PlayerAudioPresenter : MonoBehaviour
     private float _stepTimer;
     private ObservedMotion _motion;
 
+    private const string BreathSourceName = "ExhaustedBreath";
+    private IPlayerPresentationState _exhaustionState;
+    private NetworkPlayerPresentationState _ownedExhaustionState;
+    private AudioManager _managerOverride;
+    private bool _hasManagerOverride;
+    private AudioSource _breathSource;
+    private float _breathBaseVolume = 1f;
+    private bool _breathActive;
+
+    /// <summary>Whether the exhaustion breathing loop was started and not yet stopped (AudioSource.isPlaying needs a device).</summary>
+    internal bool IsBreathLoopActive => _breathActive;
+
+    /// <summary>Binds externally owned presentation state; the presenter never disposes the supplied state.</summary>
+    internal void BindPresentationState(IPlayerPresentationState state)
+    {
+        if (state == null) throw new System.ArgumentNullException(nameof(state));
+        DisposeOwnedExhaustionState();
+        _exhaustionState = state;
+    }
+
+    /// <summary>Replaces the AudioManager the loop is created on (null: none); without a call the singleton is used.</summary>
+    internal void BindAudioManager(AudioManager manager)
+    {
+        _managerOverride = manager;
+        _hasManagerOverride = true;
+    }
+
+    /// <summary>
+    /// One rendered frame of the exhaustion breathing loop: a looping attached source runs while the observed state
+    /// is <see cref="ExhaustionFeedbackTarget.Breathing"/> (readable, alive, not downed, exhausted) and stops on any
+    /// other. The tell is a level, so a player already exhausted on first sight is heard too. A missing manager,
+    /// config entry or clip leaves it silent and retries while the state holds.
+    /// </summary>
+    internal void StepExhaustionLoop()
+    {
+        if (_exhaustionState == null)
+        {
+            _ownedExhaustionState = NetworkPlayerPresentationState.ForExhaustionFeedback(this);
+            _exhaustionState = _ownedExhaustionState;
+        }
+
+        if (ExhaustionFeedbackRules.Resolve(_exhaustionState) != ExhaustionFeedbackTarget.Breathing)
+        {
+            StopBreathLoop();
+            return;
+        }
+
+        AudioManager manager = _hasManagerOverride ? _managerOverride : AudioManager.Instance;
+        if (manager == null)
+        {
+            return;
+        }
+
+        if (!_breathActive && !TryStartBreathLoop(manager))
+        {
+            return;
+        }
+
+        UpdateBreathVolume(manager);
+    }
+
+    /// <summary>Stops the loop and releases the state the presenter created itself (disable, destroy).</summary>
+    internal void ReleaseBreathLoop()
+    {
+        StopBreathLoop();
+        DisposeOwnedExhaustionState();
+    }
+
+    private bool TryStartBreathLoop(AudioManager manager)
+    {
+        // An absent key or an entry without clips is the placeholder state: silent, no source, no log.
+        if (_audioConfig == null
+            || !_audioConfig.TryGetClip(AudioKeys.ExhaustedBreath, out CustomClip clip)
+            || !clip.IsValid)
+        {
+            return false;
+        }
+
+        if (_breathSource == null)
+        {
+            _breathSource = manager.CreateSfxSource(transform, BreathSourceName);
+        }
+
+        // PlaySfxAttached applies the entry (clip, volume, spatial blend and Loop) and plays it.
+        manager.PlaySfxAttached(clip, _breathSource);
+        _breathBaseVolume = clip.Volume;
+        _breathActive = true;
+        return true;
+    }
+
+    private void StopBreathLoop()
+    {
+        if (!_breathActive)
+        {
+            return;
+        }
+
+        _breathActive = false;
+        if (_breathSource != null)
+        {
+            _breathSource.Stop();
+        }
+    }
+
+    // PlaySfxAttached skips the elevation attenuation PlaySfxAtElevation applies to one-shots (Doc 24 section 5.1),
+    // so the loop applies it itself while it runs.
+    private void UpdateBreathVolume(AudioManager manager)
+    {
+        if (_breathSource == null)
+        {
+            return;
+        }
+
+        byte floor = _elevationProvider != null ? _elevationProvider.FloorIndex : (byte)0;
+        ElevationBand band = _elevationProvider != null ? _elevationProvider.EffectiveBand : ElevationBand.Base;
+        float multiplier = manager.ComputeElevationVolumeMultiplier(transform.position, floor, band);
+        _breathSource.volume = Mathf.Clamp01(_breathBaseVolume * multiplier);
+    }
+
+    private void DisposeOwnedExhaustionState()
+    {
+        if (_ownedExhaustionState == null)
+        {
+            return;
+        }
+
+        _ownedExhaustionState.Dispose();
+        if (ReferenceEquals(_exhaustionState, _ownedExhaustionState))
+        {
+            _exhaustionState = null;
+        }
+
+        _ownedExhaustionState = null;
+    }
+
     private void Awake()
     {
         CacheDependencies();
@@ -53,6 +190,7 @@ public class PlayerAudioPresenter : MonoBehaviour
     private void OnDisable()
     {
         _healthObserver.Reset();
+        ReleaseBreathLoop();
     }
 
     /// <summary>
@@ -101,6 +239,9 @@ public class PlayerAudioPresenter : MonoBehaviour
     {
         // Sampled every frame, even when audio is skipped below, so a resumed observation never sees a stale position.
         float observedSpeed = SampleObservedPlanarSpeed(Time.deltaTime);
+
+        // Before the early returns below: death and a missing config must stop a running breath loop.
+        StepExhaustionLoop();
 
         if (_characterBase == null || _audioConfig == null) return;
 

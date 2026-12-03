@@ -36,5 +36,11 @@ public interface IPlayerPresentationState
     bool IsDefending { get; }
     /// <summary>The replicated sprint state: true only on ticks where the sprint actually applies.</summary>
     bool IsSprinting { get; }
+    /// <summary>
+    /// The replicated exhaustion state (stamina emptied, not yet recovered); false before a valid network object exists.
+    /// Visible to every peer on purpose: heavy breathing is a combat tell. Default false so a specimen without
+    /// stamina (the Editor attack preview) never reads as exhausted.
+    /// </summary>
+    bool IsExhausted => false;
     bool TryGetConsumingDefinition(out LootDefinition definition);
 }

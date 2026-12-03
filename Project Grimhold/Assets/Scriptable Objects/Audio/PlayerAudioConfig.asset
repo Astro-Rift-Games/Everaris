@@ -39,3 +39,10 @@ MonoBehaviour:
       _pitch: 0
       _spatialBlend: 1
       _loop: 0
+  - Key: ExhaustedBreath
+    Clip:
+      _clips: []
+      _volume: 0
+      _pitch: 0
+      _spatialBlend: 1
+      _loop: 1
