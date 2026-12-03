@@ -22,6 +22,12 @@ public readonly struct TownCharacterStatisticsPresentation
     public float MagicalMitigationPercent { get; }
     public float LootBonusPercent { get; }
 
+    /// <summary>
+    /// The combined effect of the conventional gems of the active Weapon Set and the armor, caps applied. The flat maxima
+    /// bonuses are already inside <see cref="MaximumHealth"/>, <see cref="MaximumStamina"/> and <see cref="MaximumMana"/>.
+    /// </summary>
+    public GemEffectTotals GemEffects { get; }
+
     /// <summary>Equipped weapons only: shields are excluded and a two-handed weapon appears once.</summary>
     public IReadOnlyList<TownWeaponStatistics> Weapons => _weapons ?? NoWeapons;
 
@@ -38,8 +44,10 @@ public readonly struct TownCharacterStatisticsPresentation
         float magicalMitigationPercent,
         float lootBonusPercent,
         TownWeaponStatistics[] weapons,
-        TownEquipmentSlotEntry[] slots)
+        TownEquipmentSlotEntry[] slots,
+        GemEffectTotals gemEffects = default)
     {
+        GemEffects = gemEffects;
         MaximumHealth = maximumHealth;
         MaximumStamina = maximumStamina;
         MaximumMana = maximumMana;

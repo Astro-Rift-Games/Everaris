@@ -25,6 +25,20 @@ public readonly struct PreparedEquipmentLoadout
         _ => null
     };
 
+    /// <summary>
+    /// The Weapon Set a Raid starts in: Set A when it has a Main Hand, else Set B when it has one, else the set that holds an
+    /// Off Hand (Set A first). The Raid admission data uses the same order, so Town previews gem effects for the set the
+    /// character will fight with.
+    /// </summary>
+    public WeaponSetSlot StartingWeaponSet =>
+        WeaponSetAMainHand.IsValid
+            ? WeaponSetSlot.SetA
+            : WeaponSetBMainHand.IsValid
+                ? WeaponSetSlot.SetB
+                : WeaponSetAOffHand.IsValid
+                    ? WeaponSetSlot.SetA
+                    : WeaponSetSlot.SetB;
+
     public bool HasAnyMainHand => WeaponSetAMainHand.IsValid || WeaponSetBMainHand.IsValid;
     public bool HasWeaponSetAMainHand => WeaponSetAMainHand.IsValid;
     public bool HasWeaponSetBMainHand => WeaponSetBMainHand.IsValid;

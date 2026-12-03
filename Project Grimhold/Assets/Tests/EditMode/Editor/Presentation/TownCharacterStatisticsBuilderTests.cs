@@ -146,7 +146,7 @@ namespace Tests.EditMode.Presentation
             PreparedEquipmentLoadout loadout = default;
 
             bool built = TownCharacterStatisticsBuilder.TryBuild(
-                attributes, loadout, Resolve, _configuration, constant,
+                attributes, loadout, Resolve, _configuration, GemEffectTable.Default, constant,
                 out TownCharacterStatisticsPresentation presentation, out string failure);
 
             Assert.That(built, Is.False);
@@ -161,7 +161,7 @@ namespace Tests.EditMode.Presentation
             PreparedEquipmentLoadout loadout = default;
 
             bool built = TownCharacterStatisticsBuilder.TryBuild(
-                attributes, loadout, Resolve, null,
+                attributes, loadout, Resolve, null, GemEffectTable.Default,
                 TownCharacterStatisticsBuilder.DefaultDefenseMitigationConstant,
                 out _, out string failure);
 
@@ -178,7 +178,7 @@ namespace Tests.EditMode.Presentation
             CharacterAttributeState attributes = Attributes();
 
             bool built = TownCharacterStatisticsBuilder.TryBuild(
-                attributes, loadout, Resolve, _configuration,
+                attributes, loadout, Resolve, _configuration, GemEffectTable.Default,
                 TownCharacterStatisticsBuilder.DefaultDefenseMitigationConstant,
                 out _, out string failure);
 
@@ -211,11 +211,12 @@ namespace Tests.EditMode.Presentation
             Assert.That(with.LootBonusPercent, Is.EqualTo(without.LootBonusPercent));
         }
 
-        // TASK-343 S8: installed gems add no damage until TASK-345/346, so every gem count yields the plain value.
-        [TestCase(0, 42f)]
-        [TestCase(1, 42f)]
-        [TestCase(2, 42f)]
-        public void TryBuild_ConfirmedInstanceOverridesTemplateAndMatchesTooltip(int gemCount, float expected)
+        // TASK-345 S5/S6: conventional gems never add weapon damage, so every gem count yields the plain value, and each
+        // installed Fortaleza Fragmento of the active Weapon Set adds its +10 HP to the character sheet.
+        [TestCase(0, 42f, 0)]
+        [TestCase(1, 42f, 10)]
+        [TestCase(2, 42f, 20)]
+        public void TryBuild_ConfirmedInstanceOverridesTemplateAndMatchesTooltip(int gemCount, float expected, int healthFromGems)
         {
             LootDefinition loot = CreateWeaponLoot("Sword", 30f, DamageType.Physical,
                 WeaponHandedness.OneHanded, CharacterAttribute.Strength, 0f);
@@ -252,6 +253,8 @@ namespace Tests.EditMode.Presentation
 
             Assert.That(statistics.Weapons.Count, Is.EqualTo(1));
             Assert.That(statistics.Weapons[0].EffectiveDamage, Is.EqualTo(expected));
+            Assert.That(statistics.MaximumHealth.FromEquipment, Is.EqualTo(healthFromGems));
+            Assert.That(statistics.GemEffects.MaxHealthBonus, Is.EqualTo((float)healthFromGems));
             Assert.That(tooltip.Status, Is.EqualTo(EquipmentTooltipPresentationStatus.FunctionalStatistics));
             Assert.That(tooltip.Body, Does.Contain($"Daño efectivo: {statistics.Weapons[0].EffectiveDamage}"));
             Assert.That(loadout.GetInstance(EquipmentSlot.WeaponSetAMainHand), Is.SameAs(instance));
@@ -402,7 +405,7 @@ namespace Tests.EditMode.Presentation
             CharacterAttributeState attributes = Attributes(vitality: 10);
 
             bool built = TownCharacterStatisticsBuilder.TryBuild(
-                attributes, loadout, null, _configuration,
+                attributes, loadout, null, _configuration, GemEffectTable.Default,
                 TownCharacterStatisticsBuilder.DefaultDefenseMitigationConstant,
                 out TownCharacterStatisticsPresentation result, out string failure);
 
@@ -468,13 +471,236 @@ namespace Tests.EditMode.Presentation
             }
         }
 
+        // TASK-345 T5 (S6): the Town sheet adds the conventional gem effects of the equipped pieces, with the same
+        // calculators and caps the Raid uses.
+        [Test]
+        public void TryBuild_ArmorGems_AddTheFlatMaximaToTheEquipmentContribution()
+        {
+            Register("armor", CreateArmorLoot("Armor", LootCategory.Armor, 0, 0, MaximumResourceType.Health, 20));
+            LootDefinition fortitude = RegisterGem(GemType.Fortitude, GemSize.Gem);
+            LootDefinition energy = RegisterGem(GemType.Energy, GemSize.Shard);
+            LootDefinition mana = RegisterGem(GemType.Mana, GemSize.Perfect);
+            var loadout = new PreparedEquipmentLoadout(default, default, armor: new LootId("armor"),
+                armorInstance: PieceWith(GemSocketPieceKind.Chest, 3, fortitude, energy, mana));
+
+            TownCharacterStatisticsPresentation result = Build(Attributes(vitality: 10, resistance: 8), loadout);
+
+            Assert.That(result.MaximumHealth.Total, Is.EqualTo(170));
+            Assert.That(result.MaximumHealth.FromAttributes, Is.EqualTo(125));
+            Assert.That(result.MaximumHealth.FromEquipment, Is.EqualTo(45), "armor +20 and Fortaleza +25");
+            Assert.That(result.MaximumStamina.Total, Is.EqualTo(133));
+            Assert.That(result.MaximumStamina.FromEquipment, Is.EqualTo(18));
+            Assert.That(result.MaximumMana.Total, Is.EqualTo(160));
+            Assert.That(result.MaximumMana.FromEquipment, Is.EqualTo(60));
+            Assert.That(result.GemEffects, Is.EqualTo(new GemEffectTotals(25f, 18f, 60f, 0f, 0f, 0f, 0f, 0f, 0f)));
+        }
+
+        [Test]
+        public void TryBuild_WithoutGems_HasNoGemEffects()
+        {
+            Register("armor", CreateArmorLoot("Armor", LootCategory.Armor, 0, 0, MaximumResourceType.Health, 20));
+            var loadout = new PreparedEquipmentLoadout(default, default, armor: new LootId("armor"),
+                armorInstance: PieceWith(GemSocketPieceKind.Chest, 3));
+
+            TownCharacterStatisticsPresentation result = Build(Attributes(vitality: 10), loadout);
+
+            Assert.That(result.GemEffects, Is.EqualTo(GemEffectTotals.None));
+            Assert.That(result.MaximumHealth.FromEquipment, Is.EqualTo(20));
+        }
+
+        [Test]
+        public void TryBuild_SwiftnessAndAgility_AreShownWithTheirCapApplied()
+        {
+            Register("armor", CreateArmorLoot("Armor", LootCategory.Armor, 0, 0, MaximumResourceType.Health, 1));
+            Register("boots", CreateArmorLoot("Boots", LootCategory.Boots, 0, 0, MaximumResourceType.Health, 1));
+            LootDefinition swiftness = RegisterGem(GemType.Swiftness, GemSize.Perfect);
+            LootDefinition agility = RegisterGem(GemType.Agility, GemSize.Perfect);
+            var loadout = new PreparedEquipmentLoadout(default, default, armor: new LootId("armor"), boots: new LootId("boots"),
+                armorInstance: PieceWith(GemSocketPieceKind.Chest, 5, swiftness, swiftness, swiftness, swiftness, swiftness),
+                bootsInstance: PieceWith(GemSocketPieceKind.Boots, 2, agility, agility));
+
+            TownCharacterStatisticsPresentation capped = Build(Attributes(), loadout);
+
+            Assert.That(capped.GemEffects.AttackSpeedBonus, Is.EqualTo(0.40f).Within(1e-6f), "5 x 10% is capped at 40%");
+            Assert.That(capped.GemEffects.SprintSpeedBonus, Is.EqualTo(0.10f).Within(1e-6f), "2 x 5% is under the 20% cap");
+
+            var overCap = new PreparedEquipmentLoadout(default, default, armor: new LootId("armor"),
+                armorInstance: PieceWith(GemSocketPieceKind.Chest, 5, agility, agility, agility, agility, agility));
+            Assert.That(Build(Attributes(), overCap).GemEffects.SprintSpeedBonus, Is.EqualTo(0.20f).Within(1e-6f),
+                "5 x 5% is capped at 20%");
+        }
+
+        [Test]
+        public void TryBuild_ProtectionsGuardianAndFocus_ComposeMultiplicatively()
+        {
+            Register("armor", CreateArmorLoot("Armor", LootCategory.Armor, 0, 0, MaximumResourceType.Health, 1));
+            LootDefinition physical = RegisterGem(GemType.PhysicalProtection, GemSize.Perfect);
+            LootDefinition magic = RegisterGem(GemType.MagicProtection, GemSize.Perfect);
+            LootDefinition guardian = RegisterGem(GemType.Guardian, GemSize.Perfect);
+            LootDefinition focus = RegisterGem(GemType.Focus, GemSize.Perfect);
+            var loadout = new PreparedEquipmentLoadout(default, default, armor: new LootId("armor"),
+                armorInstance: PieceWith(GemSocketPieceKind.Chest, 5, physical, physical, magic, guardian, focus));
+
+            GemEffectTotals effects = Build(Attributes(), loadout).GemEffects;
+
+            Assert.That(effects.PhysicalProtection, Is.EqualTo(1f - 0.95f * 0.95f).Within(1e-6f));
+            Assert.That(effects.MagicProtection, Is.EqualTo(0.05f).Within(1e-6f));
+            Assert.That(effects.GuardianReduction, Is.EqualTo(0.08f).Within(1e-6f));
+            Assert.That(effects.FocusReduction, Is.EqualTo(0.08f).Within(1e-6f));
+        }
+
+        [Test]
+        public void TryBuild_OnlyTheStartingWeaponSetCountsItsWeaponGems()
+        {
+            Register("sword", CreateWeaponLoot("Sword", 30f, DamageType.Physical, WeaponHandedness.OneHanded,
+                CharacterAttribute.Strength, 0f));
+            Register("bow", CreateWeaponLoot("Bow", 25f, DamageType.Physical, WeaponHandedness.TwoHanded,
+                CharacterAttribute.Dexterity, 0f));
+            LootDefinition fortitude = RegisterGem(GemType.Fortitude, GemSize.Perfect);
+            LootDefinition energy = RegisterGem(GemType.Energy, GemSize.Perfect);
+            var loadout = new PreparedEquipmentLoadout(new LootId("sword"), new LootId("bow"),
+                mainAInstance: WeaponWith(fortitude), mainBInstance: WeaponWith(energy));
+
+            TownCharacterStatisticsPresentation result = Build(Attributes(), loadout);
+
+            Assert.That(result.GemEffects.MaxHealthBonus, Is.EqualTo(30f), "Set A is the active Weapon Set");
+            Assert.That(result.GemEffects.MaxStaminaBonus, Is.Zero, "Set B is inactive");
+            Assert.That(result.MaximumStamina.FromEquipment, Is.Zero);
+        }
+
+        [Test]
+        public void TryBuild_WhenOnlySetBHasAWeapon_SetBIsTheActiveWeaponSet()
+        {
+            Register("bow", CreateWeaponLoot("Bow", 25f, DamageType.Physical, WeaponHandedness.TwoHanded,
+                CharacterAttribute.Dexterity, 0f));
+            LootDefinition energy = RegisterGem(GemType.Energy, GemSize.Perfect);
+            var loadout = new PreparedEquipmentLoadout(default, new LootId("bow"), mainBInstance: WeaponWith(energy));
+
+            TownCharacterStatisticsPresentation result = Build(Attributes(resistance: 8), loadout);
+
+            Assert.That(result.GemEffects.MaxStaminaBonus, Is.EqualTo(30f));
+            Assert.That(result.MaximumStamina.Total, Is.EqualTo(145));
+        }
+
+        [Test]
+        public void TryBuild_ShieldGemsCountOnlyForTheActiveWeaponSet()
+        {
+            Register("sword", CreateWeaponLoot("Sword", 30f, DamageType.Physical, WeaponHandedness.OneHanded,
+                CharacterAttribute.Strength, 0f));
+            Register("shield", CreateShieldLoot("Shield"));
+            LootDefinition energy = RegisterGem(GemType.Energy, GemSize.Gem);
+            LootDefinition mana = RegisterGem(GemType.Mana, GemSize.Gem);
+            var loadout = new PreparedEquipmentLoadout(new LootId("sword"), default,
+                weaponSetAOffHand: new LootId("shield"), weaponSetBOffHand: new LootId("shield"),
+                offAInstance: PieceWith(GemSocketPieceKind.Shield, 2, energy),
+                offBInstance: PieceWith(GemSocketPieceKind.Shield, 2, mana));
+
+            GemEffectTotals effects = Build(Attributes(), loadout).GemEffects;
+
+            Assert.That(effects.MaxStaminaBonus, Is.EqualTo(25f), "the Set A shield is active");
+            Assert.That(effects.MaxManaBonus, Is.Zero, "the Set B shield is inactive");
+        }
+
+        [Test]
+        public void TryBuild_ArmorGemsApplyWhateverTheWeaponSet()
+        {
+            Register("helm", CreateArmorLoot("Helm", LootCategory.Helmet, 0, 0, MaximumResourceType.Health, 1));
+            LootDefinition fortitude = RegisterGem(GemType.Fortitude, GemSize.Fragment);
+            var loadout = new PreparedEquipmentLoadout(default, default, helmet: new LootId("helm"),
+                helmetInstance: PieceWith(GemSocketPieceKind.Helmet, 1, fortitude));
+
+            Assert.That(Build(Attributes(), loadout).GemEffects.MaxHealthBonus, Is.EqualTo(10f));
+        }
+
+        [Test]
+        public void TryBuild_UnresolvedPieceWithGems_ContributesNothing()
+        {
+            LootDefinition fortitude = RegisterGem(GemType.Fortitude, GemSize.Perfect);
+            var loadout = new PreparedEquipmentLoadout(default, default, helmet: new LootId("ghost_helm"),
+                helmetInstance: PieceWith(GemSocketPieceKind.Helmet, 1, fortitude));
+
+            TownCharacterStatisticsPresentation result = Build(Attributes(vitality: 10), loadout);
+
+            Assert.That(result.GemEffects, Is.EqualTo(GemEffectTotals.None));
+            Assert.That(result.MaximumHealth.Total, Is.EqualTo(125));
+        }
+
+        [Test]
+        public void TryBuild_GemValuesComeFromTheSuppliedTable()
+        {
+            Register("helm", CreateArmorLoot("Helm", LootCategory.Helmet, 0, 0, MaximumResourceType.Health, 1));
+            LootDefinition fortitude = RegisterGem(GemType.Fortitude, GemSize.Fragment);
+            GemEffectValue[] values = GemEffectTable.CreateDefaultValues();
+            for (int index = 0; index < values.Length; index++)
+            {
+                if (values[index].Type == GemType.Fortitude && values[index].Size == GemSize.Fragment)
+                    values[index] = new GemEffectValue(GemType.Fortitude, GemSize.Fragment, 77f);
+            }
+
+            Assert.That(GemEffectTable.TryCreate(values, GemEffectCaps.Default, out GemEffectTable tuned, out string error), Is.True, error);
+            var loadout = new PreparedEquipmentLoadout(default, default, helmet: new LootId("helm"),
+                helmetInstance: PieceWith(GemSocketPieceKind.Helmet, 1, fortitude));
+
+            bool built = TownCharacterStatisticsBuilder.TryBuild(Attributes(vitality: 10), loadout, Resolve, _configuration, tuned,
+                TownCharacterStatisticsBuilder.DefaultDefenseMitigationConstant, out TownCharacterStatisticsPresentation result, out string failure);
+
+            Assert.That(built, Is.True, failure);
+            Assert.That(result.MaximumHealth.Total, Is.EqualTo(125 + 1 + 77));
+        }
+
+        [Test]
+        public void TryBuild_MissingGemEffectTable_FailsExplicitly()
+        {
+            bool built = TownCharacterStatisticsBuilder.TryBuild(Attributes(), default, Resolve, _configuration, null,
+                TownCharacterStatisticsBuilder.DefaultDefenseMitigationConstant, out TownCharacterStatisticsPresentation presentation, out string failure);
+
+            Assert.That(built, Is.False);
+            Assert.That(failure, Does.Contain(nameof(GemEffectTable)));
+            Assert.That(presentation, Is.EqualTo(default(TownCharacterStatisticsPresentation)));
+        }
+
+        private LootDefinition RegisterGem(GemType type, GemSize size)
+        {
+            LootDefinition loot = Tests.EditMode.Equipment.GemTestFactory.CreateLoot(type, size, out GemDefinition gem);
+            _createdObjects.Add(gem);
+            _createdObjects.Add(loot);
+            Register(loot.Id, loot);
+            return loot;
+        }
+
+        private static WeaponGemSocket[] SocketsOf(int count, LootDefinition[] gems)
+        {
+            var sockets = new WeaponGemSocket[count];
+            for (int index = 0; index < gems.Length; index++)
+            {
+                Assert.That(WeaponGemSocket.TryCreateOccupied(gems[index].LootId, out sockets[index], out string error), Is.True, error);
+            }
+
+            return sockets;
+        }
+
+        private static EquipmentInstance PieceWith(GemSocketPieceKind kind, int sockets, params LootDefinition[] gems)
+        {
+            Assert.That(GemSocketSet.TryCreate(kind, SocketsOf(sockets, gems), out GemSocketSet set, out string error), Is.True, error);
+            return new EquipmentInstance(null, null, 0, set);
+        }
+
+        private static EquipmentInstance WeaponWith(params LootDefinition[] gems)
+        {
+            Assert.That(GemSocketSet.TryCreate(GemSocketPieceKind.Weapon, SocketsOf(2, gems), out GemSocketSet set, out string setError),
+                Is.True, setError);
+            Assert.That(WeaponInstanceModifiers.TryCreate(default, default, CharacterAttribute.Strength, set,
+                out WeaponInstanceModifiers modifiers, out string error), Is.True, error);
+            return new EquipmentInstance(null, modifiers);
+        }
+
         private TownCharacterStatisticsPresentation Build(
             CharacterAttributeState attributes,
             PreparedEquipmentLoadout loadout,
             float mitigationConstant = TownCharacterStatisticsBuilder.DefaultDefenseMitigationConstant)
         {
             bool built = TownCharacterStatisticsBuilder.TryBuild(
-                attributes, loadout, Resolve, _configuration, mitigationConstant,
+                attributes, loadout, Resolve, _configuration, GemEffectTable.Default, mitigationConstant,
                 out TownCharacterStatisticsPresentation presentation, out string failure);
             Assert.That(built, Is.True, failure);
             return presentation;

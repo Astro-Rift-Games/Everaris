@@ -17,9 +17,14 @@ public static class TownCharacterStatisticsLines
             Resource("Max Mana", statistics.MaximumMana),
             new(TownStatLineKind.Header, "Defense"),
             Defense("Physical Defense", statistics.PhysicalDefense, statistics.PhysicalMitigationPercent),
-            Defense("Magical Defense", statistics.MagicalDefense, statistics.MagicalMitigationPercent),
-            new(TownStatLineKind.Header, "Weapons")
+            Defense("Magical Defense", statistics.MagicalDefense, statistics.MagicalMitigationPercent)
         };
+
+        GemEffectTotals gems = statistics.GemEffects;
+        AddGemPercent(lines, "Physical Protection", gems.PhysicalProtection, signed: false);
+        AddGemPercent(lines, "Magical Protection", gems.MagicProtection, signed: false);
+        AddGemPercent(lines, "Block Cost Reduction", gems.GuardianReduction, signed: false);
+        lines.Add(new TownStatLine(TownStatLineKind.Header, "Weapons"));
 
         IReadOnlyList<TownWeaponStatistics> weapons = statistics.Weapons;
         if (weapons.Count == 0)
@@ -32,12 +37,27 @@ public static class TownCharacterStatisticsLines
             lines.Add(Weapon(weapons[index]));
         }
 
+        AddGemPercent(lines, "Attack Speed", gems.AttackSpeedBonus, signed: true);
+
         lines.Add(new TownStatLine(TownStatLineKind.Header, "Utility"));
+        AddGemPercent(lines, "Sprint Speed", gems.SprintSpeedBonus, signed: true);
+        AddGemPercent(lines, "Mana Cost Reduction", gems.FocusReduction, signed: false);
         lines.Add(new TownStatLine(
             TownStatLineKind.Stat,
             "Loot Bonus",
             Number(statistics.LootBonusPercent) + "%"));
         return lines;
+    }
+
+    /// <summary>A conventional gem effect as a percentage row; an effect of zero changes nothing and is not listed.</summary>
+    private static void AddGemPercent(List<TownStatLine> lines, string label, float fraction, bool signed)
+    {
+        if (!(fraction > 0f)) return;
+        lines.Add(new TownStatLine(
+            TownStatLineKind.Stat,
+            label,
+            (signed ? "+" : string.Empty) + Number(fraction * 100f) + "%",
+            "from gems"));
     }
 
     private static TownStatLine Resource(string label, TownStatBreakdown breakdown) => new(

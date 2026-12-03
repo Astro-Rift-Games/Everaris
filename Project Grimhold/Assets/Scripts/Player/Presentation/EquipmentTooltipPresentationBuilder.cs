@@ -45,15 +45,16 @@ public static class EquipmentTooltipPresentationBuilder
 
     /// <summary>
     /// Builds a weapon instance tooltip with its own scaling, installed gems and the effective damage
-    /// for the supplied attributes. Installed gems resolve their name and bonus from
-    /// <paramref name="catalog"/>, which may be null only when no gem is installed.
+    /// for the supplied attributes. Installed gems resolve their name from <paramref name="catalog"/>, which may be null only when
+    /// no gem is installed, and, when <paramref name="gemEffects"/> is supplied, list the effect of each conventional gem.
     /// Non-weapon definitions use the definition-only presentation.
     /// </summary>
     public static EquipmentTooltipPresentation Build(
         LootDefinition definition,
         in WeaponInstanceModifiers instance,
         in CharacterAttributeState attributes,
-        LootDefinitionCatalog catalog)
+        LootDefinitionCatalog catalog,
+        GemEffectTable gemEffects = null)
     {
         if (definition == null || definition.Category != LootCategory.Weapon)
         {
@@ -80,7 +81,7 @@ public static class EquipmentTooltipPresentationBuilder
         StringBuilder body = BuildWeaponBaseStatistics(weapon);
         body.Append("Escalado: ");
         body.Append(FormatScaling(instance));
-        AppendLine(body, FormatGemSockets(instance, catalog));
+        AppendLine(body, FormatGemSockets(instance, catalog, gemEffects));
         AppendLine(body, $"Daño efectivo: {FormatNumber(effectiveDamage)}");
 
         return new EquipmentTooltipPresentation(
@@ -94,13 +95,14 @@ public static class EquipmentTooltipPresentationBuilder
         LootDefinition definition,
         EquipmentInstance instance,
         CharacterAttributeState? attributes,
-        LootDefinitionCatalog catalog)
+        LootDefinitionCatalog catalog,
+        GemEffectTable gemEffects = null)
     {
         if (definition == null || instance == null) return Build(definition);
-        if (definition.Category != LootCategory.Weapon) return BuildPieceWithSockets(definition, instance, catalog);
+        if (definition.Category != LootCategory.Weapon) return BuildPieceWithSockets(definition, instance, catalog, gemEffects);
         if (!instance.Modifiers.HasValue || !attributes.HasValue)
             return Invalid(ResolveTitle(definition));
-        return Build(definition, instance.Modifiers.Value, attributes.Value, catalog);
+        return Build(definition, instance.Modifiers.Value, attributes.Value, catalog, gemEffects);
     }
 
     /// <summary>
@@ -110,7 +112,8 @@ public static class EquipmentTooltipPresentationBuilder
     private static EquipmentTooltipPresentation BuildPieceWithSockets(
         LootDefinition definition,
         EquipmentInstance instance,
-        LootDefinitionCatalog catalog)
+        LootDefinitionCatalog catalog,
+        GemEffectTable gemEffects)
     {
         EquipmentTooltipPresentation statistics = Build(definition);
         int socketCount = instance.GemSocketCount;
@@ -132,7 +135,7 @@ public static class EquipmentTooltipPresentationBuilder
         return new EquipmentTooltipPresentation(
             statistics.Status,
             statistics.Title,
-            statistics.Body + Environment.NewLine + FormatGemSockets(sockets, catalog));
+            statistics.Body + Environment.NewLine + FormatGemSockets(sockets, catalog, gemEffects));
     }
 
     private static EquipmentTooltipPresentation BuildWeapon(string title, WeaponDefinition weapon)
@@ -266,7 +269,7 @@ public static class EquipmentTooltipPresentationBuilder
         $"{FormatAttribute(modifier.Attribute)} {modifier.Grade}";
 
     /// <summary>Lists each socket in order: the installed gem's name, or "vacía" when empty.</summary>
-    private static string FormatGemSockets(in WeaponInstanceModifiers instance, LootDefinitionCatalog catalog)
+    private static string FormatGemSockets(in WeaponInstanceModifiers instance, LootDefinitionCatalog catalog, GemEffectTable gemEffects)
     {
         var sockets = new WeaponGemSocket[instance.GemSocketCount];
         for (int index = 0; index < sockets.Length; index++)
@@ -274,10 +277,14 @@ public static class EquipmentTooltipPresentationBuilder
             instance.TryGetGemSocket(index, out sockets[index]);
         }
 
-        return FormatGemSockets(sockets, catalog);
+        return FormatGemSockets(sockets, catalog, gemEffects);
     }
 
-    private static string FormatGemSockets(WeaponGemSocket[] sockets, LootDefinitionCatalog catalog)
+    /// <summary>
+    /// The socket line followed, when <paramref name="gemEffects"/> is supplied, by one line per installed conventional gem with
+    /// its effect (Doc 25 section 8). Without a table only the socket line is shown.
+    /// </summary>
+    private static string FormatGemSockets(WeaponGemSocket[] sockets, LootDefinitionCatalog catalog, GemEffectTable gemEffects)
     {
         int socketCount = sockets.Length;
         if (socketCount == 0)
@@ -311,7 +318,30 @@ public static class EquipmentTooltipPresentationBuilder
             return socketCount > 1 ? $"Ranuras: {socketCount} (vacías)" : "Ranuras: 1 (vacía)";
         }
 
-        return $"Ranuras: {socketCount} ({names})";
+        var text = new StringBuilder($"Ranuras: {socketCount} ({names})");
+        AppendGemEffects(text, sockets, catalog, gemEffects);
+        return text.ToString();
+    }
+
+    private static void AppendGemEffects(StringBuilder text, WeaponGemSocket[] sockets, LootDefinitionCatalog catalog, GemEffectTable gemEffects)
+    {
+        if (gemEffects == null)
+        {
+            return;
+        }
+
+        for (int index = 0; index < sockets.Length; index++)
+        {
+            if (!sockets[index].IsOccupied ||
+                !WeaponGemLootLookup.TryGetGemLoot(sockets[index].GemLootId, catalog, out LootDefinition gem) ||
+                !GemEffectText.TryDescribe(gem.GemDefinition, gemEffects, out string effect))
+            {
+                continue;
+            }
+
+            text.AppendLine();
+            text.Append(ResolveTitle(gem)).Append(": ").Append(effect);
+        }
     }
 
     private static bool TryGetExactGrade(float coefficient, out WeaponScalingGrade grade)

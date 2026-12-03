@@ -14,7 +14,8 @@ namespace Tests.EditMode.Presentation
             int magicalDefense = 0,
             float magicalMitigation = 0f,
             float loot = 0f,
-            TownWeaponStatistics[] weapons = null) => new(
+            TownWeaponStatistics[] weapons = null,
+            GemEffectTotals gemEffects = default) => new(
             health ?? new TownStatBreakdown(125, 0),
             new TownStatBreakdown(100, 0),
             new TownStatBreakdown(100, 0),
@@ -24,7 +25,8 @@ namespace Tests.EditMode.Presentation
             magicalMitigation,
             loot,
             weapons ?? new TownWeaponStatistics[0],
-            new TownEquipmentSlotEntry[0]);
+            new TownEquipmentSlotEntry[0],
+            gemEffects);
 
         private static TownStatLine Find(IReadOnlyList<TownStatLine> lines, string label) =>
             lines.Single(line => line.Label == label);
@@ -109,6 +111,88 @@ namespace Tests.EditMode.Presentation
                 lines.Any(line => line.Kind == TownStatLineKind.Note),
                 Is.False,
                 "The empty-weapons note must only appear without weapons.");
+        }
+
+        // TASK-345 T5 (S6): the gem effects that change a stat get their own rows under the section of that stat.
+        [Test]
+        public void GemEffects_AreShownUnderTheirSectionWithTheirValueAndSource()
+        {
+            var effects = new GemEffectTotals(25f, 18f, 60f, 0.10f, 0.045f, 0.05f, 0.035f, 0.08f, 0.065f);
+
+            IReadOnlyList<TownStatLine> lines = TownCharacterStatisticsLines.Build(Create(gemEffects: effects));
+
+            Assert.That(Section(lines, "Defense"), Is.EqualTo(new[]
+            {
+                "Physical Defense", "Magical Defense", "Physical Protection", "Magical Protection", "Block Cost Reduction"
+            }));
+            Assert.That(Section(lines, "Weapons"), Is.EqualTo(new[] { "No weapons equipped", "Attack Speed" }));
+            Assert.That(Section(lines, "Utility"), Is.EqualTo(new[] { "Sprint Speed", "Mana Cost Reduction", "Loot Bonus" }));
+            AssertGemLine(lines, "Attack Speed", "+10%");
+            AssertGemLine(lines, "Sprint Speed", "+4.5%");
+            AssertGemLine(lines, "Physical Protection", "5%");
+            AssertGemLine(lines, "Magical Protection", "3.5%");
+            AssertGemLine(lines, "Block Cost Reduction", "8%");
+            AssertGemLine(lines, "Mana Cost Reduction", "6.5%");
+        }
+
+        [Test]
+        public void GemEffects_ShowOnlyTheStatsTheyChange()
+        {
+            IReadOnlyList<TownStatLine> lines = TownCharacterStatisticsLines.Build(
+                Create(gemEffects: new GemEffectTotals(0f, 0f, 0f, 0f, 0f, 0f, 0.05f, 0f, 0f)));
+
+            Assert.That(Section(lines, "Defense"), Is.EqualTo(new[] { "Physical Defense", "Magical Defense", "Magical Protection" }));
+            Assert.That(Section(lines, "Weapons"), Is.EqualTo(new[] { "No weapons equipped" }));
+            Assert.That(Section(lines, "Utility"), Is.EqualTo(new[] { "Loot Bonus" }));
+        }
+
+        [Test]
+        public void GemEffects_AreShownAsTheCappedTotalsTheyAre()
+        {
+            IReadOnlyList<TownStatLine> lines = TownCharacterStatisticsLines.Build(
+                Create(gemEffects: new GemEffectTotals(0f, 0f, 0f, 0.40f, 0.20f, 0f, 0f, 0.40f, 0.40f)));
+
+            AssertGemLine(lines, "Attack Speed", "+40%");
+            AssertGemLine(lines, "Sprint Speed", "+20%");
+            AssertGemLine(lines, "Block Cost Reduction", "40%");
+            AssertGemLine(lines, "Mana Cost Reduction", "40%");
+        }
+
+        [Test]
+        public void WithoutGemEffects_TheSheetKeepsItsPreviousRows()
+        {
+            IReadOnlyList<TownStatLine> lines = TownCharacterStatisticsLines.Build(Create());
+
+            Assert.That(lines.Select(line => line.Label), Is.EqualTo(new[]
+            {
+                "Core", "Max Health", "Max Stamina", "Max Mana",
+                "Defense", "Physical Defense", "Magical Defense",
+                "Weapons", "No weapons equipped",
+                "Utility", "Loot Bonus"
+            }));
+        }
+
+        private static string[] Section(IReadOnlyList<TownStatLine> lines, string header)
+        {
+            int start = -1;
+            for (int index = 0; index < lines.Count; index++)
+            {
+                if (lines[index].Kind == TownStatLineKind.Header && lines[index].Label == header) start = index + 1;
+            }
+
+            Assert.That(start, Is.GreaterThan(0), header);
+            var labels = new List<string>();
+            for (int index = start; index < lines.Count && lines[index].Kind != TownStatLineKind.Header; index++)
+                labels.Add(lines[index].Label);
+            return labels.ToArray();
+        }
+
+        private static void AssertGemLine(IReadOnlyList<TownStatLine> lines, string label, string value)
+        {
+            TownStatLine line = Find(lines, label);
+            Assert.That(line.Kind, Is.EqualTo(TownStatLineKind.Stat));
+            Assert.That(line.Value, Is.EqualTo(value));
+            Assert.That(line.Detail, Is.EqualTo("from gems"));
         }
 
         [Test]
