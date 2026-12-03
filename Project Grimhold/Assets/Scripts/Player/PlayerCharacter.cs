@@ -147,6 +147,7 @@ public sealed class PlayerCharacter : CharacterBase, IManaReceiver
     private PlayerRuntimeStatistics _cachedRuntimeStatistics;
     private int _cachedRuntimeAttributeRevision = int.MinValue;
     private int _cachedRuntimeEquipmentRevision = int.MinValue;
+    private WeaponSetSlot _cachedRuntimeActiveSet;
     private int _clampedAttributeRevision = int.MinValue;
     private int _clampedEquipmentRevision = int.MinValue;
     private bool _reportedInvalidEquipmentStatistics;
@@ -262,9 +263,13 @@ public sealed class PlayerCharacter : CharacterBase, IManaReceiver
             ? statistics.MaximumHealth
             : base.ResolveMaximumHealth();
 
+        // Order of the maximum (Doc 25 section 8): base derived + flat bonuses (armor, Fortaleza gems; already in the cached
+        // statistics), then the percentage term (the Chaos Coin multiplier), then the floor.
         if (_passiveEffectsController != null && _passiveEffectsController.HasChaosCoin)
         {
-            maxHealth *= _passiveEffectsController.MaxHealthMultiplier;
+            maxHealth = CharacterDerivedStatisticsCalculator.ApplyMaximumMultiplier(
+                Mathf.FloorToInt(maxHealth),
+                _passiveEffectsController.MaxHealthMultiplier);
         }
 
         return maxHealth;
@@ -325,14 +330,18 @@ public sealed class PlayerCharacter : CharacterBase, IManaReceiver
         if (_participantLink == null || _equipmentController == null ||
             !_participantLink.TryGetCharacterAttributeState(out CharacterAttributeState attributes) ||
             !_participantLink.TryGetCharacterAttributeRevision(out int attributeRevision) ||
-            !TryGetEquipmentStatistics(out EquipmentStatisticsModifiers equipment, out int equipmentRevision))
+            !TryGetEquipmentStatistics(out EquipmentStatisticsModifiers equipment, out int equipmentRevision) ||
+            !_equipmentController.TryGetGemEffects(out GemEffectTotals gemEffects))
         {
             return false;
         }
 
+        // The gem totals depend on the equipment revision and the active Weapon Set, so the set keys this cache too.
+        WeaponSetSlot activeSet = _equipmentController.ActiveWeaponSetSlot;
         if (_hasCachedRuntimeStatistics &&
             _cachedRuntimeAttributeRevision == attributeRevision &&
-            _cachedRuntimeEquipmentRevision == equipmentRevision)
+            _cachedRuntimeEquipmentRevision == equipmentRevision &&
+            _cachedRuntimeActiveSet == activeSet)
         {
             statistics = _cachedRuntimeStatistics;
             return true;
@@ -342,6 +351,7 @@ public sealed class PlayerCharacter : CharacterBase, IManaReceiver
                 attributes,
                 ProgressionBalanceDefaults.InitialCharacterDerivedStatisticsConfiguration,
                 equipment,
+                gemEffects,
                 out statistics,
                 out CharacterDerivedStatisticsCalculationFailure failure))
         {
@@ -359,6 +369,7 @@ public sealed class PlayerCharacter : CharacterBase, IManaReceiver
         _cachedRuntimeStatistics = statistics;
         _cachedRuntimeAttributeRevision = attributeRevision;
         _cachedRuntimeEquipmentRevision = equipmentRevision;
+        _cachedRuntimeActiveSet = activeSet;
         _hasCachedRuntimeStatistics = true;
         _reportedInvalidRuntimeStatistics = false;
         return true;

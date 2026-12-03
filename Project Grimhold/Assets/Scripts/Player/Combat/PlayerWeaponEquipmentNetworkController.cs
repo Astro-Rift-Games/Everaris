@@ -10,7 +10,7 @@ using UnityEngine;
 /// </summary>
 [DisallowMultipleComponent]
 [DefaultExecutionOrder(-9)]
-public sealed class PlayerWeaponEquipmentNetworkController : NetworkBehaviour, IEquipmentVisualSource
+public sealed class PlayerWeaponEquipmentNetworkController : NetworkBehaviour, IEquipmentVisualSource, IEquippedUnitSource
 {
     private enum EquipmentRequestKind : byte
     {
@@ -35,6 +35,9 @@ public sealed class PlayerWeaponEquipmentNetworkController : NetworkBehaviour, I
     [SerializeField] private RangedAttack _rangedAttack;
     [SerializeField] private FusionProjectileSpawner _projectileSpawner;
     [SerializeField] private RaidAvatarParticipantLink _participantLink;
+
+    [Tooltip("Shared Doc 25 section 8 gem effect values and caps. Required: the Raid maxima and the gem effect totals read it.")]
+    [SerializeField] private GemEffectConfig _gemEffectConfig;
 
     [Networked] private int WeaponSetAMainHandCatalogIndexPlusOne { get; set; }
     [Networked] private int WeaponSetBMainHandCatalogIndexPlusOne { get; set; }
@@ -86,6 +89,12 @@ public sealed class PlayerWeaponEquipmentNetworkController : NetworkBehaviour, I
     private MonoBehaviour _preparedSource;
     private int _preparedAttributeRevision = int.MinValue;
     private readonly Queue<EquipmentOperationResult> _pendingPresentationResults = new();
+
+    // Derived, never replicated: every peer rebuilds the totals from the replicated unit records (EquipmentRevision and the
+    // active Weapon Set key the cache). Null when the configuration is invalid.
+    private EquippedGemEffectProjection _gemEffects;
+    private bool _gemEffectsResolved;
+    private bool _reportedInvalidGemEffects;
 
     /// <summary>Every Equipment slot in a stable presentation order, owned by the slot rules.</summary>
     public static EquipmentSlot[] AllSlots => EquipmentSlotRules.AllSlots;
@@ -147,6 +156,7 @@ public sealed class PlayerWeaponEquipmentNetworkController : NetworkBehaviour, I
     public override void Spawned()
     {
         CacheDependencies();
+        InitializeGemEffects();
         if (!ValidateEquipmentDependencies() || !ValidateWeaponDependencies())
         {
             return;
@@ -316,6 +326,62 @@ public sealed class PlayerWeaponEquipmentNetworkController : NetworkBehaviour, I
 
     public bool TryGetSlotLoot(WeaponSetSlot slot, out LootEntry entry) =>
         TryGetSlotLoot(EquipmentSlotRules.GetMainHandSlot(slot), out entry);
+
+    /// <summary>
+    /// The combined effect of the conventional gems socketed in the equipped pieces that are active now (Doc 25 section 8):
+    /// armor always, weapon and shield only for the active Weapon Set. Derived from the replicated unit records and cached by
+    /// equipment revision and active set, so it is cheap to read every tick and identical on every peer. No equipment, or a
+    /// controller that is not spawned yet, is <see cref="GemEffectTotals.None"/>. False, and an error logged once, when the
+    /// gem effect configuration is missing or invalid or a record cannot be decoded; callers must not substitute a default.
+    /// </summary>
+    public bool TryGetGemEffects(out GemEffectTotals totals)
+    {
+        totals = GemEffectTotals.None;
+        if (!IsEquipmentReadable)
+        {
+            return true;
+        }
+
+        // Other avatar components derive their statistics during their own Spawned, which can run before this one: resolve the
+        // configuration on first use too, so the order of Spawned callbacks never decides whether the statistics resolve.
+        if (!_gemEffectsResolved)
+        {
+            InitializeGemEffects();
+        }
+
+        if (_gemEffects == null)
+        {
+            return false;
+        }
+
+        if (_gemEffects.TryGet(this, _lootCatalog, EquipmentRevision, ActiveWeaponSetSlot, out totals, out string error))
+        {
+            _reportedInvalidGemEffects = false;
+            return true;
+        }
+
+        if (!_reportedInvalidGemEffects)
+        {
+            Debug.LogError($"{nameof(PlayerWeaponEquipmentNetworkController)} could not project the gem effects. {error}", this);
+            _reportedInvalidGemEffects = true;
+        }
+
+        return false;
+    }
+
+    private void InitializeGemEffects()
+    {
+        _gemEffects = null;
+        _gemEffectsResolved = true;
+        _reportedInvalidGemEffects = false;
+        if (!GemEffectConfig.TryResolveTable(_gemEffectConfig, out GemEffectTable table, out string error))
+        {
+            Debug.LogError($"{nameof(PlayerWeaponEquipmentNetworkController)} cannot apply gem effects. {error}", this);
+            return;
+        }
+
+        _gemEffects = new EquippedGemEffectProjection(table);
+    }
 
     /// <summary>Reads the two-word unit record of any of the eight Equipment slots (zero when empty or plain).</summary>
     public bool TryGetSlotRecord(EquipmentSlot slot, out EquipmentUnitNetworkData record)

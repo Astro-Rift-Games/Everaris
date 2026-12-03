@@ -5210,6 +5210,7 @@ MonoBehaviour:
   _rangedAttack: {fileID: 8300000000000000003}
   _projectileSpawner: {fileID: 8300000000000000004}
   _participantLink: {fileID: 5489547608340585132}
+  _gemEffectConfig: {fileID: 11400000, guid: 6a58bffd2801de34096fe0c403b6486b, type: 2}
   _EquipmentRevision: 0
 --- !u!114 &8400000000000000005
 MonoBehaviour:

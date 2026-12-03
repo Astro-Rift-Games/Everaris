@@ -34,4 +34,20 @@ public sealed class GemEffectConfig : ScriptableObject
         error = $"GemEffectConfig '{name}' is invalid: {error}";
         return false;
     }
+
+    /// <summary>
+    /// Resolves the table of a serialized reference the way a runtime owner needs it: a missing reference or an invalid asset
+    /// is an explicit error, never replaced by <see cref="GemEffectTable.Default"/>, so a misconfigured prefab fails loudly.
+    /// </summary>
+    public static bool TryResolveTable(GemEffectConfig config, out GemEffectTable table, out string error)
+    {
+        table = null;
+        if (config == null)
+        {
+            error = $"{nameof(GemEffectConfig)} is not assigned; the conventional gem effects cannot be resolved.";
+            return false;
+        }
+
+        return config.TryBuildTable(out table, out error);
+    }
 }

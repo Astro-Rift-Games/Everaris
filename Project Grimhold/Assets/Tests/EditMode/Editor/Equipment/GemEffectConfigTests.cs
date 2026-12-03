@@ -68,6 +68,42 @@ namespace Tests.EditMode.Equipment
             Assert.That(table, Is.Null);
         }
 
+        // TASK-345 T2: the runtime owner resolves its serialized reference through this and fails clearly, never falling back.
+        [Test]
+        public void ResolveTable_ABuildableConfigYieldsItsTable()
+        {
+            _config = ScriptableObject.CreateInstance<GemEffectConfig>();
+
+            Assert.That(GemEffectConfig.TryResolveTable(_config, out GemEffectTable table, out string error), Is.True, error);
+
+            Assert.That(error, Is.Null);
+            Assert.That(table.GetValue(GemType.Fortitude, GemSize.Perfect), Is.EqualTo(30f));
+        }
+
+        [Test]
+        public void ResolveTable_AMissingConfigIsReportedAsNotAssigned_WithoutADefaultTable()
+        {
+            Assert.That(GemEffectConfig.TryResolveTable(null, out GemEffectTable table, out string error), Is.False);
+
+            Assert.That(table, Is.Null, "A missing reference must not be replaced by the baseline.");
+            Assert.That(error, Does.Contain(nameof(GemEffectConfig)).And.Contain("not assigned"));
+        }
+
+        [Test]
+        public void ResolveTable_AnInvalidConfigIsReportedWithItsReason()
+        {
+            _config = ScriptableObject.CreateInstance<GemEffectConfig>();
+            _config.name = "BrokenConfig";
+            var serialized = new SerializedObject(_config);
+            serialized.FindProperty("_values").arraySize = 35;
+            serialized.ApplyModifiedPropertiesWithoutUndo();
+
+            Assert.That(GemEffectConfig.TryResolveTable(_config, out GemEffectTable table, out string error), Is.False);
+
+            Assert.That(table, Is.Null);
+            Assert.That(error, Does.Contain("BrokenConfig"));
+        }
+
         [Test]
         public void TheCommittedAsset_HoldsTheDoc25Baseline()
         {
