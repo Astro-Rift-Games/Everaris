@@ -67,6 +67,15 @@ public sealed class PlayerCombatNetworkController : NetworkBehaviour,
     [Networked] private MeleeAttackRelease PendingMeleeRelease { get; set; }
     [Networked] private int LastAttackReleaseTick { get; set; }
     [Networked] private int LastAttackCancellationTick { get; set; }
+
+    /// <summary>
+    /// Simulation tick of the last weapon attack release this player accepted (it may lie ahead of the current tick during a
+    /// wind-up), or -1 when there was none. A networked int that was never written reads 0, which is no attack either (a release
+    /// at simulation tick 0 cannot happen), so zero and below both answer -1. Restored by Host Migration. This is the offensive
+    /// action the Raid gem socketing rule measures its five seconds from (TASK-344 T6b); abilities and thrown consumables have
+    /// no replicated tick and are covered only while they execute.
+    /// </summary>
+    public int LastOffensiveActionTick => Object != null && Object.IsValid && LastAttackReleaseTick > 0 ? LastAttackReleaseTick : -1;
     public bool HasPendingAttackRelease
     {
         get

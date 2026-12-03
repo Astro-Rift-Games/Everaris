@@ -40,6 +40,12 @@ public sealed class PlayerLootReceiver : NetworkBehaviour,
     private ICharacter _character;
     private PlayerExtractionController _extractionController;
     private PlayerRaidLootOriginState _raidOriginState;
+    private PlayerCharacter _player;
+    private PlayerMovementNetworkController _movement;
+    private PlayerCombatNetworkController _combat;
+    private PlayerAbilityRuntimeNetworkController _abilityRuntime;
+    private PlayerInteractionNetworkController _interaction;
+    private NetworkMatchController _matchController;
     private bool _isRegistered;
     private EntityId _registeredId;
     private readonly Queue<LootGrantPresentationEvent> _pendingPresentationEvents = new();
@@ -125,6 +131,11 @@ public sealed class PlayerLootReceiver : NetworkBehaviour,
         _character = GetComponent<ICharacter>();
         _extractionController = GetComponent<PlayerExtractionController>();
         _raidOriginState = GetComponent<PlayerRaidLootOriginState>();
+        _player = GetComponent<PlayerCharacter>();
+        _movement = GetComponent<PlayerMovementNetworkController>();
+        _combat = GetComponent<PlayerCombatNetworkController>();
+        _abilityRuntime = GetComponent<PlayerAbilityRuntimeNetworkController>();
+        _interaction = GetComponent<PlayerInteractionNetworkController>();
     }
 
     public override void Spawned()
@@ -792,6 +803,131 @@ public sealed class PlayerLootReceiver : NetworkBehaviour,
         }
         _pendingPresentationEvents.Enqueue(new LootGrantPresentationEvent(
             sequence, new EntityId(sourceIdValue), Id, definition.LootId, amount, simulationTick));
+    }
+
+    // ---- Raid socketing from the backpack (TASK-344 T6b) ---------------------------------------------------------------
+
+    private uint _socketNextSequence;
+    private uint _socketInFlight;
+    private uint _socketLastProcessed;
+    private uint _socketPendingSequence;
+    private RaidGemSocketRequest _socketPending;
+
+    /// <summary>Raised on Input Authority when State Authority answers a socketing request (None means it was installed).</summary>
+    public event Action<RaidGemSocketFailure> GemSocketResolved;
+
+    public bool HasSocketRequestInFlight => _socketInFlight != 0;
+
+    /// <summary>Socketing requests this peer dispatched (a diagnostic counter: a cancelled or closed preview never raises it).</summary>
+    public int SocketRequestsSent { get; private set; }
+
+    /// <summary>
+    /// Replicated tick of the last damage the player received, plus one (zero: none yet). A confirm window opened before this
+    /// value changes is closed by the presenter, on every peer, because the value replicates.
+    /// </summary>
+    public int LastDamageTickPlusOne => _player != null && _player.Object != null && _player.Object.IsValid
+        ? _player.LastDamageTickPlusOne : 0;
+
+    /// <summary>
+    /// Input Authority entry: asks State Authority to socket one gem of the backpack into one equipment piece of the backpack.
+    /// Nothing changes here; State Authority validates on a simulation tick and answers with <see cref="GemSocketResolved"/>.
+    /// </summary>
+    public bool TryRequestSocketGem(in RaidGemSocketRequest request)
+    {
+        if (!HasInputAuthority || HasSocketRequestInFlight || _lootCatalog == null) return false;
+        uint sequence = unchecked(++_socketNextSequence);
+        if (sequence == 0) sequence = ++_socketNextSequence;
+        RpcInvokeInfo result = RPC_RequestSocketGem(sequence, request.GemSlot, request.TargetSlot, request.GemCatalogIndex,
+            request.TargetCatalogIndex, request.TargetRecord.Word0, request.TargetRecord.Word1);
+        bool accepted = result.SendMessageResult == RpcSendMessageResult.Sent ||
+            HasStateAuthority && result.LocalInvokeResult == RpcLocalInvokeResult.Invoked;
+        if (!accepted) return false;
+        _socketInFlight = sequence;
+        SocketRequestsSent++;
+        return true;
+    }
+
+    /// <summary>
+    /// State Authority: drops a request that was accepted but not yet processed. Called when the player takes damage
+    /// (<c>PlayerCharacter.OnDamageApplied</c>), next to the consumption and lockpicking cancels: "el daño cancela una acción
+    /// pendiente". A request that already committed is not undone.
+    /// </summary>
+    internal void CancelPendingSocketing()
+    {
+        if (!HasStateAuthority || _socketPendingSequence == 0) return;
+        uint sequence = _socketPendingSequence;
+        _socketPendingSequence = 0;
+        _socketLastProcessed = sequence;
+        RPC_ReceiveSocketResult(sequence, (int)RaidGemSocketFailure.InterruptedByDamage);
+    }
+
+    [Rpc(RpcSources.InputAuthority, RpcTargets.StateAuthority, InvokeLocal = true, HostMode = RpcHostMode.SourceIsHostPlayer)]
+    private RpcInvokeInfo RPC_RequestSocketGem(uint sequence, int gemSlot, int targetSlot, int gemCatalogIndex,
+        int targetCatalogIndex, int targetWord0, int targetWord1, RpcInfo info = default)
+    {
+        if (!HasStateAuthority || info.Source != Object.InputAuthority || sequence == 0 || sequence <= _socketLastProcessed)
+            return default;
+        // Never overwrite an accepted request; a second one in the same tick is answered as busy.
+        if (_socketPendingSequence != 0)
+        {
+            if (_socketPendingSequence != sequence)
+                RPC_ReceiveSocketResult(sequence, (int)RaidGemSocketFailure.Unavailable);
+            return default;
+        }
+
+        _socketPendingSequence = sequence;
+        _socketPending = new RaidGemSocketRequest(gemSlot, targetSlot, gemCatalogIndex, targetCatalogIndex,
+            EquipmentUnitNetworkData.FromWords(targetWord0, targetWord1));
+        return default;
+    }
+
+    public override void FixedUpdateNetwork()
+    {
+        if (_socketPendingSequence == 0 || !HasStateAuthority || Runner == null || !Runner.IsForward) return;
+        uint sequence = _socketPendingSequence;
+        RaidGemSocketRequest request = _socketPending;
+        _socketPendingSequence = 0;
+        _socketLastProcessed = sequence;
+        RPC_ReceiveSocketResult(sequence, (int)ProcessSocketRequest(request));
+    }
+
+    [Rpc(RpcSources.StateAuthority, RpcTargets.InputAuthority)]
+    private void RPC_ReceiveSocketResult(uint sequence, int failure)
+    {
+        if (sequence != _socketInFlight) return;
+        _socketInFlight = 0;
+        GemSocketResolved?.Invoke((RaidGemSocketFailure)failure);
+    }
+
+    /// <summary>
+    /// State Authority, on a forward tick: reads the backpack, applies the pure rules and, only on success, writes the two
+    /// slots and the record in one commit (<see cref="WriteSlots"/>), so no tick ever shows the gem gone with the socket empty.
+    /// </summary>
+    private RaidGemSocketFailure ProcessSocketRequest(in RaidGemSocketRequest request)
+    {
+        Span<LootInventorySlot> slots = stackalloc LootInventorySlot[PhysicalSlotCount];
+        Span<EquipmentUnitNetworkData> records = stackalloc EquipmentUnitNetworkData[PhysicalSlotCount];
+        if (!HasStateAuthority || _lootCatalog == null || !TryReadState(slots, records))
+            return RaidGemSocketFailure.Unavailable;
+        RaidGemSocketFailure failure = RaidGemSocketRules.TryApply(slots, records, request, CaptureSocketActor(), _lootCatalog);
+        if (failure == RaidGemSocketFailure.None) WriteSlots(slots, records);
+        return failure;
+    }
+
+    private RaidGemSocketActor CaptureSocketActor()
+    {
+        if (_matchController == null) _matchController = Runner.GetComponent<NetworkMatchController>();
+        bool canAct = _character != null && _character.IsAlive && !IsExtractionLocked() &&
+            !PlayerDownedGate.IsDowned(_character) && !PlayerStunGate.IsStunned(_character) &&
+            !PlayerConsumptionGate.IsConsuming(_character) && !PlayerElevationActionGate.IsFalling(_character) &&
+            (_matchController == null || _matchController.Phase == NetworkMatchController.MatchPhase.InProgress) &&
+            (_abilityRuntime == null || !_abilityRuntime.HasActiveExecution) &&
+            (_combat == null || !_combat.IsExecutingWeaponAttack && !_combat.HasPendingAttackRelease) &&
+            (_interaction == null || !_interaction.IsLockpicking);
+        bool moving = _movement != null && _movement.IsMoving ||
+            GetInput(out PlayerNetworkInput input) && input.MoveDirection.sqrMagnitude > 0.0001f;
+        return new RaidGemSocketActor(canAct, moving, Runner.Tick.Raw, _player != null ? _player.LastDamageTickPlusOne : 0,
+            _combat != null ? _combat.LastOffensiveActionTick : -1, Runner.TickRate);
     }
 
     private LootTransferFailureReason ValidateRequest(in LootTransferRequest request, bool receiving, out int catalogIndex)

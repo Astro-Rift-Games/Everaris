@@ -36,7 +36,11 @@ namespace Tests.EditMode.Loot
         // is that collection elements generate traffic only when they change (delta replication of the rest is assumed, not
         // verified), so the join cost, not a hard limit, is the open point. The container, enemy and pickup pins are equality pins re-set to the
         // measured values.
-        [TestCase("Assets/Prefabs/NetworkPlayer.prefab", 1289, 2085, 2085)]
+        // TASK-344 T6b: the player replicates one more int, PlayerCharacter.LastDamageTickPlusOne (the tick of the last damage
+        // received, written by State Authority), because Raid gem socketing needs five seconds since the last damage and a remote
+        // client's avatar is the one place that tick can live: 2085 -> 2086 (+1 word, +4 B). The container, enemy and pickup
+        // prefabs do not hold a PlayerCharacter and stay as measured above.
+        [TestCase("Assets/Prefabs/NetworkPlayer.prefab", 1289, 2086, 2086)]
         [TestCase("Assets/Prefabs/LootContainer.prefab", 820, 1482, 1482)]
         [TestCase("Assets/Prefabs/Enemies/NetworkEnemy.prefab", 844, 1584, 1584)]
         [TestCase("Assets/Prefabs/LootPickup.prefab", 6, 28, 192)]
