@@ -4,32 +4,557 @@
 
 Release: Unreleased
 
-539 original commits; 539 canonical entries.
+547 original commits; 547 canonical entries.
 
 ## Canonical classification
 
-208 features; 163 bug fixes; 4 refactoring; 1 architecture & infrastructure; 85 documentation; 30 tests; 20 maintenance; 28 other changes
+213 features; 164 bug fixes; 4 refactoring; 1 architecture & infrastructure; 86 documentation; 30 tests; 21 maintenance; 28 other changes
 
 | System | Features | Fixes | Refactors / perf | Infrastructure | Secondary | Reverts / other |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: |
-| Abilities | 31 | 20 | 1 | 0 | 13 | 1 |
+| Abilities | 32 | 20 | 1 | 0 | 13 | 1 |
 | Art & Animation | 42 | 18 | 3 | 0 | 12 | 9 |
 | Audio | 12 | 4 | 0 | 0 | 4 | 5 |
-| Build & Tooling | 147 | 102 | 4 | 1 | 40 | 7 |
-| Combat | 92 | 41 | 2 | 0 | 26 | 3 |
-| Documentation | 62 | 55 | 0 | 0 | 30 | 2 |
+| Build & Tooling | 152 | 103 | 4 | 1 | 40 | 7 |
+| Combat | 95 | 42 | 2 | 0 | 27 | 3 |
+| Documentation | 62 | 55 | 0 | 0 | 31 | 2 |
 | Extraction | 32 | 33 | 2 | 0 | 13 | 5 |
 | Input | 3 | 2 | 0 | 0 | 2 | 1 |
-| Inventory & Loot | 113 | 85 | 4 | 1 | 33 | 5 |
-| Movement | 13 | 10 | 0 | 0 | 5 | 1 |
-| Networking & Sessions | 70 | 59 | 0 | 0 | 25 | 2 |
+| Inventory & Loot | 117 | 86 | 4 | 1 | 34 | 5 |
+| Movement | 14 | 10 | 0 | 0 | 5 | 1 |
+| Networking & Sessions | 71 | 59 | 0 | 0 | 25 | 2 |
 | Persistence & Backend | 71 | 73 | 2 | 1 | 26 | 4 |
-| Tests | 186 | 143 | 4 | 1 | 49 | 4 |
-| UI | 54 | 36 | 2 | 0 | 20 | 6 |
-| Unassigned | 1 | 3 | 0 | 0 | 35 | 2 |
+| Tests | 191 | 144 | 4 | 1 | 49 | 4 |
+| UI | 55 | 36 | 2 | 0 | 21 | 6 |
+| Unassigned | 1 | 3 | 0 | 0 | 36 | 2 |
 | World & Visibility | 66 | 29 | 1 | 0 | 11 | 14 |
 
 ## Original commit records
+
+### c6a2c584db12f23a5ca15355317eebad6f4e52c8
+
+[c6a2c584db12f23a5ca15355317eebad6f4e52c8](https://github.com/Astro-Rift-Games/ProjectGrimhold/commit/c6a2c584db12f23a5ca15355317eebad6f4e52c8)
+
+Date: 2026-12-03T18:48:36-03:00 · Classification: Bug Fixes (explicit) · Systems: Combat, Inventory & Loot, Build & Tooling, Tests
+
+Flags: primary or unclassified
+
+#### Original subject
+
+```text
+fix(gems): floor maximum health once after the Chaos Coin multiplier (TASK-345)
+```
+
+#### Original body
+
+```text
+Base plus flat bonuses stay unrounded until the percentage term is applied, matching the Doc 08 order. Adds regression tests for fractional bonuses, the gem protection versus shield order and the set-switch health clamp.
+```
+
+#### Changed paths
+
+```text
+Project Grimhold/Assets/Scripts/Player/PlayerCharacter.cs
+Project Grimhold/Assets/Scripts/Progression/CharacterDerivedStatisticsCalculator.cs
+Project Grimhold/Assets/Tests/EditMode/Editor/Progression/CharacterDerivedStatisticsCalculatorTests.cs
+Project Grimhold/Assets/Tests/PlayMode/GemCombatEffectsPlayModeTests.cs
+Project Grimhold/Assets/Tests/PlayMode/PlayerEquipmentPlayModeTests.cs
+odd/tasks/task-345-gem-effects.md
+```
+
+#### Classification evidence
+
+- type → Bug Fixes: fix
+- path → Combat: Project Grimhold/Assets/Tests/PlayMode/GemCombatEffectsPlayModeTests.cs
+- path → Inventory &amp; Loot: Project Grimhold/Assets/Tests/PlayMode/PlayerEquipmentPlayModeTests.cs
+- path → Build &amp; Tooling: Project Grimhold/Assets/Tests/EditMode/Editor/Progression/CharacterDerivedStatisticsCalculatorTests.cs
+- path → Tests: Project Grimhold/Assets/Tests/EditMode/Editor/Progression/CharacterDerivedStatisticsCalculatorTests.cs
+- path → Tests: Project Grimhold/Assets/Tests/PlayMode/GemCombatEffectsPlayModeTests.cs
+- path → Tests: Project Grimhold/Assets/Tests/PlayMode/PlayerEquipmentPlayModeTests.cs
+- message-term → Tests: tests
+
+#### Diagnostics
+
+- No classification ambiguity detected.
+
+### cd35f4c4513f7bf7663609c1c46ca1bbf2c4687d
+
+[cd35f4c4513f7bf7663609c1c46ca1bbf2c4687d](https://github.com/Astro-Rift-Games/ProjectGrimhold/commit/cd35f4c4513f7bf7663609c1c46ca1bbf2c4687d)
+
+Date: 2026-12-03T18:33:55-03:00 · Classification: Maintenance (explicit) · Systems: Unassigned
+
+Flags: secondary
+
+#### Original subject
+
+```text
+chore(odd): record TASK-345 verification, checklist and decisions
+```
+
+#### Original body
+
+```text
+
+```
+
+#### Changed paths
+
+```text
+odd/tasks/task-345-gem-effects.md
+```
+
+#### Classification evidence
+
+- type → Maintenance: chore
+
+#### Diagnostics
+
+- **unassigned-system:** No recognized exact path/scope token or bounded system term. Inspect the listed paths before assigning a system.
+
+### c062784e980f3616dc7d9dcd70731987aac58d1f
+
+[c062784e980f3616dc7d9dcd70731987aac58d1f](https://github.com/Astro-Rift-Games/ProjectGrimhold/commit/c062784e980f3616dc7d9dcd70731987aac58d1f)
+
+Date: 2026-12-03T18:06:33-03:00 · Classification: Documentation (explicit) · Systems: Combat, Inventory & Loot, UI, Documentation
+
+Flags: secondary
+
+#### Original subject
+
+```text
+docs(gems): document the conventional gem effects contract (TASK-345)
+```
+
+#### Original body
+
+```text
+Describe the effect table and config, aggregation and caps, the runtime source derived from replicated equipment, where each effect is applied, failure behavior and presentation, and record the follow-ups (Collar, block stamina cost, Raid tooltips, duplicated starting set rule).
+```
+
+#### Changed paths
+
+```text
+Project Grimhold/Docs/Architecture/ItemInstanceArchitecture.md
+Project Grimhold/Docs/Architecture/PlayerCombatArchitecture.md
+Project Grimhold/Docs/Architecture/ProgressionArchitecture.md
+```
+
+#### Classification evidence
+
+- type → Documentation: docs
+- path → Combat: Project Grimhold/Docs/Architecture/PlayerCombatArchitecture.md
+- message-term → Inventory &amp; Loot: equipment
+- message-term → UI: tooltips
+- path → Documentation: Project Grimhold/Docs/Architecture/ItemInstanceArchitecture.md
+- path → Documentation: Project Grimhold/Docs/Architecture/PlayerCombatArchitecture.md
+- path → Documentation: Project Grimhold/Docs/Architecture/ProgressionArchitecture.md
+
+#### Diagnostics
+
+- No classification ambiguity detected.
+
+### 4cd50096a92d5588f9a2c85d2ddad376ec0a714e
+
+[4cd50096a92d5588f9a2c85d2ddad376ec0a714e](https://github.com/Astro-Rift-Games/ProjectGrimhold/commit/4cd50096a92d5588f9a2c85d2ddad376ec0a714e)
+
+Date: 2026-12-03T18:01:58-03:00 · Classification: Features (explicit) · Systems: Combat, Inventory & Loot, Build & Tooling, Tests
+
+Flags: primary or unclassified
+
+#### Original subject
+
+```text
+feat(gems): apply Rapidez to the normal attack interval and protections to incoming damage (TASK-345)
+```
+
+#### Original body
+
+```text
+Rapidez shortens the hand interval as T_base / (1 + bonus) without touching reload, animation timings or ability cooldowns. Physical and magic protection reduce their damage type after equipment defense and before shield absorption; true damage still bypasses mitigation.
+```
+
+#### Changed paths
+
+```text
+Project Grimhold/Assets/Scripts/Combat/GemProtectionMitigation.cs
+Project Grimhold/Assets/Scripts/Combat/GemProtectionMitigation.cs.meta
+Project Grimhold/Assets/Scripts/Player/Combat/PlayerWeaponEquipmentNetworkController.cs
+Project Grimhold/Assets/Scripts/Player/PlayerCharacter.cs
+Project Grimhold/Assets/Tests/EditMode/Editor/Combat/GemAttackIntervalExecutionParametersTests.cs
+Project Grimhold/Assets/Tests/EditMode/Editor/Combat/GemAttackIntervalExecutionParametersTests.cs.meta
+Project Grimhold/Assets/Tests/EditMode/Editor/Combat/GemProtectionMitigationTests.cs
+Project Grimhold/Assets/Tests/EditMode/Editor/Combat/GemProtectionMitigationTests.cs.meta
+Project Grimhold/Assets/Tests/PlayMode/GemCombatEffectsPlayModeTests.cs
+Project Grimhold/Assets/Tests/PlayMode/GemCombatEffectsPlayModeTests.cs.meta
+odd/tasks/task-345-gem-effects.md
+```
+
+#### Classification evidence
+
+- type → Features: feat
+- path → Combat: Project Grimhold/Assets/Scripts/Combat/GemProtectionMitigation.cs
+- path → Combat: Project Grimhold/Assets/Scripts/Combat/GemProtectionMitigation.cs.meta
+- path → Combat: Project Grimhold/Assets/Scripts/Player/Combat/PlayerWeaponEquipmentNetworkController.cs
+- path → Combat: Project Grimhold/Assets/Tests/EditMode/Editor/Combat/GemAttackIntervalExecutionParametersTests.cs
+- path → Combat: Project Grimhold/Assets/Tests/EditMode/Editor/Combat/GemAttackIntervalExecutionParametersTests.cs.meta
+- path → Combat: Project Grimhold/Assets/Tests/EditMode/Editor/Combat/GemProtectionMitigationTests.cs
+- path → Combat: Project Grimhold/Assets/Tests/EditMode/Editor/Combat/GemProtectionMitigationTests.cs.meta
+- path → Combat: Project Grimhold/Assets/Tests/PlayMode/GemCombatEffectsPlayModeTests.cs
+- path → Combat: Project Grimhold/Assets/Tests/PlayMode/GemCombatEffectsPlayModeTests.cs.meta
+- message-term → Combat: damage
+- path → Inventory &amp; Loot: Project Grimhold/Assets/Scripts/Player/Combat/PlayerWeaponEquipmentNetworkController.cs
+- message-term → Inventory &amp; Loot: equipment
+- path → Build &amp; Tooling: Project Grimhold/Assets/Tests/EditMode/Editor/Combat/GemAttackIntervalExecutionParametersTests.cs
+- path → Build &amp; Tooling: Project Grimhold/Assets/Tests/EditMode/Editor/Combat/GemAttackIntervalExecutionParametersTests.cs.meta
+- path → Build &amp; Tooling: Project Grimhold/Assets/Tests/EditMode/Editor/Combat/GemProtectionMitigationTests.cs
+- path → Build &amp; Tooling: Project Grimhold/Assets/Tests/EditMode/Editor/Combat/GemProtectionMitigationTests.cs.meta
+- path → Tests: Project Grimhold/Assets/Tests/EditMode/Editor/Combat/GemAttackIntervalExecutionParametersTests.cs
+- path → Tests: Project Grimhold/Assets/Tests/EditMode/Editor/Combat/GemAttackIntervalExecutionParametersTests.cs.meta
+- path → Tests: Project Grimhold/Assets/Tests/EditMode/Editor/Combat/GemProtectionMitigationTests.cs
+- path → Tests: Project Grimhold/Assets/Tests/EditMode/Editor/Combat/GemProtectionMitigationTests.cs.meta
+- path → Tests: Project Grimhold/Assets/Tests/PlayMode/GemCombatEffectsPlayModeTests.cs
+- path → Tests: Project Grimhold/Assets/Tests/PlayMode/GemCombatEffectsPlayModeTests.cs.meta
+
+#### Diagnostics
+
+- No classification ambiguity detected.
+
+### eb23c46ebd213a8e884b4e5a985497d35ce39064
+
+[eb23c46ebd213a8e884b4e5a985497d35ce39064](https://github.com/Astro-Rift-Games/ProjectGrimhold/commit/eb23c46ebd213a8e884b4e5a985497d35ce39064)
+
+Date: 2026-12-03T17:59:40-03:00 · Classification: Features (explicit) · Systems: Combat, Inventory & Loot, Networking & Sessions, UI, Build & Tooling, Tests
+
+Flags: primary or unclassified
+
+#### Original subject
+
+```text
+feat(gems): show conventional gem effects in equipment tooltips and the Town character sheet (TASK-345)
+```
+
+#### Original body
+
+```text
+Tooltips list each installed gem's effect from the configured table. The Town sheet aggregates the prepared loadout for the starting Weapon Set, includes gem bonuses in the resource maxima and adds rows for attack speed, sprint, protections and cost reductions. The gem effect config is assigned on the presenting prefabs.
+```
+
+#### Changed paths
+
+```text
+Project Grimhold/Assets/Prefabs/SocialPlayer.prefab
+Project Grimhold/Assets/Prefabs/UI/PlayerUI/RaidInventoryUI.prefab
+Project Grimhold/Assets/Prefabs/UI/StashInventory.prefab
+Project Grimhold/Assets/Scripts/Player/Presentation/EquipmentTooltipPresentationBuilder.cs
+Project Grimhold/Assets/Scripts/Player/Presentation/GemEffectTableCache.cs
+Project Grimhold/Assets/Scripts/Player/Presentation/GemEffectTableCache.cs.meta
+Project Grimhold/Assets/Scripts/Player/Presentation/GemEffectText.cs
+Project Grimhold/Assets/Scripts/Player/Presentation/GemEffectText.cs.meta
+Project Grimhold/Assets/Scripts/Player/Presentation/RaidInventoryPresenter.cs
+Project Grimhold/Assets/Scripts/Player/Presentation/RaidInventorySlotData.cs
+Project Grimhold/Assets/Scripts/Player/Presentation/RaidLootPanelPresenter.cs
+Project Grimhold/Assets/Scripts/Player/Presentation/TownAttributeAssignmentPresenter.cs
+Project Grimhold/Assets/Scripts/Player/Presentation/TownCharacterStatisticsBuilder.cs
+Project Grimhold/Assets/Scripts/Player/Presentation/TownCharacterStatisticsLines.cs
+Project Grimhold/Assets/Scripts/Player/Presentation/TownCharacterStatisticsPresentation.cs
+Project Grimhold/Assets/Scripts/Stash/LobbyStashPresenter.cs
+Project Grimhold/Assets/Scripts/Stash/PreparedEquipmentLoadout.cs
+Project Grimhold/Assets/Tests/EditMode/Editor/Presentation/EquipmentTooltipPresentationBuilderTests.cs
+Project Grimhold/Assets/Tests/EditMode/Editor/Presentation/GemEffectPresentationWiringTests.cs
+Project Grimhold/Assets/Tests/EditMode/Editor/Presentation/GemEffectPresentationWiringTests.cs.meta
+Project Grimhold/Assets/Tests/EditMode/Editor/Presentation/GemEffectTableCacheTests.cs
+Project Grimhold/Assets/Tests/EditMode/Editor/Presentation/GemEffectTableCacheTests.cs.meta
+Project Grimhold/Assets/Tests/EditMode/Editor/Presentation/GemEffectTextTests.cs
+Project Grimhold/Assets/Tests/EditMode/Editor/Presentation/GemEffectTextTests.cs.meta
+Project Grimhold/Assets/Tests/EditMode/Editor/Presentation/TownCharacterStatisticsBuilderTests.cs
+Project Grimhold/Assets/Tests/EditMode/Editor/Presentation/TownCharacterStatisticsLinesTests.cs
+Project Grimhold/Assets/Tests/EditMode/Editor/Presentation/TownRespecBindingTests.cs
+odd/tasks/task-345-gem-effects.md
+```
+
+#### Classification evidence
+
+- type → Features: feat
+- message-term → Combat: Weapon
+- path → Inventory &amp; Loot: Project Grimhold/Assets/Prefabs/UI/PlayerUI/RaidInventoryUI.prefab
+- path → Inventory &amp; Loot: Project Grimhold/Assets/Prefabs/UI/StashInventory.prefab
+- path → Inventory &amp; Loot: Project Grimhold/Assets/Scripts/Player/Presentation/EquipmentTooltipPresentationBuilder.cs
+- path → Inventory &amp; Loot: Project Grimhold/Assets/Scripts/Player/Presentation/RaidInventoryPresenter.cs
+- path → Inventory &amp; Loot: Project Grimhold/Assets/Scripts/Player/Presentation/RaidInventorySlotData.cs
+- path → Inventory &amp; Loot: Project Grimhold/Assets/Scripts/Player/Presentation/RaidLootPanelPresenter.cs
+- path → Inventory &amp; Loot: Project Grimhold/Assets/Scripts/Stash/PreparedEquipmentLoadout.cs
+- path → Inventory &amp; Loot: Project Grimhold/Assets/Tests/EditMode/Editor/Presentation/EquipmentTooltipPresentationBuilderTests.cs
+- message-term → Inventory &amp; Loot: equipment
+- path → Networking &amp; Sessions: Project Grimhold/Assets/Scripts/Stash/LobbyStashPresenter.cs
+- path → UI: Project Grimhold/Assets/Prefabs/UI/PlayerUI/RaidInventoryUI.prefab
+- path → UI: Project Grimhold/Assets/Prefabs/UI/StashInventory.prefab
+- path → UI: Project Grimhold/Assets/Scripts/Player/Presentation/EquipmentTooltipPresentationBuilder.cs
+- path → UI: Project Grimhold/Assets/Tests/EditMode/Editor/Presentation/EquipmentTooltipPresentationBuilderTests.cs
+- message-term → UI: tooltips
+- path → Build &amp; Tooling: Project Grimhold/Assets/Tests/EditMode/Editor/Presentation/EquipmentTooltipPresentationBuilderTests.cs
+- path → Build &amp; Tooling: Project Grimhold/Assets/Tests/EditMode/Editor/Presentation/GemEffectPresentationWiringTests.cs
+- path → Build &amp; Tooling: Project Grimhold/Assets/Tests/EditMode/Editor/Presentation/GemEffectPresentationWiringTests.cs.meta
+- path → Build &amp; Tooling: Project Grimhold/Assets/Tests/EditMode/Editor/Presentation/GemEffectTableCacheTests.cs
+- path → Build &amp; Tooling: Project Grimhold/Assets/Tests/EditMode/Editor/Presentation/GemEffectTableCacheTests.cs.meta
+- path → Build &amp; Tooling: Project Grimhold/Assets/Tests/EditMode/Editor/Presentation/GemEffectTextTests.cs
+- path → Build &amp; Tooling: Project Grimhold/Assets/Tests/EditMode/Editor/Presentation/GemEffectTextTests.cs.meta
+- path → Build &amp; Tooling: Project Grimhold/Assets/Tests/EditMode/Editor/Presentation/TownCharacterStatisticsBuilderTests.cs
+- path → Build &amp; Tooling: Project Grimhold/Assets/Tests/EditMode/Editor/Presentation/TownCharacterStatisticsLinesTests.cs
+- path → Build &amp; Tooling: Project Grimhold/Assets/Tests/EditMode/Editor/Presentation/TownRespecBindingTests.cs
+- path → Tests: Project Grimhold/Assets/Tests/EditMode/Editor/Presentation/EquipmentTooltipPresentationBuilderTests.cs
+- path → Tests: Project Grimhold/Assets/Tests/EditMode/Editor/Presentation/GemEffectPresentationWiringTests.cs
+- path → Tests: Project Grimhold/Assets/Tests/EditMode/Editor/Presentation/GemEffectPresentationWiringTests.cs.meta
+- path → Tests: Project Grimhold/Assets/Tests/EditMode/Editor/Presentation/GemEffectTableCacheTests.cs
+- path → Tests: Project Grimhold/Assets/Tests/EditMode/Editor/Presentation/GemEffectTableCacheTests.cs.meta
+- path → Tests: Project Grimhold/Assets/Tests/EditMode/Editor/Presentation/GemEffectTextTests.cs
+- path → Tests: Project Grimhold/Assets/Tests/EditMode/Editor/Presentation/GemEffectTextTests.cs.meta
+- path → Tests: Project Grimhold/Assets/Tests/EditMode/Editor/Presentation/TownCharacterStatisticsBuilderTests.cs
+- path → Tests: Project Grimhold/Assets/Tests/EditMode/Editor/Presentation/TownCharacterStatisticsLinesTests.cs
+- path → Tests: Project Grimhold/Assets/Tests/EditMode/Editor/Presentation/TownRespecBindingTests.cs
+
+#### Diagnostics
+
+- No classification ambiguity detected.
+
+### ffb1d2de77ccbc8821b2489273ba1a733c755748
+
+[ffb1d2de77ccbc8821b2489273ba1a733c755748](https://github.com/Astro-Rift-Games/ProjectGrimhold/commit/ffb1d2de77ccbc8821b2489273ba1a733c755748)
+
+Date: 2026-12-03T17:11:18-03:00 · Classification: Features (explicit) · Systems: Abilities, Movement, Build & Tooling, Tests
+
+Flags: primary or unclassified
+
+#### Original subject
+
+```text
+feat(gems): apply Agilidad to sprint speed and Concentracion to ability mana cost (TASK-345)
+```
+
+#### Original body
+
+```text
+Agilidad multiplies the sprint speed alongside the treasure passive; walking speed and sprint noise are unchanged. Concentracion reduces the Mana cost once for both the affordability check and the spend; cooldowns and other costs are unchanged.
+```
+
+#### Changed paths
+
+```text
+Project Grimhold/Assets/Scripts/Abilities/Runtime/AbilityCostRules.cs
+Project Grimhold/Assets/Scripts/Abilities/Runtime/AbilityCostRules.cs.meta
+Project Grimhold/Assets/Scripts/Abilities/Runtime/PlayerAbilityRuntimeNetworkController.cs
+Project Grimhold/Assets/Scripts/Player/Movement/PlayerMovementNetworkController.cs
+Project Grimhold/Assets/Tests/EditMode/Editor/Abilities/AbilityCostRulesTests.cs
+Project Grimhold/Assets/Tests/EditMode/Editor/Abilities/AbilityCostRulesTests.cs.meta
+Project Grimhold/Assets/Tests/EditMode/Editor/Player/Movement/GemSprintSpeedTests.cs
+Project Grimhold/Assets/Tests/EditMode/Editor/Player/Movement/GemSprintSpeedTests.cs.meta
+Project Grimhold/Assets/Tests/PlayMode/GemMovementAbilityEffectsPlayModeTests.cs
+Project Grimhold/Assets/Tests/PlayMode/GemMovementAbilityEffectsPlayModeTests.cs.meta
+odd/tasks/task-345-gem-effects.md
+```
+
+#### Classification evidence
+
+- type → Features: feat
+- path → Abilities: Project Grimhold/Assets/Scripts/Abilities/Runtime/AbilityCostRules.cs
+- path → Abilities: Project Grimhold/Assets/Scripts/Abilities/Runtime/AbilityCostRules.cs.meta
+- path → Abilities: Project Grimhold/Assets/Scripts/Abilities/Runtime/PlayerAbilityRuntimeNetworkController.cs
+- path → Abilities: Project Grimhold/Assets/Tests/EditMode/Editor/Abilities/AbilityCostRulesTests.cs
+- path → Abilities: Project Grimhold/Assets/Tests/EditMode/Editor/Abilities/AbilityCostRulesTests.cs.meta
+- path → Abilities: Project Grimhold/Assets/Tests/PlayMode/GemMovementAbilityEffectsPlayModeTests.cs
+- path → Abilities: Project Grimhold/Assets/Tests/PlayMode/GemMovementAbilityEffectsPlayModeTests.cs.meta
+- message-term → Abilities: ability
+- path → Movement: Project Grimhold/Assets/Scripts/Player/Movement/PlayerMovementNetworkController.cs
+- path → Movement: Project Grimhold/Assets/Tests/EditMode/Editor/Player/Movement/GemSprintSpeedTests.cs
+- path → Movement: Project Grimhold/Assets/Tests/EditMode/Editor/Player/Movement/GemSprintSpeedTests.cs.meta
+- path → Movement: Project Grimhold/Assets/Tests/PlayMode/GemMovementAbilityEffectsPlayModeTests.cs
+- path → Movement: Project Grimhold/Assets/Tests/PlayMode/GemMovementAbilityEffectsPlayModeTests.cs.meta
+- path → Build &amp; Tooling: Project Grimhold/Assets/Tests/EditMode/Editor/Abilities/AbilityCostRulesTests.cs
+- path → Build &amp; Tooling: Project Grimhold/Assets/Tests/EditMode/Editor/Abilities/AbilityCostRulesTests.cs.meta
+- path → Build &amp; Tooling: Project Grimhold/Assets/Tests/EditMode/Editor/Player/Movement/GemSprintSpeedTests.cs
+- path → Build &amp; Tooling: Project Grimhold/Assets/Tests/EditMode/Editor/Player/Movement/GemSprintSpeedTests.cs.meta
+- path → Tests: Project Grimhold/Assets/Tests/EditMode/Editor/Abilities/AbilityCostRulesTests.cs
+- path → Tests: Project Grimhold/Assets/Tests/EditMode/Editor/Abilities/AbilityCostRulesTests.cs.meta
+- path → Tests: Project Grimhold/Assets/Tests/EditMode/Editor/Player/Movement/GemSprintSpeedTests.cs
+- path → Tests: Project Grimhold/Assets/Tests/EditMode/Editor/Player/Movement/GemSprintSpeedTests.cs.meta
+- path → Tests: Project Grimhold/Assets/Tests/PlayMode/GemMovementAbilityEffectsPlayModeTests.cs
+- path → Tests: Project Grimhold/Assets/Tests/PlayMode/GemMovementAbilityEffectsPlayModeTests.cs.meta
+
+#### Diagnostics
+
+- No classification ambiguity detected.
+
+### 62093f84e7388106a2770898714dbbd30e4bd433
+
+[62093f84e7388106a2770898714dbbd30e4bd433](https://github.com/Astro-Rift-Games/ProjectGrimhold/commit/62093f84e7388106a2770898714dbbd30e4bd433)
+
+Date: 2026-12-03T16:13:14-03:00 · Classification: Features (explicit) · Systems: Combat, Inventory & Loot, Build & Tooling, Tests
+
+Flags: primary or unclassified
+
+#### Original subject
+
+```text
+feat(gems): apply Fortaleza, Energia and Mana gems to resource maxima (TASK-345)
+```
+
+#### Original body
+
+```text
+Equipped pieces' socketed gems are derived from the replicated equipment records for the active Weapon Set and cached by equipment revision. Flat gem bonuses join the derived maxima before the final floor; current values stay absolute and clamped with no refill.
+```
+
+#### Changed paths
+
+```text
+Project Grimhold/Assets/Prefabs/NetworkPlayer.prefab
+Project Grimhold/Assets/Scripts/Player/Combat/PlayerWeaponEquipmentNetworkController.cs
+Project Grimhold/Assets/Scripts/Player/Equipment/EquippedGemEffectProjection.cs
+Project Grimhold/Assets/Scripts/Player/Equipment/EquippedGemEffectProjection.cs.meta
+Project Grimhold/Assets/Scripts/Player/Equipment/GemEffectConfig.cs
+Project Grimhold/Assets/Scripts/Player/Equipment/IEquippedUnitSource.cs
+Project Grimhold/Assets/Scripts/Player/Equipment/IEquippedUnitSource.cs.meta
+Project Grimhold/Assets/Scripts/Player/PlayerCharacter.cs
+Project Grimhold/Assets/Scripts/Progression/CharacterDerivedStatisticsCalculator.cs
+Project Grimhold/Assets/Scripts/Progression/PlayerRuntimeStatisticsCalculator.cs
+Project Grimhold/Assets/Tests/EditMode/Editor/Equipment/EquippedGemEffectProjectionTests.cs
+Project Grimhold/Assets/Tests/EditMode/Editor/Equipment/EquippedGemEffectProjectionTests.cs.meta
+Project Grimhold/Assets/Tests/EditMode/Editor/Equipment/GemEffectConfigTests.cs
+Project Grimhold/Assets/Tests/EditMode/Editor/Player/PlayerGemEffectPrefabCompositionTests.cs
+Project Grimhold/Assets/Tests/EditMode/Editor/Player/PlayerGemEffectPrefabCompositionTests.cs.meta
+Project Grimhold/Assets/Tests/EditMode/Editor/Progression/CharacterDerivedStatisticsCalculatorTests.cs
+Project Grimhold/Assets/Tests/PlayMode/PlayerEquipmentPlayModeTests.cs
+odd/tasks/task-345-gem-effects.md
+```
+
+#### Classification evidence
+
+- type → Features: feat
+- path → Combat: Project Grimhold/Assets/Scripts/Player/Combat/PlayerWeaponEquipmentNetworkController.cs
+- message-term → Combat: Weapon
+- path → Inventory &amp; Loot: Project Grimhold/Assets/Scripts/Player/Combat/PlayerWeaponEquipmentNetworkController.cs
+- path → Inventory &amp; Loot: Project Grimhold/Assets/Scripts/Player/Equipment/EquippedGemEffectProjection.cs
+- path → Inventory &amp; Loot: Project Grimhold/Assets/Scripts/Player/Equipment/EquippedGemEffectProjection.cs.meta
+- path → Inventory &amp; Loot: Project Grimhold/Assets/Scripts/Player/Equipment/GemEffectConfig.cs
+- path → Inventory &amp; Loot: Project Grimhold/Assets/Scripts/Player/Equipment/IEquippedUnitSource.cs
+- path → Inventory &amp; Loot: Project Grimhold/Assets/Scripts/Player/Equipment/IEquippedUnitSource.cs.meta
+- path → Inventory &amp; Loot: Project Grimhold/Assets/Tests/EditMode/Editor/Equipment/EquippedGemEffectProjectionTests.cs
+- path → Inventory &amp; Loot: Project Grimhold/Assets/Tests/EditMode/Editor/Equipment/EquippedGemEffectProjectionTests.cs.meta
+- path → Inventory &amp; Loot: Project Grimhold/Assets/Tests/EditMode/Editor/Equipment/GemEffectConfigTests.cs
+- path → Inventory &amp; Loot: Project Grimhold/Assets/Tests/PlayMode/PlayerEquipmentPlayModeTests.cs
+- message-term → Inventory &amp; Loot: equipment
+- path → Build &amp; Tooling: Project Grimhold/Assets/Tests/EditMode/Editor/Equipment/EquippedGemEffectProjectionTests.cs
+- path → Build &amp; Tooling: Project Grimhold/Assets/Tests/EditMode/Editor/Equipment/EquippedGemEffectProjectionTests.cs.meta
+- path → Build &amp; Tooling: Project Grimhold/Assets/Tests/EditMode/Editor/Equipment/GemEffectConfigTests.cs
+- path → Build &amp; Tooling: Project Grimhold/Assets/Tests/EditMode/Editor/Player/PlayerGemEffectPrefabCompositionTests.cs
+- path → Build &amp; Tooling: Project Grimhold/Assets/Tests/EditMode/Editor/Player/PlayerGemEffectPrefabCompositionTests.cs.meta
+- path → Build &amp; Tooling: Project Grimhold/Assets/Tests/EditMode/Editor/Progression/CharacterDerivedStatisticsCalculatorTests.cs
+- path → Tests: Project Grimhold/Assets/Tests/EditMode/Editor/Equipment/EquippedGemEffectProjectionTests.cs
+- path → Tests: Project Grimhold/Assets/Tests/EditMode/Editor/Equipment/EquippedGemEffectProjectionTests.cs.meta
+- path → Tests: Project Grimhold/Assets/Tests/EditMode/Editor/Equipment/GemEffectConfigTests.cs
+- path → Tests: Project Grimhold/Assets/Tests/EditMode/Editor/Player/PlayerGemEffectPrefabCompositionTests.cs
+- path → Tests: Project Grimhold/Assets/Tests/EditMode/Editor/Player/PlayerGemEffectPrefabCompositionTests.cs.meta
+- path → Tests: Project Grimhold/Assets/Tests/EditMode/Editor/Progression/CharacterDerivedStatisticsCalculatorTests.cs
+- path → Tests: Project Grimhold/Assets/Tests/PlayMode/PlayerEquipmentPlayModeTests.cs
+
+#### Diagnostics
+
+- No classification ambiguity detected.
+
+### 098d034656621efbbff66f22ad3eac408a27d8a4
+
+[098d034656621efbbff66f22ad3eac408a27d8a4](https://github.com/Astro-Rift-Games/ProjectGrimhold/commit/098d034656621efbbff66f22ad3eac408a27d8a4)
+
+Date: 2026-12-03T15:16:29-03:00 · Classification: Features (explicit) · Systems: Inventory & Loot, Build & Tooling, Tests
+
+Flags: primary or unclassified
+
+#### Original subject
+
+```text
+feat(gems): add the conventional gem effect model (TASK-345)
+```
+
+#### Original body
+
+```text
+Doc 25 section 8 values per gem type and size in a configurable table, aggregation over the active pieces with summed bonuses, multiplicative reductions and caps, and pure helpers for attack interval, cost reduction and the Guardian block cost. Not wired to runtime yet.
+```
+
+#### Changed paths
+
+```text
+Project Grimhold/Assets/Scriptable Objects/GemEffectConfig.asset
+Project Grimhold/Assets/Scriptable Objects/GemEffectConfig.asset.meta
+Project Grimhold/Assets/Scripts/Player/Equipment/GemEffectAggregator.cs
+Project Grimhold/Assets/Scripts/Player/Equipment/GemEffectAggregator.cs.meta
+Project Grimhold/Assets/Scripts/Player/Equipment/GemEffectCaps.cs
+Project Grimhold/Assets/Scripts/Player/Equipment/GemEffectCaps.cs.meta
+Project Grimhold/Assets/Scripts/Player/Equipment/GemEffectConfig.cs
+Project Grimhold/Assets/Scripts/Player/Equipment/GemEffectConfig.cs.meta
+Project Grimhold/Assets/Scripts/Player/Equipment/GemEffectRules.cs
+Project Grimhold/Assets/Scripts/Player/Equipment/GemEffectRules.cs.meta
+Project Grimhold/Assets/Scripts/Player/Equipment/GemEffectTable.cs
+Project Grimhold/Assets/Scripts/Player/Equipment/GemEffectTable.cs.meta
+Project Grimhold/Assets/Scripts/Player/Equipment/GemEffectTotals.cs
+Project Grimhold/Assets/Scripts/Player/Equipment/GemEffectTotals.cs.meta
+Project Grimhold/Assets/Scripts/Player/Equipment/GemEffectValue.cs
+Project Grimhold/Assets/Scripts/Player/Equipment/GemEffectValue.cs.meta
+Project Grimhold/Assets/Tests/EditMode/Editor/Equipment/GemEffectAggregatorTests.cs
+Project Grimhold/Assets/Tests/EditMode/Editor/Equipment/GemEffectAggregatorTests.cs.meta
+Project Grimhold/Assets/Tests/EditMode/Editor/Equipment/GemEffectConfigTests.cs
+Project Grimhold/Assets/Tests/EditMode/Editor/Equipment/GemEffectConfigTests.cs.meta
+Project Grimhold/Assets/Tests/EditMode/Editor/Equipment/GemEffectRulesTests.cs
+Project Grimhold/Assets/Tests/EditMode/Editor/Equipment/GemEffectRulesTests.cs.meta
+Project Grimhold/Assets/Tests/EditMode/Editor/Equipment/GemEffectTableTests.cs
+Project Grimhold/Assets/Tests/EditMode/Editor/Equipment/GemEffectTableTests.cs.meta
+odd/tasks/task-345-gem-effects.md
+```
+
+#### Classification evidence
+
+- type → Features: feat
+- path → Inventory &amp; Loot: Project Grimhold/Assets/Scripts/Player/Equipment/GemEffectAggregator.cs
+- path → Inventory &amp; Loot: Project Grimhold/Assets/Scripts/Player/Equipment/GemEffectAggregator.cs.meta
+- path → Inventory &amp; Loot: Project Grimhold/Assets/Scripts/Player/Equipment/GemEffectCaps.cs
+- path → Inventory &amp; Loot: Project Grimhold/Assets/Scripts/Player/Equipment/GemEffectCaps.cs.meta
+- path → Inventory &amp; Loot: Project Grimhold/Assets/Scripts/Player/Equipment/GemEffectConfig.cs
+- path → Inventory &amp; Loot: Project Grimhold/Assets/Scripts/Player/Equipment/GemEffectConfig.cs.meta
+- path → Inventory &amp; Loot: Project Grimhold/Assets/Scripts/Player/Equipment/GemEffectRules.cs
+- path → Inventory &amp; Loot: Project Grimhold/Assets/Scripts/Player/Equipment/GemEffectRules.cs.meta
+- path → Inventory &amp; Loot: Project Grimhold/Assets/Scripts/Player/Equipment/GemEffectTable.cs
+- path → Inventory &amp; Loot: Project Grimhold/Assets/Scripts/Player/Equipment/GemEffectTable.cs.meta
+- path → Inventory &amp; Loot: Project Grimhold/Assets/Scripts/Player/Equipment/GemEffectTotals.cs
+- path → Inventory &amp; Loot: Project Grimhold/Assets/Scripts/Player/Equipment/GemEffectTotals.cs.meta
+- path → Inventory &amp; Loot: Project Grimhold/Assets/Scripts/Player/Equipment/GemEffectValue.cs
+- path → Inventory &amp; Loot: Project Grimhold/Assets/Scripts/Player/Equipment/GemEffectValue.cs.meta
+- path → Inventory &amp; Loot: Project Grimhold/Assets/Tests/EditMode/Editor/Equipment/GemEffectAggregatorTests.cs
+- path → Inventory &amp; Loot: Project Grimhold/Assets/Tests/EditMode/Editor/Equipment/GemEffectAggregatorTests.cs.meta
+- path → Inventory &amp; Loot: Project Grimhold/Assets/Tests/EditMode/Editor/Equipment/GemEffectConfigTests.cs
+- path → Inventory &amp; Loot: Project Grimhold/Assets/Tests/EditMode/Editor/Equipment/GemEffectConfigTests.cs.meta
+- path → Inventory &amp; Loot: Project Grimhold/Assets/Tests/EditMode/Editor/Equipment/GemEffectRulesTests.cs
+- path → Inventory &amp; Loot: Project Grimhold/Assets/Tests/EditMode/Editor/Equipment/GemEffectRulesTests.cs.meta
+- path → Inventory &amp; Loot: Project Grimhold/Assets/Tests/EditMode/Editor/Equipment/GemEffectTableTests.cs
+- path → Inventory &amp; Loot: Project Grimhold/Assets/Tests/EditMode/Editor/Equipment/GemEffectTableTests.cs.meta
+- path → Build &amp; Tooling: Project Grimhold/Assets/Tests/EditMode/Editor/Equipment/GemEffectAggregatorTests.cs
+- path → Build &amp; Tooling: Project Grimhold/Assets/Tests/EditMode/Editor/Equipment/GemEffectAggregatorTests.cs.meta
+- path → Build &amp; Tooling: Project Grimhold/Assets/Tests/EditMode/Editor/Equipment/GemEffectConfigTests.cs
+- path → Build &amp; Tooling: Project Grimhold/Assets/Tests/EditMode/Editor/Equipment/GemEffectConfigTests.cs.meta
+- path → Build &amp; Tooling: Project Grimhold/Assets/Tests/EditMode/Editor/Equipment/GemEffectRulesTests.cs
+- path → Build &amp; Tooling: Project Grimhold/Assets/Tests/EditMode/Editor/Equipment/GemEffectRulesTests.cs.meta
+- path → Build &amp; Tooling: Project Grimhold/Assets/Tests/EditMode/Editor/Equipment/GemEffectTableTests.cs
+- path → Build &amp; Tooling: Project Grimhold/Assets/Tests/EditMode/Editor/Equipment/GemEffectTableTests.cs.meta
+- path → Tests: Project Grimhold/Assets/Tests/EditMode/Editor/Equipment/GemEffectAggregatorTests.cs
+- path → Tests: Project Grimhold/Assets/Tests/EditMode/Editor/Equipment/GemEffectAggregatorTests.cs.meta
+- path → Tests: Project Grimhold/Assets/Tests/EditMode/Editor/Equipment/GemEffectConfigTests.cs
+- path → Tests: Project Grimhold/Assets/Tests/EditMode/Editor/Equipment/GemEffectConfigTests.cs.meta
+- path → Tests: Project Grimhold/Assets/Tests/EditMode/Editor/Equipment/GemEffectRulesTests.cs
+- path → Tests: Project Grimhold/Assets/Tests/EditMode/Editor/Equipment/GemEffectRulesTests.cs.meta
+- path → Tests: Project Grimhold/Assets/Tests/EditMode/Editor/Equipment/GemEffectTableTests.cs
+- path → Tests: Project Grimhold/Assets/Tests/EditMode/Editor/Equipment/GemEffectTableTests.cs.meta
+
+#### Diagnostics
+
+- No classification ambiguity detected.
 
 ### 4e3025ea56e651083c45ac7a9ba08acc43b21596
 
