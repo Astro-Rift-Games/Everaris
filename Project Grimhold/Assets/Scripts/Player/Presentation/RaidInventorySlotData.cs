@@ -136,7 +136,8 @@ public readonly struct RaidInventorySlotData
         Sprite placeholder,
         EquipmentInstance instance = null,
         CharacterAttributeState? attributes = null,
-        LootDefinitionCatalog catalog = null)
+        LootDefinitionCatalog catalog = null,
+        GemEffectTable gemEffects = null)
     {
         if (!entry.IsValid)
         {
@@ -158,7 +159,7 @@ public readonly struct RaidInventorySlotData
             displayName,
             entry.Amount,
             definitionMissing || definition.Icon == null,
-            EquipmentTooltipPresentationBuilder.Build(definition, instance, attributes, catalog),
+            EquipmentTooltipPresentationBuilder.Build(definition, instance, attributes, catalog, gemEffects),
             definitionMissing ? LootCategory.None : definition.Category,
             definition?.WeaponDefinition?.Handedness ?? WeaponHandedness.OneHanded,
             definition?.WeaponDefinition != null,

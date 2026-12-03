@@ -80,6 +80,7 @@ namespace Tests.EditMode.Presentation
                     cell.OnPointerEnter(null);
                     Assert.That(shown.Status, Is.EqualTo(EquipmentTooltipPresentationStatus.FunctionalStatistics));
                     Assert.That(shown.Body, Does.Contain("Ranuras: 1 (Ruby)"));
+                    Assert.That(shown.Body, Does.Contain("Ruby: +10 HP"), "the prefab's GemEffectConfig reaches the tooltip");
                     Assert.That(shown.Body, Does.Contain("Daño efectivo: 36"));
                     cell.OnPointerExit(null);
                 }
@@ -504,6 +505,149 @@ namespace Tests.EditMode.Presentation
 
             Assert.That(presentation.Status, Is.EqualTo(EquipmentTooltipPresentationStatus.InvalidEquipmentConfiguration));
             Assert.That(presentation.Body, Is.EqualTo("Estadísticas no disponibles por configuración inválida"));
+        }
+
+        // TASK-345 T5 (S6): the equipment description shows what each installed conventional gem does.
+        [Test]
+        public void BuildInstance_WeaponWithConventionalGems_ListsTheEffectOfEachGemBeforeTheEffectiveDamage()
+        {
+            LootDefinition loot = CreateWeaponLoot("Espada", 0f);
+            LootDefinition fortitude = CreateConventionalGemLoot(GemType.Fortitude, GemSize.Gem);
+            LootDefinition swiftness = CreateConventionalGemLoot(GemType.Swiftness, GemSize.Shard);
+            WeaponInstanceModifiers instance = CreateInstance(
+                CharacterAttribute.Strength, WeaponScalingGrade.A, CharacterAttribute.Strength, WeaponScalingGrade.None,
+                2, CreateGemSocket(fortitude.Id), CreateGemSocket(swiftness.Id));
+
+            EquipmentTooltipPresentation presentation = EquipmentTooltipPresentationBuilder.Build(
+                loot, instance, CreateAttributes(strength: 20, vitality: 0), CreateCatalog(fortitude, swiftness), GemEffectTable.Default);
+
+            Assert.That(presentation.Status, Is.EqualTo(EquipmentTooltipPresentationStatus.FunctionalStatistics));
+            Assert.That(presentation.Body, Does.Contain(
+                $"Ranuras: 2 (Gema de Fortaleza, Esquirla de Rapidez){System.Environment.NewLine}" +
+                $"Gema de Fortaleza: +25 HP{System.Environment.NewLine}" +
+                $"Esquirla de Rapidez: +7% velocidad de ataque{System.Environment.NewLine}" +
+                "Daño efectivo: 35"));
+        }
+
+        [Test]
+        public void BuildInstance_WeaponGemEffects_FollowTheConfiguredTable()
+        {
+            LootDefinition loot = CreateWeaponLoot("Espada", 0f);
+            LootDefinition fortitude = CreateConventionalGemLoot(GemType.Fortitude, GemSize.Gem);
+            GemEffectValue[] values = GemEffectTable.CreateDefaultValues();
+            for (int index = 0; index < values.Length; index++)
+            {
+                if (values[index].Type == GemType.Fortitude && values[index].Size == GemSize.Gem)
+                    values[index] = new GemEffectValue(GemType.Fortitude, GemSize.Gem, 55f);
+            }
+
+            Assert.That(GemEffectTable.TryCreate(values, GemEffectCaps.Default, out GemEffectTable tuned, out string error), Is.True, error);
+            WeaponInstanceModifiers instance = CreateInstance(
+                CharacterAttribute.Strength, WeaponScalingGrade.A, CharacterAttribute.Strength, WeaponScalingGrade.None,
+                1, CreateGemSocket(fortitude.Id), default);
+
+            EquipmentTooltipPresentation presentation = EquipmentTooltipPresentationBuilder.Build(
+                loot, instance, CreateAttributes(strength: 20, vitality: 0), CreateCatalog(fortitude), tuned);
+
+            Assert.That(presentation.Body, Does.Contain("Gema de Fortaleza: +55 HP"));
+            Assert.That(presentation.Body, Does.Not.Contain("+25 HP"));
+        }
+
+        [Test]
+        public void BuildInstance_WeaponWithoutAGemEffectTable_KeepsTheSocketLineOnly()
+        {
+            LootDefinition loot = CreateWeaponLoot("Espada", 0f);
+            LootDefinition fortitude = CreateConventionalGemLoot(GemType.Fortitude, GemSize.Gem);
+            WeaponInstanceModifiers instance = CreateInstance(
+                CharacterAttribute.Strength, WeaponScalingGrade.A, CharacterAttribute.Strength, WeaponScalingGrade.None,
+                1, CreateGemSocket(fortitude.Id), default);
+
+            EquipmentTooltipPresentation presentation = EquipmentTooltipPresentationBuilder.Build(
+                loot, instance, CreateAttributes(strength: 20, vitality: 0), CreateCatalog(fortitude));
+
+            Assert.That(presentation.Body, Does.Contain($"Ranuras: 1 (Gema de Fortaleza){System.Environment.NewLine}Daño efectivo: 35"));
+            Assert.That(presentation.Body, Does.Not.Contain("HP"));
+        }
+
+        [Test]
+        public void BuildInstance_ArmorPieceWithConventionalGems_ListsOneEffectLinePerInstalledGem()
+        {
+            LootDefinition loot = CreateSocketablePiece(LootCategory.Armor);
+            LootDefinition mana = CreateConventionalGemLoot(GemType.Mana, GemSize.Perfect);
+            LootDefinition protection = CreateConventionalGemLoot(GemType.PhysicalProtection, GemSize.Fragment);
+            LootDefinition focus = CreateConventionalGemLoot(GemType.Focus, GemSize.Fragment);
+            EquipmentTooltipPresentation definitionOnly = EquipmentTooltipPresentationBuilder.Build(loot);
+
+            EquipmentTooltipPresentation presentation = EquipmentTooltipPresentationBuilder.Build(
+                loot, CreatePiece(GemSocketPieceKind.Chest, 4, mana.Id, protection.Id, focus.Id),
+                CreateAttributes(strength: 0, vitality: 0), CreateCatalog(mana, protection, focus), GemEffectTable.Default);
+
+            Assert.That(presentation.Status, Is.EqualTo(EquipmentTooltipPresentationStatus.FunctionalStatistics));
+            Assert.That(presentation.Body, Is.EqualTo(
+                definitionOnly.Body + System.Environment.NewLine +
+                "Ranuras: 4 (Gema Perfecta de Maná, Fragmento de Protección Física, Fragmento de Concentración, vacía)" +
+                System.Environment.NewLine + "Gema Perfecta de Maná: +60 Maná" +
+                System.Environment.NewLine + "Fragmento de Protección Física: +2% protección física" +
+                System.Environment.NewLine + "Fragmento de Concentración: −3% costo de Maná"));
+        }
+
+        [Test]
+        public void BuildInstance_ShieldWithGuardianGem_ShowsTheBlockCostReduction()
+        {
+            LootDefinition loot = CreateSocketablePiece(LootCategory.Shield);
+            LootDefinition guardian = CreateConventionalGemLoot(GemType.Guardian, GemSize.Perfect);
+
+            EquipmentTooltipPresentation presentation = EquipmentTooltipPresentationBuilder.Build(
+                loot, CreatePiece(GemSocketPieceKind.Shield, 2, guardian.Id),
+                CreateAttributes(strength: 0, vitality: 0), CreateCatalog(guardian), GemEffectTable.Default);
+
+            Assert.That(presentation.Body, Does.EndWith(
+                $"Ranuras: 2 (Gema Perfecta de Guardián, vacía){System.Environment.NewLine}" +
+                "Gema Perfecta de Guardián: −8% costo de Stamina al bloquear"));
+        }
+
+        [Test]
+        public void BuildInstance_SpecialGemAndEmptySockets_AddNoEffectLine()
+        {
+            LootDefinition loot = CreateSocketablePiece(LootCategory.Armor);
+            LootDefinition stability = CreateConventionalGemLoot(GemType.Stability, GemSize.Gem);
+            EquipmentTooltipPresentation definitionOnly = EquipmentTooltipPresentationBuilder.Build(loot);
+
+            EquipmentTooltipPresentation presentation = EquipmentTooltipPresentationBuilder.Build(
+                loot, CreatePiece(GemSocketPieceKind.Chest, 2, stability.Id),
+                CreateAttributes(strength: 0, vitality: 0), CreateCatalog(stability), GemEffectTable.Default);
+
+            Assert.That(presentation.Body, Is.EqualTo(
+                definitionOnly.Body + System.Environment.NewLine + "Ranuras: 2 (Gema de Estabilidad, vacía)"));
+        }
+
+        [Test]
+        public void BuildInstance_PieceWithOnlyEmptySockets_WithATable_KeepsTheSocketLineOnly()
+        {
+            LootDefinition loot = CreateSocketablePiece(LootCategory.Helmet);
+            EquipmentTooltipPresentation definitionOnly = EquipmentTooltipPresentationBuilder.Build(loot);
+
+            EquipmentTooltipPresentation presentation = EquipmentTooltipPresentationBuilder.Build(
+                loot, CreatePiece(GemSocketPieceKind.Helmet, 1), CreateAttributes(strength: 0, vitality: 0),
+                CreateCatalog(), GemEffectTable.Default);
+
+            Assert.That(presentation.Body, Is.EqualTo(definitionOnly.Body + System.Environment.NewLine + "Ranuras: 1 (vacía)"));
+        }
+
+        private LootDefinition CreateConventionalGemLoot(GemType type, GemSize size)
+        {
+            LootDefinition loot = Tests.EditMode.Equipment.GemTestFactory.CreateLoot(type, size, out GemDefinition gem);
+            _createdObjects.Add(gem);
+            _createdObjects.Add(loot);
+            return loot;
+        }
+
+        private static EquipmentInstance CreatePiece(GemSocketPieceKind kind, int sockets, params string[] gemIds)
+        {
+            WeaponGemSocket[] entries = new WeaponGemSocket[sockets];
+            for (int index = 0; index < gemIds.Length; index++) entries[index] = CreateGemSocket(gemIds[index]);
+            Assert.That(GemSocketSet.TryCreate(kind, entries, out GemSocketSet set, out string error), Is.True, error);
+            return new EquipmentInstance(null, null, 0, set);
         }
 
         private LootDefinition CreateSocketablePiece(LootCategory category)

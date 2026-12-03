@@ -1,0 +1,106 @@
+#if UNITY_EDITOR && UNITY_INCLUDE_TESTS
+using System.Collections.Generic;
+using NUnit.Framework;
+using Tests.EditMode.Equipment;
+using UnityEngine;
+
+namespace Tests.EditMode.Presentation
+{
+    public sealed class GemEffectTextTests
+    {
+        private readonly List<Object> _created = new();
+
+        [TearDown]
+        public void TearDown()
+        {
+            foreach (Object created in _created) Object.DestroyImmediate(created);
+            _created.Clear();
+        }
+
+        // Doc 25 section 8 baseline: every conventional gem names its stat and its value for its size.
+        [TestCase(GemType.Fortitude, GemSize.Fragment, "+10 HP")]
+        [TestCase(GemType.Fortitude, GemSize.Shard, "+18 HP")]
+        [TestCase(GemType.Fortitude, GemSize.Gem, "+25 HP")]
+        [TestCase(GemType.Fortitude, GemSize.Perfect, "+30 HP")]
+        [TestCase(GemType.Energy, GemSize.Perfect, "+30 Stamina")]
+        [TestCase(GemType.Mana, GemSize.Shard, "+36 Maná")]
+        [TestCase(GemType.Swiftness, GemSize.Fragment, "+4% velocidad de ataque")]
+        [TestCase(GemType.Swiftness, GemSize.Perfect, "+10% velocidad de ataque")]
+        [TestCase(GemType.Agility, GemSize.Gem, "+4,5% velocidad de sprint")]
+        [TestCase(GemType.PhysicalProtection, GemSize.Shard, "+3,5% protección física")]
+        [TestCase(GemType.MagicProtection, GemSize.Perfect, "+5% protección mágica")]
+        [TestCase(GemType.Guardian, GemSize.Gem, "\u22126,5% costo de Stamina al bloquear")]
+        [TestCase(GemType.Focus, GemSize.Perfect, "\u22128% costo de Maná")]
+        public void TryDescribe_ConventionalGem_NamesTheStatAndTheValueOfItsSize(GemType type, GemSize size, string expected)
+        {
+            bool described = GemEffectText.TryDescribe(Gem(type, size), GemEffectTable.Default, out string description);
+
+            Assert.That(described, Is.True);
+            Assert.That(description, Is.EqualTo(expected));
+        }
+
+        [Test]
+        public void TryDescribe_ReadsTheValueFromTheConfiguredTable()
+        {
+            GemEffectValue[] values = GemEffectTable.CreateDefaultValues();
+            for (int index = 0; index < values.Length; index++)
+            {
+                if (values[index].Type == GemType.Fortitude && values[index].Size == GemSize.Gem)
+                    values[index] = new GemEffectValue(GemType.Fortitude, GemSize.Gem, 40f);
+                if (values[index].Type == GemType.Focus && values[index].Size == GemSize.Gem)
+                    values[index] = new GemEffectValue(GemType.Focus, GemSize.Gem, 0.12f);
+            }
+
+            Assert.That(GemEffectTable.TryCreate(values, GemEffectCaps.Default, out GemEffectTable tuned, out string error), Is.True, error);
+
+            Assert.That(GemEffectText.TryDescribe(Gem(GemType.Fortitude, GemSize.Gem), tuned, out string health), Is.True);
+            Assert.That(health, Is.EqualTo("+40 HP"));
+            Assert.That(GemEffectText.TryDescribe(Gem(GemType.Focus, GemSize.Gem), tuned, out string focus), Is.True);
+            Assert.That(focus, Is.EqualTo("\u221212% costo de Maná"));
+        }
+
+        [TestCase(GemType.Fire, GemSize.Gem)]
+        [TestCase(GemType.Stability, GemSize.Gem)]
+        [TestCase(GemType.Healing, GemSize.Gem)]
+        public void TryDescribe_ElementalAndSpecialGems_HaveNoConventionalEffect(GemType type, GemSize size)
+        {
+            bool described = GemEffectText.TryDescribe(Gem(type, size), GemEffectTable.Default, out string description);
+
+            Assert.That(described, Is.False);
+            Assert.That(description, Is.Null);
+        }
+
+        [Test]
+        public void TryDescribe_MissingGemOrTable_DescribesNothing()
+        {
+            Assert.That(GemEffectText.TryDescribe(null, GemEffectTable.Default, out string withoutGem), Is.False);
+            Assert.That(withoutGem, Is.Null);
+            Assert.That(GemEffectText.TryDescribe(Gem(GemType.Fortitude, GemSize.Gem), null, out string withoutTable), Is.False);
+            Assert.That(withoutTable, Is.Null);
+        }
+
+        [Test]
+        public void TryDescribe_FormatsPercentagesWithTheSpanishCultureWhateverTheCurrentOne()
+        {
+            System.Globalization.CultureInfo previous = System.Globalization.CultureInfo.CurrentCulture;
+            System.Globalization.CultureInfo.CurrentCulture = new System.Globalization.CultureInfo("en-US");
+            try
+            {
+                Assert.That(GemEffectText.TryDescribe(Gem(GemType.Agility, GemSize.Shard), GemEffectTable.Default, out string description), Is.True);
+                Assert.That(description, Is.EqualTo("+3,5% velocidad de sprint"));
+            }
+            finally
+            {
+                System.Globalization.CultureInfo.CurrentCulture = previous;
+            }
+        }
+
+        private GemDefinition Gem(GemType type, GemSize size)
+        {
+            GemDefinition gem = GemTestFactory.CreateDefinition(type, size);
+            _created.Add(gem);
+            return gem;
+        }
+    }
+}
+#endif

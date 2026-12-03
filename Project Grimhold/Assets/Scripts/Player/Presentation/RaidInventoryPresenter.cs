@@ -29,6 +29,9 @@ public sealed class RaidInventoryPresenter : MonoBehaviour
     [SerializeField]
     private PlayerInteractionConfig _interactionConfig;
 
+    [SerializeField, Tooltip("Gem effect values shown in the Town equipment tooltips.")]
+    private GemEffectConfig _gemEffectConfig;
+
     [SerializeField] private AudioClip _transferSuccessSound;
     [SerializeField] private AudioClip _transferRejectedSound;
 
@@ -36,6 +39,12 @@ public sealed class RaidInventoryPresenter : MonoBehaviour
     private readonly LootTransferFeedbackState _containerTransferFeedback = new();
     private float _nextTransferSoundTime;
 
+    private readonly GemEffectTableCache _gemEffects = new();
+    private Func<EquipmentInstance, GemEffectTable> _resolveGemEffects;
+
+    /// <summary>The Town tooltips read the gem effect values only for items that carry an installed gem.</summary>
+    private Func<EquipmentInstance, GemEffectTable> ResolveGemEffects =>
+        _resolveGemEffects ??= instance => _gemEffects.ResolveFor(instance, _gemEffectConfig, this);
     private readonly RaidLootPanelPresenter _playerPanelPresenter = new();
     private readonly RaidLootPanelPresenter _containerPanelPresenter = new();
     private readonly RaidLootSelectionState _playerSelection = new();
@@ -1482,7 +1491,8 @@ public sealed class RaidInventoryPresenter : MonoBehaviour
         _lootCatalog.TryGet(entry.LootId.Value, out LootDefinition definition);
         return RaidInventorySlotData.Create(entry, definition, null,
             _isRaidBinding ? null : prepared.GetInstance(slot),
-            _isRaidBinding ? null : _readTownAttributes?.Invoke(), _lootCatalog);
+            _isRaidBinding ? null : _readTownAttributes?.Invoke(), _lootCatalog,
+            _isRaidBinding ? null : ResolveGemEffects(prepared.GetInstance(slot)));
     }
 
     private void OnDropTransportRejected(LootTransferTransportRejectionReason reason)
@@ -1920,7 +1930,8 @@ public sealed class RaidInventoryPresenter : MonoBehaviour
                 totalValue, interactionMode, _playerSelection.SelectedLootId, _playerSelection.SelectedInventorySlotIndex,
                 ReadRaidAttributes())
             : _playerPanelPresenter.Refresh(_inventorySource, _lootCatalog, _view.PlayerPanel,
-                totalValue, false, interactionMode, _playerSelection.SelectedLootId, this);
+                totalValue, false, interactionMode, _playerSelection.SelectedLootId, this,
+                ResolveGemEffects);
 
         if (!refreshed)
         {

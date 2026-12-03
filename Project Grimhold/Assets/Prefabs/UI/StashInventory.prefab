@@ -14897,6 +14897,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::LobbyStashPresenter
   _stashUI: {fileID: 2467013054070155262}
   _lootCatalog: {fileID: 11400000, guid: f11f98d3ce1283d47adcf8bc420f88a2, type: 2}
+  _gemEffectConfig: {fileID: 11400000, guid: 6a58bffd2801de34096fe0c403b6486b, type: 2}
 --- !u!223 &4664605436277720875
 Canvas:
   m_ObjectHideFlags: 0

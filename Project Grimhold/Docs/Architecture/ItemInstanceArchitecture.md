@@ -1,9 +1,10 @@
 # Equipment Item Instance Architecture
 
 **Status:** Approved (TASK-283, 2026-11-04); extended by TASK-343 (gems are instances, inventory schema v4) and
-TASK-344 (gem sockets on every equipment piece, inventory schema v5, section 4.8).
+TASK-344 (gem sockets on every equipment piece, inventory schema v5, section 4.8) and TASK-345 (effects of the nine
+conventional gems, section 6.5).
 **Owns:** equipment and gem instance identity, instance data, instance persistence/transport rules, the
-gem catalog contract, gem Origin and Town gem incrustation. Values marked *provisional* follow the
+gem catalog contract, the conventional gem effect contract, gem Origin and Town gem incrustation. Values marked *provisional* follow the
 project rule of placeholder values until balance; Game Design corrections are a separate final step.
 
 Doc 09 §20 defines the conceptual split: a shared **Template** (`LootDefinition` + its functional
@@ -25,7 +26,8 @@ containers or corpses. This document is the technical contract for that split.
 | Equipment buy-back keeps the instance (§4.3) | Buy-back redesign (Game Design follow-up) |
 | Gems are non-stackable instances with `instanceId` and Origin: 55-definition catalog, identity (loose and installed), Origin, schema v4 and the v3 → v4 migration (TASK-343, sections 2.1 and 4.5 to 4.7) | NPC socket unlock, install into non-weapon pieces and gem compatibility by effect type (TASK-344, later deliveries) |
 | Gem sockets on every equipment piece: maximum per piece, persisted shapes, schema v5 and the v4 → v5 migration (TASK-344, section 4.8) | |
-| Gem install by instance (§5) | Gem effects, secondary-effect behavior (TASK-345/346) |
+| Gem install by instance (§5) | Special gem effects and secondary-effect behavior (TASK-346) |
+| Effects of the nine conventional gems: configurable values, aggregation, caps, runtime application and presentation (TASK-345, §6.5) | Final balance of the values (Doc 25 §14) |
 | Gem Origin assigned on extraction commit (§7) | Gem fusion and extraction/removal (TASK-347); gem obtention and buy prices (TASK-350) |
 | | Gem identity carried across the Raid (follow-up, §9) |
 
@@ -114,7 +116,8 @@ Display names are Spanish ("Fragmento de Rapidez", "Gema Perfecta de Rapidez").
   catalog entries idempotently and never overwrites values edited by designers. The backend keeps the
   same 55 ids and values in `GEM_CATALOG` (`{ type, size, family, socketable, sellValue, objectValue }`);
   `item.instances.parity.test.js` keeps both sides aligned.
-- Gems have no effect yet: installed gems do not change any stat until TASK-345/346 (§6.2).
+- Conventional gems carry their effect by type and size in `GemEffectConfig` (§6.5); the `GemDefinition` holds only type and
+  size. Special and elemental gems have no effect yet (TASK-346, TASK-348).
 
 ## 3. Ownership
 
@@ -125,7 +128,7 @@ Display names are Spanish ("Fragmento de Rapidez", "Gema Perfecta de Rapidez").
 | Local cache of the aggregate | `LocalProfileStore` / save codec (never an ID issuer) |
 | Raid modifiers | Fusion state owned by the existing Raid owners (`PlayerLootReceiver`, equipment controller, pickups, containers, corpses) |
 | Gem catalog values (type, size, sell/object value) | Unity `GemDefinition` / `LootDefinition` (Inspector-tunable placeholders); backend `GEM_CATALOG` mirrors them (parity test) |
-| Gem effect values | None yet: the flat `DamageBonus` was removed; effects arrive with TASK-345/346 |
+| Conventional gem effect values and caps | Unity `GemEffectConfig` asset (`Assets/Scriptable Objects/GemEffectConfig.asset`), read through `GemEffectTable` (§6.5); special gem effects arrive with TASK-346 |
 | Gem Origin | Backend issues and stores it; Unity only caches it. Raid never owns it |
 
 ## 4. Backend persistence
@@ -529,8 +532,8 @@ EffectiveDamage = floor(BaseDamage * (1 + sum(AttributeValue/100 * Coefficient))
 
 `WeaponDamageCalculator` stays the only implementation, and the instance tooltip shows the same value.
 There is **no gem term**: TASK-343 removed the placeholder flat damage (`DamageBonus`,
-`WeaponGemDamageBonusResolver`), so installed gems change no stat until their effects land with
-TASK-345/346, which will add their own terms here.
+`WeaponGemDamageBonusResolver`) and the conventional gems of TASK-345 add no damage either, so the damage of a weapon
+is the same with or without gems (§6.5 lists the stats they do modify). Special gems (TASK-346) will add their own terms here.
 
 ### 6.3 Raid transport
 
@@ -1118,6 +1121,58 @@ internal accounting for origin and XP (orchestrator technical decision).
 Open decision, for Game Design: resolve the Doc 25 contradictions on Origin after extraction (section 3 against section 16) and
 on `InstanceID` across the Raid ("sin perder InstanceID"), quoted above. This contract keeps the as-built model until they answer.
 
+### 6.5 Conventional gem effects (TASK-345, as built)
+
+Source: Game Design Doc 25 §8 (effect per gem and size) and §14 (the numbers are playtest baselines, not structural rules).
+Only the nine conventional gems act; special and elemental gems change nothing here.
+
+**Values and caps.** `GemEffectTable` (pure, immutable) holds one value per conventional type and size plus the caps
+(`GemEffectCaps`); `GemEffectTable.Default` is the Doc 25 §8 table. `GemEffectConfig` (ScriptableObject,
+`Assets/Scriptable Objects/GemEffectConfig.asset`) is the designer-facing source: `TryBuildTable` validates it and
+`GemEffectConfig.TryResolveTable` returns the table. Fortaleza, Energía and Maná are flat amounts (HP, Stamina, Mana); every
+other gem is a fraction. Caps by gems: Rapidez +40%, Agilidad +20%, Guardián 40%, Concentración 40%; Protección Física,
+Protección Mágica and the flat resources have none. Runtime owners hold a serialized `GemEffectConfig` reference
+(`NetworkPlayer.prefab`, and the Town and Raid presenters).
+
+**Aggregation.** `GemEffectAggregator.Aggregate(equipped, activeSet, resolveLoot, table)` returns `GemEffectTotals`
+(`MaxHealthBonus`, `MaxStaminaBonus`, `MaxManaBonus`, `AttackSpeedBonus`, `SprintSpeedBonus`, `PhysicalProtection`,
+`MagicProtection`, `GuardianReduction`, `FocusReduction`):
+
+- Flat and percentage bonuses add up across gems (Fortaleza, Energía, Maná, Rapidez, Agilidad).
+- Reductions compose multiplicatively, `1 - product(1 - p)` (the two protections, Guardián, Concentración), then the cap applies.
+- A gem unknown to the catalog or not conventional contributes nothing; no base attribute points are granted.
+- **Active pieces** (`GemEffectRules.IsSlotActive`): helmet, chest, gloves and boots count while equipped; weapon and shield
+  sockets count only for the active Weapon Set (Doc 09 §11). Unequipping a piece or switching the set removes its effect.
+
+**Runtime source.** `PlayerWeaponEquipmentNetworkController.TryGetGemEffects(out GemEffectTotals)` is the one runtime read.
+It decodes the replicated `EquipmentUnitNetworkData` records of the active slots (§6.4) through `EquippedGemEffectProjection`,
+so there is **no new networked state**: Input and State Authority, every proxy and a Host Migration successor derive the same
+totals from the same records. The projection caches by equipment revision, active Weapon Set and loot catalog (three
+comparisons per steady-state read). No equipment is `GemEffectTotals.None`.
+
+**Where each effect applies.**
+
+| Effect | Consumer | Rule |
+| --- | --- | --- |
+| Fortaleza, Energía, Maná | `CharacterDerivedStatisticsCalculator.TryCalculate` (gem overload), read by `PlayerCharacter.TryGetRuntimeStatistics` and `TownCharacterStatisticsBuilder` | Maximum = floor(base derived + armor flat + gem flat); the avatar statistics cache is also keyed by the active set. The Chaos Coin multiplier is applied afterwards by `CharacterDerivedStatisticsCalculator.ApplyMaximumMultiplier` to that floored maximum and floored again (08 §5-§7: flat, then percentage, floor last). Current Health and Stamina clamp to the new maximum without a free refill |
+| Rapidez | `PlayerWeaponEquipmentNetworkController.CreateExecutionParameters` → melee/ranged executor `CooldownSeconds` | `GemEffectRules.AttackInterval`: `T_base / (1 + Rapidez)`. Consumers: the hand's Attack Interval and the HUD cooldown. **Not** affected: damage, range, knockback, release delay, execution window, reload, ability cooldowns and the weapon tooltip interval. A change of the bonus re-resolves the prepared executor |
+| Protección Física / Mágica | `PlayerCharacter.CalculateMitigatedDamage` via `GemProtectionMitigation.Apply` | Independent and multiplicative per damage type. Order: equipment defense (floored) → gem protection (unrounded) → shield absorption → `DamageTakenMultiplier`. True Damage bypasses it; elemental resistance is a separate layer |
+| Agilidad | `PlayerMovementNetworkController.ResolveSprintMultiplier`, read only while sprinting | Sprint multiplier = base × treasure passive × (1 + Agilidad); the sprint sound logic is untouched |
+| Concentración | `AbilityCostRules.ResolveCost`, used by `PlayerAbilityRuntimeNetworkController` for `CanSpend` and `TrySpend` | Mana costs only: `cost × (1 - Concentración)`, **not rounded** (Mana is a float; a ceil would void a 3% Fragmento on costs up to 33). Stamina costs and ability cooldowns are unchanged |
+| Guardián | `GemEffectRules.GuardianBlockCost` | Pure, tested function of Doc 18 §4.4: `ceil(incoming × coefficient × (1 - guard stability) × (1 - Guardián))`, Guardián before the single ceil. **Combat does not charge it**: block Stamina cost is not implemented (follow-up, §9) |
+
+**Failure behavior.** A missing or invalid `GemEffectConfig`, or a record that cannot be decoded, makes `TryGetGemEffects`
+return false and logs one error; no `GemEffectTable.Default` is substituted. Consumers then refuse rather than guess: attacks
+and equip validation fail, ability starts with a Mana cost are rejected (`ResourceUnavailable`), and the sprint and protection
+layers add no bonus. The controller also resolves the configuration lazily, because another avatar component can read the
+totals in its own `Spawned` before the controller's.
+
+**Presentation.** `EquipmentTooltipPresentationBuilder` appends the effect line of each conventional gem (`GemEffectText`,
+values from the same `GemEffectTable`). The Town character sheet (`TownCharacterStatisticsBuilder`) aggregates the prepared
+loadout for `PreparedEquipmentLoadout.StartingWeaponSet`, the set a Raid starts in, so its maxima match the Raid, and adds a
+row for each non-zero protection, Guardián block-cost reduction, attack speed, sprint speed and Mana cost reduction. Presenters
+read the table through a `GemEffectTableCache` instance (serialized `GemEffectConfig`, one error, no default).
+
 ## 7. Extraction and reservation
 
 - The host publishes items as `{ lootId, amount, modifiers? }`; equipment entries have
@@ -1173,6 +1228,14 @@ on `InstanceID` across the Raid ("sin perder InstanceID"), quoted above. This co
 - **Host/Client Raid check:** the 8-bit catalog index (§6.3) must be verified in a Host/Client session
   before `INVENTORY_GEM_PROTOCOL_GATE` is enabled; the Unity v4 Town protocol and install by instance
   are implemented (§5).
+- **Collar piece (TASK-345):** Doc 25 allows gems in a necklace/collar, but no such equipment piece exists in code, so its
+  gems cannot be socketed or aggregated. Adding it needs a slot, a socket maximum (§4.8) and a `GemEffectRules.IsSlotActive` rule.
+- **Guardián is not charged (TASK-345, S7):** block Stamina cost and Guard Break (Doc 18 §4.4) are not implemented. Guardián is
+  computed, capped, shown and covered by the pure `GemEffectRules.GuardianBlockCost`; charging it in combat is a follow-up.
+- **Raid tooltips without gem effects:** Raid-mode equipment and loot tooltips pass no instance for equipped slots, so they show
+  no gem effect lines (the §6.5 presentation covers Town).
+- **`StartingWeaponSet` rule duplicated:** `PreparedEquipmentLoadout.StartingWeaponSet` repeats the inline starting-set order of
+  `RaidAdmissionData` and `AuthoritativeRaidAdmissionTicket`; unify them so Town and Raid cannot diverge.
 - **Container representation (F5):** weapon units stored individually may change the container
   network budget; measured before choosing array sizes.
 

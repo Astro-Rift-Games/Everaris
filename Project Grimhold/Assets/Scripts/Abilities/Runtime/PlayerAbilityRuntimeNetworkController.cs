@@ -26,6 +26,7 @@ public sealed class PlayerAbilityRuntimeNetworkController : NetworkBehaviour
     private NetworkString<_32> _boundGeneration;
     private NetworkSpawnManager _spawnManager;
     private PlayerCombatNetworkController _combat;
+    private PlayerWeaponEquipmentNetworkController _equipment;
     private bool _spawned;
     private bool _restoreSpawn;
     private bool _ended;
@@ -59,6 +60,7 @@ public sealed class PlayerAbilityRuntimeNetworkController : NetworkBehaviour
         _activationRequests = default;
         _spawnManager = Runner.GetComponent<NetworkSpawnManager>();
         _combat = GetComponent<PlayerCombatNetworkController>();
+        _equipment = GetComponent<PlayerWeaponEquipmentNetworkController>();
         _ended = false;
         _invalid = false;
         ClearLocalBinding();
@@ -516,7 +518,9 @@ public sealed class PlayerAbilityRuntimeNetworkController : NetworkBehaviour
                 break;
             case AbilityResourceType.Mana:
                 if (!_manaController.IsInitialized) return AbilityActivationFailure.ResourceUnavailable;
-                if (!_manaController.CanSpend(context.Definition.Cost) || !_manaController.TrySpend(context.Definition.Cost))
+                // Concentración reduces the cost once; the same value decides affordability and is the one paid.
+                if (!TryResolveManaCost(context.Definition, out float manaCost)) return AbilityActivationFailure.ResourceUnavailable;
+                if (!_manaController.CanSpend(manaCost) || !_manaController.TrySpend(manaCost))
                     return AbilityActivationFailure.InsufficientResource;
                 break;
             default:
@@ -534,6 +538,21 @@ public sealed class PlayerAbilityRuntimeNetworkController : NetworkBehaviour
         PlayerReviveGate.InterruptIfReviving(_playerCharacter);
         behaviour.Begin(context.WithAim(aimDirection), state);
         return AbilityActivationFailure.None;
+    }
+
+    // The gem totals derive from the replicated equipment (cached by revision), so this is cheap and allocation-free per start.
+    // An unresolvable gem configuration was already reported once: the cost is unknown, so the start is refused, not defaulted.
+    private bool TryResolveManaCost(AbilityDefinition definition, out float cost)
+    {
+        GemEffectTotals gemEffects = GemEffectTotals.None;
+        if (_equipment != null && !_equipment.TryGetGemEffects(out gemEffects))
+        {
+            cost = 0f;
+            return false;
+        }
+
+        cost = AbilityCostRules.ResolveCost(definition.Resource, definition.Cost, gemEffects.FocusReduction);
+        return true;
     }
 
     private void ProgressExecution(UniversalAbilitySlot slot)

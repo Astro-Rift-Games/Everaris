@@ -145,8 +145,11 @@ public sealed class PlayerCharacter : CharacterBase, IManaReceiver
     private int _cachedEquipmentRevision = int.MinValue;
     private bool _hasCachedRuntimeStatistics;
     private PlayerRuntimeStatistics _cachedRuntimeStatistics;
+    // Unrounded maximum Health of the cached statistics: the Chaos Coin multiplies it before the one floor (Doc 25 section 8).
+    private float _cachedMaximumHealthBeforeRounding;
     private int _cachedRuntimeAttributeRevision = int.MinValue;
     private int _cachedRuntimeEquipmentRevision = int.MinValue;
+    private WeaponSetSlot _cachedRuntimeActiveSet;
     private int _clampedAttributeRevision = int.MinValue;
     private int _clampedEquipmentRevision = int.MinValue;
     private bool _reportedInvalidEquipmentStatistics;
@@ -258,13 +261,18 @@ public sealed class PlayerCharacter : CharacterBase, IManaReceiver
     /// </summary>
     protected override float ResolveMaximumHealth()
     {
-        float maxHealth = TryGetRuntimeStatistics(out PlayerRuntimeStatistics statistics)
-            ? statistics.MaximumHealth
-            : base.ResolveMaximumHealth();
+        // Order of the maximum (Doc 25 section 8): base derived + flat bonuses (armor, Fortaleza gems; unrounded), then the
+        // percentage term (the Chaos Coin multiplier), then one floor at the end. Without the percentage term the cached
+        // statistics already hold that floor.
+        bool hasStatistics = TryGetRuntimeStatistics(out PlayerRuntimeStatistics statistics);
+        float maxHealth = hasStatistics ? statistics.MaximumHealth : base.ResolveMaximumHealth();
 
         if (_passiveEffectsController != null && _passiveEffectsController.HasChaosCoin)
         {
-            maxHealth *= _passiveEffectsController.MaxHealthMultiplier;
+            float maxHealthBeforeRounding = hasStatistics ? _cachedMaximumHealthBeforeRounding : maxHealth;
+            maxHealth = CharacterDerivedStatisticsCalculator.ApplyMaximumMultiplier(
+                maxHealthBeforeRounding,
+                _passiveEffectsController.MaxHealthMultiplier);
         }
 
         return maxHealth;
@@ -325,14 +333,18 @@ public sealed class PlayerCharacter : CharacterBase, IManaReceiver
         if (_participantLink == null || _equipmentController == null ||
             !_participantLink.TryGetCharacterAttributeState(out CharacterAttributeState attributes) ||
             !_participantLink.TryGetCharacterAttributeRevision(out int attributeRevision) ||
-            !TryGetEquipmentStatistics(out EquipmentStatisticsModifiers equipment, out int equipmentRevision))
+            !TryGetEquipmentStatistics(out EquipmentStatisticsModifiers equipment, out int equipmentRevision) ||
+            !_equipmentController.TryGetGemEffects(out GemEffectTotals gemEffects))
         {
             return false;
         }
 
+        // The gem totals depend on the equipment revision and the active Weapon Set, so the set keys this cache too.
+        WeaponSetSlot activeSet = _equipmentController.ActiveWeaponSetSlot;
         if (_hasCachedRuntimeStatistics &&
             _cachedRuntimeAttributeRevision == attributeRevision &&
-            _cachedRuntimeEquipmentRevision == equipmentRevision)
+            _cachedRuntimeEquipmentRevision == equipmentRevision &&
+            _cachedRuntimeActiveSet == activeSet)
         {
             statistics = _cachedRuntimeStatistics;
             return true;
@@ -342,6 +354,7 @@ public sealed class PlayerCharacter : CharacterBase, IManaReceiver
                 attributes,
                 ProgressionBalanceDefaults.InitialCharacterDerivedStatisticsConfiguration,
                 equipment,
+                gemEffects,
                 out statistics,
                 out CharacterDerivedStatisticsCalculationFailure failure))
         {
@@ -357,8 +370,18 @@ public sealed class PlayerCharacter : CharacterBase, IManaReceiver
         }
 
         _cachedRuntimeStatistics = statistics;
+        _cachedMaximumHealthBeforeRounding =
+            CharacterDerivedStatisticsCalculator.TryCalculateMaximumHealthBeforeRounding(
+                attributes,
+                ProgressionBalanceDefaults.InitialCharacterDerivedStatisticsConfiguration,
+                equipment,
+                gemEffects,
+                out float maximumHealthBeforeRounding)
+                ? maximumHealthBeforeRounding
+                : statistics.MaximumHealth;
         _cachedRuntimeAttributeRevision = attributeRevision;
         _cachedRuntimeEquipmentRevision = equipmentRevision;
+        _cachedRuntimeActiveSet = activeSet;
         _hasCachedRuntimeStatistics = true;
         _reportedInvalidRuntimeStatistics = false;
         return true;
@@ -478,6 +501,14 @@ public sealed class PlayerCharacter : CharacterBase, IManaReceiver
                     this);
                 _reportedInvalidMitigation = true;
             }
+        }
+
+        // Protección Física/Mágica (Doc 25 section 8): after the equipment defense, before the shield and the passive multiplier.
+        // Unrounded like those later layers; the equipment defense above is the only step that floors. A configuration that
+        // cannot resolve was already reported by the Equipment controller, so no gem layer applies rather than a default one.
+        if (_equipmentController != null && _equipmentController.TryGetGemEffects(out GemEffectTotals gemEffects))
+        {
+            mitigatedDamage = GemProtectionMitigation.Apply(mitigatedDamage, request.DamageType, gemEffects);
         }
 
         float finalMitigated = _shieldDefenseController != null &&

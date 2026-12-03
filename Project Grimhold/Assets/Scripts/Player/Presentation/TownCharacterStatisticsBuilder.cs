@@ -25,6 +25,7 @@ public static class TownCharacterStatisticsBuilder
         in PreparedEquipmentLoadout equipment,
         Func<LootId, LootDefinition> resolveLoot,
         in CharacterDerivedStatisticsConfiguration configuration,
+        GemEffectTable gemEffects,
         float defenseMitigationConstant,
         out TownCharacterStatisticsPresentation presentation,
         out string failure)
@@ -35,6 +36,12 @@ public static class TownCharacterStatisticsBuilder
         if (configuration == null)
         {
             failure = "Character-derived-statistics configuration is unavailable.";
+            return false;
+        }
+
+        if (gemEffects == null)
+        {
+            failure = $"{nameof(GemEffectTable)} is unavailable; the conventional gem effects cannot be resolved.";
             return false;
         }
 
@@ -82,10 +89,13 @@ public static class TownCharacterStatisticsBuilder
             return false;
         }
 
+        // The same aggregation the Raid avatar runs over its replicated equipment, so Town and Raid show the same maxima.
+        GemEffectTotals gemTotals = AggregateGemEffects(equipment, definitions, resolveLoot, gemEffects);
         if (!PlayerRuntimeStatisticsCalculator.TryCalculate(
                 attributes,
                 configuration,
                 modifiers,
+                gemTotals,
                 out PlayerRuntimeStatistics runtimeStatistics,
                 out CharacterDerivedStatisticsCalculationFailure runtimeFailure))
         {
@@ -109,8 +119,41 @@ public static class TownCharacterStatisticsBuilder
             MitigationPercent(runtimeStatistics.MagicalDefense, defenseMitigationConstant),
             runtimeStatistics.AdditionalLootChanceBasisPoints / 100f,
             BuildWeapons(attributes, equipment, definitions, resolveLoot),
-            slots);
+            slots,
+            gemTotals);
         return true;
+    }
+
+    /// <summary>
+    /// Combines the installed conventional gems of every resolved piece: armor always, weapons and shields only for the Weapon
+    /// Set a Raid starts in. A slot without a resolved, compatible definition or blocked by a two-handed Main Hand contributes
+    /// nothing, like in the rest of the sheet.
+    /// </summary>
+    private static GemEffectTotals AggregateGemEffects(
+        in PreparedEquipmentLoadout equipment,
+        Dictionary<EquipmentSlot, LootDefinition> definitions,
+        Func<LootId, LootDefinition> resolveLoot,
+        GemEffectTable gemEffects)
+    {
+        var equipped = new Dictionary<EquipmentSlot, GemSocketSet>(SheetSlotOrder.Length);
+        for (int index = 0; index < SheetSlotOrder.Length; index++)
+        {
+            EquipmentSlot slot = SheetSlotOrder[index];
+            EquipmentInstance instance = equipment.GetInstance(slot);
+            if (instance == null ||
+                !definitions.TryGetValue(slot, out LootDefinition definition) ||
+                !EquipmentSlotRules.IsCompatible(definition, slot) ||
+                EquipmentSlotRules.IsOffHandSlot(slot) && IsTwoHanded(definitions, EquipmentSlotRules.GetMainHandSlot(slot)))
+            {
+                continue;
+            }
+
+            GemSocketSet sockets = instance.Modifiers.HasValue ? instance.Modifiers.Value.GemSockets : instance.GemSockets;
+            if (sockets.Count > 0) equipped[slot] = sockets;
+        }
+
+        return GemEffectAggregator.Aggregate(
+            equipped, equipment.StartingWeaponSet, id => Resolve(resolveLoot, id), gemEffects);
     }
 
     private static LootDefinition Resolve(Func<LootId, LootDefinition> resolveLoot, LootId lootId) =>

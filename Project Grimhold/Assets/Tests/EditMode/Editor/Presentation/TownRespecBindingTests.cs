@@ -44,6 +44,7 @@ namespace Tests.EditMode.Presentation
                 _profile.Store.GetPreparedEquipment(),
                 id => _profile.LootCatalog.TryGet(id.Value, out LootDefinition definition) ? definition : null,
                 ProgressionBalanceDefaults.InitialCharacterDerivedStatisticsConfiguration,
+                GemEffectTable.Default,
                 TownCharacterStatisticsBuilder.DefaultDefenseMitigationConstant,
                 out statistics,
                 out _);

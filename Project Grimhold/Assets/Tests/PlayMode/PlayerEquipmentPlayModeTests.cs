@@ -33,6 +33,12 @@ namespace Tests.PlayMode.Equipment
             "Assets/Scriptable Objects/Loot/Definitions/LongSwordLoot.asset";
         private const string GemPath =
             "Assets/Scriptable Objects/Loot/Definitions/GEM_FORTITUDE_FRAGMENT.asset";
+        private const string FortitudePerfectGemPath =
+            "Assets/Scriptable Objects/Loot/Definitions/GEM_FORTITUDE_PERFECT.asset";
+        private const string EnergyGemPath =
+            "Assets/Scriptable Objects/Loot/Definitions/GEM_ENERGY_GEM.asset";
+        private const string ManaShardGemPath =
+            "Assets/Scriptable Objects/Loot/Definitions/GEM_MANA_SHARD.asset";
 
         private NetworkRunner _runner;
         private PlayerEquipmentSimulationDriver _driver;
@@ -58,6 +64,9 @@ namespace Tests.PlayMode.Equipment
         private LootDefinition _boots;
         private LootDefinition _trinket;
         private LootDefinition _gem;
+        private LootDefinition _fortitudePerfect;
+        private LootDefinition _energyGem;
+        private LootDefinition _manaShard;
         private LootDefinitionCatalog _catalog;
         private readonly List<Object> _ownedDefinitions = new();
 
@@ -283,7 +292,8 @@ namespace Tests.PlayMode.Equipment
             EquipmentTestContent.SetField(weapon, "_executionWindowSeconds", 0.1f);
             EquipmentTestContent.SetField(sword, "_weaponDefinition", weapon);
             _catalog = EquipmentTestContent.CreateCatalog(sword, _rangedWeapon, _greatsword,
-                _helmet, _armor, _gloves, _boots, _trinket, _shield, _gem);
+                _helmet, _armor, _gloves, _boots, _trinket, _shield, _gem,
+                _fortitudePerfect, _energyGem, _manaShard);
             EquipmentTestContent.SetField(_equipment, "_lootCatalog", _catalog);
             EquipmentTestContent.SetField(_receiver, "_lootCatalog", _catalog);
             yield return EquipThroughAuthority(sword, EquipmentSlot.WeaponSetAMainHand, EquipmentOperationResult.Succeeded);
@@ -1050,6 +1060,148 @@ namespace Tests.PlayMode.Equipment
             AssertRuntimeStatistics(100, 100, 140, 3, 30);
         }
 
+        // ---- TASK-345 T2 (S2 Fortaleza/Energía/Maná, S3, S4): socketed gems move the maxima, the current value never refills ----
+
+        [UnityTest]
+        public IEnumerator GemmedArmor_RaisesHealthAndStaminaMaxima_WithoutRefill_AndRemovalClampsTheCurrentValue()
+        {
+            yield return StartRaidPlayer();
+            yield return SyncInventory(Array.Empty<LootEntry>());
+            EquipmentTestContent.SetField(_stamina, "_regenerationPerSecond", 0f);
+            EquipmentUnitNetworkData helmet = GemRecord(GemSocketPieceKind.Helmet, 1, 0, _fortitudePerfect);
+            EquipmentUnitNetworkData armor = GemRecord(GemSocketPieceKind.Chest, 5, 0, _energyGem, _manaShard);
+            yield return ReceiveUnit(_helmet, helmet);
+            yield return ReceiveUnit(_armor, armor);
+
+            yield return EquipFromBackpack(_helmet, EquipmentSlot.Helmet, FindUnitSlot(_helmet, helmet));
+            AssertRuntimeStatistics(100 + 20 + 30, 100, 100, 10, 1);
+            Assert.That(_character.Health, Is.EqualTo(100f), "Equipping a Fortaleza gem must not heal.");
+            Assert.That(_character.ApplyHealing(new HealRequest(50f)).Success, Is.True);
+            Assert.That(_character.Health, Is.EqualTo(150f));
+
+            yield return EquipFromBackpack(_armor, EquipmentSlot.Armor, FindUnitSlot(_armor, armor));
+            AssertRuntimeStatistics(150, 100 + 30 + 25, 100 + 36, 30, 3);
+            Assert.That(_character.Health, Is.EqualTo(150f), "A maximum that does not drop keeps the current value.");
+            Assert.That(_stamina.CurrentStamina, Is.EqualTo(100f), "Equipping an Energía gem must not recover Stamina.");
+
+            EquipmentTestContent.SetField(_stamina, "_regenerationPerSecond", 10_000f);
+            EquipmentTestContent.SetField(_stamina, "_regenerationDelaySeconds", 0f);
+            yield return WaitUntil(() => Mathf.Approximately(_stamina.CurrentStamina, 155f),
+                "The fixture could not raise Stamina to the gem-adjusted maximum.");
+            EquipmentTestContent.SetField(_stamina, "_regenerationPerSecond", 0f);
+
+            yield return Unequip(EquipmentSlot.Armor, EquipmentOperationResult.Succeeded);
+            AssertRuntimeStatistics(150, 100, 100, 10, 1);
+            yield return WaitUntil(() => Mathf.Approximately(_stamina.CurrentStamina, 100f),
+                "Removing the Energía gem did not clamp the current Stamina to the lower maximum.");
+
+            yield return Unequip(EquipmentSlot.Helmet, EquipmentOperationResult.Succeeded);
+            AssertRuntimeStatistics(100, 100, 100, 0, 0);
+            yield return WaitUntil(() => Mathf.Approximately(_character.Health, 100f),
+                "Removing the Fortaleza gem did not clamp the current Health to the lower maximum.");
+        }
+
+        [UnityTest]
+        public IEnumerator GemmedArmor_RaisesTheManaMaximum_WithoutRefill_AndRemovalClampsTheCurrentMana()
+        {
+            yield return StartRaidPlayer();
+            yield return SyncInventory(Array.Empty<LootEntry>());
+            var mana = _playerObject.GetComponent<PlayerManaNetworkController>();
+            Assert.That(_participant.TrySetCurrentAvatar(_playerObject), Is.True);
+            yield return WaitUntil(() => mana.IsInitialized, "Mana never initialized.");
+            Assert.That(mana.CurrentMana, Is.EqualTo(100f));
+            EquipmentUnitNetworkData gloves = GemRecord(GemSocketPieceKind.Gloves, 2, 0, _manaShard, _manaShard);
+            yield return ReceiveUnit(_gloves, gloves);
+
+            yield return EquipFromBackpack(_gloves, EquipmentSlot.Gloves, FindUnitSlot(_gloves, gloves));
+
+            AssertRuntimeStatistics(100, 100, 100 + 40 + 72, 3, 30);
+            Assert.That(mana.TryGetMaximumMana(out float raised), Is.True);
+            Assert.That(raised, Is.EqualTo(212f));
+            yield return WaitTicks(3);
+            Assert.That(mana.CurrentMana, Is.EqualTo(100f), "Equipping Maná gems must not refill Mana.");
+
+            yield return InSlotSimulation(() => Assert.That(mana.TryRestore(1000f), Is.True));
+            Assert.That(mana.CurrentMana, Is.EqualTo(212f));
+
+            yield return Unequip(EquipmentSlot.Gloves, EquipmentOperationResult.Succeeded);
+            yield return WaitUntil(() => Mathf.Approximately(mana.CurrentMana, 100f),
+                "Removing the Maná gems did not clamp the current Mana to the lower maximum.");
+        }
+
+        [UnityTest]
+        public IEnumerator WeaponSetGems_ApplyOnlyWhileTheirSetIsActive_AndSwitchingNeverRefills()
+        {
+            yield return StartRaidPlayer(CreateAttributes(strength: 10));
+            yield return SyncInventory(Array.Empty<LootEntry>());
+            EquipmentTestContent.SetField(_stamina, "_regenerationPerSecond", 0f);
+            EquipmentUnitNetworkData setA = GemRecord(GemSocketPieceKind.Weapon, 2, 0, _fortitudePerfect);
+            EquipmentUnitNetworkData setB = GemRecord(GemSocketPieceKind.Weapon, 2, 0, _energyGem);
+            yield return ReceiveUnit(_meleeWeapon, setA);
+            yield return ReceiveUnit(_meleeWeapon, setB);
+            yield return EquipFromBackpack(_meleeWeapon, EquipmentSlot.WeaponSetAMainHand, FindUnitSlot(_meleeWeapon, setA));
+            yield return EquipFromBackpack(_meleeWeapon, EquipmentSlot.WeaponSetBMainHand, FindUnitSlot(_meleeWeapon, setB));
+            Assert.That(_equipment.ActiveWeaponSetSlot, Is.EqualTo(WeaponSetSlot.SetA));
+
+            AssertRuntimeStatistics(130, 100, 100, 0, 0);
+            Assert.That(_character.ApplyHealing(new HealRequest(30f)).Success, Is.True);
+            Assert.That(_character.Health, Is.EqualTo(130f));
+
+            var input = _runner.gameObject.AddComponent<SecondaryActionInputDriver>();
+            _runner.AddCallbacks(input);
+            input.SetBHeld = true;
+            yield return WaitUntil(() => _equipment.ActiveWeaponSetSlot == WeaponSetSlot.SetB, "Could not switch to Set B.");
+            input.SetBHeld = false;
+            AssertRuntimeStatistics(100, 125, 100, 0, 0);
+            yield return WaitUntil(() => Mathf.Approximately(_character.Health, 100f),
+                "Leaving the Fortaleza set did not clamp the current Health.");
+            Assert.That(_stamina.CurrentStamina, Is.EqualTo(100f), "Entering the Energía set must not recover Stamina.");
+
+            input.SetAHeld = true;
+            yield return WaitUntil(() => _equipment.ActiveWeaponSetSlot == WeaponSetSlot.SetA, "Could not return to Set A.");
+            input.SetAHeld = false;
+            AssertRuntimeStatistics(130, 100, 100, 0, 0);
+            yield return WaitTicks(3);
+            Assert.That(_character.Health, Is.EqualTo(100f), "Returning to the Fortaleza set must not heal.");
+        }
+
+        // Doc 25 section 8: "al cambiar el máximo se conserva el valor actual absoluto, limitado al nuevo máximo, sin recarga gratuita".
+        [UnityTest]
+        public IEnumerator WeaponSetShieldFortitude_SwitchingSetsClampsHealthToTheLowerMaximum_AndSwitchingBackNeverRefills()
+        {
+            yield return StartRaidPlayer(CreateAttributes(strength: 10));
+            yield return SyncInventory(new[] { new LootEntry(_meleeWeapon.LootId, 2) });
+            yield return Equip(_meleeWeapon, EquipmentOperationResult.Succeeded); // Set A main hand, no gems
+            yield return Equip(_meleeWeapon, EquipmentOperationResult.Succeeded); // Set B main hand, no gems
+            EquipmentUnitNetworkData shieldRecord = GemRecord(GemSocketPieceKind.Shield, 2, 0, _fortitudePerfect);
+            yield return ReceiveUnit(_shield, shieldRecord);
+            yield return EquipFromBackpack(_shield, EquipmentSlot.WeaponSetAOffHand, FindUnitSlot(_shield, shieldRecord));
+            Assert.That(_equipment.ActiveWeaponSetSlot, Is.EqualTo(WeaponSetSlot.SetA));
+
+            // Set A: 75 + 5 * 5 + 30 (perfect Fortaleza on the active shield) = 130; fill Health to it.
+            AssertRuntimeStatistics(130, 100, 100, 0, 0);
+            Assert.That(_character.ApplyHealing(new HealRequest(30f)).Success, Is.True);
+            Assert.That(_character.Health, Is.EqualTo(130f));
+
+            var input = _runner.gameObject.AddComponent<SecondaryActionInputDriver>();
+            _runner.AddCallbacks(input);
+            input.SetBHeld = true;
+            yield return WaitUntil(() => _equipment.ActiveWeaponSetSlot == WeaponSetSlot.SetB, "Could not switch to Set B.");
+            input.SetBHeld = false;
+            AssertRuntimeStatistics(100, 100, 100, 0, 0);
+            yield return WaitUntil(() => Mathf.Approximately(_character.Health, 100f),
+                "Leaving the Fortaleza set did not clamp the current Health to the new maximum.");
+            Assert.That(_character.Health, Is.EqualTo(_character.MaxHealth));
+
+            input.SetAHeld = true;
+            yield return WaitUntil(() => _equipment.ActiveWeaponSetSlot == WeaponSetSlot.SetA, "Could not return to Set A.");
+            input.SetAHeld = false;
+            AssertRuntimeStatistics(130, 100, 100, 0, 0);
+            yield return WaitTicks(3);
+            Assert.That(_character.Health, Is.EqualTo(100f), "Returning to the Fortaleza set must not heal.");
+            Assert.That(_character.MaxHealth, Is.EqualTo(130f));
+        }
+
         [UnityTest]
         public IEnumerator SpawnHealth_WithConfirmedVitality_StartsAtTheDerivedMaximum()
         {
@@ -1065,6 +1217,35 @@ namespace Tests.PlayMode.Equipment
             Assert.That(_character.Health, Is.EqualTo(120f));
             Assert.That(_character.MaxHealth, Is.EqualTo(120f));
             Assert.That(_stamina.CurrentStamina, Is.EqualTo(110f), "Stamina must start at its derived maximum.");
+        }
+
+        // The avatar derives its statistics inside its own Spawned, which can run before the Equipment controller's: the gem
+        // effects must still resolve then, or the avatar would start from the prefab fallback maximum (TASK-345 T2).
+        [UnityTest]
+        public IEnumerator SpawnHealth_GemEffectsResolveDuringSpawn_SoTheAvatarNeverStartsFromTheFallback()
+        {
+            var warnings = new List<string>();
+            Application.LogCallback capture = (message, _, type) =>
+            {
+                if (type == UnityEngine.LogType.Warning && message.Contains("fallback maximum Health"))
+                {
+                    warnings.Add(message);
+                }
+            };
+            Application.logMessageReceived += capture;
+            try
+            {
+                yield return StartRaidPlayer(CreateAttributes(strength: 5, vitality: 9));
+
+                Assert.That(warnings, Is.Empty, "Statistics must be resolvable at spawn, with the gem effects included.");
+                Assert.That(_character.Health, Is.EqualTo(120f), "Spawn Health is the derived maximum, never the prefab fallback.");
+                Assert.That(_equipment.TryGetGemEffects(out GemEffectTotals totals), Is.True);
+                Assert.That(totals, Is.EqualTo(GemEffectTotals.None));
+            }
+            finally
+            {
+                Application.logMessageReceived -= capture;
+            }
         }
 
         [UnityTest]
@@ -1248,7 +1429,9 @@ namespace Tests.PlayMode.Equipment
             Assert.That(equipped, Is.EqualTo(socketedData));
             float expectedDamage = Mathf.Floor(_meleeWeapon.WeaponDefinition.BaseDamage);
             Assert.That(TryGetRuntimeDamage(_equipment.GetComponent<MeleeAttack>(), out float damage), Is.True);
-            Assert.That(damage, Is.EqualTo(expectedDamage).Within(0.0001f), "An installed gem adds no damage until TASK-345/346.");
+            Assert.That(damage, Is.EqualTo(expectedDamage).Within(0.0001f),
+                "None of the nine conventional gems adds weapon damage (TASK-345 S5): a gem changes its own statistic only.");
+            AssertRuntimeStatistics(110, 100, 100, 0, 0);
             Assert.That(_receiver.TryGetInventorySlotModifiers(0, out WeaponInstanceModifiersNetworkData plain), Is.True);
             Assert.That(plain.IsEmpty, Is.True, "The plain sword stays in its slot.");
 
@@ -1748,14 +1931,18 @@ namespace Tests.PlayMode.Equipment
 
         // ---- TASK-344 T6a-2: every equipment kind is a unit that keeps its two-word record ----------------------------
 
-        private EquipmentUnitNetworkData UnitRecord(GemSocketPieceKind kind, int sockets, int filled, int level = 0)
+        private EquipmentUnitNetworkData UnitRecord(GemSocketPieceKind kind, int sockets, int filled, int level = 0) =>
+            GemRecord(kind, sockets, level, Enumerable.Repeat(_gem, filled).ToArray());
+
+        /// <summary>A record whose first sockets hold <paramref name="gems"/> in order and whose remaining sockets are empty.</summary>
+        private EquipmentUnitNetworkData GemRecord(GemSocketPieceKind kind, int sockets, int level, params LootDefinition[] gems)
         {
             var list = new List<WeaponGemSocket>();
             for (int index = 0; index < sockets; index++)
             {
                 WeaponGemSocket socket = default;
-                if (index < filled)
-                    Assert.That(WeaponGemSocket.TryCreateOccupied(_gem.LootId, out socket, out string socketError), Is.True, socketError);
+                if (index < gems.Length)
+                    Assert.That(WeaponGemSocket.TryCreateOccupied(gems[index].LootId, out socket, out string socketError), Is.True, socketError);
                 list.Add(socket);
             }
             Assert.That(GemSocketSet.TryCreate(kind, list, out GemSocketSet set, out string error), Is.True, error);
@@ -2200,7 +2387,8 @@ namespace Tests.PlayMode.Equipment
             EquipmentTestContent.SetField(loot, "_weaponDefinition", weapon);
             _rangedWeapon = loot;
             _catalog = EquipmentTestContent.CreateCatalog(_meleeWeapon, _rangedWeapon, _greatsword,
-                _helmet, _armor, _gloves, _boots, _trinket, _shield, _gem);
+                _helmet, _armor, _gloves, _boots, _trinket, _shield, _gem,
+                _fortitudePerfect, _energyGem, _manaShard);
             EquipmentTestContent.SetField(_equipment, "_lootCatalog", _catalog);
             EquipmentTestContent.SetField(_receiver, "_lootCatalog", _catalog);
             yield return EquipThroughAuthority(_rangedWeapon, EquipmentSlot.WeaponSetAMainHand, EquipmentOperationResult.Succeeded);
@@ -2254,10 +2442,17 @@ namespace Tests.PlayMode.Equipment
             _trinket = EquipmentTestContent.CreateNonEquippableDefinition("test_trinket");
             _gem = AssetDatabase.LoadAssetAtPath<LootDefinition>(GemPath);
             Assert.That(_gem, Is.Not.Null, GemPath);
+            _fortitudePerfect = AssetDatabase.LoadAssetAtPath<LootDefinition>(FortitudePerfectGemPath);
+            _energyGem = AssetDatabase.LoadAssetAtPath<LootDefinition>(EnergyGemPath);
+            _manaShard = AssetDatabase.LoadAssetAtPath<LootDefinition>(ManaShardGemPath);
+            Assert.That(_fortitudePerfect, Is.Not.Null, FortitudePerfectGemPath);
+            Assert.That(_energyGem, Is.Not.Null, EnergyGemPath);
+            Assert.That(_manaShard, Is.Not.Null, ManaShardGemPath);
 
             _catalog = EquipmentTestContent.CreateCatalog(
                 _meleeWeapon, _rangedWeapon, _greatsword,
-                _helmet, _armor, _gloves, _boots, _trinket, _shield, _gem);
+                _helmet, _armor, _gloves, _boots, _trinket, _shield, _gem,
+                _fortitudePerfect, _energyGem, _manaShard);
         }
 
         private NetworkObject SpawnParticipant(CharacterAttributeState attributes)

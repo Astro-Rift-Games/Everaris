@@ -6,6 +6,15 @@ public static class PlayerRuntimeStatisticsCalculator
         CharacterDerivedStatisticsConfiguration configuration,
         in EquipmentStatisticsModifiers equipment,
         out PlayerRuntimeStatistics statistics,
+        out CharacterDerivedStatisticsCalculationFailure failure) =>
+        TryCalculate(attributes, configuration, equipment, default, out statistics, out failure);
+
+    public static bool TryCalculate(
+        in CharacterAttributeState attributes,
+        CharacterDerivedStatisticsConfiguration configuration,
+        in EquipmentStatisticsModifiers equipment,
+        in GemEffectTotals gemEffects,
+        out PlayerRuntimeStatistics statistics,
         out CharacterDerivedStatisticsCalculationFailure failure)
     {
         statistics = default;
@@ -13,6 +22,7 @@ public static class PlayerRuntimeStatisticsCalculator
                 attributes,
                 configuration,
                 equipment,
+                gemEffects,
                 out CharacterDerivedStatistics characterStatistics,
                 out failure))
         {

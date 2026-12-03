@@ -14,6 +14,9 @@ public class LobbyStashPresenter : MonoBehaviour
 {
     [SerializeField] private LobbyStashUI _stashUI;
     [SerializeField] private LootDefinitionCatalog _lootCatalog;
+    [SerializeField, Tooltip("Gem effect values shown in the equipment tooltips.")]
+    private GemEffectConfig _gemEffectConfig;
+    private readonly GemEffectTableCache _gemEffects = new();
     private IPlayerStashService _stashService;
     private IPlayerLoadoutService _loadoutService;
     private ApplicationStashContext _context;
@@ -443,7 +446,8 @@ public class LobbyStashPresenter : MonoBehaviour
             LootDefinition definition = null;
             if (_lootCatalog != null) _lootCatalog.TryGet(item.LootId.Value, out definition);
             var slot = RaidInventorySlotData.Create(new LootEntry(item.LootId, item.Amount), definition,
-                ResolvePlaceholderIcon(), item.Instance, ReadConfirmedAttributes(), _lootCatalog);
+                ResolvePlaceholderIcon(), item.Instance, ReadConfirmedAttributes(), _lootCatalog,
+                _gemEffects.ResolveFor(item.Instance, _gemEffectConfig, this));
             if (slot.IsOccupied && string.IsNullOrWhiteSpace(slot.DisplayName))
                 slot = slot.WithDisplayName(item.LootId.Value);
             result[item.Slot] = slot;
@@ -464,7 +468,8 @@ public class LobbyStashPresenter : MonoBehaviour
             _lootCatalog.TryGet(lootId.Value, out definition);
         }
         return RaidInventorySlotData.Create(new LootEntry(lootId, 1), definition,
-            ResolvePlaceholderIcon(), instance, ReadConfirmedAttributes(), _lootCatalog);
+            ResolvePlaceholderIcon(), instance, ReadConfirmedAttributes(), _lootCatalog,
+            _gemEffects.ResolveFor(instance, _gemEffectConfig, this));
     }
 
     private CharacterAttributeState? ReadConfirmedAttributes() =>

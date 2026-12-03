@@ -89,7 +89,8 @@ public sealed class RaidLootPanelPresenter
         bool showEmptyState,
         RaidLootSlotInteractionMode interactionMode,
         LootId selectedLootId,
-        Object logContext)
+        Object logContext,
+        System.Func<EquipmentInstance, GemEffectTable> resolveGemEffects = null)
     {
         if (inventorySource == null)
         {
@@ -106,7 +107,8 @@ public sealed class RaidLootPanelPresenter
             showEmptyState,
             interactionMode,
             selectedLootId,
-            logContext);
+            logContext,
+            resolveGemEffects);
     }
 
     public bool Refresh(
@@ -160,7 +162,8 @@ public sealed class RaidLootPanelPresenter
             showEmptyState,
             interactionMode,
             selectedLootId,
-            logContext);
+            logContext,
+            null);
     }
 
     /// <summary>
@@ -245,7 +248,8 @@ public sealed class RaidLootPanelPresenter
         bool showEmptyState,
         RaidLootSlotInteractionMode interactionMode,
         LootId selectedLootId,
-        Object logContext)
+        Object logContext,
+        System.Func<EquipmentInstance, GemEffectTable> resolveGemEffects)
     {
         if (tryReadContent == null || catalog == null || view == null ||
             !view.EnsureSlotCount(slotCapacity) ||
@@ -280,7 +284,7 @@ public sealed class RaidLootPanelPresenter
             EquipmentInstance instance = town != null && i < town.PhysicalItems.Count
                 ? town.PhysicalItems[i].Instance : null;
             _slotData.Add(RaidInventorySlotData.Create(entry, definition, view.PlaceholderIcon,
-                instance, town?.ConfirmedAttributes, catalog));
+                instance, town?.ConfirmedAttributes, catalog, resolveGemEffects?.Invoke(instance)));
         }
 
         if (content is TownInventoryProjection physicalTown)
@@ -297,7 +301,8 @@ public sealed class RaidLootPanelPresenter
                 }
                 catalog.TryGet(item.LootId.Value, out var definition);
                 _slotData[item.Slot] = RaidInventorySlotData.Create(new LootEntry(item.LootId, item.Amount),
-                    definition, view.PlaceholderIcon, item.Instance, physicalTown.ConfirmedAttributes, catalog);
+                    definition, view.PlaceholderIcon, item.Instance, physicalTown.ConfirmedAttributes, catalog,
+                    resolveGemEffects?.Invoke(item.Instance));
             }
         }
 

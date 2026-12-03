@@ -9,6 +9,7 @@ public sealed class TownAttributeAssignmentPresenter : NetworkBehaviour
     [SerializeField] private TownAttributeAssignmentView _viewPrefab;
     [SerializeField] private TownPlayerMenuPresenter _menu;
     [SerializeField] private LootDefinitionCatalog _lootCatalog;
+    [SerializeField] private GemEffectConfig _gemEffectConfig;
 
     private TownAttributeAssignmentBinding _binding;
     private bool _isMenuHosted;
@@ -157,11 +158,18 @@ public sealed class TownAttributeAssignmentPresenter : NetworkBehaviour
             return false;
         }
 
+        if (!GemEffectConfig.TryResolveTable(_gemEffectConfig, out GemEffectTable gemEffects, out string gemEffectError))
+        {
+            ReportStatisticsFailure(gemEffectError);
+            return false;
+        }
+
         if (!TownCharacterStatisticsBuilder.TryBuild(
                 state,
                 _store.GetPreparedEquipment(),
                 ResolveLoot,
                 ProgressionBalanceDefaults.InitialCharacterDerivedStatisticsConfiguration,
+                gemEffects,
                 TownCharacterStatisticsBuilder.DefaultDefenseMitigationConstant,
                 out statistics,
                 out string failure))
