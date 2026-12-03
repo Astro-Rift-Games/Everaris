@@ -64,7 +64,101 @@ public sealed class MerchantShopUpgradeTabPrefabTests
         Assert.That(labels, Has.Length.EqualTo(2).And.All.Not.Null);
         Assert.That(Field<Button>(panel, "_confirmButton").GetComponentInChildren<TMP_Text>(true).text, Is.EqualTo("Confirmar mejora"));
         Assert.That(Field<Button>(panel, "_cancelButton").GetComponentInChildren<TMP_Text>(true).text, Is.EqualTo("Cancelar"));
-        Assert.That(Field<Button>(panel, "_rowTemplate").transform.IsChildOf(Field<Transform>(panel, "_rowContainer")), Is.True);
+        Assert.That(Field<MerchantUpgradeRowView>(panel, "_rowTemplate").transform.IsChildOf(Field<Transform>(panel, "_rowContainer")), Is.True);
+    }
+
+    [Test]
+    public void UpgradePanel_NewFeedbackAndHierarchyReferences_AreWired()
+    {
+        var panel = Field<MerchantUpgradePanel>(Load(), "_upgradePanel");
+        foreach (string name in new[]
+                 {
+                     "_selectionContent", "_selectedSubtitleText", "_equippedTag", "_costsSection", "_costsText", "_blockReasonBox",
+                     "_blockReasonText", "_messageBackground", "_confirmLabel"
+                 })
+            Assert.That(panel.GetType().GetField(name, BindingFlags.Instance | BindingFlags.NonPublic).GetValue(panel), Is.Not.Null, name);
+        Assert.That(Field<TMP_Text[]>(panel, "_operationBadges"), Has.Length.EqualTo(2).And.All.Not.Null);
+        Assert.That(Field<Image[]>(panel, "_operationHighlights"), Has.Length.EqualTo(2).And.All.Not.Null);
+
+        var confirm = Field<Button>(panel, "_confirmButton");
+        Assert.That(Field<TMP_Text>(panel, "_confirmLabel").transform.IsChildOf(confirm.transform), Is.True);
+        var content = Field<GameObject>(panel, "_selectionContent");
+        Assert.That(Field<TMP_Text>(panel, "_selectedTitleText").transform.IsChildOf(content.transform), Is.True);
+        Assert.That(Field<TMP_Text>(panel, "_previewText").transform.IsChildOf(content.transform), Is.True);
+        Assert.That(Field<TMP_Text>(panel, "_costsText").transform.IsChildOf(Field<GameObject>(panel, "_costsSection").transform), Is.True);
+        Assert.That(Field<GameObject>(panel, "_costsSection").transform.IsChildOf(content.transform), Is.True);
+        Assert.That(Field<TMP_Text>(panel, "_messageText").transform.IsChildOf(content.transform), Is.False,
+            "feedback stays visible when nothing is selected");
+        Assert.That(Field<TMP_Text>(panel, "_messageText").transform.IsChildOf(Field<Image>(panel, "_messageBackground").transform), Is.True);
+        Assert.That(Field<GameObject>(panel, "_blockReasonBox").transform.IsChildOf(content.transform), Is.True);
+        Assert.That(Field<GameObject>(panel, "_equippedTag").transform.IsChildOf(content.transform), Is.True);
+    }
+
+    [Test]
+    public void UpgradePanel_ItemList_IsAnInventoryStyleGridOfIconSlots()
+    {
+        var panel = Field<MerchantUpgradePanel>(Load(), "_upgradePanel");
+        var container = Field<Transform>(panel, "_rowContainer");
+        Assert.That(container.GetComponent<GridLayoutGroup>(), Is.Not.Null, "slots lay out as a grid like the Inventory");
+        Assert.That(container.GetComponent<VerticalLayoutGroup>(), Is.Null);
+
+        var template = Field<MerchantUpgradeRowView>(panel, "_rowTemplate");
+        foreach (string name in new[] { "_button", "_icon", "_selectedHighlight", "_availabilityMarker", "_equippedBadge" })
+        {
+            var value = template.GetType().GetField(name, BindingFlags.Instance | BindingFlags.NonPublic).GetValue(template) as Object;
+            Assert.That(value, Is.Not.Null, name);
+            Transform transform = value is GameObject go ? go.transform : ((Component)value).transform;
+            Assert.That(transform.IsChildOf(template.transform), Is.True, name);
+        }
+        var icon = Field<Image>(template, "_icon");
+        Assert.That(icon.preserveAspect, Is.True);
+        Assert.That(icon.raycastTarget, Is.False, "clicks and hover reach the slot button");
+        Assert.That(template.Button, Is.Not.Null);
+        Assert.That(template.Button.GetComponentInParent<MerchantUpgradeRowView>(true), Is.SameAs(template));
+
+        var equipped = Field<GameObject>(template, "_equippedBadge");
+        Assert.That(template.GetComponentsInChildren<TMP_Text>(true).All(text => text.transform.IsChildOf(equipped.transform)), Is.True,
+            "a slot carries no text beyond the equipped badge letter");
+    }
+
+    [Test]
+    public void UpgradePanel_Slot_ReusesTheStoreItemSlotLook()
+    {
+        var panel = Field<MerchantUpgradePanel>(Load(), "_upgradePanel");
+        var template = Field<MerchantUpgradeRowView>(panel, "_rowTemplate");
+        var storeItem = AssetDatabase.LoadAssetAtPath<GameObject>("Assets/Prefabs/UI/StoreItem.prefab");
+        var storeBackground = storeItem.transform.Find("Background").GetComponent<Image>();
+        var storeButton = storeBackground.GetComponent<Button>();
+
+        var graphic = template.Button.targetGraphic as Image;
+        Assert.That(graphic, Is.Not.Null);
+        Assert.That(graphic.sprite, Is.SameAs(storeBackground.sprite));
+        Assert.That(template.Button.transition, Is.EqualTo(storeButton.transition));
+        Assert.That(template.Button.spriteState.highlightedSprite, Is.SameAs(storeButton.spriteState.highlightedSprite));
+        Assert.That(template.Button.spriteState.pressedSprite, Is.SameAs(storeButton.spriteState.pressedSprite));
+        Assert.That(template.Button.spriteState.disabledSprite, Is.SameAs(storeButton.spriteState.disabledSprite));
+        Assert.That(Field<Image>(template, "_selectedHighlight").sprite, Is.SameAs(storeItem.transform.Find("Highlight").GetComponent<Image>().sprite));
+        Assert.That(template.Button.navigation.mode, Is.Not.EqualTo(Navigation.Mode.None), "slots stay reachable by keyboard and gamepad");
+    }
+
+    [Test]
+    public void UpgradePanel_TooltipHook_IsTheSharedEquipmentTooltipAuthoredInThePrefab()
+    {
+        var ui = Load();
+        var panel = Field<MerchantUpgradePanel>(ui, "_upgradePanel");
+        var tooltip = Field<EquipmentTooltipView>(panel, "_tooltipView");
+        Assert.That(tooltip, Is.Not.Null);
+        Assert.That(tooltip.transform.IsChildOf(ui.transform), Is.True);
+        Assert.That(tooltip.transform.IsChildOf(panel.transform), Is.False, "outside the panel so it is not clipped by it");
+        var root = Field<RectTransform>(tooltip, "_tooltipRoot");
+        var content = Field<TMP_Text>(tooltip, "_contentText");
+        Assert.That(root, Is.Not.Null);
+        Assert.That(content, Is.Not.Null);
+        Assert.That(content.transform.IsChildOf(root), Is.True);
+        Assert.That(Field<RectTransform>(tooltip, "_canvasRoot"), Is.SameAs(ui.transform), "positions within the shop canvas");
+        Assert.That(root.gameObject.activeSelf, Is.False, "hidden until a slot is hovered");
+        Assert.That(root.GetComponent<Image>().raycastTarget, Is.False, "the tooltip never steals hover from the slot");
+        Assert.That(tooltip.transform.GetSiblingIndex(), Is.EqualTo(ui.transform.childCount - 1), "drawn above every panel");
     }
 }
 #endif

@@ -5,6 +5,8 @@ public readonly struct TownUpgradeOperationViewModel
     public string Label { get; }
     public bool Enabled { get; }
     public string Reason { get; }
+    /// <summary>Marker shown on a blocked operation button; empty when it can be confirmed.</summary>
+    public string StatusLabel => Enabled ? string.Empty : "Bloqueada";
 
     public TownUpgradeOperationViewModel(NpcUpgradeOperation operation, string label, bool enabled, string reason)
     {
