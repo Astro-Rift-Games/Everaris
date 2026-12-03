@@ -436,6 +436,191 @@ namespace Tests.EditMode.Presentation
         }
 
         [Test]
+        public void MessageKind_RejectionIsError_AndCancelClearsIt()
+        {
+            bool canMutate = false;
+            using var session = new TownUpgradeSession(_store, _coordinator, _catalog, TownMerchantType.Blacksmith, () => canMutate);
+            Assert.That(session.MessageKind, Is.EqualTo(UpgradeFeedbackKind.None));
+            Assert.That(session.Select(session.Targets().Single(t => t.LootId == _armor), NpcUpgradeOperation.ArmorLevel), Is.False);
+            Assert.That(session.Message, Is.EqualTo(TownUpgradeSession.BuildLockedMessage));
+            Assert.That(session.MessageKind, Is.EqualTo(UpgradeFeedbackKind.Error));
+            session.Cancel();
+            Assert.That(session.MessageKind, Is.EqualTo(UpgradeFeedbackKind.None));
+        }
+
+        [Test]
+        public async Task MessageKind_IsProgressWhilePending_ThenSuccess_AndClearMessageResetsIt()
+        {
+            Assert.That(_session.Select(Target(_armor), NpcUpgradeOperation.ArmorLevel), Is.True);
+            Assert.That(_session.MessageKind, Is.EqualTo(UpgradeFeedbackKind.None));
+            _remote.Result = SuccessResult();
+            var pending = _session.ConfirmAsync();
+            Assert.That(_session.Message, Is.EqualTo("Aplicando mejora…"));
+            Assert.That(_session.MessageKind, Is.EqualTo(UpgradeFeedbackKind.Progress));
+            _remote.Gate.SetResult(true);
+            await pending;
+            Assert.That(_session.Message, Is.EqualTo("Mejora aplicada"));
+            Assert.That(_session.MessageKind, Is.EqualTo(UpgradeFeedbackKind.Success));
+            _session.ClearMessage();
+            Assert.That(_session.MessageKind, Is.EqualTo(UpgradeFeedbackKind.None));
+        }
+
+        [Test]
+        public async Task MessageKind_BackendRejection_IsError()
+        {
+            Assert.That(_session.Select(Target(_armor), NpcUpgradeOperation.ArmorLevel), Is.True);
+            _remote.Error = new BackendError { error = "INSUFFICIENT_FUNDS" };
+            var pending = _session.ConfirmAsync();
+            _remote.Gate.SetResult(false);
+            await pending;
+            Assert.That(_session.Message, Is.EqualTo("Oro insuficiente para esta mejora"));
+            Assert.That(_session.MessageKind, Is.EqualTo(UpgradeFeedbackKind.Error));
+        }
+
+        [Test]
+        public void OutcomeKind_ConfirmedUpgradesAreSuccess_EverythingElseIsError()
+        {
+            Assert.That(TownUpgradeSession.OutcomeKind(StashTransferOutcome.Success()), Is.EqualTo(UpgradeFeedbackKind.Success));
+            Assert.That(TownUpgradeSession.OutcomeKind(StashTransferOutcome.Diverged(StashOperationResult.InvalidInventory)),
+                Is.EqualTo(UpgradeFeedbackKind.Success), "the upgrade was confirmed; only the local copy was resynced");
+            Assert.That(TownUpgradeSession.OutcomeKind(StashTransferOutcome.Unavailable()), Is.EqualTo(UpgradeFeedbackKind.Error));
+            Assert.That(TownUpgradeSession.OutcomeKind(StashTransferOutcome.RecoveryFailed(StashOperationResult.Success, null, null)),
+                Is.EqualTo(UpgradeFeedbackKind.Error));
+            Assert.That(TownUpgradeSession.OutcomeKind(StashTransferOutcome.RemoteFailed(null, "INSUFFICIENT_FUNDS")),
+                Is.EqualTo(UpgradeFeedbackKind.Error));
+        }
+
+        [Test]
+        public void Presentation_Rows_ExposeNameSubtitleEquippedTagAndAvailability()
+        {
+            using var presentation = new TownUpgradePresentation(_session, _catalog);
+            var armor = presentation.Current.Rows[0];
+            Assert.That(armor.Title, Is.EqualTo($"{Name(_armor)} (Equipado)"), "the plain-text title is unchanged");
+            Assert.That(armor.Name, Is.EqualTo(Name(_armor)));
+            Assert.That(armor.Subtitle, Is.EqualTo("Sin mejoras"));
+            Assert.That(armor.IsEquipped, Is.True);
+            Assert.That(armor.IsAvailable, Is.True, "40 gold and 2 iron are covered");
+            Assert.That(armor.AvailabilityLabel, Is.EqualTo("Disponible"));
+
+            var rapier = presentation.Current.Rows[1];
+            Assert.That(rapier.Name, Is.EqualTo(Name(_rapier)));
+            Assert.That(rapier.IsEquipped, Is.False);
+        }
+
+        [Test]
+        public void Presentation_Rows_ExposeLootIdIconAndTooltipTextForTheSlot()
+        {
+            using var presentation = new TownUpgradePresentation(_session, _catalog);
+            var armor = presentation.Current.Rows[0];
+            Assert.That(armor.LootId, Is.EqualTo("heavy_armor_breastplate"));
+            Assert.That(_catalog.TryGet(armor.LootId, out var definition), Is.True);
+            Assert.That(definition.Icon, Is.Not.Null, "the slot has icon art to draw");
+            Assert.That(armor.Icon, Is.SameAs(definition.Icon));
+            Assert.That(armor.TooltipTitle, Is.EqualTo(Name(_armor)));
+            Assert.That(armor.TooltipBody, Is.EqualTo("Sin mejoras\nEquipado\nDisponible"));
+
+            var rapier = presentation.Current.Rows[1];
+            Assert.That(rapier.LootId, Is.EqualTo("rapier"));
+            Assert.That(rapier.Icon, Is.Not.Null);
+            Assert.That(rapier.TooltipBody, Does.StartWith("Sin mejoras\n"));
+            Assert.That(rapier.TooltipBody, Does.Not.Contain("Equipado"));
+            Assert.That(rapier.TooltipBody, Does.EndWith(rapier.AvailabilityLabel));
+        }
+
+        [Test]
+        public void Presentation_RowWithNoPossibleOperation_IsBlocked()
+        {
+            _store.ReconcileRemoteState(InventoryWith(currency: 0, runes: 1), null, _catalog, null);
+            using var presentation = new TownUpgradePresentation(_session, _catalog);
+            Assert.That(presentation.Current.Rows.Select(r => r.IsAvailable), Is.EqualTo(new[] { false, false }));
+            Assert.That(presentation.Current.Rows.Select(r => r.AvailabilityLabel), Is.EqualTo(new[] { "Bloqueado", "Bloqueado" }));
+        }
+
+        [Test]
+        public void Presentation_Detail_SeparatesChangesCostsAndConfirmLabelForTheSelectedOperation()
+        {
+            using var presentation = new TownUpgradePresentation(_session, _catalog);
+            Assert.That(presentation.Current.Detail.Name, Is.Empty);
+            presentation.SelectTarget(0);
+            var detail = presentation.Current.Detail;
+            Assert.That(detail.Name, Is.EqualTo(Name(_armor)));
+            Assert.That(detail.Subtitle, Is.EqualTo("Sin mejoras"));
+            Assert.That(detail.IsEquipped, Is.True);
+            Assert.That(detail.Changes[0].Label, Is.EqualTo("Nivel"));
+            Assert.That(detail.Changes[0].Current, Is.EqualTo("+0"));
+            Assert.That(detail.Changes[0].Projected, Is.EqualTo("+1"));
+            Assert.That(detail.Changes[0].Changed, Is.True);
+            Assert.That(detail.Costs[0].Label, Is.EqualTo("Oro"));
+            Assert.That(detail.Costs[0].Required, Is.EqualTo(40));
+            Assert.That(detail.Costs[0].Owned, Is.EqualTo(100));
+            Assert.That(detail.Costs[0].Affordable, Is.True);
+            Assert.That(detail.Costs[1].Label, Is.EqualTo(Name(_iron)));
+            Assert.That(detail.Costs[1].Required, Is.EqualTo(2));
+            Assert.That(detail.Costs[1].Affordable, Is.True);
+            Assert.That(detail.HasBlockReason, Is.False);
+            Assert.That(detail.ConfirmLabel, Is.EqualTo("Reforzar armadura · 40 Oro + materiales"));
+        }
+
+        [Test]
+        public void Presentation_Detail_BlockReasonIsSeparateFromPreviewLines_AndStashMaterialsAreFlagged()
+        {
+            using var presentation = new TownUpgradePresentation(_session, _catalog);
+            presentation.SelectTarget(1);
+            var model = presentation.Current;
+            Assert.That(model.CanConfirm, Is.False);
+            Assert.That(model.Detail.BlockReason, Is.EqualTo(NpcUpgradeMessages.MissingMaterialsStash));
+            Assert.That(model.PreviewLines[model.PreviewLines.Count - 1], Is.EqualTo(NpcUpgradeMessages.MissingMaterialsStash),
+                "the plain-text preview keeps the reason as its last line");
+            Assert.That(model.Detail.Changes.Select(c => c.Label), Does.Not.Contain(NpcUpgradeMessages.MissingMaterialsStash));
+            Assert.That(model.Detail.Costs[0].Affordable, Is.True);
+            Assert.That(model.Detail.Costs[1].Required, Is.EqualTo(2));
+            Assert.That(model.Detail.Costs[1].Owned, Is.EqualTo(1));
+            Assert.That(model.Detail.Costs[1].Affordable, Is.False);
+            Assert.That(model.Detail.Costs[1].Note, Is.EqualTo("5 en Stash, no se usan"));
+            Assert.That(model.Detail.ConfirmLabel, Is.EqualTo("Mejorar escalado · 60 Oro + materiales"));
+        }
+
+        [Test]
+        public async Task Presentation_Feedback_ProgressWhilePending_ThenSuccess_AndRowsShowTheNewValues()
+        {
+            using var presentation = new TownUpgradePresentation(_session, _catalog);
+            presentation.SelectTarget(0);
+            Assert.That(presentation.Current.Feedback, Is.EqualTo(UpgradeFeedbackKind.None));
+            _remote.Result = SuccessResult();
+            var pending = presentation.ConfirmAsync();
+            Assert.That(presentation.Current.Feedback, Is.EqualTo(UpgradeFeedbackKind.Progress));
+            Assert.That(presentation.Current.Message, Is.EqualTo("Aplicando mejora…"));
+            Assert.That(presentation.Current.Detail.ConfirmLabel, Is.EqualTo("Aplicando mejora…"));
+            _remote.Gate.SetResult(true);
+            await pending;
+
+            var model = presentation.Current;
+            Assert.That(model.Feedback, Is.EqualTo(UpgradeFeedbackKind.Success));
+            Assert.That(model.Message, Is.EqualTo("Mejora aplicada"));
+            Assert.That(model.Rows[0].Subtitle, Is.EqualTo("Nivel +1"));
+            Assert.That(model.Detail.Changes[0].Current, Is.EqualTo("+1"));
+            Assert.That(model.Detail.Changes[0].Projected, Is.EqualTo("+2"));
+
+            presentation.SelectTarget(1);
+            Assert.That(presentation.Current.Feedback, Is.EqualTo(UpgradeFeedbackKind.None));
+            Assert.That(presentation.Current.Message, Is.Empty);
+        }
+
+        [Test]
+        public async Task Presentation_Feedback_BackendRejection_IsErrorWithTheExistingText()
+        {
+            using var presentation = new TownUpgradePresentation(_session, _catalog);
+            presentation.SelectTarget(0);
+            _remote.Error = new BackendError { error = "INSUFFICIENT_FUNDS" };
+            var pending = presentation.ConfirmAsync();
+            _remote.Gate.SetResult(false);
+            await pending;
+            Assert.That(presentation.Current.Feedback, Is.EqualTo(UpgradeFeedbackKind.Error));
+            Assert.That(presentation.Current.Message, Is.EqualTo("Oro insuficiente para esta mejora"));
+            AssertUnchanged();
+        }
+
+        [Test]
         public void BuildLockedMessage_NamesTheReadyButton() =>
             Assert.That(TownUpgradeSession.BuildLockedMessage, Is.EqualTo("Cancela Ready para mejorar equipamiento"));
 

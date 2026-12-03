@@ -349,8 +349,9 @@ public class LobbyStashPresenter : MonoBehaviour
     private void Update()
     {
         ObserveBuildLock();
-        if (_gemSession?.LocksMutations == true && !_gemSession.IsPending &&
-            UnityEngine.InputSystem.Keyboard.current?.escapeKey.wasPressedThisFrame == true) _gemSession.Cancel();
+        if (_gemSession == null || UnityEngine.InputSystem.Keyboard.current?.escapeKey.wasPressedThisFrame != true) return;
+        if (_gemSession.LocksMutations && !_gemSession.IsPending) _gemSession.Cancel();
+        else if (_gemSession.HasResult) _gemSession.DismissResult();
     }
 
     private void OnGemPageChanged()

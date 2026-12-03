@@ -25,6 +25,8 @@ public sealed class TownUpgradeSession : IDisposable
     public bool IsConfirming { get; private set; }
     public bool IsPending { get; private set; }
     public string Message { get; private set; }
+    /// <summary>How <see cref="Message"/> should read: None without a message, Progress while pending, then Success or Error.</summary>
+    public UpgradeFeedbackKind MessageKind { get; private set; }
     public UpgradeItemRequest Request { get; private set; }
     public NpcUpgradePreview SelectedPreview { get; private set; }
 
@@ -89,6 +91,7 @@ public sealed class TownUpgradeSession : IDisposable
         };
         IsConfirming = true;
         Message = null;
+        MessageKind = UpgradeFeedbackKind.None;
         Changed?.Invoke();
         return true;
     }
@@ -98,6 +101,7 @@ public sealed class TownUpgradeSession : IDisposable
     {
         if (IsPending || string.IsNullOrEmpty(Message)) return;
         Message = null;
+        MessageKind = UpgradeFeedbackKind.None;
     }
 
     public void Cancel()
@@ -105,6 +109,7 @@ public sealed class TownUpgradeSession : IDisposable
         if (IsPending) return;
         IsConfirming = false;
         Message = null;
+        MessageKind = UpgradeFeedbackKind.None;
         Request = default;
         SelectedPreview = null;
         Changed?.Invoke();
@@ -118,12 +123,14 @@ public sealed class TownUpgradeSession : IDisposable
         IsPending = true;
         IsConfirming = false;
         Message = "Aplicando mejora…";
+        MessageKind = UpgradeFeedbackKind.Progress;
         Changed?.Invoke();
         try
         {
             var result = _coordinator != null
                 ? await _coordinator.UpgradeItemAsync(Request, _store) : StashTransferOutcome.Unavailable();
             Message = OutcomeMessage(result);
+            MessageKind = OutcomeKind(result);
         }
         finally
         {
@@ -146,6 +153,10 @@ public sealed class TownUpgradeSession : IDisposable
         StashTransferStatus.Unavailable => "El servicio de mejoras no está disponible",
         _ => FailureMessage(outcome.RemoteErrorCode)
     };
+
+    /// <summary>A confirmed upgrade (even when only the local copy had to be resynced) is a success; anything else an error.</summary>
+    public static UpgradeFeedbackKind OutcomeKind(in StashTransferOutcome outcome) =>
+        outcome.Status is StashTransferStatus.Success or StashTransferStatus.Diverged ? UpgradeFeedbackKind.Success : UpgradeFeedbackKind.Error;
 
     public static string FailureMessage(string code) => code switch
     {
@@ -195,6 +206,7 @@ public sealed class TownUpgradeSession : IDisposable
         Request = default;
         SelectedPreview = null;
         Message = message;
+        MessageKind = UpgradeFeedbackKind.Error;
         Changed?.Invoke();
         return false;
     }

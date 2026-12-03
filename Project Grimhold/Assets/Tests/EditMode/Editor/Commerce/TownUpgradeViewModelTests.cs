@@ -114,5 +114,127 @@ public sealed class TownUpgradeViewModelTests
         Assert.That(TownUpgradeViewModel.RowTitle(Def("rapier"), new EquipmentInstance(null), false),
             Is.EqualTo(Def("rapier").DisplayName));
     }
+
+    [Test]
+    public void Changes_Armor_FlagsEveryValueThatChanges()
+    {
+        var definition = Def("heavy_armor_breastplate");
+        var preview = Preview("heavy_armor_breastplate", NpcUpgradeOperation.ArmorLevel, null, 2, 500, Counts(("RES_BLACK_IRON", 4), ("RES_ANCIENT_ARMOR", 2)), Counts());
+        int physical = definition.ArmorDefinition.PhysicalDefense;
+        int magical = definition.ArmorDefinition.MagicalDefense;
+
+        var changes = TownUpgradeViewModel.Changes(preview);
+
+        Assert.That(changes.Select(c => c.Label), Is.EqualTo(new[] { "Nivel", "Defensa física", "Defensa mágica", "Valor" }));
+        Assert.That(changes[0].Current, Is.EqualTo("+2"));
+        Assert.That(changes[0].Projected, Is.EqualTo("+3"));
+        Assert.That(changes[0].Changed, Is.True);
+        Assert.That(changes[1].Current, Is.EqualTo((physical * 110 / 100).ToString()));
+        Assert.That(changes[1].Projected, Is.EqualTo((physical * 115 / 100).ToString()));
+        Assert.That(changes[1].Changed, Is.EqualTo(physical * 110 / 100 != physical * 115 / 100));
+        Assert.That(changes[2].Changed, Is.EqualTo(magical * 110 / 100 != magical * 115 / 100));
+        Assert.That(changes[3].Current, Is.EqualTo((definition.ObjectValue + 35).ToString()));
+        Assert.That(changes[3].Projected, Is.EqualTo((definition.ObjectValue + 60).ToString()));
+        Assert.That(changes[3].Changed, Is.True);
+    }
+
+    [Test]
+    public void Changes_Socket_ShowsSocketAndValueTransition()
+    {
+        var preview = Preview("rapier", NpcUpgradeOperation.UnlockSocket, Weapon(WeaponScalingGrade.E), 0, 999, Counts(), Counts());
+        var changes = TownUpgradeViewModel.Changes(preview);
+        Assert.That(changes[0].Label, Is.EqualTo("Ranuras"));
+        Assert.That(changes[0].Current, Is.EqualTo("0"));
+        Assert.That(changes[0].Projected, Is.EqualTo("1"));
+        Assert.That(changes[0].Changed, Is.True);
+        Assert.That(changes.Select(c => c.Label), Does.Contain("Valor"));
+    }
+
+    [Test]
+    public void Changes_AtLimit_ShowsOnlyTheCurrentStateAndFlagsNothing()
+    {
+        var preview = Preview("rapier", NpcUpgradeOperation.PrimaryScaling, Weapon(WeaponScalingGrade.C), 0, 999, Counts(), Counts());
+        var changes = TownUpgradeViewModel.Changes(preview);
+        Assert.That(changes.Count, Is.EqualTo(1));
+        Assert.That(changes[0].Label, Is.EqualTo("Escalado principal"));
+        Assert.That(changes[0].Current, Is.EqualTo("C"));
+        Assert.That(changes[0].HasProjection, Is.False);
+        Assert.That(changes[0].Changed, Is.False);
+    }
+
+    [Test]
+    public void Costs_MarkAffordabilityPerResource_AndKeepTheStashNote()
+    {
+        var preview = Preview("heavy_armor_breastplate", NpcUpgradeOperation.ArmorLevel, null, 2, 100,
+            Counts(("RES_BLACK_IRON", 4), ("RES_ANCIENT_ARMOR", 1)), Counts(("RES_ANCIENT_ARMOR", 3)));
+
+        var costs = TownUpgradeViewModel.Costs(preview, _catalog);
+
+        Assert.That(costs.Count, Is.EqualTo(3));
+        Assert.That(costs[0].Label, Is.EqualTo("Oro"));
+        Assert.That(costs[0].Required, Is.EqualTo(140));
+        Assert.That(costs[0].Owned, Is.EqualTo(100));
+        Assert.That(costs[0].Affordable, Is.False, "100 gold owned against 140");
+        Assert.That(costs[0].Note, Is.Empty);
+        Assert.That(costs[1].Label, Is.EqualTo(Def("RES_BLACK_IRON").DisplayName));
+        Assert.That(costs[1].Required, Is.EqualTo(4));
+        Assert.That(costs[1].Owned, Is.EqualTo(4));
+        Assert.That(costs[1].Affordable, Is.True);
+        Assert.That(costs[1].Note, Is.Empty);
+        Assert.That(costs[2].Label, Is.EqualTo(Def("RES_ANCIENT_ARMOR").DisplayName));
+        Assert.That(costs[2].Required, Is.EqualTo(2));
+        Assert.That(costs[2].Owned, Is.EqualTo(1));
+        Assert.That(costs[2].Affordable, Is.False);
+        Assert.That(costs[2].Note, Is.EqualTo("3 en Stash, no se usan"));
+    }
+
+    [Test]
+    public void Costs_AtLimit_AreEmpty()
+    {
+        var preview = Preview("rapier", NpcUpgradeOperation.PrimaryScaling, Weapon(WeaponScalingGrade.C), 0, 999, Counts(), Counts());
+        Assert.That(TownUpgradeViewModel.Costs(preview, _catalog), Is.Empty);
+    }
+
+    [Test]
+    public void ConfirmLabel_NamesTheOperationAndItsCost()
+    {
+        var socket = Preview("rapier", NpcUpgradeOperation.UnlockSocket, Weapon(WeaponScalingGrade.E), 0, 999, Counts(), Counts());
+        Assert.That(socket.GoldRequired, Is.GreaterThan(0));
+        Assert.That(TownUpgradeViewModel.ConfirmLabel(socket), Is.EqualTo($"Desbloquear ranura · {socket.GoldRequired} Oro"));
+
+        var armor = Preview("heavy_armor_breastplate", NpcUpgradeOperation.ArmorLevel, null, 2, 500, Counts(), Counts());
+        Assert.That(TownUpgradeViewModel.ConfirmLabel(armor), Is.EqualTo("Reforzar armadura · 140 Oro + materiales"));
+
+        var limit = Preview("heavy_armor_breastplate", NpcUpgradeOperation.ArmorLevel, null, 3, 999, Counts(), Counts());
+        Assert.That(TownUpgradeViewModel.ConfirmLabel(limit), Is.EqualTo("Reforzar armadura"));
+    }
+
+    [Test]
+    public void Operation_BlockedOnesCarryAStatusLabel_ReadyOnesDoNot()
+    {
+        var blocked = TownUpgradeViewModel.Operation(Preview("heavy_armor_breastplate", NpcUpgradeOperation.ArmorLevel, null, 3, 999, Counts(), Counts()));
+        Assert.That(blocked.StatusLabel, Is.EqualTo("Bloqueada"));
+        var ready = TownUpgradeViewModel.Operation(Preview("rapier", NpcUpgradeOperation.UnlockSocket, null, 0, 999, Counts(), Counts()));
+        Assert.That(ready.StatusLabel, Is.Empty);
+    }
+
+    [Test]
+    public void RowTooltipBody_ListsSecondaryLineEquippedAndAvailabilityOnePerLine()
+    {
+        Assert.That(TownUpgradeViewModel.RowTooltipBody("Nivel +2", true, "Disponible"), Is.EqualTo("Nivel +2\nEquipado\nDisponible"));
+        Assert.That(TownUpgradeViewModel.RowTooltipBody("Sin mejoras", false, "Bloqueado"), Is.EqualTo("Sin mejoras\nBloqueado"));
+    }
+
+    [Test]
+    public void Row_NameSubtitleAndAvailabilityCopy()
+    {
+        Assert.That(TownUpgradeViewModel.RowName(Def("rapier")), Is.EqualTo(Def("rapier").DisplayName));
+        Assert.That(TownUpgradeViewModel.RowName(null), Is.Empty);
+        Assert.That(TownUpgradeViewModel.RowSubtitle(new EquipmentInstance(null, null, 2)), Is.EqualTo("Nivel +2"));
+        Assert.That(TownUpgradeViewModel.RowSubtitle(new EquipmentInstance(null, Weapon(WeaponScalingGrade.D, 1))), Is.EqualTo("Grado D · 1 ranura"));
+        Assert.That(TownUpgradeViewModel.RowSubtitle(new EquipmentInstance(null)), Is.EqualTo("Sin mejoras"));
+        Assert.That(TownUpgradeViewModel.AvailabilityLabel(true), Is.EqualTo("Disponible"));
+        Assert.That(TownUpgradeViewModel.AvailabilityLabel(false), Is.EqualTo("Bloqueado"));
+    }
 }
 #endif

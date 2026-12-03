@@ -14,6 +14,7 @@ const mongoose = require(require.resolve('mongoose', { paths: [backendDir] }));
 const { startMemoryMongo } = require(path.join(backendDir, 'tests/support/memoryMongo'));
 const Character = require(path.join(backendDir, 'src/models/Character'));
 const Account = require(path.join(backendDir, 'src/models/Account'));
+const { validInventory } = require(path.join(backendDir, 'src/services/ItemInstances'));
 const { planUpgrade } = require(path.join(backendDir, 'src/services/ItemUpgrades'));
 const { EQUIPMENT_SLOTS } = require(path.join(backendDir, 'src/config/equipmentSlots'));
 const { isLocalMongoUri, parseArgs, grant } = require('./grant');
@@ -46,8 +47,8 @@ test('grant against a real (in-memory) Mongo', async t => {
   t.after(async () => { await mongoose.connection.dropDatabase(); await mongoose.disconnect(); await server.stop(); });
   const account = await Account.create({ username: 'tester_a', passwordHash: 'x' });
   await Character.create({ accountId: account._id, name: 'Alpha' });
-  const reset = async (loadout = []) => Character.updateOne({ accountId: account._id }, { $set: {
-    revision: 4, 'inventory.inventorySchemaVersion': 3, 'inventory.currency': 100, 'inventory.pendingReservation': null,
+  const reset = async (loadout = [], version = 3) => Character.updateOne({ accountId: account._id }, { $set: {
+    revision: 4, 'inventory.inventorySchemaVersion': version, 'inventory.currency': 100, 'inventory.pendingReservation': null,
     'inventory.loadout': loadout, 'inventory.stash': [],
     'inventory.preparedEquipment': Object.fromEntries(EQUIPMENT_SLOTS.map(slot => [slot, null])) } });
   const stored = async () => Character.findOne({ accountId: account._id }).lean();
@@ -117,6 +118,47 @@ test('grant against a real (in-memory) Mongo', async t => {
     // 27 of 30 slots used; the 6 gear instances need 6 free slots.
     await reset(Array.from({ length: 27 }, (_, slot) => stack(slot, ['RES_BLACK_IRON', 'RES_TANNED_LEATHER', 'RES_ANCIENT_ARMOR'][slot % 3], 1)));
     await unchanged({ username: 'tester_a', preset: 'upgrade-gear' }, 'INVENTORY_FULL');
+  });
+
+  for (const version of [4, 5]) {
+    await t.test(`schema v${version}: equipment and gems are granted as instances of that schema`, async () => {
+      await reset([], version);
+      const result = await grant({ username: 'tester_a', preset: 'upgrade-gear',
+        items: [{ lootId: 'GEM_FIRE_SHARD', amount: 2 }, { lootId: 'RES_RUNE_FRAGMENT', amount: 3 }], gold: 10 });
+      assert.equal(result.revision, 5);
+      const doc = await stored();
+      assert.equal(doc.inventory.inventorySchemaVersion, version);
+      const gems = doc.inventory.loadout.filter(item => item.lootId === 'GEM_FIRE_SHARD');
+      assert.equal(gems.length, 2, 'each gem is its own entry');
+      for (const gem of gems) {
+        assert.equal(gem.amount, 1);
+        assert.match(gem.instance.instanceId, /^[0-9a-f]{24}$/);
+        assert.equal(gem.instance.origin, 'town');
+      }
+      assert.notEqual(gems[0].instance.instanceId, gems[1].instance.instanceId);
+      assert.equal(doc.inventory.loadout.find(item => item.lootId === 'RES_RUNE_FRAGMENT').amount, 3);
+      const rapiers = doc.inventory.loadout.filter(item => item.lootId === 'rapier');
+      assert.equal(rapiers.length, 3);
+      for (const rapier of rapiers) assert.match(rapier.instance.instanceId, /^[0-9a-f]{24}$/);
+      assert.ok(rapiers.some(item => item.instance.modifiers.gemSocketCount === 1 && item.instance.modifiers.gems[0] === null));
+      assert.ok(validInventory(doc.inventory), 'the written inventory is valid for its schema');
+    });
+  }
+
+  await t.test('schema v3: a gem is still a stackable entry without an instance (regression)', async () => {
+    await reset([], 3);
+    await grant({ username: 'tester_a', items: [{ lootId: 'GEM_FIRE_SHARD', amount: 2 }] });
+    const loadout = (await stored()).inventory.loadout;
+    assert.equal(loadout.length, 1);
+    assert.equal(loadout[0].amount, 2);
+    assert.equal(loadout[0].instance, undefined);
+  });
+
+  await t.test('unmigrated (1, 2) and unknown (6) schemas are refused without mutation', async () => {
+    for (const version of [1, 2, 6]) {
+      await reset([], version);
+      await unchanged({ username: 'tester_a', gold: 1 }, 'INVENTORY_MIGRATION_REQUIRED');
+    }
   });
 
   await t.test('pending reservation, v2 inventory and gold overflow are refused without mutation', async () => {

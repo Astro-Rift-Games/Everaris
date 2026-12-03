@@ -83,13 +83,14 @@ public sealed class TownUpgradePresentation : IMerchantUpgradeIntentions, IDispo
         {
             bool isSelected = _targets[i].Instance.InstanceId == _selectedInstanceId;
             if (isSelected) selected = i;
-            rows[i] = new MerchantUpgradeRowViewModel(Title(_targets[i]), isSelected);
+            rows[i] = Row(_targets[i], isSelected);
         }
+        UpgradeFeedbackKind feedback = FeedbackKind();
         if (selected < 0)
         {
             _selectedInstanceId = null;
             Current = new MerchantUpgradeViewModel(rows, null, Array.Empty<TownUpgradeOperationViewModel>(), default,
-                Array.Empty<string>(), false, _session.IsPending, _session.Message);
+                Array.Empty<string>(), false, _session.IsPending, _session.Message, MerchantUpgradeDetailViewModel.Empty, feedback);
             return;
         }
 
@@ -111,8 +112,33 @@ public sealed class TownUpgradePresentation : IMerchantUpgradeIntentions, IDispo
         bool canConfirm = selectedPreview != null && selectedPreview.CanConfirm && !_session.IsPending;
         Current = new MerchantUpgradeViewModel(rows, rows[selected].Title, operationModels,
             _selectedOperation ?? default, TownUpgradeViewModel.PreviewLines(selectedPreview, _catalog), canConfirm,
-            _session.IsPending, _session.Message);
+            _session.IsPending, _session.Message, Detail(rows[selected], selectedPreview), feedback);
     }
+
+    private MerchantUpgradeRowViewModel Row(in TownUpgradeTarget target, bool isSelected)
+    {
+        LootDefinition definition = null;
+        _catalog?.TryGet(target.LootId.Value, out definition);
+        bool available = false;
+        foreach (var operation in Operations(target))
+            if (_session.Preview(target, operation).CanConfirm) { available = true; break; }
+        string subtitle = TownUpgradeViewModel.RowSubtitle(target.Instance);
+        string availability = TownUpgradeViewModel.AvailabilityLabel(available);
+        return new MerchantUpgradeRowViewModel(TownUpgradeViewModel.RowTitle(definition, target.Instance, target.IsEquipped), isSelected,
+            TownUpgradeViewModel.RowName(definition), subtitle, target.IsEquipped, available, availability,
+            target.LootId.Value, definition != null ? definition.Icon : null,
+            TownUpgradeViewModel.RowTooltipBody(subtitle, target.IsEquipped, availability));
+    }
+
+    private MerchantUpgradeDetailViewModel Detail(in MerchantUpgradeRowViewModel row, NpcUpgradePreview preview)
+    {
+        string confirmLabel = _session.IsPending ? _session.Message : TownUpgradeViewModel.ConfirmLabel(preview);
+        return new MerchantUpgradeDetailViewModel(row.Name, row.Subtitle, row.IsEquipped, TownUpgradeViewModel.Changes(preview),
+            TownUpgradeViewModel.Costs(preview, _catalog), NpcUpgradeMessages.For(preview), confirmLabel);
+    }
+
+    private UpgradeFeedbackKind FeedbackKind() =>
+        _session.IsPending ? UpgradeFeedbackKind.Progress : string.IsNullOrEmpty(_session.Message) ? UpgradeFeedbackKind.None : _session.MessageKind;
 
     private bool TryGetSelected(out TownUpgradeTarget target)
     {
@@ -125,11 +151,4 @@ public sealed class TownUpgradePresentation : IMerchantUpgradeIntentions, IDispo
     private IReadOnlyList<NpcUpgradeOperation> Operations(in TownUpgradeTarget target) =>
         _catalog != null && _catalog.TryGet(target.LootId.Value, out var definition)
             ? NpcUpgradeRules.OperationsFor(definition) : Array.Empty<NpcUpgradeOperation>();
-
-    private string Title(in TownUpgradeTarget target)
-    {
-        LootDefinition definition = null;
-        _catalog?.TryGet(target.LootId.Value, out definition);
-        return TownUpgradeViewModel.RowTitle(definition, target.Instance, target.IsEquipped);
-    }
 }

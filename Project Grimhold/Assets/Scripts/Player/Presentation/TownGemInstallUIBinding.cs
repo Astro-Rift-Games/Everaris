@@ -15,6 +15,7 @@ public sealed class TownGemInstallUIBinding : IDisposable
         {
             _modal.ConfirmRequested += Confirm;
             _modal.CancelRequested += Cancel;
+            _modal.CloseRequested += Close;
         }
     }
     public void BindPanel(RaidLootPanelView panel, InventoryList list, Func<int> pageStart)
@@ -46,6 +47,7 @@ public sealed class TownGemInstallUIBinding : IDisposable
     }
     private void Confirm() => _ = _session.ConfirmAsync();
     private void Cancel() => _session.Cancel();
+    private void Close() => _session.DismissResult();
     public void Dispose()
     {
         foreach (var unsubscribe in _unsubscribe) unsubscribe();
@@ -53,6 +55,7 @@ public sealed class TownGemInstallUIBinding : IDisposable
         {
             _modal.ConfirmRequested -= Confirm;
             _modal.CancelRequested -= Cancel;
+            _modal.CloseRequested -= Close;
             _modal.Present(null);
         }
     }
