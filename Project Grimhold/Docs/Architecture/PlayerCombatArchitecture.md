@@ -333,11 +333,12 @@ direction fails open and receives no shield mitigation.
 ```text
 DamageRequest.Amount
    -> passive Equipment armor mitigation
+   -> gem protection (Protección Física/Mágica, Item Instances §6.5)
    -> active directional shield reduction
    -> final Health subtraction
 ```
 
-Physical and Magical damage covered by the Training Shield are reduced by `50%` after armor. True
+Physical and Magical damage covered by the Training Shield are reduced by `50%` after armor and gem protection. True
 Damage returns before both passive armor and shield evaluation. Shield defense does not modify the
 `DamageRequest`, knockback, damage feedback, or presentation contracts. `IsDefending` is the stable
 replicated read model consumed by the six-direction shield presentation.
@@ -479,9 +480,14 @@ zero means no scaling. They have no sockets or gems
 templates have coefficient 0, so plain instances preserve their current damage. Runtime contributions resolve
 values from the confirmed `CharacterAttributeState` already owned by the Raid participant.
 Installed gems add no damage: `WeaponGemDamageBonusResolver` and the flat gem term were removed by
-TASK-343, and gem effects arrive with TASK-345/346
-([Item Instances §6.2](ItemInstanceArchitecture.md#62-damage)). The canonical runtime
-rule, also used by Town statistics and the instance tooltip, is:
+TASK-343, and the conventional gems of TASK-345 do not add one either
+([Item Instances §6.2](ItemInstanceArchitecture.md#62-damage)). Their effects (contract, aggregation, caps, failure
+behavior) are owned by [Item Instances §6.5](ItemInstanceArchitecture.md#65-conventional-gem-effects-task-345-as-built);
+in combat they change two things only: Rapidez divides the normal Attack Interval
+(`PlayerWeaponEquipmentNetworkController.CreateExecutionParameters` sets the executor `CooldownSeconds` to
+`GemEffectRules.AttackInterval`; damage, range, release delay, execution window, reload and ability cooldowns are unchanged,
+and attacks are refused while the gem configuration cannot be resolved), and Protección Física/Mágica add a mitigation layer
+(below). The canonical runtime rule, also used by Town statistics and the instance tooltip, is:
 
 ```text
 EffectiveDamage = floor(BaseDamage * (1 + sum(AttributeValue/100 * Coefficient)))
@@ -505,7 +511,8 @@ The complete Template/Instance migration is owned by
 [Item Instances](ItemInstanceArchitecture.md), separate from the historical US-36 scope.
 
 `PlayerRuntimeStatistics` combines character-derived maximums with the current equipment defenses.
-Its resource formulas add the aggregated equipment modifiers to maximum Health, Stamina and Mana.
+Its resource formulas add the aggregated equipment modifiers and the gem flat bonuses (Fortaleza, Energía, Maná) to maximum
+Health, Stamina and Mana; the avatar cache is also keyed by the active Weapon Set.
 The final projection invalidates on either effective-attribute revision or equipment projection
 invalidation. Increasing maximum Health or Stamina does not recover the current resource, while
 decreasing it authoritatively applies `NewCurrent = min(PreviousCurrent, NewMaximum)`. Maximum Mana
@@ -515,6 +522,17 @@ is projected only; there is no current-Mana runtime state yet.
 Physical and Magical damage use their matching defense and the configured positive mitigation
 constant `K` (initially 100): `floor(IncomingDamage * K / (Defense + K))`. Zero defense returns the
 incoming amount exactly, and True Damage bypasses mitigation. No calculation mutates shared assets.
+
+Protección Física and Mágica gems (`GemProtectionMitigation.Apply`, called from `PlayerCharacter.CalculateMitigatedDamage`)
+are an independent multiplicative layer per damage type that follows the floored equipment defense and stays unrounded:
+
+```text
+DamageRequest.Amount -> equipment defense (floored) -> gem protection -> shield reduction -> DamageTakenMultiplier
+```
+
+True Damage bypasses it, elemental resistance is a separate layer, and an unresolvable gem configuration adds no layer.
+Guardián only exists as the pure `GemEffectRules.GuardianBlockCost`: block Stamina cost is not implemented yet, so combat
+does not charge it ([Item Instances §9](ItemInstanceArchitecture.md#9-open-points-to-confirm-during-implementation)).
 
 ---
 

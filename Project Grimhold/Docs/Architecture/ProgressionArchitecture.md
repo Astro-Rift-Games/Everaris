@@ -101,8 +101,13 @@ consumers obtain the attribute snapshot from
 session-only developer override before exposing it. The calculator does not query persistence,
 testing UI or an avatar-owned copy.
 Its immutable configuration supplies the current balance values for maximum Health, maximum
-Stamina, maximum Mana and additional-Loot probability. Equipment bonuses are added directly to
-their matching maximum and do not modify Vitality, Resistance or Intelligence. Probabilities use integer basis points so deterministic
+Stamina, maximum Mana and additional-Loot probability. Equipment bonuses and the flat bonuses of the conventional gems
+(Fortaleza, Energía, Maná; `GemEffectTotals`, supplied to the `CharacterDerivedStatisticsCalculator.TryCalculate` overload that
+takes them) are added directly to their matching maximum and do not modify Vitality, Resistance or Intelligence. The
+maximum is `floor(base derived + equipment flat + gem flat)`; a percentage term, today only the Chaos Coin multiplier, is applied
+afterwards by `CharacterDerivedStatisticsCalculator.ApplyMaximumMultiplier` to that floored maximum and floored again, so the
+rounding comes last (Doc 25 §8, 08 §5-§7). The gem totals are owned by
+[Item Instances §6.5](ItemInstanceArchitecture.md#65-conventional-gem-effects-task-345-as-built). Probabilities use integer basis points so deterministic
 consumers can preserve fractional percentages without floating-point state.
 
 In development, `ApplicationStashContext` owns one process-local
@@ -123,8 +128,9 @@ equipment scaling and the authoritative Loot roll remain owned by their respecti
 
 `PlayerCharacter` consumes the final view through its `RaidAvatarParticipantLink` and co-located
 Equipment controller. It caches the equipment-only projection against `EquipmentRevision`, then
-caches the final view against both that revision and the participant's effective-attribute revision.
-An attribute change therefore invalidates maximum Health and Stamina even when Equipment is unchanged.
+caches the final view against that revision, the active Weapon Set (the gem totals depend on it) and the participant's
+effective-attribute revision. An attribute change therefore invalidates maximum Health and Stamina even when Equipment is
+unchanged. An unresolvable gem configuration leaves the statistics unresolved, like an unresolved link; no default is applied.
 A runtime maximum increase does not heal; a
 decrease clamps current Health authoritatively to the new maximum. `CharacterBase.Health` remains the
 single networked current-Health value, while
