@@ -4,32 +4,261 @@
 
 Release: Unreleased
 
-536 original commits; 536 canonical entries.
+539 original commits; 539 canonical entries.
 
 ## Canonical classification
 
-206 features; 162 bug fixes; 4 refactoring; 1 architecture & infrastructure; 85 documentation; 30 tests; 20 maintenance; 28 other changes
+208 features; 163 bug fixes; 4 refactoring; 1 architecture & infrastructure; 85 documentation; 30 tests; 20 maintenance; 28 other changes
 
 | System | Features | Fixes | Refactors / perf | Infrastructure | Secondary | Reverts / other |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: |
 | Abilities | 31 | 20 | 1 | 0 | 13 | 1 |
 | Art & Animation | 42 | 18 | 3 | 0 | 12 | 9 |
 | Audio | 12 | 4 | 0 | 0 | 4 | 5 |
-| Build & Tooling | 145 | 101 | 4 | 1 | 40 | 7 |
-| Combat | 91 | 41 | 2 | 0 | 26 | 3 |
+| Build & Tooling | 147 | 102 | 4 | 1 | 40 | 7 |
+| Combat | 92 | 41 | 2 | 0 | 26 | 3 |
 | Documentation | 62 | 55 | 0 | 0 | 30 | 2 |
 | Extraction | 32 | 33 | 2 | 0 | 13 | 5 |
 | Input | 3 | 2 | 0 | 0 | 2 | 1 |
-| Inventory & Loot | 111 | 84 | 4 | 1 | 33 | 5 |
+| Inventory & Loot | 113 | 85 | 4 | 1 | 33 | 5 |
 | Movement | 13 | 10 | 0 | 0 | 5 | 1 |
-| Networking & Sessions | 68 | 59 | 0 | 0 | 25 | 2 |
-| Persistence & Backend | 71 | 72 | 2 | 1 | 26 | 4 |
-| Tests | 184 | 142 | 4 | 1 | 49 | 4 |
-| UI | 52 | 36 | 2 | 0 | 20 | 6 |
+| Networking & Sessions | 70 | 59 | 0 | 0 | 25 | 2 |
+| Persistence & Backend | 71 | 73 | 2 | 1 | 26 | 4 |
+| Tests | 186 | 143 | 4 | 1 | 49 | 4 |
+| UI | 54 | 36 | 2 | 0 | 20 | 6 |
 | Unassigned | 1 | 3 | 0 | 0 | 35 | 2 |
-| World & Visibility | 65 | 29 | 1 | 0 | 11 | 14 |
+| World & Visibility | 66 | 29 | 1 | 0 | 11 | 14 |
 
 ## Original commit records
+
+### 4e3025ea56e651083c45ac7a9ba08acc43b21596
+
+[4e3025ea56e651083c45ac7a9ba08acc43b21596](https://github.com/Astro-Rift-Games/ProjectGrimhold/commit/4e3025ea56e651083c45ac7a9ba08acc43b21596)
+
+Date: 2026-12-03T14:41:18-03:00 · Classification: Features (explicit) · Systems: Combat, Inventory & Loot, Networking & Sessions, UI, World & Visibility, Build & Tooling, Tests
+
+Flags: primary or unclassified
+
+#### Original subject
+
+```text
+feat(gems): preview socketing and keep its result on screen
+```
+
+#### Original body
+
+```text
+The socketing modal was a single sentence that closed on confirm, so the
+player never saw progress or the result. It now shows the gem with its
+effect category and the piece with its sockets before -> after, a
+permanence warning, an in-flight state, and a success or error plate that
+stays until Close or Escape. It applies in Town, the Lobby Stash and the
+Raid, where server rejections and damage cancellations show the same way.
+The modal uses the shop's font and fixed rows so long names never overlap.
+
+Presentation only: rules, messages, RPCs and the Raid timing rules are
+unchanged. GemInstallViewModel holds the stages (preview, pending, result)
+and reuses UpgradeUiPalette and UpgradeFeedbackKind.
+
+Tests: GemInstallViewModelTests (new), TownGemInstallSessionTests,
+RaidGemSocketingPlayModeTests and LobbyStashPresenterPlayModeTests, whose
+gem test now follows the modal-stays-open contract, plus Escape tests.
+
+Player-Improved: Socketing a gem now shows which gem goes into which piece and how many sockets it fills, and the result stays on screen until you close it, including when damage cancels it in the Dungeon.
+```
+
+#### Changed paths
+
+```text
+Project Grimhold/Assets/Prefabs/UI/GemInstallConfirmation.prefab
+Project Grimhold/Assets/Scripts/Player/Presentation/GemInstallConfirmationView.cs
+Project Grimhold/Assets/Scripts/Player/Presentation/GemInstallPreview.cs
+Project Grimhold/Assets/Scripts/Player/Presentation/GemInstallPreview.cs.meta
+Project Grimhold/Assets/Scripts/Player/Presentation/GemInstallSocketCounter.cs
+Project Grimhold/Assets/Scripts/Player/Presentation/GemInstallSocketCounter.cs.meta
+Project Grimhold/Assets/Scripts/Player/Presentation/GemInstallViewModel.cs
+Project Grimhold/Assets/Scripts/Player/Presentation/GemInstallViewModel.cs.meta
+Project Grimhold/Assets/Scripts/Player/Presentation/RaidGemSocketSession.cs
+Project Grimhold/Assets/Scripts/Player/Presentation/RaidInventoryPresenter.cs
+Project Grimhold/Assets/Scripts/Player/Presentation/TownGemInstallSession.cs
+Project Grimhold/Assets/Scripts/Player/Presentation/TownGemInstallUIBinding.cs
+Project Grimhold/Assets/Scripts/Stash/LobbyStashPresenter.cs
+Project Grimhold/Assets/Tests/EditMode/Editor/Presentation/GemInstallViewModelTests.cs
+Project Grimhold/Assets/Tests/EditMode/Editor/Presentation/GemInstallViewModelTests.cs.meta
+Project Grimhold/Assets/Tests/EditMode/Editor/Presentation/TownGemInstallSessionTests.cs
+Project Grimhold/Assets/Tests/PlayMode/Loot/RaidGemSocketingPlayModeTests.cs
+Project Grimhold/Assets/Tests/PlayMode/Presentation/LobbyStashPresenterPlayModeTests.cs
+```
+
+#### Classification evidence
+
+- type → Features: feat
+- message-term → Combat: damage
+- path → Inventory &amp; Loot: Project Grimhold/Assets/Scripts/Player/Presentation/RaidInventoryPresenter.cs
+- path → Inventory &amp; Loot: Project Grimhold/Assets/Tests/PlayMode/Loot/RaidGemSocketingPlayModeTests.cs
+- path → Networking &amp; Sessions: Project Grimhold/Assets/Scripts/Player/Presentation/RaidGemSocketSession.cs
+- path → Networking &amp; Sessions: Project Grimhold/Assets/Scripts/Player/Presentation/TownGemInstallSession.cs
+- path → Networking &amp; Sessions: Project Grimhold/Assets/Scripts/Stash/LobbyStashPresenter.cs
+- path → Networking &amp; Sessions: Project Grimhold/Assets/Tests/EditMode/Editor/Presentation/TownGemInstallSessionTests.cs
+- path → Networking &amp; Sessions: Project Grimhold/Assets/Tests/PlayMode/Presentation/LobbyStashPresenterPlayModeTests.cs
+- message-term → Networking &amp; Sessions: Lobby
+- path → UI: Project Grimhold/Assets/Prefabs/UI/GemInstallConfirmation.prefab
+- message-term → World &amp; Visibility: Dungeon
+- path → Build &amp; Tooling: Project Grimhold/Assets/Tests/EditMode/Editor/Presentation/GemInstallViewModelTests.cs
+- path → Build &amp; Tooling: Project Grimhold/Assets/Tests/EditMode/Editor/Presentation/GemInstallViewModelTests.cs.meta
+- path → Build &amp; Tooling: Project Grimhold/Assets/Tests/EditMode/Editor/Presentation/TownGemInstallSessionTests.cs
+- path → Tests: Project Grimhold/Assets/Tests/EditMode/Editor/Presentation/GemInstallViewModelTests.cs
+- path → Tests: Project Grimhold/Assets/Tests/EditMode/Editor/Presentation/GemInstallViewModelTests.cs.meta
+- path → Tests: Project Grimhold/Assets/Tests/EditMode/Editor/Presentation/TownGemInstallSessionTests.cs
+- path → Tests: Project Grimhold/Assets/Tests/PlayMode/Loot/RaidGemSocketingPlayModeTests.cs
+- path → Tests: Project Grimhold/Assets/Tests/PlayMode/Presentation/LobbyStashPresenterPlayModeTests.cs
+- message-term → Tests: Tests
+
+#### Diagnostics
+
+- No classification ambiguity detected.
+
+### 0b225ed65eb84c5f8093f7fdb70db30d41f89686
+
+[0b225ed65eb84c5f8093f7fdb70db30d41f89686](https://github.com/Astro-Rift-Games/ProjectGrimhold/commit/0b225ed65eb84c5f8093f7fdb70db30d41f89686)
+
+Date: 2026-12-03T14:41:09-03:00 · Classification: Features (explicit) · Systems: Inventory & Loot, Networking & Sessions, UI, Build & Tooling, Tests
+
+Flags: primary or unclassified
+
+#### Original subject
+
+```text
+feat(upgrades): show the Mejoras tab as an item grid with clear feedback
+```
+
+#### Original body
+
+```text
+The Herrero/Arcanista upgrade tab gave every element the same weight and
+no visible feedback. Items now sit in an icon-only slot grid like the
+inventory (name, level, sockets, equipped and availability in a hover or
+focus tooltip; selected border, availability dot and equipped badge on the
+slot). The detail panel has a large header, operations with a blocked
+marker, a before -> after block that highlights changed values, one cost
+line per resource colored by what the player owns, the block reason in its
+own box and a Confirm button that names the operation and its cost.
+In-flight, success and error states stay visible until the next action.
+
+Presentation only: rules, messages and backend contracts are unchanged.
+States are view-model data (availability, changed flag, affordability,
+confirm label, feedback kind); colors live in UpgradeUiPalette. The slot
+reuses the StoreItem look, catalog icons and EquipmentTooltipView.
+
+Tests: TownUpgradeViewModelTests, TownUpgradeSessionTests and
+MerchantShopUpgradeTabPrefabTests cover rows, detail data, feedback kinds
+and the grid, slot and tooltip wiring.
+
+Player-Improved: The Blacksmith and Arcanist upgrade screen now shows your items as icons, highlights what each upgrade changes and what you can afford, and tells you clearly when an upgrade succeeds or fails.
+```
+
+#### Changed paths
+
+```text
+Project Grimhold/Assets/Prefabs/UI/MerchantShopUI.prefab
+Project Grimhold/Assets/Scripts/Commerce/Upgrades/TownUpgradeOperationViewModel.cs
+Project Grimhold/Assets/Scripts/Commerce/Upgrades/TownUpgradeViewModel.cs
+Project Grimhold/Assets/Scripts/Player/Presentation/MerchantUpgradeDetailViewModel.cs
+Project Grimhold/Assets/Scripts/Player/Presentation/MerchantUpgradeDetailViewModel.cs.meta
+Project Grimhold/Assets/Scripts/Player/Presentation/MerchantUpgradePanel.cs
+Project Grimhold/Assets/Scripts/Player/Presentation/MerchantUpgradeRowView.cs
+Project Grimhold/Assets/Scripts/Player/Presentation/MerchantUpgradeRowView.cs.meta
+Project Grimhold/Assets/Scripts/Player/Presentation/MerchantUpgradeRowViewModel.cs
+Project Grimhold/Assets/Scripts/Player/Presentation/MerchantUpgradeViewModel.cs
+Project Grimhold/Assets/Scripts/Player/Presentation/TownUpgradePresentation.cs
+Project Grimhold/Assets/Scripts/Player/Presentation/TownUpgradeSession.cs
+Project Grimhold/Assets/Scripts/Player/Presentation/UpgradeChangeLine.cs
+Project Grimhold/Assets/Scripts/Player/Presentation/UpgradeChangeLine.cs.meta
+Project Grimhold/Assets/Scripts/Player/Presentation/UpgradeCostLine.cs
+Project Grimhold/Assets/Scripts/Player/Presentation/UpgradeCostLine.cs.meta
+Project Grimhold/Assets/Scripts/Player/Presentation/UpgradeFeedbackKind.cs
+Project Grimhold/Assets/Scripts/Player/Presentation/UpgradeFeedbackKind.cs.meta
+Project Grimhold/Assets/Scripts/Player/Presentation/UpgradeUiPalette.cs
+Project Grimhold/Assets/Scripts/Player/Presentation/UpgradeUiPalette.cs.meta
+Project Grimhold/Assets/Tests/EditMode/Editor/Commerce/MerchantShopUpgradeTabPrefabTests.cs
+Project Grimhold/Assets/Tests/EditMode/Editor/Commerce/TownUpgradeViewModelTests.cs
+Project Grimhold/Assets/Tests/EditMode/Editor/Presentation/TownUpgradeSessionTests.cs
+```
+
+#### Classification evidence
+
+- type → Features: feat
+- message-term → Inventory &amp; Loot: inventory
+- path → Networking &amp; Sessions: Project Grimhold/Assets/Scripts/Player/Presentation/TownUpgradeSession.cs
+- path → Networking &amp; Sessions: Project Grimhold/Assets/Tests/EditMode/Editor/Presentation/TownUpgradeSessionTests.cs
+- path → UI: Project Grimhold/Assets/Prefabs/UI/MerchantShopUI.prefab
+- path → UI: Project Grimhold/Assets/Scripts/Player/Presentation/UpgradeUiPalette.cs
+- path → UI: Project Grimhold/Assets/Scripts/Player/Presentation/UpgradeUiPalette.cs.meta
+- message-term → UI: tooltip
+- path → Build &amp; Tooling: Project Grimhold/Assets/Tests/EditMode/Editor/Commerce/MerchantShopUpgradeTabPrefabTests.cs
+- path → Build &amp; Tooling: Project Grimhold/Assets/Tests/EditMode/Editor/Commerce/TownUpgradeViewModelTests.cs
+- path → Build &amp; Tooling: Project Grimhold/Assets/Tests/EditMode/Editor/Presentation/TownUpgradeSessionTests.cs
+- path → Tests: Project Grimhold/Assets/Tests/EditMode/Editor/Commerce/MerchantShopUpgradeTabPrefabTests.cs
+- path → Tests: Project Grimhold/Assets/Tests/EditMode/Editor/Commerce/TownUpgradeViewModelTests.cs
+- path → Tests: Project Grimhold/Assets/Tests/EditMode/Editor/Presentation/TownUpgradeSessionTests.cs
+- message-term → Tests: Tests
+
+#### Diagnostics
+
+- No classification ambiguity detected.
+
+### d155f5889fa9202a3940a597a8d8d47f0436a41a
+
+[d155f5889fa9202a3940a597a8d8d47f0436a41a](https://github.com/Astro-Rift-Games/ProjectGrimhold/commit/d155f5889fa9202a3940a597a8d8d47f0436a41a)
+
+Date: 2026-12-03T14:40:58-03:00 · Classification: Bug Fixes (explicit) · Systems: Inventory & Loot, Persistence & Backend, Build & Tooling, Tests
+
+Flags: primary or unclassified
+
+#### Original subject
+
+```text
+fix(tools): accept current inventory schemas in dev grant
+```
+
+#### Original body
+
+```text
+The dev grant tool refused every character whose inventory was not exactly
+schema v3, so it stopped working once characters moved to v4 (gem
+instances) and v5 (sockets on every piece). It now accepts schema v3 up to
+the backend's INSTANCE_SCHEMA and creates granted items with the
+character's own schema, so granted gems get a gem instance on v4 and v5.
+Older or newer schemas are still refused with INVENTORY_MIGRATION_REQUIRED.
+
+Tests: v4 and v5 grants (equipment instances, one gem entry per gem with
+id and origin), v3 regression (stacked gem without instance), refusal of
+v1, v2 and v6 without writing. README requirement line updated.
+```
+
+#### Changed paths
+
+```text
+tools/dev-grant/README.md
+tools/dev-grant/grant.js
+tools/dev-grant/grant.test.js
+```
+
+#### Classification evidence
+
+- type → Bug Fixes: fix
+- message-term → Inventory &amp; Loot: inventory
+- message-term → Persistence &amp; Backend: backend
+- path → Build &amp; Tooling: tools/dev-grant/README.md
+- path → Build &amp; Tooling: tools/dev-grant/grant.js
+- path → Build &amp; Tooling: tools/dev-grant/grant.test.js
+- scope → Build &amp; Tooling: tools
+- path → Tests: tools/dev-grant/grant.test.js
+- message-term → Tests: Tests
+
+#### Diagnostics
+
+- No classification ambiguity detected.
 
 ### 1bcf5755364dcd3bd91b024c5234a906b97be6a8
 

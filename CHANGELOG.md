@@ -107,6 +107,8 @@ What's new in Project Grimhold. Only changes included in published releases are 
 - Stunning, trapping or purifying during a fight now earns you an assist when a teammate takes the enemy down.
 - Floor and wall collapse rifts now generate unique fractured shapes per raid with cyan flames erupting directly from each crack.
 - Catacomb walls, floors and stairs now catch torchlight and show depth instead of looking flat.
+- The Blacksmith and Arcanist upgrade screen now shows your items as icons, highlights what each upgrade changes and what you can afford, and tells you clearly when an upgrade succeeds or fails.
+- Socketing a gem now shows which gem goes into which piece and how many sockets it fills, and the result stays on screen until you close it, including when damage cancels it in the Dungeon.
 
 ### Fixed
 

@@ -1,10 +1,10 @@
 {
   "schemaVersion": 1,
-  "rawCommits": 1413,
-  "canonicalEntries": 1410,
+  "rawCommits": 1416,
+  "canonicalEntries": 1413,
   "before": {
-    "Bug Fixes": 240,
-    "Features": 526,
+    "Features": 528,
+    "Bug Fixes": 241,
     "Tests": 54,
     "Documentation": 157,
     "Architecture & Infrastructure": 33,
@@ -12,8 +12,8 @@
     "Refactoring": 17
   },
   "after": {
-    "Bug Fixes": 256,
-    "Features": 666,
+    "Features": 668,
+    "Bug Fixes": 257,
     "Tests": 59,
     "Documentation": 175,
     "Maintenance": 31,
@@ -23,18 +23,18 @@
   },
   "systemCountsOverlap": true,
   "systems": {
-    "Combat": 479,
+    "Combat": 480,
+    "Inventory & Loot": 557,
+    "Networking & Sessions": 412,
+    "UI": 387,
+    "World & Visibility": 231,
+    "Build & Tooling": 742,
+    "Tests": 908,
+    "Persistence & Backend": 362,
     "Abilities": 170,
-    "Inventory & Loot": 554,
-    "World & Visibility": 230,
-    "Build & Tooling": 739,
     "Documentation": 492,
-    "Tests": 905,
-    "Networking & Sessions": 410,
     "Art & Animation": 294,
     "Extraction": 204,
-    "UI": 385,
-    "Persistence & Backend": 361,
     "Audio": 55,
     "Movement": 118,
     "Input": 36,
@@ -42,8 +42,8 @@
   },
   "canonical": {
     "sections": {
-      "Bug Fixes": 255,
-      "Features": 665,
+      "Features": 667,
+      "Bug Fixes": 256,
       "Tests": 59,
       "Documentation": 175,
       "Maintenance": 31,
@@ -52,18 +52,18 @@
       "Architecture & Infrastructure": 6
     },
     "systems": {
-      "Combat": 477,
+      "Combat": 478,
+      "Inventory & Loot": 557,
+      "Networking & Sessions": 412,
+      "UI": 386,
+      "World & Visibility": 229,
+      "Build & Tooling": 740,
+      "Tests": 906,
+      "Persistence & Backend": 362,
       "Abilities": 168,
-      "Inventory & Loot": 554,
-      "World & Visibility": 228,
-      "Build & Tooling": 737,
       "Documentation": 490,
-      "Tests": 903,
-      "Networking & Sessions": 410,
       "Art & Animation": 291,
       "Extraction": 204,
-      "UI": 384,
-      "Persistence & Backend": 361,
       "Audio": 55,
       "Movement": 118,
       "Input": 36,
@@ -80051,8 +80051,8 @@
       "title": "Unreleased",
       "version": "Unreleased",
       "tag": null,
-      "originalCommits": 536,
-      "canonicalEntries": 536
+      "originalCommits": 539,
+      "canonicalEntries": 539
     },
     {
       "key": "v0.5.0",
@@ -80096,6 +80096,360 @@
     }
   ],
   "commits": [
+    {
+      "sha": "4e3025ea56e651083c45ac7a9ba08acc43b21596",
+      "url": "https://github.com/Astro-Rift-Games/ProjectGrimhold/commit/4e3025ea56e651083c45ac7a9ba08acc43b21596",
+      "subject": "feat(gems): preview socketing and keep its result on screen",
+      "body": "The socketing modal was a single sentence that closed on confirm, so the\nplayer never saw progress or the result. It now shows the gem with its\neffect category and the piece with its sockets before -> after, a\npermanence warning, an in-flight state, and a success or error plate that\nstays until Close or Escape. It applies in Town, the Lobby Stash and the\nRaid, where server rejections and damage cancellations show the same way.\nThe modal uses the shop's font and fixed rows so long names never overlap.\n\nPresentation only: rules, messages, RPCs and the Raid timing rules are\nunchanged. GemInstallViewModel holds the stages (preview, pending, result)\nand reuses UpgradeUiPalette and UpgradeFeedbackKind.\n\nTests: GemInstallViewModelTests (new), TownGemInstallSessionTests,\nRaidGemSocketingPlayModeTests and LobbyStashPresenterPlayModeTests, whose\ngem test now follows the modal-stays-open contract, plus Escape tests.\n\nPlayer-Improved: Socketing a gem now shows which gem goes into which piece and how many sockets it fills, and the result stays on screen until you close it, including when damage cancels it in the Dungeon.\n",
+      "date": "2026-12-03T14:41:18-03:00",
+      "files": [
+        "Project Grimhold/Assets/Prefabs/UI/GemInstallConfirmation.prefab",
+        "Project Grimhold/Assets/Scripts/Player/Presentation/GemInstallConfirmationView.cs",
+        "Project Grimhold/Assets/Scripts/Player/Presentation/GemInstallPreview.cs",
+        "Project Grimhold/Assets/Scripts/Player/Presentation/GemInstallPreview.cs.meta",
+        "Project Grimhold/Assets/Scripts/Player/Presentation/GemInstallSocketCounter.cs",
+        "Project Grimhold/Assets/Scripts/Player/Presentation/GemInstallSocketCounter.cs.meta",
+        "Project Grimhold/Assets/Scripts/Player/Presentation/GemInstallViewModel.cs",
+        "Project Grimhold/Assets/Scripts/Player/Presentation/GemInstallViewModel.cs.meta",
+        "Project Grimhold/Assets/Scripts/Player/Presentation/RaidGemSocketSession.cs",
+        "Project Grimhold/Assets/Scripts/Player/Presentation/RaidInventoryPresenter.cs",
+        "Project Grimhold/Assets/Scripts/Player/Presentation/TownGemInstallSession.cs",
+        "Project Grimhold/Assets/Scripts/Player/Presentation/TownGemInstallUIBinding.cs",
+        "Project Grimhold/Assets/Scripts/Stash/LobbyStashPresenter.cs",
+        "Project Grimhold/Assets/Tests/EditMode/Editor/Presentation/GemInstallViewModelTests.cs",
+        "Project Grimhold/Assets/Tests/EditMode/Editor/Presentation/GemInstallViewModelTests.cs.meta",
+        "Project Grimhold/Assets/Tests/EditMode/Editor/Presentation/TownGemInstallSessionTests.cs",
+        "Project Grimhold/Assets/Tests/PlayMode/Loot/RaidGemSocketingPlayModeTests.cs",
+        "Project Grimhold/Assets/Tests/PlayMode/Presentation/LobbyStashPresenterPlayModeTests.cs"
+      ],
+      "originalType": "feat",
+      "originalScope": "gems",
+      "originalSection": "Features",
+      "breaking": false,
+      "reverts": null,
+      "section": "Features",
+      "confidence": "explicit",
+      "systems": [
+        "Combat",
+        "Inventory & Loot",
+        "Networking & Sessions",
+        "UI",
+        "World & Visibility",
+        "Build & Tooling",
+        "Tests"
+      ],
+      "evidence": [
+        {
+          "source": "type",
+          "value": "feat",
+          "supports": "Features"
+        },
+        {
+          "source": "message-term",
+          "value": "damage",
+          "supports": "Combat"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Scripts/Player/Presentation/RaidInventoryPresenter.cs",
+          "supports": "Inventory & Loot"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/PlayMode/Loot/RaidGemSocketingPlayModeTests.cs",
+          "supports": "Inventory & Loot"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Scripts/Player/Presentation/RaidGemSocketSession.cs",
+          "supports": "Networking & Sessions"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Scripts/Player/Presentation/TownGemInstallSession.cs",
+          "supports": "Networking & Sessions"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Scripts/Stash/LobbyStashPresenter.cs",
+          "supports": "Networking & Sessions"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/Presentation/TownGemInstallSessionTests.cs",
+          "supports": "Networking & Sessions"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/PlayMode/Presentation/LobbyStashPresenterPlayModeTests.cs",
+          "supports": "Networking & Sessions"
+        },
+        {
+          "source": "message-term",
+          "value": "Lobby",
+          "supports": "Networking & Sessions"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Prefabs/UI/GemInstallConfirmation.prefab",
+          "supports": "UI"
+        },
+        {
+          "source": "message-term",
+          "value": "Dungeon",
+          "supports": "World & Visibility"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/Presentation/GemInstallViewModelTests.cs",
+          "supports": "Build & Tooling"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/Presentation/GemInstallViewModelTests.cs.meta",
+          "supports": "Build & Tooling"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/Presentation/TownGemInstallSessionTests.cs",
+          "supports": "Build & Tooling"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/Presentation/GemInstallViewModelTests.cs",
+          "supports": "Tests"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/Presentation/GemInstallViewModelTests.cs.meta",
+          "supports": "Tests"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/Presentation/TownGemInstallSessionTests.cs",
+          "supports": "Tests"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/PlayMode/Loot/RaidGemSocketingPlayModeTests.cs",
+          "supports": "Tests"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/PlayMode/Presentation/LobbyStashPresenterPlayModeTests.cs",
+          "supports": "Tests"
+        },
+        {
+          "source": "message-term",
+          "value": "Tests",
+          "supports": "Tests"
+        }
+      ],
+      "diagnostics": [],
+      "generic": false,
+      "secondary": false
+    },
+    {
+      "sha": "0b225ed65eb84c5f8093f7fdb70db30d41f89686",
+      "url": "https://github.com/Astro-Rift-Games/ProjectGrimhold/commit/0b225ed65eb84c5f8093f7fdb70db30d41f89686",
+      "subject": "feat(upgrades): show the Mejoras tab as an item grid with clear feedback",
+      "body": "The Herrero/Arcanista upgrade tab gave every element the same weight and\nno visible feedback. Items now sit in an icon-only slot grid like the\ninventory (name, level, sockets, equipped and availability in a hover or\nfocus tooltip; selected border, availability dot and equipped badge on the\nslot). The detail panel has a large header, operations with a blocked\nmarker, a before -> after block that highlights changed values, one cost\nline per resource colored by what the player owns, the block reason in its\nown box and a Confirm button that names the operation and its cost.\nIn-flight, success and error states stay visible until the next action.\n\nPresentation only: rules, messages and backend contracts are unchanged.\nStates are view-model data (availability, changed flag, affordability,\nconfirm label, feedback kind); colors live in UpgradeUiPalette. The slot\nreuses the StoreItem look, catalog icons and EquipmentTooltipView.\n\nTests: TownUpgradeViewModelTests, TownUpgradeSessionTests and\nMerchantShopUpgradeTabPrefabTests cover rows, detail data, feedback kinds\nand the grid, slot and tooltip wiring.\n\nPlayer-Improved: The Blacksmith and Arcanist upgrade screen now shows your items as icons, highlights what each upgrade changes and what you can afford, and tells you clearly when an upgrade succeeds or fails.\n",
+      "date": "2026-12-03T14:41:09-03:00",
+      "files": [
+        "Project Grimhold/Assets/Prefabs/UI/MerchantShopUI.prefab",
+        "Project Grimhold/Assets/Scripts/Commerce/Upgrades/TownUpgradeOperationViewModel.cs",
+        "Project Grimhold/Assets/Scripts/Commerce/Upgrades/TownUpgradeViewModel.cs",
+        "Project Grimhold/Assets/Scripts/Player/Presentation/MerchantUpgradeDetailViewModel.cs",
+        "Project Grimhold/Assets/Scripts/Player/Presentation/MerchantUpgradeDetailViewModel.cs.meta",
+        "Project Grimhold/Assets/Scripts/Player/Presentation/MerchantUpgradePanel.cs",
+        "Project Grimhold/Assets/Scripts/Player/Presentation/MerchantUpgradeRowView.cs",
+        "Project Grimhold/Assets/Scripts/Player/Presentation/MerchantUpgradeRowView.cs.meta",
+        "Project Grimhold/Assets/Scripts/Player/Presentation/MerchantUpgradeRowViewModel.cs",
+        "Project Grimhold/Assets/Scripts/Player/Presentation/MerchantUpgradeViewModel.cs",
+        "Project Grimhold/Assets/Scripts/Player/Presentation/TownUpgradePresentation.cs",
+        "Project Grimhold/Assets/Scripts/Player/Presentation/TownUpgradeSession.cs",
+        "Project Grimhold/Assets/Scripts/Player/Presentation/UpgradeChangeLine.cs",
+        "Project Grimhold/Assets/Scripts/Player/Presentation/UpgradeChangeLine.cs.meta",
+        "Project Grimhold/Assets/Scripts/Player/Presentation/UpgradeCostLine.cs",
+        "Project Grimhold/Assets/Scripts/Player/Presentation/UpgradeCostLine.cs.meta",
+        "Project Grimhold/Assets/Scripts/Player/Presentation/UpgradeFeedbackKind.cs",
+        "Project Grimhold/Assets/Scripts/Player/Presentation/UpgradeFeedbackKind.cs.meta",
+        "Project Grimhold/Assets/Scripts/Player/Presentation/UpgradeUiPalette.cs",
+        "Project Grimhold/Assets/Scripts/Player/Presentation/UpgradeUiPalette.cs.meta",
+        "Project Grimhold/Assets/Tests/EditMode/Editor/Commerce/MerchantShopUpgradeTabPrefabTests.cs",
+        "Project Grimhold/Assets/Tests/EditMode/Editor/Commerce/TownUpgradeViewModelTests.cs",
+        "Project Grimhold/Assets/Tests/EditMode/Editor/Presentation/TownUpgradeSessionTests.cs"
+      ],
+      "originalType": "feat",
+      "originalScope": "upgrades",
+      "originalSection": "Features",
+      "breaking": false,
+      "reverts": null,
+      "section": "Features",
+      "confidence": "explicit",
+      "systems": [
+        "Inventory & Loot",
+        "Networking & Sessions",
+        "UI",
+        "Build & Tooling",
+        "Tests"
+      ],
+      "evidence": [
+        {
+          "source": "type",
+          "value": "feat",
+          "supports": "Features"
+        },
+        {
+          "source": "message-term",
+          "value": "inventory",
+          "supports": "Inventory & Loot"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Scripts/Player/Presentation/TownUpgradeSession.cs",
+          "supports": "Networking & Sessions"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/Presentation/TownUpgradeSessionTests.cs",
+          "supports": "Networking & Sessions"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Prefabs/UI/MerchantShopUI.prefab",
+          "supports": "UI"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Scripts/Player/Presentation/UpgradeUiPalette.cs",
+          "supports": "UI"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Scripts/Player/Presentation/UpgradeUiPalette.cs.meta",
+          "supports": "UI"
+        },
+        {
+          "source": "message-term",
+          "value": "tooltip",
+          "supports": "UI"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/Commerce/MerchantShopUpgradeTabPrefabTests.cs",
+          "supports": "Build & Tooling"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/Commerce/TownUpgradeViewModelTests.cs",
+          "supports": "Build & Tooling"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/Presentation/TownUpgradeSessionTests.cs",
+          "supports": "Build & Tooling"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/Commerce/MerchantShopUpgradeTabPrefabTests.cs",
+          "supports": "Tests"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/Commerce/TownUpgradeViewModelTests.cs",
+          "supports": "Tests"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/Presentation/TownUpgradeSessionTests.cs",
+          "supports": "Tests"
+        },
+        {
+          "source": "message-term",
+          "value": "Tests",
+          "supports": "Tests"
+        }
+      ],
+      "diagnostics": [],
+      "generic": false,
+      "secondary": false
+    },
+    {
+      "sha": "d155f5889fa9202a3940a597a8d8d47f0436a41a",
+      "url": "https://github.com/Astro-Rift-Games/ProjectGrimhold/commit/d155f5889fa9202a3940a597a8d8d47f0436a41a",
+      "subject": "fix(tools): accept current inventory schemas in dev grant",
+      "body": "The dev grant tool refused every character whose inventory was not exactly\nschema v3, so it stopped working once characters moved to v4 (gem\ninstances) and v5 (sockets on every piece). It now accepts schema v3 up to\nthe backend's INSTANCE_SCHEMA and creates granted items with the\ncharacter's own schema, so granted gems get a gem instance on v4 and v5.\nOlder or newer schemas are still refused with INVENTORY_MIGRATION_REQUIRED.\n\nTests: v4 and v5 grants (equipment instances, one gem entry per gem with\nid and origin), v3 regression (stacked gem without instance), refusal of\nv1, v2 and v6 without writing. README requirement line updated.\n",
+      "date": "2026-12-03T14:40:58-03:00",
+      "files": [
+        "tools/dev-grant/README.md",
+        "tools/dev-grant/grant.js",
+        "tools/dev-grant/grant.test.js"
+      ],
+      "originalType": "fix",
+      "originalScope": "tools",
+      "originalSection": "Bug Fixes",
+      "breaking": false,
+      "reverts": null,
+      "section": "Bug Fixes",
+      "confidence": "explicit",
+      "systems": [
+        "Inventory & Loot",
+        "Persistence & Backend",
+        "Build & Tooling",
+        "Tests"
+      ],
+      "evidence": [
+        {
+          "source": "type",
+          "value": "fix",
+          "supports": "Bug Fixes"
+        },
+        {
+          "source": "message-term",
+          "value": "inventory",
+          "supports": "Inventory & Loot"
+        },
+        {
+          "source": "message-term",
+          "value": "backend",
+          "supports": "Persistence & Backend"
+        },
+        {
+          "source": "path",
+          "value": "tools/dev-grant/README.md",
+          "supports": "Build & Tooling"
+        },
+        {
+          "source": "path",
+          "value": "tools/dev-grant/grant.js",
+          "supports": "Build & Tooling"
+        },
+        {
+          "source": "path",
+          "value": "tools/dev-grant/grant.test.js",
+          "supports": "Build & Tooling"
+        },
+        {
+          "source": "scope",
+          "value": "tools",
+          "supports": "Build & Tooling"
+        },
+        {
+          "source": "path",
+          "value": "tools/dev-grant/grant.test.js",
+          "supports": "Tests"
+        },
+        {
+          "source": "message-term",
+          "value": "Tests",
+          "supports": "Tests"
+        }
+      ],
+      "diagnostics": [],
+      "generic": false,
+      "secondary": false
+    },
     {
       "sha": "1bcf5755364dcd3bd91b024c5234a906b97be6a8",
       "url": "https://github.com/Astro-Rift-Games/ProjectGrimhold/commit/1bcf5755364dcd3bd91b024c5234a906b97be6a8",
