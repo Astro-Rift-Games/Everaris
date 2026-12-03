@@ -36,10 +36,9 @@ namespace Tests.EditMode.Loot
         [Test]
         public void StripTestSpawners_RemovesDebugSpawnerGameObjects()
         {
-            // Additive creation fails while the runner's untitled scene is unsaved; use a single empty scene.
-            var scene = UnityEditor.SceneManagement.EditorSceneManager.NewScene(
-                UnityEditor.SceneManagement.NewSceneSetup.EmptyScene,
-                UnityEditor.SceneManagement.NewSceneMode.Single);
+            // A preview scene is never dirty and never replaces the runner's scene, so no modal save prompt can follow.
+            var scene = UnityEditor.SceneManagement.EditorSceneManager.NewPreviewScene();
+            try
             {
                 var testGo = new GameObject("[LootTestSpawner]");
                 SceneManager.MoveGameObjectToScene(testGo, scene);
@@ -53,6 +52,10 @@ namespace Tests.EditMode.Loot
                 Assert.That(normalGo != null, Is.True, "Normal objects must remain untouched");
 
                 Object.DestroyImmediate(normalGo);
+            }
+            finally
+            {
+                UnityEditor.SceneManagement.EditorSceneManager.ClosePreviewScene(scene);
             }
         }
 

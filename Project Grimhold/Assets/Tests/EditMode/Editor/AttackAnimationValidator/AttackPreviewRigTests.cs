@@ -177,6 +177,30 @@ namespace Tests.EditMode.AttackAnimationValidator
         }
 
         [Test]
+        public void Reconfigure_DestroysReleaseBurstsOfThePreviousCell()
+        {
+            // EditMode never runs LateUpdate, so AttackReleaseBurstLifetime cannot reap its own clones. The validator
+            // reuses one rig across the whole catalog; stale bursts (with Light2D) must not pile up under its root.
+            var burstWeapon = AssetDatabase.LoadAssetAtPath<LootDefinition>("Assets/Scriptable Objects/Loot/Definitions/MagicSword.asset");
+            Assert.That(burstWeapon.WeaponDefinition.Presentation.ReleaseBurstParticles, Is.Not.Null, "Fixture needs a weapon with a release burst.");
+            _rig = new AttackPreviewRig();
+            for (int cell = 0; cell < 3; cell++)
+            {
+                _rig.Configure(new AttackPreviewCombination(burstWeapon, null, AttackPreviewAction.MainAttack, 3), sequential: true);
+                Assert.That(Bursts(), Is.Empty, $"Cell {cell}: bursts of the previous cell must be gone after Configure.");
+                bool sawBurst = false;
+                for (float seconds = 0f; seconds <= _rig.Duration; seconds += 0.02f)
+                {
+                    _rig.Evaluate(seconds);
+                    sawBurst |= Bursts().Length > 0;
+                }
+                Assert.That(sawBurst, Is.True, $"Cell {cell}: the sweep never reached the release burst; the fixture proves nothing.");
+            }
+        }
+
+        private AttackReleaseBurstLifetime[] Bursts() => _rig.Root.GetComponentsInChildren<AttackReleaseBurstLifetime>(true);
+
+        [Test]
         public void Dispose_ClosesSceneDestroysAvatarAndIsIdempotent()
         {
             Configure(false);

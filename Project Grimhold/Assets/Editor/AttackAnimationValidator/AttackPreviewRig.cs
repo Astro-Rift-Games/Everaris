@@ -279,6 +279,16 @@ using Object = UnityEngine.Object;
             if (_vfx != null) _vfx.ReleasePresentation();
             // Armor has no subscriptions or transient resources; its initialization resets cached visuals.
             if (_view != null) _view.ReleasePresentation();
+            DestroyReleaseBursts();
+        }
+
+        // One-shot release bursts reap themselves in LateUpdate, which Edit Mode never runs, and they carry Light2D.
+        // Without this they pile up under the rig root across every cell and flood Light2DManager asserts.
+        private void DestroyReleaseBursts()
+        {
+            if (Root == null) return;
+            foreach (var burst in Root.GetComponentsInChildren<AttackReleaseBurstLifetime>(true))
+                Object.DestroyImmediate(burst.gameObject);
         }
 
         private void ThrowIfDisposed()
