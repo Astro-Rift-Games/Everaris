@@ -516,7 +516,7 @@ public sealed class PlayerMovementNetworkController : NetworkBehaviour, IMovemen
 
         KnockbackDirection = normalizedDirection;
         KnockbackEffectivePower = effectivePower;
-        KnockbackDistance = distance;
+        KnockbackDistance = distance * ResolveStabilityDisplacementFactor();
         KnockbackStartTick = (int)Runner.Tick;
         KnockbackDurationTicks = durationTicks;
         KnockbackActive = true;
@@ -527,6 +527,17 @@ public sealed class PlayerMovementNetworkController : NetworkBehaviour, IMovemen
         }
         return decision;
     }
+
+    /// <summary>
+    /// Estabilidad (Doc 25 section 9): the share of the resolved displacement the avatar still travels. It scales the distance only,
+    /// after the effective PE is resolved, so PE, RE and the replacement comparison are untouched. Derived from the replicated
+    /// equipment, so it is repeatable under resimulation. Without the gem, or when the gem configuration cannot be resolved (already
+    /// reported once by the equipment controller), the displacement is unchanged: a knockback never fails because of a gem.
+    /// </summary>
+    private float ResolveStabilityDisplacementFactor() =>
+        _equipmentController != null && _equipmentController.TryGetGemEffects(out GemEffectTotals gemEffects)
+            ? GemEffectRules.KnockbackDisplacementFactor(gemEffects.StabilityReduction)
+            : 1f;
 
     private void ClearKnockback()
     {
