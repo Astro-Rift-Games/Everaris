@@ -88,6 +88,8 @@ public sealed class PlayerWeaponEquipmentNetworkController : NetworkBehaviour, I
     private EquipmentUnitNetworkData _preparedModifiers;
     private MonoBehaviour _preparedSource;
     private int _preparedAttributeRevision = int.MinValue;
+    // The Rapidez bonus the prepared executor was resolved with: gems change with the active set without touching the weapon unit.
+    private float _preparedAttackSpeedBonus;
     private readonly Queue<EquipmentOperationResult> _pendingPresentationResults = new();
 
     // Derived, never replicated: every peer rebuilds the totals from the replicated unit records (EquipmentRevision and the
@@ -490,12 +492,14 @@ public sealed class PlayerWeaponEquipmentNetworkController : NetworkBehaviour, I
             (EquipmentSlotRules.IsOffHandSlot(slot) && IsOffHandBlocked(ActiveWeaponSetSlot)) ||
             TryResolveEligibleWeapon(GetCatalogIndexPlusOne(slot) - 1, out LootDefinition loot,
                 out AttackConfig config, out CharacterAttributeState attributes) != WeaponEligibilityFailure.None) return false;
+        // An invalid gem configuration was already reported once; the attack is refused rather than run with a default interval.
+        if (!TryGetGemEffects(out GemEffectTotals gemEffects)) return false;
         int revision = _participantLink != null && _participantLink.TryGetCharacterAttributeRevision(out int value)
             ? value : int.MinValue;
         MonoBehaviour source = _preparedSource;
         EquipmentUnitNetworkData modifiers = GetSlotModifiers(slot);
         if (_preparedWeapon != loot.WeaponDefinition || !_preparedModifiers.Equals(modifiers) ||
-            _preparedAttributeRevision != revision || source == null)
+            _preparedAttributeRevision != revision || _preparedAttackSpeedBonus != gemEffects.AttackSpeedBonus || source == null)
             if (!TryConfigureStrategy(loot.WeaponDefinition, modifiers, config, attributes, out source)) return false;
         attack = source as IAttack;
         weapon = loot.WeaponDefinition;
@@ -1670,12 +1674,14 @@ public sealed class PlayerWeaponEquipmentNetworkController : NetworkBehaviour, I
         out MonoBehaviour attackSource)
     {
         attackSource = null;
-        if (!TryResolveEffectiveDamage(weaponDefinition, modifiers, attributes, out float effectiveDamage))
+        if (!TryGetGemEffects(out GemEffectTotals gemEffects) ||
+            !TryResolveEffectiveDamage(weaponDefinition, modifiers, attributes, out float effectiveDamage))
         {
             return false;
         }
 
-        AttackExecutionParameters parameters = CreateExecutionParameters(weaponDefinition, effectiveDamage);
+        AttackExecutionParameters parameters = CreateExecutionParameters(
+            weaponDefinition, effectiveDamage, gemEffects.AttackSpeedBonus);
         if (!parameters.TryValidate(out _))
         {
             return false;
@@ -1685,7 +1691,7 @@ public sealed class PlayerWeaponEquipmentNetworkController : NetworkBehaviour, I
             _meleeAttack.TryConfigure(meleeConfig, parameters))
         {
             attackSource = _meleeAttack;
-            RememberPreparedStrategy(weaponDefinition, modifiers, attackSource);
+            RememberPreparedStrategy(weaponDefinition, modifiers, attackSource, gemEffects.AttackSpeedBonus);
             return true;
         }
 
@@ -1694,7 +1700,7 @@ public sealed class PlayerWeaponEquipmentNetworkController : NetworkBehaviour, I
             _rangedAttack.TryConfigure(rangedConfig, parameters))
         {
             attackSource = _rangedAttack;
-            RememberPreparedStrategy(weaponDefinition, modifiers, attackSource);
+            RememberPreparedStrategy(weaponDefinition, modifiers, attackSource, gemEffects.AttackSpeedBonus);
             return true;
         }
 
@@ -1702,8 +1708,9 @@ public sealed class PlayerWeaponEquipmentNetworkController : NetworkBehaviour, I
     }
 
     private void RememberPreparedStrategy(WeaponDefinition weapon, EquipmentUnitNetworkData modifiers,
-        MonoBehaviour source)
+        MonoBehaviour source, float attackSpeedBonus)
     {
+        _preparedAttackSpeedBonus = attackSpeedBonus;
         _preparedWeapon = weapon;
         _preparedModifiers = modifiers;
         _preparedSource = source;
@@ -1712,14 +1719,17 @@ public sealed class PlayerWeaponEquipmentNetworkController : NetworkBehaviour, I
     }
 
     // A weapon that owns its projectile spawn point passes it on; otherwise the ranged config's offset applies.
+    // Rapidez (Doc 25 section 8) divides the normal attack interval and nothing else: damage, range, knockback, release
+    // delay, execution window and reload are the weapon's own, and ability cooldowns never come through here.
     internal static AttackExecutionParameters CreateExecutionParameters(
         WeaponDefinition weaponDefinition,
-        float effectiveDamage)
+        float effectiveDamage,
+        float attackSpeedBonus = 0f)
     {
         return new AttackExecutionParameters(
             effectiveDamage,
             weaponDefinition.DamageType,
-            weaponDefinition.AttackIntervalSeconds,
+            GemEffectRules.AttackInterval(weaponDefinition.AttackIntervalSeconds, attackSpeedBonus),
             weaponDefinition.Range,
             weaponDefinition.KnockbackForce,
             weaponDefinition.AttackReleaseSeconds,

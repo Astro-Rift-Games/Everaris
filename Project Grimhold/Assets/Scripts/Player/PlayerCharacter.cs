@@ -491,6 +491,14 @@ public sealed class PlayerCharacter : CharacterBase, IManaReceiver
             }
         }
 
+        // Protección Física/Mágica (Doc 25 section 8): after the equipment defense, before the shield and the passive multiplier.
+        // Unrounded like those later layers; the equipment defense above is the only step that floors. A configuration that
+        // cannot resolve was already reported by the Equipment controller, so no gem layer applies rather than a default one.
+        if (_equipmentController != null && _equipmentController.TryGetGemEffects(out GemEffectTotals gemEffects))
+        {
+            mitigatedDamage = GemProtectionMitigation.Apply(mitigatedDamage, request.DamageType, gemEffects);
+        }
+
         float finalMitigated = _shieldDefenseController != null &&
             _shieldDefenseController.TryMitigateDamage(request, mitigatedDamage, out float shieldMitigatedDamage)
                 ? shieldMitigatedDamage
