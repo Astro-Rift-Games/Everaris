@@ -177,6 +177,54 @@ public sealed class PlayerAnimatorViewTests
         Assert.That(referenceMovementSpeed.floatValue, Is.GreaterThan(0f));
     }
 
+    // S5 characterization: one playback rate (observed speed / reference speed) drives both the Walk and the
+    // Sprint trees, so a gait covers the same ground per cycle whatever the speed. Walk and Sprint differ only
+    // by the authored per-clip time scales, which leaves the sprint stride slightly longer than the walk stride.
+    // The tolerance is a judgement (the current ratio is about 1.07), not an authored contract: the clips carry
+    // no stride metadata, so this pins the present result and fails if a retime or a rate change moves it.
+    [TestCase(NetworkPlayerPath)]
+    [TestCase(SocialPlayerPath)]
+    public void SprintPlayback_KeepsTheGaitStrideCloseToWalkAtSprintSpeed(string prefabPath)
+    {
+        GameObject prefab = AssetDatabase.LoadAssetAtPath<GameObject>(prefabPath);
+        Assert.That(prefab, Is.Not.Null);
+        float referenceSpeed = new SerializedObject(prefab.GetComponentInChildren<PlayerAnimatorView>(true))
+            .FindProperty("_referenceMovementSpeed").floatValue;
+        var movement = new SerializedObject(prefab.GetComponentInChildren<PlayerMovementNetworkController>(true));
+        float walkSpeed = movement.FindProperty("_moveSpeed").floatValue;
+        float sprintSpeed = walkSpeed * movement.FindProperty("_sprintSpeedMultiplier").floatValue;
+
+        float walkRate = CalculatePlaybackRate(Vector2.zero, Vector2.right * walkSpeed, 1f, referenceSpeed);
+        float sprintRate = CalculatePlaybackRate(Vector2.zero, Vector2.right * sprintSpeed, 1f, referenceSpeed);
+        Assert.That(walkRate, Is.EqualTo(1f).Within(1e-4f), "walk plays at its authored speed");
+        Assert.That(sprintRate, Is.EqualTo(sprintSpeed / referenceSpeed).Within(1e-4f), "sprint scales with the observed speed");
+
+        AnimatorController controller = AssetDatabase.LoadAssetAtPath<AnimatorController>(AnimatorControllerPath);
+        Assert.That(controller, Is.Not.Null);
+        foreach (int layerIndex in new[] { 0, 1, 2 })
+        {
+            string stateName = layerIndex == 0 ? "Movement" : layerIndex == 1 ? "RightHand-Movement" : "LeftHand-Movement";
+            Motion motion = FindState(controller.layers[layerIndex], stateName).motion;
+            BlendTree walk = LocomotionChild(motion, 0);
+            BlendTree sprint = LocomotionChild(motion, 1);
+            Assert.That(sprint.children.Length, Is.EqualTo(walk.children.Length));
+            for (int index = 0; index < walk.children.Length; index++)
+            {
+                float walkStride = Stride(walk.children[index], walkSpeed, walkRate);
+                float sprintStride = Stride(sprint.children[index], sprintSpeed, sprintRate);
+                Assert.That(sprintStride / walkStride, Is.EqualTo(1f).Within(0.10f), $"layer {layerIndex} child {index}");
+            }
+        }
+    }
+
+    // Ground covered by one loop of a directional clip: speed x loop duration, where the duration is the clip
+    // length divided by the Animator playback rate and the blend-tree child time scale.
+    private static float Stride(ChildMotion child, float speed, float playbackRate)
+    {
+        var clip = (AnimationClip)child.motion;
+        return speed * clip.length / (playbackRate * child.timeScale);
+    }
+
     [Test]
     public void CharacterController_UsesPlaybackRateOnlyForMovement()
     {
