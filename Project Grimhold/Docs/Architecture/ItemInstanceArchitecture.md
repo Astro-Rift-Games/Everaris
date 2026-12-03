@@ -1,10 +1,10 @@
 # Equipment Item Instance Architecture
 
 **Status:** Approved (TASK-283, 2026-11-04); extended by TASK-343 (gems are instances, inventory schema v4) and
-TASK-344 (gem sockets on every equipment piece, inventory schema v5, section 4.8) and TASK-345 (effects of the nine
-conventional gems, section 6.5).
+TASK-344 (gem sockets on every equipment piece, inventory schema v5, section 4.8), TASK-345 (effects of the nine
+conventional gems, section 6.5) and TASK-346 (effects of the three special gems, section 6.6).
 **Owns:** equipment and gem instance identity, instance data, instance persistence/transport rules, the
-gem catalog contract, the conventional gem effect contract, gem Origin and Town gem incrustation. Values marked *provisional* follow the
+gem catalog contract, the conventional and special gem effect contracts, gem Origin and Town gem incrustation. Values marked *provisional* follow the
 project rule of placeholder values until balance; Game Design corrections are a separate final step.
 
 Doc 09 §20 defines the conceptual split: a shared **Template** (`LootDefinition` + its functional
@@ -26,8 +26,9 @@ containers or corpses. This document is the technical contract for that split.
 | Equipment buy-back keeps the instance (§4.3) | Buy-back redesign (Game Design follow-up) |
 | Gems are non-stackable instances with `instanceId` and Origin: 55-definition catalog, identity (loose and installed), Origin, schema v4 and the v3 → v4 migration (TASK-343, sections 2.1 and 4.5 to 4.7) | NPC socket unlock, install into non-weapon pieces and gem compatibility by effect type (TASK-344, later deliveries) |
 | Gem sockets on every equipment piece: maximum per piece, persisted shapes, schema v5 and the v4 → v5 migration (TASK-344, section 4.8) | |
-| Gem install by instance (§5) | Special gem effects and secondary-effect behavior (TASK-346) |
+| Gem install by instance (§5) | Elemental gem effects (TASK-348); effects of a conventional secondary on a Perfect gem (§9) |
 | Effects of the nine conventional gems: configurable values, aggregation, caps, runtime application and presentation (TASK-345, §6.5) | Final balance of the values (Doc 25 §14) |
+| Effects of the three special gems (Estabilidad, Sanación, Recuperación): configurable values, aggregation, caps, knockback and received-healing application, tooltip lines (TASK-346, §6.6) | Application of Recuperación: no Stamina consumable exists (§9) |
 | Gem Origin assigned on extraction commit (§7) | Gem fusion and extraction/removal (TASK-347); gem obtention and buy prices (TASK-350) |
 | | Gem identity carried across the Raid (follow-up, §9) |
 
@@ -98,7 +99,8 @@ Display names are Spanish ("Fragmento de Rapidez", "Gema Perfecta de Rapidez").
   path (backend `409 GEM_NOT_SOCKETABLE`, §5; Unity install validation). The materials are plain
   stackable items, not gems.
 - `secondaryEffect` exists only on `PERFECT` size and names a conventional or special type different
-  from the primary type.
+  from the primary type. Special gems exist only as size Gem, so a special gem is never the primary of a
+  Perfect gem (Doc 25 §2 and §5); a Perfect conventional gem may carry a special secondary, which acts at 100% (§6.6).
 - `RES_RUBY_GEM` and `RES_SAPPHIRE_GEM` are retired from the Unity and backend catalogs; only the
   v3 → v4 migration knows them (§4.7).
 - Values follow Doc 25 §13 and are **placeholders** tunable in the Inspector (*provisional*); buy prices
@@ -117,7 +119,7 @@ Display names are Spanish ("Fragmento de Rapidez", "Gema Perfecta de Rapidez").
   same 55 ids and values in `GEM_CATALOG` (`{ type, size, family, socketable, sellValue, objectValue }`);
   `item.instances.parity.test.js` keeps both sides aligned.
 - Conventional gems carry their effect by type and size in `GemEffectConfig` (§6.5); the `GemDefinition` holds only type and
-  size. Special and elemental gems have no effect yet (TASK-346, TASK-348).
+  size. The three special gems keep their per-gem magnitude in the same asset (§6.6); elemental gems have no effect yet (TASK-348).
 
 ## 3. Ownership
 
@@ -128,7 +130,7 @@ Display names are Spanish ("Fragmento de Rapidez", "Gema Perfecta de Rapidez").
 | Local cache of the aggregate | `LocalProfileStore` / save codec (never an ID issuer) |
 | Raid modifiers | Fusion state owned by the existing Raid owners (`PlayerLootReceiver`, equipment controller, pickups, containers, corpses) |
 | Gem catalog values (type, size, sell/object value) | Unity `GemDefinition` / `LootDefinition` (Inspector-tunable placeholders); backend `GEM_CATALOG` mirrors them (parity test) |
-| Conventional gem effect values and caps | Unity `GemEffectConfig` asset (`Assets/Scriptable Objects/GemEffectConfig.asset`), read through `GemEffectTable` (§6.5); special gem effects arrive with TASK-346 |
+| Conventional gem effect values and caps | Unity `GemEffectConfig` asset (`Assets/Scriptable Objects/GemEffectConfig.asset`), read through `GemEffectTable` (§6.5). Special gem per-gem values and caps: the same asset and table (§6.6) |
 | Gem Origin | Backend issues and stores it; Unity only caches it. Raid never owns it |
 
 ## 4. Backend persistence
@@ -533,7 +535,7 @@ EffectiveDamage = floor(BaseDamage * (1 + sum(AttributeValue/100 * Coefficient))
 `WeaponDamageCalculator` stays the only implementation, and the instance tooltip shows the same value.
 There is **no gem term**: TASK-343 removed the placeholder flat damage (`DamageBonus`,
 `WeaponGemDamageBonusResolver`) and the conventional gems of TASK-345 add no damage either, so the damage of a weapon
-is the same with or without gems (§6.5 lists the stats they do modify). Special gems (TASK-346) will add their own terms here.
+is the same with or without gems (§6.5 lists the stats they do modify). The special gems of TASK-346 add no term here either (§6.6).
 
 ### 6.3 Raid transport
 
@@ -1124,7 +1126,7 @@ on `InstanceID` across the Raid ("sin perder InstanceID"), quoted above. This co
 ### 6.5 Conventional gem effects (TASK-345, as built)
 
 Source: Game Design Doc 25 §8 (effect per gem and size) and §14 (the numbers are playtest baselines, not structural rules).
-Only the nine conventional gems act; special and elemental gems change nothing here.
+This section covers the nine conventional gems; the three special gems are §6.6 and elemental gems change nothing.
 
 **Values and caps.** `GemEffectTable` (pure, immutable) holds one value per conventional type and size plus the caps
 (`GemEffectCaps`); `GemEffectTable.Default` is the Doc 25 §8 table. `GemEffectConfig` (ScriptableObject,
@@ -1140,7 +1142,7 @@ Protección Mágica and the flat resources have none. Runtime owners hold a seri
 
 - Flat and percentage bonuses add up across gems (Fortaleza, Energía, Maná, Rapidez, Agilidad).
 - Reductions compose multiplicatively, `1 - product(1 - p)` (the two protections, Guardián, Concentración), then the cap applies.
-- A gem unknown to the catalog or not conventional contributes nothing; no base attribute points are granted.
+- A gem unknown to the catalog or not conventional contributes nothing here (special gems: §6.6); no base attribute points are granted.
 - **Active pieces** (`GemEffectRules.IsSlotActive`): helmet, chest, gloves and boots count while equipped; weapon and shield
   sockets count only for the active Weapon Set (Doc 09 §11). Unequipping a piece or switching the set removes its effect.
 
@@ -1172,6 +1174,49 @@ values from the same `GemEffectTable`). The Town character sheet (`TownCharacter
 loadout for `PreparedEquipmentLoadout.StartingWeaponSet`, the set a Raid starts in, so its maxima match the Raid, and adds a
 row for each non-zero protection, Guardián block-cost reduction, attack speed, sprint speed and Mana cost reduction. Presenters
 read the table through a `GemEffectTableCache` instance (serialized `GemEffectConfig`, one error, no default).
+
+### 6.6 Special gem effects (TASK-346, as built)
+
+Source: Game Design Doc 25 §9 (special gems), §2 and §5 (sizes and Perfect gems) and §14 (baselines, not structural rules).
+Estabilidad, Sanación and Recuperación reuse the §6.5 pipeline: same `GemEffectConfig` asset, `GemEffectTable`,
+`GemEffectAggregator`, `TryGetGemEffects` and failure behavior. No new networked state and no new owner.
+
+**Totals.** `GemEffectTotals` gains `StabilityReduction`, `HealingBonus` and `RecoveryBonus` (fractions, already capped; zero
+without the gem). The nine-argument constructor stays and sets them to zero.
+
+**Config and defaults.** `GemEffectConfig` serializes `_stabilityPerGem`, `_healingPerGem`, `_recoveryPerGem` (0.25 each) and
+`_stabilityCap` (0.75), `_healingCap` (0.5), `_recoveryCap` (0.5), all `[Range(0, 1)]`. `GemEffectTable.SpecialValues`
+(`GemSpecialEffectValues`, one value per special type because special gems exist only as size Gem) and `GemEffectCaps`
+(`Stability`, `Healing`, `Recovery`) carry them; `GemEffectTable.Default` is the Doc 25 §9 baseline and `TryCreate` rejects a
+value or cap that is not a finite fraction between 0 and 1.
+
+**Aggregation and rules.**
+
+| Gem | Total | Rule (`GemEffectRules`) |
+| --- | --- | --- |
+| Estabilidad | Composes multiplicatively, `1 - product(1 - p)`, capped: `min(0.75, 1 - 0.75^n)` with the default | `KnockbackDisplacementFactor(reduction) = 1 - min(0.75, 1 - 0.75^n)`: 1, 0.75, 0.5625, 0.421875 for 0 to 3 gems, never below 0.25 |
+| Sanación | Sums, capped: `min(0.5, 0.25 n)` | `ReceivedHealingMultiplier(bonus) = 1 + min(0.5, 0.25 n)`: 1, 1.25, 1.5, 1.5 |
+| Recuperación | Sums, capped: `min(0.5, 0.25 n)` | `ConsumableStaminaMultiplier(bonus) = 1 + min(0.5, 0.25 n)` |
+
+The same active-piece rule as §6.5 applies (`GemEffectRules.IsSlotActive`). A special gem counts only as a valid catalog gem (size
+Gem). A special gem socketed as the **secondary effect of a Perfect gem** counts at 100% as one more special gem of its type,
+because Doc 25 §5 gives a special secondary 100%; it is read from the socket instance, so a secondary on a non-Perfect gem is ignored.
+A special gem is never the primary effect of a Perfect: special gems exist only as size Gem (Doc 25 §2), a special type with
+any other size is invalid in the catalog, `GemDefinition` and persistence, and Fusion (TASK-347) does not exist yet.
+
+**Runtime hooks.**
+
+| Effect | Consumer | Rule |
+| --- | --- | --- |
+| Estabilidad | `PlayerMovementNetworkController` knockback start (`TryApplyKnockback`) | The stored `KnockbackDistance` is the distance resolved from the effective PE multiplied by `KnockbackDisplacementFactor`. PE, RE, the effective-PE replacement comparison, `KnockbackSequence`, the ability interruption and the duration (`KnockbackDurationTicks`) are untouched, so the avatar travels the same time over a shorter distance. Derived from the replicated equipment, so resimulation repeats it. No gem, or configuration that cannot be resolved (already reported once), leaves the displacement unchanged |
+| Estabilidad (climbing) | `KnockbackFallRules.ShouldDetachFromClimb` | **Not scaled**: it compares the post-RE PE against a threshold and the avatar falls to a fixed anchor, with no horizontal displacement to reduce |
+| Sanación | `CharacterBase.ResolveReceivedHealing(requested)`, called by `ApplyHealing` after validating the request and **before** the maximum Health clamp; `PlayerCharacter` overrides it with `requested × ReceivedHealingMultiplier(HealingBonus)` | Applies to every healing that goes through `ApplyHealing` (`HealthConsumableEffect`, Restauración, the Vital Drain self-heal), still bounded by maximum Health. The revive from Downed (`TryRestoreFromDowned`) restores its own value and is **not** scaled (decision of 2026-12-03); conventional healing stays rejected while Downed. Enemies and any other `CharacterBase` use the base implementation (unchanged amount) |
+| Recuperación | none | Rule, totals and tooltip only; see §9 |
+
+**Presentation.** `GemEffectText.TryDescribe` also describes special gems, from `GemEffectTable.SpecialValues`, and the equipment
+tooltip lists them per socketed gem like the conventional ones: `−25% desplazamiento de knockback` (Estabilidad),
+`+25% curación recibida` (Sanación) and `+25% Stamina de consumibles` (Recuperación). Without a table the line is omitted.
+The Town character sheet adds no row for them.
 
 ## 7. Extraction and reservation
 
@@ -1232,6 +1277,13 @@ read the table through a `GemEffectTableCache` instance (serialized `GemEffectCo
   gems cannot be socketed or aggregated. Adding it needs a slot, a socket maximum (§4.8) and a `GemEffectRules.IsSlotActive` rule.
 - **Guardián is not charged (TASK-345, S7):** block Stamina cost and Guard Break (Doc 18 §4.4) are not implemented. Guardián is
   computed, capped, shown and covered by the pure `GemEffectRules.GuardianBlockCost`; charging it in combat is a follow-up.
+- **Recuperación has no consumer (TASK-346):** no Stamina-restoring consumable exists in code or in Doc 14, so
+  `GemEffectRules.ConsumableStaminaMultiplier` and `GemEffectTotals.RecoveryBonus` are computed, capped and shown in the tooltip but
+  nothing applies them (decision of 2026-12-03: "Regla + tooltip, enganche pendiente"). Hooking it up, never to passive
+  regeneration, waits for such a consumable.
+- **Conventional secondary effects are not aggregated (outside TASK-346):** the TASK-345 aggregator ignores the secondary effect
+  of a Perfect gem when it is conventional, while Doc 25 §5 gives it 75% of its magnitude. Only a special secondary counts today
+  (§6.6). A follow-up must define the 75% rule and the table entry it reads.
 - **Raid tooltips without gem effects:** Raid-mode equipment and loot tooltips pass no instance for equipped slots, so they show
   no gem effect lines (the §6.5 presentation covers Town).
 - **`StartingWeaponSet` rule duplicated:** `PreparedEquipmentLoadout.StartingWeaponSet` repeats the inline starting-set order of

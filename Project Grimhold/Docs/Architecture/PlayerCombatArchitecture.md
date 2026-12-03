@@ -1359,6 +1359,10 @@ Host Migration restore spawns.
   Depletion clears `IsDowned` in the same tick and then resolves definitive Defeat exactly once.
   Pure rules live in `DownedHealthRules`.
 * **No corpse or loot while Downed.** Corpse conversion runs only on definitive Defeat.
+* **Healing and Sanación.** `CharacterBase.ApplyHealing` resolves the received amount through the virtual
+  `ResolveReceivedHealing` before the maximum Health clamp; `PlayerCharacter` multiplies it by the Sanación gem bonus
+  ([Item Instances §6.6](ItemInstanceArchitecture.md#66-special-gem-effects-task-346-as-built)). The revive from Downed
+  (`TryRestoreFromDowned`) restores its own value and is not scaled; enemies receive the requested amount.
 * **Rejected while Downed:** conventional healing (`CanReceiveHealing`), and status effects
   (`CanReceiveStatusEffects` is `IsAlive && !IsDowned`; this is a predicate only, no CC system exists yet).
 * **Action gates** (`PlayerDownedGate`, enforced on State Authority): primary attack, shield

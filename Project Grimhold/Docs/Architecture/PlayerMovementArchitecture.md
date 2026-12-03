@@ -1197,6 +1197,12 @@ NetworkEnemy, convierte PE efectiva a distancia (0.1 m/PE, máximo 3 m) y duraci
 Son valores provisionales pendientes de Balance (Doc 18 §9). Configuración ausente o inválida hace
 fallar `ValidateDependencies` con error.
 
+En jugadores, la gema Estabilidad (TASK-346) multiplica la `KnockbackDistance` almacenada por
+`GemEffectRules.KnockbackDisplacementFactor` al iniciar o reemplazar el knockback, después de resolver la PE efectiva: no modifica
+PE, RE, la comparación de reemplazo ni la duración (menos distancia en el mismo tiempo). El desprendimiento de escalada
+(`KnockbackFallRules.ShouldDetachFromClimb`) no se escala, porque no tiene desplazamiento horizontal. Véase
+[Item Instances §6.6](ItemInstanceArchitecture.md#66-special-gem-effects-task-346-as-built).
+
 El desplazamiento forzado suprime el voluntario; el paso de knockback sigue sumándose en el mismo tick.
 `Kinematic2DMovementMotor` conserva collide-and-slide: la distancia bloqueada por paredes se pierde,
 sin daño ni stun por pared. Host Migration conserva el estado copiado y StartTick en el dominio de ticks
