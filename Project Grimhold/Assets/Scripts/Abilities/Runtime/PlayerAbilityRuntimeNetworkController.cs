@@ -527,6 +527,8 @@ public sealed class PlayerAbilityRuntimeNetworkController : NetworkBehaviour
         state.Cooldown = TickTimer.CreateFromSeconds(Runner, context.Definition.CooldownSeconds);
         state.AimDirection = aimDirection; // Captured once with the sequence; never re-read for this execution.
         WriteExecution(slot, state);
+        // Any accepted ability use restarts the Raid gem socketing combat window (TASK-344 T6b).
+        _combat?.RecordOffensiveAction();
         PlayerReviveGate.InterruptIfReviving(_playerCharacter);
         behaviour.Begin(context.WithAim(aimDirection), state);
         return AbilityActivationFailure.None;

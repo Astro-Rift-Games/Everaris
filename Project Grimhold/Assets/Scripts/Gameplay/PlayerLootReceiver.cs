@@ -837,12 +837,18 @@ public sealed class PlayerLootReceiver : NetworkBehaviour,
         if (!HasInputAuthority || HasSocketRequestInFlight || _lootCatalog == null) return false;
         uint sequence = unchecked(++_socketNextSequence);
         if (sequence == 0) sequence = ++_socketNextSequence;
+        // In flight BEFORE the send: on the host that is also the client, the answer can come back inside the call itself.
+        _socketInFlight = sequence;
         RpcInvokeInfo result = RPC_RequestSocketGem(sequence, request.GemSlot, request.TargetSlot, request.GemCatalogIndex,
             request.TargetCatalogIndex, request.TargetRecord.Word0, request.TargetRecord.Word1);
         bool accepted = result.SendMessageResult == RpcSendMessageResult.Sent ||
             HasStateAuthority && result.LocalInvokeResult == RpcLocalInvokeResult.Invoked;
-        if (!accepted) return false;
-        _socketInFlight = sequence;
+        if (!accepted)
+        {
+            _socketInFlight = 0;
+            return false;
+        }
+
         SocketRequestsSent++;
         return true;
     }
@@ -858,20 +864,29 @@ public sealed class PlayerLootReceiver : NetworkBehaviour,
         uint sequence = _socketPendingSequence;
         _socketPendingSequence = 0;
         _socketLastProcessed = sequence;
-        RPC_ReceiveSocketResult(sequence, (int)RaidGemSocketFailure.InterruptedByDamage);
+        RPC_ReceiveSocketResult(sequence, (int)RaidGemSocketFailure.InterruptedByDamage, _socketLastProcessed);
     }
 
     [Rpc(RpcSources.InputAuthority, RpcTargets.StateAuthority, InvokeLocal = true, HostMode = RpcHostMode.SourceIsHostPlayer)]
     private RpcInvokeInfo RPC_RequestSocketGem(uint sequence, int gemSlot, int targetSlot, int gemCatalogIndex,
         int targetCatalogIndex, int targetWord0, int targetWord1, RpcInfo info = default)
     {
-        if (!HasStateAuthority || info.Source != Object.InputAuthority || sequence == 0 || sequence <= _socketLastProcessed)
+        if (!HasStateAuthority || info.Source != Object.InputAuthority || sequence == 0) return default;
+        // The same request delivered twice: the first one is queued and will be answered, so the copy is dropped.
+        if (_socketPendingSequence == sequence) return default;
+        // Every other request is answered exactly once. A sequence at or below the last one processed is a replay, or a client
+        // whose counter restarted (a reconnect keeps this host avatar but gives the client a fresh receiver): it is rejected, never
+        // installed, and the answer carries the host's counter so the client resumes above it and is never left waiting.
+        if (sequence <= _socketLastProcessed)
+        {
+            RPC_ReceiveSocketResult(sequence, (int)RaidGemSocketFailure.StaleRequest, _socketLastProcessed);
             return default;
+        }
+
         // Never overwrite an accepted request; a second one in the same tick is answered as busy.
         if (_socketPendingSequence != 0)
         {
-            if (_socketPendingSequence != sequence)
-                RPC_ReceiveSocketResult(sequence, (int)RaidGemSocketFailure.Unavailable);
+            RPC_ReceiveSocketResult(sequence, (int)RaidGemSocketFailure.Unavailable, _socketLastProcessed);
             return default;
         }
 
@@ -888,14 +903,16 @@ public sealed class PlayerLootReceiver : NetworkBehaviour,
         RaidGemSocketRequest request = _socketPending;
         _socketPendingSequence = 0;
         _socketLastProcessed = sequence;
-        RPC_ReceiveSocketResult(sequence, (int)ProcessSocketRequest(request));
+        RPC_ReceiveSocketResult(sequence, (int)ProcessSocketRequest(request), sequence);
     }
 
     [Rpc(RpcSources.StateAuthority, RpcTargets.InputAuthority)]
-    private void RPC_ReceiveSocketResult(uint sequence, int failure)
+    private void RPC_ReceiveSocketResult(uint sequence, int failure, uint hostLastProcessed)
     {
         if (sequence != _socketInFlight) return;
         _socketInFlight = 0;
+        // Resume above the host's counter (a no-op in the normal flow, where it equals the sequence just answered).
+        if (hostLastProcessed > _socketNextSequence) _socketNextSequence = hostLastProcessed;
         GemSocketResolved?.Invoke((RaidGemSocketFailure)failure);
     }
 

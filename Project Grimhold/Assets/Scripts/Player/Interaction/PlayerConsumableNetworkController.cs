@@ -389,6 +389,8 @@ public sealed class PlayerConsumableNetworkController : NetworkBehaviour,
                 return;
             }
             _lootReceiver.CommitRaidLootExtraction(request, origin);
+            // Any accepted throw (dagger, bomb, smoke bomb) restarts the Raid gem socketing combat window (TASK-344 T6b).
+            _combat?.RecordOffensiveAction();
             RPC_ReceiveConsumeConfirmation(pending, catalogIndex, true, (int)ConsumableFailureReason.None);
 
             targetPosition = ResolveAimedTargetPosition(targetPosition, definition.LootId);

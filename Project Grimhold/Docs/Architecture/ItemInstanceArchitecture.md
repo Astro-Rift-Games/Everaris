@@ -1037,12 +1037,21 @@ piece in a backpack slot; equipped pieces are out of scope (as in Town) and are 
   (`RaidGemSocketSession`, drag a gem onto a compatible backpack piece). Damage received while it is open closes it and sends nothing;
   cancelling changes nothing. On confirm one request goes to State Authority (`PlayerLootReceiver.TryRequestSocketGem`, an Input to State
   RPC with a sequence and one request in flight), which validates on a simulation tick and installs immediately.
+- *Every accepted request is answered exactly once, even after a reconnect.* The sequence fields are plain C#. On a reconnect into
+  the same Raid the host keeps its avatar (only Input Authority is reassigned) and remembers the last sequence it processed, while the
+  client gets a fresh receiver whose counter restarts, so its first request used to be dropped silently as a replay and the client
+  stayed "pending" with the whole inventory locked. Design: the host never drops a request without an answer. The same request
+  delivered twice (equal to the queued one) is ignored because the first copy is answered; a sequence at or below the last processed one
+  is rejected as `StaleRequest` (never installed, so replay protection is kept) and answered; a request that finds another one queued is
+  answered `Unavailable`. Every answer carries the host's last processed sequence and the client resumes its counter above it, so the
+  retry after a reconnect goes through. The client also marks the request in flight before the send, because on the host that is also
+  the client the answer can arrive inside the call itself.
 - *Damage cancel on every peer.* `CharacterBase.ApplyDamage` runs on State Authority only, so the cancel travels as state: the new
   `[Networked] PlayerCharacter.LastDamageTickPlusOne` (zero means never damaged, so `Spawned()` initializes nothing and `CopyStateFrom`
   restores it in a Host Migration) is written in `PlayerCharacter.OnDamageApplied`, next to the consumption and lockpicking cancels. The
   session records it when the window opens and closes when it changes. The same hook also drops a request that is queued on State
-  Authority and not yet processed (answered as `InterruptedByDamage`). A request already in flight when the damage lands is rejected by
-  the host's own 5 s rule.
+  Authority and not yet processed (answered as `InterruptedByDamage`, never left unanswered). A request already in flight when the damage
+  lands is rejected by the host's own 5 s rule.
 - *Host validation* (`RaidGemSocketRules.TryApply`, pure; nothing changes on a rejection). Order: the player can act (alive, not Downed,
   stunned, consuming, falling or lockpicking, no active ability, no weapon attack executing or pending, not `Extracted`, match in
   progress); immobile (`PlayerMovementNetworkController.IsMoving` or a non-zero input move direction, read in `FixedUpdateNetwork`); out of
@@ -1051,24 +1060,30 @@ piece in a backpack slot; equipped pieces are out of scope (as in Town) and are 
   (`GemSocketCompatibilityRules`); the record decodes; a socket is free. The commit takes one gem out of its slot
   (`LootInventoryRules.TryExtract`) and sets the record (decode, `TryInstall` in the lowest empty socket, re-encode with the
   `EquipmentUnitNetworkData` encoders, weapon scaling and armor level preserved) in one `WriteSlots`. No cost.
-- *Five seconds.* `5 * Runner.TickRate` ticks since the later of the last damage received and the last weapon attack release;
-  `elapsed >= required` is out of combat (exactly 5 s is allowed). The rate is the runner's, never hard-coded.
-  `PlayerCombatNetworkController.LastOffensiveActionTick` exposes `LastAttackReleaseTick` and answers -1 for "never" (a never-written
-  networked int reads 0, which is also treated as none).
-- *Network cost.* One new networked int on the player: `NetworkPlayer.prefab` 2085 to 2086 words (+4 B), pinned in
-  `RaidLootOriginWordCountTests`. The container, enemy and pickup do not hold a `PlayerCharacter` and are unchanged. The RPCs add no
-  state and no prefab edit was needed.
-- *Accepted choices.* Weapon attacks count as offensive actions. Abilities count only while they execute (`HasActiveExecution`): they have
-  no replicated start tick. Extraction is locked only once `Extracted` (the unit staging happens after it). A hit that is fully mitigated
-  or blocked never reaches `OnDamageApplied` and does not count as damage received.
-- *Known gap, pending Game Design.* A thrown consumable (bomb, dagger) is not counted as an offensive action: it leaves no networked tick,
-  and covering it needs the consumable controller. Doc 25 says "acción ofensiva" in general, so this needs Game Design confirmation or a
-  follow-up. Reviving another avatar is not gated either.
+- *Five seconds.* `5 * Runner.TickRate` ticks since the most recent of the last damage received and the last offensive action;
+  `elapsed >= required` is out of combat (exactly 5 s is allowed). The rate is the runner's, never hard-coded. Offensive action, by user
+  decision ("Habilidades y arrojables (Recomendado)"): a weapon attack release, any accepted ability use, and any accepted thrown
+  consumable (dagger, bomb, smoke bomb). `PlayerCombatNetworkController.LastOffensiveActionTick` is the single read point: the later of
+  `LastAttackReleaseTick` and the new `[Networked] LastUtilityOffensiveTickPlusOne` (zero means none, so a fresh spawn initializes nothing
+  and `CopyStateFrom` restores it). State Authority writes the new tick through `RecordOffensiveAction()` at the two accepted-action points
+  only: `PlayerAbilityRuntimeNetworkController.TryStartExecution` right after the execution is written, and
+  `PlayerConsumableNetworkController` right after a throw's unit is paid. A rejected request writes nothing. Both read as -1 for "never"
+  (a never-written networked int reads 0, which is also treated as none).
+- *Network cost.* Two new networked ints on the player, `PlayerCharacter.LastDamageTickPlusOne` and
+  `PlayerCombatNetworkController.LastUtilityOffensiveTickPlusOne`: `NetworkPlayer.prefab` 2085 to 2087 words (+8 B), pinned in
+  `RaidLootOriginWordCountTests`. The container, enemy and pickup do not hold these components and are unchanged. The RPCs add no state
+  and no prefab edit was needed.
+- *Accepted choices.* Extraction is locked only once `Extracted` (the unit staging happens after it). A hit that is fully mitigated or
+  blocked never reaches `OnDamageApplied` and does not count as damage received. Reviving another avatar is not gated. The ability and
+  thrown-consumable scope of "acción ofensiva" is the user decision above; Game Design may still refine which abilities count.
 - *Tests.* EditMode `RaidGemSocketRulesTests` (27): moving, cannot act, the 5 s boundary for damage and for attacks, the most recent of
   both, the never-sentinels, lowest empty socket, stack consumption, weapon scaling kept, incompatible, elemental, no free socket, not
   representable, stale and malformed requests, and that every rejection leaves the backpack unchanged. PlayMode
-  `RaidGemSocketingPlayModeTests` (6): host install, moving, recent damage, damage closing an open window with zero requests sent, cancel,
-  confirm; all 6 pass. The real multi-process path (a remote client's window closing on the replicated damage tick) is not covered by a
+  `RaidGemSocketingPlayModeTests` (13): host install, moving, recent damage, damage closing an open window with zero requests sent, cancel,
+  confirm, a reconnect with a fresh client sequence (answered, then the retry installs), damage before the next forward tick
+  (`InterruptedByDamage`, backpack unchanged), `CopyStateFrom` of the last damage tick and of the last offensive tick, and the nested
+  `OffensiveActions` fixture (real ability use and real dagger throw each reject with `InCombat`, and a control with no action
+  installs); all pass. The real multi-process path (a remote client's window closing on the replicated damage tick) is not covered by a
   single-runner test and stays on the manual checklist of T7.
 
 #### Not verified

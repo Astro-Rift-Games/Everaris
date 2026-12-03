@@ -40,7 +40,11 @@ namespace Tests.EditMode.Loot
         // received, written by State Authority), because Raid gem socketing needs five seconds since the last damage and a remote
         // client's avatar is the one place that tick can live: 2085 -> 2086 (+1 word, +4 B). The container, enemy and pickup
         // prefabs do not hold a PlayerCharacter and stay as measured above.
-        [TestCase("Assets/Prefabs/NetworkPlayer.prefab", 1289, 2086, 2086)]
+        // TASK-344 T6b correction (user decision "Habilidades y arrojables (Recomendado)"): any ability use and any thrown consumable
+        // also restart the five seconds, so the combat controller replicates one more int,
+        // PlayerCombatNetworkController.LastUtilityOffensiveTickPlusOne, written by State Authority at the accepted action:
+        // 2086 -> 2087 (+1 word, +4 B). Measured.
+        [TestCase("Assets/Prefabs/NetworkPlayer.prefab", 1289, 2087, 2087)]
         [TestCase("Assets/Prefabs/LootContainer.prefab", 820, 1482, 1482)]
         [TestCase("Assets/Prefabs/Enemies/NetworkEnemy.prefab", 844, 1584, 1584)]
         [TestCase("Assets/Prefabs/LootPickup.prefab", 6, 28, 192)]

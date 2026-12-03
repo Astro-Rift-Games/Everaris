@@ -197,6 +197,75 @@ namespace Tests.PlayMode.Loot
             Assert.That(Slot(GemSlot).IsEmpty, Is.True);
         }
 
+        // ---- correction batch: reconnect, interruption, state copy -------------------------------------------------------------
+
+        [UnityTest]
+        public IEnumerator Request_AfterReconnect_WithAFreshClientSequence_IsAnswered()
+        {
+            // The host avatar survives a reconnect and remembers the sequences it processed; the reconnecting client gets a fresh
+            // receiver whose counter restarts, so its first request carries sequence 1 (single runner: host and client share the
+            // instance, so the "fresh client" is the counter put back to zero).
+            SetUnsigned("_socketLastProcessed", 7);
+            SetUnsigned("_socketNextSequence", 0);
+
+            yield return Request();
+
+            Assert.That(_results, Has.Count.EqualTo(1), "every request is answered exactly once");
+            Assert.That(_receiver.HasSocketRequestInFlight, Is.False, "the client is never left waiting for an answer");
+            Assert.That(_results[0], Is.Not.EqualTo(RaidGemSocketFailure.None), "a replayed sequence is rejected, not installed");
+            AssertBackpackIsAsSetUp();
+
+            // The answer carries the host's counter, so the very next request goes through.
+            _results.Clear();
+            yield return Request();
+            Assert.That(_results, Is.EqualTo(new[] { RaidGemSocketFailure.None }), State);
+            Assert.That(Slot(GemSlot).IsEmpty, Is.True);
+        }
+
+        [UnityTest]
+        public IEnumerator Request_DamagedBeforeTheNextForwardTick_AnswersInterruptedByDamage()
+        {
+            Assert.That(_receiver.TryGetInventorySlotRecord(ChestSlot, out EquipmentUnitNetworkData record), Is.True);
+            var request = new RaidGemSocketRequest(GemSlot, ChestSlot, Index(Ruby), Index(Chest), record);
+
+            // One simulation step: the request is accepted and queued, and the damage lands before the host processes it.
+            yield return Execute(() =>
+            {
+                Assert.That(_receiver.TryRequestSocketGem(request), Is.True);
+                _character.ApplyDamage(new DamageRequest(new EntityId(int.MaxValue), _character.Id, 1f, DamageType.TrueDamage,
+                    Vector2.down, _character.transform.position, _runner.Tick));
+            });
+            yield return Frames(10);
+
+            Assert.That(_results, Is.EqualTo(new[] { RaidGemSocketFailure.InterruptedByDamage }), ActorState());
+            Assert.That(_receiver.HasSocketRequestInFlight, Is.False);
+            AssertBackpackIsAsSetUp();
+        }
+
+        [UnityTest]
+        public IEnumerator LastDamageTickPlusOne_SurvivesCopyStateFrom()
+        {
+            yield return Damage();
+            int recorded = _character.LastDamageTickPlusOne;
+            Assert.That(recorded, Is.GreaterThan(0));
+            PlayerCharacter restored = SpawnSecondAvatar().GetComponent<PlayerCharacter>();
+            Assert.That(restored.LastDamageTickPlusOne, Is.Zero, "control: a fresh avatar was never damaged");
+
+            yield return Execute(() => restored.CopyStateFrom(_character));
+
+            Assert.That(restored.LastDamageTickPlusOne, Is.EqualTo(recorded));
+        }
+
+        private NetworkObject SpawnSecondAvatar() => _runner.Spawn(_prefab, Vector3.right * 4f, Quaternion.identity,
+            inputAuthority: null, onBeforeSpawned: (_, instance) =>
+            {
+                SetField(instance.GetComponent<PlayerLootReceiver>(), "_lootCatalog", _catalog);
+                SetField(instance.GetComponent<NetworkLootContainer>(), "_lootCatalog", _catalog);
+            });
+
+        private void SetUnsigned(string field, uint value) =>
+            typeof(PlayerLootReceiver).GetField(field, BindingFlags.Instance | BindingFlags.NonPublic).SetValue(_receiver, value);
+
         // ---- helpers --------------------------------------------------------------------------------------------------
 
         private IEnumerator Request()
@@ -291,6 +360,221 @@ namespace Tests.PlayMode.Loot
             FieldInfo field = target.GetType().GetField(name, BindingFlags.Instance | BindingFlags.NonPublic);
             Assert.That(field, Is.Not.Null, $"{target.GetType().Name}.{name}");
             field.SetValue(target, value);
+        }
+
+        /// <summary>
+        /// TASK-344 T6b correction (user decision "Habilidades y arrojables (Recomendado)"): any ability use and any thrown
+        /// consumable restart the five seconds, like a weapon attack. Real avatar, real catalog, real start paths.
+        /// </summary>
+        public sealed class OffensiveActions
+        {
+            private const string PlayerGuid = "fea3a7b256f965a4eb9b965832939741";
+            private const string ParticipantGuid = "c39d451563bae6e43934008a0dadc6d6";
+            private const string DaggerGuid = "8a414d957a3ff4a4986d927015eb8733";
+            private const string BombGuid = "56d18b8e310b7684ba426e653d32a627";
+            private const string SmokeGuid = "6b30ec697296f084ba882dba18790102";
+            private static readonly LootId Dagger = PlayerConsumableNetworkController.ThrowingDaggerId;
+            private const int ChestSlot = 0;
+            private const int GemSlot = 1;
+
+            private NetworkRunner _runner;
+            private PlayerAbilityRuntimeSimulationDriver _driver;
+            private PlayerLootReceiver _receiver;
+            private PlayerCharacter _character;
+            private PlayerAbilityRuntimeNetworkController _ability;
+            private PlayerConsumableNetworkController _consume;
+            private PlayerCombatNetworkController _combat;
+            private LootDefinitionCatalog _catalog;
+            private readonly List<RaidGemSocketFailure> _results = new();
+
+            [UnitySetUp]
+            public IEnumerator SetUp()
+            {
+                var owner = new GameObject("RaidGemSocketingOffensiveActions");
+                _runner = owner.AddComponent<NetworkRunner>();
+                PlayModeRunnerComposition.AddLocalInputContext(_runner);
+                owner.AddComponent<EntityRegistry>();
+                _driver = owner.AddComponent<PlayerAbilityRuntimeSimulationDriver>();
+                Assert.That(RaidCode.TryParse("123456", out var code), Is.True);
+                Assert.That(RaidTeamId.TryCreate(1, out var firstTeam), Is.True);
+                Assert.That(RaidTeamId.TryCreate(2, out var secondTeam), Is.True);
+                var host = new ProfileId("socketing-player-1");
+                var roster = new[]
+                {
+                    new RaidLaunchParticipant(host, firstTeam),
+                    new RaidLaunchParticipant(new ProfileId("socketing-player-2"), secondTeam)
+                };
+                Assert.That(RaidLaunchContext.TryCreate(code, host, roster, host, 1, out var launch), Is.True);
+                Assert.That(owner.AddComponent<NetworkSpawnManager>().InitializeForRunner(_runner, default, default,
+                    Array.Empty<NetworkPrefabRef>(), SessionStartupContext.FreshSession, launch), Is.True);
+                var start = _runner.StartGame(new StartGameArgs
+                {
+                    GameMode = GameMode.Single,
+                    SessionName = $"task-344-t6b-offensive-{Guid.NewGuid():N}",
+                    SceneManager = owner.AddComponent<NetworkSceneManagerDefault>(),
+                    ObjectProvider = owner.AddComponent<NetworkObjectProviderDefault>()
+                });
+                while (!start.IsCompleted) yield return null;
+                Assert.That(start.Result.Ok, Is.True, start.Result.ShutdownReason.ToString());
+
+                Assert.That(CharacterAttributeState.TryCreate(20, 20, 20, 20, 20, 20, 0, out var attributes), Is.True);
+                Assert.That(RaidParticipantId.TryCreate(1, out RaidParticipantId participantId), Is.True);
+                var participant = _runner.Spawn(Load(ParticipantGuid), onBeforeSpawned: (_, instance) =>
+                    instance.GetComponent<NetworkRaidParticipant>().Initialize("socketing-player-1", participantId, attributes,
+                        ExperienceCurve.InitialLevel, 0, "socketing-test",
+                        preparedAbilities: new PreparedAbilityLoadout(new AbilityId("charge"), default)))
+                    .GetComponent<NetworkRaidParticipant>();
+                NetworkObject avatar = _runner.Spawn(Load(PlayerGuid), Vector3.zero, Quaternion.identity, _runner.LocalPlayer,
+                    onBeforeSpawned: (_, instance) =>
+                    {
+                        instance.GetComponent<RaidAvatarParticipantLink>().Initialize(participant.Object);
+                        var runtime = instance.GetComponent<PlayerAbilityRuntimeNetworkController>();
+                        SetField(runtime, "_playerCharacter", instance.GetComponent<PlayerCharacter>());
+                        SetField(runtime, "_staminaController", instance.GetComponent<PlayerStaminaNetworkController>());
+                        SetField(instance.GetComponent<PlayerStaminaNetworkController>(), "_regenerationPerSecond", 0f);
+                        var abilities = (AbilityDefinitionCatalog)typeof(PlayerAbilityRuntimeNetworkController)
+                            .GetField("_catalog", BindingFlags.Instance | BindingFlags.NonPublic).GetValue(runtime);
+                        Assert.That(abilities.TryGet(new AbilityId("charge"), out var definition), Is.True);
+                        var behaviour = instance.GetComponent<ChargeAbilityBehaviour>();
+                        typeof(AbilityExecutionBehaviour).GetField("_definition", BindingFlags.Instance | BindingFlags.NonPublic)
+                            .SetValue(behaviour, definition);
+                        SetField(behaviour, "_distance", 1f);
+                        SetField(behaviour, "_speed", 20f);
+                        SetField(behaviour, "_damage", 0f);
+                        SetField(behaviour, "_targetLayerMask", (LayerMask)LayerMask.GetMask("Character"));
+                        SetField(runtime, "_executionBehaviours", new AbilityExecutionBehaviour[] { behaviour });
+                    });
+                ExtractionProgressTestAssertions.AssertRegistered(_runner, avatar);
+                Assert.That(participant.TrySetCurrentAvatar(avatar), Is.True);
+                _receiver = avatar.GetComponent<PlayerLootReceiver>();
+                _character = avatar.GetComponent<PlayerCharacter>();
+                _ability = avatar.GetComponent<PlayerAbilityRuntimeNetworkController>();
+                _consume = avatar.GetComponent<PlayerConsumableNetworkController>();
+                _combat = avatar.GetComponent<PlayerCombatNetworkController>();
+                _catalog = _receiver.LootCatalog;
+                _consume.ConfigureThrowables(new NetworkPrefabRef(DaggerGuid), new NetworkPrefabRef(BombGuid),
+                    new NetworkPrefabRef(SmokeGuid));
+                float deadline = Time.realtimeSinceStartup + 8f;
+                while (!_ability.IsInitialized && Time.realtimeSinceStartup < deadline) yield return null;
+                Assert.That(_ability.IsInitialized, Is.True, "the ability runtime never initialized");
+
+                // Backpack: a Chest with two empty sockets (slot 0), one gem (slot 1) and one throwing dagger.
+                Assert.That(GemSocketSet.TryCreate(GemSocketPieceKind.Chest, 2, out GemSocketSet sockets, out string error), Is.True, error);
+                var loadout = new List<LootEntry>
+                {
+                    new(new LootId("heavy_armor_breastplate"), 1, null, true, sockets, 0),
+                    new(new LootId("GEM_FORTITUDE_FRAGMENT"), 1),
+                    new(Dagger, 1)
+                };
+                yield return InSimulation(() => Assert.That(_receiver.TryInitializeRaidLoadout(loadout, participantId, out string e),
+                    Is.True, e));
+                _results.Clear();
+                _receiver.GemSocketResolved += _results.Add;
+            }
+
+            [UnityTearDown]
+            public IEnumerator TearDown()
+            {
+                SmokeZoneRegistry.Clear();
+                if (_runner == null) yield break;
+                var shutdown = _runner.Shutdown();
+                while (!shutdown.IsCompleted) yield return null;
+                UnityEngine.Object.Destroy(_runner.gameObject);
+            }
+
+            [UnityTest]
+            public IEnumerator Request_WithNoOffensiveActionYet_IsAccepted()
+            {
+                // Control: the fixture itself must not be what blocks the install.
+                Assert.That(_combat.LastOffensiveActionTick, Is.EqualTo(-1));
+
+                yield return Request();
+
+                Assert.That(_results, Is.EqualTo(new[] { RaidGemSocketFailure.None }), Describe());
+            }
+
+            [UnityTest]
+            public IEnumerator Request_RightAfterAnAbilityEnds_IsRejectedInCombat()
+            {
+                yield return InSimulation(() => Assert.That(_ability.SandboxCast(UniversalAbilitySlot.Slot1),
+                    Is.EqualTo(AbilityActivationFailure.None)));
+                float deadline = Time.realtimeSinceStartup + 8f;
+                while (_ability.HasActiveExecution && Time.realtimeSinceStartup < deadline) yield return null;
+                Assert.That(_ability.HasActiveExecution, Is.False, "the charge did not finish");
+                Assert.That(_combat.LastOffensiveActionTick, Is.GreaterThan(0), "the ability use is an offensive action");
+
+                yield return Request();
+
+                Assert.That(_results, Is.EqualTo(new[] { RaidGemSocketFailure.InCombat }), Describe());
+                Assert.That(Slot(GemSlot).Quantity, Is.EqualTo(1), "the gem is untouched");
+            }
+
+            [UnityTest]
+            public IEnumerator Request_RightAfterAThrownConsumable_IsRejectedInCombat()
+            {
+                Assert.That(_consume.TryRequestConsume(Dagger, new Vector2(3f, 0f)), Is.True);
+                float deadline = Time.realtimeSinceStartup + 8f;
+                while (_receiver.GetLootAmount(Dagger) > 0 && Time.realtimeSinceStartup < deadline) yield return null;
+                Assert.That(_receiver.GetLootAmount(Dagger), Is.Zero, "the throw was accepted and paid");
+                Assert.That(_combat.LastOffensiveActionTick, Is.GreaterThan(0), "a thrown consumable is an offensive action");
+
+                yield return Request();
+
+                Assert.That(_results, Is.EqualTo(new[] { RaidGemSocketFailure.InCombat }), Describe());
+                Assert.That(Slot(GemSlot).Quantity, Is.EqualTo(1), "the gem is untouched");
+            }
+
+            [UnityTest]
+            public IEnumerator LastOffensiveActionTick_SurvivesCopyStateFrom()
+            {
+                yield return InSimulation(() => Assert.That(_ability.SandboxCast(UniversalAbilitySlot.Slot1),
+                    Is.EqualTo(AbilityActivationFailure.None)));
+                float deadline = Time.realtimeSinceStartup + 8f;
+                while (_ability.HasActiveExecution && Time.realtimeSinceStartup < deadline) yield return null;
+                int recorded = _combat.LastOffensiveActionTick;
+                Assert.That(recorded, Is.GreaterThan(0));
+                NetworkObject other = _runner.Spawn(Load(PlayerGuid), Vector3.right * 4f, Quaternion.identity, (PlayerRef?)null);
+                var restored = other.GetComponent<PlayerCombatNetworkController>();
+                Assert.That(restored.LastOffensiveActionTick, Is.EqualTo(-1), "control: a fresh avatar never acted");
+
+                yield return InSimulation(() => restored.CopyStateFrom(_combat));
+
+                Assert.That(restored.LastOffensiveActionTick, Is.EqualTo(recorded));
+            }
+
+            private IEnumerator Request()
+            {
+                Assert.That(_receiver.TryGetInventorySlot(ChestSlot, out LootInventorySlot chest), Is.True);
+                Assert.That(_receiver.TryGetInventorySlot(GemSlot, out LootInventorySlot gem), Is.True);
+                Assert.That(_receiver.TryGetInventorySlotRecord(ChestSlot, out EquipmentUnitNetworkData record), Is.True);
+                var request = new RaidGemSocketRequest(GemSlot, ChestSlot, gem.CatalogIndex, chest.CatalogIndex, record);
+                Assert.That(_receiver.TryRequestSocketGem(request), Is.True);
+                float deadline = Time.realtimeSinceStartup + 5f;
+                while (_results.Count == 0 && Time.realtimeSinceStartup < deadline) yield return null;
+                Assert.That(_results, Is.Not.Empty, "State Authority never answered the request");
+            }
+
+            private string Describe() =>
+                $"[tick {_runner.Tick.Raw}, rate {_runner.TickRate}, offensive {_combat.LastOffensiveActionTick}, " +
+                $"damage+1 {_character.LastDamageTickPlusOne}]";
+
+            private LootInventorySlot Slot(int index)
+            {
+                Assert.That(_receiver.TryGetInventorySlot(index, out LootInventorySlot slot), Is.True);
+                return slot;
+            }
+
+            private IEnumerator InSimulation(Action operation)
+            {
+                int previous = _driver.CompletionSequence;
+                _driver.RequestOperation(operation);
+                float deadline = Time.realtimeSinceStartup + 8f;
+                while (_driver.CompletionSequence == previous && Time.realtimeSinceStartup < deadline) yield return null;
+                Assert.That(_driver.CompletionSequence, Is.Not.EqualTo(previous), "the simulation never ran the operation");
+            }
+
+            private NetworkObject Load(string guid) =>
+                _runner.Config.PrefabTable.Load(_runner.Config.PrefabTable.GetId(NetworkObjectGuid.Parse(guid)), true);
         }
 
         private sealed class MoveInputDriver : NetworkRunnerCallbacksAdapter
