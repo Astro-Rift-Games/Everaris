@@ -247,11 +247,19 @@ public sealed class PlayerMovementNetworkController : NetworkBehaviour, IMovemen
         float consumableSpeedMultiplier = _characterBase is PlayerCharacter player
             ? player.ConsumableMovementSpeedMultiplier
             : 1f;
-        float effectiveSprintMultiplier = _sprintSpeedMultiplier;
+        float passiveSprintMultiplier = 1f;
         if (_characterBase is PlayerCharacter pc && pc.PassiveEffectsController != null)
         {
-            effectiveSprintMultiplier *= pc.PassiveEffectsController.SprintSpeedMultiplier;
+            passiveSprintMultiplier = pc.PassiveEffectsController.SprintSpeedMultiplier;
         }
+
+        // Agilidad (Doc 25 section 8) comes from the replicated equipment, so Input and State Authority resolve the same speed.
+        // An unresolved gem configuration was already reported once and gives no bonus rather than a made-up one.
+        float agilityBonus = isSprinting && _equipmentController != null &&
+            _equipmentController.TryGetGemEffects(out GemEffectTotals gemEffects)
+            ? gemEffects.SprintSpeedBonus
+            : 0f;
+        float effectiveSprintMultiplier = ResolveSprintMultiplier(_sprintSpeedMultiplier, passiveSprintMultiplier, agilityBonus);
 
         float effectiveSpeed = ResolveVoluntarySpeed(
             _moveSpeed,
@@ -596,6 +604,18 @@ public sealed class PlayerMovementNetworkController : NetworkBehaviour, IMovemen
         }
 
         return resolvedFacing;
+    }
+
+    /// <summary>
+    /// Resolves the sprint speed multiplier: the base sprint multiplier, the treasure passive multiplier (Void Bell) and
+    /// Agilidad (Doc 25 section 8, already summed between gems and capped), which scales the resulting sprint speed by
+    /// <c>1 + bonus</c>. The factors are independent sources and compose multiplicatively; the walking speed never uses it.
+    /// A negative or non-numeric bonus counts as no bonus.
+    /// </summary>
+    internal static float ResolveSprintMultiplier(float baseMultiplier, float passiveMultiplier, float agilityBonus)
+    {
+        float bonus = float.IsNaN(agilityBonus) || agilityBonus < 0f ? 0f : agilityBonus;
+        return baseMultiplier * passiveMultiplier * (1f + bonus);
     }
 
     internal static bool ShouldSprint(
