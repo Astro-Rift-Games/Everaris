@@ -87,13 +87,14 @@ public static class CharacterDerivedStatisticsCalculator
     }
 
     /// <summary>
-    /// Applies a percentage term to a maximum that already holds every flat bonus, then floors, so the rounding comes last
+    /// Applies a percentage term to a maximum that holds every flat bonus and is still unrounded
+    /// (see <see cref="CalculateMaximumHealthBeforeRounding"/>), then floors, so the single rounding comes last
     /// (Doc 25 section 8, 08 sections 5 to 7: base plus flat, times <c>1 + sum of percentage bonuses</c>, floor). The only
     /// percentage term today is the Chaos Coin (-20% maximum Health, <paramref name="multiplier"/> 0.8), which the avatar
-    /// applies to the cached derived maximum because that passive changes without any revision. A negative or non-numeric
-    /// multiplier yields zero.
+    /// applies on top of the cached derived maximum because that passive changes without any revision. A negative or
+    /// non-numeric multiplier yields zero.
     /// </summary>
-    public static float ApplyMaximumMultiplier(int maximum, float multiplier)
+    public static float ApplyMaximumMultiplier(float maximum, float multiplier)
     {
         if (float.IsNaN(multiplier) || multiplier < 0f)
         {
@@ -101,6 +102,39 @@ public static class CharacterDerivedStatisticsCalculator
         }
 
         return MathF.Floor(maximum * multiplier);
+    }
+
+    /// <summary>
+    /// Maximum Health with the base derived from Vitality plus every flat bonus (equipment and gems) and no rounding yet:
+    /// the value <see cref="ApplyMaximumMultiplier"/> multiplies. Its floor is <see cref="CharacterDerivedStatistics.MaximumHealth"/>.
+    /// Returns false when the configuration is missing or the sum is not representable.
+    /// </summary>
+    public static bool TryCalculateMaximumHealthBeforeRounding(
+        in CharacterAttributeState attributes,
+        CharacterDerivedStatisticsConfiguration configuration,
+        in EquipmentStatisticsModifiers externalModifiers,
+        in GemEffectTotals gemEffects,
+        out float maximumHealthBeforeRounding)
+    {
+        maximumHealthBeforeRounding = 0f;
+        if (configuration == null)
+        {
+            return false;
+        }
+
+        double sum = SumFlat(
+            configuration.BaseMaximumHealth,
+            configuration.MaximumHealthPerVitality,
+            attributes.Vitality,
+            externalModifiers.MaximumHealthModifier,
+            gemEffects.MaxHealthBonus);
+        if (double.IsNaN(sum) || sum > int.MaxValue)
+        {
+            return false;
+        }
+
+        maximumHealthBeforeRounding = (float)sum;
+        return true;
     }
 
     /// <summary>
@@ -115,8 +149,7 @@ public static class CharacterDerivedStatisticsCalculator
         float gemFlatBonus,
         out int result)
     {
-        double candidate = Math.Floor(
-            baseValue + (double)valuePerAttribute * attribute + externalModifier + gemFlatBonus);
+        double candidate = Math.Floor(SumFlat(baseValue, valuePerAttribute, attribute, externalModifier, gemFlatBonus));
         if (double.IsNaN(candidate) || candidate > int.MaxValue)
         {
             result = 0;
@@ -126,4 +159,12 @@ public static class CharacterDerivedStatisticsCalculator
         result = (int)candidate;
         return true;
     }
+
+    private static double SumFlat(
+        int baseValue,
+        int valuePerAttribute,
+        int attribute,
+        int externalModifier,
+        float gemFlatBonus) =>
+        baseValue + (double)valuePerAttribute * attribute + externalModifier + gemFlatBonus;
 }

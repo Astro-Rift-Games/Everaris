@@ -35,6 +35,7 @@ namespace Tests.PlayMode.Combat
         private NetworkObject _playerObject;
 
         private LootDefinition _weapon;
+        private LootDefinition _shield;
         private LootDefinition _helmet;
         private LootDefinition _armor;
         private LootDefinition _swiftnessPerfect;
@@ -189,6 +190,43 @@ namespace Tests.PlayMode.Combat
             Assert.That(ApplyDamage(10f, DamageType.Physical).AppliedDamage, Is.EqualTo(10f), "No piece, no defense, no gem.");
         }
 
+        // The layer order is pinned, not just the product: equipment defense (floored) -> gem protection -> shield -> passives.
+        [UnityTest]
+        public IEnumerator PhysicalProtection_WithARaisedShield_AppliesAfterTheFlooredEquipmentDefense_AndBeforeTheShield()
+        {
+            yield return StartRaidPlayer();
+            yield return SyncInventory(new[] { new LootEntry(_weapon.LootId, 1), new LootEntry(_helmet.LootId, 1) });
+            // A shield alone never activates a Weapon Set: the weapon in the Main Hand makes Set A the active one.
+            yield return EquipPlain(_weapon, EquipmentSlot.WeaponSetAMainHand);
+            yield return EquipPlain(_helmet, EquipmentSlot.Helmet);
+            EquipmentUnitNetworkData shieldRecord = GemRecord(GemSocketPieceKind.Shield, 1, _physicalProtectionPerfect);
+            yield return ReceiveUnit(_shield, shieldRecord);
+            yield return EquipFromBackpack(_shield, EquipmentSlot.WeaponSetAOffHand, FindUnitSlot(_shield, shieldRecord));
+            Assert.That(_equipment.ActiveWeaponSetSlot, Is.EqualTo(WeaponSetSlot.SetA));
+            Assert.That(_equipment.TryGetGemEffects(out GemEffectTotals totals), Is.True);
+            Assert.That(totals.PhysicalProtection, Is.EqualTo(0.05f).Within(0.0001f), "The shield is in the active set.");
+            Assert.That(_equipment.TryGetActiveShieldDefinition(out ShieldDefinition shield), Is.True);
+
+            // Face the attacker (attack direction is +X, so the shield looks toward -X) and raise the Off Hand shield through
+            // the real input path (SecondaryAction).
+            var input = _runner.gameObject.AddComponent<AttackInputDriver>();
+            _runner.AddCallbacks(input);
+            input.Aim = Vector2.left * 10f;
+            input.SecondaryHeld = true;
+            var defense = _playerObject.GetComponent<PlayerShieldDefenseNetworkController>();
+            var movement = _playerObject.GetComponent<PlayerMovementNetworkController>();
+            yield return WaitUntilRealtime(() => defense.IsDefending && movement.FacingDirection.x < -0.99f,
+                () => "The shield never raised facing the attacker.");
+
+            // Helmet defends 10 physical (constant 100): 50 -> floor(45.45) = 45; Protección Física takes 5% of that
+            // (42.75) and the shield half of what is left. Flooring last, or applying the gem before the floor, gives
+            // a different number.
+            float expected = 45f * (1f - 0.05f) * (1f - shield.DamageReduction);
+            Assert.That(expected, Is.EqualTo(21.375f).Within(0.0001f));
+            Assert.That(ApplyDamage(50f, DamageType.Physical).AppliedDamage, Is.EqualTo(expected).Within(0.001f));
+            Assert.That(ApplyDamage(1f, DamageType.TrueDamage).AppliedDamage, Is.EqualTo(1f), "True damage bypasses every layer.");
+        }
+
         // ---- fixture ----
 
         private IEnumerator StartRaidPlayer()
@@ -212,6 +250,7 @@ namespace Tests.PlayMode.Combat
             Assert.That(_equipment.HasInputAuthority, Is.True);
 
             _weapon = Load<LootDefinition>("MagicWand");
+            _shield = Load<LootDefinition>("Shield");
             _swiftnessPerfect = Load<LootDefinition>("GEM_SWIFTNESS_PERFECT");
             _physicalProtectionPerfect = Load<LootDefinition>("GEM_PHYSICAL_PROTECTION_PERFECT");
             _magicProtectionPerfect = Load<LootDefinition>("GEM_MAGIC_PROTECTION_PERFECT");
@@ -220,7 +259,7 @@ namespace Tests.PlayMode.Combat
             _armor = EquipmentTestContent.CreateArmorDefinition(
                 "test_armor", LootCategory.Armor, 20, 2, MaximumResourceType.Stamina, 30);
             _catalog = EquipmentTestContent.CreateCatalog(
-                _weapon, _helmet, _armor, _swiftnessPerfect, _physicalProtectionPerfect, _magicProtectionPerfect);
+                _weapon, _shield, _helmet, _armor, _swiftnessPerfect, _physicalProtectionPerfect, _magicProtectionPerfect);
             EquipmentTestContent.SetField(_equipment, "_lootCatalog", _catalog);
             EquipmentTestContent.SetField(_receiver, "_lootCatalog", _catalog);
         }
@@ -467,6 +506,8 @@ namespace Tests.PlayMode.Combat
         private sealed class AttackInputDriver : NetworkRunnerCallbacksAdapter
         {
             public bool PrimaryHeld { get; set; }
+            public bool SecondaryHeld { get; set; }
+            public Vector2 Aim { get; set; } = new Vector2(10, 10);
             public bool SetBHeld { get; set; }
             public bool SetAHeld { get; set; }
 
@@ -474,9 +515,10 @@ namespace Tests.PlayMode.Combat
             {
                 PlayerNetworkInput playerInput = default;
                 playerInput.Buttons.Set(PlayerInputButton.PrimaryAttack, PrimaryHeld);
+                playerInput.Buttons.Set(PlayerInputButton.SecondaryAction, SecondaryHeld);
                 playerInput.Buttons.Set(PlayerInputButton.WeaponSetB, SetBHeld);
                 playerInput.Buttons.Set(PlayerInputButton.WeaponSetA, SetAHeld);
-                playerInput.AimWorldPosition = new Vector2(10, 10);
+                playerInput.AimWorldPosition = Aim;
                 input.Set(playerInput);
             }
         }

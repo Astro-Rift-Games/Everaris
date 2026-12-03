@@ -1165,6 +1165,43 @@ namespace Tests.PlayMode.Equipment
             Assert.That(_character.Health, Is.EqualTo(100f), "Returning to the Fortaleza set must not heal.");
         }
 
+        // Doc 25 section 8: "al cambiar el máximo se conserva el valor actual absoluto, limitado al nuevo máximo, sin recarga gratuita".
+        [UnityTest]
+        public IEnumerator WeaponSetShieldFortitude_SwitchingSetsClampsHealthToTheLowerMaximum_AndSwitchingBackNeverRefills()
+        {
+            yield return StartRaidPlayer(CreateAttributes(strength: 10));
+            yield return SyncInventory(new[] { new LootEntry(_meleeWeapon.LootId, 2) });
+            yield return Equip(_meleeWeapon, EquipmentOperationResult.Succeeded); // Set A main hand, no gems
+            yield return Equip(_meleeWeapon, EquipmentOperationResult.Succeeded); // Set B main hand, no gems
+            EquipmentUnitNetworkData shieldRecord = GemRecord(GemSocketPieceKind.Shield, 2, 0, _fortitudePerfect);
+            yield return ReceiveUnit(_shield, shieldRecord);
+            yield return EquipFromBackpack(_shield, EquipmentSlot.WeaponSetAOffHand, FindUnitSlot(_shield, shieldRecord));
+            Assert.That(_equipment.ActiveWeaponSetSlot, Is.EqualTo(WeaponSetSlot.SetA));
+
+            // Set A: 75 + 5 * 5 + 30 (perfect Fortaleza on the active shield) = 130; fill Health to it.
+            AssertRuntimeStatistics(130, 100, 100, 0, 0);
+            Assert.That(_character.ApplyHealing(new HealRequest(30f)).Success, Is.True);
+            Assert.That(_character.Health, Is.EqualTo(130f));
+
+            var input = _runner.gameObject.AddComponent<SecondaryActionInputDriver>();
+            _runner.AddCallbacks(input);
+            input.SetBHeld = true;
+            yield return WaitUntil(() => _equipment.ActiveWeaponSetSlot == WeaponSetSlot.SetB, "Could not switch to Set B.");
+            input.SetBHeld = false;
+            AssertRuntimeStatistics(100, 100, 100, 0, 0);
+            yield return WaitUntil(() => Mathf.Approximately(_character.Health, 100f),
+                "Leaving the Fortaleza set did not clamp the current Health to the new maximum.");
+            Assert.That(_character.Health, Is.EqualTo(_character.MaxHealth));
+
+            input.SetAHeld = true;
+            yield return WaitUntil(() => _equipment.ActiveWeaponSetSlot == WeaponSetSlot.SetA, "Could not return to Set A.");
+            input.SetAHeld = false;
+            AssertRuntimeStatistics(130, 100, 100, 0, 0);
+            yield return WaitTicks(3);
+            Assert.That(_character.Health, Is.EqualTo(100f), "Returning to the Fortaleza set must not heal.");
+            Assert.That(_character.MaxHealth, Is.EqualTo(130f));
+        }
+
         [UnityTest]
         public IEnumerator SpawnHealth_WithConfirmedVitality_StartsAtTheDerivedMaximum()
         {

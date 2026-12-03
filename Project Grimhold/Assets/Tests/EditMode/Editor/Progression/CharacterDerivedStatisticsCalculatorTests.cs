@@ -301,6 +301,79 @@ namespace Tests.EditMode.Progression
             Assert.That(CharacterDerivedStatisticsCalculator.ApplyMaximumMultiplier(100, float.NaN), Is.Zero);
         }
 
+        // Single rounding at the end (Doc 25 section 8): base + flat bonuses stay unrounded until the multiplier has been applied.
+        // 75 base + 1 equipment + 10.5 gems = 86.5; flooring the flat sum first (86 * 0.8 = 68.8) would lose a point.
+        [Test]
+        public void MaximumHealth_FractionalGemFlatBonusIsFlooredOnlyAfterTheChaosCoinMultiplier()
+        {
+            const float chaosCoinMultiplier = 0.8f;
+            CharacterAttributeState attributes = CreateAttributes(0, 0, 0, 0, 0, 0, 0);
+            Assert.That(EquipmentStatisticsModifiers.TryCreate(
+                0, 0, 1, 0, 0, out EquipmentStatisticsModifiers equipment), Is.True);
+            GemEffectTotals gems = Gems(health: 10.5f);
+
+            Assert.That(CharacterDerivedStatisticsCalculator.TryCalculate(
+                attributes, InitialConfiguration, equipment, gems,
+                out CharacterDerivedStatistics statistics, out _), Is.True);
+            Assert.That(CharacterDerivedStatisticsCalculator.TryCalculateMaximumHealthBeforeRounding(
+                attributes, InitialConfiguration, equipment, gems, out float beforeRounding), Is.True);
+
+            Assert.That(statistics.MaximumHealth, Is.EqualTo(86), "without a percentage term the final value is the floor of the flat sum");
+            Assert.That(beforeRounding, Is.EqualTo(86.5f));
+            float expected = (float)System.Math.Floor((75 + 1 + 10.5f) * chaosCoinMultiplier);
+            Assert.That(expected, Is.EqualTo(69f));
+            Assert.That(
+                CharacterDerivedStatisticsCalculator.ApplyMaximumMultiplier(beforeRounding, chaosCoinMultiplier),
+                Is.EqualTo(expected));
+        }
+
+        [Test]
+        public void MaximumHealth_IntegerFlatBonusesGiveTheSameResultAsFlooringBeforeTheMultiplier()
+        {
+            CharacterAttributeState attributes = CreateAttributes(0, 0, 0, 0, 0, 0, 0);
+            Assert.That(EquipmentStatisticsModifiers.TryCreate(
+                0, 0, 1, 0, 0, out EquipmentStatisticsModifiers equipment), Is.True);
+            GemEffectTotals gems = Gems(health: 10f);
+
+            Assert.That(CharacterDerivedStatisticsCalculator.TryCalculate(
+                attributes, InitialConfiguration, equipment, gems,
+                out CharacterDerivedStatistics statistics, out _), Is.True);
+            Assert.That(CharacterDerivedStatisticsCalculator.TryCalculateMaximumHealthBeforeRounding(
+                attributes, InitialConfiguration, equipment, gems, out float beforeRounding), Is.True);
+
+            Assert.That(statistics.MaximumHealth, Is.EqualTo(86));
+            Assert.That(beforeRounding, Is.EqualTo(86f));
+            Assert.That(
+                CharacterDerivedStatisticsCalculator.ApplyMaximumMultiplier(beforeRounding, 0.8f),
+                Is.EqualTo(CharacterDerivedStatisticsCalculator.ApplyMaximumMultiplier(statistics.MaximumHealth, 0.8f)));
+            Assert.That(CharacterDerivedStatisticsCalculator.ApplyMaximumMultiplier(beforeRounding, 0.8f), Is.EqualTo(68f));
+        }
+
+        [Test]
+        public void TryCalculateMaximumHealthBeforeRounding_MissingConfigurationOrOverflowIsRejected()
+        {
+            CharacterAttributeState attributes = CreateAttributes(0, 0, 0, 0, 0, 0, 0);
+
+            Assert.That(CharacterDerivedStatisticsCalculator.TryCalculateMaximumHealthBeforeRounding(
+                attributes, null, default, GemEffectTotals.None, out float missing), Is.False);
+            Assert.That(missing, Is.Zero);
+            Assert.That(CharacterDerivedStatisticsCalculator.TryCalculateMaximumHealthBeforeRounding(
+                attributes, CreateConfiguration(int.MaxValue, 0, 0, 0, 0, 0, 0), default, Gems(health: 1f),
+                out float overflow), Is.False);
+            Assert.That(overflow, Is.Zero);
+        }
+
+        [Test]
+        public void MaximumStaminaAndMana_FractionalGemBonusesStayFlooredAtTheEnd()
+        {
+            Assert.That(CharacterDerivedStatisticsCalculator.TryCalculate(
+                CreateAttributes(0, 0, 0, 0, 0, 0, 0), InitialConfiguration, default, Gems(stamina: 10.5f, mana: 20.5f),
+                out CharacterDerivedStatistics statistics, out _), Is.True);
+
+            Assert.That(statistics.MaximumStamina, Is.EqualTo(85));
+            Assert.That(statistics.MaximumMana, Is.EqualTo(120));
+        }
+
         private static GemEffectTotals Gems(float health = 0f, float stamina = 0f, float mana = 0f) =>
             new(health, stamina, mana, 0f, 0f, 0f, 0f, 0f, 0f);
 

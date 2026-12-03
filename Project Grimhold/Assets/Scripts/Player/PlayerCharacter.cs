@@ -145,6 +145,8 @@ public sealed class PlayerCharacter : CharacterBase, IManaReceiver
     private int _cachedEquipmentRevision = int.MinValue;
     private bool _hasCachedRuntimeStatistics;
     private PlayerRuntimeStatistics _cachedRuntimeStatistics;
+    // Unrounded maximum Health of the cached statistics: the Chaos Coin multiplies it before the one floor (Doc 25 section 8).
+    private float _cachedMaximumHealthBeforeRounding;
     private int _cachedRuntimeAttributeRevision = int.MinValue;
     private int _cachedRuntimeEquipmentRevision = int.MinValue;
     private WeaponSetSlot _cachedRuntimeActiveSet;
@@ -259,16 +261,17 @@ public sealed class PlayerCharacter : CharacterBase, IManaReceiver
     /// </summary>
     protected override float ResolveMaximumHealth()
     {
-        float maxHealth = TryGetRuntimeStatistics(out PlayerRuntimeStatistics statistics)
-            ? statistics.MaximumHealth
-            : base.ResolveMaximumHealth();
+        // Order of the maximum (Doc 25 section 8): base derived + flat bonuses (armor, Fortaleza gems; unrounded), then the
+        // percentage term (the Chaos Coin multiplier), then one floor at the end. Without the percentage term the cached
+        // statistics already hold that floor.
+        bool hasStatistics = TryGetRuntimeStatistics(out PlayerRuntimeStatistics statistics);
+        float maxHealth = hasStatistics ? statistics.MaximumHealth : base.ResolveMaximumHealth();
 
-        // Order of the maximum (Doc 25 section 8): base derived + flat bonuses (armor, Fortaleza gems; already in the cached
-        // statistics), then the percentage term (the Chaos Coin multiplier), then the floor.
         if (_passiveEffectsController != null && _passiveEffectsController.HasChaosCoin)
         {
+            float maxHealthBeforeRounding = hasStatistics ? _cachedMaximumHealthBeforeRounding : maxHealth;
             maxHealth = CharacterDerivedStatisticsCalculator.ApplyMaximumMultiplier(
-                Mathf.FloorToInt(maxHealth),
+                maxHealthBeforeRounding,
                 _passiveEffectsController.MaxHealthMultiplier);
         }
 
@@ -367,6 +370,15 @@ public sealed class PlayerCharacter : CharacterBase, IManaReceiver
         }
 
         _cachedRuntimeStatistics = statistics;
+        _cachedMaximumHealthBeforeRounding =
+            CharacterDerivedStatisticsCalculator.TryCalculateMaximumHealthBeforeRounding(
+                attributes,
+                ProgressionBalanceDefaults.InitialCharacterDerivedStatisticsConfiguration,
+                equipment,
+                gemEffects,
+                out float maximumHealthBeforeRounding)
+                ? maximumHealthBeforeRounding
+                : statistics.MaximumHealth;
         _cachedRuntimeAttributeRevision = attributeRevision;
         _cachedRuntimeEquipmentRevision = equipmentRevision;
         _cachedRuntimeActiveSet = activeSet;
