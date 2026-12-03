@@ -2,7 +2,8 @@
 'use strict';
 // Dev-only testing tool (odd/tasks/dev-grant-tools.md): gives a LOCAL character upgrade materials, test gear,
 // catalog items and gold without raiding. It writes straight to the local MongoDB and never modifies backend
-// files: backend modules are required read-only so items get valid v3 instances and placement.
+// files: backend modules are required read-only so items get valid instances (equipment, gems) and placement
+// for the schema of the character they are written to.
 //
 // Usage (from the repo root, backend stopped or running — the game picks changes up on its next sync):
 //   node tools/dev-grant/grant.js --user tester_a --preset upgrade-materials
@@ -107,8 +108,8 @@ async function grant({ username, characterId, preset, items = [], gold = 0 }) {
 
   const Account = fromBackend('src/models/Account');
   const Character = fromBackend('src/models/Character');
-  const { inventoryVersion, serializeItems, receiveItem } = fromBackend('src/services/InventoryEntries');
-  const { validInventory } = fromBackend('src/services/ItemInstances');
+  const { inventoryVersion, hasInstances, serializeItems, receiveItem } = fromBackend('src/services/InventoryEntries');
+  const { validInventory, INSTANCE_SCHEMA } = fromBackend('src/services/ItemInstances');
 
   let character;
   if (characterId) {
@@ -120,13 +121,17 @@ async function grant({ username, characterId, preset, items = [], gold = 0 }) {
     character = await Character.findOne({ accountId: account._id });
     if (!character) fail('CHARACTER_NOT_FOUND', `Account '${username}' has no character.`);
   }
-  if (inventoryVersion(character) !== 3) fail('INVENTORY_MIGRATION_REQUIRED', 'The character needs inventory schema v3.');
+  // Instance-based writes exist from schema 3 up to the backend's current schema; anything else is not writable here.
+  const version = inventoryVersion(character);
+  if (!Number.isInteger(version) || !hasInstances(version) || version > INSTANCE_SCHEMA) {
+    fail('INVENTORY_MIGRATION_REQUIRED', `The character inventory schema v${version} is not supported; v3 to v${INSTANCE_SCHEMA} is required.`);
+  }
   if (character.inventory.pendingReservation) fail('RESERVATION_PENDING', 'A raid reservation is pending; finish or refund it first.');
   if (!validInventory(character.inventory)) fail('INVALID_INVENTORY', 'The stored inventory is invalid; refusing to write it back.');
 
   const loadout = serializeItems(character.inventory.loadout, true);
   try {
-    for (const line of lines) receiveItem(loadout, 'loadout', line, 3);
+    for (const line of lines) receiveItem(loadout, 'loadout', line, version);
   } catch (error) {
     fail(error.errorCode || 'INVALID_INVENTORY', error.message || 'The items do not fit.');
   }
