@@ -1,8 +1,9 @@
 using UnityEngine;
 
 /// <summary>
-/// Stable shared configuration of the nine conventional gem effects (Doc 25 sections 8 and 14): one value per type and size
-/// plus the caps of the combined totals. The serialized defaults are the Doc 25 section 8 baseline; designers retune the
+/// Stable shared configuration of the nine conventional gem effects and the three special ones (Doc 25 sections 8, 9 and 14): one
+/// value per conventional type and size, the per-gem magnitude of each special gem plus the caps of the combined totals. The
+/// serialized defaults are the Doc 25 sections 8 and 9 baseline; designers retune the
 /// asset after playtests without touching code (Doc 25 section 14: baselines tunable, structural rules unchanged).
 /// Gameplay reads it through <see cref="TryBuildTable"/>, which validates and returns the pure <see cref="GemEffectTable"/>;
 /// the asset itself is never mutated at runtime.
@@ -26,11 +27,31 @@ public sealed class GemEffectConfig : ScriptableObject
     [SerializeField, Range(0f, 1f), Tooltip("Concentración: maximum composed ability Mana cost reduction.")]
     private float _focusCap = 0.40f;
 
+    [Header("Special gems (Doc 25 section 9)")]
+    [SerializeField, Range(0f, 1f), Tooltip("Estabilidad: knockback displacement reduction of one gem; the gems compose multiplicatively.")]
+    private float _stabilityPerGem = GemSpecialEffectValues.DefaultPerGem;
+
+    [SerializeField, Range(0f, 1f), Tooltip("Sanación: received healing bonus of one gem; the gems add up.")]
+    private float _healingPerGem = GemSpecialEffectValues.DefaultPerGem;
+
+    [SerializeField, Range(0f, 1f), Tooltip("Recuperación: consumable Stamina bonus of one gem; the gems add up.")]
+    private float _recoveryPerGem = GemSpecialEffectValues.DefaultPerGem;
+
+    [SerializeField, Range(0f, 1f), Tooltip("Estabilidad: maximum composed knockback displacement reduction.")]
+    private float _stabilityCap = GemEffectCaps.DefaultStability;
+
+    [SerializeField, Range(0f, 1f), Tooltip("Sanación: maximum summed received healing bonus.")]
+    private float _healingCap = GemEffectCaps.DefaultHealing;
+
+    [SerializeField, Range(0f, 1f), Tooltip("Recuperación: maximum summed consumable Stamina bonus.")]
+    private float _recoveryCap = GemEffectCaps.DefaultRecovery;
+
     /// <summary>Validates the serialized values and builds the immutable table; false with a reason when the asset is invalid.</summary>
     public bool TryBuildTable(out GemEffectTable table, out string error)
     {
-        var caps = new GemEffectCaps(_swiftnessCap, _agilityCap, _guardianCap, _focusCap);
-        if (GemEffectTable.TryCreate(_values, caps, out table, out error)) return true;
+        var caps = new GemEffectCaps(_swiftnessCap, _agilityCap, _guardianCap, _focusCap, _stabilityCap, _healingCap, _recoveryCap);
+        var specialValues = new GemSpecialEffectValues(_stabilityPerGem, _healingPerGem, _recoveryPerGem);
+        if (GemEffectTable.TryCreate(_values, caps, specialValues, out table, out error)) return true;
         error = $"GemEffectConfig '{name}' is invalid: {error}";
         return false;
     }

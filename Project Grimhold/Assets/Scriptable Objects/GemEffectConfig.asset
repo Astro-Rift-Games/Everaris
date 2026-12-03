@@ -125,3 +125,9 @@ MonoBehaviour:
   _agilityCap: 0.2
   _guardianCap: 0.4
   _focusCap: 0.4
+  _stabilityPerGem: 0.25
+  _healingPerGem: 0.25
+  _recoveryPerGem: 0.25
+  _stabilityCap: 0.75
+  _healingCap: 0.5
+  _recoveryCap: 0.5
