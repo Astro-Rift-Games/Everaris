@@ -53,6 +53,7 @@ What's new in Project Grimhold. Only changes included in published releases are 
 - Arcane Projectile and Protective Orbs now hurt players from other teams, and orbs block their shots.
 - The Catacombs Specter now has full animations for drifting, chasing, attacking, fading and dying, and physical hits that pass through it scatter its body.
 - You can now socket gems into gear in your backpack during a Dungeon run, as long as you stand still and stay out of combat for 5 seconds.
+- Exhausted characters now visibly pant, so you can tell when an opponent or ally is out of stamina.
 
 ### Improved
 
@@ -109,6 +110,8 @@ What's new in Project Grimhold. Only changes included in published releases are 
 - Catacomb walls, floors and stairs now catch torchlight and show depth instead of looking flat.
 - The Blacksmith and Arcanist upgrade screen now shows your items as icons, highlights what each upgrade changes and what you can afford, and tells you clearly when an upgrade succeeds or fails.
 - Socketing a gem now shows which gem goes into which piece and how many sockets it fills, and the result stays on screen until you close it, including when damage cancels it in the Dungeon.
+- Footsteps quicken while you sprint and the camera now looks ahead in the direction you run.
+- Starting a sprint kicks up a small dust puff and your character leans into the run.
 
 ### Fixed
 

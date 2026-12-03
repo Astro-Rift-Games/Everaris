@@ -1,21 +1,21 @@
 {
   "schemaVersion": 1,
-  "rawCommits": 1424,
-  "canonicalEntries": 1421,
+  "rawCommits": 1427,
+  "canonicalEntries": 1424,
   "before": {
+    "Features": 536,
     "Bug Fixes": 242,
     "Architecture & Infrastructure": 34,
     "Documentation": 158,
-    "Features": 533,
     "Tests": 54,
     "Other Changes": 386,
     "Refactoring": 17
   },
   "after": {
+    "Features": 676,
     "Bug Fixes": 258,
     "Maintenance": 32,
     "Documentation": 176,
-    "Features": 673,
     "Tests": 59,
     "Other Changes": 190,
     "Refactoring": 30,
@@ -23,50 +23,50 @@
   },
   "systemCountsOverlap": true,
   "systems": {
-    "Combat": 485,
+    "Combat": 486,
+    "Movement": 122,
+    "World & Visibility": 233,
+    "Audio": 57,
+    "Art & Animation": 296,
+    "Build & Tooling": 751,
+    "Documentation": 496,
+    "Tests": 917,
+    "Networking & Sessions": 414,
     "Inventory & Loot": 563,
-    "Build & Tooling": 748,
-    "Tests": 914,
     "Unassigned": 60,
     "UI": 389,
-    "Documentation": 493,
-    "Networking & Sessions": 413,
     "Abilities": 171,
-    "Movement": 119,
-    "World & Visibility": 231,
     "Persistence & Backend": 362,
-    "Art & Animation": 294,
     "Extraction": 204,
-    "Audio": 55,
     "Input": 36
   },
   "canonical": {
     "sections": {
+      "Features": 675,
       "Bug Fixes": 257,
       "Maintenance": 32,
       "Documentation": 176,
-      "Features": 672,
       "Tests": 59,
       "Other Changes": 189,
       "Refactoring": 30,
       "Architecture & Infrastructure": 6
     },
     "systems": {
-      "Combat": 483,
+      "Combat": 484,
+      "Movement": 122,
+      "World & Visibility": 231,
+      "Audio": 57,
+      "Art & Animation": 293,
+      "Build & Tooling": 749,
+      "Documentation": 494,
+      "Tests": 915,
+      "Networking & Sessions": 414,
       "Inventory & Loot": 563,
-      "Build & Tooling": 746,
-      "Tests": 912,
       "Unassigned": 60,
       "UI": 388,
-      "Documentation": 491,
-      "Networking & Sessions": 413,
       "Abilities": 169,
-      "Movement": 119,
-      "World & Visibility": 229,
       "Persistence & Backend": 362,
-      "Art & Animation": 291,
       "Extraction": 204,
-      "Audio": 55,
       "Input": 36
     }
   },
@@ -80051,8 +80051,8 @@
       "title": "Unreleased",
       "version": "Unreleased",
       "tag": null,
-      "originalCommits": 547,
-      "canonicalEntries": 547
+      "originalCommits": 550,
+      "canonicalEntries": 550
     },
     {
       "key": "v0.5.0",
@@ -80096,6 +80096,621 @@
     }
   ],
   "commits": [
+    {
+      "sha": "d6b4410c68da8e0f3c4f5e0f845ca611007507c7",
+      "url": "https://github.com/Astro-Rift-Games/ProjectGrimhold/commit/d6b4410c68da8e0f3c4f5e0f845ca611007507c7",
+      "subject": "feat(movement): show and sound heavy breathing while exhausted",
+      "body": "Exhaustion is now a deliberate combat tell that every peer can see\nand hear. It reads the existing replicated\nPlayerStaminaNetworkController.IsExhausted through the presentation\nstate; no simulation or networked state changes.\n\n- IPlayerPresentationState.IsExhausted (default false) and\n  NetworkPlayerPresentationState read it behind the stamina\n  object's own validity guard.\n- ExhaustionFeedbackPresenter shows a breath overlay while the\n  observed state holds (level-based, so late join and Host\n  Migration restore show a player already exhausted without a\n  one-shot burst), fades out over 0.3 s on recovery and hides at\n  once when downed, dead or unreadable. The renderer is registered\n  with EntityVisibilityPresenter so fog hides it.\n- PlayerAudioPresenter runs a looping attached ExhaustedBreath\n  source under the same rule, with elevation attenuation applied.\n- Placeholders: the overlay is a ParticleSystem child\n  (VisualRoot/ExhaustionBreath) meant to be swapped for a sprite\n  animation without code changes; the ExhaustedBreath audio entry\n  has no clip yet and stays silent and error-free until one is set.\n\nTests: ExhaustionFeedbackRulesTests, ExhaustionFeedbackPresenterTests,\nExhaustionFeedbackPrefabCompositionTests, ExhaustionFeedbackAudioTests,\nPlayerPresentationStateSeamTests (exhaustion).\nDocs: PlayerMovementArchitecture.md 17.3 (incl. placeholder swap),\nAudioArchitecture.md breathing loop; ODD tracker T5-T7.\n\nPlayer-Added: Exhausted characters now visibly pant, so you can tell when an opponent or ally is out of stamina.\n",
+      "date": "2026-12-03T18:45:03-03:00",
+      "files": [
+        "Project Grimhold/Assets/Prefabs/NetworkPlayer.prefab",
+        "Project Grimhold/Assets/Scriptable Objects/Audio/PlayerAudioConfig.asset",
+        "Project Grimhold/Assets/Scripts/Audio/AudioKeys.cs",
+        "Project Grimhold/Assets/Scripts/Audio/PlayerAudioPresenter.cs",
+        "Project Grimhold/Assets/Scripts/Player/Presentation/ExhaustionFeedbackFade.cs",
+        "Project Grimhold/Assets/Scripts/Player/Presentation/ExhaustionFeedbackFade.cs.meta",
+        "Project Grimhold/Assets/Scripts/Player/Presentation/ExhaustionFeedbackPhase.cs",
+        "Project Grimhold/Assets/Scripts/Player/Presentation/ExhaustionFeedbackPhase.cs.meta",
+        "Project Grimhold/Assets/Scripts/Player/Presentation/ExhaustionFeedbackPresenter.cs",
+        "Project Grimhold/Assets/Scripts/Player/Presentation/ExhaustionFeedbackPresenter.cs.meta",
+        "Project Grimhold/Assets/Scripts/Player/Presentation/ExhaustionFeedbackRules.cs",
+        "Project Grimhold/Assets/Scripts/Player/Presentation/ExhaustionFeedbackRules.cs.meta",
+        "Project Grimhold/Assets/Scripts/Player/Presentation/ExhaustionFeedbackTarget.cs",
+        "Project Grimhold/Assets/Scripts/Player/Presentation/ExhaustionFeedbackTarget.cs.meta",
+        "Project Grimhold/Assets/Scripts/Player/Presentation/IPlayerPresentationState.cs",
+        "Project Grimhold/Assets/Scripts/Player/Presentation/NetworkPlayerPresentationState.cs",
+        "Project Grimhold/Assets/Tests/EditMode/Editor/Audio/ExhaustionFeedbackAudioTests.cs",
+        "Project Grimhold/Assets/Tests/EditMode/Editor/Audio/ExhaustionFeedbackAudioTests.cs.meta",
+        "Project Grimhold/Assets/Tests/EditMode/Editor/Player/Presentation/ExhaustionFeedbackPrefabCompositionTests.cs",
+        "Project Grimhold/Assets/Tests/EditMode/Editor/Player/Presentation/ExhaustionFeedbackPrefabCompositionTests.cs.meta",
+        "Project Grimhold/Assets/Tests/EditMode/Editor/Player/Presentation/ExhaustionFeedbackPresenterTests.cs",
+        "Project Grimhold/Assets/Tests/EditMode/Editor/Player/Presentation/ExhaustionFeedbackPresenterTests.cs.meta",
+        "Project Grimhold/Assets/Tests/EditMode/Editor/Player/Presentation/ExhaustionFeedbackRulesTests.cs",
+        "Project Grimhold/Assets/Tests/EditMode/Editor/Player/Presentation/ExhaustionFeedbackRulesTests.cs.meta",
+        "Project Grimhold/Assets/Tests/EditMode/Editor/Player/Presentation/FakePlayerPresentationState.cs",
+        "Project Grimhold/Assets/Tests/EditMode/Editor/Player/Presentation/PlayerPresentationStateSeamTests.Exhaustion.cs",
+        "Project Grimhold/Assets/Tests/EditMode/Editor/Player/Presentation/PlayerPresentationStateSeamTests.Exhaustion.cs.meta",
+        "Project Grimhold/Docs/Architecture/AudioArchitecture.md",
+        "Project Grimhold/Docs/Architecture/PlayerMovementArchitecture.md",
+        "odd/tasks/sprint-game-feel.md"
+      ],
+      "originalType": "feat",
+      "originalScope": "movement",
+      "originalSection": "Features",
+      "breaking": false,
+      "reverts": null,
+      "section": "Features",
+      "confidence": "explicit",
+      "systems": [
+        "Combat",
+        "Movement",
+        "World & Visibility",
+        "Audio",
+        "Art & Animation",
+        "Build & Tooling",
+        "Documentation",
+        "Tests"
+      ],
+      "evidence": [
+        {
+          "source": "type",
+          "value": "feat",
+          "supports": "Features"
+        },
+        {
+          "source": "message-term",
+          "value": "combat",
+          "supports": "Combat"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Docs/Architecture/PlayerMovementArchitecture.md",
+          "supports": "Movement"
+        },
+        {
+          "source": "scope",
+          "value": "movement",
+          "supports": "Movement"
+        },
+        {
+          "source": "message-term",
+          "value": "movement",
+          "supports": "Movement"
+        },
+        {
+          "source": "message-term",
+          "value": "fog",
+          "supports": "World & Visibility"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Scriptable Objects/Audio/PlayerAudioConfig.asset",
+          "supports": "Audio"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Scripts/Audio/AudioKeys.cs",
+          "supports": "Audio"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Scripts/Audio/PlayerAudioPresenter.cs",
+          "supports": "Audio"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/Audio/ExhaustionFeedbackAudioTests.cs",
+          "supports": "Audio"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/Audio/ExhaustionFeedbackAudioTests.cs.meta",
+          "supports": "Audio"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Docs/Architecture/AudioArchitecture.md",
+          "supports": "Audio"
+        },
+        {
+          "source": "message-term",
+          "value": "sprite",
+          "supports": "Art & Animation"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/Audio/ExhaustionFeedbackAudioTests.cs",
+          "supports": "Build & Tooling"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/Audio/ExhaustionFeedbackAudioTests.cs.meta",
+          "supports": "Build & Tooling"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/Player/Presentation/ExhaustionFeedbackPrefabCompositionTests.cs",
+          "supports": "Build & Tooling"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/Player/Presentation/ExhaustionFeedbackPrefabCompositionTests.cs.meta",
+          "supports": "Build & Tooling"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/Player/Presentation/ExhaustionFeedbackPresenterTests.cs",
+          "supports": "Build & Tooling"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/Player/Presentation/ExhaustionFeedbackPresenterTests.cs.meta",
+          "supports": "Build & Tooling"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/Player/Presentation/ExhaustionFeedbackRulesTests.cs",
+          "supports": "Build & Tooling"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/Player/Presentation/ExhaustionFeedbackRulesTests.cs.meta",
+          "supports": "Build & Tooling"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/Player/Presentation/FakePlayerPresentationState.cs",
+          "supports": "Build & Tooling"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/Player/Presentation/PlayerPresentationStateSeamTests.Exhaustion.cs",
+          "supports": "Build & Tooling"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/Player/Presentation/PlayerPresentationStateSeamTests.Exhaustion.cs.meta",
+          "supports": "Build & Tooling"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Docs/Architecture/AudioArchitecture.md",
+          "supports": "Documentation"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Docs/Architecture/PlayerMovementArchitecture.md",
+          "supports": "Documentation"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/Audio/ExhaustionFeedbackAudioTests.cs",
+          "supports": "Tests"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/Audio/ExhaustionFeedbackAudioTests.cs.meta",
+          "supports": "Tests"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/Player/Presentation/ExhaustionFeedbackPrefabCompositionTests.cs",
+          "supports": "Tests"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/Player/Presentation/ExhaustionFeedbackPrefabCompositionTests.cs.meta",
+          "supports": "Tests"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/Player/Presentation/ExhaustionFeedbackPresenterTests.cs",
+          "supports": "Tests"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/Player/Presentation/ExhaustionFeedbackPresenterTests.cs.meta",
+          "supports": "Tests"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/Player/Presentation/ExhaustionFeedbackRulesTests.cs",
+          "supports": "Tests"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/Player/Presentation/ExhaustionFeedbackRulesTests.cs.meta",
+          "supports": "Tests"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/Player/Presentation/FakePlayerPresentationState.cs",
+          "supports": "Tests"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/Player/Presentation/PlayerPresentationStateSeamTests.Exhaustion.cs",
+          "supports": "Tests"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/Player/Presentation/PlayerPresentationStateSeamTests.Exhaustion.cs.meta",
+          "supports": "Tests"
+        },
+        {
+          "source": "message-term",
+          "value": "Tests",
+          "supports": "Tests"
+        }
+      ],
+      "diagnostics": [],
+      "generic": false,
+      "secondary": false
+    },
+    {
+      "sha": "e92f0460276d276227f7a61d69020f42230bcf36",
+      "url": "https://github.com/Astro-Rift-Games/ProjectGrimhold/commit/e92f0460276d276227f7a61d69020f42230bcf36",
+      "subject": "feat(movement): kick up dust and lean into the run when sprinting",
+      "body": "Starting a sprint now reads on screen for every peer. The new\nSprintFeedbackPresenter watches the replicated IsSprinting on the\nrendered frame, so resimulation, late join and Host Migration\nrestore never fire it twice (first observation is only a baseline).\n\n- Start edge: 4 dust particles at the feet pushed against the\n  movement direction (min 0.35 s apart), plus a 0.12 s squash on\n  the visual child only (never the network root).\n- While sprinting: a 3 degree lean toward horizontal movement;\n  a small settle on stop. Every amplitude is serialized and 0\n  disables it.\n- NetworkPlayer and SocialPlayer gain the presenter and a SprintDust\n  particle child; on NetworkPlayer the dust renderer is registered\n  with EntityVisibilityPresenter so fog hides a proxy's dust.\n- Sprint animation playback already scales with observed speed\n  (1.5x at 6 u/s, stride within 7% of walk); now pinned by a test.\n\nTests: SprintFeedbackRulesTests, SprintFeedbackEdgeDetectorTests,\nSprintFeedbackPresenterTests, SprintFeedbackPrefabCompositionTests,\nPlayerAnimatorViewTests.SprintPlayback_KeepsTheGaitStrideCloseToWalk.\nDocs: PlayerMovementArchitecture.md 17.1 (camera look-ahead) and\n17.2 (sprint feedback); ODD tracker odd/tasks/sprint-game-feel.md.\n\nPlayer-Improved: Starting a sprint kicks up a small dust puff and your character leans into the run.\n",
+      "date": "2026-12-03T17:52:47-03:00",
+      "files": [
+        "Project Grimhold/Assets/Prefabs/NetworkPlayer.prefab",
+        "Project Grimhold/Assets/Prefabs/SocialPlayer.prefab",
+        "Project Grimhold/Assets/Scripts/Player/Presentation/SprintFeedbackEdge.cs",
+        "Project Grimhold/Assets/Scripts/Player/Presentation/SprintFeedbackEdge.cs.meta",
+        "Project Grimhold/Assets/Scripts/Player/Presentation/SprintFeedbackEdgeDetector.cs",
+        "Project Grimhold/Assets/Scripts/Player/Presentation/SprintFeedbackEdgeDetector.cs.meta",
+        "Project Grimhold/Assets/Scripts/Player/Presentation/SprintFeedbackPresenter.cs",
+        "Project Grimhold/Assets/Scripts/Player/Presentation/SprintFeedbackPresenter.cs.meta",
+        "Project Grimhold/Assets/Scripts/Player/Presentation/SprintFeedbackRules.cs",
+        "Project Grimhold/Assets/Scripts/Player/Presentation/SprintFeedbackRules.cs.meta",
+        "Project Grimhold/Assets/Tests/EditMode/Editor/Player/Presentation/PlayerAnimatorViewTests.cs",
+        "Project Grimhold/Assets/Tests/EditMode/Editor/Player/Presentation/SprintFeedbackEdgeDetectorTests.cs",
+        "Project Grimhold/Assets/Tests/EditMode/Editor/Player/Presentation/SprintFeedbackEdgeDetectorTests.cs.meta",
+        "Project Grimhold/Assets/Tests/EditMode/Editor/Player/Presentation/SprintFeedbackPrefabCompositionTests.cs",
+        "Project Grimhold/Assets/Tests/EditMode/Editor/Player/Presentation/SprintFeedbackPrefabCompositionTests.cs.meta",
+        "Project Grimhold/Assets/Tests/EditMode/Editor/Player/Presentation/SprintFeedbackPresenterTests.cs",
+        "Project Grimhold/Assets/Tests/EditMode/Editor/Player/Presentation/SprintFeedbackPresenterTests.cs.meta",
+        "Project Grimhold/Assets/Tests/EditMode/Editor/Player/Presentation/SprintFeedbackRulesTests.cs",
+        "Project Grimhold/Assets/Tests/EditMode/Editor/Player/Presentation/SprintFeedbackRulesTests.cs.meta",
+        "Project Grimhold/Docs/Architecture/PlayerMovementArchitecture.md",
+        "odd/tasks/sprint-game-feel.md"
+      ],
+      "originalType": "feat",
+      "originalScope": "movement",
+      "originalSection": "Features",
+      "breaking": false,
+      "reverts": null,
+      "section": "Features",
+      "confidence": "explicit",
+      "systems": [
+        "Movement",
+        "Networking & Sessions",
+        "World & Visibility",
+        "Art & Animation",
+        "Build & Tooling",
+        "Documentation",
+        "Tests"
+      ],
+      "evidence": [
+        {
+          "source": "type",
+          "value": "feat",
+          "supports": "Features"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Docs/Architecture/PlayerMovementArchitecture.md",
+          "supports": "Movement"
+        },
+        {
+          "source": "scope",
+          "value": "movement",
+          "supports": "Movement"
+        },
+        {
+          "source": "message-term",
+          "value": "movement",
+          "supports": "Movement"
+        },
+        {
+          "source": "message-term",
+          "value": "Host Migration",
+          "supports": "Networking & Sessions"
+        },
+        {
+          "source": "message-term",
+          "value": "fog",
+          "supports": "World & Visibility"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/Player/Presentation/PlayerAnimatorViewTests.cs",
+          "supports": "Art & Animation"
+        },
+        {
+          "source": "message-term",
+          "value": "animation",
+          "supports": "Art & Animation"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/Player/Presentation/PlayerAnimatorViewTests.cs",
+          "supports": "Build & Tooling"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/Player/Presentation/SprintFeedbackEdgeDetectorTests.cs",
+          "supports": "Build & Tooling"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/Player/Presentation/SprintFeedbackEdgeDetectorTests.cs.meta",
+          "supports": "Build & Tooling"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/Player/Presentation/SprintFeedbackPrefabCompositionTests.cs",
+          "supports": "Build & Tooling"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/Player/Presentation/SprintFeedbackPrefabCompositionTests.cs.meta",
+          "supports": "Build & Tooling"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/Player/Presentation/SprintFeedbackPresenterTests.cs",
+          "supports": "Build & Tooling"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/Player/Presentation/SprintFeedbackPresenterTests.cs.meta",
+          "supports": "Build & Tooling"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/Player/Presentation/SprintFeedbackRulesTests.cs",
+          "supports": "Build & Tooling"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/Player/Presentation/SprintFeedbackRulesTests.cs.meta",
+          "supports": "Build & Tooling"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Docs/Architecture/PlayerMovementArchitecture.md",
+          "supports": "Documentation"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/Player/Presentation/PlayerAnimatorViewTests.cs",
+          "supports": "Tests"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/Player/Presentation/SprintFeedbackEdgeDetectorTests.cs",
+          "supports": "Tests"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/Player/Presentation/SprintFeedbackEdgeDetectorTests.cs.meta",
+          "supports": "Tests"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/Player/Presentation/SprintFeedbackPrefabCompositionTests.cs",
+          "supports": "Tests"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/Player/Presentation/SprintFeedbackPrefabCompositionTests.cs.meta",
+          "supports": "Tests"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/Player/Presentation/SprintFeedbackPresenterTests.cs",
+          "supports": "Tests"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/Player/Presentation/SprintFeedbackPresenterTests.cs.meta",
+          "supports": "Tests"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/Player/Presentation/SprintFeedbackRulesTests.cs",
+          "supports": "Tests"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/Player/Presentation/SprintFeedbackRulesTests.cs.meta",
+          "supports": "Tests"
+        },
+        {
+          "source": "message-term",
+          "value": "test",
+          "supports": "Tests"
+        }
+      ],
+      "diagnostics": [],
+      "generic": false,
+      "secondary": false
+    },
+    {
+      "sha": "46836cdfe4239f28793f45ac7e3f0812a67bed5b",
+      "url": "https://github.com/Astro-Rift-Games/ProjectGrimhold/commit/46836cdfe4239f28793f45ac7e3f0812a67bed5b",
+      "subject": "feat(movement): pace footsteps and lead the camera while sprinting",
+      "body": "Sprinting felt flat: footsteps kept the walking rhythm and the camera\nignored the run. Both now react to the character's observed motion,\nas presentation only (no simulation or networked state changes).\n\n- ObservedMotion measures planar speed and direction over the time\n  since the rendered position last changed, holds motion 0.2 s\n  across repeated tick positions, and ignores jumps above 30 u/s.\n  This keeps it correct at high frame rates with tick-stepped\n  positions. Motion starts one tick after leaving a standstill.\n- Footstep interval = _stepInterval * _referenceSpeed / speed,\n  clamped to [0.15 s, 2x base]; 0.35 s at 4 u/s is unchanged, about\n  0.23 s at 6 u/s. No step when still or on a teleport.\n- The local camera leads 1 u in the movement direction while the\n  replicated IsSprinting is true (GameplayCameraConfig:\n  _sprintLookAheadDistance, _sprintLookAheadSmoothTime 0.25 s;\n  distance 0 disables it). The cursor + look-ahead sum is clamped\n  to the max offset and per axis to the safe area.\n\nTests: ObservedMotionTests, FootstepCadenceTests,\nCameraLookAheadRulesTests, LocalCameraControllerTests (look-ahead,\nsafe area, tick-stepped motion at high frame rates).\nDocs: AudioArchitecture.md footsteps item.\n\nPlayer-Improved: Footsteps quicken while you sprint and the camera now looks ahead in the direction you run.\n",
+      "date": "2026-12-03T17:52:30-03:00",
+      "files": [
+        "Project Grimhold/Assets/Scriptable Objects/GameplayCameraConfig.asset",
+        "Project Grimhold/Assets/Scripts/Audio/FootstepCadenceRules.cs",
+        "Project Grimhold/Assets/Scripts/Audio/FootstepCadenceRules.cs.meta",
+        "Project Grimhold/Assets/Scripts/Audio/PlayerAudioPresenter.cs",
+        "Project Grimhold/Assets/Scripts/Player/Presentation/CameraLookAheadRules.cs",
+        "Project Grimhold/Assets/Scripts/Player/Presentation/CameraLookAheadRules.cs.meta",
+        "Project Grimhold/Assets/Scripts/Player/Presentation/GameplayCameraConfig.cs",
+        "Project Grimhold/Assets/Scripts/Player/Presentation/GameplayCameraSprintSource.cs",
+        "Project Grimhold/Assets/Scripts/Player/Presentation/GameplayCameraSprintSource.cs.meta",
+        "Project Grimhold/Assets/Scripts/Player/Presentation/LocalCameraController.cs",
+        "Project Grimhold/Assets/Scripts/Player/Presentation/ObservedMotion.cs",
+        "Project Grimhold/Assets/Scripts/Player/Presentation/ObservedMotion.cs.meta",
+        "Project Grimhold/Assets/Tests/EditMode/Editor/Audio/FootstepCadenceTests.cs",
+        "Project Grimhold/Assets/Tests/EditMode/Editor/Audio/FootstepCadenceTests.cs.meta",
+        "Project Grimhold/Assets/Tests/EditMode/Editor/Player/Presentation/CameraLookAheadRulesTests.cs",
+        "Project Grimhold/Assets/Tests/EditMode/Editor/Player/Presentation/CameraLookAheadRulesTests.cs.meta",
+        "Project Grimhold/Assets/Tests/EditMode/Editor/Player/Presentation/LocalCameraControllerTests.cs",
+        "Project Grimhold/Assets/Tests/EditMode/Editor/Player/Presentation/ObservedMotionTests.cs",
+        "Project Grimhold/Assets/Tests/EditMode/Editor/Player/Presentation/ObservedMotionTests.cs.meta",
+        "Project Grimhold/Docs/Architecture/AudioArchitecture.md"
+      ],
+      "originalType": "feat",
+      "originalScope": "movement",
+      "originalSection": "Features",
+      "breaking": false,
+      "reverts": null,
+      "section": "Features",
+      "confidence": "explicit",
+      "systems": [
+        "Movement",
+        "Audio",
+        "Build & Tooling",
+        "Documentation",
+        "Tests"
+      ],
+      "evidence": [
+        {
+          "source": "type",
+          "value": "feat",
+          "supports": "Features"
+        },
+        {
+          "source": "scope",
+          "value": "movement",
+          "supports": "Movement"
+        },
+        {
+          "source": "message-term",
+          "value": "movement",
+          "supports": "Movement"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Scripts/Audio/FootstepCadenceRules.cs",
+          "supports": "Audio"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Scripts/Audio/FootstepCadenceRules.cs.meta",
+          "supports": "Audio"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Scripts/Audio/PlayerAudioPresenter.cs",
+          "supports": "Audio"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/Audio/FootstepCadenceTests.cs",
+          "supports": "Audio"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/Audio/FootstepCadenceTests.cs.meta",
+          "supports": "Audio"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Docs/Architecture/AudioArchitecture.md",
+          "supports": "Audio"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/Audio/FootstepCadenceTests.cs",
+          "supports": "Build & Tooling"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/Audio/FootstepCadenceTests.cs.meta",
+          "supports": "Build & Tooling"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/Player/Presentation/CameraLookAheadRulesTests.cs",
+          "supports": "Build & Tooling"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/Player/Presentation/CameraLookAheadRulesTests.cs.meta",
+          "supports": "Build & Tooling"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/Player/Presentation/LocalCameraControllerTests.cs",
+          "supports": "Build & Tooling"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/Player/Presentation/ObservedMotionTests.cs",
+          "supports": "Build & Tooling"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/Player/Presentation/ObservedMotionTests.cs.meta",
+          "supports": "Build & Tooling"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Docs/Architecture/AudioArchitecture.md",
+          "supports": "Documentation"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/Audio/FootstepCadenceTests.cs",
+          "supports": "Tests"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/Audio/FootstepCadenceTests.cs.meta",
+          "supports": "Tests"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/Player/Presentation/CameraLookAheadRulesTests.cs",
+          "supports": "Tests"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/Player/Presentation/CameraLookAheadRulesTests.cs.meta",
+          "supports": "Tests"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/Player/Presentation/LocalCameraControllerTests.cs",
+          "supports": "Tests"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/Player/Presentation/ObservedMotionTests.cs",
+          "supports": "Tests"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/Player/Presentation/ObservedMotionTests.cs.meta",
+          "supports": "Tests"
+        },
+        {
+          "source": "message-term",
+          "value": "Tests",
+          "supports": "Tests"
+        }
+      ],
+      "diagnostics": [],
+      "generic": false,
+      "secondary": false
+    },
     {
       "sha": "c6a2c584db12f23a5ca15355317eebad6f4e52c8",
       "url": "https://github.com/Astro-Rift-Games/ProjectGrimhold/commit/c6a2c584db12f23a5ca15355317eebad6f4e52c8",
