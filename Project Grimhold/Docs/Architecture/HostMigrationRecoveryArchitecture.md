@@ -251,10 +251,10 @@ receiver's `Spawned()` never repacks slots. Focused PlayMode tests copy each beh
 back; they are state-copy tests and do not prove a real multi-process Host Migration (a separate Host plus
 two Clients), which remains a manual check.
 
-### Proposed: equipment unit records and gem sockets (TASK-344 T6a)
+### Equipment unit records and gem sockets (TASK-344 T6a, as built)
 
-**Status: Proposed — TASK-344 T6a; the `PlayerLootReceiver` and eight-slot rows are built (T6a-2), and the container and pickup rows are built (T6a-3, see the block below); the real multi-process check stays manual.** The paragraph above is the older one-word contract that these rows supersede. The record, its
-layout and every transport point are defined in [Item Instances, section 6.4](ItemInstanceArchitecture.md#64-proposed-raid-transport-of-gem-sockets-on-every-piece-task-344-t6a).
+**Status: as built — TASK-344 T6a; the `PlayerLootReceiver` and eight-slot rows are built (T6a-2), the container and pickup rows are built (T6a-3), and the state-copy tests are in place (T6a-6, see the blocks below); the real multi-process check stays manual and is not claimed.** The paragraph above is the older one-word contract that these rows supersede. The record, its
+layout and every transport point are defined in [Item Instances, section 6.4](ItemInstanceArchitecture.md#64-raid-transport-of-gem-sockets-on-every-piece-task-344-t6a-as-built).
 Gem sockets of every piece, and the armor `upgradeLevel` (word 1 bits 24-25 of the record, decided 2026-12-02), travel inside the
 same networked unit record as the weapon scaling, so they are restored by the same mechanism and the restore rule is
 unchanged: `CopyStateFrom` restores them, `Spawned()` never rebuilds them.
@@ -279,14 +279,14 @@ Requirements:
   is reported, never truncated or replaced by a plain unit.
 - An `Extracted` participant whose commit is unconfirmed keeps its records in Fusion state; the new State Authority recaptures
   the pending projection from them and dispatches the unit-staging and commit RPCs again
-  ([Extraction, proposed commit](ExtractionArchitecture.md#proposed-socketed-units-in-the-extraction-commit-task-344-t6a)). The
+  ([Extraction, socketed units in the commit](ExtractionArchitecture.md#socketed-units-in-the-extraction-commit-task-344-t6a-as-built)). The
   Input Authority staging buffer is local and is rebuilt; no socket data lives only there.
 - The bandwidth and word counts of these fields are in Item Instances section 6.4.
 
 **T6a-4 as built (admission).** Admission adds no `[Networked]` field and nothing to restore: it writes the records of the player's
 inventory and the eight slots (already built and restored by the state copy, T6a-2) through `TryInitializeRaidAdmission`, once, on a
 fresh spawn. The admission token and ticket are not part of the migrated state, and a restore spawn never runs the admission
-initialization. A restored player keeps the records admission wrote; the state-copy tests of T6a-6 cover them.
+initialization. A restored player keeps the records admission wrote; the state-copy tests of T6a-6 read back the same records (see "T6a-6 as built" below).
 
 **T6a-3 as built (container and pickup).** `NetworkLootContainer.EquipmentUnits` (`NetworkArray<ContainerWeaponUnit>`, 38 units of
 three words) and `NetworkLootPickup.Modifiers` (`EquipmentUnitNetworkData`, two words) are the new `[Networked]` state; the
@@ -306,12 +306,29 @@ through `PreparePendingTransaction` from the records of the receiver and the eig
 (the snapshot lists every equipment unit, plain ones included), and dispatches both RPCs again; Input Authority keeps its two
 incoming buffers locally and discards them on despawn, so a half that was in flight during the migration is simply sent again. A
 migration cannot leave a stage without its commit: pairing never commits a lone half. The real Host plus two Clients check of an
-extraction with socketed pieces stays manual (T6a-6).
+extraction with socketed pieces stays manual (T7).
 
-Validation: focused PlayMode state-copy tests copy each owner with socketed units of every piece kind and read them back (the
-existing `PlayerLootReceiverWeaponModifiersPlayModeTests` pattern). They are state-copy tests and do not prove a real
-multi-process migration. The manual check stays open: a Host plus two Clients, socketed pieces equipped, in the backpack, in a
-container, in a corpse and on the ground, the Host killed, and every socket compared on the new Host and on both Clients.
+**T6a-6 as built (state-copy tests, limits, manual check).** `EquipmentUnitStateCopyPlayModeTests` copies a second object from the
+first and reads it back, in the pattern of `PlayerLootReceiverWeaponModifiersPlayModeTests`: the 30 backpack units, each with
+template, origin and exact record (sockets of every kind, armor level, plain units), across the copy and two `Spawned()` replays
+of the receiver; the eight slots with template, origin and record of a weapon with 4 and 3 sockets, two shields, Helmet, Armor,
+Gloves and Boots; and a corpse container of 30 plus 8 units. Each test first asserts that its comparison fails on the object that
+was not copied, so it cannot pass by reading the source. They add to the tests named in the table above, which were written with
+T6a-2 and T6a-3 and stay the coverage of the six-unit container, the pickup and the eight slot records alone.
+
+What these tests do not prove, and what remains manual (T7, tracker of TASK-344):
+
+- A single-peer runner is never `IsResume`, so `HostMigrationRestoreUtility.IsRestoreSpawn` is false in every test. The receiver's
+  `Spawned()` has no fresh initialization of slots and is replayed for real. The `Spawned()` of the equipment controller, the
+  container and the pickup run their fresh initialization when that guard is false (the controller clears the eight slots, the
+  container commits natural content, the pickup initializes its state), so a replay in a single-runner test would test the fresh
+  spawn, not the restore; those three are covered by the copy tests (state present before `Spawned()`) and by the guard, and the
+  guard is exercised only by the real migration.
+- The real multi-process migration: a Host plus two Clients, socketed and leveled pieces of every kind equipped, in the backpack, in
+  a container, in a corpse and on the ground, the Host killed or leaving after its own result, and every socket and level compared
+  on the new Host and on both Clients; an extraction in flight (an `Extracted` participant) during the migration.
+- The transfer and extraction RPCs over the wire between two peers, and the delta replication cost of the added words, are not
+  measured (see Item Instances section 6.4, "Not verified").
 
 ### Accepted ranged release restoration
 

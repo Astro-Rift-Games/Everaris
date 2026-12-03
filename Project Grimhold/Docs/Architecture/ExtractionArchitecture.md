@@ -200,9 +200,9 @@ after the ACK applies the same candidate to the ledger, extraction finalization 
 prepared resolution/application without recalculating the award, validates the confirmed candidate,
 freezes the ledger and publishes `Committed`. Other outcomes retain their existing calculation.
 
-### Proposed: socketed units in the extraction commit (TASK-344 T6a)
+### Socketed units in the extraction commit (TASK-344 T6a, as built)
 
-**Status: the unit-staging and commit RPCs, the builder, the capture and the result body are built (TASK-344 T6a-5, see "T6a-5 as built" at the end of this subsection); the Results loot grid lists equipment piece by piece (TASK-344 T6a-5b, see "Results loot grid" below).** The record layout and the other Raid transport points are in [Item Instances, section 6.4](ItemInstanceArchitecture.md#64-proposed-raid-transport-of-gem-sockets-on-every-piece-task-344-t6a).
+**Status: as built (TASK-344 T6a): the unit-staging and commit RPCs, the builder, the capture and the result body are built (TASK-344 T6a-5, see "T6a-5 as built" at the end of this subsection); the Results loot grid lists equipment piece by piece (TASK-344 T6a-5b, see "Results loot grid" below).** The record layout and the other Raid transport points are in [Item Instances, section 6.4](ItemInstanceArchitecture.md#64-raid-transport-of-gem-sockets-on-every-piece-task-344-t6a-as-built).
 
 **Problem.** `RPC_CommitExtractionOnInputAuthority` carries per-unit modifiers only for weapons (`modifiedIndices` and
 `modifiedPacked`, one word each, plus four hand words), and `ExtractionPayloadBuilder.TryResolve` accepts a packed word only for
@@ -356,7 +356,7 @@ equipment piece, plain ones included, travels as its own staged unit. Paths are 
   resolution (an equivalent reserved gem, else `"dungeon"`).
 - *Host Migration.* No new `[Networked]` field. The staged arrays and the incoming buffers are plain C# state; after a migration
   the new State Authority rebuilds the pending projection in `Spawned()` through `PreparePendingTransaction` from the records that
-  T6a-2 and T6a-3 restore with `CopyStateFrom`, and sends both halves again. The real Host plus two Clients check stays manual.
+  T6a-2 and T6a-3 restore with `CopyStateFrom`, and sends both halves again. The state-copy tests of T6a-6 read back the records the projection starts from (Host Migration, "T6a-6 as built"); the real Host plus two Clients check stays manual.
 - *Local durability.* `PendingExtractionCommit` stores the built `StashItem` and `PreparedEquipmentLoadout` and needed no
   change. Its reader in `Stash/LocalProfileSaveCodec.cs` (the pending-extraction branch of `TryDecode`) did not pass `pieceSockets` to
   `TryReadItems` and `TryToLoadout`, so a save that held a socketed non-weapon or a weapon with 3 or 4 sockets in its pending
@@ -366,6 +366,10 @@ equipment piece, plain ones included, travels as its own staged unit. Paths are 
   a PlayMode test: no existing harness runs an `Extracted` participant, an `ApplicationStashContext` with a matching store and the
   experience producer together. PlayMode covers the capture from a real player through the pairing and the builder
   (`PlayerEquipmentPlayModeTests.ExtractionCapture_*`).
+- *Not verified (T6a-6).* The two RPCs over the wire between two peers (argument shapes, pairing on `resultSequence` with no ordering
+  assumption between two reliable RPCs, Fusion's 512-byte RPC limit, a project figure) are checked by size bounds and single-runner
+  tests only; the real multi-process Host Migration with an extraction in flight is manual (T7). The mutation checks owed for the
+  builder (T6a-5) and the Results presentation (T6a-5b) were not run: the Editor was blocked by a modal dialog.
 
 ## Team quota progress (supersedes Individual quota progress)
 
