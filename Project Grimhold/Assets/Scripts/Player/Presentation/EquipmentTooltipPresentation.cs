@@ -11,7 +11,7 @@ public enum EquipmentTooltipPresentationStatus : byte
 }
 
 /// <summary>One line of a tooltip property block: a label and its value. An empty label is a note shown without one.</summary>
-public readonly struct EquipmentTooltipProperty
+public readonly struct EquipmentTooltipProperty : IEquatable<EquipmentTooltipProperty>
 {
     public string Label { get; }
     public string Value { get; }
@@ -22,6 +22,13 @@ public readonly struct EquipmentTooltipProperty
         Label = label ?? string.Empty;
         Value = value ?? string.Empty;
     }
+
+    public bool Equals(EquipmentTooltipProperty other) =>
+        string.Equals(Label, other.Label, StringComparison.Ordinal) && string.Equals(Value, other.Value, StringComparison.Ordinal);
+
+    public override bool Equals(object obj) => obj is EquipmentTooltipProperty other && Equals(other);
+
+    public override int GetHashCode() => HashCode.Combine(Label, Value);
 }
 
 /// <summary>
@@ -29,7 +36,7 @@ public readonly struct EquipmentTooltipProperty
 /// lines), the ordered properties (gem effect lines included), the requirements, the description and the value. An empty
 /// string means the section is absent.
 /// </summary>
-public sealed class EquipmentTooltipDetails
+public sealed class EquipmentTooltipDetails : IEquatable<EquipmentTooltipDetails>
 {
     private static readonly IReadOnlyList<EquipmentTooltipProperty> NoProperties = Array.Empty<EquipmentTooltipProperty>();
 
@@ -59,6 +66,41 @@ public sealed class EquipmentTooltipDetails
             ? this
             : new EquipmentTooltipDetails(
                 Subtitle.Length == 0 ? prefix : $"{prefix} · {Subtitle}", Properties, Requirements, Description, Value);
+
+    /// <summary>Value equality: every section is equal and the properties are equal element by element, in order.</summary>
+    public bool Equals(EquipmentTooltipDetails other)
+    {
+        if (ReferenceEquals(this, other)) return true;
+        if (other is null) return false;
+        if (!string.Equals(Subtitle, other.Subtitle, StringComparison.Ordinal) ||
+            !string.Equals(Requirements, other.Requirements, StringComparison.Ordinal) ||
+            !string.Equals(Description, other.Description, StringComparison.Ordinal) ||
+            !string.Equals(Value, other.Value, StringComparison.Ordinal) ||
+            Properties.Count != other.Properties.Count)
+        {
+            return false;
+        }
+
+        for (int i = 0; i < Properties.Count; i++)
+        {
+            if (!Properties[i].Equals(other.Properties[i])) return false;
+        }
+
+        return true;
+    }
+
+    public override bool Equals(object obj) => Equals(obj as EquipmentTooltipDetails);
+
+    public override int GetHashCode()
+    {
+        var hash = new HashCode();
+        hash.Add(Subtitle);
+        hash.Add(Requirements);
+        hash.Add(Description);
+        hash.Add(Value);
+        for (int i = 0; i < Properties.Count; i++) hash.Add(Properties[i]);
+        return hash.ToHashCode();
+    }
 }
 
 /// <summary>

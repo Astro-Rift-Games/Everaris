@@ -473,6 +473,34 @@ namespace Tests.EditMode.Presentation
             return anchor;
         }
 
+        // Presentations are compared by value (StashDisplayOrderTests compares a projected tooltip with the original one), so the
+        // details object must not fall back to reference equality.
+        [Test]
+        public void TooltipDetails_AreEqualByContent_AndDifferWhenAnySectionDiffers()
+        {
+            EquipmentTooltipDetails Build(string subtitle = "Arma", string label = "Daño", string value = "12", string requirements = "Fuerza 5",
+                string description = "Una espada.", string gold = "Valor: 60") =>
+                new(subtitle, new List<EquipmentTooltipProperty> { new(label, value), new("", "Nota") }, requirements, description, gold);
+
+            EquipmentTooltipDetails a = Build();
+            EquipmentTooltipDetails b = Build();
+            Assert.That(ReferenceEquals(a, b), Is.False);
+            Assert.That(a, Is.EqualTo(b));
+            Assert.That(a.GetHashCode(), Is.EqualTo(b.GetHashCode()));
+            Assert.That(new EquipmentTooltipPresentation(EquipmentTooltipPresentationStatus.FunctionalStatistics, "T", "B", a),
+                Is.EqualTo(new EquipmentTooltipPresentation(EquipmentTooltipPresentationStatus.FunctionalStatistics, "T", "B", b)));
+
+            Assert.That(a, Is.Not.EqualTo(Build(subtitle: "Escudo")));
+            Assert.That(a, Is.Not.EqualTo(Build(label: "Peso")));
+            Assert.That(a, Is.Not.EqualTo(Build(value: "13")));
+            Assert.That(a, Is.Not.EqualTo(Build(requirements: "Fuerza 6")));
+            Assert.That(a, Is.Not.EqualTo(Build(description: "Otra.")));
+            Assert.That(a, Is.Not.EqualTo(Build(gold: "Valor: 61")));
+            Assert.That(a, Is.Not.EqualTo(new EquipmentTooltipDetails("Arma", new List<EquipmentTooltipProperty> { new("Daño", "12") },
+                "Fuerza 5", "Una espada.", "Valor: 60")), "a shorter property list differs");
+            Assert.That(a.Equals(null), Is.False);
+        }
+
         private static Rect RectIn(RectTransform canvas, RectTransform target)
         {
             var corners = new Vector3[4];
