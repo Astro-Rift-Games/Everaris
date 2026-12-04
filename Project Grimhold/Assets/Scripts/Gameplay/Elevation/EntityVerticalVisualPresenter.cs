@@ -9,6 +9,8 @@ using UnityEngine;
 [DisallowMultipleComponent]
 public sealed class EntityVerticalVisualPresenter : MonoBehaviour
 {
+    private const float FlatHeightEpsilon = 0.001f;
+
     [SerializeField] private EntityElevationNetworkController _elevationController;
     [SerializeField] private Transform _visualRoot;
     [SerializeField] private float _visualHeightOffsetPerCota = 0.25f;
@@ -17,10 +19,18 @@ public sealed class EntityVerticalVisualPresenter : MonoBehaviour
     private Vector3 _baseLocalPosition;
     private Vector3 _baseLocalScale = Vector3.one;
     private bool _capturedBase;
+    private bool _poseDirty;
     private VerticalMovementState _lastObservedState = VerticalMovementState.Grounded;
     private float _landingSquashTimer;
+    private float _climbBobPhase;
     private ParticleSystem _landingParticles;
     private static Material _sharedParticleMaterial;
+
+    [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
+    private static void ResetStaticState()
+    {
+        _sharedParticleMaterial = null;
+    }
 
     public VerticalMovementState ObservedState =>
         _elevationController != null ? _elevationController.VerticalState : VerticalMovementState.Grounded;
@@ -73,6 +83,22 @@ public sealed class EntityVerticalVisualPresenter : MonoBehaviour
         }
 
         float logicalHeight = _elevationController.LogicalHeight;
+        bool isAtFlatRest = state == VerticalMovementState.Grounded &&
+                            Mathf.Abs(logicalHeight) <= FlatHeightEpsilon &&
+                            _landingSquashTimer <= 0f;
+        if (isAtFlatRest)
+        {
+            if (_poseDirty)
+            {
+                _visualRoot.localPosition = _baseLocalPosition;
+                _visualRoot.localScale = _baseLocalScale;
+                _poseDirty = false;
+                _climbBobPhase = 0f;
+            }
+            return;
+        }
+
+        _poseDirty = true;
         float heightOffset;
         Vector3 targetScale = _baseLocalScale;
 
@@ -86,6 +112,25 @@ public sealed class EntityVerticalVisualPresenter : MonoBehaviour
             float scaleFactor = Mathf.Lerp(0.88f, 1.06f, Mathf.Clamp01(remainingDropCotas));
             targetScale = new Vector3(_baseLocalScale.x * scaleFactor, _baseLocalScale.y * scaleFactor, _baseLocalScale.z);
             _visualRoot.localScale = Vector3.Lerp(_visualRoot.localScale, targetScale, Mathf.Clamp01(Time.deltaTime * 14f));
+            _visualRoot.localPosition = _baseLocalPosition + new Vector3(0f, heightOffset, 0f);
+        }
+        else if (state == VerticalMovementState.Climbing)
+        {
+            sbyte climbDir = _elevationController.ClimbDirection;
+            float climbBobY = 0f;
+            float climbSwayX = 0f;
+            if (climbDir != 0)
+            {
+                _climbBobPhase += Time.deltaTime * 11f;
+                climbBobY = Mathf.Sin(_climbBobPhase) * 0.03f;
+                climbSwayX = Mathf.Cos(_climbBobPhase) * 0.02f;
+            }
+            heightOffset = logicalHeight * _visualHeightOffsetPerCota + climbBobY;
+            _visualRoot.localScale = Vector3.Lerp(
+                _visualRoot.localScale,
+                _baseLocalScale,
+                Mathf.Clamp01(Time.deltaTime * 14f));
+            _visualRoot.localPosition = _baseLocalPosition + new Vector3(climbSwayX, heightOffset, 0f);
         }
         else
         {
@@ -105,9 +150,8 @@ public sealed class EntityVerticalVisualPresenter : MonoBehaviour
                     _baseLocalScale,
                     Mathf.Clamp01(Time.deltaTime * 14f));
             }
+            _visualRoot.localPosition = _baseLocalPosition + new Vector3(0f, heightOffset, 0f);
         }
-
-        _visualRoot.localPosition = _baseLocalPosition + new Vector3(0f, heightOffset, 0f);
     }
 
     private void TriggerLandingFeedback()
