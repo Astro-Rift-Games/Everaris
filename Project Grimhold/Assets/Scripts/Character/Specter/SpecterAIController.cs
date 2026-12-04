@@ -469,7 +469,8 @@ namespace ProjectGrimhold.Gameplay.Enemies.Specter
 
             bool LinecastWallCheck(Vector2 from, Vector2 to)
             {
-                return WorldOcclusion.IsBlocked(from, to, specterFloor, specterBand);
+                int mask = _obstacleLayer.value != 0 ? _obstacleLayer.value : WorldOcclusion.Mask;
+                return WorldOcclusion.IsBlocked(from, to, specterFloor, specterBand, mask);
             }
 
             List<EntityId> affected = SpecterAttackOcclusion.ResolveAffectedTargets(

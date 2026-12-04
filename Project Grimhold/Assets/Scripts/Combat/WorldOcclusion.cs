@@ -30,10 +30,23 @@ public static class WorldOcclusion
     /// True when a wall or closed door on (<paramref name="floorIndex"/>, <paramref name="band"/>)
     /// (or spanning all bands) crosses the segment between two points (Doc 24 §2, §6).
     /// </summary>
-    public static bool IsBlocked(Vector2 from, Vector2 to, byte floorIndex, ElevationBand band)
+    public static bool IsBlocked(Vector2 from, Vector2 to, byte floorIndex, ElevationBand band) =>
+        IsBlocked(from, to, floorIndex, band, Mask);
+
+    /// <summary>
+    /// True when a collider matching <paramref name="obstacleMask"/> on (<paramref name="floorIndex"/>, <paramref name="band"/>)
+    /// (or spanning all bands) crosses the segment between two points (Doc 24 §2, §6).
+    /// </summary>
+    public static bool IsBlocked(Vector2 from, Vector2 to, byte floorIndex, ElevationBand band, LayerMask obstacleMask)
     {
-        if ((to - from).sqrMagnitude <= 0f) return false;
-        int hitCount = Physics2D.Linecast(from, to, s_worldFilter, s_lineHits);
+        if ((to - from).sqrMagnitude <= 0f || obstacleMask.value == 0) return false;
+        var filter = new ContactFilter2D
+        {
+            useLayerMask = true,
+            layerMask = obstacleMask,
+            useTriggers = false
+        };
+        int hitCount = Physics2D.Linecast(from, to, filter, s_lineHits);
         ElevationColliderRegistry registry = ElevationColliderRegistry.Active;
         for (int i = 0; i < hitCount; i++)
         {
