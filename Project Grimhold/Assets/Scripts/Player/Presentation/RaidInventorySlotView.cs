@@ -38,11 +38,6 @@ public sealed class RaidInventorySlotView : MonoBehaviour, IPointerClickHandler,
     // Optional: frame of the active weapon set; unconfigured views fall back to the selected sprite.
     [SerializeField] private Sprite _activeSprite;
 
-    // Side, in canvas units, of the square box every item icon is shown in (S11). Each sprite is drawn at its own largest
-    // whole factor of its native pixel size that fits the box (see ApplyIconBox), never stretched. 0 keeps the legacy
-    // fixed-rect icon. The Icon must be anchored to a point, at the centre of the box: the view only writes its sizeDelta.
-    [SerializeField, Min(0)] private int _iconBoxSize;
-
     [SerializeField]
     private Color _normalColor = new(0.12f, 0.12f, 0.14f, 0.95f);
 
@@ -131,13 +126,14 @@ public sealed class RaidInventorySlotView : MonoBehaviour, IPointerClickHandler,
         _tooltip = data.Tooltip; // An unresolved catalog definition shows no tooltip (RaidInventoryUIArchitecture.md).
         _slotData = data;
 
-        if (_icon != null && _emptyCategory?.TryPresent(_icon, data.Icon, false) != true)
+        bool styled = _icon != null && _emptyCategory?.TryPresent(_icon, data.Icon, false) == true;
+        if (_icon != null && !styled)
         {
             _icon.color = new Color(_icon.color.r, _icon.color.g, _icon.color.b, 1f);
             _icon.sprite = data.Icon;
             _icon.enabled = data.Icon != null;
         }
-        ApplyIconBox(_icon, _iconBoxSize);
+        FitIconToBox(_icon);
 
         // The cell shows the icon and the amount only: the item name lives in the hover tooltip (L8).
         if (_nameText != null)
@@ -173,13 +169,14 @@ public sealed class RaidInventorySlotView : MonoBehaviour, IPointerClickHandler,
             _isReserved = true;
             _hasStateTooltip = true;
             _tooltip = StateTooltip(slotLabel, $"Reservado por el mismo equipamiento: {data.DisplayName}");
-            if (_icon != null && _emptyCategory?.TryPresent(_icon, data.Icon, false, ReservedIconAlpha) != true)
+            bool reservedStyled = _icon != null && _emptyCategory?.TryPresent(_icon, data.Icon, false, ReservedIconAlpha) == true;
+            if (_icon != null && !reservedStyled)
             {
                 _icon.sprite = data.Icon;
                 _icon.enabled = data.Icon != null;
                 _icon.color = new Color(_icon.color.r, _icon.color.g, _icon.color.b, ReservedIconAlpha);
             }
-            ApplyIconBox(_icon, _iconBoxSize);
+            FitIconToBox(_icon);
             SetWeaponSetVisual(isActive, isInactiveSet);
             return;
         }
@@ -188,7 +185,7 @@ public sealed class RaidInventorySlotView : MonoBehaviour, IPointerClickHandler,
             Clear();
             if (EquipmentSlotRules.IsEquipmentSlot(slot))
                 _emptyCategory?.TryPresent(_icon, null, true);
-            ApplyIconBox(_icon, _iconBoxSize);
+            FitIconToBox(_icon);
             _hasStateTooltip = true;
             _tooltip = StateTooltip(slotLabel, "Vacío");
             SetWeaponSetVisual(isActive, isInactiveSet);
@@ -251,25 +248,40 @@ public sealed class RaidInventorySlotView : MonoBehaviour, IPointerClickHandler,
             _icon.sprite = icon;
             _icon.enabled = icon != null;
         }
-        ApplyIconBox(_icon, _iconBoxSize);
+        FitIconToBox(_icon);
 
         if (_amountText != null) _amountText.text = $"× {amount}";
         SetInteraction(canClear ? RaidLootSlotInteractionMode.Transfer : RaidLootSlotInteractionMode.ReadOnly, false);
     }
 
     /// <summary>
-    /// Sizes <paramref name="icon"/> to fit its current sprite in a <paramref name="boxSize"/> x <paramref name="boxSize"/> box:
-    /// the sprite's native pixel size times its own largest whole factor
-    /// k = max(1, floor(min(box / width, box / height))). It is an integer per item, not a stretch, so pixels stay square
-    /// and crisp; items of different art size end up at different pixel sizes by design. Shared by every slot view that
-    /// shows an item icon. A box of 0 or no sprite leaves the authored rect untouched.
+    /// Draws <paramref name="icon"/>'s current sprite at its own largest whole factor of its native pixel size that fits the
+    /// icon box: k = max(1, floor(min(box.x / width, box.y / height))). The box is the Icon RectTransform exactly as the layout
+    /// authored it (S12), or the active <c>EquipmentSlotIconPresentation</c> style's sizeDelta on styled equipment states, which
+    /// the style reapplies on every present. This method never writes the rect: it leaves it as the box, so clones, pooled
+    /// views and style switches always read the authored box live. The fit is a uniform localScale: the Simple, preserveAspect
+    /// Image draws the sprite fitted into the rect at min(box.x / w, box.y / h), and the scale lowers that to exactly k, so
+    /// the sprite is an integer multiple, point-filtered, centred on the rect pivot and never stretched. The Icon must be
+    /// anchored to a point, have no children and not be a raycast target. A box with a non-positive side (a stretched rect
+    /// or an unauthored one) or no sprite leaves the legacy full-rect drawing (scale 1). Shared by every slot view that shows
+    /// an item icon; there are no per-item overrides.
     /// </summary>
-    public static void ApplyIconBox(Image icon, int boxSize)
+    public static void FitIconToBox(Image icon)
     {
-        if (icon == null || icon.sprite == null || boxSize <= 0) return;
+        if (icon == null) return;
+        RectTransform rect = icon.rectTransform;
+        Vector2 box = rect.rect.size;
+        if (icon.sprite == null || box.x <= 0f || box.y <= 0f)
+        {
+            rect.localScale = Vector3.one;
+            return;
+        }
+
         Vector2 native = icon.sprite.rect.size;
-        int factor = Mathf.Max(1, Mathf.FloorToInt(Mathf.Min(boxSize / native.x, boxSize / native.y)));
-        icon.rectTransform.sizeDelta = native * factor;
+        float fitted = Mathf.Min(box.x / native.x, box.y / native.y);
+        float factor = Mathf.Max(1, Mathf.FloorToInt(fitted));
+        float scale = factor / fitted;
+        rect.localScale = new Vector3(scale, scale, 1f);
     }
 
     private static string ResolveSlotLabel(EquipmentSlot slot) => slot switch

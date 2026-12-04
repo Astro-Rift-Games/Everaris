@@ -316,17 +316,16 @@ MonoBehaviour:
       _anchorMin: {x: 0.5, y: 0.5}
       _anchorMax: {x: 0.5, y: 0.5}
       _anchoredPosition: {x: 0, y: 0}
-      _sizeDelta: {x: 32, y: 32}
+      _sizeDelta: {x: 64, y: 64}
       _pivot: {x: 0.5, y: 0.5}
       _color: {r: 1, g: 1, b: 1, a: 1}
     _itemStyle:
       _anchorMin: {x: 0.5, y: 0.5}
       _anchorMax: {x: 0.5, y: 0.5}
       _anchoredPosition: {x: 0, y: 0}
-      _sizeDelta: {x: 60, y: 60}
+      _sizeDelta: {x: 64, y: 64}
       _pivot: {x: 0.5, y: 0.5}
       _color: {r: 1, g: 1, b: 1, a: 1}
-  _iconBoxSize: 64
   _nameText: {fileID: 5456538145910720029}
 --- !u!1 &200435513255492847
 GameObject:
@@ -1413,17 +1412,16 @@ MonoBehaviour:
       _anchorMin: {x: 0.5, y: 0.5}
       _anchorMax: {x: 0.5, y: 0.5}
       _anchoredPosition: {x: 0, y: 0}
-      _sizeDelta: {x: 32, y: 32}
+      _sizeDelta: {x: 64, y: 64}
       _pivot: {x: 0.5, y: 0.5}
       _color: {r: 1, g: 1, b: 1, a: 1}
     _itemStyle:
       _anchorMin: {x: 0.5, y: 0.5}
       _anchorMax: {x: 0.5, y: 0.5}
       _anchoredPosition: {x: 0, y: 0}
-      _sizeDelta: {x: 60, y: 60}
+      _sizeDelta: {x: 64, y: 64}
       _pivot: {x: 0.5, y: 0.5}
       _color: {r: 1, g: 1, b: 1, a: 1}
-  _iconBoxSize: 64
   _nameText: {fileID: 8282600702549242481}
 --- !u!1 &1247469403977785541
 GameObject:
@@ -1599,7 +1597,7 @@ RectTransform:
   m_AnchorMin: {x: 0.5, y: 0.5}
   m_AnchorMax: {x: 0.5, y: 0.5}
   m_AnchoredPosition: {x: 0, y: 0}
-  m_SizeDelta: {x: 32, y: 32}
+  m_SizeDelta: {x: 64, y: 64}
   m_Pivot: {x: 0.5, y: 0.5}
 --- !u!222 &342536393973031129
 CanvasRenderer:
@@ -1738,17 +1736,16 @@ MonoBehaviour:
       _anchorMin: {x: 0.5, y: 0.5}
       _anchorMax: {x: 0.5, y: 0.5}
       _anchoredPosition: {x: 0, y: 0}
-      _sizeDelta: {x: 32, y: 32}
+      _sizeDelta: {x: 64, y: 64}
       _pivot: {x: 0.5, y: 0.5}
       _color: {r: 1, g: 1, b: 1, a: 1}
     _itemStyle:
       _anchorMin: {x: 0.5, y: 0.5}
       _anchorMax: {x: 0.5, y: 0.5}
       _anchoredPosition: {x: 0, y: 0}
-      _sizeDelta: {x: 60, y: 60}
+      _sizeDelta: {x: 64, y: 64}
       _pivot: {x: 0.5, y: 0.5}
       _color: {r: 1, g: 1, b: 1, a: 1}
-  _iconBoxSize: 64
   _nameText: {fileID: 3087184272039510877}
 --- !u!1 &1456185749833320324
 GameObject:
@@ -2082,7 +2079,7 @@ RectTransform:
   m_AnchorMin: {x: 0.5, y: 0.5}
   m_AnchorMax: {x: 0.5, y: 0.5}
   m_AnchoredPosition: {x: 0, y: 0}
-  m_SizeDelta: {x: 32, y: 32}
+  m_SizeDelta: {x: 64, y: 64}
   m_Pivot: {x: 0.5, y: 0.5}
 --- !u!222 &7744910682965293689
 CanvasRenderer:
@@ -2749,7 +2746,7 @@ RectTransform:
   m_AnchorMin: {x: 0.5, y: 0.5}
   m_AnchorMax: {x: 0.5, y: 0.5}
   m_AnchoredPosition: {x: 0, y: 0}
-  m_SizeDelta: {x: 32, y: 32}
+  m_SizeDelta: {x: 64, y: 64}
   m_Pivot: {x: 0.5, y: 0.5}
 --- !u!222 &5550438297071391328
 CanvasRenderer:
@@ -3025,17 +3022,16 @@ MonoBehaviour:
       _anchorMin: {x: 0.5, y: 0.5}
       _anchorMax: {x: 0.5, y: 0.5}
       _anchoredPosition: {x: 0, y: 0}
-      _sizeDelta: {x: 32, y: 32}
+      _sizeDelta: {x: 64, y: 64}
       _pivot: {x: 0.5, y: 0.5}
       _color: {r: 1, g: 1, b: 1, a: 1}
     _itemStyle:
       _anchorMin: {x: 0.5, y: 0.5}
       _anchorMax: {x: 0.5, y: 0.5}
       _anchoredPosition: {x: 0, y: 0}
-      _sizeDelta: {x: 60, y: 60}
+      _sizeDelta: {x: 64, y: 64}
       _pivot: {x: 0.5, y: 0.5}
       _color: {r: 1, g: 1, b: 1, a: 1}
-  _iconBoxSize: 64
   _nameText: {fileID: 3064411435283721791}
 --- !u!1 &3050187464470610287
 GameObject:
@@ -3410,17 +3406,16 @@ MonoBehaviour:
       _anchorMin: {x: 0.5, y: 0.5}
       _anchorMax: {x: 0.5, y: 0.5}
       _anchoredPosition: {x: 0, y: 0}
-      _sizeDelta: {x: 32, y: 32}
+      _sizeDelta: {x: 64, y: 64}
       _pivot: {x: 0.5, y: 0.5}
       _color: {r: 1, g: 1, b: 1, a: 1}
     _itemStyle:
       _anchorMin: {x: 0.5, y: 0.5}
       _anchorMax: {x: 0.5, y: 0.5}
       _anchoredPosition: {x: 0, y: 0}
-      _sizeDelta: {x: 60, y: 60}
+      _sizeDelta: {x: 64, y: 64}
       _pivot: {x: 0.5, y: 0.5}
       _color: {r: 1, g: 1, b: 1, a: 1}
-  _iconBoxSize: 64
   _nameText: {fileID: 4516374858330088593}
 --- !u!1 &3326135869294341170
 GameObject:
@@ -3521,17 +3516,16 @@ MonoBehaviour:
       _anchorMin: {x: 0.5, y: 0.5}
       _anchorMax: {x: 0.5, y: 0.5}
       _anchoredPosition: {x: 0, y: 0}
-      _sizeDelta: {x: 32, y: 32}
+      _sizeDelta: {x: 64, y: 64}
       _pivot: {x: 0.5, y: 0.5}
       _color: {r: 1, g: 1, b: 1, a: 1}
     _itemStyle:
       _anchorMin: {x: 0.5, y: 0.5}
       _anchorMax: {x: 0.5, y: 0.5}
       _anchoredPosition: {x: 0, y: 0}
-      _sizeDelta: {x: 60, y: 60}
+      _sizeDelta: {x: 64, y: 64}
       _pivot: {x: 0.5, y: 0.5}
       _color: {r: 1, g: 1, b: 1, a: 1}
-  _iconBoxSize: 64
   _nameText: {fileID: 2515396545247100548}
 --- !u!1 &3445934344372916709
 GameObject:
@@ -3972,7 +3966,7 @@ RectTransform:
   m_AnchorMin: {x: 0.5, y: 0.5}
   m_AnchorMax: {x: 0.5, y: 0.5}
   m_AnchoredPosition: {x: 0, y: 0}
-  m_SizeDelta: {x: 32, y: 32}
+  m_SizeDelta: {x: 64, y: 64}
   m_Pivot: {x: 0.5, y: 0.5}
 --- !u!222 &7382873519997621313
 CanvasRenderer:
@@ -4964,7 +4958,7 @@ RectTransform:
   m_AnchorMin: {x: 0.5, y: 0.5}
   m_AnchorMax: {x: 0.5, y: 0.5}
   m_AnchoredPosition: {x: 0, y: 0}
-  m_SizeDelta: {x: 32, y: 32}
+  m_SizeDelta: {x: 64, y: 64}
   m_Pivot: {x: 0.5, y: 0.5}
 --- !u!222 &2727555124007194171
 CanvasRenderer:
@@ -5591,7 +5585,7 @@ RectTransform:
   m_AnchorMin: {x: 0.5, y: 0.5}
   m_AnchorMax: {x: 0.5, y: 0.5}
   m_AnchoredPosition: {x: 0, y: 0}
-  m_SizeDelta: {x: 32, y: 32}
+  m_SizeDelta: {x: 64, y: 64}
   m_Pivot: {x: 0.5, y: 0.5}
 --- !u!222 &2864421153727185228
 CanvasRenderer:
@@ -7289,17 +7283,16 @@ MonoBehaviour:
       _anchorMin: {x: 0.5, y: 0.5}
       _anchorMax: {x: 0.5, y: 0.5}
       _anchoredPosition: {x: 0, y: 0}
-      _sizeDelta: {x: 32, y: 32}
+      _sizeDelta: {x: 64, y: 64}
       _pivot: {x: 0.5, y: 0.5}
       _color: {r: 1, g: 1, b: 1, a: 1}
     _itemStyle:
       _anchorMin: {x: 0.5, y: 0.5}
       _anchorMax: {x: 0.5, y: 0.5}
       _anchoredPosition: {x: 0, y: 0}
-      _sizeDelta: {x: 60, y: 60}
+      _sizeDelta: {x: 64, y: 64}
       _pivot: {x: 0.5, y: 0.5}
       _color: {r: 1, g: 1, b: 1, a: 1}
-  _iconBoxSize: 64
   _nameText: {fileID: 2089539866961413091}
 --- !u!1 &6316801900160461459
 GameObject:
@@ -8278,7 +8271,7 @@ RectTransform:
   m_AnchorMin: {x: 0.5, y: 0.5}
   m_AnchorMax: {x: 0.5, y: 0.5}
   m_AnchoredPosition: {x: 0, y: 0}
-  m_SizeDelta: {x: 32, y: 32}
+  m_SizeDelta: {x: 64, y: 64}
   m_Pivot: {x: 0.5, y: 0.5}
 --- !u!222 &2685211761327302051
 CanvasRenderer:
@@ -9244,7 +9237,7 @@ RectTransform:
   m_AnchorMin: {x: 0.5, y: 0.5}
   m_AnchorMax: {x: 0.5, y: 0.5}
   m_AnchoredPosition: {x: 0, y: 0}
-  m_SizeDelta: {x: 32, y: 32}
+  m_SizeDelta: {x: 64, y: 64}
   m_Pivot: {x: 0.5, y: 0.5}
 --- !u!222 &5583275773079264186
 CanvasRenderer:
@@ -10176,17 +10169,16 @@ MonoBehaviour:
       _anchorMin: {x: 0.5, y: 0.5}
       _anchorMax: {x: 0.5, y: 0.5}
       _anchoredPosition: {x: 0, y: 0}
-      _sizeDelta: {x: 32, y: 32}
+      _sizeDelta: {x: 64, y: 64}
       _pivot: {x: 0.5, y: 0.5}
       _color: {r: 1, g: 1, b: 1, a: 1}
     _itemStyle:
       _anchorMin: {x: 0.5, y: 0.5}
       _anchorMax: {x: 0.5, y: 0.5}
       _anchoredPosition: {x: 0, y: 0}
-      _sizeDelta: {x: 60, y: 60}
+      _sizeDelta: {x: 64, y: 64}
       _pivot: {x: 0.5, y: 0.5}
       _color: {r: 1, g: 1, b: 1, a: 1}
-  _iconBoxSize: 64
   _nameText: {fileID: 416851299120937600}
 --- !u!1 &8832558010311293729
 GameObject:

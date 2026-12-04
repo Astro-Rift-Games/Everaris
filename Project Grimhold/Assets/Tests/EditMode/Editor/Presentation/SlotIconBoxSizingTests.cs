@@ -6,6 +6,7 @@ using NUnit.Framework;
 using TMPro;
 using UnityEditor;
 using UnityEngine;
+using UnityEngine.TestTools.Utils;
 using UnityEngine.UI;
 using Object = UnityEngine.Object;
 
@@ -15,8 +16,11 @@ namespace Tests.EditMode.Presentation
     /// Item icons are shown inside a 64x64 box centred in the cell's icon area (S11, L23 and L24; it supersedes the uniform
     /// density of S7). Each sprite is drawn at its own largest whole factor k = max(1, floor(min(64 / w, 64 / h))) of its
     /// native pixel size, so it fits the box without being stretched: the pixels stay square and crisp, and items of
-    /// different art size end up at different pixel sizes on purpose. The icons come from the real LootDefinition assets;
-    /// nothing is mocked.
+    /// different art size end up at different pixel sizes on purpose. The box is the authored Icon rect of the prefab (S12,
+    /// L27 to L30: "la caja tiene que medir 64x64"), or the authored sizeDelta of the active equipment style; the code owns
+    /// no size of its own, and the Icon rect is never overwritten: the per-item fit is a uniform localScale on it, so clones,
+    /// pooling and style switches cannot capture a fitted size as their box (U8 correction, L32). Tests read the effective
+    /// drawn size of the sprite (preserveAspect fit into the rect, times the scale). The icons come from the real LootDefinition assets; nothing is mocked.
     /// </summary>
     public sealed class SlotIconBoxSizingTests
     {
@@ -46,9 +50,49 @@ namespace Tests.EditMode.Presentation
             _owned.Clear();
         }
 
+        // Tolerance of the float chain rect fit x localScale; a wrong factor differs by whole units.
+        private static readonly Vector2EqualityComparer Near = new(0.001f);
+
         // The rule itself, restated independently of the production helper.
-        private static int ExpectedFactor(Vector2 native) =>
-            Mathf.Max(1, Mathf.FloorToInt(Mathf.Min(Box / native.x, Box / native.y)));
+        private static int ExpectedFactor(Vector2 native) => ExpectedFactor(native, new Vector2(Box, Box));
+
+        private static int ExpectedFactor(Vector2 native, Vector2 box) =>
+            Mathf.Max(1, Mathf.FloorToInt(Mathf.Min(box.x / native.x, box.y / native.y)));
+
+        // S12: the authored rects ARE the box. Every slot prefab Icon and, on equipment cells, both category styles are 64x64.
+        [TestCaseSource(nameof(SlotKinds))]
+        public void EveryAuthoredIconRectAndStyleIsTheSixtyFourBox(string kind)
+        {
+            foreach (Slot slot in Slots(kind))
+                foreach ((string what, Vector2 size) in slot.AuthoredRects())
+                    Assert.That(size, Is.EqualTo(new Vector2(Box, Box)), $"{kind}:{slot.Name} authored {what}");
+        }
+
+        // No hidden constant: whatever size the prefab authors becomes the box, square or not.
+        [TestCaseSource(nameof(SlotKinds))]
+        public void ADifferentAuthoredRectDrivesADifferentBox(string kind)
+        {
+            foreach (Vector2 authored in new[] { new Vector2(72, 72), new Vector2(56, 40) })
+            {
+                foreach (Slot slot in Slots(kind, authored))
+                {
+                    foreach (LootDefinition definition in new[] { Smallest(), Tallest(), Widest(), ByName("Coins") })
+                    {
+                        slot.PresentItem(definition);
+                        Vector2 native = definition.Icon.rect.size;
+                        int expected = ExpectedFactor(native, authored);
+                        Assert.That(slot.Drawn, Is.EqualTo(native * expected).Using(Near),
+                            $"{kind}:{slot.Name} {definition.name} {native} in an authored {authored} box");
+                    }
+
+                    if (slot.EmptyBox == null) continue;
+                    slot.PresentEmpty();
+                    Vector2 glyph = slot.Icon.sprite.rect.size;
+                    Assert.That(slot.Drawn, Is.EqualTo(glyph * ExpectedFactor(glyph, authored)).Using(Near),
+                        $"{kind}:{slot.Name} placeholder in an authored {authored} box");
+                }
+            }
+        }
 
         [TestCaseSource(nameof(SlotKinds))]
         public void EveryRealIconIsDrawnAtItsOwnLargestWholeFactorThatFitsTheBox(string kind)
@@ -68,12 +112,14 @@ namespace Tests.EditMode.Presentation
                 {
                     slot.PresentItem(definition);
                     Vector2 native = definition.Icon.rect.size;
-                    int expected = ExpectedFactor(native);
+                    int expected = ExpectedFactor(native, slot.ItemBox);
                     string at = $"{kind}:{slot.Name} {definition.name} {native}";
                     Assert.That(slot.Icon.sprite, Is.SameAs(definition.Icon), at + " shows the item sprite");
-                    Assert.That(slot.IconRect.rect.size, Is.EqualTo(native * expected), at + $" is drawn at x{expected}, never stretched");
+                    Assert.That(slot.Drawn, Is.EqualTo(native * expected).Using(Near), at + $" is drawn at x{expected}, never stretched");
+                    Assert.That(slot.IconRect.localScale.x, Is.EqualTo(slot.IconRect.localScale.y), at + " is scaled uniformly");
+                    Assert.That(slot.IconRect.sizeDelta, Is.EqualTo(slot.ItemBox), at + " leaves the authored Icon rect intact");
                     Assert.That(expected, Is.GreaterThanOrEqualTo(1), at);
-                    Assert.That(slot.SerializedBoxSize, Is.EqualTo(Box), at + " box size comes from the serialized _iconBoxSize");
+                    Assert.That(slot.ItemBox, Is.EqualTo(new Vector2(Box, Box)), at + " the authored box is 64x64");
                 }
             }
         }
@@ -96,11 +142,11 @@ namespace Tests.EditMode.Presentation
             {
                 slot.PresentItem(definition);
                 Vector2 native = definition.Icon.rect.size;
-                Vector2 rendered = slot.IconRect.rect.size;
+                Vector2 rendered = slot.Drawn;
                 int k = Mathf.RoundToInt(rendered.x / native.x);
                 string at = $"{kind}:{slot.Name} {definition.name}";
-                Assert.That(rendered.x, Is.LessThanOrEqualTo(Box), at + " width");
-                Assert.That(rendered.y, Is.LessThanOrEqualTo(Box), at + " height");
+                Assert.That(rendered.x, Is.LessThanOrEqualTo(Box + 0.001f), at + " width");
+                Assert.That(rendered.y, Is.LessThanOrEqualTo(Box + 0.001f), at + " height");
                 Assert.That(native.x * (k + 1) > Box || native.y * (k + 1) > Box, Is.True, at + $" x{k + 1} would also fit the box");
             }
         }
@@ -141,15 +187,15 @@ namespace Tests.EditMode.Presentation
                 slot.PresentEmpty();
                 Assert.That(slot.Icon.enabled, Is.True, $"{kind}:{slot.Name} placeholder is shown");
                 Vector2 native = slot.Icon.sprite.rect.size;
-                Assert.That(slot.IconRect.rect.size, Is.EqualTo(native * ExpectedFactor(native)), $"{kind}:{slot.Name} placeholder");
-                Assert.That(slot.IconRect.rect.size, Is.EqualTo(new Vector2(Box, Box)), $"{kind}:{slot.Name} a 16x16 glyph fills the box");
+                Assert.That(slot.Drawn, Is.EqualTo(native * ExpectedFactor(native)).Using(Near), $"{kind}:{slot.Name} placeholder");
+                Assert.That(slot.Drawn, Is.EqualTo(new Vector2(Box, Box)).Using(Near), $"{kind}:{slot.Name} a 16x16 glyph fills the box");
 
                 if (slot.PresentReserved == null) continue;
                 foreach (LootDefinition definition in new[] { Smallest(), Tallest() })
                 {
                     slot.PresentReserved(definition);
                     native = slot.Icon.sprite.rect.size;
-                    Assert.That(slot.IconRect.rect.size, Is.EqualTo(native * ExpectedFactor(native)), $"{kind}:{slot.Name} reserved {definition.name}");
+                    Assert.That(slot.Drawn, Is.EqualTo(native * ExpectedFactor(native)).Using(Near), $"{kind}:{slot.Name} reserved {definition.name}");
                 }
             }
         }
@@ -178,6 +224,87 @@ namespace Tests.EditMode.Presentation
             }
         }
 
+        // L32 root cause: the Icon rect is the box and is never overwritten, so a clone made from a slot that already
+        // presented a large sprite still has the authored box.
+        [Test]
+        public void ASlotClonedFromAPresentedSlotDrawsAtTheAuthoredBox()
+        {
+            var prefab = AssetDatabase.LoadAssetAtPath<GameObject>(ContainerPanel);
+            GameObject instance = Object.Instantiate(prefab);
+            _owned.Add(instance);
+            var panel = instance.GetComponentInChildren<RaidLootPanelView>(true);
+            RaidInventorySlotView[] authored = instance.GetComponentsInChildren<RaidInventorySlotView>(true);
+            Vector2 authoredRect = ((RectTransform)authored[0].transform.Find("Icon")).sizeDelta;
+
+            // Whichever slot the panel clones from has just drawn the tallest sprite.
+            LootDefinition tall = Tallest();
+            foreach (RaidInventorySlotView slot in authored)
+                slot.Present(RaidInventorySlotData.Create(new LootEntry(tall.LootId, 1), tall, null));
+            Assert.That(panel.EnsureSlotCount(authored.Length + 2), Is.True);
+
+            RaidInventorySlotView[] all = instance.GetComponentsInChildren<RaidInventorySlotView>(true);
+            Assert.That(all, Has.Length.EqualTo(authored.Length + 2), "the pool grew by cloning");
+            LootDefinition sixteen = IconDefinitions().First(d => d.Icon.rect.size == new Vector2(16, 16));
+            foreach (RaidInventorySlotView clone in all.Skip(authored.Length))
+            {
+                clone.Present(RaidInventorySlotData.Create(new LootEntry(sixteen.LootId, 1), sixteen, null));
+                var icon = (RectTransform)clone.transform.Find("Icon");
+                Assert.That(icon.sizeDelta, Is.EqualTo(authoredRect), clone.name + " keeps the authored Icon rect");
+                Assert.That(DrawnSize(icon.GetComponent<Image>()), Is.EqualTo(new Vector2(Box, Box)).Using(Near),
+                    clone.name + " draws a 16x16 icon at x4 = 64x64");
+                clone.Present(RaidInventorySlotData.Create(new LootEntry(tall.LootId, 1), tall, null));
+                Assert.That(DrawnSize(icon.GetComponent<Image>()), Is.EqualTo(tall.Icon.rect.size).Using(Near), clone.name + " tall icon at x1");
+            }
+        }
+
+        // A styled equipment cell that goes through other presentation paths keeps its box on the way back.
+        [TestCase("InventoryEquipment")]
+        [TestCase("StashEquipment")]
+        public void AStyledEquipmentCellKeepsItsBoxAcrossStyledAndUnstyledRepresents(string kind)
+        {
+            foreach (Slot slot in Slots(kind))
+            {
+                Vector2 box = slot.ItemBox;
+                LootDefinition tall = Tallest();
+                LootDefinition sixteen = IconDefinitions().First(d => d.Icon.rect.size == new Vector2(16, 16));
+                Action[] steps =
+                {
+                    () => slot.PresentItem(tall),
+                    () => slot.PresentQuick(sixteen),          // the unstyled Quick Slot path on the same view
+                    () => slot.PresentItem(sixteen),
+                    () => slot.PresentQuick(tall),
+                    () => slot.PresentEmpty(),
+                    () => slot.PresentReserved(sixteen),
+                    () => slot.PresentQuick(sixteen),
+                    () => slot.PresentItem(sixteen)
+                };
+                for (int i = 0; i < steps.Length; i++)
+                {
+                    steps[i]();
+                    Vector2 native = slot.Icon.sprite.rect.size;
+                    Assert.That(slot.Drawn, Is.EqualTo(native * ExpectedFactor(native, box)).Using(Near), $"{kind}:{slot.Name} step {i}");
+                }
+            }
+        }
+
+        // The Icon rect is the box and the fit never touches it, whatever is presented.
+        [TestCaseSource(nameof(SlotKinds))]
+        public void PresentingNeverOverwritesTheAuthoredIconRect(string kind)
+        {
+            foreach (Slot slot in Slots(kind))
+            {
+                Vector2 before = slot.IconRect.sizeDelta;
+                foreach (LootDefinition definition in new[] { Tallest(), Smallest(), Widest(), ByName("Coins") })
+                {
+                    slot.PresentItem(definition);
+                    Assert.That(slot.IconRect.sizeDelta, Is.EqualTo(before), $"{kind}:{slot.Name} after {definition.name}");
+                }
+
+                slot.PresentEmpty();
+                Assert.That(slot.IconRect.sizeDelta, Is.EqualTo(before), $"{kind}:{slot.Name} after clearing");
+            }
+        }
+
         // Point anchors keep the icon from being stretched by its parent, whatever style the category swap applies.
         [TestCaseSource(nameof(SlotKinds))]
         public void IconsAreAnchoredToAPointAndPreserveTheirAspect(string kind)
@@ -194,7 +321,9 @@ namespace Tests.EditMode.Presentation
 
         private static void AssertSameIcon(Slot a, Slot b, string at)
         {
-            Assert.That(b.IconRect.rect.size, Is.EqualTo(a.IconRect.rect.size), at + " size");
+            Assert.That(b.Drawn, Is.EqualTo(a.Drawn).Using(Near), at + " drawn size");
+            Assert.That(b.IconRect.sizeDelta, Is.EqualTo(a.IconRect.sizeDelta), at + " authored rect");
+            Assert.That(b.IconRect.localScale, Is.EqualTo(a.IconRect.localScale).Using(new Vector3EqualityComparer(0.0001f)), at + " scale");
             Assert.That(Local(b.IconRect, b.CellSize), Is.EqualTo(Local(a.IconRect, a.CellSize)), at + " rect in the cell");
             Assert.That(b.Icon.sprite, Is.SameAs(a.Icon.sprite), at + " sprite");
         }
@@ -212,6 +341,18 @@ namespace Tests.EditMode.Presentation
 
         private LootDefinition Widest() => IconDefinitions()
             .OrderByDescending(d => d.Icon.rect.width).ThenByDescending(d => d.Icon.rect.height).First();
+
+        private LootDefinition ByName(string name) => IconDefinitions().Single(d => d.name == name);
+
+        // authored: overrides the authored Icon rect and equipment styles of every cell before anything is presented.
+        private IEnumerable<Slot> Slots(string kind, Vector2? authored)
+        {
+            foreach (Slot slot in Slots(kind))
+            {
+                slot.Author(authored.Value);
+                yield return slot;
+            }
+        }
 
         private IEnumerable<Slot> Slots(string kind)
         {
@@ -263,6 +404,7 @@ namespace Tests.EditMode.Presentation
                     view.PresentEquipmentSlot(equipment, in data, false, true);
                 },
                 Empty = () => view.PresentEquipmentSlot(equipment, default, false, true),
+                PresentQuick = d => view.PresentQuickSlot(0, true, d.LootId, d.Icon, d.DisplayName, 3, true),
                 PresentReserved = d =>
                 {
                     RaidInventorySlotData data = RaidInventorySlotData.Create(new LootEntry(d.LootId, 1), d, null);
@@ -289,6 +431,21 @@ namespace Tests.EditMode.Presentation
             }).ToArray();
         }
 
+        /// <summary>
+        /// The size the sprite is actually drawn at: preserveAspect fits it into the Icon rect, then the rect's uniform scale
+        /// applies (the Icon is a Simple Image with no children).
+        /// </summary>
+        private static Vector2 DrawnSize(Image icon)
+        {
+            Assert.That(icon.preserveAspect, Is.True);
+            Assert.That(icon.type, Is.EqualTo(Image.Type.Simple));
+            Vector2 box = icon.rectTransform.rect.size;
+            Vector2 native = icon.sprite.rect.size;
+            float fit = Mathf.Min(box.x / native.x, box.y / native.y);
+            Assert.That(icon.rectTransform.localScale.x, Is.EqualTo(icon.rectTransform.localScale.y).Within(1e-6f), "uniform scale");
+            return native * fit * icon.rectTransform.localScale.x;
+        }
+
         /// <summary>The rect of a point-anchored child in the bottom-left origin space of its cell.</summary>
         private static Rect Local(RectTransform rect, Vector2 cell)
         {
@@ -309,25 +466,54 @@ namespace Tests.EditMode.Presentation
                 var so = new SerializedObject(view);
                 Icon = (Image)so.FindProperty("_icon").objectReferenceValue;
                 Count = (so.FindProperty("_amountText")?.objectReferenceValue as TMP_Text)?.rectTransform;
+                AuthoredIcon = Icon.rectTransform.sizeDelta;
+                if (so.FindProperty("_emptyCategory._sprite").objectReferenceValue != null)
+                {
+                    EmptyBox = so.FindProperty("_emptyCategory._emptyStyle._sizeDelta").vector2Value;
+                    ItemStyleBox = so.FindProperty("_emptyCategory._itemStyle._sizeDelta").vector2Value;
+                }
             }
 
             public Action<LootDefinition> Presenter;
             public Action Empty;
             public Action<LootDefinition> PresentReserved;
+            public Action<LootDefinition> PresentQuick;
 
             public string Name => _view.name;
             public Image Icon { get; }
             public RectTransform IconRect => Icon.rectTransform;
+            public Vector2 Drawn => DrawnSize(Icon);
             public RectTransform Count { get; }
 
-            public int SerializedBoxSize
+            // Authored sizes, read from the fresh instance before anything is presented (presenting resizes the Icon).
+            public Vector2 AuthoredIcon { get; private set; }
+            public Vector2? EmptyBox { get; private set; }
+            public Vector2? ItemStyleBox { get; private set; }
+
+            // The box of an item: the authored item style on styled equipment cells, the authored Icon rect elsewhere.
+            public Vector2 ItemBox => ItemStyleBox ?? AuthoredIcon;
+
+            public IEnumerable<(string, Vector2)> AuthoredRects()
             {
-                get
+                yield return ("Icon", AuthoredIcon);
+                if (EmptyBox.HasValue) yield return ("_emptyStyle", EmptyBox.Value);
+                if (ItemStyleBox.HasValue) yield return ("_itemStyle", ItemStyleBox.Value);
+            }
+
+            public void Author(Vector2 size)
+            {
+                IconRect.sizeDelta = size;
+                var so = new SerializedObject(_view);
+                if (EmptyBox.HasValue)
                 {
-                    SerializedProperty property = new SerializedObject(_view).FindProperty("_iconBoxSize");
-                    Assert.That(property, Is.Not.Null, _view.GetType().Name + " must serialize _iconBoxSize");
-                    return property.intValue;
+                    so.FindProperty("_emptyCategory._emptyStyle._sizeDelta").vector2Value = size;
+                    so.FindProperty("_emptyCategory._itemStyle._sizeDelta").vector2Value = size;
+                    so.ApplyModifiedPropertiesWithoutUndo();
+                    EmptyBox = size;
+                    ItemStyleBox = size;
                 }
+
+                AuthoredIcon = size;
             }
 
             public Vector2 CellSize

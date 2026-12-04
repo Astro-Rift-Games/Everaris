@@ -34,8 +34,8 @@ RectTransform:
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
   m_AnchorMin: {x: 1, y: 0}
   m_AnchorMax: {x: 1, y: 0}
-  m_AnchoredPosition: {x: -6, y: 4}
-  m_SizeDelta: {x: 64, y: 24}
+  m_AnchoredPosition: {x: -2.5, y: 0}
+  m_SizeDelta: {x: 64, y: 20}
   m_Pivot: {x: 1, y: 0}
 --- !u!222 &8539506967510862969
 CanvasRenderer:
@@ -231,19 +231,35 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::RaidInventorySlotView
   _icon: {fileID: 5056282692580280438}
+  _emptyCategory:
+    _sprite: {fileID: 0}
+    _emptyStyle:
+      _anchorMin: {x: 0, y: 0}
+      _anchorMax: {x: 0, y: 0}
+      _anchoredPosition: {x: 0, y: 0}
+      _sizeDelta: {x: 0, y: 0}
+      _pivot: {x: 0, y: 0}
+      _color: {r: 0, g: 0, b: 0, a: 0}
+    _itemStyle:
+      _anchorMin: {x: 0, y: 0}
+      _anchorMax: {x: 0, y: 0}
+      _anchoredPosition: {x: 0, y: 0}
+      _sizeDelta: {x: 0, y: 0}
+      _pivot: {x: 0, y: 0}
+      _color: {r: 0, g: 0, b: 0, a: 0}
   _nameText: {fileID: 3373290510885909044}
   _amountText: {fileID: 7318178811295554910}
   _button: {fileID: 7777942121512391809}
   _background: {fileID: 1355256255932352163}
-  _iconBoxSize: 64
-  _normalColor: {r: 0.12, g: 0.12, b: 0.14, a: 0.95}
-  _selectedColor: {r: 0.28, g: 0.22, b: 0.08, a: 1}
   _emptySprite: {fileID: 45583091, guid: 8822a1c9fa87c5443ab0152803f41b21, type: 3}
   _occupiedSprite: {fileID: -999227335, guid: 8822a1c9fa87c5443ab0152803f41b21, type: 3}
   _hoveredSprite: {fileID: -623516923, guid: 8822a1c9fa87c5443ab0152803f41b21, type: 3}
   _selectedSprite: {fileID: 1912919514, guid: 8822a1c9fa87c5443ab0152803f41b21, type: 3}
   _invalidSprite: {fileID: 1251888180, guid: 8822a1c9fa87c5443ab0152803f41b21, type: 3}
   _reservedSprite: {fileID: 1153522428, guid: 8822a1c9fa87c5443ab0152803f41b21, type: 3}
+  _activeSprite: {fileID: 0}
+  _normalColor: {r: 0.12, g: 0.12, b: 0.14, a: 0.95}
+  _selectedColor: {r: 0.28, g: 0.22, b: 0.08, a: 1}
 --- !u!114 &7777942121512391809
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -399,19 +415,35 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::RaidInventorySlotView
   _icon: {fileID: 8179632930597816961}
+  _emptyCategory:
+    _sprite: {fileID: 0}
+    _emptyStyle:
+      _anchorMin: {x: 0, y: 0}
+      _anchorMax: {x: 0, y: 0}
+      _anchoredPosition: {x: 0, y: 0}
+      _sizeDelta: {x: 0, y: 0}
+      _pivot: {x: 0, y: 0}
+      _color: {r: 0, g: 0, b: 0, a: 0}
+    _itemStyle:
+      _anchorMin: {x: 0, y: 0}
+      _anchorMax: {x: 0, y: 0}
+      _anchoredPosition: {x: 0, y: 0}
+      _sizeDelta: {x: 0, y: 0}
+      _pivot: {x: 0, y: 0}
+      _color: {r: 0, g: 0, b: 0, a: 0}
   _nameText: {fileID: 3688733340519922248}
   _amountText: {fileID: 4563728561080079373}
   _button: {fileID: 6083613937192629726}
   _background: {fileID: 862336131664538090}
-  _iconBoxSize: 64
-  _normalColor: {r: 0.12, g: 0.12, b: 0.14, a: 0.95}
-  _selectedColor: {r: 0.28, g: 0.22, b: 0.08, a: 1}
   _emptySprite: {fileID: 45583091, guid: 8822a1c9fa87c5443ab0152803f41b21, type: 3}
   _occupiedSprite: {fileID: -999227335, guid: 8822a1c9fa87c5443ab0152803f41b21, type: 3}
   _hoveredSprite: {fileID: -623516923, guid: 8822a1c9fa87c5443ab0152803f41b21, type: 3}
   _selectedSprite: {fileID: 1912919514, guid: 8822a1c9fa87c5443ab0152803f41b21, type: 3}
   _invalidSprite: {fileID: 1251888180, guid: 8822a1c9fa87c5443ab0152803f41b21, type: 3}
   _reservedSprite: {fileID: 1153522428, guid: 8822a1c9fa87c5443ab0152803f41b21, type: 3}
+  _activeSprite: {fileID: 0}
+  _normalColor: {r: 0.12, g: 0.12, b: 0.14, a: 0.95}
+  _selectedColor: {r: 0.28, g: 0.22, b: 0.08, a: 1}
 --- !u!114 &6083613937192629726
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -567,19 +599,35 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::RaidInventorySlotView
   _icon: {fileID: 1387147175349443683}
+  _emptyCategory:
+    _sprite: {fileID: 0}
+    _emptyStyle:
+      _anchorMin: {x: 0, y: 0}
+      _anchorMax: {x: 0, y: 0}
+      _anchoredPosition: {x: 0, y: 0}
+      _sizeDelta: {x: 0, y: 0}
+      _pivot: {x: 0, y: 0}
+      _color: {r: 0, g: 0, b: 0, a: 0}
+    _itemStyle:
+      _anchorMin: {x: 0, y: 0}
+      _anchorMax: {x: 0, y: 0}
+      _anchoredPosition: {x: 0, y: 0}
+      _sizeDelta: {x: 0, y: 0}
+      _pivot: {x: 0, y: 0}
+      _color: {r: 0, g: 0, b: 0, a: 0}
   _nameText: {fileID: 7574861412768044829}
   _amountText: {fileID: 8893107269366971263}
   _button: {fileID: 6622881092832814478}
   _background: {fileID: 6145693172940707145}
-  _iconBoxSize: 64
-  _normalColor: {r: 0.12, g: 0.12, b: 0.14, a: 0.95}
-  _selectedColor: {r: 0.28, g: 0.22, b: 0.08, a: 1}
   _emptySprite: {fileID: 45583091, guid: 8822a1c9fa87c5443ab0152803f41b21, type: 3}
   _occupiedSprite: {fileID: -999227335, guid: 8822a1c9fa87c5443ab0152803f41b21, type: 3}
   _hoveredSprite: {fileID: -623516923, guid: 8822a1c9fa87c5443ab0152803f41b21, type: 3}
   _selectedSprite: {fileID: 1912919514, guid: 8822a1c9fa87c5443ab0152803f41b21, type: 3}
   _invalidSprite: {fileID: 1251888180, guid: 8822a1c9fa87c5443ab0152803f41b21, type: 3}
   _reservedSprite: {fileID: 1153522428, guid: 8822a1c9fa87c5443ab0152803f41b21, type: 3}
+  _activeSprite: {fileID: 0}
+  _normalColor: {r: 0.12, g: 0.12, b: 0.14, a: 0.95}
+  _selectedColor: {r: 0.28, g: 0.22, b: 0.08, a: 1}
 --- !u!114 &6622881092832814478
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -872,19 +920,35 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::RaidInventorySlotView
   _icon: {fileID: 7938832705204090082}
+  _emptyCategory:
+    _sprite: {fileID: 0}
+    _emptyStyle:
+      _anchorMin: {x: 0, y: 0}
+      _anchorMax: {x: 0, y: 0}
+      _anchoredPosition: {x: 0, y: 0}
+      _sizeDelta: {x: 0, y: 0}
+      _pivot: {x: 0, y: 0}
+      _color: {r: 0, g: 0, b: 0, a: 0}
+    _itemStyle:
+      _anchorMin: {x: 0, y: 0}
+      _anchorMax: {x: 0, y: 0}
+      _anchoredPosition: {x: 0, y: 0}
+      _sizeDelta: {x: 0, y: 0}
+      _pivot: {x: 0, y: 0}
+      _color: {r: 0, g: 0, b: 0, a: 0}
   _nameText: {fileID: 7921051610254397460}
   _amountText: {fileID: 3020330789147317364}
   _button: {fileID: 69572218837075763}
   _background: {fileID: 3769812429779138135}
-  _iconBoxSize: 64
-  _normalColor: {r: 0.12, g: 0.12, b: 0.14, a: 0.95}
-  _selectedColor: {r: 0.28, g: 0.22, b: 0.08, a: 1}
   _emptySprite: {fileID: 45583091, guid: 8822a1c9fa87c5443ab0152803f41b21, type: 3}
   _occupiedSprite: {fileID: -999227335, guid: 8822a1c9fa87c5443ab0152803f41b21, type: 3}
   _hoveredSprite: {fileID: -623516923, guid: 8822a1c9fa87c5443ab0152803f41b21, type: 3}
   _selectedSprite: {fileID: 1912919514, guid: 8822a1c9fa87c5443ab0152803f41b21, type: 3}
   _invalidSprite: {fileID: 1251888180, guid: 8822a1c9fa87c5443ab0152803f41b21, type: 3}
   _reservedSprite: {fileID: 1153522428, guid: 8822a1c9fa87c5443ab0152803f41b21, type: 3}
+  _activeSprite: {fileID: 0}
+  _normalColor: {r: 0.12, g: 0.12, b: 0.14, a: 0.95}
+  _selectedColor: {r: 0.28, g: 0.22, b: 0.08, a: 1}
 --- !u!114 &69572218837075763
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -1117,8 +1181,8 @@ RectTransform:
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
   m_AnchorMin: {x: 0.5, y: 1}
   m_AnchorMax: {x: 0.5, y: 1}
-  m_AnchoredPosition: {x: 0, y: -37}
-  m_SizeDelta: {x: 60, y: 60}
+  m_AnchoredPosition: {x: 0, y: -50}
+  m_SizeDelta: {x: 64, y: 64}
   m_Pivot: {x: 0.5, y: 0.5}
 --- !u!222 &8258612121091285236
 CanvasRenderer:
@@ -1329,8 +1393,8 @@ RectTransform:
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
   m_AnchorMin: {x: 0.5, y: 1}
   m_AnchorMax: {x: 0.5, y: 1}
-  m_AnchoredPosition: {x: 0, y: -37}
-  m_SizeDelta: {x: 60, y: 60}
+  m_AnchoredPosition: {x: 0, y: -50}
+  m_SizeDelta: {x: 64, y: 64}
   m_Pivot: {x: 0.5, y: 0.5}
 --- !u!222 &2371272802404419329
 CanvasRenderer:
@@ -1404,8 +1468,8 @@ RectTransform:
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
   m_AnchorMin: {x: 0.5, y: 1}
   m_AnchorMax: {x: 0.5, y: 1}
-  m_AnchoredPosition: {x: 0, y: -37}
-  m_SizeDelta: {x: 60, y: 60}
+  m_AnchoredPosition: {x: 0, y: -50}
+  m_SizeDelta: {x: 64, y: 64}
   m_Pivot: {x: 0.5, y: 0.5}
 --- !u!222 &2441776038418783809
 CanvasRenderer:
@@ -1539,19 +1603,35 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::RaidInventorySlotView
   _icon: {fileID: 6677494536055385062}
+  _emptyCategory:
+    _sprite: {fileID: 0}
+    _emptyStyle:
+      _anchorMin: {x: 0, y: 0}
+      _anchorMax: {x: 0, y: 0}
+      _anchoredPosition: {x: 0, y: 0}
+      _sizeDelta: {x: 0, y: 0}
+      _pivot: {x: 0, y: 0}
+      _color: {r: 0, g: 0, b: 0, a: 0}
+    _itemStyle:
+      _anchorMin: {x: 0, y: 0}
+      _anchorMax: {x: 0, y: 0}
+      _anchoredPosition: {x: 0, y: 0}
+      _sizeDelta: {x: 0, y: 0}
+      _pivot: {x: 0, y: 0}
+      _color: {r: 0, g: 0, b: 0, a: 0}
   _nameText: {fileID: 2134350716313269843}
   _amountText: {fileID: 2049664941010502476}
   _button: {fileID: 4662617883564264707}
   _background: {fileID: 8643593963295364868}
-  _iconBoxSize: 64
-  _normalColor: {r: 0.12, g: 0.12, b: 0.14, a: 0.95}
-  _selectedColor: {r: 0.28, g: 0.22, b: 0.08, a: 1}
   _emptySprite: {fileID: 45583091, guid: 8822a1c9fa87c5443ab0152803f41b21, type: 3}
   _occupiedSprite: {fileID: -999227335, guid: 8822a1c9fa87c5443ab0152803f41b21, type: 3}
   _hoveredSprite: {fileID: -623516923, guid: 8822a1c9fa87c5443ab0152803f41b21, type: 3}
   _selectedSprite: {fileID: 1912919514, guid: 8822a1c9fa87c5443ab0152803f41b21, type: 3}
   _invalidSprite: {fileID: 1251888180, guid: 8822a1c9fa87c5443ab0152803f41b21, type: 3}
   _reservedSprite: {fileID: 1153522428, guid: 8822a1c9fa87c5443ab0152803f41b21, type: 3}
+  _activeSprite: {fileID: 0}
+  _normalColor: {r: 0.12, g: 0.12, b: 0.14, a: 0.95}
+  _selectedColor: {r: 0.28, g: 0.22, b: 0.08, a: 1}
 --- !u!114 &4662617883564264707
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -1707,19 +1787,35 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::RaidInventorySlotView
   _icon: {fileID: 1423333369654547547}
+  _emptyCategory:
+    _sprite: {fileID: 0}
+    _emptyStyle:
+      _anchorMin: {x: 0, y: 0}
+      _anchorMax: {x: 0, y: 0}
+      _anchoredPosition: {x: 0, y: 0}
+      _sizeDelta: {x: 0, y: 0}
+      _pivot: {x: 0, y: 0}
+      _color: {r: 0, g: 0, b: 0, a: 0}
+    _itemStyle:
+      _anchorMin: {x: 0, y: 0}
+      _anchorMax: {x: 0, y: 0}
+      _anchoredPosition: {x: 0, y: 0}
+      _sizeDelta: {x: 0, y: 0}
+      _pivot: {x: 0, y: 0}
+      _color: {r: 0, g: 0, b: 0, a: 0}
   _nameText: {fileID: 8753927208113033212}
   _amountText: {fileID: 2382380727807157498}
   _button: {fileID: 8858212273827083683}
   _background: {fileID: 1940403714524895483}
-  _iconBoxSize: 64
-  _normalColor: {r: 0.12, g: 0.12, b: 0.14, a: 0.95}
-  _selectedColor: {r: 0.28, g: 0.22, b: 0.08, a: 1}
   _emptySprite: {fileID: 45583091, guid: 8822a1c9fa87c5443ab0152803f41b21, type: 3}
   _occupiedSprite: {fileID: -999227335, guid: 8822a1c9fa87c5443ab0152803f41b21, type: 3}
   _hoveredSprite: {fileID: -623516923, guid: 8822a1c9fa87c5443ab0152803f41b21, type: 3}
   _selectedSprite: {fileID: 1912919514, guid: 8822a1c9fa87c5443ab0152803f41b21, type: 3}
   _invalidSprite: {fileID: 1251888180, guid: 8822a1c9fa87c5443ab0152803f41b21, type: 3}
   _reservedSprite: {fileID: 1153522428, guid: 8822a1c9fa87c5443ab0152803f41b21, type: 3}
+  _activeSprite: {fileID: 0}
+  _normalColor: {r: 0.12, g: 0.12, b: 0.14, a: 0.95}
+  _selectedColor: {r: 0.28, g: 0.22, b: 0.08, a: 1}
 --- !u!114 &8858212273827083683
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -1815,8 +1911,8 @@ RectTransform:
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
   m_AnchorMin: {x: 1, y: 0}
   m_AnchorMax: {x: 1, y: 0}
-  m_AnchoredPosition: {x: -6, y: 4}
-  m_SizeDelta: {x: 64, y: 24}
+  m_AnchoredPosition: {x: -2.5, y: 0}
+  m_SizeDelta: {x: 64, y: 20}
   m_Pivot: {x: 1, y: 0}
 --- !u!222 &4946978965974260814
 CanvasRenderer:
@@ -1952,8 +2048,8 @@ RectTransform:
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
   m_AnchorMin: {x: 0.5, y: 1}
   m_AnchorMax: {x: 0.5, y: 1}
-  m_AnchoredPosition: {x: 0, y: -37}
-  m_SizeDelta: {x: 60, y: 60}
+  m_AnchoredPosition: {x: 0, y: -50}
+  m_SizeDelta: {x: 64, y: 64}
   m_Pivot: {x: 0.5, y: 0.5}
 --- !u!222 &70533747688882299
 CanvasRenderer:
@@ -2224,19 +2320,35 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::RaidInventorySlotView
   _icon: {fileID: 6042433968310898684}
+  _emptyCategory:
+    _sprite: {fileID: 0}
+    _emptyStyle:
+      _anchorMin: {x: 0, y: 0}
+      _anchorMax: {x: 0, y: 0}
+      _anchoredPosition: {x: 0, y: 0}
+      _sizeDelta: {x: 0, y: 0}
+      _pivot: {x: 0, y: 0}
+      _color: {r: 0, g: 0, b: 0, a: 0}
+    _itemStyle:
+      _anchorMin: {x: 0, y: 0}
+      _anchorMax: {x: 0, y: 0}
+      _anchoredPosition: {x: 0, y: 0}
+      _sizeDelta: {x: 0, y: 0}
+      _pivot: {x: 0, y: 0}
+      _color: {r: 0, g: 0, b: 0, a: 0}
   _nameText: {fileID: 3913484971890093865}
   _amountText: {fileID: 5168132693904249167}
   _button: {fileID: 3630080452491055009}
   _background: {fileID: 379627366445111995}
-  _iconBoxSize: 64
-  _normalColor: {r: 0.12, g: 0.12, b: 0.14, a: 0.95}
-  _selectedColor: {r: 0.28, g: 0.22, b: 0.08, a: 1}
   _emptySprite: {fileID: 45583091, guid: 8822a1c9fa87c5443ab0152803f41b21, type: 3}
   _occupiedSprite: {fileID: -999227335, guid: 8822a1c9fa87c5443ab0152803f41b21, type: 3}
   _hoveredSprite: {fileID: -623516923, guid: 8822a1c9fa87c5443ab0152803f41b21, type: 3}
   _selectedSprite: {fileID: 1912919514, guid: 8822a1c9fa87c5443ab0152803f41b21, type: 3}
   _invalidSprite: {fileID: 1251888180, guid: 8822a1c9fa87c5443ab0152803f41b21, type: 3}
   _reservedSprite: {fileID: 1153522428, guid: 8822a1c9fa87c5443ab0152803f41b21, type: 3}
+  _activeSprite: {fileID: 0}
+  _normalColor: {r: 0.12, g: 0.12, b: 0.14, a: 0.95}
+  _selectedColor: {r: 0.28, g: 0.22, b: 0.08, a: 1}
 --- !u!114 &3630080452491055009
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -2332,8 +2444,8 @@ RectTransform:
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
   m_AnchorMin: {x: 0.5, y: 1}
   m_AnchorMax: {x: 0.5, y: 1}
-  m_AnchoredPosition: {x: 0, y: -37}
-  m_SizeDelta: {x: 60, y: 60}
+  m_AnchoredPosition: {x: 0, y: -50}
+  m_SizeDelta: {x: 64, y: 64}
   m_Pivot: {x: 0.5, y: 0.5}
 --- !u!222 &1177433806326075525
 CanvasRenderer:
@@ -2467,19 +2579,35 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::RaidInventorySlotView
   _icon: {fileID: 8626862148422110584}
+  _emptyCategory:
+    _sprite: {fileID: 0}
+    _emptyStyle:
+      _anchorMin: {x: 0, y: 0}
+      _anchorMax: {x: 0, y: 0}
+      _anchoredPosition: {x: 0, y: 0}
+      _sizeDelta: {x: 0, y: 0}
+      _pivot: {x: 0, y: 0}
+      _color: {r: 0, g: 0, b: 0, a: 0}
+    _itemStyle:
+      _anchorMin: {x: 0, y: 0}
+      _anchorMax: {x: 0, y: 0}
+      _anchoredPosition: {x: 0, y: 0}
+      _sizeDelta: {x: 0, y: 0}
+      _pivot: {x: 0, y: 0}
+      _color: {r: 0, g: 0, b: 0, a: 0}
   _nameText: {fileID: 7853935811799229536}
   _amountText: {fileID: 4444142249806435414}
   _button: {fileID: 3460009053777218653}
   _background: {fileID: 3202711147084758889}
-  _iconBoxSize: 64
-  _normalColor: {r: 0.12, g: 0.12, b: 0.14, a: 0.95}
-  _selectedColor: {r: 0.28, g: 0.22, b: 0.08, a: 1}
   _emptySprite: {fileID: 45583091, guid: 8822a1c9fa87c5443ab0152803f41b21, type: 3}
   _occupiedSprite: {fileID: -999227335, guid: 8822a1c9fa87c5443ab0152803f41b21, type: 3}
   _hoveredSprite: {fileID: -623516923, guid: 8822a1c9fa87c5443ab0152803f41b21, type: 3}
   _selectedSprite: {fileID: 1912919514, guid: 8822a1c9fa87c5443ab0152803f41b21, type: 3}
   _invalidSprite: {fileID: 1251888180, guid: 8822a1c9fa87c5443ab0152803f41b21, type: 3}
   _reservedSprite: {fileID: 1153522428, guid: 8822a1c9fa87c5443ab0152803f41b21, type: 3}
+  _activeSprite: {fileID: 0}
+  _normalColor: {r: 0.12, g: 0.12, b: 0.14, a: 0.95}
+  _selectedColor: {r: 0.28, g: 0.22, b: 0.08, a: 1}
 --- !u!114 &3460009053777218653
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -2575,8 +2703,8 @@ RectTransform:
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
   m_AnchorMin: {x: 1, y: 0}
   m_AnchorMax: {x: 1, y: 0}
-  m_AnchoredPosition: {x: -6, y: 4}
-  m_SizeDelta: {x: 64, y: 24}
+  m_AnchoredPosition: {x: -2.5, y: 0}
+  m_SizeDelta: {x: 64, y: 20}
   m_Pivot: {x: 1, y: 0}
 --- !u!222 &6923988210435002481
 CanvasRenderer:
@@ -2772,19 +2900,35 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::RaidInventorySlotView
   _icon: {fileID: 2671047950651269871}
+  _emptyCategory:
+    _sprite: {fileID: 0}
+    _emptyStyle:
+      _anchorMin: {x: 0, y: 0}
+      _anchorMax: {x: 0, y: 0}
+      _anchoredPosition: {x: 0, y: 0}
+      _sizeDelta: {x: 0, y: 0}
+      _pivot: {x: 0, y: 0}
+      _color: {r: 0, g: 0, b: 0, a: 0}
+    _itemStyle:
+      _anchorMin: {x: 0, y: 0}
+      _anchorMax: {x: 0, y: 0}
+      _anchoredPosition: {x: 0, y: 0}
+      _sizeDelta: {x: 0, y: 0}
+      _pivot: {x: 0, y: 0}
+      _color: {r: 0, g: 0, b: 0, a: 0}
   _nameText: {fileID: 9098941273666970057}
   _amountText: {fileID: 1865973537500528397}
   _button: {fileID: 3918563927543025522}
   _background: {fileID: 2661347488378189612}
-  _iconBoxSize: 64
-  _normalColor: {r: 0.12, g: 0.12, b: 0.14, a: 0.95}
-  _selectedColor: {r: 0.28, g: 0.22, b: 0.08, a: 1}
   _emptySprite: {fileID: 45583091, guid: 8822a1c9fa87c5443ab0152803f41b21, type: 3}
   _occupiedSprite: {fileID: -999227335, guid: 8822a1c9fa87c5443ab0152803f41b21, type: 3}
   _hoveredSprite: {fileID: -623516923, guid: 8822a1c9fa87c5443ab0152803f41b21, type: 3}
   _selectedSprite: {fileID: 1912919514, guid: 8822a1c9fa87c5443ab0152803f41b21, type: 3}
   _invalidSprite: {fileID: 1251888180, guid: 8822a1c9fa87c5443ab0152803f41b21, type: 3}
   _reservedSprite: {fileID: 1153522428, guid: 8822a1c9fa87c5443ab0152803f41b21, type: 3}
+  _activeSprite: {fileID: 0}
+  _normalColor: {r: 0.12, g: 0.12, b: 0.14, a: 0.95}
+  _selectedColor: {r: 0.28, g: 0.22, b: 0.08, a: 1}
 --- !u!114 &3918563927543025522
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -2940,19 +3084,35 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::RaidInventorySlotView
   _icon: {fileID: 739909534501559674}
+  _emptyCategory:
+    _sprite: {fileID: 0}
+    _emptyStyle:
+      _anchorMin: {x: 0, y: 0}
+      _anchorMax: {x: 0, y: 0}
+      _anchoredPosition: {x: 0, y: 0}
+      _sizeDelta: {x: 0, y: 0}
+      _pivot: {x: 0, y: 0}
+      _color: {r: 0, g: 0, b: 0, a: 0}
+    _itemStyle:
+      _anchorMin: {x: 0, y: 0}
+      _anchorMax: {x: 0, y: 0}
+      _anchoredPosition: {x: 0, y: 0}
+      _sizeDelta: {x: 0, y: 0}
+      _pivot: {x: 0, y: 0}
+      _color: {r: 0, g: 0, b: 0, a: 0}
   _nameText: {fileID: 5430962375284303685}
   _amountText: {fileID: 1447504995933628674}
   _button: {fileID: 6454373695896335989}
   _background: {fileID: 8062051400223806389}
-  _iconBoxSize: 64
-  _normalColor: {r: 0.12, g: 0.12, b: 0.14, a: 0.95}
-  _selectedColor: {r: 0.28, g: 0.22, b: 0.08, a: 1}
   _emptySprite: {fileID: 45583091, guid: 8822a1c9fa87c5443ab0152803f41b21, type: 3}
   _occupiedSprite: {fileID: -999227335, guid: 8822a1c9fa87c5443ab0152803f41b21, type: 3}
   _hoveredSprite: {fileID: -623516923, guid: 8822a1c9fa87c5443ab0152803f41b21, type: 3}
   _selectedSprite: {fileID: 1912919514, guid: 8822a1c9fa87c5443ab0152803f41b21, type: 3}
   _invalidSprite: {fileID: 1251888180, guid: 8822a1c9fa87c5443ab0152803f41b21, type: 3}
   _reservedSprite: {fileID: 1153522428, guid: 8822a1c9fa87c5443ab0152803f41b21, type: 3}
+  _activeSprite: {fileID: 0}
+  _normalColor: {r: 0.12, g: 0.12, b: 0.14, a: 0.95}
+  _selectedColor: {r: 0.28, g: 0.22, b: 0.08, a: 1}
 --- !u!114 &6454373695896335989
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -3322,8 +3482,8 @@ RectTransform:
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
   m_AnchorMin: {x: 0.5, y: 1}
   m_AnchorMax: {x: 0.5, y: 1}
-  m_AnchoredPosition: {x: 0, y: -37}
-  m_SizeDelta: {x: 60, y: 60}
+  m_AnchoredPosition: {x: 0, y: -50}
+  m_SizeDelta: {x: 64, y: 64}
   m_Pivot: {x: 0.5, y: 0.5}
 --- !u!222 &2056792917127444718
 CanvasRenderer:
@@ -3457,19 +3617,35 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::RaidInventorySlotView
   _icon: {fileID: 5887574434697173038}
+  _emptyCategory:
+    _sprite: {fileID: 0}
+    _emptyStyle:
+      _anchorMin: {x: 0, y: 0}
+      _anchorMax: {x: 0, y: 0}
+      _anchoredPosition: {x: 0, y: 0}
+      _sizeDelta: {x: 0, y: 0}
+      _pivot: {x: 0, y: 0}
+      _color: {r: 0, g: 0, b: 0, a: 0}
+    _itemStyle:
+      _anchorMin: {x: 0, y: 0}
+      _anchorMax: {x: 0, y: 0}
+      _anchoredPosition: {x: 0, y: 0}
+      _sizeDelta: {x: 0, y: 0}
+      _pivot: {x: 0, y: 0}
+      _color: {r: 0, g: 0, b: 0, a: 0}
   _nameText: {fileID: 6093010721263112671}
   _amountText: {fileID: 8836145361750077146}
   _button: {fileID: 4303758293513239670}
   _background: {fileID: 3244073448647007629}
-  _iconBoxSize: 64
-  _normalColor: {r: 0.12, g: 0.12, b: 0.14, a: 0.95}
-  _selectedColor: {r: 0.28, g: 0.22, b: 0.08, a: 1}
   _emptySprite: {fileID: 45583091, guid: 8822a1c9fa87c5443ab0152803f41b21, type: 3}
   _occupiedSprite: {fileID: -999227335, guid: 8822a1c9fa87c5443ab0152803f41b21, type: 3}
   _hoveredSprite: {fileID: -623516923, guid: 8822a1c9fa87c5443ab0152803f41b21, type: 3}
   _selectedSprite: {fileID: 1912919514, guid: 8822a1c9fa87c5443ab0152803f41b21, type: 3}
   _invalidSprite: {fileID: 1251888180, guid: 8822a1c9fa87c5443ab0152803f41b21, type: 3}
   _reservedSprite: {fileID: 1153522428, guid: 8822a1c9fa87c5443ab0152803f41b21, type: 3}
+  _activeSprite: {fileID: 0}
+  _normalColor: {r: 0.12, g: 0.12, b: 0.14, a: 0.95}
+  _selectedColor: {r: 0.28, g: 0.22, b: 0.08, a: 1}
 --- !u!114 &4303758293513239670
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -3565,8 +3741,8 @@ RectTransform:
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
   m_AnchorMin: {x: 1, y: 0}
   m_AnchorMax: {x: 1, y: 0}
-  m_AnchoredPosition: {x: -6, y: 4}
-  m_SizeDelta: {x: 64, y: 24}
+  m_AnchoredPosition: {x: -2.5, y: 0}
+  m_SizeDelta: {x: 64, y: 20}
   m_Pivot: {x: 1, y: 0}
 --- !u!222 &6956224411771495702
 CanvasRenderer:
@@ -3762,19 +3938,35 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::RaidInventorySlotView
   _icon: {fileID: 4003358619287929541}
+  _emptyCategory:
+    _sprite: {fileID: 0}
+    _emptyStyle:
+      _anchorMin: {x: 0, y: 0}
+      _anchorMax: {x: 0, y: 0}
+      _anchoredPosition: {x: 0, y: 0}
+      _sizeDelta: {x: 0, y: 0}
+      _pivot: {x: 0, y: 0}
+      _color: {r: 0, g: 0, b: 0, a: 0}
+    _itemStyle:
+      _anchorMin: {x: 0, y: 0}
+      _anchorMax: {x: 0, y: 0}
+      _anchoredPosition: {x: 0, y: 0}
+      _sizeDelta: {x: 0, y: 0}
+      _pivot: {x: 0, y: 0}
+      _color: {r: 0, g: 0, b: 0, a: 0}
   _nameText: {fileID: 7863616015600862878}
   _amountText: {fileID: 6299116520298392118}
   _button: {fileID: 4326250298158320571}
   _background: {fileID: 2892411652708786861}
-  _iconBoxSize: 64
-  _normalColor: {r: 0.12, g: 0.12, b: 0.14, a: 0.95}
-  _selectedColor: {r: 0.28, g: 0.22, b: 0.08, a: 1}
   _emptySprite: {fileID: 45583091, guid: 8822a1c9fa87c5443ab0152803f41b21, type: 3}
   _occupiedSprite: {fileID: -999227335, guid: 8822a1c9fa87c5443ab0152803f41b21, type: 3}
   _hoveredSprite: {fileID: -623516923, guid: 8822a1c9fa87c5443ab0152803f41b21, type: 3}
   _selectedSprite: {fileID: 1912919514, guid: 8822a1c9fa87c5443ab0152803f41b21, type: 3}
   _invalidSprite: {fileID: 1251888180, guid: 8822a1c9fa87c5443ab0152803f41b21, type: 3}
   _reservedSprite: {fileID: 1153522428, guid: 8822a1c9fa87c5443ab0152803f41b21, type: 3}
+  _activeSprite: {fileID: 0}
+  _normalColor: {r: 0.12, g: 0.12, b: 0.14, a: 0.95}
+  _selectedColor: {r: 0.28, g: 0.22, b: 0.08, a: 1}
 --- !u!114 &4326250298158320571
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -3870,8 +4062,8 @@ RectTransform:
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
   m_AnchorMin: {x: 0.5, y: 1}
   m_AnchorMax: {x: 0.5, y: 1}
-  m_AnchoredPosition: {x: 0, y: -37}
-  m_SizeDelta: {x: 60, y: 60}
+  m_AnchoredPosition: {x: 0, y: -50}
+  m_SizeDelta: {x: 64, y: 64}
   m_Pivot: {x: 0.5, y: 0.5}
 --- !u!222 &7284792930318618261
 CanvasRenderer:
@@ -4219,8 +4411,8 @@ RectTransform:
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
   m_AnchorMin: {x: 1, y: 0}
   m_AnchorMax: {x: 1, y: 0}
-  m_AnchoredPosition: {x: -6, y: 4}
-  m_SizeDelta: {x: 64, y: 24}
+  m_AnchoredPosition: {x: -2.5, y: 0}
+  m_SizeDelta: {x: 64, y: 20}
   m_Pivot: {x: 1, y: 0}
 --- !u!222 &6821997617861724443
 CanvasRenderer:
@@ -4356,8 +4548,8 @@ RectTransform:
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
   m_AnchorMin: {x: 0.5, y: 1}
   m_AnchorMax: {x: 0.5, y: 1}
-  m_AnchoredPosition: {x: 0, y: -37}
-  m_SizeDelta: {x: 60, y: 60}
+  m_AnchoredPosition: {x: 0, y: -50}
+  m_SizeDelta: {x: 64, y: 64}
   m_Pivot: {x: 0.5, y: 0.5}
 --- !u!222 &474229441226081025
 CanvasRenderer:
@@ -4431,8 +4623,8 @@ RectTransform:
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
   m_AnchorMin: {x: 0.5, y: 1}
   m_AnchorMax: {x: 0.5, y: 1}
-  m_AnchoredPosition: {x: 0, y: -37}
-  m_SizeDelta: {x: 60, y: 60}
+  m_AnchoredPosition: {x: 0, y: -50}
+  m_SizeDelta: {x: 64, y: 64}
   m_Pivot: {x: 0.5, y: 0.5}
 --- !u!222 &8615384113350887323
 CanvasRenderer:
@@ -4643,8 +4835,8 @@ RectTransform:
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
   m_AnchorMin: {x: 0.5, y: 1}
   m_AnchorMax: {x: 0.5, y: 1}
-  m_AnchoredPosition: {x: 0, y: -37}
-  m_SizeDelta: {x: 60, y: 60}
+  m_AnchoredPosition: {x: 0, y: -50}
+  m_SizeDelta: {x: 64, y: 64}
   m_Pivot: {x: 0.5, y: 0.5}
 --- !u!222 &5076197444528096894
 CanvasRenderer:
@@ -4855,8 +5047,8 @@ RectTransform:
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
   m_AnchorMin: {x: 0.5, y: 1}
   m_AnchorMax: {x: 0.5, y: 1}
-  m_AnchoredPosition: {x: 0, y: -37}
-  m_SizeDelta: {x: 60, y: 60}
+  m_AnchoredPosition: {x: 0, y: -50}
+  m_SizeDelta: {x: 64, y: 64}
   m_Pivot: {x: 0.5, y: 0.5}
 --- !u!222 &4442957616790728330
 CanvasRenderer:
@@ -5127,19 +5319,35 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::RaidInventorySlotView
   _icon: {fileID: 2895813009121542971}
+  _emptyCategory:
+    _sprite: {fileID: 0}
+    _emptyStyle:
+      _anchorMin: {x: 0, y: 0}
+      _anchorMax: {x: 0, y: 0}
+      _anchoredPosition: {x: 0, y: 0}
+      _sizeDelta: {x: 0, y: 0}
+      _pivot: {x: 0, y: 0}
+      _color: {r: 0, g: 0, b: 0, a: 0}
+    _itemStyle:
+      _anchorMin: {x: 0, y: 0}
+      _anchorMax: {x: 0, y: 0}
+      _anchoredPosition: {x: 0, y: 0}
+      _sizeDelta: {x: 0, y: 0}
+      _pivot: {x: 0, y: 0}
+      _color: {r: 0, g: 0, b: 0, a: 0}
   _nameText: {fileID: 45063976463220591}
   _amountText: {fileID: 368053621795000450}
   _button: {fileID: 4063145234308013201}
   _background: {fileID: 5019332481043406543}
-  _iconBoxSize: 64
-  _normalColor: {r: 0.12, g: 0.12, b: 0.14, a: 0.95}
-  _selectedColor: {r: 0.28, g: 0.22, b: 0.08, a: 1}
   _emptySprite: {fileID: 45583091, guid: 8822a1c9fa87c5443ab0152803f41b21, type: 3}
   _occupiedSprite: {fileID: -999227335, guid: 8822a1c9fa87c5443ab0152803f41b21, type: 3}
   _hoveredSprite: {fileID: -623516923, guid: 8822a1c9fa87c5443ab0152803f41b21, type: 3}
   _selectedSprite: {fileID: 1912919514, guid: 8822a1c9fa87c5443ab0152803f41b21, type: 3}
   _invalidSprite: {fileID: 1251888180, guid: 8822a1c9fa87c5443ab0152803f41b21, type: 3}
   _reservedSprite: {fileID: 1153522428, guid: 8822a1c9fa87c5443ab0152803f41b21, type: 3}
+  _activeSprite: {fileID: 0}
+  _normalColor: {r: 0.12, g: 0.12, b: 0.14, a: 0.95}
+  _selectedColor: {r: 0.28, g: 0.22, b: 0.08, a: 1}
 --- !u!114 &4063145234308013201
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -5235,8 +5443,8 @@ RectTransform:
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
   m_AnchorMin: {x: 0.5, y: 1}
   m_AnchorMax: {x: 0.5, y: 1}
-  m_AnchoredPosition: {x: 0, y: -37}
-  m_SizeDelta: {x: 60, y: 60}
+  m_AnchoredPosition: {x: 0, y: -50}
+  m_SizeDelta: {x: 64, y: 64}
   m_Pivot: {x: 0.5, y: 0.5}
 --- !u!222 &8176990919708060808
 CanvasRenderer:
@@ -5310,8 +5518,8 @@ RectTransform:
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
   m_AnchorMin: {x: 1, y: 0}
   m_AnchorMax: {x: 1, y: 0}
-  m_AnchoredPosition: {x: -6, y: 4}
-  m_SizeDelta: {x: 64, y: 24}
+  m_AnchoredPosition: {x: -2.5, y: 0}
+  m_SizeDelta: {x: 64, y: 20}
   m_Pivot: {x: 1, y: 0}
 --- !u!222 &9194687148309160301
 CanvasRenderer:
@@ -5447,8 +5655,8 @@ RectTransform:
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
   m_AnchorMin: {x: 1, y: 0}
   m_AnchorMax: {x: 1, y: 0}
-  m_AnchoredPosition: {x: -6, y: 4}
-  m_SizeDelta: {x: 64, y: 24}
+  m_AnchoredPosition: {x: -2.5, y: 0}
+  m_SizeDelta: {x: 64, y: 20}
   m_Pivot: {x: 1, y: 0}
 --- !u!222 &3188058182145120206
 CanvasRenderer:
@@ -5721,8 +5929,8 @@ RectTransform:
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
   m_AnchorMin: {x: 0.5, y: 1}
   m_AnchorMax: {x: 0.5, y: 1}
-  m_AnchoredPosition: {x: 0, y: -37}
-  m_SizeDelta: {x: 60, y: 60}
+  m_AnchoredPosition: {x: 0, y: -50}
+  m_SizeDelta: {x: 64, y: 64}
   m_Pivot: {x: 0.5, y: 0.5}
 --- !u!222 &8998949864656432968
 CanvasRenderer:
@@ -5796,8 +6004,8 @@ RectTransform:
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
   m_AnchorMin: {x: 1, y: 0}
   m_AnchorMax: {x: 1, y: 0}
-  m_AnchoredPosition: {x: -6, y: 4}
-  m_SizeDelta: {x: 64, y: 24}
+  m_AnchoredPosition: {x: -2.5, y: 0}
+  m_SizeDelta: {x: 64, y: 20}
   m_Pivot: {x: 1, y: 0}
 --- !u!222 &8623937995426257557
 CanvasRenderer:
@@ -5993,19 +6201,35 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::RaidInventorySlotView
   _icon: {fileID: 3896151322723548003}
+  _emptyCategory:
+    _sprite: {fileID: 0}
+    _emptyStyle:
+      _anchorMin: {x: 0, y: 0}
+      _anchorMax: {x: 0, y: 0}
+      _anchoredPosition: {x: 0, y: 0}
+      _sizeDelta: {x: 0, y: 0}
+      _pivot: {x: 0, y: 0}
+      _color: {r: 0, g: 0, b: 0, a: 0}
+    _itemStyle:
+      _anchorMin: {x: 0, y: 0}
+      _anchorMax: {x: 0, y: 0}
+      _anchoredPosition: {x: 0, y: 0}
+      _sizeDelta: {x: 0, y: 0}
+      _pivot: {x: 0, y: 0}
+      _color: {r: 0, g: 0, b: 0, a: 0}
   _nameText: {fileID: 2852318235218784060}
   _amountText: {fileID: 2788217924668587919}
   _button: {fileID: 176760183444083391}
   _background: {fileID: 2012817623754152327}
-  _iconBoxSize: 64
-  _normalColor: {r: 0.12, g: 0.12, b: 0.14, a: 0.95}
-  _selectedColor: {r: 0.28, g: 0.22, b: 0.08, a: 1}
   _emptySprite: {fileID: 45583091, guid: 8822a1c9fa87c5443ab0152803f41b21, type: 3}
   _occupiedSprite: {fileID: -999227335, guid: 8822a1c9fa87c5443ab0152803f41b21, type: 3}
   _hoveredSprite: {fileID: -623516923, guid: 8822a1c9fa87c5443ab0152803f41b21, type: 3}
   _selectedSprite: {fileID: 1912919514, guid: 8822a1c9fa87c5443ab0152803f41b21, type: 3}
   _invalidSprite: {fileID: 1251888180, guid: 8822a1c9fa87c5443ab0152803f41b21, type: 3}
   _reservedSprite: {fileID: 1153522428, guid: 8822a1c9fa87c5443ab0152803f41b21, type: 3}
+  _activeSprite: {fileID: 0}
+  _normalColor: {r: 0.12, g: 0.12, b: 0.14, a: 0.95}
+  _selectedColor: {r: 0.28, g: 0.22, b: 0.08, a: 1}
 --- !u!114 &176760183444083391
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -6101,8 +6325,8 @@ RectTransform:
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
   m_AnchorMin: {x: 0.5, y: 1}
   m_AnchorMax: {x: 0.5, y: 1}
-  m_AnchoredPosition: {x: 0, y: -37}
-  m_SizeDelta: {x: 60, y: 60}
+  m_AnchoredPosition: {x: 0, y: -50}
+  m_SizeDelta: {x: 64, y: 64}
   m_Pivot: {x: 0.5, y: 0.5}
 --- !u!222 &8111807243518075502
 CanvasRenderer:
@@ -6176,8 +6400,8 @@ RectTransform:
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
   m_AnchorMin: {x: 1, y: 0}
   m_AnchorMax: {x: 1, y: 0}
-  m_AnchoredPosition: {x: -6, y: 4}
-  m_SizeDelta: {x: 64, y: 24}
+  m_AnchoredPosition: {x: -2.5, y: 0}
+  m_SizeDelta: {x: 64, y: 20}
   m_Pivot: {x: 1, y: 0}
 --- !u!222 &948676396080328682
 CanvasRenderer:
@@ -6724,8 +6948,8 @@ RectTransform:
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
   m_AnchorMin: {x: 1, y: 0}
   m_AnchorMax: {x: 1, y: 0}
-  m_AnchoredPosition: {x: -6, y: 4}
-  m_SizeDelta: {x: 64, y: 24}
+  m_AnchoredPosition: {x: -2.5, y: 0}
+  m_SizeDelta: {x: 64, y: 20}
   m_Pivot: {x: 1, y: 0}
 --- !u!222 &2609678755354075394
 CanvasRenderer:
@@ -6861,8 +7085,8 @@ RectTransform:
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
   m_AnchorMin: {x: 1, y: 0}
   m_AnchorMax: {x: 1, y: 0}
-  m_AnchoredPosition: {x: -6, y: 4}
-  m_SizeDelta: {x: 64, y: 24}
+  m_AnchoredPosition: {x: -2.5, y: 0}
+  m_SizeDelta: {x: 64, y: 20}
   m_Pivot: {x: 1, y: 0}
 --- !u!222 &4476155826110349972
 CanvasRenderer:
@@ -7058,19 +7282,35 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::RaidInventorySlotView
   _icon: {fileID: 4764906170340467315}
+  _emptyCategory:
+    _sprite: {fileID: 0}
+    _emptyStyle:
+      _anchorMin: {x: 0, y: 0}
+      _anchorMax: {x: 0, y: 0}
+      _anchoredPosition: {x: 0, y: 0}
+      _sizeDelta: {x: 0, y: 0}
+      _pivot: {x: 0, y: 0}
+      _color: {r: 0, g: 0, b: 0, a: 0}
+    _itemStyle:
+      _anchorMin: {x: 0, y: 0}
+      _anchorMax: {x: 0, y: 0}
+      _anchoredPosition: {x: 0, y: 0}
+      _sizeDelta: {x: 0, y: 0}
+      _pivot: {x: 0, y: 0}
+      _color: {r: 0, g: 0, b: 0, a: 0}
   _nameText: {fileID: 1810234637473361395}
   _amountText: {fileID: 4815009793382632856}
   _button: {fileID: 8593511766301242766}
   _background: {fileID: 5373796184658824205}
-  _iconBoxSize: 64
-  _normalColor: {r: 0.12, g: 0.12, b: 0.14, a: 0.95}
-  _selectedColor: {r: 0.28, g: 0.22, b: 0.08, a: 1}
   _emptySprite: {fileID: 45583091, guid: 8822a1c9fa87c5443ab0152803f41b21, type: 3}
   _occupiedSprite: {fileID: -999227335, guid: 8822a1c9fa87c5443ab0152803f41b21, type: 3}
   _hoveredSprite: {fileID: -623516923, guid: 8822a1c9fa87c5443ab0152803f41b21, type: 3}
   _selectedSprite: {fileID: 1912919514, guid: 8822a1c9fa87c5443ab0152803f41b21, type: 3}
   _invalidSprite: {fileID: 1251888180, guid: 8822a1c9fa87c5443ab0152803f41b21, type: 3}
   _reservedSprite: {fileID: 1153522428, guid: 8822a1c9fa87c5443ab0152803f41b21, type: 3}
+  _activeSprite: {fileID: 0}
+  _normalColor: {r: 0.12, g: 0.12, b: 0.14, a: 0.95}
+  _selectedColor: {r: 0.28, g: 0.22, b: 0.08, a: 1}
 --- !u!114 &8593511766301242766
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -7166,8 +7406,8 @@ RectTransform:
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
   m_AnchorMin: {x: 1, y: 0}
   m_AnchorMax: {x: 1, y: 0}
-  m_AnchoredPosition: {x: -6, y: 4}
-  m_SizeDelta: {x: 64, y: 24}
+  m_AnchoredPosition: {x: -2.5, y: 0}
+  m_SizeDelta: {x: 64, y: 20}
   m_Pivot: {x: 1, y: 0}
 --- !u!222 &1817094804845284260
 CanvasRenderer:
@@ -7521,7 +7761,7 @@ MonoBehaviour:
   m_linkedTextComponent: {fileID: 0}
   parentLinkedComponent: {fileID: 0}
   m_enableKerning: 0
-  m_ActiveFontFeatures: 00000000
+  m_ActiveFontFeatures: 00000000u
   m_enableExtraPadding: 0
   checkPaddingRequired: 0
   m_isRichText: 1
@@ -7577,8 +7817,8 @@ RectTransform:
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
   m_AnchorMin: {x: 0.5, y: 1}
   m_AnchorMax: {x: 0.5, y: 1}
-  m_AnchoredPosition: {x: 0, y: -37}
-  m_SizeDelta: {x: 60, y: 60}
+  m_AnchoredPosition: {x: 0, y: -50}
+  m_SizeDelta: {x: 64, y: 64}
   m_Pivot: {x: 0.5, y: 0.5}
 --- !u!222 &4397498841662045839
 CanvasRenderer:
@@ -7712,19 +7952,35 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::RaidInventorySlotView
   _icon: {fileID: 5132972510639431436}
+  _emptyCategory:
+    _sprite: {fileID: 0}
+    _emptyStyle:
+      _anchorMin: {x: 0, y: 0}
+      _anchorMax: {x: 0, y: 0}
+      _anchoredPosition: {x: 0, y: 0}
+      _sizeDelta: {x: 0, y: 0}
+      _pivot: {x: 0, y: 0}
+      _color: {r: 0, g: 0, b: 0, a: 0}
+    _itemStyle:
+      _anchorMin: {x: 0, y: 0}
+      _anchorMax: {x: 0, y: 0}
+      _anchoredPosition: {x: 0, y: 0}
+      _sizeDelta: {x: 0, y: 0}
+      _pivot: {x: 0, y: 0}
+      _color: {r: 0, g: 0, b: 0, a: 0}
   _nameText: {fileID: 2657964013904485767}
   _amountText: {fileID: 5990942592063778193}
   _button: {fileID: 3984431475767287777}
   _background: {fileID: 417161450541428235}
-  _iconBoxSize: 64
-  _normalColor: {r: 0.12, g: 0.12, b: 0.14, a: 0.95}
-  _selectedColor: {r: 0.28, g: 0.22, b: 0.08, a: 1}
   _emptySprite: {fileID: 45583091, guid: 8822a1c9fa87c5443ab0152803f41b21, type: 3}
   _occupiedSprite: {fileID: -999227335, guid: 8822a1c9fa87c5443ab0152803f41b21, type: 3}
   _hoveredSprite: {fileID: -623516923, guid: 8822a1c9fa87c5443ab0152803f41b21, type: 3}
   _selectedSprite: {fileID: 1912919514, guid: 8822a1c9fa87c5443ab0152803f41b21, type: 3}
   _invalidSprite: {fileID: 1251888180, guid: 8822a1c9fa87c5443ab0152803f41b21, type: 3}
   _reservedSprite: {fileID: 1153522428, guid: 8822a1c9fa87c5443ab0152803f41b21, type: 3}
+  _activeSprite: {fileID: 0}
+  _normalColor: {r: 0.12, g: 0.12, b: 0.14, a: 0.95}
+  _selectedColor: {r: 0.28, g: 0.22, b: 0.08, a: 1}
 --- !u!114 &3984431475767287777
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -7880,19 +8136,35 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::RaidInventorySlotView
   _icon: {fileID: 9161520034317604009}
+  _emptyCategory:
+    _sprite: {fileID: 0}
+    _emptyStyle:
+      _anchorMin: {x: 0, y: 0}
+      _anchorMax: {x: 0, y: 0}
+      _anchoredPosition: {x: 0, y: 0}
+      _sizeDelta: {x: 0, y: 0}
+      _pivot: {x: 0, y: 0}
+      _color: {r: 0, g: 0, b: 0, a: 0}
+    _itemStyle:
+      _anchorMin: {x: 0, y: 0}
+      _anchorMax: {x: 0, y: 0}
+      _anchoredPosition: {x: 0, y: 0}
+      _sizeDelta: {x: 0, y: 0}
+      _pivot: {x: 0, y: 0}
+      _color: {r: 0, g: 0, b: 0, a: 0}
   _nameText: {fileID: 9126882778445129727}
   _amountText: {fileID: 1734097261308919819}
   _button: {fileID: 7635542663614633570}
   _background: {fileID: 8422858370343761149}
-  _iconBoxSize: 64
-  _normalColor: {r: 0.12, g: 0.12, b: 0.14, a: 0.95}
-  _selectedColor: {r: 0.28, g: 0.22, b: 0.08, a: 1}
   _emptySprite: {fileID: 45583091, guid: 8822a1c9fa87c5443ab0152803f41b21, type: 3}
   _occupiedSprite: {fileID: -999227335, guid: 8822a1c9fa87c5443ab0152803f41b21, type: 3}
   _hoveredSprite: {fileID: -623516923, guid: 8822a1c9fa87c5443ab0152803f41b21, type: 3}
   _selectedSprite: {fileID: 1912919514, guid: 8822a1c9fa87c5443ab0152803f41b21, type: 3}
   _invalidSprite: {fileID: 1251888180, guid: 8822a1c9fa87c5443ab0152803f41b21, type: 3}
   _reservedSprite: {fileID: 1153522428, guid: 8822a1c9fa87c5443ab0152803f41b21, type: 3}
+  _activeSprite: {fileID: 0}
+  _normalColor: {r: 0.12, g: 0.12, b: 0.14, a: 0.95}
+  _selectedColor: {r: 0.28, g: 0.22, b: 0.08, a: 1}
 --- !u!114 &7635542663614633570
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -8048,19 +8320,35 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::RaidInventorySlotView
   _icon: {fileID: 3286299517634427318}
+  _emptyCategory:
+    _sprite: {fileID: 0}
+    _emptyStyle:
+      _anchorMin: {x: 0, y: 0}
+      _anchorMax: {x: 0, y: 0}
+      _anchoredPosition: {x: 0, y: 0}
+      _sizeDelta: {x: 0, y: 0}
+      _pivot: {x: 0, y: 0}
+      _color: {r: 0, g: 0, b: 0, a: 0}
+    _itemStyle:
+      _anchorMin: {x: 0, y: 0}
+      _anchorMax: {x: 0, y: 0}
+      _anchoredPosition: {x: 0, y: 0}
+      _sizeDelta: {x: 0, y: 0}
+      _pivot: {x: 0, y: 0}
+      _color: {r: 0, g: 0, b: 0, a: 0}
   _nameText: {fileID: 3911974469756070891}
   _amountText: {fileID: 777010713914097190}
   _button: {fileID: 8358684302213334022}
   _background: {fileID: 5818472571890453447}
-  _iconBoxSize: 64
-  _normalColor: {r: 0.12, g: 0.12, b: 0.14, a: 0.95}
-  _selectedColor: {r: 0.28, g: 0.22, b: 0.08, a: 1}
   _emptySprite: {fileID: 45583091, guid: 8822a1c9fa87c5443ab0152803f41b21, type: 3}
   _occupiedSprite: {fileID: -999227335, guid: 8822a1c9fa87c5443ab0152803f41b21, type: 3}
   _hoveredSprite: {fileID: -623516923, guid: 8822a1c9fa87c5443ab0152803f41b21, type: 3}
   _selectedSprite: {fileID: 1912919514, guid: 8822a1c9fa87c5443ab0152803f41b21, type: 3}
   _invalidSprite: {fileID: 1251888180, guid: 8822a1c9fa87c5443ab0152803f41b21, type: 3}
   _reservedSprite: {fileID: 1153522428, guid: 8822a1c9fa87c5443ab0152803f41b21, type: 3}
+  _activeSprite: {fileID: 0}
+  _normalColor: {r: 0.12, g: 0.12, b: 0.14, a: 0.95}
+  _selectedColor: {r: 0.28, g: 0.22, b: 0.08, a: 1}
 --- !u!114 &8358684302213334022
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -8216,19 +8504,35 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::RaidInventorySlotView
   _icon: {fileID: 356490203550874805}
+  _emptyCategory:
+    _sprite: {fileID: 0}
+    _emptyStyle:
+      _anchorMin: {x: 0, y: 0}
+      _anchorMax: {x: 0, y: 0}
+      _anchoredPosition: {x: 0, y: 0}
+      _sizeDelta: {x: 0, y: 0}
+      _pivot: {x: 0, y: 0}
+      _color: {r: 0, g: 0, b: 0, a: 0}
+    _itemStyle:
+      _anchorMin: {x: 0, y: 0}
+      _anchorMax: {x: 0, y: 0}
+      _anchoredPosition: {x: 0, y: 0}
+      _sizeDelta: {x: 0, y: 0}
+      _pivot: {x: 0, y: 0}
+      _color: {r: 0, g: 0, b: 0, a: 0}
   _nameText: {fileID: 1846889722330682273}
   _amountText: {fileID: 2065557714112051496}
   _button: {fileID: 5457242324300863756}
   _background: {fileID: 4948938810694560503}
-  _iconBoxSize: 64
-  _normalColor: {r: 0.12, g: 0.12, b: 0.14, a: 0.95}
-  _selectedColor: {r: 0.28, g: 0.22, b: 0.08, a: 1}
   _emptySprite: {fileID: 45583091, guid: 8822a1c9fa87c5443ab0152803f41b21, type: 3}
   _occupiedSprite: {fileID: -999227335, guid: 8822a1c9fa87c5443ab0152803f41b21, type: 3}
   _hoveredSprite: {fileID: -623516923, guid: 8822a1c9fa87c5443ab0152803f41b21, type: 3}
   _selectedSprite: {fileID: 1912919514, guid: 8822a1c9fa87c5443ab0152803f41b21, type: 3}
   _invalidSprite: {fileID: 1251888180, guid: 8822a1c9fa87c5443ab0152803f41b21, type: 3}
   _reservedSprite: {fileID: 1153522428, guid: 8822a1c9fa87c5443ab0152803f41b21, type: 3}
+  _activeSprite: {fileID: 0}
+  _normalColor: {r: 0.12, g: 0.12, b: 0.14, a: 0.95}
+  _selectedColor: {r: 0.28, g: 0.22, b: 0.08, a: 1}
 --- !u!114 &5457242324300863756
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -8324,8 +8628,8 @@ RectTransform:
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
   m_AnchorMin: {x: 1, y: 0}
   m_AnchorMax: {x: 1, y: 0}
-  m_AnchoredPosition: {x: -6, y: 4}
-  m_SizeDelta: {x: 64, y: 24}
+  m_AnchoredPosition: {x: -2.5, y: 0}
+  m_SizeDelta: {x: 64, y: 20}
   m_Pivot: {x: 1, y: 0}
 --- !u!222 &3961554580143910987
 CanvasRenderer:
@@ -8542,7 +8846,7 @@ MonoBehaviour:
   m_linkedTextComponent: {fileID: 0}
   parentLinkedComponent: {fileID: 0}
   m_enableKerning: 0
-  m_ActiveFontFeatures: 00000000
+  m_ActiveFontFeatures: 00000000u
   m_enableExtraPadding: 0
   checkPaddingRequired: 0
   m_isRichText: 1
@@ -8719,6 +9023,8 @@ MonoBehaviour:
   m_FlexibleWidth: 0
   m_FlexibleHeight: 0
   m_LayoutPriority: 1
+  m_MaxWidth: -1
+  m_MaxHeight: -1
 --- !u!1 &4904083067975046483
 GameObject:
   m_ObjectHideFlags: 0
@@ -8813,19 +9119,35 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::RaidInventorySlotView
   _icon: {fileID: 7799779777363185052}
+  _emptyCategory:
+    _sprite: {fileID: 0}
+    _emptyStyle:
+      _anchorMin: {x: 0, y: 0}
+      _anchorMax: {x: 0, y: 0}
+      _anchoredPosition: {x: 0, y: 0}
+      _sizeDelta: {x: 0, y: 0}
+      _pivot: {x: 0, y: 0}
+      _color: {r: 0, g: 0, b: 0, a: 0}
+    _itemStyle:
+      _anchorMin: {x: 0, y: 0}
+      _anchorMax: {x: 0, y: 0}
+      _anchoredPosition: {x: 0, y: 0}
+      _sizeDelta: {x: 0, y: 0}
+      _pivot: {x: 0, y: 0}
+      _color: {r: 0, g: 0, b: 0, a: 0}
   _nameText: {fileID: 5709259864434382414}
   _amountText: {fileID: 1277247593242543167}
   _button: {fileID: 6158913760365015770}
   _background: {fileID: 6410326665558170116}
-  _iconBoxSize: 64
-  _normalColor: {r: 0.12, g: 0.12, b: 0.14, a: 0.95}
-  _selectedColor: {r: 0.28, g: 0.22, b: 0.08, a: 1}
   _emptySprite: {fileID: 45583091, guid: 8822a1c9fa87c5443ab0152803f41b21, type: 3}
   _occupiedSprite: {fileID: -999227335, guid: 8822a1c9fa87c5443ab0152803f41b21, type: 3}
   _hoveredSprite: {fileID: -623516923, guid: 8822a1c9fa87c5443ab0152803f41b21, type: 3}
   _selectedSprite: {fileID: 1912919514, guid: 8822a1c9fa87c5443ab0152803f41b21, type: 3}
   _invalidSprite: {fileID: 1251888180, guid: 8822a1c9fa87c5443ab0152803f41b21, type: 3}
   _reservedSprite: {fileID: 1153522428, guid: 8822a1c9fa87c5443ab0152803f41b21, type: 3}
+  _activeSprite: {fileID: 0}
+  _normalColor: {r: 0.12, g: 0.12, b: 0.14, a: 0.95}
+  _selectedColor: {r: 0.28, g: 0.22, b: 0.08, a: 1}
 --- !u!114 &6158913760365015770
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -8981,19 +9303,35 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::RaidInventorySlotView
   _icon: {fileID: 6831008625703938313}
+  _emptyCategory:
+    _sprite: {fileID: 0}
+    _emptyStyle:
+      _anchorMin: {x: 0, y: 0}
+      _anchorMax: {x: 0, y: 0}
+      _anchoredPosition: {x: 0, y: 0}
+      _sizeDelta: {x: 0, y: 0}
+      _pivot: {x: 0, y: 0}
+      _color: {r: 0, g: 0, b: 0, a: 0}
+    _itemStyle:
+      _anchorMin: {x: 0, y: 0}
+      _anchorMax: {x: 0, y: 0}
+      _anchoredPosition: {x: 0, y: 0}
+      _sizeDelta: {x: 0, y: 0}
+      _pivot: {x: 0, y: 0}
+      _color: {r: 0, g: 0, b: 0, a: 0}
   _nameText: {fileID: 3745847652708651288}
   _amountText: {fileID: 8825635227756859192}
   _button: {fileID: 4300422271705764024}
   _background: {fileID: 3547110271806336265}
-  _iconBoxSize: 64
-  _normalColor: {r: 0.12, g: 0.12, b: 0.14, a: 0.95}
-  _selectedColor: {r: 0.28, g: 0.22, b: 0.08, a: 1}
   _emptySprite: {fileID: 45583091, guid: 8822a1c9fa87c5443ab0152803f41b21, type: 3}
   _occupiedSprite: {fileID: -999227335, guid: 8822a1c9fa87c5443ab0152803f41b21, type: 3}
   _hoveredSprite: {fileID: -623516923, guid: 8822a1c9fa87c5443ab0152803f41b21, type: 3}
   _selectedSprite: {fileID: 1912919514, guid: 8822a1c9fa87c5443ab0152803f41b21, type: 3}
   _invalidSprite: {fileID: 1251888180, guid: 8822a1c9fa87c5443ab0152803f41b21, type: 3}
   _reservedSprite: {fileID: 1153522428, guid: 8822a1c9fa87c5443ab0152803f41b21, type: 3}
+  _activeSprite: {fileID: 0}
+  _normalColor: {r: 0.12, g: 0.12, b: 0.14, a: 0.95}
+  _selectedColor: {r: 0.28, g: 0.22, b: 0.08, a: 1}
 --- !u!114 &4300422271705764024
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -9089,8 +9427,8 @@ RectTransform:
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
   m_AnchorMin: {x: 1, y: 0}
   m_AnchorMax: {x: 1, y: 0}
-  m_AnchoredPosition: {x: -6, y: 4}
-  m_SizeDelta: {x: 64, y: 24}
+  m_AnchoredPosition: {x: -2.5, y: 0}
+  m_SizeDelta: {x: 64, y: 20}
   m_Pivot: {x: 1, y: 0}
 --- !u!222 &8207413750771678593
 CanvasRenderer:
@@ -9226,8 +9564,8 @@ RectTransform:
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
   m_AnchorMin: {x: 1, y: 0}
   m_AnchorMax: {x: 1, y: 0}
-  m_AnchoredPosition: {x: -6, y: 4}
-  m_SizeDelta: {x: 64, y: 24}
+  m_AnchoredPosition: {x: -2.5, y: 0}
+  m_SizeDelta: {x: 64, y: 20}
   m_Pivot: {x: 1, y: 0}
 --- !u!222 &1204059169052997223
 CanvasRenderer:
@@ -9363,8 +9701,8 @@ RectTransform:
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
   m_AnchorMin: {x: 1, y: 0}
   m_AnchorMax: {x: 1, y: 0}
-  m_AnchoredPosition: {x: -6, y: 4}
-  m_SizeDelta: {x: 64, y: 24}
+  m_AnchoredPosition: {x: -2.5, y: 0}
+  m_SizeDelta: {x: 64, y: 20}
   m_Pivot: {x: 1, y: 0}
 --- !u!222 &9154793418599162775
 CanvasRenderer:
@@ -9500,8 +9838,8 @@ RectTransform:
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
   m_AnchorMin: {x: 1, y: 0}
   m_AnchorMax: {x: 1, y: 0}
-  m_AnchoredPosition: {x: -6, y: 4}
-  m_SizeDelta: {x: 64, y: 24}
+  m_AnchoredPosition: {x: -2.5, y: 0}
+  m_SizeDelta: {x: 64, y: 20}
   m_Pivot: {x: 1, y: 0}
 --- !u!222 &8402747649052310205
 CanvasRenderer:
@@ -9637,8 +9975,8 @@ RectTransform:
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
   m_AnchorMin: {x: 0.5, y: 1}
   m_AnchorMax: {x: 0.5, y: 1}
-  m_AnchoredPosition: {x: 0, y: -37}
-  m_SizeDelta: {x: 60, y: 60}
+  m_AnchoredPosition: {x: 0, y: -50}
+  m_SizeDelta: {x: 64, y: 64}
   m_Pivot: {x: 0.5, y: 0.5}
 --- !u!222 &1254133332339948061
 CanvasRenderer:
@@ -9712,8 +10050,8 @@ RectTransform:
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
   m_AnchorMin: {x: 1, y: 0}
   m_AnchorMax: {x: 1, y: 0}
-  m_AnchoredPosition: {x: -6, y: 4}
-  m_SizeDelta: {x: 64, y: 24}
+  m_AnchoredPosition: {x: -2.5, y: 0}
+  m_SizeDelta: {x: 64, y: 20}
   m_Pivot: {x: 1, y: 0}
 --- !u!222 &2989750277088293420
 CanvasRenderer:
@@ -9909,19 +10247,35 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::RaidInventorySlotView
   _icon: {fileID: 8380944724040340252}
+  _emptyCategory:
+    _sprite: {fileID: 0}
+    _emptyStyle:
+      _anchorMin: {x: 0, y: 0}
+      _anchorMax: {x: 0, y: 0}
+      _anchoredPosition: {x: 0, y: 0}
+      _sizeDelta: {x: 0, y: 0}
+      _pivot: {x: 0, y: 0}
+      _color: {r: 0, g: 0, b: 0, a: 0}
+    _itemStyle:
+      _anchorMin: {x: 0, y: 0}
+      _anchorMax: {x: 0, y: 0}
+      _anchoredPosition: {x: 0, y: 0}
+      _sizeDelta: {x: 0, y: 0}
+      _pivot: {x: 0, y: 0}
+      _color: {r: 0, g: 0, b: 0, a: 0}
   _nameText: {fileID: 8829945666580909966}
   _amountText: {fileID: 6862963272399433472}
   _button: {fileID: 7486887245891381428}
   _background: {fileID: 5821441327401769237}
-  _iconBoxSize: 64
-  _normalColor: {r: 0.12, g: 0.12, b: 0.14, a: 0.95}
-  _selectedColor: {r: 0.28, g: 0.22, b: 0.08, a: 1}
   _emptySprite: {fileID: 45583091, guid: 8822a1c9fa87c5443ab0152803f41b21, type: 3}
   _occupiedSprite: {fileID: -999227335, guid: 8822a1c9fa87c5443ab0152803f41b21, type: 3}
   _hoveredSprite: {fileID: -623516923, guid: 8822a1c9fa87c5443ab0152803f41b21, type: 3}
   _selectedSprite: {fileID: 1912919514, guid: 8822a1c9fa87c5443ab0152803f41b21, type: 3}
   _invalidSprite: {fileID: 1251888180, guid: 8822a1c9fa87c5443ab0152803f41b21, type: 3}
   _reservedSprite: {fileID: 1153522428, guid: 8822a1c9fa87c5443ab0152803f41b21, type: 3}
+  _activeSprite: {fileID: 0}
+  _normalColor: {r: 0.12, g: 0.12, b: 0.14, a: 0.95}
+  _selectedColor: {r: 0.28, g: 0.22, b: 0.08, a: 1}
 --- !u!114 &7486887245891381428
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -10017,8 +10371,8 @@ RectTransform:
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
   m_AnchorMin: {x: 1, y: 0}
   m_AnchorMax: {x: 1, y: 0}
-  m_AnchoredPosition: {x: -6, y: 4}
-  m_SizeDelta: {x: 64, y: 24}
+  m_AnchoredPosition: {x: -2.5, y: 0}
+  m_SizeDelta: {x: 64, y: 20}
   m_Pivot: {x: 1, y: 0}
 --- !u!222 &465175884797807356
 CanvasRenderer:
@@ -10291,8 +10645,8 @@ RectTransform:
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
   m_AnchorMin: {x: 1, y: 0}
   m_AnchorMax: {x: 1, y: 0}
-  m_AnchoredPosition: {x: -6, y: 4}
-  m_SizeDelta: {x: 64, y: 24}
+  m_AnchoredPosition: {x: -2.5, y: 0}
+  m_SizeDelta: {x: 64, y: 20}
   m_Pivot: {x: 1, y: 0}
 --- !u!222 &7803330748319603307
 CanvasRenderer:
@@ -10839,8 +11193,8 @@ RectTransform:
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
   m_AnchorMin: {x: 1, y: 0}
   m_AnchorMax: {x: 1, y: 0}
-  m_AnchoredPosition: {x: -6, y: 4}
-  m_SizeDelta: {x: 64, y: 24}
+  m_AnchoredPosition: {x: -2.5, y: 0}
+  m_SizeDelta: {x: 64, y: 20}
   m_Pivot: {x: 1, y: 0}
 --- !u!222 &2648070179777650807
 CanvasRenderer:
@@ -10976,8 +11330,8 @@ RectTransform:
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
   m_AnchorMin: {x: 0.5, y: 1}
   m_AnchorMax: {x: 0.5, y: 1}
-  m_AnchoredPosition: {x: 0, y: -37}
-  m_SizeDelta: {x: 60, y: 60}
+  m_AnchoredPosition: {x: 0, y: -50}
+  m_SizeDelta: {x: 64, y: 64}
   m_Pivot: {x: 0.5, y: 0.5}
 --- !u!222 &8460639545334320314
 CanvasRenderer:
@@ -11051,8 +11405,8 @@ RectTransform:
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
   m_AnchorMin: {x: 0.5, y: 1}
   m_AnchorMax: {x: 0.5, y: 1}
-  m_AnchoredPosition: {x: 0, y: -37}
-  m_SizeDelta: {x: 60, y: 60}
+  m_AnchoredPosition: {x: 0, y: -50}
+  m_SizeDelta: {x: 64, y: 64}
   m_Pivot: {x: 0.5, y: 0.5}
 --- !u!222 &309620127493548484
 CanvasRenderer:
@@ -11263,8 +11617,8 @@ RectTransform:
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
   m_AnchorMin: {x: 1, y: 0}
   m_AnchorMax: {x: 1, y: 0}
-  m_AnchoredPosition: {x: -6, y: 4}
-  m_SizeDelta: {x: 64, y: 24}
+  m_AnchoredPosition: {x: -2.5, y: 0}
+  m_SizeDelta: {x: 64, y: 20}
   m_Pivot: {x: 1, y: 0}
 --- !u!222 &2074758018992263256
 CanvasRenderer:
@@ -11400,8 +11754,8 @@ RectTransform:
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
   m_AnchorMin: {x: 0.5, y: 1}
   m_AnchorMax: {x: 0.5, y: 1}
-  m_AnchoredPosition: {x: 0, y: -37}
-  m_SizeDelta: {x: 60, y: 60}
+  m_AnchoredPosition: {x: 0, y: -50}
+  m_SizeDelta: {x: 64, y: 64}
   m_Pivot: {x: 0.5, y: 0.5}
 --- !u!222 &4550212895121379431
 CanvasRenderer:
@@ -11475,8 +11829,8 @@ RectTransform:
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
   m_AnchorMin: {x: 1, y: 0}
   m_AnchorMax: {x: 1, y: 0}
-  m_AnchoredPosition: {x: -6, y: 4}
-  m_SizeDelta: {x: 64, y: 24}
+  m_AnchoredPosition: {x: -2.5, y: 0}
+  m_SizeDelta: {x: 64, y: 20}
   m_Pivot: {x: 1, y: 0}
 --- !u!222 &96713953659914524
 CanvasRenderer:
@@ -11749,8 +12103,8 @@ RectTransform:
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
   m_AnchorMin: {x: 0.5, y: 1}
   m_AnchorMax: {x: 0.5, y: 1}
-  m_AnchoredPosition: {x: 0, y: -37}
-  m_SizeDelta: {x: 60, y: 60}
+  m_AnchoredPosition: {x: 0, y: -50}
+  m_SizeDelta: {x: 64, y: 64}
   m_Pivot: {x: 0.5, y: 0.5}
 --- !u!222 &2145732902477702020
 CanvasRenderer:
@@ -12098,8 +12452,8 @@ RectTransform:
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
   m_AnchorMin: {x: 0.5, y: 1}
   m_AnchorMax: {x: 0.5, y: 1}
-  m_AnchoredPosition: {x: 0, y: -37}
-  m_SizeDelta: {x: 60, y: 60}
+  m_AnchoredPosition: {x: 0, y: -50}
+  m_SizeDelta: {x: 64, y: 64}
   m_Pivot: {x: 0.5, y: 0.5}
 --- !u!222 &5630659514890102536
 CanvasRenderer:
@@ -12507,19 +12861,35 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::RaidInventorySlotView
   _icon: {fileID: 6057960449293629787}
+  _emptyCategory:
+    _sprite: {fileID: 0}
+    _emptyStyle:
+      _anchorMin: {x: 0, y: 0}
+      _anchorMax: {x: 0, y: 0}
+      _anchoredPosition: {x: 0, y: 0}
+      _sizeDelta: {x: 0, y: 0}
+      _pivot: {x: 0, y: 0}
+      _color: {r: 0, g: 0, b: 0, a: 0}
+    _itemStyle:
+      _anchorMin: {x: 0, y: 0}
+      _anchorMax: {x: 0, y: 0}
+      _anchoredPosition: {x: 0, y: 0}
+      _sizeDelta: {x: 0, y: 0}
+      _pivot: {x: 0, y: 0}
+      _color: {r: 0, g: 0, b: 0, a: 0}
   _nameText: {fileID: 7068792042198504945}
   _amountText: {fileID: 8583057398137337803}
   _button: {fileID: 9056016118117025898}
   _background: {fileID: 5171097319595343098}
-  _iconBoxSize: 64
-  _normalColor: {r: 0.12, g: 0.12, b: 0.14, a: 0.95}
-  _selectedColor: {r: 0.28, g: 0.22, b: 0.08, a: 1}
   _emptySprite: {fileID: 45583091, guid: 8822a1c9fa87c5443ab0152803f41b21, type: 3}
   _occupiedSprite: {fileID: -999227335, guid: 8822a1c9fa87c5443ab0152803f41b21, type: 3}
   _hoveredSprite: {fileID: -623516923, guid: 8822a1c9fa87c5443ab0152803f41b21, type: 3}
   _selectedSprite: {fileID: 1912919514, guid: 8822a1c9fa87c5443ab0152803f41b21, type: 3}
   _invalidSprite: {fileID: 1251888180, guid: 8822a1c9fa87c5443ab0152803f41b21, type: 3}
   _reservedSprite: {fileID: 1153522428, guid: 8822a1c9fa87c5443ab0152803f41b21, type: 3}
+  _activeSprite: {fileID: 0}
+  _normalColor: {r: 0.12, g: 0.12, b: 0.14, a: 0.95}
+  _selectedColor: {r: 0.28, g: 0.22, b: 0.08, a: 1}
 --- !u!114 &9056016118117025898
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -12615,8 +12985,8 @@ RectTransform:
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
   m_AnchorMin: {x: 0.5, y: 1}
   m_AnchorMax: {x: 0.5, y: 1}
-  m_AnchoredPosition: {x: 0, y: -37}
-  m_SizeDelta: {x: 60, y: 60}
+  m_AnchoredPosition: {x: 0, y: -50}
+  m_SizeDelta: {x: 64, y: 64}
   m_Pivot: {x: 0.5, y: 0.5}
 --- !u!222 &7842072626166628942
 CanvasRenderer:
@@ -12690,8 +13060,8 @@ RectTransform:
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
   m_AnchorMin: {x: 0.5, y: 1}
   m_AnchorMax: {x: 0.5, y: 1}
-  m_AnchoredPosition: {x: 0, y: -37}
-  m_SizeDelta: {x: 60, y: 60}
+  m_AnchoredPosition: {x: 0, y: -50}
+  m_SizeDelta: {x: 64, y: 64}
   m_Pivot: {x: 0.5, y: 0.5}
 --- !u!222 &6818207807978240136
 CanvasRenderer:
@@ -12765,8 +13135,8 @@ RectTransform:
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
   m_AnchorMin: {x: 1, y: 0}
   m_AnchorMax: {x: 1, y: 0}
-  m_AnchoredPosition: {x: -6, y: 4}
-  m_SizeDelta: {x: 64, y: 24}
+  m_AnchoredPosition: {x: -2.5, y: 0}
+  m_SizeDelta: {x: 64, y: 20}
   m_Pivot: {x: 1, y: 0}
 --- !u!222 &4531174768220281649
 CanvasRenderer:
@@ -12902,8 +13272,8 @@ RectTransform:
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
   m_AnchorMin: {x: 1, y: 0}
   m_AnchorMax: {x: 1, y: 0}
-  m_AnchoredPosition: {x: -6, y: 4}
-  m_SizeDelta: {x: 64, y: 24}
+  m_AnchoredPosition: {x: -2.5, y: 0}
+  m_SizeDelta: {x: 64, y: 20}
   m_Pivot: {x: 1, y: 0}
 --- !u!222 &1465976254791786088
 CanvasRenderer:
@@ -13039,8 +13409,8 @@ RectTransform:
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
   m_AnchorMin: {x: 0.5, y: 1}
   m_AnchorMax: {x: 0.5, y: 1}
-  m_AnchoredPosition: {x: 0, y: -37}
-  m_SizeDelta: {x: 60, y: 60}
+  m_AnchoredPosition: {x: 0, y: -50}
+  m_SizeDelta: {x: 64, y: 64}
   m_Pivot: {x: 0.5, y: 0.5}
 --- !u!222 &6642103303250884481
 CanvasRenderer:
@@ -13311,19 +13681,35 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::RaidInventorySlotView
   _icon: {fileID: 7243740933926000068}
+  _emptyCategory:
+    _sprite: {fileID: 0}
+    _emptyStyle:
+      _anchorMin: {x: 0, y: 0}
+      _anchorMax: {x: 0, y: 0}
+      _anchoredPosition: {x: 0, y: 0}
+      _sizeDelta: {x: 0, y: 0}
+      _pivot: {x: 0, y: 0}
+      _color: {r: 0, g: 0, b: 0, a: 0}
+    _itemStyle:
+      _anchorMin: {x: 0, y: 0}
+      _anchorMax: {x: 0, y: 0}
+      _anchoredPosition: {x: 0, y: 0}
+      _sizeDelta: {x: 0, y: 0}
+      _pivot: {x: 0, y: 0}
+      _color: {r: 0, g: 0, b: 0, a: 0}
   _nameText: {fileID: 6080502715917745619}
   _amountText: {fileID: 6471513259191981702}
   _button: {fileID: 7387865722181124778}
   _background: {fileID: 6160282804112033467}
-  _iconBoxSize: 64
-  _normalColor: {r: 0.12, g: 0.12, b: 0.14, a: 0.95}
-  _selectedColor: {r: 0.28, g: 0.22, b: 0.08, a: 1}
   _emptySprite: {fileID: 45583091, guid: 8822a1c9fa87c5443ab0152803f41b21, type: 3}
   _occupiedSprite: {fileID: -999227335, guid: 8822a1c9fa87c5443ab0152803f41b21, type: 3}
   _hoveredSprite: {fileID: -623516923, guid: 8822a1c9fa87c5443ab0152803f41b21, type: 3}
   _selectedSprite: {fileID: 1912919514, guid: 8822a1c9fa87c5443ab0152803f41b21, type: 3}
   _invalidSprite: {fileID: 1251888180, guid: 8822a1c9fa87c5443ab0152803f41b21, type: 3}
   _reservedSprite: {fileID: 1153522428, guid: 8822a1c9fa87c5443ab0152803f41b21, type: 3}
+  _activeSprite: {fileID: 0}
+  _normalColor: {r: 0.12, g: 0.12, b: 0.14, a: 0.95}
+  _selectedColor: {r: 0.28, g: 0.22, b: 0.08, a: 1}
 --- !u!114 &7387865722181124778
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -13616,19 +14002,35 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::RaidInventorySlotView
   _icon: {fileID: 5486121359356465017}
+  _emptyCategory:
+    _sprite: {fileID: 0}
+    _emptyStyle:
+      _anchorMin: {x: 0, y: 0}
+      _anchorMax: {x: 0, y: 0}
+      _anchoredPosition: {x: 0, y: 0}
+      _sizeDelta: {x: 0, y: 0}
+      _pivot: {x: 0, y: 0}
+      _color: {r: 0, g: 0, b: 0, a: 0}
+    _itemStyle:
+      _anchorMin: {x: 0, y: 0}
+      _anchorMax: {x: 0, y: 0}
+      _anchoredPosition: {x: 0, y: 0}
+      _sizeDelta: {x: 0, y: 0}
+      _pivot: {x: 0, y: 0}
+      _color: {r: 0, g: 0, b: 0, a: 0}
   _nameText: {fileID: 3826312286969189536}
   _amountText: {fileID: 5079707114576784132}
   _button: {fileID: 8923642057853386308}
   _background: {fileID: 6690612409432599015}
-  _iconBoxSize: 64
-  _normalColor: {r: 0.12, g: 0.12, b: 0.14, a: 0.95}
-  _selectedColor: {r: 0.28, g: 0.22, b: 0.08, a: 1}
   _emptySprite: {fileID: 45583091, guid: 8822a1c9fa87c5443ab0152803f41b21, type: 3}
   _occupiedSprite: {fileID: -999227335, guid: 8822a1c9fa87c5443ab0152803f41b21, type: 3}
   _hoveredSprite: {fileID: -623516923, guid: 8822a1c9fa87c5443ab0152803f41b21, type: 3}
   _selectedSprite: {fileID: 1912919514, guid: 8822a1c9fa87c5443ab0152803f41b21, type: 3}
   _invalidSprite: {fileID: 1251888180, guid: 8822a1c9fa87c5443ab0152803f41b21, type: 3}
   _reservedSprite: {fileID: 1153522428, guid: 8822a1c9fa87c5443ab0152803f41b21, type: 3}
+  _activeSprite: {fileID: 0}
+  _normalColor: {r: 0.12, g: 0.12, b: 0.14, a: 0.95}
+  _selectedColor: {r: 0.28, g: 0.22, b: 0.08, a: 1}
 --- !u!114 &8923642057853386308
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -13861,8 +14263,8 @@ RectTransform:
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
   m_AnchorMin: {x: 0.5, y: 1}
   m_AnchorMax: {x: 0.5, y: 1}
-  m_AnchoredPosition: {x: 0, y: -37}
-  m_SizeDelta: {x: 60, y: 60}
+  m_AnchoredPosition: {x: 0, y: -50}
+  m_SizeDelta: {x: 64, y: 64}
   m_Pivot: {x: 0.5, y: 0.5}
 --- !u!222 &365073984107869732
 CanvasRenderer:
@@ -13936,8 +14338,8 @@ RectTransform:
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
   m_AnchorMin: {x: 0.5, y: 1}
   m_AnchorMax: {x: 0.5, y: 1}
-  m_AnchoredPosition: {x: 0, y: -37}
-  m_SizeDelta: {x: 60, y: 60}
+  m_AnchoredPosition: {x: 0, y: -50}
+  m_SizeDelta: {x: 64, y: 64}
   m_Pivot: {x: 0.5, y: 0.5}
 --- !u!222 &445480232315445248
 CanvasRenderer:
@@ -14148,8 +14550,8 @@ RectTransform:
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
   m_AnchorMin: {x: 0.5, y: 1}
   m_AnchorMax: {x: 0.5, y: 1}
-  m_AnchoredPosition: {x: 0, y: -37}
-  m_SizeDelta: {x: 60, y: 60}
+  m_AnchoredPosition: {x: 0, y: -50}
+  m_SizeDelta: {x: 64, y: 64}
   m_Pivot: {x: 0.5, y: 0.5}
 --- !u!222 &5707346542353616818
 CanvasRenderer:
@@ -14283,19 +14685,35 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::RaidInventorySlotView
   _icon: {fileID: 6991060486054804692}
+  _emptyCategory:
+    _sprite: {fileID: 0}
+    _emptyStyle:
+      _anchorMin: {x: 0, y: 0}
+      _anchorMax: {x: 0, y: 0}
+      _anchoredPosition: {x: 0, y: 0}
+      _sizeDelta: {x: 0, y: 0}
+      _pivot: {x: 0, y: 0}
+      _color: {r: 0, g: 0, b: 0, a: 0}
+    _itemStyle:
+      _anchorMin: {x: 0, y: 0}
+      _anchorMax: {x: 0, y: 0}
+      _anchoredPosition: {x: 0, y: 0}
+      _sizeDelta: {x: 0, y: 0}
+      _pivot: {x: 0, y: 0}
+      _color: {r: 0, g: 0, b: 0, a: 0}
   _nameText: {fileID: 8363882174075748575}
   _amountText: {fileID: 3429169289902494890}
   _button: {fileID: 6393230053525249029}
   _background: {fileID: 1246434769777365688}
-  _iconBoxSize: 64
-  _normalColor: {r: 0.12, g: 0.12, b: 0.14, a: 0.95}
-  _selectedColor: {r: 0.28, g: 0.22, b: 0.08, a: 1}
   _emptySprite: {fileID: 45583091, guid: 8822a1c9fa87c5443ab0152803f41b21, type: 3}
   _occupiedSprite: {fileID: -999227335, guid: 8822a1c9fa87c5443ab0152803f41b21, type: 3}
   _hoveredSprite: {fileID: -623516923, guid: 8822a1c9fa87c5443ab0152803f41b21, type: 3}
   _selectedSprite: {fileID: 1912919514, guid: 8822a1c9fa87c5443ab0152803f41b21, type: 3}
   _invalidSprite: {fileID: 1251888180, guid: 8822a1c9fa87c5443ab0152803f41b21, type: 3}
   _reservedSprite: {fileID: 1153522428, guid: 8822a1c9fa87c5443ab0152803f41b21, type: 3}
+  _activeSprite: {fileID: 0}
+  _normalColor: {r: 0.12, g: 0.12, b: 0.14, a: 0.95}
+  _selectedColor: {r: 0.28, g: 0.22, b: 0.08, a: 1}
 --- !u!114 &6393230053525249029
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -14391,8 +14809,8 @@ RectTransform:
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
   m_AnchorMin: {x: 1, y: 0}
   m_AnchorMax: {x: 1, y: 0}
-  m_AnchoredPosition: {x: -6, y: 4}
-  m_SizeDelta: {x: 64, y: 24}
+  m_AnchoredPosition: {x: -2.5, y: 0}
+  m_SizeDelta: {x: 64, y: 20}
   m_Pivot: {x: 1, y: 0}
 --- !u!222 &7200480120009157174
 CanvasRenderer:
@@ -14678,19 +15096,35 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::RaidInventorySlotView
   _icon: {fileID: 3420389338424200742}
+  _emptyCategory:
+    _sprite: {fileID: 0}
+    _emptyStyle:
+      _anchorMin: {x: 0, y: 0}
+      _anchorMax: {x: 0, y: 0}
+      _anchoredPosition: {x: 0, y: 0}
+      _sizeDelta: {x: 0, y: 0}
+      _pivot: {x: 0, y: 0}
+      _color: {r: 0, g: 0, b: 0, a: 0}
+    _itemStyle:
+      _anchorMin: {x: 0, y: 0}
+      _anchorMax: {x: 0, y: 0}
+      _anchoredPosition: {x: 0, y: 0}
+      _sizeDelta: {x: 0, y: 0}
+      _pivot: {x: 0, y: 0}
+      _color: {r: 0, g: 0, b: 0, a: 0}
   _nameText: {fileID: 3660097713239852235}
   _amountText: {fileID: 7285646266040258888}
   _button: {fileID: 5868576760963870113}
   _background: {fileID: 5729111397060218158}
-  _iconBoxSize: 64
-  _normalColor: {r: 0.12, g: 0.12, b: 0.14, a: 0.95}
-  _selectedColor: {r: 0.28, g: 0.22, b: 0.08, a: 1}
   _emptySprite: {fileID: 45583091, guid: 8822a1c9fa87c5443ab0152803f41b21, type: 3}
   _occupiedSprite: {fileID: -999227335, guid: 8822a1c9fa87c5443ab0152803f41b21, type: 3}
   _hoveredSprite: {fileID: -623516923, guid: 8822a1c9fa87c5443ab0152803f41b21, type: 3}
   _selectedSprite: {fileID: 1912919514, guid: 8822a1c9fa87c5443ab0152803f41b21, type: 3}
   _invalidSprite: {fileID: 1251888180, guid: 8822a1c9fa87c5443ab0152803f41b21, type: 3}
   _reservedSprite: {fileID: 1153522428, guid: 8822a1c9fa87c5443ab0152803f41b21, type: 3}
+  _activeSprite: {fileID: 0}
+  _normalColor: {r: 0.12, g: 0.12, b: 0.14, a: 0.95}
+  _selectedColor: {r: 0.28, g: 0.22, b: 0.08, a: 1}
 --- !u!114 &5868576760963870113
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -14786,8 +15220,8 @@ RectTransform:
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
   m_AnchorMin: {x: 1, y: 0}
   m_AnchorMax: {x: 1, y: 0}
-  m_AnchoredPosition: {x: -6, y: 4}
-  m_SizeDelta: {x: 64, y: 24}
+  m_AnchoredPosition: {x: -2.5, y: 0}
+  m_SizeDelta: {x: 64, y: 20}
   m_Pivot: {x: 1, y: 0}
 --- !u!222 &2340652751321267352
 CanvasRenderer:
@@ -14923,8 +15357,8 @@ RectTransform:
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
   m_AnchorMin: {x: 1, y: 0}
   m_AnchorMax: {x: 1, y: 0}
-  m_AnchoredPosition: {x: -6, y: 4}
-  m_SizeDelta: {x: 64, y: 24}
+  m_AnchoredPosition: {x: -2.5, y: 0}
+  m_SizeDelta: {x: 64, y: 20}
   m_Pivot: {x: 1, y: 0}
 --- !u!222 &3803207180504226777
 CanvasRenderer:
@@ -15060,8 +15494,8 @@ RectTransform:
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
   m_AnchorMin: {x: 1, y: 0}
   m_AnchorMax: {x: 1, y: 0}
-  m_AnchoredPosition: {x: -6, y: 4}
-  m_SizeDelta: {x: 64, y: 24}
+  m_AnchoredPosition: {x: -2.5, y: 0}
+  m_SizeDelta: {x: 64, y: 20}
   m_Pivot: {x: 1, y: 0}
 --- !u!222 &1357365389768291459
 CanvasRenderer:
@@ -15257,19 +15691,35 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::RaidInventorySlotView
   _icon: {fileID: 165495387994754583}
+  _emptyCategory:
+    _sprite: {fileID: 0}
+    _emptyStyle:
+      _anchorMin: {x: 0, y: 0}
+      _anchorMax: {x: 0, y: 0}
+      _anchoredPosition: {x: 0, y: 0}
+      _sizeDelta: {x: 0, y: 0}
+      _pivot: {x: 0, y: 0}
+      _color: {r: 0, g: 0, b: 0, a: 0}
+    _itemStyle:
+      _anchorMin: {x: 0, y: 0}
+      _anchorMax: {x: 0, y: 0}
+      _anchoredPosition: {x: 0, y: 0}
+      _sizeDelta: {x: 0, y: 0}
+      _pivot: {x: 0, y: 0}
+      _color: {r: 0, g: 0, b: 0, a: 0}
   _nameText: {fileID: 7692550861785243186}
   _amountText: {fileID: 1837386273643853817}
   _button: {fileID: 3727175899849280375}
   _background: {fileID: 6718148482484593564}
-  _iconBoxSize: 64
-  _normalColor: {r: 0.12, g: 0.12, b: 0.14, a: 0.95}
-  _selectedColor: {r: 0.28, g: 0.22, b: 0.08, a: 1}
   _emptySprite: {fileID: 45583091, guid: 8822a1c9fa87c5443ab0152803f41b21, type: 3}
   _occupiedSprite: {fileID: -999227335, guid: 8822a1c9fa87c5443ab0152803f41b21, type: 3}
   _hoveredSprite: {fileID: -623516923, guid: 8822a1c9fa87c5443ab0152803f41b21, type: 3}
   _selectedSprite: {fileID: 1912919514, guid: 8822a1c9fa87c5443ab0152803f41b21, type: 3}
   _invalidSprite: {fileID: 1251888180, guid: 8822a1c9fa87c5443ab0152803f41b21, type: 3}
   _reservedSprite: {fileID: 1153522428, guid: 8822a1c9fa87c5443ab0152803f41b21, type: 3}
+  _activeSprite: {fileID: 0}
+  _normalColor: {r: 0.12, g: 0.12, b: 0.14, a: 0.95}
+  _selectedColor: {r: 0.28, g: 0.22, b: 0.08, a: 1}
 --- !u!114 &3727175899849280375
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -15365,8 +15815,8 @@ RectTransform:
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
   m_AnchorMin: {x: 0.5, y: 1}
   m_AnchorMax: {x: 0.5, y: 1}
-  m_AnchoredPosition: {x: 0, y: -37}
-  m_SizeDelta: {x: 60, y: 60}
+  m_AnchoredPosition: {x: 0, y: -50}
+  m_SizeDelta: {x: 64, y: 64}
   m_Pivot: {x: 0.5, y: 0.5}
 --- !u!222 &6280676190614252549
 CanvasRenderer:
@@ -15500,19 +15950,35 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::RaidInventorySlotView
   _icon: {fileID: 2209182838432402270}
+  _emptyCategory:
+    _sprite: {fileID: 0}
+    _emptyStyle:
+      _anchorMin: {x: 0, y: 0}
+      _anchorMax: {x: 0, y: 0}
+      _anchoredPosition: {x: 0, y: 0}
+      _sizeDelta: {x: 0, y: 0}
+      _pivot: {x: 0, y: 0}
+      _color: {r: 0, g: 0, b: 0, a: 0}
+    _itemStyle:
+      _anchorMin: {x: 0, y: 0}
+      _anchorMax: {x: 0, y: 0}
+      _anchoredPosition: {x: 0, y: 0}
+      _sizeDelta: {x: 0, y: 0}
+      _pivot: {x: 0, y: 0}
+      _color: {r: 0, g: 0, b: 0, a: 0}
   _nameText: {fileID: 4446954434145523427}
   _amountText: {fileID: 3642698144101362812}
   _button: {fileID: 2803135803527524810}
   _background: {fileID: 2250871505904630624}
-  _iconBoxSize: 64
-  _normalColor: {r: 0.12, g: 0.12, b: 0.14, a: 0.95}
-  _selectedColor: {r: 0.28, g: 0.22, b: 0.08, a: 1}
   _emptySprite: {fileID: 45583091, guid: 8822a1c9fa87c5443ab0152803f41b21, type: 3}
   _occupiedSprite: {fileID: -999227335, guid: 8822a1c9fa87c5443ab0152803f41b21, type: 3}
   _hoveredSprite: {fileID: -623516923, guid: 8822a1c9fa87c5443ab0152803f41b21, type: 3}
   _selectedSprite: {fileID: 1912919514, guid: 8822a1c9fa87c5443ab0152803f41b21, type: 3}
   _invalidSprite: {fileID: 1251888180, guid: 8822a1c9fa87c5443ab0152803f41b21, type: 3}
   _reservedSprite: {fileID: 1153522428, guid: 8822a1c9fa87c5443ab0152803f41b21, type: 3}
+  _activeSprite: {fileID: 0}
+  _normalColor: {r: 0.12, g: 0.12, b: 0.14, a: 0.95}
+  _selectedColor: {r: 0.28, g: 0.22, b: 0.08, a: 1}
 --- !u!114 &2803135803527524810
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -15608,8 +16074,8 @@ RectTransform:
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
   m_AnchorMin: {x: 0.5, y: 1}
   m_AnchorMax: {x: 0.5, y: 1}
-  m_AnchoredPosition: {x: 0, y: -37}
-  m_SizeDelta: {x: 60, y: 60}
+  m_AnchoredPosition: {x: 0, y: -50}
+  m_SizeDelta: {x: 64, y: 64}
   m_Pivot: {x: 0.5, y: 0.5}
 --- !u!222 &1842852709063701562
 CanvasRenderer:
@@ -15683,8 +16149,8 @@ RectTransform:
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
   m_AnchorMin: {x: 0.5, y: 1}
   m_AnchorMax: {x: 0.5, y: 1}
-  m_AnchoredPosition: {x: 0, y: -37}
-  m_SizeDelta: {x: 60, y: 60}
+  m_AnchoredPosition: {x: 0, y: -50}
+  m_SizeDelta: {x: 64, y: 64}
   m_Pivot: {x: 0.5, y: 0.5}
 --- !u!222 &1952213980163703187
 CanvasRenderer:
@@ -15758,8 +16224,8 @@ RectTransform:
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
   m_AnchorMin: {x: 1, y: 0}
   m_AnchorMax: {x: 1, y: 0}
-  m_AnchoredPosition: {x: -6, y: 4}
-  m_SizeDelta: {x: 64, y: 24}
+  m_AnchoredPosition: {x: -2.5, y: 0}
+  m_SizeDelta: {x: 64, y: 20}
   m_Pivot: {x: 1, y: 0}
 --- !u!222 &1583128496500092816
 CanvasRenderer:
@@ -15955,19 +16421,35 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::RaidInventorySlotView
   _icon: {fileID: 4418445284288596365}
+  _emptyCategory:
+    _sprite: {fileID: 0}
+    _emptyStyle:
+      _anchorMin: {x: 0, y: 0}
+      _anchorMax: {x: 0, y: 0}
+      _anchoredPosition: {x: 0, y: 0}
+      _sizeDelta: {x: 0, y: 0}
+      _pivot: {x: 0, y: 0}
+      _color: {r: 0, g: 0, b: 0, a: 0}
+    _itemStyle:
+      _anchorMin: {x: 0, y: 0}
+      _anchorMax: {x: 0, y: 0}
+      _anchoredPosition: {x: 0, y: 0}
+      _sizeDelta: {x: 0, y: 0}
+      _pivot: {x: 0, y: 0}
+      _color: {r: 0, g: 0, b: 0, a: 0}
   _nameText: {fileID: 1869252854392718879}
   _amountText: {fileID: 3219676434414936394}
   _button: {fileID: 6395380084647959177}
   _background: {fileID: 1572177897138559602}
-  _iconBoxSize: 64
-  _normalColor: {r: 0.12, g: 0.12, b: 0.14, a: 0.95}
-  _selectedColor: {r: 0.28, g: 0.22, b: 0.08, a: 1}
   _emptySprite: {fileID: 45583091, guid: 8822a1c9fa87c5443ab0152803f41b21, type: 3}
   _occupiedSprite: {fileID: -999227335, guid: 8822a1c9fa87c5443ab0152803f41b21, type: 3}
   _hoveredSprite: {fileID: -623516923, guid: 8822a1c9fa87c5443ab0152803f41b21, type: 3}
   _selectedSprite: {fileID: 1912919514, guid: 8822a1c9fa87c5443ab0152803f41b21, type: 3}
   _invalidSprite: {fileID: 1251888180, guid: 8822a1c9fa87c5443ab0152803f41b21, type: 3}
   _reservedSprite: {fileID: 1153522428, guid: 8822a1c9fa87c5443ab0152803f41b21, type: 3}
+  _activeSprite: {fileID: 0}
+  _normalColor: {r: 0.12, g: 0.12, b: 0.14, a: 0.95}
+  _selectedColor: {r: 0.28, g: 0.22, b: 0.08, a: 1}
 --- !u!114 &6395380084647959177
 MonoBehaviour:
   m_ObjectHideFlags: 0

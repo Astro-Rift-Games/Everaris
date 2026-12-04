@@ -10,8 +10,6 @@ public sealed class TownEquipmentSlotView : MonoBehaviour
     [SerializeField] private Image _icon;
     [SerializeField] private EquipmentSlotIconPresentation _emptyCategory = new();
 
-    // Side of the square box the icon is shown in; same rule as RaidInventorySlotView. 0 keeps the authored rect.
-    [SerializeField, Min(0)] private int _iconBoxSize;
     [SerializeField] private TMP_Text _nameText;
 
     private bool _hasItem;
@@ -37,12 +35,13 @@ public sealed class TownEquipmentSlotView : MonoBehaviour
 
     private void Apply(Sprite icon)
     {
-        if (_icon != null && _emptyCategory?.TryPresent(_icon, icon, !_hasItem) != true)
+        bool styled = _icon != null && _emptyCategory?.TryPresent(_icon, icon, !_hasItem) == true;
+        if (_icon != null && !styled)
         {
             _icon.sprite = icon;
             _icon.enabled = icon != null;
         }
-        RaidInventorySlotView.ApplyIconBox(_icon, _iconBoxSize);
+        RaidInventorySlotView.FitIconToBox(_icon);
 
         if (_nameText != null)
         {

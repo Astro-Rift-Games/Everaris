@@ -251,18 +251,24 @@ namespace Tests.EditMode.Presentation
             Assert.That(icon.rectTransform.anchorMin, Is.EqualTo(style.FindPropertyRelative("_anchorMin").vector2Value));
             Assert.That(icon.rectTransform.anchorMax, Is.EqualTo(style.FindPropertyRelative("_anchorMax").vector2Value));
             Assert.That(icon.rectTransform.anchoredPosition, Is.EqualTo(style.FindPropertyRelative("_anchoredPosition").vector2Value));
-            // S11 box rule: a cell with `_iconBoxSize` > 0 draws a sprite-bearing icon at its own largest whole factor
-            // k = max(1, floor(min(box / w, box / h))) of the sprite's native size; every other cell keeps the style size.
-            SerializedProperty boxProperty = new SerializedObject(view).FindProperty("_iconBoxSize");
-            int box = boxProperty != null ? boxProperty.intValue : 0;
-            Vector2 expectedSize = style.FindPropertyRelative("_sizeDelta").vector2Value;
-            if (box > 0 && icon.sprite != null)
+            // The Icon rect is never overwritten: it keeps the style size exactly (the original pin, back at full strength).
+            Assert.That(icon.rectTransform.sizeDelta, Is.EqualTo(style.FindPropertyRelative("_sizeDelta").vector2Value));
+            // S11/S12 box rule: the slot and town equipment views draw a sprite-bearing icon inside that authored box at its
+            // largest whole factor k = max(1, floor(min(box.x / w, box.y / h))), through a uniform localScale of the Icon.
+            Vector2 box = style.FindPropertyRelative("_sizeDelta").vector2Value;
+            if ((view is RaidInventorySlotView || view is TownEquipmentSlotView) && icon.sprite != null && box.x > 0f && box.y > 0f)
             {
                 Vector2 native = icon.sprite.rect.size;
-                int factor = Mathf.Max(1, Mathf.FloorToInt(Mathf.Min(box / native.x, box / native.y)));
-                expectedSize = native * factor;
+                int factor = Mathf.Max(1, Mathf.FloorToInt(Mathf.Min(box.x / native.x, box.y / native.y)));
+                float fit = Mathf.Min(box.x / native.x, box.y / native.y);
+                Assert.That(icon.rectTransform.localScale.x, Is.EqualTo(icon.rectTransform.localScale.y).Within(1e-6f));
+                Assert.That(native * fit * icon.rectTransform.localScale.x,
+                    Is.EqualTo(native * factor).Using(new UnityEngine.TestTools.Utils.Vector2EqualityComparer(0.001f)));
             }
-            Assert.That(icon.rectTransform.sizeDelta, Is.EqualTo(expectedSize));
+            else if (!(view is RaidInventorySlotView || view is TownEquipmentSlotView))
+            {
+                Assert.That(icon.rectTransform.localScale, Is.EqualTo(Vector3.one));
+            }
             Assert.That(icon.rectTransform.pivot, Is.EqualTo(style.FindPropertyRelative("_pivot").vector2Value));
             Color color = style.FindPropertyRelative("_color").colorValue;
             color.a *= alpha;
