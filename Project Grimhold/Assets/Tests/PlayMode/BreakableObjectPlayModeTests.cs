@@ -47,7 +47,7 @@ namespace Tests.PlayMode.Loot
         {
             yield return StartRunner();
 
-            BreakableObject partialTarget = SpawnBreakable(new LootEntry(new LootId("bone"), 2), Vector3.zero);
+            BreakableObject partialTarget = SpawnBreakable(new LootEntry(new LootId("RES_WITHERED_BONE"), 2), Vector3.zero);
             float initialHealth = partialTarget.Health;
             _damageDriver.Target = partialTarget;
             _damageDriver.DamageAmount = 5f;
@@ -80,7 +80,7 @@ namespace Tests.PlayMode.Loot
             NetworkLootPickup[] pickups = FindSpawnedPickups();
             Assert.That(pickups, Has.Length.EqualTo(1));
             Assert.That((bool)pickups[0].IsInitialized, Is.True);
-            Assert.That(pickups[0].LootDefinition.LootId, Is.EqualTo(new LootId("bone")));
+            Assert.That(pickups[0].LootDefinition.LootId, Is.EqualTo(new LootId("RES_WITHERED_BONE")));
             Assert.That(pickups[0].Amount, Is.EqualTo(2));
             Assert.That(pickups[0].IsAvailable, Is.True);
 
@@ -135,7 +135,7 @@ namespace Tests.PlayMode.Loot
             yield return StartRunner();
             _prefab = LoadNetworkPrefab(JarPrefabPath);
 
-            BreakableObject jar = SpawnBreakable(new LootEntry(new LootId("bone"), 1), Vector3.zero);
+            BreakableObject jar = SpawnBreakable(new LootEntry(new LootId("RES_WITHERED_BONE"), 1), Vector3.zero);
             var presentation = new SerializedObject(jar);
             List<SpriteRenderer> intact = ReadRenderers(presentation, "_intactRenderers");
             List<SpriteRenderer> remains = ReadRenderers(presentation, "_destroyedRenderers");

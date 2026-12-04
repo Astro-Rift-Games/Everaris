@@ -170,7 +170,7 @@ public sealed class LocalProfilePersistenceEditModeTests
         Assert.That(repository.Initialize(profile, _catalog), Is.True);
         var store = new LocalProfileStore(repository, profile);
         var initial = repository.Snapshot.Clone();
-        initial.Stash.Add(new StashItem(new LootId("bone"), 2, 4));
+        initial.Stash.Add(new StashItem(new LootId("RES_WITHERED_BONE"), 2, 4));
         Assert.That(repository.TrySave(initial, out string initialError), Is.True, initialError);
         int eventCount = 0;
         store.ProfileCommitted += _ => eventCount++;
@@ -198,7 +198,7 @@ public sealed class LocalProfilePersistenceEditModeTests
         Assert.That(repository.Initialize(profile, _catalog), Is.True);
         var store = new LocalProfileStore(repository, profile);
         var initial = repository.Snapshot.Clone();
-        initial.Stash.Add(new StashItem(new LootId("bone"), 2, 4));
+        initial.Stash.Add(new StashItem(new LootId("RES_WITHERED_BONE"), 2, 4));
         Assert.That(repository.TrySave(initial, out string initialError), Is.True, initialError);
         var receipt = new ExtractionReceipt("raid-failure", profile, 1);
         var items = new[] { new StashItem(new LootId("coins"), 5) };
@@ -246,7 +246,7 @@ public sealed class LocalProfilePersistenceEditModeTests
         Assert.That(repository.Initialize(profile, _catalog), Is.True);
         var initial = repository.Snapshot.Clone();
         initial.Loadout.Add(new StashItem(new LootId("coins"), 7, 3));
-        initial.Stash.Add(new StashItem(new LootId("bone"), 2, 4));
+        initial.Stash.Add(new StashItem(new LootId("RES_WITHERED_BONE"), 2, 4));
         Assert.That(repository.TrySave(initial, out string initialError), Is.True, initialError);
         var store = new LocalProfileStore(repository, profile);
         var receipt = new ExtractionReceipt("raid-non-empty-loadout", profile, 1);
@@ -292,7 +292,7 @@ public sealed class LocalProfilePersistenceEditModeTests
         var items = new[]
         {
             new StashItem(new LootId("rapier"), 1),
-            new StashItem(new LootId("bone"), 2)
+            new StashItem(new LootId("RES_WITHERED_BONE"), 2)
         };
         Assert.That(
             store.TryCommitExtraction(new ExtractionReceipt("raid-next", profile, 1), items, new PreparedEquipmentLoadout(), 0, 1, 0),
@@ -305,7 +305,7 @@ public sealed class LocalProfilePersistenceEditModeTests
             store.TryCreateLoadoutReservation("next-raid", out PendingLoadoutReservation reservation),
             Is.EqualTo(StashOperationResult.Success));
         CollectionAssert.AreEqual(
-            new[] { new StashItem(new LootId("bone"), 2, 1, null, "raid-next", "Dungeon") },
+            new[] { new StashItem(new LootId("RES_WITHERED_BONE"), 2, 1, null, "raid-next", "Dungeon") },
             reservation.Items);
         Assert.That(reservation.PreparedEquipment.WeaponSetAMainHand, Is.EqualTo(new LootId("rapier")));
         Assert.That(store.GetLoadout(), Is.Empty);
@@ -500,9 +500,9 @@ public sealed class LocalProfilePersistenceEditModeTests
             "46464646464646464646464646464646",
             out InMemoryLocalProfileRepository repository);
         LocalProfileSnapshot corrupted = repository.Snapshot.Clone();
-        corrupted.Loadout.Add(new StashItem(new LootId("bone"), 1));
-        // "bone" is owned but is not a Weapon: a reference no preparation may silently overwrite.
-        corrupted.PreparedEquipment = new PreparedEquipmentLoadout(new LootId("bone"), default);
+        corrupted.Loadout.Add(new StashItem(new LootId("RES_WITHERED_BONE"), 1));
+        // "RES_WITHERED_BONE" is owned but is not a Weapon: a reference no preparation may silently overwrite.
+        corrupted.PreparedEquipment = new PreparedEquipmentLoadout(new LootId("RES_WITHERED_BONE"), default);
         Assert.That(repository.TrySave(corrupted, out string error), Is.True, error);
         int commits = 0;
         store.ProfileCommitted += _ => commits++;
@@ -512,8 +512,8 @@ public sealed class LocalProfilePersistenceEditModeTests
             Is.EqualTo(ExpeditionPreparationResult.InvalidPreparedWeapon));
 
         Assert.That(commits, Is.Zero);
-        Assert.That(store.GetPreparedEquipment().WeaponSetAMainHand, Is.EqualTo(new LootId("bone")));
-        Assert.That(store.GetLoadout(), Is.EquivalentTo(new[] { new StashItem(new LootId("bone"), 1) }));
+        Assert.That(store.GetPreparedEquipment().WeaponSetAMainHand, Is.EqualTo(new LootId("RES_WITHERED_BONE")));
+        Assert.That(store.GetLoadout(), Is.EquivalentTo(new[] { new StashItem(new LootId("RES_WITHERED_BONE"), 1) }));
     }
 
     [Test]
@@ -537,7 +537,7 @@ public sealed class LocalProfilePersistenceEditModeTests
     {
         LocalProfileStore store = CreatePreparedStore("48484848484848484848484848484848", out _);
         LootId recovery = new("arming_sword");
-        Assert.That(store.TryImportItems(new[] { new StashItem(new LootId("bone"), 3), new StashItem(recovery, 1) }), Is.EqualTo(StashOperationResult.Success));
+        Assert.That(store.TryImportItems(new[] { new StashItem(new LootId("RES_WITHERED_BONE"), 3), new StashItem(recovery, 1) }), Is.EqualTo(StashOperationResult.Success));
         Assert.That(store.TryAssignPreparedEquipment(EquipmentSlot.WeaponSetAMainHand, recovery), Is.EqualTo(StashOperationResult.Success));
         Assert.That(store.TryPrepareExpeditionEquipment(), Is.EqualTo(ExpeditionPreparationResult.Success));
 
@@ -547,7 +547,7 @@ public sealed class LocalProfilePersistenceEditModeTests
 
         Assert.That(reservation.Items, Is.EquivalentTo(new[]
         {
-            new StashItem(new LootId("bone"), 3, 0)
+            new StashItem(new LootId("RES_WITHERED_BONE"), 3, 0)
         }));
         Assert.That(reservation.PreparedEquipment.WeaponSetAMainHand, Is.EqualTo(recovery));
         Assert.That(reservation.PreparedEquipment.HasWeaponSetBMainHand, Is.False);
@@ -561,7 +561,7 @@ public sealed class LocalProfilePersistenceEditModeTests
         Assert.That(store.TryRollbackLoadoutReservation("prepared-raid"), Is.EqualTo(StashOperationResult.Success));
         Assert.That(store.GetLoadout(), Is.EquivalentTo(new[]
         {
-            new StashItem(new LootId("bone"), 3, 0)
+            new StashItem(new LootId("RES_WITHERED_BONE"), 3, 0)
         }));
         Assert.That(store.GetPreparedEquipment().WeaponSetAMainHand, Is.EqualTo(recovery));
     }
@@ -575,7 +575,7 @@ public sealed class LocalProfilePersistenceEditModeTests
         Assert.That(repository.Initialize(profile, _catalog), Is.True);
         var snapshot = repository.Snapshot.Clone();
         snapshot.Loadout.Add(new StashItem(new LootId("rapier"), 1, 0));
-        snapshot.Loadout.Add(new StashItem(new LootId("bone"), 2, 7));
+        snapshot.Loadout.Add(new StashItem(new LootId("RES_WITHERED_BONE"), 2, 7));
         Assert.That(repository.TrySave(snapshot, out _), Is.True);
         var store = new LocalProfileStore(repository, profile, _catalog);
         Assert.That(
@@ -583,13 +583,13 @@ public sealed class LocalProfilePersistenceEditModeTests
             Is.EqualTo(StashOperationResult.Success));
 
         Assert.That(store.TryCreateLoadoutReservation("reservation-1", out PendingLoadoutReservation reservation), Is.EqualTo(StashOperationResult.Success));
-        Assert.That(reservation.Items, Is.EqualTo(new[] { new StashItem(new LootId("bone"), 2, 7) }));
+        Assert.That(reservation.Items, Is.EqualTo(new[] { new StashItem(new LootId("RES_WITHERED_BONE"), 2, 7) }));
         Assert.That(reservation.PreparedEquipment.WeaponSetAMainHand, Is.EqualTo(new LootId("rapier")));
         Assert.That(store.GetLoadout(), Is.Empty);
         Assert.That(store.TryRollbackLoadoutReservation("reservation-1"), Is.EqualTo(StashOperationResult.Success));
         Assert.That(store.GetLoadout(), Is.EquivalentTo(new[]
         {
-            new StashItem(new LootId("bone"), 2, 7)
+            new StashItem(new LootId("RES_WITHERED_BONE"), 2, 7)
         }));
         Assert.That(store.GetPreparedEquipment().WeaponSetAMainHand, Is.EqualTo(new LootId("rapier")));
 
@@ -618,7 +618,7 @@ public sealed class LocalProfilePersistenceEditModeTests
         var repository = new LocalProfileRepository(files, ".");
         Assert.That(repository.Initialize(profile, _catalog), Is.True);
         var snapshot = repository.Snapshot.Clone();
-        snapshot.Stash.Add(new StashItem(new LootId("bone"), 4, 4));
+        snapshot.Stash.Add(new StashItem(new LootId("RES_WITHERED_BONE"), 4, 4));
         Assert.That(repository.TrySave(snapshot, out _), Is.True);
         files.Files[BackupPath(profile)] = files.Files[MainPath(profile)];
         files.Files[MainPath(profile)] = "{ malformed";
@@ -680,7 +680,7 @@ public sealed class LocalProfilePersistenceEditModeTests
                 {{ ""slot"": 0, ""lootId"": ""healthpotion"", ""amount"": 5 }}
             ],
             ""loadout"": [
-                {{ ""slot"": 0, ""lootId"": ""bone"", ""amount"": 2 }}
+                {{ ""slot"": 0, ""lootId"": ""RES_WITHERED_BONE"", ""amount"": 2 }}
             ]
         }}";
 
@@ -703,7 +703,7 @@ public sealed class LocalProfilePersistenceEditModeTests
         Assert.That(migrated.Stash[0].Origin, Is.EqualTo(string.Empty));
 
         Assert.That(migrated.Loadout.Count, Is.EqualTo(1));
-        Assert.That(migrated.Loadout[0].LootId.Value, Is.EqualTo("bone"));
+        Assert.That(migrated.Loadout[0].LootId.Value, Is.EqualTo("RES_WITHERED_BONE"));
         Assert.That(migrated.Loadout[0].Amount, Is.EqualTo(2));
         Assert.That(migrated.Loadout[0].ExpeditionId, Is.EqualTo(string.Empty));
         Assert.That(migrated.Loadout[0].Origin, Is.EqualTo(string.Empty));
@@ -720,7 +720,7 @@ public sealed class LocalProfilePersistenceEditModeTests
             InventorySchemaVersion = 3
         };
         snapshot.Stash.Add(new StashItem(new LootId("CON_HEALTH_POTION"), 3, 0, null, "exp-alpha", "Town"));
-        snapshot.Loadout.Add(new StashItem(new LootId("bone"), 1, 0, null, "exp-beta", "Dungeon"));
+        snapshot.Loadout.Add(new StashItem(new LootId("RES_WITHERED_BONE"), 1, 0, null, "exp-beta", "Dungeon"));
 
         string json = LocalProfileSaveCodec.Encode(snapshot);
         Assert.That(json, Does.Contain("\"expeditionId\": \"exp-alpha\"").Or.Contain("\"expeditionId\":\"exp-alpha\""));

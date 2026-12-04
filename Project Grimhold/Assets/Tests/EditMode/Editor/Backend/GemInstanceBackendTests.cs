@@ -155,10 +155,10 @@ public sealed class GemInstanceBackendTests
             "socket-bare-lootid" => Weapon(0, "[\"" + Fortitude + "\",null]"),
             "socket-elemental-gem" => Weapon(0, "[" + Socket(GemA, "GEM_FIRE_FRAGMENT") + ",null]"),
             "socket-origin-missing" => Weapon(0, "[{\"instanceId\":\"" + GemA + "\",\"lootId\":\"" + Fortitude + "\"},null]"),
-            _ => Gem(0, "bone", GemA)
+            _ => Gem(0, "RES_WITHERED_BONE", GemA)
         };
         var snapshot = new LocalProfileSnapshot { ProfileId = Profile, Currency = 3, RemoteRevision = 2, RequiresEquipmentHydration = true };
-        snapshot.Stash.Add(new StashItem(new LootId("bone"), 2, 1));
+        snapshot.Stash.Add(new StashItem(new LootId("RES_WITHERED_BONE"), 2, 1));
         string before = LocalProfileSaveCodec.Encode(snapshot);
         var data = JsonConvert.DeserializeObject<InventoryData>(Document(items));
         Assert.That(ApplicationStashServiceBootstrapper.HydrateSnapshot(Profile, snapshot, data, null, Catalog, null), Is.False);

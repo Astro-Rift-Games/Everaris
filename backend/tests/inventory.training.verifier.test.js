@@ -122,7 +122,7 @@ test('verifier: string expectedRevision rejects without writes', async t => {
 test('verifier: full Loadout rejects displaced long_sword atomically', async t => {
   const state = fixture(t);
   state.stored.inventory.preparedEquipment.weaponSlot1 = equipment('long_sword', '111111111111111111111111');
-  state.stored.inventory.loadout = Array.from({ length: 30 }, (_, slot) => ({ slot, lootId: 'bone', amount: 1 }));
+  state.stored.inventory.loadout = Array.from({ length: 30 }, (_, slot) => ({ slot, lootId: 'RES_WITHERED_BONE', amount: 1 }));
   const unchanged = state.unchanged();
   const response = await state.grant({ destinationSlot: 'weaponSlot1' });
   assert.equal(response.status, 409);

@@ -10,7 +10,7 @@ namespace Tests.EditMode.Stash
 {
     public sealed class StashSplitTests
     {
-        private static readonly LootId Bone = new("bone");
+        private static readonly LootId Bone = new("RES_WITHERED_BONE");
         private static readonly LootId Sword = new("rapier");
         private readonly ProfileId _profile = new("49494949494949494949494949494949");
         private LocalProfileStore _store;
@@ -147,9 +147,9 @@ namespace Tests.EditMode.Stash
         {
             string json = InventoryRequestJson.Encode(new InventorySlotSplitRequest
             {
-                list = "stash", sourceSlot = 9, amount = 8, destinationSlot = 1, lootId = "bone", expectedRevision = 4
+                list = "stash", sourceSlot = 9, amount = 8, destinationSlot = 1, lootId = "RES_WITHERED_BONE", expectedRevision = 4
             });
-            Assert.That(json, Is.EqualTo("{\"list\":\"stash\",\"sourceSlot\":9,\"amount\":8,\"destinationSlot\":1,\"lootId\":\"bone\",\"expectedRevision\":4}"));
+            Assert.That(json, Is.EqualTo("{\"list\":\"stash\",\"sourceSlot\":9,\"amount\":8,\"destinationSlot\":1,\"lootId\":\"RES_WITHERED_BONE\",\"expectedRevision\":4}"));
         }
 
         [Test]

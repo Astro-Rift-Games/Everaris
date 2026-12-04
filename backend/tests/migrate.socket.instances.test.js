@@ -17,7 +17,7 @@ const socketed = n => ({ instanceId: id(n), lootId: FORT, origin: 'town' });
 const character = (inventory = {}, extra = {}) => ({ _id: 'character', revision: 7, accountId: 'account',
   inventory: { inventorySchemaVersion: 4, currency: 321, stash: [sword(0, 1, [socketed(2), null]), armor(1, 3, 2), looseGem(2, 4)], loadout: [],
     preparedEquipment: { ...empty(), weaponSlot1: { lootId: 'arming_sword', instance: sword(0, 5).instance } },
-    pendingReservation: null, buyback: { sessionEpoch: 'town', entries: [{ entryId: 'b1', lootId: 'bone', amount: 1, unitPrice: 3 }] }, ...inventory }, ...extra });
+    pendingReservation: null, buyback: { sessionEpoch: 'town', entries: [{ entryId: 'b1', lootId: 'RES_WITHERED_BONE', amount: 1, unitPrice: 3 }] }, ...inventory }, ...extra });
 
 // Driver: one revision-guarded character update, like the Mongo collection the script receives.
 function fakeStore(initial) {

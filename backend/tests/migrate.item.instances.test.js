@@ -12,7 +12,7 @@ function checkInstance(item, lootId) {
 test('v2 -> v3 migration plans equipment stacks, original slots, overflow and reservation without losing units', () => {
   const { planItemInstances } = require('../scripts/migrate_item_instances');
   for (const [list, capacity] of [['stash', 60], ['loadout', 30]]) {
-    const entries = Array.from({ length: capacity }, (_, slot) => ({ slot, lootId: slot === 8 ? 'arming_sword' : 'bone', amount: slot === 8 ? 3 : 1 }));
+    const entries = Array.from({ length: capacity }, (_, slot) => ({ slot, lootId: slot === 8 ? 'arming_sword' : 'RES_WITHERED_BONE', amount: slot === 8 ? 3 : 1 }));
     const input = base({ [list]: entries, preparedEquipment: { helmet: 'placeholder_helmet' },
       pendingReservation: { reservationId: 'r', admittedAt: null, items: [{ slot: 9, lootId: 'shield', amount: 2 }], preparedEquipment: { weaponSlot1: 'arming_sword' } } });
     const before = structuredClone(input); const plan = planItemInstances(input);
@@ -34,10 +34,10 @@ test('v2 -> v3 migration plans equipment stacks, original slots, overflow and re
 
 test('migration reserves all original slots before placing extra equipment in the lowest holes', () => {
   const { planItemInstances } = require('../scripts/migrate_item_instances');
-  const input = base({ stash: [{ slot: 8, lootId: 'arming_sword', amount: 3 }, { slot: 0, lootId: 'bone', amount: 5 }, { slot: 1, lootId: 'shield', amount: 2 }] });
+  const input = base({ stash: [{ slot: 8, lootId: 'arming_sword', amount: 3 }, { slot: 0, lootId: 'RES_WITHERED_BONE', amount: 5 }, { slot: 1, lootId: 'shield', amount: 2 }] });
   const entries = planItemInstances(input).set['inventory.stash'];
   assert.deepEqual(entries.map(item => [item.slot, item.lootId, item.amount]), [
-    [8, 'arming_sword', 1], [0, 'bone', 5], [1, 'shield', 1], [2, 'arming_sword', 1], [3, 'arming_sword', 1], [4, 'shield', 1] ]);
+    [8, 'arming_sword', 1], [0, 'RES_WITHERED_BONE', 5], [1, 'shield', 1], [2, 'arming_sword', 1], [3, 'arming_sword', 1], [4, 'shield', 1] ]);
 });
 
 test('migration rejects malformed entries/slots/revisions and skips v1 without rewriting data', async () => {

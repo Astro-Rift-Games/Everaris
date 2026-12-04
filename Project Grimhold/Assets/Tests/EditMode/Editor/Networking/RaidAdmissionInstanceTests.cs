@@ -25,13 +25,13 @@ public sealed class RaidAdmissionInstanceTests
             .With(EquipmentSlot.WeaponSetBMainHand, sword, second);
         var reservation = new PendingLoadoutReservation("0123456789abcdef0123456789abcdef", new[] {
             new StashItem(sword, 1, 9, first), new StashItem(sword, 1, 2, second),
-            new StashItem(new LootId("bone"), 3, 4), new StashItem(new LootId("bone"), 2, 7) }, prepared);
+            new StashItem(new LootId("RES_WITHERED_BONE"), 3, 4), new StashItem(new LootId("RES_WITHERED_BONE"), 2, 7) }, prepared);
         RaidCode.TryParse("123456", out var code);
         Assert.That(RaidAdmissionData.TryCreate(code, new ProfileId("profile"), reservation,
             ProgressionBalanceDefaults.InitialCharacterAttributeState, 1, 0, 0, out var admission), Is.True);
         Assert.That(admission.ReservedLoadout.Count, Is.EqualTo(5));
         Assert.That(admission.ReservedLoadout.Count(e => e.LootId == sword && e.Amount == 1), Is.EqualTo(4));
-        Assert.That(admission.ReservedLoadout.Single(e => e.LootId == new LootId("bone")).Amount, Is.EqualTo(5));
+        Assert.That(admission.ReservedLoadout.Single(e => e.LootId == new LootId("RES_WITHERED_BONE")).Amount, Is.EqualTo(5));
         Assert.That(admission.WeaponSetAMainHandEntryIndexPlusOne, Is.Not.EqualTo(admission.WeaponSetBMainHandEntryIndexPlusOne));
         Assert.That(RaidAdmissionDataCodec.TryEncode(admission, out var bytes), Is.True);
         Assert.That(RaidAdmissionDataCodec.TryDecode(bytes, out var decoded), Is.True);

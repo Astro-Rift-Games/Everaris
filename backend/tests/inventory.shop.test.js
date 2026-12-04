@@ -86,12 +86,12 @@ test('InventoryService - Shop Authoritative Security (US-57 / SEC-57.2)', async 
   for (const operation of ['buy', 'sell']) {
     await t.test(`${operation}: pending reservation rejects without mutation`, async () => {
       const char = makeCharacter();
-      char.inventory.loadout = [{ lootId: 'bone', amount: 2 }];
+      char.inventory.loadout = [{ lootId: 'RES_WITHERED_BONE', amount: 2 }];
       char.inventory.pendingReservation = { raidId: 'raid-shop', items: [] };
       setupMocks(char);
       const before = JSON.stringify(char);
       await assert.rejects(
-        InventoryService[operation === 'buy' ? 'shopBuy' : 'shopSell']('acc123', 'bone', 1, 5, 0, `reserved-${operation}`),
+        InventoryService[operation === 'buy' ? 'shopBuy' : 'shopSell']('acc123', 'RES_WITHERED_BONE', 1, 5, 0, `reserved-${operation}`),
         err => err.statusCode === 409 && err.errorCode === 'RESERVATION_PENDING'
       );
       assert.strictEqual(JSON.stringify(char), before);
@@ -100,10 +100,10 @@ test('InventoryService - Shop Authoritative Security (US-57 / SEC-57.2)', async 
     await t.test(`${operation}: receipt replay precedes reservation and revision guards`, async () => {
       const char = makeCharacter();
       char.inventory.pendingReservation = { raidId: 'raid-shop', items: [] };
-      char.appliedShopReceipts = [{ transactionId: 'replay', type: operation, lootId: 'bone', amount: 1 }];
+      char.appliedShopReceipts = [{ transactionId: 'replay', type: operation, lootId: 'RES_WITHERED_BONE', amount: 1 }];
       setupMocks(char);
       const before = JSON.stringify(char);
-      const result = await InventoryService[operation === 'buy' ? 'shopBuy' : 'shopSell']('acc123', 'bone', 1, 5, -1, 'replay');
+      const result = await InventoryService[operation === 'buy' ? 'shopBuy' : 'shopSell']('acc123', 'RES_WITHERED_BONE', 1, 5, -1, 'replay');
       assert.strictEqual(result.alreadySecured, true);
       assert.strictEqual(JSON.stringify(char), before);
     });
@@ -130,17 +130,17 @@ test('InventoryService - Shop Authoritative Security (US-57 / SEC-57.2)', async 
     const char = makeCharacter({
       inventory: {
         currency: 0,
-        loadout: [{ lootId: 'bone', amount: 1 }],
+        loadout: [{ lootId: 'RES_WITHERED_BONE', amount: 1 }],
         stash: []
       }
     });
     setupMocks(char);
 
-    // Attacker sells 1 bone declaring 1 billion gold
-    const result = await InventoryService.shopSell('acc123', 'bone', 1, 1000000000, 0, 'tx_billion_gold');
-    // Authoritative sell value of bone is 5 gold, NOT 1,000,000,000
-    assert.strictEqual(result.currency, 5, 'Server must calculate authoritative price (5), ignoring client declared value');
-    assert.strictEqual(char.inventory.currency, 5);
+    // Attacker sells 1 RES_WITHERED_BONE declaring 1 billion gold
+    const result = await InventoryService.shopSell('acc123', 'RES_WITHERED_BONE', 1, 1000000000, 0, 'tx_billion_gold');
+    // Authoritative sell value of RES_WITHERED_BONE is 10 gold, NOT 1,000,000,000
+    assert.strictEqual(result.currency, 10, 'Server must calculate authoritative price (10), ignoring client declared value');
+    assert.strictEqual(char.inventory.currency, 10);
   });
 
   await t.test('free_sample is not offered and rejection leaves state unchanged', async () => {

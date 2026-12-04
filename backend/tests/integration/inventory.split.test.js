@@ -10,7 +10,7 @@ const db = require('./testDb');
 const Character = require('../../src/models/Character');
 
 const path = '/character/me/inventory/slots/split';
-const entry = (slot, lootId = 'bone', amount = 1) => ({ slot, lootId, amount });
+const entry = (slot, lootId = 'RES_WITHERED_BONE', amount = 1) => ({ slot, lootId, amount });
 
 test('split HTTP and atomic Mongo persistence', async t => {
   await db.connect();
@@ -23,7 +23,7 @@ test('split HTTP and atomic Mongo persistence', async t => {
     await db.closeDatabase();
   });
   let accountId, token;
-  const body = { list: 'stash', sourceSlot: 9, amount: 8, destinationSlot: 1, lootId: 'bone', expectedRevision: 0 };
+  const body = { list: 'stash', sourceSlot: 9, amount: 8, destinationSlot: 1, lootId: 'RES_WITHERED_BONE', expectedRevision: 0 };
   t.beforeEach(async () => {
     process.env.INVENTORY_PROTOCOL_GATE = 'false';
     process.env.INVENTORY_SPLIT_ENABLED = 'true';
@@ -31,7 +31,7 @@ test('split HTTP and atomic Mongo persistence', async t => {
     accountId = new mongoose.Types.ObjectId();
     token = jwt.sign({ sub: accountId.toString() }, env.jwtSecret);
     await Character.create({ accountId, name: 'Split', inventory: { inventorySchemaVersion: 2, currency: 500,
-      stash: [entry(9, 'bone', 13), entry(3, 'bone', 2)], loadout: [entry(8, 'healthpotion', 3)] } });
+      stash: [entry(9, 'RES_WITHERED_BONE', 13), entry(3, 'RES_WITHERED_BONE', 2)], loadout: [entry(8, 'healthpotion', 3)] } });
   });
   const send = (dto = body, header) => {
     const req = request(app).post(path).set('Authorization', `Bearer ${token}`);
@@ -55,11 +55,11 @@ test('split HTTP and atomic Mongo persistence', async t => {
   }
 
   for (const list of ['stash', 'loadout']) await t.test(`${list} INV-AC-03: 13 -> 5 + 8 with one revision and slots`, async () => {
-    await Character.updateOne({ accountId }, { $set: { [`inventory.${list}`]: [entry(9, 'bone', 13), entry(3, 'bone', 2)] } });
+    await Character.updateOne({ accountId }, { $set: { [`inventory.${list}`]: [entry(9, 'RES_WITHERED_BONE', 13), entry(3, 'RES_WITHERED_BONE', 2)] } });
     const before = await stored();
     const res = await send({ ...body, list });
     assert.equal(res.status, 200, JSON.stringify(res.body));
-    const expected = [entry(1, 'bone', 8), entry(3, 'bone', 2), entry(9, 'bone', 5)];
+    const expected = [entry(1, 'RES_WITHERED_BONE', 8), entry(3, 'RES_WITHERED_BONE', 2), entry(9, 'RES_WITHERED_BONE', 5)];
     assert.deepEqual(Object.keys(res.body).sort(), ['loadout', 'revision', 'stash']);
     assert.deepEqual(res.body[list], expected); assert.equal(res.body.revision, 1);
     assert.equal(res.body[list].filter(i => i.slot !== 3).reduce((sum, i) => sum + i.amount, 0), 13);
@@ -124,22 +124,22 @@ test('split HTTP and atomic Mongo persistence', async t => {
     await rejected({ list: 'loadout', sourceSlot: 7 }, 409, 'INSUFFICIENT_LOADOUT_ITEMS');
     await rejected({ list: 'loadout', sourceSlot: 8 }, 409, 'INSUFFICIENT_LOADOUT_ITEMS');
   });
-  for (const lootId of ['bone', 'healthpotion']) await t.test(`occupied destination ${lootId} rejects without merge/swap`, async () => {
+  for (const lootId of ['RES_WITHERED_BONE', 'healthpotion']) await t.test(`occupied destination ${lootId} rejects without merge/swap`, async () => {
     await Character.updateOne({ accountId }, { $push: { 'inventory.stash': entry(1, lootId, 4) } });
     await rejected({}, 409, 'SLOT_OCCUPIED');
   });
   for (const list of ['stash', 'loadout']) {
     const capacity = list === 'stash' ? 60 : 30;
     await t.test(`${list} placement boundary, full/overfull holes and overflow are atomic`, async () => {
-      await Character.updateOne({ accountId }, { $set: { [`inventory.${list}`]: [entry(capacity + 5, 'bone', 13)] } });
+      await Character.updateOne({ accountId }, { $set: { [`inventory.${list}`]: [entry(capacity + 5, 'RES_WITHERED_BONE', 13)] } });
       await rejected({ list, sourceSlot: capacity + 5, destinationSlot: capacity }, 409, 'INVENTORY_FULL');
       await rejected({ list, sourceSlot: capacity + 5, destinationSlot: capacity + 1 }, 409, 'INVENTORY_FULL');
       const res = await send({ ...body, list, sourceSlot: capacity + 5, destinationSlot: capacity - 1 });
       assert.equal(res.status, 200, JSON.stringify(res.body));
-      assert.deepEqual(res.body[list], [entry(capacity - 1, 'bone', 8), entry(capacity + 5, 'bone', 5)]);
+      assert.deepEqual(res.body[list], [entry(capacity - 1, 'RES_WITHERED_BONE', 8), entry(capacity + 5, 'RES_WITHERED_BONE', 5)]);
       assert.equal(res.body.revision, 1);
       for (const occupied of [capacity, capacity + 1]) {
-        const items = Array.from({ length: occupied }, (_, i) => entry(i + 1, 'bone', 13));
+        const items = Array.from({ length: occupied }, (_, i) => entry(i + 1, 'RES_WITHERED_BONE', 13));
         await Character.updateOne({ accountId }, { $set: { [`inventory.${list}`]: items } });
         await rejected({ list, sourceSlot: occupied, destinationSlot: 0, expectedRevision: 1 }, 409, 'INVENTORY_FULL');
       }
@@ -147,7 +147,7 @@ test('split HTTP and atomic Mongo persistence', async t => {
   }
   await t.test('pending reservation and revision conflict are atomic', async () => {
     await rejected({ expectedRevision: 1 }, 409, 'REVISION_CONFLICT');
-    await Character.updateOne({ accountId }, { $set: { 'inventory.pendingReservation': { reservationId: 'pending', items: [entry(5, 'bone', 2)] } } });
+    await Character.updateOne({ accountId }, { $set: { 'inventory.pendingReservation': { reservationId: 'pending', items: [entry(5, 'RES_WITHERED_BONE', 2)] } } });
     await rejected({}, 409, 'RESERVATION_PENDING');
   });
   await t.test('revision race rejects without a partial split; only competing writer advances revision', async () => {
@@ -166,8 +166,8 @@ test('split HTTP and atomic Mongo persistence', async t => {
   await t.test('PRESERVE: existing slot move stays enabled when split is off', async () => {
     process.env.INVENTORY_SPLIT_ENABLED = 'false';
     const res = await request(app).post('/character/me/inventory/slots/move').set('Authorization', `Bearer ${token}`)
-      .send({ fromList: 'stash', fromSlot: 9, toList: 'loadout', toSlot: 1, lootId: 'bone', expectedRevision: 0 });
+      .send({ fromList: 'stash', fromSlot: 9, toList: 'loadout', toSlot: 1, lootId: 'RES_WITHERED_BONE', expectedRevision: 0 });
     assert.equal(res.status, 200, JSON.stringify(res.body));
-    assert.deepEqual(res.body, { stash: [entry(3, 'bone', 2)], loadout: [entry(1, 'bone', 13), entry(8, 'healthpotion', 3)], revision: 1 });
+    assert.deepEqual(res.body, { stash: [entry(3, 'RES_WITHERED_BONE', 2)], loadout: [entry(1, 'RES_WITHERED_BONE', 13), entry(8, 'healthpotion', 3)], revision: 1 });
   });
 });

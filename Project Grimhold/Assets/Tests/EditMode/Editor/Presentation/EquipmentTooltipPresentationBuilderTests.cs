@@ -214,6 +214,10 @@ namespace Tests.EditMode.Presentation
             Assert.That(presentation.Body, Does.Contain("Defensa Física: 16"));
             Assert.That(presentation.Body, Does.Contain("Defensa Mágica: 4"));
             Assert.That(presentation.Body, Does.Contain(expectedBonus));
+            Assert.That(
+                presentation.Body,
+                Does.Contain($"Defensa Mágica: 4{System.Environment.NewLine}{expectedBonus}"),
+                "the resource bonus is its own line, not glued to the magical defense");
         }
 
         [Test]
@@ -258,6 +262,10 @@ namespace Tests.EditMode.Presentation
             Assert.That(presentation.Status, Is.EqualTo(EquipmentTooltipPresentationStatus.FunctionalStatistics));
             Assert.That(presentation.Body, Does.Contain("Reducción al defender: 50%"));
             Assert.That(presentation.Body, Does.Contain("Cono frontal: 120°"));
+            Assert.That(
+                presentation.Body,
+                Does.Contain($"Reducción al defender: 50%{System.Environment.NewLine}Cono frontal: 120°"),
+                "the cone line is its own line, not glued to the damage reduction");
         }
 
         [Test]

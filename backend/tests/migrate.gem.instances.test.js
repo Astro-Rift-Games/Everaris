@@ -48,13 +48,13 @@ const v4 = (input, plan) => ({ ...input.inventory, stash: plan.set['inventory.st
   ...(plan.set['inventory.buyback.entries'] ? { buyback: { ...input.inventory.buyback, entries: plan.set['inventory.buyback.entries'] } } : {}) });
 
 test('a stacked placeholder gem becomes one instance per unit: first keeps the slot, the rest the lowest free slots, origin town', () => {
-  const input = character({ stash: [stack(5, RUBY, 3), stack(0, 'bone', 2)], loadout: [stack(1, SAPPHIRE, 2), stack(2, ATT, 3)] });
+  const input = character({ stash: [stack(5, RUBY, 3), stack(0, 'RES_WITHERED_BONE', 2)], loadout: [stack(1, SAPPHIRE, 2), stack(2, ATT, 3)] });
   const before = structuredClone(input); const plan = planGemInstances(input);
   assert.equal(plan.status, 'planned'); assert.equal(plan.set['inventory.inventorySchemaVersion'], 4);
   assert.deepEqual(input, before, 'planning never mutates the stored character');
   const stash = plan.set['inventory.stash'];
   assert.deepEqual(stash.map(item => [item.slot, item.lootId, item.amount, item.instance?.origin]),
-    [[5, FORT, 1, 'town'], [0, 'bone', 2, undefined], [1, FORT, 1, 'town'], [2, FORT, 1, 'town']]);
+    [[5, FORT, 1, 'town'], [0, 'RES_WITHERED_BONE', 2, undefined], [1, FORT, 1, 'town'], [2, FORT, 1, 'town']]);
   const loadout = plan.set['inventory.loadout'];
   assert.deepEqual(loadout.map(item => [item.slot, item.lootId, item.amount]), [[1, MANA, 1], [2, ATT, 3], [0, MANA, 1]],
     'the Attunement Gem stack stays a material stack; the second sapphire takes the lowest free slot');
@@ -89,7 +89,7 @@ test('installed placeholder gems become socket instances on the same weapon in e
 });
 
 test('an installed Attunement Gem leaves the socket and returns to the Inventory list, then overflow, never discarded', () => {
-  const full = Array.from({ length: 30 }, (_, slot) => stack(slot, 'bone', 1));
+  const full = Array.from({ length: 30 }, (_, slot) => stack(slot, 'RES_WITHERED_BONE', 1));
   const input = character({ stash: [sword(0, 1, [ATT, null])], loadout: full, preparedEquipment: { ...empty(), weaponSlot1: equipped(2, [ATT, ATT]) } });
   const plan = planGemInstances(input); assert.equal(plan.status, 'planned');
   assert.deepEqual(socketsOf(plan.set['inventory.stash'][0]), [null, null], 'sockets stay, now empty');
@@ -97,8 +97,8 @@ test('an installed Attunement Gem leaves the socket and returns to the Inventory
   const returned = gemEntries(plan.set['inventory.loadout'], ATT);
   assert.deepEqual(returned.map(item => [item.slot, item.amount, item.instance]), [[30, 1, undefined], [31, 1, undefined], [32, 1, undefined]], 'full Inventory: overflow addresses, one unit each');
   assert.equal(plan.set['inventory.loadout'].length, 33); assert.deepEqual(plan.set['inventory.loadout'].slice(0, 30), full);
-  const roomy = planGemInstances(character({ loadout: [stack(0, 'bone', 1), stack(2, 'bone', 1)], preparedEquipment: { ...empty(), weaponSlot1: equipped(2, [ATT, null]) } }));
-  assert.deepEqual(roomy.set['inventory.loadout'].map(item => [item.slot, item.lootId]), [[0, 'bone'], [2, 'bone'], [1, ATT]], 'lowest free slot');
+  const roomy = planGemInstances(character({ loadout: [stack(0, 'RES_WITHERED_BONE', 1), stack(2, 'RES_WITHERED_BONE', 1)], preparedEquipment: { ...empty(), weaponSlot1: equipped(2, [ATT, null]) } }));
+  assert.deepEqual(roomy.set['inventory.loadout'].map(item => [item.slot, item.lootId]), [[0, 'RES_WITHERED_BONE'], [2, 'RES_WITHERED_BONE'], [1, ATT]], 'lowest free slot');
   assert.equal(validInventory(v4(input, plan)), true); assert.deepEqual(units(v4(input, plan)), units(input.inventory));
 });
 
@@ -149,7 +149,7 @@ test('the mapping table is configurable: gems, materials and unknown targets', (
 
 test('counts are conserved with no duplicate or lost unit across a mixed character, and every id is unique', () => {
   const input = character({
-    stash: [stack(0, RUBY, 4), sword(1, 1, [RUBY, ATT]), stack(2, 'bone', 9), stack(3, ATT, 2)],
+    stash: [stack(0, RUBY, 4), sword(1, 1, [RUBY, ATT]), stack(2, 'RES_WITHERED_BONE', 9), stack(3, ATT, 2)],
     loadout: [stack(0, SAPPHIRE, 3), sword(1, 2, [SAPPHIRE, SAPPHIRE]), stack(2, ATT, 3)],
     preparedEquipment: { ...empty(), weaponSlot1: equipped(3, [RUBY, ATT]), helmet: { lootId: 'placeholder_helmet', instance: { instanceId: id(4) } } },
     pendingReservation: { reservationId: 'r', admittedAt: null, items: [stack(0, RUBY, 2), sword(1, 5, [ATT, SAPPHIRE])], preparedEquipment: { ...empty(), offHand1: equipped(6, [RUBY, null]) } },
@@ -166,14 +166,14 @@ test('counts are conserved with no duplicate or lost unit across a mixed charact
   assert.equal(JSON.stringify(plan.set).includes(RUBY), false); assert.equal(JSON.stringify(plan.set).includes(SAPPHIRE), false);
   // Equipment and unrelated data are carried over unchanged.
   assert.deepEqual(plan.set['inventory.preparedEquipment'].helmet, input.inventory.preparedEquipment.helmet);
-  assert.deepEqual(plan.set['inventory.stash'].find(item => item.lootId === 'bone'), stack(2, 'bone', 9));
+  assert.deepEqual(plan.set['inventory.stash'].find(item => item.lootId === 'RES_WITHERED_BONE'), stack(2, 'RES_WITHERED_BONE', 9));
 });
 
 test('malformed, already migrated, older and unknown data are skipped or aborted without a plan', () => {
   assert.deepEqual(planGemInstances({ ...character({}), inventory: { ...character({}).inventory, inventorySchemaVersion: 4 } }), { status: 'skipped', reason: 'ALREADY_V4' });
   assert.deepEqual(planGemInstances({ ...character({}), inventory: { ...character({}).inventory, inventorySchemaVersion: 2 } }), { status: 'skipped', reason: 'UNSUPPORTED_VERSION' });
   assert.deepEqual(planGemInstances({ ...character({}), inventory: { inventorySchemaVersion: 1 } }), { status: 'skipped', reason: 'UNSUPPORTED_VERSION' });
-  for (const stash of [[stack(0, RUBY, 0)], [stack(0, RUBY, 1.5)], [{ lootId: RUBY, amount: 1 }], [stack(0, RUBY, 1), stack(0, 'bone', 1)],
+  for (const stash of [[stack(0, RUBY, 0)], [stack(0, RUBY, 1.5)], [{ lootId: RUBY, amount: 1 }], [stack(0, RUBY, 1), stack(0, 'RES_WITHERED_BONE', 1)],
     [{ slot: 0, lootId: RUBY, amount: 1, instance: { instanceId: id(1) } }], [{ ...sword(0, 1, ['RES_FIRE_GEM']) }], [sword(0, 1, [{ instanceId: id(9) }])]]) {
     assert.equal(planGemInstances(character({ stash })).status, 'aborted', JSON.stringify(stash));
   }
@@ -183,13 +183,13 @@ test('malformed, already migrated, older and unknown data are skipped or aborted
 
 test('stored extraction results keep ID-free lootIds: stacks map, sockets map and returned materials become items', () => {
   const result = { _id: 'r1', accountId: 'account', consumed: false,
-    items: [{ lootId: RUBY, amount: 2 }, { lootId: ATT, amount: 1 }, { lootId: 'arming_sword', amount: 1, modifiers: { gemSocketCount: 2, gems: [RUBY, ATT] } }, { lootId: 'bone', amount: 4 }],
+    items: [{ lootId: RUBY, amount: 2 }, { lootId: ATT, amount: 1 }, { lootId: 'arming_sword', amount: 1, modifiers: { gemSocketCount: 2, gems: [RUBY, ATT] } }, { lootId: 'RES_WITHERED_BONE', amount: 4 }],
     preparedEquipment: { ...Object.fromEntries(EQUIPMENT_SLOTS.map(slot => [slot, null])), weaponSlot1: { lootId: 'arming_sword', modifiers: { gemSocketCount: 1, gems: [SAPPHIRE] } },
       weaponSlot2: { lootId: 'arming_sword', modifiers: { gemSocketCount: 1, gems: [ATT] } } } };
   const before = structuredClone(result); const set = planStoredResult(result);
   assert.deepEqual(result, before);
   assert.deepEqual(set.items, [{ lootId: FORT, amount: 2 }, { lootId: ATT, amount: 1 }, { lootId: 'arming_sword', amount: 1, modifiers: { gemSocketCount: 2, gems: [FORT, null] } },
-    { lootId: 'bone', amount: 4 }, { lootId: ATT, amount: 2 }]);
+    { lootId: 'RES_WITHERED_BONE', amount: 4 }, { lootId: ATT, amount: 2 }]);
   assert.deepEqual(set.preparedEquipment.weaponSlot1, { lootId: 'arming_sword', modifiers: { gemSocketCount: 1, gems: [MANA] } });
   assert.deepEqual(set.preparedEquipment.weaponSlot2, { lootId: 'arming_sword', modifiers: { gemSocketCount: 1, gems: [null] } });
   assert.deepEqual(validateResultItems(set.items), set.items); assert.deepEqual(validateResultEquipment(set.preparedEquipment), set.preparedEquipment);
@@ -239,7 +239,7 @@ test('migrating writes v4 with revision + 1, converts results first, is idempote
 
 test('the per-character report counts dropped buy-back Attunements; a rerun neither repeats nor changes anything', async () => {
   const entry = { entryId: 'sold', lootId: 'arming_sword', amount: 1, unitPrice: 300, instance: sword(0, 7, [RUBY, ATT]).instance };
-  const input = character({ stash: [stack(0, 'bone', 1)], loadout: [stack(0, ATT, 2)], buyback: { sessionEpoch: 'town', entries: [entry] } });
+  const input = character({ stash: [stack(0, 'RES_WITHERED_BONE', 1)], loadout: [stack(0, ATT, 2)], buyback: { sessionEpoch: 'town', entries: [entry] } });
   const store = fakeStore(input);
   const dry = await run(store, { dryRun: true });
   assert.equal(dry.records[0].droppedBuybackMaterials, 1); assert.deepEqual(store.state.character, input);
@@ -287,7 +287,7 @@ test('a result conflict or a malformed result aborts before the character cutove
   const malformed = fakeStore(input, [{ _id: 'r2', accountId: 'account', items: [{ lootId: RUBY, amount: 0 }] }]);
   const second = await run(malformed);
   assert.deepEqual([second.summary.aborted, second.summary.exitCode], [1, 1]); assert.deepEqual(malformed.state.character, input); assert.equal(malformed.state.resultWrites, 0);
-  const unchanged = fakeStore(input, [{ _id: 'r3', accountId: 'account', items: [{ lootId: 'bone', amount: 1 }] }]);
+  const unchanged = fakeStore(input, [{ _id: 'r3', accountId: 'account', items: [{ lootId: 'RES_WITHERED_BONE', amount: 1 }] }]);
   await run(unchanged); assert.equal(unchanged.state.resultWrites, 0, 'results without legacy gems are not rewritten');
 });
 

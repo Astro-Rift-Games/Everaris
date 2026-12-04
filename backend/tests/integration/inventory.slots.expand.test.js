@@ -16,7 +16,7 @@ const Session = require('../../src/services/SessionTicketService');
 const Currency = require('../../src/services/CurrencyService');
 
 function entries() {
-  return [{ slot: 8, lootId: 'bone', amount: 2 }, { slot: 2, lootId: 'bone', amount: 3 }];
+  return [{ slot: 8, lootId: 'RES_WITHERED_BONE', amount: 2 }, { slot: 2, lootId: 'RES_WITHERED_BONE', amount: 3 }];
 }
 
 test('B1 persistence and writer audit', async t => {
@@ -113,10 +113,10 @@ test('B1 persistence and writer audit', async t => {
 
   await t.test('v1 order and reservation/rollback carry complete subdocuments', async () => {
     const accountId = new mongoose.Types.ObjectId();
-    const loadout = [{ slot: 8, lootId: 'bone', amount: 2 }, { slot: 2, lootId: 'healthpotion', amount: 3 }];
+    const loadout = [{ slot: 8, lootId: 'RES_WITHERED_BONE', amount: 2 }, { slot: 2, lootId: 'healthpotion', amount: 3 }];
     await Character.create({ accountId, name: 'Legacy', inventory: { loadout,
       preparedEquipment: { weaponSlot1: 'arming_sword' } } });
-    const ordered = await Inventory.updateOrder(accountId, 'loadout', ['healthpotion', 'bone'], 0);
+    const ordered = await Inventory.updateOrder(accountId, 'loadout', ['healthpotion', 'RES_WITHERED_BONE'], 0);
     assert.deepEqual(ordered.loadout, loadout.slice().reverse());
     const reserved = await Inventory.savePendingReservation(accountId, 'res');
     assert.deepEqual(reserved.pendingReservation.items, loadout.slice().reverse());

@@ -35,7 +35,7 @@ function fakeCollection(documents) {
 test('planner rewrites legacy ids in stash, loadout, equipment and reservation fields without touching the input', () => {
   const { planLegacyItemIds } = require('../scripts/migrate_legacy_item_ids');
   const input = freeze(character({
-    stash: [{ slot: 0, lootId: 'healthpotion', amount: 4, note: 'kept' }, { slot: 1, lootId: 'bone', amount: 2 }],
+    stash: [{ slot: 0, lootId: 'healthpotion', amount: 4, note: 'kept' }, { slot: 1, lootId: 'RES_WITHERED_BONE', amount: 2 }],
     loadout: [{ slot: 3, lootId: 'healthpotion', amount: 1 }],
     preparedEquipment: { weaponSlot1: 'longsword', helmet: '' },
     pendingReservation: {
@@ -47,7 +47,7 @@ test('planner rewrites legacy ids in stash, loadout, equipment and reservation f
   const plan = planLegacyItemIds(input);
   assert.equal(plan.status, 'planned');
   assert.deepEqual(plan.set, {
-    'inventory.stash': [{ slot: 0, lootId: 'CON_HEALTH_POTION', amount: 4, note: 'kept' }, { slot: 1, lootId: 'bone', amount: 2 }],
+    'inventory.stash': [{ slot: 0, lootId: 'CON_HEALTH_POTION', amount: 4, note: 'kept' }, { slot: 1, lootId: 'RES_WITHERED_BONE', amount: 2 }],
     'inventory.loadout': [{ slot: 3, lootId: 'CON_HEALTH_POTION', amount: 1 }],
     'inventory.preparedEquipment.weaponSlot1': 'arming_sword',
     'inventory.pendingReservation.items': [{ slot: 0, lootId: 'CON_HEALTH_POTION', amount: 3 }],
@@ -69,13 +69,13 @@ test('planner merges a legacy stack into the existing canonical stack of the sam
       { slot: 0, lootId: 'healthpotion', amount: 4 },
       { slot: 1, lootId: 'CON_HEALTH_POTION', amount: 2, note: 'target' },
       { slot: 2, lootId: 'healthpotion', amount: 1 },
-      { slot: 3, lootId: 'bone', amount: 5 }
+      { slot: 3, lootId: 'RES_WITHERED_BONE', amount: 5 }
     ],
     loadout: [{ slot: 0, lootId: 'healthpotion', amount: 1 }, { slot: 1, lootId: 'healthpotion', amount: 2 }]
   })));
   assert.deepEqual(plan.set['inventory.stash'], [
     { slot: 1, lootId: 'CON_HEALTH_POTION', amount: 7, note: 'target' },
-    { slot: 3, lootId: 'bone', amount: 5 }
+    { slot: 3, lootId: 'RES_WITHERED_BONE', amount: 5 }
   ]);
   assert.deepEqual(plan.set['inventory.loadout'], [{ slot: 0, lootId: 'CON_HEALTH_POTION', amount: 3 }],
     'with no canonical stack the lowest legacy slot becomes the stack');
@@ -100,7 +100,7 @@ test('planner does not merge across containers or instance-bearing equipment, an
     { slot: 0, lootId: 'arming_sword', amount: 1, instance: inst(1) },
     { slot: 1, lootId: 'arming_sword', amount: 1, instance: inst(2) }
   ]);
-  const duplicates = [{ slot: 0, lootId: 'bone', amount: 1 }, { slot: 1, lootId: 'bone', amount: 1 }];
+  const duplicates = [{ slot: 0, lootId: 'RES_WITHERED_BONE', amount: 1 }, { slot: 1, lootId: 'RES_WITHERED_BONE', amount: 1 }];
   assert.equal(planLegacyItemIds(character({ stash: duplicates })).status, 'unchanged');
 });
 
@@ -129,7 +129,7 @@ test('dry-run (default) reports per character and writes nothing; apply writes o
   const { migrateLegacyItemIds } = require('../scripts/migrate_legacy_item_ids');
   const docs = [
     character({ stash: [{ slot: 0, lootId: 'healthpotion', amount: 2 }] }, { _id: 'a' }),
-    character({ stash: [{ slot: 0, lootId: 'bone', amount: 2 }] }, { _id: 'b' })
+    character({ stash: [{ slot: 0, lootId: 'RES_WITHERED_BONE', amount: 2 }] }, { _id: 'b' })
   ];
   const before = structuredClone(docs);
   const reports = [];

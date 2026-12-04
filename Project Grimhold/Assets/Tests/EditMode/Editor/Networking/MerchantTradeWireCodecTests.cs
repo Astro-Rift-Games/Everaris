@@ -13,13 +13,13 @@ public class MerchantTradeWireCodecTests
     {
         _catalog = MerchantTestContent.CreateCatalog(
             MerchantTestContent.CreateDefinition("healthpotion", 30, 20),
-            MerchantTestContent.CreateDefinition("bone", 5, 4));
+            MerchantTestContent.CreateDefinition("RES_WITHERED_BONE", 5, 4));
     }
 
     [Test]
     public void Request_RoundTripsThroughCatalogIndices()
     {
-        var lines = new[] { Line("bone", 3), Line("healthpotion", 1) };
+        var lines = new[] { Line("RES_WITHERED_BONE", 3), Line("healthpotion", 1) };
 
         Assert.That(MerchantTradeWireCodec.TryEncodeRequest(_catalog, lines, out MerchantTradeRequestLineMessage[] messages), Is.True);
         Assert.That(MerchantTradeWireCodec.TryDecodeRequest(_catalog, messages, 16, out MerchantTradeLine[] decoded), Is.True);
@@ -31,7 +31,7 @@ public class MerchantTradeWireCodecTests
     public void Ticket_RoundTripsWithAuthorityPrices()
     {
         var purchases = new[] { new MerchantPricedTradeLine(new LootId("healthpotion"), 2, 30) };
-        var sales = new[] { new MerchantPricedTradeLine(new LootId("bone"), 4, 4) };
+        var sales = new[] { new MerchantPricedTradeLine(new LootId("RES_WITHERED_BONE"), 4, 4) };
 
         MerchantTradeWireCodec.TryEncodeTicketLines(_catalog, purchases, out MerchantPricedTradeLineMessage[] purchaseMessages);
         MerchantTradeWireCodec.TryEncodeTicketLines(_catalog, sales, out MerchantPricedTradeLineMessage[] saleMessages);

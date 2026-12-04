@@ -13,6 +13,9 @@ public sealed class AbilityDefinitionCatalog : ScriptableObject
     private Dictionary<AbilityId, AbilityDefinition> _definitionsById;
 
     [NonSerialized]
+    private List<string> _sortedIds;
+
+    [NonSerialized]
     private bool _isCacheDirty = true;
 
     public int DefinitionCount
@@ -27,6 +30,16 @@ public sealed class AbilityDefinitionCatalog : ScriptableObject
     /// <summary>Read-only view of the authored definitions in catalog order.</summary>
     public IReadOnlyList<AbilityDefinition> Definitions =>
         _definitions != null ? _definitions.AsReadOnly() : System.Array.Empty<AbilityDefinition>();
+
+    /// <summary>
+    /// Ordinal-sorted, deduplicated ability ids using the same validity and duplicate filtering as the
+    /// lookup cache, so it does not depend on the serialized list order.
+    /// </summary>
+    public IReadOnlyList<string> GetSortedIds()
+    {
+        EnsureCache();
+        return _sortedIds;
+    }
 
     private void OnEnable()
     {
@@ -114,7 +127,7 @@ public sealed class AbilityDefinitionCatalog : ScriptableObject
 
     private void EnsureCache()
     {
-        if (_isCacheDirty || _definitionsById == null)
+        if (_isCacheDirty || _definitionsById == null || _sortedIds == null)
         {
             RebuildCache();
         }
@@ -137,6 +150,14 @@ public sealed class AbilityDefinitionCatalog : ScriptableObject
         }
 
         _definitionsById = rebuilt;
+
+        _sortedIds = new List<string>(rebuilt.Count);
+        foreach (AbilityId abilityId in rebuilt.Keys)
+        {
+            _sortedIds.Add(abilityId.Value);
+        }
+
+        _sortedIds.Sort(string.CompareOrdinal);
         _isCacheDirty = false;
     }
 }

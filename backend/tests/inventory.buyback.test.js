@@ -15,7 +15,7 @@ test('buyback classification normalizes aliases and excludes resources', () => {
   // Training items have ObjectValue 0 and are excluded from buyback in v3
   assert.equal(catalog.isBuybackEligible('training_short_sword'), false);
   assert.equal(catalog.isBuybackEligible('training_short_sword', 2), true);
-  for (const id of ['coins', 'bone', 'healthpotion', '', null]) assert.equal(catalog.isBuybackEligible(id), false);
+  for (const id of ['coins', 'RES_WITHERED_BONE', 'healthpotion', '', null]) assert.equal(catalog.isBuybackEligible(id), false);
 });
 
 test('buyback rejects guards without writing and replay precedes guards', async t => {

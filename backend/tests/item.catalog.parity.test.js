@@ -40,3 +40,11 @@ test('the backend item registry rejects identifiers that name no item', () => {
   assert.equal(normalizeLootId('healthpotion'), 'CON_HEALTH_POTION');
   assert.equal(isKnownLootId('healthpotion'), true, 'legacy healthpotion resolves to CON_HEALTH_POTION');
 });
+
+// The item "bone" was retired by decision (stored copies are deleted, never converted). It must be an
+// ordinary unknown id for every backend path, with no alias; Withered Bone is the current item.
+test('the retired "bone" id is not a known loot id and has no alias', () => {
+  assert.equal(isKnownLootId('bone'), false);
+  assert.equal(normalizeLootId('bone'), 'bone', 'retirement is a deletion: no alias may convert it');
+  assert.equal(isKnownLootId('RES_WITHERED_BONE'), true, 'Withered Bone is the current item');
+});

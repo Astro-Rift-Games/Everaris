@@ -38,7 +38,7 @@ describe('ExtractionCommitService claim release (FIX-20)', () => {
     await AuthoritativeExtractionResult.create({
       raidId,
       accountId,
-      items: [{ lootId: 'bone', amount: 2 }],
+      items: [{ lootId: 'RES_WITHERED_BONE', amount: 2 }],
       experienceGranted: 10
     });
   });
@@ -84,12 +84,12 @@ describe('ExtractionCommitService claim release (FIX-20)', () => {
 
     const applied = await ExtractionCommitService.commit(accountId, { raidId, resultSequence });
     assert.equal(applied.alreadySecured, false);
-    assert.deepEqual(applied.loadout.map(i => [i.lootId, i.amount]), [['bone', 2]]);
+    assert.deepEqual(applied.loadout.map(i => [i.lootId, i.amount]), [['RES_WITHERED_BONE', 2]]);
     assert.equal(applied.experience, 10);
 
     const replay = await ExtractionCommitService.commit(accountId, { raidId, resultSequence });
     assert.equal(replay.alreadySecured, true);
-    assert.deepEqual(replay.loadout.map(i => [i.lootId, i.amount]), [['bone', 2]]);
+    assert.deepEqual(replay.loadout.map(i => [i.lootId, i.amount]), [['RES_WITHERED_BONE', 2]]);
     assert.equal(replay.experience, 10);
 
     const character = await Character.findOne({ accountId }).lean();

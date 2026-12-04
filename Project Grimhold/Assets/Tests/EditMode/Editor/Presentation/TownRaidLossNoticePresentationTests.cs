@@ -6,7 +6,7 @@ public sealed class TownRaidLossNoticePresentationTests
     {
         var reservation = new PendingLoadoutReservation(
             "reservation-1",
-            new[] { new StashItem(new LootId("bone"), 3, 0) },
+            new[] { new StashItem(new LootId("RES_WITHERED_BONE"), 3, 0) },
             new PreparedEquipmentLoadout(new LootId("sword"), default));
         Assert.That(RaidLossNotice.TryCreate(reason, reservation, out RaidLossNotice notice, out string error), Is.True, error);
         return notice;
@@ -45,7 +45,7 @@ public sealed class TownRaidLossNoticePresentationTests
         TownRaidLossNoticePresentation view =
             TownRaidLossNoticePresentation.Build(Notice(RaidLossNoticeReason.ConnectionLost), Name);
 
-        Assert.That(view.Lines, Is.EqualTo(new[] { "bone x3", "Espada" }));
+        Assert.That(view.Lines, Is.EqualTo(new[] { "RES_WITHERED_BONE x3", "Espada" }));
     }
 
     [Test]
@@ -57,7 +57,7 @@ public sealed class TownRaidLossNoticePresentationTests
             "reservation-1",
             new[]
             {
-                new StashItem(new LootId("bone"), 3, 0),
+                new StashItem(new LootId("RES_WITHERED_BONE"), 3, 0),
                 new StashItem(new LootId("sword"), 1, 1, plain),
                 new StashItem(new LootId("sword"), 1, 2, plain)
             },
@@ -69,7 +69,7 @@ public sealed class TownRaidLossNoticePresentationTests
 
         TownRaidLossNoticePresentation view = TownRaidLossNoticePresentation.Build(notice, Name);
 
-        Assert.That(view.Lines, Is.EqualTo(new[] { "bone x3", "Espada", "Espada", "Espada" }));
+        Assert.That(view.Lines, Is.EqualTo(new[] { "RES_WITHERED_BONE x3", "Espada", "Espada", "Espada" }));
     }
 
     [Test]
@@ -78,6 +78,6 @@ public sealed class TownRaidLossNoticePresentationTests
         TownRaidLossNoticePresentation view =
             TownRaidLossNoticePresentation.Build(Notice(RaidLossNoticeReason.ConnectionLost), _ => null);
 
-        Assert.That(view.Lines, Is.EqualTo(new[] { "bone x3", "sword" }));
+        Assert.That(view.Lines, Is.EqualTo(new[] { "RES_WITHERED_BONE x3", "sword" }));
     }
 }

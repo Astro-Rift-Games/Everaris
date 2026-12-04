@@ -72,8 +72,8 @@ public sealed class TownAttributeAssignmentView : MonoBehaviour
     public void Present(in TownAttributeAssignmentPresentation presentation)
     {
         _availablePointsText.text = presentation.IsBuildLocked
-            ? $"Available Points: {presentation.AvailablePoints} — Locked while Ready"
-            : $"Available Points: {presentation.AvailablePoints}";
+            ? $"Puntos disponibles: {presentation.AvailablePoints} — Bloqueado mientras estás Listo"
+            : $"Puntos disponibles: {presentation.AvailablePoints}";
         foreach (TownAttributeAssignmentRowView row in _rows)
         {
             if (row != null && presentation.TryGet(row.Attribute, out int value, out bool canAssign))
@@ -85,7 +85,7 @@ public sealed class TownAttributeAssignmentView : MonoBehaviour
 
     public void PresentUnavailable()
     {
-        _availablePointsText.text = "Available Points: —";
+        _availablePointsText.text = "Puntos disponibles: —";
         foreach (TownAttributeAssignmentRowView row in _rows)
         {
             row?.PresentUnavailable();
@@ -130,7 +130,7 @@ public sealed class TownAttributeAssignmentView : MonoBehaviour
     /// <summary>Replaces the character sheet with a single note and empties the equipment slots.</summary>
     public void PresentStatisticsUnavailable()
     {
-        BuildLines(new[] { new TownStatLine(TownStatLineKind.Note, "Statistics unavailable") });
+        BuildLines(new[] { new TownStatLine(TownStatLineKind.Note, "Estadísticas no disponibles") });
         if (_equipmentSlots == null)
         {
             return;

@@ -82,10 +82,10 @@ test('InventoryService - Concurrency and Revision', async (t) => {
   await t.test('v2 concurrent slot moves cannot consume the same physical source twice', async () => {
     const accountId = new mongoose.Types.ObjectId();
     await Character.create({ accountId, name: 'Slots', inventory: { inventorySchemaVersion: 2,
-      stash: [{ slot: 9, lootId: 'bone', amount: 5 }, { slot: 3, lootId: 'bone', amount: 2 }] } });
+      stash: [{ slot: 9, lootId: 'RES_WITHERED_BONE', amount: 5 }, { slot: 3, lootId: 'RES_WITHERED_BONE', amount: 2 }] } });
     const results = await Promise.allSettled([
-      InventoryService.moveSlot(accountId, 'stash', 9, 'loadout', 0, 'bone', 0),
-      InventoryService.moveSlot(accountId, 'stash', 9, 'loadout', 1, 'bone', 0)
+      InventoryService.moveSlot(accountId, 'stash', 9, 'loadout', 0, 'RES_WITHERED_BONE', 0),
+      InventoryService.moveSlot(accountId, 'stash', 9, 'loadout', 1, 'RES_WITHERED_BONE', 0)
     ]);
     assert.strictEqual(results.filter(r => r.status === 'fulfilled').length, 1);
     const rejected = results.find(r => r.status === 'rejected');
@@ -93,7 +93,7 @@ test('InventoryService - Concurrency and Revision', async (t) => {
     assert.strictEqual(rejected.reason.errorCode, 'REVISION_CONFLICT');
     const after = await InventoryService.getInventory(accountId);
     assert.strictEqual(after.revision, 1);
-    assert.deepStrictEqual(after.stash, [{ slot: 3, lootId: 'bone', amount: 2 }]);
+    assert.deepStrictEqual(after.stash, [{ slot: 3, lootId: 'RES_WITHERED_BONE', amount: 2 }]);
     assert.strictEqual(after.loadout.length, 1); assert.strictEqual(after.loadout[0].amount, 5);
   });
 

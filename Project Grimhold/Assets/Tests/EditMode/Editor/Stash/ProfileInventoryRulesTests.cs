@@ -5,7 +5,7 @@ using Assert = NUnit.Framework.Assert;
 public class ProfileInventoryRulesTests
 {
     private static readonly LootId Potion = new LootId("healthpotion");
-    private static readonly LootId Bone = new LootId("bone");
+    private static readonly LootId Bone = new LootId("RES_WITHERED_BONE");
 
     [Test]
     public void TryMerge_StacksExistingLootAndPlacesNewLootInLowestFreeSlot()

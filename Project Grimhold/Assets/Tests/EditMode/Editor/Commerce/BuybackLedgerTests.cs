@@ -11,11 +11,11 @@ public sealed class BuybackLedgerTests
         var ledger = new BuybackLedger();
         int changed = 0;
         ledger.Changed += () => changed++;
-        var inventory = JsonUtility.FromJson<InventoryData>("{\"buyback\":{\"entries\":[{\"entryId\":\"sale\",\"lootId\":\"bone\",\"amount\":2,\"unitPrice\":9}]}}");
+        var inventory = JsonUtility.FromJson<InventoryData>("{\"buyback\":{\"entries\":[{\"entryId\":\"sale\",\"lootId\":\"RES_WITHERED_BONE\",\"amount\":2,\"unitPrice\":9}]}}");
         ledger.Replace(inventory.buyback);
         Assert.That(ledger.Entries, Has.Count.EqualTo(1));
         Assert.That(ledger.Entries[0].EntryId, Is.EqualTo("sale"));
-        Assert.That(ledger.Entries[0].LootId, Is.EqualTo(new LootId("bone")));
+        Assert.That(ledger.Entries[0].LootId, Is.EqualTo(new LootId("RES_WITHERED_BONE")));
         Assert.That(ledger.Entries[0].Amount, Is.EqualTo(2));
         Assert.That(ledger.Entries[0].UnitPrice, Is.EqualTo(9));
         inventory.buyback.entries[0].amount = 99;
@@ -34,7 +34,7 @@ public sealed class BuybackLedgerTests
             var context = owner.AddComponent<ApplicationStashContext>();
             var inventory = new InventoryData { buyback = new BuybackData { entries = new[]
             {
-                new BuybackEntryData { entryId = "first", lootId = "bone", amount = 1, unitPrice = 9 }
+                new BuybackEntryData { entryId = "first", lootId = "RES_WITHERED_BONE", amount = 1, unitPrice = 9 }
             } } };
             context.HydrateBuyback(inventory);
             Assert.That(context.BuybackLedger.Entries[0].EntryId, Is.EqualTo("first"));

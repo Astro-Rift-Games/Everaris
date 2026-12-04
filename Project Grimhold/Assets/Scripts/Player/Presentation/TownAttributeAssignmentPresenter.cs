@@ -116,7 +116,7 @@ public sealed class TownAttributeAssignmentPresenter : NetworkBehaviour
             _view.SetCloseButtonVisible(false);
             _menu.RegisterTab(new TownMenuTabRegistration(
                 TownMenuTabIds.Attributes,
-                "Attributes",
+                TownPlayerMenuLabels.For(TownMenuTabIds.Attributes),
                 (RectTransform)_view.transform,
                 OpenView,
                 _view.Close));

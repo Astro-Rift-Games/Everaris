@@ -10,7 +10,7 @@ namespace Tests.EditMode.Loot
     {
         private static readonly LootId Training = new("training_dagger");
         private static readonly LootId Sword = new("arming_sword");
-        private static readonly LootId Bone = new("bone");
+        private static readonly LootId Bone = new("RES_WITHERED_BONE");
         private LootDefinitionCatalog _catalog;
         private RaidLootOrigin _player;
 

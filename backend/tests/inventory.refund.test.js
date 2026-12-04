@@ -29,8 +29,8 @@ async function seed(version, overrides = {}) {
     accountId, name: `Refund${accountId}`, revision: 7, unlockedAbilities: [],
     inventory: {
       inventorySchemaVersion: version, currency: 0,
-      stash: [at(0, 'bone', 2)],
-      loadout: [at(2, 'stick', 1), at(5, 'bone', 1)],
+      stash: [at(0, 'RES_WITHERED_BONE', 2)],
+      loadout: [at(2, 'stick', 1), at(5, 'RES_WITHERED_BONE', 1)],
       // Every slot is stored explicitly (empty = '' or null) so equality with the restored form is exact.
       preparedEquipment: { ...Object.fromEntries(EQUIPMENT_SLOTS.map(slot => [slot, version === 3 ? null : ''])),
         weaponSlot1: weapon(1), weaponSlot2: weapon(2) },
@@ -192,7 +192,7 @@ describe('FIX-95 pre-start refund', () => {
       await reserveAndAdmit(accountId);
       await AuthoritativeExtractionResult.create({
         raidId: 'raid-ABC', accountId: accountId.toString(), reservationId: 'res-1',
-        items: [{ lootId: 'bone', amount: 1 }], experienceGranted: 0
+        items: [{ lootId: 'RES_WITHERED_BONE', amount: 1 }], experienceGranted: 0
       });
       await assertRejectedUnchanged(accountId,
         () => api('post', '/reservation/refund', accountId).send({ reservationId: 'res-1' }), 409, 'EXTRACTION_RESULT_PENDING');

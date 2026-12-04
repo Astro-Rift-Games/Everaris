@@ -203,7 +203,7 @@ namespace Tests.PlayMode.Presentation
         {
             var reservation = new PendingLoadoutReservation(
                 "reservation-1",
-                new[] { new StashItem(new LootId("bone"), 3, 0) },
+                new[] { new StashItem(new LootId("RES_WITHERED_BONE"), 3, 0) },
                 new PreparedEquipmentLoadout(new LootId("sword"), default));
             Assert.That(
                 RaidLossNotice.TryCreate(RaidLossNoticeReason.ConnectionLost, reservation, out RaidLossNotice notice, out string error),

@@ -82,8 +82,7 @@ namespace Tests.EditMode.Commerce
             "RES_SOUL_FRAGMENT",
             "RES_SPECTRAL_ESSENCE",
             "RES_TANNED_LEATHER",
-            "RES_WITHERED_BONE",
-            "bone"
+            "RES_WITHERED_BONE"
         };
 
         private static readonly string[] TrainingItemIds =

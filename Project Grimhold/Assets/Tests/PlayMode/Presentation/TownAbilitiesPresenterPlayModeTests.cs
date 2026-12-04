@@ -156,9 +156,9 @@ namespace Tests.PlayMode.Presentation
             Start(Charge, Trap);
             OpenTab();
 
-            Assert.That(CardOf(Charge).StateText.text, Is.EqualTo("Unlocked"));
-            Assert.That(CardOf(Charge).DetailText.text, Is.EqualTo("Stamina | STR 10"));
-            Assert.That(CardOf(Trap).StateText.text, Is.EqualTo("Missing Req"));
+            Assert.That(CardOf(Charge).StateText.text, Is.EqualTo("Desbloqueada"));
+            Assert.That(CardOf(Charge).DetailText.text, Is.EqualTo("Stamina | FUE 10"));
+            Assert.That(CardOf(Trap).StateText.text, Is.EqualTo("Faltan requisitos"));
         }
 
         [Test]
@@ -175,7 +175,7 @@ namespace Tests.PlayMode.Presentation
             Assert.That(CardOf(Charge).IsSelected, Is.False);
             Assert.That(View.DetailNameText.text, Is.EqualTo("Trap"));
             Assert.That(View.RequirementRows, Has.Count.EqualTo(1));
-            Assert.That(View.RequirementRows[0].LabelText.text, Is.EqualTo("DEX (Trap)"));
+            Assert.That(View.RequirementRows[0].LabelText.text, Is.EqualTo("DES (Trap)"));
             Assert.That(View.RequirementRows[0].ValueText.text, Is.EqualTo("3 / 10"));
             Assert.That(View.RequirementRows[0].StatusText.text, Is.EqualTo("X"));
         }
@@ -189,11 +189,11 @@ namespace Tests.PlayMode.Presentation
             View.EquipButton(UniversalAbilitySlot.Slot1).onClick.Invoke();
 
             Assert.That(_store.GetPreparedAbilities().Slot1, Is.EqualTo(Charge));
-            Assert.That(CardOf(Charge).StateText.text, Is.EqualTo("Equipped"));
+            Assert.That(CardOf(Charge).StateText.text, Is.EqualTo("Equipada"));
             Assert.That(View.SlotView(UniversalAbilitySlot.Slot1).NameText.text, Is.EqualTo("Charge"));
             Assert.That(View.SlotView(UniversalAbilitySlot.Slot1).ClearButton.interactable, Is.True);
             Assert.That(View.EquipButton(UniversalAbilitySlot.Slot1).interactable, Is.False);
-            Assert.That(View.EquipButtonText(UniversalAbilitySlot.Slot1), Is.EqualTo("Equipped in Slot 1"));
+            Assert.That(View.EquipButtonText(UniversalAbilitySlot.Slot1), Is.EqualTo("Equipada en Slot 1"));
         }
 
         [Test]
@@ -204,7 +204,7 @@ namespace Tests.PlayMode.Presentation
             View.EquipButton(UniversalAbilitySlot.Slot1).onClick.Invoke();
 
             Assert.That(View.EquipButton(UniversalAbilitySlot.Slot2).interactable, Is.False);
-            Assert.That(View.EquipButtonText(UniversalAbilitySlot.Slot2), Is.EqualTo("Equip to Slot 2"));
+            Assert.That(View.EquipButtonText(UniversalAbilitySlot.Slot2), Is.EqualTo("Equipar en Slot 2"));
         }
 
         [Test]
@@ -228,9 +228,9 @@ namespace Tests.PlayMode.Presentation
             View.SlotView(UniversalAbilitySlot.Slot2).ClearButton.onClick.Invoke();
 
             Assert.That(_store.GetPreparedAbilities().Slot2.IsValid, Is.False);
-            Assert.That(View.SlotView(UniversalAbilitySlot.Slot2).DetailText.text, Is.EqualTo("Empty"));
+            Assert.That(View.SlotView(UniversalAbilitySlot.Slot2).DetailText.text, Is.EqualTo("Vacío"));
             Assert.That(View.SlotView(UniversalAbilitySlot.Slot2).ClearButton.interactable, Is.False);
-            Assert.That(CardOf(Charge).StateText.text, Is.EqualTo("Unlocked"));
+            Assert.That(CardOf(Charge).StateText.text, Is.EqualTo("Desbloqueada"));
         }
 
         [Test]
@@ -269,7 +269,7 @@ namespace Tests.PlayMode.Presentation
 
             Assert.That(View.Cards, Is.Empty);
             Assert.That(View.ListNote.gameObject.activeSelf, Is.True);
-            Assert.That(View.ListNote.text, Is.EqualTo("No abilities unlocked yet."));
+            Assert.That(View.ListNote.text, Is.EqualTo("Aún no tienes habilidades desbloqueadas."));
             Assert.That(View.DetailsRoot.activeSelf, Is.False);
             Assert.That(View.DetailsNote.gameObject.activeSelf, Is.True);
         }
@@ -282,7 +282,7 @@ namespace Tests.PlayMode.Presentation
 
             Assert.That(_store.TrySetPreparedAbility(UniversalAbilitySlot.Slot2, Charge), Is.EqualTo(AbilityPreparationResult.Success));
 
-            Assert.That(CardOf(Charge).StateText.text, Is.EqualTo("Equipped"));
+            Assert.That(CardOf(Charge).StateText.text, Is.EqualTo("Equipada"));
             Assert.That(View.SlotView(UniversalAbilitySlot.Slot2).NameText.text, Is.EqualTo("Charge"));
         }
 
@@ -297,7 +297,7 @@ namespace Tests.PlayMode.Presentation
             Assert.That(_store.TrySetPreparedAbility(UniversalAbilitySlot.Slot1, Charge), Is.EqualTo(AbilityPreparationResult.Success));
             OpenTab();
 
-            Assert.That(CardOf(Charge).StateText.text, Is.EqualTo("Equipped"));
+            Assert.That(CardOf(Charge).StateText.text, Is.EqualTo("Equipada"));
         }
 
         [UnityTest]

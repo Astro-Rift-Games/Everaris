@@ -69,7 +69,7 @@ public sealed class EquipmentInstancePersistenceTests
         string item = "{\"slot\":7,\"lootId\":\"rapier\",\"amount\":1,\"instance\":" + Instance + "}";
         if (invalid == "missing") item = "{\"slot\":7,\"lootId\":\"rapier\",\"amount\":1}";
         if (invalid == "quantity") item = item.Replace("\"amount\":1", "\"amount\":2");
-        if (invalid == "resource") item = item.Replace("rapier", "bone");
+        if (invalid == "resource") item = item.Replace("rapier", "RES_WITHERED_BONE");
         if (invalid == "duplicate") item += "," + item.Replace("\"slot\":7", "\"slot\":8");
         string fields = "\"loadout\":[" + item + "]";
         if (invalid == "prepared-missing") fields += ",\"preparedWeaponSetAMainHand\":\"rapier\"";
@@ -107,7 +107,7 @@ public sealed class EquipmentInstancePersistenceTests
     [Test]
     public void V10_ExpansionPreservesOtherAddressesAndOverflow_WithoutIssuingIds()
     {
-        string json = Save(10, "\"loadout\":[{\"slot\":40,\"lootId\":\"rapier\",\"amount\":3},{\"slot\":0,\"lootId\":\"bone\",\"amount\":2}]");
+        string json = Save(10, "\"loadout\":[{\"slot\":40,\"lootId\":\"rapier\",\"amount\":3},{\"slot\":0,\"lootId\":\"RES_WITHERED_BONE\",\"amount\":2}]");
         Assert.That(LocalProfileSaveCodec.TryDecode(json, Profile, Catalog, out var snapshot, out _, out var error), Is.True, error);
         Assert.That(snapshot.Loadout.Select(x => x.Slot), Is.EqualTo(new[] { 0, 1, 2, 40 }));
         foreach (var item in snapshot.Loadout.Where(x => x.Instance != null))
@@ -146,11 +146,11 @@ public sealed class EquipmentInstancePersistenceTests
         var snapshot = repository.Snapshot.Clone(); snapshot.InventorySchemaVersion = 2; repository.TrySave(snapshot, out _);
         var store = new LocalProfileStore(repository, Profile);
         var response = new Grimhold.Backend.ShopTransactionResult { revision = 5, currency = 12,
-            loadout = new[] { new Grimhold.Backend.InventoryItemData { slot = 7, lootId = "bone", amount = 2 } } };
+            loadout = new[] { new Grimhold.Backend.InventoryItemData { slot = 7, lootId = "RES_WITHERED_BONE", amount = 2 } } };
         int commits = 0; store.ProfileCommitted += _ => commits++;
         var transaction = new ShopTransactionId(10, System.Guid.NewGuid());
         Assert.That(store.ApplyBuybackAcknowledgement(Profile, transaction, response), Is.EqualTo(StashOperationResult.Success));
-        Assert.That(store.GetLoadout().Single(), Is.EqualTo(new StashItem(new LootId("bone"), 2, 7)));
+        Assert.That(store.GetLoadout().Single(), Is.EqualTo(new StashItem(new LootId("RES_WITHERED_BONE"), 2, 7)));
         Assert.That(store.GetCurrency(), Is.EqualTo(12));
         Assert.That(store.RemoteRevision, Is.EqualTo(5));
         Assert.That(commits, Is.EqualTo(1));
@@ -215,9 +215,9 @@ public sealed class EquipmentInstancePersistenceTests
     [Test]
     public void V10_NonEquipmentPreservesSlotsAmountsAndBackendVersion()
     {
-        Assert.That(LocalProfileSaveCodec.TryDecode(Save(10, "\"stash\":[{\"slot\":9,\"lootId\":\"bone\",\"amount\":3}]"),
+        Assert.That(LocalProfileSaveCodec.TryDecode(Save(10, "\"stash\":[{\"slot\":9,\"lootId\":\"RES_WITHERED_BONE\",\"amount\":3}]"),
             Profile, Catalog, out var snapshot, out _, out var error), Is.True, error);
-        Assert.That(snapshot.Stash.Single(), Is.EqualTo(new StashItem(new LootId("bone"), 3, 9)));
+        Assert.That(snapshot.Stash.Single(), Is.EqualTo(new StashItem(new LootId("RES_WITHERED_BONE"), 3, 9)));
         Assert.That(snapshot.InventorySchemaVersion, Is.EqualTo(2));
     }
 }

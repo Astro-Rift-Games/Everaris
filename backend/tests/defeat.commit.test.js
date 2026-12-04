@@ -141,7 +141,7 @@ test('DefeatCommitService.commit', async (t) => {
   });
 
   for (const rewards of [
-    { items: [{ lootId: 'bone', amount: 1 }] },
+    { items: [{ lootId: 'RES_WITHERED_BONE', amount: 1 }] },
     { items: [], preparedEquipment: { weaponSlot1: 'arming_sword' } },
     { items: [], preparedEquipment: { weaponSlot1: { lootId: 'arming_sword' } } }
   ]) {

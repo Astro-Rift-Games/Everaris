@@ -52,7 +52,7 @@ public sealed class TownOptionsPresenter : MonoBehaviour
         _view.ExitRequested += OnExitRequested;
         _menu.RegisterTab(new TownMenuTabRegistration(
             TownMenuTabIds.Options,
-            "Options",
+            TownPlayerMenuLabels.For(TownMenuTabIds.Options),
             (RectTransform)_view.transform,
             _view.Open,
             _view.Close));

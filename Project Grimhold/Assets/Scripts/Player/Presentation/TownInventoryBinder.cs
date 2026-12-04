@@ -215,7 +215,7 @@ public sealed class TownInventoryBinder : NetworkBehaviour
         {
             _menuPresenter.RegisterTab(new TownMenuTabRegistration(
                 TownMenuTabIds.Inventory,
-                "Inventory",
+                TownPlayerMenuLabels.For(TownMenuTabIds.Inventory),
                 _inventoryPresenter.HostedContentRoot,
                 _inventoryPresenter.ShowHosted,
                 _inventoryPresenter.HideHosted));

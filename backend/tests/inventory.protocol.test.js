@@ -33,7 +33,7 @@ function fixture(version = 1) {
     _id: new mongoose.Types.ObjectId(), accountId, name: 'Hero', revision: 4,
     profile: { customNote: '', lastSeen: null },
     inventory: { inventorySchemaVersion: version, currency: 500,
-      stash: [{ slot: 9, lootId: 'bone', amount: 2 }, { slot: 3, lootId: 'bone', amount: 1 }],
+      stash: [{ slot: 9, lootId: 'RES_WITHERED_BONE', amount: 2 }, { slot: 3, lootId: 'RES_WITHERED_BONE', amount: 1 }],
       loadout: [], preparedEquipment: {}, pendingReservation: null, appliedExtractionReceipts: [] }
   };
 }
@@ -220,7 +220,7 @@ test('inventory protocol B1', async t => {
   }
 
   for (const [method, path, body] of [
-    ['post', '/me/inventory/stash/move-to-loadout', { lootId: 'bone', amount: 1, expectedRevision: 4, fromSlot: 9 }],
+    ['post', '/me/inventory/stash/move-to-loadout', { lootId: 'RES_WITHERED_BONE', amount: 1, expectedRevision: 4, fromSlot: 9 }],
     ['put', '/me/inventory/order', { list: 'stash', slotOrder: [9, 3], expectedRevision: 4 }]
   ]) {
     await t.test(`slot-addressed input on v1 fails closed (${path})`, async () => {
@@ -232,10 +232,10 @@ test('inventory protocol B1', async t => {
   }
 
   for (const operation of [
-    () => Inventory.moveToLoadout(accountId, 'bone', 1, 4),
-    () => Inventory.moveToStash(accountId, 'bone', 1, 4),
-    () => Inventory.updateOrder(accountId, 'stash', ['bone', 'bone'], 4),
-    () => Inventory.shopSell(accountId, 'bone', 1, 1, 4, 'tx')
+    () => Inventory.moveToLoadout(accountId, 'RES_WITHERED_BONE', 1, 4),
+    () => Inventory.moveToStash(accountId, 'RES_WITHERED_BONE', 1, 4),
+    () => Inventory.updateOrder(accountId, 'stash', ['RES_WITHERED_BONE', 'RES_WITHERED_BONE'], 4),
+    () => Inventory.shopSell(accountId, 'RES_WITHERED_BONE', 1, 1, 4, 'tx')
   ]) {
     await t.test(`v2 unaddressed source/order rejects before any mutation: ${operation}`, async () => {
       character.inventory.inventorySchemaVersion = 2;
@@ -246,13 +246,13 @@ test('inventory protocol B1', async t => {
   }
 
   for (const operation of [
-    () => Inventory.moveToLoadout(accountId, 'bone', 1, 4),
-    () => Inventory.moveToStash(accountId, 'bone', 1, 4),
-    () => Inventory.updateOrder(accountId, 'stash', ['bone', 'bone'], 4),
-    () => Inventory.updatePreparedEquipment(accountId, { helmet: 'bone' }, 4),
+    () => Inventory.moveToLoadout(accountId, 'RES_WITHERED_BONE', 1, 4),
+    () => Inventory.moveToStash(accountId, 'RES_WITHERED_BONE', 1, 4),
+    () => Inventory.updateOrder(accountId, 'stash', ['RES_WITHERED_BONE', 'RES_WITHERED_BONE'], 4),
+    () => Inventory.updatePreparedEquipment(accountId, { helmet: 'RES_WITHERED_BONE' }, 4),
     () => Inventory.savePendingReservation(accountId, 'new'),
-    () => Inventory.shopSell(accountId, 'bone', 1, 1, 4, 'tx'),
-    () => Inventory.shopBuy(accountId, 'bone', 1, 1, 4, 'tx')
+    () => Inventory.shopSell(accountId, 'RES_WITHERED_BONE', 1, 1, 4, 'tx'),
+    () => Inventory.shopBuy(accountId, 'RES_WITHERED_BONE', 1, 1, 4, 'tx')
   ]) {
     await t.test(`v1 addressed duplicates reject rather than merge: ${operation}`, async () => {
       character.inventory.loadout = character.inventory.stash.slice();
@@ -273,8 +273,8 @@ test('inventory protocol B1', async t => {
       return character;
     };
     const res = await Inventory.commitExtraction(accountId, 'raid', 1,
-      [{ lootId: 'bone', amount: 2 }, { lootId: 'bone', amount: 3 }]);
-    assert.deepEqual(res.loadout, [{ lootId: 'bone', amount: 5 }]);
+      [{ lootId: 'RES_WITHERED_BONE', amount: 2 }, { lootId: 'RES_WITHERED_BONE', amount: 3 }]);
+    assert.deepEqual(res.loadout, [{ lootId: 'RES_WITHERED_BONE', amount: 5 }]);
     assert.equal(JSON.stringify(character.inventory.stash), before); assert.equal(writes, 1);
   });
 
@@ -300,13 +300,13 @@ test('inventory protocol B1', async t => {
     character.inventory.pendingReservation = { reservationId: 'res', raidId: 'raid-ABC123', items: character.inventory.stash.slice(), preparedEquipment: { weaponSlot2: 'training_wand' } };
     const before = JSON.stringify(character);
     const res = await Session.issueRaidAdmissionTicket(accountId, 'ABC123', 'res');
-    assert.deepEqual(res.snapshot.items, [{ lootId: 'bone', amount: 3 }]);
+    assert.deepEqual(res.snapshot.items, [{ lootId: 'RES_WITHERED_BONE', amount: 3 }]);
     assert.equal(JSON.stringify(character), before); assert.equal(writes + saves, 0);
   });
 
   await t.test('v1 buyback rejects addressed duplicates without changing currency, receipts or entries', async () => {
     character.inventory.loadout = character.inventory.stash.slice();
-    character.inventory.buyback = { entries: [{ entryId: 'sale', lootId: 'bone', amount: 1, unitPrice: 1 }] };
+    character.inventory.buyback = { entries: [{ entryId: 'sale', lootId: 'RES_WITHERED_BONE', amount: 1, unitPrice: 1 }] };
     const before = JSON.stringify(character);
     await assert.rejects(() => Inventory.shopBuyback(accountId, 'sale', 1, 4, 'tx'),
       { statusCode: 409, errorCode: 'INVENTORY_MIGRATION_REQUIRED' });
@@ -351,9 +351,9 @@ test('inventory protocol B1', async t => {
 test('slot schema validates stash, loadout and reservation entries without weakening strictness', () => {
   const id = new mongoose.Types.ObjectId();
   const make = (slot) => new Character({ accountId: id, name: 'Hero', inventory: {
-    stash: [{ slot, lootId: 'bone', amount: 1, arbitrary: true }],
-    loadout: [{ slot, lootId: 'bone', amount: 1 }],
-    pendingReservation: { reservationId: 'res', items: [{ slot, lootId: 'bone', amount: 1 }] }
+    stash: [{ slot, lootId: 'RES_WITHERED_BONE', amount: 1, arbitrary: true }],
+    loadout: [{ slot, lootId: 'RES_WITHERED_BONE', amount: 1 }],
+    pendingReservation: { reservationId: 'res', items: [{ slot, lootId: 'RES_WITHERED_BONE', amount: 1 }] }
   } });
   for (const slot of [undefined, 0, 60]) {
     const doc = make(slot); assert.equal(doc.validateSync(), undefined);

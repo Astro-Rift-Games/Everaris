@@ -4,7 +4,7 @@ namespace Tests.EditMode.Loot
 {
     public sealed class RaidLootTakeAllStateTests
     {
-        private static readonly LootId Bone = new("bone");
+        private static readonly LootId Bone = new("RES_WITHERED_BONE");
         private static readonly LootId Coins = new("coins");
 
         [Test]

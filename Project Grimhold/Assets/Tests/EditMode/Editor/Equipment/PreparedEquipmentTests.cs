@@ -701,11 +701,11 @@ namespace Tests.EditMode.Equipment
             var profile = new ProfileId("48484848484848484848484848484848");
             string json =
                 $"{{\"schemaVersion\":3,\"profileId\":\"{profile.Value}\",\"level\":1," +
-                "\"loadout\":[{\"lootId\":\"bone\",\"amount\":2}]," +
+                "\"loadout\":[{\"lootId\":\"RES_WITHERED_BONE\",\"amount\":2}]," +
                 "\"preparedWeaponSlot1\":\"rapier\"," +
                 "\"preparedWeaponSlot2\":\"arming_sword\"," +
                 "\"pendingReservation\":{\"reservationId\":\"legacy-reservation\"," +
-                "\"items\":[{\"lootId\":\"bone\",\"amount\":1}]," +
+                "\"items\":[{\"lootId\":\"RES_WITHERED_BONE\",\"amount\":1}]," +
                 "\"preparedWeaponSlot2\":\"arming_sword\"}}";
 
             Assert.That(
@@ -729,8 +729,8 @@ namespace Tests.EditMode.Equipment
             Assert.That(restored.PendingReservation.PreparedEquipment.WeaponSetBMainHand, Is.EqualTo(RecoverySword));
             Assert.That(restored.PendingReservation.PreparedEquipment.WeaponSetAOffHand.IsValid, Is.False);
             Assert.That(restored.PendingReservation.PreparedEquipment.WeaponSetBOffHand.IsValid, Is.False);
-            Assert.That(restored.Loadout, Is.EqualTo(new[] { new StashItem(new LootId("bone"), 2, 0) }));
-            Assert.That(restored.PendingReservation.Items, Is.EqualTo(new[] { new StashItem(new LootId("bone"), 1, 0) }));
+            Assert.That(restored.Loadout, Is.EqualTo(new[] { new StashItem(new LootId("RES_WITHERED_BONE"), 2, 0) }));
+            Assert.That(restored.PendingReservation.Items, Is.EqualTo(new[] { new StashItem(new LootId("RES_WITHERED_BONE"), 1, 0) }));
         }
 
         [Test]
@@ -770,7 +770,7 @@ namespace Tests.EditMode.Equipment
             var profile = new ProfileId("50505050505050505050505050505050");
             string json =
                 $"{{\"schemaVersion\":2,\"profileId\":\"{profile.Value}\",\"level\":1," +
-                "\"loadout\":[{\"lootId\":\"bone\",\"amount\":2}]," +
+                "\"loadout\":[{\"lootId\":\"RES_WITHERED_BONE\",\"amount\":2}]," +
                 "\"preparedWeaponSlot1\":\"rapier\"}";
 
             Assert.That(
@@ -787,7 +787,7 @@ namespace Tests.EditMode.Equipment
             Assert.That(restored.PreparedEquipment.WeaponSetAMainHand, Is.EqualTo(Sword));
             Assert.That(
                 restored.Loadout,
-                Is.EqualTo(new[] { new StashItem(new LootId("bone"), 2, 0) }));
+                Is.EqualTo(new[] { new StashItem(new LootId("RES_WITHERED_BONE"), 2, 0) }));
         }
 
         private LocalProfileStore CreateStore(string profileValue)

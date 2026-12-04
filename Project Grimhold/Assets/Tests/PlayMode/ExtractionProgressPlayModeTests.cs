@@ -538,7 +538,7 @@ namespace Tests.PlayMode.Extraction
             NetworkObject player = Spawn(PlayerGuid, Vector3.zero);
             PlayerExtractionProgressController progress = player.GetComponent<PlayerExtractionProgressController>();
             PlayerLootReceiver inventory = player.GetComponent<PlayerLootReceiver>();
-            NetworkObject natural = SpawnContainer(new[] { new LootEntry(new LootId("bone"), 4) }, Vector3.right);
+            NetworkObject natural = SpawnContainer(new[] { new LootEntry(new LootId("RES_WITHERED_BONE"), 4) }, Vector3.right);
             NetworkLootContainer naturalContainer = natural.GetComponent<NetworkLootContainer>();
             NetworkLootContainerInteractable naturalInteractable = natural.GetComponent<NetworkLootContainerInteractable>();
 
@@ -557,7 +557,7 @@ namespace Tests.PlayMode.Extraction
             {
                 EntityId playerId = player.GetComponent<PlayerCharacter>().Id;
                 emptyInteractable.Interact(new InteractionRequest(playerId, emptyContainer.Id, runner.Tick));
-                var deposit = new LootTransferRequest(playerId, emptyContainer.Id, new LootId("bone"), 2, runner.Tick);
+                var deposit = new LootTransferRequest(playerId, emptyContainer.Id, new LootId("RES_WITHERED_BONE"), 2, runner.Tick);
                 Assert.That(emptyContainer.ValidateReceive(deposit), Is.EqualTo(LootTransferFailureReason.None));
                 CommitPlayerOrigin(emptyContainer, deposit);
                 emptyInteractable.Interact(new InteractionRequest(playerId, emptyContainer.Id, runner.Tick));
@@ -570,19 +570,19 @@ namespace Tests.PlayMode.Extraction
             yield return Execute(runner =>
             {
                 EntityId playerId = player.GetComponent<PlayerCharacter>().Id;
-                var creditedDeposit = new LootTransferRequest(playerId, naturalContainer.Id, new LootId("bone"), 6, runner.Tick);
+                var creditedDeposit = new LootTransferRequest(playerId, naturalContainer.Id, new LootId("RES_WITHERED_BONE"), 6, runner.Tick);
                 Assert.That(naturalContainer.ValidateReceive(creditedDeposit), Is.EqualTo(LootTransferFailureReason.None));
                 CommitPlayerOrigin(naturalContainer, creditedDeposit);
 
-                var request = new LootTransferRequest(naturalContainer.Id, playerId, new LootId("bone"), 3, runner.Tick);
+                var request = new LootTransferRequest(naturalContainer.Id, playerId, new LootId("RES_WITHERED_BONE"), 3, runner.Tick);
                 LootTransferResult rejected = LootTransferTransaction.Execute(
                     naturalContainer, new RejectingReceiver(playerId), request, out rejectedAcquisition);
                 Assert.That(rejected.Success, Is.False);
-                Assert.That(naturalContainer.GetLootAmount(new LootId("bone")), Is.EqualTo(10));
+                Assert.That(naturalContainer.GetLootAmount(new LootId("RES_WITHERED_BONE")), Is.EqualTo(10));
 
                 Assert.That(LootTransferTransaction.Execute(
                     naturalContainer, inventory, request, out firstAcquisition).Success, Is.True);
-                var second = new LootTransferRequest(naturalContainer.Id, playerId, new LootId("bone"), 3, runner.Tick);
+                var second = new LootTransferRequest(naturalContainer.Id, playerId, new LootId("RES_WITHERED_BONE"), 3, runner.Tick);
                 Assert.That(LootTransferTransaction.Execute(
                     naturalContainer, inventory, second, out secondAcquisition).Success, Is.True);
             });
@@ -590,7 +590,7 @@ namespace Tests.PlayMode.Extraction
             Assert.That(rejectedAcquisition.EligibleAmount, Is.Zero);
             Assert.That(firstAcquisition.EligibleAmount, Is.EqualTo(3));
             Assert.That(secondAcquisition.EligibleAmount, Is.EqualTo(1));
-            Assert.That(naturalContainer.GetLootAmount(new LootId("bone")), Is.EqualTo(4));
+            Assert.That(naturalContainer.GetLootAmount(new LootId("RES_WITHERED_BONE")), Is.EqualTo(4));
         }
 
         private static void CommitPlayerOrigin(
@@ -625,13 +625,13 @@ namespace Tests.PlayMode.Extraction
             PlayerLootReceiver inventory = player.GetComponent<PlayerLootReceiver>();
             PlayerExtractionProgressController progress = player.GetComponent<PlayerExtractionProgressController>();
 
-            NetworkObject natural = SpawnPickup(new LootEntry(new LootId("bone"), 2), 2, Vector3.right);
+            NetworkObject natural = SpawnPickup(new LootEntry(new LootId("RES_WITHERED_BONE"), 2), 2, Vector3.right);
             NetworkLootPickup naturalPickup = natural.GetComponent<NetworkLootPickup>();
             // A catalog value that used to be converted into progress must no longer be.
             Assert.That(naturalPickup.LootDefinition.ExtractionValuePerUnit, Is.Positive);
             yield return Execute(runner => naturalPickup.Interact(
                 new InteractionRequest(character.Id, naturalPickup.Id, runner.Tick)));
-            Assert.That(inventory.GetLootAmount(new LootId("bone")), Is.EqualTo(2));
+            Assert.That(inventory.GetLootAmount(new LootId("RES_WITHERED_BONE")), Is.EqualTo(2));
             Assert.That(progress.CurrentProgress, Is.Zero);
 
             NetworkObject treasure = SpawnPickup(new LootEntry(new LootId("TRE_CHALICE"), 1), 1, Vector3.left);
@@ -656,7 +656,7 @@ namespace Tests.PlayMode.Extraction
             PlayerLootTransferNetworkController transfer = player.GetComponent<PlayerLootTransferNetworkController>();
             PlayerExtractionProgressController progress = player.GetComponent<PlayerExtractionProgressController>();
             NetworkObject natural = SpawnContainer(
-                new[] { new LootEntry(new LootId("bone"), 4) }, new Vector3(0.5f, 0f, 0f));
+                new[] { new LootEntry(new LootId("RES_WITHERED_BONE"), 4) }, new Vector3(0.5f, 0f, 0f));
             NetworkLootContainer container = natural.GetComponent<NetworkLootContainer>();
             NetworkLootContainerInteractable interactable = natural.GetComponent<NetworkLootContainerInteractable>();
 
@@ -664,7 +664,7 @@ namespace Tests.PlayMode.Extraction
                 new InteractionRequest(playerId, container.Id, runner.Tick)));
             Assert.That(progress.CurrentProgress, Is.EqualTo(5));
 
-            Assert.That(transfer.TryRequestTransfer(container.Id, inventory.Id, new LootId("bone"),
+            Assert.That(transfer.TryRequestTransfer(container.Id, inventory.Id, new LootId("RES_WITHERED_BONE"),
                 LootTransferQuantityMode.FullStack), Is.True);
             int frames = 240;
             while ((transfer.HasRequestInFlight || !container.IsEmpty) && frames-- > 0)
@@ -673,7 +673,7 @@ namespace Tests.PlayMode.Extraction
             }
 
             Assert.That(container.IsEmpty, Is.True, "The withdrawal was not committed.");
-            Assert.That(inventory.GetLootAmount(new LootId("bone")), Is.EqualTo(4));
+            Assert.That(inventory.GetLootAmount(new LootId("RES_WITHERED_BONE")), Is.EqualTo(4));
             Assert.That(progress.CurrentProgress, Is.EqualTo(5));
         }
 

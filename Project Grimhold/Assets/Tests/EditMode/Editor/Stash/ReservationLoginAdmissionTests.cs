@@ -14,7 +14,7 @@ namespace Tests.EditMode.Stash
     public sealed class ReservationLoginAdmissionTests
     {
         private const string ReservationId = ReservationSeed.ReservationId;
-        private static readonly StashItem[] StashAfterLoss = { new StashItem(new LootId("bone"), 3, 0) };
+        private static readonly StashItem[] StashAfterLoss = { new StashItem(new LootId("RES_WITHERED_BONE"), 3, 0) };
 
         private InMemoryLocalProfileRepository _repository;
 
@@ -104,7 +104,7 @@ namespace Tests.EditMode.Stash
             Assert.That(LocalProfileSaveCodec.Encode(_repository.Snapshot), Is.EqualTo(before));
             Assert.That(ApplicationStashServiceBootstrapper.TryResolveOrphanedReservation(store, false),
                 Is.EqualTo(StashOperationResult.Success));
-            Assert.That(store.GetLoadout(), Is.EqualTo(new[] { new StashItem(new LootId("bone"), 2, 0) }));
+            Assert.That(store.GetLoadout(), Is.EqualTo(new[] { new StashItem(new LootId("RES_WITHERED_BONE"), 2, 0) }));
             Assert.That(store.GetPreparedEquipment().WeaponSetAMainHand, Is.EqualTo(new LootId("rapier")));
         }
 

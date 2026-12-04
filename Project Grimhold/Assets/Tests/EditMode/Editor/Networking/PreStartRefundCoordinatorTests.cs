@@ -39,7 +39,7 @@ public sealed class PreStartRefundCoordinatorTests
         var repository = new InMemoryLocalProfileRepository();
         Assert.That(repository.Initialize(Profile, _catalog), Is.True);
         LocalProfileSnapshot snapshot = repository.Snapshot.Clone();
-        snapshot.Loadout.Add(new StashItem(new LootId("bone"), 2, 0));
+        snapshot.Loadout.Add(new StashItem(new LootId("RES_WITHERED_BONE"), 2, 0));
         snapshot.PreparedEquipment = new PreparedEquipmentLoadout(new LootId("rapier"), default);
         Assert.That(repository.TrySave(snapshot, out string error), Is.True, error);
         _store = new LocalProfileStore(repository, Profile, _catalog);
@@ -96,7 +96,7 @@ public sealed class PreStartRefundCoordinatorTests
 
     private void AssertLocalOwnershipRestoredOnce()
     {
-        Assert.That(_store.GetLoadout(), Is.EqualTo(new[] { new StashItem(new LootId("bone"), 2, 0) }));
+        Assert.That(_store.GetLoadout(), Is.EqualTo(new[] { new StashItem(new LootId("RES_WITHERED_BONE"), 2, 0) }));
         Assert.That(_store.GetPreparedEquipment().WeaponSetAMainHand, Is.EqualTo(new LootId("rapier")));
     }
 
@@ -341,7 +341,7 @@ public sealed class PreAdmissionRollbackPreservedTests
         var repository = new InMemoryLocalProfileRepository();
         Assert.That(repository.Initialize(Profile, catalog), Is.True);
         LocalProfileSnapshot snapshot = repository.Snapshot.Clone();
-        snapshot.Loadout.Add(new StashItem(new LootId("bone"), 2, 0));
+        snapshot.Loadout.Add(new StashItem(new LootId("RES_WITHERED_BONE"), 2, 0));
         snapshot.PreparedEquipment = new PreparedEquipmentLoadout(new LootId("rapier"), default);
         Assert.That(repository.TrySave(snapshot, out string error), Is.True, error);
         var store = new LocalProfileStore(repository, Profile, catalog);
@@ -372,7 +372,7 @@ public sealed class PreAdmissionRollbackPreservedTests
 
         Assert.That(rolledBack, Is.True);
         Assert.That(store.PendingReservation, Is.Null);
-        Assert.That(store.GetLoadout(), Is.EqualTo(new[] { new StashItem(new LootId("bone"), 2, 0) }));
+        Assert.That(store.GetLoadout(), Is.EqualTo(new[] { new StashItem(new LootId("RES_WITHERED_BONE"), 2, 0) }));
         Assert.That(store.GetPreparedEquipment().WeaponSetAMainHand, Is.EqualTo(new LootId("rapier")));
         // The backend rollback is the existing fire-and-forget call: wait for its single request.
         for (int i = 0; i < 100 && _server.Requests.Count == 0; i++) await Task.Delay(50);

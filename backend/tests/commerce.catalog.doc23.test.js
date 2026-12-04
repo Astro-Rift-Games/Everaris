@@ -151,7 +151,7 @@ test('Doc 23 §4 & §10: Special consumables, treasures, and resources are NOT i
     assert.equal(isItemSellable(id), true, `Treasure ${id} must still be sellable to NPC`);
   }
 
-  for (const id of ['RES_SLIME_GEL', 'RES_BLACK_IRON', 'RES_GOLEM_CORE', 'bone']) {
+  for (const id of ['RES_SLIME_GEL', 'RES_BLACK_IRON', 'RES_GOLEM_CORE', 'RES_WITHERED_BONE']) {
     assert.equal(isItemBuyable(id), false, `Resource ${id} must not be buyable from NPC regular shop`);
     assert.equal(isItemSellable(id), true, `Resource ${id} must still be sellable to NPC`);
   }

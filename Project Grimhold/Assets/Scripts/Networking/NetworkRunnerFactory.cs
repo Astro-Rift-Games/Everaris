@@ -1,4 +1,5 @@
 using Fusion;
+using Fusion.Photon.Realtime;
 using UnityEngine;
 
 public static class NetworkRunnerFactory
@@ -43,11 +44,16 @@ public static class NetworkRunnerFactory
         RaidLaunchContext launchContext,
         PendingLoadoutReservation loadoutReservation,
         FusionSessionLauncher runnerOwner,
+        FusionAppSettings appSettings,
         out RunnerComposition composition,
         in RaidAdmissionData admissionData = default,
         in AuthoritativeRaidAdmissionTicket authoritativeAdmissionTicket = default)
     {
         composition = default;
+
+        // The Host Migration controller reuses these exact settings for the replacement runner, so the
+        // replacement rejoins the same content-versioned Photon world as the session it replaces.
+        if (appSettings == null) throw new System.ArgumentNullException(nameof(appSettings));
 
         GameObject runnerObject = new GameObject("NetworkRunner");
         NetworkRunner runner = runnerObject.AddComponent<NetworkRunner>();
@@ -120,6 +126,7 @@ public static class NetworkRunnerFactory
             copiedConnectionToken,
             launchContext,
             runnerOwner,
+            appSettings,
             in resolvedAdmission);
 
         var snapshotRestorer = runnerObject.AddComponent<HostMigrationSnapshotRestorer>();

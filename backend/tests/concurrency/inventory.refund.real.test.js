@@ -16,7 +16,7 @@ async function seedAdmitted(raidId = 'raid-A', { admit = true } = {}) {
     accountId, name: `Race${accountId}`, revision: 3, unlockedAbilities: [],
     inventory: {
       inventorySchemaVersion: 2, currency: 0,
-      stash: [{ slot: 0, lootId: 'bone', amount: 2 }],
+      stash: [{ slot: 0, lootId: 'RES_WITHERED_BONE', amount: 2 }],
       loadout: [{ slot: 1, lootId: 'stick', amount: 4 }],
       preparedEquipment: { weaponSlot1: 'arming_sword' },
       pendingReservation: null, appliedExtractionReceipts: []
@@ -63,7 +63,7 @@ test('FIX-95 refund concurrency', async t => {
     assert.equal(after.inventory.pendingReservation, null);
     assert.deepEqual(after.inventory.loadout, [{ slot: 1, lootId: 'stick', amount: 4 }]);
     assert.equal(after.inventory.preparedEquipment.weaponSlot1, 'arming_sword');
-    assert.deepEqual(after.inventory.stash, [{ slot: 0, lootId: 'bone', amount: 2 }]);
+    assert.deepEqual(after.inventory.stash, [{ slot: 0, lootId: 'RES_WITHERED_BONE', amount: 2 }]);
   });
 
   await t.test('admission racing the start marker always ends marked started (A1)', async () => {

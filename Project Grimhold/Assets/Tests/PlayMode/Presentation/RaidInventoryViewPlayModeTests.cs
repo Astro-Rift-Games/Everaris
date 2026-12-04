@@ -82,7 +82,8 @@ namespace Tests.PlayMode.Presentation
             {
                 var data = RaidInventorySlotData.Create(new LootEntry(new LootId("Greatsword"), 1), null, sprite);
                 int actions = 0;
-                slot.TooltipRequested += (_, __) => actions++;
+                var reservedTooltips = new System.Collections.Generic.List<EquipmentTooltipPresentation>();
+                slot.TooltipRequested += (tooltip, __) => reservedTooltips.Add(tooltip);
                 slot.ContextRequested += (_, __) => actions++;
                 slot.DragStarted += _ => actions++;
                 slot.DropReceived += (_, __) => actions++;
@@ -90,9 +91,12 @@ namespace Tests.PlayMode.Presentation
                 slot.PresentEquipmentSlot(EquipmentSlot.WeaponSetAOffHand, in data, true, true, true);
                 Assert.That(icon.sprite, Is.SameAs(sprite));
                 Assert.That(icon.color.a, Is.LessThan(1f));
-                Assert.That(label.text, Does.Contain("Reservado por Greatsword"));
+                Assert.That(label.text, Is.Empty, "L8: the cell draws no name; the tooltip carries the reservation.");
                 Assert.That(slot.IsOccupied, Is.False, "Reservation is not another item");
                 slot.OnPointerEnter(null);
+                Assert.That(reservedTooltips, Has.Count.EqualTo(1), "Hovering the reserved off-hand requests its tooltip.");
+                Assert.That(reservedTooltips[0].Title, Is.EqualTo("Set A / Mano secundaria"));
+                Assert.That(reservedTooltips[0].Body, Is.EqualTo("Reservado por el mismo equipamiento: Greatsword"));
                 slot.OnPointerClick(new PointerEventData(EventSystem.current) { button = PointerEventData.InputButton.Right });
                 slot.OnBeginDrag(new PointerEventData(EventSystem.current));
                 slot.OnDrop(null);
@@ -161,8 +165,13 @@ namespace Tests.PlayMode.Presentation
             foreach (var offHand in new[] { EquipmentSlot.WeaponSetAOffHand, EquipmentSlot.WeaponSetBOffHand })
             {
                 var view = views[System.Array.IndexOf(EquipmentSlotRules.AllSlots, offHand)];
-                var text = (TMP_Text)typeof(RaidInventorySlotView).GetField("_nameText", BindingFlags.Instance | BindingFlags.NonPublic).GetValue(view);
-                Assert.That(text.text, Does.Contain("Reservado por " + EquipmentSlotRules.GetMainHandSlot(EquipmentSlotRules.GetWeaponSet(offHand))));
+                var tooltips = new System.Collections.Generic.List<EquipmentTooltipPresentation>();
+                view.TooltipRequested += (tooltip, _) => tooltips.Add(tooltip);
+                view.OnPointerEnter(null);
+                Assert.That(tooltips, Has.Count.EqualTo(1), offHand.ToString());
+                Assert.That(
+                    tooltips[0].Body,
+                    Is.EqualTo("Reservado por el mismo equipamiento: " + EquipmentSlotRules.GetMainHandSlot(EquipmentSlotRules.GetWeaponSet(offHand))));
             }
         }
 
@@ -259,8 +268,9 @@ namespace Tests.PlayMode.Presentation
 
                 Assert.That(_view.TooltipView.IsOpen, Is.True);
                 Assert.That(_view.TooltipView.CurrentAnchor, Is.SameAs(slot.transform));
-                Assert.That(_view.TooltipView.ContentText.text, Does.Contain("<b>Mineral</b>"));
-                Assert.That(_view.TooltipView.ContentText.text, Does.Contain("Sin estadísticas de equipamiento"));
+                Assert.That(_view.TooltipView.TitleText.text, Is.EqualTo("Mineral"));
+                Assert.That(_view.TooltipView.SubtitleText.text, Is.EqualTo("Recurso"));
+                Assert.That(_view.TooltipView.PropertiesText.gameObject.activeSelf, Is.False, "a resource has no equipment statistics");
 
                 slot.OnPointerExit(new PointerEventData(null));
                 Assert.That(_view.TooltipView.IsOpen, Is.False);
@@ -293,8 +303,9 @@ namespace Tests.PlayMode.Presentation
             Assert.That(helmet, Is.Not.Null);
             helmet.OnPointerEnter(new PointerEventData(null));
             Assert.That(_view.TooltipView.IsOpen, Is.True);
-            Assert.That(_view.TooltipView.ContentText.text, Does.Contain("Casco roto"));
-            Assert.That(_view.TooltipView.ContentText.text, Does.Contain("configuración inválida"));
+            Assert.That(_view.TooltipView.TitleText.text, Does.Contain("Casco roto"));
+            Assert.That(_view.TooltipView.SubtitleText.text, Is.EqualTo("Casco"));
+            Assert.That(_view.TooltipView.PropertiesText.text, Does.Contain("configuración inválida"));
 
             helmet.OnPointerClick(new PointerEventData(null)
             {
@@ -715,7 +726,7 @@ namespace Tests.PlayMode.Presentation
             panel.SetDragLocation(DragSlotLocation.Inventory);
             RaidInventorySlotData[] data = PhysicalData(19, differentOrigin);
             Assert.That(panel.Present(data, 13, false, RaidLootSlotInteractionMode.ContextMenu,
-                new LootId("bone"), 7), Is.True);
+                new LootId("RES_WITHERED_BONE"), 7), Is.True);
             RaidInventorySlotView[] slots = AuthoredSlots(panel);
             for (int index = 0; index < 30; index++)
             {
@@ -753,7 +764,7 @@ namespace Tests.PlayMode.Presentation
             Assert.That(drag.SourceInventorySlotIndex, Is.EqualTo(7));
             Assert.That(drag.ExpectedInventoryRevision, Is.EqualTo(19));
             Assert.That(drag.Amount, Is.EqualTo(3));
-            Assert.That(drag.LootId, Is.EqualTo(new LootId("bone")));
+            Assert.That(drag.LootId, Is.EqualTo(new LootId("RES_WITHERED_BONE")));
             Assert.That(drag.Source, Is.EqualTo(DragSlotLocation.Inventory));
         }
 
@@ -790,28 +801,28 @@ namespace Tests.PlayMode.Presentation
             Assert.That(panel.EnsureSlotCount(30), Is.True);
             Assert.That(panel.Present(PhysicalData(19, true), null, false, false, default), Is.True);
             _view.ShowTransferFeedback("Transferencia confirmada");
-            Assert.That(panel.ShowTransferSuccess(new LootId("bone")), Is.False);
+            Assert.That(panel.ShowTransferSuccess(new LootId("RES_WITHERED_BONE")), Is.False);
             foreach (RaidInventorySlotView slot in AuthoredSlots(panel))
                 Assert.That(slot.IsTransferFeedbackActive, Is.False);
             Assert.That(_view.TransferFeedbackText.text, Is.EqualTo("Transferencia confirmada"));
             RaidLootPanelView container = _view.ContainerPanel;
             Assert.That(container.EnsureSlotCount(1), Is.True);
             Assert.That(container.Present(new[] { RaidInventorySlotData.Create(
-                new LootEntry(new LootId("bone"), 13), null, null) }, null, false, false, default), Is.True);
-            Assert.That(container.ShowTransferSuccess(new LootId("bone")), Is.True);
+                new LootEntry(new LootId("RES_WITHERED_BONE"), 13), null, null) }, null, false, false, default), Is.True);
+            Assert.That(container.ShowTransferSuccess(new LootId("RES_WITHERED_BONE")), Is.True);
             Assert.That(AuthoredSlots(container)[0].IsTransferFeedbackActive, Is.True);
         }
 
         [UnityTest]
         public IEnumerator PhysicalSlot_SameItemWithNewRevisionDismissesStaleTooltip()
         {
-            LootDefinition definition = CreateTooltipDefinition("Bone", LootCategory.Material);
-            SetPrivateField(definition, "_id", "bone");
+            LootDefinition definition = CreateTooltipDefinition("Withered Bone", LootCategory.Material);
+            SetPrivateField(definition, "_id", "RES_WITHERED_BONE");
             RaidLootPanelView panel = _view.PlayerPanel;
             Assert.That(panel.EnsureSlotCount(1), Is.True);
-            var first = RaidInventorySlotData.CreateInventorySlot(new LootEntry(new LootId("bone"), 3),
+            var first = RaidInventorySlotData.CreateInventorySlot(new LootEntry(new LootId("RES_WITHERED_BONE"), 3),
                 definition, null, 0, 19, RaidLootOrigin.Dungeon);
-            var second = RaidInventorySlotData.CreateInventorySlot(new LootEntry(new LootId("bone"), 3),
+            var second = RaidInventorySlotData.CreateInventorySlot(new LootEntry(new LootId("RES_WITHERED_BONE"), 3),
                 definition, null, 0, 20, RaidLootOrigin.Dungeon);
             Object.DestroyImmediate(definition);
             Assert.That(panel.Present(new[] { first }, null, false, false, default), Is.True);
@@ -830,7 +841,7 @@ namespace Tests.PlayMode.Presentation
                 result[index] = RaidInventorySlotData.EmptyInventorySlot(index, revision);
             RaidParticipantId.TryCreate(2, out RaidParticipantId participant);
             RaidLootOrigin.TryCreatePlayer(participant, out RaidLootOrigin playerOrigin);
-            var id = new LootId("bone");
+            var id = new LootId("RES_WITHERED_BONE");
             result[0] = RaidInventorySlotData.CreateInventorySlot(new LootEntry(id, 10), null, null,
                 0, revision, RaidLootOrigin.Dungeon);
             result[7] = RaidInventorySlotData.CreateInventorySlot(new LootEntry(id, 3), null, null,

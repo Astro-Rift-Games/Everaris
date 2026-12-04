@@ -226,18 +226,18 @@ public sealed class GemInstancePersistenceTests
             Assert.That(GemCatalogRules.IsLegacyV3GemId(id), Is.True, id);
             Assert.That(Catalog.TryGet(id, out LootDefinition definition) && definition.IsSocketableGem, Is.False, id);
         }
-        foreach (string id in new[] { null, "", "bone", "GEM_UNKNOWN_X", "res_ruby_gem", Fortitude })
+        foreach (string id in new[] { null, "", "RES_WITHERED_BONE", "GEM_UNKNOWN_X", "res_ruby_gem", Fortitude })
             Assert.That(GemCatalogRules.IsLegacyV3GemId(id), Is.False, id);
     }
 
-    [TestCase("bone")]
+    [TestCase("RES_WITHERED_BONE")]
     [TestCase("GEM_UNKNOWN_X")]
     public void V3Hydration_SocketOutsideTheLegacySet_IsRejected(string socketId)
     {
         Assert.That(Hydrate("{\"inventorySchemaVersion\":3,\"revision\":9,\"loadout\":[" + SocketedItem(4, WeaponId, socketId, socketId) + "]}"), Is.False);
     }
 
-    [TestCase("bone")]
+    [TestCase("RES_WITHERED_BONE")]
     [TestCase("GEM_UNKNOWN_X")]
     public void V3Hydration_SocketOutsideTheLegacySet_BesideALegacyGem_IsRejected(string socketId)
     {
@@ -266,8 +266,8 @@ public sealed class GemInstancePersistenceTests
     private static string SocketSave(int version, bool flagged, string weapon) =>
         SaveJson(version, 3, "\"requiresEquipmentHydration\":" + (flagged ? "true" : "false") + ",\"loadout\":[" + weapon + "]");
 
-    [TestCase("bone", false)]
-    [TestCase("bone", true)]
+    [TestCase("RES_WITHERED_BONE", false)]
+    [TestCase("RES_WITHERED_BONE", true)]
     [TestCase("GEM_UNKNOWN_X", false)]
     [TestCase("GEM_UNKNOWN_X", true)]
     public void V15Cache_SocketOutsideTheLegacySet_IsRejected(string socketId, bool flagged)
@@ -277,8 +277,8 @@ public sealed class GemInstancePersistenceTests
         Assert.That(snapshot, Is.Null);
     }
 
-    [TestCase("bone", false)]
-    [TestCase("bone", true)]
+    [TestCase("RES_WITHERED_BONE", false)]
+    [TestCase("RES_WITHERED_BONE", true)]
     [TestCase("GEM_UNKNOWN_X", false)]
     [TestCase("GEM_UNKNOWN_X", true)]
     public void V15Cache_SocketOutsideTheLegacySet_BesideALegacyGem_IsRejected(string socketId, bool flagged)

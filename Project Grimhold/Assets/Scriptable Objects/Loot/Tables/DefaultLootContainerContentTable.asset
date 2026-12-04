@@ -17,10 +17,6 @@ MonoBehaviour:
     _weight: 50
     _minimumAmount: 3
     _maximumAmount: 8
-  - _definition: {fileID: 11400000, guid: 588f98d3ce1283d47adcf8bc420f12d5, type: 2}
-    _weight: 40
-    _minimumAmount: 1
-    _maximumAmount: 3
   - _definition: {fileID: 11400000, guid: 24a3850db41a2b33d4435b816dd4e4a5, type: 2}
     _weight: 30
     _minimumAmount: 1

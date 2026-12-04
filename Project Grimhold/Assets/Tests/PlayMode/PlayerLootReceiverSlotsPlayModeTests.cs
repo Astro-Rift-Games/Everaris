@@ -20,7 +20,7 @@ namespace Tests.PlayMode.Loot
     public sealed class PlayerLootReceiverSlotsPlayModeTests
     {
         private const string PlayerPrefabGuid = "fea3a7b256f965a4eb9b965832939741";
-        private static readonly LootId Bone = new("bone");
+        private static readonly LootId Bone = new("RES_WITHERED_BONE");
         private static readonly LootId Coins = new("coins");
         private NetworkRunner _runner;
         private ExtractionProgressSimulationDriver _driver;

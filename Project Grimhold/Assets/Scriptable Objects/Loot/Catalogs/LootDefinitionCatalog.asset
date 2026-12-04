@@ -13,7 +13,6 @@ MonoBehaviour:
   m_Name: LootDefinitionCatalog
   m_EditorClassIdentifier: Assembly-CSharp::LootDefinitionCatalog
   _definitions:
-  - {fileID: 11400000, guid: 588f98d3ce1283d47adcf8bc420f12d5, type: 2}
   - {fileID: 11400000, guid: 0579b9c205ee88a4b8c94315d95afa5e, type: 2}
   - {fileID: 11400000, guid: 24a3850db41a2b33d4435b816dd4e4a5, type: 2}
   - {fileID: 11400000, guid: 6f4e8f3a2c1b49d8a7e65013fcbd9421, type: 2}

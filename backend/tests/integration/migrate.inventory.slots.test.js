@@ -31,11 +31,11 @@ function legacy(_id, extra = {}) {
   return { _id, revision: 4, name: 'Unchanged', inventory: {
     currency: 19, stash: [
       { lootId: 'training_sword', amount: 2, extra: { preserve: true } },
-      { lootId: 'bone', amount: 3 }, { lootId: 'arming_sword', amount: 4 }
+      { lootId: 'RES_WITHERED_BONE', amount: 3 }, { lootId: 'arming_sword', amount: 4 }
     ], loadout: [{ lootId: 'unknown_item', amount: 7 }],
     preparedEquipment: { weaponSlot1: 'training_sword' },
     pendingReservation: { reservationId: 'r1', admittedAt: new Date(0),
-      items: [{ lootId: 'bone', amount: 2, extra: 'reserved' }, { lootId: 'bone', amount: 3 }],
+      items: [{ lootId: 'RES_WITHERED_BONE', amount: 2, extra: 'reserved' }, { lootId: 'RES_WITHERED_BONE', amount: 3 }],
       preparedEquipment: { weaponSlot1: 'training_sword' } },
     appliedExtractionReceipts: [{ raidId: 'keep', resultSequence: 1 }]
   }, ...extra };
@@ -162,7 +162,7 @@ test('inventory slot migration against MongoDB', async t => {
     const collection = badDb.db.collection('characters');
     const before = legacy('bad');
     before.inventory.loadout = [
-      { lootId: 'bone', amount: Number.MAX_SAFE_INTEGER }, { lootId: 'bone', amount: 2 }
+      { lootId: 'RES_WITHERED_BONE', amount: Number.MAX_SAFE_INTEGER }, { lootId: 'RES_WITHERED_BONE', amount: 2 }
     ];
     await collection.insertOne(before);
     for (const args of [[], ['--dry-run']]) {
