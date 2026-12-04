@@ -99,13 +99,7 @@ namespace AK
             namespace SWITCH
             {
                 static const AkUniqueID ARMING_SWORD = 3722124453U;
-                static const AkUniqueID COMPOUND_BOW = 3101202163U;
-                static const AkUniqueID GREAT_HAMMER = 562265825U;
-                static const AkUniqueID LIGHT_CROSSBOW = 2684493498U;
-                static const AkUniqueID LONG_BOW = 4157443946U;
-                static const AkUniqueID LONG_SWORD = 3859681061U;
                 static const AkUniqueID MAGIC_CINQUEDEA = 4293163990U;
-                static const AkUniqueID MAGIC_STAFF = 760977705U;
                 static const AkUniqueID MAGIC_SWORD = 1566996692U;
                 static const AkUniqueID MAGIC_WAND = 4012377915U;
                 static const AkUniqueID RAPIER = 1238745546U;
