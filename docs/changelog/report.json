@@ -1,9 +1,9 @@
 {
   "schemaVersion": 1,
-  "rawCommits": 1447,
-  "canonicalEntries": 1444,
+  "rawCommits": 1448,
+  "canonicalEntries": 1445,
   "before": {
-    "Other Changes": 388,
+    "Other Changes": 389,
     "Tests": 57,
     "Features": 550,
     "Documentation": 159,
@@ -12,9 +12,9 @@
     "Refactoring": 17
   },
   "after": {
+    "Features": 691,
     "Other Changes": 192,
     "Tests": 62,
-    "Features": 690,
     "Documentation": 177,
     "Bug Fixes": 258,
     "Maintenance": 32,
@@ -23,9 +23,9 @@
   },
   "systemCountsOverlap": true,
   "systems": {
+    "Audio": 70,
     "UI": 391,
     "World & Visibility": 238,
-    "Audio": 69,
     "Combat": 493,
     "Extraction": 205,
     "Movement": 127,
@@ -42,9 +42,9 @@
   },
   "canonical": {
     "sections": {
+      "Features": 690,
       "Other Changes": 191,
       "Tests": 62,
-      "Features": 689,
       "Documentation": 177,
       "Bug Fixes": 257,
       "Maintenance": 32,
@@ -52,9 +52,9 @@
       "Architecture & Infrastructure": 6
     },
     "systems": {
+      "Audio": 70,
       "UI": 390,
       "World & Visibility": 236,
-      "Audio": 69,
       "Combat": 491,
       "Extraction": 205,
       "Movement": 127,
@@ -77578,6 +77578,89 @@
   ],
   "examples": [
     {
+      "sha": "5814fe3253b989cd077988d2149f4520315db377",
+      "url": "https://github.com/Astro-Rift-Games/ProjectGrimhold/commit/5814fe3253b989cd077988d2149f4520315db377",
+      "subject": "add debug numbers",
+      "body": "",
+      "date": "2026-12-04T00:54:08-03:00",
+      "files": [
+        "Project Grimhold/Assets/StreamingAssets/Audio/GeneratedSoundBanks/Mac/General.bnk",
+        "Project Grimhold/Assets/StreamingAssets/Audio/GeneratedSoundBanks/Mac/General.json",
+        "Project Grimhold/Assets/StreamingAssets/Audio/GeneratedSoundBanks/Mac/General.txt",
+        "Project Grimhold/Assets/StreamingAssets/Audio/GeneratedSoundBanks/Mac/Init.json",
+        "Project Grimhold/Assets/StreamingAssets/Audio/GeneratedSoundBanks/Windows/General.bnk",
+        "Project Grimhold/Assets/StreamingAssets/Audio/GeneratedSoundBanks/Windows/General.json",
+        "Project Grimhold/Assets/StreamingAssets/Audio/GeneratedSoundBanks/Windows/General.txt",
+        "Project Grimhold/Assets/StreamingAssets/Audio/GeneratedSoundBanks/Windows/Init.json",
+        "Project Grimhold/Assets/StreamingAssets/Audio/GeneratedSoundBanks/Wwise_IDs.h"
+      ],
+      "originalType": null,
+      "originalScope": null,
+      "originalSection": "Other Changes",
+      "breaking": false,
+      "reverts": null,
+      "section": "Features",
+      "confidence": "inferred",
+      "systems": [
+        "Audio"
+      ],
+      "evidence": [
+        {
+          "source": "subject-action",
+          "value": "add debug numbers",
+          "supports": "Features"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/StreamingAssets/Audio/GeneratedSoundBanks/Mac/General.bnk",
+          "supports": "Audio"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/StreamingAssets/Audio/GeneratedSoundBanks/Mac/General.json",
+          "supports": "Audio"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/StreamingAssets/Audio/GeneratedSoundBanks/Mac/General.txt",
+          "supports": "Audio"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/StreamingAssets/Audio/GeneratedSoundBanks/Mac/Init.json",
+          "supports": "Audio"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/StreamingAssets/Audio/GeneratedSoundBanks/Windows/General.bnk",
+          "supports": "Audio"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/StreamingAssets/Audio/GeneratedSoundBanks/Windows/General.json",
+          "supports": "Audio"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/StreamingAssets/Audio/GeneratedSoundBanks/Windows/General.txt",
+          "supports": "Audio"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/StreamingAssets/Audio/GeneratedSoundBanks/Windows/Init.json",
+          "supports": "Audio"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/StreamingAssets/Audio/GeneratedSoundBanks/Wwise_IDs.h",
+          "supports": "Audio"
+        }
+      ],
+      "diagnostics": [],
+      "generic": false,
+      "secondary": false
+    },
+    {
       "sha": "f99a867fe6b2be1de55bd006f367471322dee569",
       "url": "https://github.com/Astro-Rift-Games/ProjectGrimhold/commit/f99a867fe6b2be1de55bd006f367471322dee569",
       "subject": "Clarify delegation and quality gate guidance",
@@ -80201,58 +80284,6 @@
       "diagnostics": [],
       "generic": false,
       "secondary": false
-    },
-    {
-      "sha": "7f7e48078a8838688338897ec25c31040efda711",
-      "url": "https://github.com/Astro-Rift-Games/ProjectGrimhold/commit/7f7e48078a8838688338897ec25c31040efda711",
-      "subject": "Document ability targeting contract",
-      "body": "This commit adds the targeting architecture section to the Ability System specification. It defines ownership and timing for directional, area, automatic-position, and self targeting, captures aim and validation flow, and clarifies how start and resolution use the same valid-target predicate, including Host Migration and rebind behavior. It also updates deferred implementation scope and references to the live targeting gameplay document.\n",
-      "date": "2026-10-08T23:43:04-03:00",
-      "files": [
-        "Project Grimhold/Docs/Architecture/AbilitySystemArchitecture.md"
-      ],
-      "originalType": null,
-      "originalScope": null,
-      "originalSection": "Other Changes",
-      "breaking": false,
-      "reverts": null,
-      "section": "Documentation",
-      "confidence": "inferred",
-      "systems": [
-        "Abilities",
-        "Networking & Sessions",
-        "Documentation"
-      ],
-      "evidence": [
-        {
-          "source": "artifact-paths",
-          "value": "Project Grimhold/Docs/Architecture/AbilitySystemArchitecture.md",
-          "supports": "Documentation"
-        },
-        {
-          "source": "path",
-          "value": "Project Grimhold/Docs/Architecture/AbilitySystemArchitecture.md",
-          "supports": "Abilities"
-        },
-        {
-          "source": "message-term",
-          "value": "ability",
-          "supports": "Abilities"
-        },
-        {
-          "source": "message-term",
-          "value": "Host Migration",
-          "supports": "Networking & Sessions"
-        },
-        {
-          "source": "path",
-          "value": "Project Grimhold/Docs/Architecture/AbilitySystemArchitecture.md",
-          "supports": "Documentation"
-        }
-      ],
-      "diagnostics": [],
-      "generic": false,
-      "secondary": true
     }
   ],
   "periods": [
@@ -80261,8 +80292,8 @@
       "title": "Unreleased",
       "version": "Unreleased",
       "tag": null,
-      "originalCommits": 570,
-      "canonicalEntries": 570
+      "originalCommits": 571,
+      "canonicalEntries": 571
     },
     {
       "key": "v0.5.0",
@@ -80306,6 +80337,89 @@
     }
   ],
   "commits": [
+    {
+      "sha": "5814fe3253b989cd077988d2149f4520315db377",
+      "url": "https://github.com/Astro-Rift-Games/ProjectGrimhold/commit/5814fe3253b989cd077988d2149f4520315db377",
+      "subject": "add debug numbers",
+      "body": "",
+      "date": "2026-12-04T00:54:08-03:00",
+      "files": [
+        "Project Grimhold/Assets/StreamingAssets/Audio/GeneratedSoundBanks/Mac/General.bnk",
+        "Project Grimhold/Assets/StreamingAssets/Audio/GeneratedSoundBanks/Mac/General.json",
+        "Project Grimhold/Assets/StreamingAssets/Audio/GeneratedSoundBanks/Mac/General.txt",
+        "Project Grimhold/Assets/StreamingAssets/Audio/GeneratedSoundBanks/Mac/Init.json",
+        "Project Grimhold/Assets/StreamingAssets/Audio/GeneratedSoundBanks/Windows/General.bnk",
+        "Project Grimhold/Assets/StreamingAssets/Audio/GeneratedSoundBanks/Windows/General.json",
+        "Project Grimhold/Assets/StreamingAssets/Audio/GeneratedSoundBanks/Windows/General.txt",
+        "Project Grimhold/Assets/StreamingAssets/Audio/GeneratedSoundBanks/Windows/Init.json",
+        "Project Grimhold/Assets/StreamingAssets/Audio/GeneratedSoundBanks/Wwise_IDs.h"
+      ],
+      "originalType": null,
+      "originalScope": null,
+      "originalSection": "Other Changes",
+      "breaking": false,
+      "reverts": null,
+      "section": "Features",
+      "confidence": "inferred",
+      "systems": [
+        "Audio"
+      ],
+      "evidence": [
+        {
+          "source": "subject-action",
+          "value": "add debug numbers",
+          "supports": "Features"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/StreamingAssets/Audio/GeneratedSoundBanks/Mac/General.bnk",
+          "supports": "Audio"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/StreamingAssets/Audio/GeneratedSoundBanks/Mac/General.json",
+          "supports": "Audio"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/StreamingAssets/Audio/GeneratedSoundBanks/Mac/General.txt",
+          "supports": "Audio"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/StreamingAssets/Audio/GeneratedSoundBanks/Mac/Init.json",
+          "supports": "Audio"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/StreamingAssets/Audio/GeneratedSoundBanks/Windows/General.bnk",
+          "supports": "Audio"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/StreamingAssets/Audio/GeneratedSoundBanks/Windows/General.json",
+          "supports": "Audio"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/StreamingAssets/Audio/GeneratedSoundBanks/Windows/General.txt",
+          "supports": "Audio"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/StreamingAssets/Audio/GeneratedSoundBanks/Windows/Init.json",
+          "supports": "Audio"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/StreamingAssets/Audio/GeneratedSoundBanks/Wwise_IDs.h",
+          "supports": "Audio"
+        }
+      ],
+      "diagnostics": [],
+      "generic": false,
+      "secondary": false
+    },
     {
       "sha": "7d54da854e3984f982957bb3fc113debea65b71e",
       "url": "https://github.com/Astro-Rift-Games/ProjectGrimhold/commit/7d54da854e3984f982957bb3fc113debea65b71e",

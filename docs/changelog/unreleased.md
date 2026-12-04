@@ -4,17 +4,17 @@
 
 Release: Unreleased
 
-570 original commits; 570 canonical entries.
+571 original commits; 571 canonical entries.
 
 ## Canonical classification
 
-230 features; 164 bug fixes; 4 refactoring; 1 architecture & infrastructure; 87 documentation; 33 tests; 21 maintenance; 30 other changes
+231 features; 164 bug fixes; 4 refactoring; 1 architecture & infrastructure; 87 documentation; 33 tests; 21 maintenance; 30 other changes
 
 | System | Features | Fixes | Refactors / perf | Infrastructure | Secondary | Reverts / other |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: |
 | Abilities | 32 | 20 | 1 | 0 | 13 | 1 |
 | Art & Animation | 45 | 18 | 3 | 0 | 12 | 9 |
-| Audio | 21 | 4 | 0 | 0 | 7 | 7 |
+| Audio | 22 | 4 | 0 | 0 | 7 | 7 |
 | Build & Tooling | 161 | 103 | 4 | 1 | 44 | 7 |
 | Combat | 100 | 42 | 2 | 0 | 30 | 3 |
 | Documentation | 68 | 55 | 0 | 0 | 32 | 2 |
@@ -30,6 +30,57 @@ Release: Unreleased
 | World & Visibility | 72 | 29 | 1 | 0 | 11 | 15 |
 
 ## Original commit records
+
+### 5814fe3253b989cd077988d2149f4520315db377
+
+[5814fe3253b989cd077988d2149f4520315db377](https://github.com/Astro-Rift-Games/ProjectGrimhold/commit/5814fe3253b989cd077988d2149f4520315db377)
+
+Date: 2026-12-04T00:54:08-03:00 · Classification: Features (inferred) · Systems: Audio
+
+Flags: primary or unclassified
+
+#### Original subject
+
+```text
+add debug numbers
+```
+
+#### Original body
+
+```text
+
+```
+
+#### Changed paths
+
+```text
+Project Grimhold/Assets/StreamingAssets/Audio/GeneratedSoundBanks/Mac/General.bnk
+Project Grimhold/Assets/StreamingAssets/Audio/GeneratedSoundBanks/Mac/General.json
+Project Grimhold/Assets/StreamingAssets/Audio/GeneratedSoundBanks/Mac/General.txt
+Project Grimhold/Assets/StreamingAssets/Audio/GeneratedSoundBanks/Mac/Init.json
+Project Grimhold/Assets/StreamingAssets/Audio/GeneratedSoundBanks/Windows/General.bnk
+Project Grimhold/Assets/StreamingAssets/Audio/GeneratedSoundBanks/Windows/General.json
+Project Grimhold/Assets/StreamingAssets/Audio/GeneratedSoundBanks/Windows/General.txt
+Project Grimhold/Assets/StreamingAssets/Audio/GeneratedSoundBanks/Windows/Init.json
+Project Grimhold/Assets/StreamingAssets/Audio/GeneratedSoundBanks/Wwise_IDs.h
+```
+
+#### Classification evidence
+
+- subject-action → Features: add debug numbers
+- path → Audio: Project Grimhold/Assets/StreamingAssets/Audio/GeneratedSoundBanks/Mac/General.bnk
+- path → Audio: Project Grimhold/Assets/StreamingAssets/Audio/GeneratedSoundBanks/Mac/General.json
+- path → Audio: Project Grimhold/Assets/StreamingAssets/Audio/GeneratedSoundBanks/Mac/General.txt
+- path → Audio: Project Grimhold/Assets/StreamingAssets/Audio/GeneratedSoundBanks/Mac/Init.json
+- path → Audio: Project Grimhold/Assets/StreamingAssets/Audio/GeneratedSoundBanks/Windows/General.bnk
+- path → Audio: Project Grimhold/Assets/StreamingAssets/Audio/GeneratedSoundBanks/Windows/General.json
+- path → Audio: Project Grimhold/Assets/StreamingAssets/Audio/GeneratedSoundBanks/Windows/General.txt
+- path → Audio: Project Grimhold/Assets/StreamingAssets/Audio/GeneratedSoundBanks/Windows/Init.json
+- path → Audio: Project Grimhold/Assets/StreamingAssets/Audio/GeneratedSoundBanks/Wwise\_IDs.h
+
+#### Diagnostics
+
+- No classification ambiguity detected.
 
 ### 7d54da854e3984f982957bb3fc113debea65b71e
 
