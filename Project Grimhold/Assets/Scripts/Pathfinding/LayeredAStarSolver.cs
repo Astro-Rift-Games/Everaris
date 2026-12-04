@@ -18,6 +18,8 @@ public sealed class LayeredAStarSolver
     private readonly HashSet<LayeredNodeCoord> _closed = new HashSet<LayeredNodeCoord>(256);
     private readonly List<(LayeredNodeCoord node, float fScore)> _open = new List<(LayeredNodeCoord, float)>(256);
 
+    public int LastSearchIterations { get; private set; }
+
     public bool TryFindPath(
         LayeredNavigationGraph graph,
         in LayeredNodeCoord start,
@@ -27,6 +29,7 @@ public sealed class LayeredAStarSolver
         int maxIterations = 8000)
     {
         resultPath.Clear();
+        LastSearchIterations = 0;
         if (graph == null || !graph.IsWalkable(in start) || !graph.IsWalkable(in goal))
         {
             return false;
@@ -36,6 +39,11 @@ public sealed class LayeredAStarSolver
         {
             resultPath.Add(start);
             return true;
+        }
+
+        if (start.Band != goal.Band && !graph.HasTraversableBandPath(start.Band, goal.Band, in capabilities))
+        {
+            return false;
         }
 
         _gScore.Clear();
@@ -61,6 +69,7 @@ public sealed class LayeredAStarSolver
 
             if (current.Equals(goal))
             {
+                LastSearchIterations = iterations;
                 ReconstructPath(current, resultPath);
                 return true;
             }
@@ -115,6 +124,7 @@ public sealed class LayeredAStarSolver
             }
         }
 
+        LastSearchIterations = iterations;
         return false;
     }
 

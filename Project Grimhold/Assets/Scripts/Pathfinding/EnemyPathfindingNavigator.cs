@@ -406,11 +406,12 @@ public sealed class EnemyPathfindingNavigator : MonoBehaviour
             _layeredSolver ??= new LayeredAStarSolver();
             bool hasStart = _grid.TryGetNearestWalkableNode(currentPos, agentBand, out int sx, out int sy);
             bool hasGoal = _grid.TryGetNearestWalkableNode(targetPos, targetBand, out int gx, out int gy);
+            int maxIterations = _config != null ? Mathf.Max(64, _config.MaxPathIterations) : 2048;
             if (hasStart && hasGoal)
             {
                 var startCoord = new LayeredNodeCoord(agentFloor, agentBand, sx, sy);
                 var goalCoord = new LayeredNodeCoord(agentFloor, targetBand, gx, gy);
-                if (_layeredSolver.TryFindPath(layeredGraph, in startCoord, in goalCoord, in caps, _layeredPathBuffer) &&
+                if (_layeredSolver.TryFindPath(layeredGraph, in startCoord, in goalCoord, in caps, _layeredPathBuffer, maxIterations) &&
                     _layeredPathBuffer.Count > 0)
                 {
                     for (int i = 0; i < _layeredPathBuffer.Count; i++)
@@ -428,6 +429,27 @@ public sealed class EnemyPathfindingNavigator : MonoBehaviour
             else
             {
                 status = AStarPathStatus.NoPath;
+            }
+
+            // When no cross-cota path exists, fall back to a same-cota partial approach so enemies advance
+            // toward the edge/target instead of freezing in place (TASK-359).
+            if (status == AStarPathStatus.NoPath)
+            {
+                status = _solver.FindPathWithStatus(
+                    _grid,
+                    currentPos,
+                    targetPos,
+                    _enablePathSmoothing,
+                    _config != null ? _config.PathSmoothingRadius : 0.4f,
+                    _waypointBuffer,
+                    allowPartialPath: true,
+                    logIterationWarning: false,
+                    elevationBand: agentBand,
+                    floorIndex: agentFloor);
+                if (status == AStarPathStatus.Complete)
+                {
+                    status = AStarPathStatus.Partial;
+                }
             }
         }
         else

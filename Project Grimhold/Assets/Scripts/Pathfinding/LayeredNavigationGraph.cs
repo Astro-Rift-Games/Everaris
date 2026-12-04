@@ -243,6 +243,65 @@ public sealed class LayeredNavigationGraph
             : Array.Empty<ElevationNavigationLink>();
     }
 
+    /// <summary>
+    /// O(links) reachability pre-check across the 3 elevation bands using only non-occupied links
+    /// traversable by <paramref name="capabilities"/> whose endpoints are walkable.
+    /// Avoids burning A* iterations when no vertical connection links startBand to goalBand (TASK-359).
+    /// </summary>
+    public bool HasTraversableBandPath(
+        ElevationBand startBand,
+        ElevationBand goalBand,
+        in EnemyVerticalCapabilities capabilities)
+    {
+        int startIdx = BandToArrayIndex(startBand);
+        int goalIdx = BandToArrayIndex(goalBand);
+        if (startIdx == goalIdx) return true;
+        if (_linksById.Count == 0) return false;
+
+        int reachableMask = 1 << startIdx;
+        for (int pass = 0; pass < 2; pass++)
+        {
+            bool changed = false;
+            foreach (ElevationNavigationLink link in _linksById.Values)
+            {
+                if (link.IsOccupied || !capabilities.CanTraverseConnection(link.ConnectionType))
+                {
+                    continue;
+                }
+
+                LayeredNodeCoord lowerNode = link.LowerNode;
+                LayeredNodeCoord upperNode = link.UpperNode;
+                if (!IsWalkable(lowerNode.Band, lowerNode.X, lowerNode.Y) ||
+                    !IsWalkable(upperNode.Band, upperNode.X, upperNode.Y))
+                {
+                    continue;
+                }
+
+                int lowerIdx = BandToArrayIndex(lowerNode.Band);
+                int upperIdx = BandToArrayIndex(upperNode.Band);
+
+                if ((reachableMask & (1 << upperIdx)) != 0 && (reachableMask & (1 << lowerIdx)) == 0)
+                {
+                    reachableMask |= 1 << lowerIdx;
+                    changed = true;
+                }
+
+                if (link.IsBidirectional &&
+                    (reachableMask & (1 << lowerIdx)) != 0 &&
+                    (reachableMask & (1 << upperIdx)) == 0)
+                {
+                    reachableMask |= 1 << upperIdx;
+                    changed = true;
+                }
+            }
+
+            if ((reachableMask & (1 << goalIdx)) != 0) return true;
+            if (!changed) break;
+        }
+
+        return (reachableMask & (1 << goalIdx)) != 0;
+    }
+
     private void IndexLinkAtNode(in LayeredNodeCoord node, ElevationNavigationLink link)
     {
         if (!_linksByNode.TryGetValue(node, out List<ElevationNavigationLink> list))
