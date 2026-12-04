@@ -261,11 +261,11 @@ public sealed class ExtractionSocketedUnitsTests
     [Test]
     public void NonEquipmentKeepsItsStack_AndSitsBesideTheUnits()
     {
-        Assert.That(ExtractionPayloadBuilder.TryBuildItems(_catalog, new[] { Index("bone") }, new[] { 4 },
+        Assert.That(ExtractionPayloadBuilder.TryBuildItems(_catalog, new[] { Index("RES_WITHERED_BONE") }, new[] { 4 },
             new[] { Index("arming_sword") }, new int[2], out List<StashItem> items), Is.True);
 
         Assert.That(items.Count, Is.EqualTo(2));
-        StashItem bone = items.Single(item => item.LootId.Value == "bone");
+        StashItem bone = items.Single(item => item.LootId.Value == "RES_WITHERED_BONE");
         Assert.That(bone.Amount, Is.EqualTo(4));
         Assert.That(items.Single(item => item.LootId.Value == "arming_sword").Amount, Is.EqualTo(1));
     }
@@ -282,7 +282,7 @@ public sealed class ExtractionSocketedUnitsTests
     [Test]
     public void ANonEquipmentTemplateAsAUnit_IsRejected()
     {
-        Assert.That(ExtractionPayloadBuilder.TryBuildItems(_catalog, new int[0], new int[0], new[] { Index("bone") }, new int[2], out _), Is.False);
+        Assert.That(ExtractionPayloadBuilder.TryBuildItems(_catalog, new int[0], new int[0], new[] { Index("RES_WITHERED_BONE") }, new int[2], out _), Is.False);
     }
 
     // Weapons with 0-2 sockets keep their previous bodies: the old one-word carrier widens to the record, and the unit built
@@ -329,7 +329,7 @@ public sealed class ExtractionSocketedUnitsTests
         slotWords[2 * armor] = chest.Word0;
         slotWords[2 * armor + 1] = chest.Word1;
         var stage = new ExtractionPayloadBuilder.StagedHalf(sequence, unitIndices, unitWords, slotWords);
-        var commit = new ExtractionPayloadBuilder.CommitHalf(sequence, new[] { Index("bone") }, new[] { 5 }, slotIndices,
+        var commit = new ExtractionPayloadBuilder.CommitHalf(sequence, new[] { Index("RES_WITHERED_BONE") }, new[] { 5 }, slotIndices,
             unitIndices.Length, ExtractionPayloadBuilder.ComputeDigest(sequence, unitIndices, unitWords, slotIndices, slotWords));
         return (stage, commit);
     }
@@ -346,10 +346,10 @@ public sealed class ExtractionSocketedUnitsTests
         Assert.That(Pair(stage, commit, out List<StashItem> items, out PreparedEquipmentLoadout prepared, out string error),
             Is.EqualTo(ExtractionPayloadBuilder.PairOutcome.Paired), error);
 
-        Assert.That(items.Select(item => item.LootId.Value), Is.EquivalentTo(new[] { "arming_sword", "placeholder_boots", "shield", "bone" }));
+        Assert.That(items.Select(item => item.LootId.Value), Is.EquivalentTo(new[] { "arming_sword", "placeholder_boots", "shield", "RES_WITHERED_BONE" }));
         Assert.That(items.Single(item => item.LootId.Value == "arming_sword").Instance.GemSocketCount, Is.EqualTo(4));
         Assert.That(items.Single(item => item.LootId.Value == "shield").Instance.GemSocketCount, Is.EqualTo(2));
-        Assert.That(items.Single(item => item.LootId.Value == "bone").Amount, Is.EqualTo(5));
+        Assert.That(items.Single(item => item.LootId.Value == "RES_WITHERED_BONE").Amount, Is.EqualTo(5));
         EquipmentInstance chest = prepared.GetInstance(EquipmentSlot.Armor);
         Assert.That(chest.GemSocketCount, Is.EqualTo(5));
         Assert.That(chest.ArmorUpgradeLevel, Is.EqualTo(2));
@@ -466,7 +466,7 @@ public sealed class ExtractionSocketedUnitsTests
     public void AnEquipmentTemplateInTheCommitAggregates_IsRejected()
     {
         var (stage, commit) = ValidPair();
-        var bad = new ExtractionPayloadBuilder.CommitHalf(Sequence, new[] { Index("bone"), Index("placeholder_boots") }, new[] { 1, 2 },
+        var bad = new ExtractionPayloadBuilder.CommitHalf(Sequence, new[] { Index("RES_WITHERED_BONE"), Index("placeholder_boots") }, new[] { 1, 2 },
             commit.SlotIndices, commit.StagedUnitCount, commit.StagedDigest);
 
         Assert.That(Pair(stage, bad, out List<StashItem> items, out _, out string error), Is.EqualTo(ExtractionPayloadBuilder.PairOutcome.Rejected));
@@ -497,7 +497,7 @@ public sealed class ExtractionSocketedUnitsTests
         Assert.That(Pair(tooMany, tooManyCommit, out _, out _, out _), Is.EqualTo(ExtractionPayloadBuilder.PairOutcome.Rejected));
 
         // Units and non-equipment types share the thirty backpack slots.
-        var sharedCommit = new ExtractionPayloadBuilder.CommitHalf(Sequence, new[] { Index("bone") }, new[] { 1 }, slotIndices, units,
+        var sharedCommit = new ExtractionPayloadBuilder.CommitHalf(Sequence, new[] { Index("RES_WITHERED_BONE") }, new[] { 1 }, slotIndices, units,
             ExtractionPayloadBuilder.ComputeDigest(Sequence, indices, words, slotIndices, slotWords));
         Assert.That(Pair(full, sharedCommit, out _, out _, out _), Is.EqualTo(ExtractionPayloadBuilder.PairOutcome.Rejected));
 

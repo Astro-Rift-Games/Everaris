@@ -25,7 +25,7 @@ namespace Tests.PlayMode.Utilities
         private static readonly LootId CompassId = PlayerConsumableNetworkController.RuneCompassId;
         private static readonly LootId DetectorId = PlayerConsumableNetworkController.ArcaneDetectorId;
         private static readonly LootId EtherDustId = new("RES_ETHER_DUST");
-        private static readonly LootId BoneId = new("bone");
+        private static readonly LootId BoneId = new("RES_WITHERED_BONE");
         private static readonly LootId PilgrimLightId = PlayerInventoryPassiveEffectsController.PilgrimLightId;
         private static readonly LootId VoidBellId = PlayerInventoryPassiveEffectsController.VoidBellId;
         private static readonly LootId WandererEyeId = PlayerInventoryPassiveEffectsController.WandererEyeId;

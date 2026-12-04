@@ -155,12 +155,12 @@ Rule in force (S11 of `odd/tasks/inventory-ui-polish.md`, user messages L23 "los
 icon area. Each sprite is drawn at its own largest whole factor of its native pixel size that fits the box,
 k = max(1, floor(min(64 / w, 64 / h))), so it is an integer per item and never a stretch: pixels stay square and crisp. It
 supersedes the uniform density of S7/L11 (one factor per slot type, x2 grid and x3 equipment), which the user replaced knowing
-that the current art, drawn on different canvases, gives items of different pixel sizes. Examples: bone 8x8 at x8 is 64x64,
+that the current art, drawn on different canvases, gives items of different pixel sizes. Examples: Coins 8x8 at x8 is 64x64,
 Arming Sword 11x27 at x2 is 22x54, gloves 6x6 at x10 is 60x60, Great Hammer 17x33 stays at x1, every 16x16 icon (potions,
 gems, shield, category placeholders) is x4 = 64x64.
 
 Before L11 the Icon Image had a fixed rect with `preserveAspect`, which scaled each sprite until its longest side filled the
-rect (an 8x8 bone at 7.5x and an 11x27 sword at 2.2x). The slot views now size the Icon from the serialized `_iconBoxSize`
+rect (an 8x8 coin at 7.5x and an 11x27 sword at 2.2x). The slot views now size the Icon from the serialized `_iconBoxSize`
 (64 in every slot prefab of the personal grid, Stash, container, Quick Slots and the three equipment grids; `0` keeps the legacy
 fixed rect for views that do not opt in). `RaidInventorySlotView.ApplyIconBox` is the one shared implementation, called after
 every sprite assignment (items, reserved glyph, empty-category placeholder, Quick Slots) and by `TownEquipmentSlotView`. It writes
@@ -172,9 +172,9 @@ band: centre 63 units above the bottom in the 100 unit cells of the personal gri
 Stash cells and the 130 unit Inventory/Attributes equipment cells, 63 in the 125 unit Stash equipment cells and 80 in the 125 unit
 Quick Slots. Equipment cells draw no count. `SlotIconBoxSizingTests` pins the per-item factor, the fit and that one more
 factor would not fit, the box clearance, the placeholder and reserved-glyph rule and the Inventory/Attributes parity against the
-real `LootDefinition` icons; `EmptyEquipmentCategoryTests` pins the same size rule for the category swap. The 140 shipped icons
-range from 13x33 (Zweihander, x1) to 64x64: two icons at x1, eight at x2, six at x3, 110 at x4, six at x5 (12x7 trousers), two at
-x8 (Bone, Coins) and six at x10 (6x6 gloves). Items drawn on smaller canvases therefore look larger than items drawn on 16x16 or
+real `LootDefinition` icons; `EmptyEquipmentCategoryTests` pins the same size rule for the category swap. The 139 shipped icons
+range from 13x33 (Zweihander, x1) to 64x64: two icons at x1, eight at x2, six at x3, 110 at x4, six at x5 (12x7 trousers), one at
+x8 (Coins) and six at x10 (6x6 gloves). Items drawn on smaller canvases therefore look larger than items drawn on 16x16 or
 taller ones; evening that out is an art task, not a scaling one.
 
 Raid player projection reads exactly addresses `0..29` through `TryGetInventorySlot`, independent

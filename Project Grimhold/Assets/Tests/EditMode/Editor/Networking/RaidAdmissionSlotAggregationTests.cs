@@ -7,7 +7,7 @@ public sealed class RaidAdmissionSlotAggregationTests
     public void DuplicateSlotReservation_CreatesOneAggregateAdmissionEntry()
     {
         RaidCode.TryParse("123456", out var code);
-        var bone = new LootId("bone");
+        var bone = new LootId("RES_WITHERED_BONE");
         var sword = new LootId("rapier");
         var reservation = new PendingLoadoutReservation("reservation", new[]
         {
@@ -25,7 +25,7 @@ public sealed class RaidAdmissionSlotAggregationTests
     [TestCase(4, false)]
     public void ConfirmationComparison_AggregatesSplitStacks_RejectsRealQuantityMismatch(int actual, bool matches)
     {
-        var bone = new LootId("bone");
+        var bone = new LootId("RES_WITHERED_BONE");
         Assert.That(RaidAdmissionLoadoutMatcherTests.MatchesInventory(
             new[] { new StashItem(bone, 3, 7), new StashItem(bone, 2, 1) },
             new[] { new LootEntry(bone, actual) }), Is.EqualTo(matches));
@@ -46,7 +46,7 @@ public sealed class RaidAdmissionSlotAggregationTests
     {
         Assert.That(ProfileInventoryRules.TryAggregate(new[]
         {
-            new StashItem(new LootId("bone"), int.MaxValue, 0), new StashItem(new LootId("bone"), 1, 2)
+            new StashItem(new LootId("RES_WITHERED_BONE"), int.MaxValue, 0), new StashItem(new LootId("RES_WITHERED_BONE"), 1, 2)
         }, out _), Is.False);
     }
 }

@@ -198,7 +198,7 @@ namespace Tests.PlayMode.Loot
                         Assert.That(container.TrySetRandomGenerationOverride(runner, instance, 144, 0), Is.True);
                     else
                         Assert.That(container.TrySetInitialContentOverride(runner, instance,
-                            new[] { new LootEntry(new LootId("bone"), 2) }), Is.True);
+                            new[] { new LootEntry(new LootId("RES_WITHERED_BONE"), 2) }), Is.True);
                 });
             Assert.That(spawned, Is.Not.Null);
             return spawned.GetComponent<NetworkLootContainer>();

@@ -35,7 +35,7 @@ namespace Tests.PlayMode.Loot
         private const string PlayerPrefabGuid = "fea3a7b256f965a4eb9b965832939741";
         private static readonly LootId Sword = new("arming_sword");
         private static readonly LootId Ruby = new("GEM_FORTITUDE_FRAGMENT");
-        private static readonly LootId Bone = new("bone");
+        private static readonly LootId Bone = new("RES_WITHERED_BONE");
         private static readonly LootId Shield = new("shield");
         private static readonly LootId Chest = new("heavy_armor_breastplate");
         private static readonly LootId Gloves = new("heavy_armor_gauntlets");

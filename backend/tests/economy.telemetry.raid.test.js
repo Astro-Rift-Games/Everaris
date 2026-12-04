@@ -43,8 +43,8 @@ const GEARED_EQUIPMENT = () => emptyEquipment({
   helmet: createEquipment('heavy_armor_helmet'), gloves: createEquipment('heavy_armor_gauntlets')
 });
 const GEARED_REPLACEMENT_GOLD = 250 + 320 + 180 + 120;
-const GEARED_CARRIED_VALUE = 125 + 160 + 90 + 60 + 20 * 2 + 5 * 3;
-const RESERVED_ITEMS = [{ slot: 0, lootId: 'CON_HEALTH_POTION', amount: 2 }, { slot: 1, lootId: 'bone', amount: 3 }];
+const GEARED_CARRIED_VALUE = 125 + 160 + 90 + 60 + 20 * 2 + 10 * 3; // 3 units of RES_WITHERED_BONE at its 10 sell value (bone sold at 5)
+const RESERVED_ITEMS = [{ slot: 0, lootId: 'CON_HEALTH_POTION', amount: 2 }, { slot: 1, lootId: 'RES_WITHERED_BONE', amount: 3 }];
 
 async function createRaidCharacter({ reservation = {}, inventory = {}, level = 1 } = {}) {
   const accountId = new mongoose.Types.ObjectId();
@@ -135,7 +135,7 @@ test('an extraction that carried only a training weapon is classified naked with
 
 test('an extraction replay emits nothing more and leaves state unchanged', async () => {
   const { accountId } = await createRaidCharacter();
-  await publishResult(accountId, { items: [{ lootId: 'bone', amount: 1 }] });
+  await publishResult(accountId, { items: [{ lootId: 'RES_WITHERED_BONE', amount: 1 }] });
   await ExtractionCommitService.commit(accountId, { raidId: 'raid-1', resultSequence: 1 });
   const afterFirst = await rawOf(accountId);
 
@@ -177,7 +177,7 @@ test('a committed defeat emits one raid_close event with the lost value and lost
   });
   assert.equal('extractedItemsValue' in details, false);
   assert.deepEqual(byLootId(lostItems), byLootId([
-    { lootId: 'CON_HEALTH_POTION', amount: 2 }, { lootId: 'bone', amount: 3 }, { lootId: 'magic_sword', amount: 1 },
+    { lootId: 'CON_HEALTH_POTION', amount: 2 }, { lootId: 'RES_WITHERED_BONE', amount: 3 }, { lootId: 'magic_sword', amount: 1 },
     { lootId: 'heavy_armor_breastplate', amount: 1 }, { lootId: 'heavy_armor_helmet', amount: 1 },
     { lootId: 'heavy_armor_gauntlets', amount: 1 }
   ]));

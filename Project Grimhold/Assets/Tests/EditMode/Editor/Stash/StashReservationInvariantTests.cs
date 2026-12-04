@@ -18,7 +18,7 @@ namespace Tests.EditMode.Stash
         private const string ProfileValue = "47474747474747474747474747474747";
 
         private static readonly LootId Sword = new("rapier");
-        private static readonly LootId Bone = new("bone");
+        private static readonly LootId Bone = new("RES_WITHERED_BONE");
 
         private LootDefinitionCatalog _catalog;
 

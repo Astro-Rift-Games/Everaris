@@ -43,7 +43,7 @@ public sealed class PendingExtractionRecoveryTests
     [Test]
     public async Task MissingAuthoritativeResult_RetiresMatchingPending_WarnsOnce_ThenReconcilesToBackend()
     {
-        CommitPending(_receipt, new StashItem(new LootId("bone"), 2, 0));
+        CommitPending(_receipt, new StashItem(new LootId("RES_WITHERED_BONE"), 2, 0));
         Assert.That(_store.GetLoadout(), Is.Not.Empty, "The extracted loot is optimistic local state.");
         Assert.That(_store.ApplyConfirmedTransferAll(EmptyTransferAll(10)), Is.EqualTo(StashOperationResult.InvalidInventory),
             "A pending extraction blocks bulk transfer.");
@@ -58,7 +58,7 @@ public sealed class PendingExtractionRecoveryTests
                 Assert.That(request.raidId, Is.EqualTo(_receipt.RaidId));
                 Assert.That(request.resultSequence, Is.EqualTo(_receipt.ResultSequence));
                 Assert.That(request.items, Has.Length.EqualTo(1));
-                Assert.That(request.items[0].lootId, Is.EqualTo("bone"));
+                Assert.That(request.items[0].lootId, Is.EqualTo("RES_WITHERED_BONE"));
                 Assert.That(request.items[0].amount, Is.EqualTo(2));
                 return Task.FromResult((false, default(CommitExtractionUnifiedResult),
                     new BackendError { error = "NO_AUTHORITATIVE_RESULT" }));
@@ -97,7 +97,7 @@ public sealed class PendingExtractionRecoveryTests
     [TestCase("REVISION_CONFLICT")]
     public async Task OtherFailures_RetainExactPendingState_WithoutReconciling(string code)
     {
-        CommitPending(_receipt, new StashItem(new LootId("bone"), 2, 0));
+        CommitPending(_receipt, new StashItem(new LootId("RES_WITHERED_BONE"), 2, 0));
         string before = LocalProfileSaveCodec.Encode(_repository.Snapshot);
         LogAssert.Expect(LogType.Error, ReplayFailureLog);
 
@@ -115,7 +115,7 @@ public sealed class PendingExtractionRecoveryTests
     [Test]
     public async Task Success_CompletesWithAcknowledgedRevision_AndDoesNotRetireOrReconcile()
     {
-        CommitPending(_receipt, new StashItem(new LootId("bone"), 2, 0));
+        CommitPending(_receipt, new StashItem(new LootId("RES_WITHERED_BONE"), 2, 0));
         ExtractionReceipt? completedReceipt = null;
         int completedRevision = -1;
         LogAssert.Expect(LogType.Log, "[ApplicationStashServiceBootstrapper] Successfully recovered pending extraction commit.");
@@ -140,7 +140,7 @@ public sealed class PendingExtractionRecoveryTests
     [Test]
     public async Task Success_WithFailedHydration_RetainsPending_WithoutReconciling()
     {
-        CommitPending(_receipt, new StashItem(new LootId("bone"), 2, 0));
+        CommitPending(_receipt, new StashItem(new LootId("RES_WITHERED_BONE"), 2, 0));
         string before = LocalProfileSaveCodec.Encode(_repository.Snapshot);
         LogAssert.Expect(LogType.Error, new Regex("authoritative hydration failed"));
 
@@ -157,7 +157,7 @@ public sealed class PendingExtractionRecoveryTests
     [Test]
     public async Task MissingAuthoritativeResult_RetirementWriteFailure_RetainsPending_WithoutReconciling()
     {
-        CommitPending(_receipt, new StashItem(new LootId("bone"), 2, 0));
+        CommitPending(_receipt, new StashItem(new LootId("RES_WITHERED_BONE"), 2, 0));
         string before = LocalProfileSaveCodec.Encode(_repository.Snapshot);
         _repository.FailSave = true;
         LogAssert.Expect(LogType.Error,
@@ -204,7 +204,7 @@ public sealed class PendingExtractionRecoveryTests
     [Test]
     public void TryRetireExtractionCommit_IsReceiptGuarded()
     {
-        CommitPending(_receipt, new StashItem(new LootId("bone"), 2, 0));
+        CommitPending(_receipt, new StashItem(new LootId("RES_WITHERED_BONE"), 2, 0));
         string before = LocalProfileSaveCodec.Encode(_repository.Snapshot);
         int commits = 0;
         _store.ProfileCommitted += _ => commits++;

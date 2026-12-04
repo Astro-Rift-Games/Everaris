@@ -56,7 +56,7 @@ namespace Tests.EditMode.Stash
         [Test]
         public void EvaluateTransferToLoadout_ValidTransfer_SucceedsWithoutMovingAnythingUntilTheTransferRuns()
         {
-            var bone = new LootId("bone");
+            var bone = new LootId("RES_WITHERED_BONE");
             LocalProfileStore store = CreateStore(snapshot => snapshot.Stash.Add(new StashItem(bone, 3)));
             int commits = 0;
             store.ProfileCommitted += _ => commits++;
@@ -107,7 +107,7 @@ namespace Tests.EditMode.Stash
             LocalProfileStore store = CreateStore(null);
 
             Assert.That(
-                store.EvaluateTransferToStash(new LootId("bone"), 1),
+                store.EvaluateTransferToStash(new LootId("RES_WITHERED_BONE"), 1),
                 Is.EqualTo(StashOperationResult.InvalidInventory));
         }
 
@@ -115,7 +115,7 @@ namespace Tests.EditMode.Stash
         public void Evaluators_WhileAReservationIsPending_ReportReservationPending()
         {
             var sword = new LootId("rapier");
-            var bone = new LootId("bone");
+            var bone = new LootId("RES_WITHERED_BONE");
             LocalProfileStore store = CreateStore(snapshot =>
             {
                 snapshot.Stash.Add(new StashItem(bone, 1));
@@ -147,7 +147,7 @@ namespace Tests.EditMode.Stash
                 new InMemoryLocalProfileRepository(),
                 new ProfileId(ProfileValue),
                 _catalog);
-            var bone = new LootId("bone");
+            var bone = new LootId("RES_WITHERED_BONE");
 
             Assert.That(store.EvaluateTransferToLoadout(bone, 1), Is.EqualTo(StashOperationResult.InvalidInventory));
             Assert.That(store.EvaluateTransferToStash(bone, 1), Is.EqualTo(StashOperationResult.InvalidInventory));

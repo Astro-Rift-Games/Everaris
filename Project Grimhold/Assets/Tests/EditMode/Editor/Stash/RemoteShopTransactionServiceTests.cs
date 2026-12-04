@@ -12,7 +12,7 @@ using UnityEngine.TestTools;
 public sealed class RemoteShopTransactionServiceTests
 {
     private static readonly ProfileId Profile = new ProfileId("11111111111111111111111111111111");
-    private static readonly LootId Bone = new LootId("bone");
+    private static readonly LootId Bone = new LootId("RES_WITHERED_BONE");
     private LocalProfileRepository _repository;
     private MemoryFileStore _files;
     private bool _failLocalWrites;
@@ -54,7 +54,7 @@ public sealed class RemoteShopTransactionServiceTests
         _buybackResponse = new ShopTransactionResult
         {
             currency = 91, revision = 8,
-            loadout = new[] { new InventoryItemData { lootId = "bone", amount = 1 } },
+            loadout = new[] { new InventoryItemData { lootId = "RES_WITHERED_BONE", amount = 1 } },
             buyback = Rows("remaining")
         };
         _service.InitializeBuyback(_ledger, (transactionId, entryId, amount, revision) =>
@@ -100,7 +100,7 @@ public sealed class RemoteShopTransactionServiceTests
         Assert.That(_purchase, Is.True);
         Assert.That(_calls, Is.EqualTo(1));
         Assert.That(_request.sales, Is.Empty);
-        Assert.That((_request.purchases[0].lootId, _request.purchases[0].amount), Is.EqualTo(("bone", 1)));
+        Assert.That((_request.purchases[0].lootId, _request.purchases[0].amount), Is.EqualTo(("RES_WITHERED_BONE", 1)));
         Assert.That(_revision, Is.EqualTo(7));
         Assert.That(_transactionId, Is.EqualTo(ticket.TransactionId.ToString()));
         Assert.That(_commits, Is.EqualTo(2), "Trade and remote revision each publish the aggregate.");
@@ -207,9 +207,9 @@ public sealed class RemoteShopTransactionServiceTests
         Assert.That(_revision, Is.EqualTo(7));
         Assert.That(_transactionId, Is.EqualTo(ticket.TransactionId.ToString()));
         Assert.That(_request.purchases, Has.Length.EqualTo(1));
-        Assert.That((_request.purchases[0].lootId, _request.purchases[0].amount), Is.EqualTo(("bone", 1)));
+        Assert.That((_request.purchases[0].lootId, _request.purchases[0].amount), Is.EqualTo(("RES_WITHERED_BONE", 1)));
         Assert.That(_request.sales, Has.Length.EqualTo(2));
-        Assert.That((_request.sales[0].lootId, _request.sales[0].amount, _request.sales[0].sourceSlot), Is.EqualTo(("bone", 2, 0)));
+        Assert.That((_request.sales[0].lootId, _request.sales[0].amount, _request.sales[0].sourceSlot), Is.EqualTo(("RES_WITHERED_BONE", 2, 0)));
         Assert.That((_request.sales[1].lootId, _request.sales[1].amount, _request.sales[1].sourceSlot), Is.EqualTo(("healthpotion", 3, 4)));
         Assert.That(_store.GetCurrency(), Is.EqualTo(108));
         Assert.That(_store.GetLoadout(), Has.Count.EqualTo(1));
@@ -280,7 +280,7 @@ public sealed class RemoteShopTransactionServiceTests
 
     private static BuybackData Rows(string id) => new BuybackData
     {
-        entries = new[] { new BuybackEntryData { entryId = id, lootId = "bone", amount = 2, unitPrice = 9 } }
+        entries = new[] { new BuybackEntryData { entryId = id, lootId = "RES_WITHERED_BONE", amount = 2, unitPrice = 9 } }
     };
 
     private static MerchantBuybackRequest Buyback() => new MerchantBuybackRequest(
@@ -389,7 +389,7 @@ public sealed class RemoteShopTransactionServiceTests
         Assert.That(await _service.ExecuteTradeAsync(Profile, Ticket(sale: true)), Is.EqualTo(StashOperationResult.Success));
         Assert.That(_calls, Is.EqualTo(1));
         Assert.That(_request.purchases, Is.Empty);
-        Assert.That((_request.sales[0].lootId, _request.sales[0].amount, _request.sales[0].sourceSlot), Is.EqualTo(("bone", 1, 0)));
+        Assert.That((_request.sales[0].lootId, _request.sales[0].amount, _request.sales[0].sourceSlot), Is.EqualTo(("RES_WITHERED_BONE", 1, 0)));
         Assert.That(_store.GetCurrency(), Is.EqualTo(105));
         Assert.That(_store.GetLoadout()[0].Amount, Is.EqualTo(1));
         Assert.That(_store.RemoteRevision, Is.EqualTo(8));
@@ -405,11 +405,11 @@ public sealed class RemoteShopTransactionServiceTests
         var body = new ShopTradeRequest
         {
             transactionId = "ticket", expectedRevision = 7,
-            purchases = new[] { new ShopTradePurchaseLine { lootId = "bone", amount = 1 } },
+            purchases = new[] { new ShopTradePurchaseLine { lootId = "RES_WITHERED_BONE", amount = 1 } },
             sales = new[] { new ShopTradeSaleLine { lootId = "healthpotion", amount = 3, sourceSlot = 4 } }
         };
         Assert.That(InventoryRequestJson.Encode(body), Is.EqualTo(
-            "{\"transactionId\":\"ticket\",\"expectedRevision\":7,\"purchases\":[{\"lootId\":\"bone\",\"amount\":1}],\"sales\":[{\"lootId\":\"healthpotion\",\"amount\":3,\"sourceSlot\":4}]}"));
+            "{\"transactionId\":\"ticket\",\"expectedRevision\":7,\"purchases\":[{\"lootId\":\"RES_WITHERED_BONE\",\"amount\":1}],\"sales\":[{\"lootId\":\"healthpotion\",\"amount\":3,\"sourceSlot\":4}]}"));
     }
 
     private void UseSchema(int schema)
@@ -421,7 +421,7 @@ public sealed class RemoteShopTransactionServiceTests
     }
 
     private static ShopTransactionResult V3Response() => Newtonsoft.Json.JsonConvert.DeserializeObject<ShopTransactionResult>(
-        "{\"revision\":8,\"currency\":123,\"stash\":[{\"slot\":6,\"lootId\":\"bone\",\"amount\":4}]," +
+        "{\"revision\":8,\"currency\":123,\"stash\":[{\"slot\":6,\"lootId\":\"RES_WITHERED_BONE\",\"amount\":4}]," +
         "\"loadout\":[{\"slot\":7,\"lootId\":\"rapier\",\"amount\":1,\"instance\":{\"instanceId\":\"0123456789abcdef01234567\",\"modifiers\":{\"gemSocketCount\":0,\"gems\":[]}}}]}");
 
     [TestCase(false)]

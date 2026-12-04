@@ -9,7 +9,7 @@ public sealed class ShopTransactionPersistenceEditModeTests
 {
     private static readonly ProfileId Profile = new ProfileId("11111111111111111111111111111111");
     private static readonly LootId Potion = new LootId("CON_HEALTH_POTION");
-    private static readonly LootId Bone = new LootId("bone");
+    private static readonly LootId Bone = new LootId("RES_WITHERED_BONE");
     private static readonly LootId Coins = new LootId("coins");
 
     private LootDefinitionCatalog _catalog;
@@ -212,14 +212,15 @@ public sealed class ShopTransactionPersistenceEditModeTests
     [Test]
     public void PendingReservation_RejectsPurchaseWithoutChangeAndRollbackRestoresLoadout()
     {
-        LootId[] reserved = FillLoadoutToCapacity(out LootId purchase);
+        FillLoadoutToCapacity(out LootId purchase);
+        (int Slot, LootId LootId, int Amount)[] seeded = _store.GetLoadout().Select(item => (item.Slot, item.LootId, item.Amount)).ToArray();
         PrepareReservableStore();
         Assert.That(_store.TryCreateLoadoutReservation("shop-reservation", out _), Is.EqualTo(StashOperationResult.Success));
 
         AssertRejectedWithoutChange(StashOperationResult.ReservationPending, Buy(purchase, 1, 1));
 
         Assert.That(_store.TryRollbackLoadoutReservation("shop-reservation"), Is.EqualTo(StashOperationResult.Success));
-        AssertLoadout(reserved.Select((id, slot) => (slot, id, 2)).ToArray());
+        AssertLoadout(seeded);
         Assert.That(_store.GetCurrency(), Is.EqualTo(100L));
     }
 
@@ -465,33 +466,37 @@ public sealed class ShopTransactionPersistenceEditModeTests
         _store.ProfileCommitted += _ => _commits++;
     }
 
+    /// <summary>
+    /// Fills the whole Loadout (<see cref="LocalProfileSnapshot.MaxLoadoutSlots"/> physical slots, one distinct id per slot) and returns the
+    /// ids by slot. Stackable loot goes first with two units per slot, so the first returned ids are always stackable. When the live
+    /// catalog holds fewer stackable ids than slots (retiring an item shrinks it), the remaining slots take distinct single-unit loot
+    /// (StackMax 1, one unit) instead of lowering the capacity under test. <paramref name="unusedLoot"/> is one more distinct id
+    /// that finds no free slot.
+    /// </summary>
     private LootId[] FillLoadoutToCapacity(out LootId unusedLoot)
     {
-        var ids = new List<LootId>();
-        LootId? singleUnitLoot = null;
+        var stackable = new List<LootId>();
+        var singleUnit = new List<LootId>();
         for (int i = 0; i < _catalog.DefinitionCount; i++)
         {
             Assert.That(_catalog.TryGetByIndex(i, out LootDefinition definition), Is.True);
             // Equipment never stacks (one physical slot per unit), so it cannot fill the Loadout one slot per id.
             if (EquipmentInstance.IsEquipment(definition)) continue;
-            // Non-stackable loot (gems, TASK-343) cannot hold the two units seeded per slot, but it still needs a free
-            // slot, so it serves as the loot beyond the capacity when the stackable ids only just fill the Loadout.
-            if (definition.StackMax < 2)
-            {
-                singleUnitLoot ??= new LootId(definition.Id);
-                continue;
-            }
-
-            ids.Add(new LootId(definition.Id));
+            // Non-stackable loot (gems, TASK-343) cannot hold two units per slot; it holds one.
+            (definition.StackMax < 2 ? singleUnit : stackable).Add(new LootId(definition.Id));
         }
 
-        Assume.That(ids.Count, Is.GreaterThanOrEqualTo(LocalProfileSnapshot.MaxLoadoutSlots), "Capacity tests need a full Loadout of stackable loot.");
-        LootId? beyondCapacity = ids.Count > LocalProfileSnapshot.MaxLoadoutSlots ? ids[LocalProfileSnapshot.MaxLoadoutSlots] : singleUnitLoot;
+        int capacity = LocalProfileSnapshot.MaxLoadoutSlots;
+        var loadout = new List<LootId>(stackable.Take(capacity));
+        int singleUnitUsed = 0;
+        while (loadout.Count < capacity && singleUnitUsed < singleUnit.Count) loadout.Add(singleUnit[singleUnitUsed++]);
+
+        Assume.That(loadout.Count, Is.EqualTo(capacity), "Capacity tests need a full Loadout of distinct loot.");
+        LootId? beyondCapacity = stackable.Skip(capacity).Concat(singleUnit.Skip(singleUnitUsed)).Select(id => (LootId?)id).FirstOrDefault();
         Assume.That(beyondCapacity.HasValue, "Capacity tests need one loot beyond the slot capacity.");
-        LootId[] loadout = ids.Take(LocalProfileSnapshot.MaxLoadoutSlots).ToArray();
         unusedLoot = beyondCapacity.Value;
-        Seed(currency: 100, loadout.Select(id => (id, 2)).ToArray());
-        return loadout;
+        Seed(currency: 100, loadout.Select(id => (id, stackable.Contains(id) ? 2 : 1)).ToArray());
+        return loadout.ToArray();
     }
 
     private StashOperationResult Trade(params (bool isPurchase, MerchantPricedTradeLine line)[] lines) =>

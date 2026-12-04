@@ -234,7 +234,7 @@ test('POST /character/me/inventory/training-weapon HTTP integration', async (t) 
 
   const post = body => request(app).post('/character/me/inventory/training-weapon').set('Authorization', `Bearer ${token}`).send(body);
   for (const [name, body, status, error] of [
-    ['invalid weapon', { weaponId: 'bone', expectedRevision: 2 }, 400, 'VALIDATION_FAILED'],
+    ['invalid weapon', { weaponId: 'RES_WITHERED_BONE', expectedRevision: 2 }, 400, 'VALIDATION_FAILED'],
     ['invalid slot', { weaponId: 'training_dagger', destinationSlot: 'helmet', expectedRevision: 2 }, 400, 'VALIDATION_FAILED'],
     ['missing revision', { weaponId: 'training_dagger' }, 400, 'VALIDATION_FAILED'],
     ['stale revision', { weaponId: 'training_dagger', expectedRevision: 1 }, 409, 'REVISION_CONFLICT'],

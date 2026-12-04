@@ -114,18 +114,18 @@ test('FIX-95: prepared equipment rejects incompatible item categories without wr
   t.after(() => { [Character.findOne, Character.findOneAndUpdate, Character.updateOne, Revoked.exists] = originals; });
 
   const invalidCases = [
-    { label: 'material in weaponSlot1', slot: 'weaponSlot1', lootId: 'bone' },
+    { label: 'material in weaponSlot1', slot: 'weaponSlot1', lootId: 'RES_WITHERED_BONE' },
     { label: 'consumable in weaponSlot2', slot: 'weaponSlot2', lootId: 'CON_HEALTH_POTION' },
     { label: 'helmet in weaponSlot1', slot: 'weaponSlot1', lootId: 'heavy_armor_helmet' },
     { label: 'unknown item in weaponSlot1', slot: 'weaponSlot1', lootId: 'leather_cap' },
     { label: 'boots in offHand1', slot: 'offHand1', lootId: 'heavy_armor_leg_plate' },
-    { label: 'material in offHand2', slot: 'offHand2', lootId: 'bone' },
+    { label: 'material in offHand2', slot: 'offHand2', lootId: 'RES_WITHERED_BONE' },
     { label: 'weapon in helmet', slot: 'helmet', lootId: 'arming_sword' },
     { label: 'shield in helmet', slot: 'helmet', lootId: 'shield' },
     { label: 'helmet in armor', slot: 'armor', lootId: 'heavy_armor_helmet' },
     { label: 'armor in gloves', slot: 'gloves', lootId: 'heavy_armor_breastplate' },
     { label: 'gloves in boots', slot: 'boots', lootId: 'heavy_armor_gauntlets' },
-    { label: 'material in armor', slot: 'armor', lootId: 'bone' }
+    { label: 'material in armor', slot: 'armor', lootId: 'RES_WITHERED_BONE' }
   ];
 
   for (const version of [1, 2, 3]) {
@@ -163,8 +163,8 @@ test('FIX-95: reservation and admission reject non-weapon items in weapon slots 
   // v1/v2 can hold arbitrary legacy strings; v3 validEquipment already rejects non-equipment shapes,
   // while non-weapon equipment instances (armor/shield) could still sit in weaponSlot1.
   const nonWeaponsByVersion = {
-    1: ['bone', 'leather_cap', 'heavy_armor_helmet', 'shield'],
-    2: ['bone', 'leather_cap', 'heavy_armor_helmet', 'shield'],
+    1: ['RES_WITHERED_BONE', 'leather_cap', 'heavy_armor_helmet', 'shield'],
+    2: ['RES_WITHERED_BONE', 'leather_cap', 'heavy_armor_helmet', 'shield'],
     3: ['heavy_armor_helmet', 'heavy_armor_breastplate', 'shield']
   };
 
@@ -322,7 +322,7 @@ test('FIX-95: valid weapons, training weapons, shields and armors continue worki
     });
 
     await t.test(`v${version} allows clearing a previously persisted invalid slot`, async () => {
-      const legacyBad = version === 3 ? 'heavy_armor_helmet' : 'bone';
+      const legacyBad = version === 3 ? 'heavy_armor_helmet' : 'RES_WITHERED_BONE';
       const stored = makeCharacter(version, {
         loadout: [makeItem(version, 0, 'arming_sword', 30)],
         preparedEquipment: { weaponSlot1: makeEquipped(version, legacyBad, 31) }

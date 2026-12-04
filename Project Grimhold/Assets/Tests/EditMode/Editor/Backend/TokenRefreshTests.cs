@@ -90,7 +90,7 @@ namespace Grimhold.Tests.Backend
 
             var (success, result, error) = await _service.CommitExtractionUnifiedAsync(
                 new ExtractionReceipt("raid-1", _profile, 1),
-                new[] { new StashItem(new LootId("bone"), 2, 0) },
+                new[] { new StashItem(new LootId("RES_WITHERED_BONE"), 2, 0) },
                 default, 100, 2);
 
             Assert.That(success, Is.True, error.error);
@@ -357,7 +357,7 @@ namespace Grimhold.Tests.Backend
         private Task<(bool success, CommitExtractionUnifiedResult result, BackendError error)> CommitExtraction() =>
             _service.CommitExtractionUnifiedAsync(
                 new ExtractionReceipt("raid-1", _profile, 1),
-                new[] { new StashItem(new LootId("bone"), 2, 0) }, default, 100, 2);
+                new[] { new StashItem(new LootId("RES_WITHERED_BONE"), 2, 0) }, default, 100, 2);
 
         private void AssertSessionKept(string expectedAccess, string expectedRefresh)
         {

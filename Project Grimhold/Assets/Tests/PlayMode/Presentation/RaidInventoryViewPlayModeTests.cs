@@ -726,7 +726,7 @@ namespace Tests.PlayMode.Presentation
             panel.SetDragLocation(DragSlotLocation.Inventory);
             RaidInventorySlotData[] data = PhysicalData(19, differentOrigin);
             Assert.That(panel.Present(data, 13, false, RaidLootSlotInteractionMode.ContextMenu,
-                new LootId("bone"), 7), Is.True);
+                new LootId("RES_WITHERED_BONE"), 7), Is.True);
             RaidInventorySlotView[] slots = AuthoredSlots(panel);
             for (int index = 0; index < 30; index++)
             {
@@ -764,7 +764,7 @@ namespace Tests.PlayMode.Presentation
             Assert.That(drag.SourceInventorySlotIndex, Is.EqualTo(7));
             Assert.That(drag.ExpectedInventoryRevision, Is.EqualTo(19));
             Assert.That(drag.Amount, Is.EqualTo(3));
-            Assert.That(drag.LootId, Is.EqualTo(new LootId("bone")));
+            Assert.That(drag.LootId, Is.EqualTo(new LootId("RES_WITHERED_BONE")));
             Assert.That(drag.Source, Is.EqualTo(DragSlotLocation.Inventory));
         }
 
@@ -801,28 +801,28 @@ namespace Tests.PlayMode.Presentation
             Assert.That(panel.EnsureSlotCount(30), Is.True);
             Assert.That(panel.Present(PhysicalData(19, true), null, false, false, default), Is.True);
             _view.ShowTransferFeedback("Transferencia confirmada");
-            Assert.That(panel.ShowTransferSuccess(new LootId("bone")), Is.False);
+            Assert.That(panel.ShowTransferSuccess(new LootId("RES_WITHERED_BONE")), Is.False);
             foreach (RaidInventorySlotView slot in AuthoredSlots(panel))
                 Assert.That(slot.IsTransferFeedbackActive, Is.False);
             Assert.That(_view.TransferFeedbackText.text, Is.EqualTo("Transferencia confirmada"));
             RaidLootPanelView container = _view.ContainerPanel;
             Assert.That(container.EnsureSlotCount(1), Is.True);
             Assert.That(container.Present(new[] { RaidInventorySlotData.Create(
-                new LootEntry(new LootId("bone"), 13), null, null) }, null, false, false, default), Is.True);
-            Assert.That(container.ShowTransferSuccess(new LootId("bone")), Is.True);
+                new LootEntry(new LootId("RES_WITHERED_BONE"), 13), null, null) }, null, false, false, default), Is.True);
+            Assert.That(container.ShowTransferSuccess(new LootId("RES_WITHERED_BONE")), Is.True);
             Assert.That(AuthoredSlots(container)[0].IsTransferFeedbackActive, Is.True);
         }
 
         [UnityTest]
         public IEnumerator PhysicalSlot_SameItemWithNewRevisionDismissesStaleTooltip()
         {
-            LootDefinition definition = CreateTooltipDefinition("Bone", LootCategory.Material);
-            SetPrivateField(definition, "_id", "bone");
+            LootDefinition definition = CreateTooltipDefinition("Withered Bone", LootCategory.Material);
+            SetPrivateField(definition, "_id", "RES_WITHERED_BONE");
             RaidLootPanelView panel = _view.PlayerPanel;
             Assert.That(panel.EnsureSlotCount(1), Is.True);
-            var first = RaidInventorySlotData.CreateInventorySlot(new LootEntry(new LootId("bone"), 3),
+            var first = RaidInventorySlotData.CreateInventorySlot(new LootEntry(new LootId("RES_WITHERED_BONE"), 3),
                 definition, null, 0, 19, RaidLootOrigin.Dungeon);
-            var second = RaidInventorySlotData.CreateInventorySlot(new LootEntry(new LootId("bone"), 3),
+            var second = RaidInventorySlotData.CreateInventorySlot(new LootEntry(new LootId("RES_WITHERED_BONE"), 3),
                 definition, null, 0, 20, RaidLootOrigin.Dungeon);
             Object.DestroyImmediate(definition);
             Assert.That(panel.Present(new[] { first }, null, false, false, default), Is.True);
@@ -841,7 +841,7 @@ namespace Tests.PlayMode.Presentation
                 result[index] = RaidInventorySlotData.EmptyInventorySlot(index, revision);
             RaidParticipantId.TryCreate(2, out RaidParticipantId participant);
             RaidLootOrigin.TryCreatePlayer(participant, out RaidLootOrigin playerOrigin);
-            var id = new LootId("bone");
+            var id = new LootId("RES_WITHERED_BONE");
             result[0] = RaidInventorySlotData.CreateInventorySlot(new LootEntry(id, 10), null, null,
                 0, revision, RaidLootOrigin.Dungeon);
             result[7] = RaidInventorySlotData.CreateInventorySlot(new LootEntry(id, 3), null, null,

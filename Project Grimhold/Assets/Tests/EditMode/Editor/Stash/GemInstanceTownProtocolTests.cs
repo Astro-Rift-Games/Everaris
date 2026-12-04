@@ -65,7 +65,7 @@ public sealed class GemInstanceTownProtocolTests
         snapshot.RequiresEquipmentHydration = true;
         var data = new InventoryData { inventorySchemaVersion = schema, revision = 9, currency = 100, loadout = BothGems(), stash = EmptyWeapon() };
         if (schema < 4) data.loadout = JsonConvert.DeserializeObject<InventoryItemData[]>(
-            "[{\"slot\":3,\"lootId\":\"bone\",\"amount\":2}]");
+            "[{\"slot\":3,\"lootId\":\"RES_WITHERED_BONE\",\"amount\":2}]");
         Assert.That(ApplicationStashServiceBootstrapper.HydrateSnapshot(Profile, snapshot, data, null, _catalog, null), Is.True);
         Assert.That(_repository.TrySave(snapshot, out string error), Is.True, error);
         _store = new LocalProfileStore(_repository, Profile, _catalog);
@@ -137,7 +137,7 @@ public sealed class GemInstanceTownProtocolTests
     public void V3_ConfirmedUpgrade_StillAppliedAndKeepsSchemaThree()
     {
         UseSnapshot(3);
-        var result = new UpgradeItemResult { currency = 50, stash = EmptyWeapon(), loadout = Items("{\"slot\":3,\"lootId\":\"bone\",\"amount\":2}"), revision = 10 };
+        var result = new UpgradeItemResult { currency = 50, stash = EmptyWeapon(), loadout = Items("{\"slot\":3,\"lootId\":\"RES_WITHERED_BONE\",\"amount\":2}"), revision = 10 };
         Assert.That(_store.ApplyConfirmedUpgrade(result, 9), Is.EqualTo(StashOperationResult.Success));
         Assert.That(_store.InventorySchemaVersion, Is.EqualTo(3));
     }

@@ -36,7 +36,7 @@ public class MerchantStockConfigurationTests
         GameObject prefab = AssetDatabase.LoadAssetAtPath<GameObject>(MerchantPrefabPath);
         TownMerchantNetworkController merchant = prefab.GetComponent<TownMerchantNetworkController>();
 
-        int[] expected = { 5, 3, 5, 5, 5, 5 };
+        int[] expected = { 3, 5, 5, 5, 5 };
         Assert.That(merchant.Stock.Count, Is.EqualTo(expected.Length));
         for (int i = 0; i < expected.Length; i++)
         {

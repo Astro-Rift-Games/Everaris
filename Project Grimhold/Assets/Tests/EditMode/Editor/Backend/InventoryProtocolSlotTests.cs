@@ -37,17 +37,17 @@ public sealed class InventoryProtocolSlotTests
     public void SlotMutationDtos_SerializeExactAddresses()
     {
         string json = InventoryRequestJson.Encode(new MoveItemRequest
-        { sourceSlot = 7, lootId = "bone", amount = 2, expectedRevision = 3 });
+        { sourceSlot = 7, lootId = "RES_WITHERED_BONE", amount = 2, expectedRevision = 3 });
         Assert.That(json, Does.Contain("\"sourceSlot\":7"));
         json = InventoryRequestJson.Encode(new ShopSellRequest
-        { sourceSlot = 7, lootId = "bone", amount = 2, expectedRevision = 3 });
+        { sourceSlot = 7, lootId = "RES_WITHERED_BONE", amount = 2, expectedRevision = 3 });
         Assert.That(json, Does.Contain("\"sourceSlot\":7"));
         json = JsonUtility.ToJson(new InventorySlotOrderRequest
         { list = "stash", slotOrder = new[] { 7, 1 }, expectedRevision = 3 });
         Assert.That(json, Does.Contain("\"slotOrder\":[7,1]"));
         Assert.That(json, Does.Not.Contain("lootIds"));
         json = InventoryRequestJson.Encode(new InventorySlotMoveRequest
-        { fromList = "stash", fromSlot = 7, toList = "loadout", toSlot = 1, lootId = "bone", expectedRevision = 3 });
+        { fromList = "stash", fromSlot = 7, toList = "loadout", toSlot = 1, lootId = "RES_WITHERED_BONE", expectedRevision = 3 });
         Assert.That(json, Does.Contain("\"fromSlot\":7"));
         Assert.That(json, Does.Contain("\"toSlot\":1"));
     }
@@ -55,7 +55,7 @@ public sealed class InventoryProtocolSlotTests
     [Test]
     public void ExtractionWirePayloads_StayAggregateWithoutSlotFields()
     {
-        var items = new[] { new InventoryItemData { slot = 7, lootId = "bone", amount = 3 } };
+        var items = new[] { new InventoryItemData { slot = 7, lootId = "RES_WITHERED_BONE", amount = 3 } };
         foreach (string json in new[]
         {
             InventoryRequestJson.Encode(new CommitExtractionRequest { items = items }),
@@ -63,7 +63,7 @@ public sealed class InventoryProtocolSlotTests
             InventoryRequestJson.Encode(new PublishExtractionResultRequest { items = items })
         })
         {
-            Assert.That(json, Does.Contain("\"items\":[{\"lootId\":\"bone\",\"amount\":3}]"));
+            Assert.That(json, Does.Contain("\"items\":[{\"lootId\":\"RES_WITHERED_BONE\",\"amount\":3}]"));
             Assert.That(json, Does.Not.Contain("\"slot\""));
         }
     }

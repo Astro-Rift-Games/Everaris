@@ -49,14 +49,14 @@ public sealed class LocalLoadoutInventoryReadSourceTests
     {
         _loadoutService.Loadout = new[]
         {
-            new StashItem(new LootId("bone"), 3),
+            new StashItem(new LootId("RES_WITHERED_BONE"), 3),
             new StashItem(new LootId("healthpotion"), 2)
         };
 
         Assert.That(_source.SlotCapacity, Is.EqualTo(LocalProfileSnapshot.MaxLoadoutSlots));
         Assert.That(_source.TryGetLootContent(out IReadOnlyList<LootEntry> content), Is.True);
         Assert.That(content.Count, Is.EqualTo(2));
-        Assert.That(content[0], Is.EqualTo(new LootEntry(new LootId("bone"), 3)));
+        Assert.That(content[0], Is.EqualTo(new LootEntry(new LootId("RES_WITHERED_BONE"), 3)));
         Assert.That(content[1], Is.EqualTo(new LootEntry(new LootId("healthpotion"), 2)));
     }
 

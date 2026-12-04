@@ -63,13 +63,13 @@ namespace Tests.EditMode.Stash
         public static InventoryData Inventory(string reservationId = ReservationId, string admittedAt = null) => new()
         {
             revision = 7,
-            stash = new[] { new InventoryItemData { lootId = "bone", amount = 3 } },
+            stash = new[] { new InventoryItemData { lootId = "RES_WITHERED_BONE", amount = 3 } },
             loadout = Array.Empty<InventoryItemData>(),
             pendingReservation = string.IsNullOrEmpty(reservationId) ? default : new PendingReservationData
             {
                 reservationId = reservationId,
                 admittedAt = admittedAt,
-                items = new[] { new InventoryItemData { lootId = "bone", amount = 2 } },
+                items = new[] { new InventoryItemData { lootId = "RES_WITHERED_BONE", amount = 2 } },
                 preparedEquipment = new PreparedEquipmentData { weaponSlot1 = "rapier" }
             }
         };

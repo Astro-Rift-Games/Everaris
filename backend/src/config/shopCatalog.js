@@ -265,7 +265,6 @@ const SELL_CATALOG = Object.freeze({
   TRE_WANDERER_EYE: { sellValue: 450 },
   UTL_ARCANE_DETECTOR: { sellValue: 180 },
   UTL_RUNE_COMPASS: { sellValue: 140 },
-  bone: { sellValue: 5 },
 
   // 12 Normal Weapons (Doc 23 §6.1, sellValue = floor(ObjectValue * 1.0))
   arming_sword: { sellValue: 60 },

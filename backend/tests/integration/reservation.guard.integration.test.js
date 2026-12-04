@@ -31,10 +31,10 @@ async function seed(version, withReservation = true) {
   const weapon = n => (version === 3 ? { lootId: 'arming_sword', instance: instance(n) } : 'arming_sword');
   const at = (slot, lootId, amount) => (version === 1 ? { lootId, amount } : { slot, lootId, amount });
   await characters().insertOne({ accountId, name: 'Reserved', revision: 7, unlockedAbilities: [],
-    inventory: { inventorySchemaVersion: version, currency: 0, stash: [at(0, 'bone', 2)],
-      loadout: [at(2, 'stick', 1), at(5, 'bone', 1)], preparedEquipment: { weaponSlot1: weapon(1) },
+    inventory: { inventorySchemaVersion: version, currency: 0, stash: [at(0, 'RES_WITHERED_BONE', 2)],
+      loadout: [at(2, 'stick', 1), at(5, 'RES_WITHERED_BONE', 1)], preparedEquipment: { weaponSlot1: weapon(1) },
       pendingReservation: withReservation ? { reservationId: 'old', raidId: null, admittedAt: null,
-        items: [at(2, 'bone', 3), at(4, 'stick', 2)], preparedEquipment: { weaponSlot1: weapon(2), weaponSlot2: weapon(3) } } : null } });
+        items: [at(2, 'RES_WITHERED_BONE', 3), at(4, 'stick', 2)], preparedEquipment: { weaponSlot1: weapon(2), weaponSlot2: weapon(3) } } : null } });
   return accountId;
 }
 
@@ -44,7 +44,7 @@ test('FIX-19 reservation lock and preservation against a real database', async t
 
   for (const version of [1, 2, 3]) {
     const mutations = {
-      moveToLoadout: accountId => Inventory.moveToLoadout(accountId, 'bone', 1, 7, version === 1 ? undefined : 0),
+      moveToLoadout: accountId => Inventory.moveToLoadout(accountId, 'RES_WITHERED_BONE', 1, 7, version === 1 ? undefined : 0),
       moveToStash: accountId => Inventory.moveToStash(accountId, 'stick', 1, 7, version === 1 ? undefined : 2),
       updatePreparedEquipment: accountId => Inventory.updatePreparedEquipment(accountId, { weaponSlot1: version === 3 ? null : '' }, 7),
     };

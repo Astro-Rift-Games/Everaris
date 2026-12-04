@@ -10,7 +10,7 @@ const db = require('./testDb');
 const Character = require('../../src/models/Character');
 
 const path = '/character/me/inventory/transfer-all';
-const entry = (slot, lootId = 'bone', amount = 1) => ({ slot, lootId, amount });
+const entry = (slot, lootId = 'RES_WITHERED_BONE', amount = 1) => ({ slot, lootId, amount });
 
 test('transfer-all HTTP and atomic Mongo persistence', async t => {
   await db.connect();
@@ -27,7 +27,7 @@ test('transfer-all HTTP and atomic Mongo persistence', async t => {
     accountId = new mongoose.Types.ObjectId();
     token = jwt.sign({ sub: accountId.toString() }, env.jwtSecret);
     await Character.create({ accountId, name: 'Bulk', inventory: { inventorySchemaVersion: 2, currency: 500,
-      stash: [entry(9, 'bone', 13), entry(3, 'healthpotion', 2)], loadout: [entry(8, 'bone', 3)] } });
+      stash: [entry(9, 'RES_WITHERED_BONE', 13), entry(3, 'healthpotion', 2)], loadout: [entry(8, 'RES_WITHERED_BONE', 3)] } });
   });
   const send = (dto = body, header) => {
     const req = request(app).post(path).set('Authorization', `Bearer ${token}`);
@@ -48,10 +48,10 @@ test('transfer-all HTTP and atomic Mongo persistence', async t => {
     assert.equal(res.status, 200, JSON.stringify(res.body));
     assert.deepEqual(Object.keys(res.body).sort(), ['loadout', 'results', 'revision', 'stash']);
     assert.deepEqual(res.body.stash, []);
-    assert.deepEqual(res.body.loadout, [entry(0, 'healthpotion', 2), entry(8, 'bone', 16)]);
+    assert.deepEqual(res.body.loadout, [entry(0, 'healthpotion', 2), entry(8, 'RES_WITHERED_BONE', 16)]);
     assert.deepEqual(res.body.results, [
       { slot: 3, lootId: 'healthpotion', amount: 2, moved: true },
-      { slot: 9, lootId: 'bone', amount: 13, moved: true }]);
+      { slot: 9, lootId: 'RES_WITHERED_BONE', amount: 13, moved: true }]);
     assert.equal(res.body.revision, 1);
     const after = await stored();
     assert.equal(after.revision, 1);
@@ -65,7 +65,7 @@ test('transfer-all HTTP and atomic Mongo persistence', async t => {
     assert.deepEqual(res.body.results.map(r => [r.slot, r.moved, r.errorCode]),
       [[3, true, undefined], [9, false, 'INVENTORY_FULL']]);
     assert.equal(res.body.revision, 1);
-    assert.deepEqual(res.body.stash, [entry(9, 'bone', 13)]);
+    assert.deepEqual(res.body.stash, [entry(9, 'RES_WITHERED_BONE', 13)]);
   });
   await t.test('nothing moves: no write, revision unchanged', async () => {
     await Character.updateOne({ accountId }, { $set: { 'inventory.stash': [] } });

@@ -81,7 +81,7 @@ namespace Tests.EditMode.Presentation
         [Test]
         public void TheRuleReproducesTheExamplesOfTheUser()
         {
-            Assert.That(ExpectedFactor(new Vector2(8, 8)), Is.EqualTo(8), "bone 8x8 fills the box at x8");
+            Assert.That(ExpectedFactor(new Vector2(8, 8)), Is.EqualTo(8), "coins 8x8 fills the box at x8");
             Assert.That(ExpectedFactor(new Vector2(11, 27)), Is.EqualTo(2), "sword 11x27 at x2 is 22x54");
             Assert.That(ExpectedFactor(new Vector2(6, 6)), Is.EqualTo(10), "gloves 6x6 at x10 is 60x60");
             Assert.That(ExpectedFactor(new Vector2(17, 33)), Is.EqualTo(1), "hammer 17x33 stays at x1");

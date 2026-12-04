@@ -47,7 +47,7 @@ namespace Tests.PlayMode.Progression
             (NetworkRaidParticipant secondParticipant, NetworkObject secondAvatar) =
                 SpawnParticipantAndAvatar("profile-b", Vector3.right);
             NetworkObject chest = SpawnContainer(
-                new[] { new LootEntry(new LootId("bone"), 1) },
+                new[] { new LootEntry(new LootId("RES_WITHERED_BONE"), 1) },
                 Vector3.zero);
             NetworkLootContainerInteractable interactable =
                 chest.GetComponent<NetworkLootContainerInteractable>();
@@ -83,7 +83,7 @@ namespace Tests.PlayMode.Progression
                 SpawnParticipantAndAvatar("profile-a", Vector3.left);
             NetworkObject invalidAvatar = SpawnAvatarWithoutParticipant(Vector3.right);
             NetworkObject chest = SpawnContainer(
-                new[] { new LootEntry(new LootId("bone"), 1) },
+                new[] { new LootEntry(new LootId("RES_WITHERED_BONE"), 1) },
                 Vector3.zero);
             NetworkLootContainerInteractable interactable =
                 chest.GetComponent<NetworkLootContainerInteractable>();
@@ -114,7 +114,7 @@ namespace Tests.PlayMode.Progression
             PlayerExpeditionExperienceLedger firstLedger = GetLedger(firstParticipant);
             PlayerExpeditionExperienceLedger secondLedger = GetLedger(secondParticipant);
             NetworkObject chest = SpawnContainer(
-                new[] { new LootEntry(new LootId("bone"), 1) },
+                new[] { new LootEntry(new LootId("RES_WITHERED_BONE"), 1) },
                 Vector3.zero);
             NetworkLootContainerInteractable interactable =
                 chest.GetComponent<NetworkLootContainerInteractable>();
@@ -154,7 +154,7 @@ namespace Tests.PlayMode.Progression
             (NetworkRaidParticipant secondParticipant, NetworkObject secondAvatar) =
                 SpawnParticipantAndAvatar("profile-b", Vector3.right);
             NetworkLootContainerInteractable interactable = SpawnContainer(
-                    new[] { new LootEntry(new LootId("bone"), 1) },
+                    new[] { new LootEntry(new LootId("RES_WITHERED_BONE"), 1) },
                     Vector3.zero)
                 .GetComponent<NetworkLootContainerInteractable>();
 
@@ -183,11 +183,11 @@ namespace Tests.PlayMode.Progression
             (NetworkRaidParticipant secondParticipant, NetworkObject secondAvatar) =
                 SpawnParticipantAndAvatar("profile-b", Vector3.right);
             NetworkLootContainerInteractable resolved = SpawnContainer(
-                    new[] { new LootEntry(new LootId("bone"), 1) },
+                    new[] { new LootEntry(new LootId("RES_WITHERED_BONE"), 1) },
                     Vector3.zero)
                 .GetComponent<NetworkLootContainerInteractable>();
             NetworkLootContainerInteractable restored = SpawnContainer(
-                    new[] { new LootEntry(new LootId("bone"), 1) },
+                    new[] { new LootEntry(new LootId("RES_WITHERED_BONE"), 1) },
                     Vector3.up * 2f)
                 .GetComponent<NetworkLootContainerInteractable>();
 
@@ -213,11 +213,11 @@ namespace Tests.PlayMode.Progression
                 SpawnParticipantAndAvatar("profile-b", Vector3.right);
             PlayerExpeditionExperienceLedger firstLedger = GetLedger(firstParticipant);
             NetworkLootContainerInteractable pending = SpawnContainer(
-                    new[] { new LootEntry(new LootId("bone"), 1) },
+                    new[] { new LootEntry(new LootId("RES_WITHERED_BONE"), 1) },
                     Vector3.zero)
                 .GetComponent<NetworkLootContainerInteractable>();
             NetworkLootContainerInteractable restored = SpawnContainer(
-                    new[] { new LootEntry(new LootId("bone"), 1) },
+                    new[] { new LootEntry(new LootId("RES_WITHERED_BONE"), 1) },
                     Vector3.up * 2f)
                 .GetComponent<NetworkLootContainerInteractable>();
 

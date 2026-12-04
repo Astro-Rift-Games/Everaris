@@ -44,7 +44,7 @@ async function raider(raidId) {
 }
 
 const payload = (raidId, resultId = `${raidId}:1`) => ({
-  raidId, resultId, items: [{ lootId: 'bone', amount: 2 }], experienceGranted: 100
+  raidId, resultId, items: [{ lootId: 'RES_WITHERED_BONE', amount: 2 }], experienceGranted: 100
 });
 
 describe('FIX-22 concurrent authoritative publication', () => {
@@ -76,7 +76,7 @@ describe('FIX-22 concurrent authoritative publication', () => {
     assert.equal(first.alreadySecured, false);
     assert.equal(replay.alreadySecured, true);
     assert.deepEqual(await Character.findOne({ accountId }).lean(), snapshot);
-    assert.deepEqual(first.loadout, [{ slot: 0, lootId: 'bone', amount: 2 }]);
+    assert.deepEqual(first.loadout, [{ slot: 0, lootId: 'RES_WITHERED_BONE', amount: 2 }]);
     const expected = computeLevelAndExperience(character.level, character.experience, 100);
     assert.equal(first.level, expected.resultingLevel);
     assert.equal(first.experience, expected.resultingExperience);

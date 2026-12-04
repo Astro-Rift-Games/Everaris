@@ -6,7 +6,7 @@ const { startMemoryMongo } = require('../support/memoryMongo');
 const Character = require('../../src/models/Character');
 const Inventory = require('../../src/services/InventoryService');
 
-const entry = (slot, amount) => ({ slot, lootId: 'bone', amount });
+const entry = (slot, amount) => ({ slot, lootId: 'RES_WITHERED_BONE', amount });
 
 test('real concurrent split: revision-guarded single winner', async t => {
   const flag = process.env.INVENTORY_SPLIT_ENABLED;
@@ -26,7 +26,7 @@ test('real concurrent split: revision-guarded single winner', async t => {
         [list]: [entry(9, 13), entry(3, 2)], currency: 500 } });
       const before = await Inventory.getInventory(accountId);
       const results = await Promise.allSettled(destinations.map(destination =>
-        Inventory.splitSlot(accountId, list, 9, 8, destination, 'bone', 0)));
+        Inventory.splitSlot(accountId, list, 9, 8, destination, 'RES_WITHERED_BONE', 0)));
       const successes = results.filter(result => result.status === 'fulfilled');
       const failures = results.filter(result => result.status === 'rejected');
       assert.equal(successes.length, 1); assert.equal(failures.length, 1);

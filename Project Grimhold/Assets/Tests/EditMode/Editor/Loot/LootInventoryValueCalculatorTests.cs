@@ -21,10 +21,10 @@ public sealed class LootInventoryValueCalculatorTests
     [Test]
     public void Calculate_DerivesValueOutsideInventorySource()
     {
-        LootDefinitionCatalog catalog = CreateCatalog(("bone", 7), ("potion", 11));
+        LootDefinitionCatalog catalog = CreateCatalog(("RES_WITHERED_BONE", 7), ("potion", 11));
         var content = new[]
         {
-            new LootEntry(new LootId("bone"), 3),
+            new LootEntry(new LootId("RES_WITHERED_BONE"), 3),
             new LootEntry(new LootId("potion"), 2)
         };
 

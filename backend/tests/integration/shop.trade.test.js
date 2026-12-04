@@ -19,13 +19,13 @@ test('atomic merchant trade HTTP contract', async t => {
     return req.send(body);
   };
   const sale = { lootId: 'placeholder_helmet', amount: 1, sourceSlot: 0 };
-  const purchase = { lootId: 'bone', amount: 1 };
+  const purchase = { lootId: 'RES_WITHERED_BONE', amount: 1 };
   const ticket = (patch = {}) => ({ transactionId: 'ticket', expectedRevision: 0, purchases: [purchase], sales: [sale], ...patch });
   const reset = async (patch = {}) => Character.updateOne({ accountId }, { $set: {
     revision: 0, appliedShopReceipts: [], 'inventory.inventorySchemaVersion': 2,
     'inventory.currency': 0, 'inventory.pendingReservation': null,
     'inventory.loadout': [sale, { lootId: 'healthpotion', amount: 2, slot: 1 }].map((i, n) => ({ lootId: i.lootId, amount: i.amount, slot: n })),
-    'inventory.stash': [{ slot: 8, lootId: 'bone', amount: 3 }],
+    'inventory.stash': [{ slot: 8, lootId: 'RES_WITHERED_BONE', amount: 3 }],
     'inventory.buyback': { sessionEpoch: 'town', entries: [] }, ...patch
   } });
   const unchanged = async (body, status, code, header) => {
@@ -42,8 +42,8 @@ test('atomic merchant trade HTTP contract', async t => {
     assert.equal(res.body.currency, 0);
     assert.equal(res.body.revision, 1);
     assert.equal(res.body.alreadySecured, false);
-    assert.deepEqual(res.body.loadout, [{ slot: 0, lootId: 'bone', amount: 1 }, { slot: 1, lootId: 'healthpotion', amount: 2 }]);
-    assert.deepEqual(res.body.stash, [{ slot: 8, lootId: 'bone', amount: 3 }]);
+    assert.deepEqual(res.body.loadout, [{ slot: 0, lootId: 'RES_WITHERED_BONE', amount: 1 }, { slot: 1, lootId: 'healthpotion', amount: 2 }]);
+    assert.deepEqual(res.body.stash, [{ slot: 8, lootId: 'RES_WITHERED_BONE', amount: 3 }]);
     assert.equal(res.body.buyback.entries.length, 1);
     assert.equal(res.body.buyback.entries[0].unitPrice, 8);
     const saved = await Character.findOne({ accountId });
@@ -69,7 +69,7 @@ test('atomic merchant trade HTTP contract', async t => {
     const res = await post(ticket({ sales: [], purchases: [purchase, { lootId: 'healthpotion', amount: 2 }] }));
     assert.equal(res.status, 200);
     assert.equal(res.body.currency, 15);
-    assert.deepEqual(res.body.loadout, [{ slot: 0, lootId: 'bone', amount: 1 }, { slot: 1, lootId: 'CON_HEALTH_POTION', amount: 2 }]);
+    assert.deepEqual(res.body.loadout, [{ slot: 0, lootId: 'RES_WITHERED_BONE', amount: 1 }, { slot: 1, lootId: 'CON_HEALTH_POTION', amount: 2 }]);
   });
   await t.test('capacity is checked after removing sales', async () => {
     const full = Array.from({ length: 30 }, (_, slot) => ({ slot, lootId: slot === 0 ? 'placeholder_helmet' : `filler-${slot}`, amount: 1 }));
@@ -78,11 +78,11 @@ test('atomic merchant trade HTTP contract', async t => {
     const res = await post(ticket());
     assert.equal(res.status, 200);
     assert.equal(res.body.loadout.length, 30);
-    assert.deepEqual(res.body.loadout[0], { slot: 0, lootId: 'bone', amount: 1 });
+    assert.deepEqual(res.body.loadout[0], { slot: 0, lootId: 'RES_WITHERED_BONE', amount: 1 });
   });
   for (const [name, patch, body, status, code] of [
     ['final funds', {}, ticket({ purchases: [{ lootId: 'healthpotion', amount: 1 }] }), 409, 'INSUFFICIENT_FUNDS'],
-    ['later sale fails', {}, ticket({ sales: [sale, { lootId: 'bone', amount: 1, sourceSlot: 5 }] }), 409, 'INSUFFICIENT_ITEMS'],
+    ['later sale fails', {}, ticket({ sales: [sale, { lootId: 'RES_WITHERED_BONE', amount: 1, sourceSlot: 5 }] }), 409, 'INSUFFICIENT_ITEMS'],
     ['later purchase fails', { 'inventory.currency': 100 }, ticket({ purchases: [purchase, { lootId: 'unknown', amount: 1 }] }), 404, 'ITEM_NOT_OFFERED'],
     ['unsellable', {}, ticket({ sales: [{ lootId: 'unknown', amount: 1, sourceSlot: 1 }] }), 404, 'ITEM_NOT_SELLABLE'],
     ['revision', {}, ticket({ expectedRevision: 9 }), 409, 'REVISION_CONFLICT'],
@@ -96,7 +96,7 @@ test('atomic merchant trade HTTP contract', async t => {
     ['excess amount', {}, ticket({ purchases: [{ ...purchase, amount: 1000 }] }), 400, 'VALIDATION_FAILED'],
     ['declared price', {}, ticket({ purchases: [{ ...purchase, declaredPrice: 0 }] }), 400, 'VALIDATION_FAILED'],
     ['v2 missing source', {}, ticket({ sales: [{ lootId: sale.lootId, amount: 1 }] }), 409, 'INVENTORY_SLOT_ADDRESS_REQUIRED'],
-    ['v3 missing source', { 'inventory.inventorySchemaVersion': 3, 'inventory.loadout': [], 'inventory.preparedEquipment': Object.fromEntries(require('../../src/config/equipmentSlots').EQUIPMENT_SLOTS.map(slot => [slot, null])) }, ticket({ sales: [{ lootId: 'bone', amount: 1 }] }), 409, 'INVENTORY_SLOT_ADDRESS_REQUIRED'],
+    ['v3 missing source', { 'inventory.inventorySchemaVersion': 3, 'inventory.loadout': [], 'inventory.preparedEquipment': Object.fromEntries(require('../../src/config/equipmentSlots').EQUIPMENT_SLOTS.map(slot => [slot, null])) }, ticket({ sales: [{ lootId: 'RES_WITHERED_BONE', amount: 1 }] }), 409, 'INVENTORY_SLOT_ADDRESS_REQUIRED'],
     ['purchase limit', {}, ticket({ purchases: Array.from({ length: 17 }, (_, i) => ({ lootId: `id-${i}`, amount: 1 })) }), 400, 'VALIDATION_FAILED'],
     ['sale limit', {}, ticket({ sales: Array.from({ length: 31 }, (_, i) => ({ lootId: `id-${i}`, amount: 1, sourceSlot: i })) }), 400, 'VALIDATION_FAILED']
   ]) await t.test(`${name} rejects without any stored change`, async () => {
@@ -133,16 +133,16 @@ test('atomic merchant trade HTTP contract', async t => {
     await reset({ 'inventory.currency': 100 });
     const single = (operation, body) => request(app).post(`/character/me/inventory/shop/${operation}`)
       .set('Authorization', `Bearer ${token}`).send(body);
-    const buy = await single('buy', { transactionId: 'single-buy', expectedRevision: 0, lootId: 'bone', amount: 2, declaredPrice: 0 });
+    const buy = await single('buy', { transactionId: 'single-buy', expectedRevision: 0, lootId: 'RES_WITHERED_BONE', amount: 2, declaredPrice: 0 });
     assert.equal(buy.status, 200);
     assert.equal(buy.body.currency, 90);
     assert.equal(buy.body.revision, 1);
     assert.equal(buy.body.alreadySecured, undefined);
-    const sell = await single('sell', { transactionId: 'single-sell', expectedRevision: 1, lootId: 'bone', amount: 1, sourceSlot: 2, declaredSellValue: 999 });
+    const sell = await single('sell', { transactionId: 'single-sell', expectedRevision: 1, lootId: 'RES_WITHERED_BONE', amount: 1, sourceSlot: 2, declaredSellValue: 999 });
     assert.equal(sell.status, 200);
     assert.equal(sell.body.currency, 95);
     assert.equal(sell.body.revision, 2);
-    assert.deepEqual(sell.body.loadout.find(i => i.lootId === 'bone'), { slot: 2, lootId: 'bone', amount: 1 });
+    assert.deepEqual(sell.body.loadout.find(i => i.lootId === 'RES_WITHERED_BONE'), { slot: 2, lootId: 'RES_WITHERED_BONE', amount: 1 });
   });
   await t.test('protocol gate precedes validation', async () => {
     await reset();

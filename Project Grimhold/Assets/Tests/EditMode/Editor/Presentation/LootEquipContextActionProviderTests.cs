@@ -32,7 +32,7 @@ namespace Tests.EditMode.Presentation
         public void NonWeapon_DoesNotAddEquipAction()
         {
             LootDefinition nonWeapon = AssetDatabase.LoadAssetAtPath<LootDefinition>(
-                "Assets/Scriptable Objects/Loot/Definitions/Bone.asset");
+                "Assets/Scriptable Objects/Loot/Definitions/RES_WITHERED_BONE.asset");
             Assert.That(nonWeapon, Is.Not.Null);
 
             var provider = new LootEquipContextActionProvider();

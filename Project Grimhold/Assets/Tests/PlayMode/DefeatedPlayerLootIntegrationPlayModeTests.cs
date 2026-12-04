@@ -20,7 +20,7 @@ namespace Tests.PlayMode.Loot
         private const string ParticipantPrefabGuid = "c39d451563bae6e43934008a0dadc6d6";
         private const string ChestPrefabGuid = "2c19a78647c64b84a765ff0280706b7d";
         private const string EnemyMeleePrefabGuid = "5deca87613df0fa409d98702aec643d4";
-        private static readonly LootId BoneLootId = new("bone");
+        private static readonly LootId BoneLootId = new("RES_WITHERED_BONE");
         private static readonly LootId CoinsLootId = new("coins");
 
         private NetworkRunner _runner;

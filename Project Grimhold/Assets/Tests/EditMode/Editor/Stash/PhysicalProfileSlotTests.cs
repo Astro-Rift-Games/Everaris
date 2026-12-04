@@ -10,7 +10,7 @@ using UnityEngine.TestTools;
 
 public sealed class PhysicalProfileSlotTests
 {
-    private static readonly LootId Bone = new("bone");
+    private static readonly LootId Bone = new("RES_WITHERED_BONE");
     private LootDefinitionCatalog Catalog => AssetDatabase.LoadAssetAtPath<LootDefinitionCatalog>(
         "Assets/Scriptable Objects/Loot/Catalogs/LootDefinitionCatalog.asset");
 
@@ -329,8 +329,8 @@ public sealed class PhysicalProfileSlotTests
         var snapshot = new LocalProfileSnapshot { ProfileId = id };
         var data = new InventoryData { inventorySchemaVersion = 2, stash = new[]
         {
-            new InventoryItemData { slot = 7, lootId = "bone", amount = 3 },
-            new InventoryItemData { slot = 1, lootId = "bone", amount = 2 }
+            new InventoryItemData { slot = 7, lootId = "RES_WITHERED_BONE", amount = 3 },
+            new InventoryItemData { slot = 1, lootId = "RES_WITHERED_BONE", amount = 2 }
         } };
         Assert.That(ApplicationStashServiceBootstrapper.HydrateSnapshot(id, snapshot, data, null, Catalog, null), Is.True);
         Assert.That(snapshot.Stash, Is.EqualTo(new[] { new StashItem(Bone, 2, 1), new StashItem(Bone, 3, 7) }));

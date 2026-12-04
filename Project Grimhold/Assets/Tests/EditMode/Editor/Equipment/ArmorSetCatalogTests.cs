@@ -141,17 +141,20 @@ namespace Tests.EditMode.Equipment
 
             Assert.That(entries, Is.Not.Null);
             Assert.That(catalog.TryValidate(out string error), Is.True, error);
-            Assert.That(entries.arraySize, Is.GreaterThanOrEqualTo(10 + Definitions.Length),
+            // The loot item "bone" was the first serialized entry and was retired (retire-bone-item), so the legacy prefix is 9 entries
+            // long and the armor definitions start at serialized position 9 (previously 10). These are serialized positions; the network
+            // indices are derived by ordinal-sorting ids (PlayerCombatArchitecture.md, LootDefinitionCatalog) and are not pinned here.
+            Assert.That(entries.arraySize, Is.GreaterThanOrEqualTo(9 + Definitions.Length),
                 "The legacy prefix and every approved armor definition must remain addressable.");
 
-            AssertCatalogEntry(entries, 10, "ArcaneMageHat", "a1b2c3d400014e7f9a0b0c0d0e0f1001");
-            AssertCatalogEntry(entries, 11, "ArcaneMageGarb", "a1b2c3d400024e7f9a0b0c0d0e0f1002");
-            AssertCatalogEntry(entries, 12, "ArcaneMageGloves", "a1b2c3d400034e7f9a0b0c0d0e0f1003");
-            AssertCatalogEntry(entries, 13, "ArcaneMageTrousers", "a1b2c3d400044e7f9a0b0c0d0e0f1004");
+            AssertCatalogEntry(entries, 9, "ArcaneMageHat", "a1b2c3d400014e7f9a0b0c0d0e0f1001");
+            AssertCatalogEntry(entries, 10, "ArcaneMageGarb", "a1b2c3d400024e7f9a0b0c0d0e0f1002");
+            AssertCatalogEntry(entries, 11, "ArcaneMageGloves", "a1b2c3d400034e7f9a0b0c0d0e0f1003");
+            AssertCatalogEntry(entries, 12, "ArcaneMageTrousers", "a1b2c3d400044e7f9a0b0c0d0e0f1004");
 
             for (int index = 4; index < Definitions.Length; index++)
             {
-                Assert.That(entries.GetArrayElementAtIndex(index + 10).objectReferenceValue,
+                Assert.That(entries.GetArrayElementAtIndex(index + 9).objectReferenceValue,
                     Is.SameAs(LoadDefinition(Definitions[index])), Definitions[index].AssetName);
             }
         }

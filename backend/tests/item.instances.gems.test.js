@@ -32,7 +32,7 @@ test('v4 gem entries are single non-stackable units with a backend-style instanc
     { ...gem(0), instance: { instanceId: id(1), origin: 'town', modifiers: {} } }, { ...gem(0), instance: { instanceId: id(1), origin: 'town', extra: 1 } }
   ];
   for (const item of invalid) assert.equal(validItem(item, true, 4), false, JSON.stringify(item));
-  assert.equal(validItem({ slot: 0, lootId: 'bone', amount: 1, instance: { instanceId: id(1), origin: 'town' } }, true, 4), false, 'non-gems carry no instance');
+  assert.equal(validItem({ slot: 0, lootId: 'RES_WITHERED_BONE', amount: 1, instance: { instanceId: id(1), origin: 'town' } }, true, 4), false, 'non-gems carry no instance');
   assert.equal(validItem({ slot: 0, lootId: 'RES_ATTUNEMENT_GEM', amount: 3 }, true, 4), true, 'the Attunement Gem is a plain material stack');
   assert.equal(validItem({ slot: 0, lootId: 'RES_ATTUNEMENT_GEM', amount: 1, instance: { instanceId: id(1), origin: 'town' } }, true, 4), false);
 });
@@ -54,7 +54,7 @@ test('weapon sockets hold gem instances; only socketable gems fit and the shape 
   const mods = gems => ({ gemSocketCount: gems.length, gems });
   const valid = [[null], [socket()], [socket(FORT, 1, 'dungeon'), null], [socket(PERFECT_SWIFT, 2, 'town', { secondaryEffect: 'MANA' }), socket('GEM_HEALING_GEM', 3)]];
   for (const gems of valid) assert.equal(validInstance('arming_sword', { instanceId: id(9), modifiers: mods(gems) }, 4), true, JSON.stringify(gems));
-  const invalid = [[FORT], [socket('GEM_FIRE_GEM')], [socket('RES_ATTUNEMENT_GEM')], [socket('bone')], [{ ...socket(), origin: 'x' }],
+  const invalid = [[FORT], [socket('GEM_FIRE_GEM')], [socket('RES_ATTUNEMENT_GEM')], [socket('RES_WITHERED_BONE')], [{ ...socket(), origin: 'x' }],
     [{ instanceId: id(1), lootId: FORT }], [{ lootId: FORT, origin: 'town' }], [{ ...socket(), amount: 1 }], [socket(FORT, 1, 'town', { secondaryEffect: 'MANA' })]];
   for (const gems of invalid) assert.equal(validInstance('arming_sword', { instanceId: id(9), modifiers: mods(gems) }, 4), false, JSON.stringify(gems));
 });
@@ -107,23 +107,23 @@ test('createInstance issues a fresh id and Origin per installed gem; legacy v3 k
   assert.equal(createInstance('arming_sword', { gemSocketCount: 1, gems: [FORT] }).modifiers.gems[0].origin, 'town', 'Town sources default to town');
   assert.deepEqual(createInstance('arming_sword', { gemSocketCount: 1, gems: [FORT] }, { schema: 3 }).modifiers.gems, [FORT]);
   assert.throws(() => createInstance('arming_sword', { gemSocketCount: 1, gems: ['GEM_FIRE_GEM'] }), { statusCode: 400, errorCode: 'INVALID_INVENTORY' });
-  assert.throws(() => createInstance('arming_sword', { gemSocketCount: 1, gems: ['bone'] }), { statusCode: 400, errorCode: 'INVALID_INVENTORY' });
+  assert.throws(() => createInstance('arming_sword', { gemSocketCount: 1, gems: ['RES_WITHERED_BONE'] }), { statusCode: 400, errorCode: 'INVALID_INVENTORY' });
   const issued = createGem(PERFECT_SWIFT, 'dungeon');
   assert.equal(issued.lootId, PERFECT_SWIFT); assert.equal(issued.instance.origin, 'dungeon');
   assert.match(issued.instance.instanceId, /^[a-f0-9]{24}$/); assert.deepEqual(Object.keys(issued.instance).sort(), ['instanceId', 'origin']);
-  assert.throws(() => createGem('bone', 'town'), { errorCode: 'INVALID_INVENTORY' });
+  assert.throws(() => createGem('RES_WITHERED_BONE', 'town'), { errorCode: 'INVALID_INVENTORY' });
   assert.throws(() => createGem(FORT, 'MAP_7'), { errorCode: 'INVALID_INVENTORY' });
 });
 
 test('receiveItem issues one gem instance per unit in the lowest free slots (Town sources: origin town) and never merges', () => {
-  assert.equal(usesInstance(4, FORT), true); assert.equal(usesInstance(3, FORT), false); assert.equal(usesInstance(4, 'bone'), false);
+  assert.equal(usesInstance(4, FORT), true); assert.equal(usesInstance(3, FORT), false); assert.equal(usesInstance(4, 'RES_WITHERED_BONE'), false);
   assert.equal(usesInstance(3, 'arming_sword'), true); assert.equal(usesInstance(4, 'arming_sword'), true); assert.equal(usesInstance(2, 'arming_sword'), false);
-  const items = [{ slot: 1, lootId: 'bone', amount: 2 }, gem(2, FORT, 7)];
+  const items = [{ slot: 1, lootId: 'RES_WITHERED_BONE', amount: 2 }, gem(2, FORT, 7)];
   receiveItem(items, 'loadout', { lootId: FORT, amount: 3 }, 4);
   const added = items.slice(2);
   assert.deepEqual(added.map(item => [item.slot, item.lootId, item.amount, item.instance.origin]), [[0, FORT, 1, 'town'], [3, FORT, 1, 'town'], [4, FORT, 1, 'town']]);
   assert.equal(new Set([...added.map(item => item.instance.instanceId), id(7)]).size, 4);
-  const full = Array.from({ length: 30 }, (_, slot) => ({ slot, lootId: 'bone', amount: 1 }));
+  const full = Array.from({ length: 30 }, (_, slot) => ({ slot, lootId: 'RES_WITHERED_BONE', amount: 1 }));
   assert.throws(() => receiveItem(full, 'loadout', { lootId: FORT, amount: 1 }, 4), { statusCode: 409, errorCode: 'INVENTORY_FULL' });
   const moved = []; receiveItem(moved, 'stash', gem(55, FORT, 9, 'dungeon'), 4);
   assert.deepEqual(moved, [{ ...gem(0, FORT, 9, 'dungeon') }], 'an existing instance travels whole into the lowest free slot');

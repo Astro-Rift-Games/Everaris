@@ -1168,6 +1168,12 @@ public static class LocalProfileSaveCodec
                 error = $"{label} contains an invalid loot item.";
                 return false;
             }
+            // Retired ids (RetiredLootIds) are deleted, never converted: the stack is dropped before any slot,
+            // duplicate or amount validation, on every schema version, and the next save simply omits it.
+            if (RetiredLootIds.IsRetired(item.lootId))
+            {
+                continue;
+            }
             if (string.Equals(item.lootId, "healthpotion", System.StringComparison.Ordinal))
             {
                 item.lootId = "CON_HEALTH_POTION";

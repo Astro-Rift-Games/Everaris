@@ -284,7 +284,7 @@ namespace Tests.PlayMode.Loot
             var sword = new LootId("arming_sword");
             var helmet = new LootId("heavy_armor_helmet");
             var shield = new LootId("shield");
-            var bone = new LootId("bone");
+            var bone = new LootId("RES_WITHERED_BONE");
             var template = _prefab.GetComponent<NetworkLootContainer>();
             Assert.That(WeaponInstanceGenerationDefaults.TryGetRules(
                 template.LootCatalog, out WeaponInstanceGenerationRules rules), Is.True);

@@ -65,7 +65,7 @@ namespace Tests.PlayMode.Loot
             PlayerCharacter player = playerObject.GetComponent<PlayerCharacter>();
             PlayerLootReceiver receiver = playerObject.GetComponent<PlayerLootReceiver>();
             NetworkLootContainer container = playerObject.GetComponent<NetworkLootContainer>();
-            var bones = new LootEntry(new LootId("bone"), 2);
+            var bones = new LootEntry(new LootId("RES_WITHERED_BONE"), 2);
 
             _driver.Target = player;
             _driver.Receiver = receiver;
@@ -90,7 +90,7 @@ namespace Tests.PlayMode.Loot
             PlayerCharacter player = playerObject.GetComponent<PlayerCharacter>();
             PlayerLootReceiver receiver = playerObject.GetComponent<PlayerLootReceiver>();
             NetworkRaidParticipant participant = SpawnLinkedParticipant(playerObject);
-            var bones = new LootEntry(new LootId("bone"), 2);
+            var bones = new LootEntry(new LootId("RES_WITHERED_BONE"), 2);
             var trainingDagger = new LootId("training_dagger");
 
             _driver.Target = player;
@@ -140,7 +140,7 @@ namespace Tests.PlayMode.Loot
             NetworkLootContainer container = playerObject.GetComponent<NetworkLootContainer>();
             NetworkLootContainerInteractable interactable =
                 playerObject.GetComponent<NetworkLootContainerInteractable>();
-            var entries = new[] { new LootEntry(new LootId("bone"), 2), new LootEntry(new LootId("coins"), 7) };
+            var entries = new[] { new LootEntry(new LootId("RES_WITHERED_BONE"), 2), new LootEntry(new LootId("coins"), 7) };
 
             AssertAliveContainerState(playerObject, player, receiver, container, interactable);
             Transform body = playerObject.transform.Find("VisualRoot/Body");
@@ -195,7 +195,7 @@ namespace Tests.PlayMode.Loot
             PlayerLootReceiver receiver = playerObject.GetComponent<PlayerLootReceiver>();
             NetworkLootContainer container = playerObject.GetComponent<NetworkLootContainer>();
             PlayerCorpseGenerationController controller = playerObject.GetComponent<PlayerCorpseGenerationController>();
-            var entries = new[] { new LootEntry(new LootId("bone"), 4) };
+            var entries = new[] { new LootEntry(new LootId("RES_WITHERED_BONE"), 4) };
 
             controller.TestShouldClearPlayerInventory = () => false;
             _driver.Target = player;
@@ -223,7 +223,7 @@ namespace Tests.PlayMode.Loot
             PlayerLootReceiver receiver = playerObject.GetComponent<PlayerLootReceiver>();
             NetworkLootContainer container = playerObject.GetComponent<NetworkLootContainer>();
             PlayerCorpseGenerationController controller = playerObject.GetComponent<PlayerCorpseGenerationController>();
-            var entries = new[] { new LootEntry(new LootId("bone"), 4) };
+            var entries = new[] { new LootEntry(new LootId("RES_WITHERED_BONE"), 4) };
 
             controller.TestShouldFailPostClearVerification = () => true;
             _driver.Target = player;
@@ -252,7 +252,7 @@ namespace Tests.PlayMode.Loot
             PlayerLootReceiver receiver = playerObject.GetComponent<PlayerLootReceiver>();
             NetworkLootContainer container = playerObject.GetComponent<NetworkLootContainer>();
             PlayerCorpseGenerationController controller = playerObject.GetComponent<PlayerCorpseGenerationController>();
-            var entries = new[] { new LootEntry(new LootId("bone"), 4) };
+            var entries = new[] { new LootEntry(new LootId("RES_WITHERED_BONE"), 4) };
 
             controller.TestThrowDuringPostClearCooldownTransfer = () => throw new InvalidOperationException("Simulated cooldown transfer failure");
             _driver.Target = player;

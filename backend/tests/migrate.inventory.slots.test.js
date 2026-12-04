@@ -19,7 +19,7 @@ function freeze(value) {
 test('planner folds canonical aliases into the first entry in stored order without mutating input', () => {
   const first = { lootId: 'training_sword', amount: 2, slot: 99, detail: { quality: 4 } };
   const input = freeze(character({ stash: [first,
-    { lootId: 'bone', amount: 3, note: 'preserved' },
+    { lootId: 'RES_WITHERED_BONE', amount: 3, note: 'preserved' },
     { lootId: 'arming_sword', amount: 5 },
     { lootId: 'recovery_sword', amount: 1 }
   ] }));
@@ -27,14 +27,14 @@ test('planner folds canonical aliases into the first entry in stored order witho
   assert.equal(plan.status, 'planned');
   assert.deepEqual(plan.set['inventory.stash'], [
     { ...first, lootId: 'arming_sword', amount: 8, slot: 0 },
-    { lootId: 'bone', amount: 3, note: 'preserved', slot: 1 }
+    { lootId: 'RES_WITHERED_BONE', amount: 3, note: 'preserved', slot: 1 }
   ]);
   assert.equal(plan.set['inventory.inventorySchemaVersion'], 2);
   assert.deepEqual(plan.lists.stash.duplicates, [{ lootId: 'arming_sword', entries: 3 }]);
   assert.equal(plan.lists.stash.duplicatesFolded, 2);
   assert.equal(plan.lists.stash.entriesBefore, 4);
   assert.equal(plan.lists.stash.entriesAfter, 2);
-  assert.deepEqual(plan.lists.stash.totalsBefore, { arming_sword: '8', bone: '3' });
+  assert.deepEqual(plan.lists.stash.totalsBefore, { arming_sword: '8', RES_WITHERED_BONE: '3' });
   assert.deepEqual(plan.lists.stash.totalsAfter, plan.lists.stash.totalsBefore);
   assert.equal(plan.lists.stash.totalsCheck, true);
   assert.equal(input.revision, 7);
@@ -54,10 +54,10 @@ test('planner uses exactly the legacy normalizer alias rules (no trimming or cas
     assert.deepEqual(plan.set['inventory.loadout'], [{ lootId: canonical, amount: 3, slot: 0 }]);
   }
   const plan = planInventorySlots(character({ stash: [
-    { lootId: ' bone ', amount: 1 }, { lootId: 'Bone', amount: 2 }, { lootId: 'bone', amount: 3 }
+    { lootId: ' RES_WITHERED_BONE ', amount: 1 }, { lootId: 'Bone', amount: 2 }, { lootId: 'RES_WITHERED_BONE', amount: 3 }
   ] }));
-  assert.deepEqual(plan.set['inventory.stash'].map(item => item.lootId), [' bone ', 'Bone', 'bone']);
-  assert.deepEqual(plan.lists.stash.unknownIds, [' bone ', 'Bone']);
+  assert.deepEqual(plan.set['inventory.stash'].map(item => item.lootId), [' RES_WITHERED_BONE ', 'Bone', 'RES_WITHERED_BONE']);
+  assert.deepEqual(plan.lists.stash.unknownIds, [' RES_WITHERED_BONE ', 'Bone']);
 });
 
 test('planner retains all entries at capacity and in overflow, including unknown ids', () => {
@@ -78,11 +78,11 @@ test('planner retains all entries at capacity and in overflow, including unknown
 test('planner migrates reservation items independently and preserves whole first subdocuments', () => {
   const pendingReservation = { reservationId: 'r1', admittedAt: new Date(0),
     preparedEquipment: { weaponSlot1: 'training_sword' }, items: [
-      { lootId: 'bone', amount: 2, instance: { id: 'legacy' }, origin: 'old' },
-      { lootId: 'bone', amount: 4 }, { lootId: 'unknown', amount: 3, marker: [1, 2] }
+      { lootId: 'RES_WITHERED_BONE', amount: 2, instance: { id: 'legacy' }, origin: 'old' },
+      { lootId: 'RES_WITHERED_BONE', amount: 4 }, { lootId: 'unknown', amount: 3, marker: [1, 2] }
     ] };
   const input = freeze(character({ inventorySchemaVersion: 1, pendingReservation,
-    stash: [{ lootId: 'bone', amount: 10 }] }));
+    stash: [{ lootId: 'RES_WITHERED_BONE', amount: 10 }] }));
   const plan = planInventorySlots(input);
   assert.deepEqual(plan.set['inventory.pendingReservation.items'], [
     { ...pendingReservation.items[0], amount: 6, slot: 0 },
@@ -97,21 +97,21 @@ test('planner migrates reservation items independently and preserves whole first
 
 test('planner aborts the entire character on exact per-lootId totals mismatch', () => {
   const input = freeze(character({ stash: [
-    { lootId: 'bone', amount: Number.MAX_SAFE_INTEGER }, { lootId: 'bone', amount: 2 }
+    { lootId: 'RES_WITHERED_BONE', amount: Number.MAX_SAFE_INTEGER }, { lootId: 'RES_WITHERED_BONE', amount: 2 }
   ], loadout: [{ lootId: 'healthpotion', amount: 1 }] }));
   const plan = planInventorySlots(input);
   assert.equal(plan.status, 'aborted');
   assert.equal(plan.reason, 'TOTALS_MISMATCH');
   assert.equal(plan.set, undefined);
-  assert.deepEqual(plan.lists.stash.totalsBefore, { bone: '9007199254740993' });
-  assert.deepEqual(plan.lists.stash.totalsAfter, { bone: '9007199254740992' });
+  assert.deepEqual(plan.lists.stash.totalsBefore, { RES_WITHERED_BONE: '9007199254740993' });
+  assert.deepEqual(plan.lists.stash.totalsAfter, { RES_WITHERED_BONE: '9007199254740992' });
   assert.equal(plan.lists.stash.totalsCheck, false);
   assert.equal(input.revision, 7);
 });
 
 test('planner fails closed on malformed legacy quantities and lists without a write plan', () => {
   for (const amount of [0, -1, 0.5, NaN, Infinity, '2', Number.MAX_SAFE_INTEGER + 1]) {
-    const plan = planInventorySlots(character({ stash: [{ lootId: 'bone', amount }] }));
+    const plan = planInventorySlots(character({ stash: [{ lootId: 'RES_WITHERED_BONE', amount }] }));
     assert.equal(plan.status, 'aborted');
     assert.equal(plan.reason, 'INVALID_ENTRY');
     assert.equal(plan.set, undefined);
@@ -124,7 +124,7 @@ test('planner fails closed on malformed legacy quantities and lists without a wr
 test('planner skips v2 (including split stacks and holes) and unsupported versions untouched', () => {
   for (const inventorySchemaVersion of [2, 3, null]) {
     const input = freeze(character({ inventorySchemaVersion, stash: [
-      { lootId: 'bone', amount: 1, slot: 5 }, { lootId: 'bone', amount: 2, slot: 9 }
+      { lootId: 'RES_WITHERED_BONE', amount: 1, slot: 5 }, { lootId: 'RES_WITHERED_BONE', amount: 2, slot: 9 }
     ] }));
     const plan = planInventorySlots(input);
     assert.equal(plan.status, 'skipped');

@@ -28,7 +28,7 @@ async function seed() {
     accountId, name: `Probe${accountId}`, revision: 1, unlockedAbilities: [],
     inventory: {
       inventorySchemaVersion: 2, currency: 0,
-      stash: [{ slot: 0, lootId: 'bone', amount: 2 }],
+      stash: [{ slot: 0, lootId: 'RES_WITHERED_BONE', amount: 2 }],
       loadout: [{ slot: 3, lootId: 'stick', amount: 2 }],
       preparedEquipment: { ...Object.fromEntries(EQUIPMENT_SLOTS.map(slot => [slot, ''])), weaponSlot1: 'arming_sword' },
       pendingReservation: null, appliedExtractionReceipts: []
@@ -101,7 +101,7 @@ describe('FIX-95 verifier probes', () => {
         { reservationId: 'r1' }, 409, 'RESULT_ALREADY_CONSUMED'],
       ['PENDING', accountId => AuthoritativeExtractionResult.create({
         raidId: 'raid-P2', accountId: accountId.toString(), reservationId: 'r1',
-        items: [{ lootId: 'bone', amount: 1 }], experienceGranted: 0 }),
+        items: [{ lootId: 'RES_WITHERED_BONE', amount: 1 }], experienceGranted: 0 }),
         { reservationId: 'r1' }, 409, 'EXTRACTION_RESULT_PENDING'],
       ['EMPTY_ID', async () => {}, { reservationId: '' }, 400, 'VALIDATION_FAILED']
     ];

@@ -21,7 +21,7 @@ namespace Tests.EditMode.Stash
             _repository = new InMemoryLocalProfileRepository();
             Assert.That(_repository.Initialize(_profile, _catalog), Is.True);
             LocalProfileSnapshot snapshot = _repository.Snapshot.Clone();
-            snapshot.Loadout.Add(new StashItem(new LootId("bone"), 2, 0));
+            snapshot.Loadout.Add(new StashItem(new LootId("RES_WITHERED_BONE"), 2, 0));
             snapshot.PreparedEquipment = new PreparedEquipmentLoadout(new LootId("rapier"), default);
             Assert.That(_repository.TrySave(snapshot, out string error), Is.True, error);
             _store = new LocalProfileStore(_repository, _profile, _catalog);
@@ -40,7 +40,7 @@ namespace Tests.EditMode.Stash
 
             Assert.That(_store.TryRestoreRefundedReservation(_admitted), Is.EqualTo(StashOperationResult.Success));
 
-            Assert.That(_store.GetLoadout(), Is.EqualTo(new[] { new StashItem(new LootId("bone"), 2, 0) }));
+            Assert.That(_store.GetLoadout(), Is.EqualTo(new[] { new StashItem(new LootId("RES_WITHERED_BONE"), 2, 0) }));
             Assert.That(_store.GetPreparedEquipment().WeaponSetAMainHand, Is.EqualTo(new LootId("rapier")));
             Assert.That(_store.PendingReservation, Is.Null);
             Assert.That(commits, Is.EqualTo(1));
@@ -59,7 +59,7 @@ namespace Tests.EditMode.Stash
             Assert.That(_store.TryRestoreRefundedReservation(_admitted), Is.Not.EqualTo(StashOperationResult.Success));
 
             Assert.That(LocalProfileSaveCodec.Encode(_repository.Snapshot), Is.EqualTo(before));
-            Assert.That(_store.GetLoadout(), Is.EqualTo(new[] { new StashItem(new LootId("bone"), 2, 0) }));
+            Assert.That(_store.GetLoadout(), Is.EqualTo(new[] { new StashItem(new LootId("RES_WITHERED_BONE"), 2, 0) }));
             Assert.That(commits, Is.Zero);
         }
 

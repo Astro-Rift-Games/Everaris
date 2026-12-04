@@ -171,7 +171,7 @@ test('gem installation into any equipment piece', async t => {
   // Targets that are not equipment pieces are still rejected as before.
   await t.test('a target that is not an equipment instance is INSTANCE_MISMATCH', async () => {
     setup('helmet', [null]);
-    stored.inventory.stash = [{ slot: 9, lootId: 'bone', amount: 3 }];
+    stored.inventory.stash = [{ slot: 9, lootId: 'RES_WITHERED_BONE', amount: 3 }];
     await rejected('INSTANCE_MISMATCH', body());
     stored.inventory.stash = [gemEntry(9, FORT, 1)];
     await rejected('INSTANCE_MISMATCH', body());

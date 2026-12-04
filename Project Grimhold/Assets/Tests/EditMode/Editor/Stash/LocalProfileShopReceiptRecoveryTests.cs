@@ -136,10 +136,10 @@ namespace Tests.EditMode.Stash
                 ShopIdempotencyWatermark = 70,
                 PendingExtractionCommit = new PendingExtractionCommit(
                     new ExtractionReceipt("raid-shop-recovery", _profile, 3),
-                    new[] { new StashItem(new LootId("bone"), 4) }, default, 150, 2)
+                    new[] { new StashItem(new LootId("RES_WITHERED_BONE"), 4) }, default, 150, 2)
             };
             snapshot.Stash.Add(new StashItem(new LootId("CON_HEALTH_POTION"), 2, 5));
-            snapshot.Loadout.Add(new StashItem(new LootId("bone"), 4, 8));
+            snapshot.Loadout.Add(new StashItem(new LootId("RES_WITHERED_BONE"), 4, 8));
             snapshot.AppliedExtractionReceipts.Add(snapshot.PendingExtractionCommit.Receipt);
             snapshot.AppliedShopTransactionReceipts.Add(new ShopTransactionReceipt(
                 new ShopTransactionId(100, Guid.Parse("11111111111111111111111111111111")), _profile));
