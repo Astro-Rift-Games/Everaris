@@ -326,7 +326,7 @@ MonoBehaviour:
       _sizeDelta: {x: 60, y: 60}
       _pivot: {x: 0.5, y: 0.5}
       _color: {r: 1, g: 1, b: 1, a: 1}
-  _iconPixelScale: 3
+  _iconBoxSize: 64
   _nameText: {fileID: 5456538145910720029}
 --- !u!1 &200435513255492847
 GameObject:
@@ -1423,7 +1423,7 @@ MonoBehaviour:
       _sizeDelta: {x: 60, y: 60}
       _pivot: {x: 0.5, y: 0.5}
       _color: {r: 1, g: 1, b: 1, a: 1}
-  _iconPixelScale: 3
+  _iconBoxSize: 64
   _nameText: {fileID: 8282600702549242481}
 --- !u!1 &1247469403977785541
 GameObject:
@@ -1748,7 +1748,7 @@ MonoBehaviour:
       _sizeDelta: {x: 60, y: 60}
       _pivot: {x: 0.5, y: 0.5}
       _color: {r: 1, g: 1, b: 1, a: 1}
-  _iconPixelScale: 3
+  _iconBoxSize: 64
   _nameText: {fileID: 3087184272039510877}
 --- !u!1 &1456185749833320324
 GameObject:
@@ -3035,7 +3035,7 @@ MonoBehaviour:
       _sizeDelta: {x: 60, y: 60}
       _pivot: {x: 0.5, y: 0.5}
       _color: {r: 1, g: 1, b: 1, a: 1}
-  _iconPixelScale: 3
+  _iconBoxSize: 64
   _nameText: {fileID: 3064411435283721791}
 --- !u!1 &3050187464470610287
 GameObject:
@@ -3420,7 +3420,7 @@ MonoBehaviour:
       _sizeDelta: {x: 60, y: 60}
       _pivot: {x: 0.5, y: 0.5}
       _color: {r: 1, g: 1, b: 1, a: 1}
-  _iconPixelScale: 3
+  _iconBoxSize: 64
   _nameText: {fileID: 4516374858330088593}
 --- !u!1 &3326135869294341170
 GameObject:
@@ -3531,7 +3531,7 @@ MonoBehaviour:
       _sizeDelta: {x: 60, y: 60}
       _pivot: {x: 0.5, y: 0.5}
       _color: {r: 1, g: 1, b: 1, a: 1}
-  _iconPixelScale: 3
+  _iconBoxSize: 64
   _nameText: {fileID: 2515396545247100548}
 --- !u!1 &3445934344372916709
 GameObject:
@@ -7299,7 +7299,7 @@ MonoBehaviour:
       _sizeDelta: {x: 60, y: 60}
       _pivot: {x: 0.5, y: 0.5}
       _color: {r: 1, g: 1, b: 1, a: 1}
-  _iconPixelScale: 3
+  _iconBoxSize: 64
   _nameText: {fileID: 2089539866961413091}
 --- !u!1 &6316801900160461459
 GameObject:
@@ -10186,7 +10186,7 @@ MonoBehaviour:
       _sizeDelta: {x: 60, y: 60}
       _pivot: {x: 0.5, y: 0.5}
       _color: {r: 1, g: 1, b: 1, a: 1}
-  _iconPixelScale: 3
+  _iconBoxSize: 64
   _nameText: {fileID: 416851299120937600}
 --- !u!1 &8832558010311293729
 GameObject:

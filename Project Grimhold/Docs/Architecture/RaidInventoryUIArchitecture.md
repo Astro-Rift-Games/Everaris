@@ -148,25 +148,34 @@ The single Icon and its category configuration are authored in source prefabs, n
 discovered at runtime. The original
 charcoal frame atlas, slot state sprites and equipment compatibility rules remain unchanged.
 
-#### Icon pixel density (L11)
+#### Icon pixel density (L11) and icon box (L23, L24)
 
-Item icons keep one pixel density per slot type (`UiScalingArchitecture.md`, "Mixed density"). Every loot icon is a 16 PPU
-sprite cropped to its art, so native sizes range from 4x16 (wands) to 17x33 (great hammer) and 6x6 (gloves). Before this rule the
-Icon Image had a fixed rect with `preserveAspect`, which scaled each sprite until its longest side filled the rect: an
-8x8 bone was drawn at 7.5x and an 11x27 sword at 2.2x. The slot views now size the Icon at the sprite's native pixel size
-times the serialized whole factor `_iconPixelScale` (canvas units per source pixel; `0` keeps the legacy fixed rect for views
-that do not opt in). `RaidInventorySlotView.ApplyIconPixelScale` is the one shared implementation, called after every sprite
-assignment (items, reserved glyph, empty-category placeholder, Quick Slots) and by `TownEquipmentSlotView`. It writes only
-`sizeDelta`, so the Icon and both `EquipmentSlotIconPresentation` styles must be anchored to a point, never stretched.
-There are no per-item overrides.
+Rule in force (S11 of `odd/tasks/inventory-ui-polish.md`, user messages L23 "los iconos podrian ser de 64x64" and L24, where
+"64x64" was confirmed to mean "el icono dentro del slot"): every item icon is shown inside a 64x64 box centred in the cell's
+icon area. Each sprite is drawn at its own largest whole factor of its native pixel size that fits the box,
+k = max(1, floor(min(64 / w, 64 / h))), so it is an integer per item and never a stretch: pixels stay square and crisp. It
+supersedes the uniform density of S7/L11 (one factor per slot type, x2 grid and x3 equipment), which the user replaced knowing
+that the current art, drawn on different canvases, gives items of different pixel sizes. Examples: bone 8x8 at x8 is 64x64,
+Arming Sword 11x27 at x2 is 22x54, gloves 6x6 at x10 is 60x60, Great Hammer 17x33 stays at x1, every 16x16 icon (potions,
+gems, shield, category placeholders) is x4 = 64x64.
 
-The factor of each slot type is the largest integer at which the tallest and widest real icon (33 px high today) fits inside
-the cell interior (frame ring excluded) and stays clear of the stack count rect: x2 for the personal grid, Stash grids,
-container grid and Quick Slots (100 to 125 unit cells, count band 28 units high); x3 for the equipment cells of the Inventory,
-Stash and Attributes screens (125 to 130 unit cells, no count). The authored icon centre keeps the tallest icon clear of the
-count band. `SlotIconPixelDensityTests` pins the equal density, the integer factor, the fit and the "largest factor" rule against the
-real `LootDefinition` icons. Art that is drawn at a different density than its neighbours (gloves 6x6 with a 4x4 silhouette,
-boots 12x7, bone 8x8 next to the 16x16 Withered Bone) therefore reads small; the fix belongs in the art, not in scaling.
+Before L11 the Icon Image had a fixed rect with `preserveAspect`, which scaled each sprite until its longest side filled the
+rect (an 8x8 bone at 7.5x and an 11x27 sword at 2.2x). The slot views now size the Icon from the serialized `_iconBoxSize`
+(64 in every slot prefab of the personal grid, Stash, container, Quick Slots and the three equipment grids; `0` keeps the legacy
+fixed rect for views that do not opt in). `RaidInventorySlotView.ApplyIconBox` is the one shared implementation, called after
+every sprite assignment (items, reserved glyph, empty-category placeholder, Quick Slots) and by `TownEquipmentSlotView`. It writes
+only `sizeDelta`, so the Icon and both `EquipmentSlotIconPresentation` styles are anchored to a point at the box centre, never
+stretched. There are no per-item overrides and the uniform `_iconPixelScale` no longer exists.
+
+The box centre keeps the 64x64 box inside the cell interior (frame ring of 3 units excluded) and clear of the 24 unit stack count
+band: centre 63 units above the bottom in the 100 unit cells of the personal grid, container and Stash grid, 65 in the 110 unit
+Stash cells and the 130 unit Inventory/Attributes equipment cells, 63 in the 125 unit Stash equipment cells and 80 in the 125 unit
+Quick Slots. Equipment cells draw no count. `SlotIconBoxSizingTests` pins the per-item factor, the fit and that one more
+factor would not fit, the box clearance, the placeholder and reserved-glyph rule and the Inventory/Attributes parity against the
+real `LootDefinition` icons; `EmptyEquipmentCategoryTests` pins the same size rule for the category swap. The 140 shipped icons
+range from 13x33 (Zweihander, x1) to 64x64: two icons at x1, eight at x2, six at x3, 110 at x4, six at x5 (12x7 trousers), two at
+x8 (Bone, Coins) and six at x10 (6x6 gloves). Items drawn on smaller canvases therefore look larger than items drawn on 16x16 or
+taller ones; evening that out is an art task, not a scaling one.
 
 Raid player projection reads exactly addresses `0..29` through `TryGetInventorySlot`, independent
 of the lower configurable occupancy limit. It emits thirty entries, including interior holes;

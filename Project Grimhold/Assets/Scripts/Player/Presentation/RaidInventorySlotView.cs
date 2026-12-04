@@ -38,11 +38,10 @@ public sealed class RaidInventorySlotView : MonoBehaviour, IPointerClickHandler,
     // Optional: frame of the active weapon set; unconfigured views fall back to the selected sprite.
     [SerializeField] private Sprite _activeSprite;
 
-    // Canvas units drawn per source pixel of an item icon (UiScalingArchitecture.md "Mixed density"). Every icon of the
-    // cell is the sprite's native pixel size times this whole factor, so items share one density per slot type instead of
-    // being stretched until their longest side fills the Icon rect. 0 keeps the legacy fixed-rect icon. The Icon must be
-    // anchored to a point: the view only writes its sizeDelta.
-    [SerializeField, Min(0)] private int _iconPixelScale;
+    // Side, in canvas units, of the square box every item icon is shown in (S11). Each sprite is drawn at its own largest
+    // whole factor of its native pixel size that fits the box (see ApplyIconBox), never stretched. 0 keeps the legacy
+    // fixed-rect icon. The Icon must be anchored to a point, at the centre of the box: the view only writes its sizeDelta.
+    [SerializeField, Min(0)] private int _iconBoxSize;
 
     [SerializeField]
     private Color _normalColor = new(0.12f, 0.12f, 0.14f, 0.95f);
@@ -138,7 +137,7 @@ public sealed class RaidInventorySlotView : MonoBehaviour, IPointerClickHandler,
             _icon.sprite = data.Icon;
             _icon.enabled = data.Icon != null;
         }
-        ApplyIconPixelScale(_icon, _iconPixelScale);
+        ApplyIconBox(_icon, _iconBoxSize);
 
         // The cell shows the icon and the amount only: the item name lives in the hover tooltip (L8).
         if (_nameText != null)
@@ -180,7 +179,7 @@ public sealed class RaidInventorySlotView : MonoBehaviour, IPointerClickHandler,
                 _icon.enabled = data.Icon != null;
                 _icon.color = new Color(_icon.color.r, _icon.color.g, _icon.color.b, ReservedIconAlpha);
             }
-            ApplyIconPixelScale(_icon, _iconPixelScale);
+            ApplyIconBox(_icon, _iconBoxSize);
             SetWeaponSetVisual(isActive, isInactiveSet);
             return;
         }
@@ -189,7 +188,7 @@ public sealed class RaidInventorySlotView : MonoBehaviour, IPointerClickHandler,
             Clear();
             if (EquipmentSlotRules.IsEquipmentSlot(slot))
                 _emptyCategory?.TryPresent(_icon, null, true);
-            ApplyIconPixelScale(_icon, _iconPixelScale);
+            ApplyIconBox(_icon, _iconBoxSize);
             _hasStateTooltip = true;
             _tooltip = StateTooltip(slotLabel, "Vacío");
             SetWeaponSetVisual(isActive, isInactiveSet);
@@ -252,21 +251,25 @@ public sealed class RaidInventorySlotView : MonoBehaviour, IPointerClickHandler,
             _icon.sprite = icon;
             _icon.enabled = icon != null;
         }
-        ApplyIconPixelScale(_icon, _iconPixelScale);
+        ApplyIconBox(_icon, _iconBoxSize);
 
         if (_amountText != null) _amountText.text = $"× {amount}";
         SetInteraction(canClear ? RaidLootSlotInteractionMode.Transfer : RaidLootSlotInteractionMode.ReadOnly, false);
     }
 
     /// <summary>
-    /// Draws <paramref name="icon"/>'s current sprite at <paramref name="pixelScale"/> canvas units per source pixel: the
-    /// sprite's native pixel size times one whole factor, never stretched to fill the rect. Shared by every slot view that
-    /// shows an item icon. A scale of 0 or no sprite leaves the authored rect untouched.
+    /// Sizes <paramref name="icon"/> to fit its current sprite in a <paramref name="boxSize"/> x <paramref name="boxSize"/> box:
+    /// the sprite's native pixel size times its own largest whole factor
+    /// k = max(1, floor(min(box / width, box / height))). It is an integer per item, not a stretch, so pixels stay square
+    /// and crisp; items of different art size end up at different pixel sizes by design. Shared by every slot view that
+    /// shows an item icon. A box of 0 or no sprite leaves the authored rect untouched.
     /// </summary>
-    public static void ApplyIconPixelScale(Image icon, int pixelScale)
+    public static void ApplyIconBox(Image icon, int boxSize)
     {
-        if (icon == null || icon.sprite == null || pixelScale <= 0) return;
-        icon.rectTransform.sizeDelta = icon.sprite.rect.size * pixelScale;
+        if (icon == null || icon.sprite == null || boxSize <= 0) return;
+        Vector2 native = icon.sprite.rect.size;
+        int factor = Mathf.Max(1, Mathf.FloorToInt(Mathf.Min(boxSize / native.x, boxSize / native.y)));
+        icon.rectTransform.sizeDelta = native * factor;
     }
 
     private static string ResolveSlotLabel(EquipmentSlot slot) => slot switch

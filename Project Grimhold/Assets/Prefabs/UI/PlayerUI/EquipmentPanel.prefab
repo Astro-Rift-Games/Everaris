@@ -97,7 +97,7 @@ MonoBehaviour:
   _amountText: {fileID: 0}
   _button: {fileID: 834754829896850731}
   _background: {fileID: 9144237705209329916}
-  _iconPixelScale: 3
+  _iconBoxSize: 64
   _normalColor: {r: 0.12, g: 0.12, b: 0.14, a: 0.95}
   _selectedColor: {r: 0.28, g: 0.22, b: 0.08, a: 1}
   _emptySprite: {fileID: 45583091, guid: 8822a1c9fa87c5443ab0152803f41b21, type: 3}
@@ -418,7 +418,7 @@ MonoBehaviour:
   _amountText: {fileID: 0}
   _button: {fileID: 6032955567498136209}
   _background: {fileID: 7431879905316015618}
-  _iconPixelScale: 3
+  _iconBoxSize: 64
   _normalColor: {r: 0.12, g: 0.12, b: 0.14, a: 0.95}
   _selectedColor: {r: 0.28, g: 0.22, b: 0.08, a: 1}
   _emptySprite: {fileID: 45583091, guid: 8822a1c9fa87c5443ab0152803f41b21, type: 3}
@@ -986,7 +986,7 @@ MonoBehaviour:
   _amountText: {fileID: 0}
   _button: {fileID: 6649793643472684354}
   _background: {fileID: 2320916133563747243}
-  _iconPixelScale: 3
+  _iconBoxSize: 64
   _normalColor: {r: 0.12, g: 0.12, b: 0.14, a: 0.95}
   _selectedColor: {r: 0.28, g: 0.22, b: 0.08, a: 1}
   _emptySprite: {fileID: 45583091, guid: 8822a1c9fa87c5443ab0152803f41b21, type: 3}
@@ -1382,7 +1382,7 @@ MonoBehaviour:
   _amountText: {fileID: 0}
   _button: {fileID: 2629186104302972427}
   _background: {fileID: 2629186104302972425}
-  _iconPixelScale: 3
+  _iconBoxSize: 64
   _normalColor: {r: 0.12, g: 0.12, b: 0.14, a: 0.95}
   _selectedColor: {r: 0.28, g: 0.22, b: 0.08, a: 1}
   _emptySprite: {fileID: 45583091, guid: 8822a1c9fa87c5443ab0152803f41b21, type: 3}
@@ -1778,7 +1778,7 @@ MonoBehaviour:
   _amountText: {fileID: 0}
   _button: {fileID: 2629186104302972441}
   _background: {fileID: 2629186104302972447}
-  _iconPixelScale: 3
+  _iconBoxSize: 64
   _normalColor: {r: 0.12, g: 0.12, b: 0.14, a: 0.95}
   _selectedColor: {r: 0.28, g: 0.22, b: 0.08, a: 1}
   _emptySprite: {fileID: 45583091, guid: 8822a1c9fa87c5443ab0152803f41b21, type: 3}
@@ -2356,7 +2356,7 @@ MonoBehaviour:
   _amountText: {fileID: 0}
   _button: {fileID: 8272002060950997167}
   _background: {fileID: 554379466164747387}
-  _iconPixelScale: 3
+  _iconBoxSize: 64
   _normalColor: {r: 0.12, g: 0.12, b: 0.14, a: 0.95}
   _selectedColor: {r: 0.28, g: 0.22, b: 0.08, a: 1}
   _emptySprite: {fileID: 45583091, guid: 8822a1c9fa87c5443ab0152803f41b21, type: 3}
@@ -2822,7 +2822,7 @@ MonoBehaviour:
   _amountText: {fileID: 0}
   _button: {fileID: 1994735030494417642}
   _background: {fileID: 8545530262139388481}
-  _iconPixelScale: 3
+  _iconBoxSize: 64
   _normalColor: {r: 0.12, g: 0.12, b: 0.14, a: 0.95}
   _selectedColor: {r: 0.28, g: 0.22, b: 0.08, a: 1}
   _emptySprite: {fileID: 45583091, guid: 8822a1c9fa87c5443ab0152803f41b21, type: 3}
@@ -3370,7 +3370,7 @@ MonoBehaviour:
   _amountText: {fileID: 0}
   _button: {fileID: 5682501657903112745}
   _background: {fileID: 5117757574727208583}
-  _iconPixelScale: 3
+  _iconBoxSize: 64
   _normalColor: {r: 0.12, g: 0.12, b: 0.14, a: 0.95}
   _selectedColor: {r: 0.28, g: 0.22, b: 0.08, a: 1}
   _emptySprite: {fileID: 45583091, guid: 8822a1c9fa87c5443ab0152803f41b21, type: 3}
