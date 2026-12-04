@@ -4,32 +4,264 @@
 
 Release: Unreleased
 
-555 original commits; 555 canonical entries.
+559 original commits; 559 canonical entries.
 
 ## Canonical classification
 
-220 features; 164 bug fixes; 4 refactoring; 1 architecture & infrastructure; 87 documentation; 30 tests; 21 maintenance; 28 other changes
+224 features; 164 bug fixes; 4 refactoring; 1 architecture & infrastructure; 87 documentation; 30 tests; 21 maintenance; 28 other changes
 
 | System | Features | Fixes | Refactors / perf | Infrastructure | Secondary | Reverts / other |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: |
 | Abilities | 32 | 20 | 1 | 0 | 13 | 1 |
-| Art & Animation | 44 | 18 | 3 | 0 | 12 | 9 |
-| Audio | 14 | 4 | 0 | 0 | 4 | 5 |
-| Build & Tooling | 157 | 103 | 4 | 1 | 41 | 7 |
+| Art & Animation | 45 | 18 | 3 | 0 | 12 | 9 |
+| Audio | 15 | 4 | 0 | 0 | 4 | 5 |
+| Build & Tooling | 161 | 103 | 4 | 1 | 41 | 7 |
 | Combat | 96 | 42 | 2 | 0 | 28 | 3 |
-| Documentation | 65 | 55 | 0 | 0 | 32 | 2 |
+| Documentation | 68 | 55 | 0 | 0 | 32 | 2 |
 | Extraction | 32 | 33 | 2 | 0 | 13 | 5 |
 | Input | 3 | 2 | 0 | 0 | 2 | 1 |
-| Inventory & Loot | 119 | 86 | 4 | 1 | 35 | 5 |
-| Movement | 18 | 10 | 0 | 0 | 6 | 1 |
+| Inventory & Loot | 120 | 86 | 4 | 1 | 35 | 5 |
+| Movement | 20 | 10 | 0 | 0 | 6 | 1 |
 | Networking & Sessions | 72 | 59 | 0 | 0 | 25 | 2 |
-| Persistence & Backend | 71 | 73 | 2 | 1 | 26 | 4 |
-| Tests | 198 | 144 | 4 | 1 | 50 | 4 |
+| Persistence & Backend | 72 | 73 | 2 | 1 | 26 | 4 |
+| Tests | 202 | 144 | 4 | 1 | 50 | 4 |
 | UI | 56 | 36 | 2 | 0 | 21 | 6 |
 | Unassigned | 1 | 3 | 0 | 0 | 36 | 2 |
-| World & Visibility | 68 | 29 | 1 | 0 | 11 | 14 |
+| World & Visibility | 71 | 29 | 1 | 0 | 11 | 14 |
 
 ## Original commit records
+
+### 6dc653e901975efa0b0f4658488a9fc870483460
+
+[6dc653e901975efa0b0f4658488a9fc870483460](https://github.com/Astro-Rift-Games/ProjectGrimhold/commit/6dc653e901975efa0b0f4658488a9fc870483460)
+
+Date: 2026-12-03T22:55:12-03:00 · Classification: Features (explicit) · Systems: Movement, World & Visibility, Build & Tooling, Documentation, Tests
+
+Flags: primary or unclassified
+
+#### Original subject
+
+```text
+feat(vfx): add ash and splash death effects for enemies
+```
+
+#### Original body
+
+```text
+Undead dissolve into ash and slimes burst into a splash. Deaths come
+from the existing health observer, so late join and restored dead
+enemies never replay, and a hidden enemy does not leak the effect.
+
+Not wired to any prefab yet.
+Tests: EnemyDeathVfxRulesTests (9 cases).
+Docs: GameFeelParticlesArchitecture (movement dust and enemy death
+VFX), ODD tracker for catacombs-game-feel.
+```
+
+#### Changed paths
+
+```text
+Project Grimhold/Assets/Scripts/Character/Presentation/EnemyDeathVfxPresenter.cs
+Project Grimhold/Assets/Scripts/Character/Presentation/EnemyDeathVfxPresenter.cs.meta
+Project Grimhold/Assets/Scripts/Character/Presentation/EnemyDeathVfxRules.cs
+Project Grimhold/Assets/Scripts/Character/Presentation/EnemyDeathVfxRules.cs.meta
+Project Grimhold/Assets/Tests/EditMode/Editor/Character/EnemyDeathVfxRulesTests.cs
+Project Grimhold/Assets/Tests/EditMode/Editor/Character/EnemyDeathVfxRulesTests.cs.meta
+Project Grimhold/Docs/Architecture/GameFeelParticlesArchitecture.md
+odd/tasks/catacombs-game-feel.md
+```
+
+#### Classification evidence
+
+- type → Features: feat
+- message-term → Movement: movement
+- path → World &amp; Visibility: odd/tasks/catacombs-game-feel.md
+- message-term → World &amp; Visibility: catacombs
+- path → Build &amp; Tooling: Project Grimhold/Assets/Tests/EditMode/Editor/Character/EnemyDeathVfxRulesTests.cs
+- path → Build &amp; Tooling: Project Grimhold/Assets/Tests/EditMode/Editor/Character/EnemyDeathVfxRulesTests.cs.meta
+- path → Documentation: Project Grimhold/Docs/Architecture/GameFeelParticlesArchitecture.md
+- path → Tests: Project Grimhold/Assets/Tests/EditMode/Editor/Character/EnemyDeathVfxRulesTests.cs
+- path → Tests: Project Grimhold/Assets/Tests/EditMode/Editor/Character/EnemyDeathVfxRulesTests.cs.meta
+- message-term → Tests: Tests
+
+#### Diagnostics
+
+- No classification ambiguity detected.
+
+### c19baf4192149120edb5afae509cfa56b79819d2
+
+[c19baf4192149120edb5afae509cfa56b79819d2](https://github.com/Astro-Rift-Games/ProjectGrimhold/commit/c19baf4192149120edb5afae509cfa56b79819d2)
+
+Date: 2026-12-03T22:55:12-03:00 · Classification: Features (explicit) · Systems: Movement, World & Visibility, Audio, Build & Tooling, Tests
+
+Flags: primary or unclassified
+
+#### Original subject
+
+```text
+feat(vfx): add footstep dust presentation for characters
+```
+
+#### Original body
+
+```text
+Footstep puffs share the audio cadence, scale with speed and are
+skipped when the character is hidden by visibility. The landing path is
+implemented but off by default, because landing dust already exists in
+EntityVerticalVisualPresenter.
+
+Not wired to any prefab yet.
+Tests: MovementDustRulesTests (22 cases, including hidden characters).
+```
+
+#### Changed paths
+
+```text
+Project Grimhold/Assets/Scripts/Character/Presentation/MovementDustPresenter.cs
+Project Grimhold/Assets/Scripts/Character/Presentation/MovementDustPresenter.cs.meta
+Project Grimhold/Assets/Scripts/Character/Presentation/MovementDustRules.cs
+Project Grimhold/Assets/Scripts/Character/Presentation/MovementDustRules.cs.meta
+Project Grimhold/Assets/Tests/EditMode/Editor/Character/MovementDustRulesTests.cs
+Project Grimhold/Assets/Tests/EditMode/Editor/Character/MovementDustRulesTests.cs.meta
+```
+
+#### Classification evidence
+
+- type → Features: feat
+- path → Movement: Project Grimhold/Assets/Scripts/Character/Presentation/MovementDustPresenter.cs
+- path → Movement: Project Grimhold/Assets/Scripts/Character/Presentation/MovementDustPresenter.cs.meta
+- path → Movement: Project Grimhold/Assets/Scripts/Character/Presentation/MovementDustRules.cs
+- path → Movement: Project Grimhold/Assets/Scripts/Character/Presentation/MovementDustRules.cs.meta
+- path → Movement: Project Grimhold/Assets/Tests/EditMode/Editor/Character/MovementDustRulesTests.cs
+- path → Movement: Project Grimhold/Assets/Tests/EditMode/Editor/Character/MovementDustRulesTests.cs.meta
+- message-term → World &amp; Visibility: visibility
+- message-term → Audio: audio
+- path → Build &amp; Tooling: Project Grimhold/Assets/Tests/EditMode/Editor/Character/MovementDustRulesTests.cs
+- path → Build &amp; Tooling: Project Grimhold/Assets/Tests/EditMode/Editor/Character/MovementDustRulesTests.cs.meta
+- path → Tests: Project Grimhold/Assets/Tests/EditMode/Editor/Character/MovementDustRulesTests.cs
+- path → Tests: Project Grimhold/Assets/Tests/EditMode/Editor/Character/MovementDustRulesTests.cs.meta
+- message-term → Tests: Tests
+
+#### Diagnostics
+
+- No classification ambiguity detected.
+
+### 1f4d11a9508a153367c336d532170c6644402225
+
+[1f4d11a9508a153367c336d532170c6644402225](https://github.com/Astro-Rift-Games/ProjectGrimhold/commit/1f4d11a9508a153367c336d532170c6644402225)
+
+Date: 2026-12-03T22:55:12-03:00 · Classification: Features (explicit) · Systems: Inventory & Loot, Build & Tooling, Documentation, Tests
+
+Flags: primary or unclassified
+
+#### Original subject
+
+```text
+feat(vfx): add configurable interactable glow presentation
+```
+
+#### Original body
+
+```text
+Adds the glow rules and presenter: configurable per interactable,
+pulsing in intensity, shown only when the interaction is available and
+the object is lit or the player is close. It fails closed: nothing
+glows until an owner reports availability and the local player.
+
+Not wired to any prefab yet.
+Tests: InteractableGlowRulesTests (10 cases).
+Docs: PlayerInteractionArchitecture (Interactable glow).
+```
+
+#### Changed paths
+
+```text
+Project Grimhold/Assets/Scripts/Gameplay/Presentation/InteractableGlowPresenter.cs
+Project Grimhold/Assets/Scripts/Gameplay/Presentation/InteractableGlowPresenter.cs.meta
+Project Grimhold/Assets/Scripts/Gameplay/Presentation/InteractableGlowRules.cs
+Project Grimhold/Assets/Scripts/Gameplay/Presentation/InteractableGlowRules.cs.meta
+Project Grimhold/Assets/Tests/EditMode/Editor/Presentation/InteractableGlowRulesTests.cs
+Project Grimhold/Assets/Tests/EditMode/Editor/Presentation/InteractableGlowRulesTests.cs.meta
+Project Grimhold/Docs/Architecture/PlayerInteractionArchitecture.md
+```
+
+#### Classification evidence
+
+- type → Features: feat
+- path → Inventory &amp; Loot: Project Grimhold/Docs/Architecture/PlayerInteractionArchitecture.md
+- message-term → Inventory &amp; Loot: interaction
+- path → Build &amp; Tooling: Project Grimhold/Assets/Tests/EditMode/Editor/Presentation/InteractableGlowRulesTests.cs
+- path → Build &amp; Tooling: Project Grimhold/Assets/Tests/EditMode/Editor/Presentation/InteractableGlowRulesTests.cs.meta
+- path → Documentation: Project Grimhold/Docs/Architecture/PlayerInteractionArchitecture.md
+- path → Tests: Project Grimhold/Assets/Tests/EditMode/Editor/Presentation/InteractableGlowRulesTests.cs
+- path → Tests: Project Grimhold/Assets/Tests/EditMode/Editor/Presentation/InteractableGlowRulesTests.cs.meta
+- message-term → Tests: Tests
+
+#### Diagnostics
+
+- No classification ambiguity detected.
+
+### 879df8251c9c30a846463a216d5561814915154d
+
+[879df8251c9c30a846463a216d5561814915154d](https://github.com/Astro-Rift-Games/ProjectGrimhold/commit/879df8251c9c30a846463a216d5561814915154d)
+
+Date: 2026-12-03T22:55:11-03:00 · Classification: Features (explicit) · Systems: World & Visibility, Persistence & Backend, Art & Animation, Build & Tooling, Documentation, Tests
+
+Flags: primary or unclassified
+
+#### Original subject
+
+```text
+feat(vfx): add bloom, split toning and film grain to Catacombs ambience
+```
+
+#### Original body
+
+```text
+The ambient volume profile now carries a high-threshold Bloom (1.05, so
+only HDR flame and magic glow blooms), cool/warm Split Toning and a
+minimal Film Grain. The pressure-driven Vignette block is untouched and
+the presenter still writes only that override.
+
+Tests: DungeonAmbientVolumeProfileTests (Vignette present, Bloom,
+SplitToning and FilmGrain ranges). The Vignette test pins presence
+only, because the presenter owns its active flag.
+Docs: DungeonPressureArchitecture (post-process profile, stale flame
+asset note).
+```
+
+#### Changed paths
+
+```text
+Project Grimhold/Assets/Scriptable Objects/DungeonAmbientVolumeProfile.asset
+Project Grimhold/Assets/Tests/EditMode/Editor/Art/DungeonAmbientVolumeProfileTests.cs
+Project Grimhold/Assets/Tests/EditMode/Editor/Art/DungeonAmbientVolumeProfileTests.cs.meta
+Project Grimhold/Docs/Architecture/DungeonPressureArchitecture.md
+```
+
+#### Classification evidence
+
+- type → Features: feat
+- path → World &amp; Visibility: Project Grimhold/Assets/Scriptable Objects/DungeonAmbientVolumeProfile.asset
+- path → World &amp; Visibility: Project Grimhold/Assets/Tests/EditMode/Editor/Art/DungeonAmbientVolumeProfileTests.cs
+- path → World &amp; Visibility: Project Grimhold/Assets/Tests/EditMode/Editor/Art/DungeonAmbientVolumeProfileTests.cs.meta
+- path → World &amp; Visibility: Project Grimhold/Docs/Architecture/DungeonPressureArchitecture.md
+- message-term → World &amp; Visibility: Catacombs
+- path → Persistence &amp; Backend: Project Grimhold/Assets/Scriptable Objects/DungeonAmbientVolumeProfile.asset
+- path → Persistence &amp; Backend: Project Grimhold/Assets/Tests/EditMode/Editor/Art/DungeonAmbientVolumeProfileTests.cs
+- path → Persistence &amp; Backend: Project Grimhold/Assets/Tests/EditMode/Editor/Art/DungeonAmbientVolumeProfileTests.cs.meta
+- path → Art &amp; Animation: Project Grimhold/Assets/Tests/EditMode/Editor/Art/DungeonAmbientVolumeProfileTests.cs
+- path → Art &amp; Animation: Project Grimhold/Assets/Tests/EditMode/Editor/Art/DungeonAmbientVolumeProfileTests.cs.meta
+- path → Build &amp; Tooling: Project Grimhold/Assets/Tests/EditMode/Editor/Art/DungeonAmbientVolumeProfileTests.cs
+- path → Build &amp; Tooling: Project Grimhold/Assets/Tests/EditMode/Editor/Art/DungeonAmbientVolumeProfileTests.cs.meta
+- path → Documentation: Project Grimhold/Docs/Architecture/DungeonPressureArchitecture.md
+- path → Tests: Project Grimhold/Assets/Tests/EditMode/Editor/Art/DungeonAmbientVolumeProfileTests.cs
+- path → Tests: Project Grimhold/Assets/Tests/EditMode/Editor/Art/DungeonAmbientVolumeProfileTests.cs.meta
+- message-term → Tests: Tests
+
+#### Diagnostics
+
+- No classification ambiguity detected.
 
 ### 4290d20ec746b185e3611e9d85faaa02c0b26de5
 

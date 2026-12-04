@@ -1,10 +1,10 @@
 {
   "schemaVersion": 1,
-  "rawCommits": 1432,
-  "canonicalEntries": 1429,
+  "rawCommits": 1436,
+  "canonicalEntries": 1433,
   "before": {
+    "Features": 544,
     "Documentation": 159,
-    "Features": 540,
     "Bug Fixes": 242,
     "Architecture & Infrastructure": 34,
     "Tests": 54,
@@ -12,8 +12,8 @@
     "Refactoring": 17
   },
   "after": {
+    "Features": 684,
     "Documentation": 177,
-    "Features": 680,
     "Bug Fixes": 258,
     "Maintenance": 32,
     "Tests": 59,
@@ -23,27 +23,27 @@
   },
   "systemCountsOverlap": true,
   "systems": {
+    "Movement": 126,
+    "World & Visibility": 236,
+    "Build & Tooling": 758,
+    "Documentation": 500,
+    "Tests": 926,
+    "Audio": 58,
+    "Inventory & Loot": 567,
+    "Persistence & Backend": 363,
+    "Art & Animation": 297,
     "Combat": 487,
-    "Movement": 124,
-    "Inventory & Loot": 566,
-    "Build & Tooling": 754,
-    "Documentation": 497,
-    "Tests": 922,
     "UI": 390,
-    "World & Visibility": 233,
-    "Audio": 57,
-    "Art & Animation": 296,
     "Networking & Sessions": 414,
     "Unassigned": 60,
     "Abilities": 171,
-    "Persistence & Backend": 362,
     "Extraction": 204,
     "Input": 36
   },
   "canonical": {
     "sections": {
+      "Features": 683,
       "Documentation": 177,
-      "Features": 679,
       "Bug Fixes": 257,
       "Maintenance": 32,
       "Tests": 59,
@@ -52,20 +52,20 @@
       "Architecture & Infrastructure": 6
     },
     "systems": {
+      "Movement": 126,
+      "World & Visibility": 234,
+      "Build & Tooling": 756,
+      "Documentation": 498,
+      "Tests": 924,
+      "Audio": 58,
+      "Inventory & Loot": 567,
+      "Persistence & Backend": 363,
+      "Art & Animation": 294,
       "Combat": 485,
-      "Movement": 124,
-      "Inventory & Loot": 566,
-      "Build & Tooling": 752,
-      "Documentation": 495,
-      "Tests": 920,
       "UI": 389,
-      "World & Visibility": 231,
-      "Audio": 57,
-      "Art & Animation": 293,
       "Networking & Sessions": 414,
       "Unassigned": 60,
       "Abilities": 169,
-      "Persistence & Backend": 362,
       "Extraction": 204,
       "Input": 36
     }
@@ -80051,8 +80051,8 @@
       "title": "Unreleased",
       "version": "Unreleased",
       "tag": null,
-      "originalCommits": 555,
-      "canonicalEntries": 555
+      "originalCommits": 559,
+      "canonicalEntries": 559
     },
     {
       "key": "v0.5.0",
@@ -80096,6 +80096,393 @@
     }
   ],
   "commits": [
+    {
+      "sha": "6dc653e901975efa0b0f4658488a9fc870483460",
+      "url": "https://github.com/Astro-Rift-Games/ProjectGrimhold/commit/6dc653e901975efa0b0f4658488a9fc870483460",
+      "subject": "feat(vfx): add ash and splash death effects for enemies",
+      "body": "Undead dissolve into ash and slimes burst into a splash. Deaths come\nfrom the existing health observer, so late join and restored dead\nenemies never replay, and a hidden enemy does not leak the effect.\n\nNot wired to any prefab yet.\nTests: EnemyDeathVfxRulesTests (9 cases).\nDocs: GameFeelParticlesArchitecture (movement dust and enemy death\nVFX), ODD tracker for catacombs-game-feel.\n",
+      "date": "2026-12-03T22:55:12-03:00",
+      "files": [
+        "Project Grimhold/Assets/Scripts/Character/Presentation/EnemyDeathVfxPresenter.cs",
+        "Project Grimhold/Assets/Scripts/Character/Presentation/EnemyDeathVfxPresenter.cs.meta",
+        "Project Grimhold/Assets/Scripts/Character/Presentation/EnemyDeathVfxRules.cs",
+        "Project Grimhold/Assets/Scripts/Character/Presentation/EnemyDeathVfxRules.cs.meta",
+        "Project Grimhold/Assets/Tests/EditMode/Editor/Character/EnemyDeathVfxRulesTests.cs",
+        "Project Grimhold/Assets/Tests/EditMode/Editor/Character/EnemyDeathVfxRulesTests.cs.meta",
+        "Project Grimhold/Docs/Architecture/GameFeelParticlesArchitecture.md",
+        "odd/tasks/catacombs-game-feel.md"
+      ],
+      "originalType": "feat",
+      "originalScope": "vfx",
+      "originalSection": "Features",
+      "breaking": false,
+      "reverts": null,
+      "section": "Features",
+      "confidence": "explicit",
+      "systems": [
+        "Movement",
+        "World & Visibility",
+        "Build & Tooling",
+        "Documentation",
+        "Tests"
+      ],
+      "evidence": [
+        {
+          "source": "type",
+          "value": "feat",
+          "supports": "Features"
+        },
+        {
+          "source": "message-term",
+          "value": "movement",
+          "supports": "Movement"
+        },
+        {
+          "source": "path",
+          "value": "odd/tasks/catacombs-game-feel.md",
+          "supports": "World & Visibility"
+        },
+        {
+          "source": "message-term",
+          "value": "catacombs",
+          "supports": "World & Visibility"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/Character/EnemyDeathVfxRulesTests.cs",
+          "supports": "Build & Tooling"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/Character/EnemyDeathVfxRulesTests.cs.meta",
+          "supports": "Build & Tooling"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Docs/Architecture/GameFeelParticlesArchitecture.md",
+          "supports": "Documentation"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/Character/EnemyDeathVfxRulesTests.cs",
+          "supports": "Tests"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/Character/EnemyDeathVfxRulesTests.cs.meta",
+          "supports": "Tests"
+        },
+        {
+          "source": "message-term",
+          "value": "Tests",
+          "supports": "Tests"
+        }
+      ],
+      "diagnostics": [],
+      "generic": false,
+      "secondary": false
+    },
+    {
+      "sha": "c19baf4192149120edb5afae509cfa56b79819d2",
+      "url": "https://github.com/Astro-Rift-Games/ProjectGrimhold/commit/c19baf4192149120edb5afae509cfa56b79819d2",
+      "subject": "feat(vfx): add footstep dust presentation for characters",
+      "body": "Footstep puffs share the audio cadence, scale with speed and are\nskipped when the character is hidden by visibility. The landing path is\nimplemented but off by default, because landing dust already exists in\nEntityVerticalVisualPresenter.\n\nNot wired to any prefab yet.\nTests: MovementDustRulesTests (22 cases, including hidden characters).\n",
+      "date": "2026-12-03T22:55:12-03:00",
+      "files": [
+        "Project Grimhold/Assets/Scripts/Character/Presentation/MovementDustPresenter.cs",
+        "Project Grimhold/Assets/Scripts/Character/Presentation/MovementDustPresenter.cs.meta",
+        "Project Grimhold/Assets/Scripts/Character/Presentation/MovementDustRules.cs",
+        "Project Grimhold/Assets/Scripts/Character/Presentation/MovementDustRules.cs.meta",
+        "Project Grimhold/Assets/Tests/EditMode/Editor/Character/MovementDustRulesTests.cs",
+        "Project Grimhold/Assets/Tests/EditMode/Editor/Character/MovementDustRulesTests.cs.meta"
+      ],
+      "originalType": "feat",
+      "originalScope": "vfx",
+      "originalSection": "Features",
+      "breaking": false,
+      "reverts": null,
+      "section": "Features",
+      "confidence": "explicit",
+      "systems": [
+        "Movement",
+        "World & Visibility",
+        "Audio",
+        "Build & Tooling",
+        "Tests"
+      ],
+      "evidence": [
+        {
+          "source": "type",
+          "value": "feat",
+          "supports": "Features"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Scripts/Character/Presentation/MovementDustPresenter.cs",
+          "supports": "Movement"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Scripts/Character/Presentation/MovementDustPresenter.cs.meta",
+          "supports": "Movement"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Scripts/Character/Presentation/MovementDustRules.cs",
+          "supports": "Movement"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Scripts/Character/Presentation/MovementDustRules.cs.meta",
+          "supports": "Movement"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/Character/MovementDustRulesTests.cs",
+          "supports": "Movement"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/Character/MovementDustRulesTests.cs.meta",
+          "supports": "Movement"
+        },
+        {
+          "source": "message-term",
+          "value": "visibility",
+          "supports": "World & Visibility"
+        },
+        {
+          "source": "message-term",
+          "value": "audio",
+          "supports": "Audio"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/Character/MovementDustRulesTests.cs",
+          "supports": "Build & Tooling"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/Character/MovementDustRulesTests.cs.meta",
+          "supports": "Build & Tooling"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/Character/MovementDustRulesTests.cs",
+          "supports": "Tests"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/Character/MovementDustRulesTests.cs.meta",
+          "supports": "Tests"
+        },
+        {
+          "source": "message-term",
+          "value": "Tests",
+          "supports": "Tests"
+        }
+      ],
+      "diagnostics": [],
+      "generic": false,
+      "secondary": false
+    },
+    {
+      "sha": "1f4d11a9508a153367c336d532170c6644402225",
+      "url": "https://github.com/Astro-Rift-Games/ProjectGrimhold/commit/1f4d11a9508a153367c336d532170c6644402225",
+      "subject": "feat(vfx): add configurable interactable glow presentation",
+      "body": "Adds the glow rules and presenter: configurable per interactable,\npulsing in intensity, shown only when the interaction is available and\nthe object is lit or the player is close. It fails closed: nothing\nglows until an owner reports availability and the local player.\n\nNot wired to any prefab yet.\nTests: InteractableGlowRulesTests (10 cases).\nDocs: PlayerInteractionArchitecture (Interactable glow).\n",
+      "date": "2026-12-03T22:55:12-03:00",
+      "files": [
+        "Project Grimhold/Assets/Scripts/Gameplay/Presentation/InteractableGlowPresenter.cs",
+        "Project Grimhold/Assets/Scripts/Gameplay/Presentation/InteractableGlowPresenter.cs.meta",
+        "Project Grimhold/Assets/Scripts/Gameplay/Presentation/InteractableGlowRules.cs",
+        "Project Grimhold/Assets/Scripts/Gameplay/Presentation/InteractableGlowRules.cs.meta",
+        "Project Grimhold/Assets/Tests/EditMode/Editor/Presentation/InteractableGlowRulesTests.cs",
+        "Project Grimhold/Assets/Tests/EditMode/Editor/Presentation/InteractableGlowRulesTests.cs.meta",
+        "Project Grimhold/Docs/Architecture/PlayerInteractionArchitecture.md"
+      ],
+      "originalType": "feat",
+      "originalScope": "vfx",
+      "originalSection": "Features",
+      "breaking": false,
+      "reverts": null,
+      "section": "Features",
+      "confidence": "explicit",
+      "systems": [
+        "Inventory & Loot",
+        "Build & Tooling",
+        "Documentation",
+        "Tests"
+      ],
+      "evidence": [
+        {
+          "source": "type",
+          "value": "feat",
+          "supports": "Features"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Docs/Architecture/PlayerInteractionArchitecture.md",
+          "supports": "Inventory & Loot"
+        },
+        {
+          "source": "message-term",
+          "value": "interaction",
+          "supports": "Inventory & Loot"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/Presentation/InteractableGlowRulesTests.cs",
+          "supports": "Build & Tooling"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/Presentation/InteractableGlowRulesTests.cs.meta",
+          "supports": "Build & Tooling"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Docs/Architecture/PlayerInteractionArchitecture.md",
+          "supports": "Documentation"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/Presentation/InteractableGlowRulesTests.cs",
+          "supports": "Tests"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/Presentation/InteractableGlowRulesTests.cs.meta",
+          "supports": "Tests"
+        },
+        {
+          "source": "message-term",
+          "value": "Tests",
+          "supports": "Tests"
+        }
+      ],
+      "diagnostics": [],
+      "generic": false,
+      "secondary": false
+    },
+    {
+      "sha": "879df8251c9c30a846463a216d5561814915154d",
+      "url": "https://github.com/Astro-Rift-Games/ProjectGrimhold/commit/879df8251c9c30a846463a216d5561814915154d",
+      "subject": "feat(vfx): add bloom, split toning and film grain to Catacombs ambience",
+      "body": "The ambient volume profile now carries a high-threshold Bloom (1.05, so\nonly HDR flame and magic glow blooms), cool/warm Split Toning and a\nminimal Film Grain. The pressure-driven Vignette block is untouched and\nthe presenter still writes only that override.\n\nTests: DungeonAmbientVolumeProfileTests (Vignette present, Bloom,\nSplitToning and FilmGrain ranges). The Vignette test pins presence\nonly, because the presenter owns its active flag.\nDocs: DungeonPressureArchitecture (post-process profile, stale flame\nasset note).\n",
+      "date": "2026-12-03T22:55:11-03:00",
+      "files": [
+        "Project Grimhold/Assets/Scriptable Objects/DungeonAmbientVolumeProfile.asset",
+        "Project Grimhold/Assets/Tests/EditMode/Editor/Art/DungeonAmbientVolumeProfileTests.cs",
+        "Project Grimhold/Assets/Tests/EditMode/Editor/Art/DungeonAmbientVolumeProfileTests.cs.meta",
+        "Project Grimhold/Docs/Architecture/DungeonPressureArchitecture.md"
+      ],
+      "originalType": "feat",
+      "originalScope": "vfx",
+      "originalSection": "Features",
+      "breaking": false,
+      "reverts": null,
+      "section": "Features",
+      "confidence": "explicit",
+      "systems": [
+        "World & Visibility",
+        "Persistence & Backend",
+        "Art & Animation",
+        "Build & Tooling",
+        "Documentation",
+        "Tests"
+      ],
+      "evidence": [
+        {
+          "source": "type",
+          "value": "feat",
+          "supports": "Features"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Scriptable Objects/DungeonAmbientVolumeProfile.asset",
+          "supports": "World & Visibility"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/Art/DungeonAmbientVolumeProfileTests.cs",
+          "supports": "World & Visibility"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/Art/DungeonAmbientVolumeProfileTests.cs.meta",
+          "supports": "World & Visibility"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Docs/Architecture/DungeonPressureArchitecture.md",
+          "supports": "World & Visibility"
+        },
+        {
+          "source": "message-term",
+          "value": "Catacombs",
+          "supports": "World & Visibility"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Scriptable Objects/DungeonAmbientVolumeProfile.asset",
+          "supports": "Persistence & Backend"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/Art/DungeonAmbientVolumeProfileTests.cs",
+          "supports": "Persistence & Backend"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/Art/DungeonAmbientVolumeProfileTests.cs.meta",
+          "supports": "Persistence & Backend"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/Art/DungeonAmbientVolumeProfileTests.cs",
+          "supports": "Art & Animation"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/Art/DungeonAmbientVolumeProfileTests.cs.meta",
+          "supports": "Art & Animation"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/Art/DungeonAmbientVolumeProfileTests.cs",
+          "supports": "Build & Tooling"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/Art/DungeonAmbientVolumeProfileTests.cs.meta",
+          "supports": "Build & Tooling"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Docs/Architecture/DungeonPressureArchitecture.md",
+          "supports": "Documentation"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/Art/DungeonAmbientVolumeProfileTests.cs",
+          "supports": "Tests"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/Art/DungeonAmbientVolumeProfileTests.cs.meta",
+          "supports": "Tests"
+        },
+        {
+          "source": "message-term",
+          "value": "Tests",
+          "supports": "Tests"
+        }
+      ],
+      "diagnostics": [],
+      "generic": false,
+      "secondary": false
+    },
     {
       "sha": "4290d20ec746b185e3611e9d85faaa02c0b26de5",
       "url": "https://github.com/Astro-Rift-Games/ProjectGrimhold/commit/4290d20ec746b185e3611e9d85faaa02c0b26de5",
