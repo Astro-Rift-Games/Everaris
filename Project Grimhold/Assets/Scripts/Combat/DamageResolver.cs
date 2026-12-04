@@ -238,12 +238,12 @@ public sealed class DamageResolver : NetworkBehaviour, IDamageResolver
             }
         }
 
-        TryAwardFatalProgress(request, result);
-        TryAwardFatalAssistExperience(request, result);
-        TryAwardFatalKillExperience(request, result);
-        TryAwardFatalMissionProgress(request, result);
-        TryRecordFatalInstability(request, result);
-        return CompleteResolution(request, result);
+        TryAwardFatalProgress(resolvedRequest, result);
+        TryAwardFatalAssistExperience(resolvedRequest, result);
+        TryAwardFatalKillExperience(resolvedRequest, result);
+        TryAwardFatalMissionProgress(resolvedRequest, result);
+        TryRecordFatalInstability(resolvedRequest, result);
+        return CompleteResolution(resolvedRequest, result);
     }
 
     /// <summary>Doc 19 §8: an accepted player push may become the indirect cause of hazard exposure.</summary>
