@@ -90,9 +90,28 @@ namespace Tests.EditMode.Elevation
             Assert.That(crossing.x, Is.EqualTo(5f).Within(0.001f));
             Assert.That(crossing.y, Is.EqualTo(0f).Within(0.001f));
 
-            // A hole near the shooter at (1, 0) half-extents (1, 1) does NOT contain crossing point (5, 0).
-            bool holeAtShooterContainsCrossing = Mathf.Abs(crossing.x - 1f) <= 1f && Mathf.Abs(crossing.y - 0f) <= 1f;
-            Assert.That(holeAtShooterContainsCrossing, Is.False);
+            // Real NetworkProjectile aperture check rejects a hole near the shooter (1, 0) that misses crossing X=5.
+            var nearShooterHole = new[]
+            {
+                new ElevationVisionAperture(0, ElevationBand.Upper, ElevationBand.Base, new Vector2(1f, 0f), new Vector2(1f, 1f))
+            };
+            bool hasApertureNearShooter = NetworkProjectile.HasOpenApertureForCrossing(
+                0, new Vector2(0f, 0f), new Vector2(10f, 0f), 0.25f, 0.75f,
+                ElevationBand.Base, ElevationBand.Upper, nearShooterHole);
+            Assert.That(hasApertureNearShooter, Is.False,
+                "An opening behind/near the shooter must not allow crossing a solid floor at X=5.");
+            Assert.That(ElevationCombatRules.DoesSolidFloorInterceptTrajectory(0.25f, 0.75f, hasApertureNearShooter), Is.True);
+
+            var crossingHole = new[]
+            {
+                new ElevationVisionAperture(0, ElevationBand.Upper, ElevationBand.Base, new Vector2(5f, 0f), new Vector2(1f, 1f))
+            };
+            bool hasApertureAtCrossing = NetworkProjectile.HasOpenApertureForCrossing(
+                0, new Vector2(0f, 0f), new Vector2(10f, 0f), 0.25f, 0.75f,
+                ElevationBand.Base, ElevationBand.Upper, crossingHole);
+            Assert.That(hasApertureAtCrossing, Is.True,
+                "An opening covering the exact plane-crossing XY (5, 0) must allow the projectile through.");
+            Assert.That(ElevationCombatRules.DoesSolidFloorInterceptTrajectory(0.25f, 0.75f, hasApertureAtCrossing), Is.False);
         }
 
         [Test]

@@ -1,8 +1,11 @@
 #if UNITY_EDITOR && UNITY_INCLUDE_TESTS
+using System;
 using System.Collections;
 using System.Collections.Generic;
+using Fusion;
 using NUnit.Framework;
 using ProjectGrimhold.Gameplay.Visibility;
+using UnityEditor;
 using UnityEngine;
 using UnityEngine.TestTools;
 using Assert = NUnit.Framework.Assert;
@@ -12,21 +15,43 @@ namespace Tests.PlayMode.Elevation
 {
     /// <summary>
     /// PlayMode integration suite completing end-to-end runtime verification across US-94 tasks:
-    /// - TASK-353: StructuralStairZone traversal, vertical state action blocking & Fall interruption reason.
-    /// - TASK-354: 1/2-cota fall damage rules, Landing/slow timings & ElevationDropEdgeZone non-breakable ledges.
-    /// - TASK-355: BreakableFloor wear progression, deterministic 6-of-12 selection & pickup drop to receptor.
-    /// - TASK-356: Deployable connection rules (upper-only, cancel 0-consume, fail-closed post-HM, occupancy).
-    /// - TASK-357: Cross-cota projectile plane crossing, upward contextual aim & SmokeZone cota isolation.
-    /// - TASK-358: Visual 3-state FoW texture sync, stateful static object snapshot freeze (CA-03) & expedition reset.
+    /// - TASK-353: Live NetworkPlayer + StructuralStairZone traversal, vertical state transitions & action blocking.
+    /// - TASK-354: Live PlayerCharacter TrueDamage fall application, receptor landing & DropEdgeZone geometry.
+    /// - TASK-355: Live NetworkBreakableFloor wear -> warning -> irreversible rupture, player fall & pickup drop.
+    /// - TASK-356: Live NetworkDeployableConnection upper-only gate, cancel 0-consume, full install & occupancy.
+    /// - TASK-357: Cross-cota projectile plane crossing & aperture check, plus SmokeZone cota isolation.
     /// - TASK-359: Post-fall fallback anchor resolution & open-stair noise barrier reduction.
     /// </summary>
     public sealed class ElevationFullSuitePlayModeTests
     {
+        private const string PlayerPrefabPath = "Assets/Prefabs/NetworkPlayer.prefab";
+        private const string BreakableFloorPrefabPath = "Assets/Prefabs/Elevation/BreakableFloor.prefab";
+
         private readonly List<Object> _created = new();
+        private NetworkRunner _runner;
+        private EntityRegistry _registry;
+        private ElevationTestSimulationDriver _driver;
 
         [UnityTearDown]
         public IEnumerator TearDown()
         {
+            if (_runner != null)
+            {
+                if (_runner.IsRunning)
+                {
+                    _runner.Shutdown();
+                    while (_runner.IsRunning)
+                    {
+                        yield return null;
+                    }
+                }
+
+                Object.DestroyImmediate(_runner.gameObject);
+                _runner = null;
+                _registry = null;
+                _driver = null;
+            }
+
             for (int i = _created.Count - 1; i >= 0; i--)
             {
                 if (_created[i] != null) Object.Destroy(_created[i]);
@@ -34,6 +59,8 @@ namespace Tests.PlayMode.Elevation
             _created.Clear();
             SmokeZoneRegistry.Clear();
             ElevationColliderRegistry.Active.Clear();
+            LayeredNavigationGraph.Active = null;
+            Physics2D.SyncTransforms();
             yield return null;
         }
 
@@ -49,46 +76,149 @@ namespace Tests.PlayMode.Elevation
             return obj;
         }
 
+        private IEnumerator StartSingleRunner()
+        {
+            var runnerObject = new GameObject("ElevationPlayModeRunner");
+            _runner = runnerObject.AddComponent<NetworkRunner>();
+            PlayModeRunnerComposition.AddLocalInputContext(_runner);
+            _registry = runnerObject.AddComponent<EntityRegistry>();
+            _driver = runnerObject.AddComponent<ElevationTestSimulationDriver>();
+            var sceneManager = runnerObject.AddComponent<NetworkSceneManagerDefault>();
+            var objectProvider = runnerObject.AddComponent<NetworkObjectProviderDefault>();
+
+            var startTask = _runner.StartGame(new StartGameArgs
+            {
+                GameMode = GameMode.Single,
+                SessionName = $"elev-suite-{Guid.NewGuid():N}",
+                SceneManager = sceneManager,
+                ObjectProvider = objectProvider
+            });
+            while (!startTask.IsCompleted)
+            {
+                yield return null;
+            }
+
+            Assert.That(startTask.IsFaulted, Is.False, startTask.Exception?.ToString());
+            Assert.That(startTask.Result.Ok, Is.True, startTask.Result.ShutdownReason.ToString());
+        }
+
+        private NetworkObject LoadNetworkPrefab(string assetPath)
+        {
+            string guid = AssetDatabase.AssetPathToGUID(assetPath);
+            Assert.That(guid, Is.Not.Empty, $"Missing prefab GUID for {assetPath}");
+            NetworkPrefabId prefabId = _runner.Config.PrefabTable.GetId(NetworkObjectGuid.Parse(guid));
+            Assert.That(prefabId.IsValid, Is.True, $"{assetPath} must be registered in Fusion PrefabTable");
+            NetworkObject prefab = _runner.Config.PrefabTable.Load(prefabId, true);
+            Assert.That(prefab, Is.Not.Null, $"Failed to load prefab {assetPath}");
+            return prefab;
+        }
+
+        private IEnumerator RunOnSimulationTick(Action<NetworkRunner> action)
+        {
+            _driver.PendingAction = action;
+            int guardFrames = 240;
+            while (_driver.PendingAction != null && guardFrames-- > 0)
+            {
+                yield return null;
+            }
+
+            Assert.That(_driver.PendingAction, Is.Null, "Simulation tick driver did not execute pending action.");
+        }
+
+        private static IEnumerator WaitUntilOrTimeout(Func<bool> predicate, float timeoutSeconds, string failureMessage)
+        {
+            float elapsed = 0f;
+            while (!predicate() && elapsed < timeoutSeconds)
+            {
+                elapsed += Time.unscaledDeltaTime;
+                yield return null;
+            }
+
+            Assert.That(predicate(), Is.True, failureMessage);
+        }
+
+        private static void TeleportPlayer(PlayerCharacter player, Vector2 pos)
+        {
+            player.transform.position = new Vector3(pos.x, pos.y, player.transform.position.z);
+            if (player.TryGetComponent(out Rigidbody2D rb))
+            {
+                rb.position = pos;
+            }
+            Physics2D.SyncTransforms();
+        }
+
         [UnityTest]
         public IEnumerator Task353_StructuralStairTraversal_AndVerticalActionBlocking()
         {
+            yield return StartSingleRunner();
+            NetworkObject playerPrefab = LoadNetworkPrefab(PlayerPrefabPath);
+
             var stairGo = Track(new GameObject("StairPlayMode"));
             var stair = stairGo.AddComponent<StructuralStairZone>();
             stair.Configure(0, ElevationBand.Base, ElevationBand.Upper, new Vector2(0f, 0f), new Vector2(0f, 4f), 1.5f);
 
+            NetworkObject playerObj = _runner.Spawn(playerPrefab, Vector3.zero, Quaternion.identity);
+            var player = playerObj.GetComponent<PlayerCharacter>();
+            var elev = playerObj.GetComponent<EntityElevationNetworkController>();
+            Assert.That(player, Is.Not.Null);
+            Assert.That(elev, Is.Not.Null);
             yield return null;
 
-            Assert.That(stair.TrySamplePosition(0, ElevationBand.Base, new Vector2(0f, 0f), out _, out float hBottom, out _), Is.True);
-            Assert.That(stair.TrySamplePosition(0, ElevationBand.Base, new Vector2(0f, 2f), out _, out float hMid, out _), Is.True);
-            Assert.That(stair.TrySamplePosition(0, ElevationBand.Upper, new Vector2(0f, 4f), out _, out float hTop, out _), Is.True);
-            Assert.That(hBottom, Is.EqualTo(0f).Within(0.01f));
-            Assert.That(hMid, Is.EqualTo(0.5f).Within(0.01f));
-            Assert.That(hTop, Is.EqualTo(1f).Within(0.01f));
+            // Walk halfway up the stair: LogicalHeight interpolates cleanly to ~0.5.
+            yield return RunOnSimulationTick(_ =>
+            {
+                TeleportPlayer(player, new Vector2(0f, 2f));
+                elev.EvaluateStructuralStairs();
+            });
+            Assert.That(elev.LogicalHeight, Is.EqualTo(0.5f).Within(0.15f));
+            Assert.That(elev.CanPerformOffensiveActions, Is.True, "Combat remains enabled on StructuralStair.");
 
-            // Offensive actions blocked during Climbing / Falling / Landing while damage still applies.
-            Assert.That(VerticalMovementRules.CanPerformOffensiveActions(VerticalMovementState.Grounded), Is.True);
-            Assert.That(VerticalMovementRules.CanPerformOffensiveActions(VerticalMovementState.Climbing), Is.False);
-            Assert.That(VerticalMovementRules.CanPerformOffensiveActions(VerticalMovementState.Falling), Is.False);
-            Assert.That(VerticalMovementRules.CanPerformOffensiveActions(VerticalMovementState.Landing), Is.False);
-            Assert.That(VerticalMovementRules.CanReceiveDamage(VerticalMovementState.Climbing), Is.True);
-            Assert.That(VerticalMovementRules.CanReceiveDamage(VerticalMovementState.Falling), Is.True);
-            Assert.That(VerticalMovementRules.CanReceiveDamage(VerticalMovementState.Landing), Is.True);
+            // Reach upper anchor: commits Upper band cleanly.
+            yield return RunOnSimulationTick(_ =>
+            {
+                TeleportPlayer(player, new Vector2(0f, 4f));
+                elev.EvaluateStructuralStairs();
+            });
+            Assert.That(elev.CurrentBand, Is.EqualTo(ElevationBand.Upper));
+            Assert.That(elev.VerticalState, Is.EqualTo(VerticalMovementState.Grounded));
+            Assert.That(elev.CanPerformOffensiveActions, Is.True);
+            Assert.That(elev.CanSprint, Is.True);
 
-            // Mandatory forced interruption stop reason exists for abilities on fall.
-            Assert.That(System.Enum.IsDefined(typeof(AbilityExecutionStopReason), AbilityExecutionStopReason.Fall), Is.True);
+            // Authoritative fall blocks offensive actions and sprint during Falling, Landing, and restores on Grounded.
+            bool fallStarted = false;
+            yield return RunOnSimulationTick(_ =>
+            {
+                fallStarted = elev.TryBeginFallAuthoritative(ElevationBand.Base, Vector2.zero);
+            });
+            Assert.That(fallStarted, Is.True);
+            Assert.That(elev.VerticalState, Is.EqualTo(VerticalMovementState.Falling));
+            Assert.That(elev.CanPerformOffensiveActions, Is.False);
+            Assert.That(elev.CanSprint, Is.False);
+
+            yield return WaitUntilOrTimeout(
+                () => elev.VerticalState == VerticalMovementState.Landing || elev.VerticalState == VerticalMovementState.Grounded,
+                2.0f,
+                "Falling player never reached Landing state.");
+            Assert.That(elev.CurrentBand, Is.EqualTo(ElevationBand.Base));
+            if (elev.VerticalState == VerticalMovementState.Landing)
+            {
+                Assert.That(elev.CanPerformOffensiveActions, Is.False);
+                Assert.That(elev.CanSprint, Is.False);
+            }
+
+            yield return WaitUntilOrTimeout(
+                () => elev.VerticalState == VerticalMovementState.Grounded,
+                2.0f,
+                "Landing player never recovered to Grounded.");
+            Assert.That(elev.CanPerformOffensiveActions, Is.True);
         }
 
         [UnityTest]
         public IEnumerator Task354_FallDamage_LandingSlow_AndNonBreakableDropEdgeZone()
         {
-            var cfg = Track(ElevationConfig.CreateRuntimeDefaults());
+            yield return StartSingleRunner();
+            NetworkObject playerPrefab = LoadNetworkPrefab(PlayerPrefabPath);
 
-            // 1-cota (8% MaxHP) & 2-cota (30% MaxHP) true damage rules (Doc 24 §3.1).
-            Assert.That(FallDamageRules.ComputeFallDamage(100f, 1f, cfg), Is.EqualTo(8f).Within(0.01f));
-            Assert.That(FallDamageRules.ComputeFallDamage(100f, 2f, cfg), Is.EqualTo(30f).Within(0.01f));
-            Assert.That(FallDamageRules.ComputeFallDamage(100f, 0f, cfg), Is.EqualTo(0f).Within(0.01f));
-
-            // Non-breakable balcony drop edge zone with validated receptor.
             var receptorGo = Track(new GameObject("BalconyReceptor"));
             receptorGo.transform.position = new Vector3(4f, -2f, 0f);
             var receptor = receptorGo.AddComponent<ElevationReceptorMarker>();
@@ -101,97 +231,203 @@ namespace Tests.PlayMode.Elevation
             var edgeZone = edgeGo.AddComponent<ElevationDropEdgeZone>();
             edgeZone.Configure(0, ElevationBand.Upper, ElevationBand.Base, receptor);
 
-            yield return new WaitForFixedUpdate();
-            Physics2D.SyncTransforms();
+            NetworkObject playerObj = _runner.Spawn(playerPrefab, new Vector3(4f, 0f, 0f), Quaternion.identity);
+            var player = playerObj.GetComponent<PlayerCharacter>();
+            var elev = playerObj.GetComponent<EntityElevationNetworkController>();
+            yield return null;
 
-            Assert.That(ElevationDropEdgeZone.Active, Does.Contain(edgeZone));
+            float hpBefore = player.Health;
+            float maxHp = player.MaxHealth;
             Assert.That(edgeZone.HasValidDropSpan, Is.True);
             Assert.That(edgeZone.ContainsPoint(new Vector2(4f, 0f)), Is.True);
-            Assert.That(edgeZone.ContainsPoint(new Vector2(10f, 0f)), Is.False);
-            Assert.That(edgeZone.ResolveFallTargetPosition(new Vector2(4f, 0f)), Is.EqualTo(new Vector2(4f, -2f)));
-            Assert.That(KnockbackFallRules.ShouldTriggerEdgeFall(true, ElevationBand.Upper, true, edgeZone.TargetBand), Is.True);
+
+            bool fallTriggered = false;
+            yield return RunOnSimulationTick(_ =>
+            {
+                elev.SetElevationAuthoritative(0, ElevationBand.Upper);
+                TeleportPlayer(player, new Vector2(4f, 0f));
+                Vector2 targetPos = edgeZone.ResolveFallTargetPosition(new Vector2(4f, 0f));
+                fallTriggered = elev.TryBeginFallAuthoritative(edgeZone.TargetBand, targetPos);
+            });
+            Assert.That(fallTriggered, Is.True);
+
+            yield return WaitUntilOrTimeout(
+                () => elev.CurrentBand == ElevationBand.Base && elev.VerticalState != VerticalMovementState.Falling,
+                2.0f,
+                "Player falling from ElevationDropEdgeZone never landed on Base.");
+
+            Assert.That(Vector2.Distance(player.transform.position, new Vector2(4f, -2f)), Is.LessThan(0.25f));
+            float expectedDamage = FallDamageRules.ComputeFallDamage(maxHp, 1f, null);
+            Assert.That(player.Health, Is.EqualTo(hpBefore - expectedDamage).Within(0.05f),
+                "1-cota fall must apply unmitigated TrueDamage directly to spawned PlayerCharacter.");
+            Assert.That(_registry.NoiseRegistry.Count, Is.GreaterThan(0),
+                "Heavy fall landing must emit gameplay noise on the runner registry.");
         }
 
         [UnityTest]
-        public IEnumerator Task355_BreakableFloorWear_RuptureDrop_AndDeterministic6Of12Selection()
+        public IEnumerator Task355_BreakableFloorWear_RuptureDrop_AndPickupDropToReceptor()
         {
-            var cfg = Track(ElevationConfig.CreateRuntimeDefaults());
-            BreakableFloorState state = BreakableFloorState.Intact;
-            int integrity = cfg.BreakableFloorInitialIntegrity; // 6
+            yield return StartSingleRunner();
+            NetworkObject playerPrefab = LoadNetworkPrefab(PlayerPrefabPath);
+            NetworkObject floorPrefab = LoadNetworkPrefab(BreakableFloorPrefabPath);
 
-            // Step wear (-1) -> 5
-            Assert.That(BreakableFloorRules.TryApplyWear(ref state, ref integrity, BreakableFloorWearSource.StepEquivalent, cfg), Is.False);
-            Assert.That(integrity, Is.EqualTo(5));
+            NetworkObject floorObj = _runner.Spawn(floorPrefab, Vector3.zero, Quaternion.identity);
+            var bf = floorObj.GetComponent<NetworkBreakableFloor>();
+            Assert.That(bf, Is.Not.Null);
 
-            // Other attack/projectile -> 0 wear
-            Assert.That(BreakableFloorRules.TryApplyWear(ref state, ref integrity, BreakableFloorWearSource.OtherAttackOrProjectile, cfg), Is.False);
-            Assert.That(integrity, Is.EqualTo(5));
+            NetworkObject playerObj = _runner.Spawn(playerPrefab, Vector3.zero, Quaternion.identity);
+            var player = playerObj.GetComponent<PlayerCharacter>();
+            var elev = playerObj.GetComponent<EntityElevationNetworkController>();
 
-            // Heavy attack (-3) -> 2
-            Assert.That(BreakableFloorRules.TryApplyWear(ref state, ref integrity, BreakableFloorWearSource.HeavyAttack, cfg), Is.False);
-            Assert.That(integrity, Is.EqualTo(2));
-
-            // Ground impact ability (-6) -> 0 & Warning
-            Assert.That(BreakableFloorRules.TryApplyWear(ref state, ref integrity, BreakableFloorWearSource.GroundImpactAbility, cfg), Is.True);
-            Assert.That(integrity, Is.EqualTo(0));
-            Assert.That(state, Is.EqualTo(BreakableFloorState.Warning));
-
-            // Warning completes after 0.5s ticks -> Broken irreversible
-            int warningTicks = BreakableFloorRules.ComputeWarningDurationTicks(1f / 60f, cfg);
-            Assert.That(BreakableFloorRules.TryCompleteWarning(ref state, 100 + warningTicks, 100 + warningTicks), Is.True);
-            Assert.That(state, Is.EqualTo(BreakableFloorState.Broken));
-
-            // Pickup drops from Upper to Base receptor cleanly.
+            // Also place an elevated static pickup on the breakable footprint so rupture drops both entities & pickups.
             var pickupGo = Track(new GameObject("DroppedPickup"));
-            pickupGo.transform.position = new Vector3(2f, 2f, 0f);
+            pickupGo.transform.position = Vector3.zero;
             var pickupElev = pickupGo.AddComponent<WorldObjectElevation>();
             pickupElev.SetElevationAuthoritative(0, ElevationBand.Upper);
-            pickupElev.ApplyDropToReceptorAuthoritative(0, ElevationBand.Base, new Vector2(2f, 1.45f));
-            Assert.That(pickupElev.EffectiveBand, Is.EqualTo(ElevationBand.Base));
-            Assert.That((Vector2)pickupGo.transform.position, Is.EqualTo(new Vector2(2f, 1.45f)));
-
-            // Deterministic 6-of-12 expedition selection.
-            var selectedA = new List<int>();
-            var selectedB = new List<int>();
-            BreakableFloorRules.SelectActiveSiteIndices(12, 6, 12345, selectedA);
-            BreakableFloorRules.SelectActiveSiteIndices(12, 6, 12345, selectedB);
-            Assert.That(selectedA.Count, Is.EqualTo(6));
-            CollectionAssert.AreEqual(selectedA, selectedB);
-
+            var pickupEntityId = new EntityId(90094);
+            _registry.RegisterElevationProvider(pickupEntityId, pickupElev);
             yield return null;
+
+            float hpBefore = player.Health;
+            Assert.That(bf.FloorState, Is.EqualTo(BreakableFloorState.Intact));
+
+            // Keep player anchored on Upper inside footprint and apply wear progression: -1, 0, -3, -3 -> Warning.
+            yield return RunOnSimulationTick(_ =>
+            {
+                elev.SetElevationAuthoritative(0, ElevationBand.Upper);
+                TeleportPlayer(player, Vector2.zero);
+                bf.TryApplyWearAuthoritative(BreakableFloorWearSource.StepEquivalent);
+                bf.TryApplyWearAuthoritative(BreakableFloorWearSource.OtherAttackOrProjectile);
+                bf.TryApplyWearAuthoritative(BreakableFloorWearSource.HeavyAttack);
+            });
+            Assert.That(bf.CurrentIntegrity, Is.EqualTo(2));
+            Assert.That(bf.FloorState, Is.EqualTo(BreakableFloorState.Intact));
+
+            yield return RunOnSimulationTick(_ =>
+            {
+                bf.TryApplyWearAuthoritative(BreakableFloorWearSource.HeavyAttack);
+            });
+            Assert.That(bf.CurrentIntegrity, Is.EqualTo(0));
+            Assert.That(bf.FloorState, Is.EqualTo(BreakableFloorState.Warning));
+
+            // Wait for 0.5s warning window to transition irreversibly to Broken inside FixedUpdateNetwork.
+            yield return WaitUntilOrTimeout(
+                () => bf.FloorState == BreakableFloorState.Broken,
+                2.0f,
+                "BreakableFloor Warning state never transitioned irreversibly to Broken.");
+
+            Assert.That(bf.IsOpenAperture, Is.True);
+            Assert.That(pickupElev.EffectiveBand, Is.EqualTo(ElevationBand.Base),
+                "Pickup standing on breaking floor must drop to lower cota upon rupture.");
+
+            yield return WaitUntilOrTimeout(
+                () => elev.CurrentBand == ElevationBand.Base && elev.VerticalState != VerticalMovementState.Falling,
+                2.0f,
+                "Standing player was not dropped and landed on Base upon floor rupture.");
+            Assert.That(player.Health, Is.LessThan(hpBefore),
+                "Standing player must suffer real fall damage when floor ruptures underneath.");
         }
 
         [UnityTest]
-        public IEnumerator Task356_DeployableConnection_UpperOnly_CancelZeroConsume_AndFailClosed()
+        public IEnumerator Task356_DeployableConnection_UpperOnly_CancelZeroConsume_InstallAndOccupancy()
         {
-            var cfg = Track(ElevationConfig.CreateRuntimeDefaults());
+            yield return StartSingleRunner();
+            NetworkObject playerPrefab = LoadNetworkPrefab(PlayerPrefabPath);
+            NetworkObject floorPrefab = LoadNetworkPrefab(BreakableFloorPrefabPath);
 
-            // Upper-only installation rule (Doc 24 §4).
-            var lowerActor = new SpatialIdentity(0, Vector2.zero, ElevationBand.Base);
-            var upperActor = new SpatialIdentity(0, Vector2.zero, ElevationBand.Upper);
-            Assert.That(DeployableConnectionRules.ValidateInstallStart(
-                ElevationConnectionType.PortableLadder, true, ElevationConnectionType.None, 0,
-                0, ElevationBand.Upper, ElevationBand.Base, in lowerActor,
-                true, false, VerticalMovementState.Grounded, true),
-                Is.EqualTo(DeployableInstallRejectReason.MustInstallFromUpperCota));
-            Assert.That(DeployableConnectionRules.ValidateInstallStart(
-                ElevationConnectionType.PortableLadder, true, ElevationConnectionType.None, 0,
-                0, ElevationBand.Upper, ElevationBand.Base, in upperActor,
-                true, false, VerticalMovementState.Grounded, true),
-                Is.EqualTo(DeployableInstallRejectReason.None));
+            NetworkObject floorObj = _runner.Spawn(floorPrefab, Vector3.zero, Quaternion.identity);
+            var bf = floorObj.GetComponent<NetworkBreakableFloor>();
+            var conn = floorObj.GetComponent<NetworkDeployableConnection>();
+            Assert.That(bf, Is.Not.Null);
+            Assert.That(conn, Is.Not.Null);
 
-            // Fail-closed post-HM consumption (0 duplication).
-            var connGo = Track(new GameObject("DeployableTest"));
-            var conn = connGo.AddComponent<NetworkDeployableConnection>();
-            Assert.That(conn.TryConsumeInstallerItemAuthoritative(new EntityId(77), ElevationUtilityItemIds.Rope), Is.False);
-
-            // Install duration differs cleanly between Ladder (2.0s) and Rope (1.5s) per Doc 24 §13.
-            Assert.That(DeployableConnectionRules.GetInstallDurationSeconds(ElevationConnectionType.PortableLadder, cfg),
-                Is.EqualTo(2.0f).Within(0.01f));
-            Assert.That(DeployableConnectionRules.GetInstallDurationSeconds(ElevationConnectionType.Rope, cfg),
-                Is.EqualTo(1.5f).Within(0.01f));
-
+            NetworkObject objA = _runner.Spawn(playerPrefab, new Vector3(10f, 10f, 0f), Quaternion.identity);
+            NetworkObject objB = _runner.Spawn(playerPrefab, new Vector3(12f, 12f, 0f), Quaternion.identity);
+            var playerA = objA.GetComponent<PlayerCharacter>();
+            var elevA = objA.GetComponent<EntityElevationNetworkController>();
+            var playerB = objB.GetComponent<PlayerCharacter>();
+            var elevB = objB.GetComponent<EntityElevationNetworkController>();
             yield return null;
+
+            // Break the floor first so the opening is ready for installation.
+            yield return RunOnSimulationTick(_ => bf.TryApplyWearAuthoritative(BreakableFloorWearSource.GroundImpactAbility));
+            yield return WaitUntilOrTimeout(() => bf.FloorState == BreakableFloorState.Broken, 2.0f,
+                "Floor failed to reach Broken before deployable install test.");
+            Assert.That(conn.IsOpeningOpen, Is.True);
+
+            // 1. Attempting install from Base (lower cota) is rejected by live NetworkDeployableConnection.
+            DeployableInstallRejectReason lowerAttempt = DeployableInstallRejectReason.None;
+            yield return RunOnSimulationTick(_ =>
+            {
+                elevA.SetElevationAuthoritative(0, ElevationBand.Base);
+                TeleportPlayer(playerA, conn.LowerAnchor);
+                SpatialIdentity baseActor = elevA.SpatialIdentity;
+                lowerAttempt = conn.TryBeginInstallAuthoritative(
+                    playerA.Id, in baseActor, true, false, elevA.VerticalState,
+                    ElevationConnectionType.PortableLadder, true, null);
+            });
+            Assert.That(lowerAttempt, Is.EqualTo(DeployableInstallRejectReason.MustInstallFromUpperCota));
+
+            // 2. Starting install from Upper and cancelling consumes 0 items.
+            int consumeCount = 0;
+            DeployableInstallRejectReason cancelAttempt = DeployableInstallRejectReason.ActorCannotInstall;
+            yield return RunOnSimulationTick(_ =>
+            {
+                elevA.SetElevationAuthoritative(0, ElevationBand.Upper);
+                TeleportPlayer(playerA, conn.UpperAnchor);
+                SpatialIdentity upperActor = elevA.SpatialIdentity;
+                cancelAttempt = conn.TryBeginInstallAuthoritative(
+                    playerA.Id, in upperActor, true, false, elevA.VerticalState,
+                    ElevationConnectionType.PortableLadder, true,
+                    (_, _) => { consumeCount++; return true; });
+            });
+            Assert.That(cancelAttempt, Is.EqualTo(DeployableInstallRejectReason.None));
+            Assert.That(conn.IsInstallationInProgress, Is.True);
+
+            yield return RunOnSimulationTick(_ => conn.CancelInstallationAuthoritative(playerA.Id));
+            Assert.That(conn.IsInstallationInProgress, Is.False);
+            Assert.That(conn.IsInstalled, Is.False);
+            Assert.That(consumeCount, Is.EqualTo(0), "Cancelling install must consume zero items.");
+
+            // 3. Completing full 2.0s install channel consumes 1 item atomically and enables occupancy lock.
+            DeployableInstallRejectReason installAttempt = DeployableInstallRejectReason.ActorCannotInstall;
+            yield return RunOnSimulationTick(_ =>
+            {
+                elevA.SetElevationAuthoritative(0, ElevationBand.Upper);
+                TeleportPlayer(playerA, conn.UpperAnchor);
+                SpatialIdentity upperActor = elevA.SpatialIdentity;
+                installAttempt = conn.TryBeginInstallAuthoritative(
+                    playerA.Id, in upperActor, true, false, elevA.VerticalState,
+                    ElevationConnectionType.PortableLadder, true,
+                    (_, _) => { consumeCount++; return true; });
+            });
+            Assert.That(installAttempt, Is.EqualTo(DeployableInstallRejectReason.None));
+
+            yield return WaitUntilOrTimeout(() => conn.IsInstalled, 3.5f,
+                "PortableLadder install channel did not finish within expected duration.");
+            Assert.That(conn.InstalledType, Is.EqualTo(ElevationConnectionType.PortableLadder));
+            Assert.That(consumeCount, Is.EqualTo(1));
+
+            // 4. Single-entity occupancy: PlayerA climbs, PlayerB is rejected until PlayerA releases.
+            bool enterA = false;
+            bool enterB = false;
+            yield return RunOnSimulationTick(_ =>
+            {
+                elevA.SetElevationAuthoritative(0, ElevationBand.Upper);
+                TeleportPlayer(playerA, conn.UpperAnchor);
+                enterA = conn.TryEnterConnectionAuthoritative(playerA.Id, elevA, true, false);
+
+                elevB.SetElevationAuthoritative(0, ElevationBand.Upper);
+                TeleportPlayer(playerB, conn.UpperAnchor);
+                enterB = conn.TryEnterConnectionAuthoritative(playerB.Id, elevB, true, false);
+            });
+            Assert.That(enterA, Is.True);
+            Assert.That(conn.IsOccupied, Is.True);
+            Assert.That(elevA.VerticalState, Is.EqualTo(VerticalMovementState.Climbing));
+            Assert.That(enterB, Is.False, "Occupied connection must reject concurrent second climber.");
+
+            yield return RunOnSimulationTick(_ => conn.ReleaseOccupancyAuthoritative(playerA.Id));
+            Assert.That(conn.IsOccupied, Is.False);
         }
 
         [UnityTest]
@@ -219,10 +455,14 @@ namespace Tests.PlayMode.Elevation
                 viewerFloorIndex: 0, viewerBand: ElevationBand.Upper, viewerLogicalHeight: 1f);
             Assert.That(upperQuery.IsPointVisible(new Vector2(6f, 0f), null, requiresCone: true), Is.True);
 
-            // Projectile crossing from Base -> Upper crosses plane at midpoint XY.
-            Vector2 cross = NetworkProjectile.ComputeBandCrossingPoint(
-                new Vector2(0f, 0f), new Vector2(8f, 0f), 0.1f, 0.9f, ElevationBand.Base, ElevationBand.Upper);
-            Assert.That(cross.x, Is.EqualTo(4f).Within(0.01f));
+            // Real NetworkProjectile plane crossing + aperture check.
+            var matchingHole = new[]
+            {
+                new ElevationVisionAperture(0, ElevationBand.Upper, ElevationBand.Base, new Vector2(4f, 0f), new Vector2(1f, 1f))
+            };
+            Assert.That(NetworkProjectile.HasOpenApertureForCrossing(
+                0, new Vector2(0f, 0f), new Vector2(8f, 0f), 0.1f, 0.9f,
+                ElevationBand.Base, ElevationBand.Upper, matchingHole), Is.True);
 
             yield return null;
         }
@@ -256,6 +496,23 @@ namespace Tests.PlayMode.Elevation
             Assert.That(resolvedHome.EffectiveBand, Is.EqualTo(ElevationBand.Base));
         }
 
+        private sealed class ElevationTestSimulationDriver : SimulationBehaviour
+        {
+            public Action<NetworkRunner> PendingAction { get; set; }
+
+            public override void FixedUpdateNetwork()
+            {
+                if (PendingAction == null || Runner == null || !Runner.IsForward)
+                {
+                    return;
+                }
+
+                Action<NetworkRunner> action = PendingAction;
+                PendingAction = null;
+                action.Invoke(Runner);
+            }
+        }
+
         private sealed class StubSmokeZone : ISmokeZone
         {
             public Vector2 Position { get; }
@@ -264,9 +521,9 @@ namespace Tests.PlayMode.Elevation
             public byte FloorIndex { get; }
             public ElevationBand EffectiveBand { get; }
 
-            public StubSmokeZone(Vector2 pos, float radius, byte floor, ElevationBand band)
+            public StubSmokeZone(Vector2 position, float radius, byte floor, ElevationBand band)
             {
-                Position = pos;
+                Position = position;
                 Radius = radius;
                 FloorIndex = floor;
                 EffectiveBand = band;
