@@ -1751,7 +1751,7 @@
       "raycast": true,
       "preserveAspect": false,
       "migrate": true,
-      "target": "panel_secondary",
+      "target": "panel_main",
       "reason": "Secondary column/subpanel frame"
     },
     {
@@ -2206,7 +2206,7 @@
       "raycast": true,
       "preserveAspect": false,
       "migrate": true,
-      "target": "panel_secondary",
+      "target": "panel_main",
       "reason": "Secondary column/subpanel frame"
     },
     {
@@ -2801,7 +2801,7 @@
       "raycast": true,
       "preserveAspect": false,
       "migrate": true,
-      "target": "panel_secondary",
+      "target": "panel_main",
       "reason": "Secondary column/subpanel frame"
     },
     {
@@ -6756,7 +6756,7 @@
       "raycast": false,
       "preserveAspect": false,
       "migrate": true,
-      "target": "panel_secondary",
+      "target": "panel_main",
       "reason": "Main rectangular window/HUD frame"
     },
     {
@@ -7246,7 +7246,7 @@
       "raycast": true,
       "preserveAspect": false,
       "migrate": true,
-      "target": "panel_secondary",
+      "target": "panel_main",
       "reason": "Main rectangular window/HUD frame"
     },
     {
@@ -8716,7 +8716,7 @@
       "raycast": false,
       "preserveAspect": false,
       "migrate": true,
-      "target": "panel_secondary",
+      "target": "panel_main",
       "reason": "Main rectangular window/HUD frame"
     },
     {
@@ -11166,8 +11166,8 @@
       "raycast": false,
       "preserveAspect": false,
       "migrate": true,
-      "target": "panel_secondary",
-      "reason": "Existing tooltip/context-menu container"
+      "target": "panel_main",
+      "reason": "Slot tooltip: darkest Charcoal interior with a thin edge (Flat depth)"
     },
     {
       "asset": "Assets/Prefabs/UI/PlayerUI/RaidInventoryUI.prefab",
@@ -14071,7 +14071,7 @@
       "raycast": true,
       "preserveAspect": false,
       "migrate": true,
-      "target": "panel_secondary",
+      "target": "panel_main",
       "reason": "Secondary column/subpanel frame"
     },
     {
@@ -14666,7 +14666,7 @@
       "raycast": false,
       "preserveAspect": false,
       "migrate": true,
-      "target": "panel_secondary",
+      "target": "panel_main",
       "reason": "Secondary column/subpanel frame"
     },
     {
@@ -16871,7 +16871,7 @@
       "raycast": false,
       "preserveAspect": false,
       "migrate": true,
-      "target": "panel_secondary",
+      "target": "panel_main",
       "reason": "Secondary column/subpanel frame"
     },
     {
@@ -17116,8 +17116,8 @@
       "raycast": false,
       "preserveAspect": false,
       "migrate": true,
-      "target": "panel_secondary",
-      "reason": "Existing tooltip/context-menu container"
+      "target": "panel_main",
+      "reason": "Slot tooltip: darkest Charcoal interior with a thin edge (Flat depth)"
     },
     {
       "asset": "Assets/Prefabs/UI/StashInventory.prefab",

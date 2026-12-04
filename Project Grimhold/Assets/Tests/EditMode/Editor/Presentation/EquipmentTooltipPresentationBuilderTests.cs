@@ -214,6 +214,10 @@ namespace Tests.EditMode.Presentation
             Assert.That(presentation.Body, Does.Contain("Defensa Física: 16"));
             Assert.That(presentation.Body, Does.Contain("Defensa Mágica: 4"));
             Assert.That(presentation.Body, Does.Contain(expectedBonus));
+            Assert.That(
+                presentation.Body,
+                Does.Contain($"Defensa Mágica: 4{System.Environment.NewLine}{expectedBonus}"),
+                "the resource bonus is its own line, not glued to the magical defense");
         }
 
         [Test]

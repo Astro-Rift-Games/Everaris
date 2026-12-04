@@ -239,6 +239,14 @@ public sealed class RaidInventoryView : MonoBehaviour
                 UnbindEquipmentTooltipEvents(_equipmentSlotViews[index]);
             }
         }
+
+        if (_quickSlotViews != null)
+        {
+            for (int index = 0; index < _quickSlotViews.Length; index++)
+            {
+                UnbindEquipmentTooltipEvents(_quickSlotViews[index]);
+            }
+        }
     }
 
     public void SetScreenVisible(bool visible)
@@ -315,7 +323,8 @@ public sealed class RaidInventoryView : MonoBehaviour
         Sprite icon,
         string displayName,
         int amount,
-        bool canClear)
+        bool canClear,
+        EquipmentTooltipPresentation itemTooltip = default)
     {
         if (!QuickSlotBindings.IsValidSlotIndex(slotIndex) || !EnsureQuickSlotViews())
         {
@@ -323,7 +332,7 @@ public sealed class RaidInventoryView : MonoBehaviour
         }
 
         _quickSlotViews[slotIndex].PresentQuickSlot(
-            slotIndex, assigned, lootId, icon, displayName, amount, canClear);
+            slotIndex, assigned, lootId, icon, displayName, amount, canClear, itemTooltip);
     }
 
     /// <summary>
@@ -466,6 +475,7 @@ public sealed class RaidInventoryView : MonoBehaviour
             views[index].SetDragLocation(DragSlotLocation.QuickSlot);
             views[index].SelectionRequested += (_, __) => QuickSlotClearRequested?.Invoke(slotIndex);
             views[index].DropReceived += (_, __) => QuickSlotDropReceived?.Invoke(slotIndex);
+            BindEquipmentTooltipEvents(views[index]);
         }
 
         _quickSlotViews = views;

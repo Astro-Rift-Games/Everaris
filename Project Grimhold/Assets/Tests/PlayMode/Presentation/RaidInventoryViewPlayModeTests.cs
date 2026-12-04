@@ -82,7 +82,8 @@ namespace Tests.PlayMode.Presentation
             {
                 var data = RaidInventorySlotData.Create(new LootEntry(new LootId("Greatsword"), 1), null, sprite);
                 int actions = 0;
-                slot.TooltipRequested += (_, __) => actions++;
+                var reservedTooltips = new System.Collections.Generic.List<EquipmentTooltipPresentation>();
+                slot.TooltipRequested += (tooltip, __) => reservedTooltips.Add(tooltip);
                 slot.ContextRequested += (_, __) => actions++;
                 slot.DragStarted += _ => actions++;
                 slot.DropReceived += (_, __) => actions++;
@@ -90,9 +91,12 @@ namespace Tests.PlayMode.Presentation
                 slot.PresentEquipmentSlot(EquipmentSlot.WeaponSetAOffHand, in data, true, true, true);
                 Assert.That(icon.sprite, Is.SameAs(sprite));
                 Assert.That(icon.color.a, Is.LessThan(1f));
-                Assert.That(label.text, Does.Contain("Reservado por Greatsword"));
+                Assert.That(label.text, Is.Empty, "L8: the cell draws no name; the tooltip carries the reservation.");
                 Assert.That(slot.IsOccupied, Is.False, "Reservation is not another item");
                 slot.OnPointerEnter(null);
+                Assert.That(reservedTooltips, Has.Count.EqualTo(1), "Hovering the reserved off-hand requests its tooltip.");
+                Assert.That(reservedTooltips[0].Title, Is.EqualTo("Set A / Mano secundaria"));
+                Assert.That(reservedTooltips[0].Body, Is.EqualTo("Reservado por el mismo equipamiento: Greatsword"));
                 slot.OnPointerClick(new PointerEventData(EventSystem.current) { button = PointerEventData.InputButton.Right });
                 slot.OnBeginDrag(new PointerEventData(EventSystem.current));
                 slot.OnDrop(null);
@@ -161,8 +165,13 @@ namespace Tests.PlayMode.Presentation
             foreach (var offHand in new[] { EquipmentSlot.WeaponSetAOffHand, EquipmentSlot.WeaponSetBOffHand })
             {
                 var view = views[System.Array.IndexOf(EquipmentSlotRules.AllSlots, offHand)];
-                var text = (TMP_Text)typeof(RaidInventorySlotView).GetField("_nameText", BindingFlags.Instance | BindingFlags.NonPublic).GetValue(view);
-                Assert.That(text.text, Does.Contain("Reservado por " + EquipmentSlotRules.GetMainHandSlot(EquipmentSlotRules.GetWeaponSet(offHand))));
+                var tooltips = new System.Collections.Generic.List<EquipmentTooltipPresentation>();
+                view.TooltipRequested += (tooltip, _) => tooltips.Add(tooltip);
+                view.OnPointerEnter(null);
+                Assert.That(tooltips, Has.Count.EqualTo(1), offHand.ToString());
+                Assert.That(
+                    tooltips[0].Body,
+                    Is.EqualTo("Reservado por el mismo equipamiento: " + EquipmentSlotRules.GetMainHandSlot(EquipmentSlotRules.GetWeaponSet(offHand))));
             }
         }
 
@@ -259,7 +268,7 @@ namespace Tests.PlayMode.Presentation
 
                 Assert.That(_view.TooltipView.IsOpen, Is.True);
                 Assert.That(_view.TooltipView.CurrentAnchor, Is.SameAs(slot.transform));
-                Assert.That(_view.TooltipView.ContentText.text, Does.Contain("<b>Mineral</b>"));
+                Assert.That(_view.TooltipView.ContentText.text, Does.Contain("<color=#F0DEB0>Mineral</color>"));
                 Assert.That(_view.TooltipView.ContentText.text, Does.Contain("Sin estadísticas de equipamiento"));
 
                 slot.OnPointerExit(new PointerEventData(null));

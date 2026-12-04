@@ -251,7 +251,14 @@ namespace Tests.EditMode.Presentation
             Assert.That(icon.rectTransform.anchorMin, Is.EqualTo(style.FindPropertyRelative("_anchorMin").vector2Value));
             Assert.That(icon.rectTransform.anchorMax, Is.EqualTo(style.FindPropertyRelative("_anchorMax").vector2Value));
             Assert.That(icon.rectTransform.anchoredPosition, Is.EqualTo(style.FindPropertyRelative("_anchoredPosition").vector2Value));
-            Assert.That(icon.rectTransform.sizeDelta, Is.EqualTo(style.FindPropertyRelative("_sizeDelta").vector2Value));
+            // U4 pixel-density rule: a cell with `_iconPixelScale` > 0 sizes a sprite-bearing icon as
+            // sprite.rect.size x scale; every other cell keeps the style size.
+            SerializedProperty pixelScale = new SerializedObject(view).FindProperty("_iconPixelScale");
+            int scale = pixelScale != null ? pixelScale.intValue : 0;
+            Vector2 expectedSize = scale > 0 && icon.sprite != null
+                ? icon.sprite.rect.size * scale
+                : style.FindPropertyRelative("_sizeDelta").vector2Value;
+            Assert.That(icon.rectTransform.sizeDelta, Is.EqualTo(expectedSize));
             Assert.That(icon.rectTransform.pivot, Is.EqualTo(style.FindPropertyRelative("_pivot").vector2Value));
             Color color = style.FindPropertyRelative("_color").colorValue;
             color.a *= alpha;

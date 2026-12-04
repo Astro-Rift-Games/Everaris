@@ -91,7 +91,7 @@ namespace Tests.PlayMode.Presentation
                 RaidLootContextActionButton action = Array.Find(
                     menu.GetComponentsInChildren<RaidLootContextActionButton>(true),
                     candidate => candidate.gameObject.activeSelf &&
-                        candidate.GetComponentInChildren<TMPro.TMP_Text>(true).text == "Equipar en Set A / Main Hand");
+                        candidate.GetComponentInChildren<TMPro.TMP_Text>(true).text == "Equipar en Set A / Mano principal");
                 Assert.That(action, Is.Not.Null);
                 action.GetComponent<Button>().onClick.Invoke();
                 for (int frame = 0; frame < 5; frame++) yield return null;

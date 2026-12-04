@@ -56,7 +56,7 @@ namespace Tests.EditMode.Presentation
 
             view.Present(presentation);
 
-            Assert.That(view.AvailablePointsText.text, Is.EqualTo("Available Points: 7"));
+            Assert.That(view.AvailablePointsText.text, Is.EqualTo("Puntos disponibles: 7"));
             Assert.That(view.Rows.Select(row => row.ValueText.text), Is.EqualTo(new[] { "1", "2", "3", "4", "5", "6" }));
             view.Rows[0].AddButton.onClick.Invoke();
             Assert.That(assigned, Is.EqualTo(CharacterAttribute.Vitality));

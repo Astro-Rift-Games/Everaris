@@ -87,7 +87,7 @@ namespace Tests.EditMode.Progression
             GameObject prefab = AssetDatabase.LoadAssetAtPath<GameObject>(ViewPath);
             TownAttributeAssignmentView view = prefab.GetComponent<TownAttributeAssignmentView>();
 
-            Assert.That(view.AvailablePointsText.text, Is.EqualTo("Available Points: 0"));
+            Assert.That(view.AvailablePointsText.text, Is.EqualTo("Puntos disponibles: 0"));
             Assert.That(view.CloseButton.GetComponentInChildren<TMP_Text>().text, Is.EqualTo("X"));
             Assert.That(view.Rows.Count, Is.EqualTo(6));
             foreach (TownAttributeAssignmentRowView row in view.Rows)

@@ -38,7 +38,7 @@ namespace Tests.EditMode.Presentation
 
             Assert.That(
                 lines.Where(line => line.Kind == TownStatLineKind.Header).Select(line => line.Label),
-                Is.EqualTo(new[] { "Core", "Defense", "Weapons", "Utility" }));
+                Is.EqualTo(new[] { "Recursos", "Defensa", "Armas", "Utilidad" }));
         }
 
         [Test]
@@ -47,13 +47,13 @@ namespace Tests.EditMode.Presentation
             IReadOnlyList<TownStatLine> lines = TownCharacterStatisticsLines.Build(
                 Create(health: new TownStatBreakdown(125, 20)));
 
-            TownStatLine health = Find(lines, "Max Health");
+            TownStatLine health = Find(lines, "Vida máxima");
             Assert.That(health.Value, Is.EqualTo("145"));
-            Assert.That(health.Detail, Is.EqualTo("+20 from equipment"));
-            TownStatLine stamina = Find(lines, "Max Stamina");
+            Assert.That(health.Detail, Is.EqualTo("+20 por equipamiento"));
+            TownStatLine stamina = Find(lines, "Stamina máxima");
             Assert.That(stamina.Value, Is.EqualTo("100"));
             Assert.That(stamina.Detail, Is.Empty);
-            Assert.That(Find(lines, "Max Mana").Value, Is.EqualTo("100"));
+            Assert.That(Find(lines, "Mana máximo").Value, Is.EqualTo("100"));
         }
 
         [Test]
@@ -62,8 +62,8 @@ namespace Tests.EditMode.Presentation
             IReadOnlyList<TownStatLine> lines = TownCharacterStatisticsLines.Build(
                 Create(health: new TownStatBreakdown(125, -5)));
 
-            Assert.That(Find(lines, "Max Health").Value, Is.EqualTo("120"));
-            Assert.That(Find(lines, "Max Health").Detail, Is.EqualTo("-5 from equipment"));
+            Assert.That(Find(lines, "Vida máxima").Value, Is.EqualTo("120"));
+            Assert.That(Find(lines, "Vida máxima").Detail, Is.EqualTo("-5 por equipamiento"));
         }
 
         [Test]
@@ -72,10 +72,10 @@ namespace Tests.EditMode.Presentation
             IReadOnlyList<TownStatLine> lines = TownCharacterStatisticsLines.Build(
                 Create(physicalDefense: 100, physicalMitigation: 50f, magicalDefense: 30, magicalMitigation: 23.0769f));
 
-            Assert.That(Find(lines, "Physical Defense").Value, Is.EqualTo("100"));
-            Assert.That(Find(lines, "Physical Defense").Detail, Is.EqualTo("50% reduction"));
-            Assert.That(Find(lines, "Magical Defense").Value, Is.EqualTo("30"));
-            Assert.That(Find(lines, "Magical Defense").Detail, Is.EqualTo("23.1% reduction"));
+            Assert.That(Find(lines, "Defensa física").Value, Is.EqualTo("100"));
+            Assert.That(Find(lines, "Defensa física").Detail, Is.EqualTo("50% de reducción"));
+            Assert.That(Find(lines, "Defensa mágica").Value, Is.EqualTo("30"));
+            Assert.That(Find(lines, "Defensa mágica").Detail, Is.EqualTo("23.1% de reducción"));
         }
 
         [Test]
@@ -84,7 +84,7 @@ namespace Tests.EditMode.Presentation
             IReadOnlyList<TownStatLine> lines = TownCharacterStatisticsLines.Build(Create());
 
             Assert.That(
-                lines.Any(line => line.Kind == TownStatLineKind.Note && line.Label == "No weapons equipped"),
+                lines.Any(line => line.Kind == TownStatLineKind.Note && line.Label == "Sin armas equipadas"),
                 Is.True);
         }
 
@@ -103,10 +103,10 @@ namespace Tests.EditMode.Presentation
 
             TownStatLine sword = Find(lines, "Arming Sword");
             Assert.That(sword.Value, Is.EqualTo("34"));
-            Assert.That(sword.Detail, Is.EqualTo("Set A Main Hand · Physical · base 30"));
+            Assert.That(sword.Detail, Is.EqualTo("Set A / Mano principal · Físico · base 30"));
             TownStatLine wand = Find(lines, "Magic Wand");
             Assert.That(wand.Value, Is.EqualTo("22"));
-            Assert.That(wand.Detail, Is.EqualTo("Set B Main Hand · Magical"));
+            Assert.That(wand.Detail, Is.EqualTo("Set B / Mano principal · Mágico"));
             Assert.That(
                 lines.Any(line => line.Kind == TownStatLineKind.Note),
                 Is.False,
@@ -121,18 +121,18 @@ namespace Tests.EditMode.Presentation
 
             IReadOnlyList<TownStatLine> lines = TownCharacterStatisticsLines.Build(Create(gemEffects: effects));
 
-            Assert.That(Section(lines, "Defense"), Is.EqualTo(new[]
+            Assert.That(Section(lines, "Defensa"), Is.EqualTo(new[]
             {
-                "Physical Defense", "Magical Defense", "Physical Protection", "Magical Protection", "Block Cost Reduction"
+                "Defensa física", "Defensa mágica", "Protección física", "Protección mágica", "Reducción de costo de bloqueo"
             }));
-            Assert.That(Section(lines, "Weapons"), Is.EqualTo(new[] { "No weapons equipped", "Attack Speed" }));
-            Assert.That(Section(lines, "Utility"), Is.EqualTo(new[] { "Sprint Speed", "Mana Cost Reduction", "Loot Bonus" }));
-            AssertGemLine(lines, "Attack Speed", "+10%");
-            AssertGemLine(lines, "Sprint Speed", "+4.5%");
-            AssertGemLine(lines, "Physical Protection", "5%");
-            AssertGemLine(lines, "Magical Protection", "3.5%");
-            AssertGemLine(lines, "Block Cost Reduction", "8%");
-            AssertGemLine(lines, "Mana Cost Reduction", "6.5%");
+            Assert.That(Section(lines, "Armas"), Is.EqualTo(new[] { "Sin armas equipadas", "Velocidad de ataque" }));
+            Assert.That(Section(lines, "Utilidad"), Is.EqualTo(new[] { "Velocidad de sprint", "Reducción de costo de Mana", "Bonus de Loot" }));
+            AssertGemLine(lines, "Velocidad de ataque", "+10%");
+            AssertGemLine(lines, "Velocidad de sprint", "+4.5%");
+            AssertGemLine(lines, "Protección física", "5%");
+            AssertGemLine(lines, "Protección mágica", "3.5%");
+            AssertGemLine(lines, "Reducción de costo de bloqueo", "8%");
+            AssertGemLine(lines, "Reducción de costo de Mana", "6.5%");
         }
 
         [Test]
@@ -141,9 +141,9 @@ namespace Tests.EditMode.Presentation
             IReadOnlyList<TownStatLine> lines = TownCharacterStatisticsLines.Build(
                 Create(gemEffects: new GemEffectTotals(0f, 0f, 0f, 0f, 0f, 0f, 0.05f, 0f, 0f)));
 
-            Assert.That(Section(lines, "Defense"), Is.EqualTo(new[] { "Physical Defense", "Magical Defense", "Magical Protection" }));
-            Assert.That(Section(lines, "Weapons"), Is.EqualTo(new[] { "No weapons equipped" }));
-            Assert.That(Section(lines, "Utility"), Is.EqualTo(new[] { "Loot Bonus" }));
+            Assert.That(Section(lines, "Defensa"), Is.EqualTo(new[] { "Defensa física", "Defensa mágica", "Protección mágica" }));
+            Assert.That(Section(lines, "Armas"), Is.EqualTo(new[] { "Sin armas equipadas" }));
+            Assert.That(Section(lines, "Utilidad"), Is.EqualTo(new[] { "Bonus de Loot" }));
         }
 
         [Test]
@@ -152,10 +152,10 @@ namespace Tests.EditMode.Presentation
             IReadOnlyList<TownStatLine> lines = TownCharacterStatisticsLines.Build(
                 Create(gemEffects: new GemEffectTotals(0f, 0f, 0f, 0.40f, 0.20f, 0f, 0f, 0.40f, 0.40f)));
 
-            AssertGemLine(lines, "Attack Speed", "+40%");
-            AssertGemLine(lines, "Sprint Speed", "+20%");
-            AssertGemLine(lines, "Block Cost Reduction", "40%");
-            AssertGemLine(lines, "Mana Cost Reduction", "40%");
+            AssertGemLine(lines, "Velocidad de ataque", "+40%");
+            AssertGemLine(lines, "Velocidad de sprint", "+20%");
+            AssertGemLine(lines, "Reducción de costo de bloqueo", "40%");
+            AssertGemLine(lines, "Reducción de costo de Mana", "40%");
         }
 
         [Test]
@@ -165,10 +165,10 @@ namespace Tests.EditMode.Presentation
 
             Assert.That(lines.Select(line => line.Label), Is.EqualTo(new[]
             {
-                "Core", "Max Health", "Max Stamina", "Max Mana",
-                "Defense", "Physical Defense", "Magical Defense",
-                "Weapons", "No weapons equipped",
-                "Utility", "Loot Bonus"
+                "Recursos", "Vida máxima", "Stamina máxima", "Mana máximo",
+                "Defensa", "Defensa física", "Defensa mágica",
+                "Armas", "Sin armas equipadas",
+                "Utilidad", "Bonus de Loot"
             }));
         }
 
@@ -192,7 +192,7 @@ namespace Tests.EditMode.Presentation
             TownStatLine line = Find(lines, label);
             Assert.That(line.Kind, Is.EqualTo(TownStatLineKind.Stat));
             Assert.That(line.Value, Is.EqualTo(value));
-            Assert.That(line.Detail, Is.EqualTo("from gems"));
+            Assert.That(line.Detail, Is.EqualTo("por gemas"));
         }
 
         [Test]
@@ -200,7 +200,7 @@ namespace Tests.EditMode.Presentation
         {
             IReadOnlyList<TownStatLine> lines = TownCharacterStatisticsLines.Build(Create(loot: 12.5f));
 
-            Assert.That(Find(lines, "Loot Bonus").Value, Is.EqualTo("12.5%"));
+            Assert.That(Find(lines, "Bonus de Loot").Value, Is.EqualTo("12.5%"));
         }
 
         [Test]
@@ -212,7 +212,7 @@ namespace Tests.EditMode.Presentation
             {
                 IReadOnlyList<TownStatLine> lines = TownCharacterStatisticsLines.Build(Create(loot: 12.5f));
 
-                Assert.That(Find(lines, "Loot Bonus").Value, Is.EqualTo("12.5%"));
+                Assert.That(Find(lines, "Bonus de Loot").Value, Is.EqualTo("12.5%"));
             }
             finally
             {

@@ -1,19 +1,19 @@
 using System.Globalization;
 using System.Text;
 
-/// <summary>Pure English text formatting for the Town Abilities tab.</summary>
+/// <summary>Pure Spanish text formatting for the Town Abilities tab (attribute codes follow Game Design 08).</summary>
 public static class TownAbilityText
 {
-    private const string NoRequirement = "None";
+    private const string NoRequirement = "Ninguno";
 
     public static string AttributeCode(CharacterAttribute attribute) => attribute switch
     {
         CharacterAttribute.Vitality => "VIT",
         CharacterAttribute.Resistance => "RES",
-        CharacterAttribute.Strength => "STR",
-        CharacterAttribute.Dexterity => "DEX",
+        CharacterAttribute.Strength => "FUE",
+        CharacterAttribute.Dexterity => "DES",
         CharacterAttribute.Intelligence => "INT",
-        CharacterAttribute.Luck => "LUCK",
+        CharacterAttribute.Luck => "SUE",
         _ => attribute.ToString()
     };
 
@@ -52,7 +52,7 @@ public static class TownAbilityText
     {
         AbilityResourceType.Stamina => "Stamina",
         AbilityResourceType.Mana => "Mana",
-        _ => "None"
+        _ => "Ninguno"
     };
 
     /// <summary>Card line, for example "Stamina | DEX 10".</summary>
@@ -67,7 +67,7 @@ public static class TownAbilityText
     public static string Cooldown(float seconds)
     {
         string number = seconds.ToString("0.##", CultureInfo.InvariantCulture);
-        return number == "1" ? "1 second" : $"{number} seconds";
+        return number == "1" ? "1 segundo" : $"{number} segundos";
     }
 
     /// <summary>Slot panel line, for example "Stamina | CD: 6s".</summary>
@@ -76,15 +76,15 @@ public static class TownAbilityText
 
     public static string StateBadge(TownAbilityEntryState state) => state switch
     {
-        TownAbilityEntryState.Equipped => "Equipped",
-        TownAbilityEntryState.RequirementsNotMet => "Missing Req",
-        _ => "Unlocked"
+        TownAbilityEntryState.Equipped => "Equipada",
+        TownAbilityEntryState.RequirementsNotMet => "Faltan requisitos",
+        _ => "Desbloqueada"
     };
 
     public static string EquipLabel(UniversalAbilitySlot slot, bool alreadyInThisSlot)
     {
         int number = slot == UniversalAbilitySlot.Slot2 ? 2 : 1;
-        return alreadyInThisSlot ? $"Equipped in Slot {number}" : $"Equip to Slot {number}";
+        return alreadyInThisSlot ? $"Equipada en Slot {number}" : $"Equipar en Slot {number}";
     }
 
     /// <summary>Feedback line for a refused equip/clear. Empty when the change succeeded.</summary>
@@ -95,17 +95,17 @@ public static class TownAbilityText
             case TownAbilityMutationOutcome.Success:
                 return string.Empty;
             case TownAbilityMutationOutcome.BlockedByReadyState:
-                return "Abilities can't be changed while Ready.";
+                return "No puedes cambiar habilidades mientras estás Listo.";
         }
 
         return result.Preparation switch
         {
-            AbilityPreparationResult.AttributeRequirementsNotMet => "Attribute requirements not met.",
-            AbilityPreparationResult.AbilityNotUnlocked => "This ability is not unlocked.",
-            AbilityPreparationResult.DuplicateAbility => "Already equipped in the other slot.",
-            AbilityPreparationResult.ProfileUnavailable => "Profile unavailable. Nothing was changed.",
-            AbilityPreparationResult.PersistenceFailed => "Couldn't save your abilities. Nothing was changed.",
-            _ => "This ability can't be equipped there."
+            AbilityPreparationResult.AttributeRequirementsNotMet => "No cumples los requisitos de atributos.",
+            AbilityPreparationResult.AbilityNotUnlocked => "Esta habilidad no está desbloqueada.",
+            AbilityPreparationResult.DuplicateAbility => "Ya está equipada en el otro slot.",
+            AbilityPreparationResult.ProfileUnavailable => "Perfil no disponible. No se cambió nada.",
+            AbilityPreparationResult.PersistenceFailed => "No se pudieron guardar tus habilidades. No se cambió nada.",
+            _ => "Esta habilidad no se puede equipar ahí."
         };
     }
 }

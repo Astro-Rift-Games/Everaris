@@ -1538,25 +1538,26 @@ public sealed class RaidInventoryPresenter : MonoBehaviour
     {
         if (_mode == ScreenMode.Personal)
         {
-            string message = reason switch
-            {
-                ConsumableFailureReason.Downed => "You are downed.",
-                ConsumableFailureReason.Stunned => "You are stunned.",
-                ConsumableFailureReason.AbilityInProgress => "An ability is in progress.",
-                ConsumableFailureReason.ConsumptionInProgress => "Already consuming an item.",
-                ConsumableFailureReason.Interrupted => "Consumption interrupted.",
-                ConsumableFailureReason.TargetDead => "Estás muerto.",
-                ConsumableFailureReason.HealthFull => "Tu salud ya está al máximo.",
-                ConsumableFailureReason.ManaFull => "Tu maná ya está al máximo.",
-                ConsumableFailureReason.InsufficientAmount => "No tienes suficientes consumibles.",
-                ConsumableFailureReason.CooldownActive => "El objeto está en enfriamiento.",
-                _ => "No se pudo usar el objeto."
-            };
-            _view.ShowTransferFeedback(message);
+            _view.ShowTransferFeedback(ConsumeRejectionMessage(reason));
         }
 
         RefreshTransferInteraction();
     }
+
+    internal static string ConsumeRejectionMessage(ConsumableFailureReason reason) => reason switch
+    {
+        ConsumableFailureReason.Downed => "Estás abatido.",
+        ConsumableFailureReason.Stunned => "Estás aturdido.",
+        ConsumableFailureReason.AbilityInProgress => "Hay una habilidad en curso.",
+        ConsumableFailureReason.ConsumptionInProgress => "Ya estás consumiendo un objeto.",
+        ConsumableFailureReason.Interrupted => "Consumo interrumpido.",
+        ConsumableFailureReason.TargetDead => "Estás muerto.",
+        ConsumableFailureReason.HealthFull => "Tu salud ya está al máximo.",
+        ConsumableFailureReason.ManaFull => "Tu maná ya está al máximo.",
+        ConsumableFailureReason.InsufficientAmount => "No tienes suficientes consumibles.",
+        ConsumableFailureReason.CooldownActive => "El objeto está en enfriamiento.",
+        _ => "No se pudo usar el objeto."
+    };
 
     private void OnRequestInFlightChanged(bool _)
     {
@@ -2377,7 +2378,8 @@ public sealed class RaidInventoryPresenter : MonoBehaviour
                 definition != null ? definition.Icon : null,
                 definition != null ? definition.DisplayName : lootId.Value,
                 _quickSlots.GetAvailableAmount(lootId),
-                canClear);
+                canClear,
+                EquipmentTooltipPresentationBuilder.Build(definition));
         }
     }
 

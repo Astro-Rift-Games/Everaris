@@ -179,7 +179,7 @@ public static class EquipmentTooltipPresentationBuilder
         var body = new StringBuilder(96);
         AppendLine(body, $"Defensa Física: {armor.PhysicalDefense}");
         AppendLine(body, $"Defensa Mágica: {armor.MagicalDefense}");
-        body.Append(FormatResourceBonus(modifier));
+        AppendLine(body, FormatResourceBonus(modifier));
 
         return new EquipmentTooltipPresentation(
             EquipmentTooltipPresentationStatus.FunctionalStatistics,

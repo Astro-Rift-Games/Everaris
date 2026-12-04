@@ -11,25 +11,25 @@ public static class TownCharacterStatisticsLines
     {
         var lines = new List<TownStatLine>(16)
         {
-            new(TownStatLineKind.Header, "Core"),
-            Resource("Max Health", statistics.MaximumHealth),
-            Resource("Max Stamina", statistics.MaximumStamina),
-            Resource("Max Mana", statistics.MaximumMana),
-            new(TownStatLineKind.Header, "Defense"),
-            Defense("Physical Defense", statistics.PhysicalDefense, statistics.PhysicalMitigationPercent),
-            Defense("Magical Defense", statistics.MagicalDefense, statistics.MagicalMitigationPercent)
+            new(TownStatLineKind.Header, "Recursos"),
+            Resource("Vida máxima", statistics.MaximumHealth),
+            Resource("Stamina máxima", statistics.MaximumStamina),
+            Resource("Mana máximo", statistics.MaximumMana),
+            new(TownStatLineKind.Header, "Defensa"),
+            Defense("Defensa física", statistics.PhysicalDefense, statistics.PhysicalMitigationPercent),
+            Defense("Defensa mágica", statistics.MagicalDefense, statistics.MagicalMitigationPercent)
         };
 
         GemEffectTotals gems = statistics.GemEffects;
-        AddGemPercent(lines, "Physical Protection", gems.PhysicalProtection, signed: false);
-        AddGemPercent(lines, "Magical Protection", gems.MagicProtection, signed: false);
-        AddGemPercent(lines, "Block Cost Reduction", gems.GuardianReduction, signed: false);
-        lines.Add(new TownStatLine(TownStatLineKind.Header, "Weapons"));
+        AddGemPercent(lines, "Protección física", gems.PhysicalProtection, signed: false);
+        AddGemPercent(lines, "Protección mágica", gems.MagicProtection, signed: false);
+        AddGemPercent(lines, "Reducción de costo de bloqueo", gems.GuardianReduction, signed: false);
+        lines.Add(new TownStatLine(TownStatLineKind.Header, "Armas"));
 
         IReadOnlyList<TownWeaponStatistics> weapons = statistics.Weapons;
         if (weapons.Count == 0)
         {
-            lines.Add(new TownStatLine(TownStatLineKind.Note, "No weapons equipped"));
+            lines.Add(new TownStatLine(TownStatLineKind.Note, "Sin armas equipadas"));
         }
 
         for (int index = 0; index < weapons.Count; index++)
@@ -37,14 +37,14 @@ public static class TownCharacterStatisticsLines
             lines.Add(Weapon(weapons[index]));
         }
 
-        AddGemPercent(lines, "Attack Speed", gems.AttackSpeedBonus, signed: true);
+        AddGemPercent(lines, "Velocidad de ataque", gems.AttackSpeedBonus, signed: true);
 
-        lines.Add(new TownStatLine(TownStatLineKind.Header, "Utility"));
-        AddGemPercent(lines, "Sprint Speed", gems.SprintSpeedBonus, signed: true);
-        AddGemPercent(lines, "Mana Cost Reduction", gems.FocusReduction, signed: false);
+        lines.Add(new TownStatLine(TownStatLineKind.Header, "Utilidad"));
+        AddGemPercent(lines, "Velocidad de sprint", gems.SprintSpeedBonus, signed: true);
+        AddGemPercent(lines, "Reducción de costo de Mana", gems.FocusReduction, signed: false);
         lines.Add(new TownStatLine(
             TownStatLineKind.Stat,
-            "Loot Bonus",
+            "Bonus de Loot",
             Number(statistics.LootBonusPercent) + "%"));
         return lines;
     }
@@ -57,7 +57,7 @@ public static class TownCharacterStatisticsLines
             TownStatLineKind.Stat,
             label,
             (signed ? "+" : string.Empty) + Number(fraction * 100f) + "%",
-            "from gems"));
+            "por gemas"));
     }
 
     private static TownStatLine Resource(string label, TownStatBreakdown breakdown) => new(
@@ -67,17 +67,17 @@ public static class TownCharacterStatisticsLines
         breakdown.FromEquipment == 0
             ? string.Empty
             : (breakdown.FromEquipment > 0 ? "+" : string.Empty) +
-              breakdown.FromEquipment.ToString(CultureInfo.InvariantCulture) + " from equipment");
+              breakdown.FromEquipment.ToString(CultureInfo.InvariantCulture) + " por equipamiento");
 
     private static TownStatLine Defense(string label, int defense, float mitigationPercent) => new(
         TownStatLineKind.Stat,
         label,
         defense.ToString(CultureInfo.InvariantCulture),
-        Number(mitigationPercent) + "% reduction");
+        Number(mitigationPercent) + "% de reducción");
 
     private static TownStatLine Weapon(TownWeaponStatistics weapon)
     {
-        string detail = $"{SlotLabel(weapon.Slot)} · {weapon.DamageType}";
+        string detail = $"{SlotLabel(weapon.Slot)} · {DamageLabel(weapon.DamageType)}";
         if (!weapon.EffectiveDamage.Equals(weapon.BaseDamage))
         {
             detail += $" · base {Number(weapon.BaseDamage)}";
@@ -92,11 +92,19 @@ public static class TownCharacterStatisticsLines
 
     private static string SlotLabel(EquipmentSlot slot) => slot switch
     {
-        EquipmentSlot.WeaponSetAMainHand => "Set A Main Hand",
-        EquipmentSlot.WeaponSetAOffHand => "Set A Off Hand",
-        EquipmentSlot.WeaponSetBMainHand => "Set B Main Hand",
-        EquipmentSlot.WeaponSetBOffHand => "Set B Off Hand",
+        EquipmentSlot.WeaponSetAMainHand => "Set A / Mano principal",
+        EquipmentSlot.WeaponSetAOffHand => "Set A / Mano secundaria",
+        EquipmentSlot.WeaponSetBMainHand => "Set B / Mano principal",
+        EquipmentSlot.WeaponSetBOffHand => "Set B / Mano secundaria",
         _ => slot.ToString()
+    };
+
+    private static string DamageLabel(DamageType type) => type switch
+    {
+        DamageType.Physical => "Físico",
+        DamageType.Magical => "Mágico",
+        DamageType.TrueDamage => "Verdadero",
+        _ => type.ToString()
     };
 
     private static string Number(float value) => value.ToString("0.#", CultureInfo.InvariantCulture);

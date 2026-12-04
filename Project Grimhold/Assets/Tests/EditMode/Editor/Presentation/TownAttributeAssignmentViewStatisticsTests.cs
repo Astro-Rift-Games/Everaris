@@ -47,12 +47,12 @@ namespace Tests.EditMode.Presentation
             _view.PresentStatistics(Create());
 
             TownStatLineView[] lines = ActiveLines();
-            TownStatLineView health = lines.Single(line => line.Label == "Max Health");
+            TownStatLineView health = lines.Single(line => line.Label == "Vida máxima");
             Assert.That(health.Value, Is.EqualTo("145"));
-            Assert.That(health.Detail, Is.EqualTo("+20 from equipment"));
-            Assert.That(lines.Any(line => line.Label == "Core"), Is.True);
-            Assert.That(lines.Any(line => line.Label == "Loot Bonus" && line.Value == "10%"), Is.True);
-            Assert.That(lines.Any(line => line.Label == "No weapons equipped"), Is.True);
+            Assert.That(health.Detail, Is.EqualTo("+20 por equipamiento"));
+            Assert.That(lines.Any(line => line.Label == "Recursos"), Is.True);
+            Assert.That(lines.Any(line => line.Label == "Bonus de Loot" && line.Value == "10%"), Is.True);
+            Assert.That(lines.Any(line => line.Label == "Sin armas equipadas"), Is.True);
         }
 
         [Test]
@@ -64,7 +64,7 @@ namespace Tests.EditMode.Presentation
             _view.PresentStatistics(Create(healthFromEquipment: 0));
 
             Assert.That(ActiveLines().Length, Is.EqualTo(firstCount));
-            Assert.That(ActiveLines().Single(line => line.Label == "Max Health").Detail, Is.Empty);
+            Assert.That(ActiveLines().Single(line => line.Label == "Vida máxima").Detail, Is.Empty);
         }
 
         [Test]
@@ -78,7 +78,7 @@ namespace Tests.EditMode.Presentation
 
             TownStatLineView line = ActiveLines().Single(l => l.Label == "Arming Sword");
             Assert.That(line.Value, Is.EqualTo("34"));
-            Assert.That(ActiveLines().Any(l => l.Label == "No weapons equipped"), Is.False);
+            Assert.That(ActiveLines().Any(l => l.Label == "Sin armas equipadas"), Is.False);
         }
 
         [Test]
@@ -90,7 +90,7 @@ namespace Tests.EditMode.Presentation
 
             TownStatLineView[] lines = ActiveLines();
             Assert.That(lines, Has.Length.EqualTo(1));
-            Assert.That(lines[0].Label, Is.EqualTo("Statistics unavailable"));
+            Assert.That(lines[0].Label, Is.EqualTo("Estadísticas no disponibles"));
         }
 
         [Test]
@@ -132,7 +132,7 @@ namespace Tests.EditMode.Presentation
 
             _view.Present(presentation);
 
-            Assert.That(_view.AvailablePointsText.text, Is.EqualTo("Available Points: 3"));
+            Assert.That(_view.AvailablePointsText.text, Is.EqualTo("Puntos disponibles: 3"));
         }
     }
 }

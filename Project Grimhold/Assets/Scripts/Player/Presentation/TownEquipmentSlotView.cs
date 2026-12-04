@@ -9,6 +9,9 @@ public sealed class TownEquipmentSlotView : MonoBehaviour
     [SerializeField] private EquipmentSlot _slot;
     [SerializeField] private Image _icon;
     [SerializeField] private EquipmentSlotIconPresentation _emptyCategory = new();
+
+    // Canvas units per source pixel of the icon; same rule as RaidInventorySlotView. 0 keeps the authored rect.
+    [SerializeField, Min(0)] private int _iconPixelScale;
     [SerializeField] private TMP_Text _nameText;
 
     private bool _hasItem;
@@ -39,6 +42,7 @@ public sealed class TownEquipmentSlotView : MonoBehaviour
             _icon.sprite = icon;
             _icon.enabled = icon != null;
         }
+        RaidInventorySlotView.ApplyIconPixelScale(_icon, _iconPixelScale);
 
         if (_nameText != null)
         {

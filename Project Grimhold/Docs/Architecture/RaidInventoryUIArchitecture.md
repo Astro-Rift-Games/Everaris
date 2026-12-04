@@ -114,6 +114,18 @@ appearance. Icons, tooltip data, gestures and gameplay capability rules are unch
 Without authored sprite references, existing color-only presentation is retained for callers and
 test fixtures. The charcoal skin does not create new locked or pending gameplay states.
 
+No cell shows a name (L8 of `odd/tasks/inventory-ui-polish.md`: "solo debe verse el icono y la cantidad"). Personal-grid, Stash
+and container cells show the icon and the stack count; Quick Slots show the icon and the amount; Equipment cells show the icon
+only (no slot name, state text, item name or quantity). The serialized `_nameText` reference stays on every
+`RaidInventorySlotView` because `SessionCompositionConfigurationTests` requires it, but the view never writes it and the authored
+name label GameObject is inactive in every slot prefab. The base slot, personal-grid and Stash cell prefabs author the count at
+Alagard 16 without auto-sizing. What the labels used to carry now comes from the hover tooltip, through the existing
+`TooltipRequested` path of `RaidInventorySlotView` and the `EquipmentTooltipView` each screen already authors (see "Cell tooltips").
+The `slot_empty` sprite shares its interior color with `panel_secondary`, so a panel
+that hosts a grid of cells uses `panel_main`: an empty cell then reads as a lighter framed well (frame ring
+contrast about 3:1, interior about 1.3:1) while empty and occupied cells keep the same frame shape.
+`InventorySlotLegibilityTests` pins these contrasts and font sizes.
+
 Equipment cells retain exactly one non-raycast `Icon` Image. Its optional serialized
 `EquipmentSlotIconPresentation` swaps between the category sprite and actual item sprite;
 no `EmptyCategoryGlyph` GameObject or second icon Image is used.
@@ -135,6 +147,26 @@ sprite rather than reusing it as an occupied fallback. Unconfigured views retain
 The single Icon and its category configuration are authored in source prefabs, not created or
 discovered at runtime. The original
 charcoal frame atlas, slot state sprites and equipment compatibility rules remain unchanged.
+
+#### Icon pixel density (L11)
+
+Item icons keep one pixel density per slot type (`UiScalingArchitecture.md`, "Mixed density"). Every loot icon is a 16 PPU
+sprite cropped to its art, so native sizes range from 4x16 (wands) to 17x33 (great hammer) and 6x6 (gloves). Before this rule the
+Icon Image had a fixed rect with `preserveAspect`, which scaled each sprite until its longest side filled the rect: an
+8x8 bone was drawn at 7.5x and an 11x27 sword at 2.2x. The slot views now size the Icon at the sprite's native pixel size
+times the serialized whole factor `_iconPixelScale` (canvas units per source pixel; `0` keeps the legacy fixed rect for views
+that do not opt in). `RaidInventorySlotView.ApplyIconPixelScale` is the one shared implementation, called after every sprite
+assignment (items, reserved glyph, empty-category placeholder, Quick Slots) and by `TownEquipmentSlotView`. It writes only
+`sizeDelta`, so the Icon and both `EquipmentSlotIconPresentation` styles must be anchored to a point, never stretched.
+There are no per-item overrides.
+
+The factor of each slot type is the largest integer at which the tallest and widest real icon (33 px high today) fits inside
+the cell interior (frame ring excluded) and stays clear of the stack count rect: x2 for the personal grid, Stash grids,
+container grid and Quick Slots (100 to 125 unit cells, count band 28 units high); x3 for the equipment cells of the Inventory,
+Stash and Attributes screens (125 to 130 unit cells, no count). The authored icon centre keeps the tallest icon clear of the
+count band. `SlotIconPixelDensityTests` pins the equal density, the integer factor, the fit and the "largest factor" rule against the
+real `LootDefinition` icons. Art that is drawn at a different density than its neighbours (gloves 6x6 with a 4x4 silhouette,
+boots 12x7, bone 8x8 next to the 16x16 Withered Bone) therefore reads small; the fix belongs in the art, not in scaling.
 
 Raid player projection reads exactly addresses `0..29` through `TryGetInventorySlot`, independent
 of the lower configurable occupancy limit. It emits thirty entries, including interior holes;
@@ -171,13 +203,13 @@ fallback behavior.
 
 `RaidInventoryUI.prefab` and `StashInventory.prefab` each author exactly one non-raycast tooltip
 view. Panel slots forward hover intentions through `RaidLootPanelView`; the direct Equipment slots
-bind to the same screen-local view. The tooltip prefers the anchor's right side, falls back to the
-left and clamps to the Canvas. Pointer exit, content replacement, screen close/disable and opening a
+bind to the same screen-local view. The tooltip prefers the anchor's right side, then its left, then below and above it,
+so it never covers the cell it describes, and clamps to the Canvas. Pointer exit, content replacement, screen close/disable and opening a
 context menu clear it. A physical cell also dismisses its tooltip when its captured revision changes,
 even if its `LootId` stays the same. This local presentation has no networking, mutation or simulation role and is
 shared by Town/Raid Inventory, Equipment, Stash, Loadout and an open container panel.
 
-The view binds an authored stable slot pool and never creates inventory cells at runtime. Normal content refreshes reuse those views. The shared personal Inventory prefab authors 30 slots, matching `LocalProfileSnapshot.MaxLoadoutSlots` in Town and the fixed physical storage length in Raid, even when Raid's occupancy limit is lower. Container projections request their source's gameplay capacity and hide the unused remainder of their authored pool. An insufficient authored pool remains an explicit error; the ContainerLootPanel prefab now authors 30 slots, matching the 30-slot corpse container capacity. A missing icon uses the serialized project placeholder. Legacy aggregate projections can degrade an unresolved definition to raw `LootId`, placeholder and quantity, reporting the integration error once per ID. A physical slot requires a catalog-index-to-ID mapping; an invalid physical snapshot makes that panel unavailable rather than inventing an item identity.
+The view binds an authored stable slot pool and never creates inventory cells at runtime. Normal content refreshes reuse those views. The shared personal Inventory prefab authors 30 slots, matching `LocalProfileSnapshot.MaxLoadoutSlots` in Town and the fixed physical storage length in Raid, even when Raid's occupancy limit is lower. Container projections request their source's gameplay capacity and hide the unused remainder of their authored pool. An insufficient authored pool remains an explicit error; the ContainerLootPanel prefab now authors 38 slots, covering the 30-slot corpse container capacity. A missing icon uses the serialized project placeholder. Legacy aggregate projections can degrade an unresolved definition to raw `LootId`, placeholder and quantity, reporting the integration error once per ID. A physical slot requires a catalog-index-to-ID mapping; an invalid physical snapshot makes that panel unavailable rather than inventing an item identity.
 
 `PanelsRow` contains reusable sibling panels. Personal mode shows the player panel and the Equipment
 panel appropriate to the bound context; Town Equipment is mutable only through its explicit local
@@ -464,13 +496,49 @@ not Raid positions or an append to a compact Town list.
 ## Equipment presentation and Downed read-only (TASK-218)
 
 Implemented (TASK-218; Host/Client validation pending): the shared Equipment slot view in Raid, Town and Stash presents the Off Hand
-of a Set with a two-handed Main Hand as reserved by that same weapon: a dimmed weapon icon and
-`reserved by <name>` label, never a second copy. It has no tooltip, context action, drag source or
+of a Set with a two-handed Main Hand as reserved by that same weapon: a dimmed weapon icon inside the reserved frame, never a
+second copy. Its tooltip names the slot and says `Reservado por el mismo equipamiento: <name>` (the wording of Game Design
+section 5.2; L8 replaces the earlier "no tooltip" rule and the cell label). It has no context action, drag source or
 drop target. Local `DropPolicy` refuses drops there; State Authority continues rejecting them with
 `IncompatibleHandConfiguration`. Both slots of the active Weapon Set are highlighted and both
 slots of the inactive Set are dimmed, superseding the Main-Hand-only active visual described above.
+The active Set's cells use the `slot_active` frame (bright interior, wired as the slot view's optional `_activeSprite`;
+without it the view falls back to `slot_selected`) because the selected frame's interior equals an empty cell's and only its
+1 px ring told the Sets apart. A reserved Off Hand keeps the reserved frame. Equipment cells draw no label (L8; the slot name
+lives in the tooltip), and the Equipment, Stash and Attributes equipment host panels use `panel_main` like every other grid panel.
 Code drives existing slot visuals and refreshes through the existing `EquipmentRevision` observation
 on Set swap; no prefab rework or #335 work is included.
+
+### Cell tooltips (L8)
+
+User-facing weapon slot names read `Mano principal` and `Mano secundaria` everywhere a player sees them (tooltips, context
+actions `Equipar en Set A / Mano principal`, the Stash, the Town statistics): `Set A` and `Set B` stay, and the `Main Hand` and `Off Hand`
+identifiers, enum members and developer messages are not user copy.
+
+Tooltip layout (U5): `EquipmentTooltipView` sizes the authored tooltip to its text when its serialized `_maxWidth` is positive
+(380 in the Inventory and Stash screens): the width is the longest line capped at `_maxWidth`, longer lines wrap, and the height is
+what the wrapped lines need, inside the padding that the stretched `Content` rect leaves (12 units a side), rounded up to even whole
+units. The text is alagard 16 without auto-sizing, in one text object: the title line carries `_titleColor` (Text primary `F0DEB0`)
+and the body the text colour (Text secondary `CDA160`); pixel fonts get no faux-bold. The frame is the Charcoal `panel_main`
+(darkest interior, thin edge; manifest target changed from `panel_secondary`), never raycast. A tooltip authored without
+`_maxWidth` (Merchant upgrade, Raid preparation inspection) keeps its fixed size and `<b>` title.
+
+Information removed from the cells is carried by `EquipmentTooltipPresentation` values requested on pointer enter through
+`RaidInventorySlotView.TooltipRequested`; `RaidInventoryView` and `LobbyStashUI` already forward them to their `EquipmentTooltipView`.
+No new tooltip system exists. A cell requests a tooltip when it is occupied or when it holds a state tooltip (`_hasStateTooltip`):
+
+| Cell | Tooltip title | Tooltip body |
+|---|---|---|
+| Occupied grid or equipment cell | item name (the normal item tooltip) | item statistics; an unresolved catalog definition shows no name on the cell and no tooltip |
+| Empty Equipment slot | slot name (`Casco`, `Armadura`, `Guantes`, `Botas`, `Set A / Mano principal`, `Set A / Mano secundaria`, `Set B / Mano principal`, `Set B / Mano secundaria`) | `Vacío` |
+| Reserved Off Hand | slot name | `Reservado por el mismo equipamiento: <item name>` |
+| Bound Quick Slot | item name | `Quick Slot N`, then the item tooltip body |
+| Empty Quick Slot | `Quick Slot N` | `Vacío` |
+
+`RaidInventoryView` binds the four Quick Slot views to the same tooltip handlers as the Equipment views, and the presenter passes the
+item tooltip built by `EquipmentTooltipPresentationBuilder` into `PresentQuickSlot`. The Town Attributes tab equipment grid
+(`TownEquipmentSlotView`) shows the icon only and has no pointer handlers or tooltip host, so it carries no tooltip yet; adding one
+needs a pointer component on `TownEquipmentSlotView` and a tooltip view in `TownAttributeAssignmentView.prefab` (follow-up).
 
 Implemented (TASK-218; Host/Client validation pending): `RaidInventoryPresenter` derives a reversible local read-only block from the
 local avatar's `PlayerDownedGate.IsDowned`, distinct from the participant's `Defeated` mutation

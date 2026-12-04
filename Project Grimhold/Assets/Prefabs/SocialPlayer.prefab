@@ -6724,6 +6724,14 @@ PrefabInstance:
     serializedVersion: 3
     m_TransformParent: {fileID: 2705634040993463253}
     m_Modifications:
+    - target: {fileID: 7924119219780852816, guid: f4740406b6b135a4e99fef8100551d26, type: 3}
+      propertyPath: m_SizeDelta.x
+      value: 515
+      objectReference: {fileID: 0}
+    - target: {fileID: 4762907965771876180, guid: f4740406b6b135a4e99fef8100551d26, type: 3}
+      propertyPath: m_SizeDelta.x
+      value: 745
+      objectReference: {fileID: 0}
     - target: {fileID: 53043363535899277, guid: f4740406b6b135a4e99fef8100551d26, type: 3}
       propertyPath: m_AnchorMax.y
       value: 1

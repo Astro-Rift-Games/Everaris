@@ -35,6 +35,14 @@ public sealed class RaidInventorySlotView : MonoBehaviour, IPointerClickHandler,
     [SerializeField] private Sprite _selectedSprite;
     [SerializeField] private Sprite _invalidSprite;
     [SerializeField] private Sprite _reservedSprite;
+    // Optional: frame of the active weapon set; unconfigured views fall back to the selected sprite.
+    [SerializeField] private Sprite _activeSprite;
+
+    // Canvas units drawn per source pixel of an item icon (UiScalingArchitecture.md "Mixed density"). Every icon of the
+    // cell is the sprite's native pixel size times this whole factor, so items share one density per slot type instead of
+    // being stretched until their longest side fills the Icon rect. 0 keeps the legacy fixed-rect icon. The Icon must be
+    // anchored to a point: the view only writes its sizeDelta.
+    [SerializeField, Min(0)] private int _iconPixelScale;
 
     [SerializeField]
     private Color _normalColor = new(0.12f, 0.12f, 0.14f, 0.95f);
@@ -44,6 +52,7 @@ public sealed class RaidInventorySlotView : MonoBehaviour, IPointerClickHandler,
 
     private bool _isReserved;
     private bool _isInactiveSet;
+    private bool _isActiveSet;
     private bool _isTransferRestricted;
     private const float ReservedIconAlpha = 0.35f;
     private const float InactiveSetAlpha = 0.45f;
@@ -54,6 +63,8 @@ public sealed class RaidInventorySlotView : MonoBehaviour, IPointerClickHandler,
     private bool _isOccupied;
     private RaidLootSlotInteractionMode _interactionMode;
     private EquipmentTooltipPresentation _tooltip;
+    // Empty, reserved and Quick Slot cells carry their information in the tooltip (L8): the cell shows no name.
+    private bool _hasStateTooltip;
     private RaidInventorySlotData _slotData;
     private DragSlotLocation _dragLocation;
     private EquipmentSlot _assignedEquipmentSlot;
@@ -117,7 +128,8 @@ public sealed class RaidInventorySlotView : MonoBehaviour, IPointerClickHandler,
 
         _lootId = data.LootId;
         _isOccupied = true;
-        _tooltip = data.Tooltip;
+        _hasStateTooltip = false;
+        _tooltip = data.Tooltip; // An unresolved catalog definition shows no tooltip (RaidInventoryUIArchitecture.md).
         _slotData = data;
 
         if (_icon != null && _emptyCategory?.TryPresent(_icon, data.Icon, false) != true)
@@ -126,10 +138,12 @@ public sealed class RaidInventorySlotView : MonoBehaviour, IPointerClickHandler,
             _icon.sprite = data.Icon;
             _icon.enabled = data.Icon != null;
         }
+        ApplyIconPixelScale(_icon, _iconPixelScale);
 
+        // The cell shows the icon and the amount only: the item name lives in the hover tooltip (L8).
         if (_nameText != null)
         {
-            _nameText.text = data.DisplayName;
+            _nameText.text = string.Empty;
         }
 
         if (_amountText != null)
@@ -158,13 +172,15 @@ public sealed class RaidInventorySlotView : MonoBehaviour, IPointerClickHandler,
         {
             Clear();
             _isReserved = true;
+            _hasStateTooltip = true;
+            _tooltip = StateTooltip(slotLabel, $"Reservado por el mismo equipamiento: {data.DisplayName}");
             if (_icon != null && _emptyCategory?.TryPresent(_icon, data.Icon, false, ReservedIconAlpha) != true)
             {
                 _icon.sprite = data.Icon;
                 _icon.enabled = data.Icon != null;
                 _icon.color = new Color(_icon.color.r, _icon.color.g, _icon.color.b, ReservedIconAlpha);
             }
-            if (_nameText != null) _nameText.text = $"{slotLabel}\nReservado por {data.DisplayName}";
+            ApplyIconPixelScale(_icon, _iconPixelScale);
             SetWeaponSetVisual(isActive, isInactiveSet);
             return;
         }
@@ -173,15 +189,17 @@ public sealed class RaidInventorySlotView : MonoBehaviour, IPointerClickHandler,
             Clear();
             if (EquipmentSlotRules.IsEquipmentSlot(slot))
                 _emptyCategory?.TryPresent(_icon, null, true);
-            if (_nameText != null) _nameText.text = $"{slotLabel}\nVacío";
+            ApplyIconPixelScale(_icon, _iconPixelScale);
+            _hasStateTooltip = true;
+            _tooltip = StateTooltip(slotLabel, "Vacío");
             SetWeaponSetVisual(isActive, isInactiveSet);
             return;
         }
 
         _isReserved = false;
         Present(in data);
-        if (_nameText != null) _nameText.text = $"{slotLabel}\n{data.DisplayName}";
-        if (_amountText != null) _amountText.text = isActive ? "Activa · Desequipar" : "Desequipar";
+        // Equipment cells show the icon only: no slot name, state or quantity (L8).
+        if (_amountText != null) _amountText.text = string.Empty;
         SetInteraction(
             canUnequip ? RaidLootSlotInteractionMode.TransferWithContextMenu : RaidLootSlotInteractionMode.ReadOnly,
             isActive);
@@ -191,6 +209,7 @@ public sealed class RaidInventorySlotView : MonoBehaviour, IPointerClickHandler,
     private void SetWeaponSetVisual(bool active, bool inactive)
     {
         _isSelected = active;
+        _isActiveSet = active;
         _isInactiveSet = inactive;
         RefreshBackground();
     }
@@ -206,41 +225,64 @@ public sealed class RaidInventorySlotView : MonoBehaviour, IPointerClickHandler,
         Sprite icon,
         string displayName,
         int amount,
-        bool canClear)
+        bool canClear,
+        EquipmentTooltipPresentation itemTooltip = default)
     {
         Clear();
         string slotLabel = $"Quick Slot {slotIndex + 1}";
         if (!assigned)
         {
-            if (_nameText != null) _nameText.text = $"{slotLabel}\nVacío";
+            _hasStateTooltip = true;
+            _tooltip = StateTooltip(slotLabel, "Vacío");
             return;
         }
 
         _lootId = lootId;
         _isOccupied = true;
+        _hasStateTooltip = false;
+        _tooltip = itemTooltip.CanShow
+            ? new EquipmentTooltipPresentation(
+                itemTooltip.Status,
+                itemTooltip.Title,
+                string.IsNullOrEmpty(itemTooltip.Body) ? slotLabel : $"{slotLabel}\n{itemTooltip.Body}")
+            : StateTooltip(displayName, slotLabel);
         if (_icon != null)
         {
             _icon.sprite = icon;
             _icon.enabled = icon != null;
         }
+        ApplyIconPixelScale(_icon, _iconPixelScale);
 
-        if (_nameText != null) _nameText.text = $"{slotLabel}\n{displayName}";
         if (_amountText != null) _amountText.text = $"× {amount}";
         SetInteraction(canClear ? RaidLootSlotInteractionMode.Transfer : RaidLootSlotInteractionMode.ReadOnly, false);
     }
 
+    /// <summary>
+    /// Draws <paramref name="icon"/>'s current sprite at <paramref name="pixelScale"/> canvas units per source pixel: the
+    /// sprite's native pixel size times one whole factor, never stretched to fill the rect. Shared by every slot view that
+    /// shows an item icon. A scale of 0 or no sprite leaves the authored rect untouched.
+    /// </summary>
+    public static void ApplyIconPixelScale(Image icon, int pixelScale)
+    {
+        if (icon == null || icon.sprite == null || pixelScale <= 0) return;
+        icon.rectTransform.sizeDelta = icon.sprite.rect.size * pixelScale;
+    }
+
     private static string ResolveSlotLabel(EquipmentSlot slot) => slot switch
     {
-        EquipmentSlot.WeaponSetAMainHand => "Set A / Main Hand",
-        EquipmentSlot.WeaponSetBMainHand => "Set B / Main Hand",
-        EquipmentSlot.WeaponSetAOffHand => "Set A / Off Hand",
-        EquipmentSlot.WeaponSetBOffHand => "Set B / Off Hand",
+        EquipmentSlot.WeaponSetAMainHand => "Set A / Mano principal",
+        EquipmentSlot.WeaponSetBMainHand => "Set B / Mano principal",
+        EquipmentSlot.WeaponSetAOffHand => "Set A / Mano secundaria",
+        EquipmentSlot.WeaponSetBOffHand => "Set B / Mano secundaria",
         EquipmentSlot.Helmet => "Casco",
         EquipmentSlot.Armor => "Armadura",
         EquipmentSlot.Gloves => "Guantes",
         EquipmentSlot.Boots => "Botas",
-        _ => "Equipment"
+        _ => "Equipamiento"
     };
+
+    private static EquipmentTooltipPresentation StateTooltip(string title, string body) =>
+        new(EquipmentTooltipPresentationStatus.NoEquipmentStatistics, title, body);
 
     /// <summary>
     /// Dims an occupied cell whose item cannot be deposited into containers (Doc 07 §15).
@@ -260,15 +302,17 @@ public sealed class RaidInventorySlotView : MonoBehaviour, IPointerClickHandler,
         SetTransferRestricted(false);
         _isReserved = false;
         _isInactiveSet = false;
+        _isActiveSet = false;
         _isDragging = false;
         _transferPulseRemaining = 0f;
         _dropHighlight = DropHighlightState.None;
-        if (_isOccupied)
+        if (_isOccupied || _hasStateTooltip)
         {
             TooltipDismissRequested?.Invoke(transform as RectTransform);
         }
         _lootId = default;
         _isOccupied = false;
+        _hasStateTooltip = false;
         _tooltip = default;
         _slotData = default;
         if (_icon != null && _emptyCategory?.TryPresent(_icon, null, false) != true)
@@ -353,7 +397,7 @@ public sealed class RaidInventorySlotView : MonoBehaviour, IPointerClickHandler,
     {
         _isHovered = true;
         RefreshBackground();
-        if (_isOccupied && _tooltip.CanShow)
+        if ((_isOccupied || _hasStateTooltip) && _tooltip.CanShow)
         {
             TooltipRequested?.Invoke(_tooltip, transform as RectTransform);
         }
@@ -412,6 +456,7 @@ public sealed class RaidInventorySlotView : MonoBehaviour, IPointerClickHandler,
             Sprite sprite = _dropHighlight == DropHighlightState.Invalid ? _invalidSprite
                 : _dropHighlight == DropHighlightState.Valid ? _hoveredSprite
                 : _isReserved ? _reservedSprite
+                : _isActiveSet && _activeSprite != null ? _activeSprite
                 : _isSelected ? _selectedSprite
                 : _isHovered && _button != null && _button.interactable ? _hoveredSprite
                 : _isOccupied ? _occupiedSprite : _emptySprite;
