@@ -36,6 +36,10 @@ namespace ProjectGrimhold.Gameplay.Visibility
         private void OnDestroy()
         {
             _fogOfWarMemory.ResetForNewExpedition();
+            if (AudioManager.Instance != null)
+            {
+                AudioManager.Instance.ResetListenerElevationContext();
+            }
         }
 
         internal void MarkDynamicOcclusionEvaluatedThisFrame()
@@ -93,6 +97,10 @@ namespace ProjectGrimhold.Gameplay.Visibility
             if (ReferenceEquals(_localViewer, viewer))
             {
                 _localViewer = null;
+                if (_spectatedViewer == null && AudioManager.Instance != null)
+                {
+                    AudioManager.Instance.ResetListenerElevationContext();
+                }
             }
         }
 
@@ -113,6 +121,10 @@ namespace ProjectGrimhold.Gameplay.Visibility
             if (ReferenceEquals(_spectatedViewer, viewer))
             {
                 _spectatedViewer = null;
+                if (_localViewer == null && AudioManager.Instance != null)
+                {
+                    AudioManager.Instance.ResetListenerElevationContext();
+                }
             }
         }
 

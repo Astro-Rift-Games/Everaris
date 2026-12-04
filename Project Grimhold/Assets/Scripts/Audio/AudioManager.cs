@@ -1,5 +1,6 @@
 ﻿using UnityEngine;
 using UnityEngine.Audio;
+using UnityEngine.SceneManagement;
 
 /// <summary>
 /// Gestor central de audio. Persiste entre escenas y maneja un pool de AudioSources para SFX,
@@ -44,6 +45,16 @@ public sealed class AudioManager : MonoBehaviour, IAudioVolumeControl
     {
         _listenerFloorIndex = floorIndex;
         _listenerElevationBand = ElevationMath.ClampBand((int)band);
+    }
+
+    /// <summary>
+    /// Resets the listener elevation context back to Floor 0 / Base (Z0) so Raid elevation
+    /// attenuation never leaks into Lobby-Town or MainMenu (TASK-360).
+    /// </summary>
+    public void ResetListenerElevationContext()
+    {
+        _listenerFloorIndex = 0;
+        _listenerElevationBand = ElevationBand.Base;
     }
 
     public void SetElevationConfig(ElevationConfig config)
@@ -189,6 +200,8 @@ public sealed class AudioManager : MonoBehaviour, IAudioVolumeControl
         Instance = this;
         transform.SetParent(null); // Debe estar en el root para DontDestroyOnLoad
         DontDestroyOnLoad(gameObject);
+        ResetListenerElevationContext();
+        SceneManager.sceneLoaded += OnSceneLoaded;
 
         InitializeSfxPool();
         InitializeMusicSource();
@@ -206,8 +219,17 @@ public sealed class AudioManager : MonoBehaviour, IAudioVolumeControl
 
     private void OnDestroy()
     {
+        SceneManager.sceneLoaded -= OnSceneLoaded;
         // Domain reload may be disabled, so a destroyed manager must not stay published.
         if (Instance == this) Instance = null;
+    }
+
+    private void OnSceneLoaded(Scene scene, LoadSceneMode mode)
+    {
+        if (mode == LoadSceneMode.Single)
+        {
+            ResetListenerElevationContext();
+        }
     }
 
     private void InitializeSfxPool()
