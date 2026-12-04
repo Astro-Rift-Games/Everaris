@@ -4,32 +4,736 @@
 
 Release: Unreleased
 
-559 original commits; 559 canonical entries.
+571 original commits; 571 canonical entries.
 
 ## Canonical classification
 
-224 features; 164 bug fixes; 4 refactoring; 1 architecture & infrastructure; 87 documentation; 30 tests; 21 maintenance; 28 other changes
+231 features; 164 bug fixes; 4 refactoring; 1 architecture & infrastructure; 87 documentation; 33 tests; 21 maintenance; 30 other changes
 
 | System | Features | Fixes | Refactors / perf | Infrastructure | Secondary | Reverts / other |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: |
 | Abilities | 32 | 20 | 1 | 0 | 13 | 1 |
 | Art & Animation | 45 | 18 | 3 | 0 | 12 | 9 |
-| Audio | 15 | 4 | 0 | 0 | 4 | 5 |
-| Build & Tooling | 161 | 103 | 4 | 1 | 41 | 7 |
-| Combat | 96 | 42 | 2 | 0 | 28 | 3 |
+| Audio | 22 | 4 | 0 | 0 | 7 | 7 |
+| Build & Tooling | 161 | 103 | 4 | 1 | 44 | 7 |
+| Combat | 100 | 42 | 2 | 0 | 30 | 3 |
 | Documentation | 68 | 55 | 0 | 0 | 32 | 2 |
-| Extraction | 32 | 33 | 2 | 0 | 13 | 5 |
+| Extraction | 32 | 33 | 2 | 0 | 14 | 5 |
 | Input | 3 | 2 | 0 | 0 | 2 | 1 |
-| Inventory & Loot | 120 | 86 | 4 | 1 | 35 | 5 |
-| Movement | 20 | 10 | 0 | 0 | 6 | 1 |
-| Networking & Sessions | 72 | 59 | 0 | 0 | 25 | 2 |
+| Inventory & Loot | 122 | 86 | 4 | 1 | 37 | 5 |
+| Movement | 20 | 10 | 0 | 0 | 7 | 1 |
+| Networking & Sessions | 74 | 59 | 0 | 0 | 25 | 2 |
 | Persistence & Backend | 72 | 73 | 2 | 1 | 26 | 4 |
-| Tests | 202 | 144 | 4 | 1 | 50 | 4 |
-| UI | 56 | 36 | 2 | 0 | 21 | 6 |
+| Tests | 203 | 144 | 4 | 1 | 53 | 4 |
+| UI | 56 | 36 | 2 | 0 | 21 | 7 |
 | Unassigned | 1 | 3 | 0 | 0 | 36 | 2 |
-| World & Visibility | 71 | 29 | 1 | 0 | 11 | 14 |
+| World & Visibility | 72 | 29 | 1 | 0 | 11 | 15 |
 
 ## Original commit records
+
+### 5814fe3253b989cd077988d2149f4520315db377
+
+[5814fe3253b989cd077988d2149f4520315db377](https://github.com/Astro-Rift-Games/ProjectGrimhold/commit/5814fe3253b989cd077988d2149f4520315db377)
+
+Date: 2026-12-04T00:54:08-03:00 · Classification: Features (inferred) · Systems: Audio
+
+Flags: primary or unclassified
+
+#### Original subject
+
+```text
+add debug numbers
+```
+
+#### Original body
+
+```text
+
+```
+
+#### Changed paths
+
+```text
+Project Grimhold/Assets/StreamingAssets/Audio/GeneratedSoundBanks/Mac/General.bnk
+Project Grimhold/Assets/StreamingAssets/Audio/GeneratedSoundBanks/Mac/General.json
+Project Grimhold/Assets/StreamingAssets/Audio/GeneratedSoundBanks/Mac/General.txt
+Project Grimhold/Assets/StreamingAssets/Audio/GeneratedSoundBanks/Mac/Init.json
+Project Grimhold/Assets/StreamingAssets/Audio/GeneratedSoundBanks/Windows/General.bnk
+Project Grimhold/Assets/StreamingAssets/Audio/GeneratedSoundBanks/Windows/General.json
+Project Grimhold/Assets/StreamingAssets/Audio/GeneratedSoundBanks/Windows/General.txt
+Project Grimhold/Assets/StreamingAssets/Audio/GeneratedSoundBanks/Windows/Init.json
+Project Grimhold/Assets/StreamingAssets/Audio/GeneratedSoundBanks/Wwise_IDs.h
+```
+
+#### Classification evidence
+
+- subject-action → Features: add debug numbers
+- path → Audio: Project Grimhold/Assets/StreamingAssets/Audio/GeneratedSoundBanks/Mac/General.bnk
+- path → Audio: Project Grimhold/Assets/StreamingAssets/Audio/GeneratedSoundBanks/Mac/General.json
+- path → Audio: Project Grimhold/Assets/StreamingAssets/Audio/GeneratedSoundBanks/Mac/General.txt
+- path → Audio: Project Grimhold/Assets/StreamingAssets/Audio/GeneratedSoundBanks/Mac/Init.json
+- path → Audio: Project Grimhold/Assets/StreamingAssets/Audio/GeneratedSoundBanks/Windows/General.bnk
+- path → Audio: Project Grimhold/Assets/StreamingAssets/Audio/GeneratedSoundBanks/Windows/General.json
+- path → Audio: Project Grimhold/Assets/StreamingAssets/Audio/GeneratedSoundBanks/Windows/General.txt
+- path → Audio: Project Grimhold/Assets/StreamingAssets/Audio/GeneratedSoundBanks/Windows/Init.json
+- path → Audio: Project Grimhold/Assets/StreamingAssets/Audio/GeneratedSoundBanks/Wwise\_IDs.h
+
+#### Diagnostics
+
+- No classification ambiguity detected.
+
+### 7d54da854e3984f982957bb3fc113debea65b71e
+
+[7d54da854e3984f982957bb3fc113debea65b71e](https://github.com/Astro-Rift-Games/ProjectGrimhold/commit/7d54da854e3984f982957bb3fc113debea65b71e)
+
+Date: 2026-12-04T00:09:11-03:00 · Classification: Other Changes (unknown) · Systems: UI, World & Visibility, Audio
+
+Flags: primary or unclassified
+
+#### Original subject
+
+```text
+update soundbanks
+```
+
+#### Original body
+
+```text
+
+```
+
+#### Changed paths
+
+```text
+Project Grimhold/Assets/Data/Minimap/CatacombsMinimapLayout.asset
+Project Grimhold/Assets/Data/Minimap/DungeonGrayboxMinimapLayout.asset
+Project Grimhold/Assets/StreamingAssets/Audio/GeneratedSoundBanks/Mac/General.bnk
+Project Grimhold/Assets/StreamingAssets/Audio/GeneratedSoundBanks/Mac/General.json
+Project Grimhold/Assets/StreamingAssets/Audio/GeneratedSoundBanks/Mac/General.txt
+Project Grimhold/Assets/StreamingAssets/Audio/GeneratedSoundBanks/Windows/General.bnk
+Project Grimhold/Assets/StreamingAssets/Audio/GeneratedSoundBanks/Windows/General.json
+Project Grimhold/Assets/StreamingAssets/Audio/GeneratedSoundBanks/Windows/General.txt
+Project Grimhold/Assets/StreamingAssets/Audio/GeneratedSoundBanks/Wwise_IDs.h
+```
+
+#### Classification evidence
+
+- path → UI: Project Grimhold/Assets/Data/Minimap/CatacombsMinimapLayout.asset
+- path → UI: Project Grimhold/Assets/Data/Minimap/DungeonGrayboxMinimapLayout.asset
+- path → World &amp; Visibility: Project Grimhold/Assets/Data/Minimap/CatacombsMinimapLayout.asset
+- path → World &amp; Visibility: Project Grimhold/Assets/Data/Minimap/DungeonGrayboxMinimapLayout.asset
+- path → Audio: Project Grimhold/Assets/StreamingAssets/Audio/GeneratedSoundBanks/Mac/General.bnk
+- path → Audio: Project Grimhold/Assets/StreamingAssets/Audio/GeneratedSoundBanks/Mac/General.json
+- path → Audio: Project Grimhold/Assets/StreamingAssets/Audio/GeneratedSoundBanks/Mac/General.txt
+- path → Audio: Project Grimhold/Assets/StreamingAssets/Audio/GeneratedSoundBanks/Windows/General.bnk
+- path → Audio: Project Grimhold/Assets/StreamingAssets/Audio/GeneratedSoundBanks/Windows/General.json
+- path → Audio: Project Grimhold/Assets/StreamingAssets/Audio/GeneratedSoundBanks/Windows/General.txt
+- path → Audio: Project Grimhold/Assets/StreamingAssets/Audio/GeneratedSoundBanks/Wwise\_IDs.h
+
+#### Diagnostics
+
+- **ambiguous-kind:** No supported explicit type or anchored historical action. Inspect this commit diff; use an action and object or a Conventional Commit type in future messages.
+
+### 4372ddad1ebab48624248530fc505cc10e3dbe32
+
+[4372ddad1ebab48624248530fc505cc10e3dbe32](https://github.com/Astro-Rift-Games/ProjectGrimhold/commit/4372ddad1ebab48624248530fc505cc10e3dbe32)
+
+Date: 2026-12-02T13:12:06-03:00 · Classification: Tests (explicit) · Systems: Combat, Extraction, Movement, Inventory & Loot, Audio, Build & Tooling, Tests
+
+Flags: secondary
+
+#### Original subject
+
+```text
+test(audio): add EditMode tests for Wwise weapon combat audio
+```
+
+#### Original body
+
+```text
+Verify Wwise weapon combat IDs, hybrid clip-marker timing, ranged aim
+charge/stop lifecycle and NetworkPlayer combat audio wiring in EditMode.
+
+Added tests in WeaponCombatWwiseAudioTests:
+- Precomputed numeric ID parity for Attack_Swing_Main/Off,
+  Weapon_Charge_Main/Off and Weapon_Release_Main/Off.
+- Melee Main/Off hybrid marker triggers, cancellation and late-join
+  resume silence.
+- Direct ranged wind-up charge + release and aimed shot charge skipping.
+- WeaponAimStanceAudioObserver silent seeding, charge start and stop on
+  cancel or aimed release.
+- WeaponAudioClipMarkerCache marker extraction and fallback behavior.
+- NetworkPlayer.prefab PlayerAudio combat/movement wiring and disabled
+  legacy WeaponAudioPresenter check.
+```
+
+#### Changed paths
+
+```text
+Project Grimhold/Assets/Tests/EditMode/Editor/Audio/WeaponCombatWwiseAudioTests.cs
+Project Grimhold/Assets/Tests/EditMode/Editor/Audio/WeaponCombatWwiseAudioTests.cs.meta
+Project Grimhold/Assets/Tests/EditMode/Editor/Audio/WeaponEquipmentAudioObserverTests.cs
+```
+
+#### Classification evidence
+
+- type → Tests: test
+- path → Combat: Project Grimhold/Assets/Tests/EditMode/Editor/Audio/WeaponCombatWwiseAudioTests.cs
+- path → Combat: Project Grimhold/Assets/Tests/EditMode/Editor/Audio/WeaponCombatWwiseAudioTests.cs.meta
+- path → Combat: Project Grimhold/Assets/Tests/EditMode/Editor/Audio/WeaponEquipmentAudioObserverTests.cs
+- message-term → Combat: weapon
+- message-term → Extraction: extraction
+- message-term → Movement: movement
+- path → Inventory &amp; Loot: Project Grimhold/Assets/Tests/EditMode/Editor/Audio/WeaponEquipmentAudioObserverTests.cs
+- path → Audio: Project Grimhold/Assets/Tests/EditMode/Editor/Audio/WeaponCombatWwiseAudioTests.cs
+- path → Audio: Project Grimhold/Assets/Tests/EditMode/Editor/Audio/WeaponCombatWwiseAudioTests.cs.meta
+- path → Audio: Project Grimhold/Assets/Tests/EditMode/Editor/Audio/WeaponEquipmentAudioObserverTests.cs
+- scope → Audio: audio
+- message-term → Audio: audio
+- path → Build &amp; Tooling: Project Grimhold/Assets/Tests/EditMode/Editor/Audio/WeaponCombatWwiseAudioTests.cs
+- path → Build &amp; Tooling: Project Grimhold/Assets/Tests/EditMode/Editor/Audio/WeaponCombatWwiseAudioTests.cs.meta
+- path → Build &amp; Tooling: Project Grimhold/Assets/Tests/EditMode/Editor/Audio/WeaponEquipmentAudioObserverTests.cs
+- path → Tests: Project Grimhold/Assets/Tests/EditMode/Editor/Audio/WeaponCombatWwiseAudioTests.cs
+- path → Tests: Project Grimhold/Assets/Tests/EditMode/Editor/Audio/WeaponCombatWwiseAudioTests.cs.meta
+- path → Tests: Project Grimhold/Assets/Tests/EditMode/Editor/Audio/WeaponEquipmentAudioObserverTests.cs
+- message-term → Tests: test
+
+#### Diagnostics
+
+- No classification ambiguity detected.
+
+### e590ba5039626e26fdbf293a7ad51df5a4648946
+
+[e590ba5039626e26fdbf293a7ad51df5a4648946](https://github.com/Astro-Rift-Games/ProjectGrimhold/commit/e590ba5039626e26fdbf293a7ad51df5a4648946)
+
+Date: 2026-12-02T13:12:06-03:00 · Classification: Features (explicit) · Systems: Combat, Audio
+
+Flags: primary or unclassified
+
+#### Original subject
+
+```text
+feat(audio): wire Wwise melee swing, aim charge and ranged release
+```
+
+#### Original body
+
+```text
+Drive all player weapon attack, aim/charge and release audio through
+Wwise from PlayerAudio and disable obsolete native weapon audio on
+NetworkPlayer.
+
+- Subscribe PlayerAudio to PlayerCombatNetworkController attack events
+  and observe PlayerMovementNetworkController Aim Stance state in
+  LateUpdate, caching sent Main/Off switches and stopping charge playing
+  IDs on cancel, release or disable.
+- Neutralize PlayerAudioAnimEvents into no-op clip marker receivers to
+  prevent duplicate triggers and missing-receiver warnings while keeping
+  authored clip markers readable by WeaponAudioClipMarkerCache.
+- Wire PlayerAudio._combatController and _movementController on
+  NetworkPlayer.prefab and disable obsolete WeaponAudioPresenter.
+```
+
+#### Changed paths
+
+```text
+Project Grimhold/Assets/Prefabs/NetworkPlayer.prefab
+Project Grimhold/Assets/Scripts/Audio/NewScripts(Wwise)/PlayerAudio.cs
+Project Grimhold/Assets/Scripts/Audio/NewScripts(Wwise)/PlayerAudioAnimEvents.cs
+```
+
+#### Classification evidence
+
+- type → Features: feat
+- message-term → Combat: weapon
+- path → Audio: Project Grimhold/Assets/Scripts/Audio/NewScripts(Wwise)/PlayerAudio.cs
+- path → Audio: Project Grimhold/Assets/Scripts/Audio/NewScripts(Wwise)/PlayerAudioAnimEvents.cs
+- scope → Audio: audio
+- message-term → Audio: audio
+
+#### Diagnostics
+
+- No classification ambiguity detected.
+
+### 1f1a0f4eaded39cc1ffae2fc127412b0d784e44e
+
+[1f1a0f4eaded39cc1ffae2fc127412b0d784e44e](https://github.com/Astro-Rift-Games/ProjectGrimhold/commit/1f1a0f4eaded39cc1ffae2fc127412b0d784e44e)
+
+Date: 2026-12-02T13:12:05-03:00 · Classification: Features (explicit) · Systems: Combat, Audio
+
+Flags: primary or unclassified
+
+#### Original subject
+
+```text
+feat(audio): add Wwise combat cues, aim observer and marker cache
+```
+
+#### Original body
+
+```text
+Add pure C# building blocks for synchronized Wwise melee swing, ranged
+aim/charge and ranged release triggers without runtime string calls.
+
+- Extend WwiseIdHash and IWwiseWeaponAudioSink with precomputed numeric
+  IDs and typed methods for Attack_Swing_Main/Off, Weapon_Charge_Main/Off,
+  Weapon_Release_Main/Off and StopPlayingId.
+- Add WeaponAttackAudioCue to synchronize per-hand confirmed melee and
+  ranged timelines against AttackTiming.ClipSeconds / AimedClipSeconds.
+- Add WeaponAimStanceAudioObserver to seed silently on spawn/late join,
+  post Weapon_Charge_Main on stance entry and stop active playing IDs on
+  cancellation, release or disable.
+- Add WeaponAudioClipMarkerCache to read authored Audio_* clip markers
+  once per AnimationClip with fallback to weapon AttackReleaseSeconds.
+```
+
+#### Changed paths
+
+```text
+Project Grimhold/Assets/Scripts/Audio/IWwiseWeaponAudioSink.cs
+Project Grimhold/Assets/Scripts/Audio/WeaponAimStanceAudioObserver.cs
+Project Grimhold/Assets/Scripts/Audio/WeaponAimStanceAudioObserver.cs.meta
+Project Grimhold/Assets/Scripts/Audio/WeaponAttackAudioCue.cs
+Project Grimhold/Assets/Scripts/Audio/WeaponAttackAudioCue.cs.meta
+Project Grimhold/Assets/Scripts/Audio/WeaponAudioClipMarkerCache.cs
+Project Grimhold/Assets/Scripts/Audio/WeaponAudioClipMarkerCache.cs.meta
+Project Grimhold/Assets/Scripts/Audio/WwiseIdHash.cs
+```
+
+#### Classification evidence
+
+- type → Features: feat
+- path → Combat: Project Grimhold/Assets/Scripts/Audio/IWwiseWeaponAudioSink.cs
+- path → Combat: Project Grimhold/Assets/Scripts/Audio/WeaponAimStanceAudioObserver.cs
+- path → Combat: Project Grimhold/Assets/Scripts/Audio/WeaponAimStanceAudioObserver.cs.meta
+- path → Combat: Project Grimhold/Assets/Scripts/Audio/WeaponAttackAudioCue.cs
+- path → Combat: Project Grimhold/Assets/Scripts/Audio/WeaponAttackAudioCue.cs.meta
+- path → Combat: Project Grimhold/Assets/Scripts/Audio/WeaponAudioClipMarkerCache.cs
+- path → Combat: Project Grimhold/Assets/Scripts/Audio/WeaponAudioClipMarkerCache.cs.meta
+- message-term → Combat: combat
+- path → Audio: Project Grimhold/Assets/Scripts/Audio/IWwiseWeaponAudioSink.cs
+- path → Audio: Project Grimhold/Assets/Scripts/Audio/WeaponAimStanceAudioObserver.cs
+- path → Audio: Project Grimhold/Assets/Scripts/Audio/WeaponAimStanceAudioObserver.cs.meta
+- path → Audio: Project Grimhold/Assets/Scripts/Audio/WeaponAttackAudioCue.cs
+- path → Audio: Project Grimhold/Assets/Scripts/Audio/WeaponAttackAudioCue.cs.meta
+- path → Audio: Project Grimhold/Assets/Scripts/Audio/WeaponAudioClipMarkerCache.cs
+- path → Audio: Project Grimhold/Assets/Scripts/Audio/WeaponAudioClipMarkerCache.cs.meta
+- path → Audio: Project Grimhold/Assets/Scripts/Audio/WwiseIdHash.cs
+- scope → Audio: audio
+- message-term → Audio: audio
+
+#### Diagnostics
+
+- No classification ambiguity detected.
+
+### 8c5b278d82658a4bda6796ad8705b69a7723f137
+
+[8c5b278d82658a4bda6796ad8705b69a7723f137](https://github.com/Astro-Rift-Games/ProjectGrimhold/commit/8c5b278d82658a4bda6796ad8705b69a7723f137)
+
+Date: 2026-12-02T12:35:45-03:00 · Classification: Tests (explicit) · Systems: Audio, Build & Tooling, Tests
+
+Flags: secondary
+
+#### Original subject
+
+```text
+test(audio): add Wwise scene, prefab and planar listener tests
+```
+
+#### Original body
+
+```text
+Verify Wwise scene bootstrap, prefab component wiring and planar
+AkAudioListener lifecycle in EditMode and PlayMode.
+
+Added tests:
+- WwiseSceneAndPrefabWiringTests: checks one WwiseGlobal.prefab per
+  enabled build scene, WwiseGlobalSingletonGuard/AkInitializer/AkBank
+  on WwiseGlobal.prefab, non-environment-aware AkGameObj on
+  NetworkPlayer.prefab and PlanarAudioListener on Gameplay Camera.
+- PlanarAudioListenerTests: checks planar AkAudioListener creation at
+  z = 0, disabling of z = -10 camera AkAudioListener and disable/enable
+  behavior.
+```
+
+#### Changed paths
+
+```text
+Project Grimhold/Assets/Tests/EditMode/Editor/Audio/WwiseSceneAndPrefabWiringTests.cs
+Project Grimhold/Assets/Tests/EditMode/Editor/Audio/WwiseSceneAndPrefabWiringTests.cs.meta
+Project Grimhold/Assets/Tests/PlayMode/Audio/PlanarAudioListenerTests.cs
+```
+
+#### Classification evidence
+
+- type → Tests: test
+- path → Audio: Project Grimhold/Assets/Tests/EditMode/Editor/Audio/WwiseSceneAndPrefabWiringTests.cs
+- path → Audio: Project Grimhold/Assets/Tests/EditMode/Editor/Audio/WwiseSceneAndPrefabWiringTests.cs.meta
+- path → Audio: Project Grimhold/Assets/Tests/PlayMode/Audio/PlanarAudioListenerTests.cs
+- scope → Audio: audio
+- message-term → Audio: audio
+- path → Build &amp; Tooling: Project Grimhold/Assets/Tests/EditMode/Editor/Audio/WwiseSceneAndPrefabWiringTests.cs
+- path → Build &amp; Tooling: Project Grimhold/Assets/Tests/EditMode/Editor/Audio/WwiseSceneAndPrefabWiringTests.cs.meta
+- path → Tests: Project Grimhold/Assets/Tests/EditMode/Editor/Audio/WwiseSceneAndPrefabWiringTests.cs
+- path → Tests: Project Grimhold/Assets/Tests/EditMode/Editor/Audio/WwiseSceneAndPrefabWiringTests.cs.meta
+- path → Tests: Project Grimhold/Assets/Tests/PlayMode/Audio/PlanarAudioListenerTests.cs
+- message-term → Tests: test
+
+#### Diagnostics
+
+- No classification ambiguity detected.
+
+### ffe2299386c6611db95cc46f3c66bb6fda439e7c
+
+[ffe2299386c6611db95cc46f3c66bb6fda439e7c](https://github.com/Astro-Rift-Games/ProjectGrimhold/commit/ffe2299386c6611db95cc46f3c66bb6fda439e7c)
+
+Date: 2026-12-02T12:35:45-03:00 · Classification: Features (explicit) · Systems: Networking & Sessions, World & Visibility, Audio
+
+Flags: primary or unclassified
+
+#### Original subject
+
+```text
+feat(audio): wire WwiseGlobal in entry scenes and AkGameObj on player
+```
+
+#### Original body
+
+```text
+Ensure every enabled build scene initializes Wwise and loads the General
+SoundBank directly, and configure an explicit AkGameObj on
+NetworkPlayer.
+
+- Attach WwiseGlobalSingletonGuard to WwiseGlobal.prefab while
+  preserving AkInitializer and AkBank.
+- Add WwiseGlobal.prefab instances to Lobby-Town, Gameplay and
+  CatacombsMap scenes so direct Play Mode entry initializes Wwise.
+- Add AkGameObj (isEnvironmentAware = false) to NetworkPlayer.prefab
+  to avoid lazy AddComponent overhead and 3D environment checks in 2D.
+```
+
+#### Changed paths
+
+```text
+Project Grimhold/Assets/Prefabs/Audio/WwiseGlobal.prefab
+Project Grimhold/Assets/Prefabs/NetworkPlayer.prefab
+Project Grimhold/Assets/Scenes/CatacombsMap.unity
+Project Grimhold/Assets/Scenes/Gameplay.unity
+Project Grimhold/Assets/Scenes/Lobby-Town.unity
+```
+
+#### Classification evidence
+
+- type → Features: feat
+- path → Networking &amp; Sessions: Project Grimhold/Assets/Scenes/Lobby-Town.unity
+- message-term → Networking &amp; Sessions: Lobby
+- path → World &amp; Visibility: Project Grimhold/Assets/Scenes/CatacombsMap.unity
+- path → Audio: Project Grimhold/Assets/Prefabs/Audio/WwiseGlobal.prefab
+- scope → Audio: audio
+- message-term → Audio: audio
+
+#### Diagnostics
+
+- No classification ambiguity detected.
+
+### e35f6e2f02f0791a58d55835e56dfc20316922e4
+
+[e35f6e2f02f0791a58d55835e56dfc20316922e4](https://github.com/Astro-Rift-Games/ProjectGrimhold/commit/e35f6e2f02f0791a58d55835e56dfc20316922e4)
+
+Date: 2026-12-02T12:35:45-03:00 · Classification: Features (explicit) · Systems: Audio
+
+Flags: primary or unclassified
+
+#### Original subject
+
+```text
+feat(audio): add planar Wwise listener and WwiseGlobal singleton guard
+```
+
+#### Original body
+
+```text
+Keep the Wwise default listener aligned on the 2D gameplay plane (z = 0)
+and prevent duplicate WwiseGlobal GameObjects across entry scenes.
+
+- Extend PlanarAudioListener to disable any AkAudioListener on the
+  z = -10 camera and manage a planar AkAudioListener (with
+  AkGameObj.isEnvironmentAware = false) on the z = 0 listener child.
+- Add WwiseGlobalSingletonGuard (DefaultExecutionOrder -150) so
+  duplicate WwiseGlobal instances in newly loaded scenes are destroyed
+  before AkInitializer (-100) or AkBank (-75) can run.
+```
+
+#### Changed paths
+
+```text
+Project Grimhold/Assets/Scripts/Audio/PlanarAudioListener.cs
+Project Grimhold/Assets/Scripts/Audio/WwiseGlobalSingletonGuard.cs
+Project Grimhold/Assets/Scripts/Audio/WwiseGlobalSingletonGuard.cs.meta
+```
+
+#### Classification evidence
+
+- type → Features: feat
+- path → Audio: Project Grimhold/Assets/Scripts/Audio/PlanarAudioListener.cs
+- path → Audio: Project Grimhold/Assets/Scripts/Audio/WwiseGlobalSingletonGuard.cs
+- path → Audio: Project Grimhold/Assets/Scripts/Audio/WwiseGlobalSingletonGuard.cs.meta
+- scope → Audio: audio
+- message-term → Audio: audio
+
+#### Diagnostics
+
+- No classification ambiguity detected.
+
+### 39b9b7a30c9f8371dc1b470ec50a8853a3c0a394
+
+[39b9b7a30c9f8371dc1b470ec50a8853a3c0a394](https://github.com/Astro-Rift-Games/ProjectGrimhold/commit/39b9b7a30c9f8371dc1b470ec50a8853a3c0a394)
+
+Date: 2026-12-02T02:05:30-03:00 · Classification: Other Changes (unknown) · Systems: Audio
+
+Flags: primary or unclassified
+
+#### Original subject
+
+```text
+update audio contaiers
+```
+
+#### Original body
+
+```text
+
+```
+
+#### Changed paths
+
+```text
+Project Grimhold/Assets/Settings/PlayMode.meta
+Project Grimhold/Assets/Settings/PlayMode/2 players.asset
+Project Grimhold/Assets/Settings/PlayMode/2 players.asset.meta
+Project Grimhold/Assets/StreamingAssets/Audio/GeneratedSoundBanks/Mac/General.bnk
+Project Grimhold/Assets/StreamingAssets/Audio/GeneratedSoundBanks/Mac/General.json
+Project Grimhold/Assets/StreamingAssets/Audio/GeneratedSoundBanks/Mac/General.txt
+Project Grimhold/Assets/StreamingAssets/Audio/GeneratedSoundBanks/Mac/Init.bnk
+Project Grimhold/Assets/StreamingAssets/Audio/GeneratedSoundBanks/Mac/Init.json
+Project Grimhold/Assets/StreamingAssets/Audio/GeneratedSoundBanks/Mac/Init.txt
+Project Grimhold/Assets/StreamingAssets/Audio/GeneratedSoundBanks/Windows/General.bnk
+Project Grimhold/Assets/StreamingAssets/Audio/GeneratedSoundBanks/Windows/General.json
+Project Grimhold/Assets/StreamingAssets/Audio/GeneratedSoundBanks/Windows/General.txt
+Project Grimhold/Assets/StreamingAssets/Audio/GeneratedSoundBanks/Windows/Init.bnk
+Project Grimhold/Assets/StreamingAssets/Audio/GeneratedSoundBanks/Windows/Init.json
+Project Grimhold/Assets/StreamingAssets/Audio/GeneratedSoundBanks/Windows/Init.txt
+Project Grimhold/Assets/StreamingAssets/Audio/GeneratedSoundBanks/Wwise_IDs.h
+```
+
+#### Classification evidence
+
+- path → Audio: Project Grimhold/Assets/StreamingAssets/Audio/GeneratedSoundBanks/Mac/General.bnk
+- path → Audio: Project Grimhold/Assets/StreamingAssets/Audio/GeneratedSoundBanks/Mac/General.json
+- path → Audio: Project Grimhold/Assets/StreamingAssets/Audio/GeneratedSoundBanks/Mac/General.txt
+- path → Audio: Project Grimhold/Assets/StreamingAssets/Audio/GeneratedSoundBanks/Mac/Init.bnk
+- path → Audio: Project Grimhold/Assets/StreamingAssets/Audio/GeneratedSoundBanks/Mac/Init.json
+- path → Audio: Project Grimhold/Assets/StreamingAssets/Audio/GeneratedSoundBanks/Mac/Init.txt
+- path → Audio: Project Grimhold/Assets/StreamingAssets/Audio/GeneratedSoundBanks/Windows/General.bnk
+- path → Audio: Project Grimhold/Assets/StreamingAssets/Audio/GeneratedSoundBanks/Windows/General.json
+- path → Audio: Project Grimhold/Assets/StreamingAssets/Audio/GeneratedSoundBanks/Windows/General.txt
+- path → Audio: Project Grimhold/Assets/StreamingAssets/Audio/GeneratedSoundBanks/Windows/Init.bnk
+- path → Audio: Project Grimhold/Assets/StreamingAssets/Audio/GeneratedSoundBanks/Windows/Init.json
+- path → Audio: Project Grimhold/Assets/StreamingAssets/Audio/GeneratedSoundBanks/Windows/Init.txt
+- path → Audio: Project Grimhold/Assets/StreamingAssets/Audio/GeneratedSoundBanks/Wwise\_IDs.h
+- message-term → Audio: audio
+
+#### Diagnostics
+
+- **ambiguous-kind:** No supported explicit type or anchored historical action. Inspect this commit diff; use an action and object or a Conventional Commit type in future messages.
+
+### 6f6f0e2ed2684d3db3f35c84f94e03a391a09abc
+
+[6f6f0e2ed2684d3db3f35c84f94e03a391a09abc](https://github.com/Astro-Rift-Games/ProjectGrimhold/commit/6f6f0e2ed2684d3db3f35c84f94e03a391a09abc)
+
+Date: 2026-12-02T01:53:29-03:00 · Classification: Tests (explicit) · Systems: Combat, Inventory & Loot, Audio, Build & Tooling, Tests
+
+Flags: secondary
+
+#### Original subject
+
+```text
+test(audio): add EditMode tests for Wwise weapon equip observer
+```
+
+#### Original body
+
+```text
+Verify Wwise numeric ID hashing, catalog coverage, equipment transition
+rules and NetworkPlayer prefab wiring in EditMode.
+
+Added tests in WeaponEquipmentAudioObserverTests:
+- Known Wwise AkUniqueID parity and invalid/empty hash handling.
+- Unique non-zero Wwise switch IDs for all 18 catalog weapons/shields.
+- Pre-spawn wait and silent baseline switch seeding on spawn/reset.
+- Active-set Main/Off equip, two-handed Off displacement, inactive-set
+  silence, weapon set swaps without redundant SetSwitch, and unequip.
+- NetworkPlayer.prefab PlayerAudio._equipmentSource wiring check.
+```
+
+#### Changed paths
+
+```text
+Project Grimhold/Assets/Tests/EditMode/Editor/Audio/WeaponEquipmentAudioObserverTests.cs
+Project Grimhold/Assets/Tests/EditMode/Editor/Audio/WeaponEquipmentAudioObserverTests.cs.meta
+```
+
+#### Classification evidence
+
+- type → Tests: test
+- path → Combat: Project Grimhold/Assets/Tests/EditMode/Editor/Audio/WeaponEquipmentAudioObserverTests.cs
+- path → Combat: Project Grimhold/Assets/Tests/EditMode/Editor/Audio/WeaponEquipmentAudioObserverTests.cs.meta
+- message-term → Combat: weapon
+- path → Inventory &amp; Loot: Project Grimhold/Assets/Tests/EditMode/Editor/Audio/WeaponEquipmentAudioObserverTests.cs
+- path → Inventory &amp; Loot: Project Grimhold/Assets/Tests/EditMode/Editor/Audio/WeaponEquipmentAudioObserverTests.cs.meta
+- message-term → Inventory &amp; Loot: equipment
+- path → Audio: Project Grimhold/Assets/Tests/EditMode/Editor/Audio/WeaponEquipmentAudioObserverTests.cs
+- path → Audio: Project Grimhold/Assets/Tests/EditMode/Editor/Audio/WeaponEquipmentAudioObserverTests.cs.meta
+- scope → Audio: audio
+- message-term → Audio: audio
+- path → Build &amp; Tooling: Project Grimhold/Assets/Tests/EditMode/Editor/Audio/WeaponEquipmentAudioObserverTests.cs
+- path → Build &amp; Tooling: Project Grimhold/Assets/Tests/EditMode/Editor/Audio/WeaponEquipmentAudioObserverTests.cs.meta
+- path → Tests: Project Grimhold/Assets/Tests/EditMode/Editor/Audio/WeaponEquipmentAudioObserverTests.cs
+- path → Tests: Project Grimhold/Assets/Tests/EditMode/Editor/Audio/WeaponEquipmentAudioObserverTests.cs.meta
+- message-term → Tests: test
+
+#### Diagnostics
+
+- No classification ambiguity detected.
+
+### a3aab6d881ab2dc020003ba83992154fc23f57a3
+
+[a3aab6d881ab2dc020003ba83992154fc23f57a3](https://github.com/Astro-Rift-Games/ProjectGrimhold/commit/a3aab6d881ab2dc020003ba83992154fc23f57a3)
+
+Date: 2026-12-02T01:53:29-03:00 · Classification: Features (explicit) · Systems: Combat, Inventory & Loot, Audio, Tests
+
+Flags: primary or unclassified
+
+#### Original subject
+
+```text
+feat(audio): integrate Wwise weapon equip triggers in PlayerAudio
+```
+
+#### Original body
+
+```text
+Observe replicated active weapon equipment from PlayerAudio in
+LateUpdate so every client stays synchronized with zero extra RPCs.
+
+- Replace hardcoded test switch setup and string-based equip methods in
+  PlayerAudio with cached LootDefinition-to-uint switch resolution and
+  generic Equip_Weapon_Main / Equip_Weapon_Off posting (supporting
+  optional AK.Wwise.Event Inspector overrides).
+- Respect IsOffHandBlocked and EquipmentSlotRules hand compatibility so
+  two-handed weapons never target WeaponOff.
+- Remove the unused _playerAudio field from
+  PlayerWeaponEquipmentNetworkController to keep authoritative
+  simulation decoupled from audio presentation.
+- Wire PlayerAudio._equipmentSource on NetworkPlayer.prefab.
+```
+
+#### Changed paths
+
+```text
+Project Grimhold/Assets/Prefabs/NetworkPlayer.prefab
+Project Grimhold/Assets/Scripts/Audio/NewScripts(Wwise)/PlayerAudio.cs
+Project Grimhold/Assets/Scripts/Player/Combat/PlayerWeaponEquipmentNetworkController.cs
+```
+
+#### Classification evidence
+
+- type → Features: feat
+- path → Combat: Project Grimhold/Assets/Scripts/Player/Combat/PlayerWeaponEquipmentNetworkController.cs
+- message-term → Combat: weapon
+- path → Inventory &amp; Loot: Project Grimhold/Assets/Scripts/Player/Combat/PlayerWeaponEquipmentNetworkController.cs
+- message-term → Inventory &amp; Loot: equipment
+- path → Audio: Project Grimhold/Assets/Scripts/Audio/NewScripts(Wwise)/PlayerAudio.cs
+- scope → Audio: audio
+- message-term → Audio: audio
+- message-term → Tests: test
+
+#### Diagnostics
+
+- No classification ambiguity detected.
+
+### 54dadc6ca2d72367e89012da7594eb9faf6bbbb7
+
+[54dadc6ca2d72367e89012da7594eb9faf6bbbb7](https://github.com/Astro-Rift-Games/ProjectGrimhold/commit/54dadc6ca2d72367e89012da7594eb9faf6bbbb7)
+
+Date: 2026-12-02T01:53:28-03:00 · Classification: Features (explicit) · Systems: Combat, Inventory & Loot, Networking & Sessions, Audio
+
+Flags: primary or unclassified
+
+#### Original subject
+
+```text
+feat(audio): add Wwise numeric ID hashing and weapon equip observer
+```
+
+#### Original body
+
+```text
+Introduce pure C# building blocks for weapon equipment Wwise triggers
+without runtime string parameters or allocations.
+
+- Add WeaponAudioHand enum and IWwiseWeaponAudioSink boundary taking
+  typed hands and uint Wwise IDs.
+- Add WwiseIdHash implementing deterministic 32-bit FNV-1 lowercase
+  ASCII hashing (matching Wwise AkUniqueID) plus precomputed IDs for
+  WeaponMain, WeaponOff, Equip_Weapon_Main and Equip_Weapon_Off.
+- Add WeaponEquipmentAudioObserver to silently seed switches on the
+  first readable frame (spawn, late join, Host Migration), cache sent
+  switches per hand, ignore inactive set mutations and unequip to
+  empty, and emit equip cues only on active hand or set transitions.
+```
+
+#### Changed paths
+
+```text
+Project Grimhold/Assets/Scripts/Audio/IWwiseWeaponAudioSink.cs
+Project Grimhold/Assets/Scripts/Audio/IWwiseWeaponAudioSink.cs.meta
+Project Grimhold/Assets/Scripts/Audio/WeaponAudioHand.cs
+Project Grimhold/Assets/Scripts/Audio/WeaponAudioHand.cs.meta
+Project Grimhold/Assets/Scripts/Audio/WeaponEquipmentAudioObserver.cs
+Project Grimhold/Assets/Scripts/Audio/WeaponEquipmentAudioObserver.cs.meta
+Project Grimhold/Assets/Scripts/Audio/WwiseIdHash.cs
+Project Grimhold/Assets/Scripts/Audio/WwiseIdHash.cs.meta
+```
+
+#### Classification evidence
+
+- type → Features: feat
+- path → Combat: Project Grimhold/Assets/Scripts/Audio/IWwiseWeaponAudioSink.cs
+- path → Combat: Project Grimhold/Assets/Scripts/Audio/IWwiseWeaponAudioSink.cs.meta
+- path → Combat: Project Grimhold/Assets/Scripts/Audio/WeaponAudioHand.cs
+- path → Combat: Project Grimhold/Assets/Scripts/Audio/WeaponAudioHand.cs.meta
+- path → Combat: Project Grimhold/Assets/Scripts/Audio/WeaponEquipmentAudioObserver.cs
+- path → Combat: Project Grimhold/Assets/Scripts/Audio/WeaponEquipmentAudioObserver.cs.meta
+- message-term → Combat: weapon
+- path → Inventory &amp; Loot: Project Grimhold/Assets/Scripts/Audio/WeaponEquipmentAudioObserver.cs
+- path → Inventory &amp; Loot: Project Grimhold/Assets/Scripts/Audio/WeaponEquipmentAudioObserver.cs.meta
+- message-term → Inventory &amp; Loot: equipment
+- message-term → Networking &amp; Sessions: Host Migration
+- path → Audio: Project Grimhold/Assets/Scripts/Audio/IWwiseWeaponAudioSink.cs
+- path → Audio: Project Grimhold/Assets/Scripts/Audio/IWwiseWeaponAudioSink.cs.meta
+- path → Audio: Project Grimhold/Assets/Scripts/Audio/WeaponAudioHand.cs
+- path → Audio: Project Grimhold/Assets/Scripts/Audio/WeaponAudioHand.cs.meta
+- path → Audio: Project Grimhold/Assets/Scripts/Audio/WeaponEquipmentAudioObserver.cs
+- path → Audio: Project Grimhold/Assets/Scripts/Audio/WeaponEquipmentAudioObserver.cs.meta
+- path → Audio: Project Grimhold/Assets/Scripts/Audio/WwiseIdHash.cs
+- path → Audio: Project Grimhold/Assets/Scripts/Audio/WwiseIdHash.cs.meta
+- scope → Audio: audio
+- message-term → Audio: audio
+
+#### Diagnostics
+
+- No classification ambiguity detected.
 
 ### 6dc653e901975efa0b0f4658488a9fc870483460
 

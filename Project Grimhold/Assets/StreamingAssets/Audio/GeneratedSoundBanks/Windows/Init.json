@@ -143,25 +143,29 @@
         "Id": "562265825",
         "Name": "great_hammer",
         "ObjectPath": "\\Switches\\Default Work Unit\\WeaponMain\\great_hammer",
-        "GUID": "{847BD021-F215-4DC7-B69F-9941210240AF}"
+        "GUID": "{847BD021-F215-4DC7-B69F-9941210240AF}",
+        "Color": "10"
        },
        {
         "Id": "760439952",
         "Name": "training_wand",
         "ObjectPath": "\\Switches\\Default Work Unit\\WeaponMain\\training_wand",
-        "GUID": "{E54B78ED-96A1-490A-A4A6-E04F532775F1}"
+        "GUID": "{E54B78ED-96A1-490A-A4A6-E04F532775F1}",
+        "Color": "4"
        },
        {
         "Id": "760977705",
         "Name": "magic_staff",
         "ObjectPath": "\\Switches\\Default Work Unit\\WeaponMain\\magic_staff",
-        "GUID": "{398C2EFC-769B-4EDA-A197-6384A361CC45}"
+        "GUID": "{398C2EFC-769B-4EDA-A197-6384A361CC45}",
+        "Color": "4"
        },
        {
         "Id": "782334590",
         "Name": "training_short_sword",
         "ObjectPath": "\\Switches\\Default Work Unit\\WeaponMain\\training_short_sword",
-        "GUID": "{1AB3072F-3938-4A7C-9C40-9D2314EB0950}"
+        "GUID": "{1AB3072F-3938-4A7C-9C40-9D2314EB0950}",
+        "Color": "10"
        },
        {
         "Id": "1161967626",
@@ -173,79 +177,92 @@
         "Id": "1238745546",
         "Name": "rapier",
         "ObjectPath": "\\Switches\\Default Work Unit\\WeaponMain\\rapier",
-        "GUID": "{1267EC4F-CE77-4E92-8937-70870553C31B}"
+        "GUID": "{1267EC4F-CE77-4E92-8937-70870553C31B}",
+        "Color": "10"
        },
        {
         "Id": "1566996692",
         "Name": "magic_sword",
         "ObjectPath": "\\Switches\\Default Work Unit\\WeaponMain\\magic_sword",
-        "GUID": "{8DE5F826-B202-4F23-A3A6-856B59A08D5C}"
+        "GUID": "{8DE5F826-B202-4F23-A3A6-856B59A08D5C}",
+        "Color": "10"
        },
        {
         "Id": "1692362604",
         "Name": "zweihander",
         "ObjectPath": "\\Switches\\Default Work Unit\\WeaponMain\\zweihander",
-        "GUID": "{58EC51E7-B6A3-46C8-B3BE-EAD2DCC98818}"
+        "GUID": "{58EC51E7-B6A3-46C8-B3BE-EAD2DCC98818}",
+        "Color": "10"
        },
        {
         "Id": "2446852934",
         "Name": "rondel_dagger",
         "ObjectPath": "\\Switches\\Default Work Unit\\WeaponMain\\rondel_dagger",
-        "GUID": "{163433C5-23DE-452A-BDB7-F1966DE3E6F7}"
+        "GUID": "{163433C5-23DE-452A-BDB7-F1966DE3E6F7}",
+        "Color": "10"
        },
        {
         "Id": "2684493498",
         "Name": "light_crossbow",
         "ObjectPath": "\\Switches\\Default Work Unit\\WeaponMain\\light_crossbow",
-        "GUID": "{0A65FADE-02BE-4F9A-915D-C0AE61304299}"
+        "GUID": "{0A65FADE-02BE-4F9A-915D-C0AE61304299}",
+        "Color": "19"
        },
        {
         "Id": "3101202163",
         "Name": "compound_bow",
         "ObjectPath": "\\Switches\\Default Work Unit\\WeaponMain\\compound_bow",
-        "GUID": "{781630A2-46C6-4345-975A-105B7D1AE6EB}"
+        "GUID": "{781630A2-46C6-4345-975A-105B7D1AE6EB}",
+        "Color": "4"
        },
        {
         "Id": "3177542203",
         "Name": "spell_book",
         "ObjectPath": "\\Switches\\Default Work Unit\\WeaponMain\\spell_book",
-        "GUID": "{7AF669EA-42E5-4D5B-85B7-0F73BB981BD8}"
+        "GUID": "{7AF669EA-42E5-4D5B-85B7-0F73BB981BD8}",
+        "Color": "4"
        },
        {
         "Id": "3722124453",
         "Name": "arming_sword",
         "ObjectPath": "\\Switches\\Default Work Unit\\WeaponMain\\arming_sword",
-        "GUID": "{E265D519-F2C3-46CE-9C40-922FADDA99D6}"
+        "GUID": "{E265D519-F2C3-46CE-9C40-922FADDA99D6}",
+        "Color": "10"
        },
        {
         "Id": "3831771100",
         "Name": "training_dagger",
         "ObjectPath": "\\Switches\\Default Work Unit\\WeaponMain\\training_dagger",
-        "GUID": "{960A7E75-1EFA-484C-9C2E-681F533B364D}"
+        "GUID": "{960A7E75-1EFA-484C-9C2E-681F533B364D}",
+        "Color": "10"
        },
        {
         "Id": "3859681061",
         "Name": "long_sword",
         "ObjectPath": "\\Switches\\Default Work Unit\\WeaponMain\\long_sword",
-        "GUID": "{2EFEC5BE-8A1A-4827-86D2-4B2FBD9C1E98}"
+        "GUID": "{2EFEC5BE-8A1A-4827-86D2-4B2FBD9C1E98}",
+        "Color": "10"
        },
        {
         "Id": "4012377915",
         "Name": "magic_wand",
         "ObjectPath": "\\Switches\\Default Work Unit\\WeaponMain\\magic_wand",
-        "GUID": "{0F3D1D0B-5070-4002-9F86-473A25B7B467}"
+        "GUID": "{0F3D1D0B-5070-4002-9F86-473A25B7B467}",
+        "Color": "4"
        },
        {
         "Id": "4157443946",
         "Name": "long_bow",
         "ObjectPath": "\\Switches\\Default Work Unit\\WeaponMain\\long_bow",
-        "GUID": "{0C0EC6C3-01F1-49FA-ACBB-3C46898ADCC6}"
+        "GUID": "{0C0EC6C3-01F1-49FA-ACBB-3C46898ADCC6}",
+        "Color": "4"
        },
        {
         "Id": "4293163990",
         "Name": "magic_cinquedea",
         "ObjectPath": "\\Switches\\Default Work Unit\\WeaponMain\\magic_cinquedea",
-        "GUID": "{53FCC47E-8569-4A93-93DD-BAEB6363919D}"
+        "GUID": "{53FCC47E-8569-4A93-93DD-BAEB6363919D}",
+        "Color": "10"
        }
       ]
      },
@@ -256,22 +273,10 @@
       "GUID": "{B641C5F8-FEE5-4529-854B-D4D48107F9E2}",
       "Switches": [
        {
-        "Id": "562265825",
-        "Name": "great_hammer",
-        "ObjectPath": "\\Switches\\Default Work Unit\\WeaponOff\\great_hammer",
-        "GUID": "{8B2B4F82-647A-4C9A-92AD-8CBE23E42CDC}"
-       },
-       {
         "Id": "760439952",
         "Name": "training_wand",
         "ObjectPath": "\\Switches\\Default Work Unit\\WeaponOff\\training_wand",
         "GUID": "{2514784B-D411-46F7-9126-923D34D965E6}"
-       },
-       {
-        "Id": "760977705",
-        "Name": "magic_staff",
-        "ObjectPath": "\\Switches\\Default Work Unit\\WeaponOff\\magic_staff",
-        "GUID": "{AE066B4F-A2E6-4CF7-9D3D-4297E7F81A40}"
        },
        {
         "Id": "782334590",
@@ -310,18 +315,6 @@
         "GUID": "{62CE36F9-6CE4-4234-830C-22F6689CC1B1}"
        },
        {
-        "Id": "2684493498",
-        "Name": "light_crossbow",
-        "ObjectPath": "\\Switches\\Default Work Unit\\WeaponOff\\light_crossbow",
-        "GUID": "{711F5C7F-7C21-4E62-B3D7-E642C338B04C}"
-       },
-       {
-        "Id": "3101202163",
-        "Name": "compound_bow",
-        "ObjectPath": "\\Switches\\Default Work Unit\\WeaponOff\\compound_bow",
-        "GUID": "{73DF9A2D-83CB-494A-84D4-66C48BBAD794}"
-       },
-       {
         "Id": "3177542203",
         "Name": "spell_book",
         "ObjectPath": "\\Switches\\Default Work Unit\\WeaponOff\\spell_book",
@@ -340,22 +333,10 @@
         "GUID": "{0E902B7B-66B1-4BA3-AD89-838A94593A9B}"
        },
        {
-        "Id": "3859681061",
-        "Name": "long_sword",
-        "ObjectPath": "\\Switches\\Default Work Unit\\WeaponOff\\long_sword",
-        "GUID": "{B5E30FF4-D87E-4BC5-B221-5AAE31439456}"
-       },
-       {
         "Id": "4012377915",
         "Name": "magic_wand",
         "ObjectPath": "\\Switches\\Default Work Unit\\WeaponOff\\magic_wand",
         "GUID": "{05FBC0BE-EE7B-4265-BE15-C23A2CB55810}"
-       },
-       {
-        "Id": "4157443946",
-        "Name": "long_bow",
-        "ObjectPath": "\\Switches\\Default Work Unit\\WeaponOff\\long_bow",
-        "GUID": "{D0198BE9-9239-42CF-A8EC-88C5938C27E9}"
        },
        {
         "Id": "4293163990",
@@ -895,6 +876,6 @@
     ]
    }
   ],
-  "FileHash": "{106EC00D-D188-74E3-2DD7-9653927A8C1D}"
+  "FileHash": "{5019DAAD-2323-669B-95E0-1B05E3A4CB74}"
  }
 }
