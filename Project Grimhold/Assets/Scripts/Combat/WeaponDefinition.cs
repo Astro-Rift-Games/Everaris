@@ -40,6 +40,8 @@ public sealed class WeaponDefinition : ScriptableObject
     [SerializeField, Min(0f)] private float _staminaCost;
     [SerializeField] private DamageType _damageType = DamageType.Physical;
     [SerializeField, Min(0f)] private float _knockbackForce;
+    [SerializeField, Tooltip("Whether melee strikes from this weapon count as heavy attacks that wear breakable floors (-3) and emit HeavyImpact noise (Doc 24 §3.1, §9.1).")]
+    private bool _wearsBreakableFloorAsHeavyAttack;
 
     [SerializeField]
     private WeaponHandedness _handedness;
@@ -90,6 +92,7 @@ public sealed class WeaponDefinition : ScriptableObject
     public DamageType DamageType => _damageType;
     /// <summary>Knockback power (PE original, Doc 18), converted by KnockbackCurveConfig after RE mitigation.</summary>
     public float KnockbackForce => _knockbackForce;
+    public bool WearsBreakableFloorAsHeavyAttack => _wearsBreakableFloorAsHeavyAttack;
     public WeaponHandedness Handedness => _handedness;
     public AttackConfig PrimaryAttack => _primaryAttack;
     public CharacterAttribute NaturalScalingAttribute => _naturalScalingAttribute;

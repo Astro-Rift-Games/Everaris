@@ -18,6 +18,7 @@ public struct AttackExecutionParameters
     [SerializeField, Min(0f)] private float _releaseDelaySeconds;
     [SerializeField] private bool _hasProjectileSpawnDistance;
     [SerializeField, Min(0f)] private float _projectileSpawnDistance;
+    [SerializeField] private bool _wearsBreakableFloorAsHeavyAttack;
 
     public float ReleaseDelaySeconds => _releaseDelaySeconds;
 
@@ -36,6 +37,12 @@ public struct AttackExecutionParameters
     /// <summary>Knockback power (PE original, Doc 18), converted by KnockbackCurveConfig after RE mitigation.</summary>
     public float KnockbackForce => _knockbackForce;
 
+    /// <summary>
+    /// Whether melee swings using these parameters count as heavy attacks that wear breakable floors
+    /// (-3 integrity) and emit HeavyImpact noise (Doc 24 §3.1, §9.1).
+    /// </summary>
+    public bool WearsBreakableFloorAsHeavyAttack => _wearsBreakableFloorAsHeavyAttack;
+
     public AttackExecutionParameters(
         float damage,
         DamageType damageType,
@@ -43,7 +50,8 @@ public struct AttackExecutionParameters
         float range,
         float knockbackForce,
         float releaseDelaySeconds = 0f,
-        float? projectileSpawnDistance = null)
+        float? projectileSpawnDistance = null,
+        bool wearsBreakableFloorAsHeavyAttack = false)
     {
         _hasProjectileSpawnDistance = projectileSpawnDistance.HasValue;
         _projectileSpawnDistance = projectileSpawnDistance ?? 0f;
@@ -53,6 +61,7 @@ public struct AttackExecutionParameters
         _range = range;
         _knockbackForce = knockbackForce;
         _releaseDelaySeconds = releaseDelaySeconds;
+        _wearsBreakableFloorAsHeavyAttack = wearsBreakableFloorAsHeavyAttack;
     }
 
     public bool TryValidate(out string error)

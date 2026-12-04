@@ -50,7 +50,6 @@ public sealed class MeleeAttack : MonoBehaviour, IAttack
         : 0f;
 #endif
 
-    private const float HeavyAttackKnockbackThreshold = 10f;
     private EntityElevationNetworkController _elevationController;
 
     private void Awake()
@@ -270,7 +269,7 @@ public sealed class MeleeAttack : MonoBehaviour, IAttack
         ElevationBand band = _elevationController != null ? _elevationController.EffectiveBand : ElevationBand.Base;
         ElevationConfig elevCfg = _elevationController != null ? _elevationController.Config : null;
         Vector2 impactCenter = targetQuery.Origin + targetQuery.Direction * targetQuery.Range;
-        bool isHeavyAttack = parameters.KnockbackForce >= HeavyAttackKnockbackThreshold;
+        bool isHeavyAttack = parameters.WearsBreakableFloorAsHeavyAttack;
         if (isHeavyAttack)
         {
             NetworkBreakableFloor.ApplyWearInAreaAuthoritative(

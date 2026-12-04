@@ -20,6 +20,7 @@ MonoBehaviour:
   _staminaCost: 28
   _damageType: 0
   _knockbackForce: 15
+  _wearsBreakableFloorAsHeavyAttack: 1
   _handedness: 1
   _primaryAttack: {fileID: 11400000, guid: 51a16f09a8a5c954dbf55fa2549aed51, type: 2}
   _naturalScalingAttribute: 2
