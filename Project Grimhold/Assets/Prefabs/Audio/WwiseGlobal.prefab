@@ -11,6 +11,7 @@ GameObject:
   - component: {fileID: 1158227968133245597}
   - component: {fileID: 7282163255964194164}
   - component: {fileID: 6786059517388649010}
+  - component: {fileID: -8064420002498493194}
   m_Layer: 0
   m_Name: WwiseGlobal
   m_TagString: Untagged
@@ -83,3 +84,15 @@ MonoBehaviour:
   unloadTriggerList: 958ca0eai
   bankNameInternal: 
   valueGuidInternal: 
+--- !u!114 &-8064420002498493194
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 8010604259278711377}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: cd6f3824da9297b4c8e106497754bed8, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::WwiseGlobalSingletonGuard

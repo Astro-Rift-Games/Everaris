@@ -22,24 +22,25 @@ namespace AK
         static const AkUniqueID ATTACK_SWING_OFF = 1546826112U;
         static const AkUniqueID BOW_CHARGE = 2260571858U;
         static const AkUniqueID BOW_RELEASE = 3821338389U;
-        static const AkUniqueID SETWEAPONMAIN_ARMINGSWORD = 3360887172U;
-        static const AkUniqueID SETWEAPONMAIN_BOW = 2972958741U;
-        static const AkUniqueID SETWEAPONMAIN_GREATHAMMER = 264446412U;
-        static const AkUniqueID SETWEAPONMAIN_LONGSWORD = 286793012U;
-        static const AkUniqueID SETWEAPONMAIN_MAGICSWORD = 1324516531U;
-        static const AkUniqueID SETWEAPONMAIN_RAPIER = 1673391200U;
-        static const AkUniqueID SETWEAPONMAIN_TRAININGSHORTSWORD = 3470333456U;
-        static const AkUniqueID SETWEAPONMAIN_ZWEIHANDER = 4106899602U;
-        static const AkUniqueID SETWEAPONOFF_ARMINGSWORD = 3556459642U;
-        static const AkUniqueID SETWEAPONOFF_BOW = 2256432299U;
-        static const AkUniqueID SETWEAPONOFF_GREATHAMMER = 493802898U;
-        static const AkUniqueID SETWEAPONOFF_LONGSWORD = 2838478130U;
-        static const AkUniqueID SETWEAPONOFF_MAGICSWORD = 328447417U;
-        static const AkUniqueID SETWEAPONOFF_RAPIER = 4183976582U;
-        static const AkUniqueID SETWEAPONOFF_TRAININGSHORTSWORD = 2303844522U;
-        static const AkUniqueID SETWEAPONOFF_ZWEIHANDER = 867029080U;
+        static const AkUniqueID EQUIP_WEAPON_MAIN = 563264786U;
+        static const AkUniqueID EQUIP_WEAPON_OFF = 1790517804U;
         static const AkUniqueID START = 1281810935U;
     } // namespace EVENTS
+
+    namespace STATES
+    {
+        namespace SI
+        {
+            static const AkUniqueID GROUP = 1584861549U;
+
+            namespace STATE
+            {
+                static const AkUniqueID NEW_STATE = 2021425847U;
+                static const AkUniqueID NONE = 748895195U;
+            } // namespace STATE
+        } // namespace SI
+
+    } // namespace STATES
 
     namespace SWITCHES
     {
@@ -65,13 +66,23 @@ namespace AK
 
             namespace SWITCH
             {
-                static const AkUniqueID ARMINGSWORD = 646465998U;
-                static const AkUniqueID BOW = 546945295U;
-                static const AkUniqueID GREATHAMMER = 2932462918U;
-                static const AkUniqueID LONGSWORD = 3955957070U;
-                static const AkUniqueID MAGICSWORD = 2967815805U;
+                static const AkUniqueID ARMING_SWORD = 3722124453U;
+                static const AkUniqueID COMPOUND_BOW = 3101202163U;
+                static const AkUniqueID GREAT_HAMMER = 562265825U;
+                static const AkUniqueID LIGHT_CROSSBOW = 2684493498U;
+                static const AkUniqueID LONG_BOW = 4157443946U;
+                static const AkUniqueID LONG_SWORD = 3859681061U;
+                static const AkUniqueID MAGIC_CINQUEDEA = 4293163990U;
+                static const AkUniqueID MAGIC_STAFF = 760977705U;
+                static const AkUniqueID MAGIC_SWORD = 1566996692U;
+                static const AkUniqueID MAGIC_WAND = 4012377915U;
                 static const AkUniqueID RAPIER = 1238745546U;
-                static const AkUniqueID TRAININGSHORTSWORD = 3179814814U;
+                static const AkUniqueID RONDEL_DAGGER = 2446852934U;
+                static const AkUniqueID SHIELD = 1161967626U;
+                static const AkUniqueID SPELL_BOOK = 3177542203U;
+                static const AkUniqueID TRAINING_DAGGER = 3831771100U;
+                static const AkUniqueID TRAINING_SHORT_SWORD = 782334590U;
+                static const AkUniqueID TRAINING_WAND = 760439952U;
                 static const AkUniqueID ZWEIHANDER = 1692362604U;
             } // namespace SWITCH
         } // namespace WEAPONMAIN
@@ -82,13 +93,23 @@ namespace AK
 
             namespace SWITCH
             {
-                static const AkUniqueID ARMINGSWORD = 646465998U;
-                static const AkUniqueID BOW = 546945295U;
-                static const AkUniqueID GREATHAMMER = 2932462918U;
-                static const AkUniqueID LONGSWORD = 3955957070U;
-                static const AkUniqueID MAGICSWORD = 2967815805U;
+                static const AkUniqueID ARMING_SWORD = 3722124453U;
+                static const AkUniqueID COMPOUND_BOW = 3101202163U;
+                static const AkUniqueID GREAT_HAMMER = 562265825U;
+                static const AkUniqueID LIGHT_CROSSBOW = 2684493498U;
+                static const AkUniqueID LONG_BOW = 4157443946U;
+                static const AkUniqueID LONG_SWORD = 3859681061U;
+                static const AkUniqueID MAGIC_CINQUEDEA = 4293163990U;
+                static const AkUniqueID MAGIC_STAFF = 760977705U;
+                static const AkUniqueID MAGIC_SWORD = 1566996692U;
+                static const AkUniqueID MAGIC_WAND = 4012377915U;
                 static const AkUniqueID RAPIER = 1238745546U;
-                static const AkUniqueID TRAININGSHORTSWORD = 3179814814U;
+                static const AkUniqueID RONDEL_DAGGER = 2446852934U;
+                static const AkUniqueID SHIELD = 1161967626U;
+                static const AkUniqueID SPELL_BOOK = 3177542203U;
+                static const AkUniqueID TRAINING_DAGGER = 3831771100U;
+                static const AkUniqueID TRAINING_SHORT_SWORD = 782334590U;
+                static const AkUniqueID TRAINING_WAND = 760439952U;
                 static const AkUniqueID ZWEIHANDER = 1692362604U;
             } // namespace SWITCH
         } // namespace WEAPONOFF

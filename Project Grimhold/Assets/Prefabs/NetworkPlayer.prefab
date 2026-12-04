@@ -6501,6 +6501,7 @@ GameObject:
   - component: {fileID: 1829466009139611830}
   - component: {fileID: 5101599299651850185}
   - component: {fileID: 2178406970009506151}
+  - component: {fileID: 338140271751897699}
   m_Layer: 7
   m_Name: NetworkPlayer
   m_TagString: Player
@@ -7560,7 +7561,7 @@ MonoBehaviour:
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 4369124737019072436}
-  m_Enabled: 1
+  m_Enabled: 0
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 42dd968681257994194151e2748a378d, type: 3}
   m_Name: 
@@ -8178,6 +8179,41 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 3587bb52d588e4e9db1c02366bedd1b1, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::PlayerAudio
+  _equipmentSource: {fileID: 8300000000000000005}
+  _combatController: {fileID: 2769229401594790361}
+  _movementController: {fileID: 7201000000000000005}
+  _equipWeaponMainEvent:
+    idInternal: 0
+    valueGuidInternal: 
+    WwiseObjectReference: {fileID: 0}
+  _equipWeaponOffEvent:
+    idInternal: 0
+    valueGuidInternal: 
+    WwiseObjectReference: {fileID: 0}
+  _attackSwingMainEvent:
+    idInternal: 0
+    valueGuidInternal: 
+    WwiseObjectReference: {fileID: 0}
+  _attackSwingOffEvent:
+    idInternal: 0
+    valueGuidInternal: 
+    WwiseObjectReference: {fileID: 0}
+  _weaponChargeMainEvent:
+    idInternal: 0
+    valueGuidInternal: 
+    WwiseObjectReference: {fileID: 0}
+  _weaponChargeOffEvent:
+    idInternal: 0
+    valueGuidInternal: 
+    WwiseObjectReference: {fileID: 0}
+  _weaponReleaseMainEvent:
+    idInternal: 0
+    valueGuidInternal: 
+    WwiseObjectReference: {fileID: 0}
+  _weaponReleaseOffEvent:
+    idInternal: 0
+    valueGuidInternal: 
+    WwiseObjectReference: {fileID: 0}
 --- !u!114 &7336936257092164419
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -8272,6 +8308,30 @@ MonoBehaviour:
   _overlay: {fileID: 5292341329626366817}
   _particles: {fileID: 7721952069607162097}
   _fadeOutSeconds: 0.3
+--- !u!114 &338140271751897699
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 4369124737019072436}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 9ced1d4d7824d4de4b800a4e1f4c3792, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: AK.Wwise.Unity.MonoBehaviour::AkGameObj
+  m_listeners:
+    initialListenerList: []
+    useDefaultListeners: 1
+  isEnvironmentAware: 0
+  isStaticObject: 0
+  usePositionOffsetData: 0
+  m_positionOffsetData:
+    KeepMe: 0
+    positionOffset: {x: 0, y: 0, z: 0}
+  scalingFactor: 1
+  m_posOffsetData: {fileID: 0}
+  listenerMask: 1
 --- !u!1 &5024972822067771918
 GameObject:
   m_ObjectHideFlags: 0
