@@ -115,6 +115,15 @@ What's new in Project Grimhold. Only changes included in published releases are 
 - Socketing a gem now shows which gem goes into which piece and how many sockets it fills, and the result stays on screen until you close it, including when damage cancels it in the Dungeon.
 - Footsteps quicken while you sprint and the camera now looks ahead in the direction you run.
 - Starting a sprint kicks up a small dust puff and your character leans into the run.
+- Inventory, equipment and quick slots are clearly framed and easy to read in Town and in raids.
+- Slots show only the item icon and amount; item names and slot details now appear in tooltips.
+- Item icons now share one consistent size scale instead of some looking huge.
+- The player menu and inventory are fully in Spanish.
+- Item tooltips fit their content and no longer cover the slot you are pointing at.
+- Item tooltips now show the name large, the type below it, stats as clear label/value pairs and the value at the bottom.
+- Tooltips shrink to fit beside the slot on small screens instead of covering the item you point at.
+- Item icons now fill their slots evenly, so small items like gloves and coins are easy to see.
+- The duplicate Bone resource is gone; Withered Bone is now the only bone item, and any old Bone in your inventory was removed.
 
 ### Fixed
 
@@ -201,6 +210,8 @@ What's new in Project Grimhold. Only changes included in published releases are 
 - Loot from a raid that was saved but never confirmed is recovered on your next login.
 - Characters stuck after a raid result could not be saved can upgrade items, socket gems and prepare for raids again.
 - After reconnecting to a Dungeon run, socketing a gem no longer leaves your inventory stuck.
+- Armor tooltips no longer glue the bonus line onto the magical defense value.
+- Shield tooltips no longer merge the defend reduction and frontal cone values into one line.
 
 ### Balanced
 

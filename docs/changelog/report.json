@@ -1,72 +1,72 @@
 {
   "schemaVersion": 1,
-  "rawCommits": 1448,
-  "canonicalEntries": 1445,
+  "rawCommits": 1456,
+  "canonicalEntries": 1453,
   "before": {
+    "Bug Fixes": 244,
+    "Features": 556,
     "Other Changes": 389,
     "Tests": 57,
-    "Features": 550,
     "Documentation": 159,
-    "Bug Fixes": 242,
     "Architecture & Infrastructure": 34,
     "Refactoring": 17
   },
   "after": {
-    "Features": 691,
+    "Bug Fixes": 260,
+    "Features": 697,
     "Other Changes": 192,
     "Tests": 62,
     "Documentation": 177,
-    "Bug Fixes": 258,
     "Maintenance": 32,
     "Refactoring": 30,
     "Architecture & Infrastructure": 6
   },
   "systemCountsOverlap": true,
   "systems": {
+    "Inventory & Loot": 579,
+    "UI": 397,
+    "Art & Animation": 300,
+    "Build & Tooling": 768,
+    "Documentation": 506,
+    "Tests": 937,
+    "Combat": 496,
+    "Abilities": 174,
+    "Extraction": 207,
+    "Networking & Sessions": 419,
+    "Persistence & Backend": 365,
     "Audio": 70,
-    "UI": 391,
     "World & Visibility": 238,
-    "Combat": 493,
-    "Extraction": 205,
     "Movement": 127,
-    "Inventory & Loot": 571,
-    "Build & Tooling": 761,
-    "Tests": 930,
-    "Networking & Sessions": 416,
-    "Documentation": 500,
-    "Persistence & Backend": 363,
-    "Art & Animation": 297,
     "Unassigned": 60,
-    "Abilities": 171,
     "Input": 36
   },
   "canonical": {
     "sections": {
-      "Features": 690,
+      "Bug Fixes": 259,
+      "Features": 696,
       "Other Changes": 191,
       "Tests": 62,
       "Documentation": 177,
-      "Bug Fixes": 257,
       "Maintenance": 32,
       "Refactoring": 30,
       "Architecture & Infrastructure": 6
     },
     "systems": {
+      "Inventory & Loot": 579,
+      "UI": 396,
+      "Art & Animation": 297,
+      "Build & Tooling": 766,
+      "Documentation": 504,
+      "Tests": 935,
+      "Combat": 494,
+      "Abilities": 172,
+      "Extraction": 207,
+      "Networking & Sessions": 419,
+      "Persistence & Backend": 365,
       "Audio": 70,
-      "UI": 390,
       "World & Visibility": 236,
-      "Combat": 491,
-      "Extraction": 205,
       "Movement": 127,
-      "Inventory & Loot": 571,
-      "Build & Tooling": 759,
-      "Tests": 928,
-      "Networking & Sessions": 416,
-      "Documentation": 498,
-      "Persistence & Backend": 363,
-      "Art & Animation": 294,
       "Unassigned": 60,
-      "Abilities": 169,
       "Input": 36
     }
   },
@@ -80292,8 +80292,8 @@
       "title": "Unreleased",
       "version": "Unreleased",
       "tag": null,
-      "originalCommits": 571,
-      "canonicalEntries": 571
+      "originalCommits": 579,
+      "canonicalEntries": 579
     },
     {
       "key": "v0.5.0",
@@ -80337,6 +80337,3690 @@
     }
   ],
   "commits": [
+    {
+      "sha": "045e69d36757a68e7a7d48e0d37d8baedc71b81a",
+      "url": "https://github.com/Astro-Rift-Games/ProjectGrimhold/commit/045e69d36757a68e7a7d48e0d37d8baedc71b81a",
+      "subject": "fix(inventory): keep grid icons clear of the stack count",
+      "body": "The hand-tuned personal grid layout placed the 64x64 icon box at\ny -50, overlapping the stack count rect by 2 units. Icons move to\ny -48 (box y 20-84, count y 0-20) as decided by the owner.\n\nAlso drops 192 redundant ContainerLootPanel overrides the Editor wrote\ninto RaidInventoryUI.prefab on save; every value equalled the source,\nso the container layout is unchanged.\n\nTracker: odd/tasks/inventory-ui-polish.md L33.\n",
+      "date": "2026-12-04T01:43:59-03:00",
+      "files": [
+        "Project Grimhold/Assets/Prefabs/UI/PlayerUI/PlayerInventoryPanel.prefab",
+        "Project Grimhold/Assets/Prefabs/UI/PlayerUI/RaidInventoryUI.prefab",
+        "odd/tasks/inventory-ui-polish.md"
+      ],
+      "originalType": "fix",
+      "originalScope": "inventory",
+      "originalSection": "Bug Fixes",
+      "breaking": false,
+      "reverts": null,
+      "section": "Bug Fixes",
+      "confidence": "explicit",
+      "systems": [
+        "Inventory & Loot",
+        "UI"
+      ],
+      "evidence": [
+        {
+          "source": "type",
+          "value": "fix",
+          "supports": "Bug Fixes"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Prefabs/UI/PlayerUI/PlayerInventoryPanel.prefab",
+          "supports": "Inventory & Loot"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Prefabs/UI/PlayerUI/RaidInventoryUI.prefab",
+          "supports": "Inventory & Loot"
+        },
+        {
+          "source": "path",
+          "value": "odd/tasks/inventory-ui-polish.md",
+          "supports": "Inventory & Loot"
+        },
+        {
+          "source": "scope",
+          "value": "inventory",
+          "supports": "Inventory & Loot"
+        },
+        {
+          "source": "message-term",
+          "value": "inventory",
+          "supports": "Inventory & Loot"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Prefabs/UI/PlayerUI/PlayerInventoryPanel.prefab",
+          "supports": "UI"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Prefabs/UI/PlayerUI/RaidInventoryUI.prefab",
+          "supports": "UI"
+        },
+        {
+          "source": "path",
+          "value": "odd/tasks/inventory-ui-polish.md",
+          "supports": "UI"
+        },
+        {
+          "source": "message-term",
+          "value": "ui",
+          "supports": "UI"
+        }
+      ],
+      "diagnostics": [],
+      "generic": false,
+      "secondary": false
+    },
+    {
+      "sha": "1e68332b1e8e68997d1678b7a61a64b9c65baf69",
+      "url": "https://github.com/Astro-Rift-Games/ProjectGrimhold/commit/1e68332b1e8e68997d1678b7a61a64b9c65baf69",
+      "subject": "feat(inventory): make the authored Icon rect the icon box",
+      "body": "The slot Icon was authored at 60x60 (75 on the base slot, 32 on\nequipment) while code used a separate 64 box, so the Inspector and\nthe rendered size disagreed. The layout now owns the box and art\nadapts to it.\n\n- Every slot Icon rect and equipment item/empty style is 64x64 (91\n  CharcoalUiMigrationManifest sizeDelta pins updated); _iconBoxSize is\n  removed.\n- RaidInventorySlotView.FitIconToBox never overwrites the authored\n  rect: it fits each sprite at its whole-number factor\n  k = max(1, floor(min(box/w, box/h))) through a uniform localScale on\n  the preserveAspect Image. Clones of presented slots, pooled views\n  and styled/unstyled re-presents keep the 64 box by construction.\n  TownEquipmentSlotView uses the same helper.\n- Stack count and icon positions in the slot prefabs adjusted by hand\n  in the Editor.\n\nTests: SlotIconBoxSizingTests read the drawn size and add clone,\nstyle-switch, rect-never-overwritten and 72x72/56x40 authored-box\ncases; EmptyEquipmentCategoryTests keep the exact sizeDelta pin plus\nthe drawn-size rule.\n\nDocs: RaidInventoryUIArchitecture.md icon box; tracker\nodd/tasks/inventory-ui-polish.md (T9, L27-L32).\n",
+      "date": "2026-12-04T01:28:16-03:00",
+      "files": [
+        "Project Grimhold/Assets/Editor/CharcoalUiMigrationManifest.json",
+        "Project Grimhold/Assets/Prefabs/TownAttributeAssignmentView.prefab",
+        "Project Grimhold/Assets/Prefabs/UI/PlayerUI/ContainerLootPanel.prefab",
+        "Project Grimhold/Assets/Prefabs/UI/PlayerUI/EquipmentPanel.prefab",
+        "Project Grimhold/Assets/Prefabs/UI/PlayerUI/PlayerInventoryPanel.prefab",
+        "Project Grimhold/Assets/Prefabs/UI/PlayerUI/RaidInventoryUI.prefab",
+        "Project Grimhold/Assets/Prefabs/UI/RaidInventorySlot.prefab",
+        "Project Grimhold/Assets/Prefabs/UI/StashInventory.prefab",
+        "Project Grimhold/Assets/Scripts/Player/Presentation/RaidInventorySlotView.cs",
+        "Project Grimhold/Assets/Scripts/Player/Presentation/TownEquipmentSlotView.cs",
+        "Project Grimhold/Assets/Tests/EditMode/Editor/Presentation/EmptyEquipmentCategoryTests.cs",
+        "Project Grimhold/Assets/Tests/EditMode/Editor/Presentation/SlotIconBoxSizingTests.cs",
+        "Project Grimhold/Docs/Architecture/RaidInventoryUIArchitecture.md",
+        "odd/tasks/inventory-ui-polish.md"
+      ],
+      "originalType": "feat",
+      "originalScope": "inventory",
+      "originalSection": "Features",
+      "breaking": false,
+      "reverts": null,
+      "section": "Features",
+      "confidence": "explicit",
+      "systems": [
+        "Inventory & Loot",
+        "UI",
+        "Art & Animation",
+        "Build & Tooling",
+        "Documentation",
+        "Tests"
+      ],
+      "evidence": [
+        {
+          "source": "type",
+          "value": "feat",
+          "supports": "Features"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Prefabs/UI/PlayerUI/ContainerLootPanel.prefab",
+          "supports": "Inventory & Loot"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Prefabs/UI/PlayerUI/EquipmentPanel.prefab",
+          "supports": "Inventory & Loot"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Prefabs/UI/PlayerUI/PlayerInventoryPanel.prefab",
+          "supports": "Inventory & Loot"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Prefabs/UI/PlayerUI/RaidInventoryUI.prefab",
+          "supports": "Inventory & Loot"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Prefabs/UI/RaidInventorySlot.prefab",
+          "supports": "Inventory & Loot"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Prefabs/UI/StashInventory.prefab",
+          "supports": "Inventory & Loot"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Scripts/Player/Presentation/RaidInventorySlotView.cs",
+          "supports": "Inventory & Loot"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Scripts/Player/Presentation/TownEquipmentSlotView.cs",
+          "supports": "Inventory & Loot"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/Presentation/EmptyEquipmentCategoryTests.cs",
+          "supports": "Inventory & Loot"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Docs/Architecture/RaidInventoryUIArchitecture.md",
+          "supports": "Inventory & Loot"
+        },
+        {
+          "source": "path",
+          "value": "odd/tasks/inventory-ui-polish.md",
+          "supports": "Inventory & Loot"
+        },
+        {
+          "source": "scope",
+          "value": "inventory",
+          "supports": "Inventory & Loot"
+        },
+        {
+          "source": "message-term",
+          "value": "inventory",
+          "supports": "Inventory & Loot"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Editor/CharcoalUiMigrationManifest.json",
+          "supports": "UI"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Prefabs/UI/PlayerUI/ContainerLootPanel.prefab",
+          "supports": "UI"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Prefabs/UI/PlayerUI/EquipmentPanel.prefab",
+          "supports": "UI"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Prefabs/UI/PlayerUI/PlayerInventoryPanel.prefab",
+          "supports": "UI"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Prefabs/UI/PlayerUI/RaidInventoryUI.prefab",
+          "supports": "UI"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Prefabs/UI/RaidInventorySlot.prefab",
+          "supports": "UI"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Prefabs/UI/StashInventory.prefab",
+          "supports": "UI"
+        },
+        {
+          "source": "path",
+          "value": "odd/tasks/inventory-ui-polish.md",
+          "supports": "UI"
+        },
+        {
+          "source": "message-term",
+          "value": "ui",
+          "supports": "UI"
+        },
+        {
+          "source": "message-term",
+          "value": "sprite",
+          "supports": "Art & Animation"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Editor/CharcoalUiMigrationManifest.json",
+          "supports": "Build & Tooling"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/Presentation/EmptyEquipmentCategoryTests.cs",
+          "supports": "Build & Tooling"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/Presentation/SlotIconBoxSizingTests.cs",
+          "supports": "Build & Tooling"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Docs/Architecture/RaidInventoryUIArchitecture.md",
+          "supports": "Documentation"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/Presentation/EmptyEquipmentCategoryTests.cs",
+          "supports": "Tests"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/Presentation/SlotIconBoxSizingTests.cs",
+          "supports": "Tests"
+        },
+        {
+          "source": "message-term",
+          "value": "Tests",
+          "supports": "Tests"
+        }
+      ],
+      "diagnostics": [],
+      "generic": false,
+      "secondary": false
+    },
+    {
+      "sha": "f729136326c2cdf1af36f37f4f3535334ac8ca46",
+      "url": "https://github.com/Astro-Rift-Games/ProjectGrimhold/commit/f729136326c2cdf1af36f37f4f3535334ac8ca46",
+      "subject": "feat(networking): segregate sessions by content fingerprint",
+      "body": "Loot, ability and mission network indices are derived from each\npeer's own ordinal-sorted catalog ids, so a Host and Client on builds\nwith different catalogs silently resolved the same index to different\ncontent (e.g. after retiring a loot id). Nothing rejected such a\nsession.\n\n- ContentFingerprint: SHA-256 (16 hex chars) over a framed stream of\n  the loot, ability and mission ids in each catalog's own sorted order;\n  deterministic, culture-invariant, independent of serialized order.\n  AbilityDefinitionCatalog exposes GetSortedIds from its cache.\n- SessionAppSettings copies the global FusionAppSettings (GetCopy,\n  never mutated) and sets AppVersion to \"<base>-<fingerprint>\"; Photon\n  only matches clients with the same AppId, AppVersion and region\n  (PhotonRealtime AppSettings.cs:52), so different builds never meet.\n- Every StartGameArgs site uses it: Town/Hub Shared, Raid Host/Client,\n  reconnect, the dev direct raid (coordinated path) and the Host\n  Migration replacement, which reuses the original session settings.\n  NetworkRunnerFactory.TryCreate and HostMigrationLifecycleController\n  .Initialize now require the settings. Missing catalogs or settings\n  fail the start with a logged error; one Info log per start attempt.\n\nTests: ContentFingerprintTests, SessionAppSettingsTests (settings copy,\nstart-arg builders per path, per-occurrence StartGameArgs scanner).\n\nDocs: SessionLifecycleAndSpawning.md section 11 \"Build/content\nsegregation\"; same-catalog notes in PlayerCombat, AbilitySystem,\nLootInteraction, Extraction and LocalPlayerPersistence architecture;\ntracker odd/tasks/catalog-fingerprint-guard.md.\n",
+      "date": "2026-12-04T01:02:36-03:00",
+      "files": [
+        "Project Grimhold/Assets/Scripts/Abilities/Definitions/AbilityDefinitionCatalog.cs",
+        "Project Grimhold/Assets/Scripts/Networking/ContentFingerprint.cs",
+        "Project Grimhold/Assets/Scripts/Networking/ContentFingerprint.cs.meta",
+        "Project Grimhold/Assets/Scripts/Networking/FusionSessionLauncher.cs",
+        "Project Grimhold/Assets/Scripts/Networking/HostMigrationLifecycleController.cs",
+        "Project Grimhold/Assets/Scripts/Networking/HubSessionLauncher.cs",
+        "Project Grimhold/Assets/Scripts/Networking/NetworkRunnerFactory.cs",
+        "Project Grimhold/Assets/Scripts/Networking/SessionAppSettings.cs",
+        "Project Grimhold/Assets/Scripts/Networking/SessionAppSettings.cs.meta",
+        "Project Grimhold/Assets/Tests/EditMode/Editor/Networking/ContentFingerprintTests.cs",
+        "Project Grimhold/Assets/Tests/EditMode/Editor/Networking/ContentFingerprintTests.cs.meta",
+        "Project Grimhold/Assets/Tests/EditMode/Editor/Networking/SessionAppSettingsTests.cs",
+        "Project Grimhold/Assets/Tests/EditMode/Editor/Networking/SessionAppSettingsTests.cs.meta",
+        "Project Grimhold/Docs/Architecture/AbilitySystemArchitecture.md",
+        "Project Grimhold/Docs/Architecture/ExtractionArchitecture.md",
+        "Project Grimhold/Docs/Architecture/LocalPlayerPersistenceArchitecture.md",
+        "Project Grimhold/Docs/Architecture/LootInteractionArchitecture.md",
+        "Project Grimhold/Docs/Architecture/PlayerCombatArchitecture.md",
+        "Project Grimhold/Docs/Architecture/SessionLifecycleAndSpawning.md",
+        "odd/tasks/catalog-fingerprint-guard.md"
+      ],
+      "originalType": "feat",
+      "originalScope": "networking",
+      "originalSection": "Features",
+      "breaking": false,
+      "reverts": null,
+      "section": "Features",
+      "confidence": "explicit",
+      "systems": [
+        "Combat",
+        "Abilities",
+        "Extraction",
+        "Inventory & Loot",
+        "Networking & Sessions",
+        "Persistence & Backend",
+        "Build & Tooling",
+        "Documentation",
+        "Tests"
+      ],
+      "evidence": [
+        {
+          "source": "type",
+          "value": "feat",
+          "supports": "Features"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Docs/Architecture/PlayerCombatArchitecture.md",
+          "supports": "Combat"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Scripts/Abilities/Definitions/AbilityDefinitionCatalog.cs",
+          "supports": "Abilities"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Docs/Architecture/AbilitySystemArchitecture.md",
+          "supports": "Abilities"
+        },
+        {
+          "source": "message-term",
+          "value": "ability",
+          "supports": "Abilities"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Docs/Architecture/ExtractionArchitecture.md",
+          "supports": "Extraction"
+        },
+        {
+          "source": "message-term",
+          "value": "Extraction",
+          "supports": "Extraction"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Docs/Architecture/LootInteractionArchitecture.md",
+          "supports": "Inventory & Loot"
+        },
+        {
+          "source": "message-term",
+          "value": "Loot",
+          "supports": "Inventory & Loot"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Scripts/Networking/ContentFingerprint.cs",
+          "supports": "Networking & Sessions"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Scripts/Networking/ContentFingerprint.cs.meta",
+          "supports": "Networking & Sessions"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Scripts/Networking/FusionSessionLauncher.cs",
+          "supports": "Networking & Sessions"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Scripts/Networking/HostMigrationLifecycleController.cs",
+          "supports": "Networking & Sessions"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Scripts/Networking/HubSessionLauncher.cs",
+          "supports": "Networking & Sessions"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Scripts/Networking/NetworkRunnerFactory.cs",
+          "supports": "Networking & Sessions"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Scripts/Networking/SessionAppSettings.cs",
+          "supports": "Networking & Sessions"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Scripts/Networking/SessionAppSettings.cs.meta",
+          "supports": "Networking & Sessions"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/Networking/ContentFingerprintTests.cs",
+          "supports": "Networking & Sessions"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/Networking/ContentFingerprintTests.cs.meta",
+          "supports": "Networking & Sessions"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/Networking/SessionAppSettingsTests.cs",
+          "supports": "Networking & Sessions"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/Networking/SessionAppSettingsTests.cs.meta",
+          "supports": "Networking & Sessions"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Docs/Architecture/SessionLifecycleAndSpawning.md",
+          "supports": "Networking & Sessions"
+        },
+        {
+          "source": "scope",
+          "value": "networking",
+          "supports": "Networking & Sessions"
+        },
+        {
+          "source": "message-term",
+          "value": "networking",
+          "supports": "Networking & Sessions"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Docs/Architecture/LocalPlayerPersistenceArchitecture.md",
+          "supports": "Persistence & Backend"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/Networking/ContentFingerprintTests.cs",
+          "supports": "Build & Tooling"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/Networking/ContentFingerprintTests.cs.meta",
+          "supports": "Build & Tooling"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/Networking/SessionAppSettingsTests.cs",
+          "supports": "Build & Tooling"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/Networking/SessionAppSettingsTests.cs.meta",
+          "supports": "Build & Tooling"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Docs/Architecture/AbilitySystemArchitecture.md",
+          "supports": "Documentation"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Docs/Architecture/ExtractionArchitecture.md",
+          "supports": "Documentation"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Docs/Architecture/LocalPlayerPersistenceArchitecture.md",
+          "supports": "Documentation"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Docs/Architecture/LootInteractionArchitecture.md",
+          "supports": "Documentation"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Docs/Architecture/PlayerCombatArchitecture.md",
+          "supports": "Documentation"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Docs/Architecture/SessionLifecycleAndSpawning.md",
+          "supports": "Documentation"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/Networking/ContentFingerprintTests.cs",
+          "supports": "Tests"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/Networking/ContentFingerprintTests.cs.meta",
+          "supports": "Tests"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/Networking/SessionAppSettingsTests.cs",
+          "supports": "Tests"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/Networking/SessionAppSettingsTests.cs.meta",
+          "supports": "Tests"
+        },
+        {
+          "source": "message-term",
+          "value": "Tests",
+          "supports": "Tests"
+        }
+      ],
+      "diagnostics": [],
+      "generic": false,
+      "secondary": false
+    },
+    {
+      "sha": "cf955429c63d9f43ab40960a17fc45abe9e26bda",
+      "url": "https://github.com/Astro-Rift-Games/ProjectGrimhold/commit/cf955429c63d9f43ab40960a17fc45abe9e26bda",
+      "subject": "fix(inventory): compare tooltip details by value",
+      "body": "EquipmentTooltipDetails (added with the tooltip hierarchy) compared by\nreference, so equality checks on EquipmentTooltipPresentation failed\nfor equal content; StashDisplayOrderTests.Project_BlankNameCopy\nregressed. EquipmentTooltipDetails and EquipmentTooltipProperty now\nimplement IEquatable over every field, with the property list compared\nelement-wise in order.\n\nTests: SlotTooltipHierarchyTests equality and inequality per section.\nTracker: odd/tasks/inventory-ui-polish.md L26.\n",
+      "date": "2026-12-04T00:58:45-03:00",
+      "files": [
+        "Project Grimhold/Assets/Scripts/Player/Presentation/EquipmentTooltipPresentation.cs",
+        "Project Grimhold/Assets/Tests/EditMode/Editor/Presentation/SlotTooltipHierarchyTests.cs",
+        "odd/tasks/inventory-ui-polish.md"
+      ],
+      "originalType": "fix",
+      "originalScope": "inventory",
+      "originalSection": "Bug Fixes",
+      "breaking": false,
+      "reverts": null,
+      "section": "Bug Fixes",
+      "confidence": "explicit",
+      "systems": [
+        "Inventory & Loot",
+        "UI",
+        "Build & Tooling",
+        "Tests"
+      ],
+      "evidence": [
+        {
+          "source": "type",
+          "value": "fix",
+          "supports": "Bug Fixes"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Scripts/Player/Presentation/EquipmentTooltipPresentation.cs",
+          "supports": "Inventory & Loot"
+        },
+        {
+          "source": "path",
+          "value": "odd/tasks/inventory-ui-polish.md",
+          "supports": "Inventory & Loot"
+        },
+        {
+          "source": "scope",
+          "value": "inventory",
+          "supports": "Inventory & Loot"
+        },
+        {
+          "source": "message-term",
+          "value": "inventory",
+          "supports": "Inventory & Loot"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Scripts/Player/Presentation/EquipmentTooltipPresentation.cs",
+          "supports": "UI"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/Presentation/SlotTooltipHierarchyTests.cs",
+          "supports": "UI"
+        },
+        {
+          "source": "path",
+          "value": "odd/tasks/inventory-ui-polish.md",
+          "supports": "UI"
+        },
+        {
+          "source": "message-term",
+          "value": "tooltip",
+          "supports": "UI"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/Presentation/SlotTooltipHierarchyTests.cs",
+          "supports": "Build & Tooling"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/Presentation/SlotTooltipHierarchyTests.cs",
+          "supports": "Tests"
+        },
+        {
+          "source": "message-term",
+          "value": "Tests",
+          "supports": "Tests"
+        }
+      ],
+      "diagnostics": [],
+      "generic": false,
+      "secondary": false
+    },
+    {
+      "sha": "4473acbe678fee9850ca41f053e5edcd8d2e8028",
+      "url": "https://github.com/Astro-Rift-Games/ProjectGrimhold/commit/4473acbe678fee9850ca41f053e5edcd8d2e8028",
+      "subject": "feat(loot): retire the bone item and its legacy sprites",
+      "body": "The 8x8 \"bone\" loot item is replaced by RES_WITHERED_BONE (Hueso\nMarchito, GD doc 14). The item, its sprites and the old Props health\npotion sprites (replaced by CON_HEALTH_POTION) are removed, and saved\n\"bone\" stacks are deleted rather than converted, per owner decision.\n\n- Content: Bone.asset removed from LootDefinitionCatalog, both loot\n  container tables (Default 639->599, Enemy 412->377 total weight),\n  RaidLootValueCatalog and the Town Merchant initial stock;\n  LootPickup.prefab template now points to RES_WITHERED_BONE. Coins\n  untouched.\n- Sprites: Assets/Art/Props/Bone*, HealthPotion* (and normal maps)\n  deleted after a guid check showed no other references.\n- Local profile: RetiredLootIds (exact list) is skipped by\n  LocalProfileSaveCodec.TryReadItems for stash, loadout, pending\n  reservation and pending extraction; quick slots bound to it load\n  unassigned. No schema bump.\n- Backend: bone removed from SELL_CATALOG (no longer a known id, no\n  alias). New scripts/migrate_retired_loot_ids.js removes retired ids\n  from characters (stash, loadout, pendingReservation.items,\n  buyback.entries) and authoritativeextractionresults.items; dry-run by\n  default, --apply to write, revision-guarded and idempotent.\n- Deploy order: back up both collections, deploy backend, run the\n  migration, then release clients and Hosts. Retiring an id shifts\n  ordinal catalog indices, so all builds must update together.\n\nTests: RetiredLootIdsProfileTests, migrate.retired.loot.ids.test.js and\na parity check that bone is unknown; bone fixtures moved to live items\n(table counts 82->81/63->62, merchant stock {3,5,5,5,5}, sell value\n5->10, ArmorSetCatalog serialized positions 10-13->9-12, Shop capacity\nfixture fills 30 distinct ids).\n\nDocs: LocalPlayerPersistenceArchitecture.md \"Retired loot ids\",\nbackend/README.md migration section; tracker odd/tasks/retire-bone-item.md.\n\nPlayer-Improved: The duplicate Bone resource is gone; Withered Bone is now the only bone item, and any old Bone in your inventory was removed.\n",
+      "date": "2026-12-04T00:58:28-03:00",
+      "files": [
+        "Project Grimhold/Assets/Art/Props/Bone-Interactable.png",
+        "Project Grimhold/Assets/Art/Props/Bone-Interactable.png.meta",
+        "Project Grimhold/Assets/Art/Props/Bone-Interactable_NormalMap.png",
+        "Project Grimhold/Assets/Art/Props/Bone-Interactable_NormalMap.png.meta",
+        "Project Grimhold/Assets/Art/Props/Bone.png",
+        "Project Grimhold/Assets/Art/Props/Bone.png.meta",
+        "Project Grimhold/Assets/Art/Props/Bone_NormalMap.png",
+        "Project Grimhold/Assets/Art/Props/Bone_NormalMap.png.meta",
+        "Project Grimhold/Assets/Art/Props/HealthPotion-Interactable.png",
+        "Project Grimhold/Assets/Art/Props/HealthPotion-Interactable.png.meta",
+        "Project Grimhold/Assets/Art/Props/HealthPotion-Interactable_NormalMap.png",
+        "Project Grimhold/Assets/Art/Props/HealthPotion-Interactable_NormalMap.png.meta",
+        "Project Grimhold/Assets/Art/Props/HealthPotion.png",
+        "Project Grimhold/Assets/Art/Props/HealthPotion.png.meta",
+        "Project Grimhold/Assets/Art/Props/HealthPotion_NormalMap.png",
+        "Project Grimhold/Assets/Art/Props/HealthPotion_NormalMap.png.meta",
+        "Project Grimhold/Assets/Prefabs/LootPickup.prefab",
+        "Project Grimhold/Assets/Prefabs/TownMerchantNPC.prefab",
+        "Project Grimhold/Assets/Scriptable Objects/Loot/Catalogs/LootDefinitionCatalog.asset",
+        "Project Grimhold/Assets/Scriptable Objects/Loot/Definitions/Bone.asset",
+        "Project Grimhold/Assets/Scriptable Objects/Loot/Definitions/Bone.asset.meta",
+        "Project Grimhold/Assets/Scriptable Objects/Loot/Tables/DefaultLootContainerContentTable.asset",
+        "Project Grimhold/Assets/Scriptable Objects/Loot/Tables/EnemyLootContainerContentTable.asset",
+        "Project Grimhold/Assets/Scriptable Objects/RaidLootValueCatalog.asset",
+        "Project Grimhold/Assets/Scripts/Loot/RetiredLootIds.cs",
+        "Project Grimhold/Assets/Scripts/Loot/RetiredLootIds.cs.meta",
+        "Project Grimhold/Assets/Scripts/Stash/LocalProfileSaveCodec.cs",
+        "Project Grimhold/Assets/Tests/EditMode/Editor/Backend/EquipmentInstanceBackendTests.cs",
+        "Project Grimhold/Assets/Tests/EditMode/Editor/Backend/ExtractionPayloadModifiersTests.cs",
+        "Project Grimhold/Assets/Tests/EditMode/Editor/Backend/ExtractionSocketedUnitsTests.cs",
+        "Project Grimhold/Assets/Tests/EditMode/Editor/Backend/GemInstanceBackendTests.cs",
+        "Project Grimhold/Assets/Tests/EditMode/Editor/Backend/InventoryProtocolSlotTests.cs",
+        "Project Grimhold/Assets/Tests/EditMode/Editor/Backend/TokenRefreshTests.cs",
+        "Project Grimhold/Assets/Tests/EditMode/Editor/Commerce/ArmorCommerceParityTests.cs",
+        "Project Grimhold/Assets/Tests/EditMode/Editor/Commerce/BuybackLedgerTests.cs",
+        "Project Grimhold/Assets/Tests/EditMode/Editor/Commerce/MerchantTradeDraftTests.cs",
+        "Project Grimhold/Assets/Tests/EditMode/Editor/Commerce/MerchantTradePreviewTests.cs",
+        "Project Grimhold/Assets/Tests/EditMode/Editor/Commerce/MerchantTradeTicketTests.cs",
+        "Project Grimhold/Assets/Tests/EditMode/Editor/Commerce/ShopTransactionRetentionWireTests.cs",
+        "Project Grimhold/Assets/Tests/EditMode/Editor/Commerce/TownMerchantTradeSessionTests.cs",
+        "Project Grimhold/Assets/Tests/EditMode/Editor/Equipment/ArmorSetCatalogTests.cs",
+        "Project Grimhold/Assets/Tests/EditMode/Editor/Equipment/PreparedEquipmentTests.cs",
+        "Project Grimhold/Assets/Tests/EditMode/Editor/LocalProfilePersistenceEditModeTests.cs",
+        "Project Grimhold/Assets/Tests/EditMode/Editor/Loot/CorpseLootProjectionTests.cs",
+        "Project Grimhold/Assets/Tests/EditMode/Editor/Loot/LootInventoryValueCalculatorTests.cs",
+        "Project Grimhold/Assets/Tests/EditMode/Editor/Loot/LootTransferFeedbackStateTests.cs",
+        "Project Grimhold/Assets/Tests/EditMode/Editor/Loot/RaidLootTakeAllStateTests.cs",
+        "Project Grimhold/Assets/Tests/EditMode/Editor/Loot/WeaponCatalogTests.cs",
+        "Project Grimhold/Assets/Tests/EditMode/Editor/Networking/LaunchTicketReleaseTests.cs",
+        "Project Grimhold/Assets/Tests/EditMode/Editor/Networking/MerchantRequestValidatorTests.cs",
+        "Project Grimhold/Assets/Tests/EditMode/Editor/Networking/MerchantStockConfigurationTests.cs",
+        "Project Grimhold/Assets/Tests/EditMode/Editor/Networking/MerchantTradeWireCodecTests.cs",
+        "Project Grimhold/Assets/Tests/EditMode/Editor/Networking/PreStartRefundCoordinatorTests.cs",
+        "Project Grimhold/Assets/Tests/EditMode/Editor/Networking/RaidAdmissionInstanceTests.cs",
+        "Project Grimhold/Assets/Tests/EditMode/Editor/Networking/RaidAdmissionLoadoutMatcherTests.cs",
+        "Project Grimhold/Assets/Tests/EditMode/Editor/Networking/RaidAdmissionSlotAggregationTests.cs",
+        "Project Grimhold/Assets/Tests/EditMode/Editor/Networking/RaidAdmissionSocketTransportTests.cs",
+        "Project Grimhold/Assets/Tests/EditMode/Editor/Networking/RaidLossNoticeSlotTests.cs",
+        "Project Grimhold/Assets/Tests/EditMode/Editor/Networking/RaidLossNoticeTests.cs",
+        "Project Grimhold/Assets/Tests/EditMode/Editor/Presentation/LootEquipContextActionProviderTests.cs",
+        "Project Grimhold/Assets/Tests/EditMode/Editor/Presentation/SlotIconBoxSizingTests.cs",
+        "Project Grimhold/Assets/Tests/EditMode/Editor/Presentation/TownRaidLossNoticePresentationTests.cs",
+        "Project Grimhold/Assets/Tests/EditMode/Editor/Scenario/ExtractionProgressPrefabTests.cs",
+        "Project Grimhold/Assets/Tests/EditMode/Editor/ShopTransactionPersistenceEditModeTests.cs",
+        "Project Grimhold/Assets/Tests/EditMode/Editor/Stash/EquipmentInstancePersistenceTests.cs",
+        "Project Grimhold/Assets/Tests/EditMode/Editor/Stash/GemInstancePersistenceTests.cs",
+        "Project Grimhold/Assets/Tests/EditMode/Editor/Stash/GemInstanceTownProtocolTests.cs",
+        "Project Grimhold/Assets/Tests/EditMode/Editor/Stash/LocalLoadoutInventoryReadSourceTests.cs",
+        "Project Grimhold/Assets/Tests/EditMode/Editor/Stash/LocalProfileShopReceiptRecoveryTests.cs",
+        "Project Grimhold/Assets/Tests/EditMode/Editor/Stash/PendingExtractionRecoveryTests.cs",
+        "Project Grimhold/Assets/Tests/EditMode/Editor/Stash/PhysicalProfileSlotTests.cs",
+        "Project Grimhold/Assets/Tests/EditMode/Editor/Stash/PreStartRefundRestoreTests.cs",
+        "Project Grimhold/Assets/Tests/EditMode/Editor/Stash/ProfileInventoryRulesTests.cs",
+        "Project Grimhold/Assets/Tests/EditMode/Editor/Stash/RaidReservationLifecycleTests.cs",
+        "Project Grimhold/Assets/Tests/EditMode/Editor/Stash/RemoteCommitRetryTests.cs",
+        "Project Grimhold/Assets/Tests/EditMode/Editor/Stash/RemoteShopTransactionServiceTests.cs",
+        "Project Grimhold/Assets/Tests/EditMode/Editor/Stash/ReservationAdmissionMarkerTests.cs",
+        "Project Grimhold/Assets/Tests/EditMode/Editor/Stash/ReservationBackendHarness.cs",
+        "Project Grimhold/Assets/Tests/EditMode/Editor/Stash/ReservationLoginAdmissionTests.cs",
+        "Project Grimhold/Assets/Tests/EditMode/Editor/Stash/RetiredLootIdsProfileTests.cs",
+        "Project Grimhold/Assets/Tests/EditMode/Editor/Stash/RetiredLootIdsProfileTests.cs.meta",
+        "Project Grimhold/Assets/Tests/EditMode/Editor/Stash/StashReservationInvariantTests.cs",
+        "Project Grimhold/Assets/Tests/EditMode/Editor/Stash/StashSplitTests.cs",
+        "Project Grimhold/Assets/Tests/EditMode/Editor/Stash/StashTransferCoordinatorTests.cs",
+        "Project Grimhold/Assets/Tests/EditMode/Editor/Stash/StashTransferEvaluationTests.cs",
+        "Project Grimhold/Assets/Tests/PlayMode/BreakableObjectPlayModeTests.cs",
+        "Project Grimhold/Assets/Tests/PlayMode/DefeatedPlayerLootIntegrationPlayModeTests.cs",
+        "Project Grimhold/Assets/Tests/PlayMode/ExtractionProgressPlayModeTests.cs",
+        "Project Grimhold/Assets/Tests/PlayMode/FirstOpenExperiencePlayModeTests.cs",
+        "Project Grimhold/Assets/Tests/PlayMode/LockedLootContainerPlayModeTests.cs",
+        "Project Grimhold/Assets/Tests/PlayMode/Loot/EquipmentUnitStateCopyPlayModeTests.cs",
+        "Project Grimhold/Assets/Tests/PlayMode/Loot/LootContainerSocketedUnitsPlayModeTests.cs",
+        "Project Grimhold/Assets/Tests/PlayMode/Loot/PlayerLootReceiverWeaponModifiersPlayModeTests.cs",
+        "Project Grimhold/Assets/Tests/PlayMode/LootContainerPreSpawnPlayModeTests.cs",
+        "Project Grimhold/Assets/Tests/PlayMode/NetworkLootPickupPartialPickupPlayModeTests.cs",
+        "Project Grimhold/Assets/Tests/PlayMode/PlayerCorpseGenerationPlayModeTests.cs",
+        "Project Grimhold/Assets/Tests/PlayMode/PlayerDownedActionGatesPlayModeTests.cs",
+        "Project Grimhold/Assets/Tests/PlayMode/PlayerLootReceiverSlotsPlayModeTests.cs",
+        "Project Grimhold/Assets/Tests/PlayMode/Presentation/LobbyStashPresenterPlayModeTests.cs",
+        "Project Grimhold/Assets/Tests/PlayMode/Presentation/LootTransferPresenterFeedbackTests.cs",
+        "Project Grimhold/Assets/Tests/PlayMode/Presentation/LootTransferSlotFeedbackTests.cs",
+        "Project Grimhold/Assets/Tests/PlayMode/Presentation/RaidInventoryPresenterInteractionTests.cs",
+        "Project Grimhold/Assets/Tests/PlayMode/Presentation/RaidInventoryViewPlayModeTests.cs",
+        "Project Grimhold/Assets/Tests/PlayMode/Presentation/TownRaidLossNoticePresenterPlayModeTests.cs",
+        "Project Grimhold/Assets/Tests/PlayMode/UtilityExpeditionPlayModeTests.cs",
+        "Project Grimhold/Docs/Architecture/LocalPlayerPersistenceArchitecture.md",
+        "Project Grimhold/Docs/Architecture/RaidInventoryUIArchitecture.md",
+        "backend/README.md",
+        "backend/scripts/migrate_retired_loot_ids.js",
+        "backend/src/config/shopCatalog.js",
+        "backend/tests/commerce.catalog.doc23.test.js",
+        "backend/tests/concurrency/inventory.real.test.js",
+        "backend/tests/concurrency/inventory.refund.real.test.js",
+        "backend/tests/concurrency/inventory.split.real.test.js",
+        "backend/tests/concurrency/inventory.transferAll.real.test.js",
+        "backend/tests/concurrency/raid.result.real.test.js",
+        "backend/tests/defeat.commit.test.js",
+        "backend/tests/economy.telemetry.raid.test.js",
+        "backend/tests/equipment.slot-category.test.js",
+        "backend/tests/extraction.commit.claim-release.test.js",
+        "backend/tests/gem.catalog.test.js",
+        "backend/tests/integration/inventory.slots.expand.test.js",
+        "backend/tests/integration/inventory.slots.test.js",
+        "backend/tests/integration/inventory.split.test.js",
+        "backend/tests/integration/inventory.transferAll.test.js",
+        "backend/tests/integration/item.instances.test.js",
+        "backend/tests/integration/migrate.gem.instances.test.js",
+        "backend/tests/integration/migrate.inventory.slots.test.js",
+        "backend/tests/integration/reservation.guard.integration.test.js",
+        "backend/tests/integration/shop.buyback.test.js",
+        "backend/tests/integration/shop.trade.test.js",
+        "backend/tests/inventory.buyback.test.js",
+        "backend/tests/inventory.extraction.test.js",
+        "backend/tests/inventory.gems.pieces.test.js",
+        "backend/tests/inventory.gems.test.js",
+        "backend/tests/inventory.instances.test.js",
+        "backend/tests/inventory.protocol.test.js",
+        "backend/tests/inventory.refund.probe.test.js",
+        "backend/tests/inventory.refund.test.js",
+        "backend/tests/inventory.shop.test.js",
+        "backend/tests/inventory.slots.test.js",
+        "backend/tests/inventory.split.test.js",
+        "backend/tests/inventory.training.test.js",
+        "backend/tests/inventory.training.verifier.test.js",
+        "backend/tests/inventory.transferAll.test.js",
+        "backend/tests/item.catalog.parity.test.js",
+        "backend/tests/item.instances.gems.test.js",
+        "backend/tests/item.instances.sockets.test.js",
+        "backend/tests/migrate.gem.instances.test.js",
+        "backend/tests/migrate.inventory.slots.test.js",
+        "backend/tests/migrate.item.instances.test.js",
+        "backend/tests/migrate.legacy.item.ids.test.js",
+        "backend/tests/migrate.retired.loot.ids.test.js",
+        "backend/tests/migrate.socket.instances.test.js",
+        "backend/tests/raid.result.authority.test.js",
+        "backend/tests/raid.result.test.js",
+        "backend/tests/shop.receipt-retention.test.js",
+        "odd/tasks/retire-bone-item.md"
+      ],
+      "originalType": "feat",
+      "originalScope": "loot",
+      "originalSection": "Features",
+      "breaking": false,
+      "reverts": null,
+      "section": "Features",
+      "confidence": "explicit",
+      "systems": [
+        "Combat",
+        "Abilities",
+        "Extraction",
+        "Inventory & Loot",
+        "Networking & Sessions",
+        "Persistence & Backend",
+        "Art & Animation",
+        "Build & Tooling",
+        "Documentation",
+        "Tests"
+      ],
+      "evidence": [
+        {
+          "source": "type",
+          "value": "feat",
+          "supports": "Features"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Art/Props/HealthPotion-Interactable.png",
+          "supports": "Combat"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Art/Props/HealthPotion-Interactable.png.meta",
+          "supports": "Combat"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Art/Props/HealthPotion-Interactable_NormalMap.png",
+          "supports": "Combat"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Art/Props/HealthPotion-Interactable_NormalMap.png.meta",
+          "supports": "Combat"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Art/Props/HealthPotion.png",
+          "supports": "Combat"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Art/Props/HealthPotion.png.meta",
+          "supports": "Combat"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Art/Props/HealthPotion_NormalMap.png",
+          "supports": "Combat"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Art/Props/HealthPotion_NormalMap.png.meta",
+          "supports": "Combat"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/Loot/WeaponCatalogTests.cs",
+          "supports": "Combat"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/PlayMode/Loot/PlayerLootReceiverWeaponModifiersPlayModeTests.cs",
+          "supports": "Combat"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/PlayMode/UtilityExpeditionPlayModeTests.cs",
+          "supports": "Abilities"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/Backend/ExtractionPayloadModifiersTests.cs",
+          "supports": "Extraction"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/Backend/ExtractionSocketedUnitsTests.cs",
+          "supports": "Extraction"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/Scenario/ExtractionProgressPrefabTests.cs",
+          "supports": "Extraction"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/Stash/PendingExtractionRecoveryTests.cs",
+          "supports": "Extraction"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/PlayMode/ExtractionProgressPlayModeTests.cs",
+          "supports": "Extraction"
+        },
+        {
+          "source": "path",
+          "value": "backend/tests/extraction.commit.claim-release.test.js",
+          "supports": "Extraction"
+        },
+        {
+          "source": "path",
+          "value": "backend/tests/inventory.extraction.test.js",
+          "supports": "Extraction"
+        },
+        {
+          "source": "message-term",
+          "value": "extraction",
+          "supports": "Extraction"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Prefabs/LootPickup.prefab",
+          "supports": "Inventory & Loot"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Scriptable Objects/Loot/Catalogs/LootDefinitionCatalog.asset",
+          "supports": "Inventory & Loot"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Scriptable Objects/Loot/Definitions/Bone.asset",
+          "supports": "Inventory & Loot"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Scriptable Objects/Loot/Definitions/Bone.asset.meta",
+          "supports": "Inventory & Loot"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Scriptable Objects/Loot/Tables/DefaultLootContainerContentTable.asset",
+          "supports": "Inventory & Loot"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Scriptable Objects/Loot/Tables/EnemyLootContainerContentTable.asset",
+          "supports": "Inventory & Loot"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Scriptable Objects/RaidLootValueCatalog.asset",
+          "supports": "Inventory & Loot"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Scripts/Loot/RetiredLootIds.cs",
+          "supports": "Inventory & Loot"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Scripts/Loot/RetiredLootIds.cs.meta",
+          "supports": "Inventory & Loot"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/Backend/EquipmentInstanceBackendTests.cs",
+          "supports": "Inventory & Loot"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/Backend/InventoryProtocolSlotTests.cs",
+          "supports": "Inventory & Loot"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/Equipment/ArmorSetCatalogTests.cs",
+          "supports": "Inventory & Loot"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/Equipment/PreparedEquipmentTests.cs",
+          "supports": "Inventory & Loot"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/Loot/CorpseLootProjectionTests.cs",
+          "supports": "Inventory & Loot"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/Loot/LootInventoryValueCalculatorTests.cs",
+          "supports": "Inventory & Loot"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/Loot/LootTransferFeedbackStateTests.cs",
+          "supports": "Inventory & Loot"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/Loot/RaidLootTakeAllStateTests.cs",
+          "supports": "Inventory & Loot"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/Loot/WeaponCatalogTests.cs",
+          "supports": "Inventory & Loot"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/Presentation/LootEquipContextActionProviderTests.cs",
+          "supports": "Inventory & Loot"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/Stash/EquipmentInstancePersistenceTests.cs",
+          "supports": "Inventory & Loot"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/Stash/LocalLoadoutInventoryReadSourceTests.cs",
+          "supports": "Inventory & Loot"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/Stash/ProfileInventoryRulesTests.cs",
+          "supports": "Inventory & Loot"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/Stash/RetiredLootIdsProfileTests.cs",
+          "supports": "Inventory & Loot"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/Stash/RetiredLootIdsProfileTests.cs.meta",
+          "supports": "Inventory & Loot"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/PlayMode/DefeatedPlayerLootIntegrationPlayModeTests.cs",
+          "supports": "Inventory & Loot"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/PlayMode/LockedLootContainerPlayModeTests.cs",
+          "supports": "Inventory & Loot"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/PlayMode/Loot/EquipmentUnitStateCopyPlayModeTests.cs",
+          "supports": "Inventory & Loot"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/PlayMode/Loot/LootContainerSocketedUnitsPlayModeTests.cs",
+          "supports": "Inventory & Loot"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/PlayMode/Loot/PlayerLootReceiverWeaponModifiersPlayModeTests.cs",
+          "supports": "Inventory & Loot"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/PlayMode/LootContainerPreSpawnPlayModeTests.cs",
+          "supports": "Inventory & Loot"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/PlayMode/NetworkLootPickupPartialPickupPlayModeTests.cs",
+          "supports": "Inventory & Loot"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/PlayMode/PlayerLootReceiverSlotsPlayModeTests.cs",
+          "supports": "Inventory & Loot"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/PlayMode/Presentation/LootTransferPresenterFeedbackTests.cs",
+          "supports": "Inventory & Loot"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/PlayMode/Presentation/LootTransferSlotFeedbackTests.cs",
+          "supports": "Inventory & Loot"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/PlayMode/Presentation/RaidInventoryPresenterInteractionTests.cs",
+          "supports": "Inventory & Loot"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/PlayMode/Presentation/RaidInventoryViewPlayModeTests.cs",
+          "supports": "Inventory & Loot"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Docs/Architecture/RaidInventoryUIArchitecture.md",
+          "supports": "Inventory & Loot"
+        },
+        {
+          "source": "path",
+          "value": "backend/scripts/migrate_retired_loot_ids.js",
+          "supports": "Inventory & Loot"
+        },
+        {
+          "source": "path",
+          "value": "backend/tests/concurrency/inventory.real.test.js",
+          "supports": "Inventory & Loot"
+        },
+        {
+          "source": "path",
+          "value": "backend/tests/concurrency/inventory.refund.real.test.js",
+          "supports": "Inventory & Loot"
+        },
+        {
+          "source": "path",
+          "value": "backend/tests/concurrency/inventory.split.real.test.js",
+          "supports": "Inventory & Loot"
+        },
+        {
+          "source": "path",
+          "value": "backend/tests/concurrency/inventory.transferAll.real.test.js",
+          "supports": "Inventory & Loot"
+        },
+        {
+          "source": "path",
+          "value": "backend/tests/equipment.slot-category.test.js",
+          "supports": "Inventory & Loot"
+        },
+        {
+          "source": "path",
+          "value": "backend/tests/integration/inventory.slots.expand.test.js",
+          "supports": "Inventory & Loot"
+        },
+        {
+          "source": "path",
+          "value": "backend/tests/integration/inventory.slots.test.js",
+          "supports": "Inventory & Loot"
+        },
+        {
+          "source": "path",
+          "value": "backend/tests/integration/inventory.split.test.js",
+          "supports": "Inventory & Loot"
+        },
+        {
+          "source": "path",
+          "value": "backend/tests/integration/inventory.transferAll.test.js",
+          "supports": "Inventory & Loot"
+        },
+        {
+          "source": "path",
+          "value": "backend/tests/integration/migrate.inventory.slots.test.js",
+          "supports": "Inventory & Loot"
+        },
+        {
+          "source": "path",
+          "value": "backend/tests/inventory.buyback.test.js",
+          "supports": "Inventory & Loot"
+        },
+        {
+          "source": "path",
+          "value": "backend/tests/inventory.extraction.test.js",
+          "supports": "Inventory & Loot"
+        },
+        {
+          "source": "path",
+          "value": "backend/tests/inventory.gems.pieces.test.js",
+          "supports": "Inventory & Loot"
+        },
+        {
+          "source": "path",
+          "value": "backend/tests/inventory.gems.test.js",
+          "supports": "Inventory & Loot"
+        },
+        {
+          "source": "path",
+          "value": "backend/tests/inventory.instances.test.js",
+          "supports": "Inventory & Loot"
+        },
+        {
+          "source": "path",
+          "value": "backend/tests/inventory.protocol.test.js",
+          "supports": "Inventory & Loot"
+        },
+        {
+          "source": "path",
+          "value": "backend/tests/inventory.refund.probe.test.js",
+          "supports": "Inventory & Loot"
+        },
+        {
+          "source": "path",
+          "value": "backend/tests/inventory.refund.test.js",
+          "supports": "Inventory & Loot"
+        },
+        {
+          "source": "path",
+          "value": "backend/tests/inventory.shop.test.js",
+          "supports": "Inventory & Loot"
+        },
+        {
+          "source": "path",
+          "value": "backend/tests/inventory.slots.test.js",
+          "supports": "Inventory & Loot"
+        },
+        {
+          "source": "path",
+          "value": "backend/tests/inventory.split.test.js",
+          "supports": "Inventory & Loot"
+        },
+        {
+          "source": "path",
+          "value": "backend/tests/inventory.training.test.js",
+          "supports": "Inventory & Loot"
+        },
+        {
+          "source": "path",
+          "value": "backend/tests/inventory.training.verifier.test.js",
+          "supports": "Inventory & Loot"
+        },
+        {
+          "source": "path",
+          "value": "backend/tests/inventory.transferAll.test.js",
+          "supports": "Inventory & Loot"
+        },
+        {
+          "source": "path",
+          "value": "backend/tests/migrate.inventory.slots.test.js",
+          "supports": "Inventory & Loot"
+        },
+        {
+          "source": "path",
+          "value": "backend/tests/migrate.retired.loot.ids.test.js",
+          "supports": "Inventory & Loot"
+        },
+        {
+          "source": "scope",
+          "value": "loot",
+          "supports": "Inventory & Loot"
+        },
+        {
+          "source": "message-term",
+          "value": "loot",
+          "supports": "Inventory & Loot"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/Commerce/TownMerchantTradeSessionTests.cs",
+          "supports": "Networking & Sessions"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/Networking/LaunchTicketReleaseTests.cs",
+          "supports": "Networking & Sessions"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/Networking/MerchantRequestValidatorTests.cs",
+          "supports": "Networking & Sessions"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/Networking/MerchantStockConfigurationTests.cs",
+          "supports": "Networking & Sessions"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/Networking/MerchantTradeWireCodecTests.cs",
+          "supports": "Networking & Sessions"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/Networking/PreStartRefundCoordinatorTests.cs",
+          "supports": "Networking & Sessions"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/Networking/RaidAdmissionInstanceTests.cs",
+          "supports": "Networking & Sessions"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/Networking/RaidAdmissionLoadoutMatcherTests.cs",
+          "supports": "Networking & Sessions"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/Networking/RaidAdmissionSlotAggregationTests.cs",
+          "supports": "Networking & Sessions"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/Networking/RaidAdmissionSocketTransportTests.cs",
+          "supports": "Networking & Sessions"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/Networking/RaidLossNoticeSlotTests.cs",
+          "supports": "Networking & Sessions"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/Networking/RaidLossNoticeTests.cs",
+          "supports": "Networking & Sessions"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/PlayMode/Presentation/LobbyStashPresenterPlayModeTests.cs",
+          "supports": "Networking & Sessions"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Scripts/Stash/LocalProfileSaveCodec.cs",
+          "supports": "Persistence & Backend"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/Backend/EquipmentInstanceBackendTests.cs",
+          "supports": "Persistence & Backend"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/Backend/ExtractionPayloadModifiersTests.cs",
+          "supports": "Persistence & Backend"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/Backend/ExtractionSocketedUnitsTests.cs",
+          "supports": "Persistence & Backend"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/Backend/GemInstanceBackendTests.cs",
+          "supports": "Persistence & Backend"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/Backend/InventoryProtocolSlotTests.cs",
+          "supports": "Persistence & Backend"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/Backend/TokenRefreshTests.cs",
+          "supports": "Persistence & Backend"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/LocalProfilePersistenceEditModeTests.cs",
+          "supports": "Persistence & Backend"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/ShopTransactionPersistenceEditModeTests.cs",
+          "supports": "Persistence & Backend"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/Stash/EquipmentInstancePersistenceTests.cs",
+          "supports": "Persistence & Backend"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/Stash/GemInstancePersistenceTests.cs",
+          "supports": "Persistence & Backend"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/Stash/LocalProfileShopReceiptRecoveryTests.cs",
+          "supports": "Persistence & Backend"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/Stash/PhysicalProfileSlotTests.cs",
+          "supports": "Persistence & Backend"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/Stash/ProfileInventoryRulesTests.cs",
+          "supports": "Persistence & Backend"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/Stash/ReservationBackendHarness.cs",
+          "supports": "Persistence & Backend"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/Stash/RetiredLootIdsProfileTests.cs",
+          "supports": "Persistence & Backend"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/Stash/RetiredLootIdsProfileTests.cs.meta",
+          "supports": "Persistence & Backend"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Docs/Architecture/LocalPlayerPersistenceArchitecture.md",
+          "supports": "Persistence & Backend"
+        },
+        {
+          "source": "path",
+          "value": "backend/README.md",
+          "supports": "Persistence & Backend"
+        },
+        {
+          "source": "path",
+          "value": "backend/scripts/migrate_retired_loot_ids.js",
+          "supports": "Persistence & Backend"
+        },
+        {
+          "source": "path",
+          "value": "backend/src/config/shopCatalog.js",
+          "supports": "Persistence & Backend"
+        },
+        {
+          "source": "path",
+          "value": "backend/tests/commerce.catalog.doc23.test.js",
+          "supports": "Persistence & Backend"
+        },
+        {
+          "source": "path",
+          "value": "backend/tests/concurrency/inventory.real.test.js",
+          "supports": "Persistence & Backend"
+        },
+        {
+          "source": "path",
+          "value": "backend/tests/concurrency/inventory.refund.real.test.js",
+          "supports": "Persistence & Backend"
+        },
+        {
+          "source": "path",
+          "value": "backend/tests/concurrency/inventory.split.real.test.js",
+          "supports": "Persistence & Backend"
+        },
+        {
+          "source": "path",
+          "value": "backend/tests/concurrency/inventory.transferAll.real.test.js",
+          "supports": "Persistence & Backend"
+        },
+        {
+          "source": "path",
+          "value": "backend/tests/concurrency/raid.result.real.test.js",
+          "supports": "Persistence & Backend"
+        },
+        {
+          "source": "path",
+          "value": "backend/tests/defeat.commit.test.js",
+          "supports": "Persistence & Backend"
+        },
+        {
+          "source": "path",
+          "value": "backend/tests/economy.telemetry.raid.test.js",
+          "supports": "Persistence & Backend"
+        },
+        {
+          "source": "path",
+          "value": "backend/tests/equipment.slot-category.test.js",
+          "supports": "Persistence & Backend"
+        },
+        {
+          "source": "path",
+          "value": "backend/tests/extraction.commit.claim-release.test.js",
+          "supports": "Persistence & Backend"
+        },
+        {
+          "source": "path",
+          "value": "backend/tests/gem.catalog.test.js",
+          "supports": "Persistence & Backend"
+        },
+        {
+          "source": "path",
+          "value": "backend/tests/integration/inventory.slots.expand.test.js",
+          "supports": "Persistence & Backend"
+        },
+        {
+          "source": "path",
+          "value": "backend/tests/integration/inventory.slots.test.js",
+          "supports": "Persistence & Backend"
+        },
+        {
+          "source": "path",
+          "value": "backend/tests/integration/inventory.split.test.js",
+          "supports": "Persistence & Backend"
+        },
+        {
+          "source": "path",
+          "value": "backend/tests/integration/inventory.transferAll.test.js",
+          "supports": "Persistence & Backend"
+        },
+        {
+          "source": "path",
+          "value": "backend/tests/integration/item.instances.test.js",
+          "supports": "Persistence & Backend"
+        },
+        {
+          "source": "path",
+          "value": "backend/tests/integration/migrate.gem.instances.test.js",
+          "supports": "Persistence & Backend"
+        },
+        {
+          "source": "path",
+          "value": "backend/tests/integration/migrate.inventory.slots.test.js",
+          "supports": "Persistence & Backend"
+        },
+        {
+          "source": "path",
+          "value": "backend/tests/integration/reservation.guard.integration.test.js",
+          "supports": "Persistence & Backend"
+        },
+        {
+          "source": "path",
+          "value": "backend/tests/integration/shop.buyback.test.js",
+          "supports": "Persistence & Backend"
+        },
+        {
+          "source": "path",
+          "value": "backend/tests/integration/shop.trade.test.js",
+          "supports": "Persistence & Backend"
+        },
+        {
+          "source": "path",
+          "value": "backend/tests/inventory.buyback.test.js",
+          "supports": "Persistence & Backend"
+        },
+        {
+          "source": "path",
+          "value": "backend/tests/inventory.extraction.test.js",
+          "supports": "Persistence & Backend"
+        },
+        {
+          "source": "path",
+          "value": "backend/tests/inventory.gems.pieces.test.js",
+          "supports": "Persistence & Backend"
+        },
+        {
+          "source": "path",
+          "value": "backend/tests/inventory.gems.test.js",
+          "supports": "Persistence & Backend"
+        },
+        {
+          "source": "path",
+          "value": "backend/tests/inventory.instances.test.js",
+          "supports": "Persistence & Backend"
+        },
+        {
+          "source": "path",
+          "value": "backend/tests/inventory.protocol.test.js",
+          "supports": "Persistence & Backend"
+        },
+        {
+          "source": "path",
+          "value": "backend/tests/inventory.refund.probe.test.js",
+          "supports": "Persistence & Backend"
+        },
+        {
+          "source": "path",
+          "value": "backend/tests/inventory.refund.test.js",
+          "supports": "Persistence & Backend"
+        },
+        {
+          "source": "path",
+          "value": "backend/tests/inventory.shop.test.js",
+          "supports": "Persistence & Backend"
+        },
+        {
+          "source": "path",
+          "value": "backend/tests/inventory.slots.test.js",
+          "supports": "Persistence & Backend"
+        },
+        {
+          "source": "path",
+          "value": "backend/tests/inventory.split.test.js",
+          "supports": "Persistence & Backend"
+        },
+        {
+          "source": "path",
+          "value": "backend/tests/inventory.training.test.js",
+          "supports": "Persistence & Backend"
+        },
+        {
+          "source": "path",
+          "value": "backend/tests/inventory.training.verifier.test.js",
+          "supports": "Persistence & Backend"
+        },
+        {
+          "source": "path",
+          "value": "backend/tests/inventory.transferAll.test.js",
+          "supports": "Persistence & Backend"
+        },
+        {
+          "source": "path",
+          "value": "backend/tests/item.catalog.parity.test.js",
+          "supports": "Persistence & Backend"
+        },
+        {
+          "source": "path",
+          "value": "backend/tests/item.instances.gems.test.js",
+          "supports": "Persistence & Backend"
+        },
+        {
+          "source": "path",
+          "value": "backend/tests/item.instances.sockets.test.js",
+          "supports": "Persistence & Backend"
+        },
+        {
+          "source": "path",
+          "value": "backend/tests/migrate.gem.instances.test.js",
+          "supports": "Persistence & Backend"
+        },
+        {
+          "source": "path",
+          "value": "backend/tests/migrate.inventory.slots.test.js",
+          "supports": "Persistence & Backend"
+        },
+        {
+          "source": "path",
+          "value": "backend/tests/migrate.item.instances.test.js",
+          "supports": "Persistence & Backend"
+        },
+        {
+          "source": "path",
+          "value": "backend/tests/migrate.legacy.item.ids.test.js",
+          "supports": "Persistence & Backend"
+        },
+        {
+          "source": "path",
+          "value": "backend/tests/migrate.retired.loot.ids.test.js",
+          "supports": "Persistence & Backend"
+        },
+        {
+          "source": "path",
+          "value": "backend/tests/migrate.socket.instances.test.js",
+          "supports": "Persistence & Backend"
+        },
+        {
+          "source": "path",
+          "value": "backend/tests/raid.result.authority.test.js",
+          "supports": "Persistence & Backend"
+        },
+        {
+          "source": "path",
+          "value": "backend/tests/raid.result.test.js",
+          "supports": "Persistence & Backend"
+        },
+        {
+          "source": "path",
+          "value": "backend/tests/shop.receipt-retention.test.js",
+          "supports": "Persistence & Backend"
+        },
+        {
+          "source": "message-term",
+          "value": "backend",
+          "supports": "Persistence & Backend"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Art/Props/Bone-Interactable.png",
+          "supports": "Art & Animation"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Art/Props/Bone-Interactable.png.meta",
+          "supports": "Art & Animation"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Art/Props/Bone-Interactable_NormalMap.png",
+          "supports": "Art & Animation"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Art/Props/Bone-Interactable_NormalMap.png.meta",
+          "supports": "Art & Animation"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Art/Props/Bone.png",
+          "supports": "Art & Animation"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Art/Props/Bone.png.meta",
+          "supports": "Art & Animation"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Art/Props/Bone_NormalMap.png",
+          "supports": "Art & Animation"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Art/Props/Bone_NormalMap.png.meta",
+          "supports": "Art & Animation"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Art/Props/HealthPotion-Interactable.png",
+          "supports": "Art & Animation"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Art/Props/HealthPotion-Interactable.png.meta",
+          "supports": "Art & Animation"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Art/Props/HealthPotion-Interactable_NormalMap.png",
+          "supports": "Art & Animation"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Art/Props/HealthPotion-Interactable_NormalMap.png.meta",
+          "supports": "Art & Animation"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Art/Props/HealthPotion.png",
+          "supports": "Art & Animation"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Art/Props/HealthPotion.png.meta",
+          "supports": "Art & Animation"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Art/Props/HealthPotion_NormalMap.png",
+          "supports": "Art & Animation"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Art/Props/HealthPotion_NormalMap.png.meta",
+          "supports": "Art & Animation"
+        },
+        {
+          "source": "message-term",
+          "value": "sprites",
+          "supports": "Art & Animation"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/Backend/EquipmentInstanceBackendTests.cs",
+          "supports": "Build & Tooling"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/Backend/ExtractionPayloadModifiersTests.cs",
+          "supports": "Build & Tooling"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/Backend/ExtractionSocketedUnitsTests.cs",
+          "supports": "Build & Tooling"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/Backend/GemInstanceBackendTests.cs",
+          "supports": "Build & Tooling"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/Backend/InventoryProtocolSlotTests.cs",
+          "supports": "Build & Tooling"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/Backend/TokenRefreshTests.cs",
+          "supports": "Build & Tooling"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/Commerce/ArmorCommerceParityTests.cs",
+          "supports": "Build & Tooling"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/Commerce/BuybackLedgerTests.cs",
+          "supports": "Build & Tooling"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/Commerce/MerchantTradeDraftTests.cs",
+          "supports": "Build & Tooling"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/Commerce/MerchantTradePreviewTests.cs",
+          "supports": "Build & Tooling"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/Commerce/MerchantTradeTicketTests.cs",
+          "supports": "Build & Tooling"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/Commerce/ShopTransactionRetentionWireTests.cs",
+          "supports": "Build & Tooling"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/Commerce/TownMerchantTradeSessionTests.cs",
+          "supports": "Build & Tooling"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/Equipment/ArmorSetCatalogTests.cs",
+          "supports": "Build & Tooling"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/Equipment/PreparedEquipmentTests.cs",
+          "supports": "Build & Tooling"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/LocalProfilePersistenceEditModeTests.cs",
+          "supports": "Build & Tooling"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/Loot/CorpseLootProjectionTests.cs",
+          "supports": "Build & Tooling"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/Loot/LootInventoryValueCalculatorTests.cs",
+          "supports": "Build & Tooling"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/Loot/LootTransferFeedbackStateTests.cs",
+          "supports": "Build & Tooling"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/Loot/RaidLootTakeAllStateTests.cs",
+          "supports": "Build & Tooling"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/Loot/WeaponCatalogTests.cs",
+          "supports": "Build & Tooling"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/Networking/LaunchTicketReleaseTests.cs",
+          "supports": "Build & Tooling"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/Networking/MerchantRequestValidatorTests.cs",
+          "supports": "Build & Tooling"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/Networking/MerchantStockConfigurationTests.cs",
+          "supports": "Build & Tooling"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/Networking/MerchantTradeWireCodecTests.cs",
+          "supports": "Build & Tooling"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/Networking/PreStartRefundCoordinatorTests.cs",
+          "supports": "Build & Tooling"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/Networking/RaidAdmissionInstanceTests.cs",
+          "supports": "Build & Tooling"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/Networking/RaidAdmissionLoadoutMatcherTests.cs",
+          "supports": "Build & Tooling"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/Networking/RaidAdmissionSlotAggregationTests.cs",
+          "supports": "Build & Tooling"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/Networking/RaidAdmissionSocketTransportTests.cs",
+          "supports": "Build & Tooling"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/Networking/RaidLossNoticeSlotTests.cs",
+          "supports": "Build & Tooling"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/Networking/RaidLossNoticeTests.cs",
+          "supports": "Build & Tooling"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/Presentation/LootEquipContextActionProviderTests.cs",
+          "supports": "Build & Tooling"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/Presentation/SlotIconBoxSizingTests.cs",
+          "supports": "Build & Tooling"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/Presentation/TownRaidLossNoticePresentationTests.cs",
+          "supports": "Build & Tooling"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/Scenario/ExtractionProgressPrefabTests.cs",
+          "supports": "Build & Tooling"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/ShopTransactionPersistenceEditModeTests.cs",
+          "supports": "Build & Tooling"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/Stash/EquipmentInstancePersistenceTests.cs",
+          "supports": "Build & Tooling"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/Stash/GemInstancePersistenceTests.cs",
+          "supports": "Build & Tooling"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/Stash/GemInstanceTownProtocolTests.cs",
+          "supports": "Build & Tooling"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/Stash/LocalLoadoutInventoryReadSourceTests.cs",
+          "supports": "Build & Tooling"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/Stash/LocalProfileShopReceiptRecoveryTests.cs",
+          "supports": "Build & Tooling"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/Stash/PendingExtractionRecoveryTests.cs",
+          "supports": "Build & Tooling"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/Stash/PhysicalProfileSlotTests.cs",
+          "supports": "Build & Tooling"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/Stash/PreStartRefundRestoreTests.cs",
+          "supports": "Build & Tooling"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/Stash/ProfileInventoryRulesTests.cs",
+          "supports": "Build & Tooling"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/Stash/RaidReservationLifecycleTests.cs",
+          "supports": "Build & Tooling"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/Stash/RemoteCommitRetryTests.cs",
+          "supports": "Build & Tooling"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/Stash/RemoteShopTransactionServiceTests.cs",
+          "supports": "Build & Tooling"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/Stash/ReservationAdmissionMarkerTests.cs",
+          "supports": "Build & Tooling"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/Stash/ReservationBackendHarness.cs",
+          "supports": "Build & Tooling"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/Stash/ReservationLoginAdmissionTests.cs",
+          "supports": "Build & Tooling"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/Stash/RetiredLootIdsProfileTests.cs",
+          "supports": "Build & Tooling"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/Stash/RetiredLootIdsProfileTests.cs.meta",
+          "supports": "Build & Tooling"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/Stash/StashReservationInvariantTests.cs",
+          "supports": "Build & Tooling"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/Stash/StashSplitTests.cs",
+          "supports": "Build & Tooling"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/Stash/StashTransferCoordinatorTests.cs",
+          "supports": "Build & Tooling"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/Stash/StashTransferEvaluationTests.cs",
+          "supports": "Build & Tooling"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Docs/Architecture/LocalPlayerPersistenceArchitecture.md",
+          "supports": "Documentation"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Docs/Architecture/RaidInventoryUIArchitecture.md",
+          "supports": "Documentation"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/Backend/EquipmentInstanceBackendTests.cs",
+          "supports": "Tests"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/Backend/ExtractionPayloadModifiersTests.cs",
+          "supports": "Tests"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/Backend/ExtractionSocketedUnitsTests.cs",
+          "supports": "Tests"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/Backend/GemInstanceBackendTests.cs",
+          "supports": "Tests"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/Backend/InventoryProtocolSlotTests.cs",
+          "supports": "Tests"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/Backend/TokenRefreshTests.cs",
+          "supports": "Tests"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/Commerce/ArmorCommerceParityTests.cs",
+          "supports": "Tests"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/Commerce/BuybackLedgerTests.cs",
+          "supports": "Tests"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/Commerce/MerchantTradeDraftTests.cs",
+          "supports": "Tests"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/Commerce/MerchantTradePreviewTests.cs",
+          "supports": "Tests"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/Commerce/MerchantTradeTicketTests.cs",
+          "supports": "Tests"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/Commerce/ShopTransactionRetentionWireTests.cs",
+          "supports": "Tests"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/Commerce/TownMerchantTradeSessionTests.cs",
+          "supports": "Tests"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/Equipment/ArmorSetCatalogTests.cs",
+          "supports": "Tests"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/Equipment/PreparedEquipmentTests.cs",
+          "supports": "Tests"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/LocalProfilePersistenceEditModeTests.cs",
+          "supports": "Tests"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/Loot/CorpseLootProjectionTests.cs",
+          "supports": "Tests"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/Loot/LootInventoryValueCalculatorTests.cs",
+          "supports": "Tests"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/Loot/LootTransferFeedbackStateTests.cs",
+          "supports": "Tests"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/Loot/RaidLootTakeAllStateTests.cs",
+          "supports": "Tests"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/Loot/WeaponCatalogTests.cs",
+          "supports": "Tests"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/Networking/LaunchTicketReleaseTests.cs",
+          "supports": "Tests"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/Networking/MerchantRequestValidatorTests.cs",
+          "supports": "Tests"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/Networking/MerchantStockConfigurationTests.cs",
+          "supports": "Tests"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/Networking/MerchantTradeWireCodecTests.cs",
+          "supports": "Tests"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/Networking/PreStartRefundCoordinatorTests.cs",
+          "supports": "Tests"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/Networking/RaidAdmissionInstanceTests.cs",
+          "supports": "Tests"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/Networking/RaidAdmissionLoadoutMatcherTests.cs",
+          "supports": "Tests"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/Networking/RaidAdmissionSlotAggregationTests.cs",
+          "supports": "Tests"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/Networking/RaidAdmissionSocketTransportTests.cs",
+          "supports": "Tests"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/Networking/RaidLossNoticeSlotTests.cs",
+          "supports": "Tests"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/Networking/RaidLossNoticeTests.cs",
+          "supports": "Tests"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/Presentation/LootEquipContextActionProviderTests.cs",
+          "supports": "Tests"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/Presentation/SlotIconBoxSizingTests.cs",
+          "supports": "Tests"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/Presentation/TownRaidLossNoticePresentationTests.cs",
+          "supports": "Tests"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/Scenario/ExtractionProgressPrefabTests.cs",
+          "supports": "Tests"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/ShopTransactionPersistenceEditModeTests.cs",
+          "supports": "Tests"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/Stash/EquipmentInstancePersistenceTests.cs",
+          "supports": "Tests"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/Stash/GemInstancePersistenceTests.cs",
+          "supports": "Tests"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/Stash/GemInstanceTownProtocolTests.cs",
+          "supports": "Tests"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/Stash/LocalLoadoutInventoryReadSourceTests.cs",
+          "supports": "Tests"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/Stash/LocalProfileShopReceiptRecoveryTests.cs",
+          "supports": "Tests"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/Stash/PendingExtractionRecoveryTests.cs",
+          "supports": "Tests"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/Stash/PhysicalProfileSlotTests.cs",
+          "supports": "Tests"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/Stash/PreStartRefundRestoreTests.cs",
+          "supports": "Tests"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/Stash/ProfileInventoryRulesTests.cs",
+          "supports": "Tests"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/Stash/RaidReservationLifecycleTests.cs",
+          "supports": "Tests"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/Stash/RemoteCommitRetryTests.cs",
+          "supports": "Tests"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/Stash/RemoteShopTransactionServiceTests.cs",
+          "supports": "Tests"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/Stash/ReservationAdmissionMarkerTests.cs",
+          "supports": "Tests"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/Stash/ReservationBackendHarness.cs",
+          "supports": "Tests"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/Stash/ReservationLoginAdmissionTests.cs",
+          "supports": "Tests"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/Stash/RetiredLootIdsProfileTests.cs",
+          "supports": "Tests"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/Stash/RetiredLootIdsProfileTests.cs.meta",
+          "supports": "Tests"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/Stash/StashReservationInvariantTests.cs",
+          "supports": "Tests"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/Stash/StashSplitTests.cs",
+          "supports": "Tests"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/Stash/StashTransferCoordinatorTests.cs",
+          "supports": "Tests"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/Stash/StashTransferEvaluationTests.cs",
+          "supports": "Tests"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/PlayMode/BreakableObjectPlayModeTests.cs",
+          "supports": "Tests"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/PlayMode/DefeatedPlayerLootIntegrationPlayModeTests.cs",
+          "supports": "Tests"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/PlayMode/ExtractionProgressPlayModeTests.cs",
+          "supports": "Tests"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/PlayMode/FirstOpenExperiencePlayModeTests.cs",
+          "supports": "Tests"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/PlayMode/LockedLootContainerPlayModeTests.cs",
+          "supports": "Tests"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/PlayMode/Loot/EquipmentUnitStateCopyPlayModeTests.cs",
+          "supports": "Tests"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/PlayMode/Loot/LootContainerSocketedUnitsPlayModeTests.cs",
+          "supports": "Tests"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/PlayMode/Loot/PlayerLootReceiverWeaponModifiersPlayModeTests.cs",
+          "supports": "Tests"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/PlayMode/LootContainerPreSpawnPlayModeTests.cs",
+          "supports": "Tests"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/PlayMode/NetworkLootPickupPartialPickupPlayModeTests.cs",
+          "supports": "Tests"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/PlayMode/PlayerCorpseGenerationPlayModeTests.cs",
+          "supports": "Tests"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/PlayMode/PlayerDownedActionGatesPlayModeTests.cs",
+          "supports": "Tests"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/PlayMode/PlayerLootReceiverSlotsPlayModeTests.cs",
+          "supports": "Tests"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/PlayMode/Presentation/LobbyStashPresenterPlayModeTests.cs",
+          "supports": "Tests"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/PlayMode/Presentation/LootTransferPresenterFeedbackTests.cs",
+          "supports": "Tests"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/PlayMode/Presentation/LootTransferSlotFeedbackTests.cs",
+          "supports": "Tests"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/PlayMode/Presentation/RaidInventoryPresenterInteractionTests.cs",
+          "supports": "Tests"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/PlayMode/Presentation/RaidInventoryViewPlayModeTests.cs",
+          "supports": "Tests"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/PlayMode/Presentation/TownRaidLossNoticePresenterPlayModeTests.cs",
+          "supports": "Tests"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/PlayMode/UtilityExpeditionPlayModeTests.cs",
+          "supports": "Tests"
+        },
+        {
+          "source": "path",
+          "value": "backend/tests/commerce.catalog.doc23.test.js",
+          "supports": "Tests"
+        },
+        {
+          "source": "path",
+          "value": "backend/tests/concurrency/inventory.real.test.js",
+          "supports": "Tests"
+        },
+        {
+          "source": "path",
+          "value": "backend/tests/concurrency/inventory.refund.real.test.js",
+          "supports": "Tests"
+        },
+        {
+          "source": "path",
+          "value": "backend/tests/concurrency/inventory.split.real.test.js",
+          "supports": "Tests"
+        },
+        {
+          "source": "path",
+          "value": "backend/tests/concurrency/inventory.transferAll.real.test.js",
+          "supports": "Tests"
+        },
+        {
+          "source": "path",
+          "value": "backend/tests/concurrency/raid.result.real.test.js",
+          "supports": "Tests"
+        },
+        {
+          "source": "path",
+          "value": "backend/tests/defeat.commit.test.js",
+          "supports": "Tests"
+        },
+        {
+          "source": "path",
+          "value": "backend/tests/economy.telemetry.raid.test.js",
+          "supports": "Tests"
+        },
+        {
+          "source": "path",
+          "value": "backend/tests/equipment.slot-category.test.js",
+          "supports": "Tests"
+        },
+        {
+          "source": "path",
+          "value": "backend/tests/extraction.commit.claim-release.test.js",
+          "supports": "Tests"
+        },
+        {
+          "source": "path",
+          "value": "backend/tests/gem.catalog.test.js",
+          "supports": "Tests"
+        },
+        {
+          "source": "path",
+          "value": "backend/tests/integration/inventory.slots.expand.test.js",
+          "supports": "Tests"
+        },
+        {
+          "source": "path",
+          "value": "backend/tests/integration/inventory.slots.test.js",
+          "supports": "Tests"
+        },
+        {
+          "source": "path",
+          "value": "backend/tests/integration/inventory.split.test.js",
+          "supports": "Tests"
+        },
+        {
+          "source": "path",
+          "value": "backend/tests/integration/inventory.transferAll.test.js",
+          "supports": "Tests"
+        },
+        {
+          "source": "path",
+          "value": "backend/tests/integration/item.instances.test.js",
+          "supports": "Tests"
+        },
+        {
+          "source": "path",
+          "value": "backend/tests/integration/migrate.gem.instances.test.js",
+          "supports": "Tests"
+        },
+        {
+          "source": "path",
+          "value": "backend/tests/integration/migrate.inventory.slots.test.js",
+          "supports": "Tests"
+        },
+        {
+          "source": "path",
+          "value": "backend/tests/integration/reservation.guard.integration.test.js",
+          "supports": "Tests"
+        },
+        {
+          "source": "path",
+          "value": "backend/tests/integration/shop.buyback.test.js",
+          "supports": "Tests"
+        },
+        {
+          "source": "path",
+          "value": "backend/tests/integration/shop.trade.test.js",
+          "supports": "Tests"
+        },
+        {
+          "source": "path",
+          "value": "backend/tests/inventory.buyback.test.js",
+          "supports": "Tests"
+        },
+        {
+          "source": "path",
+          "value": "backend/tests/inventory.extraction.test.js",
+          "supports": "Tests"
+        },
+        {
+          "source": "path",
+          "value": "backend/tests/inventory.gems.pieces.test.js",
+          "supports": "Tests"
+        },
+        {
+          "source": "path",
+          "value": "backend/tests/inventory.gems.test.js",
+          "supports": "Tests"
+        },
+        {
+          "source": "path",
+          "value": "backend/tests/inventory.instances.test.js",
+          "supports": "Tests"
+        },
+        {
+          "source": "path",
+          "value": "backend/tests/inventory.protocol.test.js",
+          "supports": "Tests"
+        },
+        {
+          "source": "path",
+          "value": "backend/tests/inventory.refund.probe.test.js",
+          "supports": "Tests"
+        },
+        {
+          "source": "path",
+          "value": "backend/tests/inventory.refund.test.js",
+          "supports": "Tests"
+        },
+        {
+          "source": "path",
+          "value": "backend/tests/inventory.shop.test.js",
+          "supports": "Tests"
+        },
+        {
+          "source": "path",
+          "value": "backend/tests/inventory.slots.test.js",
+          "supports": "Tests"
+        },
+        {
+          "source": "path",
+          "value": "backend/tests/inventory.split.test.js",
+          "supports": "Tests"
+        },
+        {
+          "source": "path",
+          "value": "backend/tests/inventory.training.test.js",
+          "supports": "Tests"
+        },
+        {
+          "source": "path",
+          "value": "backend/tests/inventory.training.verifier.test.js",
+          "supports": "Tests"
+        },
+        {
+          "source": "path",
+          "value": "backend/tests/inventory.transferAll.test.js",
+          "supports": "Tests"
+        },
+        {
+          "source": "path",
+          "value": "backend/tests/item.catalog.parity.test.js",
+          "supports": "Tests"
+        },
+        {
+          "source": "path",
+          "value": "backend/tests/item.instances.gems.test.js",
+          "supports": "Tests"
+        },
+        {
+          "source": "path",
+          "value": "backend/tests/item.instances.sockets.test.js",
+          "supports": "Tests"
+        },
+        {
+          "source": "path",
+          "value": "backend/tests/migrate.gem.instances.test.js",
+          "supports": "Tests"
+        },
+        {
+          "source": "path",
+          "value": "backend/tests/migrate.inventory.slots.test.js",
+          "supports": "Tests"
+        },
+        {
+          "source": "path",
+          "value": "backend/tests/migrate.item.instances.test.js",
+          "supports": "Tests"
+        },
+        {
+          "source": "path",
+          "value": "backend/tests/migrate.legacy.item.ids.test.js",
+          "supports": "Tests"
+        },
+        {
+          "source": "path",
+          "value": "backend/tests/migrate.retired.loot.ids.test.js",
+          "supports": "Tests"
+        },
+        {
+          "source": "path",
+          "value": "backend/tests/migrate.socket.instances.test.js",
+          "supports": "Tests"
+        },
+        {
+          "source": "path",
+          "value": "backend/tests/raid.result.authority.test.js",
+          "supports": "Tests"
+        },
+        {
+          "source": "path",
+          "value": "backend/tests/raid.result.test.js",
+          "supports": "Tests"
+        },
+        {
+          "source": "path",
+          "value": "backend/tests/shop.receipt-retention.test.js",
+          "supports": "Tests"
+        },
+        {
+          "source": "message-term",
+          "value": "Tests",
+          "supports": "Tests"
+        }
+      ],
+      "diagnostics": [],
+      "generic": false,
+      "secondary": false
+    },
+    {
+      "sha": "75eb579fcc4b0be7ef92e5f88ecdb605852ea200",
+      "url": "https://github.com/Astro-Rift-Games/ProjectGrimhold/commit/75eb579fcc4b0be7ef92e5f88ecdb605852ea200",
+      "subject": "feat(inventory): fit slot icons into a 64x64 box",
+      "body": "Icons in every slot now use the space of a 64x64 box centred in the\ncell, as requested, instead of one uniform pixel density that left\nsmall items (gloves, coins, bone) tiny.\n\n- Each sprite is drawn at its own whole-number factor\n  k = max(1, floor(min(64 / w, 64 / h))) of its native size, so pixels\n  stay square and crisp; pixel size differs between items (accepted).\n- RaidInventorySlotView._iconBoxSize and the shared ApplyIconBox\n  helper replace _iconPixelScale; TownEquipmentSlotView uses the same\n  helper. Applies to grid, Stash, container, Quick Slots, equipment\n  and the Attributes grid, plus placeholders and the reserved glyph.\n- Prefabs only rename the serialized key; icon centres from the\n  previous unit already keep the box inside the frame and clear of the\n  stack count. No manifest, atlas or import changes.\n\nTests: SlotIconPixelDensityTests becomes SlotIconBoxSizingTests (same\nGUID); EmptyEquipmentCategoryTests asserts the box rule.\n\nDocs: RaidInventoryUIArchitecture.md icon sizing; ODD tracker\nodd/tasks/inventory-ui-polish.md (T8, L23-L25).\n\nPlayer-Improved: Item icons now fill their slots evenly, so small items like gloves and coins are easy to see.\n",
+      "date": "2026-12-03T23:15:52-03:00",
+      "files": [
+        "Project Grimhold/Assets/Prefabs/TownAttributeAssignmentView.prefab",
+        "Project Grimhold/Assets/Prefabs/UI/PlayerUI/ContainerLootPanel.prefab",
+        "Project Grimhold/Assets/Prefabs/UI/PlayerUI/EquipmentPanel.prefab",
+        "Project Grimhold/Assets/Prefabs/UI/PlayerUI/PlayerInventoryPanel.prefab",
+        "Project Grimhold/Assets/Prefabs/UI/RaidInventorySlot.prefab",
+        "Project Grimhold/Assets/Prefabs/UI/StashInventory.prefab",
+        "Project Grimhold/Assets/Scripts/Player/Presentation/RaidInventorySlotView.cs",
+        "Project Grimhold/Assets/Scripts/Player/Presentation/TownEquipmentSlotView.cs",
+        "Project Grimhold/Assets/Tests/EditMode/Editor/Presentation/EmptyEquipmentCategoryTests.cs",
+        "Project Grimhold/Assets/Tests/EditMode/Editor/Presentation/SlotIconBoxSizingTests.cs",
+        "Project Grimhold/Assets/Tests/EditMode/Editor/Presentation/SlotIconBoxSizingTests.cs.meta",
+        "Project Grimhold/Docs/Architecture/RaidInventoryUIArchitecture.md",
+        "odd/tasks/inventory-ui-polish.md"
+      ],
+      "originalType": "feat",
+      "originalScope": "inventory",
+      "originalSection": "Features",
+      "breaking": false,
+      "reverts": null,
+      "section": "Features",
+      "confidence": "explicit",
+      "systems": [
+        "Inventory & Loot",
+        "UI",
+        "Art & Animation",
+        "Build & Tooling",
+        "Documentation",
+        "Tests"
+      ],
+      "evidence": [
+        {
+          "source": "type",
+          "value": "feat",
+          "supports": "Features"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Prefabs/UI/PlayerUI/ContainerLootPanel.prefab",
+          "supports": "Inventory & Loot"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Prefabs/UI/PlayerUI/EquipmentPanel.prefab",
+          "supports": "Inventory & Loot"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Prefabs/UI/PlayerUI/PlayerInventoryPanel.prefab",
+          "supports": "Inventory & Loot"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Prefabs/UI/RaidInventorySlot.prefab",
+          "supports": "Inventory & Loot"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Prefabs/UI/StashInventory.prefab",
+          "supports": "Inventory & Loot"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Scripts/Player/Presentation/RaidInventorySlotView.cs",
+          "supports": "Inventory & Loot"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Scripts/Player/Presentation/TownEquipmentSlotView.cs",
+          "supports": "Inventory & Loot"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/Presentation/EmptyEquipmentCategoryTests.cs",
+          "supports": "Inventory & Loot"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Docs/Architecture/RaidInventoryUIArchitecture.md",
+          "supports": "Inventory & Loot"
+        },
+        {
+          "source": "path",
+          "value": "odd/tasks/inventory-ui-polish.md",
+          "supports": "Inventory & Loot"
+        },
+        {
+          "source": "scope",
+          "value": "inventory",
+          "supports": "Inventory & Loot"
+        },
+        {
+          "source": "message-term",
+          "value": "inventory",
+          "supports": "Inventory & Loot"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Prefabs/UI/PlayerUI/ContainerLootPanel.prefab",
+          "supports": "UI"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Prefabs/UI/PlayerUI/EquipmentPanel.prefab",
+          "supports": "UI"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Prefabs/UI/PlayerUI/PlayerInventoryPanel.prefab",
+          "supports": "UI"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Prefabs/UI/RaidInventorySlot.prefab",
+          "supports": "UI"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Prefabs/UI/StashInventory.prefab",
+          "supports": "UI"
+        },
+        {
+          "source": "path",
+          "value": "odd/tasks/inventory-ui-polish.md",
+          "supports": "UI"
+        },
+        {
+          "source": "message-term",
+          "value": "ui",
+          "supports": "UI"
+        },
+        {
+          "source": "message-term",
+          "value": "sprite",
+          "supports": "Art & Animation"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/Presentation/EmptyEquipmentCategoryTests.cs",
+          "supports": "Build & Tooling"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/Presentation/SlotIconBoxSizingTests.cs",
+          "supports": "Build & Tooling"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/Presentation/SlotIconBoxSizingTests.cs.meta",
+          "supports": "Build & Tooling"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Docs/Architecture/RaidInventoryUIArchitecture.md",
+          "supports": "Documentation"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/Presentation/EmptyEquipmentCategoryTests.cs",
+          "supports": "Tests"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/Presentation/SlotIconBoxSizingTests.cs",
+          "supports": "Tests"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/Presentation/SlotIconBoxSizingTests.cs.meta",
+          "supports": "Tests"
+        },
+        {
+          "source": "message-term",
+          "value": "Tests",
+          "supports": "Tests"
+        }
+      ],
+      "diagnostics": [],
+      "generic": false,
+      "secondary": false
+    },
+    {
+      "sha": "b515afd271be217ef8a743c5cf21935a0cfe7175",
+      "url": "https://github.com/Astro-Rift-Games/ProjectGrimhold/commit/b515afd271be217ef8a743c5cf21935a0cfe7175",
+      "subject": "feat(inventory): give slot tooltips a clear text hierarchy",
+      "body": "Slot tooltips rendered name, type, stats, requirements, gem effects and\nvalue as one 16 pt block that differed only by colour. They now follow\nthe GD tooltip order (Nombre, Tipo, Propiedades, Requisitos,\nDescripcion, Valor) with distinct levels.\n\n- EquipmentTooltipPresentation carries explicit EquipmentTooltipDetails\n  (subtitle, ordered label/value properties, requirements, description,\n  value) built from the same sheet as the flat Body, so the two cannot\n  drift. No string parsing round-trip.\n- EquipmentTooltipView (opted-in hosts, _maxWidth > 0) renders title at\n  alagard 32, subtitle/description in the secondary colour, values in\n  the primary colour, a divider_horizontal rule and a gold value\n  footer. State tooltips (empty slot, reserved off-hand, quick slot)\n  show title and state only.\n- Opted-in placement: full width on the first side that fits, else\n  re-fit to the free width beside the cell (min 200), else the roomiest\n  side; the hovered cell is never covered. Legacy hosts (Merchant, Raid\n  preparation, inspection) keep the flat Body and legacy positioning.\n- Shield statistics no longer glue \"Reduccion al defender\" and\n  \"Cono frontal\" on one line (also visible in legacy tooltips).\n- Manifest: two divider Image entries for RaidInventoryUI and\n  StashInventory.\n\nTests: SlotTooltipHierarchyTests (new); SlotTooltipLayoutTests gains\nre-fit and fits-nowhere cases; builder and RaidInventoryView PlayMode\ntests updated to the structured elements.\n\nDocs: RaidInventoryUIArchitecture.md tooltip hierarchy and placement;\nODD tracker odd/tasks/inventory-ui-polish.md (T7, L19-L22).\n\nPlayer-Improved: Item tooltips now show the name large, the type below it, stats as clear label/value pairs and the value at the bottom.\nPlayer-Improved: Tooltips shrink to fit beside the slot on small screens instead of covering the item you point at.\nPlayer-Fixed: Shield tooltips no longer merge the defend reduction and frontal cone values into one line.\n",
+      "date": "2026-12-03T22:57:01-03:00",
+      "files": [
+        "Project Grimhold/Assets/Editor/CharcoalUiMigrationManifest.json",
+        "Project Grimhold/Assets/Prefabs/UI/PlayerUI/RaidInventoryUI.prefab",
+        "Project Grimhold/Assets/Prefabs/UI/StashInventory.prefab",
+        "Project Grimhold/Assets/Scripts/Player/Presentation/EquipmentTooltipPresentation.cs",
+        "Project Grimhold/Assets/Scripts/Player/Presentation/EquipmentTooltipPresentationBuilder.cs",
+        "Project Grimhold/Assets/Scripts/Player/Presentation/EquipmentTooltipView.cs",
+        "Project Grimhold/Assets/Scripts/Player/Presentation/RaidInventorySlotView.cs",
+        "Project Grimhold/Assets/Tests/EditMode/Editor/Presentation/EquipmentTooltipPresentationBuilderTests.cs",
+        "Project Grimhold/Assets/Tests/EditMode/Editor/Presentation/SlotTooltipHierarchyTests.cs",
+        "Project Grimhold/Assets/Tests/EditMode/Editor/Presentation/SlotTooltipHierarchyTests.cs.meta",
+        "Project Grimhold/Assets/Tests/EditMode/Editor/Presentation/SlotTooltipLayoutTests.cs",
+        "Project Grimhold/Assets/Tests/PlayMode/Presentation/RaidInventoryViewPlayModeTests.cs",
+        "Project Grimhold/Docs/Architecture/RaidInventoryUIArchitecture.md",
+        "odd/tasks/inventory-ui-polish.md"
+      ],
+      "originalType": "feat",
+      "originalScope": "inventory",
+      "originalSection": "Features",
+      "breaking": false,
+      "reverts": null,
+      "section": "Features",
+      "confidence": "explicit",
+      "systems": [
+        "Inventory & Loot",
+        "UI",
+        "Build & Tooling",
+        "Documentation",
+        "Tests"
+      ],
+      "evidence": [
+        {
+          "source": "type",
+          "value": "feat",
+          "supports": "Features"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Prefabs/UI/PlayerUI/RaidInventoryUI.prefab",
+          "supports": "Inventory & Loot"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Prefabs/UI/StashInventory.prefab",
+          "supports": "Inventory & Loot"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Scripts/Player/Presentation/EquipmentTooltipPresentation.cs",
+          "supports": "Inventory & Loot"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Scripts/Player/Presentation/EquipmentTooltipPresentationBuilder.cs",
+          "supports": "Inventory & Loot"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Scripts/Player/Presentation/EquipmentTooltipView.cs",
+          "supports": "Inventory & Loot"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Scripts/Player/Presentation/RaidInventorySlotView.cs",
+          "supports": "Inventory & Loot"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/Presentation/EquipmentTooltipPresentationBuilderTests.cs",
+          "supports": "Inventory & Loot"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/PlayMode/Presentation/RaidInventoryViewPlayModeTests.cs",
+          "supports": "Inventory & Loot"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Docs/Architecture/RaidInventoryUIArchitecture.md",
+          "supports": "Inventory & Loot"
+        },
+        {
+          "source": "path",
+          "value": "odd/tasks/inventory-ui-polish.md",
+          "supports": "Inventory & Loot"
+        },
+        {
+          "source": "scope",
+          "value": "inventory",
+          "supports": "Inventory & Loot"
+        },
+        {
+          "source": "message-term",
+          "value": "inventory",
+          "supports": "Inventory & Loot"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Editor/CharcoalUiMigrationManifest.json",
+          "supports": "UI"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Prefabs/UI/PlayerUI/RaidInventoryUI.prefab",
+          "supports": "UI"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Prefabs/UI/StashInventory.prefab",
+          "supports": "UI"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Scripts/Player/Presentation/EquipmentTooltipPresentation.cs",
+          "supports": "UI"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Scripts/Player/Presentation/EquipmentTooltipPresentationBuilder.cs",
+          "supports": "UI"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Scripts/Player/Presentation/EquipmentTooltipView.cs",
+          "supports": "UI"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/Presentation/EquipmentTooltipPresentationBuilderTests.cs",
+          "supports": "UI"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/Presentation/SlotTooltipHierarchyTests.cs",
+          "supports": "UI"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/Presentation/SlotTooltipHierarchyTests.cs.meta",
+          "supports": "UI"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/Presentation/SlotTooltipLayoutTests.cs",
+          "supports": "UI"
+        },
+        {
+          "source": "path",
+          "value": "odd/tasks/inventory-ui-polish.md",
+          "supports": "UI"
+        },
+        {
+          "source": "message-term",
+          "value": "tooltips",
+          "supports": "UI"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Editor/CharcoalUiMigrationManifest.json",
+          "supports": "Build & Tooling"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/Presentation/EquipmentTooltipPresentationBuilderTests.cs",
+          "supports": "Build & Tooling"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/Presentation/SlotTooltipHierarchyTests.cs",
+          "supports": "Build & Tooling"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/Presentation/SlotTooltipHierarchyTests.cs.meta",
+          "supports": "Build & Tooling"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/Presentation/SlotTooltipLayoutTests.cs",
+          "supports": "Build & Tooling"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Docs/Architecture/RaidInventoryUIArchitecture.md",
+          "supports": "Documentation"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/Presentation/EquipmentTooltipPresentationBuilderTests.cs",
+          "supports": "Tests"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/Presentation/SlotTooltipHierarchyTests.cs",
+          "supports": "Tests"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/Presentation/SlotTooltipHierarchyTests.cs.meta",
+          "supports": "Tests"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/Presentation/SlotTooltipLayoutTests.cs",
+          "supports": "Tests"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/PlayMode/Presentation/RaidInventoryViewPlayModeTests.cs",
+          "supports": "Tests"
+        },
+        {
+          "source": "message-term",
+          "value": "Tests",
+          "supports": "Tests"
+        }
+      ],
+      "diagnostics": [],
+      "generic": false,
+      "secondary": false
+    },
+    {
+      "sha": "9dd69dd8e7e9e56ff992744e4888a4a7ad42ff2a",
+      "url": "https://github.com/Astro-Rift-Games/ProjectGrimhold/commit/9dd69dd8e7e9e56ff992744e4888a4a7ad42ff2a",
+      "subject": "feat(inventory): polish inventory and player menu UI",
+      "body": "The shared inventory screen (Town player menu and Raid HUD) was hard to\nread: empty slots matched the panel colour, equipment cells showed stray\nring fragments, cell text was 4-8 px, icons were stretched to fill fixed\nrects and the menu mixed English and Spanish copy.\n\n- Slot hosts (personal grid, Stash, container, equipment, Attributes\n  columns) use panel_main so slot_empty frames contrast with the panel;\n  11 CharcoalUiMigrationManifest target pins updated to match.\n- Active weapon set uses slot_active; inactive set stays dark/dimmed.\n- Cells show icon + amount only (equipment: icon only). Names, empty\n  slot state, reserved off-hand and quick slot info move to tooltips.\n  Unresolved catalog definitions still show no tooltip.\n- Icons render at a uniform integer pixel density per slot type via\n  RaidInventorySlotView._iconPixelScale (x2 grid/quick slots, x3\n  equipment), shared with TownEquipmentSlotView.\n- Player menu copy is Spanish (TownPlayerMenuLabels, attributes,\n  statistics, abilities, options); weapon slots read\n  \"Mano principal\"/\"Mano secundaria\". Headers unified (alagard 26).\n- Town inventory tab panels widened so the content fills the tab.\n- EquipmentTooltipView sizes to content with alagard 16 and avoids\n  covering its cell; opt-in via _maxWidth, so Merchant and Raid\n  preparation tooltips keep their legacy size and position.\n- Armor tooltip bonus is now on its own line.\n\nTests: InventorySlotLegibilityTests, EquipmentGridLegibilityTests,\nPlayerMenuSpanishCopyTests, SlotIconPixelDensityTests,\nSlotTooltipLayoutTests; existing copy/label/style tests updated to the\nnew requirements (EmptyEquipmentCategoryTests, RaidInventoryView,\nTownAbilities, TownAttributeAssignment, statistics, context actions).\n\nDocs: RaidInventoryUIArchitecture.md, TownPlayerMenuArchitecture.md,\nODD tracker odd/tasks/inventory-ui-polish.md.\n\nPlayer-Improved: Inventory, equipment and quick slots are clearly framed and easy to read in Town and in raids.\nPlayer-Improved: Slots show only the item icon and amount; item names and slot details now appear in tooltips.\nPlayer-Improved: Item icons now share one consistent size scale instead of some looking huge.\nPlayer-Improved: The player menu and inventory are fully in Spanish.\nPlayer-Improved: Item tooltips fit their content and no longer cover the slot you are pointing at.\nPlayer-Fixed: Armor tooltips no longer glue the bonus line onto the magical defense value.\n",
+      "date": "2026-12-03T21:42:08-03:00",
+      "files": [
+        "Project Grimhold/Assets/Editor/CharcoalUiMigrationManifest.json",
+        "Project Grimhold/Assets/Prefabs/SocialPlayer.prefab",
+        "Project Grimhold/Assets/Prefabs/TownAttributeAssignmentView.prefab",
+        "Project Grimhold/Assets/Prefabs/UI/PlayerUI/ContainerLootPanel.prefab",
+        "Project Grimhold/Assets/Prefabs/UI/PlayerUI/EquipmentPanel.prefab",
+        "Project Grimhold/Assets/Prefabs/UI/PlayerUI/PlayerInventoryPanel.prefab",
+        "Project Grimhold/Assets/Prefabs/UI/PlayerUI/RaidInventoryUI.prefab",
+        "Project Grimhold/Assets/Prefabs/UI/PlayerUI/TownAbilities.prefab",
+        "Project Grimhold/Assets/Prefabs/UI/PlayerUI/TownOptions.prefab",
+        "Project Grimhold/Assets/Prefabs/UI/RaidInventorySlot.prefab",
+        "Project Grimhold/Assets/Prefabs/UI/StashInventory.prefab",
+        "Project Grimhold/Assets/Scripts/Player/Presentation/EquipmentTooltipPresentationBuilder.cs",
+        "Project Grimhold/Assets/Scripts/Player/Presentation/EquipmentTooltipView.cs",
+        "Project Grimhold/Assets/Scripts/Player/Presentation/LootEquipContextActionProvider.cs",
+        "Project Grimhold/Assets/Scripts/Player/Presentation/RaidInventoryPresenter.cs",
+        "Project Grimhold/Assets/Scripts/Player/Presentation/RaidInventorySlotView.cs",
+        "Project Grimhold/Assets/Scripts/Player/Presentation/RaidInventoryView.cs",
+        "Project Grimhold/Assets/Scripts/Player/Presentation/TownAbilitiesPresenter.cs",
+        "Project Grimhold/Assets/Scripts/Player/Presentation/TownAbilitiesView.cs",
+        "Project Grimhold/Assets/Scripts/Player/Presentation/TownAbilitySlotView.cs",
+        "Project Grimhold/Assets/Scripts/Player/Presentation/TownAbilityText.cs",
+        "Project Grimhold/Assets/Scripts/Player/Presentation/TownAttributeAssignmentPresenter.cs",
+        "Project Grimhold/Assets/Scripts/Player/Presentation/TownAttributeAssignmentView.cs",
+        "Project Grimhold/Assets/Scripts/Player/Presentation/TownCharacterStatisticsLines.cs",
+        "Project Grimhold/Assets/Scripts/Player/Presentation/TownEquipmentSlotView.cs",
+        "Project Grimhold/Assets/Scripts/Player/Presentation/TownInventoryBinder.cs",
+        "Project Grimhold/Assets/Scripts/Player/Presentation/TownLootEquipContextActionProvider.cs",
+        "Project Grimhold/Assets/Scripts/Player/Presentation/TownOptionsPresenter.cs",
+        "Project Grimhold/Assets/Scripts/Player/Presentation/TownPlayerMenuLabels.cs",
+        "Project Grimhold/Assets/Scripts/Player/Presentation/TownPlayerMenuLabels.cs.meta",
+        "Project Grimhold/Assets/Scripts/Stash/LobbyStashUI.cs",
+        "Project Grimhold/Assets/Tests/EditMode/Editor/Presentation/EmptyEquipmentCategoryTests.cs",
+        "Project Grimhold/Assets/Tests/EditMode/Editor/Presentation/EquipmentGridLegibilityTests.cs",
+        "Project Grimhold/Assets/Tests/EditMode/Editor/Presentation/EquipmentGridLegibilityTests.cs.meta",
+        "Project Grimhold/Assets/Tests/EditMode/Editor/Presentation/EquipmentTooltipPresentationBuilderTests.cs",
+        "Project Grimhold/Assets/Tests/EditMode/Editor/Presentation/InventorySlotLegibilityTests.cs",
+        "Project Grimhold/Assets/Tests/EditMode/Editor/Presentation/InventorySlotLegibilityTests.cs.meta",
+        "Project Grimhold/Assets/Tests/EditMode/Editor/Presentation/LootEquipContextActionProviderTests.cs",
+        "Project Grimhold/Assets/Tests/EditMode/Editor/Presentation/PlayerMenuSpanishCopyTests.cs",
+        "Project Grimhold/Assets/Tests/EditMode/Editor/Presentation/PlayerMenuSpanishCopyTests.cs.meta",
+        "Project Grimhold/Assets/Tests/EditMode/Editor/Presentation/SlotIconPixelDensityTests.cs",
+        "Project Grimhold/Assets/Tests/EditMode/Editor/Presentation/SlotIconPixelDensityTests.cs.meta",
+        "Project Grimhold/Assets/Tests/EditMode/Editor/Presentation/SlotTooltipLayoutTests.cs",
+        "Project Grimhold/Assets/Tests/EditMode/Editor/Presentation/SlotTooltipLayoutTests.cs.meta",
+        "Project Grimhold/Assets/Tests/EditMode/Editor/Presentation/TownAbilityTextTests.cs",
+        "Project Grimhold/Assets/Tests/EditMode/Editor/Presentation/TownAttributeAssignmentViewRespecTests.cs",
+        "Project Grimhold/Assets/Tests/EditMode/Editor/Presentation/TownAttributeAssignmentViewStatisticsTests.cs",
+        "Project Grimhold/Assets/Tests/EditMode/Editor/Presentation/TownCharacterStatisticsLinesTests.cs",
+        "Project Grimhold/Assets/Tests/EditMode/Editor/Progression/TownAttributeAssignmentConfigurationTests.cs",
+        "Project Grimhold/Assets/Tests/PlayMode/Presentation/LobbyStashPresenterPlayModeTests.cs",
+        "Project Grimhold/Assets/Tests/PlayMode/Presentation/RaidInventoryViewPlayModeTests.cs",
+        "Project Grimhold/Assets/Tests/PlayMode/Presentation/TownAbilitiesPresenterPlayModeTests.cs",
+        "Project Grimhold/Docs/Architecture/RaidInventoryUIArchitecture.md",
+        "Project Grimhold/Docs/Architecture/TownPlayerMenuArchitecture.md",
+        "odd/tasks/inventory-ui-polish.md"
+      ],
+      "originalType": "feat",
+      "originalScope": "inventory",
+      "originalSection": "Features",
+      "breaking": false,
+      "reverts": null,
+      "section": "Features",
+      "confidence": "explicit",
+      "systems": [
+        "Combat",
+        "Abilities",
+        "Inventory & Loot",
+        "Networking & Sessions",
+        "UI",
+        "Build & Tooling",
+        "Documentation",
+        "Tests"
+      ],
+      "evidence": [
+        {
+          "source": "type",
+          "value": "feat",
+          "supports": "Features"
+        },
+        {
+          "source": "message-term",
+          "value": "weapon",
+          "supports": "Combat"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Prefabs/UI/PlayerUI/TownAbilities.prefab",
+          "supports": "Abilities"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Scripts/Player/Presentation/TownAbilitiesPresenter.cs",
+          "supports": "Abilities"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Scripts/Player/Presentation/TownAbilitiesView.cs",
+          "supports": "Abilities"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Scripts/Player/Presentation/TownAbilitySlotView.cs",
+          "supports": "Abilities"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Scripts/Player/Presentation/TownAbilityText.cs",
+          "supports": "Abilities"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/Presentation/TownAbilityTextTests.cs",
+          "supports": "Abilities"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/PlayMode/Presentation/TownAbilitiesPresenterPlayModeTests.cs",
+          "supports": "Abilities"
+        },
+        {
+          "source": "message-term",
+          "value": "abilities",
+          "supports": "Abilities"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Prefabs/UI/PlayerUI/ContainerLootPanel.prefab",
+          "supports": "Inventory & Loot"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Prefabs/UI/PlayerUI/EquipmentPanel.prefab",
+          "supports": "Inventory & Loot"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Prefabs/UI/PlayerUI/PlayerInventoryPanel.prefab",
+          "supports": "Inventory & Loot"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Prefabs/UI/PlayerUI/RaidInventoryUI.prefab",
+          "supports": "Inventory & Loot"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Prefabs/UI/RaidInventorySlot.prefab",
+          "supports": "Inventory & Loot"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Prefabs/UI/StashInventory.prefab",
+          "supports": "Inventory & Loot"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Scripts/Player/Presentation/EquipmentTooltipPresentationBuilder.cs",
+          "supports": "Inventory & Loot"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Scripts/Player/Presentation/EquipmentTooltipView.cs",
+          "supports": "Inventory & Loot"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Scripts/Player/Presentation/LootEquipContextActionProvider.cs",
+          "supports": "Inventory & Loot"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Scripts/Player/Presentation/RaidInventoryPresenter.cs",
+          "supports": "Inventory & Loot"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Scripts/Player/Presentation/RaidInventorySlotView.cs",
+          "supports": "Inventory & Loot"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Scripts/Player/Presentation/RaidInventoryView.cs",
+          "supports": "Inventory & Loot"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Scripts/Player/Presentation/TownEquipmentSlotView.cs",
+          "supports": "Inventory & Loot"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Scripts/Player/Presentation/TownInventoryBinder.cs",
+          "supports": "Inventory & Loot"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Scripts/Player/Presentation/TownLootEquipContextActionProvider.cs",
+          "supports": "Inventory & Loot"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/Presentation/EmptyEquipmentCategoryTests.cs",
+          "supports": "Inventory & Loot"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/Presentation/EquipmentGridLegibilityTests.cs",
+          "supports": "Inventory & Loot"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/Presentation/EquipmentGridLegibilityTests.cs.meta",
+          "supports": "Inventory & Loot"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/Presentation/EquipmentTooltipPresentationBuilderTests.cs",
+          "supports": "Inventory & Loot"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/Presentation/InventorySlotLegibilityTests.cs",
+          "supports": "Inventory & Loot"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/Presentation/InventorySlotLegibilityTests.cs.meta",
+          "supports": "Inventory & Loot"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/Presentation/LootEquipContextActionProviderTests.cs",
+          "supports": "Inventory & Loot"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/PlayMode/Presentation/RaidInventoryViewPlayModeTests.cs",
+          "supports": "Inventory & Loot"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Docs/Architecture/RaidInventoryUIArchitecture.md",
+          "supports": "Inventory & Loot"
+        },
+        {
+          "source": "path",
+          "value": "odd/tasks/inventory-ui-polish.md",
+          "supports": "Inventory & Loot"
+        },
+        {
+          "source": "scope",
+          "value": "inventory",
+          "supports": "Inventory & Loot"
+        },
+        {
+          "source": "message-term",
+          "value": "inventory",
+          "supports": "Inventory & Loot"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Scripts/Stash/LobbyStashUI.cs",
+          "supports": "Networking & Sessions"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/PlayMode/Presentation/LobbyStashPresenterPlayModeTests.cs",
+          "supports": "Networking & Sessions"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Editor/CharcoalUiMigrationManifest.json",
+          "supports": "UI"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Prefabs/UI/PlayerUI/ContainerLootPanel.prefab",
+          "supports": "UI"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Prefabs/UI/PlayerUI/EquipmentPanel.prefab",
+          "supports": "UI"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Prefabs/UI/PlayerUI/PlayerInventoryPanel.prefab",
+          "supports": "UI"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Prefabs/UI/PlayerUI/RaidInventoryUI.prefab",
+          "supports": "UI"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Prefabs/UI/PlayerUI/TownAbilities.prefab",
+          "supports": "UI"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Prefabs/UI/PlayerUI/TownOptions.prefab",
+          "supports": "UI"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Prefabs/UI/RaidInventorySlot.prefab",
+          "supports": "UI"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Prefabs/UI/StashInventory.prefab",
+          "supports": "UI"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Scripts/Player/Presentation/EquipmentTooltipPresentationBuilder.cs",
+          "supports": "UI"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Scripts/Player/Presentation/EquipmentTooltipView.cs",
+          "supports": "UI"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Scripts/Player/Presentation/TownPlayerMenuLabels.cs",
+          "supports": "UI"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Scripts/Player/Presentation/TownPlayerMenuLabels.cs.meta",
+          "supports": "UI"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Scripts/Stash/LobbyStashUI.cs",
+          "supports": "UI"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/Presentation/EquipmentTooltipPresentationBuilderTests.cs",
+          "supports": "UI"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/Presentation/PlayerMenuSpanishCopyTests.cs",
+          "supports": "UI"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/Presentation/PlayerMenuSpanishCopyTests.cs.meta",
+          "supports": "UI"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/Presentation/SlotTooltipLayoutTests.cs",
+          "supports": "UI"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/Presentation/SlotTooltipLayoutTests.cs.meta",
+          "supports": "UI"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Docs/Architecture/TownPlayerMenuArchitecture.md",
+          "supports": "UI"
+        },
+        {
+          "source": "path",
+          "value": "odd/tasks/inventory-ui-polish.md",
+          "supports": "UI"
+        },
+        {
+          "source": "message-term",
+          "value": "menu",
+          "supports": "UI"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Editor/CharcoalUiMigrationManifest.json",
+          "supports": "Build & Tooling"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/Presentation/EmptyEquipmentCategoryTests.cs",
+          "supports": "Build & Tooling"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/Presentation/EquipmentGridLegibilityTests.cs",
+          "supports": "Build & Tooling"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/Presentation/EquipmentGridLegibilityTests.cs.meta",
+          "supports": "Build & Tooling"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/Presentation/EquipmentTooltipPresentationBuilderTests.cs",
+          "supports": "Build & Tooling"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/Presentation/InventorySlotLegibilityTests.cs",
+          "supports": "Build & Tooling"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/Presentation/InventorySlotLegibilityTests.cs.meta",
+          "supports": "Build & Tooling"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/Presentation/LootEquipContextActionProviderTests.cs",
+          "supports": "Build & Tooling"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/Presentation/PlayerMenuSpanishCopyTests.cs",
+          "supports": "Build & Tooling"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/Presentation/PlayerMenuSpanishCopyTests.cs.meta",
+          "supports": "Build & Tooling"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/Presentation/SlotIconPixelDensityTests.cs",
+          "supports": "Build & Tooling"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/Presentation/SlotIconPixelDensityTests.cs.meta",
+          "supports": "Build & Tooling"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/Presentation/SlotTooltipLayoutTests.cs",
+          "supports": "Build & Tooling"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/Presentation/SlotTooltipLayoutTests.cs.meta",
+          "supports": "Build & Tooling"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/Presentation/TownAbilityTextTests.cs",
+          "supports": "Build & Tooling"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/Presentation/TownAttributeAssignmentViewRespecTests.cs",
+          "supports": "Build & Tooling"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/Presentation/TownAttributeAssignmentViewStatisticsTests.cs",
+          "supports": "Build & Tooling"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/Presentation/TownCharacterStatisticsLinesTests.cs",
+          "supports": "Build & Tooling"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/Progression/TownAttributeAssignmentConfigurationTests.cs",
+          "supports": "Build & Tooling"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Docs/Architecture/RaidInventoryUIArchitecture.md",
+          "supports": "Documentation"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Docs/Architecture/TownPlayerMenuArchitecture.md",
+          "supports": "Documentation"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/Presentation/EmptyEquipmentCategoryTests.cs",
+          "supports": "Tests"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/Presentation/EquipmentGridLegibilityTests.cs",
+          "supports": "Tests"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/Presentation/EquipmentGridLegibilityTests.cs.meta",
+          "supports": "Tests"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/Presentation/EquipmentTooltipPresentationBuilderTests.cs",
+          "supports": "Tests"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/Presentation/InventorySlotLegibilityTests.cs",
+          "supports": "Tests"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/Presentation/InventorySlotLegibilityTests.cs.meta",
+          "supports": "Tests"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/Presentation/LootEquipContextActionProviderTests.cs",
+          "supports": "Tests"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/Presentation/PlayerMenuSpanishCopyTests.cs",
+          "supports": "Tests"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/Presentation/PlayerMenuSpanishCopyTests.cs.meta",
+          "supports": "Tests"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/Presentation/SlotIconPixelDensityTests.cs",
+          "supports": "Tests"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/Presentation/SlotIconPixelDensityTests.cs.meta",
+          "supports": "Tests"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/Presentation/SlotTooltipLayoutTests.cs",
+          "supports": "Tests"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/Presentation/SlotTooltipLayoutTests.cs.meta",
+          "supports": "Tests"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/Presentation/TownAbilityTextTests.cs",
+          "supports": "Tests"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/Presentation/TownAttributeAssignmentViewRespecTests.cs",
+          "supports": "Tests"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/Presentation/TownAttributeAssignmentViewStatisticsTests.cs",
+          "supports": "Tests"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/Presentation/TownCharacterStatisticsLinesTests.cs",
+          "supports": "Tests"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/Progression/TownAttributeAssignmentConfigurationTests.cs",
+          "supports": "Tests"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/PlayMode/Presentation/LobbyStashPresenterPlayModeTests.cs",
+          "supports": "Tests"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/PlayMode/Presentation/RaidInventoryViewPlayModeTests.cs",
+          "supports": "Tests"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/PlayMode/Presentation/TownAbilitiesPresenterPlayModeTests.cs",
+          "supports": "Tests"
+        },
+        {
+          "source": "message-term",
+          "value": "Tests",
+          "supports": "Tests"
+        }
+      ],
+      "diagnostics": [],
+      "generic": false,
+      "secondary": false
+    },
     {
       "sha": "5814fe3253b989cd077988d2149f4520315db377",
       "url": "https://github.com/Astro-Rift-Games/ProjectGrimhold/commit/5814fe3253b989cd077988d2149f4520315db377",
