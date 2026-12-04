@@ -60,6 +60,8 @@ namespace ProjectGrimhold.Gameplay.Visibility
 
         public string ActiveExpeditionId { get; private set; }
         public int ExploredCellCount => _exploredCells.Count;
+        public int VisibleCellCount => _currentlyVisibleCells.Count;
+        public int ObservedObjectCount => _lastObservedObjectStates.Count;
 
         public void BeginExpedition(string expeditionId)
         {

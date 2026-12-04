@@ -144,7 +144,10 @@ Runs immediately before `PlayerMovementNetworkController` (`-10`) and `PlayerCom
 - **Fog of War Memory (`ElevationFogOfWarMemory`):** Individual per `(player, floor, cota)` exploration
   states (`Unknown`, `Explored`, `Visible`), reset on every new expedition (`CA-03`). Preserves last-observed
   snapshots of stateful static objects (containers, ruptures, installed connections); never updates from
-  unobserved changes; never exposes dynamic entities in `Explored` state.
+  unobserved changes; never exposes dynamic entities in `Explored` state. Single-cota scenes with no active
+  consumer incur zero per-frame sampling cost (flushed lazily on read or explicit
+  `SetFogOfWarTrackingEnabled(true)`), while active tracking uses dirty-gated, throttled radial ray-marching
+  (`12–32` `VisionQuery.CastOcclusion` rays) and distance-culled static object observation.
 
 ### 4.5 Multi-Layer PvE Navigation & Sound Perception (`PathfindingArchitecture.md`)
 - **Multi-cota Graph (`LayeredNavigationGraph` + `LayeredAStarSolver`):** Host-only, identifies nodes by
