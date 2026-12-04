@@ -244,7 +244,8 @@ public sealed class RaidInventorySlotView : MonoBehaviour, IPointerClickHandler,
             ? new EquipmentTooltipPresentation(
                 itemTooltip.Status,
                 itemTooltip.Title,
-                string.IsNullOrEmpty(itemTooltip.Body) ? slotLabel : $"{slotLabel}\n{itemTooltip.Body}")
+                string.IsNullOrEmpty(itemTooltip.Body) ? slotLabel : $"{slotLabel}\n{itemTooltip.Body}",
+                (itemTooltip.Details ?? new EquipmentTooltipDetails(string.Empty)).WithSubtitlePrefix(slotLabel))
             : StateTooltip(displayName, slotLabel);
         if (_icon != null)
         {
@@ -281,8 +282,9 @@ public sealed class RaidInventorySlotView : MonoBehaviour, IPointerClickHandler,
         _ => "Equipamiento"
     };
 
-    private static EquipmentTooltipPresentation StateTooltip(string title, string body) =>
-        new(EquipmentTooltipPresentationStatus.NoEquipmentStatistics, title, body);
+    /// <summary>A state tooltip is built structured: the state text is the whole subtitle, with no sections.</summary>
+    private static EquipmentTooltipPresentation StateTooltip(string title, string state) =>
+        new(EquipmentTooltipPresentationStatus.NoEquipmentStatistics, title, state, new EquipmentTooltipDetails(state));
 
     /// <summary>
     /// Dims an occupied cell whose item cannot be deposited into containers (Doc 07 §15).

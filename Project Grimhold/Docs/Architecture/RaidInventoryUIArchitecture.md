@@ -515,13 +515,29 @@ User-facing weapon slot names read `Mano principal` and `Mano secundaria` everyw
 actions `Equipar en Set A / Mano principal`, the Stash, the Town statistics): `Set A` and `Set B` stay, and the `Main Hand` and `Off Hand`
 identifiers, enum members and developer messages are not user copy.
 
-Tooltip layout (U5): `EquipmentTooltipView` sizes the authored tooltip to its text when its serialized `_maxWidth` is positive
-(380 in the Inventory and Stash screens): the width is the longest line capped at `_maxWidth`, longer lines wrap, and the height is
-what the wrapped lines need, inside the padding that the stretched `Content` rect leaves (12 units a side), rounded up to even whole
-units. The text is alagard 16 without auto-sizing, in one text object: the title line carries `_titleColor` (Text primary `F0DEB0`)
-and the body the text colour (Text secondary `CDA160`); pixel fonts get no faux-bold. The frame is the Charcoal `panel_main`
-(darkest interior, thin edge; manifest target changed from `panel_secondary`), never raycast. A tooltip authored without
-`_maxWidth` (Merchant upgrade, Raid preparation inspection) keeps its fixed size and `<b>` title.
+Tooltip hierarchy (U5, U6): `EquipmentTooltipView` lays out an authored tooltip with a positive `_maxWidth` (380 in the Inventory and
+Stash screens) as separate text elements, top to bottom, following the section order of Game Design "UI - Auditoría Funcional de
+Interfaces MVP" 5.5: Title (the item name, alagard 32, Text primary `F0DEB0`), Subtitle (type, and the slot name for a Quick Slot, alagard 16,
+Text secondary `CDA160`), a divider (Charcoal `divider_horizontal`, 2 units, only when sections follow), Properties (alagard 16, labels
+secondary and values primary; gem effect lines are properties), Requisitos (header secondary, value primary; hidden when `Ninguno`),
+Descripción (secondary) and a Valor footer (gold `FFD933`, the colour of the `Valor:` labels). 32 is twice the native size of 16, so every
+size is an integer multiple of it; a long Spanish title wraps inside the cap instead of widening the box. Spacing uses the 4-unit grid:
+12 units of padding, 4 between title and subtitle, 8 between sections. The view measures each element at the final inner width and
+stacks them, so the box is exactly as tall as its text. The frame is the Charcoal `panel_main` (darkest interior, thin edge), never
+raycast. A tooltip authored without `_maxWidth` (Merchant upgrade, Raid preparation inspection) keeps its fixed size and one bold text
+block, and `EquipmentTooltipPresentationBuilder.Build` keeps returning the unchanged flat text for them.
+
+The hierarchy reads explicit structure, never the flat text: `EquipmentTooltipPresentation` carries `Details` (`EquipmentTooltipDetails`:
+subtitle, ordered `EquipmentTooltipProperty(label, value)` entries with gem effect lines included, requirements, description and value) next to
+the unchanged flat `Body`. `EquipmentTooltipPresentationBuilder.Build` fills both from one statistics sheet, so they cannot drift apart, and
+`Body` stays the text that single-block hosts show. `RaidInventorySlotData.Create` calls it, so grid, Stash, container, equipment and Town cells
+all carry the structure; the Quick Slot presenter calls it too. State tooltips (empty slot, reserved off-hand, quick slot) are built structured by
+`RaidInventorySlotView`: the state text is the subtitle and a Quick Slot prefixes its name to the item type. A presentation without `Details`
+(a flat-only producer) shows its flat text as the one properties block. A tooltip authored with `_maxWidth` never covers its cell: at its full width it takes the first of
+right, left, below and above that holds it; when none does, it re-fits to the free width beside the cell (the roomier side first, never narrower than
+200 units), wrapping narrower and growing taller; only if that fits nowhere either does it sit on the side with the most free area at the minimum
+width and clamp to the canvas across that side only, so it may leave the canvas along the side it sits on. A tooltip without `_maxWidth` keeps the
+legacy rule (right side, flipped left, clamped).
 
 Information removed from the cells is carried by `EquipmentTooltipPresentation` values requested on pointer enter through
 `RaidInventorySlotView.TooltipRequested`; `RaidInventoryView` and `LobbyStashUI` already forward them to their `EquipmentTooltipView`.

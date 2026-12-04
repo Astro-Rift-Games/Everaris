@@ -268,8 +268,9 @@ namespace Tests.PlayMode.Presentation
 
                 Assert.That(_view.TooltipView.IsOpen, Is.True);
                 Assert.That(_view.TooltipView.CurrentAnchor, Is.SameAs(slot.transform));
-                Assert.That(_view.TooltipView.ContentText.text, Does.Contain("<color=#F0DEB0>Mineral</color>"));
-                Assert.That(_view.TooltipView.ContentText.text, Does.Contain("Sin estadísticas de equipamiento"));
+                Assert.That(_view.TooltipView.TitleText.text, Is.EqualTo("Mineral"));
+                Assert.That(_view.TooltipView.SubtitleText.text, Is.EqualTo("Recurso"));
+                Assert.That(_view.TooltipView.PropertiesText.gameObject.activeSelf, Is.False, "a resource has no equipment statistics");
 
                 slot.OnPointerExit(new PointerEventData(null));
                 Assert.That(_view.TooltipView.IsOpen, Is.False);
@@ -302,8 +303,9 @@ namespace Tests.PlayMode.Presentation
             Assert.That(helmet, Is.Not.Null);
             helmet.OnPointerEnter(new PointerEventData(null));
             Assert.That(_view.TooltipView.IsOpen, Is.True);
-            Assert.That(_view.TooltipView.ContentText.text, Does.Contain("Casco roto"));
-            Assert.That(_view.TooltipView.ContentText.text, Does.Contain("configuración inválida"));
+            Assert.That(_view.TooltipView.TitleText.text, Does.Contain("Casco roto"));
+            Assert.That(_view.TooltipView.SubtitleText.text, Is.EqualTo("Casco"));
+            Assert.That(_view.TooltipView.PropertiesText.text, Does.Contain("configuración inválida"));
 
             helmet.OnPointerClick(new PointerEventData(null)
             {

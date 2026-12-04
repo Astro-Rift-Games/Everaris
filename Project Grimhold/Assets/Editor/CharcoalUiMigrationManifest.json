@@ -11171,6 +11171,41 @@
     },
     {
       "asset": "Assets/Prefabs/UI/PlayerUI/RaidInventoryUI.prefab",
+      "fileId": "810000000000000021",
+      "hierarchy": "RaidInventoryUI[0]/EquipmentTooltip[1]/Divider[2]",
+      "sprite": "",
+      "spriteAsset": "",
+      "color": [
+        1,
+        1,
+        1,
+        1
+      ],
+      "sizeDelta": [
+        -24,
+        2
+      ],
+      "anchorMin": [
+        0,
+        1
+      ],
+      "anchorMax": [
+        1,
+        1
+      ],
+      "pivot": [
+        0.5,
+        1
+      ],
+      "enabled": true,
+      "raycast": false,
+      "preserveAspect": false,
+      "migrate": true,
+      "target": "divider_horizontal",
+      "reason": "Slot tooltip rule between the title block and the sections"
+    },
+    {
+      "asset": "Assets/Prefabs/UI/PlayerUI/RaidInventoryUI.prefab",
       "fileId": "8770295153161546523",
       "hierarchy": "RaidInventoryUI[0]/DragPreview[2]",
       "sprite": "",
@@ -17118,6 +17153,41 @@
       "migrate": true,
       "target": "panel_main",
       "reason": "Slot tooltip: darkest Charcoal interior with a thin edge (Flat depth)"
+    },
+    {
+      "asset": "Assets/Prefabs/UI/StashInventory.prefab",
+      "fileId": "820000000000000021",
+      "hierarchy": "StashInventory[0]/EquipmentTooltip[4]/Divider[2]",
+      "sprite": "",
+      "spriteAsset": "",
+      "color": [
+        1,
+        1,
+        1,
+        1
+      ],
+      "sizeDelta": [
+        -24,
+        2
+      ],
+      "anchorMin": [
+        0,
+        1
+      ],
+      "anchorMax": [
+        1,
+        1
+      ],
+      "pivot": [
+        0.5,
+        1
+      ],
+      "enabled": true,
+      "raycast": false,
+      "preserveAspect": false,
+      "migrate": true,
+      "target": "divider_horizontal",
+      "reason": "Slot tooltip rule between the title block and the sections"
     },
     {
       "asset": "Assets/Prefabs/UI/StashInventory.prefab",

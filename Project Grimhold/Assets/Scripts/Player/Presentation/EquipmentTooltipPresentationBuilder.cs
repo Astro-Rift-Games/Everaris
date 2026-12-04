@@ -1,46 +1,31 @@
 using System;
+using System.Collections.Generic;
 using System.Globalization;
 using System.Text;
 
-/// <summary>Builds definition and weapon instance equipment information for inventory presentation.</summary>
+/// <summary>
+/// Builds definition and weapon instance equipment information for inventory presentation. Every presentation carries the same
+/// content twice: the flat <see cref="EquipmentTooltipPresentation.Body"/> for hosts that show one text block, and the structured
+/// <see cref="EquipmentTooltipPresentation.Details"/> for hierarchical views. Both come from one <see cref="Sheet"/>, so they
+/// cannot drift apart.
+/// </summary>
 public static class EquipmentTooltipPresentationBuilder
 {
     private const string InvalidConfigurationMessage =
         "Estadísticas no disponibles por configuración inválida";
     private const string NoStatisticsMessage = "Sin estadísticas de equipamiento";
+    private const string RequirementLabel = "Requisito";
+    private const string NoRequirements = "Ninguno";
     private static readonly CultureInfo SpanishCulture = CultureInfo.GetCultureInfo("es-ES");
 
     public static EquipmentTooltipPresentation Build(LootDefinition definition)
     {
         if (definition == null)
         {
-            return new EquipmentTooltipPresentation(
-                EquipmentTooltipPresentationStatus.UnresolvedDefinition,
-                string.Empty,
-                string.Empty);
+            return Unresolved();
         }
 
-        string title = ResolveTitle(definition);
-
-        if (definition.Category == LootCategory.Weapon)
-        {
-            return BuildWeapon(title, definition.WeaponDefinition);
-        }
-
-        if (definition.Category == LootCategory.Shield)
-        {
-            return BuildShield(title, definition.ShieldDefinition);
-        }
-
-        if (IsArmorCategory(definition.Category))
-        {
-            return BuildArmor(title, definition.ArmorDefinition);
-        }
-
-        return new EquipmentTooltipPresentation(
-            EquipmentTooltipPresentationStatus.NoEquipmentStatistics,
-            title,
-            NoStatisticsMessage);
+        return Present(definition, Compose(definition));
     }
 
     /// <summary>
@@ -75,19 +60,14 @@ public static class EquipmentTooltipPresentationBuilder
                 contributions,
                 out float effectiveDamage))
         {
-            return Invalid(title);
+            return Present(definition, Composed.Invalid(title));
         }
 
-        StringBuilder body = BuildWeaponBaseStatistics(weapon);
-        body.Append("Escalado: ");
-        body.Append(FormatScaling(instance));
-        AppendLine(body, FormatGemSockets(instance, catalog, gemEffects));
-        AppendLine(body, $"Daño efectivo: {FormatNumber(effectiveDamage)}");
-
-        return new EquipmentTooltipPresentation(
-            EquipmentTooltipPresentationStatus.FunctionalStatistics,
-            title,
-            body.ToString());
+        Sheet sheet = BuildWeaponBaseStatistics(weapon);
+        sheet.Property("Escalado", FormatScaling(instance));
+        AddGemSockets(sheet, ReadGemSockets(instance), catalog, gemEffects);
+        sheet.Property("Daño efectivo", FormatNumber(effectiveDamage));
+        return Present(definition, Composed.Functional(title, sheet));
     }
 
     /// <summary>Town entry projection. An instance needs confirmed attributes, never a zero-value substitute.</summary>
@@ -101,8 +81,33 @@ public static class EquipmentTooltipPresentationBuilder
         if (definition == null || instance == null) return Build(definition);
         if (definition.Category != LootCategory.Weapon) return BuildPieceWithSockets(definition, instance, catalog, gemEffects);
         if (!instance.Modifiers.HasValue || !attributes.HasValue)
-            return Invalid(ResolveTitle(definition));
+            return Present(definition, Composed.Invalid(ResolveTitle(definition)));
         return Build(definition, instance.Modifiers.Value, attributes.Value, catalog, gemEffects);
+    }
+
+    private static EquipmentTooltipPresentation Unresolved() =>
+        new(EquipmentTooltipPresentationStatus.UnresolvedDefinition, string.Empty, string.Empty);
+
+    private static Composed Compose(LootDefinition definition)
+    {
+        string title = ResolveTitle(definition);
+
+        if (definition.Category == LootCategory.Weapon)
+        {
+            return ComposeWeapon(title, definition.WeaponDefinition);
+        }
+
+        if (definition.Category == LootCategory.Shield)
+        {
+            return ComposeShield(title, definition.ShieldDefinition);
+        }
+
+        if (IsArmorCategory(definition.Category))
+        {
+            return ComposeArmor(title, definition.ArmorDefinition);
+        }
+
+        return Composed.NoStatistics(title);
     }
 
     /// <summary>
@@ -115,11 +120,11 @@ public static class EquipmentTooltipPresentationBuilder
         LootDefinitionCatalog catalog,
         GemEffectTable gemEffects)
     {
-        EquipmentTooltipPresentation statistics = Build(definition);
+        Composed statistics = Compose(definition);
         int socketCount = instance.GemSocketCount;
         if (statistics.Status != EquipmentTooltipPresentationStatus.FunctionalStatistics || socketCount <= 0)
         {
-            return statistics;
+            return Present(definition, statistics);
         }
 
         var sockets = new WeaponGemSocket[socketCount];
@@ -128,89 +133,120 @@ public static class EquipmentTooltipPresentationBuilder
             instance.TryGetGemSocket(index, out sockets[index]);
             if (sockets[index].IsOccupied && !WeaponGemLootLookup.TryGetGemLoot(sockets[index].GemLootId, catalog, out _))
             {
-                return Invalid(statistics.Title);
+                return Present(definition, Composed.Invalid(statistics.Title));
             }
         }
 
-        return new EquipmentTooltipPresentation(
-            statistics.Status,
-            statistics.Title,
-            statistics.Body + Environment.NewLine + FormatGemSockets(sockets, catalog, gemEffects));
+        AddGemSockets(statistics.Sheet, sockets, catalog, gemEffects);
+        return Present(definition, statistics);
     }
 
-    private static EquipmentTooltipPresentation BuildWeapon(string title, WeaponDefinition weapon)
+    private static Composed ComposeWeapon(string title, WeaponDefinition weapon)
     {
         if (weapon == null || !weapon.TryValidate(out _))
         {
-            return Invalid(title);
+            return Composed.Invalid(title);
         }
 
-        StringBuilder body = BuildWeaponBaseStatistics(weapon);
-        body.Append("Escalado: ");
-        body.Append(FormatScaling(weapon.OffensiveScaling));
-
-        return new EquipmentTooltipPresentation(
-            EquipmentTooltipPresentationStatus.FunctionalStatistics,
-            title,
-            body.ToString());
+        Sheet sheet = BuildWeaponBaseStatistics(weapon);
+        sheet.Property("Escalado", FormatScaling(weapon.OffensiveScaling));
+        return Composed.Functional(title, sheet);
     }
 
-    private static StringBuilder BuildWeaponBaseStatistics(WeaponDefinition weapon)
+    private static Sheet BuildWeaponBaseStatistics(WeaponDefinition weapon)
     {
-        var body = new StringBuilder(160);
-        AppendLine(body, $"Daño base: {FormatNumber(weapon.BaseDamage)} ({FormatDamageType(weapon.DamageType)})");
-        AppendLine(body, $"Intervalo: {FormatNumber(weapon.AttackIntervalSeconds)} s");
-        AppendLine(body, $"Alcance: {FormatNumber(weapon.Range)}");
-        AppendLine(body, $"Costo de Stamina: {FormatNumber(weapon.StaminaCost)}");
-        AppendLine(body, weapon.Handedness == WeaponHandedness.TwoHanded ? "Manos: 2" : "Manos: 1");
-        AppendLine(body, $"Requisito: {FormatRequirements(weapon.AttributeRequirements)}");
-        body.AppendLine();
-        return body;
+        var sheet = new Sheet();
+        sheet.Property("Daño base", $"{FormatNumber(weapon.BaseDamage)} ({FormatDamageType(weapon.DamageType)})");
+        sheet.Property("Intervalo", $"{FormatNumber(weapon.AttackIntervalSeconds)} s");
+        sheet.Property("Alcance", FormatNumber(weapon.Range));
+        sheet.Property("Costo de Stamina", FormatNumber(weapon.StaminaCost));
+        sheet.Property("Manos", weapon.Handedness == WeaponHandedness.TwoHanded ? "2" : "1");
+        sheet.Requirement(FormatRequirements(weapon.AttributeRequirements));
+        return sheet;
     }
 
-    private static EquipmentTooltipPresentation BuildArmor(string title, ArmorDefinition armor)
+    private static Composed ComposeArmor(string title, ArmorDefinition armor)
     {
         if (armor == null || !armor.TryValidate(out _))
         {
-            return Invalid(title);
+            return Composed.Invalid(title);
         }
 
         MaximumResourceModifier modifier = armor.MaximumResourceModifier;
-        var body = new StringBuilder(96);
-        AppendLine(body, $"Defensa Física: {armor.PhysicalDefense}");
-        AppendLine(body, $"Defensa Mágica: {armor.MagicalDefense}");
-        AppendLine(body, FormatResourceBonus(modifier));
-
-        return new EquipmentTooltipPresentation(
-            EquipmentTooltipPresentationStatus.FunctionalStatistics,
-            title,
-            body.ToString());
+        var sheet = new Sheet();
+        sheet.Property("Defensa Física", armor.PhysicalDefense.ToString());
+        sheet.Property("Defensa Mágica", armor.MagicalDefense.ToString());
+        sheet.Property("Bono", FormatResourceBonus(modifier));
+        return Composed.Functional(title, sheet);
     }
 
-    private static EquipmentTooltipPresentation BuildShield(string title, ShieldDefinition shield)
+    private static Composed ComposeShield(string title, ShieldDefinition shield)
     {
         if (shield == null || !shield.TryValidate(out _))
         {
-            return Invalid(title);
+            return Composed.Invalid(title);
         }
 
-        var body = new StringBuilder(64);
-        AppendLine(body, $"Reducción al defender: {FormatNumber(shield.DamageReduction * 100f)}%");
-        body.Append($"Cono frontal: {FormatNumber(shield.DefensiveConeDegrees)}°");
-        return new EquipmentTooltipPresentation(
-            EquipmentTooltipPresentationStatus.FunctionalStatistics,
-            title,
-            body.ToString());
+        var sheet = new Sheet();
+        sheet.Property("Reducción al defender", $"{FormatNumber(shield.DamageReduction * 100f)}%");
+        sheet.Property("Cono frontal", $"{FormatNumber(shield.DefensiveConeDegrees)}°");
+        return Composed.Functional(title, sheet);
     }
+
+    /// <summary>Flat text and structured fields of one resolved definition, both read from the same composed statistics.</summary>
+    private static EquipmentTooltipPresentation Present(LootDefinition definition, Composed composed)
+    {
+        string body;
+        IReadOnlyList<EquipmentTooltipProperty> properties;
+        string requirements = string.Empty;
+        switch (composed.Status)
+        {
+            case EquipmentTooltipPresentationStatus.FunctionalStatistics:
+                body = composed.Sheet.ToFlatText();
+                properties = composed.Sheet.ToProperties();
+                requirements = composed.Sheet.RequirementsOrEmpty();
+                break;
+            case EquipmentTooltipPresentationStatus.InvalidEquipmentConfiguration:
+                body = InvalidConfigurationMessage;
+                properties = new[] { new EquipmentTooltipProperty(string.Empty, InvalidConfigurationMessage) };
+                break;
+            default:
+                // The type line already says what the item is, so the structure carries no "no statistics" note.
+                body = NoStatisticsMessage;
+                properties = Array.Empty<EquipmentTooltipProperty>();
+                break;
+        }
+
+        var details = new EquipmentTooltipDetails(
+            FormatType(definition),
+            properties,
+            requirements,
+            CollapseWhitespace(definition.Description),
+            definition.ObjectValue > 0 ? definition.ObjectValue.ToString(CultureInfo.InvariantCulture) : string.Empty);
+        return new EquipmentTooltipPresentation(composed.Status, composed.Title, body, details);
+    }
+
+    private static string FormatType(LootDefinition definition) => definition.Category switch
+    {
+        LootCategory.Weapon => definition.WeaponDefinition != null &&
+            definition.WeaponDefinition.Handedness == WeaponHandedness.TwoHanded ? "Arma · 2 manos" : "Arma · 1 mano",
+        LootCategory.Shield => "Escudo",
+        LootCategory.Helmet => "Casco",
+        LootCategory.Armor => "Armadura",
+        LootCategory.Gloves => "Guantes",
+        LootCategory.Boots => "Botas",
+        LootCategory.Resource => "Recurso",
+        LootCategory.Treasure => "Tesoro",
+        LootCategory.Consumable => "Consumible",
+        LootCategory.Utility => "Utilidad",
+        _ => "Objeto"
+    };
+
+    private static string CollapseWhitespace(string text) =>
+        string.IsNullOrWhiteSpace(text) ? string.Empty : string.Join(" ", text.Split((char[])null, StringSplitOptions.RemoveEmptyEntries));
 
     private static string ResolveTitle(LootDefinition definition) =>
         string.IsNullOrWhiteSpace(definition.DisplayName) ? definition.name : definition.DisplayName;
-
-    private static EquipmentTooltipPresentation Invalid(string title) =>
-        new(
-            EquipmentTooltipPresentationStatus.InvalidEquipmentConfiguration,
-            title,
-            InvalidConfigurationMessage);
 
     private static string FormatRequirements(in WeaponAttributeRequirements requirements)
     {
@@ -218,7 +254,7 @@ public static class EquipmentTooltipPresentationBuilder
         AppendRequirement(text, "FUE", requirements.MinimumStrength);
         AppendRequirement(text, "DES", requirements.MinimumDexterity);
         AppendRequirement(text, "INT", requirements.MinimumIntelligence);
-        return text.Length == 0 ? "Ninguno" : text.ToString();
+        return text.Length == 0 ? NoRequirements : text.ToString();
     }
 
     private static void AppendRequirement(StringBuilder text, string label, int value)
@@ -268,8 +304,7 @@ public static class EquipmentTooltipPresentationBuilder
     private static string FormatModifier(in WeaponScalingModifier modifier) =>
         $"{FormatAttribute(modifier.Attribute)} {modifier.Grade}";
 
-    /// <summary>Lists each socket in order: the installed gem's name, or "vacía" when empty.</summary>
-    private static string FormatGemSockets(in WeaponInstanceModifiers instance, LootDefinitionCatalog catalog, GemEffectTable gemEffects)
+    private static WeaponGemSocket[] ReadGemSockets(in WeaponInstanceModifiers instance)
     {
         var sockets = new WeaponGemSocket[instance.GemSocketCount];
         for (int index = 0; index < sockets.Length; index++)
@@ -277,19 +312,21 @@ public static class EquipmentTooltipPresentationBuilder
             instance.TryGetGemSocket(index, out sockets[index]);
         }
 
-        return FormatGemSockets(sockets, catalog, gemEffects);
+        return sockets;
     }
 
     /// <summary>
-    /// The socket line followed, when <paramref name="gemEffects"/> is supplied, by one line per installed conventional gem with
-    /// its effect (Doc 25 section 8). Without a table only the socket line is shown.
+    /// The socket property (each socket in order: the installed gem's name, or "vacía" when empty) followed, when
+    /// <paramref name="gemEffects"/> is supplied, by one property per installed conventional gem with its effect (Doc 25
+    /// section 8). Without a table only the socket property is added.
     /// </summary>
-    private static string FormatGemSockets(WeaponGemSocket[] sockets, LootDefinitionCatalog catalog, GemEffectTable gemEffects)
+    private static void AddGemSockets(Sheet sheet, WeaponGemSocket[] sockets, LootDefinitionCatalog catalog, GemEffectTable gemEffects)
     {
         int socketCount = sockets.Length;
         if (socketCount == 0)
         {
-            return "Ranuras: 0";
+            sheet.Property("Ranuras", "0");
+            return;
         }
 
         var names = new StringBuilder(48);
@@ -315,15 +352,15 @@ public static class EquipmentTooltipPresentationBuilder
 
         if (!anyOccupied)
         {
-            return socketCount > 1 ? $"Ranuras: {socketCount} (vacías)" : "Ranuras: 1 (vacía)";
+            sheet.Property("Ranuras", socketCount > 1 ? $"{socketCount} (vacías)" : "1 (vacía)");
+            return;
         }
 
-        var text = new StringBuilder($"Ranuras: {socketCount} ({names})");
-        AppendGemEffects(text, sockets, catalog, gemEffects);
-        return text.ToString();
+        sheet.Property("Ranuras", $"{socketCount} ({names})");
+        AddGemEffects(sheet, sockets, catalog, gemEffects);
     }
 
-    private static void AppendGemEffects(StringBuilder text, WeaponGemSocket[] sockets, LootDefinitionCatalog catalog, GemEffectTable gemEffects)
+    private static void AddGemEffects(Sheet sheet, WeaponGemSocket[] sockets, LootDefinitionCatalog catalog, GemEffectTable gemEffects)
     {
         if (gemEffects == null)
         {
@@ -339,8 +376,7 @@ public static class EquipmentTooltipPresentationBuilder
                 continue;
             }
 
-            text.AppendLine();
-            text.Append(ResolveTitle(gem)).Append(": ").Append(effect);
+            sheet.Property(ResolveTitle(gem), effect);
         }
     }
 
@@ -370,7 +406,7 @@ public static class EquipmentTooltipPresentationBuilder
             MaximumResourceType.Mana => "Mana máximo",
             _ => "Recurso máximo"
         };
-        return $"Bono: +{modifier.Amount} {resource}";
+        return $"+{modifier.Amount} {resource}";
     }
 
     private static string FormatDamageType(DamageType damageType) => damageType switch
@@ -394,19 +430,90 @@ public static class EquipmentTooltipPresentationBuilder
 
     private static string FormatNumber(float value) => value.ToString("0.##", SpanishCulture);
 
-    private static void AppendLine(StringBuilder body, string line)
-    {
-        if (body.Length > 0)
-        {
-            body.AppendLine();
-        }
-
-        body.Append(line);
-    }
-
     private static bool IsArmorCategory(LootCategory category) =>
         category == LootCategory.Helmet ||
         category == LootCategory.Armor ||
         category == LootCategory.Gloves ||
         category == LootCategory.Boots;
+
+    /// <summary>One resolved definition before it becomes a presentation: its status, title and, when functional, its statistics.</summary>
+    private readonly struct Composed
+    {
+        public EquipmentTooltipPresentationStatus Status { get; }
+        public string Title { get; }
+        public Sheet Sheet { get; }
+
+        private Composed(EquipmentTooltipPresentationStatus status, string title, Sheet sheet)
+        {
+            Status = status;
+            Title = title;
+            Sheet = sheet;
+        }
+
+        public static Composed Functional(string title, Sheet sheet) =>
+            new(EquipmentTooltipPresentationStatus.FunctionalStatistics, title, sheet);
+
+        public static Composed Invalid(string title) =>
+            new(EquipmentTooltipPresentationStatus.InvalidEquipmentConfiguration, title, null);
+
+        public static Composed NoStatistics(string title) =>
+            new(EquipmentTooltipPresentationStatus.NoEquipmentStatistics, title, null);
+    }
+
+    /// <summary>
+    /// The ordered statistics lines of one item. The flat text prints each as <c>label: value</c>; the structure keeps the
+    /// properties in order and moves the requirement line into its own field.
+    /// </summary>
+    private sealed class Sheet
+    {
+        private readonly List<(bool IsRequirement, string Label, string Value)> _lines = new(12);
+
+        public void Property(string label, string value) => _lines.Add((false, label, value));
+
+        public void Requirement(string value) => _lines.Add((true, RequirementLabel, value));
+
+        public string ToFlatText()
+        {
+            var text = new StringBuilder(160);
+            for (int index = 0; index < _lines.Count; index++)
+            {
+                if (index > 0)
+                {
+                    text.AppendLine();
+                }
+
+                text.Append(_lines[index].Label).Append(": ").Append(_lines[index].Value);
+            }
+
+            return text.ToString();
+        }
+
+        public EquipmentTooltipProperty[] ToProperties()
+        {
+            var properties = new List<EquipmentTooltipProperty>(_lines.Count);
+            foreach ((bool isRequirement, string label, string value) in _lines)
+            {
+                if (!isRequirement)
+                {
+                    properties.Add(new EquipmentTooltipProperty(label, value));
+                }
+            }
+
+            return properties.ToArray();
+        }
+
+        /// <summary>The requirement text, or empty when there is none to show (no line, or "Ninguno").</summary>
+        public string RequirementsOrEmpty()
+        {
+            foreach ((bool isRequirement, _, string value) in _lines)
+            {
+                if (isRequirement)
+                {
+                    return value == NoRequirements ? string.Empty : value;
+                }
+            }
+
+            return string.Empty;
+        }
+    }
 }

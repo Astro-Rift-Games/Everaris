@@ -28,6 +28,9 @@ namespace Tests.EditMode.Presentation
         private const float MinBodyFontSize = 12f;
         private const float Epsilon = 0.51f;
 
+        // EquipmentTooltipView never re-fits narrower than this beside a cell.
+        private const float MinRefitWidth = 200f;
+
         private readonly List<Object> _owned = new();
 
         [TearDown]
@@ -38,17 +41,26 @@ namespace Tests.EditMode.Presentation
         }
 
         private static EquipmentTooltipPresentation Short() =>
-            new(EquipmentTooltipPresentationStatus.NoEquipmentStatistics, "Casco", "Vacío");
+            new(EquipmentTooltipPresentationStatus.NoEquipmentStatistics, "Casco", "Vacío", new EquipmentTooltipDetails("Vacío"));
 
         private static EquipmentTooltipPresentation Long() =>
-            new(EquipmentTooltipPresentationStatus.FunctionalStatistics, "Espada corta de prueba",
-                "Daño físico: 30 - 34\nEscalado: Fuerza 1,2 / Destreza 0,8\nDaño efectivo: 41\n" +
-                "Gemas: Rubí menor, Zafiro menor\nPeso: 4\nRequiere: Nivel 3");
+            new(EquipmentTooltipPresentationStatus.FunctionalStatistics, "Espada corta de prueba", "flat",
+                new EquipmentTooltipDetails("Arma · 1 mano", new[]
+                {
+                    new EquipmentTooltipProperty("Daño físico", "30 - 34"),
+                    new EquipmentTooltipProperty("Escalado", "Fuerza 1,2 / Destreza 0,8"),
+                    new EquipmentTooltipProperty("Daño efectivo", "41"),
+                    new EquipmentTooltipProperty("Gemas", "Rubí menor, Zafiro menor"),
+                    new EquipmentTooltipProperty("Peso", "4")
+                }, "Nivel 3", "Una hoja corta y bien equilibrada.", "120"));
+
+        // The production shape of a state tooltip (RaidInventorySlotView.StateTooltip): the state text is the whole subtitle.
+        private const string ReservedText =
+            "Reservado por el mismo equipamiento: Mandoble de prueba con un nombre extraordinariamente largo que obliga al texto a repartirse en varias líneas";
 
         private static EquipmentTooltipPresentation Wrapping() =>
-            new(EquipmentTooltipPresentationStatus.NoEquipmentStatistics, "Set A / Mano secundaria",
-                "Reservado por el mismo equipamiento: Mandoble de prueba con un nombre extraordinariamente largo " +
-                "que obliga al texto a repartirse en varias líneas");
+            new(EquipmentTooltipPresentationStatus.NoEquipmentStatistics, "Set A / Mano secundaria", ReservedText,
+                new EquipmentTooltipDetails(ReservedText));
 
         [TestCase(InventoryScreenPrefab)]
         [TestCase(StashPrefab)]
@@ -81,13 +93,27 @@ namespace Tests.EditMode.Presentation
 
             Assert.That(view.Show(Presentation(kind), anchor), Is.True);
 
-            TMP_Text text = view.ContentText;
-            Rect rect = text.rectTransform.rect;
-            Vector2 preferred = text.GetPreferredValues(text.text, rect.width, 0f);
-            Assert.That(preferred.y, Is.LessThanOrEqualTo(rect.height + Epsilon), "text taller than its rect");
-            Assert.That(preferred.x, Is.LessThanOrEqualTo(rect.width + Epsilon), "a line wider than its rect");
-            Assert.That(rect.height - preferred.y, Is.LessThanOrEqualTo(4f), "no empty band below the text");
-            Assert.That(rect.width - preferred.x, Is.LessThanOrEqualTo(72f), "no empty band beside the text");
+            RectTransform root = Root(view);
+            float lowest = float.MaxValue;
+            float widest = 0f;
+            float inner = 0f;
+            foreach (TMP_Text text in ActiveTexts(view))
+            {
+                Rect rect = text.rectTransform.rect;
+                Vector2 preferred = text.GetPreferredValues(text.text, rect.width, 0f);
+                Assert.That(preferred.y, Is.LessThanOrEqualTo(rect.height + Epsilon), $"{text.name} taller than its rect");
+                Assert.That(preferred.x, Is.LessThanOrEqualTo(rect.width + Epsilon), $"{text.name} has a line wider than its rect");
+                Assert.That(rect.height - preferred.y, Is.LessThanOrEqualTo(2f), $"{text.name} leaves an empty band below its text");
+                Rect inRoot = RectIn(root, text.rectTransform);
+                Assert.That(inRoot.xMin, Is.GreaterThanOrEqualTo(root.rect.xMin - Epsilon), text.name);
+                Assert.That(inRoot.xMax, Is.LessThanOrEqualTo(root.rect.xMax + Epsilon), text.name);
+                lowest = Mathf.Min(lowest, inRoot.yMin);
+                widest = Mathf.Max(widest, preferred.x);
+                inner = rect.width;
+            }
+
+            Assert.That(lowest - root.rect.yMin, Is.LessThanOrEqualTo(16f), "no empty band under the last element");
+            Assert.That(inner - widest, Is.LessThanOrEqualTo(72f), "no empty band beside the widest element");
         }
 
         [TestCase(InventoryScreenPrefab)]
@@ -102,11 +128,11 @@ namespace Tests.EditMode.Presentation
 
             view.Show(Wrapping(), anchor);
             RectTransform root = Root(view);
-            float singleLine = view.ContentText.GetPreferredValues(Wrapping().Body, 100000f, 0f).y;
+            float singleLine = view.SubtitleText.GetPreferredValues("Reservado por el mismo equipamiento: Mandoble", 100000f, 0f).y;
 
             Assert.That(root.rect.width, Is.LessThanOrEqualTo(cap.floatValue + Epsilon));
             Assert.That(root.rect.width, Is.GreaterThan(cap.floatValue - 48f), "a wrapping tooltip uses the cap");
-            Assert.That(view.ContentText.rectTransform.rect.height, Is.GreaterThan(singleLine * 1.5f), "the body wraps onto several lines");
+            Assert.That(view.SubtitleText.rectTransform.rect.height, Is.GreaterThan(singleLine * 1.5f), "the state text wraps onto several lines");
         }
 
         [TestCase(InventoryScreenPrefab)]
@@ -117,16 +143,19 @@ namespace Tests.EditMode.Presentation
             RectTransform anchor = Anchor(canvas, new Vector2(-600f, 100f), new Vector2(96f, 96f));
 
             view.Show(Long(), anchor);
-            TMP_Text text = view.ContentText;
+            Assert.That(view.TitleText.text, Is.EqualTo("Espada corta de prueba"));
+            Assert.That(view.PropertiesText.text, Does.Contain("Daño efectivo: ").And.Contain("41"));
+            foreach (TMP_Text text in ActiveTexts(view))
+            {
+                Assert.That(text.font.name, Is.EqualTo("alagard SDF"), text.name);
+                Assert.That(text.enableAutoSizing, Is.False, $"{text.name}: auto-sizing would scale the pixel font off its grid");
+                Assert.That(text.fontSize, Is.EqualTo(Mathf.Round(text.fontSize)), $"{text.name}: integer font size");
+                Assert.That(text.fontSize, Is.GreaterThanOrEqualTo(MinBodyFontSize), text.name);
+                Assert.That(text.text, Does.Not.Contain("<size"), $"{text.name}: no markup that moves it off the grid");
+                Assert.That(text.text, Does.Not.Contain("<b>"), $"{text.name}: pixel fonts have no faux-bold");
+            }
 
-            Assert.That(text.font.name, Is.EqualTo("alagard SDF"));
-            Assert.That(text.enableAutoSizing, Is.False, "auto-sizing would scale the pixel font off its grid");
-            Assert.That(text.fontSize, Is.EqualTo(Mathf.Round(text.fontSize)), "integer font size");
-            Assert.That(text.fontSize, Is.GreaterThanOrEqualTo(MinTitleFontSize), "title size");
-            Assert.That(text.fontSize, Is.GreaterThanOrEqualTo(MinBodyFontSize), "body size");
-            Assert.That(text.text, Does.Not.Contain("<size"), "no markup that shrinks the body or title off the grid");
-            Assert.That(text.text, Does.Not.Contain("<b>"), "pixel fonts have no faux-bold");
-            Assert.That(text.text, Does.Contain("Espada corta de prueba").And.Contain("Daño efectivo: 41"));
+            Assert.That(view.TitleText.fontSize, Is.GreaterThanOrEqualTo(MinTitleFontSize));
         }
 
         [TestCase(InventoryScreenPrefab)]
@@ -202,12 +231,70 @@ namespace Tests.EditMode.Presentation
             Assert.That(tooltip.Overlaps(RectIn(canvas, anchor)), Is.True, "legacy placement is unchanged, overlap included");
         }
 
+        /// <summary>
+        /// When the full width fits no side of the cell, the tooltip re-fits to the free width beside it (never under the
+        /// minimum), wraps narrower and grows taller, instead of overlapping the cell.
+        /// </summary>
+        [TestCase(InventoryScreenPrefab)]
+        [TestCase(StashPrefab)]
+        public void TooltipRefitsToTheFreeWidthBesideItsCellWhenTheFullWidthFitsNowhere(string prefab)
+        {
+            (EquipmentTooltipView view, RectTransform canvas) = Tooltip(prefab, new Vector2(520f, 500f));
+            RectTransform anchor = Anchor(canvas, Vector2.zero, new Vector2(96f, 60f));
+            float cap = new SerializedObject(view).FindProperty("_maxWidth").floatValue;
+
+            Assert.That(view.Show(Long(), anchor), Is.True);
+
+            Rect tooltip = RectIn(canvas, Root(view));
+            Rect cell = RectIn(canvas, anchor);
+            float freeWidth = canvas.rect.xMax - (cell.xMax + 8f);
+            Assert.That(tooltip.width, Is.LessThan(cap), "narrower than the cap");
+            Assert.That(tooltip.width, Is.InRange(MinRefitWidth, freeWidth + Epsilon), "inside the free width, not under the minimum");
+            Assert.That(tooltip.Overlaps(cell), Is.False);
+            Assert.That(tooltip.xMin, Is.GreaterThanOrEqualTo(canvas.rect.xMin - Epsilon));
+            Assert.That(tooltip.xMax, Is.LessThanOrEqualTo(canvas.rect.xMax + Epsilon));
+            Assert.That(tooltip.yMin, Is.GreaterThanOrEqualTo(canvas.rect.yMin - Epsilon));
+            Assert.That(tooltip.yMax, Is.LessThanOrEqualTo(canvas.rect.yMax + Epsilon));
+        }
+
+        /// <summary>
+        /// Last resort: with a canvas where nothing fits even at the minimum width, the cell stays uncovered; the tooltip
+        /// sits against one side at the minimum width and may leave the canvas along that side.
+        /// </summary>
+        [TestCase(InventoryScreenPrefab)]
+        [TestCase(StashPrefab)]
+        public void TooltipThatFitsNowhereStillNeverCoversItsCell(string prefab)
+        {
+            (EquipmentTooltipView view, RectTransform canvas) = Tooltip(prefab, new Vector2(300f, 200f));
+            RectTransform anchor = Anchor(canvas, Vector2.zero, new Vector2(96f, 60f));
+
+            Assert.That(view.Show(Long(), anchor), Is.True);
+
+            Rect tooltip = RectIn(canvas, Root(view));
+            Rect cell = RectIn(canvas, anchor);
+            Assert.That(tooltip.Overlaps(cell), Is.False, $"tooltip {tooltip} covers its cell {cell}");
+            Assert.That(tooltip.width, Is.InRange(MinRefitWidth - Epsilon, MinRefitWidth + 2f), "the minimum width");
+            bool besideTheCell = tooltip.xMin >= cell.xMax - Epsilon || tooltip.xMax <= cell.xMin + Epsilon;
+            Assert.That(besideTheCell, Is.True, "against one side of the cell");
+        }
+
         private static EquipmentTooltipPresentation Presentation(string kind) => kind switch
         {
             "short" => Short(),
             "long" => Long(),
             _ => Wrapping()
         };
+
+        private static IEnumerable<TMP_Text> ActiveTexts(EquipmentTooltipView view)
+        {
+            foreach (TMP_Text text in new[]
+            {
+                view.TitleText, view.SubtitleText, view.PropertiesText, view.RequirementsText, view.DescriptionText, view.FooterText
+            })
+            {
+                if (text.gameObject.activeSelf) yield return text;
+            }
+        }
 
         private static RectTransform Root(EquipmentTooltipView view) =>
             (RectTransform)new SerializedObject(view).FindProperty("_tooltipRoot").objectReferenceValue;
