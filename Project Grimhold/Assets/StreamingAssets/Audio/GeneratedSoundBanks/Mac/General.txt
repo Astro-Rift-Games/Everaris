@@ -1,15 +1,20 @@
 Event	ID	Name			Wwise Object Path	Notes
 	563264786	Equip_Weapon_Main			\Default Work Unit\Attacks\Equip_Weapon_Main	
+	827222036	Weapon_Charge_Main			\Default Work Unit\Attacks\Weapon_Charge_Main	
 	1233590869	AmbEm_Fire_Play			\Default Work Unit\Ambient\Dungeon\AmbEm_Fire_Play	
 	1281810935	Start			\Default Work Unit\Start	
 	1546826112	Attack_Swing_Off			\Default Work Unit\Attacks\Attack_Swing_Off	
 	1790517804	Equip_Weapon_Off			\Default Work Unit\Attacks\Equip_Weapon_Off	
+	1816003667	Bow_NewArrow			\Default Work Unit\Attacks\Bow_NewArrow	
 	2260571858	Bow_Charge			\Default Work Unit\Attacks\Bow_Charge	
 	2274384713	Attack_Hit_Arrow			\Default Work Unit\Attacks\Attack_Hit_Arrow	
+	2579850677	Weapon_Release_Main			\Default Work Unit\Attacks\Weapon_Release_Main	
 	2610636565	Attack_Hit_Main			\Default Work Unit\Attacks\Attack_Hit_Main	
 	2684651110	Attack_Swing_Main			\Default Work Unit\Attacks\Attack_Swing_Main	
+	2811640634	Weapon_Charge_Off			\Default Work Unit\Attacks\Weapon_Charge_Off	
 	3695554355	AmbEm_Fire_Stop			\Default Work Unit\Ambient\Dungeon\AmbEm_Fire_Stop	
 	3821338389	Bow_Release			\Default Work Unit\Attacks\Bow_Release	
+	3909242097	Weapon_Release_Off			\Default Work Unit\Attacks\Weapon_Release_Off	
 	3931965393	Attack_Hit_Off			\Default Work Unit\Attacks\Attack_Hit_Off	
 
 Switch Group	ID	Name			Wwise Object Path	Notes

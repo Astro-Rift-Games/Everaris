@@ -10,7 +10,7 @@
     "Type": "User",
     "GUID": "{C19017E3-1C82-4CFC-9A2F-0579A4D099FF}",
     "Language": "SFX",
-    "Hash": "{52BBD8DC-13BD-59A4-4E77-483D465B0B20}",
+    "Hash": "{FA975C63-A918-9000-B6AE-7BC56A2E792B}",
     "ObjectPath": "\\SoundBanks\\Default Work Unit\\General",
     "ShortName": "General",
     "Path": "General.bnk",
@@ -424,6 +424,16 @@
       "DurationMax": "0"
      },
      {
+      "Id": "1816003667",
+      "Name": "Bow_NewArrow",
+      "ObjectPath": "\\Events\\Default Work Unit\\Attacks\\Bow_NewArrow",
+      "GUID": "{0DD4F44C-9D9B-4E77-B127-888C0C980770}",
+      "MaxAttenuation": "0",
+      "DurationType": "OneShot",
+      "DurationMin": "0",
+      "DurationMax": "0"
+     },
+     {
       "Id": "3821338389",
       "Name": "Bow_Release",
       "ObjectPath": "\\Events\\Default Work Unit\\Attacks\\Bow_Release",
@@ -794,6 +804,46 @@
         "Id": "864630040"
        }
       ]
+     },
+     {
+      "Id": "827222036",
+      "Name": "Weapon_Charge_Main",
+      "ObjectPath": "\\Events\\Default Work Unit\\Attacks\\Weapon_Charge_Main",
+      "GUID": "{09E1AAA1-567A-433A-B10B-0C4C247C07DF}",
+      "MaxAttenuation": "0",
+      "DurationType": "OneShot",
+      "DurationMin": "0",
+      "DurationMax": "0"
+     },
+     {
+      "Id": "2811640634",
+      "Name": "Weapon_Charge_Off",
+      "ObjectPath": "\\Events\\Default Work Unit\\Attacks\\Weapon_Charge_Off",
+      "GUID": "{3CA8198E-BF74-4277-A8F7-77328FA255CC}",
+      "MaxAttenuation": "0",
+      "DurationType": "OneShot",
+      "DurationMin": "0",
+      "DurationMax": "0"
+     },
+     {
+      "Id": "2579850677",
+      "Name": "Weapon_Release_Main",
+      "ObjectPath": "\\Events\\Default Work Unit\\Attacks\\Weapon_Release_Main",
+      "GUID": "{13B51E93-F246-4437-9F60-9D41C513FA3A}",
+      "MaxAttenuation": "0",
+      "DurationType": "OneShot",
+      "DurationMin": "0",
+      "DurationMax": "0"
+     },
+     {
+      "Id": "3909242097",
+      "Name": "Weapon_Release_Off",
+      "ObjectPath": "\\Events\\Default Work Unit\\Attacks\\Weapon_Release_Off",
+      "GUID": "{0B722E9B-B5BB-49A2-BECE-B9A5100F9E1D}",
+      "MaxAttenuation": "0",
+      "DurationType": "OneShot",
+      "DurationMin": "0",
+      "DurationMax": "0"
      }
     ],
     "GameParameters": [
@@ -946,6 +996,6 @@
     ]
    }
   ],
-  "FileHash": "{0A808570-ED84-519A-0609-28250BA50059}"
+  "FileHash": "{64A0659F-A0DE-6305-3175-7FC7BFFD3123}"
  }
 }

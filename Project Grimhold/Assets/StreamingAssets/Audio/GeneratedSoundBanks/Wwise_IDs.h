@@ -21,10 +21,15 @@ namespace AK
         static const AkUniqueID ATTACK_SWING_MAIN = 2684651110U;
         static const AkUniqueID ATTACK_SWING_OFF = 1546826112U;
         static const AkUniqueID BOW_CHARGE = 2260571858U;
+        static const AkUniqueID BOW_NEWARROW = 1816003667U;
         static const AkUniqueID BOW_RELEASE = 3821338389U;
         static const AkUniqueID EQUIP_WEAPON_MAIN = 563264786U;
         static const AkUniqueID EQUIP_WEAPON_OFF = 1790517804U;
         static const AkUniqueID START = 1281810935U;
+        static const AkUniqueID WEAPON_CHARGE_MAIN = 827222036U;
+        static const AkUniqueID WEAPON_CHARGE_OFF = 2811640634U;
+        static const AkUniqueID WEAPON_RELEASE_MAIN = 2579850677U;
+        static const AkUniqueID WEAPON_RELEASE_OFF = 3909242097U;
     } // namespace EVENTS
 
     namespace STATES
