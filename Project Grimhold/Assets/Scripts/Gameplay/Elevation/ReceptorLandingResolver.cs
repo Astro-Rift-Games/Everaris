@@ -8,8 +8,17 @@ using UnityEngine;
 public static class ReceptorLandingResolver
 {
     public const float DefaultEntityClearanceRadius = 0.75f;
+    public const float DefaultWalkableCheckRadius = 0.35f;
     private const int RadialSamples = 8;
     private const int MaxRings = 3;
+
+    private static readonly Collider2D[] s_overlapHits = new Collider2D[16];
+    private static readonly ContactFilter2D s_worldFilter = new ContactFilter2D
+    {
+        useLayerMask = true,
+        layerMask = WorldOcclusion.Mask,
+        useTriggers = false
+    };
 
     /// <summary>
     /// Pure deterministic landing offset resolver tested in EditMode without Unity physics.
@@ -44,7 +53,43 @@ public static class ReceptorLandingResolver
     }
 
     /// <summary>
-    /// Runtime helper resolving a free landing point against registered entities on the target cota.
+    /// Verifies that <paramref name="candidate"/> on (<paramref name="floorIndex"/>, <paramref name="targetBand"/>)
+    /// is unobstructed by same-cota world geometry and walkable in <see cref="LayeredNavigationGraph.Active"/> when present.
+    /// </summary>
+    public static bool IsWalkableOnTargetBand(
+        Vector2 candidate,
+        byte floorIndex,
+        ElevationBand targetBand,
+        float checkRadius = DefaultWalkableCheckRadius)
+    {
+        int hitCount = Physics2D.OverlapCircle(candidate, Mathf.Max(0.05f, checkRadius), s_worldFilter, s_overlapHits);
+        ElevationColliderRegistry colliderRegistry = ElevationColliderRegistry.Active;
+        for (int i = 0; i < hitCount; i++)
+        {
+            Collider2D col = s_overlapHits[i];
+            if (col == null) continue;
+            ElevationSurfaceInfo surface = colliderRegistry.ResolveOrDefault(col);
+            if (ElevationCollisionRules.ShouldCollideWithSurface(floorIndex, targetBand, in surface))
+            {
+                return false;
+            }
+        }
+
+        LayeredNavigationGraph graph = LayeredNavigationGraph.Active;
+        if (graph != null &&
+            graph.FloorIndex == floorIndex &&
+            graph.TryWorldToCell(candidate, out int cx, out int cy) &&
+            !graph.IsWalkable(targetBand, cx, cy))
+        {
+            return false;
+        }
+
+        return true;
+    }
+
+    /// <summary>
+    /// Runtime helper resolving a free walkable landing point against registered entities and world
+    /// geometry/navigation on the target cota.
     /// </summary>
     public static Vector2 ResolveLandingPosition(
         Vector2 receptorCenter,
@@ -52,32 +97,34 @@ public static class ReceptorLandingResolver
         ElevationBand targetBand,
         EntityRegistry registry,
         EntityId selfId,
-        float clearanceRadius = DefaultEntityClearanceRadius)
+        float clearanceRadius = DefaultEntityClearanceRadius,
+        System.Func<Vector2, bool> isWalkablePredicate = null)
     {
-        if (registry == null)
+        List<Vector2> occupied = null;
+        if (registry != null)
         {
-            return receptorCenter;
-        }
-
-        var occupied = new List<Vector2>(8);
-        foreach (ICharacter character in registry.Characters)
-        {
-            if (character == null || !character.IsAlive || character.Id == selfId)
+            occupied = new List<Vector2>(8);
+            foreach (ICharacter character in registry.Characters)
             {
-                continue;
-            }
-
-            if (character is Component comp)
-            {
-                SpatialIdentity id = registry.ResolveSpatialIdentityOrDefault(character.Id, comp.transform.position);
-                if (id.FloorIndex == floorIndex && id.EffectiveBand == targetBand)
+                if (character == null || !character.IsAlive || character.Id == selfId)
                 {
-                    occupied.Add(comp.transform.position);
+                    continue;
+                }
+
+                if (character is Component comp)
+                {
+                    SpatialIdentity id = registry.ResolveSpatialIdentityOrDefault(character.Id, comp.transform.position);
+                    if (id.FloorIndex == floorIndex && id.EffectiveBand == targetBand)
+                    {
+                        occupied.Add(comp.transform.position);
+                    }
                 }
             }
         }
 
-        return ResolveMinimumFreePosition(receptorCenter, occupied, clearanceRadius);
+        System.Func<Vector2, bool> walkability = isWalkablePredicate ??
+            (pos => IsWalkableOnTargetBand(pos, floorIndex, targetBand));
+        return ResolveMinimumFreePosition(receptorCenter, occupied, clearanceRadius, walkability);
     }
 
     private static bool IsCandidateValid(
