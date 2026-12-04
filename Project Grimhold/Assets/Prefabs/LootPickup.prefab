@@ -73,7 +73,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 65d6f7a6d81b0434f92fdf16bacca592, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::NetworkLootPickup
-  _lootDefinition: {fileID: 11400000, guid: 588f98d3ce1283d47adcf8bc420f12d5, type: 2}
+  _lootDefinition: {fileID: 11400000, guid: 2a9ee76ef4965e4d9d88034bf39e0fcf, type: 2}
   _amount: 1
   _lootCatalog: {fileID: 11400000, guid: f11f98d3ce1283d47adcf8bc420f88a2, type: 2}
   _worldRenderer: {fileID: 3134618034655897849}

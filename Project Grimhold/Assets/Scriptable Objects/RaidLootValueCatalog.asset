@@ -13,8 +13,6 @@ MonoBehaviour:
   m_Name: RaidLootValueCatalog
   m_EditorClassIdentifier: Assembly-CSharp::RaidLootValueCatalog
   _entries:
-  - _lootDefinition: {fileID: 11400000, guid: 588f98d3ce1283d47adcf8bc420f12d5, type: 2}
-    _valuePerUnit: 100
   - _lootDefinition: {fileID: 11400000, guid: 0579b9c205ee88a4b8c94315d95afa5e, type: 2}
     _valuePerUnit: 100
   - _lootDefinition: {fileID: 11400000, guid: 6f4e8f3a2c1b49d8a7e65013fcbd9421, type: 2}

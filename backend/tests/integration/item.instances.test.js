@@ -27,7 +27,7 @@ test('v4 HTTP durable instance and gem ownership and extraction', async t => {
     accountId = new mongoose.Types.ObjectId(); token = jwt.sign({ sub: accountId.toString() }, env.jwtSecret);
     instance = createInstance('arming_sword', modifiers()); gem = createGem(SWIFT, 'town');
     await Character.create({ accountId, name: 'V4', inventory: { inventorySchemaVersion: 4, currency: 500,
-      stash: [{ slot: 9, lootId: 'arming_sword', amount: 1, instance }], loadout: [{ slot: 3, amount: 1, ...gem }, { slot: 4, lootId: 'bone', amount: 2 }] } });
+      stash: [{ slot: 9, lootId: 'arming_sword', amount: 1, instance }], loadout: [{ slot: 3, amount: 1, ...gem }, { slot: 4, lootId: 'RES_WITHERED_BONE', amount: 2 }] } });
   });
   const send = (method, route, body, protocol) => {
     const req = request(app)[method](`/character${route}`).set('Authorization', `Bearer ${token}`);
@@ -51,7 +51,7 @@ test('v4 HTTP durable instance and gem ownership and extraction', async t => {
     const installed = await send('post', '/me/inventory/gems/install', install());
     assert.equal(installed.status, 200, JSON.stringify(installed.body));
     const expected = { stash: [{ ...before.stash[0], instance: { ...instance, modifiers: { ...modifiers(), gems: [socketed(), null] } } }],
-      loadout: [{ slot: 4, lootId: 'bone', amount: 2 }], revision: 1 };
+      loadout: [{ slot: 4, lootId: 'RES_WITHERED_BONE', amount: 2 }], revision: 1 };
     assert.deepEqual(installed.body, expected);
     assert.deepEqual(await get(), { ...before, ...expected });
     await Inventory.moveToLoadout(accountId, 'arming_sword', 1, 1, 9);
@@ -74,7 +74,7 @@ test('v4 HTTP durable instance and gem ownership and extraction', async t => {
     await reject('/me/inventory/gems/install', { ...install(), expectedRevision: 1 }, 'INSTANCE_MISMATCH');
     const unequipped = await send('put', '/me/inventory/prepared-equipment', { weaponSlot1: null, expectedRevision: 1 });
     assert.equal(unequipped.status, 200, JSON.stringify(unequipped.body));
-    assert.deepEqual(unequipped.body.loadout, [{ slot: 0, lootId: 'arming_sword', amount: 1, instance }, { slot: 3, amount: 1, ...gem }, { slot: 4, lootId: 'bone', amount: 2 }]);
+    assert.deepEqual(unequipped.body.loadout, [{ slot: 0, lootId: 'arming_sword', amount: 1, instance }, { slot: 3, amount: 1, ...gem }, { slot: 4, lootId: 'RES_WITHERED_BONE', amount: 2 }]);
     assert.equal(unequipped.body.preparedEquipment.weaponSlot1, null);
   });
   await t.test('an installed gem keeps its identity through equip and unequip, and the model rejects a duplicated gem id', async () => {
@@ -161,10 +161,10 @@ test('v3 migration CLI dry-run, ID-free results, revision and idempotence', asyn
   const characters = mongoose.connection.db.collection('characters'); const results = mongoose.connection.db.collection('authoritativeextractionresults');
   const accountId = new mongoose.Types.ObjectId();
   const character = { _id: new mongoose.Types.ObjectId(), accountId, name: 'Migrate', revision: 7,
-    inventory: { inventorySchemaVersion: 2, currency: 123, stash: [{ slot: 8, lootId: 'arming_sword', amount: 3 }, { slot: 0, lootId: 'bone', amount: 9 }],
+    inventory: { inventorySchemaVersion: 2, currency: 123, stash: [{ slot: 8, lootId: 'arming_sword', amount: 3 }, { slot: 0, lootId: 'RES_WITHERED_BONE', amount: 9 }],
       loadout: [], preparedEquipment: { helmet: 'placeholder_helmet' }, pendingReservation: null } };
   const result = { _id: new mongoose.Types.ObjectId(), raidId: 'legacy', accountId: accountId.toString(), consumed: false,
-    items: [{ lootId: 'arming_sword', amount: 2 }, { lootId: 'bone', amount: 4 }], preparedEquipment: { weaponSlot1: 'arming_sword' } };
+    items: [{ lootId: 'arming_sword', amount: 2 }, { lootId: 'RES_WITHERED_BONE', amount: 4 }], preparedEquipment: { weaponSlot1: 'arming_sword' } };
   await characters.insertOne(character); await results.insertOne(result);
   const uri = `mongodb://${mongoose.connection.host}:${mongoose.connection.port}/${mongoose.connection.name}`;
   const dry = await cli(uri, ['--dry-run']);
@@ -178,7 +178,7 @@ test('v3 migration CLI dry-run, ID-free results, revision and idempotence', asyn
   assert.deepEqual(after.inventory.stash.map(i => [i.slot, i.amount]), [[8, 1], [0, 9], [1, 1], [2, 1]]);
   const resultAfter = await results.findOne({ _id: result._id });
   assert.deepEqual(resultAfter.items, [{ lootId: 'arming_sword', amount: 1, modifiers: { gemSocketCount: 0, gems: [] } },
-    { lootId: 'arming_sword', amount: 1, modifiers: { gemSocketCount: 0, gems: [] } }, { lootId: 'bone', amount: 4 }]);
+    { lootId: 'arming_sword', amount: 1, modifiers: { gemSocketCount: 0, gems: [] } }, { lootId: 'RES_WITHERED_BONE', amount: 4 }]);
   assert.deepEqual(resultAfter.preparedEquipment.weaponSlot1, { lootId: 'arming_sword', modifiers: { gemSocketCount: 0, gems: [] } });
   const rerun = await cli(uri);
   assert.equal(rerun.code, 0); assert.equal(rerun.stderr, ''); assert.equal(JSON.parse(rerun.stdout.trim().split('\n').at(-1)).skipped, 1);

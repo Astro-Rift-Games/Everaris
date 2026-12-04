@@ -80,6 +80,7 @@ A definition never stores whether a character unlocked or prepared it, and it ne
 One catalog is the authoritative runtime lookup for all ability definitions. It must reject invalid identities, null definitions, and duplicate identities during validation. Consumers resolve an identity through this catalog rather than maintaining subsystem-specific definition lists.
 
 If later network transport uses compact catalog indices, those indices are session transport details derived deterministically from the same catalog. Stable identities remain the persistence and admission contract.
+The same-catalog assumption is now enforced by AppVersion segregation (`SessionLifecycleAndSpawning.md`, section 11).
 
 ## Persistent repertoire and preparation
 

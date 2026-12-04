@@ -16,7 +16,7 @@ namespace Tests.PlayMode.Presentation
         private RaidInventoryView _view;
         private LootTransferFeedbackState _feedback;
         private SnapshotSource _source;
-        private static readonly LootId Bone = new("bone");
+        private static readonly LootId Bone = new("RES_WITHERED_BONE");
 
         [SetUp]
         public void SetUp()

@@ -29,7 +29,7 @@ namespace Tests.PlayMode.Presentation
             "Assets/Scriptable Objects/Loot/Catalogs/LootDefinitionCatalog.asset";
         private const string ProfileValue = "4a4a4a4a4a4a4a4a4a4a4a4a4a4a4a4a";
 
-        private static readonly LootId Bone = new("bone");
+        private static readonly LootId Bone = new("RES_WITHERED_BONE");
 
         private LootDefinitionCatalog _catalog;
         private GameObject _contextObject;
@@ -91,7 +91,7 @@ namespace Tests.PlayMode.Presentation
                 RaidLootContextActionButton action = Array.Find(
                     menu.GetComponentsInChildren<RaidLootContextActionButton>(true),
                     candidate => candidate.gameObject.activeSelf &&
-                        candidate.GetComponentInChildren<TMPro.TMP_Text>(true).text == "Equipar en Set A / Main Hand");
+                        candidate.GetComponentInChildren<TMPro.TMP_Text>(true).text == "Equipar en Set A / Mano principal");
                 Assert.That(action, Is.Not.Null);
                 action.GetComponent<Button>().onClick.Invoke();
                 for (int frame = 0; frame < 5; frame++) yield return null;
@@ -114,7 +114,7 @@ namespace Tests.PlayMode.Presentation
             ClickMoveAll(StashPanel());
             yield return null;
 
-            Assert.That(_remote.Calls, Is.EqualTo(new[] { "toLoadout:bone:3" }));
+            Assert.That(_remote.Calls, Is.EqualTo(new[] { "toLoadout:RES_WITHERED_BONE:3" }));
             Assert.That(_store.GetStash(), Is.Empty);
             Assert.That(_store.GetLoadout().Single(), Is.EqualTo(new StashItem(Bone, 3, 0)));
             Assert.That(FindOccupiedSlot(LoadoutPanel()), Is.Not.Null, "The Loadout panel must show the moved stack.");
@@ -278,7 +278,7 @@ namespace Tests.PlayMode.Presentation
 
             ClickMoveAll(StashPanel(), occupiedIndex: 0);
             yield return null;
-            Assert.That(_remote.Calls, Is.EqualTo(new[] { "toLoadout:bone:3" }));
+            Assert.That(_remote.Calls, Is.EqualTo(new[] { "toLoadout:RES_WITHERED_BONE:3" }));
 
             _instance.SetActive(false);
             _instance.SetActive(true);
@@ -289,7 +289,7 @@ namespace Tests.PlayMode.Presentation
 
             Assert.That(
                 _remote.Calls,
-                Is.EqualTo(new[] { "toLoadout:bone:3" }),
+                Is.EqualTo(new[] { "toLoadout:RES_WITHERED_BONE:3" }),
                 "A reopened screen must queue behind the transfer still waiting for the backend.");
 
             gate.SetResult(true);
@@ -298,7 +298,7 @@ namespace Tests.PlayMode.Presentation
                 yield return null;
             }
 
-            Assert.That(_remote.Calls, Is.EqualTo(new[] { "toLoadout:bone:3", "toLoadout:rapier:1" }));
+            Assert.That(_remote.Calls, Is.EqualTo(new[] { "toLoadout:RES_WITHERED_BONE:3", "toLoadout:rapier:1" }));
             Assert.That(_store.GetStash(), Is.Empty);
             Assert.That(_store.GetLoadout(), Has.Count.EqualTo(2));
         }
@@ -419,7 +419,7 @@ namespace Tests.PlayMode.Presentation
         [UnityTest]
         public IEnumerator ApplicationQueue_BlocksOtherConsumersWhileStashTransferIsPending()
         {
-            CreateScreen(snapshot => snapshot.Stash.Add(new StashItem(new LootId("bone"), 3, 0)));
+            CreateScreen(snapshot => snapshot.Stash.Add(new StashItem(new LootId("RES_WITHERED_BONE"), 3, 0)));
             yield return null;
             var context = _contextObject.GetComponent<ApplicationStashContext>();
             var coordinator = context.GetTransferCoordinator();
@@ -433,12 +433,12 @@ namespace Tests.PlayMode.Presentation
             yield return null;
             Assert.That(context.GetTransferCoordinator(), Is.SameAs(coordinator));
             Assert.That(otherConsumerSort.IsCompleted, Is.False);
-            Assert.That(_remote.Calls, Is.EqualTo(new[] { "toLoadout:bone:3" }));
+            Assert.That(_remote.Calls, Is.EqualTo(new[] { "toLoadout:RES_WITHERED_BONE:3" }));
             gate.SetResult(true);
             for (int frame = 0; frame < 5; frame++) yield return null;
             Assert.That(otherConsumerSort.IsCompleted, Is.True);
             Assert.That(otherConsumerSort.Result.IsSuccess, Is.True);
-            Assert.That(_store.GetLoadout(), Is.EqualTo(new[] { new StashItem(new LootId("bone"), 3, 0) }));
+            Assert.That(_store.GetLoadout(), Is.EqualTo(new[] { new StashItem(new LootId("RES_WITHERED_BONE"), 3, 0) }));
         }
 
         [UnityTest]
@@ -459,7 +459,7 @@ namespace Tests.PlayMode.Presentation
             yield return null;
 
             Assert.That(_remote.TransferSlots, Is.EqualTo(new[] { 7 }));
-            Assert.That(_remote.Calls, Is.EqualTo(new[] { "toLoadout:bone:5" }));
+            Assert.That(_remote.Calls, Is.EqualTo(new[] { "toLoadout:RES_WITHERED_BONE:5" }));
             Assert.That(_store.GetStash(), Is.EqualTo(new[] { new StashItem(Bone, 2, 2) }));
             Assert.That(_store.GetLoadout(), Is.EqualTo(new[] { new StashItem(Bone, 5, 0) }));
             Assert.That(cells[2].LootId, Is.EqualTo(Bone));
@@ -530,7 +530,7 @@ namespace Tests.PlayMode.Presentation
             Drag(cells[5], cells[7]);
             yield return null;
             Assert.That(_remote.Calls, Is.EqualTo(new[] {
-                "move:Stash:2:Stash:3:bone", "move:Stash:3:Stash:5:bone", "move:Stash:5:Stash:7:bone" }));
+                "move:Stash:2:Stash:3:RES_WITHERED_BONE", "move:Stash:3:Stash:5:RES_WITHERED_BONE", "move:Stash:5:Stash:7:RES_WITHERED_BONE" }));
             Assert.That(_store.GetStash(), Is.EquivalentTo(new[] {
                 new StashItem(other, 1, 5), new StashItem(Bone, 5, 7) }));
             Assert.That(cells[5].LootId, Is.EqualTo(other));
@@ -553,7 +553,7 @@ namespace Tests.PlayMode.Presentation
             ClickMoveAll(LoadoutPanel());
             yield return null;
             Assert.That(_remote.TransferSlots, Is.EqualTo(new[] { 3 }));
-            Assert.That(_remote.Calls, Is.EqualTo(new[] { "toStash:bone:2" }));
+            Assert.That(_remote.Calls, Is.EqualTo(new[] { "toStash:RES_WITHERED_BONE:2" }));
             Assert.That(_store.GetLoadout(), Is.EqualTo(new[] { new StashItem(Bone, 4, 9) }));
             Assert.That(_store.GetStash(), Is.EqualTo(new[] { new StashItem(Bone, 2, 0) }));
             Assert.That(cells[3].IsOccupied, Is.False);
@@ -570,7 +570,7 @@ namespace Tests.PlayMode.Presentation
             var target = LoadoutPanel().GetComponentsInChildren<RaidInventorySlotView>(true)[8];
             Drag(source, target);
             yield return null;
-            Assert.That(_remote.Calls, Is.EqualTo(new[] { "move:Stash:19:Loadout:8:bone" }));
+            Assert.That(_remote.Calls, Is.EqualTo(new[] { "move:Stash:19:Loadout:8:RES_WITHERED_BONE" }));
             Assert.That(_store.GetStash(), Is.Empty);
             Assert.That(_store.GetLoadout(), Is.EqualTo(new[] { new StashItem(Bone, 4, 8) }));
             Assert.That(target.LootId, Is.EqualTo(Bone));
@@ -703,7 +703,7 @@ namespace Tests.PlayMode.Presentation
                 DialogField<Button>(dialog, "_confirmButton").onClick.Invoke();
                 yield return null;
                 int source = list == InventoryList.Stash ? 2 : 3;
-                Assert.That(_remote.Calls.Last(), Is.EqualTo($"split:{list}:{source}:2:0:bone"));
+                Assert.That(_remote.Calls.Last(), Is.EqualTo($"split:{list}:{source}:2:0:RES_WITHERED_BONE"));
                 Assert.That(list == InventoryList.Stash ? _store.GetStash() : _store.GetLoadout(),
                     Is.EqualTo(new[] { new StashItem(Bone, 5, source) }));
                 gate.SetResult(true);
@@ -742,7 +742,7 @@ namespace Tests.PlayMode.Presentation
                 _remote.Gates.Enqueue(gate.Task);
                 DialogField<Button>(dialog, "_confirmButton").onClick.Invoke();
                 yield return null;
-                Assert.That(_remote.Calls.Last(), Is.EqualTo($"split:{list}:{source}:5:0:bone"));
+                Assert.That(_remote.Calls.Last(), Is.EqualTo($"split:{list}:{source}:5:0:RES_WITHERED_BONE"));
                 Assert.That(isStash ? _store.GetStash() : _store.GetLoadout(),
                     Is.EqualTo(new[] { new StashItem(Bone, 13, source) }),
                     "The remote call must be issued before any local mutation.");
@@ -756,7 +756,7 @@ namespace Tests.PlayMode.Presentation
                     isStash ? Is.EqualTo(new[] { new StashItem(Bone, 13, 3) }) : Is.EqualTo(new[] { new StashItem(Bone, 5, 0), new StashItem(Bone, 8, 2) }),
                     "Splitting one list must not touch the other.");
             }
-            Assert.That(_remote.Calls, Is.EqualTo(new[] { "split:Stash:2:5:0:bone", "split:Loadout:3:5:0:bone" }));
+            Assert.That(_remote.Calls, Is.EqualTo(new[] { "split:Stash:2:5:0:RES_WITHERED_BONE", "split:Loadout:3:5:0:RES_WITHERED_BONE" }));
         }
 
         [UnityTest]
@@ -777,7 +777,7 @@ namespace Tests.PlayMode.Presentation
             DialogField<TMPro.TMP_InputField>(dialog, "_input").text = "2";
             DialogField<Button>(dialog, "_confirmButton").onClick.Invoke();
             yield return null;
-            Assert.That(_remote.Calls, Is.EqualTo(new[] { "split:Stash:2:2:0:bone" }));
+            Assert.That(_remote.Calls, Is.EqualTo(new[] { "split:Stash:2:2:0:RES_WITHERED_BONE" }));
             Assert.That(_store.GetStash(), Is.EqualTo(new[] { new StashItem(Bone, 5, 2) }));
             Assert.That(_store.GetLoadout(), Is.Empty);
             Assert.That(_canvasObject.GetComponentsInChildren<TMPro.TMP_Text>(true).Any(t =>

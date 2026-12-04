@@ -2,7 +2,7 @@ using NUnit.Framework;
 
 public sealed class RaidLossNoticeSlotTests
 {
-    private static RaidLossNotice Notice(RaidLossNoticeReason reason, string lootId = "bone")
+    private static RaidLossNotice Notice(RaidLossNoticeReason reason, string lootId = "RES_WITHERED_BONE")
     {
         var reservation = new PendingLoadoutReservation(
             "reservation-1", new[] { new StashItem(new LootId(lootId), 1, 0) });

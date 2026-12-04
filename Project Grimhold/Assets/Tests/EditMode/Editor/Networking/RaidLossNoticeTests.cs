@@ -3,7 +3,7 @@ using UnityEditor;
 
 public sealed class RaidLossNoticeTests
 {
-    private static readonly LootId Bone = new("bone");
+    private static readonly LootId Bone = new("RES_WITHERED_BONE");
     private static readonly LootId Sword = new("sword");
     private static readonly LootId Helmet = new("helmet");
     private static readonly LootId TrainingDagger = new("training_dagger");

@@ -475,7 +475,7 @@ test('RaidResultService Bounded Player-Host Authority (TASK-223 / SEC-223)', asy
   await t.test('rejects with 422 EXCEEDS_INVENTORY_CAPACITY when items array exceeds 30 slots', async () => {
     const items = [];
     for (let i = 0; i < 31; i++) {
-      items.push({ lootId: 'bone', amount: 1 });
+      items.push({ lootId: 'RES_WITHERED_BONE', amount: 1 });
     }
 
     const payload = {

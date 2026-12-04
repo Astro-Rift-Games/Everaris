@@ -5,7 +5,7 @@ const Character = require('../src/models/Character');
 const Inventory = require('../src/services/InventoryService');
 const env = require('../src/config/env');
 
-const entry = (slot, lootId = 'bone', amount = 1) => ({ slot, lootId, amount });
+const entry = (slot, lootId = 'RES_WITHERED_BONE', amount = 1) => ({ slot, lootId, amount });
 
 test('split public service contract', async t => {
   let character, reads, writes, race;
@@ -20,7 +20,7 @@ test('split public service contract', async t => {
     process.env.INVENTORY_SPLIT_ENABLED = 'true';
     reads = 0; writes = 0; race = false;
     character = { accountId: 'account', revision: 4, inventory: { inventorySchemaVersion: 2,
-      stash: [entry(9, 'bone', 13), entry(3, 'bone', 2)], loadout: [entry(8, 'healthpotion', 3)],
+      stash: [entry(9, 'RES_WITHERED_BONE', 13), entry(3, 'RES_WITHERED_BONE', 2)], loadout: [entry(8, 'healthpotion', 3)],
       currency: 500, preparedEquipment: {}, pendingReservation: null,
       appliedExtractionReceipts: [], buyback: { entries: [] } } };
     Character.findOne = async () => { reads++; return structuredClone(character); };
@@ -39,7 +39,7 @@ test('split public service contract', async t => {
     };
   });
   const split = (patch = {}) => {
-    const dto = { list: 'stash', sourceSlot: 9, amount: 8, destinationSlot: 1, lootId: 'bone', expectedRevision: 4, ...patch };
+    const dto = { list: 'stash', sourceSlot: 9, amount: 8, destinationSlot: 1, lootId: 'RES_WITHERED_BONE', expectedRevision: 4, ...patch };
     return Inventory.splitSlot('account', dto.list, dto.sourceSlot, dto.amount, dto.destinationSlot, dto.lootId, dto.expectedRevision);
   };
   async function rejected(patch, statusCode, errorCode) {
@@ -64,14 +64,14 @@ test('split public service contract', async t => {
   });
   for (const list of ['stash', 'loadout']) {
     await t.test(`${list} INV-AC-03: 13 becomes 5 and 8, total 13, one revision, whole entry copied`, async () => {
-      const source = { ...entry(9, 'bone', 13), futureDeclaredField: { quality: 'rare' } };
-      character.inventory[list] = [source, entry(3, 'bone', 2)];
+      const source = { ...entry(9, 'RES_WITHERED_BONE', 13), futureDeclaredField: { quality: 'rare' } };
+      character.inventory[list] = [source, entry(3, 'RES_WITHERED_BONE', 2)];
       const before = await Inventory.getInventory('account');
       const result = await split({ list });
       assert.deepEqual(result, { stash: list === 'stash' ? [
-        { ...source, slot: 1, amount: 8 }, entry(3, 'bone', 2), { ...source, amount: 5 }
+        { ...source, slot: 1, amount: 8 }, entry(3, 'RES_WITHERED_BONE', 2), { ...source, amount: 5 }
       ] : before.stash, loadout: list === 'loadout' ? [
-        { ...source, slot: 1, amount: 8 }, entry(3, 'bone', 2), { ...source, amount: 5 }
+        { ...source, slot: 1, amount: 8 }, entry(3, 'RES_WITHERED_BONE', 2), { ...source, amount: 5 }
       ] : before.loadout, revision: 5 });
       assert.equal(result[list].filter(i => [1, 9].includes(i.slot)).reduce((sum, i) => sum + i.amount, 0), 13);
       const after = await Inventory.getInventory('account');
@@ -80,19 +80,19 @@ test('split public service contract', async t => {
     });
     const capacity = list === 'stash' ? 60 : 30;
     for (const amount of [1, 12]) await t.test(`${list} accepts quantity boundary ${amount} at last valid slot`, async () => {
-      character.inventory[list] = [entry(9, 'bone', 13)];
+      character.inventory[list] = [entry(9, 'RES_WITHERED_BONE', 13)];
       const result = await split({ list, amount, destinationSlot: capacity - 1 });
-      assert.deepEqual(result[list], [entry(9, 'bone', 13 - amount), entry(capacity - 1, 'bone', amount)]);
+      assert.deepEqual(result[list], [entry(9, 'RES_WITHERED_BONE', 13 - amount), entry(capacity - 1, 'RES_WITHERED_BONE', amount)]);
       assert.equal(result.revision, 5); assert.equal(writes, 1);
     });
     await t.test(`${list} overflow may split into a hole only below capacity and occupied limit`, async () => {
-      character.inventory[list] = [entry(capacity + 5, 'bone', 13)];
+      character.inventory[list] = [entry(capacity + 5, 'RES_WITHERED_BONE', 13)];
       const result = await split({ list, sourceSlot: capacity + 5 });
-      assert.deepEqual(result[list], [entry(1, 'bone', 8), entry(capacity + 5, 'bone', 5)]);
+      assert.deepEqual(result[list], [entry(1, 'RES_WITHERED_BONE', 8), entry(capacity + 5, 'RES_WITHERED_BONE', 5)]);
       assert.equal(result.revision, 5); assert.equal(writes, 1);
     });
     for (const occupied of [capacity - 1, capacity, capacity + 1]) await t.test(`${list} counts ${occupied} occupied entries including overflow and duplicate IDs`, async () => {
-      character.inventory[list] = Array.from({ length: occupied }, (_, i) => entry(i + 1, 'bone', 13));
+      character.inventory[list] = Array.from({ length: occupied }, (_, i) => entry(i + 1, 'RES_WITHERED_BONE', 13));
       if (occupied >= capacity) await rejected({ list, sourceSlot: occupied, destinationSlot: 0 }, 409, 'INVENTORY_FULL');
       else {
         const result = await split({ list, sourceSlot: occupied, destinationSlot: 0 });
@@ -101,7 +101,7 @@ test('split public service contract', async t => {
       }
     });
     await t.test(`${list} rejects destination at or above capacity even with a hole`, async () => {
-      character.inventory[list] = [entry(9, 'bone', 13)];
+      character.inventory[list] = [entry(9, 'RES_WITHERED_BONE', 13)];
       for (const destinationSlot of [capacity, capacity + 5]) await rejected({ list, destinationSlot }, 409, 'INVENTORY_FULL');
     });
   }
@@ -119,9 +119,9 @@ test('split public service contract', async t => {
     await rejected({ sourceSlot: 7 }, 409, 'INSUFFICIENT_STASH_ITEMS');
     await rejected({ lootId: 'healthpotion' }, 409, 'INSUFFICIENT_STASH_ITEMS');
     await rejected({ list: 'loadout', sourceSlot: 7 }, 409, 'INSUFFICIENT_LOADOUT_ITEMS');
-    await rejected({ list: 'loadout', sourceSlot: 8, lootId: 'bone' }, 409, 'INSUFFICIENT_LOADOUT_ITEMS');
+    await rejected({ list: 'loadout', sourceSlot: 8, lootId: 'RES_WITHERED_BONE' }, 409, 'INSUFFICIENT_LOADOUT_ITEMS');
   });
-  for (const lootId of ['bone', 'healthpotion']) await t.test(`occupied ${lootId} destination rejects instead of merging/swapping`, async () => {
+  for (const lootId of ['RES_WITHERED_BONE', 'healthpotion']) await t.test(`occupied ${lootId} destination rejects instead of merging/swapping`, async () => {
     character.inventory.stash.push(entry(1, lootId, 4));
     await rejected({}, 409, 'SLOT_OCCUPIED');
   });
@@ -147,8 +147,8 @@ test('split public service contract', async t => {
   });
   await t.test('PRESERVE: slot move still moves the whole entry with split disabled', async () => {
     process.env.INVENTORY_SPLIT_ENABLED = 'false';
-    const moved = await Inventory.moveSlot('account', 'stash', 9, 'loadout', 1, 'bone', 4);
-    assert.deepEqual(moved, { stash: [entry(3, 'bone', 2)], loadout: [entry(1, 'bone', 13), entry(8, 'healthpotion', 3)], revision: 5 });
+    const moved = await Inventory.moveSlot('account', 'stash', 9, 'loadout', 1, 'RES_WITHERED_BONE', 4);
+    assert.deepEqual(moved, { stash: [entry(3, 'RES_WITHERED_BONE', 2)], loadout: [entry(1, 'RES_WITHERED_BONE', 13), entry(8, 'healthpotion', 3)], revision: 5 });
     assert.equal(writes, 1);
   });
 });

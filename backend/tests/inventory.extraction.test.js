@@ -77,7 +77,7 @@ test('InventoryService.commitExtraction', async (t) => {
     const mockChar = makeCharacter();
     mockChar.inventory.pendingReservation = {
       reservationId: 'res-123',
-      items: [{ lootId: 'bone', amount: 1 }],
+      items: [{ lootId: 'RES_WITHERED_BONE', amount: 1 }],
       preparedEquipment: { weaponSlot1: 'sword_epic', weaponSlot2: '', helmet: '', armor: '', gloves: '', boots: '' }
     };
     stubAtomicCharacter(mockChar);

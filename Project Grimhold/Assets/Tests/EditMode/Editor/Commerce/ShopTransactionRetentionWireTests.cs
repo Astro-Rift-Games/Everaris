@@ -16,7 +16,7 @@ public sealed class ShopTransactionRetentionWireTests
     private const string RetentionExceeded = "TRANSACTION_RETENTION_EXCEEDED";
     private static readonly Regex TimestampedId = new Regex("^[0-9]{10,15}_[0-9a-f]{32}$");
     private static readonly ProfileId Profile = new ProfileId("11111111111111111111111111111111");
-    private static readonly LootId Bone = new LootId("bone");
+    private static readonly LootId Bone = new LootId("RES_WITHERED_BONE");
     private static readonly AbilityId Charge = new AbilityId("charge");
 
     [Test]

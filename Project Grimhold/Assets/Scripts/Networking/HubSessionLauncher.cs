@@ -1,4 +1,5 @@
 using Fusion;
+using Fusion.Photon.Realtime;
 using Grimhold.Backend;
 using System;
 using System.Threading;
@@ -58,6 +59,12 @@ public sealed class HubSessionLauncher : MonoBehaviour, ISessionRunnerOwner
         try
         {
             cancellationToken.ThrowIfCancellationRequested();
+            if (!SessionAppSettings.TryCreate(this, out FusionAppSettings appSettings))
+            {
+                LastStartShutdownReason = ShutdownReason.Error;
+                return false;
+            }
+
             await EnsureValidTownSessionTicketAsync();
             cancellationToken.ThrowIfCancellationRequested();
 
@@ -77,15 +84,7 @@ public sealed class HubSessionLauncher : MonoBehaviour, ISessionRunnerOwner
             var sceneInfo = new NetworkSceneInfo();
             sceneInfo.AddSceneRef(SceneRef.FromIndex(sceneBuildIndex), LoadSceneMode.Single);
 
-            var args = new StartGameArgs
-            {
-                GameMode = GameMode.Shared,
-                SessionName = LobbyTownSessionName,
-                PlayerCount = RaidSessionRules.MaxParticipants,
-                ConnectionToken = token,
-                Scene = sceneInfo,
-                SceneManager = composition.SceneManager
-            };
+            StartGameArgs args = BuildStartGameArgs(sceneInfo, composition.SceneManager, token, appSettings);
 
             StartGameResult result = await _runner.StartGame(args);
             cancellationToken.ThrowIfCancellationRequested();
@@ -127,6 +126,30 @@ public sealed class HubSessionLauncher : MonoBehaviour, ISessionRunnerOwner
         {
             _isStarting = false;
         }
+    }
+
+    /// <summary>
+    /// Town Shared Mode arguments. The content-versioned app settings place the session in the Photon
+    /// world of builds with the same catalogs; they are required, never defaulted.
+    /// </summary>
+    internal static StartGameArgs BuildStartGameArgs(
+        NetworkSceneInfo scene,
+        INetworkSceneManager sceneManager,
+        byte[] connectionToken,
+        FusionAppSettings appSettings)
+    {
+        if (appSettings == null) throw new ArgumentNullException(nameof(appSettings));
+
+        return new StartGameArgs
+        {
+            GameMode = GameMode.Shared,
+            SessionName = LobbyTownSessionName,
+            PlayerCount = RaidSessionRules.MaxParticipants,
+            ConnectionToken = connectionToken,
+            Scene = scene,
+            SceneManager = sceneManager,
+            CustomPhotonAppSettings = appSettings
+        };
     }
 
     private static async Task EnsureValidTownSessionTicketAsync()

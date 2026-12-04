@@ -79,14 +79,14 @@ public sealed class EquipmentInstanceBackendTests
         string item = "{\"slot\":7,\"lootId\":\"rapier\",\"amount\":1,\"instance\":" + Block + "}";
         if (invalid == "missing") item = "{\"slot\":7,\"lootId\":\"rapier\",\"amount\":1}";
         if (invalid == "quantity") item = item.Replace("\"amount\":1", "\"amount\":2");
-        if (invalid == "resource") item = item.Replace("rapier", "bone");
+        if (invalid == "resource") item = item.Replace("rapier", "RES_WITHERED_BONE");
         if (invalid == "duplicate") item += "," + item.Replace("\"slot\":7", "\"slot\":8");
         if (invalid == "wrong-natural") item = item.Replace("strength", "dexterity");
-        if (invalid == "not-a-gem") item = item.Replace("GEM_FORTITUDE_FRAGMENT", "bone");
+        if (invalid == "not-a-gem") item = item.Replace("GEM_FORTITUDE_FRAGMENT", "RES_WITHERED_BONE");
         var data = JsonConvert.DeserializeObject<InventoryData>("{\"inventorySchemaVersion\":3,\"revision\":99,\"currency\":99,\"loadout\":[" + item + "]}");
         var profile = new ProfileId("49494949494949494949494949494949");
         var snapshot = new LocalProfileSnapshot { ProfileId = profile, Currency = 3, RemoteRevision = 2, RequiresEquipmentHydration = true };
-        snapshot.Stash.Add(new StashItem(new LootId("bone"), 2, 1));
+        snapshot.Stash.Add(new StashItem(new LootId("RES_WITHERED_BONE"), 2, 1));
         string before = LocalProfileSaveCodec.Encode(snapshot);
         Assert.That(ApplicationStashServiceBootstrapper.HydrateSnapshot(profile, snapshot, data, null, Catalog, null), Is.False);
         Assert.That(LocalProfileSaveCodec.Encode(snapshot), Is.EqualTo(before));
@@ -96,8 +96,8 @@ public sealed class EquipmentInstanceBackendTests
     [Test]
     public void V3Hydration_WithKnownNonGemSocket_IsRejected()
     {
-        // "bone" is a real catalog resource, but neither a socketable gem nor one of the retired placeholder gems.
-        string item = "{\"slot\":7,\"lootId\":\"rapier\",\"amount\":1,\"instance\":" + Block.Replace("GEM_FORTITUDE_FRAGMENT", "bone") + "}";
+        // "RES_WITHERED_BONE" is a real catalog resource, but neither a socketable gem nor one of the retired placeholder gems.
+        string item = "{\"slot\":7,\"lootId\":\"rapier\",\"amount\":1,\"instance\":" + Block.Replace("GEM_FORTITUDE_FRAGMENT", "RES_WITHERED_BONE") + "}";
         var data = JsonConvert.DeserializeObject<InventoryData>("{\"inventorySchemaVersion\":3,\"revision\":99,\"loadout\":[" + item + "]}");
         var profile = new ProfileId("49494949494949494949494949494949");
         var snapshot = new LocalProfileSnapshot { ProfileId = profile, RequiresEquipmentHydration = true };
@@ -168,12 +168,12 @@ public sealed class EquipmentInstanceBackendTests
     [Test]
     public void V2_ResponseStillUsesStringAssignments_AndHydrationClearsCacheGuard()
     {
-        var data = JsonConvert.DeserializeObject<InventoryData>("{\"inventorySchemaVersion\":2,\"preparedEquipment\":{\"weaponSlot1\":\"rapier\"},\"loadout\":[{\"slot\":7,\"lootId\":\"bone\",\"amount\":2}]}");
+        var data = JsonConvert.DeserializeObject<InventoryData>("{\"inventorySchemaVersion\":2,\"preparedEquipment\":{\"weaponSlot1\":\"rapier\"},\"loadout\":[{\"slot\":7,\"lootId\":\"RES_WITHERED_BONE\",\"amount\":2}]}");
         var profile = new ProfileId("49494949494949494949494949494949");
         var snapshot = new LocalProfileSnapshot { ProfileId = profile, RequiresEquipmentHydration = true };
         Assert.That(ApplicationStashServiceBootstrapper.HydrateSnapshot(profile, snapshot, data, null, Catalog, null), Is.True);
         Assert.That(snapshot.PreparedEquipment.WeaponSetAMainHand.Value, Is.EqualTo("rapier"));
-        Assert.That(snapshot.Loadout[0], Is.EqualTo(new StashItem(new LootId("bone"), 2, 7)));
+        Assert.That(snapshot.Loadout[0], Is.EqualTo(new StashItem(new LootId("RES_WITHERED_BONE"), 2, 7)));
         Assert.That(snapshot.RequiresEquipmentHydration, Is.False);
         using var request = InventoryProtocol.Get("http://localhost/inventory");
         Assert.That(request.GetRequestHeader(InventoryProtocol.Header), Is.EqualTo("5"), "v2 documents are admitted under the v5 client header");

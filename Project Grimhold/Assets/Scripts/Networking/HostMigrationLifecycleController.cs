@@ -2,6 +2,7 @@ using System;
 using System.Threading;
 using System.Threading.Tasks;
 using Fusion;
+using Fusion.Photon.Realtime;
 using UnityEngine;
 using UnityEngine.SceneManagement;
 using Stopwatch = System.Diagnostics.Stopwatch;
@@ -31,6 +32,7 @@ public sealed class HostMigrationLifecycleController : NetworkRunnerCallbacksAda
     private byte[] _connectionToken;
     private RaidLaunchContext _launchContext;
     private FusionSessionLauncher _runnerOwner;
+    private FusionAppSettings _appSettings;
     private CancellationTokenSource _migrationCancellation;
     private bool _isMigrating;
     private RaidAdmissionData _admissionData;
@@ -66,8 +68,10 @@ public sealed class HostMigrationLifecycleController : NetworkRunnerCallbacksAda
         byte[] connectionToken,
         RaidLaunchContext launchContext,
         FusionSessionLauncher runnerOwner,
+        FusionAppSettings appSettings,
         in RaidAdmissionData admissionData = default)
     {
+        _appSettings = appSettings;
         _associatedRunner = runner;
         _raidPlayerPrefab = raidPlayerPrefab;
         _raidParticipantPrefab = raidParticipantPrefab;
@@ -132,6 +136,34 @@ public sealed class HostMigrationLifecycleController : NetworkRunnerCallbacksAda
             _migrationCancellation.Token);
     }
 
+    /// <summary>
+    /// Replacement runner arguments. They carry the original session's content-versioned app settings so
+    /// the replacement Host and Clients stay in the same Photon world; only a Host receives the restore callback.
+    /// </summary>
+    internal static StartGameArgs BuildReplacementStartGameArgs(
+        GameMode gameMode,
+        HostMigrationToken token,
+        Action<NetworkRunner> hostRestoreCallback,
+        byte[] connectionToken,
+        NetworkSceneInfo sceneInfo,
+        FusionAppSettings appSettings)
+    {
+        if (appSettings == null) throw new ArgumentNullException(nameof(appSettings));
+
+        return new StartGameArgs
+        {
+            GameMode = gameMode,
+            HostMigrationToken = token,
+            HostMigrationResume = gameMode == GameMode.Host ? hostRestoreCallback : null,
+            ConnectionToken = connectionToken,
+            PlayerCount = RaidSessionRules.MaxParticipants,
+            Scene = sceneInfo,
+            IsOpen = true,
+            IsVisible = false,
+            CustomPhotonAppSettings = appSettings
+        };
+    }
+
     internal static bool TryResolveReplacementRole(
         GameMode gameMode,
         bool isServer,
@@ -166,6 +198,14 @@ public sealed class HostMigrationLifecycleController : NetworkRunnerCallbacksAda
             CreateDeadline(RestoreBudget));
         try
         {
+            // The replacement must rejoin the content-versioned Photon world of the session it replaces;
+            // without the original settings it would silently look in the unversioned world.
+            if (_appSettings == null)
+            {
+                throw new InvalidOperationException(
+                    "The session Photon app settings are missing, so the replacement cannot rejoin its content-versioned session.");
+            }
+
             Scene oldScene = oldRunner.SceneManager.MainRunnerScene;
             int oldSceneBuildIndex = oldScene.buildIndex;
             if (!oldScene.IsValid() || !oldScene.isLoaded || oldSceneBuildIndex < 0 ||
@@ -214,6 +254,7 @@ public sealed class HostMigrationLifecycleController : NetworkRunnerCallbacksAda
                     _launchContext,
                     null,
                     _runnerOwner,
+                    _appSettings,
                     out replacement,
                     in _admissionData))
             {
@@ -230,19 +271,13 @@ public sealed class HostMigrationLifecycleController : NetworkRunnerCallbacksAda
                     "Failed to add the Raid scene to the replacement runner.");
             }
 
-            var startGameArgs = new StartGameArgs
-            {
-                GameMode = token.GameMode,
-                HostMigrationToken = token,
-                HostMigrationResume = token.GameMode == GameMode.Host
-                    ? replacement.SnapshotRestorer.HostMigrationResumeCallback
-                    : null,
-                ConnectionToken = _connectionToken,
-                PlayerCount = RaidSessionRules.MaxParticipants,
-                Scene = sceneInfo,
-                IsOpen = true,
-                IsVisible = false
-            };
+            StartGameArgs startGameArgs = BuildReplacementStartGameArgs(
+                token.GameMode,
+                token,
+                replacement.SnapshotRestorer.HostMigrationResumeCallback,
+                _connectionToken,
+                sceneInfo,
+                _appSettings);
 
             Debug.Log(
                 $"[HM-MULTI] Starting replacement runner as {token.GameMode}.",

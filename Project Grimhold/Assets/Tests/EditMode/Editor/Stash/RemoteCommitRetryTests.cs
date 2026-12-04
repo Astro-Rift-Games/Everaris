@@ -153,7 +153,7 @@ public sealed class RemoteCommitRetryTests
                 Assert.That(repository.Initialize(profile, catalog), Is.True);
                 var snapshot = repository.Snapshot.Clone();
                 snapshot.PendingReservation = new PendingLoadoutReservation(expectedId,
-                    new[] { new StashItem(new LootId("bone"), 2, 0) },
+                    new[] { new StashItem(new LootId("RES_WITHERED_BONE"), 2, 0) },
                     new PreparedEquipmentLoadout(new LootId("rapier"), default));
                 Assert.That(repository.TrySave(snapshot, out string error), Is.True, error);
                 var store = new LocalProfileStore(repository, profile, catalog);

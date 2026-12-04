@@ -1,19 +1,63 @@
+using System.Collections.Generic;
+using System.Text;
 using TMPro;
 using UnityEngine;
+using UnityEngine.UI;
 
-/// <summary>Owns one non-interactive tooltip authored inside an inventory screen prefab.</summary>
+/// <summary>
+/// Owns one non-interactive tooltip authored inside an inventory screen prefab. A tooltip authored with a positive
+/// <c>_maxWidth</c> is hierarchical: it splits the presentation into title, subtitle, divider, properties, requirements,
+/// description and value footer (the section order of Game Design "UI - Auditoría Funcional de Interfaces MVP", section 5.5),
+/// each its own text element, and sizes itself to them (width capped, lines wrapped, height summed from measured elements).
+/// A tooltip authored without it keeps its serialized fixed size and one bold text block.
+/// </summary>
 [DisallowMultipleComponent]
 public sealed class EquipmentTooltipView : MonoBehaviour
 {
+    private const float UnboundedWidth = 10000f;
+    private const float SubtitleGap = 4f;
+    private const float SectionGap = 8f;
+    private const float PlacementSpacing = 8f;
+    private const float MinFittedWidth = 200f;
+    private const string RequirementsLabel = "Requisitos";
+    private const string ValueLabel = "Valor";
+
     [SerializeField] private RectTransform _tooltipRoot;
     [SerializeField] private RectTransform _canvasRoot;
-    [SerializeField] private TMP_Text _contentText;
+    [SerializeField, Tooltip("Legacy single text block; in a hierarchical tooltip it is the properties section.")]
+    private TMP_Text _contentText;
+    [SerializeField, Min(0f), Tooltip("Widest the tooltip grows before its text wraps. Zero keeps the authored fixed size and one bold text block.")]
+    private float _maxWidth;
+    [SerializeField, Tooltip("Hierarchical tooltip: item name, alagard at twice the body size.")]
+    private TMP_Text _titleText;
+    [SerializeField] private TMP_Text _subtitleText;
+    [SerializeField, Tooltip("Thin Charcoal rule between the title block and the sections.")]
+    private Image _divider;
+    [SerializeField] private TMP_Text _requirementsText;
+    [SerializeField] private TMP_Text _descriptionText;
+    [SerializeField, Tooltip("Value footer, in the gold of the Valor labels.")]
+    private TMP_Text _footerText;
+    [SerializeField, Tooltip("Text primary role (F0DEB0): the values of the properties and requirements. Labels, subtitle and description take the authored text colour, the secondary role (CDA160).")]
+    private Color _primaryColor = new(0.941f, 0.871f, 0.690f, 1f);
+    [SerializeField, Tooltip("Space between the tooltip edge and its text, in units on the 4-unit grid.")]
+    private Vector2 _padding = new(12f, 12f);
 
     private readonly Vector3[] _anchorWorldCorners = new Vector3[4];
+    private readonly StringBuilder _text = new(160);
+    private bool _reportedIncompleteLayout;
 
     public bool IsOpen => _tooltipRoot != null && _tooltipRoot.gameObject.activeSelf;
     public RectTransform CurrentAnchor { get; private set; }
     public TMP_Text ContentText => _contentText;
+    public TMP_Text TitleText => _titleText;
+    public TMP_Text SubtitleText => _subtitleText;
+    public TMP_Text PropertiesText => _contentText;
+    public TMP_Text RequirementsText => _requirementsText;
+    public TMP_Text DescriptionText => _descriptionText;
+    public TMP_Text FooterText => _footerText;
+    public Image Divider => _divider;
+
+    private bool IsHierarchical => _maxWidth > 0f && HasHierarchicalElements();
 
     private void OnDisable() => Hide();
 
@@ -26,10 +70,24 @@ public sealed class EquipmentTooltipView : MonoBehaviour
             return false;
         }
 
-        _contentText.text = string.IsNullOrEmpty(presentation.Body)
-            ? $"<b>{presentation.Title}</b>"
-            : $"<b>{presentation.Title}</b>\n{presentation.Body}";
+        if (_maxWidth > 0f && !HasHierarchicalElements() && !_reportedIncompleteLayout)
+        {
+            _reportedIncompleteLayout = true;
+            Debug.LogError($"{name}: a tooltip with a max width needs its title, subtitle, divider, requirements, description and footer; showing the legacy block.", this);
+        }
+
         _tooltipRoot.gameObject.SetActive(true);
+        if (IsHierarchical)
+        {
+            PresentSections(presentation);
+        }
+        else
+        {
+            _contentText.text = string.IsNullOrEmpty(presentation.Body)
+                ? $"<b>{presentation.Title}</b>"
+                : $"<b>{presentation.Title}</b>\n{presentation.Body}";
+        }
+
         Canvas.ForceUpdateCanvases();
         CurrentAnchor = anchor;
         PositionWithinCanvas(anchor);
@@ -45,21 +103,275 @@ public sealed class EquipmentTooltipView : MonoBehaviour
         }
     }
 
+    private bool HasHierarchicalElements() =>
+        _titleText != null && _subtitleText != null && _divider != null &&
+        _requirementsText != null && _descriptionText != null && _footerText != null;
+
+    /// <summary>
+    /// Shows the structured fields of the presentation. A presentation without them (a flat-only producer) shows its flat
+    /// text as the single properties block under the title.
+    /// </summary>
+    private void PresentSections(in EquipmentTooltipPresentation presentation)
+    {
+        EquipmentTooltipDetails details = presentation.Details;
+        SetText(_titleText, presentation.Title);
+        if (details == null)
+        {
+            SetText(_subtitleText, string.Empty);
+            SetText(_contentText, presentation.Body);
+            SetText(_requirementsText, string.Empty);
+            SetText(_descriptionText, string.Empty);
+            SetText(_footerText, string.Empty);
+        }
+        else
+        {
+            SetText(_subtitleText, details.Subtitle);
+            SetText(_contentText, FormatProperties(details.Properties));
+            SetText(_requirementsText, FormatRequirements(details.Requirements));
+            SetText(_descriptionText, details.Description);
+            SetText(_footerText, details.Value.Length > 0 ? $"{ValueLabel}: {details.Value}" : string.Empty);
+        }
+
+        _divider.gameObject.SetActive(
+            _contentText.gameObject.activeSelf || _requirementsText.gameObject.activeSelf ||
+            _descriptionText.gameObject.activeSelf || _footerText.gameObject.activeSelf);
+        FitToContent(_maxWidth);
+    }
+
+    private static void SetText(TMP_Text target, string text)
+    {
+        target.text = text;
+        target.gameObject.SetActive(!string.IsNullOrEmpty(text));
+    }
+
+    /// <summary>Labels keep the element's secondary colour; values take the primary colour.</summary>
+    private string FormatProperties(IReadOnlyList<EquipmentTooltipProperty> properties)
+    {
+        _text.Clear();
+        for (int index = 0; index < properties.Count; index++)
+        {
+            if (index > 0) _text.Append('\n');
+            EquipmentTooltipProperty property = properties[index];
+            if (property.IsNote)
+            {
+                _text.Append(property.Value);
+                continue;
+            }
+
+            _text.Append(property.Label).Append(": ");
+            AppendPrimary(property.Value);
+        }
+
+        return _text.ToString();
+    }
+
+    private string FormatRequirements(string requirements)
+    {
+        if (requirements.Length == 0)
+        {
+            return string.Empty;
+        }
+
+        _text.Clear().Append(RequirementsLabel).Append('\n');
+        AppendPrimary(requirements);
+        return _text.ToString();
+    }
+
+    private void AppendPrimary(string value) =>
+        _text.Append("<color=#").Append(ColorUtility.ToHtmlStringRGB(_primaryColor)).Append('>').Append(value).Append("</color>");
+
+    /// <summary>
+    /// Stacks the visible elements top to bottom from the measured height of each at the final inner width. The width is the
+    /// widest element capped at <c>_maxWidth</c>; sizes round up to even whole units so the centred root stays on the pixel grid.
+    /// </summary>
+    private void FitToContent(float widthCap)
+    {
+        float natural = Mathf.Max(
+            NaturalWidth(_titleText), NaturalWidth(_subtitleText), NaturalWidth(_contentText),
+            NaturalWidth(_requirementsText), NaturalWidth(_descriptionText), NaturalWidth(_footerText));
+
+        float width = Mathf.Min(EvenCeil(natural + 1f + _padding.x * 2f), Mathf.Floor(widthCap / 2f) * 2f);
+        float inner = width - _padding.x * 2f;
+        float y = _padding.y;
+        bool first = true;
+        Place(_titleText, inner, ref y, ref first, 0f);
+        Place(_subtitleText, inner, ref y, ref first, SubtitleGap);
+        if (_divider.gameObject.activeSelf)
+        {
+            float height = _divider.sprite != null ? _divider.sprite.rect.height : 2f;
+            PlaceElement(_divider.rectTransform, height, inner, ref y, ref first, SectionGap);
+        }
+
+        Place(_contentText, inner, ref y, ref first, SectionGap);
+        Place(_requirementsText, inner, ref y, ref first, SectionGap);
+        Place(_descriptionText, inner, ref y, ref first, SectionGap);
+        Place(_footerText, inner, ref y, ref first, SectionGap);
+
+        _tooltipRoot.SetSizeWithCurrentAnchors(RectTransform.Axis.Horizontal, width);
+        _tooltipRoot.SetSizeWithCurrentAnchors(RectTransform.Axis.Vertical, EvenCeil(y + _padding.y));
+    }
+
+    private static float NaturalWidth(TMP_Text element) =>
+        element.gameObject.activeSelf ? element.GetPreferredValues(element.text, UnboundedWidth, 0f).x : 0f;
+
+    private void Place(TMP_Text element, float inner, ref float y, ref bool first, float gap)
+    {
+        if (!element.gameObject.activeSelf) return;
+        float height = Mathf.Ceil(element.GetPreferredValues(element.text, inner, 0f).y);
+        PlaceElement(element.rectTransform, height, inner, ref y, ref first, gap);
+    }
+
+    private void PlaceElement(RectTransform rect, float height, float inner, ref float y, ref bool first, float gap)
+    {
+        if (!first) y += gap;
+        first = false;
+        rect.anchorMin = new Vector2(0f, 1f);
+        rect.anchorMax = new Vector2(1f, 1f);
+        rect.pivot = new Vector2(0.5f, 1f);
+        rect.sizeDelta = new Vector2(-_padding.x * 2f, height);
+        rect.anchoredPosition = new Vector2(0f, -y);
+        y += height;
+    }
+
+    private static float EvenCeil(float value) => Mathf.Ceil(value / 2f) * 2f;
+
+    private enum Side { Right, Left, Below, Above }
+
+    /// <summary>
+    /// A tooltip authored without <c>_maxWidth</c> keeps the legacy rule: right side, flipped to the left when it would leave
+    /// the canvas, then clamped. A tooltip authored with it never covers the cell it describes:
+    /// 1. at its full width it takes the first side that holds it: right, left, below, above;
+    /// 2. otherwise it re-fits to the free width beside the cell (the side with most room first, never narrower than
+    ///    <see cref="MinFittedWidth"/>), wrapping narrower and growing taller, when that height fits the canvas;
+    /// 3. only if even that fits nowhere, it sits on the side with the most free area, still not covering the cell, and
+    ///    clamps to the canvas across that side only, so it may leave the canvas along the side it sits on.
+    /// </summary>
     private void PositionWithinCanvas(RectTransform anchor)
     {
-        const float spacing = 8f;
         Bounds anchorBounds = CalculateAnchorBounds(anchor);
-        Bounds tooltipBounds = RectTransformUtility.CalculateRelativeRectTransformBounds(_canvasRoot, _tooltipRoot);
-        Vector2 tooltipSize = tooltipBounds.size;
-        Vector2 pivot = _tooltipRoot.pivot;
         Rect canvasBounds = _canvasRoot.rect;
+        if (_maxWidth <= 0f)
+        {
+            PositionLegacy(anchorBounds, canvasBounds);
+            return;
+        }
+
+        // 1. Full width.
+        foreach (Side side in new[] { Side.Right, Side.Left, Side.Below, Side.Above })
+        {
+            if (Fits(side, anchorBounds, canvasBounds))
+            {
+                PlaceOn(side, anchorBounds, canvasBounds);
+                return;
+            }
+        }
+
+        // 2. Narrower beside the cell.
+        float rightFree = canvasBounds.xMax - (anchorBounds.max.x + PlacementSpacing);
+        float leftFree = anchorBounds.min.x - PlacementSpacing - canvasBounds.xMin;
+        Side first = rightFree >= leftFree ? Side.Right : Side.Left;
+        Side second = first == Side.Right ? Side.Left : Side.Right;
+        foreach (Side side in new[] { first, second })
+        {
+            float free = side == Side.Right ? rightFree : leftFree;
+            if (free < MinFittedWidth)
+            {
+                continue;
+            }
+
+            FitToContent(Mathf.Min(_maxWidth, free));
+            if (Fits(side, anchorBounds, canvasBounds))
+            {
+                PlaceOn(side, anchorBounds, canvasBounds);
+                return;
+            }
+        }
+
+        // 3. Nowhere fits: stay off the cell, on the side with the most free area.
+        float belowFree = anchorBounds.min.y - PlacementSpacing - canvasBounds.yMin;
+        float aboveFree = canvasBounds.yMax - (anchorBounds.max.y + PlacementSpacing);
+        float sideArea = Mathf.Max(rightFree, leftFree) * canvasBounds.height;
+        float verticalArea = Mathf.Max(belowFree, aboveFree) * canvasBounds.width;
+        if (sideArea >= verticalArea)
+        {
+            Side side = rightFree >= leftFree ? Side.Right : Side.Left;
+            FitToContent(Mathf.Min(_maxWidth, Mathf.Max(MinFittedWidth, Mathf.Max(rightFree, leftFree))));
+            PlaceOn(side, anchorBounds, canvasBounds);
+        }
+        else
+        {
+            Side side = belowFree >= aboveFree ? Side.Below : Side.Above;
+            FitToContent(Mathf.Min(_maxWidth, canvasBounds.width));
+            PlaceOn(side, anchorBounds, canvasBounds);
+        }
+    }
+
+    private Vector2 CurrentSize() =>
+        RectTransformUtility.CalculateRelativeRectTransformBounds(_canvasRoot, _tooltipRoot).size;
+
+    /// <summary>The pivot position that puts the tooltip against <paramref name="side"/> of the cell, centred across it.</summary>
+    private Vector2 PivotOn(Side side, Bounds anchorBounds, Vector2 size)
+    {
+        Vector2 pivot = _tooltipRoot.pivot;
+        switch (side)
+        {
+            case Side.Right:
+                return new Vector2(anchorBounds.max.x + PlacementSpacing + size.x * pivot.x, anchorBounds.center.y + size.y * (pivot.y - 0.5f));
+            case Side.Left:
+                return new Vector2(anchorBounds.min.x - PlacementSpacing - size.x * (1f - pivot.x), anchorBounds.center.y + size.y * (pivot.y - 0.5f));
+            case Side.Below:
+                return new Vector2(anchorBounds.center.x + size.x * (pivot.x - 0.5f), anchorBounds.min.y - PlacementSpacing - size.y * (1f - pivot.y));
+            default:
+                return new Vector2(anchorBounds.center.x + size.x * (pivot.x - 0.5f), anchorBounds.max.y + PlacementSpacing + size.y * pivot.y);
+        }
+    }
+
+    /// <summary>True when the tooltip at its current size sits against <paramref name="side"/> inside the canvas.</summary>
+    private bool Fits(Side side, Bounds anchorBounds, Rect canvasBounds)
+    {
+        Vector2 size = CurrentSize();
+        Vector2 pivot = _tooltipRoot.pivot;
+        Vector2 at = PivotOn(side, anchorBounds, size);
+        bool horizontal = side == Side.Right || side == Side.Left;
+        if (horizontal)
+        {
+            return size.y <= canvasBounds.height &&
+                at.x - size.x * pivot.x >= canvasBounds.xMin && at.x + size.x * (1f - pivot.x) <= canvasBounds.xMax;
+        }
+
+        return size.x <= canvasBounds.width &&
+            at.y - size.y * pivot.y >= canvasBounds.yMin && at.y + size.y * (1f - pivot.y) <= canvasBounds.yMax;
+    }
+
+    /// <summary>Places the tooltip against <paramref name="side"/>, clamped to the canvas across that side only.</summary>
+    private void PlaceOn(Side side, Bounds anchorBounds, Rect canvasBounds)
+    {
+        Vector2 size = CurrentSize();
+        Vector2 pivot = _tooltipRoot.pivot;
+        Vector2 at = PivotOn(side, anchorBounds, size);
+        if (side == Side.Right || side == Side.Left)
+        {
+            at.y = Mathf.Clamp(at.y, canvasBounds.yMin + size.y * pivot.y, canvasBounds.yMax - size.y * (1f - pivot.y));
+        }
+        else
+        {
+            at.x = Mathf.Clamp(at.x, canvasBounds.xMin + size.x * pivot.x, canvasBounds.xMax - size.x * (1f - pivot.x));
+        }
+
+        _tooltipRoot.position = _canvasRoot.TransformPoint(at);
+    }
+
+    private void PositionLegacy(Bounds anchorBounds, Rect canvasBounds)
+    {
+        Vector2 tooltipSize = CurrentSize();
+        Vector2 pivot = _tooltipRoot.pivot;
 
         Vector2 localPivot = new(
-            anchorBounds.max.x + spacing + tooltipSize.x * pivot.x,
+            anchorBounds.max.x + PlacementSpacing + tooltipSize.x * pivot.x,
             anchorBounds.center.y + tooltipSize.y * (pivot.y - 0.5f));
         if (localPivot.x + tooltipSize.x * (1f - pivot.x) > canvasBounds.xMax)
         {
-            localPivot.x = anchorBounds.min.x - spacing - tooltipSize.x * (1f - pivot.x);
+            localPivot.x = anchorBounds.min.x - PlacementSpacing - tooltipSize.x * (1f - pivot.x);
         }
 
         localPivot.x = Mathf.Clamp(

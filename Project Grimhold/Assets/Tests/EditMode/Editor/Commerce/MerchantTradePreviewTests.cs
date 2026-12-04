@@ -9,7 +9,7 @@ public class MerchantTradePreviewTests
     private const int Capacity = 3;
 
     private static readonly LootId Potion = new LootId("CON_HEALTH_POTION");
-    private static readonly LootId Bone = new LootId("bone");
+    private static readonly LootId Bone = new LootId("RES_WITHERED_BONE");
     private static readonly LootId Hat = new LootId("arcane_mage_hat");
     private static readonly LootId Relic = new LootId("relic");
     private static readonly LootId Unknown = new LootId("unknown_item");

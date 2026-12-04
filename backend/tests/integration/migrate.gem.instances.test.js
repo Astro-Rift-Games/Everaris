@@ -33,7 +33,7 @@ test('v3 -> v4 gem migration CLI: dry-run, conversion, load without errors, resu
   t.after(async () => { process.env.INVENTORY_GEM_PROTOCOL_GATE = 'false'; await db.closeDatabase(); });
   const characters = mongoose.connection.db.collection('characters'); const results = mongoose.connection.db.collection('authoritativeextractionresults');
   const accountId = new mongoose.Types.ObjectId();
-  const loadout = Array.from({ length: 30 }, (_, slot) => slot === 0 ? { slot, lootId: 'RES_ATTUNEMENT_GEM', amount: 3 } : { slot, lootId: 'bone', amount: 1 });
+  const loadout = Array.from({ length: 30 }, (_, slot) => slot === 0 ? { slot, lootId: 'RES_ATTUNEMENT_GEM', amount: 3 } : { slot, lootId: 'RES_WITHERED_BONE', amount: 1 });
   const legacy = { _id: new mongoose.Types.ObjectId(), accountId, name: 'Legacy', revision: 7, level: 1, experience: 0,
     inventory: { inventorySchemaVersion: 3, currency: 123, weeklyStock: {}, appliedExtractionReceipts: [],
       stash: [{ slot: 5, lootId: 'RES_RUBY_GEM', amount: 3 }, { slot: 6, lootId: 'RES_SAPPHIRE_GEM', amount: 1 }, sword(1, 1, ['RES_RUBY_GEM', 'RES_ATTUNEMENT_GEM'])], loadout,
@@ -42,7 +42,7 @@ test('v3 -> v4 gem migration CLI: dry-run, conversion, load without errors, resu
       buyback: { sessionEpoch: 'town', entries: [{ entryId: 'sold', lootId: 'arming_sword', amount: 1, unitPrice: 300, instance: sword(0, 9, ['RES_RUBY_GEM', 'RES_ATTUNEMENT_GEM']).instance }] } } };
   const stored = { _id: new mongoose.Types.ObjectId(), resultId: 'legacy-raid:1', raidId: 'legacy-raid', accountId: String(accountId), consumed: false,
     items: [{ lootId: 'RES_RUBY_GEM', amount: 2 }, { lootId: 'arming_sword', amount: 1, modifiers: { gemSocketCount: 1, gems: ['RES_ATTUNEMENT_GEM'] } }], preparedEquipment: {} };
-  const plain = { _id: new mongoose.Types.ObjectId(), resultId: 'other:1', raidId: 'other', accountId: String(accountId), consumed: false, items: [{ lootId: 'bone', amount: 1 }], preparedEquipment: {} };
+  const plain = { _id: new mongoose.Types.ObjectId(), resultId: 'other:1', raidId: 'other', accountId: String(accountId), consumed: false, items: [{ lootId: 'RES_WITHERED_BONE', amount: 1 }], preparedEquipment: {} };
   await characters.insertOne(legacy); await results.insertMany([stored, plain]);
   const uri = `mongodb://${mongoose.connection.host}:${mongoose.connection.port}/${mongoose.connection.name}`;
   const last = output => JSON.parse(output.trim().split('\n').at(-1));

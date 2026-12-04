@@ -216,7 +216,7 @@ test('v3 instance public HTTP/service contract', async t => {
     const first = mods(['RES_RUBY_GEM', null]);
     const second = mods([null, 'RES_SAPPHIRE_GEM']);
     stored.inventory.pendingReservation = { reservationId: 'reserve', raidId: 'raid-ABC123', admittedAt: null,
-      items: [unit(9, 'arming_sword', 1, first), { slot: 5, lootId: 'bone', amount: 7 },
+      items: [unit(9, 'arming_sword', 1, first), { slot: 5, lootId: 'RES_WITHERED_BONE', amount: 7 },
         unit(2, 'arming_sword', 2, second), unit(7, 'arming_sword', 3)],
       preparedEquipment: { ...emptyEquipment(), weaponSlot1: equipment('arming_sword', 4, first),
         offHand2: equipment('shield', 5) } };
@@ -224,7 +224,7 @@ test('v3 instance public HTTP/service contract', async t => {
     const ticket = await Session.issueRaidAdmissionTicket(accountId, 'ABC123', 'reserve');
     assert.deepEqual(ticket.snapshot.items, [
       { lootId: 'arming_sword', amount: 1, modifiers: second },
-      { lootId: 'bone', amount: 7 },
+      { lootId: 'RES_WITHERED_BONE', amount: 7 },
       { lootId: 'arming_sword', amount: 1, modifiers: plain() },
       { lootId: 'arming_sword', amount: 1, modifiers: first }
     ]);
@@ -276,13 +276,13 @@ test('v3 instance public HTTP/service contract', async t => {
 
   await t.test('extraction keeps same-template variants separate, issues fresh IDs for rewards and equipment, replay is read-only', async () => {
     result.items = [{ lootId: 'arming_sword', amount: 1, modifiers: mods() }, { lootId: 'arming_sword', amount: 1, modifiers: plain() },
-      { lootId: 'bone', amount: 2 }, { lootId: 'bone', amount: 3 }];
+      { lootId: 'RES_WITHERED_BONE', amount: 2 }, { lootId: 'RES_WITHERED_BONE', amount: 3 }];
     result.preparedEquipment = { weaponSlot1: { lootId: 'arming_sword', modifiers: mods(['GEM_FORTITUDE_FRAGMENT', null]) } };
     stored.inventory.stash = [unit(7, 'shield', 99)];
     const committed = await Extraction.commit(accountId, { raidId: 'raid', resultSequence: 1 });
     assert.equal(committed.revision, 5); assert.equal(committed.alreadySecured, false); assert.equal(writes, 1); assert.equal(claims, 1);
     assert.equal(committed.loadout.length, 3); assert.deepEqual(committed.loadout[0].instance.modifiers, mods());
-    assert.deepEqual(committed.loadout[1].instance.modifiers, plain()); assert.deepEqual(committed.loadout[2], { slot: 2, lootId: 'bone', amount: 5 });
+    assert.deepEqual(committed.loadout[1].instance.modifiers, plain()); assert.deepEqual(committed.loadout[2], { slot: 2, lootId: 'RES_WITHERED_BONE', amount: 5 });
     const after = await snapshot(); assert.deepEqual(after.stash, [unit(7, 'shield', 99)]);
     assert.deepEqual(after.preparedEquipment.weaponSlot1.instance.modifiers, mods(['GEM_FORTITUDE_FRAGMENT', null]));
     const ids = [...committed.loadout.slice(0, 2).map(item => item.instance.instanceId), after.preparedEquipment.weaponSlot1.instance.instanceId];
@@ -293,7 +293,7 @@ test('v3 instance public HTTP/service contract', async t => {
   for (const item of [
     { lootId: 'arming_sword', amount: 2 },
     { lootId: 'shield', amount: 1, modifiers: plain() },
-    { lootId: 'bone', amount: 1, modifiers: plain() },
+    { lootId: 'RES_WITHERED_BONE', amount: 1, modifiers: plain() },
     { lootId: 'arming_sword', amount: 1, instance: { instanceId: id(1) } },
     ...[
       { ...mods(), primary: { attribute: 'dexterity', grade: 'E' } },
@@ -307,7 +307,7 @@ test('v3 instance public HTTP/service contract', async t => {
       { gemSocketCount: 1, gems: [null, 'RES_RUBY_GEM'] },
       { gemSocketCount: 1, gems: ['GEM_FIRE_SHARD'] },
       { gemSocketCount: 1, gems: ['RES_ATTUNEMENT_GEM'] },
-      { gemSocketCount: 1, gems: ['bone'] },
+      { gemSocketCount: 1, gems: ['RES_WITHERED_BONE'] },
       { gemSocketCount: -1, gems: [] }
     ].map(modifiers => ({ lootId: 'arming_sword', amount: 1, modifiers }))
   ]) await t.test(`extraction rejects illegal result ${JSON.stringify(item)} before claim`, async () => {
@@ -334,13 +334,13 @@ test('v3 instance public HTTP/service contract', async t => {
 
   await t.test('PRESERVE v2 transfers, move, order, split, equipment, buy/sell/buyback, reservation and extraction retain their formats', async () => {
     stored.inventory.inventorySchemaVersion = 2; stored.inventory.preparedEquipment = {};
-    stored.inventory.stash = [{ slot: 9, lootId: 'bone', amount: 4 }];
-    assert.deepEqual((await Inventory.moveToLoadout(accountId, 'bone', 2, 4, 9)).loadout, [{ slot: 0, lootId: 'bone', amount: 2 }]);
-    assert.deepEqual((await Inventory.moveToStash(accountId, 'bone', 1, 5, 0)).stash, [{ slot: 9, lootId: 'bone', amount: 3 }]);
-    assert.deepEqual((await Inventory.moveSlot(accountId, 'stash', 9, 'loadout', 0, 'bone', 6)).loadout, [{ slot: 0, lootId: 'bone', amount: 4 }]);
-    await Inventory.splitSlot(accountId, 'loadout', 0, 1, 9, 'bone', 7);
+    stored.inventory.stash = [{ slot: 9, lootId: 'RES_WITHERED_BONE', amount: 4 }];
+    assert.deepEqual((await Inventory.moveToLoadout(accountId, 'RES_WITHERED_BONE', 2, 4, 9)).loadout, [{ slot: 0, lootId: 'RES_WITHERED_BONE', amount: 2 }]);
+    assert.deepEqual((await Inventory.moveToStash(accountId, 'RES_WITHERED_BONE', 1, 5, 0)).stash, [{ slot: 9, lootId: 'RES_WITHERED_BONE', amount: 3 }]);
+    assert.deepEqual((await Inventory.moveSlot(accountId, 'stash', 9, 'loadout', 0, 'RES_WITHERED_BONE', 6)).loadout, [{ slot: 0, lootId: 'RES_WITHERED_BONE', amount: 4 }]);
+    await Inventory.splitSlot(accountId, 'loadout', 0, 1, 9, 'RES_WITHERED_BONE', 7);
     assert.deepEqual((await Inventory.updateOrder(accountId, 'loadout', undefined, 8, [9, 0])).loadout,
-      [{ slot: 0, lootId: 'bone', amount: 1 }, { slot: 1, lootId: 'bone', amount: 3 }]);
+      [{ slot: 0, lootId: 'RES_WITHERED_BONE', amount: 1 }, { slot: 1, lootId: 'RES_WITHERED_BONE', amount: 3 }]);
     const bought = await Inventory.shopBuy(accountId, 'placeholder_helmet', 2, 0, 9, 'buy');
     assert.deepEqual(bought.loadout.at(-1), { slot: 2, lootId: 'placeholder_helmet', amount: 2 });
     const equipped = await Inventory.updatePreparedEquipment(accountId, { helmet: 'placeholder_helmet' }, 10);
@@ -355,10 +355,10 @@ test('v3 instance public HTTP/service contract', async t => {
     const admitted = await Inventory.admitPendingReservation(accountId, 'reserve'); assert.ok(admitted.pendingReservation.admittedAt);
     stored.inventory.pendingReservation.raidId = 'raid-ABC123';
     assert.deepEqual((await Session.issueRaidAdmissionTicket(accountId, 'ABC123', 'reserve')).snapshot.items,
-      [{ lootId: 'bone', amount: 4 }, { lootId: 'placeholder_helmet', amount: 1 }]);
+      [{ lootId: 'RES_WITHERED_BONE', amount: 4 }, { lootId: 'placeholder_helmet', amount: 1 }]);
     await Inventory.clearPendingReservation(accountId);
-    result.items = [{ lootId: 'bone', amount: 2 }, { lootId: 'bone', amount: 3 }];
-    assert.deepEqual((await Extraction.commit(accountId, { raidId: 'raid', resultSequence: 1 })).loadout, [{ slot: 0, lootId: 'bone', amount: 5 }]);
+    result.items = [{ lootId: 'RES_WITHERED_BONE', amount: 2 }, { lootId: 'RES_WITHERED_BONE', amount: 3 }];
+    assert.deepEqual((await Extraction.commit(accountId, { raidId: 'raid', resultSequence: 1 })).loadout, [{ slot: 0, lootId: 'RES_WITHERED_BONE', amount: 5 }]);
   });
 });
 
@@ -370,7 +370,7 @@ test('v3 character schema rejects inconsistent instance shapes in every ownershi
   assert.equal(valid.validateSync(), undefined);
   assert.deepEqual(valid.inventory.stash[0].toObject(), unit(3, 'arming_sword', 5));
   for (const invalid of [
-    { slot: 0, lootId: 'arming_sword', amount: 1 }, { ...unit(0), amount: 2 }, { ...unit(0), lootId: 'bone' },
+    { slot: 0, lootId: 'arming_sword', amount: 1 }, { ...unit(0), amount: 2 }, { ...unit(0), lootId: 'RES_WITHERED_BONE' },
     { ...unit(0), instance: { instanceId: 'A'.repeat(24) } },
     { ...unit(0, 'shield'), instance: { instanceId: id(1), modifiers: plain() } }
   ]) for (const list of ['stash', 'loadout', 'reservation']) {

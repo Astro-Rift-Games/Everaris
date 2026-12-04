@@ -35,7 +35,7 @@ namespace Tests.EditMode.Stash
 
             Assert.That(store.PendingReservation, Is.Null);
             Assert.That(store.AdmissionPendingReservationId, Is.EqualTo(ReservationId));
-            Assert.That(store.GetStash(), Is.EqualTo(new[] { new StashItem(new LootId("bone"), 3, 0) }));
+            Assert.That(store.GetStash(), Is.EqualTo(new[] { new StashItem(new LootId("RES_WITHERED_BONE"), 3, 0) }));
             Assert.That(store.GetLoadout(), Is.Empty);
             Assert.That(store.GetPreparedEquipment().WeaponSetAMainHand, Is.EqualTo(default(LootId)));
             Assert.That(LocalProfileSaveCodec.TryDecode(LocalProfileSaveCodec.Encode(repository.Snapshot),
@@ -102,7 +102,7 @@ namespace Tests.EditMode.Stash
 
             Assert.That(store.PendingReservation?.ReservationId, Is.EqualTo(ReservationId));
             Assert.That(store.AdmissionPendingReservationId, Is.EqualTo(ReservationId));
-            Assert.That(store.GetStash(), Is.EqualTo(new[] { new StashItem(new LootId("bone"), 3, 0) }));
+            Assert.That(store.GetStash(), Is.EqualTo(new[] { new StashItem(new LootId("RES_WITHERED_BONE"), 3, 0) }));
             Assert.That(store.GetLoadout(), Is.Empty);
             Assert.That(store.GetPreparedEquipment().WeaponSetAMainHand, Is.EqualTo(default(LootId)));
             Assert.That(commits, Is.EqualTo(0));
@@ -117,7 +117,7 @@ namespace Tests.EditMode.Stash
             Assert.That(store.TryRollbackLoadoutReservation(ReservationId), Is.EqualTo(StashOperationResult.Success));
 
             Assert.That(store.PendingReservation, Is.Null);
-            Assert.That(store.GetLoadout(), Is.EqualTo(new[] { new StashItem(new LootId("bone"), 2, 0) }));
+            Assert.That(store.GetLoadout(), Is.EqualTo(new[] { new StashItem(new LootId("RES_WITHERED_BONE"), 2, 0) }));
             Assert.That(store.GetPreparedEquipment().WeaponSetAMainHand, Is.EqualTo(new LootId("rapier")));
         }
 
@@ -213,13 +213,13 @@ namespace Tests.EditMode.Stash
         private static InventoryData Inventory(string admittedAt) => new()
         {
             revision = 7,
-            stash = new[] { new InventoryItemData { lootId = "bone", amount = 3 } },
+            stash = new[] { new InventoryItemData { lootId = "RES_WITHERED_BONE", amount = 3 } },
             loadout = Array.Empty<InventoryItemData>(),
             pendingReservation = new PendingReservationData
             {
                 reservationId = ReservationId,
                 admittedAt = admittedAt,
-                items = new[] { new InventoryItemData { lootId = "bone", amount = 2 } },
+                items = new[] { new InventoryItemData { lootId = "RES_WITHERED_BONE", amount = 2 } },
                 preparedEquipment = new PreparedEquipmentData { weaponSlot1 = "rapier" }
             }
         };

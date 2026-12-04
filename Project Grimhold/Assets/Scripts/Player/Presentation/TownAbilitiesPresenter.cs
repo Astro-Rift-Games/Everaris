@@ -58,7 +58,7 @@ public sealed class TownAbilitiesPresenter : MonoBehaviour
         _view.ClearRequested += OnClearRequested;
         _menu.RegisterTab(new TownMenuTabRegistration(
             TownMenuTabIds.Abilities,
-            "Abilities",
+            TownPlayerMenuLabels.For(TownMenuTabIds.Abilities),
             (RectTransform)_view.transform,
             OnShown,
             OnHidden));

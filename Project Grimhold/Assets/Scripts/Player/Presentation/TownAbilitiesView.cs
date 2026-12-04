@@ -12,10 +12,10 @@ using UnityEngine.UI;
 [DisallowMultipleComponent]
 public sealed class TownAbilitiesView : MonoBehaviour
 {
-    private const string EmptyRepertoireText = "No abilities unlocked yet.";
-    private const string EmptyFilterText = "No abilities in this category.";
-    private const string NoRequirementsText = "No attribute requirements.";
-    private const string SelectAbilityText = "Select an ability";
+    private const string EmptyRepertoireText = "Aún no tienes habilidades desbloqueadas.";
+    private const string EmptyFilterText = "No hay habilidades en esta categoría.";
+    private const string NoRequirementsText = "Sin requisitos de atributos.";
+    private const string SelectAbilityText = "Selecciona una habilidad";
     private const float DisabledLabelAlpha = 0.5f;
 
     [SerializeField] private GameObject _contentRoot;
@@ -136,7 +136,7 @@ public sealed class TownAbilitiesView : MonoBehaviour
     /// <summary>Plays the optional feedback pulse on the feedback line.</summary>
     public void PulseFeedback(UiPulseKind kind) => UiFeedbackPulse.Play(_feedbackText.gameObject, kind);
 
-    /// <summary>Replaces the whole tab with an "Abilities unavailable" note.</summary>
+    /// <summary>Replaces the whole tab with an "Habilidades no disponibles" note.</summary>
     public void PresentUnavailable()
     {
         ShowFeedback(string.Empty);
@@ -212,7 +212,7 @@ public sealed class TownAbilitiesView : MonoBehaviour
         TownAbilityEntry entry = selected.Value;
         TownAbilityIconUtility.Apply(_detailIcon, _detailIconPlaceholder, entry.Icon);
         _detailNameText.text = entry.DisplayName;
-        _detailSubtitleText.text = "Unlocked Active Ability";
+        _detailSubtitleText.text = "Habilidad activa desbloqueada";
         _detailDescriptionText.text = entry.Description;
         _requirementValueText.text = TownAbilityText.Requirement(entry);
         _resourceValueText.text = TownAbilityText.ResourceCost(entry);

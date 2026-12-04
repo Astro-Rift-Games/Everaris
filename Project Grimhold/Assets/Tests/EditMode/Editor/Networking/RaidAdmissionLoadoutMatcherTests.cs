@@ -9,7 +9,7 @@ public sealed class RaidAdmissionLoadoutMatcherTests
     private static LootDefinitionCatalog Catalog => AssetDatabase.LoadAssetAtPath<LootDefinitionCatalog>(
         "Assets/Scriptable Objects/Loot/Catalogs/LootDefinitionCatalog.asset");
     private static readonly LootId Sword = new LootId("arming_sword");
-    private static readonly LootId Bone = new LootId("bone");
+    private static readonly LootId Bone = new LootId("RES_WITHERED_BONE");
 
     private sealed class Confirmation
     {

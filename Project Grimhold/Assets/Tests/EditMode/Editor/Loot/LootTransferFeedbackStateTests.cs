@@ -2,7 +2,7 @@ using NUnit.Framework;
 
 public sealed class LootTransferFeedbackStateTests
 {
-    private static readonly LootId Bone = new("bone");
+    private static readonly LootId Bone = new("RES_WITHERED_BONE");
     private static readonly LootId Coins = new("coins");
 
     [Test]

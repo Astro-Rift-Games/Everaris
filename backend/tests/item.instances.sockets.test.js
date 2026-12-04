@@ -81,7 +81,7 @@ test('v5 socket entries use the validator of their shape: instances stored, loot
   assert.equal(validModifiers(chest.lootId, stored([socket(1)]), 'result', 5), false, 'a socket instance is not a result entry');
   assert.equal(validModifiers(chest.lootId, stored([FORT, null]), 'result', 5), true);
   assert.equal(validModifiers(chest.lootId, stored(['GEM_FIRE_SHARD']), 'result', 5), false);
-  assert.equal(validModifiers(chest.lootId, stored(['bone']), 'result', 5), false);
+  assert.equal(validModifiers(chest.lootId, stored(['RES_WITHERED_BONE']), 'result', 5), false);
 });
 
 test('v5 non-weapon socket fields come together or not at all, keep upgradeLevel 0..3 and reject unknown keys', () => {

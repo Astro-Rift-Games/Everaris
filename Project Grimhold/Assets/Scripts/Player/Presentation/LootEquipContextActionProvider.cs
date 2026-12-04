@@ -20,8 +20,8 @@ public sealed class LootEquipContextActionProvider : ILootContextActionProvider
         if (!IsValidEquipment(context) || actions == null) return;
         if (context.Definition.Category == LootCategory.Shield)
         {
-            Add(actions, SetAOffId, "Equipar en Set A / Off Hand", context.Entry.LootId, EquipmentSlot.WeaponSetAOffHand);
-            Add(actions, SetBOffId, "Equipar en Set B / Off Hand", context.Entry.LootId, EquipmentSlot.WeaponSetBOffHand);
+            Add(actions, SetAOffId, "Equipar en Set A / Mano secundaria", context.Entry.LootId, EquipmentSlot.WeaponSetAOffHand);
+            Add(actions, SetBOffId, "Equipar en Set B / Mano secundaria", context.Entry.LootId, EquipmentSlot.WeaponSetBOffHand);
             return;
         }
 
@@ -32,10 +32,10 @@ public sealed class LootEquipContextActionProvider : ILootContextActionProvider
             return;
         }
 
-        Add(actions, SetAMainId, "Equipar en Set A / Main Hand", context.Entry.LootId, EquipmentSlot.WeaponSetAMainHand);
-        Add(actions, SetAOffId, "Equipar en Set A / Off Hand", context.Entry.LootId, EquipmentSlot.WeaponSetAOffHand);
-        Add(actions, SetBMainId, "Equipar en Set B / Main Hand", context.Entry.LootId, EquipmentSlot.WeaponSetBMainHand);
-        Add(actions, SetBOffId, "Equipar en Set B / Off Hand", context.Entry.LootId, EquipmentSlot.WeaponSetBOffHand);
+        Add(actions, SetAMainId, "Equipar en Set A / Mano principal", context.Entry.LootId, EquipmentSlot.WeaponSetAMainHand);
+        Add(actions, SetAOffId, "Equipar en Set A / Mano secundaria", context.Entry.LootId, EquipmentSlot.WeaponSetAOffHand);
+        Add(actions, SetBMainId, "Equipar en Set B / Mano principal", context.Entry.LootId, EquipmentSlot.WeaponSetBMainHand);
+        Add(actions, SetBOffId, "Equipar en Set B / Mano secundaria", context.Entry.LootId, EquipmentSlot.WeaponSetBOffHand);
     }
 
     public bool TryExecute(LootContextActionId actionId, in LootContextActionContext context)

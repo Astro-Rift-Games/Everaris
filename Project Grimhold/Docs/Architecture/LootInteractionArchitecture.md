@@ -10,6 +10,7 @@ transports catalog indices, quantities and per-unit weapon modifiers, never back
 every peer resolves static names, icons, rarity and value locally. Raid-born equipment uses a
 session-local handle until extraction is validated. Town/backend identity issuance belongs to
 [Item Instances §§3, 7](ItemInstanceArchitecture.md#7-extraction-and-reservation).
+The same-catalog assumption behind these indices is now enforced by AppVersion segregation (`SessionLifecycleAndSpawning.md`, section 11).
 
 The architecture composes a reusable synchronized source with an authoritative transfer adapter, a separate `IInteractable` adapter and local presentation for selective looting. It supports single-unit and full-stack intentions in both directions, plus ordered full-stack withdrawals performed locally without adding a bulk RPC, transaction or networked batch state.
 

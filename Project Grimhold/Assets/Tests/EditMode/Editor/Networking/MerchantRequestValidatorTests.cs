@@ -6,7 +6,7 @@ using Assert = NUnit.Framework.Assert;
 public class MerchantRequestValidatorTests
 {
     private const string Potion = "healthpotion";
-    private const string Bone = "bone";
+    private const string Bone = "RES_WITHERED_BONE";
     private const string Hat = "placeholder_helmet";
     private const string Coin = "ancient_coin";
 

@@ -24,7 +24,7 @@ public sealed class ExtractionPayloadModifiersTests
         _catalog = AssetDatabase.LoadAssetAtPath<LootDefinitionCatalog>(
             "Assets/Scriptable Objects/Loot/Catalogs/LootDefinitionCatalog.asset");
         Assert.That(_catalog.TryGetIndex(new LootId("arming_sword"), out _sword), Is.True);
-        Assert.That(_catalog.TryGetIndex(new LootId("bone"), out _bone), Is.True);
+        Assert.That(_catalog.TryGetIndex(new LootId("RES_WITHERED_BONE"), out _bone), Is.True);
         _catalog.TryGetByIndex(_sword, out LootDefinition sword);
         CharacterAttribute natural = sword.WeaponDefinition.NaturalScalingAttribute;
         Assert.That(WeaponGemSocket.TryCreateOccupied(new LootId("GEM_FORTITUDE_FRAGMENT"), out WeaponGemSocket ruby, out string error),
@@ -85,7 +85,7 @@ public sealed class ExtractionPayloadModifiersTests
         Assert.That(items[1].Instance, Is.Null);
         Assert.That(items[2].Amount, Is.EqualTo(1));
         Assert.That(items[2].Instance, Is.Null);
-        Assert.That(items[3].LootId.Value, Is.EqualTo("bone"));
+        Assert.That(items[3].LootId.Value, Is.EqualTo("RES_WITHERED_BONE"));
         Assert.That(items[3].Amount, Is.EqualTo(2));
     }
 

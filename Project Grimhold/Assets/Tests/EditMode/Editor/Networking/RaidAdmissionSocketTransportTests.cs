@@ -220,7 +220,7 @@ public sealed class RaidAdmissionSocketTransportTests
     [Test]
     public void NonSocketableGemAndScalingOnAShield_AreRejected()
     {
-        Assert.That(Admit(Item("heavy_armor_breastplate", Block(1, 0, "bone")), "\"weaponSlot1\":\"arming_sword\"", out _), Is.False);
+        Assert.That(Admit(Item("heavy_armor_breastplate", Block(1, 0, "RES_WITHERED_BONE")), "\"weaponSlot1\":\"arming_sword\"", out _), Is.False);
         Assert.That(Admit(Item("shield", "{\"primary\":{\"attribute\":\"strength\",\"grade\":\"E\"},\"gemSocketCount\":1,\"gems\":[null]}"),
             "\"weaponSlot1\":\"arming_sword\"", out RaidAdmissionData admission) &&
             admission.TryProjectLoadout(Catalog, 30, out _, out _, out _), Is.False);
@@ -287,7 +287,7 @@ public sealed class RaidAdmissionSocketTransportTests
         indices[bootsSlot] = 3;
         // The canonical token carries no unit flag: two swords (one prepared), bone and three boots (one prepared).
         var canonical = new RaidAdmissionData(code, new ProfileId("profile"), "0123456789abcdef0123456789abcdef",
-            new[] { new LootEntry(new LootId("arming_sword"), 2), new LootEntry(new LootId("bone"), 4), new LootEntry(boots, 3) },
+            new[] { new LootEntry(new LootId("arming_sword"), 2), new LootEntry(new LootId("RES_WITHERED_BONE"), 4), new LootEntry(boots, 3) },
             ProgressionBalanceDefaults.InitialCharacterAttributeState, indices);
         Assert.That(RaidAdmissionDataCodec.TryEncode(canonical, out byte[] token), Is.True);
         Assert.That(token[0], Is.EqualTo(11));
@@ -300,7 +300,7 @@ public sealed class RaidAdmissionSocketTransportTests
         Assert.That(split.ReservedLoadout.Where(e => e.LootId.Value == "arming_sword").Select(e => e.Amount), Is.EqualTo(new[] { 1, 1 }));
         Assert.That(split.ReservedLoadout.Where(e => e.LootId == boots).Select(e => e.Amount), Is.EqualTo(new[] { 1, 1, 1 }));
         Assert.That(split.ReservedLoadout.Where(e => e.LootId == boots).All(e => e.IsEquipmentUnit), Is.True);
-        Assert.That(split.ReservedLoadout.Single(e => e.LootId.Value == "bone").Amount, Is.EqualTo(4), "non-equipment keeps its stack");
+        Assert.That(split.ReservedLoadout.Single(e => e.LootId.Value == "RES_WITHERED_BONE").Amount, Is.EqualTo(4), "non-equipment keeps its stack");
         Assert.That(split.WeaponSetAMainHandEntryIndexPlusOne, Is.EqualTo(1));
         Assert.That(split.BootsEntryIndexPlusOne, Is.EqualTo(4), "the boots slot references the first boots unit");
         Assert.That(split.TryProjectLoadout(Catalog, 30, out LootEntry[] backpack, out LootEntry[] equipment, out string error), Is.True, error);
@@ -367,7 +367,7 @@ public sealed class RaidAdmissionSocketTransportTests
             new LootEntry(new LootId("heavy_armor_breastplate"), 1, gemSockets: chest, armorUpgradeLevel: 3),
             new LootEntry(new LootId("light_armor_gloves"), 1, gemSockets: gloves),
             new LootEntry(new LootId("heavy_armor_helmet"), 1, armorUpgradeLevel: 2),
-            new LootEntry(new LootId("bone"), 5)
+            new LootEntry(new LootId("RES_WITHERED_BONE"), 5)
         };
         RaidCode.TryParse("123456", out RaidCode code);
         var indices = new int[EquipmentSlotRules.AllSlots.Length];
@@ -393,7 +393,7 @@ public sealed class RaidAdmissionSocketTransportTests
         Assert.That(Bind(backpack.Single(e => e.LootId.Value == "heavy_armor_breastplate")).Word1 >> 24, Is.EqualTo(3));
 
         // Without a unit that needs it the token keeps its earlier version, so an older host still reads it.
-        var plain = new LootEntry[] { new LootEntry(new LootId("arming_sword"), 1, isEquipmentUnit: true), new LootEntry(new LootId("bone"), 2) };
+        var plain = new LootEntry[] { new LootEntry(new LootId("arming_sword"), 1, isEquipmentUnit: true), new LootEntry(new LootId("RES_WITHERED_BONE"), 2) };
         RaidCode.TryParse("123456", out RaidCode code);
         var indices = new int[EquipmentSlotRules.AllSlots.Length];
         indices[0] = 1;

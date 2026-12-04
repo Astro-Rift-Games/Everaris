@@ -55,7 +55,7 @@ public sealed class TownAbilitySlotView : MonoBehaviour
         else
         {
             _nameText.text = string.Empty;
-            _detailText.text = "Empty";
+            _detailText.text = "Vacío";
             TownAbilityIconUtility.Apply(_icon, _iconPlaceholder, null);
         }
 

@@ -39,7 +39,7 @@ test('only conventional and special gems are socketable; elemental gems and both
   for (const [lootId, gem] of Object.entries(shop.GEM_CATALOG)) {
     assert.equal(shop.isSocketableGem(lootId), gem.family !== 'elemental', lootId);
   }
-  for (const lootId of ['RES_ATTUNEMENT_GEM', 'RES_RUNE_FRAGMENT', 'RES_RUBY_GEM', 'bone', 'arming_sword', '', null, undefined]) {
+  for (const lootId of ['RES_ATTUNEMENT_GEM', 'RES_RUNE_FRAGMENT', 'RES_RUBY_GEM', 'RES_WITHERED_BONE', 'arming_sword', '', null, undefined]) {
     assert.equal(shop.isSocketableGem(lootId), false, String(lootId));
     assert.equal(shop.isGemLootId(lootId), false, String(lootId));
   }

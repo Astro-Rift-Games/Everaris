@@ -98,7 +98,7 @@ describe('shop receipt retention (FIX-31)', () => {
     accountId = new mongoose.Types.ObjectId();
     await Character.create({
       accountId, name: 'Retention', revision: 0,
-      inventory: { currency: 100000, loadout: [{ lootId: 'bone', amount: 500 }, { lootId: 'placeholder_helmet', amount: 10 }],
+      inventory: { currency: 100000, loadout: [{ lootId: 'RES_WITHERED_BONE', amount: 500 }, { lootId: 'placeholder_helmet', amount: 10 }],
         buyback: { sessionEpoch: 'epoch', entries: [] } }
     });
   });
@@ -182,7 +182,7 @@ describe('shop receipt retention (FIX-31)', () => {
   });
 
   describe('sell', () => {
-    const sell = async (id, expectedRevision) => InventoryService.shopSell(accountId, 'bone', 1, 0, expectedRevision ?? await revision(), id);
+    const sell = async (id, expectedRevision) => InventoryService.shopSell(accountId, 'RES_WITHERED_BONE', 1, 0, expectedRevision ?? await revision(), id);
 
     test('replaying tx-old after 64 later transactions is rejected without any change', async () => {
       await sell(txId(0));

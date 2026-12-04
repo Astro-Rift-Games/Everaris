@@ -300,7 +300,7 @@ namespace Tests.EditMode.Loot
             Assert.That(table.MinimumDistinctStacks, Is.EqualTo(2));
             Assert.That(table.MaximumDistinctStacks, Is.EqualTo(3));
             Assert.That(table.AllowEmpty, Is.False);
-            Assert.That(table.Entries.Count, Is.EqualTo(82));
+            Assert.That(table.Entries.Count, Is.EqualTo(81), "82 before the retirement of bone");
 
             foreach (string id in EquipmentIds)
             {
@@ -322,7 +322,7 @@ namespace Tests.EditMode.Loot
             Assert.That(table, Is.Not.Null);
 
             AssertTableEntry(table, "coins", 50, 3, 8);
-            AssertTableEntry(table, "bone", 40, 1, 3);
+            AssertNoRetiredOrDanglingEntries(table);
             AssertTableEntry(table, "CON_HEALTH_POTION", 30, 1, 2);
             AssertTableEntry(table, "RES_BLACK_IRON", 20, 1, 3);
         }
@@ -369,7 +369,7 @@ namespace Tests.EditMode.Loot
             Assert.That(table.AllowEmpty, Is.False);
 
             AssertTableEntry(table, "coins", 45, 1, 4);
-            AssertTableEntry(table, "bone", 35, 1, 2);
+            AssertNoRetiredOrDanglingEntries(table);
             AssertTableEntry(table, "CON_HEALTH_POTION", 20, 1, 1);
             AssertTableEntry(table, "RES_BLACK_IRON", 18, 1, 2);
             AssertTableEntry(table, "magic_cinquedea", 6, 1, 1);
@@ -391,7 +391,7 @@ namespace Tests.EditMode.Loot
                 AssertTableEntry(table, id, 1, 1, 1);
             }
 
-            Assert.That(table.Entries.Count, Is.EqualTo(63));
+            Assert.That(table.Entries.Count, Is.EqualTo(62), "63 before the retirement of bone");
             Assert.That(table.Entries.Select(entry => entry.Definition.Id).Distinct().Count(),
                 Is.EqualTo(table.Entries.Count));
             Assert.That(_catalog.TryValidate(out string catalogError), Is.True, catalogError);
@@ -494,6 +494,13 @@ namespace Tests.EditMode.Loot
             "forest_ranger_gloves", "forest_ranger_trousers", "fire_mage_hood", "fire_mage_garb",
             "fire_mage_gloves", "fire_mage_trousers"
         };
+
+        // bone was retired (replaced by RES_WITHERED_BONE): no table may still list it or keep a dangling reference.
+        private static void AssertNoRetiredOrDanglingEntries(LootContainerContentTable table)
+        {
+            Assert.That(table.Entries.Any(entry => entry.Definition == null), Is.False, "dangling definition reference");
+            Assert.That(table.Entries.Any(entry => RetiredLootIds.IsRetired(entry.Definition.Id)), Is.False, "retired item still listed");
+        }
 
         private void AssertTableEntry(
             LootContainerContentTable table,

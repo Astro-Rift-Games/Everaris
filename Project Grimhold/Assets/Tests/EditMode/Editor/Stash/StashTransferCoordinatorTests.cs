@@ -20,7 +20,7 @@ namespace Tests.EditMode.Stash
             "Assets/Scriptable Objects/Loot/Catalogs/LootDefinitionCatalog.asset";
         private const string ProfileValue = "49494949494949494949494949494949";
 
-        private static readonly LootId Bone = new("bone");
+        private static readonly LootId Bone = new("RES_WITHERED_BONE");
         private static readonly LootId Sword = new("rapier");
 
         private LootDefinitionCatalog _catalog;
@@ -153,7 +153,7 @@ namespace Tests.EditMode.Stash
                 LootTransferQuantityMode.FullStack);
 
             Assert.That(outcome.Status, Is.EqualTo(StashTransferStatus.Success));
-            Assert.That(_remote.Calls, Is.EqualTo(new[] { "toLoadout:bone:5" }));
+            Assert.That(_remote.Calls, Is.EqualTo(new[] { "toLoadout:RES_WITHERED_BONE:5" }));
             Assert.That(stashAmountDuringRemoteCall, Is.EqualTo(5));
             Assert.That(_store.GetStash(), Is.Empty);
             Assert.That(_store.GetLoadout().Single(), Is.EqualTo(new StashItem(Bone, 5, 0)));
@@ -175,7 +175,7 @@ namespace Tests.EditMode.Stash
 
             Assert.That(single.Status, Is.EqualTo(StashTransferStatus.Success));
             Assert.That(full.Status, Is.EqualTo(StashTransferStatus.Success));
-            Assert.That(_remote.Calls, Is.EqualTo(new[] { "toStash:bone:1", "toStash:bone:3" }));
+            Assert.That(_remote.Calls, Is.EqualTo(new[] { "toStash:RES_WITHERED_BONE:1", "toStash:RES_WITHERED_BONE:3" }));
             Assert.That(_store.GetStash().Single(), Is.EqualTo(new StashItem(Bone, 4, 0)));
             Assert.That(_store.GetLoadout(), Is.Empty);
         }
@@ -268,12 +268,12 @@ namespace Tests.EditMode.Stash
                 LootTransferQuantityMode.FullStack);
             await YieldSeveralTimes();
 
-            Assert.That(_remote.Calls, Is.EqualTo(new[] { "toLoadout:bone:2" }));
+            Assert.That(_remote.Calls, Is.EqualTo(new[] { "toLoadout:RES_WITHERED_BONE:2" }));
 
             gate.SetResult(true);
             await Task.WhenAll(first, second);
 
-            Assert.That(_remote.Calls, Is.EqualTo(new[] { "toLoadout:bone:2", "toLoadout:rapier:1" }));
+            Assert.That(_remote.Calls, Is.EqualTo(new[] { "toLoadout:RES_WITHERED_BONE:2", "toLoadout:rapier:1" }));
             Assert.That(_store.GetStash(), Is.Empty);
             Assert.That(_store.GetLoadout(), Has.Count.EqualTo(2));
         }
@@ -305,7 +305,7 @@ namespace Tests.EditMode.Stash
             await Task.WhenAll(transfer, equip);
 
             Assert.That(_store.GetPreparedEquipment().WeaponSetAMainHand, Is.EqualTo(Sword));
-            Assert.That(_remote.Calls, Is.EqualTo(new[] { "toLoadout:bone:1", "equipment" }));
+            Assert.That(_remote.Calls, Is.EqualTo(new[] { "toLoadout:RES_WITHERED_BONE:1", "equipment" }));
         }
 
         [Test]
@@ -757,7 +757,7 @@ namespace Tests.EditMode.Stash
             {
                 simulated.results = new[]
                 {
-                    new TransferAllStackResult { slot = 0, lootId = "bone", amount = 2, moved = true },
+                    new TransferAllStackResult { slot = 0, lootId = "RES_WITHERED_BONE", amount = 2, moved = true },
                     new TransferAllStackResult { slot = 1, lootId = "rapier", amount = 1, moved = false, errorCode = "INVENTORY_FULL" },
                 };
                 return simulated;
@@ -1001,10 +1001,10 @@ namespace Tests.EditMode.Stash
         [Test]
         public void OrderRequest_SerializesBackendContract()
         {
-            var request = new InventoryOrderRequest { list = "stash", lootIds = new[] { "bone", "rapier" }, expectedRevision = 7 };
+            var request = new InventoryOrderRequest { list = "stash", lootIds = new[] { "RES_WITHERED_BONE", "rapier" }, expectedRevision = 7 };
             string json = JsonUtility.ToJson(request);
             Assert.That(json, Does.Contain("\"list\":\"stash\""));
-            Assert.That(json, Does.Contain("\"lootIds\":[\"bone\",\"rapier\"]"));
+            Assert.That(json, Does.Contain("\"lootIds\":[\"RES_WITHERED_BONE\",\"rapier\"]"));
             Assert.That(json, Does.Contain("\"expectedRevision\":7"));
         }
 
@@ -1071,7 +1071,7 @@ namespace Tests.EditMode.Stash
             var outcome = await coordinator.SplitAsync(list, 9, 8, 5, Bone);
 
             Assert.That(outcome.Status, Is.EqualTo(StashTransferStatus.Success));
-            Assert.That(_remote.Calls, Is.EqualTo(new[] { $"split:{list}:9:8:5:bone" }));
+            Assert.That(_remote.Calls, Is.EqualTo(new[] { $"split:{list}:9:8:5:RES_WITHERED_BONE" }));
             var itemsAfter = list == InventoryList.Stash ? _store.GetStash() : _store.GetLoadout();
             var itemsBefore = list == InventoryList.Stash ? stashBefore : loadoutBefore;
             Assert.That(itemsAfter.Single(item => item.Slot == 9), Is.EqualTo(new StashItem(Bone, 5, 9)));
@@ -1120,7 +1120,7 @@ namespace Tests.EditMode.Stash
             var outcome = await coordinator.SplitAsync(InventoryList.Stash, 9, 8, 5, Bone);
             Assert.That(outcome.Status, Is.EqualTo(recoverySucceeds ? StashTransferStatus.RemoteFailed : StashTransferStatus.RecoveryFailed));
             Assert.That(outcome.RemoteErrorCode, Is.EqualTo(unknown ? "REMOTE_RESULT_UNKNOWN" : "REVISION_CONFLICT"));
-            Assert.That(_remote.Calls, Is.EqualTo(new[] { "split:Stash:9:8:5:bone" }));
+            Assert.That(_remote.Calls, Is.EqualTo(new[] { "split:Stash:9:8:5:RES_WITHERED_BONE" }));
             Assert.That(_reconciliation.Calls, Is.EqualTo(1));
             Assert.That(_store.GetStash(), Is.EqualTo(new[] { new StashItem(Bone, 13, 9) }));
             Assert.That(_store.GetLoadout(), Is.Empty);
@@ -1179,13 +1179,13 @@ namespace Tests.EditMode.Stash
             // Release even if an assertion fails, so no pending task leaks out of this test.
             try
             {
-                Assert.That(_remote.Calls, Is.EqualTo(new[] { "split:Stash:9:8:5:bone" }));
+                Assert.That(_remote.Calls, Is.EqualTo(new[] { "split:Stash:9:8:5:RES_WITHERED_BONE" }));
                 Assert.That(_store.GetStash(), Is.EqualTo(new[] { new StashItem(Bone, 13, 9) }));
             }
             finally { gate.TrySetResult(true); }
             var outcomes = await Task.WhenAll(split, transfer);
             Assert.That(outcomes.All(outcome => outcome.IsSuccess), Is.True);
-            Assert.That(_remote.Calls, Is.EqualTo(new[] { "split:Stash:9:8:5:bone", "toLoadout:bone:8" }));
+            Assert.That(_remote.Calls, Is.EqualTo(new[] { "split:Stash:9:8:5:RES_WITHERED_BONE", "toLoadout:RES_WITHERED_BONE:8" }));
             Assert.That(_store.GetStash(), Is.EqualTo(new[] { new StashItem(Bone, 5, 9) }));
             Assert.That(_store.GetLoadout(), Is.EqualTo(new[] { new StashItem(Bone, 8, 0) }));
         }
@@ -1253,7 +1253,7 @@ namespace Tests.EditMode.Stash
             var outcome = await coordinator.SplitAsync(list, 9, 1, 5, Bone);
 
             Assert.That(outcome.Status, Is.EqualTo(StashTransferStatus.Success));
-            Assert.That(_remote.Calls, Is.EqualTo(new[] { $"split:{list}:9:1:5:bone" }));
+            Assert.That(_remote.Calls, Is.EqualTo(new[] { $"split:{list}:9:1:5:RES_WITHERED_BONE" }));
             Assert.That(list == InventoryList.Stash ? _store.GetStash() : _store.GetLoadout(),
                 Is.EqualTo(new[] { new StashItem(Bone, 1, 5), new StashItem(Bone, 1, 9) }));
             Assert.That(_reconciliation.Calls, Is.Zero);
@@ -1269,7 +1269,7 @@ namespace Tests.EditMode.Stash
             var outcome = await coordinator.SplitAsync(InventoryList.Stash, 9, 8, 5, Bone);
 
             Assert.That(outcome.Status, Is.EqualTo(StashTransferStatus.Success));
-            Assert.That(_remote.Calls, Is.EqualTo(new[] { "split:Stash:9:8:5:bone" }));
+            Assert.That(_remote.Calls, Is.EqualTo(new[] { "split:Stash:9:8:5:RES_WITHERED_BONE" }));
             Assert.That(_store.GetStash(), Is.EqualTo(new[] { new StashItem(Bone, 8, 5), new StashItem(Bone, 5, 9) }));
             Assert.That(_store.InventorySchemaVersion, Is.EqualTo(3));
         }

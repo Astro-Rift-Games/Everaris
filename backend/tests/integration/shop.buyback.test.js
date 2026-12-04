@@ -49,7 +49,7 @@ test('merchant buyback atomic persistence and HTTP contract', async t => {
     const snapshot = await request(app).get('/character/me/inventory').set('Authorization', `Bearer ${token}`);
     assert.deepEqual(snapshot.body.buyback, { entries: [] });
   });
-  for (const lootId of ['coins', 'bone', 'healthpotion']) await t.test(`${lootId} sale has no buyback`, async () => {
+  for (const lootId of ['coins', 'RES_WITHERED_BONE', 'healthpotion']) await t.test(`${lootId} sale has no buyback`, async () => {
     await reset();
     await Character.updateOne({ accountId }, { $set: { 'inventory.loadout': [{ lootId, amount: 1 }] } });
     const sale = await InventoryService.shopSell(accountId, lootId, 1, 0, 0, `sell-${lootId}`);

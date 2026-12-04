@@ -19,7 +19,7 @@ namespace Tests.PlayMode.Loot
     {
         private const string PlayerPrefabGuid = "fea3a7b256f965a4eb9b965832939741";
         private const string LootPickupGuid = "5d26f13a358d7894b9419465e4ba1869";
-        private static readonly LootId Bone = new("bone");
+        private static readonly LootId Bone = new("RES_WITHERED_BONE");
         private NetworkRunner _runner;
         private ExtractionProgressSimulationDriver _driver;
         private NetworkObject _playerPrefab;

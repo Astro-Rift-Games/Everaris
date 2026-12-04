@@ -29,10 +29,10 @@ namespace Tests.EditMode.Presentation
 
         [TestCase(CharacterAttribute.Vitality, "VIT")]
         [TestCase(CharacterAttribute.Resistance, "RES")]
-        [TestCase(CharacterAttribute.Strength, "STR")]
-        [TestCase(CharacterAttribute.Dexterity, "DEX")]
+        [TestCase(CharacterAttribute.Strength, "FUE")]
+        [TestCase(CharacterAttribute.Dexterity, "DES")]
         [TestCase(CharacterAttribute.Intelligence, "INT")]
-        [TestCase(CharacterAttribute.Luck, "LUCK")]
+        [TestCase(CharacterAttribute.Luck, "SUE")]
         public void AttributeCode_UsesTheShortCodes(CharacterAttribute attribute, string expected)
         {
             Assert.That(TownAbilityText.AttributeCode(attribute), Is.EqualTo(expected));
@@ -44,7 +44,7 @@ namespace Tests.EditMode.Presentation
             TownAbilityEntry entry = Entry(
                 requirements: new TownAbilityRequirementCheck(CharacterAttribute.Dexterity, 10, 3));
 
-            Assert.That(TownAbilityText.Requirement(entry), Is.EqualTo("DEX 10"));
+            Assert.That(TownAbilityText.Requirement(entry), Is.EqualTo("DES 10"));
         }
 
         [Test]
@@ -63,7 +63,7 @@ namespace Tests.EditMode.Presentation
         [Test]
         public void Requirement_WithoutRequirements_ReadsNone()
         {
-            Assert.That(TownAbilityText.Requirement(Entry()), Is.EqualTo("None"));
+            Assert.That(TownAbilityText.Requirement(Entry()), Is.EqualTo("Ninguno"));
         }
 
         [Test]
@@ -71,7 +71,7 @@ namespace Tests.EditMode.Presentation
         {
             var check = new TownAbilityRequirementCheck(CharacterAttribute.Dexterity, 10, 3);
 
-            Assert.That(TownAbilityText.RequirementLabel(check, "Trap"), Is.EqualTo("DEX (Trap)"));
+            Assert.That(TownAbilityText.RequirementLabel(check, "Trap"), Is.EqualTo("DES (Trap)"));
         }
 
         [Test]
@@ -88,7 +88,7 @@ namespace Tests.EditMode.Presentation
             TownAbilityEntry entry = Entry(
                 requirements: new TownAbilityRequirementCheck(CharacterAttribute.Dexterity, 10, 10));
 
-            Assert.That(TownAbilityText.CardSubtitle(entry), Is.EqualTo("Stamina | DEX 10"));
+            Assert.That(TownAbilityText.CardSubtitle(entry), Is.EqualTo("Stamina | DES 10"));
         }
 
         [Test]
@@ -99,10 +99,10 @@ namespace Tests.EditMode.Presentation
                 Is.EqualTo("Mana | 30"));
         }
 
-        [TestCase(6f, "6 seconds")]
-        [TestCase(2.5f, "2.5 seconds")]
-        [TestCase(1f, "1 second")]
-        [TestCase(20.00f, "20 seconds")]
+        [TestCase(6f, "6 segundos")]
+        [TestCase(2.5f, "2.5 segundos")]
+        [TestCase(1f, "1 segundo")]
+        [TestCase(20.00f, "20 segundos")]
         public void Cooldown_UsesInvariantCultureAndDropsTrailingZeros(float seconds, string expected)
         {
             Assert.That(TownAbilityText.Cooldown(seconds), Is.EqualTo(expected));
@@ -116,9 +116,9 @@ namespace Tests.EditMode.Presentation
                 Is.EqualTo("Stamina | CD: 6s"));
         }
 
-        [TestCase(TownAbilityEntryState.Available, "Unlocked")]
-        [TestCase(TownAbilityEntryState.Equipped, "Equipped")]
-        [TestCase(TownAbilityEntryState.RequirementsNotMet, "Missing Req")]
+        [TestCase(TownAbilityEntryState.Available, "Desbloqueada")]
+        [TestCase(TownAbilityEntryState.Equipped, "Equipada")]
+        [TestCase(TownAbilityEntryState.RequirementsNotMet, "Faltan requisitos")]
         public void StateBadge_MapsEveryState(TownAbilityEntryState state, string expected)
         {
             Assert.That(TownAbilityText.StateBadge(state), Is.EqualTo(expected));
@@ -127,9 +127,9 @@ namespace Tests.EditMode.Presentation
         [Test]
         public void EquipLabel_ReflectsWhetherTheAbilityAlreadyOccupiesTheSlot()
         {
-            Assert.That(TownAbilityText.EquipLabel(UniversalAbilitySlot.Slot1, false), Is.EqualTo("Equip to Slot 1"));
-            Assert.That(TownAbilityText.EquipLabel(UniversalAbilitySlot.Slot2, false), Is.EqualTo("Equip to Slot 2"));
-            Assert.That(TownAbilityText.EquipLabel(UniversalAbilitySlot.Slot2, true), Is.EqualTo("Equipped in Slot 2"));
+            Assert.That(TownAbilityText.EquipLabel(UniversalAbilitySlot.Slot1, false), Is.EqualTo("Equipar en Slot 1"));
+            Assert.That(TownAbilityText.EquipLabel(UniversalAbilitySlot.Slot2, false), Is.EqualTo("Equipar en Slot 2"));
+            Assert.That(TownAbilityText.EquipLabel(UniversalAbilitySlot.Slot2, true), Is.EqualTo("Equipada en Slot 2"));
         }
 
         [Test, Category("TASK206")]
@@ -145,18 +145,18 @@ namespace Tests.EditMode.Presentation
         {
             Assert.That(
                 TownAbilityText.Rejection(TownAbilityMutationResult.Blocked()),
-                Is.EqualTo("Abilities can't be changed while Ready."));
+                Is.EqualTo("No puedes cambiar habilidades mientras estás Listo."));
         }
 
-        [TestCase(AbilityPreparationResult.AttributeRequirementsNotMet, "Attribute requirements not met.")]
-        [TestCase(AbilityPreparationResult.AbilityNotUnlocked, "This ability is not unlocked.")]
-        [TestCase(AbilityPreparationResult.DuplicateAbility, "Already equipped in the other slot.")]
-        [TestCase(AbilityPreparationResult.ProfileUnavailable, "Profile unavailable. Nothing was changed.")]
-        [TestCase(AbilityPreparationResult.PersistenceFailed, "Couldn't save your abilities. Nothing was changed.")]
-        [TestCase(AbilityPreparationResult.InvalidSlot, "This ability can't be equipped there.")]
-        [TestCase(AbilityPreparationResult.InvalidAbility, "This ability can't be equipped there.")]
-        [TestCase(AbilityPreparationResult.UnknownAbility, "This ability can't be equipped there.")]
-        [TestCase(AbilityPreparationResult.InvalidPreparedState, "This ability can't be equipped there.")]
+        [TestCase(AbilityPreparationResult.AttributeRequirementsNotMet, "No cumples los requisitos de atributos.")]
+        [TestCase(AbilityPreparationResult.AbilityNotUnlocked, "Esta habilidad no está desbloqueada.")]
+        [TestCase(AbilityPreparationResult.DuplicateAbility, "Ya está equipada en el otro slot.")]
+        [TestCase(AbilityPreparationResult.ProfileUnavailable, "Perfil no disponible. No se cambió nada.")]
+        [TestCase(AbilityPreparationResult.PersistenceFailed, "No se pudieron guardar tus habilidades. No se cambió nada.")]
+        [TestCase(AbilityPreparationResult.InvalidSlot, "Esta habilidad no se puede equipar ahí.")]
+        [TestCase(AbilityPreparationResult.InvalidAbility, "Esta habilidad no se puede equipar ahí.")]
+        [TestCase(AbilityPreparationResult.UnknownAbility, "Esta habilidad no se puede equipar ahí.")]
+        [TestCase(AbilityPreparationResult.InvalidPreparedState, "Esta habilidad no se puede equipar ahí.")]
         [Category("TASK206")]
         public void Rejection_MapsEveryRejectedReason(AbilityPreparationResult reason, string expected)
         {

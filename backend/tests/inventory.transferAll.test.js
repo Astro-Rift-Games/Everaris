@@ -5,7 +5,7 @@ const Character = require('../src/models/Character');
 const Inventory = require('../src/services/InventoryService');
 const { EQUIPMENT_SLOTS } = require('../src/config/equipmentSlots');
 
-const entry = (slot, lootId = 'bone', amount = 1) => ({ slot, lootId, amount });
+const entry = (slot, lootId = 'RES_WITHERED_BONE', amount = 1) => ({ slot, lootId, amount });
 const id = n => n.toString(16).padStart(24, '0');
 const unit = (slot, n) => ({ slot, amount: 1, lootId: 'arming_sword', instance: { instanceId: id(n), modifiers: { gemSocketCount: 0, gems: [] } } });
 const emptyEquipment = () => Object.fromEntries(EQUIPMENT_SLOTS.map(slot => [slot, null]));
@@ -18,7 +18,7 @@ test('transfer-all public service contract', async t => {
   t.beforeEach(() => {
     writes = 0; reads = 0; race = false;
     character = { accountId: 'account', revision: 4, inventory: { inventorySchemaVersion: 2,
-      stash: [entry(9, 'bone', 13), entry(3, 'healthpotion', 2), entry(5, 'bone', 1)], loadout: [entry(8, 'bone', 3)],
+      stash: [entry(9, 'RES_WITHERED_BONE', 13), entry(3, 'healthpotion', 2), entry(5, 'RES_WITHERED_BONE', 1)], loadout: [entry(8, 'RES_WITHERED_BONE', 3)],
       currency: 500, preparedEquipment: {}, pendingReservation: null, appliedExtractionReceipts: [], buyback: { entries: [] } } };
     Character.findOne = async () => { reads++; return structuredClone(character); };
     Character.findOneAndUpdate = async (filter, update) => {
@@ -43,12 +43,12 @@ test('transfer-all public service contract', async t => {
     assert.equal(writes, 1);
     assert.equal(lastFilter['inventory.pendingReservation'], null);
     assert.deepEqual(result.stash, []);
-    assert.deepEqual(result.loadout, [entry(0, 'healthpotion', 2), entry(8, 'bone', 17)]);
+    assert.deepEqual(result.loadout, [entry(0, 'healthpotion', 2), entry(8, 'RES_WITHERED_BONE', 17)]);
     assert.equal(result.revision, 5);
     assert.deepEqual(result.results, [
       { slot: 3, lootId: 'healthpotion', amount: 2, moved: true },
-      { slot: 5, lootId: 'bone', amount: 1, moved: true },
-      { slot: 9, lootId: 'bone', amount: 13, moved: true }]);
+      { slot: 5, lootId: 'RES_WITHERED_BONE', amount: 1, moved: true },
+      { slot: 9, lootId: 'RES_WITHERED_BONE', amount: 13, moved: true }]);
     assert.deepEqual(Object.keys(result).sort(), ['loadout', 'results', 'revision', 'stash']);
   });
 
@@ -56,17 +56,17 @@ test('transfer-all public service contract', async t => {
     const result = await Inventory.transferAll('account', 'toStash', 4);
     assert.equal(writes, 1);
     assert.deepEqual(result.loadout, []);
-    assert.deepEqual(result.stash, [entry(3, 'healthpotion', 2), entry(5, 'bone', 4), entry(9, 'bone', 13)]);
-    assert.deepEqual(result.results, [{ slot: 8, lootId: 'bone', amount: 3, moved: true }]);
+    assert.deepEqual(result.stash, [entry(3, 'healthpotion', 2), entry(5, 'RES_WITHERED_BONE', 4), entry(9, 'RES_WITHERED_BONE', 13)]);
+    assert.deepEqual(result.results, [{ slot: 8, lootId: 'RES_WITHERED_BONE', amount: 3, moved: true }]);
   });
 
   await t.test('S3 refused stack is skipped and later stacks are still evaluated', async () => {
     character.inventory.loadout = filler(29);
-    character.inventory.stash = [entry(1, 'bone', 1), entry(2, 'axe', 1), entry(3, 'filler_0', 5)];
+    character.inventory.stash = [entry(1, 'RES_WITHERED_BONE', 1), entry(2, 'axe', 1), entry(3, 'filler_0', 5)];
     const result = await Inventory.transferAll('account', 'toLoadout', 4);
     assert.equal(writes, 1);
     assert.deepEqual(result.results, [
-      { slot: 1, lootId: 'bone', amount: 1, moved: true },
+      { slot: 1, lootId: 'RES_WITHERED_BONE', amount: 1, moved: true },
       { slot: 2, lootId: 'axe', amount: 1, moved: false, errorCode: 'INVENTORY_FULL' },
       { slot: 3, lootId: 'filler_0', amount: 5, moved: true }]);
     assert.deepEqual(result.stash, [entry(2, 'axe', 1)]);
@@ -76,12 +76,12 @@ test('transfer-all public service contract', async t => {
 
   await t.test('S4 nothing moves: no write, unchanged revision, all refused', async () => {
     character.inventory.loadout = filler(30);
-    character.inventory.stash = [entry(1, 'bone', 1)];
+    character.inventory.stash = [entry(1, 'RES_WITHERED_BONE', 1)];
     const result = await Inventory.transferAll('account', 'toLoadout', 4);
     assert.equal(writes, 0);
     assert.equal(result.revision, 4);
-    assert.deepEqual(result.results, [{ slot: 1, lootId: 'bone', amount: 1, moved: false, errorCode: 'INVENTORY_FULL' }]);
-    assert.deepEqual(result.stash, [entry(1, 'bone', 1)]);
+    assert.deepEqual(result.results, [{ slot: 1, lootId: 'RES_WITHERED_BONE', amount: 1, moved: false, errorCode: 'INVENTORY_FULL' }]);
+    assert.deepEqual(result.stash, [entry(1, 'RES_WITHERED_BONE', 1)]);
   });
 
   await t.test('empty source: no write, empty results', async () => {
@@ -130,8 +130,8 @@ test('transfer-all public service contract', async t => {
   });
 
   await t.test('PRESERVE single transfer is unchanged', async () => {
-    const result = await Inventory.moveToLoadout('account', 'bone', 1, 4, 5);
-    assert.deepEqual(result.stash, [entry(3, 'healthpotion', 2), entry(9, 'bone', 13)]);
+    const result = await Inventory.moveToLoadout('account', 'RES_WITHERED_BONE', 1, 4, 5);
+    assert.deepEqual(result.stash, [entry(3, 'healthpotion', 2), entry(9, 'RES_WITHERED_BONE', 13)]);
     assert.equal(writes, 1);
   });
 });

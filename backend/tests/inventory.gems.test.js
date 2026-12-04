@@ -263,7 +263,7 @@ test('v4 gem instance public HTTP/service contract', async t => {
     ['missing gem', { gemSlot: 4 }, [], 'GEM_NOT_AVAILABLE'],
     ['gem instance mismatch', { gemInstanceId: id(99) }, [], 'GEM_NOT_AVAILABLE'],
     ['gem lootId mismatch', { gemLootId: MANA }, [], 'GEM_NOT_AVAILABLE'],
-    ['not a catalog gem', { gemLootId: 'bone' }, [], 'GEM_NOT_AVAILABLE'],
+    ['not a catalog gem', { gemLootId: 'RES_WITHERED_BONE' }, [], 'GEM_NOT_AVAILABLE'],
     ['elemental gem', { gemLootId: FIRE, gemInstanceId: id(11) }, [gem(3, FIRE, 11)], 'GEM_NOT_SOCKETABLE'],
     ['Attunement material', { gemLootId: 'RES_ATTUNEMENT_GEM' }, [{ slot: 3, lootId: 'RES_ATTUNEMENT_GEM', amount: 2 }], 'GEM_NOT_SOCKETABLE'],
     ['Rune Fragment material', { gemLootId: 'RES_RUNE_FRAGMENT' }, [{ slot: 3, lootId: 'RES_RUNE_FRAGMENT', amount: 2 }], 'GEM_NOT_SOCKETABLE'],
@@ -328,7 +328,7 @@ test('v4 gem instance public HTTP/service contract', async t => {
   await t.test('extraction issues new ids for loose and installed gems and gives each back its reserved Origin', async () => {
     reserveForRaid();
     // The same gems come back: loose FORT (town) and MANA (dungeon), a loadout sword socketing FORT (town), an equipped sword socketing MANA (town).
-    result.items = [{ lootId: FORT, amount: 1 }, { lootId: MANA, amount: 1 }, { lootId: 'arming_sword', amount: 1, modifiers: mods([FORT, null]) }, { lootId: 'bone', amount: 2 }];
+    result.items = [{ lootId: FORT, amount: 1 }, { lootId: MANA, amount: 1 }, { lootId: 'arming_sword', amount: 1, modifiers: mods([FORT, null]) }, { lootId: 'RES_WITHERED_BONE', amount: 2 }];
     result.preparedEquipment = { weaponSlot1: { lootId: 'arming_sword', modifiers: mods([MANA, null]) } };
     const committed = await Extraction.commit(accountId, { raidId: 'raid', resultSequence: 1 });
     assert.equal(committed.alreadySecured, false); assert.equal(committed.revision, 5); assert.equal(writes, 1); assert.equal(claims, 1);
@@ -337,7 +337,7 @@ test('v4 gem instance public HTTP/service contract', async t => {
     assert.deepEqual(sword.instance.modifiers.gems.map(gem => gem && [gem.lootId, gem.origin]), [[FORT, 'town'], null]);
     const equipped = (await snapshot()).preparedEquipment.weaponSlot1.instance.modifiers.gems;
     assert.deepEqual(equipped.map(gem => gem && [gem.lootId, gem.origin]), [[MANA, 'town'], null]);
-    assert.deepEqual(committed.loadout[3], { slot: 3, lootId: 'bone', amount: 2 });
+    assert.deepEqual(committed.loadout[3], { slot: 3, lootId: 'RES_WITHERED_BONE', amount: 2 });
     const ids = [looseFort.instance.instanceId, looseMana.instance.instanceId, sword.instance.modifiers.gems[0].instanceId, equipped[0].instanceId, sword.instance.instanceId];
     assert.equal(new Set(ids).size, ids.length); for (const value of ids) assert.match(value, /^[a-f0-9]{24}$/);
     assert.equal(ids.some(value => [21, 22, 23, 24, 25, 26].map(id).includes(value)), false, 'reserved ids are never reused');

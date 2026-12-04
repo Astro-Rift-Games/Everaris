@@ -13,7 +13,7 @@ namespace Tests.PlayMode.Presentation
         private GameObject _root;
         private RaidInventorySlotView _slot;
         private Image _background;
-        private static readonly LootId Bone = new("bone");
+        private static readonly LootId Bone = new("RES_WITHERED_BONE");
 
         [SetUp]
         public void SetUp()

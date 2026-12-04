@@ -306,13 +306,83 @@ participants and avatars expose state or typed intentions but never shut down a 
 Town scene directly. `LocalInputContext` and local presentation binders clear reader, targets,
 suppression tokens and listeners so a later runner cannot inherit local state.
 
+## 11. Build/content segregation
+
+**Rule:** builds whose loot, ability or mission catalogs differ never share a Photon session, in Town or in
+a Raid, and a Host Migration never crosses builds. Loot and mission network indices are derived on every peer
+by ordinal-sorting the catalog ids (`LootDefinitionCatalog`, `MissionDefinitionCatalog`), so two peers only
+agree on what an index means when they hold the same ids. The session start enforces that agreement instead
+of assuming it.
+
+**Mechanism.** `SessionAppSettings` copies the global `PhotonAppSettings.Global.AppSettings` (AppId, region,
+protocol and every other value unchanged; the global asset is never mutated) and sets `AppVersion` to
+`<base AppVersion>-<fingerprint>`, or to the fingerprint alone when the base is empty, which is the case in
+`PhotonAppSettings.asset`. The copy is passed as `StartGameArgs.CustomPhotonAppSettings`. In the Photon Cloud
+the AppId plus the AppVersion define one virtual application, and only clients of the same virtual application
+(and region) are matched together, so builds with different fingerprints live in different Photon worlds. The
+vendored source states it: `Assets/Photon/PhotonRealtime/Code/AppSettings.cs:52` documents `AppVersion` as
+identifying builds and splitting the AppId into distinct "Virtual AppIds" (important for matchmaking).
+
+**Fingerprint inputs.** `ContentFingerprint` is the first 16 lowercase hex characters of a SHA-256 over a UTF-8
+text stream: a format line, then the `loot`, `abilities` and `missions` sections, each as `name:count` followed by
+`utf8ByteLength:id` per id. The ids come from each catalog's own sorted, deduplicated enumeration (the same
+filtering as its cache rebuild), so the result follows the index-to-id mapping, ignores the serialized list
+order and is culture-invariant. Section markers make moving an id from one catalog to another change the
+fingerprint, and adding, removing or renaming any id does too. The fingerprint covers ids only: changing a
+definition's data (stats, prices, art) without changing an id does not change it, so it is a guard for index
+agreement, not a general build hash. The catalogs are read from `Resources/LocalProfilePersistenceConfiguration`,
+the same configuration the stash bootstrapper uses.
+
+**Session starts.** Every start builds its `StartGameArgs` through one `internal static` builder that requires
+the settings, and the settings are created before any runner, backend reservation or ticket work:
+
+| Start path | Builder |
+| --- | --- |
+| Town (Shared Mode `Lobby-Town`) | `HubSessionLauncher.BuildStartGameArgs` |
+| Raid Host and Client, including the direct development raid (`DirectRaidDevelopmentStarter` goes through `SessionConnectionCoordinator` to `StartCoordinatedSessionAsync`) | `FusionSessionLauncher.BuildSessionStartGameArgs` |
+| Raid reconnect Client | `FusionSessionLauncher.BuildReconnectStartGameArgs` |
+| Host Migration replacement Host or Client | `HostMigrationLifecycleController.BuildReplacementStartGameArgs` |
+
+`NetworkRunnerFactory` hands the exact settings the session started with to `HostMigrationLifecycleController`,
+so the replacement runner rejoins the same Photon world instead of the unversioned default one; a controller
+without them fails the migration through its existing failure path. If the settings cannot be created (a missing
+catalog reference, configuration or global Photon asset), the launcher logs an error on its Unity object, reports
+`ShutdownReason.Error` and does not start; there is no fallback to unversioned settings. Each start logs one Info
+line, `[SessionAppSettings] Session content fingerprint=... appVersion=...`, for diagnosis.
+
+**Outdated client.** Nothing new is shown to the player; what happens follows from the separate Photon worlds:
+
+- Town: Shared Mode creates or joins `Lobby-Town` inside the client's own virtual application, so there is no
+  error. The player lands in a Town without the players of other builds, and Party invitations, Raid
+  preparation and Ready state never reach them, so a mixed-build Party or cohort cannot form.
+- Raid join: the Host's session does not exist in the client's world, so `StartGame` ends with
+  `ShutdownReason.GameNotFound` ("game not found"). A coordinated Client treats it as session availability
+  pending, retries for the bounded availability window (40 s, see `LobbyAndSessionTransitionArchitecture.md`),
+  then follows the terminal recovery to Town with loadout reservation rollback and the existing
+  `ConnectionFailed` text, "No se pudo completar la conexión. Volvé a intentar.".
+- Reconnect: the Client start returns `GameNotFound` and the reconnect fails.
+
+A dedicated "update your game" message is outside this contract.
+
+**Host Migration.** Every peer of a Raid started with the same fingerprint, so the replacement Host and the
+remaining Clients keep using the settings captured at session start and migrate inside one Photon world. A
+Client of another build was never in that session and cannot join the replacement.
+
+**Operational note.** Every change to the set of loot, ability or mission ids creates a new AppVersion, hence a
+new Photon virtual application, and Photon limits how many AppVersions an AppId can run in parallel. Players of
+different builds do not meet while their populations are split. A non-empty `AppVersion` in `PhotonAppSettings`
+only prefixes the fingerprint.
+
 ## Validation boundary
 
 EditMode and Single Runner PlayMode tests can verify phase policy, admission validation, prefab
 composition, frozen attribute roundtrip, spawn idempotency, participant/avatar ownership, defeat
-conversion and restore guards. They do not prove real Host Migration or Host/Client isolation.
+conversion and restore guards, plus the fingerprint, the content-versioned app settings and the `StartGameArgs`
+of every start path (section 11). They do not prove real Host Migration, Host/Client isolation or that two
+builds with different fingerprints cannot find each other in the Photon Cloud.
 
-Manual/integration validation must cover a fresh Solo Raid, frozen multi-client admission, rejected
+Manual/integration validation must cover two builds with different catalogs failing to see each other in Town
+and to join a Raid, a fresh Solo Raid, frozen multi-client admission, rejected
 late join, partial-admission timeout, bootstrap failure, definitive defeat with a lootable corpse,
 complete runner replacement, and a multi-process Host Migration that restores participant/avatar
 links, frozen attributes, copied current resources and final PlayerObject authorities.

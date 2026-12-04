@@ -196,10 +196,10 @@ El nuevo `POST /me/inventory/slots/move` usa el mismo gate. Split se añade por 
 
 | Operación | Body |
 | --- | --- |
-| POST `/me/inventory/stash/move-to-loadout` | `{"lootId":"bone","amount":2,"sourceSlot":9,"expectedRevision":4}` |
-| POST `/me/inventory/loadout/move-to-stash` | `{"lootId":"bone","amount":2,"sourceSlot":3,"expectedRevision":5}` |
+| POST `/me/inventory/stash/move-to-loadout` | `{"lootId":"RES_WITHERED_BONE","amount":2,"sourceSlot":9,"expectedRevision":4}` |
+| POST `/me/inventory/loadout/move-to-stash` | `{"lootId":"RES_WITHERED_BONE","amount":2,"sourceSlot":3,"expectedRevision":5}` |
 | PUT `/me/inventory/order` | `{"list":"stash","slotOrder":[9,3],"expectedRevision":6}` |
-| POST `/me/inventory/slots/move` | `{"fromList":"stash","fromSlot":9,"toList":"loadout","toSlot":2,"lootId":"bone","expectedRevision":7}` |
+| POST `/me/inventory/slots/move` | `{"fromList":"stash","fromSlot":9,"toList":"loadout","toSlot":2,"lootId":"RES_WITHERED_BONE","expectedRevision":7}` |
 | POST `/me/inventory/transfer-all` | `{"direction":"toLoadout","expectedRevision":7}` |
 | POST `/me/inventory/shop/sell` | `{"transactionId":"sale-1","lootId":"placeholder_helmet","amount":1,"sourceSlot":8,"expectedRevision":8}` |
 | POST `/me/inventory/shop/buy` | `{"transactionId":"buy-1","lootId":"healthpotion","amount":1,"expectedRevision":9}` |
@@ -229,7 +229,7 @@ El receipt sell v2 vincula también `sourceSlot`: reusar el transactionId con ot
 (header `X-Grimhold-Inventory-Protocol: 2` con gate v2, `3` con gate de instancias).
 
 ```json
-{"transactionId":"trade-1","expectedRevision":8,"purchases":[{"lootId":"bone","amount":1}],"sales":[{"lootId":"placeholder_helmet","amount":1,"sourceSlot":8}]}
+{"transactionId":"trade-1","expectedRevision":8,"purchases":[{"lootId":"CON_HEALTH_POTION","amount":1}],"sales":[{"lootId":"placeholder_helmet","amount":1,"sourceSlot":8}]}
 ```
 
 - Ambos arrays son obligatorios; pueden estar vacíos individualmente, pero debe existir al menos
@@ -269,7 +269,7 @@ Buy/sell/buyback individuales conservan su contrato anterior.
 Order, ambos transfers y slot move devuelven HTTP 200:
 
 ```json
-{"stash":[{"slot":3,"lootId":"bone","amount":4}],"loadout":[{"slot":2,"lootId":"bone","amount":2}],"revision":8}
+{"stash":[{"slot":3,"lootId":"RES_WITHERED_BONE","amount":4}],"loadout":[{"slot":2,"lootId":"RES_WITHERED_BONE","amount":2}],"revision":8}
 ```
 
 Shop devuelve HTTP 200 (replay añade `"alreadySecured":true`):
@@ -285,7 +285,7 @@ GET inventory mantiene el snapshot B1 con `inventorySchemaVersion:2`, listas ord
 Reserva (201), admisión (200) y replay devuelven `{pendingReservation,revision}`, donde:
 
 ```json
-{"pendingReservation":{"reservationId":"reservation-1","admittedAt":null,"items":[{"slot":9,"lootId":"bone","amount":2}],"preparedEquipment":{"weaponSlot1":"arming_sword","weaponSlot2":"","offHand1":"","helmet":"","armor":"","gloves":"","boots":"","offHand2":""}},"revision":12}
+{"pendingReservation":{"reservationId":"reservation-1","admittedAt":null,"items":[{"slot":9,"lootId":"RES_WITHERED_BONE","amount":2}],"preparedEquipment":{"weaponSlot1":"arming_sword","weaponSlot2":"","offHand1":"","helmet":"","armor":"","gloves":"","boots":"","offHand2":""}},"revision":12}
 ```
 
 DELETE devuelve `{"pendingReservation":null,"revision":13}`; reconciliar GET para listas restauradas.
@@ -388,7 +388,7 @@ La flag no activa el gate ni migra documentos. TASK-282 (UI) no forma parte de e
 ### Request y respuesta
 
 ```json
-{"list":"stash","sourceSlot":9,"amount":8,"destinationSlot":1,"lootId":"bone","expectedRevision":4}
+{"list":"stash","sourceSlot":9,"amount":8,"destinationSlot":1,"lootId":"RES_WITHERED_BONE","expectedRevision":4}
 ```
 
 - `list`: `stash` o `loadout`; `sourceSlot`, `destinationSlot` y `expectedRevision`: números
@@ -408,7 +408,7 @@ La flag no activa el gate ni migra documentos. TASK-282 (UI) no forma parte de e
 HTTP 200, misma forma que slot move, listas ordenadas por slot. Ejemplo con 13 unidades en slot 9:
 
 ```json
-{"stash":[{"slot":1,"lootId":"bone","amount":8},{"slot":9,"lootId":"bone","amount":5}],"loadout":[],"revision":5}
+{"stash":[{"slot":1,"lootId":"RES_WITHERED_BONE","amount":8},{"slot":9,"lootId":"RES_WITHERED_BONE","amount":5}],"loadout":[],"revision":5}
 ```
 
 ### Errores split
@@ -451,7 +451,7 @@ Respuesta 200:
 
 ```json
 {"stash":[...],"loadout":[...],"revision":8,
- "results":[{"slot":3,"lootId":"bone","amount":2,"moved":true},
+ "results":[{"slot":3,"lootId":"RES_WITHERED_BONE","amount":2,"moved":true},
             {"slot":9,"lootId":"axe","amount":1,"moved":false,"errorCode":"INVENTORY_FULL"}]}
 ```
 
@@ -647,6 +647,39 @@ mantenimiento.
   summary `dryRun,scanned,planned,migrated,unchanged,skipped,aborted,conflicts,exitCode`. Exit 0:
   éxito; 1: aborto/error de base; 2: argumentos inválidos (`--dry-run` explícito está permitido,
   no combinable con `--apply`).
+
+### Ítem retirado `bone` (sustituido por `RES_WITHERED_BONE`)
+
+`bone` salió de `SELL_CATALOG`, así que ya no es un id conocido (`isKnownLootId("bone") === false`). **No hay alias**:
+por decisión de producto los `bone` guardados se eliminan, no se convierten (el ítem vigente es Hueso Marchito,
+`RES_WITHERED_BONE`). Un `bone` que llegue de un cliente sin migrar sigue la ruta de id desconocido ya existente:
+`RaidResultService` rechaza el resultado con `422 UNKNOWN_LOOT_ID`, y la venta a mercader falla con `404 ITEM_NOT_SELLABLE` porque
+`getSellOffer("bone")` es `null`. Los datos guardados se limpian únicamente con el script manual:
+
+```sh
+node scripts/migrate_retired_loot_ids.js --help
+node scripts/migrate_retired_loot_ids.js            # dry-run (por defecto): no escribe
+node scripts/migrate_retired_loot_ids.js --apply    # escribe
+```
+
+Usa `MONGODB_URI` del entorno/archivo local; no se invoca desde ninguna ruta de request. **Riesgo alto (borra datos
+persistidos):** backup de `characters` **y** `authoritativeextractionresults`, dry-run sobre una copia y aplicar en
+mantenimiento, con el backend sin `bone` ya desplegado y **antes** de publicar clientes/Hosts que ya no conocen el ítem
+(un Host sin actualizar enviaría resultados de Raid que el backend rechaza).
+
+- Lista de ids retirados: `RETIRED_LOOT_IDS` en el propio script (coincidencia exacta; no toca `Bone`, `" bone "` ni
+  `withered_bone`). Cubre `inventory.stash`, `inventory.loadout`, `pendingReservation.items`, `buyback.entries` y los
+  `items` de cada resultado autoritativo guardado (consumido o no: uno sin consumir acreditaría el id retirado al
+  Stash al hacer commit). Los slots liberados no se compactan.
+- No toca `appliedShopReceipts` (historial de idempotencia), equipo preparado (sólo guarda plantillas de equipo),
+  telemetría económica, `inventorySchemaVersion` ni ningún otro campo.
+- Idempotente: sin ids retirados el documento queda `unchanged` y un segundo `--apply` no escribe ni cambia
+  `revision`. Cada personaje se escribe con un `$set` + `$inc revision` guardado por revision (hasta 3 reintentos);
+  los resultados se escriben primero, guardados por el array `items` leído.
+- Salida: una línea JSON por personaje/resultado cambiado (`status`, `removed` con `stacks` y `units` por lista) y un
+  summary `dryRun,scanned,planned,migrated,unchanged,skipped,aborted,conflicts,resultsScanned,resultsPlanned,resultsMigrated,resultsAborted,removed,exitCode`.
+  Exit 0: éxito; 1: aborto/error de base; 2: argumentos inválidos (`--dry-run` explícito está permitido, no
+  combinable con `--apply`). Nunca imprime payloads de ítems ni errores del driver.
 
 ### Alineación de precios con Unity
 

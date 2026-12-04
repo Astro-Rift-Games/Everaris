@@ -794,10 +794,10 @@ public sealed class LobbyStashUI : MonoBehaviour
 
     private static string ResolveSlotLabel(EquipmentSlot slot) => slot switch
     {
-        EquipmentSlot.WeaponSetAMainHand => "Set A / Main Hand",
-        EquipmentSlot.WeaponSetBMainHand => "Set B / Main Hand",
-        EquipmentSlot.WeaponSetAOffHand => "Set A / Off Hand",
-        EquipmentSlot.WeaponSetBOffHand => "Set B / Off Hand",
+        EquipmentSlot.WeaponSetAMainHand => "Set A / Mano principal",
+        EquipmentSlot.WeaponSetBMainHand => "Set B / Mano principal",
+        EquipmentSlot.WeaponSetAOffHand => "Set A / Mano secundaria",
+        EquipmentSlot.WeaponSetBOffHand => "Set B / Mano secundaria",
         EquipmentSlot.Helmet => "Casco",
         EquipmentSlot.Armor => "Armadura",
         EquipmentSlot.Gloves => "Guantes",

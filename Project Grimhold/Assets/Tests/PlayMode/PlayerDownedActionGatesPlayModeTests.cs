@@ -123,7 +123,7 @@ namespace Tests.PlayMode.Downed
                 transfer.TryRequestTransfer(
                     new EntityId(9001),
                     player.Id,
-                    new LootId("bone"),
+                    new LootId("RES_WITHERED_BONE"),
                     LootTransferQuantityMode.FullStack),
                 Is.False);
 
@@ -149,7 +149,7 @@ namespace Tests.PlayMode.Downed
             PlayerLootDropNetworkController drop = _playerObject.GetComponent<PlayerLootDropNetworkController>();
             Assert.That(_downed.TryEnterDowned(), Is.True);
 
-            Assert.That(drop.TryRequestDrop(new LootId("bone"), LootTransferQuantityMode.FullStack), Is.False);
+            Assert.That(drop.TryRequestDrop(new LootId("RES_WITHERED_BONE"), LootTransferQuantityMode.FullStack), Is.False);
 
             MethodInfo process = typeof(PlayerLootDropNetworkController).GetMethod(
                 "ProcessAuthoritativeRequest",

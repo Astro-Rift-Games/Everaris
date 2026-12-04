@@ -70,7 +70,7 @@ public sealed class LaunchTicketReleaseTests
         Assert.That(_state.TryTransition(SessionConnectionState.Town), Is.True);
 
         var weapon = new LootId("training_short_sword");
-        Assert.That(_store.TryImportItems(new[] { new StashItem(new LootId("bone"), 3) }),
+        Assert.That(_store.TryImportItems(new[] { new StashItem(new LootId("RES_WITHERED_BONE"), 3) }),
             Is.EqualTo(StashOperationResult.Success));
         Assert.That(_store.TryTransferAllToLoadout(), Is.EqualTo(StashOperationResult.Success));
         Assert.That(_store.TryImportItems(new[] { new StashItem(weapon, 1), new StashItem(new LootId("healthpotion"), 2) }),

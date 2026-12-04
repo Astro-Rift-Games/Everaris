@@ -664,7 +664,7 @@ describe('FIX-18 authoritative result validation', () => {
     test('a padded lootId is not a catalog id and creates no document', async () => {
       const raider = await ticketedRaider('padder');
 
-      for (const items of [[{ lootId: ' arming_sword', amount: 50 }], [{ lootId: 'bone ', amount: 1 }]]) {
+      for (const items of [[{ lootId: ' arming_sword', amount: 50 }], [{ lootId: 'RES_WITHERED_BONE ', amount: 1 }]]) {
         const error = await rejection(publish(raider.accountId, raider, RAID_ID, { items }));
         assert.equal(error.statusCode, 422);
         assert.equal(error.errorCode, 'UNKNOWN_LOOT_ID');

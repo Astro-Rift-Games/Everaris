@@ -70,10 +70,26 @@ Only statistics the Game Design defines are shown (docs 08 and 09):
 
 | Section | Rows |
 |---|---|
-| Core | Max Health, Max Stamina, Max Mana, each with its equipment contribution ("+20 from equipment") |
-| Defense | Physical and Magical Defense from armor, with the mitigation `Defense / (Defense + K)`, K = 100 |
-| Weapons | One row per equipped weapon with its effective damage (base x attribute scaling), slot and damage type |
-| Utility | Loot Bonus (additional loot chance from Luck) |
+| Recursos | Vida máxima, Stamina máxima, Mana máximo, each with its equipment contribution ("+20 por equipamiento") |
+| Defensa | Defensa física and mágica from armor, with the mitigation `Defense / (Defense + K)`, K = 100, plus the gem rows (Protección física, Protección mágica, Reducción de costo de bloqueo) |
+| Armas | One row per equipped weapon with its effective damage (base x attribute scaling), slot (`Set A / Mano principal`) and damage type (Físico, Mágico, Verdadero), plus Velocidad de ataque from gems |
+| Utilidad | Bonus de Loot (additional loot chance from Luck), Velocidad de sprint and Reducción de costo de Mana from gems |
+
+### Copy language and headers (inventory-ui-polish U3, L2 "Spanish")
+
+All player menu copy is neutral Spanish with the Game Design terms: tab labels come from `TownPlayerMenuLabels` (Inventario, Atributos,
+Habilidades, Opciones; ids stay in `TownMenuTabIds`), attributes follow doc 08 (Vitalidad, Resistencia, Fuerza, Destreza, Inteligencia,
+Suerte; codes VIT, RES, FUE, DES, INT, SUE), resources are `Vida máxima`, `Stamina máxima` and `Mana máximo`, and gem rows follow doc 25.
+Established design terms stay as the documents write them: `Quick Slot`, `Set A / Mano principal`, `Set A / Mano secundaria`, `Stamina`, `Mana`,
+`Cooldown` and `Slot 1/2`. Section headers of the Attributes, Abilities and Inventory screens share one style: Alagard 26, upper case.
+The Attributes equipment grid and the Inventory equipment panel draw icons only (see `RaidInventoryUIArchitecture.md`, "Cell tooltips").
+The three Attributes columns use `panel_main`, like the Inventory screen panels.
+
+The Inventory tab hosts the shared inventory screen root (`RaidInventoryScreen`), whose `PanelsRow` is a 1520 x 700 horizontal row sized for
+Raid. With the container hidden (always in Town) the panels used only 1305 of the 1410 px of the tab frame, which read as an empty strip beside
+the Equipamiento panel. The `SocialPlayer.prefab` instance of `RaidInventoryUI` therefore overrides the width of its Equipment panel (470 to 515)
+and Inventory panel (700 to 745) so the three visible panels span the frame with equal 7.5 px margins; the Raid hosting
+(`LocalGameplayHud.prefab`) keeps the shared prefab values.
 
 The Inventory tab's equipment panel (`EquipmentPanel.prefab`, shared with Raid) uses exactly the same grid as the
 sheet's center column: three columns, 130 px cells, 12 px spacing, the same slot distribution with its empty cells

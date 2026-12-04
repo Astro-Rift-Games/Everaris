@@ -41,7 +41,7 @@ namespace Tests.PlayMode.Presentation
         private LootDefinitionCatalog _uiCatalog;
         private bool _createdEquipmentContent;
         private bool _fixtureNeedsCleanup;
-        private static readonly LootId Bone = new("bone");
+        private static readonly LootId Bone = new("RES_WITHERED_BONE");
 
         [SetUp]
         public void SetUp()
@@ -163,7 +163,7 @@ namespace Tests.PlayMode.Presentation
             var snapshot = repository.Snapshot.Clone();
             snapshot.InventorySchemaVersion = 2; // Sort must cross the migrated-inventory mutation gate.
             var sorted = StashDisplayOrder.SortedCopy(new[] {
-                new StashItem(new LootId("bone"), 2), new StashItem(new LootId("rapier"), 1) }, catalog);
+                new StashItem(new LootId("RES_WITHERED_BONE"), 2), new StashItem(new LootId("rapier"), 1) }, catalog);
             // Stored addresses remain sparse until the explicit Sort compacts them.
             var initial = new[] { sorted[1].AtSlot(3), sorted[0].AtSlot(7) };
             var expected = new[] { sorted[0].AtSlot(0), sorted[1].AtSlot(1) };
@@ -229,12 +229,12 @@ namespace Tests.PlayMode.Presentation
             SetPresenterMode(_presenter, mode);
             SetViewScreenVisible(_view, true);
             InvokeMethod(_presenter, "ObserveDowned");
-            var drag = new DragPayload(new LootId("bone"), DragSlotLocation.Inventory,
+            var drag = new DragPayload(new LootId("RES_WITHERED_BONE"), DragSlotLocation.Inventory,
                 default, null, 1, default, default);
             SetPresenterField(_presenter, "_activeDrag", drag);
             var takeAll = (RaidLootTakeAllState)typeof(RaidInventoryPresenter).GetField("_takeAllState",
                 BindingFlags.Instance | BindingFlags.NonPublic).GetValue(_presenter);
-            Assert.That(takeAll.TryBegin(new[] { new LootEntry(new LootId("bone"), 1) }), Is.True);
+            Assert.That(takeAll.TryBegin(new[] { new LootEntry(new LootId("RES_WITHERED_BONE"), 1) }), Is.True);
             downed = true;
             InvokeMethod(_presenter, "ObserveDowned");
             Assert.That(((DragPayload)typeof(RaidInventoryPresenter).GetField("_activeDrag",
@@ -278,7 +278,7 @@ namespace Tests.PlayMode.Presentation
             SetPresenterMode(_presenter, 1);
             InvokeMethod(_presenter, "ObserveDowned");
             // Missing mutation endpoints deliberately make any escaped gate fail immediately.
-            var drag = new DragPayload(new LootId("bone"), DragSlotLocation.Inventory,
+            var drag = new DragPayload(new LootId("RES_WITHERED_BONE"), DragSlotLocation.Inventory,
                 default, null, 1, default, default);
             InvokeMethod(_presenter, "OnDragStarted", drag);
             Assert.That(((DragPayload)typeof(RaidInventoryPresenter).GetField("_activeDrag",
@@ -286,15 +286,15 @@ namespace Tests.PlayMode.Presentation
             SetPresenterField(_presenter, "_activeDrag", drag);
             InvokeMethod(_presenter, "OnDropReceived", DragSlotLocation.Equipment, EquipmentSlot.WeaponSetAMainHand);
             InvokeMethod(_presenter, "OnDropReceived", DragSlotLocation.Container, default(EquipmentSlot));
-            SetPresenterField(_presenter, "_activeDrag", new DragPayload(new LootId("bone"),
+            SetPresenterField(_presenter, "_activeDrag", new DragPayload(new LootId("RES_WITHERED_BONE"),
                 DragSlotLocation.Equipment, EquipmentSlot.WeaponSetAMainHand, null, 1, default, default));
             InvokeMethod(_presenter, "OnDropReceived", DragSlotLocation.Inventory, default(EquipmentSlot));
-            InvokeMethod(_presenter, "OnPlayerSlotContextRequested", new LootId("bone"), null);
+            InvokeMethod(_presenter, "OnPlayerSlotContextRequested", new LootId("RES_WITHERED_BONE"), null);
             InvokeMethod(_presenter, "OnContextActionRequested", default(LootContextActionId));
             InvokeMethod(_presenter, "OnEquipmentUnequipRequested", EquipmentSlot.WeaponSetAMainHand);
             InvokeMethod(_presenter, "OnEquipmentSlotContextRequested", EquipmentSlot.WeaponSetAMainHand, null);
-            InvokeMethod(_presenter, "OnPlayerSlotSelected", new LootId("bone"), LootTransferQuantityMode.SingleUnit);
-            InvokeMethod(_presenter, "OnContainerSlotSelected", new LootId("bone"), LootTransferQuantityMode.SingleUnit);
+            InvokeMethod(_presenter, "OnPlayerSlotSelected", new LootId("RES_WITHERED_BONE"), LootTransferQuantityMode.SingleUnit);
+            InvokeMethod(_presenter, "OnContainerSlotSelected", new LootId("RES_WITHERED_BONE"), LootTransferQuantityMode.SingleUnit);
             InvokeMethod(_presenter, "OnTakeAllRequested");
             InvokeMethod(_presenter, "TryStartNextTakeAllTransfer");
             InvokeMethod(_presenter, "OnQuickSlotDropReceived", 0);
@@ -335,7 +335,7 @@ namespace Tests.PlayMode.Presentation
         {
             var catalog = AssetDatabase.LoadAssetAtPath<LootDefinitionCatalog>(
                 "Assets/Scriptable Objects/Loot/Catalogs/LootDefinitionCatalog.asset");
-            var a = new LootEntry(new LootId("bone"), 2);
+            var a = new LootEntry(new LootId("RES_WITHERED_BONE"), 2);
             var b = new LootEntry(new LootId("rapier"), 1);
             var source = new SortSource();
             bool aFirst = StashDisplayOrder.Compare(new StashItem(a.LootId, 2), new StashItem(b.LootId, 1), catalog) < 0;
