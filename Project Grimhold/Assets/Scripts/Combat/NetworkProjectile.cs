@@ -299,8 +299,7 @@ public sealed class NetworkProjectile : NetworkBehaviour
         float prevHeight,
         float nextHeight,
         ElevationBand prevBand,
-        ElevationBand nextBand,
-        System.Collections.Generic.IReadOnlyList<ProjectGrimhold.Gameplay.Visibility.ElevationVisionAperture> aperturesOverride = null)
+        ElevationBand nextBand)
     {
         if (prevBand == nextBand)
         {
@@ -308,23 +307,6 @@ public sealed class NetworkProjectile : NetworkBehaviour
         }
 
         Vector2 crossingPoint = ComputeBandCrossingPoint(segmentStart, segmentEnd, prevHeight, nextHeight, prevBand, nextBand);
-        if (aperturesOverride != null)
-        {
-            for (int i = 0; i < aperturesOverride.Count; i++)
-            {
-                ProjectGrimhold.Gameplay.Visibility.ElevationVisionAperture aperture = aperturesOverride[i];
-                if (aperture.FloorIndex == floorIndex &&
-                    aperture.ConnectsBands(prevBand, nextBand) &&
-                    Mathf.Abs(crossingPoint.x - aperture.Center.x) <= aperture.HalfExtents.x &&
-                    Mathf.Abs(crossingPoint.y - aperture.Center.y) <= aperture.HalfExtents.y)
-                {
-                    return true;
-                }
-            }
-
-            return false;
-        }
-
         var floors = NetworkBreakableFloor.Active;
         for (int i = 0; i < floors.Count; i++)
         {

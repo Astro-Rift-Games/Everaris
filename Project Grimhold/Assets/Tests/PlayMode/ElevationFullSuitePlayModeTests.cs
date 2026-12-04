@@ -431,7 +431,7 @@ namespace Tests.PlayMode.Elevation
         }
 
         [UnityTest]
-        public IEnumerator Task357_CrossCotaCombat_ProjectileCrossing_AndSmokeElevationIsolation()
+        public IEnumerator Task357_SmokeElevationIsolation_ByViewerCota()
         {
             // Smoke on Base (Z0) at (3, 0) radius 2.5m.
             var baseSmoke = new StubSmokeZone(new Vector2(3f, 0f), 2.5f, 0, ElevationBand.Base);
@@ -455,16 +455,187 @@ namespace Tests.PlayMode.Elevation
                 viewerFloorIndex: 0, viewerBand: ElevationBand.Upper, viewerLogicalHeight: 1f);
             Assert.That(upperQuery.IsPointVisible(new Vector2(6f, 0f), null, requiresCone: true), Is.True);
 
-            // Real NetworkProjectile plane crossing + aperture check.
-            var matchingHole = new[]
-            {
-                new ElevationVisionAperture(0, ElevationBand.Upper, ElevationBand.Base, new Vector2(4f, 0f), new Vector2(1f, 1f))
-            };
-            Assert.That(NetworkProjectile.HasOpenApertureForCrossing(
-                0, new Vector2(0f, 0f), new Vector2(8f, 0f), 0.1f, 0.9f,
-                ElevationBand.Base, ElevationBand.Upper, matchingHole), Is.True);
-
             yield return null;
+        }
+
+        // Shot from (0, 0) at height 0.1 to (8, 0) at height 0.9 crosses the Base/Upper plane (0.5) at X=4.
+        private static readonly Vector2 CrossingShotStart = new Vector2(0f, 0f);
+        private static readonly Vector2 CrossingShotEnd = new Vector2(8f, 0f);
+        private const float CrossingShotStartHeight = 0.1f;
+        private const float CrossingShotEndHeight = 0.9f;
+
+        private static bool ProjectileHasApertureAtCrossing(byte floorIndex)
+        {
+            return NetworkProjectile.HasOpenApertureForCrossing(
+                floorIndex, CrossingShotStart, CrossingShotEnd,
+                CrossingShotStartHeight, CrossingShotEndHeight,
+                ElevationBand.Base, ElevationBand.Upper);
+        }
+
+        private IEnumerator SpawnFloorAt(Vector2 position, Action<NetworkBreakableFloor> onSpawned)
+        {
+            NetworkObject floorPrefab = LoadNetworkPrefab(BreakableFloorPrefabPath);
+            NetworkObject floorObj = _runner.Spawn(floorPrefab, new Vector3(position.x, position.y, 0f), Quaternion.identity);
+            var bf = floorObj.GetComponent<NetworkBreakableFloor>();
+            Assert.That(bf, Is.Not.Null);
+            Assert.That((Vector2)bf.transform.position, Is.EqualTo(position), "Floor must be placed where the scenario expects it.");
+            yield return null;
+            Assert.That(bf.FloorState, Is.EqualTo(BreakableFloorState.Intact));
+            onSpawned(bf);
+        }
+
+        private IEnumerator BreakFloors(params NetworkBreakableFloor[] floors)
+        {
+            yield return RunOnSimulationTick(_ =>
+            {
+                for (int i = 0; i < floors.Length; i++)
+                {
+                    floors[i].TryApplyWearAuthoritative(BreakableFloorWearSource.GroundImpactAbility);
+                }
+            });
+
+            yield return WaitUntilOrTimeout(
+                () =>
+                {
+                    for (int i = 0; i < floors.Length; i++)
+                    {
+                        if (floors[i].FloorState != BreakableFloorState.Broken) return false;
+                    }
+
+                    return true;
+                },
+                2.0f,
+                "Breakable floors failed to reach Broken.");
+        }
+
+        [UnityTest]
+        public IEnumerator Task357_ProjectileCrossing_BrokenFloorCoveringCrossingPoint_AllowsPassage()
+        {
+            yield return StartSingleRunner();
+
+            NetworkBreakableFloor bf = null;
+            yield return SpawnFloorAt(new Vector2(4f, 0f), f => bf = f);
+            yield return BreakFloors(bf);
+
+            Assert.That(bf.IsOpenAperture, Is.True);
+            Assert.That(bf.ContainsPoint(new Vector2(4f, 0f)), Is.True);
+            Assert.That(bf.ContainsPoint(CrossingShotStart), Is.False, "Scenario requires the shooter to stand outside the hole.");
+
+            bool hasAperture = ProjectileHasApertureAtCrossing(bf.FloorIndex);
+            Assert.That(hasAperture, Is.True,
+                "A Broken floor whose footprint covers the plane-crossing XY (4, 0) must let the projectile through.");
+            Assert.That(ElevationCombatRules.DoesSolidFloorInterceptTrajectory(
+                CrossingShotStartHeight, CrossingShotEndHeight, hasAperture), Is.False);
+
+            Assert.That(ProjectileHasApertureAtCrossing((byte)(bf.FloorIndex + 1)), Is.False,
+                "An aperture on another floor index must never admit the projectile.");
+        }
+
+        [UnityTest]
+        public IEnumerator Task357_ProjectileCrossing_BrokenFloorsElsewhere_BlockPassage()
+        {
+            yield return StartSingleRunner();
+
+            NetworkBreakableFloor nearShooter = null;
+            NetworkBreakableFloor nearTarget = null;
+            NetworkBreakableFloor besideLine = null;
+            // Footprints are 2x2: [0,2]x[-1,1] covers the shot start, [6,8]x[-1,1] covers the shot end,
+            // [3,5]x[2,4] shares the crossing X but sits off the shot line. None covers (4, 0).
+            yield return SpawnFloorAt(new Vector2(1f, 0f), f => nearShooter = f);
+            yield return SpawnFloorAt(new Vector2(7f, 0f), f => nearTarget = f);
+            yield return SpawnFloorAt(new Vector2(4f, 3f), f => besideLine = f);
+            yield return BreakFloors(nearShooter, nearTarget, besideLine);
+
+            Assert.That(nearShooter.ContainsPoint(CrossingShotStart), Is.True);
+            Assert.That(nearTarget.ContainsPoint(CrossingShotEnd), Is.True);
+            Assert.That(besideLine.ContainsPoint(new Vector2(4f, 0f)), Is.False);
+
+            bool hasAperture = ProjectileHasApertureAtCrossing(nearShooter.FloorIndex);
+            Assert.That(hasAperture, Is.False,
+                "Open holes behind, beyond or beside the shot line must not let it through solid floor at (4, 0).");
+            Assert.That(ElevationCombatRules.DoesSolidFloorInterceptTrajectory(
+                CrossingShotStartHeight, CrossingShotEndHeight, hasAperture), Is.True);
+        }
+
+        [UnityTest]
+        public IEnumerator Task357_ProjectileCrossing_IntactFloorCoveringCrossingPoint_BlocksPassage()
+        {
+            yield return StartSingleRunner();
+
+            NetworkBreakableFloor bf = null;
+            yield return SpawnFloorAt(new Vector2(4f, 0f), f => bf = f);
+
+            Assert.That(bf.IsOpenAperture, Is.False);
+            Assert.That(bf.ContainsPoint(new Vector2(4f, 0f)), Is.True);
+
+            bool hasAperture = ProjectileHasApertureAtCrossing(bf.FloorIndex);
+            Assert.That(hasAperture, Is.False, "An Intact floor is solid even when it sits exactly at the crossing point.");
+            Assert.That(ElevationCombatRules.DoesSolidFloorInterceptTrajectory(
+                CrossingShotStartHeight, CrossingShotEndHeight, hasAperture), Is.True);
+        }
+
+        // Asymmetric shot: (0, 0) at height 0.1 to (8, 0) at height 0.6 crosses the Base/Upper plane (0.5)
+        // at t = (0.5 - 0.1) / 0.5 = 0.8, i.e. X = 6.4. The segment midpoint (4, 0) is NOT the crossing.
+        private static readonly Vector2 AsymmetricShotEnd = new Vector2(8f, 0f);
+        private const float AsymmetricShotStartHeight = 0.1f;
+        private const float AsymmetricShotEndHeight = 0.6f;
+        private static readonly Vector2 AsymmetricRealCrossing = new Vector2(6.4f, 0f);
+        private static readonly Vector2 AsymmetricSegmentMidpoint = new Vector2(4f, 0f);
+
+        private static bool AsymmetricProjectileHasApertureAtCrossing(byte floorIndex)
+        {
+            return NetworkProjectile.HasOpenApertureForCrossing(
+                floorIndex, CrossingShotStart, AsymmetricShotEnd,
+                AsymmetricShotStartHeight, AsymmetricShotEndHeight,
+                ElevationBand.Base, ElevationBand.Upper);
+        }
+
+        [UnityTest]
+        public IEnumerator Task357_ProjectileCrossing_AsymmetricShot_BrokenFloorAtRealCrossingNotMidpoint_AllowsPassage()
+        {
+            yield return StartSingleRunner();
+
+            Vector2 crossing = NetworkProjectile.ComputeBandCrossingPoint(
+                CrossingShotStart, AsymmetricShotEnd, AsymmetricShotStartHeight, AsymmetricShotEndHeight,
+                ElevationBand.Base, ElevationBand.Upper);
+            Assert.That(crossing.x, Is.EqualTo(AsymmetricRealCrossing.x).Within(0.001f));
+            Assert.That(crossing.y, Is.EqualTo(AsymmetricRealCrossing.y).Within(0.001f));
+
+            // Footprint [6,8]x[-1,1] covers the real crossing (6.4, 0) but not the midpoint (4, 0).
+            NetworkBreakableFloor bf = null;
+            yield return SpawnFloorAt(new Vector2(7f, 0f), f => bf = f);
+            yield return BreakFloors(bf);
+
+            Assert.That(bf.IsOpenAperture, Is.True);
+            Assert.That(bf.ContainsPoint(AsymmetricRealCrossing), Is.True);
+            Assert.That(bf.ContainsPoint(AsymmetricSegmentMidpoint), Is.False, "Scenario requires the midpoint to be outside the hole.");
+
+            bool hasAperture = AsymmetricProjectileHasApertureAtCrossing(bf.FloorIndex);
+            Assert.That(hasAperture, Is.True,
+                "The aperture must be tested at the height-derived crossing (6.4, 0), not at the segment midpoint (4, 0).");
+            Assert.That(ElevationCombatRules.DoesSolidFloorInterceptTrajectory(
+                AsymmetricShotStartHeight, AsymmetricShotEndHeight, hasAperture), Is.False);
+        }
+
+        [UnityTest]
+        public IEnumerator Task357_ProjectileCrossing_AsymmetricShot_BrokenFloorAtMidpointNotRealCrossing_BlocksPassage()
+        {
+            yield return StartSingleRunner();
+
+            // Footprint [3,5]x[-1,1] covers the segment midpoint (4, 0) but not the real crossing (6.4, 0).
+            NetworkBreakableFloor bf = null;
+            yield return SpawnFloorAt(new Vector2(4f, 0f), f => bf = f);
+            yield return BreakFloors(bf);
+
+            Assert.That(bf.IsOpenAperture, Is.True);
+            Assert.That(bf.ContainsPoint(AsymmetricSegmentMidpoint), Is.True);
+            Assert.That(bf.ContainsPoint(AsymmetricRealCrossing), Is.False, "Scenario requires the real crossing to be outside the hole.");
+
+            bool hasAperture = AsymmetricProjectileHasApertureAtCrossing(bf.FloorIndex);
+            Assert.That(hasAperture, Is.False,
+                "A hole under the segment midpoint (4, 0) must not admit a shot that crosses the plane at (6.4, 0).");
+            Assert.That(ElevationCombatRules.DoesSolidFloorInterceptTrajectory(
+                AsymmetricShotStartHeight, AsymmetricShotEndHeight, hasAperture), Is.True);
         }
 
         [UnityTest]
