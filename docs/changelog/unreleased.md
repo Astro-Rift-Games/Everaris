@@ -4,30 +4,30 @@
 
 Release: Unreleased
 
-579 original commits; 579 canonical entries.
+592 original commits; 592 canonical entries.
 
 ## Canonical classification
 
-237 features; 166 bug fixes; 4 refactoring; 1 architecture & infrastructure; 87 documentation; 33 tests; 21 maintenance; 30 other changes
+238 features; 173 bug fixes; 2 performance; 4 refactoring; 1 architecture & infrastructure; 87 documentation; 36 tests; 21 maintenance; 30 other changes
 
 | System | Features | Fixes | Refactors / perf | Infrastructure | Secondary | Reverts / other |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: |
-| Abilities | 35 | 20 | 1 | 0 | 13 | 1 |
+| Abilities | 36 | 20 | 1 | 0 | 13 | 1 |
 | Art & Animation | 48 | 18 | 3 | 0 | 12 | 9 |
-| Audio | 22 | 4 | 0 | 0 | 7 | 7 |
-| Build & Tooling | 167 | 104 | 4 | 1 | 44 | 7 |
-| Combat | 103 | 42 | 2 | 0 | 30 | 3 |
-| Documentation | 74 | 55 | 0 | 0 | 32 | 2 |
+| Audio | 22 | 5 | 0 | 0 | 7 | 7 |
+| Build & Tooling | 168 | 105 | 5 | 1 | 47 | 7 |
+| Combat | 103 | 45 | 2 | 0 | 31 | 3 |
+| Documentation | 74 | 56 | 1 | 0 | 32 | 2 |
 | Extraction | 34 | 33 | 2 | 0 | 14 | 5 |
 | Input | 3 | 2 | 0 | 0 | 2 | 1 |
-| Inventory & Loot | 128 | 88 | 4 | 1 | 37 | 5 |
+| Inventory & Loot | 128 | 89 | 4 | 1 | 37 | 5 |
 | Movement | 20 | 10 | 0 | 0 | 7 | 1 |
-| Networking & Sessions | 77 | 59 | 0 | 0 | 25 | 2 |
+| Networking & Sessions | 77 | 60 | 0 | 0 | 25 | 2 |
 | Persistence & Backend | 74 | 73 | 2 | 1 | 26 | 4 |
-| Tests | 209 | 145 | 4 | 1 | 53 | 4 |
+| Tests | 209 | 146 | 5 | 1 | 56 | 4 |
 | UI | 60 | 38 | 2 | 0 | 21 | 7 |
-| Unassigned | 1 | 3 | 0 | 0 | 36 | 2 |
-| World & Visibility | 72 | 29 | 1 | 0 | 11 | 15 |
+| Unassigned | 1 | 5 | 1 | 0 | 36 | 2 |
+| World & Visibility | 72 | 31 | 2 | 0 | 11 | 15 |
 
 ## Original commit records
 
@@ -1392,6 +1392,277 @@ odd/tasks/inventory-ui-polish.md
 
 - No classification ambiguity detected.
 
+### 5cb803b46d69a70caac17c76225f46dd739f20a8
+
+[5cb803b46d69a70caac17c76225f46dd739f20a8](https://github.com/Astro-Rift-Games/ProjectGrimhold/commit/5cb803b46d69a70caac17c76225f46dd739f20a8)
+
+Date: 2026-12-04T02:05:09-03:00 · Classification: Tests (explicit) · Systems: Combat, Build & Tooling, Tests
+
+Flags: secondary
+
+#### Original subject
+
+```text
+test(elevation): remove test tautologies and upgrade TASK-353..356 PlayMode tests to live Fusion simulation
+```
+
+#### Original body
+
+```text
+
+```
+
+#### Changed paths
+
+```text
+Project Grimhold/Assets/Scripts/Combat/NetworkProjectile.cs
+Project Grimhold/Assets/Tests/EditMode/Editor/Elevation/ElevationAuditContractTests.cs
+Project Grimhold/Assets/Tests/PlayMode/ElevationFullSuitePlayModeTests.cs
+```
+
+#### Classification evidence
+
+- type → Tests: test
+- path → Combat: Project Grimhold/Assets/Scripts/Combat/NetworkProjectile.cs
+- path → Build &amp; Tooling: Project Grimhold/Assets/Tests/EditMode/Editor/Elevation/ElevationAuditContractTests.cs
+- path → Tests: Project Grimhold/Assets/Tests/EditMode/Editor/Elevation/ElevationAuditContractTests.cs
+- path → Tests: Project Grimhold/Assets/Tests/PlayMode/ElevationFullSuitePlayModeTests.cs
+- message-term → Tests: test
+
+#### Diagnostics
+
+- No classification ambiguity detected.
+
+### e77edc843aab1e90f2e7757724c4cf3d3572d675
+
+[e77edc843aab1e90f2e7757724c4cf3d3572d675](https://github.com/Astro-Rift-Games/ProjectGrimhold/commit/e77edc843aab1e90f2e7757724c4cf3d3572d675)
+
+Date: 2026-12-04T01:38:35-03:00 · Classification: Tests (explicit) · Systems: Build & Tooling, Tests
+
+Flags: secondary
+
+#### Original subject
+
+```text
+test(elevation): add EditMode tests for US-94 Stage 4 robustness fixes
+```
+
+#### Original body
+
+```text
+
+```
+
+#### Changed paths
+
+```text
+Project Grimhold/Assets/Tests/EditMode/Editor/Elevation/ElevationStage4RobustnessTests.cs
+Project Grimhold/Assets/Tests/EditMode/Editor/Elevation/ElevationStage4RobustnessTests.cs.meta
+```
+
+#### Classification evidence
+
+- type → Tests: test
+- path → Build &amp; Tooling: Project Grimhold/Assets/Tests/EditMode/Editor/Elevation/ElevationStage4RobustnessTests.cs
+- path → Build &amp; Tooling: Project Grimhold/Assets/Tests/EditMode/Editor/Elevation/ElevationStage4RobustnessTests.cs.meta
+- path → Tests: Project Grimhold/Assets/Tests/EditMode/Editor/Elevation/ElevationStage4RobustnessTests.cs
+- path → Tests: Project Grimhold/Assets/Tests/EditMode/Editor/Elevation/ElevationStage4RobustnessTests.cs.meta
+- message-term → Tests: test
+
+#### Diagnostics
+
+- No classification ambiguity detected.
+
+### b8889bc9d5ed50451408f3eb6598bbc618da350a
+
+[b8889bc9d5ed50451408f3eb6598bbc618da350a](https://github.com/Astro-Rift-Games/ProjectGrimhold/commit/b8889bc9d5ed50451408f3eb6598bbc618da350a)
+
+Date: 2026-12-04T01:38:35-03:00 · Classification: Features (explicit) · Systems: Abilities, Build & Tooling
+
+Flags: primary or unclassified
+
+#### Original subject
+
+```text
+feat(editor): warn on untagged colliders overlapping non-Base elevation zones
+```
+
+#### Original body
+
+```text
+
+```
+
+#### Changed paths
+
+```text
+Project Grimhold/Assets/Scripts/Editor/ElevationAuthoringUtility.cs
+```
+
+#### Classification evidence
+
+- type → Features: feat
+- path → Abilities: Project Grimhold/Assets/Scripts/Editor/ElevationAuthoringUtility.cs
+- path → Build &amp; Tooling: Project Grimhold/Assets/Scripts/Editor/ElevationAuthoringUtility.cs
+- scope → Build &amp; Tooling: editor
+
+#### Diagnostics
+
+- No classification ambiguity detected.
+
+### 95471295bedf0ff3931681786b33d4d85618632b
+
+[95471295bedf0ff3931681786b33d4d85618632b](https://github.com/Astro-Rift-Games/ProjectGrimhold/commit/95471295bedf0ff3931681786b33d4d85618632b)
+
+Date: 2026-12-04T01:38:34-03:00 · Classification: Bug Fixes (explicit) · Systems: Unassigned
+
+Flags: primary or unclassified
+
+#### Original subject
+
+```text
+fix(elevation): avoid flat-rest VisualRoot overwrites and polish climbing presenter
+```
+
+#### Original body
+
+```text
+
+```
+
+#### Changed paths
+
+```text
+Project Grimhold/Assets/Scripts/Gameplay/Elevation/EntityVerticalVisualPresenter.cs
+```
+
+#### Classification evidence
+
+- type → Bug Fixes: fix
+
+#### Diagnostics
+
+- **unassigned-system:** No recognized exact path/scope token or bounded system term. Inspect the listed paths before assigning a system.
+
+### d288947cee65898d4cf13cf2ed6dbfaf49caeb04
+
+[d288947cee65898d4cf13cf2ed6dbfaf49caeb04](https://github.com/Astro-Rift-Games/ProjectGrimhold/commit/d288947cee65898d4cf13cf2ed6dbfaf49caeb04)
+
+Date: 2026-12-04T01:38:34-03:00 · Classification: Performance (explicit) · Systems: Unassigned
+
+Flags: primary or unclassified
+
+#### Original subject
+
+```text
+perf(pathfinding): add cross-cota reachability pre-check and partial approach fallback
+```
+
+#### Original body
+
+```text
+
+```
+
+#### Changed paths
+
+```text
+Project Grimhold/Assets/Scripts/Pathfinding/EnemyPathfindingNavigator.cs
+Project Grimhold/Assets/Scripts/Pathfinding/LayeredAStarSolver.cs
+Project Grimhold/Assets/Scripts/Pathfinding/LayeredNavigationGraph.cs
+```
+
+#### Classification evidence
+
+- type → Performance: perf
+
+#### Diagnostics
+
+- **unassigned-system:** No recognized exact path/scope token or bounded system term. Inspect the listed paths before assigning a system.
+
+### cf3bd8971065a768ed63abc2627be1c632c063f1
+
+[cf3bd8971065a768ed63abc2627be1c632c063f1](https://github.com/Astro-Rift-Games/ProjectGrimhold/commit/cf3bd8971065a768ed63abc2627be1c632c063f1)
+
+Date: 2026-12-04T01:38:34-03:00 · Classification: Bug Fixes (explicit) · Systems: Unassigned
+
+Flags: primary or unclassified
+
+#### Original subject
+
+```text
+fix(elevation): validate target-band walkability in ReceptorLandingResolver
+```
+
+#### Original body
+
+```text
+
+```
+
+#### Changed paths
+
+```text
+Project Grimhold/Assets/Scripts/Gameplay/Elevation/ReceptorLandingResolver.cs
+```
+
+#### Classification evidence
+
+- type → Bug Fixes: fix
+
+#### Diagnostics
+
+- **unassigned-system:** No recognized exact path/scope token or bounded system term. Inspect the listed paths before assigning a system.
+
+### 3d258849d24562dd4d8cfcca6be9940c6468cb89
+
+[3d258849d24562dd4d8cfcca6be9940c6468cb89](https://github.com/Astro-Rift-Games/ProjectGrimhold/commit/3d258849d24562dd4d8cfcca6be9940c6468cb89)
+
+Date: 2026-12-04T01:15:04-03:00 · Classification: Performance (explicit) · Systems: World & Visibility, Build & Tooling, Documentation, Tests
+
+Flags: primary or unclassified
+
+#### Original subject
+
+```text
+perf(visibility): optimize Fog of War memory sampling with consumer gating and radial rays
+```
+
+#### Original body
+
+```text
+
+```
+
+#### Changed paths
+
+```text
+Project Grimhold/Assets/Scripts/Gameplay/Visibility/ElevationFogOfWarMemory.cs
+Project Grimhold/Assets/Scripts/Gameplay/Visibility/EntityVisibilitySystem.cs
+Project Grimhold/Assets/Tests/EditMode/Editor/Elevation/ElevationStage3FogOptimizationTests.cs
+Project Grimhold/Assets/Tests/EditMode/Editor/Elevation/ElevationStage3FogOptimizationTests.cs.meta
+Project Grimhold/Docs/Architecture/ElevationArchitecture.md
+```
+
+#### Classification evidence
+
+- type → Performance: perf
+- path → World &amp; Visibility: Project Grimhold/Assets/Scripts/Gameplay/Visibility/ElevationFogOfWarMemory.cs
+- path → World &amp; Visibility: Project Grimhold/Assets/Scripts/Gameplay/Visibility/EntityVisibilitySystem.cs
+- path → World &amp; Visibility: Project Grimhold/Assets/Tests/EditMode/Editor/Elevation/ElevationStage3FogOptimizationTests.cs
+- path → World &amp; Visibility: Project Grimhold/Assets/Tests/EditMode/Editor/Elevation/ElevationStage3FogOptimizationTests.cs.meta
+- scope → World &amp; Visibility: visibility
+- message-term → World &amp; Visibility: visibility
+- path → Build &amp; Tooling: Project Grimhold/Assets/Tests/EditMode/Editor/Elevation/ElevationStage3FogOptimizationTests.cs
+- path → Build &amp; Tooling: Project Grimhold/Assets/Tests/EditMode/Editor/Elevation/ElevationStage3FogOptimizationTests.cs.meta
+- path → Documentation: Project Grimhold/Docs/Architecture/ElevationArchitecture.md
+- path → Tests: Project Grimhold/Assets/Tests/EditMode/Editor/Elevation/ElevationStage3FogOptimizationTests.cs
+- path → Tests: Project Grimhold/Assets/Tests/EditMode/Editor/Elevation/ElevationStage3FogOptimizationTests.cs.meta
+
+#### Diagnostics
+
+- No classification ambiguity detected.
+
 ### 5814fe3253b989cd077988d2149f4520315db377
 
 [5814fe3253b989cd077988d2149f4520315db377](https://github.com/Astro-Rift-Games/ProjectGrimhold/commit/5814fe3253b989cd077988d2149f4520315db377)
@@ -1438,6 +1709,257 @@ Project Grimhold/Assets/StreamingAssets/Audio/GeneratedSoundBanks/Wwise_IDs.h
 - path → Audio: Project Grimhold/Assets/StreamingAssets/Audio/GeneratedSoundBanks/Windows/General.txt
 - path → Audio: Project Grimhold/Assets/StreamingAssets/Audio/GeneratedSoundBanks/Windows/Init.json
 - path → Audio: Project Grimhold/Assets/StreamingAssets/Audio/GeneratedSoundBanks/Wwise\_IDs.h
+
+#### Diagnostics
+
+- No classification ambiguity detected.
+
+### 0ca5577e19c07d4e70bac801ce55551dbc4f4737
+
+[0ca5577e19c07d4e70bac801ce55551dbc4f4737](https://github.com/Astro-Rift-Games/ProjectGrimhold/commit/0ca5577e19c07d4e70bac801ce55551dbc4f4737)
+
+Date: 2026-12-04T00:46:46-03:00 · Classification: Tests (explicit) · Systems: Build & Tooling, Tests
+
+Flags: secondary
+
+#### Original subject
+
+```text
+test(elevation): add EditMode regression tests for US-94 Stage 2 fixes
+```
+
+#### Original body
+
+```text
+
+```
+
+#### Changed paths
+
+```text
+Project Grimhold/Assets/Tests/EditMode/Editor/Elevation/ElevationStage2RegressionTests.cs
+Project Grimhold/Assets/Tests/EditMode/Editor/Elevation/ElevationStage2RegressionTests.cs.meta
+```
+
+#### Classification evidence
+
+- type → Tests: test
+- path → Build &amp; Tooling: Project Grimhold/Assets/Tests/EditMode/Editor/Elevation/ElevationStage2RegressionTests.cs
+- path → Build &amp; Tooling: Project Grimhold/Assets/Tests/EditMode/Editor/Elevation/ElevationStage2RegressionTests.cs.meta
+- path → Tests: Project Grimhold/Assets/Tests/EditMode/Editor/Elevation/ElevationStage2RegressionTests.cs
+- path → Tests: Project Grimhold/Assets/Tests/EditMode/Editor/Elevation/ElevationStage2RegressionTests.cs.meta
+- message-term → Tests: test
+
+#### Diagnostics
+
+- No classification ambiguity detected.
+
+### 523c2136cb39832b75556f8b01dee630d29c129e
+
+[523c2136cb39832b75556f8b01dee630d29c129e](https://github.com/Astro-Rift-Games/ProjectGrimhold/commit/523c2136cb39832b75556f8b01dee630d29c129e)
+
+Date: 2026-12-04T00:46:46-03:00 · Classification: Bug Fixes (explicit) · Systems: World & Visibility, Audio
+
+Flags: primary or unclassified
+
+#### Original subject
+
+```text
+fix(audio): reset listener elevation context on scene load and visibility teardown
+```
+
+#### Original body
+
+```text
+
+```
+
+#### Changed paths
+
+```text
+Project Grimhold/Assets/Scripts/Audio/AudioManager.cs
+Project Grimhold/Assets/Scripts/Gameplay/Visibility/EntityVisibilitySystem.cs
+```
+
+#### Classification evidence
+
+- type → Bug Fixes: fix
+- path → World &amp; Visibility: Project Grimhold/Assets/Scripts/Gameplay/Visibility/EntityVisibilitySystem.cs
+- message-term → World &amp; Visibility: visibility
+- path → Audio: Project Grimhold/Assets/Scripts/Audio/AudioManager.cs
+- scope → Audio: audio
+- message-term → Audio: audio
+
+#### Diagnostics
+
+- No classification ambiguity detected.
+
+### cc310ca8ea8042fa34ff0e93cc389eae06ad832a
+
+[cc310ca8ea8042fa34ff0e93cc389eae06ad832a](https://github.com/Astro-Rift-Games/ProjectGrimhold/commit/cc310ca8ea8042fa34ff0e93cc389eae06ad832a)
+
+Date: 2026-12-04T00:46:46-03:00 · Classification: Bug Fixes (explicit) · Systems: Combat, World & Visibility
+
+Flags: primary or unclassified
+
+#### Original subject
+
+```text
+fix(combat): preserve Obstacles layer in Specter detonation occlusion
+```
+
+#### Original body
+
+```text
+
+```
+
+#### Changed paths
+
+```text
+Project Grimhold/Assets/Scripts/Character/Specter/SpecterAIController.cs
+Project Grimhold/Assets/Scripts/Combat/WorldOcclusion.cs
+```
+
+#### Classification evidence
+
+- type → Bug Fixes: fix
+- path → Combat: Project Grimhold/Assets/Scripts/Combat/WorldOcclusion.cs
+- scope → Combat: combat
+- message-term → Combat: combat
+- path → World &amp; Visibility: Project Grimhold/Assets/Scripts/Combat/WorldOcclusion.cs
+
+#### Diagnostics
+
+- No classification ambiguity detected.
+
+### aa008a51389c0b90631bd010a4daefc4bb2e0a0b
+
+[aa008a51389c0b90631bd010a4daefc4bb2e0a0b](https://github.com/Astro-Rift-Games/ProjectGrimhold/commit/aa008a51389c0b90631bd010a4daefc4bb2e0a0b)
+
+Date: 2026-12-04T00:46:46-03:00 · Classification: Bug Fixes (explicit) · Systems: Combat, Inventory & Loot
+
+Flags: primary or unclassified
+
+#### Original subject
+
+```text
+fix(combat): use explicit heavy-attack flag for breakable floor wear
+```
+
+#### Original body
+
+```text
+
+```
+
+#### Changed paths
+
+```text
+Project Grimhold/Assets/Scriptable Objects/Loot/Definitions/GreatHammerWeaponDefinition.asset
+Project Grimhold/Assets/Scripts/Combat/MeleeAttack.cs
+Project Grimhold/Assets/Scripts/Combat/WeaponDefinition.cs
+Project Grimhold/Assets/Scripts/Core/AttackExecutionParameters.cs
+Project Grimhold/Assets/Scripts/Player/Combat/PlayerWeaponEquipmentNetworkController.cs
+```
+
+#### Classification evidence
+
+- type → Bug Fixes: fix
+- path → Combat: Project Grimhold/Assets/Scriptable Objects/Loot/Definitions/GreatHammerWeaponDefinition.asset
+- path → Combat: Project Grimhold/Assets/Scripts/Combat/MeleeAttack.cs
+- path → Combat: Project Grimhold/Assets/Scripts/Combat/WeaponDefinition.cs
+- path → Combat: Project Grimhold/Assets/Scripts/Core/AttackExecutionParameters.cs
+- path → Combat: Project Grimhold/Assets/Scripts/Player/Combat/PlayerWeaponEquipmentNetworkController.cs
+- scope → Combat: combat
+- message-term → Combat: combat
+- path → Inventory &amp; Loot: Project Grimhold/Assets/Scriptable Objects/Loot/Definitions/GreatHammerWeaponDefinition.asset
+- path → Inventory &amp; Loot: Project Grimhold/Assets/Scripts/Player/Combat/PlayerWeaponEquipmentNetworkController.cs
+
+#### Diagnostics
+
+- No classification ambiguity detected.
+
+### 9b0be6ee860013b7c78d73bd4540cae45bd18d59
+
+[9b0be6ee860013b7c78d73bd4540cae45bd18d59](https://github.com/Astro-Rift-Games/ProjectGrimhold/commit/9b0be6ee860013b7c78d73bd4540cae45bd18d59)
+
+Date: 2026-12-04T00:46:46-03:00 · Classification: Bug Fixes (explicit) · Systems: Combat
+
+Flags: primary or unclassified
+
+#### Original subject
+
+```text
+fix(combat): clear allied fall-kill attribution in DamageResolver
+```
+
+#### Original body
+
+```text
+
+```
+
+#### Changed paths
+
+```text
+Project Grimhold/Assets/Scripts/Combat/DamageResolver.cs
+```
+
+#### Classification evidence
+
+- type → Bug Fixes: fix
+- path → Combat: Project Grimhold/Assets/Scripts/Combat/DamageResolver.cs
+- scope → Combat: combat
+- message-term → Combat: combat
+
+#### Diagnostics
+
+- No classification ambiguity detected.
+
+### c834d2e20199300cc88d5f98a1769ad1e9ce48fd
+
+[c834d2e20199300cc88d5f98a1769ad1e9ce48fd](https://github.com/Astro-Rift-Games/ProjectGrimhold/commit/c834d2e20199300cc88d5f98a1769ad1e9ce48fd)
+
+Date: 2026-12-04T00:34:35-03:00 · Classification: Bug Fixes (explicit) · Systems: Networking & Sessions, Build & Tooling, Documentation, Tests
+
+Flags: primary or unclassified
+
+#### Original subject
+
+```text
+fix(networking): gate temporary US-94 sandbox NPC and scene to development builds
+```
+
+#### Original body
+
+```text
+
+```
+
+#### Changed paths
+
+```text
+Project Grimhold/Assets/Scripts/Editor/ElevationSandboxBuildGuard.cs
+Project Grimhold/Assets/Scripts/Editor/ElevationSandboxBuildGuard.cs.meta
+Project Grimhold/Assets/Scripts/Networking/SessionConnectionCoordinator.cs
+Project Grimhold/Assets/Scripts/Networking/TownElevationSandboxNpcInteractable.cs
+Project Grimhold/Assets/Tests/EditMode/Editor/Elevation/ElevationCompletionContractTests.cs
+Project Grimhold/Docs/Architecture/ElevationArchitecture.md
+```
+
+#### Classification evidence
+
+- type → Bug Fixes: fix
+- path → Networking &amp; Sessions: Project Grimhold/Assets/Scripts/Networking/SessionConnectionCoordinator.cs
+- path → Networking &amp; Sessions: Project Grimhold/Assets/Scripts/Networking/TownElevationSandboxNpcInteractable.cs
+- scope → Networking &amp; Sessions: networking
+- message-term → Networking &amp; Sessions: networking
+- path → Build &amp; Tooling: Project Grimhold/Assets/Scripts/Editor/ElevationSandboxBuildGuard.cs
+- path → Build &amp; Tooling: Project Grimhold/Assets/Scripts/Editor/ElevationSandboxBuildGuard.cs.meta
+- path → Build &amp; Tooling: Project Grimhold/Assets/Tests/EditMode/Editor/Elevation/ElevationCompletionContractTests.cs
+- path → Documentation: Project Grimhold/Docs/Architecture/ElevationArchitecture.md
+- path → Tests: Project Grimhold/Assets/Tests/EditMode/Editor/Elevation/ElevationCompletionContractTests.cs
 
 #### Diagnostics
 

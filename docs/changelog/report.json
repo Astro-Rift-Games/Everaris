@@ -1,21 +1,23 @@
 {
   "schemaVersion": 1,
-  "rawCommits": 1456,
-  "canonicalEntries": 1453,
+  "rawCommits": 1469,
+  "canonicalEntries": 1466,
   "before": {
-    "Bug Fixes": 244,
-    "Features": 556,
+    "Bug Fixes": 251,
+    "Features": 557,
+    "Tests": 60,
+    "Performance": 2,
     "Other Changes": 389,
-    "Tests": 57,
     "Documentation": 159,
     "Architecture & Infrastructure": 34,
     "Refactoring": 17
   },
   "after": {
-    "Bug Fixes": 260,
-    "Features": 697,
+    "Bug Fixes": 267,
+    "Features": 698,
+    "Tests": 65,
+    "Performance": 2,
     "Other Changes": 192,
-    "Tests": 62,
     "Documentation": 177,
     "Maintenance": 32,
     "Refactoring": 30,
@@ -23,50 +25,51 @@
   },
   "systemCountsOverlap": true,
   "systems": {
-    "Inventory & Loot": 579,
+    "Inventory & Loot": 580,
     "UI": 397,
     "Art & Animation": 300,
-    "Build & Tooling": 768,
-    "Documentation": 506,
-    "Tests": 937,
-    "Combat": 496,
-    "Abilities": 174,
+    "Build & Tooling": 774,
+    "Documentation": 508,
+    "Tests": 942,
+    "Combat": 500,
+    "Abilities": 175,
     "Extraction": 207,
-    "Networking & Sessions": 419,
+    "Networking & Sessions": 420,
     "Persistence & Backend": 365,
-    "Audio": 70,
-    "World & Visibility": 238,
+    "Unassigned": 63,
+    "World & Visibility": 241,
+    "Audio": 71,
     "Movement": 127,
-    "Unassigned": 60,
     "Input": 36
   },
   "canonical": {
     "sections": {
-      "Bug Fixes": 259,
-      "Features": 696,
+      "Bug Fixes": 266,
+      "Features": 697,
+      "Tests": 65,
+      "Performance": 2,
       "Other Changes": 191,
-      "Tests": 62,
       "Documentation": 177,
       "Maintenance": 32,
       "Refactoring": 30,
       "Architecture & Infrastructure": 6
     },
     "systems": {
-      "Inventory & Loot": 579,
+      "Inventory & Loot": 580,
       "UI": 396,
       "Art & Animation": 297,
-      "Build & Tooling": 766,
-      "Documentation": 504,
-      "Tests": 935,
-      "Combat": 494,
-      "Abilities": 172,
+      "Build & Tooling": 772,
+      "Documentation": 506,
+      "Tests": 940,
+      "Combat": 498,
+      "Abilities": 173,
       "Extraction": 207,
-      "Networking & Sessions": 419,
+      "Networking & Sessions": 420,
       "Persistence & Backend": 365,
-      "Audio": 70,
-      "World & Visibility": 236,
+      "Unassigned": 63,
+      "World & Visibility": 239,
+      "Audio": 71,
       "Movement": 127,
-      "Unassigned": 60,
       "Input": 36
     }
   },
@@ -80292,8 +80295,8 @@
       "title": "Unreleased",
       "version": "Unreleased",
       "tag": null,
-      "originalCommits": 579,
-      "canonicalEntries": 579
+      "originalCommits": 592,
+      "canonicalEntries": 592
     },
     {
       "key": "v0.5.0",
@@ -84022,6 +84025,361 @@
       "secondary": false
     },
     {
+      "sha": "5cb803b46d69a70caac17c76225f46dd739f20a8",
+      "url": "https://github.com/Astro-Rift-Games/ProjectGrimhold/commit/5cb803b46d69a70caac17c76225f46dd739f20a8",
+      "subject": "test(elevation): remove test tautologies and upgrade TASK-353..356 PlayMode tests to live Fusion simulation",
+      "body": "",
+      "date": "2026-12-04T02:05:09-03:00",
+      "files": [
+        "Project Grimhold/Assets/Scripts/Combat/NetworkProjectile.cs",
+        "Project Grimhold/Assets/Tests/EditMode/Editor/Elevation/ElevationAuditContractTests.cs",
+        "Project Grimhold/Assets/Tests/PlayMode/ElevationFullSuitePlayModeTests.cs"
+      ],
+      "originalType": "test",
+      "originalScope": "elevation",
+      "originalSection": "Tests",
+      "breaking": false,
+      "reverts": null,
+      "section": "Tests",
+      "confidence": "explicit",
+      "systems": [
+        "Combat",
+        "Build & Tooling",
+        "Tests"
+      ],
+      "evidence": [
+        {
+          "source": "type",
+          "value": "test",
+          "supports": "Tests"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Scripts/Combat/NetworkProjectile.cs",
+          "supports": "Combat"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/Elevation/ElevationAuditContractTests.cs",
+          "supports": "Build & Tooling"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/Elevation/ElevationAuditContractTests.cs",
+          "supports": "Tests"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/PlayMode/ElevationFullSuitePlayModeTests.cs",
+          "supports": "Tests"
+        },
+        {
+          "source": "message-term",
+          "value": "test",
+          "supports": "Tests"
+        }
+      ],
+      "diagnostics": [],
+      "generic": false,
+      "secondary": true
+    },
+    {
+      "sha": "e77edc843aab1e90f2e7757724c4cf3d3572d675",
+      "url": "https://github.com/Astro-Rift-Games/ProjectGrimhold/commit/e77edc843aab1e90f2e7757724c4cf3d3572d675",
+      "subject": "test(elevation): add EditMode tests for US-94 Stage 4 robustness fixes",
+      "body": "",
+      "date": "2026-12-04T01:38:35-03:00",
+      "files": [
+        "Project Grimhold/Assets/Tests/EditMode/Editor/Elevation/ElevationStage4RobustnessTests.cs",
+        "Project Grimhold/Assets/Tests/EditMode/Editor/Elevation/ElevationStage4RobustnessTests.cs.meta"
+      ],
+      "originalType": "test",
+      "originalScope": "elevation",
+      "originalSection": "Tests",
+      "breaking": false,
+      "reverts": null,
+      "section": "Tests",
+      "confidence": "explicit",
+      "systems": [
+        "Build & Tooling",
+        "Tests"
+      ],
+      "evidence": [
+        {
+          "source": "type",
+          "value": "test",
+          "supports": "Tests"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/Elevation/ElevationStage4RobustnessTests.cs",
+          "supports": "Build & Tooling"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/Elevation/ElevationStage4RobustnessTests.cs.meta",
+          "supports": "Build & Tooling"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/Elevation/ElevationStage4RobustnessTests.cs",
+          "supports": "Tests"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/Elevation/ElevationStage4RobustnessTests.cs.meta",
+          "supports": "Tests"
+        },
+        {
+          "source": "message-term",
+          "value": "test",
+          "supports": "Tests"
+        }
+      ],
+      "diagnostics": [],
+      "generic": false,
+      "secondary": true
+    },
+    {
+      "sha": "b8889bc9d5ed50451408f3eb6598bbc618da350a",
+      "url": "https://github.com/Astro-Rift-Games/ProjectGrimhold/commit/b8889bc9d5ed50451408f3eb6598bbc618da350a",
+      "subject": "feat(editor): warn on untagged colliders overlapping non-Base elevation zones",
+      "body": "",
+      "date": "2026-12-04T01:38:35-03:00",
+      "files": [
+        "Project Grimhold/Assets/Scripts/Editor/ElevationAuthoringUtility.cs"
+      ],
+      "originalType": "feat",
+      "originalScope": "editor",
+      "originalSection": "Features",
+      "breaking": false,
+      "reverts": null,
+      "section": "Features",
+      "confidence": "explicit",
+      "systems": [
+        "Abilities",
+        "Build & Tooling"
+      ],
+      "evidence": [
+        {
+          "source": "type",
+          "value": "feat",
+          "supports": "Features"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Scripts/Editor/ElevationAuthoringUtility.cs",
+          "supports": "Abilities"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Scripts/Editor/ElevationAuthoringUtility.cs",
+          "supports": "Build & Tooling"
+        },
+        {
+          "source": "scope",
+          "value": "editor",
+          "supports": "Build & Tooling"
+        }
+      ],
+      "diagnostics": [],
+      "generic": false,
+      "secondary": false
+    },
+    {
+      "sha": "95471295bedf0ff3931681786b33d4d85618632b",
+      "url": "https://github.com/Astro-Rift-Games/ProjectGrimhold/commit/95471295bedf0ff3931681786b33d4d85618632b",
+      "subject": "fix(elevation): avoid flat-rest VisualRoot overwrites and polish climbing presenter",
+      "body": "",
+      "date": "2026-12-04T01:38:34-03:00",
+      "files": [
+        "Project Grimhold/Assets/Scripts/Gameplay/Elevation/EntityVerticalVisualPresenter.cs"
+      ],
+      "originalType": "fix",
+      "originalScope": "elevation",
+      "originalSection": "Bug Fixes",
+      "breaking": false,
+      "reverts": null,
+      "section": "Bug Fixes",
+      "confidence": "explicit",
+      "systems": [],
+      "evidence": [
+        {
+          "source": "type",
+          "value": "fix",
+          "supports": "Bug Fixes"
+        }
+      ],
+      "diagnostics": [
+        {
+          "code": "unassigned-system",
+          "message": "No recognized exact path/scope token or bounded system term. Inspect the listed paths before assigning a system."
+        }
+      ],
+      "generic": false,
+      "secondary": false
+    },
+    {
+      "sha": "d288947cee65898d4cf13cf2ed6dbfaf49caeb04",
+      "url": "https://github.com/Astro-Rift-Games/ProjectGrimhold/commit/d288947cee65898d4cf13cf2ed6dbfaf49caeb04",
+      "subject": "perf(pathfinding): add cross-cota reachability pre-check and partial approach fallback",
+      "body": "",
+      "date": "2026-12-04T01:38:34-03:00",
+      "files": [
+        "Project Grimhold/Assets/Scripts/Pathfinding/EnemyPathfindingNavigator.cs",
+        "Project Grimhold/Assets/Scripts/Pathfinding/LayeredAStarSolver.cs",
+        "Project Grimhold/Assets/Scripts/Pathfinding/LayeredNavigationGraph.cs"
+      ],
+      "originalType": "perf",
+      "originalScope": "pathfinding",
+      "originalSection": "Performance",
+      "breaking": false,
+      "reverts": null,
+      "section": "Performance",
+      "confidence": "explicit",
+      "systems": [],
+      "evidence": [
+        {
+          "source": "type",
+          "value": "perf",
+          "supports": "Performance"
+        }
+      ],
+      "diagnostics": [
+        {
+          "code": "unassigned-system",
+          "message": "No recognized exact path/scope token or bounded system term. Inspect the listed paths before assigning a system."
+        }
+      ],
+      "generic": false,
+      "secondary": false
+    },
+    {
+      "sha": "cf3bd8971065a768ed63abc2627be1c632c063f1",
+      "url": "https://github.com/Astro-Rift-Games/ProjectGrimhold/commit/cf3bd8971065a768ed63abc2627be1c632c063f1",
+      "subject": "fix(elevation): validate target-band walkability in ReceptorLandingResolver",
+      "body": "",
+      "date": "2026-12-04T01:38:34-03:00",
+      "files": [
+        "Project Grimhold/Assets/Scripts/Gameplay/Elevation/ReceptorLandingResolver.cs"
+      ],
+      "originalType": "fix",
+      "originalScope": "elevation",
+      "originalSection": "Bug Fixes",
+      "breaking": false,
+      "reverts": null,
+      "section": "Bug Fixes",
+      "confidence": "explicit",
+      "systems": [],
+      "evidence": [
+        {
+          "source": "type",
+          "value": "fix",
+          "supports": "Bug Fixes"
+        }
+      ],
+      "diagnostics": [
+        {
+          "code": "unassigned-system",
+          "message": "No recognized exact path/scope token or bounded system term. Inspect the listed paths before assigning a system."
+        }
+      ],
+      "generic": false,
+      "secondary": false
+    },
+    {
+      "sha": "3d258849d24562dd4d8cfcca6be9940c6468cb89",
+      "url": "https://github.com/Astro-Rift-Games/ProjectGrimhold/commit/3d258849d24562dd4d8cfcca6be9940c6468cb89",
+      "subject": "perf(visibility): optimize Fog of War memory sampling with consumer gating and radial rays",
+      "body": "",
+      "date": "2026-12-04T01:15:04-03:00",
+      "files": [
+        "Project Grimhold/Assets/Scripts/Gameplay/Visibility/ElevationFogOfWarMemory.cs",
+        "Project Grimhold/Assets/Scripts/Gameplay/Visibility/EntityVisibilitySystem.cs",
+        "Project Grimhold/Assets/Tests/EditMode/Editor/Elevation/ElevationStage3FogOptimizationTests.cs",
+        "Project Grimhold/Assets/Tests/EditMode/Editor/Elevation/ElevationStage3FogOptimizationTests.cs.meta",
+        "Project Grimhold/Docs/Architecture/ElevationArchitecture.md"
+      ],
+      "originalType": "perf",
+      "originalScope": "visibility",
+      "originalSection": "Performance",
+      "breaking": false,
+      "reverts": null,
+      "section": "Performance",
+      "confidence": "explicit",
+      "systems": [
+        "World & Visibility",
+        "Build & Tooling",
+        "Documentation",
+        "Tests"
+      ],
+      "evidence": [
+        {
+          "source": "type",
+          "value": "perf",
+          "supports": "Performance"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Scripts/Gameplay/Visibility/ElevationFogOfWarMemory.cs",
+          "supports": "World & Visibility"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Scripts/Gameplay/Visibility/EntityVisibilitySystem.cs",
+          "supports": "World & Visibility"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/Elevation/ElevationStage3FogOptimizationTests.cs",
+          "supports": "World & Visibility"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/Elevation/ElevationStage3FogOptimizationTests.cs.meta",
+          "supports": "World & Visibility"
+        },
+        {
+          "source": "scope",
+          "value": "visibility",
+          "supports": "World & Visibility"
+        },
+        {
+          "source": "message-term",
+          "value": "visibility",
+          "supports": "World & Visibility"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/Elevation/ElevationStage3FogOptimizationTests.cs",
+          "supports": "Build & Tooling"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/Elevation/ElevationStage3FogOptimizationTests.cs.meta",
+          "supports": "Build & Tooling"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Docs/Architecture/ElevationArchitecture.md",
+          "supports": "Documentation"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/Elevation/ElevationStage3FogOptimizationTests.cs",
+          "supports": "Tests"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/Elevation/ElevationStage3FogOptimizationTests.cs.meta",
+          "supports": "Tests"
+        }
+      ],
+      "diagnostics": [],
+      "generic": false,
+      "secondary": false
+    },
+    {
       "sha": "5814fe3253b989cd077988d2149f4520315db377",
       "url": "https://github.com/Astro-Rift-Games/ProjectGrimhold/commit/5814fe3253b989cd077988d2149f4520315db377",
       "subject": "add debug numbers",
@@ -84098,6 +84456,380 @@
           "source": "path",
           "value": "Project Grimhold/Assets/StreamingAssets/Audio/GeneratedSoundBanks/Wwise_IDs.h",
           "supports": "Audio"
+        }
+      ],
+      "diagnostics": [],
+      "generic": false,
+      "secondary": false
+    },
+    {
+      "sha": "0ca5577e19c07d4e70bac801ce55551dbc4f4737",
+      "url": "https://github.com/Astro-Rift-Games/ProjectGrimhold/commit/0ca5577e19c07d4e70bac801ce55551dbc4f4737",
+      "subject": "test(elevation): add EditMode regression tests for US-94 Stage 2 fixes",
+      "body": "",
+      "date": "2026-12-04T00:46:46-03:00",
+      "files": [
+        "Project Grimhold/Assets/Tests/EditMode/Editor/Elevation/ElevationStage2RegressionTests.cs",
+        "Project Grimhold/Assets/Tests/EditMode/Editor/Elevation/ElevationStage2RegressionTests.cs.meta"
+      ],
+      "originalType": "test",
+      "originalScope": "elevation",
+      "originalSection": "Tests",
+      "breaking": false,
+      "reverts": null,
+      "section": "Tests",
+      "confidence": "explicit",
+      "systems": [
+        "Build & Tooling",
+        "Tests"
+      ],
+      "evidence": [
+        {
+          "source": "type",
+          "value": "test",
+          "supports": "Tests"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/Elevation/ElevationStage2RegressionTests.cs",
+          "supports": "Build & Tooling"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/Elevation/ElevationStage2RegressionTests.cs.meta",
+          "supports": "Build & Tooling"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/Elevation/ElevationStage2RegressionTests.cs",
+          "supports": "Tests"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/Elevation/ElevationStage2RegressionTests.cs.meta",
+          "supports": "Tests"
+        },
+        {
+          "source": "message-term",
+          "value": "test",
+          "supports": "Tests"
+        }
+      ],
+      "diagnostics": [],
+      "generic": false,
+      "secondary": true
+    },
+    {
+      "sha": "523c2136cb39832b75556f8b01dee630d29c129e",
+      "url": "https://github.com/Astro-Rift-Games/ProjectGrimhold/commit/523c2136cb39832b75556f8b01dee630d29c129e",
+      "subject": "fix(audio): reset listener elevation context on scene load and visibility teardown",
+      "body": "",
+      "date": "2026-12-04T00:46:46-03:00",
+      "files": [
+        "Project Grimhold/Assets/Scripts/Audio/AudioManager.cs",
+        "Project Grimhold/Assets/Scripts/Gameplay/Visibility/EntityVisibilitySystem.cs"
+      ],
+      "originalType": "fix",
+      "originalScope": "audio",
+      "originalSection": "Bug Fixes",
+      "breaking": false,
+      "reverts": null,
+      "section": "Bug Fixes",
+      "confidence": "explicit",
+      "systems": [
+        "World & Visibility",
+        "Audio"
+      ],
+      "evidence": [
+        {
+          "source": "type",
+          "value": "fix",
+          "supports": "Bug Fixes"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Scripts/Gameplay/Visibility/EntityVisibilitySystem.cs",
+          "supports": "World & Visibility"
+        },
+        {
+          "source": "message-term",
+          "value": "visibility",
+          "supports": "World & Visibility"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Scripts/Audio/AudioManager.cs",
+          "supports": "Audio"
+        },
+        {
+          "source": "scope",
+          "value": "audio",
+          "supports": "Audio"
+        },
+        {
+          "source": "message-term",
+          "value": "audio",
+          "supports": "Audio"
+        }
+      ],
+      "diagnostics": [],
+      "generic": false,
+      "secondary": false
+    },
+    {
+      "sha": "cc310ca8ea8042fa34ff0e93cc389eae06ad832a",
+      "url": "https://github.com/Astro-Rift-Games/ProjectGrimhold/commit/cc310ca8ea8042fa34ff0e93cc389eae06ad832a",
+      "subject": "fix(combat): preserve Obstacles layer in Specter detonation occlusion",
+      "body": "",
+      "date": "2026-12-04T00:46:46-03:00",
+      "files": [
+        "Project Grimhold/Assets/Scripts/Character/Specter/SpecterAIController.cs",
+        "Project Grimhold/Assets/Scripts/Combat/WorldOcclusion.cs"
+      ],
+      "originalType": "fix",
+      "originalScope": "combat",
+      "originalSection": "Bug Fixes",
+      "breaking": false,
+      "reverts": null,
+      "section": "Bug Fixes",
+      "confidence": "explicit",
+      "systems": [
+        "Combat",
+        "World & Visibility"
+      ],
+      "evidence": [
+        {
+          "source": "type",
+          "value": "fix",
+          "supports": "Bug Fixes"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Scripts/Combat/WorldOcclusion.cs",
+          "supports": "Combat"
+        },
+        {
+          "source": "scope",
+          "value": "combat",
+          "supports": "Combat"
+        },
+        {
+          "source": "message-term",
+          "value": "combat",
+          "supports": "Combat"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Scripts/Combat/WorldOcclusion.cs",
+          "supports": "World & Visibility"
+        }
+      ],
+      "diagnostics": [],
+      "generic": false,
+      "secondary": false
+    },
+    {
+      "sha": "aa008a51389c0b90631bd010a4daefc4bb2e0a0b",
+      "url": "https://github.com/Astro-Rift-Games/ProjectGrimhold/commit/aa008a51389c0b90631bd010a4daefc4bb2e0a0b",
+      "subject": "fix(combat): use explicit heavy-attack flag for breakable floor wear",
+      "body": "",
+      "date": "2026-12-04T00:46:46-03:00",
+      "files": [
+        "Project Grimhold/Assets/Scriptable Objects/Loot/Definitions/GreatHammerWeaponDefinition.asset",
+        "Project Grimhold/Assets/Scripts/Combat/MeleeAttack.cs",
+        "Project Grimhold/Assets/Scripts/Combat/WeaponDefinition.cs",
+        "Project Grimhold/Assets/Scripts/Core/AttackExecutionParameters.cs",
+        "Project Grimhold/Assets/Scripts/Player/Combat/PlayerWeaponEquipmentNetworkController.cs"
+      ],
+      "originalType": "fix",
+      "originalScope": "combat",
+      "originalSection": "Bug Fixes",
+      "breaking": false,
+      "reverts": null,
+      "section": "Bug Fixes",
+      "confidence": "explicit",
+      "systems": [
+        "Combat",
+        "Inventory & Loot"
+      ],
+      "evidence": [
+        {
+          "source": "type",
+          "value": "fix",
+          "supports": "Bug Fixes"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Scriptable Objects/Loot/Definitions/GreatHammerWeaponDefinition.asset",
+          "supports": "Combat"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Scripts/Combat/MeleeAttack.cs",
+          "supports": "Combat"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Scripts/Combat/WeaponDefinition.cs",
+          "supports": "Combat"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Scripts/Core/AttackExecutionParameters.cs",
+          "supports": "Combat"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Scripts/Player/Combat/PlayerWeaponEquipmentNetworkController.cs",
+          "supports": "Combat"
+        },
+        {
+          "source": "scope",
+          "value": "combat",
+          "supports": "Combat"
+        },
+        {
+          "source": "message-term",
+          "value": "combat",
+          "supports": "Combat"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Scriptable Objects/Loot/Definitions/GreatHammerWeaponDefinition.asset",
+          "supports": "Inventory & Loot"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Scripts/Player/Combat/PlayerWeaponEquipmentNetworkController.cs",
+          "supports": "Inventory & Loot"
+        }
+      ],
+      "diagnostics": [],
+      "generic": false,
+      "secondary": false
+    },
+    {
+      "sha": "9b0be6ee860013b7c78d73bd4540cae45bd18d59",
+      "url": "https://github.com/Astro-Rift-Games/ProjectGrimhold/commit/9b0be6ee860013b7c78d73bd4540cae45bd18d59",
+      "subject": "fix(combat): clear allied fall-kill attribution in DamageResolver",
+      "body": "",
+      "date": "2026-12-04T00:46:46-03:00",
+      "files": [
+        "Project Grimhold/Assets/Scripts/Combat/DamageResolver.cs"
+      ],
+      "originalType": "fix",
+      "originalScope": "combat",
+      "originalSection": "Bug Fixes",
+      "breaking": false,
+      "reverts": null,
+      "section": "Bug Fixes",
+      "confidence": "explicit",
+      "systems": [
+        "Combat"
+      ],
+      "evidence": [
+        {
+          "source": "type",
+          "value": "fix",
+          "supports": "Bug Fixes"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Scripts/Combat/DamageResolver.cs",
+          "supports": "Combat"
+        },
+        {
+          "source": "scope",
+          "value": "combat",
+          "supports": "Combat"
+        },
+        {
+          "source": "message-term",
+          "value": "combat",
+          "supports": "Combat"
+        }
+      ],
+      "diagnostics": [],
+      "generic": false,
+      "secondary": false
+    },
+    {
+      "sha": "c834d2e20199300cc88d5f98a1769ad1e9ce48fd",
+      "url": "https://github.com/Astro-Rift-Games/ProjectGrimhold/commit/c834d2e20199300cc88d5f98a1769ad1e9ce48fd",
+      "subject": "fix(networking): gate temporary US-94 sandbox NPC and scene to development builds",
+      "body": "",
+      "date": "2026-12-04T00:34:35-03:00",
+      "files": [
+        "Project Grimhold/Assets/Scripts/Editor/ElevationSandboxBuildGuard.cs",
+        "Project Grimhold/Assets/Scripts/Editor/ElevationSandboxBuildGuard.cs.meta",
+        "Project Grimhold/Assets/Scripts/Networking/SessionConnectionCoordinator.cs",
+        "Project Grimhold/Assets/Scripts/Networking/TownElevationSandboxNpcInteractable.cs",
+        "Project Grimhold/Assets/Tests/EditMode/Editor/Elevation/ElevationCompletionContractTests.cs",
+        "Project Grimhold/Docs/Architecture/ElevationArchitecture.md"
+      ],
+      "originalType": "fix",
+      "originalScope": "networking",
+      "originalSection": "Bug Fixes",
+      "breaking": false,
+      "reverts": null,
+      "section": "Bug Fixes",
+      "confidence": "explicit",
+      "systems": [
+        "Networking & Sessions",
+        "Build & Tooling",
+        "Documentation",
+        "Tests"
+      ],
+      "evidence": [
+        {
+          "source": "type",
+          "value": "fix",
+          "supports": "Bug Fixes"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Scripts/Networking/SessionConnectionCoordinator.cs",
+          "supports": "Networking & Sessions"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Scripts/Networking/TownElevationSandboxNpcInteractable.cs",
+          "supports": "Networking & Sessions"
+        },
+        {
+          "source": "scope",
+          "value": "networking",
+          "supports": "Networking & Sessions"
+        },
+        {
+          "source": "message-term",
+          "value": "networking",
+          "supports": "Networking & Sessions"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Scripts/Editor/ElevationSandboxBuildGuard.cs",
+          "supports": "Build & Tooling"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Scripts/Editor/ElevationSandboxBuildGuard.cs.meta",
+          "supports": "Build & Tooling"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/Elevation/ElevationCompletionContractTests.cs",
+          "supports": "Build & Tooling"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Docs/Architecture/ElevationArchitecture.md",
+          "supports": "Documentation"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/Elevation/ElevationCompletionContractTests.cs",
+          "supports": "Tests"
         }
       ],
       "diagnostics": [],
