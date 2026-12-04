@@ -1115,13 +1115,26 @@ public sealed class SessionConnectionCoordinator : MonoBehaviour
     }
 
     /// <summary>
-    /// TEMPORARY QA SANDBOX ROUTE (US-94): Launches a standalone solo Host session into a
-    /// non-primary sandbox scene (e.g. "CatacombsElevationTest") directly from Town without
-    /// altering _gameplaySceneName ("CatacombsMap") or the main Raid matchmaking flow.
-    /// Remove alongside TempElevationSandboxNpc and TownElevationSandboxNpcInteractable after QA.
+    /// TEMPORARY QA SANDBOX ROUTE (US-94): Unavailable outside the Editor and Development builds
+    /// (<see cref="DevelopmentRaidRouteAvailability"/>). Launches a standalone solo Host session
+    /// (<c>RaidCode 900094</c>) into a non-primary sandbox scene (e.g. "CatacombsElevationTest") directly
+    /// from Town using the active dev profile's loadout reservation (mirroring
+    /// <see cref="StartDirectRaidForDevelopmentAsync"/>), without altering _gameplaySceneName
+    /// ("CatacombsMap") or the main Raid matchmaking flow.
+    /// Remove alongside TempElevationSandboxNpc, TownElevationSandboxNpcInteractable, and
+    /// ElevationSandboxBuildGuard after QA.
     /// </summary>
     public async Task<SessionTransitionResult> TryEnterTemporarySandboxSceneAsync(string sandboxSceneName)
     {
+        if (!DevelopmentRaidRouteAvailability.IsAvailable)
+        {
+            Debug.LogWarning(
+                $"[{nameof(SessionConnectionCoordinator)}] Refused: the temporary elevation sandbox route is " +
+                "unavailable in this build.",
+                this);
+            return SessionTransitionResult.ServiceUnavailable;
+        }
+
         if (_isQuitting)
         {
             return SessionTransitionResult.ConnectionFailed;

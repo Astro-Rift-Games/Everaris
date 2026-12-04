@@ -196,11 +196,22 @@ Runs immediately before `PlayerMovementNetworkController` (`-10`) and `PlayerCom
 
 - The standalone sandbox scene `Assets/Scenes/CatacombsElevationTest.unity` is decoupled from the main Raid
   flow (`Systems.prefab` remains configured to `CatacombsMap`, and `TownRaidNpc` / Raid queue are untouched).
-- Access during QA is provided solely through the temporary NPC `TempElevationSandboxNpc` in
-  `Assets/Scenes/Lobby-Town.unity` (`TownElevationSandboxNpcInteractable` →
-  `SessionConnectionCoordinator.TryEnterTemporarySandboxSceneAsync("CatacombsElevationTest")`), which launches
-  a standalone local Host session without touching backend Stash reservations.
+- Access via `TempElevationSandboxNpc` in `Assets/Scenes/Lobby-Town.unity`
+  (`TownElevationSandboxNpcInteractable` ->
+  `SessionConnectionCoordinator.TryEnterTemporarySandboxSceneAsync("CatacombsElevationTest")`) is strictly
+  gated to the **Unity Editor and Development builds** via `DevelopmentRaidRouteAvailability.IsAvailable`:
+  - In Release builds (`!DevelopmentRaidRouteAvailability.IsAvailable`), `TownElevationSandboxNpcInteractable`
+    disables itself on `Awake`/`Spawned` (never registering with `EntityRegistry`) and rejects all
+    interaction, while `SessionConnectionCoordinator.TryEnterTemporarySandboxSceneAsync` refuses immediately
+    with `SessionTransitionResult.ServiceUnavailable` before any validation or loadout reservation.
+  - `ElevationSandboxBuildGuard` (`IPreprocessBuildWithReport`) blocks non-Development (Release) player
+    builds if `CatacombsElevationTest.unity` is still enabled in `EditorBuildSettings`.
+- In Editor / Development builds, entering through the NPC launches a solo `GameMode.Host` session
+  (`RaidCode 900094`) using the active dev profile's loadout reservation and confirmation flow (same
+  reservation pattern as `StartDirectRaidForDevelopmentAsync`); testers should therefore use a development
+  profile rather than expecting Stash reservations to be bypassed.
 - To remove after QA sign-off: delete `TempElevationSandboxNpc` from `Lobby-Town.unity`, delete
-  `TempElevationSandboxNpc.prefab` and `TownElevationSandboxNpcInteractable.cs`, remove
-  `TryEnterTemporarySandboxSceneAsync` from `SessionConnectionCoordinator.cs`, and remove index `4`
-  (`CatacombsElevationTest.unity`) from `ProjectSettings/EditorBuildSettings.asset`.
+  `TempElevationSandboxNpc.prefab`, `TownElevationSandboxNpcInteractable.cs`, and
+  `ElevationSandboxBuildGuard.cs`, remove `TryEnterTemporarySandboxSceneAsync` from
+  `SessionConnectionCoordinator.cs`, and remove `CatacombsElevationTest.unity` from
+  `ProjectSettings/EditorBuildSettings.asset`.

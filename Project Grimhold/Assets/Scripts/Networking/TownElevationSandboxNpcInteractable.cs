@@ -5,11 +5,15 @@ using UnityEngine;
 /// <summary>
 /// TEMPORARY QA SANDBOX NPC (US-94): Town interactable that transitions the local player directly
 /// from Lobby-Town into the standalone elevation sandbox scene (<c>CatacombsElevationTest</c>)
-/// without touching the main Raid flow (<c>CatacombsMap</c>) or backend Stash reservations.
+/// without altering the main Raid flow (<c>CatacombsMap</c> / <see cref="TownRaidNpcInteractable"/>).
+/// Available only in the Unity Editor and Development builds (<see cref="DevelopmentRaidRouteAvailability"/>);
+/// in Release builds it disables itself on lifecycle startup and rejects all interaction.
+/// In Editor/Development builds, launches a solo Host session (<c>RaidCode 900094</c>) using the
+/// active dev profile's loadout reservation flow.
 ///
 /// Post-QA removal checklist:
 /// 1. Delete the <c>TempElevationSandboxNpc</c> object from <c>Assets/Scenes/Lobby-Town.unity</c>.
-/// 2. Delete this script and <c>SessionConnectionCoordinator.TryEnterTemporarySandboxSceneAsync</c>.
+/// 2. Delete this script, <c>ElevationSandboxBuildGuard.cs</c>, and <c>SessionConnectionCoordinator.TryEnterTemporarySandboxSceneAsync</c>.
 /// 3. Remove <c>CatacombsElevationTest.unity</c> from <c>ProjectSettings/EditorBuildSettings.asset</c>.
 /// </summary>
 [DisallowMultipleComponent]
@@ -34,10 +38,20 @@ public sealed class TownElevationSandboxNpcInteractable : NetworkBehaviour, IInt
     private void Awake()
     {
         _colliders = GetComponentsInChildren<Collider2D>(true);
+        if (!DevelopmentRaidRouteAvailability.IsAvailable)
+        {
+            DisableForUnavailableBuild();
+        }
     }
 
     public override void Spawned()
     {
+        if (!DevelopmentRaidRouteAvailability.IsAvailable)
+        {
+            DisableForUnavailableBuild();
+            return;
+        }
+
         _registry = Runner != null ? Runner.GetComponent<EntityRegistry>() : null;
         _registeredId = Id;
         _transitionInFlight = false;
@@ -59,7 +73,8 @@ public sealed class TownElevationSandboxNpcInteractable : NetworkBehaviour, IInt
 
     public bool CanInteract(in InteractionRequest request)
     {
-        return _isRegistered &&
+        return DevelopmentRaidRouteAvailability.IsAvailable &&
+               _isRegistered &&
                !_transitionInFlight &&
                request.InteractorId.Value != 0 &&
                request.TargetId == Id &&
@@ -126,5 +141,26 @@ public sealed class TownElevationSandboxNpcInteractable : NetworkBehaviour, IInt
 
         _isRegistered = false;
         _registry = null;
+    }
+
+    private void DisableForUnavailableBuild()
+    {
+        _isRegistered = false;
+        _transitionInFlight = false;
+        if (_colliders != null)
+        {
+            for (int i = 0; i < _colliders.Length; i++)
+            {
+                if (_colliders[i] != null)
+                {
+                    _colliders[i].enabled = false;
+                }
+            }
+        }
+
+        if (gameObject != null && gameObject.activeSelf)
+        {
+            gameObject.SetActive(false);
+        }
     }
 }
