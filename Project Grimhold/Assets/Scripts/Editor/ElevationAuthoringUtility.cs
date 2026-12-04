@@ -157,6 +157,65 @@ public static class ElevationAuthoringUtility
             }
         }
 
+        // 6. Warn on untagged WorldCollision/Obstacles colliders overlapping non-Base elevation geometry (TASK-352)
+        var nonBaseBounds = new List<Bounds>();
+        var surfaceTags = Object.FindObjectsByType<ElevationSurfaceCollider>(FindObjectsInactive.Exclude, FindObjectsSortMode.None);
+        for (int i = 0; i < surfaceTags.Length; i++)
+        {
+            ElevationSurfaceCollider surface = surfaceTags[i];
+            if (surface == null || surface.SpansAllBands || surface.Band == ElevationBand.Base) continue;
+            Collider2D[] surfaceCols = surface.GetComponentsInChildren<Collider2D>(false);
+            for (int c = 0; c < surfaceCols.Length; c++)
+            {
+                if (surfaceCols[c] != null)
+                {
+                    nonBaseBounds.Add(surfaceCols[c].bounds);
+                }
+            }
+        }
+
+        for (int i = 0; i < sectors.Length; i++)
+        {
+            DynamicOcclusionSector sector = sectors[i];
+            if (sector == null || sector.SectorBand == ElevationBand.Base) continue;
+            nonBaseBounds.Add(new Bounds(
+                sector.transform.position,
+                new Vector3(sector.HalfExtents.x * 2f, sector.HalfExtents.y * 2f, 2f)));
+        }
+
+        if (nonBaseBounds.Count > 0)
+        {
+            int worldCollisionLayer = LayerMask.NameToLayer("WorldCollision");
+            int obstaclesLayer = LayerMask.NameToLayer("Obstacles");
+            var allColliders = Object.FindObjectsByType<Collider2D>(FindObjectsInactive.Exclude, FindObjectsSortMode.None);
+            for (int i = 0; i < allColliders.Length; i++)
+            {
+                Collider2D col = allColliders[i];
+                if (col == null || col.isTrigger) continue;
+                int layer = col.gameObject.layer;
+                if (layer != worldCollisionLayer && layer != obstaclesLayer) continue;
+                if (col.GetComponentInParent<ElevationSurfaceCollider>() != null ||
+                    col.GetComponentInParent<CharacterBase>() != null)
+                {
+                    continue;
+                }
+
+                Bounds b = col.bounds;
+                for (int z = 0; z < nonBaseBounds.Count; z++)
+                {
+                    Bounds zone = nonBaseBounds[z];
+                    if (b.min.x <= zone.max.x && b.max.x >= zone.min.x &&
+                        b.min.y <= zone.max.y && b.max.y >= zone.min.y)
+                    {
+                        warnings.Add(
+                            $"Untagged collider '{col.name}' (layer '{LayerMask.LayerToName(layer)}') overlaps non-Base " +
+                            "elevation geometry and defaults to Floor 0 / Base; attach ElevationSurfaceCollider if it belongs to another cota or spans all cotas.");
+                        break;
+                    }
+                }
+            }
+        }
+
         return errors.Count;
     }
 
