@@ -211,6 +211,7 @@ refused, and an upgraded armor piece already comes back at level 0 (the TASK-303
 record). The worst case of the current shape is about 420 bytes (test bound 480, project figure for Fusion's RPC limit 512,
 *unverified* against Fusion documentation); a record of two words per unit plus eight slot records does not fit the same
 RPC: about 590 bytes with the same catalog assumptions.
+The same-catalog assumption is now enforced by AppVersion segregation (`SessionLifecycleAndSpawning.md`, section 11).
 
 **Contract.**
 

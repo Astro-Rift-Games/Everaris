@@ -1,4 +1,5 @@
 using Fusion;
+using Fusion.Photon.Realtime;
 using Grimhold.Backend;
 using System;
 using System.Threading;
@@ -82,6 +83,74 @@ public sealed class FusionSessionLauncher : MonoBehaviour, ISessionRunnerOwner
     public static bool IsSessionAvailabilityPending(ShutdownReason shutdownReason) =>
         shutdownReason == ShutdownReason.GameNotFound || shutdownReason == ShutdownReason.GameClosed;
 
+    /// <summary>
+    /// Raid Host/Client arguments. The content-versioned app settings place the session in the Photon
+    /// world of builds with the same catalogs; they are required, never defaulted.
+    /// </summary>
+    internal static StartGameArgs BuildSessionStartGameArgs(
+        GameMode mode,
+        string sessionName,
+        byte[] connectionToken,
+        INetworkSceneManager sceneManager,
+        int initialSceneBuildIndex,
+        FusionAppSettings appSettings)
+    {
+        if (appSettings == null) throw new ArgumentNullException(nameof(appSettings));
+
+        var args = new StartGameArgs
+        {
+            GameMode = mode,
+            SessionName = sessionName,
+            PlayerCount = RaidPlayerCapacity,
+            ConnectionToken = connectionToken,
+            SceneManager = sceneManager,
+            CustomPhotonAppSettings = appSettings
+        };
+
+        if (initialSceneBuildIndex >= 0)
+        {
+            var sceneInfo = new NetworkSceneInfo();
+            sceneInfo.AddSceneRef(
+                SceneRef.FromIndex(initialSceneBuildIndex),
+                LoadSceneMode.Single);
+            args.Scene = sceneInfo;
+        }
+
+        if (mode == GameMode.Client)
+        {
+            args.EnableClientSessionCreation = false;
+        }
+        else if (mode == GameMode.Host)
+        {
+            // Create host session initially closed and hidden to prevent race conditions
+            args.IsOpen = false;
+            args.IsVisible = false;
+        }
+
+        return args;
+    }
+
+    /// <summary>Raid reconnect Client arguments; same content-versioned app settings as the original session.</summary>
+    internal static StartGameArgs BuildReconnectStartGameArgs(
+        string sessionName,
+        byte[] connectionToken,
+        INetworkSceneManager sceneManager,
+        FusionAppSettings appSettings)
+    {
+        if (appSettings == null) throw new ArgumentNullException(nameof(appSettings));
+
+        return new StartGameArgs
+        {
+            GameMode = GameMode.Client,
+            SessionName = sessionName,
+            PlayerCount = RaidPlayerCapacity,
+            ConnectionToken = connectionToken,
+            SceneManager = sceneManager,
+            EnableClientSessionCreation = false,
+            CustomPhotonAppSettings = appSettings
+        };
+    }
+
     public Task<bool> StartCoordinatedSessionAsync(
         string sessionName,
         GameMode mode,
@@ -128,6 +197,12 @@ public sealed class FusionSessionLauncher : MonoBehaviour, ISessionRunnerOwner
 
         try
         {
+            if (!SessionAppSettings.TryCreate(this, out FusionAppSettings appSettings))
+            {
+                LastStartShutdownReason = ShutdownReason.Error;
+                return false;
+            }
+
             if (!NetworkRunnerFactory.TryCreate(
                 GameMode.Client,
                 SessionStartupContext.FreshSession,
@@ -139,6 +214,7 @@ public sealed class FusionSessionLauncher : MonoBehaviour, ISessionRunnerOwner
                 launchContext: null,
                 loadoutReservation: null,
                 this,
+                appSettings,
                 out var composition))
             {
                 LastStartShutdownReason = ShutdownReason.Error;
@@ -154,15 +230,11 @@ public sealed class FusionSessionLauncher : MonoBehaviour, ISessionRunnerOwner
             _shutdownListener = _runnerObject.AddComponent<LauncherShutdownListener>();
             _shutdownListener.Initialize(_runner, HandleRunnerShutdown);
 
-            var args = new StartGameArgs
-            {
-                GameMode = GameMode.Client,
-                SessionName = ticket.SessionName,
-                PlayerCount = RaidPlayerCapacity,
-                ConnectionToken = token,
-                SceneManager = composition.SceneManager,
-                EnableClientSessionCreation = false
-            };
+            StartGameArgs args = BuildReconnectStartGameArgs(
+                ticket.SessionName,
+                token,
+                composition.SceneManager,
+                appSettings);
 
             StartGameResult result = await _runner.StartGame(args);
             cancellationToken.ThrowIfCancellationRequested();
@@ -273,6 +345,13 @@ public sealed class FusionSessionLauncher : MonoBehaviour, ISessionRunnerOwner
         if (mode == GameMode.Host && startupContext.ShouldExecuteHostBootstrap && !_matchControllerPrefab.IsValid)
         {
             throw new InvalidOperationException("[FusionSessionLauncher] Match coordinator prefab is invalid or missing.");
+        }
+
+        // Resolved before any backend reservation or ticket work so a missing catalog aborts cleanly.
+        if (!SessionAppSettings.TryCreate(this, out FusionAppSettings appSettings))
+        {
+            LastStartShutdownReason = ShutdownReason.Error;
+            return false;
         }
 
         var profileId = LocalProfileProvider.GetOrCreateLocalProfile();
@@ -453,6 +532,7 @@ public sealed class FusionSessionLauncher : MonoBehaviour, ISessionRunnerOwner
                 launchContext,
                 loadoutReservation,
                 this,
+                appSettings,
                 out var composition,
                 in admissionData,
                 in authoritativeAdmissionTicket))
@@ -470,34 +550,13 @@ public sealed class FusionSessionLauncher : MonoBehaviour, ISessionRunnerOwner
             _shutdownListener = _runnerObject.AddComponent<LauncherShutdownListener>();
             _shutdownListener.Initialize(_runner, HandleRunnerShutdown);
 
-            var args = new StartGameArgs
-            {
-                GameMode = mode,
-                SessionName = sessionName,
-                PlayerCount = RaidPlayerCapacity,
-                ConnectionToken = token,
-                SceneManager = composition.SceneManager
-            };
-
-            if (initialSceneBuildIndex >= 0)
-            {
-                var sceneInfo = new NetworkSceneInfo();
-                sceneInfo.AddSceneRef(
-                    SceneRef.FromIndex(initialSceneBuildIndex),
-                    LoadSceneMode.Single);
-                args.Scene = sceneInfo;
-            }
-
-            if (mode == GameMode.Client)
-            {
-                args.EnableClientSessionCreation = false;
-            }
-            else if (mode == GameMode.Host)
-            {
-                // Create host session initially closed and hidden to prevent race conditions
-                args.IsOpen = false;
-                args.IsVisible = false;
-            }
+            StartGameArgs args = BuildSessionStartGameArgs(
+                mode,
+                sessionName,
+                token,
+                composition.SceneManager,
+                initialSceneBuildIndex,
+                appSettings);
 
             StartGameResult result = await _runner.StartGame(args);
             cancellationToken.ThrowIfCancellationRequested();

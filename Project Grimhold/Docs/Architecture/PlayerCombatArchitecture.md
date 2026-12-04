@@ -1657,6 +1657,12 @@ list order, so appending content shifts the indices of existing entries by desig
 because indices are recomputed identically on every peer from the same catalog and are only used
 for in-flight replication; local persistence stores `LootId` strings.
 
+The same-catalog assumption is enforced, not just assumed: every session start sets the Photon
+`AppVersion` to a fingerprint of the loot, ability and mission ids (`ContentFingerprint`,
+`SessionAppSettings`), so a Host and a Client with different catalogs live in separate Photon worlds
+and never share a session or map one index to two items. See `SessionLifecycleAndSpawning.md`,
+"Build/content segregation".
+
 ---
 
 ## Acceptance Criteria Matrix
