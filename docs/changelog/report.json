@@ -1,11 +1,11 @@
 {
   "schemaVersion": 1,
-  "rawCommits": 1469,
-  "canonicalEntries": 1466,
+  "rawCommits": 1470,
+  "canonicalEntries": 1467,
   "before": {
+    "Tests": 61,
     "Bug Fixes": 251,
     "Features": 557,
-    "Tests": 60,
     "Performance": 2,
     "Other Changes": 389,
     "Documentation": 159,
@@ -13,9 +13,9 @@
     "Refactoring": 17
   },
   "after": {
+    "Tests": 66,
     "Bug Fixes": 267,
     "Features": 698,
-    "Tests": 65,
     "Performance": 2,
     "Other Changes": 192,
     "Documentation": 177,
@@ -25,13 +25,13 @@
   },
   "systemCountsOverlap": true,
   "systems": {
+    "Combat": 501,
+    "Build & Tooling": 775,
+    "Tests": 943,
     "Inventory & Loot": 580,
     "UI": 397,
     "Art & Animation": 300,
-    "Build & Tooling": 774,
     "Documentation": 508,
-    "Tests": 942,
-    "Combat": 500,
     "Abilities": 175,
     "Extraction": 207,
     "Networking & Sessions": 420,
@@ -44,9 +44,9 @@
   },
   "canonical": {
     "sections": {
+      "Tests": 66,
       "Bug Fixes": 266,
       "Features": 697,
-      "Tests": 65,
       "Performance": 2,
       "Other Changes": 191,
       "Documentation": 177,
@@ -55,13 +55,13 @@
       "Architecture & Infrastructure": 6
     },
     "systems": {
+      "Combat": 499,
+      "Build & Tooling": 773,
+      "Tests": 941,
       "Inventory & Loot": 580,
       "UI": 396,
       "Art & Animation": 297,
-      "Build & Tooling": 772,
       "Documentation": 506,
-      "Tests": 940,
-      "Combat": 498,
       "Abilities": 173,
       "Extraction": 207,
       "Networking & Sessions": 420,
@@ -80295,8 +80295,8 @@
       "title": "Unreleased",
       "version": "Unreleased",
       "tag": null,
-      "originalCommits": 592,
-      "canonicalEntries": 592
+      "originalCommits": 593,
+      "canonicalEntries": 593
     },
     {
       "key": "v0.5.0",
@@ -80340,6 +80340,70 @@
     }
   ],
   "commits": [
+    {
+      "sha": "37355a0d4c42efc4408235205ace0c125f119eaa",
+      "url": "https://github.com/Astro-Rift-Games/ProjectGrimhold/commit/37355a0d4c42efc4408235205ace0c125f119eaa",
+      "subject": "test(elevation): cover projectile apertures through the real floor path",
+      "body": "The cross-cota projectile aperture check had a test-only override\nparameter in NetworkProjectile with its own containment logic, and the\ntests only exercised that branch. Remove the override and test the\nproduction path against spawned BreakableFloor prefabs instead.\nProduction behaviour is unchanged: the only caller never passed it.\n\nTests (PlayMode, ElevationFullSuitePlayModeTests):\n- broken floor covering the crossing point allows passage\n- broken floors at shot start, shot end and off the line block it\n- intact floor covering the crossing point blocks it\n- asymmetric shot (h 0.1 -> 0.6, crossing at x=6.4): a hole at the\n  real crossing allows passage, a hole at the segment midpoint blocks\n- Task357 smoke isolation test renamed to match what it covers\n\nThe EditMode crossing test keeps only the pure crossing-point math.\n",
+      "date": "2026-12-04T02:44:33-03:00",
+      "files": [
+        "Project Grimhold/Assets/Scripts/Combat/NetworkProjectile.cs",
+        "Project Grimhold/Assets/Tests/EditMode/Editor/Elevation/ElevationAuditContractTests.cs",
+        "Project Grimhold/Assets/Tests/PlayMode/ElevationFullSuitePlayModeTests.cs"
+      ],
+      "originalType": "test",
+      "originalScope": "elevation",
+      "originalSection": "Tests",
+      "breaking": false,
+      "reverts": null,
+      "section": "Tests",
+      "confidence": "explicit",
+      "systems": [
+        "Combat",
+        "Build & Tooling",
+        "Tests"
+      ],
+      "evidence": [
+        {
+          "source": "type",
+          "value": "test",
+          "supports": "Tests"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Scripts/Combat/NetworkProjectile.cs",
+          "supports": "Combat"
+        },
+        {
+          "source": "message-term",
+          "value": "projectile",
+          "supports": "Combat"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/Elevation/ElevationAuditContractTests.cs",
+          "supports": "Build & Tooling"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/Elevation/ElevationAuditContractTests.cs",
+          "supports": "Tests"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/PlayMode/ElevationFullSuitePlayModeTests.cs",
+          "supports": "Tests"
+        },
+        {
+          "source": "message-term",
+          "value": "test",
+          "supports": "Tests"
+        }
+      ],
+      "diagnostics": [],
+      "generic": false,
+      "secondary": true
+    },
     {
       "sha": "045e69d36757a68e7a7d48e0d37d8baedc71b81a",
       "url": "https://github.com/Astro-Rift-Games/ProjectGrimhold/commit/045e69d36757a68e7a7d48e0d37d8baedc71b81a",

@@ -4,19 +4,19 @@
 
 Release: Unreleased
 
-592 original commits; 592 canonical entries.
+593 original commits; 593 canonical entries.
 
 ## Canonical classification
 
-238 features; 173 bug fixes; 2 performance; 4 refactoring; 1 architecture & infrastructure; 87 documentation; 36 tests; 21 maintenance; 30 other changes
+238 features; 173 bug fixes; 2 performance; 4 refactoring; 1 architecture & infrastructure; 87 documentation; 37 tests; 21 maintenance; 30 other changes
 
 | System | Features | Fixes | Refactors / perf | Infrastructure | Secondary | Reverts / other |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: |
 | Abilities | 36 | 20 | 1 | 0 | 13 | 1 |
 | Art & Animation | 48 | 18 | 3 | 0 | 12 | 9 |
 | Audio | 22 | 5 | 0 | 0 | 7 | 7 |
-| Build & Tooling | 168 | 105 | 5 | 1 | 47 | 7 |
-| Combat | 103 | 45 | 2 | 0 | 31 | 3 |
+| Build & Tooling | 168 | 105 | 5 | 1 | 48 | 7 |
+| Combat | 103 | 45 | 2 | 0 | 32 | 3 |
 | Documentation | 74 | 56 | 1 | 0 | 32 | 2 |
 | Extraction | 34 | 33 | 2 | 0 | 14 | 5 |
 | Input | 3 | 2 | 0 | 0 | 2 | 1 |
@@ -24,12 +24,68 @@ Release: Unreleased
 | Movement | 20 | 10 | 0 | 0 | 7 | 1 |
 | Networking & Sessions | 77 | 60 | 0 | 0 | 25 | 2 |
 | Persistence & Backend | 74 | 73 | 2 | 1 | 26 | 4 |
-| Tests | 209 | 146 | 5 | 1 | 56 | 4 |
+| Tests | 209 | 146 | 5 | 1 | 57 | 4 |
 | UI | 60 | 38 | 2 | 0 | 21 | 7 |
 | Unassigned | 1 | 5 | 1 | 0 | 36 | 2 |
 | World & Visibility | 72 | 31 | 2 | 0 | 11 | 15 |
 
 ## Original commit records
+
+### 37355a0d4c42efc4408235205ace0c125f119eaa
+
+[37355a0d4c42efc4408235205ace0c125f119eaa](https://github.com/Astro-Rift-Games/ProjectGrimhold/commit/37355a0d4c42efc4408235205ace0c125f119eaa)
+
+Date: 2026-12-04T02:44:33-03:00 · Classification: Tests (explicit) · Systems: Combat, Build & Tooling, Tests
+
+Flags: secondary
+
+#### Original subject
+
+```text
+test(elevation): cover projectile apertures through the real floor path
+```
+
+#### Original body
+
+```text
+The cross-cota projectile aperture check had a test-only override
+parameter in NetworkProjectile with its own containment logic, and the
+tests only exercised that branch. Remove the override and test the
+production path against spawned BreakableFloor prefabs instead.
+Production behaviour is unchanged: the only caller never passed it.
+
+Tests (PlayMode, ElevationFullSuitePlayModeTests):
+- broken floor covering the crossing point allows passage
+- broken floors at shot start, shot end and off the line block it
+- intact floor covering the crossing point blocks it
+- asymmetric shot (h 0.1 -> 0.6, crossing at x=6.4): a hole at the
+  real crossing allows passage, a hole at the segment midpoint blocks
+- Task357 smoke isolation test renamed to match what it covers
+
+The EditMode crossing test keeps only the pure crossing-point math.
+```
+
+#### Changed paths
+
+```text
+Project Grimhold/Assets/Scripts/Combat/NetworkProjectile.cs
+Project Grimhold/Assets/Tests/EditMode/Editor/Elevation/ElevationAuditContractTests.cs
+Project Grimhold/Assets/Tests/PlayMode/ElevationFullSuitePlayModeTests.cs
+```
+
+#### Classification evidence
+
+- type → Tests: test
+- path → Combat: Project Grimhold/Assets/Scripts/Combat/NetworkProjectile.cs
+- message-term → Combat: projectile
+- path → Build &amp; Tooling: Project Grimhold/Assets/Tests/EditMode/Editor/Elevation/ElevationAuditContractTests.cs
+- path → Tests: Project Grimhold/Assets/Tests/EditMode/Editor/Elevation/ElevationAuditContractTests.cs
+- path → Tests: Project Grimhold/Assets/Tests/PlayMode/ElevationFullSuitePlayModeTests.cs
+- message-term → Tests: test
+
+#### Diagnostics
+
+- No classification ambiguity detected.
 
 ### 045e69d36757a68e7a7d48e0d37d8baedc71b81a
 
