@@ -1,23 +1,23 @@
 {
   "schemaVersion": 1,
-  "rawCommits": 1473,
-  "canonicalEntries": 1470,
+  "rawCommits": 1474,
+  "canonicalEntries": 1471,
   "before": {
+    "Other Changes": 390,
     "Bug Fixes": 252,
     "Features": 559,
     "Tests": 61,
     "Performance": 2,
-    "Other Changes": 389,
     "Documentation": 159,
     "Architecture & Infrastructure": 34,
     "Refactoring": 17
   },
   "after": {
+    "Other Changes": 193,
     "Bug Fixes": 268,
     "Features": 700,
     "Tests": 66,
     "Performance": 2,
-    "Other Changes": 192,
     "Documentation": 177,
     "Maintenance": 32,
     "Refactoring": 30,
@@ -25,17 +25,17 @@
   },
   "systemCountsOverlap": true,
   "systems": {
+    "Inventory & Loot": 583,
+    "UI": 399,
+    "Art & Animation": 301,
     "Extraction": 208,
-    "Inventory & Loot": 582,
     "Persistence & Backend": 366,
     "Build & Tooling": 778,
     "Documentation": 510,
     "Tests": 946,
     "Combat": 503,
     "Networking & Sessions": 422,
-    "UI": 398,
     "Input": 37,
-    "Art & Animation": 300,
     "Abilities": 175,
     "Unassigned": 63,
     "World & Visibility": 241,
@@ -44,28 +44,28 @@
   },
   "canonical": {
     "sections": {
+      "Other Changes": 192,
       "Bug Fixes": 267,
       "Features": 699,
       "Tests": 66,
       "Performance": 2,
-      "Other Changes": 191,
       "Documentation": 177,
       "Maintenance": 32,
       "Refactoring": 30,
       "Architecture & Infrastructure": 6
     },
     "systems": {
+      "Inventory & Loot": 583,
+      "UI": 398,
+      "Art & Animation": 298,
       "Extraction": 208,
-      "Inventory & Loot": 582,
       "Persistence & Backend": 366,
       "Build & Tooling": 776,
       "Documentation": 508,
       "Tests": 944,
       "Combat": 501,
       "Networking & Sessions": 422,
-      "UI": 397,
       "Input": 37,
-      "Art & Animation": 297,
       "Abilities": 173,
       "Unassigned": 63,
       "World & Visibility": 239,
@@ -74,6 +74,85 @@
     }
   },
   "unknownEntries": [
+    {
+      "sha": "7d513841e2982e7e2b609b593993a359be758974",
+      "url": "https://github.com/Astro-Rift-Games/ProjectGrimhold/commit/7d513841e2982e7e2b609b593993a359be758974",
+      "subject": "Adjust raid inventory prefab layouts",
+      "body": "Normalize slot anchors and positions across the raid inventory UI, center slot contents, and refine container loot slot spacing and label sizing. Serialize the new active-sprite field on inventory slots.\n",
+      "date": "2026-12-05T00:03:46-03:00",
+      "files": [
+        "Project Grimhold/Assets/Prefabs/UI/PlayerUI/ContainerLootPanel.prefab",
+        "Project Grimhold/Assets/Prefabs/UI/PlayerUI/RaidInventoryUI.prefab",
+        "Project Grimhold/Assets/Prefabs/UI/RaidInventorySlot.prefab"
+      ],
+      "originalType": null,
+      "originalScope": null,
+      "originalSection": "Other Changes",
+      "breaking": false,
+      "reverts": null,
+      "section": "Other Changes",
+      "confidence": "unknown",
+      "systems": [
+        "Inventory & Loot",
+        "UI",
+        "Art & Animation"
+      ],
+      "evidence": [
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Prefabs/UI/PlayerUI/ContainerLootPanel.prefab",
+          "supports": "Inventory & Loot"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Prefabs/UI/PlayerUI/RaidInventoryUI.prefab",
+          "supports": "Inventory & Loot"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Prefabs/UI/RaidInventorySlot.prefab",
+          "supports": "Inventory & Loot"
+        },
+        {
+          "source": "message-term",
+          "value": "inventory",
+          "supports": "Inventory & Loot"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Prefabs/UI/PlayerUI/ContainerLootPanel.prefab",
+          "supports": "UI"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Prefabs/UI/PlayerUI/RaidInventoryUI.prefab",
+          "supports": "UI"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Prefabs/UI/RaidInventorySlot.prefab",
+          "supports": "UI"
+        },
+        {
+          "source": "message-term",
+          "value": "UI",
+          "supports": "UI"
+        },
+        {
+          "source": "message-term",
+          "value": "sprite",
+          "supports": "Art & Animation"
+        }
+      ],
+      "diagnostics": [
+        {
+          "code": "ambiguous-kind",
+          "message": "No supported explicit type or anchored historical action. Inspect this commit diff; use an action and object or a Conventional Commit type in future messages."
+        }
+      ],
+      "generic": false,
+      "secondary": false
+    },
     {
       "sha": "7d54da854e3984f982957bb3fc113debea65b71e",
       "url": "https://github.com/Astro-Rift-Games/ProjectGrimhold/commit/7d54da854e3984f982957bb3fc113debea65b71e",
@@ -80295,8 +80374,8 @@
       "title": "Unreleased",
       "version": "Unreleased",
       "tag": null,
-      "originalCommits": 596,
-      "canonicalEntries": 596
+      "originalCommits": 597,
+      "canonicalEntries": 597
     },
     {
       "key": "v0.5.0",
@@ -80340,6 +80419,85 @@
     }
   ],
   "commits": [
+    {
+      "sha": "7d513841e2982e7e2b609b593993a359be758974",
+      "url": "https://github.com/Astro-Rift-Games/ProjectGrimhold/commit/7d513841e2982e7e2b609b593993a359be758974",
+      "subject": "Adjust raid inventory prefab layouts",
+      "body": "Normalize slot anchors and positions across the raid inventory UI, center slot contents, and refine container loot slot spacing and label sizing. Serialize the new active-sprite field on inventory slots.\n",
+      "date": "2026-12-05T00:03:46-03:00",
+      "files": [
+        "Project Grimhold/Assets/Prefabs/UI/PlayerUI/ContainerLootPanel.prefab",
+        "Project Grimhold/Assets/Prefabs/UI/PlayerUI/RaidInventoryUI.prefab",
+        "Project Grimhold/Assets/Prefabs/UI/RaidInventorySlot.prefab"
+      ],
+      "originalType": null,
+      "originalScope": null,
+      "originalSection": "Other Changes",
+      "breaking": false,
+      "reverts": null,
+      "section": "Other Changes",
+      "confidence": "unknown",
+      "systems": [
+        "Inventory & Loot",
+        "UI",
+        "Art & Animation"
+      ],
+      "evidence": [
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Prefabs/UI/PlayerUI/ContainerLootPanel.prefab",
+          "supports": "Inventory & Loot"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Prefabs/UI/PlayerUI/RaidInventoryUI.prefab",
+          "supports": "Inventory & Loot"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Prefabs/UI/RaidInventorySlot.prefab",
+          "supports": "Inventory & Loot"
+        },
+        {
+          "source": "message-term",
+          "value": "inventory",
+          "supports": "Inventory & Loot"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Prefabs/UI/PlayerUI/ContainerLootPanel.prefab",
+          "supports": "UI"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Prefabs/UI/PlayerUI/RaidInventoryUI.prefab",
+          "supports": "UI"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Prefabs/UI/RaidInventorySlot.prefab",
+          "supports": "UI"
+        },
+        {
+          "source": "message-term",
+          "value": "UI",
+          "supports": "UI"
+        },
+        {
+          "source": "message-term",
+          "value": "sprite",
+          "supports": "Art & Animation"
+        }
+      ],
+      "diagnostics": [
+        {
+          "code": "ambiguous-kind",
+          "message": "No supported explicit type or anchored historical action. Inspect this commit diff; use an action and object or a Conventional Commit type in future messages."
+        }
+      ],
+      "generic": false,
+      "secondary": false
+    },
     {
       "sha": "77c45926fbd6385dea57499b5a0b07698ba91ace",
       "url": "https://github.com/Astro-Rift-Games/ProjectGrimhold/commit/77c45926fbd6385dea57499b5a0b07698ba91ace",

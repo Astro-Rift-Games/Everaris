@@ -4,32 +4,76 @@
 
 Release: Unreleased
 
-596 original commits; 596 canonical entries.
+597 original commits; 597 canonical entries.
 
 ## Canonical classification
 
-240 features; 174 bug fixes; 2 performance; 4 refactoring; 1 architecture & infrastructure; 87 documentation; 37 tests; 21 maintenance; 30 other changes
+240 features; 174 bug fixes; 2 performance; 4 refactoring; 1 architecture & infrastructure; 87 documentation; 37 tests; 21 maintenance; 31 other changes
 
 | System | Features | Fixes | Refactors / perf | Infrastructure | Secondary | Reverts / other |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: |
 | Abilities | 36 | 20 | 1 | 0 | 13 | 1 |
-| Art & Animation | 48 | 18 | 3 | 0 | 12 | 9 |
+| Art & Animation | 48 | 18 | 3 | 0 | 12 | 10 |
 | Audio | 22 | 5 | 0 | 0 | 7 | 7 |
 | Build & Tooling | 170 | 106 | 5 | 1 | 48 | 7 |
 | Combat | 105 | 45 | 2 | 0 | 32 | 3 |
 | Documentation | 75 | 57 | 1 | 0 | 32 | 2 |
 | Extraction | 34 | 34 | 2 | 0 | 14 | 5 |
 | Input | 4 | 2 | 0 | 0 | 2 | 1 |
-| Inventory & Loot | 129 | 90 | 4 | 1 | 37 | 5 |
+| Inventory & Loot | 129 | 90 | 4 | 1 | 37 | 6 |
 | Movement | 20 | 10 | 0 | 0 | 7 | 1 |
 | Networking & Sessions | 79 | 60 | 0 | 0 | 25 | 2 |
 | Persistence & Backend | 74 | 74 | 2 | 1 | 26 | 4 |
 | Tests | 211 | 147 | 5 | 1 | 57 | 4 |
-| UI | 61 | 38 | 2 | 0 | 21 | 7 |
+| UI | 61 | 38 | 2 | 0 | 21 | 8 |
 | Unassigned | 1 | 5 | 1 | 0 | 36 | 2 |
 | World & Visibility | 72 | 31 | 2 | 0 | 11 | 15 |
 
 ## Original commit records
+
+### 7d513841e2982e7e2b609b593993a359be758974
+
+[7d513841e2982e7e2b609b593993a359be758974](https://github.com/Astro-Rift-Games/ProjectGrimhold/commit/7d513841e2982e7e2b609b593993a359be758974)
+
+Date: 2026-12-05T00:03:46-03:00 · Classification: Other Changes (unknown) · Systems: Inventory & Loot, UI, Art & Animation
+
+Flags: primary or unclassified
+
+#### Original subject
+
+```text
+Adjust raid inventory prefab layouts
+```
+
+#### Original body
+
+```text
+Normalize slot anchors and positions across the raid inventory UI, center slot contents, and refine container loot slot spacing and label sizing. Serialize the new active-sprite field on inventory slots.
+```
+
+#### Changed paths
+
+```text
+Project Grimhold/Assets/Prefabs/UI/PlayerUI/ContainerLootPanel.prefab
+Project Grimhold/Assets/Prefabs/UI/PlayerUI/RaidInventoryUI.prefab
+Project Grimhold/Assets/Prefabs/UI/RaidInventorySlot.prefab
+```
+
+#### Classification evidence
+
+- path → Inventory &amp; Loot: Project Grimhold/Assets/Prefabs/UI/PlayerUI/ContainerLootPanel.prefab
+- path → Inventory &amp; Loot: Project Grimhold/Assets/Prefabs/UI/PlayerUI/RaidInventoryUI.prefab
+- path → Inventory &amp; Loot: Project Grimhold/Assets/Prefabs/UI/RaidInventorySlot.prefab
+- message-term → Inventory &amp; Loot: inventory
+- path → UI: Project Grimhold/Assets/Prefabs/UI/PlayerUI/ContainerLootPanel.prefab
+- path → UI: Project Grimhold/Assets/Prefabs/UI/PlayerUI/RaidInventoryUI.prefab
+- path → UI: Project Grimhold/Assets/Prefabs/UI/RaidInventorySlot.prefab
+- message-term → UI: UI
+- message-term → Art &amp; Animation: sprite
+
+#### Diagnostics
+
+- **ambiguous-kind:** No supported explicit type or anchored historical action. Inspect this commit diff; use an action and object or a Conventional Commit type in future messages.
 
 ### 77c45926fbd6385dea57499b5a0b07698ba91ace
 
