@@ -129,29 +129,63 @@ namespace Tests.EditMode.Presentation
             }
         }
 
-        [Test]
-        public void PreparationInspectionSeparatesEmptyOccupiedAndReserved()
+        [TestCase("Assets/Prefabs/UI/TownRaidPreparationMemberCard.prefab")]
+        [TestCase("Assets/Prefabs/UI/TownRaidPreparationCompactMemberCard.prefab")]
+        public void PreparationCardHoverIconsSeparateEmptyOccupiedAndReserved(string path)
         {
-            var views = Clone("Assets/Prefabs/TownRaidPreparationView.prefab").GetComponentsInChildren<TownRaidPreparationInspectionSlotView>(true);
-            var item = ScriptableObject.CreateInstance<LootDefinition>();
-            _owned.Add(item);
-            Assert.That(views.Length, Is.EqualTo(8));
-            foreach (var view in views)
+            // S3: the card's hover icons replaced the inspection panel, so they carry the empty / occupied / reserved split.
+            var root = Clone(path);
+            var view = root.GetComponent<TownRaidPreparationMemberCardView>();
+            var hovers = root.GetComponentsInChildren<TownRaidPreparationEquipmentHover>(true);
+            Assert.That(hovers, Has.Length.EqualTo(3));
+            var slots = new[]
             {
-                Sprite category = Category(view, "_emptyCategory", view.Slot);
-                Image icon = Field<Image>(view, "_icon");
-                view.Clear();
-                Assert.That(icon.sprite, Is.SameAs(category));
-                AssertStyle(view, "_emptyCategory", icon, true);
-                view.Present(item, false);
-                Assert.That(icon.enabled, Is.False);
-                view.Present(null, true);
-                Assert.That(icon.enabled, Is.False);
-                AssertStyle(view, "_emptyCategory", icon, false, 0.35f);
-                view.Clear();
-                Assert.That(icon.sprite, Is.SameAs(category));
-                AssertStyle(view, "_emptyCategory", icon, true);
+                ("_mainHandHover", "_mainHandIcon", "_mainHandCategory", EquipmentSlot.WeaponSetAMainHand),
+                ("_offHandHover", "_offHandIcon", "_offHandCategory", EquipmentSlot.WeaponSetAOffHand),
+                ("_armorHover", "_armorIcon", "_armorCategory", EquipmentSlot.Armor)
+            };
+            var iconless = ScriptableObject.CreateInstance<LootDefinition>();
+            _owned.Add(iconless);
+            var twoHanded = AssetDatabase.LoadAssetAtPath<LootDefinition>("Assets/Scriptable Objects/Loot/Definitions/GreatHammer.asset");
+            Assert.That(twoHanded, Is.Not.Null);
+
+            var reader = new PreparedReader();
+            view.Present(new TownRaidPreparationPresentation.Member(default, false, "Member", false, false, reader));
+            foreach (var (hoverField, iconField, categoryField, slot) in slots)
+            {
+                var hover = Field<TownRaidPreparationEquipmentHover>(view, hoverField);
+                Assert.That(hovers, Does.Contain(hover), hoverField);
+                Assert.That(hover.GetComponent<Image>(), Is.Not.Null, hoverField + " is the raycast target of its slot");
+                Sprite category = Category(view, categoryField, slot);
+                Image icon = Field<Image>(view, iconField);
+                Assert.That(icon.sprite, Is.SameAs(category), slot + " empty shows its category glyph");
+                AssertStyle(view, categoryField, icon, true);
+                Assert.That(hover.Definition, Is.Null, slot + " empty offers no tooltip");
             }
+
+            reader.Items[EquipmentSlot.WeaponSetAMainHand] = iconless;
+            reader.Items[EquipmentSlot.Armor] = iconless;
+            view.Present(new TownRaidPreparationPresentation.Member(default, false, "Member", false, false, reader));
+            foreach (var (hoverField, iconField, categoryField, slot) in slots.Where(s => s.Item4 != EquipmentSlot.WeaponSetAOffHand))
+            {
+                Image icon = Field<Image>(view, iconField);
+                Assert.That(icon.enabled, Is.False, slot + " occupied without art shows no glyph");
+                Assert.That(Field<TownRaidPreparationEquipmentHover>(view, hoverField).Definition, Is.SameAs(iconless),
+                    slot + " occupied still offers its tooltip");
+            }
+
+            reader.Items.Clear();
+            reader.Items[EquipmentSlot.WeaponSetAMainHand] = twoHanded;
+            view.Present(new TownRaidPreparationPresentation.Member(default, false, "Member", false, false, reader));
+            Image offHand = Field<Image>(view, "_offHandIcon");
+            Assert.That(offHand.sprite, Is.SameAs(twoHanded.Icon), "a two-handed weapon reserves the off hand");
+            AssertStyle(view, "_offHandCategory", offHand, false, 0.35f);
+            Assert.That(Field<TownRaidPreparationEquipmentHover>(view, "_offHandHover").Definition, Is.SameAs(twoHanded));
+
+            reader.Items.Clear();
+            view.Present(new TownRaidPreparationPresentation.Member(default, false, "Member", false, false, reader));
+            Assert.That(offHand.sprite, Is.SameAs(Category(view, "_offHandCategory", EquipmentSlot.WeaponSetAOffHand)));
+            AssertStyle(view, "_offHandCategory", offHand, true);
         }
 
         [Test]

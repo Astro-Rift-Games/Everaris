@@ -4,7 +4,6 @@ using System.Collections.Generic;
 using NUnit.Framework;
 using TMPro;
 using UnityEngine;
-using UnityEngine.TestTools;
 using Assert = NUnit.Framework.Assert;
 
 /// <summary>EditMode tests for FIX-12: distinct Spanish cancellation notices across dissolution and launch abort.</summary>
@@ -15,14 +14,12 @@ public sealed class TownRaidCancellationFeedbackTests
 
     private GameObject _root;
     private TownRaidPreparationView _view;
-    private bool _cardFallbackLogExpected;
 
     [SetUp]
     public void SetUp()
     {
         _root = new GameObject(nameof(TownRaidCancellationFeedbackTests));
         _view = TownRaidPreparationView.CreateEditorSource(_root.transform);
-        _cardFallbackLogExpected = false;
         _view.Open();
     }
 
@@ -54,6 +51,28 @@ public sealed class TownRaidCancellationFeedbackTests
             StringAssert.DoesNotContain(reason.ToString(), message, $"Message for {reason} leaked enum name.");
             Assert.That(messages.Add(message), Is.True, $"Duplicate message for {reason}: '{message}'");
         }
+    }
+
+    // The panel calls the act "expedición" everywhere; the launch is not a second player-facing term.
+    [TestCase(TownRaidPreparationCancelReason.HostLeft,
+        "El Host abandonó la preparación. La sala fue disuelta.")]
+    [TestCase(TownRaidPreparationCancelReason.HostDisconnected,
+        "El Host se desconectó. La preparación fue disuelta.")]
+    [TestCase(TownRaidPreparationCancelReason.AcknowledgeTimeout,
+        "Se canceló la expedición: expiró el tiempo de confirmación de los integrantes.")]
+    [TestCase(TownRaidPreparationCancelReason.ReleaseTimeout,
+        "Se canceló la expedición: se agotó el tiempo de salida.")]
+    [TestCase(TownRaidPreparationCancelReason.MemberDisconnected,
+        "Se canceló la expedición: un integrante se desconectó.")]
+    [TestCase(TownRaidPreparationCancelReason.MemberRejectedLaunch,
+        "Se canceló la expedición: un integrante no pudo confirmar su preparación.")]
+    [TestCase(TownRaidPreparationCancelReason.ReleaseFailed,
+        "Se canceló la expedición: no se pudo completar la coordinación de salida.")]
+    public void CancellationMessages_AreTheExactSpanishTexts(TownRaidPreparationCancelReason reason, string expected)
+    {
+        Assert.That(TownRaidCancellationText.TryGetMessage(reason, out string message), Is.True);
+        Assert.That(message, Is.EqualTo(expected));
+        StringAssert.DoesNotContain("lanzamiento", message);
     }
 
     [TestCase(TownRaidPreparationCancelReason.HostLeft)]
@@ -98,12 +117,6 @@ public sealed class TownRaidCancellationFeedbackTests
 
     private void PresentPreparation()
     {
-        if (!_cardFallbackLogExpected)
-        {
-            LogAssert.Expect(LogType.Error, "TownRaidPreparationView requires member card prefab and container references; using text roster fallback.");
-            _cardFallbackLogExpected = true;
-        }
-
         RaidCode.TryParse("100001", out RaidCode code);
         var snapshot = new TownRaidPreparationSnapshot(
             code,

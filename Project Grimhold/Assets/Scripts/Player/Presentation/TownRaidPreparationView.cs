@@ -11,34 +11,31 @@ using UnityEngine.UI;
 [DisallowMultipleComponent]
 public sealed class TownRaidPreparationView : MonoBehaviour
 {
-    private GameObject _promptRoot;
-    private TMP_Text _promptText;
-    private GameObject _panelRoot;
-    private TMP_Text _statusText;
-    private ScrollRect _statusScroll;
-    private TMP_InputField _codeInput;
-    private Button _createButton;
-    private Button _joinButton;
+    [SerializeField] private GameObject _promptRoot;
+    [SerializeField] private TMP_Text _promptText;
+    [SerializeField] private GameObject _panelRoot;
+    [SerializeField] private GameObject _noPreparationPanel;
+    [SerializeField] private TownRaidPreparationNoPreparationPanelView _noPreparationView;
+    [SerializeField] private GameObject _preparationPanel;
+    [SerializeField] private TownRaidPreparationWaitingPanelView _waitingPanel;
+    [SerializeField] private TMP_Text _statusText;
+    [SerializeField] private TMP_InputField _codeInput;
+    [SerializeField] private Button _createButton;
+    [SerializeField] private Button _joinButton;
+    [SerializeField] private Button _reconnectButton;
+    [SerializeField] private Button _discardReconnectButton;
+    [SerializeField] private Button _closeButton;
+
+    // Owned by the waiting panel when the view is authored with one; created by Build() otherwise.
     private Button _copyButton;
     private Button _readyButton;
     private Button _startButton;
     private Button _leaveButton;
-    [SerializeField]
-    private Button _reconnectButton;
-    [SerializeField]
-    private Button _discardReconnectButton;
-    [SerializeField]
     private Button _friendlyFireButton;
-    private Button _closeButton;
-    [SerializeField] private TownRaidPreparationMemberCardView _memberCardPrefab;
-    [SerializeField] private RectTransform _memberCardContainer;
-    private readonly List<TownRaidPreparationMemberCardView> _memberCards = new();
-    [SerializeField] private TownRaidPreparationInspectionView _inspectionView;
+    private Button _preparationCloseButton;
     private TownRaidPreparationPresentation _lastPresentation;
-    private bool _inspectionConfigurationErrorLogged;
-    private bool _cardConfigurationErrorLogged;
     public const string AwaitingPartyCompletionMessage =
-        "Tu compañero sigue en la Dungeon. Espera a que finalice su expedición";
+        "Tu compañero sigue en la Dungeon. Esperá a que termine su expedición.";
 
     private bool _localReady;
     private bool _awaitingPartyCompletion;
@@ -48,8 +45,9 @@ public sealed class TownRaidPreparationView : MonoBehaviour
     private string _startNotice;
     private string _actionNotice;
     private string _statusBody;
+    private string _transientStatus;
+    private TownRaidPreparationTone _statusBaseTone;
 
-    public event Action<ProfileId> MemberSelected;
     public event Action<string> CreateRequested;
     public event Action<string> JoinRequested;
     public event Action<bool> ReadyRequested;
@@ -61,6 +59,7 @@ public sealed class TownRaidPreparationView : MonoBehaviour
     public event Action<bool> FriendlyFireToggleRequested;
 
     public bool IsPanelOpen => UiPanelVisibility.IsVisible(_panelRoot);
+    public TownRaidPreparationWaitingPanelView WaitingPanel => _waitingPanel;
     public Button ReconnectButton => _reconnectButton;
     public Button DiscardReconnectButton => _discardReconnectButton;
     public Button FriendlyFireButton => _friendlyFireButton;
@@ -99,70 +98,19 @@ public sealed class TownRaidPreparationView : MonoBehaviour
 
     private void CacheSerializedReferences()
     {
-        _promptRoot = FindChild("InteractionPrompt");
-        _promptText = FindText("InteractionPrompt/PromptText");
-        _panelRoot = FindChild("RaidCodePanel");
-        _statusText = FindText("RaidCodePanel/StatusViewport/Status");
-        _statusScroll = FindComponent<ScrollRect>("RaidCodePanel/StatusViewport");
-        _codeInput = FindComponent<TMP_InputField>("RaidCodePanel/RaidCodeInput");
-        _createButton = FindComponent<Button>("RaidCodePanel/Crear raid");
-        _joinButton = FindComponent<Button>("RaidCodePanel/Unirse con este código");
-        _copyButton = FindComponent<Button>("RaidCodePanel/Copiar código");
-        _readyButton = FindComponent<Button>("RaidCodePanel/Ready");
-        _startButton = FindComponent<Button>("RaidCodePanel/Iniciar raid");
-        _leaveButton = FindComponent<Button>("RaidCodePanel/Abandonar preparacion");
-        if (_reconnectButton == null)
+        if (_waitingPanel != null)
         {
-            _reconnectButton = FindComponent<Button>("RaidCodePanel/Volver a la raid");
+            _copyButton = _waitingPanel.CopyButton;
+            _readyButton = _waitingPanel.ReadyButton;
+            _startButton = _waitingPanel.StartButton;
+            _leaveButton = _waitingPanel.LeaveButton;
+            _friendlyFireButton = _waitingPanel.FriendlyFireButton;
+            _preparationCloseButton = _waitingPanel.CloseButton;
         }
-        if (_discardReconnectButton == null)
-        {
-            _discardReconnectButton = FindComponent<Button>("RaidCodePanel/Descartar reconexion");
-        }
-        if (_friendlyFireButton == null)
-        {
-            _friendlyFireButton = FindComponent<Button>("RaidCodePanel/FriendlyFireToggle");
-        }
-        _closeButton = FindComponent<Button>("RaidCodePanel/Cerrar");
 
         if (_panelRoot == null || _statusText == null || _codeInput == null)
         {
             return;
-        }
-
-        if (_reconnectButton == null)
-        {
-            _reconnectButton = CreateButton("Volver a la raid", _panelRoot.transform, () => ReconnectRequested?.Invoke(), out _);
-            _reconnectButton.gameObject.SetActive(false);
-        }
-        else
-        {
-            WireButton(_reconnectButton, () => ReconnectRequested?.Invoke());
-        }
-
-        if (_discardReconnectButton == null)
-        {
-            _discardReconnectButton = CreateButton("Descartar reconexion", _panelRoot.transform, () => DiscardReconnectRequested?.Invoke(), out _);
-            _discardReconnectButton.gameObject.SetActive(false);
-        }
-        else
-        {
-            WireButton(_discardReconnectButton, () => DiscardReconnectRequested?.Invoke());
-        }
-
-        if (_friendlyFireButton == null)
-        {
-            _friendlyFireButton = CreateButton("Fuego amigo: Desactivado", _panelRoot.transform, RequestToggleFriendlyFire, out _);
-            _friendlyFireButton.name = "FriendlyFireToggle";
-            _friendlyFireButton.gameObject.SetActive(false);
-            if (_startButton != null)
-            {
-                _friendlyFireButton.transform.SetSiblingIndex(_startButton.transform.GetSiblingIndex() + 1);
-            }
-        }
-        else
-        {
-            WireButton(_friendlyFireButton, RequestToggleFriendlyFire);
         }
 
         WireButton(_createButton, () => CreateRequested?.Invoke(null));
@@ -171,14 +119,32 @@ public sealed class TownRaidPreparationView : MonoBehaviour
         WireButton(_readyButton, RequestReady);
         WireButton(_startButton, () => StartRequested?.Invoke());
         WireButton(_leaveButton, RequestLeave);
+        WireButton(_friendlyFireButton, RequestToggleFriendlyFire);
+        WireButton(_reconnectButton, () => ReconnectRequested?.Invoke());
+        WireButton(_discardReconnectButton, () => DiscardReconnectRequested?.Invoke());
         WireButton(_closeButton, RequestClose);
+        WireButton(_preparationCloseButton, RequestClose);
     }
 
-    private GameObject FindChild(string path) => transform.Find(path)?.gameObject;
+    /// <summary>True when the view is authored with the Waiting-state panel (the prefab); Build() views are flat.</summary>
+    private bool UsesWaitingPanel => _waitingPanel != null && _preparationPanel != null;
 
-    private T FindComponent<T>(string path) where T : Component => transform.Find(path)?.GetComponent<T>();
+    private bool IsLaunchingPreparation => _lastPresentation.Snapshot.RaidCode.IsValid && _lastPresentation.IsLaunching;
 
-    private TMP_Text FindText(string path) => FindComponent<TMP_Text>(path);
+    /// <summary>
+    /// True while the launch locks the panel (confirming participants and Conectando): nothing on it may act, and the
+    /// presenter must not close it from input either.
+    /// </summary>
+    public bool IsLaunchLocked => IsLaunchingPreparation;
+
+    /// <summary>Shows the compact no-preparation panel or the large Waiting-state panel (authored views only).</summary>
+    private void ShowSubPanel(bool preparation)
+    {
+        if (!UsesWaitingPanel) return;
+        if (_noPreparationPanel != null) _noPreparationPanel.SetActive(!preparation);
+        _preparationPanel.SetActive(preparation);
+        if (!preparation) _waitingPanel.HideTooltip();
+    }
 
     private static void WireButton(Button button, UnityEngine.Events.UnityAction action)
     {
@@ -213,37 +179,50 @@ public sealed class TownRaidPreparationView : MonoBehaviour
         }
 
         UiPanelVisibility.SetVisible(_panelRoot, true);
+        ShowSubPanel(false);
 
         _rejectionNotice = null;
         _cancellationNotice = null;
         _startNotice = null;
         _actionNotice = null;
-        ShowStatus("Creá una raid o ingresá el código de una sesión existente.");
+        _transientStatus = null;
+        _noPreparationView?.ClearCodeError();
+        ShowStatus(TownRaidPreparationNoPreparationRules.DefaultStatus);
         SetBusy(false);
     }
 
     /// <param name="awaitingPartyCompletion">
     /// True while a Duo partner is still in the active Dungeon: no new expedition may be created or joined.
     /// </param>
-    public void PresentNoPreparation(bool awaitingPartyCompletion = false)
+    /// <param name="partySummary">The local Town party shown in the "Tu Party" block; none hides the block.</param>
+    public void PresentNoPreparation(
+        bool awaitingPartyCompletion = false, TownRaidPreparationPartySummary partySummary = default)
     {
         _lastPresentation = default;
         _startNotice = null;
         _actionNotice = null;
-        HideInspection();
-        HideMemberCards();
+        _transientStatus = null;
+        ShowSubPanel(false);
         _localReady = false;
         _awaitingPartyCompletion = awaitingPartyCompletion;
         HideReconnectOpportunity();
+        _noPreparationView?.PresentParty(partySummary);
+        _noPreparationView?.ClearCodeError();
         if (_codeInput != null)
         {
             _codeInput.text = string.Empty;
             _codeInput.interactable = true;
         }
 
-        ShowStatus(awaitingPartyCompletion
-            ? AwaitingPartyCompletionMessage
-            : "Creá una raid o ingresá el código de una sesión existente.");
+        if (awaitingPartyCompletion)
+        {
+            ShowStatus(AwaitingPartyCompletionMessage, tone: TownRaidPreparationTone.Pending);
+        }
+        else
+        {
+            ShowStatus(TownRaidPreparationNoPreparationRules.DefaultStatus);
+        }
+
         if (_createButton != null)
         {
             _createButton.gameObject.SetActive(true);
@@ -261,7 +240,7 @@ public sealed class TownRaidPreparationView : MonoBehaviour
         if (_leaveButton != null)
         {
             _leaveButton.gameObject.SetActive(false);
-            TMP_Text label = _leaveButton.GetComponentInChildren<TMP_Text>();
+            TMP_Text label = UsesWaitingPanel ? null : _leaveButton.GetComponentInChildren<TMP_Text>();
             if (label != null)
             {
                 label.text = "Abandonar preparación";
@@ -290,19 +269,19 @@ public sealed class TownRaidPreparationView : MonoBehaviour
 
     public void Close()
     {
-        HideInspection();
+        HideTooltip();
         UiPanelVisibility.SetVisible(_panelRoot, false);
     }
 
     private void RequestClose()
     {
-        HideInspection();
+        HideTooltip();
         CloseRequested?.Invoke();
     }
 
     private void RequestLeave()
     {
-        HideInspection();
+        HideTooltip();
         LeaveRequested?.Invoke();
     }
 
@@ -311,12 +290,12 @@ public sealed class TownRaidPreparationView : MonoBehaviour
         FriendlyFireToggleRequested?.Invoke(!_lastPresentation.FriendlyFireEnabled);
     }
 
-    private void HideInspection()
+    private void HideTooltip()
     {
-        if (_inspectionView != null) _inspectionView.Hide();
+        if (_waitingPanel != null) _waitingPanel.HideTooltip();
     }
 
-    private void OnDisable() => HideInspection();
+    private void OnDisable() => HideTooltip();
 
     public void SetBusy(bool busy, string status = null)
     {
@@ -331,7 +310,8 @@ public sealed class TownRaidPreparationView : MonoBehaviour
         bool canLeave = !hasActivePreparation || _lastPresentation.CanLeave;
         if (_createButton != null) _createButton.interactable = !busy && !_awaitingPartyCompletion;
         if (_joinButton != null) _joinButton.interactable = !busy && !_awaitingPartyCompletion;
-        if (_copyButton != null) _copyButton.interactable = !busy;
+        bool launching = IsLaunchingPreparation;
+        if (_copyButton != null) _copyButton.interactable = !busy && !launching;
         if (_readyButton != null) _readyButton.interactable = !busy && canSetReady;
         if (_startButton != null) _startButton.interactable = !busy && (!hasActivePreparation || _lastPresentation.CanStart) && !_awaitingPartyCompletion;
         if (_friendlyFireButton != null) _friendlyFireButton.interactable = !busy && _lastPresentation.CanToggleFriendlyFire;
@@ -339,10 +319,11 @@ public sealed class TownRaidPreparationView : MonoBehaviour
         if (_reconnectButton != null) _reconnectButton.interactable = !busy;
         if (_discardReconnectButton != null) _discardReconnectButton.interactable = !busy;
         if (_closeButton != null) _closeButton.interactable = !busy;
+        if (_preparationCloseButton != null) _preparationCloseButton.interactable = !busy && !launching;
 
         if (!string.IsNullOrWhiteSpace(status))
         {
-            ShowStatus(status);
+            ShowStatus(status, transient: true, tone: busy ? TownRaidPreparationTone.Pending : TownRaidPreparationTone.Neutral);
         }
     }
 
@@ -356,15 +337,8 @@ public sealed class TownRaidPreparationView : MonoBehaviour
         _cancellationNotice = null;
         _startNotice = null;
         _actionNotice = null;
+        _transientStatus = null;
         _awaitingPartyCompletion = awaitingPartyCompletion;
-        if (_inspectionView != null && _inspectionView.IsOpen)
-        {
-            if (TownRaidPreparationInspectionRules.TryFindInspectable(presentation,
-                _inspectionView.InspectedProfileId, out var inspectedMember))
-                _inspectionView.Present(inspectedMember);
-            else
-                _inspectionView.Hide();
-        }
         TownRaidPreparationSnapshot snapshot = presentation.Snapshot;
         _localReady = presentation.LocalReady;
         if (_codeInput != null)
@@ -373,11 +347,77 @@ public sealed class TownRaidPreparationView : MonoBehaviour
             _codeInput.interactable = false;
         }
 
+        bool waiting = UsesWaitingPanel;
+        if (waiting)
+        {
+            // Marking Ready resolves a weapon rejection; every other notice lasts until the next snapshot.
+            if (presentation.LocalReady) _rejectionNotice = null;
+            ShowSubPanel(true);
+            _waitingPanel.Present(presentation, ResolveFooter());
+        }
+        else
+        {
+            ShowStatus(BuildLegacyStatus(presentation, awaitingPartyCompletion));
+        }
+
+        if (_createButton != null) _createButton.gameObject.SetActive(false);
+        if (_joinButton != null) _joinButton.gameObject.SetActive(false);
+        if (_copyButton != null)
+        {
+            _copyButton.gameObject.SetActive(true);
+            // The preparation is locked once the launch starts: nothing on the panel acts any more.
+            _copyButton.interactable = !_busy && !presentation.IsLaunching;
+        }
+        if (_preparationCloseButton != null) _preparationCloseButton.interactable = !_busy && !presentation.IsLaunching;
+        if (_readyButton != null)
+        {
+            _readyButton.gameObject.SetActive(true);
+            if (!waiting)
+            {
+                _readyButton.GetComponentInChildren<TMP_Text>().text = presentation.LocalReady ? "Cancelar Ready" : "Ready";
+            }
+
+            _readyButton.interactable = !_busy && presentation.CanSetReady && CanToggleReady();
+        }
+        if (_startButton != null)
+        {
+            if (!waiting) _startButton.gameObject.SetActive(presentation.IsHost);
+            _startButton.interactable = !_busy && presentation.CanStart && !awaitingPartyCompletion;
+        }
+        if (_friendlyFireButton != null)
+        {
+            if (!waiting)
+            {
+                _friendlyFireButton.gameObject.SetActive(true);
+                TMP_Text label = _friendlyFireButton.GetComponentInChildren<TMP_Text>();
+                if (label != null)
+                {
+                    label.text = presentation.FriendlyFireEnabled ? "Fuego amigo: Activado" : "Fuego amigo: Desactivado";
+                }
+            }
+
+            _friendlyFireButton.interactable = !_busy && presentation.CanToggleFriendlyFire;
+        }
+        if (_leaveButton != null)
+        {
+            _leaveButton.gameObject.SetActive(waiting || presentation.CanLeave);
+            _leaveButton.interactable = !_busy && presentation.CanLeave;
+            TMP_Text label = waiting ? null : _leaveButton.GetComponentInChildren<TMP_Text>();
+            if (label != null)
+            {
+                label.text = "Abandonar preparación";
+            }
+        }
+        HideReconnectOpportunity();
+    }
+
+    /// <summary>The text roster and status of views without the Waiting-state panel (Build() views).</summary>
+    private static string BuildLegacyStatus(in TownRaidPreparationPresentation presentation, bool awaitingPartyCompletion)
+    {
         var status = new System.Text.StringBuilder();
         status.Append("Jugadores: ").Append(presentation.Members.Count)
             .Append(" / ").Append(TownRaidPreparationRules.MaxMembers).AppendLine();
-        bool cardsAvailable = PresentMemberCards(presentation);
-        for (int index = 0; !cardsAvailable && index < presentation.Members.Count; index++)
+        for (int index = 0; index < presentation.Members.Count; index++)
         {
             TownRaidPreparationPresentation.Member member = presentation.Members[index];
             status.Append(member.DisplayName);
@@ -395,7 +435,7 @@ public sealed class TownRaidPreparationView : MonoBehaviour
 
         if (presentation.IsLaunching)
         {
-            status.Append(TownRaidPreparationActionText.FormatLaunchStatus(presentation));
+            status.Append(TownRaidPreparationLaunchRules.SummaryText(presentation));
         }
         else
         {
@@ -412,98 +452,29 @@ public sealed class TownRaidPreparationView : MonoBehaviour
             status.AppendLine().Append(AwaitingPartyCompletionMessage);
         }
 
-        ShowStatus(status.ToString());
-        if (_createButton != null) _createButton.gameObject.SetActive(false);
-        if (_joinButton != null) _joinButton.gameObject.SetActive(false);
-        if (_copyButton != null) _copyButton.gameObject.SetActive(true);
-        if (_readyButton != null)
-        {
-            _readyButton.gameObject.SetActive(true);
-            _readyButton.GetComponentInChildren<TMP_Text>().text = presentation.LocalReady ? "Cancelar Ready" : "Ready";
-            _readyButton.interactable = !_busy && presentation.CanSetReady && CanToggleReady();
-        }
-        if (_startButton != null)
-        {
-            _startButton.gameObject.SetActive(presentation.IsHost);
-            _startButton.interactable = !_busy && presentation.CanStart && !awaitingPartyCompletion;
-        }
-        if (_friendlyFireButton != null)
-        {
-            _friendlyFireButton.gameObject.SetActive(true);
-            TMP_Text label = _friendlyFireButton.GetComponentInChildren<TMP_Text>();
-            if (label != null)
-            {
-                label.text = presentation.FriendlyFireEnabled ? "Fuego amigo: Activado" : "Fuego amigo: Desactivado";
-            }
-            _friendlyFireButton.interactable = !_busy && presentation.CanToggleFriendlyFire;
-        }
-        if (_leaveButton != null)
-        {
-            _leaveButton.gameObject.SetActive(presentation.CanLeave);
-            _leaveButton.interactable = !_busy && presentation.CanLeave;
-            TMP_Text label = _leaveButton.GetComponentInChildren<TMP_Text>();
-            if (label != null)
-            {
-                label.text = "Abandonar preparación";
-            }
-        }
-        HideReconnectOpportunity();
+        return status.ToString();
     }
 
-    private bool PresentMemberCards(in TownRaidPreparationPresentation presentation)
-    {
-        if (_memberCardPrefab == null || _memberCardContainer == null)
-        {
-            HideMemberCards();
-            if (!_cardConfigurationErrorLogged)
-            {
-                Debug.LogError("TownRaidPreparationView requires member card prefab and container references; using text roster fallback.", this);
-                _cardConfigurationErrorLogged = true;
-            }
-            return false;
-        }
+    /// <summary>The footer line for the current notices, transient message and presentation.</summary>
+    private TownRaidPreparationFooterStatus ResolveFooter() =>
+        TownRaidPreparationFooterRules.Resolve(
+            _lastPresentation, HighestPriorityNotice(), _transientStatus, _awaitingPartyCompletion, ResolveNoticeTone());
 
-        for (int index = 0; index < presentation.Members.Count; index++)
-        {
-            if (index == _memberCards.Count)
-            {
-                TownRaidPreparationMemberCardView card = Instantiate(_memberCardPrefab, _memberCardContainer);
-                card.Selected += ForwardMemberSelected;
-                _memberCards.Add(card);
-            }
-            _memberCards[index].gameObject.SetActive(true);
-            _memberCards[index].Present(presentation.Members[index]);
-        }
-        for (int index = presentation.Members.Count; index < _memberCards.Count; index++)
-            _memberCards[index].gameObject.SetActive(false);
-        return true;
+    // Same precedence the stacked status text has always used: Start, action, cancellation, then rejection.
+    private string HighestPriorityNotice()
+    {
+        if (!string.IsNullOrEmpty(_startNotice)) return _startNotice;
+        if (!string.IsNullOrEmpty(_actionNotice)) return _actionNotice;
+        if (!string.IsNullOrEmpty(_cancellationNotice)) return _cancellationNotice;
+        return _rejectionNotice;
     }
 
-    private void HideMemberCards()
+    private void RefreshFooter()
     {
-        for (int index = 0; index < _memberCards.Count; index++)
-            _memberCards[index].gameObject.SetActive(false);
-    }
-
-    private void ForwardMemberSelected(ProfileId profileId)
-    {
-        if (TownRaidPreparationInspectionRules.TryFindInspectable(_lastPresentation, profileId, out var member))
+        if (UsesWaitingPanel && _preparationPanel.activeSelf && _lastPresentation.Snapshot.RaidCode.IsValid)
         {
-            if (_inspectionView != null)
-                _inspectionView.Present(member);
-            else if (!_inspectionConfigurationErrorLogged)
-            {
-                Debug.LogError("TownRaidPreparationView requires an inspection view reference for member inspection.", this);
-                _inspectionConfigurationErrorLogged = true;
-            }
+            _waitingPanel.PresentFooter(ResolveFooter());
         }
-        MemberSelected?.Invoke(profileId);
-    }
-
-    private void OnDestroy()
-    {
-        for (int index = 0; index < _memberCards.Count; index++)
-            if (_memberCards[index] != null) _memberCards[index].Selected -= ForwardMemberSelected;
     }
 
     public void PresentReconnectOpportunity(in RaidReconnectTicket ticket)
@@ -511,8 +482,8 @@ public sealed class TownRaidPreparationView : MonoBehaviour
         _lastPresentation = default;
         _startNotice = null;
         _actionNotice = null;
-        HideInspection();
-        HideMemberCards();
+        _transientStatus = null;
+        ShowSubPanel(false);
         _localReady = false;
         if (_codeInput != null)
         {
@@ -520,7 +491,10 @@ public sealed class TownRaidPreparationView : MonoBehaviour
             _codeInput.interactable = false;
         }
 
-        ShowStatus($"Tenés una expedición en curso (Raid {ticket.RaidCode.Value}).\nPodés volver a la raid o descartar la oportunidad.");
+        _noPreparationView?.SetReconnectMode(true);
+        ShowStatus(
+            $"Tenés una expedición en curso (Raid {ticket.RaidCode.Value}).\nPodés volver a la raid o descartar la oportunidad.",
+            tone: TownRaidPreparationTone.Pending);
 
         if (_reconnectButton != null) _reconnectButton.gameObject.SetActive(true);
         if (_discardReconnectButton != null) _discardReconnectButton.gameObject.SetActive(true);
@@ -536,13 +510,16 @@ public sealed class TownRaidPreparationView : MonoBehaviour
 
     public void HideReconnectOpportunity()
     {
+        _noPreparationView?.SetReconnectMode(false);
         if (_reconnectButton != null) _reconnectButton.gameObject.SetActive(false);
         if (_discardReconnectButton != null) _discardReconnectButton.gameObject.SetActive(false);
     }
 
     public void ShowInvalidCode()
     {
-        ShowStatus("El código debe tener exactamente 6 números.");
+        // The authored panel shows it under the code field; the flat view shows it as its status.
+        ShowStatus(TownRaidPreparationCodeRules.InvalidCodeMessage, transient: true, tone: TownRaidPreparationTone.Failed);
+        _noPreparationView?.ShowCodeError(TownRaidPreparationCodeRules.InvalidCodeMessage);
     }
 
     public void ShowTransitionFailure(SessionTransitionResult result)
@@ -553,7 +530,7 @@ public sealed class TownRaidPreparationView : MonoBehaviour
             return;
         }
 
-        ShowStatus(message);
+        ShowStatus(message, transient: true, tone: TownRaidPreparationTone.Failed);
     }
 
     /// <summary>
@@ -565,7 +542,7 @@ public sealed class TownRaidPreparationView : MonoBehaviour
         SetBusy(false);
         _rejectionNotice = Describe(reason);
         _cancellationNotice = null;
-        ShowStatus(_rejectionNotice);
+        ShowStatus(_rejectionNotice, tone: TownRaidPreparationTone.Failed);
     }
 
     /// <summary>
@@ -588,7 +565,7 @@ public sealed class TownRaidPreparationView : MonoBehaviour
 
         SetBusy(false);
         _cancellationNotice = message;
-        ShowStatus(_statusBody ?? message);
+        ShowStatus(_statusBody ?? message, tone: _statusBaseTone);
     }
 
     /// <summary>
@@ -603,7 +580,7 @@ public sealed class TownRaidPreparationView : MonoBehaviour
         }
 
         _startNotice = message;
-        ShowStatus(_statusBody ?? string.Empty);
+        ShowStatus(_statusBody ?? string.Empty, tone: _statusBaseTone);
     }
 
     /// <summary>
@@ -618,7 +595,9 @@ public sealed class TownRaidPreparationView : MonoBehaviour
         }
 
         _actionNotice = message;
-        ShowStatus(_statusBody ?? string.Empty);
+        ShowStatus(_statusBody ?? string.Empty, tone: _statusBaseTone);
+        // The directory can refuse a code the client already accepted: it belongs under the code field like the local check.
+        if (result == TownRaidPreparationActionResult.InvalidCode) _noPreparationView?.ShowCodeError(message);
     }
 
     private static string Describe(ExpeditionPreparationResult reason) => reason switch
@@ -628,7 +607,7 @@ public sealed class TownRaidPreparationView : MonoBehaviour
         ExpeditionPreparationResult.AttributeRequirementsNotMet =>
             "Tus atributos actuales no cumplen los requisitos del arma preparada.",
         ExpeditionPreparationResult.PreparedWeaponRequired =>
-            "Necesitás un arma equipada para salir de expedición. Pedile una al Entrenador.",
+            TownRaidPreparationFooterRules.WeaponRequiredMessage,
         ExpeditionPreparationResult.LoadoutFull =>
             "No hay espacio en el Loadout para preparar un arma.",
         ExpeditionPreparationResult.ReservationFailed =>
@@ -709,11 +688,19 @@ public sealed class TownRaidPreparationView : MonoBehaviour
         }
 
         GUIUtility.systemCopyBuffer = raidCode.Value;
-        ShowStatus("Código copiado.");
+        ShowStatus("Código copiado.", transient: true);
     }
 
-    private void ShowStatus(string status)
+    /// <param name="transient">
+    /// True for a one-off message (copied code, busy status, failure): the Waiting-state footer shows it until
+    /// the next snapshot, below any notice.
+    /// </param>
+    /// <param name="tone">Colour of the no-preparation notice line when no notice outranks it.</param>
+    private void ShowStatus(string status, bool transient = false, TownRaidPreparationTone tone = TownRaidPreparationTone.Neutral)
     {
+        if (transient) _transientStatus = status;
+        _statusBaseTone = tone;
+        RefreshFooter();
         if (_statusText == null)
         {
             return;
@@ -731,12 +718,26 @@ public sealed class TownRaidPreparationView : MonoBehaviour
         {
             text = string.IsNullOrEmpty(text) ? _actionNotice : $"{_actionNotice}\n{text}";
         }
-        _statusText.text = string.IsNullOrEmpty(_startNotice) ? text : $"{_startNotice}\n{text}";
-        if (_statusScroll != null)
+        text = string.IsNullOrEmpty(_startNotice) ? text : $"{_startNotice}\n{text}";
+        if (_noPreparationView != null && text.EndsWith("\n" + TownRaidPreparationNoPreparationRules.DefaultStatus, StringComparison.Ordinal))
         {
-            Canvas.ForceUpdateCanvases();
-            _statusScroll.verticalNormalizedPosition = 1f;
+            // The authored panel's subtitle already says the default hint; under a notice it would only repeat it.
+            text = text.Substring(0, text.Length - TownRaidPreparationNoPreparationRules.DefaultStatus.Length - 1);
         }
+
+        _statusText.text = text;
+        _noPreparationView?.PresentNotice(text, ResolveNoticeTone());
+    }
+
+    /// <summary>A refused action or rejection is a failure, a cancellation is a wait, anything else keeps its own tone.</summary>
+    private TownRaidPreparationTone ResolveNoticeTone()
+    {
+        if (!string.IsNullOrEmpty(_startNotice) || !string.IsNullOrEmpty(_actionNotice) || !string.IsNullOrEmpty(_rejectionNotice))
+        {
+            return TownRaidPreparationTone.Failed;
+        }
+
+        return !string.IsNullOrEmpty(_cancellationNotice) ? TownRaidPreparationTone.Pending : _statusBaseTone;
     }
 
     private static TMP_InputField CreateCodeInput(Transform parent)

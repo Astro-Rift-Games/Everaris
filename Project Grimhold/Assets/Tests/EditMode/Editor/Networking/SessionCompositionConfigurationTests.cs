@@ -580,55 +580,83 @@ public sealed class SessionCompositionConfigurationTests
         GameObject prefab = AssetDatabase.LoadAssetAtPath<GameObject>(TownRaidPreparationViewPath);
 
         Assert.That(prefab, Is.Not.Null);
-        Assert.That(prefab.GetComponent<TownRaidPreparationView>(), Is.Not.Null);
-        Assert.That(prefab.transform.Find("RaidCodePanel/Abandonar preparacion"), Is.Not.Null);
-        Transform statusViewport = prefab.transform.Find("RaidCodePanel/StatusViewport");
-        TMP_Text status = statusViewport?.Find("Status")?.GetComponent<TMP_Text>();
-        Assert.That(status, Is.Not.Null);
-        Assert.That(statusViewport.GetComponent<ScrollRect>(), Is.Not.Null);
+        var view = prefab.GetComponent<TownRaidPreparationView>();
+        Assert.That(view, Is.Not.Null);
+        var serializedView = new SerializedObject(view);
 
-        Transform cardsViewport = prefab.transform.Find("RaidCodePanel/MemberCardsViewport");
-        ScrollRect cardsScroll = cardsViewport?.GetComponent<ScrollRect>();
-        Assert.That(cardsScroll, Is.Not.Null);
-        Assert.That(cardsScroll.vertical, Is.True);
-        Assert.That(cardsScroll.content.GetComponent<GridLayoutGroup>(), Is.Not.Null);
-        Assert.That(cardsScroll.content.GetComponent<ContentSizeFitter>().verticalFit,
-            Is.EqualTo(ContentSizeFitter.FitMode.PreferredSize));
-
-        var serializedView = new SerializedObject(prefab.GetComponent<TownRaidPreparationView>());
-        Assert.That(serializedView.FindProperty("_memberCardContainer").objectReferenceValue,
-            Is.SameAs(cardsScroll.content));
-        var cardPrefab = serializedView.FindProperty("_memberCardPrefab").objectReferenceValue
-            as TownRaidPreparationMemberCardView;
-        Assert.That(cardPrefab, Is.Not.Null);
-
-        SerializedProperty cardReference = new SerializedObject(cardPrefab).GetIterator();
-        while (cardReference.NextVisible(true))
+        // Every region and control the view drives is a serialized reference, not a transform path.
+        foreach (string field in new[]
         {
-            if (cardReference.propertyType == SerializedPropertyType.ObjectReference &&
-                cardReference.name.StartsWith("_"))
+            "_promptRoot", "_promptText", "_panelRoot", "_noPreparationPanel", "_noPreparationView", "_preparationPanel",
+            "_waitingPanel", "_statusText", "_codeInput", "_createButton", "_joinButton", "_reconnectButton",
+            "_discardReconnectButton", "_closeButton"
+        })
+        {
+            Assert.That(serializedView.FindProperty(field)?.objectReferenceValue, Is.Not.Null, field);
+        }
+
+        // The no-preparation panel: every serialized reference authored, the notice line is the view's status text,
+        // and the six-cell code input is wired to the view's input field.
+        var noPreparation = serializedView.FindProperty("_noPreparationView").objectReferenceValue as TownRaidPreparationNoPreparationPanelView;
+        Assert.That(noPreparation.gameObject, Is.SameAs(serializedView.FindProperty("_noPreparationPanel").objectReferenceValue));
+        SerializedProperty noPreparationReference = new SerializedObject(noPreparation).GetIterator();
+        while (noPreparationReference.NextVisible(true))
+        {
+            if (noPreparationReference.propertyType == SerializedPropertyType.ObjectReference &&
+                noPreparationReference.name.StartsWith("_"))
             {
-                Assert.That(cardReference.objectReferenceValue, Is.Not.Null, cardReference.name);
+                Assert.That(noPreparationReference.objectReferenceValue, Is.Not.Null, noPreparationReference.name);
+            }
+        }
+        Assert.That(new SerializedObject(noPreparation).FindProperty("_noticeText").objectReferenceValue,
+            Is.SameAs(serializedView.FindProperty("_statusText").objectReferenceValue));
+        var codeCells = noPreparation.GetComponentInChildren<TownRaidPreparationCodeCellsView>(true);
+        Assert.That(codeCells, Is.Not.Null);
+        Assert.That(new SerializedObject(codeCells).FindProperty("_input").objectReferenceValue,
+            Is.SameAs(serializedView.FindProperty("_codeInput").objectReferenceValue));
+        Assert.That(new SerializedObject(codeCells).FindProperty("_cells").arraySize, Is.EqualTo(RaidCode.Length));
+
+        // The waiting panel: every serialized reference authored, a four-row checklist with matching icons,
+        // a scrollable other-teams area and the footer actions.
+        var panel = serializedView.FindProperty("_waitingPanel").objectReferenceValue as TownRaidPreparationWaitingPanelView;
+        var serializedPanel = new SerializedObject(panel);
+        SerializedProperty reference = serializedPanel.GetIterator();
+        while (reference.NextVisible(true))
+        {
+            if (reference.propertyType == SerializedPropertyType.ObjectReference && reference.name.StartsWith("_"))
+            {
+                Assert.That(reference.objectReferenceValue, Is.Not.Null, reference.name);
+            }
+        }
+        Assert.That(serializedPanel.FindProperty("_checklistTexts").arraySize, Is.EqualTo(4));
+        Assert.That(serializedPanel.FindProperty("_checklistIcons").arraySize, Is.EqualTo(4));
+        var scroll = serializedPanel.FindProperty("_otherTeamsScroll").objectReferenceValue as ScrollRect;
+        Assert.That(scroll.vertical, Is.True);
+        Assert.That(scroll.content.GetComponent<GridLayoutGroup>(), Is.Not.Null);
+        Assert.That(scroll.content.GetComponent<ContentSizeFitter>().verticalFit,
+            Is.EqualTo(ContentSizeFitter.FitMode.PreferredSize));
+        Assert.That(serializedPanel.FindProperty("_otherTeamsContainer").objectReferenceValue, Is.SameAs(scroll.content));
+
+        // The pooled card and team box prefabs are completely wired (every serialized reference set).
+        foreach (string field in new[] { "_localCardPrefab", "_compactCardPrefab", "_teamBoxPrefab" })
+        {
+            var pooled = serializedPanel.FindProperty(field).objectReferenceValue as Component;
+            Assert.That(pooled, Is.Not.Null, field);
+            SerializedProperty pooledReference = new SerializedObject(pooled).GetIterator();
+            while (pooledReference.NextVisible(true))
+            {
+                if (pooledReference.propertyType == SerializedPropertyType.ObjectReference &&
+                    pooledReference.name.StartsWith("_"))
+                {
+                    Assert.That(pooledReference.objectReferenceValue, Is.Not.Null, field + "." + pooledReference.name);
+                }
             }
         }
 
-        var inspection = serializedView.FindProperty("_inspectionView").objectReferenceValue
-            as TownRaidPreparationInspectionView;
-        Assert.That(inspection, Is.Not.Null);
-        var serializedInspection = new SerializedObject(inspection);
-        Assert.That(serializedInspection.FindProperty("_root").objectReferenceValue, Is.Not.Null);
-        Assert.That(serializedInspection.FindProperty("_titleText").objectReferenceValue, Is.Not.Null);
-        Assert.That(serializedInspection.FindProperty("_closeButton").objectReferenceValue, Is.Not.Null);
-        Assert.That(serializedInspection.FindProperty("_tooltip").objectReferenceValue, Is.Not.Null);
-        SerializedProperty slots = serializedInspection.FindProperty("_slots");
-        var inspectedSlots = new HashSet<EquipmentSlot>();
-        for (int index = 0; index < slots.arraySize; index++)
-        {
-            var slot = slots.GetArrayElementAtIndex(index).objectReferenceValue as TownRaidPreparationInspectionSlotView;
-            Assert.That(slot, Is.Not.Null);
-            inspectedSlots.Add(slot.Slot);
-        }
-        Assert.That(inspectedSlots, Is.EquivalentTo(EquipmentSlotRules.AllSlots));
+        // The tooltip is the one shared EquipmentTooltipView of the view prefab; the inspection panel is gone.
+        Assert.That(serializedPanel.FindProperty("_tooltip").objectReferenceValue,
+            Is.SameAs(prefab.GetComponentInChildren<EquipmentTooltipView>(true)));
+        Assert.That(prefab.transform.Find("MemberInspection"), Is.Null);
     }
 
     [Test]
@@ -665,8 +693,9 @@ public sealed class SessionCompositionConfigurationTests
         Assert.That(attributeView.AvailablePointsText, Is.Not.Null);
         Assert.That(attributeView.CloseButton, Is.Not.Null);
         Assert.That(attributeView.Rows.Count, Is.EqualTo(6));
-        Assert.That(raidView.transform.Find("RaidCodePanel/RaidCodeInput")?.GetComponent<TMP_InputField>(), Is.Not.Null);
-        Assert.That(raidView.transform.Find("RaidCodePanel/StatusViewport/Status")?.GetComponent<TMP_Text>(), Is.Not.Null);
+        var serializedRaidView = new SerializedObject(raidView);
+        Assert.That(serializedRaidView.FindProperty("_codeInput").objectReferenceValue, Is.InstanceOf<TMP_InputField>());
+        Assert.That(serializedRaidView.FindProperty("_statusText").objectReferenceValue, Is.InstanceOf<TMP_Text>());
     }
 
     [Test]

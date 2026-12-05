@@ -18,13 +18,13 @@ public static class TownRaidPreparationActionText
             TownRaidPreparationActionResult.PartyUnavailable =>
                 "Tu grupo todavía no se resolvió en Town. Esperá unos segundos y volvé a intentar.",
             TownRaidPreparationActionResult.InvalidCode =>
-                "El código debe tener exactamente 6 números.",
+                TownRaidPreparationCodeRules.InvalidCodeMessage,
             TownRaidPreparationActionResult.CodeNotFound =>
                 "No existe ninguna preparación con ese código.",
             TownRaidPreparationActionResult.PreparationFull =>
                 "La preparación está llena.",
             TownRaidPreparationActionResult.PreparationLaunching =>
-                "La preparación ya está en lanzamiento y no admite cambios.",
+                "La expedición ya se está iniciando y la preparación no admite cambios.",
             TownRaidPreparationActionResult.NotInPreparation =>
                 "No formás parte de una preparación activa.",
             TownRaidPreparationActionResult.NotHost =>
@@ -74,46 +74,5 @@ public static class TownRaidPreparationActionText
         return unreadyNames.Count == 1
             ? $"Falta marcar Listo: {unreadyNames[0]}."
             : $"Faltan marcar Listo: {string.Join(", ", unreadyNames)}.";
-    }
-
-    /// <summary>
-    /// Formats live confirmation progress while the preparation is in <see cref="TownRaidPreparationState.Launching"/>.
-    /// </summary>
-    public static string FormatLaunchStatus(in TownRaidPreparationPresentation presentation)
-    {
-        if (!presentation.IsLaunching || presentation.Members == null || presentation.Members.Count == 0)
-        {
-            return string.Empty;
-        }
-
-        int total = presentation.Members.Count;
-        int acknowledged = presentation.AcknowledgedCount;
-        if (acknowledged >= total)
-        {
-            return $"Lanzando expedición... Todos confirmados ({acknowledged}/{total}). Conectando a la incursión...";
-        }
-
-        var confirmed = new List<string>(total);
-        var pending = new List<string>(total);
-        for (int index = 0; index < total; index++)
-        {
-            TownRaidPreparationPresentation.Member member = presentation.Members[index];
-            string name = string.IsNullOrWhiteSpace(member.DisplayName) ? "Jugador" : member.DisplayName;
-            if (member.LaunchAcknowledged) confirmed.Add(name);
-            else pending.Add(name);
-        }
-
-        var builder = new System.Text.StringBuilder();
-        builder.Append("Lanzando expedición... Confirmados: ").Append(acknowledged).Append('/').Append(total).Append('.');
-        if (confirmed.Count > 0)
-        {
-            builder.AppendLine().Append("Confirmados: ").Append(string.Join(", ", confirmed)).Append('.');
-        }
-        if (pending.Count > 0)
-        {
-            builder.AppendLine().Append("Esperando confirmación: ").Append(string.Join(", ", pending)).Append('.');
-        }
-
-        return builder.ToString();
     }
 }

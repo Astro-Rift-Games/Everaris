@@ -32,6 +32,14 @@ public sealed class TownRaidPreparationPresenter : NetworkBehaviour
     private bool _presentedAwaitingPartyCompletion;
     private NetworkObject _openNpc;
     private bool _reportedMissingViewPrefab;
+    private ApplicationStashContext _stashContext;
+    private TownRaidPreparationPresentation.TeamPartyResolver _teamPartyResolver;
+
+    /// <summary>
+    /// The local player's Town party as of the last no-preparation presentation; the view paints it in the
+    /// "Tu Party" block of the no-preparation panel.
+    /// </summary>
+    public TownRaidPreparationPartySummary LocalPartySummary { get; private set; }
 
     private void Awake()
     {
@@ -189,6 +197,8 @@ public sealed class TownRaidPreparationPresenter : NetworkBehaviour
     {
         BindDirectory(npc.PreparationDirectory);
         _partyDirectory = Runner.GetComponent<TownPartyDirectoryContext>()?.Directory;
+        // Resolved once per open (never per Render): the application composition root for local equipment.
+        _stashContext = FindAnyObjectByType<ApplicationStashContext>();
         _openNpc = target;
         _view.Open();
         if (!_view.IsPanelOpen)
@@ -264,7 +274,8 @@ public sealed class TownRaidPreparationPresenter : NetworkBehaviour
         {
             if (force || !_showingNoPreparation)
             {
-                _view.PresentNoPreparation(awaitingPartyCompletion);
+                UpdateLocalPartySummary(localProfile);
+                _view.PresentNoPreparation(awaitingPartyCompletion, LocalPartySummary);
                 _showingNoPreparation = true;
                 _presentedPreparation = null;
                 _presentedPresentation = default;
@@ -280,10 +291,14 @@ public sealed class TownRaidPreparationPresenter : NetworkBehaviour
         }
 
         if (!force && !_showingNoPreparation && _presentedPreparation == preparation &&
-            _presentedRevision == preparation.SnapshotRevision && MemberPresentationMatches(snapshot))
+            _presentedRevision == preparation.SnapshotRevision && MemberPresentationMatches(snapshot) &&
+            !WeaponReadinessBecameKnown(localProfile))
         {
             return;
         }
+
+        _teamPartyResolver ??= TryResolveTeamParty;
+        TownRaidPreparationPresentation.WeaponReadiness weaponReadiness = ResolveLocalWeaponReadiness(localProfile);
 
         TownRaidPreparationPresentation.DisplayNameResolver resolver = _partyDirectory != null
             ? _partyDirectory.TryGetDisplayName
@@ -296,11 +311,14 @@ public sealed class TownRaidPreparationPresenter : NetworkBehaviour
                 localProfile,
                 resolver,
                 equipmentResolver,
+                _teamPartyResolver,
+                weaponReadiness,
                 out TownRaidPreparationPresentation presentation))
         {
             if (force || !_showingNoPreparation)
             {
-                _view.PresentNoPreparation(awaitingPartyCompletion);
+                UpdateLocalPartySummary(localProfile);
+                _view.PresentNoPreparation(awaitingPartyCompletion, LocalPartySummary);
                 _showingNoPreparation = true;
                 _presentedPreparation = null;
                 _presentedPresentation = default;
@@ -353,9 +371,59 @@ public sealed class TownRaidPreparationPresenter : NetworkBehaviour
             {
                 return false;
             }
+
+            // Provisional teams follow Town parties only while the roster is mutable; frozen
+            // cohorts keep the ordinals captured by the State Authority.
+            if (member.TeamOrdinal == 0)
+            {
+                TryResolveTeamParty(profileId, out int partyId, out int partySize);
+                if (member.PartyId != partyId || member.PartySize != partySize)
+                {
+                    return false;
+                }
+            }
         }
 
         return true;
+    }
+
+    private bool TryResolveTeamParty(ProfileId profileId, out int partyId, out int partySize)
+    {
+        partyId = 0;
+        partySize = 0;
+        // Runs for every member on every Render while the panel is open: the allocation-free lookup, not a snapshot copy.
+        return _partyDirectory != null && _partyDirectory.TryGetPartyMembership(profileId, out partyId, out partySize);
+    }
+
+    /// <summary>
+    /// Evaluates the Ready weapon prerequisite from the local profile's prepared equipment;
+    /// Unknown while the application stash services or the loot catalog are unavailable.
+    /// </summary>
+    private TownRaidPreparationPresentation.WeaponReadiness ResolveLocalWeaponReadiness(ProfileId localProfile) =>
+        TownRaidPreparationWeaponReadinessSource.Resolve(_stashContext, localProfile);
+
+    // While Unknown the only per-Render cost is the cheap availability check; the loadout is read once it can be judged.
+    private bool WeaponReadinessBecameKnown(ProfileId localProfile) =>
+        _presentedPresentation.LocalWeaponReadiness == TownRaidPreparationPresentation.WeaponReadiness.Unknown &&
+        TownRaidPreparationWeaponReadinessSource.CanJudge(_stashContext, localProfile);
+
+    private void UpdateLocalPartySummary(ProfileId localProfile)
+    {
+        TownRaidPreparationPartySummary summary = TownRaidPreparationPartySummary.None;
+        if (_partyDirectory != null && _partyDirectory.TryGetParty(localProfile, out TownPartySnapshot party))
+        {
+            _partyDirectory.TryGetDisplayName(localProfile, out string localName);
+            string companionName = null;
+            if (party.Members.Count == TownPartyRules.MaxMembers)
+            {
+                ProfileId companion = party.Members[0] == localProfile ? party.Members[1] : party.Members[0];
+                _partyDirectory.TryGetDisplayName(companion, out companionName);
+            }
+
+            summary = TownRaidPreparationPartySummary.FromParty(party, localProfile, localName, companionName);
+        }
+
+        LocalPartySummary = summary;
     }
 
     private void CreateRaid(string _)
@@ -502,13 +570,18 @@ public sealed class TownRaidPreparationPresenter : NetworkBehaviour
 
     private bool TryClosePanelFromInput()
     {
-        if (_view == null || !_view.IsPanelOpen)
+        // While the launch locks the panel the press is consumed without closing it (and without opening the pause menu).
+        switch (TownRaidPreparationPanelRules.ResolveInputClose(
+                    _view != null && _view.IsPanelOpen, _view != null && _view.IsLaunchLocked))
         {
-            return false;
+            case TownRaidPreparationInputClose.Close:
+                ClosePanel();
+                return true;
+            case TownRaidPreparationInputClose.Blocked:
+                return true;
+            default:
+                return false;
         }
-
-        ClosePanel();
-        return true;
     }
 
     private void Unbind()
@@ -542,6 +615,8 @@ public sealed class TownRaidPreparationPresenter : NetworkBehaviour
 
         BindDirectory(null);
         _partyDirectory = null;
+        _stashContext = null;
+        LocalPartySummary = TownRaidPreparationPartySummary.None;
         _presentedPreparation = null;
         _presentedPresentation = default;
         _presentedRevision = -1;

@@ -3,7 +3,6 @@ using System;
 using NUnit.Framework;
 using TMPro;
 using UnityEngine;
-using UnityEngine.TestTools;
 using UnityEngine.UI;
 using Assert = NUnit.Framework.Assert;
 
@@ -15,14 +14,12 @@ public sealed class TownRaidLaunchStatusFeedbackTests
 
     private GameObject _root;
     private TownRaidPreparationView _view;
-    private bool _cardFallbackLogExpected;
 
     [SetUp]
     public void SetUp()
     {
         _root = new GameObject(nameof(TownRaidLaunchStatusFeedbackTests));
         _view = TownRaidPreparationView.CreateEditorSource(_root.transform);
-        _cardFallbackLogExpected = false;
         _view.Open();
     }
 
@@ -43,10 +40,10 @@ public sealed class TownRaidLaunchStatusFeedbackTests
         Present(presentation);
 
         string text = StatusText();
-        StringAssert.Contains("Lanzando expedición", text);
-        StringAssert.Contains("Confirmados: 1/2", text);
-        StringAssert.Contains("Host", text);
-        StringAssert.Contains("Esperando confirmación: Ana", text);
+        StringAssert.Contains(TownRaidPreparationLaunchRules.Title, text);
+        StringAssert.Contains("Confirmando participantes: 1 de 2", text);
+        StringAssert.Contains("Host — Host — Confirmado", text);
+        StringAssert.Contains("Ana — Confirmando...", text);
 
         Button leaveButton = _view.transform.Find("RaidCodePanel/Abandonar preparacion").GetComponent<Button>();
         Button readyButton = _view.transform.Find("RaidCodePanel/Ready").GetComponent<Button>();
@@ -63,15 +60,15 @@ public sealed class TownRaidLaunchStatusFeedbackTests
     }
 
     [Test]
-    public void LaunchingState_WhenAllConfirmed_ShowsConnectingToRaidText()
+    public void LaunchingState_WhenAllConfirmed_ShowsTheConnectingStatus()
     {
         TownRaidPreparationPresentation presentation = CreateLaunchingPresentation(hostAck: true, allyAck: true);
 
         Present(presentation);
 
         string text = StatusText();
-        StringAssert.Contains("Todos confirmados (2/2)", text);
-        StringAssert.Contains("Conectando a la incursión", text);
+        StringAssert.Contains(TownRaidPreparationLaunchRules.ConnectingTitle, text);
+        StringAssert.Contains(TownRaidPreparationLaunchRules.ConnectedCaption, text);
     }
 
     [TestCase(SessionConnectionState.ConnectingTown, "Conectando a Town")]
@@ -95,12 +92,6 @@ public sealed class TownRaidLaunchStatusFeedbackTests
 
     private void Present(in TownRaidPreparationPresentation presentation)
     {
-        if (!_cardFallbackLogExpected)
-        {
-            LogAssert.Expect(LogType.Error, "TownRaidPreparationView requires member card prefab and container references; using text roster fallback.");
-            _cardFallbackLogExpected = true;
-        }
-
         _view.PresentPreparation(presentation);
     }
 

@@ -137,8 +137,9 @@ cuffed-boot silhouette with distinct toe boxes and soles. These are
 category cues, not equipment-eligibility rules. Generic inventory and
 Quick Slot presentation explicitly hides this layer. Occupied entries hide it even when item art
 is missing, and two-handed off-hand reservation retains the existing weapon icon/alpha rather
-than an empty-category indicator. Town character-sheet, preparation inspection and the three
-member-card summary cells follow the same emptiness rule; portrait layers are unaffected.
+than an empty-category indicator. Town character-sheet and the member-card summary cells of the
+Raid preparation panel (whose icons open the shared hover tooltip described under Tooltip hierarchy) follow the same emptiness
+rule; portrait layers are unaffected.
 Both empty and item styles (anchors, position, size, pivot and color) are authored with the
 single Image. This preserves manually adjusted empty-category size/opacity independently
 from item geometry and restores normal item alpha when equipping; reserved items retain
@@ -546,8 +547,11 @@ Descripción (secondary) and a Valor footer (gold `FFD933`, the colour of the `V
 size is an integer multiple of it; a long Spanish title wraps inside the cap instead of widening the box. Spacing uses the 4-unit grid:
 12 units of padding, 4 between title and subtitle, 8 between sections. The view measures each element at the final inner width and
 stacks them, so the box is exactly as tall as its text. The frame is the Charcoal `panel_main` (darkest interior, thin edge), never
-raycast. A tooltip authored without `_maxWidth` (Merchant upgrade, Raid preparation inspection) keeps its fixed size and one bold text
-block, and `EquipmentTooltipPresentationBuilder.Build` keeps returning the unchanged flat text for them.
+raycast. A tooltip authored without `_maxWidth` (Merchant upgrade) keeps its fixed size and one bold text
+block, and `EquipmentTooltipPresentationBuilder.Build` keeps returning the unchanged flat text for it. The Town Raid preparation panel
+has no separate inspection view: hovering an equipment icon of a member card shows this same structured tooltip (a clone of the Stash
+tooltip, `_maxWidth` 380, authored by `TownRaidPreparationPanelComposition`), built by `EquipmentTooltipPresentationBuilder.Build` from the
+prepared `LootDefinition` alone, because prepared snapshots carry templates, not instances or confirmed attributes.
 
 The hierarchy reads explicit structure, never the flat text: `EquipmentTooltipPresentation` carries `Details` (`EquipmentTooltipDetails`:
 subtitle, ordered `EquipmentTooltipProperty(label, value)` entries with gem effect lines included, requirements, description and value) next to

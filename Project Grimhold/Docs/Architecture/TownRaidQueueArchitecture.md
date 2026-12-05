@@ -110,7 +110,7 @@ when the partner returns. `SessionConnectionCoordinator.IsAwaitingPartyCompletio
 `SocialPlayerIdentity.IsAwaitingPartyCompletion` replicates it and `TownPartyDirectory` reads it per
 player. `TownRaidPreparationDirectory` rejects Create, Join, Ready (cancelling Ready stays allowed) and
 Start from such a player, and the panel locks Ready, Start, Create and Join with the notice
-"Tu compañero sigue en la Dungeon. Espera a que finalice su expedición". The lock lifts automatically
+"Tu compañero sigue en la Dungeon. Esperá a que termine su expedición.". The lock lifts automatically
 when the restored Party clears the continuation. A claim whose other member already belongs to a Town
 Party (`TownPartyRules.IsContinuationSuperseded`, for example a partner who went through the main menu)
 is withdrawn and invalidated so the claimant abandons it and is unlocked. A partner who never reaches
@@ -120,10 +120,25 @@ the lock for single-client validation.
 
 ## Presentation
 
-`TownRaidPreparationPresenter` projects only the local profile's preparation. Without one it always
-shows the initial `Crear raid` / code-join state; a pending Duo continuity only locks it with the
-awaiting-partner notice described above. The
-existing panel presents the 1-16 roster in its bounded scroll area.
+`TownRaidPreparationPresenter` projects only the local profile's preparation. Without one it shows the
+"Tablón de la expedición" create / join-by-code state with the local "Tu Party" block (`LocalPartySummary`); a pending
+Duo continuity only locks it with the awaiting-partner notice described above. With one it shows the Waiting-state panel:
+the 1-16 roster grouped into teams, the "PARA INICIAR LA EXPEDICIÓN" checklist and a footer, all derived by pure rules from
+`TownRaidPreparationPresentation`.
+
+Teams are provisional while the roster is mutable and fixed once the State Authority froze the cohort. While
+Waiting, a team is the members that share a Town party (`TownPartyDirectory.TryGetPartyMembership` per member, a lookup
+that reads the networked entries in place without allocating and gives the structural verdict of `TownPartyRules.IsValid`);
+a Duo whose partner did not join the preparation keeps its "Dúo" label but counts only the members present. Once the
+launch froze the roster, a team is exactly the members that share a `TeamOrdinal`: two make a Duo, one a Solo, whatever the
+Town parties look like afterwards, and the panel then shows the fixed teams ("Tu equipo · fijado") under a dimmed, locked
+panel; the input-driven close (Escape) is swallowed while the launch locks it.
+
+The checklist item "Tu arma equipada" is judged before Ready from the local profile's prepared equipment:
+`TownRaidPreparationWeaponReadinessSource` reads `PreparedEquipmentLoadout.HasUsableWeapon` through the
+`ApplicationStashContext` and reports Unknown, without reading the loadout, while that context or the loot catalog is
+unavailable. Equipment is inspected by hovering an icon of a member card, which shows the shared inventory tooltip
+(see `RaidInventoryUIArchitecture.md`, Tooltip hierarchy); there is no separate inspection panel.
 
 `TownPartyHudPresenter` projects the authoritative Party only for `HasInputAuthority`. The preauthored
 `TownPartyHudView` always shows the local display name, shows the companion and `Abandonar Party`

@@ -2951,9 +2951,9 @@
       "sprite": "",
       "spriteAsset": "",
       "color": [
-        0.045,
-        0.055,
-        0.07,
+        1,
+        1,
+        1,
         0.94
       ],
       "sizeDelta": [
@@ -2981,474 +2981,19 @@
     },
     {
       "asset": "Assets/Prefabs/TownRaidPreparationView.prefab",
-      "fileId": "6314605252442866203",
-      "hierarchy": "TownRaidPreparationView[0]/RaidCodePanel[1]",
-      "sprite": "UI_0",
-      "spriteAsset": "Assets/Placeholder/UI/UI.png",
-      "color": [
-        1,
-        1,
-        1,
-        1
-      ],
-      "sizeDelta": [
-        -1200,
-        -200
-      ],
-      "anchorMin": [
-        0,
-        0
-      ],
-      "anchorMax": [
-        1,
-        1
-      ],
-      "pivot": [
-        0.5,
-        0.5
-      ],
-      "enabled": true,
-      "raycast": true,
-      "preserveAspect": false,
-      "migrate": true,
-      "target": "panel_main",
-      "reason": "Main rectangular window/HUD frame"
-    },
-    {
-      "asset": "Assets/Prefabs/TownRaidPreparationView.prefab",
-      "fileId": "4650559534022608794",
-      "hierarchy": "TownRaidPreparationView[0]/RaidCodePanel[1]/RaidCodeInput[1]",
-      "sprite": "UI_4",
-      "spriteAsset": "Assets/Placeholder/UI/UI.png",
-      "color": [
-        1,
-        1,
-        1,
-        1
-      ],
-      "sizeDelta": [
-        300,
-        75
-      ],
-      "anchorMin": [
-        0,
-        1
-      ],
-      "anchorMax": [
-        0,
-        1
-      ],
-      "pivot": [
-        0.5,
-        0.5
-      ],
-      "enabled": true,
-      "raycast": true,
-      "preserveAspect": false,
-      "migrate": true,
-      "target": "input_normal",
-      "reason": "Input backing with native focus/selected SpriteSwap"
-    },
-    {
-      "asset": "Assets/Prefabs/TownRaidPreparationView.prefab",
-      "fileId": "9200000000000000004",
-      "hierarchy": "TownRaidPreparationView[0]/RaidCodePanel[1]/StatusViewport[2]",
-      "sprite": "UI_3",
-      "spriteAsset": "Assets/Art/UI/UI.png",
-      "color": [
-        1,
-        1,
-        1,
-        1
-      ],
-      "sizeDelta": [
-        600,
-        60
-      ],
-      "anchorMin": [
-        0,
-        1
-      ],
-      "anchorMax": [
-        0,
-        1
-      ],
-      "pivot": [
-        0.5,
-        0.5
-      ],
-      "enabled": true,
-      "raycast": true,
-      "preserveAspect": false,
-      "migrate": false,
-      "target": "",
-      "reason": "Clipping/mask graphic, not container artwork"
-    },
-    {
-      "asset": "Assets/Prefabs/TownRaidPreparationView.prefab",
-      "fileId": "1699193758323292139",
-      "hierarchy": "TownRaidPreparationView[0]/RaidCodePanel[1]/MemberCardsViewport[3]",
+      "fileId": "5531993514435354450",
+      "hierarchy": "TownRaidPreparationView[0]/RaidCodePanel[1]/NoPreparationPanel[0]",
       "sprite": "",
       "spriteAsset": "",
       "color": [
-        0,
-        0,
-        0,
-        0
-      ],
-      "sizeDelta": [
-        700,
-        210
-      ],
-      "anchorMin": [
-        0.5,
-        1
-      ],
-      "anchorMax": [
-        0.5,
-        1
-      ],
-      "pivot": [
-        0.5,
-        1
-      ],
-      "enabled": true,
-      "raycast": true,
-      "preserveAspect": false,
-      "migrate": false,
-      "target": "",
-      "reason": "Clipping/mask graphic, not container artwork"
-    },
-    {
-      "asset": "Assets/Prefabs/TownRaidPreparationView.prefab",
-      "fileId": "6840724522282091058",
-      "hierarchy": "TownRaidPreparationView[0]/RaidCodePanel[1]/Crear raid[4]",
-      "sprite": "UI_13",
-      "spriteAsset": "Assets/Placeholder/UI/UI.png",
-      "color": [
         1,
         1,
         1,
         1
       ],
       "sizeDelta": [
-        300,
-        75
-      ],
-      "anchorMin": [
-        0,
-        1
-      ],
-      "anchorMax": [
-        0,
-        1
-      ],
-      "pivot": [
-        0.5,
-        0.5
-      ],
-      "enabled": true,
-      "raycast": true,
-      "preserveAspect": false,
-      "migrate": true,
-      "target": "button_normal",
-      "reason": "Button target graphic; five authored Selectable sprite states"
-    },
-    {
-      "asset": "Assets/Prefabs/TownRaidPreparationView.prefab",
-      "fileId": "1375793802995577939",
-      "hierarchy": "TownRaidPreparationView[0]/RaidCodePanel[1]/Reconectarse[5]",
-      "sprite": "UI_13",
-      "spriteAsset": "Assets/Placeholder/UI/UI.png",
-      "color": [
-        1,
-        1,
-        1,
-        1
-      ],
-      "sizeDelta": [
-        300,
-        75
-      ],
-      "anchorMin": [
-        0,
-        1
-      ],
-      "anchorMax": [
-        0,
-        1
-      ],
-      "pivot": [
-        0.5,
-        0.5
-      ],
-      "enabled": true,
-      "raycast": true,
-      "preserveAspect": false,
-      "migrate": true,
-      "target": "button_normal",
-      "reason": "Button target graphic; five authored Selectable sprite states"
-    },
-    {
-      "asset": "Assets/Prefabs/TownRaidPreparationView.prefab",
-      "fileId": "902241461002034032",
-      "hierarchy": "TownRaidPreparationView[0]/RaidCodePanel[1]/Abandonar[6]",
-      "sprite": "UI_13",
-      "spriteAsset": "Assets/Placeholder/UI/UI.png",
-      "color": [
-        1,
-        1,
-        1,
-        1
-      ],
-      "sizeDelta": [
-        300,
-        75
-      ],
-      "anchorMin": [
-        0,
-        1
-      ],
-      "anchorMax": [
-        0,
-        1
-      ],
-      "pivot": [
-        0.5,
-        0.5
-      ],
-      "enabled": true,
-      "raycast": true,
-      "preserveAspect": false,
-      "migrate": true,
-      "target": "button_normal",
-      "reason": "Button target graphic; five authored Selectable sprite states"
-    },
-    {
-      "asset": "Assets/Prefabs/TownRaidPreparationView.prefab",
-      "fileId": "3699482762118881768",
-      "hierarchy": "TownRaidPreparationView[0]/RaidCodePanel[1]/Unirse con este código[7]",
-      "sprite": "UI_13",
-      "spriteAsset": "Assets/Placeholder/UI/UI.png",
-      "color": [
-        1,
-        1,
-        1,
-        1
-      ],
-      "sizeDelta": [
-        300,
-        75
-      ],
-      "anchorMin": [
-        0,
-        1
-      ],
-      "anchorMax": [
-        0,
-        1
-      ],
-      "pivot": [
-        0.5,
-        0.5
-      ],
-      "enabled": true,
-      "raycast": true,
-      "preserveAspect": false,
-      "migrate": true,
-      "target": "button_normal",
-      "reason": "Button target graphic; five authored Selectable sprite states"
-    },
-    {
-      "asset": "Assets/Prefabs/TownRaidPreparationView.prefab",
-      "fileId": "5883928299770776525",
-      "hierarchy": "TownRaidPreparationView[0]/RaidCodePanel[1]/Copiar código[8]",
-      "sprite": "UI_13",
-      "spriteAsset": "Assets/Placeholder/UI/UI.png",
-      "color": [
-        1,
-        1,
-        1,
-        1
-      ],
-      "sizeDelta": [
-        300,
-        75
-      ],
-      "anchorMin": [
-        0,
-        1
-      ],
-      "anchorMax": [
-        0,
-        1
-      ],
-      "pivot": [
-        0.5,
-        0.5
-      ],
-      "enabled": true,
-      "raycast": true,
-      "preserveAspect": false,
-      "migrate": true,
-      "target": "button_normal",
-      "reason": "Button target graphic; five authored Selectable sprite states"
-    },
-    {
-      "asset": "Assets/Prefabs/TownRaidPreparationView.prefab",
-      "fileId": "9067026370473477667",
-      "hierarchy": "TownRaidPreparationView[0]/RaidCodePanel[1]/Ready[9]",
-      "sprite": "UI_13",
-      "spriteAsset": "Assets/Placeholder/UI/UI.png",
-      "color": [
-        1,
-        1,
-        1,
-        1
-      ],
-      "sizeDelta": [
-        300,
-        75
-      ],
-      "anchorMin": [
-        0,
-        1
-      ],
-      "anchorMax": [
-        0,
-        1
-      ],
-      "pivot": [
-        0.5,
-        0.5
-      ],
-      "enabled": true,
-      "raycast": true,
-      "preserveAspect": false,
-      "migrate": true,
-      "target": "button_normal",
-      "reason": "Button target graphic; five authored Selectable sprite states"
-    },
-    {
-      "asset": "Assets/Prefabs/TownRaidPreparationView.prefab",
-      "fileId": "50146230482732014",
-      "hierarchy": "TownRaidPreparationView[0]/RaidCodePanel[1]/Iniciar raid[10]",
-      "sprite": "UI_13",
-      "spriteAsset": "Assets/Placeholder/UI/UI.png",
-      "color": [
-        1,
-        1,
-        1,
-        1
-      ],
-      "sizeDelta": [
-        300,
-        75
-      ],
-      "anchorMin": [
-        0.5,
-        0.5
-      ],
-      "anchorMax": [
-        0.5,
-        0.5
-      ],
-      "pivot": [
-        0.5,
-        0.5
-      ],
-      "enabled": true,
-      "raycast": true,
-      "preserveAspect": false,
-      "migrate": true,
-      "target": "button_normal",
-      "reason": "Button target graphic; five authored Selectable sprite states"
-    },
-    {
-      "asset": "Assets/Prefabs/TownRaidPreparationView.prefab",
-      "fileId": "695685959736364564",
-      "hierarchy": "TownRaidPreparationView[0]/RaidCodePanel[1]/Abandonar preparacion[11]",
-      "sprite": "UI_13",
-      "spriteAsset": "Assets/Placeholder/UI/UI.png",
-      "color": [
-        1,
-        1,
-        1,
-        1
-      ],
-      "sizeDelta": [
-        300,
-        75
-      ],
-      "anchorMin": [
-        0,
-        1
-      ],
-      "anchorMax": [
-        0,
-        1
-      ],
-      "pivot": [
-        0.5,
-        0.5
-      ],
-      "enabled": true,
-      "raycast": true,
-      "preserveAspect": false,
-      "migrate": true,
-      "target": "button_normal",
-      "reason": "Button target graphic; five authored Selectable sprite states"
-    },
-    {
-      "asset": "Assets/Prefabs/TownRaidPreparationView.prefab",
-      "fileId": "3017861390483527283",
-      "hierarchy": "TownRaidPreparationView[0]/RaidCodePanel[1]/Cerrar[12]",
-      "sprite": "UI_13",
-      "spriteAsset": "Assets/Placeholder/UI/UI.png",
-      "color": [
-        1,
-        1,
-        1,
-        1
-      ],
-      "sizeDelta": [
-        300,
-        75
-      ],
-      "anchorMin": [
-        0,
-        1
-      ],
-      "anchorMax": [
-        0,
-        1
-      ],
-      "pivot": [
-        0.5,
-        0.5
-      ],
-      "enabled": true,
-      "raycast": true,
-      "preserveAspect": false,
-      "migrate": true,
-      "target": "button_normal",
-      "reason": "Button target graphic; five authored Selectable sprite states"
-    },
-    {
-      "asset": "Assets/Prefabs/TownRaidPreparationView.prefab",
-      "fileId": "776830285790817125",
-      "hierarchy": "TownRaidPreparationView[0]/MemberInspection[2]/Panel[0]",
-      "sprite": "UI_0",
-      "spriteAsset": "Assets/Placeholder/UI/UI.png",
-      "color": [
-        1,
-        1,
-        1,
-        1
-      ],
-      "sizeDelta": [
-        380,
-        470
+        1060,
+        700
       ],
       "anchorMin": [
         0.5,
@@ -3471,44 +3016,9 @@
     },
     {
       "asset": "Assets/Prefabs/TownRaidPreparationView.prefab",
-      "fileId": "3229887776961147867",
-      "hierarchy": "TownRaidPreparationView[0]/MemberInspection[2]/Panel[0]/WeaponSetAMainHand[2]",
-      "sprite": "UI_13",
-      "spriteAsset": "Assets/Placeholder/UI/UI.png",
-      "color": [
-        0.35,
-        0.33,
-        0.3,
-        1
-      ],
-      "sizeDelta": [
-        64,
-        64
-      ],
-      "anchorMin": [
-        0.5,
-        1
-      ],
-      "anchorMax": [
-        0.5,
-        1
-      ],
-      "pivot": [
-        0.5,
-        1
-      ],
-      "enabled": true,
-      "raycast": true,
-      "preserveAspect": false,
-      "migrate": true,
-      "target": "slot_empty",
-      "reason": "Inspection equipment slot backing with separately owned icon"
-    },
-    {
-      "asset": "Assets/Prefabs/TownRaidPreparationView.prefab",
-      "fileId": "6689337046115963765",
-      "hierarchy": "TownRaidPreparationView[0]/MemberInspection[2]/Panel[0]/WeaponSetAMainHand[2]/Icon[0]",
-      "sprite": "main_hand",
+      "fileId": "2364351632030130339",
+      "hierarchy": "TownRaidPreparationView[0]/RaidCodePanel[1]/NoPreparationPanel[0]/Content[0]/Header[0]/CloseButton[2]",
+      "sprite": "",
       "spriteAsset": "",
       "color": [
         1,
@@ -3517,8 +3027,113 @@
         1
       ],
       "sizeDelta": [
-        32,
-        32
+        100,
+        34
+      ],
+      "anchorMin": [
+        1,
+        1
+      ],
+      "anchorMax": [
+        1,
+        1
+      ],
+      "pivot": [
+        1,
+        1
+      ],
+      "enabled": true,
+      "raycast": true,
+      "preserveAspect": false,
+      "migrate": true,
+      "target": "button_normal",
+      "reason": "Button target graphic; five authored Selectable sprite states"
+    },
+    {
+      "asset": "Assets/Prefabs/TownRaidPreparationView.prefab",
+      "fileId": "5657742459413667322",
+      "hierarchy": "TownRaidPreparationView[0]/RaidCodePanel[1]/NoPreparationPanel[0]/Content[0]/HeaderDivider[1]",
+      "sprite": "",
+      "spriteAsset": "",
+      "color": [
+        1,
+        1,
+        1,
+        1
+      ],
+      "sizeDelta": [
+        100,
+        100
+      ],
+      "anchorMin": [
+        0.5,
+        0.5
+      ],
+      "anchorMax": [
+        0.5,
+        0.5
+      ],
+      "pivot": [
+        0.5,
+        0.5
+      ],
+      "enabled": true,
+      "raycast": false,
+      "preserveAspect": false,
+      "migrate": true,
+      "target": "divider_horizontal",
+      "reason": "Native Charcoal divider rule"
+    },
+    {
+      "asset": "Assets/Prefabs/TownRaidPreparationView.prefab",
+      "fileId": "2824997457935568540",
+      "hierarchy": "TownRaidPreparationView[0]/RaidCodePanel[1]/NoPreparationPanel[0]/Content[0]/Notice[2]/NoticeIcon[0]",
+      "sprite": "",
+      "spriteAsset": "",
+      "color": [
+        0.8784314,
+        0.65882355,
+        0.2901961,
+        1
+      ],
+      "sizeDelta": [
+        20,
+        20
+      ],
+      "anchorMin": [
+        0,
+        1
+      ],
+      "anchorMax": [
+        0,
+        1
+      ],
+      "pivot": [
+        0,
+        1
+      ],
+      "enabled": true,
+      "raycast": false,
+      "preserveAspect": true,
+      "migrate": false,
+      "target": "",
+      "reason": "Runtime-owned status/kind icon, state dot, segment tint or transparent scroll hit area; the view assigns sprite and colour"
+    },
+    {
+      "asset": "Assets/Prefabs/TownRaidPreparationView.prefab",
+      "fileId": "2921165646044605737",
+      "hierarchy": "TownRaidPreparationView[0]/RaidCodePanel[1]/NoPreparationPanel[0]/Content[0]/Columns[3]/CreateColumn[0]/CreateTitle[0]/Icon[0]",
+      "sprite": "",
+      "spriteAsset": "",
+      "color": [
+        0.8509804,
+        0.7019608,
+        0.3529412,
+        1
+      ],
+      "sizeDelta": [
+        100,
+        100
       ],
       "anchorMin": [
         0.5,
@@ -3541,44 +3156,9 @@
     },
     {
       "asset": "Assets/Prefabs/TownRaidPreparationView.prefab",
-      "fileId": "7471218235072259358",
-      "hierarchy": "TownRaidPreparationView[0]/MemberInspection[2]/Panel[0]/WeaponSetAOffHand[3]",
-      "sprite": "UI_13",
-      "spriteAsset": "Assets/Placeholder/UI/UI.png",
-      "color": [
-        0.35,
-        0.33,
-        0.3,
-        1
-      ],
-      "sizeDelta": [
-        64,
-        64
-      ],
-      "anchorMin": [
-        0.5,
-        1
-      ],
-      "anchorMax": [
-        0.5,
-        1
-      ],
-      "pivot": [
-        0.5,
-        1
-      ],
-      "enabled": true,
-      "raycast": true,
-      "preserveAspect": false,
-      "migrate": true,
-      "target": "slot_empty",
-      "reason": "Inspection equipment slot backing with separately owned icon"
-    },
-    {
-      "asset": "Assets/Prefabs/TownRaidPreparationView.prefab",
-      "fileId": "7982707924121683018",
-      "hierarchy": "TownRaidPreparationView[0]/MemberInspection[2]/Panel[0]/WeaponSetAOffHand[3]/Icon[0]",
-      "sprite": "off_hand",
+      "fileId": "4679973088434070898",
+      "hierarchy": "TownRaidPreparationView[0]/RaidCodePanel[1]/NoPreparationPanel[0]/Content[0]/Columns[3]/CreateColumn[0]/CreateButton[5]",
+      "sprite": "",
       "spriteAsset": "",
       "color": [
         1,
@@ -3587,8 +3167,43 @@
         1
       ],
       "sizeDelta": [
-        32,
-        32
+        0,
+        56
+      ],
+      "anchorMin": [
+        0.5,
+        0.5
+      ],
+      "anchorMax": [
+        0.5,
+        0.5
+      ],
+      "pivot": [
+        0.5,
+        0.5
+      ],
+      "enabled": true,
+      "raycast": true,
+      "preserveAspect": false,
+      "migrate": true,
+      "target": "button_normal",
+      "reason": "Button target graphic; five authored Selectable sprite states"
+    },
+    {
+      "asset": "Assets/Prefabs/TownRaidPreparationView.prefab",
+      "fileId": "4164481161078648465",
+      "hierarchy": "TownRaidPreparationView[0]/RaidCodePanel[1]/NoPreparationPanel[0]/Content[0]/Columns[3]/ColumnDivider[1]",
+      "sprite": "",
+      "spriteAsset": "",
+      "color": [
+        1,
+        1,
+        1,
+        1
+      ],
+      "sizeDelta": [
+        100,
+        100
       ],
       "anchorMin": [
         0.5,
@@ -3604,51 +3219,51 @@
       ],
       "enabled": true,
       "raycast": false,
-      "preserveAspect": true,
-      "migrate": false,
-      "target": "",
-      "reason": "Single equipment Icon: authored empty-category default; actual item art replaces it through the existing view"
+      "preserveAspect": false,
+      "migrate": true,
+      "target": "divider_vertical",
+      "reason": "Native Charcoal divider rule"
     },
     {
       "asset": "Assets/Prefabs/TownRaidPreparationView.prefab",
-      "fileId": "8004596250653093587",
-      "hierarchy": "TownRaidPreparationView[0]/MemberInspection[2]/Panel[0]/WeaponSetBMainHand[5]",
-      "sprite": "UI_13",
-      "spriteAsset": "Assets/Placeholder/UI/UI.png",
+      "fileId": "5801229488072788394",
+      "hierarchy": "TownRaidPreparationView[0]/RaidCodePanel[1]/NoPreparationPanel[0]/Content[0]/Columns[3]/JoinColumn[2]/CodeRow[2]/CodeInput[0]",
+      "sprite": "",
+      "spriteAsset": "",
       "color": [
-        0.35,
-        0.33,
-        0.3,
-        1
+        0,
+        0,
+        0,
+        0
       ],
       "sizeDelta": [
-        64,
-        64
+        422,
+        72
       ],
       "anchorMin": [
-        0.5,
-        1
+        0,
+        0.5
       ],
       "anchorMax": [
-        0.5,
-        1
+        0,
+        0.5
       ],
       "pivot": [
-        0.5,
-        1
+        0,
+        0.5
       ],
       "enabled": true,
       "raycast": true,
       "preserveAspect": false,
-      "migrate": true,
-      "target": "slot_empty",
-      "reason": "Inspection equipment slot backing with separately owned icon"
+      "migrate": false,
+      "target": "",
+      "reason": "Transparent hit area of the code input; the six cells draw the digits"
     },
     {
       "asset": "Assets/Prefabs/TownRaidPreparationView.prefab",
-      "fileId": "7354042864356383543",
-      "hierarchy": "TownRaidPreparationView[0]/MemberInspection[2]/Panel[0]/WeaponSetBMainHand[5]/Icon[0]",
-      "sprite": "main_hand",
+      "fileId": "3519721262134731629",
+      "hierarchy": "TownRaidPreparationView[0]/RaidCodePanel[1]/NoPreparationPanel[0]/Content[0]/Columns[3]/JoinColumn[2]/CodeRow[2]/Cells[1]/Cell0[0]",
+      "sprite": "",
       "spriteAsset": "",
       "color": [
         1,
@@ -3657,8 +3272,8 @@
         1
       ],
       "sizeDelta": [
-        32,
-        32
+        62,
+        72
       ],
       "anchorMin": [
         0.5,
@@ -3674,51 +3289,16 @@
       ],
       "enabled": true,
       "raycast": false,
-      "preserveAspect": true,
-      "migrate": false,
-      "target": "",
-      "reason": "Single equipment Icon: authored empty-category default; actual item art replaces it through the existing view"
-    },
-    {
-      "asset": "Assets/Prefabs/TownRaidPreparationView.prefab",
-      "fileId": "6640024570761833912",
-      "hierarchy": "TownRaidPreparationView[0]/MemberInspection[2]/Panel[0]/WeaponSetBOffHand[6]",
-      "sprite": "UI_13",
-      "spriteAsset": "Assets/Placeholder/UI/UI.png",
-      "color": [
-        0.35,
-        0.33,
-        0.3,
-        1
-      ],
-      "sizeDelta": [
-        64,
-        64
-      ],
-      "anchorMin": [
-        0.5,
-        1
-      ],
-      "anchorMax": [
-        0.5,
-        1
-      ],
-      "pivot": [
-        0.5,
-        1
-      ],
-      "enabled": true,
-      "raycast": true,
       "preserveAspect": false,
       "migrate": true,
       "target": "slot_empty",
-      "reason": "Inspection equipment slot backing with separately owned icon"
+      "reason": "Code digit cell backing; the view swaps the empty, filled and active sprites"
     },
     {
       "asset": "Assets/Prefabs/TownRaidPreparationView.prefab",
-      "fileId": "2555114742624188768",
-      "hierarchy": "TownRaidPreparationView[0]/MemberInspection[2]/Panel[0]/WeaponSetBOffHand[6]/Icon[0]",
-      "sprite": "off_hand",
+      "fileId": "1441464392577756211",
+      "hierarchy": "TownRaidPreparationView[0]/RaidCodePanel[1]/NoPreparationPanel[0]/Content[0]/Columns[3]/JoinColumn[2]/CodeRow[2]/Cells[1]/Cell1[1]",
+      "sprite": "",
       "spriteAsset": "",
       "color": [
         1,
@@ -3727,8 +3307,8 @@
         1
       ],
       "sizeDelta": [
-        32,
-        32
+        62,
+        72
       ],
       "anchorMin": [
         0.5,
@@ -3744,51 +3324,16 @@
       ],
       "enabled": true,
       "raycast": false,
-      "preserveAspect": true,
-      "migrate": false,
-      "target": "",
-      "reason": "Single equipment Icon: authored empty-category default; actual item art replaces it through the existing view"
-    },
-    {
-      "asset": "Assets/Prefabs/TownRaidPreparationView.prefab",
-      "fileId": "4693107318644940",
-      "hierarchy": "TownRaidPreparationView[0]/MemberInspection[2]/Panel[0]/Helmet[8]",
-      "sprite": "UI_13",
-      "spriteAsset": "Assets/Placeholder/UI/UI.png",
-      "color": [
-        0.35,
-        0.33,
-        0.3,
-        1
-      ],
-      "sizeDelta": [
-        64,
-        64
-      ],
-      "anchorMin": [
-        0.5,
-        1
-      ],
-      "anchorMax": [
-        0.5,
-        1
-      ],
-      "pivot": [
-        0.5,
-        1
-      ],
-      "enabled": true,
-      "raycast": true,
       "preserveAspect": false,
       "migrate": true,
       "target": "slot_empty",
-      "reason": "Inspection equipment slot backing with separately owned icon"
+      "reason": "Code digit cell backing; the view swaps the empty, filled and active sprites"
     },
     {
       "asset": "Assets/Prefabs/TownRaidPreparationView.prefab",
-      "fileId": "1767769358686400952",
-      "hierarchy": "TownRaidPreparationView[0]/MemberInspection[2]/Panel[0]/Helmet[8]/Icon[0]",
-      "sprite": "helmet",
+      "fileId": "1602635347821851409",
+      "hierarchy": "TownRaidPreparationView[0]/RaidCodePanel[1]/NoPreparationPanel[0]/Content[0]/Columns[3]/JoinColumn[2]/CodeRow[2]/Cells[1]/Cell2[2]",
+      "sprite": "",
       "spriteAsset": "",
       "color": [
         1,
@@ -3797,8 +3342,8 @@
         1
       ],
       "sizeDelta": [
-        32,
-        32
+        62,
+        72
       ],
       "anchorMin": [
         0.5,
@@ -3814,51 +3359,16 @@
       ],
       "enabled": true,
       "raycast": false,
-      "preserveAspect": true,
-      "migrate": false,
-      "target": "",
-      "reason": "Single equipment Icon: authored empty-category default; actual item art replaces it through the existing view"
-    },
-    {
-      "asset": "Assets/Prefabs/TownRaidPreparationView.prefab",
-      "fileId": "750097037269571271",
-      "hierarchy": "TownRaidPreparationView[0]/MemberInspection[2]/Panel[0]/Armor[9]",
-      "sprite": "UI_13",
-      "spriteAsset": "Assets/Placeholder/UI/UI.png",
-      "color": [
-        0.35,
-        0.33,
-        0.3,
-        1
-      ],
-      "sizeDelta": [
-        64,
-        64
-      ],
-      "anchorMin": [
-        0.5,
-        1
-      ],
-      "anchorMax": [
-        0.5,
-        1
-      ],
-      "pivot": [
-        0.5,
-        1
-      ],
-      "enabled": true,
-      "raycast": true,
       "preserveAspect": false,
       "migrate": true,
       "target": "slot_empty",
-      "reason": "Inspection equipment slot backing with separately owned icon"
+      "reason": "Code digit cell backing; the view swaps the empty, filled and active sprites"
     },
     {
       "asset": "Assets/Prefabs/TownRaidPreparationView.prefab",
-      "fileId": "4251180778933081461",
-      "hierarchy": "TownRaidPreparationView[0]/MemberInspection[2]/Panel[0]/Armor[9]/Icon[0]",
-      "sprite": "armor",
+      "fileId": "604244768849215180",
+      "hierarchy": "TownRaidPreparationView[0]/RaidCodePanel[1]/NoPreparationPanel[0]/Content[0]/Columns[3]/JoinColumn[2]/CodeRow[2]/Cells[1]/Cell3[3]",
+      "sprite": "",
       "spriteAsset": "",
       "color": [
         1,
@@ -3867,8 +3377,8 @@
         1
       ],
       "sizeDelta": [
-        32,
-        32
+        62,
+        72
       ],
       "anchorMin": [
         0.5,
@@ -3884,51 +3394,16 @@
       ],
       "enabled": true,
       "raycast": false,
-      "preserveAspect": true,
-      "migrate": false,
-      "target": "",
-      "reason": "Single equipment Icon: authored empty-category default; actual item art replaces it through the existing view"
-    },
-    {
-      "asset": "Assets/Prefabs/TownRaidPreparationView.prefab",
-      "fileId": "3073186986409492581",
-      "hierarchy": "TownRaidPreparationView[0]/MemberInspection[2]/Panel[0]/Gloves[10]",
-      "sprite": "UI_13",
-      "spriteAsset": "Assets/Placeholder/UI/UI.png",
-      "color": [
-        0.35,
-        0.33,
-        0.3,
-        1
-      ],
-      "sizeDelta": [
-        64,
-        64
-      ],
-      "anchorMin": [
-        0.5,
-        1
-      ],
-      "anchorMax": [
-        0.5,
-        1
-      ],
-      "pivot": [
-        0.5,
-        1
-      ],
-      "enabled": true,
-      "raycast": true,
       "preserveAspect": false,
       "migrate": true,
       "target": "slot_empty",
-      "reason": "Inspection equipment slot backing with separately owned icon"
+      "reason": "Code digit cell backing; the view swaps the empty, filled and active sprites"
     },
     {
       "asset": "Assets/Prefabs/TownRaidPreparationView.prefab",
-      "fileId": "4660190588156773669",
-      "hierarchy": "TownRaidPreparationView[0]/MemberInspection[2]/Panel[0]/Gloves[10]/Icon[0]",
-      "sprite": "gloves",
+      "fileId": "8449503044856580822",
+      "hierarchy": "TownRaidPreparationView[0]/RaidCodePanel[1]/NoPreparationPanel[0]/Content[0]/Columns[3]/JoinColumn[2]/CodeRow[2]/Cells[1]/Cell4[4]",
+      "sprite": "",
       "spriteAsset": "",
       "color": [
         1,
@@ -3937,8 +3412,8 @@
         1
       ],
       "sizeDelta": [
-        32,
-        32
+        62,
+        72
       ],
       "anchorMin": [
         0.5,
@@ -3954,51 +3429,16 @@
       ],
       "enabled": true,
       "raycast": false,
-      "preserveAspect": true,
-      "migrate": false,
-      "target": "",
-      "reason": "Single equipment Icon: authored empty-category default; actual item art replaces it through the existing view"
-    },
-    {
-      "asset": "Assets/Prefabs/TownRaidPreparationView.prefab",
-      "fileId": "4466373113388169101",
-      "hierarchy": "TownRaidPreparationView[0]/MemberInspection[2]/Panel[0]/Boots[11]",
-      "sprite": "UI_13",
-      "spriteAsset": "Assets/Placeholder/UI/UI.png",
-      "color": [
-        0.35,
-        0.33,
-        0.3,
-        1
-      ],
-      "sizeDelta": [
-        64,
-        64
-      ],
-      "anchorMin": [
-        0.5,
-        1
-      ],
-      "anchorMax": [
-        0.5,
-        1
-      ],
-      "pivot": [
-        0.5,
-        1
-      ],
-      "enabled": true,
-      "raycast": true,
       "preserveAspect": false,
       "migrate": true,
       "target": "slot_empty",
-      "reason": "Inspection equipment slot backing with separately owned icon"
+      "reason": "Code digit cell backing; the view swaps the empty, filled and active sprites"
     },
     {
       "asset": "Assets/Prefabs/TownRaidPreparationView.prefab",
-      "fileId": "5548627994327591100",
-      "hierarchy": "TownRaidPreparationView[0]/MemberInspection[2]/Panel[0]/Boots[11]/Icon[0]",
-      "sprite": "boots",
+      "fileId": "1760847470216590399",
+      "hierarchy": "TownRaidPreparationView[0]/RaidCodePanel[1]/NoPreparationPanel[0]/Content[0]/Columns[3]/JoinColumn[2]/CodeRow[2]/Cells[1]/Cell5[5]",
+      "sprite": "",
       "spriteAsset": "",
       "color": [
         1,
@@ -4007,8 +3447,8 @@
         1
       ],
       "sizeDelta": [
-        32,
-        32
+        62,
+        72
       ],
       "anchorMin": [
         0.5,
@@ -4024,17 +3464,17 @@
       ],
       "enabled": true,
       "raycast": false,
-      "preserveAspect": true,
-      "migrate": false,
-      "target": "",
-      "reason": "Single equipment Icon: authored empty-category default; actual item art replaces it through the existing view"
+      "preserveAspect": false,
+      "migrate": true,
+      "target": "slot_empty",
+      "reason": "Code digit cell backing; the view swaps the empty, filled and active sprites"
     },
     {
       "asset": "Assets/Prefabs/TownRaidPreparationView.prefab",
-      "fileId": "7038029494599306151",
-      "hierarchy": "TownRaidPreparationView[0]/MemberInspection[2]/Panel[0]/Cerrar[12]",
-      "sprite": "UI_13",
-      "spriteAsset": "Assets/Placeholder/UI/UI.png",
+      "fileId": "8539780926600033642",
+      "hierarchy": "TownRaidPreparationView[0]/RaidCodePanel[1]/NoPreparationPanel[0]/Content[0]/Columns[3]/JoinColumn[2]/JoinButton[5]",
+      "sprite": "",
+      "spriteAsset": "",
       "color": [
         1,
         1,
@@ -4042,19 +3482,299 @@
         1
       ],
       "sizeDelta": [
-        140,
-        40
+        0,
+        56
       ],
       "anchorMin": [
         0.5,
+        0.5
+      ],
+      "anchorMax": [
+        0.5,
+        0.5
+      ],
+      "pivot": [
+        0.5,
+        0.5
+      ],
+      "enabled": true,
+      "raycast": true,
+      "preserveAspect": false,
+      "migrate": true,
+      "target": "button_normal",
+      "reason": "Button target graphic; five authored Selectable sprite states"
+    },
+    {
+      "asset": "Assets/Prefabs/TownRaidPreparationView.prefab",
+      "fileId": "2450264108897475806",
+      "hierarchy": "TownRaidPreparationView[0]/RaidCodePanel[1]/NoPreparationPanel[0]/Content[0]/Reconnect[4]/ReconnectButton[0]",
+      "sprite": "",
+      "spriteAsset": "",
+      "color": [
+        1,
+        1,
+        1,
+        1
+      ],
+      "sizeDelta": [
+        300,
+        56
+      ],
+      "anchorMin": [
+        0.5,
+        0.5
+      ],
+      "anchorMax": [
+        0.5,
+        0.5
+      ],
+      "pivot": [
+        0.5,
+        0.5
+      ],
+      "enabled": true,
+      "raycast": true,
+      "preserveAspect": false,
+      "migrate": true,
+      "target": "button_normal",
+      "reason": "Button target graphic; five authored Selectable sprite states"
+    },
+    {
+      "asset": "Assets/Prefabs/TownRaidPreparationView.prefab",
+      "fileId": "590050888282766064",
+      "hierarchy": "TownRaidPreparationView[0]/RaidCodePanel[1]/NoPreparationPanel[0]/Content[0]/Reconnect[4]/DiscardReconnectButton[1]",
+      "sprite": "",
+      "spriteAsset": "",
+      "color": [
+        1,
+        1,
+        1,
+        1
+      ],
+      "sizeDelta": [
+        300,
+        56
+      ],
+      "anchorMin": [
+        0.5,
+        0.5
+      ],
+      "anchorMax": [
+        0.5,
+        0.5
+      ],
+      "pivot": [
+        0.5,
+        0.5
+      ],
+      "enabled": true,
+      "raycast": true,
+      "preserveAspect": false,
+      "migrate": true,
+      "target": "button_normal",
+      "reason": "Button target graphic; five authored Selectable sprite states"
+    },
+    {
+      "asset": "Assets/Prefabs/TownRaidPreparationView.prefab",
+      "fileId": "3321273002499408056",
+      "hierarchy": "TownRaidPreparationView[0]/RaidCodePanel[1]/NoPreparationPanel[0]/Content[0]/PartyBlock[5]/PartyDivider[0]",
+      "sprite": "",
+      "spriteAsset": "",
+      "color": [
+        1,
+        1,
+        1,
+        1
+      ],
+      "sizeDelta": [
+        100,
+        100
+      ],
+      "anchorMin": [
+        0.5,
+        0.5
+      ],
+      "anchorMax": [
+        0.5,
+        0.5
+      ],
+      "pivot": [
+        0.5,
+        0.5
+      ],
+      "enabled": true,
+      "raycast": false,
+      "preserveAspect": false,
+      "migrate": true,
+      "target": "divider_horizontal",
+      "reason": "Native Charcoal divider rule"
+    },
+    {
+      "asset": "Assets/Prefabs/TownRaidPreparationView.prefab",
+      "fileId": "1473893780724832920",
+      "hierarchy": "TownRaidPreparationView[0]/RaidCodePanel[1]/NoPreparationPanel[0]/Content[0]/PartyBlock[5]/Party[1]",
+      "sprite": "",
+      "spriteAsset": "",
+      "color": [
+        1,
+        1,
+        1,
+        1
+      ],
+      "sizeDelta": [
+        100,
+        100
+      ],
+      "anchorMin": [
+        0.5,
+        0.5
+      ],
+      "anchorMax": [
+        0.5,
+        0.5
+      ],
+      "pivot": [
+        0.5,
+        0.5
+      ],
+      "enabled": true,
+      "raycast": false,
+      "preserveAspect": false,
+      "migrate": true,
+      "target": "panel_secondary",
+      "reason": "Rectangular panel container"
+    },
+    {
+      "asset": "Assets/Prefabs/TownRaidPreparationView.prefab",
+      "fileId": "3727404899744235679",
+      "hierarchy": "TownRaidPreparationView[0]/RaidCodePanel[1]/NoPreparationPanel[0]/Content[0]/PartyBlock[5]/Party[1]/PartyKindIcon[0]",
+      "sprite": "",
+      "spriteAsset": "",
+      "color": [
+        0.8509804,
+        0.7019608,
+        0.3529412,
+        1
+      ],
+      "sizeDelta": [
+        24,
+        14
+      ],
+      "anchorMin": [
+        0,
+        1
+      ],
+      "anchorMax": [
+        0,
+        1
+      ],
+      "pivot": [
+        0,
+        1
+      ],
+      "enabled": true,
+      "raycast": false,
+      "preserveAspect": true,
+      "migrate": false,
+      "target": "",
+      "reason": "Runtime-owned status/kind icon, state dot, segment tint or transparent scroll hit area; the view assigns sprite and colour"
+    },
+    {
+      "asset": "Assets/Prefabs/TownRaidPreparationView.prefab",
+      "fileId": "803761223769168290",
+      "hierarchy": "TownRaidPreparationView[0]/RaidCodePanel[1]/PreparationPanel[1]",
+      "sprite": "",
+      "spriteAsset": "",
+      "color": [
+        1,
+        1,
+        1,
+        1
+      ],
+      "sizeDelta": [
+        -180,
+        -80
+      ],
+      "anchorMin": [
+        0,
         0
       ],
       "anchorMax": [
-        0.5,
-        0
+        1,
+        1
       ],
       "pivot": [
         0.5,
+        0.5
+      ],
+      "enabled": true,
+      "raycast": true,
+      "preserveAspect": false,
+      "migrate": true,
+      "target": "panel_main",
+      "reason": "Main rectangular window/HUD frame"
+    },
+    {
+      "asset": "Assets/Prefabs/TownRaidPreparationView.prefab",
+      "fileId": "8897791121476813947",
+      "hierarchy": "TownRaidPreparationView[0]/RaidCodePanel[1]/PreparationPanel[1]/Content[0]/Header[0]/CodeBlock[2]/CodeBox[1]",
+      "sprite": "",
+      "spriteAsset": "",
+      "color": [
+        1,
+        1,
+        1,
+        1
+      ],
+      "sizeDelta": [
+        200,
+        48
+      ],
+      "anchorMin": [
+        0,
+        0
+      ],
+      "anchorMax": [
+        0,
+        0
+      ],
+      "pivot": [
+        0,
+        0
+      ],
+      "enabled": true,
+      "raycast": false,
+      "preserveAspect": false,
+      "migrate": true,
+      "target": "inner_flat",
+      "reason": "Charcoal inner panel surface (flat or thin border) behind preparation content"
+    },
+    {
+      "asset": "Assets/Prefabs/TownRaidPreparationView.prefab",
+      "fileId": "6756057573803562701",
+      "hierarchy": "TownRaidPreparationView[0]/RaidCodePanel[1]/PreparationPanel[1]/Content[0]/Header[0]/CodeBlock[2]/Copiar[2]",
+      "sprite": "",
+      "spriteAsset": "",
+      "color": [
+        1,
+        1,
+        1,
+        1
+      ],
+      "sizeDelta": [
+        128,
+        48
+      ],
+      "anchorMin": [
+        1,
+        0
+      ],
+      "anchorMax": [
+        1,
+        0
+      ],
+      "pivot": [
+        1,
         0
       ],
       "enabled": true,
@@ -4066,14 +3786,1134 @@
     },
     {
       "asset": "Assets/Prefabs/TownRaidPreparationView.prefab",
-      "fileId": "3519934312474368486",
-      "hierarchy": "TownRaidPreparationView[0]/EquipmentTooltip[3]",
+      "fileId": "6145526895487748184",
+      "hierarchy": "TownRaidPreparationView[0]/RaidCodePanel[1]/PreparationPanel[1]/Content[0]/Header[0]/Cerrar[3]",
       "sprite": "",
       "spriteAsset": "",
       "color": [
-        0.056,
-        0.056,
-        0.07,
+        1,
+        1,
+        1,
+        1
+      ],
+      "sizeDelta": [
+        100,
+        34
+      ],
+      "anchorMin": [
+        1,
+        1
+      ],
+      "anchorMax": [
+        1,
+        1
+      ],
+      "pivot": [
+        1,
+        1
+      ],
+      "enabled": true,
+      "raycast": true,
+      "preserveAspect": false,
+      "migrate": true,
+      "target": "button_normal",
+      "reason": "Button target graphic; five authored Selectable sprite states"
+    },
+    {
+      "asset": "Assets/Prefabs/TownRaidPreparationView.prefab",
+      "fileId": "423041087177240917",
+      "hierarchy": "TownRaidPreparationView[0]/RaidCodePanel[1]/PreparationPanel[1]/Content[0]/Header[0]/HostBlock[4]/HostRow[0]/Crown[0]",
+      "sprite": "",
+      "spriteAsset": "",
+      "color": [
+        0.8509804,
+        0.7019608,
+        0.3529412,
+        1
+      ],
+      "sizeDelta": [
+        100,
+        100
+      ],
+      "anchorMin": [
+        0.5,
+        0.5
+      ],
+      "anchorMax": [
+        0.5,
+        0.5
+      ],
+      "pivot": [
+        0.5,
+        0.5
+      ],
+      "enabled": true,
+      "raycast": false,
+      "preserveAspect": true,
+      "migrate": false,
+      "target": "",
+      "reason": "Runtime-owned status/kind icon, state dot, segment tint or transparent scroll hit area; the view assigns sprite and colour"
+    },
+    {
+      "asset": "Assets/Prefabs/TownRaidPreparationView.prefab",
+      "fileId": "8808630156602975486",
+      "hierarchy": "TownRaidPreparationView[0]/RaidCodePanel[1]/PreparationPanel[1]/Content[0]/HeaderDivider[1]",
+      "sprite": "",
+      "spriteAsset": "",
+      "color": [
+        1,
+        1,
+        1,
+        1
+      ],
+      "sizeDelta": [
+        100,
+        100
+      ],
+      "anchorMin": [
+        0.5,
+        0.5
+      ],
+      "anchorMax": [
+        0.5,
+        0.5
+      ],
+      "pivot": [
+        0.5,
+        0.5
+      ],
+      "enabled": true,
+      "raycast": false,
+      "preserveAspect": false,
+      "migrate": true,
+      "target": "divider_horizontal",
+      "reason": "Native Charcoal divider rule"
+    },
+    {
+      "asset": "Assets/Prefabs/TownRaidPreparationView.prefab",
+      "fileId": "8311174077062898846",
+      "hierarchy": "TownRaidPreparationView[0]/RaidCodePanel[1]/PreparationPanel[1]/Content[0]/ReadyRow[2]/Segments[1]/SegmentTemplate[0]",
+      "sprite": "",
+      "spriteAsset": "",
+      "color": [
+        0.8784314,
+        0.65882355,
+        0.2901961,
+        1
+      ],
+      "sizeDelta": [
+        48,
+        14
+      ],
+      "anchorMin": [
+        0.5,
+        0.5
+      ],
+      "anchorMax": [
+        0.5,
+        0.5
+      ],
+      "pivot": [
+        0.5,
+        0.5
+      ],
+      "enabled": true,
+      "raycast": false,
+      "preserveAspect": false,
+      "migrate": false,
+      "target": "",
+      "reason": "Runtime-owned status/kind icon, state dot, segment tint or transparent scroll hit area; the view assigns sprite and colour"
+    },
+    {
+      "asset": "Assets/Prefabs/TownRaidPreparationView.prefab",
+      "fileId": "4463877445726542736",
+      "hierarchy": "TownRaidPreparationView[0]/RaidCodePanel[1]/PreparationPanel[1]/Content[0]/Body[3]/LeftColumn[0]/LocalTeam[0]",
+      "sprite": "",
+      "spriteAsset": "",
+      "color": [
+        1,
+        1,
+        1,
+        1
+      ],
+      "sizeDelta": [
+        100,
+        100
+      ],
+      "anchorMin": [
+        0.5,
+        0.5
+      ],
+      "anchorMax": [
+        0.5,
+        0.5
+      ],
+      "pivot": [
+        0.5,
+        0.5
+      ],
+      "enabled": true,
+      "raycast": false,
+      "preserveAspect": false,
+      "migrate": true,
+      "target": "panel_secondary",
+      "reason": "Rectangular panel container"
+    },
+    {
+      "asset": "Assets/Prefabs/TownRaidPreparationView.prefab",
+      "fileId": "1720101602502647752",
+      "hierarchy": "TownRaidPreparationView[0]/RaidCodePanel[1]/PreparationPanel[1]/Content[0]/Body[3]/LeftColumn[0]/LocalTeam[0]/LocalTeamKindIcon[1]",
+      "sprite": "",
+      "spriteAsset": "",
+      "color": [
+        0.8509804,
+        0.7019608,
+        0.3529412,
+        1
+      ],
+      "sizeDelta": [
+        22,
+        14
+      ],
+      "anchorMin": [
+        0,
+        1
+      ],
+      "anchorMax": [
+        0,
+        1
+      ],
+      "pivot": [
+        0,
+        1
+      ],
+      "enabled": true,
+      "raycast": false,
+      "preserveAspect": true,
+      "migrate": false,
+      "target": "",
+      "reason": "Runtime-owned status/kind icon, state dot, segment tint or transparent scroll hit area; the view assigns sprite and colour"
+    },
+    {
+      "asset": "Assets/Prefabs/TownRaidPreparationView.prefab",
+      "fileId": "5135123239359649672",
+      "hierarchy": "TownRaidPreparationView[0]/RaidCodePanel[1]/PreparationPanel[1]/Content[0]/Body[3]/LeftColumn[0]/Checklist[1]",
+      "sprite": "",
+      "spriteAsset": "",
+      "color": [
+        1,
+        1,
+        1,
+        1
+      ],
+      "sizeDelta": [
+        100,
+        100
+      ],
+      "anchorMin": [
+        0.5,
+        0.5
+      ],
+      "anchorMax": [
+        0.5,
+        0.5
+      ],
+      "pivot": [
+        0.5,
+        0.5
+      ],
+      "enabled": true,
+      "raycast": false,
+      "preserveAspect": false,
+      "migrate": true,
+      "target": "inner_flat",
+      "reason": "Charcoal inner panel surface (flat or thin border) behind preparation content"
+    },
+    {
+      "asset": "Assets/Prefabs/TownRaidPreparationView.prefab",
+      "fileId": "726672007105522683",
+      "hierarchy": "TownRaidPreparationView[0]/RaidCodePanel[1]/PreparationPanel[1]/Content[0]/Body[3]/LeftColumn[0]/Checklist[1]/Icon0[1]",
+      "sprite": "",
+      "spriteAsset": "",
+      "color": [
+        0.7254902,
+        0.698039234,
+        0.635294139,
+        1
+      ],
+      "sizeDelta": [
+        18,
+        18
+      ],
+      "anchorMin": [
+        0,
+        1
+      ],
+      "anchorMax": [
+        0,
+        1
+      ],
+      "pivot": [
+        0,
+        0.5
+      ],
+      "enabled": true,
+      "raycast": false,
+      "preserveAspect": true,
+      "migrate": false,
+      "target": "",
+      "reason": "Runtime-owned status/kind icon, state dot, segment tint or transparent scroll hit area; the view assigns sprite and colour"
+    },
+    {
+      "asset": "Assets/Prefabs/TownRaidPreparationView.prefab",
+      "fileId": "1645914983147031573",
+      "hierarchy": "TownRaidPreparationView[0]/RaidCodePanel[1]/PreparationPanel[1]/Content[0]/Body[3]/LeftColumn[0]/Checklist[1]/Icon1[3]",
+      "sprite": "",
+      "spriteAsset": "",
+      "color": [
+        0.7254902,
+        0.698039234,
+        0.635294139,
+        1
+      ],
+      "sizeDelta": [
+        18,
+        18
+      ],
+      "anchorMin": [
+        0,
+        1
+      ],
+      "anchorMax": [
+        0,
+        1
+      ],
+      "pivot": [
+        0,
+        0.5
+      ],
+      "enabled": true,
+      "raycast": false,
+      "preserveAspect": true,
+      "migrate": false,
+      "target": "",
+      "reason": "Runtime-owned status/kind icon, state dot, segment tint or transparent scroll hit area; the view assigns sprite and colour"
+    },
+    {
+      "asset": "Assets/Prefabs/TownRaidPreparationView.prefab",
+      "fileId": "7917559743604584460",
+      "hierarchy": "TownRaidPreparationView[0]/RaidCodePanel[1]/PreparationPanel[1]/Content[0]/Body[3]/LeftColumn[0]/Checklist[1]/Icon2[5]",
+      "sprite": "",
+      "spriteAsset": "",
+      "color": [
+        0.7254902,
+        0.698039234,
+        0.635294139,
+        1
+      ],
+      "sizeDelta": [
+        18,
+        18
+      ],
+      "anchorMin": [
+        0,
+        1
+      ],
+      "anchorMax": [
+        0,
+        1
+      ],
+      "pivot": [
+        0,
+        0.5
+      ],
+      "enabled": true,
+      "raycast": false,
+      "preserveAspect": true,
+      "migrate": false,
+      "target": "",
+      "reason": "Runtime-owned status/kind icon, state dot, segment tint or transparent scroll hit area; the view assigns sprite and colour"
+    },
+    {
+      "asset": "Assets/Prefabs/TownRaidPreparationView.prefab",
+      "fileId": "6078525667773292600",
+      "hierarchy": "TownRaidPreparationView[0]/RaidCodePanel[1]/PreparationPanel[1]/Content[0]/Body[3]/LeftColumn[0]/Checklist[1]/Icon3[7]",
+      "sprite": "",
+      "spriteAsset": "",
+      "color": [
+        0.7254902,
+        0.698039234,
+        0.635294139,
+        1
+      ],
+      "sizeDelta": [
+        18,
+        18
+      ],
+      "anchorMin": [
+        0,
+        1
+      ],
+      "anchorMax": [
+        0,
+        1
+      ],
+      "pivot": [
+        0,
+        0.5
+      ],
+      "enabled": true,
+      "raycast": false,
+      "preserveAspect": true,
+      "migrate": false,
+      "target": "",
+      "reason": "Runtime-owned status/kind icon, state dot, segment tint or transparent scroll hit area; the view assigns sprite and colour"
+    },
+    {
+      "asset": "Assets/Prefabs/TownRaidPreparationView.prefab",
+      "fileId": "5581803892818683688",
+      "hierarchy": "TownRaidPreparationView[0]/RaidCodePanel[1]/PreparationPanel[1]/Content[0]/Body[3]/LeftColumn[0]/Checklist[1]/FriendlyFireChange[9]",
+      "sprite": "",
+      "spriteAsset": "",
+      "color": [
+        1,
+        1,
+        1,
+        1
+      ],
+      "sizeDelta": [
+        120,
+        32
+      ],
+      "anchorMin": [
+        1,
+        1
+      ],
+      "anchorMax": [
+        1,
+        1
+      ],
+      "pivot": [
+        1,
+        0.5
+      ],
+      "enabled": true,
+      "raycast": true,
+      "preserveAspect": false,
+      "migrate": true,
+      "target": "button_normal",
+      "reason": "Button target graphic; five authored Selectable sprite states"
+    },
+    {
+      "asset": "Assets/Prefabs/TownRaidPreparationView.prefab",
+      "fileId": "1471376082687014504",
+      "hierarchy": "TownRaidPreparationView[0]/RaidCodePanel[1]/PreparationPanel[1]/Content[0]/Body[3]/RightColumn[1]/OthersScroll[1]",
+      "sprite": "",
+      "spriteAsset": "",
+      "color": [
+        0,
+        0,
+        0,
+        0
+      ],
+      "sizeDelta": [
+        100,
+        100
+      ],
+      "anchorMin": [
+        0.5,
+        0.5
+      ],
+      "anchorMax": [
+        0.5,
+        0.5
+      ],
+      "pivot": [
+        0.5,
+        0.5
+      ],
+      "enabled": true,
+      "raycast": true,
+      "preserveAspect": false,
+      "migrate": false,
+      "target": "",
+      "reason": "Runtime-owned status/kind icon, state dot, segment tint or transparent scroll hit area; the view assigns sprite and colour"
+    },
+    {
+      "asset": "Assets/Prefabs/TownRaidPreparationView.prefab",
+      "fileId": "3956168262337156085",
+      "hierarchy": "TownRaidPreparationView[0]/RaidCodePanel[1]/PreparationPanel[1]/Content[0]/Body[3]/RightColumn[1]/OthersScroll[1]/Scrollbar[1]",
+      "sprite": "",
+      "spriteAsset": "",
+      "color": [
+        1,
+        1,
+        1,
+        1
+      ],
+      "sizeDelta": [
+        14,
+        0
+      ],
+      "anchorMin": [
+        1,
+        0
+      ],
+      "anchorMax": [
+        1,
+        1
+      ],
+      "pivot": [
+        1,
+        0.5
+      ],
+      "enabled": true,
+      "raycast": true,
+      "preserveAspect": false,
+      "migrate": true,
+      "target": "scroll_track_vertical",
+      "reason": "Scrollbar track with native vertical track artwork"
+    },
+    {
+      "asset": "Assets/Prefabs/TownRaidPreparationView.prefab",
+      "fileId": "6473818910480371218",
+      "hierarchy": "TownRaidPreparationView[0]/RaidCodePanel[1]/PreparationPanel[1]/Content[0]/Body[3]/RightColumn[1]/OthersScroll[1]/Scrollbar[1]/SlidingArea[0]/Handle[0]",
+      "sprite": "",
+      "spriteAsset": "",
+      "color": [
+        1,
+        1,
+        1,
+        1
+      ],
+      "sizeDelta": [
+        0,
+        0
+      ],
+      "anchorMin": [
+        0,
+        0
+      ],
+      "anchorMax": [
+        0,
+        0
+      ],
+      "pivot": [
+        0.5,
+        0.5
+      ],
+      "enabled": true,
+      "raycast": true,
+      "preserveAspect": false,
+      "migrate": true,
+      "target": "scroll_thumb_vertical",
+      "reason": "Scrollbar handle with native vertical thumb artwork"
+    },
+    {
+      "asset": "Assets/Prefabs/TownRaidPreparationView.prefab",
+      "fileId": "5117913288152842700",
+      "hierarchy": "TownRaidPreparationView[0]/RaidCodePanel[1]/PreparationPanel[1]/Content[0]/FooterDivider[4]",
+      "sprite": "",
+      "spriteAsset": "",
+      "color": [
+        1,
+        1,
+        1,
+        1
+      ],
+      "sizeDelta": [
+        100,
+        100
+      ],
+      "anchorMin": [
+        0.5,
+        0.5
+      ],
+      "anchorMax": [
+        0.5,
+        0.5
+      ],
+      "pivot": [
+        0.5,
+        0.5
+      ],
+      "enabled": true,
+      "raycast": false,
+      "preserveAspect": false,
+      "migrate": true,
+      "target": "divider_horizontal",
+      "reason": "Native Charcoal divider rule"
+    },
+    {
+      "asset": "Assets/Prefabs/TownRaidPreparationView.prefab",
+      "fileId": "5887489797309904133",
+      "hierarchy": "TownRaidPreparationView[0]/RaidCodePanel[1]/PreparationPanel[1]/Content[0]/Footer[5]/StatusIcon[0]",
+      "sprite": "",
+      "spriteAsset": "",
+      "color": [
+        0.8784314,
+        0.65882355,
+        0.2901961,
+        1
+      ],
+      "sizeDelta": [
+        20,
+        20
+      ],
+      "anchorMin": [
+        0,
+        1
+      ],
+      "anchorMax": [
+        0,
+        1
+      ],
+      "pivot": [
+        0,
+        1
+      ],
+      "enabled": true,
+      "raycast": false,
+      "preserveAspect": true,
+      "migrate": false,
+      "target": "",
+      "reason": "Runtime-owned status/kind icon, state dot, segment tint or transparent scroll hit area; the view assigns sprite and colour"
+    },
+    {
+      "asset": "Assets/Prefabs/TownRaidPreparationView.prefab",
+      "fileId": "7317025916632405520",
+      "hierarchy": "TownRaidPreparationView[0]/RaidCodePanel[1]/PreparationPanel[1]/Content[0]/Footer[5]/Actions[3]/Abandonar[0]",
+      "sprite": "",
+      "spriteAsset": "",
+      "color": [
+        1,
+        1,
+        1,
+        1
+      ],
+      "sizeDelta": [
+        190,
+        56
+      ],
+      "anchorMin": [
+        0.5,
+        0.5
+      ],
+      "anchorMax": [
+        0.5,
+        0.5
+      ],
+      "pivot": [
+        0.5,
+        0.5
+      ],
+      "enabled": true,
+      "raycast": true,
+      "preserveAspect": false,
+      "migrate": true,
+      "target": "button_normal",
+      "reason": "Button target graphic; five authored Selectable sprite states"
+    },
+    {
+      "asset": "Assets/Prefabs/TownRaidPreparationView.prefab",
+      "fileId": "3760149703475181363",
+      "hierarchy": "TownRaidPreparationView[0]/RaidCodePanel[1]/PreparationPanel[1]/Content[0]/Footer[5]/Actions[3]/Estoy listo[1]",
+      "sprite": "",
+      "spriteAsset": "",
+      "color": [
+        1,
+        1,
+        1,
+        1
+      ],
+      "sizeDelta": [
+        220,
+        56
+      ],
+      "anchorMin": [
+        0.5,
+        0.5
+      ],
+      "anchorMax": [
+        0.5,
+        0.5
+      ],
+      "pivot": [
+        0.5,
+        0.5
+      ],
+      "enabled": true,
+      "raycast": true,
+      "preserveAspect": false,
+      "migrate": true,
+      "target": "button_normal",
+      "reason": "Button target graphic; five authored Selectable sprite states"
+    },
+    {
+      "asset": "Assets/Prefabs/TownRaidPreparationView.prefab",
+      "fileId": "8449850380420889755",
+      "hierarchy": "TownRaidPreparationView[0]/RaidCodePanel[1]/PreparationPanel[1]/Content[0]/Footer[5]/Actions[3]/Iniciar expedicion[2]",
+      "sprite": "",
+      "spriteAsset": "",
+      "color": [
+        1,
+        1,
+        1,
+        1
+      ],
+      "sizeDelta": [
+        270,
+        56
+      ],
+      "anchorMin": [
+        0.5,
+        0.5
+      ],
+      "anchorMax": [
+        0.5,
+        0.5
+      ],
+      "pivot": [
+        0.5,
+        0.5
+      ],
+      "enabled": true,
+      "raycast": true,
+      "preserveAspect": false,
+      "migrate": true,
+      "target": "button_normal",
+      "reason": "Button target graphic; five authored Selectable sprite states"
+    },
+    {
+      "asset": "Assets/Prefabs/TownRaidPreparationView.prefab",
+      "fileId": "3920203468071642001",
+      "hierarchy": "TownRaidPreparationView[0]/RaidCodePanel[1]/PreparationPanel[1]/Content[0]/Footer[5]/Actions[3]/EsperandoAlHost[3]",
+      "sprite": "",
+      "spriteAsset": "",
+      "color": [
+        1,
+        1,
+        1,
+        1
+      ],
+      "sizeDelta": [
+        100,
+        100
+      ],
+      "anchorMin": [
+        0.5,
+        0.5
+      ],
+      "anchorMax": [
+        0.5,
+        0.5
+      ],
+      "pivot": [
+        0.5,
+        0.5
+      ],
+      "enabled": true,
+      "raycast": false,
+      "preserveAspect": false,
+      "migrate": true,
+      "target": "inner_flat",
+      "reason": "Charcoal inner panel surface (flat or thin border) behind preparation content"
+    },
+    {
+      "asset": "Assets/Prefabs/TownRaidPreparationView.prefab",
+      "fileId": "6316362779893949814",
+      "hierarchy": "TownRaidPreparationView[0]/RaidCodePanel[1]/PreparationPanel[1]/DimOverlay[1]",
+      "sprite": "",
+      "spriteAsset": "",
+      "color": [
+        0,
+        0,
+        0,
+        0.55
+      ],
+      "sizeDelta": [
+        -48,
+        -48
+      ],
+      "anchorMin": [
+        0,
+        0
+      ],
+      "anchorMax": [
+        1,
+        1
+      ],
+      "pivot": [
+        0.5,
+        0.5
+      ],
+      "enabled": true,
+      "raycast": true,
+      "preserveAspect": false,
+      "migrate": false,
+      "target": "",
+      "reason": "Dark veil that dims the locked panel as a unit while launching; a flat tint, not artwork"
+    },
+    {
+      "asset": "Assets/Prefabs/TownRaidPreparationView.prefab",
+      "fileId": "8314347781278253353",
+      "hierarchy": "TownRaidPreparationView[0]/RaidCodePanel[1]/PreparationPanel[1]/LaunchOverlay[2]",
+      "sprite": "",
+      "spriteAsset": "",
+      "color": [
+        1,
+        1,
+        1,
+        1
+      ],
+      "sizeDelta": [
+        760,
+        320
+      ],
+      "anchorMin": [
+        0.5,
+        0.5
+      ],
+      "anchorMax": [
+        0.5,
+        0.5
+      ],
+      "pivot": [
+        0.5,
+        0.5
+      ],
+      "enabled": true,
+      "raycast": true,
+      "preserveAspect": false,
+      "migrate": true,
+      "target": "panel_main",
+      "reason": "Main rectangular window/HUD frame"
+    },
+    {
+      "asset": "Assets/Prefabs/TownRaidPreparationView.prefab",
+      "fileId": "1372836351063161427",
+      "hierarchy": "TownRaidPreparationView[0]/RaidCodePanel[1]/PreparationPanel[1]/LaunchOverlay[2]/BarTrack[3]",
+      "sprite": "",
+      "spriteAsset": "",
+      "color": [
+        1,
+        1,
+        1,
+        1
+      ],
+      "sizeDelta": [
+        640,
+        24
+      ],
+      "anchorMin": [
+        0.5,
+        1
+      ],
+      "anchorMax": [
+        0.5,
+        1
+      ],
+      "pivot": [
+        0.5,
+        1
+      ],
+      "enabled": true,
+      "raycast": false,
+      "preserveAspect": false,
+      "migrate": true,
+      "target": "inner_flat",
+      "reason": "Charcoal inner panel surface (flat or thin border) behind preparation content"
+    },
+    {
+      "asset": "Assets/Prefabs/TownRaidPreparationView.prefab",
+      "fileId": "6664581355933438110",
+      "hierarchy": "TownRaidPreparationView[0]/RaidCodePanel[1]/PreparationPanel[1]/LaunchOverlay[2]/BarTrack[3]/Inset[0]/Fill[0]",
+      "sprite": "",
+      "spriteAsset": "",
+      "color": [
+        0.498039216,
+        0.7607843,
+        0.478431374,
+        1
+      ],
+      "sizeDelta": [
+        0,
+        0
+      ],
+      "anchorMin": [
+        0,
+        0
+      ],
+      "anchorMax": [
+        1,
+        1
+      ],
+      "pivot": [
+        0.5,
+        0.5
+      ],
+      "enabled": true,
+      "raycast": false,
+      "preserveAspect": false,
+      "migrate": false,
+      "target": "",
+      "reason": "Progress bar fill tint; the view drives its width"
+    },
+    {
+      "asset": "Assets/Prefabs/TownRaidPreparationView.prefab",
+      "fileId": "6975150222781643114",
+      "hierarchy": "TownRaidPreparationView[0]/RaidCodePanel[1]/PreparationPanel[1]/ConnectingPanel[3]",
+      "sprite": "",
+      "spriteAsset": "",
+      "color": [
+        1,
+        1,
+        1,
+        1
+      ],
+      "sizeDelta": [
+        820,
+        460
+      ],
+      "anchorMin": [
+        0.5,
+        0.5
+      ],
+      "anchorMax": [
+        0.5,
+        0.5
+      ],
+      "pivot": [
+        0.5,
+        0.5
+      ],
+      "enabled": true,
+      "raycast": true,
+      "preserveAspect": false,
+      "migrate": true,
+      "target": "panel_main",
+      "reason": "Main rectangular window/HUD frame"
+    },
+    {
+      "asset": "Assets/Prefabs/TownRaidPreparationView.prefab",
+      "fileId": "1603818333231787760",
+      "hierarchy": "TownRaidPreparationView[0]/RaidCodePanel[1]/PreparationPanel[1]/ConnectingPanel[3]/Team[2]",
+      "sprite": "",
+      "spriteAsset": "",
+      "color": [
+        1,
+        1,
+        1,
+        1
+      ],
+      "sizeDelta": [
+        360,
+        200
+      ],
+      "anchorMin": [
+        0,
+        1
+      ],
+      "anchorMax": [
+        0,
+        1
+      ],
+      "pivot": [
+        0,
+        1
+      ],
+      "enabled": true,
+      "raycast": false,
+      "preserveAspect": false,
+      "migrate": true,
+      "target": "inner_thin_border",
+      "reason": "Charcoal inner panel surface (flat or thin border) behind preparation content"
+    },
+    {
+      "asset": "Assets/Prefabs/TownRaidPreparationView.prefab",
+      "fileId": "5475305981517449161",
+      "hierarchy": "TownRaidPreparationView[0]/RaidCodePanel[1]/PreparationPanel[1]/ConnectingPanel[3]/Icon0[4]",
+      "sprite": "",
+      "spriteAsset": "",
+      "color": [
+        0.7254902,
+        0.698039234,
+        0.635294139,
+        1
+      ],
+      "sizeDelta": [
+        18,
+        18
+      ],
+      "anchorMin": [
+        0,
+        1
+      ],
+      "anchorMax": [
+        0,
+        1
+      ],
+      "pivot": [
+        0,
+        0.5
+      ],
+      "enabled": true,
+      "raycast": false,
+      "preserveAspect": true,
+      "migrate": false,
+      "target": "",
+      "reason": "Runtime-owned status/kind icon, state dot, segment tint or transparent scroll hit area; the view assigns sprite and colour"
+    },
+    {
+      "asset": "Assets/Prefabs/TownRaidPreparationView.prefab",
+      "fileId": "1935958924926042614",
+      "hierarchy": "TownRaidPreparationView[0]/RaidCodePanel[1]/PreparationPanel[1]/ConnectingPanel[3]/Icon1[6]",
+      "sprite": "",
+      "spriteAsset": "",
+      "color": [
+        0.7254902,
+        0.698039234,
+        0.635294139,
+        1
+      ],
+      "sizeDelta": [
+        18,
+        18
+      ],
+      "anchorMin": [
+        0,
+        1
+      ],
+      "anchorMax": [
+        0,
+        1
+      ],
+      "pivot": [
+        0,
+        0.5
+      ],
+      "enabled": true,
+      "raycast": false,
+      "preserveAspect": true,
+      "migrate": false,
+      "target": "",
+      "reason": "Runtime-owned status/kind icon, state dot, segment tint or transparent scroll hit area; the view assigns sprite and colour"
+    },
+    {
+      "asset": "Assets/Prefabs/TownRaidPreparationView.prefab",
+      "fileId": "8160836663764688735",
+      "hierarchy": "TownRaidPreparationView[0]/RaidCodePanel[1]/PreparationPanel[1]/ConnectingPanel[3]/Icon2[8]",
+      "sprite": "",
+      "spriteAsset": "",
+      "color": [
+        0.7254902,
+        0.698039234,
+        0.635294139,
+        1
+      ],
+      "sizeDelta": [
+        18,
+        18
+      ],
+      "anchorMin": [
+        0,
+        1
+      ],
+      "anchorMax": [
+        0,
+        1
+      ],
+      "pivot": [
+        0,
+        0.5
+      ],
+      "enabled": true,
+      "raycast": false,
+      "preserveAspect": true,
+      "migrate": false,
+      "target": "",
+      "reason": "Runtime-owned status/kind icon, state dot, segment tint or transparent scroll hit area; the view assigns sprite and colour"
+    },
+    {
+      "asset": "Assets/Prefabs/TownRaidPreparationView.prefab",
+      "fileId": "2502733375518067713",
+      "hierarchy": "TownRaidPreparationView[0]/RaidCodePanel[1]/PreparationPanel[1]/ConnectingPanel[3]/BarTrack[10]",
+      "sprite": "",
+      "spriteAsset": "",
+      "color": [
+        1,
+        1,
+        1,
+        1
+      ],
+      "sizeDelta": [
+        756,
+        24
+      ],
+      "anchorMin": [
+        0.5,
+        1
+      ],
+      "anchorMax": [
+        0.5,
+        1
+      ],
+      "pivot": [
+        0.5,
+        1
+      ],
+      "enabled": true,
+      "raycast": false,
+      "preserveAspect": false,
+      "migrate": true,
+      "target": "inner_flat",
+      "reason": "Charcoal inner panel surface (flat or thin border) behind preparation content"
+    },
+    {
+      "asset": "Assets/Prefabs/TownRaidPreparationView.prefab",
+      "fileId": "7661460050369431418",
+      "hierarchy": "TownRaidPreparationView[0]/RaidCodePanel[1]/PreparationPanel[1]/ConnectingPanel[3]/BarTrack[10]/Inset[0]/Fill[0]",
+      "sprite": "",
+      "spriteAsset": "",
+      "color": [
+        0.498039216,
+        0.7607843,
+        0.478431374,
+        1
+      ],
+      "sizeDelta": [
+        0,
+        0
+      ],
+      "anchorMin": [
+        0,
+        0
+      ],
+      "anchorMax": [
+        1,
+        1
+      ],
+      "pivot": [
+        0.5,
+        0.5
+      ],
+      "enabled": true,
+      "raycast": false,
+      "preserveAspect": false,
+      "migrate": false,
+      "target": "",
+      "reason": "Progress bar fill tint; the view drives its width"
+    },
+    {
+      "asset": "Assets/Prefabs/TownRaidPreparationView.prefab",
+      "fileId": "8874892739703603594",
+      "hierarchy": "TownRaidPreparationView[0]/EquipmentTooltip[2]",
+      "sprite": "",
+      "spriteAsset": "",
+      "color": [
+        1,
+        1,
+        1,
         0.98
       ],
       "sizeDelta": [
@@ -4096,8 +4936,43 @@
       "raycast": false,
       "preserveAspect": false,
       "migrate": true,
-      "target": "panel_secondary",
-      "reason": "Existing tooltip/context-menu container"
+      "target": "panel_main",
+      "reason": "Main rectangular window/HUD frame"
+    },
+    {
+      "asset": "Assets/Prefabs/TownRaidPreparationView.prefab",
+      "fileId": "4563554460983273019",
+      "hierarchy": "TownRaidPreparationView[0]/EquipmentTooltip[2]/Divider[2]",
+      "sprite": "",
+      "spriteAsset": "",
+      "color": [
+        1,
+        1,
+        1,
+        1
+      ],
+      "sizeDelta": [
+        -24,
+        2
+      ],
+      "anchorMin": [
+        0,
+        1
+      ],
+      "anchorMax": [
+        1,
+        1
+      ],
+      "pivot": [
+        0.5,
+        1
+      ],
+      "enabled": true,
+      "raycast": false,
+      "preserveAspect": false,
+      "migrate": true,
+      "target": "divider_horizontal",
+      "reason": "Native Charcoal divider rule"
     },
     {
       "asset": "Assets/Prefabs/UI/AbilityVendor/TownAbilityVendor.prefab",
@@ -17406,14 +18281,14 @@
       "sprite": "UI_13",
       "spriteAsset": "Assets/Placeholder/UI/UI.png",
       "color": [
-        0.82,
-        0.78,
-        0.72,
+        1,
+        1,
+        1,
         1
       ],
       "sizeDelta": [
-        160,
-        200
+        296,
+        330
       ],
       "anchorMin": [
         0.5,
@@ -17428,11 +18303,46 @@
         0.5
       ],
       "enabled": true,
-      "raycast": true,
+      "raycast": false,
       "preserveAspect": false,
       "migrate": true,
-      "target": "button_normal",
+      "target": "inner_flat",
       "reason": "Button target graphic; five authored Selectable sprite states"
+    },
+    {
+      "asset": "Assets/Prefabs/UI/TownRaidPreparationMemberCard.prefab",
+      "fileId": "2894332789818196162",
+      "hierarchy": "TownRaidPreparationMemberCard[0]/Portrait[0]",
+      "sprite": "",
+      "spriteAsset": "",
+      "color": [
+        1,
+        1,
+        1,
+        1
+      ],
+      "sizeDelta": [
+        192,
+        192
+      ],
+      "anchorMin": [
+        0.5,
+        1
+      ],
+      "anchorMax": [
+        0.5,
+        1
+      ],
+      "pivot": [
+        0.5,
+        1
+      ],
+      "enabled": true,
+      "raycast": false,
+      "preserveAspect": false,
+      "migrate": true,
+      "target": "inner_thin_border",
+      "reason": "Charcoal inner panel surface (flat or thin border) behind preparation content"
     },
     {
       "asset": "Assets/Prefabs/UI/TownRaidPreparationMemberCard.prefab",
@@ -17447,8 +18357,8 @@
         1
       ],
       "sizeDelta": [
-        288,
-        288
+        576,
+        576
       ],
       "anchorMin": [
         0.5,
@@ -17482,8 +18392,8 @@
         1
       ],
       "sizeDelta": [
-        288,
-        288
+        576,
+        576
       ],
       "anchorMin": [
         0.5,
@@ -17517,8 +18427,8 @@
         1
       ],
       "sizeDelta": [
-        288,
-        288
+        576,
+        576
       ],
       "anchorMin": [
         0.5,
@@ -17552,8 +18462,8 @@
         1
       ],
       "sizeDelta": [
-        288,
-        288
+        576,
+        576
       ],
       "anchorMin": [
         0.5,
@@ -17587,8 +18497,8 @@
         1
       ],
       "sizeDelta": [
-        288,
-        288
+        576,
+        576
       ],
       "anchorMin": [
         0.5,
@@ -17622,8 +18532,8 @@
         1
       ],
       "sizeDelta": [
-        288,
-        288
+        576,
+        576
       ],
       "anchorMin": [
         0.5,
@@ -17657,8 +18567,8 @@
         1
       ],
       "sizeDelta": [
-        288,
-        288
+        576,
+        576
       ],
       "anchorMin": [
         0.5,
@@ -17692,8 +18602,8 @@
         1
       ],
       "sizeDelta": [
-        288,
-        288
+        576,
+        576
       ],
       "anchorMin": [
         0.5,
@@ -17727,8 +18637,8 @@
         1
       ],
       "sizeDelta": [
-        288,
-        288
+        576,
+        576
       ],
       "anchorMin": [
         0.5,
@@ -17762,8 +18672,8 @@
         1
       ],
       "sizeDelta": [
-        288,
-        288
+        576,
+        576
       ],
       "anchorMin": [
         0.5,
@@ -17786,14 +18696,49 @@
     },
     {
       "asset": "Assets/Prefabs/UI/TownRaidPreparationMemberCard.prefab",
+      "fileId": "702643410226044555",
+      "hierarchy": "TownRaidPreparationMemberCard[0]/HostIndicator[2]",
+      "sprite": "",
+      "spriteAsset": "",
+      "color": [
+        0.8509804,
+        0.7019608,
+        0.3529412,
+        1
+      ],
+      "sizeDelta": [
+        26,
+        18
+      ],
+      "anchorMin": [
+        1,
+        1
+      ],
+      "anchorMax": [
+        1,
+        1
+      ],
+      "pivot": [
+        1,
+        1
+      ],
+      "enabled": true,
+      "raycast": false,
+      "preserveAspect": true,
+      "migrate": false,
+      "target": "",
+      "reason": "Runtime-owned status/kind icon, state dot, segment tint or transparent scroll hit area; the view assigns sprite and colour"
+    },
+    {
+      "asset": "Assets/Prefabs/UI/TownRaidPreparationMemberCard.prefab",
       "fileId": "6396908782311342476",
-      "hierarchy": "TownRaidPreparationMemberCard[0]/Summary[4]/MainHandSlot[0]",
+      "hierarchy": "TownRaidPreparationMemberCard[0]/Summary[3]/MainHandSlot[0]",
       "sprite": "UI_13",
       "spriteAsset": "Assets/Placeholder/UI/UI.png",
       "color": [
-        0.35,
-        0.33,
-        0.3,
+        1,
+        1,
+        1,
         1
       ],
       "sizeDelta": [
@@ -17813,7 +18758,7 @@
         0.5
       ],
       "enabled": true,
-      "raycast": false,
+      "raycast": true,
       "preserveAspect": false,
       "migrate": true,
       "target": "slot_empty",
@@ -17822,9 +18767,9 @@
     {
       "asset": "Assets/Prefabs/UI/TownRaidPreparationMemberCard.prefab",
       "fileId": "5687745369755002161",
-      "hierarchy": "TownRaidPreparationMemberCard[0]/Summary[4]/MainHandSlot[0]/Icon[0]",
+      "hierarchy": "TownRaidPreparationMemberCard[0]/Summary[3]/MainHandSlot[0]/Icon[0]",
       "sprite": "main_hand",
-      "spriteAsset": "",
+      "spriteAsset": "Assets/Art/UI/Charcoal/EquipmentCategories/equipment-categories.png",
       "color": [
         1,
         1,
@@ -17857,13 +18802,13 @@
     {
       "asset": "Assets/Prefabs/UI/TownRaidPreparationMemberCard.prefab",
       "fileId": "7498654922089461332",
-      "hierarchy": "TownRaidPreparationMemberCard[0]/Summary[4]/OffHandSlot[1]",
+      "hierarchy": "TownRaidPreparationMemberCard[0]/Summary[3]/OffHandSlot[1]",
       "sprite": "UI_13",
       "spriteAsset": "Assets/Placeholder/UI/UI.png",
       "color": [
-        0.35,
-        0.33,
-        0.3,
+        1,
+        1,
+        1,
         1
       ],
       "sizeDelta": [
@@ -17883,7 +18828,7 @@
         0.5
       ],
       "enabled": true,
-      "raycast": false,
+      "raycast": true,
       "preserveAspect": false,
       "migrate": true,
       "target": "slot_empty",
@@ -17892,9 +18837,9 @@
     {
       "asset": "Assets/Prefabs/UI/TownRaidPreparationMemberCard.prefab",
       "fileId": "7938958567069609154",
-      "hierarchy": "TownRaidPreparationMemberCard[0]/Summary[4]/OffHandSlot[1]/Icon[0]",
+      "hierarchy": "TownRaidPreparationMemberCard[0]/Summary[3]/OffHandSlot[1]/Icon[0]",
       "sprite": "off_hand",
-      "spriteAsset": "",
+      "spriteAsset": "Assets/Art/UI/Charcoal/EquipmentCategories/equipment-categories.png",
       "color": [
         1,
         1,
@@ -17927,13 +18872,13 @@
     {
       "asset": "Assets/Prefabs/UI/TownRaidPreparationMemberCard.prefab",
       "fileId": "327039492714762234",
-      "hierarchy": "TownRaidPreparationMemberCard[0]/Summary[4]/ArmorSlot[2]",
+      "hierarchy": "TownRaidPreparationMemberCard[0]/Summary[3]/ArmorSlot[2]",
       "sprite": "UI_13",
       "spriteAsset": "Assets/Placeholder/UI/UI.png",
       "color": [
-        0.35,
-        0.33,
-        0.3,
+        1,
+        1,
+        1,
         1
       ],
       "sizeDelta": [
@@ -17953,7 +18898,7 @@
         0.5
       ],
       "enabled": true,
-      "raycast": false,
+      "raycast": true,
       "preserveAspect": false,
       "migrate": true,
       "target": "slot_empty",
@@ -17962,9 +18907,9 @@
     {
       "asset": "Assets/Prefabs/UI/TownRaidPreparationMemberCard.prefab",
       "fileId": "1685607298246836264",
-      "hierarchy": "TownRaidPreparationMemberCard[0]/Summary[4]/ArmorSlot[2]/Icon[0]",
+      "hierarchy": "TownRaidPreparationMemberCard[0]/Summary[3]/ArmorSlot[2]/Icon[0]",
       "sprite": "armor",
-      "spriteAsset": "",
+      "spriteAsset": "Assets/Art/UI/Charcoal/EquipmentCategories/equipment-categories.png",
       "color": [
         1,
         1,
@@ -17993,6 +18938,811 @@
       "migrate": false,
       "target": "",
       "reason": "Single equipment Icon: authored empty-category default; actual item art replaces it through the existing view"
+    },
+    {
+      "asset": "Assets/Prefabs/UI/TownRaidPreparationMemberCard.prefab",
+      "fileId": "2221259566115087094",
+      "hierarchy": "TownRaidPreparationMemberCard[0]/StateRow[4]/StateDot[0]",
+      "sprite": "",
+      "spriteAsset": "",
+      "color": [
+        1,
+        1,
+        1,
+        1
+      ],
+      "sizeDelta": [
+        12,
+        12
+      ],
+      "anchorMin": [
+        0.5,
+        0.5
+      ],
+      "anchorMax": [
+        0.5,
+        0.5
+      ],
+      "pivot": [
+        0.5,
+        0.5
+      ],
+      "enabled": true,
+      "raycast": false,
+      "preserveAspect": false,
+      "migrate": false,
+      "target": "",
+      "reason": "Runtime-owned status/kind icon, state dot, segment tint or transparent scroll hit area; the view assigns sprite and colour"
+    },
+    {
+      "asset": "Assets/Prefabs/UI/TownRaidPreparationCompactMemberCard.prefab",
+      "fileId": "6597844418519725576",
+      "hierarchy": "TownRaidPreparationCompactMemberCard[0]",
+      "sprite": "",
+      "spriteAsset": "",
+      "color": [
+        1,
+        1,
+        1,
+        1
+      ],
+      "sizeDelta": [
+        150,
+        142
+      ],
+      "anchorMin": [
+        0.5,
+        0.5
+      ],
+      "anchorMax": [
+        0.5,
+        0.5
+      ],
+      "pivot": [
+        0.5,
+        0.5
+      ],
+      "enabled": true,
+      "raycast": false,
+      "preserveAspect": false,
+      "migrate": true,
+      "target": "inner_flat",
+      "reason": "Charcoal inner panel surface (flat or thin border) behind preparation content"
+    },
+    {
+      "asset": "Assets/Prefabs/UI/TownRaidPreparationCompactMemberCard.prefab",
+      "fileId": "2894332789818196162",
+      "hierarchy": "TownRaidPreparationCompactMemberCard[0]/Portrait[0]",
+      "sprite": "",
+      "spriteAsset": "",
+      "color": [
+        1,
+        1,
+        1,
+        1
+      ],
+      "sizeDelta": [
+        64,
+        64
+      ],
+      "anchorMin": [
+        0.5,
+        1
+      ],
+      "anchorMax": [
+        0.5,
+        1
+      ],
+      "pivot": [
+        0.5,
+        1
+      ],
+      "enabled": true,
+      "raycast": false,
+      "preserveAspect": false,
+      "migrate": true,
+      "target": "inner_thin_border",
+      "reason": "Charcoal inner panel surface (flat or thin border) behind preparation content"
+    },
+    {
+      "asset": "Assets/Prefabs/UI/TownRaidPreparationCompactMemberCard.prefab",
+      "fileId": "7516471486452902869",
+      "hierarchy": "TownRaidPreparationCompactMemberCard[0]/Portrait[0]/Legs[0]",
+      "sprite": "Player-Legs-Idle-S-Sheet_0",
+      "spriteAsset": "Assets/Art/Character/Legs/Idle/Player-Legs-Idle-S-Sheet.png",
+      "color": [
+        1,
+        1,
+        1,
+        1
+      ],
+      "sizeDelta": [
+        192,
+        192
+      ],
+      "anchorMin": [
+        0.5,
+        0.5
+      ],
+      "anchorMax": [
+        0.5,
+        0.5
+      ],
+      "pivot": [
+        0.5,
+        0.5
+      ],
+      "enabled": true,
+      "raycast": false,
+      "preserveAspect": true,
+      "migrate": false,
+      "target": "",
+      "reason": "Runtime-owned icon, portrait, marker, state overlay or toggle checkmark"
+    },
+    {
+      "asset": "Assets/Prefabs/UI/TownRaidPreparationCompactMemberCard.prefab",
+      "fileId": "864299626161674876",
+      "hierarchy": "TownRaidPreparationCompactMemberCard[0]/Portrait[0]/Boots[1]",
+      "sprite": "",
+      "spriteAsset": "",
+      "color": [
+        1,
+        1,
+        1,
+        1
+      ],
+      "sizeDelta": [
+        192,
+        192
+      ],
+      "anchorMin": [
+        0.5,
+        0.5
+      ],
+      "anchorMax": [
+        0.5,
+        0.5
+      ],
+      "pivot": [
+        0.5,
+        0.5
+      ],
+      "enabled": false,
+      "raycast": false,
+      "preserveAspect": true,
+      "migrate": false,
+      "target": "",
+      "reason": "Runtime-owned icon, portrait, marker, state overlay or toggle checkmark"
+    },
+    {
+      "asset": "Assets/Prefabs/UI/TownRaidPreparationCompactMemberCard.prefab",
+      "fileId": "1022553985478198103",
+      "hierarchy": "TownRaidPreparationCompactMemberCard[0]/Portrait[0]/Body[2]",
+      "sprite": "Player-Body-Idle-S-Sheet_0",
+      "spriteAsset": "Assets/Art/Character/Body/Idle/Player-Body-Idle-S-Sheet.png",
+      "color": [
+        1,
+        1,
+        1,
+        1
+      ],
+      "sizeDelta": [
+        192,
+        192
+      ],
+      "anchorMin": [
+        0.5,
+        0.5
+      ],
+      "anchorMax": [
+        0.5,
+        0.5
+      ],
+      "pivot": [
+        0.5,
+        0.5
+      ],
+      "enabled": true,
+      "raycast": false,
+      "preserveAspect": true,
+      "migrate": false,
+      "target": "",
+      "reason": "Runtime-owned icon, portrait, marker, state overlay or toggle checkmark"
+    },
+    {
+      "asset": "Assets/Prefabs/UI/TownRaidPreparationCompactMemberCard.prefab",
+      "fileId": "1421957466126832260",
+      "hierarchy": "TownRaidPreparationCompactMemberCard[0]/Portrait[0]/Armor[3]",
+      "sprite": "",
+      "spriteAsset": "",
+      "color": [
+        1,
+        1,
+        1,
+        1
+      ],
+      "sizeDelta": [
+        192,
+        192
+      ],
+      "anchorMin": [
+        0.5,
+        0.5
+      ],
+      "anchorMax": [
+        0.5,
+        0.5
+      ],
+      "pivot": [
+        0.5,
+        0.5
+      ],
+      "enabled": false,
+      "raycast": false,
+      "preserveAspect": true,
+      "migrate": false,
+      "target": "",
+      "reason": "Runtime-owned icon, portrait, marker, state overlay or toggle checkmark"
+    },
+    {
+      "asset": "Assets/Prefabs/UI/TownRaidPreparationCompactMemberCard.prefab",
+      "fileId": "1542168445377449002",
+      "hierarchy": "TownRaidPreparationCompactMemberCard[0]/Portrait[0]/LeftHand[4]",
+      "sprite": "Player-LeftHand-Idle-S-Sheet_0",
+      "spriteAsset": "Assets/Art/Character/LeftHand/Idle/Player-LeftHand-Idle-S-Sheet.png",
+      "color": [
+        1,
+        1,
+        1,
+        1
+      ],
+      "sizeDelta": [
+        192,
+        192
+      ],
+      "anchorMin": [
+        0.5,
+        0.5
+      ],
+      "anchorMax": [
+        0.5,
+        0.5
+      ],
+      "pivot": [
+        0.5,
+        0.5
+      ],
+      "enabled": true,
+      "raycast": false,
+      "preserveAspect": true,
+      "migrate": false,
+      "target": "",
+      "reason": "Runtime-owned icon, portrait, marker, state overlay or toggle checkmark"
+    },
+    {
+      "asset": "Assets/Prefabs/UI/TownRaidPreparationCompactMemberCard.prefab",
+      "fileId": "3619924095960373987",
+      "hierarchy": "TownRaidPreparationCompactMemberCard[0]/Portrait[0]/LeftGlove[5]",
+      "sprite": "",
+      "spriteAsset": "",
+      "color": [
+        1,
+        1,
+        1,
+        1
+      ],
+      "sizeDelta": [
+        192,
+        192
+      ],
+      "anchorMin": [
+        0.5,
+        0.5
+      ],
+      "anchorMax": [
+        0.5,
+        0.5
+      ],
+      "pivot": [
+        0.5,
+        0.5
+      ],
+      "enabled": false,
+      "raycast": false,
+      "preserveAspect": true,
+      "migrate": false,
+      "target": "",
+      "reason": "Runtime-owned icon, portrait, marker, state overlay or toggle checkmark"
+    },
+    {
+      "asset": "Assets/Prefabs/UI/TownRaidPreparationCompactMemberCard.prefab",
+      "fileId": "2444761938354340590",
+      "hierarchy": "TownRaidPreparationCompactMemberCard[0]/Portrait[0]/Head[6]",
+      "sprite": "Player-Head-Idle-S-Sheet_0",
+      "spriteAsset": "Assets/Art/Character/Head/Idle/Player-Head-Idle-S-Sheet.png",
+      "color": [
+        1,
+        1,
+        1,
+        1
+      ],
+      "sizeDelta": [
+        192,
+        192
+      ],
+      "anchorMin": [
+        0.5,
+        0.5
+      ],
+      "anchorMax": [
+        0.5,
+        0.5
+      ],
+      "pivot": [
+        0.5,
+        0.5
+      ],
+      "enabled": true,
+      "raycast": false,
+      "preserveAspect": true,
+      "migrate": false,
+      "target": "",
+      "reason": "Runtime-owned icon, portrait, marker, state overlay or toggle checkmark"
+    },
+    {
+      "asset": "Assets/Prefabs/UI/TownRaidPreparationCompactMemberCard.prefab",
+      "fileId": "7716969410650540153",
+      "hierarchy": "TownRaidPreparationCompactMemberCard[0]/Portrait[0]/Helmet[7]",
+      "sprite": "",
+      "spriteAsset": "",
+      "color": [
+        1,
+        1,
+        1,
+        1
+      ],
+      "sizeDelta": [
+        192,
+        192
+      ],
+      "anchorMin": [
+        0.5,
+        0.5
+      ],
+      "anchorMax": [
+        0.5,
+        0.5
+      ],
+      "pivot": [
+        0.5,
+        0.5
+      ],
+      "enabled": false,
+      "raycast": false,
+      "preserveAspect": true,
+      "migrate": false,
+      "target": "",
+      "reason": "Runtime-owned icon, portrait, marker, state overlay or toggle checkmark"
+    },
+    {
+      "asset": "Assets/Prefabs/UI/TownRaidPreparationCompactMemberCard.prefab",
+      "fileId": "8663455706514493900",
+      "hierarchy": "TownRaidPreparationCompactMemberCard[0]/Portrait[0]/RightHand[8]",
+      "sprite": "Player-RightHand-Idle-S-Sheet_0",
+      "spriteAsset": "Assets/Art/Character/RightHand/Idle/Player-RightHand-Idle-S-Sheet.png",
+      "color": [
+        1,
+        1,
+        1,
+        1
+      ],
+      "sizeDelta": [
+        192,
+        192
+      ],
+      "anchorMin": [
+        0.5,
+        0.5
+      ],
+      "anchorMax": [
+        0.5,
+        0.5
+      ],
+      "pivot": [
+        0.5,
+        0.5
+      ],
+      "enabled": true,
+      "raycast": false,
+      "preserveAspect": true,
+      "migrate": false,
+      "target": "",
+      "reason": "Runtime-owned icon, portrait, marker, state overlay or toggle checkmark"
+    },
+    {
+      "asset": "Assets/Prefabs/UI/TownRaidPreparationCompactMemberCard.prefab",
+      "fileId": "7803960431341054028",
+      "hierarchy": "TownRaidPreparationCompactMemberCard[0]/Portrait[0]/RightGlove[9]",
+      "sprite": "",
+      "spriteAsset": "",
+      "color": [
+        1,
+        1,
+        1,
+        1
+      ],
+      "sizeDelta": [
+        192,
+        192
+      ],
+      "anchorMin": [
+        0.5,
+        0.5
+      ],
+      "anchorMax": [
+        0.5,
+        0.5
+      ],
+      "pivot": [
+        0.5,
+        0.5
+      ],
+      "enabled": false,
+      "raycast": false,
+      "preserveAspect": true,
+      "migrate": false,
+      "target": "",
+      "reason": "Runtime-owned icon, portrait, marker, state overlay or toggle checkmark"
+    },
+    {
+      "asset": "Assets/Prefabs/UI/TownRaidPreparationCompactMemberCard.prefab",
+      "fileId": "702643410226044555",
+      "hierarchy": "TownRaidPreparationCompactMemberCard[0]/HostIndicator[1]",
+      "sprite": "",
+      "spriteAsset": "",
+      "color": [
+        0.8509804,
+        0.7019608,
+        0.3529412,
+        1
+      ],
+      "sizeDelta": [
+        26,
+        18
+      ],
+      "anchorMin": [
+        1,
+        1
+      ],
+      "anchorMax": [
+        1,
+        1
+      ],
+      "pivot": [
+        1,
+        1
+      ],
+      "enabled": true,
+      "raycast": false,
+      "preserveAspect": true,
+      "migrate": false,
+      "target": "",
+      "reason": "Runtime-owned status/kind icon, state dot, segment tint or transparent scroll hit area; the view assigns sprite and colour"
+    },
+    {
+      "asset": "Assets/Prefabs/UI/TownRaidPreparationCompactMemberCard.prefab",
+      "fileId": "6396908782311342476",
+      "hierarchy": "TownRaidPreparationCompactMemberCard[0]/Summary[2]/MainHandSlot[0]",
+      "sprite": "",
+      "spriteAsset": "",
+      "color": [
+        1,
+        1,
+        1,
+        1
+      ],
+      "sizeDelta": [
+        40,
+        40
+      ],
+      "anchorMin": [
+        0.5,
+        0.5
+      ],
+      "anchorMax": [
+        0.5,
+        0.5
+      ],
+      "pivot": [
+        0.5,
+        0.5
+      ],
+      "enabled": true,
+      "raycast": true,
+      "preserveAspect": false,
+      "migrate": true,
+      "target": "slot_empty",
+      "reason": "Equipment/ability/item placeholder backing; icon child preserved"
+    },
+    {
+      "asset": "Assets/Prefabs/UI/TownRaidPreparationCompactMemberCard.prefab",
+      "fileId": "5687745369755002161",
+      "hierarchy": "TownRaidPreparationCompactMemberCard[0]/Summary[2]/MainHandSlot[0]/Icon[0]",
+      "sprite": "main_hand",
+      "spriteAsset": "Assets/Art/UI/Charcoal/EquipmentCategories/equipment-categories.png",
+      "color": [
+        1,
+        1,
+        1,
+        1
+      ],
+      "sizeDelta": [
+        32,
+        32
+      ],
+      "anchorMin": [
+        0.5,
+        0.5
+      ],
+      "anchorMax": [
+        0.5,
+        0.5
+      ],
+      "pivot": [
+        0.5,
+        0.5
+      ],
+      "enabled": true,
+      "raycast": false,
+      "preserveAspect": true,
+      "migrate": false,
+      "target": "",
+      "reason": "Single equipment Icon: authored empty-category default; actual item art replaces it through the existing view"
+    },
+    {
+      "asset": "Assets/Prefabs/UI/TownRaidPreparationCompactMemberCard.prefab",
+      "fileId": "7498654922089461332",
+      "hierarchy": "TownRaidPreparationCompactMemberCard[0]/Summary[2]/OffHandSlot[1]",
+      "sprite": "",
+      "spriteAsset": "",
+      "color": [
+        1,
+        1,
+        1,
+        1
+      ],
+      "sizeDelta": [
+        40,
+        40
+      ],
+      "anchorMin": [
+        0.5,
+        0.5
+      ],
+      "anchorMax": [
+        0.5,
+        0.5
+      ],
+      "pivot": [
+        0.5,
+        0.5
+      ],
+      "enabled": true,
+      "raycast": true,
+      "preserveAspect": false,
+      "migrate": true,
+      "target": "slot_empty",
+      "reason": "Equipment/ability/item placeholder backing; icon child preserved"
+    },
+    {
+      "asset": "Assets/Prefabs/UI/TownRaidPreparationCompactMemberCard.prefab",
+      "fileId": "7938958567069609154",
+      "hierarchy": "TownRaidPreparationCompactMemberCard[0]/Summary[2]/OffHandSlot[1]/Icon[0]",
+      "sprite": "off_hand",
+      "spriteAsset": "Assets/Art/UI/Charcoal/EquipmentCategories/equipment-categories.png",
+      "color": [
+        1,
+        1,
+        1,
+        1
+      ],
+      "sizeDelta": [
+        32,
+        32
+      ],
+      "anchorMin": [
+        0.5,
+        0.5
+      ],
+      "anchorMax": [
+        0.5,
+        0.5
+      ],
+      "pivot": [
+        0.5,
+        0.5
+      ],
+      "enabled": true,
+      "raycast": false,
+      "preserveAspect": true,
+      "migrate": false,
+      "target": "",
+      "reason": "Single equipment Icon: authored empty-category default; actual item art replaces it through the existing view"
+    },
+    {
+      "asset": "Assets/Prefabs/UI/TownRaidPreparationCompactMemberCard.prefab",
+      "fileId": "327039492714762234",
+      "hierarchy": "TownRaidPreparationCompactMemberCard[0]/Summary[2]/ArmorSlot[2]",
+      "sprite": "",
+      "spriteAsset": "",
+      "color": [
+        1,
+        1,
+        1,
+        1
+      ],
+      "sizeDelta": [
+        40,
+        40
+      ],
+      "anchorMin": [
+        0.5,
+        0.5
+      ],
+      "anchorMax": [
+        0.5,
+        0.5
+      ],
+      "pivot": [
+        0.5,
+        0.5
+      ],
+      "enabled": true,
+      "raycast": true,
+      "preserveAspect": false,
+      "migrate": true,
+      "target": "slot_empty",
+      "reason": "Equipment/ability/item placeholder backing; icon child preserved"
+    },
+    {
+      "asset": "Assets/Prefabs/UI/TownRaidPreparationCompactMemberCard.prefab",
+      "fileId": "1685607298246836264",
+      "hierarchy": "TownRaidPreparationCompactMemberCard[0]/Summary[2]/ArmorSlot[2]/Icon[0]",
+      "sprite": "armor",
+      "spriteAsset": "Assets/Art/UI/Charcoal/EquipmentCategories/equipment-categories.png",
+      "color": [
+        1,
+        1,
+        1,
+        1
+      ],
+      "sizeDelta": [
+        32,
+        32
+      ],
+      "anchorMin": [
+        0.5,
+        0.5
+      ],
+      "anchorMax": [
+        0.5,
+        0.5
+      ],
+      "pivot": [
+        0.5,
+        0.5
+      ],
+      "enabled": true,
+      "raycast": false,
+      "preserveAspect": true,
+      "migrate": false,
+      "target": "",
+      "reason": "Single equipment Icon: authored empty-category default; actual item art replaces it through the existing view"
+    },
+    {
+      "asset": "Assets/Prefabs/UI/TownRaidPreparationCompactMemberCard.prefab",
+      "fileId": "2221259566115087094",
+      "hierarchy": "TownRaidPreparationCompactMemberCard[0]/NameRow[3]/StateDot[0]",
+      "sprite": "",
+      "spriteAsset": "",
+      "color": [
+        1,
+        1,
+        1,
+        1
+      ],
+      "sizeDelta": [
+        12,
+        12
+      ],
+      "anchorMin": [
+        0.5,
+        0.5
+      ],
+      "anchorMax": [
+        0.5,
+        0.5
+      ],
+      "pivot": [
+        0.5,
+        0.5
+      ],
+      "enabled": true,
+      "raycast": false,
+      "preserveAspect": false,
+      "migrate": false,
+      "target": "",
+      "reason": "Runtime-owned status/kind icon, state dot, segment tint or transparent scroll hit area; the view assigns sprite and colour"
+    },
+    {
+      "asset": "Assets/Prefabs/UI/TownRaidPreparationTeamBox.prefab",
+      "fileId": "306962340594091425",
+      "hierarchy": "TownRaidPreparationTeamBox[0]",
+      "sprite": "",
+      "spriteAsset": "",
+      "color": [
+        1,
+        1,
+        1,
+        1
+      ],
+      "sizeDelta": [
+        320,
+        192
+      ],
+      "anchorMin": [
+        0.5,
+        0.5
+      ],
+      "anchorMax": [
+        0.5,
+        0.5
+      ],
+      "pivot": [
+        0.5,
+        0.5
+      ],
+      "enabled": true,
+      "raycast": false,
+      "preserveAspect": false,
+      "migrate": true,
+      "target": "inner_thin_border",
+      "reason": "Charcoal inner panel surface (flat or thin border) behind preparation content"
+    },
+    {
+      "asset": "Assets/Prefabs/UI/TownRaidPreparationTeamBox.prefab",
+      "fileId": "5221051337784862292",
+      "hierarchy": "TownRaidPreparationTeamBox[0]/Header[0]/KindIcon[0]",
+      "sprite": "",
+      "spriteAsset": "",
+      "color": [
+        0.7254902,
+        0.698039234,
+        0.635294139,
+        1
+      ],
+      "sizeDelta": [
+        24,
+        14
+      ],
+      "anchorMin": [
+        0,
+        0.5
+      ],
+      "anchorMax": [
+        0,
+        0.5
+      ],
+      "pivot": [
+        0,
+        0.5
+      ],
+      "enabled": true,
+      "raycast": false,
+      "preserveAspect": true,
+      "migrate": false,
+      "target": "",
+      "reason": "Runtime-owned status/kind icon, state dot, segment tint or transparent scroll hit area; the view assigns sprite and colour"
     }
   ],
   "inherited": [

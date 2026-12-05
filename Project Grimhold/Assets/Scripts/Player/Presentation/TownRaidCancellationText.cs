@@ -12,15 +12,15 @@ public static class TownRaidCancellationText
             TownRaidPreparationCancelReason.HostDisconnected =>
                 "El Host se desconectó. La preparación fue disuelta.",
             TownRaidPreparationCancelReason.AcknowledgeTimeout =>
-                "Se canceló el lanzamiento: expiró el tiempo de confirmación de los integrantes.",
+                "Se canceló la expedición: expiró el tiempo de confirmación de los integrantes.",
             TownRaidPreparationCancelReason.ReleaseTimeout =>
-                "Se canceló el lanzamiento: se agotó el tiempo de salida hacia la expedición.",
+                "Se canceló la expedición: se agotó el tiempo de salida.",
             TownRaidPreparationCancelReason.MemberDisconnected =>
-                "Se canceló el lanzamiento: un integrante se desconectó.",
+                "Se canceló la expedición: un integrante se desconectó.",
             TownRaidPreparationCancelReason.MemberRejectedLaunch =>
-                "Se canceló el lanzamiento: un integrante no pudo confirmar su preparación.",
+                "Se canceló la expedición: un integrante no pudo confirmar su preparación.",
             TownRaidPreparationCancelReason.ReleaseFailed =>
-                "Se canceló el lanzamiento: no se pudo completar la coordinación de salida.",
+                "Se canceló la expedición: no se pudo completar la coordinación de salida.",
             _ => null
         };
         return message != null;

@@ -2,7 +2,6 @@
 using NUnit.Framework;
 using TMPro;
 using UnityEngine;
-using UnityEngine.TestTools;
 using Assert = NUnit.Framework.Assert;
 
 public sealed class TownRaidStartFeedbackViewTests
@@ -10,14 +9,12 @@ public sealed class TownRaidStartFeedbackViewTests
     private static readonly ProfileId Host = new("host");
     private GameObject _root;
     private TownRaidPreparationView _view;
-    private bool _cardFallbackLogExpected;
 
     [SetUp]
     public void SetUp()
     {
         _root = new GameObject(nameof(TownRaidStartFeedbackViewTests));
         _view = TownRaidPreparationView.CreateEditorSource(_root.transform);
-        _cardFallbackLogExpected = false;
         _view.Open();
     }
 
@@ -100,12 +97,6 @@ public sealed class TownRaidStartFeedbackViewTests
     // The editor-built view has no member card prefab, so its first roster paint logs the fallback error once.
     private void Present(int revision)
     {
-        if (!_cardFallbackLogExpected)
-        {
-            LogAssert.Expect(LogType.Error, "TownRaidPreparationView requires member card prefab and container references; using text roster fallback.");
-            _cardFallbackLogExpected = true;
-        }
-
         _view.PresentPreparation(CreatePresentation(revision));
     }
 
