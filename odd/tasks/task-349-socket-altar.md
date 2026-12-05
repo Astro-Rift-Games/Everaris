@@ -38,13 +38,13 @@ Rule (user, TASK-345 onward): writers write tests first and code but do not run 
 ## Tasks
 | ID | Specs | Route | Status | Commit |
 | --- | --- | --- | --- | --- |
-| T1 | S4, S5 (pure rules, instance value) | worker | done (RED and GREEN observed) | pending authorization |
-| T2 | S2, S3, S4, S5, S6 (networked Altar, ritual, application) | worker | done (RED and GREEN observed) | pending authorization |
-| T3 | S1, S6 (spawn roll, group type, placeholder prefab, Catacombs markers) | worker | done (RED and GREEN observed) | pending authorization |
-| T4 | S7 (prompt, panel, progress, in use / spent) | worker | done (RED and GREEN observed) | pending authorization |
-| T5 | S8 + Architecture docs + backend extraction pin | worker | done (docs; backend pin 6/6) | pending authorization |
-| T6 | All (RED/GREEN + regression) | verifier | done (S1-S8 verdicts below; no blockers) | pending authorization |
-| T7 | S1, S3, S6 (bootstrap wiring, frequency through the manager decision, Host plus Client replication) | worker + verifier | done (RED and GREEN observed) | pending authorization |
+| T1 | S4, S5 (pure rules, instance value) | worker | done (RED and GREEN observed) | `ad2a85a12` |
+| T2 | S2, S3, S4, S5, S6 (networked Altar, ritual, application) | worker | done (RED and GREEN observed) | `b11b539c6` |
+| T3 | S1, S6 (spawn roll, group type, placeholder prefab, Catacombs markers) | worker | done (RED and GREEN observed) | `6760e79e3` |
+| T4 | S7 (prompt, panel, progress, in use / spent) | worker | done (RED and GREEN observed) | `b11b539c6` |
+| T5 | S8 + Architecture docs + backend extraction pin | worker | done (docs; backend pin 6/6) | `6760e79e3` |
+| T6 | All (RED/GREEN + regression) | verifier | done (S1-S8 verdicts below; no blockers) | `ad2a85a12`, `b11b539c6`, `6760e79e3` |
+| T7 | S1, S3, S6 (bootstrap wiring, frequency through the manager decision, Host plus Client replication) | worker + verifier | done (RED and GREEN observed) | `6760e79e3` |
 
 ## Log
 - L1 (user, 2026-12-05): "Ok dejalo asi es un tema menor. Empeza con la planificación de la tarea con el nombre task-349"
@@ -71,6 +71,7 @@ Rule (user, TASK-345 onward): writers write tests first and code but do not run 
 - L22 (verifier, T7 GREEN and recheck): SocketAltarSpawnDecisionTests 10/10, SocketAltarSpawnRulesTests 29/29, SocketAltarSpawnPlayModeTests 7/7, SocketAltarSpawnBootstrapPlayModeTests 3/3, SocketAltarReplicationPlayModeTests 5/5, SocketAltarPlayModeTests 24/24, SocketAltarPresentationPlayModeTests 3/3. The replication fixture first failed 3 of 5 for two harness reasons, not production defects: the Client's request was issued from a driver that also runs in resimulation ticks, where Fusion refuses RPCs (`NotInvokableDuringResim`); and each peer scene has its own Physics2D world, which the production range query (default world) does not read. Fixture-only fixes: a forward-tick driver, and a mirror trigger collider registered to the same Altar entity. `RpcSendMessageResult.Sent` (0) is the success value of the RPC Prepare result (confirmed in Fusion's weaver); `NetworkSocketAltar.cs` was not changed. The same comparison in six existing controllers is correct for a normal forward-tick call.
 - L23 (verdicts): S1 PASS; S2 PASS; S3 PASS (single runner and Host plus Client in one process); S4 PASS; S5 PASS; S6 authoritative state and replication PASS, restore after a real Host Migration NOT VERIFIED (state-copy tests only); S7 PASS for the automated part; S8 PASS. No blockers.
 - L24 (observations, non-blocking): a cancel is dropped when the 8-slot command queue is full; a request lost before State Authority processes it leaves the panel in "Requesting" until it is closed; the two spawn test seams are not compiled out of builds; the replication fixture does not prove range physics across peers, separate processes, remote interruptions, the Client's UI, a remote cancel, or the equipped-target and sacrifice paths across peers; UI copy uses a neutral register while the rest of the in-game UI uses voseo (pending user decision); `Project Grimhold/` contains an empty nested git repository created on 2026-12-04, unrelated to this task.
+- L25 (2026-12-05) User authorized the commit: `ad2a85a12` feat(gems): add the Dungeon socket Altar rules and the instance value; `b11b539c6` feat(raid): add the networked socket Altar, its ritual and its panel; `6760e79e3` feat(raid): spawn the socket Altar in Catacombs once per Raid. Not merged into New-Testing, not pushed. Five Editor-regenerated files stayed out (two Minimap layout assets, PlayerInputActions.cs, LiberationSans SDF - Fallback.asset, VersionControlSettings.asset).
 
 ## Manual validation checklist
 - [ ] Catacombs: over repeated Raids the Altar appears in roughly 15% of them, at most one, at one of the authored points, identical on Host and Client (the roll, the bootstrap wiring and the 15% rate through the manager decision are automated; this item is the in-game observation).

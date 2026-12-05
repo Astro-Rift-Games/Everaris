@@ -9,6 +9,7 @@ using Newtonsoft.Json.Linq;
 using NUnit.Framework;
 using UnityEditor;
 using UnityEngine;
+using UnityEngine.TestTools;
 
 /// <summary>
 /// TASK-343 T6b (S2, S5): Town runs on a v4 snapshot. Every operation that was gated on schema 3 accepts 4, results keep
@@ -173,16 +174,88 @@ public sealed class GemInstanceTownProtocolTests
     }
 
     [Test]
-    public void V4_LocalPlanning_NeverMintsGemUnitsFromPurchaseOrBuyback()
+    public void V4_LocalCommit_NeverMintsGemUnitsFromPurchaseOrBuyback()
     {
+        // Only an authoritative snapshot can place a gem: the local commit paths never create an identity (TASK-350 T5 keeps this).
         var gem = new LootId(Fortitude);
         var purchase = new MerchantTradeTicket(new ShopTransactionId(1000, Guid.NewGuid()),
             new[] { new MerchantPricedTradeLine(gem, 1, 50) }, Array.Empty<MerchantPricedTradeLine>());
-        Assert.That(_store.EvaluateTrade(Profile, purchase), Is.EqualTo(StashOperationResult.InvalidInventory));
-        Assert.That(_store.EvaluateBuyback(Profile, new ShopTransactionId(1001, Guid.NewGuid()), gem, 1, 15),
+        Assert.That(_store.TryCommitTrade(Profile, purchase), Is.EqualTo(StashOperationResult.InvalidInventory));
+        Assert.That(_store.TryApplyBuyback(Profile, new ShopTransactionId(1001, Guid.NewGuid()), gem, 1, 15),
             Is.EqualTo(StashOperationResult.InvalidInventory));
         AssertLoadoutGems((3, GemA), (5, GemB));
         Assert.That(_store.GetCurrency(), Is.EqualTo(100));
+    }
+
+    [Test]
+    public void V4_DryRun_OfAGemPurchaseOrBuyback_Passes_WithoutChangingTheProfile()
+    {
+        var gem = new LootId(Fortitude);
+        var purchase = new MerchantTradeTicket(new ShopTransactionId(1000, Guid.NewGuid()),
+            new[] { new MerchantPricedTradeLine(gem, 2, 50) }, Array.Empty<MerchantPricedTradeLine>(), null, "2026-11-16");
+        var buyback = new MerchantTradeTicket(new ShopTransactionId(1002, Guid.NewGuid()),
+            Array.Empty<MerchantPricedTradeLine>(), Array.Empty<MerchantPricedTradeLine>(),
+            new[] { new MerchantPricedBuybackLine("entry-1", gem, 1, 23) });
+
+        Assert.That(_store.EvaluateTrade(Profile, purchase), Is.EqualTo(StashOperationResult.Success));
+        Assert.That(_store.EvaluateTrade(Profile, buyback), Is.EqualTo(StashOperationResult.Success));
+        Assert.That(_store.EvaluateBuyback(Profile, new ShopTransactionId(1001, Guid.NewGuid()), gem, 1, 15),
+            Is.EqualTo(StashOperationResult.Success));
+        AssertLoadoutGems((3, GemA), (5, GemB));
+        Assert.That(_store.GetCurrency(), Is.EqualTo(100));
+        Assert.That(_store.IsTradeApplied(Profile, purchase.TransactionId), Is.False);
+    }
+
+    [Test]
+    public void V4_DryRun_NeedsOneFreeSlotPerGem()
+    {
+        UseFullLoadout(occupied: 28, currency: 1000); // 28 of 30 slots: two free; Gold for every cart, so only the slots decide
+        var gem = new LootId(Fortitude);
+        MerchantTradeTicket Buy(int amount) => new(new ShopTransactionId(1000 + amount, Guid.NewGuid()),
+            new[] { new MerchantPricedTradeLine(gem, amount, 50) }, Array.Empty<MerchantPricedTradeLine>());
+
+        Assert.That(_store.EvaluateTrade(Profile, Buy(2)), Is.EqualTo(StashOperationResult.Success));
+        Assert.That(_store.EvaluateTrade(Profile, Buy(3)), Is.EqualTo(StashOperationResult.InventoryFull));
+        Assert.That(_store.EvaluateBuyback(Profile, new ShopTransactionId(1100, Guid.NewGuid()), gem, 3, 45),
+            Is.EqualTo(StashOperationResult.InventoryFull));
+        Assert.That(_store.EvaluateBuyback(Profile, new ShopTransactionId(1101, Guid.NewGuid()), gem, 2, 30),
+            Is.EqualTo(StashOperationResult.Success));
+        Assert.That(_store.GetLoadout().Count, Is.EqualTo(28));
+    }
+
+    [Test]
+    public void V4_DryRun_CountsTheSlotAGemSaleFrees()
+    {
+        UseFullLoadout(occupied: 29); // one free slot; selling one gem frees another
+        var gem = new LootId(Fortitude);
+        var swap = new MerchantTradeTicket(new ShopTransactionId(1000, Guid.NewGuid()),
+            new[] { new MerchantPricedTradeLine(gem, 2, 50) }, new[] { new MerchantPricedTradeLine(gem, 1, 15) });
+
+        Assert.That(_store.EvaluateTrade(Profile, swap), Is.EqualTo(StashOperationResult.Success));
+    }
+
+    [Test]
+    public void V4_ANonGemTradeThatDoesNotFit_KeepsItsPreviousResult()
+    {
+        UseFullLoadout(occupied: 30);
+        var overflow = new MerchantTradeTicket(new ShopTransactionId(1000, Guid.NewGuid()),
+            new[] { new MerchantPricedTradeLine(new LootId("RES_WITHERED_BONE"), 1, 5) }, Array.Empty<MerchantPricedTradeLine>());
+
+        Assert.That(_store.EvaluateTrade(Profile, overflow), Is.EqualTo(StashOperationResult.InvalidInventory));
+    }
+
+    /// <summary>A v4 loadout of <paramref name="occupied"/> distinct gem instances in slots 0..n-1 (stash empty) and <paramref name="currency"/> Gold.</summary>
+    private void UseFullLoadout(int occupied, long currency = 100)
+    {
+        _repository = new InMemoryLocalProfileRepository();
+        Assert.That(_repository.Initialize(Profile, _catalog), Is.True);
+        var snapshot = _repository.Snapshot.Clone();
+        snapshot.RequiresEquipmentHydration = true;
+        var entries = Enumerable.Range(0, occupied).Select(i => GemEntry(i, (0x100 + i).ToString("x24"))).ToArray();
+        var data = new InventoryData { inventorySchemaVersion = 4, revision = 9, currency = currency, loadout = Items(entries), stash = Items() };
+        Assert.That(ApplicationStashServiceBootstrapper.HydrateSnapshot(Profile, snapshot, data, null, _catalog, null), Is.True);
+        Assert.That(_repository.TrySave(snapshot, out string error), Is.True, error);
+        _store = new LocalProfileStore(_repository, Profile, _catalog);
     }
 
     // ---- shop service ----------------------------------------------------------------------------------------------
@@ -209,6 +282,162 @@ public sealed class GemInstanceTownProtocolTests
         Assert.That(_store.GetCurrency(), Is.EqualTo(115));
         Assert.That(_store.RemoteRevision, Is.EqualTo(10));
         Assert.That(_store.IsTradeApplied(Profile, ticket.TransactionId), Is.True);
+    }
+
+    // ---- gem purchase and buyback through the shop service (TASK-350 T5) ----------------------------------------------------
+
+    private const string ServerGemA = "3123456789abcdef01234567";
+    private const string ServerGemB = "4123456789abcdef01234567";
+    private const string WeekId = "2026-11-16";
+
+    private (RemoteShopTransactionService service, Func<int> calls, Func<ShopTradeRequest> sent) GemService(
+        Func<ShopTradeRequest, (bool, ShopTransactionResult, BackendError)> backend)
+    {
+        int calls = 0;
+        ShopTradeRequest sent = default;
+        var service = _owner.AddComponent<RemoteShopTransactionService>();
+        service.Initialize(_store, request =>
+        {
+            calls++;
+            sent = request;
+            return Task.FromResult(backend(request));
+        }, () => Task.FromResult(true));
+        return (service, () => calls, () => sent);
+    }
+
+    private static MerchantTradeTicket GemPurchase(int amount, string weekId = WeekId) =>
+        new(new ShopTransactionId(2000 + amount, Guid.NewGuid()), new[] { new MerchantPricedTradeLine(new LootId(Fortitude), amount, 50) },
+            Array.Empty<MerchantPricedTradeLine>(), null, weekId);
+
+    [Test]
+    public async Task V4_GemPurchase_PassesTheDryRun_SendsTheWeekId_AndTakesTheInstancesFromTheServersResponse()
+    {
+        var (service, calls, sent) = GemService(_ => (true, new ShopTransactionResult
+        {
+            currency = 0, revision = 10, stash = EmptyWeapon(),
+            loadout = Items(GemEntry(3, GemA), GemEntry(5, GemB), GemEntry(6, ServerGemA), GemEntry(7, ServerGemB))
+        }, new BackendError()));
+        MerchantTradeTicket ticket = GemPurchase(2);
+
+        Assert.That(await service.ExecuteTradeAsync(Profile, ticket), Is.EqualTo(StashOperationResult.Success));
+
+        Assert.That(sent().weekId, Is.EqualTo(WeekId));
+        Assert.That(sent().purchases.Select(p => (p.lootId, p.amount)), Is.EqualTo(new[] { (Fortitude, 2) }));
+        AssertLoadoutGems((3, GemA), (5, GemB), (6, ServerGemA), (7, ServerGemB));
+        Assert.That(_store.GetLoadout().Where(i => i.Slot >= 6).All(i => i.GemInstance.Origin == GemOrigin.Town), Is.True);
+        Assert.That(_store.GetCurrency(), Is.EqualTo(0), "the server's Gold");
+        Assert.That(_store.IsTradeApplied(Profile, ticket.TransactionId), Is.True);
+        Assert.That(calls(), Is.EqualTo(1));
+    }
+
+    [Test]
+    public async Task V4_ATradeWithoutGemLines_SendsNoWeekId()
+    {
+        var (service, _, sent) = GemService(_ => (false, default, new BackendError { error = "VALIDATION_FAILED" }));
+        var bone = new MerchantTradeTicket(new ShopTransactionId(2500, Guid.NewGuid()),
+            new[] { new MerchantPricedTradeLine(new LootId("RES_WITHERED_BONE"), 1, 5) }, Array.Empty<MerchantPricedTradeLine>());
+
+        await service.ExecuteTradeAsync(Profile, bone);
+
+        Assert.That(sent().weekId, Is.Null.Or.Empty);
+    }
+
+    [Test]
+    public async Task V4_GemPurchaseWithoutFreeSlots_IsRejectedLocallyAsInventoryFull_AndNothingIsSent()
+    {
+        UseFullLoadout(occupied: 29);
+        var (service, calls, _) = GemService(_ => (true, default, new BackendError()));
+
+        Assert.That(await service.ExecuteTradeAsync(Profile, GemPurchase(2)), Is.EqualTo(StashOperationResult.InventoryFull));
+
+        Assert.That(calls(), Is.EqualTo(0));
+        Assert.That(_store.GetLoadout().Count, Is.EqualTo(29));
+    }
+
+    [TestCase("STOCK_EXHAUSTED", StashOperationResult.StockExhausted)]
+    [TestCase("INVENTORY_FULL", StashOperationResult.InventoryFull)]
+    [TestCase("INVENTORY_MIGRATION_REQUIRED", StashOperationResult.InventoryMigrationRequired)]
+    [TestCase("ITEM_NOT_OFFERED", StashOperationResult.ItemNotOffered)]
+    [TestCase("ROTATION_EXPIRED", StashOperationResult.RotationExpired)]
+    [TestCase("REVISION_CONFLICT", StashOperationResult.InvalidInventory)]
+    public async Task V4_AGemPurchaseRejection_EachBackendCodeHasItsOwnResult(string code, StashOperationResult expected)
+    {
+        var (service, _, _) = GemService(_ => (false, default, new BackendError { error = code }));
+
+        LogAssert.Expect(LogType.Warning, new System.Text.RegularExpressions.Regex("RemoteShopTransactionService"));
+        Assert.That(await service.ExecuteTradeAsync(Profile, GemPurchase(1)), Is.EqualTo(expected));
+    }
+
+    [TestCase("STOCK_EXHAUSTED", StashOperationResult.PersistenceFailed)]
+    [TestCase("INVENTORY_FULL", StashOperationResult.PersistenceFailed)]
+    [TestCase("INVENTORY_MIGRATION_REQUIRED", StashOperationResult.PersistenceFailed)]
+    [TestCase("ITEM_NOT_OFFERED", StashOperationResult.InvalidInventory)]
+    [TestCase("ROTATION_EXPIRED", StashOperationResult.RotationExpired)]
+    [TestCase("INSUFFICIENT_FUNDS", StashOperationResult.InvalidInventory)]
+    public async Task V4_ANonGemPurchaseRejection_KeepsItsExistingMapping(string code, StashOperationResult expected)
+    {
+        var (service, _, _) = GemService(_ => (false, default, new BackendError { error = code }));
+        var bone = new MerchantTradeTicket(new ShopTransactionId(2600, Guid.NewGuid()),
+            new[] { new MerchantPricedTradeLine(new LootId("RES_WITHERED_BONE"), 1, 5) }, Array.Empty<MerchantPricedTradeLine>());
+
+        LogAssert.Expect(LogType.Warning, new System.Text.RegularExpressions.Regex("RemoteShopTransactionService"));
+        Assert.That(await service.ExecuteTradeAsync(Profile, bone), Is.EqualTo(expected));
+    }
+
+    [Test]
+    public async Task V4_GemBuyback_PassesTheDryRun_AndTheServersInstanceReturnsToTheProfile()
+    {
+        ShopBuybackSent sent = default;
+        var service = _owner.AddComponent<RemoteShopTransactionService>();
+        service.Initialize(_store, _ => Task.FromResult((true, default(ShopTransactionResult), new BackendError())), () => Task.FromResult(true));
+        service.InitializeBuyback(new BuybackLedger(), (transactionId, entryId, amount, revision) =>
+        {
+            sent = new ShopBuybackSent(entryId, amount, revision);
+            return Task.FromResult((true, new ShopTransactionResult
+            {
+                currency = 77, revision = 10, stash = EmptyWeapon(),
+                loadout = Items(GemEntry(3, GemA), GemEntry(5, GemB), GemEntry(6, ServerGemA))
+            }, new BackendError()));
+        });
+        var request = new MerchantBuybackRequest(new ShopTransactionId(3000, Guid.NewGuid()), "entry-1", new LootId(Fortitude), 1, 23);
+
+        Assert.That(await service.ExecuteBuybackAsync(Profile, request), Is.EqualTo(StashOperationResult.Success));
+
+        Assert.That(sent.EntryId, Is.EqualTo("entry-1"));
+        AssertLoadoutGems((3, GemA), (5, GemB), (6, ServerGemA));
+        Assert.That(_store.GetCurrency(), Is.EqualTo(77));
+    }
+
+    [Test]
+    public async Task V4_GemBuybackWithoutAFreeSlot_IsRejectedLocallyAsInventoryFull_AndNothingIsSent()
+    {
+        UseFullLoadout(occupied: 30);
+        int calls = 0;
+        var service = _owner.AddComponent<RemoteShopTransactionService>();
+        service.Initialize(_store, _ => Task.FromResult((true, default(ShopTransactionResult), new BackendError())), () => Task.FromResult(true));
+        service.InitializeBuyback(new BuybackLedger(), (_, _, _, _) =>
+        {
+            calls++;
+            return Task.FromResult((true, default(ShopTransactionResult), new BackendError()));
+        });
+        var request = new MerchantBuybackRequest(new ShopTransactionId(3001, Guid.NewGuid()), "entry-1", new LootId(Fortitude), 1, 23);
+
+        Assert.That(await service.ExecuteBuybackAsync(Profile, request), Is.EqualTo(StashOperationResult.InventoryFull));
+        Assert.That(calls, Is.EqualTo(0));
+    }
+
+    private readonly struct ShopBuybackSent
+    {
+        public readonly string EntryId;
+        public readonly int Amount;
+        public readonly int Revision;
+
+        public ShopBuybackSent(string entryId, int amount, int revision)
+        {
+            EntryId = entryId;
+            Amount = amount;
+            Revision = revision;
+        }
     }
 
     // ---- coordinator -----------------------------------------------------------------------------------------------

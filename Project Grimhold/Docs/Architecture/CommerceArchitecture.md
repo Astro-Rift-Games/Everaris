@@ -23,8 +23,8 @@ Town commerce is distributed across three specialized merchants and one combat t
    - **Compra:** Armas físicas y todas las armaduras.
    - **Servicios:** Comercio y acceso a la recompra compartida (servicios de mejora de armas físicas y de todas las armaduras en US-84; contrato backend en `ItemInstanceArchitecture.md` §5.1, TASK-302; pestaña «Mejoras» en §Mejoras tab, TASK-303).
 3. **Arcanista:**
-   - **Vende:** Armas mágicas rotativas (del pool de 5 armas mágicas) y arma especial mágica semanal (con 1 modificación inicial).
-   - **Compra:** Armas mágicas.
+   - **Vende:** Armas mágicas rotativas (del pool de 5 armas mágicas) y arma especial mágica semanal (con 1 modificación inicial); gemas convencionales y elementales de tamaño Fragmento y Esquirla (catálogo permanente) y de tamaño Gema (rotativas), solo desde el backend (TASK-350, sección «Gem commerce»).
+   - **Compra:** Armas mágicas y todas las gemas.
    - **Servicios:** Comercio y acceso a la recompra compartida (mejora de armas mágicas en US-84; contrato backend en `ItemInstanceArchitecture.md` §5.1, TASK-302; pestaña «Mejoras» en §Mejoras tab, TASK-303).
 4. **Entrenador:**
    - No compra ni vende objetos. Provee armas de entrenamiento gratuitas (`Tradable = false`, `ObjectValue = 0`).
@@ -101,11 +101,13 @@ Merchant interaction
   input.
 - That configuration is currently owned by `LootDefinition`: `BuyValuePerUnit` is the buy price and
   `SellValuePerUnit` the template sell value, resolved through the merchant's `LootDefinitionCatalog`.
-  Equipment instance sell price is the template sell value plus the sell value of each installed
-  gem (*provisional*); backend pricing stays authoritative
-  ([Item Instances §4.3](ItemInstanceArchitecture.md#43-operations)). Gem sell values come from the
-  Doc 25 §13 gem catalog ([Item Instances §2.1](ItemInstanceArchitecture.md#21-gem-catalog)); a legacy
-  v3 gem that was never migrated sells at 70.
+  A piece sells for the total ObjectValue of its Town instance, installed gems included
+  (`NpcUpgradeRules.GetObjectValue`); a loose gem sells for the sell value of its instance, a Perfect by its
+  secondary effect (`GemEconomyRules`); any other item sells for its template sell value. The weekly demand
+  bonus applies over that listed sale value, as the backend pays it (`MerchantSalePricing`). The sale price is
+  computed for the entry the sale will send (the lowest slot), and backend pricing stays authoritative
+  ([Item Instances section 4.3](ItemInstanceArchitecture.md#43-operations); gem values in
+  [Item Instances section 2.1](ItemInstanceArchitecture.md#21-gem-catalog)).
   `ExtractionValuePerUnit` is extraction progress only and is never a Commerce price or fallback.
   Every merchant stock item must reference a valid definition with a positive buy value.
 - The preview is advisory. The persistent transaction revalidates everything.
@@ -310,6 +312,9 @@ unknown failures -> `PersistenceFailed`. Rejections/unknown outcomes request rec
 `UNAUTHORIZED` instead invokes the existing unauthorized-session handler. Local dry-run rejection
 or receipt replay makes no backend call. Presentation currently groups `ReservationPending` with
 other profile rejections because `MerchantTransactionResult` has no reservation-specific value.
+A ticket with gem lines (a gem purchase or a gem buyback) maps `STOCK_EXHAUSTED`, `INVENTORY_FULL`,
+`INVENTORY_MIGRATION_REQUIRED` and `ITEM_NOT_OFFERED` to their own results, and `ROTATION_EXPIRED` maps to
+its own result for every trade; see **Gem commerce** below.
 
 The ticket is immutable:
 `ShopTransactionId` plus read-only `Purchases` and `Sales` of `MerchantPricedTradeLine`
@@ -354,6 +359,103 @@ single authoritative 16-entry FIFO list per player:
   The coherent `MerchantTradePreview` projects buy-back cost and Inventory capacity through the
   same `ProfileInventoryRules` as purchases. A removed/expired or insufficient ledger entry
   blocks confirmation.
+
+### Gem commerce (TASK-350, as built)
+
+**Status: as built (TASK-350, Doc 25 section 13).** The tests are written; the independent RED and GREEN run is recorded in
+`odd/tasks/task-350-gem-economy.md`. What stays manual is the real purchase, sale and buyback of gems at the Arcanist against the
+backend, a stale week answered with `ROTATION_EXPIRED`, a second client exhausting the stock, and the look of the shop rows.
+
+**Supersedes.** The sentence of **Local preview** that prices an equipment instance as the template sell value plus the sell value of each
+installed gem is replaced by the rules below and by [Item Instances section 4.10](ItemInstanceArchitecture.md#410-equipment-objectvalue-with-installed-gems-task-350-as-built):
+a piece sells for its total instance ObjectValue, which already counts the installed gems once.
+
+**Offers come from the backend, not from the Fusion merchant stock.** Per-player weekly stock lives in the backend (`weeklyStock` of the
+character aggregate, see Backend Authoritative Contract), and the Fusion `StockQuantities` of the merchant `NetworkObject` are shared and
+session-scoped, so gem stock cannot live there. The Arcanist's gem offers are configured in `backend/src/config/commerceConfig.json`
+(`gemCatalog`) and built by `CommerceRotationService` (`getPermanentGemOffers`, `getRotatingGemOffers`, `getGemCatalogView`):
+
+| Offer | Types and size | Weekly stock per player | Price |
+| --- | --- | --- | --- |
+| Permanent | The 13 conventional and elemental types at Fragmento (26 offers with Esquirla) | Fragmento 6, Esquirla 3, per loot id | 50 and 200 Gold |
+| Rotating | 2 distinct conventional or elemental types of size Gema per week | 1 per offered type | 750 Gold |
+
+- *Prices.* The buy price of a gem is the one of the gem value table (`backend/src/config/gemEconomy.js`, `shopCatalog.gemBuyPrice`,
+  [Item Instances section 2.2](ItemInstanceArchitecture.md#22-gem-and-material-values-task-350-as-built)); the offers repeat no number.
+- *Week window and reset.* The rotating types are drawn from the UTC Monday window with their own seeded stream (`grimhold_gems_<weekId>`),
+  so adding gems moved no other weekly offer. The window, `weekId` and `nextRotationTimestamp` are the ones of the weekly rotation: Monday
+  00:00 UTC, with no carry-over of the previous week's stock. The counter reuses `inventory.weeklyStock` (`weekId`, `purchased` per loot id).
+- *`remainingStock`.* `InventoryService.getCommercialState` decorates every offer with the units the player can still buy this week
+  (`withRemainingStock`, never negative). For the Arcanist it returns `permanentGems` and `rotatingGems` next to the weapons.
+- *Who is offered what.* Only the Arcanist sells gems. A Perfect gem, a special gem and the Attunement Gem are never offered in any
+  week; `shopBuy` (the single purchase route) refuses every gem with `ITEM_NOT_OFFERED`. The Rune Fragment is not a gem offer: it is a
+  permanent, unlimited offer of the General Merchant at 40 Gold, bought through the existing non-gem route (Fusion merchant stock and
+  authority).
+- *Unity read path.* `InventoryClient.GetShopStateAsync` (`GET /character/me/inventory/shop/state?merchant=arcanist`) feeds
+  `MerchantGemOfferBook` through `IMerchantGemOfferSource` / `MerchantGemOfferSource.CreateRemote()`, composed by `TownMerchantPresenter`
+  for the Arcanist only. `TownMerchantTradeSession` fetches it when the shop opens and again after every trade that has gem lines, also
+  after a rejection, so the stock shown is the server's. A failed fetch shows the shop without gem offers and a short notice, and never
+  blocks the weapons.
+
+**Purchase route: a new backend-direct path.** Gem lines never go through the Fusion merchant authority. This is a deliberate deviation
+from the pipeline in **Decision**: the authority reserves and prices stock that it owns, and it owns none of the gem stock; the per-player
+weekly stock and the offers are authoritative only in the backend, which already validates them atomically with the cart. So:
+
+- A gem-only cart (with or without buybacks) is persisted directly through `IShopTransactionService`, with a ticket whose purchase lines
+  carry the backend price and `MerchantTradeTicket.GemWeekId`.
+- A mixed cart sends only its non-gem purchases and its sales to the authority; after the authority approves, the session merges the gem
+  lines (and the draft buybacks) into the authority ticket, the same pattern as buyback. A rejected authority request sends nothing to the
+  backend.
+- `RemoteShopTransactionService` sends `GemWeekId` as `weekId` on `POST /character/me/inventory/shop/trade`, so a view of a past week is
+  answered with `ROTATION_EXPIRED`. The backend is the authority for gem price, stock and offers: the client price is a preview, a gem not on
+  the week's offers is `ITEM_NOT_OFFERED`, and a document below inventory schema 4 is `INVENTORY_MIGRATION_REQUIRED`.
+- The cost of this path: gem purchases carry no Fusion reservation, so two clients never contend for a gem in the merchant `NetworkObject`;
+  the backend stock per player is the only limit.
+
+**Local dry run and gem identity.** `LocalProfileStore.EvaluateTrade` and `EvaluateBuyback` pass gem purchase and gem buyback lines,
+counting one slot per gem unit (`MerchantGemShopRules.AddProjectedUnits`) and returning `InventoryFull` when gem units do not fit. The
+commit paths (`TryCommitTrade`, `TryApplyBuyback`) still never mint a gem (`CannotMintGem`): the client never creates a gem identity. The
+profile takes the instances (id, Origin `town`, secondary effect) from the server response through `ApplyBuybackAcknowledgement`, which
+hydrates the whole snapshot. Every gem is its own instance (`StackMax = 1`), so a stack of N gems is N slots.
+
+**Result codes with their own message.** `StashOperationResult` and `MerchantTransactionResult` gained `StockExhausted`, `ItemNotOffered`,
+the inventory-migration result and, for the trade, `InventoryFull`; `RotationExpired` already existed and now reaches its message instead
+of the generic rejection. `MerchantTradeFeedback.DescribeResult` gives each its own Spanish message. The backend codes `STOCK_EXHAUSTED`,
+`INVENTORY_FULL`, `INVENTORY_MIGRATION_REQUIRED` and `ITEM_NOT_OFFERED` map to these results only when the ticket has gem lines
+(`MerchantTradeTicket.HasGemLines`); every other trade keeps its previous mapping.
+
+**Sale pricing.** The server pays a loose gem by its instance sell value (a Perfect with a conventional secondary 1050, with a special one
+1300, otherwise by size or the special value 450) and equipment by its total instance ObjectValue, installed gems included; the weekly
+demand bonus (+20%) applies over that value, and the buyback price is `ceil(1.5 x received)` of what was paid. The client preview is aligned
+with it: `MerchantSalePricing.UnitSellValue` prices the entry the sale will send (the lowest slot, `TryFindSaleEntry`) with
+`GemEconomyRules` for a loose gem and `NpcUpgradeRules.GetObjectValue` for a piece, and `MerchantTradePreview.Calculate` takes the offer
+book for the price and stock of gem purchases. The preview stays advisory; the applied result is always the server's. The demand
+formula of the preview is unchanged.
+
+**Who buys and sells gems.**
+
+| Merchant | Sells | Buys |
+| --- | --- | --- |
+| Arcanist | The gem catalog above | Every gem, Perfect and special ones included (not the materials) |
+| General | As before; no gems | As before (the General merchant buys every tradable item, so also gems and gem materials) |
+| Blacksmith | None | None |
+
+`MerchantSpecializationPolicy.IsAllowedToSellToMerchant` lets the Arcanist accept every gem; the backend rule is
+`CommerceRotationService.isAllowedByMerchant`.
+
+**Buyback of gems and gem materials.** From inventory schema 4 every gem and the two gem materials (`RES_RUNE_FRAGMENT`,
+`RES_ATTUNEMENT_GEM`) are buyback-eligible (`shopCatalog.isBuybackEligible`), a Perfect and a special gem included, without enabling
+their direct purchase. The entry keeps its instance (identity, Origin, secondary effect), joins the shared FIFO of 16 and costs
+`ceil(1.5 x received)`. **Known limit:** the backend buyback view (`serializeBuyback`) sends only `entryId`, `lootId`, `amount` and
+`unitPrice`, so the client buyback rows cannot show a gem's secondary effect or a piece's summary; a Perfect with a secondary is only
+distinguishable by its price (`ceil(1.5 x 1050)` or `ceil(1.5 x 1300)` against `ceil(1.5 x 825)`). `MerchantBuybackEntry` carries no
+instance data. Gem buyback itself works end to end.
+
+**Not offered anywhere.** Perfect and special gems (never catalog offers; they can only be bought back) and the Attunement Gem (buy price 0
+in the Unity definition, no offer, and still a candidate of the weekly demand pool, which is Game Design's decision). **The Rune Fragment is
+offered**, by user decision, as a permanent, unlimited offer of the General Merchant at 40 Gold (`RES_RUNE_FRAGMENT` buy value 40 and a
+fourth permanent offer in `TownCommerceConfiguration`), through the existing non-gem route; it is never part of the gem offer book. Final
+balance of probabilities and prices is Doc 25 section 14, out of scope.
 
 ### Confirmed profile
 

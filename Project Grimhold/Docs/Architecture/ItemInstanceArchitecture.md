@@ -5,7 +5,9 @@ TASK-344 (gem sockets on every equipment piece, inventory schema v5, section 4.8
 conventional gems, section 6.5), TASK-346 (effects of the three special gems, section 6.6) and TASK-347 (gem fusion,
 extraction and removal, section 5.3) and TASK-348 (elemental imbuing: inventory schema v6, the Blacksmith operation and the Raid
 transport of the imbuing, sections 4.9, 5.4 and 6.4; the combat contract is in `PlayerCombatArchitecture.md`) and TASK-349 (the
-Dungeon socket Altar, the second way to unlock sockets, section 6.7).
+Dungeon socket Altar, the second way to unlock sockets, section 6.7) and TASK-350 (gem obtention and economy: the value tables, the instance
+value of a gem, the equipment ObjectValue with installed gems and the mission reward rule, sections 2.2, 4.10 and 4.11; the loot sources are in
+`LootInteractionArchitecture.md`, the shop in `CommerceArchitecture.md` and the extraction roll in `ExtractionArchitecture.md`).
 **Owns:** equipment and gem instance identity, instance data, instance persistence/transport rules, the
 gem catalog contract, the conventional and special gem effect contracts, gem Origin, Town gem incrustation and Town gem fusion, extraction and removal. Values marked *provisional* follow the
 project rule of placeholder values until balance; Game Design corrections are a separate final step.
@@ -32,7 +34,7 @@ containers or corpses. This document is the technical contract for that split.
 | Gem install by instance (§5) | Effects of a conventional secondary on a Perfect gem (§9) |
 | Effects of the nine conventional gems: configurable values, aggregation, caps, runtime application and presentation (TASK-345, §6.5) | Final balance of the values (Doc 25 §14) |
 | Effects of the three special gems (Estabilidad, Sanación, Recuperación): configurable values, aggregation, caps, knockback and received-healing application, tooltip lines (TASK-346, §6.6) | Application of Recuperación: no Stamina consumable exists (§9) |
-| Gem Origin assigned on extraction commit (§7) | Gem obtention and buy prices (TASK-350) |
+| Gem Origin assigned on extraction commit (section 7); gem values, buy prices and the equipment ObjectValue with installed gems (TASK-350, sections 2.2 and 4.10) | Final balance of gem probabilities and prices (Doc 25 section 14); delivery of gem rewards at the mission Claim (section 4.11) |
 | Town gem fusion (Arcanist), extraction (Arcanist) and gem removal (Blacksmith): three backend routes, request addressing (stash/loadout slot or equipped piece), identity, capacity, receipts and replay (TASK-347, section 5.3) | Gem identity carried across the Raid (follow-up, §9) |
 | Elemental imbuing (TASK-348): optional `modifiers.imbue` on physical non-training weapons, shields and Helmet/Armor/Gloves/Boots, schema v6 and its migration (section 4.9), the Blacksmith operation (section 5.4), the Raid record bits, admission and extraction (section 6.4); combat in `PlayerCombatArchitecture.md` | Weapon-linked abilities (FIX-163); enemy affinity values (GD-28, FIX-162); necklaces and magic weapons (FIX-164); ObjectValue weights (FIX-165) |
 | Dungeon socket Altar (TASK-349): the Raid unlock of the sockets the NPCs do not unlock, paid with materials or a sacrificed backpack piece, through the existing unit record and the existing extraction (section 6.7) | A Collar piece kind (section 9); loot generated with pre-unlocked sockets (a Loot Tables parameter); Altar art (ART-48) |
@@ -108,8 +110,9 @@ Display names are Spanish ("Fragmento de Rapidez", "Gema Perfecta de Rapidez").
   Perfect gem (Doc 25 §2 and §5); a Perfect conventional gem may carry a special secondary, which acts at 100% (§6.6).
 - `RES_RUBY_GEM` and `RES_SAPPHIRE_GEM` are retired from the Unity and backend catalogs; only the
   v3 → v4 migration knows them (§4.7).
-- Values follow Doc 25 §13 and are **placeholders** tunable in the Inspector (*provisional*); buy prices
-  and listing are TASK-350:
+- Values follow Doc 25 section 13 and are **placeholders** tunable in the Inspector (*provisional*); buy prices,
+  the instance value of a Perfect with a secondary and the shop listing are TASK-350 (section 2.2, the
+  Commerce contract). The sell value and ObjectValue of a gem **without** a secondary:
 
 | Size | Sell value | ObjectValue |
 | --- | --- | --- |
@@ -125,6 +128,57 @@ Display names are Spanish ("Fragmento de Rapidez", "Gema Perfecta de Rapidez").
   `item.instances.parity.test.js` keeps both sides aligned.
 - Conventional gems carry their effect by type and size in `GemEffectConfig` (§6.5); the `GemDefinition` holds only type and
   size. The three special gems keep their per-gem magnitude in the same asset (§6.6); elemental gems are never socketed: the Blacksmith consumes one to imbue a piece (section 5.4).
+
+### 2.2 Gem and material values (TASK-350, as built)
+
+**Status: as built (TASK-350, Doc 25 section 13).** The tests are written; the independent RED and GREEN run is recorded in
+`odd/tasks/task-350-gem-economy.md`. The value of a gem has one source per side and a shared wire fixture that pins both.
+
+**One source per side.**
+
+- *Backend.* `backend/src/config/gemEconomy.js` is the only table: `GEM_VALUES_BY_SIZE`, `PERFECT_SECONDARY_VALUES`, `SPECIAL_GEM_VALUES`,
+  `MATERIAL_VALUES` and the lookup `gemValues({ family, size, secondaryCategory })`, pure data with no imports. `shopCatalog.js` builds
+  `GEM_CATALOG` and the material sell values from it (`gemBuyPrice(lootId)` is the buy price, `null` when a gem is never bought) and
+  `ItemInstances.js` values an instance with it.
+- *Unity.* `GemCatalogRules` (`Assets/Scripts/Player/Equipment/`) holds the buy price (`TryGetBuyPrice(type, size)`, `TryGetBuyPrice(id)`),
+  sell value and ObjectValue by size of the 55 definitions; `GemEconomyRules` adds the one thing a definition cannot know, the value of a
+  Perfect with a secondary effect, and the total of the installed gems. The category of a secondary always comes from
+  `GemCatalogRules.GetFamily`, never from a second list. The two gem materials keep their values in their `LootDefinition` assets
+  (`RES_RUNE_FRAGMENT` sell 12, ObjectValue 15, `BuyValuePerUnit` 40; `RES_ATTUNEMENT_GEM` sell 75, ObjectValue 100, `BuyValuePerUnit` 0; see below).
+- *Parity.* `backend/tests/fixtures/gem-economy-wire-contract.json` (`contract`, `schema`, `gems`, `materials`, `equipment`) lists the buy
+  price, sell value and ObjectValue of every gem loot id and secondary category, the two materials, and a set of legal equipment pieces
+  with the ObjectValue and the NPC sale price the server computes. The backend test `gem.economy.parity.test.js` pins the published file to the
+  production functions, and the Unity EditMode test `GemEconomyWireContractTests` reads the same file and compares every row against
+  `GemCatalogRules`, `GemEconomyRules` and the Town preview. A second fixture, `gem-shop-wire-contract.json`, pins the shop state of
+  the Arcanist (`gem.shop.parity.test.js`, the Unity `GemShopStateTests`; see `CommerceArchitecture.md`, Gem commerce).
+
+**Values (Doc 25 section 13, *provisional* until Doc 25 section 14).**
+
+| Item | Buy | Sell | ObjectValue |
+| --- | --- | --- | --- |
+| Fragmento, conventional or elemental | 50 | 15 | 20 |
+| Esquirla | 200 | 60 | 60 |
+| Gema | 750 | 225 | 180 |
+| Perfecta without a secondary | never | 825 | 540 |
+| Perfecta with a conventional secondary | never from the shop | 1,050 | 675 |
+| Perfecta with a special secondary | never from the shop | 1,300 | 840 |
+| Special gem (size Gema only) | never | 450 | 300 |
+| `RES_RUNE_FRAGMENT` | 40 (permanent unlimited General offer, non-gem route) | 12 | 15 |
+| `RES_ATTUNEMENT_GEM` | never | 75 | 100 |
+
+A buy price is not an offer: which gems a merchant sells, and with what stock, is the catalog of `CommerceArchitecture.md`. Only
+Fragmento, Esquirla and Gema of the 13 conventional and elemental types can be offered.
+
+**Instance value of a gem.** The value of one gem instance is its row by size and, for a Perfect only, the category of its secondary effect
+(`ItemInstances.gemSellValue(lootId, instance)` and `gemObjectValue(lootId, instance)`; Unity `GemEconomyRules.TryGetSellValue` and
+`TryGetObjectValue`). A secondary effect on any other size, or one that is not a conventional or special type, adds nothing. Telemetry values a
+carried gem with the same function (`EconomyTelemetry`). A legacy v3 gem string that is not a catalog id keeps the flat value the v3
+backend gave it (`LEGACY_GEM_SELL_VALUE`, not in the fixture); those documents are migrated before any Town operation.
+
+**Raid-record limit.** A Raid unit record stores an installed gem only as a catalog index, with no instance and therefore no secondary effect
+(section 6.4). A Perfect with a secondary effect therefore counts by its size in a Raid record (540), while the Town counts it by its
+instance (675 or 840). This is a consequence of the Raid transport, not a second rule; it is documented on
+`NpcUpgradeRules.TryGetInstanceObjectValue` and pinned by a Unity test.
 
 ## 3. Ownership
 
@@ -194,7 +248,7 @@ An explicit one-time script, following `scripts/migrate_inventory_slots.js`:
 | Split | Equipment rejects `409 INSTANCE_NOT_SPLITTABLE` |
 | Equip / unequip | The entry (with its instance) moves between the list and `preparedEquipment`; equip requires `instanceId` |
 | Buy | Each purchased equipment unit is a new plain instance |
-| Sell | Every equipment instance is sellable, even for 0; unit price = ObjectValue of the instance + sell value of each installed gem (v4: its catalog `sellValue`; see "Equipment price" below). Implemented in TASK-302 (`applyShopSale`). Loose gems: §4.6. |
+| Sell | Every equipment instance is sellable, even for 0; unit price = the total ObjectValue of the instance, installed gems included at 100% (TASK-350, section 4.10; before it the sell value of each installed gem was added on top). Implemented in TASK-302 (`applyShopSale`). Loose gems: section 4.6. |
 | Buy-back | Doc 23 §8.3 shared buyback applies to equipment: the entry keeps its instance; price = `ceil(received × 1.5)` (see "Equipment price" below) |
 | Reservation / admission | Reserved entries keep their instances in `pendingReservation` and the admission snapshot |
 | Gem incrustation | §5 |
@@ -211,9 +265,12 @@ de una recompra ya registrada." ObjectValue of an instance (`ItemUpgrades.object
 | Weapon primary scaling | E +20, D +35, C +50 (cumulative from the base, replacing the previous grade's bonus) |
 | First gem socket | +60 |
 | Armor `upgradeLevel` | +1 → +15, +2 → +35, +3 → +60 (cumulative, replacing the previous level's bonus) |
+| Imbuing (TASK-348) | The value of its level, whatever the element (section 4.9) |
+| Installed gems (TASK-350) | Each gem at 100% of its instance ObjectValue (section 4.10) |
 
-The sale unit price adds the sell value of each installed gem (v4: the gem's `GEM_CATALOG.sellValue`;
-a v3 document that was never migrated keeps the legacy 70 per gem). Example: a MagicSword with base 125,
+Since TASK-350 the sale unit price is this total and adds nothing on top: installed gems are counted once, inside the ObjectValue, not
+again by their sell value (a v3 document that was never migrated keeps the legacy flat 70 per gem inside the total, section 2.2).
+Example without gems: a MagicSword with base 125,
 primary scaling C and one socket is worth 125 + 50 + 60 = 235. Buy-back is frozen at
 `ceil(received × 1.5)` of the gold actually paid at sale and is not recomputed afterwards.
 Bonuses for B/A/S scaling and for a second socket are GD-09 and are not defined yet; they add 0.
@@ -262,9 +319,9 @@ socket      modifiers.gems: [ null | { instanceId, lootId, origin, secondaryEffe
 | `receiveItem` | Never merges gems. Each unit takes the lowest free slot under the existing capacity/overflow rules and gets a new id with `origin: "town"` from every Town source |
 | Move / swap / order / transfer-all / equip / reservation | Keep `instanceId` and `origin` |
 | Split | `409 INSTANCE_NOT_SPLITTABLE` |
-| Sell | A loose gem sells per unit and per line (`sourceSlot`) at its catalog `sellValue`; a weapon adds the `sellValue` of each installed gem (§4.3) |
-| Buy-back | A sold weapon returns the same instance with its gems (ids and Origin). Loose gems are not buy-back eligible by classification |
-| Buy | Gems are not sold by merchants (TASK-350) |
+| Sell | A loose gem sells per unit and per line (`sourceSlot`) at its instance sell value, a Perfect by its secondary effect (section 2.2); a piece sells for its total ObjectValue, installed gems included (section 4.10) |
+| Buy-back | A sold weapon returns the same instance with its gems (ids and Origin). From schema 4 every loose gem and the two gem materials are buy-back eligible and return with their instance (TASK-350; a Perfect and a special gem can be bought back without being offered) |
+| Buy | Only the Arcanist sells gems, from its weekly catalog and only through the trade cart: Fragmento and Esquirla of every conventional and elemental type, and two rotating Gema-size types (TASK-350, `CommerceArchitecture.md`, Gem commerce). A purchased gem is a new instance with Origin `town` |
 | Install | §5 |
 
 ### 4.7 Migration v3 → v4
@@ -381,6 +438,46 @@ with the clients. With the gate off `gems/imbue` exists but answers `409 INVENTO
 run unless `--apply`** (`--dry-run` with `--apply` is a usage error). It follows section 4.7 (no active traffic, backup of
 `characters`); an invalid v5 aborts that character unrepaired, and v6 and other versions are skipped. Re-running changes nothing. The
 tables and codes are in `backend/README.md`, "Inventario: imbución elemental v6 (TASK-348)".
+
+### 4.10 Equipment ObjectValue with installed gems (TASK-350, as built)
+
+**Status: as built (TASK-350, Doc 25 section 13).** The tests are written; the independent RED and GREEN run is recorded in
+`odd/tasks/task-350-gem-economy.md`.
+
+**Rule.** Doc 25 section 13: the ObjectValue of a piece is its base value plus scalings, sockets, installed gems, imbuing and armor upgrade,
+and each installed gem contributes 100% of its own ObjectValue, with no multiplier. `ItemUpgrades.objectValue(lootId, instance)` therefore
+adds `ItemInstances.socketedGemObjectValue(gem)` for every installed gem to the terms of section 4.3 (a Perfect by its secondary effect,
+section 2.2). The Unity mirror is `NpcUpgradeRules.GetObjectValue(subject)` over `NpcUpgradeSubject.InstalledGemValue`
+(`GemEconomyRules.InstalledObjectValue` of the piece's sockets; `NpcUpgradeSubject.From(definition, instance, schema)` builds the subject for
+a weapon, armor or shield). Removing the gems returns the value the piece had without them; empty sockets add nothing.
+
+**What reads it.** One total feeds every consumer, so none can diverge:
+
+- *NPC sale.* `InventoryService.applyShopSale` prices a piece as the total ObjectValue (`unitSaleValue`) and no longer adds the separate sum
+  of the installed gems' sell values; the buyback price derives from what was paid (`CommerceArchitecture.md`, Gem commerce).
+- *Town preview.* `NpcUpgradeRules.Preview` adds the gems to the current and projected value of every upgrade operation, and the merchant
+  preview prices a sale with the same total (`MerchantSalePricing`).
+- *Telemetry.* `EconomyTelemetry` values carried equipment by the same total, and the upgrade outcome reports it (`objectValueAfter`).
+- *Dungeon Altar sacrifice (TASK-349).* The sacrifice value is `NpcUpgradeRules.TryGetInstanceObjectValue`, which reads the same arithmetic
+  from the unit record, so installed gems now count toward the sacrifice thresholds (section 6.7). The record stores a gem by catalog index,
+  so a Perfect with a secondary counts by size there (section 2.2, Raid-record limit).
+
+**Consequence.** A piece sold with a Gema installed adds the gem's ObjectValue (180) instead of its sell value (225), so that sale pays
+less than before for the same gem; every other sale (a piece without gems, any non-gem item) is unchanged. The Altar sacrifice now counts
+installed gems, so socketing a gem can make a piece a better sacrifice.
+
+### 4.11 Gem rewards and the loot secondary (TASK-350, as built)
+
+- *Mission and event reward rule.* `backend/src/services/GemRewards.js` is a pure module: `validateGemRewardSpec(spec)` normalizes a
+  specification (a fixed `lootId`, or a random `family` and `size`; `amount`; `secondary` absent, guaranteed specific or random by category)
+  and `resolveGemReward(spec, { origin, rng })` returns the loose gem entries with new instances, each unit resolved independently, with the
+  Origin given by the caller (`town` for a reward delivered in Town, `dungeon` for an event that gives loot in the current expedition). A
+  secondary effect is only valid on a conventional Perfect gem and never equals the primary; the limits live in `config/gemRewards.js`. It
+  touches no store, Gold or loadout. **It is not called from the mission Claim in this task**: missions grant Gold only today and no event
+  reward system exists, so delivery waits for an item-reward system.
+- *Loot secondary.* The 10% secondary of a new Perfect from a Raid is rolled at the extraction commit, not in the Raid; see
+  [Extraction](ExtractionArchitecture.md#loot-secondary-of-a-new-perfect-gem-in-the-extraction-commit-task-350). Its chances live in
+  `config/gemRewards.js` (`LOOT_SECONDARY_CHANCE`).
 
 ## 5. Town gem incrustation
 
@@ -1408,7 +1505,9 @@ kind. Doc 25 section 7:
   projected value of the Town upgrade preview and the backend `objectValue(lootId, instance)`, with no new formula. A weapon is valued
   by its template value, its scaling grade and the flat first-socket bonus when it has any socket; a Helmet, Armor, Gloves or Boots
   piece by its template value and upgrade level; a shield by its template value alone (it has no level); every kind adds the value of its
-  imbuing. **Installed gems add nothing**, so socketing a gem does not make a piece a better sacrifice. A piece that
+  imbuing **and, since TASK-350, every installed gem at 100% of its ObjectValue** (section 4.10), so socketing a gem does make a piece a
+  better sacrifice. (TASK-349 first shipped this rule with installed gems excluded; TASK-350 corrected it. A Raid record stores a gem only as a
+  catalog index, so a Perfect with a secondary counts by size here, section 2.2.) A piece that
   is not equipment or whose record does not decode is `InvalidSacrifice`; a value under the row is `InsufficientSacrificeValue`. The
   sacrifice destroys the whole unit with its gems, sockets, scaling, armor level and imbuing: the slot and its record are cleared
   (`LootInventoryRules.TryExtract`).
@@ -1488,6 +1587,9 @@ instance value pinned against `NpcUpgradeRules.Preview` on the real catalog); Pl
   §2, §6.2 and §6.3.
 - `RaidInventoryUIArchitecture.md` (Town gem incrustation): confirmation, schema gate and refusal
   table follow §5 (gem instance ID, schema 3 or 4, `GEM_NOT_SOCKETABLE`).
+- TASK-350 (gem economy): the statements that installed gems add their sell value on top of the equipment price, that installed gems add
+  nothing to the ObjectValue or to the Altar sacrifice value, that gems are not sold by merchants, that loose gems are not buy-back eligible and
+  that the Attunement Gem sells at 70 are superseded by sections 2.2, 4.3, 4.6, 4.10 and 6.7.
 
 ## 9. Open points (to confirm during implementation)
 
@@ -1504,8 +1606,15 @@ instance value pinned against `NpcUpgradeRules.Preview` on the real catalog); Pl
 - **Gem identity across the Raid:** the Raid carries catalog indices only, so Origin can swap between
   same-`lootId` gems on extraction (§7). Carrying identity through Fusion state is a follow-up.
   TASK-344 T6a keeps this model; section 6.4 records the origin rule for socketed gems and the Game Design contradictions.
-- **Attunement sell value:** the backend keeps `RES_ATTUNEMENT_GEM` at 70 while Doc 25 §13 lists
-  Venta 75; prices belong to TASK-350.
+- **Attunement sell value (resolved by TASK-350):** `RES_ATTUNEMENT_GEM` now sells at 75 and the Rune Fragment at 12, from
+  `config/gemEconomy.js` (section 2.2). The Attunement Gem is still a weekly demand candidate (a sell bonus), which is a Game Design
+  decision. The Rune Fragment is a permanent, unlimited offer of the General Merchant at 40 Gold (user decision), through the existing
+  non-gem purchase route.
+- **Loot secondary of a Perfect taken into a Raid:** a conventional Perfect carried into a Raid returns without its secondary effect,
+  because no secondary crosses the Raid (the unit record and the result body carry gems by catalog index). Carrying it needs the identity
+  follow-up above.
+- **Loot secondary of a Raid Perfect, scope:** only a conventional Perfect rolls it, following the fusion precedent (assumption, to be
+  confirmed by Game Design); elemental Perfects never do.
 - **Host/Client Raid check:** the 8-bit catalog index (§6.3) must be verified in a Host/Client session
   before `INVENTORY_GEM_PROTOCOL_GATE` is enabled; the Unity v4 Town protocol and install by instance
   are implemented (§5).
@@ -1549,3 +1658,8 @@ TASK-348 (branch `feat/task-348-elemental-imbuing`): schema v6, imbuing config a
 
 TASK-349 (branch `feat/task-349-socket-altar`): pure Altar rules and the public instance value → networked Altar and ritual → spawn roll,
 prefab and Catacombs markers → presentation → this section 6.7 and the backend extraction pin. No backend change, schema or migration.
+
+TASK-350 (branch `feat/task-350-gem-economy`): backend value tables and the instance value (section 2.2) → equipment ObjectValue with installed
+gems (section 4.10) → gem loot profiles and materials (`LootInteractionArchitecture.md`) → backend catalog, stock, purchase, buyback, reward
+rule and the loot secondary at extraction (`CommerceArchitecture.md`, `ExtractionArchitecture.md`, section 4.11) → Unity value mirror → Arcanist
+shop. No inventory schema change and no migration: the new wire fields are additive and the telemetry `offerType` enum only gains `gem`.

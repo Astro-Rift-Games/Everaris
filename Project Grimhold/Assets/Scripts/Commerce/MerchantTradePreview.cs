@@ -77,6 +77,9 @@ public sealed class MerchantTradePreview
     /// purchasable in it. Currency and capacity are evaluated on the final state of all lines
     /// together, with the aggregate's <see cref="ProfileInventoryRules"/>. When a Currency value
     /// overflows, every value total is reported as zero with an <see cref="MerchantTradeBlockReason.Overflow"/> block.
+    /// A purchase line of a gem the backend offers (<paramref name="gemOffers"/>) is priced and limited by that offer, not by the loot
+    /// definition (gems have no asset buy value) and not by <paramref name="availableStock"/>; each gem unit takes its own slot.
+    /// A sale line is priced by the entry the sale will send (<see cref="MerchantSalePricing"/>).
     /// </summary>
     public static MerchantTradePreview Calculate(
         IReadOnlyList<LootEntry> confirmedInventory,
@@ -87,7 +90,8 @@ public sealed class MerchantTradePreview
         LootDefinitionCatalog catalog,
         BuybackLedger buybackLedger = null,
         TownMerchantType? merchantType = null,
-        Func<LootId, bool> isDemandItem = null)
+        Func<LootId, bool> isDemandItem = null,
+        MerchantGemOfferBook gemOffers = null)
     {
         if (confirmedInventory == null) throw new ArgumentNullException(nameof(confirmedInventory));
         if (draft == null) throw new ArgumentNullException(nameof(draft));
@@ -122,9 +126,10 @@ public sealed class MerchantTradePreview
                 continue;
             }
 
-            ProfileInventoryRules.TryRemoveAt(projected, projected[saleIndex].Slot, line.LootId, line.Amount);
+            StashItem saleEntry = projected[saleIndex];
+            ProfileInventoryRules.TryRemoveAt(projected, saleEntry.Slot, line.LootId, line.Amount);
             bool isDemand = isDemandItem != null && isDemandItem(line.LootId);
-            int unitSellPrice = isDemand ? (int)Math.Floor(definition.ObjectValue * 1.2f) : definition.SellValuePerUnit;
+            int unitSellPrice = MerchantSalePricing.UnitSellValue(definition, saleEntry, isDemand);
             overflow |= !TryAdd(saleTotal, (long)unitSellPrice * line.Amount, out saleTotal);
         }
 
@@ -134,20 +139,24 @@ public sealed class MerchantTradePreview
         {
             if (!TryResolve(catalog, line.LootId, blocks, out LootDefinition definition)) continue;
 
-            if (definition.BuyValuePerUnit <= 0 || !MerchantSpecializationPolicy.IsAllowedToBuyFromMerchant(merchantType, definition))
+            MerchantGemOffer gemOffer = default;
+            bool isGemOffer = gemOffers != null && gemOffers.TryGet(line.LootId, out gemOffer);
+            if (!isGemOffer && (definition.BuyValuePerUnit <= 0 || !MerchantSpecializationPolicy.IsAllowedToBuyFromMerchant(merchantType, definition)))
             {
                 blocks.Add(new MerchantTradeBlock(MerchantTradeBlockReason.NotPurchasable, line.LootId));
                 continue;
             }
 
-            int stock = availableStock(line.LootId);
+            int stock = isGemOffer ? gemOffer.RemainingStock : availableStock(line.LootId);
             if (stock != MerchantStockItem.UnlimitedQuantity && line.Amount > stock)
             {
                 blocks.Add(new MerchantTradeBlock(MerchantTradeBlockReason.InsufficientStock, line.LootId));
             }
 
-            purchased.Add(new StashItem(line.LootId, line.Amount));
-            overflow |= !TryAdd(purchaseTotal, (long)definition.BuyValuePerUnit * line.Amount, out purchaseTotal);
+            int unitBuyPrice = isGemOffer ? gemOffer.BuyPrice : definition.BuyValuePerUnit;
+            if (isGemOffer) MerchantGemShopRules.AddProjectedUnits(purchased, line.LootId, line.Amount);
+            else purchased.Add(new StashItem(line.LootId, line.Amount));
+            overflow |= !TryAdd(purchaseTotal, (long)unitBuyPrice * line.Amount, out purchaseTotal);
         }
 
         if (draft.Buybacks != null && draft.Buybacks.Count > 0)
@@ -174,7 +183,8 @@ public sealed class MerchantTradePreview
                     blocks.Add(new MerchantTradeBlock(MerchantTradeBlockReason.InsufficientStock, entry.LootId));
                 if (TryResolve(catalog, entry.LootId, blocks, out _))
                 {
-                    purchased.Add(new StashItem(entry.LootId, buybackAmount));
+                    if (MerchantGemShopRules.IsGem(entry.LootId)) MerchantGemShopRules.AddProjectedUnits(purchased, entry.LootId, buybackAmount);
+                    else purchased.Add(new StashItem(entry.LootId, buybackAmount));
                     if (entry.UnitPrice > 0 && buybackAmount > long.MaxValue / entry.UnitPrice)
                         overflow = true;
                     else

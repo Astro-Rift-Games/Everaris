@@ -34,6 +34,25 @@ public sealed class MerchantTradeTicket
     public IReadOnlyList<MerchantPricedTradeLine> Sales { get; }
     public IReadOnlyList<MerchantPricedBuybackLine> Buybacks { get; }
 
+    /// <summary>
+    /// Week id of the backend shop state the gem purchase lines were offered in (TASK-350); sent with the request so a stale view is
+    /// answered with ROTATION_EXPIRED. Null or empty when the ticket buys no gem.
+    /// </summary>
+    public string GemWeekId { get; }
+
+    /// <summary>True when the ticket buys or buys back a gem: the trade then depends on the backend stock and the free slots.</summary>
+    public bool HasGemLines
+    {
+        get
+        {
+            foreach (MerchantPricedTradeLine line in Purchases)
+                if (MerchantGemShopRules.IsGem(line.LootId)) return true;
+            foreach (MerchantPricedBuybackLine line in Buybacks)
+                if (MerchantGemShopRules.IsGem(line.LootId)) return true;
+            return false;
+        }
+    }
+
     public bool IsEmpty => Purchases.Count == 0 && Sales.Count == 0 && Buybacks.Count == 0;
     public int LineCount => Purchases.Count + Sales.Count + Buybacks.Count;
 
@@ -41,7 +60,8 @@ public sealed class MerchantTradeTicket
         ShopTransactionId transactionId,
         IEnumerable<MerchantPricedTradeLine> purchases,
         IEnumerable<MerchantPricedTradeLine> sales,
-        IEnumerable<MerchantPricedBuybackLine> buybacks = null)
+        IEnumerable<MerchantPricedBuybackLine> buybacks = null,
+        string gemWeekId = null)
     {
         if (purchases == null) throw new ArgumentNullException(nameof(purchases));
         if (sales == null) throw new ArgumentNullException(nameof(sales));
@@ -52,6 +72,7 @@ public sealed class MerchantTradeTicket
         Buybacks = buybacks != null
             ? Array.AsReadOnly(new List<MerchantPricedBuybackLine>(buybacks).ToArray())
             : Array.Empty<MerchantPricedBuybackLine>();
+        GemWeekId = gemWeekId;
     }
 
     /// <summary>

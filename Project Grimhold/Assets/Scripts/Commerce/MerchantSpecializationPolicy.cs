@@ -14,7 +14,7 @@ public enum TownMerchantType
 /// <summary>
 /// Authoritative specialization policies for Town Merchants according to Doc 23 §3.
 /// General Merchant buys all tradable items; Blacksmith trades physical weapons and armors;
-/// Arcanist trades magical weapons. Training items (OV = 0, Tradable = false) are excluded.
+/// Arcanist trades magical weapons and gems. Training items (OV = 0, Tradable = false) are excluded.
 /// </summary>
 public static class MerchantSpecializationPolicy
 {
@@ -60,8 +60,8 @@ public static class MerchantSpecializationPolicy
                        definition.Category is LootCategory.Helmet or LootCategory.Armor or LootCategory.Gloves or LootCategory.Boots or LootCategory.Shield;
 
             case TownMerchantType.Arcanist:
-                // Arcanist buys magical weapons only (Doc 23 §3.3)
-                return MagicalWeapons.Contains(id);
+                // Arcanist buys magical weapons (Doc 23 section 3.3) and every gem (Doc 25 section 13, TASK-350); no other material
+                return MagicalWeapons.Contains(id) || GemCatalogRules.TryGetEntry(id, out _);
 
             default:
                 return true;

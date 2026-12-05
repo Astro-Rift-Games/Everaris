@@ -50,5 +50,14 @@ public enum StashOperationResult
     ReservationAdmitted,
 
     /// <summary>The weekly merchant rotation cycle has expired.</summary>
-    RotationExpired
+    RotationExpired,
+
+    /// <summary>The player's weekly stock of an offer is exhausted (backend STOCK_EXHAUSTED on a gem purchase).</summary>
+    StockExhausted,
+
+    /// <summary>The inventory schema predates the item shape the trade needs (backend INVENTORY_MIGRATION_REQUIRED on a gem trade).</summary>
+    InventoryMigrationRequired,
+
+    /// <summary>The backend does not offer the item this week (ITEM_NOT_OFFERED on a gem purchase).</summary>
+    ItemNotOffered
 }

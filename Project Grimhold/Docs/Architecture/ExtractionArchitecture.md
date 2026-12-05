@@ -409,6 +409,31 @@ future change to those rules cannot break the Altar silently. The pin was observ
 remains a manual check (tracker `odd/tasks/task-349-socket-altar.md`). A piece beyond the schema 4 contract (a weapon with more than 2 sockets, any
 socket on another piece) still requires an owner on schema 5 or later, as the schema 5 forms above already state.
 
+#### Loot secondary of a new Perfect gem in the extraction commit (TASK-350)
+
+**Status: as built (TASK-350, Doc 25 section 4).** The tests are written (`backend/tests/extraction.gem.secondary.test.js`); the independent
+RED and GREEN run is recorded in `odd/tasks/task-350-gem-economy.md`.
+
+A gem that drops in a Raid is a plain loot entry with no identity ([Loot Interaction](LootInteractionArchitecture.md#gem-loot-sources-task-350-as-built)),
+so the 10% secondary effect of a Perfect obtained as loot cannot be rolled in the Raid. It is rolled **at the extraction commit**, when the
+backend gives the returning gem its instance, and nothing in the Raid result, the unit records or the RPCs changes:
+
+- *The roll.* A **new** conventional Perfect gem (`rollsLootSecondary`: family conventional, size Perfect) gains a secondary effect with a 10%
+  chance, 8% conventional and 2% special (`LOOT_SECONDARY_CHANCE` in `backend/src/config/gemRewards.js`). The effect is chosen uniformly among the
+  eligible ones of its category and never equals the primary (`GemOperations.rollLootSecondary`, the same rule as the fusion roll with its own
+  chances). The issuer is `GemOperations.lootGemIssuer`, which `ExtractionCommitService` and the extraction path of `InventoryService` pass to
+  `receiveItem` and to the equipment re-issue, so a loose Perfect and an installed Perfect that returns inside a piece follow the same rule.
+- *Who never rolls.* A gem that matches a **reserved** gem of the same loot id that the player took into the Raid keeps its Origin and takes no roll
+  (it is not new loot, whatever its Origin); an elemental Perfect never rolls (the fusion precedent, an assumption to be confirmed by Game Design),
+  and neither does a gem of any smaller size or a special gem.
+- *Persistence and replay.* The instance and its secondary are stored by the commit's own write, in the same guarded `findOneAndUpdate` as the loadout, the
+  prepared equipment and the extraction receipt. A replay of the same `raidId` returns the stored loadout (`alreadySecured`) and never reaches the issuer, so the roll is never repeated.
+
+**Known open point.** A Perfect that the player takes into a Raid returns **without its secondary effect**: no secondary crosses the Raid (the
+reservation and the result carry gems by catalog index, see [Item Instances, section 9](ItemInstanceArchitecture.md#9-open-points-to-confirm-during-implementation)),
+and a reserved gem takes no new roll, so the effect it had in Town is lost on the round trip. Carrying gem identity through the Raid is the
+existing follow-up of Item Instances.
+
 ## Team quota progress (supersedes Individual quota progress)
 
 The expedition supports team progress and shared quotas across participants. Initial team roster and team sizes are defined immutably at raid launch via `RaidTeamRoster` (MVP supports teams of size 1 and 2 per rule A-1).

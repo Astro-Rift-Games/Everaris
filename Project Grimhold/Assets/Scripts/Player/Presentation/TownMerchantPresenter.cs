@@ -228,7 +228,9 @@ public sealed class TownMerchantPresenter : NetworkBehaviour
             buybackService: profile.BuybackService,
             // Trades also wait for an upgrade or a gem operation in flight; all share the confirmed profile.
             canMutateBuild: () => (profile.CanMutateBuild?.Invoke() ?? true) && _upgrade?.IsPending != true &&
-                _gemFusion?.IsPending != true && _gemPieces?.IsPending != true && _gemImbue?.IsPending != true);
+                _gemFusion?.IsPending != true && _gemPieces?.IsPending != true && _gemImbue?.IsPending != true,
+            // The Arcanist's gem offers come from the backend shop state, not from the Fusion merchant stock (TASK-350).
+            gemOffers: merchant.MerchantType == TownMerchantType.Arcanist ? MerchantGemOfferSource.CreateRemote() : null);
         _session.TradeCompleted += shopUI.PresentResult;
         shopUI.Bind(_session);
 

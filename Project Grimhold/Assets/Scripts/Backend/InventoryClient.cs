@@ -184,6 +184,15 @@ namespace Grimhold.Backend
             PostJson<ShopTradeRequest, ShopTransactionResult>(config, token,
                 $"{config.BaseUrl}/character/me/inventory/shop/trade", body);
 
+        /// <summary>Reads the shop state of one merchant: the weekly offers and the per-player remaining stock (TASK-350).</summary>
+        public static Task<(bool success, ShopStateData data, BackendError error)> GetShopStateAsync(
+            BackendConfiguration config, string token, string merchant)
+        {
+            var url = $"{config.BaseUrl}/character/me/inventory/shop/state?merchant={System.Uri.EscapeDataString(merchant ?? string.Empty)}";
+            return AuthorizedRequest.SendAsync<ShopStateData>(config, token, () => InventoryProtocol.Get(url),
+                ProcessResponse<ShopStateData>);
+        }
+
         public static async Task<(bool success, ShopTransactionResult data, BackendError error)>
             ShopSellAsync(BackendConfiguration config, string token, string transactionId, string lootId, int amount, int expectedRevision, int sourceSlot = -1)
         {

@@ -197,6 +197,67 @@ despawn the player.
 
 `Assets/Prefabs/Debug/LootContainerTransferDebugHarness.prefab` can be placed manually in a graybox. In Editor or Development Build it resolves the local player through `TryGetPlayerObject`, detects nearby containers directly from colliders, reads their snapshot and invokes the public or raw debug transport methods. F8 sends a public full-stack request; F9 repeats its exact envelope; F10 reuses its sequence with a conflicting catalog index; F11 sends a different sequence while the legitimate request is in flight; and F12 queues an availability toggle that only succeeds on the peer holding State Authority and is applied by the container in `FixedUpdateNetwork`. Press F8 together with F9, F10 or F11 to guarantee both envelopes arrive before the next simulation tick. In a non-development release the class remains loadable but disables itself and performs no input or searches.
 
+## Gem loot sources (TASK-350, as built)
+
+**Status: as built (TASK-350, Doc 25 section 4).** The tests are written; the independent RED and GREEN run is recorded in
+`odd/tasks/task-350-gem-economy.md`. What stays manual is the real drop rate over many chests and kills and a Raid in which every source
+yields a gem that extracts with a backend instance.
+
+**Profiles per source.** Gem chances are configuration, not literals in code: five `GemLootSourceProfile` assets under
+`Assets/Scriptable Objects/Loot/GemLoot/` hold the chance and the family split in basis points (`GemLootProfileValues`, validated: the chance
+in `0..10000` and a split that adds up to `10000`). A source references its profile in a serialized `_gemProfile` field of
+`LootContainerRandomContentConfig` (chests, locked chests, coffins and enemies) or of `BreakableObject` (breakables and jars):
+
+| Profile asset | Chance | Conventional / elemental / special | Referenced by |
+| --- | --- | --- | --- |
+| `GemLootProfile_CommonEnemy` | 5% | 75 / 25 / 0 | `NetworkEnemy` prefab, inherited by the ranged enemy and the three slimes |
+| `GemLootProfile_EliteEnemy` | 15% | 55 / 35 / 10 | `NetworkEnemySpecter` (override on its variant) |
+| `GemLootProfile_CommonContainer` | 8% | 70 / 30 / 0 | `LootContainer` and `BreakableObject` prefabs (the jar inherits it) |
+| `GemLootProfile_ValuableContainer` | 20% | 55 / 45 / 0 | `LockedChest` and `CoffinLootContainer` |
+| `GemLootProfile_PoiTreasure` | 45% | 45 / 35 / 20 | Nothing: the game has no POI treasure source yet, so this asset is unreferenced |
+
+A source without a profile (a null `_gemProfile`) rolls exactly as before.
+
+**The rule (`GemLootRules`).** Given a profile and a deterministic random source it decides the gem in this order: the chance, then the family
+by the split, then the specific type uniformly inside the family (`GemCatalogRules.GetTypes`: 9 conventional, 4 elemental, 3 special), then the
+size. A conventional or elemental gem takes a size by Fragmento 55%, Esquirla 30%, Gema 12% and Perfecta 3%; a special gem is always size Gema. The
+result is the loot id `GEM_<TYPE>_<SIZE>` (the size is part of the loot id, section 2.1 of Item Instances). Every gem resolves independently
+of the others of the same roll.
+
+**Integration with the existing roll.** Doc 25 section 4 states that gem chances are integrated into the existing Loot Tables and are not
+additional independent rolls, so the gem is an **outcome of the source's own seeded roll**, not a second roll after it.
+`LootContainerContentRoller.TryRoll` gained an overload that takes the validated `GemLootSnapshot`; the older overloads delegate with a null snapshot.
+The gem decision is drawn in basis points from the profile on a **salted sub-stream of the same roller** (`DeterministicRandom(seed ^
+GemLootSalt)`, the pattern the Chaos Coin uses with its own salt), so the table selection draws no number the gem decision uses:
+
+- When the gem decision fails, the roll is exactly the roll of a source without a profile: the same seed gives the same content as before.
+- When it succeeds, the gem takes the place of **one** of the roll's table stacks (the last selection), or is the only stack when the roll
+  had none. The stack capacity is therefore never exceeded.
+- The result is deterministic for a seed; it is never recalculated after defeat, abandonment, disconnection or Host Migration, like the rest of
+  the descriptor.
+
+**Validation.** `LootContainerContentTableValidation.TryCreateSnapshot(..., gemProfile, out snapshot, out gemSnapshot, out error)` validates the
+table as before and, for a source with a profile, validates the profile against the catalog (`GemLootValidation`, which resolves the catalog
+index of the 55 gem definitions once into a `GemLootSnapshot`). **A table that lists a gem definition is rejected while a profile is active**,
+because the gem outcome would then duplicate a table stack with a second, unprofiled gem chance; the four placeholder gem entries that TASK-343
+left in the default and enemy tables were removed for that reason. `NetworkLootContainer`, `NetworkSpawnManager` (the enemy roll and the two prefab
+validations) and `BreakableObject` pass the source's profile, and the spawn validation fails closed like any other table error.
+
+**A Raid drop is a plain loot entry.** The gem is a `LootEntry(GEM_<TYPE>_<SIZE>, 1)` of the container or pickup: it has no instance id, no Origin
+and no secondary effect, and none crosses the Raid, in line with the ID-free Raid boundary. The backend issues the instance, with Origin
+`dungeon`, at the extraction commit, and that commit also rolls the 10% secondary of a new conventional Perfect
+([Extraction](ExtractionArchitecture.md#loot-secondary-of-a-new-perfect-gem-in-the-extraction-commit-task-350)).
+
+**Materials.** `RES_RUNE_FRAGMENT` and `RES_ATTUNEMENT_GEM` are plain table entries, not part of the gem profile. The default and enemy
+tables already listed them and are unchanged for these two (Rune Fragment weight 20 and 18, Attunement Gem weight 3 and 1); the Specter table gains
+`RES_ATTUNEMENT_GEM` with weight 20 of 120 and amount 1 (the Specter is the main source of the Attunement Gems that the Altar needs). Valuable containers keep the shared default
+table, so they do not weight the Attunement Gem higher. **Every material rate is provisional** until Game Design replaces it with its own Loot
+Tables values; they are asset values, not code.
+
+**Effect on existing seeds.** A profiled source changes only on the seeds whose gem decision succeeds (they lose their last table stack to the
+gem). Removing the four placeholder gem entries shifts the share of every other entry slightly, because the table totals changed (default 599 to
+593, enemy 377 to 375); that is a table change, not a gem profile effect.
+
 ## Risks and validation
 
 Catalogs must be identical across peers because transport indices are catalog-local. Invalid success envelopes are rejected at the transport boundary. Missing/disabled random configuration, invalid tables, weight overflow and capacity without headroom for the additional stack skip only the Loot group. A descriptor callback or initial container initialization failure triggers authoritative compensating despawn. A failure after the first valid interaction is instead a terminal `Failed` resolution and preserves an empty interactable container. Registry conflicts leave containers unavailable and therefore invalidate the production spawn instead of leaving an orphan.

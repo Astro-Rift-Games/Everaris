@@ -25,5 +25,17 @@ public enum MerchantTransactionResult
     NoResponse,
 
     /// <summary>The weekly merchant rotation changed; the trade must be re-confirmed.</summary>
-    RotationExpired
+    RotationExpired,
+
+    /// <summary>The player's weekly stock of an offer ran out before the trade (gem offers).</summary>
+    StockExhausted,
+
+    /// <summary>The inventory has no free slot for the bought gems.</summary>
+    InventoryFull,
+
+    /// <summary>The inventory must be migrated before it can trade gems.</summary>
+    MigrationRequired,
+
+    /// <summary>The backend no longer offers an item of the trade.</summary>
+    ItemNotOffered
 }

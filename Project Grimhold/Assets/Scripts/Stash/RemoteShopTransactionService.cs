@@ -114,9 +114,12 @@ public sealed class RemoteShopTransactionService : MonoBehaviour, IShopTransacti
             return StashOperationResult.PersistenceFailed;
         }
         _ = ReconcileSafelyAsync();
+        bool gemBuyback = MerchantGemShopRules.IsGem(request.LootId);
         return response.error.error switch
         {
             "RESERVATION_PENDING" => StashOperationResult.ReservationPending,
+            "INVENTORY_FULL" when gemBuyback => StashOperationResult.InventoryFull,
+            "INVENTORY_MIGRATION_REQUIRED" when gemBuyback => StashOperationResult.InventoryMigrationRequired,
             "BUYBACK_ENTRY_NOT_FOUND" or "INSUFFICIENT_BUYBACK_UNITS" or "INSUFFICIENT_FUNDS" or
                 "REVISION_CONFLICT" or "VALIDATION_FAILED" or "TRANSACTION_RETENTION_EXCEEDED" => StashOperationResult.InvalidInventory,
             _ => StashOperationResult.PersistenceFailed
@@ -167,7 +170,9 @@ public sealed class RemoteShopTransactionService : MonoBehaviour, IShopTransacti
                 expectedRevision = _store.RemoteRevision,
                 purchases = purchases,
                 sales = sales,
-                buybacks = buybacks
+                buybacks = buybacks,
+                // The week of the state the gem offers came from: a stale view is answered with ROTATION_EXPIRED.
+                weekId = string.IsNullOrEmpty(ticket.GemWeekId) ? null : ticket.GemWeekId
             });
         }
         catch (Exception exception)
@@ -222,10 +227,16 @@ public sealed class RemoteShopTransactionService : MonoBehaviour, IShopTransacti
         Debug.LogWarning($"[RemoteShopTransactionService] Backend rejected trade {ticket.TransactionId.Value:N}: " +
                          $"{response.error.error} {response.error.message}");
         _ = ReconcileSafelyAsync();
+        // Stock, space and migration rejections of a trade that buys gems get their own results; any other trade keeps its mapping.
+        bool gemTrade = ticket.HasGemLines;
         return response.error.error switch
         {
             "RESERVATION_PENDING" => StashOperationResult.ReservationPending,
             "ROTATION_EXPIRED" => StashOperationResult.RotationExpired,
+            "STOCK_EXHAUSTED" when gemTrade => StashOperationResult.StockExhausted,
+            "INVENTORY_FULL" when gemTrade => StashOperationResult.InventoryFull,
+            "INVENTORY_MIGRATION_REQUIRED" when gemTrade => StashOperationResult.InventoryMigrationRequired,
+            "ITEM_NOT_OFFERED" when gemTrade => StashOperationResult.ItemNotOffered,
             "INSUFFICIENT_FUNDS" or "INSUFFICIENT_ITEMS" or "ITEM_NOT_SELLABLE" or "ITEM_NOT_OFFERED" or
                 "REVISION_CONFLICT" or "VALIDATION_FAILED" or "TRANSACTION_RETENTION_EXCEEDED" => StashOperationResult.InvalidInventory,
             _ => StashOperationResult.PersistenceFailed

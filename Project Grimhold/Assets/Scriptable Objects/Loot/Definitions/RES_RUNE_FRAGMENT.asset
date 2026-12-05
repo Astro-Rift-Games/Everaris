@@ -19,7 +19,7 @@ MonoBehaviour:
   _worldSprite: {fileID: 21300000, guid: ea0d0cb7339c8e3429a32987e542ecec, type: 3}
   _category: 1
   _rarity: 0
-  _objectValue: 20
+  _objectValue: 15
   _stackMax: 10
   _maxTransportable: 0
   _family: ArcaneComponents
@@ -36,8 +36,8 @@ MonoBehaviour:
   _useMode: 0
   _isTrainingWeapon: 0
   _extractionValuePerUnit: 20
-  _sellValuePerUnit: 20
-  _buyValuePerUnit: 0
+  _sellValuePerUnit: 12
+  _buyValuePerUnit: 40
   _defaultPickupQuantity: 1
   _consumableDefinition: {fileID: 0}
   _weaponDefinition: {fileID: 0}

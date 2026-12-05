@@ -290,6 +290,39 @@ namespace Grimhold.Backend
         public int expectedRevision;
     }
 
+    /// <summary>One gem offer of the backend shop state (TASK-350). <c>remainingStock</c> is per player and resets with the week.</summary>
+    [Serializable]
+    public struct ShopOfferData
+    {
+        public string lootId;
+        public string merchant;
+        public int objectValue;
+        public int buyPrice;
+        public int sellPrice;
+        public int stock;
+        public int remainingStock;
+    }
+
+    /// <summary>The offers of a shop state the client reads; other lists (weapons, special weapon) are not consumed here.</summary>
+    [Serializable]
+    public struct ShopOffersData
+    {
+        public ShopOfferData[] permanentGems;
+        public ShopOfferData[] rotatingGems;
+    }
+
+    /// <summary>Response of GET /character/me/inventory/shop/state?merchant=... (additive: absent lists parse as null).</summary>
+    [Serializable]
+    public struct ShopStateData
+    {
+        public string merchant;
+        public string weekId;
+        public long nextRotationTimestamp;
+        public long currency;
+        public int revision;
+        public ShopOffersData offers;
+    }
+
     [Serializable]
     public struct ShopTransactionResult
     {

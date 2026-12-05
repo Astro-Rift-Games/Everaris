@@ -7,7 +7,8 @@ using UnityEditor;
 /// TASK-349 T1 (S4): the Altar measures a sacrificed piece by the ObjectValue the game already uses for an instance. The one
 /// public function (<see cref="NpcUpgradeRules.TryGetInstanceObjectValue"/>) reads the value from the Raid unit record and must
 /// equal the value the Town preview shows for the same piece, so these tests pin it against <see cref="NpcUpgradeRules.Preview"/>
-/// (the existing projected value path) and never against a number derived here.
+/// (the existing projected value path) and never against a number derived here. Since TASK-350 the value includes the installed
+/// gems; <c>GemEconomyEquipmentValueTests</c> covers the gem terms in depth.
 /// </summary>
 public sealed class EquipmentInstanceValueTests
 {
@@ -156,13 +157,14 @@ public sealed class EquipmentInstanceValueTests
     }
 
     [Test]
-    public void ASocketedGem_DoesNotAddValue_TheBackendExcludesInstalledGems()
+    public void ASocketedGem_AddsItsObjectValue_TheBackendCountsInstalledGemsAtOneHundredPercent()
     {
-        // backend objectValue(): "ObjectValue of one instance excluding installed gems". The Unity value mirrors it.
+        // TASK-350 S5 (Doc 25 section 13) deliberately reverses the TASK-349 pin that installed gems were not counted: the backend
+        // objectValue() now adds every installed gem at 100% of its ObjectValue, and so does this reader. The gem is a Fragmento (20).
         EquipmentUnitNetworkData empty = PieceRecord("heavy_armor_breastplate", Sockets(GemSocketPieceKind.Chest, 2), 1, default);
         EquipmentUnitNetworkData withGem = PieceRecord("heavy_armor_breastplate", Sockets(GemSocketPieceKind.Chest, 2, fillFirst: true), 1, default);
 
-        Assert.That(ValueOf("heavy_armor_breastplate", withGem), Is.EqualTo(ValueOf("heavy_armor_breastplate", empty)));
+        Assert.That(ValueOf("heavy_armor_breastplate", withGem), Is.EqualTo(ValueOf("heavy_armor_breastplate", empty) + 20));
     }
 
     [Test]

@@ -350,11 +350,17 @@ public sealed class MerchantShopUI : MonoBehaviour
         // A trade outcome stays visible until the next edit; an in-flight request always wins.
         SetText(_feedbackText, !viewModel.IsInFlight && !string.IsNullOrEmpty(_resultMessage)
             ? _resultMessage
-            : MerchantTradeFeedback.DescribePrimaryBlock(viewModel));
+            : FeedbackWithNotice(viewModel));
 
         if (_confirmButton != null) _confirmButton.interactable = _interaction != null && _interaction.CanConfirm;
         if (_clearButton != null) _clearButton.interactable = _interaction != null && _interaction.CanClear;
     }
+
+    // The shop notice (for example the gem offers could not be loaded) shows while the draft is empty; a draft's own block wins.
+    private static string FeedbackWithNotice(MerchantShopViewModel viewModel) =>
+        !viewModel.HasDraft && !string.IsNullOrEmpty(viewModel.Notice)
+            ? viewModel.Notice
+            : MerchantTradeFeedback.DescribePrimaryBlock(viewModel);
 
     // The sign and the wording, not only the color, tell whether the trade pays or costs Gold.
     private void RenderBalance(long balance)
@@ -383,7 +389,7 @@ public sealed class MerchantShopUI : MonoBehaviour
         EquipmentTooltipPresentation information = EquipmentTooltipPresentationBuilder.Build(definition);
 
         if (_detailIcon != null) _detailIcon.sprite = definition != null ? definition.Icon : null;
-        string titleSuffix = row.IsBuyback ? " (Recompra)" : (row.IsDemand ? " [Demanda +20%]" : string.Empty);
+        string titleSuffix = row.IsBuyback ? " (Recompra)" : (row.IsDemand ? " [Demanda +20%]" : row.IsWeekly ? " [Semanal]" : string.Empty);
         SetText(_detailName, (information.CanShow ? information.Title : row.LootId.Value) + titleSuffix);
         SetText(_detailType, definition != null ? definition.Category.ToString() : string.Empty);
         SetText(_detailRarity, definition != null ? definition.Rarity.ToString() : string.Empty);
@@ -415,7 +421,7 @@ public sealed class MerchantShopUI : MonoBehaviour
     {
         if (row.DraftAmount <= 0)
         {
-            return "Sin agregar";
+            return row.IsExhausted ? "Agotado" : "Sin agregar";
         }
 
         return $"{(row.IsBuyback ? "Recompra" : row.IsMerchantStock ? "Compra" : "Venta")} agregada: {row.DraftAmount}";

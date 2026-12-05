@@ -11,6 +11,9 @@ using System.Threading.Tasks;
 /// Confirmed Inventory and Currency are only re-read when the profile commits or stock changes.
 /// It never persists a ticket outside its in-flight request, so a not-persisted report is final;
 /// pending trades it no longer uses are resolved from the confirmed profile's receipts.
+/// At the Arcanist it also shows the gem offers of the backend shop state (TASK-350): their price, stock and week come from the
+/// server, a gem line never goes through the Fusion merchant authority (a gem-only cart is persisted directly, a mixed cart merges the
+/// gem lines into the authority ticket after approval), and the offers are loaded again after every trade with gem lines.
 /// </summary>
 public sealed class TownMerchantTradeSession : IMerchantShopIntentions, IBuybackShopIntentions, IMerchantTradeClient, IDisposable
 {
@@ -33,7 +36,11 @@ public sealed class TownMerchantTradeSession : IMerchantShopIntentions, IBuyback
     private double _submittedAt;
     private bool _disposed;
     private bool _persisting;
-    private ShopTransactionId _buybackTransaction;
+    private ShopTransactionId _localTransaction;
+    private readonly IMerchantGemOfferSource _gemOfferSource;
+    private MerchantGemOfferBook _gemOffers = MerchantGemOfferBook.Empty;
+    private string _gemNotice = string.Empty;
+    private int _gemLoadVersion;
 
     public event Action<MerchantTransactionResult> TradeCompleted;
 
@@ -54,7 +61,8 @@ public sealed class TownMerchantTradeSession : IMerchantShopIntentions, IBuyback
         IBuybackService buybackService = null,
         Func<LootId, bool> isDemandItem = null,
         Func<DateTime> utcNow = null,
-        Func<bool> canMutateBuild = null)
+        Func<bool> canMutateBuild = null,
+        IMerchantGemOfferSource gemOffers = null)
     {
         if (!profileId.IsValid)
         {
@@ -80,6 +88,8 @@ public sealed class TownMerchantTradeSession : IMerchantShopIntentions, IBuyback
         _submissionTimeoutSeconds = submissionTimeoutSeconds;
         _draft = new MerchantTradeDraft(requestIdProvider);
         _canMutateBuild = canMutateBuild;
+        // Only the Arcanist sells gems; every other merchant never asks the backend for them.
+        _gemOfferSource = _endpoint.MerchantType == TownMerchantType.Arcanist ? gemOffers : null;
 
         if (_buybackLedger != null) _buybackLedger.Changed += Refresh;
         _endpoint.StockChanged += Refresh;
@@ -87,6 +97,7 @@ public sealed class TownMerchantTradeSession : IMerchantShopIntentions, IBuyback
         _inventory.Changed += Refresh;
         _endpoint.SetTradeClient(this);
         Refresh();
+        _ = RefreshGemOffersAsync();
 
         // Trades left unreported by an earlier session keep their stock reserved until resolved.
         _endpoint.RequestPendingTrades(_profileId);
@@ -131,32 +142,36 @@ public sealed class TownMerchantTradeSession : IMerchantShopIntentions, IBuyback
             return false;
         }
 
-        if (_draft.Buybacks.Count > 0 && _draft.Purchases.Count == 0 && _draft.Sales.Count == 0)
+        // Gem lines are priced and limited by the backend, so the Fusion authority never sees them.
+        IReadOnlyList<MerchantTradeLine> authorityPurchases = SplitAuthorityPurchases(out bool hasGemPurchases);
+        bool needsAuthority = authorityPurchases.Count > 0 || _draft.Sales.Count > 0;
+
+        if (!needsAuthority && (_draft.Buybacks.Count > 0 || hasGemPurchases))
         {
             _persisting = true;
             Refresh();
-            if (_buybackTransaction.Value != requestId)
-                _buybackTransaction = new ShopTransactionId(DateTimeOffset.UtcNow.ToUnixTimeMilliseconds(), requestId);
+            if (_localTransaction.Value != requestId)
+                _localTransaction = new ShopTransactionId(DateTimeOffset.UtcNow.ToUnixTimeMilliseconds(), requestId);
 
-            if (_draft.Buybacks.Count == 1 && _buybackService != null)
+            if (!hasGemPurchases && _draft.Buybacks.Count == 1 && _buybackService != null)
             {
                 MerchantDraftBuybackLine single = _draft.Buybacks[0];
-                _ = PersistBuybackAsync(new MerchantBuybackRequest(_buybackTransaction,
+                _ = PersistBuybackAsync(new MerchantBuybackRequest(_localTransaction,
                     single.Entry.EntryId, single.Entry.LootId, single.Amount, single.Entry.UnitPrice));
             }
             else
             {
-                var buybackLines = BuildDraftBuybackTicketLines();
-                var ticket = new MerchantTradeTicket(_buybackTransaction,
+                var ticket = new MerchantTradeTicket(_localTransaction,
+                    BuildDraftGemPurchaseLines(),
                     Array.Empty<MerchantPricedTradeLine>(),
-                    Array.Empty<MerchantPricedTradeLine>(),
-                    buybackLines);
-                _ = PersistBuybackTicketAsync(ticket);
+                    BuildDraftBuybackTicketLines(),
+                    hasGemPurchases ? _gemOffers.WeekId : null);
+                _ = PersistLocalTicketAsync(ticket);
             }
             return true;
         }
 
-        if (!_endpoint.TrySubmitTrade(_profileId, requestId, _draft.Purchases, _draft.Sales))
+        if (!_endpoint.TrySubmitTrade(_profileId, requestId, authorityPurchases, _draft.Sales))
         {
             _draft.MarkSubmissionRejectedOrFailed();
             Complete(MerchantTransactionResult.SubmissionFailed);
@@ -259,7 +274,7 @@ public sealed class TownMerchantTradeSession : IMerchantShopIntentions, IBuyback
         return lines;
     }
 
-    private async Task PersistBuybackTicketAsync(MerchantTradeTicket ticket)
+    private async Task PersistLocalTicketAsync(MerchantTradeTicket ticket)
     {
         StashOperationResult result;
         try
@@ -268,7 +283,7 @@ public sealed class TownMerchantTradeSession : IMerchantShopIntentions, IBuyback
         }
         catch (Exception exception)
         {
-            UnityEngine.Debug.LogWarning($"[TownMerchantTradeSession] Multi-buyback persistence failed: {exception.Message}");
+            UnityEngine.Debug.LogWarning($"[TownMerchantTradeSession] Local ticket persistence failed: {exception.Message}");
             result = StashOperationResult.PersistenceFailed;
         }
         _persisting = false;
@@ -278,22 +293,17 @@ public sealed class TownMerchantTradeSession : IMerchantShopIntentions, IBuyback
         else
             _draft.MarkSubmissionRejectedOrFailed();
         Complete(MapPersistenceResult(result));
+        if (ticket.HasGemLines) _ = RefreshGemOffersAsync();
     }
 
     private async Task PersistAndReportAsync(MerchantTradeResponse response)
     {
         StashOperationResult result;
+        bool hadGemLines = false;
         try
         {
-            MerchantTradeTicket ticketToPersist = response.Ticket;
-            if (_draft.Buybacks.Count > 0)
-            {
-                ticketToPersist = new MerchantTradeTicket(
-                    response.Ticket.TransactionId,
-                    response.Ticket.Purchases,
-                    response.Ticket.Sales,
-                    BuildDraftBuybackTicketLines());
-            }
+            MerchantTradeTicket ticketToPersist = BuildTicketToPersist(response.Ticket);
+            hadGemLines = ticketToPersist.HasGemLines;
 
             // Keep Unity's SynchronizationContext: endpoint and presentation are main-thread only.
             result = await _shopService.ExecuteTradeAsync(_profileId, ticketToPersist);
@@ -319,7 +329,82 @@ public sealed class TownMerchantTradeSession : IMerchantShopIntentions, IBuyback
         }
 
         Complete(MapPersistenceResult(result));
+        if (hadGemLines) _ = RefreshGemOffersAsync();
     }
+
+    /// <summary>
+    /// The authority ticket plus what the authority never saw: the draft's buyback lines and its gem purchase lines, priced by the
+    /// backend offers. Without either, the authority ticket is persisted as it is.
+    /// </summary>
+    private MerchantTradeTicket BuildTicketToPersist(MerchantTradeTicket authorityTicket)
+    {
+        List<MerchantPricedTradeLine> gemLines = BuildDraftGemPurchaseLines();
+        if (_draft.Buybacks.Count == 0 && gemLines.Count == 0) return authorityTicket;
+
+        var purchases = new List<MerchantPricedTradeLine>(authorityTicket.Purchases);
+        purchases.AddRange(gemLines);
+        return new MerchantTradeTicket(
+            authorityTicket.TransactionId,
+            purchases,
+            authorityTicket.Sales,
+            _draft.Buybacks.Count > 0 ? BuildDraftBuybackTicketLines() : authorityTicket.Buybacks,
+            gemLines.Count > 0 ? _gemOffers.WeekId : null);
+    }
+
+    private IReadOnlyList<MerchantTradeLine> SplitAuthorityPurchases(out bool hasGemPurchases)
+    {
+        hasGemPurchases = false;
+        for (int i = 0; i < _draft.Purchases.Count; i++)
+        {
+            if (_gemOffers.Contains(_draft.Purchases[i].LootId))
+            {
+                hasGemPurchases = true;
+                break;
+            }
+        }
+
+        if (!hasGemPurchases) return _draft.Purchases;
+        var lines = new List<MerchantTradeLine>(_draft.Purchases.Count);
+        foreach (MerchantTradeLine line in _draft.Purchases)
+            if (!_gemOffers.Contains(line.LootId)) lines.Add(line);
+        return lines;
+    }
+
+    private List<MerchantPricedTradeLine> BuildDraftGemPurchaseLines()
+    {
+        var lines = new List<MerchantPricedTradeLine>();
+        foreach (MerchantTradeLine line in _draft.Purchases)
+            if (_gemOffers.TryGet(line.LootId, out MerchantGemOffer offer))
+                lines.Add(new MerchantPricedTradeLine(line.LootId, line.Amount, offer.BuyPrice));
+        return lines;
+    }
+
+    /// <summary>
+    /// Loads the gem offers of the backend shop state. A failed load shows the shop without gem offers and a short notice; it never
+    /// blocks the rest of the shop. A later load supersedes an earlier one that is still in flight.
+    /// </summary>
+    private async Task RefreshGemOffersAsync()
+    {
+        if (_gemOfferSource == null || _disposed) return;
+        int version = ++_gemLoadVersion;
+        MerchantGemOfferLoad load;
+        try
+        {
+            load = await _gemOfferSource.LoadAsync();
+        }
+        catch (Exception exception)
+        {
+            UnityEngine.Debug.LogWarning($"[TownMerchantTradeSession] The gem offers could not be loaded: {exception.Message}");
+            load = new MerchantGemOfferLoad(false, MerchantGemOfferBook.Empty);
+        }
+
+        if (_disposed || version != _gemLoadVersion) return;
+        _gemOffers = load.Success ? load.Book : MerchantGemOfferBook.Empty;
+        _gemNotice = load.Success ? string.Empty : GemOffersUnavailableNotice;
+        Refresh();
+    }
+
+    private const string GemOffersUnavailableNotice = "No se pudieron cargar las gemas del Arcanista";
 
     /// <summary>
     /// Reports the real outcome of a pending trade this session no longer uses: persisted when the
@@ -410,7 +495,7 @@ public sealed class TownMerchantTradeSession : IMerchantShopIntentions, IBuyback
         {
             preview = MerchantTradePreview.Calculate(
                 inventory, _inventory.SlotCapacity, currency, _draft, _endpoint.GetAvailableStock, _endpoint.Catalog, _buybackLedger,
-                _endpoint.MerchantType, _isDemandItem);
+                _endpoint.MerchantType, _isDemandItem, _gemOffers);
             return true;
         }
         catch (ArgumentException)
@@ -446,10 +531,11 @@ public sealed class TownMerchantTradeSession : IMerchantShopIntentions, IBuyback
             _draft.IsInFlight,
             preview.CanConfirm && !_presentedBuildLocked,
             preview.Blocks,
-            BuildMerchantRows(canEdit),
+            BuildMerchantRows(canEdit, preview),
             BuildInventoryRows(inventory, canEdit),
             _endpoint.MerchantType,
-            rotationCountdown: countdownStr);
+            rotationCountdown: countdownStr,
+            notice: _gemNotice);
     }
 
     public static DateTime GetNextWeeklyRotationUtc(DateTime utcNow)
@@ -463,7 +549,7 @@ public sealed class TownMerchantTradeSession : IMerchantShopIntentions, IBuyback
         return new DateTime(nextMonday.Year, nextMonday.Month, nextMonday.Day, 0, 0, 0, DateTimeKind.Utc);
     }
 
-    private IReadOnlyList<MerchantShopRowViewModel> BuildMerchantRows(bool canEdit)
+    private IReadOnlyList<MerchantShopRowViewModel> BuildMerchantRows(bool canEdit, MerchantTradePreview preview)
     {
         var rows = new List<MerchantShopRowViewModel>();
         IReadOnlyList<MerchantStockItem> stock = _endpoint.Stock;
@@ -496,6 +582,8 @@ public sealed class TownMerchantTradeSession : IMerchantShopIntentions, IBuyback
                 maxDraftAmount: Math.Max(limit, draftAmount)));
         }
 
+        AddGemOfferRows(rows, canEdit, preview);
+
         if (_buybackLedger != null)
         {
             foreach (MerchantBuybackEntry entry in _buybackLedger.Entries)
@@ -512,12 +600,39 @@ public sealed class TownMerchantTradeSession : IMerchantShopIntentions, IBuyback
         return rows;
     }
 
+    /// <summary>
+    /// One row per backend gem offer, in the server's order. What can still be added is the smaller of the remaining weekly stock and
+    /// the free slots (each gem takes one), counting the gems already in the draft.
+    /// </summary>
+    private void AddGemOfferRows(List<MerchantShopRowViewModel> rows, bool canEdit, MerchantTradePreview preview)
+    {
+        int freeSlots = Math.Max(0, preview.SlotCapacity - preview.ProjectedOccupiedSlots);
+        foreach (MerchantGemOffer offer in _gemOffers.Offers)
+        {
+            if (!_endpoint.Catalog.TryGet(offer.LootId.Value, out LootDefinition definition) || definition == null) continue;
+
+            int draftAmount = FindAmount(_draft.Purchases, offer.LootId);
+            int limit = Math.Min(offer.RemainingStock, draftAmount + freeSlots);
+            rows.Add(new MerchantShopRowViewModel(
+                definition,
+                offer.LootId,
+                isMerchantStock: true,
+                offer.BuyPrice,
+                offer.RemainingStock,
+                draftAmount,
+                (long)offer.BuyPrice * draftAmount,
+                canAdd: canEdit && draftAmount < limit,
+                maxDraftAmount: Math.Max(limit, draftAmount),
+                isWeekly: offer.IsRotating));
+        }
+    }
+
     private IReadOnlyList<MerchantShopRowViewModel> BuildInventoryRows(IReadOnlyList<LootEntry> inventory, bool canEdit)
     {
         var rows = new List<MerchantShopRowViewModel>();
         foreach (LootEntry entry in inventory)
         {
-            AddInventoryRow(rows, entry.LootId, entry.Amount, canEdit);
+            AddInventoryRow(rows, entry.LootId, entry.Amount, canEdit, inventory);
         }
 
         // Sale lines whose units are no longer owned stay visible so they can be removed.
@@ -525,14 +640,14 @@ public sealed class TownMerchantTradeSession : IMerchantShopIntentions, IBuyback
         {
             if (FindRow(rows, sale.LootId) < 0)
             {
-                AddInventoryRow(rows, sale.LootId, owned: 0, canEdit);
+                AddInventoryRow(rows, sale.LootId, owned: 0, canEdit, inventory);
             }
         }
 
         return rows;
     }
 
-    private void AddInventoryRow(List<MerchantShopRowViewModel> rows, LootId lootId, int owned, bool canEdit)
+    private void AddInventoryRow(List<MerchantShopRowViewModel> rows, LootId lootId, int owned, bool canEdit, IReadOnlyList<LootEntry> inventory)
     {
         if (!_endpoint.Catalog.TryGet(lootId.Value, out LootDefinition definition) || definition == null)
         {
@@ -542,7 +657,9 @@ public sealed class TownMerchantTradeSession : IMerchantShopIntentions, IBuyback
         int draftAmount = FindAmount(_draft.Sales, lootId);
         bool isAllowedToSell = MerchantSpecializationPolicy.IsAllowedToSellToMerchant(_endpoint.MerchantType, definition);
         bool isDemand = _isDemandItem != null && _isDemandItem(lootId);
-        int unitSellPrice = isDemand ? (int)Math.Floor(definition.ObjectValue * 1.2f) : definition.SellValuePerUnit;
+        // The price is the one of the entry the sale will send (the lowest slot), like the backend pays it.
+        StashItem saleEntry = MerchantSalePricing.TryFindSaleEntry(inventory, lootId, out StashItem found) ? found : new StashItem(lootId, 1);
+        int unitSellPrice = MerchantSalePricing.UnitSellValue(definition, saleEntry, isDemand);
 
         rows.Add(new MerchantShopRowViewModel(
             definition,
@@ -591,6 +708,11 @@ public sealed class TownMerchantTradeSession : IMerchantShopIntentions, IBuyback
             StashOperationResult.Success => MerchantTransactionResult.Success,
             StashOperationResult.AlreadyApplied => MerchantTransactionResult.AlreadyApplied,
             StashOperationResult.PersistenceFailed => MerchantTransactionResult.PersistenceFailed,
+            StashOperationResult.RotationExpired => MerchantTransactionResult.RotationExpired,
+            StashOperationResult.StockExhausted => MerchantTransactionResult.StockExhausted,
+            StashOperationResult.InventoryFull => MerchantTransactionResult.InventoryFull,
+            StashOperationResult.InventoryMigrationRequired => MerchantTransactionResult.MigrationRequired,
+            StashOperationResult.ItemNotOffered => MerchantTransactionResult.ItemNotOffered,
             _ => MerchantTransactionResult.RejectedByProfile
         };
     }

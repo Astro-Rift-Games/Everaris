@@ -67,13 +67,13 @@ namespace Tests.EditMode.Loot
             new ExpectedItemData("RES_SOUL_FRAGMENT", LootCategory.Resource, 65, 3, 0, "ArcaneComponents"),
             new ExpectedItemData("RES_GOLEM_CORE", LootCategory.Resource, 70, 3, 0, "ArcaneComponents"),
             new ExpectedItemData("RES_ETHER_DUST", LootCategory.Resource, 18, 10, 0, "ArcaneComponents"),
-            new ExpectedItemData("RES_RUNE_FRAGMENT", LootCategory.Resource, 20, 10, 0, "ArcaneComponents"),
+            new ExpectedItemData("RES_RUNE_FRAGMENT", LootCategory.Resource, 15, 10, 0, "ArcaneComponents"),
 
             new ExpectedItemData("RES_BLACK_IRON", LootCategory.Resource, 15, 10, 0, "CommonMaterials"),
             new ExpectedItemData("RES_TANNED_LEATHER", LootCategory.Resource, 10, 10, 0, "CommonMaterials"),
             new ExpectedItemData("RES_ANCIENT_ROOT", LootCategory.Resource, 12, 10, 0, "CommonMaterials"),
 
-            new ExpectedItemData("RES_ATTUNEMENT_GEM", LootCategory.Resource, 70, 3, 0, "Enhancement"),
+            new ExpectedItemData("RES_ATTUNEMENT_GEM", LootCategory.Resource, 100, 3, 0, "Enhancement"),
 
             new ExpectedItemData("RES_LOST_GRIMOIRE_PAGE", LootCategory.Resource, 35, 5, 0, "NpcCollectibles"),
             new ExpectedItemData("RES_CUSTODIAN_SEAL", LootCategory.Resource, 45, 5, 0, "NpcCollectibles"),
