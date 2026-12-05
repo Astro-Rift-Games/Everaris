@@ -931,6 +931,28 @@ public sealed class PlayerLootReceiver : NetworkBehaviour,
         return failure;
     }
 
+    // ---- Dungeon socket Altar (TASK-349 T2) ---------------------------------------------------------------------------
+
+    /// <summary>
+    /// State Authority only: validates, and with <paramref name="commit"/> true applies, one socket Altar unlock against the
+    /// authoritative backpack. The pure <see cref="SocketAltarRules.TryApply"/> runs on copies of the slots and records; only when
+    /// it succeeds and <paramref name="commit"/> is set are they written, in one <see cref="WriteSlots"/>, the same path Raid gem
+    /// socketing uses, so the per-slot Raid loot origin stays consistent and no tick shows the cost gone with the socket missing.
+    /// For an equipped target the grown record comes back in <paramref name="equippedRecord"/> and the caller stores it; this
+    /// receiver never writes equipment. Refuses while the player is extracted or the stored state is corrupted.
+    /// </summary>
+    internal SocketAltarFailure TryApplySocketAltar(in SocketAltarRequest request, bool commit, out EquipmentUnitNetworkData equippedRecord)
+    {
+        equippedRecord = default;
+        if (!HasStateAuthority || _lootCatalog == null || IsExtractionLocked()) return SocketAltarFailure.InvalidRequest;
+        Span<LootInventorySlot> slots = stackalloc LootInventorySlot[PhysicalSlotCount];
+        Span<EquipmentUnitNetworkData> records = stackalloc EquipmentUnitNetworkData[PhysicalSlotCount];
+        if (!TryReadState(slots, records)) return SocketAltarFailure.InvalidRequest;
+        SocketAltarFailure failure = SocketAltarRules.TryApply(slots, records, request, _lootCatalog, out equippedRecord);
+        if (failure == SocketAltarFailure.None && commit) WriteSlots(slots, records);
+        return failure;
+    }
+
     private RaidGemSocketActor CaptureSocketActor()
     {
         if (_matchController == null) _matchController = Runner.GetComponent<NetworkMatchController>();

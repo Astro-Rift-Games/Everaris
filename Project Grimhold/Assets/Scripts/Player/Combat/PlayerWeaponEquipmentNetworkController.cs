@@ -461,6 +461,32 @@ public sealed class PlayerWeaponEquipmentNetworkController : NetworkBehaviour, I
     public bool TryGetSlotDefinition(WeaponSetSlot slot, out LootDefinition definition) =>
         TryGetSlotDefinition(EquipmentSlotRules.GetMainHandSlot(slot), out definition);
 
+    /// <summary>
+    /// State Authority only (the Dungeon socket Altar, TASK-349 T2): rewrites the two-word unit record of one occupied Equipment
+    /// slot, leaving its item, its Raid origin and every other slot untouched, and bumps <see cref="EquipmentRevision"/> so every
+    /// derived total and the active weapon rebuild from the new record. It is a compare-and-set: the slot must still hold
+    /// <paramref name="expectedCatalogIndex"/> with <paramref name="expectedRecord"/>, and <paramref name="newRecord"/> must be valid
+    /// for that template, otherwise nothing changes. With <paramref name="commit"/> false it only reports whether the rewrite would
+    /// be accepted, so a caller that also writes elsewhere can resolve every fallible step first and then commit both.
+    /// </summary>
+    internal bool TryRewriteSlotRecord(EquipmentSlot slot, int expectedCatalogIndex, in EquipmentUnitNetworkData expectedRecord,
+        in EquipmentUnitNetworkData newRecord, bool commit = true)
+    {
+        if (!HasStateAuthority || !IsEquipmentReadable || _lootCatalog == null || expectedCatalogIndex < 0 ||
+            !EquipmentSlotRules.IsEquipmentSlot(slot) || GetCatalogIndexPlusOne(slot) - 1 != expectedCatalogIndex ||
+            !GetSlotModifiers(slot).Equals(expectedRecord) || !TryGetSlotDefinition(slot, out LootDefinition definition) ||
+            !newRecord.TryValidateFor(definition, _lootCatalog, out _))
+        {
+            return false;
+        }
+
+        if (!commit) return true;
+        // SetSlotModifiers alone: SetCatalogIndexPlusOne would clear the record it is meant to keep.
+        SetSlotModifiers(slot, newRecord);
+        EquipmentRevision++;
+        return true;
+    }
+
     /// <summary>Compatibility query whose result is always the active weapon.</summary>
     public bool TryGetEquippedLoot(out LootEntry entry) => TryGetSlotLoot(ActiveWeaponSetSlot, out entry);
 
