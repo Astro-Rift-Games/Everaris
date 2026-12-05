@@ -4,32 +4,104 @@
 
 Release: Unreleased
 
-595 original commits; 595 canonical entries.
+596 original commits; 596 canonical entries.
 
 ## Canonical classification
 
-240 features; 173 bug fixes; 2 performance; 4 refactoring; 1 architecture & infrastructure; 87 documentation; 37 tests; 21 maintenance; 30 other changes
+240 features; 174 bug fixes; 2 performance; 4 refactoring; 1 architecture & infrastructure; 87 documentation; 37 tests; 21 maintenance; 30 other changes
 
 | System | Features | Fixes | Refactors / perf | Infrastructure | Secondary | Reverts / other |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: |
 | Abilities | 36 | 20 | 1 | 0 | 13 | 1 |
 | Art & Animation | 48 | 18 | 3 | 0 | 12 | 9 |
 | Audio | 22 | 5 | 0 | 0 | 7 | 7 |
-| Build & Tooling | 170 | 105 | 5 | 1 | 48 | 7 |
+| Build & Tooling | 170 | 106 | 5 | 1 | 48 | 7 |
 | Combat | 105 | 45 | 2 | 0 | 32 | 3 |
-| Documentation | 75 | 56 | 1 | 0 | 32 | 2 |
-| Extraction | 34 | 33 | 2 | 0 | 14 | 5 |
+| Documentation | 75 | 57 | 1 | 0 | 32 | 2 |
+| Extraction | 34 | 34 | 2 | 0 | 14 | 5 |
 | Input | 4 | 2 | 0 | 0 | 2 | 1 |
-| Inventory & Loot | 129 | 89 | 4 | 1 | 37 | 5 |
+| Inventory & Loot | 129 | 90 | 4 | 1 | 37 | 5 |
 | Movement | 20 | 10 | 0 | 0 | 7 | 1 |
 | Networking & Sessions | 79 | 60 | 0 | 0 | 25 | 2 |
-| Persistence & Backend | 74 | 73 | 2 | 1 | 26 | 4 |
-| Tests | 211 | 146 | 5 | 1 | 57 | 4 |
+| Persistence & Backend | 74 | 74 | 2 | 1 | 26 | 4 |
+| Tests | 211 | 147 | 5 | 1 | 57 | 4 |
 | UI | 61 | 38 | 2 | 0 | 21 | 7 |
 | Unassigned | 1 | 5 | 1 | 0 | 36 | 2 |
 | World & Visibility | 72 | 31 | 2 | 0 | 11 | 15 |
 
 ## Original commit records
+
+### 77c45926fbd6385dea57499b5a0b07698ba91ace
+
+[77c45926fbd6385dea57499b5a0b07698ba91ace](https://github.com/Astro-Rift-Games/ProjectGrimhold/commit/77c45926fbd6385dea57499b5a0b07698ba91ace)
+
+Date: 2026-12-04T23:59:38-03:00 · Classification: Bug Fixes (explicit) · Systems: Extraction, Inventory & Loot, Persistence & Backend, Build & Tooling, Documentation, Tests
+
+Flags: primary or unclassified
+
+#### Original subject
+
+```text
+fix(stash): recover login after an uncreditable extraction is retired
+```
+
+#### Original body
+
+```text
+A raid interrupted abruptly (Host lost, Play Mode stopped) leaves a
+pending extraction the backend can no longer credit. On the next login
+the retry got NO_AUTHORITATIVE_RESULT, but the retirement write was
+rejected because the optimistic prepared equipment has no backend
+instance, so reconciliation never ran and the stale loadout reservation
+blocked every new raid with a reservation ID mismatch.
+
+- TryRetireExtractionCommit marks the snapshot as requiring equipment
+  hydration in the same write, so the save succeeds and the existing
+  hydration gates hold until reconciliation replaces the equipment.
+- After a successful retirement, RetryPendingExtractionAsync releases
+  the reservation the profile held at login as a loss through the
+  existing exact-id guarded ClearPendingReservationAsync, before
+  reconciling. A failed release never skips reconciliation; the
+  retirement is never reported as saved.
+
+Tests (PendingExtractionRecoveryTests, real repository and codec):
+- retirement with instance-less equipment persists and needs hydration
+- NO_AUTHORITATIVE_RESULT retires then reconciles backend equipment
+- next raid can reserve with and without a backend-held reservation
+- failed reservation release still reconciles and never reports saved
+- other failures never release the reservation
+
+Docs: LocalPlayerPersistenceArchitecture retry rule updated.
+
+Player-Fixed: You can start a new raid again after a previous raid was interrupted abruptly.
+```
+
+#### Changed paths
+
+```text
+Project Grimhold/Assets/Scripts/Stash/ApplicationStashServiceBootstrapper.cs
+Project Grimhold/Assets/Scripts/Stash/LocalProfileStore.cs
+Project Grimhold/Assets/Tests/EditMode/Editor/Stash/PendingExtractionRecoveryTests.cs
+Project Grimhold/Docs/Architecture/LocalPlayerPersistenceArchitecture.md
+```
+
+#### Classification evidence
+
+- type → Bug Fixes: fix
+- path → Extraction: Project Grimhold/Assets/Tests/EditMode/Editor/Stash/PendingExtractionRecoveryTests.cs
+- message-term → Extraction: extraction
+- message-term → Inventory &amp; Loot: equipment
+- path → Persistence &amp; Backend: Project Grimhold/Assets/Scripts/Stash/LocalProfileStore.cs
+- path → Persistence &amp; Backend: Project Grimhold/Docs/Architecture/LocalPlayerPersistenceArchitecture.md
+- message-term → Persistence &amp; Backend: backend
+- path → Build &amp; Tooling: Project Grimhold/Assets/Tests/EditMode/Editor/Stash/PendingExtractionRecoveryTests.cs
+- path → Documentation: Project Grimhold/Docs/Architecture/LocalPlayerPersistenceArchitecture.md
+- path → Tests: Project Grimhold/Assets/Tests/EditMode/Editor/Stash/PendingExtractionRecoveryTests.cs
+- message-term → Tests: Tests
+
+#### Diagnostics
+
+- No classification ambiguity detected.
 
 ### 9ae699c14f66c93585ae70a0ad3cdd284670b9ee
 

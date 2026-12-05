@@ -213,6 +213,7 @@ What's new in Project Grimhold. Only changes included in published releases are 
 - After reconnecting to a Dungeon run, socketing a gem no longer leaves your inventory stuck.
 - Armor tooltips no longer glue the bonus line onto the magical defense value.
 - Shield tooltips no longer merge the defend reduction and frontal cone values into one line.
+- You can start a new raid again after a previous raid was interrupted abruptly.
 
 ### Balanced
 

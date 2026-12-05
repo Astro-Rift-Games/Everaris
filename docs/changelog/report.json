@@ -1,11 +1,11 @@
 {
   "schemaVersion": 1,
-  "rawCommits": 1472,
-  "canonicalEntries": 1469,
+  "rawCommits": 1473,
+  "canonicalEntries": 1470,
   "before": {
+    "Bug Fixes": 252,
     "Features": 559,
     "Tests": 61,
-    "Bug Fixes": 251,
     "Performance": 2,
     "Other Changes": 389,
     "Documentation": 159,
@@ -13,9 +13,9 @@
     "Refactoring": 17
   },
   "after": {
+    "Bug Fixes": 268,
     "Features": 700,
     "Tests": 66,
-    "Bug Fixes": 267,
     "Performance": 2,
     "Other Changes": 192,
     "Documentation": 177,
@@ -25,18 +25,18 @@
   },
   "systemCountsOverlap": true,
   "systems": {
+    "Extraction": 208,
+    "Inventory & Loot": 582,
+    "Persistence & Backend": 366,
+    "Build & Tooling": 778,
+    "Documentation": 510,
+    "Tests": 946,
     "Combat": 503,
-    "Inventory & Loot": 581,
     "Networking & Sessions": 422,
     "UI": 398,
     "Input": 37,
-    "Build & Tooling": 777,
-    "Documentation": 509,
-    "Tests": 945,
     "Art & Animation": 300,
     "Abilities": 175,
-    "Extraction": 207,
-    "Persistence & Backend": 365,
     "Unassigned": 63,
     "World & Visibility": 241,
     "Audio": 71,
@@ -44,9 +44,9 @@
   },
   "canonical": {
     "sections": {
+      "Bug Fixes": 267,
       "Features": 699,
       "Tests": 66,
-      "Bug Fixes": 266,
       "Performance": 2,
       "Other Changes": 191,
       "Documentation": 177,
@@ -55,18 +55,18 @@
       "Architecture & Infrastructure": 6
     },
     "systems": {
+      "Extraction": 208,
+      "Inventory & Loot": 582,
+      "Persistence & Backend": 366,
+      "Build & Tooling": 776,
+      "Documentation": 508,
+      "Tests": 944,
       "Combat": 501,
-      "Inventory & Loot": 581,
       "Networking & Sessions": 422,
       "UI": 397,
       "Input": 37,
-      "Build & Tooling": 775,
-      "Documentation": 507,
-      "Tests": 943,
       "Art & Animation": 297,
       "Abilities": 173,
-      "Extraction": 207,
-      "Persistence & Backend": 365,
       "Unassigned": 63,
       "World & Visibility": 239,
       "Audio": 71,
@@ -80295,8 +80295,8 @@
       "title": "Unreleased",
       "version": "Unreleased",
       "tag": null,
-      "originalCommits": 595,
-      "canonicalEntries": 595
+      "originalCommits": 596,
+      "canonicalEntries": 596
     },
     {
       "key": "v0.5.0",
@@ -80340,6 +80340,94 @@
     }
   ],
   "commits": [
+    {
+      "sha": "77c45926fbd6385dea57499b5a0b07698ba91ace",
+      "url": "https://github.com/Astro-Rift-Games/ProjectGrimhold/commit/77c45926fbd6385dea57499b5a0b07698ba91ace",
+      "subject": "fix(stash): recover login after an uncreditable extraction is retired",
+      "body": "A raid interrupted abruptly (Host lost, Play Mode stopped) leaves a\npending extraction the backend can no longer credit. On the next login\nthe retry got NO_AUTHORITATIVE_RESULT, but the retirement write was\nrejected because the optimistic prepared equipment has no backend\ninstance, so reconciliation never ran and the stale loadout reservation\nblocked every new raid with a reservation ID mismatch.\n\n- TryRetireExtractionCommit marks the snapshot as requiring equipment\n  hydration in the same write, so the save succeeds and the existing\n  hydration gates hold until reconciliation replaces the equipment.\n- After a successful retirement, RetryPendingExtractionAsync releases\n  the reservation the profile held at login as a loss through the\n  existing exact-id guarded ClearPendingReservationAsync, before\n  reconciling. A failed release never skips reconciliation; the\n  retirement is never reported as saved.\n\nTests (PendingExtractionRecoveryTests, real repository and codec):\n- retirement with instance-less equipment persists and needs hydration\n- NO_AUTHORITATIVE_RESULT retires then reconciles backend equipment\n- next raid can reserve with and without a backend-held reservation\n- failed reservation release still reconciles and never reports saved\n- other failures never release the reservation\n\nDocs: LocalPlayerPersistenceArchitecture retry rule updated.\n\nPlayer-Fixed: You can start a new raid again after a previous raid was interrupted abruptly.\n",
+      "date": "2026-12-04T23:59:38-03:00",
+      "files": [
+        "Project Grimhold/Assets/Scripts/Stash/ApplicationStashServiceBootstrapper.cs",
+        "Project Grimhold/Assets/Scripts/Stash/LocalProfileStore.cs",
+        "Project Grimhold/Assets/Tests/EditMode/Editor/Stash/PendingExtractionRecoveryTests.cs",
+        "Project Grimhold/Docs/Architecture/LocalPlayerPersistenceArchitecture.md"
+      ],
+      "originalType": "fix",
+      "originalScope": "stash",
+      "originalSection": "Bug Fixes",
+      "breaking": false,
+      "reverts": null,
+      "section": "Bug Fixes",
+      "confidence": "explicit",
+      "systems": [
+        "Extraction",
+        "Inventory & Loot",
+        "Persistence & Backend",
+        "Build & Tooling",
+        "Documentation",
+        "Tests"
+      ],
+      "evidence": [
+        {
+          "source": "type",
+          "value": "fix",
+          "supports": "Bug Fixes"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/Stash/PendingExtractionRecoveryTests.cs",
+          "supports": "Extraction"
+        },
+        {
+          "source": "message-term",
+          "value": "extraction",
+          "supports": "Extraction"
+        },
+        {
+          "source": "message-term",
+          "value": "equipment",
+          "supports": "Inventory & Loot"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Scripts/Stash/LocalProfileStore.cs",
+          "supports": "Persistence & Backend"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Docs/Architecture/LocalPlayerPersistenceArchitecture.md",
+          "supports": "Persistence & Backend"
+        },
+        {
+          "source": "message-term",
+          "value": "backend",
+          "supports": "Persistence & Backend"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/Stash/PendingExtractionRecoveryTests.cs",
+          "supports": "Build & Tooling"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Docs/Architecture/LocalPlayerPersistenceArchitecture.md",
+          "supports": "Documentation"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/Stash/PendingExtractionRecoveryTests.cs",
+          "supports": "Tests"
+        },
+        {
+          "source": "message-term",
+          "value": "Tests",
+          "supports": "Tests"
+        }
+      ],
+      "diagnostics": [],
+      "generic": false,
+      "secondary": false
+    },
     {
       "sha": "9ae699c14f66c93585ae70a0ad3cdd284670b9ee",
       "url": "https://github.com/Astro-Rift-Games/ProjectGrimhold/commit/9ae699c14f66c93585ae70a0ad3cdd284670b9ee",
