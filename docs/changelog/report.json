@@ -1,9 +1,9 @@
 {
   "schemaVersion": 1,
-  "rawCommits": 1474,
-  "canonicalEntries": 1471,
+  "rawCommits": 1475,
+  "canonicalEntries": 1472,
   "before": {
-    "Other Changes": 390,
+    "Other Changes": 391,
     "Bug Fixes": 252,
     "Features": 559,
     "Tests": 61,
@@ -13,6 +13,7 @@
     "Refactoring": 17
   },
   "after": {
+    "Architecture & Infrastructure": 7,
     "Other Changes": 193,
     "Bug Fixes": 268,
     "Features": 700,
@@ -20,22 +21,21 @@
     "Performance": 2,
     "Documentation": 177,
     "Maintenance": 32,
-    "Refactoring": 30,
-    "Architecture & Infrastructure": 6
+    "Refactoring": 30
   },
   "systemCountsOverlap": true,
   "systems": {
-    "Inventory & Loot": 583,
+    "Inventory & Loot": 584,
+    "Input": 38,
+    "Build & Tooling": 779,
+    "Tests": 947,
     "UI": 399,
     "Art & Animation": 301,
     "Extraction": 208,
     "Persistence & Backend": 366,
-    "Build & Tooling": 778,
     "Documentation": 510,
-    "Tests": 946,
     "Combat": 503,
     "Networking & Sessions": 422,
-    "Input": 37,
     "Abilities": 175,
     "Unassigned": 63,
     "World & Visibility": 241,
@@ -44,6 +44,7 @@
   },
   "canonical": {
     "sections": {
+      "Architecture & Infrastructure": 7,
       "Other Changes": 192,
       "Bug Fixes": 267,
       "Features": 699,
@@ -51,21 +52,20 @@
       "Performance": 2,
       "Documentation": 177,
       "Maintenance": 32,
-      "Refactoring": 30,
-      "Architecture & Infrastructure": 6
+      "Refactoring": 30
     },
     "systems": {
-      "Inventory & Loot": 583,
+      "Inventory & Loot": 584,
+      "Input": 38,
+      "Build & Tooling": 777,
+      "Tests": 945,
       "UI": 398,
       "Art & Animation": 298,
       "Extraction": 208,
       "Persistence & Backend": 366,
-      "Build & Tooling": 776,
       "Documentation": 508,
-      "Tests": 944,
       "Combat": 501,
       "Networking & Sessions": 422,
-      "Input": 37,
       "Abilities": 173,
       "Unassigned": 63,
       "World & Visibility": 239,
@@ -77660,6 +77660,70 @@
   ],
   "examples": [
     {
+      "sha": "bfe6c3d8826e47602a800505d4301b341e0d0ae9",
+      "url": "https://github.com/Astro-Rift-Games/ProjectGrimhold/commit/bfe6c3d8826e47602a800505d4301b341e0d0ae9",
+      "subject": "Configure Unity Git workflow and update packages",
+      "body": "Add Unity-specific Git attributes and ignore rules, remove the Collaborate package, upgrade Input System to 1.20.2, and switch version control to Hidden Meta Files.\n",
+      "date": "2026-12-05T00:08:50-03:00",
+      "files": [
+        "Assets/Tests/PlayMode/DefeatedPlayerLootIntegrationPlayModeTests.cs",
+        "Plan-Correctivo-Persistencia-Misiones.md",
+        "Plan-Implementacion-Sistema-Misiones.md",
+        "Plan-US-52-Continuidad-y-Reconexion.md",
+        "Plan-US-53-Extraccion-Compartida-Equipo.md",
+        "Project Grimhold/Packages/manifest.json",
+        "Project Grimhold/Packages/packages-lock.json"
+      ],
+      "originalType": null,
+      "originalScope": null,
+      "originalSection": "Other Changes",
+      "breaking": false,
+      "reverts": null,
+      "section": "Architecture & Infrastructure",
+      "confidence": "inferred",
+      "systems": [
+        "Inventory & Loot",
+        "Input",
+        "Build & Tooling",
+        "Tests"
+      ],
+      "evidence": [
+        {
+          "source": "subject-action",
+          "value": "Configure Unity Git workflow and update packages",
+          "supports": "Architecture & Infrastructure"
+        },
+        {
+          "source": "path",
+          "value": "Assets/Tests/PlayMode/DefeatedPlayerLootIntegrationPlayModeTests.cs",
+          "supports": "Inventory & Loot"
+        },
+        {
+          "source": "message-term",
+          "value": "Input System",
+          "supports": "Input"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Packages/manifest.json",
+          "supports": "Build & Tooling"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Packages/packages-lock.json",
+          "supports": "Build & Tooling"
+        },
+        {
+          "source": "path",
+          "value": "Assets/Tests/PlayMode/DefeatedPlayerLootIntegrationPlayModeTests.cs",
+          "supports": "Tests"
+        }
+      ],
+      "diagnostics": [],
+      "generic": false,
+      "secondary": false
+    },
+    {
       "sha": "5814fe3253b989cd077988d2149f4520315db377",
       "url": "https://github.com/Astro-Rift-Games/ProjectGrimhold/commit/5814fe3253b989cd077988d2149f4520315db377",
       "subject": "add debug numbers",
@@ -79072,1300 +79136,6 @@
       "diagnostics": [],
       "generic": false,
       "secondary": true
-    },
-    {
-      "sha": "17974c3195c5736c45520c1353311f677f6d0b25",
-      "url": "https://github.com/Astro-Rift-Games/ProjectGrimhold/commit/17974c3195c5736c45520c1353311f677f6d0b25",
-      "subject": "Add Catacombs base tileset and tile palette",
-      "body": "Import the Catacombs base tileset sprite sheet and its Unity metadata, including multi-sprite slicing. Add generated Tile assets for each sliced sprite and create a Catacombs prefab/grid tilemap palette configured to use those tiles for level painting.\n",
-      "date": "2026-10-11T21:11:16-03:00",
-      "files": [
-        "Project Grimhold/Assets/Art/Tilesets.meta",
-        "Project Grimhold/Assets/Art/Tilesets/Catacombs-BaseTileset.png",
-        "Project Grimhold/Assets/Art/Tilesets/Catacombs-BaseTileset.png.meta",
-        "Project Grimhold/Assets/Art/Tilesets/Catacombs.meta",
-        "Project Grimhold/Assets/Art/Tilesets/Catacombs/Catacombs-BaseTileset_0.asset",
-        "Project Grimhold/Assets/Art/Tilesets/Catacombs/Catacombs-BaseTileset_0.asset.meta",
-        "Project Grimhold/Assets/Art/Tilesets/Catacombs/Catacombs-BaseTileset_1.asset",
-        "Project Grimhold/Assets/Art/Tilesets/Catacombs/Catacombs-BaseTileset_1.asset.meta",
-        "Project Grimhold/Assets/Art/Tilesets/Catacombs/Catacombs-BaseTileset_10.asset",
-        "Project Grimhold/Assets/Art/Tilesets/Catacombs/Catacombs-BaseTileset_10.asset.meta",
-        "Project Grimhold/Assets/Art/Tilesets/Catacombs/Catacombs-BaseTileset_11.asset",
-        "Project Grimhold/Assets/Art/Tilesets/Catacombs/Catacombs-BaseTileset_11.asset.meta",
-        "Project Grimhold/Assets/Art/Tilesets/Catacombs/Catacombs-BaseTileset_12.asset",
-        "Project Grimhold/Assets/Art/Tilesets/Catacombs/Catacombs-BaseTileset_12.asset.meta",
-        "Project Grimhold/Assets/Art/Tilesets/Catacombs/Catacombs-BaseTileset_13.asset",
-        "Project Grimhold/Assets/Art/Tilesets/Catacombs/Catacombs-BaseTileset_13.asset.meta",
-        "Project Grimhold/Assets/Art/Tilesets/Catacombs/Catacombs-BaseTileset_14.asset",
-        "Project Grimhold/Assets/Art/Tilesets/Catacombs/Catacombs-BaseTileset_14.asset.meta",
-        "Project Grimhold/Assets/Art/Tilesets/Catacombs/Catacombs-BaseTileset_15.asset",
-        "Project Grimhold/Assets/Art/Tilesets/Catacombs/Catacombs-BaseTileset_15.asset.meta",
-        "Project Grimhold/Assets/Art/Tilesets/Catacombs/Catacombs-BaseTileset_16.asset",
-        "Project Grimhold/Assets/Art/Tilesets/Catacombs/Catacombs-BaseTileset_16.asset.meta",
-        "Project Grimhold/Assets/Art/Tilesets/Catacombs/Catacombs-BaseTileset_17.asset",
-        "Project Grimhold/Assets/Art/Tilesets/Catacombs/Catacombs-BaseTileset_17.asset.meta",
-        "Project Grimhold/Assets/Art/Tilesets/Catacombs/Catacombs-BaseTileset_18.asset",
-        "Project Grimhold/Assets/Art/Tilesets/Catacombs/Catacombs-BaseTileset_18.asset.meta",
-        "Project Grimhold/Assets/Art/Tilesets/Catacombs/Catacombs-BaseTileset_19.asset",
-        "Project Grimhold/Assets/Art/Tilesets/Catacombs/Catacombs-BaseTileset_19.asset.meta",
-        "Project Grimhold/Assets/Art/Tilesets/Catacombs/Catacombs-BaseTileset_2.asset",
-        "Project Grimhold/Assets/Art/Tilesets/Catacombs/Catacombs-BaseTileset_2.asset.meta",
-        "Project Grimhold/Assets/Art/Tilesets/Catacombs/Catacombs-BaseTileset_20.asset",
-        "Project Grimhold/Assets/Art/Tilesets/Catacombs/Catacombs-BaseTileset_20.asset.meta",
-        "Project Grimhold/Assets/Art/Tilesets/Catacombs/Catacombs-BaseTileset_21.asset",
-        "Project Grimhold/Assets/Art/Tilesets/Catacombs/Catacombs-BaseTileset_21.asset.meta",
-        "Project Grimhold/Assets/Art/Tilesets/Catacombs/Catacombs-BaseTileset_22.asset",
-        "Project Grimhold/Assets/Art/Tilesets/Catacombs/Catacombs-BaseTileset_22.asset.meta",
-        "Project Grimhold/Assets/Art/Tilesets/Catacombs/Catacombs-BaseTileset_23.asset",
-        "Project Grimhold/Assets/Art/Tilesets/Catacombs/Catacombs-BaseTileset_23.asset.meta",
-        "Project Grimhold/Assets/Art/Tilesets/Catacombs/Catacombs-BaseTileset_24.asset",
-        "Project Grimhold/Assets/Art/Tilesets/Catacombs/Catacombs-BaseTileset_24.asset.meta",
-        "Project Grimhold/Assets/Art/Tilesets/Catacombs/Catacombs-BaseTileset_25.asset",
-        "Project Grimhold/Assets/Art/Tilesets/Catacombs/Catacombs-BaseTileset_25.asset.meta",
-        "Project Grimhold/Assets/Art/Tilesets/Catacombs/Catacombs-BaseTileset_26.asset",
-        "Project Grimhold/Assets/Art/Tilesets/Catacombs/Catacombs-BaseTileset_26.asset.meta",
-        "Project Grimhold/Assets/Art/Tilesets/Catacombs/Catacombs-BaseTileset_27.asset",
-        "Project Grimhold/Assets/Art/Tilesets/Catacombs/Catacombs-BaseTileset_27.asset.meta",
-        "Project Grimhold/Assets/Art/Tilesets/Catacombs/Catacombs-BaseTileset_28.asset",
-        "Project Grimhold/Assets/Art/Tilesets/Catacombs/Catacombs-BaseTileset_28.asset.meta",
-        "Project Grimhold/Assets/Art/Tilesets/Catacombs/Catacombs-BaseTileset_29.asset",
-        "Project Grimhold/Assets/Art/Tilesets/Catacombs/Catacombs-BaseTileset_29.asset.meta",
-        "Project Grimhold/Assets/Art/Tilesets/Catacombs/Catacombs-BaseTileset_3.asset",
-        "Project Grimhold/Assets/Art/Tilesets/Catacombs/Catacombs-BaseTileset_3.asset.meta",
-        "Project Grimhold/Assets/Art/Tilesets/Catacombs/Catacombs-BaseTileset_30.asset",
-        "Project Grimhold/Assets/Art/Tilesets/Catacombs/Catacombs-BaseTileset_30.asset.meta",
-        "Project Grimhold/Assets/Art/Tilesets/Catacombs/Catacombs-BaseTileset_31.asset",
-        "Project Grimhold/Assets/Art/Tilesets/Catacombs/Catacombs-BaseTileset_31.asset.meta",
-        "Project Grimhold/Assets/Art/Tilesets/Catacombs/Catacombs-BaseTileset_32.asset",
-        "Project Grimhold/Assets/Art/Tilesets/Catacombs/Catacombs-BaseTileset_32.asset.meta",
-        "Project Grimhold/Assets/Art/Tilesets/Catacombs/Catacombs-BaseTileset_33.asset",
-        "Project Grimhold/Assets/Art/Tilesets/Catacombs/Catacombs-BaseTileset_33.asset.meta",
-        "Project Grimhold/Assets/Art/Tilesets/Catacombs/Catacombs-BaseTileset_34.asset",
-        "Project Grimhold/Assets/Art/Tilesets/Catacombs/Catacombs-BaseTileset_34.asset.meta",
-        "Project Grimhold/Assets/Art/Tilesets/Catacombs/Catacombs-BaseTileset_35.asset",
-        "Project Grimhold/Assets/Art/Tilesets/Catacombs/Catacombs-BaseTileset_35.asset.meta",
-        "Project Grimhold/Assets/Art/Tilesets/Catacombs/Catacombs-BaseTileset_36.asset",
-        "Project Grimhold/Assets/Art/Tilesets/Catacombs/Catacombs-BaseTileset_36.asset.meta",
-        "Project Grimhold/Assets/Art/Tilesets/Catacombs/Catacombs-BaseTileset_37.asset",
-        "Project Grimhold/Assets/Art/Tilesets/Catacombs/Catacombs-BaseTileset_37.asset.meta",
-        "Project Grimhold/Assets/Art/Tilesets/Catacombs/Catacombs-BaseTileset_38.asset",
-        "Project Grimhold/Assets/Art/Tilesets/Catacombs/Catacombs-BaseTileset_38.asset.meta",
-        "Project Grimhold/Assets/Art/Tilesets/Catacombs/Catacombs-BaseTileset_39.asset",
-        "Project Grimhold/Assets/Art/Tilesets/Catacombs/Catacombs-BaseTileset_39.asset.meta",
-        "Project Grimhold/Assets/Art/Tilesets/Catacombs/Catacombs-BaseTileset_4.asset",
-        "Project Grimhold/Assets/Art/Tilesets/Catacombs/Catacombs-BaseTileset_4.asset.meta",
-        "Project Grimhold/Assets/Art/Tilesets/Catacombs/Catacombs-BaseTileset_40.asset",
-        "Project Grimhold/Assets/Art/Tilesets/Catacombs/Catacombs-BaseTileset_40.asset.meta",
-        "Project Grimhold/Assets/Art/Tilesets/Catacombs/Catacombs-BaseTileset_41.asset",
-        "Project Grimhold/Assets/Art/Tilesets/Catacombs/Catacombs-BaseTileset_41.asset.meta",
-        "Project Grimhold/Assets/Art/Tilesets/Catacombs/Catacombs-BaseTileset_42.asset",
-        "Project Grimhold/Assets/Art/Tilesets/Catacombs/Catacombs-BaseTileset_42.asset.meta",
-        "Project Grimhold/Assets/Art/Tilesets/Catacombs/Catacombs-BaseTileset_43.asset",
-        "Project Grimhold/Assets/Art/Tilesets/Catacombs/Catacombs-BaseTileset_43.asset.meta",
-        "Project Grimhold/Assets/Art/Tilesets/Catacombs/Catacombs-BaseTileset_44.asset",
-        "Project Grimhold/Assets/Art/Tilesets/Catacombs/Catacombs-BaseTileset_44.asset.meta",
-        "Project Grimhold/Assets/Art/Tilesets/Catacombs/Catacombs-BaseTileset_45.asset",
-        "Project Grimhold/Assets/Art/Tilesets/Catacombs/Catacombs-BaseTileset_45.asset.meta",
-        "Project Grimhold/Assets/Art/Tilesets/Catacombs/Catacombs-BaseTileset_46.asset",
-        "Project Grimhold/Assets/Art/Tilesets/Catacombs/Catacombs-BaseTileset_46.asset.meta",
-        "Project Grimhold/Assets/Art/Tilesets/Catacombs/Catacombs-BaseTileset_47.asset",
-        "Project Grimhold/Assets/Art/Tilesets/Catacombs/Catacombs-BaseTileset_47.asset.meta",
-        "Project Grimhold/Assets/Art/Tilesets/Catacombs/Catacombs-BaseTileset_48.asset",
-        "Project Grimhold/Assets/Art/Tilesets/Catacombs/Catacombs-BaseTileset_48.asset.meta",
-        "Project Grimhold/Assets/Art/Tilesets/Catacombs/Catacombs-BaseTileset_49.asset",
-        "Project Grimhold/Assets/Art/Tilesets/Catacombs/Catacombs-BaseTileset_49.asset.meta",
-        "Project Grimhold/Assets/Art/Tilesets/Catacombs/Catacombs-BaseTileset_5.asset",
-        "Project Grimhold/Assets/Art/Tilesets/Catacombs/Catacombs-BaseTileset_5.asset.meta",
-        "Project Grimhold/Assets/Art/Tilesets/Catacombs/Catacombs-BaseTileset_50.asset",
-        "Project Grimhold/Assets/Art/Tilesets/Catacombs/Catacombs-BaseTileset_50.asset.meta",
-        "Project Grimhold/Assets/Art/Tilesets/Catacombs/Catacombs-BaseTileset_51.asset",
-        "Project Grimhold/Assets/Art/Tilesets/Catacombs/Catacombs-BaseTileset_51.asset.meta",
-        "Project Grimhold/Assets/Art/Tilesets/Catacombs/Catacombs-BaseTileset_52.asset",
-        "Project Grimhold/Assets/Art/Tilesets/Catacombs/Catacombs-BaseTileset_52.asset.meta",
-        "Project Grimhold/Assets/Art/Tilesets/Catacombs/Catacombs-BaseTileset_53.asset",
-        "Project Grimhold/Assets/Art/Tilesets/Catacombs/Catacombs-BaseTileset_53.asset.meta",
-        "Project Grimhold/Assets/Art/Tilesets/Catacombs/Catacombs-BaseTileset_6.asset",
-        "Project Grimhold/Assets/Art/Tilesets/Catacombs/Catacombs-BaseTileset_6.asset.meta",
-        "Project Grimhold/Assets/Art/Tilesets/Catacombs/Catacombs-BaseTileset_7.asset",
-        "Project Grimhold/Assets/Art/Tilesets/Catacombs/Catacombs-BaseTileset_7.asset.meta",
-        "Project Grimhold/Assets/Art/Tilesets/Catacombs/Catacombs-BaseTileset_8.asset",
-        "Project Grimhold/Assets/Art/Tilesets/Catacombs/Catacombs-BaseTileset_8.asset.meta",
-        "Project Grimhold/Assets/Art/Tilesets/Catacombs/Catacombs-BaseTileset_9.asset",
-        "Project Grimhold/Assets/Art/Tilesets/Catacombs/Catacombs-BaseTileset_9.asset.meta",
-        "Project Grimhold/Assets/Art/Tilesets/Catacombs/Catacombs.prefab",
-        "Project Grimhold/Assets/Art/Tilesets/Catacombs/Catacombs.prefab.meta"
-      ],
-      "originalType": null,
-      "originalScope": null,
-      "originalSection": "Other Changes",
-      "breaking": false,
-      "reverts": null,
-      "section": "Features",
-      "confidence": "inferred",
-      "systems": [
-        "World & Visibility",
-        "Art & Animation"
-      ],
-      "evidence": [
-        {
-          "source": "subject-action",
-          "value": "Add Catacombs base tileset and tile palette",
-          "supports": "Features"
-        },
-        {
-          "source": "path",
-          "value": "Project Grimhold/Assets/Art/Tilesets.meta",
-          "supports": "World & Visibility"
-        },
-        {
-          "source": "path",
-          "value": "Project Grimhold/Assets/Art/Tilesets/Catacombs-BaseTileset.png",
-          "supports": "World & Visibility"
-        },
-        {
-          "source": "path",
-          "value": "Project Grimhold/Assets/Art/Tilesets/Catacombs-BaseTileset.png.meta",
-          "supports": "World & Visibility"
-        },
-        {
-          "source": "path",
-          "value": "Project Grimhold/Assets/Art/Tilesets/Catacombs.meta",
-          "supports": "World & Visibility"
-        },
-        {
-          "source": "path",
-          "value": "Project Grimhold/Assets/Art/Tilesets/Catacombs/Catacombs-BaseTileset_0.asset",
-          "supports": "World & Visibility"
-        },
-        {
-          "source": "path",
-          "value": "Project Grimhold/Assets/Art/Tilesets/Catacombs/Catacombs-BaseTileset_0.asset.meta",
-          "supports": "World & Visibility"
-        },
-        {
-          "source": "path",
-          "value": "Project Grimhold/Assets/Art/Tilesets/Catacombs/Catacombs-BaseTileset_1.asset",
-          "supports": "World & Visibility"
-        },
-        {
-          "source": "path",
-          "value": "Project Grimhold/Assets/Art/Tilesets/Catacombs/Catacombs-BaseTileset_1.asset.meta",
-          "supports": "World & Visibility"
-        },
-        {
-          "source": "path",
-          "value": "Project Grimhold/Assets/Art/Tilesets/Catacombs/Catacombs-BaseTileset_10.asset",
-          "supports": "World & Visibility"
-        },
-        {
-          "source": "path",
-          "value": "Project Grimhold/Assets/Art/Tilesets/Catacombs/Catacombs-BaseTileset_10.asset.meta",
-          "supports": "World & Visibility"
-        },
-        {
-          "source": "path",
-          "value": "Project Grimhold/Assets/Art/Tilesets/Catacombs/Catacombs-BaseTileset_11.asset",
-          "supports": "World & Visibility"
-        },
-        {
-          "source": "path",
-          "value": "Project Grimhold/Assets/Art/Tilesets/Catacombs/Catacombs-BaseTileset_11.asset.meta",
-          "supports": "World & Visibility"
-        },
-        {
-          "source": "path",
-          "value": "Project Grimhold/Assets/Art/Tilesets/Catacombs/Catacombs-BaseTileset_12.asset",
-          "supports": "World & Visibility"
-        },
-        {
-          "source": "path",
-          "value": "Project Grimhold/Assets/Art/Tilesets/Catacombs/Catacombs-BaseTileset_12.asset.meta",
-          "supports": "World & Visibility"
-        },
-        {
-          "source": "path",
-          "value": "Project Grimhold/Assets/Art/Tilesets/Catacombs/Catacombs-BaseTileset_13.asset",
-          "supports": "World & Visibility"
-        },
-        {
-          "source": "path",
-          "value": "Project Grimhold/Assets/Art/Tilesets/Catacombs/Catacombs-BaseTileset_13.asset.meta",
-          "supports": "World & Visibility"
-        },
-        {
-          "source": "path",
-          "value": "Project Grimhold/Assets/Art/Tilesets/Catacombs/Catacombs-BaseTileset_14.asset",
-          "supports": "World & Visibility"
-        },
-        {
-          "source": "path",
-          "value": "Project Grimhold/Assets/Art/Tilesets/Catacombs/Catacombs-BaseTileset_14.asset.meta",
-          "supports": "World & Visibility"
-        },
-        {
-          "source": "path",
-          "value": "Project Grimhold/Assets/Art/Tilesets/Catacombs/Catacombs-BaseTileset_15.asset",
-          "supports": "World & Visibility"
-        },
-        {
-          "source": "path",
-          "value": "Project Grimhold/Assets/Art/Tilesets/Catacombs/Catacombs-BaseTileset_15.asset.meta",
-          "supports": "World & Visibility"
-        },
-        {
-          "source": "path",
-          "value": "Project Grimhold/Assets/Art/Tilesets/Catacombs/Catacombs-BaseTileset_16.asset",
-          "supports": "World & Visibility"
-        },
-        {
-          "source": "path",
-          "value": "Project Grimhold/Assets/Art/Tilesets/Catacombs/Catacombs-BaseTileset_16.asset.meta",
-          "supports": "World & Visibility"
-        },
-        {
-          "source": "path",
-          "value": "Project Grimhold/Assets/Art/Tilesets/Catacombs/Catacombs-BaseTileset_17.asset",
-          "supports": "World & Visibility"
-        },
-        {
-          "source": "path",
-          "value": "Project Grimhold/Assets/Art/Tilesets/Catacombs/Catacombs-BaseTileset_17.asset.meta",
-          "supports": "World & Visibility"
-        },
-        {
-          "source": "path",
-          "value": "Project Grimhold/Assets/Art/Tilesets/Catacombs/Catacombs-BaseTileset_18.asset",
-          "supports": "World & Visibility"
-        },
-        {
-          "source": "path",
-          "value": "Project Grimhold/Assets/Art/Tilesets/Catacombs/Catacombs-BaseTileset_18.asset.meta",
-          "supports": "World & Visibility"
-        },
-        {
-          "source": "path",
-          "value": "Project Grimhold/Assets/Art/Tilesets/Catacombs/Catacombs-BaseTileset_19.asset",
-          "supports": "World & Visibility"
-        },
-        {
-          "source": "path",
-          "value": "Project Grimhold/Assets/Art/Tilesets/Catacombs/Catacombs-BaseTileset_19.asset.meta",
-          "supports": "World & Visibility"
-        },
-        {
-          "source": "path",
-          "value": "Project Grimhold/Assets/Art/Tilesets/Catacombs/Catacombs-BaseTileset_2.asset",
-          "supports": "World & Visibility"
-        },
-        {
-          "source": "path",
-          "value": "Project Grimhold/Assets/Art/Tilesets/Catacombs/Catacombs-BaseTileset_2.asset.meta",
-          "supports": "World & Visibility"
-        },
-        {
-          "source": "path",
-          "value": "Project Grimhold/Assets/Art/Tilesets/Catacombs/Catacombs-BaseTileset_20.asset",
-          "supports": "World & Visibility"
-        },
-        {
-          "source": "path",
-          "value": "Project Grimhold/Assets/Art/Tilesets/Catacombs/Catacombs-BaseTileset_20.asset.meta",
-          "supports": "World & Visibility"
-        },
-        {
-          "source": "path",
-          "value": "Project Grimhold/Assets/Art/Tilesets/Catacombs/Catacombs-BaseTileset_21.asset",
-          "supports": "World & Visibility"
-        },
-        {
-          "source": "path",
-          "value": "Project Grimhold/Assets/Art/Tilesets/Catacombs/Catacombs-BaseTileset_21.asset.meta",
-          "supports": "World & Visibility"
-        },
-        {
-          "source": "path",
-          "value": "Project Grimhold/Assets/Art/Tilesets/Catacombs/Catacombs-BaseTileset_22.asset",
-          "supports": "World & Visibility"
-        },
-        {
-          "source": "path",
-          "value": "Project Grimhold/Assets/Art/Tilesets/Catacombs/Catacombs-BaseTileset_22.asset.meta",
-          "supports": "World & Visibility"
-        },
-        {
-          "source": "path",
-          "value": "Project Grimhold/Assets/Art/Tilesets/Catacombs/Catacombs-BaseTileset_23.asset",
-          "supports": "World & Visibility"
-        },
-        {
-          "source": "path",
-          "value": "Project Grimhold/Assets/Art/Tilesets/Catacombs/Catacombs-BaseTileset_23.asset.meta",
-          "supports": "World & Visibility"
-        },
-        {
-          "source": "path",
-          "value": "Project Grimhold/Assets/Art/Tilesets/Catacombs/Catacombs-BaseTileset_24.asset",
-          "supports": "World & Visibility"
-        },
-        {
-          "source": "path",
-          "value": "Project Grimhold/Assets/Art/Tilesets/Catacombs/Catacombs-BaseTileset_24.asset.meta",
-          "supports": "World & Visibility"
-        },
-        {
-          "source": "path",
-          "value": "Project Grimhold/Assets/Art/Tilesets/Catacombs/Catacombs-BaseTileset_25.asset",
-          "supports": "World & Visibility"
-        },
-        {
-          "source": "path",
-          "value": "Project Grimhold/Assets/Art/Tilesets/Catacombs/Catacombs-BaseTileset_25.asset.meta",
-          "supports": "World & Visibility"
-        },
-        {
-          "source": "path",
-          "value": "Project Grimhold/Assets/Art/Tilesets/Catacombs/Catacombs-BaseTileset_26.asset",
-          "supports": "World & Visibility"
-        },
-        {
-          "source": "path",
-          "value": "Project Grimhold/Assets/Art/Tilesets/Catacombs/Catacombs-BaseTileset_26.asset.meta",
-          "supports": "World & Visibility"
-        },
-        {
-          "source": "path",
-          "value": "Project Grimhold/Assets/Art/Tilesets/Catacombs/Catacombs-BaseTileset_27.asset",
-          "supports": "World & Visibility"
-        },
-        {
-          "source": "path",
-          "value": "Project Grimhold/Assets/Art/Tilesets/Catacombs/Catacombs-BaseTileset_27.asset.meta",
-          "supports": "World & Visibility"
-        },
-        {
-          "source": "path",
-          "value": "Project Grimhold/Assets/Art/Tilesets/Catacombs/Catacombs-BaseTileset_28.asset",
-          "supports": "World & Visibility"
-        },
-        {
-          "source": "path",
-          "value": "Project Grimhold/Assets/Art/Tilesets/Catacombs/Catacombs-BaseTileset_28.asset.meta",
-          "supports": "World & Visibility"
-        },
-        {
-          "source": "path",
-          "value": "Project Grimhold/Assets/Art/Tilesets/Catacombs/Catacombs-BaseTileset_29.asset",
-          "supports": "World & Visibility"
-        },
-        {
-          "source": "path",
-          "value": "Project Grimhold/Assets/Art/Tilesets/Catacombs/Catacombs-BaseTileset_29.asset.meta",
-          "supports": "World & Visibility"
-        },
-        {
-          "source": "path",
-          "value": "Project Grimhold/Assets/Art/Tilesets/Catacombs/Catacombs-BaseTileset_3.asset",
-          "supports": "World & Visibility"
-        },
-        {
-          "source": "path",
-          "value": "Project Grimhold/Assets/Art/Tilesets/Catacombs/Catacombs-BaseTileset_3.asset.meta",
-          "supports": "World & Visibility"
-        },
-        {
-          "source": "path",
-          "value": "Project Grimhold/Assets/Art/Tilesets/Catacombs/Catacombs-BaseTileset_30.asset",
-          "supports": "World & Visibility"
-        },
-        {
-          "source": "path",
-          "value": "Project Grimhold/Assets/Art/Tilesets/Catacombs/Catacombs-BaseTileset_30.asset.meta",
-          "supports": "World & Visibility"
-        },
-        {
-          "source": "path",
-          "value": "Project Grimhold/Assets/Art/Tilesets/Catacombs/Catacombs-BaseTileset_31.asset",
-          "supports": "World & Visibility"
-        },
-        {
-          "source": "path",
-          "value": "Project Grimhold/Assets/Art/Tilesets/Catacombs/Catacombs-BaseTileset_31.asset.meta",
-          "supports": "World & Visibility"
-        },
-        {
-          "source": "path",
-          "value": "Project Grimhold/Assets/Art/Tilesets/Catacombs/Catacombs-BaseTileset_32.asset",
-          "supports": "World & Visibility"
-        },
-        {
-          "source": "path",
-          "value": "Project Grimhold/Assets/Art/Tilesets/Catacombs/Catacombs-BaseTileset_32.asset.meta",
-          "supports": "World & Visibility"
-        },
-        {
-          "source": "path",
-          "value": "Project Grimhold/Assets/Art/Tilesets/Catacombs/Catacombs-BaseTileset_33.asset",
-          "supports": "World & Visibility"
-        },
-        {
-          "source": "path",
-          "value": "Project Grimhold/Assets/Art/Tilesets/Catacombs/Catacombs-BaseTileset_33.asset.meta",
-          "supports": "World & Visibility"
-        },
-        {
-          "source": "path",
-          "value": "Project Grimhold/Assets/Art/Tilesets/Catacombs/Catacombs-BaseTileset_34.asset",
-          "supports": "World & Visibility"
-        },
-        {
-          "source": "path",
-          "value": "Project Grimhold/Assets/Art/Tilesets/Catacombs/Catacombs-BaseTileset_34.asset.meta",
-          "supports": "World & Visibility"
-        },
-        {
-          "source": "path",
-          "value": "Project Grimhold/Assets/Art/Tilesets/Catacombs/Catacombs-BaseTileset_35.asset",
-          "supports": "World & Visibility"
-        },
-        {
-          "source": "path",
-          "value": "Project Grimhold/Assets/Art/Tilesets/Catacombs/Catacombs-BaseTileset_35.asset.meta",
-          "supports": "World & Visibility"
-        },
-        {
-          "source": "path",
-          "value": "Project Grimhold/Assets/Art/Tilesets/Catacombs/Catacombs-BaseTileset_36.asset",
-          "supports": "World & Visibility"
-        },
-        {
-          "source": "path",
-          "value": "Project Grimhold/Assets/Art/Tilesets/Catacombs/Catacombs-BaseTileset_36.asset.meta",
-          "supports": "World & Visibility"
-        },
-        {
-          "source": "path",
-          "value": "Project Grimhold/Assets/Art/Tilesets/Catacombs/Catacombs-BaseTileset_37.asset",
-          "supports": "World & Visibility"
-        },
-        {
-          "source": "path",
-          "value": "Project Grimhold/Assets/Art/Tilesets/Catacombs/Catacombs-BaseTileset_37.asset.meta",
-          "supports": "World & Visibility"
-        },
-        {
-          "source": "path",
-          "value": "Project Grimhold/Assets/Art/Tilesets/Catacombs/Catacombs-BaseTileset_38.asset",
-          "supports": "World & Visibility"
-        },
-        {
-          "source": "path",
-          "value": "Project Grimhold/Assets/Art/Tilesets/Catacombs/Catacombs-BaseTileset_38.asset.meta",
-          "supports": "World & Visibility"
-        },
-        {
-          "source": "path",
-          "value": "Project Grimhold/Assets/Art/Tilesets/Catacombs/Catacombs-BaseTileset_39.asset",
-          "supports": "World & Visibility"
-        },
-        {
-          "source": "path",
-          "value": "Project Grimhold/Assets/Art/Tilesets/Catacombs/Catacombs-BaseTileset_39.asset.meta",
-          "supports": "World & Visibility"
-        },
-        {
-          "source": "path",
-          "value": "Project Grimhold/Assets/Art/Tilesets/Catacombs/Catacombs-BaseTileset_4.asset",
-          "supports": "World & Visibility"
-        },
-        {
-          "source": "path",
-          "value": "Project Grimhold/Assets/Art/Tilesets/Catacombs/Catacombs-BaseTileset_4.asset.meta",
-          "supports": "World & Visibility"
-        },
-        {
-          "source": "path",
-          "value": "Project Grimhold/Assets/Art/Tilesets/Catacombs/Catacombs-BaseTileset_40.asset",
-          "supports": "World & Visibility"
-        },
-        {
-          "source": "path",
-          "value": "Project Grimhold/Assets/Art/Tilesets/Catacombs/Catacombs-BaseTileset_40.asset.meta",
-          "supports": "World & Visibility"
-        },
-        {
-          "source": "path",
-          "value": "Project Grimhold/Assets/Art/Tilesets/Catacombs/Catacombs-BaseTileset_41.asset",
-          "supports": "World & Visibility"
-        },
-        {
-          "source": "path",
-          "value": "Project Grimhold/Assets/Art/Tilesets/Catacombs/Catacombs-BaseTileset_41.asset.meta",
-          "supports": "World & Visibility"
-        },
-        {
-          "source": "path",
-          "value": "Project Grimhold/Assets/Art/Tilesets/Catacombs/Catacombs-BaseTileset_42.asset",
-          "supports": "World & Visibility"
-        },
-        {
-          "source": "path",
-          "value": "Project Grimhold/Assets/Art/Tilesets/Catacombs/Catacombs-BaseTileset_42.asset.meta",
-          "supports": "World & Visibility"
-        },
-        {
-          "source": "path",
-          "value": "Project Grimhold/Assets/Art/Tilesets/Catacombs/Catacombs-BaseTileset_43.asset",
-          "supports": "World & Visibility"
-        },
-        {
-          "source": "path",
-          "value": "Project Grimhold/Assets/Art/Tilesets/Catacombs/Catacombs-BaseTileset_43.asset.meta",
-          "supports": "World & Visibility"
-        },
-        {
-          "source": "path",
-          "value": "Project Grimhold/Assets/Art/Tilesets/Catacombs/Catacombs-BaseTileset_44.asset",
-          "supports": "World & Visibility"
-        },
-        {
-          "source": "path",
-          "value": "Project Grimhold/Assets/Art/Tilesets/Catacombs/Catacombs-BaseTileset_44.asset.meta",
-          "supports": "World & Visibility"
-        },
-        {
-          "source": "path",
-          "value": "Project Grimhold/Assets/Art/Tilesets/Catacombs/Catacombs-BaseTileset_45.asset",
-          "supports": "World & Visibility"
-        },
-        {
-          "source": "path",
-          "value": "Project Grimhold/Assets/Art/Tilesets/Catacombs/Catacombs-BaseTileset_45.asset.meta",
-          "supports": "World & Visibility"
-        },
-        {
-          "source": "path",
-          "value": "Project Grimhold/Assets/Art/Tilesets/Catacombs/Catacombs-BaseTileset_46.asset",
-          "supports": "World & Visibility"
-        },
-        {
-          "source": "path",
-          "value": "Project Grimhold/Assets/Art/Tilesets/Catacombs/Catacombs-BaseTileset_46.asset.meta",
-          "supports": "World & Visibility"
-        },
-        {
-          "source": "path",
-          "value": "Project Grimhold/Assets/Art/Tilesets/Catacombs/Catacombs-BaseTileset_47.asset",
-          "supports": "World & Visibility"
-        },
-        {
-          "source": "path",
-          "value": "Project Grimhold/Assets/Art/Tilesets/Catacombs/Catacombs-BaseTileset_47.asset.meta",
-          "supports": "World & Visibility"
-        },
-        {
-          "source": "path",
-          "value": "Project Grimhold/Assets/Art/Tilesets/Catacombs/Catacombs-BaseTileset_48.asset",
-          "supports": "World & Visibility"
-        },
-        {
-          "source": "path",
-          "value": "Project Grimhold/Assets/Art/Tilesets/Catacombs/Catacombs-BaseTileset_48.asset.meta",
-          "supports": "World & Visibility"
-        },
-        {
-          "source": "path",
-          "value": "Project Grimhold/Assets/Art/Tilesets/Catacombs/Catacombs-BaseTileset_49.asset",
-          "supports": "World & Visibility"
-        },
-        {
-          "source": "path",
-          "value": "Project Grimhold/Assets/Art/Tilesets/Catacombs/Catacombs-BaseTileset_49.asset.meta",
-          "supports": "World & Visibility"
-        },
-        {
-          "source": "path",
-          "value": "Project Grimhold/Assets/Art/Tilesets/Catacombs/Catacombs-BaseTileset_5.asset",
-          "supports": "World & Visibility"
-        },
-        {
-          "source": "path",
-          "value": "Project Grimhold/Assets/Art/Tilesets/Catacombs/Catacombs-BaseTileset_5.asset.meta",
-          "supports": "World & Visibility"
-        },
-        {
-          "source": "path",
-          "value": "Project Grimhold/Assets/Art/Tilesets/Catacombs/Catacombs-BaseTileset_50.asset",
-          "supports": "World & Visibility"
-        },
-        {
-          "source": "path",
-          "value": "Project Grimhold/Assets/Art/Tilesets/Catacombs/Catacombs-BaseTileset_50.asset.meta",
-          "supports": "World & Visibility"
-        },
-        {
-          "source": "path",
-          "value": "Project Grimhold/Assets/Art/Tilesets/Catacombs/Catacombs-BaseTileset_51.asset",
-          "supports": "World & Visibility"
-        },
-        {
-          "source": "path",
-          "value": "Project Grimhold/Assets/Art/Tilesets/Catacombs/Catacombs-BaseTileset_51.asset.meta",
-          "supports": "World & Visibility"
-        },
-        {
-          "source": "path",
-          "value": "Project Grimhold/Assets/Art/Tilesets/Catacombs/Catacombs-BaseTileset_52.asset",
-          "supports": "World & Visibility"
-        },
-        {
-          "source": "path",
-          "value": "Project Grimhold/Assets/Art/Tilesets/Catacombs/Catacombs-BaseTileset_52.asset.meta",
-          "supports": "World & Visibility"
-        },
-        {
-          "source": "path",
-          "value": "Project Grimhold/Assets/Art/Tilesets/Catacombs/Catacombs-BaseTileset_53.asset",
-          "supports": "World & Visibility"
-        },
-        {
-          "source": "path",
-          "value": "Project Grimhold/Assets/Art/Tilesets/Catacombs/Catacombs-BaseTileset_53.asset.meta",
-          "supports": "World & Visibility"
-        },
-        {
-          "source": "path",
-          "value": "Project Grimhold/Assets/Art/Tilesets/Catacombs/Catacombs-BaseTileset_6.asset",
-          "supports": "World & Visibility"
-        },
-        {
-          "source": "path",
-          "value": "Project Grimhold/Assets/Art/Tilesets/Catacombs/Catacombs-BaseTileset_6.asset.meta",
-          "supports": "World & Visibility"
-        },
-        {
-          "source": "path",
-          "value": "Project Grimhold/Assets/Art/Tilesets/Catacombs/Catacombs-BaseTileset_7.asset",
-          "supports": "World & Visibility"
-        },
-        {
-          "source": "path",
-          "value": "Project Grimhold/Assets/Art/Tilesets/Catacombs/Catacombs-BaseTileset_7.asset.meta",
-          "supports": "World & Visibility"
-        },
-        {
-          "source": "path",
-          "value": "Project Grimhold/Assets/Art/Tilesets/Catacombs/Catacombs-BaseTileset_8.asset",
-          "supports": "World & Visibility"
-        },
-        {
-          "source": "path",
-          "value": "Project Grimhold/Assets/Art/Tilesets/Catacombs/Catacombs-BaseTileset_8.asset.meta",
-          "supports": "World & Visibility"
-        },
-        {
-          "source": "path",
-          "value": "Project Grimhold/Assets/Art/Tilesets/Catacombs/Catacombs-BaseTileset_9.asset",
-          "supports": "World & Visibility"
-        },
-        {
-          "source": "path",
-          "value": "Project Grimhold/Assets/Art/Tilesets/Catacombs/Catacombs-BaseTileset_9.asset.meta",
-          "supports": "World & Visibility"
-        },
-        {
-          "source": "path",
-          "value": "Project Grimhold/Assets/Art/Tilesets/Catacombs/Catacombs.prefab",
-          "supports": "World & Visibility"
-        },
-        {
-          "source": "path",
-          "value": "Project Grimhold/Assets/Art/Tilesets/Catacombs/Catacombs.prefab.meta",
-          "supports": "World & Visibility"
-        },
-        {
-          "source": "message-term",
-          "value": "Catacombs",
-          "supports": "World & Visibility"
-        },
-        {
-          "source": "path",
-          "value": "Project Grimhold/Assets/Art/Tilesets.meta",
-          "supports": "Art & Animation"
-        },
-        {
-          "source": "path",
-          "value": "Project Grimhold/Assets/Art/Tilesets/Catacombs-BaseTileset.png",
-          "supports": "Art & Animation"
-        },
-        {
-          "source": "path",
-          "value": "Project Grimhold/Assets/Art/Tilesets/Catacombs-BaseTileset.png.meta",
-          "supports": "Art & Animation"
-        },
-        {
-          "source": "path",
-          "value": "Project Grimhold/Assets/Art/Tilesets/Catacombs.meta",
-          "supports": "Art & Animation"
-        },
-        {
-          "source": "path",
-          "value": "Project Grimhold/Assets/Art/Tilesets/Catacombs/Catacombs-BaseTileset_0.asset",
-          "supports": "Art & Animation"
-        },
-        {
-          "source": "path",
-          "value": "Project Grimhold/Assets/Art/Tilesets/Catacombs/Catacombs-BaseTileset_0.asset.meta",
-          "supports": "Art & Animation"
-        },
-        {
-          "source": "path",
-          "value": "Project Grimhold/Assets/Art/Tilesets/Catacombs/Catacombs-BaseTileset_1.asset",
-          "supports": "Art & Animation"
-        },
-        {
-          "source": "path",
-          "value": "Project Grimhold/Assets/Art/Tilesets/Catacombs/Catacombs-BaseTileset_1.asset.meta",
-          "supports": "Art & Animation"
-        },
-        {
-          "source": "path",
-          "value": "Project Grimhold/Assets/Art/Tilesets/Catacombs/Catacombs-BaseTileset_10.asset",
-          "supports": "Art & Animation"
-        },
-        {
-          "source": "path",
-          "value": "Project Grimhold/Assets/Art/Tilesets/Catacombs/Catacombs-BaseTileset_10.asset.meta",
-          "supports": "Art & Animation"
-        },
-        {
-          "source": "path",
-          "value": "Project Grimhold/Assets/Art/Tilesets/Catacombs/Catacombs-BaseTileset_11.asset",
-          "supports": "Art & Animation"
-        },
-        {
-          "source": "path",
-          "value": "Project Grimhold/Assets/Art/Tilesets/Catacombs/Catacombs-BaseTileset_11.asset.meta",
-          "supports": "Art & Animation"
-        },
-        {
-          "source": "path",
-          "value": "Project Grimhold/Assets/Art/Tilesets/Catacombs/Catacombs-BaseTileset_12.asset",
-          "supports": "Art & Animation"
-        },
-        {
-          "source": "path",
-          "value": "Project Grimhold/Assets/Art/Tilesets/Catacombs/Catacombs-BaseTileset_12.asset.meta",
-          "supports": "Art & Animation"
-        },
-        {
-          "source": "path",
-          "value": "Project Grimhold/Assets/Art/Tilesets/Catacombs/Catacombs-BaseTileset_13.asset",
-          "supports": "Art & Animation"
-        },
-        {
-          "source": "path",
-          "value": "Project Grimhold/Assets/Art/Tilesets/Catacombs/Catacombs-BaseTileset_13.asset.meta",
-          "supports": "Art & Animation"
-        },
-        {
-          "source": "path",
-          "value": "Project Grimhold/Assets/Art/Tilesets/Catacombs/Catacombs-BaseTileset_14.asset",
-          "supports": "Art & Animation"
-        },
-        {
-          "source": "path",
-          "value": "Project Grimhold/Assets/Art/Tilesets/Catacombs/Catacombs-BaseTileset_14.asset.meta",
-          "supports": "Art & Animation"
-        },
-        {
-          "source": "path",
-          "value": "Project Grimhold/Assets/Art/Tilesets/Catacombs/Catacombs-BaseTileset_15.asset",
-          "supports": "Art & Animation"
-        },
-        {
-          "source": "path",
-          "value": "Project Grimhold/Assets/Art/Tilesets/Catacombs/Catacombs-BaseTileset_15.asset.meta",
-          "supports": "Art & Animation"
-        },
-        {
-          "source": "path",
-          "value": "Project Grimhold/Assets/Art/Tilesets/Catacombs/Catacombs-BaseTileset_16.asset",
-          "supports": "Art & Animation"
-        },
-        {
-          "source": "path",
-          "value": "Project Grimhold/Assets/Art/Tilesets/Catacombs/Catacombs-BaseTileset_16.asset.meta",
-          "supports": "Art & Animation"
-        },
-        {
-          "source": "path",
-          "value": "Project Grimhold/Assets/Art/Tilesets/Catacombs/Catacombs-BaseTileset_17.asset",
-          "supports": "Art & Animation"
-        },
-        {
-          "source": "path",
-          "value": "Project Grimhold/Assets/Art/Tilesets/Catacombs/Catacombs-BaseTileset_17.asset.meta",
-          "supports": "Art & Animation"
-        },
-        {
-          "source": "path",
-          "value": "Project Grimhold/Assets/Art/Tilesets/Catacombs/Catacombs-BaseTileset_18.asset",
-          "supports": "Art & Animation"
-        },
-        {
-          "source": "path",
-          "value": "Project Grimhold/Assets/Art/Tilesets/Catacombs/Catacombs-BaseTileset_18.asset.meta",
-          "supports": "Art & Animation"
-        },
-        {
-          "source": "path",
-          "value": "Project Grimhold/Assets/Art/Tilesets/Catacombs/Catacombs-BaseTileset_19.asset",
-          "supports": "Art & Animation"
-        },
-        {
-          "source": "path",
-          "value": "Project Grimhold/Assets/Art/Tilesets/Catacombs/Catacombs-BaseTileset_19.asset.meta",
-          "supports": "Art & Animation"
-        },
-        {
-          "source": "path",
-          "value": "Project Grimhold/Assets/Art/Tilesets/Catacombs/Catacombs-BaseTileset_2.asset",
-          "supports": "Art & Animation"
-        },
-        {
-          "source": "path",
-          "value": "Project Grimhold/Assets/Art/Tilesets/Catacombs/Catacombs-BaseTileset_2.asset.meta",
-          "supports": "Art & Animation"
-        },
-        {
-          "source": "path",
-          "value": "Project Grimhold/Assets/Art/Tilesets/Catacombs/Catacombs-BaseTileset_20.asset",
-          "supports": "Art & Animation"
-        },
-        {
-          "source": "path",
-          "value": "Project Grimhold/Assets/Art/Tilesets/Catacombs/Catacombs-BaseTileset_20.asset.meta",
-          "supports": "Art & Animation"
-        },
-        {
-          "source": "path",
-          "value": "Project Grimhold/Assets/Art/Tilesets/Catacombs/Catacombs-BaseTileset_21.asset",
-          "supports": "Art & Animation"
-        },
-        {
-          "source": "path",
-          "value": "Project Grimhold/Assets/Art/Tilesets/Catacombs/Catacombs-BaseTileset_21.asset.meta",
-          "supports": "Art & Animation"
-        },
-        {
-          "source": "path",
-          "value": "Project Grimhold/Assets/Art/Tilesets/Catacombs/Catacombs-BaseTileset_22.asset",
-          "supports": "Art & Animation"
-        },
-        {
-          "source": "path",
-          "value": "Project Grimhold/Assets/Art/Tilesets/Catacombs/Catacombs-BaseTileset_22.asset.meta",
-          "supports": "Art & Animation"
-        },
-        {
-          "source": "path",
-          "value": "Project Grimhold/Assets/Art/Tilesets/Catacombs/Catacombs-BaseTileset_23.asset",
-          "supports": "Art & Animation"
-        },
-        {
-          "source": "path",
-          "value": "Project Grimhold/Assets/Art/Tilesets/Catacombs/Catacombs-BaseTileset_23.asset.meta",
-          "supports": "Art & Animation"
-        },
-        {
-          "source": "path",
-          "value": "Project Grimhold/Assets/Art/Tilesets/Catacombs/Catacombs-BaseTileset_24.asset",
-          "supports": "Art & Animation"
-        },
-        {
-          "source": "path",
-          "value": "Project Grimhold/Assets/Art/Tilesets/Catacombs/Catacombs-BaseTileset_24.asset.meta",
-          "supports": "Art & Animation"
-        },
-        {
-          "source": "path",
-          "value": "Project Grimhold/Assets/Art/Tilesets/Catacombs/Catacombs-BaseTileset_25.asset",
-          "supports": "Art & Animation"
-        },
-        {
-          "source": "path",
-          "value": "Project Grimhold/Assets/Art/Tilesets/Catacombs/Catacombs-BaseTileset_25.asset.meta",
-          "supports": "Art & Animation"
-        },
-        {
-          "source": "path",
-          "value": "Project Grimhold/Assets/Art/Tilesets/Catacombs/Catacombs-BaseTileset_26.asset",
-          "supports": "Art & Animation"
-        },
-        {
-          "source": "path",
-          "value": "Project Grimhold/Assets/Art/Tilesets/Catacombs/Catacombs-BaseTileset_26.asset.meta",
-          "supports": "Art & Animation"
-        },
-        {
-          "source": "path",
-          "value": "Project Grimhold/Assets/Art/Tilesets/Catacombs/Catacombs-BaseTileset_27.asset",
-          "supports": "Art & Animation"
-        },
-        {
-          "source": "path",
-          "value": "Project Grimhold/Assets/Art/Tilesets/Catacombs/Catacombs-BaseTileset_27.asset.meta",
-          "supports": "Art & Animation"
-        },
-        {
-          "source": "path",
-          "value": "Project Grimhold/Assets/Art/Tilesets/Catacombs/Catacombs-BaseTileset_28.asset",
-          "supports": "Art & Animation"
-        },
-        {
-          "source": "path",
-          "value": "Project Grimhold/Assets/Art/Tilesets/Catacombs/Catacombs-BaseTileset_28.asset.meta",
-          "supports": "Art & Animation"
-        },
-        {
-          "source": "path",
-          "value": "Project Grimhold/Assets/Art/Tilesets/Catacombs/Catacombs-BaseTileset_29.asset",
-          "supports": "Art & Animation"
-        },
-        {
-          "source": "path",
-          "value": "Project Grimhold/Assets/Art/Tilesets/Catacombs/Catacombs-BaseTileset_29.asset.meta",
-          "supports": "Art & Animation"
-        },
-        {
-          "source": "path",
-          "value": "Project Grimhold/Assets/Art/Tilesets/Catacombs/Catacombs-BaseTileset_3.asset",
-          "supports": "Art & Animation"
-        },
-        {
-          "source": "path",
-          "value": "Project Grimhold/Assets/Art/Tilesets/Catacombs/Catacombs-BaseTileset_3.asset.meta",
-          "supports": "Art & Animation"
-        },
-        {
-          "source": "path",
-          "value": "Project Grimhold/Assets/Art/Tilesets/Catacombs/Catacombs-BaseTileset_30.asset",
-          "supports": "Art & Animation"
-        },
-        {
-          "source": "path",
-          "value": "Project Grimhold/Assets/Art/Tilesets/Catacombs/Catacombs-BaseTileset_30.asset.meta",
-          "supports": "Art & Animation"
-        },
-        {
-          "source": "path",
-          "value": "Project Grimhold/Assets/Art/Tilesets/Catacombs/Catacombs-BaseTileset_31.asset",
-          "supports": "Art & Animation"
-        },
-        {
-          "source": "path",
-          "value": "Project Grimhold/Assets/Art/Tilesets/Catacombs/Catacombs-BaseTileset_31.asset.meta",
-          "supports": "Art & Animation"
-        },
-        {
-          "source": "path",
-          "value": "Project Grimhold/Assets/Art/Tilesets/Catacombs/Catacombs-BaseTileset_32.asset",
-          "supports": "Art & Animation"
-        },
-        {
-          "source": "path",
-          "value": "Project Grimhold/Assets/Art/Tilesets/Catacombs/Catacombs-BaseTileset_32.asset.meta",
-          "supports": "Art & Animation"
-        },
-        {
-          "source": "path",
-          "value": "Project Grimhold/Assets/Art/Tilesets/Catacombs/Catacombs-BaseTileset_33.asset",
-          "supports": "Art & Animation"
-        },
-        {
-          "source": "path",
-          "value": "Project Grimhold/Assets/Art/Tilesets/Catacombs/Catacombs-BaseTileset_33.asset.meta",
-          "supports": "Art & Animation"
-        },
-        {
-          "source": "path",
-          "value": "Project Grimhold/Assets/Art/Tilesets/Catacombs/Catacombs-BaseTileset_34.asset",
-          "supports": "Art & Animation"
-        },
-        {
-          "source": "path",
-          "value": "Project Grimhold/Assets/Art/Tilesets/Catacombs/Catacombs-BaseTileset_34.asset.meta",
-          "supports": "Art & Animation"
-        },
-        {
-          "source": "path",
-          "value": "Project Grimhold/Assets/Art/Tilesets/Catacombs/Catacombs-BaseTileset_35.asset",
-          "supports": "Art & Animation"
-        },
-        {
-          "source": "path",
-          "value": "Project Grimhold/Assets/Art/Tilesets/Catacombs/Catacombs-BaseTileset_35.asset.meta",
-          "supports": "Art & Animation"
-        },
-        {
-          "source": "path",
-          "value": "Project Grimhold/Assets/Art/Tilesets/Catacombs/Catacombs-BaseTileset_36.asset",
-          "supports": "Art & Animation"
-        },
-        {
-          "source": "path",
-          "value": "Project Grimhold/Assets/Art/Tilesets/Catacombs/Catacombs-BaseTileset_36.asset.meta",
-          "supports": "Art & Animation"
-        },
-        {
-          "source": "path",
-          "value": "Project Grimhold/Assets/Art/Tilesets/Catacombs/Catacombs-BaseTileset_37.asset",
-          "supports": "Art & Animation"
-        },
-        {
-          "source": "path",
-          "value": "Project Grimhold/Assets/Art/Tilesets/Catacombs/Catacombs-BaseTileset_37.asset.meta",
-          "supports": "Art & Animation"
-        },
-        {
-          "source": "path",
-          "value": "Project Grimhold/Assets/Art/Tilesets/Catacombs/Catacombs-BaseTileset_38.asset",
-          "supports": "Art & Animation"
-        },
-        {
-          "source": "path",
-          "value": "Project Grimhold/Assets/Art/Tilesets/Catacombs/Catacombs-BaseTileset_38.asset.meta",
-          "supports": "Art & Animation"
-        },
-        {
-          "source": "path",
-          "value": "Project Grimhold/Assets/Art/Tilesets/Catacombs/Catacombs-BaseTileset_39.asset",
-          "supports": "Art & Animation"
-        },
-        {
-          "source": "path",
-          "value": "Project Grimhold/Assets/Art/Tilesets/Catacombs/Catacombs-BaseTileset_39.asset.meta",
-          "supports": "Art & Animation"
-        },
-        {
-          "source": "path",
-          "value": "Project Grimhold/Assets/Art/Tilesets/Catacombs/Catacombs-BaseTileset_4.asset",
-          "supports": "Art & Animation"
-        },
-        {
-          "source": "path",
-          "value": "Project Grimhold/Assets/Art/Tilesets/Catacombs/Catacombs-BaseTileset_4.asset.meta",
-          "supports": "Art & Animation"
-        },
-        {
-          "source": "path",
-          "value": "Project Grimhold/Assets/Art/Tilesets/Catacombs/Catacombs-BaseTileset_40.asset",
-          "supports": "Art & Animation"
-        },
-        {
-          "source": "path",
-          "value": "Project Grimhold/Assets/Art/Tilesets/Catacombs/Catacombs-BaseTileset_40.asset.meta",
-          "supports": "Art & Animation"
-        },
-        {
-          "source": "path",
-          "value": "Project Grimhold/Assets/Art/Tilesets/Catacombs/Catacombs-BaseTileset_41.asset",
-          "supports": "Art & Animation"
-        },
-        {
-          "source": "path",
-          "value": "Project Grimhold/Assets/Art/Tilesets/Catacombs/Catacombs-BaseTileset_41.asset.meta",
-          "supports": "Art & Animation"
-        },
-        {
-          "source": "path",
-          "value": "Project Grimhold/Assets/Art/Tilesets/Catacombs/Catacombs-BaseTileset_42.asset",
-          "supports": "Art & Animation"
-        },
-        {
-          "source": "path",
-          "value": "Project Grimhold/Assets/Art/Tilesets/Catacombs/Catacombs-BaseTileset_42.asset.meta",
-          "supports": "Art & Animation"
-        },
-        {
-          "source": "path",
-          "value": "Project Grimhold/Assets/Art/Tilesets/Catacombs/Catacombs-BaseTileset_43.asset",
-          "supports": "Art & Animation"
-        },
-        {
-          "source": "path",
-          "value": "Project Grimhold/Assets/Art/Tilesets/Catacombs/Catacombs-BaseTileset_43.asset.meta",
-          "supports": "Art & Animation"
-        },
-        {
-          "source": "path",
-          "value": "Project Grimhold/Assets/Art/Tilesets/Catacombs/Catacombs-BaseTileset_44.asset",
-          "supports": "Art & Animation"
-        },
-        {
-          "source": "path",
-          "value": "Project Grimhold/Assets/Art/Tilesets/Catacombs/Catacombs-BaseTileset_44.asset.meta",
-          "supports": "Art & Animation"
-        },
-        {
-          "source": "path",
-          "value": "Project Grimhold/Assets/Art/Tilesets/Catacombs/Catacombs-BaseTileset_45.asset",
-          "supports": "Art & Animation"
-        },
-        {
-          "source": "path",
-          "value": "Project Grimhold/Assets/Art/Tilesets/Catacombs/Catacombs-BaseTileset_45.asset.meta",
-          "supports": "Art & Animation"
-        },
-        {
-          "source": "path",
-          "value": "Project Grimhold/Assets/Art/Tilesets/Catacombs/Catacombs-BaseTileset_46.asset",
-          "supports": "Art & Animation"
-        },
-        {
-          "source": "path",
-          "value": "Project Grimhold/Assets/Art/Tilesets/Catacombs/Catacombs-BaseTileset_46.asset.meta",
-          "supports": "Art & Animation"
-        },
-        {
-          "source": "path",
-          "value": "Project Grimhold/Assets/Art/Tilesets/Catacombs/Catacombs-BaseTileset_47.asset",
-          "supports": "Art & Animation"
-        },
-        {
-          "source": "path",
-          "value": "Project Grimhold/Assets/Art/Tilesets/Catacombs/Catacombs-BaseTileset_47.asset.meta",
-          "supports": "Art & Animation"
-        },
-        {
-          "source": "path",
-          "value": "Project Grimhold/Assets/Art/Tilesets/Catacombs/Catacombs-BaseTileset_48.asset",
-          "supports": "Art & Animation"
-        },
-        {
-          "source": "path",
-          "value": "Project Grimhold/Assets/Art/Tilesets/Catacombs/Catacombs-BaseTileset_48.asset.meta",
-          "supports": "Art & Animation"
-        },
-        {
-          "source": "path",
-          "value": "Project Grimhold/Assets/Art/Tilesets/Catacombs/Catacombs-BaseTileset_49.asset",
-          "supports": "Art & Animation"
-        },
-        {
-          "source": "path",
-          "value": "Project Grimhold/Assets/Art/Tilesets/Catacombs/Catacombs-BaseTileset_49.asset.meta",
-          "supports": "Art & Animation"
-        },
-        {
-          "source": "path",
-          "value": "Project Grimhold/Assets/Art/Tilesets/Catacombs/Catacombs-BaseTileset_5.asset",
-          "supports": "Art & Animation"
-        },
-        {
-          "source": "path",
-          "value": "Project Grimhold/Assets/Art/Tilesets/Catacombs/Catacombs-BaseTileset_5.asset.meta",
-          "supports": "Art & Animation"
-        },
-        {
-          "source": "path",
-          "value": "Project Grimhold/Assets/Art/Tilesets/Catacombs/Catacombs-BaseTileset_50.asset",
-          "supports": "Art & Animation"
-        },
-        {
-          "source": "path",
-          "value": "Project Grimhold/Assets/Art/Tilesets/Catacombs/Catacombs-BaseTileset_50.asset.meta",
-          "supports": "Art & Animation"
-        },
-        {
-          "source": "path",
-          "value": "Project Grimhold/Assets/Art/Tilesets/Catacombs/Catacombs-BaseTileset_51.asset",
-          "supports": "Art & Animation"
-        },
-        {
-          "source": "path",
-          "value": "Project Grimhold/Assets/Art/Tilesets/Catacombs/Catacombs-BaseTileset_51.asset.meta",
-          "supports": "Art & Animation"
-        },
-        {
-          "source": "path",
-          "value": "Project Grimhold/Assets/Art/Tilesets/Catacombs/Catacombs-BaseTileset_52.asset",
-          "supports": "Art & Animation"
-        },
-        {
-          "source": "path",
-          "value": "Project Grimhold/Assets/Art/Tilesets/Catacombs/Catacombs-BaseTileset_52.asset.meta",
-          "supports": "Art & Animation"
-        },
-        {
-          "source": "path",
-          "value": "Project Grimhold/Assets/Art/Tilesets/Catacombs/Catacombs-BaseTileset_53.asset",
-          "supports": "Art & Animation"
-        },
-        {
-          "source": "path",
-          "value": "Project Grimhold/Assets/Art/Tilesets/Catacombs/Catacombs-BaseTileset_53.asset.meta",
-          "supports": "Art & Animation"
-        },
-        {
-          "source": "path",
-          "value": "Project Grimhold/Assets/Art/Tilesets/Catacombs/Catacombs-BaseTileset_6.asset",
-          "supports": "Art & Animation"
-        },
-        {
-          "source": "path",
-          "value": "Project Grimhold/Assets/Art/Tilesets/Catacombs/Catacombs-BaseTileset_6.asset.meta",
-          "supports": "Art & Animation"
-        },
-        {
-          "source": "path",
-          "value": "Project Grimhold/Assets/Art/Tilesets/Catacombs/Catacombs-BaseTileset_7.asset",
-          "supports": "Art & Animation"
-        },
-        {
-          "source": "path",
-          "value": "Project Grimhold/Assets/Art/Tilesets/Catacombs/Catacombs-BaseTileset_7.asset.meta",
-          "supports": "Art & Animation"
-        },
-        {
-          "source": "path",
-          "value": "Project Grimhold/Assets/Art/Tilesets/Catacombs/Catacombs-BaseTileset_8.asset",
-          "supports": "Art & Animation"
-        },
-        {
-          "source": "path",
-          "value": "Project Grimhold/Assets/Art/Tilesets/Catacombs/Catacombs-BaseTileset_8.asset.meta",
-          "supports": "Art & Animation"
-        },
-        {
-          "source": "path",
-          "value": "Project Grimhold/Assets/Art/Tilesets/Catacombs/Catacombs-BaseTileset_9.asset",
-          "supports": "Art & Animation"
-        },
-        {
-          "source": "path",
-          "value": "Project Grimhold/Assets/Art/Tilesets/Catacombs/Catacombs-BaseTileset_9.asset.meta",
-          "supports": "Art & Animation"
-        },
-        {
-          "source": "path",
-          "value": "Project Grimhold/Assets/Art/Tilesets/Catacombs/Catacombs.prefab",
-          "supports": "Art & Animation"
-        },
-        {
-          "source": "path",
-          "value": "Project Grimhold/Assets/Art/Tilesets/Catacombs/Catacombs.prefab.meta",
-          "supports": "Art & Animation"
-        },
-        {
-          "source": "message-term",
-          "value": "sprite",
-          "supports": "Art & Animation"
-        }
-      ],
-      "diagnostics": [],
-      "generic": false,
-      "secondary": false
     }
   ],
   "periods": [
@@ -80374,8 +79144,8 @@
       "title": "Unreleased",
       "version": "Unreleased",
       "tag": null,
-      "originalCommits": 597,
-      "canonicalEntries": 597
+      "originalCommits": 598,
+      "canonicalEntries": 598
     },
     {
       "key": "v0.5.0",
@@ -80419,6 +79189,70 @@
     }
   ],
   "commits": [
+    {
+      "sha": "bfe6c3d8826e47602a800505d4301b341e0d0ae9",
+      "url": "https://github.com/Astro-Rift-Games/ProjectGrimhold/commit/bfe6c3d8826e47602a800505d4301b341e0d0ae9",
+      "subject": "Configure Unity Git workflow and update packages",
+      "body": "Add Unity-specific Git attributes and ignore rules, remove the Collaborate package, upgrade Input System to 1.20.2, and switch version control to Hidden Meta Files.\n",
+      "date": "2026-12-05T00:08:50-03:00",
+      "files": [
+        "Assets/Tests/PlayMode/DefeatedPlayerLootIntegrationPlayModeTests.cs",
+        "Plan-Correctivo-Persistencia-Misiones.md",
+        "Plan-Implementacion-Sistema-Misiones.md",
+        "Plan-US-52-Continuidad-y-Reconexion.md",
+        "Plan-US-53-Extraccion-Compartida-Equipo.md",
+        "Project Grimhold/Packages/manifest.json",
+        "Project Grimhold/Packages/packages-lock.json"
+      ],
+      "originalType": null,
+      "originalScope": null,
+      "originalSection": "Other Changes",
+      "breaking": false,
+      "reverts": null,
+      "section": "Architecture & Infrastructure",
+      "confidence": "inferred",
+      "systems": [
+        "Inventory & Loot",
+        "Input",
+        "Build & Tooling",
+        "Tests"
+      ],
+      "evidence": [
+        {
+          "source": "subject-action",
+          "value": "Configure Unity Git workflow and update packages",
+          "supports": "Architecture & Infrastructure"
+        },
+        {
+          "source": "path",
+          "value": "Assets/Tests/PlayMode/DefeatedPlayerLootIntegrationPlayModeTests.cs",
+          "supports": "Inventory & Loot"
+        },
+        {
+          "source": "message-term",
+          "value": "Input System",
+          "supports": "Input"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Packages/manifest.json",
+          "supports": "Build & Tooling"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Packages/packages-lock.json",
+          "supports": "Build & Tooling"
+        },
+        {
+          "source": "path",
+          "value": "Assets/Tests/PlayMode/DefeatedPlayerLootIntegrationPlayModeTests.cs",
+          "supports": "Tests"
+        }
+      ],
+      "diagnostics": [],
+      "generic": false,
+      "secondary": false
+    },
     {
       "sha": "7d513841e2982e7e2b609b593993a359be758974",
       "url": "https://github.com/Astro-Rift-Games/ProjectGrimhold/commit/7d513841e2982e7e2b609b593993a359be758974",

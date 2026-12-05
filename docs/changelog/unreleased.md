@@ -4,32 +4,77 @@
 
 Release: Unreleased
 
-597 original commits; 597 canonical entries.
+598 original commits; 598 canonical entries.
 
 ## Canonical classification
 
-240 features; 174 bug fixes; 2 performance; 4 refactoring; 1 architecture & infrastructure; 87 documentation; 37 tests; 21 maintenance; 31 other changes
+240 features; 174 bug fixes; 2 performance; 4 refactoring; 2 architecture & infrastructure; 87 documentation; 37 tests; 21 maintenance; 31 other changes
 
 | System | Features | Fixes | Refactors / perf | Infrastructure | Secondary | Reverts / other |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: |
 | Abilities | 36 | 20 | 1 | 0 | 13 | 1 |
 | Art & Animation | 48 | 18 | 3 | 0 | 12 | 10 |
 | Audio | 22 | 5 | 0 | 0 | 7 | 7 |
-| Build & Tooling | 170 | 106 | 5 | 1 | 48 | 7 |
+| Build & Tooling | 170 | 106 | 5 | 2 | 48 | 7 |
 | Combat | 105 | 45 | 2 | 0 | 32 | 3 |
 | Documentation | 75 | 57 | 1 | 0 | 32 | 2 |
 | Extraction | 34 | 34 | 2 | 0 | 14 | 5 |
-| Input | 4 | 2 | 0 | 0 | 2 | 1 |
-| Inventory & Loot | 129 | 90 | 4 | 1 | 37 | 6 |
+| Input | 4 | 2 | 0 | 1 | 2 | 1 |
+| Inventory & Loot | 129 | 90 | 4 | 2 | 37 | 6 |
 | Movement | 20 | 10 | 0 | 0 | 7 | 1 |
 | Networking & Sessions | 79 | 60 | 0 | 0 | 25 | 2 |
 | Persistence & Backend | 74 | 74 | 2 | 1 | 26 | 4 |
-| Tests | 211 | 147 | 5 | 1 | 57 | 4 |
+| Tests | 211 | 147 | 5 | 2 | 57 | 4 |
 | UI | 61 | 38 | 2 | 0 | 21 | 8 |
 | Unassigned | 1 | 5 | 1 | 0 | 36 | 2 |
 | World & Visibility | 72 | 31 | 2 | 0 | 11 | 15 |
 
 ## Original commit records
+
+### bfe6c3d8826e47602a800505d4301b341e0d0ae9
+
+[bfe6c3d8826e47602a800505d4301b341e0d0ae9](https://github.com/Astro-Rift-Games/ProjectGrimhold/commit/bfe6c3d8826e47602a800505d4301b341e0d0ae9)
+
+Date: 2026-12-05T00:08:50-03:00 · Classification: Architecture & Infrastructure (inferred) · Systems: Inventory & Loot, Input, Build & Tooling, Tests
+
+Flags: primary or unclassified
+
+#### Original subject
+
+```text
+Configure Unity Git workflow and update packages
+```
+
+#### Original body
+
+```text
+Add Unity-specific Git attributes and ignore rules, remove the Collaborate package, upgrade Input System to 1.20.2, and switch version control to Hidden Meta Files.
+```
+
+#### Changed paths
+
+```text
+Assets/Tests/PlayMode/DefeatedPlayerLootIntegrationPlayModeTests.cs
+Plan-Correctivo-Persistencia-Misiones.md
+Plan-Implementacion-Sistema-Misiones.md
+Plan-US-52-Continuidad-y-Reconexion.md
+Plan-US-53-Extraccion-Compartida-Equipo.md
+Project Grimhold/Packages/manifest.json
+Project Grimhold/Packages/packages-lock.json
+```
+
+#### Classification evidence
+
+- subject-action → Architecture &amp; Infrastructure: Configure Unity Git workflow and update packages
+- path → Inventory &amp; Loot: Assets/Tests/PlayMode/DefeatedPlayerLootIntegrationPlayModeTests.cs
+- message-term → Input: Input System
+- path → Build &amp; Tooling: Project Grimhold/Packages/manifest.json
+- path → Build &amp; Tooling: Project Grimhold/Packages/packages-lock.json
+- path → Tests: Assets/Tests/PlayMode/DefeatedPlayerLootIntegrationPlayModeTests.cs
+
+#### Diagnostics
+
+- No classification ambiguity detected.
 
 ### 7d513841e2982e7e2b609b593993a359be758974
 
