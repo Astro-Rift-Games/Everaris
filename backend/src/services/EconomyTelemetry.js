@@ -124,6 +124,17 @@ function recordUpgrade(character, { merchant, upgradeOperation, lootId, gold, ma
   });
 }
 
+/** Records a committed Arcanist gem fusion (TASK-347): the Gold sink and the sizes fused, { inputLootId, outputLootId, gold }. */
+function recordGemFusion(character, { inputLootId, outputLootId, gold }) {
+  return record({
+    characterId: character._id,
+    operation: 'gem_fusion',
+    gold: [{ direction: 'spent', category: 'gem_fusion', amount: gold }],
+    balanceAfter: character.inventory?.currency,
+    details: { inputLootId, outputLootId }
+  });
+}
+
 /** Records a committed respec: the configured gold cost and the attribute points returned to the pool. */
 function recordRespec(character, { cost, pointsReturned }) {
   return record({
@@ -269,7 +280,7 @@ function trackCapacityBlock(character, source, place) {
 }
 
 module.exports = {
-  record, recordCommerce, recordUpgrade, recordRespec, recordMissionReward, recordRaidClose, recordCapacityBlock, trackCapacityBlock,
+  record, recordCommerce, recordUpgrade, recordGemFusion, recordRespec, recordMissionReward, recordRaidClose, recordCapacityBlock, trackCapacityBlock,
   recordTransportBlock, TRANSPORT_BLOCK_SOURCES,
   flush, purchaseOfferType, buildEvent, classifyEntryProfile, extractedEntries,
   ENTRY_PROFILE_NAKED_MAX_GOLD, ENTRY_PROFILE_GEARED_MIN_GOLD

@@ -42,6 +42,7 @@ const { INSTANCE_ID, SOCKETS_SCHEMA, invalidInventory, createEquipment, validate
   equipmentToResult, gemOriginResolver, socketedGemSellValue } = require('./ItemInstances');
 const { UPGRADE_OPERATIONS, planUpgrade, objectValue } = require('./ItemUpgrades');
 const { pieceKindOfCategory, canSocket } = require('../config/gemSockets');
+const { assertFusionRequest, planFusion, planExtraction, planGemRemoval } = require('./GemOperations');
 
 const UPGRADE_MERCHANTS = Object.freeze(['general', 'blacksmith', 'arcanist']);
 // Plain materials that unlock slots (Doc 14 §9.1); they are not gems and are never socketable.
@@ -78,6 +79,102 @@ function moveStack(from, to, fromList, toList, version, lootId, amount, sourceSl
 // While a reservation is pending it owns Inventory and Equipment; callers also filter the write on it.
 function rejectPendingReservation(character, message) {
   if (character.inventory.pendingReservation) throw { statusCode: 409, errorCode: 'RESERVATION_PENDING', message };
+}
+
+// TASK-347: each Town gem operation (fuse, extract, remove) has its own receipt type (Character receipt enum). A transaction id
+// reused across operations or with another intent is rejected TRANSACTION_ID_REUSED.
+const GEM_RECEIPT_TYPES = Object.freeze({ fuse: 'fuse_gems', extract: 'extract_gems', remove: 'remove_gems' });
+
+function recordedGemOperation(character, transactionId, intent) {
+  const receipt = (character.appliedShopReceipts || []).find(entry => entry.transactionId === transactionId);
+  if (!receipt) return null;
+  if (receipt.type !== GEM_RECEIPT_TYPES[intent.operation] || JSON.stringify(receipt.intent) !== JSON.stringify(intent)) {
+    throw { statusCode: 409, errorCode: 'TRANSACTION_ID_REUSED', message: 'Transaction ID was previously applied with a different operation or parameters.' };
+  }
+  return { ...copyEntry(receipt.outcome), alreadySecured: true };
+}
+
+const validTicket = ({ transactionId, expectedRevision }) => typeof transactionId === 'string' && transactionId.trim().length > 0 &&
+  transactionId.length <= 128 && Number.isSafeInteger(expectedRevision) && expectedRevision >= 0;
+const plainRequest = value => value !== null && typeof value === 'object' && !Array.isArray(value);
+const validationFailed = () => { throw { statusCode: 400, errorCode: 'VALIDATION_FAILED', message: 'Invalid input parameters.' }; };
+
+/**
+ * Shared body of a Town gem operation (fuse, extract, remove): guards in the install order (schema, receipt replay,
+ * retention, revision, reservation), `build` plans the whole outcome on copies of the lists, and one revision-guarded
+ * write commits lists, Gold and receipt together; `afterCommit(updated, outcome)` runs once, after a first commit only.
+ * `build(character, lists, equipment)` returns `{ lists, equipment?, gold, result }`
+ * (`equipment` is the prepared-equipment map and is written only when `build` returns it); every rejection happens before the
+ * write, so a refused operation changes nothing. A replay returns the stored outcome.
+ */
+async function runGemOperation(accountId, ticket, intent, operation, blockedMessage, build, afterCommit) {
+  const { transactionId, expectedRevision } = ticket;
+  const character = await Character.findOne({ accountId });
+  if (!character) throw { statusCode: 404, errorCode: 'CHARACTER_NOT_FOUND', message: 'No character found for this account.' };
+  requireSlotInventory(character);
+  if (inventoryVersion(character) < 4) throw { statusCode: 409, errorCode: 'INVENTORY_MIGRATION_REQUIRED', message: 'Inventory migration is required.' };
+  const recorded = recordedGemOperation(character, transactionId, intent);
+  if (recorded) return recorded;
+  assertWithinRetention(character, transactionId);
+  if (character.revision !== expectedRevision) throw { statusCode: 409, errorCode: 'REVISION_CONFLICT', message: 'Revision conflict.' };
+  rejectPendingReservation(character, blockedMessage);
+  const { lists, equipment, gold = 0, result } = build(character, { stash: inventoryItems(character, 'stash'), loadout: inventoryItems(character, 'loadout') },
+    serializePreparedEquipment(character.inventory.preparedEquipment, inventoryVersion(character)));
+  const currency = (character.inventory.currency || 0) - gold;
+  const outcome = { stash: serializeItems(lists.stash, true), loadout: serializeItems(lists.loadout, true), revision: expectedRevision + 1,
+    ...(equipment ? { preparedEquipment: equipment } : {}), ...(gold > 0 ? { currency } : {}), ...result };
+  const updated = await Character.findOneAndUpdate(
+    { accountId, revision: expectedRevision, 'inventory.pendingReservation': null },
+    { $set: { 'inventory.stash': lists.stash, 'inventory.loadout': lists.loadout, ...(equipment ? { 'inventory.preparedEquipment': equipment } : {}),
+        ...(gold > 0 ? { 'inventory.currency': currency } : {}) },
+      $inc: { revision: 1 }, ...watermarkUpdate(character),
+      $push: { appliedShopReceipts: receiptPush({ transactionId, type: GEM_RECEIPT_TYPES[intent.operation], intent, outcome, totalAmount: gold, timestamp: new Date() }) } },
+    { returnDocument: 'after' }
+  );
+  if (!updated) {
+    // Lost the guarded write: a concurrent retry of this very request is already committed and answered with its
+    // recorded outcome; any other loser reports why it lost without having changed anything.
+    const latest = await Character.findOne({ accountId });
+    const committed = latest && recordedGemOperation(latest, transactionId, intent);
+    if (committed) return committed;
+    if (latest) rejectPendingReservation(latest, blockedMessage);
+    throw { statusCode: 409, errorCode: 'REVISION_CONFLICT', message: `Revision conflict during gem ${operation}.` };
+  }
+  // Only the request that committed gets here: a replay or a lost race returned the recorded outcome above.
+  afterCommit?.(updated, outcome);
+  return { ...outcome, alreadySecured: false };
+}
+
+/**
+ * The equipment piece a Town gem operation addresses: a stash or loadout slot (the identifiers and gates of `installGem`) or, for
+ * `pieceList: 'equipment'`, the equipped piece of `equipmentSlot` (the prepared-equipment addressing of `upgradeItem`).
+ */
+function findGemPiece(character, lists, equipment, { pieceList, pieceSlot, equipmentSlot, instanceId }) {
+  const piece = pieceList === 'equipment' ? equipment[equipmentSlot] : lists[pieceList].find(item => item.slot === pieceSlot);
+  const pieceKind = pieceKindOfCategory(getEquipmentTemplate(piece?.lootId)?.category);
+  if (pieceKind === null || piece?.instance?.instanceId !== instanceId) {
+    throw { statusCode: 409, errorCode: 'INSTANCE_MISMATCH', message: 'The slot does not contain the equipment instance.' };
+  }
+  // Sockets on pieces other than weapons exist from schema 5 (TASK-344).
+  if (pieceKind !== 'weapon' && inventoryVersion(character) < SOCKETS_SCHEMA) {
+    throw { statusCode: 409, errorCode: 'INVENTORY_MIGRATION_REQUIRED', message: 'Inventory migration is required.' };
+  }
+  return piece;
+}
+
+/**
+ * Validated `{ ticket, intent }` of an extract/remove body. The piece is addressed like the install target
+ * (`pieceList` stash|loadout plus `pieceSlot`) or, with `pieceList: 'equipment'`, by `equipmentSlot` (a prepared-equipment slot name,
+ * as `upgradeItem` accepts); `pieceSlot` is ignored for equipped pieces and is not part of the receipt intent.
+ */
+function pieceOperationRequest(operation, body) {
+  const { transactionId, expectedRevision, pieceList, pieceSlot, equipmentSlot, instanceId } = body ?? {};
+  const equipped = pieceList === 'equipment';
+  if (!validTicket({ transactionId, expectedRevision }) || typeof pieceList !== 'string' || !(equipped || Object.hasOwn(CAPACITIES, pieceList)) ||
+      typeof instanceId !== 'string' || !INSTANCE_ID.test(instanceId) || (equipped && !EQUIPMENT_SLOTS.includes(equipmentSlot))) validationFailed();
+  if (!equipped) assertSlot(pieceSlot);
+  return { ticket: { transactionId, expectedRevision },
+    intent: { operation, pieceList, ...(equipped ? { equipmentSlot } : { pieceSlot }), instanceId } };
 }
 
 async function transferSlotItems(character, fromList, toList, lootId, amount, expectedRevision, sourceSlot) {
@@ -561,6 +658,81 @@ class InventoryService {
     const outcome = { stash: serializeItems(lists.stash, true), loadout: serializeItems(lists.loadout, true), revision: expectedRevision + 1 };
     return writeSlotLists(character, expectedRevision, lists, true,
       { transactionId, type: 'install_gem', intent, outcome, timestamp: new Date() });
+  }
+
+  /**
+   * Arcanist gem fusion (TASK-347, Doc 25 section 5): three identical gems of one size become one gem of the next
+   * size for Gold, with a new instance (Origin `town`, nothing inherited). The inputs may come from the loadout or the
+   * stash; the output always goes to the loadout and the fusion is refused when it does not fit. A conventional Perfect
+   * output may roll a spontaneous secondary; `options.rng` injects the roll source (tests). The receipt stores the whole
+   * outcome, so a replay returns the same gem and secondary and never rolls again.
+   */
+  static async fuseGems(accountId, body, { rng } = {}) {
+    const { transactionId, expectedRevision, gems } = body ?? {};
+    if (!validTicket({ transactionId, expectedRevision }) || !Array.isArray(gems) ||
+        gems.some(gem => !plainRequest(gem) || typeof gem.list !== 'string' || !Object.hasOwn(CAPACITIES, gem.list) ||
+          typeof gem.lootId !== 'string' || !gem.lootId || typeof gem.instanceId !== 'string' || !INSTANCE_ID.test(gem.instanceId))) validationFailed();
+    gems.forEach(gem => assertSlot(gem.slot));
+    assertFusionRequest(gems);
+    const intent = { operation: 'fuse', gems: gems.map(({ list, slot, lootId, instanceId }) => ({ list, slot, lootId, instanceId })) };
+    return runGemOperation(accountId, { transactionId, expectedRevision }, intent, 'fusion',
+      'Cannot fuse gems while a raid reservation is pending.', (character, lists) => {
+        const inputs = intent.gems.map(request => {
+          const entry = lists[request.list].find(item => item.slot === request.slot && item.lootId === request.lootId &&
+            item.instance?.instanceId === request.instanceId);
+          if (!entry) throw { statusCode: 409, errorCode: 'GEM_NOT_AVAILABLE', message: 'The gem is not available at the specified slot.' };
+          return entry;
+        });
+        const plan = planFusion(inputs, rng);
+        if ((character.inventory.currency || 0) < plan.gold) {
+          throw { statusCode: 409, errorCode: 'INSUFFICIENT_FUNDS', message: 'Not enough currency for this fusion.' };
+        }
+        inputs.forEach((entry, index) => {
+          const list = lists[intent.gems[index].list];
+          list.splice(list.indexOf(entry), 1);
+        });
+        receiveItem(lists.loadout, 'loadout', { lootId: plan.output.lootId, amount: 1, instance: plan.output.instance }, inventoryVersion(character));
+        const { slot } = lists.loadout.at(-1);
+        const { instanceId, origin, secondaryEffect } = plan.output.instance;
+        return { lists, gold: plan.gold, result: {
+          fusedGem: { list: 'loadout', slot, lootId: plan.output.lootId, instanceId, origin, ...(secondaryEffect === undefined ? {} : { secondaryEffect }) },
+          goldSpent: plan.gold } };
+      }, (updated, outcome) => EconomyTelemetry.recordGemFusion(updated,
+        { inputLootId: intent.gems[0].lootId, outputLootId: outcome.fusedGem.lootId, gold: outcome.goldSpent }));
+  }
+
+  /**
+   * Arcanist gem extraction (TASK-347, Doc 25 section 11): every installed gem moves to the loadout keeping its
+   * instanceId, Origin and secondary effect, and the piece is destroyed. Free. The piece is addressed like the install
+   * target (`pieceList`/`pieceSlot`: stash or loadout) or, for `pieceList: 'equipment'`, by `equipmentSlot` (an equipped piece
+   * leaves the prepared equipment). The loadout must receive every gem (only a destroyed loadout piece frees a loadout slot;
+   * a stash or equipped piece does not) or nothing changes.
+   */
+  static async extractGems(accountId, body) {
+    const { ticket, intent } = pieceOperationRequest('extract', body);
+    return runGemOperation(accountId, ticket, intent, 'extraction', 'Cannot extract gems while a raid reservation is pending.',
+      (character, lists, equipment) => {
+        const piece = findGemPiece(character, lists, equipment, intent);
+        const plan = planExtraction(piece, intent.pieceList, lists, inventoryVersion(character));
+        // The destroyed equipped piece frees its equipment slot, never a loadout slot.
+        if (intent.pieceList === 'equipment') equipment[intent.equipmentSlot] = null;
+        return { lists: plan.lists, ...(intent.pieceList === 'equipment' ? { equipment } : {}), result: { extractedGems: plan.extractedGems, destroyedInstanceId: plan.destroyedInstanceId } };
+      });
+  }
+
+  /**
+   * Blacksmith gem removal (TASK-347, Doc 25 section 11): destroys every installed gem; the piece keeps its place,
+   * sockets and upgrades, equipped or not. Free. Same addressing as `extractGems`; magic weapons are rejected GEM_REMOVE_WRONG_MERCHANT.
+   */
+  static async removeGems(accountId, body) {
+    const { ticket, intent } = pieceOperationRequest('remove', body);
+    return runGemOperation(accountId, ticket, intent, 'removal', 'Cannot remove gems while a raid reservation is pending.',
+      (character, lists, equipment) => {
+        const piece = findGemPiece(character, lists, equipment, intent);
+        const plan = planGemRemoval(piece);
+        piece.instance.modifiers = plan.modifiers;
+        return { lists, ...(intent.pieceList === 'equipment' ? { equipment } : {}), result: { destroyedGemCount: plan.destroyedGemCount } };
+      });
   }
 
   /**

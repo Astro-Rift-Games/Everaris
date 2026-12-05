@@ -53,6 +53,30 @@ router.post('/me/inventory/gems/install', inventoryProtocol, async (req, res, ne
   catch (err) { next(err); }
 });
 
+// POST /character/me/inventory/gems/fuse (v4 and later; TASK-347, Doc 25 section 5; Arcanist, costs Gold)
+// Body: { transactionId, expectedRevision, gems: [ { list, slot, lootId, instanceId } x3 ] }; list is stash|loadout as for install.
+// Three identical gems (same lootId, below Perfect, not special) become one gem of the next size in the loadout.
+router.post('/me/inventory/gems/fuse', inventoryProtocol, async (req, res, next) => {
+  try { res.json(await InventoryService.fuseGems(req.accountId, req.body)); }
+  catch (err) { next(err); }
+});
+
+// POST /character/me/inventory/gems/extract (v4 and later; TASK-347, Doc 25 section 11; Arcanist, free)
+// Body: { transactionId, expectedRevision, pieceList, pieceSlot, instanceId }; the piece is addressed like the install target
+// (pieceList stash|loadout) or, equipped, { pieceList: "equipment", equipmentSlot: <prepared-equipment slot name>, instanceId }.
+// Every installed gem returns to the loadout and the piece is destroyed (an equipped piece leaves its equipment slot).
+router.post('/me/inventory/gems/extract', inventoryProtocol, async (req, res, next) => {
+  try { res.json(await InventoryService.extractGems(req.accountId, req.body)); }
+  catch (err) { next(err); }
+});
+
+// POST /character/me/inventory/gems/remove (v4 and later; TASK-347, Doc 25 section 11; Blacksmith, free)
+// Body identical to extract. Every installed gem is destroyed; the piece stays in place, equipped or not (magic weapons: GEM_REMOVE_WRONG_MERCHANT).
+router.post('/me/inventory/gems/remove', inventoryProtocol, async (req, res, next) => {
+  try { res.json(await InventoryService.removeGems(req.accountId, req.body)); }
+  catch (err) { next(err); }
+});
+
 // POST /character/me/inventory/upgrades (v3 and later; Doc 23 §9, TASK-302)
 // Body: { transactionId, expectedRevision, merchant, operation: primary_scaling|unlock_socket|armor_level (first_socket: weapon-only alias of unlock_socket),
 //         instanceId, location: loadout|equipment, slot: loadout slot number or equipment slot name }

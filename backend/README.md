@@ -773,6 +773,55 @@ rechaza `TRANSACTION_ID_REUSED`; repetir la intención devuelve el snapshot guar
 Los rechazos no consumen la gema ni cambian listas, receipts ni revisión. Las mejoras NPC (`/inventory/upgrades`) y el resto de rutas
 de instancias funcionan igual en v3 y v4.
 
+### Fusión, extracción y destrucción de gemas (TASK-347, Doc 25 secciones 5, 11 y 12)
+
+Tres operaciones de Pueblo, todas con el gate, el header `X-Grimhold-Inventory-Protocol`, `transactionId` y `expectedRevision` de
+`gems/install`. Exigen schema 4 o 5 (la pieza que no es arma, schema 5), están bloqueadas por `pendingReservation` y escriben listas, Oro y receipt en
+**una** escritura guardada por revisión. El receipt guarda el resultado completo: repetir la misma intención con el mismo `transactionId` devuelve
+ese resultado con `alreadySecured: true` sin volver a tirar el azar ni cobrar; otra intención con el mismo id rechaza `409 TRANSACTION_ID_REUSED`
+(cada operación tiene su `type` de receipt: `fuse_gems`, `extract_gems`, `remove_gems`; el `intent` lleva además `operation: fuse|extract|remove`).
+
+| Operación | Ruta | Cuerpo | Respuesta (además de `stash`, `loadout`, `revision`, `alreadySecured`) |
+| --- | --- | --- | --- |
+| Fusionar (Arcanista) | `POST /character/me/inventory/gems/fuse` | `{transactionId, expectedRevision, gems: [{list, slot, lootId, instanceId} x3]}` | `fusedGem {list: "loadout", slot, lootId, instanceId, origin: "town", secondaryEffect?}`, `goldSpent`, `currency` |
+| Extraer (Arcanista) | `POST /character/me/inventory/gems/extract` | `{transactionId, expectedRevision, pieceList, pieceSlot, instanceId}` o, equipada, `{..., pieceList: "equipment", equipmentSlot, instanceId}` | `extractedGems [{slot, lootId, instanceId}]`, `destroyedInstanceId`, `preparedEquipment` (sólo si la pieza estaba equipada) |
+| Quitar gemas (Herrero) | `POST /character/me/inventory/gems/remove` | igual que extraer | `destroyedGemCount`, `preparedEquipment` (sólo si la pieza estaba equipada) |
+
+**Fusión.** Tres instancias distintas del mismo `lootId` (convencional o elemental) por debajo de Perfecta producen una del tamaño siguiente
+(Fragmento, Esquirla, Gema, Perfecta) con `instanceId` nuevo y `origin: "town"`; no hereda nada de las consumidas. Coste (`src/config/gemFusion.js`,
+espejado en `GemFusionRules.cs` y fijado por `tests/gem.fusion.parity.test.js`): 3 Fragmentos 50 Oro, 3 Esquirlas 150, 3 Gemas 350. Las gemas pueden venir de
+`loadout` o `stash` (los mismos identificadores que `gemList` de install); el resultado va siempre al `loadout` y la fusión se rechaza entera
+(`409 INVENTORY_FULL`) si no cabe (cada entrada que sale del `loadout` libera su slot). La Perfecta **convencional** creada tira un secundario espontáneo
+del 15 %: con una tirada `r` en [0, 1), `r < 0.12` da un efecto convencional al azar uniforme sin repetir el primario, `r < 0.15` un efecto especial al
+azar uniforme, y en otro caso ninguno (suposición A1, por analogía con el loot de Perfectas); las Perfectas elementales no tiran. El secundario dirigido
+queda desactivado (`DIRECTED_SECONDARY_ENABLED = false`) y no tiene ruta.
+
+**Extracción.** Todas las gemas instaladas pasan al `loadout` conservando `instanceId`, `origin` y `secondaryEffect` (no se crean instancias) y la pieza se
+destruye con sus escalados. Gratis. La pieza se direcciona como el objetivo de install (`pieceList`: `stash` o `loadout` con `pieceSlot`) o, si está equipada,
+con `pieceList: "equipment"` y `equipmentSlot` (el nombre de slot de equipo que acepta `upgradeItem`, p. ej. `weaponSlot1`; `pieceSlot` se ignora); `instanceId`
+debe coincidir (`409 INSTANCE_MISMATCH` si no). Una pieza equipada se retira de `preparedEquipment` y libera ese slot de equipo. Sólo una pieza destruida en el
+`loadout` libera hueco del `loadout`; una de `stash` o equipada no. Sin hueco para todas las gemas se
+rechaza entera (`409 INVENTORY_FULL`). Una pieza sin gemas instaladas rechaza `409 NO_GEMS_INSTALLED` (suposición A2).
+
+**Quitar gemas.** Destruye todas las gemas instaladas; la pieza conserva su lugar (también equipada: no se desequipa), sus ranuras (`gemSocketCount`) y sus escalados. Gratis. Las armas
+mágicas son del Arcanista: `409 GEM_REMOVE_WRONG_MERCHANT`. Sin gemas, `409 NO_GEMS_INSTALLED`. Las mejoras NPC siguen conservando las gemas.
+
+| HTTP | Código | Condición |
+| --- | --- | --- |
+| 400 | `VALIDATION_FAILED` | DTO inválido (lista fuera de `stash`/`loadout`/`equipment`, slot, `equipmentSlot` que no es un slot de equipo, ids, ticket) |
+| 400 | `GEM_FUSION_INVALID_INPUT` | No son exactamente 3 instancias distintas |
+| 409 | `GEM_FUSION_INVALID_INPUT` | Una entrada no es una gema del catálogo |
+| 409 | `GEM_NOT_AVAILABLE` | Ninguna gema con ese slot, `lootId` e `instanceId` en la lista indicada |
+| 409 | `GEM_FUSION_MISMATCH` | Las tres gemas no comparten `lootId` |
+| 409 | `GEM_FUSION_MAX_SIZE` | Perfectas o gemas especiales (sólo existen en tamaño Gema) |
+| 409 | `INSUFFICIENT_FUNDS` | Oro insuficiente para el tamaño de entrada |
+| 409 | `INVENTORY_FULL` | El `loadout` no puede recibir el resultado |
+| 409 | `INSTANCE_MISMATCH` | El slot no contiene esa pieza de equipo |
+| 409 | `NO_GEMS_INSTALLED` / `GEM_REMOVE_WRONG_MERCHANT` | Pieza sin gemas / arma mágica en el Herrero |
+| 409 | `REVISION_CONFLICT`, `RESERVATION_PENDING`, `TRANSACTION_ID_REUSED`, `INVENTORY_MIGRATION_REQUIRED` | Como install |
+
+Los rechazos no cambian listas, Oro, receipts ni revisión. Tests: `tests/inventory.gems.fusion.test.js`, `tests/inventory.gems.extraction.test.js`.
+
 ### Raid: admisión y extracción (Origin)
 
 El estado de Raid sigue llevando sólo índices de catálogo (L3): la admisión firma `items` por unidad (`{lootId, amount: 1}` para las
