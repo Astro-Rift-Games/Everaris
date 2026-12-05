@@ -155,6 +155,10 @@ public sealed class NetworkSpawnManager : NetworkRunnerCallbacksAdapter
     [SerializeField, Range(0, 100)]
     private int _jarBreakableChancePercent;
 
+    [Tooltip("Dungeon socket Altar (TASK-349). Optional: a scene without a SocketAltar spawn group, or without this reference, spawns none.")]
+    [SerializeField]
+    private NetworkPrefabRef _socketAltarPrefab;
+
     [SerializeField]
     private LootDefinitionCatalog _lootCatalog;
 
@@ -194,6 +198,8 @@ public sealed class NetworkSpawnManager : NetworkRunnerCallbacksAdapter
     private readonly List<NetworkObject> _cleanupBuffer = new();
     private readonly InitialLootSpawnState _lootSpawnState = new();
     private readonly InitialBreakableSpawnState _breakableSpawnState = new();
+    private readonly SocketAltarSpawnState _socketAltarSpawnState = new();
+    private readonly List<Transform> _socketAltarPointBuffer = new();
     private bool _resultsWorldCleanupAttempted;
     private int _resultsWorldCleanupFailureCount;
 
@@ -375,6 +381,28 @@ public sealed class NetworkSpawnManager : NetworkRunnerCallbacksAdapter
     internal void Test_AdmitProfile(ProfileId profileId, PlayerRef player)
     {
         _admittedProfiles[profileId.Value] = player;
+    }
+
+    /// <summary>
+    /// Testing seam (TASK-349): runs the Altar step of the initial Raid bootstrap, the very method the bootstrap calls, over
+    /// <paramref name="groups"/> with <paramref name="lootSessionSeed"/> as the Raid's loot session seed, without the match, scene
+    /// and participant machinery the full bootstrap needs. Running it again in the same Raid reuses the same seed.
+    /// </summary>
+    internal bool Test_RunSocketAltarBootstrapStep(IReadOnlyList<SpawnGroupDefinition> groups, ulong lootSessionSeed)
+    {
+        Test_SetLootSessionSeed(lootSessionSeed);
+        return SpawnConfiguredSocketAltar(_runner, groups);
+    }
+
+    /// <summary>
+    /// Testing seam (TASK-349): fixes the Raid's loot session seed, the value <see cref="EnsureLootSessionSeed"/> would otherwise draw
+    /// from the system RNG, so a test that runs the real initial bootstrap decides its Altar from a seed it chose. It changes nothing
+    /// else and runs no bootstrap step.
+    /// </summary>
+    internal void Test_SetLootSessionSeed(ulong lootSessionSeed)
+    {
+        _lootSessionSeed = lootSessionSeed;
+        _hasLootSessionSeed = true;
     }
 
     /// <summary>
@@ -622,6 +650,7 @@ public sealed class NetworkSpawnManager : NetworkRunnerCallbacksAdapter
     public NetworkPrefabRef BreakablePrefab => _breakablePrefab;
     public NetworkPrefabRef JarBreakablePrefab => _jarBreakablePrefab;
     public int JarBreakableChancePercent => _jarBreakableChancePercent;
+    public NetworkPrefabRef SocketAltarPrefab => _socketAltarPrefab;
 
     /// <summary>
     /// Reads the expedition's frozen Friendly Fire policy. If the context is unavailable,
@@ -788,6 +817,7 @@ public sealed class NetworkSpawnManager : NetworkRunnerCallbacksAdapter
         _usedEnemySpawnPoints.Clear();
         _lootSpawnState.Clear();
         _breakableSpawnState.Clear();
+        _socketAltarSpawnState.Clear();
         _resultsWorldCleanupAttempted = false;
         _resultsWorldCleanupFailureCount = 0;
         _lootSessionSeed = 0;
@@ -866,6 +896,7 @@ public sealed class NetworkSpawnManager : NetworkRunnerCallbacksAdapter
         _usedEnemySpawnPoints.Clear();
         _lootSpawnState.Clear();
         _breakableSpawnState.Clear();
+        _socketAltarSpawnState.Clear();
         _lootSessionSeed = 0;
         _hasLootSessionSeed = false;
         _spawnPointLookup.Clear();
@@ -919,6 +950,7 @@ public sealed class NetworkSpawnManager : NetworkRunnerCallbacksAdapter
         _breakablePrefab = configuredManager._breakablePrefab;
         _jarBreakablePrefab = configuredManager._jarBreakablePrefab;
         _jarBreakableChancePercent = configuredManager._jarBreakableChancePercent;
+        _socketAltarPrefab = configuredManager._socketAltarPrefab;
         _lootCatalog = configuredManager._lootCatalog;
         _abilityCatalog = configuredManager._abilityCatalog;
         if (configuredManager._reconnectBudgetConfig != null)
@@ -1405,6 +1437,7 @@ public sealed class NetworkSpawnManager : NetworkRunnerCallbacksAdapter
         _sceneSpawnPointConfiguration = null;
         _lootSpawnState.Clear();
         _breakableSpawnState.Clear();
+        _socketAltarSpawnState.Clear();
         _usedEnemySpawnPoints.Clear();
 
         // Encounter state never carries over to another scene (TASK-330).
@@ -1738,12 +1771,24 @@ public sealed class NetworkSpawnManager : NetworkRunnerCallbacksAdapter
                     case InitialSpawnGroupPolicy.SpawnKind.ReinforcementPoints:
                         // Silently skipped during bootstrap. They are consumed by the dynamic reinforcement director.
                         break;
+                    case InitialSpawnGroupPolicy.SpawnKind.SocketAltar:
+                        // One roll per Raid over the points of every Altar group: it runs once after this loop.
+                        break;
                     default:
                         Debug.LogWarning(
                             $"[NetworkSpawnManager] Initial spawning for group '{group.Group}' is not implemented. The group was skipped.",
                             this);
                         break;
                 }
+            }
+
+            // TASK-349 S1: the Altar is rolled here and only here. This pass runs once per Raid and a resumed (Host Migration)
+            // runner refuses it, so the new Host never rolls again; its Altar, if any, comes back by state copy.
+            if (!SpawnConfiguredSocketAltar(_runner, _sceneSpawnPointConfiguration.SpawnGroups))
+            {
+                failure = "Socket Altar bootstrap failed.";
+                _initialRaidBootstrapState = InitialRaidBootstrapState.Failed;
+                return false;
             }
 
             if (!TrySpawnEncounterRooms(out failure))
@@ -4401,6 +4446,7 @@ public sealed class NetworkSpawnManager : NetworkRunnerCallbacksAdapter
         _usedEnemySpawnPoints.Clear();
         _lootSpawnState.Clear();
         _breakableSpawnState.Clear();
+        _socketAltarSpawnState.Clear();
         _lootSessionSeed = 0;
         _hasLootSessionSeed = false;
         _spawnPointLookup.Clear();
@@ -5337,6 +5383,114 @@ public sealed class NetworkSpawnManager : NetworkRunnerCallbacksAdapter
         return true;
     }
 
+    /// <summary>
+    /// Rolls the Dungeon socket Altar once for this Raid (15%, at most one, one authored point) and spawns it. Returns false only
+    /// for an integration failure that must stop the bootstrap; a missing group, an unset prefab or a roll that passes nothing spawn
+    /// nothing and return true.
+    /// </summary>
+    private bool SpawnConfiguredSocketAltar(NetworkRunner runner, IReadOnlyList<SpawnGroupDefinition> groups)
+    {
+        if (runner == null || runner != _runner || !runner.IsServer)
+        {
+            return false;
+        }
+
+        if (SocketAltarSpawnRules.CollectPoints(groups, _socketAltarPointBuffer) == 0)
+        {
+            // The scene has no Altar markers (Gameplay and the elevation sandbox among them): nothing to do, nothing to log.
+            return true;
+        }
+
+        if (!_socketAltarPrefab.IsValid)
+        {
+            Debug.LogWarning(
+                "[NetworkSpawnManager] The scene has Socket Altar markers but its manager has no Altar prefab. No Altar will spawn in this Raid.",
+                this);
+            return true;
+        }
+
+        if (!EnsureLootSessionSeed(runner))
+        {
+            Debug.LogError("[NetworkSpawnManager] The Altar roll was skipped because a server-owned session seed could not be created.", this);
+            return false;
+        }
+
+        if (!SocketAltarSpawnRules.TryRoll(
+                _socketAltarSpawnState,
+                groups,
+                _lootSessionSeed,
+                _currentSceneLoadGeneration,
+                _socketAltarPointBuffer,
+                out Transform point))
+        {
+            return true;
+        }
+
+        NetworkObject altar = SpawnSocketAltar(runner, point, out bool fatalIntegrationFailure);
+        if (altar != null)
+        {
+            _socketAltarSpawnState.RecordSpawn(altar);
+        }
+
+        return !fatalIntegrationFailure;
+    }
+
+    private NetworkObject SpawnSocketAltar(NetworkRunner runner, Transform point, out bool fatalIntegrationFailure)
+    {
+        fatalIntegrationFailure = false;
+        if (runner == null || runner != _runner || !runner.IsServer || point == null || !_socketAltarPrefab.IsValid)
+        {
+            return null;
+        }
+
+        NetworkPrefabId prefabId = runner.Config != null
+            ? runner.Config.PrefabTable.GetId((NetworkObjectGuid)_socketAltarPrefab)
+            : default;
+        if (!prefabId.IsValid)
+        {
+            Debug.LogError("[NetworkSpawnManager] The configured Altar prefab is not registered in Fusion's prefab table. No Altar will spawn in this Raid.", this);
+            return null;
+        }
+
+        Vector3 position = point.position;
+        bool callbackApplied = false;
+        NetworkObject callbackObject = null;
+        NetworkSocketAltar callbackAltar = null;
+        NetworkObject altarObject = runner.Spawn(
+            _socketAltarPrefab,
+            position,
+            point.rotation,
+            inputAuthority: null,
+            onBeforeSpawned: (_, instance) =>
+            {
+                callbackObject = instance;
+                callbackAltar = instance != null ? instance.GetComponent<NetworkSocketAltar>() : null;
+                callbackApplied = callbackAltar != null;
+            });
+
+        if (altarObject == null)
+        {
+            Debug.LogError($"[NetworkSpawnManager] Altar spawn failed at point '{point.name}', position {position}.", this);
+            return null;
+        }
+
+        bool initializedSuccessfully = altarObject.Id.IsValid &&
+            ReferenceEquals(callbackObject, altarObject) &&
+            callbackApplied &&
+            callbackAltar.Object == altarObject;
+        if (!initializedSuccessfully)
+        {
+            Debug.LogError(
+                $"[NetworkSpawnManager] Altar initialization failed at point '{point.name}', position {position}. The instance will be despawned.",
+                altarObject);
+            CompensateFailedSpawn(runner, altarObject, "altar", ref fatalIntegrationFailure);
+            return null;
+        }
+
+        Debug.Log($"[NetworkSpawnManager] Spawned socket Altar at point '{point.name}', position {position}.", altarObject);
+        return altarObject;
+    }
+
     private bool SpawnConfiguredBreakables(NetworkRunner runner, SpawnGroupDefinition definition)
     {
         if (!_breakablePrefab.IsValid)
@@ -5982,6 +6136,7 @@ public sealed class NetworkSpawnManager : NetworkRunnerCallbacksAdapter
         _usedEnemySpawnPoints.Clear();
             _lootSpawnState.Clear();
             _breakableSpawnState.Clear();
+            _socketAltarSpawnState.Clear();
             _lootSessionSeed = 0;
             _hasLootSessionSeed = false;
             _spawnPointLookup.Clear();

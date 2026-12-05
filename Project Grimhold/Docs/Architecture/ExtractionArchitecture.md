@@ -388,6 +388,27 @@ size; the builder reads it from the record like the sockets and the armor level.
 - *Host Migration.* No new `[Networked]` field (the record is already restored); the manual Host plus two Clients check of an extraction in
   flight includes an imbued unit.
 
+#### Dungeon socket Altar outcomes in the extraction commit (TASK-349)
+
+The Dungeon socket Altar ([Item Instances, section 6.7](ItemInstanceArchitecture.md#67-dungeon-socket-altar-task-349-as-built)) changes what a
+player carries in the Raid in three ways, and **all three pass the extraction with no backend change**:
+
+| Altar outcome | What the result carries | Why it is accepted today |
+| --- | --- | --- |
+| One more socket, within the piece maximum | The piece with a higher `gemSocketCount` (a weapon with 4, a chest piece with 5, a helmet with 1) in `items` or `preparedEquipment` | `validateResultItems` and `validateResultEquipment` check each returned piece against its own maximum (`maxSockets` of its piece kind) and the owner schema (5 or 6), not against the NPC-unlockable count or what was admitted. One socket above the maximum is `400 INVALID_INVENTORY` before the result is claimed |
+| Materials spent | Fewer or no Rune Fragments and Attunement Gems in `items` | A result is a list of what the host returns; nothing compares it with the admitted reservation |
+| A sacrificed piece | The piece is absent from `items` or `preparedEquipment` | The same: an item that does not come back is simply not restored. The commit clears the pending reservation and takes `preparedEquipment` from the result, so a slot returned empty stays empty |
+
+There is no admitted-versus-returned comparison anywhere in the commit (the reservation is consumed by the extraction, "not restored as extra
+loot"), so the Altar needs no receipt, no new field and no schema: the unit-staging and commit RPCs, the result body and the owner schema rules
+above are unchanged, and a piece with more sockets travels in the same two-word record. The trust model is the existing one, not a new
+guarantee: the host is trusted to report what the player really holds ([Producer Authorization and Bounded Host Trust](#producer-authorization-and-bounded-host-trust-task-223--sec-223--400)),
+and the backend validates the shape and the maximum of what it receives, not that an Altar was used or that a cost was paid.
+`backend/tests/raid.result.socket.altar.test.js` pins the three cases at the validators and through `ExtractionCommitService.commit` so a
+future change to those rules cannot break the Altar silently. The pin was observed passing on 2026-12-05; a real backend extraction round trip
+remains a manual check (tracker `odd/tasks/task-349-socket-altar.md`). A piece beyond the schema 4 contract (a weapon with more than 2 sockets, any
+socket on another piece) still requires an owner on schema 5 or later, as the schema 5 forms above already state.
+
 ## Team quota progress (supersedes Individual quota progress)
 
 The expedition supports team progress and shared quotas across participants. Initial team roster and team sizes are defined immutably at raid launch via `RaidTeamRoster` (MVP supports teams of size 1 and 2 per rule A-1).

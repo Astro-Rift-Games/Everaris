@@ -4,7 +4,8 @@
 TASK-344 (gem sockets on every equipment piece, inventory schema v5, section 4.8), TASK-345 (effects of the nine
 conventional gems, section 6.5), TASK-346 (effects of the three special gems, section 6.6) and TASK-347 (gem fusion,
 extraction and removal, section 5.3) and TASK-348 (elemental imbuing: inventory schema v6, the Blacksmith operation and the Raid
-transport of the imbuing, sections 4.9, 5.4 and 6.4; the combat contract is in `PlayerCombatArchitecture.md`).
+transport of the imbuing, sections 4.9, 5.4 and 6.4; the combat contract is in `PlayerCombatArchitecture.md`) and TASK-349 (the
+Dungeon socket Altar, the second way to unlock sockets, section 6.7).
 **Owns:** equipment and gem instance identity, instance data, instance persistence/transport rules, the
 gem catalog contract, the conventional and special gem effect contracts, gem Origin, Town gem incrustation and Town gem fusion, extraction and removal. Values marked *provisional* follow the
 project rule of placeholder values until balance; Game Design corrections are a separate final step.
@@ -26,7 +27,7 @@ containers or corpses. This document is the technical contract for that split.
 | NPC equipment upgrades: backend (§5.1, TASK-302) and Unity flow (§5.2, TASK-303) | B/A/S NPC upgrades; armor level carried through the Raid (follow-up) |
 | Raid transport of modifiers, extraction re-issue | Server-side Raid registry, signed host results |
 | Equipment buy-back keeps the instance (§4.3) | Buy-back redesign (Game Design follow-up) |
-| Gems are non-stackable instances with `instanceId` and Origin: 55-definition catalog, identity (loose and installed), Origin, schema v4 and the v3 → v4 migration (TASK-343, sections 2.1 and 4.5 to 4.7) | NPC socket unlock, install into non-weapon pieces and gem compatibility by effect type (TASK-344, later deliveries) |
+| Gems are non-stackable instances with `instanceId` and Origin: 55-definition catalog, identity (loose and installed), Origin, schema v4 and the v3 → v4 migration (TASK-343, sections 2.1 and 4.5 to 4.7) | NPC socket unlock, install into non-weapon pieces and gem compatibility by effect type (TASK-344, sections 4.8, 5.1 and 6.4); the Dungeon Altar unlock (TASK-349, section 6.7) |
 | Gem sockets on every equipment piece: maximum per piece, persisted shapes, schema v5 and the v4 → v5 migration (TASK-344, section 4.8) | |
 | Gem install by instance (§5) | Effects of a conventional secondary on a Perfect gem (§9) |
 | Effects of the nine conventional gems: configurable values, aggregation, caps, runtime application and presentation (TASK-345, §6.5) | Final balance of the values (Doc 25 §14) |
@@ -34,6 +35,7 @@ containers or corpses. This document is the technical contract for that split.
 | Gem Origin assigned on extraction commit (§7) | Gem obtention and buy prices (TASK-350) |
 | Town gem fusion (Arcanist), extraction (Arcanist) and gem removal (Blacksmith): three backend routes, request addressing (stash/loadout slot or equipped piece), identity, capacity, receipts and replay (TASK-347, section 5.3) | Gem identity carried across the Raid (follow-up, §9) |
 | Elemental imbuing (TASK-348): optional `modifiers.imbue` on physical non-training weapons, shields and Helmet/Armor/Gloves/Boots, schema v6 and its migration (section 4.9), the Blacksmith operation (section 5.4), the Raid record bits, admission and extraction (section 6.4); combat in `PlayerCombatArchitecture.md` | Weapon-linked abilities (FIX-163); enemy affinity values (GD-28, FIX-162); necklaces and magic weapons (FIX-164); ObjectValue weights (FIX-165) |
+| Dungeon socket Altar (TASK-349): the Raid unlock of the sockets the NPCs do not unlock, paid with materials or a sacrificed backpack piece, through the existing unit record and the existing extraction (section 6.7) | A Collar piece kind (section 9); loot generated with pre-unlocked sockets (a Loot Tables parameter); Altar art (ART-48) |
 
 TASK-278 L20/L22 supersedes the `arming_sword` recovery fallback: there is no automatic weapon
 grant or auto-equip at Ready/launch (GD Doc 04 §13 / Doc 09 §15). The Trainer provides the chosen
@@ -516,7 +518,8 @@ in `GemSocketRules.cs` (`gem.sockets.parity.test.js`). Gold only, no materials:
 - Check order: eligibility (`UPGRADE_NOT_ELIGIBLE`), a piece without NPC sockets (`UPGRADE_SOCKET_LIMIT`, so the helmet
   is never a merchant error), merchant (`UPGRADE_WRONG_MERCHANT`), schema (`INVENTORY_MIGRATION_REQUIRED`), NPC limit
   (`UPGRADE_SOCKET_LIMIT`), then Gold (`INSUFFICIENT_FUNDS`). The NPC never goes past its own sockets even when the piece
-  maximum is higher.
+  maximum is higher. The sockets above the NPC count are unlocked only at the Dungeon Altar, a Raid operation that never runs on the
+  backend (section 6.7); this operation never goes past its own sockets.
 - Pieces other than weapons only store sockets from schema 5; a weapon unlocks at schema 3, 4 or 5.
 - `first_socket` stays as a backward-compatible alias: it is `unlock_socket` only for a weapon with 0 sockets (100 Gold, no
   materials; the former 180 Gold plus Attunement Gem and Rune Fragments are gone) and otherwise gives `UPGRADE_SOCKET_EXISTS`;
@@ -1366,6 +1369,91 @@ tooltip lists them per socketed gem like the conventional ones: `−25% desplaza
 `+25% curación recibida` (Sanación) and `+25% Stamina de consumibles` (Recuperación). Without a table the line is omitted.
 The Town character sheet adds no row for them.
 
+### 6.7 Dungeon socket Altar (TASK-349, as built)
+
+**Status: as built — TASK-349.** Doc 25 section 7: the Dungeon Altar is the second way to unlock sockets, for the sockets above what the
+Blacksmith and the Arcanist unlock (section 5.1). It happens inside the Raid, on the unit records of section 6.4, and it adds no field,
+schema or backend operation. This subsection owns the unlock rule, its cost and the two writes; the ritual, its reservation and its
+interruptions are in [Player Interaction, TASK-349](PlayerInteractionArchitecture.md#task-349-dungeon-socket-altar), the spawn roll is in
+[Raid Generation Lifecycle](RaidGenerationLifecycleArchitecture.md#dungeon-socket-altar-spawn-task-349), the Host Migration behavior is in
+[Host Migration recovery](HostMigrationRecoveryArchitecture.md#dungeon-socket-altar-task-349) and the extraction of its outcome is in
+[Extraction](ExtractionArchitecture.md#dungeon-socket-altar-outcomes-in-the-extraction-commit-task-349). The EditMode, PlayMode and backend
+tests named below were observed failing (RED) and then passing (GREEN) on 2026-12-05 (`odd/tasks/task-349-socket-altar.md`); what remains
+manual is a real multi-process Host Migration, a real disconnect, the in-game appearance rate and a real backend extraction round trip.
+
+**One pure rule.** `SocketAltarRules` (`Assets/Scripts/Player/Equipment/`) validates and commits the whole unlock. `Evaluate` reads the
+backpack slots, their records and the request and returns either a failure or the cost row and the record the target would hold; it
+writes nothing. `TryApply` runs `Evaluate` and only then commits, on the spans it was given, so a rejection leaves the slots, the records
+and the output untouched. A caller that must write elsewhere in the same step passes copies (below).
+
+**Cost.** The row is chosen by the ordinal of the socket being unlocked, which is the current socket count plus one, never by the piece
+kind. Doc 25 section 7:
+
+| Ordinal | Rune Fragments (`RES_RUNE_FRAGMENT`) | Attunement Gems (`RES_ATTUNEMENT_GEM`) | Alternative: sacrificed piece, minimum ObjectValue |
+| --- | --- | --- | --- |
+| 1st | 2 | 1 | 200 |
+| 2nd | 3 | 1 | 300 |
+| 3rd | 5 | 1 | 500 |
+| 4th | 10 | 2 | 1,000 |
+| 5th | 15 | 3 | 1,500 |
+
+- *Maximum.* The piece never exceeds `GemSocketRules.MaxSockets(kind)` (Weapon 4, Shield 4, Chest 5, Gloves 2, Boots 2, Helmet 1, the table
+  of section 4.8). A piece at its maximum is rejected (`MaximumReached`) before any cost is read. The NPC count of section 5.1 does not
+  limit the Altar: it unlocks the ordinals the NPC does not, the 3rd and 4th of a weapon or shield, the 3rd to 5th of a chest piece, the
+  2nd of gloves and boots and the 1st of a helmet, and it also accepts a piece that has fewer sockets than its NPC count.
+- *Materials.* Both materials are counted across every backpack stack, whatever its loot origin, and removed from the lowest slots
+  first. The Stash, the equipment and containers are never read. Fewer than the row asks for is `InsufficientMaterials`.
+- *Sacrifice.* One backpack slot holding exactly one equipment piece, never the target when the target is also in the backpack
+  (`SacrificeIsTarget`). Its value is `NpcUpgradeRules.TryGetInstanceObjectValue`, the one public function: the same arithmetic as the
+  projected value of the Town upgrade preview and the backend `objectValue(lootId, instance)`, with no new formula. A weapon is valued
+  by its template value, its scaling grade and the flat first-socket bonus when it has any socket; a Helmet, Armor, Gloves or Boots
+  piece by its template value and upgrade level; a shield by its template value alone (it has no level); every kind adds the value of its
+  imbuing. **Installed gems add nothing**, so socketing a gem does not make a piece a better sacrifice. A piece that
+  is not equipment or whose record does not decode is `InvalidSacrifice`; a value under the row is `InsufficientSacrificeValue`. The
+  sacrifice destroys the whole unit with its gems, sockets, scaling, armor level and imbuing: the slot and its record are cleared
+  (`LootInventoryRules.TryExtract`).
+- *Target.* A backpack slot with one valid equipment piece, or an equipped slot. An equipped target is read from the equipped record
+  and returned grown in `equippedRecord`; the rule never writes equipment.
+- *Growth.* The target record is decoded with the existing record rules and re-encoded with one more empty socket in the last position:
+  every installed gem stays where it is, and the weapon scaling, armor level and imbuing are kept. A record that does not decode (a
+  reserved bit set, a gem that no longer fits) is `NotRepresentable` and is never truncated or repaired, as in Raid socketing. The
+  socket count lives in word 0 bits 12-14 of the record (section 6.4), so **the Altar needs no new record field**: it rewrites the same
+  two words, and the Raid word-count pins do not move.
+
+Failures, in `SocketAltarFailure`: `InvalidRequest`, `InvalidTarget`, `NotRepresentable`, `MaximumReached`, `InsufficientMaterials`,
+`InvalidSacrifice`, `SacrificeIsTarget` and `InsufficientSacrificeValue`.
+
+**The two writes.**
+
+- *Backpack.* `PlayerLootReceiver.TryApplySocketAltar(request, commit, out equippedRecord)` is State Authority only. It reads the
+  backpack state, runs `SocketAltarRules.TryApply` on copies and, when `commit` is true and the rule passed, writes the slots and
+  records in one `WriteSlots`, the same path as Raid gem socketing (section 6.4, "Dungeon socketing from the backpack"), so the per-slot Raid
+  loot origin ledger stays consistent and no tick shows the cost gone with the socket missing. With `commit` false it only validates.
+  It refuses while the player is extracted. The materials and the sacrificed piece leave through that path; there is no second removal
+  route.
+- *Equipped record.* `PlayerWeaponEquipmentNetworkController.TryRewriteSlotRecord(slot, expectedCatalogIndex, expectedRecord,
+  newRecord, commit)` is State Authority only and a compare-and-set of one slot: the slot must still hold the expected template and the
+  expected record, and the new record must validate for that template, otherwise nothing changes. It writes the record with
+  `SetSlotModifiers` and bumps `EquipmentRevision`, so the derived totals and the active weapon rebuild from the new record; the
+  item and its Raid origin are untouched. `commit` false only reports whether the rewrite would be accepted, so the one method serves
+  the validation and the write. The one-word weapon carrier limit of section 6.4 does not apply: the eight equipped properties already
+  hold the full two-word record.
+- *Completion order.* At the end of the ritual `NetworkSocketAltar` resolves the request against the AUTHORITATIVE backpack and equipment
+  (the request names slots, never a record), then validates the backpack and the equipped rewrite without writing, then commits the
+  backpack and the equipped record, all in one synchronous call. A piece or sacrifice that is no longer the one the player accepted at
+  the start (its template or its record changed during the ritual) is never consumed: the completion is refused and nothing is written.
+
+**Tests (observed RED, then GREEN).** EditMode `SocketAltarRulesTests` (the pure rule, with a synthetic catalog) and `EquipmentInstanceValueTests` (the public
+instance value pinned against `NpcUpgradeRules.Preview` on the real catalog); PlayMode
+`SocketAltarPlayModeTests` (materials, sacrifice, equipped target, maximum, completion failure with nothing consumed).
+
+**Open scope limits.**
+
+- There is **no Collar** piece kind in code (section 9), so the Altar cannot unlock a Collar socket and the cost table has no row for one.
+- Loot generated with sockets already unlocked is unrelated: it is a Loot Tables parameter (section 6.4, "Dungeon variants and drops"),
+  and a piece that arrives with its sockets unlocked simply starts at a higher ordinal here.
+- The Altar unlocks one socket per use and is spent for the Raid after one successful ritual; the use rules are in Player Interaction.
+
 ## 7. Extraction and reservation
 
 - The host publishes items as `{ lootId, amount, modifiers? }`; equipment entries have
@@ -1422,7 +1510,8 @@ The Town character sheet adds no row for them.
   before `INVENTORY_GEM_PROTOCOL_GATE` is enabled; the Unity v4 Town protocol and install by instance
   are implemented (§5).
 - **Collar piece (TASK-345):** Doc 25 allows gems in a necklace/collar, but no such equipment piece exists in code, so its
-  gems cannot be socketed or aggregated. Adding it needs a slot, a socket maximum (§4.8) and a `GemEffectRules.IsSlotActive` rule.
+  gems cannot be socketed or aggregated, and the Dungeon Altar (section 6.7) has no Collar to unlock a socket on. Adding it needs a slot, a
+  socket maximum (section 4.8) and a `GemEffectRules.IsSlotActive` rule.
 - **Guardián is not charged (TASK-345, S7):** block Stamina cost and Guard Break (Doc 18 §4.4) are not implemented. Guardián is
   computed, capped, shown and covered by the pure `GemEffectRules.GuardianBlockCost`; charging it in combat is a follow-up.
 - **Recuperación has no consumer (TASK-346):** no Stamina-restoring consumable exists in code or in Doc 14, so
@@ -1457,3 +1546,6 @@ socketing.
 TASK-348 (branch `feat/task-348-elemental-imbuing`): schema v6, imbuing config and migration (section 4.9; deploy readers, migrate with
 `--apply`, then enable `INVENTORY_IMBUE_PROTOCOL_GATE`) → Blacksmith operation (section 5.4) → Raid record, admission and extraction
 (section 6.4) → combat (`PlayerCombatArchitecture.md`) → Town UI.
+
+TASK-349 (branch `feat/task-349-socket-altar`): pure Altar rules and the public instance value → networked Altar and ritual → spawn roll,
+prefab and Catacombs markers → presentation → this section 6.7 and the backend extraction pin. No backend change, schema or migration.

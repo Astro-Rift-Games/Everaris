@@ -325,6 +325,82 @@ Unlike timed consumables (potions) which deduct items only upon successful timer
 - **`CON_SMOKE_BOMB`**: Aimed throw with a short 0.5s execution channel that deploys a neutral smoke zone (`NetworkSmokeZone`) at the target location. Deals no damage; creates an area of radius 3.0m lasting 8.0s.
 - **Smoke Line-of-Sight Occlusion**: Active smoke zones register in `SmokeZoneRegistry`. Both player field-of-view (`VisionQuery`) and enemy perception sensors (`EnemyMovementAIController`) query `SmokeZoneRegistry.IsLineOccluded` to block vision through or into the smoke cloud. Point-blank mutual visibility within 1.2m is preserved when both viewer and target are inside the same smoke zone.
 
+## TASK-349: Dungeon socket Altar
+
+`NetworkSocketAltar` (`Assets/Scripts/Scenario/Altar/`) is the Dungeon socket Altar of Doc 25 section 7: one world `NetworkObject` per Raid
+where a player pays to unlock one more gem socket on a piece. The unlock rule, its cost and its two writes are in
+[Item Instances, section 6.7](ItemInstanceArchitecture.md#67-dungeon-socket-altar-task-349-as-built); this section owns how a player
+reaches it, the ritual and what interrupts it.
+
+**The interaction only opens the panel.** The Altar implements `IInteractable`, but `Interact` changes no state. `CanInteract` is true for any
+registered Altar, so a spent or occupied one is still reached and can say why it is unusable instead of silently leaving the candidates.
+`Interact` returns `Succeeded` when the interactor may use the Altar (the local panel opens, where the player chooses the target piece and
+the payment) and `TargetUnavailable` when it is spent or reserved by another player; the occupant itself is let through, so it can
+reopen its own panel. A client never reaches `Interact`: it runs on State Authority, as every interaction does.
+
+**Ritual request and cancel are RPCs on the Altar.** The panel confirms with `TryRequestRitual` and cancels with `TryCancelRitual`; each
+sends an RPC to State Authority (`RpcSources.All`, `RpcTargets.StateAuthority`, reliable, also invoked locally on the Host). Nothing about
+the interaction pipeline carries them. The request and the cancel are only issued from UI and `Render` callbacks, never from `FixedUpdateNetwork`,
+because Fusion refuses RPCs during resimulation ticks. Sender validation: the RPC names the avatar by `NetworkId`, and State Authority honors it only
+when that avatar's Input Authority is the RPC source (the player object of a participant is not the avatar), so nobody can act for
+another player's avatar (a Host that raises the RPC itself is its own local player); a request that fails this check is rejected
+as `RuleRejected` with `InvalidRequest` and reserves nothing. The request never carries a record or a catalog index: it
+names the target (backpack slot or equipped slot), the payment kind and the sacrifice slot, and State Authority reads the real pieces
+from the occupant's authoritative backpack and equipment. Requests and cancels are queued (at most 8) and resolved in arrival order on the next
+forward `FixedUpdateNetwork`, so two requests of one tick give the second a "reserved" and never a lost one. A cancel is honored only
+from the occupant.
+
+**Exclusive reservation, from confirmation.** The reservation starts when State Authority accepts the confirmed request, not when the
+panel opens (decision of the task): the occupant avatar, its player, the accepted request with the pinned catalog indices and records,
+the 5 s timer and the damage baseline are all `[Networked]`. A second player is rejected `Reserved` while it lasts and `Spent` after
+a completed ritual. A request is also rejected when the requester is not in the session, is dead or Downed, or is out of the
+interaction range, and when the unlock rule refuses it (`RuleRejected` with its `SocketAltarFailure`); none of those reserves anything.
+
+**The ritual is 5 seconds and State Authority evaluates it.** `_ritualDurationSeconds` defaults to `SocketAltarRules.RitualDurationSeconds`
+(5) and the deadline is a replicated `TickTimer`. The Altar is also `IAfterTick`, as the lockpick channel is: it evaluates the occupant
+after the simulation of the tick, so damage or movement committed on the deadline tick interrupts before the ritual can complete.
+The pure decision is `SocketAltarRitualRules.EvaluateTick`; the Altar only gathers the snapshot of the occupant and applies the verdict.
+
+| Interruption | Source | Reason |
+| --- | --- | --- |
+| Disconnect | the avatar no longer exists, or its player is no longer valid in the runner | `Disconnected` |
+| Death | the occupant is not alive | `Dead` |
+| Downed | `PlayerDownedGate.IsDowned` (assumption A2: Downed interrupts like death) | `Downed` |
+| Damage | `PlayerCharacter.LastDamageTickPlusOne` differs from the value stored when the ritual started; a fully mitigated or blocked hit never reaches `OnDamageApplied` and does not count | `Damage` |
+| Leaving range | the Altar is no longer among the targets the avatar's own `IInteractionTargetQuery` returns with the `PlayerInteractionConfig` distance and layers, which also matches floor and cota | `OutOfRange` |
+| Cancel | an accepted `TryCancelRitual` from the occupant; closing the Altar panel calls it, and no input action was added | `Cancelled` |
+
+When more than one applies on a tick the order is disconnect, death, Downed, damage, range; an interruption always wins over a deadline
+reached on the same tick. **An interruption releases the reservation and consumes nothing**: the backpack and the equipment are
+untouched, the Altar is not spent and the same or another player can start again.
+
+**Completion re-validates and is single use.** When the timer expires and nothing interrupted, the unlock rule runs again on the
+authoritative state of that tick, and the pinned target and sacrifice (catalog index and record) must still match what the player
+accepted. If it still holds, the backpack and the equipped record are written in the same call, `Spent` is set and the reservation is
+released; if not (materials dropped during the ritual, the piece changed) the ritual ends as an interruption with `RuleRejected`,
+nothing consumed and the Altar not spent. `Spent` is replicated state and rejects every player for the rest of the Raid ("Uso global
+único por instancia"): one successful unlock per Altar.
+
+**Outcome delivery.** A completed or interrupted ritual is replicated (`OutcomeSequence`, kind, reason, rule failure, player and tick),
+and every peer raises `OutcomeObserved` from `Render` when the sequence changes; the baseline is taken in `Spawned`, so a peer that appears
+later never replays an old outcome. A **rejection of a request that never started a ritual is not replicated**: it concerns only the
+requester, so it is queued locally when the requester is the local player (or the Host itself) and sent through a targeted RPC to that
+player otherwise, the way interaction results reach their owner. The panel filters a rejection by the local player; the occupant and the
+other players read the replicated outcome and `IsSpent`, `IsReserved`, `OccupantAvatarId` and `RitualProgress`.
+
+**Presentation is local only.** The prompt, the panel, the progress and the "in use" and "spent" states read the replicated properties and
+`OutcomeObserved` in `Render`; they never advance the simulation or write a networked property.
+
+**Composition.** The prefab root carries the `NetworkObject`, the Altar and a trigger collider on the Interactable layer under the
+`NetworkObject`, registered in the runner's `EntityRegistry` on every peer, plus the same `PlayerInteractionConfig` asset the player prefab uses. A
+missing dependency logs an error and leaves the Altar unregistered, hence unreachable.
+
+**Validation.** EditMode `SocketAltarRitualRulesTests` covers the pure decisions. PlayMode `SocketAltarPlayModeTests` runs one runner, so it
+proves the State Authority behavior, the local RPC branch and the state copy; it does **not** prove a remote client's request, the targeted
+rejection to a remote player, a real disconnect or a Host Migration. Those need a manual Host plus Client check (tracker
+`odd/tasks/task-349-socket-altar.md`, manual checklist). The automated coverage was observed RED then GREEN on 2026-12-05; what remains manual
+is a real multi-process Host Migration, a real disconnect, the in-game appearance rate and a real backend extraction round trip.
+
 ## Interactable glow
 
 Source: live Catacombs art direction (glow rule, sections 9.1 and 14.1). The glow communicates that a direct interaction is available; it is configurable per interactable and is local presentation only.

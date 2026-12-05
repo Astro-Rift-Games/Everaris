@@ -30,13 +30,13 @@ Test rule (user, TASK-345 to TASK-348): writers write tests first and production
 ## Tasks
 | ID | Specs | Route | Status | Commit |
 | --- | --- | --- | --- | --- |
-| T1 | S1, S2, S5, S6 backend (schema 6, config, imbue operation, ObjectValue, telemetry, tests, README) | worker (parallel with T2) | done (RED+GREEN observed) | pending authorization |
-| T2 | S1, S2, S5, S6 Unity domain and client (rules mirror, instance model and schema 6 codec, request/result, services, coordinator, value mirror, tests) | worker (parallel with T1) | done (RED+GREEN observed) | pending authorization |
-| T3 | S7 Raid transport (networked records, loot carriers, admission, extraction payload, Host Migration) | worker (after T2) | done (RED+GREEN observed; real multi-process Host Migration pending) | pending authorization |
-| T4 | S3, S4 combat (elemental component on weapon hits, enemy affinity config, player resistance) | worker (after T3) | done (RED+GREEN observed) | pending authorization |
-| T5 | S8 Town UI (Imbuir mode at the Blacksmith), tooltip line | worker (after T2) | done (RED+GREEN observed; visual Town check pending) | pending authorization |
-| T6 | S8 architecture docs (with the behavior units) | worker | done | pending authorization |
-| T7 | All: RED/GREEN + regression | verifier | done (verdict S1-S8 PASS; manual checks open) | pending authorization |
+| T1 | S1, S2, S5, S6 backend (schema 6, config, imbue operation, ObjectValue, telemetry, tests, README) | worker (parallel with T2) | done (RED+GREEN observed) | `490a9117f` |
+| T2 | S1, S2, S5, S6 Unity domain and client (rules mirror, instance model and schema 6 codec, request/result, services, coordinator, value mirror, tests) | worker (parallel with T1) | done (RED+GREEN observed) | `59bc1f4c2` |
+| T3 | S7 Raid transport (networked records, loot carriers, admission, extraction payload, Host Migration) | worker (after T2) | done (RED+GREEN observed; real multi-process Host Migration pending) | `59bc1f4c2` |
+| T4 | S3, S4 combat (elemental component on weapon hits, enemy affinity config, player resistance) | worker (after T3) | done (RED+GREEN observed) | `59bc1f4c2` |
+| T5 | S8 Town UI (Imbuir mode at the Blacksmith), tooltip line | worker (after T2) | done (RED+GREEN observed; visual Town check pending) | `59bc1f4c2` |
+| T6 | S8 architecture docs (with the behavior units) | worker | done | `59bc1f4c2` |
+| T7 | All: RED/GREEN + regression | verifier | done (verdict S1-S8 PASS; manual checks open) | `490a9117f`, `59bc1f4c2` |
 
 Risk: item 1 (persisted format: new modifier and schema 6; the operation consumes gems and Gold), item 3 (shared modifier, Raid transport and damage contracts change) and item 4 (revision-guarded writes, networked state and Host Migration) -> independent verifier.
 
@@ -59,6 +59,7 @@ Risk: item 1 (persisted format: new modifier and schema 6; the operation consume
 - L16 (final verdict, 2026-12-05): S1 to S8 PASS on backend and Unity, no blockers. A4 proven at ApplyDamage level (Specter in Persecucion takes 0 total from an imbued physical hit; in Canalizacion a 20 hit applies 22 with 2 elemental). Unimbued sword and bow deal exactly the previous damage. The scaling fallback is inert today (all 17 weapon assets have coefficient 0). Parent spot check: the four imbue backend files 166/166. Verified docs statements: ExtractionPayloadBuilder.TryRequireOwnerSchema requires owner schema 6 for an imbued unit; AttackExecutionParameters holds the weapon's element and level; the pending releases carry them.
 - L17 (behavior changes to know): MerchantGemTabPolicy.Label and the text switches now throw on an unknown operation instead of falling into the removal text; EnemyCharacter gained a serialized `_elementalAffinity` (default Normal, no prefab re-saved); v11 to v13 admission tokens are pinned on version and the absence of the `imbue` key, not on byte identity with base (the encode path without an imbuing is unchanged on inspection).
 - L18 (operational): test and compile runs re-save the two minimap layout assets; restore them and never commit them. LiberationSans SDF - Fallback.asset and ProjectSettings/VersionControlSettings.asset are modified by the Editor and out of scope. The Editor's auto-tick is left enabled.
+- L19 (2026-12-05): User authorized the commit: `490a9117f` feat(gems): add the elemental imbuing endpoint and inventory schema 6; `59bc1f4c2` feat(gems): add elemental imbuing to the client, the Raid and combat. Not merged into New-Testing, not pushed. Three Editor-regenerated files stayed out of the commits (PlayerInputActions.cs, LiberationSans SDF - Fallback.asset, VersionControlSettings.asset).
 
 ## Manual validation checklist
 - [ ] Town, Blacksmith: Imbuir on a physical weapon, a shield and an armor piece, each in Inventory, in Stash and equipped, with each gem size (Gold 50/150/350/700, gem consumed, element and level shown in the tooltip).
