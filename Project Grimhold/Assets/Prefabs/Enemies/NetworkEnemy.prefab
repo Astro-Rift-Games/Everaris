@@ -2761,6 +2761,11 @@ MonoBehaviour:
   _lootContainer: {fileID: 7201000000000000010}
   _fsm: {fileID: -3796636682103364817}
   _knockbackResistance: 0
+  _elementalAffinity:
+    _fire: 0
+    _ice: 0
+    _lightning: 0
+    _toxic: 0
 --- !u!114 &7201000000000000004
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -3397,6 +3402,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::LootContainerRandomContentConfig
   _table: {fileID: 11400000, guid: 030d210da55b4a74a692dd0c9de23ee5, type: 2}
+  _gemProfile: {fileID: 11400000, guid: a6649dea81bf34b4f9d2e79cea464d0c, type: 2}
 --- !u!114 &704239012396382804
 MonoBehaviour:
   m_ObjectHideFlags: 0

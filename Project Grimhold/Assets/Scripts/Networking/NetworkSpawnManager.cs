@@ -4896,13 +4896,17 @@ public sealed class NetworkSpawnManager : NetworkRunnerCallbacksAdapter
                 container.LootCatalog,
                 container.SlotCapacity,
                 NetworkLootContainer.MaxDistinctLootTypes,
+                randomConfig.GemProfile,
                 out ValidatedLootContainerContentSnapshot snapshot,
+                out GemLootSnapshot gemSnapshot,
                 out error) ||
             !LootContainerContentTableValidation.HasAdditionalStackCapacity(snapshot, out error) ||
             !LootContainerContentRoller.TryRoll(
                 snapshot,
+                gemSnapshot,
                 seed,
                 additionalLootChanceBasisPoints,
+                hasChaosCoin: false,
                 out content,
                 out error) ||
             !LootContainerInitializationRules.TryBuild(
@@ -5303,7 +5307,9 @@ public sealed class NetworkSpawnManager : NetworkRunnerCallbacksAdapter
                 container.LootCatalog,
                 container.SlotCapacity,
                 NetworkLootContainer.MaxDistinctLootTypes,
+                randomConfig.GemProfile,
                 out snapshot,
+                out _,
                 out error))
         {
             return false;
@@ -5733,7 +5739,9 @@ public sealed class NetworkSpawnManager : NetworkRunnerCallbacksAdapter
                 breakable.LootCatalog,
                 breakable.DropCapacity,
                 NetworkLootContainer.MaxDistinctLootTypes,
+                breakable.GemProfile,
                 out snapshot,
+                out _,
                 out error))
         {
             return false;

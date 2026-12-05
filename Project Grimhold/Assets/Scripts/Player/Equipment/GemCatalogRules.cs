@@ -2,7 +2,7 @@ using System.Collections.Generic;
 
 /// <summary>
 /// Pure gem catalog rules (Doc 25 sections 2 and 13, Doc 14): the 55 definitions, their ids and Spanish names,
-/// family derivation, the socketable rule and the placeholder values per size. The editor generator and the
+/// family derivation, the socketable rule and the values per size (Doc 25 section 13: buy, sell and ObjectValue). The editor generator and the
 /// tests read this single source; designers tune the generated assets afterwards.
 /// </summary>
 public static class GemCatalogRules
@@ -33,6 +33,9 @@ public static class GemCatalogRules
 
     private static readonly GemType[] ElementalTypes = { GemType.Fire, GemType.Ice, GemType.Lightning, GemType.Toxic };
     private static readonly GemType[] SpecialTypes = { GemType.Stability, GemType.Healing, GemType.Recovery };
+    private static readonly IReadOnlyList<GemType> ConventionalView = System.Array.AsReadOnly(ConventionalTypes);
+    private static readonly IReadOnlyList<GemType> ElementalView = System.Array.AsReadOnly(ElementalTypes);
+    private static readonly IReadOnlyList<GemType> SpecialView = System.Array.AsReadOnly(SpecialTypes);
     private static readonly GemSize[] LadderSizes = { GemSize.Fragment, GemSize.Shard, GemSize.Gem, GemSize.Perfect };
 
     private static readonly IReadOnlyList<GemCatalogEntry> AllEntries = BuildEntries();
@@ -40,6 +43,18 @@ public static class GemCatalogRules
 
     /// <summary>The 55 catalog definitions in stable order: conventional, elemental, then special types.</summary>
     public static IReadOnlyList<GemCatalogEntry> Entries => AllEntries;
+
+    /// <summary>
+    /// The catalog types of a family in stable order (9 conventional, 4 elemental, 3 special), or an empty list for
+    /// <see cref="GemFamily.None"/>. The one read-only view of the lists, so loot rules never keep a copy.
+    /// </summary>
+    public static IReadOnlyList<GemType> GetTypes(GemFamily family) => family switch
+    {
+        GemFamily.Conventional => ConventionalView,
+        GemFamily.Elemental => ElementalView,
+        GemFamily.Special => SpecialView,
+        _ => System.Array.Empty<GemType>()
+    };
 
     public static GemFamily GetFamily(GemType type)
     {
@@ -101,6 +116,31 @@ public static class GemCatalogRules
         return !string.IsNullOrEmpty(id) && EntriesById.TryGetValue(id, out entry);
     }
 
+    /// <summary>
+    /// The NPC buy price of a gem by size (Doc 25 section 13 Compra column): Fragmento 50, Esquirla 200, Gema 750 for conventional
+    /// and elemental types. False (and 0) when the gem is never bought from a Merchant: Perfecta, special gems and anything that is
+    /// not a valid catalog combination. A price is not an offer: which gems a Merchant offers is the backend catalog (TASK-350).
+    /// </summary>
+    public static bool TryGetBuyPrice(GemType type, GemSize size, out int price)
+    {
+        price = 0;
+        if (!IsValidCombination(type, size) || GetFamily(type) == GemFamily.Special) return false;
+        price = size switch
+        {
+            GemSize.Fragment => 50,
+            GemSize.Shard => 200,
+            GemSize.Gem => 750,
+            _ => 0
+        };
+        return price > 0;
+    }
+
+    public static bool TryGetBuyPrice(string id, out int price)
+    {
+        price = 0;
+        return TryGetEntry(id, out GemCatalogEntry entry) && TryGetBuyPrice(entry.Type, entry.Size, out price);
+    }
+
     private static IReadOnlyList<GemCatalogEntry> BuildEntries()
     {
         var entries = new List<GemCatalogEntry>(DefinitionCount);
@@ -135,7 +175,8 @@ public static class GemCatalogRules
         _ => $"Gema de {TypeName(type)}"
     };
 
-    // Doc 25 section 13 ObjectValue column; special gems (Gem size only) use their own row.
+    // Doc 25 section 13 ObjectValue column; special gems (Gem size only) use their own row. A Perfecta that carries a secondary effect
+    // is valued apart (GemEconomyRules), because the secondary lives on the gem instance, not on the definition.
     private static int GetObjectValue(GemType type, GemSize size)
     {
         if (GetFamily(type) == GemFamily.Special) return 300;
@@ -148,7 +189,7 @@ public static class GemCatalogRules
         };
     }
 
-    // Doc 25 section 13 Venta column. The Compra column is TASK-350 and is intentionally not modelled.
+    // Doc 25 section 13 Venta column; the Compra column is TryGetBuyPrice.
     private static int GetSellValue(GemType type, GemSize size)
     {
         if (GetFamily(type) == GemFamily.Special) return 450;

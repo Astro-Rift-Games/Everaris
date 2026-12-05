@@ -161,12 +161,16 @@ namespace Tests.PlayMode.Loot
                 container.LootCatalog,
                 container.SlotCapacity,
                 NetworkLootContainer.MaxDistinctLootTypes,
+                config.GemProfile,
                 out ValidatedLootContainerContentSnapshot snapshot,
+                out GemLootSnapshot gemSnapshot,
                 out string error), Is.True, error);
             Assert.That(LootContainerContentRoller.TryRoll(
                 snapshot,
+                gemSnapshot,
                 seed,
                 10_000,
+                hasChaosCoin: false,
                 out IReadOnlyList<LootEntry> expected,
                 out error), Is.True, error);
 
@@ -194,8 +198,9 @@ namespace Tests.PlayMode.Loot
             var config = _prefab.GetComponent<LootContainerRandomContentConfig>();
             Assert.That(LootContainerContentTableValidation.TryCreateSnapshot(
                 config.Table, template.LootCatalog, template.SlotCapacity,
-                NetworkLootContainer.MaxDistinctLootTypes,
-                out ValidatedLootContainerContentSnapshot snapshot, out string error), Is.True, error);
+                NetworkLootContainer.MaxDistinctLootTypes, config.GemProfile,
+                out ValidatedLootContainerContentSnapshot snapshot, out GemLootSnapshot gemSnapshot,
+                out string error), Is.True, error);
             Assert.That(WeaponInstanceGenerationDefaults.TryGetRules(
                 template.LootCatalog, out WeaponInstanceGenerationRules rules), Is.True);
 
@@ -203,7 +208,8 @@ namespace Tests.PlayMode.Loot
             IReadOnlyList<LootEntry> rolled = null;
             for (ulong candidate = 1; candidate <= 2000 && seed == 0; candidate++)
             {
-                if (!LootContainerContentRoller.TryRoll(snapshot, candidate, 0, out IReadOnlyList<LootEntry> content, out _))
+                if (!LootContainerContentRoller.TryRoll(snapshot, gemSnapshot, candidate, 0, false,
+                        out IReadOnlyList<LootEntry> content, out _))
                 {
                     continue;
                 }

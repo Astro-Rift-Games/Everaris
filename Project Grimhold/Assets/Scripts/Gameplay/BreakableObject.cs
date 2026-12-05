@@ -31,6 +31,10 @@ public sealed class BreakableObject : NetworkBehaviour, IDamageable
     private LootContainerContentTable _lootTable;
 
     [SerializeField]
+    [Tooltip("Gem loot profile of this source (Doc 25 section 4). Null means the source never drops a gem.")]
+    private GemLootSourceProfile _gemProfile;
+
+    [SerializeField]
     private LootDefinitionCatalog _lootCatalog;
 
     [SerializeField]
@@ -81,6 +85,9 @@ public sealed class BreakableObject : NetworkBehaviour, IDamageable
 
     /// <summary>Weighted static configuration used during authoritative map spawning.</summary>
     public LootContainerContentTable LootTable => _lootTable;
+
+    /// <summary>Gem loot profile of this source, or null when it never drops a gem.</summary>
+    public GemLootSourceProfile GemProfile => _gemProfile;
 
     /// <summary>Catalog that defines every loot identity representable by this obstacle.</summary>
     public LootDefinitionCatalog LootCatalog => _lootCatalog;
@@ -437,13 +444,17 @@ public sealed class BreakableObject : NetworkBehaviour, IDamageable
                     _lootCatalog,
                     DropCapacity,
                     NetworkLootContainer.MaxDistinctLootTypes,
+                    _gemProfile,
                     out ValidatedLootContainerContentSnapshot snapshot,
+                    out GemLootSnapshot gemSnapshot,
                     out error) ||
                 !LootContainerContentTableValidation.HasAdditionalStackCapacity(snapshot, out error) ||
                 !LootContainerContentRoller.TryRoll(
                     snapshot,
+                    gemSnapshot,
                     unchecked((ulong)RandomGenerationSeedBits),
                     AdditionalLootChanceBasisPoints,
+                    hasChaosCoin: false,
                     out IReadOnlyList<LootEntry> rolledDrops,
                     out error) ||
                 rolledDrops.Count > DropCapacity)

@@ -25,6 +25,11 @@ MonoBehaviour:
     _weight: 20
     _minimumAmount: 2
     _maximumAmount: 6
+  - _definition: {fileID: 11400000, guid: 39dd186c5f60dec42fc90e161fd5bfc1, type: 2}
+    _weight: 20
+    _minimumAmount: 1
+    _maximumAmount: 1
   _minimumDistinctStacks: 1
   _maximumDistinctStacks: 2
   _allowEmpty: 0
+  _chaosCoinChanceBasisPoints: 2000

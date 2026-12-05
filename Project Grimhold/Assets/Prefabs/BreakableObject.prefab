@@ -76,6 +76,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::BreakableObject
   _maximumHealth: 25
   _lootTable: {fileID: 11400000, guid: 0a53f81a626e45a991d9362404348e49, type: 2}
+  _gemProfile: {fileID: 11400000, guid: 8bdcd0a58ffc78248a421199a37db427, type: 2}
   _lootCatalog: {fileID: 11400000, guid: f11f98d3ce1283d47adcf8bc420f88a2, type: 2}
   _pickupPrefab:
     RawGuidValue: 5d26f13a358d7894b9419465e4ba1869l
@@ -86,6 +87,7 @@ MonoBehaviour:
   - {x: 0, y: -0.55}
   _intactRenderers:
   - {fileID: 1000000000000000004}
+  _destroyedRenderers: []
   _Health: 0
   _IsDestroyed:
     RawValue: 0
@@ -256,6 +258,10 @@ MonoBehaviour:
   _visibilityOffset: {x: 0, y: 0}
   _visibilityCollider: {fileID: 0}
   _useColliderBounds: 0
+  _visibilityRtpc:
+    idInternal: 0
+    valueGuidInternal: 
+    WwiseObjectReference: {fileID: 0}
 --- !u!114 &6355966433304309389
 MonoBehaviour:
   m_ObjectHideFlags: 0

@@ -173,6 +173,55 @@ public static class LootContainerContentTableValidation
     }
 
     /// <summary>
+    /// Validates the table like the overload without a profile and, for a source that rolls gems (Doc 25 section 4), also
+    /// the gem profile against the catalog: <paramref name="gemSnapshot"/> carries the profile and the catalog index of every gem.
+    /// A table that lists a gem definition is rejected because the gem outcome would then duplicate a table stack. A source without
+    /// a profile (<paramref name="gemProfile"/> null) returns a null gem snapshot and exactly the same snapshot as before.
+    /// Failure always returns a null snapshot.
+    /// </summary>
+    public static bool TryCreateSnapshot(
+        LootContainerContentTable table,
+        LootDefinitionCatalog catalog,
+        int slotCapacity,
+        int distinctLootCapacity,
+        GemLootSourceProfile gemProfile,
+        out ValidatedLootContainerContentSnapshot snapshot,
+        out GemLootSnapshot gemSnapshot,
+        out string error)
+    {
+        gemSnapshot = null;
+        if (!TryCreateSnapshot(table, catalog, slotCapacity, distinctLootCapacity, out snapshot, out error))
+        {
+            return false;
+        }
+
+        if (gemProfile == null)
+        {
+            return true;
+        }
+
+        IReadOnlyList<LootContainerContentTableEntry> entries = table.Entries;
+        for (int i = 0; i < entries.Count; i++)
+        {
+            if (entries[i].Definition.GemDefinition != null)
+            {
+                snapshot = null;
+                error = $"Loot table entry {i} is a gem definition ('{entries[i].Definition.LootId}'); " +
+                    "a source with a gem profile rolls its gems through the profile, not through the table.";
+                return false;
+            }
+        }
+
+        if (!GemLootValidation.TryCreateSnapshot(gemProfile, catalog, out gemSnapshot, out error))
+        {
+            snapshot = null;
+            return false;
+        }
+
+        return true;
+    }
+
+    /// <summary>
     /// Verifies that a Luck-compatible source can always add one distinct stack
     /// beyond its configured base maximum.
     /// </summary>

@@ -392,7 +392,7 @@ namespace Tests.EditMode.Enemies
 
             Assert.That(valid, Is.True, $"Snapshot creation failed: {error}");
             Assert.That(snapshot, Is.Not.Null);
-            Assert.That(snapshot.EntryCount, Is.EqualTo(3));
+            Assert.That(snapshot.EntryCount, Is.EqualTo(4));
             Assert.That(snapshot.MinimumDistinctStacks, Is.EqualTo(1));
             Assert.That(snapshot.MaximumDistinctStacks, Is.EqualTo(2));
             Assert.That(LootContainerContentTableValidation.HasAdditionalStackCapacity(snapshot, out string capacityError), Is.True, capacityError);
