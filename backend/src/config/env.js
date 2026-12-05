@@ -118,8 +118,13 @@ module.exports = {
   get inventorySocketsProtocolGate() {
     return process.env.INVENTORY_SOCKETS_PROTOCOL_GATE === 'true' && this.inventoryGemProtocolGate;
   },
+  // TASK-348: cutover to schema 6 (elemental imbuing on weapons, shields and armor). It implies the sockets gate: v6 never
+  // exists without v5, so the flag alone changes nothing.
+  get inventoryImbueProtocolGate() {
+    return process.env.INVENTORY_IMBUE_PROTOCOL_GATE === 'true' && this.inventorySocketsProtocolGate;
+  },
   get newInventorySchemaVersion() {
-    return this.inventorySocketsProtocolGate ? 5 : this.inventoryGemProtocolGate ? 4 : this.inventoryInstanceProtocolGate ? 3 : this.inventoryProtocolGate ? 2 : 1;
+    return this.inventoryImbueProtocolGate ? 6 : this.inventorySocketsProtocolGate ? 5 : this.inventoryGemProtocolGate ? 4 : this.inventoryInstanceProtocolGate ? 3 : this.inventoryProtocolGate ? 2 : 1;
   },
   get inventorySplitEnabled() {
     return process.env.INVENTORY_SPLIT_ENABLED !== 'false';

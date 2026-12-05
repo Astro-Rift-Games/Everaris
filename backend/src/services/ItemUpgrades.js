@@ -9,6 +9,7 @@ const { normalizeLootId } = require('./InventoryLootIdNormalizer');
 const { PHYSICAL_WEAPONS, MAGICAL_WEAPONS } = require('./CommerceRotationService');
 const { ARMOR_CATEGORIES, ARMOR_MAX_UPGRADE_LEVEL, INSTANCE_SCHEMA, SOCKETS_SCHEMA } = require('./ItemInstances');
 const { nextNpcUnlock, npcUnlockableSocketCount, pieceKindOfCategory, resolveUnlockMerchant } = require('../config/gemSockets');
+const { imbueObjectValue } = require('../config/gemImbuing');
 
 // `first_socket` is the pre-TASK-344 wire name of the weapon's first socket; it stays accepted as an alias that is
 // `unlock_socket` only while the weapon has no socket.
@@ -151,15 +152,19 @@ function planUpgrade({ merchant, operation, lootId, instance, inventorySchemaVer
   return planPrimaryScaling(modifiers);
 }
 
-/** ObjectValue of one instance excluding installed gems (Doc 23 §9.3). */
+/**
+ * ObjectValue of one instance excluding installed gems (Doc 23 §9.3). An imbuing adds the value of its level, whatever the
+ * element (Doc 25 section 13, TASK-348); replacing it changes the level, so the value never accumulates.
+ */
 function objectValue(lootId, instance) {
   const template = getEquipmentTemplate(lootId);
   const modifiers = instance?.modifiers;
+  const imbue = imbueObjectValue(modifiers?.imbue);
   if (template.category === 'Weapon') {
     return template.sellValue + (PRIMARY_SCALING_VALUE_BONUS[modifiers?.primary?.grade] ?? 0) +
-      ((modifiers?.gemSocketCount ?? 0) > 0 ? FIRST_SOCKET_VALUE_BONUS : 0);
+      ((modifiers?.gemSocketCount ?? 0) > 0 ? FIRST_SOCKET_VALUE_BONUS : 0) + imbue;
   }
-  return template.sellValue + ARMOR_VALUE_BONUS[modifiers?.upgradeLevel ?? 0];
+  return template.sellValue + ARMOR_VALUE_BONUS[modifiers?.upgradeLevel ?? 0] + imbue;
 }
 
 /** DefensaFinal = floor(DefensaBase × (1 + BonoMejora)); applied separately to physical and magical defense. */

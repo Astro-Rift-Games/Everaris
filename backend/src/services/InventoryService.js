@@ -38,11 +38,11 @@ const EconomyTelemetry = require('./EconomyTelemetry');
 const { pendingLootResultFilter } = require('./ResultReservationBinding');
 const { getWeeklyRotation, isAllowedByMerchant, getMerchantOffers } = require('./CommerceRotationService');
 
-const { INSTANCE_ID, SOCKETS_SCHEMA, invalidInventory, createEquipment, validateResultItems, resultEquipmentToInstances,
+const { INSTANCE_ID, SOCKETS_SCHEMA, IMBUE_SCHEMA, invalidInventory, createEquipment, validateResultItems, resultEquipmentToInstances,
   equipmentToResult, gemOriginResolver, socketedGemSellValue } = require('./ItemInstances');
 const { UPGRADE_OPERATIONS, planUpgrade, objectValue } = require('./ItemUpgrades');
 const { pieceKindOfCategory, canSocket } = require('../config/gemSockets');
-const { assertFusionRequest, planFusion, planExtraction, planGemRemoval } = require('./GemOperations');
+const { assertFusionRequest, planFusion, planExtraction, planGemRemoval, planImbue } = require('./GemOperations');
 
 const UPGRADE_MERCHANTS = Object.freeze(['general', 'blacksmith', 'arcanist']);
 // Plain materials that unlock slots (Doc 14 §9.1); they are not gems and are never socketable.
@@ -81,9 +81,9 @@ function rejectPendingReservation(character, message) {
   if (character.inventory.pendingReservation) throw { statusCode: 409, errorCode: 'RESERVATION_PENDING', message };
 }
 
-// TASK-347: each Town gem operation (fuse, extract, remove) has its own receipt type (Character receipt enum). A transaction id
-// reused across operations or with another intent is rejected TRANSACTION_ID_REUSED.
-const GEM_RECEIPT_TYPES = Object.freeze({ fuse: 'fuse_gems', extract: 'extract_gems', remove: 'remove_gems' });
+// TASK-347/348: each Town gem operation (fuse, extract, remove, imbue) has its own receipt type (Character receipt enum). A
+// transaction id reused across operations or with another intent is rejected TRANSACTION_ID_REUSED.
+const GEM_RECEIPT_TYPES = Object.freeze({ fuse: 'fuse_gems', extract: 'extract_gems', remove: 'remove_gems', imbue: 'imbue_gem' });
 
 function recordedGemOperation(character, transactionId, intent) {
   const receipt = (character.appliedShopReceipts || []).find(entry => entry.transactionId === transactionId);
@@ -100,19 +100,20 @@ const plainRequest = value => value !== null && typeof value === 'object' && !Ar
 const validationFailed = () => { throw { statusCode: 400, errorCode: 'VALIDATION_FAILED', message: 'Invalid input parameters.' }; };
 
 /**
- * Shared body of a Town gem operation (fuse, extract, remove): guards in the install order (schema, receipt replay,
+ * Shared body of a Town gem operation (fuse, extract, remove, imbue): guards in the install order (schema, receipt replay,
  * retention, revision, reservation), `build` plans the whole outcome on copies of the lists, and one revision-guarded
  * write commits lists, Gold and receipt together; `afterCommit(updated, outcome)` runs once, after a first commit only.
+ * `minSchema` is the inventory schema the operation needs (gem instances, 4, unless it says otherwise; imbuing 6).
  * `build(character, lists, equipment)` returns `{ lists, equipment?, gold, result }`
  * (`equipment` is the prepared-equipment map and is written only when `build` returns it); every rejection happens before the
  * write, so a refused operation changes nothing. A replay returns the stored outcome.
  */
-async function runGemOperation(accountId, ticket, intent, operation, blockedMessage, build, afterCommit) {
+async function runGemOperation(accountId, ticket, intent, operation, blockedMessage, build, afterCommit, { minSchema = 4 } = {}) {
   const { transactionId, expectedRevision } = ticket;
   const character = await Character.findOne({ accountId });
   if (!character) throw { statusCode: 404, errorCode: 'CHARACTER_NOT_FOUND', message: 'No character found for this account.' };
   requireSlotInventory(character);
-  if (inventoryVersion(character) < 4) throw { statusCode: 409, errorCode: 'INVENTORY_MIGRATION_REQUIRED', message: 'Inventory migration is required.' };
+  if (inventoryVersion(character) < minSchema) throw { statusCode: 409, errorCode: 'INVENTORY_MIGRATION_REQUIRED', message: 'Inventory migration is required.' };
   const recorded = recordedGemOperation(character, transactionId, intent);
   if (recorded) return recorded;
   assertWithinRetention(character, transactionId);
@@ -733,6 +734,42 @@ class InventoryService {
         piece.instance.modifiers = plan.modifiers;
         return { lists, ...(intent.pieceList === 'equipment' ? { equipment } : {}), result: { destroyedGemCount: plan.destroyedGemCount } };
       });
+  }
+
+  /**
+   * Blacksmith elemental imbuing (TASK-348, Doc 25 section 10, schema 6): consumes one elemental gem (stash or loadout) and gives
+   * the piece `modifiers.imbue` { element, level } by the gem size, for the Gold of that size. A previous imbuing is replaced with no
+   * refund (`replacedImbue`). The piece is addressed as in `extractGems` (stash, loadout or equipped) and keeps its instance id,
+   * sockets, installed gems and upgrades; success is certain. Rejections change nothing and charge nothing.
+   */
+  static async imbueGem(accountId, body) {
+    const { ticket, intent: pieceIntent } = pieceOperationRequest('imbue', body);
+    const { gem } = body;
+    if (!plainRequest(gem) || typeof gem.list !== 'string' || !Object.hasOwn(CAPACITIES, gem.list) ||
+        typeof gem.lootId !== 'string' || !gem.lootId || typeof gem.instanceId !== 'string' || !INSTANCE_ID.test(gem.instanceId)) validationFailed();
+    assertSlot(gem.slot);
+    const intent = { ...pieceIntent, gem: { list: gem.list, slot: gem.slot, lootId: gem.lootId, instanceId: gem.instanceId } };
+    let imbued;
+    return runGemOperation(accountId, ticket, intent, 'imbuing', 'Cannot imbue equipment while a raid reservation is pending.',
+      (character, lists, equipment) => {
+        const piece = findGemPiece(character, lists, equipment, intent);
+        const requested = intent.gem;
+        const entry = lists[requested.list].find(item => item.slot === requested.slot && item.lootId === requested.lootId &&
+          item.instance?.instanceId === requested.instanceId);
+        if (!entry) throw { statusCode: 409, errorCode: 'GEM_NOT_AVAILABLE', message: 'The gem is not available at the specified slot.' };
+        const plan = planImbue(piece, entry);
+        if ((character.inventory.currency || 0) < plan.gold) {
+          throw { statusCode: 409, errorCode: 'INSUFFICIENT_FUNDS', message: 'Not enough currency for this imbuing.' };
+        }
+        lists[requested.list].splice(lists[requested.list].indexOf(entry), 1);
+        piece.instance.modifiers = plan.modifiers;
+        imbued = { pieceLootId: piece.lootId, replaced: plan.replacedImbue !== undefined };
+        return { lists, ...(intent.pieceList === 'equipment' ? { equipment } : {}), gold: plan.gold, result: {
+          imbue: plan.imbue, ...(plan.replacedImbue === undefined ? {} : { replacedImbue: plan.replacedImbue }),
+          consumedGemInstanceId: plan.consumedGemInstanceId, goldSpent: plan.gold } };
+      }, (updated, outcome) => EconomyTelemetry.recordGemImbue(updated, { gemLootId: intent.gem.lootId, pieceLootId: imbued.pieceLootId,
+        element: outcome.imbue.element, level: outcome.imbue.level, gold: outcome.goldSpent, replaced: imbued.replaced }),
+      { minSchema: IMBUE_SCHEMA });
   }
 
   /**

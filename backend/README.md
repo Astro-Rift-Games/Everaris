@@ -28,7 +28,8 @@ Node.js + Express + Mongoose backend para Project Grimhold.
 | `INVENTORY_PROTOCOL_GATE` | No (default `false`) | Sólo `true` exige protocolo ≥ 2 y documentos v2/v3/v4, salvo que un gate posterior esté activo |
 | `INVENTORY_INSTANCE_PROTOCOL_GATE` | No (default `false`) | Sólo `true` exige protocolo ≥ 3 y documentos v3/v4; tiene precedencia sobre el gate v2. No migra datos |
 | `INVENTORY_GEM_PROTOCOL_GATE` | No (default `false`) | TASK-343: sólo `true` exige protocolo 4 y documentos v4 (instancias de gema); precedencia sobre los gates de instancias y v2; los personajes nuevos nacen v4. No migra datos |
-| `INVENTORY_SOCKETS_PROTOCOL_GATE` | No (default `false`) | TASK-344: sólo `true` **y** `INVENTORY_GEM_PROTOCOL_GATE=true` exigen protocolo 5 y documentos v5 (ranuras de gema en todo el equipamiento); sin el gate de gemas no hace nada; los personajes nuevos nacen v5. No migra datos |
+| `INVENTORY_SOCKETS_PROTOCOL_GATE` | No (default `false`) | TASK-344: sólo `true` **y** `INVENTORY_GEM_PROTOCOL_GATE=true` exigen protocolo 5 y admiten documentos v5 y v6 (ranuras de gema en todo el equipamiento; los v6 son los de la imbución elemental); sin el gate de gemas no hace nada; los personajes nuevos nacen v5. No migra datos |
+| `INVENTORY_IMBUE_PROTOCOL_GATE` | No (default `false`) | TASK-348: sólo `true` **y** `INVENTORY_SOCKETS_PROTOCOL_GATE=true` (que a su vez exige el gate de gemas) exigen protocolo 6 y documentos v6 (imbución elemental); sin el gate de ranuras no hace nada; los personajes nuevos nacen v6. No migra datos |
 | `INVENTORY_SPLIT_ENABLED` | No (default `true`) | Habilita split por slot v2/v3 (sólo stacks, nunca instancias); sólo `false` lo deshabilita; independiente de ambos gates |
 | `ENABLE_DEV_DEBUG_ROUTES` | No (default `false`) | Sólo `true` habilita `/character/debug/mock-fusion-result` fuera de producción |
 | `ENABLE_LEGACY_EXTRACTION` | No (default `false`) | Sólo `true` habilita `/character/me/inventory/extraction` fuera de producción |
@@ -727,10 +728,11 @@ socket      weapon.instance.modifiers.gems: [ null | { instanceId, lootId, origi
 
 | Configuración | Header | Documentos admitidos | Personajes nuevos |
 | --- | --- | --- | --- |
-| Gate de ranuras (con gate de gemas, TASK-344) | `X-Grimhold-Inventory-Protocol: 5` | Sólo v5 | v5 |
-| Gate de gemas | `4` o `5` | v4 y v5 | v4 |
-| Gate de instancias (sin gate de gemas) | `3`, `4` o `5` | v3, v4 y v5 | v3 |
-| Gate v2 | `2`, `3`, `4` o `5` | v2, v3, v4 y v5 | v2 |
+| Gate de imbución (con gates de ranuras y de gemas, TASK-348) | `X-Grimhold-Inventory-Protocol: 6` | Sólo v6 | v6 |
+| Gate de ranuras (con gate de gemas, TASK-344) | `5` o `6` | v5 y v6 | v5 |
+| Gate de gemas | `4`, `5` o `6` | v4, v5 y v6 | v4 |
+| Gate de instancias (sin gate de gemas) | `3`, `4`, `5` o `6` | v3, v4, v5 y v6 | v3 |
+| Gate v2 | `2`, `3`, `4`, `5` o `6` | v2, v3, v4, v5 y v6 | v2 |
 
 Falta/otro header: `426 CLIENT_UPGRADE_REQUIRED` (el mensaje nombra el protocolo del gate más alto activo); documento no admitido:
 `409 INVENTORY_MIGRATION_REQUIRED`. Un v3 sin migrar sigue legible (gemas legadas como strings) mientras el gate de gemas esté apagado.
@@ -951,6 +953,124 @@ una copia, migrar antes v3 → v4, tres reintentos por conflicto, exit 0/1/2). S
 `inventory.inventorySchemaVersion` a 5 con `revision + 1`, en una escritura guardada por versión y revisión: no reescribe inventario
 ni resultados guardados (no llevan ids). Valida el origen como v4 y el candidato como v5; un v4 inválido aborta ese personaje sin
 escribir ni reparar (`INVALID_INVENTORY`). Un v5 se omite (`ALREADY_V5`) y otra versión también (`UNSUPPORTED_VERSION`); reejecutar no
+cambia nada. Summary: `dryRun,scanned,planned,migrated,skipped,aborted,conflicts,exitCode`.
+
+## Inventario: imbución elemental v6 (TASK-348)
+
+Game Design Doc 25 sección 10 (imbución), sección 11 y 12 (operaciones del Herrero: identidad, vista previa, atomicidad) y sección 13
+(ObjectValue). `inventorySchemaVersion: 6`. Un documento v5 válido ya es un documento v6 válido: v6 sólo añade el modifier opcional
+`imbue`, y un documento sin `imbue` es válido en todos los schemas. Los parámetros viven en `src/config/gemImbuing.js`, se espejan en
+`GemImbuingRules.cs` y los fija `tests/gem.imbuing.parity.test.js`.
+
+El Herrero consume **una** gema elemental (Fuego `FIRE`, Hielo `ICE`, Electricidad `LIGHTNING`, Tóxico `TOXIC`) y aplica una única
+imbución a una instancia de equipamiento. El nivel y el Oro dependen del tamaño de la gema consumida; el elemento es el de la gema. El
+éxito es del 100 % y el efecto persiste en la instancia hasta que se reemplaza o se destruye.
+
+| Gema consumida | Nivel | Daño elemental / resistencia | Oro | ObjectValue (provisional, FIX-165) |
+| --- | --- | --- | --- | --- |
+| Fragmento | I | +5 % | 50 | 20 |
+| Esquirla | II | +9 % | 150 | 60 |
+| Gema | III | +12 % | 350 | 180 |
+| Perfecta | IV | +14 % | 700 | 540 |
+
+### Modifier `imbue` (schema 6)
+
+`modifiers.imbue = { element, level }` con `element` uno de `FIRE`, `ICE`, `LIGHTNING`, `TOXIC` y `level` un entero de 1 a 4; sin `imbue` la
+pieza no está imbuida. Sólo lo admiten las **armas físicas** (cualquier arma que no sea mágica ni de entrenamiento), los escudos y las
+cuatro piezas de armadura (Helmet, Armor, Gloves, Boots), tanto en el shape almacenado como en el shape de resultado de Raid (mismo
+objeto, sin ids). Un arma mágica o un arma de entrenamiento con `imbue` es `400 INVALID_INVENTORY`; con schema menor que 6 la clave tampoco
+existe (`400 INVALID_INVENTORY`). No ocupa ranuras ni cambia su compatibilidad. La forma canónica de cada pieza no cambia:
+
+| Pieza | Modifiers v6 con imbución |
+| --- | --- |
+| Weapon | `{ primary?, secondary?, gemSocketCount, gems, imbue }` (el arma sigue declarando sus ranuras, 0 a 4) |
+| Helmet, Armor, Gloves, Boots | `{ upgradeLevel, gemSocketCount?, gems?, imbue }` (`upgradeLevel` sigue siendo obligatorio; las ranuras van juntas o se omiten) |
+| Shield | `{ gemSocketCount, gems, imbue }` con 1 a 4 ranuras, o **sólo `{ imbue }`** si no tiene ranuras; `{}` y `gemSocketCount: 0` siguen siendo inválidos |
+
+`validateResultItems(items, schema)` y `validateResultEquipment(equipment, schema)` aceptan `imbue` sólo con el schema 6 del dueño del resultado
+(sin schema aplican el contrato estricto anterior). `equipmentToResult` y `resultEquipmentToInstances` conservan `imbue`.
+`tests/fixtures/imbue-wire-contract.json` publica la tabla de documentos y veredictos que el test de Unity carga también (generada por
+`tests/item.instances.imbue.test.js` con `WRITE_IMBUE_WIRE_FIXTURE=1`).
+
+### Imbuir (Herrero)
+
+`POST /character/me/inventory/gems/imbue` (mismo router, autenticación y gate que las demás operaciones de gemas; exige schema 6):
+
+```json
+{"transactionId":"imbue-1","expectedRevision":4,"pieceList":"stash","pieceSlot":2,"instanceId":"<piece id>",
+ "gem":{"list":"loadout","slot":7,"lootId":"GEM_FIRE_SHARD","instanceId":"<gem id>"}}
+```
+
+La pieza se direcciona como en `extract`/`remove`: `pieceList` `stash` o `loadout` con `pieceSlot` o, si está equipada,
+`{"pieceList":"equipment","equipmentSlot":"<slot de equipo preparado>","instanceId":"<piece id>"}`. La gema sale de `stash` o `loadout`
+(`gem.list`). Respuesta: `stash`, `loadout`, `revision`, `currency`, `alreadySecured` más:
+
+| Campo | Contenido |
+| --- | --- |
+| `imbue` | `{ element, level }` que quedó en la pieza |
+| `replacedImbue` | `{ element, level }` anterior; sólo si la pieza ya tenía una imbución (se pierde sin devolución) |
+| `consumedGemInstanceId` | `instanceId` de la gema consumida |
+| `goldSpent` | Oro cobrado por el tamaño de la gema (50, 150, 350 o 700) |
+| `preparedEquipment` | Sólo si la pieza estaba equipada |
+
+La pieza conserva su `instanceId`, sus ranuras, sus gemas instaladas y sus escalados: sólo cambia `imbue`. Las operaciones de modificación
+del Herrero conservan identidad y trazabilidad: la remoción de gemas y las mejoras NPC (`/inventory/upgrades`) conservan `imbue`, y la
+extracción del Arcanista destruye la pieza con su imbución. Se usa el mismo runner que fusión, extracción y remoción: una sola escritura
+guardada por revisión de listas, `preparedEquipment` (si aplica), Oro y receipt; el receipt (`type: "imbue_gem"`, `intent.operation: "imbue"`)
+guarda el resultado completo, así que repetir la misma intención con el mismo `transactionId` devuelve ese resultado con
+`alreadySecured: true` sin cobrar ni consumir de nuevo, y otra intención con el mismo id rechaza `409 TRANSACTION_ID_REUSED`. Reemplazar una
+imbución está siempre permitido.
+
+| HTTP | Código | Condición |
+| --- | --- | --- |
+| 400 | `VALIDATION_FAILED` | DTO inválido (ticket, pieza o `gem`; `gem.list` sólo `stash` o `loadout`) |
+| 409 | `INVENTORY_MIGRATION_REQUIRED` | El documento tiene schema menor que 6 |
+| 409 | `INSTANCE_MISMATCH` | El slot no contiene esa instancia de una pieza de equipo |
+| 409 | `GEM_NOT_AVAILABLE` | Sin entrada de gema con ese slot, `lootId` e `instanceId` en esa lista |
+| 409 | `GEM_NOT_ELEMENTAL` | **Nuevo.** La gema no es de la familia elemental (convencional o especial) |
+| 409 | `IMBUE_PIECE_NOT_ELIGIBLE` | **Nuevo.** Arma mágica, arma de entrenamiento o pieza que no se puede imbuir |
+| 409 | `INSUFFICIENT_FUNDS` | Oro menor que el del tamaño de la gema |
+| 409 | `REVISION_CONFLICT`, `RESERVATION_PENDING`, `TRANSACTION_ID_REUSED` | Como las demás operaciones de gemas |
+
+Orden de comprobaciones: DTO, schema, receipt (repetición), retención, revisión, reserva, pieza (`INSTANCE_MISMATCH`), gema
+(`GEM_NOT_AVAILABLE`, `GEM_NOT_ELEMENTAL`), pieza elegible (`IMBUE_PIECE_NOT_ELIGIBLE`), Oro. Ningún rechazo cambia listas, equipo, Oro,
+receipts ni revisión. Tras el primer commit se registra un evento de telemetría `gem_imbue` (sumidero de Oro `gem_imbue`, detalle
+`{ gemLootId, pieceLootId, element, level, replaced }`); una repetición o un rechazo no registran nada.
+
+**ObjectValue.** `objectValue(lootId, instance)` suma el valor del nivel de la imbución (20, 60, 180 o 540 por nivel I a IV), independiente del
+elemento; reemplazarla cambia el nivel, así que no acumula. Una pieza sin `imbue` vale exactamente lo de antes. La venta al comerciante y la
+telemetría usan esa misma función.
+
+### Cutover (`INVENTORY_IMBUE_PROTOCOL_GATE`)
+
+Orden de despliegue: (1) desplegar el backend con soporte v6 **antes de cualquier cliente u host que envíe el header de protocolo 6**;
+(2) desplegar clientes y hosts capaces de leer v6; (3) migrar con `scripts/migrate_imbue_instances.js --apply`; (4) activar el gate. El
+orden de (1) importa: un backend sin soporte v6 responde `426 CLIENT_UPGRADE_REQUIRED` al header 6 siempre que haya algún gate de inventario
+activo (su lista de headers termina en 5), así que un cliente v6 publicado antes queda sin inventario. Un rollback del backend a una
+versión sin soporte v6 una vez publicados esos clientes tiene el mismo efecto (y tampoco lee los documentos v6 migrados): sólo se revierte
+junto con los clientes. El gate exige también `INVENTORY_SOCKETS_PROTOCOL_GATE=true` (y por tanto `INVENTORY_GEM_PROTOCOL_GATE=true`): v6
+implica v5, y el flag solo no cambia nada. Con el gate activo se exige el header `X-Grimhold-Inventory-Protocol: 6` (`426
+CLIENT_UPGRADE_REQUIRED`, mensaje "Inventory protocol 6 is required.") y un documento v6 (`409 INVENTORY_MIGRATION_REQUIRED`). Con el gate
+apagado el endpoint `gems/imbue` sigue existiendo pero responde `409 INVENTORY_MIGRATION_REQUIRED` a todo personaje que no sea v6, y un header 6 es
+válido con los gates anteriores.
+
+### Migración explícita v5 → v6
+
+Desde `backend/`:
+
+```sh
+node scripts/migrate_imbue_instances.js --help
+node scripts/migrate_imbue_instances.js            # simulación (por defecto): no escribe
+node scripts/migrate_imbue_instances.js --dry-run  # igual que sin argumentos
+node scripts/migrate_imbue_instances.js --apply    # migra
+```
+
+A diferencia de las migraciones anteriores, **simula por defecto**: sólo `--apply` escribe (`--dry-run` y `--apply` juntos son un error de uso,
+exit 2). Mismas condiciones que la migración v4 → v5 (`MONGODB_URI` del entorno, **sin tráfico activo**, backup de **characters**, simulación
+sobre una copia, migrar antes v4 → v5, tres reintentos por conflicto, exit 0/1/2). Sólo se migran documentos v5 y sólo sube
+`inventory.inventorySchemaVersion` a 6 con `revision + 1`, en una escritura guardada por versión y revisión: no reescribe inventario ni
+resultados guardados (no llevan ids). Valida el origen como v5 y el candidato como v6; un v5 inválido (por ejemplo con `imbue`) aborta ese
+personaje sin escribir ni reparar (`INVALID_INVENTORY`). Un v6 se omite (`ALREADY_V6`) y otra versión también (`UNSUPPORTED_VERSION`); reejecutar no
 cambia nada. Summary: `dryRun,scanned,planned,migrated,skipped,aborted,conflicts,exitCode`.
 
 ## Resultados autoritativos: unicidad y dedupe (FIX-22)

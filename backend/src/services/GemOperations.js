@@ -7,11 +7,14 @@
  *   planFusion      Arcanist  3 identical gems -> 1 gem of the next size (gold, optional spontaneous secondary)
  *   planExtraction  Arcanist  every installed gem returns to the loadout, the piece is destroyed (free)
  *   planGemRemoval  Blacksmith every installed gem is destroyed, the piece stays where it is (free)
+ *   planImbue       Blacksmith one elemental gem is consumed, the piece gets its imbuing (TASK-348, gold)
  */
 const { randomInt } = require('crypto');
 const { GEM_CATALOG, GEM_FAMILIES, gemLootId, isGemLootId } = require('../config/shopCatalog');
 const { FUSION_GOLD_COST, SECONDARY_CHANCE, nextGemSize } = require('../config/gemFusion');
-const { createGem } = require('./ItemInstances');
+const { imbueOfGem } = require('../config/gemImbuing');
+const { getEquipmentTemplate } = require('../config/shopCatalog');
+const { ARMOR_CATEGORIES, createGem, plainModifiers, isImbuablePiece } = require('./ItemInstances');
 const { normalizeLootId } = require('./InventoryLootIdNormalizer');
 const { MAGICAL_WEAPONS } = require('./CommerceRotationService');
 const { receiveItem } = require('./InventoryEntries');
@@ -130,4 +133,30 @@ function planGemRemoval(piece) {
   return { modifiers, destroyedGemCount: gems.length };
 }
 
-module.exports = { FUSION_INPUT_COUNT, assertFusionRequest, planFusion, planExtraction, planGemRemoval, rollSecondary, secureRandom };
+/** Modifiers of a piece that has none stored yet, in the canonical form its kind takes once it carries an imbuing. */
+function unmodified(lootId) {
+  const { category } = getEquipmentTemplate(lootId);
+  if (category === 'Weapon') return plainModifiers(lootId);
+  // A plain armor piece carries its upgrade level; a shield with an imbuing and no sockets carries only the imbuing.
+  return ARMOR_CATEGORIES.includes(category) ? { upgradeLevel: 0 } : {};
+}
+
+/**
+ * Blacksmith imbuing (Doc 25 section 10): the elemental gem `gem` ({ lootId, instance }, already resolved in the
+ * loadout or the stash) gives `piece` an `imbue` { element, level } by its size, replacing any previous one with no
+ * refund. Only the imbuing changes: instance id, sockets, installed gems and upgrades stay. Success is certain. Returns
+ * `{ gold, modifiers, imbue, replacedImbue?, consumedGemInstanceId }`; the caller checks the Gold and commits.
+ * A conventional or special gem is GEM_NOT_ELEMENTAL; a magic weapon or a piece that cannot be imbued is IMBUE_PIECE_NOT_ELIGIBLE.
+ */
+function planImbue(piece, gem) {
+  const gain = imbueOfGem(gem.lootId);
+  if (!gain) reject(409, 'GEM_NOT_ELEMENTAL', 'Only elemental gems can imbue equipment.');
+  if (!isImbuablePiece(piece.lootId)) reject(409, 'IMBUE_PIECE_NOT_ELIGIBLE', 'This piece cannot be imbued.');
+  const imbue = { element: gain.element, level: gain.level };
+  const previous = piece.instance.modifiers?.imbue;
+  const modifiers = { ...(piece.instance.modifiers === undefined ? unmodified(piece.lootId) : structuredClone(piece.instance.modifiers)), imbue };
+  return { gold: gain.gold, modifiers, imbue: { ...imbue }, ...(previous === undefined ? {} : { replacedImbue: structuredClone(previous) }),
+    consumedGemInstanceId: gem.instance.instanceId };
+}
+
+module.exports = { FUSION_INPUT_COUNT, assertFusionRequest, planFusion, planExtraction, planGemRemoval, planImbue, rollSecondary, secureRandom };
