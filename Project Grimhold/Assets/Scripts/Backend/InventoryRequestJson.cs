@@ -58,6 +58,39 @@ namespace Grimhold.Backend
                 json["expectedRevision"] = install.expectedRevision;
                 return json.ToString(Formatting.None);
             }
+            if (body is FuseGemsRequest fuse)
+            {
+                var gems = new JArray();
+                foreach (var gem in fuse.gems ?? Array.Empty<FuseGemsRequest.Gem>())
+                    gems.Add(new JObject
+                    {
+                        ["list"] = ListName(gem.list), ["slot"] = gem.slot, ["lootId"] = gem.lootId, ["instanceId"] = gem.instanceId
+                    });
+                return new JObject
+                {
+                    ["transactionId"] = fuse.transactionId, ["expectedRevision"] = fuse.expectedRevision, ["gems"] = gems
+                }.ToString(Formatting.None);
+            }
+            if (body is GemPieceOperationRequest pieceOperation)
+            {
+                var json = new JObject
+                {
+                    ["transactionId"] = pieceOperation.transactionId, ["expectedRevision"] = pieceOperation.expectedRevision
+                };
+                // An equipped piece is addressed by its equipment slot name and carries no pieceSlot (the backend ignores it).
+                if (pieceOperation.equipped)
+                {
+                    json["pieceList"] = "equipment";
+                    json["equipmentSlot"] = PreparedEquipmentJsonConverter.Name(pieceOperation.equipmentSlot);
+                }
+                else
+                {
+                    json["pieceList"] = ListName(pieceOperation.pieceList);
+                    json["pieceSlot"] = pieceOperation.pieceSlot;
+                }
+                json["instanceId"] = pieceOperation.instanceId;
+                return json.ToString(Formatting.None);
+            }
             if (body is UpdatePreparedEquipmentRequest equipment && equipment.instanceEquipment.HasValue)
             {
                 var json = new JObject();

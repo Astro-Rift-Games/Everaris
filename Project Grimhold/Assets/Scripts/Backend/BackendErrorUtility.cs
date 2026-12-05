@@ -14,6 +14,13 @@ namespace Grimhold.Backend
         // The refresh token is unknown, expired, revoked or was reused.
         public const string RefreshInvalid = "REFRESH_INVALID";
 
+        // Gem fusion, extraction and removal rejections (TASK-347); each proves nothing was applied.
+        public const string GemFusionInvalidInput = "GEM_FUSION_INVALID_INPUT";
+        public const string GemFusionMismatch = "GEM_FUSION_MISMATCH";
+        public const string GemFusionMaxSize = "GEM_FUSION_MAX_SIZE";
+        public const string NoGemsInstalled = "NO_GEMS_INSTALLED";
+        public const string GemRemoveWrongMerchant = "GEM_REMOVE_WRONG_MERCHANT";
+
         public static string ClassifyConnectionError(string requestError)
         {
             if (string.IsNullOrEmpty(requestError))

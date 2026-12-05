@@ -39,6 +39,45 @@ namespace Grimhold.Backend
                 $"{config.BaseUrl}/character/me/inventory/gems/install", body);
         }
 
+        /// <summary>Arcanist gem fusion (TASK-347); callers preview and confirm first and apply only the returned snapshot.</summary>
+        public static Task<(bool success, GemOperationResult data, BackendError error)> FuseGemsAsync(
+            BackendConfiguration config, string token, FuseGemsRequest body)
+        {
+            if (!IsFusionShape(body))
+                return Task.FromResult((false, default(GemOperationResult), new BackendError
+                    { error = BackendErrorUtility.GemFusionInvalidInput, message = "Gem fusion needs exactly three backend-issued gems." }));
+            return PostJson<FuseGemsRequest, GemOperationResult>(config, token,
+                $"{config.BaseUrl}/character/me/inventory/gems/fuse", body);
+        }
+
+        /// <summary>Arcanist extraction (TASK-347): recovers every installed gem and destroys the piece.</summary>
+        public static Task<(bool success, GemOperationResult data, BackendError error)> ExtractGemsAsync(
+            BackendConfiguration config, string token, GemPieceOperationRequest body) =>
+            PostPieceOperation(config, token, body, "extract");
+
+        /// <summary>Blacksmith gem removal (TASK-347): destroys every installed gem and keeps the piece.</summary>
+        public static Task<(bool success, GemOperationResult data, BackendError error)> RemoveGemsAsync(
+            BackendConfiguration config, string token, GemPieceOperationRequest body) =>
+            PostPieceOperation(config, token, body, "remove");
+
+        private static bool IsFusionShape(FuseGemsRequest body)
+        {
+            if (body.gems == null || body.gems.Length != GemFusionRules.GemsRequired) return false;
+            foreach (var gem in body.gems)
+                if (!EquipmentInstance.IsValidId(gem.instanceId)) return false;
+            return true;
+        }
+
+        private static Task<(bool success, GemOperationResult data, BackendError error)> PostPieceOperation(
+            BackendConfiguration config, string token, GemPieceOperationRequest body, string operation)
+        {
+            if (!EquipmentInstance.IsValidId(body.instanceId))
+                return Task.FromResult((false, default(GemOperationResult), new BackendError
+                    { error = "INSTANCE_MISMATCH", message = "A backend-issued equipment instance is required." }));
+            return PostJson<GemPieceOperationRequest, GemOperationResult>(config, token,
+                $"{config.BaseUrl}/character/me/inventory/gems/{operation}", body);
+        }
+
         /// <summary>One Town NPC upgrade (TASK-302/303); callers confirm first and apply only the returned snapshot.</summary>
         public static Task<(bool success, UpgradeItemResult data, BackendError error)> UpgradeItemAsync(
             BackendConfiguration config, string token, UpgradeItemRequest body)
