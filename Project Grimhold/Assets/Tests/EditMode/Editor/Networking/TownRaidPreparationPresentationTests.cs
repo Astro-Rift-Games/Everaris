@@ -161,6 +161,68 @@ public sealed class TownRaidPreparationPresentationTests
             AssertEmptyEquipment(member);
     }
 
+    private const string LootCatalogPath = "Assets/Scriptable Objects/Loot/Catalogs/LootDefinitionCatalog.asset";
+
+    [Test]
+    public void WeaponReadiness_WithEquippedUsableWeapon_IsReady()
+    {
+        var catalog = UnityEditor.AssetDatabase.LoadAssetAtPath<LootDefinitionCatalog>(LootCatalogPath);
+        var loadout = new PreparedEquipmentLoadout(new LootId("training_short_sword"), default);
+
+        Assert.That(
+            TownRaidPreparationPresentation.ResolveWeaponReadiness(loadout, catalog),
+            Is.EqualTo(TownRaidPreparationPresentation.WeaponReadiness.Ready));
+    }
+
+    [Test]
+    public void WeaponReadiness_WithoutAWeapon_IsMissing()
+    {
+        var catalog = UnityEditor.AssetDatabase.LoadAssetAtPath<LootDefinitionCatalog>(LootCatalogPath);
+
+        Assert.That(
+            TownRaidPreparationPresentation.ResolveWeaponReadiness(default, catalog),
+            Is.EqualTo(TownRaidPreparationPresentation.WeaponReadiness.Missing));
+    }
+
+    [Test]
+    public void WeaponReadiness_WithOnlyArmorEquipped_IsMissing()
+    {
+        var catalog = UnityEditor.AssetDatabase.LoadAssetAtPath<LootDefinitionCatalog>(LootCatalogPath);
+        var loadout = new PreparedEquipmentLoadout(default, default, helmet: new LootId("training_short_sword"));
+
+        Assert.That(
+            TownRaidPreparationPresentation.ResolveWeaponReadiness(loadout, catalog),
+            Is.EqualTo(TownRaidPreparationPresentation.WeaponReadiness.Missing));
+    }
+
+    [Test]
+    public void WeaponReadiness_WithoutACatalog_IsUnknownEvenWhenAWeaponIsEquipped()
+    {
+        var loadout = new PreparedEquipmentLoadout(new LootId("training_short_sword"), default);
+
+        Assert.That(
+            TownRaidPreparationPresentation.ResolveWeaponReadiness(loadout, null),
+            Is.EqualTo(TownRaidPreparationPresentation.WeaponReadiness.Unknown));
+    }
+
+    [Test]
+    public void LocalWeaponReadiness_IsCarriedByThePresentation_AndDefaultsToUnknown()
+    {
+        var snapshot = CreateSnapshot("host", "client", false);
+
+        Assert.That(TownRaidPreparationPresentation.TryCreate(
+            snapshot, snapshot.HostProfileId, null, null, null,
+            TownRaidPreparationPresentation.WeaponReadiness.Missing, out var missing), Is.True);
+        Assert.That(missing.LocalWeaponReadiness, Is.EqualTo(TownRaidPreparationPresentation.WeaponReadiness.Missing));
+        Assert.That(TownRaidPreparationPresentation.TryCreate(
+            snapshot, snapshot.HostProfileId, null, null, null,
+            TownRaidPreparationPresentation.WeaponReadiness.Ready, out var ready), Is.True);
+        Assert.That(ready.LocalWeaponReadiness, Is.EqualTo(TownRaidPreparationPresentation.WeaponReadiness.Ready));
+        Assert.That(TownRaidPreparationPresentation.TryCreate(
+            snapshot, snapshot.HostProfileId, out var legacy), Is.True);
+        Assert.That(legacy.LocalWeaponReadiness, Is.EqualTo(TownRaidPreparationPresentation.WeaponReadiness.Unknown));
+    }
+
     private static void AssertEmptyEquipment(TownRaidPreparationPresentation.Member member)
     {
         Assert.That(member.HasEquipment, Is.False);

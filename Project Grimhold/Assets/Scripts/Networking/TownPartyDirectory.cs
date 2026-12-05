@@ -201,6 +201,30 @@ public sealed class TownPartyDirectory : NetworkBehaviour, IPlayerLeft, IStateAu
         return false;
     }
 
+    /// <summary>
+    /// Allocation-free membership lookup for per-Render callers: the party id and member count of the party that
+    /// contains <paramref name="profileId"/>, without materialising a <see cref="TownPartySnapshot"/>.
+    /// </summary>
+    public bool TryGetPartyMembership(ProfileId profileId, out int partyId, out int memberCount)
+    {
+        partyId = 0;
+        memberCount = 0;
+        if (!profileId.IsValid) return false;
+
+        for (int index = 0; index < RaidSessionRules.MaxParticipants; index++)
+        {
+            TownPartyNetworkEntry entry = Parties[index];
+            if (!entry.IsOccupied || !EntryContainsWithoutAllocation(entry, profileId)) continue;
+            // Same verdict as TownPartyRules.IsValid on the snapshot, without building it.
+            if (!IsStructurallyValid(entry)) return false;
+            partyId = entry.PartyId;
+            memberCount = entry.MemberCount;
+            return true;
+        }
+
+        return false;
+    }
+
     public bool TryGetPendingInvitation(ProfileId profileId, out TownPartyInvitationSnapshot invitation)
     {
         for (int index = 0; index < RaidSessionRules.MaxParticipants; index++)
@@ -718,6 +742,36 @@ public sealed class TownPartyDirectory : NetworkBehaviour, IPlayerLeft, IStateAu
 
     private static bool EntryContains(in TownPartyNetworkEntry entry, ProfileId profile) =>
         entry.FirstMemberProfileId.ToString() == profile.Value || (entry.MemberCount == 2 && entry.SecondMemberProfileId.ToString() == profile.Value);
+
+    // NetworkString.Equals(string) compares the networked characters in place, unlike ToString().
+    private static bool EntryContainsWithoutAllocation(in TownPartyNetworkEntry entry, ProfileId profile) =>
+        entry.FirstMemberProfileId.Equals(profile.Value) ||
+        (entry.MemberCount == 2 && entry.SecondMemberProfileId.Equals(profile.Value));
+
+    /// <summary>
+    /// The verdict of <see cref="TownPartyRules.IsValid"/> for the snapshot of <paramref name="entry"/>, computed on the
+    /// networked strings in place so per-Render callers do not allocate. A <c>NetworkString</c> with zero characters is
+    /// exactly an empty value, which is what <see cref="ProfileId.IsValid"/> rejects, so whitespace-only ids are valid in
+    /// both; TownRaidPartyMembershipValidityTests pins the two rules against each other.
+    /// </summary>
+    internal static bool IsStructurallyValid(in TownPartyNetworkEntry entry)
+    {
+        if (entry.PartyId <= 0 || entry.Revision <= 0 || entry.MemberCount < 1 || entry.MemberCount > TownPartyRules.MaxMembers ||
+            entry.HostProfileId.GetCharCount() == 0 || entry.FirstMemberProfileId.GetCharCount() == 0)
+        {
+            return false;
+        }
+
+        bool containsHost = entry.HostProfileId.Equals(entry.FirstMemberProfileId);
+        if (entry.MemberCount == 2)
+        {
+            if (entry.SecondMemberProfileId.GetCharCount() == 0 ||
+                entry.FirstMemberProfileId.Equals(entry.SecondMemberProfileId)) return false;
+            containsHost |= entry.HostProfileId.Equals(entry.SecondMemberProfileId);
+        }
+
+        return containsHost;
+    }
 
     private static TownPartySnapshot ToSnapshot(in TownPartyNetworkEntry entry)
     {
