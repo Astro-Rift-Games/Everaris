@@ -223,6 +223,204 @@ public sealed class PendingExtractionRecoveryTests
             "A retired record cannot be retired twice.");
     }
 
+    // ---- Interrupted raid: the optimistic raid equipment has no backend instance ----------------------------
+    // These tests use the production repository (codec-validated saves) over an in-memory file store; the
+    // in-memory repository above never validates what it saves and cannot see the rejected retirement.
+
+    private const string StaleReservationId = "70ae1a60894e476aa67e804df8fab89d";
+    private const string NewReservationId = "2ef3ddf3a1b24c8e9a7c5d6e7f801234";
+    private const string BackendWeaponInstance = "aaaaaaaaaaaaaaaaaaaaaaaa";
+    private const string ReservedWeaponInstance = "bbbbbbbbbbbbbbbbbbbbbbbb";
+
+    [Test]
+    public void TryRetireExtractionCommit_WithInstanceLessOptimisticEquipment_PersistsAndRequiresHydration()
+    {
+        MemoryFileStore files = new();
+        LocalProfileStore store = CreateInterruptedRaidStore(files, staleReservation: false);
+        Assert.That(store.GetPreparedEquipment().Helmet.IsValid, Is.True, "The raid left optimistic equipment.");
+        Assert.That(store.GetPreparedEquipment().GetInstance(EquipmentSlot.Helmet), Is.Null,
+            "The optimistic equipment has no backend instance.");
+
+        Assert.That(store.TryRetireExtractionCommit(_receipt), Is.EqualTo(StashOperationResult.Success));
+
+        Assert.That(store.PendingExtractionCommit, Is.Null);
+        Assert.That(store.RequiresEquipmentHydration, Is.True,
+            "Retiring keeps instance-less equipment, so it must await authoritative hydration.");
+        var reopened = new LocalProfileRepository(files, ".");
+        Assert.That(reopened.Initialize(_profile, _catalog), Is.True);
+        Assert.That(reopened.Snapshot.PendingExtractionCommit, Is.Null, "The retirement was persisted.");
+        Assert.That(reopened.Snapshot.RequiresEquipmentHydration, Is.True);
+    }
+
+    [Test]
+    public async Task MissingAuthoritativeResult_WithInstanceLessOptimisticEquipment_RetiresThenReconciles()
+    {
+        LocalProfileStore store = CreateInterruptedRaidStore(new MemoryFileStore(), staleReservation: false);
+        int reconciles = 0;
+        LogAssert.Expect(LogType.Warning, RetiredWarning);
+
+        bool saved = await ApplicationStashServiceBootstrapper.RetryPendingExtractionAsync(store,
+            _ => Task.FromResult((false, default(CommitExtractionUnifiedResult),
+                new BackendError { error = "NO_AUTHORITATIVE_RESULT" })),
+            (_, _) => throw new Exception("Nothing was credited, so nothing can be completed."),
+            () =>
+            {
+                reconciles++;
+                return Task.FromResult(store.ReconcileRemoteState(BackendWithEquipment(5), null, _catalog, null) ==
+                                       StashOperationResult.Success);
+            });
+
+        Assert.That(saved, Is.False);
+        Assert.That(reconciles, Is.EqualTo(1), "A persisted retirement must reach reconciliation.");
+        Assert.That(store.PendingExtractionCommit, Is.Null);
+        Assert.That(store.RequiresEquipmentHydration, Is.False);
+        Assert.That(store.GetPreparedEquipment().GetInstance(EquipmentSlot.WeaponSetAMainHand).InstanceId,
+            Is.EqualTo(BackendWeaponInstance), "The backend equipment replaced the optimistic one.");
+        LogAssert.NoUnexpectedReceived();
+    }
+
+    [TestCase(false, TestName = "RetiredRaid_BackendHoldsNoReservation_NextRaidCanStart")]
+    [TestCase(true, TestName = "RetiredRaid_BackendStillHoldsReservation_NextRaidCanStart")]
+    public async Task RetiredRaid_StaleReservationDoesNotBlockNextRaid(bool backendStillHoldsReservation)
+    {
+        LocalProfileStore store = CreateInterruptedRaidStore(new MemoryFileStore(), staleReservation: true);
+        // Login: the id is captured, then the local reservation is dropped without rollback (the raid was played).
+        string staleId = store.PendingReservation.ReservationId;
+        Assert.That(staleId, Is.EqualTo(StaleReservationId));
+        Assert.That(store.TryConfirmLoadoutReservation(staleId), Is.EqualTo(StashOperationResult.Success));
+        InventoryData backend = BackendWithEquipment(5, backendStillHoldsReservation ? StaleReservationId : null);
+        var cleared = new System.Collections.Generic.List<string>();
+        LogAssert.Expect(LogType.Warning, RetiredWarning);
+
+        bool saved = await ApplicationStashServiceBootstrapper.RetryPendingExtractionAsync(store,
+            _ => Task.FromResult((false, default(CommitExtractionUnifiedResult),
+                new BackendError { error = "NO_AUTHORITATIVE_RESULT" })),
+            (_, _) => throw new Exception("Nothing was credited, so nothing can be completed."),
+            () => Task.FromResult(store.ReconcileRemoteState(backend, null, _catalog, null) == StashOperationResult.Success),
+            staleId,
+            id =>
+            {
+                // Backend loss clear: guarded by the expected id, a no-op when nothing is reserved.
+                cleared.Add(id);
+                if (backend.pendingReservation.reservationId == id) backend.pendingReservation = default;
+                return Task.FromResult(true);
+            });
+
+        Assert.That(saved, Is.False);
+        Assert.That(cleared, Is.EqualTo(new[] { StaleReservationId }), "Only the retired raid's reservation is released.");
+        Assert.That(store.PendingReservation, Is.Null, "The retired raid's reservation must not come back from the backend.");
+        Assert.That(store.TryCreateLoadoutReservation(NewReservationId, out PendingLoadoutReservation next),
+            Is.EqualTo(StashOperationResult.Success), "The player can start the next raid.");
+        Assert.That(next.ReservationId, Is.EqualTo(NewReservationId));
+        LogAssert.NoUnexpectedReceived();
+    }
+
+    [Test]
+    public async Task RetiredRaid_FailedReservationRelease_StillReconciles_AndNeverReportsSaved()
+    {
+        LocalProfileStore store = CreateInterruptedRaidStore(new MemoryFileStore(), staleReservation: true);
+        int reconciles = 0;
+        LogAssert.Expect(LogType.Warning, RetiredWarning);
+
+        bool saved = await ApplicationStashServiceBootstrapper.RetryPendingExtractionAsync(store,
+            _ => Task.FromResult((false, default(CommitExtractionUnifiedResult),
+                new BackendError { error = "NO_AUTHORITATIVE_RESULT" })),
+            (_, _) => throw new Exception("Nothing was credited, so nothing can be completed."),
+            () =>
+            {
+                reconciles++;
+                return Task.FromResult(true);
+            },
+            StaleReservationId,
+            _ => Task.FromResult(false));
+
+        Assert.That(saved, Is.False);
+        Assert.That(reconciles, Is.EqualTo(1), "A failed release leaves an orphan for the next login; it must not skip reconciliation.");
+        Assert.That(store.PendingExtractionCommit, Is.Null);
+        LogAssert.NoUnexpectedReceived();
+    }
+
+    [Test]
+    public async Task OtherFailures_NeverReleaseTheReservation()
+    {
+        LocalProfileStore store = CreateInterruptedRaidStore(new MemoryFileStore(), staleReservation: true);
+        LogAssert.Expect(LogType.Error, ReplayFailureLog);
+
+        bool saved = await ApplicationStashServiceBootstrapper.RetryPendingExtractionAsync(store,
+            _ => Task.FromResult((false, default(CommitExtractionUnifiedResult), new BackendError { error = "TIMEOUT" })),
+            (_, _) => throw new Exception("A failed commit must not complete."),
+            () => throw new Exception("A retained record must not reconcile."),
+            StaleReservationId,
+            _ => throw new Exception("The raid may still be creditable; its reservation must stay."));
+
+        Assert.That(saved, Is.False);
+        Assert.That(store.PendingExtractionCommit, Is.Not.Null);
+        Assert.That(store.PendingReservation.ReservationId, Is.EqualTo(StaleReservationId));
+        LogAssert.NoUnexpectedReceived();
+    }
+
+    /// <summary>
+    /// The state an abruptly stopped raid leaves behind: the backend inventory (with instances), an optional
+    /// reservation for the raid, and a pending extraction whose optimistic equipment has no backend instance.
+    /// </summary>
+    private LocalProfileStore CreateInterruptedRaidStore(MemoryFileStore files, bool staleReservation)
+    {
+        var repository = new LocalProfileRepository(files, ".");
+        Assert.That(repository.Initialize(_profile, _catalog), Is.True);
+        var store = new LocalProfileStore(repository, _profile, _catalog);
+        Assert.That(store.ReconcileRemoteState(
+                BackendWithEquipment(3, staleReservation ? StaleReservationId : null), null, _catalog, null),
+            Is.EqualTo(StashOperationResult.Success));
+        PreparedEquipmentLoadout optimistic = default(PreparedEquipmentLoadout)
+            .With(EquipmentSlot.Helmet, new LootId("placeholder_helmet"));
+        Assert.That(store.TryCommitExtraction(_receipt, new[] { new StashItem(new LootId("RES_WITHERED_BONE"), 2, 0) },
+            optimistic, 0, 1, 0), Is.EqualTo(StashOperationResult.Success));
+        return store;
+    }
+
+    private static InventoryData BackendWithEquipment(int revision, string reservationId = null)
+    {
+        InventoryData data = BackendInventory(revision);
+        data.preparedEquipment = WeaponEquipment(BackendWeaponInstance);
+        if (reservationId != null)
+            data.pendingReservation = new PendingReservationData
+            {
+                reservationId = reservationId,
+                items = new InventoryItemData[0],
+                preparedEquipment = WeaponEquipment(ReservedWeaponInstance)
+            };
+        return data;
+    }
+
+    private static PreparedEquipmentData WeaponEquipment(string instanceId) => PreparedEquipmentData.FromLoadout(
+        default(PreparedEquipmentLoadout).With(EquipmentSlot.WeaponSetAMainHand, new LootId("rapier"),
+            new EquipmentInstance(instanceId, default(WeaponInstanceModifiers))));
+
+    private sealed class MemoryFileStore : ILocalProfileFileStore
+    {
+        private readonly System.Collections.Generic.Dictionary<string, string> _files = new();
+        public bool Exists(string path) => _files.ContainsKey(path);
+        public bool TryRead(string path, out string contents, out string error)
+        {
+            error = null;
+            return _files.TryGetValue(path, out contents);
+        }
+        public bool TryWriteAtomically(string mainPath, string temporaryPath, string backupPath, string contents, out string error)
+        {
+            if (_files.TryGetValue(mainPath, out string previous)) _files[backupPath] = previous;
+            _files[mainPath] = contents;
+            error = null;
+            return true;
+        }
+        public bool TryRestoreMainFromBackup(string mainPath, string backupPath, out string error)
+        {
+            error = null;
+            if (!_files.TryGetValue(backupPath, out string contents)) return false;
+            _files[mainPath] = contents;
+            return true;
+        }
+    }
+
     private void CommitPending(ExtractionReceipt receipt, params StashItem[] items) =>
         Assert.That(_store.TryCommitExtraction(receipt, items, default, 0, 1, 0), Is.EqualTo(StashOperationResult.Success));
 

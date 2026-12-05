@@ -2807,6 +2807,8 @@ public sealed class LocalProfileStore : IMissionClaimService
     /// <summary>
     /// Retires the exact uncreditable pending extraction in one write; it is not a credit. Ordinary
     /// reconciliation then replaces the optimistic local loot, equipment and progression with the backend's.
+    /// The optimistic equipment has no backend instance, which a retired record no longer excuses, so the
+    /// same write marks the snapshot as awaiting equipment hydration until that reconciliation completes.
     /// </summary>
     public StashOperationResult TryRetireExtractionCommit(ExtractionReceipt receipt)
     {
@@ -2818,6 +2820,7 @@ public sealed class LocalProfileStore : IMissionClaimService
                 return StashOperationResult.InvalidInventory;
             LocalProfileSnapshot next = current.Clone();
             next.PendingExtractionCommit = null;
+            next.RequiresEquipmentHydration = true;
             return Commit(next);
         }
     }

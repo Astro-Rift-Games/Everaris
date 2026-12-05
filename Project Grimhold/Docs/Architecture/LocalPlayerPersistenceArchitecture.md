@@ -106,12 +106,22 @@ the matching pending extraction only when the backend answers `422 NO_AUTHORITAT
 Host publishes the authoritative result before dispatching the client commit RPC, and unconsumed results
 never expire, that answer cannot be cured by waiting. `LocalProfileStore.TryRetireExtractionCommit(receipt)`
 clears only the record whose receipt equals the replayed one, in **one write**; a receipt mismatch (the
-record was replaced meanwhile) or a write failure retires nothing and skips reconciliation. After the
-save succeeds, one warning is logged and ordinary authoritative reconciliation runs, so the backend
-replaces the optimistic local loot, equipment and progression: the loot of that raid is treated as lost.
-Retirement is not a credit and is never reported as saved. The pending extraction stores no
-`ReservationId` (no persisted-format change); the reservation is already confirmed locally at login, and
-the next login's orphan recovery owns backend reservation cleanup. Every other failure (transport,
+record was replaced meanwhile) or a write failure retires nothing and skips reconciliation. The same
+write sets `RequiresEquipmentHydration`: the optimistic prepared equipment has no backend instance, which
+a retired record no longer excuses, so the snapshot stays marked until reconciliation (`HydrateSnapshot`)
+replaces its equipment, loadout and stash with the backend's and resets the flag. While it is set, the
+existing `RequiresEquipmentHydration` gates refuse equipment mutations, reservation creation and
+`RemoteInventoryService.UpdatePreparedEquipmentAsync`. After the save succeeds, one warning is logged
+and, before ordinary authoritative reconciliation, the replay releases the backend reservation as a loss
+through `ClearPendingReservationAsync`, guarded by the exact reservation ID the profile held at login
+(captured after login hydration and before `TryConfirmLoadoutReservation`; an absent ID never invokes
+unguarded cleanup). The backend never clears a reservation on a no-result outcome, and reconciliation
+would otherwise restore it locally and block the next raid with a reservation ID mismatch. A failed
+release never skips reconciliation: the orphan is left for the next login's orphan recovery. Reconciliation
+then replaces the optimistic local loot, equipment and progression with the backend's, so the loot of that
+raid and the reserved loadout are lost. Retirement is not a credit and is never reported as saved. The
+pending extraction stores no `ReservationId` (no persisted-format change); the login replay takes the ID
+from the profile's pending reservation instead. Every other failure (transport,
 `TIMEOUT`, `REVISION_CONFLICT`, `RESULT_CONFLICT`, `RESULT_ALREADY_CONSUMED`, any other code) and a
 successful commit whose hydration fails retain the record unchanged; a successful commit still completes
 through `TryCompleteExtractionCommit`. The live extraction path is unchanged: it keeps deferring to the

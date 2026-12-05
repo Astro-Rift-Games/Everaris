@@ -224,7 +224,8 @@ public static class ApplicationStashServiceBootstrapper
             var authToken = ApplicationAuthContext.Instance?.Token;
             var backendConfig = BackendConfigurationProvider.Resolve();
             if (!string.IsNullOrEmpty(authToken) && backendConfig != null)
-                _ = RetryPendingExtractionAsync(store, backendConfig, authToken, reconciliationService);
+                _ = RetryPendingExtractionAsync(store, backendConfig, authToken, reconciliationService,
+                    remoteInventoryService, orphanReservationId);
         }
         else if (hasPendingServerExtraction)
         {
@@ -704,12 +705,16 @@ public static class ApplicationStashServiceBootstrapper
         LocalProfileStore store,
         BackendConfiguration backendConfig,
         string authToken,
-        ProfileReconciliationService reconciliationService) =>
+        ProfileReconciliationService reconciliationService,
+        RemoteInventoryService remoteInventoryService,
+        string reservationId) =>
         RetryPendingExtractionAsync(
             store,
             request => InventoryClient.CommitExtractionUnifiedAsync(backendConfig, authToken, request),
             reconciliationService.CompleteExtractionAsync,
-            reconciliationService.ReconcileAsync);
+            reconciliationService.ReconcileAsync,
+            reservationId,
+            async id => (await remoteInventoryService.ClearPendingReservationAsync(id)).success);
 
     /// <summary>
     /// Login replay of the exact durable extraction receipt. A success completes it through
@@ -717,12 +722,19 @@ public static class ApplicationStashServiceBootstrapper
     /// (the Host publishes the result before the client commit RPC, and unconsumed results never expire),
     /// so it retires the matching record in one write, then <paramref name="reconcile"/> applies the backend
     /// state. Retirement is not a credit; the raid's loot is lost. Every other failure retains the record.
+    /// The backend keeps the retired raid's reservation (a no-result outcome never clears it) and
+    /// reconciliation would restore it locally, blocking the next raid, so after a successful retirement
+    /// <paramref name="reservationId"/> (the reservation the profile held for that raid at login) is released as a
+    /// loss through <paramref name="clearLoss"/> before reconciling. The release is guarded by that exact id; a
+    /// failed release leaves an orphan for the next login's recovery and never skips reconciliation.
     /// </summary>
     internal static async System.Threading.Tasks.Task<bool> RetryPendingExtractionAsync(
         LocalProfileStore store,
         System.Func<CommitExtractionUnifiedRequest, System.Threading.Tasks.Task<(bool success, CommitExtractionUnifiedResult result, BackendError error)>> commitAsync,
         System.Func<ExtractionReceipt, int, System.Threading.Tasks.Task<bool>> complete,
-        System.Func<System.Threading.Tasks.Task<bool>> reconcile)
+        System.Func<System.Threading.Tasks.Task<bool>> reconcile,
+        string reservationId = null,
+        System.Func<string, System.Threading.Tasks.Task<bool>> clearLoss = null)
     {
         var commit = store.PendingExtractionCommit;
         if (commit == null) return true;
@@ -778,6 +790,8 @@ public static class ApplicationStashServiceBootstrapper
         {
             Debug.LogWarning($"[{nameof(ApplicationStashServiceBootstrapper)}] Pending extraction retired: the backend can no longer credit this result. The loot of this raid is lost; backend inventory remains authoritative.");
             // Retirement is not a credit; never report the extraction as saved.
+            if (clearLoss != null && !string.IsNullOrEmpty(reservationId))
+                await clearLoss(reservationId);
             if (reconcile != null) await reconcile();
             return false;
         }
