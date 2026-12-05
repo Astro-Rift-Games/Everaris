@@ -1,11 +1,11 @@
 {
   "schemaVersion": 1,
-  "rawCommits": 1470,
-  "canonicalEntries": 1467,
+  "rawCommits": 1472,
+  "canonicalEntries": 1469,
   "before": {
+    "Features": 559,
     "Tests": 61,
     "Bug Fixes": 251,
-    "Features": 557,
     "Performance": 2,
     "Other Changes": 389,
     "Documentation": 159,
@@ -13,9 +13,9 @@
     "Refactoring": 17
   },
   "after": {
+    "Features": 700,
     "Tests": 66,
     "Bug Fixes": 267,
-    "Features": 698,
     "Performance": 2,
     "Other Changes": 192,
     "Documentation": 177,
@@ -25,28 +25,28 @@
   },
   "systemCountsOverlap": true,
   "systems": {
-    "Combat": 501,
-    "Build & Tooling": 775,
-    "Tests": 943,
-    "Inventory & Loot": 580,
-    "UI": 397,
+    "Combat": 503,
+    "Inventory & Loot": 581,
+    "Networking & Sessions": 422,
+    "UI": 398,
+    "Input": 37,
+    "Build & Tooling": 777,
+    "Documentation": 509,
+    "Tests": 945,
     "Art & Animation": 300,
-    "Documentation": 508,
     "Abilities": 175,
     "Extraction": 207,
-    "Networking & Sessions": 420,
     "Persistence & Backend": 365,
     "Unassigned": 63,
     "World & Visibility": 241,
     "Audio": 71,
-    "Movement": 127,
-    "Input": 36
+    "Movement": 127
   },
   "canonical": {
     "sections": {
+      "Features": 699,
       "Tests": 66,
       "Bug Fixes": 266,
-      "Features": 697,
       "Performance": 2,
       "Other Changes": 191,
       "Documentation": 177,
@@ -55,22 +55,22 @@
       "Architecture & Infrastructure": 6
     },
     "systems": {
-      "Combat": 499,
-      "Build & Tooling": 773,
-      "Tests": 941,
-      "Inventory & Loot": 580,
-      "UI": 396,
+      "Combat": 501,
+      "Inventory & Loot": 581,
+      "Networking & Sessions": 422,
+      "UI": 397,
+      "Input": 37,
+      "Build & Tooling": 775,
+      "Documentation": 507,
+      "Tests": 943,
       "Art & Animation": 297,
-      "Documentation": 506,
       "Abilities": 173,
       "Extraction": 207,
-      "Networking & Sessions": 420,
       "Persistence & Backend": 365,
       "Unassigned": 63,
       "World & Visibility": 239,
       "Audio": 71,
-      "Movement": 127,
-      "Input": 36
+      "Movement": 127
     }
   },
   "unknownEntries": [
@@ -80295,8 +80295,8 @@
       "title": "Unreleased",
       "version": "Unreleased",
       "tag": null,
-      "originalCommits": 593,
-      "canonicalEntries": 593
+      "originalCommits": 595,
+      "canonicalEntries": 595
     },
     {
       "key": "v0.5.0",
@@ -80340,6 +80340,765 @@
     }
   ],
   "commits": [
+    {
+      "sha": "9ae699c14f66c93585ae70a0ad3cdd284670b9ee",
+      "url": "https://github.com/Astro-Rift-Games/ProjectGrimhold/commit/9ae699c14f66c93585ae70a0ad3cdd284670b9ee",
+      "subject": "feat(town): redesign the expedition preparation board",
+      "body": "Rebuilds the Town Raid preparation panel as the \"Tablón de la\nexpedición\" from the approved mockup, on the Charcoal atlas with gold,\ngreen and amber accents.\n\n- No preparation: Create and Join columns, a six-digit code input that\n  accepts digits only and explains a short code, and a \"Tu Party\" block.\n- Waiting: header with code, Copy and Host, a ready bar with one segment\n  per member, the local team, a start checklist (weapon, ready count,\n  Host, Friendly Fire), other teams grouped as Dúo/Solo in a scroll\n  area, and a footer whose notices no longer wipe the roster.\n- Equipment inspection is the structured inventory tooltip on every\n  card icon; the separate inspection panel and its rules are removed.\n- Launch: a dim veil and \"Iniciando la expedición\" overlay lock the\n  panel (Escape included); \"Conectando\" follows once every participant\n  has acknowledged. \"Equipamiento reservado\" uses the local launch\n  acknowledgement, which is sent only after the reservation is stored.\n- Text hierarchy and button roles are centralized (minimum size 15,\n  disabled buttons read quieter than enabled ones). Copy uses voseo and\n  \"expedición\".\n- Assets/Editor/TownRaidPreparationPanelComposition.cs authors the four\n  TownRaid prefabs; CharcoalUiMigrationManifest rows were regenerated\n  for those prefabs only.\n\nTests: panel, checklist, footer, launch, no-preparation, code, text and\nbutton style, icon, tooltip and spec-text EditMode suites; PlayMode\nTownRaidPreparationViewPlayModeTests rewritten (46 cases); feedback,\nEmptyEquipmentCategory and SessionCompositionConfiguration tests\nmigrated.\n\nDocs: TownRaidQueueArchitecture and RaidInventoryUIArchitecture\npresentation sections; ODD tracker\nodd/tasks/town-raid-preparation-panel-redesign.md.\n\nPlayer-Improved: The expedition board in the Town now shows teams, who is ready, what is missing to start and equipment details on hover.\n",
+      "date": "2026-12-04T23:54:50-03:00",
+      "files": [
+        "Project Grimhold/Assets/Editor/CharcoalUiMigrationManifest.json",
+        "Project Grimhold/Assets/Editor/TownRaidPreparationPanelComposition.cs",
+        "Project Grimhold/Assets/Editor/TownRaidPreparationPanelComposition.cs.meta",
+        "Project Grimhold/Assets/Prefabs/TownRaidPreparationView.prefab",
+        "Project Grimhold/Assets/Prefabs/UI/TownRaidPreparationCompactMemberCard.prefab",
+        "Project Grimhold/Assets/Prefabs/UI/TownRaidPreparationCompactMemberCard.prefab.meta",
+        "Project Grimhold/Assets/Prefabs/UI/TownRaidPreparationMemberCard.prefab",
+        "Project Grimhold/Assets/Prefabs/UI/TownRaidPreparationTeamBox.prefab",
+        "Project Grimhold/Assets/Prefabs/UI/TownRaidPreparationTeamBox.prefab.meta",
+        "Project Grimhold/Assets/Scripts/Player/Presentation/TownRaidCancellationText.cs",
+        "Project Grimhold/Assets/Scripts/Player/Presentation/TownRaidPreparationActionText.cs",
+        "Project Grimhold/Assets/Scripts/Player/Presentation/TownRaidPreparationButtonRole.cs",
+        "Project Grimhold/Assets/Scripts/Player/Presentation/TownRaidPreparationButtonRole.cs.meta",
+        "Project Grimhold/Assets/Scripts/Player/Presentation/TownRaidPreparationButtonStyle.cs",
+        "Project Grimhold/Assets/Scripts/Player/Presentation/TownRaidPreparationButtonStyle.cs.meta",
+        "Project Grimhold/Assets/Scripts/Player/Presentation/TownRaidPreparationChecklistItem.cs",
+        "Project Grimhold/Assets/Scripts/Player/Presentation/TownRaidPreparationChecklistItem.cs.meta",
+        "Project Grimhold/Assets/Scripts/Player/Presentation/TownRaidPreparationChecklistRules.cs",
+        "Project Grimhold/Assets/Scripts/Player/Presentation/TownRaidPreparationChecklistRules.cs.meta",
+        "Project Grimhold/Assets/Scripts/Player/Presentation/TownRaidPreparationCodeCellsView.cs",
+        "Project Grimhold/Assets/Scripts/Player/Presentation/TownRaidPreparationCodeCellsView.cs.meta",
+        "Project Grimhold/Assets/Scripts/Player/Presentation/TownRaidPreparationCodeRules.cs",
+        "Project Grimhold/Assets/Scripts/Player/Presentation/TownRaidPreparationCodeRules.cs.meta",
+        "Project Grimhold/Assets/Scripts/Player/Presentation/TownRaidPreparationEquipmentHover.cs",
+        "Project Grimhold/Assets/Scripts/Player/Presentation/TownRaidPreparationEquipmentHover.cs.meta",
+        "Project Grimhold/Assets/Scripts/Player/Presentation/TownRaidPreparationFooterRules.cs",
+        "Project Grimhold/Assets/Scripts/Player/Presentation/TownRaidPreparationFooterRules.cs.meta",
+        "Project Grimhold/Assets/Scripts/Player/Presentation/TownRaidPreparationFooterStatus.cs",
+        "Project Grimhold/Assets/Scripts/Player/Presentation/TownRaidPreparationFooterStatus.cs.meta",
+        "Project Grimhold/Assets/Scripts/Player/Presentation/TownRaidPreparationIconKind.cs",
+        "Project Grimhold/Assets/Scripts/Player/Presentation/TownRaidPreparationIconKind.cs.meta",
+        "Project Grimhold/Assets/Scripts/Player/Presentation/TownRaidPreparationIcons.cs",
+        "Project Grimhold/Assets/Scripts/Player/Presentation/TownRaidPreparationIcons.cs.meta",
+        "Project Grimhold/Assets/Scripts/Player/Presentation/TownRaidPreparationInputClose.cs",
+        "Project Grimhold/Assets/Scripts/Player/Presentation/TownRaidPreparationInputClose.cs.meta",
+        "Project Grimhold/Assets/Scripts/Player/Presentation/TownRaidPreparationInspectionRules.cs",
+        "Project Grimhold/Assets/Scripts/Player/Presentation/TownRaidPreparationInspectionRules.cs.meta",
+        "Project Grimhold/Assets/Scripts/Player/Presentation/TownRaidPreparationInspectionSlotView.cs",
+        "Project Grimhold/Assets/Scripts/Player/Presentation/TownRaidPreparationInspectionSlotView.cs.meta",
+        "Project Grimhold/Assets/Scripts/Player/Presentation/TownRaidPreparationInspectionView.cs",
+        "Project Grimhold/Assets/Scripts/Player/Presentation/TownRaidPreparationInspectionView.cs.meta",
+        "Project Grimhold/Assets/Scripts/Player/Presentation/TownRaidPreparationLaunchRules.cs",
+        "Project Grimhold/Assets/Scripts/Player/Presentation/TownRaidPreparationLaunchRules.cs.meta",
+        "Project Grimhold/Assets/Scripts/Player/Presentation/TownRaidPreparationMemberCardView.cs",
+        "Project Grimhold/Assets/Scripts/Player/Presentation/TownRaidPreparationNoPreparationPanelView.cs",
+        "Project Grimhold/Assets/Scripts/Player/Presentation/TownRaidPreparationNoPreparationPanelView.cs.meta",
+        "Project Grimhold/Assets/Scripts/Player/Presentation/TownRaidPreparationNoPreparationRules.cs",
+        "Project Grimhold/Assets/Scripts/Player/Presentation/TownRaidPreparationNoPreparationRules.cs.meta",
+        "Project Grimhold/Assets/Scripts/Player/Presentation/TownRaidPreparationPanelRules.cs",
+        "Project Grimhold/Assets/Scripts/Player/Presentation/TownRaidPreparationPanelRules.cs.meta",
+        "Project Grimhold/Assets/Scripts/Player/Presentation/TownRaidPreparationPresenter.cs",
+        "Project Grimhold/Assets/Scripts/Player/Presentation/TownRaidPreparationTeamBoxView.cs",
+        "Project Grimhold/Assets/Scripts/Player/Presentation/TownRaidPreparationTeamBoxView.cs.meta",
+        "Project Grimhold/Assets/Scripts/Player/Presentation/TownRaidPreparationTextRole.cs",
+        "Project Grimhold/Assets/Scripts/Player/Presentation/TownRaidPreparationTextRole.cs.meta",
+        "Project Grimhold/Assets/Scripts/Player/Presentation/TownRaidPreparationTextStyle.cs",
+        "Project Grimhold/Assets/Scripts/Player/Presentation/TownRaidPreparationTextStyle.cs.meta",
+        "Project Grimhold/Assets/Scripts/Player/Presentation/TownRaidPreparationTone.cs",
+        "Project Grimhold/Assets/Scripts/Player/Presentation/TownRaidPreparationTone.cs.meta",
+        "Project Grimhold/Assets/Scripts/Player/Presentation/TownRaidPreparationView.cs",
+        "Project Grimhold/Assets/Scripts/Player/Presentation/TownRaidPreparationWaitingPanelView.cs",
+        "Project Grimhold/Assets/Scripts/Player/Presentation/TownRaidPreparationWaitingPanelView.cs.meta",
+        "Project Grimhold/Assets/Tests/EditMode/Editor/Networking/SessionCompositionConfigurationTests.cs",
+        "Project Grimhold/Assets/Tests/EditMode/Editor/Presentation/EmptyEquipmentCategoryTests.cs",
+        "Project Grimhold/Assets/Tests/EditMode/Editor/Presentation/TownRaidCancellationFeedbackTests.cs",
+        "Project Grimhold/Assets/Tests/EditMode/Editor/Presentation/TownRaidLaunchStatusFeedbackTests.cs",
+        "Project Grimhold/Assets/Tests/EditMode/Editor/Presentation/TownRaidPreparationActionFeedbackTests.cs",
+        "Project Grimhold/Assets/Tests/EditMode/Editor/Presentation/TownRaidPreparationButtonStyleTests.cs",
+        "Project Grimhold/Assets/Tests/EditMode/Editor/Presentation/TownRaidPreparationButtonStyleTests.cs.meta",
+        "Project Grimhold/Assets/Tests/EditMode/Editor/Presentation/TownRaidPreparationChecklistRulesTests.cs",
+        "Project Grimhold/Assets/Tests/EditMode/Editor/Presentation/TownRaidPreparationChecklistRulesTests.cs.meta",
+        "Project Grimhold/Assets/Tests/EditMode/Editor/Presentation/TownRaidPreparationCodeRulesTests.cs",
+        "Project Grimhold/Assets/Tests/EditMode/Editor/Presentation/TownRaidPreparationCodeRulesTests.cs.meta",
+        "Project Grimhold/Assets/Tests/EditMode/Editor/Presentation/TownRaidPreparationFooterRulesTests.cs",
+        "Project Grimhold/Assets/Tests/EditMode/Editor/Presentation/TownRaidPreparationFooterRulesTests.cs.meta",
+        "Project Grimhold/Assets/Tests/EditMode/Editor/Presentation/TownRaidPreparationIconsTests.cs",
+        "Project Grimhold/Assets/Tests/EditMode/Editor/Presentation/TownRaidPreparationIconsTests.cs.meta",
+        "Project Grimhold/Assets/Tests/EditMode/Editor/Presentation/TownRaidPreparationInspectionRulesTests.cs",
+        "Project Grimhold/Assets/Tests/EditMode/Editor/Presentation/TownRaidPreparationInspectionRulesTests.cs.meta",
+        "Project Grimhold/Assets/Tests/EditMode/Editor/Presentation/TownRaidPreparationLaunchRulesTests.cs",
+        "Project Grimhold/Assets/Tests/EditMode/Editor/Presentation/TownRaidPreparationLaunchRulesTests.cs.meta",
+        "Project Grimhold/Assets/Tests/EditMode/Editor/Presentation/TownRaidPreparationNoPreparationRulesTests.cs",
+        "Project Grimhold/Assets/Tests/EditMode/Editor/Presentation/TownRaidPreparationNoPreparationRulesTests.cs.meta",
+        "Project Grimhold/Assets/Tests/EditMode/Editor/Presentation/TownRaidPreparationPanelRulesTests.cs",
+        "Project Grimhold/Assets/Tests/EditMode/Editor/Presentation/TownRaidPreparationPanelRulesTests.cs.meta",
+        "Project Grimhold/Assets/Tests/EditMode/Editor/Presentation/TownRaidPreparationSpecTextTests.cs",
+        "Project Grimhold/Assets/Tests/EditMode/Editor/Presentation/TownRaidPreparationSpecTextTests.cs.meta",
+        "Project Grimhold/Assets/Tests/EditMode/Editor/Presentation/TownRaidPreparationTextStyleTests.cs",
+        "Project Grimhold/Assets/Tests/EditMode/Editor/Presentation/TownRaidPreparationTextStyleTests.cs.meta",
+        "Project Grimhold/Assets/Tests/EditMode/Editor/Presentation/TownRaidPreparationTooltipTests.cs",
+        "Project Grimhold/Assets/Tests/EditMode/Editor/Presentation/TownRaidPreparationTooltipTests.cs.meta",
+        "Project Grimhold/Assets/Tests/EditMode/Editor/Presentation/TownRaidStartFeedbackViewTests.cs",
+        "Project Grimhold/Assets/Tests/PlayMode/Presentation/TownRaidPreparationViewPlayModeTests.cs",
+        "Project Grimhold/Docs/Architecture/RaidInventoryUIArchitecture.md",
+        "Project Grimhold/Docs/Architecture/TownRaidQueueArchitecture.md",
+        "odd/tasks/town-raid-preparation-panel-redesign.md"
+      ],
+      "originalType": "feat",
+      "originalScope": "town",
+      "originalSection": "Features",
+      "breaking": false,
+      "reverts": null,
+      "section": "Features",
+      "confidence": "explicit",
+      "systems": [
+        "Combat",
+        "Inventory & Loot",
+        "Networking & Sessions",
+        "UI",
+        "Input",
+        "Build & Tooling",
+        "Documentation",
+        "Tests"
+      ],
+      "evidence": [
+        {
+          "source": "type",
+          "value": "feat",
+          "supports": "Features"
+        },
+        {
+          "source": "message-term",
+          "value": "weapon",
+          "supports": "Combat"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Scripts/Player/Presentation/TownRaidPreparationEquipmentHover.cs",
+          "supports": "Inventory & Loot"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Scripts/Player/Presentation/TownRaidPreparationEquipmentHover.cs.meta",
+          "supports": "Inventory & Loot"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/Presentation/EmptyEquipmentCategoryTests.cs",
+          "supports": "Inventory & Loot"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Docs/Architecture/RaidInventoryUIArchitecture.md",
+          "supports": "Inventory & Loot"
+        },
+        {
+          "source": "message-term",
+          "value": "Equipment",
+          "supports": "Inventory & Loot"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/Networking/SessionCompositionConfigurationTests.cs",
+          "supports": "Networking & Sessions"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Docs/Architecture/TownRaidQueueArchitecture.md",
+          "supports": "Networking & Sessions"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Editor/CharcoalUiMigrationManifest.json",
+          "supports": "UI"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Prefabs/UI/TownRaidPreparationCompactMemberCard.prefab",
+          "supports": "UI"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Prefabs/UI/TownRaidPreparationCompactMemberCard.prefab.meta",
+          "supports": "UI"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Prefabs/UI/TownRaidPreparationMemberCard.prefab",
+          "supports": "UI"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Prefabs/UI/TownRaidPreparationTeamBox.prefab",
+          "supports": "UI"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Prefabs/UI/TownRaidPreparationTeamBox.prefab.meta",
+          "supports": "UI"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/Presentation/TownRaidPreparationTooltipTests.cs",
+          "supports": "UI"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/Presentation/TownRaidPreparationTooltipTests.cs.meta",
+          "supports": "UI"
+        },
+        {
+          "source": "message-term",
+          "value": "tooltip",
+          "supports": "UI"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Scripts/Player/Presentation/TownRaidPreparationInputClose.cs",
+          "supports": "Input"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Scripts/Player/Presentation/TownRaidPreparationInputClose.cs.meta",
+          "supports": "Input"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Editor/CharcoalUiMigrationManifest.json",
+          "supports": "Build & Tooling"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Editor/TownRaidPreparationPanelComposition.cs",
+          "supports": "Build & Tooling"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Editor/TownRaidPreparationPanelComposition.cs.meta",
+          "supports": "Build & Tooling"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/Networking/SessionCompositionConfigurationTests.cs",
+          "supports": "Build & Tooling"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/Presentation/EmptyEquipmentCategoryTests.cs",
+          "supports": "Build & Tooling"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/Presentation/TownRaidCancellationFeedbackTests.cs",
+          "supports": "Build & Tooling"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/Presentation/TownRaidLaunchStatusFeedbackTests.cs",
+          "supports": "Build & Tooling"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/Presentation/TownRaidPreparationActionFeedbackTests.cs",
+          "supports": "Build & Tooling"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/Presentation/TownRaidPreparationButtonStyleTests.cs",
+          "supports": "Build & Tooling"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/Presentation/TownRaidPreparationButtonStyleTests.cs.meta",
+          "supports": "Build & Tooling"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/Presentation/TownRaidPreparationChecklistRulesTests.cs",
+          "supports": "Build & Tooling"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/Presentation/TownRaidPreparationChecklistRulesTests.cs.meta",
+          "supports": "Build & Tooling"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/Presentation/TownRaidPreparationCodeRulesTests.cs",
+          "supports": "Build & Tooling"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/Presentation/TownRaidPreparationCodeRulesTests.cs.meta",
+          "supports": "Build & Tooling"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/Presentation/TownRaidPreparationFooterRulesTests.cs",
+          "supports": "Build & Tooling"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/Presentation/TownRaidPreparationFooterRulesTests.cs.meta",
+          "supports": "Build & Tooling"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/Presentation/TownRaidPreparationIconsTests.cs",
+          "supports": "Build & Tooling"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/Presentation/TownRaidPreparationIconsTests.cs.meta",
+          "supports": "Build & Tooling"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/Presentation/TownRaidPreparationInspectionRulesTests.cs",
+          "supports": "Build & Tooling"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/Presentation/TownRaidPreparationInspectionRulesTests.cs.meta",
+          "supports": "Build & Tooling"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/Presentation/TownRaidPreparationLaunchRulesTests.cs",
+          "supports": "Build & Tooling"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/Presentation/TownRaidPreparationLaunchRulesTests.cs.meta",
+          "supports": "Build & Tooling"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/Presentation/TownRaidPreparationNoPreparationRulesTests.cs",
+          "supports": "Build & Tooling"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/Presentation/TownRaidPreparationNoPreparationRulesTests.cs.meta",
+          "supports": "Build & Tooling"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/Presentation/TownRaidPreparationPanelRulesTests.cs",
+          "supports": "Build & Tooling"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/Presentation/TownRaidPreparationPanelRulesTests.cs.meta",
+          "supports": "Build & Tooling"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/Presentation/TownRaidPreparationSpecTextTests.cs",
+          "supports": "Build & Tooling"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/Presentation/TownRaidPreparationSpecTextTests.cs.meta",
+          "supports": "Build & Tooling"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/Presentation/TownRaidPreparationTextStyleTests.cs",
+          "supports": "Build & Tooling"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/Presentation/TownRaidPreparationTextStyleTests.cs.meta",
+          "supports": "Build & Tooling"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/Presentation/TownRaidPreparationTooltipTests.cs",
+          "supports": "Build & Tooling"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/Presentation/TownRaidPreparationTooltipTests.cs.meta",
+          "supports": "Build & Tooling"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/Presentation/TownRaidStartFeedbackViewTests.cs",
+          "supports": "Build & Tooling"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Docs/Architecture/RaidInventoryUIArchitecture.md",
+          "supports": "Documentation"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Docs/Architecture/TownRaidQueueArchitecture.md",
+          "supports": "Documentation"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/Networking/SessionCompositionConfigurationTests.cs",
+          "supports": "Tests"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/Presentation/EmptyEquipmentCategoryTests.cs",
+          "supports": "Tests"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/Presentation/TownRaidCancellationFeedbackTests.cs",
+          "supports": "Tests"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/Presentation/TownRaidLaunchStatusFeedbackTests.cs",
+          "supports": "Tests"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/Presentation/TownRaidPreparationActionFeedbackTests.cs",
+          "supports": "Tests"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/Presentation/TownRaidPreparationButtonStyleTests.cs",
+          "supports": "Tests"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/Presentation/TownRaidPreparationButtonStyleTests.cs.meta",
+          "supports": "Tests"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/Presentation/TownRaidPreparationChecklistRulesTests.cs",
+          "supports": "Tests"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/Presentation/TownRaidPreparationChecklistRulesTests.cs.meta",
+          "supports": "Tests"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/Presentation/TownRaidPreparationCodeRulesTests.cs",
+          "supports": "Tests"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/Presentation/TownRaidPreparationCodeRulesTests.cs.meta",
+          "supports": "Tests"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/Presentation/TownRaidPreparationFooterRulesTests.cs",
+          "supports": "Tests"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/Presentation/TownRaidPreparationFooterRulesTests.cs.meta",
+          "supports": "Tests"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/Presentation/TownRaidPreparationIconsTests.cs",
+          "supports": "Tests"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/Presentation/TownRaidPreparationIconsTests.cs.meta",
+          "supports": "Tests"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/Presentation/TownRaidPreparationInspectionRulesTests.cs",
+          "supports": "Tests"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/Presentation/TownRaidPreparationInspectionRulesTests.cs.meta",
+          "supports": "Tests"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/Presentation/TownRaidPreparationLaunchRulesTests.cs",
+          "supports": "Tests"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/Presentation/TownRaidPreparationLaunchRulesTests.cs.meta",
+          "supports": "Tests"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/Presentation/TownRaidPreparationNoPreparationRulesTests.cs",
+          "supports": "Tests"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/Presentation/TownRaidPreparationNoPreparationRulesTests.cs.meta",
+          "supports": "Tests"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/Presentation/TownRaidPreparationPanelRulesTests.cs",
+          "supports": "Tests"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/Presentation/TownRaidPreparationPanelRulesTests.cs.meta",
+          "supports": "Tests"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/Presentation/TownRaidPreparationSpecTextTests.cs",
+          "supports": "Tests"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/Presentation/TownRaidPreparationSpecTextTests.cs.meta",
+          "supports": "Tests"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/Presentation/TownRaidPreparationTextStyleTests.cs",
+          "supports": "Tests"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/Presentation/TownRaidPreparationTextStyleTests.cs.meta",
+          "supports": "Tests"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/Presentation/TownRaidPreparationTooltipTests.cs",
+          "supports": "Tests"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/Presentation/TownRaidPreparationTooltipTests.cs.meta",
+          "supports": "Tests"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/Presentation/TownRaidStartFeedbackViewTests.cs",
+          "supports": "Tests"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/PlayMode/Presentation/TownRaidPreparationViewPlayModeTests.cs",
+          "supports": "Tests"
+        },
+        {
+          "source": "message-term",
+          "value": "tests",
+          "supports": "Tests"
+        }
+      ],
+      "diagnostics": [],
+      "generic": false,
+      "secondary": false
+    },
+    {
+      "sha": "03c2db72208d6edfc408db81659952295aa080c0",
+      "url": "https://github.com/Astro-Rift-Games/ProjectGrimhold/commit/03c2db72208d6edfc408db81659952295aa080c0",
+      "subject": "feat(town): project provisional teams and prep prerequisites",
+      "body": "The Town Raid preparation presentation now carries what the redesigned\nexpedition board needs: provisional teams, the local Town party summary\nand the local weapon readiness.\n\n- Teams group members by Town party while the roster is mutable and by\n  the State Authority TeamOrdinal once frozen. The local team comes\n  first. A frozen team's kind derives only from its frozen members; a\n  waiting Duo whose partner has not joined stays a Duo.\n- Weapon readiness is Unknown, Ready or Missing, resolved with\n  PreparedEquipmentLoadout.HasUsableWeapon through ApplicationStashContext.\n- TownPartyDirectory.TryGetPartyMembership reads the replicated party\n  array without copying a snapshot, so per-Render team checks do not\n  allocate. Its validity check mirrors TownPartyRules.IsValid.\n- Existing TryCreate overloads keep their behavior.\n\nTests: TownRaidPreparationTeamRulesTests,\nTownRaidPreparationPartySummaryTests,\nTownRaidPreparationWeaponReadinessSourceTests,\nTownRaidPartyMembershipValidityTests, weapon readiness cases in\nTownRaidPreparationPresentationTests, and\nTownPartyDirectoryMembershipPlayModeTests (Solo and Duo, no heap growth).\n",
+      "date": "2026-12-04T23:54:27-03:00",
+      "files": [
+        "Project Grimhold/Assets/Scripts/Networking/TownPartyDirectory.cs",
+        "Project Grimhold/Assets/Scripts/Player/Presentation/TownRaidPreparationPartySummary.cs",
+        "Project Grimhold/Assets/Scripts/Player/Presentation/TownRaidPreparationPartySummary.cs.meta",
+        "Project Grimhold/Assets/Scripts/Player/Presentation/TownRaidPreparationPartySummaryKind.cs",
+        "Project Grimhold/Assets/Scripts/Player/Presentation/TownRaidPreparationPartySummaryKind.cs.meta",
+        "Project Grimhold/Assets/Scripts/Player/Presentation/TownRaidPreparationPresentation.cs",
+        "Project Grimhold/Assets/Scripts/Player/Presentation/TownRaidPreparationTeam.cs",
+        "Project Grimhold/Assets/Scripts/Player/Presentation/TownRaidPreparationTeam.cs.meta",
+        "Project Grimhold/Assets/Scripts/Player/Presentation/TownRaidPreparationTeamKind.cs",
+        "Project Grimhold/Assets/Scripts/Player/Presentation/TownRaidPreparationTeamKind.cs.meta",
+        "Project Grimhold/Assets/Scripts/Player/Presentation/TownRaidPreparationTeamRules.cs",
+        "Project Grimhold/Assets/Scripts/Player/Presentation/TownRaidPreparationTeamRules.cs.meta",
+        "Project Grimhold/Assets/Scripts/Player/Presentation/TownRaidPreparationWeaponReadinessSource.cs",
+        "Project Grimhold/Assets/Scripts/Player/Presentation/TownRaidPreparationWeaponReadinessSource.cs.meta",
+        "Project Grimhold/Assets/Tests/EditMode/Editor/Networking/TownRaidPreparationPresentationTests.cs",
+        "Project Grimhold/Assets/Tests/EditMode/Editor/Presentation/TownRaidPartyMembershipValidityTests.cs",
+        "Project Grimhold/Assets/Tests/EditMode/Editor/Presentation/TownRaidPartyMembershipValidityTests.cs.meta",
+        "Project Grimhold/Assets/Tests/EditMode/Editor/Presentation/TownRaidPreparationPartySummaryTests.cs",
+        "Project Grimhold/Assets/Tests/EditMode/Editor/Presentation/TownRaidPreparationPartySummaryTests.cs.meta",
+        "Project Grimhold/Assets/Tests/EditMode/Editor/Presentation/TownRaidPreparationTeamRulesTests.cs",
+        "Project Grimhold/Assets/Tests/EditMode/Editor/Presentation/TownRaidPreparationTeamRulesTests.cs.meta",
+        "Project Grimhold/Assets/Tests/EditMode/Editor/Presentation/TownRaidPreparationWeaponReadinessSourceTests.cs",
+        "Project Grimhold/Assets/Tests/EditMode/Editor/Presentation/TownRaidPreparationWeaponReadinessSourceTests.cs.meta",
+        "Project Grimhold/Assets/Tests/PlayMode/TownPartyDirectoryMembershipPlayModeTests.cs",
+        "Project Grimhold/Assets/Tests/PlayMode/TownPartyDirectoryMembershipPlayModeTests.cs.meta"
+      ],
+      "originalType": "feat",
+      "originalScope": "town",
+      "originalSection": "Features",
+      "breaking": false,
+      "reverts": null,
+      "section": "Features",
+      "confidence": "explicit",
+      "systems": [
+        "Combat",
+        "Networking & Sessions",
+        "Build & Tooling",
+        "Tests"
+      ],
+      "evidence": [
+        {
+          "source": "type",
+          "value": "feat",
+          "supports": "Features"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Scripts/Player/Presentation/TownRaidPreparationWeaponReadinessSource.cs",
+          "supports": "Combat"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Scripts/Player/Presentation/TownRaidPreparationWeaponReadinessSource.cs.meta",
+          "supports": "Combat"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/Presentation/TownRaidPreparationWeaponReadinessSourceTests.cs",
+          "supports": "Combat"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/Presentation/TownRaidPreparationWeaponReadinessSourceTests.cs.meta",
+          "supports": "Combat"
+        },
+        {
+          "source": "message-term",
+          "value": "weapon",
+          "supports": "Combat"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Scripts/Networking/TownPartyDirectory.cs",
+          "supports": "Networking & Sessions"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/Networking/TownRaidPreparationPresentationTests.cs",
+          "supports": "Networking & Sessions"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/Networking/TownRaidPreparationPresentationTests.cs",
+          "supports": "Build & Tooling"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/Presentation/TownRaidPartyMembershipValidityTests.cs",
+          "supports": "Build & Tooling"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/Presentation/TownRaidPartyMembershipValidityTests.cs.meta",
+          "supports": "Build & Tooling"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/Presentation/TownRaidPreparationPartySummaryTests.cs",
+          "supports": "Build & Tooling"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/Presentation/TownRaidPreparationPartySummaryTests.cs.meta",
+          "supports": "Build & Tooling"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/Presentation/TownRaidPreparationTeamRulesTests.cs",
+          "supports": "Build & Tooling"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/Presentation/TownRaidPreparationTeamRulesTests.cs.meta",
+          "supports": "Build & Tooling"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/Presentation/TownRaidPreparationWeaponReadinessSourceTests.cs",
+          "supports": "Build & Tooling"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/Presentation/TownRaidPreparationWeaponReadinessSourceTests.cs.meta",
+          "supports": "Build & Tooling"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/Networking/TownRaidPreparationPresentationTests.cs",
+          "supports": "Tests"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/Presentation/TownRaidPartyMembershipValidityTests.cs",
+          "supports": "Tests"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/Presentation/TownRaidPartyMembershipValidityTests.cs.meta",
+          "supports": "Tests"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/Presentation/TownRaidPreparationPartySummaryTests.cs",
+          "supports": "Tests"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/Presentation/TownRaidPreparationPartySummaryTests.cs.meta",
+          "supports": "Tests"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/Presentation/TownRaidPreparationTeamRulesTests.cs",
+          "supports": "Tests"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/Presentation/TownRaidPreparationTeamRulesTests.cs.meta",
+          "supports": "Tests"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/Presentation/TownRaidPreparationWeaponReadinessSourceTests.cs",
+          "supports": "Tests"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/Presentation/TownRaidPreparationWeaponReadinessSourceTests.cs.meta",
+          "supports": "Tests"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/PlayMode/TownPartyDirectoryMembershipPlayModeTests.cs",
+          "supports": "Tests"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/PlayMode/TownPartyDirectoryMembershipPlayModeTests.cs.meta",
+          "supports": "Tests"
+        },
+        {
+          "source": "message-term",
+          "value": "Tests",
+          "supports": "Tests"
+        }
+      ],
+      "diagnostics": [],
+      "generic": false,
+      "secondary": false
+    },
     {
       "sha": "37355a0d4c42efc4408235205ace0c125f119eaa",
       "url": "https://github.com/Astro-Rift-Games/ProjectGrimhold/commit/37355a0d4c42efc4408235205ace0c125f119eaa",

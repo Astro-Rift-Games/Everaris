@@ -124,6 +124,7 @@ What's new in Project Grimhold. Only changes included in published releases are 
 - Tooltips shrink to fit beside the slot on small screens instead of covering the item you point at.
 - Item icons now fill their slots evenly, so small items like gloves and coins are easy to see.
 - The duplicate Bone resource is gone; Withered Bone is now the only bone item, and any old Bone in your inventory was removed.
+- The expedition board in the Town now shows teams, who is ready, what is missing to start and equipment details on hover.
 
 ### Fixed
 
