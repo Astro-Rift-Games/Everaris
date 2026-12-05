@@ -193,6 +193,15 @@ public sealed class StashTransferCoordinator
             remote => remote.RemoveGemsAsync(request),
             (result, current) => ApplyConfirmedPieceOperation(result, current, request));
 
+    /// <summary>
+    /// Blacksmith elemental imbuing on the shared queue (TASK-348). It charges Gold and consumes one gem, so the response's
+    /// authoritative <c>currency</c>, lists and, for an equipped piece, prepared equipment are applied together or not at all.
+    /// </summary>
+    public Task<StashTransferOutcome> ImbueGemAsync(Grimhold.Backend.ImbueGemRequest request, LocalProfileStore store) =>
+        RunGemOperationAsync(request.expectedRevision, store,
+            remote => remote.ImbueGemAsync(request),
+            (result, current) => ApplyConfirmedImbue(result, current, request));
+
     private async Task<StashTransferOutcome> RunGemOperationAsync(
         int expectedRevision,
         LocalProfileStore store,
@@ -275,11 +284,33 @@ public sealed class StashTransferCoordinator
         }, request.expectedRevision);
     }
 
+    /// <summary>
+    /// An imbuing only charges Gold and keeps every piece where it is: a balance that is negative or higher than the local one
+    /// applies nothing, and an equipped piece must still be equipped in the response. A stored piece keeps the local prepared
+    /// equipment (the fusion rule); an equipped one takes it from the response, which holds the imbued instance.
+    /// </summary>
+    private static StashOperationResult ApplyConfirmedImbue(
+        Grimhold.Backend.GemOperationResult result, LocalProfileStore store, Grimhold.Backend.ImbueGemRequest request)
+    {
+        if (result.currency < 0 || result.currency > store.GetCurrency()) return StashOperationResult.InvalidInventory;
+        if (request.equipped && string.IsNullOrEmpty(result.preparedEquipment.Get(request.equipmentSlot)))
+            return StashOperationResult.InvalidInventory;
+        return store.ApplyConfirmedUpgrade(new Grimhold.Backend.UpgradeItemResult
+        {
+            alreadySecured = result.alreadySecured, currency = result.currency,
+            stash = result.stash, loadout = result.loadout, revision = result.revision,
+            preparedEquipment = request.equipped
+                ? result.preparedEquipment
+                : Grimhold.Backend.PreparedEquipmentData.FromLoadout(store.GetPreparedEquipment())
+        }, request.expectedRevision);
+    }
+
     private static bool GemOperationRejectionProvesNoMutation(string code) => code switch
     {
         "UNAUTHORIZED" or "VALIDATION_FAILED" or "INSUFFICIENT_FUNDS" or "INVENTORY_FULL" or "INSTANCE_MISMATCH" or
         "GEM_NOT_AVAILABLE" or "GEM_FUSION_INVALID_INPUT" or "GEM_FUSION_MISMATCH" or "GEM_FUSION_MAX_SIZE" or
-        "NO_GEMS_INSTALLED" or "GEM_REMOVE_WRONG_MERCHANT" or "RESERVATION_PENDING" or "INVENTORY_MIGRATION_REQUIRED" => true,
+        "NO_GEMS_INSTALLED" or "GEM_REMOVE_WRONG_MERCHANT" or "GEM_NOT_ELEMENTAL" or "IMBUE_PIECE_NOT_ELIGIBLE" or
+        "RESERVATION_PENDING" or "INVENTORY_MIGRATION_REQUIRED" => true,
         _ => false
     };
 

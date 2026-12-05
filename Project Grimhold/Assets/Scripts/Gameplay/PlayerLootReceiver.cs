@@ -1062,8 +1062,9 @@ public sealed class PlayerLootReceiver : NetworkBehaviour,
     private bool TryEncodeModifiers(in LootEntry entry, out EquipmentUnitNetworkData data)
     {
         data = default;
-        if (!entry.Modifiers.HasValue && entry.GemSockets.Count == 0 && entry.ArmorUpgradeLevel == 0) return true;
-        // Binds the sockets and level of the unit to the kind and maximum of its template (TASK-344 T6a-4).
+        // An imbued piece without sockets or level is not a plain unit (TASK-348): it must reach the bind below.
+        if (!entry.CarriesUnitData) return true;
+        // Binds the sockets, level and imbuing of the unit to the kind and maximum of its template (TASK-344 T6a-4, TASK-348).
         return _lootCatalog.TryGet(entry.LootId.Value, out LootDefinition definition) &&
             entry.TryToUnitRecord(definition, _lootCatalog, out data, out _);
     }

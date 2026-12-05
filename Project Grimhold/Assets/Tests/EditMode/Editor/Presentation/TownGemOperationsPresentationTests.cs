@@ -32,6 +32,7 @@ namespace Tests.EditMode.Presentation
         private StashTransferCoordinator _coordinator;
         private TownGemFusionSession _fusion;
         private TownGemPieceOperationSession _pieces;
+        private TownGemImbueSession _imbue;
         private TownGemOperationsPresentation _presentation;
         private int _commits;
 
@@ -48,6 +49,7 @@ namespace Tests.EditMode.Presentation
             _presentation?.Dispose();
             _fusion?.Dispose();
             _pieces?.Dispose();
+            _imbue?.Dispose();
             if (_services != null) UnityEngine.Object.DestroyImmediate(_services);
         }
 
@@ -71,11 +73,12 @@ namespace Tests.EditMode.Presentation
         }
 
         [Test]
-        public void Blacksmith_OffersOnlyGemRemoval_AndIgnoresTheArcanistModes()
+        public void Blacksmith_OffersGemRemovalAndImbuing_OpensOnRemoval_AndIgnoresTheArcanistModes()
         {
             Build(TownMerchantType.Blacksmith);
 
-            Assert.That(_presentation.Current.Modes.Select(m => m.Operation), Is.EqualTo(new[] { MerchantGemOperation.Removal }));
+            Assert.That(_presentation.Current.Modes.Select(m => m.Operation),
+                Is.EqualTo(new[] { MerchantGemOperation.Removal, MerchantGemOperation.Imbuing }), "TASK-348: the Blacksmith now also imbues");
             Assert.That(_presentation.Current.Title, Is.EqualTo("Quitar gemas"));
             Assert.That(_presentation.Current.PrimaryLabel, Is.EqualTo("Quitar gemas"));
 
@@ -338,6 +341,7 @@ namespace Tests.EditMode.Presentation
             _presentation?.Dispose();
             _fusion?.Dispose();
             _pieces?.Dispose();
+            _imbue?.Dispose();
             if (_services != null) UnityEngine.Object.DestroyImmediate(_services);
             _repository = new InMemoryLocalProfileRepository();
             Assert.That(_repository.Initialize(Profile, _catalog), Is.True);
@@ -362,7 +366,8 @@ namespace Tests.EditMode.Presentation
             _coordinator = new StashTransferCoordinator(Profile, stash, loadout, _remote, new FakeReconcile());
             _fusion = merchant == TownMerchantType.Arcanist ? new TownGemFusionSession(_store, _coordinator) : null;
             _pieces = new TownGemPieceOperationSession(_store, _coordinator, _catalog, merchant);
-            _presentation = new TownGemOperationsPresentation(merchant, _fusion, _pieces, _catalog);
+            _imbue = merchant == TownMerchantType.Blacksmith ? new TownGemImbueSession(_store, _coordinator, _catalog) : null;
+            _presentation = new TownGemOperationsPresentation(merchant, _fusion, _pieces, _catalog, _imbue);
             _commits = 0;
             _store.ProfileCommitted += _ => _commits++;
         }

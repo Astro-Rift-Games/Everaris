@@ -44,7 +44,12 @@ namespace Tests.EditMode.Loot
         // also restart the five seconds, so the combat controller replicates one more int,
         // PlayerCombatNetworkController.LastUtilityOffensiveTickPlusOne, written by State Authority at the accepted action:
         // 2086 -> 2087 (+1 word, +4 B). Measured.
-        [TestCase("Assets/Prefabs/NetworkPlayer.prefab", 1289, 2087, 2087)]
+        // TASK-348 T4: the player replicates the elemental part of a weapon swing or shot so an attack accepted before a Host
+        // Migration keeps its imbuing: the ElementalElement (one word) and ElementalLevel (one word) of ten networked attack
+        // release structs, PendingMeleeRelease and PendingRangedRelease plus the melee and ranged releases of the four HandAttacks
+        // entries: 10 x 2 = +20 words, 2087 -> 2107 (+80 B). Measured. The container, enemy and pickup pins
+        // are unchanged.
+        [TestCase("Assets/Prefabs/NetworkPlayer.prefab", 1289, 2107, 2107)]
         [TestCase("Assets/Prefabs/LootContainer.prefab", 820, 1482, 1482)]
         [TestCase("Assets/Prefabs/Enemies/NetworkEnemy.prefab", 844, 1584, 1584)]
         [TestCase("Assets/Prefabs/LootPickup.prefab", 6, 28, 192)]

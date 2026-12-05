@@ -141,12 +141,18 @@ public abstract class CharacterBase : NetworkBehaviour, ICharacter, IDamageable,
             return new DamageResult(Id, false, 0f, Health, false, DamageFailureReason.InvalidAmount);
         }
 
-        float finalDamage = CalculateMitigatedDamage(request);
+        // The mitigated base part and the elemental part of an imbued weapon hit are resolved apart: no defense layer of the base
+        // part reduces the elemental one (TASK-348). Without an elemental component the hook is zero and the total is the base part
+        // exactly, so every other hit applies what it always did.
+        float baseDamage = CalculateMitigatedDamage(request);
+        float elementalDamage = CalculateElementalDamage(request);
+        float finalDamage = baseDamage + elementalDamage;
         if (finalDamage <= 0f)
         {
             OnDamageFullyMitigated(request);
         }
 
+        // Alternate reserves (Downed) and the friendly-fire clamp receive the total: the elemental part is damage like any other.
         if (TryApplyAlternateDamage(request, finalDamage, out DamageResult alternateResult))
         {
             if (alternateResult.AppliedDamage > 0f)
@@ -154,13 +160,16 @@ public abstract class CharacterBase : NetworkBehaviour, ICharacter, IDamageable,
                 OnDamageApplied(alternateResult.AppliedDamage);
                 OnDamageApplied(request, alternateResult.AppliedDamage);
             }
-            return alternateResult;
+            return alternateResult.WithElementalDamage(ElementalDamageRules.AppliedElementalPart(
+                alternateResult.AppliedDamage, baseDamage, elementalDamage));
         }
 
         finalDamage = FriendlyFireRules.ClampDamage(Health, finalDamage, request.IsAllyDirectDamage);
         float previousHealth = Health;
         Health = Mathf.Max(0f, Health - finalDamage);
         float actualDamageApplied = previousHealth - Health;
+        float appliedElementalDamage =
+            ElementalDamageRules.AppliedElementalPart(actualDamageApplied, baseDamage, elementalDamage);
 
         if (actualDamageApplied > 0f)
         {
@@ -179,7 +188,8 @@ public abstract class CharacterBase : NetworkBehaviour, ICharacter, IDamageable,
                 actualDamageApplied,
                 Health,
                 false,
-                DamageFailureReason.None
+                DamageFailureReason.None,
+                appliedElementalDamage
             );
         }
 
@@ -194,7 +204,8 @@ public abstract class CharacterBase : NetworkBehaviour, ICharacter, IDamageable,
             actualDamageApplied,
             Health,
             isFatal,
-            DamageFailureReason.None
+            DamageFailureReason.None,
+            appliedElementalDamage
         );
     }
 
@@ -278,6 +289,16 @@ public abstract class CharacterBase : NetworkBehaviour, ICharacter, IDamageable,
     {
         return request.Amount;
     }
+
+    /// <summary>
+    /// Resolves the elemental part of an imbued weapon hit for this target (Doc 25 section 10): the request's elemental base times
+    /// this target's affinity and resistance, floored. It is a separate component: the physical and magical defense, the gem
+    /// protection and the other layers of <see cref="CalculateMitigatedDamage"/> never reduce it. The default is Normal affinity and
+    /// no resistance, which also covers the training dummy; enemies bring an affinity and players an equipment resistance. Called on
+    /// the State Authority only, once per accepted hit, and zero when the request has no elemental component.
+    /// </summary>
+    protected virtual float CalculateElementalDamage(in DamageRequest request) =>
+        ElementalDamageRules.Resolve(request, ElementalDamageRules.NormalAffinityMultiplier, 0f);
 
     /// <summary>
     /// State Authority notification that an accepted hit was mitigated to no damage (for example a physical hit

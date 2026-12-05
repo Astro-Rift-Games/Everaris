@@ -164,7 +164,9 @@ public sealed class RangedAttack : MonoBehaviour, IAttack
                 request.SimulationTick,
                 _runtimeParameters.KnockbackForce,
                 _config.ProjectilePrefab,
-                _config.ImpactLayerMask.value);
+                _config.ImpactLayerMask.value,
+                elementalElement: _runtimeParameters.ImbueElement,
+                elementalLevel: _runtimeParameters.ImbueLevel);
 
         ProjectileSpawnResult spawnResult =
             _projectileSpawner.Spawn(in spawnRequest);

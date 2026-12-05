@@ -31,8 +31,8 @@ public static class EquipmentTooltipPresentationBuilder
     /// <summary>
     /// Builds a weapon instance tooltip with its own scaling, installed gems and the effective damage
     /// for the supplied attributes. Installed gems resolve their name from <paramref name="catalog"/>, which may be null only when
-    /// no gem is installed, and, when <paramref name="gemEffects"/> is supplied, list the effect of each conventional gem.
-    /// Non-weapon definitions use the definition-only presentation.
+    /// no gem is installed, and, when <paramref name="gemEffects"/> is supplied, list the effect of each conventional gem. An
+    /// elemental imbuing (TASK-348) adds one "Imbución" line. Non-weapon definitions use the definition-only presentation.
     /// </summary>
     public static EquipmentTooltipPresentation Build(
         LootDefinition definition,
@@ -66,6 +66,7 @@ public static class EquipmentTooltipPresentationBuilder
         Sheet sheet = BuildWeaponBaseStatistics(weapon);
         sheet.Property("Escalado", FormatScaling(instance));
         AddGemSockets(sheet, ReadGemSockets(instance), catalog, gemEffects);
+        AddImbue(sheet, instance.Imbue, isWeapon: true);
         sheet.Property("Daño efectivo", FormatNumber(effectiveDamage));
         return Present(definition, Composed.Functional(title, sheet));
     }
@@ -112,7 +113,7 @@ public static class EquipmentTooltipPresentationBuilder
 
     /// <summary>
     /// A shield or armor piece shows its definition statistics and, once it has sockets (TASK-344), the same socket line as a
-    /// weapon. A piece without sockets keeps the definition-only presentation.
+    /// weapon, then its elemental imbuing (TASK-348) when it has one. A piece with neither keeps the definition-only presentation.
     /// </summary>
     private static EquipmentTooltipPresentation BuildPieceWithSockets(
         LootDefinition definition,
@@ -122,22 +123,28 @@ public static class EquipmentTooltipPresentationBuilder
     {
         Composed statistics = Compose(definition);
         int socketCount = instance.GemSocketCount;
-        if (statistics.Status != EquipmentTooltipPresentationStatus.FunctionalStatistics || socketCount <= 0)
+        bool imbued = instance.HasImbue;
+        if (statistics.Status != EquipmentTooltipPresentationStatus.FunctionalStatistics || (socketCount <= 0 && !imbued))
         {
             return Present(definition, statistics);
         }
 
-        var sockets = new WeaponGemSocket[socketCount];
-        for (int index = 0; index < socketCount; index++)
+        if (socketCount > 0)
         {
-            instance.TryGetGemSocket(index, out sockets[index]);
-            if (sockets[index].IsOccupied && !WeaponGemLootLookup.TryGetGemLoot(sockets[index].GemLootId, catalog, out _))
+            var sockets = new WeaponGemSocket[socketCount];
+            for (int index = 0; index < socketCount; index++)
             {
-                return Present(definition, Composed.Invalid(statistics.Title));
+                instance.TryGetGemSocket(index, out sockets[index]);
+                if (sockets[index].IsOccupied && !WeaponGemLootLookup.TryGetGemLoot(sockets[index].GemLootId, catalog, out _))
+                {
+                    return Present(definition, Composed.Invalid(statistics.Title));
+                }
             }
+
+            AddGemSockets(statistics.Sheet, sockets, catalog, gemEffects);
         }
 
-        AddGemSockets(statistics.Sheet, sockets, catalog, gemEffects);
+        AddImbue(statistics.Sheet, instance.Imbue, isWeapon: false);
         return Present(definition, statistics);
     }
 
@@ -358,6 +365,19 @@ public static class EquipmentTooltipPresentationBuilder
 
         sheet.Property("Ranuras", $"{socketCount} ({names})");
         AddGemEffects(sheet, sockets, catalog, gemEffects);
+    }
+
+    /// <summary>
+    /// The "Imbución" property of an imbued piece, such as "Fuego II (+9% de daño de Fuego)" on a weapon or
+    /// "Hielo III (+12% de resistencia a Hielo)" on a shield or an armor piece. A piece without an imbuing adds nothing.
+    /// </summary>
+    private static void AddImbue(Sheet sheet, EquipmentImbue imbue, bool isWeapon)
+    {
+        string line = ImbueText.Line(imbue, isWeapon);
+        if (line.Length > 0)
+        {
+            sheet.Property(ImbueText.TooltipLabel, line);
+        }
     }
 
     private static void AddGemEffects(Sheet sheet, WeaponGemSocket[] sockets, LootDefinitionCatalog catalog, GemEffectTable gemEffects)

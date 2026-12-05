@@ -21,11 +21,53 @@ public sealed class EquipmentInstance : IEquatable<EquipmentInstance>
     /// <summary>Sockets of the instance, wherever the piece stores them.</summary>
     public int GemSocketCount => Modifiers.HasValue ? Modifiers.Value.GemSocketCount : GemSockets.Count;
 
+    private readonly EquipmentImbue _pieceImbue;
+    private readonly GemSocketPieceKind? _declaredKind;
+
+    /// <summary>
+    /// The elemental imbuing (TASK-348), wherever the piece stores it: inside the weapon <see cref="Modifiers"/>, or on the
+    /// shield or armor piece itself. Default when the piece has none.
+    /// </summary>
+    public EquipmentImbue Imbue => Modifiers.HasValue ? Modifiers.Value.Imbue : _pieceImbue;
+    public bool HasImbue => Imbue.IsPresent;
+
+    /// <summary>
+    /// The piece family the instance itself knows: Weapon with modifiers, the kind of its socket set, or the kind declared for an
+    /// imbued shield or armor piece without sockets (the persisted shapes of shield and armor differ, and nothing else on the
+    /// instance tells them apart). Null for a plain piece, whose family comes from its template.
+    /// </summary>
+    public GemSocketPieceKind? PieceKind =>
+        Modifiers.HasValue ? GemSocketPieceKind.Weapon : GemSockets.Count > 0 ? GemSockets.Kind : _declaredKind;
+
+    /// <param name="imbue">Elemental imbuing of a shield or armor piece; a weapon keeps it in <paramref name="modifiers"/>.</param>
+    /// <param name="pieceKind">Required with an <paramref name="imbue"/> on a piece without sockets (Shield or an armor kind);
+    /// ignored otherwise, since sockets and modifiers already carry the family.</param>
     public EquipmentInstance(string instanceId, WeaponInstanceModifiers? modifiers = null, int armorUpgradeLevel = 0,
-        GemSocketSet gemSockets = default)
+        GemSocketSet gemSockets = default, EquipmentImbue imbue = default, GemSocketPieceKind? pieceKind = null)
     {
         if (armorUpgradeLevel < 0 || armorUpgradeLevel > MaxArmorUpgradeLevel)
             throw new ArgumentOutOfRangeException(nameof(armorUpgradeLevel), armorUpgradeLevel, "Armor upgrade level must be 0..3.");
+        if (!imbue.TryValidate(out string imbueError))
+            throw new ArgumentException(imbueError, nameof(imbue));
+        GemSocketPieceKind? declaredKind = null;
+        if (imbue.IsPresent)
+        {
+            if (modifiers.HasValue)
+                throw new ArgumentException("A weapon keeps its imbuing in its modifiers.", nameof(imbue));
+            if (gemSockets.Count > 0)
+            {
+                if (pieceKind.HasValue && pieceKind.Value != gemSockets.Kind)
+                    throw new ArgumentException($"The piece kind {pieceKind} contradicts its {gemSockets.Kind} sockets.", nameof(pieceKind));
+            }
+            else
+            {
+                if (!pieceKind.HasValue || pieceKind.Value == GemSocketPieceKind.Weapon)
+                    throw new ArgumentException("An imbued shield or armor piece without sockets needs its piece kind.", nameof(pieceKind));
+                if (pieceKind.Value == GemSocketPieceKind.Shield && armorUpgradeLevel != 0)
+                    throw new ArgumentException("A shield has no upgrade level.", nameof(armorUpgradeLevel));
+                declaredKind = pieceKind;
+            }
+        }
         if (gemSockets.Count > 0)
         {
             if (modifiers.HasValue || gemSockets.Kind == GemSocketPieceKind.Weapon)
@@ -39,6 +81,25 @@ public sealed class EquipmentInstance : IEquatable<EquipmentInstance>
         Modifiers = modifiers?.Normalize();
         ArmorUpgradeLevel = armorUpgradeLevel;
         GemSockets = gemSockets.Count > 0 ? gemSockets : default;
+        _pieceImbue = imbue;
+        _declaredKind = declaredKind;
+    }
+
+    /// <summary>
+    /// The same piece with another imbuing (default clears it): replacing never accumulates and every other fact of the piece
+    /// is kept. A weapon rewrites it inside its modifiers; a shield or armor piece without sockets needs
+    /// <paramref name="pieceKind"/> unless it already knows its kind.
+    /// </summary>
+    public EquipmentInstance WithImbue(EquipmentImbue imbue, GemSocketPieceKind? pieceKind = null)
+    {
+        if (Modifiers.HasValue)
+        {
+            if (!Modifiers.Value.TryWithImbue(imbue, out WeaponInstanceModifiers modifiers, out string error))
+                throw new ArgumentException(error, nameof(imbue));
+            return new EquipmentInstance(InstanceId, modifiers, ArmorUpgradeLevel);
+        }
+
+        return new EquipmentInstance(InstanceId, null, ArmorUpgradeLevel, GemSockets, imbue, pieceKind ?? _declaredKind);
     }
 
     /// <summary>Returns one of the existing gem sockets, empty or occupied, whichever way the piece stores them.</summary>
@@ -65,19 +126,31 @@ public sealed class EquipmentInstance : IEquatable<EquipmentInstance>
         }
 
         if (!GemSockets.TryInstall(gem, gemInstance, out GemSocketSet sockets, out failure)) return false;
-        installed = new EquipmentInstance(InstanceId, null, ArmorUpgradeLevel, sockets);
+        installed = new EquipmentInstance(InstanceId, null, ArmorUpgradeLevel, sockets, _pieceImbue, _declaredKind);
         return true;
     }
 
     /// <summary>
     /// Admission gate: what the Raid record (<see cref="EquipmentUnitNetworkData"/>) can represent, which since TASK-344 T6a-4 is
-    /// every piece up to its kind maximum (Weapon 4, Shield 4, Chest 5, Gloves 2, Helmet 1, Boots 2) plus the armor level. The
+    /// every piece up to its kind maximum (Weapon 4, Shield 4, Chest 5, Gloves 2, Helmet 1, Boots 2) plus the armor level, and
+    /// since TASK-348 T3 the elemental imbuing (word 1, bits 26 to 30). Whether a magic or training weapon may be imbued needs the
+    /// template, so <see cref="LootEntry.TryToUnitRecord"/> and <see cref="EquipmentUnitNetworkData.TryValidateFor"/> decide that. The
     /// kind of an armor piece is not known without its template, so the largest piece bounds a set here and
     /// <see cref="LootEntry.TryToUnitRecord"/> binds the real kind and maximum at the first catalog-aware step.
     /// Admission rejects with an explicit error instead of silently truncating.
     /// </summary>
     public bool TryValidateRaidTransport(out string error)
     {
+        if (HasImbue)
+        {
+            if (!Imbue.TryValidate(out error)) return false;
+            if (PieceKind is GemSocketPieceKind kind && !GemImbuingRules.IsEligiblePiece(kind, isMagicWeapon: false))
+            {
+                error = $"A {kind} cannot carry an elemental imbuing.";
+                return false;
+            }
+        }
+
         if (GemSockets.Count > 0 && (!GemSockets.TryValidate(out error) || GemSockets.Count > GemSocketSet.AbsoluteMaxCount))
             return false;
 
@@ -134,7 +207,9 @@ public sealed class EquipmentInstance : IEquatable<EquipmentInstance>
 
     public bool Equals(EquipmentInstance other) => other != null &&
         string.Equals(InstanceId, other.InstanceId, StringComparison.Ordinal) && Nullable.Equals(Modifiers, other.Modifiers) &&
-        ArmorUpgradeLevel == other.ArmorUpgradeLevel && GemSockets.Equals(other.GemSockets);
+        ArmorUpgradeLevel == other.ArmorUpgradeLevel && GemSockets.Equals(other.GemSockets) &&
+        _pieceImbue.Equals(other._pieceImbue) && _declaredKind == other._declaredKind;
     public override bool Equals(object obj) => obj is EquipmentInstance other && Equals(other);
-    public override int GetHashCode() => (InstanceId?.GetHashCode() ?? 0) ^ (Modifiers?.GetHashCode() ?? 0) ^ (ArmorUpgradeLevel * 397) ^ GemSockets.GetHashCode();
+    public override int GetHashCode() => (InstanceId?.GetHashCode() ?? 0) ^ (Modifiers?.GetHashCode() ?? 0) ^ (ArmorUpgradeLevel * 397) ^ GemSockets.GetHashCode() ^
+        (_pieceImbue.GetHashCode() * 31);
 }

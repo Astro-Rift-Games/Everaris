@@ -29,11 +29,11 @@ Test rule (user, TASK-345/346/347): writers write tests first and production cod
 ## Tasks
 | ID | Specs | Route | Status | Commit |
 | --- | --- | --- | --- | --- |
-| T1 | S1-S7 backend (config, fuse, extract, remove, receipts, tests, parity source) | worker (parallel with T2) | done (RED+GREEN observed) | pending authorization |
-| T2 | S1-S7 Unity domain + client (GemFusionRules mirror, DTOs, InventoryClient, remote services, coordinator, tests) | worker (parallel with T1) | done (RED+GREEN observed) | pending authorization |
-| T3 | S7-S8 Unity Town UI (Arcanist fusion/extraction, Blacksmith gem removal, sessions, views, prefabs) | worker (after T2) | done (RED+GREEN observed; visual Town check pending) | pending authorization |
-| T4 | S8 architecture docs (with the behavior units) | worker | done | pending authorization |
-| T5 | All: RED/GREEN + regression | verifier | done (verdict S1-S8 PASS) | pending authorization |
+| T1 | S1-S7 backend (config, fuse, extract, remove, receipts, tests, parity source) | worker (parallel with T2) | done (RED+GREEN observed) | `4ba233b7d` |
+| T2 | S1-S7 Unity domain + client (GemFusionRules mirror, DTOs, InventoryClient, remote services, coordinator, tests) | worker (parallel with T1) | done (RED+GREEN observed) | `eda8a772c` |
+| T3 | S7-S8 Unity Town UI (Arcanist fusion/extraction, Blacksmith gem removal, sessions, views, prefabs) | worker (after T2) | done (RED+GREEN observed; visual Town check pending) | `1b71e7b7f` |
+| T4 | S8 architecture docs (with the behavior units) | worker | done | `1b71e7b7f` |
+| T5 | All: RED/GREEN + regression | verifier | done (verdict S1-S8 PASS) | `1b71e7b7f (evidence in the tracker)` |
 
 Risk: item 1 (new paths destroy stored items and gems) and item 4 (revision-guarded concurrent writes) -> independent verifier.
 
@@ -54,6 +54,7 @@ Risk: item 1 (new paths destroy stored items and gems) and item 4 (revision-guar
 - L14 (open regression note): full EditMode 11059/11283 before the correction; 177 failures were a stale URP Light2D left in the Editor by the full run (clean after a domain reload); the remaining failures are in code TASK-347 did not change (StashTransferCoordinatorTests Sort_*, TownEquipmentMutationEndpointTests RESERVATION_PENDING, MerchantShopUIBoundaryTests header, BuybackLedger, PhysicalProfileSlot, ReservationAdmissionMarker, SessionCompositionConfiguration, minimap/Catacombs scene tests and others) and were not run at base. Backend integration shop.trade 18/30 is identical at base.
 - L15 (user decisions, 2026-12-05, follow-ups): Game Design decisions tracked in HacknPlan Backlog as children of US-93: FIX-160 (ID 1001) spontaneous secondary rules, FIX-161 (ID 1002) Blacksmith gem destruction and Arcanist extraction timing, pieces and edge cases. Directed secondary cost stays in FIX-157 (ID 968).
 - L16 (operational): compile and test runs re-save Project Grimhold/Assets/Data/Minimap/CatacombsMinimapLayout.asset and DungeonGrayboxMinimapLayout.asset; restore them to HEAD and never commit them. The Editor's auto-tick was left enabled by the unity-pipeline runs.
+- L17 (commits, 2026-12-05): user authorized commits on feat/task-347-gem-fusion-extraction: 4ba233b7d backend, eda8a772c Unity rules and client (with the parity test), 1b71e7b7f Town UI, docs and tracker. Not merged to New-Testing, not pushed. Excluded as out of scope: LiberationSans SDF - Fallback.asset and ProjectSettings/VersionControlSettings.asset (Editor side effects).
 
 ## Manual validation checklist
 - [ ] Town, Arcanist: Gemas tab visible; fuse 3 identical gems from Inventory and from Stash (Fragment, Shard, Gem sizes): inputs consumed, one gem of the next size in Inventory, Gold charged 50/150/350; rejection messages for 2 gems, mixed types, Perfect or special inputs, insufficient Gold, full Inventory with Stash inputs; logs recorded.

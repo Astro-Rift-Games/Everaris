@@ -38,6 +38,17 @@ public readonly struct ProjectileSpawnRequest
     /// </summary>
     public float KnockbackForce { get; }
 
+    /// <summary>
+    /// Element of the imbued weapon that fired this projectile (TASK-348); <see cref="ImbueElement.None"/> for every other
+    /// projectile (enemies, traps, abilities). Committed when the shot is fired, so a later weapon change cannot alter it.
+    /// </summary>
+    public ImbueElement ElementalElement { get; }
+
+    /// <summary>Imbuing level 1 to 4 of <see cref="ElementalElement"/>; zero without an elemental component.</summary>
+    public int ElementalLevel { get; }
+
+    public bool HasElementalComponent => ElementalLevel != 0;
+
     public ProjectileSpawnRequest(
         EntityId ownerId,
         Vector2 origin,
@@ -54,7 +65,9 @@ public readonly struct ProjectileSpawnRequest
         bool isUnbounded = false,
         bool enemyOnly = false,
         WeaponAttackTag weaponTag = default,
-        EntityId environmentalHazardId = default)
+        EntityId environmentalHazardId = default,
+        ImbueElement elementalElement = ImbueElement.None,
+        int elementalLevel = 0)
     {
         WeaponTag = weaponTag;
         OwnerId        = ownerId;
@@ -72,6 +85,10 @@ public readonly struct ProjectileSpawnRequest
         IsUnbounded = isUnbounded;
         EnemyOnly = enemyOnly;
         EnvironmentalHazardId = environmentalHazardId;
+        // A pair that is not a valid element and level is no elemental component at all, never a partial one.
+        bool hasElementalComponent = ElementalDamageRules.IsValidComponent(elementalElement, elementalLevel);
+        ElementalElement = hasElementalComponent ? elementalElement : ImbueElement.None;
+        ElementalLevel = hasElementalComponent ? elementalLevel : 0;
     }
 
     public bool TryValidate() =>

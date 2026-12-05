@@ -3,7 +3,7 @@ using System.Collections.Generic;
 using Grimhold.Backend;
 
 /// <summary>
-/// Spanish copy and the transport-failure classification of the Gemas tab (TASK-347). Pure: the sessions decide what is
+/// Spanish copy and the transport-failure classification of the Gemas tab (TASK-347, TASK-348). Pure: the sessions decide what is
 /// possible, this class only words it and says whether an unconfirmed outcome may be resent with the same transaction id.
 /// </summary>
 public static class MerchantGemOperationText
@@ -16,6 +16,13 @@ public static class MerchantGemOperationText
     public const string SelectPieceHint = "Selecciona una pieza de equipo con gemas instaladas";
     public const string NoGemsHint = "No tienes gemas con identidad para fusionar";
     public const string NoPiecesHint = "No tienes piezas de equipo para esta operación";
+    public const string SelectImbueHint = "Selecciona una pieza y una gema elemental";
+    public const string SelectImbuePieceHint = "Selecciona la pieza que quieres imbuir";
+    public const string SelectImbueGemHint = "Selecciona la gema elemental que se consumirá";
+    public const string NoImbuePiecesHint = "No tienes armas físicas, escudos ni armaduras para imbuir";
+    public const string NoElementalGemsHint = "No tienes gemas elementales con identidad para imbuir";
+    public const string NotElementalMessage = "La gema debe ser elemental: Fuego, Hielo, Electricidad o Tóxico";
+    public const string PieceNotImbuableMessage = "Esta pieza no se puede imbuir: solo armas físicas, escudos y armaduras";
 
     /// <summary>One <see cref="ShopTransactionId"/> wire id; callers generate it once per preview and keep it for every retry.</summary>
     public static string NewTransactionId() =>
@@ -25,22 +32,31 @@ public static class MerchantGemOperationText
     {
         MerchantGemOperation.Fusion => "Fusionando gemas…",
         MerchantGemOperation.Extraction => "Extrayendo gemas…",
-        _ => "Quitando gemas…"
+        MerchantGemOperation.Removal => "Quitando gemas…",
+        MerchantGemOperation.Imbuing => "Imbuyendo equipo…",
+        _ => throw UnknownOperation(operation)
     };
 
     public static string SuccessMessage(MerchantGemOperation operation) => operation switch
     {
         MerchantGemOperation.Fusion => "Fusión completada: la gema nueva está en tu Inventario",
         MerchantGemOperation.Extraction => "Gemas recuperadas en el Inventario; el equipo se destruyó",
-        _ => "Gemas destruidas; el equipo se conserva"
+        MerchantGemOperation.Removal => "Gemas destruidas; el equipo se conserva",
+        MerchantGemOperation.Imbuing => "Imbución aplicada; la gema se consumió",
+        _ => throw UnknownOperation(operation)
     };
 
     public static string ConfirmLabel(MerchantGemOperation operation) => operation switch
     {
         MerchantGemOperation.Fusion => "Fusionar",
         MerchantGemOperation.Extraction => "Extraer gemas",
-        _ => "Quitar gemas"
+        MerchantGemOperation.Removal => "Quitar gemas",
+        MerchantGemOperation.Imbuing => "Imbuir",
+        _ => throw UnknownOperation(operation)
     };
+
+    private static ArgumentOutOfRangeException UnknownOperation(MerchantGemOperation operation) =>
+        new(nameof(operation), operation, "Unknown gem operation.");
 
     public const string FinalConfirmLabel = "Confirmar";
     public const string RetryLabel = "Reintentar";
@@ -68,6 +84,8 @@ public static class MerchantGemOperationText
         BackendErrorUtility.GemFusionMaxSize => "Las gemas Perfectas y especiales no se pueden fusionar",
         BackendErrorUtility.NoGemsInstalled => "Esta pieza no tiene gemas instaladas",
         BackendErrorUtility.GemRemoveWrongMerchant => "El Herrero no trabaja con armas mágicas",
+        BackendErrorUtility.GemNotElemental => NotElementalMessage,
+        BackendErrorUtility.ImbuePieceNotEligible => PieceNotImbuableMessage,
         "REVISION_CONFLICT" => "El inventario cambió. Vuelve a intentarlo",
         "RESERVATION_PENDING" => "No se puede modificar el inventario mientras hay una reserva de Raid pendiente",
         "INVENTORY_MIGRATION_REQUIRED" => "El inventario debe sincronizarse antes de operar con gemas",
@@ -143,4 +161,35 @@ public static class MerchantGemOperationText
         "Las gemas destruidas no se pueden recuperar.",
         "Operación gratuita."
     };
+
+    // Imbuing (TASK-348)
+
+    public static string ImbueBlockMessage(GemImbuingRules.Reason reason, int missingGold) => reason switch
+    {
+        GemImbuingRules.Reason.None => string.Empty,
+        GemImbuingRules.Reason.NotElementalGem => NotElementalMessage,
+        GemImbuingRules.Reason.PieceNotEligible => PieceNotImbuableMessage,
+        GemImbuingRules.Reason.InsufficientGold => $"Oro insuficiente: te faltan {missingGold}",
+        GemImbuingRules.Reason.MigrationRequired => FailureMessage("INVENTORY_MIGRATION_REQUIRED"),
+        _ => throw new ArgumentOutOfRangeException(nameof(reason), reason, "Unknown imbuing rejection.")
+    };
+
+    /// <summary>
+    /// What the imbuing would do: the result and its effect, the Gold, the consumed gem and, when the piece already has an
+    /// imbuing, the warning that it is lost without refund (Doc 25 section 10).
+    /// </summary>
+    public static IReadOnlyList<string> ImbuePreviewLines(EquipmentImbue result, bool isWeapon, int goldCost, string gemName, EquipmentImbue replaced)
+    {
+        var lines = new List<string>
+        {
+            $"Resultado: {ImbueText.Name(result)}",
+            $"Efecto: {ImbueText.Effect(result, isWeapon)}",
+            $"Coste: {goldCost} Oro",
+            $"Se consume: {gemName}"
+        };
+        if (replaced.IsPresent)
+            lines.Add($"Advertencia: reemplaza la imbución {ImbueText.Name(replaced)}; se pierden su elemento y nivel sin devolución.");
+        lines.Add("Éxito 100%.");
+        return lines;
+    }
 }

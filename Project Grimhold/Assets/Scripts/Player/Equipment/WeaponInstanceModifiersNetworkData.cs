@@ -6,8 +6,9 @@ using Fusion;
 /// still store. The player (the Inventory slots and the eight Equipment slots) stores the two-word record since TASK-344 T6a-2,
 /// and widens this word into it losslessly. This word is a compact projection of <see cref="EquipmentUnitNetworkData"/>, the
 /// record that owns every encode and decode rule: it only fits a weapon with at most <see cref="MaxCarriedSockets"/> sockets,
-/// no armor level and no gem 3 to 5, and rejects anything else instead of truncating (<see cref="TryFromUnit"/> also rejects
-/// a shield or armor record that carries anything). The container, pickup and extraction storage widens in T6a-3 and T6a-5; until
+/// no armor level, no elemental imbuing (TASK-348) and no gem 3 to 5, and rejects anything else instead of truncating
+/// (<see cref="TryFromUnit"/> also rejects a shield or armor record that carries anything). An imbued weapon is therefore
+/// unrepresentable here exactly like a weapon with three or four sockets, and travels through the two-word record. The container, pickup and extraction storage widens in T6a-3 and T6a-5; until
 /// then this word keeps its exact layout, so no such [Networked] field, prefab or in-flight word changes.
 /// Scaling slots use attribute(3)+grade(3) bits each, socket count uses 2 bits and gem catalog indices plus one use 8 bits each
 /// (30 bits total; bits 30-31 are reserved and must be zero). Zero is a plain, unscaled, socketless instance. Backend identity
@@ -39,6 +40,12 @@ public struct WeaponInstanceModifiersNetworkData : INetworkStruct, IEquatable<We
         LootDefinitionCatalog catalog, out WeaponInstanceModifiersNetworkData data, out string error)
     {
         data = default;
+        if (modifiers.HasImbue)
+        {
+            error = "The Raid weapon word cannot carry an elemental imbuing; the two-word record does.";
+            return false;
+        }
+
         // Town data holds up to four weapon sockets, but this word carries two (the record lifts it): reject, never truncate.
         if (modifiers.GemSocketCount > MaxCarriedSockets)
         {
@@ -105,7 +112,7 @@ public struct WeaponInstanceModifiersNetworkData : INetworkStruct, IEquatable<We
 
         if (record.Word1 != 0 || (word0 & (1 << 15)) != 0)
         {
-            error = "The Raid weapon word carries only scaling and two gems; the record holds more (gem 3 to 5, an armor level or reserved bits).";
+            error = "The Raid weapon word carries only scaling and two gems; the record holds more (gem 3 to 5, an armor level, an elemental imbuing or reserved bits).";
             return false;
         }
 
@@ -131,7 +138,7 @@ public struct WeaponInstanceModifiersNetworkData : INetworkStruct, IEquatable<We
             return true;
         }
 
-        error = $"A {kind} record with sockets or an armor level cannot cross into the one-word weapon carrier of the Raid.";
+        error = $"A {kind} record with sockets, an armor level or an elemental imbuing cannot cross into the one-word weapon carrier of the Raid.";
         return false;
     }
 

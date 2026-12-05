@@ -33,6 +33,7 @@ public sealed class TownMerchantPresenter : NetworkBehaviour
     private TownUpgradePresentation _upgradePresentation;
     private TownGemFusionSession _gemFusion;
     private TownGemPieceOperationSession _gemPieces;
+    private TownGemImbueSession _gemImbue;
     private TownGemOperationsPresentation _gemPresentation;
 
     /// <summary>Supplies the confirmed local profile. Rebinding closes any open session.</summary>
@@ -227,7 +228,7 @@ public sealed class TownMerchantPresenter : NetworkBehaviour
             buybackService: profile.BuybackService,
             // Trades also wait for an upgrade or a gem operation in flight; all share the confirmed profile.
             canMutateBuild: () => (profile.CanMutateBuild?.Invoke() ?? true) && _upgrade?.IsPending != true &&
-                _gemFusion?.IsPending != true && _gemPieces?.IsPending != true);
+                _gemFusion?.IsPending != true && _gemPieces?.IsPending != true && _gemImbue?.IsPending != true);
         _session.TradeCompleted += shopUI.PresentResult;
         shopUI.Bind(_session);
 
@@ -236,10 +237,11 @@ public sealed class TownMerchantPresenter : NetworkBehaviour
             TownMerchantTradeSession trade = _session;
             _upgrade = new TownUpgradeSession(profile.Store, profile.TransferCoordinator, profile.LootCatalog,
                 merchant.MerchantType, profile.CanMutateBuild,
-                () => trade.IsSubmissionInFlight || _gemFusion?.IsPending == true || _gemPieces?.IsPending == true);
+                () => trade.IsSubmissionInFlight || _gemFusion?.IsPending == true || _gemPieces?.IsPending == true ||
+                    _gemImbue?.IsPending == true);
             _upgradePresentation = new TownUpgradePresentation(_upgrade, profile.LootCatalog);
 
-            // Gemas tab (TASK-347): Arcanist fusion and extraction, Blacksmith gem removal; no other merchant shows it.
+            // Gemas tab: Arcanist fusion and extraction (TASK-347), Blacksmith gem removal and imbuing (TASK-348); no other merchant shows it.
             if (MerchantGemTabPolicy.HasTab(merchant.MerchantType))
             {
                 Func<bool> blocked = () => trade.IsSubmissionInFlight || _upgrade?.IsPending == true;
@@ -247,7 +249,11 @@ public sealed class TownMerchantPresenter : NetworkBehaviour
                     _gemFusion = new TownGemFusionSession(profile.Store, profile.TransferCoordinator, profile.CanMutateBuild, blocked);
                 _gemPieces = new TownGemPieceOperationSession(profile.Store, profile.TransferCoordinator, profile.LootCatalog,
                     merchant.MerchantType, profile.CanMutateBuild, blocked);
-                _gemPresentation = new TownGemOperationsPresentation(merchant.MerchantType, _gemFusion, _gemPieces, profile.LootCatalog);
+                if (merchant.MerchantType == TownMerchantType.Blacksmith)
+                    _gemImbue = new TownGemImbueSession(profile.Store, profile.TransferCoordinator, profile.LootCatalog,
+                        profile.CanMutateBuild, blocked);
+                _gemPresentation = new TownGemOperationsPresentation(merchant.MerchantType, _gemFusion, _gemPieces, profile.LootCatalog,
+                    _gemImbue);
             }
         }
         shopUI.BindUpgrades(_upgradePresentation);
@@ -334,6 +340,8 @@ public sealed class TownMerchantPresenter : NetworkBehaviour
         _gemFusion = null;
         _gemPieces?.Dispose();
         _gemPieces = null;
+        _gemImbue?.Dispose();
+        _gemImbue = null;
 
         if (_view != null && _view.ShopUI != null)
         {

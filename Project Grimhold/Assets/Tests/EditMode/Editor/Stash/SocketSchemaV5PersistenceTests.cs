@@ -8,7 +8,7 @@ using NUnit.Framework;
 using UnityEditor;
 
 /// <summary>
-/// TASK-344 T3b (S1): backend inventory schema 5 and local save schema 17 persist gem sockets on every equipment piece, up
+/// TASK-344 T3b (S1): backend inventory schema 5 and local save schema 17 (18 since TASK-348) persist gem sockets on every equipment piece, up
 /// to the Doc 25 section 6 maximum. Schema 4 data stays strict, and the Raid transport stays capped at two weapon sockets
 /// (T6 extends it) with an explicit rejection instead of a silent truncation.
 /// </summary>
@@ -281,43 +281,45 @@ public sealed class SocketSchemaV5PersistenceTests
     }
 
     [Test]
-    public void V4_Hydration_RejectsASocketedArmor_AndASixthSchemaIsUnsupported()
+    public void V4_Hydration_RejectsASocketedArmor_AndASeventhSchemaIsUnsupported()
     {
         string v4 = V5Document().Replace("\"inventorySchemaVersion\":5", "\"inventorySchemaVersion\":4");
-        string v6 = V5Document().Replace("\"inventorySchemaVersion\":5", "\"inventorySchemaVersion\":6");
+        string v7 = V5Document().Replace("\"inventorySchemaVersion\":5", "\"inventorySchemaVersion\":7");
 
         Hydrate(v4, out bool v4Ok);
-        Hydrate(v6, out bool v6Ok);
+        Hydrate(v7, out bool v7Ok);
 
         Assert.That(v4Ok, Is.False);
-        Assert.That(v6Ok, Is.False);
+        Assert.That(v7Ok, Is.False);
     }
 
-    // --- Local save schema 17 -------------------------------------------------------------------------------------
+    // --- Local save schema 17 (schema 18 raises the inventory schema bound to 6, TASK-348) ---------------------------
 
     [Test]
-    public void LocalSave_Schema17_CarriesInventorySchema5_AndRoundTripsByteIdentical()
+    public void LocalSave_Schema17_CarriesInventorySchema5_AndStillLoadsUnchanged()
     {
         LocalProfileSnapshot snapshot = Hydrate(V5Document(), out bool ok);
         Assert.That(ok, Is.True);
 
         string encoded = LocalProfileSaveCodec.Encode(snapshot);
+        string asV17 = encoded.Replace("\"schemaVersion\": 18", "\"schemaVersion\": 17");
 
-        Assert.That(LocalProfileSnapshot.CurrentSchemaVersion, Is.EqualTo(17));
-        Assert.That(JObject.Parse(encoded).Value<int>("schemaVersion"), Is.EqualTo(17));
+        Assert.That(LocalProfileSnapshot.CurrentSchemaVersion, Is.EqualTo(18));
+        Assert.That(JObject.Parse(encoded).Value<int>("schemaVersion"), Is.EqualTo(18));
         Assert.That(JObject.Parse(encoded).Value<int>("inventorySchemaVersion"), Is.EqualTo(5));
-        Assert.That(LocalProfileSaveCodec.TryDecode(encoded, Profile, Catalog, out LocalProfileSnapshot loaded, out _, out string error), Is.True, error);
+        Assert.That(asV17, Is.Not.EqualTo(encoded));
+        Assert.That(LocalProfileSaveCodec.TryDecode(asV17, Profile, Catalog, out LocalProfileSnapshot loaded, out _, out string error), Is.True, error);
         Assert.That(loaded.InventorySchemaVersion, Is.EqualTo(5));
         Assert.That(loaded.Loadout, Is.EqualTo(snapshot.Loadout));
         Assert.That(loaded.Stash, Is.EqualTo(snapshot.Stash));
-        Assert.That(LocalProfileSaveCodec.Encode(loaded), Is.EqualTo(encoded));
+        Assert.That(LocalProfileSaveCodec.Encode(loaded), Is.EqualTo(encoded), "A 17 save is rewritten as 18 without changing its content.");
     }
 
     [Test]
     public void LocalSave_Schema16_CannotClaimInventorySchema5()
     {
         string encoded = LocalProfileSaveCodec.Encode(Hydrate(V5Document(), out _));
-        string asV16 = encoded.Replace("\"schemaVersion\": 17", "\"schemaVersion\": 16");
+        string asV16 = encoded.Replace("\"schemaVersion\": 18", "\"schemaVersion\": 16");
 
         Assert.That(asV16, Is.Not.EqualTo(encoded));
         Assert.That(LocalProfileSaveCodec.TryDecode(asV16, Profile, Catalog, out _, out _, out string error), Is.False);
@@ -328,7 +330,17 @@ public sealed class SocketSchemaV5PersistenceTests
     public void LocalSave_Schema17_RejectsAnInventorySchemaBeyondFive()
     {
         string encoded = LocalProfileSaveCodec.Encode(Hydrate(V5Document(), out _));
-        string beyond = encoded.Replace("\"inventorySchemaVersion\": 5", "\"inventorySchemaVersion\": 6");
+        string beyond = encoded.Replace("\"schemaVersion\": 18", "\"schemaVersion\": 17").Replace("\"inventorySchemaVersion\": 5", "\"inventorySchemaVersion\": 6");
+
+        Assert.That(beyond, Is.Not.EqualTo(encoded));
+        Assert.That(LocalProfileSaveCodec.TryDecode(beyond, Profile, Catalog, out _, out _, out _), Is.False);
+    }
+
+    [Test]
+    public void LocalSave_Schema18_RejectsAnInventorySchemaBeyondSix()
+    {
+        string encoded = LocalProfileSaveCodec.Encode(Hydrate(V5Document(), out _));
+        string beyond = encoded.Replace("\"inventorySchemaVersion\": 5", "\"inventorySchemaVersion\": 7");
 
         Assert.That(beyond, Is.Not.EqualTo(encoded));
         Assert.That(LocalProfileSaveCodec.TryDecode(beyond, Profile, Catalog, out _, out _, out _), Is.False);
@@ -341,7 +353,7 @@ public sealed class SocketSchemaV5PersistenceTests
             "\",\"modifiers\":{\"gemSocketCount\":2,\"gems\":" + Gems(2, 600) + "}}}]}";
         LocalProfileSnapshot snapshot = Hydrate(v4, out bool ok);
         Assert.That(ok, Is.True);
-        string asV16 = LocalProfileSaveCodec.Encode(snapshot).Replace("\"schemaVersion\": 17", "\"schemaVersion\": 16");
+        string asV16 = LocalProfileSaveCodec.Encode(snapshot).Replace("\"schemaVersion\": 18", "\"schemaVersion\": 16");
 
         Assert.That(LocalProfileSaveCodec.TryDecode(asV16, Profile, Catalog, out LocalProfileSnapshot loaded, out _, out string error), Is.True, error);
         Assert.That(loaded.InventorySchemaVersion, Is.EqualTo(4));

@@ -618,6 +618,9 @@ namespace Tests.EditMode.Presentation
             public Task<(bool success, GemOperationResult data, BackendError error)> RemoveGemsAsync(GemPieceOperationRequest request)
             { RemoveCalls++; PieceRequests.Add(request); return Next(); }
 
+            public Task<(bool success, GemOperationResult data, BackendError error)> ImbueGemAsync(ImbueGemRequest request) =>
+                throw new NotSupportedException("The fusion session never imbues.");
+
             public async Task<(bool success, MoveItemResult data, BackendError error)> InstallGemAsync(InstallGemRequest request)
             {
                 if (InstallGate != null) await InstallGate.Task;

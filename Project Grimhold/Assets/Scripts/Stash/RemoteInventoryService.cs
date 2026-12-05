@@ -53,6 +53,9 @@ public class RemoteInventoryService : MonoBehaviour, IRemoteInventoryService, IS
     public Task<(bool success, GemOperationResult data, BackendError error)> RemoveGemsAsync(GemPieceOperationRequest request) =>
         RunGemOperationAsync(() => InventoryClient.RemoveGemsAsync(_backendConfig, AuthToken, request));
 
+    public Task<(bool success, GemOperationResult data, BackendError error)> ImbueGemAsync(ImbueGemRequest request) =>
+        RunGemOperationAsync(() => InventoryClient.ImbueGemAsync(_backendConfig, AuthToken, request));
+
     /// <summary>Same guards as <see cref="InstallGemAsync"/>; the coordinator applies the authoritative snapshot atomically.</summary>
     private async Task<(bool success, GemOperationResult data, BackendError error)> RunGemOperationAsync(
         System.Func<Task<(bool success, GemOperationResult data, BackendError error)>> send)

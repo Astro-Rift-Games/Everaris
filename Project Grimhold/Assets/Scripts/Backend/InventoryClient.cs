@@ -60,6 +60,20 @@ namespace Grimhold.Backend
             BackendConfiguration config, string token, GemPieceOperationRequest body) =>
             PostPieceOperation(config, token, body, "remove");
 
+        /// <summary>Blacksmith elemental imbuing (TASK-348); callers preview and confirm first and apply only the returned snapshot.</summary>
+        public static Task<(bool success, GemOperationResult data, BackendError error)> ImbueGemAsync(
+            BackendConfiguration config, string token, ImbueGemRequest body)
+        {
+            if (!EquipmentInstance.IsValidId(body.instanceId))
+                return Task.FromResult((false, default(GemOperationResult), new BackendError
+                    { error = "INSTANCE_MISMATCH", message = "A backend-issued equipment instance is required." }));
+            if (!EquipmentInstance.IsValidId(body.gem.instanceId))
+                return Task.FromResult((false, default(GemOperationResult), new BackendError
+                    { error = "GEM_NOT_AVAILABLE", message = "A backend-issued elemental gem is required." }));
+            return PostJson<ImbueGemRequest, GemOperationResult>(config, token,
+                $"{config.BaseUrl}/character/me/inventory/gems/imbue", body);
+        }
+
         private static bool IsFusionShape(FuseGemsRequest body)
         {
             if (body.gems == null || body.gems.Length != GemFusionRules.GemsRequired) return false;

@@ -372,6 +372,22 @@ equipment piece, plain ones included, travels as its own staged unit. Paths are 
   tests only; the real multi-process Host Migration with an extraction in flight is manual (T7). The mutation checks owed for the
   builder (T6a-5) and the Results presentation (T6a-5b) were not run: the Editor was blocked by a modal dialog.
 
+#### Imbued units in the extraction commit (TASK-348)
+
+The elemental imbuing ([Item Instances, sections 4.9 and 6.4](ItemInstanceArchitecture.md#49-schema-v6-elemental-imbuing-task-348)) rides in the
+two-word unit record, so the unit-staging and commit RPCs, the staged arrays and the pending projection need no new field and keep their
+size; the builder reads it from the record like the sockets and the armor level.
+
+- *Result body.* Same shape; the id-free result `modifiers` JSON writes `imbue: { element, level }` **last**, in the canonical shapes of
+  Item Instances section 4.9: weapon `{ primary?, secondary?, gemSocketCount, gems, imbue }`, shield `{ imbue }` with no sockets or
+  `{ gemSocketCount, gems, imbue }`, and armor `{ upgradeLevel, gemSocketCount?, gems?, imbue }`.
+- *Owner schema 6.* An imbued unit requires an owner on inventory schema 6, the same explicit rule as the schema 5 forms above
+  (`ExtractionPayloadBuilder.TryRequireOwnerSchema`, applied by Input Authority before the local commit), and the backend answers `400 INVALID_INVENTORY`
+  before claiming a result that carries `imbue` for an owner below 6 (`validateResultItems` and `validateResultEquipment` take the owner's
+  schema). A unit without an imbuing keeps its previous contract on every schema.
+- *Host Migration.* No new `[Networked]` field (the record is already restored); the manual Host plus two Clients check of an extraction in
+  flight includes an imbued unit.
+
 ## Team quota progress (supersedes Individual quota progress)
 
 The expedition supports team progress and shared quotas across participants. Initial team roster and team sizes are defined immutably at raid launch via `RaidTeamRoster` (MVP supports teams of size 1 and 2 per rule A-1).

@@ -56,6 +56,10 @@ public class EnemyCharacter : CharacterBase, IAbilityEnemyTarget
     [Tooltip("Knockback Resistance (RE)")]
     [SerializeField, Min(0f)] private float _knockbackResistance;
 
+    [Header("Elemental Affinity (Doc 25 section 10)")]
+    [Tooltip("PvE affinity against each imbuing element: Vulnerable x2, Normal x1, Resistant x0.5, Immune x0. Every element is Normal until Game Design assigns values (GD-28, FIX-162).")]
+    [SerializeField] private ElementalAffinityProfile _elementalAffinity;
+
     private bool _deathDependenciesValid;
 
     protected NetworkLootContainer LootContainer => _lootContainer;
@@ -79,6 +83,32 @@ public class EnemyCharacter : CharacterBase, IAbilityEnemyTarget
 
         return base.CalculateMitigatedDamage(request);
     }
+
+    /// <summary>
+    /// The elemental part of an imbued weapon hit takes this enemy's affinity and no resistance (enemies have none). While the
+    /// enemy's state makes it immune to the hit (the Specter's incorporeal and fading states resolve a positive amount to zero),
+    /// the elemental part is zero too, so an imbued weapon cannot bypass a state immunity (TASK-348 assumption A4).
+    /// </summary>
+    protected override float CalculateElementalDamage(in DamageRequest request)
+    {
+        if (!request.HasElementalComponent)
+        {
+            return 0f;
+        }
+
+        bool immuneByState = _specterController != null &&
+            IsImmuneToHitByState(_specterController.CurrentState, request.Amount, request.DamageType);
+        return _elementalAffinity.ResolveDamage(request, immuneByState);
+    }
+
+    /// <summary>
+    /// Whether the Specter state rules make the enemy immune to a hit of this amount and damage type: they resolve a positive amount
+    /// to zero (incorporeal states against physical damage, the fading and dead states against everything).
+    /// </summary>
+    internal static bool IsImmuneToHitByState(
+        ProjectGrimhold.Gameplay.Enemies.Specter.SpecterStateType state, float amount, DamageType damageType) =>
+        amount > 0f &&
+        ProjectGrimhold.Gameplay.Enemies.Specter.SpecterRules.CalculateMitigatedDamage(state, amount, damageType) <= 0f;
 
     protected override void OnDamageFullyMitigated(in DamageRequest request)
     {
@@ -113,6 +143,10 @@ public class EnemyCharacter : CharacterBase, IAbilityEnemyTarget
         base.Spawned();
         CacheDeathDependencies();
         _deathDependenciesValid = ValidateDeathDependencies();
+        if (!_elementalAffinity.TryValidate(out string affinityError))
+        {
+            Debug.LogError($"{nameof(EnemyCharacter)} '{name}': {affinityError} Undefined affinities read as Normal.", this);
+        }
 
         if (_specterController != null)
         {

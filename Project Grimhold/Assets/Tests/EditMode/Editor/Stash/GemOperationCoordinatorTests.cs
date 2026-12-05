@@ -582,6 +582,9 @@ public sealed class GemOperationCoordinatorTests
         public Task<(bool success, GemOperationResult data, BackendError error)> RemoveGemsAsync(GemPieceOperationRequest request)
         { LastPiece = request; return Run("remove", Remove, RemoveError); }
 
+        public Task<(bool success, GemOperationResult data, BackendError error)> ImbueGemAsync(ImbueGemRequest request) =>
+            throw new NotSupportedException("These tests never imbue.");
+
         private async Task<(bool success, GemOperationResult data, BackendError error)> Run(string call, GemOperationResult data, BackendError error)
         {
             Calls.Add(call);

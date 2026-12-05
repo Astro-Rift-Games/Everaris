@@ -262,8 +262,8 @@ public static class ProfileInventoryRules
             if (!item.IsValid) return false;
             if (item.Instance != null)
             {
-                entries.Add(new LootEntry(item.LootId, 1, item.Instance.Modifiers, isEquipmentUnit: true,
-                    item.Instance.GemSockets, item.Instance.ArmorUpgradeLevel));
+                // The one Town-to-Raid conversion: sockets, armor level and elemental imbuing travel with the unit (TASK-348).
+                entries.Add(LootEntry.ForInstance(item.LootId, item.Instance));
                 continue;
             }
             if (indices.TryGetValue(item.LootId, out int index))

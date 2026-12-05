@@ -3,7 +3,8 @@
 **Status:** Approved (TASK-283, 2026-11-04); extended by TASK-343 (gems are instances, inventory schema v4) and
 TASK-344 (gem sockets on every equipment piece, inventory schema v5, section 4.8), TASK-345 (effects of the nine
 conventional gems, section 6.5), TASK-346 (effects of the three special gems, section 6.6) and TASK-347 (gem fusion,
-extraction and removal, section 5.3).
+extraction and removal, section 5.3) and TASK-348 (elemental imbuing: inventory schema v6, the Blacksmith operation and the Raid
+transport of the imbuing, sections 4.9, 5.4 and 6.4; the combat contract is in `PlayerCombatArchitecture.md`).
 **Owns:** equipment and gem instance identity, instance data, instance persistence/transport rules, the
 gem catalog contract, the conventional and special gem effect contracts, gem Origin, Town gem incrustation and Town gem fusion, extraction and removal. Values marked *provisional* follow the
 project rule of placeholder values until balance; Game Design corrections are a separate final step.
@@ -27,11 +28,12 @@ containers or corpses. This document is the technical contract for that split.
 | Equipment buy-back keeps the instance (§4.3) | Buy-back redesign (Game Design follow-up) |
 | Gems are non-stackable instances with `instanceId` and Origin: 55-definition catalog, identity (loose and installed), Origin, schema v4 and the v3 → v4 migration (TASK-343, sections 2.1 and 4.5 to 4.7) | NPC socket unlock, install into non-weapon pieces and gem compatibility by effect type (TASK-344, later deliveries) |
 | Gem sockets on every equipment piece: maximum per piece, persisted shapes, schema v5 and the v4 → v5 migration (TASK-344, section 4.8) | |
-| Gem install by instance (§5) | Elemental gem effects (TASK-348); effects of a conventional secondary on a Perfect gem (§9) |
+| Gem install by instance (§5) | Effects of a conventional secondary on a Perfect gem (§9) |
 | Effects of the nine conventional gems: configurable values, aggregation, caps, runtime application and presentation (TASK-345, §6.5) | Final balance of the values (Doc 25 §14) |
 | Effects of the three special gems (Estabilidad, Sanación, Recuperación): configurable values, aggregation, caps, knockback and received-healing application, tooltip lines (TASK-346, §6.6) | Application of Recuperación: no Stamina consumable exists (§9) |
 | Gem Origin assigned on extraction commit (§7) | Gem obtention and buy prices (TASK-350) |
 | Town gem fusion (Arcanist), extraction (Arcanist) and gem removal (Blacksmith): three backend routes, request addressing (stash/loadout slot or equipped piece), identity, capacity, receipts and replay (TASK-347, section 5.3) | Gem identity carried across the Raid (follow-up, §9) |
+| Elemental imbuing (TASK-348): optional `modifiers.imbue` on physical non-training weapons, shields and Helmet/Armor/Gloves/Boots, schema v6 and its migration (section 4.9), the Blacksmith operation (section 5.4), the Raid record bits, admission and extraction (section 6.4); combat in `PlayerCombatArchitecture.md` | Weapon-linked abilities (FIX-163); enemy affinity values (GD-28, FIX-162); necklaces and magic weapons (FIX-164); ObjectValue weights (FIX-165) |
 
 TASK-278 L20/L22 supersedes the `arming_sword` recovery fallback: there is no automatic weapon
 grant or auto-equip at Ready/launch (GD Doc 04 §13 / Doc 09 §15). The Trainer provides the chosen
@@ -120,7 +122,7 @@ Display names are Spanish ("Fragmento de Rapidez", "Gema Perfecta de Rapidez").
   same 55 ids and values in `GEM_CATALOG` (`{ type, size, family, socketable, sellValue, objectValue }`);
   `item.instances.parity.test.js` keeps both sides aligned.
 - Conventional gems carry their effect by type and size in `GemEffectConfig` (§6.5); the `GemDefinition` holds only type and
-  size. The three special gems keep their per-gem magnitude in the same asset (§6.6); elemental gems have no effect yet (TASK-348).
+  size. The three special gems keep their per-gem magnitude in the same asset (§6.6); elemental gems are never socketed: the Blacksmith consumes one to imbue a piece (section 5.4).
 
 ## 3. Ownership
 
@@ -326,6 +328,57 @@ clients have shipped has the same effect, and it also cannot read migrated v5 do
 traffic and after a backup of `characters`. It validates each v4 inventory and its v5 candidate, then raises the version to 5 with
 `revision + 1` in one guarded write; it rewrites no inventory data and no stored result. An invalid v4 aborts that character
 unrepaired; v5 and any other version are skipped. Re-running changes nothing.
+
+### 4.9 Schema v6: elemental imbuing (TASK-348)
+
+`inventory.inventorySchemaVersion = 6` adds one optional modifier, `modifiers.imbue = { element, level }`: the single elemental imbuing
+of a piece (Doc 25 section 10). A valid v5 document is a valid v6 document. `INSTANCE_SCHEMA` stays 5; `IMBUE_SCHEMA` (6) and the table
+below live in `backend/src/config/gemImbuing.js`, mirrored in Unity `GemImbuingRules` and pinned by `gem.imbuing.parity.test.js`.
+
+- `element` is `FIRE`, `ICE`, `LIGHTNING` or `TOXIC` (the elemental gem type tokens); `level` is an integer 1 to 4; no `imbue` means not
+  imbued. The imbuing takes no gem socket and does not change socket compatibility.
+- Eligible pieces: physical weapons that are not training weapons, shields, and Helmet, Armor, Gloves and Boots. A magic weapon or a
+  training weapon with `imbue`, an unknown element or level, or any extra key is `400 INVALID_INVENTORY`; below schema 6 the key is
+  rejected too.
+- The consumed gem size sets the level (the element is the gem type):
+
+| Gem consumed | Level | Elemental damage / resistance | Gold | ObjectValue (provisional, FIX-165) |
+| --- | --- | --- | --- | --- |
+| Fragment | I | +5% | 50 | 20 |
+| Shard | II | +9% | 150 | 60 |
+| Gem | III | +12% | 350 | 180 |
+| Perfect | IV | +14% | 700 | 540 |
+
+| Piece | Canonical stored `modifiers` with an imbuing |
+| --- | --- |
+| Weapon | `{ primary?, secondary?, gemSocketCount, gems, imbue }` (the weapon keeps declaring its sockets, 0 to 4) |
+| Helmet, Armor, Gloves, Boots | `{ upgradeLevel, gemSocketCount?, gems?, imbue }` (`upgradeLevel` stays required; the socket fields come together or are both omitted) |
+| Shield with no sockets | exactly `{ imbue }` (`{}` and `gemSocketCount: 0` stay invalid) |
+| Shield with sockets | `{ gemSocketCount, gems, imbue }` |
+
+- The Raid result shape is the same, ID-free. `validateResultItems(items, schema)` and `validateResultEquipment(equipment, schema)` accept
+  `imbue` only for an owner on schema 6 (without a schema they apply the previous strict contract); `equipmentToResult` and
+  `resultEquipmentToInstances` keep it.
+- ObjectValue: the instance value of a piece adds the value of its imbuing level, independent of the element (backend
+  `objectValue(lootId, instance)` and its Unity mirror); replacing the imbuing changes the level and never accumulates.
+- `backend/tests/fixtures/imbue-wire-contract.json` (65 entries, generated by `item.instances.imbue.test.js`) publishes the documents
+  with their verdicts; the backend tests, Unity `ImbueWireContractTests` and `ImbuingAdmissionTransportTests` consume the same table.
+- Unity: `InventoryProtocol.Version` is `"6"`. The local save is schema 18 and holds inventory schema 6; a save at 17 still loads
+  unchanged and cannot carry `imbue`.
+
+**Gate and rollout.** `INVENTORY_IMBUE_PROTOCOL_GATE` (default false) requires `INVENTORY_SOCKETS_PROTOCOL_GATE`: v6 implies v5, and the
+flag alone changes nothing. When active the backend requires inventory protocol header **6** and a v6 document (`426
+CLIENT_UPGRADE_REQUIRED`, `409 INVENTORY_MIGRATION_REQUIRED`) and new characters are born v6; lower gates also admit header 6. Rollout
+order: (1) deploy the backend with v6 support **before any client or host that sends header 6**; (2) deploy the clients and hosts able
+to read v6; (3) run the migration with `--apply`; (4) enable the gate. As in section 4.8, a backend without v6 support answers `426` to
+header 6 whenever any inventory gate is on, and a rollback after v6 clients shipped has the same effect, so roll back only together
+with the clients. With the gate off `gems/imbue` exists but answers `409 INVENTORY_MIGRATION_REQUIRED` to any character that is not v6.
+
+**Migration v5 to v6.** `backend/scripts/migrate_imbue_instances.js` only raises `inventory.inventorySchemaVersion` from 5 to 6 with
+`revision + 1` in one guarded write; it rewrites no inventory data and no stored result. Unlike the earlier migrations it is a **dry
+run unless `--apply`** (`--dry-run` with `--apply` is a usage error). It follows section 4.7 (no active traffic, backup of
+`characters`); an invalid v5 aborts that character unrepaired, and v6 and other versions are skipped. Re-running changes nothing. The
+tables and codes are in `backend/README.md`, "Inventario: imbución elemental v6 (TASK-348)".
 
 ## 5. Town gem incrustation
 
@@ -537,6 +590,37 @@ Doc 25 sections 5, 11 and 12. Three Town operations on the router, auth, `X-Grim
   applies the server lists, revision, `currency` and `preparedEquipment`. Every operation needs a preview and an explicit confirmation,
   even the free ones (Doc 25 section 12); Cancel changes nothing.
 
+### 5.4 Town elemental imbuing (TASK-348)
+
+Doc 25 sections 10 to 13. One Blacksmith operation on the router, auth, protocol header, `transactionId`, `expectedRevision` and the
+TASK-347 operation runner of section 5.3 (same gates, one revision-guarded write); the request/response/error tables are in
+`backend/README.md`. The runner gained a `minSchema` option: imbuing requires schema 6, while fusion, extraction and removal keep
+schema 4.
+
+| Operation | Route | Request | Owner |
+| --- | --- | --- | --- |
+| Imbuing | `POST /character/me/inventory/gems/imbue` | `{ transactionId, expectedRevision, pieceList, pieceSlot, instanceId, gem: { list, slot, lootId, instanceId } }`; an equipped piece uses `pieceList: "equipment"` and `equipmentSlot` instead of `pieceSlot`; the gem comes from stash or loadout | Blacksmith |
+
+- **Effect.** Consumes one elemental gem, charges Gold by its size (50, 150, 350, 700) and writes `modifiers.imbue = { element, level }`
+  on the piece. An existing imbuing is always replaced, with no refund. The piece keeps its `instanceId`, sockets, installed gems and
+  upgrades. Response: `MoveItemResult` (lists, revision, `alreadySecured`) plus `imbue`, `replacedImbue` (only when one was replaced),
+  `consumedGemInstanceId`, `goldSpent`, `currency` and `preparedEquipment` for an equipped piece.
+- **Errors.** New `GEM_NOT_ELEMENTAL` (the gem is conventional or special) and `IMBUE_PIECE_NOT_ELIGIBLE` (magic or training weapon, or a
+  piece that cannot be imbued), both 409; everything else reuses the section 5.3 codes (`GEM_NOT_AVAILABLE`, `INSTANCE_MISMATCH`,
+  `INSUFFICIENT_FUNDS`, `REVISION_CONFLICT`, `RESERVATION_PENDING`, `INVENTORY_MIGRATION_REQUIRED`, `TRANSACTION_ID_REUSED`,
+  `VALIDATION_FAILED`). No rejection changes lists, equipment, Gold, receipts or revision.
+- **Atomicity and replay.** Receipt type `imbue_gem` stores the full outcome; the same `transactionId` and intent replays it with
+  `alreadySecured: true` and never charges or consumes again. Gold is booked as `gem_imbue` telemetry (gold sink and operation), on the
+  first commit only.
+- **Other operations.** Blacksmith gem removal and NPC upgrades (section 5.1) keep `imbue`; Arcanist extraction destroys it with the
+  piece (section 5.3).
+- **Unity.** `GemImbuingRules` mirrors the config and previews the operation (the backend stays authoritative); the transfer coordinator
+  (`ImbueGemAsync`) sends one `ShopTransactionId` per preview, resent unchanged on retry, and applies the server lists, revision,
+  `currency` and `preparedEquipment`. In the Blacksmith's Gemas tab the modes are Quitar gemas and Imbuir
+  (`MerchantGemOperation.Imbuing`): one piece and one elemental gem are selected in the same list, the preview shows the result, the
+  effect, the Gold cost, the consumed gem and a replacement warning, and confirmation takes two steps. The pending gates are shared with
+  the other gem operations, trades and upgrades. The equipment tooltip shows one "Imbución" line.
+
 ## 6. Unity runtime
 
 ### 6.1 Local persistence
@@ -656,7 +740,9 @@ moved. Weapon scaling keeps its bit positions (bits 0-11 of word 0). Sockets are
 | 0 | 16-23, 24-31 | gem 1, gem 2 |
 | 1 | 0-7, 8-15, 16-23 | gem 3, gem 4, gem 5 |
 | 1 | 24-25 | armor `upgradeLevel`, 0..3 (Helmet, Armor, Gloves, Boots only; zero otherwise) |
-| 1 | 26-31 | reserved, must be zero |
+| 1 | 26-28 | imbuing level, 0 none, 1..4 (TASK-348; weapons, shields, Helmet, Armor, Gloves, Boots) |
+| 1 | 29-30 | imbuing element index, 0 Fire, 1 Ice, 2 Lightning, 3 Toxic (zero when there is no imbuing) |
+| 1 | 31 | reserved, must be zero |
 
 - A gem field is the gem's loot catalog index plus one; zero is an empty socket. The highest supported gem catalog index stays
   254 and the catalog stays under 256 entries (`RaidLootOriginPackedBuffer.MaximumCatalogEntries`), as in section 6.3.
@@ -1131,6 +1217,28 @@ piece in a backpack slot; equipped pieces are out of scope (as in Town) and are 
   installs); all pass. The real multi-process path (a remote client's window closing on the replicated damage tick) is not covered by a
   single-runner test and stays on the manual checklist of T7.
 
+#### Imbuing in the record (TASK-348 T3, as built)
+
+The imbuing of section 4.9 travels in the same two-word record: no new networked field for equipment and no size change (the bits were
+reserved by TASK-344), so every owner of section 6.4 carries it with no further change. Layout above (word 1 bits 26 to 31).
+
+- *Lossless or rejected.* Encode and decode reject an invalid imbuing (a level of 5 to 7, or element bits 1 to 3 with no level) and a piece that cannot carry it (a magic or training weapon, as for the backend); nothing is
+  stripped silently. Gem to piece and imbuing compatibility are unrelated: the imbuing never takes a socket.
+- *The one-word weapon carrier cannot hold it.* An imbued weapon is unrepresentable in `WeaponInstanceModifiersNetworkData`, like a weapon
+  with three or four sockets, and travels only through the record paths; `TryFromUnit` rejects it explicitly.
+- *Admission.* The token version **14** is written only when a unit carries an imbuing; versions 11 to 13 keep their bytes and reject the
+  `imbue` key. The loadout matcher compares the full record, so an imbuing lost between ticket and spawn fails the match. A worst-case
+  loadout of imbued units is a ticket of about 16,065 bytes against the 16,384 limit (`MaxPayloadBytes`); a ticket over the limit
+  is rejected, never truncated.
+- *Three silent drops fixed.* The imbuing was lost without an error in: `ProfileInventoryRules.TryAggregate` (shields and armor aggregated into the reservation without it); `TryEncodeModifiers` and `TryEncodeEntryModifiers`, which treated an imbue-only unit as plain;
+  and `RaidGemSocketRules`, which re-encoded a socketed unit without it.
+- *Loot carriers.* `LootEntry` gained `PieceImbue`, `Imbue`, `HasImbue`, `CarriesUnitData`, `ForInstance` and a `PieceShape` that tells a
+  shield shape from an armor shape without a catalog. The reservation aggregate, the receiver and equipment encoders and Raid socketing carry the
+  imbuing.
+- *Extraction.* The extraction payload requires owner schema 6 for an imbued unit (`ExtractionArchitecture.md`) and the ID-free result
+  modifiers JSON writes `imbue` last in the canonical shapes of section 4.9.
+- *Host Migration.* No new `[Networked]` field: the records are restored by `CopyStateFrom` as in the previous subsections.
+
 #### Not verified
 
 Left open by T6a, to be checked by hand (the checklist is in the T7 row of `odd/tasks/task-344-gem-sockets.md`) or measured:
@@ -1345,3 +1453,7 @@ verification → enable `INVENTORY_GEM_PROTOCOL_GATE` after running the migratio
 TASK-344 (branch `feat/task-344-gem-sockets`): socket rules → compatibility rules → persisted sockets on every piece and the v4 → v5
 migration (section 4.8; deploy readers, migrate, then enable `INVENTORY_SOCKETS_PROTOCOL_GATE`) → NPC unlock → Town socketing → Dungeon
 socketing.
+
+TASK-348 (branch `feat/task-348-elemental-imbuing`): schema v6, imbuing config and migration (section 4.9; deploy readers, migrate with
+`--apply`, then enable `INVENTORY_IMBUE_PROTOCOL_GATE`) → Blacksmith operation (section 5.4) → Raid record, admission and extraction
+(section 6.4) → combat (`PlayerCombatArchitecture.md`) → Town UI.

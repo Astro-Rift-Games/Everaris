@@ -410,6 +410,24 @@ budget paused across the window and consumed afterwards) has recorded multi-proc
 (FIX-51). Recoverability of an `Extracted` participant with a pending commit is covered by
 EditMode tests only; its live multi-process run is still pending.
 
+### Elemental damage component state (TASK-348)
+
+The elemental component of an imbued weapon hit ([Player Combat](PlayerCombatArchitecture.md), "Elemental damage component") adds
+**primitives only** to networked state; no reference or EntityId needs remapping.
+
+| Owner | New state | Restore rule |
+| --- | --- | --- |
+| `PlayerCombatNetworkController` | element and level inside `MeleeAttackRelease` and `RangedAttackRelease` (held by `PendingMeleeRelease`, `PendingRangedRelease` and `HandAttacks`) | restored by the state copy with the avatar; reset only on a fresh spawn, never by `Spawned()` on a restore spawn |
+| `NetworkProjectile` | two networked ints (element, level), written only in `InitializeNetworkState` | restored with the projectile; fixed at fire time, so a projectile in flight keeps the elemental component of the shot that fired it |
+
+- A pending shot or melee release consumed after the migration uses the element and level stored in its release, not the currently equipped
+  weapon (the same rule as the rest of the payload in "Accepted ranged release restoration").
+- Equipment unit records carry the imbuing in word 1 bits 26 to 31 (Item Instances section 6.4): unchanged in size and already restored by
+  `CopyStateFrom`. The player's elemental resistance is derived from those records and cached by equipment revision and active set, so it
+  is rebuilt after a restore and is not state.
+- Validation status: the state-copy tests cover the fields; they do not claim a real multi-process migration. A Host plus two Clients check
+  with an imbued unit and a projectile in flight is manual (tracker `odd/tasks/task-348-elemental-imbuing.md`).
+
 *Note: For Dungeon Pressure (PvE timers, phases, and active population) recovery rules, see `DungeonPressureArchitecture.md`. For Elevation, Verticality, breakable floors and deployable connection restore/EntityId fixup rules (US-94 / Doc 24), see [ElevationArchitecture.md](ElevationArchitecture.md).*
 
 *Note: For room Encounter state recovery (restore adoption, deferred deaths, reconcile, cooldown freeze and the pending multi-process checklist), see [`EncounterLifecycleArchitecture.md`](EncounterLifecycleArchitecture.md#4-host-migration).*

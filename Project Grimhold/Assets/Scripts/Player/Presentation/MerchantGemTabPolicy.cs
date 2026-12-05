@@ -2,13 +2,14 @@ using System;
 using System.Collections.Generic;
 
 /// <summary>
-/// Which merchants show the Gemas tab and with which operations (Doc 25 sections 5 and 11, TASK-347): the Arcanist fuses
-/// and extracts, the Blacksmith removes gems and every other merchant shows no tab. Pure; the view only reads it.
+/// Which merchants show the Gemas tab and with which operations (Doc 25 sections 5, 10 and 11): the Arcanist fuses and
+/// extracts (TASK-347), the Blacksmith removes gems and imbues equipment (TASK-348) and every other merchant shows no tab.
+/// The first operation of a merchant is the one its tab opens on. Pure; the view only reads it.
 /// </summary>
 public static class MerchantGemTabPolicy
 {
     private static readonly MerchantGemOperation[] ArcanistOperations = { MerchantGemOperation.Fusion, MerchantGemOperation.Extraction };
-    private static readonly MerchantGemOperation[] BlacksmithOperations = { MerchantGemOperation.Removal };
+    private static readonly MerchantGemOperation[] BlacksmithOperations = { MerchantGemOperation.Removal, MerchantGemOperation.Imbuing };
 
     public static IReadOnlyList<MerchantGemOperation> OperationsFor(TownMerchantType merchant) => merchant switch
     {
@@ -23,6 +24,8 @@ public static class MerchantGemTabPolicy
     {
         MerchantGemOperation.Fusion => "Fusión",
         MerchantGemOperation.Extraction => "Extracción",
-        _ => "Quitar gemas"
+        MerchantGemOperation.Removal => "Quitar gemas",
+        MerchantGemOperation.Imbuing => "Imbuir",
+        _ => throw new ArgumentOutOfRangeException(nameof(operation), operation, "Unknown gem operation.")
     };
 }

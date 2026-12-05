@@ -172,11 +172,12 @@ public static class RaidGemSocketRules
                 ? RaidGemSocketFailure.None : RaidGemSocketFailure.NotRepresentable;
         }
 
-        if (!targetRecord.TryResolve(kind, catalog, out GemSocketSet sockets, out int armorLevel, out _))
+        // The imbuing is part of the unit: it is decoded and written back, so socketing never erases it (TASK-348).
+        if (!targetRecord.TryResolve(kind, catalog, out GemSocketSet sockets, out int armorLevel, out EquipmentImbue imbue, out _))
             return RaidGemSocketFailure.NotRepresentable;
         if (!sockets.TryInstall(gem, default, out GemSocketSet withSocket, out WeaponGemInstallFailure failure))
             return Map(failure);
-        return EquipmentUnitNetworkData.TryCreate(kind, withSocket, armorLevel, catalog, out installed, out _)
+        return EquipmentUnitNetworkData.TryCreate(kind, withSocket, armorLevel, imbue, catalog, out installed, out _)
             ? RaidGemSocketFailure.None : RaidGemSocketFailure.NotRepresentable;
     }
 

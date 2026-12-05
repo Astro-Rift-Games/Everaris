@@ -10,8 +10,8 @@ using UnityEngine.UI;
 using Object = UnityEngine.Object;
 
 /// <summary>
-/// TASK-347 T3 (S8): the Gemas tab exists only for the Arcanist (fusion, extraction) and the Blacksmith (gem removal) and is
-/// hidden for every other merchant; showing it swaps the trade columns and the Mejoras panel for the gem panel.
+/// TASK-347 T3 (S8): the Gemas tab exists only for the Arcanist (fusion, extraction) and the Blacksmith (gem removal, and since
+/// TASK-348 imbuing) and is hidden for every other merchant; showing it swaps the trade columns and the Mejoras panel for the gem panel.
 /// </summary>
 public sealed class MerchantShopGemTabTests
 {
@@ -30,11 +30,12 @@ public sealed class MerchantShopGemTabTests
     public void TearDown() => Object.DestroyImmediate(_ui.gameObject);
 
     [Test]
-    public void Policy_ArcanistFusesAndExtracts_BlacksmithRemoves_OthersHaveNoTab()
+    public void Policy_ArcanistFusesAndExtracts_BlacksmithRemovesAndImbues_OthersHaveNoTab()
     {
         Assert.That(MerchantGemTabPolicy.OperationsFor(TownMerchantType.Arcanist),
             Is.EqualTo(new[] { MerchantGemOperation.Fusion, MerchantGemOperation.Extraction }));
-        Assert.That(MerchantGemTabPolicy.OperationsFor(TownMerchantType.Blacksmith), Is.EqualTo(new[] { MerchantGemOperation.Removal }));
+        Assert.That(MerchantGemTabPolicy.OperationsFor(TownMerchantType.Blacksmith),
+            Is.EqualTo(new[] { MerchantGemOperation.Removal, MerchantGemOperation.Imbuing }), "TASK-348: the Blacksmith now also imbues");
         Assert.That(MerchantGemTabPolicy.OperationsFor(TownMerchantType.General), Is.Empty);
         Assert.That(MerchantGemTabPolicy.HasTab(TownMerchantType.Arcanist), Is.True);
         Assert.That(MerchantGemTabPolicy.HasTab(TownMerchantType.Blacksmith), Is.True);
@@ -45,11 +46,38 @@ public sealed class MerchantShopGemTabTests
     }
 
     [Test]
-    public void Policy_LabelsTheThreeOperationsInSpanish()
+    public void Policy_LabelsTheFourOperationsInSpanish()
     {
         Assert.That(MerchantGemTabPolicy.Label(MerchantGemOperation.Fusion), Is.EqualTo("Fusión"));
         Assert.That(MerchantGemTabPolicy.Label(MerchantGemOperation.Extraction), Is.EqualTo("Extracción"));
         Assert.That(MerchantGemTabPolicy.Label(MerchantGemOperation.Removal), Is.EqualTo("Quitar gemas"));
+        Assert.That(MerchantGemTabPolicy.Label(MerchantGemOperation.Imbuing), Is.EqualTo("Imbuir"));
+    }
+
+    [Test]
+    public void BindingTheGemPanel_ForTheBlacksmith_ShowsBothOperationButtons()
+    {
+        var intentions = new StubGemIntentions();
+        _ui.BindGems(intentions);
+        var panel = Field<MerchantGemPanel>(_ui, "_gemPanel");
+
+        intentions.Raise(new MerchantGemViewModel(Array.Empty<MerchantUpgradeRowViewModel>(),
+            new[]
+            {
+                new MerchantGemViewModel.Mode(MerchantGemOperation.Removal, "Quitar gemas", false),
+                new MerchantGemViewModel.Mode(MerchantGemOperation.Imbuing, "Imbuir", true)
+            }, MerchantGemOperation.Imbuing, "Imbución elemental", "Espada + Esquirla de Fuego", new[] { "Resultado: Fuego II" },
+            Array.Empty<UpgradeCostLine>(), string.Empty, string.Empty, UpgradeFeedbackKind.None,
+            MerchantGemViewModel.PrimaryAction.Begin, "Imbuir", true, true, false, false, false));
+
+        var buttons = Field<Button[]>(panel, "_operationButtons");
+        var labels = Field<TMPro.TMP_Text[]>(panel, "_operationLabels");
+        Assert.That(buttons[0].gameObject.activeSelf, Is.True);
+        Assert.That(buttons[1].gameObject.activeSelf, Is.True, "the Blacksmith's second mode fits the existing second button; the prefab is unchanged");
+        Assert.That(labels[0].text, Is.EqualTo("Quitar gemas"));
+        Assert.That(labels[1].text, Is.EqualTo("Imbuir"));
+        Assert.That(Field<TMPro.TMP_Text>(panel, "_confirmLabel").text, Is.EqualTo("Imbuir"));
+        Assert.That(Field<TMPro.TMP_Text>(panel, "_previewText").text, Is.EqualTo("Resultado: Fuego II"));
     }
 
     [Test]

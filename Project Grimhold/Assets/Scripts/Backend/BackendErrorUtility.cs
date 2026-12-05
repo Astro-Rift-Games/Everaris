@@ -21,6 +21,10 @@ namespace Grimhold.Backend
         public const string NoGemsInstalled = "NO_GEMS_INSTALLED";
         public const string GemRemoveWrongMerchant = "GEM_REMOVE_WRONG_MERCHANT";
 
+        // Blacksmith elemental imbuing rejections (TASK-348); each proves nothing was applied.
+        public const string GemNotElemental = "GEM_NOT_ELEMENTAL";
+        public const string ImbuePieceNotEligible = "IMBUE_PIECE_NOT_ELIGIBLE";
+
         public static string ClassifyConnectionError(string requestError)
         {
             if (string.IsNullOrEmpty(requestError))

@@ -538,6 +538,30 @@ public sealed class PlayerCharacter : CharacterBase, IManaReceiver
         return finalMitigated;
     }
 
+    /// <summary>
+    /// The elemental part of an imbued weapon hit against a player (PvP included): no innate affinity (x1) and the resistance of
+    /// the equipped imbued Helmet, Armor, Gloves, Boots and shield of the active Weapon Set for the hit's element, combined
+    /// multiplicatively and capped at 75% (Doc 25 section 10, TASK-348 assumptions A2 and A3). The equipment defense, the gem
+    /// protection, the shield block and the passive multiplier above never reduce it. A resistance that cannot resolve was already
+    /// reported by the Equipment controller, so no resistance applies rather than a default one.
+    /// </summary>
+    protected override float CalculateElementalDamage(in DamageRequest request)
+    {
+        if (!request.HasElementalComponent)
+        {
+            return 0f;
+        }
+
+        float resistance = 0f;
+        if (_equipmentController != null &&
+            !_equipmentController.TryGetElementalResistance(request.ElementalElement, out resistance))
+        {
+            resistance = 0f;
+        }
+
+        return ElementalDamageRules.Resolve(request, ElementalDamageRules.NormalAffinityMultiplier, resistance);
+    }
+
     protected override bool TryInterceptFatalDamage(in DamageRequest request)
     {
         return _downedStateController != null &&

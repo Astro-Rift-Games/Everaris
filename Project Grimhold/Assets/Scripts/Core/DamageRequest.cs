@@ -38,6 +38,27 @@ public readonly struct DamageRequest
     /// </summary>
     public bool BypassFriendlyFire { get; }
 
+    /// <summary>
+    /// Element of the imbued weapon this hit comes from (TASK-348); <see cref="ImbueElement.None"/> for every other hit. Only a
+    /// player weapon hit (melee or projectile) carries it: abilities, hazards, traps and enemies never do.
+    /// </summary>
+    public ImbueElement ElementalElement { get; }
+
+    /// <summary>Imbuing level 1 to 4 of <see cref="ElementalElement"/>; zero when the hit has no elemental component.</summary>
+    public int ElementalLevel { get; }
+
+    /// <summary>True when the hit carries an elemental component: a defined element and a level 1 to 4.</summary>
+    public bool HasElementalComponent => ElementalLevel != 0;
+
+    /// <summary>
+    /// The elemental base of the hit: <see cref="Amount"/> times the level percentage, before the target's affinity and resistance.
+    /// It follows <see cref="Amount"/> on purpose, so every multiplier the hit gets after the attacker built it (Empower, the
+    /// friendly-fire multiplier of the resolver) scales the elemental component with it. Zero without an elemental component.
+    /// </summary>
+    public float ElementalBase => HasElementalComponent
+        ? ElementalDamageRules.GetElementalBase(Amount, ElementalLevel)
+        : 0f;
+
     public DamageRequest(
         EntityId attackerId,
         EntityId targetId,
@@ -51,7 +72,9 @@ public readonly struct DamageRequest
         RaidParticipantId empowerSourceId = default,
         EntityId environmentalHazardId = default,
         WeaponAttackTag weaponTag = default,
-        bool bypassFriendlyFire = false)
+        bool bypassFriendlyFire = false,
+        ImbueElement elementalElement = ImbueElement.None,
+        int elementalLevel = 0)
     {
         WeaponTag = weaponTag;
         AttackerId     = attackerId;
@@ -66,5 +89,9 @@ public readonly struct DamageRequest
         KnockbackForce = Mathf.Max(0f, knockbackForce);
         EnvironmentalHazardId = environmentalHazardId;
         BypassFriendlyFire = bypassFriendlyFire;
+        // A pair that is not a valid element and level is no elemental component, never a partial one.
+        bool hasElementalComponent = ElementalDamageRules.IsValidComponent(elementalElement, elementalLevel);
+        ElementalElement = hasElementalComponent ? elementalElement : ImbueElement.None;
+        ElementalLevel = hasElementalComponent ? elementalLevel : 0;
     }
 }
