@@ -2,9 +2,10 @@
 
 **Status:** Approved (TASK-283, 2026-11-04); extended by TASK-343 (gems are instances, inventory schema v4) and
 TASK-344 (gem sockets on every equipment piece, inventory schema v5, section 4.8), TASK-345 (effects of the nine
-conventional gems, section 6.5) and TASK-346 (effects of the three special gems, section 6.6).
+conventional gems, section 6.5), TASK-346 (effects of the three special gems, section 6.6) and TASK-347 (gem fusion,
+extraction and removal, section 5.3).
 **Owns:** equipment and gem instance identity, instance data, instance persistence/transport rules, the
-gem catalog contract, the conventional and special gem effect contracts, gem Origin and Town gem incrustation. Values marked *provisional* follow the
+gem catalog contract, the conventional and special gem effect contracts, gem Origin, Town gem incrustation and Town gem fusion, extraction and removal. Values marked *provisional* follow the
 project rule of placeholder values until balance; Game Design corrections are a separate final step.
 
 Doc 09 §20 defines the conceptual split: a shared **Template** (`LootDefinition` + its functional
@@ -20,7 +21,7 @@ containers or corpses. This document is the technical contract for that split.
 | Every equipment item (Weapon, Shield, Helmet, Armor, Gloves, Boots) is an instance | Instances for Resource, Treasure, Consumable, Utility (gems are the exception, below) |
 | Weapon modifiers: optional primary/secondary scaling, 0-2 gem sockets (0-4 from schema v5, section 4.8) | Shield modifiers other than gem sockets |
 | Armor modifier: `upgradeLevel` 0-3 only (§4.4) | Any other armor modifier |
-| Town-only gem incrustation ("Incrustar gema") | Gem removal/extraction, artisan NPCs (GD-25) |
+| Town-only gem incrustation ("Incrustar gema") | Directed secondary of Perfect gems (disabled by configuration, section 5.3); other artisan NPCs (GD-25) |
 | NPC equipment upgrades: backend (§5.1, TASK-302) and Unity flow (§5.2, TASK-303) | B/A/S NPC upgrades; armor level carried through the Raid (follow-up) |
 | Raid transport of modifiers, extraction re-issue | Server-side Raid registry, signed host results |
 | Equipment buy-back keeps the instance (§4.3) | Buy-back redesign (Game Design follow-up) |
@@ -29,8 +30,8 @@ containers or corpses. This document is the technical contract for that split.
 | Gem install by instance (§5) | Elemental gem effects (TASK-348); effects of a conventional secondary on a Perfect gem (§9) |
 | Effects of the nine conventional gems: configurable values, aggregation, caps, runtime application and presentation (TASK-345, §6.5) | Final balance of the values (Doc 25 §14) |
 | Effects of the three special gems (Estabilidad, Sanación, Recuperación): configurable values, aggregation, caps, knockback and received-healing application, tooltip lines (TASK-346, §6.6) | Application of Recuperación: no Stamina consumable exists (§9) |
-| Gem Origin assigned on extraction commit (§7) | Gem fusion and extraction/removal (TASK-347); gem obtention and buy prices (TASK-350) |
-| | Gem identity carried across the Raid (follow-up, §9) |
+| Gem Origin assigned on extraction commit (§7) | Gem obtention and buy prices (TASK-350) |
+| Town gem fusion (Arcanist), extraction (Arcanist) and gem removal (Blacksmith): three backend routes, request addressing (stash/loadout slot or equipped piece), identity, capacity, receipts and replay (TASK-347, section 5.3) | Gem identity carried across the Raid (follow-up, §9) |
 
 TASK-278 L20/L22 supersedes the `arming_sword` recovery fallback: there is no automatic weapon
 grant or auto-equip at Ready/launch (GD Doc 04 §13 / Doc 09 §15). The Trainer provides the chosen
@@ -496,6 +497,45 @@ tables in `ItemUpgrades.js`, so extending the NPC to S means adding rows, not ch
   equipment) behind a revision guard, so an equipped item keeps its slot. Every non-success code that does
   not prove "nothing was applied" rereads the backend once and is never resent; messages follow the
   outcome status, then the backend code. UI: `CommerceArchitecture.md` §Mejoras tab.
+
+### 5.3 Town gem fusion, extraction and removal (TASK-347)
+
+Doc 25 sections 5, 11 and 12. Three Town operations on the router, auth, `X-Grimhold-Inventory-Protocol` header, `transactionId` and
+`expectedRevision` of `gems/install`; the full request/response/error tables are in `backend/README.md`.
+
+| Operation | Route | Request | Owner |
+| --- | --- | --- | --- |
+| Fusion | `POST /character/me/inventory/gems/fuse` | `gems`: exactly 3 distinct `{ list, slot, lootId, instanceId }`, `list` stash or loadout | Arcanist |
+| Extraction | `POST /character/me/inventory/gems/extract` | `pieceList` + `pieceSlot` (stash or loadout) or `pieceList: "equipment"` + `equipmentSlot`, `instanceId` | Arcanist |
+| Gem removal | `POST /character/me/inventory/gems/remove` | same as extraction | Blacksmith |
+
+- **Fusion identity.** Three same-`lootId` gems below Perfect (conventional or elemental) are consumed and replaced by one gem of the
+  next size with a new `instanceId` and `origin: "town"`; nothing is inherited. Specials never fuse (they exist only as size Gem).
+  Gold by input size lives in `backend/src/config/gemFusion.js`, mirrored in `GemFusionRules` and pinned by
+  `gem.fusion.parity.test.js`: 50 / 150 / 350. Only a conventional Perfect rolls the spontaneous secondary (15%: 12% conventional,
+  3% special; never the primary); the roll is crypto-based and injectable in tests. The directed secondary is disabled by configuration
+  (`directedSecondaryEnabled = false`): no route, no UI.
+- **Extraction identity.** Every installed gem moves to the loadout keeping `instanceId`, `origin` and `secondaryEffect` (no new
+  instances) and the piece is destroyed with its upgrades and imbuement. Free. Allowed on any equipment piece, magic weapons included.
+  A piece without installed gems is rejected (`NO_GEMS_INSTALLED`).
+- **Removal.** Destroys every installed gem; the piece keeps its place (equipped pieces stay equipped), `gemSocketCount` and upgrades.
+  Free. Only Blacksmith-owned pieces (physical weapons, shields, armor); a magic weapon is `GEM_REMOVE_WRONG_MERCHANT`. NPC upgrades
+  still preserve installed gems (section 5.1).
+- **Capacity.** Fusion output and extracted gems always go to the loadout, never the stash. Fusion is rejected whole when the loadout
+  cannot receive the result (each input leaving the loadout frees its slot). Extraction counts a freed slot only when the destroyed
+  piece was in the loadout; a stash or equipped piece frees none. Insufficient space rejects `INVENTORY_FULL` with no partial effect.
+- **Equipped addressing.** An equipped piece is addressed with `pieceList: "equipment"` and `equipmentSlot` (the equipment slot names
+  `upgradeItem` accepts); extraction clears that slot and both equipped responses carry `preparedEquipment`.
+- **Atomicity and replay.** Gates as install: `RESERVATION_PENDING` blocks, gem schema 4 or later, non-weapon pieces schema 5. Lists,
+  Gold and receipt are written in **one** revision-guarded write. Receipt types `fuse_gems`, `extract_gems`, `remove_gems` store the full
+  outcome (new gem, rolled secondary, extracted list), so the same `transactionId` and intent replays it with `alreadySecured: true`
+  and never rolls or charges again; another intent with that id is `TRANSACTION_ID_REUSED`. Fusion Gold updates the response
+  `currency` and is booked as `gem_fusion` economy telemetry, once, on the first commit only.
+- **Unity.** `GemFusionRules` (fusion preview incl. loadout capacity) and `GemPieceOperationRules` (`PreviewExtraction` with
+  `PieceLocation`, `PreviewRemoval`) are previews only; the backend stays authoritative. `StashTransferCoordinator`
+  (`FuseGemsAsync`, `ExtractGemsAsync`, `RemoveGemsAsync`) sends one `ShopTransactionId` per preview, resent unchanged on retry, and
+  applies the server lists, revision, `currency` and `preparedEquipment`. Every operation needs a preview and an explicit confirmation,
+  even the free ones (Doc 25 section 12); Cancel changes nothing.
 
 ## 6. Unity runtime
 
@@ -1202,7 +1242,7 @@ The same active-piece rule as §6.5 applies (`GemEffectRules.IsSlotActive`). A s
 Gem). A special gem socketed as the **secondary effect of a Perfect gem** counts at 100% as one more special gem of its type,
 because Doc 25 §5 gives a special secondary 100%; it is read from the socket instance, so a secondary on a non-Perfect gem is ignored.
 A special gem is never the primary effect of a Perfect: special gems exist only as size Gem (Doc 25 §2), a special type with
-any other size is invalid in the catalog, `GemDefinition` and persistence, and Fusion (TASK-347) does not exist yet.
+any other size is invalid in the catalog, `GemDefinition` and persistence, and gem fusion (section 5.3) rejects it and never creates one.
 
 **Runtime hooks.**
 

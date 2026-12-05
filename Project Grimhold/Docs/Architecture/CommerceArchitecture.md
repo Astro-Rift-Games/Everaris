@@ -177,6 +177,9 @@ merchant panel, not a `TownMenuTabRegistration`.
   `TownInventoryBinder`) and disposes them on close. Upgrades respect the Ready lock (`CanMutateBuild`)
   and wait for a trade in flight; trades wait for an upgrade in flight.
 - The shop font has no arrow glyph: upgrade copy uses `->`.
+- Gem services (TASK-347, contract in `ItemInstanceArchitecture.md` section 5.3): the Arcanist fuses 3 same-type gems
+  (Gold by size, booked as `gem_fusion` economy telemetry) and extracts the installed gems of a piece; the Blacksmith removes them
+  (destroying the gems, keeping the piece). Extraction and removal are free; every operation needs a preview and explicit confirmation.
 
 ### TownMerchantPresenter
 

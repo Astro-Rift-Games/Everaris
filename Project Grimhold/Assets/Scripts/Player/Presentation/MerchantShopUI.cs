@@ -73,8 +73,14 @@ public sealed class MerchantShopUI : MonoBehaviour
     [SerializeField] private GameObject[] _tradeContent = new GameObject[0];
     [SerializeField] private MerchantUpgradePanel _upgradePanel;
 
+    [Header("Tabs - Arcanist/Blacksmith gems (TASK-347)")]
+    [SerializeField] private Button _gemsTabButton;
+    [SerializeField] private MerchantGemPanel _gemPanel;
+
     private bool _showingUpgrades;
     private bool _hasUpgrades;
+    private bool _showingGems;
+    private bool _hasGems;
 
     // The shop font has no arrow glyph.
     private const string Projection = " -> ";
@@ -104,6 +110,7 @@ public sealed class MerchantShopUI : MonoBehaviour
         if (_clearButton != null) _clearButton.onClick.AddListener(OnClearClicked);
         if (_tradeTabButton != null) _tradeTabButton.onClick.AddListener(ShowTradeTab);
         if (_upgradesTabButton != null) _upgradesTabButton.onClick.AddListener(ShowUpgradesTab);
+        if (_gemsTabButton != null) _gemsTabButton.onClick.AddListener(ShowGemsTab);
 
         Render();
         RenderTabs();
@@ -121,6 +128,7 @@ public sealed class MerchantShopUI : MonoBehaviour
         if (_clearButton != null) _clearButton.onClick.RemoveListener(OnClearClicked);
         if (_tradeTabButton != null) _tradeTabButton.onClick.RemoveListener(ShowTradeTab);
         if (_upgradesTabButton != null) _upgradesTabButton.onClick.RemoveListener(ShowUpgradesTab);
+        if (_gemsTabButton != null) _gemsTabButton.onClick.RemoveListener(ShowGemsTab);
     }
 
     /// <summary>
@@ -131,15 +139,32 @@ public sealed class MerchantShopUI : MonoBehaviour
     {
         _hasUpgrades = intentions != null && _upgradePanel != null;
         _showingUpgrades = false;
+        _showingGems = false;
         if (_upgradePanel != null) _upgradePanel.Bind(_hasUpgrades ? intentions : null);
         RenderTabs();
     }
 
+    /// <summary>
+    /// Connects the Gemas tab for the Arcanist (fusion, extraction) or the Blacksmith (gem removal); null hides it for every
+    /// other merchant. The trade tab is always shown first when a merchant opens.
+    /// </summary>
+    public void BindGems(IMerchantGemIntentions intentions)
+    {
+        _hasGems = intentions != null && _gemPanel != null;
+        _showingUpgrades = false;
+        _showingGems = false;
+        if (_gemPanel != null) _gemPanel.Bind(_hasGems ? intentions : null);
+        RenderTabs();
+    }
+
     public bool IsShowingUpgrades => _showingUpgrades;
+    public bool IsShowingGems => _showingGems;
+    public bool HasGemsTab => _hasGems;
 
     public void ShowTradeTab()
     {
         _showingUpgrades = false;
+        _showingGems = false;
         RenderTabs();
         Render();
     }
@@ -148,16 +173,32 @@ public sealed class MerchantShopUI : MonoBehaviour
     {
         if (!_hasUpgrades) return;
         _showingUpgrades = true;
+        _showingGems = false;
+        RenderTabs();
+    }
+
+    public void ShowGemsTab()
+    {
+        if (!_hasGems) return;
+        _showingGems = true;
+        _showingUpgrades = false;
         RenderTabs();
     }
 
     private void RenderTabs()
     {
-        if (_tabBar != null) _tabBar.SetActive(_hasUpgrades);
-        foreach (GameObject content in _tradeContent) if (content != null) content.SetActive(!_showingUpgrades);
+        bool trade = !_showingUpgrades && !_showingGems;
+        if (_tabBar != null) _tabBar.SetActive(_hasUpgrades || _hasGems);
+        foreach (GameObject content in _tradeContent) if (content != null) content.SetActive(trade);
         if (_upgradePanel != null) _upgradePanel.gameObject.SetActive(_showingUpgrades);
-        if (_tradeTabButton != null) _tradeTabButton.interactable = _showingUpgrades;
+        if (_gemPanel != null) _gemPanel.gameObject.SetActive(_showingGems);
+        if (_tradeTabButton != null) _tradeTabButton.interactable = !trade;
         if (_upgradesTabButton != null) _upgradesTabButton.interactable = !_showingUpgrades;
+        if (_gemsTabButton != null)
+        {
+            _gemsTabButton.gameObject.SetActive(_hasGems);
+            _gemsTabButton.interactable = !_showingGems;
+        }
     }
 
     /// <summary>
@@ -175,6 +216,7 @@ public sealed class MerchantShopUI : MonoBehaviour
     public void Unbind()
     {
         BindUpgrades(null);
+        BindGems(null);
         _interaction = null;
         _viewModel = MerchantShopViewModel.Unavailable;
         _resultMessage = string.Empty;
@@ -327,7 +369,7 @@ public sealed class MerchantShopUI : MonoBehaviour
 
     private void RenderSelection()
     {
-        if (_showingUpgrades) return;
+        if (_showingUpgrades || _showingGems) return;
         if (_interaction == null || !_interaction.HasSelection)
         {
             if (_centerPanelRoot != null) _centerPanelRoot.SetActive(false);
