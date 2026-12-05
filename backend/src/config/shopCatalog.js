@@ -1,6 +1,7 @@
 'use strict';
 
 const { normalizeLootId } = require('../services/InventoryLootIdNormalizer');
+const { gemValues, MATERIAL_VALUES } = require('./gemEconomy');
 
 /**
  * Maximum quantity allowed in a single shop purchase or sale transaction.
@@ -86,26 +87,24 @@ const EQUIPMENT_TEMPLATES = Object.freeze({
   light_armor_open_sallet: armor('Helmet', 75)
 });
 // Doc 14 gem definitions (TASK-343 S1): 9 conventional + 4 elemental types in four sizes, plus 3 special
-// types that exist only as `GEM`. Ids are GEM_<TYPE>_<SIZE>. Every value is a Doc 25 §13 placeholder that
-// Unity LootDefinitions own; item.instances.parity.test.js keeps both sides aligned. Gems are never buyable
-// here (TASK-350). Elemental gems are consumed for imbuement and are not socketable; materials
-// (RES_RUNE_FRAGMENT, RES_ATTUNEMENT_GEM) are plain items and not gems at all.
+// types that exist only as `GEM`. Ids are GEM_<TYPE>_<SIZE>. The sell and object values come from config/gemEconomy.js
+// (Doc 25 section 13) and Unity LootDefinitions mirror them; item.instances.parity.test.js keeps both sides aligned. No gem is in BUY_CATALOG: the gems on offer in a week come from the
+// gem catalog (CommerceRotationService, config `gemCatalog`, TASK-350 S6) and `gemBuyPrice` is the price a Merchant charges for one. Elemental gems are
+// consumed for imbuement and are not socketable; materials (RES_RUNE_FRAGMENT, RES_ATTUNEMENT_GEM) are plain items, not gems.
 const GEM_SIZES = Object.freeze(['FRAGMENT', 'SHARD', 'GEM', 'PERFECT']);
 const GEM_FAMILIES = Object.freeze({
   conventional: Object.freeze(['SWIFTNESS', 'FORTITUDE', 'PHYSICAL_PROTECTION', 'MAGIC_PROTECTION', 'GUARDIAN', 'ENERGY', 'MANA', 'AGILITY', 'FOCUS']),
   elemental: Object.freeze(['FIRE', 'ICE', 'LIGHTNING', 'TOXIC']),
   special: Object.freeze(['STABILITY', 'HEALING', 'RECOVERY'])
 });
-// [sellValue, objectValue] per size; special gems have a single size.
-const GEM_SIZE_VALUES = Object.freeze({ FRAGMENT: [15, 20], SHARD: [60, 60], GEM: [225, 180], PERFECT: [825, 540] });
-const SPECIAL_GEM_VALUES = Object.freeze([450, 300]);
 
 function buildGemCatalog() {
   const catalog = {};
   for (const [family, types] of Object.entries(GEM_FAMILIES)) {
     for (const type of types) {
       for (const size of family === 'special' ? ['GEM'] : GEM_SIZES) {
-        const [sellValue, objectValue] = family === 'special' ? SPECIAL_GEM_VALUES : GEM_SIZE_VALUES[size];
+        // The catalog entry is the gem without a secondary effect; the value of a Perfecta instance lives in ItemInstances.
+        const { sellValue, objectValue } = gemValues({ family, size });
         catalog[`GEM_${type}_${size}`] = Object.freeze({ type, size, family, socketable: family !== 'elemental', sellValue, objectValue });
       }
     }
@@ -116,6 +115,10 @@ const GEM_CATALOG = buildGemCatalog();
 
 function isGemLootId(lootId) {
   return typeof lootId === 'string' && Object.hasOwn(GEM_CATALOG, lootId);
+}
+/** Gold a Merchant charges for one unit of the gem, or null when it is never bought (Perfecta, special gems) or is no gem. */
+function gemBuyPrice(lootId) {
+  return isGemLootId(lootId) ? gemValues(GEM_CATALOG[lootId]).buyPrice : null;
 }
 function isSocketableGem(lootId) {
   return isGemLootId(lootId) && GEM_CATALOG[lootId].socketable;
@@ -136,11 +139,19 @@ const SPECIAL_CONSUMABLE_BUYBACK_IDS = Object.freeze([
   'CON_SELF_REVIVE'
 ]);
 
+// Gems are instances from inventory schema 4 (TASK-343) and the gem materials ride the same cutover: from there every gem (the Perfect and the
+// special ones included, which are never catalog offers) and the Rune Fragment and Attunement Gem can be bought back (TASK-350 S7, Doc 25 section 13).
+// Older schemas, and the default version the Unity LootDefinition parity test asks with, keep the equipment-only rule.
+const GEM_BUYBACK_SCHEMA = 4;
+
 function isBuybackEligible(lootId, version = 3) {
   if (!lootId || typeof lootId !== 'string') return false;
   const normalized = normalizeLootId(lootId);
   if (version < 3) {
     return Boolean(getEquipmentTemplate(normalized));
+  }
+  if (version >= GEM_BUYBACK_SCHEMA && (isGemLootId(normalized) || Object.hasOwn(MATERIAL_VALUES, normalized))) {
+    return true;
   }
   if (SPECIAL_CONSUMABLE_BUYBACK_IDS.includes(lootId) || SPECIAL_CONSUMABLE_BUYBACK_IDS.includes(normalized)) {
     return true;
@@ -157,7 +168,10 @@ function isBuybackEligible(lootId, version = 3) {
 const PERMANENT_BUY_CATALOG = Object.freeze({
   CON_HEALTH_POTION: { buyPrice: 40, isFree: false },
   CON_MANA_FRAGMENT: { buyPrice: 16, isFree: false },
-  CON_MANA_POTION: { buyPrice: 40, isFree: false }
+  CON_MANA_POTION: { buyPrice: 40, isFree: false },
+  // The Rune Fragment is purchasable through trade (Doc 25 section 13, user decision TASK-350): a permanent offer of the General merchant with
+  // unlimited stock, priced by the gem value table. It is the only gem material on sale; the Attunement Gem is never offered.
+  RES_RUNE_FRAGMENT: { buyPrice: MATERIAL_VALUES.RES_RUNE_FRAGMENT.buyPrice, isFree: false }
 });
 
 /**
@@ -171,6 +185,7 @@ const BUY_CATALOG = Object.freeze({
   CON_HEALTH_POTION: { buyPrice: 40, isFree: false },
   CON_MANA_FRAGMENT: { buyPrice: 16, isFree: false },
   CON_MANA_POTION: { buyPrice: 40, isFree: false },
+  RES_RUNE_FRAGMENT: { buyPrice: MATERIAL_VALUES.RES_RUNE_FRAGMENT.buyPrice, isFree: false },
 
   // Rotating Utilities (Doc 23 §5.5)
   CON_LOCKPICK: { buyPrice: 50, isFree: false },
@@ -235,7 +250,7 @@ const SELL_CATALOG = Object.freeze({
   CON_THROWING_DAGGER: { sellValue: 12 },
   RES_ANCIENT_ARMOR: { sellValue: 30 },
   RES_ANCIENT_ROOT: { sellValue: 12 },
-  RES_ATTUNEMENT_GEM: { sellValue: 70 },
+  RES_ATTUNEMENT_GEM: { sellValue: MATERIAL_VALUES.RES_ATTUNEMENT_GEM.sellValue },
   ...Object.fromEntries(Object.entries(GEM_CATALOG).map(([lootId, { sellValue }]) => [lootId, { sellValue }])),
   RES_BAT_FANG: { sellValue: 22 },
   RES_BAT_WING: { sellValue: 12 },
@@ -248,7 +263,7 @@ const SELL_CATALOG = Object.freeze({
   RES_GOBLIN_SCRAP: { sellValue: 10 },
   RES_GOLEM_CORE: { sellValue: 70 },
   RES_LOST_GRIMOIRE_PAGE: { sellValue: 35 },
-  RES_RUNE_FRAGMENT: { sellValue: 20 },
+  RES_RUNE_FRAGMENT: { sellValue: MATERIAL_VALUES.RES_RUNE_FRAGMENT.sellValue },
   RES_SLIME_CORE: { sellValue: 24 },
   RES_SLIME_GEL: { sellValue: 8 },
   RES_SOUL_FRAGMENT: { sellValue: 65 },
@@ -382,6 +397,7 @@ module.exports = {
   GEM_SIZES,
   GEM_FAMILIES,
   isGemLootId,
+  gemBuyPrice,
   isSocketableGem,
   gemLootId,
   getEquipmentTemplate,

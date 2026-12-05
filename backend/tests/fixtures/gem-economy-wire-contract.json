@@ -1,0 +1,1065 @@
+{
+  "contract": "gem-economy-wire-contract",
+  "schema": 6,
+  "gems": [
+    {
+      "lootId": "GEM_SWIFTNESS_FRAGMENT",
+      "family": "conventional",
+      "size": "FRAGMENT",
+      "secondary": "none",
+      "secondaryEffect": null,
+      "buyPrice": 50,
+      "sellValue": 15,
+      "objectValue": 20
+    },
+    {
+      "lootId": "GEM_SWIFTNESS_SHARD",
+      "family": "conventional",
+      "size": "SHARD",
+      "secondary": "none",
+      "secondaryEffect": null,
+      "buyPrice": 200,
+      "sellValue": 60,
+      "objectValue": 60
+    },
+    {
+      "lootId": "GEM_SWIFTNESS_GEM",
+      "family": "conventional",
+      "size": "GEM",
+      "secondary": "none",
+      "secondaryEffect": null,
+      "buyPrice": 750,
+      "sellValue": 225,
+      "objectValue": 180
+    },
+    {
+      "lootId": "GEM_SWIFTNESS_PERFECT",
+      "family": "conventional",
+      "size": "PERFECT",
+      "secondary": "none",
+      "secondaryEffect": null,
+      "buyPrice": null,
+      "sellValue": 825,
+      "objectValue": 540
+    },
+    {
+      "lootId": "GEM_SWIFTNESS_PERFECT",
+      "family": "conventional",
+      "size": "PERFECT",
+      "secondary": "conventional",
+      "secondaryEffect": "FORTITUDE",
+      "buyPrice": null,
+      "sellValue": 1050,
+      "objectValue": 675
+    },
+    {
+      "lootId": "GEM_SWIFTNESS_PERFECT",
+      "family": "conventional",
+      "size": "PERFECT",
+      "secondary": "special",
+      "secondaryEffect": "STABILITY",
+      "buyPrice": null,
+      "sellValue": 1300,
+      "objectValue": 840
+    },
+    {
+      "lootId": "GEM_FORTITUDE_FRAGMENT",
+      "family": "conventional",
+      "size": "FRAGMENT",
+      "secondary": "none",
+      "secondaryEffect": null,
+      "buyPrice": 50,
+      "sellValue": 15,
+      "objectValue": 20
+    },
+    {
+      "lootId": "GEM_FORTITUDE_SHARD",
+      "family": "conventional",
+      "size": "SHARD",
+      "secondary": "none",
+      "secondaryEffect": null,
+      "buyPrice": 200,
+      "sellValue": 60,
+      "objectValue": 60
+    },
+    {
+      "lootId": "GEM_FORTITUDE_GEM",
+      "family": "conventional",
+      "size": "GEM",
+      "secondary": "none",
+      "secondaryEffect": null,
+      "buyPrice": 750,
+      "sellValue": 225,
+      "objectValue": 180
+    },
+    {
+      "lootId": "GEM_FORTITUDE_PERFECT",
+      "family": "conventional",
+      "size": "PERFECT",
+      "secondary": "none",
+      "secondaryEffect": null,
+      "buyPrice": null,
+      "sellValue": 825,
+      "objectValue": 540
+    },
+    {
+      "lootId": "GEM_FORTITUDE_PERFECT",
+      "family": "conventional",
+      "size": "PERFECT",
+      "secondary": "conventional",
+      "secondaryEffect": "SWIFTNESS",
+      "buyPrice": null,
+      "sellValue": 1050,
+      "objectValue": 675
+    },
+    {
+      "lootId": "GEM_FORTITUDE_PERFECT",
+      "family": "conventional",
+      "size": "PERFECT",
+      "secondary": "special",
+      "secondaryEffect": "STABILITY",
+      "buyPrice": null,
+      "sellValue": 1300,
+      "objectValue": 840
+    },
+    {
+      "lootId": "GEM_PHYSICAL_PROTECTION_FRAGMENT",
+      "family": "conventional",
+      "size": "FRAGMENT",
+      "secondary": "none",
+      "secondaryEffect": null,
+      "buyPrice": 50,
+      "sellValue": 15,
+      "objectValue": 20
+    },
+    {
+      "lootId": "GEM_PHYSICAL_PROTECTION_SHARD",
+      "family": "conventional",
+      "size": "SHARD",
+      "secondary": "none",
+      "secondaryEffect": null,
+      "buyPrice": 200,
+      "sellValue": 60,
+      "objectValue": 60
+    },
+    {
+      "lootId": "GEM_PHYSICAL_PROTECTION_GEM",
+      "family": "conventional",
+      "size": "GEM",
+      "secondary": "none",
+      "secondaryEffect": null,
+      "buyPrice": 750,
+      "sellValue": 225,
+      "objectValue": 180
+    },
+    {
+      "lootId": "GEM_PHYSICAL_PROTECTION_PERFECT",
+      "family": "conventional",
+      "size": "PERFECT",
+      "secondary": "none",
+      "secondaryEffect": null,
+      "buyPrice": null,
+      "sellValue": 825,
+      "objectValue": 540
+    },
+    {
+      "lootId": "GEM_PHYSICAL_PROTECTION_PERFECT",
+      "family": "conventional",
+      "size": "PERFECT",
+      "secondary": "conventional",
+      "secondaryEffect": "SWIFTNESS",
+      "buyPrice": null,
+      "sellValue": 1050,
+      "objectValue": 675
+    },
+    {
+      "lootId": "GEM_PHYSICAL_PROTECTION_PERFECT",
+      "family": "conventional",
+      "size": "PERFECT",
+      "secondary": "special",
+      "secondaryEffect": "STABILITY",
+      "buyPrice": null,
+      "sellValue": 1300,
+      "objectValue": 840
+    },
+    {
+      "lootId": "GEM_MAGIC_PROTECTION_FRAGMENT",
+      "family": "conventional",
+      "size": "FRAGMENT",
+      "secondary": "none",
+      "secondaryEffect": null,
+      "buyPrice": 50,
+      "sellValue": 15,
+      "objectValue": 20
+    },
+    {
+      "lootId": "GEM_MAGIC_PROTECTION_SHARD",
+      "family": "conventional",
+      "size": "SHARD",
+      "secondary": "none",
+      "secondaryEffect": null,
+      "buyPrice": 200,
+      "sellValue": 60,
+      "objectValue": 60
+    },
+    {
+      "lootId": "GEM_MAGIC_PROTECTION_GEM",
+      "family": "conventional",
+      "size": "GEM",
+      "secondary": "none",
+      "secondaryEffect": null,
+      "buyPrice": 750,
+      "sellValue": 225,
+      "objectValue": 180
+    },
+    {
+      "lootId": "GEM_MAGIC_PROTECTION_PERFECT",
+      "family": "conventional",
+      "size": "PERFECT",
+      "secondary": "none",
+      "secondaryEffect": null,
+      "buyPrice": null,
+      "sellValue": 825,
+      "objectValue": 540
+    },
+    {
+      "lootId": "GEM_MAGIC_PROTECTION_PERFECT",
+      "family": "conventional",
+      "size": "PERFECT",
+      "secondary": "conventional",
+      "secondaryEffect": "SWIFTNESS",
+      "buyPrice": null,
+      "sellValue": 1050,
+      "objectValue": 675
+    },
+    {
+      "lootId": "GEM_MAGIC_PROTECTION_PERFECT",
+      "family": "conventional",
+      "size": "PERFECT",
+      "secondary": "special",
+      "secondaryEffect": "STABILITY",
+      "buyPrice": null,
+      "sellValue": 1300,
+      "objectValue": 840
+    },
+    {
+      "lootId": "GEM_GUARDIAN_FRAGMENT",
+      "family": "conventional",
+      "size": "FRAGMENT",
+      "secondary": "none",
+      "secondaryEffect": null,
+      "buyPrice": 50,
+      "sellValue": 15,
+      "objectValue": 20
+    },
+    {
+      "lootId": "GEM_GUARDIAN_SHARD",
+      "family": "conventional",
+      "size": "SHARD",
+      "secondary": "none",
+      "secondaryEffect": null,
+      "buyPrice": 200,
+      "sellValue": 60,
+      "objectValue": 60
+    },
+    {
+      "lootId": "GEM_GUARDIAN_GEM",
+      "family": "conventional",
+      "size": "GEM",
+      "secondary": "none",
+      "secondaryEffect": null,
+      "buyPrice": 750,
+      "sellValue": 225,
+      "objectValue": 180
+    },
+    {
+      "lootId": "GEM_GUARDIAN_PERFECT",
+      "family": "conventional",
+      "size": "PERFECT",
+      "secondary": "none",
+      "secondaryEffect": null,
+      "buyPrice": null,
+      "sellValue": 825,
+      "objectValue": 540
+    },
+    {
+      "lootId": "GEM_GUARDIAN_PERFECT",
+      "family": "conventional",
+      "size": "PERFECT",
+      "secondary": "conventional",
+      "secondaryEffect": "SWIFTNESS",
+      "buyPrice": null,
+      "sellValue": 1050,
+      "objectValue": 675
+    },
+    {
+      "lootId": "GEM_GUARDIAN_PERFECT",
+      "family": "conventional",
+      "size": "PERFECT",
+      "secondary": "special",
+      "secondaryEffect": "STABILITY",
+      "buyPrice": null,
+      "sellValue": 1300,
+      "objectValue": 840
+    },
+    {
+      "lootId": "GEM_ENERGY_FRAGMENT",
+      "family": "conventional",
+      "size": "FRAGMENT",
+      "secondary": "none",
+      "secondaryEffect": null,
+      "buyPrice": 50,
+      "sellValue": 15,
+      "objectValue": 20
+    },
+    {
+      "lootId": "GEM_ENERGY_SHARD",
+      "family": "conventional",
+      "size": "SHARD",
+      "secondary": "none",
+      "secondaryEffect": null,
+      "buyPrice": 200,
+      "sellValue": 60,
+      "objectValue": 60
+    },
+    {
+      "lootId": "GEM_ENERGY_GEM",
+      "family": "conventional",
+      "size": "GEM",
+      "secondary": "none",
+      "secondaryEffect": null,
+      "buyPrice": 750,
+      "sellValue": 225,
+      "objectValue": 180
+    },
+    {
+      "lootId": "GEM_ENERGY_PERFECT",
+      "family": "conventional",
+      "size": "PERFECT",
+      "secondary": "none",
+      "secondaryEffect": null,
+      "buyPrice": null,
+      "sellValue": 825,
+      "objectValue": 540
+    },
+    {
+      "lootId": "GEM_ENERGY_PERFECT",
+      "family": "conventional",
+      "size": "PERFECT",
+      "secondary": "conventional",
+      "secondaryEffect": "SWIFTNESS",
+      "buyPrice": null,
+      "sellValue": 1050,
+      "objectValue": 675
+    },
+    {
+      "lootId": "GEM_ENERGY_PERFECT",
+      "family": "conventional",
+      "size": "PERFECT",
+      "secondary": "special",
+      "secondaryEffect": "STABILITY",
+      "buyPrice": null,
+      "sellValue": 1300,
+      "objectValue": 840
+    },
+    {
+      "lootId": "GEM_MANA_FRAGMENT",
+      "family": "conventional",
+      "size": "FRAGMENT",
+      "secondary": "none",
+      "secondaryEffect": null,
+      "buyPrice": 50,
+      "sellValue": 15,
+      "objectValue": 20
+    },
+    {
+      "lootId": "GEM_MANA_SHARD",
+      "family": "conventional",
+      "size": "SHARD",
+      "secondary": "none",
+      "secondaryEffect": null,
+      "buyPrice": 200,
+      "sellValue": 60,
+      "objectValue": 60
+    },
+    {
+      "lootId": "GEM_MANA_GEM",
+      "family": "conventional",
+      "size": "GEM",
+      "secondary": "none",
+      "secondaryEffect": null,
+      "buyPrice": 750,
+      "sellValue": 225,
+      "objectValue": 180
+    },
+    {
+      "lootId": "GEM_MANA_PERFECT",
+      "family": "conventional",
+      "size": "PERFECT",
+      "secondary": "none",
+      "secondaryEffect": null,
+      "buyPrice": null,
+      "sellValue": 825,
+      "objectValue": 540
+    },
+    {
+      "lootId": "GEM_MANA_PERFECT",
+      "family": "conventional",
+      "size": "PERFECT",
+      "secondary": "conventional",
+      "secondaryEffect": "SWIFTNESS",
+      "buyPrice": null,
+      "sellValue": 1050,
+      "objectValue": 675
+    },
+    {
+      "lootId": "GEM_MANA_PERFECT",
+      "family": "conventional",
+      "size": "PERFECT",
+      "secondary": "special",
+      "secondaryEffect": "STABILITY",
+      "buyPrice": null,
+      "sellValue": 1300,
+      "objectValue": 840
+    },
+    {
+      "lootId": "GEM_AGILITY_FRAGMENT",
+      "family": "conventional",
+      "size": "FRAGMENT",
+      "secondary": "none",
+      "secondaryEffect": null,
+      "buyPrice": 50,
+      "sellValue": 15,
+      "objectValue": 20
+    },
+    {
+      "lootId": "GEM_AGILITY_SHARD",
+      "family": "conventional",
+      "size": "SHARD",
+      "secondary": "none",
+      "secondaryEffect": null,
+      "buyPrice": 200,
+      "sellValue": 60,
+      "objectValue": 60
+    },
+    {
+      "lootId": "GEM_AGILITY_GEM",
+      "family": "conventional",
+      "size": "GEM",
+      "secondary": "none",
+      "secondaryEffect": null,
+      "buyPrice": 750,
+      "sellValue": 225,
+      "objectValue": 180
+    },
+    {
+      "lootId": "GEM_AGILITY_PERFECT",
+      "family": "conventional",
+      "size": "PERFECT",
+      "secondary": "none",
+      "secondaryEffect": null,
+      "buyPrice": null,
+      "sellValue": 825,
+      "objectValue": 540
+    },
+    {
+      "lootId": "GEM_AGILITY_PERFECT",
+      "family": "conventional",
+      "size": "PERFECT",
+      "secondary": "conventional",
+      "secondaryEffect": "SWIFTNESS",
+      "buyPrice": null,
+      "sellValue": 1050,
+      "objectValue": 675
+    },
+    {
+      "lootId": "GEM_AGILITY_PERFECT",
+      "family": "conventional",
+      "size": "PERFECT",
+      "secondary": "special",
+      "secondaryEffect": "STABILITY",
+      "buyPrice": null,
+      "sellValue": 1300,
+      "objectValue": 840
+    },
+    {
+      "lootId": "GEM_FOCUS_FRAGMENT",
+      "family": "conventional",
+      "size": "FRAGMENT",
+      "secondary": "none",
+      "secondaryEffect": null,
+      "buyPrice": 50,
+      "sellValue": 15,
+      "objectValue": 20
+    },
+    {
+      "lootId": "GEM_FOCUS_SHARD",
+      "family": "conventional",
+      "size": "SHARD",
+      "secondary": "none",
+      "secondaryEffect": null,
+      "buyPrice": 200,
+      "sellValue": 60,
+      "objectValue": 60
+    },
+    {
+      "lootId": "GEM_FOCUS_GEM",
+      "family": "conventional",
+      "size": "GEM",
+      "secondary": "none",
+      "secondaryEffect": null,
+      "buyPrice": 750,
+      "sellValue": 225,
+      "objectValue": 180
+    },
+    {
+      "lootId": "GEM_FOCUS_PERFECT",
+      "family": "conventional",
+      "size": "PERFECT",
+      "secondary": "none",
+      "secondaryEffect": null,
+      "buyPrice": null,
+      "sellValue": 825,
+      "objectValue": 540
+    },
+    {
+      "lootId": "GEM_FOCUS_PERFECT",
+      "family": "conventional",
+      "size": "PERFECT",
+      "secondary": "conventional",
+      "secondaryEffect": "SWIFTNESS",
+      "buyPrice": null,
+      "sellValue": 1050,
+      "objectValue": 675
+    },
+    {
+      "lootId": "GEM_FOCUS_PERFECT",
+      "family": "conventional",
+      "size": "PERFECT",
+      "secondary": "special",
+      "secondaryEffect": "STABILITY",
+      "buyPrice": null,
+      "sellValue": 1300,
+      "objectValue": 840
+    },
+    {
+      "lootId": "GEM_FIRE_FRAGMENT",
+      "family": "elemental",
+      "size": "FRAGMENT",
+      "secondary": "none",
+      "secondaryEffect": null,
+      "buyPrice": 50,
+      "sellValue": 15,
+      "objectValue": 20
+    },
+    {
+      "lootId": "GEM_FIRE_SHARD",
+      "family": "elemental",
+      "size": "SHARD",
+      "secondary": "none",
+      "secondaryEffect": null,
+      "buyPrice": 200,
+      "sellValue": 60,
+      "objectValue": 60
+    },
+    {
+      "lootId": "GEM_FIRE_GEM",
+      "family": "elemental",
+      "size": "GEM",
+      "secondary": "none",
+      "secondaryEffect": null,
+      "buyPrice": 750,
+      "sellValue": 225,
+      "objectValue": 180
+    },
+    {
+      "lootId": "GEM_FIRE_PERFECT",
+      "family": "elemental",
+      "size": "PERFECT",
+      "secondary": "none",
+      "secondaryEffect": null,
+      "buyPrice": null,
+      "sellValue": 825,
+      "objectValue": 540
+    },
+    {
+      "lootId": "GEM_FIRE_PERFECT",
+      "family": "elemental",
+      "size": "PERFECT",
+      "secondary": "conventional",
+      "secondaryEffect": "SWIFTNESS",
+      "buyPrice": null,
+      "sellValue": 1050,
+      "objectValue": 675
+    },
+    {
+      "lootId": "GEM_FIRE_PERFECT",
+      "family": "elemental",
+      "size": "PERFECT",
+      "secondary": "special",
+      "secondaryEffect": "STABILITY",
+      "buyPrice": null,
+      "sellValue": 1300,
+      "objectValue": 840
+    },
+    {
+      "lootId": "GEM_ICE_FRAGMENT",
+      "family": "elemental",
+      "size": "FRAGMENT",
+      "secondary": "none",
+      "secondaryEffect": null,
+      "buyPrice": 50,
+      "sellValue": 15,
+      "objectValue": 20
+    },
+    {
+      "lootId": "GEM_ICE_SHARD",
+      "family": "elemental",
+      "size": "SHARD",
+      "secondary": "none",
+      "secondaryEffect": null,
+      "buyPrice": 200,
+      "sellValue": 60,
+      "objectValue": 60
+    },
+    {
+      "lootId": "GEM_ICE_GEM",
+      "family": "elemental",
+      "size": "GEM",
+      "secondary": "none",
+      "secondaryEffect": null,
+      "buyPrice": 750,
+      "sellValue": 225,
+      "objectValue": 180
+    },
+    {
+      "lootId": "GEM_ICE_PERFECT",
+      "family": "elemental",
+      "size": "PERFECT",
+      "secondary": "none",
+      "secondaryEffect": null,
+      "buyPrice": null,
+      "sellValue": 825,
+      "objectValue": 540
+    },
+    {
+      "lootId": "GEM_ICE_PERFECT",
+      "family": "elemental",
+      "size": "PERFECT",
+      "secondary": "conventional",
+      "secondaryEffect": "SWIFTNESS",
+      "buyPrice": null,
+      "sellValue": 1050,
+      "objectValue": 675
+    },
+    {
+      "lootId": "GEM_ICE_PERFECT",
+      "family": "elemental",
+      "size": "PERFECT",
+      "secondary": "special",
+      "secondaryEffect": "STABILITY",
+      "buyPrice": null,
+      "sellValue": 1300,
+      "objectValue": 840
+    },
+    {
+      "lootId": "GEM_LIGHTNING_FRAGMENT",
+      "family": "elemental",
+      "size": "FRAGMENT",
+      "secondary": "none",
+      "secondaryEffect": null,
+      "buyPrice": 50,
+      "sellValue": 15,
+      "objectValue": 20
+    },
+    {
+      "lootId": "GEM_LIGHTNING_SHARD",
+      "family": "elemental",
+      "size": "SHARD",
+      "secondary": "none",
+      "secondaryEffect": null,
+      "buyPrice": 200,
+      "sellValue": 60,
+      "objectValue": 60
+    },
+    {
+      "lootId": "GEM_LIGHTNING_GEM",
+      "family": "elemental",
+      "size": "GEM",
+      "secondary": "none",
+      "secondaryEffect": null,
+      "buyPrice": 750,
+      "sellValue": 225,
+      "objectValue": 180
+    },
+    {
+      "lootId": "GEM_LIGHTNING_PERFECT",
+      "family": "elemental",
+      "size": "PERFECT",
+      "secondary": "none",
+      "secondaryEffect": null,
+      "buyPrice": null,
+      "sellValue": 825,
+      "objectValue": 540
+    },
+    {
+      "lootId": "GEM_LIGHTNING_PERFECT",
+      "family": "elemental",
+      "size": "PERFECT",
+      "secondary": "conventional",
+      "secondaryEffect": "SWIFTNESS",
+      "buyPrice": null,
+      "sellValue": 1050,
+      "objectValue": 675
+    },
+    {
+      "lootId": "GEM_LIGHTNING_PERFECT",
+      "family": "elemental",
+      "size": "PERFECT",
+      "secondary": "special",
+      "secondaryEffect": "STABILITY",
+      "buyPrice": null,
+      "sellValue": 1300,
+      "objectValue": 840
+    },
+    {
+      "lootId": "GEM_TOXIC_FRAGMENT",
+      "family": "elemental",
+      "size": "FRAGMENT",
+      "secondary": "none",
+      "secondaryEffect": null,
+      "buyPrice": 50,
+      "sellValue": 15,
+      "objectValue": 20
+    },
+    {
+      "lootId": "GEM_TOXIC_SHARD",
+      "family": "elemental",
+      "size": "SHARD",
+      "secondary": "none",
+      "secondaryEffect": null,
+      "buyPrice": 200,
+      "sellValue": 60,
+      "objectValue": 60
+    },
+    {
+      "lootId": "GEM_TOXIC_GEM",
+      "family": "elemental",
+      "size": "GEM",
+      "secondary": "none",
+      "secondaryEffect": null,
+      "buyPrice": 750,
+      "sellValue": 225,
+      "objectValue": 180
+    },
+    {
+      "lootId": "GEM_TOXIC_PERFECT",
+      "family": "elemental",
+      "size": "PERFECT",
+      "secondary": "none",
+      "secondaryEffect": null,
+      "buyPrice": null,
+      "sellValue": 825,
+      "objectValue": 540
+    },
+    {
+      "lootId": "GEM_TOXIC_PERFECT",
+      "family": "elemental",
+      "size": "PERFECT",
+      "secondary": "conventional",
+      "secondaryEffect": "SWIFTNESS",
+      "buyPrice": null,
+      "sellValue": 1050,
+      "objectValue": 675
+    },
+    {
+      "lootId": "GEM_TOXIC_PERFECT",
+      "family": "elemental",
+      "size": "PERFECT",
+      "secondary": "special",
+      "secondaryEffect": "STABILITY",
+      "buyPrice": null,
+      "sellValue": 1300,
+      "objectValue": 840
+    },
+    {
+      "lootId": "GEM_STABILITY_GEM",
+      "family": "special",
+      "size": "GEM",
+      "secondary": "none",
+      "secondaryEffect": null,
+      "buyPrice": null,
+      "sellValue": 450,
+      "objectValue": 300
+    },
+    {
+      "lootId": "GEM_HEALING_GEM",
+      "family": "special",
+      "size": "GEM",
+      "secondary": "none",
+      "secondaryEffect": null,
+      "buyPrice": null,
+      "sellValue": 450,
+      "objectValue": 300
+    },
+    {
+      "lootId": "GEM_RECOVERY_GEM",
+      "family": "special",
+      "size": "GEM",
+      "secondary": "none",
+      "secondaryEffect": null,
+      "buyPrice": null,
+      "sellValue": 450,
+      "objectValue": 300
+    }
+  ],
+  "materials": [
+    {
+      "lootId": "RES_RUNE_FRAGMENT",
+      "buyPrice": 40,
+      "sellValue": 12,
+      "objectValue": 15
+    },
+    {
+      "lootId": "RES_ATTUNEMENT_GEM",
+      "buyPrice": null,
+      "sellValue": 75,
+      "objectValue": 100
+    }
+  ],
+  "equipment": [
+    {
+      "name": "weaponScalingTwoGems",
+      "lootId": "arming_sword",
+      "instance": {
+        "instanceId": "aaaaaaaaaaaaaaaaaaaaaaa1",
+        "modifiers": {
+          "primary": {
+            "attribute": "strength",
+            "grade": "C"
+          },
+          "gemSocketCount": 2,
+          "gems": [
+            {
+              "instanceId": "aaaaaaaaaaaaaaaaaaaaaa65",
+              "lootId": "GEM_SWIFTNESS_GEM",
+              "origin": "dungeon"
+            },
+            {
+              "instanceId": "aaaaaaaaaaaaaaaaaaaaaa66",
+              "lootId": "GEM_SWIFTNESS_SHARD",
+              "origin": "dungeon"
+            }
+          ]
+        }
+      },
+      "objectValue": 410,
+      "saleValue": 410
+    },
+    {
+      "name": "armorLevelOneGem",
+      "lootId": "heavy_armor_breastplate",
+      "instance": {
+        "instanceId": "aaaaaaaaaaaaaaaaaaaaaaa1",
+        "modifiers": {
+          "upgradeLevel": 2,
+          "gemSocketCount": 1,
+          "gems": [
+            {
+              "instanceId": "aaaaaaaaaaaaaaaaaaaaaa6f",
+              "lootId": "GEM_FORTITUDE_GEM",
+              "origin": "dungeon"
+            }
+          ]
+        }
+      },
+      "objectValue": 375,
+      "saleValue": 375
+    },
+    {
+      "name": "weaponPerfectSpecialSecondary",
+      "lootId": "arming_sword",
+      "instance": {
+        "instanceId": "aaaaaaaaaaaaaaaaaaaaaaa1",
+        "modifiers": {
+          "gemSocketCount": 1,
+          "gems": [
+            {
+              "instanceId": "aaaaaaaaaaaaaaaaaaaaaa79",
+              "lootId": "GEM_SWIFTNESS_PERFECT",
+              "origin": "dungeon",
+              "secondaryEffect": "RECOVERY"
+            }
+          ]
+        }
+      },
+      "objectValue": 960,
+      "saleValue": 960
+    },
+    {
+      "name": "weaponPerfectConventionalSecondary",
+      "lootId": "arming_sword",
+      "instance": {
+        "instanceId": "aaaaaaaaaaaaaaaaaaaaaaa1",
+        "modifiers": {
+          "gemSocketCount": 1,
+          "gems": [
+            {
+              "instanceId": "aaaaaaaaaaaaaaaaaaaaaa7a",
+              "lootId": "GEM_SWIFTNESS_PERFECT",
+              "origin": "dungeon",
+              "secondaryEffect": "FOCUS"
+            }
+          ]
+        }
+      },
+      "objectValue": 795,
+      "saleValue": 795
+    },
+    {
+      "name": "weaponPerfectNoSecondary",
+      "lootId": "arming_sword",
+      "instance": {
+        "instanceId": "aaaaaaaaaaaaaaaaaaaaaaa1",
+        "modifiers": {
+          "gemSocketCount": 1,
+          "gems": [
+            {
+              "instanceId": "aaaaaaaaaaaaaaaaaaaaaa7b",
+              "lootId": "GEM_SWIFTNESS_PERFECT",
+              "origin": "dungeon"
+            }
+          ]
+        }
+      },
+      "objectValue": 660,
+      "saleValue": 660
+    },
+    {
+      "name": "armorImbuedWithGems",
+      "lootId": "placeholder_armor",
+      "instance": {
+        "instanceId": "aaaaaaaaaaaaaaaaaaaaaaa1",
+        "modifiers": {
+          "upgradeLevel": 1,
+          "gemSocketCount": 2,
+          "gems": [
+            {
+              "instanceId": "aaaaaaaaaaaaaaaaaaaaaa83",
+              "lootId": "GEM_FOCUS_SHARD",
+              "origin": "dungeon"
+            },
+            {
+              "instanceId": "aaaaaaaaaaaaaaaaaaaaaa84",
+              "lootId": "GEM_MANA_FRAGMENT",
+              "origin": "dungeon"
+            }
+          ],
+          "imbue": {
+            "element": "FIRE",
+            "level": 2
+          }
+        }
+      },
+      "objectValue": 300,
+      "saleValue": 300
+    },
+    {
+      "name": "weaponImbuedWithGem",
+      "lootId": "arming_sword",
+      "instance": {
+        "instanceId": "aaaaaaaaaaaaaaaaaaaaaaa1",
+        "modifiers": {
+          "primary": {
+            "attribute": "strength",
+            "grade": "E"
+          },
+          "gemSocketCount": 2,
+          "gems": [
+            {
+              "instanceId": "aaaaaaaaaaaaaaaaaaaaaa8d",
+              "lootId": "GEM_SWIFTNESS_FRAGMENT",
+              "origin": "dungeon"
+            },
+            null
+          ],
+          "imbue": {
+            "element": "ICE",
+            "level": 3
+          }
+        }
+      },
+      "objectValue": 340,
+      "saleValue": 340
+    },
+    {
+      "name": "weaponScalingNoGems",
+      "lootId": "arming_sword",
+      "instance": {
+        "instanceId": "aaaaaaaaaaaaaaaaaaaaaaa1",
+        "modifiers": {
+          "primary": {
+            "attribute": "strength",
+            "grade": "D"
+          },
+          "gemSocketCount": 1,
+          "gems": [
+            null
+          ]
+        }
+      },
+      "objectValue": 155,
+      "saleValue": 155
+    },
+    {
+      "name": "armorLevelNoGems",
+      "lootId": "heavy_armor_breastplate",
+      "instance": {
+        "instanceId": "aaaaaaaaaaaaaaaaaaaaaaa1",
+        "modifiers": {
+          "upgradeLevel": 3
+        }
+      },
+      "objectValue": 220,
+      "saleValue": 220
+    },
+    {
+      "name": "armorImbuedNoGems",
+      "lootId": "placeholder_armor",
+      "instance": {
+        "instanceId": "aaaaaaaaaaaaaaaaaaaaaaa1",
+        "modifiers": {
+          "upgradeLevel": 0,
+          "imbue": {
+            "element": "TOXIC",
+            "level": 4
+          }
+        }
+      },
+      "objectValue": 685,
+      "saleValue": 685
+    },
+    {
+      "name": "weaponPlain",
+      "lootId": "arming_sword",
+      "instance": {
+        "instanceId": "aaaaaaaaaaaaaaaaaaaaaaa1",
+        "modifiers": {
+          "gemSocketCount": 0,
+          "gems": []
+        }
+      },
+      "objectValue": 60,
+      "saleValue": 60
+    },
+    {
+      "name": "weaponNoModifiers",
+      "lootId": "arming_sword",
+      "instance": {
+        "instanceId": "aaaaaaaaaaaaaaaaaaaaaaa1"
+      },
+      "objectValue": 60,
+      "saleValue": 60
+    }
+  ]
+}

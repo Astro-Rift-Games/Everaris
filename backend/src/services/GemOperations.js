@@ -14,7 +14,8 @@ const { GEM_CATALOG, GEM_FAMILIES, gemLootId, isGemLootId } = require('../config
 const { FUSION_GOLD_COST, SECONDARY_CHANCE, nextGemSize } = require('../config/gemFusion');
 const { imbueOfGem } = require('../config/gemImbuing');
 const { getEquipmentTemplate } = require('../config/shopCatalog');
-const { ARMOR_CATEGORIES, createGem, plainModifiers, isImbuablePiece } = require('./ItemInstances');
+const { LOOT_SECONDARY_CHANCE } = require('../config/gemRewards');
+const { ARMOR_CATEGORIES, createGem, plainModifiers, isImbuablePiece, gemOriginResolver } = require('./ItemInstances');
 const { normalizeLootId } = require('./InventoryLootIdNormalizer');
 const { MAGICAL_WEAPONS } = require('./CommerceRotationService');
 const { receiveItem } = require('./InventoryEntries');
@@ -55,12 +56,36 @@ function pickUniform(candidates, rng) {
  * Spontaneous secondary of a freshly fused Perfect gem (Doc 25 section 5, 15% = 12% conventional + 3% special).
  * One roll decides the family; the effect is then chosen uniformly among the eligible ones of that family and never
  * equals the primary (assumption A1, by analogy with the Perfect loot rule). Returns the effect type or undefined.
+ * `chance` is the table of the source: fusion by default, the loot table for a Perfect that comes out of a Raid.
  */
-function rollSecondary(primaryType, rng) {
+function rollSecondary(primaryType, rng, chance = SECONDARY_CHANCE) {
   const roll = rng();
-  if (roll < SECONDARY_CHANCE.conventional) return pickUniform(secondaryCandidates(primaryType, 'conventional'), rng);
-  if (roll < SECONDARY_CHANCE.conventional + SECONDARY_CHANCE.special) return pickUniform(secondaryCandidates(primaryType, 'special'), rng);
+  if (roll < chance.conventional) return pickUniform(secondaryCandidates(primaryType, 'conventional'), rng);
+  if (roll < chance.conventional + chance.special) return pickUniform(secondaryCandidates(primaryType, 'special'), rng);
   return undefined;
+}
+
+/** Secondary of a conventional Perfect that comes out of a Raid (Doc 25 section 4, 10% = 8% conventional + 2% special), by the same rule. */
+const rollLootSecondary = (primaryType, rng = secureRandom) => rollSecondary(primaryType, rng, LOOT_SECONDARY_CHANCE);
+
+// Only a conventional Perfect carries a secondary effect (the fusion precedent; elemental Perfects never do).
+const rollsLootSecondary = lootId => GEM_CATALOG[lootId]?.family === 'conventional' && GEM_CATALOG[lootId]?.size === 'PERFECT';
+
+/**
+ * Gem issuer of the extraction commit (TASK-350 S1): `{ gemFor }` for `receiveItem` / `createEquipment`. Each new gem unit takes the Origin of a
+ * reserved gem of the same loot id when the player took one into the Raid (it is not new loot: no roll, whatever its Origin) and is `dungeon`
+ * loot otherwise; new loot that is a conventional Perfect rolls its loot secondary from `rng` (tests inject it). The commit stores the instance
+ * with the roll in the same write, so a replay returns what was stored and never reaches this issuer.
+ */
+function lootGemIssuer(reservation, rng = secureRandom) {
+  const { take } = gemOriginResolver(reservation);
+  return {
+    gemFor(lootId, kind = 'loose') {
+      const { origin, reserved } = take(lootId, kind);
+      const secondaryEffect = !reserved && rollsLootSecondary(lootId) ? rollLootSecondary(GEM_CATALOG[lootId].type, rng) : undefined;
+      return { origin, ...(secondaryEffect === undefined ? {} : { secondaryEffect }) };
+    }
+  };
 }
 
 /**
@@ -159,4 +184,5 @@ function planImbue(piece, gem) {
     consumedGemInstanceId: gem.instance.instanceId };
 }
 
-module.exports = { FUSION_INPUT_COUNT, assertFusionRequest, planFusion, planExtraction, planGemRemoval, planImbue, rollSecondary, secureRandom };
+module.exports = { FUSION_INPUT_COUNT, assertFusionRequest, planFusion, planExtraction, planGemRemoval, planImbue, rollSecondary, rollLootSecondary,
+  lootGemIssuer, secondaryCandidates, pickUniform, secureRandom };

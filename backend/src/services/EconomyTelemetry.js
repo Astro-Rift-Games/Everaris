@@ -1,11 +1,12 @@
 'use strict';
 
 const EconomyTelemetryEvent = require('../models/EconomyTelemetryEvent');
-const { PERMANENT_BUY_CATALOG, getEquipmentTemplate, getBuyOffer, getSellOffer } = require('../config/shopCatalog');
+const { PERMANENT_BUY_CATALOG, getEquipmentTemplate, getBuyOffer, getSellOffer, isGemLootId } = require('../config/shopCatalog');
 const { UTILITY_POOL } = require('./CommerceRotationService');
 const { normalizeLootId } = require('./InventoryLootIdNormalizer');
 const { EQUIPMENT_SLOTS } = require('../config/equipmentSlots');
 const { objectValue } = require('./ItemUpgrades');
+const { gemSellValue } = require('./ItemInstances');
 const { isTrainingWeapon } = require('./TrainingWeapons');
 const { pieceKindOfCategory } = require('../config/gemSockets');
 
@@ -55,6 +56,7 @@ async function flush() {
 /** Catalog family of a buy offer, for "distribución de compras por oferta" (Doc 23 §12). */
 function purchaseOfferType(lootId) {
   const id = normalizeLootId(lootId);
+  if (isGemLootId(id)) return 'gem';
   if (PERMANENT_BUY_CATALOG[id]) return 'consumable';
   if (UTILITY_POOL.includes(id)) return 'utility';
   const template = getEquipmentTemplate(id);
@@ -200,10 +202,14 @@ function equipmentEntries(preparedEquipment) {
   return EQUIPMENT_SLOTS.map(slot => asEntry(preparedEquipment?.[slot])).filter(Boolean);
 }
 
-/** Material value of one stack: equipment by object value, other items by NPC sell value, training weapons 0. */
+/**
+ * Material value of one stack: equipment by its total object value (installed gems included), a gem by its instance sell value
+ * (a Perfecta counts its secondary effect), other items by NPC sell value, training weapons 0.
+ */
 function entryValue({ lootId, amount, instance }) {
   if (isTrainingWeapon(lootId)) return 0;
-  const unit = getEquipmentTemplate(lootId) ? objectValue(lootId, instance) : getSellOffer(lootId)?.sellValue ?? 0;
+  const unit = getEquipmentTemplate(lootId) ? objectValue(lootId, instance) :
+    isGemLootId(lootId) ? gemSellValue(lootId, instance) : getSellOffer(lootId)?.sellValue ?? 0;
   return unit * amount;
 }
 

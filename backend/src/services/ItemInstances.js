@@ -5,6 +5,7 @@ const { EQUIPMENT_SLOTS } = require('../config/equipmentSlots');
 const { getEquipmentTemplate, GEM_CATALOG, GEM_FAMILIES, isGemLootId, isSocketableGem } = require('../config/shopCatalog');
 const { LEGACY_V3_GEM_IDS, LEGACY_GEM_SELL_VALUE } = require('../config/gemMigrationMap');
 const { pieceKindOfCategory, maxSockets } = require('../config/gemSockets');
+const { gemValues } = require('../config/gemEconomy');
 const { IMBUE_SCHEMA, IMBUE_ELEMENTS, isImbueLevel } = require('../config/gemImbuing');
 const { normalizeLootId } = require('./InventoryLootIdNormalizer');
 const { isTrainingWeapon } = require('./TrainingWeapons');
@@ -174,11 +175,16 @@ function validInventory(inventory) {
 const newInstanceId = () => new Types.ObjectId().toHexString();
 
 // Result DTOs carry gems as lootIds; schema v4+ stores each as an instance with a fresh id and an Origin from
-// `originFor` (Town sources default to `town`; extraction resolves it from the reservation, S3).
-function createInstance(lootId, modifiers = plainModifiers(lootId), { schema = INSTANCE_SCHEMA, originFor = () => 'town' } = {}) {
+// `originFor` (Town sources default to `town`; extraction resolves it from the reservation, S3). `gemFor(lootId, 'installed')` is the richer form of
+// `originFor` and takes precedence: it returns `{ origin, secondaryEffect? }` (the extraction commit rolls the loot secondary there, TASK-350 S1).
+function createInstance(lootId, modifiers = plainModifiers(lootId), { schema = INSTANCE_SCHEMA, originFor = () => 'town', gemFor } = {}) {
   if (!getEquipmentTemplate(lootId)) invalidInventory();
+  const issueSocket = gem => {
+    const { origin, secondaryEffect } = gemFor ? gemFor(gem, 'installed') : { origin: originFor(gem, 'installed') };
+    return { instanceId: newInstanceId(), lootId: gem, origin, ...(secondaryEffect === undefined ? {} : { secondaryEffect }) };
+  };
   const issued = schema >= GEM_INSTANCE_SCHEMA && Array.isArray(modifiers?.gems)
-    ? { ...modifiers, gems: modifiers.gems.map(gem => typeof gem === 'string' ? { instanceId: newInstanceId(), lootId: gem, origin: originFor(gem, 'installed') } : gem) }
+    ? { ...modifiers, gems: modifiers.gems.map(gem => typeof gem === 'string' ? issueSocket(gem) : gem) }
     : modifiers;
   if (!validModifiers(lootId, issued, storedShape(schema), schema)) invalidInventory();
   return { instanceId: newInstanceId(), ...(issued === undefined ? {} : { modifiers: structuredClone(issued) }) };
@@ -216,17 +222,41 @@ function gemOriginResolver(reservation) {
   const snapshot = plain(reservation);
   [...(snapshot?.items ?? [])].sort((a, b) => (a.slot ?? 0) - (b.slot ?? 0)).forEach(collect);
   for (const slot of EQUIPMENT_SLOTS) collect(snapshot?.preparedEquipment?.[slot]);
-  return (lootId, kind = 'loose') => {
+  // `take` also says whether the unit matched a reserved gem (one the player took into the Raid) or is new loot of the Raid.
+  const take = (lootId, kind = 'loose') => {
     const own = pools[kind].get(lootId); const other = pools[kind === 'loose' ? 'installed' : 'loose'].get(lootId);
-    return own?.shift() ?? other?.shift() ?? 'dungeon';
+    const origin = own?.shift() ?? other?.shift();
+    return origin === undefined ? { origin: 'dungeon', reserved: false } : { origin, reserved: true };
   };
+  const originFor = (lootId, kind = 'loose') => take(lootId, kind).origin;
+  originFor.take = take;
+  return originFor;
 }
 
-// ObjectValue contribution of one installed gem: v4 socket instances and v3 legacy strings.
-function socketedGemSellValue(gem) {
-  if (typeof gem === 'string') return LEGACY_V3_GEM_IDS.includes(gem) ? LEGACY_GEM_SELL_VALUE : GEM_CATALOG[gem]?.sellValue ?? 0;
-  return GEM_CATALOG[gem?.lootId]?.sellValue ?? 0;
+// Category of the secondary effect of a Perfecta (Doc 25 section 13 prices them apart): conventional, special, or null when the
+// instance has none (an unknown effect never inflates a value).
+function secondaryCategory(secondaryEffect) {
+  if (GEM_FAMILIES.special.includes(secondaryEffect)) return 'special';
+  return GEM_FAMILIES.conventional.includes(secondaryEffect) ? 'conventional' : null;
 }
+
+// Instance-level value of a gem (TASK-350 S4): its row of config/gemEconomy.js by size and, for a Perfecta, the category of its
+// secondary effect. `instance` is the gem instance, or any object that carries `secondaryEffect` (an installed gem does);
+// without it the value is that of the gem without a secondary. A lootId that is not a gem is worth 0.
+const gemValueRow = (lootId, instance) => isGemLootId(lootId)
+  ? gemValues({ ...GEM_CATALOG[lootId], secondaryCategory: secondaryCategory(instance?.secondaryEffect) }) : null;
+const gemSellValue = (lootId, instance) => gemValueRow(lootId, instance)?.sellValue ?? 0;
+const gemObjectValue = (lootId, instance) => gemValueRow(lootId, instance)?.objectValue ?? 0;
+
+// Value of one installed gem (v4 socket instances and v3 legacy strings). A legacy placeholder gem keeps the flat value the v3
+// backend gave it; a v3 string that is a catalog id is valued like that gem without a secondary.
+function socketedGemValue(gem, byInstance) {
+  if (typeof gem === 'string') return LEGACY_V3_GEM_IDS.includes(gem) ? LEGACY_GEM_SELL_VALUE : byInstance(gem);
+  return gem ? byInstance(gem.lootId, gem) : 0;
+}
+const socketedGemSellValue = gem => socketedGemValue(gem, gemSellValue);
+// Contribution of one installed gem to the ObjectValue of its piece: 100% of its instance ObjectValue (Doc 25 section 13).
+const socketedGemObjectValue = gem => socketedGemValue(gem, gemObjectValue);
 
 // Raid DTOs are ID-free. Do not fold equipment variants into a lootId aggregate. `schema` is the owner's inventory
 // schema; without it the strict pre-5 socket contract applies.
@@ -271,4 +301,4 @@ function equipmentToResult(equipment) {
 module.exports = { ATTRIBUTES, INSTANCE_ID, ARMOR_CATEGORIES, ARMOR_MAX_UPGRADE_LEVEL, INSTANCE_SCHEMA, GEM_INSTANCE_SCHEMA, SOCKETS_SCHEMA, IMBUE_SCHEMA, GEM_ORIGINS, SECONDARY_EFFECT_TYPES,
   isImbuablePiece, validModifiers, validInstance, validGemInstance, validItem, validEquipment, validInventory,
   invalidInventory, createInstance, createEquipment, createGem, plainModifiers, validateResultItems, validateResultEquipment,
-  resultEquipmentToInstances, equipmentToResult, gemOriginResolver, socketedGemSellValue };
+  resultEquipmentToInstances, equipmentToResult, gemOriginResolver, gemSellValue, gemObjectValue, socketedGemSellValue, socketedGemObjectValue };

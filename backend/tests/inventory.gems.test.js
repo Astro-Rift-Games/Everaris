@@ -167,12 +167,14 @@ test('v4 gem instance public HTTP/service contract', async t => {
     assert.deepEqual(unequipped.loadout, [weapon(0, 1, installed)]); assert.deepEqual(unequipped.preparedEquipment, emptyEquipment());
   });
 
-  await t.test('selling a weapon adds the sell value of each installed gem; buy-back returns the same instance and gem identities', async () => {
+  await t.test('selling a weapon pays its total ObjectValue, installed gems included at 100%; buy-back returns the same instance and gem identities', async () => {
     const installed = [socket(FORT, 4, 'dungeon'), socket('GEM_HEALING_GEM', 5)];
     stored.inventory.loadout = [weapon(8, 1, installed)];
     const sold = await Inventory.shopSell(accountId, 'arming_sword', 1, 99999, 4, 'sell', 8);
-    // ObjectValue: base 60 + 20 (primary scaling E) + 60 for the first socket (Doc 23 §9.3) + gems 15 + 450.
-    const unit = 60 + 20 + 60 + 15 + 450;
+    // TASK-350 S5 (Doc 25 section 13): ObjectValue = base 60 + 20 (primary scaling E) + 60 for the first socket (Doc 23 §9.3) + the ObjectValue of
+    // each installed gem at 100% (Fortitude Fragmento 20 + Healing Gema 300), no longer their sell values (15 + 450). Buy-back: ceil(460 x 1.5) = 690.
+    const unit = 60 + 20 + 60 + 20 + 300;
+    assert.equal(unit, 460); assert.equal(Math.ceil(unit * 1.5), 690);
     assert.equal(sold.currency, 500 + unit); assert.deepEqual(sold.loadout, []);
     assert.equal(sold.buyback.entries[0].unitPrice, Math.ceil(unit * 1.5));
     assert.deepEqual(stored.inventory.buyback.entries[0].instance, equipment(1, installed).instance);
@@ -198,15 +200,18 @@ test('v4 gem instance public HTTP/service contract', async t => {
     assert.equal(trained.loadout.find(item => item.lootId === 'training_short_sword').instance.modifiers.gemSocketCount, 0);
   });
 
-  await t.test('trade buy-back and plain gem sales: one unit per sale line at the catalog value', async () => {
+  await t.test('trade buy-back and plain gem sales: one unit per sale line at the catalog value, each kept in the buy-back ledger (TASK-350 S7)', async () => {
     stored.inventory.loadout = [gem(2, MANA, 1, 'dungeon'), gem(3, MANA, 2)];
     const sold = await Inventory.shopSell(accountId, MANA, 1, 0, 4, 'sell-a', 2);
     assert.equal(sold.currency, 500 + 60); assert.deepEqual(sold.loadout, [gem(3, MANA, 2)]);
-    assert.deepEqual(sold.buyback.entries, [], 'gems are not buy-back eligible (Doc 23 classification); no entry is created');
+    // TASK-350 S7 (Doc 25 section 13): every gem sold can be bought back, so the sale creates an entry at ceil(1.5 x the 60 received).
+    assert.deepEqual(sold.buyback.entries.map(({ lootId, amount, unitPrice }) => ({ lootId, amount, unitPrice })), [{ lootId: MANA, amount: 1, unitPrice: 90 }]);
+    assert.deepEqual(stored.inventory.buyback.entries[0].instance, { instanceId: id(1), origin: 'dungeon' });
     await rejected(() => Inventory.shopSell(accountId, MANA, 2, 0, 5, 'sell-b', 3), 'INSUFFICIENT_ITEMS');
     await rejected(() => Inventory.shopBuy(accountId, FORT, 1, 0, 5, 'buy-gem'), 'ITEM_NOT_OFFERED', 404);
     const trade = await Inventory.shopTrade(accountId, { transactionId: 'trade', expectedRevision: 5, sales: [{ lootId: MANA, amount: 1, sourceSlot: 3 }] });
     assert.equal(trade.currency, 500 + 60 + 60); assert.deepEqual(trade.loadout, []);
+    assert.deepEqual(trade.buyback.entries.map(entry => [entry.lootId, entry.unitPrice]), [[MANA, 90], [MANA, 90]]);
   });
 
   const installBody = () => ({ transactionId: 'install', weaponList: 'stash', weaponSlot: 9, instanceId: id(1),

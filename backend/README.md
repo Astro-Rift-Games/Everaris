@@ -1073,6 +1073,102 @@ resultados guardados (no llevan ids). Valida el origen como v5 y el candidato co
 personaje sin escribir ni reparar (`INVALID_INVENTORY`). Un v6 se omite (`ALREADY_V6`) y otra versión también (`UNSUPPORTED_VERSION`); reejecutar no
 cambia nada. Summary: `dryRun,scanned,planned,migrated,skipped,aborted,conflicts,exitCode`.
 
+## Valores de gemas y materiales (TASK-350, Doc 25 sección 13)
+
+`src/config/gemEconomy.js` es la única fuente de la compra, la venta al comerciante y el ObjectValue de cada gema y de los dos materiales
+de la economía de gemas. `shopCatalog.js` construye de ahí `GEM_CATALOG` y las ofertas de venta de los materiales; Unity refleja las mismas
+tablas y `tests/fixtures/gem-economy-wire-contract.json` (generado desde las tablas de producción y fijado por `gem.economy.parity.test.js`)
+publica gemas, materiales y piezas de ejemplo con su ObjectValue y precio de venta.
+
+| Ítem | Compra | Venta | ObjectValue |
+| --- | --- | --- | --- |
+| Gema convencional o elemental, Fragmento | 50 | 15 | 20 |
+| Esquirla | 200 | 60 | 60 |
+| Gema | 750 | 225 | 180 |
+| Perfecta sin secundario | no se compra | 825 | 540 |
+| Perfecta + secundario convencional | no se compra | 1050 | 675 |
+| Perfecta + secundario especial | no se compra | 1300 | 840 |
+| Gema especial (sólo tamaño Gema) | no se compra | 450 | 300 |
+| `RES_RUNE_FRAGMENT` | 40 | 12 | 15 |
+| `RES_ATTUNEMENT_GEM` | no se compra | 75 (antes 70) | 100 |
+
+Un precio de compra no es una oferta: ninguna gema está en `BUY_CATALOG` (las gemas en venta de cada semana salen del catálogo de gemas, ver
+más abajo); `gemBuyPrice(lootId)` sólo informa el Oro que cobrará un comerciante. El único material en venta es el Fragmento Rúnico: oferta
+permanente del Mercader General a 40 Oro (precio de `MATERIAL_VALUES`), sin límite de stock, igual que los consumibles permanentes de Doc 23
+sección 5.1 (`PERMANENT_BUY_CATALOG`, `BUY_CATALOG` y `commerceConfig.json` `permanentOffers`, sin segundo literal de precio); el Arcanista y el
+Herrero no lo venden, sigue vendiéndose a 12 y con recompra. La Gema de Afinación no se compra.
+
+**Valor de una instancia de gema.** `gemSellValue(lootId, instance)` y `gemObjectValue(lootId, instance)` (`ItemInstances.js`) resuelven la
+fila por tamaño y, para una Perfecta, por la categoría de su `secondaryEffect` (convencional o especial, de `GEM_FAMILIES`); el secundario se ignora
+en cualquier otro tamaño. Sirven para la gema suelta, la instalada (`socketedGemSellValue` y `socketedGemObjectValue`, que también aceptan el
+string legacy v3) y la telemetría. Una gema instalada legacy v3 (`RES_RUBY_GEM`, `RES_SAPPHIRE_GEM`, `RES_ATTUNEMENT_GEM`) conserva su valor plano de 70.
+
+**ObjectValue del equipamiento.** `objectValue(lootId, instance)` conserva sus términos (valor del template, grado de escalado, bono de la
+primera ranura, bono de mejora de armadura, imbución; los pesos de ranuras e imbución siguen provisionales, FIX-165) y suma el 100% del
+ObjectValue de cada gema instalada, sin multiplicador: quitar las gemas devuelve el valor previo. Lo leen la venta, el resultado de las mejoras NPC
+(`upgrade.objectValue`, receipt y telemetría `objectValueAfter`) y la telemetría de cierre de Raid.
+
+**Precio de venta.** Una pieza se vende por su ObjectValue **total** (con el bono de demanda semanal donde ya aplicaba): las gemas instaladas
+se cuentan una sola vez, ya no se suma aparte su valor de venta, así que una Gema instalada aporta 180 y no 225. Una gema suelta se vende por su
+valor de la tabla (los precios específicos prevalecen sobre la fórmula general), con el secundario de su instancia. La recompra sigue siendo
+`ceil(1,5 × Oro recibido)` y las entradas ya guardadas conservan su `unitPrice`. `InventoryService.saleUnitValue(lootId, instance, { version, isDemand })`
+expone esa regla de lectura. Sin bump de schema, sin gate nuevo y sin cambios en los documentos guardados.
+
+## Catálogo de gemas, stock semanal, recompra y recompensas (TASK-350, Doc 25 secciones 4, 4.1 y 13)
+
+**Catálogo (Arcanista).** Sólo el Arcanista vende gemas (Doc 23 sección 3). Los números viven en `src/config/commerceConfig.json`, bloque
+`gemCatalog` (`merchant`, `permanent` con `size` y `weeklyStock`, `rotating` con `size`, `typesPerWeek` y `weeklyStock`); los precios salen
+de `gemEconomy.js` vía `gemBuyPrice`, nunca se repiten.
+
+- **Permanente:** los 13 tipos convencionales y elementales en Fragmento (50 Oro, stock semanal 6) y Esquirla (200 Oro, stock 3) = 26 ofertas.
+- **Rotativo:** 2 tipos de tamaño Gema por semana (750 Oro, stock 1 por tipo ofrecido), elegidos de la ventana semanal (`getWeeklyWindow`) con
+  el mismo generador sembrado de la rotación (semilla `grimhold_gems_<weekId>`, propia: agregar gemas no movió ninguna otra oferta de la semana;
+  la rotación de armas, armaduras, utilidades y demanda quedó idéntica) y nunca el mismo tipo dos veces en la semana.
+- **Nunca se ofrecen:** Perfectas, gemas especiales, ni `RES_ATTUNEMENT_GEM` (sólo se vende, 75); el Fragmento Rúnico no es oferta del catálogo del Arcanista (es del General). Las gemas **no** están en
+  `BUY_CATALOG`: sólo el catálogo de la semana las ofrece (`shopBuy`, la compra suelta, responde `404 ITEM_NOT_OFFERED` para toda gema).
+- **Merchant:** cada oferta lleva `merchant: "arcanist"` como el resto de la rotación; `isAllowedByMerchant('arcanist', 'buy', gema)` admite
+  las gemas con precio de compra, y `general`/`blacksmith` las rechazan (`422 INVALID_MERCHANT_ITEM` si el cliente declara `merchant`). El Arcanista
+  también **compra** toda gema del catálogo (de cualquier tamaño y familia, Perfectas y especiales incluidas) al mismo precio que el General
+  (`saleUnitValue`) y cada venta crea su entrada de recompra; no compra materiales ni otros ítems fuera de sus armas mágicas, y el Herrero sigue
+  rechazando gemas.
+
+**Wire.** `getWeeklyRotation()` agrega `permanentGems` (26) y `rotatingGems` (2); cada oferta es
+`{ lootId, merchant, objectValue, buyPrice, sellPrice, stock }` (`objectValue` y `sellPrice` son los de la gema sin secundario). `GET
+/character/me/inventory/shop/state?merchant=arcanist` (y la vista sin merchant) devuelve `offers.permanentGems` y `offers.rotatingGems` con
+`remainingStock` = stock − unidades compradas esta semana por ese jugador; el General y el Herrero no los exponen. Campos aditivos.
+`tests/fixtures/gem-shop-wire-contract.json` (generado desde producción y fijado por `gem.shop.parity.test.js`; regenerar con
+`WRITE_GEM_SHOP_WIRE_FIXTURE=1`) publica las ofertas permanentes, una rotación de ejemplo y respuestas de ejemplo con el stock restante.
+
+**Compra.** Es la misma transacción de `POST /character/me/inventory/shop/trade` (`purchases: [{ lootId, amount }]`): `transactionId` con
+receipt y retención, `expectedRevision`, `weekId` (`409 ROTATION_EXPIRED`), `merchant` opcional y una sola escritura con guarda de revisión.
+Cada unidad es una instancia individual no apilable (un slot) con id nuevo y Origin `town` (`createGem` vía `receiveItem`). Un pedido que no
+cabe se rechaza completo (`409 INVENTORY_FULL`, sin Oro ni stock consumidos). Comprar más que el stock da `409 STOCK_EXHAUSTED`; una gema fuera
+de catálogo (Perfecta, especial, Gema que no rota esta semana) `404 ITEM_NOT_OFFERED`; por debajo del schema 4 `409 INVENTORY_MIGRATION_REQUIRED`.
+La telemetría de la compra cuenta como `offerType: "gem"` (valor nuevo, el enum sólo crece).
+
+**Stock semanal.** Reusa `inventory.weeklyStock { weekId, purchased }`: contador por jugador y por lootId, con la semana de la ventana UTC del lunes.
+Una semana nueva parte de cero, sin acumulación ("Reposición lunes 00:00 UTC"). La recompra no consume ni repone stock de catálogo.
+
+**Recompra de gemas.** Toda gema vendida (también Perfectas y especiales, que nunca son oferta de catálogo) y los dos materiales de gemas
+(`RES_RUNE_FRAGMENT`, `RES_ATTUNEMENT_GEM`) entran en el FIFO compartido de 16 con su instancia intacta (id, Origin, secundario) y se recompran
+a `ceil(1,5 × Oro realmente recibido)`; una pieza vuelve con sus gemas instaladas, escalado, ranuras, nivel de armadura e imbución. Elegibilidad
+(`isBuybackEligible`): gemas y los dos materiales desde el schema 4; con el schema por defecto (3) y menores rige la regla anterior (los
+Recursos y Tesoros siguen sin recompra).
+
+**Secundario del botín de Raid.** Al commit de extracción (`ExtractionCommitService.commit` y `InventoryService.commitExtraction`), una Perfecta
+**convencional** que llega del Raid sin equivalente reservado (instancia nueva, Origin `dungeon`) tira 10%: 8% secundario convencional y 2% especial
+(`config/gemRewards.js`), uniforme entre los efectos elegibles y nunca igual al principal; sale de `GemOperations.rollSecondary` con la tabla de
+botín (la fusión conserva 12% + 3%). La instancia y la tirada se guardan en la misma escritura del commit, así que un replay devuelve lo guardado y
+no vuelve a tirar. Una gema que el jugador llevó al Raid conserva el Origin reservado y no tira, aunque ese Origin sea `dungeon`; las Perfectas
+elementales y los tamaños menores nunca tiran. Una Perfecta instalada que vuelve sin equivalente reservado sigue la misma regla.
+
+**Regla de recompensas (`services/GemRewards.js`, módulo puro, todavía no se llama desde el Claim de misiones).**
+`resolveGemReward(spec, { origin, rng })` convierte una especificación en entradas `{ lootId, amount: 1, instance }`: `{ lootId }` (gema fija) o
+`{ family, size }` (tipo uniforme dentro de la familia), `amount` (1 a 30, cada unidad se resuelve sola) y `secondary` = `{ mode: 'none' }`,
+`{ mode: 'fixed', effect }` o `{ mode: 'random', category: 'conventional' | 'special' }`; el secundario sólo vale en una Perfecta convencional y
+nunca igual al principal. El Origin lo da quien llama (`town` en Pueblo, `dungeon` en un evento dentro de la expedición) y la aleatoriedad se
+inyecta. Una especificación inválida da `400 INVALID_GEM_REWARD` antes de sortear nada.
+
 ## Resultados autoritativos: unicidad y dedupe (FIX-22)
 
 `authoritativeextractionresults` requiere índices **unique** `{resultId:1}` y

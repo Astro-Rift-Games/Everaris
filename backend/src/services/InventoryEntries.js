@@ -121,15 +121,21 @@ function addAmount(item, amount) {
 // All receivers share this rule. Overflow entries are sources only, never targets.
 // Copies travel whole when changing list; new aggregate rewards have no slot yet. Instance units (equipment
 // from schema 3, gems from schema 4) are never merged: each new unit gets its own id from the central issuer.
-// `originFor(lootId)` gives the Origin of newly issued gem units (extraction; Town sources default to town).
-function receiveItem(items, list, item, version, { originFor } = {}) {
+// `originFor(lootId)` gives the Origin of newly issued gem units (extraction; Town sources default to town). `gemFor(lootId, kind)` is the richer
+// form that also gives the secondary effect of the new unit, `{ origin, secondaryEffect? }`, and takes precedence (the extraction commit rolls the
+// loot secondary of a Raid Perfect there, TASK-350 S1).
+function receiveItem(items, list, item, version, { originFor, gemFor } = {}) {
   const capacity = CAPACITIES[list];
   const isInstance = usesInstance(version, item.lootId);
   if (isInstance && !item.instance) {
     for (let unit = 0; unit < item.amount; unit++) {
-      const issued = isGemLootId(item.lootId)
-        ? createGem(item.lootId, originFor ? originFor(item.lootId, 'loose') : 'town')
-        : createEquipment(item.lootId, item.modifiers, { schema: version, ...(originFor ? { originFor } : {}) });
+      let issued;
+      if (isGemLootId(item.lootId)) {
+        const { origin, secondaryEffect } = gemFor ? gemFor(item.lootId, 'loose') : { origin: originFor ? originFor(item.lootId, 'loose') : 'town' };
+        issued = createGem(item.lootId, origin, secondaryEffect);
+      } else {
+        issued = createEquipment(item.lootId, item.modifiers, { schema: version, ...(originFor ? { originFor } : {}), ...(gemFor ? { gemFor } : {}) });
+      }
       receiveItem(items, list, { amount: 1, ...issued }, version);
     }
     return;

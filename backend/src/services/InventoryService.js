@@ -16,6 +16,7 @@ const {
   isBuybackEligible,
   getEquipmentTemplate,
   GEM_CATALOG,
+  isGemLootId,
   isSocketableGem,
   getBuyOffer,
   getSellOffer
@@ -36,13 +37,13 @@ const {
 const { receiptPush, watermarkUpdate, assertWithinRetention } = require('./ShopReceiptRetention');
 const EconomyTelemetry = require('./EconomyTelemetry');
 const { pendingLootResultFilter } = require('./ResultReservationBinding');
-const { getWeeklyRotation, isAllowedByMerchant, getMerchantOffers } = require('./CommerceRotationService');
+const { getWeeklyRotation, isAllowedByMerchant, getMerchantOffers, withRemainingStock } = require('./CommerceRotationService');
 
-const { INSTANCE_ID, SOCKETS_SCHEMA, IMBUE_SCHEMA, invalidInventory, createEquipment, validateResultItems, resultEquipmentToInstances,
-  equipmentToResult, gemOriginResolver, socketedGemSellValue } = require('./ItemInstances');
+const { INSTANCE_ID, GEM_INSTANCE_SCHEMA, SOCKETS_SCHEMA, IMBUE_SCHEMA, invalidInventory, createEquipment, validateResultItems, resultEquipmentToInstances,
+  equipmentToResult, gemSellValue } = require('./ItemInstances');
 const { UPGRADE_OPERATIONS, planUpgrade, objectValue } = require('./ItemUpgrades');
 const { pieceKindOfCategory, canSocket } = require('../config/gemSockets');
-const { assertFusionRequest, planFusion, planExtraction, planGemRemoval, planImbue } = require('./GemOperations');
+const { assertFusionRequest, planFusion, planExtraction, planGemRemoval, planImbue, lootGemIssuer } = require('./GemOperations');
 
 const UPGRADE_MERCHANTS = Object.freeze(['general', 'blacksmith', 'arcanist']);
 // Plain materials that unlock slots (Doc 14 §9.1); they are not gems and are never socketable.
@@ -338,28 +339,39 @@ async function updateInstanceEquipment(character, requested, expectedRevision) {
   return { preparedEquipment: equipment, ...snapshot };
 }
 
-// Plan a sale on an in-memory candidate. No persisted state changes until the caller commits.
-function applyShopSale(loadout, version, lootId, amount, sourceSlot, weeklyDemandItems = []) {
+function requireSellOffer(lootId, version) {
   const sellOffer = isTrainingWeapon(lootId) ? null :
     hasInstances(version) && getEquipmentTemplate(lootId) ? getEquipmentTemplate(lootId) : getSellOffer(lootId);
   if (!sellOffer) throw { statusCode: 404, errorCode: 'ITEM_NOT_SELLABLE', message: `Item '${lootId}' cannot be sold to the shop.` };
+  return sellOffer;
+}
+
+/**
+ * Gold the shop pays for one unit, server-authoritative (Doc 23 section 7, Doc 25 section 13). Instance equipment sells for the
+ * total ObjectValue of its instance, installed gems included (counted once, through that total). A gem sells at its own table
+ * value, with the secondary effect of its instance: the specific prices prevail over the general formula. Anything else sells at
+ * its catalog value. The weekly demand bonus (+20%) applies over the listed value.
+ */
+function unitSaleValue(lootId, instance, version, isDemand, sellOffer) {
+  const listedValue = hasInstances(version) && getEquipmentTemplate(lootId) ? objectValue(lootId, instance) :
+    isGemLootId(lootId) ? gemSellValue(lootId, instance) : sellOffer.sellValue;
+  return { listedValue, unitSellValue: isDemand ? Math.floor(listedValue * 1.2) : listedValue };
+}
+
+// Plan a sale on an in-memory candidate. No persisted state changes until the caller commits.
+function applyShopSale(loadout, version, lootId, amount, sourceSlot, weeklyDemandItems = []) {
+  const sellOffer = requireSellOffer(lootId, version);
   const index = loadout.findIndex(i => matchesLootId(i, lootId) && (version === 1 || i.slot === sourceSlot));
   const source = loadout[index];
   if (!source || source.amount < amount) throw { statusCode: 409, errorCode: 'INSUFFICIENT_ITEMS', message: `Loadout does not hold ${amount} unit(s) of '${lootId}'.` };
 
   const isDemand = (weeklyDemandItems || []).some(d => matchesLootId({ lootId: d.lootId || d }, lootId));
-  // Instance equipment sells for its ObjectValue (template value + upgrade bonuses, Doc 23 §9.3); other items for the catalog value.
-  const listedValue = hasInstances(version) && getEquipmentTemplate(lootId) ? objectValue(lootId, source.instance) : sellOffer.sellValue;
-  const baseSellValue = isDemand ? Math.floor(listedValue * 1.2) : listedValue;
-
-  // Each installed gem adds its own sell value (v4 socket instances; v3 legacy strings keep their old value).
-  const unitSellValue = baseSellValue + (hasInstances(version) ? (source?.instance?.modifiers?.gems || [])
-    .reduce((sum, gem) => sum + (gem ? socketedGemSellValue(gem) : 0), 0) : 0);
+  const { listedValue, unitSellValue } = unitSaleValue(lootId, source.instance, version, isDemand, sellOffer);
   const revenue = unitSellValue * amount;
   if (!Number.isSafeInteger(revenue)) throw { statusCode: 400, errorCode: 'INTEGER_OVERFLOW', message: 'Calculated transaction value causes integer overflow.' };
   if (source.amount === amount) loadout.splice(index, 1);
   else source.amount -= amount;
-  const sale = { lootId, amount, revenue, demandBonus: isDemand, demandBonusGold: (baseSellValue - listedValue) * amount };
+  const sale = { lootId, amount, revenue, demandBonus: isDemand, demandBonusGold: (unitSellValue - listedValue) * amount };
   return { revenue, sale, buybackEntry: isBuybackEligible(lootId, version) ? {
     entryId: randomUUID(), lootId, amount, unitPrice: Math.ceil(unitSellValue * BUYBACK_PRICE_MULTIPLIER),
     ...(hasInstances(version) && source?.instance ? { instance: copyEntry(source.instance) } : {}),
@@ -403,8 +415,8 @@ function validUpgradeTicket({ transactionId, expectedRevision, merchant, operati
      (location === 'equipment' && EQUIPMENT_SLOTS.includes(slot)));
 }
 
-function shopPurchaseCost(lootId, amount) {
-  const offer = getBuyOffer(lootId);
+// `offer` is the price of a gem on this week's catalog; every other item is priced from the buy catalog.
+function shopPurchaseCost(lootId, amount, offer = getBuyOffer(lootId)) {
   if (!offer) throw { statusCode: 404, errorCode: 'ITEM_NOT_OFFERED', message: `Item '${lootId}' is not offered in the shop.` };
   const cost = offer.buyPrice * amount;
   if (!Number.isSafeInteger(cost)) throw { statusCode: 400, errorCode: 'INTEGER_OVERFLOW', message: 'Calculated transaction cost causes integer overflow.' };
@@ -417,6 +429,16 @@ function safeTradeTotal(value) {
 }
 
 class InventoryService {
+  /**
+   * Gold the shop pays for one unit of `lootId` (a pure read of the same rule every sale uses): equipment by the total ObjectValue of
+   * its `instance`, a gem by its table value with the secondary of its `instance`, anything else by its catalog value. `isDemand`
+   * adds the weekly demand bonus. Rejects with ITEM_NOT_SELLABLE like a sale.
+   */
+  static saleUnitValue(lootId, instance, { version = IMBUE_SCHEMA, isDemand = false } = {}) {
+    lootId = normalizeLootId(lootId);
+    return unitSaleValue(lootId, instance, version, isDemand, requireSellOffer(lootId, version)).unitSellValue;
+  }
+
   /** One ticket, one revision, one receipt. Sales free space and fund purchases before placement. */
   static async shopTrade(accountId, { transactionId, expectedRevision, purchases = [], sales = [], buybacks = [], weekId, merchant }) {
     const character = await Character.findOne({ accountId });
@@ -476,6 +498,9 @@ class InventoryService {
     if (currentWeek.specialWeapon) stockLimits.set(normalizeLootId(currentWeek.specialWeapon.lootId), currentWeek.specialWeapon.stock || 1);
     for (const a of currentWeek.armors) stockLimits.set(normalizeLootId(a.lootId), a.stock || 1);
     for (const u of currentWeek.utilities) stockLimits.set(normalizeLootId(u.lootId), u.stock || 1);
+    // Gems (TASK-350 S6): only the permanent offers and this week's rotating Gema types are on sale, each with its weekly stock per player.
+    const gemOffers = new Map([...currentWeek.permanentGems, ...currentWeek.rotatingGems].map(offer => [offer.lootId, offer]));
+    for (const [lootId, offer] of gemOffers) stockLimits.set(lootId, offer.stock);
 
     const isCurrentWeek = character.inventory.weeklyStock?.weekId === currentWeek.weekId;
     const rawPurchased = isCurrentWeek && character.inventory.weeklyStock?.purchased;
@@ -490,6 +515,11 @@ class InventoryService {
 
     const pendingPurchased = new Map(playerPurchased);
     for (const line of intent.purchases) {
+      if (isGemLootId(line.lootId)) {
+        // A Perfect, a special gem or a Gema that is not rotating this week is not an offer; a gem below schema 4 cannot be an instance.
+        if (!gemOffers.has(line.lootId)) throw { statusCode: 404, errorCode: 'ITEM_NOT_OFFERED', message: `Item '${line.lootId}' is not offered in the shop.` };
+        if (version < GEM_INSTANCE_SCHEMA) throw { statusCode: 409, errorCode: 'INVENTORY_MIGRATION_REQUIRED', message: 'Inventory migration is required.' };
+      }
       if (stockLimits.has(line.lootId)) {
         const limit = stockLimits.get(line.lootId);
         const already = pendingPurchased.get(line.lootId) || 0;
@@ -521,7 +551,7 @@ class InventoryService {
 
     // Process purchases
     for (const line of intent.purchases) {
-      const lineCost = shopPurchaseCost(line.lootId, line.amount);
+      const lineCost = shopPurchaseCost(line.lootId, line.amount, gemOffers.get(line.lootId));
       cost = safeTradeTotal(cost + lineCost);
       telemetry.purchases.push({ lootId: line.lootId, amount: line.amount, cost: lineCost });
     }
@@ -1655,7 +1685,7 @@ class InventoryService {
    * @throws 404 if no character found.
    * @throws 409 LOADOUT_NOT_EMPTY if the loadout already has items.
    */
-  static async commitExtraction(accountId, raidId, resultSequence, items) {
+  static async commitExtraction(accountId, raidId, resultSequence, items, { rng } = {}) {
     const character = await Character.findOne({ accountId });
     if (!character) {
       throw { statusCode: 404, errorCode: 'CHARACTER_NOT_FOUND', message: 'No character found for this account.' };
@@ -1684,7 +1714,7 @@ class InventoryService {
     if (version >= 2) {
       const loadout = [];
       // Gem Origin comes from the reservation, one-to-one across the items first and then the equipment (S3).
-      const issue = { originFor: gemOriginResolver(character.inventory.pendingReservation) };
+      const issue = lootGemIssuer(character.inventory.pendingReservation, rng);
       for (const item of items) receiveItem(loadout, 'loadout', item, version, issue);
       const updated = await Character.findOneAndUpdate(
         { accountId, revision: character.revision,
@@ -1866,6 +1896,8 @@ class InventoryService {
     }
 
     lootId = normalizeLootId(lootId);
+    // Gems are sold only through the cart (`shopTrade`), which enforces the week and the weekly stock per player (TASK-350 S6).
+    if (isGemLootId(lootId)) throw { statusCode: 404, errorCode: 'ITEM_NOT_OFFERED', message: `Item '${lootId}' is not offered in the shop.` };
     
     // 1. Idempotency check with strict payload binding:
     // If already applied with identical intent, return immediately.
@@ -2023,15 +2055,7 @@ class InventoryService {
     const type = (merchantType || '').toLowerCase().trim();
     const offers = getMerchantOffers(type);
 
-    const attachRemainingStock = (item) => {
-      if (item.stock === 'unlimited') return { ...item, remainingStock: 'unlimited' };
-      const normalized = normalizeLootId(item.lootId);
-      const purchasedCount = playerPurchased.get(normalized) || 0;
-      return {
-        ...item,
-        remainingStock: Math.max(0, (item.stock || 1) - purchasedCount)
-      };
-    };
+    const attachRemainingStock = item => withRemainingStock(item, playerPurchased);
 
     let decoratedOffers = {};
     if (type === 'general') {
@@ -2049,7 +2073,9 @@ class InventoryService {
     } else if (type === 'arcanist') {
       decoratedOffers = {
         weapons: (offers.weapons || []).map(attachRemainingStock),
-        specialWeapon: offers.specialWeapon ? attachRemainingStock(offers.specialWeapon) : null
+        specialWeapon: offers.specialWeapon ? attachRemainingStock(offers.specialWeapon) : null,
+        permanentGems: (offers.permanentGems || []).map(attachRemainingStock),
+        rotatingGems: (offers.rotatingGems || []).map(attachRemainingStock)
       };
     } else {
       decoratedOffers = {
@@ -2058,7 +2084,9 @@ class InventoryService {
         armors: (currentWeek.armors || []).map(attachRemainingStock),
         utilities: (currentWeek.utilities || []).map(attachRemainingStock),
         demandItems: currentWeek.demandItems || [],
-        permanentOffers: (currentWeek.permanentOffers || []).map(attachRemainingStock)
+        permanentOffers: (currentWeek.permanentOffers || []).map(attachRemainingStock),
+        permanentGems: (currentWeek.permanentGems || []).map(attachRemainingStock),
+        rotatingGems: (currentWeek.rotatingGems || []).map(attachRemainingStock)
       };
     }
 

@@ -19,7 +19,7 @@ const goldLineSchema = new mongoose.Schema({
       message: 'Gold category does not match its direction.'
     }
   },
-  offerType: { type: String, enum: ['consumable', 'utility', 'weapon', 'armor', 'other'] },
+  offerType: { type: String, enum: ['consumable', 'utility', 'weapon', 'armor', 'other', 'gem'] },
   amount: { type: Number, required: true, min: 1 }
 }, { _id: false });
 
