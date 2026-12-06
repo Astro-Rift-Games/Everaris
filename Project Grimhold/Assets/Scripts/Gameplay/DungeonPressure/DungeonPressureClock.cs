@@ -121,6 +121,11 @@ public static class DungeonPressureClock
 
         if (phase != DungeonPressurePhase.Collapse)
         {
+            // remainingTicks is the countdown to the natural Collapse, anchored to expedition start.
+            // It loses one tick per step (also on the step where instability advances the phase)
+            // and an instability advance never rewrites it, so later time milestones do not shift.
+            remainingTicks = Mathf.Max(0, remainingTicks - 1);
+
             bool advanceViaInstability = false;
 
             if (currentInstability >= instabilityThreshold && instabilityThreshold > 0)
@@ -148,12 +153,10 @@ public static class DungeonPressureClock
                 if (phase == DungeonPressurePhase.Normal)
                 {
                     phase = DungeonPressurePhase.Reinforcements;
-                    remainingTicks = Mathf.CeilToInt(reinforcementsThresholdSecs / deltaTime);
                 }
                 else if (phase == DungeonPressurePhase.Reinforcements)
                 {
                     phase = DungeonPressurePhase.CriticalPressure;
-                    remainingTicks = Mathf.CeilToInt(criticalPressureThresholdSecs / deltaTime);
                 }
                 else if (phase == DungeonPressurePhase.CriticalPressure)
                 {
@@ -178,12 +181,8 @@ public static class DungeonPressureClock
             }
             else
             {
-                remainingTicks--;
-
                 if (remainingTicks <= 0)
                 {
-                    remainingTicks = 0;
-
                     if (phase == DungeonPressurePhase.CriticalPressure && totalElapsedSecs < minCollapseStartElapsedSecs)
                     {
                         // Minimum elapsed raid time for Collapse has not been reached.
