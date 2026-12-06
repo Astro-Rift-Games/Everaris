@@ -4,32 +4,2243 @@
 
 Release: Unreleased
 
-598 original commits; 598 canonical entries.
+612 original commits; 612 canonical entries.
 
 ## Canonical classification
 
-240 features; 174 bug fixes; 2 performance; 4 refactoring; 2 architecture & infrastructure; 87 documentation; 37 tests; 21 maintenance; 31 other changes
+252 features; 175 bug fixes; 2 performance; 4 refactoring; 2 architecture & infrastructure; 87 documentation; 38 tests; 21 maintenance; 31 other changes
 
 | System | Features | Fixes | Refactors / perf | Infrastructure | Secondary | Reverts / other |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: |
-| Abilities | 36 | 20 | 1 | 0 | 13 | 1 |
+| Abilities | 38 | 20 | 1 | 0 | 13 | 1 |
 | Art & Animation | 48 | 18 | 3 | 0 | 12 | 10 |
 | Audio | 22 | 5 | 0 | 0 | 7 | 7 |
-| Build & Tooling | 170 | 106 | 5 | 2 | 48 | 7 |
-| Combat | 105 | 45 | 2 | 0 | 32 | 3 |
-| Documentation | 75 | 57 | 1 | 0 | 32 | 2 |
-| Extraction | 34 | 34 | 2 | 0 | 14 | 5 |
+| Build & Tooling | 179 | 107 | 5 | 2 | 49 | 7 |
+| Combat | 111 | 45 | 2 | 0 | 32 | 3 |
+| Documentation | 80 | 58 | 1 | 0 | 32 | 2 |
+| Extraction | 43 | 34 | 2 | 0 | 14 | 5 |
 | Input | 4 | 2 | 0 | 1 | 2 | 1 |
-| Inventory & Loot | 129 | 90 | 4 | 2 | 37 | 6 |
+| Inventory & Loot | 140 | 90 | 4 | 2 | 37 | 6 |
 | Movement | 20 | 10 | 0 | 0 | 7 | 1 |
-| Networking & Sessions | 79 | 60 | 0 | 0 | 25 | 2 |
-| Persistence & Backend | 74 | 74 | 2 | 1 | 26 | 4 |
-| Tests | 211 | 147 | 5 | 2 | 57 | 4 |
-| UI | 61 | 38 | 2 | 0 | 21 | 8 |
+| Networking & Sessions | 88 | 61 | 0 | 0 | 26 | 2 |
+| Persistence & Backend | 82 | 74 | 2 | 1 | 26 | 4 |
+| Tests | 223 | 148 | 5 | 2 | 58 | 4 |
+| UI | 67 | 38 | 2 | 0 | 21 | 8 |
 | Unassigned | 1 | 5 | 1 | 0 | 36 | 2 |
-| World & Visibility | 72 | 31 | 2 | 0 | 11 | 15 |
+| World & Visibility | 75 | 32 | 2 | 0 | 11 | 15 |
 
 ## Original commit records
+
+### e3be6f5c0f5cb03a777f0ed5408597cdc226e7c9
+
+[e3be6f5c0f5cb03a777f0ed5408597cdc226e7c9](https://github.com/Astro-Rift-Games/ProjectGrimhold/commit/e3be6f5c0f5cb03a777f0ed5408597cdc226e7c9)
+
+Date: 2026-12-06T02:40:24-03:00 · Classification: Bug Fixes (explicit) · Systems: Networking & Sessions, World & Visibility, Build & Tooling, Documentation, Tests
+
+Flags: primary or unclassified
+
+#### Original subject
+
+```text
+fix(dungeon): anchor phase milestones to expedition start (TASK-328)
+```
+
+#### Original body
+
+```text
+The Dungeon pressure countdown is now anchored to expedition start.
+When instability advanced a phase, the clock rewrote the countdown
+with the next phase threshold, so every later time milestone moved to
+the instant of the advance. Instability now only brings forward the
+current transition; Critical Pressure, Collapse and the absolute
+closure keep their time from the start of the expedition (live Doc 20
+sections 7 and 9).
+
+To review:
+- DungeonPressureClock.Step decrements remainingTicks once per step
+  outside Collapse, also on the step where instability advances the
+  phase. Normal -> Reinforcements and Reinforcements ->
+  CriticalPressure no longer write it; entering Collapse still sets
+  it to 0.
+- No replicated field changes: DungeonPressureController and its
+  [Networked] state are untouched, so peers and Host Migration restore
+  see the same values. The HUD timer no longer jumps on an advance.
+- Unchanged: minimum interval measured from the start of the current
+  phase, overflow discarded on a stage change, Collapse held until the
+  480 s minimum on both routes, closure at total + collapse.
+- Threshold values are untouched (asset 240/60 versus Doc 20 300/120
+  stays an open design decision). The Editor-only AdvancePhase debug
+  helper still resets the countdown.
+
+Tests: DungeonPressureHybridProgressionTests gains the anchored
+milestone cases after one and two instability advances, the copied
+replicated state case and the timer-path Collapse hold; the time-only
+case now pins each milestone tick, and two assertions that encoded the
+relative reset were corrected.
+
+Docs: DungeonPressureArchitecture.md section 5.1;
+odd/tasks/task-328-phase-milestones.md.
+
+Player-Fixed: Dungeon phases now arrive at their scheduled times even after players push the Dungeon into an earlier phase, and the pressure timer no longer jumps.
+```
+
+#### Changed paths
+
+```text
+Project Grimhold/Assets/Scripts/Gameplay/DungeonPressure/DungeonPressureClock.cs
+Project Grimhold/Assets/Tests/EditMode/Editor/Networking/DungeonPressureHybridProgressionTests.cs
+Project Grimhold/Docs/Architecture/DungeonPressureArchitecture.md
+odd/tasks/task-328-phase-milestones.md
+```
+
+#### Classification evidence
+
+- type → Bug Fixes: fix
+- path → Networking &amp; Sessions: Project Grimhold/Assets/Tests/EditMode/Editor/Networking/DungeonPressureHybridProgressionTests.cs
+- message-term → Networking &amp; Sessions: Host Migration
+- path → World &amp; Visibility: Project Grimhold/Assets/Scripts/Gameplay/DungeonPressure/DungeonPressureClock.cs
+- path → World &amp; Visibility: Project Grimhold/Assets/Tests/EditMode/Editor/Networking/DungeonPressureHybridProgressionTests.cs
+- path → World &amp; Visibility: Project Grimhold/Docs/Architecture/DungeonPressureArchitecture.md
+- scope → World &amp; Visibility: dungeon
+- message-term → World &amp; Visibility: dungeon
+- path → Build &amp; Tooling: Project Grimhold/Assets/Tests/EditMode/Editor/Networking/DungeonPressureHybridProgressionTests.cs
+- path → Documentation: Project Grimhold/Docs/Architecture/DungeonPressureArchitecture.md
+- path → Tests: Project Grimhold/Assets/Tests/EditMode/Editor/Networking/DungeonPressureHybridProgressionTests.cs
+- message-term → Tests: Tests
+
+#### Diagnostics
+
+- No classification ambiguity detected.
+
+### 1e3085af7ba6a9df3ce584ca61b666c7f5299407
+
+[1e3085af7ba6a9df3ce584ca61b666c7f5299407](https://github.com/Astro-Rift-Games/ProjectGrimhold/commit/1e3085af7ba6a9df3ce584ca61b666c7f5299407)
+
+Date: 2026-12-06T00:28:02-03:00 · Classification: Tests (explicit) · Systems: Networking & Sessions, Build & Tooling, Tests
+
+Flags: secondary
+
+#### Original subject
+
+```text
+test(raid): prove defeated reconnect with a real Host and Client (TASK-327)
+```
+
+#### Original body
+
+```text
+An Explicit PlayMode fixture runs a real Fusion Host peer and Client
+peer in one process (PeerMode.Multiple, live Photon room) and drives the
+real join, disconnect retention, defeat and reconnect through the
+Host's own OnConnectRequest and TryHandleReconnectArrival gates.
+
+- LivingParticipant_Reconnect_IsReadmittedWithItsAvatar
+- ParticipantDefeatedWhileDisconnected_Reconnects_AsDefeatedWithoutAvatar
+- ParticipantDefeatedByAbsenceConfirmation_Reconnects_AsDefeatedWithoutAvatar
+
+The fixture uses only members that exist at d5cd70874, so it was also
+run against that base production code: the living case passed and both
+Defeated cases failed behaviorally (ConnectionRefused, GameClosed). The
+RED is retroactive and recorded as such in the tracker. At HEAD all
+three pass, including a probe that would detect a second local defeat
+commit on the Client peer.
+
+RaidReconnectGateSourceTests now asserts every source anchor with a
+readable message before slicing.
+```
+
+#### Changed paths
+
+```text
+Project Grimhold/Assets/Tests/EditMode/Editor/Networking/RaidReconnectGateSourceTests.cs
+Project Grimhold/Assets/Tests/PlayMode/RaidDefeatedReconnectPlayModeTests.cs
+Project Grimhold/Assets/Tests/PlayMode/RaidDefeatedReconnectPlayModeTests.cs.meta
+odd/tasks/task-327-defeated-reconnect.md
+```
+
+#### Classification evidence
+
+- type → Tests: test
+- path → Networking &amp; Sessions: Project Grimhold/Assets/Tests/EditMode/Editor/Networking/RaidReconnectGateSourceTests.cs
+- path → Build &amp; Tooling: Project Grimhold/Assets/Tests/EditMode/Editor/Networking/RaidReconnectGateSourceTests.cs
+- path → Tests: Project Grimhold/Assets/Tests/EditMode/Editor/Networking/RaidReconnectGateSourceTests.cs
+- path → Tests: Project Grimhold/Assets/Tests/PlayMode/RaidDefeatedReconnectPlayModeTests.cs
+- path → Tests: Project Grimhold/Assets/Tests/PlayMode/RaidDefeatedReconnectPlayModeTests.cs.meta
+- message-term → Tests: test
+
+#### Diagnostics
+
+- No classification ambiguity detected.
+
+### c14fac9827ab3765dbe356f576abdd756994ff1f
+
+[c14fac9827ab3765dbe356f576abdd756994ff1f](https://github.com/Astro-Rift-Games/ProjectGrimhold/commit/c14fac9827ab3765dbe356f576abdd756994ff1f)
+
+Date: 2026-12-05T23:45:18-03:00 · Classification: Features (explicit) · Systems: Extraction, Networking & Sessions, UI, Build & Tooling, Documentation, Tests
+
+Flags: primary or unclassified
+
+#### Original subject
+
+```text
+feat(raid): readmit players defeated while disconnected (TASK-327)
+```
+
+#### Original body
+
+```text
+A participant defeated while disconnected (naturally, or forced by the
+teammate-absence confirmation) is now readmitted by the Host without an
+avatar while the expedition continues, and its owner sees the resolved
+defeat result exactly once. Collapse stays terminal; a living player's
+reconnect is unchanged.
+
+- Host: both reconnect gates share RaidReconnectAdmissionRules
+  (Reject / AdmitRaiding / AdmitDefeated). The retained registry keeps
+  Defeated entries as readmittable; HasUnresolvedRetainedParticipant
+  still counts only Raiding, and the session gate stays open through
+  HasReadmittableRetainedParticipant.
+- Teammate-absence confirmation no longer marks the profile terminal
+  nor drops the retained entry (IsAbsenceConfirmed and 0% XP kept).
+- NetworkRaidParticipant.PublishedDefeatSequence replaces the one-shot
+  defeat-published RPC, so an owner offline at publish time still runs
+  its idempotent local defeat commit once (ShouldCommitDefeatLocally).
+- Client: RaidReconnectLocalAdmissionRules admits Defeated without an
+  avatar; LocalPlayerCameraBinder focuses the readmitted corpse once.
+
+Tests: RaidReconnectAdmissionRulesTests, DisconnectedParticipantRegistryTests,
+RaidReconnectLocalAdmissionRulesTests, RaidDefeatCommitGateTests,
+RaidTeammateAbsenceRetentionSourceTests, RaidReconnectGateSourceTests,
+LocalPlayerCameraBinderTests, a RaidMenuPlayModeTests case, and an
+updated TeamExtractionDisconnectedMemberTests step.
+
+Docs: RaidConnectivityContinuityArchitecture.md (Defeated Readmission,
+FU-1 implemented), RaidDefeatAndSpectatorArchitecture.md.
+
+Player-Fixed: If you are defeated while disconnected, reconnecting before the expedition ends now shows your results or spectator view instead of sending you back to Town.
+```
+
+#### Changed paths
+
+```text
+Project Grimhold/Assets/Scripts/Networking/DisconnectedParticipantRegistry.cs
+Project Grimhold/Assets/Scripts/Networking/FusionSessionLauncher.cs
+Project Grimhold/Assets/Scripts/Networking/NetworkRaidParticipant.cs
+Project Grimhold/Assets/Scripts/Networking/NetworkSpawnManager.cs
+Project Grimhold/Assets/Scripts/Networking/RaidReconnectAdmissionRules.cs
+Project Grimhold/Assets/Scripts/Networking/RaidReconnectAdmissionRules.cs.meta
+Project Grimhold/Assets/Scripts/Networking/RaidReconnectLocalAdmissionRules.cs
+Project Grimhold/Assets/Scripts/Networking/RaidReconnectLocalAdmissionRules.cs.meta
+Project Grimhold/Assets/Scripts/Player/Presentation/LocalPlayerCameraBinder.cs
+Project Grimhold/Assets/Tests/EditMode/Editor/Networking/DisconnectedParticipantRegistryTests.cs
+Project Grimhold/Assets/Tests/EditMode/Editor/Networking/DisconnectedParticipantRegistryTests.cs.meta
+Project Grimhold/Assets/Tests/EditMode/Editor/Networking/RaidDefeatCommitGateTests.cs
+Project Grimhold/Assets/Tests/EditMode/Editor/Networking/RaidDefeatCommitGateTests.cs.meta
+Project Grimhold/Assets/Tests/EditMode/Editor/Networking/RaidReconnectAdmissionRulesTests.cs
+Project Grimhold/Assets/Tests/EditMode/Editor/Networking/RaidReconnectAdmissionRulesTests.cs.meta
+Project Grimhold/Assets/Tests/EditMode/Editor/Networking/RaidReconnectGateSourceTests.cs
+Project Grimhold/Assets/Tests/EditMode/Editor/Networking/RaidReconnectGateSourceTests.cs.meta
+Project Grimhold/Assets/Tests/EditMode/Editor/Networking/RaidReconnectLocalAdmissionRulesTests.cs
+Project Grimhold/Assets/Tests/EditMode/Editor/Networking/RaidReconnectLocalAdmissionRulesTests.cs.meta
+Project Grimhold/Assets/Tests/EditMode/Editor/Networking/RaidTeammateAbsenceRetentionSourceTests.cs
+Project Grimhold/Assets/Tests/EditMode/Editor/Networking/RaidTeammateAbsenceRetentionSourceTests.cs.meta
+Project Grimhold/Assets/Tests/EditMode/Editor/Presentation/LocalPlayerCameraBinderTests.cs
+Project Grimhold/Assets/Tests/EditMode/Editor/Presentation/LocalPlayerCameraBinderTests.cs.meta
+Project Grimhold/Assets/Tests/EditMode/Editor/Scenario/TeamExtractionDisconnectedMemberTests.cs
+Project Grimhold/Assets/Tests/PlayMode/Presentation/RaidMenuPlayModeTests.cs
+Project Grimhold/Docs/Architecture/RaidConnectivityContinuityArchitecture.md
+Project Grimhold/Docs/Architecture/RaidDefeatAndSpectatorArchitecture.md
+odd/tasks/task-327-defeated-reconnect.md
+```
+
+#### Classification evidence
+
+- type → Features: feat
+- path → Extraction: Project Grimhold/Assets/Tests/EditMode/Editor/Scenario/TeamExtractionDisconnectedMemberTests.cs
+- path → Networking &amp; Sessions: Project Grimhold/Assets/Scripts/Networking/DisconnectedParticipantRegistry.cs
+- path → Networking &amp; Sessions: Project Grimhold/Assets/Scripts/Networking/FusionSessionLauncher.cs
+- path → Networking &amp; Sessions: Project Grimhold/Assets/Scripts/Networking/NetworkRaidParticipant.cs
+- path → Networking &amp; Sessions: Project Grimhold/Assets/Scripts/Networking/NetworkSpawnManager.cs
+- path → Networking &amp; Sessions: Project Grimhold/Assets/Scripts/Networking/RaidReconnectAdmissionRules.cs
+- path → Networking &amp; Sessions: Project Grimhold/Assets/Scripts/Networking/RaidReconnectAdmissionRules.cs.meta
+- path → Networking &amp; Sessions: Project Grimhold/Assets/Scripts/Networking/RaidReconnectLocalAdmissionRules.cs
+- path → Networking &amp; Sessions: Project Grimhold/Assets/Scripts/Networking/RaidReconnectLocalAdmissionRules.cs.meta
+- path → Networking &amp; Sessions: Project Grimhold/Assets/Tests/EditMode/Editor/Networking/DisconnectedParticipantRegistryTests.cs
+- path → Networking &amp; Sessions: Project Grimhold/Assets/Tests/EditMode/Editor/Networking/DisconnectedParticipantRegistryTests.cs.meta
+- path → Networking &amp; Sessions: Project Grimhold/Assets/Tests/EditMode/Editor/Networking/RaidDefeatCommitGateTests.cs
+- path → Networking &amp; Sessions: Project Grimhold/Assets/Tests/EditMode/Editor/Networking/RaidDefeatCommitGateTests.cs.meta
+- path → Networking &amp; Sessions: Project Grimhold/Assets/Tests/EditMode/Editor/Networking/RaidReconnectAdmissionRulesTests.cs
+- path → Networking &amp; Sessions: Project Grimhold/Assets/Tests/EditMode/Editor/Networking/RaidReconnectAdmissionRulesTests.cs.meta
+- path → Networking &amp; Sessions: Project Grimhold/Assets/Tests/EditMode/Editor/Networking/RaidReconnectGateSourceTests.cs
+- path → Networking &amp; Sessions: Project Grimhold/Assets/Tests/EditMode/Editor/Networking/RaidReconnectGateSourceTests.cs.meta
+- path → Networking &amp; Sessions: Project Grimhold/Assets/Tests/EditMode/Editor/Networking/RaidReconnectLocalAdmissionRulesTests.cs
+- path → Networking &amp; Sessions: Project Grimhold/Assets/Tests/EditMode/Editor/Networking/RaidReconnectLocalAdmissionRulesTests.cs.meta
+- path → Networking &amp; Sessions: Project Grimhold/Assets/Tests/EditMode/Editor/Networking/RaidTeammateAbsenceRetentionSourceTests.cs
+- path → Networking &amp; Sessions: Project Grimhold/Assets/Tests/EditMode/Editor/Networking/RaidTeammateAbsenceRetentionSourceTests.cs.meta
+- path → UI: Project Grimhold/Assets/Tests/PlayMode/Presentation/RaidMenuPlayModeTests.cs
+- path → Build &amp; Tooling: Project Grimhold/Assets/Tests/EditMode/Editor/Networking/DisconnectedParticipantRegistryTests.cs
+- path → Build &amp; Tooling: Project Grimhold/Assets/Tests/EditMode/Editor/Networking/DisconnectedParticipantRegistryTests.cs.meta
+- path → Build &amp; Tooling: Project Grimhold/Assets/Tests/EditMode/Editor/Networking/RaidDefeatCommitGateTests.cs
+- path → Build &amp; Tooling: Project Grimhold/Assets/Tests/EditMode/Editor/Networking/RaidDefeatCommitGateTests.cs.meta
+- path → Build &amp; Tooling: Project Grimhold/Assets/Tests/EditMode/Editor/Networking/RaidReconnectAdmissionRulesTests.cs
+- path → Build &amp; Tooling: Project Grimhold/Assets/Tests/EditMode/Editor/Networking/RaidReconnectAdmissionRulesTests.cs.meta
+- path → Build &amp; Tooling: Project Grimhold/Assets/Tests/EditMode/Editor/Networking/RaidReconnectGateSourceTests.cs
+- path → Build &amp; Tooling: Project Grimhold/Assets/Tests/EditMode/Editor/Networking/RaidReconnectGateSourceTests.cs.meta
+- path → Build &amp; Tooling: Project Grimhold/Assets/Tests/EditMode/Editor/Networking/RaidReconnectLocalAdmissionRulesTests.cs
+- path → Build &amp; Tooling: Project Grimhold/Assets/Tests/EditMode/Editor/Networking/RaidReconnectLocalAdmissionRulesTests.cs.meta
+- path → Build &amp; Tooling: Project Grimhold/Assets/Tests/EditMode/Editor/Networking/RaidTeammateAbsenceRetentionSourceTests.cs
+- path → Build &amp; Tooling: Project Grimhold/Assets/Tests/EditMode/Editor/Networking/RaidTeammateAbsenceRetentionSourceTests.cs.meta
+- path → Build &amp; Tooling: Project Grimhold/Assets/Tests/EditMode/Editor/Presentation/LocalPlayerCameraBinderTests.cs
+- path → Build &amp; Tooling: Project Grimhold/Assets/Tests/EditMode/Editor/Presentation/LocalPlayerCameraBinderTests.cs.meta
+- path → Build &amp; Tooling: Project Grimhold/Assets/Tests/EditMode/Editor/Scenario/TeamExtractionDisconnectedMemberTests.cs
+- path → Documentation: Project Grimhold/Docs/Architecture/RaidConnectivityContinuityArchitecture.md
+- path → Documentation: Project Grimhold/Docs/Architecture/RaidDefeatAndSpectatorArchitecture.md
+- path → Tests: Project Grimhold/Assets/Tests/EditMode/Editor/Networking/DisconnectedParticipantRegistryTests.cs
+- path → Tests: Project Grimhold/Assets/Tests/EditMode/Editor/Networking/DisconnectedParticipantRegistryTests.cs.meta
+- path → Tests: Project Grimhold/Assets/Tests/EditMode/Editor/Networking/RaidDefeatCommitGateTests.cs
+- path → Tests: Project Grimhold/Assets/Tests/EditMode/Editor/Networking/RaidDefeatCommitGateTests.cs.meta
+- path → Tests: Project Grimhold/Assets/Tests/EditMode/Editor/Networking/RaidReconnectAdmissionRulesTests.cs
+- path → Tests: Project Grimhold/Assets/Tests/EditMode/Editor/Networking/RaidReconnectAdmissionRulesTests.cs.meta
+- path → Tests: Project Grimhold/Assets/Tests/EditMode/Editor/Networking/RaidReconnectGateSourceTests.cs
+- path → Tests: Project Grimhold/Assets/Tests/EditMode/Editor/Networking/RaidReconnectGateSourceTests.cs.meta
+- path → Tests: Project Grimhold/Assets/Tests/EditMode/Editor/Networking/RaidReconnectLocalAdmissionRulesTests.cs
+- path → Tests: Project Grimhold/Assets/Tests/EditMode/Editor/Networking/RaidReconnectLocalAdmissionRulesTests.cs.meta
+- path → Tests: Project Grimhold/Assets/Tests/EditMode/Editor/Networking/RaidTeammateAbsenceRetentionSourceTests.cs
+- path → Tests: Project Grimhold/Assets/Tests/EditMode/Editor/Networking/RaidTeammateAbsenceRetentionSourceTests.cs.meta
+- path → Tests: Project Grimhold/Assets/Tests/EditMode/Editor/Presentation/LocalPlayerCameraBinderTests.cs
+- path → Tests: Project Grimhold/Assets/Tests/EditMode/Editor/Presentation/LocalPlayerCameraBinderTests.cs.meta
+- path → Tests: Project Grimhold/Assets/Tests/EditMode/Editor/Scenario/TeamExtractionDisconnectedMemberTests.cs
+- path → Tests: Project Grimhold/Assets/Tests/PlayMode/Presentation/RaidMenuPlayModeTests.cs
+- message-term → Tests: Tests
+
+#### Diagnostics
+
+- No classification ambiguity detected.
+
+### d5cd70874ff35970626481524f80e6eafe36cd9a
+
+[d5cd70874ff35970626481524f80e6eafe36cd9a](https://github.com/Astro-Rift-Games/ProjectGrimhold/commit/d5cd70874ff35970626481524f80e6eafe36cd9a)
+
+Date: 2026-12-05T20:53:49-03:00 · Classification: Features (explicit) · Systems: Extraction, Inventory & Loot, Networking & Sessions, UI, Persistence & Backend, Build & Tooling, Documentation, Tests
+
+Flags: primary or unclassified
+
+#### Original subject
+
+```text
+feat(town): mirror gem values and sell gems at the Arcanist (TASK-350)
+```
+
+#### Original body
+
+```text
+The client now agrees with the backend on what a gem and a piece are
+worth, and the Arcanist's shop lists the gem offers the server sends.
+
+Contract to review:
+- Values: GemCatalogRules gains the buy prices and GemEconomyRules the
+  instance value of a gem (a Perfect with a secondary) and the sum of
+  installed gems. NpcUpgradeRules adds installed gems at 100% to the
+  Town preview and to the instance value read from a Raid record, which
+  the Dungeon Altar sacrifice of TASK-349 uses; a Raid record carries no
+  secondary, so a Perfect counts by its size there. A parity test reads
+  the backend wire fixture.
+- Shop: gem offers come from the backend shop state (price, weekly
+  stock and remaining stock per player), not from the Fusion merchant
+  stock, and are fetched when the Arcanist opens and after a trade with
+  gem lines. Gem purchases go to the backend directly, as buyback
+  already does; in a mixed cart they are merged after the Fusion
+  authority approves the rest. The week id is sent with them.
+- The client never creates a gem identity: the local dry run now passes
+  gem purchase and buyback lines, counting one slot per gem, and the
+  profile takes the instances from the server response.
+- Sale preview follows the server: a loose gem by its instance sell
+  value, a piece by its total instance ObjectValue, and the weekly
+  demand bonus over the listed sale value.
+- The Arcanist accepts the sale of every gem. Stock exhausted,
+  inventory full, migration required and item not offered get their own
+  message. The Rune Fragment is a permanent offer of the General at 40
+  Gold (asset buy value and Town commerce configuration).
+- No prefab or scene change in this unit.
+
+Tests: values, equipment and Altar value, wire parity, shop state,
+session, sale preview, local dry run and result mapping; pins of the
+material values and the permanent offers updated on purpose.
+
+Docs: Commerce, ItemInstance, LootInteraction and Extraction
+architecture; ODD trackers of TASK-349 and TASK-350.
+
+Refs: HacknPlan #976
+```
+
+#### Changed paths
+
+```text
+Project Grimhold/Assets/Scriptable Objects/Commerce/TownCommerceConfiguration.asset
+Project Grimhold/Assets/Scriptable Objects/Loot/Definitions/RES_ATTUNEMENT_GEM.asset
+Project Grimhold/Assets/Scriptable Objects/Loot/Definitions/RES_RUNE_FRAGMENT.asset
+Project Grimhold/Assets/Scripts/Backend/InventoryClient.cs
+Project Grimhold/Assets/Scripts/Backend/InventoryDataTransferObjects.cs
+Project Grimhold/Assets/Scripts/Commerce/IMerchantGemOfferSource.cs
+Project Grimhold/Assets/Scripts/Commerce/IMerchantGemOfferSource.cs.meta
+Project Grimhold/Assets/Scripts/Commerce/MerchantGemOffer.cs
+Project Grimhold/Assets/Scripts/Commerce/MerchantGemOffer.cs.meta
+Project Grimhold/Assets/Scripts/Commerce/MerchantGemOfferBook.cs
+Project Grimhold/Assets/Scripts/Commerce/MerchantGemOfferBook.cs.meta
+Project Grimhold/Assets/Scripts/Commerce/MerchantGemOfferLoad.cs
+Project Grimhold/Assets/Scripts/Commerce/MerchantGemOfferLoad.cs.meta
+Project Grimhold/Assets/Scripts/Commerce/MerchantGemOfferSource.cs
+Project Grimhold/Assets/Scripts/Commerce/MerchantGemOfferSource.cs.meta
+Project Grimhold/Assets/Scripts/Commerce/MerchantGemShopRules.cs
+Project Grimhold/Assets/Scripts/Commerce/MerchantGemShopRules.cs.meta
+Project Grimhold/Assets/Scripts/Commerce/MerchantSalePricing.cs
+Project Grimhold/Assets/Scripts/Commerce/MerchantSalePricing.cs.meta
+Project Grimhold/Assets/Scripts/Commerce/MerchantSpecializationPolicy.cs
+Project Grimhold/Assets/Scripts/Commerce/MerchantTradePreview.cs
+Project Grimhold/Assets/Scripts/Commerce/MerchantTradeTicket.cs
+Project Grimhold/Assets/Scripts/Commerce/Upgrades/NpcUpgradeRules.cs
+Project Grimhold/Assets/Scripts/Commerce/Upgrades/NpcUpgradeSubject.cs
+Project Grimhold/Assets/Scripts/Core/StashOperationResult.cs
+Project Grimhold/Assets/Scripts/Networking/MerchantTransactionResult.cs
+Project Grimhold/Assets/Scripts/Player/Equipment/GemEconomyRules.cs
+Project Grimhold/Assets/Scripts/Player/Equipment/GemEconomyRules.cs.meta
+Project Grimhold/Assets/Scripts/Player/Presentation/MerchantShopUI.cs
+Project Grimhold/Assets/Scripts/Player/Presentation/MerchantShopViewModel.cs
+Project Grimhold/Assets/Scripts/Player/Presentation/MerchantTradeFeedback.cs
+Project Grimhold/Assets/Scripts/Player/Presentation/TownMerchantPresenter.cs
+Project Grimhold/Assets/Scripts/Player/Presentation/TownMerchantTradeSession.cs
+Project Grimhold/Assets/Scripts/Player/Presentation/TownUpgradeSession.cs
+Project Grimhold/Assets/Scripts/Stash/LocalProfileStore.cs
+Project Grimhold/Assets/Scripts/Stash/RemoteShopTransactionService.cs
+Project Grimhold/Assets/Tests/EditMode/Editor/Commerce/ArmorCommerceParityTests.cs
+Project Grimhold/Assets/Tests/EditMode/Editor/Commerce/EquipmentInstanceValueTests.cs
+Project Grimhold/Assets/Tests/EditMode/Editor/Commerce/GemEconomyAltarTests.cs
+Project Grimhold/Assets/Tests/EditMode/Editor/Commerce/GemEconomyAltarTests.cs.meta
+Project Grimhold/Assets/Tests/EditMode/Editor/Commerce/GemEconomyEquipmentValueTests.cs
+Project Grimhold/Assets/Tests/EditMode/Editor/Commerce/GemEconomyEquipmentValueTests.cs.meta
+Project Grimhold/Assets/Tests/EditMode/Editor/Commerce/GemShopRuneFragmentTests.cs
+Project Grimhold/Assets/Tests/EditMode/Editor/Commerce/GemShopRuneFragmentTests.cs.meta
+Project Grimhold/Assets/Tests/EditMode/Editor/Commerce/GemShopSalePreviewTests.cs
+Project Grimhold/Assets/Tests/EditMode/Editor/Commerce/GemShopSalePreviewTests.cs.meta
+Project Grimhold/Assets/Tests/EditMode/Editor/Commerce/GemShopStateTests.cs
+Project Grimhold/Assets/Tests/EditMode/Editor/Commerce/GemShopStateTests.cs.meta
+Project Grimhold/Assets/Tests/EditMode/Editor/Commerce/MerchantGemShopSessionTests.cs
+Project Grimhold/Assets/Tests/EditMode/Editor/Commerce/MerchantGemShopSessionTests.cs.meta
+Project Grimhold/Assets/Tests/EditMode/Editor/Commerce/TownCommerceConfigurationTests.cs
+Project Grimhold/Assets/Tests/EditMode/Editor/Equipment/GemCatalogRulesTests.cs
+Project Grimhold/Assets/Tests/EditMode/Editor/Equipment/GemEconomyRulesTests.cs
+Project Grimhold/Assets/Tests/EditMode/Editor/Equipment/GemEconomyRulesTests.cs.meta
+Project Grimhold/Assets/Tests/EditMode/Editor/Loot/MvpItemCatalogTests.cs
+Project Grimhold/Assets/Tests/EditMode/Editor/Stash/GemEconomyWireContractTests.cs
+Project Grimhold/Assets/Tests/EditMode/Editor/Stash/GemEconomyWireContractTests.cs.meta
+Project Grimhold/Assets/Tests/EditMode/Editor/Stash/GemInstanceTownProtocolTests.cs
+Project Grimhold/Docs/Architecture/CommerceArchitecture.md
+Project Grimhold/Docs/Architecture/ExtractionArchitecture.md
+Project Grimhold/Docs/Architecture/ItemInstanceArchitecture.md
+Project Grimhold/Docs/Architecture/LootInteractionArchitecture.md
+odd/tasks/task-349-socket-altar.md
+odd/tasks/task-350-gem-economy.md
+```
+
+#### Classification evidence
+
+- type → Features: feat
+- path → Extraction: Project Grimhold/Docs/Architecture/ExtractionArchitecture.md
+- message-term → Extraction: Extraction
+- path → Inventory &amp; Loot: Project Grimhold/Assets/Scriptable Objects/Loot/Definitions/RES\_ATTUNEMENT\_GEM.asset
+- path → Inventory &amp; Loot: Project Grimhold/Assets/Scriptable Objects/Loot/Definitions/RES\_RUNE\_FRAGMENT.asset
+- path → Inventory &amp; Loot: Project Grimhold/Assets/Scripts/Backend/InventoryClient.cs
+- path → Inventory &amp; Loot: Project Grimhold/Assets/Scripts/Backend/InventoryDataTransferObjects.cs
+- path → Inventory &amp; Loot: Project Grimhold/Assets/Scripts/Player/Equipment/GemEconomyRules.cs
+- path → Inventory &amp; Loot: Project Grimhold/Assets/Scripts/Player/Equipment/GemEconomyRules.cs.meta
+- path → Inventory &amp; Loot: Project Grimhold/Assets/Tests/EditMode/Editor/Commerce/EquipmentInstanceValueTests.cs
+- path → Inventory &amp; Loot: Project Grimhold/Assets/Tests/EditMode/Editor/Commerce/GemEconomyEquipmentValueTests.cs
+- path → Inventory &amp; Loot: Project Grimhold/Assets/Tests/EditMode/Editor/Commerce/GemEconomyEquipmentValueTests.cs.meta
+- path → Inventory &amp; Loot: Project Grimhold/Assets/Tests/EditMode/Editor/Equipment/GemCatalogRulesTests.cs
+- path → Inventory &amp; Loot: Project Grimhold/Assets/Tests/EditMode/Editor/Equipment/GemEconomyRulesTests.cs
+- path → Inventory &amp; Loot: Project Grimhold/Assets/Tests/EditMode/Editor/Equipment/GemEconomyRulesTests.cs.meta
+- path → Inventory &amp; Loot: Project Grimhold/Assets/Tests/EditMode/Editor/Loot/MvpItemCatalogTests.cs
+- path → Inventory &amp; Loot: Project Grimhold/Docs/Architecture/LootInteractionArchitecture.md
+- message-term → Inventory &amp; Loot: equipment
+- path → Networking &amp; Sessions: Project Grimhold/Assets/Scripts/Networking/MerchantTransactionResult.cs
+- path → Networking &amp; Sessions: Project Grimhold/Assets/Scripts/Player/Presentation/TownMerchantTradeSession.cs
+- path → Networking &amp; Sessions: Project Grimhold/Assets/Scripts/Player/Presentation/TownUpgradeSession.cs
+- path → Networking &amp; Sessions: Project Grimhold/Assets/Tests/EditMode/Editor/Commerce/MerchantGemShopSessionTests.cs
+- path → Networking &amp; Sessions: Project Grimhold/Assets/Tests/EditMode/Editor/Commerce/MerchantGemShopSessionTests.cs.meta
+- path → UI: Project Grimhold/Assets/Scripts/Player/Presentation/MerchantShopUI.cs
+- path → Persistence &amp; Backend: Project Grimhold/Assets/Scripts/Backend/InventoryClient.cs
+- path → Persistence &amp; Backend: Project Grimhold/Assets/Scripts/Backend/InventoryDataTransferObjects.cs
+- path → Persistence &amp; Backend: Project Grimhold/Assets/Scripts/Stash/LocalProfileStore.cs
+- message-term → Persistence &amp; Backend: backend
+- path → Build &amp; Tooling: Project Grimhold/Assets/Tests/EditMode/Editor/Commerce/ArmorCommerceParityTests.cs
+- path → Build &amp; Tooling: Project Grimhold/Assets/Tests/EditMode/Editor/Commerce/EquipmentInstanceValueTests.cs
+- path → Build &amp; Tooling: Project Grimhold/Assets/Tests/EditMode/Editor/Commerce/GemEconomyAltarTests.cs
+- path → Build &amp; Tooling: Project Grimhold/Assets/Tests/EditMode/Editor/Commerce/GemEconomyAltarTests.cs.meta
+- path → Build &amp; Tooling: Project Grimhold/Assets/Tests/EditMode/Editor/Commerce/GemEconomyEquipmentValueTests.cs
+- path → Build &amp; Tooling: Project Grimhold/Assets/Tests/EditMode/Editor/Commerce/GemEconomyEquipmentValueTests.cs.meta
+- path → Build &amp; Tooling: Project Grimhold/Assets/Tests/EditMode/Editor/Commerce/GemShopRuneFragmentTests.cs
+- path → Build &amp; Tooling: Project Grimhold/Assets/Tests/EditMode/Editor/Commerce/GemShopRuneFragmentTests.cs.meta
+- path → Build &amp; Tooling: Project Grimhold/Assets/Tests/EditMode/Editor/Commerce/GemShopSalePreviewTests.cs
+- path → Build &amp; Tooling: Project Grimhold/Assets/Tests/EditMode/Editor/Commerce/GemShopSalePreviewTests.cs.meta
+- path → Build &amp; Tooling: Project Grimhold/Assets/Tests/EditMode/Editor/Commerce/GemShopStateTests.cs
+- path → Build &amp; Tooling: Project Grimhold/Assets/Tests/EditMode/Editor/Commerce/GemShopStateTests.cs.meta
+- path → Build &amp; Tooling: Project Grimhold/Assets/Tests/EditMode/Editor/Commerce/MerchantGemShopSessionTests.cs
+- path → Build &amp; Tooling: Project Grimhold/Assets/Tests/EditMode/Editor/Commerce/MerchantGemShopSessionTests.cs.meta
+- path → Build &amp; Tooling: Project Grimhold/Assets/Tests/EditMode/Editor/Commerce/TownCommerceConfigurationTests.cs
+- path → Build &amp; Tooling: Project Grimhold/Assets/Tests/EditMode/Editor/Equipment/GemCatalogRulesTests.cs
+- path → Build &amp; Tooling: Project Grimhold/Assets/Tests/EditMode/Editor/Equipment/GemEconomyRulesTests.cs
+- path → Build &amp; Tooling: Project Grimhold/Assets/Tests/EditMode/Editor/Equipment/GemEconomyRulesTests.cs.meta
+- path → Build &amp; Tooling: Project Grimhold/Assets/Tests/EditMode/Editor/Loot/MvpItemCatalogTests.cs
+- path → Build &amp; Tooling: Project Grimhold/Assets/Tests/EditMode/Editor/Stash/GemEconomyWireContractTests.cs
+- path → Build &amp; Tooling: Project Grimhold/Assets/Tests/EditMode/Editor/Stash/GemEconomyWireContractTests.cs.meta
+- path → Build &amp; Tooling: Project Grimhold/Assets/Tests/EditMode/Editor/Stash/GemInstanceTownProtocolTests.cs
+- path → Documentation: Project Grimhold/Docs/Architecture/CommerceArchitecture.md
+- path → Documentation: Project Grimhold/Docs/Architecture/ExtractionArchitecture.md
+- path → Documentation: Project Grimhold/Docs/Architecture/ItemInstanceArchitecture.md
+- path → Documentation: Project Grimhold/Docs/Architecture/LootInteractionArchitecture.md
+- path → Tests: Project Grimhold/Assets/Tests/EditMode/Editor/Commerce/ArmorCommerceParityTests.cs
+- path → Tests: Project Grimhold/Assets/Tests/EditMode/Editor/Commerce/EquipmentInstanceValueTests.cs
+- path → Tests: Project Grimhold/Assets/Tests/EditMode/Editor/Commerce/GemEconomyAltarTests.cs
+- path → Tests: Project Grimhold/Assets/Tests/EditMode/Editor/Commerce/GemEconomyAltarTests.cs.meta
+- path → Tests: Project Grimhold/Assets/Tests/EditMode/Editor/Commerce/GemEconomyEquipmentValueTests.cs
+- path → Tests: Project Grimhold/Assets/Tests/EditMode/Editor/Commerce/GemEconomyEquipmentValueTests.cs.meta
+- path → Tests: Project Grimhold/Assets/Tests/EditMode/Editor/Commerce/GemShopRuneFragmentTests.cs
+- path → Tests: Project Grimhold/Assets/Tests/EditMode/Editor/Commerce/GemShopRuneFragmentTests.cs.meta
+- path → Tests: Project Grimhold/Assets/Tests/EditMode/Editor/Commerce/GemShopSalePreviewTests.cs
+- path → Tests: Project Grimhold/Assets/Tests/EditMode/Editor/Commerce/GemShopSalePreviewTests.cs.meta
+- path → Tests: Project Grimhold/Assets/Tests/EditMode/Editor/Commerce/GemShopStateTests.cs
+- path → Tests: Project Grimhold/Assets/Tests/EditMode/Editor/Commerce/GemShopStateTests.cs.meta
+- path → Tests: Project Grimhold/Assets/Tests/EditMode/Editor/Commerce/MerchantGemShopSessionTests.cs
+- path → Tests: Project Grimhold/Assets/Tests/EditMode/Editor/Commerce/MerchantGemShopSessionTests.cs.meta
+- path → Tests: Project Grimhold/Assets/Tests/EditMode/Editor/Commerce/TownCommerceConfigurationTests.cs
+- path → Tests: Project Grimhold/Assets/Tests/EditMode/Editor/Equipment/GemCatalogRulesTests.cs
+- path → Tests: Project Grimhold/Assets/Tests/EditMode/Editor/Equipment/GemEconomyRulesTests.cs
+- path → Tests: Project Grimhold/Assets/Tests/EditMode/Editor/Equipment/GemEconomyRulesTests.cs.meta
+- path → Tests: Project Grimhold/Assets/Tests/EditMode/Editor/Loot/MvpItemCatalogTests.cs
+- path → Tests: Project Grimhold/Assets/Tests/EditMode/Editor/Stash/GemEconomyWireContractTests.cs
+- path → Tests: Project Grimhold/Assets/Tests/EditMode/Editor/Stash/GemEconomyWireContractTests.cs.meta
+- path → Tests: Project Grimhold/Assets/Tests/EditMode/Editor/Stash/GemInstanceTownProtocolTests.cs
+- message-term → Tests: test
+
+#### Diagnostics
+
+- No classification ambiguity detected.
+
+### dd6510434f484a11f3d54f80a169130f3cce9491
+
+[dd6510434f484a11f3d54f80a169130f3cce9491](https://github.com/Astro-Rift-Games/ProjectGrimhold/commit/dd6510434f484a11f3d54f80a169130f3cce9491)
+
+Date: 2026-12-05T20:53:35-03:00 · Classification: Features (explicit) · Systems: Combat, Extraction, Inventory & Loot, Networking & Sessions, Persistence & Backend, Build & Tooling, Tests
+
+Flags: primary or unclassified
+
+#### Original subject
+
+```text
+feat(loot): drop gems from Raid sources by source profile (TASK-350)
+```
+
+#### Original body
+
+```text
+Chests, jars, locked chests, coffins, enemies and the Specter can now
+yield gems with the chances and size split of Doc 25 section 4.
+
+Contract to review:
+- GemLootRules resolves family by the source profile, then the type
+  uniformly inside the family and the size (55, 30, 12 and 3 percent;
+  special gems are always size Gema), giving the loot id of the gem. A
+  Raid drop is a plain loot entry: identity, Origin and the secondary of
+  a Perfect are assigned by the backend at the extraction commit.
+- Five profile assets: common enemy 5%, elite 15%, common container 8%,
+  valuable container 20% and POI treasure 45% (not referenced yet). The
+  profile is set per source, because the locked chest and the common
+  chest share one content table.
+- The gem decision is drawn in basis points on a salted sub-stream of
+  the roller's own seed and the gem takes the place of one stack of the
+  roll, so it adds no extra loot. A source without a profile rolls
+  exactly as before; a table that lists gem definitions is rejected
+  while a profile is active.
+- The two placeholder gem entries left in the default and enemy tables
+  are removed, and the Specter table gains the Attunement Gem with a
+  provisional rate.
+- The prefab diffs also carry Editor re-serialization of existing
+  default fields.
+
+Tests: rule distributions over fixed seeds, the roller integration,
+source assets, and a PlayMode container that yields a gem which is
+looted and installed with the existing Raid socketing.
+
+Refs: HacknPlan #976
+```
+
+#### Changed paths
+
+```text
+Project Grimhold/Assets/Prefabs/BreakableObject.prefab
+Project Grimhold/Assets/Prefabs/CoffinLootContainer.prefab
+Project Grimhold/Assets/Prefabs/Enemies/NetworkEnemy.prefab
+Project Grimhold/Assets/Prefabs/Enemies/NetworkEnemySpecter.prefab
+Project Grimhold/Assets/Prefabs/LockedChest.prefab
+Project Grimhold/Assets/Prefabs/LootContainer.prefab
+Project Grimhold/Assets/Scriptable Objects/Loot/GemLoot.meta
+Project Grimhold/Assets/Scriptable Objects/Loot/GemLoot/GemLootProfile_CommonContainer.asset
+Project Grimhold/Assets/Scriptable Objects/Loot/GemLoot/GemLootProfile_CommonContainer.asset.meta
+Project Grimhold/Assets/Scriptable Objects/Loot/GemLoot/GemLootProfile_CommonEnemy.asset
+Project Grimhold/Assets/Scriptable Objects/Loot/GemLoot/GemLootProfile_CommonEnemy.asset.meta
+Project Grimhold/Assets/Scriptable Objects/Loot/GemLoot/GemLootProfile_EliteEnemy.asset
+Project Grimhold/Assets/Scriptable Objects/Loot/GemLoot/GemLootProfile_EliteEnemy.asset.meta
+Project Grimhold/Assets/Scriptable Objects/Loot/GemLoot/GemLootProfile_PoiTreasure.asset
+Project Grimhold/Assets/Scriptable Objects/Loot/GemLoot/GemLootProfile_PoiTreasure.asset.meta
+Project Grimhold/Assets/Scriptable Objects/Loot/GemLoot/GemLootProfile_ValuableContainer.asset
+Project Grimhold/Assets/Scriptable Objects/Loot/GemLoot/GemLootProfile_ValuableContainer.asset.meta
+Project Grimhold/Assets/Scriptable Objects/Loot/Tables/DefaultLootContainerContentTable.asset
+Project Grimhold/Assets/Scriptable Objects/Loot/Tables/EnemyLootContainerContentTable.asset
+Project Grimhold/Assets/Scriptable Objects/Loot/Tables/SpecterLootContainerContentTable.asset
+Project Grimhold/Assets/Scripts/Gameplay/BreakableObject.cs
+Project Grimhold/Assets/Scripts/Gameplay/GemLootDrop.cs
+Project Grimhold/Assets/Scripts/Gameplay/GemLootDrop.cs.meta
+Project Grimhold/Assets/Scripts/Gameplay/GemLootProfileValues.cs
+Project Grimhold/Assets/Scripts/Gameplay/GemLootProfileValues.cs.meta
+Project Grimhold/Assets/Scripts/Gameplay/GemLootRules.cs
+Project Grimhold/Assets/Scripts/Gameplay/GemLootRules.cs.meta
+Project Grimhold/Assets/Scripts/Gameplay/GemLootSnapshot.cs
+Project Grimhold/Assets/Scripts/Gameplay/GemLootSnapshot.cs.meta
+Project Grimhold/Assets/Scripts/Gameplay/GemLootSourceProfile.cs
+Project Grimhold/Assets/Scripts/Gameplay/GemLootSourceProfile.cs.meta
+Project Grimhold/Assets/Scripts/Gameplay/GemLootValidation.cs
+Project Grimhold/Assets/Scripts/Gameplay/GemLootValidation.cs.meta
+Project Grimhold/Assets/Scripts/Gameplay/LootContainerContentRoller.cs
+Project Grimhold/Assets/Scripts/Gameplay/LootContainerContentTableValidation.cs
+Project Grimhold/Assets/Scripts/Gameplay/LootContainerRandomContentConfig.cs
+Project Grimhold/Assets/Scripts/Gameplay/NetworkLootContainer.cs
+Project Grimhold/Assets/Scripts/Networking/NetworkSpawnManager.cs
+Project Grimhold/Assets/Scripts/Player/Equipment/GemCatalogRules.cs
+Project Grimhold/Assets/Tests/EditMode/Editor/Enemies/SpecterRulesAndCombatTests.cs
+Project Grimhold/Assets/Tests/EditMode/Editor/Loot/GemLootRollerTests.cs
+Project Grimhold/Assets/Tests/EditMode/Editor/Loot/GemLootRollerTests.cs.meta
+Project Grimhold/Assets/Tests/EditMode/Editor/Loot/GemLootRulesTests.cs
+Project Grimhold/Assets/Tests/EditMode/Editor/Loot/GemLootRulesTests.cs.meta
+Project Grimhold/Assets/Tests/EditMode/Editor/Loot/GemLootSourceAssetsTests.cs
+Project Grimhold/Assets/Tests/EditMode/Editor/Loot/GemLootSourceAssetsTests.cs.meta
+Project Grimhold/Assets/Tests/PlayMode/BreakableObjectPlayModeTests.cs
+Project Grimhold/Assets/Tests/PlayMode/Loot/GemLootContainerPlayModeTests.cs
+Project Grimhold/Assets/Tests/PlayMode/Loot/GemLootContainerPlayModeTests.cs.meta
+Project Grimhold/Assets/Tests/PlayMode/LootContainerPreSpawnPlayModeTests.cs
+```
+
+#### Classification evidence
+
+- type → Features: feat
+- path → Combat: Project Grimhold/Assets/Tests/EditMode/Editor/Enemies/SpecterRulesAndCombatTests.cs
+- message-term → Extraction: extraction
+- path → Inventory &amp; Loot: Project Grimhold/Assets/Prefabs/CoffinLootContainer.prefab
+- path → Inventory &amp; Loot: Project Grimhold/Assets/Prefabs/LootContainer.prefab
+- path → Inventory &amp; Loot: Project Grimhold/Assets/Scriptable Objects/Loot/GemLoot.meta
+- path → Inventory &amp; Loot: Project Grimhold/Assets/Scriptable Objects/Loot/GemLoot/GemLootProfile\_CommonContainer.asset
+- path → Inventory &amp; Loot: Project Grimhold/Assets/Scriptable Objects/Loot/GemLoot/GemLootProfile\_CommonContainer.asset.meta
+- path → Inventory &amp; Loot: Project Grimhold/Assets/Scriptable Objects/Loot/GemLoot/GemLootProfile\_CommonEnemy.asset
+- path → Inventory &amp; Loot: Project Grimhold/Assets/Scriptable Objects/Loot/GemLoot/GemLootProfile\_CommonEnemy.asset.meta
+- path → Inventory &amp; Loot: Project Grimhold/Assets/Scriptable Objects/Loot/GemLoot/GemLootProfile\_EliteEnemy.asset
+- path → Inventory &amp; Loot: Project Grimhold/Assets/Scriptable Objects/Loot/GemLoot/GemLootProfile\_EliteEnemy.asset.meta
+- path → Inventory &amp; Loot: Project Grimhold/Assets/Scriptable Objects/Loot/GemLoot/GemLootProfile\_PoiTreasure.asset
+- path → Inventory &amp; Loot: Project Grimhold/Assets/Scriptable Objects/Loot/GemLoot/GemLootProfile\_PoiTreasure.asset.meta
+- path → Inventory &amp; Loot: Project Grimhold/Assets/Scriptable Objects/Loot/GemLoot/GemLootProfile\_ValuableContainer.asset
+- path → Inventory &amp; Loot: Project Grimhold/Assets/Scriptable Objects/Loot/GemLoot/GemLootProfile\_ValuableContainer.asset.meta
+- path → Inventory &amp; Loot: Project Grimhold/Assets/Scriptable Objects/Loot/Tables/DefaultLootContainerContentTable.asset
+- path → Inventory &amp; Loot: Project Grimhold/Assets/Scriptable Objects/Loot/Tables/EnemyLootContainerContentTable.asset
+- path → Inventory &amp; Loot: Project Grimhold/Assets/Scriptable Objects/Loot/Tables/SpecterLootContainerContentTable.asset
+- path → Inventory &amp; Loot: Project Grimhold/Assets/Scripts/Gameplay/GemLootDrop.cs
+- path → Inventory &amp; Loot: Project Grimhold/Assets/Scripts/Gameplay/GemLootDrop.cs.meta
+- path → Inventory &amp; Loot: Project Grimhold/Assets/Scripts/Gameplay/GemLootProfileValues.cs
+- path → Inventory &amp; Loot: Project Grimhold/Assets/Scripts/Gameplay/GemLootProfileValues.cs.meta
+- path → Inventory &amp; Loot: Project Grimhold/Assets/Scripts/Gameplay/GemLootRules.cs
+- path → Inventory &amp; Loot: Project Grimhold/Assets/Scripts/Gameplay/GemLootRules.cs.meta
+- path → Inventory &amp; Loot: Project Grimhold/Assets/Scripts/Gameplay/GemLootSnapshot.cs
+- path → Inventory &amp; Loot: Project Grimhold/Assets/Scripts/Gameplay/GemLootSnapshot.cs.meta
+- path → Inventory &amp; Loot: Project Grimhold/Assets/Scripts/Gameplay/GemLootSourceProfile.cs
+- path → Inventory &amp; Loot: Project Grimhold/Assets/Scripts/Gameplay/GemLootSourceProfile.cs.meta
+- path → Inventory &amp; Loot: Project Grimhold/Assets/Scripts/Gameplay/GemLootValidation.cs
+- path → Inventory &amp; Loot: Project Grimhold/Assets/Scripts/Gameplay/GemLootValidation.cs.meta
+- path → Inventory &amp; Loot: Project Grimhold/Assets/Scripts/Gameplay/LootContainerContentRoller.cs
+- path → Inventory &amp; Loot: Project Grimhold/Assets/Scripts/Gameplay/LootContainerContentTableValidation.cs
+- path → Inventory &amp; Loot: Project Grimhold/Assets/Scripts/Gameplay/LootContainerRandomContentConfig.cs
+- path → Inventory &amp; Loot: Project Grimhold/Assets/Scripts/Gameplay/NetworkLootContainer.cs
+- path → Inventory &amp; Loot: Project Grimhold/Assets/Scripts/Player/Equipment/GemCatalogRules.cs
+- path → Inventory &amp; Loot: Project Grimhold/Assets/Tests/EditMode/Editor/Loot/GemLootRollerTests.cs
+- path → Inventory &amp; Loot: Project Grimhold/Assets/Tests/EditMode/Editor/Loot/GemLootRollerTests.cs.meta
+- path → Inventory &amp; Loot: Project Grimhold/Assets/Tests/EditMode/Editor/Loot/GemLootRulesTests.cs
+- path → Inventory &amp; Loot: Project Grimhold/Assets/Tests/EditMode/Editor/Loot/GemLootRulesTests.cs.meta
+- path → Inventory &amp; Loot: Project Grimhold/Assets/Tests/EditMode/Editor/Loot/GemLootSourceAssetsTests.cs
+- path → Inventory &amp; Loot: Project Grimhold/Assets/Tests/EditMode/Editor/Loot/GemLootSourceAssetsTests.cs.meta
+- path → Inventory &amp; Loot: Project Grimhold/Assets/Tests/PlayMode/Loot/GemLootContainerPlayModeTests.cs
+- path → Inventory &amp; Loot: Project Grimhold/Assets/Tests/PlayMode/Loot/GemLootContainerPlayModeTests.cs.meta
+- path → Inventory &amp; Loot: Project Grimhold/Assets/Tests/PlayMode/LootContainerPreSpawnPlayModeTests.cs
+- scope → Inventory &amp; Loot: loot
+- message-term → Inventory &amp; Loot: loot
+- path → Networking &amp; Sessions: Project Grimhold/Assets/Scripts/Networking/NetworkSpawnManager.cs
+- path → Persistence &amp; Backend: Project Grimhold/Assets/Scriptable Objects/Loot/GemLoot/GemLootProfile\_CommonContainer.asset
+- path → Persistence &amp; Backend: Project Grimhold/Assets/Scriptable Objects/Loot/GemLoot/GemLootProfile\_CommonContainer.asset.meta
+- path → Persistence &amp; Backend: Project Grimhold/Assets/Scriptable Objects/Loot/GemLoot/GemLootProfile\_CommonEnemy.asset
+- path → Persistence &amp; Backend: Project Grimhold/Assets/Scriptable Objects/Loot/GemLoot/GemLootProfile\_CommonEnemy.asset.meta
+- path → Persistence &amp; Backend: Project Grimhold/Assets/Scriptable Objects/Loot/GemLoot/GemLootProfile\_EliteEnemy.asset
+- path → Persistence &amp; Backend: Project Grimhold/Assets/Scriptable Objects/Loot/GemLoot/GemLootProfile\_EliteEnemy.asset.meta
+- path → Persistence &amp; Backend: Project Grimhold/Assets/Scriptable Objects/Loot/GemLoot/GemLootProfile\_PoiTreasure.asset
+- path → Persistence &amp; Backend: Project Grimhold/Assets/Scriptable Objects/Loot/GemLoot/GemLootProfile\_PoiTreasure.asset.meta
+- path → Persistence &amp; Backend: Project Grimhold/Assets/Scriptable Objects/Loot/GemLoot/GemLootProfile\_ValuableContainer.asset
+- path → Persistence &amp; Backend: Project Grimhold/Assets/Scriptable Objects/Loot/GemLoot/GemLootProfile\_ValuableContainer.asset.meta
+- path → Persistence &amp; Backend: Project Grimhold/Assets/Scripts/Gameplay/GemLootProfileValues.cs
+- path → Persistence &amp; Backend: Project Grimhold/Assets/Scripts/Gameplay/GemLootProfileValues.cs.meta
+- path → Persistence &amp; Backend: Project Grimhold/Assets/Scripts/Gameplay/GemLootSourceProfile.cs
+- path → Persistence &amp; Backend: Project Grimhold/Assets/Scripts/Gameplay/GemLootSourceProfile.cs.meta
+- message-term → Persistence &amp; Backend: backend
+- path → Build &amp; Tooling: Project Grimhold/Assets/Tests/EditMode/Editor/Enemies/SpecterRulesAndCombatTests.cs
+- path → Build &amp; Tooling: Project Grimhold/Assets/Tests/EditMode/Editor/Loot/GemLootRollerTests.cs
+- path → Build &amp; Tooling: Project Grimhold/Assets/Tests/EditMode/Editor/Loot/GemLootRollerTests.cs.meta
+- path → Build &amp; Tooling: Project Grimhold/Assets/Tests/EditMode/Editor/Loot/GemLootRulesTests.cs
+- path → Build &amp; Tooling: Project Grimhold/Assets/Tests/EditMode/Editor/Loot/GemLootRulesTests.cs.meta
+- path → Build &amp; Tooling: Project Grimhold/Assets/Tests/EditMode/Editor/Loot/GemLootSourceAssetsTests.cs
+- path → Build &amp; Tooling: Project Grimhold/Assets/Tests/EditMode/Editor/Loot/GemLootSourceAssetsTests.cs.meta
+- path → Tests: Project Grimhold/Assets/Tests/EditMode/Editor/Enemies/SpecterRulesAndCombatTests.cs
+- path → Tests: Project Grimhold/Assets/Tests/EditMode/Editor/Loot/GemLootRollerTests.cs
+- path → Tests: Project Grimhold/Assets/Tests/EditMode/Editor/Loot/GemLootRollerTests.cs.meta
+- path → Tests: Project Grimhold/Assets/Tests/EditMode/Editor/Loot/GemLootRulesTests.cs
+- path → Tests: Project Grimhold/Assets/Tests/EditMode/Editor/Loot/GemLootRulesTests.cs.meta
+- path → Tests: Project Grimhold/Assets/Tests/EditMode/Editor/Loot/GemLootSourceAssetsTests.cs
+- path → Tests: Project Grimhold/Assets/Tests/EditMode/Editor/Loot/GemLootSourceAssetsTests.cs.meta
+- path → Tests: Project Grimhold/Assets/Tests/PlayMode/BreakableObjectPlayModeTests.cs
+- path → Tests: Project Grimhold/Assets/Tests/PlayMode/Loot/GemLootContainerPlayModeTests.cs
+- path → Tests: Project Grimhold/Assets/Tests/PlayMode/Loot/GemLootContainerPlayModeTests.cs.meta
+- path → Tests: Project Grimhold/Assets/Tests/PlayMode/LootContainerPreSpawnPlayModeTests.cs
+- message-term → Tests: Tests
+
+#### Diagnostics
+
+- No classification ambiguity detected.
+
+### d573d0e88caa0f7f60e0969a5b0f663088310ad8
+
+[d573d0e88caa0f7f60e0969a5b0f663088310ad8](https://github.com/Astro-Rift-Games/ProjectGrimhold/commit/d573d0e88caa0f7f60e0969a5b0f663088310ad8)
+
+Date: 2026-12-05T20:53:34-03:00 · Classification: Features (explicit) · Systems: Extraction, Inventory & Loot, Persistence & Backend, Tests
+
+Flags: primary or unclassified
+
+#### Original subject
+
+```text
+feat(gems): add gem prices, the Arcanist gem catalog and weekly stock (TASK-350)
+```
+
+#### Original body
+
+```text
+Gems can now be bought, sold and valued as Doc 25 section 13 defines,
+and the backend owns the gem catalog and its per-player weekly stock.
+
+Contract to review:
+- config/gemEconomy.js is the single source of gem and material values:
+  buy 50, 200 and 750 for Fragmento, Esquirla and Gema; a Perfect with a
+  conventional or special secondary sells for 1050 or 1300; the Rune
+  Fragment sells at 12 and the Attunement Gem at 75.
+- ItemUpgrades.objectValue adds every installed gem at 100% of its
+  ObjectValue, and a piece sells for that total: the separate sum of the
+  gems' sell values is gone, so a piece with an installed Gema adds 180
+  for it instead of 225.
+- Gem catalog (commerceConfig gemCatalog): the Arcanist offers every
+  conventional and elemental type as Fragmento (weekly stock 6) and
+  Esquirla (3), plus 2 Gema-size types per week (stock 1) drawn from its
+  own seeded stream, so no other weekly offer moved. Stock is per loot
+  id and per player on the existing weeklyStock counter. Gems are bought
+  through the cart only; Perfect and special gems and the Attunement Gem
+  are never offered. The Arcanist also buys every gem.
+- The Rune Fragment is a permanent, unlimited offer of the General at
+  40 Gold, modeled on the Health Potion.
+- Buyback admits every gem and the two gem materials from schema 4.
+- Extraction: a new conventional Perfect from the Raid gains a secondary
+  with 10% chance (8% conventional, 2% special), written by the commit
+  itself and never rolled again on a replay.
+- GemRewards resolves a mission gem reward specification; it is not
+  called from the Claim yet.
+- No inventory schema or gate change. Telemetry offerType gains "gem".
+
+Tests: value tables, instance and equipment value, sale, catalog,
+purchase, stock, buyback, extraction secondary, reward rule and two
+wire fixtures shared with Unity; three existing pins updated on purpose.
+
+Refs: HacknPlan #976
+```
+
+#### Changed paths
+
+```text
+backend/README.md
+backend/src/config/commerceConfig.json
+backend/src/config/gemEconomy.js
+backend/src/config/gemRewards.js
+backend/src/config/shopCatalog.js
+backend/src/models/EconomyTelemetryEvent.js
+backend/src/services/CommerceRotationService.js
+backend/src/services/EconomyTelemetry.js
+backend/src/services/ExtractionCommitService.js
+backend/src/services/GemOperations.js
+backend/src/services/GemRewards.js
+backend/src/services/InventoryEntries.js
+backend/src/services/InventoryService.js
+backend/src/services/ItemInstances.js
+backend/src/services/ItemUpgrades.js
+backend/tests/commerce.rotation.test.js
+backend/tests/extraction.gem.secondary.test.js
+backend/tests/fixtures/gem-economy-wire-contract.json
+backend/tests/fixtures/gem-shop-wire-contract.json
+backend/tests/gem.catalog.test.js
+backend/tests/gem.economy.parity.test.js
+backend/tests/gem.economy.values.test.js
+backend/tests/gem.rewards.test.js
+backend/tests/gem.shop.buyback.test.js
+backend/tests/gem.shop.catalog.test.js
+backend/tests/gem.shop.parity.test.js
+backend/tests/gem.shop.purchase.test.js
+backend/tests/inventory.gems.test.js
+backend/tests/item.value.gems.test.js
+backend/tests/shop.sale.gems.test.js
+```
+
+#### Classification evidence
+
+- type → Features: feat
+- path → Extraction: backend/src/services/ExtractionCommitService.js
+- path → Extraction: backend/tests/extraction.gem.secondary.test.js
+- message-term → Extraction: Extraction
+- path → Inventory &amp; Loot: backend/src/services/InventoryEntries.js
+- path → Inventory &amp; Loot: backend/src/services/InventoryService.js
+- path → Inventory &amp; Loot: backend/tests/inventory.gems.test.js
+- message-term → Inventory &amp; Loot: loot
+- path → Persistence &amp; Backend: backend/README.md
+- path → Persistence &amp; Backend: backend/src/config/commerceConfig.json
+- path → Persistence &amp; Backend: backend/src/config/gemEconomy.js
+- path → Persistence &amp; Backend: backend/src/config/gemRewards.js
+- path → Persistence &amp; Backend: backend/src/config/shopCatalog.js
+- path → Persistence &amp; Backend: backend/src/models/EconomyTelemetryEvent.js
+- path → Persistence &amp; Backend: backend/src/services/CommerceRotationService.js
+- path → Persistence &amp; Backend: backend/src/services/EconomyTelemetry.js
+- path → Persistence &amp; Backend: backend/src/services/ExtractionCommitService.js
+- path → Persistence &amp; Backend: backend/src/services/GemOperations.js
+- path → Persistence &amp; Backend: backend/src/services/GemRewards.js
+- path → Persistence &amp; Backend: backend/src/services/InventoryEntries.js
+- path → Persistence &amp; Backend: backend/src/services/InventoryService.js
+- path → Persistence &amp; Backend: backend/src/services/ItemInstances.js
+- path → Persistence &amp; Backend: backend/src/services/ItemUpgrades.js
+- path → Persistence &amp; Backend: backend/tests/commerce.rotation.test.js
+- path → Persistence &amp; Backend: backend/tests/extraction.gem.secondary.test.js
+- path → Persistence &amp; Backend: backend/tests/fixtures/gem-economy-wire-contract.json
+- path → Persistence &amp; Backend: backend/tests/fixtures/gem-shop-wire-contract.json
+- path → Persistence &amp; Backend: backend/tests/gem.catalog.test.js
+- path → Persistence &amp; Backend: backend/tests/gem.economy.parity.test.js
+- path → Persistence &amp; Backend: backend/tests/gem.economy.values.test.js
+- path → Persistence &amp; Backend: backend/tests/gem.rewards.test.js
+- path → Persistence &amp; Backend: backend/tests/gem.shop.buyback.test.js
+- path → Persistence &amp; Backend: backend/tests/gem.shop.catalog.test.js
+- path → Persistence &amp; Backend: backend/tests/gem.shop.parity.test.js
+- path → Persistence &amp; Backend: backend/tests/gem.shop.purchase.test.js
+- path → Persistence &amp; Backend: backend/tests/inventory.gems.test.js
+- path → Persistence &amp; Backend: backend/tests/item.value.gems.test.js
+- path → Persistence &amp; Backend: backend/tests/shop.sale.gems.test.js
+- message-term → Persistence &amp; Backend: backend
+- path → Tests: backend/tests/commerce.rotation.test.js
+- path → Tests: backend/tests/extraction.gem.secondary.test.js
+- path → Tests: backend/tests/fixtures/gem-economy-wire-contract.json
+- path → Tests: backend/tests/fixtures/gem-shop-wire-contract.json
+- path → Tests: backend/tests/gem.catalog.test.js
+- path → Tests: backend/tests/gem.economy.parity.test.js
+- path → Tests: backend/tests/gem.economy.values.test.js
+- path → Tests: backend/tests/gem.rewards.test.js
+- path → Tests: backend/tests/gem.shop.buyback.test.js
+- path → Tests: backend/tests/gem.shop.catalog.test.js
+- path → Tests: backend/tests/gem.shop.parity.test.js
+- path → Tests: backend/tests/gem.shop.purchase.test.js
+- path → Tests: backend/tests/inventory.gems.test.js
+- path → Tests: backend/tests/item.value.gems.test.js
+- path → Tests: backend/tests/shop.sale.gems.test.js
+- message-term → Tests: Tests
+
+#### Diagnostics
+
+- No classification ambiguity detected.
+
+### 6760e79e346827df3c71a301667033eab62cf0e3
+
+[6760e79e346827df3c71a301667033eab62cf0e3](https://github.com/Astro-Rift-Games/ProjectGrimhold/commit/6760e79e346827df3c71a301667033eab62cf0e3)
+
+Date: 2026-12-05T18:36:10-03:00 · Classification: Features (explicit) · Systems: Extraction, Inventory & Loot, Networking & Sessions, World & Visibility, Persistence & Backend, Build & Tooling, Documentation, Tests
+
+Flags: primary or unclassified
+
+#### Original subject
+
+```text
+feat(raid): spawn the socket Altar in Catacombs once per Raid (TASK-349)
+```
+
+#### Original body
+
+```text
+The Altar now appears in 15% of Raids, at most once, at one of the
+authored points of the map, and is restored by state copy after a Host
+Migration instead of being rolled again.
+
+Contract to review:
+- SocketAltarSpawnRules decides per Raid from the loot session seed and
+  the scene generation, with its own chance domain so the roll does not
+  correlate with loot rolls, and a separately mixed point index.
+- SpawnGroupType.SocketAltar is appended (value 8). NetworkSpawnManager
+  pools every Altar point of the scene and rolls once inside the initial
+  Raid bootstrap, State Authority only; a scene without Altar points or
+  without the prefab reference spawns nothing.
+- Catacombs gains seven provisional points for Level Design to review,
+  and the placeholder SocketAltar prefab reference on its manager. The
+  scene diff only adds those objects.
+- Two internal seams on the manager (Test_SetLootSessionSeed and
+  Test_RunSocketAltarBootstrapStep) have no production callers.
+- Extraction needs no backend change: a returned piece with one more
+  socket within its maximum, spent materials and a sacrificed piece are
+  already accepted. A backend test pins it.
+
+Tests: spawn rule and rate, the manager step, the real Raid bootstrap,
+the decision across 20000 session seeds, and a Host plus Client fixture
+that needs Photon Cloud and is explicit; the two Catacombs composition
+pins include the new group.
+
+Docs: ItemInstance, PlayerInteraction, HostMigrationRecovery,
+RaidGenerationLifecycle and Extraction architecture; ODD trackers of
+TASK-348 and TASK-349.
+
+Refs: HacknPlan #975
+```
+
+#### Changed paths
+
+```text
+Project Grimhold/Assets/Scenes/CatacombsMap.unity
+Project Grimhold/Assets/Scripts/Networking/InitialSpawnGroupPolicy.cs
+Project Grimhold/Assets/Scripts/Networking/NetworkSpawnManager.cs
+Project Grimhold/Assets/Scripts/Networking/SocketAltarSpawnRules.cs
+Project Grimhold/Assets/Scripts/Networking/SocketAltarSpawnRules.cs.meta
+Project Grimhold/Assets/Scripts/Networking/SocketAltarSpawnState.cs
+Project Grimhold/Assets/Scripts/Networking/SocketAltarSpawnState.cs.meta
+Project Grimhold/Assets/Scripts/Networking/SpawnGroupType.cs
+Project Grimhold/Assets/Tests/EditMode/Editor/Networking/CatacombsSceneCompositionTests.cs
+Project Grimhold/Assets/Tests/EditMode/Editor/Networking/SocketAltarSpawnAssetTests.cs
+Project Grimhold/Assets/Tests/EditMode/Editor/Networking/SocketAltarSpawnAssetTests.cs.meta
+Project Grimhold/Assets/Tests/EditMode/Editor/Networking/SocketAltarSpawnDecisionTests.cs
+Project Grimhold/Assets/Tests/EditMode/Editor/Networking/SocketAltarSpawnDecisionTests.cs.meta
+Project Grimhold/Assets/Tests/EditMode/Editor/Networking/SocketAltarSpawnRulesTests.cs
+Project Grimhold/Assets/Tests/EditMode/Editor/Networking/SocketAltarSpawnRulesTests.cs.meta
+Project Grimhold/Assets/Tests/PlayMode/SocketAltarReplicationPlayModeTests.cs
+Project Grimhold/Assets/Tests/PlayMode/SocketAltarReplicationPlayModeTests.cs.meta
+Project Grimhold/Assets/Tests/PlayMode/SocketAltarSpawnBootstrapPlayModeTests.cs
+Project Grimhold/Assets/Tests/PlayMode/SocketAltarSpawnBootstrapPlayModeTests.cs.meta
+Project Grimhold/Assets/Tests/PlayMode/SocketAltarSpawnPlayModeTests.cs
+Project Grimhold/Assets/Tests/PlayMode/SocketAltarSpawnPlayModeTests.cs.meta
+Project Grimhold/Assets/Tests/PlayMode/SocketAltarSpawnSeeds.cs
+Project Grimhold/Assets/Tests/PlayMode/SocketAltarSpawnSeeds.cs.meta
+Project Grimhold/Docs/Architecture/ExtractionArchitecture.md
+Project Grimhold/Docs/Architecture/HostMigrationRecoveryArchitecture.md
+Project Grimhold/Docs/Architecture/ItemInstanceArchitecture.md
+Project Grimhold/Docs/Architecture/PlayerInteractionArchitecture.md
+Project Grimhold/Docs/Architecture/RaidGenerationLifecycleArchitecture.md
+backend/tests/raid.result.socket.altar.test.js
+odd/tasks/task-348-elemental-imbuing.md
+odd/tasks/task-349-socket-altar.md
+```
+
+#### Classification evidence
+
+- type → Features: feat
+- path → Extraction: Project Grimhold/Docs/Architecture/ExtractionArchitecture.md
+- message-term → Extraction: Extraction
+- path → Inventory &amp; Loot: Project Grimhold/Docs/Architecture/PlayerInteractionArchitecture.md
+- message-term → Inventory &amp; Loot: loot
+- path → Networking &amp; Sessions: Project Grimhold/Assets/Scripts/Networking/InitialSpawnGroupPolicy.cs
+- path → Networking &amp; Sessions: Project Grimhold/Assets/Scripts/Networking/NetworkSpawnManager.cs
+- path → Networking &amp; Sessions: Project Grimhold/Assets/Scripts/Networking/SocketAltarSpawnRules.cs
+- path → Networking &amp; Sessions: Project Grimhold/Assets/Scripts/Networking/SocketAltarSpawnRules.cs.meta
+- path → Networking &amp; Sessions: Project Grimhold/Assets/Scripts/Networking/SocketAltarSpawnState.cs
+- path → Networking &amp; Sessions: Project Grimhold/Assets/Scripts/Networking/SocketAltarSpawnState.cs.meta
+- path → Networking &amp; Sessions: Project Grimhold/Assets/Scripts/Networking/SpawnGroupType.cs
+- path → Networking &amp; Sessions: Project Grimhold/Assets/Tests/EditMode/Editor/Networking/CatacombsSceneCompositionTests.cs
+- path → Networking &amp; Sessions: Project Grimhold/Assets/Tests/EditMode/Editor/Networking/SocketAltarSpawnAssetTests.cs
+- path → Networking &amp; Sessions: Project Grimhold/Assets/Tests/EditMode/Editor/Networking/SocketAltarSpawnAssetTests.cs.meta
+- path → Networking &amp; Sessions: Project Grimhold/Assets/Tests/EditMode/Editor/Networking/SocketAltarSpawnDecisionTests.cs
+- path → Networking &amp; Sessions: Project Grimhold/Assets/Tests/EditMode/Editor/Networking/SocketAltarSpawnDecisionTests.cs.meta
+- path → Networking &amp; Sessions: Project Grimhold/Assets/Tests/EditMode/Editor/Networking/SocketAltarSpawnRulesTests.cs
+- path → Networking &amp; Sessions: Project Grimhold/Assets/Tests/EditMode/Editor/Networking/SocketAltarSpawnRulesTests.cs.meta
+- path → World &amp; Visibility: Project Grimhold/Assets/Scenes/CatacombsMap.unity
+- path → World &amp; Visibility: Project Grimhold/Assets/Tests/EditMode/Editor/Networking/CatacombsSceneCompositionTests.cs
+- message-term → World &amp; Visibility: Catacombs
+- path → Persistence &amp; Backend: backend/tests/raid.result.socket.altar.test.js
+- message-term → Persistence &amp; Backend: backend
+- path → Build &amp; Tooling: Project Grimhold/Assets/Tests/EditMode/Editor/Networking/CatacombsSceneCompositionTests.cs
+- path → Build &amp; Tooling: Project Grimhold/Assets/Tests/EditMode/Editor/Networking/SocketAltarSpawnAssetTests.cs
+- path → Build &amp; Tooling: Project Grimhold/Assets/Tests/EditMode/Editor/Networking/SocketAltarSpawnAssetTests.cs.meta
+- path → Build &amp; Tooling: Project Grimhold/Assets/Tests/EditMode/Editor/Networking/SocketAltarSpawnDecisionTests.cs
+- path → Build &amp; Tooling: Project Grimhold/Assets/Tests/EditMode/Editor/Networking/SocketAltarSpawnDecisionTests.cs.meta
+- path → Build &amp; Tooling: Project Grimhold/Assets/Tests/EditMode/Editor/Networking/SocketAltarSpawnRulesTests.cs
+- path → Build &amp; Tooling: Project Grimhold/Assets/Tests/EditMode/Editor/Networking/SocketAltarSpawnRulesTests.cs.meta
+- path → Documentation: Project Grimhold/Docs/Architecture/ExtractionArchitecture.md
+- path → Documentation: Project Grimhold/Docs/Architecture/HostMigrationRecoveryArchitecture.md
+- path → Documentation: Project Grimhold/Docs/Architecture/ItemInstanceArchitecture.md
+- path → Documentation: Project Grimhold/Docs/Architecture/PlayerInteractionArchitecture.md
+- path → Documentation: Project Grimhold/Docs/Architecture/RaidGenerationLifecycleArchitecture.md
+- path → Tests: Project Grimhold/Assets/Tests/EditMode/Editor/Networking/CatacombsSceneCompositionTests.cs
+- path → Tests: Project Grimhold/Assets/Tests/EditMode/Editor/Networking/SocketAltarSpawnAssetTests.cs
+- path → Tests: Project Grimhold/Assets/Tests/EditMode/Editor/Networking/SocketAltarSpawnAssetTests.cs.meta
+- path → Tests: Project Grimhold/Assets/Tests/EditMode/Editor/Networking/SocketAltarSpawnDecisionTests.cs
+- path → Tests: Project Grimhold/Assets/Tests/EditMode/Editor/Networking/SocketAltarSpawnDecisionTests.cs.meta
+- path → Tests: Project Grimhold/Assets/Tests/EditMode/Editor/Networking/SocketAltarSpawnRulesTests.cs
+- path → Tests: Project Grimhold/Assets/Tests/EditMode/Editor/Networking/SocketAltarSpawnRulesTests.cs.meta
+- path → Tests: Project Grimhold/Assets/Tests/PlayMode/SocketAltarReplicationPlayModeTests.cs
+- path → Tests: Project Grimhold/Assets/Tests/PlayMode/SocketAltarReplicationPlayModeTests.cs.meta
+- path → Tests: Project Grimhold/Assets/Tests/PlayMode/SocketAltarSpawnBootstrapPlayModeTests.cs
+- path → Tests: Project Grimhold/Assets/Tests/PlayMode/SocketAltarSpawnBootstrapPlayModeTests.cs.meta
+- path → Tests: Project Grimhold/Assets/Tests/PlayMode/SocketAltarSpawnPlayModeTests.cs
+- path → Tests: Project Grimhold/Assets/Tests/PlayMode/SocketAltarSpawnPlayModeTests.cs.meta
+- path → Tests: Project Grimhold/Assets/Tests/PlayMode/SocketAltarSpawnSeeds.cs
+- path → Tests: Project Grimhold/Assets/Tests/PlayMode/SocketAltarSpawnSeeds.cs.meta
+- path → Tests: backend/tests/raid.result.socket.altar.test.js
+- message-term → Tests: test
+
+#### Diagnostics
+
+- No classification ambiguity detected.
+
+### b11b539c6659d1fc238de7e0e9884a99b0b2531b
+
+[b11b539c6659d1fc238de7e0e9884a99b0b2531b](https://github.com/Astro-Rift-Games/ProjectGrimhold/commit/b11b539c6659d1fc238de7e0e9884a99b0b2531b)
+
+Date: 2026-12-05T18:35:54-03:00 · Classification: Features (explicit) · Systems: Combat, Inventory & Loot, Networking & Sessions, UI, Build & Tooling, Tests
+
+Flags: primary or unclassified
+
+#### Original subject
+
+```text
+feat(raid): add the networked socket Altar, its ritual and its panel (TASK-349)
+```
+
+#### Original body
+
+```text
+A player can now use the Altar in a Raid: choose a piece and a payment,
+hold a five second ritual and gain one socket. State Authority resolves
+every step.
+
+Contract to review:
+- NetworkSocketAltar keeps all of its state networked (spent flag,
+  occupant, timer, pending request, last outcome). Interact changes no
+  state; the ritual request and the cancel are RPCs on the Altar that
+  are honored only for the sender's own avatar and carry slots, never
+  records.
+- The reservation starts when the request is accepted. Damage since the
+  start, leaving the interaction range, a cancel from the occupant,
+  death, Downed and a disconnect interrupt it without consuming
+  anything and without spending the Altar. Completion re-validates the
+  rule on the tick's state, writes the backpack and the equipped record
+  together and marks the Altar spent for everyone.
+- PlayerLootReceiver.TryApplySocketAltar writes through the same path
+  as Raid gem socketing; PlayerWeaponEquipmentNetworkController
+  .TryRewriteSlotRecord is a compare-and-set that bumps
+  EquipmentRevision.
+- Host Migration: Spawned initializes nothing on a restore spawn; a
+  ritual inherited from another Host is released without cost.
+- Presentation is local: prompt per state, a panel that previews with
+  the same rule, progress from the replicated timer, and closing the
+  panel cancels a running ritual. No new input action and no change to
+  NetworkPlayer.prefab.
+
+Tests: pure ritual rules, single-runner PlayMode for materials,
+sacrifice, equipped target, maximum, second player, each interruption,
+spent Altar and state copy; session, text, panel assets and the prompt.
+
+Refs: HacknPlan #975
+```
+
+#### Changed paths
+
+```text
+Project Grimhold/Assets/Prefabs/SocketAltar.prefab
+Project Grimhold/Assets/Prefabs/SocketAltar.prefab.meta
+Project Grimhold/Assets/Prefabs/UI/PlayerUI/LocalGameplayHud.prefab
+Project Grimhold/Assets/Prefabs/UI/SocketAltarPanel.prefab
+Project Grimhold/Assets/Prefabs/UI/SocketAltarPanel.prefab.meta
+Project Grimhold/Assets/Scripts/Gameplay/PlayerLootReceiver.cs
+Project Grimhold/Assets/Scripts/Player/Combat/PlayerWeaponEquipmentNetworkController.cs
+Project Grimhold/Assets/Scripts/Player/Presentation/LocalInteractionCandidateSource.cs
+Project Grimhold/Assets/Scripts/Player/Presentation/LocalPlayerHudBinder.cs
+Project Grimhold/Assets/Scripts/Player/Presentation/SocketAltarBackpackAdapter.cs
+Project Grimhold/Assets/Scripts/Player/Presentation/SocketAltarBackpackAdapter.cs.meta
+Project Grimhold/Assets/Scripts/Player/Presentation/SocketAltarEndpointAdapter.cs
+Project Grimhold/Assets/Scripts/Player/Presentation/SocketAltarEndpointAdapter.cs.meta
+Project Grimhold/Assets/Scripts/Player/Presentation/SocketAltarEquipmentAdapter.cs
+Project Grimhold/Assets/Scripts/Player/Presentation/SocketAltarEquipmentAdapter.cs.meta
+Project Grimhold/Assets/Scripts/Player/Presentation/SocketAltarMaterials.cs
+Project Grimhold/Assets/Scripts/Player/Presentation/SocketAltarMaterials.cs.meta
+Project Grimhold/Assets/Scripts/Player/Presentation/SocketAltarPanelView.cs
+Project Grimhold/Assets/Scripts/Player/Presentation/SocketAltarPanelView.cs.meta
+Project Grimhold/Assets/Scripts/Player/Presentation/SocketAltarPresenter.cs
+Project Grimhold/Assets/Scripts/Player/Presentation/SocketAltarPresenter.cs.meta
+Project Grimhold/Assets/Scripts/Player/Presentation/SocketAltarPromptState.cs
+Project Grimhold/Assets/Scripts/Player/Presentation/SocketAltarPromptState.cs.meta
+Project Grimhold/Assets/Scripts/Player/Presentation/SocketAltarSacrificeOption.cs
+Project Grimhold/Assets/Scripts/Player/Presentation/SocketAltarSacrificeOption.cs.meta
+Project Grimhold/Assets/Scripts/Player/Presentation/SocketAltarSession.cs
+Project Grimhold/Assets/Scripts/Player/Presentation/SocketAltarSession.cs.meta
+Project Grimhold/Assets/Scripts/Player/Presentation/SocketAltarStage.cs
+Project Grimhold/Assets/Scripts/Player/Presentation/SocketAltarStage.cs.meta
+Project Grimhold/Assets/Scripts/Player/Presentation/SocketAltarTarget.cs
+Project Grimhold/Assets/Scripts/Player/Presentation/SocketAltarTarget.cs.meta
+Project Grimhold/Assets/Scripts/Player/Presentation/SocketAltarText.cs
+Project Grimhold/Assets/Scripts/Player/Presentation/SocketAltarText.cs.meta
+Project Grimhold/Assets/Scripts/Scenario/Altar.meta
+Project Grimhold/Assets/Scripts/Scenario/Altar/ISocketAltarBackpack.cs
+Project Grimhold/Assets/Scripts/Scenario/Altar/ISocketAltarBackpack.cs.meta
+Project Grimhold/Assets/Scripts/Scenario/Altar/ISocketAltarEndpoint.cs
+Project Grimhold/Assets/Scripts/Scenario/Altar/ISocketAltarEndpoint.cs.meta
+Project Grimhold/Assets/Scripts/Scenario/Altar/ISocketAltarEquipment.cs
+Project Grimhold/Assets/Scripts/Scenario/Altar/ISocketAltarEquipment.cs.meta
+Project Grimhold/Assets/Scripts/Scenario/Altar/NetworkSocketAltar.cs
+Project Grimhold/Assets/Scripts/Scenario/Altar/NetworkSocketAltar.cs.meta
+Project Grimhold/Assets/Scripts/Scenario/Altar/SocketAltarActorSnapshot.cs
+Project Grimhold/Assets/Scripts/Scenario/Altar/SocketAltarActorSnapshot.cs.meta
+Project Grimhold/Assets/Scripts/Scenario/Altar/SocketAltarNetworkRequest.cs
+Project Grimhold/Assets/Scripts/Scenario/Altar/SocketAltarNetworkRequest.cs.meta
+Project Grimhold/Assets/Scripts/Scenario/Altar/SocketAltarOutcomeEvent.cs
+Project Grimhold/Assets/Scripts/Scenario/Altar/SocketAltarOutcomeEvent.cs.meta
+Project Grimhold/Assets/Scripts/Scenario/Altar/SocketAltarOutcomeKind.cs
+Project Grimhold/Assets/Scripts/Scenario/Altar/SocketAltarOutcomeKind.cs.meta
+Project Grimhold/Assets/Scripts/Scenario/Altar/SocketAltarOutcomeReason.cs
+Project Grimhold/Assets/Scripts/Scenario/Altar/SocketAltarOutcomeReason.cs.meta
+Project Grimhold/Assets/Scripts/Scenario/Altar/SocketAltarRitualRequest.cs
+Project Grimhold/Assets/Scripts/Scenario/Altar/SocketAltarRitualRequest.cs.meta
+Project Grimhold/Assets/Scripts/Scenario/Altar/SocketAltarRitualRules.cs
+Project Grimhold/Assets/Scripts/Scenario/Altar/SocketAltarRitualRules.cs.meta
+Project Grimhold/Assets/Scripts/Scenario/Altar/SocketAltarTickAction.cs
+Project Grimhold/Assets/Scripts/Scenario/Altar/SocketAltarTickAction.cs.meta
+Project Grimhold/Assets/Scripts/Scenario/Altar/SocketAltarTickVerdict.cs
+Project Grimhold/Assets/Scripts/Scenario/Altar/SocketAltarTickVerdict.cs.meta
+Project Grimhold/Assets/Tests/EditMode/Editor/Presentation/SocketAltarPanelAssetTests.cs
+Project Grimhold/Assets/Tests/EditMode/Editor/Presentation/SocketAltarPanelAssetTests.cs.meta
+Project Grimhold/Assets/Tests/EditMode/Editor/Presentation/SocketAltarSessionTests.cs
+Project Grimhold/Assets/Tests/EditMode/Editor/Presentation/SocketAltarSessionTests.cs.meta
+Project Grimhold/Assets/Tests/EditMode/Editor/Presentation/SocketAltarTextTests.cs
+Project Grimhold/Assets/Tests/EditMode/Editor/Presentation/SocketAltarTextTests.cs.meta
+Project Grimhold/Assets/Tests/EditMode/Editor/Scenario/SocketAltarRitualRulesTests.cs
+Project Grimhold/Assets/Tests/EditMode/Editor/Scenario/SocketAltarRitualRulesTests.cs.meta
+Project Grimhold/Assets/Tests/PlayMode/SocketAltarPlayModeTests.cs
+Project Grimhold/Assets/Tests/PlayMode/SocketAltarPlayModeTests.cs.meta
+Project Grimhold/Assets/Tests/PlayMode/SocketAltarPresentationPlayModeTests.cs
+Project Grimhold/Assets/Tests/PlayMode/SocketAltarPresentationPlayModeTests.cs.meta
+```
+
+#### Classification evidence
+
+- type → Features: feat
+- path → Combat: Project Grimhold/Assets/Scripts/Player/Combat/PlayerWeaponEquipmentNetworkController.cs
+- message-term → Combat: Damage
+- path → Inventory &amp; Loot: Project Grimhold/Assets/Scripts/Gameplay/PlayerLootReceiver.cs
+- path → Inventory &amp; Loot: Project Grimhold/Assets/Scripts/Player/Combat/PlayerWeaponEquipmentNetworkController.cs
+- path → Inventory &amp; Loot: Project Grimhold/Assets/Scripts/Player/Presentation/LocalInteractionCandidateSource.cs
+- path → Inventory &amp; Loot: Project Grimhold/Assets/Scripts/Player/Presentation/SocketAltarEquipmentAdapter.cs
+- path → Inventory &amp; Loot: Project Grimhold/Assets/Scripts/Player/Presentation/SocketAltarEquipmentAdapter.cs.meta
+- path → Inventory &amp; Loot: Project Grimhold/Assets/Scripts/Scenario/Altar/ISocketAltarEquipment.cs
+- path → Inventory &amp; Loot: Project Grimhold/Assets/Scripts/Scenario/Altar/ISocketAltarEquipment.cs.meta
+- message-term → Inventory &amp; Loot: interaction
+- path → Networking &amp; Sessions: Project Grimhold/Assets/Scripts/Player/Presentation/SocketAltarSession.cs
+- path → Networking &amp; Sessions: Project Grimhold/Assets/Scripts/Player/Presentation/SocketAltarSession.cs.meta
+- path → Networking &amp; Sessions: Project Grimhold/Assets/Tests/EditMode/Editor/Presentation/SocketAltarSessionTests.cs
+- path → Networking &amp; Sessions: Project Grimhold/Assets/Tests/EditMode/Editor/Presentation/SocketAltarSessionTests.cs.meta
+- message-term → Networking &amp; Sessions: Host Migration
+- path → UI: Project Grimhold/Assets/Prefabs/UI/PlayerUI/LocalGameplayHud.prefab
+- path → UI: Project Grimhold/Assets/Prefabs/UI/SocketAltarPanel.prefab
+- path → UI: Project Grimhold/Assets/Prefabs/UI/SocketAltarPanel.prefab.meta
+- path → UI: Project Grimhold/Assets/Scripts/Player/Presentation/LocalPlayerHudBinder.cs
+- path → Build &amp; Tooling: Project Grimhold/Assets/Tests/EditMode/Editor/Presentation/SocketAltarPanelAssetTests.cs
+- path → Build &amp; Tooling: Project Grimhold/Assets/Tests/EditMode/Editor/Presentation/SocketAltarPanelAssetTests.cs.meta
+- path → Build &amp; Tooling: Project Grimhold/Assets/Tests/EditMode/Editor/Presentation/SocketAltarSessionTests.cs
+- path → Build &amp; Tooling: Project Grimhold/Assets/Tests/EditMode/Editor/Presentation/SocketAltarSessionTests.cs.meta
+- path → Build &amp; Tooling: Project Grimhold/Assets/Tests/EditMode/Editor/Presentation/SocketAltarTextTests.cs
+- path → Build &amp; Tooling: Project Grimhold/Assets/Tests/EditMode/Editor/Presentation/SocketAltarTextTests.cs.meta
+- path → Build &amp; Tooling: Project Grimhold/Assets/Tests/EditMode/Editor/Scenario/SocketAltarRitualRulesTests.cs
+- path → Build &amp; Tooling: Project Grimhold/Assets/Tests/EditMode/Editor/Scenario/SocketAltarRitualRulesTests.cs.meta
+- path → Tests: Project Grimhold/Assets/Tests/EditMode/Editor/Presentation/SocketAltarPanelAssetTests.cs
+- path → Tests: Project Grimhold/Assets/Tests/EditMode/Editor/Presentation/SocketAltarPanelAssetTests.cs.meta
+- path → Tests: Project Grimhold/Assets/Tests/EditMode/Editor/Presentation/SocketAltarSessionTests.cs
+- path → Tests: Project Grimhold/Assets/Tests/EditMode/Editor/Presentation/SocketAltarSessionTests.cs.meta
+- path → Tests: Project Grimhold/Assets/Tests/EditMode/Editor/Presentation/SocketAltarTextTests.cs
+- path → Tests: Project Grimhold/Assets/Tests/EditMode/Editor/Presentation/SocketAltarTextTests.cs.meta
+- path → Tests: Project Grimhold/Assets/Tests/EditMode/Editor/Scenario/SocketAltarRitualRulesTests.cs
+- path → Tests: Project Grimhold/Assets/Tests/EditMode/Editor/Scenario/SocketAltarRitualRulesTests.cs.meta
+- path → Tests: Project Grimhold/Assets/Tests/PlayMode/SocketAltarPlayModeTests.cs
+- path → Tests: Project Grimhold/Assets/Tests/PlayMode/SocketAltarPlayModeTests.cs.meta
+- path → Tests: Project Grimhold/Assets/Tests/PlayMode/SocketAltarPresentationPlayModeTests.cs
+- path → Tests: Project Grimhold/Assets/Tests/PlayMode/SocketAltarPresentationPlayModeTests.cs.meta
+- message-term → Tests: Tests
+
+#### Diagnostics
+
+- No classification ambiguity detected.
+
+### ad2a85a12d4de135ae69ffadcd214e115178f532
+
+[ad2a85a12d4de135ae69ffadcd214e115178f532](https://github.com/Astro-Rift-Games/ProjectGrimhold/commit/ad2a85a12d4de135ae69ffadcd214e115178f532)
+
+Date: 2026-12-05T18:35:53-03:00 · Classification: Features (explicit) · Systems: Combat, Inventory & Loot, UI, World & Visibility, Build & Tooling, Tests
+
+Flags: primary or unclassified
+
+#### Original subject
+
+```text
+feat(gems): add the Dungeon socket Altar rules and the instance value (TASK-349)
+```
+
+#### Original body
+
+```text
+The Altar of Doc 25 section 7 unlocks one more socket on a piece during
+a Raid, paid with materials or with the sacrifice of another piece.
+This unit adds the pure rule the Raid and the UI both use.
+
+Contract to review:
+- SocketAltarRules resolves the cost from the ordinal of the socket
+  being unlocked (2+1, 3+1, 5+1, 10+2 and 15+3 Rune Fragments and
+  Attunement Gems, or a sacrifice worth 200, 300, 500, 1000 or 1500)
+  and never exceeds GemSocketRules.MaxSockets for the piece kind.
+- Evaluate validates without mutating; TryApply calls it and only then
+  commits on the backpack slots and records, so a rejection changes
+  nothing. Materials are summed across stacks, lowest slot first. The
+  target may be a backpack slot or an equipped piece supplied by the
+  caller; the sacrifice is a backpack piece other than the target.
+- NpcUpgradeRules.TryGetInstanceObjectValue exposes the existing
+  instance value (template value, weapon grade and first-socket bonus
+  or armor level, plus imbuing) for a Raid record. Installed gems are
+  not part of that value today; the arithmetic is unchanged.
+
+Tests: cost rows, maxima per kind, material and sacrifice payments,
+rejections that leave every slot untouched, and the instance value
+pinned against the Town preview.
+
+Refs: HacknPlan #975
+```
+
+#### Changed paths
+
+```text
+Project Grimhold/Assets/Scripts/Commerce/Upgrades/NpcUpgradeRules.cs
+Project Grimhold/Assets/Scripts/Player/Equipment/SocketAltarCost.cs
+Project Grimhold/Assets/Scripts/Player/Equipment/SocketAltarCost.cs.meta
+Project Grimhold/Assets/Scripts/Player/Equipment/SocketAltarEvaluation.cs
+Project Grimhold/Assets/Scripts/Player/Equipment/SocketAltarEvaluation.cs.meta
+Project Grimhold/Assets/Scripts/Player/Equipment/SocketAltarFailure.cs
+Project Grimhold/Assets/Scripts/Player/Equipment/SocketAltarFailure.cs.meta
+Project Grimhold/Assets/Scripts/Player/Equipment/SocketAltarPaymentKind.cs
+Project Grimhold/Assets/Scripts/Player/Equipment/SocketAltarPaymentKind.cs.meta
+Project Grimhold/Assets/Scripts/Player/Equipment/SocketAltarRequest.cs
+Project Grimhold/Assets/Scripts/Player/Equipment/SocketAltarRequest.cs.meta
+Project Grimhold/Assets/Scripts/Player/Equipment/SocketAltarRules.cs
+Project Grimhold/Assets/Scripts/Player/Equipment/SocketAltarRules.cs.meta
+Project Grimhold/Assets/Tests/EditMode/Editor/Commerce/EquipmentInstanceValueTests.cs
+Project Grimhold/Assets/Tests/EditMode/Editor/Commerce/EquipmentInstanceValueTests.cs.meta
+Project Grimhold/Assets/Tests/EditMode/Editor/Equipment/SocketAltarRulesTests.cs
+Project Grimhold/Assets/Tests/EditMode/Editor/Equipment/SocketAltarRulesTests.cs.meta
+```
+
+#### Classification evidence
+
+- type → Features: feat
+- message-term → Combat: weapon
+- path → Inventory &amp; Loot: Project Grimhold/Assets/Scripts/Player/Equipment/SocketAltarCost.cs
+- path → Inventory &amp; Loot: Project Grimhold/Assets/Scripts/Player/Equipment/SocketAltarCost.cs.meta
+- path → Inventory &amp; Loot: Project Grimhold/Assets/Scripts/Player/Equipment/SocketAltarEvaluation.cs
+- path → Inventory &amp; Loot: Project Grimhold/Assets/Scripts/Player/Equipment/SocketAltarEvaluation.cs.meta
+- path → Inventory &amp; Loot: Project Grimhold/Assets/Scripts/Player/Equipment/SocketAltarFailure.cs
+- path → Inventory &amp; Loot: Project Grimhold/Assets/Scripts/Player/Equipment/SocketAltarFailure.cs.meta
+- path → Inventory &amp; Loot: Project Grimhold/Assets/Scripts/Player/Equipment/SocketAltarPaymentKind.cs
+- path → Inventory &amp; Loot: Project Grimhold/Assets/Scripts/Player/Equipment/SocketAltarPaymentKind.cs.meta
+- path → Inventory &amp; Loot: Project Grimhold/Assets/Scripts/Player/Equipment/SocketAltarRequest.cs
+- path → Inventory &amp; Loot: Project Grimhold/Assets/Scripts/Player/Equipment/SocketAltarRequest.cs.meta
+- path → Inventory &amp; Loot: Project Grimhold/Assets/Scripts/Player/Equipment/SocketAltarRules.cs
+- path → Inventory &amp; Loot: Project Grimhold/Assets/Scripts/Player/Equipment/SocketAltarRules.cs.meta
+- path → Inventory &amp; Loot: Project Grimhold/Assets/Tests/EditMode/Editor/Commerce/EquipmentInstanceValueTests.cs
+- path → Inventory &amp; Loot: Project Grimhold/Assets/Tests/EditMode/Editor/Commerce/EquipmentInstanceValueTests.cs.meta
+- path → Inventory &amp; Loot: Project Grimhold/Assets/Tests/EditMode/Editor/Equipment/SocketAltarRulesTests.cs
+- path → Inventory &amp; Loot: Project Grimhold/Assets/Tests/EditMode/Editor/Equipment/SocketAltarRulesTests.cs.meta
+- message-term → UI: UI
+- message-term → World &amp; Visibility: Dungeon
+- path → Build &amp; Tooling: Project Grimhold/Assets/Tests/EditMode/Editor/Commerce/EquipmentInstanceValueTests.cs
+- path → Build &amp; Tooling: Project Grimhold/Assets/Tests/EditMode/Editor/Commerce/EquipmentInstanceValueTests.cs.meta
+- path → Build &amp; Tooling: Project Grimhold/Assets/Tests/EditMode/Editor/Equipment/SocketAltarRulesTests.cs
+- path → Build &amp; Tooling: Project Grimhold/Assets/Tests/EditMode/Editor/Equipment/SocketAltarRulesTests.cs.meta
+- path → Tests: Project Grimhold/Assets/Tests/EditMode/Editor/Commerce/EquipmentInstanceValueTests.cs
+- path → Tests: Project Grimhold/Assets/Tests/EditMode/Editor/Commerce/EquipmentInstanceValueTests.cs.meta
+- path → Tests: Project Grimhold/Assets/Tests/EditMode/Editor/Equipment/SocketAltarRulesTests.cs
+- path → Tests: Project Grimhold/Assets/Tests/EditMode/Editor/Equipment/SocketAltarRulesTests.cs.meta
+- message-term → Tests: Tests
+
+#### Diagnostics
+
+- No classification ambiguity detected.
+
+### 59bc1f4c230faece24033048bca1044c76ab6e9a
+
+[59bc1f4c230faece24033048bca1044c76ab6e9a](https://github.com/Astro-Rift-Games/ProjectGrimhold/commit/59bc1f4c230faece24033048bca1044c76ab6e9a)
+
+Date: 2026-12-05T15:08:35-03:00 · Classification: Features (explicit) · Systems: Combat, Abilities, Extraction, Inventory & Loot, Networking & Sessions, UI, Persistence & Backend, Build & Tooling, Documentation, Tests
+
+Flags: primary or unclassified
+
+#### Original subject
+
+```text
+feat(gems): add elemental imbuing to the client, the Raid and combat (TASK-348)
+```
+
+#### Original body
+
+```text
+Unity now previews and requests the imbuing in Town, carries it through
+the Raid and applies its elemental damage in combat, as Doc 25 section
+10 requires.
+
+Contract to review:
+- GemImbuingRules mirrors the backend config and is pinned by the
+  shared wire fixture. The instance model, the local save (schema 18)
+  and the inventory protocol (version 6) carry the imbuing.
+- Raid transport: the imbuing lives in the reserved bits of the
+  equipment record, with no new networked field on the unit. The Raid
+  admission token only moves to version 14 when a unit is imbued, and
+  extraction requires owner schema 6 for an imbued piece.
+- Combat: the elemental part is a separate damage component computed
+  from the weapon hit base, the enemy affinity (all enemies Normal) and
+  the player resistance capped at 75%. It applies to melee hits and
+  projectiles only, and an unimbued weapon deals the same damage as
+  before. NetworkProjectile gains two networked ints and the
+  NetworkPlayer budget pin moves from 2087 to 2107 words.
+- Town: the Blacksmith gains the Imbuir mode and the equipment tooltip
+  shows the imbuing line. No prefab changes.
+- Fix: a weapon record with sockets or an imbuing but no own scaling
+  now falls back to the template scaling instead of zero.
+
+Tests: rules, model, persistence, record and admission transport,
+extraction, resistance, affinity, damage pipeline, Town session and
+presentation; pins updated for protocol 6 and save schema 18.
+
+Docs: ItemInstance, PlayerCombat, HostMigrationRecovery, Extraction and
+Commerce architecture.
+
+Refs: HacknPlan #974
+```
+
+#### Changed paths
+
+```text
+Project Grimhold/Assets/Scripts/Backend/BackendErrorUtility.cs
+Project Grimhold/Assets/Scripts/Backend/EquipmentInstanceData.cs
+Project Grimhold/Assets/Scripts/Backend/GemOperationResult.cs
+Project Grimhold/Assets/Scripts/Backend/ImbueGemRequest.cs
+Project Grimhold/Assets/Scripts/Backend/ImbueGemRequest.cs.meta
+Project Grimhold/Assets/Scripts/Backend/InventoryClient.cs
+Project Grimhold/Assets/Scripts/Backend/InventoryDataTransferObjects.cs
+Project Grimhold/Assets/Scripts/Backend/InventoryProtocol.cs
+Project Grimhold/Assets/Scripts/Backend/InventoryRequestJson.cs
+Project Grimhold/Assets/Scripts/Character/CharacterBase.cs
+Project Grimhold/Assets/Scripts/Character/ElementalAffinity.cs
+Project Grimhold/Assets/Scripts/Character/ElementalAffinity.cs.meta
+Project Grimhold/Assets/Scripts/Character/ElementalAffinityProfile.cs
+Project Grimhold/Assets/Scripts/Character/ElementalAffinityProfile.cs.meta
+Project Grimhold/Assets/Scripts/Character/EnemyCharacter.cs
+Project Grimhold/Assets/Scripts/Combat/DamageResolver.cs
+Project Grimhold/Assets/Scripts/Combat/ElementalDamageRules.cs
+Project Grimhold/Assets/Scripts/Combat/ElementalDamageRules.cs.meta
+Project Grimhold/Assets/Scripts/Combat/MeleeAttack.cs
+Project Grimhold/Assets/Scripts/Combat/MeleeAttackRelease.cs
+Project Grimhold/Assets/Scripts/Combat/NetworkProjectile.cs
+Project Grimhold/Assets/Scripts/Combat/RangedAttack.cs
+Project Grimhold/Assets/Scripts/Combat/RangedAttackRelease.cs
+Project Grimhold/Assets/Scripts/Commerce/Upgrades/NpcUpgradeRules.cs
+Project Grimhold/Assets/Scripts/Commerce/Upgrades/NpcUpgradeSubject.cs
+Project Grimhold/Assets/Scripts/Core/AttackExecutionParameters.cs
+Project Grimhold/Assets/Scripts/Core/DamageRequest.cs
+Project Grimhold/Assets/Scripts/Core/DamageResult.cs
+Project Grimhold/Assets/Scripts/Core/ProjectileSpawnRequest.cs
+Project Grimhold/Assets/Scripts/Gameplay/LootEntry.cs
+Project Grimhold/Assets/Scripts/Gameplay/PlayerLootReceiver.cs
+Project Grimhold/Assets/Scripts/Networking/AuthoritativeRaidAdmissionTicketCodec.cs
+Project Grimhold/Assets/Scripts/Networking/RaidAdmissionData.cs
+Project Grimhold/Assets/Scripts/Networking/RaidAdmissionDataCodec.cs
+Project Grimhold/Assets/Scripts/Networking/RaidAdmissionSnapshotMapper.cs
+Project Grimhold/Assets/Scripts/Player/Combat/PlayerWeaponEquipmentNetworkController.cs
+Project Grimhold/Assets/Scripts/Player/Equipment/ElementalResistanceRules.cs
+Project Grimhold/Assets/Scripts/Player/Equipment/ElementalResistanceRules.cs.meta
+Project Grimhold/Assets/Scripts/Player/Equipment/ElementalResistanceSet.cs
+Project Grimhold/Assets/Scripts/Player/Equipment/ElementalResistanceSet.cs.meta
+Project Grimhold/Assets/Scripts/Player/Equipment/EquipmentImbue.cs
+Project Grimhold/Assets/Scripts/Player/Equipment/EquipmentImbue.cs.meta
+Project Grimhold/Assets/Scripts/Player/Equipment/EquipmentInstance.cs
+Project Grimhold/Assets/Scripts/Player/Equipment/EquipmentUnitNetworkData.cs
+Project Grimhold/Assets/Scripts/Player/Equipment/EquippedElementalResistanceProjection.cs
+Project Grimhold/Assets/Scripts/Player/Equipment/EquippedElementalResistanceProjection.cs.meta
+Project Grimhold/Assets/Scripts/Player/Equipment/GemImbuingRules.cs
+Project Grimhold/Assets/Scripts/Player/Equipment/GemImbuingRules.cs.meta
+Project Grimhold/Assets/Scripts/Player/Equipment/ImbueElement.cs
+Project Grimhold/Assets/Scripts/Player/Equipment/ImbueElement.cs.meta
+Project Grimhold/Assets/Scripts/Player/Equipment/RaidGemSocketRules.cs
+Project Grimhold/Assets/Scripts/Player/Equipment/WeaponInstanceModifiers.cs
+Project Grimhold/Assets/Scripts/Player/Equipment/WeaponInstanceModifiersNetworkData.cs
+Project Grimhold/Assets/Scripts/Player/Extraction/ExtractionPayloadBuilder.cs
+Project Grimhold/Assets/Scripts/Player/PlayerCharacter.cs
+Project Grimhold/Assets/Scripts/Player/Presentation/EquipmentTooltipPresentationBuilder.cs
+Project Grimhold/Assets/Scripts/Player/Presentation/ImbueText.cs
+Project Grimhold/Assets/Scripts/Player/Presentation/ImbueText.cs.meta
+Project Grimhold/Assets/Scripts/Player/Presentation/MerchantGemOperation.cs
+Project Grimhold/Assets/Scripts/Player/Presentation/MerchantGemOperationText.cs
+Project Grimhold/Assets/Scripts/Player/Presentation/MerchantGemTabPolicy.cs
+Project Grimhold/Assets/Scripts/Player/Presentation/TownGemImbueSession.cs
+Project Grimhold/Assets/Scripts/Player/Presentation/TownGemImbueSession.cs.meta
+Project Grimhold/Assets/Scripts/Player/Presentation/TownGemOperationsPresentation.cs
+Project Grimhold/Assets/Scripts/Player/Presentation/TownMerchantPresenter.cs
+Project Grimhold/Assets/Scripts/Player/Presentation/TownUpgradeSession.cs
+Project Grimhold/Assets/Scripts/Sandbox/DummyDamageLog.cs
+Project Grimhold/Assets/Scripts/Sandbox/TrainingDummyCharacter.cs
+Project Grimhold/Assets/Scripts/Stash/ApplicationStashServiceBootstrapper.cs
+Project Grimhold/Assets/Scripts/Stash/IRemoteGemOperationService.cs
+Project Grimhold/Assets/Scripts/Stash/LocalProfileSaveCodec.cs
+Project Grimhold/Assets/Scripts/Stash/LocalProfileSnapshot.cs
+Project Grimhold/Assets/Scripts/Stash/ProfileInventoryRules.cs
+Project Grimhold/Assets/Scripts/Stash/RemoteInventoryService.cs
+Project Grimhold/Assets/Scripts/Stash/StashTransferCoordinator.cs
+Project Grimhold/Assets/Tests/EditMode/Editor/Backend/EquipmentInstanceBackendTests.cs
+Project Grimhold/Assets/Tests/EditMode/Editor/Backend/GemInstanceBackendTests.cs
+Project Grimhold/Assets/Tests/EditMode/Editor/Backend/ImbueGemRequestJsonTests.cs
+Project Grimhold/Assets/Tests/EditMode/Editor/Backend/ImbueGemRequestJsonTests.cs.meta
+Project Grimhold/Assets/Tests/EditMode/Editor/Backend/ImbuingExtractionTransportTests.cs
+Project Grimhold/Assets/Tests/EditMode/Editor/Backend/ImbuingExtractionTransportTests.cs.meta
+Project Grimhold/Assets/Tests/EditMode/Editor/Backend/InventoryProtocolSlotTests.cs
+Project Grimhold/Assets/Tests/EditMode/Editor/Combat/ElementalAffinityProfileTests.cs
+Project Grimhold/Assets/Tests/EditMode/Editor/Combat/ElementalAffinityProfileTests.cs.meta
+Project Grimhold/Assets/Tests/EditMode/Editor/Combat/ElementalDamageRequestTests.cs
+Project Grimhold/Assets/Tests/EditMode/Editor/Combat/ElementalDamageRequestTests.cs.meta
+Project Grimhold/Assets/Tests/EditMode/Editor/Combat/ElementalDamageRulesTests.cs
+Project Grimhold/Assets/Tests/EditMode/Editor/Combat/ElementalDamageRulesTests.cs.meta
+Project Grimhold/Assets/Tests/EditMode/Editor/Combat/ElementalDummyDamageLogTests.cs
+Project Grimhold/Assets/Tests/EditMode/Editor/Combat/ElementalDummyDamageLogTests.cs.meta
+Project Grimhold/Assets/Tests/EditMode/Editor/Combat/ElementalWeaponHitDamageTests.cs
+Project Grimhold/Assets/Tests/EditMode/Editor/Combat/ElementalWeaponHitDamageTests.cs.meta
+Project Grimhold/Assets/Tests/EditMode/Editor/Combat/ElementalWeaponWiringTests.cs
+Project Grimhold/Assets/Tests/EditMode/Editor/Combat/ElementalWeaponWiringTests.cs.meta
+Project Grimhold/Assets/Tests/EditMode/Editor/Commerce/MerchantShopGemTabTests.cs
+Project Grimhold/Assets/Tests/EditMode/Editor/Commerce/NpcImbuingValueTests.cs
+Project Grimhold/Assets/Tests/EditMode/Editor/Commerce/NpcImbuingValueTests.cs.meta
+Project Grimhold/Assets/Tests/EditMode/Editor/Equipment/ElementalResistanceProjectionTests.cs
+Project Grimhold/Assets/Tests/EditMode/Editor/Equipment/ElementalResistanceProjectionTests.cs.meta
+Project Grimhold/Assets/Tests/EditMode/Editor/Equipment/ElementalResistanceRulesTests.cs
+Project Grimhold/Assets/Tests/EditMode/Editor/Equipment/ElementalResistanceRulesTests.cs.meta
+Project Grimhold/Assets/Tests/EditMode/Editor/Equipment/EquipmentImbuingModelTests.cs
+Project Grimhold/Assets/Tests/EditMode/Editor/Equipment/EquipmentImbuingModelTests.cs.meta
+Project Grimhold/Assets/Tests/EditMode/Editor/Equipment/EquipmentUnitNetworkDataTests.cs
+Project Grimhold/Assets/Tests/EditMode/Editor/Equipment/GemImbuingRulesTests.cs
+Project Grimhold/Assets/Tests/EditMode/Editor/Equipment/GemImbuingRulesTests.cs.meta
+Project Grimhold/Assets/Tests/EditMode/Editor/Equipment/ImbuingRecordTransportTests.cs
+Project Grimhold/Assets/Tests/EditMode/Editor/Equipment/ImbuingRecordTransportTests.cs.meta
+Project Grimhold/Assets/Tests/EditMode/Editor/LocalProfilePersistenceEditModeTests.cs
+Project Grimhold/Assets/Tests/EditMode/Editor/Loot/RaidLootOriginWordCountTests.cs
+Project Grimhold/Assets/Tests/EditMode/Editor/Networking/ImbuingAdmissionTransportTests.cs
+Project Grimhold/Assets/Tests/EditMode/Editor/Networking/ImbuingAdmissionTransportTests.cs.meta
+Project Grimhold/Assets/Tests/EditMode/Editor/Presentation/EquipmentTooltipImbueLineTests.cs
+Project Grimhold/Assets/Tests/EditMode/Editor/Presentation/EquipmentTooltipImbueLineTests.cs.meta
+Project Grimhold/Assets/Tests/EditMode/Editor/Presentation/ImbueTextTests.cs
+Project Grimhold/Assets/Tests/EditMode/Editor/Presentation/ImbueTextTests.cs.meta
+Project Grimhold/Assets/Tests/EditMode/Editor/Presentation/TownGemFusionSessionTests.cs
+Project Grimhold/Assets/Tests/EditMode/Editor/Presentation/TownGemImbuePresentationTests.cs
+Project Grimhold/Assets/Tests/EditMode/Editor/Presentation/TownGemImbuePresentationTests.cs.meta
+Project Grimhold/Assets/Tests/EditMode/Editor/Presentation/TownGemImbueSessionTests.cs
+Project Grimhold/Assets/Tests/EditMode/Editor/Presentation/TownGemImbueSessionTests.cs.meta
+Project Grimhold/Assets/Tests/EditMode/Editor/Presentation/TownGemOperationsPresentationTests.cs
+Project Grimhold/Assets/Tests/EditMode/Editor/Stash/EquipmentImbuingPersistenceTests.cs
+Project Grimhold/Assets/Tests/EditMode/Editor/Stash/EquipmentImbuingPersistenceTests.cs.meta
+Project Grimhold/Assets/Tests/EditMode/Editor/Stash/GemInstancePersistenceTests.cs
+Project Grimhold/Assets/Tests/EditMode/Editor/Stash/GemInstanceTownProtocolTests.cs
+Project Grimhold/Assets/Tests/EditMode/Editor/Stash/GemOperationCoordinatorTests.cs
+Project Grimhold/Assets/Tests/EditMode/Editor/Stash/ImbueGemCoordinatorTests.cs
+Project Grimhold/Assets/Tests/EditMode/Editor/Stash/ImbueGemCoordinatorTests.cs.meta
+Project Grimhold/Assets/Tests/EditMode/Editor/Stash/ImbueWireContractTests.cs
+Project Grimhold/Assets/Tests/EditMode/Editor/Stash/ImbueWireContractTests.cs.meta
+Project Grimhold/Assets/Tests/EditMode/Editor/Stash/SocketSchemaV5PersistenceTests.cs
+Project Grimhold/Assets/Tests/EditMode/Editor/Stash/StashSplitTests.cs
+Project Grimhold/Assets/Tests/PlayMode/ElementalDamagePipelinePlayModeTests.cs
+Project Grimhold/Assets/Tests/PlayMode/ElementalDamagePipelinePlayModeTests.cs.meta
+Project Grimhold/Assets/Tests/PlayMode/ElementalWeaponHitPlayModeTests.cs
+Project Grimhold/Assets/Tests/PlayMode/ElementalWeaponHitPlayModeTests.cs.meta
+Project Grimhold/Assets/Tests/PlayMode/ImbuedUnitEquipmentPlayModeTests.cs
+Project Grimhold/Assets/Tests/PlayMode/ImbuedUnitEquipmentPlayModeTests.cs.meta
+Project Grimhold/Assets/Tests/PlayMode/Loot/ImbuedUnitRaidStatePlayModeTests.cs
+Project Grimhold/Assets/Tests/PlayMode/Loot/ImbuedUnitRaidStatePlayModeTests.cs.meta
+Project Grimhold/Docs/Architecture/CommerceArchitecture.md
+Project Grimhold/Docs/Architecture/ExtractionArchitecture.md
+Project Grimhold/Docs/Architecture/HostMigrationRecoveryArchitecture.md
+Project Grimhold/Docs/Architecture/ItemInstanceArchitecture.md
+Project Grimhold/Docs/Architecture/PlayerCombatArchitecture.md
+odd/tasks/task-347-gem-fusion-extraction.md
+odd/tasks/task-348-elemental-imbuing.md
+```
+
+#### Classification evidence
+
+- type → Features: feat
+- path → Combat: Project Grimhold/Assets/Scripts/Combat/DamageResolver.cs
+- path → Combat: Project Grimhold/Assets/Scripts/Combat/ElementalDamageRules.cs
+- path → Combat: Project Grimhold/Assets/Scripts/Combat/ElementalDamageRules.cs.meta
+- path → Combat: Project Grimhold/Assets/Scripts/Combat/MeleeAttack.cs
+- path → Combat: Project Grimhold/Assets/Scripts/Combat/MeleeAttackRelease.cs
+- path → Combat: Project Grimhold/Assets/Scripts/Combat/NetworkProjectile.cs
+- path → Combat: Project Grimhold/Assets/Scripts/Combat/RangedAttack.cs
+- path → Combat: Project Grimhold/Assets/Scripts/Combat/RangedAttackRelease.cs
+- path → Combat: Project Grimhold/Assets/Scripts/Core/AttackExecutionParameters.cs
+- path → Combat: Project Grimhold/Assets/Scripts/Core/DamageRequest.cs
+- path → Combat: Project Grimhold/Assets/Scripts/Core/DamageResult.cs
+- path → Combat: Project Grimhold/Assets/Scripts/Core/ProjectileSpawnRequest.cs
+- path → Combat: Project Grimhold/Assets/Scripts/Player/Combat/PlayerWeaponEquipmentNetworkController.cs
+- path → Combat: Project Grimhold/Assets/Scripts/Player/Equipment/WeaponInstanceModifiers.cs
+- path → Combat: Project Grimhold/Assets/Scripts/Player/Equipment/WeaponInstanceModifiersNetworkData.cs
+- path → Combat: Project Grimhold/Assets/Scripts/Sandbox/DummyDamageLog.cs
+- path → Combat: Project Grimhold/Assets/Tests/EditMode/Editor/Combat/ElementalAffinityProfileTests.cs
+- path → Combat: Project Grimhold/Assets/Tests/EditMode/Editor/Combat/ElementalAffinityProfileTests.cs.meta
+- path → Combat: Project Grimhold/Assets/Tests/EditMode/Editor/Combat/ElementalDamageRequestTests.cs
+- path → Combat: Project Grimhold/Assets/Tests/EditMode/Editor/Combat/ElementalDamageRequestTests.cs.meta
+- path → Combat: Project Grimhold/Assets/Tests/EditMode/Editor/Combat/ElementalDamageRulesTests.cs
+- path → Combat: Project Grimhold/Assets/Tests/EditMode/Editor/Combat/ElementalDamageRulesTests.cs.meta
+- path → Combat: Project Grimhold/Assets/Tests/EditMode/Editor/Combat/ElementalDummyDamageLogTests.cs
+- path → Combat: Project Grimhold/Assets/Tests/EditMode/Editor/Combat/ElementalDummyDamageLogTests.cs.meta
+- path → Combat: Project Grimhold/Assets/Tests/EditMode/Editor/Combat/ElementalWeaponHitDamageTests.cs
+- path → Combat: Project Grimhold/Assets/Tests/EditMode/Editor/Combat/ElementalWeaponHitDamageTests.cs.meta
+- path → Combat: Project Grimhold/Assets/Tests/EditMode/Editor/Combat/ElementalWeaponWiringTests.cs
+- path → Combat: Project Grimhold/Assets/Tests/EditMode/Editor/Combat/ElementalWeaponWiringTests.cs.meta
+- path → Combat: Project Grimhold/Assets/Tests/PlayMode/ElementalDamagePipelinePlayModeTests.cs
+- path → Combat: Project Grimhold/Assets/Tests/PlayMode/ElementalDamagePipelinePlayModeTests.cs.meta
+- path → Combat: Project Grimhold/Assets/Tests/PlayMode/ElementalWeaponHitPlayModeTests.cs
+- path → Combat: Project Grimhold/Assets/Tests/PlayMode/ElementalWeaponHitPlayModeTests.cs.meta
+- path → Combat: Project Grimhold/Docs/Architecture/PlayerCombatArchitecture.md
+- message-term → Combat: combat
+- path → Abilities: Project Grimhold/Assets/Scripts/Backend/BackendErrorUtility.cs
+- path → Extraction: Project Grimhold/Assets/Scripts/Player/Extraction/ExtractionPayloadBuilder.cs
+- path → Extraction: Project Grimhold/Assets/Tests/EditMode/Editor/Backend/ImbuingExtractionTransportTests.cs
+- path → Extraction: Project Grimhold/Assets/Tests/EditMode/Editor/Backend/ImbuingExtractionTransportTests.cs.meta
+- path → Extraction: Project Grimhold/Docs/Architecture/ExtractionArchitecture.md
+- path → Extraction: odd/tasks/task-347-gem-fusion-extraction.md
+- message-term → Extraction: extraction
+- path → Inventory &amp; Loot: Project Grimhold/Assets/Scripts/Backend/EquipmentInstanceData.cs
+- path → Inventory &amp; Loot: Project Grimhold/Assets/Scripts/Backend/InventoryClient.cs
+- path → Inventory &amp; Loot: Project Grimhold/Assets/Scripts/Backend/InventoryDataTransferObjects.cs
+- path → Inventory &amp; Loot: Project Grimhold/Assets/Scripts/Backend/InventoryProtocol.cs
+- path → Inventory &amp; Loot: Project Grimhold/Assets/Scripts/Backend/InventoryRequestJson.cs
+- path → Inventory &amp; Loot: Project Grimhold/Assets/Scripts/Gameplay/LootEntry.cs
+- path → Inventory &amp; Loot: Project Grimhold/Assets/Scripts/Gameplay/PlayerLootReceiver.cs
+- path → Inventory &amp; Loot: Project Grimhold/Assets/Scripts/Player/Combat/PlayerWeaponEquipmentNetworkController.cs
+- path → Inventory &amp; Loot: Project Grimhold/Assets/Scripts/Player/Equipment/ElementalResistanceRules.cs
+- path → Inventory &amp; Loot: Project Grimhold/Assets/Scripts/Player/Equipment/ElementalResistanceRules.cs.meta
+- path → Inventory &amp; Loot: Project Grimhold/Assets/Scripts/Player/Equipment/ElementalResistanceSet.cs
+- path → Inventory &amp; Loot: Project Grimhold/Assets/Scripts/Player/Equipment/ElementalResistanceSet.cs.meta
+- path → Inventory &amp; Loot: Project Grimhold/Assets/Scripts/Player/Equipment/EquipmentImbue.cs
+- path → Inventory &amp; Loot: Project Grimhold/Assets/Scripts/Player/Equipment/EquipmentImbue.cs.meta
+- path → Inventory &amp; Loot: Project Grimhold/Assets/Scripts/Player/Equipment/EquipmentInstance.cs
+- path → Inventory &amp; Loot: Project Grimhold/Assets/Scripts/Player/Equipment/EquipmentUnitNetworkData.cs
+- path → Inventory &amp; Loot: Project Grimhold/Assets/Scripts/Player/Equipment/EquippedElementalResistanceProjection.cs
+- path → Inventory &amp; Loot: Project Grimhold/Assets/Scripts/Player/Equipment/EquippedElementalResistanceProjection.cs.meta
+- path → Inventory &amp; Loot: Project Grimhold/Assets/Scripts/Player/Equipment/GemImbuingRules.cs
+- path → Inventory &amp; Loot: Project Grimhold/Assets/Scripts/Player/Equipment/GemImbuingRules.cs.meta
+- path → Inventory &amp; Loot: Project Grimhold/Assets/Scripts/Player/Equipment/ImbueElement.cs
+- path → Inventory &amp; Loot: Project Grimhold/Assets/Scripts/Player/Equipment/ImbueElement.cs.meta
+- path → Inventory &amp; Loot: Project Grimhold/Assets/Scripts/Player/Equipment/RaidGemSocketRules.cs
+- path → Inventory &amp; Loot: Project Grimhold/Assets/Scripts/Player/Equipment/WeaponInstanceModifiers.cs
+- path → Inventory &amp; Loot: Project Grimhold/Assets/Scripts/Player/Equipment/WeaponInstanceModifiersNetworkData.cs
+- path → Inventory &amp; Loot: Project Grimhold/Assets/Scripts/Player/Presentation/EquipmentTooltipPresentationBuilder.cs
+- path → Inventory &amp; Loot: Project Grimhold/Assets/Scripts/Stash/ProfileInventoryRules.cs
+- path → Inventory &amp; Loot: Project Grimhold/Assets/Scripts/Stash/RemoteInventoryService.cs
+- path → Inventory &amp; Loot: Project Grimhold/Assets/Tests/EditMode/Editor/Backend/EquipmentInstanceBackendTests.cs
+- path → Inventory &amp; Loot: Project Grimhold/Assets/Tests/EditMode/Editor/Backend/InventoryProtocolSlotTests.cs
+- path → Inventory &amp; Loot: Project Grimhold/Assets/Tests/EditMode/Editor/Equipment/ElementalResistanceProjectionTests.cs
+- path → Inventory &amp; Loot: Project Grimhold/Assets/Tests/EditMode/Editor/Equipment/ElementalResistanceProjectionTests.cs.meta
+- path → Inventory &amp; Loot: Project Grimhold/Assets/Tests/EditMode/Editor/Equipment/ElementalResistanceRulesTests.cs
+- path → Inventory &amp; Loot: Project Grimhold/Assets/Tests/EditMode/Editor/Equipment/ElementalResistanceRulesTests.cs.meta
+- path → Inventory &amp; Loot: Project Grimhold/Assets/Tests/EditMode/Editor/Equipment/EquipmentImbuingModelTests.cs
+- path → Inventory &amp; Loot: Project Grimhold/Assets/Tests/EditMode/Editor/Equipment/EquipmentImbuingModelTests.cs.meta
+- path → Inventory &amp; Loot: Project Grimhold/Assets/Tests/EditMode/Editor/Equipment/EquipmentUnitNetworkDataTests.cs
+- path → Inventory &amp; Loot: Project Grimhold/Assets/Tests/EditMode/Editor/Equipment/GemImbuingRulesTests.cs
+- path → Inventory &amp; Loot: Project Grimhold/Assets/Tests/EditMode/Editor/Equipment/GemImbuingRulesTests.cs.meta
+- path → Inventory &amp; Loot: Project Grimhold/Assets/Tests/EditMode/Editor/Equipment/ImbuingRecordTransportTests.cs
+- path → Inventory &amp; Loot: Project Grimhold/Assets/Tests/EditMode/Editor/Equipment/ImbuingRecordTransportTests.cs.meta
+- path → Inventory &amp; Loot: Project Grimhold/Assets/Tests/EditMode/Editor/Loot/RaidLootOriginWordCountTests.cs
+- path → Inventory &amp; Loot: Project Grimhold/Assets/Tests/EditMode/Editor/Presentation/EquipmentTooltipImbueLineTests.cs
+- path → Inventory &amp; Loot: Project Grimhold/Assets/Tests/EditMode/Editor/Presentation/EquipmentTooltipImbueLineTests.cs.meta
+- path → Inventory &amp; Loot: Project Grimhold/Assets/Tests/EditMode/Editor/Stash/EquipmentImbuingPersistenceTests.cs
+- path → Inventory &amp; Loot: Project Grimhold/Assets/Tests/EditMode/Editor/Stash/EquipmentImbuingPersistenceTests.cs.meta
+- path → Inventory &amp; Loot: Project Grimhold/Assets/Tests/PlayMode/ImbuedUnitEquipmentPlayModeTests.cs
+- path → Inventory &amp; Loot: Project Grimhold/Assets/Tests/PlayMode/ImbuedUnitEquipmentPlayModeTests.cs.meta
+- path → Inventory &amp; Loot: Project Grimhold/Assets/Tests/PlayMode/Loot/ImbuedUnitRaidStatePlayModeTests.cs
+- path → Inventory &amp; Loot: Project Grimhold/Assets/Tests/PlayMode/Loot/ImbuedUnitRaidStatePlayModeTests.cs.meta
+- message-term → Inventory &amp; Loot: inventory
+- path → Networking &amp; Sessions: Project Grimhold/Assets/Scripts/Networking/AuthoritativeRaidAdmissionTicketCodec.cs
+- path → Networking &amp; Sessions: Project Grimhold/Assets/Scripts/Networking/RaidAdmissionData.cs
+- path → Networking &amp; Sessions: Project Grimhold/Assets/Scripts/Networking/RaidAdmissionDataCodec.cs
+- path → Networking &amp; Sessions: Project Grimhold/Assets/Scripts/Networking/RaidAdmissionSnapshotMapper.cs
+- path → Networking &amp; Sessions: Project Grimhold/Assets/Scripts/Player/Presentation/TownGemImbueSession.cs
+- path → Networking &amp; Sessions: Project Grimhold/Assets/Scripts/Player/Presentation/TownGemImbueSession.cs.meta
+- path → Networking &amp; Sessions: Project Grimhold/Assets/Scripts/Player/Presentation/TownUpgradeSession.cs
+- path → Networking &amp; Sessions: Project Grimhold/Assets/Tests/EditMode/Editor/Networking/ImbuingAdmissionTransportTests.cs
+- path → Networking &amp; Sessions: Project Grimhold/Assets/Tests/EditMode/Editor/Networking/ImbuingAdmissionTransportTests.cs.meta
+- path → Networking &amp; Sessions: Project Grimhold/Assets/Tests/EditMode/Editor/Presentation/TownGemFusionSessionTests.cs
+- path → Networking &amp; Sessions: Project Grimhold/Assets/Tests/EditMode/Editor/Presentation/TownGemImbueSessionTests.cs
+- path → Networking &amp; Sessions: Project Grimhold/Assets/Tests/EditMode/Editor/Presentation/TownGemImbueSessionTests.cs.meta
+- path → Networking &amp; Sessions: odd/tasks/task-347-gem-fusion-extraction.md
+- path → UI: Project Grimhold/Assets/Scripts/Player/Presentation/EquipmentTooltipPresentationBuilder.cs
+- path → UI: Project Grimhold/Assets/Tests/EditMode/Editor/Presentation/EquipmentTooltipImbueLineTests.cs
+- path → UI: Project Grimhold/Assets/Tests/EditMode/Editor/Presentation/EquipmentTooltipImbueLineTests.cs.meta
+- message-term → UI: tooltip
+- path → Persistence &amp; Backend: Project Grimhold/Assets/Scripts/Backend/BackendErrorUtility.cs
+- path → Persistence &amp; Backend: Project Grimhold/Assets/Scripts/Backend/EquipmentInstanceData.cs
+- path → Persistence &amp; Backend: Project Grimhold/Assets/Scripts/Backend/GemOperationResult.cs
+- path → Persistence &amp; Backend: Project Grimhold/Assets/Scripts/Backend/ImbueGemRequest.cs
+- path → Persistence &amp; Backend: Project Grimhold/Assets/Scripts/Backend/ImbueGemRequest.cs.meta
+- path → Persistence &amp; Backend: Project Grimhold/Assets/Scripts/Backend/InventoryClient.cs
+- path → Persistence &amp; Backend: Project Grimhold/Assets/Scripts/Backend/InventoryDataTransferObjects.cs
+- path → Persistence &amp; Backend: Project Grimhold/Assets/Scripts/Backend/InventoryProtocol.cs
+- path → Persistence &amp; Backend: Project Grimhold/Assets/Scripts/Backend/InventoryRequestJson.cs
+- path → Persistence &amp; Backend: Project Grimhold/Assets/Scripts/Character/ElementalAffinityProfile.cs
+- path → Persistence &amp; Backend: Project Grimhold/Assets/Scripts/Character/ElementalAffinityProfile.cs.meta
+- path → Persistence &amp; Backend: Project Grimhold/Assets/Scripts/Stash/LocalProfileSaveCodec.cs
+- path → Persistence &amp; Backend: Project Grimhold/Assets/Scripts/Stash/LocalProfileSnapshot.cs
+- path → Persistence &amp; Backend: Project Grimhold/Assets/Scripts/Stash/ProfileInventoryRules.cs
+- path → Persistence &amp; Backend: Project Grimhold/Assets/Tests/EditMode/Editor/Backend/EquipmentInstanceBackendTests.cs
+- path → Persistence &amp; Backend: Project Grimhold/Assets/Tests/EditMode/Editor/Backend/GemInstanceBackendTests.cs
+- path → Persistence &amp; Backend: Project Grimhold/Assets/Tests/EditMode/Editor/Backend/ImbueGemRequestJsonTests.cs
+- path → Persistence &amp; Backend: Project Grimhold/Assets/Tests/EditMode/Editor/Backend/ImbueGemRequestJsonTests.cs.meta
+- path → Persistence &amp; Backend: Project Grimhold/Assets/Tests/EditMode/Editor/Backend/ImbuingExtractionTransportTests.cs
+- path → Persistence &amp; Backend: Project Grimhold/Assets/Tests/EditMode/Editor/Backend/ImbuingExtractionTransportTests.cs.meta
+- path → Persistence &amp; Backend: Project Grimhold/Assets/Tests/EditMode/Editor/Backend/InventoryProtocolSlotTests.cs
+- path → Persistence &amp; Backend: Project Grimhold/Assets/Tests/EditMode/Editor/Combat/ElementalAffinityProfileTests.cs
+- path → Persistence &amp; Backend: Project Grimhold/Assets/Tests/EditMode/Editor/Combat/ElementalAffinityProfileTests.cs.meta
+- path → Persistence &amp; Backend: Project Grimhold/Assets/Tests/EditMode/Editor/LocalProfilePersistenceEditModeTests.cs
+- path → Persistence &amp; Backend: Project Grimhold/Assets/Tests/EditMode/Editor/Stash/EquipmentImbuingPersistenceTests.cs
+- path → Persistence &amp; Backend: Project Grimhold/Assets/Tests/EditMode/Editor/Stash/EquipmentImbuingPersistenceTests.cs.meta
+- path → Persistence &amp; Backend: Project Grimhold/Assets/Tests/EditMode/Editor/Stash/GemInstancePersistenceTests.cs
+- path → Persistence &amp; Backend: Project Grimhold/Assets/Tests/EditMode/Editor/Stash/SocketSchemaV5PersistenceTests.cs
+- message-term → Persistence &amp; Backend: backend
+- path → Build &amp; Tooling: Project Grimhold/Assets/Tests/EditMode/Editor/Backend/EquipmentInstanceBackendTests.cs
+- path → Build &amp; Tooling: Project Grimhold/Assets/Tests/EditMode/Editor/Backend/GemInstanceBackendTests.cs
+- path → Build &amp; Tooling: Project Grimhold/Assets/Tests/EditMode/Editor/Backend/ImbueGemRequestJsonTests.cs
+- path → Build &amp; Tooling: Project Grimhold/Assets/Tests/EditMode/Editor/Backend/ImbueGemRequestJsonTests.cs.meta
+- path → Build &amp; Tooling: Project Grimhold/Assets/Tests/EditMode/Editor/Backend/ImbuingExtractionTransportTests.cs
+- path → Build &amp; Tooling: Project Grimhold/Assets/Tests/EditMode/Editor/Backend/ImbuingExtractionTransportTests.cs.meta
+- path → Build &amp; Tooling: Project Grimhold/Assets/Tests/EditMode/Editor/Backend/InventoryProtocolSlotTests.cs
+- path → Build &amp; Tooling: Project Grimhold/Assets/Tests/EditMode/Editor/Combat/ElementalAffinityProfileTests.cs
+- path → Build &amp; Tooling: Project Grimhold/Assets/Tests/EditMode/Editor/Combat/ElementalAffinityProfileTests.cs.meta
+- path → Build &amp; Tooling: Project Grimhold/Assets/Tests/EditMode/Editor/Combat/ElementalDamageRequestTests.cs
+- path → Build &amp; Tooling: Project Grimhold/Assets/Tests/EditMode/Editor/Combat/ElementalDamageRequestTests.cs.meta
+- path → Build &amp; Tooling: Project Grimhold/Assets/Tests/EditMode/Editor/Combat/ElementalDamageRulesTests.cs
+- path → Build &amp; Tooling: Project Grimhold/Assets/Tests/EditMode/Editor/Combat/ElementalDamageRulesTests.cs.meta
+- path → Build &amp; Tooling: Project Grimhold/Assets/Tests/EditMode/Editor/Combat/ElementalDummyDamageLogTests.cs
+- path → Build &amp; Tooling: Project Grimhold/Assets/Tests/EditMode/Editor/Combat/ElementalDummyDamageLogTests.cs.meta
+- path → Build &amp; Tooling: Project Grimhold/Assets/Tests/EditMode/Editor/Combat/ElementalWeaponHitDamageTests.cs
+- path → Build &amp; Tooling: Project Grimhold/Assets/Tests/EditMode/Editor/Combat/ElementalWeaponHitDamageTests.cs.meta
+- path → Build &amp; Tooling: Project Grimhold/Assets/Tests/EditMode/Editor/Combat/ElementalWeaponWiringTests.cs
+- path → Build &amp; Tooling: Project Grimhold/Assets/Tests/EditMode/Editor/Combat/ElementalWeaponWiringTests.cs.meta
+- path → Build &amp; Tooling: Project Grimhold/Assets/Tests/EditMode/Editor/Commerce/MerchantShopGemTabTests.cs
+- path → Build &amp; Tooling: Project Grimhold/Assets/Tests/EditMode/Editor/Commerce/NpcImbuingValueTests.cs
+- path → Build &amp; Tooling: Project Grimhold/Assets/Tests/EditMode/Editor/Commerce/NpcImbuingValueTests.cs.meta
+- path → Build &amp; Tooling: Project Grimhold/Assets/Tests/EditMode/Editor/Equipment/ElementalResistanceProjectionTests.cs
+- path → Build &amp; Tooling: Project Grimhold/Assets/Tests/EditMode/Editor/Equipment/ElementalResistanceProjectionTests.cs.meta
+- path → Build &amp; Tooling: Project Grimhold/Assets/Tests/EditMode/Editor/Equipment/ElementalResistanceRulesTests.cs
+- path → Build &amp; Tooling: Project Grimhold/Assets/Tests/EditMode/Editor/Equipment/ElementalResistanceRulesTests.cs.meta
+- path → Build &amp; Tooling: Project Grimhold/Assets/Tests/EditMode/Editor/Equipment/EquipmentImbuingModelTests.cs
+- path → Build &amp; Tooling: Project Grimhold/Assets/Tests/EditMode/Editor/Equipment/EquipmentImbuingModelTests.cs.meta
+- path → Build &amp; Tooling: Project Grimhold/Assets/Tests/EditMode/Editor/Equipment/EquipmentUnitNetworkDataTests.cs
+- path → Build &amp; Tooling: Project Grimhold/Assets/Tests/EditMode/Editor/Equipment/GemImbuingRulesTests.cs
+- path → Build &amp; Tooling: Project Grimhold/Assets/Tests/EditMode/Editor/Equipment/GemImbuingRulesTests.cs.meta
+- path → Build &amp; Tooling: Project Grimhold/Assets/Tests/EditMode/Editor/Equipment/ImbuingRecordTransportTests.cs
+- path → Build &amp; Tooling: Project Grimhold/Assets/Tests/EditMode/Editor/Equipment/ImbuingRecordTransportTests.cs.meta
+- path → Build &amp; Tooling: Project Grimhold/Assets/Tests/EditMode/Editor/LocalProfilePersistenceEditModeTests.cs
+- path → Build &amp; Tooling: Project Grimhold/Assets/Tests/EditMode/Editor/Loot/RaidLootOriginWordCountTests.cs
+- path → Build &amp; Tooling: Project Grimhold/Assets/Tests/EditMode/Editor/Networking/ImbuingAdmissionTransportTests.cs
+- path → Build &amp; Tooling: Project Grimhold/Assets/Tests/EditMode/Editor/Networking/ImbuingAdmissionTransportTests.cs.meta
+- path → Build &amp; Tooling: Project Grimhold/Assets/Tests/EditMode/Editor/Presentation/EquipmentTooltipImbueLineTests.cs
+- path → Build &amp; Tooling: Project Grimhold/Assets/Tests/EditMode/Editor/Presentation/EquipmentTooltipImbueLineTests.cs.meta
+- path → Build &amp; Tooling: Project Grimhold/Assets/Tests/EditMode/Editor/Presentation/ImbueTextTests.cs
+- path → Build &amp; Tooling: Project Grimhold/Assets/Tests/EditMode/Editor/Presentation/ImbueTextTests.cs.meta
+- path → Build &amp; Tooling: Project Grimhold/Assets/Tests/EditMode/Editor/Presentation/TownGemFusionSessionTests.cs
+- path → Build &amp; Tooling: Project Grimhold/Assets/Tests/EditMode/Editor/Presentation/TownGemImbuePresentationTests.cs
+- path → Build &amp; Tooling: Project Grimhold/Assets/Tests/EditMode/Editor/Presentation/TownGemImbuePresentationTests.cs.meta
+- path → Build &amp; Tooling: Project Grimhold/Assets/Tests/EditMode/Editor/Presentation/TownGemImbueSessionTests.cs
+- path → Build &amp; Tooling: Project Grimhold/Assets/Tests/EditMode/Editor/Presentation/TownGemImbueSessionTests.cs.meta
+- path → Build &amp; Tooling: Project Grimhold/Assets/Tests/EditMode/Editor/Presentation/TownGemOperationsPresentationTests.cs
+- path → Build &amp; Tooling: Project Grimhold/Assets/Tests/EditMode/Editor/Stash/EquipmentImbuingPersistenceTests.cs
+- path → Build &amp; Tooling: Project Grimhold/Assets/Tests/EditMode/Editor/Stash/EquipmentImbuingPersistenceTests.cs.meta
+- path → Build &amp; Tooling: Project Grimhold/Assets/Tests/EditMode/Editor/Stash/GemInstancePersistenceTests.cs
+- path → Build &amp; Tooling: Project Grimhold/Assets/Tests/EditMode/Editor/Stash/GemInstanceTownProtocolTests.cs
+- path → Build &amp; Tooling: Project Grimhold/Assets/Tests/EditMode/Editor/Stash/GemOperationCoordinatorTests.cs
+- path → Build &amp; Tooling: Project Grimhold/Assets/Tests/EditMode/Editor/Stash/ImbueGemCoordinatorTests.cs
+- path → Build &amp; Tooling: Project Grimhold/Assets/Tests/EditMode/Editor/Stash/ImbueGemCoordinatorTests.cs.meta
+- path → Build &amp; Tooling: Project Grimhold/Assets/Tests/EditMode/Editor/Stash/ImbueWireContractTests.cs
+- path → Build &amp; Tooling: Project Grimhold/Assets/Tests/EditMode/Editor/Stash/ImbueWireContractTests.cs.meta
+- path → Build &amp; Tooling: Project Grimhold/Assets/Tests/EditMode/Editor/Stash/SocketSchemaV5PersistenceTests.cs
+- path → Build &amp; Tooling: Project Grimhold/Assets/Tests/EditMode/Editor/Stash/StashSplitTests.cs
+- path → Documentation: Project Grimhold/Docs/Architecture/CommerceArchitecture.md
+- path → Documentation: Project Grimhold/Docs/Architecture/ExtractionArchitecture.md
+- path → Documentation: Project Grimhold/Docs/Architecture/HostMigrationRecoveryArchitecture.md
+- path → Documentation: Project Grimhold/Docs/Architecture/ItemInstanceArchitecture.md
+- path → Documentation: Project Grimhold/Docs/Architecture/PlayerCombatArchitecture.md
+- path → Tests: Project Grimhold/Assets/Tests/EditMode/Editor/Backend/EquipmentInstanceBackendTests.cs
+- path → Tests: Project Grimhold/Assets/Tests/EditMode/Editor/Backend/GemInstanceBackendTests.cs
+- path → Tests: Project Grimhold/Assets/Tests/EditMode/Editor/Backend/ImbueGemRequestJsonTests.cs
+- path → Tests: Project Grimhold/Assets/Tests/EditMode/Editor/Backend/ImbueGemRequestJsonTests.cs.meta
+- path → Tests: Project Grimhold/Assets/Tests/EditMode/Editor/Backend/ImbuingExtractionTransportTests.cs
+- path → Tests: Project Grimhold/Assets/Tests/EditMode/Editor/Backend/ImbuingExtractionTransportTests.cs.meta
+- path → Tests: Project Grimhold/Assets/Tests/EditMode/Editor/Backend/InventoryProtocolSlotTests.cs
+- path → Tests: Project Grimhold/Assets/Tests/EditMode/Editor/Combat/ElementalAffinityProfileTests.cs
+- path → Tests: Project Grimhold/Assets/Tests/EditMode/Editor/Combat/ElementalAffinityProfileTests.cs.meta
+- path → Tests: Project Grimhold/Assets/Tests/EditMode/Editor/Combat/ElementalDamageRequestTests.cs
+- path → Tests: Project Grimhold/Assets/Tests/EditMode/Editor/Combat/ElementalDamageRequestTests.cs.meta
+- path → Tests: Project Grimhold/Assets/Tests/EditMode/Editor/Combat/ElementalDamageRulesTests.cs
+- path → Tests: Project Grimhold/Assets/Tests/EditMode/Editor/Combat/ElementalDamageRulesTests.cs.meta
+- path → Tests: Project Grimhold/Assets/Tests/EditMode/Editor/Combat/ElementalDummyDamageLogTests.cs
+- path → Tests: Project Grimhold/Assets/Tests/EditMode/Editor/Combat/ElementalDummyDamageLogTests.cs.meta
+- path → Tests: Project Grimhold/Assets/Tests/EditMode/Editor/Combat/ElementalWeaponHitDamageTests.cs
+- path → Tests: Project Grimhold/Assets/Tests/EditMode/Editor/Combat/ElementalWeaponHitDamageTests.cs.meta
+- path → Tests: Project Grimhold/Assets/Tests/EditMode/Editor/Combat/ElementalWeaponWiringTests.cs
+- path → Tests: Project Grimhold/Assets/Tests/EditMode/Editor/Combat/ElementalWeaponWiringTests.cs.meta
+- path → Tests: Project Grimhold/Assets/Tests/EditMode/Editor/Commerce/MerchantShopGemTabTests.cs
+- path → Tests: Project Grimhold/Assets/Tests/EditMode/Editor/Commerce/NpcImbuingValueTests.cs
+- path → Tests: Project Grimhold/Assets/Tests/EditMode/Editor/Commerce/NpcImbuingValueTests.cs.meta
+- path → Tests: Project Grimhold/Assets/Tests/EditMode/Editor/Equipment/ElementalResistanceProjectionTests.cs
+- path → Tests: Project Grimhold/Assets/Tests/EditMode/Editor/Equipment/ElementalResistanceProjectionTests.cs.meta
+- path → Tests: Project Grimhold/Assets/Tests/EditMode/Editor/Equipment/ElementalResistanceRulesTests.cs
+- path → Tests: Project Grimhold/Assets/Tests/EditMode/Editor/Equipment/ElementalResistanceRulesTests.cs.meta
+- path → Tests: Project Grimhold/Assets/Tests/EditMode/Editor/Equipment/EquipmentImbuingModelTests.cs
+- path → Tests: Project Grimhold/Assets/Tests/EditMode/Editor/Equipment/EquipmentImbuingModelTests.cs.meta
+- path → Tests: Project Grimhold/Assets/Tests/EditMode/Editor/Equipment/EquipmentUnitNetworkDataTests.cs
+- path → Tests: Project Grimhold/Assets/Tests/EditMode/Editor/Equipment/GemImbuingRulesTests.cs
+- path → Tests: Project Grimhold/Assets/Tests/EditMode/Editor/Equipment/GemImbuingRulesTests.cs.meta
+- path → Tests: Project Grimhold/Assets/Tests/EditMode/Editor/Equipment/ImbuingRecordTransportTests.cs
+- path → Tests: Project Grimhold/Assets/Tests/EditMode/Editor/Equipment/ImbuingRecordTransportTests.cs.meta
+- path → Tests: Project Grimhold/Assets/Tests/EditMode/Editor/LocalProfilePersistenceEditModeTests.cs
+- path → Tests: Project Grimhold/Assets/Tests/EditMode/Editor/Loot/RaidLootOriginWordCountTests.cs
+- path → Tests: Project Grimhold/Assets/Tests/EditMode/Editor/Networking/ImbuingAdmissionTransportTests.cs
+- path → Tests: Project Grimhold/Assets/Tests/EditMode/Editor/Networking/ImbuingAdmissionTransportTests.cs.meta
+- path → Tests: Project Grimhold/Assets/Tests/EditMode/Editor/Presentation/EquipmentTooltipImbueLineTests.cs
+- path → Tests: Project Grimhold/Assets/Tests/EditMode/Editor/Presentation/EquipmentTooltipImbueLineTests.cs.meta
+- path → Tests: Project Grimhold/Assets/Tests/EditMode/Editor/Presentation/ImbueTextTests.cs
+- path → Tests: Project Grimhold/Assets/Tests/EditMode/Editor/Presentation/ImbueTextTests.cs.meta
+- path → Tests: Project Grimhold/Assets/Tests/EditMode/Editor/Presentation/TownGemFusionSessionTests.cs
+- path → Tests: Project Grimhold/Assets/Tests/EditMode/Editor/Presentation/TownGemImbuePresentationTests.cs
+- path → Tests: Project Grimhold/Assets/Tests/EditMode/Editor/Presentation/TownGemImbuePresentationTests.cs.meta
+- path → Tests: Project Grimhold/Assets/Tests/EditMode/Editor/Presentation/TownGemImbueSessionTests.cs
+- path → Tests: Project Grimhold/Assets/Tests/EditMode/Editor/Presentation/TownGemImbueSessionTests.cs.meta
+- path → Tests: Project Grimhold/Assets/Tests/EditMode/Editor/Presentation/TownGemOperationsPresentationTests.cs
+- path → Tests: Project Grimhold/Assets/Tests/EditMode/Editor/Stash/EquipmentImbuingPersistenceTests.cs
+- path → Tests: Project Grimhold/Assets/Tests/EditMode/Editor/Stash/EquipmentImbuingPersistenceTests.cs.meta
+- path → Tests: Project Grimhold/Assets/Tests/EditMode/Editor/Stash/GemInstancePersistenceTests.cs
+- path → Tests: Project Grimhold/Assets/Tests/EditMode/Editor/Stash/GemInstanceTownProtocolTests.cs
+- path → Tests: Project Grimhold/Assets/Tests/EditMode/Editor/Stash/GemOperationCoordinatorTests.cs
+- path → Tests: Project Grimhold/Assets/Tests/EditMode/Editor/Stash/ImbueGemCoordinatorTests.cs
+- path → Tests: Project Grimhold/Assets/Tests/EditMode/Editor/Stash/ImbueGemCoordinatorTests.cs.meta
+- path → Tests: Project Grimhold/Assets/Tests/EditMode/Editor/Stash/ImbueWireContractTests.cs
+- path → Tests: Project Grimhold/Assets/Tests/EditMode/Editor/Stash/ImbueWireContractTests.cs.meta
+- path → Tests: Project Grimhold/Assets/Tests/EditMode/Editor/Stash/SocketSchemaV5PersistenceTests.cs
+- path → Tests: Project Grimhold/Assets/Tests/EditMode/Editor/Stash/StashSplitTests.cs
+- path → Tests: Project Grimhold/Assets/Tests/PlayMode/ElementalDamagePipelinePlayModeTests.cs
+- path → Tests: Project Grimhold/Assets/Tests/PlayMode/ElementalDamagePipelinePlayModeTests.cs.meta
+- path → Tests: Project Grimhold/Assets/Tests/PlayMode/ElementalWeaponHitPlayModeTests.cs
+- path → Tests: Project Grimhold/Assets/Tests/PlayMode/ElementalWeaponHitPlayModeTests.cs.meta
+- path → Tests: Project Grimhold/Assets/Tests/PlayMode/ImbuedUnitEquipmentPlayModeTests.cs
+- path → Tests: Project Grimhold/Assets/Tests/PlayMode/ImbuedUnitEquipmentPlayModeTests.cs.meta
+- path → Tests: Project Grimhold/Assets/Tests/PlayMode/Loot/ImbuedUnitRaidStatePlayModeTests.cs
+- path → Tests: Project Grimhold/Assets/Tests/PlayMode/Loot/ImbuedUnitRaidStatePlayModeTests.cs.meta
+- message-term → Tests: Tests
+
+#### Diagnostics
+
+- No classification ambiguity detected.
+
+### 490a9117fab31919d623971df793f626a9c93497
+
+[490a9117fab31919d623971df793f626a9c93497](https://github.com/Astro-Rift-Games/ProjectGrimhold/commit/490a9117fab31919d623971df793f626a9c93497)
+
+Date: 2026-12-05T15:08:24-03:00 · Classification: Features (explicit) · Systems: Combat, Inventory & Loot, Persistence & Backend, Tests
+
+Flags: primary or unclassified
+
+#### Original subject
+
+```text
+feat(gems): add the elemental imbuing endpoint and inventory schema 6 (TASK-348)
+```
+
+#### Original body
+
+```text
+The Blacksmith can now imbue a physical weapon, a shield or an armor
+piece with an elemental gem, as Doc 25 section 10 requires. The piece
+keeps one imbuing (element plus level I to IV); a new imbuing replaces
+the previous one and the gem is always consumed.
+
+Contract to review:
+- POST /character/me/inventory/gems/imbue, on the shared gem operation
+  runner: pending-reservation gate, one revision-guarded write, receipt
+  replay and TRANSACTION_ID_REUSED.
+- Inventory schema 6 carries the imbuing in the instance modifiers. It
+  is gated by INVENTORY_IMBUE_PROTOCOL_GATE and the protocol header;
+  scripts/migrate_imbue_instances.js only bumps the version and is a dry
+  run unless --apply is passed.
+- Cost and level come from the gem size (50, 150, 350 and 700 Gold for
+  +5, +9, +12 and +14%). Magic weapons and training weapons are
+  rejected; a non-elemental gem is rejected.
+- objectValue adds the value of the consumed gem to the piece.
+- Telemetry gains the append-only gem_imbue event.
+
+Tests: endpoint (cost, replacement, rejections, replay, concurrency),
+instance validation per schema, object value, migration and the parity
+fixture shared with Unity (imbue-wire-contract.json).
+
+Refs: HacknPlan #974
+```
+
+#### Changed paths
+
+```text
+backend/README.md
+backend/scripts/migrate_imbue_instances.js
+backend/src/config/env.js
+backend/src/config/gemImbuing.js
+backend/src/middleware/inventoryProtocol.js
+backend/src/models/Character.js
+backend/src/models/EconomyTelemetryEvent.js
+backend/src/routes/inventory.routes.js
+backend/src/services/EconomyTelemetry.js
+backend/src/services/GemOperations.js
+backend/src/services/InventoryEntries.js
+backend/src/services/InventoryService.js
+backend/src/services/ItemInstances.js
+backend/src/services/ItemUpgrades.js
+backend/tests/economy.telemetry.services.test.js
+backend/tests/fixtures/imbue-wire-contract.json
+backend/tests/gem.imbuing.parity.test.js
+backend/tests/integration/migrate.imbue.instances.test.js
+backend/tests/inventory.gems.imbue.test.js
+backend/tests/inventory.protocol.test.js
+backend/tests/item.instances.imbue.test.js
+backend/tests/item.value.imbue.test.js
+```
+
+#### Classification evidence
+
+- type → Features: feat
+- message-term → Combat: weapon
+- path → Inventory &amp; Loot: backend/src/middleware/inventoryProtocol.js
+- path → Inventory &amp; Loot: backend/src/routes/inventory.routes.js
+- path → Inventory &amp; Loot: backend/src/services/InventoryEntries.js
+- path → Inventory &amp; Loot: backend/src/services/InventoryService.js
+- path → Inventory &amp; Loot: backend/tests/inventory.gems.imbue.test.js
+- path → Inventory &amp; Loot: backend/tests/inventory.protocol.test.js
+- message-term → Inventory &amp; Loot: inventory
+- path → Persistence &amp; Backend: backend/README.md
+- path → Persistence &amp; Backend: backend/scripts/migrate\_imbue\_instances.js
+- path → Persistence &amp; Backend: backend/src/config/env.js
+- path → Persistence &amp; Backend: backend/src/config/gemImbuing.js
+- path → Persistence &amp; Backend: backend/src/middleware/inventoryProtocol.js
+- path → Persistence &amp; Backend: backend/src/models/Character.js
+- path → Persistence &amp; Backend: backend/src/models/EconomyTelemetryEvent.js
+- path → Persistence &amp; Backend: backend/src/routes/inventory.routes.js
+- path → Persistence &amp; Backend: backend/src/services/EconomyTelemetry.js
+- path → Persistence &amp; Backend: backend/src/services/GemOperations.js
+- path → Persistence &amp; Backend: backend/src/services/InventoryEntries.js
+- path → Persistence &amp; Backend: backend/src/services/InventoryService.js
+- path → Persistence &amp; Backend: backend/src/services/ItemInstances.js
+- path → Persistence &amp; Backend: backend/src/services/ItemUpgrades.js
+- path → Persistence &amp; Backend: backend/tests/economy.telemetry.services.test.js
+- path → Persistence &amp; Backend: backend/tests/fixtures/imbue-wire-contract.json
+- path → Persistence &amp; Backend: backend/tests/gem.imbuing.parity.test.js
+- path → Persistence &amp; Backend: backend/tests/integration/migrate.imbue.instances.test.js
+- path → Persistence &amp; Backend: backend/tests/inventory.gems.imbue.test.js
+- path → Persistence &amp; Backend: backend/tests/inventory.protocol.test.js
+- path → Persistence &amp; Backend: backend/tests/item.instances.imbue.test.js
+- path → Persistence &amp; Backend: backend/tests/item.value.imbue.test.js
+- path → Tests: backend/tests/economy.telemetry.services.test.js
+- path → Tests: backend/tests/fixtures/imbue-wire-contract.json
+- path → Tests: backend/tests/gem.imbuing.parity.test.js
+- path → Tests: backend/tests/integration/migrate.imbue.instances.test.js
+- path → Tests: backend/tests/inventory.gems.imbue.test.js
+- path → Tests: backend/tests/inventory.protocol.test.js
+- path → Tests: backend/tests/item.instances.imbue.test.js
+- path → Tests: backend/tests/item.value.imbue.test.js
+- message-term → Tests: Tests
+
+#### Diagnostics
+
+- No classification ambiguity detected.
+
+### 1b71e7b7f4a411e2772ce1524f6ecc18931d4eea
+
+[1b71e7b7f4a411e2772ce1524f6ecc18931d4eea](https://github.com/Astro-Rift-Games/ProjectGrimhold/commit/1b71e7b7f4a411e2772ce1524f6ecc18931d4eea)
+
+Date: 2026-12-05T02:51:19-03:00 · Classification: Features (explicit) · Systems: Extraction, Inventory & Loot, Networking & Sessions, UI, World & Visibility, Build & Tooling, Documentation, Tests
+
+Flags: primary or unclassified
+
+#### Original subject
+
+```text
+feat(town): add the Gemas tab to the Arcanist and the Blacksmith (TASK-347)
+```
+
+#### Original body
+
+```text
+The merchant shop gains a Gemas tab. The Arcanist fuses three identical
+gems and extracts the gems set in a piece; the Blacksmith removes the
+gems of a piece. Every operation shows a preview with its cost and its
+consequences and needs an explicit second confirmation; cancelling
+changes nothing (Doc 25 section 12).
+
+To review:
+- The tab only exists for the Arcanist (Fusion, Extraction) and the
+  Blacksmith (Removal); other merchants keep their tabs unchanged.
+- Sessions generate the transaction id once per preview, send once
+  while in flight and resend the same request after an unconfirmed
+  result; trades, upgrades and gem operations wait for each other.
+- MerchantShopUI.prefab: new GemsTabButton and GemsPanel, tab bar width
+  420 to 636. Unity also reserialized nine EquipmentTooltipView fields
+  with their default values; behavior is unchanged.
+
+Tests: fusion and piece operation sessions, the presentation, tab
+visibility per merchant and the prefab wiring.
+
+Docs: ItemInstanceArchitecture.md section 5.3 holds the implemented
+contract; CommerceArchitecture.md lists the gem services. The ODD
+tracker records the RED and GREEN evidence and the manual checklist.
+
+Refs: HacknPlan #973
+Player-Added: The Arcanist can now fuse three identical gems into a bigger one and recover the gems set in a piece of equipment.
+Player-Added: The Blacksmith can now remove the gems set in a piece of equipment while keeping the piece.
+```
+
+#### Changed paths
+
+```text
+Project Grimhold/Assets/Prefabs/UI/MerchantShopUI.prefab
+Project Grimhold/Assets/Scripts/Player/Presentation/MerchantGemIntentions.cs
+Project Grimhold/Assets/Scripts/Player/Presentation/MerchantGemIntentions.cs.meta
+Project Grimhold/Assets/Scripts/Player/Presentation/MerchantGemOperation.cs
+Project Grimhold/Assets/Scripts/Player/Presentation/MerchantGemOperation.cs.meta
+Project Grimhold/Assets/Scripts/Player/Presentation/MerchantGemOperationFlow.cs
+Project Grimhold/Assets/Scripts/Player/Presentation/MerchantGemOperationFlow.cs.meta
+Project Grimhold/Assets/Scripts/Player/Presentation/MerchantGemOperationText.cs
+Project Grimhold/Assets/Scripts/Player/Presentation/MerchantGemOperationText.cs.meta
+Project Grimhold/Assets/Scripts/Player/Presentation/MerchantGemPanel.cs
+Project Grimhold/Assets/Scripts/Player/Presentation/MerchantGemPanel.cs.meta
+Project Grimhold/Assets/Scripts/Player/Presentation/MerchantGemTabPolicy.cs
+Project Grimhold/Assets/Scripts/Player/Presentation/MerchantGemTabPolicy.cs.meta
+Project Grimhold/Assets/Scripts/Player/Presentation/MerchantGemViewModel.cs
+Project Grimhold/Assets/Scripts/Player/Presentation/MerchantGemViewModel.cs.meta
+Project Grimhold/Assets/Scripts/Player/Presentation/MerchantShopUI.cs
+Project Grimhold/Assets/Scripts/Player/Presentation/TownGemFusionSession.cs
+Project Grimhold/Assets/Scripts/Player/Presentation/TownGemFusionSession.cs.meta
+Project Grimhold/Assets/Scripts/Player/Presentation/TownGemOperationsPresentation.cs
+Project Grimhold/Assets/Scripts/Player/Presentation/TownGemOperationsPresentation.cs.meta
+Project Grimhold/Assets/Scripts/Player/Presentation/TownGemPieceOperationSession.cs
+Project Grimhold/Assets/Scripts/Player/Presentation/TownGemPieceOperationSession.cs.meta
+Project Grimhold/Assets/Scripts/Player/Presentation/TownMerchantPresenter.cs
+Project Grimhold/Assets/Tests/EditMode/Editor/Commerce/MerchantShopGemTabPrefabTests.cs
+Project Grimhold/Assets/Tests/EditMode/Editor/Commerce/MerchantShopGemTabPrefabTests.cs.meta
+Project Grimhold/Assets/Tests/EditMode/Editor/Commerce/MerchantShopGemTabTests.cs
+Project Grimhold/Assets/Tests/EditMode/Editor/Commerce/MerchantShopGemTabTests.cs.meta
+Project Grimhold/Assets/Tests/EditMode/Editor/Presentation/TownGemFusionSessionTests.cs
+Project Grimhold/Assets/Tests/EditMode/Editor/Presentation/TownGemFusionSessionTests.cs.meta
+Project Grimhold/Assets/Tests/EditMode/Editor/Presentation/TownGemOperationsPresentationTests.cs
+Project Grimhold/Assets/Tests/EditMode/Editor/Presentation/TownGemOperationsPresentationTests.cs.meta
+Project Grimhold/Assets/Tests/EditMode/Editor/Presentation/TownGemPieceOperationSessionTests.cs
+Project Grimhold/Assets/Tests/EditMode/Editor/Presentation/TownGemPieceOperationSessionTests.cs.meta
+Project Grimhold/Docs/Architecture/CommerceArchitecture.md
+Project Grimhold/Docs/Architecture/ItemInstanceArchitecture.md
+odd/tasks/task-347-gem-fusion-extraction.md
+```
+
+#### Classification evidence
+
+- type → Features: feat
+- path → Extraction: odd/tasks/task-347-gem-fusion-extraction.md
+- message-term → Extraction: Extraction
+- message-term → Inventory &amp; Loot: equipment
+- path → Networking &amp; Sessions: Project Grimhold/Assets/Scripts/Player/Presentation/TownGemFusionSession.cs
+- path → Networking &amp; Sessions: Project Grimhold/Assets/Scripts/Player/Presentation/TownGemFusionSession.cs.meta
+- path → Networking &amp; Sessions: Project Grimhold/Assets/Scripts/Player/Presentation/TownGemPieceOperationSession.cs
+- path → Networking &amp; Sessions: Project Grimhold/Assets/Scripts/Player/Presentation/TownGemPieceOperationSession.cs.meta
+- path → Networking &amp; Sessions: Project Grimhold/Assets/Tests/EditMode/Editor/Presentation/TownGemFusionSessionTests.cs
+- path → Networking &amp; Sessions: Project Grimhold/Assets/Tests/EditMode/Editor/Presentation/TownGemFusionSessionTests.cs.meta
+- path → Networking &amp; Sessions: Project Grimhold/Assets/Tests/EditMode/Editor/Presentation/TownGemPieceOperationSessionTests.cs
+- path → Networking &amp; Sessions: Project Grimhold/Assets/Tests/EditMode/Editor/Presentation/TownGemPieceOperationSessionTests.cs.meta
+- path → Networking &amp; Sessions: odd/tasks/task-347-gem-fusion-extraction.md
+- path → UI: Project Grimhold/Assets/Prefabs/UI/MerchantShopUI.prefab
+- path → UI: Project Grimhold/Assets/Scripts/Player/Presentation/MerchantShopUI.cs
+- message-term → World &amp; Visibility: visibility
+- path → Build &amp; Tooling: Project Grimhold/Assets/Tests/EditMode/Editor/Commerce/MerchantShopGemTabPrefabTests.cs
+- path → Build &amp; Tooling: Project Grimhold/Assets/Tests/EditMode/Editor/Commerce/MerchantShopGemTabPrefabTests.cs.meta
+- path → Build &amp; Tooling: Project Grimhold/Assets/Tests/EditMode/Editor/Commerce/MerchantShopGemTabTests.cs
+- path → Build &amp; Tooling: Project Grimhold/Assets/Tests/EditMode/Editor/Commerce/MerchantShopGemTabTests.cs.meta
+- path → Build &amp; Tooling: Project Grimhold/Assets/Tests/EditMode/Editor/Presentation/TownGemFusionSessionTests.cs
+- path → Build &amp; Tooling: Project Grimhold/Assets/Tests/EditMode/Editor/Presentation/TownGemFusionSessionTests.cs.meta
+- path → Build &amp; Tooling: Project Grimhold/Assets/Tests/EditMode/Editor/Presentation/TownGemOperationsPresentationTests.cs
+- path → Build &amp; Tooling: Project Grimhold/Assets/Tests/EditMode/Editor/Presentation/TownGemOperationsPresentationTests.cs.meta
+- path → Build &amp; Tooling: Project Grimhold/Assets/Tests/EditMode/Editor/Presentation/TownGemPieceOperationSessionTests.cs
+- path → Build &amp; Tooling: Project Grimhold/Assets/Tests/EditMode/Editor/Presentation/TownGemPieceOperationSessionTests.cs.meta
+- path → Documentation: Project Grimhold/Docs/Architecture/CommerceArchitecture.md
+- path → Documentation: Project Grimhold/Docs/Architecture/ItemInstanceArchitecture.md
+- path → Tests: Project Grimhold/Assets/Tests/EditMode/Editor/Commerce/MerchantShopGemTabPrefabTests.cs
+- path → Tests: Project Grimhold/Assets/Tests/EditMode/Editor/Commerce/MerchantShopGemTabPrefabTests.cs.meta
+- path → Tests: Project Grimhold/Assets/Tests/EditMode/Editor/Commerce/MerchantShopGemTabTests.cs
+- path → Tests: Project Grimhold/Assets/Tests/EditMode/Editor/Commerce/MerchantShopGemTabTests.cs.meta
+- path → Tests: Project Grimhold/Assets/Tests/EditMode/Editor/Presentation/TownGemFusionSessionTests.cs
+- path → Tests: Project Grimhold/Assets/Tests/EditMode/Editor/Presentation/TownGemFusionSessionTests.cs.meta
+- path → Tests: Project Grimhold/Assets/Tests/EditMode/Editor/Presentation/TownGemOperationsPresentationTests.cs
+- path → Tests: Project Grimhold/Assets/Tests/EditMode/Editor/Presentation/TownGemOperationsPresentationTests.cs.meta
+- path → Tests: Project Grimhold/Assets/Tests/EditMode/Editor/Presentation/TownGemPieceOperationSessionTests.cs
+- path → Tests: Project Grimhold/Assets/Tests/EditMode/Editor/Presentation/TownGemPieceOperationSessionTests.cs.meta
+- message-term → Tests: Tests
+
+#### Diagnostics
+
+- No classification ambiguity detected.
+
+### eda8a772c406419c4bc5ca2a3ab456dbdb9b17f0
+
+[eda8a772c406419c4bc5ca2a3ab456dbdb9b17f0](https://github.com/Astro-Rift-Games/ProjectGrimhold/commit/eda8a772c406419c4bc5ca2a3ab456dbdb9b17f0)
+
+Date: 2026-12-05T02:51:10-03:00 · Classification: Features (explicit) · Systems: Abilities, Extraction, Inventory & Loot, Networking & Sessions, Persistence & Backend, Build & Tooling, Tests
+
+Flags: primary or unclassified
+
+#### Original subject
+
+```text
+feat(gems): add client rules and services for gem operations (TASK-347)
+```
+
+#### Original body
+
+```text
+Unity can now preview and request the three Town gem operations: the
+pure rules mirror the backend so the player sees the result, the cost
+and any blocking reason before confirming, and the Town coordinator
+applies the authoritative result to the local profile.
+
+Contract to review:
+- GemFusionRules mirrors the backend fusion config (50, 150 and 350
+  Gold; 12% and 3% secondary chances; directed secondary disabled) and
+  is pinned by backend/tests/gem.fusion.parity.test.js.
+- GemPieceOperationRules previews extraction capacity (only a destroyed
+  Inventory piece frees a slot) and Blacksmith removal eligibility.
+- Requests address a stash or loadout slot, or an equipped piece
+  (pieceList "equipment" plus equipmentSlot); the coordinator applies
+  the server currency and preparedEquipment, and only skips
+  reconciliation for codes that prove nothing was applied.
+
+Tests: fusion and piece rules, request and result JSON shapes, and the
+coordinator (apply, stale revision, repeat guard, equipped pieces).
+
+Refs: HacknPlan #973
+```
+
+#### Changed paths
+
+```text
+Project Grimhold/Assets/Scripts/Backend/BackendErrorUtility.cs
+Project Grimhold/Assets/Scripts/Backend/FuseGemsRequest.cs
+Project Grimhold/Assets/Scripts/Backend/FuseGemsRequest.cs.meta
+Project Grimhold/Assets/Scripts/Backend/GemOperationResult.cs
+Project Grimhold/Assets/Scripts/Backend/GemOperationResult.cs.meta
+Project Grimhold/Assets/Scripts/Backend/GemPieceOperationRequest.cs
+Project Grimhold/Assets/Scripts/Backend/GemPieceOperationRequest.cs.meta
+Project Grimhold/Assets/Scripts/Backend/InventoryClient.cs
+Project Grimhold/Assets/Scripts/Backend/InventoryRequestJson.cs
+Project Grimhold/Assets/Scripts/Player/Equipment/GemFusionRules.cs
+Project Grimhold/Assets/Scripts/Player/Equipment/GemFusionRules.cs.meta
+Project Grimhold/Assets/Scripts/Player/Equipment/GemPieceOperationRules.cs
+Project Grimhold/Assets/Scripts/Player/Equipment/GemPieceOperationRules.cs.meta
+Project Grimhold/Assets/Scripts/Stash/IRemoteGemOperationService.cs
+Project Grimhold/Assets/Scripts/Stash/IRemoteGemOperationService.cs.meta
+Project Grimhold/Assets/Scripts/Stash/RemoteInventoryService.cs
+Project Grimhold/Assets/Scripts/Stash/StashTransferCoordinator.cs
+Project Grimhold/Assets/Tests/EditMode/Editor/Backend/GemOperationRequestJsonTests.cs
+Project Grimhold/Assets/Tests/EditMode/Editor/Backend/GemOperationRequestJsonTests.cs.meta
+Project Grimhold/Assets/Tests/EditMode/Editor/Equipment/GemFusionRulesTests.cs
+Project Grimhold/Assets/Tests/EditMode/Editor/Equipment/GemFusionRulesTests.cs.meta
+Project Grimhold/Assets/Tests/EditMode/Editor/Equipment/GemPieceOperationRulesTests.cs
+Project Grimhold/Assets/Tests/EditMode/Editor/Equipment/GemPieceOperationRulesTests.cs.meta
+Project Grimhold/Assets/Tests/EditMode/Editor/Stash/GemOperationCoordinatorTests.cs
+Project Grimhold/Assets/Tests/EditMode/Editor/Stash/GemOperationCoordinatorTests.cs.meta
+backend/tests/gem.fusion.parity.test.js
+```
+
+#### Classification evidence
+
+- type → Features: feat
+- path → Abilities: Project Grimhold/Assets/Scripts/Backend/BackendErrorUtility.cs
+- message-term → Extraction: extraction
+- path → Inventory &amp; Loot: Project Grimhold/Assets/Scripts/Backend/InventoryClient.cs
+- path → Inventory &amp; Loot: Project Grimhold/Assets/Scripts/Backend/InventoryRequestJson.cs
+- path → Inventory &amp; Loot: Project Grimhold/Assets/Scripts/Player/Equipment/GemFusionRules.cs
+- path → Inventory &amp; Loot: Project Grimhold/Assets/Scripts/Player/Equipment/GemFusionRules.cs.meta
+- path → Inventory &amp; Loot: Project Grimhold/Assets/Scripts/Player/Equipment/GemPieceOperationRules.cs
+- path → Inventory &amp; Loot: Project Grimhold/Assets/Scripts/Player/Equipment/GemPieceOperationRules.cs.meta
+- path → Inventory &amp; Loot: Project Grimhold/Assets/Scripts/Stash/RemoteInventoryService.cs
+- path → Inventory &amp; Loot: Project Grimhold/Assets/Tests/EditMode/Editor/Equipment/GemFusionRulesTests.cs
+- path → Inventory &amp; Loot: Project Grimhold/Assets/Tests/EditMode/Editor/Equipment/GemFusionRulesTests.cs.meta
+- path → Inventory &amp; Loot: Project Grimhold/Assets/Tests/EditMode/Editor/Equipment/GemPieceOperationRulesTests.cs
+- path → Inventory &amp; Loot: Project Grimhold/Assets/Tests/EditMode/Editor/Equipment/GemPieceOperationRulesTests.cs.meta
+- message-term → Inventory &amp; Loot: Inventory
+- path → Networking &amp; Sessions: Project Grimhold/Assets/Scripts/Player/Equipment/GemFusionRules.cs
+- path → Networking &amp; Sessions: Project Grimhold/Assets/Scripts/Player/Equipment/GemFusionRules.cs.meta
+- path → Networking &amp; Sessions: Project Grimhold/Assets/Tests/EditMode/Editor/Equipment/GemFusionRulesTests.cs
+- path → Networking &amp; Sessions: Project Grimhold/Assets/Tests/EditMode/Editor/Equipment/GemFusionRulesTests.cs.meta
+- path → Networking &amp; Sessions: backend/tests/gem.fusion.parity.test.js
+- path → Persistence &amp; Backend: Project Grimhold/Assets/Scripts/Backend/BackendErrorUtility.cs
+- path → Persistence &amp; Backend: Project Grimhold/Assets/Scripts/Backend/FuseGemsRequest.cs
+- path → Persistence &amp; Backend: Project Grimhold/Assets/Scripts/Backend/FuseGemsRequest.cs.meta
+- path → Persistence &amp; Backend: Project Grimhold/Assets/Scripts/Backend/GemOperationResult.cs
+- path → Persistence &amp; Backend: Project Grimhold/Assets/Scripts/Backend/GemOperationResult.cs.meta
+- path → Persistence &amp; Backend: Project Grimhold/Assets/Scripts/Backend/GemPieceOperationRequest.cs
+- path → Persistence &amp; Backend: Project Grimhold/Assets/Scripts/Backend/GemPieceOperationRequest.cs.meta
+- path → Persistence &amp; Backend: Project Grimhold/Assets/Scripts/Backend/InventoryClient.cs
+- path → Persistence &amp; Backend: Project Grimhold/Assets/Scripts/Backend/InventoryRequestJson.cs
+- path → Persistence &amp; Backend: Project Grimhold/Assets/Tests/EditMode/Editor/Backend/GemOperationRequestJsonTests.cs
+- path → Persistence &amp; Backend: Project Grimhold/Assets/Tests/EditMode/Editor/Backend/GemOperationRequestJsonTests.cs.meta
+- path → Persistence &amp; Backend: backend/tests/gem.fusion.parity.test.js
+- message-term → Persistence &amp; Backend: backend
+- path → Build &amp; Tooling: Project Grimhold/Assets/Tests/EditMode/Editor/Backend/GemOperationRequestJsonTests.cs
+- path → Build &amp; Tooling: Project Grimhold/Assets/Tests/EditMode/Editor/Backend/GemOperationRequestJsonTests.cs.meta
+- path → Build &amp; Tooling: Project Grimhold/Assets/Tests/EditMode/Editor/Equipment/GemFusionRulesTests.cs
+- path → Build &amp; Tooling: Project Grimhold/Assets/Tests/EditMode/Editor/Equipment/GemFusionRulesTests.cs.meta
+- path → Build &amp; Tooling: Project Grimhold/Assets/Tests/EditMode/Editor/Equipment/GemPieceOperationRulesTests.cs
+- path → Build &amp; Tooling: Project Grimhold/Assets/Tests/EditMode/Editor/Equipment/GemPieceOperationRulesTests.cs.meta
+- path → Build &amp; Tooling: Project Grimhold/Assets/Tests/EditMode/Editor/Stash/GemOperationCoordinatorTests.cs
+- path → Build &amp; Tooling: Project Grimhold/Assets/Tests/EditMode/Editor/Stash/GemOperationCoordinatorTests.cs.meta
+- path → Tests: Project Grimhold/Assets/Tests/EditMode/Editor/Backend/GemOperationRequestJsonTests.cs
+- path → Tests: Project Grimhold/Assets/Tests/EditMode/Editor/Backend/GemOperationRequestJsonTests.cs.meta
+- path → Tests: Project Grimhold/Assets/Tests/EditMode/Editor/Equipment/GemFusionRulesTests.cs
+- path → Tests: Project Grimhold/Assets/Tests/EditMode/Editor/Equipment/GemFusionRulesTests.cs.meta
+- path → Tests: Project Grimhold/Assets/Tests/EditMode/Editor/Equipment/GemPieceOperationRulesTests.cs
+- path → Tests: Project Grimhold/Assets/Tests/EditMode/Editor/Equipment/GemPieceOperationRulesTests.cs.meta
+- path → Tests: Project Grimhold/Assets/Tests/EditMode/Editor/Stash/GemOperationCoordinatorTests.cs
+- path → Tests: Project Grimhold/Assets/Tests/EditMode/Editor/Stash/GemOperationCoordinatorTests.cs.meta
+- path → Tests: backend/tests/gem.fusion.parity.test.js
+- message-term → Tests: tests
+
+#### Diagnostics
+
+- No classification ambiguity detected.
+
+### 4ba233b7d7a1f08dd0cd2eeb7310140951f37ec4
+
+[4ba233b7d7a1f08dd0cd2eeb7310140951f37ec4](https://github.com/Astro-Rift-Games/ProjectGrimhold/commit/4ba233b7d7a1f08dd0cd2eeb7310140951f37ec4)
+
+Date: 2026-12-05T02:50:58-03:00 · Classification: Features (explicit) · Systems: Combat, Extraction, Inventory & Loot, Networking & Sessions, Persistence & Backend, Tests
+
+Flags: primary or unclassified
+
+#### Original subject
+
+```text
+feat(gems): add gem fusion, extraction and removal endpoints (TASK-347)
+```
+
+#### Original body
+
+```text
+The backend can now fuse three identical gems into one of the next
+size, recover every gem set in a piece while destroying it (Arcanist),
+and destroy the gems of a piece while keeping it (Blacksmith), as Doc
+25 sections 5, 11 and 12 require.
+
+Contract to review:
+- POST /character/me/inventory/gems/fuse, /extract and /remove, under
+  the same gates as gem install (pending reservation, schema, single
+  revision-guarded write).
+- Fusion costs 50, 150 or 350 Gold by input size; the new gem gets a
+  new instance id and origin "town". Only a conventional Perfect rolls
+  the spontaneous secondary (12% conventional, 3% special); the
+  directed secondary stays disabled by configuration.
+- Extract and remove address a stash or loadout slot, or an equipped
+  piece through pieceList "equipment" plus equipmentSlot. Removal
+  rejects magic weapons; upgrades still preserve installed gems.
+- Receipt types fuse_gems, extract_gems and remove_gems store the full
+  outcome, so a replay never re-rolls or charges again.
+- Fusion Gold is recorded as gem_fusion economy telemetry on the first
+  commit only.
+
+Tests: fusion (rules, costs, rejections, secondary bands, replay),
+extraction and removal (stash, loadout, equipped, capacity, replay) and
+fusion telemetry. README documents the three routes.
+
+Refs: HacknPlan #973
+```
+
+#### Changed paths
+
+```text
+backend/README.md
+backend/src/config/gemFusion.js
+backend/src/models/Character.js
+backend/src/models/EconomyTelemetryEvent.js
+backend/src/routes/inventory.routes.js
+backend/src/services/EconomyTelemetry.js
+backend/src/services/GemOperations.js
+backend/src/services/InventoryService.js
+backend/tests/economy.telemetry.services.test.js
+backend/tests/inventory.gems.extraction.test.js
+backend/tests/inventory.gems.fusion.test.js
+```
+
+#### Classification evidence
+
+- type → Features: feat
+- message-term → Combat: weapons
+- path → Extraction: backend/tests/inventory.gems.extraction.test.js
+- message-term → Extraction: extraction
+- path → Inventory &amp; Loot: backend/src/routes/inventory.routes.js
+- path → Inventory &amp; Loot: backend/src/services/InventoryService.js
+- path → Inventory &amp; Loot: backend/tests/inventory.gems.extraction.test.js
+- path → Inventory &amp; Loot: backend/tests/inventory.gems.fusion.test.js
+- message-term → Inventory &amp; Loot: inventory
+- path → Networking &amp; Sessions: backend/src/config/gemFusion.js
+- path → Networking &amp; Sessions: backend/tests/inventory.gems.fusion.test.js
+- path → Persistence &amp; Backend: backend/README.md
+- path → Persistence &amp; Backend: backend/src/config/gemFusion.js
+- path → Persistence &amp; Backend: backend/src/models/Character.js
+- path → Persistence &amp; Backend: backend/src/models/EconomyTelemetryEvent.js
+- path → Persistence &amp; Backend: backend/src/routes/inventory.routes.js
+- path → Persistence &amp; Backend: backend/src/services/EconomyTelemetry.js
+- path → Persistence &amp; Backend: backend/src/services/GemOperations.js
+- path → Persistence &amp; Backend: backend/src/services/InventoryService.js
+- path → Persistence &amp; Backend: backend/tests/economy.telemetry.services.test.js
+- path → Persistence &amp; Backend: backend/tests/inventory.gems.extraction.test.js
+- path → Persistence &amp; Backend: backend/tests/inventory.gems.fusion.test.js
+- message-term → Persistence &amp; Backend: backend
+- path → Tests: backend/tests/economy.telemetry.services.test.js
+- path → Tests: backend/tests/inventory.gems.extraction.test.js
+- path → Tests: backend/tests/inventory.gems.fusion.test.js
+- message-term → Tests: Tests
+
+#### Diagnostics
+
+- No classification ambiguity detected.
 
 ### bfe6c3d8826e47602a800505d4301b341e0d0ae9
 

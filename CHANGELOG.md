@@ -57,6 +57,8 @@ What's new in Project Grimhold. Only changes included in published releases are 
 - Estabilidad gems reduce the distance you are knocked back.
 - Sanacion gems increase the healing you receive.
 - equipment tooltips describe special gem effects.
+- The Arcanist can now fuse three identical gems into a bigger one and recover the gems set in a piece of equipment.
+- The Blacksmith can now remove the gems set in a piece of equipment while keeping the piece.
 
 ### Improved
 
@@ -214,6 +216,8 @@ What's new in Project Grimhold. Only changes included in published releases are 
 - Armor tooltips no longer glue the bonus line onto the magical defense value.
 - Shield tooltips no longer merge the defend reduction and frontal cone values into one line.
 - You can start a new raid again after a previous raid was interrupted abruptly.
+- If you are defeated while disconnected, reconnecting before the expedition ends now shows your results or spectator view instead of sending you back to Town.
+- Dungeon phases now arrive at their scheduled times even after players push the Dungeon into an earlier phase, and the pressure timer no longer jumps.
 
 ### Balanced
 
