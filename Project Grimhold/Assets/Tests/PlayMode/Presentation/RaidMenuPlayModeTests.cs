@@ -134,6 +134,63 @@ namespace Tests.PlayMode.Presentation
             Assert.That(ReadSuppressionCount(_inputReader), Is.GreaterThan(0));
         }
 
+        // TASK-327 S6: a player defeated while disconnected binds its Raid presentation to an already
+        // Defeated participant after reconnecting. Binding late must reach the same defeated presentation
+        // the connected defeated player reached, exactly once, without relying on observing the transition.
+        [UnityTest]
+        public IEnumerator RaidMenu_BindingToAnAlreadyDefeatedParticipant_EntersTheDefeatedPresentationOnce()
+        {
+            yield return StartRunnerAndSpawnPlayer();
+
+            PlayerCharacter character = _playerObject.GetComponent<PlayerCharacter>();
+            RaidMenuPresenter menuPresenter = _playerObject.GetComponentInChildren<RaidMenuPresenter>(true);
+            RaidMenuView menuView = _playerObject.GetComponentInChildren<RaidMenuView>(true);
+            RaidInventoryPresenter inventoryPresenter =
+                _playerObject.GetComponentInChildren<RaidInventoryPresenter>(true);
+
+            _defeatDriver.Target = character;
+            _defeatDriver.Receiver = _playerObject.GetComponent<PlayerLootReceiver>();
+            _defeatDriver.IsRequested = true;
+
+            NetworkRaidParticipant participant = _playerObject
+                .GetComponent<RaidAvatarParticipantLink>()
+                .TryResolveParticipant(out NetworkRaidParticipant resolved) ? resolved : null;
+            Assert.That(participant, Is.Not.Null);
+
+            yield return WaitUntil(
+                () => participant.State == RaidParticipantState.Defeated && menuView.SpectatorBarRoot.activeSelf,
+                "Character defeat simulation failed to trigger.");
+            yield return null;
+
+            int suppressionWhenConnected = ReadSuppressionCount(_inputReader);
+            bool menuOpenWhenConnected = menuPresenter.IsOpen;
+            Assert.That(suppressionWhenConnected, Is.GreaterThan(0));
+
+            // The reconnected client never observes the Raiding -> Defeated transition: it binds to the
+            // already Defeated participant.
+            menuPresenter.Unbind();
+            Assert.That(ReadSuppressionCount(_inputReader), Is.Zero);
+            Assert.That(menuView.SpectatorBarRoot.activeSelf, Is.False);
+
+            menuPresenter.Bind(character, _inputReader, inventoryPresenter, _runner);
+            yield return null;
+
+            Assert.That(menuView.SpectatorBarRoot.activeSelf, Is.True,
+                "The defeated presentation must be entered at bind, as for a connected defeated player.");
+            Assert.That(menuPresenter.IsOpen, Is.EqualTo(menuOpenWhenConnected));
+            Assert.That(ReadSuppressionCount(_inputReader), Is.EqualTo(suppressionWhenConnected));
+
+            // Later frames observe a participant that is already Defeated: the presentation is not entered again.
+            for (int frame = 0; frame < 10; frame++)
+            {
+                yield return null;
+            }
+
+            Assert.That(menuView.SpectatorBarRoot.activeSelf, Is.True);
+            Assert.That(menuPresenter.IsOpen, Is.EqualTo(menuOpenWhenConnected));
+            Assert.That(ReadSuppressionCount(_inputReader), Is.EqualTo(suppressionWhenConnected));
+        }
+
         [UnityTest]
         public IEnumerator RaidMenu_ResultsLootAndLevelUp_ArePresentedFromTheSerializedPrefab()
         {

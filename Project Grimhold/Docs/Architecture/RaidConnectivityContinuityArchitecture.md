@@ -34,8 +34,8 @@ Every transition has a strict owner and conditions:
 | Peer Departure &rarr; Retention | State Authority (Host) via `NetworkSpawnManager.OnPlayerLeft`, delegating to pure rules | Participant is `Raiding` (Active or Downed) and budget config is valid (regardless of whether a teammate decider exists). |
 | Budget Consumption | `RaidParticipantConnectivity` (State Authority, `FixedUpdateNetwork`) | `IsDisconnected && State == Raiding && RemainingBudgetTicks > 0` |
 | Budget Exhausted &rarr; Decision Available | Derived from `RaidParticipantConnectivity` | `RemainingBudgetTicks == 0` (sticky state). |
-| Retained &rarr; Connected (Reconnect) | State Authority via validated rebind | Requesting profile is retained, `RaidGenerationId` matches, `Raiding`, not yet resolved. Pauses budget consumption. |
-| Confirm "Continue without teammate" | State Authority validating RPC from teammate | Teammate confirms absence. State Authority resolves race conditions. Idempotent. Forced defeat with 0% XP. |
+| Retained &rarr; Connected (Reconnect) | State Authority via validated rebind (`RaidReconnectAdmissionRules`, shared by the connection-request gate and the arrival gate) | Requesting profile is retained, not terminal, `RaidGenerationId` matches, and the participant is `Raiding` (rebound with its avatar; pauses budget consumption) or `Defeated` (TASK-327: rebound **without** an avatar, stays `Defeated`, its result is not re-resolved). The arrival gate also requires the SEC-59.4 reservation proof. `Extracted` and `Aborted` are rejected. |
+| Confirm "Continue without teammate" | State Authority validating RPC from teammate | Teammate confirms absence. State Authority resolves race conditions. Idempotent: a target that is no longer a disconnected `Raiding` participant is rejected with no effect. Forced defeat with 0% XP; the participant stays retained as `Defeated` and readmittable (TASK-327). |
 | No Decider &rarr; Retention Maintained | `NetworkSpawnManager` (Host) | Under authoritative GD (Doc 06 §18 & §19), the absence of a decider (solo, or teammate dead/disconnected) does NOT finalize the retained raider. The character remains in Dungeon consuming budget until reconnection, natural defeat, or match closure. |
 | Natural Defeat (drain/damage) | Existing `HandleDeath` &rarr; `TryMarkDefeated` | A retained Downed participant drains to 0 or takes fatal damage (0% provisional XP retained if disconnected). |
 
@@ -60,11 +60,18 @@ A teammate who is `Defeated` (spectating) is **not** eligible to decide the fate
 ## 5. Retention and Disconnect Policies
 
 ### Not Marking Terminal
-Crucially, when a profile is retained upon departure, **it must NOT be marked as terminal** in the `_controlledReturns` registry. Marking it terminal would cause `TryAdmitPlayer` to reject the reconnection attempt. The terminal marking is reserved for definitive exits (Defeated, Extracted, Abandoned).
+Crucially, when a profile is retained upon departure, **it must NOT be marked as terminal** in the `_controlledReturns` registry. Marking it terminal would cause the reconnect admission gates to reject the reconnection attempt. The terminal marking is reserved for definitive exits (Extracted, Abandoned, absolute-closure Collapse defeat, definitive disconnect).
+
+TASK-327: a participant defeated **while disconnected** (natural defeat of a Downed body, or forced defeat through "Continuar sin compañero") is not a definitive exit. It is neither marked terminal nor removed from `DisconnectedParticipantRegistry`; it stays retained as `Defeated` so it can be readmitted if it reconnects while the expedition continues. The registry keeps `Defeated` entries but only a `Raiding` entry counts as unresolved (`HasUnresolvedRetainedParticipant`), so `HasRaidingParticipants` and Raid closure are unchanged. Absolute-closure Collapse defeat keeps marking the profile terminal and removing it from the registry.
+
+### Defeated Readmission
+`RaidReconnectAdmissionRules` decides admission from the terminal marker, whether a participant is retained, its state, the Raid generation match and (arrival gate only) the reservation proof. Outcomes are `Reject`, `AdmitRaiding` and `AdmitDefeated`. A `Defeated` admission goes through `TryBindRetainedParticipant` without creating an avatar: the participant keeps its state and result, the corpse gets no Input Authority, `IsDisconnected` is cleared and the entry leaves the registry. `IsAbsenceConfirmed` is not cleared. Raiding admission is unchanged. A retained `Defeated` entry never counts as an unresolved raider for closure, the lost-decider fallback, Collapse defeat or Raid closure abort.
+
+Client side (TASK-327). The reconnecting Client finishes its local admission with `RaidReconnectLocalAdmissionRules`: the local PlayerObject's participant must carry the reconnecting `ProfileId` and either be `Raiding` with a resolvable current avatar (unchanged) or be `Defeated`, which needs no avatar. `Extracted` and `Aborted` are not admitted. The continuation in `SessionConnectionCoordinator.ReconnectToRaidAsync` (state `Raid`, ticket saved) does not read the avatar, so it is shared by both paths. The Client binds its Raid presentation to the corpse through the avatar link and reaches spectator or Results as described in `RaidDefeatAndSpectatorArchitecture.md` (Defeated reconnection). The defeat result reaches it through replicated participant state, so a Client that was offline when the Host published it still commits it once.
 
 ### Session Reopening Policy
 `SessionInfo.IsOpen` dictates whether the match accepts incoming connections. The session gate logic is:
-* `IsOpen = true` **only** while there is &ge; 1 retained, disconnected participant.
+* `IsOpen = true` **only** while there is &ge; 1 retained, disconnected participant that can still reconnect: a `Raiding` one, or (TASK-327) one defeated while disconnected and still retained (`HasReadmittableRetainedParticipant`). This is independent of `HasRaidingParticipants`, which counts only `Raiding`.
 * Reopening the session validates by `ProfileId` + `RaidGenerationId` and disconnects unauthorized joiners. 
 
 ### Misconfiguration Fail-safe (not a gameplay rule)
@@ -92,7 +99,7 @@ Reconnections and teammate confirmations ("Continue without teammate") may race 
 The Host enforces single-writer ordering:
 * **The first to arrive wins.** 
 * If reconnection arrives first, the option to confirm disappears, and a subsequent confirmation RPC is rejected cleanly with no effect.
-* If confirmation arrives first, the participant undergoes forced Defeat. A subsequent reconnection attempt is rejected cleanly, as the profile is now terminal.
+* If confirmation arrives first, the participant undergoes forced Defeat and stays retained as `Defeated` (TASK-327). A subsequent reconnection attempt is admitted as a `Defeated` readmission (no avatar, result already resolved) instead of being rejected. A second confirmation against it is rejected cleanly with no effect, as the target is no longer `Raiding`.
 
 ## 7. Integration Points
 
@@ -124,7 +131,7 @@ The Host enforces single-writer ordering:
 
 ## 9. Follow-ups (Outside Scope)
 
-* **FU-1**: Reconnecting a participant who is already `Defeated` (entering as a spectator or viewing Results).
+* **FU-1**: Reconnecting a participant who is already `Defeated` (entering as a spectator or viewing Results) — **Implemented in TASK-327** for a participant defeated while disconnected: the Host admits it without an avatar (`RaidReconnectAdmissionRules`) and the Client completes its local admission without one (`RaidReconnectLocalAdmissionRules`). Out of scope: a connected `Defeated` player who later disconnects, a second reconnect of a readmitted player, reconnect after the Raid ended and Host Migration of a retained `Defeated` participant.
 * **FU-2**: Full team extraction mechanics (shared quota, shared Sanctuary, shared countdown as required by GD 06 §15) — **Implemented in US-53 (`TASK-190`, `TASK-191`)**.
 * **FU-3**: Host Migration coverage for retained disconnected participants — implemented by FIX-51 (re-retention on the replacement Host, budget paused during the recovery window, room kept open while a retained participant may reconnect); multi-process evidence recorded for the reconnect, see `HostMigrationRecoveryArchitecture.md`.
 * **FU-4**: Automatic retry or countdown UI on the client side for reconnection.

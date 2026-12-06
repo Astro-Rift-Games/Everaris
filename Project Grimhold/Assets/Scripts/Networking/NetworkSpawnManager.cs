@@ -3028,20 +3028,22 @@ public sealed class NetworkSpawnManager : NetworkRunnerCallbacksAdapter
         if (TryValidateReconnectToken(token, out RaidReconnectPayload reconnectPayload))
         {
             var returnKey = new ControlledReturnKey(reconnectPayload.ProfileId.Value, reconnectPayload.RaidGenerationId);
-            if (_controlledReturns.IsTerminal(in returnKey) ||
-                !_disconnectedRegistry.IsRetained(reconnectPayload.ProfileId) ||
-                !_disconnectedRegistry.TryGetRetainedParticipant(reconnectPayload.ProfileId, out NetworkObject participantObject) ||
-                participantObject == null ||
-                !participantObject.TryGetBehaviour(out NetworkRaidParticipant participant) ||
-                participant.State != RaidParticipantState.Raiding ||
-                participant.RaidGenerationId.ToString() != reconnectPayload.RaidGenerationId)
+            TryResolveRetainedReconnectParticipant(
+                reconnectPayload,
+                out _,
+                out NetworkRaidParticipant participant);
+            RaidReconnectAdmissionDecision admission = RaidReconnectAdmissionRules.EvaluateConnectionRequest(
+                _controlledReturns.IsTerminal(in returnKey),
+                participant != null ? participant.State : (RaidParticipantState?)null,
+                DoesReconnectGenerationMatch(participant, reconnectPayload));
+            if (admission == RaidReconnectAdmissionDecision.Reject)
             {
                 Debug.LogWarning($"[NetworkSpawnManager] Refusing reconnect request: invalid, terminal or not retained profile {reconnectPayload.ProfileId.Value}.");
                 request.Refuse();
             }
             else
             {
-                Debug.Log($"[NetworkSpawnManager] Accepting reconnect request for profile {reconnectPayload.ProfileId.Value}.");
+                Debug.Log($"[NetworkSpawnManager] Accepting reconnect request for profile {reconnectPayload.ProfileId.Value} ({admission}).");
             }
             return;
         }
@@ -6376,36 +6378,78 @@ public sealed class NetworkSpawnManager : NetworkRunnerCallbacksAdapter
         return RaidReconnectPayloadCodec.TryDecode(token, out payload) && payload.IsValid;
     }
 
+    /// <summary>
+    /// Resolves the participant retained for the payload's profile. <paramref name="participant"/> is
+    /// null when none is retained, which the admission rule treats as a rejection.
+    /// </summary>
+    private bool TryResolveRetainedReconnectParticipant(
+        RaidReconnectPayload payload,
+        out NetworkObject participantObject,
+        out NetworkRaidParticipant participant)
+    {
+        participant = null;
+        return _disconnectedRegistry.TryGetRetainedParticipant(payload.ProfileId, out participantObject) &&
+               participantObject != null &&
+               participantObject.TryGetBehaviour(out participant);
+    }
+
+    private static bool DoesReconnectGenerationMatch(
+        NetworkRaidParticipant participant,
+        RaidReconnectPayload payload)
+    {
+        return participant != null &&
+               participant.RaidGenerationId.ToString() == payload.RaidGenerationId;
+    }
+
     private bool TryHandleReconnectArrival(PlayerRef player, RaidReconnectPayload payload)
     {
-        if (!_disconnectedRegistry.IsRetained(payload.ProfileId) ||
-            !_disconnectedRegistry.TryGetRetainedParticipant(payload.ProfileId, out NetworkObject participantObject) ||
-            participantObject == null ||
-            !participantObject.TryGetBehaviour(out NetworkRaidParticipant participant) ||
-            participant.State != RaidParticipantState.Raiding ||
-            participant.RaidGenerationId.ToString() != payload.RaidGenerationId)
-        {
-            Debug.LogWarning($"[NetworkSpawnManager] Reconnect arrival rejected for {payload.ProfileId.Value}.");
-            return false;
-        }
+        TryResolveRetainedReconnectParticipant(
+            payload,
+            out NetworkObject participantObject,
+            out NetworkRaidParticipant participant);
 
         // SEC-59.4: Hardening reconnect proof against participant reservation
-        string participantReservation = participant.LoadoutReservationId.ToString();
-        if (!IsReconnectReservationProofValid(participantReservation, payload.ReservationId))
+        string participantReservation = participant != null ? participant.LoadoutReservationId.ToString() : null;
+        bool isReservationProofValid = participant == null ||
+            IsReconnectReservationProofValid(participantReservation, payload.ReservationId);
+
+        var returnKey = new ControlledReturnKey(payload.ProfileId.Value, payload.RaidGenerationId);
+        RaidReconnectAdmissionDecision admission = RaidReconnectAdmissionRules.EvaluateArrival(
+            _controlledReturns.IsTerminal(in returnKey),
+            participant != null ? participant.State : (RaidParticipantState?)null,
+            DoesReconnectGenerationMatch(participant, payload),
+            isReservationProofValid);
+
+        if (admission == RaidReconnectAdmissionDecision.Reject)
         {
-            Debug.LogWarning($"[SECURITY] Reconnect arrival rejected for {payload.ProfileId.Value}: ReservationId proof mismatch (expected '{participantReservation}', got '{payload.ReservationId}').");
+            if (!isReservationProofValid)
+            {
+                Debug.LogWarning($"[SECURITY] Reconnect arrival rejected for {payload.ProfileId.Value}: ReservationId proof mismatch (expected '{participantReservation}', got '{payload.ReservationId}').");
+            }
+            else
+            {
+                Debug.LogWarning($"[NetworkSpawnManager] Reconnect arrival rejected for {payload.ProfileId.Value}.");
+            }
+
             return false;
         }
 
-        if (TryBindRetainedParticipant(payload.ProfileId, player, participantObject, participant))
+        if (!TryBindRetainedParticipant(payload.ProfileId, player, participantObject, participant))
         {
-            _disconnectedRegistry.Remove(payload.ProfileId);
-            
-            UpdateMatchSessionGate();
-            return true;
+            return false;
         }
 
-        return false;
+        _disconnectedRegistry.Remove(payload.ProfileId);
+        if (admission == RaidReconnectAdmissionDecision.AdmitDefeated)
+        {
+            Debug.Log(
+                $"[RAID-RECONNECT] Defeated participant readmitted without an avatar. ProfileId={payload.ProfileId.Value}, " +
+                $"NewPlayerRef={player}. Its defeat result was resolved while disconnected.",
+                this);
+        }
+
+        UpdateMatchSessionGate();
+        return true;
     }
 
     private bool TryBindRetainedParticipant(
@@ -6473,7 +6517,9 @@ public sealed class NetworkSpawnManager : NetworkRunnerCallbacksAdapter
             return;
         }
 
-        bool hasRetained = _disconnectedRegistry.HasUnresolvedRetainedParticipant();
+        // TASK-327: the session stays open for a retained participant defeated while disconnected too,
+        // otherwise Fusion would refuse its reconnect before the Host admission gates run.
+        bool hasRetained = _disconnectedRegistry.HasReadmittableRetainedParticipant();
         RaidSessionGateDecision decision = _matchController.SetSessionReopenState(hasRetained, _sessionGateTracker);
         _sessionGateTracker.Record(decision);
         LogSessionGateDecision(hasRetained, decision);
@@ -6510,8 +6556,10 @@ public sealed class NetworkSpawnManager : NetworkRunnerCallbacksAdapter
 
     /// <summary>
     /// Evaluates and executes the authoritative "continue without teammate" decision when a teammate's
-    /// reconnection budget is exhausted. Forces target defeat, converts body to corpse loot, marks terminal,
-    /// removes from disconnected registry, and updates the session gate.
+    /// reconnection budget is exhausted. Forces target defeat, converts body to corpse loot and keeps the
+    /// participant retained as Defeated so it can be readmitted if it reconnects (TASK-327); it is neither
+    /// marked terminal nor removed from the disconnected registry. A target that is no longer a
+    /// disconnected Raiding participant is rejected with no effect by <see cref="RaidTeammateAbsenceDecisionRules"/>.
     /// </summary>
     public bool TryConfirmTeammateAbsence(
         NetworkRaidParticipant requester,
@@ -6574,8 +6622,6 @@ public sealed class NetworkSpawnManager : NetworkRunnerCallbacksAdapter
         }
 
         string targetProfileId = targetParticipant.ProfileId.ToString();
-        string targetGenId = targetParticipant.RaidGenerationId.ToString();
-        var departureKey = new ControlledReturnKey(targetProfileId, targetGenId);
 
         bool defeatApplied = false;
         if (avatarObject.TryGetBehaviour(out PlayerCharacter character))
@@ -6604,13 +6650,14 @@ public sealed class NetworkSpawnManager : NetworkRunnerCallbacksAdapter
             targetConnectivity.IsAbsenceConfirmed = true;
         }
 
-        _controlledReturns.MarkTerminal(in departureKey);
-        _disconnectedRegistry.Remove(new ProfileId(targetProfileId));
+        // TASK-327: the profile is neither marked terminal nor removed from the disconnected registry.
+        // The confirmed-absent participant stays retained as Defeated and may be readmitted without an
+        // avatar if it reconnects while the expedition continues (Raid Connectivity Continuity doc).
         UpdateMatchSessionGate();
         SignalRosterChanged();
 
         Debug.Log(
-            $"[RAID-ABSENCE] Teammate absence confirmed for target '{targetProfileId}' by requester '{requester.ProfileId}'. Defeat executed.",
+            $"[RAID-ABSENCE] Teammate absence confirmed for target '{targetProfileId}' by requester '{requester.ProfileId}'. Defeat executed; participant stays retained for a possible reconnect.",
             this);
         return true;
     }

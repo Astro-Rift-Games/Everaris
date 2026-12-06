@@ -44,6 +44,14 @@ public sealed class NetworkRaidParticipant : NetworkBehaviour, IInputAuthorityGa
     [Networked]
     public int ResultSequence { get; private set; }
 
+    /// <summary>
+    /// Result sequence of the defeat the State Authority already published to the backend. It is replicated
+    /// state, not a one-shot notification, so an owner that was disconnected when it was published (TASK-327)
+    /// still sees it after it reconnects. It gates the owner's local defeat commit and never drives gameplay.
+    /// </summary>
+    [Networked]
+    public int PublishedDefeatSequence { get; private set; }
+
     [Networked]
     public ExtractionExperienceTransactionPhase ExtractionExperiencePhase { get; private set; }
 
@@ -133,7 +141,6 @@ public sealed class NetworkRaidParticipant : NetworkBehaviour, IInputAuthorityGa
     public BackendCommitFeedback BackendDefeatFeedback { get; } = new BackendCommitFeedback(supportsLoginRecovery: true, retiresMissingDefeatResult: true);
     private int _authorityDefeatPublishedSequence;
     private bool _authorityDefeatPublishInFlight;
-    private int _authoritativeDefeatPublishedSequence;
 
     /// <summary>
     /// Reads the single effective attribute snapshot consumed by Raid gameplay.
@@ -333,6 +340,7 @@ public sealed class NetworkRaidParticipant : NetworkBehaviour, IInputAuthorityGa
         State = RaidParticipantState.Raiding;
         CurrentAvatarId = default;
         ResultSequence = baselineResultSequence;
+        PublishedDefeatSequence = 0;
         ExtractionExperiencePhase = ExtractionExperienceTransactionPhase.None;
         ExtractedLootCandidateEligibleValue = 0;
         ExtractedLootCandidateExperience = 0;
@@ -401,11 +409,30 @@ public sealed class NetworkRaidParticipant : NetworkBehaviour, IInputAuthorityGa
             return;
         }
 
-        if (State == RaidParticipantState.Defeated && ShouldRetryLocalDefeatCommit &&
-            _authoritativeDefeatPublishedSequence == ResultSequence)
+        if (ShouldCommitDefeatLocally(
+                HasInputAuthority, State, ResultSequence, PublishedDefeatSequence, !ShouldRetryLocalDefeatCommit))
         {
             TryCommitDefeatProgressionLocally(resolution, application);
         }
+    }
+
+    /// <summary>
+    /// The owner commits its defeat locally once the State Authority published the matching result sequence
+    /// and the local commit has not completed. The sequence is replicated, so it also reaches an owner that
+    /// reconnected after the result was published.
+    /// </summary>
+    internal static bool ShouldCommitDefeatLocally(
+        bool hasInputAuthority,
+        RaidParticipantState state,
+        int resultSequence,
+        int publishedDefeatSequence,
+        bool commitAlreadyCompleted)
+    {
+        return hasInputAuthority &&
+            state == RaidParticipantState.Defeated &&
+            resultSequence > 0 &&
+            publishedDefeatSequence == resultSequence &&
+            !commitAlreadyCompleted;
     }
 
     private void TryPublishAuthoritativeDefeatResult()
@@ -432,11 +459,7 @@ public sealed class NetworkRaidParticipant : NetworkBehaviour, IInputAuthorityGa
         else
         {
             _authorityDefeatPublishedSequence = ResultSequence;
-            _authoritativeDefeatPublishedSequence = ResultSequence;
-            if (Object != null && !HasInputAuthority)
-            {
-                RPC_NotifyDefeatResultPublished(ResultSequence);
-            }
+            PublishedDefeatSequence = ResultSequence;
         }
     }
 
@@ -457,10 +480,9 @@ public sealed class NetworkRaidParticipant : NetworkBehaviour, IInputAuthorityGa
             if (success)
             {
                 _authorityDefeatPublishedSequence = resultSequence;
-                _authoritativeDefeatPublishedSequence = resultSequence;
-                if (this != null && Object != null && !HasInputAuthority)
+                if (this != null && Object != null && Object.IsValid && HasStateAuthority)
                 {
-                    RPC_NotifyDefeatResultPublished(resultSequence);
+                    PublishedDefeatSequence = resultSequence;
                 }
             }
             else
@@ -474,12 +496,6 @@ public sealed class NetworkRaidParticipant : NetworkBehaviour, IInputAuthorityGa
             _nextDefeatPublishRetryAt = Time.unscaledTime + ProgressionCommitRetryIntervalSeconds;
             _authorityDefeatPublishInFlight = false;
         }
-    }
-
-    [Rpc(RpcSources.StateAuthority, RpcTargets.InputAuthority)]
-    private void RPC_NotifyDefeatResultPublished(int resultSequence)
-    {
-        _authoritativeDefeatPublishedSequence = resultSequence;
     }
 
     private void TryCommitDefeatProgressionLocally(
