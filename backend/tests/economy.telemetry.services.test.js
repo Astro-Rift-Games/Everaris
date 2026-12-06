@@ -198,6 +198,118 @@ test('replaying a respec transactionId does not emit again', async () => {
   assert.equal((await events()).length, 1);
 });
 
+// TASK-347: the Arcanist fusion Gold is a sink of its own, booked once per committed fusion.
+const FUSE_IDS = ['1', '2', '3'].map(n => 'a'.repeat(23) + n);
+const fusionGems = (lootId = 'GEM_SWIFTNESS_SHARD') => FUSE_IDS.map((instanceId, index) => ({ slot: 10 + index, lootId, amount: 1, instance: { instanceId, origin: 'dungeon' } }));
+const fuseTicket = (lootId = 'GEM_SWIFTNESS_SHARD', overrides = {}) => ({ transactionId: 'tx-fuse', expectedRevision: 1,
+  gems: fusionGems(lootId).map(({ slot, lootId: gemLootId, instance }) => ({ list: 'loadout', slot, lootId: gemLootId, instanceId: instance.instanceId })), ...overrides });
+const fixedRoll = () => 0.5;
+
+test('a confirmed gem fusion emits one gem_fusion event with the Gold spent and the sizes', async () => {
+  const { accountId, characterId } = await createCharacter({ schema: 5, pieces: fusionGems() });
+  const response = await InventoryService.fuseGems(accountId, fuseTicket(), { rng: fixedRoll });
+  assert.equal(response.goldSpent, 150);
+
+  const [event, ...rest] = await events();
+  assert.equal(rest.length, 0);
+  assert.equal(event.characterId, characterId);
+  assert.equal(event.operation, 'gem_fusion');
+  assert.deepEqual(goldOf(event), [{ direction: 'spent', category: 'gem_fusion', amount: 150 }]);
+  assert.equal(event.goldSpent, 150); assert.equal(event.goldGenerated, 0); assert.equal(event.netGold, -150);
+  assert.equal(event.balanceAfter, 850);
+  assert.deepEqual(event.details, { inputLootId: 'GEM_SWIFTNESS_SHARD', outputLootId: 'GEM_SWIFTNESS_GEM' });
+});
+
+test('replaying the same fusion transactionId does not emit again', async () => {
+  const { accountId } = await createCharacter({ schema: 5, pieces: fusionGems() });
+  await InventoryService.fuseGems(accountId, fuseTicket(), { rng: fixedRoll });
+  const replay = await InventoryService.fuseGems(accountId, fuseTicket(), { rng: fixedRoll });
+  assert.equal(replay.alreadySecured, true);
+  assert.equal((await events()).length, 1);
+});
+
+test('rejected fusions emit nothing and leave currency and revision unchanged', async (t) => {
+  await t.test('INSUFFICIENT_FUNDS', async () => {
+    const { accountId } = await createCharacter({ schema: 5, currency: 149, pieces: fusionGems() });
+    await assert.rejects(InventoryService.fuseGems(accountId, fuseTicket()), { errorCode: 'INSUFFICIENT_FUNDS' });
+    await assertUnchanged(accountId, 1, 149);
+  });
+  await t.test('GEM_FUSION_MAX_SIZE', async () => {
+    const { accountId } = await createCharacter({ schema: 5, pieces: fusionGems('GEM_SWIFTNESS_PERFECT') });
+    await assert.rejects(InventoryService.fuseGems(accountId, fuseTicket('GEM_SWIFTNESS_PERFECT')), { errorCode: 'GEM_FUSION_MAX_SIZE' });
+    await assertUnchanged(accountId, 1, 1000);
+  });
+});
+
+// TASK-348: the Blacksmith imbuing Gold is a sink of its own (append-only enums), booked once per committed imbuing.
+const IMBUE_GEM_ID = 'a'.repeat(23) + '9';
+const IMBUED_SWORD_ID = '333333333333333333333333';
+const imbueGem = (lootId = 'GEM_ICE_SHARD') => ({ slot: 10, lootId, amount: 1, instance: { instanceId: IMBUE_GEM_ID, origin: 'dungeon' } });
+const imbueTicket = (overrides = {}) => ({ transactionId: 'tx-imbue', expectedRevision: 1, pieceList: 'loadout', pieceSlot: 0, instanceId: SWORD_ID,
+  gem: { list: 'loadout', slot: 10, lootId: 'GEM_ICE_SHARD', instanceId: IMBUE_GEM_ID }, ...overrides });
+
+test('the imbuing gold sink and operation are appended to the telemetry enums without changing the existing ones', () => {
+  assert.deepEqual([...EconomyTelemetryEvent.GOLD_SINKS], ['purchase', 'buyback', 'weapon_upgrade', 'armor_upgrade', 'respec', 'gem_fusion', 'gem_imbue']);
+  assert.deepEqual([...EconomyTelemetryEvent.OPERATIONS], ['sell', 'buy', 'buyback', 'trade', 'upgrade', 'respec', 'mission_reward', 'raid_close', 'capacity_block',
+    'transport_block', 'gem_fusion', 'gem_imbue']);
+});
+
+test('a confirmed imbuing emits one gem_imbue event with the Gold spent and what was imbued', async () => {
+  const { accountId, characterId } = await createCharacter({ schema: 6, pieces: [imbueGem()] });
+  const response = await InventoryService.imbueGem(accountId, imbueTicket());
+  assert.equal(response.goldSpent, 150);
+
+  const [event, ...rest] = await events();
+  assert.equal(rest.length, 0);
+  assert.equal(event.characterId, characterId);
+  assert.equal(event.operation, 'gem_imbue');
+  assert.deepEqual(goldOf(event), [{ direction: 'spent', category: 'gem_imbue', amount: 150 }]);
+  assert.equal(event.goldSpent, 150); assert.equal(event.goldGenerated, 0); assert.equal(event.netGold, -150);
+  assert.equal(event.balanceAfter, 850);
+  assert.deepEqual(event.details, { gemLootId: 'GEM_ICE_SHARD', pieceLootId: 'arming_sword', element: 'ICE', level: 2, replaced: false });
+});
+
+test('replacing an imbuing is booked as replaced, and replaying the same imbuing transactionId does not emit again', async () => {
+  const imbued = { slot: 20, lootId: 'arming_sword', amount: 1,
+    instance: { instanceId: IMBUED_SWORD_ID, modifiers: { gemSocketCount: 0, gems: [], imbue: { element: 'FIRE', level: 4 } } } };
+  const { accountId } = await createCharacter({ schema: 6, pieces: [imbueGem('GEM_TOXIC_FRAGMENT'), imbued] });
+  const ticket = imbueTicket({ instanceId: IMBUED_SWORD_ID, pieceSlot: 20, gem: { list: 'loadout', slot: 10, lootId: 'GEM_TOXIC_FRAGMENT', instanceId: IMBUE_GEM_ID } });
+  const first = await InventoryService.imbueGem(accountId, ticket);
+  assert.deepEqual(first.replacedImbue, { element: 'FIRE', level: 4 });
+  const replay = await InventoryService.imbueGem(accountId, ticket);
+  assert.equal(replay.alreadySecured, true);
+
+  const [event, ...rest] = await events();
+  assert.equal(rest.length, 0);
+  assert.deepEqual(event.details, { gemLootId: 'GEM_TOXIC_FRAGMENT', pieceLootId: 'arming_sword', element: 'TOXIC', level: 1, replaced: true });
+  assert.deepEqual(goldOf(event), [{ direction: 'spent', category: 'gem_imbue', amount: 50 }]);
+});
+
+test('rejected imbuings emit nothing and leave currency and revision unchanged', async (t) => {
+  await t.test('INSUFFICIENT_FUNDS', async () => {
+    const { accountId } = await createCharacter({ schema: 6, currency: 149, pieces: [imbueGem()] });
+    await assert.rejects(InventoryService.imbueGem(accountId, imbueTicket()), { errorCode: 'INSUFFICIENT_FUNDS' });
+    await assertUnchanged(accountId, 1, 149);
+  });
+  await t.test('GEM_NOT_ELEMENTAL', async () => {
+    const { accountId } = await createCharacter({ schema: 6, pieces: [imbueGem('GEM_SWIFTNESS_SHARD')] });
+    await assert.rejects(InventoryService.imbueGem(accountId, imbueTicket({ gem: { list: 'loadout', slot: 10, lootId: 'GEM_SWIFTNESS_SHARD', instanceId: IMBUE_GEM_ID } })),
+      { errorCode: 'GEM_NOT_ELEMENTAL' });
+    await assertUnchanged(accountId, 1, 1000);
+  });
+  await t.test('IMBUE_PIECE_NOT_ELIGIBLE', async () => {
+    const staff = { slot: 20, lootId: 'magic_staff', amount: 1, instance: { instanceId: IMBUED_SWORD_ID, modifiers: { gemSocketCount: 0, gems: [] } } };
+    const { accountId } = await createCharacter({ schema: 6, pieces: [imbueGem(), staff] });
+    await assert.rejects(InventoryService.imbueGem(accountId, imbueTicket({ instanceId: IMBUED_SWORD_ID, pieceSlot: 20 })), { errorCode: 'IMBUE_PIECE_NOT_ELIGIBLE' });
+    await assertUnchanged(accountId, 1, 1000);
+  });
+  await t.test('INVENTORY_MIGRATION_REQUIRED before schema 6', async () => {
+    const { accountId } = await createCharacter({ schema: 5, pieces: [imbueGem()] });
+    await assert.rejects(InventoryService.imbueGem(accountId, imbueTicket()), { errorCode: 'INVENTORY_MIGRATION_REQUIRED' });
+    await assertUnchanged(accountId, 1, 1000);
+  });
+});
+
 test('rejected respecs emit nothing and leave currency and revision unchanged', async (t) => {
   await t.test('NO_ASSIGNED_POINTS', async () => {
     const zero = { vitality: 0, resistance: 0, strength: 0, dexterity: 0, intelligence: 0, luck: 0, availablePoints: 3 };

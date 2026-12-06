@@ -18,11 +18,15 @@ public static class ApplicationStashServiceBootstrapper
 
     /// <summary>First backend inventory schema with gem sockets on every equipment piece, up to its maximum (TASK-344).</summary>
     public const int GemSocketsSchemaVersion = 5;
-    public const int MaxInventorySchemaVersion = GemSocketsSchemaVersion;
+
+    /// <summary>First backend inventory schema with an optional elemental imbuing on weapons, shields and armor (TASK-348).</summary>
+    public const int ImbueSchemaVersion = GemImbuingRules.ImbueSchemaVersion;
+    public const int MaxInventorySchemaVersion = ImbueSchemaVersion;
 
     /// <summary>
     /// Schemas whose Town protocol returns authoritative full snapshots with unique instances: v3 (equipment), v4
-    /// (equipment and gems) and v5 (gem sockets on every piece). Town gates must use this instead of comparing against one version.
+    /// (equipment and gems), v5 (gem sockets on every piece) and v6 (elemental imbuing). Town gates must use this instead of
+    /// comparing against one version.
     /// </summary>
     public static bool IsInstanceSchema(int schema) => schema >= 3 && schema <= MaxInventorySchemaVersion;
 
@@ -406,9 +410,9 @@ public static class ApplicationStashServiceBootstrapper
             {
                 return false;
             }
-            if (!data.preparedEquipment.TryToLoadout(catalog, schema >= 3, out equipment, out _, schema >= GemInstanceSchemaVersion, legacySockets, schema >= GemSocketsSchemaVersion) ||
+            if (!data.preparedEquipment.TryToLoadout(catalog, schema >= 3, out equipment, out _, schema >= GemInstanceSchemaVersion, legacySockets, schema >= GemSocketsSchemaVersion, schema >= ImbueSchemaVersion) ||
                 (!string.IsNullOrEmpty(data.pendingReservation.reservationId) &&
-                 !data.pendingReservation.preparedEquipment.TryToLoadout(catalog, schema >= 3, out reservedEquipment, out _, schema >= GemInstanceSchemaVersion, legacySockets, schema >= GemSocketsSchemaVersion))) return false;
+                 !data.pendingReservation.preparedEquipment.TryToLoadout(catalog, schema >= 3, out reservedEquipment, out _, schema >= GemInstanceSchemaVersion, legacySockets, schema >= GemSocketsSchemaVersion, schema >= ImbueSchemaVersion))) return false;
             if (schema >= 3 && !HaveUniqueInstanceIds(stash, loadout, reservationItems, equipment, reservedEquipment)) return false;
         }
 
@@ -531,7 +535,7 @@ public static class ApplicationStashServiceBootstrapper
             }
             else if (item.instance != null &&
                 !item.instance.TryToInstance(definition, inventorySchemaVersion >= 3, out instance, out _, legacySockets ? null : catalog, inventorySchemaVersion >= GemInstanceSchemaVersion,
-                    inventorySchemaVersion >= GemSocketsSchemaVersion)) return false;
+                    inventorySchemaVersion >= GemSocketsSchemaVersion, inventorySchemaVersion >= ImbueSchemaVersion)) return false;
             normalized.Add(new StashItem(definition.LootId, item.amount, slot, instance, null, null, gemInstance));
         }
         normalized.Sort((a, b) => a.Slot.CompareTo(b.Slot));

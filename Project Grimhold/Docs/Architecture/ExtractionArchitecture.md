@@ -372,6 +372,68 @@ equipment piece, plain ones included, travels as its own staged unit. Paths are 
   tests only; the real multi-process Host Migration with an extraction in flight is manual (T7). The mutation checks owed for the
   builder (T6a-5) and the Results presentation (T6a-5b) were not run: the Editor was blocked by a modal dialog.
 
+#### Imbued units in the extraction commit (TASK-348)
+
+The elemental imbuing ([Item Instances, sections 4.9 and 6.4](ItemInstanceArchitecture.md#49-schema-v6-elemental-imbuing-task-348)) rides in the
+two-word unit record, so the unit-staging and commit RPCs, the staged arrays and the pending projection need no new field and keep their
+size; the builder reads it from the record like the sockets and the armor level.
+
+- *Result body.* Same shape; the id-free result `modifiers` JSON writes `imbue: { element, level }` **last**, in the canonical shapes of
+  Item Instances section 4.9: weapon `{ primary?, secondary?, gemSocketCount, gems, imbue }`, shield `{ imbue }` with no sockets or
+  `{ gemSocketCount, gems, imbue }`, and armor `{ upgradeLevel, gemSocketCount?, gems?, imbue }`.
+- *Owner schema 6.* An imbued unit requires an owner on inventory schema 6, the same explicit rule as the schema 5 forms above
+  (`ExtractionPayloadBuilder.TryRequireOwnerSchema`, applied by Input Authority before the local commit), and the backend answers `400 INVALID_INVENTORY`
+  before claiming a result that carries `imbue` for an owner below 6 (`validateResultItems` and `validateResultEquipment` take the owner's
+  schema). A unit without an imbuing keeps its previous contract on every schema.
+- *Host Migration.* No new `[Networked]` field (the record is already restored); the manual Host plus two Clients check of an extraction in
+  flight includes an imbued unit.
+
+#### Dungeon socket Altar outcomes in the extraction commit (TASK-349)
+
+The Dungeon socket Altar ([Item Instances, section 6.7](ItemInstanceArchitecture.md#67-dungeon-socket-altar-task-349-as-built)) changes what a
+player carries in the Raid in three ways, and **all three pass the extraction with no backend change**:
+
+| Altar outcome | What the result carries | Why it is accepted today |
+| --- | --- | --- |
+| One more socket, within the piece maximum | The piece with a higher `gemSocketCount` (a weapon with 4, a chest piece with 5, a helmet with 1) in `items` or `preparedEquipment` | `validateResultItems` and `validateResultEquipment` check each returned piece against its own maximum (`maxSockets` of its piece kind) and the owner schema (5 or 6), not against the NPC-unlockable count or what was admitted. One socket above the maximum is `400 INVALID_INVENTORY` before the result is claimed |
+| Materials spent | Fewer or no Rune Fragments and Attunement Gems in `items` | A result is a list of what the host returns; nothing compares it with the admitted reservation |
+| A sacrificed piece | The piece is absent from `items` or `preparedEquipment` | The same: an item that does not come back is simply not restored. The commit clears the pending reservation and takes `preparedEquipment` from the result, so a slot returned empty stays empty |
+
+There is no admitted-versus-returned comparison anywhere in the commit (the reservation is consumed by the extraction, "not restored as extra
+loot"), so the Altar needs no receipt, no new field and no schema: the unit-staging and commit RPCs, the result body and the owner schema rules
+above are unchanged, and a piece with more sockets travels in the same two-word record. The trust model is the existing one, not a new
+guarantee: the host is trusted to report what the player really holds ([Producer Authorization and Bounded Host Trust](#producer-authorization-and-bounded-host-trust-task-223--sec-223--400)),
+and the backend validates the shape and the maximum of what it receives, not that an Altar was used or that a cost was paid.
+`backend/tests/raid.result.socket.altar.test.js` pins the three cases at the validators and through `ExtractionCommitService.commit` so a
+future change to those rules cannot break the Altar silently. The pin was observed passing on 2026-12-05; a real backend extraction round trip
+remains a manual check (tracker `odd/tasks/task-349-socket-altar.md`). A piece beyond the schema 4 contract (a weapon with more than 2 sockets, any
+socket on another piece) still requires an owner on schema 5 or later, as the schema 5 forms above already state.
+
+#### Loot secondary of a new Perfect gem in the extraction commit (TASK-350)
+
+**Status: as built (TASK-350, Doc 25 section 4).** The tests are written (`backend/tests/extraction.gem.secondary.test.js`); the independent
+RED and GREEN run is recorded in `odd/tasks/task-350-gem-economy.md`.
+
+A gem that drops in a Raid is a plain loot entry with no identity ([Loot Interaction](LootInteractionArchitecture.md#gem-loot-sources-task-350-as-built)),
+so the 10% secondary effect of a Perfect obtained as loot cannot be rolled in the Raid. It is rolled **at the extraction commit**, when the
+backend gives the returning gem its instance, and nothing in the Raid result, the unit records or the RPCs changes:
+
+- *The roll.* A **new** conventional Perfect gem (`rollsLootSecondary`: family conventional, size Perfect) gains a secondary effect with a 10%
+  chance, 8% conventional and 2% special (`LOOT_SECONDARY_CHANCE` in `backend/src/config/gemRewards.js`). The effect is chosen uniformly among the
+  eligible ones of its category and never equals the primary (`GemOperations.rollLootSecondary`, the same rule as the fusion roll with its own
+  chances). The issuer is `GemOperations.lootGemIssuer`, which `ExtractionCommitService` and the extraction path of `InventoryService` pass to
+  `receiveItem` and to the equipment re-issue, so a loose Perfect and an installed Perfect that returns inside a piece follow the same rule.
+- *Who never rolls.* A gem that matches a **reserved** gem of the same loot id that the player took into the Raid keeps its Origin and takes no roll
+  (it is not new loot, whatever its Origin); an elemental Perfect never rolls (the fusion precedent, an assumption to be confirmed by Game Design),
+  and neither does a gem of any smaller size or a special gem.
+- *Persistence and replay.* The instance and its secondary are stored by the commit's own write, in the same guarded `findOneAndUpdate` as the loadout, the
+  prepared equipment and the extraction receipt. A replay of the same `raidId` returns the stored loadout (`alreadySecured`) and never reaches the issuer, so the roll is never repeated.
+
+**Known open point.** A Perfect that the player takes into a Raid returns **without its secondary effect**: no secondary crosses the Raid (the
+reservation and the result carry gems by catalog index, see [Item Instances, section 9](ItemInstanceArchitecture.md#9-open-points-to-confirm-during-implementation)),
+and a reserved gem takes no new roll, so the effect it had in Town is lost on the round trip. Carrying gem identity through the Raid is the
+existing follow-up of Item Instances.
+
 ## Team quota progress (supersedes Individual quota progress)
 
 The expedition supports team progress and shared quotas across participants. Initial team roster and team sizes are defined immutably at raid launch via `RaidTeamRoster` (MVP supports teams of size 1 and 2 per rule A-1).

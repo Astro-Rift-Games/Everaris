@@ -130,6 +130,8 @@ public sealed class DamageResolver : NetworkBehaviour, IDamageResolver
 
         // Always reconstruct: callers cannot opt into the protected ally path themselves.
         // Unmitigated fall TrueDamage is never scaled down by friendly-fire rules (Doc 24 §8).
+        // The elemental component rides along as element and level: its base is derived from the (scaled) amount, so the ally
+        // multiplier scales it with the base part (TASK-348).
         float resolvedAmount = bypassFriendlyFire
             ? request.Amount
             : FriendlyFireRules.ScaleDamage(request.Amount, isAlly, _allyDamageMultiplier);
@@ -138,7 +140,7 @@ public sealed class DamageResolver : NetworkBehaviour, IDamageResolver
             resolvedAmount,
             request.DamageType, request.Direction, request.HitPoint, request.SimulationTick,
             request.KnockbackForce, !bypassFriendlyFire && isAlly, request.EmpowerSourceId, request.EnvironmentalHazardId,
-            request.WeaponTag, request.BypassFriendlyFire);
+            request.WeaponTag, request.BypassFriendlyFire, request.ElementalElement, request.ElementalLevel);
 
         // 3. Verify target can receive damage
         if (!target.CanReceiveDamage)

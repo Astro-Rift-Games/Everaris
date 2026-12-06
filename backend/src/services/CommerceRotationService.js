@@ -4,8 +4,14 @@ const {
   BUY_CATALOG,
   SELL_CATALOG,
   EQUIPMENT_TEMPLATES,
-  PERMANENT_BUY_CATALOG
+  PERMANENT_BUY_CATALOG,
+  GEM_CATALOG,
+  GEM_FAMILIES,
+  gemLootId,
+  gemBuyPrice,
+  isGemLootId
 } = require('../config/shopCatalog');
+const { normalizeLootId } = require('./InventoryLootIdNormalizer');
 
 let commerceConfig = null;
 try {
@@ -112,6 +118,17 @@ const MULTIPLIERS = Object.freeze(
     maxBuybackEntries: 16
   }
 );
+
+// Gem catalog (TASK-350 S6, Doc 25 section 13): the stock numbers live in commerceConfig.json (`gemCatalog`), the prices in the gem value
+// table (config/gemEconomy.js through shopCatalog.gemBuyPrice), so nothing is declared twice. Only the Arcanist sells gems (Doc 23 section 3).
+const GEM_CATALOG_CONFIG = Object.freeze(commerceConfig?.gemCatalog || {
+  merchant: 'arcanist',
+  permanent: [{ size: 'FRAGMENT', weeklyStock: 6 }, { size: 'SHARD', weeklyStock: 3 }],
+  rotating: { size: 'GEM', typesPerWeek: 2, weeklyStock: 1 }
+});
+const GEM_MERCHANT = GEM_CATALOG_CONFIG.merchant;
+// Types a merchant can sell: conventional and elemental. Perfect gems and the special gems are never offered (Doc 25 section 13).
+const GEM_OFFER_TYPES = Object.freeze([...GEM_FAMILIES.conventional, ...GEM_FAMILIES.elemental]);
 
 /**
  * Computes the weekly window (Monday 00:00 UTC to next Monday 00:00 UTC).
@@ -254,6 +271,46 @@ function cacheDemandWeek(weekId, ids) {
   demandRotationCache.set(weekId, ids);
 }
 
+function gemOffer(type, size, stock) {
+  const lootId = gemLootId(type, size);
+  const gem = GEM_CATALOG[lootId];
+  return { lootId, merchant: GEM_MERCHANT, objectValue: gem.objectValue, buyPrice: gemBuyPrice(lootId), sellPrice: gem.sellValue, stock };
+}
+
+/** The permanent gem offers: every type at each configured size, in the order of the configuration (Fragmento, then Esquirla). */
+function getPermanentGemOffers() {
+  return GEM_CATALOG_CONFIG.permanent.flatMap(({ size, weeklyStock }) => GEM_OFFER_TYPES.map(type => gemOffer(type, size, weeklyStock)));
+}
+
+/**
+ * The rotating gem offers of one weekly window: `typesPerWeek` distinct types at the rotating size, drawn from the week id with the same
+ * seeded generator the rest of the rotation uses. Its seed is its own, so adding gems moved no other offer of the week.
+ */
+function getRotatingGemOffers(window) {
+  const { size, typesPerWeek, weeklyStock } = GEM_CATALOG_CONFIG.rotating;
+  const rand = createPrng(`grimhold_gems_${window.weekId}`);
+  return shuffle(GEM_OFFER_TYPES, rand).slice(0, typesPerWeek).map(type => gemOffer(type, size, weeklyStock));
+}
+
+/** Offer with the stock remaining for a player: `purchased` maps loot id to the units bought this week. Never negative. */
+function withRemainingStock(item, purchased = new Map()) {
+  if (item.stock === 'unlimited') return { ...item, remainingStock: 'unlimited' };
+  const purchasedCount = purchased.get(normalizeLootId(item.lootId)) || 0;
+  return { ...item, remainingStock: Math.max(0, (item.stock || 1) - purchasedCount) };
+}
+
+/** Pure view of the gem catalog of the week of `date` for one player (`purchased`: loot id to units bought this week). */
+function getGemCatalogView(date = new Date(), purchased = new Map()) {
+  const rotation = getWeeklyRotation(date);
+  return {
+    merchant: GEM_MERCHANT,
+    weekId: rotation.weekId,
+    nextRotationTimestamp: rotation.nextRotationTimestamp,
+    permanentGems: rotation.permanentGems.map(offer => withRemainingStock(offer, purchased)),
+    rotatingGems: rotation.rotatingGems.map(offer => withRemainingStock(offer, purchased))
+  };
+}
+
 /**
  * Generates the authoritative weekly rotation for the given date.
  * @param {Date|number|string} date
@@ -355,7 +412,8 @@ function getWeeklyRotation(date = new Date()) {
           lootId: p.lootId,
           merchant: 'general',
           objectValue,
-          buyPrice: p.buyPrice,
+          // An entry without its own price takes the one of the buy catalog (the Rune Fragment: the gem value table), never a second literal.
+          buyPrice: p.buyPrice ?? PERMANENT_BUY_CATALOG[p.lootId].buyPrice,
           sellPrice: Math.floor(objectValue * MULTIPLIERS.regularSellMultiplier),
           stock: p.unlimited ? 'unlimited' : p.stock
         };
@@ -384,7 +442,9 @@ function getWeeklyRotation(date = new Date()) {
     armors: selectedArmors,
     utilities: selectedUtilities,
     demandItems: selectedDemand,
-    permanentOffers
+    permanentOffers,
+    permanentGems: getPermanentGemOffers(),
+    rotatingGems: getRotatingGemOffers(window)
   };
 }
 
@@ -430,7 +490,9 @@ function getMerchantOffers(merchantType, date = new Date()) {
       nextRotationTimestamp: rotation.nextRotationTimestamp,
       weapons,
       specialWeapon: special,
-      armors: []
+      armors: [],
+      permanentGems: rotation.permanentGems,
+      rotatingGems: rotation.rotatingGems
     };
   }
 
@@ -459,6 +521,8 @@ function isAllowedByMerchant(merchantType, action, lootId) {
   const isArmor = ARMOR_POOL.includes(normalized);
   const isUtility = UTILITY_POOL.includes(normalized) || UTILITY_POOL.includes(lootId);
   const isPermanent = Object.hasOwn(PERMANENT_BUY_CATALOG, lootId) || Object.hasOwn(PERMANENT_BUY_CATALOG, normalized);
+  // A gem a merchant can ever sell (conventional or elemental, below Perfect); which ones are on offer this week is the catalog's decision.
+  const isGemOffer = isGemLootId(normalized) && gemBuyPrice(normalized) !== null;
 
   if (action === 'buyback') {
     // Buyback is shared between the three merchants (Doc 23 §8.3)
@@ -483,8 +547,12 @@ function isAllowedByMerchant(merchantType, action, lootId) {
   }
 
   if (type === 'arcanist') {
-    if (action === 'buy' || action === 'sell') {
-      return isMagical;
+    if (action === 'buy') {
+      return isMagical || isGemOffer;
+    }
+    if (action === 'sell') {
+      // Doc 23 section 3: the Arcanist also buys every gem of the catalog (Perfect and special ones too, which are never offers).
+      return isMagical || isGemLootId(normalized);
     }
     return false;
   }
@@ -500,8 +568,12 @@ module.exports = {
   UTILITY_POOL,
   DEMAND_CANDIDATE_POOL,
   SPECIAL_MODIFIERS,
+  GEM_MERCHANT,
+  GEM_OFFER_TYPES,
   getWeeklyWindow,
   getWeeklyRotation,
+  getGemCatalogView,
+  withRemainingStock,
   selectDemandItems,
   getMerchantOffers,
   isAllowedByMerchant

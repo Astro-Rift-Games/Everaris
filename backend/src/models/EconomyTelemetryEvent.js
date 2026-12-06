@@ -2,10 +2,10 @@ const mongoose = require('mongoose');
 
 // Internal playtest analytics (TASK-305, Doc 22 §14, Doc 23 §12). Never read by gameplay or pricing.
 const GOLD_SOURCES = Object.freeze(['npc_sale', 'mission_reward']);
-const GOLD_SINKS = Object.freeze(['purchase', 'buyback', 'weapon_upgrade', 'armor_upgrade', 'respec']);
+const GOLD_SINKS = Object.freeze(['purchase', 'buyback', 'weapon_upgrade', 'armor_upgrade', 'respec', 'gem_fusion', 'gem_imbue']);
 const OPERATIONS = Object.freeze([
   'sell', 'buy', 'buyback', 'trade', 'upgrade', 'respec', 'mission_reward', 'raid_close', 'capacity_block',
-  'transport_block'
+  'transport_block', 'gem_fusion', 'gem_imbue'
 ]);
 
 const goldLineSchema = new mongoose.Schema({
@@ -19,7 +19,7 @@ const goldLineSchema = new mongoose.Schema({
       message: 'Gold category does not match its direction.'
     }
   },
-  offerType: { type: String, enum: ['consumable', 'utility', 'weapon', 'armor', 'other'] },
+  offerType: { type: String, enum: ['consumable', 'utility', 'weapon', 'armor', 'other', 'gem'] },
   amount: { type: Number, required: true, min: 1 }
 }, { _id: false });
 

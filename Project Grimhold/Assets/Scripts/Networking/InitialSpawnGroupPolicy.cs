@@ -13,6 +13,7 @@ public static class InitialSpawnGroupPolicy
         LootContainers,
         Breakables,
         ReinforcementPoints,
+        SocketAltar,
         Unsupported
     }
 
@@ -24,6 +25,7 @@ public static class InitialSpawnGroupPolicy
             SpawnGroupType.Loot => SpawnKind.LootContainers,
             SpawnGroupType.Breakables => SpawnKind.Breakables,
             SpawnGroupType.Reinforcements => SpawnKind.ReinforcementPoints,
+            SpawnGroupType.SocketAltar => SpawnKind.SocketAltar,
             _ => SpawnKind.Unsupported
         };
     }

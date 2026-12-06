@@ -20,6 +20,7 @@ public struct WeaponInstanceModifiers
     [SerializeField] private WeaponScalingModifier _primary;
     [SerializeField] private WeaponScalingModifier _secondary;
     [SerializeField] private GemSocketSet _gems;
+    [SerializeField] private EquipmentImbue _imbue;
 
     public WeaponScalingModifier Primary => _primary.Normalize();
     public WeaponScalingModifier Secondary => _secondary.Normalize();
@@ -30,11 +31,16 @@ public struct WeaponInstanceModifiers
     /// <summary>The weapon's sockets as one set; a valid instance always holds the Weapon piece kind.</summary>
     public GemSocketSet GemSockets => _gems;
 
-    private WeaponInstanceModifiers(WeaponScalingModifier primary, WeaponScalingModifier secondary, GemSocketSet gems)
+    /// <summary>The weapon's single elemental imbuing (TASK-348); default when it has none. A physical weapon only.</summary>
+    public EquipmentImbue Imbue => _imbue;
+    public bool HasImbue => _imbue.IsPresent;
+
+    private WeaponInstanceModifiers(WeaponScalingModifier primary, WeaponScalingModifier secondary, GemSocketSet gems, EquipmentImbue imbue)
     {
         _primary = primary.Normalize();
         _secondary = secondary.Normalize();
         _gems = gems;
+        _imbue = imbue;
     }
 
     public static bool TryCreate(
@@ -71,16 +77,30 @@ public struct WeaponInstanceModifiers
             out error);
     }
 
-    /// <summary>Creates a weapon with up to <see cref="PersistedMaxGemSocketCount"/> sockets held by <paramref name="gems"/>.</summary>
+    /// <summary>Creates a weapon with up to <see cref="PersistedMaxGemSocketCount"/> sockets held by <paramref name="gems"/> and no imbuing.</summary>
     public static bool TryCreate(
         WeaponScalingModifier primary,
         WeaponScalingModifier secondary,
         CharacterAttribute naturalAttribute,
         GemSocketSet gems,
         out WeaponInstanceModifiers modifiers,
+        out string error) =>
+        TryCreate(primary, secondary, naturalAttribute, gems, default, out modifiers, out error);
+
+    /// <summary>
+    /// Creates a weapon with sockets and an optional elemental imbuing (default is none). Whether the weapon may be imbued at all
+    /// (physical weapons only) depends on its template and is decided by the caller (<see cref="GemImbuingRules.IsEligible"/>).
+    /// </summary>
+    public static bool TryCreate(
+        WeaponScalingModifier primary,
+        WeaponScalingModifier secondary,
+        CharacterAttribute naturalAttribute,
+        GemSocketSet gems,
+        EquipmentImbue imbue,
+        out WeaponInstanceModifiers modifiers,
         out string error)
     {
-        modifiers = new WeaponInstanceModifiers(primary, secondary, gems);
+        modifiers = new WeaponInstanceModifiers(primary, secondary, gems, imbue);
         if (gems.Count > 0 && gems.Kind != GemSocketPieceKind.Weapon)
         {
             modifiers = default;
@@ -98,7 +118,19 @@ public struct WeaponInstanceModifiers
     }
 
     /// <summary>Removes ignored attributes from absent serialized slots.</summary>
-    public WeaponInstanceModifiers Normalize() => new(_primary, _secondary, _gems);
+    public WeaponInstanceModifiers Normalize() => new(_primary, _secondary, _gems, _imbue);
+
+    /// <summary>
+    /// The same weapon with another imbuing (default clears it): replacing never accumulates. A rejected value leaves the weapon
+    /// unchanged and returns it as <paramref name="result"/>.
+    /// </summary>
+    public bool TryWithImbue(EquipmentImbue imbue, out WeaponInstanceModifiers result, out string error)
+    {
+        result = this;
+        if (!imbue.TryValidate(out error)) return false;
+        result = new WeaponInstanceModifiers(_primary, _secondary, _gems, imbue);
+        return true;
+    }
 
     /// <summary>Returns one of the instance's existing gem sockets, empty or occupied.</summary>
     public bool TryGetGemSocket(int index, out WeaponGemSocket socket)
@@ -136,7 +168,7 @@ public struct WeaponInstanceModifiers
 
     public bool TryValidate(CharacterAttribute naturalAttribute, out string error)
     {
-        return TryValidateScaling(naturalAttribute, out error) && TryValidateGemSockets(out error);
+        return TryValidateScaling(naturalAttribute, out error) && TryValidateGemSockets(out error) && _imbue.TryValidate(out error);
     }
 
     private bool TryValidateScaling(CharacterAttribute naturalAttribute, out string error)

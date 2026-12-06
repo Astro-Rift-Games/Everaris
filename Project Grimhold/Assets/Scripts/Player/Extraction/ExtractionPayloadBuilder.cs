@@ -330,7 +330,8 @@ internal static class ExtractionPayloadBuilder
         {
             if (definition.WeaponDefinition == null ||
                 !record.TryResolveWeapon(definition.WeaponDefinition.NaturalScalingAttribute, catalog,
-                    out WeaponInstanceModifiers modifiers, out _))
+                    out WeaponInstanceModifiers modifiers, out _) ||
+                modifiers.HasImbue && !GemImbuingRules.IsEligible(definition))
             {
                 return false;
             }
@@ -340,14 +341,17 @@ internal static class ExtractionPayloadBuilder
         }
 
         if (!GemSocketRules.TryGetPieceKind(definition.Category, out GemSocketPieceKind kind) ||
-            !record.TryResolve(kind, catalog, out GemSocketSet sockets, out int armorLevel, out _))
+            !record.TryResolve(kind, catalog, out GemSocketSet sockets, out int armorLevel, out EquipmentImbue imbue, out _))
         {
             return false;
         }
 
+        // A magic or training weapon never carries an imbuing; the record alone cannot tell, the template can.
+        if (imbue.IsPresent && !GemImbuingRules.IsEligible(definition)) return false;
         try
         {
-            instance = new EquipmentInstance(null, null, armorLevel, sockets);
+            // The kind comes from the template: an imbued shield without sockets is written { imbue }, armor { upgradeLevel, imbue }.
+            instance = new EquipmentInstance(null, null, armorLevel, sockets, imbue, sockets.Count > 0 ? null : kind);
             return true;
         }
         catch (System.ArgumentException)
@@ -358,31 +362,47 @@ internal static class ExtractionPayloadBuilder
     }
 
     /// <summary>
-    /// Owner below inventory schema 5. The two new forms, any gem socket on a non-weapon piece and a weapon with more than
-    /// <see cref="WeaponInstanceModifiers.MaxGemSocketCount"/> sockets, need an owner on schema 5 (ItemInstanceArchitecture 4.8).
-    /// The old forms (a plain piece, a leveled piece without sockets as <c>{ upgradeLevel }</c>, a weapon with up to two sockets)
-    /// are valid on schema 3 and 4. Input Authority applies this before its local commit, so an owner that cannot hold the piece
-    /// is rejected explicitly instead of writing a save its own schema cannot read back.
+    /// Owner below the schema that can hold the piece. The two socket forms, any gem socket on a non-weapon piece and a weapon with
+    /// more than <see cref="WeaponInstanceModifiers.MaxGemSocketCount"/> sockets, need an owner on schema 5 (ItemInstanceArchitecture
+    /// 4.8); an elemental imbuing needs schema 6 (TASK-348). The old forms (a plain piece, a leveled piece without sockets as
+    /// <c>{ upgradeLevel }</c>, a weapon with up to two sockets) are valid on schema 3 and 4. Input Authority applies this before
+    /// its local commit, so an owner that cannot hold the piece is rejected explicitly instead of writing a save its own schema
+    /// cannot read back.
     /// </summary>
     internal static bool TryRequireOwnerSchema(
         IReadOnlyList<StashItem> items, in PreparedEquipmentLoadout prepared, int inventorySchemaVersion, out string error)
     {
         error = null;
-        if (inventorySchemaVersion >= ApplicationStashServiceBootstrapper.GemSocketsSchemaVersion) return true;
+        if (inventorySchemaVersion >= ApplicationStashServiceBootstrapper.ImbueSchemaVersion) return true;
         if (items != null)
         {
             for (int index = 0; index < items.Count; index++)
             {
-                if (NeedsSocketSchema(items[index].Instance, items[index].LootId, out error)) return false;
+                if (NeedsNewerSchema(items[index].Instance, items[index].LootId, inventorySchemaVersion, out error)) return false;
             }
         }
 
         foreach (EquipmentSlot slot in SlotOrder)
         {
-            if (NeedsSocketSchema(prepared.GetInstance(slot), prepared.Get(slot), out error)) return false;
+            if (NeedsNewerSchema(prepared.GetInstance(slot), prepared.Get(slot), inventorySchemaVersion, out error)) return false;
         }
 
         return true;
+    }
+
+    private static bool NeedsNewerSchema(EquipmentInstance instance, LootId lootId, int inventorySchemaVersion, out string error)
+    {
+        error = null;
+        if (instance == null) return false;
+        if (instance.HasImbue)
+        {
+            error = $"The extracted '{lootId.Value}' carries an elemental imbuing, which needs inventory schema " +
+                $"{ApplicationStashServiceBootstrapper.ImbueSchemaVersion}; this profile is on an older schema.";
+            return true;
+        }
+
+        return inventorySchemaVersion < ApplicationStashServiceBootstrapper.GemSocketsSchemaVersion &&
+            NeedsSocketSchema(instance, lootId, out error);
     }
 
     private static bool NeedsSocketSchema(EquipmentInstance instance, LootId lootId, out string error)

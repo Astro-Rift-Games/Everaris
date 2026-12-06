@@ -101,8 +101,9 @@ namespace Grimhold.Backend
         /// <param name="legacySockets">Keeps legacy placeholder socket ids as stored (caches and v3 documents that predate TASK-343)
         /// instead of validating installed gems against the catalog; the caller marks the snapshot as requiring hydration.</param>
         /// <param name="pieceSockets">Backend inventory schema 5: gem sockets on every prepared piece.</param>
+        /// <param name="imbue">Backend inventory schema 6: an elemental imbuing on a prepared weapon, shield or armor piece.</param>
         public bool TryToLoadout(LootDefinitionCatalog catalog, bool requireIdentity, out PreparedEquipmentLoadout loadout, out string error,
-            bool requireGemIdentity = false, bool legacySockets = false, bool pieceSockets = false)
+            bool requireGemIdentity = false, bool legacySockets = false, bool pieceSockets = false, bool imbue = false)
         {
             loadout = default;
             error = null;
@@ -114,7 +115,7 @@ namespace Grimhold.Backend
                 EquipmentInstance instance = null;
                 EquipmentInstanceData data = null;
                 instances?.TryGetValue(slot, out data);
-                if (data != null && !data.TryToInstance(definition, requireIdentity, out instance, out error, legacySockets ? null : catalog, requireGemIdentity, pieceSockets)) return false;
+                if (data != null && !data.TryToInstance(definition, requireIdentity, out instance, out error, legacySockets ? null : catalog, requireGemIdentity, pieceSockets, imbue)) return false;
                 if (requireIdentity && instance == null) { error = "Prepared equipment requires an instance."; return false; }
                 loadout = loadout.With(slot, new LootId(id), instance);
             }
@@ -287,6 +288,39 @@ namespace Grimhold.Backend
         public string entryId;
         public int amount;
         public int expectedRevision;
+    }
+
+    /// <summary>One gem offer of the backend shop state (TASK-350). <c>remainingStock</c> is per player and resets with the week.</summary>
+    [Serializable]
+    public struct ShopOfferData
+    {
+        public string lootId;
+        public string merchant;
+        public int objectValue;
+        public int buyPrice;
+        public int sellPrice;
+        public int stock;
+        public int remainingStock;
+    }
+
+    /// <summary>The offers of a shop state the client reads; other lists (weapons, special weapon) are not consumed here.</summary>
+    [Serializable]
+    public struct ShopOffersData
+    {
+        public ShopOfferData[] permanentGems;
+        public ShopOfferData[] rotatingGems;
+    }
+
+    /// <summary>Response of GET /character/me/inventory/shop/state?merchant=... (additive: absent lists parse as null).</summary>
+    [Serializable]
+    public struct ShopStateData
+    {
+        public string merchant;
+        public string weekId;
+        public long nextRotationTimestamp;
+        public long currency;
+        public int revision;
+        public ShopOffersData offers;
     }
 
     [Serializable]

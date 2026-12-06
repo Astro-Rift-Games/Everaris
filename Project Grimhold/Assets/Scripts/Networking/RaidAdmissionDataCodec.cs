@@ -20,6 +20,14 @@ public static class RaidAdmissionDataCodec
     /// an amount in version 13; versions 11 and 12 keep decoding and their legacy stacks are split by the catalog overload.
     /// </summary>
     private const byte RecordVersion = 13;
+
+    /// <summary>
+    /// Version 14 (TASK-348 T3) is version 13 plus the elemental imbuing of an equipment unit: the modifier block of an imbued unit
+    /// carries <c>imbue { element, level }</c>. It is written only when a unit has an imbuing, so a token without one keeps its
+    /// exact version 11, 12 or 13 bytes, and a host that does not know the imbuing refuses a version 14 token instead of reading
+    /// it with the key dropped. Versions 11 to 13 reject an <c>imbue</c> key.
+    /// </summary>
+    private const byte ImbueVersion = 14;
     private static readonly Encoding Utf8 = new UTF8Encoding(false, true);
 
     public static bool TryEncode(in RaidAdmissionData data, out byte[] token)
@@ -36,14 +44,17 @@ public static class RaidAdmissionDataCodec
             using var writer = new BinaryWriter(stream, Utf8, true);
             bool instanceFormat = false;
             bool recordFormat = false;
+            bool imbueFormat = false;
             foreach (LootEntry entry in data.ReservedLoadout)
             {
                 instanceFormat |= entry.IsEquipmentUnit;
                 recordFormat |= entry.GemSockets.Count > 0 || entry.ArmorUpgradeLevel != 0 ||
                     entry.Modifiers.HasValue && entry.Modifiers.Value.GemSocketCount > WeaponInstanceModifiers.MaxGemSocketCount;
+                imbueFormat |= entry.HasImbue;
             }
+            recordFormat |= imbueFormat;
             instanceFormat |= recordFormat;
-            writer.Write(recordFormat ? RecordVersion : instanceFormat ? InstanceVersion : CanonicalVersion);
+            writer.Write(imbueFormat ? ImbueVersion : recordFormat ? RecordVersion : instanceFormat ? InstanceVersion : CanonicalVersion);
             
             if (!TryWriteText(writer, data.RaidCode.Value))
             {
@@ -97,7 +108,7 @@ public static class RaidAdmissionDataCodec
                     writer.Write(dto != null);
                     if (dto != null)
                     {
-                        if (!TryParseDto(dto, recordFormat, out _, out _, out _)) return false;
+                        if (!TryParseDto(dto, recordFormat, imbueFormat, out _, out _, out _, out _, out _)) return false;
                         writer.Write(Newtonsoft.Json.JsonConvert.SerializeObject(dto));
                     }
                 }
@@ -129,14 +140,14 @@ public static class RaidAdmissionDataCodec
 
     /// <summary>
     /// Decodes a token and, with the catalog, makes equipment never an amount (TASK-344 S13): a legacy stack of version 11 or
-    /// 12 is split into one unit per piece with its prepared references remapped, and a version 13 token that holds an
+    /// 12 is split into one unit per piece with its prepared references remapped, and a version 13 or 14 token that holds an
     /// equipment stack is rejected. Without a catalog, equipment cannot be told from an item and nothing is split.
     /// </summary>
     public static bool TryDecode(byte[] token, LootDefinitionCatalog catalog, out RaidAdmissionData data)
     {
         if (!TryDecodeRaw(token, out data, out byte version)) return false;
         if (catalog == null) return true;
-        if (version == RecordVersion)
+        if (version >= RecordVersion)
         {
             foreach (LootEntry entry in data.ReservedLoadout)
                 if (RaidAdmissionData.IsEquipmentStack(entry, catalog)) { data = default; return false; }
@@ -161,7 +172,7 @@ public static class RaidAdmissionDataCodec
             using var stream = new MemoryStream(token, false);
             using var reader = new BinaryReader(stream, Utf8, true);
             version = reader.ReadByte();
-            if (version != CanonicalVersion && version != InstanceVersion && version != RecordVersion)
+            if (version != CanonicalVersion && version != InstanceVersion && version != RecordVersion && version != ImbueVersion)
             {
                 return false;
             }
@@ -232,6 +243,8 @@ public static class RaidAdmissionDataCodec
                 WeaponInstanceModifiers? modifiers = null;
                 GemSocketSet sockets = default;
                 int armorLevel = 0;
+                EquipmentImbue pieceImbue = default;
+                GemSocketPieceKind? pieceShape = null;
                 if (version != CanonicalVersion)
                 {
                     int unitFlag = reader.ReadByte();
@@ -241,10 +254,12 @@ public static class RaidAdmissionDataCodec
                     if (modifierFlag == 1)
                     {
                         var dto = Newtonsoft.Json.JsonConvert.DeserializeObject<Grimhold.Backend.WeaponInstanceModifiersData>(reader.ReadString());
-                        if (dto == null || !TryParseDto(dto, version == RecordVersion, out modifiers, out sockets, out armorLevel)) return false;
+                        if (dto == null || !TryParseDto(dto, version >= RecordVersion, version == ImbueVersion, out modifiers,
+                                out sockets, out armorLevel, out pieceImbue, out pieceShape)) return false;
                     }
                 }
-                entries[index] = new LootEntry(new LootId(lootIdValue), amount, modifiers, isUnit, sockets, armorLevel);
+                entries[index] = new LootEntry(new LootId(lootIdValue), amount, modifiers, isUnit, sockets, armorLevel,
+                    pieceImbue, pieceShape);
             }
 
             var indices = new int[EquipmentSlotRules.AllSlots.Length];
@@ -289,25 +304,47 @@ public static class RaidAdmissionDataCodec
 
     private static Grimhold.Backend.WeaponInstanceModifiersData ToDto(in LootEntry entry) =>
         entry.Modifiers.HasValue ? Grimhold.Backend.WeaponInstanceModifiersData.FromModifiers(entry.Modifiers.Value)
-        : entry.GemSockets.Count > 0 ? Grimhold.Backend.WeaponInstanceModifiersData.FromPieceSockets(entry.GemSockets, entry.ArmorUpgradeLevel)
-        : Grimhold.Backend.WeaponInstanceModifiersData.FromArmorLevel(entry.ArmorUpgradeLevel);
+        : entry.GemSockets.Count > 0 ? Grimhold.Backend.WeaponInstanceModifiersData.FromPieceSockets(entry.GemSockets, entry.ArmorUpgradeLevel,
+            imbue: entry.PieceImbue)
+        : entry.PieceImbue.IsPresent && entry.PieceShape == GemSocketPieceKind.Shield
+            ? Grimhold.Backend.WeaponInstanceModifiersData.FromShieldImbue(entry.PieceImbue)
+        : Grimhold.Backend.WeaponInstanceModifiersData.FromArmorLevel(entry.ArmorUpgradeLevel, entry.PieceImbue);
 
-    /// <summary>Catalog-free parse of a modifier block: version 13 reads the armor and shield shapes and up to four weapon
-    /// sockets, earlier versions the weapon shape with at most two sockets.</summary>
-    private static bool TryParseDto(Grimhold.Backend.WeaponInstanceModifiersData dto, bool records,
-        out WeaponInstanceModifiers? modifiers, out GemSocketSet sockets, out int armorLevel)
+    /// <summary>
+    /// Catalog-free parse of a modifier block: version 13 and 14 read the armor and shield shapes and up to four weapon sockets,
+    /// earlier versions the weapon shape with at most two sockets. Only version 14 (<paramref name="imbues"/>) reads an
+    /// <c>imbue</c> block; in an earlier version the key is rejected. An imbued piece without sockets reports the wire shape it
+    /// came in (<paramref name="pieceShape"/>), so the bind to its template can reject the other kind's shape.
+    /// </summary>
+    private static bool TryParseDto(Grimhold.Backend.WeaponInstanceModifiersData dto, bool records, bool imbues,
+        out WeaponInstanceModifiers? modifiers, out GemSocketSet sockets, out int armorLevel, out EquipmentImbue pieceImbue,
+        out GemSocketPieceKind? pieceShape)
     {
         modifiers = null;
         sockets = default;
         armorLevel = 0;
+        pieceImbue = default;
+        pieceShape = null;
         if (!records)
         {
             if (!dto.TryToTransportModifiers(out var parsedWeapon, out _)) return false;
             modifiers = parsedWeapon;
             return true;
         }
-        if (dto.IsArmorShape) return dto.TryToArmorShape(GemSocketPieceKind.Chest, null, false, out armorLevel, out sockets, out _);
-        if (!dto.TryToTransportModifiers(out var parsed, out _, extendedSockets: true)) return false;
+        if (dto.IsArmorShape)
+        {
+            if (!dto.TryToArmorShape(GemSocketPieceKind.Chest, null, false, out armorLevel, out sockets, out pieceImbue, out _, imbues))
+                return false;
+            if (pieceImbue.IsPresent && sockets.Count == 0) pieceShape = GemSocketPieceKind.Chest;
+            return true;
+        }
+        if (imbues && dto.IsShieldImbueShape)
+        {
+            if (!dto.TryToShieldSockets(null, false, out sockets, out pieceImbue, out _, true)) return false;
+            pieceShape = GemSocketPieceKind.Shield;
+            return true;
+        }
+        if (!dto.TryToTransportModifiers(out var parsed, out _, extendedSockets: true, allowImbue: imbues)) return false;
         modifiers = parsed;
         return true;
     }

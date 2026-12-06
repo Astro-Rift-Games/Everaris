@@ -25,6 +25,10 @@ public sealed class StashTransferCoordinator
     private int _pendingGemInstalls;
     public bool HasGemInstallPending => _pendingGemInstalls > 0;
     public event Action GemInstallPendingChanged;
+    private int _pendingGemOperations;
+    /// <summary>True while a fusion, extraction or removal is queued or waiting for the backend (TASK-347).</summary>
+    public bool HasGemOperationPending => _pendingGemOperations > 0;
+    public event Action GemOperationPendingChanged;
 
     /// <param name="remote">Backend operations; null when none is available, which makes transfers unavailable.</param>
     /// <param name="reconciliation">Reconciles the local profile after a remote failure; may be null.</param>
@@ -170,6 +174,145 @@ public sealed class StashTransferCoordinator
                     : StashTransferOutcome.RecoveryFailed(StashOperationResult.Success, null, "REMOTE_RESULT_UNKNOWN");
             }
         });
+
+    /// <summary>Arcanist fusion on the shared queue. The Gold balance applied is the authoritative <c>currency</c> of the response.</summary>
+    public Task<StashTransferOutcome> FuseGemsAsync(Grimhold.Backend.FuseGemsRequest request, LocalProfileStore store) =>
+        RunGemOperationAsync(request.expectedRevision, store,
+            remote => remote.FuseGemsAsync(request),
+            (result, current) => ApplyConfirmedFusion(result, current, request.expectedRevision));
+
+    /// <summary>Arcanist extraction on the shared queue; every gem is recovered or nothing changes.</summary>
+    public Task<StashTransferOutcome> ExtractGemsAsync(Grimhold.Backend.GemPieceOperationRequest request, LocalProfileStore store) =>
+        RunGemOperationAsync(request.expectedRevision, store,
+            remote => remote.ExtractGemsAsync(request),
+            (result, current) => ApplyConfirmedPieceOperation(result, current, request));
+
+    /// <summary>Blacksmith gem removal on the shared queue; the piece stays where it is.</summary>
+    public Task<StashTransferOutcome> RemoveGemsAsync(Grimhold.Backend.GemPieceOperationRequest request, LocalProfileStore store) =>
+        RunGemOperationAsync(request.expectedRevision, store,
+            remote => remote.RemoveGemsAsync(request),
+            (result, current) => ApplyConfirmedPieceOperation(result, current, request));
+
+    /// <summary>
+    /// Blacksmith elemental imbuing on the shared queue (TASK-348). It charges Gold and consumes one gem, so the response's
+    /// authoritative <c>currency</c>, lists and, for an equipped piece, prepared equipment are applied together or not at all.
+    /// </summary>
+    public Task<StashTransferOutcome> ImbueGemAsync(Grimhold.Backend.ImbueGemRequest request, LocalProfileStore store) =>
+        RunGemOperationAsync(request.expectedRevision, store,
+            remote => remote.ImbueGemAsync(request),
+            (result, current) => ApplyConfirmedImbue(result, current, request));
+
+    private async Task<StashTransferOutcome> RunGemOperationAsync(
+        int expectedRevision,
+        LocalProfileStore store,
+        Func<IRemoteGemOperationService, Task<(bool success, Grimhold.Backend.GemOperationResult data, Grimhold.Backend.BackendError error)>> send,
+        Func<Grimhold.Backend.GemOperationResult, LocalProfileStore, StashOperationResult> apply)
+    {
+        _pendingGemOperations++;
+        try
+        {
+            GemOperationPendingChanged?.Invoke();
+            return await RunExclusiveAsync(async () =>
+            {
+                if (store == null || store.ProfileId != _profileId || !store.IsAvailable ||
+                    !ApplicationStashServiceBootstrapper.IsInstanceSchema(store.InventorySchemaVersion) || store.RequiresEquipmentHydration)
+                    return StashTransferOutcome.RemoteFailed(null, "INVENTORY_MIGRATION_REQUIRED");
+                if (store.PendingReservation != null)
+                    return StashTransferOutcome.RemoteFailed(null, "RESERVATION_PENDING");
+                if (store.RemoteRevision != expectedRevision)
+                    return StashTransferOutcome.RemoteFailed(null, "REVISION_CONFLICT");
+                if (!(_remote is IRemoteGemOperationService remote)) return StashTransferOutcome.Unavailable();
+                try
+                {
+                    var result = await send(remote);
+                    if (!result.success)
+                    {
+                        string code = result.error.error;
+                        // Even an error response may follow a committed operation (timeout, lost body, revision race):
+                        // only a code proving nothing was applied skips the backend reread.
+                        if (GemOperationRejectionProvesNoMutation(code)) return StashTransferOutcome.RemoteFailed(result.error.message, code);
+                        return await ReconcileAsync()
+                            ? StashTransferOutcome.RemoteFailed(result.error.message, code)
+                            : StashTransferOutcome.RecoveryFailed(StashOperationResult.Success, result.error.message, code);
+                    }
+                    return await ApplyLocalAsync(apply(result.data, store));
+                }
+                catch (Exception)
+                {
+                    return await ReconcileAsync()
+                        ? StashTransferOutcome.RemoteFailed(null, "REMOTE_RESULT_UNKNOWN")
+                        : StashTransferOutcome.RecoveryFailed(StashOperationResult.Success, null, "REMOTE_RESULT_UNKNOWN");
+                }
+            });
+        }
+        finally
+        {
+            _pendingGemOperations--;
+            GemOperationPendingChanged?.Invoke();
+        }
+    }
+
+    /// <summary>
+    /// Fusion charges Gold: the response's authoritative <c>currency</c> is applied together with the lists, and the
+    /// prepared equipment stays as it is locally. A balance that is negative or higher than the local one (a fusion never
+    /// pays) applies nothing.
+    /// </summary>
+    private static StashOperationResult ApplyConfirmedFusion(Grimhold.Backend.GemOperationResult result, LocalProfileStore store, int expectedRevision)
+    {
+        if (result.currency < 0 || result.currency > store.GetCurrency()) return StashOperationResult.InvalidInventory;
+        return store.ApplyConfirmedUpgrade(new Grimhold.Backend.UpgradeItemResult
+        {
+            alreadySecured = result.alreadySecured, currency = result.currency,
+            stash = result.stash, loadout = result.loadout, revision = result.revision,
+            preparedEquipment = Grimhold.Backend.PreparedEquipmentData.FromLoadout(store.GetPreparedEquipment())
+        }, expectedRevision);
+    }
+
+    /// <summary>
+    /// Extraction and removal are free. A stored piece changes only the lists; an equipped piece also changes the prepared
+    /// equipment, which then comes from the response (the extracted piece leaves its slot, a cleaned piece stays equipped).
+    /// </summary>
+    private static StashOperationResult ApplyConfirmedPieceOperation(
+        Grimhold.Backend.GemOperationResult result, LocalProfileStore store, Grimhold.Backend.GemPieceOperationRequest request)
+    {
+        if (!request.equipped) return store.ApplyConfirmedGemInstall(result.ToMoveItemResult(), request.expectedRevision);
+        return store.ApplyConfirmedUpgrade(new Grimhold.Backend.UpgradeItemResult
+        {
+            alreadySecured = result.alreadySecured, currency = store.GetCurrency(),
+            stash = result.stash, loadout = result.loadout, revision = result.revision,
+            preparedEquipment = result.preparedEquipment
+        }, request.expectedRevision);
+    }
+
+    /// <summary>
+    /// An imbuing only charges Gold and keeps every piece where it is: a balance that is negative or higher than the local one
+    /// applies nothing, and an equipped piece must still be equipped in the response. A stored piece keeps the local prepared
+    /// equipment (the fusion rule); an equipped one takes it from the response, which holds the imbued instance.
+    /// </summary>
+    private static StashOperationResult ApplyConfirmedImbue(
+        Grimhold.Backend.GemOperationResult result, LocalProfileStore store, Grimhold.Backend.ImbueGemRequest request)
+    {
+        if (result.currency < 0 || result.currency > store.GetCurrency()) return StashOperationResult.InvalidInventory;
+        if (request.equipped && string.IsNullOrEmpty(result.preparedEquipment.Get(request.equipmentSlot)))
+            return StashOperationResult.InvalidInventory;
+        return store.ApplyConfirmedUpgrade(new Grimhold.Backend.UpgradeItemResult
+        {
+            alreadySecured = result.alreadySecured, currency = result.currency,
+            stash = result.stash, loadout = result.loadout, revision = result.revision,
+            preparedEquipment = request.equipped
+                ? result.preparedEquipment
+                : Grimhold.Backend.PreparedEquipmentData.FromLoadout(store.GetPreparedEquipment())
+        }, request.expectedRevision);
+    }
+
+    private static bool GemOperationRejectionProvesNoMutation(string code) => code switch
+    {
+        "UNAUTHORIZED" or "VALIDATION_FAILED" or "INSUFFICIENT_FUNDS" or "INVENTORY_FULL" or "INSTANCE_MISMATCH" or
+        "GEM_NOT_AVAILABLE" or "GEM_FUSION_INVALID_INPUT" or "GEM_FUSION_MISMATCH" or "GEM_FUSION_MAX_SIZE" or
+        "NO_GEMS_INSTALLED" or "GEM_REMOVE_WRONG_MERCHANT" or "GEM_NOT_ELEMENTAL" or "IMBUE_PIECE_NOT_ELIGIBLE" or
+        "RESERVATION_PENDING" or "INVENTORY_MIGRATION_REQUIRED" => true,
+        _ => false
+    };
 
     /// <summary>Town NPC upgrade on the shared queue; a rejection never mutates local state and is never retried here.</summary>
     public Task<StashTransferOutcome> UpgradeItemAsync(Grimhold.Backend.UpgradeItemRequest request, LocalProfileStore store) =>

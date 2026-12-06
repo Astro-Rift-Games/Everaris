@@ -29,6 +29,12 @@ public readonly struct MerchantShopRowViewModel
 
     public bool IsDemand { get; }
 
+    /// <summary>A weekly rotating gem offer (the backend's rotating list), shown with a "Semanal" mark.</summary>
+    public bool IsWeekly { get; }
+
+    /// <summary>A merchant offer with no remaining stock: shown, but it cannot be added.</summary>
+    public bool IsExhausted => IsMerchantStock && !IsBuyback && Available == 0;
+
     /// <summary>Displayed total of a line of this row at the given amount, priced like <see cref="DraftTotal"/>.</summary>
     public long TotalFor(int amount) => (long)UnitPrice * amount;
 
@@ -43,7 +49,8 @@ public readonly struct MerchantShopRowViewModel
         bool canAdd,
         int maxDraftAmount,
         string buybackEntryId = null,
-        bool isDemand = false)
+        bool isDemand = false,
+        bool isWeekly = false)
     {
         BuybackEntryId = buybackEntryId;
         Definition = definition;
@@ -56,6 +63,7 @@ public readonly struct MerchantShopRowViewModel
         CanAdd = canAdd;
         MaxDraftAmount = maxDraftAmount;
         IsDemand = isDemand;
+        IsWeekly = isWeekly;
     }
 }
 
@@ -91,6 +99,9 @@ public sealed class MerchantShopViewModel
     public string Title { get; }
     public string RotationCountdown { get; }
 
+    /// <summary>Short message about the shop itself (for example the gem offers could not be loaded); empty when there is none.</summary>
+    public string Notice { get; }
+
     public static string GetMerchantTitle(TownMerchantType merchantType) => merchantType switch
     {
         TownMerchantType.General => "Mercader General",
@@ -121,7 +132,8 @@ public sealed class MerchantShopViewModel
         IReadOnlyList<MerchantShopRowViewModel> inventoryRows,
         TownMerchantType merchantType = TownMerchantType.General,
         string title = null,
-        string rotationCountdown = null)
+        string rotationCountdown = null,
+        string notice = null)
     {
         IsAvailable = isAvailable;
         ConfirmedCurrency = confirmedCurrency;
@@ -143,5 +155,6 @@ public sealed class MerchantShopViewModel
         MerchantType = merchantType;
         Title = title ?? GetMerchantTitle(merchantType);
         RotationCountdown = rotationCountdown ?? string.Empty;
+        Notice = notice ?? string.Empty;
     }
 }

@@ -101,7 +101,7 @@ namespace Tests.EditMode.Networking
         {
             NetworkSpawnSceneConfiguration configuration = One<NetworkSpawnSceneConfiguration>(_scene);
             NetworkSpawnSceneConfiguration reference = One<NetworkSpawnSceneConfiguration>(_reference);
-            Assert.That(configuration.SpawnGroups.Select(group => (int)group.Group), Is.EquivalentTo(new[] { 1, 2, 6, 7 }));
+            Assert.That(configuration.SpawnGroups.Select(group => (int)group.Group), Is.EquivalentTo(new[] { 1, 2, 6, 7, (int)SpawnGroupType.SocketAltar }));
             string[] markerGroups = { "EnemySpawnMarkers", "LootSpawnMarkers", "BreakableSpawnMarkers", "ReinforcementSpawnMarkers" };
             int[] types = { 1, 2, 6, 7 };
             int[] counts = { 64, 96, 96, 64 };
@@ -128,7 +128,11 @@ namespace Tests.EditMode.Networking
         {
             NetworkSpawnManager manager = One<NetworkSpawnManager>(_scene);
             NetworkSpawnManager original = One<NetworkSpawnManager>(_reference);
-            Assert.That(EditorJsonUtility.ToJson(manager), Is.EqualTo(EditorJsonUtility.ToJson(original)));
+            // TASK-349: the Altar prefab reference is the one deliberate difference; every other field must still match.
+            Assert.That(manager.SocketAltarPrefab.IsValid, Is.True);
+            Assert.That(original.SocketAltarPrefab.IsValid, Is.False);
+            Assert.That(WithoutField(EditorJsonUtility.ToJson(manager), "_socketAltarPrefab"),
+                Is.EqualTo(WithoutField(EditorJsonUtility.ToJson(original), "_socketAltarPrefab")));
             Assert.That(manager.GetComponent<NetworkSpawnSceneConfiguration>(),
                 Is.SameAs(One<NetworkSpawnSceneConfiguration>(_scene)));
         }
@@ -216,6 +220,39 @@ namespace Tests.EditMode.Networking
         public void SceneName_ResolvesCatacombsEnvironment()
         {
             Assert.That(DungeonEnvironmentResolver.ResolveEnvironment(_scene.name), Is.EqualTo("catacombs"));
+        }
+
+        /// <summary>Removes one serialized field (and its nested object) from an <see cref="EditorJsonUtility"/> document.</summary>
+        private static string WithoutField(string json, string field)
+        {
+            string key = "\"" + field + "\":";
+            int start = json.IndexOf(key, System.StringComparison.Ordinal);
+            Assert.That(start, Is.GreaterThanOrEqualTo(0), field + " is not part of the serialized manager.");
+            int end = start + key.Length;
+            if (json[end] == '{')
+            {
+                int depth = 0;
+                do
+                {
+                    depth += json[end] == '{' ? 1 : json[end] == '}' ? -1 : 0;
+                    end++;
+                }
+                while (depth > 0);
+            }
+            else
+            {
+                while (json[end] != ',' && json[end] != '}')
+                {
+                    end++;
+                }
+            }
+
+            if (end < json.Length && json[end] == ',')
+            {
+                end++;
+            }
+
+            return json.Remove(start, end - start);
         }
 
         private Transform Named(string name) => All<Transform>(_scene).Single(item => item.name == name);

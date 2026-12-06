@@ -320,6 +320,10 @@ PrefabInstance:
       propertyPath: _table
       value: 
       objectReference: {fileID: 11400000, guid: d7e8f9a0b1c2d3e4f5a6b7c8d9e0f1a2, type: 2}
+    - target: {fileID: 987654321012345678, guid: be065b8028b5c3446a4e981ab29a28a1, type: 3}
+      propertyPath: _gemProfile
+      value: 
+      objectReference: {fileID: 11400000, guid: 00281b61bdb441d458ee087d5d3f82b2, type: 2}
     - target: {fileID: 1066720069559603162, guid: be065b8028b5c3446a4e981ab29a28a1, type: 3}
       propertyPath: m_Sprite
       value: 

@@ -1,11 +1,12 @@
 'use strict';
 
 const EconomyTelemetryEvent = require('../models/EconomyTelemetryEvent');
-const { PERMANENT_BUY_CATALOG, getEquipmentTemplate, getBuyOffer, getSellOffer } = require('../config/shopCatalog');
+const { PERMANENT_BUY_CATALOG, getEquipmentTemplate, getBuyOffer, getSellOffer, isGemLootId } = require('../config/shopCatalog');
 const { UTILITY_POOL } = require('./CommerceRotationService');
 const { normalizeLootId } = require('./InventoryLootIdNormalizer');
 const { EQUIPMENT_SLOTS } = require('../config/equipmentSlots');
 const { objectValue } = require('./ItemUpgrades');
+const { gemSellValue } = require('./ItemInstances');
 const { isTrainingWeapon } = require('./TrainingWeapons');
 const { pieceKindOfCategory } = require('../config/gemSockets');
 
@@ -55,6 +56,7 @@ async function flush() {
 /** Catalog family of a buy offer, for "distribución de compras por oferta" (Doc 23 §12). */
 function purchaseOfferType(lootId) {
   const id = normalizeLootId(lootId);
+  if (isGemLootId(id)) return 'gem';
   if (PERMANENT_BUY_CATALOG[id]) return 'consumable';
   if (UTILITY_POOL.includes(id)) return 'utility';
   const template = getEquipmentTemplate(id);
@@ -124,6 +126,31 @@ function recordUpgrade(character, { merchant, upgradeOperation, lootId, gold, ma
   });
 }
 
+/** Records a committed Arcanist gem fusion (TASK-347): the Gold sink and the sizes fused, { inputLootId, outputLootId, gold }. */
+function recordGemFusion(character, { inputLootId, outputLootId, gold }) {
+  return record({
+    characterId: character._id,
+    operation: 'gem_fusion',
+    gold: [{ direction: 'spent', category: 'gem_fusion', amount: gold }],
+    balanceAfter: character.inventory?.currency,
+    details: { inputLootId, outputLootId }
+  });
+}
+
+/**
+ * Records a committed Blacksmith imbuing (TASK-348): the Gold sink and what was imbued,
+ * { gemLootId, pieceLootId, element, level, gold, replaced } (`replaced`: the piece already carried an imbuing).
+ */
+function recordGemImbue(character, { gemLootId, pieceLootId, element, level, gold, replaced }) {
+  return record({
+    characterId: character._id,
+    operation: 'gem_imbue',
+    gold: [{ direction: 'spent', category: 'gem_imbue', amount: gold }],
+    balanceAfter: character.inventory?.currency,
+    details: { gemLootId, pieceLootId, element, level, replaced }
+  });
+}
+
 /** Records a committed respec: the configured gold cost and the attribute points returned to the pool. */
 function recordRespec(character, { cost, pointsReturned }) {
   return record({
@@ -175,10 +202,14 @@ function equipmentEntries(preparedEquipment) {
   return EQUIPMENT_SLOTS.map(slot => asEntry(preparedEquipment?.[slot])).filter(Boolean);
 }
 
-/** Material value of one stack: equipment by object value, other items by NPC sell value, training weapons 0. */
+/**
+ * Material value of one stack: equipment by its total object value (installed gems included), a gem by its instance sell value
+ * (a Perfecta counts its secondary effect), other items by NPC sell value, training weapons 0.
+ */
 function entryValue({ lootId, amount, instance }) {
   if (isTrainingWeapon(lootId)) return 0;
-  const unit = getEquipmentTemplate(lootId) ? objectValue(lootId, instance) : getSellOffer(lootId)?.sellValue ?? 0;
+  const unit = getEquipmentTemplate(lootId) ? objectValue(lootId, instance) :
+    isGemLootId(lootId) ? gemSellValue(lootId, instance) : getSellOffer(lootId)?.sellValue ?? 0;
   return unit * amount;
 }
 
@@ -269,7 +300,7 @@ function trackCapacityBlock(character, source, place) {
 }
 
 module.exports = {
-  record, recordCommerce, recordUpgrade, recordRespec, recordMissionReward, recordRaidClose, recordCapacityBlock, trackCapacityBlock,
+  record, recordCommerce, recordUpgrade, recordGemFusion, recordGemImbue, recordRespec, recordMissionReward, recordRaidClose, recordCapacityBlock, trackCapacityBlock,
   recordTransportBlock, TRANSPORT_BLOCK_SOURCES,
   flush, purchaseOfferType, buildEvent, classifyEntryProfile, extractedEntries,
   ENTRY_PROFILE_NAKED_MAX_GOLD, ENTRY_PROFILE_GEARED_MIN_GOLD

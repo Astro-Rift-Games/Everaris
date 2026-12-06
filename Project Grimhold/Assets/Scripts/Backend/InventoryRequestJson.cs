@@ -58,6 +58,44 @@ namespace Grimhold.Backend
                 json["expectedRevision"] = install.expectedRevision;
                 return json.ToString(Formatting.None);
             }
+            if (body is FuseGemsRequest fuse)
+            {
+                var gems = new JArray();
+                foreach (var gem in fuse.gems ?? Array.Empty<FuseGemsRequest.Gem>())
+                    gems.Add(new JObject
+                    {
+                        ["list"] = ListName(gem.list), ["slot"] = gem.slot, ["lootId"] = gem.lootId, ["instanceId"] = gem.instanceId
+                    });
+                return new JObject
+                {
+                    ["transactionId"] = fuse.transactionId, ["expectedRevision"] = fuse.expectedRevision, ["gems"] = gems
+                }.ToString(Formatting.None);
+            }
+            if (body is GemPieceOperationRequest pieceOperation)
+            {
+                var json = new JObject
+                {
+                    ["transactionId"] = pieceOperation.transactionId, ["expectedRevision"] = pieceOperation.expectedRevision
+                };
+                AddPieceAddress(json, pieceOperation.equipped, pieceOperation.equipmentSlot, pieceOperation.pieceList, pieceOperation.pieceSlot);
+                json["instanceId"] = pieceOperation.instanceId;
+                return json.ToString(Formatting.None);
+            }
+            if (body is ImbueGemRequest imbueGem)
+            {
+                var json = new JObject
+                {
+                    ["transactionId"] = imbueGem.transactionId, ["expectedRevision"] = imbueGem.expectedRevision
+                };
+                AddPieceAddress(json, imbueGem.equipped, imbueGem.equipmentSlot, imbueGem.pieceList, imbueGem.pieceSlot);
+                json["instanceId"] = imbueGem.instanceId;
+                json["gem"] = new JObject
+                {
+                    ["list"] = ListName(imbueGem.gem.list), ["slot"] = imbueGem.gem.slot,
+                    ["lootId"] = imbueGem.gem.lootId, ["instanceId"] = imbueGem.gem.instanceId
+                };
+                return json.ToString(Formatting.None);
+            }
             if (body is UpdatePreparedEquipmentRequest equipment && equipment.instanceEquipment.HasValue)
             {
                 var json = new JObject();
@@ -133,6 +171,24 @@ namespace Grimhold.Backend
             return JsonUtility.ToJson(body);
         }
 
+        /// <summary>
+        /// An equipped piece is addressed by its equipment slot name and carries no pieceSlot (the backend ignores it); a stored
+        /// piece by its list and slot. Shared by every gem operation that acts on one piece.
+        /// </summary>
+        private static void AddPieceAddress(JObject json, bool equipped, EquipmentSlot equipmentSlot, InventoryList pieceList, int pieceSlot)
+        {
+            if (equipped)
+            {
+                json["pieceList"] = "equipment";
+                json["equipmentSlot"] = PreparedEquipmentJsonConverter.Name(equipmentSlot);
+            }
+            else
+            {
+                json["pieceList"] = ListName(pieceList);
+                json["pieceSlot"] = pieceSlot;
+            }
+        }
+
         private static string ListName(InventoryList list) => list switch
         {
             InventoryList.Stash => "stash", InventoryList.Loadout => "loadout",
@@ -191,6 +247,12 @@ namespace Grimhold.Backend
         private static JObject ModifiersJson(WeaponInstanceModifiersData modifiers)
         {
             var json = new JObject();
+            // A shield without sockets that holds an imbuing is exactly { imbue }: no socket fields, no level (TASK-348).
+            if (modifiers.IsShieldImbueShape)
+            {
+                AddImbue(json, modifiers);
+                return json;
+            }
             // Armor pieces carry their level (ItemInstanceArchitecture §4.4) and, with sockets, the socket fields after it.
             if (modifiers.IsArmorShape) json["upgradeLevel"] = modifiers.upgradeLevel.Value;
             else
@@ -198,14 +260,26 @@ namespace Grimhold.Backend
                 if (modifiers.primary != null) json["primary"] = ScalingJson(modifiers.primary);
                 if (modifiers.secondary != null) json["secondary"] = ScalingJson(modifiers.secondary);
             }
-            if (modifiers.IsArmorShape && modifiers.gemSocketCount == 0) return json;
+            if (modifiers.IsArmorShape && modifiers.gemSocketCount == 0)
+            {
+                AddImbue(json, modifiers);
+                return json;
+            }
             json["gemSocketCount"] = modifiers.gemSocketCount;
             var gems = new JArray();
             // The Raid result boundary stays id-free (TASK-343 L3): sockets carry the gem LootId only.
             foreach (WeaponGemData gem in modifiers.gems ?? Array.Empty<WeaponGemData>())
                 gems.Add(string.IsNullOrEmpty(gem?.lootId) ? JValue.CreateNull() : (JToken)gem.lootId);
             json["gems"] = gems;
+            AddImbue(json, modifiers);
             return json;
+        }
+
+        /// <summary>The optional elemental imbuing (inventory schema 6), always the last key; an absent imbuing writes nothing.</summary>
+        private static void AddImbue(JObject json, WeaponInstanceModifiersData modifiers)
+        {
+            if (modifiers.imbue == null) return;
+            json["imbue"] = new JObject { ["element"] = modifiers.imbue.element, ["level"] = modifiers.imbue.level };
         }
 
         private static JObject ScalingJson(WeaponScalingModifierData scaling) =>

@@ -39,6 +39,59 @@ namespace Grimhold.Backend
                 $"{config.BaseUrl}/character/me/inventory/gems/install", body);
         }
 
+        /// <summary>Arcanist gem fusion (TASK-347); callers preview and confirm first and apply only the returned snapshot.</summary>
+        public static Task<(bool success, GemOperationResult data, BackendError error)> FuseGemsAsync(
+            BackendConfiguration config, string token, FuseGemsRequest body)
+        {
+            if (!IsFusionShape(body))
+                return Task.FromResult((false, default(GemOperationResult), new BackendError
+                    { error = BackendErrorUtility.GemFusionInvalidInput, message = "Gem fusion needs exactly three backend-issued gems." }));
+            return PostJson<FuseGemsRequest, GemOperationResult>(config, token,
+                $"{config.BaseUrl}/character/me/inventory/gems/fuse", body);
+        }
+
+        /// <summary>Arcanist extraction (TASK-347): recovers every installed gem and destroys the piece.</summary>
+        public static Task<(bool success, GemOperationResult data, BackendError error)> ExtractGemsAsync(
+            BackendConfiguration config, string token, GemPieceOperationRequest body) =>
+            PostPieceOperation(config, token, body, "extract");
+
+        /// <summary>Blacksmith gem removal (TASK-347): destroys every installed gem and keeps the piece.</summary>
+        public static Task<(bool success, GemOperationResult data, BackendError error)> RemoveGemsAsync(
+            BackendConfiguration config, string token, GemPieceOperationRequest body) =>
+            PostPieceOperation(config, token, body, "remove");
+
+        /// <summary>Blacksmith elemental imbuing (TASK-348); callers preview and confirm first and apply only the returned snapshot.</summary>
+        public static Task<(bool success, GemOperationResult data, BackendError error)> ImbueGemAsync(
+            BackendConfiguration config, string token, ImbueGemRequest body)
+        {
+            if (!EquipmentInstance.IsValidId(body.instanceId))
+                return Task.FromResult((false, default(GemOperationResult), new BackendError
+                    { error = "INSTANCE_MISMATCH", message = "A backend-issued equipment instance is required." }));
+            if (!EquipmentInstance.IsValidId(body.gem.instanceId))
+                return Task.FromResult((false, default(GemOperationResult), new BackendError
+                    { error = "GEM_NOT_AVAILABLE", message = "A backend-issued elemental gem is required." }));
+            return PostJson<ImbueGemRequest, GemOperationResult>(config, token,
+                $"{config.BaseUrl}/character/me/inventory/gems/imbue", body);
+        }
+
+        private static bool IsFusionShape(FuseGemsRequest body)
+        {
+            if (body.gems == null || body.gems.Length != GemFusionRules.GemsRequired) return false;
+            foreach (var gem in body.gems)
+                if (!EquipmentInstance.IsValidId(gem.instanceId)) return false;
+            return true;
+        }
+
+        private static Task<(bool success, GemOperationResult data, BackendError error)> PostPieceOperation(
+            BackendConfiguration config, string token, GemPieceOperationRequest body, string operation)
+        {
+            if (!EquipmentInstance.IsValidId(body.instanceId))
+                return Task.FromResult((false, default(GemOperationResult), new BackendError
+                    { error = "INSTANCE_MISMATCH", message = "A backend-issued equipment instance is required." }));
+            return PostJson<GemPieceOperationRequest, GemOperationResult>(config, token,
+                $"{config.BaseUrl}/character/me/inventory/gems/{operation}", body);
+        }
+
         /// <summary>One Town NPC upgrade (TASK-302/303); callers confirm first and apply only the returned snapshot.</summary>
         public static Task<(bool success, UpgradeItemResult data, BackendError error)> UpgradeItemAsync(
             BackendConfiguration config, string token, UpgradeItemRequest body)
@@ -130,6 +183,15 @@ namespace Grimhold.Backend
             ShopTradeAsync(BackendConfiguration config, string token, ShopTradeRequest body) =>
             PostJson<ShopTradeRequest, ShopTransactionResult>(config, token,
                 $"{config.BaseUrl}/character/me/inventory/shop/trade", body);
+
+        /// <summary>Reads the shop state of one merchant: the weekly offers and the per-player remaining stock (TASK-350).</summary>
+        public static Task<(bool success, ShopStateData data, BackendError error)> GetShopStateAsync(
+            BackendConfiguration config, string token, string merchant)
+        {
+            var url = $"{config.BaseUrl}/character/me/inventory/shop/state?merchant={System.Uri.EscapeDataString(merchant ?? string.Empty)}";
+            return AuthorizedRequest.SendAsync<ShopStateData>(config, token, () => InventoryProtocol.Get(url),
+                ProcessResponse<ShopStateData>);
+        }
 
         public static async Task<(bool success, ShopTransactionResult data, BackendError error)>
             ShopSellAsync(BackendConfiguration config, string token, string transactionId, string lootId, int amount, int expectedRevision, int sourceSlot = -1)

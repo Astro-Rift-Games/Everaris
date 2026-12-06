@@ -6,7 +6,10 @@ using System.Collections.Generic;
 /// </summary>
 public sealed class LocalProfileSnapshot
 {
-    public const int CurrentSchemaVersion = 17;
+    public const int CurrentSchemaVersion = 18;
+
+    /// <summary>First local save schema that may hold backend inventory schema 6 (elemental imbuing, TASK-348).</summary>
+    public const int ImbueSaveSchemaVersion = 18;
     public const int MaxLoadoutSlots = 30;
     public const int MaxAppliedExtractionReceipts = 256;
     public const int MaxAppliedShopTransactionReceipts = 256;

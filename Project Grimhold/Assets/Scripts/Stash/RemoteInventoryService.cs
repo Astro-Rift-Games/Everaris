@@ -6,7 +6,7 @@ using Grimhold.Backend;
 /// Handles backend synchronization for the stash/loadout inventory system.
 /// Intended to be called by Presenters before applying local state changes.
 /// </summary>
-public class RemoteInventoryService : MonoBehaviour, IRemoteInventoryService, ISlotRemoteInventoryService, IRemoteGemInstallService, IRemoteBulkTransferService, IRemoteUpgradeService
+public class RemoteInventoryService : MonoBehaviour, IRemoteInventoryService, ISlotRemoteInventoryService, IRemoteGemInstallService, IRemoteGemOperationService, IRemoteBulkTransferService, IRemoteUpgradeService
 {
     /// <summary>Serialized with every other inventory mutation; the coordinator applies the snapshot atomically.</summary>
     public async Task<(bool success, UpgradeItemResult data, BackendError error)> UpgradeItemAsync(UpgradeItemRequest request)
@@ -39,6 +39,37 @@ public class RemoteInventoryService : MonoBehaviour, IRemoteInventoryService, IS
             if (!result.success && result.error.error == BackendErrorUtility.Unauthorized)
                 ApplicationAuthContext.Instance?.HandleUnauthorizedSession();
             // No revision-only commit: the coordinator applies both authoritative lists atomically.
+            return result;
+        }
+        finally { _mutationLock.Release(); }
+    }
+
+    public Task<(bool success, GemOperationResult data, BackendError error)> FuseGemsAsync(FuseGemsRequest request) =>
+        RunGemOperationAsync(() => InventoryClient.FuseGemsAsync(_backendConfig, AuthToken, request));
+
+    public Task<(bool success, GemOperationResult data, BackendError error)> ExtractGemsAsync(GemPieceOperationRequest request) =>
+        RunGemOperationAsync(() => InventoryClient.ExtractGemsAsync(_backendConfig, AuthToken, request));
+
+    public Task<(bool success, GemOperationResult data, BackendError error)> RemoveGemsAsync(GemPieceOperationRequest request) =>
+        RunGemOperationAsync(() => InventoryClient.RemoveGemsAsync(_backendConfig, AuthToken, request));
+
+    public Task<(bool success, GemOperationResult data, BackendError error)> ImbueGemAsync(ImbueGemRequest request) =>
+        RunGemOperationAsync(() => InventoryClient.ImbueGemAsync(_backendConfig, AuthToken, request));
+
+    /// <summary>Same guards as <see cref="InstallGemAsync"/>; the coordinator applies the authoritative snapshot atomically.</summary>
+    private async Task<(bool success, GemOperationResult data, BackendError error)> RunGemOperationAsync(
+        System.Func<Task<(bool success, GemOperationResult data, BackendError error)>> send)
+    {
+        if (string.IsNullOrEmpty(AuthToken))
+            return (false, default, new BackendError { error = "UNAUTHORIZED" });
+        await _mutationLock.WaitAsync();
+        try
+        {
+            if (_store == null || !ApplicationStashServiceBootstrapper.IsInstanceSchema(_store.InventorySchemaVersion) || _store.RequiresEquipmentHydration)
+                return (false, default, new BackendError { error = "INVENTORY_MIGRATION_REQUIRED" });
+            var result = await send();
+            if (!result.success && result.error.error == BackendErrorUtility.Unauthorized)
+                ApplicationAuthContext.Instance?.HandleUnauthorizedSession();
             return result;
         }
         finally { _mutationLock.Release(); }

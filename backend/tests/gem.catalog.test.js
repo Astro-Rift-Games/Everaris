@@ -65,14 +65,20 @@ test('placeholder Ruby/Sapphire gems are retired from every backend catalog; Att
   }
   assert.equal(Object.hasOwn(shop.GEM_CATALOG, 'RES_ATTUNEMENT_GEM'), false);
   assert.equal(isKnownLootId('RES_ATTUNEMENT_GEM'), true);
-  assert.deepEqual(shop.getSellOffer('RES_ATTUNEMENT_GEM'), { sellValue: 70 });
+  // TASK-350 S4 (Doc 25 section 13): the Attunement Gem sells for 75 (it was 70).
+  assert.deepEqual(shop.getSellOffer('RES_ATTUNEMENT_GEM'), { sellValue: 75 });
   assert.equal(shop.isItemSellable('RES_ATTUNEMENT_GEM'), true);
 });
 
-test('every gem is known to the registry and sells for its catalog value; none is buyable (TASK-350)', () => {
+test('every gem is known to the registry and sells for its catalog value; a buy price exists for three sizes, but BUY_CATALOG stays free of gems: the offers of a week come from the gem catalog (tests/gem.shop.catalog.test.js)', () => {
+  // Doc 25 section 13: Fragmento 50, Esquirla 200, Gema 750 Gold; the Perfecta and the special gems are never bought.
+  const BUY_PRICE = { FRAGMENT: 50, SHARD: 200, GEM: 750, PERFECT: null };
   for (const [lootId, gem] of Object.entries(expectedCatalog())) {
     assert.equal(isKnownLootId(lootId), true, lootId);
     assert.deepEqual(shop.getSellOffer(lootId), { sellValue: gem.sellValue }, lootId);
-    assert.equal(shop.getBuyOffer(lootId), null, lootId);
+    assert.equal(shop.gemBuyPrice(lootId), gem.family === 'special' ? null : BUY_PRICE[gem.size], `${lootId} buy price`);
+    assert.equal(shop.getBuyOffer(lootId), null, `${lootId} is not an offer`);
+    assert.equal(shop.isItemBuyable(lootId), false, `${lootId} is not buyable`);
+    assert.equal(Object.hasOwn(shop.BUY_CATALOG, lootId), false, `${lootId} is not in the buy catalog`);
   }
 });

@@ -35,6 +35,10 @@ MonoBehaviour:
     BuyPrice: 16
     UnlimitedStock: 1
     StockQuantity: 999
+  - Item: {fileID: 11400000, guid: 0f0ff331a4157418202ef2eaafd61344, type: 2}
+    BuyPrice: 40
+    UnlimitedStock: 1
+    StockQuantity: 999
   _physicalWeaponsPool:
   - {fileID: 11400000, guid: 3d7f2a91c4b845e6b0d18e37a5c92f04, type: 2}
   - {fileID: 11400000, guid: 43c94e930aa64f27afcd4fe41a706f07, type: 2}

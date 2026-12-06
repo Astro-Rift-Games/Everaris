@@ -48,6 +48,11 @@ namespace Tests.EditMode.Commerce
             ["fire_mage_trousers"] = 55
         };
 
+        private static readonly Dictionary<string, int> GemMaterialSellValues = new Dictionary<string, int>
+        {
+            ["RES_ATTUNEMENT_GEM"] = 75
+        };
+
         private static readonly string[] ExcludedBuybackOrPurchaseIds =
         {
             "CON_EXPLOSIVE_BOMB",
@@ -76,7 +81,6 @@ namespace Tests.EditMode.Commerce
             "RES_GOBLIN_SCRAP",
             "RES_GOLEM_CORE",
             "RES_LOST_GRIMOIRE_PAGE",
-            "RES_RUNE_FRAGMENT",
             "RES_SLIME_CORE",
             "RES_SLIME_GEL",
             "RES_SOUL_FRAGMENT",
@@ -127,9 +131,34 @@ namespace Tests.EditMode.Commerce
                 Assert.That(_catalog.TryGet(id, out LootDefinition definition), Is.True, id);
                 Assert.That(definition, Is.Not.Null, id);
                 Assert.That(definition.BuyValuePerUnit, Is.Zero, $"{id} BuyValuePerUnit must be 0 (cannot be bought from regular NPC)");
-                Assert.That(definition.SellValuePerUnit, Is.EqualTo(definition.ObjectValue), $"{id} SellValuePerUnit must equal ObjectValue");
+                if (GemMaterialSellValues.TryGetValue(id, out int gemMaterialSell))
+                {
+                    // Doc 25 section 13 (TASK-350): the two gem materials are explicit exceptions to "sell equals ObjectValue".
+                    Assert.That(definition.SellValuePerUnit, Is.EqualTo(gemMaterialSell), $"{id} SellValuePerUnit");
+                }
+                else
+                {
+                    Assert.That(definition.SellValuePerUnit, Is.EqualTo(definition.ObjectValue), $"{id} SellValuePerUnit must equal ObjectValue");
+                }
                 Assert.That(definition.Tradable, Is.True, $"{id} must be tradable/sellable");
             }
+        }
+
+        [Test]
+        public void GemMaterials_HaveTheDoc25Values_TheRuneFragmentIsBuyableAt40_TheAttunementGemNever()
+        {
+            // Rune Fragment: sell 12, ObjectValue 15, a permanent unlimited General offer at 40 (user decision, TASK-350);
+            // Attunement Gem: sell 75, ObjectValue 100, never buyable.
+            AssertGemMaterial("RES_RUNE_FRAGMENT", sell: 12, objectValue: 15, buy: 40);
+            AssertGemMaterial("RES_ATTUNEMENT_GEM", sell: 75, objectValue: 100, buy: 0);
+        }
+
+        private void AssertGemMaterial(string id, int sell, int objectValue, int buy)
+        {
+            Assert.That(_catalog.TryGet(id, out LootDefinition definition), Is.True, id);
+            Assert.That(definition.SellValuePerUnit, Is.EqualTo(sell), $"{id} sell");
+            Assert.That(definition.ObjectValue, Is.EqualTo(objectValue), $"{id} ObjectValue");
+            Assert.That(definition.BuyValuePerUnit, Is.EqualTo(buy), $"{id} buy");
         }
 
         [Test]

@@ -31,6 +31,10 @@ public sealed class TownMerchantPresenter : NetworkBehaviour
     private TownMerchantTradeSession _session;
     private TownUpgradeSession _upgrade;
     private TownUpgradePresentation _upgradePresentation;
+    private TownGemFusionSession _gemFusion;
+    private TownGemPieceOperationSession _gemPieces;
+    private TownGemImbueSession _gemImbue;
+    private TownGemOperationsPresentation _gemPresentation;
 
     /// <summary>Supplies the confirmed local profile. Rebinding closes any open session.</summary>
     public void BindProfile(TownMerchantProfileSource profile)
@@ -222,8 +226,11 @@ public sealed class TownMerchantPresenter : NetworkBehaviour
             SubmissionTimeoutSeconds,
             buybackLedger: profile.BuybackLedger,
             buybackService: profile.BuybackService,
-            // Trades also wait for an upgrade in flight; both share the confirmed profile.
-            canMutateBuild: () => (profile.CanMutateBuild?.Invoke() ?? true) && _upgrade?.IsPending != true);
+            // Trades also wait for an upgrade or a gem operation in flight; all share the confirmed profile.
+            canMutateBuild: () => (profile.CanMutateBuild?.Invoke() ?? true) && _upgrade?.IsPending != true &&
+                _gemFusion?.IsPending != true && _gemPieces?.IsPending != true && _gemImbue?.IsPending != true,
+            // The Arcanist's gem offers come from the backend shop state, not from the Fusion merchant stock (TASK-350).
+            gemOffers: merchant.MerchantType == TownMerchantType.Arcanist ? MerchantGemOfferSource.CreateRemote() : null);
         _session.TradeCompleted += shopUI.PresentResult;
         shopUI.Bind(_session);
 
@@ -231,10 +238,28 @@ public sealed class TownMerchantPresenter : NetworkBehaviour
         {
             TownMerchantTradeSession trade = _session;
             _upgrade = new TownUpgradeSession(profile.Store, profile.TransferCoordinator, profile.LootCatalog,
-                merchant.MerchantType, profile.CanMutateBuild, () => trade.IsSubmissionInFlight);
+                merchant.MerchantType, profile.CanMutateBuild,
+                () => trade.IsSubmissionInFlight || _gemFusion?.IsPending == true || _gemPieces?.IsPending == true ||
+                    _gemImbue?.IsPending == true);
             _upgradePresentation = new TownUpgradePresentation(_upgrade, profile.LootCatalog);
+
+            // Gemas tab: Arcanist fusion and extraction (TASK-347), Blacksmith gem removal and imbuing (TASK-348); no other merchant shows it.
+            if (MerchantGemTabPolicy.HasTab(merchant.MerchantType))
+            {
+                Func<bool> blocked = () => trade.IsSubmissionInFlight || _upgrade?.IsPending == true;
+                if (merchant.MerchantType == TownMerchantType.Arcanist)
+                    _gemFusion = new TownGemFusionSession(profile.Store, profile.TransferCoordinator, profile.CanMutateBuild, blocked);
+                _gemPieces = new TownGemPieceOperationSession(profile.Store, profile.TransferCoordinator, profile.LootCatalog,
+                    merchant.MerchantType, profile.CanMutateBuild, blocked);
+                if (merchant.MerchantType == TownMerchantType.Blacksmith)
+                    _gemImbue = new TownGemImbueSession(profile.Store, profile.TransferCoordinator, profile.LootCatalog,
+                        profile.CanMutateBuild, blocked);
+                _gemPresentation = new TownGemOperationsPresentation(merchant.MerchantType, _gemFusion, _gemPieces, profile.LootCatalog,
+                    _gemImbue);
+            }
         }
         shopUI.BindUpgrades(_upgradePresentation);
+        shopUI.BindGems(_gemPresentation);
         shopUI.OnCloseRequested.AddListener(ClosePanelFromUI);
 
         _openNpc = npc;
@@ -311,6 +336,14 @@ public sealed class TownMerchantPresenter : NetworkBehaviour
         _upgradePresentation = null;
         _upgrade?.Dispose();
         _upgrade = null;
+        _gemPresentation?.Dispose();
+        _gemPresentation = null;
+        _gemFusion?.Dispose();
+        _gemFusion = null;
+        _gemPieces?.Dispose();
+        _gemPieces = null;
+        _gemImbue?.Dispose();
+        _gemImbue = null;
 
         if (_view != null && _view.ShopUI != null)
         {

@@ -148,9 +148,11 @@ namespace Tests.EditMode.Scenario
             _coordinator.FixedUpdateNetwork();
             Assert.IsFalse(_coordinator.GetSlotForTest(0).IsActive, "Ana must NOT extract alone while Beto is retained.");
 
-            // 5. Ana chooses "Continuar sin compañero" -> Beto becomes Defeated and leaves _disconnectedRegistry.
+            // 5. Ana chooses "Continuar sin compañero" -> Beto becomes Defeated. TASK-327: he stays retained so he
+            // can be readmitted if he reconnects, and a retained Defeated member is not a required member.
             _states[betoNetObj] = (RaidParticipantState.Defeated, false, Vector2.zero, _betoController);
-            GetDisconnectedRegistry(_spawnManager).Clear();
+            Assert.AreEqual(1, GetDisconnectedRegistry(_spawnManager).RetainedParticipants.Count,
+                "A participant defeated by absence confirmation stays retained for a possible reconnect.");
 
             // 6. Now Ana can extract solo!
             _coordinator.FixedUpdateNetwork();

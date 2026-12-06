@@ -7,6 +7,16 @@ public class DungeonPressureHybridProgressionTests
 {
     private const float DeltaTime = 1f / 60f; // 60 Hz tick rate
 
+    private const int TicksPerSecond = 60;
+    private const int TotalSecs = 900;
+    private const int TotalTicks = TotalSecs * TicksPerSecond;
+    private const int ReinforcementsSecs = 300;
+    private const int CriticalSecs = 120;
+    private const int CollapseSecs = 120;
+    private const int InstabilityThreshold = 100;
+    private const int MinIntervalSecs = 60;
+    private const int MinCollapseStartSecs = 480;
+
     private DungeonPressureConfig CreateTestConfig()
     {
         DungeonPressureConfig config;
@@ -55,115 +65,30 @@ public class DungeonPressureHybridProgressionTests
     [Test]
     public void Step_TimeOnlyProgression_AdvancesPhasesAndClosesAt17Min()
     {
-        int remainingTicks = 900 * 60;
-        int collapseRemainingTicks = 0;
-        DungeonPressureState state = DungeonPressureState.Running;
-        DungeonPressurePhase phase = DungeonPressurePhase.Normal;
-        int currentInstability = 0;
-        int phaseElapsedTicks = 0;
-        int totalElapsedTicks = 0;
+        var run = new ClockRun();
 
-        // Step 600 seconds + 1 tick (10 min elapsed) -> remaining ticks <= 300s -> Reinforcements phase
-        for (int i = 0; i <= 600 * 60; i++)
-        {
-            DungeonPressureClock.Step(
-                ref remainingTicks,
-                ref collapseRemainingTicks,
-                ref state,
-                ref phase,
-                ref currentInstability,
-                ref phaseElapsedTicks,
-                ref totalElapsedTicks,
-                isRaidInProgress: true,
-                isRaidClosingOrFinished: false,
-                reinforcementsThresholdSecs: 300,
-                criticalPressureThresholdSecs: 120,
-                collapseDurationSecs: 120,
-                totalDurationSecs: 900,
-                instabilityThreshold: 100,
-                minIntervalSecs: 60,
-                minCollapseStartElapsedSecs: 480,
-                deltaTime: DeltaTime);
-        }
+        // E1 (Reinforcements) starts when 300 s remain, i.e. at 600 s elapsed. The resolver rounds the
+        // remaining seconds up in float arithmetic, so the switch lands on that tick or the next one.
+        int e1Tick = run.StepUntilPhaseChange(TotalTicks);
+        Assert.AreEqual(DungeonPressurePhase.Reinforcements, run.Phase);
+        Assert.That(e1Tick, Is.InRange(600 * TicksPerSecond, (600 * TicksPerSecond) + 1), "E1 must start at 10:00 elapsed (total - reinforcements).");
 
-        Assert.AreEqual(DungeonPressurePhase.Reinforcements, phase);
+        // E2 (CriticalPressure) starts when 120 s remain, i.e. at 780 s elapsed.
+        int e2Tick = run.StepUntilPhaseChange(TotalTicks);
+        Assert.AreEqual(DungeonPressurePhase.CriticalPressure, run.Phase);
+        Assert.That(e2Tick, Is.InRange(780 * TicksPerSecond, (780 * TicksPerSecond) + 1), "E2 must start at 13:00 elapsed (total - critical).");
 
-        // Step another 180 seconds (13 min total elapsed) -> remaining <= 120s -> CriticalPressure phase
-        for (int i = 0; i < 180 * 60; i++)
-        {
-            DungeonPressureClock.Step(
-                ref remainingTicks,
-                ref collapseRemainingTicks,
-                ref state,
-                ref phase,
-                ref currentInstability,
-                ref phaseElapsedTicks,
-                ref totalElapsedTicks,
-                isRaidInProgress: true,
-                isRaidClosingOrFinished: false,
-                reinforcementsThresholdSecs: 300,
-                criticalPressureThresholdSecs: 120,
-                collapseDurationSecs: 120,
-                totalDurationSecs: 900,
-                instabilityThreshold: 150,
-                minIntervalSecs: 60,
-                minCollapseStartElapsedSecs: 480,
-                deltaTime: DeltaTime);
-        }
-
-        Assert.AreEqual(DungeonPressurePhase.CriticalPressure, phase);
-
-        // Step remaining ticks until 15 min total elapsed -> remaining = 0 -> Collapse phase
-        while (remainingTicks > 0)
-        {
-            DungeonPressureClock.Step(
-                ref remainingTicks,
-                ref collapseRemainingTicks,
-                ref state,
-                ref phase,
-                ref currentInstability,
-                ref phaseElapsedTicks,
-                ref totalElapsedTicks,
-                isRaidInProgress: true,
-                isRaidClosingOrFinished: false,
-                reinforcementsThresholdSecs: 300,
-                criticalPressureThresholdSecs: 120,
-                collapseDurationSecs: 120,
-                totalDurationSecs: 900,
-                instabilityThreshold: 200,
-                minIntervalSecs: 60,
-                minCollapseStartElapsedSecs: 480,
-                deltaTime: DeltaTime);
-        }
-
-        Assert.AreEqual(DungeonPressurePhase.Collapse, phase);
-        Assert.AreEqual(120 * 60, collapseRemainingTicks);
+        // E3 (Collapse) starts exactly when the countdown reaches 0, i.e. at 900 s elapsed.
+        int e3Tick = run.StepUntilPhaseChange(TotalTicks);
+        Assert.AreEqual(DungeonPressurePhase.Collapse, run.Phase);
+        Assert.AreEqual(900 * TicksPerSecond, e3Tick, "E3 must start at 15:00 elapsed (total).");
+        Assert.AreEqual(120 * TicksPerSecond, run.CollapseRemainingTicks);
 
         // Step remaining collapse ticks -> Stopped at exactly 17 min
-        while (collapseRemainingTicks > 0)
-        {
-            DungeonPressureClock.Step(
-                ref remainingTicks,
-                ref collapseRemainingTicks,
-                ref state,
-                ref phase,
-                ref currentInstability,
-                ref phaseElapsedTicks,
-                ref totalElapsedTicks,
-                isRaidInProgress: true,
-                isRaidClosingOrFinished: false,
-                reinforcementsThresholdSecs: 300,
-                criticalPressureThresholdSecs: 120,
-                collapseDurationSecs: 120,
-                totalDurationSecs: 900,
-                instabilityThreshold: 200,
-                minIntervalSecs: 60,
-                minCollapseStartElapsedSecs: 480,
-                deltaTime: DeltaTime);
-        }
+        run.StepTicks(run.CollapseRemainingTicks);
 
-        Assert.AreEqual(DungeonPressureState.Stopped, state);
-        Assert.AreEqual(1020 * 60, totalElapsedTicks); // Exactly 17 minutes
+        Assert.AreEqual(DungeonPressureState.Stopped, run.State);
+        Assert.AreEqual(1020 * TicksPerSecond, run.TotalElapsedTicks); // Exactly 17 minutes
     }
 
     [Test]
@@ -228,7 +153,7 @@ public class DungeonPressureHybridProgressionTests
         Assert.AreEqual(DungeonPressurePhase.Reinforcements, phase);
         Assert.AreEqual(0, currentInstability, "Overflow points must be completely discarded and reset to 0.");
         Assert.AreEqual(0, phaseElapsedTicks, "Phase elapsed ticks must reset to 0 upon transition.");
-        Assert.AreEqual(300 * 60, remainingTicks, "Remaining ticks should be initialized to reinforcements threshold.");
+        Assert.AreEqual((900 * 60) - (60 * 60 + 1), remainingTicks, "Remaining ticks stay anchored to the expedition start: the instability advance must not reset them to the reinforcements threshold.");
     }
 
     [Test]
@@ -622,7 +547,10 @@ public class DungeonPressureHybridProgressionTests
 
         Assert.AreEqual(DungeonPressurePhase.CriticalPressure, phase);
 
-        // Now step 120s more (remainingTicks runs out to 0 at totalElapsed = 420s = 07:00)
+        // Instability is already at the cap, so only the 08:00 minimum Collapse start can hold the advance.
+        currentInstability = 100;
+
+        // Now step 120s more (totalElapsed = 420s = 07:00)
         for (int i = 0; i < 120 * 60; i++)
         {
             DungeonPressureClock.Step(
@@ -645,10 +573,11 @@ public class DungeonPressureHybridProgressionTests
                 deltaTime: DeltaTime);
         }
 
-        // At 420s (7:00), remainingTicks is 0, but totalElapsed < 480s.
-        // MUST REMAIN IN CRITICAL PRESSURE with timer held at 0!
+        // At 420s (7:00), instability is saturated and the minimum interval is met, but totalElapsed < 480s.
+        // MUST REMAIN IN CRITICAL PRESSURE with instability held at the cap!
         Assert.AreEqual(DungeonPressurePhase.CriticalPressure, phase, "At 420s (07:00), phase must remain CriticalPressure because minCollapseStart (480s / 08:00) has not been reached.");
-        Assert.AreEqual(0, remainingTicks, "Remaining ticks should be held at 0 while waiting for minCollapseStart.");
+        Assert.AreEqual(100, currentInstability, "Instability must stay saturated at the cap while waiting for minCollapseStart.");
+        Assert.AreEqual((900 * 60) - totalElapsedTicks, remainingTicks, "Remaining ticks stay anchored to the expedition start and are not reset by the instability advances.");
 
         // Step 59 seconds more (to 479s)
         for (int i = 0; i < 59 * 60; i++)
@@ -727,5 +656,236 @@ public class DungeonPressureHybridProgressionTests
 
         Assert.AreEqual(DungeonPressureState.Stopped, state);
         Assert.AreEqual(1020 * 60, totalElapsedTicks, "Raid must close at exactly 1020s (17:00).");
+    }
+
+    [Test]
+    public void Step_InstabilityAdvancesToReinforcements_KeepsLaterMilestonesAnchoredToRaidStart()
+    {
+        var run = new ClockRun();
+
+        // Reach the minimum interval of the current phase, then saturate instability: E0 -> E1 at ~01:00.
+        run.StepTicks(MinIntervalSecs * TicksPerSecond);
+        Assert.AreEqual(DungeonPressurePhase.Normal, run.Phase);
+
+        run.CurrentInstability = InstabilityThreshold;
+        run.StepTicks(1);
+
+        Assert.AreEqual(DungeonPressurePhase.Reinforcements, run.Phase);
+        Assert.AreEqual(TotalTicks - run.TotalElapsedTicks, run.RemainingTicks, "The countdown to the natural Collapse must stay anchored to the expedition start.");
+
+        // No more instability: E2 keeps its Doc 20 moment (total - critical = 780 s elapsed).
+        int e2Tick = run.StepUntilPhaseChange(TotalTicks);
+        Assert.AreEqual(DungeonPressurePhase.CriticalPressure, run.Phase);
+        Assert.That(e2Tick, Is.InRange(780 * TicksPerSecond, (780 * TicksPerSecond) + 1), "E2 must start at 13:00 elapsed, not relative to the instability advance.");
+
+        // E3 keeps its Doc 20 moment (total = 900 s elapsed).
+        int e3Tick = run.StepUntilPhaseChange(TotalTicks);
+        Assert.AreEqual(DungeonPressurePhase.Collapse, run.Phase);
+        Assert.AreEqual(TotalTicks, e3Tick, "E3 must start at 15:00 elapsed, not relative to the instability advance.");
+
+        // Absolute closure stays at total + collapse = 1020 s elapsed.
+        Assert.AreEqual(CollapseSecs * TicksPerSecond, run.CollapseRemainingTicks);
+        run.StepTicks(run.CollapseRemainingTicks);
+
+        Assert.AreEqual(DungeonPressureState.Stopped, run.State);
+        Assert.AreEqual((TotalSecs + CollapseSecs) * TicksPerSecond, run.TotalElapsedTicks, "The raid must close at exactly 17:00.");
+    }
+
+    [Test]
+    public void Step_InstabilityAdvancesTwoPhases_CollapseStillStartsAtTotalDuration()
+    {
+        var run = new ClockRun();
+
+        // E0 -> E1 by instability once the minimum interval of E0 has elapsed.
+        run.StepTicks(MinIntervalSecs * TicksPerSecond);
+        run.CurrentInstability = InstabilityThreshold;
+        run.StepTicks(1);
+        Assert.AreEqual(DungeonPressurePhase.Reinforcements, run.Phase);
+
+        // E1 -> E2 by instability once the minimum interval of E1 (measured from the start of E1) has elapsed.
+        run.StepTicks(MinIntervalSecs * TicksPerSecond);
+        Assert.AreEqual(DungeonPressurePhase.Reinforcements, run.Phase);
+
+        run.CurrentInstability = InstabilityThreshold;
+        run.StepTicks(1);
+
+        Assert.AreEqual(DungeonPressurePhase.CriticalPressure, run.Phase);
+        Assert.AreEqual(TotalTicks - run.TotalElapsedTicks, run.RemainingTicks, "Two instability advances must not move the countdown to the natural Collapse.");
+
+        // No more instability: Collapse starts at total (900 s elapsed), not right after the second advance.
+        int e3Tick = run.StepUntilPhaseChange(TotalTicks);
+        Assert.AreEqual(DungeonPressurePhase.Collapse, run.Phase);
+        Assert.AreEqual(TotalTicks, e3Tick, "E3 must start at 15:00 elapsed.");
+
+        run.StepTicks(run.CollapseRemainingTicks);
+
+        Assert.AreEqual(DungeonPressureState.Stopped, run.State);
+        Assert.AreEqual((TotalSecs + CollapseSecs) * TicksPerSecond, run.TotalElapsedTicks, "The raid must close at exactly 17:00.");
+    }
+
+    [Test]
+    public void Step_CopiedReplicatedState_ContinuesIdenticallyAfterInstabilityAdvance()
+    {
+        // The clock is a pure function of the seven replicated values (no hidden state), which is what
+        // Host Migration relies on when a new Host restores them. Run past an instability advance,
+        // copy the values into a second set and step both sets in lockstep to the closure.
+        var original = new ClockRun();
+        original.StepTicks(MinIntervalSecs * TicksPerSecond);
+        original.CurrentInstability = InstabilityThreshold;
+        original.StepTicks(1);
+        original.StepTicks(120 * TicksPerSecond);
+
+        Assert.AreEqual(DungeonPressurePhase.Reinforcements, original.Phase);
+        Assert.AreEqual(TotalTicks - original.TotalElapsedTicks, original.RemainingTicks, "The replicated countdown must still be anchored to the expedition start after the advance.");
+
+        var restored = new ClockRun();
+        restored.CopyStateFrom(original);
+
+        const int secondAdvanceTick = 600; // A second instability advance happens after the copy, on both sets.
+        int ticksToClosure = ((TotalSecs + CollapseSecs) * TicksPerSecond) - original.TotalElapsedTicks;
+        for (int i = 0; i < ticksToClosure; i++)
+        {
+            if (i == secondAdvanceTick)
+            {
+                original.CurrentInstability = InstabilityThreshold;
+                restored.CurrentInstability = InstabilityThreshold;
+            }
+
+            original.StepTicks(1);
+            restored.StepTicks(1);
+
+            if (!original.HasSameStateAs(restored))
+            {
+                Assert.Fail($"Replicated state diverged {i + 1} ticks after the copy. Original: {original}. Restored: {restored}.");
+            }
+        }
+
+        Assert.AreEqual(DungeonPressureState.Stopped, original.State);
+        Assert.AreEqual(DungeonPressureState.Stopped, restored.State);
+        Assert.AreEqual((TotalSecs + CollapseSecs) * TicksPerSecond, restored.TotalElapsedTicks);
+    }
+
+    [Test]
+    public void Step_TimerReachesZeroBeforeMinCollapseStart_HoldsCriticalPressureUntilEightMinutes()
+    {
+        // A configuration whose natural Collapse (400 s) is earlier than the 480 s minimum Collapse start. No instability at all.
+        const int shortTotalSecs = 400;
+        const int longCollapseSecs = 200;
+        var run = new ClockRun
+        {
+            TotalDurationSecs = shortTotalSecs,
+            CollapseDurationSecs = longCollapseSecs,
+            RemainingTicks = shortTotalSecs * TicksPerSecond,
+        };
+
+        // The countdown reaches 0 at exactly 400 s elapsed, but the phase is still CriticalPressure.
+        run.StepTicks((shortTotalSecs * TicksPerSecond) - run.TotalElapsedTicks);
+        Assert.AreEqual(shortTotalSecs * TicksPerSecond, run.TotalElapsedTicks);
+        Assert.AreEqual(0, run.RemainingTicks, "The countdown must reach 0 at 400 s elapsed.");
+        Assert.AreEqual(DungeonPressurePhase.CriticalPressure, run.Phase, "Collapse must be held at 400 s because minCollapseStart (480 s / 08:00) has not been reached.");
+        Assert.AreEqual(0, run.CollapseRemainingTicks);
+
+        // Still held on the last tick before 480 s, with the countdown staying at 0.
+        run.StepTicks((MinCollapseStartSecs * TicksPerSecond) - 1 - run.TotalElapsedTicks);
+        Assert.AreEqual((MinCollapseStartSecs * TicksPerSecond) - 1, run.TotalElapsedTicks);
+        Assert.AreEqual(DungeonPressurePhase.CriticalPressure, run.Phase, "Collapse must still be held on the last tick before 08:00.");
+        Assert.AreEqual(0, run.RemainingTicks);
+        Assert.AreEqual(0, run.CollapseRemainingTicks);
+
+        // Collapse starts at 480 s elapsed, with the closure anchored to total + collapse = 600 s.
+        run.StepTicks(1);
+        Assert.AreEqual(DungeonPressurePhase.Collapse, run.Phase, "Collapse must start at 08:00 elapsed.");
+        Assert.AreEqual(MinCollapseStartSecs * TicksPerSecond, run.TotalElapsedTicks);
+        Assert.AreEqual(((shortTotalSecs + longCollapseSecs) * TicksPerSecond) - run.TotalElapsedTicks, run.CollapseRemainingTicks);
+
+        // The absolute closure is neither advanced nor delayed: Stopped at exactly 600 s elapsed.
+        run.StepTicks(run.CollapseRemainingTicks);
+        Assert.AreEqual(DungeonPressureState.Stopped, run.State);
+        Assert.AreEqual((shortTotalSecs + longCollapseSecs) * TicksPerSecond, run.TotalElapsedTicks);
+    }
+
+    /// <summary>
+    /// The seven replicated clock values, stepped with the configuration these tests share
+    /// (900 s total by default, 300 s / 120 s thresholds, 120 s Collapse by default, 100 instability, 60 s minimum interval, 480 s minimum Collapse start).
+    /// </summary>
+    private sealed class ClockRun
+    {
+        public int TotalDurationSecs = TotalSecs;
+        public int CollapseDurationSecs = CollapseSecs;
+        public int RemainingTicks = TotalTicks;
+        public int CollapseRemainingTicks;
+        public DungeonPressureState State = DungeonPressureState.Running;
+        public DungeonPressurePhase Phase = DungeonPressurePhase.Normal;
+        public int CurrentInstability;
+        public int PhaseElapsedTicks;
+        public int TotalElapsedTicks;
+
+        public void StepTicks(int ticks)
+        {
+            for (int i = 0; i < ticks; i++)
+            {
+                DungeonPressureClock.Step(
+                    ref RemainingTicks,
+                    ref CollapseRemainingTicks,
+                    ref State,
+                    ref Phase,
+                    ref CurrentInstability,
+                    ref PhaseElapsedTicks,
+                    ref TotalElapsedTicks,
+                    isRaidInProgress: true,
+                    isRaidClosingOrFinished: false,
+                    reinforcementsThresholdSecs: ReinforcementsSecs,
+                    criticalPressureThresholdSecs: CriticalSecs,
+                    collapseDurationSecs: CollapseDurationSecs,
+                    totalDurationSecs: TotalDurationSecs,
+                    instabilityThreshold: InstabilityThreshold,
+                    minIntervalSecs: MinIntervalSecs,
+                    minCollapseStartElapsedSecs: MinCollapseStartSecs,
+                    deltaTime: DeltaTime);
+            }
+        }
+
+        /// <summary>Steps one tick at a time until the phase changes and returns the elapsed ticks at that moment, or -1 if it never changes.</summary>
+        public int StepUntilPhaseChange(int maxTicks)
+        {
+            DungeonPressurePhase initialPhase = Phase;
+            for (int i = 0; i < maxTicks; i++)
+            {
+                StepTicks(1);
+                if (Phase != initialPhase)
+                {
+                    return TotalElapsedTicks;
+                }
+            }
+
+            return -1;
+        }
+
+        public void CopyStateFrom(ClockRun source)
+        {
+            RemainingTicks = source.RemainingTicks;
+            CollapseRemainingTicks = source.CollapseRemainingTicks;
+            State = source.State;
+            Phase = source.Phase;
+            CurrentInstability = source.CurrentInstability;
+            PhaseElapsedTicks = source.PhaseElapsedTicks;
+            TotalElapsedTicks = source.TotalElapsedTicks;
+        }
+
+        public bool HasSameStateAs(ClockRun other)
+        {
+            return RemainingTicks == other.RemainingTicks
+                && CollapseRemainingTicks == other.CollapseRemainingTicks
+                && State == other.State
+                && Phase == other.Phase
+                && CurrentInstability == other.CurrentInstability
+                && PhaseElapsedTicks == other.PhaseElapsedTicks
+                && TotalElapsedTicks == other.TotalElapsedTicks;
+        }
+
+        public override string ToString()
+        {
+            return $"remaining={RemainingTicks}, collapseRemaining={CollapseRemainingTicks}, state={State}, phase={Phase}, instability={CurrentInstability}, phaseElapsed={PhaseElapsedTicks}, totalElapsed={TotalElapsedTicks}";
+        }
     }
 }

@@ -266,16 +266,12 @@ namespace Tests.EditMode.Equipment
                 AssertDecodeRejected(kind, 1 << 15, 0, "reserved");
         }
 
-        [TestCase(26)]
-        [TestCase(27)]
-        [TestCase(28)]
-        [TestCase(29)]
-        [TestCase(30)]
-        [TestCase(31)]
-        public void Decode_RejectsEveryReservedBitOfWordOne(int bit)
+        // Bits 26 to 30 of word 1 hold the imbuing (TASK-348; ImbuingRecordTransportTests pins their meaning); only bit 31 is reserved.
+        [Test]
+        public void Decode_RejectsTheReservedBitOfWordOne()
         {
             foreach (GemSocketPieceKind kind in AllKinds)
-                AssertDecodeRejected(kind, 0, 1 << bit, "reserved");
+                AssertDecodeRejected(kind, 0, 1 << 31, "reserved");
         }
 
         [TestCase(6)]
@@ -628,7 +624,11 @@ namespace Tests.EditMode.Equipment
             Assert.That(EquipmentUnitNetworkData.TryCreate(GemSocketPieceKind.Helmet, default, 2, _catalog, out var level, out _), Is.True);
             cases.Add(("armor level", level));
             cases.Add(("reserved bit 15", EquipmentUnitNetworkData.FromWords(1 << 15, 0)));
-            cases.Add(("reserved word 1 bit", EquipmentUnitNetworkData.FromWords(0, 1 << 26)));
+            // TASK-348: bits 26 to 30 of word 1 are the elemental imbuing (1 << 26 is Fire I), so the word cannot hold them either;
+            // bit 31 is the one reserved bit left.
+            cases.Add(("imbuing level bit of word 1", EquipmentUnitNetworkData.FromWords(0, 1 << 26)));
+            cases.Add(("imbuing element bit of word 1", EquipmentUnitNetworkData.FromWords(0, (1 << 26) | (3 << 29))));
+            cases.Add(("reserved word 1 bit 31", EquipmentUnitNetworkData.FromWords(0, 1 << 31)));
 
             foreach (var (label, data) in cases)
             {

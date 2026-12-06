@@ -6,7 +6,8 @@ using System.Collections.Generic;
 /// modifiers (scaling and up to four sockets), or, for a shield or armor piece, its gem sockets and armor upgrade level
 /// (TASK-344 T6a-4). A shield parsed without a catalog may still hold its sockets as weapon-shaped <see cref="Modifiers"/>
 /// and an armor piece holds a provisional Chest-shaped set: the kind and maximum are bound by
-/// <see cref="TryToUnitRecord"/>, the first step that holds the catalog.
+/// <see cref="TryToUnitRecord"/>, the first step that holds the catalog. Since TASK-348 the unit also carries its elemental
+/// imbuing: a weapon inside its <see cref="Modifiers"/>, a shield or armor piece in <see cref="PieceImbue"/>.
 /// </summary>
 public readonly struct LootEntry : IEquatable<LootEntry>
 {
@@ -21,20 +22,65 @@ public readonly struct LootEntry : IEquatable<LootEntry>
     /// <summary>Armor upgrade level 0..3 of a Helmet, Armor, Gloves or Boots piece.</summary>
     public int ArmorUpgradeLevel { get; }
 
+    /// <summary>
+    /// Elemental imbuing of a shield or armor piece (never set together with <see cref="Modifiers"/>, which holds the imbuing
+    /// of a weapon, or of a shield parsed weapon-shaped without a catalog). Default when the piece has none.
+    /// </summary>
+    public EquipmentImbue PieceImbue { get; }
+
+    /// <summary>
+    /// For an imbued shield or armor piece without sockets, the one fact of its wire shape that no other field holds: Shield
+    /// for the shield shape <c>{ imbue }</c>, any armor kind for the armor shape <c>{ upgradeLevel, imbue }</c> (always
+    /// normalized to Chest, since the exact armor kind is only bound by the template). Null for every other entry, and for an
+    /// entry built without a shape, which any template accepts. It lets the first catalog-aware step reject a shield written as
+    /// armor and an armor piece written as a shield, as the stored contract does.
+    /// </summary>
+    public GemSocketPieceKind? PieceShape { get; }
+
+    /// <summary>The elemental imbuing of the unit, wherever it is stored (default when it has none).</summary>
+    public EquipmentImbue Imbue => Modifiers.HasValue ? Modifiers.Value.Imbue : PieceImbue;
+
+    public bool HasImbue => Imbue.IsPresent;
+
+    /// <summary>
+    /// True when the entry carries any per-unit data (weapon modifiers, sockets, an armor level or an imbuing), so it cannot be
+    /// read as the plain zero record.
+    /// </summary>
+    public bool CarriesUnitData => Modifiers.HasValue || GemSockets.Count > 0 || ArmorUpgradeLevel != 0 || PieceImbue.IsPresent;
+
     public bool IsValid => LootId.IsValid && Amount > 0 && (!IsEquipmentUnit || Amount == 1) &&
         ArmorUpgradeLevel >= 0 && ArmorUpgradeLevel <= EquipmentInstance.MaxArmorUpgradeLevel &&
-        (!Modifiers.HasValue || GemSockets.Count == 0 && ArmorUpgradeLevel == 0) && GemSockets.TryValidate(out _);
+        (!Modifiers.HasValue || GemSockets.Count == 0 && ArmorUpgradeLevel == 0 && !PieceImbue.IsPresent) &&
+        GemSockets.TryValidate(out _) && PieceImbue.TryValidate(out _);
 
+    /// <param name="imbue">Elemental imbuing of a shield or armor piece; a weapon keeps it in <paramref name="modifiers"/>.</param>
+    /// <param name="pieceKind">The kind the wire shape of an imbued piece without sockets names (see <see cref="PieceShape"/>);
+    /// ignored when the entry has sockets, modifiers or no imbuing.</param>
     public LootEntry(LootId lootId, int amount, WeaponInstanceModifiers? modifiers = null, bool isEquipmentUnit = false,
-        GemSocketSet gemSockets = default, int armorUpgradeLevel = 0)
+        GemSocketSet gemSockets = default, int armorUpgradeLevel = 0, EquipmentImbue imbue = default,
+        GemSocketPieceKind? pieceKind = null)
     {
         LootId = lootId;
         Amount = amount;
         Modifiers = modifiers?.Normalize();
         GemSockets = gemSockets.Count > 0 ? gemSockets : default;
         ArmorUpgradeLevel = armorUpgradeLevel;
-        IsEquipmentUnit = isEquipmentUnit || modifiers.HasValue || GemSockets.Count > 0 || armorUpgradeLevel != 0;
+        PieceImbue = imbue;
+        GemSocketPieceKind? shape = null;
+        if (imbue.IsPresent && !modifiers.HasValue && GemSockets.Count == 0 && pieceKind.HasValue &&
+            pieceKind.Value != GemSocketPieceKind.Weapon)
+            shape = pieceKind.Value == GemSocketPieceKind.Shield ? GemSocketPieceKind.Shield : GemSocketPieceKind.Chest;
+        PieceShape = shape;
+        IsEquipmentUnit = isEquipmentUnit || modifiers.HasValue || GemSockets.Count > 0 || armorUpgradeLevel != 0 || imbue.IsPresent;
     }
+
+    /// <summary>
+    /// The ID-free unit of an equipment instance: its weapon modifiers or its sockets, armor level, imbuing and the wire shape of
+    /// an imbued piece without sockets. The one conversion from the Town model to a Raid entry.
+    /// </summary>
+    public static LootEntry ForInstance(LootId lootId, EquipmentInstance instance) =>
+        new(lootId, 1, instance.Modifiers, isEquipmentUnit: true, instance.GemSockets, instance.ArmorUpgradeLevel,
+            instance.Modifiers.HasValue ? default : instance.Imbue, instance.PieceKind);
 
     /// <summary>
     /// Binds this unit to its template: the first catalog-aware step of admission (TASK-344 T6a-4). Weapon modifiers go through
@@ -56,7 +102,7 @@ public readonly struct LootEntry : IEquatable<LootEntry>
 
         if (definition.Category == LootCategory.Weapon)
         {
-            if (GemSockets.Count > 0 || ArmorUpgradeLevel != 0)
+            if (GemSockets.Count > 0 || ArmorUpgradeLevel != 0 || PieceImbue.IsPresent)
             {
                 error = "Loadout modifiers require a piece that is not a weapon.";
                 return false;
@@ -69,6 +115,12 @@ public readonly struct LootEntry : IEquatable<LootEntry>
                 return false;
             }
 
+            if (Modifiers.Value.HasImbue && !GemImbuingRules.IsEligible(definition))
+            {
+                error = $"Loadout weapon '{definition.LootId.Value}' cannot carry an elemental imbuing (magic and training weapons are excluded).";
+                return false;
+            }
+
             return EquipmentUnitNetworkData.TryCreateWeapon(Modifiers.Value, definition.WeaponDefinition.NaturalScalingAttribute,
                 catalog, out record, out error);
         }
@@ -76,6 +128,22 @@ public readonly struct LootEntry : IEquatable<LootEntry>
         if (!GemSocketRules.TryGetPieceKind(definition.Category, out GemSocketPieceKind kind))
         {
             error = $"Category '{definition.Category}' has no gem socket piece kind.";
+            return false;
+        }
+
+        if (HasImbue && !GemImbuingRules.IsEligible(definition))
+        {
+            error = $"Loadout piece '{definition.LootId.Value}' cannot carry an elemental imbuing.";
+            return false;
+        }
+
+        // An imbued piece without sockets names its wire shape (the shield shape and the armor shape differ): it must be the
+        // shape of the template, as in the stored contract.
+        if (PieceShape.HasValue && (PieceShape.Value == GemSocketPieceKind.Shield) != (kind == GemSocketPieceKind.Shield))
+        {
+            error = PieceShape.Value == GemSocketPieceKind.Shield
+                ? $"A {kind} cannot carry the shield shape of an elemental imbuing."
+                : $"A {kind} cannot carry the armor shape of an elemental imbuing.";
             return false;
         }
 
@@ -109,7 +177,7 @@ public readonly struct LootEntry : IEquatable<LootEntry>
         }
 
         if (!TryRebind(source, kind, out GemSocketSet bound, out error)) return false;
-        return EquipmentUnitNetworkData.TryCreate(kind, bound, ArmorUpgradeLevel, catalog, out record, out error);
+        return EquipmentUnitNetworkData.TryCreate(kind, bound, ArmorUpgradeLevel, Imbue, catalog, out record, out error);
     }
 
     /// <summary>The ID-free instance of this unit for the template, with sockets and level bound to its kind.</summary>
@@ -139,7 +207,8 @@ public readonly struct LootEntry : IEquatable<LootEntry>
             if (!TryRebind(source, kind, out bound, out error)) return false;
         }
 
-        instance = new EquipmentInstance(null, null, ArmorUpgradeLevel, bound);
+        GemSocketRules.TryGetPieceKind(definition.Category, out GemSocketPieceKind pieceKind);
+        instance = new EquipmentInstance(null, null, ArmorUpgradeLevel, bound, Imbue, bound.Count > 0 ? null : pieceKind);
         return true;
     }
 
@@ -160,7 +229,8 @@ public readonly struct LootEntry : IEquatable<LootEntry>
 
     public bool Equals(LootEntry other) => LootId.Equals(other.LootId) && Amount == other.Amount &&
         IsEquipmentUnit == other.IsEquipmentUnit && Nullable.Equals(Modifiers, other.Modifiers) &&
-        GemSockets.Equals(other.GemSockets) && ArmorUpgradeLevel == other.ArmorUpgradeLevel;
+        GemSockets.Equals(other.GemSockets) && ArmorUpgradeLevel == other.ArmorUpgradeLevel &&
+        PieceImbue.Equals(other.PieceImbue) && PieceShape == other.PieceShape;
 
     public override bool Equals(object obj) => obj is LootEntry other && Equals(other);
 
@@ -169,7 +239,8 @@ public readonly struct LootEntry : IEquatable<LootEntry>
         unchecked
         {
             return ((((LootId.GetHashCode() * 397) ^ Amount) * 397 ^ IsEquipmentUnit.GetHashCode()) * 397 ^
-                (Modifiers?.GetHashCode() ?? 0)) * 397 ^ GemSockets.GetHashCode() ^ ArmorUpgradeLevel;
+                (Modifiers?.GetHashCode() ?? 0)) * 397 ^ GemSockets.GetHashCode() ^ ArmorUpgradeLevel ^
+                PieceImbue.GetHashCode() * 31 ^ (PieceShape.HasValue ? (int)PieceShape.Value + 1 : 0);
         }
     }
 

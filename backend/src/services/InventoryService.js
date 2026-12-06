@@ -16,6 +16,7 @@ const {
   isBuybackEligible,
   getEquipmentTemplate,
   GEM_CATALOG,
+  isGemLootId,
   isSocketableGem,
   getBuyOffer,
   getSellOffer
@@ -36,12 +37,13 @@ const {
 const { receiptPush, watermarkUpdate, assertWithinRetention } = require('./ShopReceiptRetention');
 const EconomyTelemetry = require('./EconomyTelemetry');
 const { pendingLootResultFilter } = require('./ResultReservationBinding');
-const { getWeeklyRotation, isAllowedByMerchant, getMerchantOffers } = require('./CommerceRotationService');
+const { getWeeklyRotation, isAllowedByMerchant, getMerchantOffers, withRemainingStock } = require('./CommerceRotationService');
 
-const { INSTANCE_ID, SOCKETS_SCHEMA, invalidInventory, createEquipment, validateResultItems, resultEquipmentToInstances,
-  equipmentToResult, gemOriginResolver, socketedGemSellValue } = require('./ItemInstances');
+const { INSTANCE_ID, GEM_INSTANCE_SCHEMA, SOCKETS_SCHEMA, IMBUE_SCHEMA, invalidInventory, createEquipment, validateResultItems, resultEquipmentToInstances,
+  equipmentToResult, gemSellValue } = require('./ItemInstances');
 const { UPGRADE_OPERATIONS, planUpgrade, objectValue } = require('./ItemUpgrades');
 const { pieceKindOfCategory, canSocket } = require('../config/gemSockets');
+const { assertFusionRequest, planFusion, planExtraction, planGemRemoval, planImbue, lootGemIssuer } = require('./GemOperations');
 
 const UPGRADE_MERCHANTS = Object.freeze(['general', 'blacksmith', 'arcanist']);
 // Plain materials that unlock slots (Doc 14 §9.1); they are not gems and are never socketable.
@@ -78,6 +80,103 @@ function moveStack(from, to, fromList, toList, version, lootId, amount, sourceSl
 // While a reservation is pending it owns Inventory and Equipment; callers also filter the write on it.
 function rejectPendingReservation(character, message) {
   if (character.inventory.pendingReservation) throw { statusCode: 409, errorCode: 'RESERVATION_PENDING', message };
+}
+
+// TASK-347/348: each Town gem operation (fuse, extract, remove, imbue) has its own receipt type (Character receipt enum). A
+// transaction id reused across operations or with another intent is rejected TRANSACTION_ID_REUSED.
+const GEM_RECEIPT_TYPES = Object.freeze({ fuse: 'fuse_gems', extract: 'extract_gems', remove: 'remove_gems', imbue: 'imbue_gem' });
+
+function recordedGemOperation(character, transactionId, intent) {
+  const receipt = (character.appliedShopReceipts || []).find(entry => entry.transactionId === transactionId);
+  if (!receipt) return null;
+  if (receipt.type !== GEM_RECEIPT_TYPES[intent.operation] || JSON.stringify(receipt.intent) !== JSON.stringify(intent)) {
+    throw { statusCode: 409, errorCode: 'TRANSACTION_ID_REUSED', message: 'Transaction ID was previously applied with a different operation or parameters.' };
+  }
+  return { ...copyEntry(receipt.outcome), alreadySecured: true };
+}
+
+const validTicket = ({ transactionId, expectedRevision }) => typeof transactionId === 'string' && transactionId.trim().length > 0 &&
+  transactionId.length <= 128 && Number.isSafeInteger(expectedRevision) && expectedRevision >= 0;
+const plainRequest = value => value !== null && typeof value === 'object' && !Array.isArray(value);
+const validationFailed = () => { throw { statusCode: 400, errorCode: 'VALIDATION_FAILED', message: 'Invalid input parameters.' }; };
+
+/**
+ * Shared body of a Town gem operation (fuse, extract, remove, imbue): guards in the install order (schema, receipt replay,
+ * retention, revision, reservation), `build` plans the whole outcome on copies of the lists, and one revision-guarded
+ * write commits lists, Gold and receipt together; `afterCommit(updated, outcome)` runs once, after a first commit only.
+ * `minSchema` is the inventory schema the operation needs (gem instances, 4, unless it says otherwise; imbuing 6).
+ * `build(character, lists, equipment)` returns `{ lists, equipment?, gold, result }`
+ * (`equipment` is the prepared-equipment map and is written only when `build` returns it); every rejection happens before the
+ * write, so a refused operation changes nothing. A replay returns the stored outcome.
+ */
+async function runGemOperation(accountId, ticket, intent, operation, blockedMessage, build, afterCommit, { minSchema = 4 } = {}) {
+  const { transactionId, expectedRevision } = ticket;
+  const character = await Character.findOne({ accountId });
+  if (!character) throw { statusCode: 404, errorCode: 'CHARACTER_NOT_FOUND', message: 'No character found for this account.' };
+  requireSlotInventory(character);
+  if (inventoryVersion(character) < minSchema) throw { statusCode: 409, errorCode: 'INVENTORY_MIGRATION_REQUIRED', message: 'Inventory migration is required.' };
+  const recorded = recordedGemOperation(character, transactionId, intent);
+  if (recorded) return recorded;
+  assertWithinRetention(character, transactionId);
+  if (character.revision !== expectedRevision) throw { statusCode: 409, errorCode: 'REVISION_CONFLICT', message: 'Revision conflict.' };
+  rejectPendingReservation(character, blockedMessage);
+  const { lists, equipment, gold = 0, result } = build(character, { stash: inventoryItems(character, 'stash'), loadout: inventoryItems(character, 'loadout') },
+    serializePreparedEquipment(character.inventory.preparedEquipment, inventoryVersion(character)));
+  const currency = (character.inventory.currency || 0) - gold;
+  const outcome = { stash: serializeItems(lists.stash, true), loadout: serializeItems(lists.loadout, true), revision: expectedRevision + 1,
+    ...(equipment ? { preparedEquipment: equipment } : {}), ...(gold > 0 ? { currency } : {}), ...result };
+  const updated = await Character.findOneAndUpdate(
+    { accountId, revision: expectedRevision, 'inventory.pendingReservation': null },
+    { $set: { 'inventory.stash': lists.stash, 'inventory.loadout': lists.loadout, ...(equipment ? { 'inventory.preparedEquipment': equipment } : {}),
+        ...(gold > 0 ? { 'inventory.currency': currency } : {}) },
+      $inc: { revision: 1 }, ...watermarkUpdate(character),
+      $push: { appliedShopReceipts: receiptPush({ transactionId, type: GEM_RECEIPT_TYPES[intent.operation], intent, outcome, totalAmount: gold, timestamp: new Date() }) } },
+    { returnDocument: 'after' }
+  );
+  if (!updated) {
+    // Lost the guarded write: a concurrent retry of this very request is already committed and answered with its
+    // recorded outcome; any other loser reports why it lost without having changed anything.
+    const latest = await Character.findOne({ accountId });
+    const committed = latest && recordedGemOperation(latest, transactionId, intent);
+    if (committed) return committed;
+    if (latest) rejectPendingReservation(latest, blockedMessage);
+    throw { statusCode: 409, errorCode: 'REVISION_CONFLICT', message: `Revision conflict during gem ${operation}.` };
+  }
+  // Only the request that committed gets here: a replay or a lost race returned the recorded outcome above.
+  afterCommit?.(updated, outcome);
+  return { ...outcome, alreadySecured: false };
+}
+
+/**
+ * The equipment piece a Town gem operation addresses: a stash or loadout slot (the identifiers and gates of `installGem`) or, for
+ * `pieceList: 'equipment'`, the equipped piece of `equipmentSlot` (the prepared-equipment addressing of `upgradeItem`).
+ */
+function findGemPiece(character, lists, equipment, { pieceList, pieceSlot, equipmentSlot, instanceId }) {
+  const piece = pieceList === 'equipment' ? equipment[equipmentSlot] : lists[pieceList].find(item => item.slot === pieceSlot);
+  const pieceKind = pieceKindOfCategory(getEquipmentTemplate(piece?.lootId)?.category);
+  if (pieceKind === null || piece?.instance?.instanceId !== instanceId) {
+    throw { statusCode: 409, errorCode: 'INSTANCE_MISMATCH', message: 'The slot does not contain the equipment instance.' };
+  }
+  // Sockets on pieces other than weapons exist from schema 5 (TASK-344).
+  if (pieceKind !== 'weapon' && inventoryVersion(character) < SOCKETS_SCHEMA) {
+    throw { statusCode: 409, errorCode: 'INVENTORY_MIGRATION_REQUIRED', message: 'Inventory migration is required.' };
+  }
+  return piece;
+}
+
+/**
+ * Validated `{ ticket, intent }` of an extract/remove body. The piece is addressed like the install target
+ * (`pieceList` stash|loadout plus `pieceSlot`) or, with `pieceList: 'equipment'`, by `equipmentSlot` (a prepared-equipment slot name,
+ * as `upgradeItem` accepts); `pieceSlot` is ignored for equipped pieces and is not part of the receipt intent.
+ */
+function pieceOperationRequest(operation, body) {
+  const { transactionId, expectedRevision, pieceList, pieceSlot, equipmentSlot, instanceId } = body ?? {};
+  const equipped = pieceList === 'equipment';
+  if (!validTicket({ transactionId, expectedRevision }) || typeof pieceList !== 'string' || !(equipped || Object.hasOwn(CAPACITIES, pieceList)) ||
+      typeof instanceId !== 'string' || !INSTANCE_ID.test(instanceId) || (equipped && !EQUIPMENT_SLOTS.includes(equipmentSlot))) validationFailed();
+  if (!equipped) assertSlot(pieceSlot);
+  return { ticket: { transactionId, expectedRevision },
+    intent: { operation, pieceList, ...(equipped ? { equipmentSlot } : { pieceSlot }), instanceId } };
 }
 
 async function transferSlotItems(character, fromList, toList, lootId, amount, expectedRevision, sourceSlot) {
@@ -240,28 +339,39 @@ async function updateInstanceEquipment(character, requested, expectedRevision) {
   return { preparedEquipment: equipment, ...snapshot };
 }
 
-// Plan a sale on an in-memory candidate. No persisted state changes until the caller commits.
-function applyShopSale(loadout, version, lootId, amount, sourceSlot, weeklyDemandItems = []) {
+function requireSellOffer(lootId, version) {
   const sellOffer = isTrainingWeapon(lootId) ? null :
     hasInstances(version) && getEquipmentTemplate(lootId) ? getEquipmentTemplate(lootId) : getSellOffer(lootId);
   if (!sellOffer) throw { statusCode: 404, errorCode: 'ITEM_NOT_SELLABLE', message: `Item '${lootId}' cannot be sold to the shop.` };
+  return sellOffer;
+}
+
+/**
+ * Gold the shop pays for one unit, server-authoritative (Doc 23 section 7, Doc 25 section 13). Instance equipment sells for the
+ * total ObjectValue of its instance, installed gems included (counted once, through that total). A gem sells at its own table
+ * value, with the secondary effect of its instance: the specific prices prevail over the general formula. Anything else sells at
+ * its catalog value. The weekly demand bonus (+20%) applies over the listed value.
+ */
+function unitSaleValue(lootId, instance, version, isDemand, sellOffer) {
+  const listedValue = hasInstances(version) && getEquipmentTemplate(lootId) ? objectValue(lootId, instance) :
+    isGemLootId(lootId) ? gemSellValue(lootId, instance) : sellOffer.sellValue;
+  return { listedValue, unitSellValue: isDemand ? Math.floor(listedValue * 1.2) : listedValue };
+}
+
+// Plan a sale on an in-memory candidate. No persisted state changes until the caller commits.
+function applyShopSale(loadout, version, lootId, amount, sourceSlot, weeklyDemandItems = []) {
+  const sellOffer = requireSellOffer(lootId, version);
   const index = loadout.findIndex(i => matchesLootId(i, lootId) && (version === 1 || i.slot === sourceSlot));
   const source = loadout[index];
   if (!source || source.amount < amount) throw { statusCode: 409, errorCode: 'INSUFFICIENT_ITEMS', message: `Loadout does not hold ${amount} unit(s) of '${lootId}'.` };
 
   const isDemand = (weeklyDemandItems || []).some(d => matchesLootId({ lootId: d.lootId || d }, lootId));
-  // Instance equipment sells for its ObjectValue (template value + upgrade bonuses, Doc 23 §9.3); other items for the catalog value.
-  const listedValue = hasInstances(version) && getEquipmentTemplate(lootId) ? objectValue(lootId, source.instance) : sellOffer.sellValue;
-  const baseSellValue = isDemand ? Math.floor(listedValue * 1.2) : listedValue;
-
-  // Each installed gem adds its own sell value (v4 socket instances; v3 legacy strings keep their old value).
-  const unitSellValue = baseSellValue + (hasInstances(version) ? (source?.instance?.modifiers?.gems || [])
-    .reduce((sum, gem) => sum + (gem ? socketedGemSellValue(gem) : 0), 0) : 0);
+  const { listedValue, unitSellValue } = unitSaleValue(lootId, source.instance, version, isDemand, sellOffer);
   const revenue = unitSellValue * amount;
   if (!Number.isSafeInteger(revenue)) throw { statusCode: 400, errorCode: 'INTEGER_OVERFLOW', message: 'Calculated transaction value causes integer overflow.' };
   if (source.amount === amount) loadout.splice(index, 1);
   else source.amount -= amount;
-  const sale = { lootId, amount, revenue, demandBonus: isDemand, demandBonusGold: (baseSellValue - listedValue) * amount };
+  const sale = { lootId, amount, revenue, demandBonus: isDemand, demandBonusGold: (unitSellValue - listedValue) * amount };
   return { revenue, sale, buybackEntry: isBuybackEligible(lootId, version) ? {
     entryId: randomUUID(), lootId, amount, unitPrice: Math.ceil(unitSellValue * BUYBACK_PRICE_MULTIPLIER),
     ...(hasInstances(version) && source?.instance ? { instance: copyEntry(source.instance) } : {}),
@@ -305,8 +415,8 @@ function validUpgradeTicket({ transactionId, expectedRevision, merchant, operati
      (location === 'equipment' && EQUIPMENT_SLOTS.includes(slot)));
 }
 
-function shopPurchaseCost(lootId, amount) {
-  const offer = getBuyOffer(lootId);
+// `offer` is the price of a gem on this week's catalog; every other item is priced from the buy catalog.
+function shopPurchaseCost(lootId, amount, offer = getBuyOffer(lootId)) {
   if (!offer) throw { statusCode: 404, errorCode: 'ITEM_NOT_OFFERED', message: `Item '${lootId}' is not offered in the shop.` };
   const cost = offer.buyPrice * amount;
   if (!Number.isSafeInteger(cost)) throw { statusCode: 400, errorCode: 'INTEGER_OVERFLOW', message: 'Calculated transaction cost causes integer overflow.' };
@@ -319,6 +429,16 @@ function safeTradeTotal(value) {
 }
 
 class InventoryService {
+  /**
+   * Gold the shop pays for one unit of `lootId` (a pure read of the same rule every sale uses): equipment by the total ObjectValue of
+   * its `instance`, a gem by its table value with the secondary of its `instance`, anything else by its catalog value. `isDemand`
+   * adds the weekly demand bonus. Rejects with ITEM_NOT_SELLABLE like a sale.
+   */
+  static saleUnitValue(lootId, instance, { version = IMBUE_SCHEMA, isDemand = false } = {}) {
+    lootId = normalizeLootId(lootId);
+    return unitSaleValue(lootId, instance, version, isDemand, requireSellOffer(lootId, version)).unitSellValue;
+  }
+
   /** One ticket, one revision, one receipt. Sales free space and fund purchases before placement. */
   static async shopTrade(accountId, { transactionId, expectedRevision, purchases = [], sales = [], buybacks = [], weekId, merchant }) {
     const character = await Character.findOne({ accountId });
@@ -378,6 +498,9 @@ class InventoryService {
     if (currentWeek.specialWeapon) stockLimits.set(normalizeLootId(currentWeek.specialWeapon.lootId), currentWeek.specialWeapon.stock || 1);
     for (const a of currentWeek.armors) stockLimits.set(normalizeLootId(a.lootId), a.stock || 1);
     for (const u of currentWeek.utilities) stockLimits.set(normalizeLootId(u.lootId), u.stock || 1);
+    // Gems (TASK-350 S6): only the permanent offers and this week's rotating Gema types are on sale, each with its weekly stock per player.
+    const gemOffers = new Map([...currentWeek.permanentGems, ...currentWeek.rotatingGems].map(offer => [offer.lootId, offer]));
+    for (const [lootId, offer] of gemOffers) stockLimits.set(lootId, offer.stock);
 
     const isCurrentWeek = character.inventory.weeklyStock?.weekId === currentWeek.weekId;
     const rawPurchased = isCurrentWeek && character.inventory.weeklyStock?.purchased;
@@ -392,6 +515,11 @@ class InventoryService {
 
     const pendingPurchased = new Map(playerPurchased);
     for (const line of intent.purchases) {
+      if (isGemLootId(line.lootId)) {
+        // A Perfect, a special gem or a Gema that is not rotating this week is not an offer; a gem below schema 4 cannot be an instance.
+        if (!gemOffers.has(line.lootId)) throw { statusCode: 404, errorCode: 'ITEM_NOT_OFFERED', message: `Item '${line.lootId}' is not offered in the shop.` };
+        if (version < GEM_INSTANCE_SCHEMA) throw { statusCode: 409, errorCode: 'INVENTORY_MIGRATION_REQUIRED', message: 'Inventory migration is required.' };
+      }
       if (stockLimits.has(line.lootId)) {
         const limit = stockLimits.get(line.lootId);
         const already = pendingPurchased.get(line.lootId) || 0;
@@ -423,7 +551,7 @@ class InventoryService {
 
     // Process purchases
     for (const line of intent.purchases) {
-      const lineCost = shopPurchaseCost(line.lootId, line.amount);
+      const lineCost = shopPurchaseCost(line.lootId, line.amount, gemOffers.get(line.lootId));
       cost = safeTradeTotal(cost + lineCost);
       telemetry.purchases.push({ lootId: line.lootId, amount: line.amount, cost: lineCost });
     }
@@ -561,6 +689,117 @@ class InventoryService {
     const outcome = { stash: serializeItems(lists.stash, true), loadout: serializeItems(lists.loadout, true), revision: expectedRevision + 1 };
     return writeSlotLists(character, expectedRevision, lists, true,
       { transactionId, type: 'install_gem', intent, outcome, timestamp: new Date() });
+  }
+
+  /**
+   * Arcanist gem fusion (TASK-347, Doc 25 section 5): three identical gems of one size become one gem of the next
+   * size for Gold, with a new instance (Origin `town`, nothing inherited). The inputs may come from the loadout or the
+   * stash; the output always goes to the loadout and the fusion is refused when it does not fit. A conventional Perfect
+   * output may roll a spontaneous secondary; `options.rng` injects the roll source (tests). The receipt stores the whole
+   * outcome, so a replay returns the same gem and secondary and never rolls again.
+   */
+  static async fuseGems(accountId, body, { rng } = {}) {
+    const { transactionId, expectedRevision, gems } = body ?? {};
+    if (!validTicket({ transactionId, expectedRevision }) || !Array.isArray(gems) ||
+        gems.some(gem => !plainRequest(gem) || typeof gem.list !== 'string' || !Object.hasOwn(CAPACITIES, gem.list) ||
+          typeof gem.lootId !== 'string' || !gem.lootId || typeof gem.instanceId !== 'string' || !INSTANCE_ID.test(gem.instanceId))) validationFailed();
+    gems.forEach(gem => assertSlot(gem.slot));
+    assertFusionRequest(gems);
+    const intent = { operation: 'fuse', gems: gems.map(({ list, slot, lootId, instanceId }) => ({ list, slot, lootId, instanceId })) };
+    return runGemOperation(accountId, { transactionId, expectedRevision }, intent, 'fusion',
+      'Cannot fuse gems while a raid reservation is pending.', (character, lists) => {
+        const inputs = intent.gems.map(request => {
+          const entry = lists[request.list].find(item => item.slot === request.slot && item.lootId === request.lootId &&
+            item.instance?.instanceId === request.instanceId);
+          if (!entry) throw { statusCode: 409, errorCode: 'GEM_NOT_AVAILABLE', message: 'The gem is not available at the specified slot.' };
+          return entry;
+        });
+        const plan = planFusion(inputs, rng);
+        if ((character.inventory.currency || 0) < plan.gold) {
+          throw { statusCode: 409, errorCode: 'INSUFFICIENT_FUNDS', message: 'Not enough currency for this fusion.' };
+        }
+        inputs.forEach((entry, index) => {
+          const list = lists[intent.gems[index].list];
+          list.splice(list.indexOf(entry), 1);
+        });
+        receiveItem(lists.loadout, 'loadout', { lootId: plan.output.lootId, amount: 1, instance: plan.output.instance }, inventoryVersion(character));
+        const { slot } = lists.loadout.at(-1);
+        const { instanceId, origin, secondaryEffect } = plan.output.instance;
+        return { lists, gold: plan.gold, result: {
+          fusedGem: { list: 'loadout', slot, lootId: plan.output.lootId, instanceId, origin, ...(secondaryEffect === undefined ? {} : { secondaryEffect }) },
+          goldSpent: plan.gold } };
+      }, (updated, outcome) => EconomyTelemetry.recordGemFusion(updated,
+        { inputLootId: intent.gems[0].lootId, outputLootId: outcome.fusedGem.lootId, gold: outcome.goldSpent }));
+  }
+
+  /**
+   * Arcanist gem extraction (TASK-347, Doc 25 section 11): every installed gem moves to the loadout keeping its
+   * instanceId, Origin and secondary effect, and the piece is destroyed. Free. The piece is addressed like the install
+   * target (`pieceList`/`pieceSlot`: stash or loadout) or, for `pieceList: 'equipment'`, by `equipmentSlot` (an equipped piece
+   * leaves the prepared equipment). The loadout must receive every gem (only a destroyed loadout piece frees a loadout slot;
+   * a stash or equipped piece does not) or nothing changes.
+   */
+  static async extractGems(accountId, body) {
+    const { ticket, intent } = pieceOperationRequest('extract', body);
+    return runGemOperation(accountId, ticket, intent, 'extraction', 'Cannot extract gems while a raid reservation is pending.',
+      (character, lists, equipment) => {
+        const piece = findGemPiece(character, lists, equipment, intent);
+        const plan = planExtraction(piece, intent.pieceList, lists, inventoryVersion(character));
+        // The destroyed equipped piece frees its equipment slot, never a loadout slot.
+        if (intent.pieceList === 'equipment') equipment[intent.equipmentSlot] = null;
+        return { lists: plan.lists, ...(intent.pieceList === 'equipment' ? { equipment } : {}), result: { extractedGems: plan.extractedGems, destroyedInstanceId: plan.destroyedInstanceId } };
+      });
+  }
+
+  /**
+   * Blacksmith gem removal (TASK-347, Doc 25 section 11): destroys every installed gem; the piece keeps its place,
+   * sockets and upgrades, equipped or not. Free. Same addressing as `extractGems`; magic weapons are rejected GEM_REMOVE_WRONG_MERCHANT.
+   */
+  static async removeGems(accountId, body) {
+    const { ticket, intent } = pieceOperationRequest('remove', body);
+    return runGemOperation(accountId, ticket, intent, 'removal', 'Cannot remove gems while a raid reservation is pending.',
+      (character, lists, equipment) => {
+        const piece = findGemPiece(character, lists, equipment, intent);
+        const plan = planGemRemoval(piece);
+        piece.instance.modifiers = plan.modifiers;
+        return { lists, ...(intent.pieceList === 'equipment' ? { equipment } : {}), result: { destroyedGemCount: plan.destroyedGemCount } };
+      });
+  }
+
+  /**
+   * Blacksmith elemental imbuing (TASK-348, Doc 25 section 10, schema 6): consumes one elemental gem (stash or loadout) and gives
+   * the piece `modifiers.imbue` { element, level } by the gem size, for the Gold of that size. A previous imbuing is replaced with no
+   * refund (`replacedImbue`). The piece is addressed as in `extractGems` (stash, loadout or equipped) and keeps its instance id,
+   * sockets, installed gems and upgrades; success is certain. Rejections change nothing and charge nothing.
+   */
+  static async imbueGem(accountId, body) {
+    const { ticket, intent: pieceIntent } = pieceOperationRequest('imbue', body);
+    const { gem } = body;
+    if (!plainRequest(gem) || typeof gem.list !== 'string' || !Object.hasOwn(CAPACITIES, gem.list) ||
+        typeof gem.lootId !== 'string' || !gem.lootId || typeof gem.instanceId !== 'string' || !INSTANCE_ID.test(gem.instanceId)) validationFailed();
+    assertSlot(gem.slot);
+    const intent = { ...pieceIntent, gem: { list: gem.list, slot: gem.slot, lootId: gem.lootId, instanceId: gem.instanceId } };
+    let imbued;
+    return runGemOperation(accountId, ticket, intent, 'imbuing', 'Cannot imbue equipment while a raid reservation is pending.',
+      (character, lists, equipment) => {
+        const piece = findGemPiece(character, lists, equipment, intent);
+        const requested = intent.gem;
+        const entry = lists[requested.list].find(item => item.slot === requested.slot && item.lootId === requested.lootId &&
+          item.instance?.instanceId === requested.instanceId);
+        if (!entry) throw { statusCode: 409, errorCode: 'GEM_NOT_AVAILABLE', message: 'The gem is not available at the specified slot.' };
+        const plan = planImbue(piece, entry);
+        if ((character.inventory.currency || 0) < plan.gold) {
+          throw { statusCode: 409, errorCode: 'INSUFFICIENT_FUNDS', message: 'Not enough currency for this imbuing.' };
+        }
+        lists[requested.list].splice(lists[requested.list].indexOf(entry), 1);
+        piece.instance.modifiers = plan.modifiers;
+        imbued = { pieceLootId: piece.lootId, replaced: plan.replacedImbue !== undefined };
+        return { lists, ...(intent.pieceList === 'equipment' ? { equipment } : {}), gold: plan.gold, result: {
+          imbue: plan.imbue, ...(plan.replacedImbue === undefined ? {} : { replacedImbue: plan.replacedImbue }),
+          consumedGemInstanceId: plan.consumedGemInstanceId, goldSpent: plan.gold } };
+      }, (updated, outcome) => EconomyTelemetry.recordGemImbue(updated, { gemLootId: intent.gem.lootId, pieceLootId: imbued.pieceLootId,
+        element: outcome.imbue.element, level: outcome.imbue.level, gold: outcome.goldSpent, replaced: imbued.replaced }),
+      { minSchema: IMBUE_SCHEMA });
   }
 
   /**
@@ -1446,7 +1685,7 @@ class InventoryService {
    * @throws 404 if no character found.
    * @throws 409 LOADOUT_NOT_EMPTY if the loadout already has items.
    */
-  static async commitExtraction(accountId, raidId, resultSequence, items) {
+  static async commitExtraction(accountId, raidId, resultSequence, items, { rng } = {}) {
     const character = await Character.findOne({ accountId });
     if (!character) {
       throw { statusCode: 404, errorCode: 'CHARACTER_NOT_FOUND', message: 'No character found for this account.' };
@@ -1475,7 +1714,7 @@ class InventoryService {
     if (version >= 2) {
       const loadout = [];
       // Gem Origin comes from the reservation, one-to-one across the items first and then the equipment (S3).
-      const issue = { originFor: gemOriginResolver(character.inventory.pendingReservation) };
+      const issue = lootGemIssuer(character.inventory.pendingReservation, rng);
       for (const item of items) receiveItem(loadout, 'loadout', item, version, issue);
       const updated = await Character.findOneAndUpdate(
         { accountId, revision: character.revision,
@@ -1657,6 +1896,8 @@ class InventoryService {
     }
 
     lootId = normalizeLootId(lootId);
+    // Gems are sold only through the cart (`shopTrade`), which enforces the week and the weekly stock per player (TASK-350 S6).
+    if (isGemLootId(lootId)) throw { statusCode: 404, errorCode: 'ITEM_NOT_OFFERED', message: `Item '${lootId}' is not offered in the shop.` };
     
     // 1. Idempotency check with strict payload binding:
     // If already applied with identical intent, return immediately.
@@ -1814,15 +2055,7 @@ class InventoryService {
     const type = (merchantType || '').toLowerCase().trim();
     const offers = getMerchantOffers(type);
 
-    const attachRemainingStock = (item) => {
-      if (item.stock === 'unlimited') return { ...item, remainingStock: 'unlimited' };
-      const normalized = normalizeLootId(item.lootId);
-      const purchasedCount = playerPurchased.get(normalized) || 0;
-      return {
-        ...item,
-        remainingStock: Math.max(0, (item.stock || 1) - purchasedCount)
-      };
-    };
+    const attachRemainingStock = item => withRemainingStock(item, playerPurchased);
 
     let decoratedOffers = {};
     if (type === 'general') {
@@ -1840,7 +2073,9 @@ class InventoryService {
     } else if (type === 'arcanist') {
       decoratedOffers = {
         weapons: (offers.weapons || []).map(attachRemainingStock),
-        specialWeapon: offers.specialWeapon ? attachRemainingStock(offers.specialWeapon) : null
+        specialWeapon: offers.specialWeapon ? attachRemainingStock(offers.specialWeapon) : null,
+        permanentGems: (offers.permanentGems || []).map(attachRemainingStock),
+        rotatingGems: (offers.rotatingGems || []).map(attachRemainingStock)
       };
     } else {
       decoratedOffers = {
@@ -1849,7 +2084,9 @@ class InventoryService {
         armors: (currentWeek.armors || []).map(attachRemainingStock),
         utilities: (currentWeek.utilities || []).map(attachRemainingStock),
         demandItems: currentWeek.demandItems || [],
-        permanentOffers: (currentWeek.permanentOffers || []).map(attachRemainingStock)
+        permanentOffers: (currentWeek.permanentOffers || []).map(attachRemainingStock),
+        permanentGems: (currentWeek.permanentGems || []).map(attachRemainingStock),
+        rotatingGems: (currentWeek.rotatingGems || []).map(attachRemainingStock)
       };
     }
 

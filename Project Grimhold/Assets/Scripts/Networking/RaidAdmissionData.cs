@@ -201,9 +201,8 @@ public readonly struct RaidAdmissionData
             EquipmentInstance instance = prepared.GetInstance(slots[index]);
             if (eqLootId.IsValid && instance != null)
             {
-                // Equipment is never an amount (TASK-344 S13): the prepared piece is its own unit with every socket and its level.
-                entries.Add(new LootEntry(eqLootId, 1, instance.Modifiers, isEquipmentUnit: true,
-                    instance.GemSockets, instance.ArmorUpgradeLevel));
+                // Equipment is never an amount (TASK-344 S13): the prepared piece is its own unit with every socket, its level and its imbuing.
+                entries.Add(LootEntry.ForInstance(eqLootId, instance));
                 indices[index] = entries.Count;
                 continue;
             }
@@ -365,11 +364,13 @@ public readonly struct RaidAdmissionData
             }
             if (prepared > 0)
                 equipmentEntries.Add(new LootEntry(entry.LootId, prepared, entry.Modifiers,
-                    isEquipmentUnit: entry.IsEquipmentUnit, entry.GemSockets, entry.ArmorUpgradeLevel));
+                    isEquipmentUnit: entry.IsEquipmentUnit, entry.GemSockets, entry.ArmorUpgradeLevel,
+                    entry.PieceImbue, entry.PieceShape));
             int remaining = entry.Amount - prepared;
             if (remaining <= 0) continue;
             inventoryEntries.Add(new LootEntry(entry.LootId, remaining, entry.Modifiers,
-                isEquipmentUnit: entry.IsEquipmentUnit, entry.GemSockets, entry.ArmorUpgradeLevel));
+                isEquipmentUnit: entry.IsEquipmentUnit, entry.GemSockets, entry.ArmorUpgradeLevel,
+                entry.PieceImbue, entry.PieceShape));
             int stackMax = definition.StackMax > 0 ? definition.StackMax : 1;
             physicalSlots += isEquipment ? remaining : (remaining - 1) / stackMax + 1;
         }

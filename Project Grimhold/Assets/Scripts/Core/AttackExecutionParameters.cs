@@ -20,6 +20,20 @@ public struct AttackExecutionParameters
     [SerializeField, Min(0f)] private float _projectileSpawnDistance;
     [SerializeField] private bool _wearsBreakableFloorAsHeavyAttack;
 
+    // Runtime only, never serialized: Equipment derives the weapon's elemental imbuing locally (TASK-348), so a prefab's
+    // _defaultParameters keep exactly the fields they had and read "no imbuing".
+    [NonSerialized] private ImbueElement _imbueElement;
+    [NonSerialized] private int _imbueLevel;
+
+    /// <summary>
+    /// Element of the imbued weapon these parameters belong to (TASK-348); <see cref="ImbueElement.None"/> for an enemy, a trap or a
+    /// weapon without an imbuing. An accepted swing or shot copies it into its own release so it never follows the shared executor.
+    /// </summary>
+    public ImbueElement ImbueElement => _imbueElement;
+
+    /// <summary>Imbuing level 1 to 4 of <see cref="ImbueElement"/>; zero without an imbuing.</summary>
+    public int ImbueLevel => _imbueLevel;
+
     public float ReleaseDelaySeconds => _releaseDelaySeconds;
 
     /// <summary>
@@ -51,7 +65,9 @@ public struct AttackExecutionParameters
         float knockbackForce,
         float releaseDelaySeconds = 0f,
         float? projectileSpawnDistance = null,
-        bool wearsBreakableFloorAsHeavyAttack = false)
+        bool wearsBreakableFloorAsHeavyAttack = false,
+        ImbueElement imbueElement = ImbueElement.None,
+        int imbueLevel = 0)
     {
         _hasProjectileSpawnDistance = projectileSpawnDistance.HasValue;
         _projectileSpawnDistance = projectileSpawnDistance ?? 0f;
@@ -62,6 +78,10 @@ public struct AttackExecutionParameters
         _knockbackForce = knockbackForce;
         _releaseDelaySeconds = releaseDelaySeconds;
         _wearsBreakableFloorAsHeavyAttack = wearsBreakableFloorAsHeavyAttack;
+        // A pair that is not a valid element and level is no imbuing at all, never half of one.
+        bool imbued = ElementalDamageRules.IsValidComponent(imbueElement, imbueLevel);
+        _imbueElement = imbued ? imbueElement : ImbueElement.None;
+        _imbueLevel = imbued ? imbueLevel : 0;
     }
 
     public bool TryValidate(out string error)

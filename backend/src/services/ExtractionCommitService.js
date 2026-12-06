@@ -17,7 +17,8 @@ const {
 } = require('./InventoryLootIdNormalizer');
 const { EQUIPMENT_SLOTS } = require('../config/equipmentSlots');
 const { serializeItems, requireMigratedInventory, inventoryVersion, hasInstances, receiveItem } = require('./InventoryEntries');
-const { validateResultItems, resultEquipmentToInstances, equipmentToResult, gemOriginResolver } = require('./ItemInstances');
+const { validateResultItems, resultEquipmentToInstances, equipmentToResult } = require('./ItemInstances');
+const { lootGemIssuer } = require('./GemOperations');
 const { returnTrainingWeapons } = require('./TrainingWeapons');
 const EconomyTelemetry = require('./EconomyTelemetry');
 const {
@@ -43,7 +44,7 @@ function sanitizePreparedEquipment(eq) {
 }
 
 class ExtractionCommitService {
-  static async commit(accountId, payload) {
+  static async commit(accountId, payload, { rng } = {}) {
     const { raidId, resultSequence } = payload;
 
     // ------------------------------------------------------------------
@@ -121,8 +122,10 @@ class ExtractionCommitService {
     const newLoadout = [];
     const version = inventoryVersion(character);
     const rewards = hasInstances(version) ? validateResultItems(authResult.items, version) : normalizeItems(authResult.items);
-    // Gem Origin comes from the reservation, one-to-one across the rewards first and then the equipment (S3).
-    const issue = { originFor: gemOriginResolver(character.inventory.pendingReservation) };
+    // Gem Origin comes from the reservation, one-to-one across the rewards first and then the equipment (S3). A conventional Perfect that is new
+    // loot of the Raid (no reserved equivalent) rolls its loot secondary here (TASK-350 S1); the roll is stored by the write below, so a replay
+    // returns the stored loadout and never reaches the issuer. `rng` injects the randomness (tests).
+    const issue = lootGemIssuer(character.inventory.pendingReservation, rng);
     EconomyTelemetry.trackCapacityBlock(character, 'extraction', () => {
       for (const item of rewards) receiveItem(newLoadout, 'loadout', item, version, issue);
     });

@@ -111,6 +111,63 @@ public static class NpcUpgradeRules
         return definition.Category == LootCategory.Shield ? ShieldOperations : ArmorOperations;
     }
 
+    /// <summary>
+    /// ObjectValue the imbuing adds to its piece (Doc 25 section 13, TASK-348): the value of its level, whatever the element, 0
+    /// without one. Mirrors the backend <c>objectValue(lootId, instance)</c>; replacing the imbuing replaces the value.
+    /// </summary>
+    public static int ImbueValue(EquipmentImbue imbue) => imbue.IsPresent ? imbue.ObjectValue : 0;
+
+    /// <summary>
+    /// ObjectValue of one equipment instance read from its Raid unit record (TASK-349): the same arithmetic as the projected value
+    /// of the Town preview and the backend <c>objectValue(lootId, instance)</c>. A weapon is valued by its scaling grade and whether
+    /// it has sockets, an armor piece by its upgrade level, plus the imbuing value and every installed gem at 100% of its ObjectValue
+    /// (TASK-350 S5). A Raid record stores an installed gem only as a catalog index, with no instance, so a Perfecta counts by its
+    /// size here even when the Town knows a secondary effect for it: a consequence of the Raid transport, not a second rule. False
+    /// (and 0) when <paramref name="definition"/> is not an equipment piece with a socket kind or the record does not decode for it.
+    /// </summary>
+    public static bool TryGetInstanceObjectValue(LootDefinition definition, in EquipmentUnitNetworkData record,
+        LootDefinitionCatalog catalog, out int value)
+    {
+        value = 0;
+        if (!EquipmentInstance.IsEquipment(definition) || !GemSocketRules.TryGetPieceKind(definition.Category, out var kind)) return false;
+        int baseValue = definition.ObjectValue;
+        if (kind == GemSocketPieceKind.Weapon)
+        {
+            if (definition.WeaponDefinition == null ||
+                !record.TryResolveWeapon(definition.WeaponDefinition.NaturalScalingAttribute, catalog, out var weapon, out _)) return false;
+            var grade = weapon.HasPrimary ? weapon.Primary.Grade : WeaponScalingGrade.None;
+            value = WeaponValue(baseValue, grade, weapon.GemSocketCount) + ImbueValue(weapon.Imbue) +
+                    GemEconomyRules.InstalledObjectValue(weapon.GemSockets);
+            return true;
+        }
+
+        if (!record.TryResolve(kind, catalog, out GemSocketSet sockets, out int armorLevel, out var imbue, out _)) return false;
+        int level = IsArmorPiece(definition.Category) ? Math.Clamp(armorLevel, 0, ArmorMaxLevel) : 0;
+        value = ArmorValue(baseValue, level) + ImbueValue(imbue) + GemEconomyRules.InstalledObjectValue(sockets);
+        return true;
+    }
+
+    /// <summary>
+    /// Total ObjectValue of one Town equipment instance (TASK-350, S5): the template, the scaling grade or armor level, the first-socket
+    /// bonus of a weapon, the imbuing and every installed gem at 100% of its own ObjectValue. The same arithmetic as the preview of
+    /// <see cref="Preview"/> and the backend <c>objectValue(lootId, instance)</c>, but available for any piece, including those no NPC
+    /// upgrades; it is what an NPC pays for the piece. A subject without a definition is worth 0.
+    /// </summary>
+    public static int GetObjectValue(in NpcUpgradeSubject subject)
+    {
+        var definition = subject.Definition;
+        if (definition == null) return 0;
+        int attachedValue = ImbueValue(subject.Imbue) + subject.InstalledGemValue;
+        if (definition.Category == LootCategory.Weapon)
+        {
+            var grade = subject.Weapon.HasValue && subject.Weapon.Value.HasPrimary ? subject.Weapon.Value.Primary.Grade : WeaponScalingGrade.None;
+            return WeaponValue(definition.ObjectValue, grade, subject.GemSocketCount) + attachedValue;
+        }
+
+        int level = IsArmorPiece(definition.Category) ? Math.Clamp(subject.ArmorLevel, 0, ArmorMaxLevel) : 0;
+        return ArmorValue(definition.ObjectValue, level) + attachedValue;
+    }
+
     /// <summary>DefensaFinal = floor(DefensaBase × (1 + BonoMejora)); single source in ArmorUpgradeDefense.</summary>
     public static int UpgradedDefense(int baseDefense, int level) => ArmorUpgradeDefense.Apply(baseDefense, level);
 
@@ -118,10 +175,13 @@ public static class NpcUpgradeRules
     /// Projects one upgrade. Material counts come from the Inventory only; stash counts are used solely to
     /// tell the player that a missing material sits in the Stash.
     /// </summary>
+    /// <remarks>NPC upgrades keep the elemental imbuing (<see cref="NpcUpgradeSubject.Imbue"/>) and the installed gems
+    /// (<see cref="NpcUpgradeSubject.InstalledGemValue"/>), so both values are part of the current and the projected ObjectValue.</remarks>
     public static NpcUpgradePreview Preview(TownMerchantType merchant, NpcUpgradeOperation operation, NpcUpgradeSubject subject,
         int gold, IReadOnlyDictionary<string, int> inventoryCounts, IReadOnlyDictionary<string, int> stashCounts)
     {
         var definition = subject.Definition;
+        int attachedValue = ImbueValue(subject.Imbue) + subject.InstalledGemValue;
         var preview = new NpcUpgradePreview { Operation = operation, LootId = definition?.Id, GoldAvailable = gold };
         var owner = UpgradingMerchant(definition);
         if (owner == null || !Supports(definition, operation))
@@ -137,13 +197,13 @@ public static class NpcUpgradeRules
         switch (operation)
         {
             case NpcUpgradeOperation.UnlockSocket:
-                preview.BlockReason = ProjectSocketUnlock(preview, subject, merchant, out stepGold, out materials);
+                preview.BlockReason = ProjectSocketUnlock(preview, subject, merchant, attachedValue, out stepGold, out materials);
                 break;
             case NpcUpgradeOperation.ArmorLevel:
-                preview.BlockReason = ProjectArmor(preview, subject, out stepGold, out materials);
+                preview.BlockReason = ProjectArmor(preview, subject, attachedValue, out stepGold, out materials);
                 break;
             default:
-                preview.BlockReason = ProjectWeapon(preview, subject, out stepGold, out materials);
+                preview.BlockReason = ProjectWeapon(preview, subject, attachedValue, out stepGold, out materials);
                 break;
         }
         if (preview.BlockReason == NpcUpgradeBlockReason.None && expectedMerchant != merchant) preview.BlockReason = NpcUpgradeBlockReason.WrongMerchant;
@@ -179,7 +239,7 @@ public static class NpcUpgradeRules
     /// (decided by the caller). A weapon needs schema 3 or newer; every other piece stores sockets only from schema 5.
     /// </summary>
     private static NpcUpgradeBlockReason ProjectSocketUnlock(NpcUpgradePreview preview, NpcUpgradeSubject subject,
-        TownMerchantType viewingMerchant, out int gold, out NpcUpgradeMaterialCost[] materials)
+        TownMerchantType viewingMerchant, int attachedValue, out int gold, out NpcUpgradeMaterialCost[] materials)
     {
         gold = 0;
         materials = null;
@@ -194,7 +254,8 @@ public static class NpcUpgradeRules
         preview.CurrentGrade = preview.ProjectedGrade = grade;
         preview.CurrentArmorLevel = preview.ProjectedArmorLevel = level;
         // Weapons keep the flat first-socket bonus; no value weights exist yet for the sockets of other pieces (Doc 25 section 14).
-        preview.CurrentObjectValue = preview.ProjectedObjectValue = isWeapon ? WeaponValue(baseValue, grade, sockets) : baseValue + ArmorValueBonus[level];
+        preview.CurrentObjectValue = preview.ProjectedObjectValue =
+            (isWeapon ? WeaponValue(baseValue, grade, sockets) : ArmorValue(baseValue, level)) + attachedValue;
 
         GemSocketRules.TryGetPieceKind(definition.Category, out var kind);
         if (!GemSocketRules.TryResolveUnlockMerchant(kind, MerchantSpecializationPolicy.IsMagicalWeapon(definition.Id), out var unlockMerchant))
@@ -204,7 +265,7 @@ public static class NpcUpgradeRules
         if (hasNext)
         {
             preview.ProjectedSocketCount = sockets + 1;
-            if (isWeapon) preview.ProjectedObjectValue = WeaponValue(baseValue, grade, sockets + 1);
+            if (isWeapon) preview.ProjectedObjectValue = WeaponValue(baseValue, grade, sockets + 1) + attachedValue;
             materials = NoMaterials;
         }
         else gold = 0;
@@ -215,7 +276,7 @@ public static class NpcUpgradeRules
         return hasNext ? NpcUpgradeBlockReason.None : NpcUpgradeBlockReason.LimitReached;
     }
 
-    private static NpcUpgradeBlockReason ProjectWeapon(NpcUpgradePreview preview, NpcUpgradeSubject subject,
+    private static NpcUpgradeBlockReason ProjectWeapon(NpcUpgradePreview preview, NpcUpgradeSubject subject, int attachedValue,
         out int gold, out NpcUpgradeMaterialCost[] materials)
     {
         gold = 0;
@@ -225,14 +286,14 @@ public static class NpcUpgradeRules
         int baseValue = subject.Definition.ObjectValue;
         preview.CurrentGrade = preview.ProjectedGrade = grade;
         preview.CurrentSocketCount = preview.ProjectedSocketCount = sockets;
-        preview.CurrentObjectValue = preview.ProjectedObjectValue = WeaponValue(baseValue, grade, sockets);
+        preview.CurrentObjectValue = preview.ProjectedObjectValue = WeaponValue(baseValue, grade, sockets) + attachedValue;
 
         if (grade >= WeaponScalingGrade.B) return NpcUpgradeBlockReason.GradeLocked;
         foreach (var step in PrimaryScalingSteps)
         {
             if (step.From != grade) continue;
             preview.ProjectedGrade = step.To;
-            preview.ProjectedObjectValue = WeaponValue(baseValue, step.To, sockets);
+            preview.ProjectedObjectValue = WeaponValue(baseValue, step.To, sockets) + attachedValue;
             gold = step.Gold;
             materials = step.Materials;
             return NpcUpgradeBlockReason.None;
@@ -240,7 +301,7 @@ public static class NpcUpgradeRules
         return NpcUpgradeBlockReason.LimitReached;
     }
 
-    private static NpcUpgradeBlockReason ProjectArmor(NpcUpgradePreview preview, NpcUpgradeSubject subject,
+    private static NpcUpgradeBlockReason ProjectArmor(NpcUpgradePreview preview, NpcUpgradeSubject subject, int attachedValue,
         out int gold, out NpcUpgradeMaterialCost[] materials)
     {
         gold = 0;
@@ -253,7 +314,7 @@ public static class NpcUpgradeRules
         preview.CurrentArmorLevel = preview.ProjectedArmorLevel = level;
         preview.CurrentPhysicalDefense = preview.ProjectedPhysicalDefense = UpgradedDefense(physical, level);
         preview.CurrentMagicalDefense = preview.ProjectedMagicalDefense = UpgradedDefense(magical, level);
-        preview.CurrentObjectValue = preview.ProjectedObjectValue = baseValue + ArmorValueBonus[level];
+        preview.CurrentObjectValue = preview.ProjectedObjectValue = ArmorValue(baseValue, level) + attachedValue;
         if (level >= ArmorMaxLevel) return NpcUpgradeBlockReason.LimitReached;
 
         int target = level + 1;
@@ -261,7 +322,7 @@ public static class NpcUpgradeRules
         preview.ProjectedArmorLevel = target;
         preview.ProjectedPhysicalDefense = UpgradedDefense(physical, target);
         preview.ProjectedMagicalDefense = UpgradedDefense(magical, target);
-        preview.ProjectedObjectValue = baseValue + ArmorValueBonus[target];
+        preview.ProjectedObjectValue = ArmorValue(baseValue, target) + attachedValue;
         gold = step.Gold;
         string basic = ArmorBasicMaterial(subject.Definition.Id);
         materials = step.Ancient > 0
@@ -278,6 +339,9 @@ public static class NpcUpgradeRules
         WeaponScalingGrade.C => 50,
         _ => 0
     } + (sockets > 0 ? FirstSocketValueBonus : 0);
+
+    // Armor and shield value: the template value plus the bonus of the upgrade level (always level 0 for a shield).
+    private static int ArmorValue(int baseValue, int level) => baseValue + ArmorValueBonus[level];
 
     private static bool IsArmorPiece(LootCategory category) =>
         category is LootCategory.Helmet or LootCategory.Armor or LootCategory.Gloves or LootCategory.Boots;

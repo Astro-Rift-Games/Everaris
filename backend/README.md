@@ -28,7 +28,8 @@ Node.js + Express + Mongoose backend para Project Grimhold.
 | `INVENTORY_PROTOCOL_GATE` | No (default `false`) | Sólo `true` exige protocolo ≥ 2 y documentos v2/v3/v4, salvo que un gate posterior esté activo |
 | `INVENTORY_INSTANCE_PROTOCOL_GATE` | No (default `false`) | Sólo `true` exige protocolo ≥ 3 y documentos v3/v4; tiene precedencia sobre el gate v2. No migra datos |
 | `INVENTORY_GEM_PROTOCOL_GATE` | No (default `false`) | TASK-343: sólo `true` exige protocolo 4 y documentos v4 (instancias de gema); precedencia sobre los gates de instancias y v2; los personajes nuevos nacen v4. No migra datos |
-| `INVENTORY_SOCKETS_PROTOCOL_GATE` | No (default `false`) | TASK-344: sólo `true` **y** `INVENTORY_GEM_PROTOCOL_GATE=true` exigen protocolo 5 y documentos v5 (ranuras de gema en todo el equipamiento); sin el gate de gemas no hace nada; los personajes nuevos nacen v5. No migra datos |
+| `INVENTORY_SOCKETS_PROTOCOL_GATE` | No (default `false`) | TASK-344: sólo `true` **y** `INVENTORY_GEM_PROTOCOL_GATE=true` exigen protocolo 5 y admiten documentos v5 y v6 (ranuras de gema en todo el equipamiento; los v6 son los de la imbución elemental); sin el gate de gemas no hace nada; los personajes nuevos nacen v5. No migra datos |
+| `INVENTORY_IMBUE_PROTOCOL_GATE` | No (default `false`) | TASK-348: sólo `true` **y** `INVENTORY_SOCKETS_PROTOCOL_GATE=true` (que a su vez exige el gate de gemas) exigen protocolo 6 y documentos v6 (imbución elemental); sin el gate de ranuras no hace nada; los personajes nuevos nacen v6. No migra datos |
 | `INVENTORY_SPLIT_ENABLED` | No (default `true`) | Habilita split por slot v2/v3 (sólo stacks, nunca instancias); sólo `false` lo deshabilita; independiente de ambos gates |
 | `ENABLE_DEV_DEBUG_ROUTES` | No (default `false`) | Sólo `true` habilita `/character/debug/mock-fusion-result` fuera de producción |
 | `ENABLE_LEGACY_EXTRACTION` | No (default `false`) | Sólo `true` habilita `/character/me/inventory/extraction` fuera de producción |
@@ -727,10 +728,11 @@ socket      weapon.instance.modifiers.gems: [ null | { instanceId, lootId, origi
 
 | Configuración | Header | Documentos admitidos | Personajes nuevos |
 | --- | --- | --- | --- |
-| Gate de ranuras (con gate de gemas, TASK-344) | `X-Grimhold-Inventory-Protocol: 5` | Sólo v5 | v5 |
-| Gate de gemas | `4` o `5` | v4 y v5 | v4 |
-| Gate de instancias (sin gate de gemas) | `3`, `4` o `5` | v3, v4 y v5 | v3 |
-| Gate v2 | `2`, `3`, `4` o `5` | v2, v3, v4 y v5 | v2 |
+| Gate de imbución (con gates de ranuras y de gemas, TASK-348) | `X-Grimhold-Inventory-Protocol: 6` | Sólo v6 | v6 |
+| Gate de ranuras (con gate de gemas, TASK-344) | `5` o `6` | v5 y v6 | v5 |
+| Gate de gemas | `4`, `5` o `6` | v4, v5 y v6 | v4 |
+| Gate de instancias (sin gate de gemas) | `3`, `4`, `5` o `6` | v3, v4, v5 y v6 | v3 |
+| Gate v2 | `2`, `3`, `4`, `5` o `6` | v2, v3, v4, v5 y v6 | v2 |
 
 Falta/otro header: `426 CLIENT_UPGRADE_REQUIRED` (el mensaje nombra el protocolo del gate más alto activo); documento no admitido:
 `409 INVENTORY_MIGRATION_REQUIRED`. Un v3 sin migrar sigue legible (gemas legadas como strings) mientras el gate de gemas esté apagado.
@@ -772,6 +774,55 @@ rechaza `TRANSACTION_ID_REUSED`; repetir la intención devuelve el snapshot guar
 
 Los rechazos no consumen la gema ni cambian listas, receipts ni revisión. Las mejoras NPC (`/inventory/upgrades`) y el resto de rutas
 de instancias funcionan igual en v3 y v4.
+
+### Fusión, extracción y destrucción de gemas (TASK-347, Doc 25 secciones 5, 11 y 12)
+
+Tres operaciones de Pueblo, todas con el gate, el header `X-Grimhold-Inventory-Protocol`, `transactionId` y `expectedRevision` de
+`gems/install`. Exigen schema 4 o 5 (la pieza que no es arma, schema 5), están bloqueadas por `pendingReservation` y escriben listas, Oro y receipt en
+**una** escritura guardada por revisión. El receipt guarda el resultado completo: repetir la misma intención con el mismo `transactionId` devuelve
+ese resultado con `alreadySecured: true` sin volver a tirar el azar ni cobrar; otra intención con el mismo id rechaza `409 TRANSACTION_ID_REUSED`
+(cada operación tiene su `type` de receipt: `fuse_gems`, `extract_gems`, `remove_gems`; el `intent` lleva además `operation: fuse|extract|remove`).
+
+| Operación | Ruta | Cuerpo | Respuesta (además de `stash`, `loadout`, `revision`, `alreadySecured`) |
+| --- | --- | --- | --- |
+| Fusionar (Arcanista) | `POST /character/me/inventory/gems/fuse` | `{transactionId, expectedRevision, gems: [{list, slot, lootId, instanceId} x3]}` | `fusedGem {list: "loadout", slot, lootId, instanceId, origin: "town", secondaryEffect?}`, `goldSpent`, `currency` |
+| Extraer (Arcanista) | `POST /character/me/inventory/gems/extract` | `{transactionId, expectedRevision, pieceList, pieceSlot, instanceId}` o, equipada, `{..., pieceList: "equipment", equipmentSlot, instanceId}` | `extractedGems [{slot, lootId, instanceId}]`, `destroyedInstanceId`, `preparedEquipment` (sólo si la pieza estaba equipada) |
+| Quitar gemas (Herrero) | `POST /character/me/inventory/gems/remove` | igual que extraer | `destroyedGemCount`, `preparedEquipment` (sólo si la pieza estaba equipada) |
+
+**Fusión.** Tres instancias distintas del mismo `lootId` (convencional o elemental) por debajo de Perfecta producen una del tamaño siguiente
+(Fragmento, Esquirla, Gema, Perfecta) con `instanceId` nuevo y `origin: "town"`; no hereda nada de las consumidas. Coste (`src/config/gemFusion.js`,
+espejado en `GemFusionRules.cs` y fijado por `tests/gem.fusion.parity.test.js`): 3 Fragmentos 50 Oro, 3 Esquirlas 150, 3 Gemas 350. Las gemas pueden venir de
+`loadout` o `stash` (los mismos identificadores que `gemList` de install); el resultado va siempre al `loadout` y la fusión se rechaza entera
+(`409 INVENTORY_FULL`) si no cabe (cada entrada que sale del `loadout` libera su slot). La Perfecta **convencional** creada tira un secundario espontáneo
+del 15 %: con una tirada `r` en [0, 1), `r < 0.12` da un efecto convencional al azar uniforme sin repetir el primario, `r < 0.15` un efecto especial al
+azar uniforme, y en otro caso ninguno (suposición A1, por analogía con el loot de Perfectas); las Perfectas elementales no tiran. El secundario dirigido
+queda desactivado (`DIRECTED_SECONDARY_ENABLED = false`) y no tiene ruta.
+
+**Extracción.** Todas las gemas instaladas pasan al `loadout` conservando `instanceId`, `origin` y `secondaryEffect` (no se crean instancias) y la pieza se
+destruye con sus escalados. Gratis. La pieza se direcciona como el objetivo de install (`pieceList`: `stash` o `loadout` con `pieceSlot`) o, si está equipada,
+con `pieceList: "equipment"` y `equipmentSlot` (el nombre de slot de equipo que acepta `upgradeItem`, p. ej. `weaponSlot1`; `pieceSlot` se ignora); `instanceId`
+debe coincidir (`409 INSTANCE_MISMATCH` si no). Una pieza equipada se retira de `preparedEquipment` y libera ese slot de equipo. Sólo una pieza destruida en el
+`loadout` libera hueco del `loadout`; una de `stash` o equipada no. Sin hueco para todas las gemas se
+rechaza entera (`409 INVENTORY_FULL`). Una pieza sin gemas instaladas rechaza `409 NO_GEMS_INSTALLED` (suposición A2).
+
+**Quitar gemas.** Destruye todas las gemas instaladas; la pieza conserva su lugar (también equipada: no se desequipa), sus ranuras (`gemSocketCount`) y sus escalados. Gratis. Las armas
+mágicas son del Arcanista: `409 GEM_REMOVE_WRONG_MERCHANT`. Sin gemas, `409 NO_GEMS_INSTALLED`. Las mejoras NPC siguen conservando las gemas.
+
+| HTTP | Código | Condición |
+| --- | --- | --- |
+| 400 | `VALIDATION_FAILED` | DTO inválido (lista fuera de `stash`/`loadout`/`equipment`, slot, `equipmentSlot` que no es un slot de equipo, ids, ticket) |
+| 400 | `GEM_FUSION_INVALID_INPUT` | No son exactamente 3 instancias distintas |
+| 409 | `GEM_FUSION_INVALID_INPUT` | Una entrada no es una gema del catálogo |
+| 409 | `GEM_NOT_AVAILABLE` | Ninguna gema con ese slot, `lootId` e `instanceId` en la lista indicada |
+| 409 | `GEM_FUSION_MISMATCH` | Las tres gemas no comparten `lootId` |
+| 409 | `GEM_FUSION_MAX_SIZE` | Perfectas o gemas especiales (sólo existen en tamaño Gema) |
+| 409 | `INSUFFICIENT_FUNDS` | Oro insuficiente para el tamaño de entrada |
+| 409 | `INVENTORY_FULL` | El `loadout` no puede recibir el resultado |
+| 409 | `INSTANCE_MISMATCH` | El slot no contiene esa pieza de equipo |
+| 409 | `NO_GEMS_INSTALLED` / `GEM_REMOVE_WRONG_MERCHANT` | Pieza sin gemas / arma mágica en el Herrero |
+| 409 | `REVISION_CONFLICT`, `RESERVATION_PENDING`, `TRANSACTION_ID_REUSED`, `INVENTORY_MIGRATION_REQUIRED` | Como install |
+
+Los rechazos no cambian listas, Oro, receipts ni revisión. Tests: `tests/inventory.gems.fusion.test.js`, `tests/inventory.gems.extraction.test.js`.
 
 ### Raid: admisión y extracción (Origin)
 
@@ -903,6 +954,220 @@ una copia, migrar antes v3 → v4, tres reintentos por conflicto, exit 0/1/2). S
 ni resultados guardados (no llevan ids). Valida el origen como v4 y el candidato como v5; un v4 inválido aborta ese personaje sin
 escribir ni reparar (`INVALID_INVENTORY`). Un v5 se omite (`ALREADY_V5`) y otra versión también (`UNSUPPORTED_VERSION`); reejecutar no
 cambia nada. Summary: `dryRun,scanned,planned,migrated,skipped,aborted,conflicts,exitCode`.
+
+## Inventario: imbución elemental v6 (TASK-348)
+
+Game Design Doc 25 sección 10 (imbución), sección 11 y 12 (operaciones del Herrero: identidad, vista previa, atomicidad) y sección 13
+(ObjectValue). `inventorySchemaVersion: 6`. Un documento v5 válido ya es un documento v6 válido: v6 sólo añade el modifier opcional
+`imbue`, y un documento sin `imbue` es válido en todos los schemas. Los parámetros viven en `src/config/gemImbuing.js`, se espejan en
+`GemImbuingRules.cs` y los fija `tests/gem.imbuing.parity.test.js`.
+
+El Herrero consume **una** gema elemental (Fuego `FIRE`, Hielo `ICE`, Electricidad `LIGHTNING`, Tóxico `TOXIC`) y aplica una única
+imbución a una instancia de equipamiento. El nivel y el Oro dependen del tamaño de la gema consumida; el elemento es el de la gema. El
+éxito es del 100 % y el efecto persiste en la instancia hasta que se reemplaza o se destruye.
+
+| Gema consumida | Nivel | Daño elemental / resistencia | Oro | ObjectValue (provisional, FIX-165) |
+| --- | --- | --- | --- | --- |
+| Fragmento | I | +5 % | 50 | 20 |
+| Esquirla | II | +9 % | 150 | 60 |
+| Gema | III | +12 % | 350 | 180 |
+| Perfecta | IV | +14 % | 700 | 540 |
+
+### Modifier `imbue` (schema 6)
+
+`modifiers.imbue = { element, level }` con `element` uno de `FIRE`, `ICE`, `LIGHTNING`, `TOXIC` y `level` un entero de 1 a 4; sin `imbue` la
+pieza no está imbuida. Sólo lo admiten las **armas físicas** (cualquier arma que no sea mágica ni de entrenamiento), los escudos y las
+cuatro piezas de armadura (Helmet, Armor, Gloves, Boots), tanto en el shape almacenado como en el shape de resultado de Raid (mismo
+objeto, sin ids). Un arma mágica o un arma de entrenamiento con `imbue` es `400 INVALID_INVENTORY`; con schema menor que 6 la clave tampoco
+existe (`400 INVALID_INVENTORY`). No ocupa ranuras ni cambia su compatibilidad. La forma canónica de cada pieza no cambia:
+
+| Pieza | Modifiers v6 con imbución |
+| --- | --- |
+| Weapon | `{ primary?, secondary?, gemSocketCount, gems, imbue }` (el arma sigue declarando sus ranuras, 0 a 4) |
+| Helmet, Armor, Gloves, Boots | `{ upgradeLevel, gemSocketCount?, gems?, imbue }` (`upgradeLevel` sigue siendo obligatorio; las ranuras van juntas o se omiten) |
+| Shield | `{ gemSocketCount, gems, imbue }` con 1 a 4 ranuras, o **sólo `{ imbue }`** si no tiene ranuras; `{}` y `gemSocketCount: 0` siguen siendo inválidos |
+
+`validateResultItems(items, schema)` y `validateResultEquipment(equipment, schema)` aceptan `imbue` sólo con el schema 6 del dueño del resultado
+(sin schema aplican el contrato estricto anterior). `equipmentToResult` y `resultEquipmentToInstances` conservan `imbue`.
+`tests/fixtures/imbue-wire-contract.json` publica la tabla de documentos y veredictos que el test de Unity carga también (generada por
+`tests/item.instances.imbue.test.js` con `WRITE_IMBUE_WIRE_FIXTURE=1`).
+
+### Imbuir (Herrero)
+
+`POST /character/me/inventory/gems/imbue` (mismo router, autenticación y gate que las demás operaciones de gemas; exige schema 6):
+
+```json
+{"transactionId":"imbue-1","expectedRevision":4,"pieceList":"stash","pieceSlot":2,"instanceId":"<piece id>",
+ "gem":{"list":"loadout","slot":7,"lootId":"GEM_FIRE_SHARD","instanceId":"<gem id>"}}
+```
+
+La pieza se direcciona como en `extract`/`remove`: `pieceList` `stash` o `loadout` con `pieceSlot` o, si está equipada,
+`{"pieceList":"equipment","equipmentSlot":"<slot de equipo preparado>","instanceId":"<piece id>"}`. La gema sale de `stash` o `loadout`
+(`gem.list`). Respuesta: `stash`, `loadout`, `revision`, `currency`, `alreadySecured` más:
+
+| Campo | Contenido |
+| --- | --- |
+| `imbue` | `{ element, level }` que quedó en la pieza |
+| `replacedImbue` | `{ element, level }` anterior; sólo si la pieza ya tenía una imbución (se pierde sin devolución) |
+| `consumedGemInstanceId` | `instanceId` de la gema consumida |
+| `goldSpent` | Oro cobrado por el tamaño de la gema (50, 150, 350 o 700) |
+| `preparedEquipment` | Sólo si la pieza estaba equipada |
+
+La pieza conserva su `instanceId`, sus ranuras, sus gemas instaladas y sus escalados: sólo cambia `imbue`. Las operaciones de modificación
+del Herrero conservan identidad y trazabilidad: la remoción de gemas y las mejoras NPC (`/inventory/upgrades`) conservan `imbue`, y la
+extracción del Arcanista destruye la pieza con su imbución. Se usa el mismo runner que fusión, extracción y remoción: una sola escritura
+guardada por revisión de listas, `preparedEquipment` (si aplica), Oro y receipt; el receipt (`type: "imbue_gem"`, `intent.operation: "imbue"`)
+guarda el resultado completo, así que repetir la misma intención con el mismo `transactionId` devuelve ese resultado con
+`alreadySecured: true` sin cobrar ni consumir de nuevo, y otra intención con el mismo id rechaza `409 TRANSACTION_ID_REUSED`. Reemplazar una
+imbución está siempre permitido.
+
+| HTTP | Código | Condición |
+| --- | --- | --- |
+| 400 | `VALIDATION_FAILED` | DTO inválido (ticket, pieza o `gem`; `gem.list` sólo `stash` o `loadout`) |
+| 409 | `INVENTORY_MIGRATION_REQUIRED` | El documento tiene schema menor que 6 |
+| 409 | `INSTANCE_MISMATCH` | El slot no contiene esa instancia de una pieza de equipo |
+| 409 | `GEM_NOT_AVAILABLE` | Sin entrada de gema con ese slot, `lootId` e `instanceId` en esa lista |
+| 409 | `GEM_NOT_ELEMENTAL` | **Nuevo.** La gema no es de la familia elemental (convencional o especial) |
+| 409 | `IMBUE_PIECE_NOT_ELIGIBLE` | **Nuevo.** Arma mágica, arma de entrenamiento o pieza que no se puede imbuir |
+| 409 | `INSUFFICIENT_FUNDS` | Oro menor que el del tamaño de la gema |
+| 409 | `REVISION_CONFLICT`, `RESERVATION_PENDING`, `TRANSACTION_ID_REUSED` | Como las demás operaciones de gemas |
+
+Orden de comprobaciones: DTO, schema, receipt (repetición), retención, revisión, reserva, pieza (`INSTANCE_MISMATCH`), gema
+(`GEM_NOT_AVAILABLE`, `GEM_NOT_ELEMENTAL`), pieza elegible (`IMBUE_PIECE_NOT_ELIGIBLE`), Oro. Ningún rechazo cambia listas, equipo, Oro,
+receipts ni revisión. Tras el primer commit se registra un evento de telemetría `gem_imbue` (sumidero de Oro `gem_imbue`, detalle
+`{ gemLootId, pieceLootId, element, level, replaced }`); una repetición o un rechazo no registran nada.
+
+**ObjectValue.** `objectValue(lootId, instance)` suma el valor del nivel de la imbución (20, 60, 180 o 540 por nivel I a IV), independiente del
+elemento; reemplazarla cambia el nivel, así que no acumula. Una pieza sin `imbue` vale exactamente lo de antes. La venta al comerciante y la
+telemetría usan esa misma función.
+
+### Cutover (`INVENTORY_IMBUE_PROTOCOL_GATE`)
+
+Orden de despliegue: (1) desplegar el backend con soporte v6 **antes de cualquier cliente u host que envíe el header de protocolo 6**;
+(2) desplegar clientes y hosts capaces de leer v6; (3) migrar con `scripts/migrate_imbue_instances.js --apply`; (4) activar el gate. El
+orden de (1) importa: un backend sin soporte v6 responde `426 CLIENT_UPGRADE_REQUIRED` al header 6 siempre que haya algún gate de inventario
+activo (su lista de headers termina en 5), así que un cliente v6 publicado antes queda sin inventario. Un rollback del backend a una
+versión sin soporte v6 una vez publicados esos clientes tiene el mismo efecto (y tampoco lee los documentos v6 migrados): sólo se revierte
+junto con los clientes. El gate exige también `INVENTORY_SOCKETS_PROTOCOL_GATE=true` (y por tanto `INVENTORY_GEM_PROTOCOL_GATE=true`): v6
+implica v5, y el flag solo no cambia nada. Con el gate activo se exige el header `X-Grimhold-Inventory-Protocol: 6` (`426
+CLIENT_UPGRADE_REQUIRED`, mensaje "Inventory protocol 6 is required.") y un documento v6 (`409 INVENTORY_MIGRATION_REQUIRED`). Con el gate
+apagado el endpoint `gems/imbue` sigue existiendo pero responde `409 INVENTORY_MIGRATION_REQUIRED` a todo personaje que no sea v6, y un header 6 es
+válido con los gates anteriores.
+
+### Migración explícita v5 → v6
+
+Desde `backend/`:
+
+```sh
+node scripts/migrate_imbue_instances.js --help
+node scripts/migrate_imbue_instances.js            # simulación (por defecto): no escribe
+node scripts/migrate_imbue_instances.js --dry-run  # igual que sin argumentos
+node scripts/migrate_imbue_instances.js --apply    # migra
+```
+
+A diferencia de las migraciones anteriores, **simula por defecto**: sólo `--apply` escribe (`--dry-run` y `--apply` juntos son un error de uso,
+exit 2). Mismas condiciones que la migración v4 → v5 (`MONGODB_URI` del entorno, **sin tráfico activo**, backup de **characters**, simulación
+sobre una copia, migrar antes v4 → v5, tres reintentos por conflicto, exit 0/1/2). Sólo se migran documentos v5 y sólo sube
+`inventory.inventorySchemaVersion` a 6 con `revision + 1`, en una escritura guardada por versión y revisión: no reescribe inventario ni
+resultados guardados (no llevan ids). Valida el origen como v5 y el candidato como v6; un v5 inválido (por ejemplo con `imbue`) aborta ese
+personaje sin escribir ni reparar (`INVALID_INVENTORY`). Un v6 se omite (`ALREADY_V6`) y otra versión también (`UNSUPPORTED_VERSION`); reejecutar no
+cambia nada. Summary: `dryRun,scanned,planned,migrated,skipped,aborted,conflicts,exitCode`.
+
+## Valores de gemas y materiales (TASK-350, Doc 25 sección 13)
+
+`src/config/gemEconomy.js` es la única fuente de la compra, la venta al comerciante y el ObjectValue de cada gema y de los dos materiales
+de la economía de gemas. `shopCatalog.js` construye de ahí `GEM_CATALOG` y las ofertas de venta de los materiales; Unity refleja las mismas
+tablas y `tests/fixtures/gem-economy-wire-contract.json` (generado desde las tablas de producción y fijado por `gem.economy.parity.test.js`)
+publica gemas, materiales y piezas de ejemplo con su ObjectValue y precio de venta.
+
+| Ítem | Compra | Venta | ObjectValue |
+| --- | --- | --- | --- |
+| Gema convencional o elemental, Fragmento | 50 | 15 | 20 |
+| Esquirla | 200 | 60 | 60 |
+| Gema | 750 | 225 | 180 |
+| Perfecta sin secundario | no se compra | 825 | 540 |
+| Perfecta + secundario convencional | no se compra | 1050 | 675 |
+| Perfecta + secundario especial | no se compra | 1300 | 840 |
+| Gema especial (sólo tamaño Gema) | no se compra | 450 | 300 |
+| `RES_RUNE_FRAGMENT` | 40 | 12 | 15 |
+| `RES_ATTUNEMENT_GEM` | no se compra | 75 (antes 70) | 100 |
+
+Un precio de compra no es una oferta: ninguna gema está en `BUY_CATALOG` (las gemas en venta de cada semana salen del catálogo de gemas, ver
+más abajo); `gemBuyPrice(lootId)` sólo informa el Oro que cobrará un comerciante. El único material en venta es el Fragmento Rúnico: oferta
+permanente del Mercader General a 40 Oro (precio de `MATERIAL_VALUES`), sin límite de stock, igual que los consumibles permanentes de Doc 23
+sección 5.1 (`PERMANENT_BUY_CATALOG`, `BUY_CATALOG` y `commerceConfig.json` `permanentOffers`, sin segundo literal de precio); el Arcanista y el
+Herrero no lo venden, sigue vendiéndose a 12 y con recompra. La Gema de Afinación no se compra.
+
+**Valor de una instancia de gema.** `gemSellValue(lootId, instance)` y `gemObjectValue(lootId, instance)` (`ItemInstances.js`) resuelven la
+fila por tamaño y, para una Perfecta, por la categoría de su `secondaryEffect` (convencional o especial, de `GEM_FAMILIES`); el secundario se ignora
+en cualquier otro tamaño. Sirven para la gema suelta, la instalada (`socketedGemSellValue` y `socketedGemObjectValue`, que también aceptan el
+string legacy v3) y la telemetría. Una gema instalada legacy v3 (`RES_RUBY_GEM`, `RES_SAPPHIRE_GEM`, `RES_ATTUNEMENT_GEM`) conserva su valor plano de 70.
+
+**ObjectValue del equipamiento.** `objectValue(lootId, instance)` conserva sus términos (valor del template, grado de escalado, bono de la
+primera ranura, bono de mejora de armadura, imbución; los pesos de ranuras e imbución siguen provisionales, FIX-165) y suma el 100% del
+ObjectValue de cada gema instalada, sin multiplicador: quitar las gemas devuelve el valor previo. Lo leen la venta, el resultado de las mejoras NPC
+(`upgrade.objectValue`, receipt y telemetría `objectValueAfter`) y la telemetría de cierre de Raid.
+
+**Precio de venta.** Una pieza se vende por su ObjectValue **total** (con el bono de demanda semanal donde ya aplicaba): las gemas instaladas
+se cuentan una sola vez, ya no se suma aparte su valor de venta, así que una Gema instalada aporta 180 y no 225. Una gema suelta se vende por su
+valor de la tabla (los precios específicos prevalecen sobre la fórmula general), con el secundario de su instancia. La recompra sigue siendo
+`ceil(1,5 × Oro recibido)` y las entradas ya guardadas conservan su `unitPrice`. `InventoryService.saleUnitValue(lootId, instance, { version, isDemand })`
+expone esa regla de lectura. Sin bump de schema, sin gate nuevo y sin cambios en los documentos guardados.
+
+## Catálogo de gemas, stock semanal, recompra y recompensas (TASK-350, Doc 25 secciones 4, 4.1 y 13)
+
+**Catálogo (Arcanista).** Sólo el Arcanista vende gemas (Doc 23 sección 3). Los números viven en `src/config/commerceConfig.json`, bloque
+`gemCatalog` (`merchant`, `permanent` con `size` y `weeklyStock`, `rotating` con `size`, `typesPerWeek` y `weeklyStock`); los precios salen
+de `gemEconomy.js` vía `gemBuyPrice`, nunca se repiten.
+
+- **Permanente:** los 13 tipos convencionales y elementales en Fragmento (50 Oro, stock semanal 6) y Esquirla (200 Oro, stock 3) = 26 ofertas.
+- **Rotativo:** 2 tipos de tamaño Gema por semana (750 Oro, stock 1 por tipo ofrecido), elegidos de la ventana semanal (`getWeeklyWindow`) con
+  el mismo generador sembrado de la rotación (semilla `grimhold_gems_<weekId>`, propia: agregar gemas no movió ninguna otra oferta de la semana;
+  la rotación de armas, armaduras, utilidades y demanda quedó idéntica) y nunca el mismo tipo dos veces en la semana.
+- **Nunca se ofrecen:** Perfectas, gemas especiales, ni `RES_ATTUNEMENT_GEM` (sólo se vende, 75); el Fragmento Rúnico no es oferta del catálogo del Arcanista (es del General). Las gemas **no** están en
+  `BUY_CATALOG`: sólo el catálogo de la semana las ofrece (`shopBuy`, la compra suelta, responde `404 ITEM_NOT_OFFERED` para toda gema).
+- **Merchant:** cada oferta lleva `merchant: "arcanist"` como el resto de la rotación; `isAllowedByMerchant('arcanist', 'buy', gema)` admite
+  las gemas con precio de compra, y `general`/`blacksmith` las rechazan (`422 INVALID_MERCHANT_ITEM` si el cliente declara `merchant`). El Arcanista
+  también **compra** toda gema del catálogo (de cualquier tamaño y familia, Perfectas y especiales incluidas) al mismo precio que el General
+  (`saleUnitValue`) y cada venta crea su entrada de recompra; no compra materiales ni otros ítems fuera de sus armas mágicas, y el Herrero sigue
+  rechazando gemas.
+
+**Wire.** `getWeeklyRotation()` agrega `permanentGems` (26) y `rotatingGems` (2); cada oferta es
+`{ lootId, merchant, objectValue, buyPrice, sellPrice, stock }` (`objectValue` y `sellPrice` son los de la gema sin secundario). `GET
+/character/me/inventory/shop/state?merchant=arcanist` (y la vista sin merchant) devuelve `offers.permanentGems` y `offers.rotatingGems` con
+`remainingStock` = stock − unidades compradas esta semana por ese jugador; el General y el Herrero no los exponen. Campos aditivos.
+`tests/fixtures/gem-shop-wire-contract.json` (generado desde producción y fijado por `gem.shop.parity.test.js`; regenerar con
+`WRITE_GEM_SHOP_WIRE_FIXTURE=1`) publica las ofertas permanentes, una rotación de ejemplo y respuestas de ejemplo con el stock restante.
+
+**Compra.** Es la misma transacción de `POST /character/me/inventory/shop/trade` (`purchases: [{ lootId, amount }]`): `transactionId` con
+receipt y retención, `expectedRevision`, `weekId` (`409 ROTATION_EXPIRED`), `merchant` opcional y una sola escritura con guarda de revisión.
+Cada unidad es una instancia individual no apilable (un slot) con id nuevo y Origin `town` (`createGem` vía `receiveItem`). Un pedido que no
+cabe se rechaza completo (`409 INVENTORY_FULL`, sin Oro ni stock consumidos). Comprar más que el stock da `409 STOCK_EXHAUSTED`; una gema fuera
+de catálogo (Perfecta, especial, Gema que no rota esta semana) `404 ITEM_NOT_OFFERED`; por debajo del schema 4 `409 INVENTORY_MIGRATION_REQUIRED`.
+La telemetría de la compra cuenta como `offerType: "gem"` (valor nuevo, el enum sólo crece).
+
+**Stock semanal.** Reusa `inventory.weeklyStock { weekId, purchased }`: contador por jugador y por lootId, con la semana de la ventana UTC del lunes.
+Una semana nueva parte de cero, sin acumulación ("Reposición lunes 00:00 UTC"). La recompra no consume ni repone stock de catálogo.
+
+**Recompra de gemas.** Toda gema vendida (también Perfectas y especiales, que nunca son oferta de catálogo) y los dos materiales de gemas
+(`RES_RUNE_FRAGMENT`, `RES_ATTUNEMENT_GEM`) entran en el FIFO compartido de 16 con su instancia intacta (id, Origin, secundario) y se recompran
+a `ceil(1,5 × Oro realmente recibido)`; una pieza vuelve con sus gemas instaladas, escalado, ranuras, nivel de armadura e imbución. Elegibilidad
+(`isBuybackEligible`): gemas y los dos materiales desde el schema 4; con el schema por defecto (3) y menores rige la regla anterior (los
+Recursos y Tesoros siguen sin recompra).
+
+**Secundario del botín de Raid.** Al commit de extracción (`ExtractionCommitService.commit` y `InventoryService.commitExtraction`), una Perfecta
+**convencional** que llega del Raid sin equivalente reservado (instancia nueva, Origin `dungeon`) tira 10%: 8% secundario convencional y 2% especial
+(`config/gemRewards.js`), uniforme entre los efectos elegibles y nunca igual al principal; sale de `GemOperations.rollSecondary` con la tabla de
+botín (la fusión conserva 12% + 3%). La instancia y la tirada se guardan en la misma escritura del commit, así que un replay devuelve lo guardado y
+no vuelve a tirar. Una gema que el jugador llevó al Raid conserva el Origin reservado y no tira, aunque ese Origin sea `dungeon`; las Perfectas
+elementales y los tamaños menores nunca tiran. Una Perfecta instalada que vuelve sin equivalente reservado sigue la misma regla.
+
+**Regla de recompensas (`services/GemRewards.js`, módulo puro, todavía no se llama desde el Claim de misiones).**
+`resolveGemReward(spec, { origin, rng })` convierte una especificación en entradas `{ lootId, amount: 1, instance }`: `{ lootId }` (gema fija) o
+`{ family, size }` (tipo uniforme dentro de la familia), `amount` (1 a 30, cada unidad se resuelve sola) y `secondary` = `{ mode: 'none' }`,
+`{ mode: 'fixed', effect }` o `{ mode: 'random', category: 'conventional' | 'special' }`; el secundario sólo vale en una Perfecta convencional y
+nunca igual al principal. El Origin lo da quien llama (`town` en Pueblo, `dungeon` en un evento dentro de la expedición) y la aleatoriedad se
+inyecta. Una especificación inválida da `400 INVALID_GEM_REWARD` antes de sortear nada.
 
 ## Resultados autoritativos: unicidad y dedupe (FIX-22)
 

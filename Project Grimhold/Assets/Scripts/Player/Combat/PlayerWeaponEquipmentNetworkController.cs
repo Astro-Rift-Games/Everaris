@@ -98,6 +98,11 @@ public sealed class PlayerWeaponEquipmentNetworkController : NetworkBehaviour, I
     private bool _gemEffectsResolved;
     private bool _reportedInvalidGemEffects;
 
+    // Same rule for the elemental resistance of the imbued shield and armor pieces (TASK-348): derived from the replicated
+    // unit records, cached by equipment revision and active Weapon Set, never replicated.
+    private EquippedElementalResistanceProjection _elementalResistances;
+    private bool _reportedInvalidElementalResistance;
+
     /// <summary>Every Equipment slot in a stable presentation order, owned by the slot rules.</summary>
     public static EquipmentSlot[] AllSlots => EquipmentSlotRules.AllSlots;
 
@@ -369,6 +374,39 @@ public sealed class PlayerWeaponEquipmentNetworkController : NetworkBehaviour, I
         return false;
     }
 
+    /// <summary>
+    /// The elemental resistance to <paramref name="element"/> of the imbued pieces that are active now (Doc 25 section 10): armor
+    /// pieces always, a shield only for the active Weapon Set, combined multiplicatively and capped at 75%. Derived from the
+    /// replicated unit records and cached by equipment revision and active set, so it is cheap to read on every hit and identical on
+    /// every peer. No equipment, or a controller that is not spawned yet, is no resistance. False, and an error logged once, when a
+    /// record cannot be read; the caller then applies no resistance layer rather than a default one, as it does for the gem protection.
+    /// </summary>
+    public bool TryGetElementalResistance(ImbueElement element, out float resistance)
+    {
+        resistance = 0f;
+        if (!IsEquipmentReadable)
+        {
+            return true;
+        }
+
+        _elementalResistances ??= new EquippedElementalResistanceProjection();
+        if (_elementalResistances.TryGet(this, EquipmentRevision, ActiveWeaponSetSlot,
+                out ElementalResistanceSet resistances, out string error))
+        {
+            _reportedInvalidElementalResistance = false;
+            resistance = resistances.Get(element);
+            return true;
+        }
+
+        if (!_reportedInvalidElementalResistance)
+        {
+            Debug.LogError($"{nameof(PlayerWeaponEquipmentNetworkController)} could not project the elemental resistance. {error}", this);
+            _reportedInvalidElementalResistance = true;
+        }
+
+        return false;
+    }
+
     private void InitializeGemEffects()
     {
         _gemEffects = null;
@@ -422,6 +460,32 @@ public sealed class PlayerWeaponEquipmentNetworkController : NetworkBehaviour, I
 
     public bool TryGetSlotDefinition(WeaponSetSlot slot, out LootDefinition definition) =>
         TryGetSlotDefinition(EquipmentSlotRules.GetMainHandSlot(slot), out definition);
+
+    /// <summary>
+    /// State Authority only (the Dungeon socket Altar, TASK-349 T2): rewrites the two-word unit record of one occupied Equipment
+    /// slot, leaving its item, its Raid origin and every other slot untouched, and bumps <see cref="EquipmentRevision"/> so every
+    /// derived total and the active weapon rebuild from the new record. It is a compare-and-set: the slot must still hold
+    /// <paramref name="expectedCatalogIndex"/> with <paramref name="expectedRecord"/>, and <paramref name="newRecord"/> must be valid
+    /// for that template, otherwise nothing changes. With <paramref name="commit"/> false it only reports whether the rewrite would
+    /// be accepted, so a caller that also writes elsewhere can resolve every fallible step first and then commit both.
+    /// </summary>
+    internal bool TryRewriteSlotRecord(EquipmentSlot slot, int expectedCatalogIndex, in EquipmentUnitNetworkData expectedRecord,
+        in EquipmentUnitNetworkData newRecord, bool commit = true)
+    {
+        if (!HasStateAuthority || !IsEquipmentReadable || _lootCatalog == null || expectedCatalogIndex < 0 ||
+            !EquipmentSlotRules.IsEquipmentSlot(slot) || GetCatalogIndexPlusOne(slot) - 1 != expectedCatalogIndex ||
+            !GetSlotModifiers(slot).Equals(expectedRecord) || !TryGetSlotDefinition(slot, out LootDefinition definition) ||
+            !newRecord.TryValidateFor(definition, _lootCatalog, out _))
+        {
+            return false;
+        }
+
+        if (!commit) return true;
+        // SetSlotModifiers alone: SetCatalogIndexPlusOne would clear the record it is meant to keep.
+        SetSlotModifiers(slot, newRecord);
+        EquipmentRevision++;
+        return true;
+    }
 
     /// <summary>Compatibility query whose result is always the active weapon.</summary>
     public bool TryGetEquippedLoot(out LootEntry entry) => TryGetSlotLoot(ActiveWeaponSetSlot, out entry);
@@ -1563,8 +1627,9 @@ public sealed class PlayerWeaponEquipmentNetworkController : NetworkBehaviour, I
     private bool TryEncodeEntryModifiers(in LootEntry entry, out EquipmentUnitNetworkData data)
     {
         data = default;
-        if (!entry.Modifiers.HasValue && entry.GemSockets.Count == 0 && entry.ArmorUpgradeLevel == 0) return true;
-        // Binds the sockets and level of the unit to the kind and maximum of its template (TASK-344 T6a-4).
+        // An imbued piece without sockets or level is not a plain unit (TASK-348): it must reach the bind below.
+        if (!entry.CarriesUnitData) return true;
+        // Binds the sockets, level and imbuing of the unit to the kind and maximum of its template (TASK-344 T6a-4, TASK-348).
         return _lootCatalog.TryGet(entry.LootId.Value, out LootDefinition definition) &&
             entry.TryToUnitRecord(definition, _lootCatalog, out data, out _);
     }
@@ -1673,13 +1738,15 @@ public sealed class PlayerWeaponEquipmentNetworkController : NetworkBehaviour, I
     {
         attackSource = null;
         if (!TryGetGemEffects(out GemEffectTotals gemEffects) ||
-            !TryResolveEffectiveDamage(weaponDefinition, modifiers, attributes, out float effectiveDamage))
+            !TryResolveWeaponHitDamage(weaponDefinition, modifiers, _lootCatalog, attributes, out float effectiveDamage,
+                out EquipmentImbue imbue))
         {
             return false;
         }
 
+        // The imbuing of the resolved record rides in the parameters (TASK-348): an accepted swing or shot copies it with its damage.
         AttackExecutionParameters parameters = CreateExecutionParameters(
-            weaponDefinition, effectiveDamage, gemEffects.AttackSpeedBonus);
+            weaponDefinition, effectiveDamage, gemEffects.AttackSpeedBonus, imbue);
         if (!parameters.TryValidate(out _))
         {
             return false;
@@ -1722,7 +1789,8 @@ public sealed class PlayerWeaponEquipmentNetworkController : NetworkBehaviour, I
     internal static AttackExecutionParameters CreateExecutionParameters(
         WeaponDefinition weaponDefinition,
         float effectiveDamage,
-        float attackSpeedBonus = 0f)
+        float attackSpeedBonus = 0f,
+        EquipmentImbue imbue = default)
     {
         return new AttackExecutionParameters(
             effectiveDamage,
@@ -1732,26 +1800,53 @@ public sealed class PlayerWeaponEquipmentNetworkController : NetworkBehaviour, I
             weaponDefinition.KnockbackForce,
             weaponDefinition.AttackReleaseSeconds,
             weaponDefinition.HasProjectileSpawnDistance ? weaponDefinition.ProjectileSpawnDistance : null,
-            weaponDefinition.WearsBreakableFloorAsHeavyAttack);
+            weaponDefinition.WearsBreakableFloorAsHeavyAttack,
+            imbue.Element,
+            imbue.Level);
     }
 
     /// <summary>
-    /// Damage of the replicated hand unit (ItemInstanceArchitecture section 6.2). Empty modifiers are a
-    /// plain unit, projected from the template so plain weapons keep their template damage.
+    /// The base damage of one hit of a weapon unit: <c>floor(BaseDamage x (1 + scaling))</c> from the attributes and the unit's
+    /// scaling. A unit with no scaling modifier of its own (no primary and no secondary) is a plain weapon as far as damage goes
+    /// (ItemInstanceArchitecture section 4.4) and takes its scaling from the template, whatever else its record carries: sockets,
+    /// gems or an elemental imbuing never change the damage of the hit. Before TASK-348 only the all-zero record took the template
+    /// projection, so a unit whose record held anything else (sockets only) decoded to zero scaling and dealt less than the same
+    /// weapon without them whenever its template scales; the elemental part of an imbued hit is computed from this same value.
     /// </summary>
-    private bool TryResolveEffectiveDamage(
+    internal static bool TryResolveWeaponHitDamage(
         WeaponDefinition weaponDefinition,
-        EquipmentUnitNetworkData modifiers,
+        in EquipmentUnitNetworkData record,
+        LootDefinitionCatalog catalog,
         in CharacterAttributeState attributes,
-        out float effectiveDamage)
+        out float effectiveDamage) =>
+        TryResolveWeaponHitDamage(weaponDefinition, record, catalog, attributes, out effectiveDamage, out _);
+
+    /// <summary>
+    /// The same resolution, also returning the elemental imbuing of the unit (none for a plain or un-imbued unit) decoded from the
+    /// same record, so the elemental part of a hit is computed from this very damage.
+    /// </summary>
+    internal static bool TryResolveWeaponHitDamage(
+        WeaponDefinition weaponDefinition,
+        in EquipmentUnitNetworkData record,
+        LootDefinitionCatalog catalog,
+        in CharacterAttributeState attributes,
+        out float effectiveDamage,
+        out EquipmentImbue imbue)
     {
         effectiveDamage = 0f;
+        imbue = default;
         if (weaponDefinition == null) return false;
         WeaponInstanceModifiers instance;
-        if (modifiers.IsEmpty)
+        if (record.IsEmpty)
             instance = EquipmentInstance.PlainCache(weaponDefinition).Modifiers ?? default;
-        else if (!modifiers.TryResolveWeapon(weaponDefinition.NaturalScalingAttribute, _lootCatalog, out instance, out _))
+        else if (!record.TryResolveWeapon(weaponDefinition.NaturalScalingAttribute, catalog, out instance, out _))
             return false;
+        else
+        {
+            imbue = instance.Imbue;
+            if (!instance.HasPrimary && !instance.HasSecondary)
+                instance = EquipmentInstance.PlainCache(weaponDefinition).Modifiers ?? default;
+        }
         if (!WeaponScalingContributionsResolver.TryResolve(
                 instance,
                 weaponDefinition.NaturalScalingAttribute,

@@ -5,8 +5,11 @@ const { EQUIPMENT_SLOTS } = require('../config/equipmentSlots');
 const { getEquipmentTemplate, GEM_CATALOG, GEM_FAMILIES, isGemLootId, isSocketableGem } = require('../config/shopCatalog');
 const { LEGACY_V3_GEM_IDS, LEGACY_GEM_SELL_VALUE } = require('../config/gemMigrationMap');
 const { pieceKindOfCategory, maxSockets } = require('../config/gemSockets');
+const { gemValues } = require('../config/gemEconomy');
+const { IMBUE_SCHEMA, IMBUE_ELEMENTS, isImbueLevel } = require('../config/gemImbuing');
 const { normalizeLootId } = require('./InventoryLootIdNormalizer');
 const { isTrainingWeapon } = require('./TrainingWeapons');
+const { MAGICAL_WEAPONS } = require('./CommerceRotationService');
 
 const ATTRIBUTES = Object.freeze(['vitality', 'resistance', 'strength', 'dexterity', 'intelligence', 'luck']);
 const GRADE_COEFFICIENTS = Object.freeze({ E: 0.25, D: 0.40, C: 0.55, B: 0.70, A: 0.85, S: 1 });
@@ -19,6 +22,10 @@ const GEM_INSTANCE_SCHEMA = 4;
 // Schema v5 (TASK-344): every equipment piece may carry gem sockets up to its Doc 25 maximum (config/gemSockets.js).
 // A valid v4 document is already a valid v5 document. Before v5 only weapons carry sockets, at most two.
 const SOCKETS_SCHEMA = 5;
+// Schema v6 (TASK-348): physical weapons, shields and armor pieces may carry one elemental `modifiers.imbue`
+// ({ element, level }, config/gemImbuing.js). A valid v5 document is already a valid v6 document. INSTANCE_SCHEMA is the
+// schema callers get when they name none: it stays at 5, so a caller that does not know the owner's schema never
+// accepts an imbuing; every stored and Raid-result path passes the owner's schema explicitly.
 const INSTANCE_SCHEMA = SOCKETS_SCHEMA;
 const PRE_SOCKETS_WEAPON_MAX_SOCKETS = 2;
 const GEM_ORIGINS = Object.freeze(['town', 'dungeon']);
@@ -73,28 +80,52 @@ function validSocketList(modifiers, shape, max, min = 0) {
 }
 const hasSocketFields = modifiers => Object.hasOwn(modifiers, 'gemSocketCount') || Object.hasOwn(modifiers, 'gems');
 
+/**
+ * Pieces that can carry an imbuing (Doc 25 section 10, decision L2): physical weapons, shields and the four armor
+ * pieces. Magic weapons belong to the Arcanist and training weapons (fixed damage, returned to the Trainer) are not
+ * imbued; every other weapon is physical.
+ */
+function isImbuablePiece(lootId) {
+  const template = getEquipmentTemplate(lootId);
+  if (!template) return false;
+  if (template.category !== 'Weapon') return pieceKindOfCategory(template.category) !== null;
+  const id = normalizeLootId(lootId);
+  return !MAGICAL_WEAPONS.includes(id) && !isTrainingWeapon(id);
+}
+
+// `modifiers.imbue` is exactly { element, level }; a piece that cannot be imbued never carries it. Callers run it after
+// `onlyKeys`, which admits the key only from schema 6.
+const validImbue = imbue => onlyKeys(imbue, ['element', 'level']) && IMBUE_ELEMENTS.includes(imbue.element) && isImbueLevel(imbue.level);
+const validImbueField = (lootId, modifiers) => !Object.hasOwn(modifiers, 'imbue') || (validImbue(modifiers.imbue) && isImbuablePiece(lootId));
+
 // `schema` selects the socket contract: below 5 only weapons carry sockets (at most two); from 5 every piece may,
-// up to its maximum. Callers that do not know the schema get the strict pre-5 contract.
+// up to its maximum; from 6 an imbuable piece may also carry `imbue`. Callers that do not know the schema get the strict
+// pre-5 contract.
 function validModifiers(lootId, modifiers, shape = 'result', schema = GEM_INSTANCE_SCHEMA) {
   const template = getEquipmentTemplate(lootId);
   if (modifiers === undefined) return true;
   const sockets = schema >= SOCKETS_SCHEMA;
+  const imbueKeys = schema >= IMBUE_SCHEMA ? ['imbue'] : [];
   const max = sockets ? maxSockets(pieceKindOfCategory(template?.category) ?? 'weapon') : PRE_SOCKETS_WEAPON_MAX_SOCKETS;
   // Doc 23 section 9.2: armor carries its +0..+3 upgrade level; from schema 5 also sockets in one canonical form: both fields
   // with 1..max sockets, or neither (a piece with no sockets omits them, so an explicit count 0 is invalid).
   if (ARMOR_CATEGORIES.includes(template?.category)) {
-    return onlyKeys(modifiers, sockets ? ['upgradeLevel', 'gemSocketCount', 'gems'] : ['upgradeLevel']) && Number.isInteger(modifiers.upgradeLevel) &&
+    return onlyKeys(modifiers, [...(sockets ? ['upgradeLevel', 'gemSocketCount', 'gems'] : ['upgradeLevel']), ...imbueKeys]) && Number.isInteger(modifiers.upgradeLevel) &&
       modifiers.upgradeLevel >= 0 && modifiers.upgradeLevel <= ARMOR_MAX_UPGRADE_LEVEL &&
-      (!hasSocketFields(modifiers) || validSocketList(modifiers, shape, max, 1));
+      (!hasSocketFields(modifiers) || validSocketList(modifiers, shape, max, 1)) && validImbueField(lootId, modifiers);
   }
-  // A shield has no modifiers until schema 5; then it carries exactly its sockets, and none means no modifiers.
-  if (template?.category === 'Shield') return sockets && onlyKeys(modifiers, ['gemSocketCount', 'gems']) && validSocketList(modifiers, shape, max, 1);
-  if (template?.category !== 'Weapon' || !onlyKeys(modifiers, ['primary', 'secondary', 'gemSocketCount', 'gems'])) return false;
+  // A shield has no modifiers until schema 5; then it carries exactly its sockets (1 or more) and, from schema 6, its imbuing:
+  // a shield with an imbuing and no sockets carries only `imbue`, and none of them means no modifiers.
+  if (template?.category === 'Shield') {
+    if (!sockets || !onlyKeys(modifiers, ['gemSocketCount', 'gems', ...imbueKeys])) return false;
+    return (hasSocketFields(modifiers) ? validSocketList(modifiers, shape, max, 1) : Object.hasOwn(modifiers, 'imbue')) && validImbueField(lootId, modifiers);
+  }
+  if (template?.category !== 'Weapon' || !onlyKeys(modifiers, ['primary', 'secondary', 'gemSocketCount', 'gems', ...imbueKeys])) return false;
   // Doc 09 §15: training weapons have fixed damage and never carry attribute scaling.
   if (isTrainingWeapon(lootId) && (modifiers.primary !== undefined || modifiers.secondary !== undefined)) return false;
   if (modifiers.primary !== undefined && (!validScaling(modifiers.primary) || modifiers.primary.attribute !== template.naturalAttribute)) return false;
   if (modifiers.secondary !== undefined && (!modifiers.primary || !validScaling(modifiers.secondary) || modifiers.secondary.attribute === modifiers.primary.attribute)) return false;
-  return validSocketList(modifiers, shape, max);
+  return validSocketList(modifiers, shape, max) && validImbueField(lootId, modifiers);
 }
 
 function validInstance(lootId, instance, schema = INSTANCE_SCHEMA) {
@@ -144,11 +175,16 @@ function validInventory(inventory) {
 const newInstanceId = () => new Types.ObjectId().toHexString();
 
 // Result DTOs carry gems as lootIds; schema v4+ stores each as an instance with a fresh id and an Origin from
-// `originFor` (Town sources default to `town`; extraction resolves it from the reservation, S3).
-function createInstance(lootId, modifiers = plainModifiers(lootId), { schema = INSTANCE_SCHEMA, originFor = () => 'town' } = {}) {
+// `originFor` (Town sources default to `town`; extraction resolves it from the reservation, S3). `gemFor(lootId, 'installed')` is the richer form of
+// `originFor` and takes precedence: it returns `{ origin, secondaryEffect? }` (the extraction commit rolls the loot secondary there, TASK-350 S1).
+function createInstance(lootId, modifiers = plainModifiers(lootId), { schema = INSTANCE_SCHEMA, originFor = () => 'town', gemFor } = {}) {
   if (!getEquipmentTemplate(lootId)) invalidInventory();
+  const issueSocket = gem => {
+    const { origin, secondaryEffect } = gemFor ? gemFor(gem, 'installed') : { origin: originFor(gem, 'installed') };
+    return { instanceId: newInstanceId(), lootId: gem, origin, ...(secondaryEffect === undefined ? {} : { secondaryEffect }) };
+  };
   const issued = schema >= GEM_INSTANCE_SCHEMA && Array.isArray(modifiers?.gems)
-    ? { ...modifiers, gems: modifiers.gems.map(gem => typeof gem === 'string' ? { instanceId: newInstanceId(), lootId: gem, origin: originFor(gem, 'installed') } : gem) }
+    ? { ...modifiers, gems: modifiers.gems.map(gem => typeof gem === 'string' ? issueSocket(gem) : gem) }
     : modifiers;
   if (!validModifiers(lootId, issued, storedShape(schema), schema)) invalidInventory();
   return { instanceId: newInstanceId(), ...(issued === undefined ? {} : { modifiers: structuredClone(issued) }) };
@@ -186,17 +222,41 @@ function gemOriginResolver(reservation) {
   const snapshot = plain(reservation);
   [...(snapshot?.items ?? [])].sort((a, b) => (a.slot ?? 0) - (b.slot ?? 0)).forEach(collect);
   for (const slot of EQUIPMENT_SLOTS) collect(snapshot?.preparedEquipment?.[slot]);
-  return (lootId, kind = 'loose') => {
+  // `take` also says whether the unit matched a reserved gem (one the player took into the Raid) or is new loot of the Raid.
+  const take = (lootId, kind = 'loose') => {
     const own = pools[kind].get(lootId); const other = pools[kind === 'loose' ? 'installed' : 'loose'].get(lootId);
-    return own?.shift() ?? other?.shift() ?? 'dungeon';
+    const origin = own?.shift() ?? other?.shift();
+    return origin === undefined ? { origin: 'dungeon', reserved: false } : { origin, reserved: true };
   };
+  const originFor = (lootId, kind = 'loose') => take(lootId, kind).origin;
+  originFor.take = take;
+  return originFor;
 }
 
-// ObjectValue contribution of one installed gem: v4 socket instances and v3 legacy strings.
-function socketedGemSellValue(gem) {
-  if (typeof gem === 'string') return LEGACY_V3_GEM_IDS.includes(gem) ? LEGACY_GEM_SELL_VALUE : GEM_CATALOG[gem]?.sellValue ?? 0;
-  return GEM_CATALOG[gem?.lootId]?.sellValue ?? 0;
+// Category of the secondary effect of a Perfecta (Doc 25 section 13 prices them apart): conventional, special, or null when the
+// instance has none (an unknown effect never inflates a value).
+function secondaryCategory(secondaryEffect) {
+  if (GEM_FAMILIES.special.includes(secondaryEffect)) return 'special';
+  return GEM_FAMILIES.conventional.includes(secondaryEffect) ? 'conventional' : null;
 }
+
+// Instance-level value of a gem (TASK-350 S4): its row of config/gemEconomy.js by size and, for a Perfecta, the category of its
+// secondary effect. `instance` is the gem instance, or any object that carries `secondaryEffect` (an installed gem does);
+// without it the value is that of the gem without a secondary. A lootId that is not a gem is worth 0.
+const gemValueRow = (lootId, instance) => isGemLootId(lootId)
+  ? gemValues({ ...GEM_CATALOG[lootId], secondaryCategory: secondaryCategory(instance?.secondaryEffect) }) : null;
+const gemSellValue = (lootId, instance) => gemValueRow(lootId, instance)?.sellValue ?? 0;
+const gemObjectValue = (lootId, instance) => gemValueRow(lootId, instance)?.objectValue ?? 0;
+
+// Value of one installed gem (v4 socket instances and v3 legacy strings). A legacy placeholder gem keeps the flat value the v3
+// backend gave it; a v3 string that is a catalog id is valued like that gem without a secondary.
+function socketedGemValue(gem, byInstance) {
+  if (typeof gem === 'string') return LEGACY_V3_GEM_IDS.includes(gem) ? LEGACY_GEM_SELL_VALUE : byInstance(gem);
+  return gem ? byInstance(gem.lootId, gem) : 0;
+}
+const socketedGemSellValue = gem => socketedGemValue(gem, gemSellValue);
+// Contribution of one installed gem to the ObjectValue of its piece: 100% of its instance ObjectValue (Doc 25 section 13).
+const socketedGemObjectValue = gem => socketedGemValue(gem, gemObjectValue);
 
 // Raid DTOs are ID-free. Do not fold equipment variants into a lootId aggregate. `schema` is the owner's inventory
 // schema; without it the strict pre-5 socket contract applies.
@@ -238,7 +298,7 @@ function equipmentToResult(equipment) {
   }));
 }
 
-module.exports = { ATTRIBUTES, INSTANCE_ID, ARMOR_CATEGORIES, ARMOR_MAX_UPGRADE_LEVEL, INSTANCE_SCHEMA, GEM_INSTANCE_SCHEMA, SOCKETS_SCHEMA, GEM_ORIGINS, SECONDARY_EFFECT_TYPES,
-  validModifiers, validInstance, validGemInstance, validItem, validEquipment, validInventory,
+module.exports = { ATTRIBUTES, INSTANCE_ID, ARMOR_CATEGORIES, ARMOR_MAX_UPGRADE_LEVEL, INSTANCE_SCHEMA, GEM_INSTANCE_SCHEMA, SOCKETS_SCHEMA, IMBUE_SCHEMA, GEM_ORIGINS, SECONDARY_EFFECT_TYPES,
+  isImbuablePiece, validModifiers, validInstance, validGemInstance, validItem, validEquipment, validInventory,
   invalidInventory, createInstance, createEquipment, createGem, plainModifiers, validateResultItems, validateResultEquipment,
-  resultEquipmentToInstances, equipmentToResult, gemOriginResolver, socketedGemSellValue };
+  resultEquipmentToInstances, equipmentToResult, gemOriginResolver, gemSellValue, gemObjectValue, socketedGemSellValue, socketedGemObjectValue };

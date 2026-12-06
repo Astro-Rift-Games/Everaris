@@ -64,8 +64,7 @@ public sealed class TownUpgradeSession : IDisposable
     public NpcUpgradePreview Preview(in TownUpgradeTarget target, NpcUpgradeOperation operation)
     {
         Resolve(target.LootId, out var definition);
-        var subject = new NpcUpgradeSubject(definition, target.Instance?.Modifiers, target.Instance?.ArmorUpgradeLevel ?? 0,
-            target.Instance?.GemSocketCount ?? 0, _store.InventorySchemaVersion);
+        var subject = NpcUpgradeSubject.From(definition, target.Instance, _store.InventorySchemaVersion);
         long gold = _store.GetCurrency();
         return NpcUpgradeRules.Preview(_merchant, operation, subject, gold > int.MaxValue ? int.MaxValue : (int)gold,
             Counts(_store.GetLoadout()), Counts(_store.GetStash()));

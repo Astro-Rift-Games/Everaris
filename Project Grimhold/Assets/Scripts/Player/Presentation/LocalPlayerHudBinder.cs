@@ -123,6 +123,10 @@ public sealed class LocalPlayerHudBinder : NetworkBehaviour
     private PlayerLootSplitNetworkController _lootSplitController;
     private bool _missingQuickSlotDependenciesReported;
 
+    // Resolved from the HUD instead of serialized: the HUD is nested in NetworkPlayer.prefab, whose references are not extended for it.
+    private SocketAltarPresenter _socketAltarPresenter;
+    private bool _missingSocketAltarPresenterReported;
+
     private void Awake()
     {
         _participantLink = GetComponent<RaidAvatarParticipantLink>();
@@ -238,6 +242,18 @@ public sealed class LocalPlayerHudBinder : NetworkBehaviour
         TryCacheJoinContext();
         SetHudActive(true);
         _interactionPresenter.Bind(_candidateSource, _interactionController, Runner);
+        if (_socketAltarPresenter == null && _hudRoot != null)
+        {
+            _socketAltarPresenter = _hudRoot.GetComponentInChildren<SocketAltarPresenter>(true);
+            if (_socketAltarPresenter == null && !_missingSocketAltarPresenterReported)
+            {
+                // Without it the Dungeon socket Altar can be reached but never opens its panel.
+                _missingSocketAltarPresenterReported = true;
+                Debug.LogError(
+                    $"{nameof(LocalPlayerHudBinder)} found no {nameof(SocketAltarPresenter)} in its HUD: the socket Altar panel is unavailable.",
+                    this);
+            }
+        }
         _lootPresenter.Bind(_lootReceiver);
         _raidHudPresenter.Bind(
             _playerCharacter,
@@ -310,6 +326,11 @@ public sealed class LocalPlayerHudBinder : NetworkBehaviour
 
     private void UnbindLocalHud()
     {
+        if (_socketAltarPresenter != null)
+        {
+            _socketAltarPresenter.Unbind();
+        }
+
         if (_interactionPresenter != null)
         {
             _interactionPresenter.Unbind();
@@ -423,6 +444,11 @@ public sealed class LocalPlayerHudBinder : NetworkBehaviour
             _menuPresenter.Unbind();
         }
 
+        if (_socketAltarPresenter != null)
+        {
+            _socketAltarPresenter.Unbind();
+        }
+
         if (inputReader != null)
         {
             _quickSlots = CreateQuickSlots();
@@ -451,6 +477,20 @@ public sealed class LocalPlayerHudBinder : NetworkBehaviour
                     inputReader,
                     _inventoryPresenter,
                     Runner);
+            }
+
+            // After the interaction presenter (bound with the HUD): both handle the same interaction event and this one must run last.
+            if (_socketAltarPresenter != null)
+            {
+                _socketAltarPresenter.Bind(
+                    Runner,
+                    Object,
+                    _lootReceiver,
+                    _weaponEquipmentController,
+                    _interactionController,
+                    _playerCharacter,
+                    inputReader,
+                    _interactionPresenter);
             }
         }
     }

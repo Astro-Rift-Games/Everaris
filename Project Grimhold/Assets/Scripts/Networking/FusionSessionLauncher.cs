@@ -821,10 +821,10 @@ public sealed class FusionSessionLauncher : MonoBehaviour, ISessionRunnerOwner
             NetworkObject participantObject = _runner.GetPlayerObject(_runner.LocalPlayer);
             if (participantObject != null &&
                 participantObject.TryGetBehaviour(out NetworkRaidParticipant participant) &&
-                string.Equals(participant.ProfileId.ToString(), localProfile.Value, StringComparison.Ordinal) &&
-                participant.State == RaidParticipantState.Raiding &&
-                participant.TryResolveCurrentAvatar(out NetworkObject avatar) &&
-                avatar != null)
+                RaidReconnectLocalAdmissionRules.IsAdmitted(
+                    string.Equals(participant.ProfileId.ToString(), localProfile.Value, StringComparison.Ordinal),
+                    participant.State,
+                    participant.TryResolveCurrentAvatar(out NetworkObject avatar) && avatar != null))
             {
                 return true;
             }

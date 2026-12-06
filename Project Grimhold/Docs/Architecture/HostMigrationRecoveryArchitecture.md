@@ -410,6 +410,52 @@ budget paused across the window and consumed afterwards) has recorded multi-proc
 (FIX-51). Recoverability of an `Extracted` participant with a pending commit is covered by
 EditMode tests only; its live multi-process run is still pending.
 
+### Elemental damage component state (TASK-348)
+
+The elemental component of an imbued weapon hit ([Player Combat](PlayerCombatArchitecture.md), "Elemental damage component") adds
+**primitives only** to networked state; no reference or EntityId needs remapping.
+
+| Owner | New state | Restore rule |
+| --- | --- | --- |
+| `PlayerCombatNetworkController` | element and level inside `MeleeAttackRelease` and `RangedAttackRelease` (held by `PendingMeleeRelease`, `PendingRangedRelease` and `HandAttacks`) | restored by the state copy with the avatar; reset only on a fresh spawn, never by `Spawned()` on a restore spawn |
+| `NetworkProjectile` | two networked ints (element, level), written only in `InitializeNetworkState` | restored with the projectile; fixed at fire time, so a projectile in flight keeps the elemental component of the shot that fired it |
+
+- A pending shot or melee release consumed after the migration uses the element and level stored in its release, not the currently equipped
+  weapon (the same rule as the rest of the payload in "Accepted ranged release restoration").
+- Equipment unit records carry the imbuing in word 1 bits 26 to 31 (Item Instances section 6.4): unchanged in size and already restored by
+  `CopyStateFrom`. The player's elemental resistance is derived from those records and cached by equipment revision and active set, so it
+  is rebuilt after a restore and is not state.
+- Validation status: the state-copy tests cover the fields; they do not claim a real multi-process migration. A Host plus two Clients check
+  with an imbued unit and a projectile in flight is manual (tracker `odd/tasks/task-348-elemental-imbuing.md`).
+
+### Dungeon socket Altar (TASK-349)
+
+`NetworkSocketAltar` ([Player Interaction, TASK-349](PlayerInteractionArchitecture.md#task-349-dungeon-socket-altar)) keeps all of its
+state in `[Networked]` properties and follows the pattern of the other world objects: the state is restored by `CopyStateFrom`, never
+rebuilt by `Spawned()`.
+
+| State | Restore rule |
+| --- | --- |
+| Spent flag | Restored by the state copy. `Spawned()` clears it only when `HasStateAuthority && !HostMigrationRestoreUtility.IsRestoreSpawn`, so a spent Altar stays spent on the new Host and an available one stays available. The restore-spawn guard prevents the fresh reset; it is not the restoration mechanism |
+| Last outcome (sequence, kind, reason, rule failure, player, tick) | Restored by the state copy. `Spawned()` takes the observed sequence from the restored value, so no peer replays an old outcome after the migration |
+| Reservation, timer, damage baseline and pending request of a ritual in flight | Copied with the rest, then **released without cost**: a ritual that State Authority finds active while this instance never started it (a plain non-networked flag) is cancelled on its first forward tick, with no outcome published, because the occupant avatar id of the previous Host has not been remapped. Nothing is consumed, the Altar stays available and the player can start again. This is the rule the restored lockpick channel follows (assumption A4). It works for the copy made before `Spawned()` and for a copy applied later |
+| Local rejection queue and the command queue | Plain C# state, rebuilt empty in `Spawned()`: a rejection or a request in the previous Host's queue is lost with it, and the player asks again |
+
+**The spawn roll never runs again on a resumed runner.** The Altar roll (15%, [Raid Generation Lifecycle](RaidGenerationLifecycleArchitecture.md#dungeon-socket-altar-spawn-task-349))
+runs only inside `NetworkSpawnManager.TryExecuteInitialRaidBootstrap`, which refuses any startup other than a fresh session
+(`SessionStartupContext.HostMigrationResume` is the no-bootstrap boundary) and any state other than `NotStarted`. A resumed manager therefore
+neither rolls nor spawns, whether or not the first roll produced an Altar, and the Altar that exists comes back as one more restored
+`NetworkObject`. The roll record (`SocketAltarSpawnState`) and the loot session seed it derives from are plain server fields, not replicated, so
+even a call on a resumed runner could not reproduce the first roll: the guard is the bootstrap itself, not a flag that survives.
+
+**Validation status.** The state-copy PlayMode tests (`SocketAltarPlayModeTests`: a spent Altar, an available Altar and a ritual in flight,
+each copied onto a second Altar) and the EditMode pins of the spawn rule cover the fields and the guard. They are **state-copy tests only** and do
+not claim a real multi-process Host Migration: no single-runner test is a restore spawn, so the `!IsRestoreSpawn` branch of `Spawned()` is
+covered by the guard and by reading, not by execution. A Host plus two Clients migration in the middle of a Raid, with a spent Altar, an
+available one and a ritual in flight, remains a **manual check** (tracker `odd/tasks/task-349-socket-altar.md`). The automated coverage was
+observed RED then GREEN on 2026-12-05; what remains manual is a real multi-process Host Migration, a real disconnect, the in-game appearance
+rate and a real backend extraction round trip.
+
 *Note: For Dungeon Pressure (PvE timers, phases, and active population) recovery rules, see `DungeonPressureArchitecture.md`. For Elevation, Verticality, breakable floors and deployable connection restore/EntityId fixup rules (US-94 / Doc 24), see [ElevationArchitecture.md](ElevationArchitecture.md).*
 
 *Note: For room Encounter state recovery (restore adoption, deferred deaths, reconcile, cooldown freeze and the pending multi-process checklist), see [`EncounterLifecycleArchitecture.md`](EncounterLifecycleArchitecture.md#4-host-migration).*

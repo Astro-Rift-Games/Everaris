@@ -85,7 +85,7 @@ test('inventory protocol B1', async t => {
   });
 
   for (const [method, path] of gatedRoutes) {
-    for (const header of [undefined, '1', '6']) {
+    for (const header of [undefined, '1', '7']) {
       await t.test(`gate on rejects ${method.toUpperCase()} ${path} header ${header}`, async () => {
         process.env.INVENTORY_PROTOCOL_GATE = 'true';
         const before = JSON.stringify(character);
@@ -120,6 +120,14 @@ test('inventory protocol B1', async t => {
       assert.deepEqual(res.body, { error: 'INVENTORY_MIGRATION_REQUIRED', message: 'Inventory migration is required.' });
       assert.equal(JSON.stringify(character), before);
     });
+    await t.test(`gate on accepts a v6-capable client (header 6) at ${method.toUpperCase()} ${path}`, async () => {
+      process.env.INVENTORY_PROTOCOL_GATE = 'true';
+      const before = JSON.stringify(character);
+      const res = await auth(method, path, '6').send({});
+      assert.equal(res.status, 409);
+      assert.deepEqual(res.body, { error: 'INVENTORY_MIGRATION_REQUIRED', message: 'Inventory migration is required.' });
+      assert.equal(JSON.stringify(character), before);
+    });
     await t.test(`gate on rejects v1 at ${method.toUpperCase()} ${path}`, async () => {
       process.env.INVENTORY_PROTOCOL_GATE = 'true';
       const before = JSON.stringify(character);
@@ -131,13 +139,13 @@ test('inventory protocol B1', async t => {
     });
   }
 
-  const SOCKET_GATES = ['INVENTORY_INSTANCE_PROTOCOL_GATE', 'INVENTORY_GEM_PROTOCOL_GATE', 'INVENTORY_SOCKETS_PROTOCOL_GATE'];
-  await t.test('sockets gate requires protocol 5 and a v5 document; the gem gate admits 4 and 5', async () => {
+  const SOCKET_GATES = ['INVENTORY_INSTANCE_PROTOCOL_GATE', 'INVENTORY_GEM_PROTOCOL_GATE', 'INVENTORY_SOCKETS_PROTOCOL_GATE', 'INVENTORY_IMBUE_PROTOCOL_GATE'];
+  await t.test('sockets gate requires protocol 5 or later and a v5 or v6 document; the gem gate admits 4 to 6', async () => {
     const previous = SOCKET_GATES.map(key => process.env[key]);
     try {
       process.env.INVENTORY_GEM_PROTOCOL_GATE = 'true'; process.env.INVENTORY_SOCKETS_PROTOCOL_GATE = 'true';
       character.inventory.inventorySchemaVersion = 5;
-      for (const header of [undefined, '1', '2', '3', '4', '6']) {
+      for (const header of [undefined, '1', '2', '3', '4', '7']) {
         const before = JSON.stringify(character);
         const res = await auth('get', '/me/inventory', header);
         assert.equal(res.status, 426, `header ${header}`);
@@ -145,15 +153,20 @@ test('inventory protocol B1', async t => {
         assert.equal(JSON.stringify(character), before); assert.equal(writes + saves + claims, 0);
       }
       assert.equal((await auth('get', '/me/inventory', '5')).status, 200);
+      // A v6-capable client also handles v5 inventories (the header is a minimum), and a v6 document is admitted.
+      assert.equal((await auth('get', '/me/inventory', '6')).status, 200);
+      character.inventory.inventorySchemaVersion = 6;
+      for (const header of ['5', '6']) assert.equal((await auth('get', '/me/inventory', header)).status, 200, `v6 document header ${header}`);
+      character.inventory.inventorySchemaVersion = 5;
       character.inventory.inventorySchemaVersion = 4;
       const stale = await auth('get', '/me/inventory', '5');
       assert.equal(stale.status, 409);
       assert.deepEqual(stale.body, { error: 'INVENTORY_MIGRATION_REQUIRED', message: 'Inventory migration is required.' });
       // Without the sockets flag the gem gate keeps its contract and now also admits a protocol-5 client and v5 documents.
       delete process.env.INVENTORY_SOCKETS_PROTOCOL_GATE;
-      for (const version of [4, 5]) {
+      for (const version of [4, 5, 6]) {
         character.inventory.inventorySchemaVersion = version;
-        for (const header of ['4', '5']) assert.equal((await auth('get', '/me/inventory', header)).status, 200, `v${version} header ${header}`);
+        for (const header of ['4', '5', '6']) assert.equal((await auth('get', '/me/inventory', header)).status, 200, `v${version} header ${header}`);
       }
       for (const header of [undefined, '3']) {
         const res = await auth('get', '/me/inventory', header);
@@ -163,6 +176,39 @@ test('inventory protocol B1', async t => {
       delete process.env.INVENTORY_GEM_PROTOCOL_GATE; process.env.INVENTORY_SOCKETS_PROTOCOL_GATE = 'true';
       character.inventory.inventorySchemaVersion = 1;
       assert.equal((await auth('get', '/me/inventory', undefined)).status, 200);
+    } finally {
+      SOCKET_GATES.forEach((key, index) => { if (previous[index] === undefined) delete process.env[key]; else process.env[key] = previous[index]; });
+    }
+  });
+
+  await t.test('imbue gate (TASK-348) requires protocol 6 and a v6 document and needs the sockets gate to do anything', async () => {
+    const previous = SOCKET_GATES.map(key => process.env[key]);
+    try {
+      process.env.INVENTORY_GEM_PROTOCOL_GATE = 'true'; process.env.INVENTORY_SOCKETS_PROTOCOL_GATE = 'true'; process.env.INVENTORY_IMBUE_PROTOCOL_GATE = 'true';
+      character.inventory.inventorySchemaVersion = 6;
+      for (const header of [undefined, '1', '2', '3', '4', '5', '7']) {
+        const before = JSON.stringify(character);
+        const res = await auth('get', '/me/inventory', header);
+        assert.equal(res.status, 426, `header ${header}`);
+        assert.deepEqual(res.body, { error: 'CLIENT_UPGRADE_REQUIRED', message: 'Inventory protocol 6 is required.' });
+        assert.equal(JSON.stringify(character), before); assert.equal(writes + saves + claims, 0);
+      }
+      assert.equal((await auth('get', '/me/inventory', '6')).status, 200);
+      for (const version of [4, 5]) {
+        character.inventory.inventorySchemaVersion = version;
+        const stale = await auth('get', '/me/inventory', '6');
+        assert.equal(stale.status, 409, `v${version} document`);
+        assert.deepEqual(stale.body, { error: 'INVENTORY_MIGRATION_REQUIRED', message: 'Inventory migration is required.' });
+      }
+      // Without the imbue flag the sockets gate keeps its contract (and admits v6 documents, see above).
+      delete process.env.INVENTORY_IMBUE_PROTOCOL_GATE;
+      character.inventory.inventorySchemaVersion = 5;
+      assert.equal((await auth('get', '/me/inventory', '5')).status, 200);
+      // The imbue flag without the sockets gate does nothing: v6 implies v5.
+      delete process.env.INVENTORY_SOCKETS_PROTOCOL_GATE; process.env.INVENTORY_IMBUE_PROTOCOL_GATE = 'true';
+      for (const header of ['4', '5', '6']) assert.equal((await auth('get', '/me/inventory', header)).status, 200, `gem gate only, header ${header}`);
+      const gemGate = await auth('get', '/me/inventory', '3');
+      assert.equal(gemGate.status, 426); assert.equal(gemGate.body.message, 'Inventory protocol 4 is required.');
     } finally {
       SOCKET_GATES.forEach((key, index) => { if (previous[index] === undefined) delete process.env[key]; else process.env[key] = previous[index]; });
     }

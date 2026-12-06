@@ -272,6 +272,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::LootContainerRandomContentConfig
   _table: {fileID: 11400000, guid: 0a53f81a626e45a991d9362404348e49, type: 2}
+  _gemProfile: {fileID: 11400000, guid: 8bdcd0a58ffc78248a421199a37db427, type: 2}
 --- !u!114 &3300000000000000009
 MonoBehaviour:
   m_ObjectHideFlags: 0

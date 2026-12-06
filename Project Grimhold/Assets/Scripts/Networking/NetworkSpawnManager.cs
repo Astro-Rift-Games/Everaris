@@ -155,6 +155,10 @@ public sealed class NetworkSpawnManager : NetworkRunnerCallbacksAdapter
     [SerializeField, Range(0, 100)]
     private int _jarBreakableChancePercent;
 
+    [Tooltip("Dungeon socket Altar (TASK-349). Optional: a scene without a SocketAltar spawn group, or without this reference, spawns none.")]
+    [SerializeField]
+    private NetworkPrefabRef _socketAltarPrefab;
+
     [SerializeField]
     private LootDefinitionCatalog _lootCatalog;
 
@@ -194,6 +198,8 @@ public sealed class NetworkSpawnManager : NetworkRunnerCallbacksAdapter
     private readonly List<NetworkObject> _cleanupBuffer = new();
     private readonly InitialLootSpawnState _lootSpawnState = new();
     private readonly InitialBreakableSpawnState _breakableSpawnState = new();
+    private readonly SocketAltarSpawnState _socketAltarSpawnState = new();
+    private readonly List<Transform> _socketAltarPointBuffer = new();
     private bool _resultsWorldCleanupAttempted;
     private int _resultsWorldCleanupFailureCount;
 
@@ -375,6 +381,28 @@ public sealed class NetworkSpawnManager : NetworkRunnerCallbacksAdapter
     internal void Test_AdmitProfile(ProfileId profileId, PlayerRef player)
     {
         _admittedProfiles[profileId.Value] = player;
+    }
+
+    /// <summary>
+    /// Testing seam (TASK-349): runs the Altar step of the initial Raid bootstrap, the very method the bootstrap calls, over
+    /// <paramref name="groups"/> with <paramref name="lootSessionSeed"/> as the Raid's loot session seed, without the match, scene
+    /// and participant machinery the full bootstrap needs. Running it again in the same Raid reuses the same seed.
+    /// </summary>
+    internal bool Test_RunSocketAltarBootstrapStep(IReadOnlyList<SpawnGroupDefinition> groups, ulong lootSessionSeed)
+    {
+        Test_SetLootSessionSeed(lootSessionSeed);
+        return SpawnConfiguredSocketAltar(_runner, groups);
+    }
+
+    /// <summary>
+    /// Testing seam (TASK-349): fixes the Raid's loot session seed, the value <see cref="EnsureLootSessionSeed"/> would otherwise draw
+    /// from the system RNG, so a test that runs the real initial bootstrap decides its Altar from a seed it chose. It changes nothing
+    /// else and runs no bootstrap step.
+    /// </summary>
+    internal void Test_SetLootSessionSeed(ulong lootSessionSeed)
+    {
+        _lootSessionSeed = lootSessionSeed;
+        _hasLootSessionSeed = true;
     }
 
     /// <summary>
@@ -622,6 +650,7 @@ public sealed class NetworkSpawnManager : NetworkRunnerCallbacksAdapter
     public NetworkPrefabRef BreakablePrefab => _breakablePrefab;
     public NetworkPrefabRef JarBreakablePrefab => _jarBreakablePrefab;
     public int JarBreakableChancePercent => _jarBreakableChancePercent;
+    public NetworkPrefabRef SocketAltarPrefab => _socketAltarPrefab;
 
     /// <summary>
     /// Reads the expedition's frozen Friendly Fire policy. If the context is unavailable,
@@ -788,6 +817,7 @@ public sealed class NetworkSpawnManager : NetworkRunnerCallbacksAdapter
         _usedEnemySpawnPoints.Clear();
         _lootSpawnState.Clear();
         _breakableSpawnState.Clear();
+        _socketAltarSpawnState.Clear();
         _resultsWorldCleanupAttempted = false;
         _resultsWorldCleanupFailureCount = 0;
         _lootSessionSeed = 0;
@@ -866,6 +896,7 @@ public sealed class NetworkSpawnManager : NetworkRunnerCallbacksAdapter
         _usedEnemySpawnPoints.Clear();
         _lootSpawnState.Clear();
         _breakableSpawnState.Clear();
+        _socketAltarSpawnState.Clear();
         _lootSessionSeed = 0;
         _hasLootSessionSeed = false;
         _spawnPointLookup.Clear();
@@ -919,6 +950,7 @@ public sealed class NetworkSpawnManager : NetworkRunnerCallbacksAdapter
         _breakablePrefab = configuredManager._breakablePrefab;
         _jarBreakablePrefab = configuredManager._jarBreakablePrefab;
         _jarBreakableChancePercent = configuredManager._jarBreakableChancePercent;
+        _socketAltarPrefab = configuredManager._socketAltarPrefab;
         _lootCatalog = configuredManager._lootCatalog;
         _abilityCatalog = configuredManager._abilityCatalog;
         if (configuredManager._reconnectBudgetConfig != null)
@@ -1405,6 +1437,7 @@ public sealed class NetworkSpawnManager : NetworkRunnerCallbacksAdapter
         _sceneSpawnPointConfiguration = null;
         _lootSpawnState.Clear();
         _breakableSpawnState.Clear();
+        _socketAltarSpawnState.Clear();
         _usedEnemySpawnPoints.Clear();
 
         // Encounter state never carries over to another scene (TASK-330).
@@ -1738,12 +1771,24 @@ public sealed class NetworkSpawnManager : NetworkRunnerCallbacksAdapter
                     case InitialSpawnGroupPolicy.SpawnKind.ReinforcementPoints:
                         // Silently skipped during bootstrap. They are consumed by the dynamic reinforcement director.
                         break;
+                    case InitialSpawnGroupPolicy.SpawnKind.SocketAltar:
+                        // One roll per Raid over the points of every Altar group: it runs once after this loop.
+                        break;
                     default:
                         Debug.LogWarning(
                             $"[NetworkSpawnManager] Initial spawning for group '{group.Group}' is not implemented. The group was skipped.",
                             this);
                         break;
                 }
+            }
+
+            // TASK-349 S1: the Altar is rolled here and only here. This pass runs once per Raid and a resumed (Host Migration)
+            // runner refuses it, so the new Host never rolls again; its Altar, if any, comes back by state copy.
+            if (!SpawnConfiguredSocketAltar(_runner, _sceneSpawnPointConfiguration.SpawnGroups))
+            {
+                failure = "Socket Altar bootstrap failed.";
+                _initialRaidBootstrapState = InitialRaidBootstrapState.Failed;
+                return false;
             }
 
             if (!TrySpawnEncounterRooms(out failure))
@@ -2983,20 +3028,22 @@ public sealed class NetworkSpawnManager : NetworkRunnerCallbacksAdapter
         if (TryValidateReconnectToken(token, out RaidReconnectPayload reconnectPayload))
         {
             var returnKey = new ControlledReturnKey(reconnectPayload.ProfileId.Value, reconnectPayload.RaidGenerationId);
-            if (_controlledReturns.IsTerminal(in returnKey) ||
-                !_disconnectedRegistry.IsRetained(reconnectPayload.ProfileId) ||
-                !_disconnectedRegistry.TryGetRetainedParticipant(reconnectPayload.ProfileId, out NetworkObject participantObject) ||
-                participantObject == null ||
-                !participantObject.TryGetBehaviour(out NetworkRaidParticipant participant) ||
-                participant.State != RaidParticipantState.Raiding ||
-                participant.RaidGenerationId.ToString() != reconnectPayload.RaidGenerationId)
+            TryResolveRetainedReconnectParticipant(
+                reconnectPayload,
+                out _,
+                out NetworkRaidParticipant participant);
+            RaidReconnectAdmissionDecision admission = RaidReconnectAdmissionRules.EvaluateConnectionRequest(
+                _controlledReturns.IsTerminal(in returnKey),
+                participant != null ? participant.State : (RaidParticipantState?)null,
+                DoesReconnectGenerationMatch(participant, reconnectPayload));
+            if (admission == RaidReconnectAdmissionDecision.Reject)
             {
                 Debug.LogWarning($"[NetworkSpawnManager] Refusing reconnect request: invalid, terminal or not retained profile {reconnectPayload.ProfileId.Value}.");
                 request.Refuse();
             }
             else
             {
-                Debug.Log($"[NetworkSpawnManager] Accepting reconnect request for profile {reconnectPayload.ProfileId.Value}.");
+                Debug.Log($"[NetworkSpawnManager] Accepting reconnect request for profile {reconnectPayload.ProfileId.Value} ({admission}).");
             }
             return;
         }
@@ -4401,6 +4448,7 @@ public sealed class NetworkSpawnManager : NetworkRunnerCallbacksAdapter
         _usedEnemySpawnPoints.Clear();
         _lootSpawnState.Clear();
         _breakableSpawnState.Clear();
+        _socketAltarSpawnState.Clear();
         _lootSessionSeed = 0;
         _hasLootSessionSeed = false;
         _spawnPointLookup.Clear();
@@ -4850,13 +4898,17 @@ public sealed class NetworkSpawnManager : NetworkRunnerCallbacksAdapter
                 container.LootCatalog,
                 container.SlotCapacity,
                 NetworkLootContainer.MaxDistinctLootTypes,
+                randomConfig.GemProfile,
                 out ValidatedLootContainerContentSnapshot snapshot,
+                out GemLootSnapshot gemSnapshot,
                 out error) ||
             !LootContainerContentTableValidation.HasAdditionalStackCapacity(snapshot, out error) ||
             !LootContainerContentRoller.TryRoll(
                 snapshot,
+                gemSnapshot,
                 seed,
                 additionalLootChanceBasisPoints,
+                hasChaosCoin: false,
                 out content,
                 out error) ||
             !LootContainerInitializationRules.TryBuild(
@@ -5257,7 +5309,9 @@ public sealed class NetworkSpawnManager : NetworkRunnerCallbacksAdapter
                 container.LootCatalog,
                 container.SlotCapacity,
                 NetworkLootContainer.MaxDistinctLootTypes,
+                randomConfig.GemProfile,
                 out snapshot,
+                out _,
                 out error))
         {
             return false;
@@ -5335,6 +5389,114 @@ public sealed class NetworkSpawnManager : NetworkRunnerCallbacksAdapter
         }
 
         return true;
+    }
+
+    /// <summary>
+    /// Rolls the Dungeon socket Altar once for this Raid (15%, at most one, one authored point) and spawns it. Returns false only
+    /// for an integration failure that must stop the bootstrap; a missing group, an unset prefab or a roll that passes nothing spawn
+    /// nothing and return true.
+    /// </summary>
+    private bool SpawnConfiguredSocketAltar(NetworkRunner runner, IReadOnlyList<SpawnGroupDefinition> groups)
+    {
+        if (runner == null || runner != _runner || !runner.IsServer)
+        {
+            return false;
+        }
+
+        if (SocketAltarSpawnRules.CollectPoints(groups, _socketAltarPointBuffer) == 0)
+        {
+            // The scene has no Altar markers (Gameplay and the elevation sandbox among them): nothing to do, nothing to log.
+            return true;
+        }
+
+        if (!_socketAltarPrefab.IsValid)
+        {
+            Debug.LogWarning(
+                "[NetworkSpawnManager] The scene has Socket Altar markers but its manager has no Altar prefab. No Altar will spawn in this Raid.",
+                this);
+            return true;
+        }
+
+        if (!EnsureLootSessionSeed(runner))
+        {
+            Debug.LogError("[NetworkSpawnManager] The Altar roll was skipped because a server-owned session seed could not be created.", this);
+            return false;
+        }
+
+        if (!SocketAltarSpawnRules.TryRoll(
+                _socketAltarSpawnState,
+                groups,
+                _lootSessionSeed,
+                _currentSceneLoadGeneration,
+                _socketAltarPointBuffer,
+                out Transform point))
+        {
+            return true;
+        }
+
+        NetworkObject altar = SpawnSocketAltar(runner, point, out bool fatalIntegrationFailure);
+        if (altar != null)
+        {
+            _socketAltarSpawnState.RecordSpawn(altar);
+        }
+
+        return !fatalIntegrationFailure;
+    }
+
+    private NetworkObject SpawnSocketAltar(NetworkRunner runner, Transform point, out bool fatalIntegrationFailure)
+    {
+        fatalIntegrationFailure = false;
+        if (runner == null || runner != _runner || !runner.IsServer || point == null || !_socketAltarPrefab.IsValid)
+        {
+            return null;
+        }
+
+        NetworkPrefabId prefabId = runner.Config != null
+            ? runner.Config.PrefabTable.GetId((NetworkObjectGuid)_socketAltarPrefab)
+            : default;
+        if (!prefabId.IsValid)
+        {
+            Debug.LogError("[NetworkSpawnManager] The configured Altar prefab is not registered in Fusion's prefab table. No Altar will spawn in this Raid.", this);
+            return null;
+        }
+
+        Vector3 position = point.position;
+        bool callbackApplied = false;
+        NetworkObject callbackObject = null;
+        NetworkSocketAltar callbackAltar = null;
+        NetworkObject altarObject = runner.Spawn(
+            _socketAltarPrefab,
+            position,
+            point.rotation,
+            inputAuthority: null,
+            onBeforeSpawned: (_, instance) =>
+            {
+                callbackObject = instance;
+                callbackAltar = instance != null ? instance.GetComponent<NetworkSocketAltar>() : null;
+                callbackApplied = callbackAltar != null;
+            });
+
+        if (altarObject == null)
+        {
+            Debug.LogError($"[NetworkSpawnManager] Altar spawn failed at point '{point.name}', position {position}.", this);
+            return null;
+        }
+
+        bool initializedSuccessfully = altarObject.Id.IsValid &&
+            ReferenceEquals(callbackObject, altarObject) &&
+            callbackApplied &&
+            callbackAltar.Object == altarObject;
+        if (!initializedSuccessfully)
+        {
+            Debug.LogError(
+                $"[NetworkSpawnManager] Altar initialization failed at point '{point.name}', position {position}. The instance will be despawned.",
+                altarObject);
+            CompensateFailedSpawn(runner, altarObject, "altar", ref fatalIntegrationFailure);
+            return null;
+        }
+
+        Debug.Log($"[NetworkSpawnManager] Spawned socket Altar at point '{point.name}', position {position}.", altarObject);
+        return altarObject;
     }
 
     private bool SpawnConfiguredBreakables(NetworkRunner runner, SpawnGroupDefinition definition)
@@ -5579,7 +5741,9 @@ public sealed class NetworkSpawnManager : NetworkRunnerCallbacksAdapter
                 breakable.LootCatalog,
                 breakable.DropCapacity,
                 NetworkLootContainer.MaxDistinctLootTypes,
+                breakable.GemProfile,
                 out snapshot,
+                out _,
                 out error))
         {
             return false;
@@ -5982,6 +6146,7 @@ public sealed class NetworkSpawnManager : NetworkRunnerCallbacksAdapter
         _usedEnemySpawnPoints.Clear();
             _lootSpawnState.Clear();
             _breakableSpawnState.Clear();
+            _socketAltarSpawnState.Clear();
             _lootSessionSeed = 0;
             _hasLootSessionSeed = false;
             _spawnPointLookup.Clear();
@@ -6213,36 +6378,78 @@ public sealed class NetworkSpawnManager : NetworkRunnerCallbacksAdapter
         return RaidReconnectPayloadCodec.TryDecode(token, out payload) && payload.IsValid;
     }
 
+    /// <summary>
+    /// Resolves the participant retained for the payload's profile. <paramref name="participant"/> is
+    /// null when none is retained, which the admission rule treats as a rejection.
+    /// </summary>
+    private bool TryResolveRetainedReconnectParticipant(
+        RaidReconnectPayload payload,
+        out NetworkObject participantObject,
+        out NetworkRaidParticipant participant)
+    {
+        participant = null;
+        return _disconnectedRegistry.TryGetRetainedParticipant(payload.ProfileId, out participantObject) &&
+               participantObject != null &&
+               participantObject.TryGetBehaviour(out participant);
+    }
+
+    private static bool DoesReconnectGenerationMatch(
+        NetworkRaidParticipant participant,
+        RaidReconnectPayload payload)
+    {
+        return participant != null &&
+               participant.RaidGenerationId.ToString() == payload.RaidGenerationId;
+    }
+
     private bool TryHandleReconnectArrival(PlayerRef player, RaidReconnectPayload payload)
     {
-        if (!_disconnectedRegistry.IsRetained(payload.ProfileId) ||
-            !_disconnectedRegistry.TryGetRetainedParticipant(payload.ProfileId, out NetworkObject participantObject) ||
-            participantObject == null ||
-            !participantObject.TryGetBehaviour(out NetworkRaidParticipant participant) ||
-            participant.State != RaidParticipantState.Raiding ||
-            participant.RaidGenerationId.ToString() != payload.RaidGenerationId)
-        {
-            Debug.LogWarning($"[NetworkSpawnManager] Reconnect arrival rejected for {payload.ProfileId.Value}.");
-            return false;
-        }
+        TryResolveRetainedReconnectParticipant(
+            payload,
+            out NetworkObject participantObject,
+            out NetworkRaidParticipant participant);
 
         // SEC-59.4: Hardening reconnect proof against participant reservation
-        string participantReservation = participant.LoadoutReservationId.ToString();
-        if (!IsReconnectReservationProofValid(participantReservation, payload.ReservationId))
+        string participantReservation = participant != null ? participant.LoadoutReservationId.ToString() : null;
+        bool isReservationProofValid = participant == null ||
+            IsReconnectReservationProofValid(participantReservation, payload.ReservationId);
+
+        var returnKey = new ControlledReturnKey(payload.ProfileId.Value, payload.RaidGenerationId);
+        RaidReconnectAdmissionDecision admission = RaidReconnectAdmissionRules.EvaluateArrival(
+            _controlledReturns.IsTerminal(in returnKey),
+            participant != null ? participant.State : (RaidParticipantState?)null,
+            DoesReconnectGenerationMatch(participant, payload),
+            isReservationProofValid);
+
+        if (admission == RaidReconnectAdmissionDecision.Reject)
         {
-            Debug.LogWarning($"[SECURITY] Reconnect arrival rejected for {payload.ProfileId.Value}: ReservationId proof mismatch (expected '{participantReservation}', got '{payload.ReservationId}').");
+            if (!isReservationProofValid)
+            {
+                Debug.LogWarning($"[SECURITY] Reconnect arrival rejected for {payload.ProfileId.Value}: ReservationId proof mismatch (expected '{participantReservation}', got '{payload.ReservationId}').");
+            }
+            else
+            {
+                Debug.LogWarning($"[NetworkSpawnManager] Reconnect arrival rejected for {payload.ProfileId.Value}.");
+            }
+
             return false;
         }
 
-        if (TryBindRetainedParticipant(payload.ProfileId, player, participantObject, participant))
+        if (!TryBindRetainedParticipant(payload.ProfileId, player, participantObject, participant))
         {
-            _disconnectedRegistry.Remove(payload.ProfileId);
-            
-            UpdateMatchSessionGate();
-            return true;
+            return false;
         }
 
-        return false;
+        _disconnectedRegistry.Remove(payload.ProfileId);
+        if (admission == RaidReconnectAdmissionDecision.AdmitDefeated)
+        {
+            Debug.Log(
+                $"[RAID-RECONNECT] Defeated participant readmitted without an avatar. ProfileId={payload.ProfileId.Value}, " +
+                $"NewPlayerRef={player}. Its defeat result was resolved while disconnected.",
+                this);
+        }
+
+        UpdateMatchSessionGate();
+        return true;
     }
 
     private bool TryBindRetainedParticipant(
@@ -6310,7 +6517,9 @@ public sealed class NetworkSpawnManager : NetworkRunnerCallbacksAdapter
             return;
         }
 
-        bool hasRetained = _disconnectedRegistry.HasUnresolvedRetainedParticipant();
+        // TASK-327: the session stays open for a retained participant defeated while disconnected too,
+        // otherwise Fusion would refuse its reconnect before the Host admission gates run.
+        bool hasRetained = _disconnectedRegistry.HasReadmittableRetainedParticipant();
         RaidSessionGateDecision decision = _matchController.SetSessionReopenState(hasRetained, _sessionGateTracker);
         _sessionGateTracker.Record(decision);
         LogSessionGateDecision(hasRetained, decision);
@@ -6347,8 +6556,10 @@ public sealed class NetworkSpawnManager : NetworkRunnerCallbacksAdapter
 
     /// <summary>
     /// Evaluates and executes the authoritative "continue without teammate" decision when a teammate's
-    /// reconnection budget is exhausted. Forces target defeat, converts body to corpse loot, marks terminal,
-    /// removes from disconnected registry, and updates the session gate.
+    /// reconnection budget is exhausted. Forces target defeat, converts body to corpse loot and keeps the
+    /// participant retained as Defeated so it can be readmitted if it reconnects (TASK-327); it is neither
+    /// marked terminal nor removed from the disconnected registry. A target that is no longer a
+    /// disconnected Raiding participant is rejected with no effect by <see cref="RaidTeammateAbsenceDecisionRules"/>.
     /// </summary>
     public bool TryConfirmTeammateAbsence(
         NetworkRaidParticipant requester,
@@ -6411,8 +6622,6 @@ public sealed class NetworkSpawnManager : NetworkRunnerCallbacksAdapter
         }
 
         string targetProfileId = targetParticipant.ProfileId.ToString();
-        string targetGenId = targetParticipant.RaidGenerationId.ToString();
-        var departureKey = new ControlledReturnKey(targetProfileId, targetGenId);
 
         bool defeatApplied = false;
         if (avatarObject.TryGetBehaviour(out PlayerCharacter character))
@@ -6441,13 +6650,14 @@ public sealed class NetworkSpawnManager : NetworkRunnerCallbacksAdapter
             targetConnectivity.IsAbsenceConfirmed = true;
         }
 
-        _controlledReturns.MarkTerminal(in departureKey);
-        _disconnectedRegistry.Remove(new ProfileId(targetProfileId));
+        // TASK-327: the profile is neither marked terminal nor removed from the disconnected registry.
+        // The confirmed-absent participant stays retained as Defeated and may be readmitted without an
+        // avatar if it reconnects while the expedition continues (Raid Connectivity Continuity doc).
         UpdateMatchSessionGate();
         SignalRosterChanged();
 
         Debug.Log(
-            $"[RAID-ABSENCE] Teammate absence confirmed for target '{targetProfileId}' by requester '{requester.ProfileId}'. Defeat executed.",
+            $"[RAID-ABSENCE] Teammate absence confirmed for target '{targetProfileId}' by requester '{requester.ProfileId}'. Defeat executed; participant stays retained for a possible reconnect.",
             this);
         return true;
     }

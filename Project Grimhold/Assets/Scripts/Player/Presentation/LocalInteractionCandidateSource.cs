@@ -30,6 +30,7 @@ public sealed class LocalInteractionCandidateSource : NetworkBehaviour
     private SocialPlayerInteractable _socialPlayerInteractable;
     private DownedReviveInteractable _reviveInteractable;
     private NetworkDoor _door;
+    private NetworkSocketAltar _socketAltar;
     private string _metadataPromptText;
     private string _currentPromptText;
     private Transform _promptAnchor;
@@ -160,6 +161,11 @@ public sealed class LocalInteractionCandidateSource : NetworkBehaviour
             {
                 _currentPromptText = _door.PromptText;
             }
+            else if (_socketAltar != null)
+            {
+                // Available, in use or spent changes with the replicated Altar state while the candidate stays the same.
+                _currentPromptText = _socketAltar.PromptText;
+            }
             return;
         }
 
@@ -169,6 +175,7 @@ public sealed class LocalInteractionCandidateSource : NetworkBehaviour
         _socialPlayerInteractable = networkObject.GetComponent<SocialPlayerInteractable>();
         _reviveInteractable = networkObject.GetComponent<DownedReviveInteractable>();
         _door = networkObject.GetComponent<NetworkDoor>();
+        _socketAltar = networkObject.GetComponent<NetworkSocketAltar>();
         _metadataPromptText = metadata != null ? metadata.PromptText : null;
         _promptAnchor = metadata != null ? metadata.PromptAnchor : null;
         _promptOffset = metadata != null ? metadata.PromptOffset : Vector2.zero;
@@ -179,7 +186,9 @@ public sealed class LocalInteractionCandidateSource : NetworkBehaviour
                 ? _reviveInteractable.ResolvePromptText(_character as PlayerCharacter)
                 : _door != null
                     ? _door.PromptText
-                    : _metadataPromptText;
+                    : _socketAltar != null
+                        ? _socketAltar.PromptText
+                        : _metadataPromptText;
     }
 
     private void ClearPromptMetadata()
@@ -189,6 +198,7 @@ public sealed class LocalInteractionCandidateSource : NetworkBehaviour
         _socialPlayerInteractable = null;
         _reviveInteractable = null;
         _door = null;
+        _socketAltar = null;
         _metadataPromptText = null;
         _currentPromptText = null;
         _promptAnchor = null;

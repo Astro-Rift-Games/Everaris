@@ -71,15 +71,17 @@ public static class AuthoritativeRaidAdmissionTicketCodec
             prepared.Definitions.Set(slot, equipment.Get(slot).Value);
             var instance = equipment.GetInstance(slot);
             if (instance == null) continue;
-            // The ticket carries every socket and the armor level; refuse to build one the Raid record could not hold.
+            // The ticket carries every socket, the armor level and the elemental imbuing; refuse to build one the Raid record could not hold.
             if (!instance.TryValidateRaidTransport(out string transportError)) throw new InvalidOperationException(transportError);
             prepared.Units ??= new System.Collections.Generic.Dictionary<EquipmentSlot, WeaponInstanceModifiersData>();
-            prepared.Units[slot] = ToModifiersData(instance.Modifiers, instance.GemSockets, instance.ArmorUpgradeLevel);
+            prepared.Units[slot] = ToModifiersData(instance.Modifiers, instance.GemSockets, instance.ArmorUpgradeLevel,
+                instance.Modifiers.HasValue ? default : instance.Imbue, instance.PieceKind == GemSocketPieceKind.Shield);
         }
         var itemData = new LootEntryDto[items?.Length ?? 0];
         for (int index = 0; index < itemData.Length; index++)
             itemData[index] = new LootEntryDto { lootId = items[index].LootId.Value, amount = items[index].Amount,
-                modifiers = ToModifiersData(items[index].Modifiers, items[index].GemSockets, items[index].ArmorUpgradeLevel) };
+                modifiers = ToModifiersData(items[index].Modifiers, items[index].GemSockets, items[index].ArmorUpgradeLevel,
+                    items[index].PieceImbue, items[index].PieceShape == GemSocketPieceKind.Shield) };
         var payload = new TicketPayloadJson { characterId = profileId.Value,
             raidCode = raidCode.Value, reservationId = reservationId, issuedAt = now, expiresAt = now + ttlSeconds,
             snapshot = new AuthoritativeRaidAdmissionSnapshotDto { level = level, experience = experience,
@@ -94,8 +96,10 @@ public static class AuthoritativeRaidAdmissionTicketCodec
         return body + "." + new string('0', 64);
     }
 
-    private static WeaponInstanceModifiersData ToModifiersData(WeaponInstanceModifiers? modifiers, GemSocketSet sockets, int armorLevel) =>
+    private static WeaponInstanceModifiersData ToModifiersData(WeaponInstanceModifiers? modifiers, GemSocketSet sockets, int armorLevel,
+        EquipmentImbue pieceImbue, bool shieldShape) =>
         modifiers.HasValue ? WeaponInstanceModifiersData.FromModifiers(modifiers.Value)
-        : sockets.Count > 0 ? WeaponInstanceModifiersData.FromPieceSockets(sockets, armorLevel)
-        : WeaponInstanceModifiersData.FromArmorLevel(armorLevel);
+        : sockets.Count > 0 ? WeaponInstanceModifiersData.FromPieceSockets(sockets, armorLevel, imbue: pieceImbue)
+        : shieldShape && pieceImbue.IsPresent ? WeaponInstanceModifiersData.FromShieldImbue(pieceImbue)
+        : WeaponInstanceModifiersData.FromArmorLevel(armorLevel, pieceImbue);
 }

@@ -96,14 +96,14 @@ test('getWeeklyRotation conforms to Doc 23 §5 structure', () => {
   }
 
   // 3 permanent items
-  assert.equal(rot.permanentOffers.length, 3);
+  assert.equal(rot.permanentOffers.length, 4); // the three basic consumables and the Rune Fragment (TASK-350)
 });
 
 test('getMerchantOffers filters offers according to Doc 23 §3', () => {
   const date = new Date('2026-11-18T10:00:00Z');
   const general = getMerchantOffers('general', date);
   assert.equal(general.merchant, 'general');
-  assert.equal(general.permanent.length, 3);
+  assert.equal(general.permanent.length, 4);
   assert.equal(general.rotating.length, 2);
   assert.equal(general.demand.length, 3);
 

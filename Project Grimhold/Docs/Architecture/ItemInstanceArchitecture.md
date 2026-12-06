@@ -2,9 +2,14 @@
 
 **Status:** Approved (TASK-283, 2026-11-04); extended by TASK-343 (gems are instances, inventory schema v4) and
 TASK-344 (gem sockets on every equipment piece, inventory schema v5, section 4.8), TASK-345 (effects of the nine
-conventional gems, section 6.5) and TASK-346 (effects of the three special gems, section 6.6).
+conventional gems, section 6.5), TASK-346 (effects of the three special gems, section 6.6) and TASK-347 (gem fusion,
+extraction and removal, section 5.3) and TASK-348 (elemental imbuing: inventory schema v6, the Blacksmith operation and the Raid
+transport of the imbuing, sections 4.9, 5.4 and 6.4; the combat contract is in `PlayerCombatArchitecture.md`) and TASK-349 (the
+Dungeon socket Altar, the second way to unlock sockets, section 6.7) and TASK-350 (gem obtention and economy: the value tables, the instance
+value of a gem, the equipment ObjectValue with installed gems and the mission reward rule, sections 2.2, 4.10 and 4.11; the loot sources are in
+`LootInteractionArchitecture.md`, the shop in `CommerceArchitecture.md` and the extraction roll in `ExtractionArchitecture.md`).
 **Owns:** equipment and gem instance identity, instance data, instance persistence/transport rules, the
-gem catalog contract, the conventional and special gem effect contracts, gem Origin and Town gem incrustation. Values marked *provisional* follow the
+gem catalog contract, the conventional and special gem effect contracts, gem Origin, Town gem incrustation and Town gem fusion, extraction and removal. Values marked *provisional* follow the
 project rule of placeholder values until balance; Game Design corrections are a separate final step.
 
 Doc 09 §20 defines the conceptual split: a shared **Template** (`LootDefinition` + its functional
@@ -20,17 +25,19 @@ containers or corpses. This document is the technical contract for that split.
 | Every equipment item (Weapon, Shield, Helmet, Armor, Gloves, Boots) is an instance | Instances for Resource, Treasure, Consumable, Utility (gems are the exception, below) |
 | Weapon modifiers: optional primary/secondary scaling, 0-2 gem sockets (0-4 from schema v5, section 4.8) | Shield modifiers other than gem sockets |
 | Armor modifier: `upgradeLevel` 0-3 only (§4.4) | Any other armor modifier |
-| Town-only gem incrustation ("Incrustar gema") | Gem removal/extraction, artisan NPCs (GD-25) |
+| Town-only gem incrustation ("Incrustar gema") | Directed secondary of Perfect gems (disabled by configuration, section 5.3); other artisan NPCs (GD-25) |
 | NPC equipment upgrades: backend (§5.1, TASK-302) and Unity flow (§5.2, TASK-303) | B/A/S NPC upgrades; armor level carried through the Raid (follow-up) |
 | Raid transport of modifiers, extraction re-issue | Server-side Raid registry, signed host results |
 | Equipment buy-back keeps the instance (§4.3) | Buy-back redesign (Game Design follow-up) |
-| Gems are non-stackable instances with `instanceId` and Origin: 55-definition catalog, identity (loose and installed), Origin, schema v4 and the v3 → v4 migration (TASK-343, sections 2.1 and 4.5 to 4.7) | NPC socket unlock, install into non-weapon pieces and gem compatibility by effect type (TASK-344, later deliveries) |
+| Gems are non-stackable instances with `instanceId` and Origin: 55-definition catalog, identity (loose and installed), Origin, schema v4 and the v3 → v4 migration (TASK-343, sections 2.1 and 4.5 to 4.7) | NPC socket unlock, install into non-weapon pieces and gem compatibility by effect type (TASK-344, sections 4.8, 5.1 and 6.4); the Dungeon Altar unlock (TASK-349, section 6.7) |
 | Gem sockets on every equipment piece: maximum per piece, persisted shapes, schema v5 and the v4 → v5 migration (TASK-344, section 4.8) | |
-| Gem install by instance (§5) | Elemental gem effects (TASK-348); effects of a conventional secondary on a Perfect gem (§9) |
+| Gem install by instance (§5) | Effects of a conventional secondary on a Perfect gem (§9) |
 | Effects of the nine conventional gems: configurable values, aggregation, caps, runtime application and presentation (TASK-345, §6.5) | Final balance of the values (Doc 25 §14) |
 | Effects of the three special gems (Estabilidad, Sanación, Recuperación): configurable values, aggregation, caps, knockback and received-healing application, tooltip lines (TASK-346, §6.6) | Application of Recuperación: no Stamina consumable exists (§9) |
-| Gem Origin assigned on extraction commit (§7) | Gem fusion and extraction/removal (TASK-347); gem obtention and buy prices (TASK-350) |
-| | Gem identity carried across the Raid (follow-up, §9) |
+| Gem Origin assigned on extraction commit (section 7); gem values, buy prices and the equipment ObjectValue with installed gems (TASK-350, sections 2.2 and 4.10) | Final balance of gem probabilities and prices (Doc 25 section 14); delivery of gem rewards at the mission Claim (section 4.11) |
+| Town gem fusion (Arcanist), extraction (Arcanist) and gem removal (Blacksmith): three backend routes, request addressing (stash/loadout slot or equipped piece), identity, capacity, receipts and replay (TASK-347, section 5.3) | Gem identity carried across the Raid (follow-up, §9) |
+| Elemental imbuing (TASK-348): optional `modifiers.imbue` on physical non-training weapons, shields and Helmet/Armor/Gloves/Boots, schema v6 and its migration (section 4.9), the Blacksmith operation (section 5.4), the Raid record bits, admission and extraction (section 6.4); combat in `PlayerCombatArchitecture.md` | Weapon-linked abilities (FIX-163); enemy affinity values (GD-28, FIX-162); necklaces and magic weapons (FIX-164); ObjectValue weights (FIX-165) |
+| Dungeon socket Altar (TASK-349): the Raid unlock of the sockets the NPCs do not unlock, paid with materials or a sacrificed backpack piece, through the existing unit record and the existing extraction (section 6.7) | A Collar piece kind (section 9); loot generated with pre-unlocked sockets (a Loot Tables parameter); Altar art (ART-48) |
 
 TASK-278 L20/L22 supersedes the `arming_sword` recovery fallback: there is no automatic weapon
 grant or auto-equip at Ready/launch (GD Doc 04 §13 / Doc 09 §15). The Trainer provides the chosen
@@ -103,8 +110,9 @@ Display names are Spanish ("Fragmento de Rapidez", "Gema Perfecta de Rapidez").
   Perfect gem (Doc 25 §2 and §5); a Perfect conventional gem may carry a special secondary, which acts at 100% (§6.6).
 - `RES_RUBY_GEM` and `RES_SAPPHIRE_GEM` are retired from the Unity and backend catalogs; only the
   v3 → v4 migration knows them (§4.7).
-- Values follow Doc 25 §13 and are **placeholders** tunable in the Inspector (*provisional*); buy prices
-  and listing are TASK-350:
+- Values follow Doc 25 section 13 and are **placeholders** tunable in the Inspector (*provisional*); buy prices,
+  the instance value of a Perfect with a secondary and the shop listing are TASK-350 (section 2.2, the
+  Commerce contract). The sell value and ObjectValue of a gem **without** a secondary:
 
 | Size | Sell value | ObjectValue |
 | --- | --- | --- |
@@ -119,7 +127,58 @@ Display names are Spanish ("Fragmento de Rapidez", "Gema Perfecta de Rapidez").
   same 55 ids and values in `GEM_CATALOG` (`{ type, size, family, socketable, sellValue, objectValue }`);
   `item.instances.parity.test.js` keeps both sides aligned.
 - Conventional gems carry their effect by type and size in `GemEffectConfig` (§6.5); the `GemDefinition` holds only type and
-  size. The three special gems keep their per-gem magnitude in the same asset (§6.6); elemental gems have no effect yet (TASK-348).
+  size. The three special gems keep their per-gem magnitude in the same asset (§6.6); elemental gems are never socketed: the Blacksmith consumes one to imbue a piece (section 5.4).
+
+### 2.2 Gem and material values (TASK-350, as built)
+
+**Status: as built (TASK-350, Doc 25 section 13).** The tests are written; the independent RED and GREEN run is recorded in
+`odd/tasks/task-350-gem-economy.md`. The value of a gem has one source per side and a shared wire fixture that pins both.
+
+**One source per side.**
+
+- *Backend.* `backend/src/config/gemEconomy.js` is the only table: `GEM_VALUES_BY_SIZE`, `PERFECT_SECONDARY_VALUES`, `SPECIAL_GEM_VALUES`,
+  `MATERIAL_VALUES` and the lookup `gemValues({ family, size, secondaryCategory })`, pure data with no imports. `shopCatalog.js` builds
+  `GEM_CATALOG` and the material sell values from it (`gemBuyPrice(lootId)` is the buy price, `null` when a gem is never bought) and
+  `ItemInstances.js` values an instance with it.
+- *Unity.* `GemCatalogRules` (`Assets/Scripts/Player/Equipment/`) holds the buy price (`TryGetBuyPrice(type, size)`, `TryGetBuyPrice(id)`),
+  sell value and ObjectValue by size of the 55 definitions; `GemEconomyRules` adds the one thing a definition cannot know, the value of a
+  Perfect with a secondary effect, and the total of the installed gems. The category of a secondary always comes from
+  `GemCatalogRules.GetFamily`, never from a second list. The two gem materials keep their values in their `LootDefinition` assets
+  (`RES_RUNE_FRAGMENT` sell 12, ObjectValue 15, `BuyValuePerUnit` 40; `RES_ATTUNEMENT_GEM` sell 75, ObjectValue 100, `BuyValuePerUnit` 0; see below).
+- *Parity.* `backend/tests/fixtures/gem-economy-wire-contract.json` (`contract`, `schema`, `gems`, `materials`, `equipment`) lists the buy
+  price, sell value and ObjectValue of every gem loot id and secondary category, the two materials, and a set of legal equipment pieces
+  with the ObjectValue and the NPC sale price the server computes. The backend test `gem.economy.parity.test.js` pins the published file to the
+  production functions, and the Unity EditMode test `GemEconomyWireContractTests` reads the same file and compares every row against
+  `GemCatalogRules`, `GemEconomyRules` and the Town preview. A second fixture, `gem-shop-wire-contract.json`, pins the shop state of
+  the Arcanist (`gem.shop.parity.test.js`, the Unity `GemShopStateTests`; see `CommerceArchitecture.md`, Gem commerce).
+
+**Values (Doc 25 section 13, *provisional* until Doc 25 section 14).**
+
+| Item | Buy | Sell | ObjectValue |
+| --- | --- | --- | --- |
+| Fragmento, conventional or elemental | 50 | 15 | 20 |
+| Esquirla | 200 | 60 | 60 |
+| Gema | 750 | 225 | 180 |
+| Perfecta without a secondary | never | 825 | 540 |
+| Perfecta with a conventional secondary | never from the shop | 1,050 | 675 |
+| Perfecta with a special secondary | never from the shop | 1,300 | 840 |
+| Special gem (size Gema only) | never | 450 | 300 |
+| `RES_RUNE_FRAGMENT` | 40 (permanent unlimited General offer, non-gem route) | 12 | 15 |
+| `RES_ATTUNEMENT_GEM` | never | 75 | 100 |
+
+A buy price is not an offer: which gems a merchant sells, and with what stock, is the catalog of `CommerceArchitecture.md`. Only
+Fragmento, Esquirla and Gema of the 13 conventional and elemental types can be offered.
+
+**Instance value of a gem.** The value of one gem instance is its row by size and, for a Perfect only, the category of its secondary effect
+(`ItemInstances.gemSellValue(lootId, instance)` and `gemObjectValue(lootId, instance)`; Unity `GemEconomyRules.TryGetSellValue` and
+`TryGetObjectValue`). A secondary effect on any other size, or one that is not a conventional or special type, adds nothing. Telemetry values a
+carried gem with the same function (`EconomyTelemetry`). A legacy v3 gem string that is not a catalog id keeps the flat value the v3
+backend gave it (`LEGACY_GEM_SELL_VALUE`, not in the fixture); those documents are migrated before any Town operation.
+
+**Raid-record limit.** A Raid unit record stores an installed gem only as a catalog index, with no instance and therefore no secondary effect
+(section 6.4). A Perfect with a secondary effect therefore counts by its size in a Raid record (540), while the Town counts it by its
+instance (675 or 840). This is a consequence of the Raid transport, not a second rule; it is documented on
+`NpcUpgradeRules.TryGetInstanceObjectValue` and pinned by a Unity test.
 
 ## 3. Ownership
 
@@ -189,7 +248,7 @@ An explicit one-time script, following `scripts/migrate_inventory_slots.js`:
 | Split | Equipment rejects `409 INSTANCE_NOT_SPLITTABLE` |
 | Equip / unequip | The entry (with its instance) moves between the list and `preparedEquipment`; equip requires `instanceId` |
 | Buy | Each purchased equipment unit is a new plain instance |
-| Sell | Every equipment instance is sellable, even for 0; unit price = ObjectValue of the instance + sell value of each installed gem (v4: its catalog `sellValue`; see "Equipment price" below). Implemented in TASK-302 (`applyShopSale`). Loose gems: §4.6. |
+| Sell | Every equipment instance is sellable, even for 0; unit price = the total ObjectValue of the instance, installed gems included at 100% (TASK-350, section 4.10; before it the sell value of each installed gem was added on top). Implemented in TASK-302 (`applyShopSale`). Loose gems: section 4.6. |
 | Buy-back | Doc 23 §8.3 shared buyback applies to equipment: the entry keeps its instance; price = `ceil(received × 1.5)` (see "Equipment price" below) |
 | Reservation / admission | Reserved entries keep their instances in `pendingReservation` and the admission snapshot |
 | Gem incrustation | §5 |
@@ -206,9 +265,12 @@ de una recompra ya registrada." ObjectValue of an instance (`ItemUpgrades.object
 | Weapon primary scaling | E +20, D +35, C +50 (cumulative from the base, replacing the previous grade's bonus) |
 | First gem socket | +60 |
 | Armor `upgradeLevel` | +1 → +15, +2 → +35, +3 → +60 (cumulative, replacing the previous level's bonus) |
+| Imbuing (TASK-348) | The value of its level, whatever the element (section 4.9) |
+| Installed gems (TASK-350) | Each gem at 100% of its instance ObjectValue (section 4.10) |
 
-The sale unit price adds the sell value of each installed gem (v4: the gem's `GEM_CATALOG.sellValue`;
-a v3 document that was never migrated keeps the legacy 70 per gem). Example: a MagicSword with base 125,
+Since TASK-350 the sale unit price is this total and adds nothing on top: installed gems are counted once, inside the ObjectValue, not
+again by their sell value (a v3 document that was never migrated keeps the legacy flat 70 per gem inside the total, section 2.2).
+Example without gems: a MagicSword with base 125,
 primary scaling C and one socket is worth 125 + 50 + 60 = 235. Buy-back is frozen at
 `ceil(received × 1.5)` of the gold actually paid at sale and is not recomputed afterwards.
 Bonuses for B/A/S scaling and for a second socket are GD-09 and are not defined yet; they add 0.
@@ -257,9 +319,9 @@ socket      modifiers.gems: [ null | { instanceId, lootId, origin, secondaryEffe
 | `receiveItem` | Never merges gems. Each unit takes the lowest free slot under the existing capacity/overflow rules and gets a new id with `origin: "town"` from every Town source |
 | Move / swap / order / transfer-all / equip / reservation | Keep `instanceId` and `origin` |
 | Split | `409 INSTANCE_NOT_SPLITTABLE` |
-| Sell | A loose gem sells per unit and per line (`sourceSlot`) at its catalog `sellValue`; a weapon adds the `sellValue` of each installed gem (§4.3) |
-| Buy-back | A sold weapon returns the same instance with its gems (ids and Origin). Loose gems are not buy-back eligible by classification |
-| Buy | Gems are not sold by merchants (TASK-350) |
+| Sell | A loose gem sells per unit and per line (`sourceSlot`) at its instance sell value, a Perfect by its secondary effect (section 2.2); a piece sells for its total ObjectValue, installed gems included (section 4.10) |
+| Buy-back | A sold weapon returns the same instance with its gems (ids and Origin). From schema 4 every loose gem and the two gem materials are buy-back eligible and return with their instance (TASK-350; a Perfect and a special gem can be bought back without being offered) |
+| Buy | Only the Arcanist sells gems, from its weekly catalog and only through the trade cart: Fragmento and Esquirla of every conventional and elemental type, and two rotating Gema-size types (TASK-350, `CommerceArchitecture.md`, Gem commerce). A purchased gem is a new instance with Origin `town` |
 | Install | §5 |
 
 ### 4.7 Migration v3 → v4
@@ -325,6 +387,97 @@ clients have shipped has the same effect, and it also cannot read migrated v5 do
 traffic and after a backup of `characters`. It validates each v4 inventory and its v5 candidate, then raises the version to 5 with
 `revision + 1` in one guarded write; it rewrites no inventory data and no stored result. An invalid v4 aborts that character
 unrepaired; v5 and any other version are skipped. Re-running changes nothing.
+
+### 4.9 Schema v6: elemental imbuing (TASK-348)
+
+`inventory.inventorySchemaVersion = 6` adds one optional modifier, `modifiers.imbue = { element, level }`: the single elemental imbuing
+of a piece (Doc 25 section 10). A valid v5 document is a valid v6 document. `INSTANCE_SCHEMA` stays 5; `IMBUE_SCHEMA` (6) and the table
+below live in `backend/src/config/gemImbuing.js`, mirrored in Unity `GemImbuingRules` and pinned by `gem.imbuing.parity.test.js`.
+
+- `element` is `FIRE`, `ICE`, `LIGHTNING` or `TOXIC` (the elemental gem type tokens); `level` is an integer 1 to 4; no `imbue` means not
+  imbued. The imbuing takes no gem socket and does not change socket compatibility.
+- Eligible pieces: physical weapons that are not training weapons, shields, and Helmet, Armor, Gloves and Boots. A magic weapon or a
+  training weapon with `imbue`, an unknown element or level, or any extra key is `400 INVALID_INVENTORY`; below schema 6 the key is
+  rejected too.
+- The consumed gem size sets the level (the element is the gem type):
+
+| Gem consumed | Level | Elemental damage / resistance | Gold | ObjectValue (provisional, FIX-165) |
+| --- | --- | --- | --- | --- |
+| Fragment | I | +5% | 50 | 20 |
+| Shard | II | +9% | 150 | 60 |
+| Gem | III | +12% | 350 | 180 |
+| Perfect | IV | +14% | 700 | 540 |
+
+| Piece | Canonical stored `modifiers` with an imbuing |
+| --- | --- |
+| Weapon | `{ primary?, secondary?, gemSocketCount, gems, imbue }` (the weapon keeps declaring its sockets, 0 to 4) |
+| Helmet, Armor, Gloves, Boots | `{ upgradeLevel, gemSocketCount?, gems?, imbue }` (`upgradeLevel` stays required; the socket fields come together or are both omitted) |
+| Shield with no sockets | exactly `{ imbue }` (`{}` and `gemSocketCount: 0` stay invalid) |
+| Shield with sockets | `{ gemSocketCount, gems, imbue }` |
+
+- The Raid result shape is the same, ID-free. `validateResultItems(items, schema)` and `validateResultEquipment(equipment, schema)` accept
+  `imbue` only for an owner on schema 6 (without a schema they apply the previous strict contract); `equipmentToResult` and
+  `resultEquipmentToInstances` keep it.
+- ObjectValue: the instance value of a piece adds the value of its imbuing level, independent of the element (backend
+  `objectValue(lootId, instance)` and its Unity mirror); replacing the imbuing changes the level and never accumulates.
+- `backend/tests/fixtures/imbue-wire-contract.json` (65 entries, generated by `item.instances.imbue.test.js`) publishes the documents
+  with their verdicts; the backend tests, Unity `ImbueWireContractTests` and `ImbuingAdmissionTransportTests` consume the same table.
+- Unity: `InventoryProtocol.Version` is `"6"`. The local save is schema 18 and holds inventory schema 6; a save at 17 still loads
+  unchanged and cannot carry `imbue`.
+
+**Gate and rollout.** `INVENTORY_IMBUE_PROTOCOL_GATE` (default false) requires `INVENTORY_SOCKETS_PROTOCOL_GATE`: v6 implies v5, and the
+flag alone changes nothing. When active the backend requires inventory protocol header **6** and a v6 document (`426
+CLIENT_UPGRADE_REQUIRED`, `409 INVENTORY_MIGRATION_REQUIRED`) and new characters are born v6; lower gates also admit header 6. Rollout
+order: (1) deploy the backend with v6 support **before any client or host that sends header 6**; (2) deploy the clients and hosts able
+to read v6; (3) run the migration with `--apply`; (4) enable the gate. As in section 4.8, a backend without v6 support answers `426` to
+header 6 whenever any inventory gate is on, and a rollback after v6 clients shipped has the same effect, so roll back only together
+with the clients. With the gate off `gems/imbue` exists but answers `409 INVENTORY_MIGRATION_REQUIRED` to any character that is not v6.
+
+**Migration v5 to v6.** `backend/scripts/migrate_imbue_instances.js` only raises `inventory.inventorySchemaVersion` from 5 to 6 with
+`revision + 1` in one guarded write; it rewrites no inventory data and no stored result. Unlike the earlier migrations it is a **dry
+run unless `--apply`** (`--dry-run` with `--apply` is a usage error). It follows section 4.7 (no active traffic, backup of
+`characters`); an invalid v5 aborts that character unrepaired, and v6 and other versions are skipped. Re-running changes nothing. The
+tables and codes are in `backend/README.md`, "Inventario: imbución elemental v6 (TASK-348)".
+
+### 4.10 Equipment ObjectValue with installed gems (TASK-350, as built)
+
+**Status: as built (TASK-350, Doc 25 section 13).** The tests are written; the independent RED and GREEN run is recorded in
+`odd/tasks/task-350-gem-economy.md`.
+
+**Rule.** Doc 25 section 13: the ObjectValue of a piece is its base value plus scalings, sockets, installed gems, imbuing and armor upgrade,
+and each installed gem contributes 100% of its own ObjectValue, with no multiplier. `ItemUpgrades.objectValue(lootId, instance)` therefore
+adds `ItemInstances.socketedGemObjectValue(gem)` for every installed gem to the terms of section 4.3 (a Perfect by its secondary effect,
+section 2.2). The Unity mirror is `NpcUpgradeRules.GetObjectValue(subject)` over `NpcUpgradeSubject.InstalledGemValue`
+(`GemEconomyRules.InstalledObjectValue` of the piece's sockets; `NpcUpgradeSubject.From(definition, instance, schema)` builds the subject for
+a weapon, armor or shield). Removing the gems returns the value the piece had without them; empty sockets add nothing.
+
+**What reads it.** One total feeds every consumer, so none can diverge:
+
+- *NPC sale.* `InventoryService.applyShopSale` prices a piece as the total ObjectValue (`unitSaleValue`) and no longer adds the separate sum
+  of the installed gems' sell values; the buyback price derives from what was paid (`CommerceArchitecture.md`, Gem commerce).
+- *Town preview.* `NpcUpgradeRules.Preview` adds the gems to the current and projected value of every upgrade operation, and the merchant
+  preview prices a sale with the same total (`MerchantSalePricing`).
+- *Telemetry.* `EconomyTelemetry` values carried equipment by the same total, and the upgrade outcome reports it (`objectValueAfter`).
+- *Dungeon Altar sacrifice (TASK-349).* The sacrifice value is `NpcUpgradeRules.TryGetInstanceObjectValue`, which reads the same arithmetic
+  from the unit record, so installed gems now count toward the sacrifice thresholds (section 6.7). The record stores a gem by catalog index,
+  so a Perfect with a secondary counts by size there (section 2.2, Raid-record limit).
+
+**Consequence.** A piece sold with a Gema installed adds the gem's ObjectValue (180) instead of its sell value (225), so that sale pays
+less than before for the same gem; every other sale (a piece without gems, any non-gem item) is unchanged. The Altar sacrifice now counts
+installed gems, so socketing a gem can make a piece a better sacrifice.
+
+### 4.11 Gem rewards and the loot secondary (TASK-350, as built)
+
+- *Mission and event reward rule.* `backend/src/services/GemRewards.js` is a pure module: `validateGemRewardSpec(spec)` normalizes a
+  specification (a fixed `lootId`, or a random `family` and `size`; `amount`; `secondary` absent, guaranteed specific or random by category)
+  and `resolveGemReward(spec, { origin, rng })` returns the loose gem entries with new instances, each unit resolved independently, with the
+  Origin given by the caller (`town` for a reward delivered in Town, `dungeon` for an event that gives loot in the current expedition). A
+  secondary effect is only valid on a conventional Perfect gem and never equals the primary; the limits live in `config/gemRewards.js`. It
+  touches no store, Gold or loadout. **It is not called from the mission Claim in this task**: missions grant Gold only today and no event
+  reward system exists, so delivery waits for an item-reward system.
+- *Loot secondary.* The 10% secondary of a new Perfect from a Raid is rolled at the extraction commit, not in the Raid; see
+  [Extraction](ExtractionArchitecture.md#loot-secondary-of-a-new-perfect-gem-in-the-extraction-commit-task-350). Its chances live in
+  `config/gemRewards.js` (`LOOT_SECONDARY_CHANCE`).
 
 ## 5. Town gem incrustation
 
@@ -462,7 +615,8 @@ in `GemSocketRules.cs` (`gem.sockets.parity.test.js`). Gold only, no materials:
 - Check order: eligibility (`UPGRADE_NOT_ELIGIBLE`), a piece without NPC sockets (`UPGRADE_SOCKET_LIMIT`, so the helmet
   is never a merchant error), merchant (`UPGRADE_WRONG_MERCHANT`), schema (`INVENTORY_MIGRATION_REQUIRED`), NPC limit
   (`UPGRADE_SOCKET_LIMIT`), then Gold (`INSUFFICIENT_FUNDS`). The NPC never goes past its own sockets even when the piece
-  maximum is higher.
+  maximum is higher. The sockets above the NPC count are unlocked only at the Dungeon Altar, a Raid operation that never runs on the
+  backend (section 6.7); this operation never goes past its own sockets.
 - Pieces other than weapons only store sockets from schema 5; a weapon unlocks at schema 3, 4 or 5.
 - `first_socket` stays as a backward-compatible alias: it is `unlock_socket` only for a weapon with 0 sockets (100 Gold, no
   materials; the former 180 Gold plus Attunement Gem and Rune Fragments are gone) and otherwise gives `UPGRADE_SOCKET_EXISTS`;
@@ -496,6 +650,76 @@ tables in `ItemUpgrades.js`, so extending the NPC to S means adding rows, not ch
   equipment) behind a revision guard, so an equipped item keeps its slot. Every non-success code that does
   not prove "nothing was applied" rereads the backend once and is never resent; messages follow the
   outcome status, then the backend code. UI: `CommerceArchitecture.md` §Mejoras tab.
+
+### 5.3 Town gem fusion, extraction and removal (TASK-347)
+
+Doc 25 sections 5, 11 and 12. Three Town operations on the router, auth, `X-Grimhold-Inventory-Protocol` header, `transactionId` and
+`expectedRevision` of `gems/install`; the full request/response/error tables are in `backend/README.md`.
+
+| Operation | Route | Request | Owner |
+| --- | --- | --- | --- |
+| Fusion | `POST /character/me/inventory/gems/fuse` | `gems`: exactly 3 distinct `{ list, slot, lootId, instanceId }`, `list` stash or loadout | Arcanist |
+| Extraction | `POST /character/me/inventory/gems/extract` | `pieceList` + `pieceSlot` (stash or loadout) or `pieceList: "equipment"` + `equipmentSlot`, `instanceId` | Arcanist |
+| Gem removal | `POST /character/me/inventory/gems/remove` | same as extraction | Blacksmith |
+
+- **Fusion identity.** Three same-`lootId` gems below Perfect (conventional or elemental) are consumed and replaced by one gem of the
+  next size with a new `instanceId` and `origin: "town"`; nothing is inherited. Specials never fuse (they exist only as size Gem).
+  Gold by input size lives in `backend/src/config/gemFusion.js`, mirrored in `GemFusionRules` and pinned by
+  `gem.fusion.parity.test.js`: 50 / 150 / 350. Only a conventional Perfect rolls the spontaneous secondary (15%: 12% conventional,
+  3% special; never the primary); the roll is crypto-based and injectable in tests. The directed secondary is disabled by configuration
+  (`directedSecondaryEnabled = false`): no route, no UI.
+- **Extraction identity.** Every installed gem moves to the loadout keeping `instanceId`, `origin` and `secondaryEffect` (no new
+  instances) and the piece is destroyed with its upgrades and imbuement. Free. Allowed on any equipment piece, magic weapons included.
+  A piece without installed gems is rejected (`NO_GEMS_INSTALLED`).
+- **Removal.** Destroys every installed gem; the piece keeps its place (equipped pieces stay equipped), `gemSocketCount` and upgrades.
+  Free. Only Blacksmith-owned pieces (physical weapons, shields, armor); a magic weapon is `GEM_REMOVE_WRONG_MERCHANT`. NPC upgrades
+  still preserve installed gems (section 5.1).
+- **Capacity.** Fusion output and extracted gems always go to the loadout, never the stash. Fusion is rejected whole when the loadout
+  cannot receive the result (each input leaving the loadout frees its slot). Extraction counts a freed slot only when the destroyed
+  piece was in the loadout; a stash or equipped piece frees none. Insufficient space rejects `INVENTORY_FULL` with no partial effect.
+- **Equipped addressing.** An equipped piece is addressed with `pieceList: "equipment"` and `equipmentSlot` (the equipment slot names
+  `upgradeItem` accepts); extraction clears that slot and both equipped responses carry `preparedEquipment`.
+- **Atomicity and replay.** Gates as install: `RESERVATION_PENDING` blocks, gem schema 4 or later, non-weapon pieces schema 5. Lists,
+  Gold and receipt are written in **one** revision-guarded write. Receipt types `fuse_gems`, `extract_gems`, `remove_gems` store the full
+  outcome (new gem, rolled secondary, extracted list), so the same `transactionId` and intent replays it with `alreadySecured: true`
+  and never rolls or charges again; another intent with that id is `TRANSACTION_ID_REUSED`. Fusion Gold updates the response
+  `currency` and is booked as `gem_fusion` economy telemetry, once, on the first commit only.
+- **Unity.** `GemFusionRules` (fusion preview incl. loadout capacity) and `GemPieceOperationRules` (`PreviewExtraction` with
+  `PieceLocation`, `PreviewRemoval`) are previews only; the backend stays authoritative. `StashTransferCoordinator`
+  (`FuseGemsAsync`, `ExtractGemsAsync`, `RemoveGemsAsync`) sends one `ShopTransactionId` per preview, resent unchanged on retry, and
+  applies the server lists, revision, `currency` and `preparedEquipment`. Every operation needs a preview and an explicit confirmation,
+  even the free ones (Doc 25 section 12); Cancel changes nothing.
+
+### 5.4 Town elemental imbuing (TASK-348)
+
+Doc 25 sections 10 to 13. One Blacksmith operation on the router, auth, protocol header, `transactionId`, `expectedRevision` and the
+TASK-347 operation runner of section 5.3 (same gates, one revision-guarded write); the request/response/error tables are in
+`backend/README.md`. The runner gained a `minSchema` option: imbuing requires schema 6, while fusion, extraction and removal keep
+schema 4.
+
+| Operation | Route | Request | Owner |
+| --- | --- | --- | --- |
+| Imbuing | `POST /character/me/inventory/gems/imbue` | `{ transactionId, expectedRevision, pieceList, pieceSlot, instanceId, gem: { list, slot, lootId, instanceId } }`; an equipped piece uses `pieceList: "equipment"` and `equipmentSlot` instead of `pieceSlot`; the gem comes from stash or loadout | Blacksmith |
+
+- **Effect.** Consumes one elemental gem, charges Gold by its size (50, 150, 350, 700) and writes `modifiers.imbue = { element, level }`
+  on the piece. An existing imbuing is always replaced, with no refund. The piece keeps its `instanceId`, sockets, installed gems and
+  upgrades. Response: `MoveItemResult` (lists, revision, `alreadySecured`) plus `imbue`, `replacedImbue` (only when one was replaced),
+  `consumedGemInstanceId`, `goldSpent`, `currency` and `preparedEquipment` for an equipped piece.
+- **Errors.** New `GEM_NOT_ELEMENTAL` (the gem is conventional or special) and `IMBUE_PIECE_NOT_ELIGIBLE` (magic or training weapon, or a
+  piece that cannot be imbued), both 409; everything else reuses the section 5.3 codes (`GEM_NOT_AVAILABLE`, `INSTANCE_MISMATCH`,
+  `INSUFFICIENT_FUNDS`, `REVISION_CONFLICT`, `RESERVATION_PENDING`, `INVENTORY_MIGRATION_REQUIRED`, `TRANSACTION_ID_REUSED`,
+  `VALIDATION_FAILED`). No rejection changes lists, equipment, Gold, receipts or revision.
+- **Atomicity and replay.** Receipt type `imbue_gem` stores the full outcome; the same `transactionId` and intent replays it with
+  `alreadySecured: true` and never charges or consumes again. Gold is booked as `gem_imbue` telemetry (gold sink and operation), on the
+  first commit only.
+- **Other operations.** Blacksmith gem removal and NPC upgrades (section 5.1) keep `imbue`; Arcanist extraction destroys it with the
+  piece (section 5.3).
+- **Unity.** `GemImbuingRules` mirrors the config and previews the operation (the backend stays authoritative); the transfer coordinator
+  (`ImbueGemAsync`) sends one `ShopTransactionId` per preview, resent unchanged on retry, and applies the server lists, revision,
+  `currency` and `preparedEquipment`. In the Blacksmith's Gemas tab the modes are Quitar gemas and Imbuir
+  (`MerchantGemOperation.Imbuing`): one piece and one elemental gem are selected in the same list, the preview shows the result, the
+  effect, the Gold cost, the consumed gem and a replacement warning, and confirmation takes two steps. The pending gates are shared with
+  the other gem operations, trades and upgrades. The equipment tooltip shows one "Imbución" line.
 
 ## 6. Unity runtime
 
@@ -616,7 +840,9 @@ moved. Weapon scaling keeps its bit positions (bits 0-11 of word 0). Sockets are
 | 0 | 16-23, 24-31 | gem 1, gem 2 |
 | 1 | 0-7, 8-15, 16-23 | gem 3, gem 4, gem 5 |
 | 1 | 24-25 | armor `upgradeLevel`, 0..3 (Helmet, Armor, Gloves, Boots only; zero otherwise) |
-| 1 | 26-31 | reserved, must be zero |
+| 1 | 26-28 | imbuing level, 0 none, 1..4 (TASK-348; weapons, shields, Helmet, Armor, Gloves, Boots) |
+| 1 | 29-30 | imbuing element index, 0 Fire, 1 Ice, 2 Lightning, 3 Toxic (zero when there is no imbuing) |
+| 1 | 31 | reserved, must be zero |
 
 - A gem field is the gem's loot catalog index plus one; zero is an empty socket. The highest supported gem catalog index stays
   254 and the catalog stays under 256 entries (`RaidLootOriginPackedBuffer.MaximumCatalogEntries`), as in section 6.3.
@@ -1091,6 +1317,28 @@ piece in a backpack slot; equipped pieces are out of scope (as in Town) and are 
   installs); all pass. The real multi-process path (a remote client's window closing on the replicated damage tick) is not covered by a
   single-runner test and stays on the manual checklist of T7.
 
+#### Imbuing in the record (TASK-348 T3, as built)
+
+The imbuing of section 4.9 travels in the same two-word record: no new networked field for equipment and no size change (the bits were
+reserved by TASK-344), so every owner of section 6.4 carries it with no further change. Layout above (word 1 bits 26 to 31).
+
+- *Lossless or rejected.* Encode and decode reject an invalid imbuing (a level of 5 to 7, or element bits 1 to 3 with no level) and a piece that cannot carry it (a magic or training weapon, as for the backend); nothing is
+  stripped silently. Gem to piece and imbuing compatibility are unrelated: the imbuing never takes a socket.
+- *The one-word weapon carrier cannot hold it.* An imbued weapon is unrepresentable in `WeaponInstanceModifiersNetworkData`, like a weapon
+  with three or four sockets, and travels only through the record paths; `TryFromUnit` rejects it explicitly.
+- *Admission.* The token version **14** is written only when a unit carries an imbuing; versions 11 to 13 keep their bytes and reject the
+  `imbue` key. The loadout matcher compares the full record, so an imbuing lost between ticket and spawn fails the match. A worst-case
+  loadout of imbued units is a ticket of about 16,065 bytes against the 16,384 limit (`MaxPayloadBytes`); a ticket over the limit
+  is rejected, never truncated.
+- *Three silent drops fixed.* The imbuing was lost without an error in: `ProfileInventoryRules.TryAggregate` (shields and armor aggregated into the reservation without it); `TryEncodeModifiers` and `TryEncodeEntryModifiers`, which treated an imbue-only unit as plain;
+  and `RaidGemSocketRules`, which re-encoded a socketed unit without it.
+- *Loot carriers.* `LootEntry` gained `PieceImbue`, `Imbue`, `HasImbue`, `CarriesUnitData`, `ForInstance` and a `PieceShape` that tells a
+  shield shape from an armor shape without a catalog. The reservation aggregate, the receiver and equipment encoders and Raid socketing carry the
+  imbuing.
+- *Extraction.* The extraction payload requires owner schema 6 for an imbued unit (`ExtractionArchitecture.md`) and the ID-free result
+  modifiers JSON writes `imbue` last in the canonical shapes of section 4.9.
+- *Host Migration.* No new `[Networked]` field: the records are restored by `CopyStateFrom` as in the previous subsections.
+
 #### Not verified
 
 Left open by T6a, to be checked by hand (the checklist is in the T7 row of `odd/tasks/task-344-gem-sockets.md`) or measured:
@@ -1202,7 +1450,7 @@ The same active-piece rule as §6.5 applies (`GemEffectRules.IsSlotActive`). A s
 Gem). A special gem socketed as the **secondary effect of a Perfect gem** counts at 100% as one more special gem of its type,
 because Doc 25 §5 gives a special secondary 100%; it is read from the socket instance, so a secondary on a non-Perfect gem is ignored.
 A special gem is never the primary effect of a Perfect: special gems exist only as size Gem (Doc 25 §2), a special type with
-any other size is invalid in the catalog, `GemDefinition` and persistence, and Fusion (TASK-347) does not exist yet.
+any other size is invalid in the catalog, `GemDefinition` and persistence, and gem fusion (section 5.3) rejects it and never creates one.
 
 **Runtime hooks.**
 
@@ -1217,6 +1465,93 @@ any other size is invalid in the catalog, `GemDefinition` and persistence, and F
 tooltip lists them per socketed gem like the conventional ones: `−25% desplazamiento de knockback` (Estabilidad),
 `+25% curación recibida` (Sanación) and `+25% Stamina de consumibles` (Recuperación). Without a table the line is omitted.
 The Town character sheet adds no row for them.
+
+### 6.7 Dungeon socket Altar (TASK-349, as built)
+
+**Status: as built — TASK-349.** Doc 25 section 7: the Dungeon Altar is the second way to unlock sockets, for the sockets above what the
+Blacksmith and the Arcanist unlock (section 5.1). It happens inside the Raid, on the unit records of section 6.4, and it adds no field,
+schema or backend operation. This subsection owns the unlock rule, its cost and the two writes; the ritual, its reservation and its
+interruptions are in [Player Interaction, TASK-349](PlayerInteractionArchitecture.md#task-349-dungeon-socket-altar), the spawn roll is in
+[Raid Generation Lifecycle](RaidGenerationLifecycleArchitecture.md#dungeon-socket-altar-spawn-task-349), the Host Migration behavior is in
+[Host Migration recovery](HostMigrationRecoveryArchitecture.md#dungeon-socket-altar-task-349) and the extraction of its outcome is in
+[Extraction](ExtractionArchitecture.md#dungeon-socket-altar-outcomes-in-the-extraction-commit-task-349). The EditMode, PlayMode and backend
+tests named below were observed failing (RED) and then passing (GREEN) on 2026-12-05 (`odd/tasks/task-349-socket-altar.md`); what remains
+manual is a real multi-process Host Migration, a real disconnect, the in-game appearance rate and a real backend extraction round trip.
+
+**One pure rule.** `SocketAltarRules` (`Assets/Scripts/Player/Equipment/`) validates and commits the whole unlock. `Evaluate` reads the
+backpack slots, their records and the request and returns either a failure or the cost row and the record the target would hold; it
+writes nothing. `TryApply` runs `Evaluate` and only then commits, on the spans it was given, so a rejection leaves the slots, the records
+and the output untouched. A caller that must write elsewhere in the same step passes copies (below).
+
+**Cost.** The row is chosen by the ordinal of the socket being unlocked, which is the current socket count plus one, never by the piece
+kind. Doc 25 section 7:
+
+| Ordinal | Rune Fragments (`RES_RUNE_FRAGMENT`) | Attunement Gems (`RES_ATTUNEMENT_GEM`) | Alternative: sacrificed piece, minimum ObjectValue |
+| --- | --- | --- | --- |
+| 1st | 2 | 1 | 200 |
+| 2nd | 3 | 1 | 300 |
+| 3rd | 5 | 1 | 500 |
+| 4th | 10 | 2 | 1,000 |
+| 5th | 15 | 3 | 1,500 |
+
+- *Maximum.* The piece never exceeds `GemSocketRules.MaxSockets(kind)` (Weapon 4, Shield 4, Chest 5, Gloves 2, Boots 2, Helmet 1, the table
+  of section 4.8). A piece at its maximum is rejected (`MaximumReached`) before any cost is read. The NPC count of section 5.1 does not
+  limit the Altar: it unlocks the ordinals the NPC does not, the 3rd and 4th of a weapon or shield, the 3rd to 5th of a chest piece, the
+  2nd of gloves and boots and the 1st of a helmet, and it also accepts a piece that has fewer sockets than its NPC count.
+- *Materials.* Both materials are counted across every backpack stack, whatever its loot origin, and removed from the lowest slots
+  first. The Stash, the equipment and containers are never read. Fewer than the row asks for is `InsufficientMaterials`.
+- *Sacrifice.* One backpack slot holding exactly one equipment piece, never the target when the target is also in the backpack
+  (`SacrificeIsTarget`). Its value is `NpcUpgradeRules.TryGetInstanceObjectValue`, the one public function: the same arithmetic as the
+  projected value of the Town upgrade preview and the backend `objectValue(lootId, instance)`, with no new formula. A weapon is valued
+  by its template value, its scaling grade and the flat first-socket bonus when it has any socket; a Helmet, Armor, Gloves or Boots
+  piece by its template value and upgrade level; a shield by its template value alone (it has no level); every kind adds the value of its
+  imbuing **and, since TASK-350, every installed gem at 100% of its ObjectValue** (section 4.10), so socketing a gem does make a piece a
+  better sacrifice. (TASK-349 first shipped this rule with installed gems excluded; TASK-350 corrected it. A Raid record stores a gem only as a
+  catalog index, so a Perfect with a secondary counts by size here, section 2.2.) A piece that
+  is not equipment or whose record does not decode is `InvalidSacrifice`; a value under the row is `InsufficientSacrificeValue`. The
+  sacrifice destroys the whole unit with its gems, sockets, scaling, armor level and imbuing: the slot and its record are cleared
+  (`LootInventoryRules.TryExtract`).
+- *Target.* A backpack slot with one valid equipment piece, or an equipped slot. An equipped target is read from the equipped record
+  and returned grown in `equippedRecord`; the rule never writes equipment.
+- *Growth.* The target record is decoded with the existing record rules and re-encoded with one more empty socket in the last position:
+  every installed gem stays where it is, and the weapon scaling, armor level and imbuing are kept. A record that does not decode (a
+  reserved bit set, a gem that no longer fits) is `NotRepresentable` and is never truncated or repaired, as in Raid socketing. The
+  socket count lives in word 0 bits 12-14 of the record (section 6.4), so **the Altar needs no new record field**: it rewrites the same
+  two words, and the Raid word-count pins do not move.
+
+Failures, in `SocketAltarFailure`: `InvalidRequest`, `InvalidTarget`, `NotRepresentable`, `MaximumReached`, `InsufficientMaterials`,
+`InvalidSacrifice`, `SacrificeIsTarget` and `InsufficientSacrificeValue`.
+
+**The two writes.**
+
+- *Backpack.* `PlayerLootReceiver.TryApplySocketAltar(request, commit, out equippedRecord)` is State Authority only. It reads the
+  backpack state, runs `SocketAltarRules.TryApply` on copies and, when `commit` is true and the rule passed, writes the slots and
+  records in one `WriteSlots`, the same path as Raid gem socketing (section 6.4, "Dungeon socketing from the backpack"), so the per-slot Raid
+  loot origin ledger stays consistent and no tick shows the cost gone with the socket missing. With `commit` false it only validates.
+  It refuses while the player is extracted. The materials and the sacrificed piece leave through that path; there is no second removal
+  route.
+- *Equipped record.* `PlayerWeaponEquipmentNetworkController.TryRewriteSlotRecord(slot, expectedCatalogIndex, expectedRecord,
+  newRecord, commit)` is State Authority only and a compare-and-set of one slot: the slot must still hold the expected template and the
+  expected record, and the new record must validate for that template, otherwise nothing changes. It writes the record with
+  `SetSlotModifiers` and bumps `EquipmentRevision`, so the derived totals and the active weapon rebuild from the new record; the
+  item and its Raid origin are untouched. `commit` false only reports whether the rewrite would be accepted, so the one method serves
+  the validation and the write. The one-word weapon carrier limit of section 6.4 does not apply: the eight equipped properties already
+  hold the full two-word record.
+- *Completion order.* At the end of the ritual `NetworkSocketAltar` resolves the request against the AUTHORITATIVE backpack and equipment
+  (the request names slots, never a record), then validates the backpack and the equipped rewrite without writing, then commits the
+  backpack and the equipped record, all in one synchronous call. A piece or sacrifice that is no longer the one the player accepted at
+  the start (its template or its record changed during the ritual) is never consumed: the completion is refused and nothing is written.
+
+**Tests (observed RED, then GREEN).** EditMode `SocketAltarRulesTests` (the pure rule, with a synthetic catalog) and `EquipmentInstanceValueTests` (the public
+instance value pinned against `NpcUpgradeRules.Preview` on the real catalog); PlayMode
+`SocketAltarPlayModeTests` (materials, sacrifice, equipped target, maximum, completion failure with nothing consumed).
+
+**Open scope limits.**
+
+- There is **no Collar** piece kind in code (section 9), so the Altar cannot unlock a Collar socket and the cost table has no row for one.
+- Loot generated with sockets already unlocked is unrelated: it is a Loot Tables parameter (section 6.4, "Dungeon variants and drops"),
+  and a piece that arrives with its sockets unlocked simply starts at a higher ordinal here.
+- The Altar unlocks one socket per use and is spent for the Raid after one successful ritual; the use rules are in Player Interaction.
 
 ## 7. Extraction and reservation
 
@@ -1252,6 +1587,9 @@ The Town character sheet adds no row for them.
   §2, §6.2 and §6.3.
 - `RaidInventoryUIArchitecture.md` (Town gem incrustation): confirmation, schema gate and refusal
   table follow §5 (gem instance ID, schema 3 or 4, `GEM_NOT_SOCKETABLE`).
+- TASK-350 (gem economy): the statements that installed gems add their sell value on top of the equipment price, that installed gems add
+  nothing to the ObjectValue or to the Altar sacrifice value, that gems are not sold by merchants, that loose gems are not buy-back eligible and
+  that the Attunement Gem sells at 70 are superseded by sections 2.2, 4.3, 4.6, 4.10 and 6.7.
 
 ## 9. Open points (to confirm during implementation)
 
@@ -1268,13 +1606,21 @@ The Town character sheet adds no row for them.
 - **Gem identity across the Raid:** the Raid carries catalog indices only, so Origin can swap between
   same-`lootId` gems on extraction (§7). Carrying identity through Fusion state is a follow-up.
   TASK-344 T6a keeps this model; section 6.4 records the origin rule for socketed gems and the Game Design contradictions.
-- **Attunement sell value:** the backend keeps `RES_ATTUNEMENT_GEM` at 70 while Doc 25 §13 lists
-  Venta 75; prices belong to TASK-350.
+- **Attunement sell value (resolved by TASK-350):** `RES_ATTUNEMENT_GEM` now sells at 75 and the Rune Fragment at 12, from
+  `config/gemEconomy.js` (section 2.2). The Attunement Gem is still a weekly demand candidate (a sell bonus), which is a Game Design
+  decision. The Rune Fragment is a permanent, unlimited offer of the General Merchant at 40 Gold (user decision), through the existing
+  non-gem purchase route.
+- **Loot secondary of a Perfect taken into a Raid:** a conventional Perfect carried into a Raid returns without its secondary effect,
+  because no secondary crosses the Raid (the unit record and the result body carry gems by catalog index). Carrying it needs the identity
+  follow-up above.
+- **Loot secondary of a Raid Perfect, scope:** only a conventional Perfect rolls it, following the fusion precedent (assumption, to be
+  confirmed by Game Design); elemental Perfects never do.
 - **Host/Client Raid check:** the 8-bit catalog index (§6.3) must be verified in a Host/Client session
   before `INVENTORY_GEM_PROTOCOL_GATE` is enabled; the Unity v4 Town protocol and install by instance
   are implemented (§5).
 - **Collar piece (TASK-345):** Doc 25 allows gems in a necklace/collar, but no such equipment piece exists in code, so its
-  gems cannot be socketed or aggregated. Adding it needs a slot, a socket maximum (§4.8) and a `GemEffectRules.IsSlotActive` rule.
+  gems cannot be socketed or aggregated, and the Dungeon Altar (section 6.7) has no Collar to unlock a socket on. Adding it needs a slot, a
+  socket maximum (section 4.8) and a `GemEffectRules.IsSlotActive` rule.
 - **Guardián is not charged (TASK-345, S7):** block Stamina cost and Guard Break (Doc 18 §4.4) are not implemented. Guardián is
   computed, capped, shown and covered by the pure `GemEffectRules.GuardianBlockCost`; charging it in combat is a follow-up.
 - **Recuperación has no consumer (TASK-346):** no Stamina-restoring consumable exists in code or in Doc 14, so
@@ -1305,3 +1651,15 @@ verification → enable `INVENTORY_GEM_PROTOCOL_GATE` after running the migratio
 TASK-344 (branch `feat/task-344-gem-sockets`): socket rules → compatibility rules → persisted sockets on every piece and the v4 → v5
 migration (section 4.8; deploy readers, migrate, then enable `INVENTORY_SOCKETS_PROTOCOL_GATE`) → NPC unlock → Town socketing → Dungeon
 socketing.
+
+TASK-348 (branch `feat/task-348-elemental-imbuing`): schema v6, imbuing config and migration (section 4.9; deploy readers, migrate with
+`--apply`, then enable `INVENTORY_IMBUE_PROTOCOL_GATE`) → Blacksmith operation (section 5.4) → Raid record, admission and extraction
+(section 6.4) → combat (`PlayerCombatArchitecture.md`) → Town UI.
+
+TASK-349 (branch `feat/task-349-socket-altar`): pure Altar rules and the public instance value → networked Altar and ritual → spawn roll,
+prefab and Catacombs markers → presentation → this section 6.7 and the backend extraction pin. No backend change, schema or migration.
+
+TASK-350 (branch `feat/task-350-gem-economy`): backend value tables and the instance value (section 2.2) → equipment ObjectValue with installed
+gems (section 4.10) → gem loot profiles and materials (`LootInteractionArchitecture.md`) → backend catalog, stock, purchase, buyback, reward
+rule and the loot secondary at extraction (`CommerceArchitecture.md`, `ExtractionArchitecture.md`, section 4.11) → Unity value mirror → Arcanist
+shop. No inventory schema change and no migration: the new wire fields are additive and the telemetry `offerType` enum only gains `gem`.

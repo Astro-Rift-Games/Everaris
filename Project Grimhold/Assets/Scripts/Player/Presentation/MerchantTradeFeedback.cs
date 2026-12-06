@@ -89,6 +89,10 @@ public static class MerchantTradeFeedback
         MerchantTransactionResult.SubmissionFailed => "No se pudo enviar la transacción",
         MerchantTransactionResult.NoResponse => "Sin respuesta del comerciante; puedes reintentar",
         MerchantTransactionResult.RotationExpired => "La rotación semanal ha cambiado. Por favor reconfirma tu carrito.",
+        MerchantTransactionResult.StockExhausted => "Se agotó el stock semanal de una gema; revisa tu carrito",
+        MerchantTransactionResult.InventoryFull => "No hay espacio en el Inventario para las gemas",
+        MerchantTransactionResult.MigrationRequired => "El inventario debe sincronizarse antes de comerciar gemas",
+        MerchantTransactionResult.ItemNotOffered => "Una gema del carrito ya no está en oferta; revisa tu carrito",
         _ => string.Empty
     };
 

@@ -406,11 +406,14 @@ public sealed class NetworkLootContainer : NetworkBehaviour,
                     _lootCatalog,
                     _slotCapacity,
                     MaximumConfiguredSlotCapacity,
+                    randomConfig.GemProfile,
                     out ValidatedLootContainerContentSnapshot snapshot,
+                    out GemLootSnapshot gemSnapshot,
                     out error) ||
                 !LootContainerContentTableValidation.HasAdditionalStackCapacity(snapshot, out error) ||
                 !LootContainerContentRoller.TryRoll(
                     snapshot,
+                    gemSnapshot,
                     unchecked((ulong)RandomGenerationSeedBits),
                     AdditionalLootChanceBasisPoints,
                     hasChaosCoin,

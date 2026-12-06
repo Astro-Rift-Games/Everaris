@@ -6,7 +6,8 @@ namespace Grimhold.Backend
     /// Wire <c>instance</c> block of one inventory entry. Equipment carries <c>modifiers</c>; a schema v4 gem carries
     /// <c>origin</c> and optionally <c>secondaryEffect</c> (TASK-343), never <c>modifiers</c>. Schema v5 (TASK-344) adds gem
     /// sockets to every piece, up to the piece maximum: <c>pieceSockets</c> on the parsers selects that schema, and the
-    /// default stays the strict schema v4 contract.
+    /// default stays the strict schema v4 contract. Schema v6 (TASK-348) adds the optional elemental <c>imbue</c> to weapons, shields
+    /// and armor pieces; <c>imbue</c> on the parsers selects it, and without it an <c>imbue</c> block is rejected explicitly.
     /// </summary>
     [Serializable]
     public sealed class EquipmentInstanceData
@@ -50,14 +51,17 @@ namespace Grimhold.Backend
         {
             instanceId = instance.InstanceId,
             modifiers = instance.Modifiers.HasValue ? WeaponInstanceModifiersData.FromModifiers(instance.Modifiers.Value, includeGemIdentity: true)
-                : instance.GemSockets.Count > 0 ? WeaponInstanceModifiersData.FromPieceSockets(instance.GemSockets, instance.ArmorUpgradeLevel, includeGemIdentity: true)
-                : WeaponInstanceModifiersData.FromArmorLevel(instance.ArmorUpgradeLevel)
+                : instance.GemSockets.Count > 0 ? WeaponInstanceModifiersData.FromPieceSockets(instance.GemSockets, instance.ArmorUpgradeLevel, includeGemIdentity: true, imbue: instance.Imbue)
+                : instance.HasImbue && instance.PieceKind == GemSocketPieceKind.Shield ? WeaponInstanceModifiersData.FromShieldImbue(instance.Imbue)
+                : WeaponInstanceModifiersData.FromArmorLevel(instance.ArmorUpgradeLevel, instance.Imbue)
         };
 
         /// <param name="pieceSockets">Backend inventory schema 5: sockets on every piece up to its maximum, and up to four on a
         /// weapon. False is the strict schema 4 contract (two weapon sockets, none on any other piece).</param>
+        /// <param name="imbue">Backend inventory schema 6: an elemental imbuing on a physical weapon, a shield or an armor piece.
+        /// False rejects an <c>imbue</c> block explicitly instead of dropping it.</param>
         public bool TryToInstance(LootDefinition definition, bool requireIdentity, out EquipmentInstance instance, out string error,
-            LootDefinitionCatalog catalog = null, bool requireGemIdentity = false, bool pieceSockets = false)
+            LootDefinitionCatalog catalog = null, bool requireGemIdentity = false, bool pieceSockets = false, bool imbue = false)
         {
             instance = null;
             error = "Invalid equipment instance.";
@@ -66,59 +70,110 @@ namespace Grimhold.Backend
             WeaponInstanceModifiers? value = null;
             int armorLevel = 0;
             GemSocketSet sockets = default;
+            EquipmentImbue pieceImbue = default;
+            GemSocketPieceKind? pieceKind = null;
             if (modifiers != null && EquipmentInstance.IsArmorPiece(definition))
             {
+                GemSocketRules.TryGetPieceKind(definition.Category, out GemSocketPieceKind kind);
+                pieceKind = kind;
                 if (pieceSockets)
                 {
-                    GemSocketRules.TryGetPieceKind(definition.Category, out GemSocketPieceKind kind);
-                    if (!modifiers.TryToArmorShape(kind, catalog, requireGemIdentity, out armorLevel, out sockets, out error)) return false;
+                    if (!modifiers.TryToArmorShape(kind, catalog, requireGemIdentity, out armorLevel, out sockets, out pieceImbue, out error, imbue)) return false;
                 }
                 else if (!modifiers.TryToArmorLevel(out armorLevel, out error)) return false;
             }
             else if (modifiers != null && definition.Category == LootCategory.Shield)
             {
                 if (!pieceSockets) { error = "A shield carries no modifiers before inventory schema 5."; return false; }
-                if (!modifiers.TryToShieldSockets(catalog, requireGemIdentity, out sockets, out error)) return false;
+                pieceKind = GemSocketPieceKind.Shield;
+                if (!modifiers.TryToShieldSockets(catalog, requireGemIdentity, out sockets, out pieceImbue, out error, imbue)) return false;
             }
             else if (modifiers != null)
             {
                 if (modifiers.IsArmorShape ||
                     definition.Category != LootCategory.Weapon || definition.WeaponDefinition == null ||
-                    !modifiers.TryToModifiers(definition.WeaponDefinition.NaturalScalingAttribute, out var parsed, out error, catalog, requireGemIdentity, pieceSockets))
+                    !modifiers.TryToModifiers(definition.WeaponDefinition.NaturalScalingAttribute, out var parsed, out error, catalog, requireGemIdentity, pieceSockets, imbue))
                     return false;
+                if (parsed.HasImbue && !GemImbuingRules.IsEligible(definition))
+                {
+                    error = "A magic or training weapon cannot carry an elemental imbuing.";
+                    return false;
+                }
                 value = parsed;
             }
-            instance = new EquipmentInstance(instanceId, value, armorLevel, sockets);
+            instance = new EquipmentInstance(instanceId, value, armorLevel, sockets, pieceImbue, pieceKind);
             error = null;
             return true;
         }
 
         /// <summary>
         /// Transport shape only (no template): weapon modifiers or an armor level, never both. <paramref name="pieceSockets"/>
-        /// (persisted schema 5 caches) admits sockets without a catalog definition; the default is the Raid contract.
+        /// (persisted schema 5 caches) admits sockets without a catalog definition and <paramref name="imbue"/> (schema 6 caches) an
+        /// elemental imbuing; the default is the Raid contract, which carries neither yet and rejects them explicitly.
         /// </summary>
         public static bool TryToTransportInstance(string instanceId, WeaponInstanceModifiersData modifiers,
-            out EquipmentInstance instance, out string error, bool pieceSockets = false)
+            out EquipmentInstance instance, out string error, bool pieceSockets = false, bool imbue = false)
         {
             instance = null;
             error = null;
             WeaponInstanceModifiers? weapon = null;
             int armorLevel = 0;
             GemSocketSet sockets = default;
+            EquipmentImbue pieceImbue = default;
+            GemSocketPieceKind? pieceKind = null;
             if (modifiers != null && modifiers.IsArmorShape)
             {
                 // Without a definition the piece is unknown, so the largest piece bounds the count; the definition re-checks later.
                 if (pieceSockets
-                    ? !modifiers.TryToArmorShape(GemSocketPieceKind.Chest, null, false, out armorLevel, out sockets, out error)
+                    ? !modifiers.TryToArmorShape(GemSocketPieceKind.Chest, null, false, out armorLevel, out sockets, out pieceImbue, out error, imbue)
                     : !modifiers.TryToArmorLevel(out armorLevel, out error)) return false;
+                pieceKind = GemSocketPieceKind.Chest;
+            }
+            else if (modifiers != null && modifiers.IsShieldImbueShape)
+            {
+                if (!modifiers.TryToShieldSockets(null, false, out sockets, out pieceImbue, out error, imbue)) return false;
+                pieceKind = GemSocketPieceKind.Shield;
             }
             else if (modifiers != null)
             {
-                if (!modifiers.TryToTransportModifiers(out var parsed, out error, pieceSockets)) return false;
+                if (!modifiers.TryToTransportModifiers(out var parsed, out error, pieceSockets, imbue)) return false;
                 weapon = parsed;
             }
-            instance = new EquipmentInstance(instanceId, weapon, armorLevel, sockets);
+            instance = new EquipmentInstance(instanceId, weapon, armorLevel, sockets, pieceImbue, pieceKind);
             return true;
+        }
+    }
+
+    /// <summary>Strict reader of <see cref="EquipmentImbueData"/>: no extra keys, no missing keys, no numeric strings or fractions.</summary>
+    public sealed class EquipmentImbueJsonConverter : Newtonsoft.Json.JsonConverter<EquipmentImbueData>
+    {
+        public override EquipmentImbueData ReadJson(Newtonsoft.Json.JsonReader reader, Type objectType, EquipmentImbueData existingValue,
+            bool hasExistingValue, Newtonsoft.Json.JsonSerializer serializer)
+        {
+            if (reader.TokenType == Newtonsoft.Json.JsonToken.Null) return null;
+            if (reader.TokenType != Newtonsoft.Json.JsonToken.StartObject)
+                throw new Newtonsoft.Json.JsonSerializationException("An imbuing must be an object with an element and a level.");
+            var json = Newtonsoft.Json.Linq.JObject.Load(reader);
+            foreach (var property in json.Properties())
+                if (property.Name != "element" && property.Name != "level")
+                    throw new Newtonsoft.Json.JsonSerializationException($"An imbuing holds only element and level, not '{property.Name}'.");
+            var element = json["element"];
+            var level = json["level"];
+            if (element == null || element.Type != Newtonsoft.Json.Linq.JTokenType.String ||
+                level == null || level.Type != Newtonsoft.Json.Linq.JTokenType.Integer)
+                throw new Newtonsoft.Json.JsonSerializationException("An imbuing needs a string element and an integer level.");
+            long wireLevel = (long)level;
+            if (wireLevel < int.MinValue || wireLevel > int.MaxValue)
+                throw new Newtonsoft.Json.JsonSerializationException("The imbuing level is out of range.");
+            return new EquipmentImbueData { element = (string)element, level = (int)wireLevel };
+        }
+
+        public override void WriteJson(Newtonsoft.Json.JsonWriter writer, EquipmentImbueData value, Newtonsoft.Json.JsonSerializer serializer)
+        {
+            writer.WriteStartObject();
+            writer.WritePropertyName("element"); writer.WriteValue(value.element);
+            writer.WritePropertyName("level"); writer.WriteValue(value.level);
+            writer.WriteEndObject();
         }
     }
 
@@ -146,11 +201,41 @@ namespace Grimhold.Backend
     }
 
     /// <summary>
+    /// Wire <c>modifiers.imbue</c> (schema 6): <c>{ element: "FIRE" | "ICE" | "LIGHTNING" | "TOXIC", level: 1..4 }</c>. The reader
+    /// is strict like the backend: an object with exactly those two keys, a string element and an integer level, else the
+    /// document is not read.
+    /// </summary>
+    [Serializable]
+    [Newtonsoft.Json.JsonConverter(typeof(EquipmentImbueJsonConverter))]
+    public sealed class EquipmentImbueData
+    {
+        public string element;
+        public int level;
+
+        public static EquipmentImbueData FromImbue(EquipmentImbue value) =>
+            !value.IsPresent ? null : new EquipmentImbueData { element = GemImbuingRules.GetElementToken(value.Element), level = value.Level };
+
+        /// <summary>The exact elemental token (case-sensitive) and an integer level 1..4; anything else is rejected, never corrected.</summary>
+        public bool TryToImbue(out EquipmentImbue value, out string error)
+        {
+            value = default;
+            if (!GemImbuingRules.TryParseElementToken(element, out ImbueElement parsed))
+            {
+                error = $"'{element}' is not an imbuing element (FIRE, ICE, LIGHTNING or TOXIC).";
+                return false;
+            }
+            return EquipmentImbue.TryCreate(parsed, level, out value, out error);
+        }
+    }
+
+    /// <summary>
     /// Wire <c>modifiers</c> of one equipment instance: the weapon shape, <c>{ upgradeLevel }</c> for armor pieces
     /// (ItemInstanceArchitecture 4.4) and, from inventory schema 5 (TASK-344), gem sockets on every piece:
     /// <c>{ upgradeLevel, gemSocketCount?, gems? }</c> for armor (the socket fields are omitted with 0 sockets, so a plain
     /// armor serializes exactly as before) and <c>{ gemSocketCount, gems }</c> alone for a shield. <c>upgradeLevel</c> is
-    /// omitted for weapons so their JSON is unchanged.
+    /// omitted for weapons so their JSON is unchanged. From inventory schema 6 (TASK-348) any of the shapes may end with the optional
+    /// <c>imbue { element, level }</c>; a shield without sockets that holds one is <c>{ imbue }</c> alone, and an absent
+    /// imbuing writes nothing.
     /// </summary>
     [Serializable]
     public sealed class WeaponInstanceModifiersData
@@ -184,6 +269,50 @@ namespace Grimhold.Backend
         private bool HasSocketCountField => _socketCountPresent || gemSocketCount != 0;
         private bool HasGemsField => _gemsPresent || gems != null;
 
+        /// <summary>Elemental imbuing of the piece (schema 6); null means none and writes no key.</summary>
+        [Newtonsoft.Json.JsonIgnore] public EquipmentImbueData imbue;
+
+        // Presence tracking, as for the socket fields: an explicit <c>"imbue": null</c> is a second spelling of "none", so it is
+        // rejected instead of being read as an absent field.
+        [NonSerialized] private bool _imbuePresent;
+
+        /// <summary>Wire <c>imbue</c>; the setter records that the field was present, even as an explicit null.</summary>
+        [Newtonsoft.Json.JsonProperty("imbue", Order = 3)]
+        public EquipmentImbueData WireImbue
+        {
+            get => imbue;
+            set { imbue = value; _imbuePresent = true; }
+        }
+
+        public bool ShouldSerializeWireImbue() => imbue != null;
+
+        /// <summary>The shape of a shield without sockets that holds an imbuing: <c>{ imbue }</c> and nothing else.</summary>
+        [Newtonsoft.Json.JsonIgnore]
+        public bool IsShieldImbueShape =>
+            imbue != null && !upgradeLevel.HasValue && primary == null && secondary == null && !HasSocketCountField && !HasGemsField;
+
+        /// <summary>
+        /// Reads the optional <c>imbue</c> block. Without <paramref name="allowImbue"/> a present block is an explicit error, never
+        /// ignored, so a contract that cannot carry it fails loudly instead of losing the imbuing.
+        /// </summary>
+        private bool TryReadImbue(bool allowImbue, out EquipmentImbue value, out string error)
+        {
+            value = default;
+            error = null;
+            if (imbue == null && !_imbuePresent) return true;
+            if (!allowImbue)
+            {
+                error = "An elemental imbuing is not carried by this inventory schema or by the Raid transport yet.";
+                return false;
+            }
+            if (imbue == null)
+            {
+                error = "An imbuing must be an object with an element and a level, not null.";
+                return false;
+            }
+            return imbue.TryToImbue(out value, out error);
+        }
+
         [Newtonsoft.Json.JsonProperty(NullValueHandling = Newtonsoft.Json.NullValueHandling.Ignore, Order = -2)]
         public int? upgradeLevel;
 
@@ -196,8 +325,8 @@ namespace Grimhold.Backend
 
         public bool ShouldSerializeprimary() => !IsArmorShape && !_socketFieldsOnly;
         public bool ShouldSerializesecondary() => !IsArmorShape && !_socketFieldsOnly;
-        public bool ShouldSerializeWireGemSocketCount() => !IsArmorShape || gemSocketCount > 0;
-        public bool ShouldSerializeWireGems() => !IsArmorShape || gemSocketCount > 0;
+        public bool ShouldSerializeWireGemSocketCount() => gemSocketCount > 0 || (!IsArmorShape && !_socketFieldsOnly);
+        public bool ShouldSerializeWireGems() => gemSocketCount > 0 || (!IsArmorShape && !_socketFieldsOnly);
 
         /// <summary>
         /// Accumulates, over every installed gem, whether a legacy placeholder id is present and whether any other socket would
@@ -225,6 +354,7 @@ namespace Grimhold.Backend
                 error = "Armor gem sockets are not carried by this schema or by the Raid transport yet.";
                 return false;
             }
+            if (!TryReadImbue(false, out _, out error)) return false;
             level = upgradeLevel.Value;
             error = null;
             return true;
@@ -232,16 +362,26 @@ namespace Grimhold.Backend
 
         /// <summary>
         /// Schema 5 armor shape: <c>upgradeLevel</c> 0..3 plus, only when the piece has sockets, <c>gemSocketCount</c> 1..max of
-        /// <paramref name="kind"/> and exactly that many <c>gems</c> entries.
+        /// <paramref name="kind"/> and exactly that many <c>gems</c> entries. An <c>imbue</c> block is rejected explicitly.
         /// </summary>
         public bool TryToArmorShape(GemSocketPieceKind kind, LootDefinitionCatalog catalog, bool requireGemIdentity,
-            out int level, out GemSocketSet sockets, out string error)
+            out int level, out GemSocketSet sockets, out string error) =>
+            TryToArmorShape(kind, catalog, requireGemIdentity, out level, out sockets, out _, out error, allowImbue: false);
+
+        /// <summary>
+        /// Schema 5 armor shape plus, when <paramref name="allowImbue"/> (schema 6), the optional <c>imbue</c> block: the level is
+        /// always present beside it, even at +0, and the socket fields keep their both-or-neither form.
+        /// </summary>
+        public bool TryToArmorShape(GemSocketPieceKind kind, LootDefinitionCatalog catalog, bool requireGemIdentity,
+            out int level, out GemSocketSet sockets, out EquipmentImbue imbueValue, out string error, bool allowImbue)
         {
             level = 0;
             sockets = default;
+            imbueValue = default;
             error = "Invalid armor modifiers.";
             if (!upgradeLevel.HasValue || upgradeLevel < 0 || upgradeLevel > EquipmentInstance.MaxArmorUpgradeLevel ||
                 primary != null || secondary != null) return false;
+            if (!TryReadImbue(allowImbue, out imbueValue, out error)) return false;
             // Either socket field alone, or an explicit 0 count, is never read as a plain armor: it is rejected below.
             if (!HasSocketCountField && !HasGemsField)
             {
@@ -249,30 +389,61 @@ namespace Grimhold.Backend
                 error = null;
                 return true;
             }
-            if (!TryToSockets(kind, GemSocketRules.MaxSockets(kind), catalog, requireGemIdentity, out sockets, out error)) return false;
+            if (!TryToSockets(kind, GemSocketRules.MaxSockets(kind), catalog, requireGemIdentity, out sockets, out error))
+            {
+                imbueValue = default;
+                return false;
+            }
             level = upgradeLevel.Value;
             return true;
         }
 
         /// <summary>Schema 5 shield shape: <c>gemSocketCount</c> 1..max and its <c>gems</c>, with no scaling and no level.</summary>
-        public bool TryToShieldSockets(LootDefinitionCatalog catalog, bool requireGemIdentity, out GemSocketSet sockets, out string error)
+        public bool TryToShieldSockets(LootDefinitionCatalog catalog, bool requireGemIdentity, out GemSocketSet sockets, out string error) =>
+            TryToShieldSockets(catalog, requireGemIdentity, out sockets, out _, out error, allowImbue: false);
+
+        /// <summary>
+        /// Schema 5 shield shape plus, when <paramref name="allowImbue"/> (schema 6), the optional <c>imbue</c> block. A shield with
+        /// no sockets and an imbuing is <c>{ imbue }</c> alone; without an imbuing the socket fields stay mandatory.
+        /// </summary>
+        public bool TryToShieldSockets(LootDefinitionCatalog catalog, bool requireGemIdentity, out GemSocketSet sockets,
+            out EquipmentImbue imbueValue, out string error, bool allowImbue)
         {
             sockets = default;
+            imbueValue = default;
             error = "Invalid shield modifiers.";
             if (upgradeLevel.HasValue || primary != null || secondary != null) return false;
-            return TryToSockets(GemSocketPieceKind.Shield, GemSocketRules.MaxSockets(GemSocketPieceKind.Shield), catalog, requireGemIdentity,
-                out sockets, out error);
+            if (!TryReadImbue(allowImbue, out imbueValue, out error)) return false;
+            if (imbue != null && !HasSocketCountField && !HasGemsField)
+            {
+                error = null;
+                return true;
+            }
+            if (TryToSockets(GemSocketPieceKind.Shield, GemSocketRules.MaxSockets(GemSocketPieceKind.Shield), catalog, requireGemIdentity,
+                out sockets, out error)) return true;
+            imbueValue = default;
+            return false;
         }
 
-        public static WeaponInstanceModifiersData FromArmorLevel(int level) => level > 0 ? new() { upgradeLevel = level } : null;
+        /// <summary>
+        /// <c>{ upgradeLevel }</c> of a plain armor (null at +0, the canonical plain form); an imbued armor always writes its level, even at +0.
+        /// </summary>
+        public static WeaponInstanceModifiersData FromArmorLevel(int level, EquipmentImbue imbue = default) =>
+            imbue.IsPresent ? new WeaponInstanceModifiersData { upgradeLevel = level, imbue = EquipmentImbueData.FromImbue(imbue) }
+            : level > 0 ? new WeaponInstanceModifiersData { upgradeLevel = level } : null;
+
+        /// <summary>A shield without sockets that holds an imbuing: <c>{ imbue }</c> alone.</summary>
+        public static WeaponInstanceModifiersData FromShieldImbue(EquipmentImbue imbue) =>
+            !imbue.IsPresent ? null : new WeaponInstanceModifiersData { imbue = EquipmentImbueData.FromImbue(imbue), _socketFieldsOnly = true };
 
         /// <summary>
         /// Sockets of a shield or armor piece: armor keeps its level (even +0) beside the sockets, a shield writes the socket
         /// fields alone. An empty set is the schema 4 shape.
         /// </summary>
-        public static WeaponInstanceModifiersData FromPieceSockets(GemSocketSet sockets, int armorLevel, bool includeGemIdentity = false)
+        public static WeaponInstanceModifiersData FromPieceSockets(GemSocketSet sockets, int armorLevel, bool includeGemIdentity = false,
+            EquipmentImbue imbue = default)
         {
-            if (sockets.Count == 0) return FromArmorLevel(armorLevel);
+            if (sockets.Count == 0) return FromArmorLevel(armorLevel, imbue);
             var gems = new WeaponGemData[sockets.Count];
             for (int i = 0; i < gems.Length; i++)
                 if (sockets.TryGetSocket(i, out var socket)) gems[i] = WeaponGemData.FromSocket(socket, includeGemIdentity);
@@ -280,15 +451,16 @@ namespace Grimhold.Backend
             return new WeaponInstanceModifiersData
             {
                 gemSocketCount = sockets.Count, gems = gems, _socketFieldsOnly = shield,
-                upgradeLevel = shield ? null : armorLevel
+                upgradeLevel = shield ? null : armorLevel, imbue = EquipmentImbueData.FromImbue(imbue)
             };
         }
 
         /// <param name="catalog">When present, every installed gem must be a socketable catalog gem with a legal secondary effect.</param>
         /// <param name="requireGemIdentity">Schema v4: every installed gem must carry its id and Origin.</param>
         /// <param name="extendedSockets">Schema v5: up to the weapon maximum (four) sockets; false keeps the two of schema 4.</param>
+        /// <param name="allowImbue">Schema v6: the optional elemental <c>imbue</c> block; false rejects it explicitly.</param>
         public bool TryToModifiers(CharacterAttribute naturalAttribute, out WeaponInstanceModifiers value, out string error,
-            LootDefinitionCatalog catalog = null, bool requireGemIdentity = false, bool extendedSockets = false)
+            LootDefinitionCatalog catalog = null, bool requireGemIdentity = false, bool extendedSockets = false, bool allowImbue = false)
         {
             value = default;
             error = "Invalid weapon modifier sockets.";
@@ -298,15 +470,16 @@ namespace Grimhold.Backend
                 secondary != null && !secondary.TryToModifier(out second, out error)) return false;
             int cap = extendedSockets ? WeaponInstanceModifiers.PersistedMaxGemSocketCount : WeaponInstanceModifiers.MaxGemSocketCount;
             if (!TryToSockets(GemSocketPieceKind.Weapon, cap, catalog, requireGemIdentity, out GemSocketSet sockets, out error)) return false;
-            return WeaponInstanceModifiers.TryCreate(first, second, naturalAttribute, sockets, out value, out error);
+            if (!TryReadImbue(allowImbue, out EquipmentImbue weaponImbue, out error)) return false;
+            return WeaponInstanceModifiers.TryCreate(first, second, naturalAttribute, sockets, weaponImbue, out value, out error);
         }
 
         /// <summary>
         /// Transport shape only; admission must subsequently validate against the template/catalog. The default is the Raid
         /// contract: at most <see cref="WeaponInstanceModifiers.MaxGemSocketCount"/> sockets, rejected explicitly beyond.
-        /// <paramref name="extendedSockets"/> is for persisted caches (schema 5), never for Raid admission.
+        /// <paramref name="extendedSockets"/> and <paramref name="allowImbue"/> are for persisted caches (schemas 5 and 6), never for Raid admission.
         /// </summary>
-        public bool TryToTransportModifiers(out WeaponInstanceModifiers value, out string error, bool extendedSockets = false)
+        public bool TryToTransportModifiers(out WeaponInstanceModifiers value, out string error, bool extendedSockets = false, bool allowImbue = false)
         {
             value = default;
             CharacterAttribute natural = CharacterAttribute.Strength;
@@ -315,7 +488,7 @@ namespace Grimhold.Backend
                 if (!primary.TryToModifier(out var scaling, out error)) return false;
                 natural = scaling.Attribute;
             }
-            return TryToModifiers(natural, out value, out error, null, false, extendedSockets);
+            return TryToModifiers(natural, out value, out error, null, false, extendedSockets, allowImbue);
         }
 
         /// <param name="includeGemIdentity">Town transport and caches keep installed gem ids and Origin; the default id-free form
@@ -327,7 +500,7 @@ namespace Grimhold.Backend
                 if (value.TryGetGemSocket(i, out var socket)) gems[i] = WeaponGemData.FromSocket(socket, includeGemIdentity);
             return new WeaponInstanceModifiersData
             { primary = WeaponScalingModifierData.FromModifier(value.Primary), secondary = WeaponScalingModifierData.FromModifier(value.Secondary),
-                gemSocketCount = value.GemSocketCount, gems = gems };
+                gemSocketCount = value.GemSocketCount, gems = gems, imbue = EquipmentImbueData.FromImbue(value.Imbue) };
         }
 
         /// <summary>

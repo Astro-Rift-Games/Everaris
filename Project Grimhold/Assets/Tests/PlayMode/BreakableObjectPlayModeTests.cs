@@ -170,12 +170,16 @@ namespace Tests.PlayMode.Loot
                 target.LootCatalog,
                 target.DropCapacity,
                 NetworkLootContainer.MaxDistinctLootTypes,
+                target.GemProfile,
                 out ValidatedLootContainerContentSnapshot snapshot,
+                out GemLootSnapshot gemSnapshot,
                 out string error), Is.True, error);
             Assert.That(LootContainerContentRoller.TryRoll(
                 snapshot,
+                gemSnapshot,
                 seed,
                 10_000,
+                hasChaosCoin: false,
                 out IReadOnlyList<LootEntry> expected,
                 out error), Is.True, error);
 
@@ -216,14 +220,15 @@ namespace Tests.PlayMode.Loot
             BreakableObject template = _prefab.GetComponent<BreakableObject>();
             Assert.That(LootContainerContentTableValidation.TryCreateSnapshot(
                 template.LootTable, template.LootCatalog, template.DropCapacity,
-                NetworkLootContainer.MaxDistinctLootTypes,
-                out ValidatedLootContainerContentSnapshot snapshot, out string error), Is.True, error);
+                NetworkLootContainer.MaxDistinctLootTypes, template.GemProfile,
+                out ValidatedLootContainerContentSnapshot snapshot, out GemLootSnapshot gemSnapshot,
+                out string error), Is.True, error);
 
             ulong seed = 0;
             IReadOnlyList<LootEntry> rolled = null;
             for (ulong candidate = 1; candidate <= 5000 && seed == 0; candidate++)
             {
-                if (!LootContainerContentRoller.TryRoll(snapshot, candidate, 0,
+                if (!LootContainerContentRoller.TryRoll(snapshot, gemSnapshot, candidate, 0, false,
                         out IReadOnlyList<LootEntry> content, out _))
                 {
                     continue;

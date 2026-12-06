@@ -115,7 +115,7 @@ namespace Tests.EditMode.Equipment
             }
         }
 
-        // Doc 25 section 13 placeholders (Venta / ObjectValue); Compra is TASK-350 and is not modelled here.
+        // Doc 25 section 13 (Venta / ObjectValue); the Compra column is TryGetBuyPrice below.
         [TestCase(GemType.Fire, GemSize.Fragment, 20, 15)]
         [TestCase(GemType.Fire, GemSize.Shard, 60, 60)]
         [TestCase(GemType.Fire, GemSize.Gem, 180, 225)]
@@ -130,6 +130,60 @@ namespace Tests.EditMode.Equipment
             Assert.That(GemCatalogRules.TryGetEntry(type, size, out GemCatalogEntry entry), Is.True);
             Assert.That(entry.ObjectValue, Is.EqualTo(objectValue));
             Assert.That(entry.SellValuePerUnit, Is.EqualTo(sellValue));
+        }
+
+        // Doc 25 section 13 Compra column (TASK-350 S4): Fragmento 50, Esquirla 200, Gema 750 for conventional and elemental types.
+        [TestCase(GemType.Swiftness, GemSize.Fragment, 50)]
+        [TestCase(GemType.Swiftness, GemSize.Shard, 200)]
+        [TestCase(GemType.Swiftness, GemSize.Gem, 750)]
+        [TestCase(GemType.Mana, GemSize.Fragment, 50)]
+        [TestCase(GemType.Fire, GemSize.Fragment, 50)]
+        [TestCase(GemType.Ice, GemSize.Shard, 200)]
+        [TestCase(GemType.Toxic, GemSize.Gem, 750)]
+        public void TryGetBuyPrice_FollowsTheSectionThirteenTable_ByTypeAndById(GemType type, GemSize size, int price)
+        {
+            Assert.That(GemCatalogRules.TryGetBuyPrice(type, size, out int bySize), Is.True);
+            Assert.That(bySize, Is.EqualTo(price));
+            Assert.That(GemCatalogRules.TryGetEntry(type, size, out GemCatalogEntry entry), Is.True);
+            Assert.That(GemCatalogRules.TryGetBuyPrice(entry.Id, out int byId), Is.True);
+            Assert.That(byId, Is.EqualTo(price));
+        }
+
+        [Test]
+        public void TryGetBuyPrice_PerfectAndSpecialGemsAreNeverBuyable()
+        {
+            foreach (GemCatalogEntry entry in GemCatalogRules.Entries.Where(e => e.Size == GemSize.Perfect ||
+                GemCatalogRules.GetFamily(e.Type) == GemFamily.Special))
+            {
+                Assert.That(GemCatalogRules.TryGetBuyPrice(entry.Type, entry.Size, out int price), Is.False, entry.Id);
+                Assert.That(price, Is.EqualTo(0), entry.Id);
+                Assert.That(GemCatalogRules.TryGetBuyPrice(entry.Id, out _), Is.False, entry.Id);
+            }
+        }
+
+        [Test]
+        public void TryGetBuyPrice_ExactlyTheFragmentShardAndGemOfConventionalAndElementalTypesHaveOne()
+        {
+            Assert.That(GemCatalogRules.Entries.Count(e => GemCatalogRules.TryGetBuyPrice(e.Id, out _)), Is.EqualTo(13 * 3));
+        }
+
+        [TestCase(null)]
+        [TestCase("")]
+        [TestCase("RES_RUNE_FRAGMENT")]
+        [TestCase("GEM_RUBY")]
+        public void TryGetBuyPrice_RejectsIdsThatAreNotCatalogGems(string id)
+        {
+            Assert.That(GemCatalogRules.TryGetBuyPrice(id, out int price), Is.False);
+            Assert.That(price, Is.EqualTo(0));
+        }
+
+        [TestCase(GemType.None, GemSize.Fragment)]
+        [TestCase(GemType.Stability, GemSize.Fragment)]
+        [TestCase(GemType.Fire, GemSize.None)]
+        public void TryGetBuyPrice_RejectsInvalidCombinations(GemType type, GemSize size)
+        {
+            Assert.That(GemCatalogRules.TryGetBuyPrice(type, size, out int price), Is.False);
+            Assert.That(price, Is.EqualTo(0));
         }
     }
 }

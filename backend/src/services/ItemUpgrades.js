@@ -7,8 +7,9 @@
 const { getEquipmentTemplate } = require('../config/shopCatalog');
 const { normalizeLootId } = require('./InventoryLootIdNormalizer');
 const { PHYSICAL_WEAPONS, MAGICAL_WEAPONS } = require('./CommerceRotationService');
-const { ARMOR_CATEGORIES, ARMOR_MAX_UPGRADE_LEVEL, INSTANCE_SCHEMA, SOCKETS_SCHEMA } = require('./ItemInstances');
+const { ARMOR_CATEGORIES, ARMOR_MAX_UPGRADE_LEVEL, INSTANCE_SCHEMA, SOCKETS_SCHEMA, socketedGemObjectValue } = require('./ItemInstances');
 const { nextNpcUnlock, npcUnlockableSocketCount, pieceKindOfCategory, resolveUnlockMerchant } = require('../config/gemSockets');
+const { imbueObjectValue } = require('../config/gemImbuing');
 
 // `first_socket` is the pre-TASK-344 wire name of the weapon's first socket; it stays accepted as an alias that is
 // `unlock_socket` only while the weapon has no socket.
@@ -151,15 +152,23 @@ function planUpgrade({ merchant, operation, lootId, instance, inventorySchemaVer
   return planPrimaryScaling(modifiers);
 }
 
-/** ObjectValue of one instance excluding installed gems (Doc 23 §9.3). */
+/**
+ * Total ObjectValue of one instance (Doc 23 section 9.3, Doc 25 section 13): the template value, the scaling grade, the first-socket
+ * bonus, the armor upgrade bonus, the imbuing and every installed gem. An imbuing adds the value of its level, whatever the
+ * element (TASK-348); replacing it changes the level, so the value never accumulates. Each installed gem adds 100% of its
+ * instance ObjectValue, with no multiplier (TASK-350), so removing the gems returns the value the piece had without them.
+ * The NPC sale price, the NPC upgrade outcome and the economy telemetry all read this total.
+ */
 function objectValue(lootId, instance) {
   const template = getEquipmentTemplate(lootId);
   const modifiers = instance?.modifiers;
+  const imbueAndGems = imbueObjectValue(modifiers?.imbue) +
+    (Array.isArray(modifiers?.gems) ? modifiers.gems.reduce((sum, gem) => sum + socketedGemObjectValue(gem), 0) : 0);
   if (template.category === 'Weapon') {
     return template.sellValue + (PRIMARY_SCALING_VALUE_BONUS[modifiers?.primary?.grade] ?? 0) +
-      ((modifiers?.gemSocketCount ?? 0) > 0 ? FIRST_SOCKET_VALUE_BONUS : 0);
+      ((modifiers?.gemSocketCount ?? 0) > 0 ? FIRST_SOCKET_VALUE_BONUS : 0) + imbueAndGems;
   }
-  return template.sellValue + ARMOR_VALUE_BONUS[modifiers?.upgradeLevel ?? 0];
+  return template.sellValue + ARMOR_VALUE_BONUS[modifiers?.upgradeLevel ?? 0] + imbueAndGems;
 }
 
 /** DefensaFinal = floor(DefensaBase × (1 + BonoMejora)); applied separately to physical and magical defense. */

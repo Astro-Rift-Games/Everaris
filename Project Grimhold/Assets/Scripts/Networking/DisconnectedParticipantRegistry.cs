@@ -89,27 +89,86 @@ public sealed class DisconnectedParticipantRegistry
     }
 
     /// <summary>
-    /// Checks if there is any retained participant still unresolved (Raiding).
-    /// As a side effect, removes from tracking any participant that has been resolved.
+    /// Decides what a retained entry is. A participant defeated while disconnected stays retained so it
+    /// can be readmitted (TASK-327), but only a Raiding one is still unresolved; null, invalid,
+    /// Extracted and Aborted entries are dropped.
+    /// </summary>
+    public static RetainedParticipantDisposition ClassifyEntry(bool isResolvable, RaidParticipantState state)
+    {
+        if (!isResolvable)
+        {
+            return RetainedParticipantDisposition.Drop;
+        }
+
+        return state switch
+        {
+            RaidParticipantState.Raiding => RetainedParticipantDisposition.KeepUnresolved,
+            RaidParticipantState.Defeated => RetainedParticipantDisposition.KeepReadmittable,
+            _ => RetainedParticipantDisposition.Drop
+        };
+    }
+
+    /// <summary>
+    /// Checks if there is any retained participant still unresolved (Raiding). A retained Defeated
+    /// participant is kept but does not count, so Raid closure ignores it.
+    /// As a side effect, removes from tracking any entry that is no longer resolvable or retainable.
     /// </summary>
     public bool HasUnresolvedRetainedParticipant()
     {
-        bool unresolved = false;
+        return Prune(countDefeated: false);
+    }
+
+    /// <summary>
+    /// Checks if any retained participant can still reconnect: a Raiding one, or one defeated while
+    /// disconnected. Drives the in-progress session gate, which must stay open for both.
+    /// As a side effect, removes from tracking any entry that is no longer resolvable or retainable.
+    /// </summary>
+    public bool HasReadmittableRetainedParticipant()
+    {
+        return Prune(countDefeated: true);
+    }
+
+    private bool Prune(bool countDefeated)
+    {
+        bool found = false;
         for (int index = _retainedParticipants.Count - 1; index >= 0; index--)
         {
             NetworkObject participantObject = _retainedParticipants[index];
-            if (participantObject == null ||
-                !participantObject.IsValid ||
-                !participantObject.TryGetBehaviour(out NetworkRaidParticipant participant) ||
-                participant.State != RaidParticipantState.Raiding)
-            {
-                _retainedParticipants.RemoveAt(index);
-                continue;
-            }
+            NetworkRaidParticipant participant = null;
+            bool isResolvable = participantObject != null &&
+                                participantObject.IsValid &&
+                                participantObject.TryGetBehaviour(out participant);
+            RetainedParticipantDisposition disposition = ClassifyEntry(
+                isResolvable,
+                isResolvable ? participant.State : RaidParticipantState.Raiding);
 
-            unresolved = true;
+            switch (disposition)
+            {
+                case RetainedParticipantDisposition.Drop:
+                    _retainedParticipants.RemoveAt(index);
+                    break;
+                case RetainedParticipantDisposition.KeepUnresolved:
+                    found = true;
+                    break;
+                case RetainedParticipantDisposition.KeepReadmittable:
+                    found |= countDefeated;
+                    break;
+            }
         }
 
-        return unresolved;
+        return found;
     }
+}
+
+/// <summary>What the disconnected-participant registry does with a retained entry.</summary>
+public enum RetainedParticipantDisposition
+{
+    /// <summary>The entry is no longer resolvable or retainable and is removed.</summary>
+    Drop,
+
+    /// <summary>The participant is still Raiding and unresolved.</summary>
+    KeepUnresolved,
+
+    /// <summary>The participant was defeated while disconnected; it is kept so it can be readmitted.</summary>
+    KeepReadmittable
 }

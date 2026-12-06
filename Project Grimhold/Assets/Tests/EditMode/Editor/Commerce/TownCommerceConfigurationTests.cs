@@ -35,7 +35,7 @@ public class TownCommerceConfigurationTests
         Assert.That(config.UtilitiesCount, Is.EqualTo(2));
         Assert.That(config.DemandItemsCount, Is.EqualTo(3));
 
-        Assert.That(config.PermanentOffers.Count, Is.EqualTo(3), "Expected 3 permanent offers (Doc 23 §5.1)");
+        Assert.That(config.PermanentOffers.Count, Is.EqualTo(4), "Expected 3 permanent offers (Doc 23 section 5.1) plus the Rune Fragment (TASK-350)");
         Assert.That(config.PhysicalWeaponsPool.Count, Is.EqualTo(7), "Expected 7 physical weapons (Doc 23 §6.1)");
         Assert.That(config.MagicalWeaponsPool.Count, Is.EqualTo(5), "Expected 5 magical weapons (Doc 23 §6.1)");
         Assert.That(config.ArmorsPool.Count, Is.EqualTo(24), "Expected 24 armor pieces (Doc 23 §6.2)");

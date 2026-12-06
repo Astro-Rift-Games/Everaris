@@ -1608,16 +1608,20 @@ public sealed class LocalProfileStore : IMissionClaimService
     {
         lock (_sync)
         {
-            StashOperationResult result = PlanTrade(profileId, ticket, out LocalProfileSnapshot next);
+            StashOperationResult result = PlanTrade(profileId, ticket, dryRun: false, out LocalProfileSnapshot next);
             return result == StashOperationResult.Success ? Commit(next) : result;
         }
     }
 
-    /// <summary>Plans the exact same candidate as TryCommitTrade, without saving or publishing.</summary>
+    /// <summary>
+    /// Plans the same candidate as TryCommitTrade, without saving or publishing. On a gem-instance schema a purchase or buyback of
+    /// gems passes this dry run (each unit needing its own free slot, else <see cref="StashOperationResult.InventoryFull"/>), because
+    /// the backend places the instances and the profile then takes them from its response; TryCommitTrade still never mints a gem.
+    /// </summary>
     public StashOperationResult EvaluateTrade(ProfileId profileId, MerchantTradeTicket ticket) =>
-        PlanTrade(profileId, ticket, out _);
+        PlanTrade(profileId, ticket, dryRun: true, out _);
 
-    private StashOperationResult PlanTrade(ProfileId profileId, MerchantTradeTicket ticket, out LocalProfileSnapshot candidate)
+    private StashOperationResult PlanTrade(ProfileId profileId, MerchantTradeTicket ticket, bool dryRun, out LocalProfileSnapshot candidate)
     {
         candidate = null;
         if (ticket == null || !profileId.IsValid || profileId != _profileId || !ticket.IsWellFormed)
@@ -1647,33 +1651,36 @@ public sealed class LocalProfileStore : IMissionClaimService
             }
 
             long purchaseTotal = 0;
+            bool hasGemUnits = false;
             var purchased = new List<StashItem>(ticket.Purchases.Count + (ticket.Buybacks?.Count ?? 0));
             foreach (MerchantPricedTradeLine purchase in ticket.Purchases)
             {
-                if (purchaseTotal > long.MaxValue - purchase.Total || CannotMintGem(current, purchase.LootId))
+                bool mintsGem = CannotMintGem(current, purchase.LootId);
+                if (purchaseTotal > long.MaxValue - purchase.Total || (mintsGem && !dryRun))
                     return StashOperationResult.InvalidInventory;
                 purchaseTotal += purchase.Total;
-                purchased.Add(new StashItem(purchase.LootId, purchase.Amount));
+                hasGemUnits |= AddPurchasedUnits(purchased, purchase.LootId, purchase.Amount, mintsGem);
             }
 
             if (ticket.Buybacks != null)
             {
                 foreach (MerchantPricedBuybackLine buyback in ticket.Buybacks)
                 {
-                    if (purchaseTotal > long.MaxValue - buyback.Total || CannotMintGem(current, buyback.LootId))
+                    bool mintsGem = CannotMintGem(current, buyback.LootId);
+                    if (purchaseTotal > long.MaxValue - buyback.Total || (mintsGem && !dryRun))
                         return StashOperationResult.InvalidInventory;
                     purchaseTotal += buyback.Total;
-                    purchased.Add(new StashItem(buyback.LootId, buyback.Amount));
+                    hasGemUnits |= AddPurchasedUnits(purchased, buyback.LootId, buyback.Amount, mintsGem);
                 }
             }
 
             if (next.Currency > long.MaxValue - saleTotal)
                 return StashOperationResult.InvalidInventory;
             long projectedCurrency = next.Currency + saleTotal - purchaseTotal;
-            if (projectedCurrency < 0 ||
-                ExceedsCapacity(next.Loadout, purchased, LocalProfileSnapshot.MaxLoadoutSlots) ||
+            if (projectedCurrency < 0) return StashOperationResult.InvalidInventory;
+            if (ExceedsCapacity(next.Loadout, purchased, LocalProfileSnapshot.MaxLoadoutSlots) ||
                 !TryMerge(next.Loadout, purchased, LocalProfileSnapshot.MaxLoadoutSlots))
-                return StashOperationResult.InvalidInventory;
+                return hasGemUnits ? StashOperationResult.InventoryFull : StashOperationResult.InvalidInventory;
 
             next.Currency = projectedCurrency;
             RecordShopReceipt(next, receipt);
@@ -1684,20 +1691,20 @@ public sealed class LocalProfileStore : IMissionClaimService
 
     public StashOperationResult EvaluateBuyback(ProfileId profileId, ShopTransactionId transactionId,
         LootId lootId, int amount, long totalPrice) =>
-        PlanBuyback(profileId, transactionId, lootId, amount, totalPrice, out _);
+        PlanBuyback(profileId, transactionId, lootId, amount, totalPrice, dryRun: true, out _);
 
     public StashOperationResult TryApplyBuyback(ProfileId profileId, ShopTransactionId transactionId,
         LootId lootId, int amount, long totalPrice)
     {
         lock (_sync)
         {
-            var result = PlanBuyback(profileId, transactionId, lootId, amount, totalPrice, out var next);
+            var result = PlanBuyback(profileId, transactionId, lootId, amount, totalPrice, dryRun: false, out var next);
             return result == StashOperationResult.Success ? Commit(next) : result;
         }
     }
 
     private StashOperationResult PlanBuyback(ProfileId profileId, ShopTransactionId transactionId,
-        LootId lootId, int amount, long totalPrice, out LocalProfileSnapshot next)
+        LootId lootId, int amount, long totalPrice, bool dryRun, out LocalProfileSnapshot next)
     {
         next = null;
         if (!profileId.IsValid || profileId != _profileId || !transactionId.IsValid ||
@@ -1710,9 +1717,14 @@ public sealed class LocalProfileStore : IMissionClaimService
             if (IsShopReceiptApplied(_repository.Snapshot, receipt)) return StashOperationResult.AlreadyApplied;
             var gate = BeginTownMutation(out var current);
             if (gate != StashOperationResult.Success) return gate;
-            var items = new[] { new StashItem(lootId, amount) };
-            if (CannotMintGem(current, lootId) || current.Currency < totalPrice || ExceedsCapacity(current.Loadout, items, LocalProfileSnapshot.MaxLoadoutSlots))
-                return StashOperationResult.InvalidInventory;
+            bool mintsGem = CannotMintGem(current, lootId);
+            if (mintsGem && !dryRun) return StashOperationResult.InvalidInventory;
+            var units = new List<StashItem>();
+            AddPurchasedUnits(units, lootId, amount, mintsGem);
+            IReadOnlyList<StashItem> items = units;
+            if (current.Currency < totalPrice) return StashOperationResult.InvalidInventory;
+            if (ExceedsCapacity(current.Loadout, items, LocalProfileSnapshot.MaxLoadoutSlots))
+                return mintsGem ? StashOperationResult.InventoryFull : StashOperationResult.InvalidInventory;
             var candidate = current.Clone();
             if (!TryMerge(candidate.Loadout, items, LocalProfileSnapshot.MaxLoadoutSlots)) return StashOperationResult.InvalidInventory;
             candidate.Currency -= totalPrice;
@@ -1790,6 +1802,22 @@ public sealed class LocalProfileStore : IMissionClaimService
         snapshot.InventorySchemaVersion >= ApplicationStashServiceBootstrapper.GemInstanceSchemaVersion &&
         _lootCatalog != null && _lootCatalog.TryGet(lootId.Value, out LootDefinition definition) &&
         definition.GemDefinition != null;
+
+    /// <summary>
+    /// Adds the units a purchase or buyback line brings. A gem of a gem-instance schema is <paramref name="amount"/> placeholder units
+    /// that only count slots in a dry run (the instances are the backend's); anything else is one stackable entry, as before.
+    /// </summary>
+    private static bool AddPurchasedUnits(List<StashItem> target, LootId lootId, int amount, bool isInstanceGem)
+    {
+        if (!isInstanceGem)
+        {
+            target.Add(new StashItem(lootId, amount));
+            return false;
+        }
+
+        MerchantGemShopRules.AddProjectedUnits(target, lootId, amount);
+        return true;
+    }
 
     private static void RecordShopReceipt(LocalProfileSnapshot next, ShopTransactionReceipt receipt)
     {

@@ -97,6 +97,18 @@ public sealed class NetworkProjectile : NetworkBehaviour
     [Networked]
     private int EnvironmentalHazardIdValue { get; set; }
 
+    // Elemental component of an imbued weapon shot (TASK-348), committed when the projectile is fired: two primitives, never
+    // re-initialized by Spawned(), copied with the flight snapshot and so restored by the Host Migration state copy.
+    // The base is derived from Damage at impact, so Damage and these two travel and stay fixed together.
+    [Networked]
+    private int ElementalElementValue { get; set; }
+
+    [Networked]
+    private int ElementalLevelValue { get; set; }
+
+    internal ImbueElement ElementalElement => (ImbueElement)ElementalElementValue;
+    internal int ElementalLevel => ElementalLevelValue;
+
     // Doc 24 §6, §6.1: 3D-lite vertical trajectory locked at spawn (no horizontal correction, no homing).
     [Networked] public byte ElevationFloorIndex { get; private set; }
     [Networked] public float OriginLogicalHeight { get; private set; }
@@ -585,6 +597,8 @@ public sealed class NetworkProjectile : NetworkBehaviour
         OwnerEntityIdValue = request.OwnerId.Value;
         EmpowerSourceParticipantValue = empowerSourceId.IsValid ? empowerSourceId.Value : 0;
         EnvironmentalHazardIdValue = request.EnvironmentalHazardId.Value;
+        ElementalElementValue = (int)request.ElementalElement;
+        ElementalLevelValue = request.ElementalLevel;
         Damage = request.Damage;
         DamageType = request.DamageType;
         Direction = request.Direction;
@@ -843,7 +857,9 @@ public sealed class NetworkProjectile : NetworkBehaviour
             KnockbackForce,
             empowerSourceId: empowerSourceId,
             environmentalHazardId: new EntityId(EnvironmentalHazardIdValue),
-            weaponTag: WeaponTag
+            weaponTag: WeaponTag,
+            elementalElement: (ImbueElement)ElementalElementValue,
+            elementalLevel: ElementalLevelValue
         );
 
         _damageResolver.Resolve(in damageRequest);

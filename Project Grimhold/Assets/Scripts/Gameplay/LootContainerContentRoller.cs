@@ -6,7 +6,7 @@ using System.Collections.Generic;
 /// </summary>
 public static class LootContainerContentRoller
 {
-    private struct DeterministicRandom
+    internal struct DeterministicRandom
     {
         private ulong _state;
 
@@ -79,6 +79,12 @@ public static class LootContainerContentRoller
     public const ulong ChaosCoinSalt = 0xC4A05C0192A7E11DUL;
 
     /// <summary>
+    /// Salt of the gem decision stream (Doc 25 section 4). The gem chance, family, type and size are drawn from a stream
+    /// derived from the source seed, so the table selection never changes unless the roll yields a gem.
+    /// </summary>
+    public const ulong GemLootSalt = 0x6E3D5A91B2C47F08UL;
+
+    /// <summary>
     /// Produces the base roll plus at most one distinct bonus stack. The bonus uses
     /// an independent deterministic stream so changing Luck never changes base content.
     /// </summary>
@@ -105,6 +111,32 @@ public static class LootContainerContentRoller
     /// </summary>
     public static bool TryRoll(
         ValidatedLootContainerContentSnapshot snapshot,
+        ulong seed,
+        int additionalLootChanceBasisPoints,
+        bool hasChaosCoin,
+        out IReadOnlyList<LootEntry> result,
+        out string error)
+    {
+        return TryRoll(
+            snapshot,
+            gemSnapshot: null,
+            seed,
+            additionalLootChanceBasisPoints,
+            hasChaosCoin,
+            out result,
+            out error);
+    }
+
+    /// <summary>
+    /// Produces the roll of a source that may yield a gem (Doc 25 section 4). The gem is an outcome of the same roll, not an
+    /// extra one: its chance and resolution come from the profile of <paramref name="gemSnapshot"/> on a salted sub-stream of
+    /// the seed. When the roll yields a gem it takes the place of one of the roll's stacks (the last table selection), or it is
+    /// the only stack when the roll had none, so the stack capacity is never exceeded. A roll without a gem, and every roll with a
+    /// null <paramref name="gemSnapshot"/>, is exactly the roll of the overloads without a profile.
+    /// </summary>
+    public static bool TryRoll(
+        ValidatedLootContainerContentSnapshot snapshot,
+        GemLootSnapshot gemSnapshot,
         ulong seed,
         int additionalLootChanceBasisPoints,
         bool hasChaosCoin,
@@ -145,6 +177,23 @@ public static class LootContainerContentRoller
             return false;
         }
 
+        bool hasGem = false;
+        GemLootDrop gemDrop = default;
+        int gemCatalogIndex = -1;
+        if (gemSnapshot != null)
+        {
+            var gemRandom = new DeterministicRandom(seed ^ GemLootSalt);
+            GemLootProfileValues gemProfile = gemSnapshot.Values;
+            hasGem = GemLootRules.TryRoll(gemProfile, ref gemRandom, out gemDrop);
+            if (hasGem && !gemSnapshot.TryGetCatalogIndex(gemDrop.LootId, out gemCatalogIndex))
+            {
+                error = $"The gem '{gemDrop.LootId}' is not part of the validated gem snapshot.";
+                return false;
+            }
+        }
+
+        // The gem takes the place of one table stack; a roll without stacks yields the gem as its only stack.
+        int tableStackCount = hasGem && stackCount > 0 ? stackCount - 1 : stackCount;
         var candidates = new List<ValidatedLootContainerContentSnapshot.Entry>(snapshot.EntryCount);
         for (int i = 0; i < snapshot.EntryCount; i++)
         {
@@ -152,8 +201,8 @@ public static class LootContainerContentRoller
         }
 
         ulong remainingWeight = snapshot.TotalWeight;
-        var rolled = new List<RolledEntry>(stackCount);
-        for (int selection = 0; selection < stackCount; selection++)
+        var rolled = new List<RolledEntry>(stackCount + 1);
+        for (int selection = 0; selection < tableStackCount; selection++)
         {
             if (candidates.Count == 0 || remainingWeight == 0)
             {
@@ -176,6 +225,11 @@ public static class LootContainerContentRoller
 
             remainingWeight = checked(remainingWeight - selected.Weight);
             candidates.RemoveAt(selectedIndex);
+        }
+
+        if (hasGem)
+        {
+            rolled.Add(new RolledEntry(gemCatalogIndex, new LootEntry(new LootId(gemDrop.LootId), 1)));
         }
 
         if (additionalLootChanceBasisPoints > 0 && candidates.Count > 0 &&
