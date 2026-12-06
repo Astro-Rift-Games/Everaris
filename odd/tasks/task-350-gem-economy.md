@@ -51,13 +51,13 @@ Rule (user, TASK-345 onward): writers write tests first and code but do not run 
 ## Tasks
 | ID | Specs | Route | Status | Commit |
 | --- | --- | --- | --- | --- |
-| T1 | S4, S5 (backend values, instance value, sale price) | worker | done (RED and GREEN observed) | pending authorization |
-| T2 | S1, S2 (loot gem profiles, plain gem drop, materials) | worker | done (RED and GREEN observed) | pending authorization |
-| T3 | S6, S7, S3, S1 (backend catalog, stock, purchase, buyback, mission reward rule, loot secondary at extraction) | worker | done (RED and GREEN observed) | pending authorization |
-| T4 | S4, S5 (Unity mirror of values, parity) | worker | done (RED and GREEN observed) | pending authorization |
-| T5 | S6, S7 (Arcanist gem shop in Unity) | worker | done (RED and GREEN observed) | pending authorization |
-| T6 | S8 + Architecture docs | worker | done (docs) | pending authorization |
-| T7 | All (RED/GREEN + regression) | verifier | done (S1-S8 PASS; no blockers) | pending authorization |
+| T1 | S4, S5 (backend values, instance value, sale price) | worker | done (RED and GREEN observed) | `d573d0e88` |
+| T2 | S1, S2 (loot gem profiles, plain gem drop, materials) | worker | done (RED and GREEN observed) | `dd6510434` |
+| T3 | S6, S7, S3, S1 (backend catalog, stock, purchase, buyback, mission reward rule, loot secondary at extraction) | worker | done (RED and GREEN observed) | `d573d0e88` |
+| T4 | S4, S5 (Unity mirror of values, parity) | worker | done (RED and GREEN observed) | `d5cd70874` |
+| T5 | S6, S7 (Arcanist gem shop in Unity) | worker | done (RED and GREEN observed) | `d5cd70874` |
+| T6 | S8 + Architecture docs | worker | done (docs) | `d5cd70874` |
+| T7 | All (RED/GREEN + regression) | verifier | done (S1-S8 PASS; no blockers) | `d573d0e88`, `dd6510434`, `d5cd70874` |
 
 ## Log
 - L1 (user, 2026-12-05): "Arma la planificación de task-350"
@@ -93,6 +93,7 @@ Rule (user, TASK-345 onward): writers write tests first and code but do not run 
 - L25 (verdicts) S1 PASS; S2 PASS (asset pins; rates provisional); S3 PASS (rule only, not wired to the Claim); S4 PASS; S5 PASS; S6 PASS; S7 PASS; S8 PASS. No blockers.
 - L26 (not run) The full Unity EditMode suite did not finish in about 40 minutes and was cancelled; only the named fixtures ran. No full PlayMode suite, no multi-process Host and Client run, no real backend round trip from the Unity client.
 - L27 (observations, non-blocking) a literal null element in the server's offer array would still throw in `MerchantGemOfferBook`; a gem line whose offer leaves the book between adding and confirming is routed to the Fusion authority, which refuses it; the permanent-offer view reports the Rune Fragment's objectValue as its sell value (existing convention); a Perfect taken into a Raid returns without its secondary (pre-existing, now costlier); only conventional Perfects roll a loot secondary (assumption pending Game Design); valuable containers do not weight the Attunement Gem higher because they share the default table; the Attunement Gem is still a weekly demand candidate; selling several identical gems needs one sale line per instance; `TownCommerceConfiguration.asset` is CRLF throughout; five Editor-regenerated files must stay out of the commit (two Minimap layouts, PlayerInputActions.cs, the LiberationSans fallback font, VersionControlSettings.asset).
+- L28 (2026-12-05) User authorized the commit ("Sí, commiteá"): `d573d0e88` feat(gems): add gem prices, the Arcanist gem catalog and weekly stock; `dd6510434` feat(loot): drop gems from Raid sources by source profile; `d5cd70874` feat(town): mirror gem values and sell gems at the Arcanist. Not merged into New-Testing, not pushed. Five Editor-regenerated files stayed out (two Minimap layout assets, PlayerInputActions.cs, LiberationSans SDF - Fallback.asset, VersionControlSettings.asset). This tracker edit is uncommitted and goes with the next work-unit commit.
 
 ## Manual validation checklist
 - [ ] Raid: gems drop from chests, locked chests, coffins, jars, enemies and the Specter, as instances with a size, and occasionally a Perfect with a secondary effect.
