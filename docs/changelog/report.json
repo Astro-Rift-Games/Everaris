@@ -1,23 +1,23 @@
 {
   "schemaVersion": 1,
-  "rawCommits": 1489,
-  "canonicalEntries": 1486,
+  "rawCommits": 1490,
+  "canonicalEntries": 1487,
   "before": {
+    "Other Changes": 392,
     "Bug Fixes": 253,
     "Tests": 62,
     "Features": 571,
-    "Other Changes": 391,
     "Performance": 2,
     "Documentation": 159,
     "Architecture & Infrastructure": 34,
     "Refactoring": 17
   },
   "after": {
+    "Other Changes": 194,
     "Bug Fixes": 269,
     "Tests": 67,
     "Features": 712,
     "Architecture & Infrastructure": 7,
-    "Other Changes": 193,
     "Performance": 2,
     "Documentation": 177,
     "Maintenance": 32,
@@ -25,6 +25,7 @@
   },
   "systemCountsOverlap": true,
   "systems": {
+    "Input": 39,
     "Networking & Sessions": 433,
     "World & Visibility": 245,
     "Build & Tooling": 790,
@@ -36,7 +37,6 @@
     "Persistence & Backend": 374,
     "Combat": 509,
     "Abilities": 177,
-    "Input": 38,
     "Art & Animation": 301,
     "Unassigned": 63,
     "Audio": 71,
@@ -44,17 +44,18 @@
   },
   "canonical": {
     "sections": {
+      "Other Changes": 193,
       "Bug Fixes": 268,
       "Tests": 67,
       "Features": 711,
       "Architecture & Infrastructure": 7,
-      "Other Changes": 192,
       "Performance": 2,
       "Documentation": 177,
       "Maintenance": 32,
       "Refactoring": 30
     },
     "systems": {
+      "Input": 39,
       "Networking & Sessions": 433,
       "World & Visibility": 243,
       "Build & Tooling": 788,
@@ -66,7 +67,6 @@
       "Persistence & Backend": 374,
       "Combat": 507,
       "Abilities": 175,
-      "Input": 38,
       "Art & Animation": 298,
       "Unassigned": 63,
       "Audio": 71,
@@ -74,6 +74,48 @@
     }
   },
   "unknownEntries": [
+    {
+      "sha": "86e65f923804489234b1d8e194ec7d35f644791c",
+      "url": "https://github.com/Astro-Rift-Games/ProjectGrimhold/commit/86e65f923804489234b1d8e194ec7d35f644791c",
+      "subject": "Update Input System codegen version",
+      "body": "",
+      "date": "2026-12-06T10:41:14-03:00",
+      "files": [
+        "Project Grimhold/Assets/Input/PlayerInputActions.cs",
+        "Project Grimhold/ProjectSettings/VersionControlSettings.asset",
+        "odd/tasks/task-350-gem-economy.md"
+      ],
+      "originalType": null,
+      "originalScope": null,
+      "originalSection": "Other Changes",
+      "breaking": false,
+      "reverts": null,
+      "section": "Other Changes",
+      "confidence": "unknown",
+      "systems": [
+        "Input"
+      ],
+      "evidence": [
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Input/PlayerInputActions.cs",
+          "supports": "Input"
+        },
+        {
+          "source": "message-term",
+          "value": "Input System",
+          "supports": "Input"
+        }
+      ],
+      "diagnostics": [
+        {
+          "code": "ambiguous-kind",
+          "message": "No supported explicit type or anchored historical action. Inspect this commit diff; use an action and object or a Conventional Commit type in future messages."
+        }
+      ],
+      "generic": false,
+      "secondary": false
+    },
     {
       "sha": "7d513841e2982e7e2b609b593993a359be758974",
       "url": "https://github.com/Astro-Rift-Games/ProjectGrimhold/commit/7d513841e2982e7e2b609b593993a359be758974",
@@ -79144,8 +79186,8 @@
       "title": "Unreleased",
       "version": "Unreleased",
       "tag": null,
-      "originalCommits": 612,
-      "canonicalEntries": 612
+      "originalCommits": 613,
+      "canonicalEntries": 613
     },
     {
       "key": "v0.5.0",
@@ -79189,6 +79231,48 @@
     }
   ],
   "commits": [
+    {
+      "sha": "86e65f923804489234b1d8e194ec7d35f644791c",
+      "url": "https://github.com/Astro-Rift-Games/ProjectGrimhold/commit/86e65f923804489234b1d8e194ec7d35f644791c",
+      "subject": "Update Input System codegen version",
+      "body": "",
+      "date": "2026-12-06T10:41:14-03:00",
+      "files": [
+        "Project Grimhold/Assets/Input/PlayerInputActions.cs",
+        "Project Grimhold/ProjectSettings/VersionControlSettings.asset",
+        "odd/tasks/task-350-gem-economy.md"
+      ],
+      "originalType": null,
+      "originalScope": null,
+      "originalSection": "Other Changes",
+      "breaking": false,
+      "reverts": null,
+      "section": "Other Changes",
+      "confidence": "unknown",
+      "systems": [
+        "Input"
+      ],
+      "evidence": [
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Input/PlayerInputActions.cs",
+          "supports": "Input"
+        },
+        {
+          "source": "message-term",
+          "value": "Input System",
+          "supports": "Input"
+        }
+      ],
+      "diagnostics": [
+        {
+          "code": "ambiguous-kind",
+          "message": "No supported explicit type or anchored historical action. Inspect this commit diff; use an action and object or a Conventional Commit type in future messages."
+        }
+      ],
+      "generic": false,
+      "secondary": false
+    },
     {
       "sha": "e3be6f5c0f5cb03a777f0ed5408597cdc226e7c9",
       "url": "https://github.com/Astro-Rift-Games/ProjectGrimhold/commit/e3be6f5c0f5cb03a777f0ed5408597cdc226e7c9",

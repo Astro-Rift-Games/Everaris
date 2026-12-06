@@ -4,11 +4,11 @@
 
 Release: Unreleased
 
-612 original commits; 612 canonical entries.
+613 original commits; 613 canonical entries.
 
 ## Canonical classification
 
-252 features; 175 bug fixes; 2 performance; 4 refactoring; 2 architecture & infrastructure; 87 documentation; 38 tests; 21 maintenance; 31 other changes
+252 features; 175 bug fixes; 2 performance; 4 refactoring; 2 architecture & infrastructure; 87 documentation; 38 tests; 21 maintenance; 32 other changes
 
 | System | Features | Fixes | Refactors / perf | Infrastructure | Secondary | Reverts / other |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: |
@@ -19,7 +19,7 @@ Release: Unreleased
 | Combat | 111 | 45 | 2 | 0 | 32 | 3 |
 | Documentation | 80 | 58 | 1 | 0 | 32 | 2 |
 | Extraction | 43 | 34 | 2 | 0 | 14 | 5 |
-| Input | 4 | 2 | 0 | 1 | 2 | 1 |
+| Input | 4 | 2 | 0 | 1 | 2 | 2 |
 | Inventory & Loot | 140 | 90 | 4 | 2 | 37 | 6 |
 | Movement | 20 | 10 | 0 | 0 | 7 | 1 |
 | Networking & Sessions | 88 | 61 | 0 | 0 | 26 | 2 |
@@ -30,6 +30,43 @@ Release: Unreleased
 | World & Visibility | 75 | 32 | 2 | 0 | 11 | 15 |
 
 ## Original commit records
+
+### 86e65f923804489234b1d8e194ec7d35f644791c
+
+[86e65f923804489234b1d8e194ec7d35f644791c](https://github.com/Astro-Rift-Games/ProjectGrimhold/commit/86e65f923804489234b1d8e194ec7d35f644791c)
+
+Date: 2026-12-06T10:41:14-03:00 · Classification: Other Changes (unknown) · Systems: Input
+
+Flags: primary or unclassified
+
+#### Original subject
+
+```text
+Update Input System codegen version
+```
+
+#### Original body
+
+```text
+
+```
+
+#### Changed paths
+
+```text
+Project Grimhold/Assets/Input/PlayerInputActions.cs
+Project Grimhold/ProjectSettings/VersionControlSettings.asset
+odd/tasks/task-350-gem-economy.md
+```
+
+#### Classification evidence
+
+- path → Input: Project Grimhold/Assets/Input/PlayerInputActions.cs
+- message-term → Input: Input System
+
+#### Diagnostics
+
+- **ambiguous-kind:** No supported explicit type or anchored historical action. Inspect this commit diff; use an action and object or a Conventional Commit type in future messages.
 
 ### e3be6f5c0f5cb03a777f0ed5408597cdc226e7c9
 
