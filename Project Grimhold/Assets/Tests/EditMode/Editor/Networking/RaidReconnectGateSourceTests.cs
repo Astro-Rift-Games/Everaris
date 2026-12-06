@@ -19,11 +19,10 @@ public sealed class RaidReconnectGateSourceTests
             File.ReadAllText(SpawnManagerPath),
             "public override void OnConnectRequest");
 
-        int tokenCheck = body.IndexOf("TryValidateReconnectToken", StringComparison.Ordinal);
-        int rule = body.IndexOf("RaidReconnectAdmissionRules.EvaluateConnectionRequest", StringComparison.Ordinal);
-        int refuse = body.IndexOf("request.Refuse()", rule, StringComparison.Ordinal);
+        int tokenCheck = Anchor(body, "TryValidateReconnectToken");
+        int rule = Anchor(body, "RaidReconnectAdmissionRules.EvaluateConnectionRequest");
+        int refuse = Anchor(body, "request.Refuse()", rule);
 
-        Assert.That(tokenCheck, Is.GreaterThanOrEqualTo(0));
         Assert.That(rule, Is.GreaterThan(tokenCheck));
         Assert.That(refuse, Is.GreaterThan(rule));
         Assert.That(body, Does.Contain("RaidReconnectAdmissionDecision.Reject"));
@@ -38,12 +37,11 @@ public sealed class RaidReconnectGateSourceTests
             File.ReadAllText(SpawnManagerPath),
             "private bool TryHandleReconnectArrival");
 
-        int proof = body.IndexOf("IsReconnectReservationProofValid", StringComparison.Ordinal);
-        int rule = body.IndexOf("RaidReconnectAdmissionRules.EvaluateArrival", StringComparison.Ordinal);
-        int rejection = body.IndexOf("RaidReconnectAdmissionDecision.Reject", StringComparison.Ordinal);
-        int bind = body.IndexOf("TryBindRetainedParticipant(", StringComparison.Ordinal);
+        int proof = Anchor(body, "IsReconnectReservationProofValid");
+        int rule = Anchor(body, "RaidReconnectAdmissionRules.EvaluateArrival");
+        int rejection = Anchor(body, "RaidReconnectAdmissionDecision.Reject");
+        int bind = Anchor(body, "TryBindRetainedParticipant(");
 
-        Assert.That(proof, Is.GreaterThanOrEqualTo(0));
         Assert.That(rule, Is.GreaterThan(proof));
         Assert.That(rejection, Is.GreaterThan(rule));
         Assert.That(bind, Is.GreaterThan(rejection));
@@ -57,18 +55,17 @@ public sealed class RaidReconnectGateSourceTests
             File.ReadAllText(SpawnManagerPath),
             "private bool TryBindRetainedParticipant");
 
-        int raiding = body.IndexOf("RaidParticipantState.Raiding", StringComparison.Ordinal);
-        int extracted = body.IndexOf("RaidParticipantState.Extracted", StringComparison.Ordinal);
-        Assert.That(raiding, Is.GreaterThanOrEqualTo(0));
+        int raiding = Anchor(body, "RaidParticipantState.Raiding");
+        int extracted = Anchor(body, "RaidParticipantState.Extracted");
         Assert.That(extracted, Is.GreaterThan(raiding));
 
         // Participant authority, the Raiding avatar and the Extracted avatar: nothing else receives it.
-        int participantAssignment = body.IndexOf("AssignInputAuthority(", StringComparison.Ordinal);
-        int raidingAvatarAssignment = body.IndexOf("AssignInputAuthority(", participantAssignment + 1, StringComparison.Ordinal);
-        int extractedAvatarAssignment = body.IndexOf("AssignInputAuthority(", raidingAvatarAssignment + 1, StringComparison.Ordinal);
+        int participantAssignment = Anchor(body, "AssignInputAuthority(");
+        int raidingAvatarAssignment = Anchor(body, "AssignInputAuthority(", participantAssignment + 1);
+        int extractedAvatarAssignment = Anchor(body, "AssignInputAuthority(", raidingAvatarAssignment + 1);
+        // The one that must NOT exist: -1 is the expected answer here.
         int unexpectedAssignment = body.IndexOf("AssignInputAuthority(", extractedAvatarAssignment + 1, StringComparison.Ordinal);
 
-        Assert.That(participantAssignment, Is.GreaterThanOrEqualTo(0));
         Assert.That(participantAssignment, Is.LessThan(raiding));
         Assert.That(raidingAvatarAssignment, Is.GreaterThan(raiding).And.LessThan(extracted));
         Assert.That(extractedAvatarAssignment, Is.GreaterThan(extracted));
@@ -86,6 +83,18 @@ public sealed class RaidReconnectGateSourceTests
         Assert.That(body, Does.Not.Contain("Corpse"));
         Assert.That(body, Does.Not.Contain(".Spawn("));
         Assert.That(body, Does.Contain("IsDisconnected = false"));
+    }
+
+    /// <summary>
+    /// Index of <paramref name="anchor"/> in <paramref name="text"/> from <paramref name="from"/>. Fails with a readable message
+    /// when the anchor is absent, instead of letting a later slice throw on a negative index.
+    /// </summary>
+    private static int Anchor(string text, string anchor, int from = 0)
+    {
+        int index = text.IndexOf(anchor, from, StringComparison.Ordinal);
+        Assert.That(index, Is.GreaterThanOrEqualTo(0),
+            $"Expected the source to contain '{anchor}' (searched from offset {from}).");
+        return index;
     }
 
     /// <summary>
