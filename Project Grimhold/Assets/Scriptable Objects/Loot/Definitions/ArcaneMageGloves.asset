@@ -656,3 +656,435 @@ MonoBehaviour:
       EquipmentSprite: {fileID: -1830988944334630321, guid: acb9efeaf049478afe38ee54e6985f37, type: 3}
     - BaseSprite: {fileID: 2099247089051543064, guid: 8c7623ddc2c0b9a4f7d5f243b4e14ef3, type: 3}
       EquipmentSprite: {fileID: -563788397964197515, guid: acb9efeaf049478afe38ee54e6985f37, type: 3}
+    - BaseSprite: {fileID: -7402095047640035486, guid: e6bc86e9cd670f4acc0b6d7705952015, type: 3}
+      EquipmentSprite: {fileID: 2106761547828761328, guid: 79dbe8866761f56d19f6344fe7fac989, type: 3}
+    - BaseSprite: {fileID: 8475487578610305463, guid: e6bc86e9cd670f4acc0b6d7705952015, type: 3}
+      EquipmentSprite: {fileID: 9039475445797392747, guid: 79dbe8866761f56d19f6344fe7fac989, type: 3}
+    - BaseSprite: {fileID: 603720595733391092, guid: e6bc86e9cd670f4acc0b6d7705952015, type: 3}
+      EquipmentSprite: {fileID: 2507186627064285525, guid: 79dbe8866761f56d19f6344fe7fac989, type: 3}
+    - BaseSprite: {fileID: 6788735737288372034, guid: e6bc86e9cd670f4acc0b6d7705952015, type: 3}
+      EquipmentSprite: {fileID: -3371485654048139082, guid: 79dbe8866761f56d19f6344fe7fac989, type: 3}
+    - BaseSprite: {fileID: -6964879764594355841, guid: e6bc86e9cd670f4acc0b6d7705952015, type: 3}
+      EquipmentSprite: {fileID: -8435718763704844661, guid: 79dbe8866761f56d19f6344fe7fac989, type: 3}
+    - BaseSprite: {fileID: -9215886160842563017, guid: e6bc86e9cd670f4acc0b6d7705952015, type: 3}
+      EquipmentSprite: {fileID: -3556541465068163589, guid: 79dbe8866761f56d19f6344fe7fac989, type: 3}
+    - BaseSprite: {fileID: -6092746352068449170, guid: e6bc86e9cd670f4acc0b6d7705952015, type: 3}
+      EquipmentSprite: {fileID: 3115010294425527990, guid: 79dbe8866761f56d19f6344fe7fac989, type: 3}
+    - BaseSprite: {fileID: -5845399543178324542, guid: e6bc86e9cd670f4acc0b6d7705952015, type: 3}
+      EquipmentSprite: {fileID: 2288774537349539553, guid: 79dbe8866761f56d19f6344fe7fac989, type: 3}
+    - BaseSprite: {fileID: -2058831976163549560, guid: 5ccd1260eb8afea0617670906acecf57, type: 3}
+      EquipmentSprite: {fileID: -9047086114765788616, guid: 30e45dafe8827bc949dbdf310adbadef, type: 3}
+    - BaseSprite: {fileID: -6366676328376512704, guid: 5ccd1260eb8afea0617670906acecf57, type: 3}
+      EquipmentSprite: {fileID: -1376033110874133375, guid: 30e45dafe8827bc949dbdf310adbadef, type: 3}
+    - BaseSprite: {fileID: -439766404532955553, guid: 5ccd1260eb8afea0617670906acecf57, type: 3}
+      EquipmentSprite: {fileID: 3652460226783209906, guid: 30e45dafe8827bc949dbdf310adbadef, type: 3}
+    - BaseSprite: {fileID: -3620093700078037971, guid: 5ccd1260eb8afea0617670906acecf57, type: 3}
+      EquipmentSprite: {fileID: 2725869817085803590, guid: 30e45dafe8827bc949dbdf310adbadef, type: 3}
+    - BaseSprite: {fileID: 3848158902667565207, guid: 5ccd1260eb8afea0617670906acecf57, type: 3}
+      EquipmentSprite: {fileID: -757896251740632009, guid: 30e45dafe8827bc949dbdf310adbadef, type: 3}
+    - BaseSprite: {fileID: 7617815560388957603, guid: 5ccd1260eb8afea0617670906acecf57, type: 3}
+      EquipmentSprite: {fileID: -2346512694823647173, guid: 30e45dafe8827bc949dbdf310adbadef, type: 3}
+    - BaseSprite: {fileID: -6119058391519128029, guid: 5ccd1260eb8afea0617670906acecf57, type: 3}
+      EquipmentSprite: {fileID: 838890530213282000, guid: 30e45dafe8827bc949dbdf310adbadef, type: 3}
+    - BaseSprite: {fileID: 7766105819763593264, guid: 5ccd1260eb8afea0617670906acecf57, type: 3}
+      EquipmentSprite: {fileID: -8667999607789450028, guid: 30e45dafe8827bc949dbdf310adbadef, type: 3}
+    - BaseSprite: {fileID: 2438472099251098356, guid: f75f7e0a545b14c78851fa9d283dd07c, type: 3}
+      EquipmentSprite: {fileID: 5712840485257728455, guid: 1ffc5953354ab225ccd4fd63dbb5a9be, type: 3}
+    - BaseSprite: {fileID: 4655421546972676082, guid: f75f7e0a545b14c78851fa9d283dd07c, type: 3}
+      EquipmentSprite: {fileID: 4285189946245673422, guid: 1ffc5953354ab225ccd4fd63dbb5a9be, type: 3}
+    - BaseSprite: {fileID: -1070860040930751606, guid: f75f7e0a545b14c78851fa9d283dd07c, type: 3}
+      EquipmentSprite: {fileID: -8381561396161121039, guid: 1ffc5953354ab225ccd4fd63dbb5a9be, type: 3}
+    - BaseSprite: {fileID: 2025709288742445593, guid: f75f7e0a545b14c78851fa9d283dd07c, type: 3}
+      EquipmentSprite: {fileID: 779623398414927630, guid: 1ffc5953354ab225ccd4fd63dbb5a9be, type: 3}
+    - BaseSprite: {fileID: -8851440666370153936, guid: f75f7e0a545b14c78851fa9d283dd07c, type: 3}
+      EquipmentSprite: {fileID: 412355111202145726, guid: 1ffc5953354ab225ccd4fd63dbb5a9be, type: 3}
+    - BaseSprite: {fileID: -8934597957651421037, guid: f75f7e0a545b14c78851fa9d283dd07c, type: 3}
+      EquipmentSprite: {fileID: 207377731933962579, guid: 1ffc5953354ab225ccd4fd63dbb5a9be, type: 3}
+    - BaseSprite: {fileID: 9027894652457031759, guid: f75f7e0a545b14c78851fa9d283dd07c, type: 3}
+      EquipmentSprite: {fileID: -3928765615408474791, guid: 1ffc5953354ab225ccd4fd63dbb5a9be, type: 3}
+    - BaseSprite: {fileID: 2844959606944704009, guid: f75f7e0a545b14c78851fa9d283dd07c, type: 3}
+      EquipmentSprite: {fileID: 8810230085341066305, guid: 1ffc5953354ab225ccd4fd63dbb5a9be, type: 3}
+    - BaseSprite: {fileID: -6195701451751131263, guid: 4c56fbe75a485a1a5c4929d3d1851599, type: 3}
+      EquipmentSprite: {fileID: -1410820383368705402, guid: 1539987e15e6c3e186c4971243995b1b, type: 3}
+    - BaseSprite: {fileID: -9141704065831400379, guid: 4c56fbe75a485a1a5c4929d3d1851599, type: 3}
+      EquipmentSprite: {fileID: 1691261998219992313, guid: 1539987e15e6c3e186c4971243995b1b, type: 3}
+    - BaseSprite: {fileID: 2908961310822835945, guid: 4c56fbe75a485a1a5c4929d3d1851599, type: 3}
+      EquipmentSprite: {fileID: 3137592583884137220, guid: 1539987e15e6c3e186c4971243995b1b, type: 3}
+    - BaseSprite: {fileID: -3689373766163117038, guid: 4c56fbe75a485a1a5c4929d3d1851599, type: 3}
+      EquipmentSprite: {fileID: 4352098444693073939, guid: 1539987e15e6c3e186c4971243995b1b, type: 3}
+    - BaseSprite: {fileID: 1530527552280112550, guid: 4c56fbe75a485a1a5c4929d3d1851599, type: 3}
+      EquipmentSprite: {fileID: 8443025524487597896, guid: 1539987e15e6c3e186c4971243995b1b, type: 3}
+    - BaseSprite: {fileID: -4563273787774070912, guid: 4c56fbe75a485a1a5c4929d3d1851599, type: 3}
+      EquipmentSprite: {fileID: -4834122601916374770, guid: 1539987e15e6c3e186c4971243995b1b, type: 3}
+    - BaseSprite: {fileID: -1462843753335640071, guid: 4c56fbe75a485a1a5c4929d3d1851599, type: 3}
+      EquipmentSprite: {fileID: 4984826915208949467, guid: 1539987e15e6c3e186c4971243995b1b, type: 3}
+    - BaseSprite: {fileID: -8329273420526252975, guid: 4c56fbe75a485a1a5c4929d3d1851599, type: 3}
+      EquipmentSprite: {fileID: -8096585155005988118, guid: 1539987e15e6c3e186c4971243995b1b, type: 3}
+    - BaseSprite: {fileID: 1082090735222250892, guid: 18c6a3980157efce8ec6f27099d9d686, type: 3}
+      EquipmentSprite: {fileID: 5691765579192796684, guid: 66d224fdf6cade8131eccc948e094260, type: 3}
+    - BaseSprite: {fileID: 5566742691076391310, guid: 18c6a3980157efce8ec6f27099d9d686, type: 3}
+      EquipmentSprite: {fileID: -2682531028785560680, guid: 66d224fdf6cade8131eccc948e094260, type: 3}
+    - BaseSprite: {fileID: -5788938549170166838, guid: 18c6a3980157efce8ec6f27099d9d686, type: 3}
+      EquipmentSprite: {fileID: -6960554545935490556, guid: 66d224fdf6cade8131eccc948e094260, type: 3}
+    - BaseSprite: {fileID: -7828478152945266855, guid: 18c6a3980157efce8ec6f27099d9d686, type: 3}
+      EquipmentSprite: {fileID: 7740353632840473335, guid: 66d224fdf6cade8131eccc948e094260, type: 3}
+    - BaseSprite: {fileID: 8015644138145987718, guid: 18c6a3980157efce8ec6f27099d9d686, type: 3}
+      EquipmentSprite: {fileID: 3000685005562987202, guid: 66d224fdf6cade8131eccc948e094260, type: 3}
+    - BaseSprite: {fileID: 3066340111019536061, guid: 18c6a3980157efce8ec6f27099d9d686, type: 3}
+      EquipmentSprite: {fileID: -632753665536811208, guid: 66d224fdf6cade8131eccc948e094260, type: 3}
+    - BaseSprite: {fileID: 5006177087919505756, guid: 18c6a3980157efce8ec6f27099d9d686, type: 3}
+      EquipmentSprite: {fileID: 6541511304186307880, guid: 66d224fdf6cade8131eccc948e094260, type: 3}
+    - BaseSprite: {fileID: 5295706601994842801, guid: 18c6a3980157efce8ec6f27099d9d686, type: 3}
+      EquipmentSprite: {fileID: -7107098076634396839, guid: 66d224fdf6cade8131eccc948e094260, type: 3}
+    - BaseSprite: {fileID: -2505579135395865471, guid: d8218a87c544a7aea78f8464e98638aa, type: 3}
+      EquipmentSprite: {fileID: -682060644280288604, guid: 7ed8c5ed49cf1e2b48aafedc9cb20c80, type: 3}
+    - BaseSprite: {fileID: 6202622098632985557, guid: d8218a87c544a7aea78f8464e98638aa, type: 3}
+      EquipmentSprite: {fileID: -402880999257378763, guid: 7ed8c5ed49cf1e2b48aafedc9cb20c80, type: 3}
+    - BaseSprite: {fileID: -3714150997142854984, guid: d8218a87c544a7aea78f8464e98638aa, type: 3}
+      EquipmentSprite: {fileID: -6408053495399872203, guid: 7ed8c5ed49cf1e2b48aafedc9cb20c80, type: 3}
+    - BaseSprite: {fileID: -4411253697962723317, guid: d8218a87c544a7aea78f8464e98638aa, type: 3}
+      EquipmentSprite: {fileID: 2267305781286821619, guid: 7ed8c5ed49cf1e2b48aafedc9cb20c80, type: 3}
+    - BaseSprite: {fileID: 6197879840691645655, guid: d8218a87c544a7aea78f8464e98638aa, type: 3}
+      EquipmentSprite: {fileID: -6276060919681759991, guid: 7ed8c5ed49cf1e2b48aafedc9cb20c80, type: 3}
+    - BaseSprite: {fileID: 6285144660162440038, guid: d8218a87c544a7aea78f8464e98638aa, type: 3}
+      EquipmentSprite: {fileID: -620119914142211800, guid: 7ed8c5ed49cf1e2b48aafedc9cb20c80, type: 3}
+    - BaseSprite: {fileID: 3427948911603324804, guid: d8218a87c544a7aea78f8464e98638aa, type: 3}
+      EquipmentSprite: {fileID: -7779297666259400868, guid: 7ed8c5ed49cf1e2b48aafedc9cb20c80, type: 3}
+    - BaseSprite: {fileID: -755407076956513560, guid: d8218a87c544a7aea78f8464e98638aa, type: 3}
+      EquipmentSprite: {fileID: -5353113278683042596, guid: 7ed8c5ed49cf1e2b48aafedc9cb20c80, type: 3}
+    - BaseSprite: {fileID: 5856214682736928092, guid: 018d6f05025764f8d68626e080ac764d, type: 3}
+      EquipmentSprite: {fileID: 5531299406483529151, guid: 95ac0c519895bfe7d9ecb1c7c38b7bd0, type: 3}
+    - BaseSprite: {fileID: -5219027173849228910, guid: 018d6f05025764f8d68626e080ac764d, type: 3}
+      EquipmentSprite: {fileID: -728999241159619016, guid: 95ac0c519895bfe7d9ecb1c7c38b7bd0, type: 3}
+    - BaseSprite: {fileID: 8241752969886774895, guid: 018d6f05025764f8d68626e080ac764d, type: 3}
+      EquipmentSprite: {fileID: 7321894351444265067, guid: 95ac0c519895bfe7d9ecb1c7c38b7bd0, type: 3}
+    - BaseSprite: {fileID: 8450063543967723758, guid: 018d6f05025764f8d68626e080ac764d, type: 3}
+      EquipmentSprite: {fileID: -8762602201194223196, guid: 95ac0c519895bfe7d9ecb1c7c38b7bd0, type: 3}
+    - BaseSprite: {fileID: 4477508411539596955, guid: 9a52e60f9ea601eb207146d1a6a78486, type: 3}
+      EquipmentSprite: {fileID: 1305715097848797964, guid: 3126b5804d275f95493f8932b27ce6be, type: 3}
+    - BaseSprite: {fileID: 183962898967492323, guid: 9a52e60f9ea601eb207146d1a6a78486, type: 3}
+      EquipmentSprite: {fileID: 4689154770752129833, guid: 3126b5804d275f95493f8932b27ce6be, type: 3}
+    - BaseSprite: {fileID: 6853705629932403480, guid: 9a52e60f9ea601eb207146d1a6a78486, type: 3}
+      EquipmentSprite: {fileID: -3783231250992748742, guid: 3126b5804d275f95493f8932b27ce6be, type: 3}
+    - BaseSprite: {fileID: 3643732213741642537, guid: 9a52e60f9ea601eb207146d1a6a78486, type: 3}
+      EquipmentSprite: {fileID: -3475633600406702505, guid: 3126b5804d275f95493f8932b27ce6be, type: 3}
+    - BaseSprite: {fileID: -915156337662206769, guid: 5e5a41fda93fac20050fbe07c508cb06, type: 3}
+      EquipmentSprite: {fileID: -7088146323237270913, guid: e6f973e991f8dc8b0df495b456098494, type: 3}
+    - BaseSprite: {fileID: -8892384869220338039, guid: 5e5a41fda93fac20050fbe07c508cb06, type: 3}
+      EquipmentSprite: {fileID: 3041326125194300786, guid: e6f973e991f8dc8b0df495b456098494, type: 3}
+    - BaseSprite: {fileID: -1687066400427921737, guid: 5e5a41fda93fac20050fbe07c508cb06, type: 3}
+      EquipmentSprite: {fileID: -4148467506905673893, guid: e6f973e991f8dc8b0df495b456098494, type: 3}
+    - BaseSprite: {fileID: -722112198510516279, guid: 5e5a41fda93fac20050fbe07c508cb06, type: 3}
+      EquipmentSprite: {fileID: -3786371131490291153, guid: e6f973e991f8dc8b0df495b456098494, type: 3}
+    - BaseSprite: {fileID: 9145683504122672907, guid: a8969fbe562fd649540214c7d30ae15a, type: 3}
+      EquipmentSprite: {fileID: -2438080812204226853, guid: dee4e386e17a4d2c9c5e4a412a97a1b9, type: 3}
+    - BaseSprite: {fileID: 6926936622258238232, guid: a8969fbe562fd649540214c7d30ae15a, type: 3}
+      EquipmentSprite: {fileID: -7854550167888148425, guid: dee4e386e17a4d2c9c5e4a412a97a1b9, type: 3}
+    - BaseSprite: {fileID: 9091076425390888651, guid: a8969fbe562fd649540214c7d30ae15a, type: 3}
+      EquipmentSprite: {fileID: 6416623326885894942, guid: dee4e386e17a4d2c9c5e4a412a97a1b9, type: 3}
+    - BaseSprite: {fileID: -7492994947214536939, guid: a8969fbe562fd649540214c7d30ae15a, type: 3}
+      EquipmentSprite: {fileID: -537739802026256880, guid: dee4e386e17a4d2c9c5e4a412a97a1b9, type: 3}
+    - BaseSprite: {fileID: 5299367365407012973, guid: 8d75670a34c90f0030eca1e631358554, type: 3}
+      EquipmentSprite: {fileID: -8919723456622191578, guid: 71641a2b25e5e7105492605e6a5fe811, type: 3}
+    - BaseSprite: {fileID: -3127732481618556315, guid: 8d75670a34c90f0030eca1e631358554, type: 3}
+      EquipmentSprite: {fileID: -5298258676571934363, guid: 71641a2b25e5e7105492605e6a5fe811, type: 3}
+    - BaseSprite: {fileID: 6325434375303268681, guid: 8d75670a34c90f0030eca1e631358554, type: 3}
+      EquipmentSprite: {fileID: -3074088949146713112, guid: 71641a2b25e5e7105492605e6a5fe811, type: 3}
+    - BaseSprite: {fileID: -5782721707607070536, guid: 8d75670a34c90f0030eca1e631358554, type: 3}
+      EquipmentSprite: {fileID: 279446105241710199, guid: 71641a2b25e5e7105492605e6a5fe811, type: 3}
+    - BaseSprite: {fileID: -5496703971589246939, guid: 73a1763d5d24e7b4a467c2f2ca45dd50, type: 3}
+      EquipmentSprite: {fileID: 7493180200638528277, guid: 9e6221a80ab84729fae587e8a8cb14f8, type: 3}
+    - BaseSprite: {fileID: 42962417642102211, guid: 73a1763d5d24e7b4a467c2f2ca45dd50, type: 3}
+      EquipmentSprite: {fileID: 4441165694020063041, guid: 9e6221a80ab84729fae587e8a8cb14f8, type: 3}
+    - BaseSprite: {fileID: -6901627138247707828, guid: 73a1763d5d24e7b4a467c2f2ca45dd50, type: 3}
+      EquipmentSprite: {fileID: -8935861645529481887, guid: 9e6221a80ab84729fae587e8a8cb14f8, type: 3}
+    - BaseSprite: {fileID: 5935208662505286217, guid: 73a1763d5d24e7b4a467c2f2ca45dd50, type: 3}
+      EquipmentSprite: {fileID: -2998639986431147775, guid: 9e6221a80ab84729fae587e8a8cb14f8, type: 3}
+    - BaseSprite: {fileID: 4704511722689637930, guid: cb2fd3c461a0a9ff176d1947e36ed7a9, type: 3}
+      EquipmentSprite: {fileID: -4236414460260593887, guid: d9401f95abc3f387255681b583b83bb3, type: 3}
+    - BaseSprite: {fileID: -4710058829160047527, guid: cb2fd3c461a0a9ff176d1947e36ed7a9, type: 3}
+      EquipmentSprite: {fileID: -6652026796817491342, guid: d9401f95abc3f387255681b583b83bb3, type: 3}
+    - BaseSprite: {fileID: 8986847824950213323, guid: cb2fd3c461a0a9ff176d1947e36ed7a9, type: 3}
+      EquipmentSprite: {fileID: -1550392787201734492, guid: d9401f95abc3f387255681b583b83bb3, type: 3}
+    - BaseSprite: {fileID: 4958886625797973292, guid: cb2fd3c461a0a9ff176d1947e36ed7a9, type: 3}
+      EquipmentSprite: {fileID: 4557928284220501235, guid: d9401f95abc3f387255681b583b83bb3, type: 3}
+    - BaseSprite: {fileID: 8503235401315618100, guid: cb2fd3c461a0a9ff176d1947e36ed7a9, type: 3}
+      EquipmentSprite: {fileID: 8843797251574262712, guid: d9401f95abc3f387255681b583b83bb3, type: 3}
+    - BaseSprite: {fileID: -3408213687418154747, guid: cb2fd3c461a0a9ff176d1947e36ed7a9, type: 3}
+      EquipmentSprite: {fileID: 8436952920490097213, guid: d9401f95abc3f387255681b583b83bb3, type: 3}
+    - BaseSprite: {fileID: -3159948982596673341, guid: 868a8a10154fbc1654d1b1db64436e7d, type: 3}
+      EquipmentSprite: {fileID: -1702371486373636617, guid: 2895b145fa130afb4b6d49ce4e5baf5f, type: 3}
+    - BaseSprite: {fileID: -4815962077236966331, guid: 868a8a10154fbc1654d1b1db64436e7d, type: 3}
+      EquipmentSprite: {fileID: 3458192147525045274, guid: 2895b145fa130afb4b6d49ce4e5baf5f, type: 3}
+    - BaseSprite: {fileID: -7076467728417706516, guid: 868a8a10154fbc1654d1b1db64436e7d, type: 3}
+      EquipmentSprite: {fileID: 8992517680491594482, guid: 2895b145fa130afb4b6d49ce4e5baf5f, type: 3}
+    - BaseSprite: {fileID: 4179678569558340823, guid: 868a8a10154fbc1654d1b1db64436e7d, type: 3}
+      EquipmentSprite: {fileID: 7574717728918871060, guid: 2895b145fa130afb4b6d49ce4e5baf5f, type: 3}
+    - BaseSprite: {fileID: -3529378313326272108, guid: 868a8a10154fbc1654d1b1db64436e7d, type: 3}
+      EquipmentSprite: {fileID: 2578118933375650483, guid: 2895b145fa130afb4b6d49ce4e5baf5f, type: 3}
+    - BaseSprite: {fileID: -6594944100097094544, guid: 868a8a10154fbc1654d1b1db64436e7d, type: 3}
+      EquipmentSprite: {fileID: 99584853622117718, guid: 2895b145fa130afb4b6d49ce4e5baf5f, type: 3}
+    - BaseSprite: {fileID: -8073352685629611737, guid: 9b212fe88e6277a87ba652b4d96845d9, type: 3}
+      EquipmentSprite: {fileID: -8049337789079252001, guid: 74e95eab25e1b0f0ce5a46846c1ed46a, type: 3}
+    - BaseSprite: {fileID: 8054642385241630659, guid: 9b212fe88e6277a87ba652b4d96845d9, type: 3}
+      EquipmentSprite: {fileID: -1791933138457915672, guid: 74e95eab25e1b0f0ce5a46846c1ed46a, type: 3}
+    - BaseSprite: {fileID: -8315946679131128938, guid: 9b212fe88e6277a87ba652b4d96845d9, type: 3}
+      EquipmentSprite: {fileID: -6419301436823155682, guid: 74e95eab25e1b0f0ce5a46846c1ed46a, type: 3}
+    - BaseSprite: {fileID: 6261618093240396701, guid: 9b212fe88e6277a87ba652b4d96845d9, type: 3}
+      EquipmentSprite: {fileID: -4350931626277773876, guid: 74e95eab25e1b0f0ce5a46846c1ed46a, type: 3}
+    - BaseSprite: {fileID: -7465198038972939895, guid: 9b212fe88e6277a87ba652b4d96845d9, type: 3}
+      EquipmentSprite: {fileID: 3418875925546512272, guid: 74e95eab25e1b0f0ce5a46846c1ed46a, type: 3}
+    - BaseSprite: {fileID: 8983611410695901185, guid: 9b212fe88e6277a87ba652b4d96845d9, type: 3}
+      EquipmentSprite: {fileID: -1346172268986412622, guid: 74e95eab25e1b0f0ce5a46846c1ed46a, type: 3}
+    - BaseSprite: {fileID: 7793473530107627883, guid: 208007c0d59a6bc64b68606eab64b9dd, type: 3}
+      EquipmentSprite: {fileID: 4151105789869971004, guid: 0c397b84b6aa4adb9223a4b92e785449, type: 3}
+    - BaseSprite: {fileID: 7491276112741584841, guid: 208007c0d59a6bc64b68606eab64b9dd, type: 3}
+      EquipmentSprite: {fileID: -3902315125507390127, guid: 0c397b84b6aa4adb9223a4b92e785449, type: 3}
+    - BaseSprite: {fileID: 4209777802180087840, guid: 208007c0d59a6bc64b68606eab64b9dd, type: 3}
+      EquipmentSprite: {fileID: -4310982217696524467, guid: 0c397b84b6aa4adb9223a4b92e785449, type: 3}
+    - BaseSprite: {fileID: -1280529778520690055, guid: 208007c0d59a6bc64b68606eab64b9dd, type: 3}
+      EquipmentSprite: {fileID: 5455235575544808183, guid: 0c397b84b6aa4adb9223a4b92e785449, type: 3}
+    - BaseSprite: {fileID: -7865854122867175097, guid: 208007c0d59a6bc64b68606eab64b9dd, type: 3}
+      EquipmentSprite: {fileID: -1999905087558984823, guid: 0c397b84b6aa4adb9223a4b92e785449, type: 3}
+    - BaseSprite: {fileID: -1231307010974098792, guid: 208007c0d59a6bc64b68606eab64b9dd, type: 3}
+      EquipmentSprite: {fileID: -5301876902389094770, guid: 0c397b84b6aa4adb9223a4b92e785449, type: 3}
+    - BaseSprite: {fileID: 5509724362291503974, guid: f9ed0ee541c88724c6f502a10e34c570, type: 3}
+      EquipmentSprite: {fileID: 1444886064224700850, guid: 05666381da5965b03d4ebc4f49bf7810, type: 3}
+    - BaseSprite: {fileID: -6959039343068345974, guid: f9ed0ee541c88724c6f502a10e34c570, type: 3}
+      EquipmentSprite: {fileID: -2148040909245987850, guid: 05666381da5965b03d4ebc4f49bf7810, type: 3}
+    - BaseSprite: {fileID: -4558483004317584565, guid: f9ed0ee541c88724c6f502a10e34c570, type: 3}
+      EquipmentSprite: {fileID: 6229871941883532223, guid: 05666381da5965b03d4ebc4f49bf7810, type: 3}
+    - BaseSprite: {fileID: -4134503647300298299, guid: f9ed0ee541c88724c6f502a10e34c570, type: 3}
+      EquipmentSprite: {fileID: 6518116806944223790, guid: 05666381da5965b03d4ebc4f49bf7810, type: 3}
+    - BaseSprite: {fileID: 8419470794969398919, guid: f9ed0ee541c88724c6f502a10e34c570, type: 3}
+      EquipmentSprite: {fileID: 4423638167325254100, guid: 05666381da5965b03d4ebc4f49bf7810, type: 3}
+    - BaseSprite: {fileID: 6607300481694100742, guid: f9ed0ee541c88724c6f502a10e34c570, type: 3}
+      EquipmentSprite: {fileID: 6841361110179037780, guid: 05666381da5965b03d4ebc4f49bf7810, type: 3}
+    - BaseSprite: {fileID: -2745793586189695450, guid: 0ec0dcf77250783af3aa080b87327a36, type: 3}
+      EquipmentSprite: {fileID: 5710155004626200104, guid: 672ff27bd9118763ffad5a1474cf9da1, type: 3}
+    - BaseSprite: {fileID: 3375285551810355265, guid: 0ec0dcf77250783af3aa080b87327a36, type: 3}
+      EquipmentSprite: {fileID: 5531596644247836892, guid: 672ff27bd9118763ffad5a1474cf9da1, type: 3}
+    - BaseSprite: {fileID: 1185048442332620110, guid: 0ec0dcf77250783af3aa080b87327a36, type: 3}
+      EquipmentSprite: {fileID: 7432335533513576559, guid: 672ff27bd9118763ffad5a1474cf9da1, type: 3}
+    - BaseSprite: {fileID: 8399891820645791066, guid: 0ec0dcf77250783af3aa080b87327a36, type: 3}
+      EquipmentSprite: {fileID: -6141968248224037923, guid: 672ff27bd9118763ffad5a1474cf9da1, type: 3}
+    - BaseSprite: {fileID: 2457295398123446524, guid: 0ec0dcf77250783af3aa080b87327a36, type: 3}
+      EquipmentSprite: {fileID: -6192349975367979637, guid: 672ff27bd9118763ffad5a1474cf9da1, type: 3}
+    - BaseSprite: {fileID: 2308132995747192742, guid: 0ec0dcf77250783af3aa080b87327a36, type: 3}
+      EquipmentSprite: {fileID: -5544207177212937766, guid: 672ff27bd9118763ffad5a1474cf9da1, type: 3}
+    - BaseSprite: {fileID: 4982743731798206432, guid: 8438834dc30f3449f80e07ac9d83edcf, type: 3}
+      EquipmentSprite: {fileID: -6980644471425559367, guid: 2edca407476903bf031912aae7fb218e, type: 3}
+    - BaseSprite: {fileID: 3859487837014729955, guid: 8438834dc30f3449f80e07ac9d83edcf, type: 3}
+      EquipmentSprite: {fileID: -517265542514616790, guid: 2edca407476903bf031912aae7fb218e, type: 3}
+    - BaseSprite: {fileID: 2543490583829889856, guid: 8438834dc30f3449f80e07ac9d83edcf, type: 3}
+      EquipmentSprite: {fileID: -5712826739484007776, guid: 2edca407476903bf031912aae7fb218e, type: 3}
+    - BaseSprite: {fileID: -2856907246962237710, guid: 8438834dc30f3449f80e07ac9d83edcf, type: 3}
+      EquipmentSprite: {fileID: 3744313807460409214, guid: 2edca407476903bf031912aae7fb218e, type: 3}
+    - BaseSprite: {fileID: -6424526006992048584, guid: 8438834dc30f3449f80e07ac9d83edcf, type: 3}
+      EquipmentSprite: {fileID: -1775537017350305130, guid: 2edca407476903bf031912aae7fb218e, type: 3}
+    - BaseSprite: {fileID: -2813725671000604164, guid: 8438834dc30f3449f80e07ac9d83edcf, type: 3}
+      EquipmentSprite: {fileID: -6097756440665310097, guid: 2edca407476903bf031912aae7fb218e, type: 3}
+    - BaseSprite: {fileID: -2958315697346084628, guid: 8438834dc30f3449f80e07ac9d83edcf, type: 3}
+      EquipmentSprite: {fileID: 7330302067827866728, guid: 2edca407476903bf031912aae7fb218e, type: 3}
+    - BaseSprite: {fileID: 3611914544730792170, guid: 8438834dc30f3449f80e07ac9d83edcf, type: 3}
+      EquipmentSprite: {fileID: 6703428967588495425, guid: 2edca407476903bf031912aae7fb218e, type: 3}
+    - BaseSprite: {fileID: -6336610120816379752, guid: 3c64b54119bd61a13488fe5f21ec78e0, type: 3}
+      EquipmentSprite: {fileID: -6899603991520035884, guid: 7a8bf5b4b8c7e1ddf3d5b9cffdeab961, type: 3}
+    - BaseSprite: {fileID: -2664170328855340613, guid: 3c64b54119bd61a13488fe5f21ec78e0, type: 3}
+      EquipmentSprite: {fileID: -4124833858777780421, guid: 7a8bf5b4b8c7e1ddf3d5b9cffdeab961, type: 3}
+    - BaseSprite: {fileID: 3575930072327273100, guid: 3c64b54119bd61a13488fe5f21ec78e0, type: 3}
+      EquipmentSprite: {fileID: -7347618534567640551, guid: 7a8bf5b4b8c7e1ddf3d5b9cffdeab961, type: 3}
+    - BaseSprite: {fileID: -2605372771709505933, guid: 3c64b54119bd61a13488fe5f21ec78e0, type: 3}
+      EquipmentSprite: {fileID: 9153110768309415661, guid: 7a8bf5b4b8c7e1ddf3d5b9cffdeab961, type: 3}
+    - BaseSprite: {fileID: -3154510818969253847, guid: 3c64b54119bd61a13488fe5f21ec78e0, type: 3}
+      EquipmentSprite: {fileID: -979763374924871727, guid: 7a8bf5b4b8c7e1ddf3d5b9cffdeab961, type: 3}
+    - BaseSprite: {fileID: 7132502968534939633, guid: 3c64b54119bd61a13488fe5f21ec78e0, type: 3}
+      EquipmentSprite: {fileID: 2695159301854568860, guid: 7a8bf5b4b8c7e1ddf3d5b9cffdeab961, type: 3}
+    - BaseSprite: {fileID: -950682114982035812, guid: 3c64b54119bd61a13488fe5f21ec78e0, type: 3}
+      EquipmentSprite: {fileID: 3383727577909893412, guid: 7a8bf5b4b8c7e1ddf3d5b9cffdeab961, type: 3}
+    - BaseSprite: {fileID: 8990726300846634987, guid: 3c64b54119bd61a13488fe5f21ec78e0, type: 3}
+      EquipmentSprite: {fileID: 6887409283024457904, guid: 7a8bf5b4b8c7e1ddf3d5b9cffdeab961, type: 3}
+    - BaseSprite: {fileID: -7092501296625615191, guid: b7b4b69a4012b88b88d02c56e2c9de51, type: 3}
+      EquipmentSprite: {fileID: 4341552756503444591, guid: e6a13fba1165e1104a6dae8f42af50c6, type: 3}
+    - BaseSprite: {fileID: 8883279834175829378, guid: b7b4b69a4012b88b88d02c56e2c9de51, type: 3}
+      EquipmentSprite: {fileID: -7479095060678524622, guid: e6a13fba1165e1104a6dae8f42af50c6, type: 3}
+    - BaseSprite: {fileID: -391225704326478463, guid: b7b4b69a4012b88b88d02c56e2c9de51, type: 3}
+      EquipmentSprite: {fileID: -1240472017407608894, guid: e6a13fba1165e1104a6dae8f42af50c6, type: 3}
+    - BaseSprite: {fileID: 6470545037688341627, guid: b7b4b69a4012b88b88d02c56e2c9de51, type: 3}
+      EquipmentSprite: {fileID: -2734696358949170435, guid: e6a13fba1165e1104a6dae8f42af50c6, type: 3}
+    - BaseSprite: {fileID: 5850827763474664914, guid: b7b4b69a4012b88b88d02c56e2c9de51, type: 3}
+      EquipmentSprite: {fileID: 9037041013657875388, guid: e6a13fba1165e1104a6dae8f42af50c6, type: 3}
+    - BaseSprite: {fileID: -4546924529031611123, guid: b7b4b69a4012b88b88d02c56e2c9de51, type: 3}
+      EquipmentSprite: {fileID: 1877387475820623173, guid: e6a13fba1165e1104a6dae8f42af50c6, type: 3}
+    - BaseSprite: {fileID: 3822671400075465219, guid: b7b4b69a4012b88b88d02c56e2c9de51, type: 3}
+      EquipmentSprite: {fileID: 648087618311018851, guid: e6a13fba1165e1104a6dae8f42af50c6, type: 3}
+    - BaseSprite: {fileID: -6648101791565965290, guid: b7b4b69a4012b88b88d02c56e2c9de51, type: 3}
+      EquipmentSprite: {fileID: -609129222653512426, guid: e6a13fba1165e1104a6dae8f42af50c6, type: 3}
+    - BaseSprite: {fileID: -6852250454363104464, guid: 176edf60647117ad65a0796bd8e7cfb7, type: 3}
+      EquipmentSprite: {fileID: -348472252594933019, guid: 352ccb6eede47ea5e566aacdcd71a36a, type: 3}
+    - BaseSprite: {fileID: 5161148498281409944, guid: 176edf60647117ad65a0796bd8e7cfb7, type: 3}
+      EquipmentSprite: {fileID: 8972452485514745620, guid: 352ccb6eede47ea5e566aacdcd71a36a, type: 3}
+    - BaseSprite: {fileID: -2401102510111221127, guid: 176edf60647117ad65a0796bd8e7cfb7, type: 3}
+      EquipmentSprite: {fileID: 4334502632993279702, guid: 352ccb6eede47ea5e566aacdcd71a36a, type: 3}
+    - BaseSprite: {fileID: -5889240282129083760, guid: 176edf60647117ad65a0796bd8e7cfb7, type: 3}
+      EquipmentSprite: {fileID: 8071484093733669906, guid: 352ccb6eede47ea5e566aacdcd71a36a, type: 3}
+    - BaseSprite: {fileID: 9048566757716315935, guid: 176edf60647117ad65a0796bd8e7cfb7, type: 3}
+      EquipmentSprite: {fileID: 3582508179976129996, guid: 352ccb6eede47ea5e566aacdcd71a36a, type: 3}
+    - BaseSprite: {fileID: 8565908458935992191, guid: 176edf60647117ad65a0796bd8e7cfb7, type: 3}
+      EquipmentSprite: {fileID: 467276712918378942, guid: 352ccb6eede47ea5e566aacdcd71a36a, type: 3}
+    - BaseSprite: {fileID: -1096994109344206682, guid: 176edf60647117ad65a0796bd8e7cfb7, type: 3}
+      EquipmentSprite: {fileID: -1701860638025583664, guid: 352ccb6eede47ea5e566aacdcd71a36a, type: 3}
+    - BaseSprite: {fileID: 627949686752604687, guid: 176edf60647117ad65a0796bd8e7cfb7, type: 3}
+      EquipmentSprite: {fileID: -8624959912093290836, guid: 352ccb6eede47ea5e566aacdcd71a36a, type: 3}
+    - BaseSprite: {fileID: 8582839578369942205, guid: d68c197b5b27e467273e45068736ed39, type: 3}
+      EquipmentSprite: {fileID: -7130481992518381219, guid: f39da7e36ce08c2aaf50f963f1cca71e, type: 3}
+    - BaseSprite: {fileID: 6014291289415916233, guid: d68c197b5b27e467273e45068736ed39, type: 3}
+      EquipmentSprite: {fileID: -2709628967886702040, guid: f39da7e36ce08c2aaf50f963f1cca71e, type: 3}
+    - BaseSprite: {fileID: -8599634304522487916, guid: d68c197b5b27e467273e45068736ed39, type: 3}
+      EquipmentSprite: {fileID: 5839937932526795458, guid: f39da7e36ce08c2aaf50f963f1cca71e, type: 3}
+    - BaseSprite: {fileID: 2456518372381643485, guid: d68c197b5b27e467273e45068736ed39, type: 3}
+      EquipmentSprite: {fileID: -7805552602013459235, guid: f39da7e36ce08c2aaf50f963f1cca71e, type: 3}
+    - BaseSprite: {fileID: -6378863503809770286, guid: d68c197b5b27e467273e45068736ed39, type: 3}
+      EquipmentSprite: {fileID: -4248673430027112195, guid: f39da7e36ce08c2aaf50f963f1cca71e, type: 3}
+    - BaseSprite: {fileID: -749233374839859347, guid: d68c197b5b27e467273e45068736ed39, type: 3}
+      EquipmentSprite: {fileID: -7617648349640765101, guid: f39da7e36ce08c2aaf50f963f1cca71e, type: 3}
+    - BaseSprite: {fileID: -3836261546461550780, guid: d68c197b5b27e467273e45068736ed39, type: 3}
+      EquipmentSprite: {fileID: 7448616167259718995, guid: f39da7e36ce08c2aaf50f963f1cca71e, type: 3}
+    - BaseSprite: {fileID: 1648035067989034012, guid: d68c197b5b27e467273e45068736ed39, type: 3}
+      EquipmentSprite: {fileID: -7499960677750712871, guid: f39da7e36ce08c2aaf50f963f1cca71e, type: 3}
+    - BaseSprite: {fileID: 549796414895460354, guid: 6f3c3301ee60a6dec7e090bd58b7169e, type: 3}
+      EquipmentSprite: {fileID: 2403838482079775569, guid: 09e4e02c4105d2bcbc23dca0b268f245, type: 3}
+    - BaseSprite: {fileID: 2369554652983439429, guid: 6f3c3301ee60a6dec7e090bd58b7169e, type: 3}
+      EquipmentSprite: {fileID: 5896546381558003156, guid: 09e4e02c4105d2bcbc23dca0b268f245, type: 3}
+    - BaseSprite: {fileID: -8909457229708718307, guid: 6f3c3301ee60a6dec7e090bd58b7169e, type: 3}
+      EquipmentSprite: {fileID: -370146365172541315, guid: 09e4e02c4105d2bcbc23dca0b268f245, type: 3}
+    - BaseSprite: {fileID: -7292554120181328930, guid: 6f3c3301ee60a6dec7e090bd58b7169e, type: 3}
+      EquipmentSprite: {fileID: 3749547870896669433, guid: 09e4e02c4105d2bcbc23dca0b268f245, type: 3}
+    - BaseSprite: {fileID: 3717305214422818583, guid: 6f3c3301ee60a6dec7e090bd58b7169e, type: 3}
+      EquipmentSprite: {fileID: 5895134631515154891, guid: 09e4e02c4105d2bcbc23dca0b268f245, type: 3}
+    - BaseSprite: {fileID: -400023423326889102, guid: 6f3c3301ee60a6dec7e090bd58b7169e, type: 3}
+      EquipmentSprite: {fileID: -6764397060952138603, guid: 09e4e02c4105d2bcbc23dca0b268f245, type: 3}
+    - BaseSprite: {fileID: 5210441115730480547, guid: 6f3c3301ee60a6dec7e090bd58b7169e, type: 3}
+      EquipmentSprite: {fileID: 6926502178283501110, guid: 09e4e02c4105d2bcbc23dca0b268f245, type: 3}
+    - BaseSprite: {fileID: 1018654911060117721, guid: 6f3c3301ee60a6dec7e090bd58b7169e, type: 3}
+      EquipmentSprite: {fileID: 334340644442096389, guid: 09e4e02c4105d2bcbc23dca0b268f245, type: 3}
+    - BaseSprite: {fileID: -5696273204972235261, guid: ed265d7ea14619e03e34c343664c0c0d, type: 3}
+      EquipmentSprite: {fileID: -173216422572465545, guid: f354ca5ef10ee41a8d21c325afcae60c, type: 3}
+    - BaseSprite: {fileID: -476373558487868172, guid: ed265d7ea14619e03e34c343664c0c0d, type: 3}
+      EquipmentSprite: {fileID: -7641036052806723941, guid: f354ca5ef10ee41a8d21c325afcae60c, type: 3}
+    - BaseSprite: {fileID: 318395599707192814, guid: ed265d7ea14619e03e34c343664c0c0d, type: 3}
+      EquipmentSprite: {fileID: 7837789781706487580, guid: f354ca5ef10ee41a8d21c325afcae60c, type: 3}
+    - BaseSprite: {fileID: -3394334149703430211, guid: ed265d7ea14619e03e34c343664c0c0d, type: 3}
+      EquipmentSprite: {fileID: -3576593251751288768, guid: f354ca5ef10ee41a8d21c325afcae60c, type: 3}
+    - BaseSprite: {fileID: 1989060333755585815, guid: bc2f0664bc980e727b8cc8f7e7e1d8ae, type: 3}
+      EquipmentSprite: {fileID: -5843734610692758945, guid: e8cdd92995322cb830b0059034b31b96, type: 3}
+    - BaseSprite: {fileID: -5265987239987088889, guid: bc2f0664bc980e727b8cc8f7e7e1d8ae, type: 3}
+      EquipmentSprite: {fileID: 5978278241333862765, guid: e8cdd92995322cb830b0059034b31b96, type: 3}
+    - BaseSprite: {fileID: -7274003097525774220, guid: bc2f0664bc980e727b8cc8f7e7e1d8ae, type: 3}
+      EquipmentSprite: {fileID: -1114350495607689396, guid: e8cdd92995322cb830b0059034b31b96, type: 3}
+    - BaseSprite: {fileID: 1514518538273497016, guid: bc2f0664bc980e727b8cc8f7e7e1d8ae, type: 3}
+      EquipmentSprite: {fileID: 1862719882454880538, guid: e8cdd92995322cb830b0059034b31b96, type: 3}
+    - BaseSprite: {fileID: -8189737402453205462, guid: 068814ecfad6a522246b2849407fb330, type: 3}
+      EquipmentSprite: {fileID: 4573224342420557149, guid: cde9727c0dc1d2bfee6aac35fb9e679d, type: 3}
+    - BaseSprite: {fileID: 4399775164775914270, guid: 068814ecfad6a522246b2849407fb330, type: 3}
+      EquipmentSprite: {fileID: 7440914676674773691, guid: cde9727c0dc1d2bfee6aac35fb9e679d, type: 3}
+    - BaseSprite: {fileID: 2707627888060716698, guid: 068814ecfad6a522246b2849407fb330, type: 3}
+      EquipmentSprite: {fileID: 6923935882029041835, guid: cde9727c0dc1d2bfee6aac35fb9e679d, type: 3}
+    - BaseSprite: {fileID: -171950060307463896, guid: 068814ecfad6a522246b2849407fb330, type: 3}
+      EquipmentSprite: {fileID: -4999994639019515138, guid: cde9727c0dc1d2bfee6aac35fb9e679d, type: 3}
+    - BaseSprite: {fileID: 1527854719155617418, guid: 9f3ebe3868673f9e9aee35d89ee9a7c2, type: 3}
+      EquipmentSprite: {fileID: -4444089909206289825, guid: ee2549aaa9670c19f6b1efe807394c72, type: 3}
+    - BaseSprite: {fileID: -1443106236083369711, guid: 9f3ebe3868673f9e9aee35d89ee9a7c2, type: 3}
+      EquipmentSprite: {fileID: 3512961040133277465, guid: ee2549aaa9670c19f6b1efe807394c72, type: 3}
+    - BaseSprite: {fileID: 91940926964437150, guid: 9f3ebe3868673f9e9aee35d89ee9a7c2, type: 3}
+      EquipmentSprite: {fileID: 8170282758665348522, guid: ee2549aaa9670c19f6b1efe807394c72, type: 3}
+    - BaseSprite: {fileID: -8320127762782062083, guid: 9f3ebe3868673f9e9aee35d89ee9a7c2, type: 3}
+      EquipmentSprite: {fileID: -5780678647273292297, guid: ee2549aaa9670c19f6b1efe807394c72, type: 3}
+    - BaseSprite: {fileID: -7978233651816414945, guid: e02b775ab50fa47f99acd096957d8fe0, type: 3}
+      EquipmentSprite: {fileID: 5693329358901447734, guid: 79a911ce8798bc805a02b18fc2464eb6, type: 3}
+    - BaseSprite: {fileID: 4247233579811716387, guid: e02b775ab50fa47f99acd096957d8fe0, type: 3}
+      EquipmentSprite: {fileID: 3167749566508118608, guid: 79a911ce8798bc805a02b18fc2464eb6, type: 3}
+    - BaseSprite: {fileID: -591610713242246801, guid: e02b775ab50fa47f99acd096957d8fe0, type: 3}
+      EquipmentSprite: {fileID: 457513421657702890, guid: 79a911ce8798bc805a02b18fc2464eb6, type: 3}
+    - BaseSprite: {fileID: 2344326117920109785, guid: e02b775ab50fa47f99acd096957d8fe0, type: 3}
+      EquipmentSprite: {fileID: 8720194451706552616, guid: 79a911ce8798bc805a02b18fc2464eb6, type: 3}
+    - BaseSprite: {fileID: 1848832510569537331, guid: f6c6d102288bca9c47c719d927b7a658, type: 3}
+      EquipmentSprite: {fileID: 4519461120160843836, guid: 518b66702a82aa04f703f71d458a96c5, type: 3}
+    - BaseSprite: {fileID: -2628781729197103464, guid: f6c6d102288bca9c47c719d927b7a658, type: 3}
+      EquipmentSprite: {fileID: -696228221827719816, guid: 518b66702a82aa04f703f71d458a96c5, type: 3}
+    - BaseSprite: {fileID: -5094902935380001625, guid: f6c6d102288bca9c47c719d927b7a658, type: 3}
+      EquipmentSprite: {fileID: 5347589895227156656, guid: 518b66702a82aa04f703f71d458a96c5, type: 3}
+    - BaseSprite: {fileID: -1466965942986651079, guid: f6c6d102288bca9c47c719d927b7a658, type: 3}
+      EquipmentSprite: {fileID: 3810472154256119724, guid: 518b66702a82aa04f703f71d458a96c5, type: 3}
+    - BaseSprite: {fileID: 2697612362773475059, guid: 4a5fb1bd70c55d454219b93ac2a2c80a, type: 3}
+      EquipmentSprite: {fileID: 3086883954614098076, guid: 93a14ca74271205d6a6455085e611057, type: 3}
+    - BaseSprite: {fileID: -8401142582798390192, guid: 4a5fb1bd70c55d454219b93ac2a2c80a, type: 3}
+      EquipmentSprite: {fileID: 6957177434106349120, guid: 93a14ca74271205d6a6455085e611057, type: 3}
+    - BaseSprite: {fileID: -401571013206098516, guid: 4a5fb1bd70c55d454219b93ac2a2c80a, type: 3}
+      EquipmentSprite: {fileID: 5319648578381013445, guid: 93a14ca74271205d6a6455085e611057, type: 3}
+    - BaseSprite: {fileID: -2746815361181759322, guid: 4a5fb1bd70c55d454219b93ac2a2c80a, type: 3}
+      EquipmentSprite: {fileID: 9043300074627362416, guid: 93a14ca74271205d6a6455085e611057, type: 3}
+    - BaseSprite: {fileID: 5871647564100424468, guid: 4a5fb1bd70c55d454219b93ac2a2c80a, type: 3}
+      EquipmentSprite: {fileID: -7558740605774578315, guid: 93a14ca74271205d6a6455085e611057, type: 3}
+    - BaseSprite: {fileID: -3572887753894206152, guid: 4a5fb1bd70c55d454219b93ac2a2c80a, type: 3}
+      EquipmentSprite: {fileID: -8099825353567516142, guid: 93a14ca74271205d6a6455085e611057, type: 3}
+    - BaseSprite: {fileID: 7174650702370686207, guid: 72bf1800f1acd8eeeecf699f9c74c26c, type: 3}
+      EquipmentSprite: {fileID: -3024423841938713768, guid: df5dcf19a7f692bac688e4ca8d9c10fd, type: 3}
+    - BaseSprite: {fileID: -4206594356187068667, guid: 72bf1800f1acd8eeeecf699f9c74c26c, type: 3}
+      EquipmentSprite: {fileID: -8687616763819208870, guid: df5dcf19a7f692bac688e4ca8d9c10fd, type: 3}
+    - BaseSprite: {fileID: 2639081990353940861, guid: 72bf1800f1acd8eeeecf699f9c74c26c, type: 3}
+      EquipmentSprite: {fileID: 8875084544852982776, guid: df5dcf19a7f692bac688e4ca8d9c10fd, type: 3}
+    - BaseSprite: {fileID: 8094621170592515029, guid: 72bf1800f1acd8eeeecf699f9c74c26c, type: 3}
+      EquipmentSprite: {fileID: -2837486523811343448, guid: df5dcf19a7f692bac688e4ca8d9c10fd, type: 3}
+    - BaseSprite: {fileID: -9048434609457487611, guid: 72bf1800f1acd8eeeecf699f9c74c26c, type: 3}
+      EquipmentSprite: {fileID: -2941180812479185371, guid: df5dcf19a7f692bac688e4ca8d9c10fd, type: 3}
+    - BaseSprite: {fileID: 4409831370417436894, guid: 72bf1800f1acd8eeeecf699f9c74c26c, type: 3}
+      EquipmentSprite: {fileID: 1542928470789944066, guid: df5dcf19a7f692bac688e4ca8d9c10fd, type: 3}
+    - BaseSprite: {fileID: -1925356209611793750, guid: 507c84ac08e8dfe4d09493b1c93ba2e4, type: 3}
+      EquipmentSprite: {fileID: 249088349432142362, guid: d2e471a37c8ad410e7d2c169c0ded29b, type: 3}
+    - BaseSprite: {fileID: 6934439804174889441, guid: 507c84ac08e8dfe4d09493b1c93ba2e4, type: 3}
+      EquipmentSprite: {fileID: -4146061489661629996, guid: d2e471a37c8ad410e7d2c169c0ded29b, type: 3}
+    - BaseSprite: {fileID: -3147138979063920495, guid: 507c84ac08e8dfe4d09493b1c93ba2e4, type: 3}
+      EquipmentSprite: {fileID: -5452393617237707394, guid: d2e471a37c8ad410e7d2c169c0ded29b, type: 3}
+    - BaseSprite: {fileID: 5068865978626132456, guid: 507c84ac08e8dfe4d09493b1c93ba2e4, type: 3}
+      EquipmentSprite: {fileID: 7193665289152583992, guid: d2e471a37c8ad410e7d2c169c0ded29b, type: 3}
+    - BaseSprite: {fileID: 7444767546526322021, guid: 507c84ac08e8dfe4d09493b1c93ba2e4, type: 3}
+      EquipmentSprite: {fileID: 7840934409235438111, guid: d2e471a37c8ad410e7d2c169c0ded29b, type: 3}
+    - BaseSprite: {fileID: -5722916469985159359, guid: 507c84ac08e8dfe4d09493b1c93ba2e4, type: 3}
+      EquipmentSprite: {fileID: -8479824090521582154, guid: d2e471a37c8ad410e7d2c169c0ded29b, type: 3}
+    - BaseSprite: {fileID: 4958976950410548700, guid: 891a54504fd81dd35def6370ee053f88, type: 3}
+      EquipmentSprite: {fileID: -2760263012939746237, guid: 1829de450dfb89cbe3dff167a607b7b6, type: 3}
+    - BaseSprite: {fileID: 3717763630290420168, guid: 891a54504fd81dd35def6370ee053f88, type: 3}
+      EquipmentSprite: {fileID: -7039254575104927728, guid: 1829de450dfb89cbe3dff167a607b7b6, type: 3}
+    - BaseSprite: {fileID: 6202964560039572254, guid: 891a54504fd81dd35def6370ee053f88, type: 3}
+      EquipmentSprite: {fileID: 9145324734055902338, guid: 1829de450dfb89cbe3dff167a607b7b6, type: 3}
+    - BaseSprite: {fileID: 327907804288468705, guid: 891a54504fd81dd35def6370ee053f88, type: 3}
+      EquipmentSprite: {fileID: 8947561435971855997, guid: 1829de450dfb89cbe3dff167a607b7b6, type: 3}
+    - BaseSprite: {fileID: 8206784413236315099, guid: 891a54504fd81dd35def6370ee053f88, type: 3}
+      EquipmentSprite: {fileID: 2483229482188777673, guid: 1829de450dfb89cbe3dff167a607b7b6, type: 3}
+    - BaseSprite: {fileID: -4175449658528011902, guid: 891a54504fd81dd35def6370ee053f88, type: 3}
+      EquipmentSprite: {fileID: -5814281464320347279, guid: 1829de450dfb89cbe3dff167a607b7b6, type: 3}
+    - BaseSprite: {fileID: 7235587125742129066, guid: c3745f327b4bc41c1844f57626d61098, type: 3}
+      EquipmentSprite: {fileID: -8501731581548172410, guid: 499a3a3f8475f1b9a17749a7f68e270f, type: 3}
+    - BaseSprite: {fileID: -2373641451918637610, guid: c3745f327b4bc41c1844f57626d61098, type: 3}
+      EquipmentSprite: {fileID: 1493529672352695757, guid: 499a3a3f8475f1b9a17749a7f68e270f, type: 3}
+    - BaseSprite: {fileID: -8701002830185334214, guid: c3745f327b4bc41c1844f57626d61098, type: 3}
+      EquipmentSprite: {fileID: 8652695935802122615, guid: 499a3a3f8475f1b9a17749a7f68e270f, type: 3}
+    - BaseSprite: {fileID: -2654470612615139529, guid: c3745f327b4bc41c1844f57626d61098, type: 3}
+      EquipmentSprite: {fileID: -7657133967565721650, guid: 499a3a3f8475f1b9a17749a7f68e270f, type: 3}
+    - BaseSprite: {fileID: 8689558894958068683, guid: c3745f327b4bc41c1844f57626d61098, type: 3}
+      EquipmentSprite: {fileID: -1000647659352928484, guid: 499a3a3f8475f1b9a17749a7f68e270f, type: 3}
+    - BaseSprite: {fileID: -6533625548736492584, guid: c3745f327b4bc41c1844f57626d61098, type: 3}
+      EquipmentSprite: {fileID: 525878192332443279, guid: 499a3a3f8475f1b9a17749a7f68e270f, type: 3}
+    - BaseSprite: {fileID: 7148614458133620087, guid: 7cccd5f960caf42b3719b9d3182eede6, type: 3}
+      EquipmentSprite: {fileID: 1950177602828041151, guid: 59e1c4827e269a1f60f096e7db01ca6e, type: 3}
+    - BaseSprite: {fileID: -8645762660824284653, guid: 7cccd5f960caf42b3719b9d3182eede6, type: 3}
+      EquipmentSprite: {fileID: -2988270540492478980, guid: 59e1c4827e269a1f60f096e7db01ca6e, type: 3}
+    - BaseSprite: {fileID: 6730115182701671411, guid: 7cccd5f960caf42b3719b9d3182eede6, type: 3}
+      EquipmentSprite: {fileID: 8235230769368405897, guid: 59e1c4827e269a1f60f096e7db01ca6e, type: 3}
+    - BaseSprite: {fileID: -1216022339988804265, guid: 7cccd5f960caf42b3719b9d3182eede6, type: 3}
+      EquipmentSprite: {fileID: -1931569638000375149, guid: 59e1c4827e269a1f60f096e7db01ca6e, type: 3}
+    - BaseSprite: {fileID: -3392443114235526488, guid: 7cccd5f960caf42b3719b9d3182eede6, type: 3}
+      EquipmentSprite: {fileID: -8751639084408862611, guid: 59e1c4827e269a1f60f096e7db01ca6e, type: 3}
+    - BaseSprite: {fileID: 157207770260989611, guid: 7cccd5f960caf42b3719b9d3182eede6, type: 3}
+      EquipmentSprite: {fileID: -3247960754475816591, guid: 59e1c4827e269a1f60f096e7db01ca6e, type: 3}

@@ -312,13 +312,16 @@ local function planFrame(dir, spec)
   return plan
 end
 
-local function renderFrame(plan, skin)
+-- stanceOf(skin, module, dir) -> 96x96 source image of the part; defaults to the shipped colour stance (SK.stance). The normal
+-- map exporter (export_normals.lua) passes the normal-map stance so the same plan moves the normals.
+local function renderFrame(plan, skin, stanceOf)
+  stanceOf = stanceOf or SK.stance
   local dir = plan.dir
   local layers = {}
 
   -- Legs: each leg is cut at SPLIT_X, loses the same rows and is stretched / shifted like the base leg
   local legs = blank()
-  local legsStance = SK.stance(skin, "Legs", dir)
+  local legsStance = stanceOf(skin, "Legs", dir)
   for _, side in ipairs(plan.legOrder or { -1, 1 }) do -- later legs are drawn on top where the two legs overlap
     local part = (side < 0) and columns(legsStance, 0, SPLIT_X) or columns(legsStance, SPLIT_X + 1, FRAME - 1)
     part = removeRows(part, plan.legRows)
@@ -331,11 +334,11 @@ local function renderFrame(plan, skin)
   end
   layers.Legs = legs
 
-  layers.Body = shifted(removeRows(SK.stance(skin, "Body", dir), plan.bodyRemoved), plan.bodyShift.dx, plan.bodyShift.dy)
-  layers.Head = shifted(SK.stance(skin, "Head", dir), plan.headShift.dx, plan.headShift.dy)
+  layers.Body = shifted(removeRows(stanceOf(skin, "Body", dir), plan.bodyRemoved), plan.bodyShift.dx, plan.bodyShift.dy)
+  layers.Head = shifted(stanceOf(skin, "Head", dir), plan.headShift.dx, plan.headShift.dy)
   for _, module in ipairs({ "LeftHand", "RightHand" }) do
     local o = plan.handShift[module]
-    layers[module] = shifted(SK.stance(skin, module, dir), o.dx, o.dy)
+    layers[module] = shifted(stanceOf(skin, module, dir), o.dx, o.dy)
   end
   return layers
 end
@@ -554,6 +557,15 @@ local function saveSprite(anim, dir, frames)
       if gifSkins[skin.name] then saveGif(anim, dir, frames, skin) end
     end
   end
+end
+
+-- Library mode (VS_LIBRARY = true): hand the frame plans to another script (export_normals.lua) instead of building
+-- the .aseprite sources and GIFs.
+if VS_LIBRARY then
+  return {
+    ANIMS = ANIMS, DIRS = DIRS, MIRROR_OF = MIRROR_OF,
+    planFrame = planFrame, renderFrame = renderFrame, mirrorPlan = mirrorPlan,
+  }
 end
 
 local only = {}

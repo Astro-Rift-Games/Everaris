@@ -3,9 +3,9 @@
 HacknPlan ART-51 (Doc 24). The base modular character was approved first; this pass extends the same clips to the six
 equipment Sets (ArcaneMage, ArmyRanger, FireMage, ForestRanger, HeavyArmor, LightArmor). Climb is two clips, each aligned to the real
 prop sprites, **back facings only** (N, NE, NW), with the hands kept next to the body and no leg spread (see Technical sheet).
-**Pending Art/Programming agreement**: nothing here is integrated. The sources live outside `Assets/` (Unity does not import
-them); the per-module sheets were exported into `Assets/Art/Character` for testing (see Export to Unity). No AnimationClips,
-Animator or code exist for these clips.
+**Pending Art/Programming agreement**: the Animator is not wired and the weapon is not hidden yet. The sources live outside `Assets/`
+(Unity does not import them); the per-module sheets and normal maps were exported into `Assets/Art/Character` (see Export to Unity), and the
+AnimationClips and the Set sprite mappings exist (see Clips in Unity). No Animator state, parameter or code uses them.
 
 ## Technical sheet
 
@@ -69,7 +69,7 @@ are sub-pixel at 16 PPU and ignored.
 | `preview/sets/<Set>/` | per Set: 18 GIFs `<Clip>_<facing>.gif` (Base module + Set part, 4x, character only) and `onprop/ClimbLadder_N.gif`, `onprop/ClimbRope_N.gif` (same window and loop as `preview/onprop`) |
 | `preview/sets/` | `contact_sheet_<Set>.png` (all clips and facings, same layout as the Base sheet) and `overview.png` |
 | `preview/onprop/` | 8 GIFs (96x128 window at 4x, 384x512): `<Clip>_<facing>.gif` for the 6 climb clips, two loops while the character rises, plus `ClimbLadder_N_down.gif` and `ClimbRope_N_down.gif` (reverse, descending); and `contact_sheet_onprop.png` |
-| `tools/` | `vertical_states.lua` (builder, recipes as data), `skins.lua` (skins, source sprites, layer order), `climb_props.lua` (prop alignment and grip rows), `verify.lua` (structural checks), `contact_sheet.lua` (sheets and overview), `onprop_preview.lua`, `export_sheets.lua` (per-module sprite sheets), `verify_sheets.lua` (round trip of the sheets), `write_sheet_metas.py` (copies the sheets into `Assets/` with their `.meta`) |
+| `tools/` | `vertical_states.lua` (builder, recipes as data), `skins.lua` (skins, source sprites, layer order), `climb_props.lua` (prop alignment and grip rows), `verify.lua` (structural checks), `contact_sheet.lua` (sheets and overview), `onprop_preview.lua`, `export_sheets.lua` (per-module sprite sheets), `verify_sheets.lua` (round trip of the sheets), `write_sheet_metas.py` (copies the sheets into `Assets/` with their `.meta`), `export_normals.lua`, `verify_normal_sheets.py`, `write_normal_metas.py` (normal maps, see Normal maps), `map_equipment.py` and `verify_sorting.py` (Set mappings and hand sorting, see Clips in Unity) |
 
 `contact_sheet.png`: rows are ClimbLadder N,NE,NW, ClimbRope N,NE,NW, Fall S,N,SE,NE,SW,NW, then Land (same order);
 columns are frames 1-8 (unused cells are darker). Each cell is a 40x52 window of the frame at
@@ -136,8 +136,8 @@ sheet): Climb puts both hands under the Head, Fall and Land use the Walk order, 
 
 Each PNG has a `.meta` cloned from the Walk sheet of the same module (Base) or Set part (Sets), `Walk` facing N: same texture
 settings (PPU 16, Point, no compression, Multiple, slice pivot `{0,0}`); new GUID; one 96x96 slice per frame named
-`<file name>_<i>` (`_0` is frame 1) with unique internal IDs. The reference's `_NormalMap` secondary texture is dropped: no
-normal maps exist for these clips (Walk sheets ship one per sheet). Each new folder has a folder `.meta` too.
+`<file name>_<i>` (`_0` is frame 1) with unique internal IDs. The reference's `_NormalMap` secondary texture is dropped from the
+colour sheet metas at this step; `write_normal_metas.py` links it afterwards (see Normal maps). Each new folder has a folder `.meta` too.
 
 ```text
 VS_ROOT, VS_CHAR as above; VS_EXPORT_OUT = "<scratch folder>"        -- Aseprite run_lua, filter with VS_ONLY / VS_DIRS / VS_SKINS
@@ -148,6 +148,84 @@ python tools/write_sheet_metas.py --src "<scratch folder>"           -- copies P
 
 GUIDs and internal IDs derive from the asset path, so a re-run reproduces them; the script aborts on any GUID already used in
 `Assets`, `Packages` or `Library/PackageCache`. Export to a scratch folder first, so the Editor never sees a PNG without its `.meta`.
+
+## Normal maps (`_NormalMap` companions)
+
+630 `<sheet>_NormalMap.png` files, one next to every colour sheet above (same folder, same size, same frame layout), each with a
+`.meta`, and the colour sheet's `.meta` links it as the `_NormalMap` secondary texture, like the Walk sheets. Nothing is drawn: the
+source of every normal pixel is **frame 1 of the shipped Idle `_NormalMap` sheet** of the same part, facing and skin
+(`<Module>/Idle/Player-<Module>-Idle-<dir>-Sheet_NormalMap.png`, `Sets/Sets/<Set>/Idle/Set-<Set>-<Part>-Idle-<dir>-Sheet_NormalMap.png`;
+210 sources, all present). Each shipped normal sheet is **fully opaque**: the silhouette carries the normals and everything else is the
+flat value **(128, 128, 255, 255)**; no silhouette pixel has that value, so "non-background" is exactly the colour silhouette
+(`export_normals.lua` asserts it for every source part).
+
+- The frame plans are those of the colour sheets: `vertical_states.lua` in library mode (`VS_LIBRARY = true` returns `planFrame`,
+  `renderFrame`, `mirrorPlan` and the clip recipes without building the sources; `renderFrame` takes an optional stance provider,
+  defaulting to the colour stance). The normal stance is masked with the colour stance, moved by the plan (whole-pixel shifts, rows
+  removed or duplicated, grip placement), then composited over the flat background, so vacated pixels are background.
+- Normals are **never flipped** (a flip would need the red channel inverted and would light SW/NW from the wrong side). SW and NW, for
+  **every skin including Base**, render `mirrorPlan(plan of SE / NE)` on the shipped SW/NW Idle normal source. The Base result still
+  covers exactly the colour pixels (the Base colour SW/NW is the flipped SE/NE).
+- Meta: cloned from the `Walk` facing N `_NormalMap` meta of the same module or Set part (35 files, one canonical form; the script
+  checks it): Normal map texture type, sRGB off, Point, no compression, one sprite covering the whole strip (rect width 768 / 384 / 576),
+  pivot `{0,0}`; new GUID and internal ID derived from the asset path.
+- Colour metas change only by `secondaryTextures: []` becoming the three-line `_NormalMap` block the Walk sheets carry.
+
+```text
+VS_ROOT, VS_CHAR as above; VS_EXPORT_OUT = "<scratch folder>"        -- Aseprite run_lua, filter with VS_ONLY / VS_DIRS / VS_SKINS
+dofile(VS_ROOT .. "/tools/export_normals.lua")                       -- ~210 PNGs per call is fine; one call per clip
+python tools/verify_normal_sheets.py --normals "<scratch folder>"    -- before copying: Pillow + numpy
+python tools/write_normal_metas.py --src "<scratch folder>"          -- copies PNG + .meta into Assets/Art/Character, links the colour metas; --check dry run
+python tools/verify_normal_sheets.py                                 -- after copying, against Assets
+```
+
+`verify_normal_sheets.py` checks, over the 630 sheets and 3780 frames: same size and full opacity; per frame, the non-background
+pixels equal the opaque pixels of the colour frame (0 px mismatch); every normal value occurs in the Idle normal of the part; and
+Land frame 6 equals Idle frame 1 of the shipped normal sheet (0 px, all six facings, every skin).
+
+## Clips in Unity (AnimationClips and Set mappings)
+
+54 clips, 12 fps, one sprite key per frame (frame `i` -> `<sheet>_<i>`, `_0` is frame 1), written by the Editor script
+`Assets/Editor/Animation/VerticalStateClipBuilder.cs` (menu `Tools/Animations/Build Vertical State Clips`, or `VerticalStateClipBuilder.BuildAll()`
+through the Unity Pipeline; re-running rewrites the same assets in place and keeps their GUIDs). An Editor script was chosen over a text generator
+because `AnimationUtility` writes valid clips, binding tables and curve tangents, and the sprite lookup goes through the AssetDatabase (the same
+APIs as `DirectionalAnimationGenerator`).
+
+| Clips | Path | Facings | Loop | Length |
+| --- | --- | --- | --- | --- |
+| ClimbLadder, ClimbRope (8 frames) | `Assets/Animations/Player/<Motion>/<Motion>_<Dir>.anim` | N, NE, NW | yes | 0.667 s |
+| Fall (4 frames) | same | six | yes | 0.333 s |
+| Land (6 frames) | same | six | no | 0.5 s |
+
+Each motion also has `LeftHand/LeftHand_<Motion>_<Dir>.anim` and `RightHand/RightHand_<Motion>_<Dir>.anim` (36 hand clips), the way Idle, Walk, Sprint and
+Knockback do, for the hand layers of `Character.controller` (they are full-weight, unmasked layers that override the base layer, so a future
+vertical state needs a hand state with these clips). Body clips key `m_Sprite` on `Legs`, `Body`, `Head`, `LeftHandPivot/LeftHand` and
+`RightHandPivot/RightHand`; the existing body clips key hand sprites on the root paths `LeftHand`/`RightHand`, which do not exist on `NetworkPlayer.prefab`,
+so these clips use the real pivot paths (the hand clips carry the same keys). Hand clips key the sprite and `m_SortingOrder` of their own hand only. No events.
+
+**No grip keys.** The clips carry no `WeaponPose`, `MainHandGrip` or `OffHandGrip` curves: the agreed decision is to hide the held weapon during
+Climb, Fall and Land. Hiding it (and any weapon visual) is a Programming follow-up; nothing here hides it.
+
+**Sorting** (`m_SortingOrder`, stepped keys; prefab: Legs 0, Body 2, Left hand 4, Head 6, Right hand 30; an equipment layer follows its base part one slot above):
+
+| Clips | Left hand | Right hand | Resulting order |
+| --- | --- | --- | --- |
+| Climb (all frames) | 4 | 4 | Legs, Body, LeftHand, RightHand, Head: both hands (and gloves, 5) under the Head (6), over the Body (2) and Armor (3); the hands never overlap each other, so the tie is harmless |
+| Fall, Land | 4 | 30 | Legs, Body, LeftHand, Head, RightHand |
+| Land, last frame of N, NE, NW | -2 | -2 | the shipped Idle stance (hands behind the Body), so Land hands over to Idle without a changed pixel |
+
+The Idle values were not reused as they are: Idle draws the front-facing left hand at 22 and the back-facing hands at -2, which differs from the authored Fall/Land
+layer order by up to 12 px per frame (Land frames 4-6 of NE/NW with any Set, Fall S with HeavyArmor). `tools/verify_sorting.py` composites the shipped sheets (Base and every
+Set part over its Base module) with these values and compares them with the source composite (1092 composites, 0 px difference).
+
+**Sets** are never keyed in a clip. `PlayerArmorPresenter` copies each base renderer's sprite through `EquipmentVisualDefinition.ResolveSprite`, so every Set
+LootDefinition (24 assets under `Assets/Scriptable Objects/Loot/Definitions`) gets one `_spriteMappings` entry per base sprite and frame: 108 per part (ClimbLadder 24, ClimbRope 24, Fall 24, Land 36), 216 for the two gloves.
+`python tools/map_equipment.py` learns the part pairs from the Idle/S mappings each definition already has, appends the new entries after the last one and touches nothing else
+(`--check` is a dry run; a base sprite already mapped is skipped). `ArmorSetCatalogTests` requires them.
+
+Tests: `VerticalStateClipsTests` (sprites, times, loop flags, lengths, no events, no grip keys, every binding path on `NetworkPlayer.prefab`, hand depth) and `ArmorSetCatalogTests`.
+
+Limits: Land is 0.5 s here; gameplay Landing runs 0.25 / 0.70 s, so playback speed is the Animator's call. Climb is tuned for 18 px/s (ladder) and 15 px/s (rope) at 12 fps.
 
 ## Checks (`tools/verify.lua`, reopening the saved files)
 
@@ -197,8 +275,7 @@ extent changes and Base pixels showing through differently than in the stance.
   leg length only drops or repeats interior rows, so the shortest legs are 3 rows (N) or 2 rows (NE/NW near leg) and
   read as stubs, like the shipped stance legs.
 - Hand/Head depth: Fall and Land keep the sheet order and the Base hands never overlap the Base Head (a Set's headgear can, see the Set limitations below). Climb stacks the hands
-  under the Head (see Technical sheet); in Unity the back facings key hand sorting per frame, so the in-game
-  depth is the integration's choice, but the previews and the mirror guarantee assume this order.
+  under the Head (see Technical sheet); the Climb clips key both hands under the Head (see Clips in Unity), which keeps the previews and the mirror guarantee.
 - Climb on the real props: back facings only (N, NE, NW). The facing is not forced while climbing (see Prop
   alignment), so a front facing can still occur in game; no Climb pose exists for it (the requester chose back-only).
   The character has no arms, so the hands read as small skin-coloured nubs beside the Head (ladder) or on both sides of
@@ -209,8 +286,9 @@ extent changes and Base pixels showing through differently than in the stance.
   the gripped hand slide. Tying clip speed to climb speed is a Programming decision.
 - The on-prop GIFs restart with the character jumping back to the start of the prop after 2 loops
   (previews only).
-- No AnimationClips, Animator states, hand-grip offsets or Unity integration beyond the sheet export (none were requested). The sheets
-  have no `_NormalMap` companions, so the Lit sprites use the default flat normal until Art provides them.
+- No Animator states, hand-grip offsets or weapon hiding (the clips and Set mappings exist, see Clips in Unity; the Animator and the weapon-hiding code were not requested).
+  The normal maps reuse the shipped Idle normals moved with the colour plan, so squash rows, repeated leg rows and re-gripped hands carry
+  the normals of the stance pixels they copy; the lighting was not seen in Unity.
 - Sets, headgear vs hands (same offsets as the Base hands, so the gloves stay registered): the Hat, Hood, Helmet and plume rise up to 4
   rows above the Base Head, so in Climb they hide hands. Visible hand pixels per frame: **ClimbRope** ArcaneMage right hand 0 px in frames
   2-6 (N and NE; **NW uses the shipped NW hat, so it is not the mirror**: right hand 0 px in frames 1, 2, 6, 7, 8 and 3-7 px in frames 3-5, left hand 2-11 px), HeavyArmor left hand 0 px in frames 1, 2, 6, 7, 8 (N and NE; NE right hand 3-7 px in frames 1-4, 8; NW with the shipped NW helmet: left hand 0 px in frames 2-6, 3-7 px in frames 1, 7, 8, right hand 3-10 px); the other Sets match the

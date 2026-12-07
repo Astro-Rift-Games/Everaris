@@ -17,13 +17,33 @@ namespace Tests.EditMode.Equipment
         private const string CharacterArtFolder = "Assets/Art/Character";
 
         private static readonly string[] Directions = { "N", "NE", "NW", "S", "SE", "SW" };
+        // Climb is authored for the back facings only; every other motion has the six facings.
+        private static readonly string[] BackDirections = { "N", "NE", "NW" };
         private static readonly MotionSpec[] Motions =
         {
-            new("Idle", 6),
-            new("Walk", 8),
-            new("Sprint", 8),
-            new("Knockback", 4)
+            new("Idle", 6, Directions),
+            new("Walk", 8, Directions),
+            new("Sprint", 8, Directions),
+            new("Knockback", 4, Directions),
+            new("ClimbLadder", 8, BackDirections),
+            new("ClimbRope", 8, BackDirections),
+            new("Fall", 4, Directions),
+            new("Land", 6, Directions)
         };
+
+        private static int ExpectedMappingsPerPart
+        {
+            get
+            {
+                int count = 0;
+                foreach (MotionSpec motion in Motions)
+                {
+                    count += motion.FrameCount * motion.Directions.Length;
+                }
+
+                return count;
+            }
+        }
 
         private static readonly DefinitionSpec[] Definitions =
         {
@@ -212,8 +232,9 @@ namespace Tests.EditMode.Equipment
             {
                 LootDefinition definition = LoadDefinition(spec);
                 Dictionary<Sprite, Sprite> mappings = ReadMappings(definition, spec);
-                // Idle 6 + Walk 8 + Sprint 8 + Knockback 4 frames, in six facings.
-                int expectedCount = 156 * spec.Parts.Length;
+                // Idle 6 + Walk 8 + Sprint 8 + Knockback 4 frames and Fall 4 + Land 6 frames, in six facings,
+                // plus ClimbLadder 8 + ClimbRope 8 frames in the three back facings: 156 + 108 per part.
+                int expectedCount = ExpectedMappingsPerPart * spec.Parts.Length;
 
                 Assert.That(mappings.Count, Is.EqualTo(expectedCount), spec.AssetName);
                 AssertExpectedMappings(spec, definition, mappings);
@@ -223,11 +244,11 @@ namespace Tests.EditMode.Equipment
                 mappingsPerSet[spec.SetName] = setCount + mappings.Count;
             }
 
-            Assert.That(totalMappings, Is.EqualTo(4680));
+            Assert.That(totalMappings, Is.EqualTo(30 * ExpectedMappingsPerPart));
             Assert.That(mappingsPerSet.Count, Is.EqualTo(6));
             foreach (int count in mappingsPerSet.Values)
             {
-                Assert.That(count, Is.EqualTo(780));
+                Assert.That(count, Is.EqualTo(5 * ExpectedMappingsPerPart));
             }
         }
 
@@ -306,7 +327,7 @@ namespace Tests.EditMode.Equipment
             {
                 foreach (MotionSpec motion in Motions)
                 {
-                    foreach (string direction in Directions)
+                    foreach (string direction in motion.Directions)
                     {
                         for (int frame = 0; frame < motion.FrameCount; frame++)
                         {
@@ -406,14 +427,16 @@ namespace Tests.EditMode.Equipment
 
         private readonly struct MotionSpec
         {
-            public MotionSpec(string name, int frameCount)
+            public MotionSpec(string name, int frameCount, string[] directions)
             {
                 Name = name;
                 FrameCount = frameCount;
+                Directions = directions;
             }
 
             public string Name { get; }
             public int FrameCount { get; }
+            public string[] Directions { get; }
         }
 
         private readonly struct PartSpec
