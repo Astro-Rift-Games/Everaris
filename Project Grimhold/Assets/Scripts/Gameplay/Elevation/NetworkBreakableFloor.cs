@@ -528,4 +528,28 @@ public sealed class NetworkBreakableFloor : NetworkBehaviour, IInteractable
             _openEdgeBlockerCollider.enabled = _blockWalkInWhenBroken && FloorState == BreakableFloorState.Broken;
         }
     }
+
+#if UNITY_EDITOR || DEVELOPMENT_BUILD
+    /// <summary>
+    /// Dev-only sandbox reset restoring the breakable floor to its initial state without replacing the scene object.
+    /// </summary>
+    public void SandboxResetAuthoritative()
+    {
+        if (!HasStateAuthority || !HasNetworkState)
+        {
+            return;
+        }
+
+        FloorState = _startActiveByDefault ? BreakableFloorState.Intact : BreakableFloorState.Inactive;
+        CurrentIntegrity = _config != null ? _config.BreakableFloorInitialIntegrity : BreakableFloorRules.DefaultInitialIntegrity;
+        WarningEndTick = 0;
+        SyncEdgeBlocker();
+        SyncInteractableRegistration();
+
+        if (_pathfindingGrid != null && _pathfindingGrid.IsBuilt)
+        {
+            _pathfindingGrid.RefreshRegion(WorldBounds);
+        }
+    }
+#endif
 }

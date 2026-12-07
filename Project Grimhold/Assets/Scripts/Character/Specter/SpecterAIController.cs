@@ -65,6 +65,35 @@ namespace ProjectGrimhold.Gameplay.Enemies.Specter
 
         public SpecterHateList HateList => _hateList;
 
+#if UNITY_EDITOR || DEVELOPMENT_BUILD
+        /// <summary>
+        /// When enabled on State Authority by the dev Gun-Range choreographer, skips autonomous AI
+        /// while preserving networked presentation and audio observation.
+        /// </summary>
+        public bool SandboxChoreographyManaged { get; set; }
+
+        public void SandboxSetChoreographyStateAuthoritative(
+            SpecterStateType state,
+            Vector2 facing,
+            Vector2 attackTargetPosition,
+            float durationSeconds)
+        {
+            if (!HasStateAuthority || Runner == null || !Object.IsValid)
+            {
+                return;
+            }
+
+            SandboxChoreographyManaged = true;
+            CurrentState = state;
+            FacingDirection = facing.sqrMagnitude > 0.0001f ? facing.normalized : Vector2.down;
+            AttackTargetPosition = attackTargetPosition;
+            StateTimer = durationSeconds > 0f
+                ? TickTimer.CreateFromSeconds(Runner, durationSeconds)
+                : default;
+            SetCollidersActive(!SpecterRules.IsHidden(state) && state != SpecterStateType.Muerte);
+        }
+#endif
+
         private void Awake()
         {
             CacheDependencies();
@@ -100,6 +129,12 @@ namespace ProjectGrimhold.Gameplay.Enemies.Specter
         public override void FixedUpdateNetwork()
         {
             if (!HasStateAuthority) return;
+#if UNITY_EDITOR || DEVELOPMENT_BUILD
+            if (SandboxChoreographyManaged)
+            {
+                return;
+            }
+#endif
             if (_stun != null && _stun.IsActive)
             {
                 InterruptChannelForStun();
