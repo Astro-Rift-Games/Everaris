@@ -1,3 +1,4 @@
+using System;
 using System.Collections.Generic;
 
 /// <summary>
@@ -56,5 +57,37 @@ public static class MissionLifecycleRules
         }
 
         return count < MaxNormalMissions;
+    }
+
+    public static bool IsBlockedInCurrentRotation(
+        MissionType missionType,
+        MissionInstanceState instance,
+        string currentRotationWindowId)
+    {
+        if (instance == null)
+        {
+            return false;
+        }
+
+        if (instance.State == MissionState.Activa ||
+            instance.State == MissionState.PendienteDeReclamar ||
+            instance.State == MissionState.Completada)
+        {
+            return true;
+        }
+
+        if (missionType == MissionType.Unica)
+        {
+            return instance.State == MissionState.Reclamada;
+        }
+
+        if (missionType == MissionType.Normal &&
+            (instance.State == MissionState.Reclamada || instance.State == MissionState.Abandonada))
+        {
+            return !string.IsNullOrEmpty(instance.ClosedRotationWindowId) &&
+                   string.Equals(instance.ClosedRotationWindowId, currentRotationWindowId, StringComparison.Ordinal);
+        }
+
+        return false;
     }
 }

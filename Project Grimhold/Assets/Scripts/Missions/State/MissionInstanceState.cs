@@ -15,11 +15,17 @@ public class MissionInstanceState
     /// </summary>
     public Dictionary<int, ObjectiveProgressState> ObjectiveProgress = new();
 
-    public MissionInstanceState(MissionId missionId, MissionState initialState = MissionState.Activa)
+    public string ClosedRotationWindowId = string.Empty;
+
+    public MissionInstanceState(
+        MissionId missionId,
+        MissionState initialState = MissionState.Activa,
+        string closedRotationWindowId = null)
     {
         MissionId = missionId;
         State = initialState;
         CurrentPhaseIndex = 0;
+        ClosedRotationWindowId = closedRotationWindowId ?? string.Empty;
     }
 
     public bool TryTransitionTo(MissionState targetState)

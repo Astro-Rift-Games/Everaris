@@ -89,9 +89,9 @@ public sealed class LocalProfileSnapshot
         // Deep clone mission instances since they contain mutable dictionaries
         foreach (var mission in ActiveMissions)
         {
-            var clonedMission = new MissionInstanceState(mission.MissionId, mission.State) 
-            { 
-                CurrentPhaseIndex = mission.CurrentPhaseIndex 
+            var clonedMission = new MissionInstanceState(mission.MissionId, mission.State, mission.ClosedRotationWindowId)
+            {
+                CurrentPhaseIndex = mission.CurrentPhaseIndex
             };
             foreach (var kvp in mission.ObjectiveProgress)
             {

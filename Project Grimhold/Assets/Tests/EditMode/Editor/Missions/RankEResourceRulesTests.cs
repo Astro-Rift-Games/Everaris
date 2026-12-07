@@ -22,8 +22,8 @@ namespace Tests.EditMode.Missions
             repository.Initialize(profileId, ScriptableObject.CreateInstance<LootDefinitionCatalog>());
 
             var initialSnapshot = new LocalProfileSnapshot { ProfileId = profileId };
-            // Start with 2 iron in Stash, 0 in Loadout
-            initialSnapshot.Stash.Add(new StashItem(new LootId(IronLootId), 2, 0));
+            // Start with 2 Dungeon-origin iron in Stash, 0 in Loadout
+            initialSnapshot.Stash.Add(new StashItem(new LootId(IronLootId), 2, 0, origin: "Dungeon"));
             repository.TrySave(initialSnapshot, out _);
 
             var store = new LocalProfileStore(repository, profileId, missionCatalog: catalog);
@@ -253,8 +253,8 @@ namespace Tests.EditMode.Missions
             repository.Initialize(profileId, ScriptableObject.CreateInstance<LootDefinitionCatalog>());
 
             var initialSnapshot = new LocalProfileSnapshot { ProfileId = profileId };
-            // Exactly 2 iron in Loadout
-            initialSnapshot.Loadout.Add(new StashItem(new LootId(IronLootId), 2, 0));
+            // Exactly 2 Dungeon-origin iron in Loadout
+            initialSnapshot.Loadout.Add(new StashItem(new LootId(IronLootId), 2, 0, origin: "Dungeon"));
             repository.TrySave(initialSnapshot, out _);
 
             var store = new LocalProfileStore(repository, profileId, missionCatalog: testCatalog);
@@ -301,7 +301,7 @@ namespace Tests.EditMode.Missions
                 Level = 1,
                 CurrentExperience = 0
             };
-            initialSnapshot.Loadout.Add(new StashItem(new LootId(IronLootId), 2, 0));
+            initialSnapshot.Loadout.Add(new StashItem(new LootId(IronLootId), 2, 0, origin: "Dungeon"));
             repository.TrySave(initialSnapshot, out _);
 
             var store = new LocalProfileStore(repository, profileId, missionCatalog: catalog);
@@ -356,8 +356,8 @@ namespace Tests.EditMode.Missions
             {
                 fullSnapshot.Stash.Add(new StashItem(new LootId($"dummy_item_{i}"), 1, i));
             }
-            // 1 iron in Loadout
-            fullSnapshot.Loadout.Add(new StashItem(new LootId(IronLootId), 1, 0));
+            // 1 Dungeon-origin iron in Loadout
+            fullSnapshot.Loadout.Add(new StashItem(new LootId(IronLootId), 1, 0, origin: "Dungeon"));
             repoFull.TrySave(fullSnapshot, out _);
 
             var storeFull = new LocalProfileStore(repoFull, profileFullId, missionCatalog: testCatalog);

@@ -150,6 +150,7 @@ public static class LocalProfileSaveCodec
         public string missionId;
         public int state;
         public int currentPhaseIndex;
+        public string closedRotationWindowId;
         public ObjectiveProgressStateData[] objectiveProgress;
     }
 
@@ -693,7 +694,10 @@ public static class LocalProfileSaveCodec
                     error = "Mission instance data contains an invalid ID.";
                     return false;
                 }
-                var mission = new MissionInstanceState(new MissionId(missionData.missionId), (MissionState)missionData.state);
+                var mission = new MissionInstanceState(
+                    new MissionId(missionData.missionId),
+                    (MissionState)missionData.state,
+                    missionData.closedRotationWindowId);
                 mission.CurrentPhaseIndex = missionData.currentPhaseIndex;
                 if (missionData.objectiveProgress != null)
                 {
@@ -1146,6 +1150,7 @@ public static class LocalProfileSaveCodec
                 missionId = mission.MissionId.Value,
                 state = (int)mission.State,
                 currentPhaseIndex = mission.CurrentPhaseIndex,
+                closedRotationWindowId = mission.ClosedRotationWindowId ?? string.Empty,
                 objectiveProgress = progressArray
             };
         }

@@ -404,6 +404,7 @@ public sealed class DamageResolver : NetworkBehaviour, IDamageResolver
 
         if (_registry.TryGetMissionProgressDefeatSource(request.TargetId, out IMissionProgressDefeatSource source))
         {
+            string effectiveZoneId = ResolveDefeatZoneId(source);
             PlayerMissionContributionLedger ledger =
                 participant.GetComponent<PlayerMissionContributionLedger>();
             if (ledger != null)
@@ -412,7 +413,7 @@ public sealed class DamageResolver : NetworkBehaviour, IDamageResolver
                     ObjectiveFamily.EliminacionPvE,
                     source.DefeatProgressAmount,
                     source.TargetId,
-                    source.ZoneId,
+                    effectiveZoneId,
                     isCompanionContribution: false);
 
                 if (!string.IsNullOrEmpty(source.TargetId))
@@ -421,12 +422,12 @@ public sealed class DamageResolver : NetworkBehaviour, IDamageResolver
                         ObjectiveFamily.EliminacionEspecifica,
                         source.DefeatProgressAmount,
                         source.TargetId,
-                        source.ZoneId,
+                        effectiveZoneId,
                         isCompanionContribution: false);
                 }
             }
 
-            TryAwardCompanionDefeatProgress(participant, player, source);
+            TryAwardCompanionDefeatProgress(participant, player, source, effectiveZoneId);
         }
         else if (_registry.IsPlayerEntity(request.TargetId))
         {
@@ -450,10 +451,32 @@ public sealed class DamageResolver : NetworkBehaviour, IDamageResolver
         }
     }
 
+    private static string ResolveDefeatZoneId(IMissionProgressDefeatSource source)
+    {
+        if (source == null)
+        {
+            return string.Empty;
+        }
+
+        if (!string.IsNullOrEmpty(source.ZoneId))
+        {
+            return source.ZoneId;
+        }
+
+        if (source is Component sourceComponent &&
+            RaidZoneTrigger.TryResolveZoneIdAt(sourceComponent.transform.position, out string spatialZoneId))
+        {
+            return spatialZoneId;
+        }
+
+        return string.Empty;
+    }
+
     private void TryAwardCompanionDefeatProgress(
         NetworkRaidParticipant killer,
         PlayerCharacter killerAvatar,
-        IMissionProgressDefeatSource source)
+        IMissionProgressDefeatSource source,
+        string effectiveZoneId)
     {
         if (Runner == null) return;
         var spawnManager = Runner.GetComponent<NetworkSpawnManager>();
@@ -484,7 +507,7 @@ public sealed class DamageResolver : NetworkBehaviour, IDamageResolver
                             ObjectiveFamily.EliminacionPvE,
                             source.DefeatProgressAmount,
                             source.TargetId,
-                            source.ZoneId,
+                            effectiveZoneId,
                             isCompanionContribution: true);
 
                         if (!string.IsNullOrEmpty(source.TargetId))
@@ -493,7 +516,7 @@ public sealed class DamageResolver : NetworkBehaviour, IDamageResolver
                                 ObjectiveFamily.EliminacionEspecifica,
                                 source.DefeatProgressAmount,
                                 source.TargetId,
-                                source.ZoneId,
+                                effectiveZoneId,
                                 isCompanionContribution: true);
                         }
                     }

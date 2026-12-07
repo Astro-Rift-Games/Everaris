@@ -443,6 +443,7 @@ public sealed class PlayerLootDropNetworkController : NetworkBehaviour
         }
 
         _lootReceiver.CommitRaidLootExtraction(extraction, originTransfer);
+        PlayerMissionContributionLedger.NotifyPlayerRaidResourcePossession(this, definition.LootId);
         cooldownProvider?.ClearUtilityCooldown(definition.LootId);
         callbackPickup.CommitDropPublication(Runner, pickupObject);
         return new LootDropConfirmation(
