@@ -17,7 +17,7 @@ using UnityEngine.Tilemaps;
 
 /// <summary>
 /// Idempotent Unity Editor builder for US-94 (Doc 24):
-/// 1. Generates DefaultElevationConfig, placeholder utility sprites, UTIL_PORTABLE_LADDER & UTIL_ROPE LootDefinitions,
+/// 1. Generates DefaultElevationConfig, placeholder utility sprites (only when missing), UTIL_PORTABLE_LADDER & UTIL_ROPE LootDefinitions,
 ///    and registers them in LootDefinitionCatalog.
 /// 2. Creates BreakableFloor.prefab and utility/weapon LootPickup prefabs, and wires elevation components onto
 ///    NetworkPlayer, Enemy prefabs, LootPickup, LootContainer, AudioManager, and Systems.prefab.
@@ -52,6 +52,16 @@ public static class ElevationAssetsAndSandboxBuilder
     private const string LadderLowerPngPath = "Assets/Art/Elevation/PortableLadder_LowerPart.png";
     private const string RopeUpperPngPath = "Assets/Art/Elevation/HangingRope_UpperPart.png";
     private const string RopeLowerPngPath = "Assets/Art/Elevation/HangingRope_LowerPart.png";
+
+    /// <summary>
+    /// Installed deployable parts are 32x64 px (2x4 tiles at 16 PPU, centre pivot) placed at the BreakableFloor origin:
+    /// they cover the 2x2-tile pit plus one tile above (image rows 0-7 are the margin, world y +2.0 to +1.5) and one below,
+    /// so the sprite edges fall on tile boundaries (world x -1..+1, y -2..+2). The legacy art sits inside that canvas:
+    /// UpperPart at image rows 8-47, LowerPart at rows 8-55, centred horizontally.
+    /// </summary>
+    internal const int DeployablePartWidthPx = 32;
+    internal const int DeployablePartHeightPx = 64;
+    internal const int DeployablePartTopMarginRows = 8;
     private const string LadderBasePngPath = "Assets/Art/Consumables & Utilities/PortableLadder/UTIL_PORTABLE_LADDER-Base.png";
     private const string LadderIconPngPath = "Assets/Art/Consumables & Utilities/PortableLadder/UTIL_PORTABLE_LADDER-Icon.png";
     private const string RopeBasePngPath = "Assets/Art/Consumables & Utilities/Rope/UTIL_ROPE-Base.png";
@@ -66,7 +76,9 @@ public static class ElevationAssetsAndSandboxBuilder
         EnsureFolder("Assets/Art/Consumables & Utilities/PortableLadder");
         EnsureFolder("Assets/Art/Consumables & Utilities/Rope");
 
-        // 1. Provisional sprites for utilities & 4-stage breakable floor visual feedback
+        // 1. Utility sprites, 4-stage breakable floor visual feedback and the installed deployable parts.
+        //    Utility sprites and deployable parts keep their final art when the PNG already exists (placeholders are
+        //    only generated when missing); the BreakableFloor placeholders are still regenerated on every run.
         Sprite squareSprite = CreateOrLoadPixelSprite(WhiteSquarePngPath, BuildSquarePixels());
         Sprite ladderBase = CreateOrLoadPixelSprite(LadderBasePngPath, BuildLadderPixels());
         Sprite ladderIcon = CreateOrLoadPixelSprite(LadderIconPngPath, BuildLadderPixels());
@@ -76,10 +88,10 @@ public static class ElevationAssetsAndSandboxBuilder
         Sprite bfCracked1 = CreateOrLoadPixelSprite32(BreakableCracked1PngPath, BuildBreakableFloorPixels(stage: 1));
         Sprite bfCracked2 = CreateOrLoadPixelSprite32(BreakableCracked2PngPath, BuildBreakableFloorPixels(stage: 2));
         Sprite bfBrokenPit = CreateOrLoadPixelSprite32(BreakableBrokenPitPngPath, BuildBreakableFloorPixels(stage: 3));
-        Sprite ladderUpperSprite = CreateOrLoadPixelSpriteRect(LadderUpperPngPath, 24, 40, BuildDeployableLadderPixels(isUpperPart: true));
-        Sprite ladderLowerSprite = CreateOrLoadPixelSpriteRect(LadderLowerPngPath, 24, 48, BuildDeployableLadderPixels(isUpperPart: false));
-        Sprite ropeUpperSprite = CreateOrLoadPixelSpriteRect(RopeUpperPngPath, 20, 40, BuildDeployableHangingRopePixels(isUpperPart: true));
-        Sprite ropeLowerSprite = CreateOrLoadPixelSpriteRect(RopeLowerPngPath, 20, 48, BuildDeployableHangingRopePixels(isUpperPart: false));
+        Sprite ladderUpperSprite = CreateOrLoadPixelSpriteRect(LadderUpperPngPath, DeployablePartWidthPx, DeployablePartHeightPx, BuildDeployableLadderPixels(isUpperPart: true), preserveExisting: true);
+        Sprite ladderLowerSprite = CreateOrLoadPixelSpriteRect(LadderLowerPngPath, DeployablePartWidthPx, DeployablePartHeightPx, BuildDeployableLadderPixels(isUpperPart: false), preserveExisting: true);
+        Sprite ropeUpperSprite = CreateOrLoadPixelSpriteRect(RopeUpperPngPath, DeployablePartWidthPx, DeployablePartHeightPx, BuildDeployableHangingRopePixels(isUpperPart: true), preserveExisting: true);
+        Sprite ropeLowerSprite = CreateOrLoadPixelSpriteRect(RopeLowerPngPath, DeployablePartWidthPx, DeployablePartHeightPx, BuildDeployableHangingRopePixels(isUpperPart: false), preserveExisting: true);
 
         // 2. ElevationConfig
         ElevationConfig elevationConfig = CreateOrLoadElevationConfig();
@@ -213,14 +225,43 @@ public static class ElevationAssetsAndSandboxBuilder
         return CreateOrLoadPixelSpriteRect(assetPath, 32, 32, pixels32x32);
     }
 
-    private static Sprite CreateOrLoadPixelSpriteRect(string assetPath, int width, int height, Color32[] pixels)
+    /// <summary>
+    /// Embeds a bottom-up pixel array (Texture2D row order) into a larger transparent canvas without changing a pixel.
+    /// <paramref name="offsetX"/> is the number of transparent columns left of the source and
+    /// <paramref name="offsetTopRows"/> the number of transparent image rows above it.
+    /// </summary>
+    internal static Color32[] EmbedPixels(Color32[] source, int sourceWidth, int sourceHeight, int canvasWidth, int canvasHeight, int offsetX, int offsetTopRows)
     {
-        var tex = new Texture2D(width, height, TextureFormat.RGBA32, false);
-        tex.SetPixels32(pixels);
-        tex.Apply();
-        File.WriteAllBytes(assetPath, tex.EncodeToPNG());
-        UnityEngine.Object.DestroyImmediate(tex);
-        AssetDatabase.ImportAsset(assetPath, ImportAssetOptions.ForceUpdate);
+        var canvas = new Color32[canvasWidth * canvasHeight];
+        int bottomMarginRows = canvasHeight - offsetTopRows - sourceHeight;
+        for (int y = 0; y < sourceHeight; y++)
+        {
+            Array.Copy(source, y * sourceWidth, canvas, (bottomMarginRows + y) * canvasWidth + offsetX, sourceWidth);
+        }
+
+        return canvas;
+    }
+
+    /// <summary>
+    /// Writes the procedural PNG and enforces the sprite import settings. With <paramref name="preserveExisting"/>
+    /// an existing PNG is left byte-for-byte untouched (final hand-drawn art) and only its import settings are enforced;
+    /// a missing PNG is still generated from <paramref name="pixels"/>.
+    /// </summary>
+    internal static Sprite CreateOrLoadPixelSpriteRect(string assetPath, int width, int height, Color32[] pixels, bool preserveExisting = false)
+    {
+        if (preserveExisting && File.Exists(assetPath))
+        {
+            AssetDatabase.ImportAsset(assetPath);
+        }
+        else
+        {
+            var tex = new Texture2D(width, height, TextureFormat.RGBA32, false);
+            tex.SetPixels32(pixels);
+            tex.Apply();
+            File.WriteAllBytes(assetPath, tex.EncodeToPNG());
+            UnityEngine.Object.DestroyImmediate(tex);
+            AssetDatabase.ImportAsset(assetPath, ImportAssetOptions.ForceUpdate);
+        }
 
         if (AssetImporter.GetAtPath(assetPath) is TextureImporter importer)
         {
@@ -375,15 +416,17 @@ public static class ElevationAssetsAndSandboxBuilder
             var receptor = receptorGo.AddComponent<ElevationReceptorMarker>();
             receptor.Configure(0, ElevationBand.Base, hasSafeStructuralExit: true, isInsideExtractionZone: false);
 
-            // Split-view Portable Ladder visuals (BOTH end at exact world y=+1.50 so upper & lower rungs lock pixel-for-pixel!):
-            // - UpperPart (24x40 @ 16 PPU = 1.5x2.5u, y=+0.25 -> -1.00..+1.50): iron hooks + upper rungs entering dark pit
-            // - LowerPart (24x48 @ 16 PPU = 1.5x3.0u, y= 0.00 -> -1.50..+1.50): full lower ladder up to exact upper floor rim!
-            SpriteRenderer ladderUpperSr = CreateDeployablePart(root.transform, "PortableLadder_UpperPart", ladderUpperSprite, litMat, new Vector3(0f, 0.25f, 0f), "Floor", 28);
-            SpriteRenderer ladderLowerSr = CreateDeployablePart(root.transform, "PortableLadder_LowerPart", ladderLowerSprite, litMat, new Vector3(0f, 0.00f, 0f), "Floor", 16);
+            // Split-view Portable Ladder visuals. Every part is a 32x64 sprite (2x4 tiles) at the prefab origin, world y -2.0..+2.0;
+            // the art keeps its exact old world position inside that canvas (both parts' top row at world y=+1.50, image row 8),
+            // so upper & lower rungs still lock pixel-for-pixel:
+            // - UpperPart (art in image rows 8-47): iron hooks + upper rungs entering dark pit
+            // - LowerPart (art in image rows 8-55): full lower ladder up to exact upper floor rim!
+            SpriteRenderer ladderUpperSr = CreateDeployablePart(root.transform, "PortableLadder_UpperPart", ladderUpperSprite, litMat, Vector3.zero, "Floor", 28);
+            SpriteRenderer ladderLowerSr = CreateDeployablePart(root.transform, "PortableLadder_LowerPart", ladderLowerSprite, litMat, Vector3.zero, "Floor", 16);
 
             // Split-view Hanging Rope visuals (NEVER coiled — pixel-locked to exact y=+1.50 upper rim!):
-            SpriteRenderer ropeUpperSr = CreateDeployablePart(root.transform, "Rope_UpperPart", ropeUpperSprite, litMat, new Vector3(0f, 0.25f, 0f), "Floor", 28);
-            SpriteRenderer ropeLowerSr = CreateDeployablePart(root.transform, "Rope_LowerPart", ropeLowerSprite, litMat, new Vector3(0f, 0.00f, 0f), "Floor", 16);
+            SpriteRenderer ropeUpperSr = CreateDeployablePart(root.transform, "Rope_UpperPart", ropeUpperSprite, litMat, Vector3.zero, "Floor", 28);
+            SpriteRenderer ropeLowerSr = CreateDeployablePart(root.transform, "Rope_LowerPart", ropeLowerSprite, litMat, Vector3.zero, "Floor", 16);
 
             var soBf = new SerializedObject(bf);
             soBf.FindProperty("_config").objectReferenceValue = config;
@@ -1400,12 +1443,24 @@ public static class ElevationAssetsAndSandboxBuilder
     }
 
     /// <summary>
-    /// Builds pixel-aligned split Portable Ladder segments sharing exact world-Y coordinates:
-    /// - UpperPart (24x40 @ 16 PPU, center y=+0.25 -> world y = -1.00..+1.50, worldPy = y + 8)
-    /// - LowerPart (24x48 @ 16 PPU, center y= 0.00 -> world y = -1.50..+1.50, worldPy = y)
-    /// Both top out at worldPy = 47 (exact upper rim y=+1.50) with identical rung phases!
+    /// Placeholder pixels for an installed Portable Ladder part, only used when the PNG is missing (the final art is
+    /// preserved): the legacy 24-px-wide art embedded in the 32x64 part canvas, UpperPart at image rows 8-47 and
+    /// LowerPart at rows 8-55, centred horizontally.
     /// </summary>
-    private static Color32[] BuildDeployableLadderPixels(bool isUpperPart)
+    internal static Color32[] BuildDeployableLadderPixels(bool isUpperPart)
+    {
+        int legacyHeight = isUpperPart ? 40 : 48;
+        return EmbedPixels(
+            BuildLegacyDeployableLadderPixels(isUpperPart), 24, legacyHeight,
+            DeployablePartWidthPx, DeployablePartHeightPx, (DeployablePartWidthPx - 24) / 2, DeployablePartTopMarginRows);
+    }
+
+    /// <summary>
+    /// Legacy 24x40 / 24x48 placeholder art. Builds pixel-aligned split Portable Ladder segments sharing exact world-Y
+    /// coordinates (worldPy = y + 8 for the UpperPart, y for the LowerPart; both top out at worldPy = 47, the exact upper
+    /// rim y=+1.50, with identical rung phases).
+    /// </summary>
+    private static Color32[] BuildLegacyDeployableLadderPixels(bool isUpperPart)
     {
         int w = 24;
         int h = isUpperPart ? 40 : 48;
@@ -1474,11 +1529,23 @@ public static class ElevationAssetsAndSandboxBuilder
     }
 
     /// <summary>
-    /// Builds pixel-aligned split Hanging Rope segments sharing exact world-Y coordinates:
-    /// - UpperPart (20x40 @ 16 PPU, center y=+0.25 -> world y = -1.00..+1.50, worldPy = y + 8)
-    /// - LowerPart (20x48 @ 16 PPU, center y= 0.00 -> world y = -1.50..+1.50, worldPy = y)
+    /// Placeholder pixels for an installed Hanging Rope part, only used when the PNG is missing (the final art is
+    /// preserved): the legacy 20-px-wide art embedded in the 32x64 part canvas, UpperPart at image rows 8-47 and
+    /// LowerPart at rows 8-55, centred horizontally.
     /// </summary>
-    private static Color32[] BuildDeployableHangingRopePixels(bool isUpperPart)
+    internal static Color32[] BuildDeployableHangingRopePixels(bool isUpperPart)
+    {
+        int legacyHeight = isUpperPart ? 40 : 48;
+        return EmbedPixels(
+            BuildLegacyDeployableHangingRopePixels(isUpperPart), 20, legacyHeight,
+            DeployablePartWidthPx, DeployablePartHeightPx, (DeployablePartWidthPx - 20) / 2, DeployablePartTopMarginRows);
+    }
+
+    /// <summary>
+    /// Legacy 20x40 / 20x48 placeholder art. Builds pixel-aligned split Hanging Rope segments sharing exact world-Y
+    /// coordinates (worldPy = y + 8 for the UpperPart, y for the LowerPart).
+    /// </summary>
+    private static Color32[] BuildLegacyDeployableHangingRopePixels(bool isUpperPart)
     {
         int w = 20;
         int h = isUpperPart ? 40 : 48;
