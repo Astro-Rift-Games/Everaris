@@ -3,8 +3,9 @@
 HacknPlan ART-51 (Doc 24). The base modular character was approved first; this pass extends the same clips to the six
 equipment Sets (ArcaneMage, ArmyRanger, FireMage, ForestRanger, HeavyArmor, LightArmor). Climb is two clips, each aligned to the real
 prop sprites, **back facings only** (N, NE, NW), with the hands kept next to the body and no leg spread (see Technical sheet).
-**Pending Art/Programming agreement**: nothing here is integrated. Nothing under `Assets/` was modified and no sheet was
-exported into it; this folder lives outside `Assets/`, so Unity does not import it.
+**Pending Art/Programming agreement**: nothing here is integrated. The sources live outside `Assets/` (Unity does not import
+them); the per-module sheets were exported into `Assets/Art/Character` for testing (see Export to Unity). No AnimationClips,
+Animator or code exist for these clips.
 
 ## Technical sheet
 
@@ -68,7 +69,7 @@ are sub-pixel at 16 PPU and ignored.
 | `preview/sets/<Set>/` | per Set: 18 GIFs `<Clip>_<facing>.gif` (Base module + Set part, 4x, character only) and `onprop/ClimbLadder_N.gif`, `onprop/ClimbRope_N.gif` (same window and loop as `preview/onprop`) |
 | `preview/sets/` | `contact_sheet_<Set>.png` (all clips and facings, same layout as the Base sheet) and `overview.png` |
 | `preview/onprop/` | 8 GIFs (96x128 window at 4x, 384x512): `<Clip>_<facing>.gif` for the 6 climb clips, two loops while the character rises, plus `ClimbLadder_N_down.gif` and `ClimbRope_N_down.gif` (reverse, descending); and `contact_sheet_onprop.png` |
-| `tools/` | `vertical_states.lua` (builder, recipes as data), `skins.lua` (skins, source sprites, layer order), `climb_props.lua` (prop alignment and grip rows), `verify.lua` (structural checks), `contact_sheet.lua` (sheets and overview), `onprop_preview.lua` |
+| `tools/` | `vertical_states.lua` (builder, recipes as data), `skins.lua` (skins, source sprites, layer order), `climb_props.lua` (prop alignment and grip rows), `verify.lua` (structural checks), `contact_sheet.lua` (sheets and overview), `onprop_preview.lua`, `export_sheets.lua` (per-module sprite sheets), `verify_sheets.lua` (round trip of the sheets), `write_sheet_metas.py` (copies the sheets into `Assets/` with their `.meta`) |
 
 `contact_sheet.png`: rows are ClimbLadder N,NE,NW, ClimbRope N,NE,NW, Fall S,N,SE,NE,SW,NW, then Land (same order);
 columns are frames 1-8 (unused cells are darker). Each cell is a 40x52 window of the frame at
@@ -117,6 +118,36 @@ Optional globals for the builder: `VS_ONLY` (e.g. `{ "ClimbLadder", "ClimbRope" 
 `VS_SKINS` too (`contact_sheet.lua`: `VS_OVERVIEW_ONLY`). Optional globals for `verify.lua`: `VS_PREV` (folder of previous
 sources; compares the ClimbRope Legs layers), `VS_CHECK_SKINS`, `VS_SKIP_BASE`. A single `run_lua` call times out after 30 s:
 the builder and previews fit; run `verify.lua` once per Set (`VS_CHECK_SKINS = { "<Set>" }, VS_SKIP_BASE = true`) plus once for Base.
+
+## Export to Unity (per-module sprite sheets)
+
+630 PNGs in `Assets/Art/Character`, one per clip, facing, skin and module (18 clip-facings x 5 modules x 7 skins), named and laid
+out like the Walk sheets: horizontal strip of 96x96 frames (768x96 Climb, 384x96 Fall, 576x96 Land), RGBA, hard alpha, only that
+module's layer, frame 1 first.
+
+| Skin | Path |
+| --- | --- |
+| Base | `<Module>/<Clip>/Player-<Module>-<Clip>-<dir>-Sheet.png`, modules `Body, Head, Legs, LeftHand, RightHand` |
+| Set | `Sets/Sets/<Set>/<Clip>/Set-<Set>-<Part>-<Clip>-<dir>-Sheet.png` (part names as in Technical sheet) |
+
+`<Clip>` is `ClimbLadder`, `ClimbRope`, `Fall` or `Land`. A Set sheet holds only the Set part; the Base module under it is the Base
+sheet of the same module (the same per-module composite as the previews). Draw order is the clip's layer order (Technical
+sheet): Climb puts both hands under the Head, Fall and Land use the Walk order, so Climb needs its own hand sorting in Unity.
+
+Each PNG has a `.meta` cloned from the Walk sheet of the same module (Base) or Set part (Sets), `Walk` facing N: same texture
+settings (PPU 16, Point, no compression, Multiple, slice pivot `{0,0}`); new GUID; one 96x96 slice per frame named
+`<file name>_<i>` (`_0` is frame 1) with unique internal IDs. The reference's `_NormalMap` secondary texture is dropped: no
+normal maps exist for these clips (Walk sheets ship one per sheet). Each new folder has a folder `.meta` too.
+
+```text
+VS_ROOT, VS_CHAR as above; VS_EXPORT_OUT = "<scratch folder>"        -- Aseprite run_lua, filter with VS_ONLY / VS_DIRS / VS_SKINS
+dofile(VS_ROOT .. "/tools/export_sheets.lua")                        -- ~210 PNGs per call is fine; one call per clip
+dofile(VS_ROOT .. "/tools/verify_sheets.lua")                        -- same globals: reads the PNGs back (F1, per-layer and composite 0 px diff)
+python tools/write_sheet_metas.py --src "<scratch folder>"           -- copies PNG + .meta into Assets/Art/Character (never overwrites); --check dry run
+```
+
+GUIDs and internal IDs derive from the asset path, so a re-run reproduces them; the script aborts on any GUID already used in
+`Assets`, `Packages` or `Library/PackageCache`. Export to a scratch folder first, so the Editor never sees a PNG without its `.meta`.
 
 ## Checks (`tools/verify.lua`, reopening the saved files)
 
@@ -178,7 +209,8 @@ extent changes and Base pixels showing through differently than in the stance.
   the gripped hand slide. Tying clip speed to climb speed is a Programming decision.
 - The on-prop GIFs restart with the character jumping back to the start of the prop after 2 loops
   (previews only).
-- No AnimationClips, Animator states, hand-grip offsets, sheet export or Unity integration (none were requested).
+- No AnimationClips, Animator states, hand-grip offsets or Unity integration beyond the sheet export (none were requested). The sheets
+  have no `_NormalMap` companions, so the Lit sprites use the default flat normal until Art provides them.
 - Sets, headgear vs hands (same offsets as the Base hands, so the gloves stay registered): the Hat, Hood, Helmet and plume rise up to 4
   rows above the Base Head, so in Climb they hide hands. Visible hand pixels per frame: **ClimbRope** ArcaneMage right hand 0 px in frames
   2-6 (N and NE; **NW uses the shipped NW hat, so it is not the mirror**: right hand 0 px in frames 1, 2, 6, 7, 8 and 3-7 px in frames 3-5, left hand 2-11 px), HeavyArmor left hand 0 px in frames 1, 2, 6, 7, 8 (N and NE; NE right hand 3-7 px in frames 1-4, 8; NW with the shipped NW helmet: left hand 0 px in frames 2-6, 3-7 px in frames 1, 7, 8, right hand 3-10 px); the other Sets match the
