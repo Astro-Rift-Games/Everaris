@@ -401,10 +401,9 @@ public sealed class TownMissionGuildPresenter : NetworkBehaviour
                         if (def == null || !addedIds.Add(def.Id)) continue;
 
                         var instance = activeMissions.FirstOrDefault(m => m.MissionId == def.MissionId);
-                        bool isActive = instance != null && (instance.State == MissionState.Activa || instance.State == MissionState.PendienteDeReclamar);
-                        bool isReclaimed = instance != null && instance.State == MissionState.Reclamada;
+                        bool isBlocked = MissionLifecycleRules.IsBlockedInCurrentRotation(def.Type, instance, _lastRenderedRotationWindowId);
 
-                        if (!isActive && !isReclaimed && def.RankRequired <= currentRank)
+                        if (!isBlocked && def.RankRequired <= currentRank)
                         {
                             displayList.Add(def);
                         }
@@ -417,10 +416,9 @@ public sealed class TownMissionGuildPresenter : NetworkBehaviour
                         if (def.Type != MissionType.Unica || !addedIds.Add(def.Id)) continue;
 
                         var instance = activeMissions.FirstOrDefault(m => m.MissionId == def.MissionId);
-                        bool isActive = instance != null && (instance.State == MissionState.Activa || instance.State == MissionState.PendienteDeReclamar);
-                        bool isReclaimed = instance != null && instance.State == MissionState.Reclamada;
+                        bool isBlocked = MissionLifecycleRules.IsBlockedInCurrentRotation(def.Type, instance, _lastRenderedRotationWindowId);
 
-                        if (!isActive && !isReclaimed && def.RankRequired <= currentRank)
+                        if (!isBlocked && def.RankRequired <= currentRank)
                         {
                             displayList.Add(def);
                         }
@@ -467,10 +465,9 @@ public sealed class TownMissionGuildPresenter : NetworkBehaviour
         }
 
         var instance = activeMissions.FirstOrDefault(m => m.MissionId == _selectedMission.MissionId);
-        bool isAlreadyActiveOrClaimable = instance != null && (instance.State == MissionState.Activa || instance.State == MissionState.PendienteDeReclamar);
-        bool isReclaimed = instance != null && instance.State == MissionState.Reclamada;
+        bool isBlocked = MissionLifecycleRules.IsBlockedInCurrentRotation(_selectedMission.Type, instance, _lastRenderedRotationWindowId);
 
-        bool canAccept = !isAlreadyActiveOrClaimable && !isReclaimed && activeCount < MaxActiveContracts && _selectedMission.RankRequired <= _store.GuildRank;
+        bool canAccept = !isBlocked && activeCount < MaxActiveContracts && _selectedMission.RankRequired <= _store.GuildRank;
         bool canAbandon = instance != null && instance.State == MissionState.Activa;
         bool canClaim = instance != null && instance.State == MissionState.PendienteDeReclamar;
 

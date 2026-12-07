@@ -700,22 +700,29 @@ public sealed class LocalProfileStore : IMissionClaimService
         var current = _repository.Snapshot;
         if (!IsAvailable || current == null) return StashOperationResult.InvalidInventory;
 
-        int abandonedIndex = -1;
+        string currentWindowId = GetCurrentDailyRotationWindow().WindowId;
+        int reusableIndex = -1;
         for (int i = 0; i < current.ActiveMissions.Count; i++)
         {
             var active = current.ActiveMissions[i];
             if (active.MissionId == mission.MissionId)
             {
-                if (active.State == MissionState.Activa || active.State == MissionState.PendienteDeReclamar)
-                    return StashOperationResult.AlreadyApplied;
-
-                if (active.State == MissionState.Reclamada)
-                    return StashOperationResult.AlreadyApplied;
-
-                if (active.State == MissionState.Abandonada)
+                if (active.State == MissionState.Activa ||
+                    active.State == MissionState.PendienteDeReclamar ||
+                    active.State == MissionState.Completada)
                 {
-                    abandonedIndex = i;
+                    return StashOperationResult.AlreadyApplied;
                 }
+
+                if (MissionLifecycleRules.IsBlockedInCurrentRotation(mission.Type, active, currentWindowId))
+                {
+                    Debug.LogWarning($"[MissionBoard] El contrato '{mission.Title}' ({mission.Id}) está bloqueado durante la rotación vigente ({currentWindowId}, estado: {active.State}).");
+                    return active.State == MissionState.Reclamada
+                        ? StashOperationResult.AlreadyApplied
+                        : StashOperationResult.InvalidInventory;
+                }
+
+                reusableIndex = i;
             }
         }
 
@@ -754,9 +761,9 @@ public sealed class LocalProfileStore : IMissionClaimService
         }
 
         var next = current.Clone();
-        if (abandonedIndex >= 0)
+        if (reusableIndex >= 0)
         {
-            next.ActiveMissions[abandonedIndex] = new MissionInstanceState(mission.MissionId, MissionState.Activa);
+            next.ActiveMissions[reusableIndex] = new MissionInstanceState(mission.MissionId, MissionState.Activa);
         }
         else
         {
@@ -779,7 +786,11 @@ public sealed class LocalProfileStore : IMissionClaimService
             return StashOperationResult.PersistenceFailed;
 
         var next = current.Clone();
-        next.ActiveMissions[index].State = MissionState.Abandonada;
+        var abandoned = next.ActiveMissions[index];
+        abandoned.State = MissionState.Abandonada;
+        abandoned.CurrentPhaseIndex = 0;
+        abandoned.ObjectiveProgress.Clear();
+        abandoned.ClosedRotationWindowId = GetCurrentDailyRotationWindow().WindowId;
         return Commit(next);
     }
 
@@ -1187,6 +1198,7 @@ public sealed class LocalProfileStore : IMissionClaimService
             }
 
             next.ActiveMissions[index].State = MissionState.Reclamada;
+            next.ActiveMissions[index].ClosedRotationWindowId = GetCurrentDailyRotationWindow().WindowId;
 
             // Recalculate other active missions against the new Loadout state
             SynchronizeActiveResourceMissions(next);
