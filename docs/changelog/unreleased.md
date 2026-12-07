@@ -4,23 +4,23 @@
 
 Release: Unreleased
 
-614 original commits; 614 canonical entries.
+615 original commits; 615 canonical entries.
 
 ## Canonical classification
 
-253 features; 175 bug fixes; 2 performance; 4 refactoring; 2 architecture & infrastructure; 87 documentation; 38 tests; 21 maintenance; 32 other changes
+254 features; 175 bug fixes; 2 performance; 4 refactoring; 2 architecture & infrastructure; 87 documentation; 38 tests; 21 maintenance; 32 other changes
 
 | System | Features | Fixes | Refactors / perf | Infrastructure | Secondary | Reverts / other |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: |
 | Abilities | 38 | 20 | 1 | 0 | 13 | 1 |
-| Art & Animation | 49 | 18 | 3 | 0 | 12 | 10 |
+| Art & Animation | 50 | 18 | 3 | 0 | 12 | 10 |
 | Audio | 22 | 5 | 0 | 0 | 7 | 7 |
-| Build & Tooling | 180 | 107 | 5 | 2 | 49 | 7 |
+| Build & Tooling | 181 | 107 | 5 | 2 | 49 | 7 |
 | Combat | 111 | 45 | 2 | 0 | 32 | 3 |
 | Documentation | 80 | 58 | 1 | 0 | 32 | 2 |
 | Extraction | 43 | 34 | 2 | 0 | 14 | 5 |
 | Input | 4 | 2 | 0 | 1 | 2 | 2 |
-| Inventory & Loot | 141 | 90 | 4 | 2 | 37 | 6 |
+| Inventory & Loot | 142 | 90 | 4 | 2 | 37 | 6 |
 | Movement | 20 | 10 | 0 | 0 | 7 | 1 |
 | Networking & Sessions | 88 | 61 | 0 | 0 | 26 | 2 |
 | Persistence & Backend | 82 | 74 | 2 | 1 | 26 | 4 |
@@ -30,6 +30,2672 @@ Release: Unreleased
 | World & Visibility | 75 | 32 | 2 | 0 | 11 | 15 |
 
 ## Original commit records
+
+### 37651baec7a62641c014f364df43d718aea22f18
+
+[37651baec7a62641c014f364df43d718aea22f18](https://github.com/Astro-Rift-Games/ProjectGrimhold/commit/37651baec7a62641c014f364df43d718aea22f18)
+
+Date: 2026-12-06T22:10:22-03:00 · Classification: Features (explicit) · Systems: Inventory & Loot, Art & Animation, Build & Tooling
+
+Flags: primary or unclassified
+
+#### Original subject
+
+```text
+feat(animation): export Climbing, Falling and Landing sheets (ART-51)
+```
+
+#### Original body
+
+```text
+Export the vertical-state animations as per-module sprite sheets so
+Programming can build the clips and verify grid, pivots and import.
+
+- 630 transparent sheets on a uniform 96x96 grid: ClimbLadder and
+  ClimbRope (8 frames, N/NE/NW), Fall (4 frames) and Land (6 frames)
+  in six facings, for the Base modules and the six equipment Sets
+- Import settings cloned from the matching Walk sheets (PPU 16, Point
+  filter, bottom-left pivot, sliced per frame) with new GUIDs
+- Export, verification and meta-writing tools plus README notes under
+  ArtSource/VerticalStates
+
+No normal maps, AnimationClips or Animator changes are included.
+```
+
+#### Changed paths
+
+```text
+Project Grimhold/ArtSource/VerticalStates/README.md
+Project Grimhold/ArtSource/VerticalStates/tools/export_sheets.lua
+Project Grimhold/ArtSource/VerticalStates/tools/verify_sheets.lua
+Project Grimhold/ArtSource/VerticalStates/tools/write_sheet_metas.py
+Project Grimhold/Assets/Art/Character/Body/ClimbLadder.meta
+Project Grimhold/Assets/Art/Character/Body/ClimbLadder/Player-Body-ClimbLadder-N-Sheet.png
+Project Grimhold/Assets/Art/Character/Body/ClimbLadder/Player-Body-ClimbLadder-N-Sheet.png.meta
+Project Grimhold/Assets/Art/Character/Body/ClimbLadder/Player-Body-ClimbLadder-NE-Sheet.png
+Project Grimhold/Assets/Art/Character/Body/ClimbLadder/Player-Body-ClimbLadder-NE-Sheet.png.meta
+Project Grimhold/Assets/Art/Character/Body/ClimbLadder/Player-Body-ClimbLadder-NW-Sheet.png
+Project Grimhold/Assets/Art/Character/Body/ClimbLadder/Player-Body-ClimbLadder-NW-Sheet.png.meta
+Project Grimhold/Assets/Art/Character/Body/ClimbRope.meta
+Project Grimhold/Assets/Art/Character/Body/ClimbRope/Player-Body-ClimbRope-N-Sheet.png
+Project Grimhold/Assets/Art/Character/Body/ClimbRope/Player-Body-ClimbRope-N-Sheet.png.meta
+Project Grimhold/Assets/Art/Character/Body/ClimbRope/Player-Body-ClimbRope-NE-Sheet.png
+Project Grimhold/Assets/Art/Character/Body/ClimbRope/Player-Body-ClimbRope-NE-Sheet.png.meta
+Project Grimhold/Assets/Art/Character/Body/ClimbRope/Player-Body-ClimbRope-NW-Sheet.png
+Project Grimhold/Assets/Art/Character/Body/ClimbRope/Player-Body-ClimbRope-NW-Sheet.png.meta
+Project Grimhold/Assets/Art/Character/Body/Fall.meta
+Project Grimhold/Assets/Art/Character/Body/Fall/Player-Body-Fall-N-Sheet.png
+Project Grimhold/Assets/Art/Character/Body/Fall/Player-Body-Fall-N-Sheet.png.meta
+Project Grimhold/Assets/Art/Character/Body/Fall/Player-Body-Fall-NE-Sheet.png
+Project Grimhold/Assets/Art/Character/Body/Fall/Player-Body-Fall-NE-Sheet.png.meta
+Project Grimhold/Assets/Art/Character/Body/Fall/Player-Body-Fall-NW-Sheet.png
+Project Grimhold/Assets/Art/Character/Body/Fall/Player-Body-Fall-NW-Sheet.png.meta
+Project Grimhold/Assets/Art/Character/Body/Fall/Player-Body-Fall-S-Sheet.png
+Project Grimhold/Assets/Art/Character/Body/Fall/Player-Body-Fall-S-Sheet.png.meta
+Project Grimhold/Assets/Art/Character/Body/Fall/Player-Body-Fall-SE-Sheet.png
+Project Grimhold/Assets/Art/Character/Body/Fall/Player-Body-Fall-SE-Sheet.png.meta
+Project Grimhold/Assets/Art/Character/Body/Fall/Player-Body-Fall-SW-Sheet.png
+Project Grimhold/Assets/Art/Character/Body/Fall/Player-Body-Fall-SW-Sheet.png.meta
+Project Grimhold/Assets/Art/Character/Body/Land.meta
+Project Grimhold/Assets/Art/Character/Body/Land/Player-Body-Land-N-Sheet.png
+Project Grimhold/Assets/Art/Character/Body/Land/Player-Body-Land-N-Sheet.png.meta
+Project Grimhold/Assets/Art/Character/Body/Land/Player-Body-Land-NE-Sheet.png
+Project Grimhold/Assets/Art/Character/Body/Land/Player-Body-Land-NE-Sheet.png.meta
+Project Grimhold/Assets/Art/Character/Body/Land/Player-Body-Land-NW-Sheet.png
+Project Grimhold/Assets/Art/Character/Body/Land/Player-Body-Land-NW-Sheet.png.meta
+Project Grimhold/Assets/Art/Character/Body/Land/Player-Body-Land-S-Sheet.png
+Project Grimhold/Assets/Art/Character/Body/Land/Player-Body-Land-S-Sheet.png.meta
+Project Grimhold/Assets/Art/Character/Body/Land/Player-Body-Land-SE-Sheet.png
+Project Grimhold/Assets/Art/Character/Body/Land/Player-Body-Land-SE-Sheet.png.meta
+Project Grimhold/Assets/Art/Character/Body/Land/Player-Body-Land-SW-Sheet.png
+Project Grimhold/Assets/Art/Character/Body/Land/Player-Body-Land-SW-Sheet.png.meta
+Project Grimhold/Assets/Art/Character/Head/ClimbLadder.meta
+Project Grimhold/Assets/Art/Character/Head/ClimbLadder/Player-Head-ClimbLadder-N-Sheet.png
+Project Grimhold/Assets/Art/Character/Head/ClimbLadder/Player-Head-ClimbLadder-N-Sheet.png.meta
+Project Grimhold/Assets/Art/Character/Head/ClimbLadder/Player-Head-ClimbLadder-NE-Sheet.png
+Project Grimhold/Assets/Art/Character/Head/ClimbLadder/Player-Head-ClimbLadder-NE-Sheet.png.meta
+Project Grimhold/Assets/Art/Character/Head/ClimbLadder/Player-Head-ClimbLadder-NW-Sheet.png
+Project Grimhold/Assets/Art/Character/Head/ClimbLadder/Player-Head-ClimbLadder-NW-Sheet.png.meta
+Project Grimhold/Assets/Art/Character/Head/ClimbRope.meta
+Project Grimhold/Assets/Art/Character/Head/ClimbRope/Player-Head-ClimbRope-N-Sheet.png
+Project Grimhold/Assets/Art/Character/Head/ClimbRope/Player-Head-ClimbRope-N-Sheet.png.meta
+Project Grimhold/Assets/Art/Character/Head/ClimbRope/Player-Head-ClimbRope-NE-Sheet.png
+Project Grimhold/Assets/Art/Character/Head/ClimbRope/Player-Head-ClimbRope-NE-Sheet.png.meta
+Project Grimhold/Assets/Art/Character/Head/ClimbRope/Player-Head-ClimbRope-NW-Sheet.png
+Project Grimhold/Assets/Art/Character/Head/ClimbRope/Player-Head-ClimbRope-NW-Sheet.png.meta
+Project Grimhold/Assets/Art/Character/Head/Fall.meta
+Project Grimhold/Assets/Art/Character/Head/Fall/Player-Head-Fall-N-Sheet.png
+Project Grimhold/Assets/Art/Character/Head/Fall/Player-Head-Fall-N-Sheet.png.meta
+Project Grimhold/Assets/Art/Character/Head/Fall/Player-Head-Fall-NE-Sheet.png
+Project Grimhold/Assets/Art/Character/Head/Fall/Player-Head-Fall-NE-Sheet.png.meta
+Project Grimhold/Assets/Art/Character/Head/Fall/Player-Head-Fall-NW-Sheet.png
+Project Grimhold/Assets/Art/Character/Head/Fall/Player-Head-Fall-NW-Sheet.png.meta
+Project Grimhold/Assets/Art/Character/Head/Fall/Player-Head-Fall-S-Sheet.png
+Project Grimhold/Assets/Art/Character/Head/Fall/Player-Head-Fall-S-Sheet.png.meta
+Project Grimhold/Assets/Art/Character/Head/Fall/Player-Head-Fall-SE-Sheet.png
+Project Grimhold/Assets/Art/Character/Head/Fall/Player-Head-Fall-SE-Sheet.png.meta
+Project Grimhold/Assets/Art/Character/Head/Fall/Player-Head-Fall-SW-Sheet.png
+Project Grimhold/Assets/Art/Character/Head/Fall/Player-Head-Fall-SW-Sheet.png.meta
+Project Grimhold/Assets/Art/Character/Head/Land.meta
+Project Grimhold/Assets/Art/Character/Head/Land/Player-Head-Land-N-Sheet.png
+Project Grimhold/Assets/Art/Character/Head/Land/Player-Head-Land-N-Sheet.png.meta
+Project Grimhold/Assets/Art/Character/Head/Land/Player-Head-Land-NE-Sheet.png
+Project Grimhold/Assets/Art/Character/Head/Land/Player-Head-Land-NE-Sheet.png.meta
+Project Grimhold/Assets/Art/Character/Head/Land/Player-Head-Land-NW-Sheet.png
+Project Grimhold/Assets/Art/Character/Head/Land/Player-Head-Land-NW-Sheet.png.meta
+Project Grimhold/Assets/Art/Character/Head/Land/Player-Head-Land-S-Sheet.png
+Project Grimhold/Assets/Art/Character/Head/Land/Player-Head-Land-S-Sheet.png.meta
+Project Grimhold/Assets/Art/Character/Head/Land/Player-Head-Land-SE-Sheet.png
+Project Grimhold/Assets/Art/Character/Head/Land/Player-Head-Land-SE-Sheet.png.meta
+Project Grimhold/Assets/Art/Character/Head/Land/Player-Head-Land-SW-Sheet.png
+Project Grimhold/Assets/Art/Character/Head/Land/Player-Head-Land-SW-Sheet.png.meta
+Project Grimhold/Assets/Art/Character/LeftHand/ClimbLadder.meta
+Project Grimhold/Assets/Art/Character/LeftHand/ClimbLadder/Player-LeftHand-ClimbLadder-N-Sheet.png
+Project Grimhold/Assets/Art/Character/LeftHand/ClimbLadder/Player-LeftHand-ClimbLadder-N-Sheet.png.meta
+Project Grimhold/Assets/Art/Character/LeftHand/ClimbLadder/Player-LeftHand-ClimbLadder-NE-Sheet.png
+Project Grimhold/Assets/Art/Character/LeftHand/ClimbLadder/Player-LeftHand-ClimbLadder-NE-Sheet.png.meta
+Project Grimhold/Assets/Art/Character/LeftHand/ClimbLadder/Player-LeftHand-ClimbLadder-NW-Sheet.png
+Project Grimhold/Assets/Art/Character/LeftHand/ClimbLadder/Player-LeftHand-ClimbLadder-NW-Sheet.png.meta
+Project Grimhold/Assets/Art/Character/LeftHand/ClimbRope.meta
+Project Grimhold/Assets/Art/Character/LeftHand/ClimbRope/Player-LeftHand-ClimbRope-N-Sheet.png
+Project Grimhold/Assets/Art/Character/LeftHand/ClimbRope/Player-LeftHand-ClimbRope-N-Sheet.png.meta
+Project Grimhold/Assets/Art/Character/LeftHand/ClimbRope/Player-LeftHand-ClimbRope-NE-Sheet.png
+Project Grimhold/Assets/Art/Character/LeftHand/ClimbRope/Player-LeftHand-ClimbRope-NE-Sheet.png.meta
+Project Grimhold/Assets/Art/Character/LeftHand/ClimbRope/Player-LeftHand-ClimbRope-NW-Sheet.png
+Project Grimhold/Assets/Art/Character/LeftHand/ClimbRope/Player-LeftHand-ClimbRope-NW-Sheet.png.meta
+Project Grimhold/Assets/Art/Character/LeftHand/Fall.meta
+Project Grimhold/Assets/Art/Character/LeftHand/Fall/Player-LeftHand-Fall-N-Sheet.png
+Project Grimhold/Assets/Art/Character/LeftHand/Fall/Player-LeftHand-Fall-N-Sheet.png.meta
+Project Grimhold/Assets/Art/Character/LeftHand/Fall/Player-LeftHand-Fall-NE-Sheet.png
+Project Grimhold/Assets/Art/Character/LeftHand/Fall/Player-LeftHand-Fall-NE-Sheet.png.meta
+Project Grimhold/Assets/Art/Character/LeftHand/Fall/Player-LeftHand-Fall-NW-Sheet.png
+Project Grimhold/Assets/Art/Character/LeftHand/Fall/Player-LeftHand-Fall-NW-Sheet.png.meta
+Project Grimhold/Assets/Art/Character/LeftHand/Fall/Player-LeftHand-Fall-S-Sheet.png
+Project Grimhold/Assets/Art/Character/LeftHand/Fall/Player-LeftHand-Fall-S-Sheet.png.meta
+Project Grimhold/Assets/Art/Character/LeftHand/Fall/Player-LeftHand-Fall-SE-Sheet.png
+Project Grimhold/Assets/Art/Character/LeftHand/Fall/Player-LeftHand-Fall-SE-Sheet.png.meta
+Project Grimhold/Assets/Art/Character/LeftHand/Fall/Player-LeftHand-Fall-SW-Sheet.png
+Project Grimhold/Assets/Art/Character/LeftHand/Fall/Player-LeftHand-Fall-SW-Sheet.png.meta
+Project Grimhold/Assets/Art/Character/LeftHand/Land.meta
+Project Grimhold/Assets/Art/Character/LeftHand/Land/Player-LeftHand-Land-N-Sheet.png
+Project Grimhold/Assets/Art/Character/LeftHand/Land/Player-LeftHand-Land-N-Sheet.png.meta
+Project Grimhold/Assets/Art/Character/LeftHand/Land/Player-LeftHand-Land-NE-Sheet.png
+Project Grimhold/Assets/Art/Character/LeftHand/Land/Player-LeftHand-Land-NE-Sheet.png.meta
+Project Grimhold/Assets/Art/Character/LeftHand/Land/Player-LeftHand-Land-NW-Sheet.png
+Project Grimhold/Assets/Art/Character/LeftHand/Land/Player-LeftHand-Land-NW-Sheet.png.meta
+Project Grimhold/Assets/Art/Character/LeftHand/Land/Player-LeftHand-Land-S-Sheet.png
+Project Grimhold/Assets/Art/Character/LeftHand/Land/Player-LeftHand-Land-S-Sheet.png.meta
+Project Grimhold/Assets/Art/Character/LeftHand/Land/Player-LeftHand-Land-SE-Sheet.png
+Project Grimhold/Assets/Art/Character/LeftHand/Land/Player-LeftHand-Land-SE-Sheet.png.meta
+Project Grimhold/Assets/Art/Character/LeftHand/Land/Player-LeftHand-Land-SW-Sheet.png
+Project Grimhold/Assets/Art/Character/LeftHand/Land/Player-LeftHand-Land-SW-Sheet.png.meta
+Project Grimhold/Assets/Art/Character/Legs/ClimbLadder.meta
+Project Grimhold/Assets/Art/Character/Legs/ClimbLadder/Player-Legs-ClimbLadder-N-Sheet.png
+Project Grimhold/Assets/Art/Character/Legs/ClimbLadder/Player-Legs-ClimbLadder-N-Sheet.png.meta
+Project Grimhold/Assets/Art/Character/Legs/ClimbLadder/Player-Legs-ClimbLadder-NE-Sheet.png
+Project Grimhold/Assets/Art/Character/Legs/ClimbLadder/Player-Legs-ClimbLadder-NE-Sheet.png.meta
+Project Grimhold/Assets/Art/Character/Legs/ClimbLadder/Player-Legs-ClimbLadder-NW-Sheet.png
+Project Grimhold/Assets/Art/Character/Legs/ClimbLadder/Player-Legs-ClimbLadder-NW-Sheet.png.meta
+Project Grimhold/Assets/Art/Character/Legs/ClimbRope.meta
+Project Grimhold/Assets/Art/Character/Legs/ClimbRope/Player-Legs-ClimbRope-N-Sheet.png
+Project Grimhold/Assets/Art/Character/Legs/ClimbRope/Player-Legs-ClimbRope-N-Sheet.png.meta
+Project Grimhold/Assets/Art/Character/Legs/ClimbRope/Player-Legs-ClimbRope-NE-Sheet.png
+Project Grimhold/Assets/Art/Character/Legs/ClimbRope/Player-Legs-ClimbRope-NE-Sheet.png.meta
+Project Grimhold/Assets/Art/Character/Legs/ClimbRope/Player-Legs-ClimbRope-NW-Sheet.png
+Project Grimhold/Assets/Art/Character/Legs/ClimbRope/Player-Legs-ClimbRope-NW-Sheet.png.meta
+Project Grimhold/Assets/Art/Character/Legs/Fall.meta
+Project Grimhold/Assets/Art/Character/Legs/Fall/Player-Legs-Fall-N-Sheet.png
+Project Grimhold/Assets/Art/Character/Legs/Fall/Player-Legs-Fall-N-Sheet.png.meta
+Project Grimhold/Assets/Art/Character/Legs/Fall/Player-Legs-Fall-NE-Sheet.png
+Project Grimhold/Assets/Art/Character/Legs/Fall/Player-Legs-Fall-NE-Sheet.png.meta
+Project Grimhold/Assets/Art/Character/Legs/Fall/Player-Legs-Fall-NW-Sheet.png
+Project Grimhold/Assets/Art/Character/Legs/Fall/Player-Legs-Fall-NW-Sheet.png.meta
+Project Grimhold/Assets/Art/Character/Legs/Fall/Player-Legs-Fall-S-Sheet.png
+Project Grimhold/Assets/Art/Character/Legs/Fall/Player-Legs-Fall-S-Sheet.png.meta
+Project Grimhold/Assets/Art/Character/Legs/Fall/Player-Legs-Fall-SE-Sheet.png
+Project Grimhold/Assets/Art/Character/Legs/Fall/Player-Legs-Fall-SE-Sheet.png.meta
+Project Grimhold/Assets/Art/Character/Legs/Fall/Player-Legs-Fall-SW-Sheet.png
+Project Grimhold/Assets/Art/Character/Legs/Fall/Player-Legs-Fall-SW-Sheet.png.meta
+Project Grimhold/Assets/Art/Character/Legs/Land.meta
+Project Grimhold/Assets/Art/Character/Legs/Land/Player-Legs-Land-N-Sheet.png
+Project Grimhold/Assets/Art/Character/Legs/Land/Player-Legs-Land-N-Sheet.png.meta
+Project Grimhold/Assets/Art/Character/Legs/Land/Player-Legs-Land-NE-Sheet.png
+Project Grimhold/Assets/Art/Character/Legs/Land/Player-Legs-Land-NE-Sheet.png.meta
+Project Grimhold/Assets/Art/Character/Legs/Land/Player-Legs-Land-NW-Sheet.png
+Project Grimhold/Assets/Art/Character/Legs/Land/Player-Legs-Land-NW-Sheet.png.meta
+Project Grimhold/Assets/Art/Character/Legs/Land/Player-Legs-Land-S-Sheet.png
+Project Grimhold/Assets/Art/Character/Legs/Land/Player-Legs-Land-S-Sheet.png.meta
+Project Grimhold/Assets/Art/Character/Legs/Land/Player-Legs-Land-SE-Sheet.png
+Project Grimhold/Assets/Art/Character/Legs/Land/Player-Legs-Land-SE-Sheet.png.meta
+Project Grimhold/Assets/Art/Character/Legs/Land/Player-Legs-Land-SW-Sheet.png
+Project Grimhold/Assets/Art/Character/Legs/Land/Player-Legs-Land-SW-Sheet.png.meta
+Project Grimhold/Assets/Art/Character/RightHand/ClimbLadder.meta
+Project Grimhold/Assets/Art/Character/RightHand/ClimbLadder/Player-RightHand-ClimbLadder-N-Sheet.png
+Project Grimhold/Assets/Art/Character/RightHand/ClimbLadder/Player-RightHand-ClimbLadder-N-Sheet.png.meta
+Project Grimhold/Assets/Art/Character/RightHand/ClimbLadder/Player-RightHand-ClimbLadder-NE-Sheet.png
+Project Grimhold/Assets/Art/Character/RightHand/ClimbLadder/Player-RightHand-ClimbLadder-NE-Sheet.png.meta
+Project Grimhold/Assets/Art/Character/RightHand/ClimbLadder/Player-RightHand-ClimbLadder-NW-Sheet.png
+Project Grimhold/Assets/Art/Character/RightHand/ClimbLadder/Player-RightHand-ClimbLadder-NW-Sheet.png.meta
+Project Grimhold/Assets/Art/Character/RightHand/ClimbRope.meta
+Project Grimhold/Assets/Art/Character/RightHand/ClimbRope/Player-RightHand-ClimbRope-N-Sheet.png
+Project Grimhold/Assets/Art/Character/RightHand/ClimbRope/Player-RightHand-ClimbRope-N-Sheet.png.meta
+Project Grimhold/Assets/Art/Character/RightHand/ClimbRope/Player-RightHand-ClimbRope-NE-Sheet.png
+Project Grimhold/Assets/Art/Character/RightHand/ClimbRope/Player-RightHand-ClimbRope-NE-Sheet.png.meta
+Project Grimhold/Assets/Art/Character/RightHand/ClimbRope/Player-RightHand-ClimbRope-NW-Sheet.png
+Project Grimhold/Assets/Art/Character/RightHand/ClimbRope/Player-RightHand-ClimbRope-NW-Sheet.png.meta
+Project Grimhold/Assets/Art/Character/RightHand/Fall.meta
+Project Grimhold/Assets/Art/Character/RightHand/Fall/Player-RightHand-Fall-N-Sheet.png
+Project Grimhold/Assets/Art/Character/RightHand/Fall/Player-RightHand-Fall-N-Sheet.png.meta
+Project Grimhold/Assets/Art/Character/RightHand/Fall/Player-RightHand-Fall-NE-Sheet.png
+Project Grimhold/Assets/Art/Character/RightHand/Fall/Player-RightHand-Fall-NE-Sheet.png.meta
+Project Grimhold/Assets/Art/Character/RightHand/Fall/Player-RightHand-Fall-NW-Sheet.png
+Project Grimhold/Assets/Art/Character/RightHand/Fall/Player-RightHand-Fall-NW-Sheet.png.meta
+Project Grimhold/Assets/Art/Character/RightHand/Fall/Player-RightHand-Fall-S-Sheet.png
+Project Grimhold/Assets/Art/Character/RightHand/Fall/Player-RightHand-Fall-S-Sheet.png.meta
+Project Grimhold/Assets/Art/Character/RightHand/Fall/Player-RightHand-Fall-SE-Sheet.png
+Project Grimhold/Assets/Art/Character/RightHand/Fall/Player-RightHand-Fall-SE-Sheet.png.meta
+Project Grimhold/Assets/Art/Character/RightHand/Fall/Player-RightHand-Fall-SW-Sheet.png
+Project Grimhold/Assets/Art/Character/RightHand/Fall/Player-RightHand-Fall-SW-Sheet.png.meta
+Project Grimhold/Assets/Art/Character/RightHand/Land.meta
+Project Grimhold/Assets/Art/Character/RightHand/Land/Player-RightHand-Land-N-Sheet.png
+Project Grimhold/Assets/Art/Character/RightHand/Land/Player-RightHand-Land-N-Sheet.png.meta
+Project Grimhold/Assets/Art/Character/RightHand/Land/Player-RightHand-Land-NE-Sheet.png
+Project Grimhold/Assets/Art/Character/RightHand/Land/Player-RightHand-Land-NE-Sheet.png.meta
+Project Grimhold/Assets/Art/Character/RightHand/Land/Player-RightHand-Land-NW-Sheet.png
+Project Grimhold/Assets/Art/Character/RightHand/Land/Player-RightHand-Land-NW-Sheet.png.meta
+Project Grimhold/Assets/Art/Character/RightHand/Land/Player-RightHand-Land-S-Sheet.png
+Project Grimhold/Assets/Art/Character/RightHand/Land/Player-RightHand-Land-S-Sheet.png.meta
+Project Grimhold/Assets/Art/Character/RightHand/Land/Player-RightHand-Land-SE-Sheet.png
+Project Grimhold/Assets/Art/Character/RightHand/Land/Player-RightHand-Land-SE-Sheet.png.meta
+Project Grimhold/Assets/Art/Character/RightHand/Land/Player-RightHand-Land-SW-Sheet.png
+Project Grimhold/Assets/Art/Character/RightHand/Land/Player-RightHand-Land-SW-Sheet.png.meta
+Project Grimhold/Assets/Art/Character/Sets/Sets/ArcaneMage/ClimbLadder.meta
+Project Grimhold/Assets/Art/Character/Sets/Sets/ArcaneMage/ClimbLadder/Set-ArcaneMage-Garb-ClimbLadder-N-Sheet.png
+Project Grimhold/Assets/Art/Character/Sets/Sets/ArcaneMage/ClimbLadder/Set-ArcaneMage-Garb-ClimbLadder-N-Sheet.png.meta
+Project Grimhold/Assets/Art/Character/Sets/Sets/ArcaneMage/ClimbLadder/Set-ArcaneMage-Garb-ClimbLadder-NE-Sheet.png
+Project Grimhold/Assets/Art/Character/Sets/Sets/ArcaneMage/ClimbLadder/Set-ArcaneMage-Garb-ClimbLadder-NE-Sheet.png.meta
+Project Grimhold/Assets/Art/Character/Sets/Sets/ArcaneMage/ClimbLadder/Set-ArcaneMage-Garb-ClimbLadder-NW-Sheet.png
+Project Grimhold/Assets/Art/Character/Sets/Sets/ArcaneMage/ClimbLadder/Set-ArcaneMage-Garb-ClimbLadder-NW-Sheet.png.meta
+Project Grimhold/Assets/Art/Character/Sets/Sets/ArcaneMage/ClimbLadder/Set-ArcaneMage-Hat-ClimbLadder-N-Sheet.png
+Project Grimhold/Assets/Art/Character/Sets/Sets/ArcaneMage/ClimbLadder/Set-ArcaneMage-Hat-ClimbLadder-N-Sheet.png.meta
+Project Grimhold/Assets/Art/Character/Sets/Sets/ArcaneMage/ClimbLadder/Set-ArcaneMage-Hat-ClimbLadder-NE-Sheet.png
+Project Grimhold/Assets/Art/Character/Sets/Sets/ArcaneMage/ClimbLadder/Set-ArcaneMage-Hat-ClimbLadder-NE-Sheet.png.meta
+Project Grimhold/Assets/Art/Character/Sets/Sets/ArcaneMage/ClimbLadder/Set-ArcaneMage-Hat-ClimbLadder-NW-Sheet.png
+Project Grimhold/Assets/Art/Character/Sets/Sets/ArcaneMage/ClimbLadder/Set-ArcaneMage-Hat-ClimbLadder-NW-Sheet.png.meta
+Project Grimhold/Assets/Art/Character/Sets/Sets/ArcaneMage/ClimbLadder/Set-ArcaneMage-LeftGlove-ClimbLadder-N-Sheet.png
+Project Grimhold/Assets/Art/Character/Sets/Sets/ArcaneMage/ClimbLadder/Set-ArcaneMage-LeftGlove-ClimbLadder-N-Sheet.png.meta
+Project Grimhold/Assets/Art/Character/Sets/Sets/ArcaneMage/ClimbLadder/Set-ArcaneMage-LeftGlove-ClimbLadder-NE-Sheet.png
+Project Grimhold/Assets/Art/Character/Sets/Sets/ArcaneMage/ClimbLadder/Set-ArcaneMage-LeftGlove-ClimbLadder-NE-Sheet.png.meta
+Project Grimhold/Assets/Art/Character/Sets/Sets/ArcaneMage/ClimbLadder/Set-ArcaneMage-LeftGlove-ClimbLadder-NW-Sheet.png
+Project Grimhold/Assets/Art/Character/Sets/Sets/ArcaneMage/ClimbLadder/Set-ArcaneMage-LeftGlove-ClimbLadder-NW-Sheet.png.meta
+Project Grimhold/Assets/Art/Character/Sets/Sets/ArcaneMage/ClimbLadder/Set-ArcaneMage-RightGlove-ClimbLadder-N-Sheet.png
+Project Grimhold/Assets/Art/Character/Sets/Sets/ArcaneMage/ClimbLadder/Set-ArcaneMage-RightGlove-ClimbLadder-N-Sheet.png.meta
+Project Grimhold/Assets/Art/Character/Sets/Sets/ArcaneMage/ClimbLadder/Set-ArcaneMage-RightGlove-ClimbLadder-NE-Sheet.png
+Project Grimhold/Assets/Art/Character/Sets/Sets/ArcaneMage/ClimbLadder/Set-ArcaneMage-RightGlove-ClimbLadder-NE-Sheet.png.meta
+Project Grimhold/Assets/Art/Character/Sets/Sets/ArcaneMage/ClimbLadder/Set-ArcaneMage-RightGlove-ClimbLadder-NW-Sheet.png
+Project Grimhold/Assets/Art/Character/Sets/Sets/ArcaneMage/ClimbLadder/Set-ArcaneMage-RightGlove-ClimbLadder-NW-Sheet.png.meta
+Project Grimhold/Assets/Art/Character/Sets/Sets/ArcaneMage/ClimbLadder/Set-ArcaneMage-Trousers-ClimbLadder-N-Sheet.png
+Project Grimhold/Assets/Art/Character/Sets/Sets/ArcaneMage/ClimbLadder/Set-ArcaneMage-Trousers-ClimbLadder-N-Sheet.png.meta
+Project Grimhold/Assets/Art/Character/Sets/Sets/ArcaneMage/ClimbLadder/Set-ArcaneMage-Trousers-ClimbLadder-NE-Sheet.png
+Project Grimhold/Assets/Art/Character/Sets/Sets/ArcaneMage/ClimbLadder/Set-ArcaneMage-Trousers-ClimbLadder-NE-Sheet.png.meta
+Project Grimhold/Assets/Art/Character/Sets/Sets/ArcaneMage/ClimbLadder/Set-ArcaneMage-Trousers-ClimbLadder-NW-Sheet.png
+Project Grimhold/Assets/Art/Character/Sets/Sets/ArcaneMage/ClimbLadder/Set-ArcaneMage-Trousers-ClimbLadder-NW-Sheet.png.meta
+Project Grimhold/Assets/Art/Character/Sets/Sets/ArcaneMage/ClimbRope.meta
+Project Grimhold/Assets/Art/Character/Sets/Sets/ArcaneMage/ClimbRope/Set-ArcaneMage-Garb-ClimbRope-N-Sheet.png
+Project Grimhold/Assets/Art/Character/Sets/Sets/ArcaneMage/ClimbRope/Set-ArcaneMage-Garb-ClimbRope-N-Sheet.png.meta
+Project Grimhold/Assets/Art/Character/Sets/Sets/ArcaneMage/ClimbRope/Set-ArcaneMage-Garb-ClimbRope-NE-Sheet.png
+Project Grimhold/Assets/Art/Character/Sets/Sets/ArcaneMage/ClimbRope/Set-ArcaneMage-Garb-ClimbRope-NE-Sheet.png.meta
+Project Grimhold/Assets/Art/Character/Sets/Sets/ArcaneMage/ClimbRope/Set-ArcaneMage-Garb-ClimbRope-NW-Sheet.png
+Project Grimhold/Assets/Art/Character/Sets/Sets/ArcaneMage/ClimbRope/Set-ArcaneMage-Garb-ClimbRope-NW-Sheet.png.meta
+Project Grimhold/Assets/Art/Character/Sets/Sets/ArcaneMage/ClimbRope/Set-ArcaneMage-Hat-ClimbRope-N-Sheet.png
+Project Grimhold/Assets/Art/Character/Sets/Sets/ArcaneMage/ClimbRope/Set-ArcaneMage-Hat-ClimbRope-N-Sheet.png.meta
+Project Grimhold/Assets/Art/Character/Sets/Sets/ArcaneMage/ClimbRope/Set-ArcaneMage-Hat-ClimbRope-NE-Sheet.png
+Project Grimhold/Assets/Art/Character/Sets/Sets/ArcaneMage/ClimbRope/Set-ArcaneMage-Hat-ClimbRope-NE-Sheet.png.meta
+Project Grimhold/Assets/Art/Character/Sets/Sets/ArcaneMage/ClimbRope/Set-ArcaneMage-Hat-ClimbRope-NW-Sheet.png
+Project Grimhold/Assets/Art/Character/Sets/Sets/ArcaneMage/ClimbRope/Set-ArcaneMage-Hat-ClimbRope-NW-Sheet.png.meta
+Project Grimhold/Assets/Art/Character/Sets/Sets/ArcaneMage/ClimbRope/Set-ArcaneMage-LeftGlove-ClimbRope-N-Sheet.png
+Project Grimhold/Assets/Art/Character/Sets/Sets/ArcaneMage/ClimbRope/Set-ArcaneMage-LeftGlove-ClimbRope-N-Sheet.png.meta
+Project Grimhold/Assets/Art/Character/Sets/Sets/ArcaneMage/ClimbRope/Set-ArcaneMage-LeftGlove-ClimbRope-NE-Sheet.png
+Project Grimhold/Assets/Art/Character/Sets/Sets/ArcaneMage/ClimbRope/Set-ArcaneMage-LeftGlove-ClimbRope-NE-Sheet.png.meta
+Project Grimhold/Assets/Art/Character/Sets/Sets/ArcaneMage/ClimbRope/Set-ArcaneMage-LeftGlove-ClimbRope-NW-Sheet.png
+Project Grimhold/Assets/Art/Character/Sets/Sets/ArcaneMage/ClimbRope/Set-ArcaneMage-LeftGlove-ClimbRope-NW-Sheet.png.meta
+Project Grimhold/Assets/Art/Character/Sets/Sets/ArcaneMage/ClimbRope/Set-ArcaneMage-RightGlove-ClimbRope-N-Sheet.png
+Project Grimhold/Assets/Art/Character/Sets/Sets/ArcaneMage/ClimbRope/Set-ArcaneMage-RightGlove-ClimbRope-N-Sheet.png.meta
+Project Grimhold/Assets/Art/Character/Sets/Sets/ArcaneMage/ClimbRope/Set-ArcaneMage-RightGlove-ClimbRope-NE-Sheet.png
+Project Grimhold/Assets/Art/Character/Sets/Sets/ArcaneMage/ClimbRope/Set-ArcaneMage-RightGlove-ClimbRope-NE-Sheet.png.meta
+Project Grimhold/Assets/Art/Character/Sets/Sets/ArcaneMage/ClimbRope/Set-ArcaneMage-RightGlove-ClimbRope-NW-Sheet.png
+Project Grimhold/Assets/Art/Character/Sets/Sets/ArcaneMage/ClimbRope/Set-ArcaneMage-RightGlove-ClimbRope-NW-Sheet.png.meta
+Project Grimhold/Assets/Art/Character/Sets/Sets/ArcaneMage/ClimbRope/Set-ArcaneMage-Trousers-ClimbRope-N-Sheet.png
+Project Grimhold/Assets/Art/Character/Sets/Sets/ArcaneMage/ClimbRope/Set-ArcaneMage-Trousers-ClimbRope-N-Sheet.png.meta
+Project Grimhold/Assets/Art/Character/Sets/Sets/ArcaneMage/ClimbRope/Set-ArcaneMage-Trousers-ClimbRope-NE-Sheet.png
+Project Grimhold/Assets/Art/Character/Sets/Sets/ArcaneMage/ClimbRope/Set-ArcaneMage-Trousers-ClimbRope-NE-Sheet.png.meta
+Project Grimhold/Assets/Art/Character/Sets/Sets/ArcaneMage/ClimbRope/Set-ArcaneMage-Trousers-ClimbRope-NW-Sheet.png
+Project Grimhold/Assets/Art/Character/Sets/Sets/ArcaneMage/ClimbRope/Set-ArcaneMage-Trousers-ClimbRope-NW-Sheet.png.meta
+Project Grimhold/Assets/Art/Character/Sets/Sets/ArcaneMage/Fall.meta
+Project Grimhold/Assets/Art/Character/Sets/Sets/ArcaneMage/Fall/Set-ArcaneMage-Garb-Fall-N-Sheet.png
+Project Grimhold/Assets/Art/Character/Sets/Sets/ArcaneMage/Fall/Set-ArcaneMage-Garb-Fall-N-Sheet.png.meta
+Project Grimhold/Assets/Art/Character/Sets/Sets/ArcaneMage/Fall/Set-ArcaneMage-Garb-Fall-NE-Sheet.png
+Project Grimhold/Assets/Art/Character/Sets/Sets/ArcaneMage/Fall/Set-ArcaneMage-Garb-Fall-NE-Sheet.png.meta
+Project Grimhold/Assets/Art/Character/Sets/Sets/ArcaneMage/Fall/Set-ArcaneMage-Garb-Fall-NW-Sheet.png
+Project Grimhold/Assets/Art/Character/Sets/Sets/ArcaneMage/Fall/Set-ArcaneMage-Garb-Fall-NW-Sheet.png.meta
+Project Grimhold/Assets/Art/Character/Sets/Sets/ArcaneMage/Fall/Set-ArcaneMage-Garb-Fall-S-Sheet.png
+Project Grimhold/Assets/Art/Character/Sets/Sets/ArcaneMage/Fall/Set-ArcaneMage-Garb-Fall-S-Sheet.png.meta
+Project Grimhold/Assets/Art/Character/Sets/Sets/ArcaneMage/Fall/Set-ArcaneMage-Garb-Fall-SE-Sheet.png
+Project Grimhold/Assets/Art/Character/Sets/Sets/ArcaneMage/Fall/Set-ArcaneMage-Garb-Fall-SE-Sheet.png.meta
+Project Grimhold/Assets/Art/Character/Sets/Sets/ArcaneMage/Fall/Set-ArcaneMage-Garb-Fall-SW-Sheet.png
+Project Grimhold/Assets/Art/Character/Sets/Sets/ArcaneMage/Fall/Set-ArcaneMage-Garb-Fall-SW-Sheet.png.meta
+Project Grimhold/Assets/Art/Character/Sets/Sets/ArcaneMage/Fall/Set-ArcaneMage-Hat-Fall-N-Sheet.png
+Project Grimhold/Assets/Art/Character/Sets/Sets/ArcaneMage/Fall/Set-ArcaneMage-Hat-Fall-N-Sheet.png.meta
+Project Grimhold/Assets/Art/Character/Sets/Sets/ArcaneMage/Fall/Set-ArcaneMage-Hat-Fall-NE-Sheet.png
+Project Grimhold/Assets/Art/Character/Sets/Sets/ArcaneMage/Fall/Set-ArcaneMage-Hat-Fall-NE-Sheet.png.meta
+Project Grimhold/Assets/Art/Character/Sets/Sets/ArcaneMage/Fall/Set-ArcaneMage-Hat-Fall-NW-Sheet.png
+Project Grimhold/Assets/Art/Character/Sets/Sets/ArcaneMage/Fall/Set-ArcaneMage-Hat-Fall-NW-Sheet.png.meta
+Project Grimhold/Assets/Art/Character/Sets/Sets/ArcaneMage/Fall/Set-ArcaneMage-Hat-Fall-S-Sheet.png
+Project Grimhold/Assets/Art/Character/Sets/Sets/ArcaneMage/Fall/Set-ArcaneMage-Hat-Fall-S-Sheet.png.meta
+Project Grimhold/Assets/Art/Character/Sets/Sets/ArcaneMage/Fall/Set-ArcaneMage-Hat-Fall-SE-Sheet.png
+Project Grimhold/Assets/Art/Character/Sets/Sets/ArcaneMage/Fall/Set-ArcaneMage-Hat-Fall-SE-Sheet.png.meta
+Project Grimhold/Assets/Art/Character/Sets/Sets/ArcaneMage/Fall/Set-ArcaneMage-Hat-Fall-SW-Sheet.png
+Project Grimhold/Assets/Art/Character/Sets/Sets/ArcaneMage/Fall/Set-ArcaneMage-Hat-Fall-SW-Sheet.png.meta
+Project Grimhold/Assets/Art/Character/Sets/Sets/ArcaneMage/Fall/Set-ArcaneMage-LeftGlove-Fall-N-Sheet.png
+Project Grimhold/Assets/Art/Character/Sets/Sets/ArcaneMage/Fall/Set-ArcaneMage-LeftGlove-Fall-N-Sheet.png.meta
+Project Grimhold/Assets/Art/Character/Sets/Sets/ArcaneMage/Fall/Set-ArcaneMage-LeftGlove-Fall-NE-Sheet.png
+Project Grimhold/Assets/Art/Character/Sets/Sets/ArcaneMage/Fall/Set-ArcaneMage-LeftGlove-Fall-NE-Sheet.png.meta
+Project Grimhold/Assets/Art/Character/Sets/Sets/ArcaneMage/Fall/Set-ArcaneMage-LeftGlove-Fall-NW-Sheet.png
+Project Grimhold/Assets/Art/Character/Sets/Sets/ArcaneMage/Fall/Set-ArcaneMage-LeftGlove-Fall-NW-Sheet.png.meta
+Project Grimhold/Assets/Art/Character/Sets/Sets/ArcaneMage/Fall/Set-ArcaneMage-LeftGlove-Fall-S-Sheet.png
+Project Grimhold/Assets/Art/Character/Sets/Sets/ArcaneMage/Fall/Set-ArcaneMage-LeftGlove-Fall-S-Sheet.png.meta
+Project Grimhold/Assets/Art/Character/Sets/Sets/ArcaneMage/Fall/Set-ArcaneMage-LeftGlove-Fall-SE-Sheet.png
+Project Grimhold/Assets/Art/Character/Sets/Sets/ArcaneMage/Fall/Set-ArcaneMage-LeftGlove-Fall-SE-Sheet.png.meta
+Project Grimhold/Assets/Art/Character/Sets/Sets/ArcaneMage/Fall/Set-ArcaneMage-LeftGlove-Fall-SW-Sheet.png
+Project Grimhold/Assets/Art/Character/Sets/Sets/ArcaneMage/Fall/Set-ArcaneMage-LeftGlove-Fall-SW-Sheet.png.meta
+Project Grimhold/Assets/Art/Character/Sets/Sets/ArcaneMage/Fall/Set-ArcaneMage-RightGlove-Fall-N-Sheet.png
+Project Grimhold/Assets/Art/Character/Sets/Sets/ArcaneMage/Fall/Set-ArcaneMage-RightGlove-Fall-N-Sheet.png.meta
+Project Grimhold/Assets/Art/Character/Sets/Sets/ArcaneMage/Fall/Set-ArcaneMage-RightGlove-Fall-NE-Sheet.png
+Project Grimhold/Assets/Art/Character/Sets/Sets/ArcaneMage/Fall/Set-ArcaneMage-RightGlove-Fall-NE-Sheet.png.meta
+Project Grimhold/Assets/Art/Character/Sets/Sets/ArcaneMage/Fall/Set-ArcaneMage-RightGlove-Fall-NW-Sheet.png
+Project Grimhold/Assets/Art/Character/Sets/Sets/ArcaneMage/Fall/Set-ArcaneMage-RightGlove-Fall-NW-Sheet.png.meta
+Project Grimhold/Assets/Art/Character/Sets/Sets/ArcaneMage/Fall/Set-ArcaneMage-RightGlove-Fall-S-Sheet.png
+Project Grimhold/Assets/Art/Character/Sets/Sets/ArcaneMage/Fall/Set-ArcaneMage-RightGlove-Fall-S-Sheet.png.meta
+Project Grimhold/Assets/Art/Character/Sets/Sets/ArcaneMage/Fall/Set-ArcaneMage-RightGlove-Fall-SE-Sheet.png
+Project Grimhold/Assets/Art/Character/Sets/Sets/ArcaneMage/Fall/Set-ArcaneMage-RightGlove-Fall-SE-Sheet.png.meta
+Project Grimhold/Assets/Art/Character/Sets/Sets/ArcaneMage/Fall/Set-ArcaneMage-RightGlove-Fall-SW-Sheet.png
+Project Grimhold/Assets/Art/Character/Sets/Sets/ArcaneMage/Fall/Set-ArcaneMage-RightGlove-Fall-SW-Sheet.png.meta
+Project Grimhold/Assets/Art/Character/Sets/Sets/ArcaneMage/Fall/Set-ArcaneMage-Trousers-Fall-N-Sheet.png
+Project Grimhold/Assets/Art/Character/Sets/Sets/ArcaneMage/Fall/Set-ArcaneMage-Trousers-Fall-N-Sheet.png.meta
+Project Grimhold/Assets/Art/Character/Sets/Sets/ArcaneMage/Fall/Set-ArcaneMage-Trousers-Fall-NE-Sheet.png
+Project Grimhold/Assets/Art/Character/Sets/Sets/ArcaneMage/Fall/Set-ArcaneMage-Trousers-Fall-NE-Sheet.png.meta
+Project Grimhold/Assets/Art/Character/Sets/Sets/ArcaneMage/Fall/Set-ArcaneMage-Trousers-Fall-NW-Sheet.png
+Project Grimhold/Assets/Art/Character/Sets/Sets/ArcaneMage/Fall/Set-ArcaneMage-Trousers-Fall-NW-Sheet.png.meta
+Project Grimhold/Assets/Art/Character/Sets/Sets/ArcaneMage/Fall/Set-ArcaneMage-Trousers-Fall-S-Sheet.png
+Project Grimhold/Assets/Art/Character/Sets/Sets/ArcaneMage/Fall/Set-ArcaneMage-Trousers-Fall-S-Sheet.png.meta
+Project Grimhold/Assets/Art/Character/Sets/Sets/ArcaneMage/Fall/Set-ArcaneMage-Trousers-Fall-SE-Sheet.png
+Project Grimhold/Assets/Art/Character/Sets/Sets/ArcaneMage/Fall/Set-ArcaneMage-Trousers-Fall-SE-Sheet.png.meta
+Project Grimhold/Assets/Art/Character/Sets/Sets/ArcaneMage/Fall/Set-ArcaneMage-Trousers-Fall-SW-Sheet.png
+Project Grimhold/Assets/Art/Character/Sets/Sets/ArcaneMage/Fall/Set-ArcaneMage-Trousers-Fall-SW-Sheet.png.meta
+Project Grimhold/Assets/Art/Character/Sets/Sets/ArcaneMage/Land.meta
+Project Grimhold/Assets/Art/Character/Sets/Sets/ArcaneMage/Land/Set-ArcaneMage-Garb-Land-N-Sheet.png
+Project Grimhold/Assets/Art/Character/Sets/Sets/ArcaneMage/Land/Set-ArcaneMage-Garb-Land-N-Sheet.png.meta
+Project Grimhold/Assets/Art/Character/Sets/Sets/ArcaneMage/Land/Set-ArcaneMage-Garb-Land-NE-Sheet.png
+Project Grimhold/Assets/Art/Character/Sets/Sets/ArcaneMage/Land/Set-ArcaneMage-Garb-Land-NE-Sheet.png.meta
+Project Grimhold/Assets/Art/Character/Sets/Sets/ArcaneMage/Land/Set-ArcaneMage-Garb-Land-NW-Sheet.png
+Project Grimhold/Assets/Art/Character/Sets/Sets/ArcaneMage/Land/Set-ArcaneMage-Garb-Land-NW-Sheet.png.meta
+Project Grimhold/Assets/Art/Character/Sets/Sets/ArcaneMage/Land/Set-ArcaneMage-Garb-Land-S-Sheet.png
+Project Grimhold/Assets/Art/Character/Sets/Sets/ArcaneMage/Land/Set-ArcaneMage-Garb-Land-S-Sheet.png.meta
+Project Grimhold/Assets/Art/Character/Sets/Sets/ArcaneMage/Land/Set-ArcaneMage-Garb-Land-SE-Sheet.png
+Project Grimhold/Assets/Art/Character/Sets/Sets/ArcaneMage/Land/Set-ArcaneMage-Garb-Land-SE-Sheet.png.meta
+Project Grimhold/Assets/Art/Character/Sets/Sets/ArcaneMage/Land/Set-ArcaneMage-Garb-Land-SW-Sheet.png
+Project Grimhold/Assets/Art/Character/Sets/Sets/ArcaneMage/Land/Set-ArcaneMage-Garb-Land-SW-Sheet.png.meta
+Project Grimhold/Assets/Art/Character/Sets/Sets/ArcaneMage/Land/Set-ArcaneMage-Hat-Land-N-Sheet.png
+Project Grimhold/Assets/Art/Character/Sets/Sets/ArcaneMage/Land/Set-ArcaneMage-Hat-Land-N-Sheet.png.meta
+Project Grimhold/Assets/Art/Character/Sets/Sets/ArcaneMage/Land/Set-ArcaneMage-Hat-Land-NE-Sheet.png
+Project Grimhold/Assets/Art/Character/Sets/Sets/ArcaneMage/Land/Set-ArcaneMage-Hat-Land-NE-Sheet.png.meta
+Project Grimhold/Assets/Art/Character/Sets/Sets/ArcaneMage/Land/Set-ArcaneMage-Hat-Land-NW-Sheet.png
+Project Grimhold/Assets/Art/Character/Sets/Sets/ArcaneMage/Land/Set-ArcaneMage-Hat-Land-NW-Sheet.png.meta
+Project Grimhold/Assets/Art/Character/Sets/Sets/ArcaneMage/Land/Set-ArcaneMage-Hat-Land-S-Sheet.png
+Project Grimhold/Assets/Art/Character/Sets/Sets/ArcaneMage/Land/Set-ArcaneMage-Hat-Land-S-Sheet.png.meta
+Project Grimhold/Assets/Art/Character/Sets/Sets/ArcaneMage/Land/Set-ArcaneMage-Hat-Land-SE-Sheet.png
+Project Grimhold/Assets/Art/Character/Sets/Sets/ArcaneMage/Land/Set-ArcaneMage-Hat-Land-SE-Sheet.png.meta
+Project Grimhold/Assets/Art/Character/Sets/Sets/ArcaneMage/Land/Set-ArcaneMage-Hat-Land-SW-Sheet.png
+Project Grimhold/Assets/Art/Character/Sets/Sets/ArcaneMage/Land/Set-ArcaneMage-Hat-Land-SW-Sheet.png.meta
+Project Grimhold/Assets/Art/Character/Sets/Sets/ArcaneMage/Land/Set-ArcaneMage-LeftGlove-Land-N-Sheet.png
+Project Grimhold/Assets/Art/Character/Sets/Sets/ArcaneMage/Land/Set-ArcaneMage-LeftGlove-Land-N-Sheet.png.meta
+Project Grimhold/Assets/Art/Character/Sets/Sets/ArcaneMage/Land/Set-ArcaneMage-LeftGlove-Land-NE-Sheet.png
+Project Grimhold/Assets/Art/Character/Sets/Sets/ArcaneMage/Land/Set-ArcaneMage-LeftGlove-Land-NE-Sheet.png.meta
+Project Grimhold/Assets/Art/Character/Sets/Sets/ArcaneMage/Land/Set-ArcaneMage-LeftGlove-Land-NW-Sheet.png
+Project Grimhold/Assets/Art/Character/Sets/Sets/ArcaneMage/Land/Set-ArcaneMage-LeftGlove-Land-NW-Sheet.png.meta
+Project Grimhold/Assets/Art/Character/Sets/Sets/ArcaneMage/Land/Set-ArcaneMage-LeftGlove-Land-S-Sheet.png
+Project Grimhold/Assets/Art/Character/Sets/Sets/ArcaneMage/Land/Set-ArcaneMage-LeftGlove-Land-S-Sheet.png.meta
+Project Grimhold/Assets/Art/Character/Sets/Sets/ArcaneMage/Land/Set-ArcaneMage-LeftGlove-Land-SE-Sheet.png
+Project Grimhold/Assets/Art/Character/Sets/Sets/ArcaneMage/Land/Set-ArcaneMage-LeftGlove-Land-SE-Sheet.png.meta
+Project Grimhold/Assets/Art/Character/Sets/Sets/ArcaneMage/Land/Set-ArcaneMage-LeftGlove-Land-SW-Sheet.png
+Project Grimhold/Assets/Art/Character/Sets/Sets/ArcaneMage/Land/Set-ArcaneMage-LeftGlove-Land-SW-Sheet.png.meta
+Project Grimhold/Assets/Art/Character/Sets/Sets/ArcaneMage/Land/Set-ArcaneMage-RightGlove-Land-N-Sheet.png
+Project Grimhold/Assets/Art/Character/Sets/Sets/ArcaneMage/Land/Set-ArcaneMage-RightGlove-Land-N-Sheet.png.meta
+Project Grimhold/Assets/Art/Character/Sets/Sets/ArcaneMage/Land/Set-ArcaneMage-RightGlove-Land-NE-Sheet.png
+Project Grimhold/Assets/Art/Character/Sets/Sets/ArcaneMage/Land/Set-ArcaneMage-RightGlove-Land-NE-Sheet.png.meta
+Project Grimhold/Assets/Art/Character/Sets/Sets/ArcaneMage/Land/Set-ArcaneMage-RightGlove-Land-NW-Sheet.png
+Project Grimhold/Assets/Art/Character/Sets/Sets/ArcaneMage/Land/Set-ArcaneMage-RightGlove-Land-NW-Sheet.png.meta
+Project Grimhold/Assets/Art/Character/Sets/Sets/ArcaneMage/Land/Set-ArcaneMage-RightGlove-Land-S-Sheet.png
+Project Grimhold/Assets/Art/Character/Sets/Sets/ArcaneMage/Land/Set-ArcaneMage-RightGlove-Land-S-Sheet.png.meta
+Project Grimhold/Assets/Art/Character/Sets/Sets/ArcaneMage/Land/Set-ArcaneMage-RightGlove-Land-SE-Sheet.png
+Project Grimhold/Assets/Art/Character/Sets/Sets/ArcaneMage/Land/Set-ArcaneMage-RightGlove-Land-SE-Sheet.png.meta
+Project Grimhold/Assets/Art/Character/Sets/Sets/ArcaneMage/Land/Set-ArcaneMage-RightGlove-Land-SW-Sheet.png
+Project Grimhold/Assets/Art/Character/Sets/Sets/ArcaneMage/Land/Set-ArcaneMage-RightGlove-Land-SW-Sheet.png.meta
+Project Grimhold/Assets/Art/Character/Sets/Sets/ArcaneMage/Land/Set-ArcaneMage-Trousers-Land-N-Sheet.png
+Project Grimhold/Assets/Art/Character/Sets/Sets/ArcaneMage/Land/Set-ArcaneMage-Trousers-Land-N-Sheet.png.meta
+Project Grimhold/Assets/Art/Character/Sets/Sets/ArcaneMage/Land/Set-ArcaneMage-Trousers-Land-NE-Sheet.png
+Project Grimhold/Assets/Art/Character/Sets/Sets/ArcaneMage/Land/Set-ArcaneMage-Trousers-Land-NE-Sheet.png.meta
+Project Grimhold/Assets/Art/Character/Sets/Sets/ArcaneMage/Land/Set-ArcaneMage-Trousers-Land-NW-Sheet.png
+Project Grimhold/Assets/Art/Character/Sets/Sets/ArcaneMage/Land/Set-ArcaneMage-Trousers-Land-NW-Sheet.png.meta
+Project Grimhold/Assets/Art/Character/Sets/Sets/ArcaneMage/Land/Set-ArcaneMage-Trousers-Land-S-Sheet.png
+Project Grimhold/Assets/Art/Character/Sets/Sets/ArcaneMage/Land/Set-ArcaneMage-Trousers-Land-S-Sheet.png.meta
+Project Grimhold/Assets/Art/Character/Sets/Sets/ArcaneMage/Land/Set-ArcaneMage-Trousers-Land-SE-Sheet.png
+Project Grimhold/Assets/Art/Character/Sets/Sets/ArcaneMage/Land/Set-ArcaneMage-Trousers-Land-SE-Sheet.png.meta
+Project Grimhold/Assets/Art/Character/Sets/Sets/ArcaneMage/Land/Set-ArcaneMage-Trousers-Land-SW-Sheet.png
+Project Grimhold/Assets/Art/Character/Sets/Sets/ArcaneMage/Land/Set-ArcaneMage-Trousers-Land-SW-Sheet.png.meta
+Project Grimhold/Assets/Art/Character/Sets/Sets/ArmyRanger/ClimbLadder.meta
+Project Grimhold/Assets/Art/Character/Sets/Sets/ArmyRanger/ClimbLadder/Set-ArmyRanger-Armor-ClimbLadder-N-Sheet.png
+Project Grimhold/Assets/Art/Character/Sets/Sets/ArmyRanger/ClimbLadder/Set-ArmyRanger-Armor-ClimbLadder-N-Sheet.png.meta
+Project Grimhold/Assets/Art/Character/Sets/Sets/ArmyRanger/ClimbLadder/Set-ArmyRanger-Armor-ClimbLadder-NE-Sheet.png
+Project Grimhold/Assets/Art/Character/Sets/Sets/ArmyRanger/ClimbLadder/Set-ArmyRanger-Armor-ClimbLadder-NE-Sheet.png.meta
+Project Grimhold/Assets/Art/Character/Sets/Sets/ArmyRanger/ClimbLadder/Set-ArmyRanger-Armor-ClimbLadder-NW-Sheet.png
+Project Grimhold/Assets/Art/Character/Sets/Sets/ArmyRanger/ClimbLadder/Set-ArmyRanger-Armor-ClimbLadder-NW-Sheet.png.meta
+Project Grimhold/Assets/Art/Character/Sets/Sets/ArmyRanger/ClimbLadder/Set-ArmyRanger-Hat-ClimbLadder-N-Sheet.png
+Project Grimhold/Assets/Art/Character/Sets/Sets/ArmyRanger/ClimbLadder/Set-ArmyRanger-Hat-ClimbLadder-N-Sheet.png.meta
+Project Grimhold/Assets/Art/Character/Sets/Sets/ArmyRanger/ClimbLadder/Set-ArmyRanger-Hat-ClimbLadder-NE-Sheet.png
+Project Grimhold/Assets/Art/Character/Sets/Sets/ArmyRanger/ClimbLadder/Set-ArmyRanger-Hat-ClimbLadder-NE-Sheet.png.meta
+Project Grimhold/Assets/Art/Character/Sets/Sets/ArmyRanger/ClimbLadder/Set-ArmyRanger-Hat-ClimbLadder-NW-Sheet.png
+Project Grimhold/Assets/Art/Character/Sets/Sets/ArmyRanger/ClimbLadder/Set-ArmyRanger-Hat-ClimbLadder-NW-Sheet.png.meta
+Project Grimhold/Assets/Art/Character/Sets/Sets/ArmyRanger/ClimbLadder/Set-ArmyRanger-LeftGlove-ClimbLadder-N-Sheet.png
+Project Grimhold/Assets/Art/Character/Sets/Sets/ArmyRanger/ClimbLadder/Set-ArmyRanger-LeftGlove-ClimbLadder-N-Sheet.png.meta
+Project Grimhold/Assets/Art/Character/Sets/Sets/ArmyRanger/ClimbLadder/Set-ArmyRanger-LeftGlove-ClimbLadder-NE-Sheet.png
+Project Grimhold/Assets/Art/Character/Sets/Sets/ArmyRanger/ClimbLadder/Set-ArmyRanger-LeftGlove-ClimbLadder-NE-Sheet.png.meta
+Project Grimhold/Assets/Art/Character/Sets/Sets/ArmyRanger/ClimbLadder/Set-ArmyRanger-LeftGlove-ClimbLadder-NW-Sheet.png
+Project Grimhold/Assets/Art/Character/Sets/Sets/ArmyRanger/ClimbLadder/Set-ArmyRanger-LeftGlove-ClimbLadder-NW-Sheet.png.meta
+Project Grimhold/Assets/Art/Character/Sets/Sets/ArmyRanger/ClimbLadder/Set-ArmyRanger-RightGlove-ClimbLadder-N-Sheet.png
+Project Grimhold/Assets/Art/Character/Sets/Sets/ArmyRanger/ClimbLadder/Set-ArmyRanger-RightGlove-ClimbLadder-N-Sheet.png.meta
+Project Grimhold/Assets/Art/Character/Sets/Sets/ArmyRanger/ClimbLadder/Set-ArmyRanger-RightGlove-ClimbLadder-NE-Sheet.png
+Project Grimhold/Assets/Art/Character/Sets/Sets/ArmyRanger/ClimbLadder/Set-ArmyRanger-RightGlove-ClimbLadder-NE-Sheet.png.meta
+Project Grimhold/Assets/Art/Character/Sets/Sets/ArmyRanger/ClimbLadder/Set-ArmyRanger-RightGlove-ClimbLadder-NW-Sheet.png
+Project Grimhold/Assets/Art/Character/Sets/Sets/ArmyRanger/ClimbLadder/Set-ArmyRanger-RightGlove-ClimbLadder-NW-Sheet.png.meta
+Project Grimhold/Assets/Art/Character/Sets/Sets/ArmyRanger/ClimbLadder/Set-ArmyRanger-Trousers-ClimbLadder-N-Sheet.png
+Project Grimhold/Assets/Art/Character/Sets/Sets/ArmyRanger/ClimbLadder/Set-ArmyRanger-Trousers-ClimbLadder-N-Sheet.png.meta
+Project Grimhold/Assets/Art/Character/Sets/Sets/ArmyRanger/ClimbLadder/Set-ArmyRanger-Trousers-ClimbLadder-NE-Sheet.png
+Project Grimhold/Assets/Art/Character/Sets/Sets/ArmyRanger/ClimbLadder/Set-ArmyRanger-Trousers-ClimbLadder-NE-Sheet.png.meta
+Project Grimhold/Assets/Art/Character/Sets/Sets/ArmyRanger/ClimbLadder/Set-ArmyRanger-Trousers-ClimbLadder-NW-Sheet.png
+Project Grimhold/Assets/Art/Character/Sets/Sets/ArmyRanger/ClimbLadder/Set-ArmyRanger-Trousers-ClimbLadder-NW-Sheet.png.meta
+Project Grimhold/Assets/Art/Character/Sets/Sets/ArmyRanger/ClimbRope.meta
+Project Grimhold/Assets/Art/Character/Sets/Sets/ArmyRanger/ClimbRope/Set-ArmyRanger-Armor-ClimbRope-N-Sheet.png
+Project Grimhold/Assets/Art/Character/Sets/Sets/ArmyRanger/ClimbRope/Set-ArmyRanger-Armor-ClimbRope-N-Sheet.png.meta
+Project Grimhold/Assets/Art/Character/Sets/Sets/ArmyRanger/ClimbRope/Set-ArmyRanger-Armor-ClimbRope-NE-Sheet.png
+Project Grimhold/Assets/Art/Character/Sets/Sets/ArmyRanger/ClimbRope/Set-ArmyRanger-Armor-ClimbRope-NE-Sheet.png.meta
+Project Grimhold/Assets/Art/Character/Sets/Sets/ArmyRanger/ClimbRope/Set-ArmyRanger-Armor-ClimbRope-NW-Sheet.png
+Project Grimhold/Assets/Art/Character/Sets/Sets/ArmyRanger/ClimbRope/Set-ArmyRanger-Armor-ClimbRope-NW-Sheet.png.meta
+Project Grimhold/Assets/Art/Character/Sets/Sets/ArmyRanger/ClimbRope/Set-ArmyRanger-Hat-ClimbRope-N-Sheet.png
+Project Grimhold/Assets/Art/Character/Sets/Sets/ArmyRanger/ClimbRope/Set-ArmyRanger-Hat-ClimbRope-N-Sheet.png.meta
+Project Grimhold/Assets/Art/Character/Sets/Sets/ArmyRanger/ClimbRope/Set-ArmyRanger-Hat-ClimbRope-NE-Sheet.png
+Project Grimhold/Assets/Art/Character/Sets/Sets/ArmyRanger/ClimbRope/Set-ArmyRanger-Hat-ClimbRope-NE-Sheet.png.meta
+Project Grimhold/Assets/Art/Character/Sets/Sets/ArmyRanger/ClimbRope/Set-ArmyRanger-Hat-ClimbRope-NW-Sheet.png
+Project Grimhold/Assets/Art/Character/Sets/Sets/ArmyRanger/ClimbRope/Set-ArmyRanger-Hat-ClimbRope-NW-Sheet.png.meta
+Project Grimhold/Assets/Art/Character/Sets/Sets/ArmyRanger/ClimbRope/Set-ArmyRanger-LeftGlove-ClimbRope-N-Sheet.png
+Project Grimhold/Assets/Art/Character/Sets/Sets/ArmyRanger/ClimbRope/Set-ArmyRanger-LeftGlove-ClimbRope-N-Sheet.png.meta
+Project Grimhold/Assets/Art/Character/Sets/Sets/ArmyRanger/ClimbRope/Set-ArmyRanger-LeftGlove-ClimbRope-NE-Sheet.png
+Project Grimhold/Assets/Art/Character/Sets/Sets/ArmyRanger/ClimbRope/Set-ArmyRanger-LeftGlove-ClimbRope-NE-Sheet.png.meta
+Project Grimhold/Assets/Art/Character/Sets/Sets/ArmyRanger/ClimbRope/Set-ArmyRanger-LeftGlove-ClimbRope-NW-Sheet.png
+Project Grimhold/Assets/Art/Character/Sets/Sets/ArmyRanger/ClimbRope/Set-ArmyRanger-LeftGlove-ClimbRope-NW-Sheet.png.meta
+Project Grimhold/Assets/Art/Character/Sets/Sets/ArmyRanger/ClimbRope/Set-ArmyRanger-RightGlove-ClimbRope-N-Sheet.png
+Project Grimhold/Assets/Art/Character/Sets/Sets/ArmyRanger/ClimbRope/Set-ArmyRanger-RightGlove-ClimbRope-N-Sheet.png.meta
+Project Grimhold/Assets/Art/Character/Sets/Sets/ArmyRanger/ClimbRope/Set-ArmyRanger-RightGlove-ClimbRope-NE-Sheet.png
+Project Grimhold/Assets/Art/Character/Sets/Sets/ArmyRanger/ClimbRope/Set-ArmyRanger-RightGlove-ClimbRope-NE-Sheet.png.meta
+Project Grimhold/Assets/Art/Character/Sets/Sets/ArmyRanger/ClimbRope/Set-ArmyRanger-RightGlove-ClimbRope-NW-Sheet.png
+Project Grimhold/Assets/Art/Character/Sets/Sets/ArmyRanger/ClimbRope/Set-ArmyRanger-RightGlove-ClimbRope-NW-Sheet.png.meta
+Project Grimhold/Assets/Art/Character/Sets/Sets/ArmyRanger/ClimbRope/Set-ArmyRanger-Trousers-ClimbRope-N-Sheet.png
+Project Grimhold/Assets/Art/Character/Sets/Sets/ArmyRanger/ClimbRope/Set-ArmyRanger-Trousers-ClimbRope-N-Sheet.png.meta
+Project Grimhold/Assets/Art/Character/Sets/Sets/ArmyRanger/ClimbRope/Set-ArmyRanger-Trousers-ClimbRope-NE-Sheet.png
+Project Grimhold/Assets/Art/Character/Sets/Sets/ArmyRanger/ClimbRope/Set-ArmyRanger-Trousers-ClimbRope-NE-Sheet.png.meta
+Project Grimhold/Assets/Art/Character/Sets/Sets/ArmyRanger/ClimbRope/Set-ArmyRanger-Trousers-ClimbRope-NW-Sheet.png
+Project Grimhold/Assets/Art/Character/Sets/Sets/ArmyRanger/ClimbRope/Set-ArmyRanger-Trousers-ClimbRope-NW-Sheet.png.meta
+Project Grimhold/Assets/Art/Character/Sets/Sets/ArmyRanger/Fall.meta
+Project Grimhold/Assets/Art/Character/Sets/Sets/ArmyRanger/Fall/Set-ArmyRanger-Armor-Fall-N-Sheet.png
+Project Grimhold/Assets/Art/Character/Sets/Sets/ArmyRanger/Fall/Set-ArmyRanger-Armor-Fall-N-Sheet.png.meta
+Project Grimhold/Assets/Art/Character/Sets/Sets/ArmyRanger/Fall/Set-ArmyRanger-Armor-Fall-NE-Sheet.png
+Project Grimhold/Assets/Art/Character/Sets/Sets/ArmyRanger/Fall/Set-ArmyRanger-Armor-Fall-NE-Sheet.png.meta
+Project Grimhold/Assets/Art/Character/Sets/Sets/ArmyRanger/Fall/Set-ArmyRanger-Armor-Fall-NW-Sheet.png
+Project Grimhold/Assets/Art/Character/Sets/Sets/ArmyRanger/Fall/Set-ArmyRanger-Armor-Fall-NW-Sheet.png.meta
+Project Grimhold/Assets/Art/Character/Sets/Sets/ArmyRanger/Fall/Set-ArmyRanger-Armor-Fall-S-Sheet.png
+Project Grimhold/Assets/Art/Character/Sets/Sets/ArmyRanger/Fall/Set-ArmyRanger-Armor-Fall-S-Sheet.png.meta
+Project Grimhold/Assets/Art/Character/Sets/Sets/ArmyRanger/Fall/Set-ArmyRanger-Armor-Fall-SE-Sheet.png
+Project Grimhold/Assets/Art/Character/Sets/Sets/ArmyRanger/Fall/Set-ArmyRanger-Armor-Fall-SE-Sheet.png.meta
+Project Grimhold/Assets/Art/Character/Sets/Sets/ArmyRanger/Fall/Set-ArmyRanger-Armor-Fall-SW-Sheet.png
+Project Grimhold/Assets/Art/Character/Sets/Sets/ArmyRanger/Fall/Set-ArmyRanger-Armor-Fall-SW-Sheet.png.meta
+Project Grimhold/Assets/Art/Character/Sets/Sets/ArmyRanger/Fall/Set-ArmyRanger-Hat-Fall-N-Sheet.png
+Project Grimhold/Assets/Art/Character/Sets/Sets/ArmyRanger/Fall/Set-ArmyRanger-Hat-Fall-N-Sheet.png.meta
+Project Grimhold/Assets/Art/Character/Sets/Sets/ArmyRanger/Fall/Set-ArmyRanger-Hat-Fall-NE-Sheet.png
+Project Grimhold/Assets/Art/Character/Sets/Sets/ArmyRanger/Fall/Set-ArmyRanger-Hat-Fall-NE-Sheet.png.meta
+Project Grimhold/Assets/Art/Character/Sets/Sets/ArmyRanger/Fall/Set-ArmyRanger-Hat-Fall-NW-Sheet.png
+Project Grimhold/Assets/Art/Character/Sets/Sets/ArmyRanger/Fall/Set-ArmyRanger-Hat-Fall-NW-Sheet.png.meta
+Project Grimhold/Assets/Art/Character/Sets/Sets/ArmyRanger/Fall/Set-ArmyRanger-Hat-Fall-S-Sheet.png
+Project Grimhold/Assets/Art/Character/Sets/Sets/ArmyRanger/Fall/Set-ArmyRanger-Hat-Fall-S-Sheet.png.meta
+Project Grimhold/Assets/Art/Character/Sets/Sets/ArmyRanger/Fall/Set-ArmyRanger-Hat-Fall-SE-Sheet.png
+Project Grimhold/Assets/Art/Character/Sets/Sets/ArmyRanger/Fall/Set-ArmyRanger-Hat-Fall-SE-Sheet.png.meta
+Project Grimhold/Assets/Art/Character/Sets/Sets/ArmyRanger/Fall/Set-ArmyRanger-Hat-Fall-SW-Sheet.png
+Project Grimhold/Assets/Art/Character/Sets/Sets/ArmyRanger/Fall/Set-ArmyRanger-Hat-Fall-SW-Sheet.png.meta
+Project Grimhold/Assets/Art/Character/Sets/Sets/ArmyRanger/Fall/Set-ArmyRanger-LeftGlove-Fall-N-Sheet.png
+Project Grimhold/Assets/Art/Character/Sets/Sets/ArmyRanger/Fall/Set-ArmyRanger-LeftGlove-Fall-N-Sheet.png.meta
+Project Grimhold/Assets/Art/Character/Sets/Sets/ArmyRanger/Fall/Set-ArmyRanger-LeftGlove-Fall-NE-Sheet.png
+Project Grimhold/Assets/Art/Character/Sets/Sets/ArmyRanger/Fall/Set-ArmyRanger-LeftGlove-Fall-NE-Sheet.png.meta
+Project Grimhold/Assets/Art/Character/Sets/Sets/ArmyRanger/Fall/Set-ArmyRanger-LeftGlove-Fall-NW-Sheet.png
+Project Grimhold/Assets/Art/Character/Sets/Sets/ArmyRanger/Fall/Set-ArmyRanger-LeftGlove-Fall-NW-Sheet.png.meta
+Project Grimhold/Assets/Art/Character/Sets/Sets/ArmyRanger/Fall/Set-ArmyRanger-LeftGlove-Fall-S-Sheet.png
+Project Grimhold/Assets/Art/Character/Sets/Sets/ArmyRanger/Fall/Set-ArmyRanger-LeftGlove-Fall-S-Sheet.png.meta
+Project Grimhold/Assets/Art/Character/Sets/Sets/ArmyRanger/Fall/Set-ArmyRanger-LeftGlove-Fall-SE-Sheet.png
+Project Grimhold/Assets/Art/Character/Sets/Sets/ArmyRanger/Fall/Set-ArmyRanger-LeftGlove-Fall-SE-Sheet.png.meta
+Project Grimhold/Assets/Art/Character/Sets/Sets/ArmyRanger/Fall/Set-ArmyRanger-LeftGlove-Fall-SW-Sheet.png
+Project Grimhold/Assets/Art/Character/Sets/Sets/ArmyRanger/Fall/Set-ArmyRanger-LeftGlove-Fall-SW-Sheet.png.meta
+Project Grimhold/Assets/Art/Character/Sets/Sets/ArmyRanger/Fall/Set-ArmyRanger-RightGlove-Fall-N-Sheet.png
+Project Grimhold/Assets/Art/Character/Sets/Sets/ArmyRanger/Fall/Set-ArmyRanger-RightGlove-Fall-N-Sheet.png.meta
+Project Grimhold/Assets/Art/Character/Sets/Sets/ArmyRanger/Fall/Set-ArmyRanger-RightGlove-Fall-NE-Sheet.png
+Project Grimhold/Assets/Art/Character/Sets/Sets/ArmyRanger/Fall/Set-ArmyRanger-RightGlove-Fall-NE-Sheet.png.meta
+Project Grimhold/Assets/Art/Character/Sets/Sets/ArmyRanger/Fall/Set-ArmyRanger-RightGlove-Fall-NW-Sheet.png
+Project Grimhold/Assets/Art/Character/Sets/Sets/ArmyRanger/Fall/Set-ArmyRanger-RightGlove-Fall-NW-Sheet.png.meta
+Project Grimhold/Assets/Art/Character/Sets/Sets/ArmyRanger/Fall/Set-ArmyRanger-RightGlove-Fall-S-Sheet.png
+Project Grimhold/Assets/Art/Character/Sets/Sets/ArmyRanger/Fall/Set-ArmyRanger-RightGlove-Fall-S-Sheet.png.meta
+Project Grimhold/Assets/Art/Character/Sets/Sets/ArmyRanger/Fall/Set-ArmyRanger-RightGlove-Fall-SE-Sheet.png
+Project Grimhold/Assets/Art/Character/Sets/Sets/ArmyRanger/Fall/Set-ArmyRanger-RightGlove-Fall-SE-Sheet.png.meta
+Project Grimhold/Assets/Art/Character/Sets/Sets/ArmyRanger/Fall/Set-ArmyRanger-RightGlove-Fall-SW-Sheet.png
+Project Grimhold/Assets/Art/Character/Sets/Sets/ArmyRanger/Fall/Set-ArmyRanger-RightGlove-Fall-SW-Sheet.png.meta
+Project Grimhold/Assets/Art/Character/Sets/Sets/ArmyRanger/Fall/Set-ArmyRanger-Trousers-Fall-N-Sheet.png
+Project Grimhold/Assets/Art/Character/Sets/Sets/ArmyRanger/Fall/Set-ArmyRanger-Trousers-Fall-N-Sheet.png.meta
+Project Grimhold/Assets/Art/Character/Sets/Sets/ArmyRanger/Fall/Set-ArmyRanger-Trousers-Fall-NE-Sheet.png
+Project Grimhold/Assets/Art/Character/Sets/Sets/ArmyRanger/Fall/Set-ArmyRanger-Trousers-Fall-NE-Sheet.png.meta
+Project Grimhold/Assets/Art/Character/Sets/Sets/ArmyRanger/Fall/Set-ArmyRanger-Trousers-Fall-NW-Sheet.png
+Project Grimhold/Assets/Art/Character/Sets/Sets/ArmyRanger/Fall/Set-ArmyRanger-Trousers-Fall-NW-Sheet.png.meta
+Project Grimhold/Assets/Art/Character/Sets/Sets/ArmyRanger/Fall/Set-ArmyRanger-Trousers-Fall-S-Sheet.png
+Project Grimhold/Assets/Art/Character/Sets/Sets/ArmyRanger/Fall/Set-ArmyRanger-Trousers-Fall-S-Sheet.png.meta
+Project Grimhold/Assets/Art/Character/Sets/Sets/ArmyRanger/Fall/Set-ArmyRanger-Trousers-Fall-SE-Sheet.png
+Project Grimhold/Assets/Art/Character/Sets/Sets/ArmyRanger/Fall/Set-ArmyRanger-Trousers-Fall-SE-Sheet.png.meta
+Project Grimhold/Assets/Art/Character/Sets/Sets/ArmyRanger/Fall/Set-ArmyRanger-Trousers-Fall-SW-Sheet.png
+Project Grimhold/Assets/Art/Character/Sets/Sets/ArmyRanger/Fall/Set-ArmyRanger-Trousers-Fall-SW-Sheet.png.meta
+Project Grimhold/Assets/Art/Character/Sets/Sets/ArmyRanger/Land.meta
+Project Grimhold/Assets/Art/Character/Sets/Sets/ArmyRanger/Land/Set-ArmyRanger-Armor-Land-N-Sheet.png
+Project Grimhold/Assets/Art/Character/Sets/Sets/ArmyRanger/Land/Set-ArmyRanger-Armor-Land-N-Sheet.png.meta
+Project Grimhold/Assets/Art/Character/Sets/Sets/ArmyRanger/Land/Set-ArmyRanger-Armor-Land-NE-Sheet.png
+Project Grimhold/Assets/Art/Character/Sets/Sets/ArmyRanger/Land/Set-ArmyRanger-Armor-Land-NE-Sheet.png.meta
+Project Grimhold/Assets/Art/Character/Sets/Sets/ArmyRanger/Land/Set-ArmyRanger-Armor-Land-NW-Sheet.png
+Project Grimhold/Assets/Art/Character/Sets/Sets/ArmyRanger/Land/Set-ArmyRanger-Armor-Land-NW-Sheet.png.meta
+Project Grimhold/Assets/Art/Character/Sets/Sets/ArmyRanger/Land/Set-ArmyRanger-Armor-Land-S-Sheet.png
+Project Grimhold/Assets/Art/Character/Sets/Sets/ArmyRanger/Land/Set-ArmyRanger-Armor-Land-S-Sheet.png.meta
+Project Grimhold/Assets/Art/Character/Sets/Sets/ArmyRanger/Land/Set-ArmyRanger-Armor-Land-SE-Sheet.png
+Project Grimhold/Assets/Art/Character/Sets/Sets/ArmyRanger/Land/Set-ArmyRanger-Armor-Land-SE-Sheet.png.meta
+Project Grimhold/Assets/Art/Character/Sets/Sets/ArmyRanger/Land/Set-ArmyRanger-Armor-Land-SW-Sheet.png
+Project Grimhold/Assets/Art/Character/Sets/Sets/ArmyRanger/Land/Set-ArmyRanger-Armor-Land-SW-Sheet.png.meta
+Project Grimhold/Assets/Art/Character/Sets/Sets/ArmyRanger/Land/Set-ArmyRanger-Hat-Land-N-Sheet.png
+Project Grimhold/Assets/Art/Character/Sets/Sets/ArmyRanger/Land/Set-ArmyRanger-Hat-Land-N-Sheet.png.meta
+Project Grimhold/Assets/Art/Character/Sets/Sets/ArmyRanger/Land/Set-ArmyRanger-Hat-Land-NE-Sheet.png
+Project Grimhold/Assets/Art/Character/Sets/Sets/ArmyRanger/Land/Set-ArmyRanger-Hat-Land-NE-Sheet.png.meta
+Project Grimhold/Assets/Art/Character/Sets/Sets/ArmyRanger/Land/Set-ArmyRanger-Hat-Land-NW-Sheet.png
+Project Grimhold/Assets/Art/Character/Sets/Sets/ArmyRanger/Land/Set-ArmyRanger-Hat-Land-NW-Sheet.png.meta
+Project Grimhold/Assets/Art/Character/Sets/Sets/ArmyRanger/Land/Set-ArmyRanger-Hat-Land-S-Sheet.png
+Project Grimhold/Assets/Art/Character/Sets/Sets/ArmyRanger/Land/Set-ArmyRanger-Hat-Land-S-Sheet.png.meta
+Project Grimhold/Assets/Art/Character/Sets/Sets/ArmyRanger/Land/Set-ArmyRanger-Hat-Land-SE-Sheet.png
+Project Grimhold/Assets/Art/Character/Sets/Sets/ArmyRanger/Land/Set-ArmyRanger-Hat-Land-SE-Sheet.png.meta
+Project Grimhold/Assets/Art/Character/Sets/Sets/ArmyRanger/Land/Set-ArmyRanger-Hat-Land-SW-Sheet.png
+Project Grimhold/Assets/Art/Character/Sets/Sets/ArmyRanger/Land/Set-ArmyRanger-Hat-Land-SW-Sheet.png.meta
+Project Grimhold/Assets/Art/Character/Sets/Sets/ArmyRanger/Land/Set-ArmyRanger-LeftGlove-Land-N-Sheet.png
+Project Grimhold/Assets/Art/Character/Sets/Sets/ArmyRanger/Land/Set-ArmyRanger-LeftGlove-Land-N-Sheet.png.meta
+Project Grimhold/Assets/Art/Character/Sets/Sets/ArmyRanger/Land/Set-ArmyRanger-LeftGlove-Land-NE-Sheet.png
+Project Grimhold/Assets/Art/Character/Sets/Sets/ArmyRanger/Land/Set-ArmyRanger-LeftGlove-Land-NE-Sheet.png.meta
+Project Grimhold/Assets/Art/Character/Sets/Sets/ArmyRanger/Land/Set-ArmyRanger-LeftGlove-Land-NW-Sheet.png
+Project Grimhold/Assets/Art/Character/Sets/Sets/ArmyRanger/Land/Set-ArmyRanger-LeftGlove-Land-NW-Sheet.png.meta
+Project Grimhold/Assets/Art/Character/Sets/Sets/ArmyRanger/Land/Set-ArmyRanger-LeftGlove-Land-S-Sheet.png
+Project Grimhold/Assets/Art/Character/Sets/Sets/ArmyRanger/Land/Set-ArmyRanger-LeftGlove-Land-S-Sheet.png.meta
+Project Grimhold/Assets/Art/Character/Sets/Sets/ArmyRanger/Land/Set-ArmyRanger-LeftGlove-Land-SE-Sheet.png
+Project Grimhold/Assets/Art/Character/Sets/Sets/ArmyRanger/Land/Set-ArmyRanger-LeftGlove-Land-SE-Sheet.png.meta
+Project Grimhold/Assets/Art/Character/Sets/Sets/ArmyRanger/Land/Set-ArmyRanger-LeftGlove-Land-SW-Sheet.png
+Project Grimhold/Assets/Art/Character/Sets/Sets/ArmyRanger/Land/Set-ArmyRanger-LeftGlove-Land-SW-Sheet.png.meta
+Project Grimhold/Assets/Art/Character/Sets/Sets/ArmyRanger/Land/Set-ArmyRanger-RightGlove-Land-N-Sheet.png
+Project Grimhold/Assets/Art/Character/Sets/Sets/ArmyRanger/Land/Set-ArmyRanger-RightGlove-Land-N-Sheet.png.meta
+Project Grimhold/Assets/Art/Character/Sets/Sets/ArmyRanger/Land/Set-ArmyRanger-RightGlove-Land-NE-Sheet.png
+Project Grimhold/Assets/Art/Character/Sets/Sets/ArmyRanger/Land/Set-ArmyRanger-RightGlove-Land-NE-Sheet.png.meta
+Project Grimhold/Assets/Art/Character/Sets/Sets/ArmyRanger/Land/Set-ArmyRanger-RightGlove-Land-NW-Sheet.png
+Project Grimhold/Assets/Art/Character/Sets/Sets/ArmyRanger/Land/Set-ArmyRanger-RightGlove-Land-NW-Sheet.png.meta
+Project Grimhold/Assets/Art/Character/Sets/Sets/ArmyRanger/Land/Set-ArmyRanger-RightGlove-Land-S-Sheet.png
+Project Grimhold/Assets/Art/Character/Sets/Sets/ArmyRanger/Land/Set-ArmyRanger-RightGlove-Land-S-Sheet.png.meta
+Project Grimhold/Assets/Art/Character/Sets/Sets/ArmyRanger/Land/Set-ArmyRanger-RightGlove-Land-SE-Sheet.png
+Project Grimhold/Assets/Art/Character/Sets/Sets/ArmyRanger/Land/Set-ArmyRanger-RightGlove-Land-SE-Sheet.png.meta
+Project Grimhold/Assets/Art/Character/Sets/Sets/ArmyRanger/Land/Set-ArmyRanger-RightGlove-Land-SW-Sheet.png
+Project Grimhold/Assets/Art/Character/Sets/Sets/ArmyRanger/Land/Set-ArmyRanger-RightGlove-Land-SW-Sheet.png.meta
+Project Grimhold/Assets/Art/Character/Sets/Sets/ArmyRanger/Land/Set-ArmyRanger-Trousers-Land-N-Sheet.png
+Project Grimhold/Assets/Art/Character/Sets/Sets/ArmyRanger/Land/Set-ArmyRanger-Trousers-Land-N-Sheet.png.meta
+Project Grimhold/Assets/Art/Character/Sets/Sets/ArmyRanger/Land/Set-ArmyRanger-Trousers-Land-NE-Sheet.png
+Project Grimhold/Assets/Art/Character/Sets/Sets/ArmyRanger/Land/Set-ArmyRanger-Trousers-Land-NE-Sheet.png.meta
+Project Grimhold/Assets/Art/Character/Sets/Sets/ArmyRanger/Land/Set-ArmyRanger-Trousers-Land-NW-Sheet.png
+Project Grimhold/Assets/Art/Character/Sets/Sets/ArmyRanger/Land/Set-ArmyRanger-Trousers-Land-NW-Sheet.png.meta
+Project Grimhold/Assets/Art/Character/Sets/Sets/ArmyRanger/Land/Set-ArmyRanger-Trousers-Land-S-Sheet.png
+Project Grimhold/Assets/Art/Character/Sets/Sets/ArmyRanger/Land/Set-ArmyRanger-Trousers-Land-S-Sheet.png.meta
+Project Grimhold/Assets/Art/Character/Sets/Sets/ArmyRanger/Land/Set-ArmyRanger-Trousers-Land-SE-Sheet.png
+Project Grimhold/Assets/Art/Character/Sets/Sets/ArmyRanger/Land/Set-ArmyRanger-Trousers-Land-SE-Sheet.png.meta
+Project Grimhold/Assets/Art/Character/Sets/Sets/ArmyRanger/Land/Set-ArmyRanger-Trousers-Land-SW-Sheet.png
+Project Grimhold/Assets/Art/Character/Sets/Sets/ArmyRanger/Land/Set-ArmyRanger-Trousers-Land-SW-Sheet.png.meta
+Project Grimhold/Assets/Art/Character/Sets/Sets/FireMage/ClimbLadder.meta
+Project Grimhold/Assets/Art/Character/Sets/Sets/FireMage/ClimbLadder/Set-FireMage-Garb-ClimbLadder-N-Sheet.png
+Project Grimhold/Assets/Art/Character/Sets/Sets/FireMage/ClimbLadder/Set-FireMage-Garb-ClimbLadder-N-Sheet.png.meta
+Project Grimhold/Assets/Art/Character/Sets/Sets/FireMage/ClimbLadder/Set-FireMage-Garb-ClimbLadder-NE-Sheet.png
+Project Grimhold/Assets/Art/Character/Sets/Sets/FireMage/ClimbLadder/Set-FireMage-Garb-ClimbLadder-NE-Sheet.png.meta
+Project Grimhold/Assets/Art/Character/Sets/Sets/FireMage/ClimbLadder/Set-FireMage-Garb-ClimbLadder-NW-Sheet.png
+Project Grimhold/Assets/Art/Character/Sets/Sets/FireMage/ClimbLadder/Set-FireMage-Garb-ClimbLadder-NW-Sheet.png.meta
+Project Grimhold/Assets/Art/Character/Sets/Sets/FireMage/ClimbLadder/Set-FireMage-Hood-ClimbLadder-N-Sheet.png
+Project Grimhold/Assets/Art/Character/Sets/Sets/FireMage/ClimbLadder/Set-FireMage-Hood-ClimbLadder-N-Sheet.png.meta
+Project Grimhold/Assets/Art/Character/Sets/Sets/FireMage/ClimbLadder/Set-FireMage-Hood-ClimbLadder-NE-Sheet.png
+Project Grimhold/Assets/Art/Character/Sets/Sets/FireMage/ClimbLadder/Set-FireMage-Hood-ClimbLadder-NE-Sheet.png.meta
+Project Grimhold/Assets/Art/Character/Sets/Sets/FireMage/ClimbLadder/Set-FireMage-Hood-ClimbLadder-NW-Sheet.png
+Project Grimhold/Assets/Art/Character/Sets/Sets/FireMage/ClimbLadder/Set-FireMage-Hood-ClimbLadder-NW-Sheet.png.meta
+Project Grimhold/Assets/Art/Character/Sets/Sets/FireMage/ClimbLadder/Set-FireMage-LeftGlove-ClimbLadder-N-Sheet.png
+Project Grimhold/Assets/Art/Character/Sets/Sets/FireMage/ClimbLadder/Set-FireMage-LeftGlove-ClimbLadder-N-Sheet.png.meta
+Project Grimhold/Assets/Art/Character/Sets/Sets/FireMage/ClimbLadder/Set-FireMage-LeftGlove-ClimbLadder-NE-Sheet.png
+Project Grimhold/Assets/Art/Character/Sets/Sets/FireMage/ClimbLadder/Set-FireMage-LeftGlove-ClimbLadder-NE-Sheet.png.meta
+Project Grimhold/Assets/Art/Character/Sets/Sets/FireMage/ClimbLadder/Set-FireMage-LeftGlove-ClimbLadder-NW-Sheet.png
+Project Grimhold/Assets/Art/Character/Sets/Sets/FireMage/ClimbLadder/Set-FireMage-LeftGlove-ClimbLadder-NW-Sheet.png.meta
+Project Grimhold/Assets/Art/Character/Sets/Sets/FireMage/ClimbLadder/Set-FireMage-RightGlove-ClimbLadder-N-Sheet.png
+Project Grimhold/Assets/Art/Character/Sets/Sets/FireMage/ClimbLadder/Set-FireMage-RightGlove-ClimbLadder-N-Sheet.png.meta
+Project Grimhold/Assets/Art/Character/Sets/Sets/FireMage/ClimbLadder/Set-FireMage-RightGlove-ClimbLadder-NE-Sheet.png
+Project Grimhold/Assets/Art/Character/Sets/Sets/FireMage/ClimbLadder/Set-FireMage-RightGlove-ClimbLadder-NE-Sheet.png.meta
+Project Grimhold/Assets/Art/Character/Sets/Sets/FireMage/ClimbLadder/Set-FireMage-RightGlove-ClimbLadder-NW-Sheet.png
+Project Grimhold/Assets/Art/Character/Sets/Sets/FireMage/ClimbLadder/Set-FireMage-RightGlove-ClimbLadder-NW-Sheet.png.meta
+Project Grimhold/Assets/Art/Character/Sets/Sets/FireMage/ClimbLadder/Set-FireMage-Trousers-ClimbLadder-N-Sheet.png
+Project Grimhold/Assets/Art/Character/Sets/Sets/FireMage/ClimbLadder/Set-FireMage-Trousers-ClimbLadder-N-Sheet.png.meta
+Project Grimhold/Assets/Art/Character/Sets/Sets/FireMage/ClimbLadder/Set-FireMage-Trousers-ClimbLadder-NE-Sheet.png
+Project Grimhold/Assets/Art/Character/Sets/Sets/FireMage/ClimbLadder/Set-FireMage-Trousers-ClimbLadder-NE-Sheet.png.meta
+Project Grimhold/Assets/Art/Character/Sets/Sets/FireMage/ClimbLadder/Set-FireMage-Trousers-ClimbLadder-NW-Sheet.png
+Project Grimhold/Assets/Art/Character/Sets/Sets/FireMage/ClimbLadder/Set-FireMage-Trousers-ClimbLadder-NW-Sheet.png.meta
+Project Grimhold/Assets/Art/Character/Sets/Sets/FireMage/ClimbRope.meta
+Project Grimhold/Assets/Art/Character/Sets/Sets/FireMage/ClimbRope/Set-FireMage-Garb-ClimbRope-N-Sheet.png
+Project Grimhold/Assets/Art/Character/Sets/Sets/FireMage/ClimbRope/Set-FireMage-Garb-ClimbRope-N-Sheet.png.meta
+Project Grimhold/Assets/Art/Character/Sets/Sets/FireMage/ClimbRope/Set-FireMage-Garb-ClimbRope-NE-Sheet.png
+Project Grimhold/Assets/Art/Character/Sets/Sets/FireMage/ClimbRope/Set-FireMage-Garb-ClimbRope-NE-Sheet.png.meta
+Project Grimhold/Assets/Art/Character/Sets/Sets/FireMage/ClimbRope/Set-FireMage-Garb-ClimbRope-NW-Sheet.png
+Project Grimhold/Assets/Art/Character/Sets/Sets/FireMage/ClimbRope/Set-FireMage-Garb-ClimbRope-NW-Sheet.png.meta
+Project Grimhold/Assets/Art/Character/Sets/Sets/FireMage/ClimbRope/Set-FireMage-Hood-ClimbRope-N-Sheet.png
+Project Grimhold/Assets/Art/Character/Sets/Sets/FireMage/ClimbRope/Set-FireMage-Hood-ClimbRope-N-Sheet.png.meta
+Project Grimhold/Assets/Art/Character/Sets/Sets/FireMage/ClimbRope/Set-FireMage-Hood-ClimbRope-NE-Sheet.png
+Project Grimhold/Assets/Art/Character/Sets/Sets/FireMage/ClimbRope/Set-FireMage-Hood-ClimbRope-NE-Sheet.png.meta
+Project Grimhold/Assets/Art/Character/Sets/Sets/FireMage/ClimbRope/Set-FireMage-Hood-ClimbRope-NW-Sheet.png
+Project Grimhold/Assets/Art/Character/Sets/Sets/FireMage/ClimbRope/Set-FireMage-Hood-ClimbRope-NW-Sheet.png.meta
+Project Grimhold/Assets/Art/Character/Sets/Sets/FireMage/ClimbRope/Set-FireMage-LeftGlove-ClimbRope-N-Sheet.png
+Project Grimhold/Assets/Art/Character/Sets/Sets/FireMage/ClimbRope/Set-FireMage-LeftGlove-ClimbRope-N-Sheet.png.meta
+Project Grimhold/Assets/Art/Character/Sets/Sets/FireMage/ClimbRope/Set-FireMage-LeftGlove-ClimbRope-NE-Sheet.png
+Project Grimhold/Assets/Art/Character/Sets/Sets/FireMage/ClimbRope/Set-FireMage-LeftGlove-ClimbRope-NE-Sheet.png.meta
+Project Grimhold/Assets/Art/Character/Sets/Sets/FireMage/ClimbRope/Set-FireMage-LeftGlove-ClimbRope-NW-Sheet.png
+Project Grimhold/Assets/Art/Character/Sets/Sets/FireMage/ClimbRope/Set-FireMage-LeftGlove-ClimbRope-NW-Sheet.png.meta
+Project Grimhold/Assets/Art/Character/Sets/Sets/FireMage/ClimbRope/Set-FireMage-RightGlove-ClimbRope-N-Sheet.png
+Project Grimhold/Assets/Art/Character/Sets/Sets/FireMage/ClimbRope/Set-FireMage-RightGlove-ClimbRope-N-Sheet.png.meta
+Project Grimhold/Assets/Art/Character/Sets/Sets/FireMage/ClimbRope/Set-FireMage-RightGlove-ClimbRope-NE-Sheet.png
+Project Grimhold/Assets/Art/Character/Sets/Sets/FireMage/ClimbRope/Set-FireMage-RightGlove-ClimbRope-NE-Sheet.png.meta
+Project Grimhold/Assets/Art/Character/Sets/Sets/FireMage/ClimbRope/Set-FireMage-RightGlove-ClimbRope-NW-Sheet.png
+Project Grimhold/Assets/Art/Character/Sets/Sets/FireMage/ClimbRope/Set-FireMage-RightGlove-ClimbRope-NW-Sheet.png.meta
+Project Grimhold/Assets/Art/Character/Sets/Sets/FireMage/ClimbRope/Set-FireMage-Trousers-ClimbRope-N-Sheet.png
+Project Grimhold/Assets/Art/Character/Sets/Sets/FireMage/ClimbRope/Set-FireMage-Trousers-ClimbRope-N-Sheet.png.meta
+Project Grimhold/Assets/Art/Character/Sets/Sets/FireMage/ClimbRope/Set-FireMage-Trousers-ClimbRope-NE-Sheet.png
+Project Grimhold/Assets/Art/Character/Sets/Sets/FireMage/ClimbRope/Set-FireMage-Trousers-ClimbRope-NE-Sheet.png.meta
+Project Grimhold/Assets/Art/Character/Sets/Sets/FireMage/ClimbRope/Set-FireMage-Trousers-ClimbRope-NW-Sheet.png
+Project Grimhold/Assets/Art/Character/Sets/Sets/FireMage/ClimbRope/Set-FireMage-Trousers-ClimbRope-NW-Sheet.png.meta
+Project Grimhold/Assets/Art/Character/Sets/Sets/FireMage/Fall.meta
+Project Grimhold/Assets/Art/Character/Sets/Sets/FireMage/Fall/Set-FireMage-Garb-Fall-N-Sheet.png
+Project Grimhold/Assets/Art/Character/Sets/Sets/FireMage/Fall/Set-FireMage-Garb-Fall-N-Sheet.png.meta
+Project Grimhold/Assets/Art/Character/Sets/Sets/FireMage/Fall/Set-FireMage-Garb-Fall-NE-Sheet.png
+Project Grimhold/Assets/Art/Character/Sets/Sets/FireMage/Fall/Set-FireMage-Garb-Fall-NE-Sheet.png.meta
+Project Grimhold/Assets/Art/Character/Sets/Sets/FireMage/Fall/Set-FireMage-Garb-Fall-NW-Sheet.png
+Project Grimhold/Assets/Art/Character/Sets/Sets/FireMage/Fall/Set-FireMage-Garb-Fall-NW-Sheet.png.meta
+Project Grimhold/Assets/Art/Character/Sets/Sets/FireMage/Fall/Set-FireMage-Garb-Fall-S-Sheet.png
+Project Grimhold/Assets/Art/Character/Sets/Sets/FireMage/Fall/Set-FireMage-Garb-Fall-S-Sheet.png.meta
+Project Grimhold/Assets/Art/Character/Sets/Sets/FireMage/Fall/Set-FireMage-Garb-Fall-SE-Sheet.png
+Project Grimhold/Assets/Art/Character/Sets/Sets/FireMage/Fall/Set-FireMage-Garb-Fall-SE-Sheet.png.meta
+Project Grimhold/Assets/Art/Character/Sets/Sets/FireMage/Fall/Set-FireMage-Garb-Fall-SW-Sheet.png
+Project Grimhold/Assets/Art/Character/Sets/Sets/FireMage/Fall/Set-FireMage-Garb-Fall-SW-Sheet.png.meta
+Project Grimhold/Assets/Art/Character/Sets/Sets/FireMage/Fall/Set-FireMage-Hood-Fall-N-Sheet.png
+Project Grimhold/Assets/Art/Character/Sets/Sets/FireMage/Fall/Set-FireMage-Hood-Fall-N-Sheet.png.meta
+Project Grimhold/Assets/Art/Character/Sets/Sets/FireMage/Fall/Set-FireMage-Hood-Fall-NE-Sheet.png
+Project Grimhold/Assets/Art/Character/Sets/Sets/FireMage/Fall/Set-FireMage-Hood-Fall-NE-Sheet.png.meta
+Project Grimhold/Assets/Art/Character/Sets/Sets/FireMage/Fall/Set-FireMage-Hood-Fall-NW-Sheet.png
+Project Grimhold/Assets/Art/Character/Sets/Sets/FireMage/Fall/Set-FireMage-Hood-Fall-NW-Sheet.png.meta
+Project Grimhold/Assets/Art/Character/Sets/Sets/FireMage/Fall/Set-FireMage-Hood-Fall-S-Sheet.png
+Project Grimhold/Assets/Art/Character/Sets/Sets/FireMage/Fall/Set-FireMage-Hood-Fall-S-Sheet.png.meta
+Project Grimhold/Assets/Art/Character/Sets/Sets/FireMage/Fall/Set-FireMage-Hood-Fall-SE-Sheet.png
+Project Grimhold/Assets/Art/Character/Sets/Sets/FireMage/Fall/Set-FireMage-Hood-Fall-SE-Sheet.png.meta
+Project Grimhold/Assets/Art/Character/Sets/Sets/FireMage/Fall/Set-FireMage-Hood-Fall-SW-Sheet.png
+Project Grimhold/Assets/Art/Character/Sets/Sets/FireMage/Fall/Set-FireMage-Hood-Fall-SW-Sheet.png.meta
+Project Grimhold/Assets/Art/Character/Sets/Sets/FireMage/Fall/Set-FireMage-LeftGlove-Fall-N-Sheet.png
+Project Grimhold/Assets/Art/Character/Sets/Sets/FireMage/Fall/Set-FireMage-LeftGlove-Fall-N-Sheet.png.meta
+Project Grimhold/Assets/Art/Character/Sets/Sets/FireMage/Fall/Set-FireMage-LeftGlove-Fall-NE-Sheet.png
+Project Grimhold/Assets/Art/Character/Sets/Sets/FireMage/Fall/Set-FireMage-LeftGlove-Fall-NE-Sheet.png.meta
+Project Grimhold/Assets/Art/Character/Sets/Sets/FireMage/Fall/Set-FireMage-LeftGlove-Fall-NW-Sheet.png
+Project Grimhold/Assets/Art/Character/Sets/Sets/FireMage/Fall/Set-FireMage-LeftGlove-Fall-NW-Sheet.png.meta
+Project Grimhold/Assets/Art/Character/Sets/Sets/FireMage/Fall/Set-FireMage-LeftGlove-Fall-S-Sheet.png
+Project Grimhold/Assets/Art/Character/Sets/Sets/FireMage/Fall/Set-FireMage-LeftGlove-Fall-S-Sheet.png.meta
+Project Grimhold/Assets/Art/Character/Sets/Sets/FireMage/Fall/Set-FireMage-LeftGlove-Fall-SE-Sheet.png
+Project Grimhold/Assets/Art/Character/Sets/Sets/FireMage/Fall/Set-FireMage-LeftGlove-Fall-SE-Sheet.png.meta
+Project Grimhold/Assets/Art/Character/Sets/Sets/FireMage/Fall/Set-FireMage-LeftGlove-Fall-SW-Sheet.png
+Project Grimhold/Assets/Art/Character/Sets/Sets/FireMage/Fall/Set-FireMage-LeftGlove-Fall-SW-Sheet.png.meta
+Project Grimhold/Assets/Art/Character/Sets/Sets/FireMage/Fall/Set-FireMage-RightGlove-Fall-N-Sheet.png
+Project Grimhold/Assets/Art/Character/Sets/Sets/FireMage/Fall/Set-FireMage-RightGlove-Fall-N-Sheet.png.meta
+Project Grimhold/Assets/Art/Character/Sets/Sets/FireMage/Fall/Set-FireMage-RightGlove-Fall-NE-Sheet.png
+Project Grimhold/Assets/Art/Character/Sets/Sets/FireMage/Fall/Set-FireMage-RightGlove-Fall-NE-Sheet.png.meta
+Project Grimhold/Assets/Art/Character/Sets/Sets/FireMage/Fall/Set-FireMage-RightGlove-Fall-NW-Sheet.png
+Project Grimhold/Assets/Art/Character/Sets/Sets/FireMage/Fall/Set-FireMage-RightGlove-Fall-NW-Sheet.png.meta
+Project Grimhold/Assets/Art/Character/Sets/Sets/FireMage/Fall/Set-FireMage-RightGlove-Fall-S-Sheet.png
+Project Grimhold/Assets/Art/Character/Sets/Sets/FireMage/Fall/Set-FireMage-RightGlove-Fall-S-Sheet.png.meta
+Project Grimhold/Assets/Art/Character/Sets/Sets/FireMage/Fall/Set-FireMage-RightGlove-Fall-SE-Sheet.png
+Project Grimhold/Assets/Art/Character/Sets/Sets/FireMage/Fall/Set-FireMage-RightGlove-Fall-SE-Sheet.png.meta
+Project Grimhold/Assets/Art/Character/Sets/Sets/FireMage/Fall/Set-FireMage-RightGlove-Fall-SW-Sheet.png
+Project Grimhold/Assets/Art/Character/Sets/Sets/FireMage/Fall/Set-FireMage-RightGlove-Fall-SW-Sheet.png.meta
+Project Grimhold/Assets/Art/Character/Sets/Sets/FireMage/Fall/Set-FireMage-Trousers-Fall-N-Sheet.png
+Project Grimhold/Assets/Art/Character/Sets/Sets/FireMage/Fall/Set-FireMage-Trousers-Fall-N-Sheet.png.meta
+Project Grimhold/Assets/Art/Character/Sets/Sets/FireMage/Fall/Set-FireMage-Trousers-Fall-NE-Sheet.png
+Project Grimhold/Assets/Art/Character/Sets/Sets/FireMage/Fall/Set-FireMage-Trousers-Fall-NE-Sheet.png.meta
+Project Grimhold/Assets/Art/Character/Sets/Sets/FireMage/Fall/Set-FireMage-Trousers-Fall-NW-Sheet.png
+Project Grimhold/Assets/Art/Character/Sets/Sets/FireMage/Fall/Set-FireMage-Trousers-Fall-NW-Sheet.png.meta
+Project Grimhold/Assets/Art/Character/Sets/Sets/FireMage/Fall/Set-FireMage-Trousers-Fall-S-Sheet.png
+Project Grimhold/Assets/Art/Character/Sets/Sets/FireMage/Fall/Set-FireMage-Trousers-Fall-S-Sheet.png.meta
+Project Grimhold/Assets/Art/Character/Sets/Sets/FireMage/Fall/Set-FireMage-Trousers-Fall-SE-Sheet.png
+Project Grimhold/Assets/Art/Character/Sets/Sets/FireMage/Fall/Set-FireMage-Trousers-Fall-SE-Sheet.png.meta
+Project Grimhold/Assets/Art/Character/Sets/Sets/FireMage/Fall/Set-FireMage-Trousers-Fall-SW-Sheet.png
+Project Grimhold/Assets/Art/Character/Sets/Sets/FireMage/Fall/Set-FireMage-Trousers-Fall-SW-Sheet.png.meta
+Project Grimhold/Assets/Art/Character/Sets/Sets/FireMage/Land.meta
+Project Grimhold/Assets/Art/Character/Sets/Sets/FireMage/Land/Set-FireMage-Garb-Land-N-Sheet.png
+Project Grimhold/Assets/Art/Character/Sets/Sets/FireMage/Land/Set-FireMage-Garb-Land-N-Sheet.png.meta
+Project Grimhold/Assets/Art/Character/Sets/Sets/FireMage/Land/Set-FireMage-Garb-Land-NE-Sheet.png
+Project Grimhold/Assets/Art/Character/Sets/Sets/FireMage/Land/Set-FireMage-Garb-Land-NE-Sheet.png.meta
+Project Grimhold/Assets/Art/Character/Sets/Sets/FireMage/Land/Set-FireMage-Garb-Land-NW-Sheet.png
+Project Grimhold/Assets/Art/Character/Sets/Sets/FireMage/Land/Set-FireMage-Garb-Land-NW-Sheet.png.meta
+Project Grimhold/Assets/Art/Character/Sets/Sets/FireMage/Land/Set-FireMage-Garb-Land-S-Sheet.png
+Project Grimhold/Assets/Art/Character/Sets/Sets/FireMage/Land/Set-FireMage-Garb-Land-S-Sheet.png.meta
+Project Grimhold/Assets/Art/Character/Sets/Sets/FireMage/Land/Set-FireMage-Garb-Land-SE-Sheet.png
+Project Grimhold/Assets/Art/Character/Sets/Sets/FireMage/Land/Set-FireMage-Garb-Land-SE-Sheet.png.meta
+Project Grimhold/Assets/Art/Character/Sets/Sets/FireMage/Land/Set-FireMage-Garb-Land-SW-Sheet.png
+Project Grimhold/Assets/Art/Character/Sets/Sets/FireMage/Land/Set-FireMage-Garb-Land-SW-Sheet.png.meta
+Project Grimhold/Assets/Art/Character/Sets/Sets/FireMage/Land/Set-FireMage-Hood-Land-N-Sheet.png
+Project Grimhold/Assets/Art/Character/Sets/Sets/FireMage/Land/Set-FireMage-Hood-Land-N-Sheet.png.meta
+Project Grimhold/Assets/Art/Character/Sets/Sets/FireMage/Land/Set-FireMage-Hood-Land-NE-Sheet.png
+Project Grimhold/Assets/Art/Character/Sets/Sets/FireMage/Land/Set-FireMage-Hood-Land-NE-Sheet.png.meta
+Project Grimhold/Assets/Art/Character/Sets/Sets/FireMage/Land/Set-FireMage-Hood-Land-NW-Sheet.png
+Project Grimhold/Assets/Art/Character/Sets/Sets/FireMage/Land/Set-FireMage-Hood-Land-NW-Sheet.png.meta
+Project Grimhold/Assets/Art/Character/Sets/Sets/FireMage/Land/Set-FireMage-Hood-Land-S-Sheet.png
+Project Grimhold/Assets/Art/Character/Sets/Sets/FireMage/Land/Set-FireMage-Hood-Land-S-Sheet.png.meta
+Project Grimhold/Assets/Art/Character/Sets/Sets/FireMage/Land/Set-FireMage-Hood-Land-SE-Sheet.png
+Project Grimhold/Assets/Art/Character/Sets/Sets/FireMage/Land/Set-FireMage-Hood-Land-SE-Sheet.png.meta
+Project Grimhold/Assets/Art/Character/Sets/Sets/FireMage/Land/Set-FireMage-Hood-Land-SW-Sheet.png
+Project Grimhold/Assets/Art/Character/Sets/Sets/FireMage/Land/Set-FireMage-Hood-Land-SW-Sheet.png.meta
+Project Grimhold/Assets/Art/Character/Sets/Sets/FireMage/Land/Set-FireMage-LeftGlove-Land-N-Sheet.png
+Project Grimhold/Assets/Art/Character/Sets/Sets/FireMage/Land/Set-FireMage-LeftGlove-Land-N-Sheet.png.meta
+Project Grimhold/Assets/Art/Character/Sets/Sets/FireMage/Land/Set-FireMage-LeftGlove-Land-NE-Sheet.png
+Project Grimhold/Assets/Art/Character/Sets/Sets/FireMage/Land/Set-FireMage-LeftGlove-Land-NE-Sheet.png.meta
+Project Grimhold/Assets/Art/Character/Sets/Sets/FireMage/Land/Set-FireMage-LeftGlove-Land-NW-Sheet.png
+Project Grimhold/Assets/Art/Character/Sets/Sets/FireMage/Land/Set-FireMage-LeftGlove-Land-NW-Sheet.png.meta
+Project Grimhold/Assets/Art/Character/Sets/Sets/FireMage/Land/Set-FireMage-LeftGlove-Land-S-Sheet.png
+Project Grimhold/Assets/Art/Character/Sets/Sets/FireMage/Land/Set-FireMage-LeftGlove-Land-S-Sheet.png.meta
+Project Grimhold/Assets/Art/Character/Sets/Sets/FireMage/Land/Set-FireMage-LeftGlove-Land-SE-Sheet.png
+Project Grimhold/Assets/Art/Character/Sets/Sets/FireMage/Land/Set-FireMage-LeftGlove-Land-SE-Sheet.png.meta
+Project Grimhold/Assets/Art/Character/Sets/Sets/FireMage/Land/Set-FireMage-LeftGlove-Land-SW-Sheet.png
+Project Grimhold/Assets/Art/Character/Sets/Sets/FireMage/Land/Set-FireMage-LeftGlove-Land-SW-Sheet.png.meta
+Project Grimhold/Assets/Art/Character/Sets/Sets/FireMage/Land/Set-FireMage-RightGlove-Land-N-Sheet.png
+Project Grimhold/Assets/Art/Character/Sets/Sets/FireMage/Land/Set-FireMage-RightGlove-Land-N-Sheet.png.meta
+Project Grimhold/Assets/Art/Character/Sets/Sets/FireMage/Land/Set-FireMage-RightGlove-Land-NE-Sheet.png
+Project Grimhold/Assets/Art/Character/Sets/Sets/FireMage/Land/Set-FireMage-RightGlove-Land-NE-Sheet.png.meta
+Project Grimhold/Assets/Art/Character/Sets/Sets/FireMage/Land/Set-FireMage-RightGlove-Land-NW-Sheet.png
+Project Grimhold/Assets/Art/Character/Sets/Sets/FireMage/Land/Set-FireMage-RightGlove-Land-NW-Sheet.png.meta
+Project Grimhold/Assets/Art/Character/Sets/Sets/FireMage/Land/Set-FireMage-RightGlove-Land-S-Sheet.png
+Project Grimhold/Assets/Art/Character/Sets/Sets/FireMage/Land/Set-FireMage-RightGlove-Land-S-Sheet.png.meta
+Project Grimhold/Assets/Art/Character/Sets/Sets/FireMage/Land/Set-FireMage-RightGlove-Land-SE-Sheet.png
+Project Grimhold/Assets/Art/Character/Sets/Sets/FireMage/Land/Set-FireMage-RightGlove-Land-SE-Sheet.png.meta
+Project Grimhold/Assets/Art/Character/Sets/Sets/FireMage/Land/Set-FireMage-RightGlove-Land-SW-Sheet.png
+Project Grimhold/Assets/Art/Character/Sets/Sets/FireMage/Land/Set-FireMage-RightGlove-Land-SW-Sheet.png.meta
+Project Grimhold/Assets/Art/Character/Sets/Sets/FireMage/Land/Set-FireMage-Trousers-Land-N-Sheet.png
+Project Grimhold/Assets/Art/Character/Sets/Sets/FireMage/Land/Set-FireMage-Trousers-Land-N-Sheet.png.meta
+Project Grimhold/Assets/Art/Character/Sets/Sets/FireMage/Land/Set-FireMage-Trousers-Land-NE-Sheet.png
+Project Grimhold/Assets/Art/Character/Sets/Sets/FireMage/Land/Set-FireMage-Trousers-Land-NE-Sheet.png.meta
+Project Grimhold/Assets/Art/Character/Sets/Sets/FireMage/Land/Set-FireMage-Trousers-Land-NW-Sheet.png
+Project Grimhold/Assets/Art/Character/Sets/Sets/FireMage/Land/Set-FireMage-Trousers-Land-NW-Sheet.png.meta
+Project Grimhold/Assets/Art/Character/Sets/Sets/FireMage/Land/Set-FireMage-Trousers-Land-S-Sheet.png
+Project Grimhold/Assets/Art/Character/Sets/Sets/FireMage/Land/Set-FireMage-Trousers-Land-S-Sheet.png.meta
+Project Grimhold/Assets/Art/Character/Sets/Sets/FireMage/Land/Set-FireMage-Trousers-Land-SE-Sheet.png
+Project Grimhold/Assets/Art/Character/Sets/Sets/FireMage/Land/Set-FireMage-Trousers-Land-SE-Sheet.png.meta
+Project Grimhold/Assets/Art/Character/Sets/Sets/FireMage/Land/Set-FireMage-Trousers-Land-SW-Sheet.png
+Project Grimhold/Assets/Art/Character/Sets/Sets/FireMage/Land/Set-FireMage-Trousers-Land-SW-Sheet.png.meta
+Project Grimhold/Assets/Art/Character/Sets/Sets/ForestRanger/ClimbLadder.meta
+Project Grimhold/Assets/Art/Character/Sets/Sets/ForestRanger/ClimbLadder/Set-ForestRanger-Hood-ClimbLadder-N-Sheet.png
+Project Grimhold/Assets/Art/Character/Sets/Sets/ForestRanger/ClimbLadder/Set-ForestRanger-Hood-ClimbLadder-N-Sheet.png.meta
+Project Grimhold/Assets/Art/Character/Sets/Sets/ForestRanger/ClimbLadder/Set-ForestRanger-Hood-ClimbLadder-NE-Sheet.png
+Project Grimhold/Assets/Art/Character/Sets/Sets/ForestRanger/ClimbLadder/Set-ForestRanger-Hood-ClimbLadder-NE-Sheet.png.meta
+Project Grimhold/Assets/Art/Character/Sets/Sets/ForestRanger/ClimbLadder/Set-ForestRanger-Hood-ClimbLadder-NW-Sheet.png
+Project Grimhold/Assets/Art/Character/Sets/Sets/ForestRanger/ClimbLadder/Set-ForestRanger-Hood-ClimbLadder-NW-Sheet.png.meta
+Project Grimhold/Assets/Art/Character/Sets/Sets/ForestRanger/ClimbLadder/Set-ForestRanger-LeatherArmor-ClimbLadder-N-Sheet.png
+Project Grimhold/Assets/Art/Character/Sets/Sets/ForestRanger/ClimbLadder/Set-ForestRanger-LeatherArmor-ClimbLadder-N-Sheet.png.meta
+Project Grimhold/Assets/Art/Character/Sets/Sets/ForestRanger/ClimbLadder/Set-ForestRanger-LeatherArmor-ClimbLadder-NE-Sheet.png
+Project Grimhold/Assets/Art/Character/Sets/Sets/ForestRanger/ClimbLadder/Set-ForestRanger-LeatherArmor-ClimbLadder-NE-Sheet.png.meta
+Project Grimhold/Assets/Art/Character/Sets/Sets/ForestRanger/ClimbLadder/Set-ForestRanger-LeatherArmor-ClimbLadder-NW-Sheet.png
+Project Grimhold/Assets/Art/Character/Sets/Sets/ForestRanger/ClimbLadder/Set-ForestRanger-LeatherArmor-ClimbLadder-NW-Sheet.png.meta
+Project Grimhold/Assets/Art/Character/Sets/Sets/ForestRanger/ClimbLadder/Set-ForestRanger-LeftGlove-ClimbLadder-N-Sheet.png
+Project Grimhold/Assets/Art/Character/Sets/Sets/ForestRanger/ClimbLadder/Set-ForestRanger-LeftGlove-ClimbLadder-N-Sheet.png.meta
+Project Grimhold/Assets/Art/Character/Sets/Sets/ForestRanger/ClimbLadder/Set-ForestRanger-LeftGlove-ClimbLadder-NE-Sheet.png
+Project Grimhold/Assets/Art/Character/Sets/Sets/ForestRanger/ClimbLadder/Set-ForestRanger-LeftGlove-ClimbLadder-NE-Sheet.png.meta
+Project Grimhold/Assets/Art/Character/Sets/Sets/ForestRanger/ClimbLadder/Set-ForestRanger-LeftGlove-ClimbLadder-NW-Sheet.png
+Project Grimhold/Assets/Art/Character/Sets/Sets/ForestRanger/ClimbLadder/Set-ForestRanger-LeftGlove-ClimbLadder-NW-Sheet.png.meta
+Project Grimhold/Assets/Art/Character/Sets/Sets/ForestRanger/ClimbLadder/Set-ForestRanger-RightGlove-ClimbLadder-N-Sheet.png
+Project Grimhold/Assets/Art/Character/Sets/Sets/ForestRanger/ClimbLadder/Set-ForestRanger-RightGlove-ClimbLadder-N-Sheet.png.meta
+Project Grimhold/Assets/Art/Character/Sets/Sets/ForestRanger/ClimbLadder/Set-ForestRanger-RightGlove-ClimbLadder-NE-Sheet.png
+Project Grimhold/Assets/Art/Character/Sets/Sets/ForestRanger/ClimbLadder/Set-ForestRanger-RightGlove-ClimbLadder-NE-Sheet.png.meta
+Project Grimhold/Assets/Art/Character/Sets/Sets/ForestRanger/ClimbLadder/Set-ForestRanger-RightGlove-ClimbLadder-NW-Sheet.png
+Project Grimhold/Assets/Art/Character/Sets/Sets/ForestRanger/ClimbLadder/Set-ForestRanger-RightGlove-ClimbLadder-NW-Sheet.png.meta
+Project Grimhold/Assets/Art/Character/Sets/Sets/ForestRanger/ClimbLadder/Set-ForestRanger-Trousers-ClimbLadder-N-Sheet.png
+Project Grimhold/Assets/Art/Character/Sets/Sets/ForestRanger/ClimbLadder/Set-ForestRanger-Trousers-ClimbLadder-N-Sheet.png.meta
+Project Grimhold/Assets/Art/Character/Sets/Sets/ForestRanger/ClimbLadder/Set-ForestRanger-Trousers-ClimbLadder-NE-Sheet.png
+Project Grimhold/Assets/Art/Character/Sets/Sets/ForestRanger/ClimbLadder/Set-ForestRanger-Trousers-ClimbLadder-NE-Sheet.png.meta
+Project Grimhold/Assets/Art/Character/Sets/Sets/ForestRanger/ClimbLadder/Set-ForestRanger-Trousers-ClimbLadder-NW-Sheet.png
+Project Grimhold/Assets/Art/Character/Sets/Sets/ForestRanger/ClimbLadder/Set-ForestRanger-Trousers-ClimbLadder-NW-Sheet.png.meta
+Project Grimhold/Assets/Art/Character/Sets/Sets/ForestRanger/ClimbRope.meta
+Project Grimhold/Assets/Art/Character/Sets/Sets/ForestRanger/ClimbRope/Set-ForestRanger-Hood-ClimbRope-N-Sheet.png
+Project Grimhold/Assets/Art/Character/Sets/Sets/ForestRanger/ClimbRope/Set-ForestRanger-Hood-ClimbRope-N-Sheet.png.meta
+Project Grimhold/Assets/Art/Character/Sets/Sets/ForestRanger/ClimbRope/Set-ForestRanger-Hood-ClimbRope-NE-Sheet.png
+Project Grimhold/Assets/Art/Character/Sets/Sets/ForestRanger/ClimbRope/Set-ForestRanger-Hood-ClimbRope-NE-Sheet.png.meta
+Project Grimhold/Assets/Art/Character/Sets/Sets/ForestRanger/ClimbRope/Set-ForestRanger-Hood-ClimbRope-NW-Sheet.png
+Project Grimhold/Assets/Art/Character/Sets/Sets/ForestRanger/ClimbRope/Set-ForestRanger-Hood-ClimbRope-NW-Sheet.png.meta
+Project Grimhold/Assets/Art/Character/Sets/Sets/ForestRanger/ClimbRope/Set-ForestRanger-LeatherArmor-ClimbRope-N-Sheet.png
+Project Grimhold/Assets/Art/Character/Sets/Sets/ForestRanger/ClimbRope/Set-ForestRanger-LeatherArmor-ClimbRope-N-Sheet.png.meta
+Project Grimhold/Assets/Art/Character/Sets/Sets/ForestRanger/ClimbRope/Set-ForestRanger-LeatherArmor-ClimbRope-NE-Sheet.png
+Project Grimhold/Assets/Art/Character/Sets/Sets/ForestRanger/ClimbRope/Set-ForestRanger-LeatherArmor-ClimbRope-NE-Sheet.png.meta
+Project Grimhold/Assets/Art/Character/Sets/Sets/ForestRanger/ClimbRope/Set-ForestRanger-LeatherArmor-ClimbRope-NW-Sheet.png
+Project Grimhold/Assets/Art/Character/Sets/Sets/ForestRanger/ClimbRope/Set-ForestRanger-LeatherArmor-ClimbRope-NW-Sheet.png.meta
+Project Grimhold/Assets/Art/Character/Sets/Sets/ForestRanger/ClimbRope/Set-ForestRanger-LeftGlove-ClimbRope-N-Sheet.png
+Project Grimhold/Assets/Art/Character/Sets/Sets/ForestRanger/ClimbRope/Set-ForestRanger-LeftGlove-ClimbRope-N-Sheet.png.meta
+Project Grimhold/Assets/Art/Character/Sets/Sets/ForestRanger/ClimbRope/Set-ForestRanger-LeftGlove-ClimbRope-NE-Sheet.png
+Project Grimhold/Assets/Art/Character/Sets/Sets/ForestRanger/ClimbRope/Set-ForestRanger-LeftGlove-ClimbRope-NE-Sheet.png.meta
+Project Grimhold/Assets/Art/Character/Sets/Sets/ForestRanger/ClimbRope/Set-ForestRanger-LeftGlove-ClimbRope-NW-Sheet.png
+Project Grimhold/Assets/Art/Character/Sets/Sets/ForestRanger/ClimbRope/Set-ForestRanger-LeftGlove-ClimbRope-NW-Sheet.png.meta
+Project Grimhold/Assets/Art/Character/Sets/Sets/ForestRanger/ClimbRope/Set-ForestRanger-RightGlove-ClimbRope-N-Sheet.png
+Project Grimhold/Assets/Art/Character/Sets/Sets/ForestRanger/ClimbRope/Set-ForestRanger-RightGlove-ClimbRope-N-Sheet.png.meta
+Project Grimhold/Assets/Art/Character/Sets/Sets/ForestRanger/ClimbRope/Set-ForestRanger-RightGlove-ClimbRope-NE-Sheet.png
+Project Grimhold/Assets/Art/Character/Sets/Sets/ForestRanger/ClimbRope/Set-ForestRanger-RightGlove-ClimbRope-NE-Sheet.png.meta
+Project Grimhold/Assets/Art/Character/Sets/Sets/ForestRanger/ClimbRope/Set-ForestRanger-RightGlove-ClimbRope-NW-Sheet.png
+Project Grimhold/Assets/Art/Character/Sets/Sets/ForestRanger/ClimbRope/Set-ForestRanger-RightGlove-ClimbRope-NW-Sheet.png.meta
+Project Grimhold/Assets/Art/Character/Sets/Sets/ForestRanger/ClimbRope/Set-ForestRanger-Trousers-ClimbRope-N-Sheet.png
+Project Grimhold/Assets/Art/Character/Sets/Sets/ForestRanger/ClimbRope/Set-ForestRanger-Trousers-ClimbRope-N-Sheet.png.meta
+Project Grimhold/Assets/Art/Character/Sets/Sets/ForestRanger/ClimbRope/Set-ForestRanger-Trousers-ClimbRope-NE-Sheet.png
+Project Grimhold/Assets/Art/Character/Sets/Sets/ForestRanger/ClimbRope/Set-ForestRanger-Trousers-ClimbRope-NE-Sheet.png.meta
+Project Grimhold/Assets/Art/Character/Sets/Sets/ForestRanger/ClimbRope/Set-ForestRanger-Trousers-ClimbRope-NW-Sheet.png
+Project Grimhold/Assets/Art/Character/Sets/Sets/ForestRanger/ClimbRope/Set-ForestRanger-Trousers-ClimbRope-NW-Sheet.png.meta
+Project Grimhold/Assets/Art/Character/Sets/Sets/ForestRanger/Fall.meta
+Project Grimhold/Assets/Art/Character/Sets/Sets/ForestRanger/Fall/Set-ForestRanger-Hood-Fall-N-Sheet.png
+Project Grimhold/Assets/Art/Character/Sets/Sets/ForestRanger/Fall/Set-ForestRanger-Hood-Fall-N-Sheet.png.meta
+Project Grimhold/Assets/Art/Character/Sets/Sets/ForestRanger/Fall/Set-ForestRanger-Hood-Fall-NE-Sheet.png
+Project Grimhold/Assets/Art/Character/Sets/Sets/ForestRanger/Fall/Set-ForestRanger-Hood-Fall-NE-Sheet.png.meta
+Project Grimhold/Assets/Art/Character/Sets/Sets/ForestRanger/Fall/Set-ForestRanger-Hood-Fall-NW-Sheet.png
+Project Grimhold/Assets/Art/Character/Sets/Sets/ForestRanger/Fall/Set-ForestRanger-Hood-Fall-NW-Sheet.png.meta
+Project Grimhold/Assets/Art/Character/Sets/Sets/ForestRanger/Fall/Set-ForestRanger-Hood-Fall-S-Sheet.png
+Project Grimhold/Assets/Art/Character/Sets/Sets/ForestRanger/Fall/Set-ForestRanger-Hood-Fall-S-Sheet.png.meta
+Project Grimhold/Assets/Art/Character/Sets/Sets/ForestRanger/Fall/Set-ForestRanger-Hood-Fall-SE-Sheet.png
+Project Grimhold/Assets/Art/Character/Sets/Sets/ForestRanger/Fall/Set-ForestRanger-Hood-Fall-SE-Sheet.png.meta
+Project Grimhold/Assets/Art/Character/Sets/Sets/ForestRanger/Fall/Set-ForestRanger-Hood-Fall-SW-Sheet.png
+Project Grimhold/Assets/Art/Character/Sets/Sets/ForestRanger/Fall/Set-ForestRanger-Hood-Fall-SW-Sheet.png.meta
+Project Grimhold/Assets/Art/Character/Sets/Sets/ForestRanger/Fall/Set-ForestRanger-LeatherArmor-Fall-N-Sheet.png
+Project Grimhold/Assets/Art/Character/Sets/Sets/ForestRanger/Fall/Set-ForestRanger-LeatherArmor-Fall-N-Sheet.png.meta
+Project Grimhold/Assets/Art/Character/Sets/Sets/ForestRanger/Fall/Set-ForestRanger-LeatherArmor-Fall-NE-Sheet.png
+Project Grimhold/Assets/Art/Character/Sets/Sets/ForestRanger/Fall/Set-ForestRanger-LeatherArmor-Fall-NE-Sheet.png.meta
+Project Grimhold/Assets/Art/Character/Sets/Sets/ForestRanger/Fall/Set-ForestRanger-LeatherArmor-Fall-NW-Sheet.png
+Project Grimhold/Assets/Art/Character/Sets/Sets/ForestRanger/Fall/Set-ForestRanger-LeatherArmor-Fall-NW-Sheet.png.meta
+Project Grimhold/Assets/Art/Character/Sets/Sets/ForestRanger/Fall/Set-ForestRanger-LeatherArmor-Fall-S-Sheet.png
+Project Grimhold/Assets/Art/Character/Sets/Sets/ForestRanger/Fall/Set-ForestRanger-LeatherArmor-Fall-S-Sheet.png.meta
+Project Grimhold/Assets/Art/Character/Sets/Sets/ForestRanger/Fall/Set-ForestRanger-LeatherArmor-Fall-SE-Sheet.png
+Project Grimhold/Assets/Art/Character/Sets/Sets/ForestRanger/Fall/Set-ForestRanger-LeatherArmor-Fall-SE-Sheet.png.meta
+Project Grimhold/Assets/Art/Character/Sets/Sets/ForestRanger/Fall/Set-ForestRanger-LeatherArmor-Fall-SW-Sheet.png
+Project Grimhold/Assets/Art/Character/Sets/Sets/ForestRanger/Fall/Set-ForestRanger-LeatherArmor-Fall-SW-Sheet.png.meta
+Project Grimhold/Assets/Art/Character/Sets/Sets/ForestRanger/Fall/Set-ForestRanger-LeftGlove-Fall-N-Sheet.png
+Project Grimhold/Assets/Art/Character/Sets/Sets/ForestRanger/Fall/Set-ForestRanger-LeftGlove-Fall-N-Sheet.png.meta
+Project Grimhold/Assets/Art/Character/Sets/Sets/ForestRanger/Fall/Set-ForestRanger-LeftGlove-Fall-NE-Sheet.png
+Project Grimhold/Assets/Art/Character/Sets/Sets/ForestRanger/Fall/Set-ForestRanger-LeftGlove-Fall-NE-Sheet.png.meta
+Project Grimhold/Assets/Art/Character/Sets/Sets/ForestRanger/Fall/Set-ForestRanger-LeftGlove-Fall-NW-Sheet.png
+Project Grimhold/Assets/Art/Character/Sets/Sets/ForestRanger/Fall/Set-ForestRanger-LeftGlove-Fall-NW-Sheet.png.meta
+Project Grimhold/Assets/Art/Character/Sets/Sets/ForestRanger/Fall/Set-ForestRanger-LeftGlove-Fall-S-Sheet.png
+Project Grimhold/Assets/Art/Character/Sets/Sets/ForestRanger/Fall/Set-ForestRanger-LeftGlove-Fall-S-Sheet.png.meta
+Project Grimhold/Assets/Art/Character/Sets/Sets/ForestRanger/Fall/Set-ForestRanger-LeftGlove-Fall-SE-Sheet.png
+Project Grimhold/Assets/Art/Character/Sets/Sets/ForestRanger/Fall/Set-ForestRanger-LeftGlove-Fall-SE-Sheet.png.meta
+Project Grimhold/Assets/Art/Character/Sets/Sets/ForestRanger/Fall/Set-ForestRanger-LeftGlove-Fall-SW-Sheet.png
+Project Grimhold/Assets/Art/Character/Sets/Sets/ForestRanger/Fall/Set-ForestRanger-LeftGlove-Fall-SW-Sheet.png.meta
+Project Grimhold/Assets/Art/Character/Sets/Sets/ForestRanger/Fall/Set-ForestRanger-RightGlove-Fall-N-Sheet.png
+Project Grimhold/Assets/Art/Character/Sets/Sets/ForestRanger/Fall/Set-ForestRanger-RightGlove-Fall-N-Sheet.png.meta
+Project Grimhold/Assets/Art/Character/Sets/Sets/ForestRanger/Fall/Set-ForestRanger-RightGlove-Fall-NE-Sheet.png
+Project Grimhold/Assets/Art/Character/Sets/Sets/ForestRanger/Fall/Set-ForestRanger-RightGlove-Fall-NE-Sheet.png.meta
+Project Grimhold/Assets/Art/Character/Sets/Sets/ForestRanger/Fall/Set-ForestRanger-RightGlove-Fall-NW-Sheet.png
+Project Grimhold/Assets/Art/Character/Sets/Sets/ForestRanger/Fall/Set-ForestRanger-RightGlove-Fall-NW-Sheet.png.meta
+Project Grimhold/Assets/Art/Character/Sets/Sets/ForestRanger/Fall/Set-ForestRanger-RightGlove-Fall-S-Sheet.png
+Project Grimhold/Assets/Art/Character/Sets/Sets/ForestRanger/Fall/Set-ForestRanger-RightGlove-Fall-S-Sheet.png.meta
+Project Grimhold/Assets/Art/Character/Sets/Sets/ForestRanger/Fall/Set-ForestRanger-RightGlove-Fall-SE-Sheet.png
+Project Grimhold/Assets/Art/Character/Sets/Sets/ForestRanger/Fall/Set-ForestRanger-RightGlove-Fall-SE-Sheet.png.meta
+Project Grimhold/Assets/Art/Character/Sets/Sets/ForestRanger/Fall/Set-ForestRanger-RightGlove-Fall-SW-Sheet.png
+Project Grimhold/Assets/Art/Character/Sets/Sets/ForestRanger/Fall/Set-ForestRanger-RightGlove-Fall-SW-Sheet.png.meta
+Project Grimhold/Assets/Art/Character/Sets/Sets/ForestRanger/Fall/Set-ForestRanger-Trousers-Fall-N-Sheet.png
+Project Grimhold/Assets/Art/Character/Sets/Sets/ForestRanger/Fall/Set-ForestRanger-Trousers-Fall-N-Sheet.png.meta
+Project Grimhold/Assets/Art/Character/Sets/Sets/ForestRanger/Fall/Set-ForestRanger-Trousers-Fall-NE-Sheet.png
+Project Grimhold/Assets/Art/Character/Sets/Sets/ForestRanger/Fall/Set-ForestRanger-Trousers-Fall-NE-Sheet.png.meta
+Project Grimhold/Assets/Art/Character/Sets/Sets/ForestRanger/Fall/Set-ForestRanger-Trousers-Fall-NW-Sheet.png
+Project Grimhold/Assets/Art/Character/Sets/Sets/ForestRanger/Fall/Set-ForestRanger-Trousers-Fall-NW-Sheet.png.meta
+Project Grimhold/Assets/Art/Character/Sets/Sets/ForestRanger/Fall/Set-ForestRanger-Trousers-Fall-S-Sheet.png
+Project Grimhold/Assets/Art/Character/Sets/Sets/ForestRanger/Fall/Set-ForestRanger-Trousers-Fall-S-Sheet.png.meta
+Project Grimhold/Assets/Art/Character/Sets/Sets/ForestRanger/Fall/Set-ForestRanger-Trousers-Fall-SE-Sheet.png
+Project Grimhold/Assets/Art/Character/Sets/Sets/ForestRanger/Fall/Set-ForestRanger-Trousers-Fall-SE-Sheet.png.meta
+Project Grimhold/Assets/Art/Character/Sets/Sets/ForestRanger/Fall/Set-ForestRanger-Trousers-Fall-SW-Sheet.png
+Project Grimhold/Assets/Art/Character/Sets/Sets/ForestRanger/Fall/Set-ForestRanger-Trousers-Fall-SW-Sheet.png.meta
+Project Grimhold/Assets/Art/Character/Sets/Sets/ForestRanger/Land.meta
+Project Grimhold/Assets/Art/Character/Sets/Sets/ForestRanger/Land/Set-ForestRanger-Hood-Land-N-Sheet.png
+Project Grimhold/Assets/Art/Character/Sets/Sets/ForestRanger/Land/Set-ForestRanger-Hood-Land-N-Sheet.png.meta
+Project Grimhold/Assets/Art/Character/Sets/Sets/ForestRanger/Land/Set-ForestRanger-Hood-Land-NE-Sheet.png
+Project Grimhold/Assets/Art/Character/Sets/Sets/ForestRanger/Land/Set-ForestRanger-Hood-Land-NE-Sheet.png.meta
+Project Grimhold/Assets/Art/Character/Sets/Sets/ForestRanger/Land/Set-ForestRanger-Hood-Land-NW-Sheet.png
+Project Grimhold/Assets/Art/Character/Sets/Sets/ForestRanger/Land/Set-ForestRanger-Hood-Land-NW-Sheet.png.meta
+Project Grimhold/Assets/Art/Character/Sets/Sets/ForestRanger/Land/Set-ForestRanger-Hood-Land-S-Sheet.png
+Project Grimhold/Assets/Art/Character/Sets/Sets/ForestRanger/Land/Set-ForestRanger-Hood-Land-S-Sheet.png.meta
+Project Grimhold/Assets/Art/Character/Sets/Sets/ForestRanger/Land/Set-ForestRanger-Hood-Land-SE-Sheet.png
+Project Grimhold/Assets/Art/Character/Sets/Sets/ForestRanger/Land/Set-ForestRanger-Hood-Land-SE-Sheet.png.meta
+Project Grimhold/Assets/Art/Character/Sets/Sets/ForestRanger/Land/Set-ForestRanger-Hood-Land-SW-Sheet.png
+Project Grimhold/Assets/Art/Character/Sets/Sets/ForestRanger/Land/Set-ForestRanger-Hood-Land-SW-Sheet.png.meta
+Project Grimhold/Assets/Art/Character/Sets/Sets/ForestRanger/Land/Set-ForestRanger-LeatherArmor-Land-N-Sheet.png
+Project Grimhold/Assets/Art/Character/Sets/Sets/ForestRanger/Land/Set-ForestRanger-LeatherArmor-Land-N-Sheet.png.meta
+Project Grimhold/Assets/Art/Character/Sets/Sets/ForestRanger/Land/Set-ForestRanger-LeatherArmor-Land-NE-Sheet.png
+Project Grimhold/Assets/Art/Character/Sets/Sets/ForestRanger/Land/Set-ForestRanger-LeatherArmor-Land-NE-Sheet.png.meta
+Project Grimhold/Assets/Art/Character/Sets/Sets/ForestRanger/Land/Set-ForestRanger-LeatherArmor-Land-NW-Sheet.png
+Project Grimhold/Assets/Art/Character/Sets/Sets/ForestRanger/Land/Set-ForestRanger-LeatherArmor-Land-NW-Sheet.png.meta
+Project Grimhold/Assets/Art/Character/Sets/Sets/ForestRanger/Land/Set-ForestRanger-LeatherArmor-Land-S-Sheet.png
+Project Grimhold/Assets/Art/Character/Sets/Sets/ForestRanger/Land/Set-ForestRanger-LeatherArmor-Land-S-Sheet.png.meta
+Project Grimhold/Assets/Art/Character/Sets/Sets/ForestRanger/Land/Set-ForestRanger-LeatherArmor-Land-SE-Sheet.png
+Project Grimhold/Assets/Art/Character/Sets/Sets/ForestRanger/Land/Set-ForestRanger-LeatherArmor-Land-SE-Sheet.png.meta
+Project Grimhold/Assets/Art/Character/Sets/Sets/ForestRanger/Land/Set-ForestRanger-LeatherArmor-Land-SW-Sheet.png
+Project Grimhold/Assets/Art/Character/Sets/Sets/ForestRanger/Land/Set-ForestRanger-LeatherArmor-Land-SW-Sheet.png.meta
+Project Grimhold/Assets/Art/Character/Sets/Sets/ForestRanger/Land/Set-ForestRanger-LeftGlove-Land-N-Sheet.png
+Project Grimhold/Assets/Art/Character/Sets/Sets/ForestRanger/Land/Set-ForestRanger-LeftGlove-Land-N-Sheet.png.meta
+Project Grimhold/Assets/Art/Character/Sets/Sets/ForestRanger/Land/Set-ForestRanger-LeftGlove-Land-NE-Sheet.png
+Project Grimhold/Assets/Art/Character/Sets/Sets/ForestRanger/Land/Set-ForestRanger-LeftGlove-Land-NE-Sheet.png.meta
+Project Grimhold/Assets/Art/Character/Sets/Sets/ForestRanger/Land/Set-ForestRanger-LeftGlove-Land-NW-Sheet.png
+Project Grimhold/Assets/Art/Character/Sets/Sets/ForestRanger/Land/Set-ForestRanger-LeftGlove-Land-NW-Sheet.png.meta
+Project Grimhold/Assets/Art/Character/Sets/Sets/ForestRanger/Land/Set-ForestRanger-LeftGlove-Land-S-Sheet.png
+Project Grimhold/Assets/Art/Character/Sets/Sets/ForestRanger/Land/Set-ForestRanger-LeftGlove-Land-S-Sheet.png.meta
+Project Grimhold/Assets/Art/Character/Sets/Sets/ForestRanger/Land/Set-ForestRanger-LeftGlove-Land-SE-Sheet.png
+Project Grimhold/Assets/Art/Character/Sets/Sets/ForestRanger/Land/Set-ForestRanger-LeftGlove-Land-SE-Sheet.png.meta
+Project Grimhold/Assets/Art/Character/Sets/Sets/ForestRanger/Land/Set-ForestRanger-LeftGlove-Land-SW-Sheet.png
+Project Grimhold/Assets/Art/Character/Sets/Sets/ForestRanger/Land/Set-ForestRanger-LeftGlove-Land-SW-Sheet.png.meta
+Project Grimhold/Assets/Art/Character/Sets/Sets/ForestRanger/Land/Set-ForestRanger-RightGlove-Land-N-Sheet.png
+Project Grimhold/Assets/Art/Character/Sets/Sets/ForestRanger/Land/Set-ForestRanger-RightGlove-Land-N-Sheet.png.meta
+Project Grimhold/Assets/Art/Character/Sets/Sets/ForestRanger/Land/Set-ForestRanger-RightGlove-Land-NE-Sheet.png
+Project Grimhold/Assets/Art/Character/Sets/Sets/ForestRanger/Land/Set-ForestRanger-RightGlove-Land-NE-Sheet.png.meta
+Project Grimhold/Assets/Art/Character/Sets/Sets/ForestRanger/Land/Set-ForestRanger-RightGlove-Land-NW-Sheet.png
+Project Grimhold/Assets/Art/Character/Sets/Sets/ForestRanger/Land/Set-ForestRanger-RightGlove-Land-NW-Sheet.png.meta
+Project Grimhold/Assets/Art/Character/Sets/Sets/ForestRanger/Land/Set-ForestRanger-RightGlove-Land-S-Sheet.png
+Project Grimhold/Assets/Art/Character/Sets/Sets/ForestRanger/Land/Set-ForestRanger-RightGlove-Land-S-Sheet.png.meta
+Project Grimhold/Assets/Art/Character/Sets/Sets/ForestRanger/Land/Set-ForestRanger-RightGlove-Land-SE-Sheet.png
+Project Grimhold/Assets/Art/Character/Sets/Sets/ForestRanger/Land/Set-ForestRanger-RightGlove-Land-SE-Sheet.png.meta
+Project Grimhold/Assets/Art/Character/Sets/Sets/ForestRanger/Land/Set-ForestRanger-RightGlove-Land-SW-Sheet.png
+Project Grimhold/Assets/Art/Character/Sets/Sets/ForestRanger/Land/Set-ForestRanger-RightGlove-Land-SW-Sheet.png.meta
+Project Grimhold/Assets/Art/Character/Sets/Sets/ForestRanger/Land/Set-ForestRanger-Trousers-Land-N-Sheet.png
+Project Grimhold/Assets/Art/Character/Sets/Sets/ForestRanger/Land/Set-ForestRanger-Trousers-Land-N-Sheet.png.meta
+Project Grimhold/Assets/Art/Character/Sets/Sets/ForestRanger/Land/Set-ForestRanger-Trousers-Land-NE-Sheet.png
+Project Grimhold/Assets/Art/Character/Sets/Sets/ForestRanger/Land/Set-ForestRanger-Trousers-Land-NE-Sheet.png.meta
+Project Grimhold/Assets/Art/Character/Sets/Sets/ForestRanger/Land/Set-ForestRanger-Trousers-Land-NW-Sheet.png
+Project Grimhold/Assets/Art/Character/Sets/Sets/ForestRanger/Land/Set-ForestRanger-Trousers-Land-NW-Sheet.png.meta
+Project Grimhold/Assets/Art/Character/Sets/Sets/ForestRanger/Land/Set-ForestRanger-Trousers-Land-S-Sheet.png
+Project Grimhold/Assets/Art/Character/Sets/Sets/ForestRanger/Land/Set-ForestRanger-Trousers-Land-S-Sheet.png.meta
+Project Grimhold/Assets/Art/Character/Sets/Sets/ForestRanger/Land/Set-ForestRanger-Trousers-Land-SE-Sheet.png
+Project Grimhold/Assets/Art/Character/Sets/Sets/ForestRanger/Land/Set-ForestRanger-Trousers-Land-SE-Sheet.png.meta
+Project Grimhold/Assets/Art/Character/Sets/Sets/ForestRanger/Land/Set-ForestRanger-Trousers-Land-SW-Sheet.png
+Project Grimhold/Assets/Art/Character/Sets/Sets/ForestRanger/Land/Set-ForestRanger-Trousers-Land-SW-Sheet.png.meta
+Project Grimhold/Assets/Art/Character/Sets/Sets/HeavyArmor/ClimbLadder.meta
+Project Grimhold/Assets/Art/Character/Sets/Sets/HeavyArmor/ClimbLadder/Set-HeavyArmor-Breastplate-ClimbLadder-N-Sheet.png
+Project Grimhold/Assets/Art/Character/Sets/Sets/HeavyArmor/ClimbLadder/Set-HeavyArmor-Breastplate-ClimbLadder-N-Sheet.png.meta
+Project Grimhold/Assets/Art/Character/Sets/Sets/HeavyArmor/ClimbLadder/Set-HeavyArmor-Breastplate-ClimbLadder-NE-Sheet.png
+Project Grimhold/Assets/Art/Character/Sets/Sets/HeavyArmor/ClimbLadder/Set-HeavyArmor-Breastplate-ClimbLadder-NE-Sheet.png.meta
+Project Grimhold/Assets/Art/Character/Sets/Sets/HeavyArmor/ClimbLadder/Set-HeavyArmor-Breastplate-ClimbLadder-NW-Sheet.png
+Project Grimhold/Assets/Art/Character/Sets/Sets/HeavyArmor/ClimbLadder/Set-HeavyArmor-Breastplate-ClimbLadder-NW-Sheet.png.meta
+Project Grimhold/Assets/Art/Character/Sets/Sets/HeavyArmor/ClimbLadder/Set-HeavyArmor-Helmet-ClimbLadder-N-Sheet.png
+Project Grimhold/Assets/Art/Character/Sets/Sets/HeavyArmor/ClimbLadder/Set-HeavyArmor-Helmet-ClimbLadder-N-Sheet.png.meta
+Project Grimhold/Assets/Art/Character/Sets/Sets/HeavyArmor/ClimbLadder/Set-HeavyArmor-Helmet-ClimbLadder-NE-Sheet.png
+Project Grimhold/Assets/Art/Character/Sets/Sets/HeavyArmor/ClimbLadder/Set-HeavyArmor-Helmet-ClimbLadder-NE-Sheet.png.meta
+Project Grimhold/Assets/Art/Character/Sets/Sets/HeavyArmor/ClimbLadder/Set-HeavyArmor-Helmet-ClimbLadder-NW-Sheet.png
+Project Grimhold/Assets/Art/Character/Sets/Sets/HeavyArmor/ClimbLadder/Set-HeavyArmor-Helmet-ClimbLadder-NW-Sheet.png.meta
+Project Grimhold/Assets/Art/Character/Sets/Sets/HeavyArmor/ClimbLadder/Set-HeavyArmor-LeftGauntlet-ClimbLadder-N-Sheet.png
+Project Grimhold/Assets/Art/Character/Sets/Sets/HeavyArmor/ClimbLadder/Set-HeavyArmor-LeftGauntlet-ClimbLadder-N-Sheet.png.meta
+Project Grimhold/Assets/Art/Character/Sets/Sets/HeavyArmor/ClimbLadder/Set-HeavyArmor-LeftGauntlet-ClimbLadder-NE-Sheet.png
+Project Grimhold/Assets/Art/Character/Sets/Sets/HeavyArmor/ClimbLadder/Set-HeavyArmor-LeftGauntlet-ClimbLadder-NE-Sheet.png.meta
+Project Grimhold/Assets/Art/Character/Sets/Sets/HeavyArmor/ClimbLadder/Set-HeavyArmor-LeftGauntlet-ClimbLadder-NW-Sheet.png
+Project Grimhold/Assets/Art/Character/Sets/Sets/HeavyArmor/ClimbLadder/Set-HeavyArmor-LeftGauntlet-ClimbLadder-NW-Sheet.png.meta
+Project Grimhold/Assets/Art/Character/Sets/Sets/HeavyArmor/ClimbLadder/Set-HeavyArmor-LegPlate-ClimbLadder-N-Sheet.png
+Project Grimhold/Assets/Art/Character/Sets/Sets/HeavyArmor/ClimbLadder/Set-HeavyArmor-LegPlate-ClimbLadder-N-Sheet.png.meta
+Project Grimhold/Assets/Art/Character/Sets/Sets/HeavyArmor/ClimbLadder/Set-HeavyArmor-LegPlate-ClimbLadder-NE-Sheet.png
+Project Grimhold/Assets/Art/Character/Sets/Sets/HeavyArmor/ClimbLadder/Set-HeavyArmor-LegPlate-ClimbLadder-NE-Sheet.png.meta
+Project Grimhold/Assets/Art/Character/Sets/Sets/HeavyArmor/ClimbLadder/Set-HeavyArmor-LegPlate-ClimbLadder-NW-Sheet.png
+Project Grimhold/Assets/Art/Character/Sets/Sets/HeavyArmor/ClimbLadder/Set-HeavyArmor-LegPlate-ClimbLadder-NW-Sheet.png.meta
+Project Grimhold/Assets/Art/Character/Sets/Sets/HeavyArmor/ClimbLadder/Set-HeavyArmor-RightGauntlet-ClimbLadder-N-Sheet.png
+Project Grimhold/Assets/Art/Character/Sets/Sets/HeavyArmor/ClimbLadder/Set-HeavyArmor-RightGauntlet-ClimbLadder-N-Sheet.png.meta
+Project Grimhold/Assets/Art/Character/Sets/Sets/HeavyArmor/ClimbLadder/Set-HeavyArmor-RightGauntlet-ClimbLadder-NE-Sheet.png
+Project Grimhold/Assets/Art/Character/Sets/Sets/HeavyArmor/ClimbLadder/Set-HeavyArmor-RightGauntlet-ClimbLadder-NE-Sheet.png.meta
+Project Grimhold/Assets/Art/Character/Sets/Sets/HeavyArmor/ClimbLadder/Set-HeavyArmor-RightGauntlet-ClimbLadder-NW-Sheet.png
+Project Grimhold/Assets/Art/Character/Sets/Sets/HeavyArmor/ClimbLadder/Set-HeavyArmor-RightGauntlet-ClimbLadder-NW-Sheet.png.meta
+Project Grimhold/Assets/Art/Character/Sets/Sets/HeavyArmor/ClimbRope.meta
+Project Grimhold/Assets/Art/Character/Sets/Sets/HeavyArmor/ClimbRope/Set-HeavyArmor-Breastplate-ClimbRope-N-Sheet.png
+Project Grimhold/Assets/Art/Character/Sets/Sets/HeavyArmor/ClimbRope/Set-HeavyArmor-Breastplate-ClimbRope-N-Sheet.png.meta
+Project Grimhold/Assets/Art/Character/Sets/Sets/HeavyArmor/ClimbRope/Set-HeavyArmor-Breastplate-ClimbRope-NE-Sheet.png
+Project Grimhold/Assets/Art/Character/Sets/Sets/HeavyArmor/ClimbRope/Set-HeavyArmor-Breastplate-ClimbRope-NE-Sheet.png.meta
+Project Grimhold/Assets/Art/Character/Sets/Sets/HeavyArmor/ClimbRope/Set-HeavyArmor-Breastplate-ClimbRope-NW-Sheet.png
+Project Grimhold/Assets/Art/Character/Sets/Sets/HeavyArmor/ClimbRope/Set-HeavyArmor-Breastplate-ClimbRope-NW-Sheet.png.meta
+Project Grimhold/Assets/Art/Character/Sets/Sets/HeavyArmor/ClimbRope/Set-HeavyArmor-Helmet-ClimbRope-N-Sheet.png
+Project Grimhold/Assets/Art/Character/Sets/Sets/HeavyArmor/ClimbRope/Set-HeavyArmor-Helmet-ClimbRope-N-Sheet.png.meta
+Project Grimhold/Assets/Art/Character/Sets/Sets/HeavyArmor/ClimbRope/Set-HeavyArmor-Helmet-ClimbRope-NE-Sheet.png
+Project Grimhold/Assets/Art/Character/Sets/Sets/HeavyArmor/ClimbRope/Set-HeavyArmor-Helmet-ClimbRope-NE-Sheet.png.meta
+Project Grimhold/Assets/Art/Character/Sets/Sets/HeavyArmor/ClimbRope/Set-HeavyArmor-Helmet-ClimbRope-NW-Sheet.png
+Project Grimhold/Assets/Art/Character/Sets/Sets/HeavyArmor/ClimbRope/Set-HeavyArmor-Helmet-ClimbRope-NW-Sheet.png.meta
+Project Grimhold/Assets/Art/Character/Sets/Sets/HeavyArmor/ClimbRope/Set-HeavyArmor-LeftGauntlet-ClimbRope-N-Sheet.png
+Project Grimhold/Assets/Art/Character/Sets/Sets/HeavyArmor/ClimbRope/Set-HeavyArmor-LeftGauntlet-ClimbRope-N-Sheet.png.meta
+Project Grimhold/Assets/Art/Character/Sets/Sets/HeavyArmor/ClimbRope/Set-HeavyArmor-LeftGauntlet-ClimbRope-NE-Sheet.png
+Project Grimhold/Assets/Art/Character/Sets/Sets/HeavyArmor/ClimbRope/Set-HeavyArmor-LeftGauntlet-ClimbRope-NE-Sheet.png.meta
+Project Grimhold/Assets/Art/Character/Sets/Sets/HeavyArmor/ClimbRope/Set-HeavyArmor-LeftGauntlet-ClimbRope-NW-Sheet.png
+Project Grimhold/Assets/Art/Character/Sets/Sets/HeavyArmor/ClimbRope/Set-HeavyArmor-LeftGauntlet-ClimbRope-NW-Sheet.png.meta
+Project Grimhold/Assets/Art/Character/Sets/Sets/HeavyArmor/ClimbRope/Set-HeavyArmor-LegPlate-ClimbRope-N-Sheet.png
+Project Grimhold/Assets/Art/Character/Sets/Sets/HeavyArmor/ClimbRope/Set-HeavyArmor-LegPlate-ClimbRope-N-Sheet.png.meta
+Project Grimhold/Assets/Art/Character/Sets/Sets/HeavyArmor/ClimbRope/Set-HeavyArmor-LegPlate-ClimbRope-NE-Sheet.png
+Project Grimhold/Assets/Art/Character/Sets/Sets/HeavyArmor/ClimbRope/Set-HeavyArmor-LegPlate-ClimbRope-NE-Sheet.png.meta
+Project Grimhold/Assets/Art/Character/Sets/Sets/HeavyArmor/ClimbRope/Set-HeavyArmor-LegPlate-ClimbRope-NW-Sheet.png
+Project Grimhold/Assets/Art/Character/Sets/Sets/HeavyArmor/ClimbRope/Set-HeavyArmor-LegPlate-ClimbRope-NW-Sheet.png.meta
+Project Grimhold/Assets/Art/Character/Sets/Sets/HeavyArmor/ClimbRope/Set-HeavyArmor-RightGauntlet-ClimbRope-N-Sheet.png
+Project Grimhold/Assets/Art/Character/Sets/Sets/HeavyArmor/ClimbRope/Set-HeavyArmor-RightGauntlet-ClimbRope-N-Sheet.png.meta
+Project Grimhold/Assets/Art/Character/Sets/Sets/HeavyArmor/ClimbRope/Set-HeavyArmor-RightGauntlet-ClimbRope-NE-Sheet.png
+Project Grimhold/Assets/Art/Character/Sets/Sets/HeavyArmor/ClimbRope/Set-HeavyArmor-RightGauntlet-ClimbRope-NE-Sheet.png.meta
+Project Grimhold/Assets/Art/Character/Sets/Sets/HeavyArmor/ClimbRope/Set-HeavyArmor-RightGauntlet-ClimbRope-NW-Sheet.png
+Project Grimhold/Assets/Art/Character/Sets/Sets/HeavyArmor/ClimbRope/Set-HeavyArmor-RightGauntlet-ClimbRope-NW-Sheet.png.meta
+Project Grimhold/Assets/Art/Character/Sets/Sets/HeavyArmor/Fall.meta
+Project Grimhold/Assets/Art/Character/Sets/Sets/HeavyArmor/Fall/Set-HeavyArmor-Breastplate-Fall-N-Sheet.png
+Project Grimhold/Assets/Art/Character/Sets/Sets/HeavyArmor/Fall/Set-HeavyArmor-Breastplate-Fall-N-Sheet.png.meta
+Project Grimhold/Assets/Art/Character/Sets/Sets/HeavyArmor/Fall/Set-HeavyArmor-Breastplate-Fall-NE-Sheet.png
+Project Grimhold/Assets/Art/Character/Sets/Sets/HeavyArmor/Fall/Set-HeavyArmor-Breastplate-Fall-NE-Sheet.png.meta
+Project Grimhold/Assets/Art/Character/Sets/Sets/HeavyArmor/Fall/Set-HeavyArmor-Breastplate-Fall-NW-Sheet.png
+Project Grimhold/Assets/Art/Character/Sets/Sets/HeavyArmor/Fall/Set-HeavyArmor-Breastplate-Fall-NW-Sheet.png.meta
+Project Grimhold/Assets/Art/Character/Sets/Sets/HeavyArmor/Fall/Set-HeavyArmor-Breastplate-Fall-S-Sheet.png
+Project Grimhold/Assets/Art/Character/Sets/Sets/HeavyArmor/Fall/Set-HeavyArmor-Breastplate-Fall-S-Sheet.png.meta
+Project Grimhold/Assets/Art/Character/Sets/Sets/HeavyArmor/Fall/Set-HeavyArmor-Breastplate-Fall-SE-Sheet.png
+Project Grimhold/Assets/Art/Character/Sets/Sets/HeavyArmor/Fall/Set-HeavyArmor-Breastplate-Fall-SE-Sheet.png.meta
+Project Grimhold/Assets/Art/Character/Sets/Sets/HeavyArmor/Fall/Set-HeavyArmor-Breastplate-Fall-SW-Sheet.png
+Project Grimhold/Assets/Art/Character/Sets/Sets/HeavyArmor/Fall/Set-HeavyArmor-Breastplate-Fall-SW-Sheet.png.meta
+Project Grimhold/Assets/Art/Character/Sets/Sets/HeavyArmor/Fall/Set-HeavyArmor-Helmet-Fall-N-Sheet.png
+Project Grimhold/Assets/Art/Character/Sets/Sets/HeavyArmor/Fall/Set-HeavyArmor-Helmet-Fall-N-Sheet.png.meta
+Project Grimhold/Assets/Art/Character/Sets/Sets/HeavyArmor/Fall/Set-HeavyArmor-Helmet-Fall-NE-Sheet.png
+Project Grimhold/Assets/Art/Character/Sets/Sets/HeavyArmor/Fall/Set-HeavyArmor-Helmet-Fall-NE-Sheet.png.meta
+Project Grimhold/Assets/Art/Character/Sets/Sets/HeavyArmor/Fall/Set-HeavyArmor-Helmet-Fall-NW-Sheet.png
+Project Grimhold/Assets/Art/Character/Sets/Sets/HeavyArmor/Fall/Set-HeavyArmor-Helmet-Fall-NW-Sheet.png.meta
+Project Grimhold/Assets/Art/Character/Sets/Sets/HeavyArmor/Fall/Set-HeavyArmor-Helmet-Fall-S-Sheet.png
+Project Grimhold/Assets/Art/Character/Sets/Sets/HeavyArmor/Fall/Set-HeavyArmor-Helmet-Fall-S-Sheet.png.meta
+Project Grimhold/Assets/Art/Character/Sets/Sets/HeavyArmor/Fall/Set-HeavyArmor-Helmet-Fall-SE-Sheet.png
+Project Grimhold/Assets/Art/Character/Sets/Sets/HeavyArmor/Fall/Set-HeavyArmor-Helmet-Fall-SE-Sheet.png.meta
+Project Grimhold/Assets/Art/Character/Sets/Sets/HeavyArmor/Fall/Set-HeavyArmor-Helmet-Fall-SW-Sheet.png
+Project Grimhold/Assets/Art/Character/Sets/Sets/HeavyArmor/Fall/Set-HeavyArmor-Helmet-Fall-SW-Sheet.png.meta
+Project Grimhold/Assets/Art/Character/Sets/Sets/HeavyArmor/Fall/Set-HeavyArmor-LeftGauntlet-Fall-N-Sheet.png
+Project Grimhold/Assets/Art/Character/Sets/Sets/HeavyArmor/Fall/Set-HeavyArmor-LeftGauntlet-Fall-N-Sheet.png.meta
+Project Grimhold/Assets/Art/Character/Sets/Sets/HeavyArmor/Fall/Set-HeavyArmor-LeftGauntlet-Fall-NE-Sheet.png
+Project Grimhold/Assets/Art/Character/Sets/Sets/HeavyArmor/Fall/Set-HeavyArmor-LeftGauntlet-Fall-NE-Sheet.png.meta
+Project Grimhold/Assets/Art/Character/Sets/Sets/HeavyArmor/Fall/Set-HeavyArmor-LeftGauntlet-Fall-NW-Sheet.png
+Project Grimhold/Assets/Art/Character/Sets/Sets/HeavyArmor/Fall/Set-HeavyArmor-LeftGauntlet-Fall-NW-Sheet.png.meta
+Project Grimhold/Assets/Art/Character/Sets/Sets/HeavyArmor/Fall/Set-HeavyArmor-LeftGauntlet-Fall-S-Sheet.png
+Project Grimhold/Assets/Art/Character/Sets/Sets/HeavyArmor/Fall/Set-HeavyArmor-LeftGauntlet-Fall-S-Sheet.png.meta
+Project Grimhold/Assets/Art/Character/Sets/Sets/HeavyArmor/Fall/Set-HeavyArmor-LeftGauntlet-Fall-SE-Sheet.png
+Project Grimhold/Assets/Art/Character/Sets/Sets/HeavyArmor/Fall/Set-HeavyArmor-LeftGauntlet-Fall-SE-Sheet.png.meta
+Project Grimhold/Assets/Art/Character/Sets/Sets/HeavyArmor/Fall/Set-HeavyArmor-LeftGauntlet-Fall-SW-Sheet.png
+Project Grimhold/Assets/Art/Character/Sets/Sets/HeavyArmor/Fall/Set-HeavyArmor-LeftGauntlet-Fall-SW-Sheet.png.meta
+Project Grimhold/Assets/Art/Character/Sets/Sets/HeavyArmor/Fall/Set-HeavyArmor-LegPlate-Fall-N-Sheet.png
+Project Grimhold/Assets/Art/Character/Sets/Sets/HeavyArmor/Fall/Set-HeavyArmor-LegPlate-Fall-N-Sheet.png.meta
+Project Grimhold/Assets/Art/Character/Sets/Sets/HeavyArmor/Fall/Set-HeavyArmor-LegPlate-Fall-NE-Sheet.png
+Project Grimhold/Assets/Art/Character/Sets/Sets/HeavyArmor/Fall/Set-HeavyArmor-LegPlate-Fall-NE-Sheet.png.meta
+Project Grimhold/Assets/Art/Character/Sets/Sets/HeavyArmor/Fall/Set-HeavyArmor-LegPlate-Fall-NW-Sheet.png
+Project Grimhold/Assets/Art/Character/Sets/Sets/HeavyArmor/Fall/Set-HeavyArmor-LegPlate-Fall-NW-Sheet.png.meta
+Project Grimhold/Assets/Art/Character/Sets/Sets/HeavyArmor/Fall/Set-HeavyArmor-LegPlate-Fall-S-Sheet.png
+Project Grimhold/Assets/Art/Character/Sets/Sets/HeavyArmor/Fall/Set-HeavyArmor-LegPlate-Fall-S-Sheet.png.meta
+Project Grimhold/Assets/Art/Character/Sets/Sets/HeavyArmor/Fall/Set-HeavyArmor-LegPlate-Fall-SE-Sheet.png
+Project Grimhold/Assets/Art/Character/Sets/Sets/HeavyArmor/Fall/Set-HeavyArmor-LegPlate-Fall-SE-Sheet.png.meta
+Project Grimhold/Assets/Art/Character/Sets/Sets/HeavyArmor/Fall/Set-HeavyArmor-LegPlate-Fall-SW-Sheet.png
+Project Grimhold/Assets/Art/Character/Sets/Sets/HeavyArmor/Fall/Set-HeavyArmor-LegPlate-Fall-SW-Sheet.png.meta
+Project Grimhold/Assets/Art/Character/Sets/Sets/HeavyArmor/Fall/Set-HeavyArmor-RightGauntlet-Fall-N-Sheet.png
+Project Grimhold/Assets/Art/Character/Sets/Sets/HeavyArmor/Fall/Set-HeavyArmor-RightGauntlet-Fall-N-Sheet.png.meta
+Project Grimhold/Assets/Art/Character/Sets/Sets/HeavyArmor/Fall/Set-HeavyArmor-RightGauntlet-Fall-NE-Sheet.png
+Project Grimhold/Assets/Art/Character/Sets/Sets/HeavyArmor/Fall/Set-HeavyArmor-RightGauntlet-Fall-NE-Sheet.png.meta
+Project Grimhold/Assets/Art/Character/Sets/Sets/HeavyArmor/Fall/Set-HeavyArmor-RightGauntlet-Fall-NW-Sheet.png
+Project Grimhold/Assets/Art/Character/Sets/Sets/HeavyArmor/Fall/Set-HeavyArmor-RightGauntlet-Fall-NW-Sheet.png.meta
+Project Grimhold/Assets/Art/Character/Sets/Sets/HeavyArmor/Fall/Set-HeavyArmor-RightGauntlet-Fall-S-Sheet.png
+Project Grimhold/Assets/Art/Character/Sets/Sets/HeavyArmor/Fall/Set-HeavyArmor-RightGauntlet-Fall-S-Sheet.png.meta
+Project Grimhold/Assets/Art/Character/Sets/Sets/HeavyArmor/Fall/Set-HeavyArmor-RightGauntlet-Fall-SE-Sheet.png
+Project Grimhold/Assets/Art/Character/Sets/Sets/HeavyArmor/Fall/Set-HeavyArmor-RightGauntlet-Fall-SE-Sheet.png.meta
+Project Grimhold/Assets/Art/Character/Sets/Sets/HeavyArmor/Fall/Set-HeavyArmor-RightGauntlet-Fall-SW-Sheet.png
+Project Grimhold/Assets/Art/Character/Sets/Sets/HeavyArmor/Fall/Set-HeavyArmor-RightGauntlet-Fall-SW-Sheet.png.meta
+Project Grimhold/Assets/Art/Character/Sets/Sets/HeavyArmor/Land.meta
+Project Grimhold/Assets/Art/Character/Sets/Sets/HeavyArmor/Land/Set-HeavyArmor-Breastplate-Land-N-Sheet.png
+Project Grimhold/Assets/Art/Character/Sets/Sets/HeavyArmor/Land/Set-HeavyArmor-Breastplate-Land-N-Sheet.png.meta
+Project Grimhold/Assets/Art/Character/Sets/Sets/HeavyArmor/Land/Set-HeavyArmor-Breastplate-Land-NE-Sheet.png
+Project Grimhold/Assets/Art/Character/Sets/Sets/HeavyArmor/Land/Set-HeavyArmor-Breastplate-Land-NE-Sheet.png.meta
+Project Grimhold/Assets/Art/Character/Sets/Sets/HeavyArmor/Land/Set-HeavyArmor-Breastplate-Land-NW-Sheet.png
+Project Grimhold/Assets/Art/Character/Sets/Sets/HeavyArmor/Land/Set-HeavyArmor-Breastplate-Land-NW-Sheet.png.meta
+Project Grimhold/Assets/Art/Character/Sets/Sets/HeavyArmor/Land/Set-HeavyArmor-Breastplate-Land-S-Sheet.png
+Project Grimhold/Assets/Art/Character/Sets/Sets/HeavyArmor/Land/Set-HeavyArmor-Breastplate-Land-S-Sheet.png.meta
+Project Grimhold/Assets/Art/Character/Sets/Sets/HeavyArmor/Land/Set-HeavyArmor-Breastplate-Land-SE-Sheet.png
+Project Grimhold/Assets/Art/Character/Sets/Sets/HeavyArmor/Land/Set-HeavyArmor-Breastplate-Land-SE-Sheet.png.meta
+Project Grimhold/Assets/Art/Character/Sets/Sets/HeavyArmor/Land/Set-HeavyArmor-Breastplate-Land-SW-Sheet.png
+Project Grimhold/Assets/Art/Character/Sets/Sets/HeavyArmor/Land/Set-HeavyArmor-Breastplate-Land-SW-Sheet.png.meta
+Project Grimhold/Assets/Art/Character/Sets/Sets/HeavyArmor/Land/Set-HeavyArmor-Helmet-Land-N-Sheet.png
+Project Grimhold/Assets/Art/Character/Sets/Sets/HeavyArmor/Land/Set-HeavyArmor-Helmet-Land-N-Sheet.png.meta
+Project Grimhold/Assets/Art/Character/Sets/Sets/HeavyArmor/Land/Set-HeavyArmor-Helmet-Land-NE-Sheet.png
+Project Grimhold/Assets/Art/Character/Sets/Sets/HeavyArmor/Land/Set-HeavyArmor-Helmet-Land-NE-Sheet.png.meta
+Project Grimhold/Assets/Art/Character/Sets/Sets/HeavyArmor/Land/Set-HeavyArmor-Helmet-Land-NW-Sheet.png
+Project Grimhold/Assets/Art/Character/Sets/Sets/HeavyArmor/Land/Set-HeavyArmor-Helmet-Land-NW-Sheet.png.meta
+Project Grimhold/Assets/Art/Character/Sets/Sets/HeavyArmor/Land/Set-HeavyArmor-Helmet-Land-S-Sheet.png
+Project Grimhold/Assets/Art/Character/Sets/Sets/HeavyArmor/Land/Set-HeavyArmor-Helmet-Land-S-Sheet.png.meta
+Project Grimhold/Assets/Art/Character/Sets/Sets/HeavyArmor/Land/Set-HeavyArmor-Helmet-Land-SE-Sheet.png
+Project Grimhold/Assets/Art/Character/Sets/Sets/HeavyArmor/Land/Set-HeavyArmor-Helmet-Land-SE-Sheet.png.meta
+Project Grimhold/Assets/Art/Character/Sets/Sets/HeavyArmor/Land/Set-HeavyArmor-Helmet-Land-SW-Sheet.png
+Project Grimhold/Assets/Art/Character/Sets/Sets/HeavyArmor/Land/Set-HeavyArmor-Helmet-Land-SW-Sheet.png.meta
+Project Grimhold/Assets/Art/Character/Sets/Sets/HeavyArmor/Land/Set-HeavyArmor-LeftGauntlet-Land-N-Sheet.png
+Project Grimhold/Assets/Art/Character/Sets/Sets/HeavyArmor/Land/Set-HeavyArmor-LeftGauntlet-Land-N-Sheet.png.meta
+Project Grimhold/Assets/Art/Character/Sets/Sets/HeavyArmor/Land/Set-HeavyArmor-LeftGauntlet-Land-NE-Sheet.png
+Project Grimhold/Assets/Art/Character/Sets/Sets/HeavyArmor/Land/Set-HeavyArmor-LeftGauntlet-Land-NE-Sheet.png.meta
+Project Grimhold/Assets/Art/Character/Sets/Sets/HeavyArmor/Land/Set-HeavyArmor-LeftGauntlet-Land-NW-Sheet.png
+Project Grimhold/Assets/Art/Character/Sets/Sets/HeavyArmor/Land/Set-HeavyArmor-LeftGauntlet-Land-NW-Sheet.png.meta
+Project Grimhold/Assets/Art/Character/Sets/Sets/HeavyArmor/Land/Set-HeavyArmor-LeftGauntlet-Land-S-Sheet.png
+Project Grimhold/Assets/Art/Character/Sets/Sets/HeavyArmor/Land/Set-HeavyArmor-LeftGauntlet-Land-S-Sheet.png.meta
+Project Grimhold/Assets/Art/Character/Sets/Sets/HeavyArmor/Land/Set-HeavyArmor-LeftGauntlet-Land-SE-Sheet.png
+Project Grimhold/Assets/Art/Character/Sets/Sets/HeavyArmor/Land/Set-HeavyArmor-LeftGauntlet-Land-SE-Sheet.png.meta
+Project Grimhold/Assets/Art/Character/Sets/Sets/HeavyArmor/Land/Set-HeavyArmor-LeftGauntlet-Land-SW-Sheet.png
+Project Grimhold/Assets/Art/Character/Sets/Sets/HeavyArmor/Land/Set-HeavyArmor-LeftGauntlet-Land-SW-Sheet.png.meta
+Project Grimhold/Assets/Art/Character/Sets/Sets/HeavyArmor/Land/Set-HeavyArmor-LegPlate-Land-N-Sheet.png
+Project Grimhold/Assets/Art/Character/Sets/Sets/HeavyArmor/Land/Set-HeavyArmor-LegPlate-Land-N-Sheet.png.meta
+Project Grimhold/Assets/Art/Character/Sets/Sets/HeavyArmor/Land/Set-HeavyArmor-LegPlate-Land-NE-Sheet.png
+Project Grimhold/Assets/Art/Character/Sets/Sets/HeavyArmor/Land/Set-HeavyArmor-LegPlate-Land-NE-Sheet.png.meta
+Project Grimhold/Assets/Art/Character/Sets/Sets/HeavyArmor/Land/Set-HeavyArmor-LegPlate-Land-NW-Sheet.png
+Project Grimhold/Assets/Art/Character/Sets/Sets/HeavyArmor/Land/Set-HeavyArmor-LegPlate-Land-NW-Sheet.png.meta
+Project Grimhold/Assets/Art/Character/Sets/Sets/HeavyArmor/Land/Set-HeavyArmor-LegPlate-Land-S-Sheet.png
+Project Grimhold/Assets/Art/Character/Sets/Sets/HeavyArmor/Land/Set-HeavyArmor-LegPlate-Land-S-Sheet.png.meta
+Project Grimhold/Assets/Art/Character/Sets/Sets/HeavyArmor/Land/Set-HeavyArmor-LegPlate-Land-SE-Sheet.png
+Project Grimhold/Assets/Art/Character/Sets/Sets/HeavyArmor/Land/Set-HeavyArmor-LegPlate-Land-SE-Sheet.png.meta
+Project Grimhold/Assets/Art/Character/Sets/Sets/HeavyArmor/Land/Set-HeavyArmor-LegPlate-Land-SW-Sheet.png
+Project Grimhold/Assets/Art/Character/Sets/Sets/HeavyArmor/Land/Set-HeavyArmor-LegPlate-Land-SW-Sheet.png.meta
+Project Grimhold/Assets/Art/Character/Sets/Sets/HeavyArmor/Land/Set-HeavyArmor-RightGauntlet-Land-N-Sheet.png
+Project Grimhold/Assets/Art/Character/Sets/Sets/HeavyArmor/Land/Set-HeavyArmor-RightGauntlet-Land-N-Sheet.png.meta
+Project Grimhold/Assets/Art/Character/Sets/Sets/HeavyArmor/Land/Set-HeavyArmor-RightGauntlet-Land-NE-Sheet.png
+Project Grimhold/Assets/Art/Character/Sets/Sets/HeavyArmor/Land/Set-HeavyArmor-RightGauntlet-Land-NE-Sheet.png.meta
+Project Grimhold/Assets/Art/Character/Sets/Sets/HeavyArmor/Land/Set-HeavyArmor-RightGauntlet-Land-NW-Sheet.png
+Project Grimhold/Assets/Art/Character/Sets/Sets/HeavyArmor/Land/Set-HeavyArmor-RightGauntlet-Land-NW-Sheet.png.meta
+Project Grimhold/Assets/Art/Character/Sets/Sets/HeavyArmor/Land/Set-HeavyArmor-RightGauntlet-Land-S-Sheet.png
+Project Grimhold/Assets/Art/Character/Sets/Sets/HeavyArmor/Land/Set-HeavyArmor-RightGauntlet-Land-S-Sheet.png.meta
+Project Grimhold/Assets/Art/Character/Sets/Sets/HeavyArmor/Land/Set-HeavyArmor-RightGauntlet-Land-SE-Sheet.png
+Project Grimhold/Assets/Art/Character/Sets/Sets/HeavyArmor/Land/Set-HeavyArmor-RightGauntlet-Land-SE-Sheet.png.meta
+Project Grimhold/Assets/Art/Character/Sets/Sets/HeavyArmor/Land/Set-HeavyArmor-RightGauntlet-Land-SW-Sheet.png
+Project Grimhold/Assets/Art/Character/Sets/Sets/HeavyArmor/Land/Set-HeavyArmor-RightGauntlet-Land-SW-Sheet.png.meta
+Project Grimhold/Assets/Art/Character/Sets/Sets/LightArmor/ClimbLadder.meta
+Project Grimhold/Assets/Art/Character/Sets/Sets/LightArmor/ClimbLadder/Set-LightArmor-ChainMailArmor-ClimbLadder-N-Sheet.png
+Project Grimhold/Assets/Art/Character/Sets/Sets/LightArmor/ClimbLadder/Set-LightArmor-ChainMailArmor-ClimbLadder-N-Sheet.png.meta
+Project Grimhold/Assets/Art/Character/Sets/Sets/LightArmor/ClimbLadder/Set-LightArmor-ChainMailArmor-ClimbLadder-NE-Sheet.png
+Project Grimhold/Assets/Art/Character/Sets/Sets/LightArmor/ClimbLadder/Set-LightArmor-ChainMailArmor-ClimbLadder-NE-Sheet.png.meta
+Project Grimhold/Assets/Art/Character/Sets/Sets/LightArmor/ClimbLadder/Set-LightArmor-ChainMailArmor-ClimbLadder-NW-Sheet.png
+Project Grimhold/Assets/Art/Character/Sets/Sets/LightArmor/ClimbLadder/Set-LightArmor-ChainMailArmor-ClimbLadder-NW-Sheet.png.meta
+Project Grimhold/Assets/Art/Character/Sets/Sets/LightArmor/ClimbLadder/Set-LightArmor-ChainMailTrousers-ClimbLadder-N-Sheet.png
+Project Grimhold/Assets/Art/Character/Sets/Sets/LightArmor/ClimbLadder/Set-LightArmor-ChainMailTrousers-ClimbLadder-N-Sheet.png.meta
+Project Grimhold/Assets/Art/Character/Sets/Sets/LightArmor/ClimbLadder/Set-LightArmor-ChainMailTrousers-ClimbLadder-NE-Sheet.png
+Project Grimhold/Assets/Art/Character/Sets/Sets/LightArmor/ClimbLadder/Set-LightArmor-ChainMailTrousers-ClimbLadder-NE-Sheet.png.meta
+Project Grimhold/Assets/Art/Character/Sets/Sets/LightArmor/ClimbLadder/Set-LightArmor-ChainMailTrousers-ClimbLadder-NW-Sheet.png
+Project Grimhold/Assets/Art/Character/Sets/Sets/LightArmor/ClimbLadder/Set-LightArmor-ChainMailTrousers-ClimbLadder-NW-Sheet.png.meta
+Project Grimhold/Assets/Art/Character/Sets/Sets/LightArmor/ClimbLadder/Set-LightArmor-LeftGlove-ClimbLadder-N-Sheet.png
+Project Grimhold/Assets/Art/Character/Sets/Sets/LightArmor/ClimbLadder/Set-LightArmor-LeftGlove-ClimbLadder-N-Sheet.png.meta
+Project Grimhold/Assets/Art/Character/Sets/Sets/LightArmor/ClimbLadder/Set-LightArmor-LeftGlove-ClimbLadder-NE-Sheet.png
+Project Grimhold/Assets/Art/Character/Sets/Sets/LightArmor/ClimbLadder/Set-LightArmor-LeftGlove-ClimbLadder-NE-Sheet.png.meta
+Project Grimhold/Assets/Art/Character/Sets/Sets/LightArmor/ClimbLadder/Set-LightArmor-LeftGlove-ClimbLadder-NW-Sheet.png
+Project Grimhold/Assets/Art/Character/Sets/Sets/LightArmor/ClimbLadder/Set-LightArmor-LeftGlove-ClimbLadder-NW-Sheet.png.meta
+Project Grimhold/Assets/Art/Character/Sets/Sets/LightArmor/ClimbLadder/Set-LightArmor-OpenSallet-ClimbLadder-N-Sheet.png
+Project Grimhold/Assets/Art/Character/Sets/Sets/LightArmor/ClimbLadder/Set-LightArmor-OpenSallet-ClimbLadder-N-Sheet.png.meta
+Project Grimhold/Assets/Art/Character/Sets/Sets/LightArmor/ClimbLadder/Set-LightArmor-OpenSallet-ClimbLadder-NE-Sheet.png
+Project Grimhold/Assets/Art/Character/Sets/Sets/LightArmor/ClimbLadder/Set-LightArmor-OpenSallet-ClimbLadder-NE-Sheet.png.meta
+Project Grimhold/Assets/Art/Character/Sets/Sets/LightArmor/ClimbLadder/Set-LightArmor-OpenSallet-ClimbLadder-NW-Sheet.png
+Project Grimhold/Assets/Art/Character/Sets/Sets/LightArmor/ClimbLadder/Set-LightArmor-OpenSallet-ClimbLadder-NW-Sheet.png.meta
+Project Grimhold/Assets/Art/Character/Sets/Sets/LightArmor/ClimbLadder/Set-LightArmor-RightGlove-ClimbLadder-N-Sheet.png
+Project Grimhold/Assets/Art/Character/Sets/Sets/LightArmor/ClimbLadder/Set-LightArmor-RightGlove-ClimbLadder-N-Sheet.png.meta
+Project Grimhold/Assets/Art/Character/Sets/Sets/LightArmor/ClimbLadder/Set-LightArmor-RightGlove-ClimbLadder-NE-Sheet.png
+Project Grimhold/Assets/Art/Character/Sets/Sets/LightArmor/ClimbLadder/Set-LightArmor-RightGlove-ClimbLadder-NE-Sheet.png.meta
+Project Grimhold/Assets/Art/Character/Sets/Sets/LightArmor/ClimbLadder/Set-LightArmor-RightGlove-ClimbLadder-NW-Sheet.png
+Project Grimhold/Assets/Art/Character/Sets/Sets/LightArmor/ClimbLadder/Set-LightArmor-RightGlove-ClimbLadder-NW-Sheet.png.meta
+Project Grimhold/Assets/Art/Character/Sets/Sets/LightArmor/ClimbRope.meta
+Project Grimhold/Assets/Art/Character/Sets/Sets/LightArmor/ClimbRope/Set-LightArmor-ChainMailArmor-ClimbRope-N-Sheet.png
+Project Grimhold/Assets/Art/Character/Sets/Sets/LightArmor/ClimbRope/Set-LightArmor-ChainMailArmor-ClimbRope-N-Sheet.png.meta
+Project Grimhold/Assets/Art/Character/Sets/Sets/LightArmor/ClimbRope/Set-LightArmor-ChainMailArmor-ClimbRope-NE-Sheet.png
+Project Grimhold/Assets/Art/Character/Sets/Sets/LightArmor/ClimbRope/Set-LightArmor-ChainMailArmor-ClimbRope-NE-Sheet.png.meta
+Project Grimhold/Assets/Art/Character/Sets/Sets/LightArmor/ClimbRope/Set-LightArmor-ChainMailArmor-ClimbRope-NW-Sheet.png
+Project Grimhold/Assets/Art/Character/Sets/Sets/LightArmor/ClimbRope/Set-LightArmor-ChainMailArmor-ClimbRope-NW-Sheet.png.meta
+Project Grimhold/Assets/Art/Character/Sets/Sets/LightArmor/ClimbRope/Set-LightArmor-ChainMailTrousers-ClimbRope-N-Sheet.png
+Project Grimhold/Assets/Art/Character/Sets/Sets/LightArmor/ClimbRope/Set-LightArmor-ChainMailTrousers-ClimbRope-N-Sheet.png.meta
+Project Grimhold/Assets/Art/Character/Sets/Sets/LightArmor/ClimbRope/Set-LightArmor-ChainMailTrousers-ClimbRope-NE-Sheet.png
+Project Grimhold/Assets/Art/Character/Sets/Sets/LightArmor/ClimbRope/Set-LightArmor-ChainMailTrousers-ClimbRope-NE-Sheet.png.meta
+Project Grimhold/Assets/Art/Character/Sets/Sets/LightArmor/ClimbRope/Set-LightArmor-ChainMailTrousers-ClimbRope-NW-Sheet.png
+Project Grimhold/Assets/Art/Character/Sets/Sets/LightArmor/ClimbRope/Set-LightArmor-ChainMailTrousers-ClimbRope-NW-Sheet.png.meta
+Project Grimhold/Assets/Art/Character/Sets/Sets/LightArmor/ClimbRope/Set-LightArmor-LeftGlove-ClimbRope-N-Sheet.png
+Project Grimhold/Assets/Art/Character/Sets/Sets/LightArmor/ClimbRope/Set-LightArmor-LeftGlove-ClimbRope-N-Sheet.png.meta
+Project Grimhold/Assets/Art/Character/Sets/Sets/LightArmor/ClimbRope/Set-LightArmor-LeftGlove-ClimbRope-NE-Sheet.png
+Project Grimhold/Assets/Art/Character/Sets/Sets/LightArmor/ClimbRope/Set-LightArmor-LeftGlove-ClimbRope-NE-Sheet.png.meta
+Project Grimhold/Assets/Art/Character/Sets/Sets/LightArmor/ClimbRope/Set-LightArmor-LeftGlove-ClimbRope-NW-Sheet.png
+Project Grimhold/Assets/Art/Character/Sets/Sets/LightArmor/ClimbRope/Set-LightArmor-LeftGlove-ClimbRope-NW-Sheet.png.meta
+Project Grimhold/Assets/Art/Character/Sets/Sets/LightArmor/ClimbRope/Set-LightArmor-OpenSallet-ClimbRope-N-Sheet.png
+Project Grimhold/Assets/Art/Character/Sets/Sets/LightArmor/ClimbRope/Set-LightArmor-OpenSallet-ClimbRope-N-Sheet.png.meta
+Project Grimhold/Assets/Art/Character/Sets/Sets/LightArmor/ClimbRope/Set-LightArmor-OpenSallet-ClimbRope-NE-Sheet.png
+Project Grimhold/Assets/Art/Character/Sets/Sets/LightArmor/ClimbRope/Set-LightArmor-OpenSallet-ClimbRope-NE-Sheet.png.meta
+Project Grimhold/Assets/Art/Character/Sets/Sets/LightArmor/ClimbRope/Set-LightArmor-OpenSallet-ClimbRope-NW-Sheet.png
+Project Grimhold/Assets/Art/Character/Sets/Sets/LightArmor/ClimbRope/Set-LightArmor-OpenSallet-ClimbRope-NW-Sheet.png.meta
+Project Grimhold/Assets/Art/Character/Sets/Sets/LightArmor/ClimbRope/Set-LightArmor-RightGlove-ClimbRope-N-Sheet.png
+Project Grimhold/Assets/Art/Character/Sets/Sets/LightArmor/ClimbRope/Set-LightArmor-RightGlove-ClimbRope-N-Sheet.png.meta
+Project Grimhold/Assets/Art/Character/Sets/Sets/LightArmor/ClimbRope/Set-LightArmor-RightGlove-ClimbRope-NE-Sheet.png
+Project Grimhold/Assets/Art/Character/Sets/Sets/LightArmor/ClimbRope/Set-LightArmor-RightGlove-ClimbRope-NE-Sheet.png.meta
+Project Grimhold/Assets/Art/Character/Sets/Sets/LightArmor/ClimbRope/Set-LightArmor-RightGlove-ClimbRope-NW-Sheet.png
+Project Grimhold/Assets/Art/Character/Sets/Sets/LightArmor/ClimbRope/Set-LightArmor-RightGlove-ClimbRope-NW-Sheet.png.meta
+Project Grimhold/Assets/Art/Character/Sets/Sets/LightArmor/Fall.meta
+Project Grimhold/Assets/Art/Character/Sets/Sets/LightArmor/Fall/Set-LightArmor-ChainMailArmor-Fall-N-Sheet.png
+Project Grimhold/Assets/Art/Character/Sets/Sets/LightArmor/Fall/Set-LightArmor-ChainMailArmor-Fall-N-Sheet.png.meta
+Project Grimhold/Assets/Art/Character/Sets/Sets/LightArmor/Fall/Set-LightArmor-ChainMailArmor-Fall-NE-Sheet.png
+Project Grimhold/Assets/Art/Character/Sets/Sets/LightArmor/Fall/Set-LightArmor-ChainMailArmor-Fall-NE-Sheet.png.meta
+Project Grimhold/Assets/Art/Character/Sets/Sets/LightArmor/Fall/Set-LightArmor-ChainMailArmor-Fall-NW-Sheet.png
+Project Grimhold/Assets/Art/Character/Sets/Sets/LightArmor/Fall/Set-LightArmor-ChainMailArmor-Fall-NW-Sheet.png.meta
+Project Grimhold/Assets/Art/Character/Sets/Sets/LightArmor/Fall/Set-LightArmor-ChainMailArmor-Fall-S-Sheet.png
+Project Grimhold/Assets/Art/Character/Sets/Sets/LightArmor/Fall/Set-LightArmor-ChainMailArmor-Fall-S-Sheet.png.meta
+Project Grimhold/Assets/Art/Character/Sets/Sets/LightArmor/Fall/Set-LightArmor-ChainMailArmor-Fall-SE-Sheet.png
+Project Grimhold/Assets/Art/Character/Sets/Sets/LightArmor/Fall/Set-LightArmor-ChainMailArmor-Fall-SE-Sheet.png.meta
+Project Grimhold/Assets/Art/Character/Sets/Sets/LightArmor/Fall/Set-LightArmor-ChainMailArmor-Fall-SW-Sheet.png
+Project Grimhold/Assets/Art/Character/Sets/Sets/LightArmor/Fall/Set-LightArmor-ChainMailArmor-Fall-SW-Sheet.png.meta
+Project Grimhold/Assets/Art/Character/Sets/Sets/LightArmor/Fall/Set-LightArmor-ChainMailTrousers-Fall-N-Sheet.png
+Project Grimhold/Assets/Art/Character/Sets/Sets/LightArmor/Fall/Set-LightArmor-ChainMailTrousers-Fall-N-Sheet.png.meta
+Project Grimhold/Assets/Art/Character/Sets/Sets/LightArmor/Fall/Set-LightArmor-ChainMailTrousers-Fall-NE-Sheet.png
+Project Grimhold/Assets/Art/Character/Sets/Sets/LightArmor/Fall/Set-LightArmor-ChainMailTrousers-Fall-NE-Sheet.png.meta
+Project Grimhold/Assets/Art/Character/Sets/Sets/LightArmor/Fall/Set-LightArmor-ChainMailTrousers-Fall-NW-Sheet.png
+Project Grimhold/Assets/Art/Character/Sets/Sets/LightArmor/Fall/Set-LightArmor-ChainMailTrousers-Fall-NW-Sheet.png.meta
+Project Grimhold/Assets/Art/Character/Sets/Sets/LightArmor/Fall/Set-LightArmor-ChainMailTrousers-Fall-S-Sheet.png
+Project Grimhold/Assets/Art/Character/Sets/Sets/LightArmor/Fall/Set-LightArmor-ChainMailTrousers-Fall-S-Sheet.png.meta
+Project Grimhold/Assets/Art/Character/Sets/Sets/LightArmor/Fall/Set-LightArmor-ChainMailTrousers-Fall-SE-Sheet.png
+Project Grimhold/Assets/Art/Character/Sets/Sets/LightArmor/Fall/Set-LightArmor-ChainMailTrousers-Fall-SE-Sheet.png.meta
+Project Grimhold/Assets/Art/Character/Sets/Sets/LightArmor/Fall/Set-LightArmor-ChainMailTrousers-Fall-SW-Sheet.png
+Project Grimhold/Assets/Art/Character/Sets/Sets/LightArmor/Fall/Set-LightArmor-ChainMailTrousers-Fall-SW-Sheet.png.meta
+Project Grimhold/Assets/Art/Character/Sets/Sets/LightArmor/Fall/Set-LightArmor-LeftGlove-Fall-N-Sheet.png
+Project Grimhold/Assets/Art/Character/Sets/Sets/LightArmor/Fall/Set-LightArmor-LeftGlove-Fall-N-Sheet.png.meta
+Project Grimhold/Assets/Art/Character/Sets/Sets/LightArmor/Fall/Set-LightArmor-LeftGlove-Fall-NE-Sheet.png
+Project Grimhold/Assets/Art/Character/Sets/Sets/LightArmor/Fall/Set-LightArmor-LeftGlove-Fall-NE-Sheet.png.meta
+Project Grimhold/Assets/Art/Character/Sets/Sets/LightArmor/Fall/Set-LightArmor-LeftGlove-Fall-NW-Sheet.png
+Project Grimhold/Assets/Art/Character/Sets/Sets/LightArmor/Fall/Set-LightArmor-LeftGlove-Fall-NW-Sheet.png.meta
+Project Grimhold/Assets/Art/Character/Sets/Sets/LightArmor/Fall/Set-LightArmor-LeftGlove-Fall-S-Sheet.png
+Project Grimhold/Assets/Art/Character/Sets/Sets/LightArmor/Fall/Set-LightArmor-LeftGlove-Fall-S-Sheet.png.meta
+Project Grimhold/Assets/Art/Character/Sets/Sets/LightArmor/Fall/Set-LightArmor-LeftGlove-Fall-SE-Sheet.png
+Project Grimhold/Assets/Art/Character/Sets/Sets/LightArmor/Fall/Set-LightArmor-LeftGlove-Fall-SE-Sheet.png.meta
+Project Grimhold/Assets/Art/Character/Sets/Sets/LightArmor/Fall/Set-LightArmor-LeftGlove-Fall-SW-Sheet.png
+Project Grimhold/Assets/Art/Character/Sets/Sets/LightArmor/Fall/Set-LightArmor-LeftGlove-Fall-SW-Sheet.png.meta
+Project Grimhold/Assets/Art/Character/Sets/Sets/LightArmor/Fall/Set-LightArmor-OpenSallet-Fall-N-Sheet.png
+Project Grimhold/Assets/Art/Character/Sets/Sets/LightArmor/Fall/Set-LightArmor-OpenSallet-Fall-N-Sheet.png.meta
+Project Grimhold/Assets/Art/Character/Sets/Sets/LightArmor/Fall/Set-LightArmor-OpenSallet-Fall-NE-Sheet.png
+Project Grimhold/Assets/Art/Character/Sets/Sets/LightArmor/Fall/Set-LightArmor-OpenSallet-Fall-NE-Sheet.png.meta
+Project Grimhold/Assets/Art/Character/Sets/Sets/LightArmor/Fall/Set-LightArmor-OpenSallet-Fall-NW-Sheet.png
+Project Grimhold/Assets/Art/Character/Sets/Sets/LightArmor/Fall/Set-LightArmor-OpenSallet-Fall-NW-Sheet.png.meta
+Project Grimhold/Assets/Art/Character/Sets/Sets/LightArmor/Fall/Set-LightArmor-OpenSallet-Fall-S-Sheet.png
+Project Grimhold/Assets/Art/Character/Sets/Sets/LightArmor/Fall/Set-LightArmor-OpenSallet-Fall-S-Sheet.png.meta
+Project Grimhold/Assets/Art/Character/Sets/Sets/LightArmor/Fall/Set-LightArmor-OpenSallet-Fall-SE-Sheet.png
+Project Grimhold/Assets/Art/Character/Sets/Sets/LightArmor/Fall/Set-LightArmor-OpenSallet-Fall-SE-Sheet.png.meta
+Project Grimhold/Assets/Art/Character/Sets/Sets/LightArmor/Fall/Set-LightArmor-OpenSallet-Fall-SW-Sheet.png
+Project Grimhold/Assets/Art/Character/Sets/Sets/LightArmor/Fall/Set-LightArmor-OpenSallet-Fall-SW-Sheet.png.meta
+Project Grimhold/Assets/Art/Character/Sets/Sets/LightArmor/Fall/Set-LightArmor-RightGlove-Fall-N-Sheet.png
+Project Grimhold/Assets/Art/Character/Sets/Sets/LightArmor/Fall/Set-LightArmor-RightGlove-Fall-N-Sheet.png.meta
+Project Grimhold/Assets/Art/Character/Sets/Sets/LightArmor/Fall/Set-LightArmor-RightGlove-Fall-NE-Sheet.png
+Project Grimhold/Assets/Art/Character/Sets/Sets/LightArmor/Fall/Set-LightArmor-RightGlove-Fall-NE-Sheet.png.meta
+Project Grimhold/Assets/Art/Character/Sets/Sets/LightArmor/Fall/Set-LightArmor-RightGlove-Fall-NW-Sheet.png
+Project Grimhold/Assets/Art/Character/Sets/Sets/LightArmor/Fall/Set-LightArmor-RightGlove-Fall-NW-Sheet.png.meta
+Project Grimhold/Assets/Art/Character/Sets/Sets/LightArmor/Fall/Set-LightArmor-RightGlove-Fall-S-Sheet.png
+Project Grimhold/Assets/Art/Character/Sets/Sets/LightArmor/Fall/Set-LightArmor-RightGlove-Fall-S-Sheet.png.meta
+Project Grimhold/Assets/Art/Character/Sets/Sets/LightArmor/Fall/Set-LightArmor-RightGlove-Fall-SE-Sheet.png
+Project Grimhold/Assets/Art/Character/Sets/Sets/LightArmor/Fall/Set-LightArmor-RightGlove-Fall-SE-Sheet.png.meta
+Project Grimhold/Assets/Art/Character/Sets/Sets/LightArmor/Fall/Set-LightArmor-RightGlove-Fall-SW-Sheet.png
+Project Grimhold/Assets/Art/Character/Sets/Sets/LightArmor/Fall/Set-LightArmor-RightGlove-Fall-SW-Sheet.png.meta
+Project Grimhold/Assets/Art/Character/Sets/Sets/LightArmor/Land.meta
+Project Grimhold/Assets/Art/Character/Sets/Sets/LightArmor/Land/Set-LightArmor-ChainMailArmor-Land-N-Sheet.png
+Project Grimhold/Assets/Art/Character/Sets/Sets/LightArmor/Land/Set-LightArmor-ChainMailArmor-Land-N-Sheet.png.meta
+Project Grimhold/Assets/Art/Character/Sets/Sets/LightArmor/Land/Set-LightArmor-ChainMailArmor-Land-NE-Sheet.png
+Project Grimhold/Assets/Art/Character/Sets/Sets/LightArmor/Land/Set-LightArmor-ChainMailArmor-Land-NE-Sheet.png.meta
+Project Grimhold/Assets/Art/Character/Sets/Sets/LightArmor/Land/Set-LightArmor-ChainMailArmor-Land-NW-Sheet.png
+Project Grimhold/Assets/Art/Character/Sets/Sets/LightArmor/Land/Set-LightArmor-ChainMailArmor-Land-NW-Sheet.png.meta
+Project Grimhold/Assets/Art/Character/Sets/Sets/LightArmor/Land/Set-LightArmor-ChainMailArmor-Land-S-Sheet.png
+Project Grimhold/Assets/Art/Character/Sets/Sets/LightArmor/Land/Set-LightArmor-ChainMailArmor-Land-S-Sheet.png.meta
+Project Grimhold/Assets/Art/Character/Sets/Sets/LightArmor/Land/Set-LightArmor-ChainMailArmor-Land-SE-Sheet.png
+Project Grimhold/Assets/Art/Character/Sets/Sets/LightArmor/Land/Set-LightArmor-ChainMailArmor-Land-SE-Sheet.png.meta
+Project Grimhold/Assets/Art/Character/Sets/Sets/LightArmor/Land/Set-LightArmor-ChainMailArmor-Land-SW-Sheet.png
+Project Grimhold/Assets/Art/Character/Sets/Sets/LightArmor/Land/Set-LightArmor-ChainMailArmor-Land-SW-Sheet.png.meta
+Project Grimhold/Assets/Art/Character/Sets/Sets/LightArmor/Land/Set-LightArmor-ChainMailTrousers-Land-N-Sheet.png
+Project Grimhold/Assets/Art/Character/Sets/Sets/LightArmor/Land/Set-LightArmor-ChainMailTrousers-Land-N-Sheet.png.meta
+Project Grimhold/Assets/Art/Character/Sets/Sets/LightArmor/Land/Set-LightArmor-ChainMailTrousers-Land-NE-Sheet.png
+Project Grimhold/Assets/Art/Character/Sets/Sets/LightArmor/Land/Set-LightArmor-ChainMailTrousers-Land-NE-Sheet.png.meta
+Project Grimhold/Assets/Art/Character/Sets/Sets/LightArmor/Land/Set-LightArmor-ChainMailTrousers-Land-NW-Sheet.png
+Project Grimhold/Assets/Art/Character/Sets/Sets/LightArmor/Land/Set-LightArmor-ChainMailTrousers-Land-NW-Sheet.png.meta
+Project Grimhold/Assets/Art/Character/Sets/Sets/LightArmor/Land/Set-LightArmor-ChainMailTrousers-Land-S-Sheet.png
+Project Grimhold/Assets/Art/Character/Sets/Sets/LightArmor/Land/Set-LightArmor-ChainMailTrousers-Land-S-Sheet.png.meta
+Project Grimhold/Assets/Art/Character/Sets/Sets/LightArmor/Land/Set-LightArmor-ChainMailTrousers-Land-SE-Sheet.png
+Project Grimhold/Assets/Art/Character/Sets/Sets/LightArmor/Land/Set-LightArmor-ChainMailTrousers-Land-SE-Sheet.png.meta
+Project Grimhold/Assets/Art/Character/Sets/Sets/LightArmor/Land/Set-LightArmor-ChainMailTrousers-Land-SW-Sheet.png
+Project Grimhold/Assets/Art/Character/Sets/Sets/LightArmor/Land/Set-LightArmor-ChainMailTrousers-Land-SW-Sheet.png.meta
+Project Grimhold/Assets/Art/Character/Sets/Sets/LightArmor/Land/Set-LightArmor-LeftGlove-Land-N-Sheet.png
+Project Grimhold/Assets/Art/Character/Sets/Sets/LightArmor/Land/Set-LightArmor-LeftGlove-Land-N-Sheet.png.meta
+Project Grimhold/Assets/Art/Character/Sets/Sets/LightArmor/Land/Set-LightArmor-LeftGlove-Land-NE-Sheet.png
+Project Grimhold/Assets/Art/Character/Sets/Sets/LightArmor/Land/Set-LightArmor-LeftGlove-Land-NE-Sheet.png.meta
+Project Grimhold/Assets/Art/Character/Sets/Sets/LightArmor/Land/Set-LightArmor-LeftGlove-Land-NW-Sheet.png
+Project Grimhold/Assets/Art/Character/Sets/Sets/LightArmor/Land/Set-LightArmor-LeftGlove-Land-NW-Sheet.png.meta
+Project Grimhold/Assets/Art/Character/Sets/Sets/LightArmor/Land/Set-LightArmor-LeftGlove-Land-S-Sheet.png
+Project Grimhold/Assets/Art/Character/Sets/Sets/LightArmor/Land/Set-LightArmor-LeftGlove-Land-S-Sheet.png.meta
+Project Grimhold/Assets/Art/Character/Sets/Sets/LightArmor/Land/Set-LightArmor-LeftGlove-Land-SE-Sheet.png
+Project Grimhold/Assets/Art/Character/Sets/Sets/LightArmor/Land/Set-LightArmor-LeftGlove-Land-SE-Sheet.png.meta
+Project Grimhold/Assets/Art/Character/Sets/Sets/LightArmor/Land/Set-LightArmor-LeftGlove-Land-SW-Sheet.png
+Project Grimhold/Assets/Art/Character/Sets/Sets/LightArmor/Land/Set-LightArmor-LeftGlove-Land-SW-Sheet.png.meta
+Project Grimhold/Assets/Art/Character/Sets/Sets/LightArmor/Land/Set-LightArmor-OpenSallet-Land-N-Sheet.png
+Project Grimhold/Assets/Art/Character/Sets/Sets/LightArmor/Land/Set-LightArmor-OpenSallet-Land-N-Sheet.png.meta
+Project Grimhold/Assets/Art/Character/Sets/Sets/LightArmor/Land/Set-LightArmor-OpenSallet-Land-NE-Sheet.png
+Project Grimhold/Assets/Art/Character/Sets/Sets/LightArmor/Land/Set-LightArmor-OpenSallet-Land-NE-Sheet.png.meta
+Project Grimhold/Assets/Art/Character/Sets/Sets/LightArmor/Land/Set-LightArmor-OpenSallet-Land-NW-Sheet.png
+Project Grimhold/Assets/Art/Character/Sets/Sets/LightArmor/Land/Set-LightArmor-OpenSallet-Land-NW-Sheet.png.meta
+Project Grimhold/Assets/Art/Character/Sets/Sets/LightArmor/Land/Set-LightArmor-OpenSallet-Land-S-Sheet.png
+Project Grimhold/Assets/Art/Character/Sets/Sets/LightArmor/Land/Set-LightArmor-OpenSallet-Land-S-Sheet.png.meta
+Project Grimhold/Assets/Art/Character/Sets/Sets/LightArmor/Land/Set-LightArmor-OpenSallet-Land-SE-Sheet.png
+Project Grimhold/Assets/Art/Character/Sets/Sets/LightArmor/Land/Set-LightArmor-OpenSallet-Land-SE-Sheet.png.meta
+Project Grimhold/Assets/Art/Character/Sets/Sets/LightArmor/Land/Set-LightArmor-OpenSallet-Land-SW-Sheet.png
+Project Grimhold/Assets/Art/Character/Sets/Sets/LightArmor/Land/Set-LightArmor-OpenSallet-Land-SW-Sheet.png.meta
+Project Grimhold/Assets/Art/Character/Sets/Sets/LightArmor/Land/Set-LightArmor-RightGlove-Land-N-Sheet.png
+Project Grimhold/Assets/Art/Character/Sets/Sets/LightArmor/Land/Set-LightArmor-RightGlove-Land-N-Sheet.png.meta
+Project Grimhold/Assets/Art/Character/Sets/Sets/LightArmor/Land/Set-LightArmor-RightGlove-Land-NE-Sheet.png
+Project Grimhold/Assets/Art/Character/Sets/Sets/LightArmor/Land/Set-LightArmor-RightGlove-Land-NE-Sheet.png.meta
+Project Grimhold/Assets/Art/Character/Sets/Sets/LightArmor/Land/Set-LightArmor-RightGlove-Land-NW-Sheet.png
+Project Grimhold/Assets/Art/Character/Sets/Sets/LightArmor/Land/Set-LightArmor-RightGlove-Land-NW-Sheet.png.meta
+Project Grimhold/Assets/Art/Character/Sets/Sets/LightArmor/Land/Set-LightArmor-RightGlove-Land-S-Sheet.png
+Project Grimhold/Assets/Art/Character/Sets/Sets/LightArmor/Land/Set-LightArmor-RightGlove-Land-S-Sheet.png.meta
+Project Grimhold/Assets/Art/Character/Sets/Sets/LightArmor/Land/Set-LightArmor-RightGlove-Land-SE-Sheet.png
+Project Grimhold/Assets/Art/Character/Sets/Sets/LightArmor/Land/Set-LightArmor-RightGlove-Land-SE-Sheet.png.meta
+Project Grimhold/Assets/Art/Character/Sets/Sets/LightArmor/Land/Set-LightArmor-RightGlove-Land-SW-Sheet.png
+Project Grimhold/Assets/Art/Character/Sets/Sets/LightArmor/Land/Set-LightArmor-RightGlove-Land-SW-Sheet.png.meta
+```
+
+#### Classification evidence
+
+- type → Features: feat
+- message-term → Inventory &amp; Loot: equipment
+- path → Art &amp; Animation: Project Grimhold/ArtSource/VerticalStates/README.md
+- path → Art &amp; Animation: Project Grimhold/ArtSource/VerticalStates/tools/export\_sheets.lua
+- path → Art &amp; Animation: Project Grimhold/ArtSource/VerticalStates/tools/verify\_sheets.lua
+- path → Art &amp; Animation: Project Grimhold/ArtSource/VerticalStates/tools/write\_sheet\_metas.py
+- path → Art &amp; Animation: Project Grimhold/Assets/Art/Character/Body/ClimbLadder.meta
+- path → Art &amp; Animation: Project Grimhold/Assets/Art/Character/Body/ClimbLadder/Player-Body-ClimbLadder-N-Sheet.png
+- path → Art &amp; Animation: Project Grimhold/Assets/Art/Character/Body/ClimbLadder/Player-Body-ClimbLadder-N-Sheet.png.meta
+- path → Art &amp; Animation: Project Grimhold/Assets/Art/Character/Body/ClimbLadder/Player-Body-ClimbLadder-NE-Sheet.png
+- path → Art &amp; Animation: Project Grimhold/Assets/Art/Character/Body/ClimbLadder/Player-Body-ClimbLadder-NE-Sheet.png.meta
+- path → Art &amp; Animation: Project Grimhold/Assets/Art/Character/Body/ClimbLadder/Player-Body-ClimbLadder-NW-Sheet.png
+- path → Art &amp; Animation: Project Grimhold/Assets/Art/Character/Body/ClimbLadder/Player-Body-ClimbLadder-NW-Sheet.png.meta
+- path → Art &amp; Animation: Project Grimhold/Assets/Art/Character/Body/ClimbRope.meta
+- path → Art &amp; Animation: Project Grimhold/Assets/Art/Character/Body/ClimbRope/Player-Body-ClimbRope-N-Sheet.png
+- path → Art &amp; Animation: Project Grimhold/Assets/Art/Character/Body/ClimbRope/Player-Body-ClimbRope-N-Sheet.png.meta
+- path → Art &amp; Animation: Project Grimhold/Assets/Art/Character/Body/ClimbRope/Player-Body-ClimbRope-NE-Sheet.png
+- path → Art &amp; Animation: Project Grimhold/Assets/Art/Character/Body/ClimbRope/Player-Body-ClimbRope-NE-Sheet.png.meta
+- path → Art &amp; Animation: Project Grimhold/Assets/Art/Character/Body/ClimbRope/Player-Body-ClimbRope-NW-Sheet.png
+- path → Art &amp; Animation: Project Grimhold/Assets/Art/Character/Body/ClimbRope/Player-Body-ClimbRope-NW-Sheet.png.meta
+- path → Art &amp; Animation: Project Grimhold/Assets/Art/Character/Body/Fall.meta
+- path → Art &amp; Animation: Project Grimhold/Assets/Art/Character/Body/Fall/Player-Body-Fall-N-Sheet.png
+- path → Art &amp; Animation: Project Grimhold/Assets/Art/Character/Body/Fall/Player-Body-Fall-N-Sheet.png.meta
+- path → Art &amp; Animation: Project Grimhold/Assets/Art/Character/Body/Fall/Player-Body-Fall-NE-Sheet.png
+- path → Art &amp; Animation: Project Grimhold/Assets/Art/Character/Body/Fall/Player-Body-Fall-NE-Sheet.png.meta
+- path → Art &amp; Animation: Project Grimhold/Assets/Art/Character/Body/Fall/Player-Body-Fall-NW-Sheet.png
+- path → Art &amp; Animation: Project Grimhold/Assets/Art/Character/Body/Fall/Player-Body-Fall-NW-Sheet.png.meta
+- path → Art &amp; Animation: Project Grimhold/Assets/Art/Character/Body/Fall/Player-Body-Fall-S-Sheet.png
+- path → Art &amp; Animation: Project Grimhold/Assets/Art/Character/Body/Fall/Player-Body-Fall-S-Sheet.png.meta
+- path → Art &amp; Animation: Project Grimhold/Assets/Art/Character/Body/Fall/Player-Body-Fall-SE-Sheet.png
+- path → Art &amp; Animation: Project Grimhold/Assets/Art/Character/Body/Fall/Player-Body-Fall-SE-Sheet.png.meta
+- path → Art &amp; Animation: Project Grimhold/Assets/Art/Character/Body/Fall/Player-Body-Fall-SW-Sheet.png
+- path → Art &amp; Animation: Project Grimhold/Assets/Art/Character/Body/Fall/Player-Body-Fall-SW-Sheet.png.meta
+- path → Art &amp; Animation: Project Grimhold/Assets/Art/Character/Body/Land.meta
+- path → Art &amp; Animation: Project Grimhold/Assets/Art/Character/Body/Land/Player-Body-Land-N-Sheet.png
+- path → Art &amp; Animation: Project Grimhold/Assets/Art/Character/Body/Land/Player-Body-Land-N-Sheet.png.meta
+- path → Art &amp; Animation: Project Grimhold/Assets/Art/Character/Body/Land/Player-Body-Land-NE-Sheet.png
+- path → Art &amp; Animation: Project Grimhold/Assets/Art/Character/Body/Land/Player-Body-Land-NE-Sheet.png.meta
+- path → Art &amp; Animation: Project Grimhold/Assets/Art/Character/Body/Land/Player-Body-Land-NW-Sheet.png
+- path → Art &amp; Animation: Project Grimhold/Assets/Art/Character/Body/Land/Player-Body-Land-NW-Sheet.png.meta
+- path → Art &amp; Animation: Project Grimhold/Assets/Art/Character/Body/Land/Player-Body-Land-S-Sheet.png
+- path → Art &amp; Animation: Project Grimhold/Assets/Art/Character/Body/Land/Player-Body-Land-S-Sheet.png.meta
+- path → Art &amp; Animation: Project Grimhold/Assets/Art/Character/Body/Land/Player-Body-Land-SE-Sheet.png
+- path → Art &amp; Animation: Project Grimhold/Assets/Art/Character/Body/Land/Player-Body-Land-SE-Sheet.png.meta
+- path → Art &amp; Animation: Project Grimhold/Assets/Art/Character/Body/Land/Player-Body-Land-SW-Sheet.png
+- path → Art &amp; Animation: Project Grimhold/Assets/Art/Character/Body/Land/Player-Body-Land-SW-Sheet.png.meta
+- path → Art &amp; Animation: Project Grimhold/Assets/Art/Character/Head/ClimbLadder.meta
+- path → Art &amp; Animation: Project Grimhold/Assets/Art/Character/Head/ClimbLadder/Player-Head-ClimbLadder-N-Sheet.png
+- path → Art &amp; Animation: Project Grimhold/Assets/Art/Character/Head/ClimbLadder/Player-Head-ClimbLadder-N-Sheet.png.meta
+- path → Art &amp; Animation: Project Grimhold/Assets/Art/Character/Head/ClimbLadder/Player-Head-ClimbLadder-NE-Sheet.png
+- path → Art &amp; Animation: Project Grimhold/Assets/Art/Character/Head/ClimbLadder/Player-Head-ClimbLadder-NE-Sheet.png.meta
+- path → Art &amp; Animation: Project Grimhold/Assets/Art/Character/Head/ClimbLadder/Player-Head-ClimbLadder-NW-Sheet.png
+- path → Art &amp; Animation: Project Grimhold/Assets/Art/Character/Head/ClimbLadder/Player-Head-ClimbLadder-NW-Sheet.png.meta
+- path → Art &amp; Animation: Project Grimhold/Assets/Art/Character/Head/ClimbRope.meta
+- path → Art &amp; Animation: Project Grimhold/Assets/Art/Character/Head/ClimbRope/Player-Head-ClimbRope-N-Sheet.png
+- path → Art &amp; Animation: Project Grimhold/Assets/Art/Character/Head/ClimbRope/Player-Head-ClimbRope-N-Sheet.png.meta
+- path → Art &amp; Animation: Project Grimhold/Assets/Art/Character/Head/ClimbRope/Player-Head-ClimbRope-NE-Sheet.png
+- path → Art &amp; Animation: Project Grimhold/Assets/Art/Character/Head/ClimbRope/Player-Head-ClimbRope-NE-Sheet.png.meta
+- path → Art &amp; Animation: Project Grimhold/Assets/Art/Character/Head/ClimbRope/Player-Head-ClimbRope-NW-Sheet.png
+- path → Art &amp; Animation: Project Grimhold/Assets/Art/Character/Head/ClimbRope/Player-Head-ClimbRope-NW-Sheet.png.meta
+- path → Art &amp; Animation: Project Grimhold/Assets/Art/Character/Head/Fall.meta
+- path → Art &amp; Animation: Project Grimhold/Assets/Art/Character/Head/Fall/Player-Head-Fall-N-Sheet.png
+- path → Art &amp; Animation: Project Grimhold/Assets/Art/Character/Head/Fall/Player-Head-Fall-N-Sheet.png.meta
+- path → Art &amp; Animation: Project Grimhold/Assets/Art/Character/Head/Fall/Player-Head-Fall-NE-Sheet.png
+- path → Art &amp; Animation: Project Grimhold/Assets/Art/Character/Head/Fall/Player-Head-Fall-NE-Sheet.png.meta
+- path → Art &amp; Animation: Project Grimhold/Assets/Art/Character/Head/Fall/Player-Head-Fall-NW-Sheet.png
+- path → Art &amp; Animation: Project Grimhold/Assets/Art/Character/Head/Fall/Player-Head-Fall-NW-Sheet.png.meta
+- path → Art &amp; Animation: Project Grimhold/Assets/Art/Character/Head/Fall/Player-Head-Fall-S-Sheet.png
+- path → Art &amp; Animation: Project Grimhold/Assets/Art/Character/Head/Fall/Player-Head-Fall-S-Sheet.png.meta
+- path → Art &amp; Animation: Project Grimhold/Assets/Art/Character/Head/Fall/Player-Head-Fall-SE-Sheet.png
+- path → Art &amp; Animation: Project Grimhold/Assets/Art/Character/Head/Fall/Player-Head-Fall-SE-Sheet.png.meta
+- path → Art &amp; Animation: Project Grimhold/Assets/Art/Character/Head/Fall/Player-Head-Fall-SW-Sheet.png
+- path → Art &amp; Animation: Project Grimhold/Assets/Art/Character/Head/Fall/Player-Head-Fall-SW-Sheet.png.meta
+- path → Art &amp; Animation: Project Grimhold/Assets/Art/Character/Head/Land.meta
+- path → Art &amp; Animation: Project Grimhold/Assets/Art/Character/Head/Land/Player-Head-Land-N-Sheet.png
+- path → Art &amp; Animation: Project Grimhold/Assets/Art/Character/Head/Land/Player-Head-Land-N-Sheet.png.meta
+- path → Art &amp; Animation: Project Grimhold/Assets/Art/Character/Head/Land/Player-Head-Land-NE-Sheet.png
+- path → Art &amp; Animation: Project Grimhold/Assets/Art/Character/Head/Land/Player-Head-Land-NE-Sheet.png.meta
+- path → Art &amp; Animation: Project Grimhold/Assets/Art/Character/Head/Land/Player-Head-Land-NW-Sheet.png
+- path → Art &amp; Animation: Project Grimhold/Assets/Art/Character/Head/Land/Player-Head-Land-NW-Sheet.png.meta
+- path → Art &amp; Animation: Project Grimhold/Assets/Art/Character/Head/Land/Player-Head-Land-S-Sheet.png
+- path → Art &amp; Animation: Project Grimhold/Assets/Art/Character/Head/Land/Player-Head-Land-S-Sheet.png.meta
+- path → Art &amp; Animation: Project Grimhold/Assets/Art/Character/Head/Land/Player-Head-Land-SE-Sheet.png
+- path → Art &amp; Animation: Project Grimhold/Assets/Art/Character/Head/Land/Player-Head-Land-SE-Sheet.png.meta
+- path → Art &amp; Animation: Project Grimhold/Assets/Art/Character/Head/Land/Player-Head-Land-SW-Sheet.png
+- path → Art &amp; Animation: Project Grimhold/Assets/Art/Character/Head/Land/Player-Head-Land-SW-Sheet.png.meta
+- path → Art &amp; Animation: Project Grimhold/Assets/Art/Character/LeftHand/ClimbLadder.meta
+- path → Art &amp; Animation: Project Grimhold/Assets/Art/Character/LeftHand/ClimbLadder/Player-LeftHand-ClimbLadder-N-Sheet.png
+- path → Art &amp; Animation: Project Grimhold/Assets/Art/Character/LeftHand/ClimbLadder/Player-LeftHand-ClimbLadder-N-Sheet.png.meta
+- path → Art &amp; Animation: Project Grimhold/Assets/Art/Character/LeftHand/ClimbLadder/Player-LeftHand-ClimbLadder-NE-Sheet.png
+- path → Art &amp; Animation: Project Grimhold/Assets/Art/Character/LeftHand/ClimbLadder/Player-LeftHand-ClimbLadder-NE-Sheet.png.meta
+- path → Art &amp; Animation: Project Grimhold/Assets/Art/Character/LeftHand/ClimbLadder/Player-LeftHand-ClimbLadder-NW-Sheet.png
+- path → Art &amp; Animation: Project Grimhold/Assets/Art/Character/LeftHand/ClimbLadder/Player-LeftHand-ClimbLadder-NW-Sheet.png.meta
+- path → Art &amp; Animation: Project Grimhold/Assets/Art/Character/LeftHand/ClimbRope.meta
+- path → Art &amp; Animation: Project Grimhold/Assets/Art/Character/LeftHand/ClimbRope/Player-LeftHand-ClimbRope-N-Sheet.png
+- path → Art &amp; Animation: Project Grimhold/Assets/Art/Character/LeftHand/ClimbRope/Player-LeftHand-ClimbRope-N-Sheet.png.meta
+- path → Art &amp; Animation: Project Grimhold/Assets/Art/Character/LeftHand/ClimbRope/Player-LeftHand-ClimbRope-NE-Sheet.png
+- path → Art &amp; Animation: Project Grimhold/Assets/Art/Character/LeftHand/ClimbRope/Player-LeftHand-ClimbRope-NE-Sheet.png.meta
+- path → Art &amp; Animation: Project Grimhold/Assets/Art/Character/LeftHand/ClimbRope/Player-LeftHand-ClimbRope-NW-Sheet.png
+- path → Art &amp; Animation: Project Grimhold/Assets/Art/Character/LeftHand/ClimbRope/Player-LeftHand-ClimbRope-NW-Sheet.png.meta
+- path → Art &amp; Animation: Project Grimhold/Assets/Art/Character/LeftHand/Fall.meta
+- path → Art &amp; Animation: Project Grimhold/Assets/Art/Character/LeftHand/Fall/Player-LeftHand-Fall-N-Sheet.png
+- path → Art &amp; Animation: Project Grimhold/Assets/Art/Character/LeftHand/Fall/Player-LeftHand-Fall-N-Sheet.png.meta
+- path → Art &amp; Animation: Project Grimhold/Assets/Art/Character/LeftHand/Fall/Player-LeftHand-Fall-NE-Sheet.png
+- path → Art &amp; Animation: Project Grimhold/Assets/Art/Character/LeftHand/Fall/Player-LeftHand-Fall-NE-Sheet.png.meta
+- path → Art &amp; Animation: Project Grimhold/Assets/Art/Character/LeftHand/Fall/Player-LeftHand-Fall-NW-Sheet.png
+- path → Art &amp; Animation: Project Grimhold/Assets/Art/Character/LeftHand/Fall/Player-LeftHand-Fall-NW-Sheet.png.meta
+- path → Art &amp; Animation: Project Grimhold/Assets/Art/Character/LeftHand/Fall/Player-LeftHand-Fall-S-Sheet.png
+- path → Art &amp; Animation: Project Grimhold/Assets/Art/Character/LeftHand/Fall/Player-LeftHand-Fall-S-Sheet.png.meta
+- path → Art &amp; Animation: Project Grimhold/Assets/Art/Character/LeftHand/Fall/Player-LeftHand-Fall-SE-Sheet.png
+- path → Art &amp; Animation: Project Grimhold/Assets/Art/Character/LeftHand/Fall/Player-LeftHand-Fall-SE-Sheet.png.meta
+- path → Art &amp; Animation: Project Grimhold/Assets/Art/Character/LeftHand/Fall/Player-LeftHand-Fall-SW-Sheet.png
+- path → Art &amp; Animation: Project Grimhold/Assets/Art/Character/LeftHand/Fall/Player-LeftHand-Fall-SW-Sheet.png.meta
+- path → Art &amp; Animation: Project Grimhold/Assets/Art/Character/LeftHand/Land.meta
+- path → Art &amp; Animation: Project Grimhold/Assets/Art/Character/LeftHand/Land/Player-LeftHand-Land-N-Sheet.png
+- path → Art &amp; Animation: Project Grimhold/Assets/Art/Character/LeftHand/Land/Player-LeftHand-Land-N-Sheet.png.meta
+- path → Art &amp; Animation: Project Grimhold/Assets/Art/Character/LeftHand/Land/Player-LeftHand-Land-NE-Sheet.png
+- path → Art &amp; Animation: Project Grimhold/Assets/Art/Character/LeftHand/Land/Player-LeftHand-Land-NE-Sheet.png.meta
+- path → Art &amp; Animation: Project Grimhold/Assets/Art/Character/LeftHand/Land/Player-LeftHand-Land-NW-Sheet.png
+- path → Art &amp; Animation: Project Grimhold/Assets/Art/Character/LeftHand/Land/Player-LeftHand-Land-NW-Sheet.png.meta
+- path → Art &amp; Animation: Project Grimhold/Assets/Art/Character/LeftHand/Land/Player-LeftHand-Land-S-Sheet.png
+- path → Art &amp; Animation: Project Grimhold/Assets/Art/Character/LeftHand/Land/Player-LeftHand-Land-S-Sheet.png.meta
+- path → Art &amp; Animation: Project Grimhold/Assets/Art/Character/LeftHand/Land/Player-LeftHand-Land-SE-Sheet.png
+- path → Art &amp; Animation: Project Grimhold/Assets/Art/Character/LeftHand/Land/Player-LeftHand-Land-SE-Sheet.png.meta
+- path → Art &amp; Animation: Project Grimhold/Assets/Art/Character/LeftHand/Land/Player-LeftHand-Land-SW-Sheet.png
+- path → Art &amp; Animation: Project Grimhold/Assets/Art/Character/LeftHand/Land/Player-LeftHand-Land-SW-Sheet.png.meta
+- path → Art &amp; Animation: Project Grimhold/Assets/Art/Character/Legs/ClimbLadder.meta
+- path → Art &amp; Animation: Project Grimhold/Assets/Art/Character/Legs/ClimbLadder/Player-Legs-ClimbLadder-N-Sheet.png
+- path → Art &amp; Animation: Project Grimhold/Assets/Art/Character/Legs/ClimbLadder/Player-Legs-ClimbLadder-N-Sheet.png.meta
+- path → Art &amp; Animation: Project Grimhold/Assets/Art/Character/Legs/ClimbLadder/Player-Legs-ClimbLadder-NE-Sheet.png
+- path → Art &amp; Animation: Project Grimhold/Assets/Art/Character/Legs/ClimbLadder/Player-Legs-ClimbLadder-NE-Sheet.png.meta
+- path → Art &amp; Animation: Project Grimhold/Assets/Art/Character/Legs/ClimbLadder/Player-Legs-ClimbLadder-NW-Sheet.png
+- path → Art &amp; Animation: Project Grimhold/Assets/Art/Character/Legs/ClimbLadder/Player-Legs-ClimbLadder-NW-Sheet.png.meta
+- path → Art &amp; Animation: Project Grimhold/Assets/Art/Character/Legs/ClimbRope.meta
+- path → Art &amp; Animation: Project Grimhold/Assets/Art/Character/Legs/ClimbRope/Player-Legs-ClimbRope-N-Sheet.png
+- path → Art &amp; Animation: Project Grimhold/Assets/Art/Character/Legs/ClimbRope/Player-Legs-ClimbRope-N-Sheet.png.meta
+- path → Art &amp; Animation: Project Grimhold/Assets/Art/Character/Legs/ClimbRope/Player-Legs-ClimbRope-NE-Sheet.png
+- path → Art &amp; Animation: Project Grimhold/Assets/Art/Character/Legs/ClimbRope/Player-Legs-ClimbRope-NE-Sheet.png.meta
+- path → Art &amp; Animation: Project Grimhold/Assets/Art/Character/Legs/ClimbRope/Player-Legs-ClimbRope-NW-Sheet.png
+- path → Art &amp; Animation: Project Grimhold/Assets/Art/Character/Legs/ClimbRope/Player-Legs-ClimbRope-NW-Sheet.png.meta
+- path → Art &amp; Animation: Project Grimhold/Assets/Art/Character/Legs/Fall.meta
+- path → Art &amp; Animation: Project Grimhold/Assets/Art/Character/Legs/Fall/Player-Legs-Fall-N-Sheet.png
+- path → Art &amp; Animation: Project Grimhold/Assets/Art/Character/Legs/Fall/Player-Legs-Fall-N-Sheet.png.meta
+- path → Art &amp; Animation: Project Grimhold/Assets/Art/Character/Legs/Fall/Player-Legs-Fall-NE-Sheet.png
+- path → Art &amp; Animation: Project Grimhold/Assets/Art/Character/Legs/Fall/Player-Legs-Fall-NE-Sheet.png.meta
+- path → Art &amp; Animation: Project Grimhold/Assets/Art/Character/Legs/Fall/Player-Legs-Fall-NW-Sheet.png
+- path → Art &amp; Animation: Project Grimhold/Assets/Art/Character/Legs/Fall/Player-Legs-Fall-NW-Sheet.png.meta
+- path → Art &amp; Animation: Project Grimhold/Assets/Art/Character/Legs/Fall/Player-Legs-Fall-S-Sheet.png
+- path → Art &amp; Animation: Project Grimhold/Assets/Art/Character/Legs/Fall/Player-Legs-Fall-S-Sheet.png.meta
+- path → Art &amp; Animation: Project Grimhold/Assets/Art/Character/Legs/Fall/Player-Legs-Fall-SE-Sheet.png
+- path → Art &amp; Animation: Project Grimhold/Assets/Art/Character/Legs/Fall/Player-Legs-Fall-SE-Sheet.png.meta
+- path → Art &amp; Animation: Project Grimhold/Assets/Art/Character/Legs/Fall/Player-Legs-Fall-SW-Sheet.png
+- path → Art &amp; Animation: Project Grimhold/Assets/Art/Character/Legs/Fall/Player-Legs-Fall-SW-Sheet.png.meta
+- path → Art &amp; Animation: Project Grimhold/Assets/Art/Character/Legs/Land.meta
+- path → Art &amp; Animation: Project Grimhold/Assets/Art/Character/Legs/Land/Player-Legs-Land-N-Sheet.png
+- path → Art &amp; Animation: Project Grimhold/Assets/Art/Character/Legs/Land/Player-Legs-Land-N-Sheet.png.meta
+- path → Art &amp; Animation: Project Grimhold/Assets/Art/Character/Legs/Land/Player-Legs-Land-NE-Sheet.png
+- path → Art &amp; Animation: Project Grimhold/Assets/Art/Character/Legs/Land/Player-Legs-Land-NE-Sheet.png.meta
+- path → Art &amp; Animation: Project Grimhold/Assets/Art/Character/Legs/Land/Player-Legs-Land-NW-Sheet.png
+- path → Art &amp; Animation: Project Grimhold/Assets/Art/Character/Legs/Land/Player-Legs-Land-NW-Sheet.png.meta
+- path → Art &amp; Animation: Project Grimhold/Assets/Art/Character/Legs/Land/Player-Legs-Land-S-Sheet.png
+- path → Art &amp; Animation: Project Grimhold/Assets/Art/Character/Legs/Land/Player-Legs-Land-S-Sheet.png.meta
+- path → Art &amp; Animation: Project Grimhold/Assets/Art/Character/Legs/Land/Player-Legs-Land-SE-Sheet.png
+- path → Art &amp; Animation: Project Grimhold/Assets/Art/Character/Legs/Land/Player-Legs-Land-SE-Sheet.png.meta
+- path → Art &amp; Animation: Project Grimhold/Assets/Art/Character/Legs/Land/Player-Legs-Land-SW-Sheet.png
+- path → Art &amp; Animation: Project Grimhold/Assets/Art/Character/Legs/Land/Player-Legs-Land-SW-Sheet.png.meta
+- path → Art &amp; Animation: Project Grimhold/Assets/Art/Character/RightHand/ClimbLadder.meta
+- path → Art &amp; Animation: Project Grimhold/Assets/Art/Character/RightHand/ClimbLadder/Player-RightHand-ClimbLadder-N-Sheet.png
+- path → Art &amp; Animation: Project Grimhold/Assets/Art/Character/RightHand/ClimbLadder/Player-RightHand-ClimbLadder-N-Sheet.png.meta
+- path → Art &amp; Animation: Project Grimhold/Assets/Art/Character/RightHand/ClimbLadder/Player-RightHand-ClimbLadder-NE-Sheet.png
+- path → Art &amp; Animation: Project Grimhold/Assets/Art/Character/RightHand/ClimbLadder/Player-RightHand-ClimbLadder-NE-Sheet.png.meta
+- path → Art &amp; Animation: Project Grimhold/Assets/Art/Character/RightHand/ClimbLadder/Player-RightHand-ClimbLadder-NW-Sheet.png
+- path → Art &amp; Animation: Project Grimhold/Assets/Art/Character/RightHand/ClimbLadder/Player-RightHand-ClimbLadder-NW-Sheet.png.meta
+- path → Art &amp; Animation: Project Grimhold/Assets/Art/Character/RightHand/ClimbRope.meta
+- path → Art &amp; Animation: Project Grimhold/Assets/Art/Character/RightHand/ClimbRope/Player-RightHand-ClimbRope-N-Sheet.png
+- path → Art &amp; Animation: Project Grimhold/Assets/Art/Character/RightHand/ClimbRope/Player-RightHand-ClimbRope-N-Sheet.png.meta
+- path → Art &amp; Animation: Project Grimhold/Assets/Art/Character/RightHand/ClimbRope/Player-RightHand-ClimbRope-NE-Sheet.png
+- path → Art &amp; Animation: Project Grimhold/Assets/Art/Character/RightHand/ClimbRope/Player-RightHand-ClimbRope-NE-Sheet.png.meta
+- path → Art &amp; Animation: Project Grimhold/Assets/Art/Character/RightHand/ClimbRope/Player-RightHand-ClimbRope-NW-Sheet.png
+- path → Art &amp; Animation: Project Grimhold/Assets/Art/Character/RightHand/ClimbRope/Player-RightHand-ClimbRope-NW-Sheet.png.meta
+- path → Art &amp; Animation: Project Grimhold/Assets/Art/Character/RightHand/Fall.meta
+- path → Art &amp; Animation: Project Grimhold/Assets/Art/Character/RightHand/Fall/Player-RightHand-Fall-N-Sheet.png
+- path → Art &amp; Animation: Project Grimhold/Assets/Art/Character/RightHand/Fall/Player-RightHand-Fall-N-Sheet.png.meta
+- path → Art &amp; Animation: Project Grimhold/Assets/Art/Character/RightHand/Fall/Player-RightHand-Fall-NE-Sheet.png
+- path → Art &amp; Animation: Project Grimhold/Assets/Art/Character/RightHand/Fall/Player-RightHand-Fall-NE-Sheet.png.meta
+- path → Art &amp; Animation: Project Grimhold/Assets/Art/Character/RightHand/Fall/Player-RightHand-Fall-NW-Sheet.png
+- path → Art &amp; Animation: Project Grimhold/Assets/Art/Character/RightHand/Fall/Player-RightHand-Fall-NW-Sheet.png.meta
+- path → Art &amp; Animation: Project Grimhold/Assets/Art/Character/RightHand/Fall/Player-RightHand-Fall-S-Sheet.png
+- path → Art &amp; Animation: Project Grimhold/Assets/Art/Character/RightHand/Fall/Player-RightHand-Fall-S-Sheet.png.meta
+- path → Art &amp; Animation: Project Grimhold/Assets/Art/Character/RightHand/Fall/Player-RightHand-Fall-SE-Sheet.png
+- path → Art &amp; Animation: Project Grimhold/Assets/Art/Character/RightHand/Fall/Player-RightHand-Fall-SE-Sheet.png.meta
+- path → Art &amp; Animation: Project Grimhold/Assets/Art/Character/RightHand/Fall/Player-RightHand-Fall-SW-Sheet.png
+- path → Art &amp; Animation: Project Grimhold/Assets/Art/Character/RightHand/Fall/Player-RightHand-Fall-SW-Sheet.png.meta
+- path → Art &amp; Animation: Project Grimhold/Assets/Art/Character/RightHand/Land.meta
+- path → Art &amp; Animation: Project Grimhold/Assets/Art/Character/RightHand/Land/Player-RightHand-Land-N-Sheet.png
+- path → Art &amp; Animation: Project Grimhold/Assets/Art/Character/RightHand/Land/Player-RightHand-Land-N-Sheet.png.meta
+- path → Art &amp; Animation: Project Grimhold/Assets/Art/Character/RightHand/Land/Player-RightHand-Land-NE-Sheet.png
+- path → Art &amp; Animation: Project Grimhold/Assets/Art/Character/RightHand/Land/Player-RightHand-Land-NE-Sheet.png.meta
+- path → Art &amp; Animation: Project Grimhold/Assets/Art/Character/RightHand/Land/Player-RightHand-Land-NW-Sheet.png
+- path → Art &amp; Animation: Project Grimhold/Assets/Art/Character/RightHand/Land/Player-RightHand-Land-NW-Sheet.png.meta
+- path → Art &amp; Animation: Project Grimhold/Assets/Art/Character/RightHand/Land/Player-RightHand-Land-S-Sheet.png
+- path → Art &amp; Animation: Project Grimhold/Assets/Art/Character/RightHand/Land/Player-RightHand-Land-S-Sheet.png.meta
+- path → Art &amp; Animation: Project Grimhold/Assets/Art/Character/RightHand/Land/Player-RightHand-Land-SE-Sheet.png
+- path → Art &amp; Animation: Project Grimhold/Assets/Art/Character/RightHand/Land/Player-RightHand-Land-SE-Sheet.png.meta
+- path → Art &amp; Animation: Project Grimhold/Assets/Art/Character/RightHand/Land/Player-RightHand-Land-SW-Sheet.png
+- path → Art &amp; Animation: Project Grimhold/Assets/Art/Character/RightHand/Land/Player-RightHand-Land-SW-Sheet.png.meta
+- path → Art &amp; Animation: Project Grimhold/Assets/Art/Character/Sets/Sets/ArcaneMage/ClimbLadder.meta
+- path → Art &amp; Animation: Project Grimhold/Assets/Art/Character/Sets/Sets/ArcaneMage/ClimbLadder/Set-ArcaneMage-Garb-ClimbLadder-N-Sheet.png
+- path → Art &amp; Animation: Project Grimhold/Assets/Art/Character/Sets/Sets/ArcaneMage/ClimbLadder/Set-ArcaneMage-Garb-ClimbLadder-N-Sheet.png.meta
+- path → Art &amp; Animation: Project Grimhold/Assets/Art/Character/Sets/Sets/ArcaneMage/ClimbLadder/Set-ArcaneMage-Garb-ClimbLadder-NE-Sheet.png
+- path → Art &amp; Animation: Project Grimhold/Assets/Art/Character/Sets/Sets/ArcaneMage/ClimbLadder/Set-ArcaneMage-Garb-ClimbLadder-NE-Sheet.png.meta
+- path → Art &amp; Animation: Project Grimhold/Assets/Art/Character/Sets/Sets/ArcaneMage/ClimbLadder/Set-ArcaneMage-Garb-ClimbLadder-NW-Sheet.png
+- path → Art &amp; Animation: Project Grimhold/Assets/Art/Character/Sets/Sets/ArcaneMage/ClimbLadder/Set-ArcaneMage-Garb-ClimbLadder-NW-Sheet.png.meta
+- path → Art &amp; Animation: Project Grimhold/Assets/Art/Character/Sets/Sets/ArcaneMage/ClimbLadder/Set-ArcaneMage-Hat-ClimbLadder-N-Sheet.png
+- path → Art &amp; Animation: Project Grimhold/Assets/Art/Character/Sets/Sets/ArcaneMage/ClimbLadder/Set-ArcaneMage-Hat-ClimbLadder-N-Sheet.png.meta
+- path → Art &amp; Animation: Project Grimhold/Assets/Art/Character/Sets/Sets/ArcaneMage/ClimbLadder/Set-ArcaneMage-Hat-ClimbLadder-NE-Sheet.png
+- path → Art &amp; Animation: Project Grimhold/Assets/Art/Character/Sets/Sets/ArcaneMage/ClimbLadder/Set-ArcaneMage-Hat-ClimbLadder-NE-Sheet.png.meta
+- path → Art &amp; Animation: Project Grimhold/Assets/Art/Character/Sets/Sets/ArcaneMage/ClimbLadder/Set-ArcaneMage-Hat-ClimbLadder-NW-Sheet.png
+- path → Art &amp; Animation: Project Grimhold/Assets/Art/Character/Sets/Sets/ArcaneMage/ClimbLadder/Set-ArcaneMage-Hat-ClimbLadder-NW-Sheet.png.meta
+- path → Art &amp; Animation: Project Grimhold/Assets/Art/Character/Sets/Sets/ArcaneMage/ClimbLadder/Set-ArcaneMage-LeftGlove-ClimbLadder-N-Sheet.png
+- path → Art &amp; Animation: Project Grimhold/Assets/Art/Character/Sets/Sets/ArcaneMage/ClimbLadder/Set-ArcaneMage-LeftGlove-ClimbLadder-N-Sheet.png.meta
+- path → Art &amp; Animation: Project Grimhold/Assets/Art/Character/Sets/Sets/ArcaneMage/ClimbLadder/Set-ArcaneMage-LeftGlove-ClimbLadder-NE-Sheet.png
+- path → Art &amp; Animation: Project Grimhold/Assets/Art/Character/Sets/Sets/ArcaneMage/ClimbLadder/Set-ArcaneMage-LeftGlove-ClimbLadder-NE-Sheet.png.meta
+- path → Art &amp; Animation: Project Grimhold/Assets/Art/Character/Sets/Sets/ArcaneMage/ClimbLadder/Set-ArcaneMage-LeftGlove-ClimbLadder-NW-Sheet.png
+- path → Art &amp; Animation: Project Grimhold/Assets/Art/Character/Sets/Sets/ArcaneMage/ClimbLadder/Set-ArcaneMage-LeftGlove-ClimbLadder-NW-Sheet.png.meta
+- path → Art &amp; Animation: Project Grimhold/Assets/Art/Character/Sets/Sets/ArcaneMage/ClimbLadder/Set-ArcaneMage-RightGlove-ClimbLadder-N-Sheet.png
+- path → Art &amp; Animation: Project Grimhold/Assets/Art/Character/Sets/Sets/ArcaneMage/ClimbLadder/Set-ArcaneMage-RightGlove-ClimbLadder-N-Sheet.png.meta
+- path → Art &amp; Animation: Project Grimhold/Assets/Art/Character/Sets/Sets/ArcaneMage/ClimbLadder/Set-ArcaneMage-RightGlove-ClimbLadder-NE-Sheet.png
+- path → Art &amp; Animation: Project Grimhold/Assets/Art/Character/Sets/Sets/ArcaneMage/ClimbLadder/Set-ArcaneMage-RightGlove-ClimbLadder-NE-Sheet.png.meta
+- path → Art &amp; Animation: Project Grimhold/Assets/Art/Character/Sets/Sets/ArcaneMage/ClimbLadder/Set-ArcaneMage-RightGlove-ClimbLadder-NW-Sheet.png
+- path → Art &amp; Animation: Project Grimhold/Assets/Art/Character/Sets/Sets/ArcaneMage/ClimbLadder/Set-ArcaneMage-RightGlove-ClimbLadder-NW-Sheet.png.meta
+- path → Art &amp; Animation: Project Grimhold/Assets/Art/Character/Sets/Sets/ArcaneMage/ClimbLadder/Set-ArcaneMage-Trousers-ClimbLadder-N-Sheet.png
+- path → Art &amp; Animation: Project Grimhold/Assets/Art/Character/Sets/Sets/ArcaneMage/ClimbLadder/Set-ArcaneMage-Trousers-ClimbLadder-N-Sheet.png.meta
+- path → Art &amp; Animation: Project Grimhold/Assets/Art/Character/Sets/Sets/ArcaneMage/ClimbLadder/Set-ArcaneMage-Trousers-ClimbLadder-NE-Sheet.png
+- path → Art &amp; Animation: Project Grimhold/Assets/Art/Character/Sets/Sets/ArcaneMage/ClimbLadder/Set-ArcaneMage-Trousers-ClimbLadder-NE-Sheet.png.meta
+- path → Art &amp; Animation: Project Grimhold/Assets/Art/Character/Sets/Sets/ArcaneMage/ClimbLadder/Set-ArcaneMage-Trousers-ClimbLadder-NW-Sheet.png
+- path → Art &amp; Animation: Project Grimhold/Assets/Art/Character/Sets/Sets/ArcaneMage/ClimbLadder/Set-ArcaneMage-Trousers-ClimbLadder-NW-Sheet.png.meta
+- path → Art &amp; Animation: Project Grimhold/Assets/Art/Character/Sets/Sets/ArcaneMage/ClimbRope.meta
+- path → Art &amp; Animation: Project Grimhold/Assets/Art/Character/Sets/Sets/ArcaneMage/ClimbRope/Set-ArcaneMage-Garb-ClimbRope-N-Sheet.png
+- path → Art &amp; Animation: Project Grimhold/Assets/Art/Character/Sets/Sets/ArcaneMage/ClimbRope/Set-ArcaneMage-Garb-ClimbRope-N-Sheet.png.meta
+- path → Art &amp; Animation: Project Grimhold/Assets/Art/Character/Sets/Sets/ArcaneMage/ClimbRope/Set-ArcaneMage-Garb-ClimbRope-NE-Sheet.png
+- path → Art &amp; Animation: Project Grimhold/Assets/Art/Character/Sets/Sets/ArcaneMage/ClimbRope/Set-ArcaneMage-Garb-ClimbRope-NE-Sheet.png.meta
+- path → Art &amp; Animation: Project Grimhold/Assets/Art/Character/Sets/Sets/ArcaneMage/ClimbRope/Set-ArcaneMage-Garb-ClimbRope-NW-Sheet.png
+- path → Art &amp; Animation: Project Grimhold/Assets/Art/Character/Sets/Sets/ArcaneMage/ClimbRope/Set-ArcaneMage-Garb-ClimbRope-NW-Sheet.png.meta
+- path → Art &amp; Animation: Project Grimhold/Assets/Art/Character/Sets/Sets/ArcaneMage/ClimbRope/Set-ArcaneMage-Hat-ClimbRope-N-Sheet.png
+- path → Art &amp; Animation: Project Grimhold/Assets/Art/Character/Sets/Sets/ArcaneMage/ClimbRope/Set-ArcaneMage-Hat-ClimbRope-N-Sheet.png.meta
+- path → Art &amp; Animation: Project Grimhold/Assets/Art/Character/Sets/Sets/ArcaneMage/ClimbRope/Set-ArcaneMage-Hat-ClimbRope-NE-Sheet.png
+- path → Art &amp; Animation: Project Grimhold/Assets/Art/Character/Sets/Sets/ArcaneMage/ClimbRope/Set-ArcaneMage-Hat-ClimbRope-NE-Sheet.png.meta
+- path → Art &amp; Animation: Project Grimhold/Assets/Art/Character/Sets/Sets/ArcaneMage/ClimbRope/Set-ArcaneMage-Hat-ClimbRope-NW-Sheet.png
+- path → Art &amp; Animation: Project Grimhold/Assets/Art/Character/Sets/Sets/ArcaneMage/ClimbRope/Set-ArcaneMage-Hat-ClimbRope-NW-Sheet.png.meta
+- path → Art &amp; Animation: Project Grimhold/Assets/Art/Character/Sets/Sets/ArcaneMage/ClimbRope/Set-ArcaneMage-LeftGlove-ClimbRope-N-Sheet.png
+- path → Art &amp; Animation: Project Grimhold/Assets/Art/Character/Sets/Sets/ArcaneMage/ClimbRope/Set-ArcaneMage-LeftGlove-ClimbRope-N-Sheet.png.meta
+- path → Art &amp; Animation: Project Grimhold/Assets/Art/Character/Sets/Sets/ArcaneMage/ClimbRope/Set-ArcaneMage-LeftGlove-ClimbRope-NE-Sheet.png
+- path → Art &amp; Animation: Project Grimhold/Assets/Art/Character/Sets/Sets/ArcaneMage/ClimbRope/Set-ArcaneMage-LeftGlove-ClimbRope-NE-Sheet.png.meta
+- path → Art &amp; Animation: Project Grimhold/Assets/Art/Character/Sets/Sets/ArcaneMage/ClimbRope/Set-ArcaneMage-LeftGlove-ClimbRope-NW-Sheet.png
+- path → Art &amp; Animation: Project Grimhold/Assets/Art/Character/Sets/Sets/ArcaneMage/ClimbRope/Set-ArcaneMage-LeftGlove-ClimbRope-NW-Sheet.png.meta
+- path → Art &amp; Animation: Project Grimhold/Assets/Art/Character/Sets/Sets/ArcaneMage/ClimbRope/Set-ArcaneMage-RightGlove-ClimbRope-N-Sheet.png
+- path → Art &amp; Animation: Project Grimhold/Assets/Art/Character/Sets/Sets/ArcaneMage/ClimbRope/Set-ArcaneMage-RightGlove-ClimbRope-N-Sheet.png.meta
+- path → Art &amp; Animation: Project Grimhold/Assets/Art/Character/Sets/Sets/ArcaneMage/ClimbRope/Set-ArcaneMage-RightGlove-ClimbRope-NE-Sheet.png
+- path → Art &amp; Animation: Project Grimhold/Assets/Art/Character/Sets/Sets/ArcaneMage/ClimbRope/Set-ArcaneMage-RightGlove-ClimbRope-NE-Sheet.png.meta
+- path → Art &amp; Animation: Project Grimhold/Assets/Art/Character/Sets/Sets/ArcaneMage/ClimbRope/Set-ArcaneMage-RightGlove-ClimbRope-NW-Sheet.png
+- path → Art &amp; Animation: Project Grimhold/Assets/Art/Character/Sets/Sets/ArcaneMage/ClimbRope/Set-ArcaneMage-RightGlove-ClimbRope-NW-Sheet.png.meta
+- path → Art &amp; Animation: Project Grimhold/Assets/Art/Character/Sets/Sets/ArcaneMage/ClimbRope/Set-ArcaneMage-Trousers-ClimbRope-N-Sheet.png
+- path → Art &amp; Animation: Project Grimhold/Assets/Art/Character/Sets/Sets/ArcaneMage/ClimbRope/Set-ArcaneMage-Trousers-ClimbRope-N-Sheet.png.meta
+- path → Art &amp; Animation: Project Grimhold/Assets/Art/Character/Sets/Sets/ArcaneMage/ClimbRope/Set-ArcaneMage-Trousers-ClimbRope-NE-Sheet.png
+- path → Art &amp; Animation: Project Grimhold/Assets/Art/Character/Sets/Sets/ArcaneMage/ClimbRope/Set-ArcaneMage-Trousers-ClimbRope-NE-Sheet.png.meta
+- path → Art &amp; Animation: Project Grimhold/Assets/Art/Character/Sets/Sets/ArcaneMage/ClimbRope/Set-ArcaneMage-Trousers-ClimbRope-NW-Sheet.png
+- path → Art &amp; Animation: Project Grimhold/Assets/Art/Character/Sets/Sets/ArcaneMage/ClimbRope/Set-ArcaneMage-Trousers-ClimbRope-NW-Sheet.png.meta
+- path → Art &amp; Animation: Project Grimhold/Assets/Art/Character/Sets/Sets/ArcaneMage/Fall.meta
+- path → Art &amp; Animation: Project Grimhold/Assets/Art/Character/Sets/Sets/ArcaneMage/Fall/Set-ArcaneMage-Garb-Fall-N-Sheet.png
+- path → Art &amp; Animation: Project Grimhold/Assets/Art/Character/Sets/Sets/ArcaneMage/Fall/Set-ArcaneMage-Garb-Fall-N-Sheet.png.meta
+- path → Art &amp; Animation: Project Grimhold/Assets/Art/Character/Sets/Sets/ArcaneMage/Fall/Set-ArcaneMage-Garb-Fall-NE-Sheet.png
+- path → Art &amp; Animation: Project Grimhold/Assets/Art/Character/Sets/Sets/ArcaneMage/Fall/Set-ArcaneMage-Garb-Fall-NE-Sheet.png.meta
+- path → Art &amp; Animation: Project Grimhold/Assets/Art/Character/Sets/Sets/ArcaneMage/Fall/Set-ArcaneMage-Garb-Fall-NW-Sheet.png
+- path → Art &amp; Animation: Project Grimhold/Assets/Art/Character/Sets/Sets/ArcaneMage/Fall/Set-ArcaneMage-Garb-Fall-NW-Sheet.png.meta
+- path → Art &amp; Animation: Project Grimhold/Assets/Art/Character/Sets/Sets/ArcaneMage/Fall/Set-ArcaneMage-Garb-Fall-S-Sheet.png
+- path → Art &amp; Animation: Project Grimhold/Assets/Art/Character/Sets/Sets/ArcaneMage/Fall/Set-ArcaneMage-Garb-Fall-S-Sheet.png.meta
+- path → Art &amp; Animation: Project Grimhold/Assets/Art/Character/Sets/Sets/ArcaneMage/Fall/Set-ArcaneMage-Garb-Fall-SE-Sheet.png
+- path → Art &amp; Animation: Project Grimhold/Assets/Art/Character/Sets/Sets/ArcaneMage/Fall/Set-ArcaneMage-Garb-Fall-SE-Sheet.png.meta
+- path → Art &amp; Animation: Project Grimhold/Assets/Art/Character/Sets/Sets/ArcaneMage/Fall/Set-ArcaneMage-Garb-Fall-SW-Sheet.png
+- path → Art &amp; Animation: Project Grimhold/Assets/Art/Character/Sets/Sets/ArcaneMage/Fall/Set-ArcaneMage-Garb-Fall-SW-Sheet.png.meta
+- path → Art &amp; Animation: Project Grimhold/Assets/Art/Character/Sets/Sets/ArcaneMage/Fall/Set-ArcaneMage-Hat-Fall-N-Sheet.png
+- path → Art &amp; Animation: Project Grimhold/Assets/Art/Character/Sets/Sets/ArcaneMage/Fall/Set-ArcaneMage-Hat-Fall-N-Sheet.png.meta
+- path → Art &amp; Animation: Project Grimhold/Assets/Art/Character/Sets/Sets/ArcaneMage/Fall/Set-ArcaneMage-Hat-Fall-NE-Sheet.png
+- path → Art &amp; Animation: Project Grimhold/Assets/Art/Character/Sets/Sets/ArcaneMage/Fall/Set-ArcaneMage-Hat-Fall-NE-Sheet.png.meta
+- path → Art &amp; Animation: Project Grimhold/Assets/Art/Character/Sets/Sets/ArcaneMage/Fall/Set-ArcaneMage-Hat-Fall-NW-Sheet.png
+- path → Art &amp; Animation: Project Grimhold/Assets/Art/Character/Sets/Sets/ArcaneMage/Fall/Set-ArcaneMage-Hat-Fall-NW-Sheet.png.meta
+- path → Art &amp; Animation: Project Grimhold/Assets/Art/Character/Sets/Sets/ArcaneMage/Fall/Set-ArcaneMage-Hat-Fall-S-Sheet.png
+- path → Art &amp; Animation: Project Grimhold/Assets/Art/Character/Sets/Sets/ArcaneMage/Fall/Set-ArcaneMage-Hat-Fall-S-Sheet.png.meta
+- path → Art &amp; Animation: Project Grimhold/Assets/Art/Character/Sets/Sets/ArcaneMage/Fall/Set-ArcaneMage-Hat-Fall-SE-Sheet.png
+- path → Art &amp; Animation: Project Grimhold/Assets/Art/Character/Sets/Sets/ArcaneMage/Fall/Set-ArcaneMage-Hat-Fall-SE-Sheet.png.meta
+- path → Art &amp; Animation: Project Grimhold/Assets/Art/Character/Sets/Sets/ArcaneMage/Fall/Set-ArcaneMage-Hat-Fall-SW-Sheet.png
+- path → Art &amp; Animation: Project Grimhold/Assets/Art/Character/Sets/Sets/ArcaneMage/Fall/Set-ArcaneMage-Hat-Fall-SW-Sheet.png.meta
+- path → Art &amp; Animation: Project Grimhold/Assets/Art/Character/Sets/Sets/ArcaneMage/Fall/Set-ArcaneMage-LeftGlove-Fall-N-Sheet.png
+- path → Art &amp; Animation: Project Grimhold/Assets/Art/Character/Sets/Sets/ArcaneMage/Fall/Set-ArcaneMage-LeftGlove-Fall-N-Sheet.png.meta
+- path → Art &amp; Animation: Project Grimhold/Assets/Art/Character/Sets/Sets/ArcaneMage/Fall/Set-ArcaneMage-LeftGlove-Fall-NE-Sheet.png
+- path → Art &amp; Animation: Project Grimhold/Assets/Art/Character/Sets/Sets/ArcaneMage/Fall/Set-ArcaneMage-LeftGlove-Fall-NE-Sheet.png.meta
+- path → Art &amp; Animation: Project Grimhold/Assets/Art/Character/Sets/Sets/ArcaneMage/Fall/Set-ArcaneMage-LeftGlove-Fall-NW-Sheet.png
+- path → Art &amp; Animation: Project Grimhold/Assets/Art/Character/Sets/Sets/ArcaneMage/Fall/Set-ArcaneMage-LeftGlove-Fall-NW-Sheet.png.meta
+- path → Art &amp; Animation: Project Grimhold/Assets/Art/Character/Sets/Sets/ArcaneMage/Fall/Set-ArcaneMage-LeftGlove-Fall-S-Sheet.png
+- path → Art &amp; Animation: Project Grimhold/Assets/Art/Character/Sets/Sets/ArcaneMage/Fall/Set-ArcaneMage-LeftGlove-Fall-S-Sheet.png.meta
+- path → Art &amp; Animation: Project Grimhold/Assets/Art/Character/Sets/Sets/ArcaneMage/Fall/Set-ArcaneMage-LeftGlove-Fall-SE-Sheet.png
+- path → Art &amp; Animation: Project Grimhold/Assets/Art/Character/Sets/Sets/ArcaneMage/Fall/Set-ArcaneMage-LeftGlove-Fall-SE-Sheet.png.meta
+- path → Art &amp; Animation: Project Grimhold/Assets/Art/Character/Sets/Sets/ArcaneMage/Fall/Set-ArcaneMage-LeftGlove-Fall-SW-Sheet.png
+- path → Art &amp; Animation: Project Grimhold/Assets/Art/Character/Sets/Sets/ArcaneMage/Fall/Set-ArcaneMage-LeftGlove-Fall-SW-Sheet.png.meta
+- path → Art &amp; Animation: Project Grimhold/Assets/Art/Character/Sets/Sets/ArcaneMage/Fall/Set-ArcaneMage-RightGlove-Fall-N-Sheet.png
+- path → Art &amp; Animation: Project Grimhold/Assets/Art/Character/Sets/Sets/ArcaneMage/Fall/Set-ArcaneMage-RightGlove-Fall-N-Sheet.png.meta
+- path → Art &amp; Animation: Project Grimhold/Assets/Art/Character/Sets/Sets/ArcaneMage/Fall/Set-ArcaneMage-RightGlove-Fall-NE-Sheet.png
+- path → Art &amp; Animation: Project Grimhold/Assets/Art/Character/Sets/Sets/ArcaneMage/Fall/Set-ArcaneMage-RightGlove-Fall-NE-Sheet.png.meta
+- path → Art &amp; Animation: Project Grimhold/Assets/Art/Character/Sets/Sets/ArcaneMage/Fall/Set-ArcaneMage-RightGlove-Fall-NW-Sheet.png
+- path → Art &amp; Animation: Project Grimhold/Assets/Art/Character/Sets/Sets/ArcaneMage/Fall/Set-ArcaneMage-RightGlove-Fall-NW-Sheet.png.meta
+- path → Art &amp; Animation: Project Grimhold/Assets/Art/Character/Sets/Sets/ArcaneMage/Fall/Set-ArcaneMage-RightGlove-Fall-S-Sheet.png
+- path → Art &amp; Animation: Project Grimhold/Assets/Art/Character/Sets/Sets/ArcaneMage/Fall/Set-ArcaneMage-RightGlove-Fall-S-Sheet.png.meta
+- path → Art &amp; Animation: Project Grimhold/Assets/Art/Character/Sets/Sets/ArcaneMage/Fall/Set-ArcaneMage-RightGlove-Fall-SE-Sheet.png
+- path → Art &amp; Animation: Project Grimhold/Assets/Art/Character/Sets/Sets/ArcaneMage/Fall/Set-ArcaneMage-RightGlove-Fall-SE-Sheet.png.meta
+- path → Art &amp; Animation: Project Grimhold/Assets/Art/Character/Sets/Sets/ArcaneMage/Fall/Set-ArcaneMage-RightGlove-Fall-SW-Sheet.png
+- path → Art &amp; Animation: Project Grimhold/Assets/Art/Character/Sets/Sets/ArcaneMage/Fall/Set-ArcaneMage-RightGlove-Fall-SW-Sheet.png.meta
+- path → Art &amp; Animation: Project Grimhold/Assets/Art/Character/Sets/Sets/ArcaneMage/Fall/Set-ArcaneMage-Trousers-Fall-N-Sheet.png
+- path → Art &amp; Animation: Project Grimhold/Assets/Art/Character/Sets/Sets/ArcaneMage/Fall/Set-ArcaneMage-Trousers-Fall-N-Sheet.png.meta
+- path → Art &amp; Animation: Project Grimhold/Assets/Art/Character/Sets/Sets/ArcaneMage/Fall/Set-ArcaneMage-Trousers-Fall-NE-Sheet.png
+- path → Art &amp; Animation: Project Grimhold/Assets/Art/Character/Sets/Sets/ArcaneMage/Fall/Set-ArcaneMage-Trousers-Fall-NE-Sheet.png.meta
+- path → Art &amp; Animation: Project Grimhold/Assets/Art/Character/Sets/Sets/ArcaneMage/Fall/Set-ArcaneMage-Trousers-Fall-NW-Sheet.png
+- path → Art &amp; Animation: Project Grimhold/Assets/Art/Character/Sets/Sets/ArcaneMage/Fall/Set-ArcaneMage-Trousers-Fall-NW-Sheet.png.meta
+- path → Art &amp; Animation: Project Grimhold/Assets/Art/Character/Sets/Sets/ArcaneMage/Fall/Set-ArcaneMage-Trousers-Fall-S-Sheet.png
+- path → Art &amp; Animation: Project Grimhold/Assets/Art/Character/Sets/Sets/ArcaneMage/Fall/Set-ArcaneMage-Trousers-Fall-S-Sheet.png.meta
+- path → Art &amp; Animation: Project Grimhold/Assets/Art/Character/Sets/Sets/ArcaneMage/Fall/Set-ArcaneMage-Trousers-Fall-SE-Sheet.png
+- path → Art &amp; Animation: Project Grimhold/Assets/Art/Character/Sets/Sets/ArcaneMage/Fall/Set-ArcaneMage-Trousers-Fall-SE-Sheet.png.meta
+- path → Art &amp; Animation: Project Grimhold/Assets/Art/Character/Sets/Sets/ArcaneMage/Fall/Set-ArcaneMage-Trousers-Fall-SW-Sheet.png
+- path → Art &amp; Animation: Project Grimhold/Assets/Art/Character/Sets/Sets/ArcaneMage/Fall/Set-ArcaneMage-Trousers-Fall-SW-Sheet.png.meta
+- path → Art &amp; Animation: Project Grimhold/Assets/Art/Character/Sets/Sets/ArcaneMage/Land.meta
+- path → Art &amp; Animation: Project Grimhold/Assets/Art/Character/Sets/Sets/ArcaneMage/Land/Set-ArcaneMage-Garb-Land-N-Sheet.png
+- path → Art &amp; Animation: Project Grimhold/Assets/Art/Character/Sets/Sets/ArcaneMage/Land/Set-ArcaneMage-Garb-Land-N-Sheet.png.meta
+- path → Art &amp; Animation: Project Grimhold/Assets/Art/Character/Sets/Sets/ArcaneMage/Land/Set-ArcaneMage-Garb-Land-NE-Sheet.png
+- path → Art &amp; Animation: Project Grimhold/Assets/Art/Character/Sets/Sets/ArcaneMage/Land/Set-ArcaneMage-Garb-Land-NE-Sheet.png.meta
+- path → Art &amp; Animation: Project Grimhold/Assets/Art/Character/Sets/Sets/ArcaneMage/Land/Set-ArcaneMage-Garb-Land-NW-Sheet.png
+- path → Art &amp; Animation: Project Grimhold/Assets/Art/Character/Sets/Sets/ArcaneMage/Land/Set-ArcaneMage-Garb-Land-NW-Sheet.png.meta
+- path → Art &amp; Animation: Project Grimhold/Assets/Art/Character/Sets/Sets/ArcaneMage/Land/Set-ArcaneMage-Garb-Land-S-Sheet.png
+- path → Art &amp; Animation: Project Grimhold/Assets/Art/Character/Sets/Sets/ArcaneMage/Land/Set-ArcaneMage-Garb-Land-S-Sheet.png.meta
+- path → Art &amp; Animation: Project Grimhold/Assets/Art/Character/Sets/Sets/ArcaneMage/Land/Set-ArcaneMage-Garb-Land-SE-Sheet.png
+- path → Art &amp; Animation: Project Grimhold/Assets/Art/Character/Sets/Sets/ArcaneMage/Land/Set-ArcaneMage-Garb-Land-SE-Sheet.png.meta
+- path → Art &amp; Animation: Project Grimhold/Assets/Art/Character/Sets/Sets/ArcaneMage/Land/Set-ArcaneMage-Garb-Land-SW-Sheet.png
+- path → Art &amp; Animation: Project Grimhold/Assets/Art/Character/Sets/Sets/ArcaneMage/Land/Set-ArcaneMage-Garb-Land-SW-Sheet.png.meta
+- path → Art &amp; Animation: Project Grimhold/Assets/Art/Character/Sets/Sets/ArcaneMage/Land/Set-ArcaneMage-Hat-Land-N-Sheet.png
+- path → Art &amp; Animation: Project Grimhold/Assets/Art/Character/Sets/Sets/ArcaneMage/Land/Set-ArcaneMage-Hat-Land-N-Sheet.png.meta
+- path → Art &amp; Animation: Project Grimhold/Assets/Art/Character/Sets/Sets/ArcaneMage/Land/Set-ArcaneMage-Hat-Land-NE-Sheet.png
+- path → Art &amp; Animation: Project Grimhold/Assets/Art/Character/Sets/Sets/ArcaneMage/Land/Set-ArcaneMage-Hat-Land-NE-Sheet.png.meta
+- path → Art &amp; Animation: Project Grimhold/Assets/Art/Character/Sets/Sets/ArcaneMage/Land/Set-ArcaneMage-Hat-Land-NW-Sheet.png
+- path → Art &amp; Animation: Project Grimhold/Assets/Art/Character/Sets/Sets/ArcaneMage/Land/Set-ArcaneMage-Hat-Land-NW-Sheet.png.meta
+- path → Art &amp; Animation: Project Grimhold/Assets/Art/Character/Sets/Sets/ArcaneMage/Land/Set-ArcaneMage-Hat-Land-S-Sheet.png
+- path → Art &amp; Animation: Project Grimhold/Assets/Art/Character/Sets/Sets/ArcaneMage/Land/Set-ArcaneMage-Hat-Land-S-Sheet.png.meta
+- path → Art &amp; Animation: Project Grimhold/Assets/Art/Character/Sets/Sets/ArcaneMage/Land/Set-ArcaneMage-Hat-Land-SE-Sheet.png
+- path → Art &amp; Animation: Project Grimhold/Assets/Art/Character/Sets/Sets/ArcaneMage/Land/Set-ArcaneMage-Hat-Land-SE-Sheet.png.meta
+- path → Art &amp; Animation: Project Grimhold/Assets/Art/Character/Sets/Sets/ArcaneMage/Land/Set-ArcaneMage-Hat-Land-SW-Sheet.png
+- path → Art &amp; Animation: Project Grimhold/Assets/Art/Character/Sets/Sets/ArcaneMage/Land/Set-ArcaneMage-Hat-Land-SW-Sheet.png.meta
+- path → Art &amp; Animation: Project Grimhold/Assets/Art/Character/Sets/Sets/ArcaneMage/Land/Set-ArcaneMage-LeftGlove-Land-N-Sheet.png
+- path → Art &amp; Animation: Project Grimhold/Assets/Art/Character/Sets/Sets/ArcaneMage/Land/Set-ArcaneMage-LeftGlove-Land-N-Sheet.png.meta
+- path → Art &amp; Animation: Project Grimhold/Assets/Art/Character/Sets/Sets/ArcaneMage/Land/Set-ArcaneMage-LeftGlove-Land-NE-Sheet.png
+- path → Art &amp; Animation: Project Grimhold/Assets/Art/Character/Sets/Sets/ArcaneMage/Land/Set-ArcaneMage-LeftGlove-Land-NE-Sheet.png.meta
+- path → Art &amp; Animation: Project Grimhold/Assets/Art/Character/Sets/Sets/ArcaneMage/Land/Set-ArcaneMage-LeftGlove-Land-NW-Sheet.png
+- path → Art &amp; Animation: Project Grimhold/Assets/Art/Character/Sets/Sets/ArcaneMage/Land/Set-ArcaneMage-LeftGlove-Land-NW-Sheet.png.meta
+- path → Art &amp; Animation: Project Grimhold/Assets/Art/Character/Sets/Sets/ArcaneMage/Land/Set-ArcaneMage-LeftGlove-Land-S-Sheet.png
+- path → Art &amp; Animation: Project Grimhold/Assets/Art/Character/Sets/Sets/ArcaneMage/Land/Set-ArcaneMage-LeftGlove-Land-S-Sheet.png.meta
+- path → Art &amp; Animation: Project Grimhold/Assets/Art/Character/Sets/Sets/ArcaneMage/Land/Set-ArcaneMage-LeftGlove-Land-SE-Sheet.png
+- path → Art &amp; Animation: Project Grimhold/Assets/Art/Character/Sets/Sets/ArcaneMage/Land/Set-ArcaneMage-LeftGlove-Land-SE-Sheet.png.meta
+- path → Art &amp; Animation: Project Grimhold/Assets/Art/Character/Sets/Sets/ArcaneMage/Land/Set-ArcaneMage-LeftGlove-Land-SW-Sheet.png
+- path → Art &amp; Animation: Project Grimhold/Assets/Art/Character/Sets/Sets/ArcaneMage/Land/Set-ArcaneMage-LeftGlove-Land-SW-Sheet.png.meta
+- path → Art &amp; Animation: Project Grimhold/Assets/Art/Character/Sets/Sets/ArcaneMage/Land/Set-ArcaneMage-RightGlove-Land-N-Sheet.png
+- path → Art &amp; Animation: Project Grimhold/Assets/Art/Character/Sets/Sets/ArcaneMage/Land/Set-ArcaneMage-RightGlove-Land-N-Sheet.png.meta
+- path → Art &amp; Animation: Project Grimhold/Assets/Art/Character/Sets/Sets/ArcaneMage/Land/Set-ArcaneMage-RightGlove-Land-NE-Sheet.png
+- path → Art &amp; Animation: Project Grimhold/Assets/Art/Character/Sets/Sets/ArcaneMage/Land/Set-ArcaneMage-RightGlove-Land-NE-Sheet.png.meta
+- path → Art &amp; Animation: Project Grimhold/Assets/Art/Character/Sets/Sets/ArcaneMage/Land/Set-ArcaneMage-RightGlove-Land-NW-Sheet.png
+- path → Art &amp; Animation: Project Grimhold/Assets/Art/Character/Sets/Sets/ArcaneMage/Land/Set-ArcaneMage-RightGlove-Land-NW-Sheet.png.meta
+- path → Art &amp; Animation: Project Grimhold/Assets/Art/Character/Sets/Sets/ArcaneMage/Land/Set-ArcaneMage-RightGlove-Land-S-Sheet.png
+- path → Art &amp; Animation: Project Grimhold/Assets/Art/Character/Sets/Sets/ArcaneMage/Land/Set-ArcaneMage-RightGlove-Land-S-Sheet.png.meta
+- path → Art &amp; Animation: Project Grimhold/Assets/Art/Character/Sets/Sets/ArcaneMage/Land/Set-ArcaneMage-RightGlove-Land-SE-Sheet.png
+- path → Art &amp; Animation: Project Grimhold/Assets/Art/Character/Sets/Sets/ArcaneMage/Land/Set-ArcaneMage-RightGlove-Land-SE-Sheet.png.meta
+- path → Art &amp; Animation: Project Grimhold/Assets/Art/Character/Sets/Sets/ArcaneMage/Land/Set-ArcaneMage-RightGlove-Land-SW-Sheet.png
+- path → Art &amp; Animation: Project Grimhold/Assets/Art/Character/Sets/Sets/ArcaneMage/Land/Set-ArcaneMage-RightGlove-Land-SW-Sheet.png.meta
+- path → Art &amp; Animation: Project Grimhold/Assets/Art/Character/Sets/Sets/ArcaneMage/Land/Set-ArcaneMage-Trousers-Land-N-Sheet.png
+- path → Art &amp; Animation: Project Grimhold/Assets/Art/Character/Sets/Sets/ArcaneMage/Land/Set-ArcaneMage-Trousers-Land-N-Sheet.png.meta
+- path → Art &amp; Animation: Project Grimhold/Assets/Art/Character/Sets/Sets/ArcaneMage/Land/Set-ArcaneMage-Trousers-Land-NE-Sheet.png
+- path → Art &amp; Animation: Project Grimhold/Assets/Art/Character/Sets/Sets/ArcaneMage/Land/Set-ArcaneMage-Trousers-Land-NE-Sheet.png.meta
+- path → Art &amp; Animation: Project Grimhold/Assets/Art/Character/Sets/Sets/ArcaneMage/Land/Set-ArcaneMage-Trousers-Land-NW-Sheet.png
+- path → Art &amp; Animation: Project Grimhold/Assets/Art/Character/Sets/Sets/ArcaneMage/Land/Set-ArcaneMage-Trousers-Land-NW-Sheet.png.meta
+- path → Art &amp; Animation: Project Grimhold/Assets/Art/Character/Sets/Sets/ArcaneMage/Land/Set-ArcaneMage-Trousers-Land-S-Sheet.png
+- path → Art &amp; Animation: Project Grimhold/Assets/Art/Character/Sets/Sets/ArcaneMage/Land/Set-ArcaneMage-Trousers-Land-S-Sheet.png.meta
+- path → Art &amp; Animation: Project Grimhold/Assets/Art/Character/Sets/Sets/ArcaneMage/Land/Set-ArcaneMage-Trousers-Land-SE-Sheet.png
+- path → Art &amp; Animation: Project Grimhold/Assets/Art/Character/Sets/Sets/ArcaneMage/Land/Set-ArcaneMage-Trousers-Land-SE-Sheet.png.meta
+- path → Art &amp; Animation: Project Grimhold/Assets/Art/Character/Sets/Sets/ArcaneMage/Land/Set-ArcaneMage-Trousers-Land-SW-Sheet.png
+- path → Art &amp; Animation: Project Grimhold/Assets/Art/Character/Sets/Sets/ArcaneMage/Land/Set-ArcaneMage-Trousers-Land-SW-Sheet.png.meta
+- path → Art &amp; Animation: Project Grimhold/Assets/Art/Character/Sets/Sets/ArmyRanger/ClimbLadder.meta
+- path → Art &amp; Animation: Project Grimhold/Assets/Art/Character/Sets/Sets/ArmyRanger/ClimbLadder/Set-ArmyRanger-Armor-ClimbLadder-N-Sheet.png
+- path → Art &amp; Animation: Project Grimhold/Assets/Art/Character/Sets/Sets/ArmyRanger/ClimbLadder/Set-ArmyRanger-Armor-ClimbLadder-N-Sheet.png.meta
+- path → Art &amp; Animation: Project Grimhold/Assets/Art/Character/Sets/Sets/ArmyRanger/ClimbLadder/Set-ArmyRanger-Armor-ClimbLadder-NE-Sheet.png
+- path → Art &amp; Animation: Project Grimhold/Assets/Art/Character/Sets/Sets/ArmyRanger/ClimbLadder/Set-ArmyRanger-Armor-ClimbLadder-NE-Sheet.png.meta
+- path → Art &amp; Animation: Project Grimhold/Assets/Art/Character/Sets/Sets/ArmyRanger/ClimbLadder/Set-ArmyRanger-Armor-ClimbLadder-NW-Sheet.png
+- path → Art &amp; Animation: Project Grimhold/Assets/Art/Character/Sets/Sets/ArmyRanger/ClimbLadder/Set-ArmyRanger-Armor-ClimbLadder-NW-Sheet.png.meta
+- path → Art &amp; Animation: Project Grimhold/Assets/Art/Character/Sets/Sets/ArmyRanger/ClimbLadder/Set-ArmyRanger-Hat-ClimbLadder-N-Sheet.png
+- path → Art &amp; Animation: Project Grimhold/Assets/Art/Character/Sets/Sets/ArmyRanger/ClimbLadder/Set-ArmyRanger-Hat-ClimbLadder-N-Sheet.png.meta
+- path → Art &amp; Animation: Project Grimhold/Assets/Art/Character/Sets/Sets/ArmyRanger/ClimbLadder/Set-ArmyRanger-Hat-ClimbLadder-NE-Sheet.png
+- path → Art &amp; Animation: Project Grimhold/Assets/Art/Character/Sets/Sets/ArmyRanger/ClimbLadder/Set-ArmyRanger-Hat-ClimbLadder-NE-Sheet.png.meta
+- path → Art &amp; Animation: Project Grimhold/Assets/Art/Character/Sets/Sets/ArmyRanger/ClimbLadder/Set-ArmyRanger-Hat-ClimbLadder-NW-Sheet.png
+- path → Art &amp; Animation: Project Grimhold/Assets/Art/Character/Sets/Sets/ArmyRanger/ClimbLadder/Set-ArmyRanger-Hat-ClimbLadder-NW-Sheet.png.meta
+- path → Art &amp; Animation: Project Grimhold/Assets/Art/Character/Sets/Sets/ArmyRanger/ClimbLadder/Set-ArmyRanger-LeftGlove-ClimbLadder-N-Sheet.png
+- path → Art &amp; Animation: Project Grimhold/Assets/Art/Character/Sets/Sets/ArmyRanger/ClimbLadder/Set-ArmyRanger-LeftGlove-ClimbLadder-N-Sheet.png.meta
+- path → Art &amp; Animation: Project Grimhold/Assets/Art/Character/Sets/Sets/ArmyRanger/ClimbLadder/Set-ArmyRanger-LeftGlove-ClimbLadder-NE-Sheet.png
+- path → Art &amp; Animation: Project Grimhold/Assets/Art/Character/Sets/Sets/ArmyRanger/ClimbLadder/Set-ArmyRanger-LeftGlove-ClimbLadder-NE-Sheet.png.meta
+- path → Art &amp; Animation: Project Grimhold/Assets/Art/Character/Sets/Sets/ArmyRanger/ClimbLadder/Set-ArmyRanger-LeftGlove-ClimbLadder-NW-Sheet.png
+- path → Art &amp; Animation: Project Grimhold/Assets/Art/Character/Sets/Sets/ArmyRanger/ClimbLadder/Set-ArmyRanger-LeftGlove-ClimbLadder-NW-Sheet.png.meta
+- path → Art &amp; Animation: Project Grimhold/Assets/Art/Character/Sets/Sets/ArmyRanger/ClimbLadder/Set-ArmyRanger-RightGlove-ClimbLadder-N-Sheet.png
+- path → Art &amp; Animation: Project Grimhold/Assets/Art/Character/Sets/Sets/ArmyRanger/ClimbLadder/Set-ArmyRanger-RightGlove-ClimbLadder-N-Sheet.png.meta
+- path → Art &amp; Animation: Project Grimhold/Assets/Art/Character/Sets/Sets/ArmyRanger/ClimbLadder/Set-ArmyRanger-RightGlove-ClimbLadder-NE-Sheet.png
+- path → Art &amp; Animation: Project Grimhold/Assets/Art/Character/Sets/Sets/ArmyRanger/ClimbLadder/Set-ArmyRanger-RightGlove-ClimbLadder-NE-Sheet.png.meta
+- path → Art &amp; Animation: Project Grimhold/Assets/Art/Character/Sets/Sets/ArmyRanger/ClimbLadder/Set-ArmyRanger-RightGlove-ClimbLadder-NW-Sheet.png
+- path → Art &amp; Animation: Project Grimhold/Assets/Art/Character/Sets/Sets/ArmyRanger/ClimbLadder/Set-ArmyRanger-RightGlove-ClimbLadder-NW-Sheet.png.meta
+- path → Art &amp; Animation: Project Grimhold/Assets/Art/Character/Sets/Sets/ArmyRanger/ClimbLadder/Set-ArmyRanger-Trousers-ClimbLadder-N-Sheet.png
+- path → Art &amp; Animation: Project Grimhold/Assets/Art/Character/Sets/Sets/ArmyRanger/ClimbLadder/Set-ArmyRanger-Trousers-ClimbLadder-N-Sheet.png.meta
+- path → Art &amp; Animation: Project Grimhold/Assets/Art/Character/Sets/Sets/ArmyRanger/ClimbLadder/Set-ArmyRanger-Trousers-ClimbLadder-NE-Sheet.png
+- path → Art &amp; Animation: Project Grimhold/Assets/Art/Character/Sets/Sets/ArmyRanger/ClimbLadder/Set-ArmyRanger-Trousers-ClimbLadder-NE-Sheet.png.meta
+- path → Art &amp; Animation: Project Grimhold/Assets/Art/Character/Sets/Sets/ArmyRanger/ClimbLadder/Set-ArmyRanger-Trousers-ClimbLadder-NW-Sheet.png
+- path → Art &amp; Animation: Project Grimhold/Assets/Art/Character/Sets/Sets/ArmyRanger/ClimbLadder/Set-ArmyRanger-Trousers-ClimbLadder-NW-Sheet.png.meta
+- path → Art &amp; Animation: Project Grimhold/Assets/Art/Character/Sets/Sets/ArmyRanger/ClimbRope.meta
+- path → Art &amp; Animation: Project Grimhold/Assets/Art/Character/Sets/Sets/ArmyRanger/ClimbRope/Set-ArmyRanger-Armor-ClimbRope-N-Sheet.png
+- path → Art &amp; Animation: Project Grimhold/Assets/Art/Character/Sets/Sets/ArmyRanger/ClimbRope/Set-ArmyRanger-Armor-ClimbRope-N-Sheet.png.meta
+- path → Art &amp; Animation: Project Grimhold/Assets/Art/Character/Sets/Sets/ArmyRanger/ClimbRope/Set-ArmyRanger-Armor-ClimbRope-NE-Sheet.png
+- path → Art &amp; Animation: Project Grimhold/Assets/Art/Character/Sets/Sets/ArmyRanger/ClimbRope/Set-ArmyRanger-Armor-ClimbRope-NE-Sheet.png.meta
+- path → Art &amp; Animation: Project Grimhold/Assets/Art/Character/Sets/Sets/ArmyRanger/ClimbRope/Set-ArmyRanger-Armor-ClimbRope-NW-Sheet.png
+- path → Art &amp; Animation: Project Grimhold/Assets/Art/Character/Sets/Sets/ArmyRanger/ClimbRope/Set-ArmyRanger-Armor-ClimbRope-NW-Sheet.png.meta
+- path → Art &amp; Animation: Project Grimhold/Assets/Art/Character/Sets/Sets/ArmyRanger/ClimbRope/Set-ArmyRanger-Hat-ClimbRope-N-Sheet.png
+- path → Art &amp; Animation: Project Grimhold/Assets/Art/Character/Sets/Sets/ArmyRanger/ClimbRope/Set-ArmyRanger-Hat-ClimbRope-N-Sheet.png.meta
+- path → Art &amp; Animation: Project Grimhold/Assets/Art/Character/Sets/Sets/ArmyRanger/ClimbRope/Set-ArmyRanger-Hat-ClimbRope-NE-Sheet.png
+- path → Art &amp; Animation: Project Grimhold/Assets/Art/Character/Sets/Sets/ArmyRanger/ClimbRope/Set-ArmyRanger-Hat-ClimbRope-NE-Sheet.png.meta
+- path → Art &amp; Animation: Project Grimhold/Assets/Art/Character/Sets/Sets/ArmyRanger/ClimbRope/Set-ArmyRanger-Hat-ClimbRope-NW-Sheet.png
+- path → Art &amp; Animation: Project Grimhold/Assets/Art/Character/Sets/Sets/ArmyRanger/ClimbRope/Set-ArmyRanger-Hat-ClimbRope-NW-Sheet.png.meta
+- path → Art &amp; Animation: Project Grimhold/Assets/Art/Character/Sets/Sets/ArmyRanger/ClimbRope/Set-ArmyRanger-LeftGlove-ClimbRope-N-Sheet.png
+- path → Art &amp; Animation: Project Grimhold/Assets/Art/Character/Sets/Sets/ArmyRanger/ClimbRope/Set-ArmyRanger-LeftGlove-ClimbRope-N-Sheet.png.meta
+- path → Art &amp; Animation: Project Grimhold/Assets/Art/Character/Sets/Sets/ArmyRanger/ClimbRope/Set-ArmyRanger-LeftGlove-ClimbRope-NE-Sheet.png
+- path → Art &amp; Animation: Project Grimhold/Assets/Art/Character/Sets/Sets/ArmyRanger/ClimbRope/Set-ArmyRanger-LeftGlove-ClimbRope-NE-Sheet.png.meta
+- path → Art &amp; Animation: Project Grimhold/Assets/Art/Character/Sets/Sets/ArmyRanger/ClimbRope/Set-ArmyRanger-LeftGlove-ClimbRope-NW-Sheet.png
+- path → Art &amp; Animation: Project Grimhold/Assets/Art/Character/Sets/Sets/ArmyRanger/ClimbRope/Set-ArmyRanger-LeftGlove-ClimbRope-NW-Sheet.png.meta
+- path → Art &amp; Animation: Project Grimhold/Assets/Art/Character/Sets/Sets/ArmyRanger/ClimbRope/Set-ArmyRanger-RightGlove-ClimbRope-N-Sheet.png
+- path → Art &amp; Animation: Project Grimhold/Assets/Art/Character/Sets/Sets/ArmyRanger/ClimbRope/Set-ArmyRanger-RightGlove-ClimbRope-N-Sheet.png.meta
+- path → Art &amp; Animation: Project Grimhold/Assets/Art/Character/Sets/Sets/ArmyRanger/ClimbRope/Set-ArmyRanger-RightGlove-ClimbRope-NE-Sheet.png
+- path → Art &amp; Animation: Project Grimhold/Assets/Art/Character/Sets/Sets/ArmyRanger/ClimbRope/Set-ArmyRanger-RightGlove-ClimbRope-NE-Sheet.png.meta
+- path → Art &amp; Animation: Project Grimhold/Assets/Art/Character/Sets/Sets/ArmyRanger/ClimbRope/Set-ArmyRanger-RightGlove-ClimbRope-NW-Sheet.png
+- path → Art &amp; Animation: Project Grimhold/Assets/Art/Character/Sets/Sets/ArmyRanger/ClimbRope/Set-ArmyRanger-RightGlove-ClimbRope-NW-Sheet.png.meta
+- path → Art &amp; Animation: Project Grimhold/Assets/Art/Character/Sets/Sets/ArmyRanger/ClimbRope/Set-ArmyRanger-Trousers-ClimbRope-N-Sheet.png
+- path → Art &amp; Animation: Project Grimhold/Assets/Art/Character/Sets/Sets/ArmyRanger/ClimbRope/Set-ArmyRanger-Trousers-ClimbRope-N-Sheet.png.meta
+- path → Art &amp; Animation: Project Grimhold/Assets/Art/Character/Sets/Sets/ArmyRanger/ClimbRope/Set-ArmyRanger-Trousers-ClimbRope-NE-Sheet.png
+- path → Art &amp; Animation: Project Grimhold/Assets/Art/Character/Sets/Sets/ArmyRanger/ClimbRope/Set-ArmyRanger-Trousers-ClimbRope-NE-Sheet.png.meta
+- path → Art &amp; Animation: Project Grimhold/Assets/Art/Character/Sets/Sets/ArmyRanger/ClimbRope/Set-ArmyRanger-Trousers-ClimbRope-NW-Sheet.png
+- path → Art &amp; Animation: Project Grimhold/Assets/Art/Character/Sets/Sets/ArmyRanger/ClimbRope/Set-ArmyRanger-Trousers-ClimbRope-NW-Sheet.png.meta
+- path → Art &amp; Animation: Project Grimhold/Assets/Art/Character/Sets/Sets/ArmyRanger/Fall.meta
+- path → Art &amp; Animation: Project Grimhold/Assets/Art/Character/Sets/Sets/ArmyRanger/Fall/Set-ArmyRanger-Armor-Fall-N-Sheet.png
+- path → Art &amp; Animation: Project Grimhold/Assets/Art/Character/Sets/Sets/ArmyRanger/Fall/Set-ArmyRanger-Armor-Fall-N-Sheet.png.meta
+- path → Art &amp; Animation: Project Grimhold/Assets/Art/Character/Sets/Sets/ArmyRanger/Fall/Set-ArmyRanger-Armor-Fall-NE-Sheet.png
+- path → Art &amp; Animation: Project Grimhold/Assets/Art/Character/Sets/Sets/ArmyRanger/Fall/Set-ArmyRanger-Armor-Fall-NE-Sheet.png.meta
+- path → Art &amp; Animation: Project Grimhold/Assets/Art/Character/Sets/Sets/ArmyRanger/Fall/Set-ArmyRanger-Armor-Fall-NW-Sheet.png
+- path → Art &amp; Animation: Project Grimhold/Assets/Art/Character/Sets/Sets/ArmyRanger/Fall/Set-ArmyRanger-Armor-Fall-NW-Sheet.png.meta
+- path → Art &amp; Animation: Project Grimhold/Assets/Art/Character/Sets/Sets/ArmyRanger/Fall/Set-ArmyRanger-Armor-Fall-S-Sheet.png
+- path → Art &amp; Animation: Project Grimhold/Assets/Art/Character/Sets/Sets/ArmyRanger/Fall/Set-ArmyRanger-Armor-Fall-S-Sheet.png.meta
+- path → Art &amp; Animation: Project Grimhold/Assets/Art/Character/Sets/Sets/ArmyRanger/Fall/Set-ArmyRanger-Armor-Fall-SE-Sheet.png
+- path → Art &amp; Animation: Project Grimhold/Assets/Art/Character/Sets/Sets/ArmyRanger/Fall/Set-ArmyRanger-Armor-Fall-SE-Sheet.png.meta
+- path → Art &amp; Animation: Project Grimhold/Assets/Art/Character/Sets/Sets/ArmyRanger/Fall/Set-ArmyRanger-Armor-Fall-SW-Sheet.png
+- path → Art &amp; Animation: Project Grimhold/Assets/Art/Character/Sets/Sets/ArmyRanger/Fall/Set-ArmyRanger-Armor-Fall-SW-Sheet.png.meta
+- path → Art &amp; Animation: Project Grimhold/Assets/Art/Character/Sets/Sets/ArmyRanger/Fall/Set-ArmyRanger-Hat-Fall-N-Sheet.png
+- path → Art &amp; Animation: Project Grimhold/Assets/Art/Character/Sets/Sets/ArmyRanger/Fall/Set-ArmyRanger-Hat-Fall-N-Sheet.png.meta
+- path → Art &amp; Animation: Project Grimhold/Assets/Art/Character/Sets/Sets/ArmyRanger/Fall/Set-ArmyRanger-Hat-Fall-NE-Sheet.png
+- path → Art &amp; Animation: Project Grimhold/Assets/Art/Character/Sets/Sets/ArmyRanger/Fall/Set-ArmyRanger-Hat-Fall-NE-Sheet.png.meta
+- path → Art &amp; Animation: Project Grimhold/Assets/Art/Character/Sets/Sets/ArmyRanger/Fall/Set-ArmyRanger-Hat-Fall-NW-Sheet.png
+- path → Art &amp; Animation: Project Grimhold/Assets/Art/Character/Sets/Sets/ArmyRanger/Fall/Set-ArmyRanger-Hat-Fall-NW-Sheet.png.meta
+- path → Art &amp; Animation: Project Grimhold/Assets/Art/Character/Sets/Sets/ArmyRanger/Fall/Set-ArmyRanger-Hat-Fall-S-Sheet.png
+- path → Art &amp; Animation: Project Grimhold/Assets/Art/Character/Sets/Sets/ArmyRanger/Fall/Set-ArmyRanger-Hat-Fall-S-Sheet.png.meta
+- path → Art &amp; Animation: Project Grimhold/Assets/Art/Character/Sets/Sets/ArmyRanger/Fall/Set-ArmyRanger-Hat-Fall-SE-Sheet.png
+- path → Art &amp; Animation: Project Grimhold/Assets/Art/Character/Sets/Sets/ArmyRanger/Fall/Set-ArmyRanger-Hat-Fall-SE-Sheet.png.meta
+- path → Art &amp; Animation: Project Grimhold/Assets/Art/Character/Sets/Sets/ArmyRanger/Fall/Set-ArmyRanger-Hat-Fall-SW-Sheet.png
+- path → Art &amp; Animation: Project Grimhold/Assets/Art/Character/Sets/Sets/ArmyRanger/Fall/Set-ArmyRanger-Hat-Fall-SW-Sheet.png.meta
+- path → Art &amp; Animation: Project Grimhold/Assets/Art/Character/Sets/Sets/ArmyRanger/Fall/Set-ArmyRanger-LeftGlove-Fall-N-Sheet.png
+- path → Art &amp; Animation: Project Grimhold/Assets/Art/Character/Sets/Sets/ArmyRanger/Fall/Set-ArmyRanger-LeftGlove-Fall-N-Sheet.png.meta
+- path → Art &amp; Animation: Project Grimhold/Assets/Art/Character/Sets/Sets/ArmyRanger/Fall/Set-ArmyRanger-LeftGlove-Fall-NE-Sheet.png
+- path → Art &amp; Animation: Project Grimhold/Assets/Art/Character/Sets/Sets/ArmyRanger/Fall/Set-ArmyRanger-LeftGlove-Fall-NE-Sheet.png.meta
+- path → Art &amp; Animation: Project Grimhold/Assets/Art/Character/Sets/Sets/ArmyRanger/Fall/Set-ArmyRanger-LeftGlove-Fall-NW-Sheet.png
+- path → Art &amp; Animation: Project Grimhold/Assets/Art/Character/Sets/Sets/ArmyRanger/Fall/Set-ArmyRanger-LeftGlove-Fall-NW-Sheet.png.meta
+- path → Art &amp; Animation: Project Grimhold/Assets/Art/Character/Sets/Sets/ArmyRanger/Fall/Set-ArmyRanger-LeftGlove-Fall-S-Sheet.png
+- path → Art &amp; Animation: Project Grimhold/Assets/Art/Character/Sets/Sets/ArmyRanger/Fall/Set-ArmyRanger-LeftGlove-Fall-S-Sheet.png.meta
+- path → Art &amp; Animation: Project Grimhold/Assets/Art/Character/Sets/Sets/ArmyRanger/Fall/Set-ArmyRanger-LeftGlove-Fall-SE-Sheet.png
+- path → Art &amp; Animation: Project Grimhold/Assets/Art/Character/Sets/Sets/ArmyRanger/Fall/Set-ArmyRanger-LeftGlove-Fall-SE-Sheet.png.meta
+- path → Art &amp; Animation: Project Grimhold/Assets/Art/Character/Sets/Sets/ArmyRanger/Fall/Set-ArmyRanger-LeftGlove-Fall-SW-Sheet.png
+- path → Art &amp; Animation: Project Grimhold/Assets/Art/Character/Sets/Sets/ArmyRanger/Fall/Set-ArmyRanger-LeftGlove-Fall-SW-Sheet.png.meta
+- path → Art &amp; Animation: Project Grimhold/Assets/Art/Character/Sets/Sets/ArmyRanger/Fall/Set-ArmyRanger-RightGlove-Fall-N-Sheet.png
+- path → Art &amp; Animation: Project Grimhold/Assets/Art/Character/Sets/Sets/ArmyRanger/Fall/Set-ArmyRanger-RightGlove-Fall-N-Sheet.png.meta
+- path → Art &amp; Animation: Project Grimhold/Assets/Art/Character/Sets/Sets/ArmyRanger/Fall/Set-ArmyRanger-RightGlove-Fall-NE-Sheet.png
+- path → Art &amp; Animation: Project Grimhold/Assets/Art/Character/Sets/Sets/ArmyRanger/Fall/Set-ArmyRanger-RightGlove-Fall-NE-Sheet.png.meta
+- path → Art &amp; Animation: Project Grimhold/Assets/Art/Character/Sets/Sets/ArmyRanger/Fall/Set-ArmyRanger-RightGlove-Fall-NW-Sheet.png
+- path → Art &amp; Animation: Project Grimhold/Assets/Art/Character/Sets/Sets/ArmyRanger/Fall/Set-ArmyRanger-RightGlove-Fall-NW-Sheet.png.meta
+- path → Art &amp; Animation: Project Grimhold/Assets/Art/Character/Sets/Sets/ArmyRanger/Fall/Set-ArmyRanger-RightGlove-Fall-S-Sheet.png
+- path → Art &amp; Animation: Project Grimhold/Assets/Art/Character/Sets/Sets/ArmyRanger/Fall/Set-ArmyRanger-RightGlove-Fall-S-Sheet.png.meta
+- path → Art &amp; Animation: Project Grimhold/Assets/Art/Character/Sets/Sets/ArmyRanger/Fall/Set-ArmyRanger-RightGlove-Fall-SE-Sheet.png
+- path → Art &amp; Animation: Project Grimhold/Assets/Art/Character/Sets/Sets/ArmyRanger/Fall/Set-ArmyRanger-RightGlove-Fall-SE-Sheet.png.meta
+- path → Art &amp; Animation: Project Grimhold/Assets/Art/Character/Sets/Sets/ArmyRanger/Fall/Set-ArmyRanger-RightGlove-Fall-SW-Sheet.png
+- path → Art &amp; Animation: Project Grimhold/Assets/Art/Character/Sets/Sets/ArmyRanger/Fall/Set-ArmyRanger-RightGlove-Fall-SW-Sheet.png.meta
+- path → Art &amp; Animation: Project Grimhold/Assets/Art/Character/Sets/Sets/ArmyRanger/Fall/Set-ArmyRanger-Trousers-Fall-N-Sheet.png
+- path → Art &amp; Animation: Project Grimhold/Assets/Art/Character/Sets/Sets/ArmyRanger/Fall/Set-ArmyRanger-Trousers-Fall-N-Sheet.png.meta
+- path → Art &amp; Animation: Project Grimhold/Assets/Art/Character/Sets/Sets/ArmyRanger/Fall/Set-ArmyRanger-Trousers-Fall-NE-Sheet.png
+- path → Art &amp; Animation: Project Grimhold/Assets/Art/Character/Sets/Sets/ArmyRanger/Fall/Set-ArmyRanger-Trousers-Fall-NE-Sheet.png.meta
+- path → Art &amp; Animation: Project Grimhold/Assets/Art/Character/Sets/Sets/ArmyRanger/Fall/Set-ArmyRanger-Trousers-Fall-NW-Sheet.png
+- path → Art &amp; Animation: Project Grimhold/Assets/Art/Character/Sets/Sets/ArmyRanger/Fall/Set-ArmyRanger-Trousers-Fall-NW-Sheet.png.meta
+- path → Art &amp; Animation: Project Grimhold/Assets/Art/Character/Sets/Sets/ArmyRanger/Fall/Set-ArmyRanger-Trousers-Fall-S-Sheet.png
+- path → Art &amp; Animation: Project Grimhold/Assets/Art/Character/Sets/Sets/ArmyRanger/Fall/Set-ArmyRanger-Trousers-Fall-S-Sheet.png.meta
+- path → Art &amp; Animation: Project Grimhold/Assets/Art/Character/Sets/Sets/ArmyRanger/Fall/Set-ArmyRanger-Trousers-Fall-SE-Sheet.png
+- path → Art &amp; Animation: Project Grimhold/Assets/Art/Character/Sets/Sets/ArmyRanger/Fall/Set-ArmyRanger-Trousers-Fall-SE-Sheet.png.meta
+- path → Art &amp; Animation: Project Grimhold/Assets/Art/Character/Sets/Sets/ArmyRanger/Fall/Set-ArmyRanger-Trousers-Fall-SW-Sheet.png
+- path → Art &amp; Animation: Project Grimhold/Assets/Art/Character/Sets/Sets/ArmyRanger/Fall/Set-ArmyRanger-Trousers-Fall-SW-Sheet.png.meta
+- path → Art &amp; Animation: Project Grimhold/Assets/Art/Character/Sets/Sets/ArmyRanger/Land.meta
+- path → Art &amp; Animation: Project Grimhold/Assets/Art/Character/Sets/Sets/ArmyRanger/Land/Set-ArmyRanger-Armor-Land-N-Sheet.png
+- path → Art &amp; Animation: Project Grimhold/Assets/Art/Character/Sets/Sets/ArmyRanger/Land/Set-ArmyRanger-Armor-Land-N-Sheet.png.meta
+- path → Art &amp; Animation: Project Grimhold/Assets/Art/Character/Sets/Sets/ArmyRanger/Land/Set-ArmyRanger-Armor-Land-NE-Sheet.png
+- path → Art &amp; Animation: Project Grimhold/Assets/Art/Character/Sets/Sets/ArmyRanger/Land/Set-ArmyRanger-Armor-Land-NE-Sheet.png.meta
+- path → Art &amp; Animation: Project Grimhold/Assets/Art/Character/Sets/Sets/ArmyRanger/Land/Set-ArmyRanger-Armor-Land-NW-Sheet.png
+- path → Art &amp; Animation: Project Grimhold/Assets/Art/Character/Sets/Sets/ArmyRanger/Land/Set-ArmyRanger-Armor-Land-NW-Sheet.png.meta
+- path → Art &amp; Animation: Project Grimhold/Assets/Art/Character/Sets/Sets/ArmyRanger/Land/Set-ArmyRanger-Armor-Land-S-Sheet.png
+- path → Art &amp; Animation: Project Grimhold/Assets/Art/Character/Sets/Sets/ArmyRanger/Land/Set-ArmyRanger-Armor-Land-S-Sheet.png.meta
+- path → Art &amp; Animation: Project Grimhold/Assets/Art/Character/Sets/Sets/ArmyRanger/Land/Set-ArmyRanger-Armor-Land-SE-Sheet.png
+- path → Art &amp; Animation: Project Grimhold/Assets/Art/Character/Sets/Sets/ArmyRanger/Land/Set-ArmyRanger-Armor-Land-SE-Sheet.png.meta
+- path → Art &amp; Animation: Project Grimhold/Assets/Art/Character/Sets/Sets/ArmyRanger/Land/Set-ArmyRanger-Armor-Land-SW-Sheet.png
+- path → Art &amp; Animation: Project Grimhold/Assets/Art/Character/Sets/Sets/ArmyRanger/Land/Set-ArmyRanger-Armor-Land-SW-Sheet.png.meta
+- path → Art &amp; Animation: Project Grimhold/Assets/Art/Character/Sets/Sets/ArmyRanger/Land/Set-ArmyRanger-Hat-Land-N-Sheet.png
+- path → Art &amp; Animation: Project Grimhold/Assets/Art/Character/Sets/Sets/ArmyRanger/Land/Set-ArmyRanger-Hat-Land-N-Sheet.png.meta
+- path → Art &amp; Animation: Project Grimhold/Assets/Art/Character/Sets/Sets/ArmyRanger/Land/Set-ArmyRanger-Hat-Land-NE-Sheet.png
+- path → Art &amp; Animation: Project Grimhold/Assets/Art/Character/Sets/Sets/ArmyRanger/Land/Set-ArmyRanger-Hat-Land-NE-Sheet.png.meta
+- path → Art &amp; Animation: Project Grimhold/Assets/Art/Character/Sets/Sets/ArmyRanger/Land/Set-ArmyRanger-Hat-Land-NW-Sheet.png
+- path → Art &amp; Animation: Project Grimhold/Assets/Art/Character/Sets/Sets/ArmyRanger/Land/Set-ArmyRanger-Hat-Land-NW-Sheet.png.meta
+- path → Art &amp; Animation: Project Grimhold/Assets/Art/Character/Sets/Sets/ArmyRanger/Land/Set-ArmyRanger-Hat-Land-S-Sheet.png
+- path → Art &amp; Animation: Project Grimhold/Assets/Art/Character/Sets/Sets/ArmyRanger/Land/Set-ArmyRanger-Hat-Land-S-Sheet.png.meta
+- path → Art &amp; Animation: Project Grimhold/Assets/Art/Character/Sets/Sets/ArmyRanger/Land/Set-ArmyRanger-Hat-Land-SE-Sheet.png
+- path → Art &amp; Animation: Project Grimhold/Assets/Art/Character/Sets/Sets/ArmyRanger/Land/Set-ArmyRanger-Hat-Land-SE-Sheet.png.meta
+- path → Art &amp; Animation: Project Grimhold/Assets/Art/Character/Sets/Sets/ArmyRanger/Land/Set-ArmyRanger-Hat-Land-SW-Sheet.png
+- path → Art &amp; Animation: Project Grimhold/Assets/Art/Character/Sets/Sets/ArmyRanger/Land/Set-ArmyRanger-Hat-Land-SW-Sheet.png.meta
+- path → Art &amp; Animation: Project Grimhold/Assets/Art/Character/Sets/Sets/ArmyRanger/Land/Set-ArmyRanger-LeftGlove-Land-N-Sheet.png
+- path → Art &amp; Animation: Project Grimhold/Assets/Art/Character/Sets/Sets/ArmyRanger/Land/Set-ArmyRanger-LeftGlove-Land-N-Sheet.png.meta
+- path → Art &amp; Animation: Project Grimhold/Assets/Art/Character/Sets/Sets/ArmyRanger/Land/Set-ArmyRanger-LeftGlove-Land-NE-Sheet.png
+- path → Art &amp; Animation: Project Grimhold/Assets/Art/Character/Sets/Sets/ArmyRanger/Land/Set-ArmyRanger-LeftGlove-Land-NE-Sheet.png.meta
+- path → Art &amp; Animation: Project Grimhold/Assets/Art/Character/Sets/Sets/ArmyRanger/Land/Set-ArmyRanger-LeftGlove-Land-NW-Sheet.png
+- path → Art &amp; Animation: Project Grimhold/Assets/Art/Character/Sets/Sets/ArmyRanger/Land/Set-ArmyRanger-LeftGlove-Land-NW-Sheet.png.meta
+- path → Art &amp; Animation: Project Grimhold/Assets/Art/Character/Sets/Sets/ArmyRanger/Land/Set-ArmyRanger-LeftGlove-Land-S-Sheet.png
+- path → Art &amp; Animation: Project Grimhold/Assets/Art/Character/Sets/Sets/ArmyRanger/Land/Set-ArmyRanger-LeftGlove-Land-S-Sheet.png.meta
+- path → Art &amp; Animation: Project Grimhold/Assets/Art/Character/Sets/Sets/ArmyRanger/Land/Set-ArmyRanger-LeftGlove-Land-SE-Sheet.png
+- path → Art &amp; Animation: Project Grimhold/Assets/Art/Character/Sets/Sets/ArmyRanger/Land/Set-ArmyRanger-LeftGlove-Land-SE-Sheet.png.meta
+- path → Art &amp; Animation: Project Grimhold/Assets/Art/Character/Sets/Sets/ArmyRanger/Land/Set-ArmyRanger-LeftGlove-Land-SW-Sheet.png
+- path → Art &amp; Animation: Project Grimhold/Assets/Art/Character/Sets/Sets/ArmyRanger/Land/Set-ArmyRanger-LeftGlove-Land-SW-Sheet.png.meta
+- path → Art &amp; Animation: Project Grimhold/Assets/Art/Character/Sets/Sets/ArmyRanger/Land/Set-ArmyRanger-RightGlove-Land-N-Sheet.png
+- path → Art &amp; Animation: Project Grimhold/Assets/Art/Character/Sets/Sets/ArmyRanger/Land/Set-ArmyRanger-RightGlove-Land-N-Sheet.png.meta
+- path → Art &amp; Animation: Project Grimhold/Assets/Art/Character/Sets/Sets/ArmyRanger/Land/Set-ArmyRanger-RightGlove-Land-NE-Sheet.png
+- path → Art &amp; Animation: Project Grimhold/Assets/Art/Character/Sets/Sets/ArmyRanger/Land/Set-ArmyRanger-RightGlove-Land-NE-Sheet.png.meta
+- path → Art &amp; Animation: Project Grimhold/Assets/Art/Character/Sets/Sets/ArmyRanger/Land/Set-ArmyRanger-RightGlove-Land-NW-Sheet.png
+- path → Art &amp; Animation: Project Grimhold/Assets/Art/Character/Sets/Sets/ArmyRanger/Land/Set-ArmyRanger-RightGlove-Land-NW-Sheet.png.meta
+- path → Art &amp; Animation: Project Grimhold/Assets/Art/Character/Sets/Sets/ArmyRanger/Land/Set-ArmyRanger-RightGlove-Land-S-Sheet.png
+- path → Art &amp; Animation: Project Grimhold/Assets/Art/Character/Sets/Sets/ArmyRanger/Land/Set-ArmyRanger-RightGlove-Land-S-Sheet.png.meta
+- path → Art &amp; Animation: Project Grimhold/Assets/Art/Character/Sets/Sets/ArmyRanger/Land/Set-ArmyRanger-RightGlove-Land-SE-Sheet.png
+- path → Art &amp; Animation: Project Grimhold/Assets/Art/Character/Sets/Sets/ArmyRanger/Land/Set-ArmyRanger-RightGlove-Land-SE-Sheet.png.meta
+- path → Art &amp; Animation: Project Grimhold/Assets/Art/Character/Sets/Sets/ArmyRanger/Land/Set-ArmyRanger-RightGlove-Land-SW-Sheet.png
+- path → Art &amp; Animation: Project Grimhold/Assets/Art/Character/Sets/Sets/ArmyRanger/Land/Set-ArmyRanger-RightGlove-Land-SW-Sheet.png.meta
+- path → Art &amp; Animation: Project Grimhold/Assets/Art/Character/Sets/Sets/ArmyRanger/Land/Set-ArmyRanger-Trousers-Land-N-Sheet.png
+- path → Art &amp; Animation: Project Grimhold/Assets/Art/Character/Sets/Sets/ArmyRanger/Land/Set-ArmyRanger-Trousers-Land-N-Sheet.png.meta
+- path → Art &amp; Animation: Project Grimhold/Assets/Art/Character/Sets/Sets/ArmyRanger/Land/Set-ArmyRanger-Trousers-Land-NE-Sheet.png
+- path → Art &amp; Animation: Project Grimhold/Assets/Art/Character/Sets/Sets/ArmyRanger/Land/Set-ArmyRanger-Trousers-Land-NE-Sheet.png.meta
+- path → Art &amp; Animation: Project Grimhold/Assets/Art/Character/Sets/Sets/ArmyRanger/Land/Set-ArmyRanger-Trousers-Land-NW-Sheet.png
+- path → Art &amp; Animation: Project Grimhold/Assets/Art/Character/Sets/Sets/ArmyRanger/Land/Set-ArmyRanger-Trousers-Land-NW-Sheet.png.meta
+- path → Art &amp; Animation: Project Grimhold/Assets/Art/Character/Sets/Sets/ArmyRanger/Land/Set-ArmyRanger-Trousers-Land-S-Sheet.png
+- path → Art &amp; Animation: Project Grimhold/Assets/Art/Character/Sets/Sets/ArmyRanger/Land/Set-ArmyRanger-Trousers-Land-S-Sheet.png.meta
+- path → Art &amp; Animation: Project Grimhold/Assets/Art/Character/Sets/Sets/ArmyRanger/Land/Set-ArmyRanger-Trousers-Land-SE-Sheet.png
+- path → Art &amp; Animation: Project Grimhold/Assets/Art/Character/Sets/Sets/ArmyRanger/Land/Set-ArmyRanger-Trousers-Land-SE-Sheet.png.meta
+- path → Art &amp; Animation: Project Grimhold/Assets/Art/Character/Sets/Sets/ArmyRanger/Land/Set-ArmyRanger-Trousers-Land-SW-Sheet.png
+- path → Art &amp; Animation: Project Grimhold/Assets/Art/Character/Sets/Sets/ArmyRanger/Land/Set-ArmyRanger-Trousers-Land-SW-Sheet.png.meta
+- path → Art &amp; Animation: Project Grimhold/Assets/Art/Character/Sets/Sets/FireMage/ClimbLadder.meta
+- path → Art &amp; Animation: Project Grimhold/Assets/Art/Character/Sets/Sets/FireMage/ClimbLadder/Set-FireMage-Garb-ClimbLadder-N-Sheet.png
+- path → Art &amp; Animation: Project Grimhold/Assets/Art/Character/Sets/Sets/FireMage/ClimbLadder/Set-FireMage-Garb-ClimbLadder-N-Sheet.png.meta
+- path → Art &amp; Animation: Project Grimhold/Assets/Art/Character/Sets/Sets/FireMage/ClimbLadder/Set-FireMage-Garb-ClimbLadder-NE-Sheet.png
+- path → Art &amp; Animation: Project Grimhold/Assets/Art/Character/Sets/Sets/FireMage/ClimbLadder/Set-FireMage-Garb-ClimbLadder-NE-Sheet.png.meta
+- path → Art &amp; Animation: Project Grimhold/Assets/Art/Character/Sets/Sets/FireMage/ClimbLadder/Set-FireMage-Garb-ClimbLadder-NW-Sheet.png
+- path → Art &amp; Animation: Project Grimhold/Assets/Art/Character/Sets/Sets/FireMage/ClimbLadder/Set-FireMage-Garb-ClimbLadder-NW-Sheet.png.meta
+- path → Art &amp; Animation: Project Grimhold/Assets/Art/Character/Sets/Sets/FireMage/ClimbLadder/Set-FireMage-Hood-ClimbLadder-N-Sheet.png
+- path → Art &amp; Animation: Project Grimhold/Assets/Art/Character/Sets/Sets/FireMage/ClimbLadder/Set-FireMage-Hood-ClimbLadder-N-Sheet.png.meta
+- path → Art &amp; Animation: Project Grimhold/Assets/Art/Character/Sets/Sets/FireMage/ClimbLadder/Set-FireMage-Hood-ClimbLadder-NE-Sheet.png
+- path → Art &amp; Animation: Project Grimhold/Assets/Art/Character/Sets/Sets/FireMage/ClimbLadder/Set-FireMage-Hood-ClimbLadder-NE-Sheet.png.meta
+- path → Art &amp; Animation: Project Grimhold/Assets/Art/Character/Sets/Sets/FireMage/ClimbLadder/Set-FireMage-Hood-ClimbLadder-NW-Sheet.png
+- path → Art &amp; Animation: Project Grimhold/Assets/Art/Character/Sets/Sets/FireMage/ClimbLadder/Set-FireMage-Hood-ClimbLadder-NW-Sheet.png.meta
+- path → Art &amp; Animation: Project Grimhold/Assets/Art/Character/Sets/Sets/FireMage/ClimbLadder/Set-FireMage-LeftGlove-ClimbLadder-N-Sheet.png
+- path → Art &amp; Animation: Project Grimhold/Assets/Art/Character/Sets/Sets/FireMage/ClimbLadder/Set-FireMage-LeftGlove-ClimbLadder-N-Sheet.png.meta
+- path → Art &amp; Animation: Project Grimhold/Assets/Art/Character/Sets/Sets/FireMage/ClimbLadder/Set-FireMage-LeftGlove-ClimbLadder-NE-Sheet.png
+- path → Art &amp; Animation: Project Grimhold/Assets/Art/Character/Sets/Sets/FireMage/ClimbLadder/Set-FireMage-LeftGlove-ClimbLadder-NE-Sheet.png.meta
+- path → Art &amp; Animation: Project Grimhold/Assets/Art/Character/Sets/Sets/FireMage/ClimbLadder/Set-FireMage-LeftGlove-ClimbLadder-NW-Sheet.png
+- path → Art &amp; Animation: Project Grimhold/Assets/Art/Character/Sets/Sets/FireMage/ClimbLadder/Set-FireMage-LeftGlove-ClimbLadder-NW-Sheet.png.meta
+- path → Art &amp; Animation: Project Grimhold/Assets/Art/Character/Sets/Sets/FireMage/ClimbLadder/Set-FireMage-RightGlove-ClimbLadder-N-Sheet.png
+- path → Art &amp; Animation: Project Grimhold/Assets/Art/Character/Sets/Sets/FireMage/ClimbLadder/Set-FireMage-RightGlove-ClimbLadder-N-Sheet.png.meta
+- path → Art &amp; Animation: Project Grimhold/Assets/Art/Character/Sets/Sets/FireMage/ClimbLadder/Set-FireMage-RightGlove-ClimbLadder-NE-Sheet.png
+- path → Art &amp; Animation: Project Grimhold/Assets/Art/Character/Sets/Sets/FireMage/ClimbLadder/Set-FireMage-RightGlove-ClimbLadder-NE-Sheet.png.meta
+- path → Art &amp; Animation: Project Grimhold/Assets/Art/Character/Sets/Sets/FireMage/ClimbLadder/Set-FireMage-RightGlove-ClimbLadder-NW-Sheet.png
+- path → Art &amp; Animation: Project Grimhold/Assets/Art/Character/Sets/Sets/FireMage/ClimbLadder/Set-FireMage-RightGlove-ClimbLadder-NW-Sheet.png.meta
+- path → Art &amp; Animation: Project Grimhold/Assets/Art/Character/Sets/Sets/FireMage/ClimbLadder/Set-FireMage-Trousers-ClimbLadder-N-Sheet.png
+- path → Art &amp; Animation: Project Grimhold/Assets/Art/Character/Sets/Sets/FireMage/ClimbLadder/Set-FireMage-Trousers-ClimbLadder-N-Sheet.png.meta
+- path → Art &amp; Animation: Project Grimhold/Assets/Art/Character/Sets/Sets/FireMage/ClimbLadder/Set-FireMage-Trousers-ClimbLadder-NE-Sheet.png
+- path → Art &amp; Animation: Project Grimhold/Assets/Art/Character/Sets/Sets/FireMage/ClimbLadder/Set-FireMage-Trousers-ClimbLadder-NE-Sheet.png.meta
+- path → Art &amp; Animation: Project Grimhold/Assets/Art/Character/Sets/Sets/FireMage/ClimbLadder/Set-FireMage-Trousers-ClimbLadder-NW-Sheet.png
+- path → Art &amp; Animation: Project Grimhold/Assets/Art/Character/Sets/Sets/FireMage/ClimbLadder/Set-FireMage-Trousers-ClimbLadder-NW-Sheet.png.meta
+- path → Art &amp; Animation: Project Grimhold/Assets/Art/Character/Sets/Sets/FireMage/ClimbRope.meta
+- path → Art &amp; Animation: Project Grimhold/Assets/Art/Character/Sets/Sets/FireMage/ClimbRope/Set-FireMage-Garb-ClimbRope-N-Sheet.png
+- path → Art &amp; Animation: Project Grimhold/Assets/Art/Character/Sets/Sets/FireMage/ClimbRope/Set-FireMage-Garb-ClimbRope-N-Sheet.png.meta
+- path → Art &amp; Animation: Project Grimhold/Assets/Art/Character/Sets/Sets/FireMage/ClimbRope/Set-FireMage-Garb-ClimbRope-NE-Sheet.png
+- path → Art &amp; Animation: Project Grimhold/Assets/Art/Character/Sets/Sets/FireMage/ClimbRope/Set-FireMage-Garb-ClimbRope-NE-Sheet.png.meta
+- path → Art &amp; Animation: Project Grimhold/Assets/Art/Character/Sets/Sets/FireMage/ClimbRope/Set-FireMage-Garb-ClimbRope-NW-Sheet.png
+- path → Art &amp; Animation: Project Grimhold/Assets/Art/Character/Sets/Sets/FireMage/ClimbRope/Set-FireMage-Garb-ClimbRope-NW-Sheet.png.meta
+- path → Art &amp; Animation: Project Grimhold/Assets/Art/Character/Sets/Sets/FireMage/ClimbRope/Set-FireMage-Hood-ClimbRope-N-Sheet.png
+- path → Art &amp; Animation: Project Grimhold/Assets/Art/Character/Sets/Sets/FireMage/ClimbRope/Set-FireMage-Hood-ClimbRope-N-Sheet.png.meta
+- path → Art &amp; Animation: Project Grimhold/Assets/Art/Character/Sets/Sets/FireMage/ClimbRope/Set-FireMage-Hood-ClimbRope-NE-Sheet.png
+- path → Art &amp; Animation: Project Grimhold/Assets/Art/Character/Sets/Sets/FireMage/ClimbRope/Set-FireMage-Hood-ClimbRope-NE-Sheet.png.meta
+- path → Art &amp; Animation: Project Grimhold/Assets/Art/Character/Sets/Sets/FireMage/ClimbRope/Set-FireMage-Hood-ClimbRope-NW-Sheet.png
+- path → Art &amp; Animation: Project Grimhold/Assets/Art/Character/Sets/Sets/FireMage/ClimbRope/Set-FireMage-Hood-ClimbRope-NW-Sheet.png.meta
+- path → Art &amp; Animation: Project Grimhold/Assets/Art/Character/Sets/Sets/FireMage/ClimbRope/Set-FireMage-LeftGlove-ClimbRope-N-Sheet.png
+- path → Art &amp; Animation: Project Grimhold/Assets/Art/Character/Sets/Sets/FireMage/ClimbRope/Set-FireMage-LeftGlove-ClimbRope-N-Sheet.png.meta
+- path → Art &amp; Animation: Project Grimhold/Assets/Art/Character/Sets/Sets/FireMage/ClimbRope/Set-FireMage-LeftGlove-ClimbRope-NE-Sheet.png
+- path → Art &amp; Animation: Project Grimhold/Assets/Art/Character/Sets/Sets/FireMage/ClimbRope/Set-FireMage-LeftGlove-ClimbRope-NE-Sheet.png.meta
+- path → Art &amp; Animation: Project Grimhold/Assets/Art/Character/Sets/Sets/FireMage/ClimbRope/Set-FireMage-LeftGlove-ClimbRope-NW-Sheet.png
+- path → Art &amp; Animation: Project Grimhold/Assets/Art/Character/Sets/Sets/FireMage/ClimbRope/Set-FireMage-LeftGlove-ClimbRope-NW-Sheet.png.meta
+- path → Art &amp; Animation: Project Grimhold/Assets/Art/Character/Sets/Sets/FireMage/ClimbRope/Set-FireMage-RightGlove-ClimbRope-N-Sheet.png
+- path → Art &amp; Animation: Project Grimhold/Assets/Art/Character/Sets/Sets/FireMage/ClimbRope/Set-FireMage-RightGlove-ClimbRope-N-Sheet.png.meta
+- path → Art &amp; Animation: Project Grimhold/Assets/Art/Character/Sets/Sets/FireMage/ClimbRope/Set-FireMage-RightGlove-ClimbRope-NE-Sheet.png
+- path → Art &amp; Animation: Project Grimhold/Assets/Art/Character/Sets/Sets/FireMage/ClimbRope/Set-FireMage-RightGlove-ClimbRope-NE-Sheet.png.meta
+- path → Art &amp; Animation: Project Grimhold/Assets/Art/Character/Sets/Sets/FireMage/ClimbRope/Set-FireMage-RightGlove-ClimbRope-NW-Sheet.png
+- path → Art &amp; Animation: Project Grimhold/Assets/Art/Character/Sets/Sets/FireMage/ClimbRope/Set-FireMage-RightGlove-ClimbRope-NW-Sheet.png.meta
+- path → Art &amp; Animation: Project Grimhold/Assets/Art/Character/Sets/Sets/FireMage/ClimbRope/Set-FireMage-Trousers-ClimbRope-N-Sheet.png
+- path → Art &amp; Animation: Project Grimhold/Assets/Art/Character/Sets/Sets/FireMage/ClimbRope/Set-FireMage-Trousers-ClimbRope-N-Sheet.png.meta
+- path → Art &amp; Animation: Project Grimhold/Assets/Art/Character/Sets/Sets/FireMage/ClimbRope/Set-FireMage-Trousers-ClimbRope-NE-Sheet.png
+- path → Art &amp; Animation: Project Grimhold/Assets/Art/Character/Sets/Sets/FireMage/ClimbRope/Set-FireMage-Trousers-ClimbRope-NE-Sheet.png.meta
+- path → Art &amp; Animation: Project Grimhold/Assets/Art/Character/Sets/Sets/FireMage/ClimbRope/Set-FireMage-Trousers-ClimbRope-NW-Sheet.png
+- path → Art &amp; Animation: Project Grimhold/Assets/Art/Character/Sets/Sets/FireMage/ClimbRope/Set-FireMage-Trousers-ClimbRope-NW-Sheet.png.meta
+- path → Art &amp; Animation: Project Grimhold/Assets/Art/Character/Sets/Sets/FireMage/Fall.meta
+- path → Art &amp; Animation: Project Grimhold/Assets/Art/Character/Sets/Sets/FireMage/Fall/Set-FireMage-Garb-Fall-N-Sheet.png
+- path → Art &amp; Animation: Project Grimhold/Assets/Art/Character/Sets/Sets/FireMage/Fall/Set-FireMage-Garb-Fall-N-Sheet.png.meta
+- path → Art &amp; Animation: Project Grimhold/Assets/Art/Character/Sets/Sets/FireMage/Fall/Set-FireMage-Garb-Fall-NE-Sheet.png
+- path → Art &amp; Animation: Project Grimhold/Assets/Art/Character/Sets/Sets/FireMage/Fall/Set-FireMage-Garb-Fall-NE-Sheet.png.meta
+- path → Art &amp; Animation: Project Grimhold/Assets/Art/Character/Sets/Sets/FireMage/Fall/Set-FireMage-Garb-Fall-NW-Sheet.png
+- path → Art &amp; Animation: Project Grimhold/Assets/Art/Character/Sets/Sets/FireMage/Fall/Set-FireMage-Garb-Fall-NW-Sheet.png.meta
+- path → Art &amp; Animation: Project Grimhold/Assets/Art/Character/Sets/Sets/FireMage/Fall/Set-FireMage-Garb-Fall-S-Sheet.png
+- path → Art &amp; Animation: Project Grimhold/Assets/Art/Character/Sets/Sets/FireMage/Fall/Set-FireMage-Garb-Fall-S-Sheet.png.meta
+- path → Art &amp; Animation: Project Grimhold/Assets/Art/Character/Sets/Sets/FireMage/Fall/Set-FireMage-Garb-Fall-SE-Sheet.png
+- path → Art &amp; Animation: Project Grimhold/Assets/Art/Character/Sets/Sets/FireMage/Fall/Set-FireMage-Garb-Fall-SE-Sheet.png.meta
+- path → Art &amp; Animation: Project Grimhold/Assets/Art/Character/Sets/Sets/FireMage/Fall/Set-FireMage-Garb-Fall-SW-Sheet.png
+- path → Art &amp; Animation: Project Grimhold/Assets/Art/Character/Sets/Sets/FireMage/Fall/Set-FireMage-Garb-Fall-SW-Sheet.png.meta
+- path → Art &amp; Animation: Project Grimhold/Assets/Art/Character/Sets/Sets/FireMage/Fall/Set-FireMage-Hood-Fall-N-Sheet.png
+- path → Art &amp; Animation: Project Grimhold/Assets/Art/Character/Sets/Sets/FireMage/Fall/Set-FireMage-Hood-Fall-N-Sheet.png.meta
+- path → Art &amp; Animation: Project Grimhold/Assets/Art/Character/Sets/Sets/FireMage/Fall/Set-FireMage-Hood-Fall-NE-Sheet.png
+- path → Art &amp; Animation: Project Grimhold/Assets/Art/Character/Sets/Sets/FireMage/Fall/Set-FireMage-Hood-Fall-NE-Sheet.png.meta
+- path → Art &amp; Animation: Project Grimhold/Assets/Art/Character/Sets/Sets/FireMage/Fall/Set-FireMage-Hood-Fall-NW-Sheet.png
+- path → Art &amp; Animation: Project Grimhold/Assets/Art/Character/Sets/Sets/FireMage/Fall/Set-FireMage-Hood-Fall-NW-Sheet.png.meta
+- path → Art &amp; Animation: Project Grimhold/Assets/Art/Character/Sets/Sets/FireMage/Fall/Set-FireMage-Hood-Fall-S-Sheet.png
+- path → Art &amp; Animation: Project Grimhold/Assets/Art/Character/Sets/Sets/FireMage/Fall/Set-FireMage-Hood-Fall-S-Sheet.png.meta
+- path → Art &amp; Animation: Project Grimhold/Assets/Art/Character/Sets/Sets/FireMage/Fall/Set-FireMage-Hood-Fall-SE-Sheet.png
+- path → Art &amp; Animation: Project Grimhold/Assets/Art/Character/Sets/Sets/FireMage/Fall/Set-FireMage-Hood-Fall-SE-Sheet.png.meta
+- path → Art &amp; Animation: Project Grimhold/Assets/Art/Character/Sets/Sets/FireMage/Fall/Set-FireMage-Hood-Fall-SW-Sheet.png
+- path → Art &amp; Animation: Project Grimhold/Assets/Art/Character/Sets/Sets/FireMage/Fall/Set-FireMage-Hood-Fall-SW-Sheet.png.meta
+- path → Art &amp; Animation: Project Grimhold/Assets/Art/Character/Sets/Sets/FireMage/Fall/Set-FireMage-LeftGlove-Fall-N-Sheet.png
+- path → Art &amp; Animation: Project Grimhold/Assets/Art/Character/Sets/Sets/FireMage/Fall/Set-FireMage-LeftGlove-Fall-N-Sheet.png.meta
+- path → Art &amp; Animation: Project Grimhold/Assets/Art/Character/Sets/Sets/FireMage/Fall/Set-FireMage-LeftGlove-Fall-NE-Sheet.png
+- path → Art &amp; Animation: Project Grimhold/Assets/Art/Character/Sets/Sets/FireMage/Fall/Set-FireMage-LeftGlove-Fall-NE-Sheet.png.meta
+- path → Art &amp; Animation: Project Grimhold/Assets/Art/Character/Sets/Sets/FireMage/Fall/Set-FireMage-LeftGlove-Fall-NW-Sheet.png
+- path → Art &amp; Animation: Project Grimhold/Assets/Art/Character/Sets/Sets/FireMage/Fall/Set-FireMage-LeftGlove-Fall-NW-Sheet.png.meta
+- path → Art &amp; Animation: Project Grimhold/Assets/Art/Character/Sets/Sets/FireMage/Fall/Set-FireMage-LeftGlove-Fall-S-Sheet.png
+- path → Art &amp; Animation: Project Grimhold/Assets/Art/Character/Sets/Sets/FireMage/Fall/Set-FireMage-LeftGlove-Fall-S-Sheet.png.meta
+- path → Art &amp; Animation: Project Grimhold/Assets/Art/Character/Sets/Sets/FireMage/Fall/Set-FireMage-LeftGlove-Fall-SE-Sheet.png
+- path → Art &amp; Animation: Project Grimhold/Assets/Art/Character/Sets/Sets/FireMage/Fall/Set-FireMage-LeftGlove-Fall-SE-Sheet.png.meta
+- path → Art &amp; Animation: Project Grimhold/Assets/Art/Character/Sets/Sets/FireMage/Fall/Set-FireMage-LeftGlove-Fall-SW-Sheet.png
+- path → Art &amp; Animation: Project Grimhold/Assets/Art/Character/Sets/Sets/FireMage/Fall/Set-FireMage-LeftGlove-Fall-SW-Sheet.png.meta
+- path → Art &amp; Animation: Project Grimhold/Assets/Art/Character/Sets/Sets/FireMage/Fall/Set-FireMage-RightGlove-Fall-N-Sheet.png
+- path → Art &amp; Animation: Project Grimhold/Assets/Art/Character/Sets/Sets/FireMage/Fall/Set-FireMage-RightGlove-Fall-N-Sheet.png.meta
+- path → Art &amp; Animation: Project Grimhold/Assets/Art/Character/Sets/Sets/FireMage/Fall/Set-FireMage-RightGlove-Fall-NE-Sheet.png
+- path → Art &amp; Animation: Project Grimhold/Assets/Art/Character/Sets/Sets/FireMage/Fall/Set-FireMage-RightGlove-Fall-NE-Sheet.png.meta
+- path → Art &amp; Animation: Project Grimhold/Assets/Art/Character/Sets/Sets/FireMage/Fall/Set-FireMage-RightGlove-Fall-NW-Sheet.png
+- path → Art &amp; Animation: Project Grimhold/Assets/Art/Character/Sets/Sets/FireMage/Fall/Set-FireMage-RightGlove-Fall-NW-Sheet.png.meta
+- path → Art &amp; Animation: Project Grimhold/Assets/Art/Character/Sets/Sets/FireMage/Fall/Set-FireMage-RightGlove-Fall-S-Sheet.png
+- path → Art &amp; Animation: Project Grimhold/Assets/Art/Character/Sets/Sets/FireMage/Fall/Set-FireMage-RightGlove-Fall-S-Sheet.png.meta
+- path → Art &amp; Animation: Project Grimhold/Assets/Art/Character/Sets/Sets/FireMage/Fall/Set-FireMage-RightGlove-Fall-SE-Sheet.png
+- path → Art &amp; Animation: Project Grimhold/Assets/Art/Character/Sets/Sets/FireMage/Fall/Set-FireMage-RightGlove-Fall-SE-Sheet.png.meta
+- path → Art &amp; Animation: Project Grimhold/Assets/Art/Character/Sets/Sets/FireMage/Fall/Set-FireMage-RightGlove-Fall-SW-Sheet.png
+- path → Art &amp; Animation: Project Grimhold/Assets/Art/Character/Sets/Sets/FireMage/Fall/Set-FireMage-RightGlove-Fall-SW-Sheet.png.meta
+- path → Art &amp; Animation: Project Grimhold/Assets/Art/Character/Sets/Sets/FireMage/Fall/Set-FireMage-Trousers-Fall-N-Sheet.png
+- path → Art &amp; Animation: Project Grimhold/Assets/Art/Character/Sets/Sets/FireMage/Fall/Set-FireMage-Trousers-Fall-N-Sheet.png.meta
+- path → Art &amp; Animation: Project Grimhold/Assets/Art/Character/Sets/Sets/FireMage/Fall/Set-FireMage-Trousers-Fall-NE-Sheet.png
+- path → Art &amp; Animation: Project Grimhold/Assets/Art/Character/Sets/Sets/FireMage/Fall/Set-FireMage-Trousers-Fall-NE-Sheet.png.meta
+- path → Art &amp; Animation: Project Grimhold/Assets/Art/Character/Sets/Sets/FireMage/Fall/Set-FireMage-Trousers-Fall-NW-Sheet.png
+- path → Art &amp; Animation: Project Grimhold/Assets/Art/Character/Sets/Sets/FireMage/Fall/Set-FireMage-Trousers-Fall-NW-Sheet.png.meta
+- path → Art &amp; Animation: Project Grimhold/Assets/Art/Character/Sets/Sets/FireMage/Fall/Set-FireMage-Trousers-Fall-S-Sheet.png
+- path → Art &amp; Animation: Project Grimhold/Assets/Art/Character/Sets/Sets/FireMage/Fall/Set-FireMage-Trousers-Fall-S-Sheet.png.meta
+- path → Art &amp; Animation: Project Grimhold/Assets/Art/Character/Sets/Sets/FireMage/Fall/Set-FireMage-Trousers-Fall-SE-Sheet.png
+- path → Art &amp; Animation: Project Grimhold/Assets/Art/Character/Sets/Sets/FireMage/Fall/Set-FireMage-Trousers-Fall-SE-Sheet.png.meta
+- path → Art &amp; Animation: Project Grimhold/Assets/Art/Character/Sets/Sets/FireMage/Fall/Set-FireMage-Trousers-Fall-SW-Sheet.png
+- path → Art &amp; Animation: Project Grimhold/Assets/Art/Character/Sets/Sets/FireMage/Fall/Set-FireMage-Trousers-Fall-SW-Sheet.png.meta
+- path → Art &amp; Animation: Project Grimhold/Assets/Art/Character/Sets/Sets/FireMage/Land.meta
+- path → Art &amp; Animation: Project Grimhold/Assets/Art/Character/Sets/Sets/FireMage/Land/Set-FireMage-Garb-Land-N-Sheet.png
+- path → Art &amp; Animation: Project Grimhold/Assets/Art/Character/Sets/Sets/FireMage/Land/Set-FireMage-Garb-Land-N-Sheet.png.meta
+- path → Art &amp; Animation: Project Grimhold/Assets/Art/Character/Sets/Sets/FireMage/Land/Set-FireMage-Garb-Land-NE-Sheet.png
+- path → Art &amp; Animation: Project Grimhold/Assets/Art/Character/Sets/Sets/FireMage/Land/Set-FireMage-Garb-Land-NE-Sheet.png.meta
+- path → Art &amp; Animation: Project Grimhold/Assets/Art/Character/Sets/Sets/FireMage/Land/Set-FireMage-Garb-Land-NW-Sheet.png
+- path → Art &amp; Animation: Project Grimhold/Assets/Art/Character/Sets/Sets/FireMage/Land/Set-FireMage-Garb-Land-NW-Sheet.png.meta
+- path → Art &amp; Animation: Project Grimhold/Assets/Art/Character/Sets/Sets/FireMage/Land/Set-FireMage-Garb-Land-S-Sheet.png
+- path → Art &amp; Animation: Project Grimhold/Assets/Art/Character/Sets/Sets/FireMage/Land/Set-FireMage-Garb-Land-S-Sheet.png.meta
+- path → Art &amp; Animation: Project Grimhold/Assets/Art/Character/Sets/Sets/FireMage/Land/Set-FireMage-Garb-Land-SE-Sheet.png
+- path → Art &amp; Animation: Project Grimhold/Assets/Art/Character/Sets/Sets/FireMage/Land/Set-FireMage-Garb-Land-SE-Sheet.png.meta
+- path → Art &amp; Animation: Project Grimhold/Assets/Art/Character/Sets/Sets/FireMage/Land/Set-FireMage-Garb-Land-SW-Sheet.png
+- path → Art &amp; Animation: Project Grimhold/Assets/Art/Character/Sets/Sets/FireMage/Land/Set-FireMage-Garb-Land-SW-Sheet.png.meta
+- path → Art &amp; Animation: Project Grimhold/Assets/Art/Character/Sets/Sets/FireMage/Land/Set-FireMage-Hood-Land-N-Sheet.png
+- path → Art &amp; Animation: Project Grimhold/Assets/Art/Character/Sets/Sets/FireMage/Land/Set-FireMage-Hood-Land-N-Sheet.png.meta
+- path → Art &amp; Animation: Project Grimhold/Assets/Art/Character/Sets/Sets/FireMage/Land/Set-FireMage-Hood-Land-NE-Sheet.png
+- path → Art &amp; Animation: Project Grimhold/Assets/Art/Character/Sets/Sets/FireMage/Land/Set-FireMage-Hood-Land-NE-Sheet.png.meta
+- path → Art &amp; Animation: Project Grimhold/Assets/Art/Character/Sets/Sets/FireMage/Land/Set-FireMage-Hood-Land-NW-Sheet.png
+- path → Art &amp; Animation: Project Grimhold/Assets/Art/Character/Sets/Sets/FireMage/Land/Set-FireMage-Hood-Land-NW-Sheet.png.meta
+- path → Art &amp; Animation: Project Grimhold/Assets/Art/Character/Sets/Sets/FireMage/Land/Set-FireMage-Hood-Land-S-Sheet.png
+- path → Art &amp; Animation: Project Grimhold/Assets/Art/Character/Sets/Sets/FireMage/Land/Set-FireMage-Hood-Land-S-Sheet.png.meta
+- path → Art &amp; Animation: Project Grimhold/Assets/Art/Character/Sets/Sets/FireMage/Land/Set-FireMage-Hood-Land-SE-Sheet.png
+- path → Art &amp; Animation: Project Grimhold/Assets/Art/Character/Sets/Sets/FireMage/Land/Set-FireMage-Hood-Land-SE-Sheet.png.meta
+- path → Art &amp; Animation: Project Grimhold/Assets/Art/Character/Sets/Sets/FireMage/Land/Set-FireMage-Hood-Land-SW-Sheet.png
+- path → Art &amp; Animation: Project Grimhold/Assets/Art/Character/Sets/Sets/FireMage/Land/Set-FireMage-Hood-Land-SW-Sheet.png.meta
+- path → Art &amp; Animation: Project Grimhold/Assets/Art/Character/Sets/Sets/FireMage/Land/Set-FireMage-LeftGlove-Land-N-Sheet.png
+- path → Art &amp; Animation: Project Grimhold/Assets/Art/Character/Sets/Sets/FireMage/Land/Set-FireMage-LeftGlove-Land-N-Sheet.png.meta
+- path → Art &amp; Animation: Project Grimhold/Assets/Art/Character/Sets/Sets/FireMage/Land/Set-FireMage-LeftGlove-Land-NE-Sheet.png
+- path → Art &amp; Animation: Project Grimhold/Assets/Art/Character/Sets/Sets/FireMage/Land/Set-FireMage-LeftGlove-Land-NE-Sheet.png.meta
+- path → Art &amp; Animation: Project Grimhold/Assets/Art/Character/Sets/Sets/FireMage/Land/Set-FireMage-LeftGlove-Land-NW-Sheet.png
+- path → Art &amp; Animation: Project Grimhold/Assets/Art/Character/Sets/Sets/FireMage/Land/Set-FireMage-LeftGlove-Land-NW-Sheet.png.meta
+- path → Art &amp; Animation: Project Grimhold/Assets/Art/Character/Sets/Sets/FireMage/Land/Set-FireMage-LeftGlove-Land-S-Sheet.png
+- path → Art &amp; Animation: Project Grimhold/Assets/Art/Character/Sets/Sets/FireMage/Land/Set-FireMage-LeftGlove-Land-S-Sheet.png.meta
+- path → Art &amp; Animation: Project Grimhold/Assets/Art/Character/Sets/Sets/FireMage/Land/Set-FireMage-LeftGlove-Land-SE-Sheet.png
+- path → Art &amp; Animation: Project Grimhold/Assets/Art/Character/Sets/Sets/FireMage/Land/Set-FireMage-LeftGlove-Land-SE-Sheet.png.meta
+- path → Art &amp; Animation: Project Grimhold/Assets/Art/Character/Sets/Sets/FireMage/Land/Set-FireMage-LeftGlove-Land-SW-Sheet.png
+- path → Art &amp; Animation: Project Grimhold/Assets/Art/Character/Sets/Sets/FireMage/Land/Set-FireMage-LeftGlove-Land-SW-Sheet.png.meta
+- path → Art &amp; Animation: Project Grimhold/Assets/Art/Character/Sets/Sets/FireMage/Land/Set-FireMage-RightGlove-Land-N-Sheet.png
+- path → Art &amp; Animation: Project Grimhold/Assets/Art/Character/Sets/Sets/FireMage/Land/Set-FireMage-RightGlove-Land-N-Sheet.png.meta
+- path → Art &amp; Animation: Project Grimhold/Assets/Art/Character/Sets/Sets/FireMage/Land/Set-FireMage-RightGlove-Land-NE-Sheet.png
+- path → Art &amp; Animation: Project Grimhold/Assets/Art/Character/Sets/Sets/FireMage/Land/Set-FireMage-RightGlove-Land-NE-Sheet.png.meta
+- path → Art &amp; Animation: Project Grimhold/Assets/Art/Character/Sets/Sets/FireMage/Land/Set-FireMage-RightGlove-Land-NW-Sheet.png
+- path → Art &amp; Animation: Project Grimhold/Assets/Art/Character/Sets/Sets/FireMage/Land/Set-FireMage-RightGlove-Land-NW-Sheet.png.meta
+- path → Art &amp; Animation: Project Grimhold/Assets/Art/Character/Sets/Sets/FireMage/Land/Set-FireMage-RightGlove-Land-S-Sheet.png
+- path → Art &amp; Animation: Project Grimhold/Assets/Art/Character/Sets/Sets/FireMage/Land/Set-FireMage-RightGlove-Land-S-Sheet.png.meta
+- path → Art &amp; Animation: Project Grimhold/Assets/Art/Character/Sets/Sets/FireMage/Land/Set-FireMage-RightGlove-Land-SE-Sheet.png
+- path → Art &amp; Animation: Project Grimhold/Assets/Art/Character/Sets/Sets/FireMage/Land/Set-FireMage-RightGlove-Land-SE-Sheet.png.meta
+- path → Art &amp; Animation: Project Grimhold/Assets/Art/Character/Sets/Sets/FireMage/Land/Set-FireMage-RightGlove-Land-SW-Sheet.png
+- path → Art &amp; Animation: Project Grimhold/Assets/Art/Character/Sets/Sets/FireMage/Land/Set-FireMage-RightGlove-Land-SW-Sheet.png.meta
+- path → Art &amp; Animation: Project Grimhold/Assets/Art/Character/Sets/Sets/FireMage/Land/Set-FireMage-Trousers-Land-N-Sheet.png
+- path → Art &amp; Animation: Project Grimhold/Assets/Art/Character/Sets/Sets/FireMage/Land/Set-FireMage-Trousers-Land-N-Sheet.png.meta
+- path → Art &amp; Animation: Project Grimhold/Assets/Art/Character/Sets/Sets/FireMage/Land/Set-FireMage-Trousers-Land-NE-Sheet.png
+- path → Art &amp; Animation: Project Grimhold/Assets/Art/Character/Sets/Sets/FireMage/Land/Set-FireMage-Trousers-Land-NE-Sheet.png.meta
+- path → Art &amp; Animation: Project Grimhold/Assets/Art/Character/Sets/Sets/FireMage/Land/Set-FireMage-Trousers-Land-NW-Sheet.png
+- path → Art &amp; Animation: Project Grimhold/Assets/Art/Character/Sets/Sets/FireMage/Land/Set-FireMage-Trousers-Land-NW-Sheet.png.meta
+- path → Art &amp; Animation: Project Grimhold/Assets/Art/Character/Sets/Sets/FireMage/Land/Set-FireMage-Trousers-Land-S-Sheet.png
+- path → Art &amp; Animation: Project Grimhold/Assets/Art/Character/Sets/Sets/FireMage/Land/Set-FireMage-Trousers-Land-S-Sheet.png.meta
+- path → Art &amp; Animation: Project Grimhold/Assets/Art/Character/Sets/Sets/FireMage/Land/Set-FireMage-Trousers-Land-SE-Sheet.png
+- path → Art &amp; Animation: Project Grimhold/Assets/Art/Character/Sets/Sets/FireMage/Land/Set-FireMage-Trousers-Land-SE-Sheet.png.meta
+- path → Art &amp; Animation: Project Grimhold/Assets/Art/Character/Sets/Sets/FireMage/Land/Set-FireMage-Trousers-Land-SW-Sheet.png
+- path → Art &amp; Animation: Project Grimhold/Assets/Art/Character/Sets/Sets/FireMage/Land/Set-FireMage-Trousers-Land-SW-Sheet.png.meta
+- path → Art &amp; Animation: Project Grimhold/Assets/Art/Character/Sets/Sets/ForestRanger/ClimbLadder.meta
+- path → Art &amp; Animation: Project Grimhold/Assets/Art/Character/Sets/Sets/ForestRanger/ClimbLadder/Set-ForestRanger-Hood-ClimbLadder-N-Sheet.png
+- path → Art &amp; Animation: Project Grimhold/Assets/Art/Character/Sets/Sets/ForestRanger/ClimbLadder/Set-ForestRanger-Hood-ClimbLadder-N-Sheet.png.meta
+- path → Art &amp; Animation: Project Grimhold/Assets/Art/Character/Sets/Sets/ForestRanger/ClimbLadder/Set-ForestRanger-Hood-ClimbLadder-NE-Sheet.png
+- path → Art &amp; Animation: Project Grimhold/Assets/Art/Character/Sets/Sets/ForestRanger/ClimbLadder/Set-ForestRanger-Hood-ClimbLadder-NE-Sheet.png.meta
+- path → Art &amp; Animation: Project Grimhold/Assets/Art/Character/Sets/Sets/ForestRanger/ClimbLadder/Set-ForestRanger-Hood-ClimbLadder-NW-Sheet.png
+- path → Art &amp; Animation: Project Grimhold/Assets/Art/Character/Sets/Sets/ForestRanger/ClimbLadder/Set-ForestRanger-Hood-ClimbLadder-NW-Sheet.png.meta
+- path → Art &amp; Animation: Project Grimhold/Assets/Art/Character/Sets/Sets/ForestRanger/ClimbLadder/Set-ForestRanger-LeatherArmor-ClimbLadder-N-Sheet.png
+- path → Art &amp; Animation: Project Grimhold/Assets/Art/Character/Sets/Sets/ForestRanger/ClimbLadder/Set-ForestRanger-LeatherArmor-ClimbLadder-N-Sheet.png.meta
+- path → Art &amp; Animation: Project Grimhold/Assets/Art/Character/Sets/Sets/ForestRanger/ClimbLadder/Set-ForestRanger-LeatherArmor-ClimbLadder-NE-Sheet.png
+- path → Art &amp; Animation: Project Grimhold/Assets/Art/Character/Sets/Sets/ForestRanger/ClimbLadder/Set-ForestRanger-LeatherArmor-ClimbLadder-NE-Sheet.png.meta
+- path → Art &amp; Animation: Project Grimhold/Assets/Art/Character/Sets/Sets/ForestRanger/ClimbLadder/Set-ForestRanger-LeatherArmor-ClimbLadder-NW-Sheet.png
+- path → Art &amp; Animation: Project Grimhold/Assets/Art/Character/Sets/Sets/ForestRanger/ClimbLadder/Set-ForestRanger-LeatherArmor-ClimbLadder-NW-Sheet.png.meta
+- path → Art &amp; Animation: Project Grimhold/Assets/Art/Character/Sets/Sets/ForestRanger/ClimbLadder/Set-ForestRanger-LeftGlove-ClimbLadder-N-Sheet.png
+- path → Art &amp; Animation: Project Grimhold/Assets/Art/Character/Sets/Sets/ForestRanger/ClimbLadder/Set-ForestRanger-LeftGlove-ClimbLadder-N-Sheet.png.meta
+- path → Art &amp; Animation: Project Grimhold/Assets/Art/Character/Sets/Sets/ForestRanger/ClimbLadder/Set-ForestRanger-LeftGlove-ClimbLadder-NE-Sheet.png
+- path → Art &amp; Animation: Project Grimhold/Assets/Art/Character/Sets/Sets/ForestRanger/ClimbLadder/Set-ForestRanger-LeftGlove-ClimbLadder-NE-Sheet.png.meta
+- path → Art &amp; Animation: Project Grimhold/Assets/Art/Character/Sets/Sets/ForestRanger/ClimbLadder/Set-ForestRanger-LeftGlove-ClimbLadder-NW-Sheet.png
+- path → Art &amp; Animation: Project Grimhold/Assets/Art/Character/Sets/Sets/ForestRanger/ClimbLadder/Set-ForestRanger-LeftGlove-ClimbLadder-NW-Sheet.png.meta
+- path → Art &amp; Animation: Project Grimhold/Assets/Art/Character/Sets/Sets/ForestRanger/ClimbLadder/Set-ForestRanger-RightGlove-ClimbLadder-N-Sheet.png
+- path → Art &amp; Animation: Project Grimhold/Assets/Art/Character/Sets/Sets/ForestRanger/ClimbLadder/Set-ForestRanger-RightGlove-ClimbLadder-N-Sheet.png.meta
+- path → Art &amp; Animation: Project Grimhold/Assets/Art/Character/Sets/Sets/ForestRanger/ClimbLadder/Set-ForestRanger-RightGlove-ClimbLadder-NE-Sheet.png
+- path → Art &amp; Animation: Project Grimhold/Assets/Art/Character/Sets/Sets/ForestRanger/ClimbLadder/Set-ForestRanger-RightGlove-ClimbLadder-NE-Sheet.png.meta
+- path → Art &amp; Animation: Project Grimhold/Assets/Art/Character/Sets/Sets/ForestRanger/ClimbLadder/Set-ForestRanger-RightGlove-ClimbLadder-NW-Sheet.png
+- path → Art &amp; Animation: Project Grimhold/Assets/Art/Character/Sets/Sets/ForestRanger/ClimbLadder/Set-ForestRanger-RightGlove-ClimbLadder-NW-Sheet.png.meta
+- path → Art &amp; Animation: Project Grimhold/Assets/Art/Character/Sets/Sets/ForestRanger/ClimbLadder/Set-ForestRanger-Trousers-ClimbLadder-N-Sheet.png
+- path → Art &amp; Animation: Project Grimhold/Assets/Art/Character/Sets/Sets/ForestRanger/ClimbLadder/Set-ForestRanger-Trousers-ClimbLadder-N-Sheet.png.meta
+- path → Art &amp; Animation: Project Grimhold/Assets/Art/Character/Sets/Sets/ForestRanger/ClimbLadder/Set-ForestRanger-Trousers-ClimbLadder-NE-Sheet.png
+- path → Art &amp; Animation: Project Grimhold/Assets/Art/Character/Sets/Sets/ForestRanger/ClimbLadder/Set-ForestRanger-Trousers-ClimbLadder-NE-Sheet.png.meta
+- path → Art &amp; Animation: Project Grimhold/Assets/Art/Character/Sets/Sets/ForestRanger/ClimbLadder/Set-ForestRanger-Trousers-ClimbLadder-NW-Sheet.png
+- path → Art &amp; Animation: Project Grimhold/Assets/Art/Character/Sets/Sets/ForestRanger/ClimbLadder/Set-ForestRanger-Trousers-ClimbLadder-NW-Sheet.png.meta
+- path → Art &amp; Animation: Project Grimhold/Assets/Art/Character/Sets/Sets/ForestRanger/ClimbRope.meta
+- path → Art &amp; Animation: Project Grimhold/Assets/Art/Character/Sets/Sets/ForestRanger/ClimbRope/Set-ForestRanger-Hood-ClimbRope-N-Sheet.png
+- path → Art &amp; Animation: Project Grimhold/Assets/Art/Character/Sets/Sets/ForestRanger/ClimbRope/Set-ForestRanger-Hood-ClimbRope-N-Sheet.png.meta
+- path → Art &amp; Animation: Project Grimhold/Assets/Art/Character/Sets/Sets/ForestRanger/ClimbRope/Set-ForestRanger-Hood-ClimbRope-NE-Sheet.png
+- path → Art &amp; Animation: Project Grimhold/Assets/Art/Character/Sets/Sets/ForestRanger/ClimbRope/Set-ForestRanger-Hood-ClimbRope-NE-Sheet.png.meta
+- path → Art &amp; Animation: Project Grimhold/Assets/Art/Character/Sets/Sets/ForestRanger/ClimbRope/Set-ForestRanger-Hood-ClimbRope-NW-Sheet.png
+- path → Art &amp; Animation: Project Grimhold/Assets/Art/Character/Sets/Sets/ForestRanger/ClimbRope/Set-ForestRanger-Hood-ClimbRope-NW-Sheet.png.meta
+- path → Art &amp; Animation: Project Grimhold/Assets/Art/Character/Sets/Sets/ForestRanger/ClimbRope/Set-ForestRanger-LeatherArmor-ClimbRope-N-Sheet.png
+- path → Art &amp; Animation: Project Grimhold/Assets/Art/Character/Sets/Sets/ForestRanger/ClimbRope/Set-ForestRanger-LeatherArmor-ClimbRope-N-Sheet.png.meta
+- path → Art &amp; Animation: Project Grimhold/Assets/Art/Character/Sets/Sets/ForestRanger/ClimbRope/Set-ForestRanger-LeatherArmor-ClimbRope-NE-Sheet.png
+- path → Art &amp; Animation: Project Grimhold/Assets/Art/Character/Sets/Sets/ForestRanger/ClimbRope/Set-ForestRanger-LeatherArmor-ClimbRope-NE-Sheet.png.meta
+- path → Art &amp; Animation: Project Grimhold/Assets/Art/Character/Sets/Sets/ForestRanger/ClimbRope/Set-ForestRanger-LeatherArmor-ClimbRope-NW-Sheet.png
+- path → Art &amp; Animation: Project Grimhold/Assets/Art/Character/Sets/Sets/ForestRanger/ClimbRope/Set-ForestRanger-LeatherArmor-ClimbRope-NW-Sheet.png.meta
+- path → Art &amp; Animation: Project Grimhold/Assets/Art/Character/Sets/Sets/ForestRanger/ClimbRope/Set-ForestRanger-LeftGlove-ClimbRope-N-Sheet.png
+- path → Art &amp; Animation: Project Grimhold/Assets/Art/Character/Sets/Sets/ForestRanger/ClimbRope/Set-ForestRanger-LeftGlove-ClimbRope-N-Sheet.png.meta
+- path → Art &amp; Animation: Project Grimhold/Assets/Art/Character/Sets/Sets/ForestRanger/ClimbRope/Set-ForestRanger-LeftGlove-ClimbRope-NE-Sheet.png
+- path → Art &amp; Animation: Project Grimhold/Assets/Art/Character/Sets/Sets/ForestRanger/ClimbRope/Set-ForestRanger-LeftGlove-ClimbRope-NE-Sheet.png.meta
+- path → Art &amp; Animation: Project Grimhold/Assets/Art/Character/Sets/Sets/ForestRanger/ClimbRope/Set-ForestRanger-LeftGlove-ClimbRope-NW-Sheet.png
+- path → Art &amp; Animation: Project Grimhold/Assets/Art/Character/Sets/Sets/ForestRanger/ClimbRope/Set-ForestRanger-LeftGlove-ClimbRope-NW-Sheet.png.meta
+- path → Art &amp; Animation: Project Grimhold/Assets/Art/Character/Sets/Sets/ForestRanger/ClimbRope/Set-ForestRanger-RightGlove-ClimbRope-N-Sheet.png
+- path → Art &amp; Animation: Project Grimhold/Assets/Art/Character/Sets/Sets/ForestRanger/ClimbRope/Set-ForestRanger-RightGlove-ClimbRope-N-Sheet.png.meta
+- path → Art &amp; Animation: Project Grimhold/Assets/Art/Character/Sets/Sets/ForestRanger/ClimbRope/Set-ForestRanger-RightGlove-ClimbRope-NE-Sheet.png
+- path → Art &amp; Animation: Project Grimhold/Assets/Art/Character/Sets/Sets/ForestRanger/ClimbRope/Set-ForestRanger-RightGlove-ClimbRope-NE-Sheet.png.meta
+- path → Art &amp; Animation: Project Grimhold/Assets/Art/Character/Sets/Sets/ForestRanger/ClimbRope/Set-ForestRanger-RightGlove-ClimbRope-NW-Sheet.png
+- path → Art &amp; Animation: Project Grimhold/Assets/Art/Character/Sets/Sets/ForestRanger/ClimbRope/Set-ForestRanger-RightGlove-ClimbRope-NW-Sheet.png.meta
+- path → Art &amp; Animation: Project Grimhold/Assets/Art/Character/Sets/Sets/ForestRanger/ClimbRope/Set-ForestRanger-Trousers-ClimbRope-N-Sheet.png
+- path → Art &amp; Animation: Project Grimhold/Assets/Art/Character/Sets/Sets/ForestRanger/ClimbRope/Set-ForestRanger-Trousers-ClimbRope-N-Sheet.png.meta
+- path → Art &amp; Animation: Project Grimhold/Assets/Art/Character/Sets/Sets/ForestRanger/ClimbRope/Set-ForestRanger-Trousers-ClimbRope-NE-Sheet.png
+- path → Art &amp; Animation: Project Grimhold/Assets/Art/Character/Sets/Sets/ForestRanger/ClimbRope/Set-ForestRanger-Trousers-ClimbRope-NE-Sheet.png.meta
+- path → Art &amp; Animation: Project Grimhold/Assets/Art/Character/Sets/Sets/ForestRanger/ClimbRope/Set-ForestRanger-Trousers-ClimbRope-NW-Sheet.png
+- path → Art &amp; Animation: Project Grimhold/Assets/Art/Character/Sets/Sets/ForestRanger/ClimbRope/Set-ForestRanger-Trousers-ClimbRope-NW-Sheet.png.meta
+- path → Art &amp; Animation: Project Grimhold/Assets/Art/Character/Sets/Sets/ForestRanger/Fall.meta
+- path → Art &amp; Animation: Project Grimhold/Assets/Art/Character/Sets/Sets/ForestRanger/Fall/Set-ForestRanger-Hood-Fall-N-Sheet.png
+- path → Art &amp; Animation: Project Grimhold/Assets/Art/Character/Sets/Sets/ForestRanger/Fall/Set-ForestRanger-Hood-Fall-N-Sheet.png.meta
+- path → Art &amp; Animation: Project Grimhold/Assets/Art/Character/Sets/Sets/ForestRanger/Fall/Set-ForestRanger-Hood-Fall-NE-Sheet.png
+- path → Art &amp; Animation: Project Grimhold/Assets/Art/Character/Sets/Sets/ForestRanger/Fall/Set-ForestRanger-Hood-Fall-NE-Sheet.png.meta
+- path → Art &amp; Animation: Project Grimhold/Assets/Art/Character/Sets/Sets/ForestRanger/Fall/Set-ForestRanger-Hood-Fall-NW-Sheet.png
+- path → Art &amp; Animation: Project Grimhold/Assets/Art/Character/Sets/Sets/ForestRanger/Fall/Set-ForestRanger-Hood-Fall-NW-Sheet.png.meta
+- path → Art &amp; Animation: Project Grimhold/Assets/Art/Character/Sets/Sets/ForestRanger/Fall/Set-ForestRanger-Hood-Fall-S-Sheet.png
+- path → Art &amp; Animation: Project Grimhold/Assets/Art/Character/Sets/Sets/ForestRanger/Fall/Set-ForestRanger-Hood-Fall-S-Sheet.png.meta
+- path → Art &amp; Animation: Project Grimhold/Assets/Art/Character/Sets/Sets/ForestRanger/Fall/Set-ForestRanger-Hood-Fall-SE-Sheet.png
+- path → Art &amp; Animation: Project Grimhold/Assets/Art/Character/Sets/Sets/ForestRanger/Fall/Set-ForestRanger-Hood-Fall-SE-Sheet.png.meta
+- path → Art &amp; Animation: Project Grimhold/Assets/Art/Character/Sets/Sets/ForestRanger/Fall/Set-ForestRanger-Hood-Fall-SW-Sheet.png
+- path → Art &amp; Animation: Project Grimhold/Assets/Art/Character/Sets/Sets/ForestRanger/Fall/Set-ForestRanger-Hood-Fall-SW-Sheet.png.meta
+- path → Art &amp; Animation: Project Grimhold/Assets/Art/Character/Sets/Sets/ForestRanger/Fall/Set-ForestRanger-LeatherArmor-Fall-N-Sheet.png
+- path → Art &amp; Animation: Project Grimhold/Assets/Art/Character/Sets/Sets/ForestRanger/Fall/Set-ForestRanger-LeatherArmor-Fall-N-Sheet.png.meta
+- path → Art &amp; Animation: Project Grimhold/Assets/Art/Character/Sets/Sets/ForestRanger/Fall/Set-ForestRanger-LeatherArmor-Fall-NE-Sheet.png
+- path → Art &amp; Animation: Project Grimhold/Assets/Art/Character/Sets/Sets/ForestRanger/Fall/Set-ForestRanger-LeatherArmor-Fall-NE-Sheet.png.meta
+- path → Art &amp; Animation: Project Grimhold/Assets/Art/Character/Sets/Sets/ForestRanger/Fall/Set-ForestRanger-LeatherArmor-Fall-NW-Sheet.png
+- path → Art &amp; Animation: Project Grimhold/Assets/Art/Character/Sets/Sets/ForestRanger/Fall/Set-ForestRanger-LeatherArmor-Fall-NW-Sheet.png.meta
+- path → Art &amp; Animation: Project Grimhold/Assets/Art/Character/Sets/Sets/ForestRanger/Fall/Set-ForestRanger-LeatherArmor-Fall-S-Sheet.png
+- path → Art &amp; Animation: Project Grimhold/Assets/Art/Character/Sets/Sets/ForestRanger/Fall/Set-ForestRanger-LeatherArmor-Fall-S-Sheet.png.meta
+- path → Art &amp; Animation: Project Grimhold/Assets/Art/Character/Sets/Sets/ForestRanger/Fall/Set-ForestRanger-LeatherArmor-Fall-SE-Sheet.png
+- path → Art &amp; Animation: Project Grimhold/Assets/Art/Character/Sets/Sets/ForestRanger/Fall/Set-ForestRanger-LeatherArmor-Fall-SE-Sheet.png.meta
+- path → Art &amp; Animation: Project Grimhold/Assets/Art/Character/Sets/Sets/ForestRanger/Fall/Set-ForestRanger-LeatherArmor-Fall-SW-Sheet.png
+- path → Art &amp; Animation: Project Grimhold/Assets/Art/Character/Sets/Sets/ForestRanger/Fall/Set-ForestRanger-LeatherArmor-Fall-SW-Sheet.png.meta
+- path → Art &amp; Animation: Project Grimhold/Assets/Art/Character/Sets/Sets/ForestRanger/Fall/Set-ForestRanger-LeftGlove-Fall-N-Sheet.png
+- path → Art &amp; Animation: Project Grimhold/Assets/Art/Character/Sets/Sets/ForestRanger/Fall/Set-ForestRanger-LeftGlove-Fall-N-Sheet.png.meta
+- path → Art &amp; Animation: Project Grimhold/Assets/Art/Character/Sets/Sets/ForestRanger/Fall/Set-ForestRanger-LeftGlove-Fall-NE-Sheet.png
+- path → Art &amp; Animation: Project Grimhold/Assets/Art/Character/Sets/Sets/ForestRanger/Fall/Set-ForestRanger-LeftGlove-Fall-NE-Sheet.png.meta
+- path → Art &amp; Animation: Project Grimhold/Assets/Art/Character/Sets/Sets/ForestRanger/Fall/Set-ForestRanger-LeftGlove-Fall-NW-Sheet.png
+- path → Art &amp; Animation: Project Grimhold/Assets/Art/Character/Sets/Sets/ForestRanger/Fall/Set-ForestRanger-LeftGlove-Fall-NW-Sheet.png.meta
+- path → Art &amp; Animation: Project Grimhold/Assets/Art/Character/Sets/Sets/ForestRanger/Fall/Set-ForestRanger-LeftGlove-Fall-S-Sheet.png
+- path → Art &amp; Animation: Project Grimhold/Assets/Art/Character/Sets/Sets/ForestRanger/Fall/Set-ForestRanger-LeftGlove-Fall-S-Sheet.png.meta
+- path → Art &amp; Animation: Project Grimhold/Assets/Art/Character/Sets/Sets/ForestRanger/Fall/Set-ForestRanger-LeftGlove-Fall-SE-Sheet.png
+- path → Art &amp; Animation: Project Grimhold/Assets/Art/Character/Sets/Sets/ForestRanger/Fall/Set-ForestRanger-LeftGlove-Fall-SE-Sheet.png.meta
+- path → Art &amp; Animation: Project Grimhold/Assets/Art/Character/Sets/Sets/ForestRanger/Fall/Set-ForestRanger-LeftGlove-Fall-SW-Sheet.png
+- path → Art &amp; Animation: Project Grimhold/Assets/Art/Character/Sets/Sets/ForestRanger/Fall/Set-ForestRanger-LeftGlove-Fall-SW-Sheet.png.meta
+- path → Art &amp; Animation: Project Grimhold/Assets/Art/Character/Sets/Sets/ForestRanger/Fall/Set-ForestRanger-RightGlove-Fall-N-Sheet.png
+- path → Art &amp; Animation: Project Grimhold/Assets/Art/Character/Sets/Sets/ForestRanger/Fall/Set-ForestRanger-RightGlove-Fall-N-Sheet.png.meta
+- path → Art &amp; Animation: Project Grimhold/Assets/Art/Character/Sets/Sets/ForestRanger/Fall/Set-ForestRanger-RightGlove-Fall-NE-Sheet.png
+- path → Art &amp; Animation: Project Grimhold/Assets/Art/Character/Sets/Sets/ForestRanger/Fall/Set-ForestRanger-RightGlove-Fall-NE-Sheet.png.meta
+- path → Art &amp; Animation: Project Grimhold/Assets/Art/Character/Sets/Sets/ForestRanger/Fall/Set-ForestRanger-RightGlove-Fall-NW-Sheet.png
+- path → Art &amp; Animation: Project Grimhold/Assets/Art/Character/Sets/Sets/ForestRanger/Fall/Set-ForestRanger-RightGlove-Fall-NW-Sheet.png.meta
+- path → Art &amp; Animation: Project Grimhold/Assets/Art/Character/Sets/Sets/ForestRanger/Fall/Set-ForestRanger-RightGlove-Fall-S-Sheet.png
+- path → Art &amp; Animation: Project Grimhold/Assets/Art/Character/Sets/Sets/ForestRanger/Fall/Set-ForestRanger-RightGlove-Fall-S-Sheet.png.meta
+- path → Art &amp; Animation: Project Grimhold/Assets/Art/Character/Sets/Sets/ForestRanger/Fall/Set-ForestRanger-RightGlove-Fall-SE-Sheet.png
+- path → Art &amp; Animation: Project Grimhold/Assets/Art/Character/Sets/Sets/ForestRanger/Fall/Set-ForestRanger-RightGlove-Fall-SE-Sheet.png.meta
+- path → Art &amp; Animation: Project Grimhold/Assets/Art/Character/Sets/Sets/ForestRanger/Fall/Set-ForestRanger-RightGlove-Fall-SW-Sheet.png
+- path → Art &amp; Animation: Project Grimhold/Assets/Art/Character/Sets/Sets/ForestRanger/Fall/Set-ForestRanger-RightGlove-Fall-SW-Sheet.png.meta
+- path → Art &amp; Animation: Project Grimhold/Assets/Art/Character/Sets/Sets/ForestRanger/Fall/Set-ForestRanger-Trousers-Fall-N-Sheet.png
+- path → Art &amp; Animation: Project Grimhold/Assets/Art/Character/Sets/Sets/ForestRanger/Fall/Set-ForestRanger-Trousers-Fall-N-Sheet.png.meta
+- path → Art &amp; Animation: Project Grimhold/Assets/Art/Character/Sets/Sets/ForestRanger/Fall/Set-ForestRanger-Trousers-Fall-NE-Sheet.png
+- path → Art &amp; Animation: Project Grimhold/Assets/Art/Character/Sets/Sets/ForestRanger/Fall/Set-ForestRanger-Trousers-Fall-NE-Sheet.png.meta
+- path → Art &amp; Animation: Project Grimhold/Assets/Art/Character/Sets/Sets/ForestRanger/Fall/Set-ForestRanger-Trousers-Fall-NW-Sheet.png
+- path → Art &amp; Animation: Project Grimhold/Assets/Art/Character/Sets/Sets/ForestRanger/Fall/Set-ForestRanger-Trousers-Fall-NW-Sheet.png.meta
+- path → Art &amp; Animation: Project Grimhold/Assets/Art/Character/Sets/Sets/ForestRanger/Fall/Set-ForestRanger-Trousers-Fall-S-Sheet.png
+- path → Art &amp; Animation: Project Grimhold/Assets/Art/Character/Sets/Sets/ForestRanger/Fall/Set-ForestRanger-Trousers-Fall-S-Sheet.png.meta
+- path → Art &amp; Animation: Project Grimhold/Assets/Art/Character/Sets/Sets/ForestRanger/Fall/Set-ForestRanger-Trousers-Fall-SE-Sheet.png
+- path → Art &amp; Animation: Project Grimhold/Assets/Art/Character/Sets/Sets/ForestRanger/Fall/Set-ForestRanger-Trousers-Fall-SE-Sheet.png.meta
+- path → Art &amp; Animation: Project Grimhold/Assets/Art/Character/Sets/Sets/ForestRanger/Fall/Set-ForestRanger-Trousers-Fall-SW-Sheet.png
+- path → Art &amp; Animation: Project Grimhold/Assets/Art/Character/Sets/Sets/ForestRanger/Fall/Set-ForestRanger-Trousers-Fall-SW-Sheet.png.meta
+- path → Art &amp; Animation: Project Grimhold/Assets/Art/Character/Sets/Sets/ForestRanger/Land.meta
+- path → Art &amp; Animation: Project Grimhold/Assets/Art/Character/Sets/Sets/ForestRanger/Land/Set-ForestRanger-Hood-Land-N-Sheet.png
+- path → Art &amp; Animation: Project Grimhold/Assets/Art/Character/Sets/Sets/ForestRanger/Land/Set-ForestRanger-Hood-Land-N-Sheet.png.meta
+- path → Art &amp; Animation: Project Grimhold/Assets/Art/Character/Sets/Sets/ForestRanger/Land/Set-ForestRanger-Hood-Land-NE-Sheet.png
+- path → Art &amp; Animation: Project Grimhold/Assets/Art/Character/Sets/Sets/ForestRanger/Land/Set-ForestRanger-Hood-Land-NE-Sheet.png.meta
+- path → Art &amp; Animation: Project Grimhold/Assets/Art/Character/Sets/Sets/ForestRanger/Land/Set-ForestRanger-Hood-Land-NW-Sheet.png
+- path → Art &amp; Animation: Project Grimhold/Assets/Art/Character/Sets/Sets/ForestRanger/Land/Set-ForestRanger-Hood-Land-NW-Sheet.png.meta
+- path → Art &amp; Animation: Project Grimhold/Assets/Art/Character/Sets/Sets/ForestRanger/Land/Set-ForestRanger-Hood-Land-S-Sheet.png
+- path → Art &amp; Animation: Project Grimhold/Assets/Art/Character/Sets/Sets/ForestRanger/Land/Set-ForestRanger-Hood-Land-S-Sheet.png.meta
+- path → Art &amp; Animation: Project Grimhold/Assets/Art/Character/Sets/Sets/ForestRanger/Land/Set-ForestRanger-Hood-Land-SE-Sheet.png
+- path → Art &amp; Animation: Project Grimhold/Assets/Art/Character/Sets/Sets/ForestRanger/Land/Set-ForestRanger-Hood-Land-SE-Sheet.png.meta
+- path → Art &amp; Animation: Project Grimhold/Assets/Art/Character/Sets/Sets/ForestRanger/Land/Set-ForestRanger-Hood-Land-SW-Sheet.png
+- path → Art &amp; Animation: Project Grimhold/Assets/Art/Character/Sets/Sets/ForestRanger/Land/Set-ForestRanger-Hood-Land-SW-Sheet.png.meta
+- path → Art &amp; Animation: Project Grimhold/Assets/Art/Character/Sets/Sets/ForestRanger/Land/Set-ForestRanger-LeatherArmor-Land-N-Sheet.png
+- path → Art &amp; Animation: Project Grimhold/Assets/Art/Character/Sets/Sets/ForestRanger/Land/Set-ForestRanger-LeatherArmor-Land-N-Sheet.png.meta
+- path → Art &amp; Animation: Project Grimhold/Assets/Art/Character/Sets/Sets/ForestRanger/Land/Set-ForestRanger-LeatherArmor-Land-NE-Sheet.png
+- path → Art &amp; Animation: Project Grimhold/Assets/Art/Character/Sets/Sets/ForestRanger/Land/Set-ForestRanger-LeatherArmor-Land-NE-Sheet.png.meta
+- path → Art &amp; Animation: Project Grimhold/Assets/Art/Character/Sets/Sets/ForestRanger/Land/Set-ForestRanger-LeatherArmor-Land-NW-Sheet.png
+- path → Art &amp; Animation: Project Grimhold/Assets/Art/Character/Sets/Sets/ForestRanger/Land/Set-ForestRanger-LeatherArmor-Land-NW-Sheet.png.meta
+- path → Art &amp; Animation: Project Grimhold/Assets/Art/Character/Sets/Sets/ForestRanger/Land/Set-ForestRanger-LeatherArmor-Land-S-Sheet.png
+- path → Art &amp; Animation: Project Grimhold/Assets/Art/Character/Sets/Sets/ForestRanger/Land/Set-ForestRanger-LeatherArmor-Land-S-Sheet.png.meta
+- path → Art &amp; Animation: Project Grimhold/Assets/Art/Character/Sets/Sets/ForestRanger/Land/Set-ForestRanger-LeatherArmor-Land-SE-Sheet.png
+- path → Art &amp; Animation: Project Grimhold/Assets/Art/Character/Sets/Sets/ForestRanger/Land/Set-ForestRanger-LeatherArmor-Land-SE-Sheet.png.meta
+- path → Art &amp; Animation: Project Grimhold/Assets/Art/Character/Sets/Sets/ForestRanger/Land/Set-ForestRanger-LeatherArmor-Land-SW-Sheet.png
+- path → Art &amp; Animation: Project Grimhold/Assets/Art/Character/Sets/Sets/ForestRanger/Land/Set-ForestRanger-LeatherArmor-Land-SW-Sheet.png.meta
+- path → Art &amp; Animation: Project Grimhold/Assets/Art/Character/Sets/Sets/ForestRanger/Land/Set-ForestRanger-LeftGlove-Land-N-Sheet.png
+- path → Art &amp; Animation: Project Grimhold/Assets/Art/Character/Sets/Sets/ForestRanger/Land/Set-ForestRanger-LeftGlove-Land-N-Sheet.png.meta
+- path → Art &amp; Animation: Project Grimhold/Assets/Art/Character/Sets/Sets/ForestRanger/Land/Set-ForestRanger-LeftGlove-Land-NE-Sheet.png
+- path → Art &amp; Animation: Project Grimhold/Assets/Art/Character/Sets/Sets/ForestRanger/Land/Set-ForestRanger-LeftGlove-Land-NE-Sheet.png.meta
+- path → Art &amp; Animation: Project Grimhold/Assets/Art/Character/Sets/Sets/ForestRanger/Land/Set-ForestRanger-LeftGlove-Land-NW-Sheet.png
+- path → Art &amp; Animation: Project Grimhold/Assets/Art/Character/Sets/Sets/ForestRanger/Land/Set-ForestRanger-LeftGlove-Land-NW-Sheet.png.meta
+- path → Art &amp; Animation: Project Grimhold/Assets/Art/Character/Sets/Sets/ForestRanger/Land/Set-ForestRanger-LeftGlove-Land-S-Sheet.png
+- path → Art &amp; Animation: Project Grimhold/Assets/Art/Character/Sets/Sets/ForestRanger/Land/Set-ForestRanger-LeftGlove-Land-S-Sheet.png.meta
+- path → Art &amp; Animation: Project Grimhold/Assets/Art/Character/Sets/Sets/ForestRanger/Land/Set-ForestRanger-LeftGlove-Land-SE-Sheet.png
+- path → Art &amp; Animation: Project Grimhold/Assets/Art/Character/Sets/Sets/ForestRanger/Land/Set-ForestRanger-LeftGlove-Land-SE-Sheet.png.meta
+- path → Art &amp; Animation: Project Grimhold/Assets/Art/Character/Sets/Sets/ForestRanger/Land/Set-ForestRanger-LeftGlove-Land-SW-Sheet.png
+- path → Art &amp; Animation: Project Grimhold/Assets/Art/Character/Sets/Sets/ForestRanger/Land/Set-ForestRanger-LeftGlove-Land-SW-Sheet.png.meta
+- path → Art &amp; Animation: Project Grimhold/Assets/Art/Character/Sets/Sets/ForestRanger/Land/Set-ForestRanger-RightGlove-Land-N-Sheet.png
+- path → Art &amp; Animation: Project Grimhold/Assets/Art/Character/Sets/Sets/ForestRanger/Land/Set-ForestRanger-RightGlove-Land-N-Sheet.png.meta
+- path → Art &amp; Animation: Project Grimhold/Assets/Art/Character/Sets/Sets/ForestRanger/Land/Set-ForestRanger-RightGlove-Land-NE-Sheet.png
+- path → Art &amp; Animation: Project Grimhold/Assets/Art/Character/Sets/Sets/ForestRanger/Land/Set-ForestRanger-RightGlove-Land-NE-Sheet.png.meta
+- path → Art &amp; Animation: Project Grimhold/Assets/Art/Character/Sets/Sets/ForestRanger/Land/Set-ForestRanger-RightGlove-Land-NW-Sheet.png
+- path → Art &amp; Animation: Project Grimhold/Assets/Art/Character/Sets/Sets/ForestRanger/Land/Set-ForestRanger-RightGlove-Land-NW-Sheet.png.meta
+- path → Art &amp; Animation: Project Grimhold/Assets/Art/Character/Sets/Sets/ForestRanger/Land/Set-ForestRanger-RightGlove-Land-S-Sheet.png
+- path → Art &amp; Animation: Project Grimhold/Assets/Art/Character/Sets/Sets/ForestRanger/Land/Set-ForestRanger-RightGlove-Land-S-Sheet.png.meta
+- path → Art &amp; Animation: Project Grimhold/Assets/Art/Character/Sets/Sets/ForestRanger/Land/Set-ForestRanger-RightGlove-Land-SE-Sheet.png
+- path → Art &amp; Animation: Project Grimhold/Assets/Art/Character/Sets/Sets/ForestRanger/Land/Set-ForestRanger-RightGlove-Land-SE-Sheet.png.meta
+- path → Art &amp; Animation: Project Grimhold/Assets/Art/Character/Sets/Sets/ForestRanger/Land/Set-ForestRanger-RightGlove-Land-SW-Sheet.png
+- path → Art &amp; Animation: Project Grimhold/Assets/Art/Character/Sets/Sets/ForestRanger/Land/Set-ForestRanger-RightGlove-Land-SW-Sheet.png.meta
+- path → Art &amp; Animation: Project Grimhold/Assets/Art/Character/Sets/Sets/ForestRanger/Land/Set-ForestRanger-Trousers-Land-N-Sheet.png
+- path → Art &amp; Animation: Project Grimhold/Assets/Art/Character/Sets/Sets/ForestRanger/Land/Set-ForestRanger-Trousers-Land-N-Sheet.png.meta
+- path → Art &amp; Animation: Project Grimhold/Assets/Art/Character/Sets/Sets/ForestRanger/Land/Set-ForestRanger-Trousers-Land-NE-Sheet.png
+- path → Art &amp; Animation: Project Grimhold/Assets/Art/Character/Sets/Sets/ForestRanger/Land/Set-ForestRanger-Trousers-Land-NE-Sheet.png.meta
+- path → Art &amp; Animation: Project Grimhold/Assets/Art/Character/Sets/Sets/ForestRanger/Land/Set-ForestRanger-Trousers-Land-NW-Sheet.png
+- path → Art &amp; Animation: Project Grimhold/Assets/Art/Character/Sets/Sets/ForestRanger/Land/Set-ForestRanger-Trousers-Land-NW-Sheet.png.meta
+- path → Art &amp; Animation: Project Grimhold/Assets/Art/Character/Sets/Sets/ForestRanger/Land/Set-ForestRanger-Trousers-Land-S-Sheet.png
+- path → Art &amp; Animation: Project Grimhold/Assets/Art/Character/Sets/Sets/ForestRanger/Land/Set-ForestRanger-Trousers-Land-S-Sheet.png.meta
+- path → Art &amp; Animation: Project Grimhold/Assets/Art/Character/Sets/Sets/ForestRanger/Land/Set-ForestRanger-Trousers-Land-SE-Sheet.png
+- path → Art &amp; Animation: Project Grimhold/Assets/Art/Character/Sets/Sets/ForestRanger/Land/Set-ForestRanger-Trousers-Land-SE-Sheet.png.meta
+- path → Art &amp; Animation: Project Grimhold/Assets/Art/Character/Sets/Sets/ForestRanger/Land/Set-ForestRanger-Trousers-Land-SW-Sheet.png
+- path → Art &amp; Animation: Project Grimhold/Assets/Art/Character/Sets/Sets/ForestRanger/Land/Set-ForestRanger-Trousers-Land-SW-Sheet.png.meta
+- path → Art &amp; Animation: Project Grimhold/Assets/Art/Character/Sets/Sets/HeavyArmor/ClimbLadder.meta
+- path → Art &amp; Animation: Project Grimhold/Assets/Art/Character/Sets/Sets/HeavyArmor/ClimbLadder/Set-HeavyArmor-Breastplate-ClimbLadder-N-Sheet.png
+- path → Art &amp; Animation: Project Grimhold/Assets/Art/Character/Sets/Sets/HeavyArmor/ClimbLadder/Set-HeavyArmor-Breastplate-ClimbLadder-N-Sheet.png.meta
+- path → Art &amp; Animation: Project Grimhold/Assets/Art/Character/Sets/Sets/HeavyArmor/ClimbLadder/Set-HeavyArmor-Breastplate-ClimbLadder-NE-Sheet.png
+- path → Art &amp; Animation: Project Grimhold/Assets/Art/Character/Sets/Sets/HeavyArmor/ClimbLadder/Set-HeavyArmor-Breastplate-ClimbLadder-NE-Sheet.png.meta
+- path → Art &amp; Animation: Project Grimhold/Assets/Art/Character/Sets/Sets/HeavyArmor/ClimbLadder/Set-HeavyArmor-Breastplate-ClimbLadder-NW-Sheet.png
+- path → Art &amp; Animation: Project Grimhold/Assets/Art/Character/Sets/Sets/HeavyArmor/ClimbLadder/Set-HeavyArmor-Breastplate-ClimbLadder-NW-Sheet.png.meta
+- path → Art &amp; Animation: Project Grimhold/Assets/Art/Character/Sets/Sets/HeavyArmor/ClimbLadder/Set-HeavyArmor-Helmet-ClimbLadder-N-Sheet.png
+- path → Art &amp; Animation: Project Grimhold/Assets/Art/Character/Sets/Sets/HeavyArmor/ClimbLadder/Set-HeavyArmor-Helmet-ClimbLadder-N-Sheet.png.meta
+- path → Art &amp; Animation: Project Grimhold/Assets/Art/Character/Sets/Sets/HeavyArmor/ClimbLadder/Set-HeavyArmor-Helmet-ClimbLadder-NE-Sheet.png
+- path → Art &amp; Animation: Project Grimhold/Assets/Art/Character/Sets/Sets/HeavyArmor/ClimbLadder/Set-HeavyArmor-Helmet-ClimbLadder-NE-Sheet.png.meta
+- path → Art &amp; Animation: Project Grimhold/Assets/Art/Character/Sets/Sets/HeavyArmor/ClimbLadder/Set-HeavyArmor-Helmet-ClimbLadder-NW-Sheet.png
+- path → Art &amp; Animation: Project Grimhold/Assets/Art/Character/Sets/Sets/HeavyArmor/ClimbLadder/Set-HeavyArmor-Helmet-ClimbLadder-NW-Sheet.png.meta
+- path → Art &amp; Animation: Project Grimhold/Assets/Art/Character/Sets/Sets/HeavyArmor/ClimbLadder/Set-HeavyArmor-LeftGauntlet-ClimbLadder-N-Sheet.png
+- path → Art &amp; Animation: Project Grimhold/Assets/Art/Character/Sets/Sets/HeavyArmor/ClimbLadder/Set-HeavyArmor-LeftGauntlet-ClimbLadder-N-Sheet.png.meta
+- path → Art &amp; Animation: Project Grimhold/Assets/Art/Character/Sets/Sets/HeavyArmor/ClimbLadder/Set-HeavyArmor-LeftGauntlet-ClimbLadder-NE-Sheet.png
+- path → Art &amp; Animation: Project Grimhold/Assets/Art/Character/Sets/Sets/HeavyArmor/ClimbLadder/Set-HeavyArmor-LeftGauntlet-ClimbLadder-NE-Sheet.png.meta
+- path → Art &amp; Animation: Project Grimhold/Assets/Art/Character/Sets/Sets/HeavyArmor/ClimbLadder/Set-HeavyArmor-LeftGauntlet-ClimbLadder-NW-Sheet.png
+- path → Art &amp; Animation: Project Grimhold/Assets/Art/Character/Sets/Sets/HeavyArmor/ClimbLadder/Set-HeavyArmor-LeftGauntlet-ClimbLadder-NW-Sheet.png.meta
+- path → Art &amp; Animation: Project Grimhold/Assets/Art/Character/Sets/Sets/HeavyArmor/ClimbLadder/Set-HeavyArmor-LegPlate-ClimbLadder-N-Sheet.png
+- path → Art &amp; Animation: Project Grimhold/Assets/Art/Character/Sets/Sets/HeavyArmor/ClimbLadder/Set-HeavyArmor-LegPlate-ClimbLadder-N-Sheet.png.meta
+- path → Art &amp; Animation: Project Grimhold/Assets/Art/Character/Sets/Sets/HeavyArmor/ClimbLadder/Set-HeavyArmor-LegPlate-ClimbLadder-NE-Sheet.png
+- path → Art &amp; Animation: Project Grimhold/Assets/Art/Character/Sets/Sets/HeavyArmor/ClimbLadder/Set-HeavyArmor-LegPlate-ClimbLadder-NE-Sheet.png.meta
+- path → Art &amp; Animation: Project Grimhold/Assets/Art/Character/Sets/Sets/HeavyArmor/ClimbLadder/Set-HeavyArmor-LegPlate-ClimbLadder-NW-Sheet.png
+- path → Art &amp; Animation: Project Grimhold/Assets/Art/Character/Sets/Sets/HeavyArmor/ClimbLadder/Set-HeavyArmor-LegPlate-ClimbLadder-NW-Sheet.png.meta
+- path → Art &amp; Animation: Project Grimhold/Assets/Art/Character/Sets/Sets/HeavyArmor/ClimbLadder/Set-HeavyArmor-RightGauntlet-ClimbLadder-N-Sheet.png
+- path → Art &amp; Animation: Project Grimhold/Assets/Art/Character/Sets/Sets/HeavyArmor/ClimbLadder/Set-HeavyArmor-RightGauntlet-ClimbLadder-N-Sheet.png.meta
+- path → Art &amp; Animation: Project Grimhold/Assets/Art/Character/Sets/Sets/HeavyArmor/ClimbLadder/Set-HeavyArmor-RightGauntlet-ClimbLadder-NE-Sheet.png
+- path → Art &amp; Animation: Project Grimhold/Assets/Art/Character/Sets/Sets/HeavyArmor/ClimbLadder/Set-HeavyArmor-RightGauntlet-ClimbLadder-NE-Sheet.png.meta
+- path → Art &amp; Animation: Project Grimhold/Assets/Art/Character/Sets/Sets/HeavyArmor/ClimbLadder/Set-HeavyArmor-RightGauntlet-ClimbLadder-NW-Sheet.png
+- path → Art &amp; Animation: Project Grimhold/Assets/Art/Character/Sets/Sets/HeavyArmor/ClimbLadder/Set-HeavyArmor-RightGauntlet-ClimbLadder-NW-Sheet.png.meta
+- path → Art &amp; Animation: Project Grimhold/Assets/Art/Character/Sets/Sets/HeavyArmor/ClimbRope.meta
+- path → Art &amp; Animation: Project Grimhold/Assets/Art/Character/Sets/Sets/HeavyArmor/ClimbRope/Set-HeavyArmor-Breastplate-ClimbRope-N-Sheet.png
+- path → Art &amp; Animation: Project Grimhold/Assets/Art/Character/Sets/Sets/HeavyArmor/ClimbRope/Set-HeavyArmor-Breastplate-ClimbRope-N-Sheet.png.meta
+- path → Art &amp; Animation: Project Grimhold/Assets/Art/Character/Sets/Sets/HeavyArmor/ClimbRope/Set-HeavyArmor-Breastplate-ClimbRope-NE-Sheet.png
+- path → Art &amp; Animation: Project Grimhold/Assets/Art/Character/Sets/Sets/HeavyArmor/ClimbRope/Set-HeavyArmor-Breastplate-ClimbRope-NE-Sheet.png.meta
+- path → Art &amp; Animation: Project Grimhold/Assets/Art/Character/Sets/Sets/HeavyArmor/ClimbRope/Set-HeavyArmor-Breastplate-ClimbRope-NW-Sheet.png
+- path → Art &amp; Animation: Project Grimhold/Assets/Art/Character/Sets/Sets/HeavyArmor/ClimbRope/Set-HeavyArmor-Breastplate-ClimbRope-NW-Sheet.png.meta
+- path → Art &amp; Animation: Project Grimhold/Assets/Art/Character/Sets/Sets/HeavyArmor/ClimbRope/Set-HeavyArmor-Helmet-ClimbRope-N-Sheet.png
+- path → Art &amp; Animation: Project Grimhold/Assets/Art/Character/Sets/Sets/HeavyArmor/ClimbRope/Set-HeavyArmor-Helmet-ClimbRope-N-Sheet.png.meta
+- path → Art &amp; Animation: Project Grimhold/Assets/Art/Character/Sets/Sets/HeavyArmor/ClimbRope/Set-HeavyArmor-Helmet-ClimbRope-NE-Sheet.png
+- path → Art &amp; Animation: Project Grimhold/Assets/Art/Character/Sets/Sets/HeavyArmor/ClimbRope/Set-HeavyArmor-Helmet-ClimbRope-NE-Sheet.png.meta
+- path → Art &amp; Animation: Project Grimhold/Assets/Art/Character/Sets/Sets/HeavyArmor/ClimbRope/Set-HeavyArmor-Helmet-ClimbRope-NW-Sheet.png
+- path → Art &amp; Animation: Project Grimhold/Assets/Art/Character/Sets/Sets/HeavyArmor/ClimbRope/Set-HeavyArmor-Helmet-ClimbRope-NW-Sheet.png.meta
+- path → Art &amp; Animation: Project Grimhold/Assets/Art/Character/Sets/Sets/HeavyArmor/ClimbRope/Set-HeavyArmor-LeftGauntlet-ClimbRope-N-Sheet.png
+- path → Art &amp; Animation: Project Grimhold/Assets/Art/Character/Sets/Sets/HeavyArmor/ClimbRope/Set-HeavyArmor-LeftGauntlet-ClimbRope-N-Sheet.png.meta
+- path → Art &amp; Animation: Project Grimhold/Assets/Art/Character/Sets/Sets/HeavyArmor/ClimbRope/Set-HeavyArmor-LeftGauntlet-ClimbRope-NE-Sheet.png
+- path → Art &amp; Animation: Project Grimhold/Assets/Art/Character/Sets/Sets/HeavyArmor/ClimbRope/Set-HeavyArmor-LeftGauntlet-ClimbRope-NE-Sheet.png.meta
+- path → Art &amp; Animation: Project Grimhold/Assets/Art/Character/Sets/Sets/HeavyArmor/ClimbRope/Set-HeavyArmor-LeftGauntlet-ClimbRope-NW-Sheet.png
+- path → Art &amp; Animation: Project Grimhold/Assets/Art/Character/Sets/Sets/HeavyArmor/ClimbRope/Set-HeavyArmor-LeftGauntlet-ClimbRope-NW-Sheet.png.meta
+- path → Art &amp; Animation: Project Grimhold/Assets/Art/Character/Sets/Sets/HeavyArmor/ClimbRope/Set-HeavyArmor-LegPlate-ClimbRope-N-Sheet.png
+- path → Art &amp; Animation: Project Grimhold/Assets/Art/Character/Sets/Sets/HeavyArmor/ClimbRope/Set-HeavyArmor-LegPlate-ClimbRope-N-Sheet.png.meta
+- path → Art &amp; Animation: Project Grimhold/Assets/Art/Character/Sets/Sets/HeavyArmor/ClimbRope/Set-HeavyArmor-LegPlate-ClimbRope-NE-Sheet.png
+- path → Art &amp; Animation: Project Grimhold/Assets/Art/Character/Sets/Sets/HeavyArmor/ClimbRope/Set-HeavyArmor-LegPlate-ClimbRope-NE-Sheet.png.meta
+- path → Art &amp; Animation: Project Grimhold/Assets/Art/Character/Sets/Sets/HeavyArmor/ClimbRope/Set-HeavyArmor-LegPlate-ClimbRope-NW-Sheet.png
+- path → Art &amp; Animation: Project Grimhold/Assets/Art/Character/Sets/Sets/HeavyArmor/ClimbRope/Set-HeavyArmor-LegPlate-ClimbRope-NW-Sheet.png.meta
+- path → Art &amp; Animation: Project Grimhold/Assets/Art/Character/Sets/Sets/HeavyArmor/ClimbRope/Set-HeavyArmor-RightGauntlet-ClimbRope-N-Sheet.png
+- path → Art &amp; Animation: Project Grimhold/Assets/Art/Character/Sets/Sets/HeavyArmor/ClimbRope/Set-HeavyArmor-RightGauntlet-ClimbRope-N-Sheet.png.meta
+- path → Art &amp; Animation: Project Grimhold/Assets/Art/Character/Sets/Sets/HeavyArmor/ClimbRope/Set-HeavyArmor-RightGauntlet-ClimbRope-NE-Sheet.png
+- path → Art &amp; Animation: Project Grimhold/Assets/Art/Character/Sets/Sets/HeavyArmor/ClimbRope/Set-HeavyArmor-RightGauntlet-ClimbRope-NE-Sheet.png.meta
+- path → Art &amp; Animation: Project Grimhold/Assets/Art/Character/Sets/Sets/HeavyArmor/ClimbRope/Set-HeavyArmor-RightGauntlet-ClimbRope-NW-Sheet.png
+- path → Art &amp; Animation: Project Grimhold/Assets/Art/Character/Sets/Sets/HeavyArmor/ClimbRope/Set-HeavyArmor-RightGauntlet-ClimbRope-NW-Sheet.png.meta
+- path → Art &amp; Animation: Project Grimhold/Assets/Art/Character/Sets/Sets/HeavyArmor/Fall.meta
+- path → Art &amp; Animation: Project Grimhold/Assets/Art/Character/Sets/Sets/HeavyArmor/Fall/Set-HeavyArmor-Breastplate-Fall-N-Sheet.png
+- path → Art &amp; Animation: Project Grimhold/Assets/Art/Character/Sets/Sets/HeavyArmor/Fall/Set-HeavyArmor-Breastplate-Fall-N-Sheet.png.meta
+- path → Art &amp; Animation: Project Grimhold/Assets/Art/Character/Sets/Sets/HeavyArmor/Fall/Set-HeavyArmor-Breastplate-Fall-NE-Sheet.png
+- path → Art &amp; Animation: Project Grimhold/Assets/Art/Character/Sets/Sets/HeavyArmor/Fall/Set-HeavyArmor-Breastplate-Fall-NE-Sheet.png.meta
+- path → Art &amp; Animation: Project Grimhold/Assets/Art/Character/Sets/Sets/HeavyArmor/Fall/Set-HeavyArmor-Breastplate-Fall-NW-Sheet.png
+- path → Art &amp; Animation: Project Grimhold/Assets/Art/Character/Sets/Sets/HeavyArmor/Fall/Set-HeavyArmor-Breastplate-Fall-NW-Sheet.png.meta
+- path → Art &amp; Animation: Project Grimhold/Assets/Art/Character/Sets/Sets/HeavyArmor/Fall/Set-HeavyArmor-Breastplate-Fall-S-Sheet.png
+- path → Art &amp; Animation: Project Grimhold/Assets/Art/Character/Sets/Sets/HeavyArmor/Fall/Set-HeavyArmor-Breastplate-Fall-S-Sheet.png.meta
+- path → Art &amp; Animation: Project Grimhold/Assets/Art/Character/Sets/Sets/HeavyArmor/Fall/Set-HeavyArmor-Breastplate-Fall-SE-Sheet.png
+- path → Art &amp; Animation: Project Grimhold/Assets/Art/Character/Sets/Sets/HeavyArmor/Fall/Set-HeavyArmor-Breastplate-Fall-SE-Sheet.png.meta
+- path → Art &amp; Animation: Project Grimhold/Assets/Art/Character/Sets/Sets/HeavyArmor/Fall/Set-HeavyArmor-Breastplate-Fall-SW-Sheet.png
+- path → Art &amp; Animation: Project Grimhold/Assets/Art/Character/Sets/Sets/HeavyArmor/Fall/Set-HeavyArmor-Breastplate-Fall-SW-Sheet.png.meta
+- path → Art &amp; Animation: Project Grimhold/Assets/Art/Character/Sets/Sets/HeavyArmor/Fall/Set-HeavyArmor-Helmet-Fall-N-Sheet.png
+- path → Art &amp; Animation: Project Grimhold/Assets/Art/Character/Sets/Sets/HeavyArmor/Fall/Set-HeavyArmor-Helmet-Fall-N-Sheet.png.meta
+- path → Art &amp; Animation: Project Grimhold/Assets/Art/Character/Sets/Sets/HeavyArmor/Fall/Set-HeavyArmor-Helmet-Fall-NE-Sheet.png
+- path → Art &amp; Animation: Project Grimhold/Assets/Art/Character/Sets/Sets/HeavyArmor/Fall/Set-HeavyArmor-Helmet-Fall-NE-Sheet.png.meta
+- path → Art &amp; Animation: Project Grimhold/Assets/Art/Character/Sets/Sets/HeavyArmor/Fall/Set-HeavyArmor-Helmet-Fall-NW-Sheet.png
+- path → Art &amp; Animation: Project Grimhold/Assets/Art/Character/Sets/Sets/HeavyArmor/Fall/Set-HeavyArmor-Helmet-Fall-NW-Sheet.png.meta
+- path → Art &amp; Animation: Project Grimhold/Assets/Art/Character/Sets/Sets/HeavyArmor/Fall/Set-HeavyArmor-Helmet-Fall-S-Sheet.png
+- path → Art &amp; Animation: Project Grimhold/Assets/Art/Character/Sets/Sets/HeavyArmor/Fall/Set-HeavyArmor-Helmet-Fall-S-Sheet.png.meta
+- path → Art &amp; Animation: Project Grimhold/Assets/Art/Character/Sets/Sets/HeavyArmor/Fall/Set-HeavyArmor-Helmet-Fall-SE-Sheet.png
+- path → Art &amp; Animation: Project Grimhold/Assets/Art/Character/Sets/Sets/HeavyArmor/Fall/Set-HeavyArmor-Helmet-Fall-SE-Sheet.png.meta
+- path → Art &amp; Animation: Project Grimhold/Assets/Art/Character/Sets/Sets/HeavyArmor/Fall/Set-HeavyArmor-Helmet-Fall-SW-Sheet.png
+- path → Art &amp; Animation: Project Grimhold/Assets/Art/Character/Sets/Sets/HeavyArmor/Fall/Set-HeavyArmor-Helmet-Fall-SW-Sheet.png.meta
+- path → Art &amp; Animation: Project Grimhold/Assets/Art/Character/Sets/Sets/HeavyArmor/Fall/Set-HeavyArmor-LeftGauntlet-Fall-N-Sheet.png
+- path → Art &amp; Animation: Project Grimhold/Assets/Art/Character/Sets/Sets/HeavyArmor/Fall/Set-HeavyArmor-LeftGauntlet-Fall-N-Sheet.png.meta
+- path → Art &amp; Animation: Project Grimhold/Assets/Art/Character/Sets/Sets/HeavyArmor/Fall/Set-HeavyArmor-LeftGauntlet-Fall-NE-Sheet.png
+- path → Art &amp; Animation: Project Grimhold/Assets/Art/Character/Sets/Sets/HeavyArmor/Fall/Set-HeavyArmor-LeftGauntlet-Fall-NE-Sheet.png.meta
+- path → Art &amp; Animation: Project Grimhold/Assets/Art/Character/Sets/Sets/HeavyArmor/Fall/Set-HeavyArmor-LeftGauntlet-Fall-NW-Sheet.png
+- path → Art &amp; Animation: Project Grimhold/Assets/Art/Character/Sets/Sets/HeavyArmor/Fall/Set-HeavyArmor-LeftGauntlet-Fall-NW-Sheet.png.meta
+- path → Art &amp; Animation: Project Grimhold/Assets/Art/Character/Sets/Sets/HeavyArmor/Fall/Set-HeavyArmor-LeftGauntlet-Fall-S-Sheet.png
+- path → Art &amp; Animation: Project Grimhold/Assets/Art/Character/Sets/Sets/HeavyArmor/Fall/Set-HeavyArmor-LeftGauntlet-Fall-S-Sheet.png.meta
+- path → Art &amp; Animation: Project Grimhold/Assets/Art/Character/Sets/Sets/HeavyArmor/Fall/Set-HeavyArmor-LeftGauntlet-Fall-SE-Sheet.png
+- path → Art &amp; Animation: Project Grimhold/Assets/Art/Character/Sets/Sets/HeavyArmor/Fall/Set-HeavyArmor-LeftGauntlet-Fall-SE-Sheet.png.meta
+- path → Art &amp; Animation: Project Grimhold/Assets/Art/Character/Sets/Sets/HeavyArmor/Fall/Set-HeavyArmor-LeftGauntlet-Fall-SW-Sheet.png
+- path → Art &amp; Animation: Project Grimhold/Assets/Art/Character/Sets/Sets/HeavyArmor/Fall/Set-HeavyArmor-LeftGauntlet-Fall-SW-Sheet.png.meta
+- path → Art &amp; Animation: Project Grimhold/Assets/Art/Character/Sets/Sets/HeavyArmor/Fall/Set-HeavyArmor-LegPlate-Fall-N-Sheet.png
+- path → Art &amp; Animation: Project Grimhold/Assets/Art/Character/Sets/Sets/HeavyArmor/Fall/Set-HeavyArmor-LegPlate-Fall-N-Sheet.png.meta
+- path → Art &amp; Animation: Project Grimhold/Assets/Art/Character/Sets/Sets/HeavyArmor/Fall/Set-HeavyArmor-LegPlate-Fall-NE-Sheet.png
+- path → Art &amp; Animation: Project Grimhold/Assets/Art/Character/Sets/Sets/HeavyArmor/Fall/Set-HeavyArmor-LegPlate-Fall-NE-Sheet.png.meta
+- path → Art &amp; Animation: Project Grimhold/Assets/Art/Character/Sets/Sets/HeavyArmor/Fall/Set-HeavyArmor-LegPlate-Fall-NW-Sheet.png
+- path → Art &amp; Animation: Project Grimhold/Assets/Art/Character/Sets/Sets/HeavyArmor/Fall/Set-HeavyArmor-LegPlate-Fall-NW-Sheet.png.meta
+- path → Art &amp; Animation: Project Grimhold/Assets/Art/Character/Sets/Sets/HeavyArmor/Fall/Set-HeavyArmor-LegPlate-Fall-S-Sheet.png
+- path → Art &amp; Animation: Project Grimhold/Assets/Art/Character/Sets/Sets/HeavyArmor/Fall/Set-HeavyArmor-LegPlate-Fall-S-Sheet.png.meta
+- path → Art &amp; Animation: Project Grimhold/Assets/Art/Character/Sets/Sets/HeavyArmor/Fall/Set-HeavyArmor-LegPlate-Fall-SE-Sheet.png
+- path → Art &amp; Animation: Project Grimhold/Assets/Art/Character/Sets/Sets/HeavyArmor/Fall/Set-HeavyArmor-LegPlate-Fall-SE-Sheet.png.meta
+- path → Art &amp; Animation: Project Grimhold/Assets/Art/Character/Sets/Sets/HeavyArmor/Fall/Set-HeavyArmor-LegPlate-Fall-SW-Sheet.png
+- path → Art &amp; Animation: Project Grimhold/Assets/Art/Character/Sets/Sets/HeavyArmor/Fall/Set-HeavyArmor-LegPlate-Fall-SW-Sheet.png.meta
+- path → Art &amp; Animation: Project Grimhold/Assets/Art/Character/Sets/Sets/HeavyArmor/Fall/Set-HeavyArmor-RightGauntlet-Fall-N-Sheet.png
+- path → Art &amp; Animation: Project Grimhold/Assets/Art/Character/Sets/Sets/HeavyArmor/Fall/Set-HeavyArmor-RightGauntlet-Fall-N-Sheet.png.meta
+- path → Art &amp; Animation: Project Grimhold/Assets/Art/Character/Sets/Sets/HeavyArmor/Fall/Set-HeavyArmor-RightGauntlet-Fall-NE-Sheet.png
+- path → Art &amp; Animation: Project Grimhold/Assets/Art/Character/Sets/Sets/HeavyArmor/Fall/Set-HeavyArmor-RightGauntlet-Fall-NE-Sheet.png.meta
+- path → Art &amp; Animation: Project Grimhold/Assets/Art/Character/Sets/Sets/HeavyArmor/Fall/Set-HeavyArmor-RightGauntlet-Fall-NW-Sheet.png
+- path → Art &amp; Animation: Project Grimhold/Assets/Art/Character/Sets/Sets/HeavyArmor/Fall/Set-HeavyArmor-RightGauntlet-Fall-NW-Sheet.png.meta
+- path → Art &amp; Animation: Project Grimhold/Assets/Art/Character/Sets/Sets/HeavyArmor/Fall/Set-HeavyArmor-RightGauntlet-Fall-S-Sheet.png
+- path → Art &amp; Animation: Project Grimhold/Assets/Art/Character/Sets/Sets/HeavyArmor/Fall/Set-HeavyArmor-RightGauntlet-Fall-S-Sheet.png.meta
+- path → Art &amp; Animation: Project Grimhold/Assets/Art/Character/Sets/Sets/HeavyArmor/Fall/Set-HeavyArmor-RightGauntlet-Fall-SE-Sheet.png
+- path → Art &amp; Animation: Project Grimhold/Assets/Art/Character/Sets/Sets/HeavyArmor/Fall/Set-HeavyArmor-RightGauntlet-Fall-SE-Sheet.png.meta
+- path → Art &amp; Animation: Project Grimhold/Assets/Art/Character/Sets/Sets/HeavyArmor/Fall/Set-HeavyArmor-RightGauntlet-Fall-SW-Sheet.png
+- path → Art &amp; Animation: Project Grimhold/Assets/Art/Character/Sets/Sets/HeavyArmor/Fall/Set-HeavyArmor-RightGauntlet-Fall-SW-Sheet.png.meta
+- path → Art &amp; Animation: Project Grimhold/Assets/Art/Character/Sets/Sets/HeavyArmor/Land.meta
+- path → Art &amp; Animation: Project Grimhold/Assets/Art/Character/Sets/Sets/HeavyArmor/Land/Set-HeavyArmor-Breastplate-Land-N-Sheet.png
+- path → Art &amp; Animation: Project Grimhold/Assets/Art/Character/Sets/Sets/HeavyArmor/Land/Set-HeavyArmor-Breastplate-Land-N-Sheet.png.meta
+- path → Art &amp; Animation: Project Grimhold/Assets/Art/Character/Sets/Sets/HeavyArmor/Land/Set-HeavyArmor-Breastplate-Land-NE-Sheet.png
+- path → Art &amp; Animation: Project Grimhold/Assets/Art/Character/Sets/Sets/HeavyArmor/Land/Set-HeavyArmor-Breastplate-Land-NE-Sheet.png.meta
+- path → Art &amp; Animation: Project Grimhold/Assets/Art/Character/Sets/Sets/HeavyArmor/Land/Set-HeavyArmor-Breastplate-Land-NW-Sheet.png
+- path → Art &amp; Animation: Project Grimhold/Assets/Art/Character/Sets/Sets/HeavyArmor/Land/Set-HeavyArmor-Breastplate-Land-NW-Sheet.png.meta
+- path → Art &amp; Animation: Project Grimhold/Assets/Art/Character/Sets/Sets/HeavyArmor/Land/Set-HeavyArmor-Breastplate-Land-S-Sheet.png
+- path → Art &amp; Animation: Project Grimhold/Assets/Art/Character/Sets/Sets/HeavyArmor/Land/Set-HeavyArmor-Breastplate-Land-S-Sheet.png.meta
+- path → Art &amp; Animation: Project Grimhold/Assets/Art/Character/Sets/Sets/HeavyArmor/Land/Set-HeavyArmor-Breastplate-Land-SE-Sheet.png
+- path → Art &amp; Animation: Project Grimhold/Assets/Art/Character/Sets/Sets/HeavyArmor/Land/Set-HeavyArmor-Breastplate-Land-SE-Sheet.png.meta
+- path → Art &amp; Animation: Project Grimhold/Assets/Art/Character/Sets/Sets/HeavyArmor/Land/Set-HeavyArmor-Breastplate-Land-SW-Sheet.png
+- path → Art &amp; Animation: Project Grimhold/Assets/Art/Character/Sets/Sets/HeavyArmor/Land/Set-HeavyArmor-Breastplate-Land-SW-Sheet.png.meta
+- path → Art &amp; Animation: Project Grimhold/Assets/Art/Character/Sets/Sets/HeavyArmor/Land/Set-HeavyArmor-Helmet-Land-N-Sheet.png
+- path → Art &amp; Animation: Project Grimhold/Assets/Art/Character/Sets/Sets/HeavyArmor/Land/Set-HeavyArmor-Helmet-Land-N-Sheet.png.meta
+- path → Art &amp; Animation: Project Grimhold/Assets/Art/Character/Sets/Sets/HeavyArmor/Land/Set-HeavyArmor-Helmet-Land-NE-Sheet.png
+- path → Art &amp; Animation: Project Grimhold/Assets/Art/Character/Sets/Sets/HeavyArmor/Land/Set-HeavyArmor-Helmet-Land-NE-Sheet.png.meta
+- path → Art &amp; Animation: Project Grimhold/Assets/Art/Character/Sets/Sets/HeavyArmor/Land/Set-HeavyArmor-Helmet-Land-NW-Sheet.png
+- path → Art &amp; Animation: Project Grimhold/Assets/Art/Character/Sets/Sets/HeavyArmor/Land/Set-HeavyArmor-Helmet-Land-NW-Sheet.png.meta
+- path → Art &amp; Animation: Project Grimhold/Assets/Art/Character/Sets/Sets/HeavyArmor/Land/Set-HeavyArmor-Helmet-Land-S-Sheet.png
+- path → Art &amp; Animation: Project Grimhold/Assets/Art/Character/Sets/Sets/HeavyArmor/Land/Set-HeavyArmor-Helmet-Land-S-Sheet.png.meta
+- path → Art &amp; Animation: Project Grimhold/Assets/Art/Character/Sets/Sets/HeavyArmor/Land/Set-HeavyArmor-Helmet-Land-SE-Sheet.png
+- path → Art &amp; Animation: Project Grimhold/Assets/Art/Character/Sets/Sets/HeavyArmor/Land/Set-HeavyArmor-Helmet-Land-SE-Sheet.png.meta
+- path → Art &amp; Animation: Project Grimhold/Assets/Art/Character/Sets/Sets/HeavyArmor/Land/Set-HeavyArmor-Helmet-Land-SW-Sheet.png
+- path → Art &amp; Animation: Project Grimhold/Assets/Art/Character/Sets/Sets/HeavyArmor/Land/Set-HeavyArmor-Helmet-Land-SW-Sheet.png.meta
+- path → Art &amp; Animation: Project Grimhold/Assets/Art/Character/Sets/Sets/HeavyArmor/Land/Set-HeavyArmor-LeftGauntlet-Land-N-Sheet.png
+- path → Art &amp; Animation: Project Grimhold/Assets/Art/Character/Sets/Sets/HeavyArmor/Land/Set-HeavyArmor-LeftGauntlet-Land-N-Sheet.png.meta
+- path → Art &amp; Animation: Project Grimhold/Assets/Art/Character/Sets/Sets/HeavyArmor/Land/Set-HeavyArmor-LeftGauntlet-Land-NE-Sheet.png
+- path → Art &amp; Animation: Project Grimhold/Assets/Art/Character/Sets/Sets/HeavyArmor/Land/Set-HeavyArmor-LeftGauntlet-Land-NE-Sheet.png.meta
+- path → Art &amp; Animation: Project Grimhold/Assets/Art/Character/Sets/Sets/HeavyArmor/Land/Set-HeavyArmor-LeftGauntlet-Land-NW-Sheet.png
+- path → Art &amp; Animation: Project Grimhold/Assets/Art/Character/Sets/Sets/HeavyArmor/Land/Set-HeavyArmor-LeftGauntlet-Land-NW-Sheet.png.meta
+- path → Art &amp; Animation: Project Grimhold/Assets/Art/Character/Sets/Sets/HeavyArmor/Land/Set-HeavyArmor-LeftGauntlet-Land-S-Sheet.png
+- path → Art &amp; Animation: Project Grimhold/Assets/Art/Character/Sets/Sets/HeavyArmor/Land/Set-HeavyArmor-LeftGauntlet-Land-S-Sheet.png.meta
+- path → Art &amp; Animation: Project Grimhold/Assets/Art/Character/Sets/Sets/HeavyArmor/Land/Set-HeavyArmor-LeftGauntlet-Land-SE-Sheet.png
+- path → Art &amp; Animation: Project Grimhold/Assets/Art/Character/Sets/Sets/HeavyArmor/Land/Set-HeavyArmor-LeftGauntlet-Land-SE-Sheet.png.meta
+- path → Art &amp; Animation: Project Grimhold/Assets/Art/Character/Sets/Sets/HeavyArmor/Land/Set-HeavyArmor-LeftGauntlet-Land-SW-Sheet.png
+- path → Art &amp; Animation: Project Grimhold/Assets/Art/Character/Sets/Sets/HeavyArmor/Land/Set-HeavyArmor-LeftGauntlet-Land-SW-Sheet.png.meta
+- path → Art &amp; Animation: Project Grimhold/Assets/Art/Character/Sets/Sets/HeavyArmor/Land/Set-HeavyArmor-LegPlate-Land-N-Sheet.png
+- path → Art &amp; Animation: Project Grimhold/Assets/Art/Character/Sets/Sets/HeavyArmor/Land/Set-HeavyArmor-LegPlate-Land-N-Sheet.png.meta
+- path → Art &amp; Animation: Project Grimhold/Assets/Art/Character/Sets/Sets/HeavyArmor/Land/Set-HeavyArmor-LegPlate-Land-NE-Sheet.png
+- path → Art &amp; Animation: Project Grimhold/Assets/Art/Character/Sets/Sets/HeavyArmor/Land/Set-HeavyArmor-LegPlate-Land-NE-Sheet.png.meta
+- path → Art &amp; Animation: Project Grimhold/Assets/Art/Character/Sets/Sets/HeavyArmor/Land/Set-HeavyArmor-LegPlate-Land-NW-Sheet.png
+- path → Art &amp; Animation: Project Grimhold/Assets/Art/Character/Sets/Sets/HeavyArmor/Land/Set-HeavyArmor-LegPlate-Land-NW-Sheet.png.meta
+- path → Art &amp; Animation: Project Grimhold/Assets/Art/Character/Sets/Sets/HeavyArmor/Land/Set-HeavyArmor-LegPlate-Land-S-Sheet.png
+- path → Art &amp; Animation: Project Grimhold/Assets/Art/Character/Sets/Sets/HeavyArmor/Land/Set-HeavyArmor-LegPlate-Land-S-Sheet.png.meta
+- path → Art &amp; Animation: Project Grimhold/Assets/Art/Character/Sets/Sets/HeavyArmor/Land/Set-HeavyArmor-LegPlate-Land-SE-Sheet.png
+- path → Art &amp; Animation: Project Grimhold/Assets/Art/Character/Sets/Sets/HeavyArmor/Land/Set-HeavyArmor-LegPlate-Land-SE-Sheet.png.meta
+- path → Art &amp; Animation: Project Grimhold/Assets/Art/Character/Sets/Sets/HeavyArmor/Land/Set-HeavyArmor-LegPlate-Land-SW-Sheet.png
+- path → Art &amp; Animation: Project Grimhold/Assets/Art/Character/Sets/Sets/HeavyArmor/Land/Set-HeavyArmor-LegPlate-Land-SW-Sheet.png.meta
+- path → Art &amp; Animation: Project Grimhold/Assets/Art/Character/Sets/Sets/HeavyArmor/Land/Set-HeavyArmor-RightGauntlet-Land-N-Sheet.png
+- path → Art &amp; Animation: Project Grimhold/Assets/Art/Character/Sets/Sets/HeavyArmor/Land/Set-HeavyArmor-RightGauntlet-Land-N-Sheet.png.meta
+- path → Art &amp; Animation: Project Grimhold/Assets/Art/Character/Sets/Sets/HeavyArmor/Land/Set-HeavyArmor-RightGauntlet-Land-NE-Sheet.png
+- path → Art &amp; Animation: Project Grimhold/Assets/Art/Character/Sets/Sets/HeavyArmor/Land/Set-HeavyArmor-RightGauntlet-Land-NE-Sheet.png.meta
+- path → Art &amp; Animation: Project Grimhold/Assets/Art/Character/Sets/Sets/HeavyArmor/Land/Set-HeavyArmor-RightGauntlet-Land-NW-Sheet.png
+- path → Art &amp; Animation: Project Grimhold/Assets/Art/Character/Sets/Sets/HeavyArmor/Land/Set-HeavyArmor-RightGauntlet-Land-NW-Sheet.png.meta
+- path → Art &amp; Animation: Project Grimhold/Assets/Art/Character/Sets/Sets/HeavyArmor/Land/Set-HeavyArmor-RightGauntlet-Land-S-Sheet.png
+- path → Art &amp; Animation: Project Grimhold/Assets/Art/Character/Sets/Sets/HeavyArmor/Land/Set-HeavyArmor-RightGauntlet-Land-S-Sheet.png.meta
+- path → Art &amp; Animation: Project Grimhold/Assets/Art/Character/Sets/Sets/HeavyArmor/Land/Set-HeavyArmor-RightGauntlet-Land-SE-Sheet.png
+- path → Art &amp; Animation: Project Grimhold/Assets/Art/Character/Sets/Sets/HeavyArmor/Land/Set-HeavyArmor-RightGauntlet-Land-SE-Sheet.png.meta
+- path → Art &amp; Animation: Project Grimhold/Assets/Art/Character/Sets/Sets/HeavyArmor/Land/Set-HeavyArmor-RightGauntlet-Land-SW-Sheet.png
+- path → Art &amp; Animation: Project Grimhold/Assets/Art/Character/Sets/Sets/HeavyArmor/Land/Set-HeavyArmor-RightGauntlet-Land-SW-Sheet.png.meta
+- path → Art &amp; Animation: Project Grimhold/Assets/Art/Character/Sets/Sets/LightArmor/ClimbLadder.meta
+- path → Art &amp; Animation: Project Grimhold/Assets/Art/Character/Sets/Sets/LightArmor/ClimbLadder/Set-LightArmor-ChainMailArmor-ClimbLadder-N-Sheet.png
+- path → Art &amp; Animation: Project Grimhold/Assets/Art/Character/Sets/Sets/LightArmor/ClimbLadder/Set-LightArmor-ChainMailArmor-ClimbLadder-N-Sheet.png.meta
+- path → Art &amp; Animation: Project Grimhold/Assets/Art/Character/Sets/Sets/LightArmor/ClimbLadder/Set-LightArmor-ChainMailArmor-ClimbLadder-NE-Sheet.png
+- path → Art &amp; Animation: Project Grimhold/Assets/Art/Character/Sets/Sets/LightArmor/ClimbLadder/Set-LightArmor-ChainMailArmor-ClimbLadder-NE-Sheet.png.meta
+- path → Art &amp; Animation: Project Grimhold/Assets/Art/Character/Sets/Sets/LightArmor/ClimbLadder/Set-LightArmor-ChainMailArmor-ClimbLadder-NW-Sheet.png
+- path → Art &amp; Animation: Project Grimhold/Assets/Art/Character/Sets/Sets/LightArmor/ClimbLadder/Set-LightArmor-ChainMailArmor-ClimbLadder-NW-Sheet.png.meta
+- path → Art &amp; Animation: Project Grimhold/Assets/Art/Character/Sets/Sets/LightArmor/ClimbLadder/Set-LightArmor-ChainMailTrousers-ClimbLadder-N-Sheet.png
+- path → Art &amp; Animation: Project Grimhold/Assets/Art/Character/Sets/Sets/LightArmor/ClimbLadder/Set-LightArmor-ChainMailTrousers-ClimbLadder-N-Sheet.png.meta
+- path → Art &amp; Animation: Project Grimhold/Assets/Art/Character/Sets/Sets/LightArmor/ClimbLadder/Set-LightArmor-ChainMailTrousers-ClimbLadder-NE-Sheet.png
+- path → Art &amp; Animation: Project Grimhold/Assets/Art/Character/Sets/Sets/LightArmor/ClimbLadder/Set-LightArmor-ChainMailTrousers-ClimbLadder-NE-Sheet.png.meta
+- path → Art &amp; Animation: Project Grimhold/Assets/Art/Character/Sets/Sets/LightArmor/ClimbLadder/Set-LightArmor-ChainMailTrousers-ClimbLadder-NW-Sheet.png
+- path → Art &amp; Animation: Project Grimhold/Assets/Art/Character/Sets/Sets/LightArmor/ClimbLadder/Set-LightArmor-ChainMailTrousers-ClimbLadder-NW-Sheet.png.meta
+- path → Art &amp; Animation: Project Grimhold/Assets/Art/Character/Sets/Sets/LightArmor/ClimbLadder/Set-LightArmor-LeftGlove-ClimbLadder-N-Sheet.png
+- path → Art &amp; Animation: Project Grimhold/Assets/Art/Character/Sets/Sets/LightArmor/ClimbLadder/Set-LightArmor-LeftGlove-ClimbLadder-N-Sheet.png.meta
+- path → Art &amp; Animation: Project Grimhold/Assets/Art/Character/Sets/Sets/LightArmor/ClimbLadder/Set-LightArmor-LeftGlove-ClimbLadder-NE-Sheet.png
+- path → Art &amp; Animation: Project Grimhold/Assets/Art/Character/Sets/Sets/LightArmor/ClimbLadder/Set-LightArmor-LeftGlove-ClimbLadder-NE-Sheet.png.meta
+- path → Art &amp; Animation: Project Grimhold/Assets/Art/Character/Sets/Sets/LightArmor/ClimbLadder/Set-LightArmor-LeftGlove-ClimbLadder-NW-Sheet.png
+- path → Art &amp; Animation: Project Grimhold/Assets/Art/Character/Sets/Sets/LightArmor/ClimbLadder/Set-LightArmor-LeftGlove-ClimbLadder-NW-Sheet.png.meta
+- path → Art &amp; Animation: Project Grimhold/Assets/Art/Character/Sets/Sets/LightArmor/ClimbLadder/Set-LightArmor-OpenSallet-ClimbLadder-N-Sheet.png
+- path → Art &amp; Animation: Project Grimhold/Assets/Art/Character/Sets/Sets/LightArmor/ClimbLadder/Set-LightArmor-OpenSallet-ClimbLadder-N-Sheet.png.meta
+- path → Art &amp; Animation: Project Grimhold/Assets/Art/Character/Sets/Sets/LightArmor/ClimbLadder/Set-LightArmor-OpenSallet-ClimbLadder-NE-Sheet.png
+- path → Art &amp; Animation: Project Grimhold/Assets/Art/Character/Sets/Sets/LightArmor/ClimbLadder/Set-LightArmor-OpenSallet-ClimbLadder-NE-Sheet.png.meta
+- path → Art &amp; Animation: Project Grimhold/Assets/Art/Character/Sets/Sets/LightArmor/ClimbLadder/Set-LightArmor-OpenSallet-ClimbLadder-NW-Sheet.png
+- path → Art &amp; Animation: Project Grimhold/Assets/Art/Character/Sets/Sets/LightArmor/ClimbLadder/Set-LightArmor-OpenSallet-ClimbLadder-NW-Sheet.png.meta
+- path → Art &amp; Animation: Project Grimhold/Assets/Art/Character/Sets/Sets/LightArmor/ClimbLadder/Set-LightArmor-RightGlove-ClimbLadder-N-Sheet.png
+- path → Art &amp; Animation: Project Grimhold/Assets/Art/Character/Sets/Sets/LightArmor/ClimbLadder/Set-LightArmor-RightGlove-ClimbLadder-N-Sheet.png.meta
+- path → Art &amp; Animation: Project Grimhold/Assets/Art/Character/Sets/Sets/LightArmor/ClimbLadder/Set-LightArmor-RightGlove-ClimbLadder-NE-Sheet.png
+- path → Art &amp; Animation: Project Grimhold/Assets/Art/Character/Sets/Sets/LightArmor/ClimbLadder/Set-LightArmor-RightGlove-ClimbLadder-NE-Sheet.png.meta
+- path → Art &amp; Animation: Project Grimhold/Assets/Art/Character/Sets/Sets/LightArmor/ClimbLadder/Set-LightArmor-RightGlove-ClimbLadder-NW-Sheet.png
+- path → Art &amp; Animation: Project Grimhold/Assets/Art/Character/Sets/Sets/LightArmor/ClimbLadder/Set-LightArmor-RightGlove-ClimbLadder-NW-Sheet.png.meta
+- path → Art &amp; Animation: Project Grimhold/Assets/Art/Character/Sets/Sets/LightArmor/ClimbRope.meta
+- path → Art &amp; Animation: Project Grimhold/Assets/Art/Character/Sets/Sets/LightArmor/ClimbRope/Set-LightArmor-ChainMailArmor-ClimbRope-N-Sheet.png
+- path → Art &amp; Animation: Project Grimhold/Assets/Art/Character/Sets/Sets/LightArmor/ClimbRope/Set-LightArmor-ChainMailArmor-ClimbRope-N-Sheet.png.meta
+- path → Art &amp; Animation: Project Grimhold/Assets/Art/Character/Sets/Sets/LightArmor/ClimbRope/Set-LightArmor-ChainMailArmor-ClimbRope-NE-Sheet.png
+- path → Art &amp; Animation: Project Grimhold/Assets/Art/Character/Sets/Sets/LightArmor/ClimbRope/Set-LightArmor-ChainMailArmor-ClimbRope-NE-Sheet.png.meta
+- path → Art &amp; Animation: Project Grimhold/Assets/Art/Character/Sets/Sets/LightArmor/ClimbRope/Set-LightArmor-ChainMailArmor-ClimbRope-NW-Sheet.png
+- path → Art &amp; Animation: Project Grimhold/Assets/Art/Character/Sets/Sets/LightArmor/ClimbRope/Set-LightArmor-ChainMailArmor-ClimbRope-NW-Sheet.png.meta
+- path → Art &amp; Animation: Project Grimhold/Assets/Art/Character/Sets/Sets/LightArmor/ClimbRope/Set-LightArmor-ChainMailTrousers-ClimbRope-N-Sheet.png
+- path → Art &amp; Animation: Project Grimhold/Assets/Art/Character/Sets/Sets/LightArmor/ClimbRope/Set-LightArmor-ChainMailTrousers-ClimbRope-N-Sheet.png.meta
+- path → Art &amp; Animation: Project Grimhold/Assets/Art/Character/Sets/Sets/LightArmor/ClimbRope/Set-LightArmor-ChainMailTrousers-ClimbRope-NE-Sheet.png
+- path → Art &amp; Animation: Project Grimhold/Assets/Art/Character/Sets/Sets/LightArmor/ClimbRope/Set-LightArmor-ChainMailTrousers-ClimbRope-NE-Sheet.png.meta
+- path → Art &amp; Animation: Project Grimhold/Assets/Art/Character/Sets/Sets/LightArmor/ClimbRope/Set-LightArmor-ChainMailTrousers-ClimbRope-NW-Sheet.png
+- path → Art &amp; Animation: Project Grimhold/Assets/Art/Character/Sets/Sets/LightArmor/ClimbRope/Set-LightArmor-ChainMailTrousers-ClimbRope-NW-Sheet.png.meta
+- path → Art &amp; Animation: Project Grimhold/Assets/Art/Character/Sets/Sets/LightArmor/ClimbRope/Set-LightArmor-LeftGlove-ClimbRope-N-Sheet.png
+- path → Art &amp; Animation: Project Grimhold/Assets/Art/Character/Sets/Sets/LightArmor/ClimbRope/Set-LightArmor-LeftGlove-ClimbRope-N-Sheet.png.meta
+- path → Art &amp; Animation: Project Grimhold/Assets/Art/Character/Sets/Sets/LightArmor/ClimbRope/Set-LightArmor-LeftGlove-ClimbRope-NE-Sheet.png
+- path → Art &amp; Animation: Project Grimhold/Assets/Art/Character/Sets/Sets/LightArmor/ClimbRope/Set-LightArmor-LeftGlove-ClimbRope-NE-Sheet.png.meta
+- path → Art &amp; Animation: Project Grimhold/Assets/Art/Character/Sets/Sets/LightArmor/ClimbRope/Set-LightArmor-LeftGlove-ClimbRope-NW-Sheet.png
+- path → Art &amp; Animation: Project Grimhold/Assets/Art/Character/Sets/Sets/LightArmor/ClimbRope/Set-LightArmor-LeftGlove-ClimbRope-NW-Sheet.png.meta
+- path → Art &amp; Animation: Project Grimhold/Assets/Art/Character/Sets/Sets/LightArmor/ClimbRope/Set-LightArmor-OpenSallet-ClimbRope-N-Sheet.png
+- path → Art &amp; Animation: Project Grimhold/Assets/Art/Character/Sets/Sets/LightArmor/ClimbRope/Set-LightArmor-OpenSallet-ClimbRope-N-Sheet.png.meta
+- path → Art &amp; Animation: Project Grimhold/Assets/Art/Character/Sets/Sets/LightArmor/ClimbRope/Set-LightArmor-OpenSallet-ClimbRope-NE-Sheet.png
+- path → Art &amp; Animation: Project Grimhold/Assets/Art/Character/Sets/Sets/LightArmor/ClimbRope/Set-LightArmor-OpenSallet-ClimbRope-NE-Sheet.png.meta
+- path → Art &amp; Animation: Project Grimhold/Assets/Art/Character/Sets/Sets/LightArmor/ClimbRope/Set-LightArmor-OpenSallet-ClimbRope-NW-Sheet.png
+- path → Art &amp; Animation: Project Grimhold/Assets/Art/Character/Sets/Sets/LightArmor/ClimbRope/Set-LightArmor-OpenSallet-ClimbRope-NW-Sheet.png.meta
+- path → Art &amp; Animation: Project Grimhold/Assets/Art/Character/Sets/Sets/LightArmor/ClimbRope/Set-LightArmor-RightGlove-ClimbRope-N-Sheet.png
+- path → Art &amp; Animation: Project Grimhold/Assets/Art/Character/Sets/Sets/LightArmor/ClimbRope/Set-LightArmor-RightGlove-ClimbRope-N-Sheet.png.meta
+- path → Art &amp; Animation: Project Grimhold/Assets/Art/Character/Sets/Sets/LightArmor/ClimbRope/Set-LightArmor-RightGlove-ClimbRope-NE-Sheet.png
+- path → Art &amp; Animation: Project Grimhold/Assets/Art/Character/Sets/Sets/LightArmor/ClimbRope/Set-LightArmor-RightGlove-ClimbRope-NE-Sheet.png.meta
+- path → Art &amp; Animation: Project Grimhold/Assets/Art/Character/Sets/Sets/LightArmor/ClimbRope/Set-LightArmor-RightGlove-ClimbRope-NW-Sheet.png
+- path → Art &amp; Animation: Project Grimhold/Assets/Art/Character/Sets/Sets/LightArmor/ClimbRope/Set-LightArmor-RightGlove-ClimbRope-NW-Sheet.png.meta
+- path → Art &amp; Animation: Project Grimhold/Assets/Art/Character/Sets/Sets/LightArmor/Fall.meta
+- path → Art &amp; Animation: Project Grimhold/Assets/Art/Character/Sets/Sets/LightArmor/Fall/Set-LightArmor-ChainMailArmor-Fall-N-Sheet.png
+- path → Art &amp; Animation: Project Grimhold/Assets/Art/Character/Sets/Sets/LightArmor/Fall/Set-LightArmor-ChainMailArmor-Fall-N-Sheet.png.meta
+- path → Art &amp; Animation: Project Grimhold/Assets/Art/Character/Sets/Sets/LightArmor/Fall/Set-LightArmor-ChainMailArmor-Fall-NE-Sheet.png
+- path → Art &amp; Animation: Project Grimhold/Assets/Art/Character/Sets/Sets/LightArmor/Fall/Set-LightArmor-ChainMailArmor-Fall-NE-Sheet.png.meta
+- path → Art &amp; Animation: Project Grimhold/Assets/Art/Character/Sets/Sets/LightArmor/Fall/Set-LightArmor-ChainMailArmor-Fall-NW-Sheet.png
+- path → Art &amp; Animation: Project Grimhold/Assets/Art/Character/Sets/Sets/LightArmor/Fall/Set-LightArmor-ChainMailArmor-Fall-NW-Sheet.png.meta
+- path → Art &amp; Animation: Project Grimhold/Assets/Art/Character/Sets/Sets/LightArmor/Fall/Set-LightArmor-ChainMailArmor-Fall-S-Sheet.png
+- path → Art &amp; Animation: Project Grimhold/Assets/Art/Character/Sets/Sets/LightArmor/Fall/Set-LightArmor-ChainMailArmor-Fall-S-Sheet.png.meta
+- path → Art &amp; Animation: Project Grimhold/Assets/Art/Character/Sets/Sets/LightArmor/Fall/Set-LightArmor-ChainMailArmor-Fall-SE-Sheet.png
+- path → Art &amp; Animation: Project Grimhold/Assets/Art/Character/Sets/Sets/LightArmor/Fall/Set-LightArmor-ChainMailArmor-Fall-SE-Sheet.png.meta
+- path → Art &amp; Animation: Project Grimhold/Assets/Art/Character/Sets/Sets/LightArmor/Fall/Set-LightArmor-ChainMailArmor-Fall-SW-Sheet.png
+- path → Art &amp; Animation: Project Grimhold/Assets/Art/Character/Sets/Sets/LightArmor/Fall/Set-LightArmor-ChainMailArmor-Fall-SW-Sheet.png.meta
+- path → Art &amp; Animation: Project Grimhold/Assets/Art/Character/Sets/Sets/LightArmor/Fall/Set-LightArmor-ChainMailTrousers-Fall-N-Sheet.png
+- path → Art &amp; Animation: Project Grimhold/Assets/Art/Character/Sets/Sets/LightArmor/Fall/Set-LightArmor-ChainMailTrousers-Fall-N-Sheet.png.meta
+- path → Art &amp; Animation: Project Grimhold/Assets/Art/Character/Sets/Sets/LightArmor/Fall/Set-LightArmor-ChainMailTrousers-Fall-NE-Sheet.png
+- path → Art &amp; Animation: Project Grimhold/Assets/Art/Character/Sets/Sets/LightArmor/Fall/Set-LightArmor-ChainMailTrousers-Fall-NE-Sheet.png.meta
+- path → Art &amp; Animation: Project Grimhold/Assets/Art/Character/Sets/Sets/LightArmor/Fall/Set-LightArmor-ChainMailTrousers-Fall-NW-Sheet.png
+- path → Art &amp; Animation: Project Grimhold/Assets/Art/Character/Sets/Sets/LightArmor/Fall/Set-LightArmor-ChainMailTrousers-Fall-NW-Sheet.png.meta
+- path → Art &amp; Animation: Project Grimhold/Assets/Art/Character/Sets/Sets/LightArmor/Fall/Set-LightArmor-ChainMailTrousers-Fall-S-Sheet.png
+- path → Art &amp; Animation: Project Grimhold/Assets/Art/Character/Sets/Sets/LightArmor/Fall/Set-LightArmor-ChainMailTrousers-Fall-S-Sheet.png.meta
+- path → Art &amp; Animation: Project Grimhold/Assets/Art/Character/Sets/Sets/LightArmor/Fall/Set-LightArmor-ChainMailTrousers-Fall-SE-Sheet.png
+- path → Art &amp; Animation: Project Grimhold/Assets/Art/Character/Sets/Sets/LightArmor/Fall/Set-LightArmor-ChainMailTrousers-Fall-SE-Sheet.png.meta
+- path → Art &amp; Animation: Project Grimhold/Assets/Art/Character/Sets/Sets/LightArmor/Fall/Set-LightArmor-ChainMailTrousers-Fall-SW-Sheet.png
+- path → Art &amp; Animation: Project Grimhold/Assets/Art/Character/Sets/Sets/LightArmor/Fall/Set-LightArmor-ChainMailTrousers-Fall-SW-Sheet.png.meta
+- path → Art &amp; Animation: Project Grimhold/Assets/Art/Character/Sets/Sets/LightArmor/Fall/Set-LightArmor-LeftGlove-Fall-N-Sheet.png
+- path → Art &amp; Animation: Project Grimhold/Assets/Art/Character/Sets/Sets/LightArmor/Fall/Set-LightArmor-LeftGlove-Fall-N-Sheet.png.meta
+- path → Art &amp; Animation: Project Grimhold/Assets/Art/Character/Sets/Sets/LightArmor/Fall/Set-LightArmor-LeftGlove-Fall-NE-Sheet.png
+- path → Art &amp; Animation: Project Grimhold/Assets/Art/Character/Sets/Sets/LightArmor/Fall/Set-LightArmor-LeftGlove-Fall-NE-Sheet.png.meta
+- path → Art &amp; Animation: Project Grimhold/Assets/Art/Character/Sets/Sets/LightArmor/Fall/Set-LightArmor-LeftGlove-Fall-NW-Sheet.png
+- path → Art &amp; Animation: Project Grimhold/Assets/Art/Character/Sets/Sets/LightArmor/Fall/Set-LightArmor-LeftGlove-Fall-NW-Sheet.png.meta
+- path → Art &amp; Animation: Project Grimhold/Assets/Art/Character/Sets/Sets/LightArmor/Fall/Set-LightArmor-LeftGlove-Fall-S-Sheet.png
+- path → Art &amp; Animation: Project Grimhold/Assets/Art/Character/Sets/Sets/LightArmor/Fall/Set-LightArmor-LeftGlove-Fall-S-Sheet.png.meta
+- path → Art &amp; Animation: Project Grimhold/Assets/Art/Character/Sets/Sets/LightArmor/Fall/Set-LightArmor-LeftGlove-Fall-SE-Sheet.png
+- path → Art &amp; Animation: Project Grimhold/Assets/Art/Character/Sets/Sets/LightArmor/Fall/Set-LightArmor-LeftGlove-Fall-SE-Sheet.png.meta
+- path → Art &amp; Animation: Project Grimhold/Assets/Art/Character/Sets/Sets/LightArmor/Fall/Set-LightArmor-LeftGlove-Fall-SW-Sheet.png
+- path → Art &amp; Animation: Project Grimhold/Assets/Art/Character/Sets/Sets/LightArmor/Fall/Set-LightArmor-LeftGlove-Fall-SW-Sheet.png.meta
+- path → Art &amp; Animation: Project Grimhold/Assets/Art/Character/Sets/Sets/LightArmor/Fall/Set-LightArmor-OpenSallet-Fall-N-Sheet.png
+- path → Art &amp; Animation: Project Grimhold/Assets/Art/Character/Sets/Sets/LightArmor/Fall/Set-LightArmor-OpenSallet-Fall-N-Sheet.png.meta
+- path → Art &amp; Animation: Project Grimhold/Assets/Art/Character/Sets/Sets/LightArmor/Fall/Set-LightArmor-OpenSallet-Fall-NE-Sheet.png
+- path → Art &amp; Animation: Project Grimhold/Assets/Art/Character/Sets/Sets/LightArmor/Fall/Set-LightArmor-OpenSallet-Fall-NE-Sheet.png.meta
+- path → Art &amp; Animation: Project Grimhold/Assets/Art/Character/Sets/Sets/LightArmor/Fall/Set-LightArmor-OpenSallet-Fall-NW-Sheet.png
+- path → Art &amp; Animation: Project Grimhold/Assets/Art/Character/Sets/Sets/LightArmor/Fall/Set-LightArmor-OpenSallet-Fall-NW-Sheet.png.meta
+- path → Art &amp; Animation: Project Grimhold/Assets/Art/Character/Sets/Sets/LightArmor/Fall/Set-LightArmor-OpenSallet-Fall-S-Sheet.png
+- path → Art &amp; Animation: Project Grimhold/Assets/Art/Character/Sets/Sets/LightArmor/Fall/Set-LightArmor-OpenSallet-Fall-S-Sheet.png.meta
+- path → Art &amp; Animation: Project Grimhold/Assets/Art/Character/Sets/Sets/LightArmor/Fall/Set-LightArmor-OpenSallet-Fall-SE-Sheet.png
+- path → Art &amp; Animation: Project Grimhold/Assets/Art/Character/Sets/Sets/LightArmor/Fall/Set-LightArmor-OpenSallet-Fall-SE-Sheet.png.meta
+- path → Art &amp; Animation: Project Grimhold/Assets/Art/Character/Sets/Sets/LightArmor/Fall/Set-LightArmor-OpenSallet-Fall-SW-Sheet.png
+- path → Art &amp; Animation: Project Grimhold/Assets/Art/Character/Sets/Sets/LightArmor/Fall/Set-LightArmor-OpenSallet-Fall-SW-Sheet.png.meta
+- path → Art &amp; Animation: Project Grimhold/Assets/Art/Character/Sets/Sets/LightArmor/Fall/Set-LightArmor-RightGlove-Fall-N-Sheet.png
+- path → Art &amp; Animation: Project Grimhold/Assets/Art/Character/Sets/Sets/LightArmor/Fall/Set-LightArmor-RightGlove-Fall-N-Sheet.png.meta
+- path → Art &amp; Animation: Project Grimhold/Assets/Art/Character/Sets/Sets/LightArmor/Fall/Set-LightArmor-RightGlove-Fall-NE-Sheet.png
+- path → Art &amp; Animation: Project Grimhold/Assets/Art/Character/Sets/Sets/LightArmor/Fall/Set-LightArmor-RightGlove-Fall-NE-Sheet.png.meta
+- path → Art &amp; Animation: Project Grimhold/Assets/Art/Character/Sets/Sets/LightArmor/Fall/Set-LightArmor-RightGlove-Fall-NW-Sheet.png
+- path → Art &amp; Animation: Project Grimhold/Assets/Art/Character/Sets/Sets/LightArmor/Fall/Set-LightArmor-RightGlove-Fall-NW-Sheet.png.meta
+- path → Art &amp; Animation: Project Grimhold/Assets/Art/Character/Sets/Sets/LightArmor/Fall/Set-LightArmor-RightGlove-Fall-S-Sheet.png
+- path → Art &amp; Animation: Project Grimhold/Assets/Art/Character/Sets/Sets/LightArmor/Fall/Set-LightArmor-RightGlove-Fall-S-Sheet.png.meta
+- path → Art &amp; Animation: Project Grimhold/Assets/Art/Character/Sets/Sets/LightArmor/Fall/Set-LightArmor-RightGlove-Fall-SE-Sheet.png
+- path → Art &amp; Animation: Project Grimhold/Assets/Art/Character/Sets/Sets/LightArmor/Fall/Set-LightArmor-RightGlove-Fall-SE-Sheet.png.meta
+- path → Art &amp; Animation: Project Grimhold/Assets/Art/Character/Sets/Sets/LightArmor/Fall/Set-LightArmor-RightGlove-Fall-SW-Sheet.png
+- path → Art &amp; Animation: Project Grimhold/Assets/Art/Character/Sets/Sets/LightArmor/Fall/Set-LightArmor-RightGlove-Fall-SW-Sheet.png.meta
+- path → Art &amp; Animation: Project Grimhold/Assets/Art/Character/Sets/Sets/LightArmor/Land.meta
+- path → Art &amp; Animation: Project Grimhold/Assets/Art/Character/Sets/Sets/LightArmor/Land/Set-LightArmor-ChainMailArmor-Land-N-Sheet.png
+- path → Art &amp; Animation: Project Grimhold/Assets/Art/Character/Sets/Sets/LightArmor/Land/Set-LightArmor-ChainMailArmor-Land-N-Sheet.png.meta
+- path → Art &amp; Animation: Project Grimhold/Assets/Art/Character/Sets/Sets/LightArmor/Land/Set-LightArmor-ChainMailArmor-Land-NE-Sheet.png
+- path → Art &amp; Animation: Project Grimhold/Assets/Art/Character/Sets/Sets/LightArmor/Land/Set-LightArmor-ChainMailArmor-Land-NE-Sheet.png.meta
+- path → Art &amp; Animation: Project Grimhold/Assets/Art/Character/Sets/Sets/LightArmor/Land/Set-LightArmor-ChainMailArmor-Land-NW-Sheet.png
+- path → Art &amp; Animation: Project Grimhold/Assets/Art/Character/Sets/Sets/LightArmor/Land/Set-LightArmor-ChainMailArmor-Land-NW-Sheet.png.meta
+- path → Art &amp; Animation: Project Grimhold/Assets/Art/Character/Sets/Sets/LightArmor/Land/Set-LightArmor-ChainMailArmor-Land-S-Sheet.png
+- path → Art &amp; Animation: Project Grimhold/Assets/Art/Character/Sets/Sets/LightArmor/Land/Set-LightArmor-ChainMailArmor-Land-S-Sheet.png.meta
+- path → Art &amp; Animation: Project Grimhold/Assets/Art/Character/Sets/Sets/LightArmor/Land/Set-LightArmor-ChainMailArmor-Land-SE-Sheet.png
+- path → Art &amp; Animation: Project Grimhold/Assets/Art/Character/Sets/Sets/LightArmor/Land/Set-LightArmor-ChainMailArmor-Land-SE-Sheet.png.meta
+- path → Art &amp; Animation: Project Grimhold/Assets/Art/Character/Sets/Sets/LightArmor/Land/Set-LightArmor-ChainMailArmor-Land-SW-Sheet.png
+- path → Art &amp; Animation: Project Grimhold/Assets/Art/Character/Sets/Sets/LightArmor/Land/Set-LightArmor-ChainMailArmor-Land-SW-Sheet.png.meta
+- path → Art &amp; Animation: Project Grimhold/Assets/Art/Character/Sets/Sets/LightArmor/Land/Set-LightArmor-ChainMailTrousers-Land-N-Sheet.png
+- path → Art &amp; Animation: Project Grimhold/Assets/Art/Character/Sets/Sets/LightArmor/Land/Set-LightArmor-ChainMailTrousers-Land-N-Sheet.png.meta
+- path → Art &amp; Animation: Project Grimhold/Assets/Art/Character/Sets/Sets/LightArmor/Land/Set-LightArmor-ChainMailTrousers-Land-NE-Sheet.png
+- path → Art &amp; Animation: Project Grimhold/Assets/Art/Character/Sets/Sets/LightArmor/Land/Set-LightArmor-ChainMailTrousers-Land-NE-Sheet.png.meta
+- path → Art &amp; Animation: Project Grimhold/Assets/Art/Character/Sets/Sets/LightArmor/Land/Set-LightArmor-ChainMailTrousers-Land-NW-Sheet.png
+- path → Art &amp; Animation: Project Grimhold/Assets/Art/Character/Sets/Sets/LightArmor/Land/Set-LightArmor-ChainMailTrousers-Land-NW-Sheet.png.meta
+- path → Art &amp; Animation: Project Grimhold/Assets/Art/Character/Sets/Sets/LightArmor/Land/Set-LightArmor-ChainMailTrousers-Land-S-Sheet.png
+- path → Art &amp; Animation: Project Grimhold/Assets/Art/Character/Sets/Sets/LightArmor/Land/Set-LightArmor-ChainMailTrousers-Land-S-Sheet.png.meta
+- path → Art &amp; Animation: Project Grimhold/Assets/Art/Character/Sets/Sets/LightArmor/Land/Set-LightArmor-ChainMailTrousers-Land-SE-Sheet.png
+- path → Art &amp; Animation: Project Grimhold/Assets/Art/Character/Sets/Sets/LightArmor/Land/Set-LightArmor-ChainMailTrousers-Land-SE-Sheet.png.meta
+- path → Art &amp; Animation: Project Grimhold/Assets/Art/Character/Sets/Sets/LightArmor/Land/Set-LightArmor-ChainMailTrousers-Land-SW-Sheet.png
+- path → Art &amp; Animation: Project Grimhold/Assets/Art/Character/Sets/Sets/LightArmor/Land/Set-LightArmor-ChainMailTrousers-Land-SW-Sheet.png.meta
+- path → Art &amp; Animation: Project Grimhold/Assets/Art/Character/Sets/Sets/LightArmor/Land/Set-LightArmor-LeftGlove-Land-N-Sheet.png
+- path → Art &amp; Animation: Project Grimhold/Assets/Art/Character/Sets/Sets/LightArmor/Land/Set-LightArmor-LeftGlove-Land-N-Sheet.png.meta
+- path → Art &amp; Animation: Project Grimhold/Assets/Art/Character/Sets/Sets/LightArmor/Land/Set-LightArmor-LeftGlove-Land-NE-Sheet.png
+- path → Art &amp; Animation: Project Grimhold/Assets/Art/Character/Sets/Sets/LightArmor/Land/Set-LightArmor-LeftGlove-Land-NE-Sheet.png.meta
+- path → Art &amp; Animation: Project Grimhold/Assets/Art/Character/Sets/Sets/LightArmor/Land/Set-LightArmor-LeftGlove-Land-NW-Sheet.png
+- path → Art &amp; Animation: Project Grimhold/Assets/Art/Character/Sets/Sets/LightArmor/Land/Set-LightArmor-LeftGlove-Land-NW-Sheet.png.meta
+- path → Art &amp; Animation: Project Grimhold/Assets/Art/Character/Sets/Sets/LightArmor/Land/Set-LightArmor-LeftGlove-Land-S-Sheet.png
+- path → Art &amp; Animation: Project Grimhold/Assets/Art/Character/Sets/Sets/LightArmor/Land/Set-LightArmor-LeftGlove-Land-S-Sheet.png.meta
+- path → Art &amp; Animation: Project Grimhold/Assets/Art/Character/Sets/Sets/LightArmor/Land/Set-LightArmor-LeftGlove-Land-SE-Sheet.png
+- path → Art &amp; Animation: Project Grimhold/Assets/Art/Character/Sets/Sets/LightArmor/Land/Set-LightArmor-LeftGlove-Land-SE-Sheet.png.meta
+- path → Art &amp; Animation: Project Grimhold/Assets/Art/Character/Sets/Sets/LightArmor/Land/Set-LightArmor-LeftGlove-Land-SW-Sheet.png
+- path → Art &amp; Animation: Project Grimhold/Assets/Art/Character/Sets/Sets/LightArmor/Land/Set-LightArmor-LeftGlove-Land-SW-Sheet.png.meta
+- path → Art &amp; Animation: Project Grimhold/Assets/Art/Character/Sets/Sets/LightArmor/Land/Set-LightArmor-OpenSallet-Land-N-Sheet.png
+- path → Art &amp; Animation: Project Grimhold/Assets/Art/Character/Sets/Sets/LightArmor/Land/Set-LightArmor-OpenSallet-Land-N-Sheet.png.meta
+- path → Art &amp; Animation: Project Grimhold/Assets/Art/Character/Sets/Sets/LightArmor/Land/Set-LightArmor-OpenSallet-Land-NE-Sheet.png
+- path → Art &amp; Animation: Project Grimhold/Assets/Art/Character/Sets/Sets/LightArmor/Land/Set-LightArmor-OpenSallet-Land-NE-Sheet.png.meta
+- path → Art &amp; Animation: Project Grimhold/Assets/Art/Character/Sets/Sets/LightArmor/Land/Set-LightArmor-OpenSallet-Land-NW-Sheet.png
+- path → Art &amp; Animation: Project Grimhold/Assets/Art/Character/Sets/Sets/LightArmor/Land/Set-LightArmor-OpenSallet-Land-NW-Sheet.png.meta
+- path → Art &amp; Animation: Project Grimhold/Assets/Art/Character/Sets/Sets/LightArmor/Land/Set-LightArmor-OpenSallet-Land-S-Sheet.png
+- path → Art &amp; Animation: Project Grimhold/Assets/Art/Character/Sets/Sets/LightArmor/Land/Set-LightArmor-OpenSallet-Land-S-Sheet.png.meta
+- path → Art &amp; Animation: Project Grimhold/Assets/Art/Character/Sets/Sets/LightArmor/Land/Set-LightArmor-OpenSallet-Land-SE-Sheet.png
+- path → Art &amp; Animation: Project Grimhold/Assets/Art/Character/Sets/Sets/LightArmor/Land/Set-LightArmor-OpenSallet-Land-SE-Sheet.png.meta
+- path → Art &amp; Animation: Project Grimhold/Assets/Art/Character/Sets/Sets/LightArmor/Land/Set-LightArmor-OpenSallet-Land-SW-Sheet.png
+- path → Art &amp; Animation: Project Grimhold/Assets/Art/Character/Sets/Sets/LightArmor/Land/Set-LightArmor-OpenSallet-Land-SW-Sheet.png.meta
+- path → Art &amp; Animation: Project Grimhold/Assets/Art/Character/Sets/Sets/LightArmor/Land/Set-LightArmor-RightGlove-Land-N-Sheet.png
+- path → Art &amp; Animation: Project Grimhold/Assets/Art/Character/Sets/Sets/LightArmor/Land/Set-LightArmor-RightGlove-Land-N-Sheet.png.meta
+- path → Art &amp; Animation: Project Grimhold/Assets/Art/Character/Sets/Sets/LightArmor/Land/Set-LightArmor-RightGlove-Land-NE-Sheet.png
+- path → Art &amp; Animation: Project Grimhold/Assets/Art/Character/Sets/Sets/LightArmor/Land/Set-LightArmor-RightGlove-Land-NE-Sheet.png.meta
+- path → Art &amp; Animation: Project Grimhold/Assets/Art/Character/Sets/Sets/LightArmor/Land/Set-LightArmor-RightGlove-Land-NW-Sheet.png
+- path → Art &amp; Animation: Project Grimhold/Assets/Art/Character/Sets/Sets/LightArmor/Land/Set-LightArmor-RightGlove-Land-NW-Sheet.png.meta
+- path → Art &amp; Animation: Project Grimhold/Assets/Art/Character/Sets/Sets/LightArmor/Land/Set-LightArmor-RightGlove-Land-S-Sheet.png
+- path → Art &amp; Animation: Project Grimhold/Assets/Art/Character/Sets/Sets/LightArmor/Land/Set-LightArmor-RightGlove-Land-S-Sheet.png.meta
+- path → Art &amp; Animation: Project Grimhold/Assets/Art/Character/Sets/Sets/LightArmor/Land/Set-LightArmor-RightGlove-Land-SE-Sheet.png
+- path → Art &amp; Animation: Project Grimhold/Assets/Art/Character/Sets/Sets/LightArmor/Land/Set-LightArmor-RightGlove-Land-SE-Sheet.png.meta
+- path → Art &amp; Animation: Project Grimhold/Assets/Art/Character/Sets/Sets/LightArmor/Land/Set-LightArmor-RightGlove-Land-SW-Sheet.png
+- path → Art &amp; Animation: Project Grimhold/Assets/Art/Character/Sets/Sets/LightArmor/Land/Set-LightArmor-RightGlove-Land-SW-Sheet.png.meta
+- scope → Art &amp; Animation: animation
+- message-term → Art &amp; Animation: animation
+- path → Build &amp; Tooling: Project Grimhold/ArtSource/VerticalStates/tools/export\_sheets.lua
+- path → Build &amp; Tooling: Project Grimhold/ArtSource/VerticalStates/tools/verify\_sheets.lua
+- path → Build &amp; Tooling: Project Grimhold/ArtSource/VerticalStates/tools/write\_sheet\_metas.py
+
+#### Diagnostics
+
+- No classification ambiguity detected.
 
 ### 05da54aa3bfb4696a2cf788e12777a972bb4c3c3
 
