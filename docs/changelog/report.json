@@ -1,9 +1,9 @@
 {
   "schemaVersion": 1,
-  "rawCommits": 1499,
-  "canonicalEntries": 1496,
+  "rawCommits": 1502,
+  "canonicalEntries": 1499,
   "before": {
-    "Bug Fixes": 254,
+    "Bug Fixes": 257,
     "Features": 579,
     "Other Changes": 392,
     "Tests": 62,
@@ -13,7 +13,7 @@
     "Refactoring": 17
   },
   "after": {
-    "Bug Fixes": 270,
+    "Bug Fixes": 273,
     "Features": 720,
     "Other Changes": 194,
     "Tests": 67,
@@ -25,26 +25,26 @@
   },
   "systemCountsOverlap": true,
   "systems": {
-    "Combat": 512,
-    "World & Visibility": 247,
-    "Build & Tooling": 799,
+    "Extraction": 219,
+    "Inventory & Loot": 602,
+    "World & Visibility": 249,
+    "Persistence & Backend": 376,
+    "Build & Tooling": 802,
+    "Tests": 970,
+    "Combat": 513,
     "Documentation": 519,
-    "Tests": 967,
-    "Inventory & Loot": 601,
     "Art & Animation": 309,
     "Networking & Sessions": 434,
     "Abilities": 178,
     "Input": 39,
-    "Extraction": 217,
     "UI": 405,
-    "Persistence & Backend": 374,
     "Unassigned": 63,
     "Audio": 71,
     "Movement": 127
   },
   "canonical": {
     "sections": {
-      "Bug Fixes": 269,
+      "Bug Fixes": 272,
       "Features": 719,
       "Other Changes": 193,
       "Tests": 67,
@@ -55,19 +55,19 @@
       "Refactoring": 30
     },
     "systems": {
-      "Combat": 510,
-      "World & Visibility": 245,
-      "Build & Tooling": 797,
+      "Extraction": 219,
+      "Inventory & Loot": 602,
+      "World & Visibility": 247,
+      "Persistence & Backend": 376,
+      "Build & Tooling": 800,
+      "Tests": 968,
+      "Combat": 511,
       "Documentation": 517,
-      "Tests": 965,
-      "Inventory & Loot": 601,
       "Art & Animation": 306,
       "Networking & Sessions": 434,
       "Abilities": 176,
       "Input": 39,
-      "Extraction": 217,
       "UI": 404,
-      "Persistence & Backend": 374,
       "Unassigned": 63,
       "Audio": 71,
       "Movement": 127
@@ -79186,8 +79186,8 @@
       "title": "Unreleased",
       "version": "Unreleased",
       "tag": null,
-      "originalCommits": 622,
-      "canonicalEntries": 622
+      "originalCommits": 625,
+      "canonicalEntries": 625
     },
     {
       "key": "v0.5.0",
@@ -79231,6 +79231,335 @@
     }
   ],
   "commits": [
+    {
+      "sha": "cb7b3afc04179eb4775b9f59356702217912ea0d",
+      "url": "https://github.com/Astro-Rift-Games/ProjectGrimhold/commit/cb7b3afc04179eb4775b9f59356702217912ea0d",
+      "subject": "fix(missions): enforce dungeon provenance and live possession on iron",
+      "body": "Prevent Town-sourced materials from progressing CON_E_005 and keep\nCON_E_005/CON_E_006 counters synchronized with actual Dungeon-origin\npossession across Raid pickup, drop, transfer, extraction and Town\nstash operations (FIX-104, #873).\n\n- MissionProgressEngine filters Obtencion by Dungeon origin, evaluates\n  ExtraccionDeObjetos dynamically by single ExpeditionId in Town, and\n  adds EvaluateRaidDynamicPossession without completing pre-extraction.\n- PlayerLootReceiver, PlayerMissionContributionLedger and Raid loot\n  controllers sync live Dungeon-origin counts on pickup, withdraw,\n  deposit and drop without duplicating on re-pickup.\n- ExtractionPayloadBuilder and PlayerExtractionLootSaver split Dungeon\n  vs Town stack amounts locally without changing Fusion RPC signatures;\n  RemoteInventoryService.MapItemsToDto coalesces stackables for backend.\n- LocalProfileStore enforces Dungeon origin in claim checks/deductions,\n  preserves Town origin on extraction, and avoids wiping live Raid\n  counters on concurrent mission events.\n\nTests: RankEProvenanceAndPossessionTests and updated Dungeon-origin\nfixtures in RankEResourceRulesTests.\n\nPlayer-Fixed: Materials brought from Town no longer count toward black iron contracts, and contract progress now updates accurately when dropping, transferring, or stashing materials.\n",
+      "date": "2026-12-07T18:48:38-03:00",
+      "files": [
+        "Project Grimhold/Assets/Scripts/Gameplay/NetworkLootPickup.cs",
+        "Project Grimhold/Assets/Scripts/Gameplay/PlayerLootReceiver.cs",
+        "Project Grimhold/Assets/Scripts/Missions/Engine/MissionProgressEngine.cs",
+        "Project Grimhold/Assets/Scripts/Missions/Engine/PlayerMissionContributionLedger.cs",
+        "Project Grimhold/Assets/Scripts/Player/Extraction/ExtractionPayloadBuilder.cs",
+        "Project Grimhold/Assets/Scripts/Player/Extraction/PlayerExtractionLootSaver.cs",
+        "Project Grimhold/Assets/Scripts/Player/Interaction/PlayerLootDropNetworkController.cs",
+        "Project Grimhold/Assets/Scripts/Player/Interaction/PlayerLootTransferNetworkController.cs",
+        "Project Grimhold/Assets/Scripts/Stash/LocalProfileStore.cs",
+        "Project Grimhold/Assets/Scripts/Stash/RemoteInventoryService.cs",
+        "Project Grimhold/Assets/Tests/EditMode/Editor/Missions/RankEProvenanceAndPossessionTests.cs",
+        "Project Grimhold/Assets/Tests/EditMode/Editor/Missions/RankEProvenanceAndPossessionTests.cs.meta",
+        "Project Grimhold/Assets/Tests/EditMode/Editor/Missions/RankEResourceRulesTests.cs"
+      ],
+      "originalType": "fix",
+      "originalScope": "missions",
+      "originalSection": "Bug Fixes",
+      "breaking": false,
+      "reverts": null,
+      "section": "Bug Fixes",
+      "confidence": "explicit",
+      "systems": [
+        "Extraction",
+        "Inventory & Loot",
+        "World & Visibility",
+        "Persistence & Backend",
+        "Build & Tooling",
+        "Tests"
+      ],
+      "evidence": [
+        {
+          "source": "type",
+          "value": "fix",
+          "supports": "Bug Fixes"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Scripts/Player/Extraction/ExtractionPayloadBuilder.cs",
+          "supports": "Extraction"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Scripts/Player/Extraction/PlayerExtractionLootSaver.cs",
+          "supports": "Extraction"
+        },
+        {
+          "source": "message-term",
+          "value": "extraction",
+          "supports": "Extraction"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Scripts/Gameplay/NetworkLootPickup.cs",
+          "supports": "Inventory & Loot"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Scripts/Gameplay/PlayerLootReceiver.cs",
+          "supports": "Inventory & Loot"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Scripts/Player/Extraction/PlayerExtractionLootSaver.cs",
+          "supports": "Inventory & Loot"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Scripts/Player/Interaction/PlayerLootDropNetworkController.cs",
+          "supports": "Inventory & Loot"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Scripts/Player/Interaction/PlayerLootTransferNetworkController.cs",
+          "supports": "Inventory & Loot"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Scripts/Stash/RemoteInventoryService.cs",
+          "supports": "Inventory & Loot"
+        },
+        {
+          "source": "message-term",
+          "value": "pickup",
+          "supports": "Inventory & Loot"
+        },
+        {
+          "source": "message-term",
+          "value": "dungeon",
+          "supports": "World & Visibility"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Scripts/Stash/LocalProfileStore.cs",
+          "supports": "Persistence & Backend"
+        },
+        {
+          "source": "message-term",
+          "value": "backend",
+          "supports": "Persistence & Backend"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/Missions/RankEProvenanceAndPossessionTests.cs",
+          "supports": "Build & Tooling"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/Missions/RankEProvenanceAndPossessionTests.cs.meta",
+          "supports": "Build & Tooling"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/Missions/RankEResourceRulesTests.cs",
+          "supports": "Build & Tooling"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/Missions/RankEProvenanceAndPossessionTests.cs",
+          "supports": "Tests"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/Missions/RankEProvenanceAndPossessionTests.cs.meta",
+          "supports": "Tests"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/Missions/RankEResourceRulesTests.cs",
+          "supports": "Tests"
+        },
+        {
+          "source": "message-term",
+          "value": "Tests",
+          "supports": "Tests"
+        }
+      ],
+      "diagnostics": [],
+      "generic": false,
+      "secondary": false
+    },
+    {
+      "sha": "50ffb7b5d359f4a63e582d5eb0e574fb899ece87",
+      "url": "https://github.com/Astro-Rift-Games/ProjectGrimhold/commit/50ffb7b5d359f4a63e582d5eb0e574fb899ece87",
+      "subject": "fix(missions): scope daily claim and abandon blocks to active rotation",
+      "body": "Track the rotation window in which a daily contract was claimed or\nabandoned so claimed dailies reappear in future rotations and\nabandoned dailies stay blocked for the current rotation per Doc 12\nsections 9.1, 12.1 and 16 (FIX-102, #871).\n\n- Added ClosedRotationWindowId to MissionInstanceState with backward-\n  compatible persistence in LocalProfileSaveCodec and snapshot cloning.\n- Added MissionLifecycleRules.IsBlockedInCurrentRotation preserving\n  permanent claim locks and immediate re-accept for MissionType.Unica.\n- Updated LocalProfileStore and TownMissionGuildPresenter to clear\n  progress on abandon, block same-rotation re-acceptance, and allow\n  re-acceptance once the global rotation window advances.\n\nTests: DailyContractRepeatAndAbandonTests (claim repeat, abandon lock,\nunique mission rules, and legacy save codec round-trip).\n\nPlayer-Fixed: Claimed daily contracts can now reappear in future rotations, and abandoned daily contracts can no longer be immediately reaccepted during the same rotation.\n",
+      "date": "2026-12-07T18:48:25-03:00",
+      "files": [
+        "Project Grimhold/Assets/Scripts/Missions/State/MissionInstanceState.cs",
+        "Project Grimhold/Assets/Scripts/Missions/State/MissionLifecycleRules.cs",
+        "Project Grimhold/Assets/Scripts/Player/Presentation/TownMissionGuildPresenter.cs",
+        "Project Grimhold/Assets/Scripts/Stash/LocalProfileSaveCodec.cs",
+        "Project Grimhold/Assets/Scripts/Stash/LocalProfileSnapshot.cs",
+        "Project Grimhold/Assets/Scripts/Stash/LocalProfileStore.cs",
+        "Project Grimhold/Assets/Tests/EditMode/Editor/Missions/DailyContractRepeatAndAbandonTests.cs",
+        "Project Grimhold/Assets/Tests/EditMode/Editor/Missions/DailyContractRepeatAndAbandonTests.cs.meta"
+      ],
+      "originalType": "fix",
+      "originalScope": "missions",
+      "originalSection": "Bug Fixes",
+      "breaking": false,
+      "reverts": null,
+      "section": "Bug Fixes",
+      "confidence": "explicit",
+      "systems": [
+        "Extraction",
+        "Persistence & Backend",
+        "Build & Tooling",
+        "Tests"
+      ],
+      "evidence": [
+        {
+          "source": "type",
+          "value": "fix",
+          "supports": "Bug Fixes"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/Missions/DailyContractRepeatAndAbandonTests.cs",
+          "supports": "Extraction"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/Missions/DailyContractRepeatAndAbandonTests.cs.meta",
+          "supports": "Extraction"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Scripts/Stash/LocalProfileSaveCodec.cs",
+          "supports": "Persistence & Backend"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Scripts/Stash/LocalProfileSnapshot.cs",
+          "supports": "Persistence & Backend"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Scripts/Stash/LocalProfileStore.cs",
+          "supports": "Persistence & Backend"
+        },
+        {
+          "source": "message-term",
+          "value": "persistence",
+          "supports": "Persistence & Backend"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/Missions/DailyContractRepeatAndAbandonTests.cs",
+          "supports": "Build & Tooling"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/Missions/DailyContractRepeatAndAbandonTests.cs.meta",
+          "supports": "Build & Tooling"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/Missions/DailyContractRepeatAndAbandonTests.cs",
+          "supports": "Tests"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/Missions/DailyContractRepeatAndAbandonTests.cs.meta",
+          "supports": "Tests"
+        },
+        {
+          "source": "message-term",
+          "value": "Tests",
+          "supports": "Tests"
+        }
+      ],
+      "diagnostics": [],
+      "generic": false,
+      "secondary": false
+    },
+    {
+      "sha": "74f9f2768d59e55dd0bc5059eb9d95bd2fa3e968",
+      "url": "https://github.com/Astro-Rift-Games/ProjectGrimhold/commit/74f9f2768d59e55dd0bc5059eb9d95bd2fa3e968",
+      "subject": "fix(missions): place Catacombs_Main zone and resolve defeat zone",
+      "body": "Add the Catacombs_Main exploration trigger to CatacombsMap and resolve\nspatial zone IDs on enemy defeat so Rank E contracts CON_E_002 and\nCON_E_003 can progress and be completed in live raids (FIX-101, #870).\n\n- Placed MissionZones/Zone_Catacombs_Main in CatacombsMap.unity at\n  (5, -5, 0) with a 150x110 BoxCollider2D trigger covering interior\n  spawns while leaving all 8 perimeter PlayerSanctuaryPoints outside.\n- Added RaidZoneTrigger.ContainsPoint and TryResolveZoneIdAt.\n- Updated DamageResolver to fall back to spatial RaidZoneTrigger lookup\n  when an enemy defeat source has no static ZoneId, enforcing E02-01.\n\nTests: CatacombsZoneAndContractLinkTests (zone bounds, prefab/catalog\ncoherence, in-zone vs out-of-zone skeleton defeat and exploration).\n\nPlayer-Fixed: Exploration and skeleton purge contracts in Catacombs now progress when entering the central area and defeating skeletons inside it.\n",
+      "date": "2026-12-07T18:47:45-03:00",
+      "files": [
+        "Project Grimhold/Assets/Scenes/CatacombsMap.unity",
+        "Project Grimhold/Assets/Scripts/Combat/DamageResolver.cs",
+        "Project Grimhold/Assets/Scripts/Missions/Engine/RaidZoneTrigger.cs",
+        "Project Grimhold/Assets/Tests/EditMode/Editor/Missions/CatacombsZoneAndContractLinkTests.cs",
+        "Project Grimhold/Assets/Tests/EditMode/Editor/Missions/CatacombsZoneAndContractLinkTests.cs.meta"
+      ],
+      "originalType": "fix",
+      "originalScope": "missions",
+      "originalSection": "Bug Fixes",
+      "breaking": false,
+      "reverts": null,
+      "section": "Bug Fixes",
+      "confidence": "explicit",
+      "systems": [
+        "Combat",
+        "World & Visibility",
+        "Build & Tooling",
+        "Tests"
+      ],
+      "evidence": [
+        {
+          "source": "type",
+          "value": "fix",
+          "supports": "Bug Fixes"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Scripts/Combat/DamageResolver.cs",
+          "supports": "Combat"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Scenes/CatacombsMap.unity",
+          "supports": "World & Visibility"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/Missions/CatacombsZoneAndContractLinkTests.cs",
+          "supports": "World & Visibility"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/Missions/CatacombsZoneAndContractLinkTests.cs.meta",
+          "supports": "World & Visibility"
+        },
+        {
+          "source": "message-term",
+          "value": "Catacombs",
+          "supports": "World & Visibility"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/Missions/CatacombsZoneAndContractLinkTests.cs",
+          "supports": "Build & Tooling"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/Missions/CatacombsZoneAndContractLinkTests.cs.meta",
+          "supports": "Build & Tooling"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/Missions/CatacombsZoneAndContractLinkTests.cs",
+          "supports": "Tests"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/Missions/CatacombsZoneAndContractLinkTests.cs.meta",
+          "supports": "Tests"
+        },
+        {
+          "source": "message-term",
+          "value": "Tests",
+          "supports": "Tests"
+        }
+      ],
+      "diagnostics": [],
+      "generic": false,
+      "secondary": false
+    },
     {
       "sha": "89da62ed53bb7996435b4ef93692641bf59dfa17",
       "url": "https://github.com/Astro-Rift-Games/ProjectGrimhold/commit/89da62ed53bb7996435b4ef93692641bf59dfa17",
