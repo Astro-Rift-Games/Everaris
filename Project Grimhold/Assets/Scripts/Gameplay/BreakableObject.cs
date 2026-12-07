@@ -80,6 +80,9 @@ public sealed class BreakableObject : NetworkBehaviour, IDamageable
     /// <summary>Stable gameplay identity derived from the Fusion network object.</summary>
     public new EntityId Id => new(unchecked((int)Object.Id.Raw));
 
+    /// <summary>Configured full health; read-only reference for presentation of damage.</summary>
+    public float MaximumHealth => _maximumHealth;
+
     /// <summary>Whether authoritative combat may currently damage this obstacle.</summary>
     public bool CanReceiveDamage => !IsDestroyed && Health > 0f;
 

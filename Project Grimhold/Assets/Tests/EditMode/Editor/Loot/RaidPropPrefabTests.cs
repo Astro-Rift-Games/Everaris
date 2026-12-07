@@ -89,18 +89,29 @@ namespace Tests.EditMode.Loot
             SerializedProperty intact = serialized.FindProperty("_intactRenderers");
             SerializedProperty destroyed = serialized.FindProperty("_destroyedRenderers");
             Assert.That(intact.arraySize, Is.EqualTo(1));
-            Assert.That(destroyed.arraySize, Is.EqualTo(1));
+            Assert.That(destroyed.arraySize, Is.EqualTo(2), "the stump and the shards");
 
             var intactRenderer = intact.GetArrayElementAtIndex(0).objectReferenceValue as SpriteRenderer;
             var destroyedRenderer = destroyed.GetArrayElementAtIndex(0).objectReferenceValue as SpriteRenderer;
+            var shardsRenderer = destroyed.GetArrayElementAtIndex(1).objectReferenceValue as SpriteRenderer;
             Assert.That(intactRenderer, Is.Not.Null);
             Assert.That(destroyedRenderer, Is.Not.Null);
+            Assert.That(shardsRenderer, Is.Not.Null);
             Assert.That(destroyedRenderer, Is.Not.SameAs(intactRenderer));
+            Assert.That(shardsRenderer, Is.Not.SameAs(destroyedRenderer));
             Assert.That(intactRenderer.sprite.texture.name, Is.EqualTo("Pot-Close"));
-            Assert.That(destroyedRenderer.sprite.texture.name, Is.EqualTo("Pot-Open"));
+            Assert.That(destroyedRenderer.sprite.name, Is.EqualTo("Pot-Break-Base-Sheet_5"),
+                "the stump is the last base cell of the break sequence");
+            Assert.That(shardsRenderer.sprite.name, Is.EqualTo("Pot-Break-Shards-Sheet_5"),
+                "the shards are the last shard cell of the break sequence");
             Assert.That(intactRenderer.enabled, Is.True, "a fresh jar shows its intact look");
             Assert.That(destroyedRenderer.enabled, Is.False, "the remains appear only once it is broken");
-            Assert.That(destroyedRenderer.sortingLayerID, Is.EqualTo(intactRenderer.sortingLayerID));
+            Assert.That(shardsRenderer.enabled, Is.False, "the shards appear only once it is broken");
+            Assert.That(intactRenderer.sortingLayerName, Is.EqualTo("Characters"));
+            Assert.That(destroyedRenderer.sortingLayerName, Is.EqualTo("Characters"),
+                "the stump draws like the intact jar, in front of a wall's foot");
+            Assert.That(shardsRenderer.sortingLayerName, Is.EqualTo("Floor"),
+                "the shards lie on the floor, under walls and characters");
         }
 
         [Test]
@@ -108,18 +119,22 @@ namespace Tests.EditMode.Loot
         {
             GameObject jar = Load(JarPath);
             var serialized = new SerializedObject(jar.GetComponent<BreakableObject>());
-            Object destroyedRenderer = serialized.FindProperty("_destroyedRenderers")
-                .GetArrayElementAtIndex(0).objectReferenceValue;
+            SerializedProperty destroyedRenderers = serialized.FindProperty("_destroyedRenderers");
             SerializedProperty fogRenderers = new SerializedObject(jar.GetComponent<EntityVisibilityPresenter>())
                 .FindProperty("_renderers");
 
-            bool covered = false;
-            for (int i = 0; i < fogRenderers.arraySize; i++)
+            Assert.That(destroyedRenderers.arraySize, Is.GreaterThan(0));
+            for (int d = 0; d < destroyedRenderers.arraySize; d++)
             {
-                covered |= fogRenderers.GetArrayElementAtIndex(i).objectReferenceValue == destroyedRenderer;
-            }
+                Object destroyedRenderer = destroyedRenderers.GetArrayElementAtIndex(d).objectReferenceValue;
+                bool covered = false;
+                for (int i = 0; i < fogRenderers.arraySize; i++)
+                {
+                    covered |= fogRenderers.GetArrayElementAtIndex(i).objectReferenceValue == destroyedRenderer;
+                }
 
-            Assert.That(covered, Is.True);
+                Assert.That(covered, Is.True, destroyedRenderer.name);
+            }
         }
 
         private static Rect ArtworkRect(GameObject prefab)

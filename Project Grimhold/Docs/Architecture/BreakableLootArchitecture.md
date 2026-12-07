@@ -60,6 +60,17 @@ or rolls back the fatal damage, destruction, collider removal or registry remova
 Runtime pickup initialization failure is logged and the invalid pickup is despawned;
 destruction and generation state are not rolled back or retried.
 
+## Destruction presentation
+
+`JarBreakable.prefab` adds `BreakableDestructionPresenter` (a `NetworkBehaviour`) to the jar variant only; the crate prefab and any other breakable keep their current presentation.
+
+- **Cracked:** while the jar is alive and damaged (`0 < Health < MaximumHealth` and not destroyed), the intact renderer shows sheet frame 1 (the crack lines) instead of `Pot-Close`. This is a state, not a one-shot: it is recomputed from replicated `Health` each frame, with no timer.
+- **Explosion:** the presenter observes `BreakableObject.IsDestroyed` in `LateUpdate` on every peer. A false-to-true edge seen after `Spawned()` plays the explosion once (sheet frames 2 to 7, 0.47 s) and then holds the last frame as the remains. It plays the same way from the intact or the cracked look, so a one-hit kill and a two-hit kill both explode. The explosion art is split into two layers drawn by two renderers that advance in lockstep from the same state and durations: `Remains` shows the base/stump cells (`Pot-Break-Base-Sheet`), and `RemainsShards` shows the flying and landed shards and dust (`Pot-Break-Shards-Sheet`). The split frame (frame 2, the jar still nearly whole) lives entirely in the base layer.
+- **Late join and restore:** `Spawned()` seeds the presenter from replicated state. A jar that is already destroyed shows frame 7 directly, and a damaged but alive jar shows the cracked frame directly. Neither plays a sequence.
+- **Sorting:** `Remains` (the stump) stays on `Characters` with the intact renderer's order, so it draws in front of the foot of a wall exactly like the intact jar did. `RemainsShards` is on the `Floor` sorting layer (order 30, above every Floor-layer renderer in the dungeon content), so shards lie on the floor, under walls and characters instead of over them. The Catacombs global light targets `Floor`, so the shards stay lit like the floor. Both remains renderers are listed in `_destroyedRenderers` and in the visibility presenter.
+- **Ownership:** the presenter only assigns sprites. `BreakableObject` still owns `IsDestroyed`, collider and registry removal, renderer enabling and Loot generation, so Loot and pickups never wait for the animation. `BreakableObject` only exposes the read-only `MaximumHealth` for this.
+- Playback uses unscaled time and is local to each peer; it is never replicated and cannot affect gameplay state.
+
 ## Scene authoring
 
 Add a `SpawnGroupType.Breakables` entry to the scene's
@@ -75,7 +86,7 @@ after destruction.
 ## Validation
 
 - EditMode validates group dispatch, seed-domain separation, prefab composition, table/catalog compatibility and point idempotence.
-- PlayMode validates that partial damage leaves generation pending, fatal success creates one deterministic batch, fatal failure still destroys with zero pickups, repeated hits cannot resolve again, and colliders/renderers are removed.
+- PlayMode validates the jar cracking after non-fatal damage, the explosion after a one-hit and a two-hit kill (first frame first, ordered frames, last frame held, Loot present while it plays), and the already-destroyed and damaged-alive spawns that show their state without playing. It also validates that partial damage leaves generation pending, fatal success creates one deterministic batch, fatal failure still destroys with zero pickups, repeated hits cannot resolve again, and colliders/renderers are removed.
 - Manual Host/Client validation must confirm replicated descriptor and terminal state, simultaneous fatal hits, identical pickups, collection, late joining and Host Migration before and after both `Resolved` and `Failed`.
 
 ## Pickup first-acquisition provenance

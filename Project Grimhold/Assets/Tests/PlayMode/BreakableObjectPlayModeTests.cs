@@ -2,6 +2,7 @@
 using System;
 using System.Collections;
 using System.Collections.Generic;
+using System.Linq;
 using Fusion;
 using NUnit.Framework;
 using UnityEditor;
@@ -130,29 +131,135 @@ namespace Tests.PlayMode.Loot
         }
 
         [UnityTest]
-        public IEnumerator Jar_FatalDamage_HidesTheJarAndLeavesItsRemains()
+        public IEnumerator Jar_FatalDamage_ExplodesOnceAndHoldsTheRemains()
         {
             yield return StartRunner();
             _prefab = LoadNetworkPrefab(JarPrefabPath);
 
             BreakableObject jar = SpawnBreakable(new LootEntry(new LootId("RES_WITHERED_BONE"), 1), Vector3.zero);
-            var presentation = new SerializedObject(jar);
-            List<SpriteRenderer> intact = ReadRenderers(presentation, "_intactRenderers");
-            List<SpriteRenderer> remains = ReadRenderers(presentation, "_destroyedRenderers");
-            Assert.That(intact, Is.Not.Empty.And.All.Matches<SpriteRenderer>(renderer => renderer.enabled));
-            Assert.That(remains, Is.Not.Empty.And.All.Matches<SpriteRenderer>(renderer => !renderer.enabled));
+            JarView view = ReadJar(jar);
+            yield return null;
+            Assert.That(view.Presenter.IsPlaying, Is.False, "Nothing plays while the jar is intact.");
+            Assert.That(view.Intact.sprite, Is.SameAs(view.IntactSprite), "A fresh jar shows its intact look.");
 
             _damageDriver.Target = jar;
             _damageDriver.DamageAmount = 1000f;
             _damageDriver.RequestedHits = 1;
-            yield return WaitForRequests(1);
-            yield return null;
+            var sample = new ExplosionSample();
+            yield return SampleExplosion(view, sample);
 
+            AssertExplosionPlayedOnce(jar, view, sample);
+        }
+
+        [UnityTest]
+        public IEnumerator Jar_NonFatalDamage_CracksTheIntactJar_ThenFatalDamageExplodesIt()
+        {
+            yield return StartRunner();
+            _prefab = LoadNetworkPrefab(JarPrefabPath);
+
+            BreakableObject jar = SpawnBreakable(new LootEntry(new LootId("RES_WITHERED_BONE"), 1), Vector3.zero);
+            JarView view = ReadJar(jar);
+            Assert.That(jar.MaximumHealth, Is.GreaterThan(1f));
+            _damageDriver.Target = jar;
+            _damageDriver.DamageAmount = 1f;
+            _damageDriver.RequestedHits = 1;
+            yield return WaitForRequests(1);
+            for (int frame = 0; frame < 3; frame++)
+            {
+                yield return null;
+            }
+
+            Assert.That(jar.Health, Is.GreaterThan(0f).And.LessThan(jar.MaximumHealth));
+            Assert.That((bool)jar.IsDestroyed, Is.False);
+            Assert.That(view.Intact.enabled, Is.True);
+            Assert.That(view.Intact.sprite, Is.SameAs(view.CrackedSprite), "The first hit cracks the jar.");
+            Assert.That(view.Remains.enabled, Is.False);
+            Assert.That(view.Shards.enabled, Is.False);
+            Assert.That(view.Presenter.IsPlaying, Is.False, "Cracking is a look, not a playback.");
+            Assert.That(jar.GetComponentsInChildren<Collider2D>(true),
+                Has.Some.Matches<Collider2D>(collider => collider.enabled), "A cracked jar still blocks and takes hits.");
+            Assert.That(FindSpawnedPickups(), Is.Empty);
+
+            _damageDriver.DamageAmount = 1000f;
+            _damageDriver.RequestedHits = 1;
+            var sample = new ExplosionSample();
+            yield return SampleExplosion(view, sample);
+
+            AssertExplosionPlayedOnce(jar, view, sample);
+        }
+
+        [UnityTest]
+        public IEnumerator Jar_SeededWhileAlreadyDestroyed_ShowsTheRemainsWithoutPlayingTheSequence()
+        {
+            yield return StartRunner();
+            _prefab = LoadNetworkPrefab(JarPrefabPath);
+
+            BreakableObject jar = SpawnBreakable(new LootEntry(new LootId("RES_WITHERED_BONE"), 1), Vector3.zero);
+            JarView view = ReadJar(jar);
+            _damageDriver.Target = jar;
+            _damageDriver.DamageAmount = 1000f;
+            _damageDriver.RequestedHits = 1;
+
+            float startedAt = Time.unscaledTime;
+            while (!view.Presenter.IsPlaying && Time.unscaledTime - startedAt < 5f)
+            {
+                yield return null;
+            }
+
+            Assert.That(view.Presenter.IsPlaying, Is.True, "The sequence started for the local destruction.");
             Assert.That((bool)jar.IsDestroyed, Is.True);
+
+            // A late join or a Host Migration restore spawns the jar with IsDestroyed already replicated:
+            // Spawned() seeds the presenter from that state, and the sequence must not play.
+            view.Presenter.Spawned();
+            Assert.That(view.Presenter.IsPlaying, Is.False);
+            Assert.That(view.Remains.sprite, Is.SameAs(view.ExplosionFrames[view.ExplosionFrames.Length - 1]));
+            Assert.That(view.Shards.sprite, Is.SameAs(view.ShardFrames[view.ShardFrames.Length - 1]));
+
+            for (int frame = 0; frame < 6; frame++)
+            {
+                yield return null;
+                Assert.That(view.Remains.enabled, Is.True, $"frame {frame}");
+                Assert.That(view.Shards.enabled, Is.True, $"frame {frame}");
+                Assert.That(view.Remains.sprite, Is.SameAs(view.ExplosionFrames[view.ExplosionFrames.Length - 1]), $"frame {frame}");
+                Assert.That(view.Shards.sprite, Is.SameAs(view.ShardFrames[view.ShardFrames.Length - 1]), $"frame {frame}");
+                Assert.That(view.Presenter.IsPlaying, Is.False, $"frame {frame}");
+                Assert.That(view.Intact.enabled, Is.False);
+            }
+
             Assert.That(jar.GetComponentsInChildren<Collider2D>(true),
                 Has.All.Matches<Collider2D>(collider => !collider.enabled));
-            Assert.That(intact, Has.All.Matches<SpriteRenderer>(renderer => !renderer.enabled));
-            Assert.That(remains, Has.All.Matches<SpriteRenderer>(renderer => renderer.enabled));
+        }
+
+        [UnityTest]
+        public IEnumerator Jar_SeededWhileDamagedAndAlive_ShowsTheCrackedFrameDirectly()
+        {
+            yield return StartRunner();
+            _prefab = LoadNetworkPrefab(JarPrefabPath);
+
+            BreakableObject jar = SpawnBreakable(new LootEntry(new LootId("RES_WITHERED_BONE"), 1), Vector3.zero);
+            JarView view = ReadJar(jar);
+            _damageDriver.Target = jar;
+            _damageDriver.DamageAmount = 1f;
+            _damageDriver.RequestedHits = 1;
+            yield return WaitForRequests(1);
+            yield return null;
+            Assert.That(jar.Health, Is.GreaterThan(0f).And.LessThan(jar.MaximumHealth));
+
+            // A peer that spawns into a damaged-but-alive jar starts from the intact look: reseeding must
+            // crack it straight away, with no frame in between and no playback.
+            view.Intact.sprite = view.IntactSprite;
+            view.Presenter.Spawned();
+
+            Assert.That(view.Intact.sprite, Is.SameAs(view.CrackedSprite));
+            Assert.That(view.Presenter.IsPlaying, Is.False);
+            for (int frame = 0; frame < 3; frame++)
+            {
+                yield return null;
+                Assert.That(view.Intact.sprite, Is.SameAs(view.CrackedSprite), $"frame {frame}");
+                Assert.That(view.Intact.enabled, Is.True);
+                Assert.That(view.Remains.enabled, Is.False);
+            }
         }
 
         [UnityTest]
@@ -455,6 +562,110 @@ namespace Tests.PlayMode.Loot
 
             public void CommitRaidLootReceive(in LootTransferRequest request, RaidLootOriginTransfer transfer) =>
                 CommitReceive(request);
+        }
+
+        private sealed class ExplosionSample
+        {
+            public readonly List<int> ShownFrames = new();
+            public bool PlayingFrameSeen;
+            public int PickupsWhilePlaying = -1;
+        }
+
+        private sealed class JarView
+        {
+            public BreakableDestructionPresenter Presenter;
+            public SpriteRenderer Intact;
+            public SpriteRenderer Remains;
+            public SpriteRenderer Shards;
+            public Sprite IntactSprite;
+            public Sprite CrackedSprite;
+            public Sprite[] ExplosionFrames;
+            public Sprite[] ShardFrames;
+        }
+
+        private static JarView ReadJar(BreakableObject jar)
+        {
+            BreakableDestructionPresenter presenter = jar.GetComponent<BreakableDestructionPresenter>();
+            Assert.That(presenter, Is.Not.Null);
+            var serialized = new SerializedObject(presenter);
+            var view = new JarView
+            {
+                Presenter = presenter,
+                Intact = (SpriteRenderer)serialized.FindProperty("_intactRenderer").objectReferenceValue,
+                Remains = (SpriteRenderer)serialized.FindProperty("_remainsRenderer").objectReferenceValue,
+                Shards = (SpriteRenderer)serialized.FindProperty("_shardsRenderer").objectReferenceValue,
+                IntactSprite = (Sprite)serialized.FindProperty("_intactSprite").objectReferenceValue,
+                CrackedSprite = (Sprite)serialized.FindProperty("_crackedSprite").objectReferenceValue,
+                ExplosionFrames = ReadSprites(serialized, "_baseFrames"),
+                ShardFrames = ReadSprites(serialized, "_shardFrames"),
+            };
+            Assert.That(view.Intact.enabled, Is.True);
+            Assert.That(view.Remains.enabled, Is.False);
+            Assert.That(view.Shards.enabled, Is.False);
+            return view;
+        }
+
+        // Samples the remains every frame from the fatal hit until the sequence ended and held for a while.
+        private IEnumerator SampleExplosion(JarView view, ExplosionSample sample)
+        {
+            float startedAt = Time.unscaledTime;
+            int framesHeldAfterEnd = 0;
+            while (Time.unscaledTime - startedAt < 10f && framesHeldAfterEnd < 5)
+            {
+                yield return null;
+                if (!view.Remains.enabled)
+                {
+                    continue;
+                }
+
+                int frame = Array.IndexOf(view.ExplosionFrames, view.Remains.sprite);
+                Assert.That(frame, Is.GreaterThanOrEqualTo(0), "The remains only ever show explosion frames.");
+                Assert.That(view.Shards.enabled, Is.True, "Both remains renderers are enabled together.");
+                Assert.That(Array.IndexOf(view.ShardFrames, view.Shards.sprite), Is.EqualTo(frame),
+                    "The shards advance in lockstep with the base.");
+                if (!sample.PlayingFrameSeen && view.Presenter.IsPlaying)
+                {
+                    sample.PlayingFrameSeen = true;
+                    sample.PickupsWhilePlaying = FindSpawnedPickups().Length;
+                }
+
+                sample.ShownFrames.Add(frame);
+                framesHeldAfterEnd = view.Presenter.IsPlaying ? 0 : framesHeldAfterEnd + 1;
+            }
+        }
+
+        private static void AssertExplosionPlayedOnce(BreakableObject jar, JarView view, ExplosionSample sample)
+        {
+            int last = view.ExplosionFrames.Length - 1;
+            Assert.That((bool)jar.IsDestroyed, Is.True);
+            Assert.That(sample.ShownFrames, Is.Not.Empty, "The remains became visible.");
+            Assert.That(sample.ShownFrames[0], Is.Zero, "Playback starts on the first explosion frame.");
+            Assert.That(sample.ShownFrames, Is.Ordered, "Frames never go backwards, so the sequence plays once.");
+            Assert.That(sample.ShownFrames.Distinct().Count(), Is.GreaterThanOrEqualTo(3), "The sequence animates.");
+            Assert.That(sample.ShownFrames[sample.ShownFrames.Count - 1], Is.EqualTo(last));
+            Assert.That(view.Presenter.IsPlaying, Is.False);
+            Assert.That(view.Remains.sprite, Is.SameAs(view.ExplosionFrames[last]), "The last frame stays as the remains.");
+            Assert.That(view.Shards.sprite, Is.SameAs(view.ShardFrames[last]), "The last shards frame stays too.");
+            Assert.That(sample.PlayingFrameSeen, Is.True, "The presenter reported the sequence as playing.");
+            Assert.That(sample.PickupsWhilePlaying, Is.EqualTo(1), "Loot exists while the explosion is still playing.");
+            Assert.That(jar.GetComponentsInChildren<Collider2D>(true),
+                Has.All.Matches<Collider2D>(collider => !collider.enabled));
+            Assert.That(view.Intact.enabled, Is.False);
+            Assert.That(view.Remains.enabled, Is.True);
+            Assert.That(view.Shards.enabled, Is.True);
+        }
+
+        private static Sprite[] ReadSprites(SerializedObject serialized, string propertyName)
+        {
+            SerializedProperty property = serialized.FindProperty(propertyName);
+            Assert.That(property, Is.Not.Null, propertyName);
+            var sprites = new Sprite[property.arraySize];
+            for (int index = 0; index < sprites.Length; index++)
+            {
+                sprites[index] = (Sprite)property.GetArrayElementAtIndex(index).objectReferenceValue;
+            }
+
+            return sprites;
         }
 
         private static List<SpriteRenderer> ReadRenderers(SerializedObject serialized, string propertyName)
