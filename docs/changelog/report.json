@@ -1,9 +1,9 @@
 {
   "schemaVersion": 1,
-  "rawCommits": 1492,
-  "canonicalEntries": 1489,
+  "rawCommits": 1494,
+  "canonicalEntries": 1491,
   "before": {
-    "Features": 573,
+    "Features": 575,
     "Other Changes": 392,
     "Bug Fixes": 253,
     "Tests": 62,
@@ -13,7 +13,7 @@
     "Refactoring": 17
   },
   "after": {
-    "Features": 714,
+    "Features": 716,
     "Other Changes": 194,
     "Bug Fixes": 269,
     "Tests": 67,
@@ -25,26 +25,26 @@
   },
   "systemCountsOverlap": true,
   "systems": {
-    "Inventory & Loot": 597,
-    "Art & Animation": 303,
-    "Build & Tooling": 792,
+    "Art & Animation": 305,
+    "Build & Tooling": 794,
+    "Tests": 963,
+    "Abilities": 178,
+    "Inventory & Loot": 598,
     "Input": 39,
     "Networking & Sessions": 433,
     "World & Visibility": 245,
     "Documentation": 516,
-    "Tests": 961,
     "Extraction": 217,
     "UI": 405,
     "Persistence & Backend": 374,
     "Combat": 509,
-    "Abilities": 177,
     "Unassigned": 63,
     "Audio": 71,
     "Movement": 127
   },
   "canonical": {
     "sections": {
-      "Features": 713,
+      "Features": 715,
       "Other Changes": 193,
       "Bug Fixes": 268,
       "Tests": 67,
@@ -55,19 +55,19 @@
       "Refactoring": 30
     },
     "systems": {
-      "Inventory & Loot": 597,
-      "Art & Animation": 300,
-      "Build & Tooling": 790,
+      "Art & Animation": 302,
+      "Build & Tooling": 792,
+      "Tests": 961,
+      "Abilities": 176,
+      "Inventory & Loot": 598,
       "Input": 39,
       "Networking & Sessions": 433,
       "World & Visibility": 243,
       "Documentation": 514,
-      "Tests": 959,
       "Extraction": 217,
       "UI": 404,
       "Persistence & Backend": 374,
       "Combat": 507,
-      "Abilities": 175,
       "Unassigned": 63,
       "Audio": 71,
       "Movement": 127
@@ -79186,8 +79186,8 @@
       "title": "Unreleased",
       "version": "Unreleased",
       "tag": null,
-      "originalCommits": 615,
-      "canonicalEntries": 615
+      "originalCommits": 617,
+      "canonicalEntries": 617
     },
     {
       "key": "v0.5.0",
@@ -79231,6 +79231,460 @@
     }
   ],
   "commits": [
+    {
+      "sha": "c778d9a833b1d4b5d6a840f0306776975c3c8627",
+      "url": "https://github.com/Astro-Rift-Games/ProjectGrimhold/commit/c778d9a833b1d4b5d6a840f0306776975c3c8627",
+      "subject": "feat(elevation): ship final installed ladder and rope parts (ART-49)",
+      "body": "Replace the placeholder sprites of the installed Portable Ladder and\nRope with final art on a 32x64 canvas (2x4 tiles at 16 PPU), centred on\nthe BreakableFloor pit so the sprite edges fall on tile boundaries. The\nart keeps its previous on-screen position: UpperPart in image rows 8-47,\nLowerPart in rows 8-55, identical over the pit rows so the upper/lower\nview swap does not shift.\n\n- BreakableFloor.prefab: both UpperPart children move from local y 0.25\n  to 0; no other value changes.\n- ElevationAssetsAndSandboxBuilder: deployable parts are 32x64 at the\n  prefab origin, existing part PNGs are preserved instead of being\n  rewritten on every run, and the placeholder generators embed the\n  legacy art in the new canvas. BreakableFloor placeholders still\n  regenerate on every run.\n- Tests: ElevationBuilderSpritePreservationTests (preserve, generate\n  when missing, default rewrite) and ElevationDeployablePartLayoutTests\n  (prefab layout, transparent margins, phase lock, placeholders).\n- ArtSource/ElevationDeployables: layered sources, previews and the\n  technical sheet, plus the 2-cota rope and Interactable part variants.\n\nThe 2-cota rope and the Interactable part variants have no consumer in\nDeployableConnectionVisualPresenter yet.\n",
+      "date": "2026-12-06T22:13:41-03:00",
+      "files": [
+        "Project Grimhold/ArtSource/ElevationDeployables/README.md",
+        "Project Grimhold/ArtSource/ElevationDeployables/aseprite/HangingRope_LowerPart-Interactable.aseprite",
+        "Project Grimhold/ArtSource/ElevationDeployables/aseprite/HangingRope_LowerPart.aseprite",
+        "Project Grimhold/ArtSource/ElevationDeployables/aseprite/HangingRope_LowerPart_2Cotas-Interactable.aseprite",
+        "Project Grimhold/ArtSource/ElevationDeployables/aseprite/HangingRope_LowerPart_2Cotas.aseprite",
+        "Project Grimhold/ArtSource/ElevationDeployables/aseprite/HangingRope_UpperPart-Interactable.aseprite",
+        "Project Grimhold/ArtSource/ElevationDeployables/aseprite/HangingRope_UpperPart.aseprite",
+        "Project Grimhold/ArtSource/ElevationDeployables/aseprite/HangingRope_UpperPart_2Cotas-Interactable.aseprite",
+        "Project Grimhold/ArtSource/ElevationDeployables/aseprite/HangingRope_UpperPart_2Cotas.aseprite",
+        "Project Grimhold/ArtSource/ElevationDeployables/aseprite/PortableLadder_LowerPart-Interactable.aseprite",
+        "Project Grimhold/ArtSource/ElevationDeployables/aseprite/PortableLadder_LowerPart.aseprite",
+        "Project Grimhold/ArtSource/ElevationDeployables/aseprite/PortableLadder_UpperPart-Interactable.aseprite",
+        "Project Grimhold/ArtSource/ElevationDeployables/aseprite/PortableLadder_UpperPart.aseprite",
+        "Project Grimhold/ArtSource/ElevationDeployables/png/HangingRope_LowerPart-Interactable.png",
+        "Project Grimhold/ArtSource/ElevationDeployables/png/HangingRope_LowerPart_2Cotas-Interactable.png",
+        "Project Grimhold/ArtSource/ElevationDeployables/png/HangingRope_LowerPart_2Cotas.png",
+        "Project Grimhold/ArtSource/ElevationDeployables/png/HangingRope_UpperPart-Interactable.png",
+        "Project Grimhold/ArtSource/ElevationDeployables/png/HangingRope_UpperPart_2Cotas-Interactable.png",
+        "Project Grimhold/ArtSource/ElevationDeployables/png/HangingRope_UpperPart_2Cotas.png",
+        "Project Grimhold/ArtSource/ElevationDeployables/png/PortableLadder_LowerPart-Interactable.png",
+        "Project Grimhold/ArtSource/ElevationDeployables/png/PortableLadder_UpperPart-Interactable.png",
+        "Project Grimhold/ArtSource/ElevationDeployables/previews/Deployables-Context-Preview.png",
+        "Project Grimhold/ArtSource/ElevationDeployables/previews/Deployables-Interactable-Preview.png",
+        "Project Grimhold/Assets/Art/Elevation/HangingRope_LowerPart.png",
+        "Project Grimhold/Assets/Art/Elevation/HangingRope_UpperPart.png",
+        "Project Grimhold/Assets/Art/Elevation/PortableLadder_LowerPart.png",
+        "Project Grimhold/Assets/Art/Elevation/PortableLadder_UpperPart.png",
+        "Project Grimhold/Assets/Prefabs/Elevation/BreakableFloor.prefab",
+        "Project Grimhold/Assets/Scripts/Editor/ElevationAssetsAndSandboxBuilder.cs",
+        "Project Grimhold/Assets/Tests/EditMode/Editor/Elevation/ElevationBuilderSpritePreservationTests.cs",
+        "Project Grimhold/Assets/Tests/EditMode/Editor/Elevation/ElevationBuilderSpritePreservationTests.cs.meta",
+        "Project Grimhold/Assets/Tests/EditMode/Editor/Elevation/ElevationDeployablePartLayoutTests.cs",
+        "Project Grimhold/Assets/Tests/EditMode/Editor/Elevation/ElevationDeployablePartLayoutTests.cs.meta"
+      ],
+      "originalType": "feat",
+      "originalScope": "elevation",
+      "originalSection": "Features",
+      "breaking": false,
+      "reverts": null,
+      "section": "Features",
+      "confidence": "explicit",
+      "systems": [
+        "Art & Animation",
+        "Build & Tooling",
+        "Tests"
+      ],
+      "evidence": [
+        {
+          "source": "type",
+          "value": "feat",
+          "supports": "Features"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/ArtSource/ElevationDeployables/README.md",
+          "supports": "Art & Animation"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/ArtSource/ElevationDeployables/aseprite/HangingRope_LowerPart-Interactable.aseprite",
+          "supports": "Art & Animation"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/ArtSource/ElevationDeployables/aseprite/HangingRope_LowerPart.aseprite",
+          "supports": "Art & Animation"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/ArtSource/ElevationDeployables/aseprite/HangingRope_LowerPart_2Cotas-Interactable.aseprite",
+          "supports": "Art & Animation"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/ArtSource/ElevationDeployables/aseprite/HangingRope_LowerPart_2Cotas.aseprite",
+          "supports": "Art & Animation"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/ArtSource/ElevationDeployables/aseprite/HangingRope_UpperPart-Interactable.aseprite",
+          "supports": "Art & Animation"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/ArtSource/ElevationDeployables/aseprite/HangingRope_UpperPart.aseprite",
+          "supports": "Art & Animation"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/ArtSource/ElevationDeployables/aseprite/HangingRope_UpperPart_2Cotas-Interactable.aseprite",
+          "supports": "Art & Animation"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/ArtSource/ElevationDeployables/aseprite/HangingRope_UpperPart_2Cotas.aseprite",
+          "supports": "Art & Animation"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/ArtSource/ElevationDeployables/aseprite/PortableLadder_LowerPart-Interactable.aseprite",
+          "supports": "Art & Animation"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/ArtSource/ElevationDeployables/aseprite/PortableLadder_LowerPart.aseprite",
+          "supports": "Art & Animation"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/ArtSource/ElevationDeployables/aseprite/PortableLadder_UpperPart-Interactable.aseprite",
+          "supports": "Art & Animation"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/ArtSource/ElevationDeployables/aseprite/PortableLadder_UpperPart.aseprite",
+          "supports": "Art & Animation"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/ArtSource/ElevationDeployables/png/HangingRope_LowerPart-Interactable.png",
+          "supports": "Art & Animation"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/ArtSource/ElevationDeployables/png/HangingRope_LowerPart_2Cotas-Interactable.png",
+          "supports": "Art & Animation"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/ArtSource/ElevationDeployables/png/HangingRope_LowerPart_2Cotas.png",
+          "supports": "Art & Animation"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/ArtSource/ElevationDeployables/png/HangingRope_UpperPart-Interactable.png",
+          "supports": "Art & Animation"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/ArtSource/ElevationDeployables/png/HangingRope_UpperPart_2Cotas-Interactable.png",
+          "supports": "Art & Animation"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/ArtSource/ElevationDeployables/png/HangingRope_UpperPart_2Cotas.png",
+          "supports": "Art & Animation"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/ArtSource/ElevationDeployables/png/PortableLadder_LowerPart-Interactable.png",
+          "supports": "Art & Animation"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/ArtSource/ElevationDeployables/png/PortableLadder_UpperPart-Interactable.png",
+          "supports": "Art & Animation"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/ArtSource/ElevationDeployables/previews/Deployables-Context-Preview.png",
+          "supports": "Art & Animation"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/ArtSource/ElevationDeployables/previews/Deployables-Interactable-Preview.png",
+          "supports": "Art & Animation"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Art/Elevation/HangingRope_LowerPart.png",
+          "supports": "Art & Animation"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Art/Elevation/HangingRope_UpperPart.png",
+          "supports": "Art & Animation"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Art/Elevation/PortableLadder_LowerPart.png",
+          "supports": "Art & Animation"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Art/Elevation/PortableLadder_UpperPart.png",
+          "supports": "Art & Animation"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/Elevation/ElevationBuilderSpritePreservationTests.cs",
+          "supports": "Art & Animation"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/Elevation/ElevationBuilderSpritePreservationTests.cs.meta",
+          "supports": "Art & Animation"
+        },
+        {
+          "source": "message-term",
+          "value": "sprites",
+          "supports": "Art & Animation"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Scripts/Editor/ElevationAssetsAndSandboxBuilder.cs",
+          "supports": "Build & Tooling"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/Elevation/ElevationBuilderSpritePreservationTests.cs",
+          "supports": "Build & Tooling"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/Elevation/ElevationBuilderSpritePreservationTests.cs.meta",
+          "supports": "Build & Tooling"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/Elevation/ElevationDeployablePartLayoutTests.cs",
+          "supports": "Build & Tooling"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/Elevation/ElevationDeployablePartLayoutTests.cs.meta",
+          "supports": "Build & Tooling"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/Elevation/ElevationBuilderSpritePreservationTests.cs",
+          "supports": "Tests"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/Elevation/ElevationBuilderSpritePreservationTests.cs.meta",
+          "supports": "Tests"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/Elevation/ElevationDeployablePartLayoutTests.cs",
+          "supports": "Tests"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/Elevation/ElevationDeployablePartLayoutTests.cs.meta",
+          "supports": "Tests"
+        },
+        {
+          "source": "message-term",
+          "value": "Tests",
+          "supports": "Tests"
+        }
+      ],
+      "diagnostics": [],
+      "generic": false,
+      "secondary": false
+    },
+    {
+      "sha": "0760f4f87ab981796bc17499ac03de6462b24aae",
+      "url": "https://github.com/Astro-Rift-Games/ProjectGrimhold/commit/0760f4f87ab981796bc17499ac03de6462b24aae",
+      "subject": "feat(loot): add final Portable Ladder and Rope utility sprites (ART-49)",
+      "body": "Replace the procedural placeholders of the two traversal utilities with\nfinal pixel art in the same boxes the other utilities use: Icon 14x14,\nBase 8x8 and Interactable 10x10 on the 16x16 canvas. The ladder leans\ndiagonally with iron tips; the rope is a tilted braided ring. The\nexisting .meta files are untouched, so UTIL_PORTABLE_LADDER and\nUTIL_ROPE keep their icon and world sprite references.\n\n- Add the -Interactable variant of both items (the Base plus the e8f4ff\n  outline), with import settings cloned from the sibling Icon.\n- Add ElevationUtilitySpriteAssetsTests: sprite trio, import settings,\n  definition references and catalog registration for the two flat\n  folders, plus the Interactable outline rule.\n- Add the layered .aseprite sources and the icon preview under\n  ArtSource/ElevationDeployables.\n",
+      "date": "2026-12-06T22:13:28-03:00",
+      "files": [
+        "Project Grimhold/ArtSource/ElevationDeployables/aseprite/UTIL_PORTABLE_LADDER-Base.aseprite",
+        "Project Grimhold/ArtSource/ElevationDeployables/aseprite/UTIL_PORTABLE_LADDER-Icon.aseprite",
+        "Project Grimhold/ArtSource/ElevationDeployables/aseprite/UTIL_PORTABLE_LADDER-Interactable.aseprite",
+        "Project Grimhold/ArtSource/ElevationDeployables/aseprite/UTIL_ROPE-Base.aseprite",
+        "Project Grimhold/ArtSource/ElevationDeployables/aseprite/UTIL_ROPE-Icon.aseprite",
+        "Project Grimhold/ArtSource/ElevationDeployables/aseprite/UTIL_ROPE-Interactable.aseprite",
+        "Project Grimhold/ArtSource/ElevationDeployables/previews/Icons-Preview.png",
+        "Project Grimhold/Assets/Art/Consumables & Utilities/PortableLadder/UTIL_PORTABLE_LADDER-Base.png",
+        "Project Grimhold/Assets/Art/Consumables & Utilities/PortableLadder/UTIL_PORTABLE_LADDER-Icon.png",
+        "Project Grimhold/Assets/Art/Consumables & Utilities/PortableLadder/UTIL_PORTABLE_LADDER-Interactable.png",
+        "Project Grimhold/Assets/Art/Consumables & Utilities/PortableLadder/UTIL_PORTABLE_LADDER-Interactable.png.meta",
+        "Project Grimhold/Assets/Art/Consumables & Utilities/Rope/UTIL_ROPE-Base.png",
+        "Project Grimhold/Assets/Art/Consumables & Utilities/Rope/UTIL_ROPE-Icon.png",
+        "Project Grimhold/Assets/Art/Consumables & Utilities/Rope/UTIL_ROPE-Interactable.png",
+        "Project Grimhold/Assets/Art/Consumables & Utilities/Rope/UTIL_ROPE-Interactable.png.meta",
+        "Project Grimhold/Assets/Tests/EditMode/Editor/Loot/ElevationUtilitySpriteAssetsTests.cs",
+        "Project Grimhold/Assets/Tests/EditMode/Editor/Loot/ElevationUtilitySpriteAssetsTests.cs.meta"
+      ],
+      "originalType": "feat",
+      "originalScope": "loot",
+      "originalSection": "Features",
+      "breaking": false,
+      "reverts": null,
+      "section": "Features",
+      "confidence": "explicit",
+      "systems": [
+        "Abilities",
+        "Inventory & Loot",
+        "Art & Animation",
+        "Build & Tooling",
+        "Tests"
+      ],
+      "evidence": [
+        {
+          "source": "type",
+          "value": "feat",
+          "supports": "Features"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/Loot/ElevationUtilitySpriteAssetsTests.cs",
+          "supports": "Abilities"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/Loot/ElevationUtilitySpriteAssetsTests.cs.meta",
+          "supports": "Abilities"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/Loot/ElevationUtilitySpriteAssetsTests.cs",
+          "supports": "Inventory & Loot"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/Loot/ElevationUtilitySpriteAssetsTests.cs.meta",
+          "supports": "Inventory & Loot"
+        },
+        {
+          "source": "scope",
+          "value": "loot",
+          "supports": "Inventory & Loot"
+        },
+        {
+          "source": "message-term",
+          "value": "loot",
+          "supports": "Inventory & Loot"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/ArtSource/ElevationDeployables/aseprite/UTIL_PORTABLE_LADDER-Base.aseprite",
+          "supports": "Art & Animation"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/ArtSource/ElevationDeployables/aseprite/UTIL_PORTABLE_LADDER-Icon.aseprite",
+          "supports": "Art & Animation"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/ArtSource/ElevationDeployables/aseprite/UTIL_PORTABLE_LADDER-Interactable.aseprite",
+          "supports": "Art & Animation"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/ArtSource/ElevationDeployables/aseprite/UTIL_ROPE-Base.aseprite",
+          "supports": "Art & Animation"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/ArtSource/ElevationDeployables/aseprite/UTIL_ROPE-Icon.aseprite",
+          "supports": "Art & Animation"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/ArtSource/ElevationDeployables/aseprite/UTIL_ROPE-Interactable.aseprite",
+          "supports": "Art & Animation"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/ArtSource/ElevationDeployables/previews/Icons-Preview.png",
+          "supports": "Art & Animation"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Art/Consumables & Utilities/PortableLadder/UTIL_PORTABLE_LADDER-Base.png",
+          "supports": "Art & Animation"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Art/Consumables & Utilities/PortableLadder/UTIL_PORTABLE_LADDER-Icon.png",
+          "supports": "Art & Animation"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Art/Consumables & Utilities/PortableLadder/UTIL_PORTABLE_LADDER-Interactable.png",
+          "supports": "Art & Animation"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Art/Consumables & Utilities/PortableLadder/UTIL_PORTABLE_LADDER-Interactable.png.meta",
+          "supports": "Art & Animation"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Art/Consumables & Utilities/Rope/UTIL_ROPE-Base.png",
+          "supports": "Art & Animation"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Art/Consumables & Utilities/Rope/UTIL_ROPE-Icon.png",
+          "supports": "Art & Animation"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Art/Consumables & Utilities/Rope/UTIL_ROPE-Interactable.png",
+          "supports": "Art & Animation"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Art/Consumables & Utilities/Rope/UTIL_ROPE-Interactable.png.meta",
+          "supports": "Art & Animation"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/Loot/ElevationUtilitySpriteAssetsTests.cs",
+          "supports": "Art & Animation"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/Loot/ElevationUtilitySpriteAssetsTests.cs.meta",
+          "supports": "Art & Animation"
+        },
+        {
+          "source": "message-term",
+          "value": "sprites",
+          "supports": "Art & Animation"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/Loot/ElevationUtilitySpriteAssetsTests.cs",
+          "supports": "Build & Tooling"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/Loot/ElevationUtilitySpriteAssetsTests.cs.meta",
+          "supports": "Build & Tooling"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/Loot/ElevationUtilitySpriteAssetsTests.cs",
+          "supports": "Tests"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/Loot/ElevationUtilitySpriteAssetsTests.cs.meta",
+          "supports": "Tests"
+        }
+      ],
+      "diagnostics": [],
+      "generic": false,
+      "secondary": false
+    },
     {
       "sha": "37651baec7a62641c014f364df43d718aea22f18",
       "url": "https://github.com/Astro-Rift-Games/ProjectGrimhold/commit/37651baec7a62641c014f364df43d718aea22f18",
