@@ -4,32 +4,114 @@
 
 Release: Unreleased
 
-621 original commits; 621 canonical entries.
+622 original commits; 622 canonical entries.
 
 ## Canonical classification
 
-260 features; 175 bug fixes; 2 performance; 4 refactoring; 2 architecture & infrastructure; 87 documentation; 38 tests; 21 maintenance; 32 other changes
+260 features; 176 bug fixes; 2 performance; 4 refactoring; 2 architecture & infrastructure; 87 documentation; 38 tests; 21 maintenance; 32 other changes
 
 | System | Features | Fixes | Refactors / perf | Infrastructure | Secondary | Reverts / other |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: |
 | Abilities | 39 | 20 | 1 | 0 | 13 | 1 |
 | Art & Animation | 56 | 18 | 3 | 0 | 12 | 10 |
 | Audio | 22 | 5 | 0 | 0 | 7 | 7 |
-| Build & Tooling | 187 | 107 | 5 | 2 | 49 | 7 |
-| Combat | 113 | 45 | 2 | 0 | 32 | 3 |
-| Documentation | 82 | 58 | 1 | 0 | 32 | 2 |
+| Build & Tooling | 187 | 108 | 5 | 2 | 49 | 7 |
+| Combat | 113 | 46 | 2 | 0 | 32 | 3 |
+| Documentation | 82 | 59 | 1 | 0 | 32 | 2 |
 | Extraction | 43 | 34 | 2 | 0 | 14 | 5 |
 | Input | 4 | 2 | 0 | 1 | 2 | 2 |
 | Inventory & Loot | 146 | 90 | 4 | 2 | 37 | 6 |
 | Movement | 20 | 10 | 0 | 0 | 7 | 1 |
 | Networking & Sessions | 89 | 61 | 0 | 0 | 26 | 2 |
 | Persistence & Backend | 82 | 74 | 2 | 1 | 26 | 4 |
-| Tests | 228 | 148 | 5 | 2 | 58 | 4 |
+| Tests | 228 | 149 | 5 | 2 | 58 | 4 |
 | UI | 67 | 38 | 2 | 0 | 21 | 8 |
 | Unassigned | 1 | 5 | 1 | 0 | 36 | 2 |
-| World & Visibility | 76 | 32 | 2 | 0 | 11 | 15 |
+| World & Visibility | 76 | 33 | 2 | 0 | 11 | 15 |
 
 ## Original commit records
+
+### 89da62ed53bb7996435b4ef93692641bf59dfa17
+
+[89da62ed53bb7996435b4ef93692641bf59dfa17](https://github.com/Astro-Rift-Games/ProjectGrimhold/commit/89da62ed53bb7996435b4ef93692641bf59dfa17)
+
+Date: 2026-12-07T17:52:28-03:00 · Classification: Bug Fixes (explicit) · Systems: Combat, World & Visibility, Build & Tooling, Documentation, Tests
+
+Flags: primary or unclassified
+
+#### Original subject
+
+```text
+fix(missions): apply Doc 12 Duo credit rules to exploration and PvP
+```
+
+#### Original body
+
+```text
+In a Duo, exploration progress now credits only the player who visits
+the zone, and a valid PvP kill now also credits the killer's partner,
+as Doc 12 sections 8.2 and 8.3 require (FIX-103).
+
+- RaidZoneTrigger no longer awards companion exploration credit and
+  drops its fixed 35-unit proximity radius.
+- MissionProgressEngine rejects companion Exploracion contributions
+  and accepts companion PvP contributions.
+- New DuoPartnerCredit rule: the partner must be an initial teammate,
+  Raiding, neither killer nor victim, and share the killer's non-empty
+  RaidGenerationId. No distance is used.
+- PlayerPvpCombatCreditNetworkController records partner credit inside
+  the killer's last-hit grant, after definitive defeat and ledger
+  acceptance, so revived victims credit nobody. DamageResolver's
+  unlinked-victim fallback applies the same rule.
+- PvE and chest partner credit keep their 35-unit radius (follow-up).
+
+Tests: DuoPartnerCreditTests (eligibility cases), companion exploration
+rejection in MissionProgressEngineTests, companion PvP now accepted in
+DuoCoopRules_CollectionIsIndividualOnly_PvpCreditsCompanion.
+
+Docs: MissionSystemArchitecture section 5 documents same-raid presence
+as the Duo PvP approximation of "same Dungeon Zone".
+
+Player-Fixed: In a Duo, exploring a mission zone now only counts for the player who visits it, and a PvP kill now also counts toward your partner's missions.
+```
+
+#### Changed paths
+
+```text
+Project Grimhold/Assets/Scripts/Combat/DamageResolver.cs
+Project Grimhold/Assets/Scripts/Missions/Engine/DuoPartnerCredit.cs
+Project Grimhold/Assets/Scripts/Missions/Engine/DuoPartnerCredit.cs.meta
+Project Grimhold/Assets/Scripts/Missions/Engine/MissionProgressEngine.cs
+Project Grimhold/Assets/Scripts/Missions/Engine/RaidZoneTrigger.cs
+Project Grimhold/Assets/Scripts/Player/PlayerPvpCombatCreditNetworkController.cs
+Project Grimhold/Assets/Tests/EditMode/Editor/Missions/DuoPartnerCreditTests.cs
+Project Grimhold/Assets/Tests/EditMode/Editor/Missions/DuoPartnerCreditTests.cs.meta
+Project Grimhold/Assets/Tests/EditMode/Editor/Missions/MissionProgressEngineTests.cs
+Project Grimhold/Assets/Tests/EditMode/Editor/Missions/RaidMissionEventProducersTests.cs
+Project Grimhold/Docs/Architecture/MissionSystemArchitecture.md
+odd/tasks/fix-103-duo-mission-credit.md
+```
+
+#### Classification evidence
+
+- type → Bug Fixes: fix
+- path → Combat: Project Grimhold/Assets/Scripts/Combat/DamageResolver.cs
+- path → Combat: Project Grimhold/Assets/Scripts/Player/PlayerPvpCombatCreditNetworkController.cs
+- message-term → World &amp; Visibility: Dungeon
+- path → Build &amp; Tooling: Project Grimhold/Assets/Tests/EditMode/Editor/Missions/DuoPartnerCreditTests.cs
+- path → Build &amp; Tooling: Project Grimhold/Assets/Tests/EditMode/Editor/Missions/DuoPartnerCreditTests.cs.meta
+- path → Build &amp; Tooling: Project Grimhold/Assets/Tests/EditMode/Editor/Missions/MissionProgressEngineTests.cs
+- path → Build &amp; Tooling: Project Grimhold/Assets/Tests/EditMode/Editor/Missions/RaidMissionEventProducersTests.cs
+- path → Documentation: Project Grimhold/Docs/Architecture/MissionSystemArchitecture.md
+- path → Tests: Project Grimhold/Assets/Tests/EditMode/Editor/Missions/DuoPartnerCreditTests.cs
+- path → Tests: Project Grimhold/Assets/Tests/EditMode/Editor/Missions/DuoPartnerCreditTests.cs.meta
+- path → Tests: Project Grimhold/Assets/Tests/EditMode/Editor/Missions/MissionProgressEngineTests.cs
+- path → Tests: Project Grimhold/Assets/Tests/EditMode/Editor/Missions/RaidMissionEventProducersTests.cs
+- message-term → Tests: Tests
+
+#### Diagnostics
+
+- No classification ambiguity detected.
 
 ### c4ab9cb86fad1d56052a7df178ffd2c773392ffb
 

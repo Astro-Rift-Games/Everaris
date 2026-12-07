@@ -1,11 +1,11 @@
 {
   "schemaVersion": 1,
-  "rawCommits": 1498,
-  "canonicalEntries": 1495,
+  "rawCommits": 1499,
+  "canonicalEntries": 1496,
   "before": {
+    "Bug Fixes": 254,
     "Features": 579,
     "Other Changes": 392,
-    "Bug Fixes": 253,
     "Tests": 62,
     "Performance": 2,
     "Documentation": 159,
@@ -13,9 +13,9 @@
     "Refactoring": 17
   },
   "after": {
+    "Bug Fixes": 270,
     "Features": 720,
     "Other Changes": 194,
-    "Bug Fixes": 269,
     "Tests": 67,
     "Architecture & Infrastructure": 7,
     "Performance": 2,
@@ -25,13 +25,13 @@
   },
   "systemCountsOverlap": true,
   "systems": {
-    "Combat": 511,
+    "Combat": 512,
+    "World & Visibility": 247,
+    "Build & Tooling": 799,
+    "Documentation": 519,
+    "Tests": 967,
     "Inventory & Loot": 601,
-    "World & Visibility": 246,
     "Art & Animation": 309,
-    "Build & Tooling": 798,
-    "Documentation": 518,
-    "Tests": 966,
     "Networking & Sessions": 434,
     "Abilities": 178,
     "Input": 39,
@@ -44,9 +44,9 @@
   },
   "canonical": {
     "sections": {
+      "Bug Fixes": 269,
       "Features": 719,
       "Other Changes": 193,
-      "Bug Fixes": 268,
       "Tests": 67,
       "Architecture & Infrastructure": 7,
       "Performance": 2,
@@ -55,13 +55,13 @@
       "Refactoring": 30
     },
     "systems": {
-      "Combat": 509,
+      "Combat": 510,
+      "World & Visibility": 245,
+      "Build & Tooling": 797,
+      "Documentation": 517,
+      "Tests": 965,
       "Inventory & Loot": 601,
-      "World & Visibility": 244,
       "Art & Animation": 306,
-      "Build & Tooling": 796,
-      "Documentation": 516,
-      "Tests": 964,
       "Networking & Sessions": 434,
       "Abilities": 176,
       "Input": 39,
@@ -79186,8 +79186,8 @@
       "title": "Unreleased",
       "version": "Unreleased",
       "tag": null,
-      "originalCommits": 621,
-      "canonicalEntries": 621
+      "originalCommits": 622,
+      "canonicalEntries": 622
     },
     {
       "key": "v0.5.0",
@@ -79231,6 +79231,116 @@
     }
   ],
   "commits": [
+    {
+      "sha": "89da62ed53bb7996435b4ef93692641bf59dfa17",
+      "url": "https://github.com/Astro-Rift-Games/ProjectGrimhold/commit/89da62ed53bb7996435b4ef93692641bf59dfa17",
+      "subject": "fix(missions): apply Doc 12 Duo credit rules to exploration and PvP",
+      "body": "In a Duo, exploration progress now credits only the player who visits\nthe zone, and a valid PvP kill now also credits the killer's partner,\nas Doc 12 sections 8.2 and 8.3 require (FIX-103).\n\n- RaidZoneTrigger no longer awards companion exploration credit and\n  drops its fixed 35-unit proximity radius.\n- MissionProgressEngine rejects companion Exploracion contributions\n  and accepts companion PvP contributions.\n- New DuoPartnerCredit rule: the partner must be an initial teammate,\n  Raiding, neither killer nor victim, and share the killer's non-empty\n  RaidGenerationId. No distance is used.\n- PlayerPvpCombatCreditNetworkController records partner credit inside\n  the killer's last-hit grant, after definitive defeat and ledger\n  acceptance, so revived victims credit nobody. DamageResolver's\n  unlinked-victim fallback applies the same rule.\n- PvE and chest partner credit keep their 35-unit radius (follow-up).\n\nTests: DuoPartnerCreditTests (eligibility cases), companion exploration\nrejection in MissionProgressEngineTests, companion PvP now accepted in\nDuoCoopRules_CollectionIsIndividualOnly_PvpCreditsCompanion.\n\nDocs: MissionSystemArchitecture section 5 documents same-raid presence\nas the Duo PvP approximation of \"same Dungeon Zone\".\n\nPlayer-Fixed: In a Duo, exploring a mission zone now only counts for the player who visits it, and a PvP kill now also counts toward your partner's missions.\n",
+      "date": "2026-12-07T17:52:28-03:00",
+      "files": [
+        "Project Grimhold/Assets/Scripts/Combat/DamageResolver.cs",
+        "Project Grimhold/Assets/Scripts/Missions/Engine/DuoPartnerCredit.cs",
+        "Project Grimhold/Assets/Scripts/Missions/Engine/DuoPartnerCredit.cs.meta",
+        "Project Grimhold/Assets/Scripts/Missions/Engine/MissionProgressEngine.cs",
+        "Project Grimhold/Assets/Scripts/Missions/Engine/RaidZoneTrigger.cs",
+        "Project Grimhold/Assets/Scripts/Player/PlayerPvpCombatCreditNetworkController.cs",
+        "Project Grimhold/Assets/Tests/EditMode/Editor/Missions/DuoPartnerCreditTests.cs",
+        "Project Grimhold/Assets/Tests/EditMode/Editor/Missions/DuoPartnerCreditTests.cs.meta",
+        "Project Grimhold/Assets/Tests/EditMode/Editor/Missions/MissionProgressEngineTests.cs",
+        "Project Grimhold/Assets/Tests/EditMode/Editor/Missions/RaidMissionEventProducersTests.cs",
+        "Project Grimhold/Docs/Architecture/MissionSystemArchitecture.md",
+        "odd/tasks/fix-103-duo-mission-credit.md"
+      ],
+      "originalType": "fix",
+      "originalScope": "missions",
+      "originalSection": "Bug Fixes",
+      "breaking": false,
+      "reverts": null,
+      "section": "Bug Fixes",
+      "confidence": "explicit",
+      "systems": [
+        "Combat",
+        "World & Visibility",
+        "Build & Tooling",
+        "Documentation",
+        "Tests"
+      ],
+      "evidence": [
+        {
+          "source": "type",
+          "value": "fix",
+          "supports": "Bug Fixes"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Scripts/Combat/DamageResolver.cs",
+          "supports": "Combat"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Scripts/Player/PlayerPvpCombatCreditNetworkController.cs",
+          "supports": "Combat"
+        },
+        {
+          "source": "message-term",
+          "value": "Dungeon",
+          "supports": "World & Visibility"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/Missions/DuoPartnerCreditTests.cs",
+          "supports": "Build & Tooling"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/Missions/DuoPartnerCreditTests.cs.meta",
+          "supports": "Build & Tooling"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/Missions/MissionProgressEngineTests.cs",
+          "supports": "Build & Tooling"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/Missions/RaidMissionEventProducersTests.cs",
+          "supports": "Build & Tooling"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Docs/Architecture/MissionSystemArchitecture.md",
+          "supports": "Documentation"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/Missions/DuoPartnerCreditTests.cs",
+          "supports": "Tests"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/Missions/DuoPartnerCreditTests.cs.meta",
+          "supports": "Tests"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/Missions/MissionProgressEngineTests.cs",
+          "supports": "Tests"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/Missions/RaidMissionEventProducersTests.cs",
+          "supports": "Tests"
+        },
+        {
+          "source": "message-term",
+          "value": "Tests",
+          "supports": "Tests"
+        }
+      ],
+      "diagnostics": [],
+      "generic": false,
+      "secondary": false
+    },
     {
       "sha": "c4ab9cb86fad1d56052a7df178ffd2c773392ffb",
       "url": "https://github.com/Astro-Rift-Games/ProjectGrimhold/commit/c4ab9cb86fad1d56052a7df178ffd2c773392ffb",

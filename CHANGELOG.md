@@ -220,6 +220,7 @@ What's new in Project Grimhold. Only changes included in published releases are 
 - You can start a new raid again after a previous raid was interrupted abruptly.
 - If you are defeated while disconnected, reconnecting before the expedition ends now shows your results or spectator view instead of sending you back to Town.
 - Dungeon phases now arrive at their scheduled times even after players push the Dungeon into an earlier phase, and the pressure timer no longer jumps.
+- In a Duo, exploring a mission zone now only counts for the player who visits it, and a PvP kill now also counts toward your partner's missions.
 
 ### Balanced
 
