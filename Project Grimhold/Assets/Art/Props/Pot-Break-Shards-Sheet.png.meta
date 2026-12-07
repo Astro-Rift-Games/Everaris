@@ -1,0 +1,347 @@
+fileFormatVersion: 2
+guid: 9387df36b2a910641b753454644e10cb
+TextureImporter:
+  internalIDToNameTable:
+  - first:
+      213: 2887844388721814634
+    second: Pot-Break-Shards-Sheet_0
+  - first:
+      213: 3726543819103418365
+    second: Pot-Break-Shards-Sheet_1
+  - first:
+      213: 8982785379014795512
+    second: Pot-Break-Shards-Sheet_2
+  - first:
+      213: 6234748321637288344
+    second: Pot-Break-Shards-Sheet_3
+  - first:
+      213: -3309011940313672591
+    second: Pot-Break-Shards-Sheet_4
+  - first:
+      213: 772428354361816456
+    second: Pot-Break-Shards-Sheet_5
+  - first:
+      213: 5454311868801564246
+    second: Pot-Break-Shards-Sheet_6
+  - first:
+      213: 9058992354197237731
+    second: Pot-Break-Shards-Sheet_7
+  - first:
+      213: -888785882698936493
+    second: Pot-Break-Shards-Sheet_8
+  - first:
+      213: 7529306254000441775
+    second: Pot-Break-Shards-Sheet_9
+  - first:
+      213: 5986300746254662048
+    second: Pot-Break-Shards-Sheet_10
+  - first:
+      213: -4961330337013157368
+    second: Pot-Break-Shards-Sheet_11
+  - first:
+      213: 8448235881408811334
+    second: Pot-Break-Shards-Sheet_12
+  - first:
+      213: -5700623383888537644
+    second: Pot-Break-Shards-Sheet_13
+  - first:
+      213: -7923730570529988347
+    second: Pot-Break-Shards-Sheet_14
+  - first:
+      213: -9109174090916260075
+    second: Pot-Break-Shards-Sheet_15
+  - first:
+      213: 4758524062767254913
+    second: Pot-Break-Shards-Sheet_16
+  - first:
+      213: 2903504672149248322
+    second: Pot-Break-Shards-Sheet_17
+  - first:
+      213: 5224582925530654213
+    second: Pot-Break-Shards-Sheet_18
+  - first:
+      213: -5645709514202837662
+    second: Pot-Break-Shards-Sheet_19
+  - first:
+      213: 1941438737839623796
+    second: Pot-Break-Shards-Sheet_20
+  - first:
+      213: 4639028739170927672
+    second: Pot-Break-Shards-Sheet_21
+  - first:
+      213: 1550862301827429632
+    second: Pot-Break-Shards-Sheet_22
+  - first:
+      213: -1216177593926681700
+    second: Pot-Break-Shards-Sheet_23
+  - first:
+      213: 1481799034608467460
+    second: Pot-Break-Shards-Sheet_24
+  - first:
+      213: -3992568451931228240
+    second: Pot-Break-Shards-Sheet_25
+  - first:
+      213: 5364744138470794668
+    second: Pot-Break-Shards-Sheet_26
+  - first:
+      213: 5290662696021980650
+    second: Pot-Break-Shards-Sheet_27
+  - first:
+      213: 7473959326925146117
+    second: Pot-Break-Shards-Sheet_28
+  - first:
+      213: 8325313580403051683
+    second: Pot-Break-Shards-Sheet_29
+  externalObjects: {}
+  serializedVersion: 13
+  mipmaps:
+    mipMapMode: 0
+    enableMipMap: 0
+    sRGBTexture: 1
+    linearTexture: 0
+    fadeOut: 0
+    borderMipMap: 0
+    mipMapsPreserveCoverage: 0
+    alphaTestReferenceValue: 0.5
+    mipMapFadeDistanceStart: 1
+    mipMapFadeDistanceEnd: 3
+  bumpmap:
+    convertToNormalMap: 0
+    externalNormalMap: 0
+    heightScale: 0.25
+    normalMapFilter: 0
+    flipGreenChannel: 0
+  isReadable: 0
+  streamingMipmaps: 0
+  streamingMipmapsPriority: 0
+  vTOnly: 0
+  ignoreMipmapLimit: 0
+  grayScaleToAlpha: 0
+  generateCubemap: 6
+  cubemapConvolution: 0
+  seamlessCubemap: 0
+  textureFormat: 1
+  maxTextureSize: 2048
+  textureSettings:
+    serializedVersion: 2
+    filterMode: 0
+    aniso: 1
+    mipBias: 0
+    wrapU: 1
+    wrapV: 1
+    wrapW: 1
+  nPOTScale: 0
+  lightmap: 0
+  compressionQuality: 50
+  spriteMode: 2
+  spriteExtrude: 1
+  spriteMeshType: 1
+  alignment: 0
+  spritePivot: {x: 0.5, y: 0.5}
+  spritePixelsToUnits: 16
+  spriteBorder: {x: 0, y: 0, z: 0, w: 0}
+  spriteGenerateFallbackPhysicsShape: 1
+  alphaUsage: 1
+  alphaIsTransparency: 1
+  spriteTessellationMethod: 0
+  spriteTessellationDetail: -1
+  spriteGeometrySubdivision: -1
+  textureType: 8
+  textureShape: 1
+  singleChannelComponent: 0
+  flipbookRows: 1
+  flipbookColumns: 1
+  maxTextureSizeSet: 0
+  compressionQualitySet: 0
+  textureFormatSet: 0
+  ignorePngGamma: 0
+  applyGammaDecoding: 0
+  swizzle: 50462976
+  cookieLightType: 0
+  platformSettings:
+  - serializedVersion: 4
+    buildTarget: DefaultTexturePlatform
+    maxTextureSize: 2048
+    resizeAlgorithm: 0
+    textureFormat: -1
+    textureCompression: 0
+    compressionQuality: 50
+    crunchedCompression: 0
+    allowsAlphaSplitting: 0
+    overridden: 0
+    ignorePlatformSupport: 0
+    androidETC2FallbackOverride: 0
+    forceMaximumCompressionQuality_BC6H_BC7: 0
+  - serializedVersion: 4
+    buildTarget: Standalone
+    maxTextureSize: 2048
+    resizeAlgorithm: 0
+    textureFormat: -1
+    textureCompression: 1
+    compressionQuality: 50
+    crunchedCompression: 0
+    allowsAlphaSplitting: 0
+    overridden: 0
+    ignorePlatformSupport: 0
+    androidETC2FallbackOverride: 0
+    forceMaximumCompressionQuality_BC6H_BC7: 0
+  spriteSheet:
+    serializedVersion: 2
+    sprites:
+    - serializedVersion: 2
+      name: Pot-Break-Shards-Sheet_0
+      rect:
+        serializedVersion: 2
+        x: 0
+        y: 0
+        width: 64
+        height: 64
+      alignment: 9
+      pivot: {x: 0.5, y: 0.5078125}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: a6c6e5ccb2fa31820800000000000000
+      internalID: 2887844388721814634
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Pot-Break-Shards-Sheet_1
+      rect:
+        serializedVersion: 2
+        x: 64
+        y: 0
+        width: 64
+        height: 64
+      alignment: 9
+      pivot: {x: 0.5, y: 0.5078125}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: df736910cd757b330800000000000000
+      internalID: 3726543819103418365
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Pot-Break-Shards-Sheet_2
+      rect:
+        serializedVersion: 2
+        x: 128
+        y: 0
+        width: 64
+        height: 64
+      alignment: 9
+      pivot: {x: 0.5, y: 0.5078125}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 8f0efb995b349ac70800000000000000
+      internalID: 8982785379014795512
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Pot-Break-Shards-Sheet_3
+      rect:
+        serializedVersion: 2
+        x: 192
+        y: 0
+        width: 64
+        height: 64
+      alignment: 9
+      pivot: {x: 0.5, y: 0.5078125}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 899472fb096468650800000000000000
+      internalID: 6234748321637288344
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Pot-Break-Shards-Sheet_4
+      rect:
+        serializedVersion: 2
+        x: 256
+        y: 0
+        width: 64
+        height: 64
+      alignment: 9
+      pivot: {x: 0.5, y: 0.5078125}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 174d3141c270412d0800000000000000
+      internalID: -3309011940313672591
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Pot-Break-Shards-Sheet_5
+      rect:
+        serializedVersion: 2
+        x: 320
+        y: 0
+        width: 64
+        height: 64
+      alignment: 9
+      pivot: {x: 0.5, y: 0.5078125}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 885fc2cee7738ba00800000000000000
+      internalID: 772428354361816456
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    outline: []
+    customData: 
+    physicsShape: []
+    bones: []
+    spriteID: f43da953e57ae4a4fac924c1de4edb97
+    internalID: 0
+    vertices: []
+    indices: 
+    edges: []
+    weights: []
+    secondaryTextures: []
+    spriteCustomMetadata:
+      entries: []
+    nameFileIdTable:
+      Pot-Break-Shards-Sheet_0: 2887844388721814634
+      Pot-Break-Shards-Sheet_1: 3726543819103418365
+      Pot-Break-Shards-Sheet_2: 8982785379014795512
+      Pot-Break-Shards-Sheet_3: 6234748321637288344
+      Pot-Break-Shards-Sheet_4: -3309011940313672591
+      Pot-Break-Shards-Sheet_5: 772428354361816456
+  mipmapLimitGroupName: 
+  pSDRemoveMatte: 0
+  userData: 
+  assetBundleName: 
+  assetBundleVariant: 

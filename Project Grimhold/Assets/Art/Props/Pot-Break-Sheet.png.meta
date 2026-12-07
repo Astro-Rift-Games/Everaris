@@ -1,0 +1,417 @@
+fileFormatVersion: 2
+guid: 3c88cdeed82e9d946b50ae0726810f9b
+TextureImporter:
+  internalIDToNameTable:
+  - first:
+      213: -8709997963975198026
+    second: Pot-Break-Sheet_0
+  - first:
+      213: 528626735707339826
+    second: Pot-Break-Sheet_1
+  - first:
+      213: -8468451996454580267
+    second: Pot-Break-Sheet_2
+  - first:
+      213: 366006184737996225
+    second: Pot-Break-Sheet_3
+  - first:
+      213: 714144037567646944
+    second: Pot-Break-Sheet_4
+  - first:
+      213: 7159696126196379459
+    second: Pot-Break-Sheet_5
+  - first:
+      213: -5671564267919347282
+    second: Pot-Break-Sheet_6
+  - first:
+      213: -1257687087053343006
+    second: Pot-Break-Sheet_7
+  - first:
+      213: -3738415125466506734
+    second: Pot-Break-Sheet_8
+  - first:
+      213: -7139272146333643212
+    second: Pot-Break-Sheet_9
+  - first:
+      213: 1758292457941259978
+    second: Pot-Break-Sheet_10
+  - first:
+      213: -900233527070983064
+    second: Pot-Break-Sheet_11
+  - first:
+      213: 9040256861370156919
+    second: Pot-Break-Sheet_12
+  - first:
+      213: -3895734045838254898
+    second: Pot-Break-Sheet_13
+  - first:
+      213: 8540586667977800639
+    second: Pot-Break-Sheet_14
+  - first:
+      213: 4977954591660417850
+    second: Pot-Break-Sheet_15
+  - first:
+      213: -1831274853198665438
+    second: Pot-Break-Sheet_16
+  - first:
+      213: 2232419367055155911
+    second: Pot-Break-Sheet_17
+  - first:
+      213: 4521328705889602341
+    second: Pot-Break-Sheet_18
+  - first:
+      213: -6381868836368877367
+    second: Pot-Break-Sheet_19
+  - first:
+      213: 7940685764378155780
+    second: Pot-Break-Sheet_20
+  - first:
+      213: 8712001903489742304
+    second: Pot-Break-Sheet_21
+  - first:
+      213: 1146682773117017858
+    second: Pot-Break-Sheet_22
+  - first:
+      213: -8650590033588042863
+    second: Pot-Break-Sheet_23
+  - first:
+      213: -1238954583390609418
+    second: Pot-Break-Sheet_24
+  - first:
+      213: -1459797442750736164
+    second: Pot-Break-Sheet_25
+  - first:
+      213: 2042089143019936985
+    second: Pot-Break-Sheet_26
+  - first:
+      213: 6793666976591980989
+    second: Pot-Break-Sheet_27
+  - first:
+      213: -6958160808993174491
+    second: Pot-Break-Sheet_28
+  - first:
+      213: -4031532972369836979
+    second: Pot-Break-Sheet_29
+  - first:
+      213: 1765363016972014554
+    second: Pot-Break-Sheet_30
+  - first:
+      213: 2730274599219528247
+    second: Pot-Break-Sheet_31
+  - first:
+      213: -1562873074461098603
+    second: Pot-Break-Sheet_32
+  - first:
+      213: 6940389657341196881
+    second: Pot-Break-Sheet_33
+  - first:
+      213: -1628399166663482910
+    second: Pot-Break-Sheet_34
+  - first:
+      213: 7802970908851530061
+    second: Pot-Break-Sheet_35
+  - first:
+      213: -1228142136505527931
+    second: Pot-Break-Sheet_36
+  - first:
+      213: -258496965969706762
+    second: Pot-Break-Sheet_37
+  externalObjects: {}
+  serializedVersion: 13
+  mipmaps:
+    mipMapMode: 0
+    enableMipMap: 0
+    sRGBTexture: 1
+    linearTexture: 0
+    fadeOut: 0
+    borderMipMap: 0
+    mipMapsPreserveCoverage: 0
+    alphaTestReferenceValue: 0.5
+    mipMapFadeDistanceStart: 1
+    mipMapFadeDistanceEnd: 3
+  bumpmap:
+    convertToNormalMap: 0
+    externalNormalMap: 0
+    heightScale: 0.25
+    normalMapFilter: 0
+    flipGreenChannel: 0
+  isReadable: 0
+  streamingMipmaps: 0
+  streamingMipmapsPriority: 0
+  vTOnly: 0
+  ignoreMipmapLimit: 0
+  grayScaleToAlpha: 0
+  generateCubemap: 6
+  cubemapConvolution: 0
+  seamlessCubemap: 0
+  textureFormat: 1
+  maxTextureSize: 2048
+  textureSettings:
+    serializedVersion: 2
+    filterMode: 0
+    aniso: 1
+    mipBias: 0
+    wrapU: 1
+    wrapV: 1
+    wrapW: 1
+  nPOTScale: 0
+  lightmap: 0
+  compressionQuality: 50
+  spriteMode: 2
+  spriteExtrude: 1
+  spriteMeshType: 1
+  alignment: 0
+  spritePivot: {x: 0.5, y: 0.5}
+  spritePixelsToUnits: 16
+  spriteBorder: {x: 0, y: 0, z: 0, w: 0}
+  spriteGenerateFallbackPhysicsShape: 1
+  alphaUsage: 1
+  alphaIsTransparency: 1
+  spriteTessellationMethod: 0
+  spriteTessellationDetail: -1
+  spriteGeometrySubdivision: -1
+  textureType: 8
+  textureShape: 1
+  singleChannelComponent: 0
+  flipbookRows: 1
+  flipbookColumns: 1
+  maxTextureSizeSet: 0
+  compressionQualitySet: 0
+  textureFormatSet: 0
+  ignorePngGamma: 0
+  applyGammaDecoding: 0
+  swizzle: 50462976
+  cookieLightType: 0
+  platformSettings:
+  - serializedVersion: 4
+    buildTarget: DefaultTexturePlatform
+    maxTextureSize: 2048
+    resizeAlgorithm: 0
+    textureFormat: -1
+    textureCompression: 0
+    compressionQuality: 50
+    crunchedCompression: 0
+    allowsAlphaSplitting: 0
+    overridden: 0
+    ignorePlatformSupport: 0
+    androidETC2FallbackOverride: 0
+    forceMaximumCompressionQuality_BC6H_BC7: 0
+  - serializedVersion: 4
+    buildTarget: Standalone
+    maxTextureSize: 2048
+    resizeAlgorithm: 0
+    textureFormat: -1
+    textureCompression: 1
+    compressionQuality: 50
+    crunchedCompression: 0
+    allowsAlphaSplitting: 0
+    overridden: 0
+    ignorePlatformSupport: 0
+    androidETC2FallbackOverride: 0
+    forceMaximumCompressionQuality_BC6H_BC7: 0
+  spriteSheet:
+    serializedVersion: 2
+    sprites:
+    - serializedVersion: 2
+      name: Pot-Break-Sheet_0
+      rect:
+        serializedVersion: 2
+        x: 0
+        y: 0
+        width: 64
+        height: 64
+      alignment: 9
+      pivot: {x: 0.5, y: 0.5078125}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 6baf1e2dffedf1780800000000000000
+      internalID: -8709997963975198026
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Pot-Break-Sheet_1
+      rect:
+        serializedVersion: 2
+        x: 64
+        y: 0
+        width: 64
+        height: 64
+      alignment: 9
+      pivot: {x: 0.5, y: 0.5078125}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 23c3c90273f065700800000000000000
+      internalID: 528626735707339826
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Pot-Break-Sheet_2
+      rect:
+        serializedVersion: 2
+        x: 128
+        y: 0
+        width: 64
+        height: 64
+      alignment: 9
+      pivot: {x: 0.5, y: 0.5078125}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 5df80e9e6c30a7a80800000000000000
+      internalID: -8468451996454580267
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Pot-Break-Sheet_3
+      rect:
+        serializedVersion: 2
+        x: 192
+        y: 0
+        width: 64
+        height: 64
+      alignment: 9
+      pivot: {x: 0.5, y: 0.5078125}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 1cd77e29fa0541500800000000000000
+      internalID: 366006184737996225
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Pot-Break-Sheet_4
+      rect:
+        serializedVersion: 2
+        x: 256
+        y: 0
+        width: 64
+        height: 64
+      alignment: 9
+      pivot: {x: 0.5, y: 0.5078125}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 0ecceade73629e900800000000000000
+      internalID: 714144037567646944
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Pot-Break-Sheet_5
+      rect:
+        serializedVersion: 2
+        x: 320
+        y: 0
+        width: 64
+        height: 64
+      alignment: 9
+      pivot: {x: 0.5, y: 0.5078125}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 34fecad61b95c5360800000000000000
+      internalID: 7159696126196379459
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Pot-Break-Sheet_6
+      rect:
+        serializedVersion: 2
+        x: 384
+        y: 0
+        width: 64
+        height: 64
+      alignment: 9
+      pivot: {x: 0.5, y: 0.5078125}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: ea17ed9f85e8a41b0800000000000000
+      internalID: -5671564267919347282
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Pot-Break-Sheet_7
+      rect:
+        serializedVersion: 2
+        x: 448
+        y: 0
+        width: 64
+        height: 64
+      alignment: 9
+      pivot: {x: 0.5, y: 0.5078125}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 2e6f691024ccb8ee0800000000000000
+      internalID: -1257687087053343006
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    outline: []
+    customData: 
+    physicsShape: []
+    bones: []
+    spriteID: 3497eecf969070044aed5885166386c9
+    internalID: 0
+    vertices: []
+    indices: 
+    edges: []
+    weights: []
+    secondaryTextures: []
+    spriteCustomMetadata:
+      entries: []
+    nameFileIdTable:
+      Pot-Break-Sheet_0: -8709997963975198026
+      Pot-Break-Sheet_1: 528626735707339826
+      Pot-Break-Sheet_2: -8468451996454580267
+      Pot-Break-Sheet_3: 366006184737996225
+      Pot-Break-Sheet_4: 714144037567646944
+      Pot-Break-Sheet_5: 7159696126196379459
+      Pot-Break-Sheet_6: -5671564267919347282
+      Pot-Break-Sheet_7: -1257687087053343006
+  mipmapLimitGroupName: 
+  pSDRemoveMatte: 0
+  userData: 
+  assetBundleName: 
+  assetBundleVariant: 
