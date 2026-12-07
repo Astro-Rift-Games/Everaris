@@ -17,6 +17,7 @@ MonoBehaviour:
   _description: Miraculous draught capable of resuscitating a downed adventurer.
   _icon: {fileID: 21300000, guid: cd37a307b84456c9a723b484b0953ac2, type: 3}
   _worldSprite: {fileID: 21300000, guid: e599c2a4b55f5d06a154d8e5e6a81ff0, type: 3}
+  _interactableWorldSprite: {fileID: 21300000, guid: 6e055a1c2d20582ca497d764cd9303b6, type: 3}
   _category: 3
   _rarity: 3
   _objectValue: 300

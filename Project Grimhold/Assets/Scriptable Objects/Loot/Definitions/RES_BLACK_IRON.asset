@@ -17,6 +17,7 @@ MonoBehaviour:
   _description: Dense, dark ore excavated from deep mines.
   _icon: {fileID: 21300000, guid: 47e86b8f97fcfe1418a0a725113de503, type: 3}
   _worldSprite: {fileID: 21300000, guid: fd90b3e55e91dd84ebb6005491b265ae, type: 3}
+  _interactableWorldSprite: {fileID: 21300000, guid: 6cb65ede56e633644b8ce6448db7bce9, type: 3}
   _category: 1
   _rarity: 0
   _objectValue: 15

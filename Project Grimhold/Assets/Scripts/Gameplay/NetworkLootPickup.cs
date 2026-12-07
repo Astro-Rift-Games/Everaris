@@ -77,12 +77,21 @@ public sealed class NetworkLootPickup : NetworkBehaviour, IPickup
     private RaidLootOriginTransfer _spawnOriginOverride;
     private TickTimer _spawnCooldownOverride;
     private LootDefinition _resolvedLootDefinition;
+    private bool _locallySelected;
 
     /// <summary>Static loot definition resolved locally from replicated catalog identity.</summary>
     public LootDefinition LootDefinition => _resolvedLootDefinition;
 
     /// <summary>Replicated quantity delivered by a successful pickup interaction.</summary>
     public int Amount => IsInitialized ? SynchronizedAmount : 0;
+
+    /// <summary>
+    /// Local prompt text: the resolved item name plus the replicated quantity above one. Null while the definition
+    /// is not resolved yet, so the prompt falls back to its default action. Presentation only; reads no new state.
+    /// </summary>
+    public string PromptText => _resolvedLootDefinition != null
+        ? LootPickupPromptText.Format(_resolvedLootDefinition.DisplayName, Amount)
+        : null;
 
     /// <summary>Shared catalog used to translate stable network indices.</summary>
     public LootDefinitionCatalog LootCatalog => _lootCatalog;
@@ -92,6 +101,31 @@ public sealed class NetworkLootPickup : NetworkBehaviour, IPickup
 
     /// <summary>Sorting order applied to the renderer of every resolved world sprite.</summary>
     public int SortingOrder => _sortingOrder;
+
+    /// <summary>
+    /// Local presentation flag: true while this pickup is the local F candidate, so it shows the definition's
+    /// Interactable sprite when it has one. Never networked and never read by the simulation; the pickup owns the
+    /// swap, so its own refresh keeps the choice instead of undoing it. Set by the local candidate source.
+    /// </summary>
+    public void SetLocallySelected(bool selected)
+    {
+        if (_locallySelected == selected)
+        {
+            return;
+        }
+
+        _locallySelected = selected;
+        if (_resolvedLootDefinition != null && _worldRenderer != null)
+        {
+            _worldRenderer.sprite = ResolveWorldSprite(_resolvedLootDefinition);
+        }
+    }
+
+    private Sprite ResolveWorldSprite(LootDefinition definition)
+    {
+        return LootPickupWorldSprite.Resolve(
+            definition.WorldSprite, definition.InteractableWorldSprite, _locallySelected);
+    }
 
     private void Awake()
     {
@@ -106,6 +140,7 @@ public sealed class NetworkLootPickup : NetworkBehaviour, IPickup
 
     public override void Spawned()
     {
+        _locallySelected = false;
         if (HasStateAuthority && !HostMigrationRestoreUtility.IsRestoreSpawn(this))
         {
             InitializeAuthoritativeState();
@@ -139,6 +174,7 @@ public sealed class NetworkLootPickup : NetworkBehaviour, IPickup
         }
 
         _resolvedLootDefinition = null;
+        _locallySelected = false;
         _spawnContentOverride = default;
         _hasSpawnContentOverride = false;
         _spawnOriginOverride = null;
@@ -603,8 +639,9 @@ public sealed class NetworkLootPickup : NetworkBehaviour, IPickup
 
         _lootDefinition = definition;
 
+        Sprite expectedSprite = ResolveWorldSprite(definition);
         if (_resolvedLootDefinition == definition &&
-            (_worldRenderer == null || _worldRenderer.sprite == definition.WorldSprite))
+            (_worldRenderer == null || _worldRenderer.sprite == expectedSprite))
         {
             return;
         }
@@ -612,7 +649,7 @@ public sealed class NetworkLootPickup : NetworkBehaviour, IPickup
         _resolvedLootDefinition = definition;
         if (_worldRenderer != null)
         {
-            _worldRenderer.sprite = definition.WorldSprite;
+            _worldRenderer.sprite = expectedSprite;
             ApplyWorldPresentation();
         }
     }

@@ -17,6 +17,7 @@ MonoBehaviour:
   _description: A concentrated core extracted from a slime.
   _icon: {fileID: 21300000, guid: 4a70dd871cf0a7d4d900ef04800954d9, type: 3}
   _worldSprite: {fileID: 21300000, guid: 4561afb25bf7b344a830dfc3cc7fa34a, type: 3}
+  _interactableWorldSprite: {fileID: 21300000, guid: b43d2db785a7c3b46b33b34d1eec46ec, type: 3}
   _category: 1
   _rarity: 1
   _objectValue: 24

@@ -17,6 +17,7 @@ MonoBehaviour:
   _description: Heavy enchanted gemstone that powers animated guardians.
   _icon: {fileID: 21300000, guid: 4d10b91203d25264ab4cc5b63e7e0013, type: 3}
   _worldSprite: {fileID: 21300000, guid: 1056aede0337e7f4eab5cb22dc60ed80, type: 3}
+  _interactableWorldSprite: {fileID: 21300000, guid: 465e66e3b5fe5fb478747339e725c937, type: 3}
   _category: 1
   _rarity: 2
   _objectValue: 70

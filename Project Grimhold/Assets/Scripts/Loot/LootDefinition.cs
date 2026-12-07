@@ -24,6 +24,10 @@ public sealed class LootDefinition : ScriptableObject
     private Sprite _worldSprite;
 
     [SerializeField]
+    [Tooltip("Optional presentation-only world sprite shown while the pickup is the local interaction candidate. Falls back to the world sprite when unset.")]
+    private Sprite _interactableWorldSprite;
+
+    [SerializeField]
     private LootCategory _category;
 
     [SerializeField]
@@ -143,6 +147,7 @@ public sealed class LootDefinition : ScriptableObject
     public string Description => _description;
     public Sprite Icon => _icon;
     public Sprite WorldSprite => _worldSprite;
+    public Sprite InteractableWorldSprite => _interactableWorldSprite;
     public LootCategory Category => _category;
     public LootRarity Rarity => _rarity;
     public int ObjectValue => _objectValue;

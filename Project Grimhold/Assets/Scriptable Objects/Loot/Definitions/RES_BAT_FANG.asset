@@ -17,6 +17,7 @@ MonoBehaviour:
   _description: Sharp fang taken from a vampiric bat.
   _icon: {fileID: 21300000, guid: 8f9b1d184256eca4186c608cc25f2a3e, type: 3}
   _worldSprite: {fileID: 21300000, guid: 406a7009d1ef6154f9addf41aca8d16c, type: 3}
+  _interactableWorldSprite: {fileID: 21300000, guid: 6dfc5c7ab3292284faf69c0e60d29248, type: 3}
   _category: 1
   _rarity: 1
   _objectValue: 22

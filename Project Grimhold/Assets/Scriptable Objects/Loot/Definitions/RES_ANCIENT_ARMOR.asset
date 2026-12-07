@@ -17,6 +17,7 @@ MonoBehaviour:
   _description: Shattered remnants of ancient ceremonial armor.
   _icon: {fileID: 21300000, guid: a41bc7def83f8a543ab93cf152b4aa9b, type: 3}
   _worldSprite: {fileID: 21300000, guid: 50b8984465716f24a967fab3005fad60, type: 3}
+  _interactableWorldSprite: {fileID: 21300000, guid: 8239fc75d0f866a4098f8fb6c95bbaa0, type: 3}
   _category: 1
   _rarity: 1
   _objectValue: 30

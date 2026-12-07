@@ -17,6 +17,7 @@ MonoBehaviour:
   _description: Tools for picking locked dungeon doors and chests.
   _icon: {fileID: 21300000, guid: d74ee162ca755b6497cbe91d4b52b7b3, type: 3}
   _worldSprite: {fileID: 21300000, guid: 661a8702731f5584bffaba30b05c4974, type: 3}
+  _interactableWorldSprite: {fileID: 21300000, guid: ea0284fd4a1b5eff9a76e2f4e4c8e4c0, type: 3}
   _category: 3
   _rarity: 0
   _objectValue: 25

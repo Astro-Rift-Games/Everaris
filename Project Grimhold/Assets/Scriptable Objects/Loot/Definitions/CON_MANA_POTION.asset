@@ -17,6 +17,7 @@ MonoBehaviour:
   _description: Restores mana reserves.
   _icon: {fileID: 21300000, guid: f5f3b979054c5c05b3d08d8ea036ce3c, type: 3}
   _worldSprite: {fileID: 21300000, guid: 97a456e466b45420af43134274a7ce46, type: 3}
+  _interactableWorldSprite: {fileID: 21300000, guid: 8adc9a15712d5ccaaf106261a967c6ee, type: 3}
   _category: 3
   _rarity: 0
   _objectValue: 20

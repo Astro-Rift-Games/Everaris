@@ -17,6 +17,7 @@ MonoBehaviour:
   _description: A desiccated bone found in the dungeon.
   _icon: {fileID: 21300000, guid: 6fd77dea733c3894fb7d9d1dbac102e9, type: 3}
   _worldSprite: {fileID: 21300000, guid: 4aa0f31cb25535a4f879f8f764bec613, type: 3}
+  _interactableWorldSprite: {fileID: 21300000, guid: 8e372fd62cb522c4a89213eabcbade42, type: 3}
   _category: 1
   _rarity: 0
   _objectValue: 10

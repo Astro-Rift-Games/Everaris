@@ -17,6 +17,7 @@ MonoBehaviour:
   _description: An ornate gold chalice adorned with gemstones.
   _icon: {fileID: 21300000, guid: 8ed42af9d42db5744acb86e98d3495a6, type: 3}
   _worldSprite: {fileID: 21300000, guid: 98190a415f81bf84486ebca3c8ce2b3a, type: 3}
+  _interactableWorldSprite: {fileID: 21300000, guid: e3e7c2ef8f759e243b05a7c36096b123, type: 3}
   _category: 2
   _rarity: 2
   _objectValue: 200

@@ -17,6 +17,7 @@ MonoBehaviour:
   _description: Restores 40 Health over 2.5s channel.
   _icon: {fileID: 21300000, guid: 27e890203b1e5c3d8f560caae9a3c9b5, type: 3}
   _worldSprite: {fileID: 21300000, guid: 10bad2b08e9353c3ad589f83cd55d02e, type: 3}
+  _interactableWorldSprite: {fileID: 21300000, guid: 4d2439b494ad50e2b99da7dad4943967, type: 3}
   _category: 3
   _rarity: 0
   _objectValue: 20

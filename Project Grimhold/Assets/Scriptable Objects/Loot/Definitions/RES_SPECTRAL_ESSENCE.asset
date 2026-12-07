@@ -17,6 +17,7 @@ MonoBehaviour:
   _description: Ethereal vapour residue left by apparitions.
   _icon: {fileID: 21300000, guid: bb2670558d546974aaacc1324f6a5eb3, type: 3}
   _worldSprite: {fileID: 21300000, guid: 568984dec72c53c41a3a19f92138b2ed, type: 3}
+  _interactableWorldSprite: {fileID: 21300000, guid: 555d1eb161fc8344e8e718a209d089a2, type: 3}
   _category: 1
   _rarity: 1
   _objectValue: 38

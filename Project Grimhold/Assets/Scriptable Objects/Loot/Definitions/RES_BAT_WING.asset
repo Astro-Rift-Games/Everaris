@@ -17,6 +17,7 @@ MonoBehaviour:
   _description: Leathery wing of a dungeon bat.
   _icon: {fileID: 21300000, guid: e4c81da59faa32447b25fd402c5d86b7, type: 3}
   _worldSprite: {fileID: 21300000, guid: b8ba0b3d3b1a4ba4a9e9f54a8155b882, type: 3}
+  _interactableWorldSprite: {fileID: 21300000, guid: 934da2810c68a7c4fb4d5d7aad8fcc27, type: 3}
   _category: 1
   _rarity: 0
   _objectValue: 12

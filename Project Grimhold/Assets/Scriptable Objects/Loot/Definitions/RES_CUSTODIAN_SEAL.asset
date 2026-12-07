@@ -17,6 +17,7 @@ MonoBehaviour:
   _description: An official wax seal belonging to the dungeon custodians.
   _icon: {fileID: 21300000, guid: a3c061f112f51e246abad75700fd900b, type: 3}
   _worldSprite: {fileID: 21300000, guid: 1615d63d941a3494083801e8ca4171bf, type: 3}
+  _interactableWorldSprite: {fileID: 21300000, guid: 17e3622ba7f759b42a4cc058c0dd6e81, type: 3}
   _category: 1
   _rarity: 1
   _objectValue: 45

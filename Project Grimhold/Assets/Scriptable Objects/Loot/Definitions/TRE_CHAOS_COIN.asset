@@ -17,6 +17,7 @@ MonoBehaviour:
   _description: A fluctuating coin that defies the laws of fate.
   _icon: {fileID: 21300000, guid: 4b49f33dd8419f846970f8bd71b4e4ca, type: 3}
   _worldSprite: {fileID: 21300000, guid: 90c41536b275a0a419d771d432c9b90b, type: 3}
+  _interactableWorldSprite: {fileID: 21300000, guid: bd7fcc77b150ec04498bf98ab77def4b, type: 3}
   _category: 2
   _rarity: 3
   _objectValue: 400

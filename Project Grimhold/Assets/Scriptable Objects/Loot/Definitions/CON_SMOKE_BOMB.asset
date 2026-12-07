@@ -17,6 +17,7 @@ MonoBehaviour:
   _description: Discharges a thick obscurant cloud for rapid escape.
   _icon: {fileID: 21300000, guid: c3c58bb1df7c51159df0e93e66c8d6a9, type: 3}
   _worldSprite: {fileID: 21300000, guid: 05fe092000525e63bc4424cf81b9b1b7, type: 3}
+  _interactableWorldSprite: {fileID: 21300000, guid: 4d530d1e88785813aee6feee249c5bba, type: 3}
   _category: 3
   _rarity: 1
   _objectValue: 45

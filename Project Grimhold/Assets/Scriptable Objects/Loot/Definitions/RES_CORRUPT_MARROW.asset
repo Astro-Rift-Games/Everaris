@@ -17,6 +17,7 @@ MonoBehaviour:
   _description: Dark marrow pulsating with necrotic energy.
   _icon: {fileID: 21300000, guid: 9f19809e3a8507544a9928a3023e3891, type: 3}
   _worldSprite: {fileID: 21300000, guid: 514186b71f739bb408400a86306d8091, type: 3}
+  _interactableWorldSprite: {fileID: 21300000, guid: ff582d03fec5fc24f98f24dd5ad9c087, type: 3}
   _category: 1
   _rarity: 1
   _objectValue: 28

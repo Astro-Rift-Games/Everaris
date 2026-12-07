@@ -169,10 +169,14 @@ Single-runner PlayMode coverage
 zero-capacity, mixed-origin remainder and sequential-competitor cases. Replication
 of the reduced quantity to observing clients still requires Host/Client
 validation.
+The local F prompt of a pickup shows the item name and, above one unit, ` xN` (`NetworkLootPickup.PromptText`, formatted by `LootPickupPromptText`). `LocalInteractionCandidateSource` refreshes it every frame, so a partial pickup updates the quantity while the pickup stays the candidate. Containers and corpses are unchanged and keep their metadata prompts ([Player Interaction](PlayerInteractionArchitecture.md)).
+
 World rendering remains prefab-owned rather than definition-owned: the generic
 pickup exposes a sorting layer and order, then applies both whenever it resolves
 a `LootDefinition.WorldSprite`. Dynamic loot therefore shares one configurable
 map-rendering policy without requiring a prefab per loot definition.
+
+`LootDefinition.InteractableWorldSprite` is an optional, presentation-only sprite (the `-Interactable.png` art next to the definition's world sprite, same pixels-per-unit, pivot and filter mode). It never replaces `WorldSprite`, which is also the held weapon and shield sprite, is not part of definition validation, and consumers fall back to `WorldSprite` when it is unset. The local F candidate pickup shows it while selected: the candidate source pushes a local flag and the pickup resolves its own sprite (see PlayerInteractionArchitecture.md, F-candidate pickup selection sprite); nothing about it is networked.
 
 ## Prefabs and development validation
 

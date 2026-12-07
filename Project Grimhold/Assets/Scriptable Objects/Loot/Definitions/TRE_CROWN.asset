@@ -17,6 +17,7 @@ MonoBehaviour:
   _description: A regal diadem recovered from a fallen sovereign.
   _icon: {fileID: 21300000, guid: cd0f86e75518dcd46b62a5bdc337fbab, type: 3}
   _worldSprite: {fileID: 21300000, guid: b2c6dc4dd1dd8bb40b92151630104158, type: 3}
+  _interactableWorldSprite: {fileID: 21300000, guid: 4688363166fa8e443aa9d9cfcd39c321, type: 3}
   _category: 2
   _rarity: 3
   _objectValue: 350

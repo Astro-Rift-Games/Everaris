@@ -17,6 +17,7 @@ MonoBehaviour:
   _description: Hardened root saturated with underground nutrients.
   _icon: {fileID: 21300000, guid: 7be47066f4859074dbcfce62b8f8be10, type: 3}
   _worldSprite: {fileID: 21300000, guid: e92e7decc74c3f24ca59950854ff5197, type: 3}
+  _interactableWorldSprite: {fileID: 21300000, guid: 4193a50fdf1db8a4c828248a361419aa, type: 3}
   _category: 1
   _rarity: 0
   _objectValue: 12

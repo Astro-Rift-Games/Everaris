@@ -17,6 +17,7 @@ MonoBehaviour:
   _description: A crude badge worn by goblin commanders.
   _icon: {fileID: 21300000, guid: 8d25075f02ca1f14b8f3aa63243ea860, type: 3}
   _worldSprite: {fileID: 21300000, guid: 78efebec3d1db9349b35c115fa717e50, type: 3}
+  _interactableWorldSprite: {fileID: 21300000, guid: a06125c78211d9149aedcaf691963423, type: 3}
   _category: 1
   _rarity: 1
   _objectValue: 32

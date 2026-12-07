@@ -17,6 +17,7 @@ MonoBehaviour:
   _description: Salvaged metal cobbled together by goblins.
   _icon: {fileID: 21300000, guid: 6ace9b78da070764f87e540a67b1ae53, type: 3}
   _worldSprite: {fileID: 21300000, guid: 45739cf5d88ac0648beebeb4cd640bcc, type: 3}
+  _interactableWorldSprite: {fileID: 21300000, guid: 9603d166d6fa08844b17a4d65a124fa4, type: 3}
   _category: 1
   _rarity: 0
   _objectValue: 10

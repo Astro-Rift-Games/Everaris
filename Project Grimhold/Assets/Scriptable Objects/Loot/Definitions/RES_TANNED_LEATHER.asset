@@ -17,6 +17,7 @@ MonoBehaviour:
   _description: Tough hide treated for armor crafting.
   _icon: {fileID: 21300000, guid: ffd11f0f3abf94546b65a71c95b680d5, type: 3}
   _worldSprite: {fileID: 21300000, guid: 6dce40b7d2150ac438034916263742d9, type: 3}
+  _interactableWorldSprite: {fileID: 21300000, guid: bceff49a92aa557468a041b4010a6294, type: 3}
   _category: 1
   _rarity: 0
   _objectValue: 10

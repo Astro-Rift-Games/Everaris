@@ -17,6 +17,7 @@ MonoBehaviour:
   _description: A minor crystal shard releasing a burst of mana.
   _icon: {fileID: 21300000, guid: 20db8abf63eb5e688df4829647f6f69d, type: 3}
   _worldSprite: {fileID: 21300000, guid: 2145c72230d255e9acea99a428192752, type: 3}
+  _interactableWorldSprite: {fileID: 21300000, guid: 34b8c47d0a4a5f7781028746d31efed1, type: 3}
   _category: 3
   _rarity: 0
   _objectValue: 8

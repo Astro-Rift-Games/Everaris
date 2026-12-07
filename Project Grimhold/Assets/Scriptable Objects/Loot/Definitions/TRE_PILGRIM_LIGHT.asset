@@ -17,6 +17,7 @@ MonoBehaviour:
   _description: A sacred lantern glowing with divine benevolence.
   _icon: {fileID: 21300000, guid: d8988f71d25ac76438ca438a0b303748, type: 3}
   _worldSprite: {fileID: 21300000, guid: 330da3d0db54025459541037c5397292, type: 3}
+  _interactableWorldSprite: {fileID: 21300000, guid: b9f4488d89e55c9448f01b20933e7c3c, type: 3}
   _category: 2
   _rarity: 2
   _objectValue: 300

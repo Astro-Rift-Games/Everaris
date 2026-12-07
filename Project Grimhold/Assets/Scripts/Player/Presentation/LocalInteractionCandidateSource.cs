@@ -31,6 +31,8 @@ public sealed class LocalInteractionCandidateSource : NetworkBehaviour
     private DownedReviveInteractable _reviveInteractable;
     private NetworkDoor _door;
     private NetworkSocketAltar _socketAltar;
+    private NetworkLootPickup _lootPickup;
+    private NetworkLootPickup _selectedPickup;
     private string _metadataPromptText;
     private string _currentPromptText;
     private Transform _promptAnchor;
@@ -166,6 +168,11 @@ public sealed class LocalInteractionCandidateSource : NetworkBehaviour
                 // Available, in use or spent changes with the replicated Altar state while the candidate stays the same.
                 _currentPromptText = _socketAltar.PromptText;
             }
+            else if (_lootPickup != null)
+            {
+                // The definition resolves after the first Render and a partial pickup changes the amount while the candidate stays.
+                _currentPromptText = _lootPickup.PromptText;
+            }
             return;
         }
 
@@ -176,6 +183,8 @@ public sealed class LocalInteractionCandidateSource : NetworkBehaviour
         _reviveInteractable = networkObject.GetComponent<DownedReviveInteractable>();
         _door = networkObject.GetComponent<NetworkDoor>();
         _socketAltar = networkObject.GetComponent<NetworkSocketAltar>();
+        _lootPickup = networkObject.GetComponent<NetworkLootPickup>();
+        SelectPickup(_lootPickup);
         _metadataPromptText = metadata != null ? metadata.PromptText : null;
         _promptAnchor = metadata != null ? metadata.PromptAnchor : null;
         _promptOffset = metadata != null ? metadata.PromptOffset : Vector2.zero;
@@ -188,17 +197,45 @@ public sealed class LocalInteractionCandidateSource : NetworkBehaviour
                     ? _door.PromptText
                     : _socketAltar != null
                         ? _socketAltar.PromptText
-                        : _metadataPromptText;
+                        : _lootPickup != null
+                            ? _lootPickup.PromptText
+                            : _metadataPromptText;
+    }
+
+    /// <summary>
+    /// Pushes the local selection to the pickup this source is highlighting: the new pickup is selected and the one
+    /// this source selected before is released. Only what this source selected is ever released, so another local
+    /// source cannot lose its highlight. The pickup owns the sprite swap (see NetworkLootPickup.SetLocallySelected).
+    /// </summary>
+    private void SelectPickup(NetworkLootPickup pickup)
+    {
+        if (ReferenceEquals(_selectedPickup, pickup))
+        {
+            return;
+        }
+
+        if (_selectedPickup != null)
+        {
+            _selectedPickup.SetLocallySelected(false);
+        }
+
+        _selectedPickup = pickup;
+        if (pickup != null)
+        {
+            pickup.SetLocallySelected(true);
+        }
     }
 
     private void ClearPromptMetadata()
     {
+        SelectPickup(null);
         _metadataTargetId = default;
         _metadataNetworkObject = null;
         _socialPlayerInteractable = null;
         _reviveInteractable = null;
         _door = null;
         _socketAltar = null;
+        _lootPickup = null;
         _metadataPromptText = null;
         _currentPromptText = null;
         _promptAnchor = null;

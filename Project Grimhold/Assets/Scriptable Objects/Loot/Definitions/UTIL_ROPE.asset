@@ -17,6 +17,7 @@ MonoBehaviour:
   _description: Se instala desde la cota superior en una abertura (1 a 2 cotas). No apilable.
   _icon: {fileID: 21300000, guid: 871a6dce0a53ee844b07f5db45da41b6, type: 3}
   _worldSprite: {fileID: 21300000, guid: e42b18ed7b41dc447a780012b5a51506, type: 3}
+  _interactableWorldSprite: {fileID: 21300000, guid: 9bada350b0466e5a7e02ac8e930ca256, type: 3}
   _category: 4
   _rarity: 0
   _objectValue: 45

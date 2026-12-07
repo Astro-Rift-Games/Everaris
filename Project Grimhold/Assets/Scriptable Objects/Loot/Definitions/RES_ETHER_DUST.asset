@@ -17,6 +17,7 @@ MonoBehaviour:
   _description: Fine shimmering particles of condensed ether.
   _icon: {fileID: 21300000, guid: 022aeafa9c8ce6d4d836f6edf7d9136f, type: 3}
   _worldSprite: {fileID: 21300000, guid: 4c812a8d530d25a4e9b4e3bde4c88a70, type: 3}
+  _interactableWorldSprite: {fileID: 21300000, guid: 5efa954d5edcf85438c4de8d20887905, type: 3}
   _category: 1
   _rarity: 0
   _objectValue: 18

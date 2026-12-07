@@ -17,6 +17,7 @@ MonoBehaviour:
   _description: A cursed relic radiating boundless hunger.
   _icon: {fileID: 21300000, guid: d0e1feb73da1b1241baa58cf31310a41, type: 3}
   _worldSprite: {fileID: 21300000, guid: 61c1aa84116e637488bf07c6445983f7, type: 3}
+  _interactableWorldSprite: {fileID: 21300000, guid: d98194ca43da33d4abc7373ccfbe8a3e, type: 3}
   _category: 2
   _rarity: 3
   _objectValue: 400

@@ -17,6 +17,7 @@ MonoBehaviour:
   _description: Useful for buying things
   _icon: {fileID: 21300000, guid: 1d146328d2b503e49b51da00f2533826, type: 3}
   _worldSprite: {fileID: 21300000, guid: 1d146328d2b503e49b51da00f2533826, type: 3}
+  _interactableWorldSprite: {fileID: 21300000, guid: 8120c8ca7b470374ca8f5061b1f51dd5, type: 3}
   _category: 1
   _rarity: 0
   _objectValue: 0

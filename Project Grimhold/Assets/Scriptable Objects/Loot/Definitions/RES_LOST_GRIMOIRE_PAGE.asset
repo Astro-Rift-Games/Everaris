@@ -17,6 +17,7 @@ MonoBehaviour:
   _description: A fragile page covered in arcane script.
   _icon: {fileID: 21300000, guid: 2d43c4bcb48ce0f4c88e76492e587bad, type: 3}
   _worldSprite: {fileID: 21300000, guid: 5672f597f0bc2414081df74944cf4d5a, type: 3}
+  _interactableWorldSprite: {fileID: 21300000, guid: d610925c711c69a4792ffe0b674bc9cd, type: 3}
   _category: 1
   _rarity: 1
   _objectValue: 35

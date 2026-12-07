@@ -17,6 +17,7 @@ MonoBehaviour:
   _description: A chime that echoes with silent planar distortion.
   _icon: {fileID: 21300000, guid: b5141876ce178bf48854486762819fee, type: 3}
   _worldSprite: {fileID: 21300000, guid: eb4e29e6eab35bc40bf3dcb1d1af5a20, type: 3}
+  _interactableWorldSprite: {fileID: 21300000, guid: e282978381a5a704db2feac33aaa1076, type: 3}
   _category: 2
   _rarity: 3
   _objectValue: 450
