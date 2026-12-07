@@ -436,6 +436,16 @@ public sealed class DamageResolver : NetworkBehaviour, IDamageResolver
             {
                 var ledger = participant.GetComponent<PlayerMissionContributionLedger>();
                 ledger?.RecordContribution(ObjectiveFamily.PvP, 1, null, null, isCompanionContribution: false);
+
+                RaidParticipantId victimId = default;
+                var victimLink = victimPlayer.GetComponent<RaidAvatarParticipantLink>();
+                if (victimLink != null && victimLink.TryResolveParticipant(out NetworkRaidParticipant victimParticipant))
+                {
+                    victimId = victimParticipant.RaidParticipantId;
+                }
+
+                DuoPartnerCredit.RecordPvpPartnerCredit(
+                    Runner != null ? Runner.GetComponent<NetworkSpawnManager>() : null, participant, victimId);
             }
         }
     }

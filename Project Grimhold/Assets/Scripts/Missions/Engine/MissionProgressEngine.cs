@@ -37,12 +37,13 @@ public static class MissionProgressEngine
                 continue;
             }
 
-            // Duo Coop Rules: individual progress strictly enforced for Obtencion, PvP, ExtraccionDeObjetos
+            // Duo Coop Rules (Doc 12 §8.2): individual progress strictly enforced for Obtencion, ExtraccionDeObjetos, Exploracion.
+            // PvP is shared with the partner.
             if (contribution.IsCompanionContribution)
             {
                 if (objective.Family == ObjectiveFamily.Obtencion ||
-                    objective.Family == ObjectiveFamily.PvP ||
-                    objective.Family == ObjectiveFamily.ExtraccionDeObjetos)
+                    objective.Family == ObjectiveFamily.ExtraccionDeObjetos ||
+                    objective.Family == ObjectiveFamily.Exploracion)
                 {
                     continue;
                 }

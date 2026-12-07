@@ -123,5 +123,40 @@ namespace Tests.EditMode.Missions
 
         Assert.AreEqual(MissionState.PendienteDeReclamar, _state.State);
     }
+
+    private void AdvanceToExplorationPhase()
+    {
+        MissionProgressEngine.TryApplyProgress(_state, _testMission, new MissionContributionEvent(ObjectiveFamily.EliminacionPvE, 5, _profileId));
+        MissionProgressEngine.TryApplyProgress(_state, _testMission, new MissionContributionEvent(ObjectiveFamily.Interaccion, 1, _profileId, targetId: "chest_silver"));
+        Assert.AreEqual(1, _state.CurrentPhaseIndex);
+    }
+
+    [Test]
+    public void ApplyProgress_CompanionExploration_IsRejectedAndLeavesProgressUnchanged()
+    {
+        AdvanceToExplorationPhase();
+
+        var companionEv = new MissionContributionEvent(ObjectiveFamily.Exploracion, 1, _profileId, zoneId: "boss_room", isCompanionContribution: true);
+        bool progressed = MissionProgressEngine.TryApplyProgress(_state, _testMission, companionEv);
+
+        Assert.IsFalse(progressed, "Companion contribution must be rejected for Exploracion (Doc 12 8.2: each player must visit the zone)");
+        Assert.AreEqual(MissionState.Activa, _state.State);
+        Assert.AreEqual(1, _state.CurrentPhaseIndex);
+        Assert.IsFalse(_state.ObjectiveProgress.ContainsKey(0));
+    }
+
+    [Test]
+    public void ApplyProgress_OwnExplorationAfterRejectedCompanionExploration_StillProgresses()
+    {
+        AdvanceToExplorationPhase();
+
+        MissionProgressEngine.TryApplyProgress(_state, _testMission,
+            new MissionContributionEvent(ObjectiveFamily.Exploracion, 1, _profileId, zoneId: "boss_room", isCompanionContribution: true));
+        bool progressed = MissionProgressEngine.TryApplyProgress(_state, _testMission,
+            new MissionContributionEvent(ObjectiveFamily.Exploracion, 1, _profileId, zoneId: "boss_room", isCompanionContribution: false));
+
+        Assert.IsTrue(progressed);
+        Assert.AreEqual(MissionState.PendienteDeReclamar, _state.State);
+    }
 }
 }

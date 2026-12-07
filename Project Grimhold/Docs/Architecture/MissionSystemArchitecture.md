@@ -43,6 +43,7 @@ Currently, Project Grimhold only possesses specific zone identifiers for Extract
 - The objective engine supports a Zone condition in its data contract (an optional string ID).
 - Until an authoritative source for generic Zones exists, families like PvE Elimination or Interaction will not require a Zone condition.
 - Joint presence evaluation in Duo will use the most specific available identifier (e.g., `RaidGenerationId` / current instance) as an approximation for "same Dungeon", with this limitation explicitly documented.
+- **Duo PvP partner credit (implemented):** a valid PvP kill also records a companion `PvP` contribution for each initial teammate of the killer (`DuoPartnerCredit`) who is `Raiding`, is not the victim, and shares the killer's non-empty `RaidGenerationId`. This is the documented approximation of Doc 12 §8.3 "misma Zona de Dungeon relevante"; no distance is used. Known limitation: two partners in the same Raid but far apart still share credit. Partner credit is emitted at the same point as the killer's (`PlayerPvpCombatCreditNetworkController`, after confirmed defeat and ledger acceptance), so recovered kills never credit the partner. Exploration, collection and extraction stay individual.
 
 ## 6. Duplication Prevention and Claim Idempotence
 

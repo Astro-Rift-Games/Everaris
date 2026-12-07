@@ -4,7 +4,7 @@ using UnityEngine;
 
 /// <summary>
 /// Trigger volume that fires an authoritative ObjectiveFamily.Exploracion contribution
-/// when a player character enters the zone. Supports Duo companion credit within proximity.
+/// when a player character enters the zone.
 /// </summary>
 [DisallowMultipleComponent]
 [RequireComponent(typeof(Collider2D))]
@@ -16,9 +16,6 @@ public sealed class RaidZoneTrigger : MonoBehaviour
     [SerializeField, Tooltip("Unique identifier for this room or zone matching mission objectives.")]
     private string _zoneId = "Catacombs_Main";
 
-    [SerializeField, Tooltip("Proximity radius in world units to grant shared exploration to Duo teammates.")]
-    private float _duoProximityRadius = 35f;
-
     private readonly HashSet<string> _triggeredProfileIds = new();
     private Collider2D _collider;
     private readonly ContactFilter2D _contactFilter = new ContactFilter2D().NoFilter();
@@ -28,12 +25,6 @@ public sealed class RaidZoneTrigger : MonoBehaviour
     {
         get => _zoneId;
         set => _zoneId = value;
-    }
-
-    public float DuoProximityRadius
-    {
-        get => _duoProximityRadius;
-        set => _duoProximityRadius = value;
     }
 
     private void Reset()
@@ -201,53 +192,7 @@ public sealed class RaidZoneTrigger : MonoBehaviour
                 isCompanionContribution: false);
         }
 
-        // Duo companion shared exploration credit
-        TryAwardCompanionExploration(participant, player);
-
+        // Exploration is individual in Duo (Doc 12 8.2): no companion credit.
         return true;
-    }
-
-    private void TryAwardCompanionExploration(NetworkRaidParticipant participant, PlayerCharacter player)
-    {
-        if (participant.Runner == null) return;
-        var spawnManager = participant.Runner.GetComponent<NetworkSpawnManager>();
-        if (spawnManager == null || !spawnManager.TryGetRaidInitialAffiliations(out var affiliations)) return;
-
-        if (!affiliations.TryGetTeam(participant.RaidParticipantId, out var teamId)) return;
-
-        Vector2 playerPos = player.transform.position;
-
-        for (int i = 0; i < RaidSessionRules.MaxParticipants; i++)
-        {
-            if (!RaidParticipantId.TryCreate(i + 1, out var teammateId) || teammateId == participant.RaidParticipantId) continue;
-            if (!affiliations.TryGetTeam(teammateId, out var candidateTeam) || candidateTeam != teamId) continue;
-
-            if (spawnManager.TryGetRaidParticipant(teammateId, out var teammate) &&
-                teammate.State == RaidParticipantState.Raiding &&
-                teammate.TryResolveCurrentAvatar(out var avatarObj) &&
-                avatarObj != null)
-            {
-                float distance = Vector2.Distance(playerPos, avatarObj.transform.position);
-                if (distance <= _duoProximityRadius)
-                {
-                    string teamProfile = teammate.ProfileId.Value;
-                    if (!string.IsNullOrEmpty(teamProfile))
-                    {
-                        _triggeredProfileIds.Add(teamProfile);
-                    }
-
-                    var teammateLedger = teammate.GetComponent<PlayerMissionContributionLedger>();
-                    if (teammateLedger != null)
-                    {
-                        teammateLedger.RecordContribution(
-                            ObjectiveFamily.Exploracion,
-                            1,
-                            null,
-                            _zoneId,
-                            isCompanionContribution: true);
-                    }
-                }
-            }
-        }
     }
 }

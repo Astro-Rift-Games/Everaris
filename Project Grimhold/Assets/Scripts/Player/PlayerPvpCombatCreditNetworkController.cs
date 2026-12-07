@@ -288,6 +288,12 @@ public sealed class PlayerPvpCombatCreditNetworkController : NetworkBehaviour, I
                         null,
                         null,
                         isCompanionContribution: false);
+
+                    // Same gate as the killer's credit: confirmed defeat, ledger accepted, once per kill.
+                    RaidParticipantId victim = _participantLink.TryResolveParticipant(out NetworkRaidParticipant target)
+                        ? target.RaidParticipantId
+                        : default;
+                    DuoPartnerCredit.RecordPvpPartnerCredit(_spawnManager, participant, victim);
                 }
             }
         }

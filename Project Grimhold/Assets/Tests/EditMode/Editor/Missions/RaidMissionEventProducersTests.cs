@@ -119,7 +119,7 @@ namespace Tests.EditMode.Missions
         }
 
         [Test]
-        public void DuoCoopRules_IndividualProgressEnforcedForCollectionAndExtraction()
+        public void DuoCoopRules_CollectionIsIndividualOnly_PvpCreditsCompanion()
         {
             var obtencionDef = ScriptableObject.CreateInstance<MissionDefinition>();
             typeof(MissionDefinition).GetField("_id", System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance)
@@ -172,14 +172,15 @@ namespace Tests.EditMode.Missions
             bool lootProgress = MissionProgressEngine.TryApplyProgress(stateObtencion, obtencionDef, compLoot);
             Assert.That(lootProgress, Is.False, "Companion contribution must be rejected for Obtencion (individual only)");
 
-            // Attempt companion contribution on PvP kill
+            // Companion contribution on a PvP kill
             var compPvp = new MissionContributionEvent(
                 ObjectiveFamily.PvP,
                 1,
                 new ProfileId("owner"),
                 isCompanionContribution: true);
             bool pvpProgress = MissionProgressEngine.TryApplyProgress(statePvp, pvpDef, compPvp);
-            Assert.That(pvpProgress, Is.False, "Companion contribution must be rejected for PvP (individual only)");
+            Assert.That(pvpProgress, Is.True, "Companion contribution must be accepted for PvP (Doc 12 §8.2)");
+            Assert.That(statePvp.ObjectiveProgress[0].CurrentAmount, Is.EqualTo(1));
         }
 
         [Test]
@@ -190,11 +191,9 @@ namespace Tests.EditMode.Missions
             var trigger = go.AddComponent<RaidZoneTrigger>();
 
             trigger.ZoneId = "Catacombs_Main";
-            trigger.DuoProximityRadius = 30f;
 
             Assert.That(col.isTrigger, Is.True, "Collider2D must be configured as trigger");
             Assert.That(trigger.ZoneId, Is.EqualTo("Catacombs_Main"));
-            Assert.That(trigger.DuoProximityRadius, Is.EqualTo(30f));
 
             // Passing null player safely returns false
             Assert.That(trigger.TryTriggerExploration(null), Is.False);
