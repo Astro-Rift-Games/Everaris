@@ -166,6 +166,36 @@ public sealed class RaidZoneTrigger : MonoBehaviour
         }
     }
 
+    /// <summary>
+    /// Checks whether the given world position falls inside this trigger volume.
+    /// </summary>
+    public bool ContainsPoint(Vector2 worldPosition)
+    {
+        if (_collider == null) _collider = GetComponent<Collider2D>();
+        if (_collider == null) return false;
+        return _collider.OverlapPoint(worldPosition) || _collider.bounds.Contains(worldPosition);
+    }
+
+    /// <summary>
+    /// Statically resolves the first active zone identifier containing <paramref name="worldPosition"/>.
+    /// </summary>
+    public static bool TryResolveZoneIdAt(Vector2 worldPosition, out string zoneId)
+    {
+        for (int i = 0; i < ActiveTriggers.Count; i++)
+        {
+            RaidZoneTrigger trigger = ActiveTriggers[i];
+            if (trigger == null || string.IsNullOrEmpty(trigger._zoneId)) continue;
+            if (trigger.ContainsPoint(worldPosition))
+            {
+                zoneId = trigger._zoneId;
+                return true;
+            }
+        }
+
+        zoneId = string.Empty;
+        return false;
+    }
+
     public bool TryTriggerExploration(PlayerCharacter player)
     {
         if (player == null) return false;
