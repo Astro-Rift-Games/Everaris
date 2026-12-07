@@ -6,6 +6,45 @@ using System.Collections.Generic;
 /// </summary>
 public static class MissionProgressEngine
 {
+    public const string DungeonOriginToken = "Dungeon";
+
+    public static bool IsDungeonOrigin(string origin) =>
+        string.Equals(origin, DungeonOriginToken, StringComparison.OrdinalIgnoreCase);
+
+    /// <summary>
+    /// Updates dynamic possession progress for active resource objectives during a Raid
+    /// without advancing the mission to PendienteDeReclamar (extraction is still required).
+    /// </summary>
+    public static bool EvaluateRaidDynamicPossession(
+        MissionInstanceState state,
+        MissionDefinition definition,
+        string targetLootId,
+        int currentDungeonAmount)
+    {
+        if (state == null || definition == null || string.IsNullOrEmpty(targetLootId)) return false;
+        if (state.State != MissionState.Activa) return false;
+        if (state.CurrentPhaseIndex < 0 || state.CurrentPhaseIndex >= definition.Phases.Count) return false;
+
+        PhaseDefinition phase = definition.Phases[state.CurrentPhaseIndex];
+        bool changed = false;
+
+        for (int i = 0; i < phase.Objectives.Count; i++)
+        {
+            var objective = phase.Objectives[i];
+            if (!IsDynamicResourceObjective(objective)) continue;
+            if (!string.Equals(objective.Condition.TargetId, targetLootId, StringComparison.OrdinalIgnoreCase)) continue;
+
+            int clamped = Math.Clamp(currentDungeonAmount, 0, objective.Condition.RequiredAmount);
+            if (!state.ObjectiveProgress.TryGetValue(i, out var progress) || progress.CurrentAmount != clamped)
+            {
+                string existingExpedition = progress.ExpeditionId ?? string.Empty;
+                state.ObjectiveProgress[i] = new ObjectiveProgressState(clamped, existingExpedition);
+                changed = true;
+            }
+        }
+
+        return changed;
+    }
     /// <summary>
     /// Attempts to apply a contribution event to an active mission.
     /// Mutates the state if progress is made, and handles phase/mission completion.
@@ -107,8 +146,8 @@ public static class MissionProgressEngine
     }
 
     /// <summary>
-    /// Synchronizes dynamic inventory possession objectives (Family == Obtencion)
-    /// against the player's personal inventory (Loadout).
+    /// Synchronizes dynamic inventory possession objectives (Obtencion and ExtraccionDeObjetos)
+    /// against the player's personal inventory (Loadout) using Dungeon provenance.
     /// Updates objective progress up or down, and transitions between Activa and
     /// PendienteDeReclamar accordingly.
     /// </summary>
@@ -134,7 +173,7 @@ public static class MissionProgressEngine
         bool hasDynamicObjectives = false;
         for (int i = 0; i < phase.Objectives.Count; i++)
         {
-            if (phase.Objectives[i].Family == ObjectiveFamily.Obtencion)
+            if (IsDynamicResourceObjective(phase.Objectives[i]))
             {
                 hasDynamicObjectives = true;
                 break;
@@ -148,26 +187,38 @@ public static class MissionProgressEngine
         for (int i = 0; i < phase.Objectives.Count; i++)
         {
             var objective = phase.Objectives[i];
-            if (objective.Family != ObjectiveFamily.Obtencion) continue;
+            if (!IsDynamicResourceObjective(objective)) continue;
 
-            int count = 0;
-            if (personalInventory != null)
+            if (objective.Family == ObjectiveFamily.Obtencion)
             {
-                for (int j = 0; j < personalInventory.Count; j++)
+                int count = CountDungeonItems(personalInventory, objective.Condition.TargetId);
+                int targetAmount = Math.Min(count, objective.Condition.RequiredAmount);
+                if (!state.ObjectiveProgress.TryGetValue(i, out var progress) || progress.CurrentAmount != targetAmount)
                 {
-                    var item = personalInventory[j];
-                    if (string.Equals(item.LootId.Value, objective.Condition.TargetId, StringComparison.OrdinalIgnoreCase))
-                    {
-                        count += item.Amount;
-                    }
+                    state.ObjectiveProgress[i] = new ObjectiveProgressState(targetAmount);
+                    changed = true;
                 }
             }
-
-            int targetAmount = Math.Min(count, objective.Condition.RequiredAmount);
-            if (!state.ObjectiveProgress.TryGetValue(i, out var progress) || progress.CurrentAmount != targetAmount)
+            else if (objective.Family == ObjectiveFamily.ExtraccionDeObjetos)
             {
-                state.ObjectiveProgress[i] = new ObjectiveProgressState(targetAmount);
-                changed = true;
+                state.ObjectiveProgress.TryGetValue(i, out var existing);
+                ResolveBestSameExpeditionCount(
+                    personalInventory,
+                    objective.Condition.TargetId,
+                    existing.ExpeditionId,
+                    objective.Condition.RequiredAmount,
+                    out int bestCount,
+                    out string bestExpeditionId);
+
+                int targetAmount = Math.Min(bestCount, objective.Condition.RequiredAmount);
+                string resolvedExpeditionId = bestCount > 0 ? bestExpeditionId : (existing.ExpeditionId ?? string.Empty);
+                if (!state.ObjectiveProgress.TryGetValue(i, out var progress) ||
+                    progress.CurrentAmount != targetAmount ||
+                    !string.Equals(progress.ExpeditionId ?? string.Empty, resolvedExpeditionId, StringComparison.Ordinal))
+                {
+                    state.ObjectiveProgress[i] = new ObjectiveProgressState(targetAmount, resolvedExpeditionId);
+                    changed = true;
+                }
             }
         }
 
@@ -211,6 +262,74 @@ public static class MissionProgressEngine
         }
 
         return changed;
+    }
+
+    private static bool IsDynamicResourceObjective(ObjectiveDefinition objective) =>
+        objective.Family == ObjectiveFamily.Obtencion ||
+        objective.Family == ObjectiveFamily.ExtraccionDeObjetos;
+
+    private static int CountDungeonItems(IReadOnlyList<StashItem> personalInventory, string targetId)
+    {
+        if (personalInventory == null || string.IsNullOrEmpty(targetId)) return 0;
+
+        int count = 0;
+        for (int j = 0; j < personalInventory.Count; j++)
+        {
+            var item = personalInventory[j];
+            if (IsDungeonOrigin(item.Origin) &&
+                string.Equals(item.LootId.Value, targetId, StringComparison.OrdinalIgnoreCase))
+            {
+                count += item.Amount;
+            }
+        }
+        return count;
+    }
+
+    private static void ResolveBestSameExpeditionCount(
+        IReadOnlyList<StashItem> personalInventory,
+        string targetId,
+        string preferredExpeditionId,
+        int requiredAmount,
+        out int bestCount,
+        out string bestExpeditionId)
+    {
+        bestCount = 0;
+        bestExpeditionId = string.Empty;
+        if (personalInventory == null || string.IsNullOrEmpty(targetId)) return;
+
+        var countsByExpedition = new Dictionary<string, int>(StringComparer.Ordinal);
+        for (int j = 0; j < personalInventory.Count; j++)
+        {
+            var item = personalInventory[j];
+            if (!IsDungeonOrigin(item.Origin) ||
+                string.IsNullOrEmpty(item.ExpeditionId) ||
+                !string.Equals(item.LootId.Value, targetId, StringComparison.OrdinalIgnoreCase))
+            {
+                continue;
+            }
+
+            countsByExpedition.TryGetValue(item.ExpeditionId, out int cur);
+            countsByExpedition[item.ExpeditionId] = cur + item.Amount;
+        }
+
+        if (!string.IsNullOrEmpty(preferredExpeditionId) &&
+            countsByExpedition.TryGetValue(preferredExpeditionId, out int preferredCount) &&
+            preferredCount >= requiredAmount)
+        {
+            bestCount = preferredCount;
+            bestExpeditionId = preferredExpeditionId;
+            return;
+        }
+
+        foreach (var kvp in countsByExpedition)
+        {
+            if (kvp.Value > bestCount ||
+                (kvp.Value == bestCount && string.Equals(kvp.Key, preferredExpeditionId, StringComparison.Ordinal)))
+            {
+                bestCount = kvp.Value;
+                bestExpeditionId = kvp.Key;
+            }
+        }
     }
 
     private static void TryAdvancePhaseOrComplete(MissionInstanceState state, MissionDefinition definition)

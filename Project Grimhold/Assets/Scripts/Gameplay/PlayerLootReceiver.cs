@@ -599,6 +599,25 @@ public sealed class PlayerLootReceiver : NetworkBehaviour,
         return total <= int.MaxValue ? (int)total : 0;
     }
 
+    public int GetDungeonOriginLootAmount(LootId lootId)
+    {
+        if (!lootId.IsValid || !TryGetRaidLootOriginEntries(out IReadOnlyList<RaidLootOriginEntry> entries))
+        {
+            return 0;
+        }
+
+        long total = 0;
+        for (int i = 0; i < entries.Count; i++)
+        {
+            if (entries[i].LootId == lootId && entries[i].Origin.IsDungeon)
+            {
+                total += entries[i].Amount;
+            }
+        }
+
+        return total <= int.MaxValue ? (int)total : int.MaxValue;
+    }
+
     public IReadOnlyList<LootEntry> GetLootContent()
     {
         if (!TryGetLootContent(out IReadOnlyList<LootEntry> entries))

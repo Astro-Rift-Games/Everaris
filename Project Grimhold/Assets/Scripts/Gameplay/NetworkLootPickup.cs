@@ -423,19 +423,9 @@ public sealed class NetworkLootPickup : NetworkBehaviour, IPickup
         originReceiver.CommitRaidLootReceive(transferRequest, takenOrigins);
         if (_registry != null && _registry.TryGetDamageable(request.InteractorId, out IDamageable interactor) &&
             interactor is PlayerCharacter player &&
-            player.TryGetComponent(out RaidAvatarParticipantLink link) &&
-            link.TryResolveParticipant(out NetworkRaidParticipant participant))
+            _resolvedLootDefinition != null)
         {
-            var ledger = participant.GetComponent<PlayerMissionContributionLedger>();
-            if (ledger != null && _resolvedLootDefinition != null)
-            {
-                ledger.RecordContribution(
-                    ObjectiveFamily.Obtencion,
-                    transferredAmount,
-                    _resolvedLootDefinition.LootId.Value,
-                    null,
-                    isCompanionContribution: false);
-            }
+            PlayerMissionContributionLedger.NotifyPlayerRaidResourcePossession(player, _resolvedLootDefinition.LootId);
         }
         if (eligibleAmount > 0 && _resolvedLootDefinition != null && _resolvedLootDefinition.Category == LootCategory.Treasure &&
             _registry != null && _registry.TryGetDungeonInstabilitySink(out IDungeonInstabilitySink sink))

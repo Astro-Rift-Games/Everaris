@@ -832,8 +832,10 @@ public sealed class LocalProfileStore : IMissionClaimService
             {
                 if (req.IsExpeditionItem)
                 {
-                    // 1. Total in possession across Loadout and Stash
-                    int totalPossessed = FindAmount(snapshot.Loadout, req.LootId) + FindAmount(snapshot.Stash, req.LootId);
+                    // 1. Total Dungeon-origin units in possession across Loadout and Stash
+                    int totalPossessed =
+                        FindAmount(snapshot.Loadout, req.LootId, origin: MissionProgressEngine.DungeonOriginToken) +
+                        FindAmount(snapshot.Stash, req.LootId, origin: MissionProgressEngine.DungeonOriginToken);
                     if (totalPossessed < req.Amount)
                     {
                         failureReason = $"Las unidades requeridas de {req.LootId.Value} ya no se encuentran en posesión del jugador (inventario/alijo).";
@@ -848,7 +850,9 @@ public sealed class LocalProfileStore : IMissionClaimService
                         var countsByExp = new Dictionary<string, int>(StringComparer.Ordinal);
                         foreach (var item in snapshot.Loadout)
                         {
-                            if (item.LootId == req.LootId && !string.IsNullOrEmpty(item.ExpeditionId))
+                            if (item.LootId == req.LootId &&
+                                MissionProgressEngine.IsDungeonOrigin(item.Origin) &&
+                                !string.IsNullOrEmpty(item.ExpeditionId))
                             {
                                 countsByExp.TryGetValue(item.ExpeditionId, out int cur);
                                 countsByExp[item.ExpeditionId] = cur + item.Amount;
@@ -856,7 +860,9 @@ public sealed class LocalProfileStore : IMissionClaimService
                         }
                         foreach (var item in snapshot.Stash)
                         {
-                            if (item.LootId == req.LootId && !string.IsNullOrEmpty(item.ExpeditionId))
+                            if (item.LootId == req.LootId &&
+                                MissionProgressEngine.IsDungeonOrigin(item.Origin) &&
+                                !string.IsNullOrEmpty(item.ExpeditionId))
                             {
                                 countsByExp.TryGetValue(item.ExpeditionId, out int cur);
                                 countsByExp[item.ExpeditionId] = cur + item.Amount;
@@ -879,8 +885,8 @@ public sealed class LocalProfileStore : IMissionClaimService
                         return false;
                     }
 
-                    int inLoadoutFromExp = FindAmount(snapshot.Loadout, req.LootId, targetExpeditionId);
-                    int inStashFromExp = FindAmount(snapshot.Stash, req.LootId, targetExpeditionId);
+                    int inLoadoutFromExp = FindAmount(snapshot.Loadout, req.LootId, targetExpeditionId, MissionProgressEngine.DungeonOriginToken);
+                    int inStashFromExp = FindAmount(snapshot.Stash, req.LootId, targetExpeditionId, MissionProgressEngine.DungeonOriginToken);
                     if (inLoadoutFromExp + inStashFromExp < req.Amount)
                     {
                         failureReason = $"Los ítems de {req.LootId.Value} fueron extraídos en expediciones distintas o no corresponden a la expedición del contrato ({targetExpeditionId}).";
@@ -895,17 +901,17 @@ public sealed class LocalProfileStore : IMissionClaimService
                 }
                 else
                 {
-                    int inLoadout = FindAmount(snapshot.Loadout, req.LootId);
+                    int inLoadout = FindAmount(snapshot.Loadout, req.LootId, origin: MissionProgressEngine.DungeonOriginToken);
                     if (inLoadout < req.Amount)
                     {
-                        int inStash = FindAmount(snapshot.Stash, req.LootId);
+                        int inStash = FindAmount(snapshot.Stash, req.LootId, origin: MissionProgressEngine.DungeonOriginToken);
                         if (inStash >= req.Amount)
                         {
                             failureReason = $"Los materiales requeridos ({req.LootId.Value}) están en el Alijo. Debes transferirlos a tu inventario personal para entregarlos al NPC.";
                         }
                         else
                         {
-                            failureReason = $"Materiales insuficientes en inventario personal para {req.LootId.Value} (Requerido: {req.Amount}, En inventario: {inLoadout}).";
+                            failureReason = $"Materiales elegibles de mazmorra insuficientes en inventario personal para {req.LootId.Value} (Requerido: {req.Amount}, En inventario: {inLoadout}).";
                         }
                         return false;
                     }
@@ -1069,8 +1075,10 @@ public sealed class LocalProfileStore : IMissionClaimService
                     {
                         foreach (var item in next.Loadout)
                         {
-                            if (item.LootId == req.LootId && !string.IsNullOrEmpty(item.ExpeditionId) &&
-                                FindAmount(next.Loadout, req.LootId, item.ExpeditionId) >= req.Amount)
+                            if (item.LootId == req.LootId &&
+                                MissionProgressEngine.IsDungeonOrigin(item.Origin) &&
+                                !string.IsNullOrEmpty(item.ExpeditionId) &&
+                                FindAmount(next.Loadout, req.LootId, item.ExpeditionId, MissionProgressEngine.DungeonOriginToken) >= req.Amount)
                             {
                                 targetExpId = item.ExpeditionId;
                                 break;
@@ -1078,7 +1086,7 @@ public sealed class LocalProfileStore : IMissionClaimService
                         }
                     }
 
-                    if (!TryRemove(next.Loadout, req.LootId, req.Amount, targetExpId))
+                    if (!TryRemove(next.Loadout, req.LootId, req.Amount, targetExpId, MissionProgressEngine.DungeonOriginToken))
                     {
                         Debug.LogError($"[MissionBoard] Fallo inesperado al deducir {req.Amount}x {req.LootId.Value} (Exp: {targetExpId}) del inventario personal.");
                         return StashOperationResult.InvalidInventory;
@@ -1086,7 +1094,7 @@ public sealed class LocalProfileStore : IMissionClaimService
                 }
                 else
                 {
-                    if (!TryRemove(next.Loadout, req.LootId, req.Amount))
+                    if (!TryRemove(next.Loadout, req.LootId, req.Amount, origin: MissionProgressEngine.DungeonOriginToken))
                     {
                         Debug.LogError($"[MissionBoard] Fallo inesperado al deducir {req.Amount}x {req.LootId.Value} del inventario personal.");
                         return StashOperationResult.InvalidInventory;
@@ -1259,7 +1267,51 @@ public sealed class LocalProfileStore : IMissionClaimService
 
             if (changed)
             {
-                var commitResult = Commit(next);
+                var commitResult = Commit(next, synchronizeResourceMissions: false);
+                if (commitResult == StashOperationResult.Success && changedMissions != null)
+                {
+                    for (int m = 0; m < changedMissions.Count; m++)
+                    {
+                        MissionProgressChanged?.Invoke(changedMissions[m].id, changedMissions[m].state);
+                    }
+                }
+                return commitResult;
+            }
+
+            return StashOperationResult.Success;
+        }
+    }
+
+    public StashOperationResult TrySyncRaidResourcePossession(string lootId, int currentDungeonAmount)
+    {
+        lock (_sync)
+        {
+            var current = _repository.Snapshot;
+            if (!IsAvailable || current == null) return StashOperationResult.InvalidInventory;
+            if (_missionCatalog == null) return StashOperationResult.PersistenceFailed;
+            if (string.IsNullOrEmpty(lootId)) return StashOperationResult.Success;
+
+            var next = current.Clone();
+            bool changed = false;
+            List<(MissionId id, MissionState state)> changedMissions = null;
+
+            for (int i = 0; i < next.ActiveMissions.Count; i++)
+            {
+                var instance = next.ActiveMissions[i];
+                if (instance.State != MissionState.Activa) continue;
+
+                if (_missionCatalog.TryGet(instance.MissionId.Value, out var definition) &&
+                    MissionProgressEngine.EvaluateRaidDynamicPossession(instance, definition, lootId, currentDungeonAmount))
+                {
+                    changed = true;
+                    if (changedMissions == null) changedMissions = new List<(MissionId, MissionState)>();
+                    changedMissions.Add((instance.MissionId, instance.State));
+                }
+            }
+
+            if (changed)
+            {
+                var commitResult = Commit(next, synchronizeResourceMissions: false);
                 if (commitResult == StashOperationResult.Success && changedMissions != null)
                 {
                     for (int m = 0; m < changedMissions.Count; m++)
@@ -2611,6 +2663,8 @@ public sealed class LocalProfileStore : IMissionClaimService
                 {
                     var item = items[j];
                     if (!item.IsValid) continue;
+                    if (IsTownOriginToken(item.Origin)) continue;
+
                     var itemEvent = new MissionContributionEvent(
                         ObjectiveFamily.ExtraccionDeObjetos,
                         item.Amount,
@@ -2626,8 +2680,11 @@ public sealed class LocalProfileStore : IMissionClaimService
         for (int i = 0; i < items.Count; i++)
         {
             var item = items[i];
-            string expId = string.IsNullOrEmpty(item.ExpeditionId) ? receipt.RaidId : item.ExpeditionId;
-            string origin = string.IsNullOrEmpty(item.Origin) ? "Dungeon" : item.Origin;
+            bool isTown = IsTownOriginToken(item.Origin);
+            string expId = isTown
+                ? string.Empty
+                : (string.IsNullOrEmpty(item.ExpeditionId) ? receipt.RaidId : item.ExpeditionId);
+            string origin = string.IsNullOrEmpty(item.Origin) ? MissionProgressEngine.DungeonOriginToken : item.Origin;
             expeditionItems.Add(new StashItem(item.LootId, item.Amount, item.Slot, item.Instance, expId, origin, item.GemInstance));
         }
 
@@ -2926,11 +2983,21 @@ public sealed class LocalProfileStore : IMissionClaimService
             out revalidated,
             out error);
 
-    private StashOperationResult Commit(LocalProfileSnapshot next, ExperienceApplicationResult? progression = null)
+    private static bool IsTownOriginToken(string origin) =>
+        string.Equals(origin, "Town", StringComparison.OrdinalIgnoreCase) ||
+        string.Equals(origin, "Pueblo", StringComparison.OrdinalIgnoreCase);
+
+    private StashOperationResult Commit(
+        LocalProfileSnapshot next,
+        ExperienceApplicationResult? progression = null,
+        bool synchronizeResourceMissions = true)
     {
         lock (_sync)
         {
-            SynchronizeActiveResourceMissions(next);
+            if (synchronizeResourceMissions)
+            {
+                SynchronizeActiveResourceMissions(next);
+            }
             string error = null;
             bool saved = IsAvailable && _repository.TrySave(next, out error);
             if (!saved)

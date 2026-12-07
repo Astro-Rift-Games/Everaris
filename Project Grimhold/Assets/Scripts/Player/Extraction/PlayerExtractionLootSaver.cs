@@ -49,6 +49,7 @@ public sealed class PlayerExtractionLootSaver : NetworkBehaviour
     private PlayerExpeditionLootSnapshot _pendingOwnershipSnapshot;
     private int[] _pendingCatalogIndices;
     private int[] _pendingAmounts;
+    private int[] _pendingDungeonAmounts;
     private int _pendingResultSequence;
     private ExtractedLootExperienceCandidate? _pendingExperienceCandidate;
 
@@ -277,6 +278,7 @@ public sealed class PlayerExtractionLootSaver : NetworkBehaviour
 
         int[] indices = indicesList.ToArray();
         int[] amounts = amountsList.ToArray();
+        int[] dungeonAmounts = ResolveDungeonAmounts(catalog, indices, amounts, ownershipSnapshot.InventoryOrigins);
         IReadOnlyList<LootEntry> snapshot = aggregateEntries.AsReadOnly();
 
         int resultSequence = _participant.ResultSequence;
@@ -360,6 +362,7 @@ public sealed class PlayerExtractionLootSaver : NetworkBehaviour
         _pendingOwnershipSnapshot = ownershipSnapshot;
         _pendingCatalogIndices = indices;
         _pendingAmounts = amounts;
+        _pendingDungeonAmounts = dungeonAmounts;
         _pendingResultSequence = resultSequence;
         _pendingExperienceCandidate = experienceCandidate;
         if (!TryPrepareAuthoritativeProgression(experienceCandidate))
@@ -479,10 +482,14 @@ public sealed class PlayerExtractionLootSaver : NetworkBehaviour
         preparedEquipment = default;
         items = null;
         LootDefinitionCatalog catalog = _lootReceiver?.LootCatalog;
+        string expeditionId = _participant != null ? _participant.RaidGenerationId.ToString() : null;
         return catalog != null &&
             ExtractionPayloadBuilder.TryBuildItems(
                 catalog, _pendingCatalogIndices, _pendingAmounts,
-                _pendingUnitIndices, _pendingUnitWords, out items) &&
+                _pendingUnitIndices, _pendingUnitWords, out items,
+                expeditionId: expeditionId,
+                origin: null,
+                aggregateDungeonAmounts: _pendingDungeonAmounts) &&
             ExtractionPayloadBuilder.TryBuildPrepared(
                 catalog, _pendingSlotIndices, _pendingSlotWords, out preparedEquipment);
     }
@@ -834,6 +841,11 @@ public sealed class PlayerExtractionLootSaver : NetworkBehaviour
         }
         _pendingCatalogIndices = (int[])commit.AggregateIndices.Clone();
         _pendingAmounts = (int[])commit.AggregateAmounts.Clone();
+        IReadOnlyList<RaidLootOriginEntry> localOrigins = _lootReceiver != null &&
+            _lootReceiver.TryGetRaidLootOriginEntries(out IReadOnlyList<RaidLootOriginEntry> resolvedOrigins)
+            ? resolvedOrigins
+            : null;
+        _pendingDungeonAmounts = ResolveDungeonAmounts(catalog, _pendingCatalogIndices, _pendingAmounts, localOrigins);
         _pendingSnapshot = BuildSnapshot(commit.AggregateIndices, commit.AggregateAmounts);
         if (_pendingSnapshot == null)
         {
@@ -1236,6 +1248,7 @@ public sealed class PlayerExtractionLootSaver : NetworkBehaviour
         _pendingOwnershipSnapshot = null;
         _pendingCatalogIndices = null;
         _pendingAmounts = null;
+        _pendingDungeonAmounts = null;
         _pendingUnitIndices = System.Array.Empty<int>();
         _pendingUnitWords = System.Array.Empty<int>();
         _pendingSlotIndices = EmptySlotIndices();
@@ -1268,6 +1281,42 @@ public sealed class PlayerExtractionLootSaver : NetworkBehaviour
         resultingLevel = _pendingResultingLevel;
         resultingExperience = _pendingResultingExperience;
         return resultingLevel > 0;
+    }
+
+    private static int[] ResolveDungeonAmounts(
+        LootDefinitionCatalog catalog,
+        int[] catalogIndices,
+        int[] totalAmounts,
+        IReadOnlyList<RaidLootOriginEntry> originEntries)
+    {
+        if (catalog == null || catalogIndices == null || totalAmounts == null ||
+            catalogIndices.Length != totalAmounts.Length || originEntries == null)
+        {
+            return null;
+        }
+
+        var dungeonTotalsByLootId = new Dictionary<LootId, int>();
+        for (int i = 0; i < originEntries.Count; i++)
+        {
+            if (originEntries[i].Origin.IsDungeon && originEntries[i].Amount > 0)
+            {
+                dungeonTotalsByLootId.TryGetValue(originEntries[i].LootId, out int current);
+                dungeonTotalsByLootId[originEntries[i].LootId] = current + originEntries[i].Amount;
+            }
+        }
+
+        var dungeonAmounts = new int[catalogIndices.Length];
+        for (int i = 0; i < catalogIndices.Length; i++)
+        {
+            if (catalog.TryGetByIndex(catalogIndices[i], out LootDefinition def) &&
+                def != null &&
+                dungeonTotalsByLootId.TryGetValue(def.LootId, out int dungeonAmount))
+            {
+                dungeonAmounts[i] = Math.Clamp(dungeonAmount, 0, totalAmounts[i]);
+            }
+        }
+
+        return dungeonAmounts;
     }
 
     private bool TryPrepareAuthoritativeProgression(in ExtractedLootExperienceCandidate candidate) =>

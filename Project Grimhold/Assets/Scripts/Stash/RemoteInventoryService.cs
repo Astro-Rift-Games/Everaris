@@ -878,18 +878,45 @@ public class RemoteInventoryService : MonoBehaviour, IRemoteInventoryService, IS
         });
     }
 
-    private InventoryItemData[] MapToDTO(System.Collections.Generic.IReadOnlyList<StashItem> items)
+    private InventoryItemData[] MapToDTO(System.Collections.Generic.IReadOnlyList<StashItem> items) =>
+        MapItemsToDto(items);
+
+    internal static InventoryItemData[] MapItemsToDto(System.Collections.Generic.IReadOnlyList<StashItem> items)
     {
-        var result = new InventoryItemData[items.Count];
+        if (items == null || items.Count == 0)
+        {
+            return System.Array.Empty<InventoryItemData>();
+        }
+
+        var result = new System.Collections.Generic.List<InventoryItemData>(items.Count);
+        var stackableIndices = new System.Collections.Generic.Dictionary<LootId, int>();
+
         for (int i = 0; i < items.Count; i++)
         {
-            result[i] = new InventoryItemData
+            StashItem item = items[i];
+            if (!item.IsUniqueInstance && stackableIndices.TryGetValue(item.LootId, out int existingIdx))
             {
-                lootId = items[i].LootId.Value,
-                amount = items[i].Amount,
-                instance = EquipmentInstanceData.FromItem(items[i])
+                InventoryItemData merged = result[existingIdx];
+                merged.amount += item.Amount;
+                result[existingIdx] = merged;
+                continue;
+            }
+
+            var dto = new InventoryItemData
+            {
+                lootId = item.LootId.Value,
+                amount = item.Amount,
+                instance = EquipmentInstanceData.FromItem(item)
             };
+
+            if (!item.IsUniqueInstance)
+            {
+                stackableIndices[item.LootId] = result.Count;
+            }
+
+            result.Add(dto);
         }
-        return result;
+
+        return result.ToArray();
     }
 }

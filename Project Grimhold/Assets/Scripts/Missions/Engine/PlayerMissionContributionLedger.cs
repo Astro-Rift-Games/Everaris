@@ -71,4 +71,52 @@ public sealed class PlayerMissionContributionLedger : NetworkBehaviour
             context.Store.TryApplyMissionProgress(ev);
         }
     }
+
+    /// <summary>
+    /// Called by the State Authority whenever a player's Raid inventory changes for an item,
+    /// synchronizing dynamic Dungeon-origin resource possession on the owning Input Authority.
+    /// </summary>
+    public void SyncRaidResourcePossession(string lootId, int currentDungeonAmount)
+    {
+        if (!HasStateAuthority || string.IsNullOrEmpty(lootId)) return;
+
+        Rpc_SyncRaidResourcePossession(lootId, currentDungeonAmount);
+    }
+
+    /// <summary>
+    /// Resolves the participant ledger and current Dungeon-origin inventory amount for a player component
+    /// and replicates the updated possession count to the owning client.
+    /// </summary>
+    public static void NotifyPlayerRaidResourcePossession(Component playerComponent, LootId lootId)
+    {
+        if (playerComponent == null || !lootId.IsValid) return;
+
+        var receiver = playerComponent.GetComponent<PlayerLootReceiver>();
+        if (receiver == null) return;
+
+        if (!playerComponent.TryGetComponent(out RaidAvatarParticipantLink link) ||
+            !link.TryResolveParticipant(out NetworkRaidParticipant participant) ||
+            participant == null || !participant.HasStateAuthority)
+        {
+            return;
+        }
+
+        var ledger = participant.GetComponent<PlayerMissionContributionLedger>();
+        if (ledger == null) return;
+
+        ledger.SyncRaidResourcePossession(lootId.Value, receiver.GetDungeonOriginLootAmount(lootId));
+    }
+
+    [Rpc(RpcSources.StateAuthority, RpcTargets.InputAuthority)]
+    private void Rpc_SyncRaidResourcePossession(NetworkString<_32> lootId, int currentDungeonAmount)
+    {
+        if (_participant == null || string.IsNullOrEmpty(_participant.ProfileId.Value)) return;
+
+        var profileId = new ProfileId(_participant.ProfileId.Value);
+        var context = FindAnyObjectByType<ApplicationStashContext>();
+        if (context != null && context.Store != null && context.Store.ProfileId == profileId)
+        {
+            context.Store.TrySyncRaidResourcePossession(lootId.Value, currentDungeonAmount);
+        }
+    }
 }

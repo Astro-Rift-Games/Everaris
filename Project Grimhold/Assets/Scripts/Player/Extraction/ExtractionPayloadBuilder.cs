@@ -228,11 +228,13 @@ internal static class ExtractionPayloadBuilder
         int[] unitWords,
         out List<StashItem> items,
         string expeditionId = null,
-        string origin = null)
+        string origin = null,
+        int[] aggregateDungeonAmounts = null)
     {
         items = new List<StashItem>();
         if (catalog == null || aggregateIndices == null || aggregateAmounts == null || unitIndices == null || unitWords == null ||
-            aggregateIndices.Length != aggregateAmounts.Length || unitWords.Length != unitIndices.Length * WordsPerUnit)
+            aggregateIndices.Length != aggregateAmounts.Length || unitWords.Length != unitIndices.Length * WordsPerUnit ||
+            (aggregateDungeonAmounts != null && aggregateDungeonAmounts.Length != aggregateIndices.Length))
         {
             items = null;
             return false;
@@ -260,7 +262,31 @@ internal static class ExtractionPayloadBuilder
                 return false;
             }
 
-            items.Add(new StashItem(definition.LootId, aggregateAmounts[entry], -1, null, expeditionId, origin));
+            if (aggregateDungeonAmounts != null)
+            {
+                int dungeonAmount = aggregateDungeonAmounts[entry];
+                int totalAmount = aggregateAmounts[entry];
+                if (dungeonAmount < 0 || dungeonAmount > totalAmount)
+                {
+                    items = null;
+                    return false;
+                }
+
+                if (dungeonAmount > 0)
+                {
+                    items.Add(new StashItem(definition.LootId, dungeonAmount, -1, null, expeditionId, MissionProgressEngine.DungeonOriginToken));
+                }
+
+                int townAmount = totalAmount - dungeonAmount;
+                if (townAmount > 0)
+                {
+                    items.Add(new StashItem(definition.LootId, townAmount, -1, null, string.Empty, "Town"));
+                }
+            }
+            else
+            {
+                items.Add(new StashItem(definition.LootId, aggregateAmounts[entry], -1, null, expeditionId, origin));
+            }
         }
 
         return true;
