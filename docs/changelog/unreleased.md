@@ -4,32 +4,579 @@
 
 Release: Unreleased
 
-618 original commits; 618 canonical entries.
+621 original commits; 621 canonical entries.
 
 ## Canonical classification
 
-257 features; 175 bug fixes; 2 performance; 4 refactoring; 2 architecture & infrastructure; 87 documentation; 38 tests; 21 maintenance; 32 other changes
+260 features; 175 bug fixes; 2 performance; 4 refactoring; 2 architecture & infrastructure; 87 documentation; 38 tests; 21 maintenance; 32 other changes
 
 | System | Features | Fixes | Refactors / perf | Infrastructure | Secondary | Reverts / other |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: |
 | Abilities | 39 | 20 | 1 | 0 | 13 | 1 |
-| Art & Animation | 53 | 18 | 3 | 0 | 12 | 10 |
+| Art & Animation | 56 | 18 | 3 | 0 | 12 | 10 |
 | Audio | 22 | 5 | 0 | 0 | 7 | 7 |
-| Build & Tooling | 184 | 107 | 5 | 2 | 49 | 7 |
-| Combat | 111 | 45 | 2 | 0 | 32 | 3 |
-| Documentation | 80 | 58 | 1 | 0 | 32 | 2 |
+| Build & Tooling | 187 | 107 | 5 | 2 | 49 | 7 |
+| Combat | 113 | 45 | 2 | 0 | 32 | 3 |
+| Documentation | 82 | 58 | 1 | 0 | 32 | 2 |
 | Extraction | 43 | 34 | 2 | 0 | 14 | 5 |
 | Input | 4 | 2 | 0 | 1 | 2 | 2 |
-| Inventory & Loot | 144 | 90 | 4 | 2 | 37 | 6 |
+| Inventory & Loot | 146 | 90 | 4 | 2 | 37 | 6 |
 | Movement | 20 | 10 | 0 | 0 | 7 | 1 |
-| Networking & Sessions | 88 | 61 | 0 | 0 | 26 | 2 |
+| Networking & Sessions | 89 | 61 | 0 | 0 | 26 | 2 |
 | Persistence & Backend | 82 | 74 | 2 | 1 | 26 | 4 |
-| Tests | 226 | 148 | 5 | 2 | 58 | 4 |
+| Tests | 228 | 148 | 5 | 2 | 58 | 4 |
 | UI | 67 | 38 | 2 | 0 | 21 | 8 |
 | Unassigned | 1 | 5 | 1 | 0 | 36 | 2 |
-| World & Visibility | 75 | 32 | 2 | 0 | 11 | 15 |
+| World & Visibility | 76 | 32 | 2 | 0 | 11 | 15 |
 
 ## Original commit records
+
+### c4ab9cb86fad1d56052a7df178ffd2c773392ffb
+
+[c4ab9cb86fad1d56052a7df178ffd2c773392ffb](https://github.com/Astro-Rift-Games/ProjectGrimhold/commit/c4ab9cb86fad1d56052a7df178ffd2c773392ffb)
+
+Date: 2026-12-07T15:54:06-03:00 · Classification: Features (explicit) · Systems: Combat, Inventory & Loot, World & Visibility, Art & Animation, Build & Tooling, Documentation, Tests
+
+Flags: primary or unclassified
+
+#### Original subject
+
+```text
+feat(loot): highlight the F-selected pickup and show its item name
+```
+
+#### Original body
+
+```text
+The ground pickup that F would collect now swaps to its Interactable
+sprite on the local client and reverts when it stops being the
+candidate. Its prompt shows the item name instead of the action, with
+" xN" above one unit, refreshed every frame so partial pickups update
+the quantity. Loot stays on F; containers, corpses, doors, revive,
+social and altar prompts are unchanged.
+
+Contracts to review:
+- LootDefinition gains an optional InteractableWorldSprite, not part
+  of validation; WorldSprite (also the held weapon sprite) is
+  untouched. 42 -Interactable sprites are assigned by sibling -Base
+  GUID to 97 definitions (55 GEM_* share RES_ATTUNEMENT_GEM).
+- NetworkLootPickup owns the swap through a local, non-networked
+  selected flag reset on Spawned/Despawned; LocalInteractionCandidate
+  Source pushes it and only releases the pickup it selected.
+
+Tests:
+- EditMode: LootPickupPromptTextTests, LootPickupWorldSpriteTests,
+  LootDefinitionInteractableSpriteTests.
+- PlayMode: LootPickupPromptPlayModeTests,
+  LootPickupSelectionPlayModeTests.
+
+Docs: PlayerInteractionArchitecture (prompt and F-candidate pickup
+selection sprite), LootInteractionArchitecture; ODD tracker
+odd/tasks/loot-pickup-selection-feedback.md.
+
+Player-Added: The item you are about to pick up is highlighted, and its prompt shows the item's name and amount instead of a generic action.
+```
+
+#### Changed paths
+
+```text
+Project Grimhold/Assets/Scriptable Objects/Loot/Definitions/CON_EXPLOSIVE_BOMB.asset
+Project Grimhold/Assets/Scriptable Objects/Loot/Definitions/CON_HEALTH_POTION.asset
+Project Grimhold/Assets/Scriptable Objects/Loot/Definitions/CON_LOCKPICK.asset
+Project Grimhold/Assets/Scriptable Objects/Loot/Definitions/CON_MANA_FRAGMENT.asset
+Project Grimhold/Assets/Scriptable Objects/Loot/Definitions/CON_MANA_POTION.asset
+Project Grimhold/Assets/Scriptable Objects/Loot/Definitions/CON_SELF_REVIVE.asset
+Project Grimhold/Assets/Scriptable Objects/Loot/Definitions/CON_SMOKE_BOMB.asset
+Project Grimhold/Assets/Scriptable Objects/Loot/Definitions/CON_THROWING_DAGGER.asset
+Project Grimhold/Assets/Scriptable Objects/Loot/Definitions/Coins.asset
+Project Grimhold/Assets/Scriptable Objects/Loot/Definitions/GEM_AGILITY_FRAGMENT.asset
+Project Grimhold/Assets/Scriptable Objects/Loot/Definitions/GEM_AGILITY_GEM.asset
+Project Grimhold/Assets/Scriptable Objects/Loot/Definitions/GEM_AGILITY_PERFECT.asset
+Project Grimhold/Assets/Scriptable Objects/Loot/Definitions/GEM_AGILITY_SHARD.asset
+Project Grimhold/Assets/Scriptable Objects/Loot/Definitions/GEM_ENERGY_FRAGMENT.asset
+Project Grimhold/Assets/Scriptable Objects/Loot/Definitions/GEM_ENERGY_GEM.asset
+Project Grimhold/Assets/Scriptable Objects/Loot/Definitions/GEM_ENERGY_PERFECT.asset
+Project Grimhold/Assets/Scriptable Objects/Loot/Definitions/GEM_ENERGY_SHARD.asset
+Project Grimhold/Assets/Scriptable Objects/Loot/Definitions/GEM_FIRE_FRAGMENT.asset
+Project Grimhold/Assets/Scriptable Objects/Loot/Definitions/GEM_FIRE_GEM.asset
+Project Grimhold/Assets/Scriptable Objects/Loot/Definitions/GEM_FIRE_PERFECT.asset
+Project Grimhold/Assets/Scriptable Objects/Loot/Definitions/GEM_FIRE_SHARD.asset
+Project Grimhold/Assets/Scriptable Objects/Loot/Definitions/GEM_FOCUS_FRAGMENT.asset
+Project Grimhold/Assets/Scriptable Objects/Loot/Definitions/GEM_FOCUS_GEM.asset
+Project Grimhold/Assets/Scriptable Objects/Loot/Definitions/GEM_FOCUS_PERFECT.asset
+Project Grimhold/Assets/Scriptable Objects/Loot/Definitions/GEM_FOCUS_SHARD.asset
+Project Grimhold/Assets/Scriptable Objects/Loot/Definitions/GEM_FORTITUDE_FRAGMENT.asset
+Project Grimhold/Assets/Scriptable Objects/Loot/Definitions/GEM_FORTITUDE_GEM.asset
+Project Grimhold/Assets/Scriptable Objects/Loot/Definitions/GEM_FORTITUDE_PERFECT.asset
+Project Grimhold/Assets/Scriptable Objects/Loot/Definitions/GEM_FORTITUDE_SHARD.asset
+Project Grimhold/Assets/Scriptable Objects/Loot/Definitions/GEM_GUARDIAN_FRAGMENT.asset
+Project Grimhold/Assets/Scriptable Objects/Loot/Definitions/GEM_GUARDIAN_GEM.asset
+Project Grimhold/Assets/Scriptable Objects/Loot/Definitions/GEM_GUARDIAN_PERFECT.asset
+Project Grimhold/Assets/Scriptable Objects/Loot/Definitions/GEM_GUARDIAN_SHARD.asset
+Project Grimhold/Assets/Scriptable Objects/Loot/Definitions/GEM_HEALING_GEM.asset
+Project Grimhold/Assets/Scriptable Objects/Loot/Definitions/GEM_ICE_FRAGMENT.asset
+Project Grimhold/Assets/Scriptable Objects/Loot/Definitions/GEM_ICE_GEM.asset
+Project Grimhold/Assets/Scriptable Objects/Loot/Definitions/GEM_ICE_PERFECT.asset
+Project Grimhold/Assets/Scriptable Objects/Loot/Definitions/GEM_ICE_SHARD.asset
+Project Grimhold/Assets/Scriptable Objects/Loot/Definitions/GEM_LIGHTNING_FRAGMENT.asset
+Project Grimhold/Assets/Scriptable Objects/Loot/Definitions/GEM_LIGHTNING_GEM.asset
+Project Grimhold/Assets/Scriptable Objects/Loot/Definitions/GEM_LIGHTNING_PERFECT.asset
+Project Grimhold/Assets/Scriptable Objects/Loot/Definitions/GEM_LIGHTNING_SHARD.asset
+Project Grimhold/Assets/Scriptable Objects/Loot/Definitions/GEM_MAGIC_PROTECTION_FRAGMENT.asset
+Project Grimhold/Assets/Scriptable Objects/Loot/Definitions/GEM_MAGIC_PROTECTION_GEM.asset
+Project Grimhold/Assets/Scriptable Objects/Loot/Definitions/GEM_MAGIC_PROTECTION_PERFECT.asset
+Project Grimhold/Assets/Scriptable Objects/Loot/Definitions/GEM_MAGIC_PROTECTION_SHARD.asset
+Project Grimhold/Assets/Scriptable Objects/Loot/Definitions/GEM_MANA_FRAGMENT.asset
+Project Grimhold/Assets/Scriptable Objects/Loot/Definitions/GEM_MANA_GEM.asset
+Project Grimhold/Assets/Scriptable Objects/Loot/Definitions/GEM_MANA_PERFECT.asset
+Project Grimhold/Assets/Scriptable Objects/Loot/Definitions/GEM_MANA_SHARD.asset
+Project Grimhold/Assets/Scriptable Objects/Loot/Definitions/GEM_PHYSICAL_PROTECTION_FRAGMENT.asset
+Project Grimhold/Assets/Scriptable Objects/Loot/Definitions/GEM_PHYSICAL_PROTECTION_GEM.asset
+Project Grimhold/Assets/Scriptable Objects/Loot/Definitions/GEM_PHYSICAL_PROTECTION_PERFECT.asset
+Project Grimhold/Assets/Scriptable Objects/Loot/Definitions/GEM_PHYSICAL_PROTECTION_SHARD.asset
+Project Grimhold/Assets/Scriptable Objects/Loot/Definitions/GEM_RECOVERY_GEM.asset
+Project Grimhold/Assets/Scriptable Objects/Loot/Definitions/GEM_STABILITY_GEM.asset
+Project Grimhold/Assets/Scriptable Objects/Loot/Definitions/GEM_SWIFTNESS_FRAGMENT.asset
+Project Grimhold/Assets/Scriptable Objects/Loot/Definitions/GEM_SWIFTNESS_GEM.asset
+Project Grimhold/Assets/Scriptable Objects/Loot/Definitions/GEM_SWIFTNESS_PERFECT.asset
+Project Grimhold/Assets/Scriptable Objects/Loot/Definitions/GEM_SWIFTNESS_SHARD.asset
+Project Grimhold/Assets/Scriptable Objects/Loot/Definitions/GEM_TOXIC_FRAGMENT.asset
+Project Grimhold/Assets/Scriptable Objects/Loot/Definitions/GEM_TOXIC_GEM.asset
+Project Grimhold/Assets/Scriptable Objects/Loot/Definitions/GEM_TOXIC_PERFECT.asset
+Project Grimhold/Assets/Scriptable Objects/Loot/Definitions/GEM_TOXIC_SHARD.asset
+Project Grimhold/Assets/Scriptable Objects/Loot/Definitions/RES_ANCIENT_ARMOR.asset
+Project Grimhold/Assets/Scriptable Objects/Loot/Definitions/RES_ANCIENT_ROOT.asset
+Project Grimhold/Assets/Scriptable Objects/Loot/Definitions/RES_ATTUNEMENT_GEM.asset
+Project Grimhold/Assets/Scriptable Objects/Loot/Definitions/RES_BAT_FANG.asset
+Project Grimhold/Assets/Scriptable Objects/Loot/Definitions/RES_BAT_WING.asset
+Project Grimhold/Assets/Scriptable Objects/Loot/Definitions/RES_BLACK_IRON.asset
+Project Grimhold/Assets/Scriptable Objects/Loot/Definitions/RES_CORRUPT_MARROW.asset
+Project Grimhold/Assets/Scriptable Objects/Loot/Definitions/RES_CUSTODIAN_SEAL.asset
+Project Grimhold/Assets/Scriptable Objects/Loot/Definitions/RES_ETHER_DUST.asset
+Project Grimhold/Assets/Scriptable Objects/Loot/Definitions/RES_GOBLIN_ARROWHEAD.asset
+Project Grimhold/Assets/Scriptable Objects/Loot/Definitions/RES_GOBLIN_INSIGNIA.asset
+Project Grimhold/Assets/Scriptable Objects/Loot/Definitions/RES_GOBLIN_SCRAP.asset
+Project Grimhold/Assets/Scriptable Objects/Loot/Definitions/RES_GOLEM_CORE.asset
+Project Grimhold/Assets/Scriptable Objects/Loot/Definitions/RES_LOST_GRIMOIRE_PAGE.asset
+Project Grimhold/Assets/Scriptable Objects/Loot/Definitions/RES_RUNE_FRAGMENT.asset
+Project Grimhold/Assets/Scriptable Objects/Loot/Definitions/RES_SLIME_CORE.asset
+Project Grimhold/Assets/Scriptable Objects/Loot/Definitions/RES_SLIME_GEL.asset
+Project Grimhold/Assets/Scriptable Objects/Loot/Definitions/RES_SOUL_FRAGMENT.asset
+Project Grimhold/Assets/Scriptable Objects/Loot/Definitions/RES_SPECTRAL_ESSENCE.asset
+Project Grimhold/Assets/Scriptable Objects/Loot/Definitions/RES_TANNED_LEATHER.asset
+Project Grimhold/Assets/Scriptable Objects/Loot/Definitions/RES_WITHERED_BONE.asset
+Project Grimhold/Assets/Scriptable Objects/Loot/Definitions/TRE_CHALICE.asset
+Project Grimhold/Assets/Scriptable Objects/Loot/Definitions/TRE_CHAOS_COIN.asset
+Project Grimhold/Assets/Scriptable Objects/Loot/Definitions/TRE_CROWN.asset
+Project Grimhold/Assets/Scriptable Objects/Loot/Definitions/TRE_FAMINE_IDOL.asset
+Project Grimhold/Assets/Scriptable Objects/Loot/Definitions/TRE_PILGRIM_LIGHT.asset
+Project Grimhold/Assets/Scriptable Objects/Loot/Definitions/TRE_SANCTUARY_HEART.asset
+Project Grimhold/Assets/Scriptable Objects/Loot/Definitions/TRE_VOID_BELL.asset
+Project Grimhold/Assets/Scriptable Objects/Loot/Definitions/TRE_WANDERER_EYE.asset
+Project Grimhold/Assets/Scriptable Objects/Loot/Definitions/UTIL_PORTABLE_LADDER.asset
+Project Grimhold/Assets/Scriptable Objects/Loot/Definitions/UTIL_ROPE.asset
+Project Grimhold/Assets/Scriptable Objects/Loot/Definitions/UTL_ARCANE_DETECTOR.asset
+Project Grimhold/Assets/Scriptable Objects/Loot/Definitions/UTL_RUNE_COMPASS.asset
+Project Grimhold/Assets/Scripts/Gameplay/NetworkLootPickup.cs
+Project Grimhold/Assets/Scripts/Gameplay/Presentation/LootPickupWorldSprite.cs
+Project Grimhold/Assets/Scripts/Gameplay/Presentation/LootPickupWorldSprite.cs.meta
+Project Grimhold/Assets/Scripts/Loot/LootDefinition.cs
+Project Grimhold/Assets/Scripts/Player/Presentation/LocalInteractionCandidateSource.cs
+Project Grimhold/Assets/Scripts/Player/Presentation/LootPickupPromptText.cs
+Project Grimhold/Assets/Scripts/Player/Presentation/LootPickupPromptText.cs.meta
+Project Grimhold/Assets/Tests/EditMode/Editor/Loot/LootDefinitionInteractableSpriteTests.cs
+Project Grimhold/Assets/Tests/EditMode/Editor/Loot/LootDefinitionInteractableSpriteTests.cs.meta
+Project Grimhold/Assets/Tests/EditMode/Editor/Presentation/LootPickupPromptTextTests.cs
+Project Grimhold/Assets/Tests/EditMode/Editor/Presentation/LootPickupPromptTextTests.cs.meta
+Project Grimhold/Assets/Tests/EditMode/Editor/Presentation/LootPickupWorldSpriteTests.cs
+Project Grimhold/Assets/Tests/EditMode/Editor/Presentation/LootPickupWorldSpriteTests.cs.meta
+Project Grimhold/Assets/Tests/PlayMode/Presentation/LootPickupPromptPlayModeTests.cs
+Project Grimhold/Assets/Tests/PlayMode/Presentation/LootPickupPromptPlayModeTests.cs.meta
+Project Grimhold/Assets/Tests/PlayMode/Presentation/LootPickupSelectionPlayModeTests.cs
+Project Grimhold/Assets/Tests/PlayMode/Presentation/LootPickupSelectionPlayModeTests.cs.meta
+Project Grimhold/Docs/Architecture/LootInteractionArchitecture.md
+Project Grimhold/Docs/Architecture/PlayerInteractionArchitecture.md
+Project Grimhold/odd/tasks/loot-pickup-selection-feedback.md
+```
+
+#### Classification evidence
+
+- type → Features: feat
+- path → Combat: Project Grimhold/Assets/Scriptable Objects/Loot/Definitions/CON\_HEALTH\_POTION.asset
+- message-term → Combat: weapon
+- path → Inventory &amp; Loot: Project Grimhold/Assets/Scriptable Objects/Loot/Definitions/CON\_EXPLOSIVE\_BOMB.asset
+- path → Inventory &amp; Loot: Project Grimhold/Assets/Scriptable Objects/Loot/Definitions/CON\_HEALTH\_POTION.asset
+- path → Inventory &amp; Loot: Project Grimhold/Assets/Scriptable Objects/Loot/Definitions/CON\_LOCKPICK.asset
+- path → Inventory &amp; Loot: Project Grimhold/Assets/Scriptable Objects/Loot/Definitions/CON\_MANA\_FRAGMENT.asset
+- path → Inventory &amp; Loot: Project Grimhold/Assets/Scriptable Objects/Loot/Definitions/CON\_MANA\_POTION.asset
+- path → Inventory &amp; Loot: Project Grimhold/Assets/Scriptable Objects/Loot/Definitions/CON\_SELF\_REVIVE.asset
+- path → Inventory &amp; Loot: Project Grimhold/Assets/Scriptable Objects/Loot/Definitions/CON\_SMOKE\_BOMB.asset
+- path → Inventory &amp; Loot: Project Grimhold/Assets/Scriptable Objects/Loot/Definitions/CON\_THROWING\_DAGGER.asset
+- path → Inventory &amp; Loot: Project Grimhold/Assets/Scriptable Objects/Loot/Definitions/Coins.asset
+- path → Inventory &amp; Loot: Project Grimhold/Assets/Scriptable Objects/Loot/Definitions/GEM\_AGILITY\_FRAGMENT.asset
+- path → Inventory &amp; Loot: Project Grimhold/Assets/Scriptable Objects/Loot/Definitions/GEM\_AGILITY\_GEM.asset
+- path → Inventory &amp; Loot: Project Grimhold/Assets/Scriptable Objects/Loot/Definitions/GEM\_AGILITY\_PERFECT.asset
+- path → Inventory &amp; Loot: Project Grimhold/Assets/Scriptable Objects/Loot/Definitions/GEM\_AGILITY\_SHARD.asset
+- path → Inventory &amp; Loot: Project Grimhold/Assets/Scriptable Objects/Loot/Definitions/GEM\_ENERGY\_FRAGMENT.asset
+- path → Inventory &amp; Loot: Project Grimhold/Assets/Scriptable Objects/Loot/Definitions/GEM\_ENERGY\_GEM.asset
+- path → Inventory &amp; Loot: Project Grimhold/Assets/Scriptable Objects/Loot/Definitions/GEM\_ENERGY\_PERFECT.asset
+- path → Inventory &amp; Loot: Project Grimhold/Assets/Scriptable Objects/Loot/Definitions/GEM\_ENERGY\_SHARD.asset
+- path → Inventory &amp; Loot: Project Grimhold/Assets/Scriptable Objects/Loot/Definitions/GEM\_FIRE\_FRAGMENT.asset
+- path → Inventory &amp; Loot: Project Grimhold/Assets/Scriptable Objects/Loot/Definitions/GEM\_FIRE\_GEM.asset
+- path → Inventory &amp; Loot: Project Grimhold/Assets/Scriptable Objects/Loot/Definitions/GEM\_FIRE\_PERFECT.asset
+- path → Inventory &amp; Loot: Project Grimhold/Assets/Scriptable Objects/Loot/Definitions/GEM\_FIRE\_SHARD.asset
+- path → Inventory &amp; Loot: Project Grimhold/Assets/Scriptable Objects/Loot/Definitions/GEM\_FOCUS\_FRAGMENT.asset
+- path → Inventory &amp; Loot: Project Grimhold/Assets/Scriptable Objects/Loot/Definitions/GEM\_FOCUS\_GEM.asset
+- path → Inventory &amp; Loot: Project Grimhold/Assets/Scriptable Objects/Loot/Definitions/GEM\_FOCUS\_PERFECT.asset
+- path → Inventory &amp; Loot: Project Grimhold/Assets/Scriptable Objects/Loot/Definitions/GEM\_FOCUS\_SHARD.asset
+- path → Inventory &amp; Loot: Project Grimhold/Assets/Scriptable Objects/Loot/Definitions/GEM\_FORTITUDE\_FRAGMENT.asset
+- path → Inventory &amp; Loot: Project Grimhold/Assets/Scriptable Objects/Loot/Definitions/GEM\_FORTITUDE\_GEM.asset
+- path → Inventory &amp; Loot: Project Grimhold/Assets/Scriptable Objects/Loot/Definitions/GEM\_FORTITUDE\_PERFECT.asset
+- path → Inventory &amp; Loot: Project Grimhold/Assets/Scriptable Objects/Loot/Definitions/GEM\_FORTITUDE\_SHARD.asset
+- path → Inventory &amp; Loot: Project Grimhold/Assets/Scriptable Objects/Loot/Definitions/GEM\_GUARDIAN\_FRAGMENT.asset
+- path → Inventory &amp; Loot: Project Grimhold/Assets/Scriptable Objects/Loot/Definitions/GEM\_GUARDIAN\_GEM.asset
+- path → Inventory &amp; Loot: Project Grimhold/Assets/Scriptable Objects/Loot/Definitions/GEM\_GUARDIAN\_PERFECT.asset
+- path → Inventory &amp; Loot: Project Grimhold/Assets/Scriptable Objects/Loot/Definitions/GEM\_GUARDIAN\_SHARD.asset
+- path → Inventory &amp; Loot: Project Grimhold/Assets/Scriptable Objects/Loot/Definitions/GEM\_HEALING\_GEM.asset
+- path → Inventory &amp; Loot: Project Grimhold/Assets/Scriptable Objects/Loot/Definitions/GEM\_ICE\_FRAGMENT.asset
+- path → Inventory &amp; Loot: Project Grimhold/Assets/Scriptable Objects/Loot/Definitions/GEM\_ICE\_GEM.asset
+- path → Inventory &amp; Loot: Project Grimhold/Assets/Scriptable Objects/Loot/Definitions/GEM\_ICE\_PERFECT.asset
+- path → Inventory &amp; Loot: Project Grimhold/Assets/Scriptable Objects/Loot/Definitions/GEM\_ICE\_SHARD.asset
+- path → Inventory &amp; Loot: Project Grimhold/Assets/Scriptable Objects/Loot/Definitions/GEM\_LIGHTNING\_FRAGMENT.asset
+- path → Inventory &amp; Loot: Project Grimhold/Assets/Scriptable Objects/Loot/Definitions/GEM\_LIGHTNING\_GEM.asset
+- path → Inventory &amp; Loot: Project Grimhold/Assets/Scriptable Objects/Loot/Definitions/GEM\_LIGHTNING\_PERFECT.asset
+- path → Inventory &amp; Loot: Project Grimhold/Assets/Scriptable Objects/Loot/Definitions/GEM\_LIGHTNING\_SHARD.asset
+- path → Inventory &amp; Loot: Project Grimhold/Assets/Scriptable Objects/Loot/Definitions/GEM\_MAGIC\_PROTECTION\_FRAGMENT.asset
+- path → Inventory &amp; Loot: Project Grimhold/Assets/Scriptable Objects/Loot/Definitions/GEM\_MAGIC\_PROTECTION\_GEM.asset
+- path → Inventory &amp; Loot: Project Grimhold/Assets/Scriptable Objects/Loot/Definitions/GEM\_MAGIC\_PROTECTION\_PERFECT.asset
+- path → Inventory &amp; Loot: Project Grimhold/Assets/Scriptable Objects/Loot/Definitions/GEM\_MAGIC\_PROTECTION\_SHARD.asset
+- path → Inventory &amp; Loot: Project Grimhold/Assets/Scriptable Objects/Loot/Definitions/GEM\_MANA\_FRAGMENT.asset
+- path → Inventory &amp; Loot: Project Grimhold/Assets/Scriptable Objects/Loot/Definitions/GEM\_MANA\_GEM.asset
+- path → Inventory &amp; Loot: Project Grimhold/Assets/Scriptable Objects/Loot/Definitions/GEM\_MANA\_PERFECT.asset
+- path → Inventory &amp; Loot: Project Grimhold/Assets/Scriptable Objects/Loot/Definitions/GEM\_MANA\_SHARD.asset
+- path → Inventory &amp; Loot: Project Grimhold/Assets/Scriptable Objects/Loot/Definitions/GEM\_PHYSICAL\_PROTECTION\_FRAGMENT.asset
+- path → Inventory &amp; Loot: Project Grimhold/Assets/Scriptable Objects/Loot/Definitions/GEM\_PHYSICAL\_PROTECTION\_GEM.asset
+- path → Inventory &amp; Loot: Project Grimhold/Assets/Scriptable Objects/Loot/Definitions/GEM\_PHYSICAL\_PROTECTION\_PERFECT.asset
+- path → Inventory &amp; Loot: Project Grimhold/Assets/Scriptable Objects/Loot/Definitions/GEM\_PHYSICAL\_PROTECTION\_SHARD.asset
+- path → Inventory &amp; Loot: Project Grimhold/Assets/Scriptable Objects/Loot/Definitions/GEM\_RECOVERY\_GEM.asset
+- path → Inventory &amp; Loot: Project Grimhold/Assets/Scriptable Objects/Loot/Definitions/GEM\_STABILITY\_GEM.asset
+- path → Inventory &amp; Loot: Project Grimhold/Assets/Scriptable Objects/Loot/Definitions/GEM\_SWIFTNESS\_FRAGMENT.asset
+- path → Inventory &amp; Loot: Project Grimhold/Assets/Scriptable Objects/Loot/Definitions/GEM\_SWIFTNESS\_GEM.asset
+- path → Inventory &amp; Loot: Project Grimhold/Assets/Scriptable Objects/Loot/Definitions/GEM\_SWIFTNESS\_PERFECT.asset
+- path → Inventory &amp; Loot: Project Grimhold/Assets/Scriptable Objects/Loot/Definitions/GEM\_SWIFTNESS\_SHARD.asset
+- path → Inventory &amp; Loot: Project Grimhold/Assets/Scriptable Objects/Loot/Definitions/GEM\_TOXIC\_FRAGMENT.asset
+- path → Inventory &amp; Loot: Project Grimhold/Assets/Scriptable Objects/Loot/Definitions/GEM\_TOXIC\_GEM.asset
+- path → Inventory &amp; Loot: Project Grimhold/Assets/Scriptable Objects/Loot/Definitions/GEM\_TOXIC\_PERFECT.asset
+- path → Inventory &amp; Loot: Project Grimhold/Assets/Scriptable Objects/Loot/Definitions/GEM\_TOXIC\_SHARD.asset
+- path → Inventory &amp; Loot: Project Grimhold/Assets/Scriptable Objects/Loot/Definitions/RES\_ANCIENT\_ARMOR.asset
+- path → Inventory &amp; Loot: Project Grimhold/Assets/Scriptable Objects/Loot/Definitions/RES\_ANCIENT\_ROOT.asset
+- path → Inventory &amp; Loot: Project Grimhold/Assets/Scriptable Objects/Loot/Definitions/RES\_ATTUNEMENT\_GEM.asset
+- path → Inventory &amp; Loot: Project Grimhold/Assets/Scriptable Objects/Loot/Definitions/RES\_BAT\_FANG.asset
+- path → Inventory &amp; Loot: Project Grimhold/Assets/Scriptable Objects/Loot/Definitions/RES\_BAT\_WING.asset
+- path → Inventory &amp; Loot: Project Grimhold/Assets/Scriptable Objects/Loot/Definitions/RES\_BLACK\_IRON.asset
+- path → Inventory &amp; Loot: Project Grimhold/Assets/Scriptable Objects/Loot/Definitions/RES\_CORRUPT\_MARROW.asset
+- path → Inventory &amp; Loot: Project Grimhold/Assets/Scriptable Objects/Loot/Definitions/RES\_CUSTODIAN\_SEAL.asset
+- path → Inventory &amp; Loot: Project Grimhold/Assets/Scriptable Objects/Loot/Definitions/RES\_ETHER\_DUST.asset
+- path → Inventory &amp; Loot: Project Grimhold/Assets/Scriptable Objects/Loot/Definitions/RES\_GOBLIN\_ARROWHEAD.asset
+- path → Inventory &amp; Loot: Project Grimhold/Assets/Scriptable Objects/Loot/Definitions/RES\_GOBLIN\_INSIGNIA.asset
+- path → Inventory &amp; Loot: Project Grimhold/Assets/Scriptable Objects/Loot/Definitions/RES\_GOBLIN\_SCRAP.asset
+- path → Inventory &amp; Loot: Project Grimhold/Assets/Scriptable Objects/Loot/Definitions/RES\_GOLEM\_CORE.asset
+- path → Inventory &amp; Loot: Project Grimhold/Assets/Scriptable Objects/Loot/Definitions/RES\_LOST\_GRIMOIRE\_PAGE.asset
+- path → Inventory &amp; Loot: Project Grimhold/Assets/Scriptable Objects/Loot/Definitions/RES\_RUNE\_FRAGMENT.asset
+- path → Inventory &amp; Loot: Project Grimhold/Assets/Scriptable Objects/Loot/Definitions/RES\_SLIME\_CORE.asset
+- path → Inventory &amp; Loot: Project Grimhold/Assets/Scriptable Objects/Loot/Definitions/RES\_SLIME\_GEL.asset
+- path → Inventory &amp; Loot: Project Grimhold/Assets/Scriptable Objects/Loot/Definitions/RES\_SOUL\_FRAGMENT.asset
+- path → Inventory &amp; Loot: Project Grimhold/Assets/Scriptable Objects/Loot/Definitions/RES\_SPECTRAL\_ESSENCE.asset
+- path → Inventory &amp; Loot: Project Grimhold/Assets/Scriptable Objects/Loot/Definitions/RES\_TANNED\_LEATHER.asset
+- path → Inventory &amp; Loot: Project Grimhold/Assets/Scriptable Objects/Loot/Definitions/RES\_WITHERED\_BONE.asset
+- path → Inventory &amp; Loot: Project Grimhold/Assets/Scriptable Objects/Loot/Definitions/TRE\_CHALICE.asset
+- path → Inventory &amp; Loot: Project Grimhold/Assets/Scriptable Objects/Loot/Definitions/TRE\_CHAOS\_COIN.asset
+- path → Inventory &amp; Loot: Project Grimhold/Assets/Scriptable Objects/Loot/Definitions/TRE\_CROWN.asset
+- path → Inventory &amp; Loot: Project Grimhold/Assets/Scriptable Objects/Loot/Definitions/TRE\_FAMINE\_IDOL.asset
+- path → Inventory &amp; Loot: Project Grimhold/Assets/Scriptable Objects/Loot/Definitions/TRE\_PILGRIM\_LIGHT.asset
+- path → Inventory &amp; Loot: Project Grimhold/Assets/Scriptable Objects/Loot/Definitions/TRE\_SANCTUARY\_HEART.asset
+- path → Inventory &amp; Loot: Project Grimhold/Assets/Scriptable Objects/Loot/Definitions/TRE\_VOID\_BELL.asset
+- path → Inventory &amp; Loot: Project Grimhold/Assets/Scriptable Objects/Loot/Definitions/TRE\_WANDERER\_EYE.asset
+- path → Inventory &amp; Loot: Project Grimhold/Assets/Scriptable Objects/Loot/Definitions/UTIL\_PORTABLE\_LADDER.asset
+- path → Inventory &amp; Loot: Project Grimhold/Assets/Scriptable Objects/Loot/Definitions/UTIL\_ROPE.asset
+- path → Inventory &amp; Loot: Project Grimhold/Assets/Scriptable Objects/Loot/Definitions/UTL\_ARCANE\_DETECTOR.asset
+- path → Inventory &amp; Loot: Project Grimhold/Assets/Scriptable Objects/Loot/Definitions/UTL\_RUNE\_COMPASS.asset
+- path → Inventory &amp; Loot: Project Grimhold/Assets/Scripts/Gameplay/NetworkLootPickup.cs
+- path → Inventory &amp; Loot: Project Grimhold/Assets/Scripts/Gameplay/Presentation/LootPickupWorldSprite.cs
+- path → Inventory &amp; Loot: Project Grimhold/Assets/Scripts/Gameplay/Presentation/LootPickupWorldSprite.cs.meta
+- path → Inventory &amp; Loot: Project Grimhold/Assets/Scripts/Loot/LootDefinition.cs
+- path → Inventory &amp; Loot: Project Grimhold/Assets/Scripts/Player/Presentation/LocalInteractionCandidateSource.cs
+- path → Inventory &amp; Loot: Project Grimhold/Assets/Scripts/Player/Presentation/LootPickupPromptText.cs
+- path → Inventory &amp; Loot: Project Grimhold/Assets/Scripts/Player/Presentation/LootPickupPromptText.cs.meta
+- path → Inventory &amp; Loot: Project Grimhold/Assets/Tests/EditMode/Editor/Loot/LootDefinitionInteractableSpriteTests.cs
+- path → Inventory &amp; Loot: Project Grimhold/Assets/Tests/EditMode/Editor/Loot/LootDefinitionInteractableSpriteTests.cs.meta
+- path → Inventory &amp; Loot: Project Grimhold/Assets/Tests/EditMode/Editor/Presentation/LootPickupPromptTextTests.cs
+- path → Inventory &amp; Loot: Project Grimhold/Assets/Tests/EditMode/Editor/Presentation/LootPickupPromptTextTests.cs.meta
+- path → Inventory &amp; Loot: Project Grimhold/Assets/Tests/EditMode/Editor/Presentation/LootPickupWorldSpriteTests.cs
+- path → Inventory &amp; Loot: Project Grimhold/Assets/Tests/EditMode/Editor/Presentation/LootPickupWorldSpriteTests.cs.meta
+- path → Inventory &amp; Loot: Project Grimhold/Assets/Tests/PlayMode/Presentation/LootPickupPromptPlayModeTests.cs
+- path → Inventory &amp; Loot: Project Grimhold/Assets/Tests/PlayMode/Presentation/LootPickupPromptPlayModeTests.cs.meta
+- path → Inventory &amp; Loot: Project Grimhold/Assets/Tests/PlayMode/Presentation/LootPickupSelectionPlayModeTests.cs
+- path → Inventory &amp; Loot: Project Grimhold/Assets/Tests/PlayMode/Presentation/LootPickupSelectionPlayModeTests.cs.meta
+- path → Inventory &amp; Loot: Project Grimhold/Docs/Architecture/LootInteractionArchitecture.md
+- path → Inventory &amp; Loot: Project Grimhold/Docs/Architecture/PlayerInteractionArchitecture.md
+- path → Inventory &amp; Loot: Project Grimhold/odd/tasks/loot-pickup-selection-feedback.md
+- scope → Inventory &amp; Loot: loot
+- message-term → Inventory &amp; Loot: loot
+- path → World &amp; Visibility: Project Grimhold/Assets/Scripts/Gameplay/Presentation/LootPickupWorldSprite.cs
+- path → World &amp; Visibility: Project Grimhold/Assets/Scripts/Gameplay/Presentation/LootPickupWorldSprite.cs.meta
+- path → World &amp; Visibility: Project Grimhold/Assets/Tests/EditMode/Editor/Presentation/LootPickupWorldSpriteTests.cs
+- path → World &amp; Visibility: Project Grimhold/Assets/Tests/EditMode/Editor/Presentation/LootPickupWorldSpriteTests.cs.meta
+- path → Art &amp; Animation: Project Grimhold/Assets/Scripts/Gameplay/Presentation/LootPickupWorldSprite.cs
+- path → Art &amp; Animation: Project Grimhold/Assets/Scripts/Gameplay/Presentation/LootPickupWorldSprite.cs.meta
+- path → Art &amp; Animation: Project Grimhold/Assets/Tests/EditMode/Editor/Loot/LootDefinitionInteractableSpriteTests.cs
+- path → Art &amp; Animation: Project Grimhold/Assets/Tests/EditMode/Editor/Loot/LootDefinitionInteractableSpriteTests.cs.meta
+- path → Art &amp; Animation: Project Grimhold/Assets/Tests/EditMode/Editor/Presentation/LootPickupWorldSpriteTests.cs
+- path → Art &amp; Animation: Project Grimhold/Assets/Tests/EditMode/Editor/Presentation/LootPickupWorldSpriteTests.cs.meta
+- message-term → Art &amp; Animation: sprite
+- path → Build &amp; Tooling: Project Grimhold/Assets/Tests/EditMode/Editor/Loot/LootDefinitionInteractableSpriteTests.cs
+- path → Build &amp; Tooling: Project Grimhold/Assets/Tests/EditMode/Editor/Loot/LootDefinitionInteractableSpriteTests.cs.meta
+- path → Build &amp; Tooling: Project Grimhold/Assets/Tests/EditMode/Editor/Presentation/LootPickupPromptTextTests.cs
+- path → Build &amp; Tooling: Project Grimhold/Assets/Tests/EditMode/Editor/Presentation/LootPickupPromptTextTests.cs.meta
+- path → Build &amp; Tooling: Project Grimhold/Assets/Tests/EditMode/Editor/Presentation/LootPickupWorldSpriteTests.cs
+- path → Build &amp; Tooling: Project Grimhold/Assets/Tests/EditMode/Editor/Presentation/LootPickupWorldSpriteTests.cs.meta
+- path → Documentation: Project Grimhold/Docs/Architecture/LootInteractionArchitecture.md
+- path → Documentation: Project Grimhold/Docs/Architecture/PlayerInteractionArchitecture.md
+- path → Tests: Project Grimhold/Assets/Tests/EditMode/Editor/Loot/LootDefinitionInteractableSpriteTests.cs
+- path → Tests: Project Grimhold/Assets/Tests/EditMode/Editor/Loot/LootDefinitionInteractableSpriteTests.cs.meta
+- path → Tests: Project Grimhold/Assets/Tests/EditMode/Editor/Presentation/LootPickupPromptTextTests.cs
+- path → Tests: Project Grimhold/Assets/Tests/EditMode/Editor/Presentation/LootPickupPromptTextTests.cs.meta
+- path → Tests: Project Grimhold/Assets/Tests/EditMode/Editor/Presentation/LootPickupWorldSpriteTests.cs
+- path → Tests: Project Grimhold/Assets/Tests/EditMode/Editor/Presentation/LootPickupWorldSpriteTests.cs.meta
+- path → Tests: Project Grimhold/Assets/Tests/PlayMode/Presentation/LootPickupPromptPlayModeTests.cs
+- path → Tests: Project Grimhold/Assets/Tests/PlayMode/Presentation/LootPickupPromptPlayModeTests.cs.meta
+- path → Tests: Project Grimhold/Assets/Tests/PlayMode/Presentation/LootPickupSelectionPlayModeTests.cs
+- path → Tests: Project Grimhold/Assets/Tests/PlayMode/Presentation/LootPickupSelectionPlayModeTests.cs.meta
+- message-term → Tests: Tests
+
+#### Diagnostics
+
+- No classification ambiguity detected.
+
+### ff5cbc2806b591acbb65bf566fa3dca4681aaaee
+
+[ff5cbc2806b591acbb65bf566fa3dca4681aaaee](https://github.com/Astro-Rift-Games/ProjectGrimhold/commit/ff5cbc2806b591acbb65bf566fa3dca4681aaaee)
+
+Date: 2026-12-07T15:52:55-03:00 · Classification: Features (explicit) · Systems: Combat, Inventory & Loot, Networking & Sessions, Art & Animation, Build & Tooling, Documentation, Tests
+
+Flags: primary or unclassified
+
+#### Original subject
+
+```text
+feat(loot): crack jars on hit and play their break on destruction
+```
+
+#### Original body
+
+```text
+Jars now show their damage and destruction with the new break art. A
+local presenter on JarBreakable observes replicated BreakableObject
+state and only swaps sprites, so destruction, collider and registry
+removal and Loot generation stay with BreakableObject and pickups never
+wait for the animation.
+
+- Damaged but alive (0 < Health < MaximumHealth): the intact renderer
+  shows the cracked frame. It is a state, so late joiners see it too.
+- On the observed IsDestroyed edge the explosion (frames 2-7, 0.47 s)
+  plays once and holds the remains; an already destroyed jar at spawn
+  (late join, Host Migration restore) shows the remains directly.
+- The explosion is drawn by two renderers in lockstep: Remains (stump,
+  Characters/100 like the intact jar) and RemainsShards (Floor/30,
+  above every Floor renderer), so shards no longer draw over walls
+  while the stump still sorts like the intact jar.
+- BreakableObject only gains a read-only MaximumHealth. The crate
+  prefab and other breakables are unchanged.
+
+Tests:
+- BreakableDestructionPresentationStateTests: seeding, crack state,
+  explosion timing, hold and no restart.
+- JarBreakableTests: sheet slicing and anchoring, layer composite,
+  prefab wiring and sorting, Floor lighting, crate untouched.
+- RaidPropPrefabTests: jar remains contract updated.
+- BreakableObjectPlayModeTests: one-hit and two-hit explosion, crack,
+  seeded destroyed and damaged spawns, Loot present while playing.
+
+Docs: BreakableLootArchitecture destruction presentation section.
+
+Player-Added: Jars crack when you hit them and burst into shards when they break, leaving their remains on the floor.
+```
+
+#### Changed paths
+
+```text
+Project Grimhold/Assets/Prefabs/JarBreakable.prefab
+Project Grimhold/Assets/Scripts/Gameplay/BreakableObject.cs
+Project Grimhold/Assets/Scripts/Gameplay/Presentation/BreakableDestructionPresentationState.cs
+Project Grimhold/Assets/Scripts/Gameplay/Presentation/BreakableDestructionPresentationState.cs.meta
+Project Grimhold/Assets/Scripts/Gameplay/Presentation/BreakableDestructionPresenter.cs
+Project Grimhold/Assets/Scripts/Gameplay/Presentation/BreakableDestructionPresenter.cs.meta
+Project Grimhold/Assets/Tests/EditMode/Editor/Loot/BreakableDestructionPresentationStateTests.cs
+Project Grimhold/Assets/Tests/EditMode/Editor/Loot/BreakableDestructionPresentationStateTests.cs.meta
+Project Grimhold/Assets/Tests/EditMode/Editor/Loot/JarBreakableTests.cs
+Project Grimhold/Assets/Tests/EditMode/Editor/Loot/RaidPropPrefabTests.cs
+Project Grimhold/Assets/Tests/PlayMode/BreakableObjectPlayModeTests.cs
+Project Grimhold/Docs/Architecture/BreakableLootArchitecture.md
+```
+
+#### Classification evidence
+
+- type → Features: feat
+- message-term → Combat: damage
+- path → Inventory &amp; Loot: Project Grimhold/Assets/Tests/EditMode/Editor/Loot/BreakableDestructionPresentationStateTests.cs
+- path → Inventory &amp; Loot: Project Grimhold/Assets/Tests/EditMode/Editor/Loot/BreakableDestructionPresentationStateTests.cs.meta
+- path → Inventory &amp; Loot: Project Grimhold/Assets/Tests/EditMode/Editor/Loot/JarBreakableTests.cs
+- path → Inventory &amp; Loot: Project Grimhold/Assets/Tests/EditMode/Editor/Loot/RaidPropPrefabTests.cs
+- path → Inventory &amp; Loot: Project Grimhold/Docs/Architecture/BreakableLootArchitecture.md
+- scope → Inventory &amp; Loot: loot
+- message-term → Inventory &amp; Loot: loot
+- message-term → Networking &amp; Sessions: Host Migration
+- message-term → Art &amp; Animation: sprites
+- path → Build &amp; Tooling: Project Grimhold/Assets/Tests/EditMode/Editor/Loot/BreakableDestructionPresentationStateTests.cs
+- path → Build &amp; Tooling: Project Grimhold/Assets/Tests/EditMode/Editor/Loot/BreakableDestructionPresentationStateTests.cs.meta
+- path → Build &amp; Tooling: Project Grimhold/Assets/Tests/EditMode/Editor/Loot/JarBreakableTests.cs
+- path → Build &amp; Tooling: Project Grimhold/Assets/Tests/EditMode/Editor/Loot/RaidPropPrefabTests.cs
+- path → Documentation: Project Grimhold/Docs/Architecture/BreakableLootArchitecture.md
+- path → Tests: Project Grimhold/Assets/Tests/EditMode/Editor/Loot/BreakableDestructionPresentationStateTests.cs
+- path → Tests: Project Grimhold/Assets/Tests/EditMode/Editor/Loot/BreakableDestructionPresentationStateTests.cs.meta
+- path → Tests: Project Grimhold/Assets/Tests/EditMode/Editor/Loot/JarBreakableTests.cs
+- path → Tests: Project Grimhold/Assets/Tests/EditMode/Editor/Loot/RaidPropPrefabTests.cs
+- path → Tests: Project Grimhold/Assets/Tests/PlayMode/BreakableObjectPlayModeTests.cs
+- message-term → Tests: Tests
+
+#### Diagnostics
+
+- No classification ambiguity detected.
+
+### 63916853daea952b3c09f957c43a69934aeaa835
+
+[63916853daea952b3c09f957c43a69934aeaa835](https://github.com/Astro-Rift-Games/ProjectGrimhold/commit/63916853daea952b3c09f957c43a69934aeaa835)
+
+Date: 2026-12-07T15:52:36-03:00 · Classification: Features (explicit) · Systems: Art & Animation, Build & Tooling
+
+Flags: primary or unclassified
+
+#### Original subject
+
+```text
+feat(animation): add jar break frames, layered sheets and source
+```
+
+#### Original body
+
+```text
+Add the editable jar break animation built from the existing Pot-Close
+and Pot-Open sprites: 8 frames of 64x64 (intact, cracks, split, burst,
+fall, impact, settle, remains) with durations 80, 70, 60, 60, 60, 70,
+70 and 150 ms, using only the original palette.
+
+- Pot-Break-Sheet: combined 8-cell strip; frame 0 equals Pot-Close
+  pixel-exactly and frame 1 is the cracked look.
+- Pot-Break-Base-Sheet / Pot-Break-Shards-Sheet: the explosion
+  (frames 2-7) split into a stump layer and a shards/dust layer that
+  composite back to the combined frames and never overlap.
+- Pot-Broken: standalone remains sprite (frame 7).
+- All sheets import as 64x64 grid slices, PPU 16, Point, uncompressed,
+  pivot (0.5, 0.5078125) so every cell lines up with Pot-Close_0.
+
+The Aseprite source has Base and Shards layers and a Break tag.
+gen_pot_break.py regenerates every frame and sheet deterministically and
+asserts the pixel contracts. README documents layers, import and
+regeneration.
+```
+
+#### Changed paths
+
+```text
+Project Grimhold/ArtSource/PotBreak/.gitignore
+Project Grimhold/ArtSource/PotBreak/README.md
+Project Grimhold/ArtSource/PotBreak/aseprite/Pot-Break.aseprite
+Project Grimhold/ArtSource/PotBreak/frames/Pot-Break-00.png
+Project Grimhold/ArtSource/PotBreak/frames/Pot-Break-01.png
+Project Grimhold/ArtSource/PotBreak/frames/Pot-Break-02.png
+Project Grimhold/ArtSource/PotBreak/frames/Pot-Break-03.png
+Project Grimhold/ArtSource/PotBreak/frames/Pot-Break-04.png
+Project Grimhold/ArtSource/PotBreak/frames/Pot-Break-05.png
+Project Grimhold/ArtSource/PotBreak/frames/Pot-Break-06.png
+Project Grimhold/ArtSource/PotBreak/frames/Pot-Break-07.png
+Project Grimhold/ArtSource/PotBreak/frames/base/Pot-Break-base-00.png
+Project Grimhold/ArtSource/PotBreak/frames/base/Pot-Break-base-01.png
+Project Grimhold/ArtSource/PotBreak/frames/base/Pot-Break-base-02.png
+Project Grimhold/ArtSource/PotBreak/frames/base/Pot-Break-base-03.png
+Project Grimhold/ArtSource/PotBreak/frames/base/Pot-Break-base-04.png
+Project Grimhold/ArtSource/PotBreak/frames/base/Pot-Break-base-05.png
+Project Grimhold/ArtSource/PotBreak/frames/base/Pot-Break-base-06.png
+Project Grimhold/ArtSource/PotBreak/frames/base/Pot-Break-base-07.png
+Project Grimhold/ArtSource/PotBreak/frames/shards/Pot-Break-shards-00.png
+Project Grimhold/ArtSource/PotBreak/frames/shards/Pot-Break-shards-01.png
+Project Grimhold/ArtSource/PotBreak/frames/shards/Pot-Break-shards-02.png
+Project Grimhold/ArtSource/PotBreak/frames/shards/Pot-Break-shards-03.png
+Project Grimhold/ArtSource/PotBreak/frames/shards/Pot-Break-shards-04.png
+Project Grimhold/ArtSource/PotBreak/frames/shards/Pot-Break-shards-05.png
+Project Grimhold/ArtSource/PotBreak/frames/shards/Pot-Break-shards-06.png
+Project Grimhold/ArtSource/PotBreak/frames/shards/Pot-Break-shards-07.png
+Project Grimhold/ArtSource/PotBreak/tools/gen_pot_break.py
+Project Grimhold/Assets/Art/Props/Pot-Break-Base-Sheet.png
+Project Grimhold/Assets/Art/Props/Pot-Break-Base-Sheet.png.meta
+Project Grimhold/Assets/Art/Props/Pot-Break-Shards-Sheet.png
+Project Grimhold/Assets/Art/Props/Pot-Break-Shards-Sheet.png.meta
+Project Grimhold/Assets/Art/Props/Pot-Break-Sheet.png
+Project Grimhold/Assets/Art/Props/Pot-Break-Sheet.png.meta
+Project Grimhold/Assets/Art/Props/Pot-Broken.png
+Project Grimhold/Assets/Art/Props/Pot-Broken.png.meta
+```
+
+#### Classification evidence
+
+- type → Features: feat
+- path → Art &amp; Animation: Project Grimhold/ArtSource/PotBreak/.gitignore
+- path → Art &amp; Animation: Project Grimhold/ArtSource/PotBreak/README.md
+- path → Art &amp; Animation: Project Grimhold/ArtSource/PotBreak/aseprite/Pot-Break.aseprite
+- path → Art &amp; Animation: Project Grimhold/ArtSource/PotBreak/frames/Pot-Break-00.png
+- path → Art &amp; Animation: Project Grimhold/ArtSource/PotBreak/frames/Pot-Break-01.png
+- path → Art &amp; Animation: Project Grimhold/ArtSource/PotBreak/frames/Pot-Break-02.png
+- path → Art &amp; Animation: Project Grimhold/ArtSource/PotBreak/frames/Pot-Break-03.png
+- path → Art &amp; Animation: Project Grimhold/ArtSource/PotBreak/frames/Pot-Break-04.png
+- path → Art &amp; Animation: Project Grimhold/ArtSource/PotBreak/frames/Pot-Break-05.png
+- path → Art &amp; Animation: Project Grimhold/ArtSource/PotBreak/frames/Pot-Break-06.png
+- path → Art &amp; Animation: Project Grimhold/ArtSource/PotBreak/frames/Pot-Break-07.png
+- path → Art &amp; Animation: Project Grimhold/ArtSource/PotBreak/frames/base/Pot-Break-base-00.png
+- path → Art &amp; Animation: Project Grimhold/ArtSource/PotBreak/frames/base/Pot-Break-base-01.png
+- path → Art &amp; Animation: Project Grimhold/ArtSource/PotBreak/frames/base/Pot-Break-base-02.png
+- path → Art &amp; Animation: Project Grimhold/ArtSource/PotBreak/frames/base/Pot-Break-base-03.png
+- path → Art &amp; Animation: Project Grimhold/ArtSource/PotBreak/frames/base/Pot-Break-base-04.png
+- path → Art &amp; Animation: Project Grimhold/ArtSource/PotBreak/frames/base/Pot-Break-base-05.png
+- path → Art &amp; Animation: Project Grimhold/ArtSource/PotBreak/frames/base/Pot-Break-base-06.png
+- path → Art &amp; Animation: Project Grimhold/ArtSource/PotBreak/frames/base/Pot-Break-base-07.png
+- path → Art &amp; Animation: Project Grimhold/ArtSource/PotBreak/frames/shards/Pot-Break-shards-00.png
+- path → Art &amp; Animation: Project Grimhold/ArtSource/PotBreak/frames/shards/Pot-Break-shards-01.png
+- path → Art &amp; Animation: Project Grimhold/ArtSource/PotBreak/frames/shards/Pot-Break-shards-02.png
+- path → Art &amp; Animation: Project Grimhold/ArtSource/PotBreak/frames/shards/Pot-Break-shards-03.png
+- path → Art &amp; Animation: Project Grimhold/ArtSource/PotBreak/frames/shards/Pot-Break-shards-04.png
+- path → Art &amp; Animation: Project Grimhold/ArtSource/PotBreak/frames/shards/Pot-Break-shards-05.png
+- path → Art &amp; Animation: Project Grimhold/ArtSource/PotBreak/frames/shards/Pot-Break-shards-06.png
+- path → Art &amp; Animation: Project Grimhold/ArtSource/PotBreak/frames/shards/Pot-Break-shards-07.png
+- path → Art &amp; Animation: Project Grimhold/ArtSource/PotBreak/tools/gen\_pot\_break.py
+- path → Art &amp; Animation: Project Grimhold/Assets/Art/Props/Pot-Break-Base-Sheet.png
+- path → Art &amp; Animation: Project Grimhold/Assets/Art/Props/Pot-Break-Base-Sheet.png.meta
+- path → Art &amp; Animation: Project Grimhold/Assets/Art/Props/Pot-Break-Shards-Sheet.png
+- path → Art &amp; Animation: Project Grimhold/Assets/Art/Props/Pot-Break-Shards-Sheet.png.meta
+- path → Art &amp; Animation: Project Grimhold/Assets/Art/Props/Pot-Break-Sheet.png
+- path → Art &amp; Animation: Project Grimhold/Assets/Art/Props/Pot-Break-Sheet.png.meta
+- path → Art &amp; Animation: Project Grimhold/Assets/Art/Props/Pot-Broken.png
+- path → Art &amp; Animation: Project Grimhold/Assets/Art/Props/Pot-Broken.png.meta
+- scope → Art &amp; Animation: animation
+- message-term → Art &amp; Animation: animation
+- path → Build &amp; Tooling: Project Grimhold/ArtSource/PotBreak/tools/gen\_pot\_break.py
+
+#### Diagnostics
+
+- No classification ambiguity detected.
 
 ### c9098b2db2b6e302a509cb12080005d6bba565e8
 

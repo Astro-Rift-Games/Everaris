@@ -1,9 +1,9 @@
 {
   "schemaVersion": 1,
-  "rawCommits": 1495,
-  "canonicalEntries": 1492,
+  "rawCommits": 1498,
+  "canonicalEntries": 1495,
   "before": {
-    "Features": 576,
+    "Features": 579,
     "Other Changes": 392,
     "Bug Fixes": 253,
     "Tests": 62,
@@ -13,7 +13,7 @@
     "Refactoring": 17
   },
   "after": {
-    "Features": 717,
+    "Features": 720,
     "Other Changes": 194,
     "Bug Fixes": 269,
     "Tests": 67,
@@ -25,26 +25,26 @@
   },
   "systemCountsOverlap": true,
   "systems": {
-    "Inventory & Loot": 599,
-    "Art & Animation": 306,
-    "Build & Tooling": 795,
-    "Tests": 964,
+    "Combat": 511,
+    "Inventory & Loot": 601,
+    "World & Visibility": 246,
+    "Art & Animation": 309,
+    "Build & Tooling": 798,
+    "Documentation": 518,
+    "Tests": 966,
+    "Networking & Sessions": 434,
     "Abilities": 178,
     "Input": 39,
-    "Networking & Sessions": 433,
-    "World & Visibility": 245,
-    "Documentation": 516,
     "Extraction": 217,
     "UI": 405,
     "Persistence & Backend": 374,
-    "Combat": 509,
     "Unassigned": 63,
     "Audio": 71,
     "Movement": 127
   },
   "canonical": {
     "sections": {
-      "Features": 716,
+      "Features": 719,
       "Other Changes": 193,
       "Bug Fixes": 268,
       "Tests": 67,
@@ -55,19 +55,19 @@
       "Refactoring": 30
     },
     "systems": {
-      "Inventory & Loot": 599,
-      "Art & Animation": 303,
-      "Build & Tooling": 793,
-      "Tests": 962,
+      "Combat": 509,
+      "Inventory & Loot": 601,
+      "World & Visibility": 244,
+      "Art & Animation": 306,
+      "Build & Tooling": 796,
+      "Documentation": 516,
+      "Tests": 964,
+      "Networking & Sessions": 434,
       "Abilities": 176,
       "Input": 39,
-      "Networking & Sessions": 433,
-      "World & Visibility": 243,
-      "Documentation": 514,
       "Extraction": 217,
       "UI": 404,
       "Persistence & Backend": 374,
-      "Combat": 507,
       "Unassigned": 63,
       "Audio": 71,
       "Movement": 127
@@ -79186,8 +79186,8 @@
       "title": "Unreleased",
       "version": "Unreleased",
       "tag": null,
-      "originalCommits": 618,
-      "canonicalEntries": 618
+      "originalCommits": 621,
+      "canonicalEntries": 621
     },
     {
       "key": "v0.5.0",
@@ -79231,6 +79231,1326 @@
     }
   ],
   "commits": [
+    {
+      "sha": "c4ab9cb86fad1d56052a7df178ffd2c773392ffb",
+      "url": "https://github.com/Astro-Rift-Games/ProjectGrimhold/commit/c4ab9cb86fad1d56052a7df178ffd2c773392ffb",
+      "subject": "feat(loot): highlight the F-selected pickup and show its item name",
+      "body": "The ground pickup that F would collect now swaps to its Interactable\nsprite on the local client and reverts when it stops being the\ncandidate. Its prompt shows the item name instead of the action, with\n\" xN\" above one unit, refreshed every frame so partial pickups update\nthe quantity. Loot stays on F; containers, corpses, doors, revive,\nsocial and altar prompts are unchanged.\n\nContracts to review:\n- LootDefinition gains an optional InteractableWorldSprite, not part\n  of validation; WorldSprite (also the held weapon sprite) is\n  untouched. 42 -Interactable sprites are assigned by sibling -Base\n  GUID to 97 definitions (55 GEM_* share RES_ATTUNEMENT_GEM).\n- NetworkLootPickup owns the swap through a local, non-networked\n  selected flag reset on Spawned/Despawned; LocalInteractionCandidate\n  Source pushes it and only releases the pickup it selected.\n\nTests:\n- EditMode: LootPickupPromptTextTests, LootPickupWorldSpriteTests,\n  LootDefinitionInteractableSpriteTests.\n- PlayMode: LootPickupPromptPlayModeTests,\n  LootPickupSelectionPlayModeTests.\n\nDocs: PlayerInteractionArchitecture (prompt and F-candidate pickup\nselection sprite), LootInteractionArchitecture; ODD tracker\nodd/tasks/loot-pickup-selection-feedback.md.\n\nPlayer-Added: The item you are about to pick up is highlighted, and its prompt shows the item's name and amount instead of a generic action.\n",
+      "date": "2026-12-07T15:54:06-03:00",
+      "files": [
+        "Project Grimhold/Assets/Scriptable Objects/Loot/Definitions/CON_EXPLOSIVE_BOMB.asset",
+        "Project Grimhold/Assets/Scriptable Objects/Loot/Definitions/CON_HEALTH_POTION.asset",
+        "Project Grimhold/Assets/Scriptable Objects/Loot/Definitions/CON_LOCKPICK.asset",
+        "Project Grimhold/Assets/Scriptable Objects/Loot/Definitions/CON_MANA_FRAGMENT.asset",
+        "Project Grimhold/Assets/Scriptable Objects/Loot/Definitions/CON_MANA_POTION.asset",
+        "Project Grimhold/Assets/Scriptable Objects/Loot/Definitions/CON_SELF_REVIVE.asset",
+        "Project Grimhold/Assets/Scriptable Objects/Loot/Definitions/CON_SMOKE_BOMB.asset",
+        "Project Grimhold/Assets/Scriptable Objects/Loot/Definitions/CON_THROWING_DAGGER.asset",
+        "Project Grimhold/Assets/Scriptable Objects/Loot/Definitions/Coins.asset",
+        "Project Grimhold/Assets/Scriptable Objects/Loot/Definitions/GEM_AGILITY_FRAGMENT.asset",
+        "Project Grimhold/Assets/Scriptable Objects/Loot/Definitions/GEM_AGILITY_GEM.asset",
+        "Project Grimhold/Assets/Scriptable Objects/Loot/Definitions/GEM_AGILITY_PERFECT.asset",
+        "Project Grimhold/Assets/Scriptable Objects/Loot/Definitions/GEM_AGILITY_SHARD.asset",
+        "Project Grimhold/Assets/Scriptable Objects/Loot/Definitions/GEM_ENERGY_FRAGMENT.asset",
+        "Project Grimhold/Assets/Scriptable Objects/Loot/Definitions/GEM_ENERGY_GEM.asset",
+        "Project Grimhold/Assets/Scriptable Objects/Loot/Definitions/GEM_ENERGY_PERFECT.asset",
+        "Project Grimhold/Assets/Scriptable Objects/Loot/Definitions/GEM_ENERGY_SHARD.asset",
+        "Project Grimhold/Assets/Scriptable Objects/Loot/Definitions/GEM_FIRE_FRAGMENT.asset",
+        "Project Grimhold/Assets/Scriptable Objects/Loot/Definitions/GEM_FIRE_GEM.asset",
+        "Project Grimhold/Assets/Scriptable Objects/Loot/Definitions/GEM_FIRE_PERFECT.asset",
+        "Project Grimhold/Assets/Scriptable Objects/Loot/Definitions/GEM_FIRE_SHARD.asset",
+        "Project Grimhold/Assets/Scriptable Objects/Loot/Definitions/GEM_FOCUS_FRAGMENT.asset",
+        "Project Grimhold/Assets/Scriptable Objects/Loot/Definitions/GEM_FOCUS_GEM.asset",
+        "Project Grimhold/Assets/Scriptable Objects/Loot/Definitions/GEM_FOCUS_PERFECT.asset",
+        "Project Grimhold/Assets/Scriptable Objects/Loot/Definitions/GEM_FOCUS_SHARD.asset",
+        "Project Grimhold/Assets/Scriptable Objects/Loot/Definitions/GEM_FORTITUDE_FRAGMENT.asset",
+        "Project Grimhold/Assets/Scriptable Objects/Loot/Definitions/GEM_FORTITUDE_GEM.asset",
+        "Project Grimhold/Assets/Scriptable Objects/Loot/Definitions/GEM_FORTITUDE_PERFECT.asset",
+        "Project Grimhold/Assets/Scriptable Objects/Loot/Definitions/GEM_FORTITUDE_SHARD.asset",
+        "Project Grimhold/Assets/Scriptable Objects/Loot/Definitions/GEM_GUARDIAN_FRAGMENT.asset",
+        "Project Grimhold/Assets/Scriptable Objects/Loot/Definitions/GEM_GUARDIAN_GEM.asset",
+        "Project Grimhold/Assets/Scriptable Objects/Loot/Definitions/GEM_GUARDIAN_PERFECT.asset",
+        "Project Grimhold/Assets/Scriptable Objects/Loot/Definitions/GEM_GUARDIAN_SHARD.asset",
+        "Project Grimhold/Assets/Scriptable Objects/Loot/Definitions/GEM_HEALING_GEM.asset",
+        "Project Grimhold/Assets/Scriptable Objects/Loot/Definitions/GEM_ICE_FRAGMENT.asset",
+        "Project Grimhold/Assets/Scriptable Objects/Loot/Definitions/GEM_ICE_GEM.asset",
+        "Project Grimhold/Assets/Scriptable Objects/Loot/Definitions/GEM_ICE_PERFECT.asset",
+        "Project Grimhold/Assets/Scriptable Objects/Loot/Definitions/GEM_ICE_SHARD.asset",
+        "Project Grimhold/Assets/Scriptable Objects/Loot/Definitions/GEM_LIGHTNING_FRAGMENT.asset",
+        "Project Grimhold/Assets/Scriptable Objects/Loot/Definitions/GEM_LIGHTNING_GEM.asset",
+        "Project Grimhold/Assets/Scriptable Objects/Loot/Definitions/GEM_LIGHTNING_PERFECT.asset",
+        "Project Grimhold/Assets/Scriptable Objects/Loot/Definitions/GEM_LIGHTNING_SHARD.asset",
+        "Project Grimhold/Assets/Scriptable Objects/Loot/Definitions/GEM_MAGIC_PROTECTION_FRAGMENT.asset",
+        "Project Grimhold/Assets/Scriptable Objects/Loot/Definitions/GEM_MAGIC_PROTECTION_GEM.asset",
+        "Project Grimhold/Assets/Scriptable Objects/Loot/Definitions/GEM_MAGIC_PROTECTION_PERFECT.asset",
+        "Project Grimhold/Assets/Scriptable Objects/Loot/Definitions/GEM_MAGIC_PROTECTION_SHARD.asset",
+        "Project Grimhold/Assets/Scriptable Objects/Loot/Definitions/GEM_MANA_FRAGMENT.asset",
+        "Project Grimhold/Assets/Scriptable Objects/Loot/Definitions/GEM_MANA_GEM.asset",
+        "Project Grimhold/Assets/Scriptable Objects/Loot/Definitions/GEM_MANA_PERFECT.asset",
+        "Project Grimhold/Assets/Scriptable Objects/Loot/Definitions/GEM_MANA_SHARD.asset",
+        "Project Grimhold/Assets/Scriptable Objects/Loot/Definitions/GEM_PHYSICAL_PROTECTION_FRAGMENT.asset",
+        "Project Grimhold/Assets/Scriptable Objects/Loot/Definitions/GEM_PHYSICAL_PROTECTION_GEM.asset",
+        "Project Grimhold/Assets/Scriptable Objects/Loot/Definitions/GEM_PHYSICAL_PROTECTION_PERFECT.asset",
+        "Project Grimhold/Assets/Scriptable Objects/Loot/Definitions/GEM_PHYSICAL_PROTECTION_SHARD.asset",
+        "Project Grimhold/Assets/Scriptable Objects/Loot/Definitions/GEM_RECOVERY_GEM.asset",
+        "Project Grimhold/Assets/Scriptable Objects/Loot/Definitions/GEM_STABILITY_GEM.asset",
+        "Project Grimhold/Assets/Scriptable Objects/Loot/Definitions/GEM_SWIFTNESS_FRAGMENT.asset",
+        "Project Grimhold/Assets/Scriptable Objects/Loot/Definitions/GEM_SWIFTNESS_GEM.asset",
+        "Project Grimhold/Assets/Scriptable Objects/Loot/Definitions/GEM_SWIFTNESS_PERFECT.asset",
+        "Project Grimhold/Assets/Scriptable Objects/Loot/Definitions/GEM_SWIFTNESS_SHARD.asset",
+        "Project Grimhold/Assets/Scriptable Objects/Loot/Definitions/GEM_TOXIC_FRAGMENT.asset",
+        "Project Grimhold/Assets/Scriptable Objects/Loot/Definitions/GEM_TOXIC_GEM.asset",
+        "Project Grimhold/Assets/Scriptable Objects/Loot/Definitions/GEM_TOXIC_PERFECT.asset",
+        "Project Grimhold/Assets/Scriptable Objects/Loot/Definitions/GEM_TOXIC_SHARD.asset",
+        "Project Grimhold/Assets/Scriptable Objects/Loot/Definitions/RES_ANCIENT_ARMOR.asset",
+        "Project Grimhold/Assets/Scriptable Objects/Loot/Definitions/RES_ANCIENT_ROOT.asset",
+        "Project Grimhold/Assets/Scriptable Objects/Loot/Definitions/RES_ATTUNEMENT_GEM.asset",
+        "Project Grimhold/Assets/Scriptable Objects/Loot/Definitions/RES_BAT_FANG.asset",
+        "Project Grimhold/Assets/Scriptable Objects/Loot/Definitions/RES_BAT_WING.asset",
+        "Project Grimhold/Assets/Scriptable Objects/Loot/Definitions/RES_BLACK_IRON.asset",
+        "Project Grimhold/Assets/Scriptable Objects/Loot/Definitions/RES_CORRUPT_MARROW.asset",
+        "Project Grimhold/Assets/Scriptable Objects/Loot/Definitions/RES_CUSTODIAN_SEAL.asset",
+        "Project Grimhold/Assets/Scriptable Objects/Loot/Definitions/RES_ETHER_DUST.asset",
+        "Project Grimhold/Assets/Scriptable Objects/Loot/Definitions/RES_GOBLIN_ARROWHEAD.asset",
+        "Project Grimhold/Assets/Scriptable Objects/Loot/Definitions/RES_GOBLIN_INSIGNIA.asset",
+        "Project Grimhold/Assets/Scriptable Objects/Loot/Definitions/RES_GOBLIN_SCRAP.asset",
+        "Project Grimhold/Assets/Scriptable Objects/Loot/Definitions/RES_GOLEM_CORE.asset",
+        "Project Grimhold/Assets/Scriptable Objects/Loot/Definitions/RES_LOST_GRIMOIRE_PAGE.asset",
+        "Project Grimhold/Assets/Scriptable Objects/Loot/Definitions/RES_RUNE_FRAGMENT.asset",
+        "Project Grimhold/Assets/Scriptable Objects/Loot/Definitions/RES_SLIME_CORE.asset",
+        "Project Grimhold/Assets/Scriptable Objects/Loot/Definitions/RES_SLIME_GEL.asset",
+        "Project Grimhold/Assets/Scriptable Objects/Loot/Definitions/RES_SOUL_FRAGMENT.asset",
+        "Project Grimhold/Assets/Scriptable Objects/Loot/Definitions/RES_SPECTRAL_ESSENCE.asset",
+        "Project Grimhold/Assets/Scriptable Objects/Loot/Definitions/RES_TANNED_LEATHER.asset",
+        "Project Grimhold/Assets/Scriptable Objects/Loot/Definitions/RES_WITHERED_BONE.asset",
+        "Project Grimhold/Assets/Scriptable Objects/Loot/Definitions/TRE_CHALICE.asset",
+        "Project Grimhold/Assets/Scriptable Objects/Loot/Definitions/TRE_CHAOS_COIN.asset",
+        "Project Grimhold/Assets/Scriptable Objects/Loot/Definitions/TRE_CROWN.asset",
+        "Project Grimhold/Assets/Scriptable Objects/Loot/Definitions/TRE_FAMINE_IDOL.asset",
+        "Project Grimhold/Assets/Scriptable Objects/Loot/Definitions/TRE_PILGRIM_LIGHT.asset",
+        "Project Grimhold/Assets/Scriptable Objects/Loot/Definitions/TRE_SANCTUARY_HEART.asset",
+        "Project Grimhold/Assets/Scriptable Objects/Loot/Definitions/TRE_VOID_BELL.asset",
+        "Project Grimhold/Assets/Scriptable Objects/Loot/Definitions/TRE_WANDERER_EYE.asset",
+        "Project Grimhold/Assets/Scriptable Objects/Loot/Definitions/UTIL_PORTABLE_LADDER.asset",
+        "Project Grimhold/Assets/Scriptable Objects/Loot/Definitions/UTIL_ROPE.asset",
+        "Project Grimhold/Assets/Scriptable Objects/Loot/Definitions/UTL_ARCANE_DETECTOR.asset",
+        "Project Grimhold/Assets/Scriptable Objects/Loot/Definitions/UTL_RUNE_COMPASS.asset",
+        "Project Grimhold/Assets/Scripts/Gameplay/NetworkLootPickup.cs",
+        "Project Grimhold/Assets/Scripts/Gameplay/Presentation/LootPickupWorldSprite.cs",
+        "Project Grimhold/Assets/Scripts/Gameplay/Presentation/LootPickupWorldSprite.cs.meta",
+        "Project Grimhold/Assets/Scripts/Loot/LootDefinition.cs",
+        "Project Grimhold/Assets/Scripts/Player/Presentation/LocalInteractionCandidateSource.cs",
+        "Project Grimhold/Assets/Scripts/Player/Presentation/LootPickupPromptText.cs",
+        "Project Grimhold/Assets/Scripts/Player/Presentation/LootPickupPromptText.cs.meta",
+        "Project Grimhold/Assets/Tests/EditMode/Editor/Loot/LootDefinitionInteractableSpriteTests.cs",
+        "Project Grimhold/Assets/Tests/EditMode/Editor/Loot/LootDefinitionInteractableSpriteTests.cs.meta",
+        "Project Grimhold/Assets/Tests/EditMode/Editor/Presentation/LootPickupPromptTextTests.cs",
+        "Project Grimhold/Assets/Tests/EditMode/Editor/Presentation/LootPickupPromptTextTests.cs.meta",
+        "Project Grimhold/Assets/Tests/EditMode/Editor/Presentation/LootPickupWorldSpriteTests.cs",
+        "Project Grimhold/Assets/Tests/EditMode/Editor/Presentation/LootPickupWorldSpriteTests.cs.meta",
+        "Project Grimhold/Assets/Tests/PlayMode/Presentation/LootPickupPromptPlayModeTests.cs",
+        "Project Grimhold/Assets/Tests/PlayMode/Presentation/LootPickupPromptPlayModeTests.cs.meta",
+        "Project Grimhold/Assets/Tests/PlayMode/Presentation/LootPickupSelectionPlayModeTests.cs",
+        "Project Grimhold/Assets/Tests/PlayMode/Presentation/LootPickupSelectionPlayModeTests.cs.meta",
+        "Project Grimhold/Docs/Architecture/LootInteractionArchitecture.md",
+        "Project Grimhold/Docs/Architecture/PlayerInteractionArchitecture.md",
+        "Project Grimhold/odd/tasks/loot-pickup-selection-feedback.md"
+      ],
+      "originalType": "feat",
+      "originalScope": "loot",
+      "originalSection": "Features",
+      "breaking": false,
+      "reverts": null,
+      "section": "Features",
+      "confidence": "explicit",
+      "systems": [
+        "Combat",
+        "Inventory & Loot",
+        "World & Visibility",
+        "Art & Animation",
+        "Build & Tooling",
+        "Documentation",
+        "Tests"
+      ],
+      "evidence": [
+        {
+          "source": "type",
+          "value": "feat",
+          "supports": "Features"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Scriptable Objects/Loot/Definitions/CON_HEALTH_POTION.asset",
+          "supports": "Combat"
+        },
+        {
+          "source": "message-term",
+          "value": "weapon",
+          "supports": "Combat"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Scriptable Objects/Loot/Definitions/CON_EXPLOSIVE_BOMB.asset",
+          "supports": "Inventory & Loot"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Scriptable Objects/Loot/Definitions/CON_HEALTH_POTION.asset",
+          "supports": "Inventory & Loot"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Scriptable Objects/Loot/Definitions/CON_LOCKPICK.asset",
+          "supports": "Inventory & Loot"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Scriptable Objects/Loot/Definitions/CON_MANA_FRAGMENT.asset",
+          "supports": "Inventory & Loot"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Scriptable Objects/Loot/Definitions/CON_MANA_POTION.asset",
+          "supports": "Inventory & Loot"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Scriptable Objects/Loot/Definitions/CON_SELF_REVIVE.asset",
+          "supports": "Inventory & Loot"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Scriptable Objects/Loot/Definitions/CON_SMOKE_BOMB.asset",
+          "supports": "Inventory & Loot"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Scriptable Objects/Loot/Definitions/CON_THROWING_DAGGER.asset",
+          "supports": "Inventory & Loot"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Scriptable Objects/Loot/Definitions/Coins.asset",
+          "supports": "Inventory & Loot"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Scriptable Objects/Loot/Definitions/GEM_AGILITY_FRAGMENT.asset",
+          "supports": "Inventory & Loot"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Scriptable Objects/Loot/Definitions/GEM_AGILITY_GEM.asset",
+          "supports": "Inventory & Loot"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Scriptable Objects/Loot/Definitions/GEM_AGILITY_PERFECT.asset",
+          "supports": "Inventory & Loot"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Scriptable Objects/Loot/Definitions/GEM_AGILITY_SHARD.asset",
+          "supports": "Inventory & Loot"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Scriptable Objects/Loot/Definitions/GEM_ENERGY_FRAGMENT.asset",
+          "supports": "Inventory & Loot"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Scriptable Objects/Loot/Definitions/GEM_ENERGY_GEM.asset",
+          "supports": "Inventory & Loot"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Scriptable Objects/Loot/Definitions/GEM_ENERGY_PERFECT.asset",
+          "supports": "Inventory & Loot"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Scriptable Objects/Loot/Definitions/GEM_ENERGY_SHARD.asset",
+          "supports": "Inventory & Loot"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Scriptable Objects/Loot/Definitions/GEM_FIRE_FRAGMENT.asset",
+          "supports": "Inventory & Loot"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Scriptable Objects/Loot/Definitions/GEM_FIRE_GEM.asset",
+          "supports": "Inventory & Loot"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Scriptable Objects/Loot/Definitions/GEM_FIRE_PERFECT.asset",
+          "supports": "Inventory & Loot"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Scriptable Objects/Loot/Definitions/GEM_FIRE_SHARD.asset",
+          "supports": "Inventory & Loot"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Scriptable Objects/Loot/Definitions/GEM_FOCUS_FRAGMENT.asset",
+          "supports": "Inventory & Loot"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Scriptable Objects/Loot/Definitions/GEM_FOCUS_GEM.asset",
+          "supports": "Inventory & Loot"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Scriptable Objects/Loot/Definitions/GEM_FOCUS_PERFECT.asset",
+          "supports": "Inventory & Loot"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Scriptable Objects/Loot/Definitions/GEM_FOCUS_SHARD.asset",
+          "supports": "Inventory & Loot"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Scriptable Objects/Loot/Definitions/GEM_FORTITUDE_FRAGMENT.asset",
+          "supports": "Inventory & Loot"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Scriptable Objects/Loot/Definitions/GEM_FORTITUDE_GEM.asset",
+          "supports": "Inventory & Loot"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Scriptable Objects/Loot/Definitions/GEM_FORTITUDE_PERFECT.asset",
+          "supports": "Inventory & Loot"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Scriptable Objects/Loot/Definitions/GEM_FORTITUDE_SHARD.asset",
+          "supports": "Inventory & Loot"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Scriptable Objects/Loot/Definitions/GEM_GUARDIAN_FRAGMENT.asset",
+          "supports": "Inventory & Loot"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Scriptable Objects/Loot/Definitions/GEM_GUARDIAN_GEM.asset",
+          "supports": "Inventory & Loot"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Scriptable Objects/Loot/Definitions/GEM_GUARDIAN_PERFECT.asset",
+          "supports": "Inventory & Loot"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Scriptable Objects/Loot/Definitions/GEM_GUARDIAN_SHARD.asset",
+          "supports": "Inventory & Loot"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Scriptable Objects/Loot/Definitions/GEM_HEALING_GEM.asset",
+          "supports": "Inventory & Loot"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Scriptable Objects/Loot/Definitions/GEM_ICE_FRAGMENT.asset",
+          "supports": "Inventory & Loot"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Scriptable Objects/Loot/Definitions/GEM_ICE_GEM.asset",
+          "supports": "Inventory & Loot"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Scriptable Objects/Loot/Definitions/GEM_ICE_PERFECT.asset",
+          "supports": "Inventory & Loot"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Scriptable Objects/Loot/Definitions/GEM_ICE_SHARD.asset",
+          "supports": "Inventory & Loot"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Scriptable Objects/Loot/Definitions/GEM_LIGHTNING_FRAGMENT.asset",
+          "supports": "Inventory & Loot"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Scriptable Objects/Loot/Definitions/GEM_LIGHTNING_GEM.asset",
+          "supports": "Inventory & Loot"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Scriptable Objects/Loot/Definitions/GEM_LIGHTNING_PERFECT.asset",
+          "supports": "Inventory & Loot"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Scriptable Objects/Loot/Definitions/GEM_LIGHTNING_SHARD.asset",
+          "supports": "Inventory & Loot"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Scriptable Objects/Loot/Definitions/GEM_MAGIC_PROTECTION_FRAGMENT.asset",
+          "supports": "Inventory & Loot"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Scriptable Objects/Loot/Definitions/GEM_MAGIC_PROTECTION_GEM.asset",
+          "supports": "Inventory & Loot"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Scriptable Objects/Loot/Definitions/GEM_MAGIC_PROTECTION_PERFECT.asset",
+          "supports": "Inventory & Loot"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Scriptable Objects/Loot/Definitions/GEM_MAGIC_PROTECTION_SHARD.asset",
+          "supports": "Inventory & Loot"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Scriptable Objects/Loot/Definitions/GEM_MANA_FRAGMENT.asset",
+          "supports": "Inventory & Loot"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Scriptable Objects/Loot/Definitions/GEM_MANA_GEM.asset",
+          "supports": "Inventory & Loot"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Scriptable Objects/Loot/Definitions/GEM_MANA_PERFECT.asset",
+          "supports": "Inventory & Loot"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Scriptable Objects/Loot/Definitions/GEM_MANA_SHARD.asset",
+          "supports": "Inventory & Loot"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Scriptable Objects/Loot/Definitions/GEM_PHYSICAL_PROTECTION_FRAGMENT.asset",
+          "supports": "Inventory & Loot"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Scriptable Objects/Loot/Definitions/GEM_PHYSICAL_PROTECTION_GEM.asset",
+          "supports": "Inventory & Loot"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Scriptable Objects/Loot/Definitions/GEM_PHYSICAL_PROTECTION_PERFECT.asset",
+          "supports": "Inventory & Loot"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Scriptable Objects/Loot/Definitions/GEM_PHYSICAL_PROTECTION_SHARD.asset",
+          "supports": "Inventory & Loot"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Scriptable Objects/Loot/Definitions/GEM_RECOVERY_GEM.asset",
+          "supports": "Inventory & Loot"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Scriptable Objects/Loot/Definitions/GEM_STABILITY_GEM.asset",
+          "supports": "Inventory & Loot"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Scriptable Objects/Loot/Definitions/GEM_SWIFTNESS_FRAGMENT.asset",
+          "supports": "Inventory & Loot"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Scriptable Objects/Loot/Definitions/GEM_SWIFTNESS_GEM.asset",
+          "supports": "Inventory & Loot"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Scriptable Objects/Loot/Definitions/GEM_SWIFTNESS_PERFECT.asset",
+          "supports": "Inventory & Loot"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Scriptable Objects/Loot/Definitions/GEM_SWIFTNESS_SHARD.asset",
+          "supports": "Inventory & Loot"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Scriptable Objects/Loot/Definitions/GEM_TOXIC_FRAGMENT.asset",
+          "supports": "Inventory & Loot"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Scriptable Objects/Loot/Definitions/GEM_TOXIC_GEM.asset",
+          "supports": "Inventory & Loot"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Scriptable Objects/Loot/Definitions/GEM_TOXIC_PERFECT.asset",
+          "supports": "Inventory & Loot"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Scriptable Objects/Loot/Definitions/GEM_TOXIC_SHARD.asset",
+          "supports": "Inventory & Loot"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Scriptable Objects/Loot/Definitions/RES_ANCIENT_ARMOR.asset",
+          "supports": "Inventory & Loot"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Scriptable Objects/Loot/Definitions/RES_ANCIENT_ROOT.asset",
+          "supports": "Inventory & Loot"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Scriptable Objects/Loot/Definitions/RES_ATTUNEMENT_GEM.asset",
+          "supports": "Inventory & Loot"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Scriptable Objects/Loot/Definitions/RES_BAT_FANG.asset",
+          "supports": "Inventory & Loot"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Scriptable Objects/Loot/Definitions/RES_BAT_WING.asset",
+          "supports": "Inventory & Loot"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Scriptable Objects/Loot/Definitions/RES_BLACK_IRON.asset",
+          "supports": "Inventory & Loot"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Scriptable Objects/Loot/Definitions/RES_CORRUPT_MARROW.asset",
+          "supports": "Inventory & Loot"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Scriptable Objects/Loot/Definitions/RES_CUSTODIAN_SEAL.asset",
+          "supports": "Inventory & Loot"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Scriptable Objects/Loot/Definitions/RES_ETHER_DUST.asset",
+          "supports": "Inventory & Loot"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Scriptable Objects/Loot/Definitions/RES_GOBLIN_ARROWHEAD.asset",
+          "supports": "Inventory & Loot"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Scriptable Objects/Loot/Definitions/RES_GOBLIN_INSIGNIA.asset",
+          "supports": "Inventory & Loot"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Scriptable Objects/Loot/Definitions/RES_GOBLIN_SCRAP.asset",
+          "supports": "Inventory & Loot"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Scriptable Objects/Loot/Definitions/RES_GOLEM_CORE.asset",
+          "supports": "Inventory & Loot"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Scriptable Objects/Loot/Definitions/RES_LOST_GRIMOIRE_PAGE.asset",
+          "supports": "Inventory & Loot"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Scriptable Objects/Loot/Definitions/RES_RUNE_FRAGMENT.asset",
+          "supports": "Inventory & Loot"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Scriptable Objects/Loot/Definitions/RES_SLIME_CORE.asset",
+          "supports": "Inventory & Loot"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Scriptable Objects/Loot/Definitions/RES_SLIME_GEL.asset",
+          "supports": "Inventory & Loot"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Scriptable Objects/Loot/Definitions/RES_SOUL_FRAGMENT.asset",
+          "supports": "Inventory & Loot"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Scriptable Objects/Loot/Definitions/RES_SPECTRAL_ESSENCE.asset",
+          "supports": "Inventory & Loot"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Scriptable Objects/Loot/Definitions/RES_TANNED_LEATHER.asset",
+          "supports": "Inventory & Loot"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Scriptable Objects/Loot/Definitions/RES_WITHERED_BONE.asset",
+          "supports": "Inventory & Loot"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Scriptable Objects/Loot/Definitions/TRE_CHALICE.asset",
+          "supports": "Inventory & Loot"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Scriptable Objects/Loot/Definitions/TRE_CHAOS_COIN.asset",
+          "supports": "Inventory & Loot"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Scriptable Objects/Loot/Definitions/TRE_CROWN.asset",
+          "supports": "Inventory & Loot"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Scriptable Objects/Loot/Definitions/TRE_FAMINE_IDOL.asset",
+          "supports": "Inventory & Loot"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Scriptable Objects/Loot/Definitions/TRE_PILGRIM_LIGHT.asset",
+          "supports": "Inventory & Loot"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Scriptable Objects/Loot/Definitions/TRE_SANCTUARY_HEART.asset",
+          "supports": "Inventory & Loot"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Scriptable Objects/Loot/Definitions/TRE_VOID_BELL.asset",
+          "supports": "Inventory & Loot"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Scriptable Objects/Loot/Definitions/TRE_WANDERER_EYE.asset",
+          "supports": "Inventory & Loot"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Scriptable Objects/Loot/Definitions/UTIL_PORTABLE_LADDER.asset",
+          "supports": "Inventory & Loot"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Scriptable Objects/Loot/Definitions/UTIL_ROPE.asset",
+          "supports": "Inventory & Loot"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Scriptable Objects/Loot/Definitions/UTL_ARCANE_DETECTOR.asset",
+          "supports": "Inventory & Loot"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Scriptable Objects/Loot/Definitions/UTL_RUNE_COMPASS.asset",
+          "supports": "Inventory & Loot"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Scripts/Gameplay/NetworkLootPickup.cs",
+          "supports": "Inventory & Loot"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Scripts/Gameplay/Presentation/LootPickupWorldSprite.cs",
+          "supports": "Inventory & Loot"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Scripts/Gameplay/Presentation/LootPickupWorldSprite.cs.meta",
+          "supports": "Inventory & Loot"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Scripts/Loot/LootDefinition.cs",
+          "supports": "Inventory & Loot"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Scripts/Player/Presentation/LocalInteractionCandidateSource.cs",
+          "supports": "Inventory & Loot"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Scripts/Player/Presentation/LootPickupPromptText.cs",
+          "supports": "Inventory & Loot"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Scripts/Player/Presentation/LootPickupPromptText.cs.meta",
+          "supports": "Inventory & Loot"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/Loot/LootDefinitionInteractableSpriteTests.cs",
+          "supports": "Inventory & Loot"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/Loot/LootDefinitionInteractableSpriteTests.cs.meta",
+          "supports": "Inventory & Loot"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/Presentation/LootPickupPromptTextTests.cs",
+          "supports": "Inventory & Loot"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/Presentation/LootPickupPromptTextTests.cs.meta",
+          "supports": "Inventory & Loot"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/Presentation/LootPickupWorldSpriteTests.cs",
+          "supports": "Inventory & Loot"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/Presentation/LootPickupWorldSpriteTests.cs.meta",
+          "supports": "Inventory & Loot"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/PlayMode/Presentation/LootPickupPromptPlayModeTests.cs",
+          "supports": "Inventory & Loot"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/PlayMode/Presentation/LootPickupPromptPlayModeTests.cs.meta",
+          "supports": "Inventory & Loot"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/PlayMode/Presentation/LootPickupSelectionPlayModeTests.cs",
+          "supports": "Inventory & Loot"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/PlayMode/Presentation/LootPickupSelectionPlayModeTests.cs.meta",
+          "supports": "Inventory & Loot"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Docs/Architecture/LootInteractionArchitecture.md",
+          "supports": "Inventory & Loot"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Docs/Architecture/PlayerInteractionArchitecture.md",
+          "supports": "Inventory & Loot"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/odd/tasks/loot-pickup-selection-feedback.md",
+          "supports": "Inventory & Loot"
+        },
+        {
+          "source": "scope",
+          "value": "loot",
+          "supports": "Inventory & Loot"
+        },
+        {
+          "source": "message-term",
+          "value": "loot",
+          "supports": "Inventory & Loot"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Scripts/Gameplay/Presentation/LootPickupWorldSprite.cs",
+          "supports": "World & Visibility"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Scripts/Gameplay/Presentation/LootPickupWorldSprite.cs.meta",
+          "supports": "World & Visibility"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/Presentation/LootPickupWorldSpriteTests.cs",
+          "supports": "World & Visibility"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/Presentation/LootPickupWorldSpriteTests.cs.meta",
+          "supports": "World & Visibility"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Scripts/Gameplay/Presentation/LootPickupWorldSprite.cs",
+          "supports": "Art & Animation"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Scripts/Gameplay/Presentation/LootPickupWorldSprite.cs.meta",
+          "supports": "Art & Animation"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/Loot/LootDefinitionInteractableSpriteTests.cs",
+          "supports": "Art & Animation"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/Loot/LootDefinitionInteractableSpriteTests.cs.meta",
+          "supports": "Art & Animation"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/Presentation/LootPickupWorldSpriteTests.cs",
+          "supports": "Art & Animation"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/Presentation/LootPickupWorldSpriteTests.cs.meta",
+          "supports": "Art & Animation"
+        },
+        {
+          "source": "message-term",
+          "value": "sprite",
+          "supports": "Art & Animation"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/Loot/LootDefinitionInteractableSpriteTests.cs",
+          "supports": "Build & Tooling"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/Loot/LootDefinitionInteractableSpriteTests.cs.meta",
+          "supports": "Build & Tooling"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/Presentation/LootPickupPromptTextTests.cs",
+          "supports": "Build & Tooling"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/Presentation/LootPickupPromptTextTests.cs.meta",
+          "supports": "Build & Tooling"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/Presentation/LootPickupWorldSpriteTests.cs",
+          "supports": "Build & Tooling"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/Presentation/LootPickupWorldSpriteTests.cs.meta",
+          "supports": "Build & Tooling"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Docs/Architecture/LootInteractionArchitecture.md",
+          "supports": "Documentation"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Docs/Architecture/PlayerInteractionArchitecture.md",
+          "supports": "Documentation"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/Loot/LootDefinitionInteractableSpriteTests.cs",
+          "supports": "Tests"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/Loot/LootDefinitionInteractableSpriteTests.cs.meta",
+          "supports": "Tests"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/Presentation/LootPickupPromptTextTests.cs",
+          "supports": "Tests"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/Presentation/LootPickupPromptTextTests.cs.meta",
+          "supports": "Tests"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/Presentation/LootPickupWorldSpriteTests.cs",
+          "supports": "Tests"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/Presentation/LootPickupWorldSpriteTests.cs.meta",
+          "supports": "Tests"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/PlayMode/Presentation/LootPickupPromptPlayModeTests.cs",
+          "supports": "Tests"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/PlayMode/Presentation/LootPickupPromptPlayModeTests.cs.meta",
+          "supports": "Tests"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/PlayMode/Presentation/LootPickupSelectionPlayModeTests.cs",
+          "supports": "Tests"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/PlayMode/Presentation/LootPickupSelectionPlayModeTests.cs.meta",
+          "supports": "Tests"
+        },
+        {
+          "source": "message-term",
+          "value": "Tests",
+          "supports": "Tests"
+        }
+      ],
+      "diagnostics": [],
+      "generic": false,
+      "secondary": false
+    },
+    {
+      "sha": "ff5cbc2806b591acbb65bf566fa3dca4681aaaee",
+      "url": "https://github.com/Astro-Rift-Games/ProjectGrimhold/commit/ff5cbc2806b591acbb65bf566fa3dca4681aaaee",
+      "subject": "feat(loot): crack jars on hit and play their break on destruction",
+      "body": "Jars now show their damage and destruction with the new break art. A\nlocal presenter on JarBreakable observes replicated BreakableObject\nstate and only swaps sprites, so destruction, collider and registry\nremoval and Loot generation stay with BreakableObject and pickups never\nwait for the animation.\n\n- Damaged but alive (0 < Health < MaximumHealth): the intact renderer\n  shows the cracked frame. It is a state, so late joiners see it too.\n- On the observed IsDestroyed edge the explosion (frames 2-7, 0.47 s)\n  plays once and holds the remains; an already destroyed jar at spawn\n  (late join, Host Migration restore) shows the remains directly.\n- The explosion is drawn by two renderers in lockstep: Remains (stump,\n  Characters/100 like the intact jar) and RemainsShards (Floor/30,\n  above every Floor renderer), so shards no longer draw over walls\n  while the stump still sorts like the intact jar.\n- BreakableObject only gains a read-only MaximumHealth. The crate\n  prefab and other breakables are unchanged.\n\nTests:\n- BreakableDestructionPresentationStateTests: seeding, crack state,\n  explosion timing, hold and no restart.\n- JarBreakableTests: sheet slicing and anchoring, layer composite,\n  prefab wiring and sorting, Floor lighting, crate untouched.\n- RaidPropPrefabTests: jar remains contract updated.\n- BreakableObjectPlayModeTests: one-hit and two-hit explosion, crack,\n  seeded destroyed and damaged spawns, Loot present while playing.\n\nDocs: BreakableLootArchitecture destruction presentation section.\n\nPlayer-Added: Jars crack when you hit them and burst into shards when they break, leaving their remains on the floor.\n",
+      "date": "2026-12-07T15:52:55-03:00",
+      "files": [
+        "Project Grimhold/Assets/Prefabs/JarBreakable.prefab",
+        "Project Grimhold/Assets/Scripts/Gameplay/BreakableObject.cs",
+        "Project Grimhold/Assets/Scripts/Gameplay/Presentation/BreakableDestructionPresentationState.cs",
+        "Project Grimhold/Assets/Scripts/Gameplay/Presentation/BreakableDestructionPresentationState.cs.meta",
+        "Project Grimhold/Assets/Scripts/Gameplay/Presentation/BreakableDestructionPresenter.cs",
+        "Project Grimhold/Assets/Scripts/Gameplay/Presentation/BreakableDestructionPresenter.cs.meta",
+        "Project Grimhold/Assets/Tests/EditMode/Editor/Loot/BreakableDestructionPresentationStateTests.cs",
+        "Project Grimhold/Assets/Tests/EditMode/Editor/Loot/BreakableDestructionPresentationStateTests.cs.meta",
+        "Project Grimhold/Assets/Tests/EditMode/Editor/Loot/JarBreakableTests.cs",
+        "Project Grimhold/Assets/Tests/EditMode/Editor/Loot/RaidPropPrefabTests.cs",
+        "Project Grimhold/Assets/Tests/PlayMode/BreakableObjectPlayModeTests.cs",
+        "Project Grimhold/Docs/Architecture/BreakableLootArchitecture.md"
+      ],
+      "originalType": "feat",
+      "originalScope": "loot",
+      "originalSection": "Features",
+      "breaking": false,
+      "reverts": null,
+      "section": "Features",
+      "confidence": "explicit",
+      "systems": [
+        "Combat",
+        "Inventory & Loot",
+        "Networking & Sessions",
+        "Art & Animation",
+        "Build & Tooling",
+        "Documentation",
+        "Tests"
+      ],
+      "evidence": [
+        {
+          "source": "type",
+          "value": "feat",
+          "supports": "Features"
+        },
+        {
+          "source": "message-term",
+          "value": "damage",
+          "supports": "Combat"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/Loot/BreakableDestructionPresentationStateTests.cs",
+          "supports": "Inventory & Loot"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/Loot/BreakableDestructionPresentationStateTests.cs.meta",
+          "supports": "Inventory & Loot"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/Loot/JarBreakableTests.cs",
+          "supports": "Inventory & Loot"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/Loot/RaidPropPrefabTests.cs",
+          "supports": "Inventory & Loot"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Docs/Architecture/BreakableLootArchitecture.md",
+          "supports": "Inventory & Loot"
+        },
+        {
+          "source": "scope",
+          "value": "loot",
+          "supports": "Inventory & Loot"
+        },
+        {
+          "source": "message-term",
+          "value": "loot",
+          "supports": "Inventory & Loot"
+        },
+        {
+          "source": "message-term",
+          "value": "Host Migration",
+          "supports": "Networking & Sessions"
+        },
+        {
+          "source": "message-term",
+          "value": "sprites",
+          "supports": "Art & Animation"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/Loot/BreakableDestructionPresentationStateTests.cs",
+          "supports": "Build & Tooling"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/Loot/BreakableDestructionPresentationStateTests.cs.meta",
+          "supports": "Build & Tooling"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/Loot/JarBreakableTests.cs",
+          "supports": "Build & Tooling"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/Loot/RaidPropPrefabTests.cs",
+          "supports": "Build & Tooling"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Docs/Architecture/BreakableLootArchitecture.md",
+          "supports": "Documentation"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/Loot/BreakableDestructionPresentationStateTests.cs",
+          "supports": "Tests"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/Loot/BreakableDestructionPresentationStateTests.cs.meta",
+          "supports": "Tests"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/Loot/JarBreakableTests.cs",
+          "supports": "Tests"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/Loot/RaidPropPrefabTests.cs",
+          "supports": "Tests"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/PlayMode/BreakableObjectPlayModeTests.cs",
+          "supports": "Tests"
+        },
+        {
+          "source": "message-term",
+          "value": "Tests",
+          "supports": "Tests"
+        }
+      ],
+      "diagnostics": [],
+      "generic": false,
+      "secondary": false
+    },
+    {
+      "sha": "63916853daea952b3c09f957c43a69934aeaa835",
+      "url": "https://github.com/Astro-Rift-Games/ProjectGrimhold/commit/63916853daea952b3c09f957c43a69934aeaa835",
+      "subject": "feat(animation): add jar break frames, layered sheets and source",
+      "body": "Add the editable jar break animation built from the existing Pot-Close\nand Pot-Open sprites: 8 frames of 64x64 (intact, cracks, split, burst,\nfall, impact, settle, remains) with durations 80, 70, 60, 60, 60, 70,\n70 and 150 ms, using only the original palette.\n\n- Pot-Break-Sheet: combined 8-cell strip; frame 0 equals Pot-Close\n  pixel-exactly and frame 1 is the cracked look.\n- Pot-Break-Base-Sheet / Pot-Break-Shards-Sheet: the explosion\n  (frames 2-7) split into a stump layer and a shards/dust layer that\n  composite back to the combined frames and never overlap.\n- Pot-Broken: standalone remains sprite (frame 7).\n- All sheets import as 64x64 grid slices, PPU 16, Point, uncompressed,\n  pivot (0.5, 0.5078125) so every cell lines up with Pot-Close_0.\n\nThe Aseprite source has Base and Shards layers and a Break tag.\ngen_pot_break.py regenerates every frame and sheet deterministically and\nasserts the pixel contracts. README documents layers, import and\nregeneration.\n",
+      "date": "2026-12-07T15:52:36-03:00",
+      "files": [
+        "Project Grimhold/ArtSource/PotBreak/.gitignore",
+        "Project Grimhold/ArtSource/PotBreak/README.md",
+        "Project Grimhold/ArtSource/PotBreak/aseprite/Pot-Break.aseprite",
+        "Project Grimhold/ArtSource/PotBreak/frames/Pot-Break-00.png",
+        "Project Grimhold/ArtSource/PotBreak/frames/Pot-Break-01.png",
+        "Project Grimhold/ArtSource/PotBreak/frames/Pot-Break-02.png",
+        "Project Grimhold/ArtSource/PotBreak/frames/Pot-Break-03.png",
+        "Project Grimhold/ArtSource/PotBreak/frames/Pot-Break-04.png",
+        "Project Grimhold/ArtSource/PotBreak/frames/Pot-Break-05.png",
+        "Project Grimhold/ArtSource/PotBreak/frames/Pot-Break-06.png",
+        "Project Grimhold/ArtSource/PotBreak/frames/Pot-Break-07.png",
+        "Project Grimhold/ArtSource/PotBreak/frames/base/Pot-Break-base-00.png",
+        "Project Grimhold/ArtSource/PotBreak/frames/base/Pot-Break-base-01.png",
+        "Project Grimhold/ArtSource/PotBreak/frames/base/Pot-Break-base-02.png",
+        "Project Grimhold/ArtSource/PotBreak/frames/base/Pot-Break-base-03.png",
+        "Project Grimhold/ArtSource/PotBreak/frames/base/Pot-Break-base-04.png",
+        "Project Grimhold/ArtSource/PotBreak/frames/base/Pot-Break-base-05.png",
+        "Project Grimhold/ArtSource/PotBreak/frames/base/Pot-Break-base-06.png",
+        "Project Grimhold/ArtSource/PotBreak/frames/base/Pot-Break-base-07.png",
+        "Project Grimhold/ArtSource/PotBreak/frames/shards/Pot-Break-shards-00.png",
+        "Project Grimhold/ArtSource/PotBreak/frames/shards/Pot-Break-shards-01.png",
+        "Project Grimhold/ArtSource/PotBreak/frames/shards/Pot-Break-shards-02.png",
+        "Project Grimhold/ArtSource/PotBreak/frames/shards/Pot-Break-shards-03.png",
+        "Project Grimhold/ArtSource/PotBreak/frames/shards/Pot-Break-shards-04.png",
+        "Project Grimhold/ArtSource/PotBreak/frames/shards/Pot-Break-shards-05.png",
+        "Project Grimhold/ArtSource/PotBreak/frames/shards/Pot-Break-shards-06.png",
+        "Project Grimhold/ArtSource/PotBreak/frames/shards/Pot-Break-shards-07.png",
+        "Project Grimhold/ArtSource/PotBreak/tools/gen_pot_break.py",
+        "Project Grimhold/Assets/Art/Props/Pot-Break-Base-Sheet.png",
+        "Project Grimhold/Assets/Art/Props/Pot-Break-Base-Sheet.png.meta",
+        "Project Grimhold/Assets/Art/Props/Pot-Break-Shards-Sheet.png",
+        "Project Grimhold/Assets/Art/Props/Pot-Break-Shards-Sheet.png.meta",
+        "Project Grimhold/Assets/Art/Props/Pot-Break-Sheet.png",
+        "Project Grimhold/Assets/Art/Props/Pot-Break-Sheet.png.meta",
+        "Project Grimhold/Assets/Art/Props/Pot-Broken.png",
+        "Project Grimhold/Assets/Art/Props/Pot-Broken.png.meta"
+      ],
+      "originalType": "feat",
+      "originalScope": "animation",
+      "originalSection": "Features",
+      "breaking": false,
+      "reverts": null,
+      "section": "Features",
+      "confidence": "explicit",
+      "systems": [
+        "Art & Animation",
+        "Build & Tooling"
+      ],
+      "evidence": [
+        {
+          "source": "type",
+          "value": "feat",
+          "supports": "Features"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/ArtSource/PotBreak/.gitignore",
+          "supports": "Art & Animation"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/ArtSource/PotBreak/README.md",
+          "supports": "Art & Animation"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/ArtSource/PotBreak/aseprite/Pot-Break.aseprite",
+          "supports": "Art & Animation"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/ArtSource/PotBreak/frames/Pot-Break-00.png",
+          "supports": "Art & Animation"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/ArtSource/PotBreak/frames/Pot-Break-01.png",
+          "supports": "Art & Animation"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/ArtSource/PotBreak/frames/Pot-Break-02.png",
+          "supports": "Art & Animation"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/ArtSource/PotBreak/frames/Pot-Break-03.png",
+          "supports": "Art & Animation"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/ArtSource/PotBreak/frames/Pot-Break-04.png",
+          "supports": "Art & Animation"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/ArtSource/PotBreak/frames/Pot-Break-05.png",
+          "supports": "Art & Animation"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/ArtSource/PotBreak/frames/Pot-Break-06.png",
+          "supports": "Art & Animation"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/ArtSource/PotBreak/frames/Pot-Break-07.png",
+          "supports": "Art & Animation"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/ArtSource/PotBreak/frames/base/Pot-Break-base-00.png",
+          "supports": "Art & Animation"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/ArtSource/PotBreak/frames/base/Pot-Break-base-01.png",
+          "supports": "Art & Animation"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/ArtSource/PotBreak/frames/base/Pot-Break-base-02.png",
+          "supports": "Art & Animation"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/ArtSource/PotBreak/frames/base/Pot-Break-base-03.png",
+          "supports": "Art & Animation"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/ArtSource/PotBreak/frames/base/Pot-Break-base-04.png",
+          "supports": "Art & Animation"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/ArtSource/PotBreak/frames/base/Pot-Break-base-05.png",
+          "supports": "Art & Animation"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/ArtSource/PotBreak/frames/base/Pot-Break-base-06.png",
+          "supports": "Art & Animation"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/ArtSource/PotBreak/frames/base/Pot-Break-base-07.png",
+          "supports": "Art & Animation"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/ArtSource/PotBreak/frames/shards/Pot-Break-shards-00.png",
+          "supports": "Art & Animation"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/ArtSource/PotBreak/frames/shards/Pot-Break-shards-01.png",
+          "supports": "Art & Animation"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/ArtSource/PotBreak/frames/shards/Pot-Break-shards-02.png",
+          "supports": "Art & Animation"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/ArtSource/PotBreak/frames/shards/Pot-Break-shards-03.png",
+          "supports": "Art & Animation"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/ArtSource/PotBreak/frames/shards/Pot-Break-shards-04.png",
+          "supports": "Art & Animation"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/ArtSource/PotBreak/frames/shards/Pot-Break-shards-05.png",
+          "supports": "Art & Animation"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/ArtSource/PotBreak/frames/shards/Pot-Break-shards-06.png",
+          "supports": "Art & Animation"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/ArtSource/PotBreak/frames/shards/Pot-Break-shards-07.png",
+          "supports": "Art & Animation"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/ArtSource/PotBreak/tools/gen_pot_break.py",
+          "supports": "Art & Animation"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Art/Props/Pot-Break-Base-Sheet.png",
+          "supports": "Art & Animation"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Art/Props/Pot-Break-Base-Sheet.png.meta",
+          "supports": "Art & Animation"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Art/Props/Pot-Break-Shards-Sheet.png",
+          "supports": "Art & Animation"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Art/Props/Pot-Break-Shards-Sheet.png.meta",
+          "supports": "Art & Animation"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Art/Props/Pot-Break-Sheet.png",
+          "supports": "Art & Animation"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Art/Props/Pot-Break-Sheet.png.meta",
+          "supports": "Art & Animation"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Art/Props/Pot-Broken.png",
+          "supports": "Art & Animation"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Art/Props/Pot-Broken.png.meta",
+          "supports": "Art & Animation"
+        },
+        {
+          "source": "scope",
+          "value": "animation",
+          "supports": "Art & Animation"
+        },
+        {
+          "source": "message-term",
+          "value": "animation",
+          "supports": "Art & Animation"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/ArtSource/PotBreak/tools/gen_pot_break.py",
+          "supports": "Build & Tooling"
+        }
+      ],
+      "diagnostics": [],
+      "generic": false,
+      "secondary": false
+    },
     {
       "sha": "c9098b2db2b6e302a509cb12080005d6bba565e8",
       "url": "https://github.com/Astro-Rift-Games/ProjectGrimhold/commit/c9098b2db2b6e302a509cb12080005d6bba565e8",

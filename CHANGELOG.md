@@ -59,6 +59,8 @@ What's new in Project Grimhold. Only changes included in published releases are 
 - equipment tooltips describe special gem effects.
 - The Arcanist can now fuse three identical gems into a bigger one and recover the gems set in a piece of equipment.
 - The Blacksmith can now remove the gems set in a piece of equipment while keeping the piece.
+- Jars crack when you hit them and burst into shards when they break, leaving their remains on the floor.
+- The item you are about to pick up is highlighted, and its prompt shows the item's name and amount instead of a generic action.
 
 ### Improved
 
