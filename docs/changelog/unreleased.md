@@ -4,23 +4,23 @@
 
 Release: Unreleased
 
-613 original commits; 613 canonical entries.
+614 original commits; 614 canonical entries.
 
 ## Canonical classification
 
-252 features; 175 bug fixes; 2 performance; 4 refactoring; 2 architecture & infrastructure; 87 documentation; 38 tests; 21 maintenance; 32 other changes
+253 features; 175 bug fixes; 2 performance; 4 refactoring; 2 architecture & infrastructure; 87 documentation; 38 tests; 21 maintenance; 32 other changes
 
 | System | Features | Fixes | Refactors / perf | Infrastructure | Secondary | Reverts / other |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: |
 | Abilities | 38 | 20 | 1 | 0 | 13 | 1 |
-| Art & Animation | 48 | 18 | 3 | 0 | 12 | 10 |
+| Art & Animation | 49 | 18 | 3 | 0 | 12 | 10 |
 | Audio | 22 | 5 | 0 | 0 | 7 | 7 |
-| Build & Tooling | 179 | 107 | 5 | 2 | 49 | 7 |
+| Build & Tooling | 180 | 107 | 5 | 2 | 49 | 7 |
 | Combat | 111 | 45 | 2 | 0 | 32 | 3 |
 | Documentation | 80 | 58 | 1 | 0 | 32 | 2 |
 | Extraction | 43 | 34 | 2 | 0 | 14 | 5 |
 | Input | 4 | 2 | 0 | 1 | 2 | 2 |
-| Inventory & Loot | 140 | 90 | 4 | 2 | 37 | 6 |
+| Inventory & Loot | 141 | 90 | 4 | 2 | 37 | 6 |
 | Movement | 20 | 10 | 0 | 0 | 7 | 1 |
 | Networking & Sessions | 88 | 61 | 0 | 0 | 26 | 2 |
 | Persistence & Backend | 82 | 74 | 2 | 1 | 26 | 4 |
@@ -30,6 +30,422 @@ Release: Unreleased
 | World & Visibility | 75 | 32 | 2 | 0 | 11 | 15 |
 
 ## Original commit records
+
+### 05da54aa3bfb4696a2cf788e12777a972bb4c3c3
+
+[05da54aa3bfb4696a2cf788e12777a972bb4c3c3](https://github.com/Astro-Rift-Games/ProjectGrimhold/commit/05da54aa3bfb4696a2cf788e12777a972bb4c3c3)
+
+Date: 2026-12-06T21:56:45-03:00 · Classification: Features (explicit) · Systems: Inventory & Loot, Art & Animation, Build & Tooling
+
+Flags: primary or unclassified
+
+#### Original subject
+
+```text
+feat(animation): add Climbing, Falling and Landing source art (ART-51)
+```
+
+#### Original body
+
+```text
+Add the Aseprite sources, builder scripts and review previews for the
+vertical states of the modular player character and its six equipment
+Sets, so Art and Programming can review them before the sheets are
+exported to Unity.
+
+- ClimbLadder and ClimbRope: 8-frame loops, back facings only
+  (N, NE, NW), hands aligned to the portable ladder rails and the
+  hanging rope
+- Fall: 4-frame loop in six facings
+- Land: 6 frames in six facings, ending on the shipped Idle stance
+- One group per skin (Base plus six Sets) in every source file
+- Recipe-driven builder, verify and preview scripts under tools/
+
+Source art only: no sheets are exported to Assets/ and no
+AnimationClips or Animator changes are included.
+```
+
+#### Changed paths
+
+```text
+Project Grimhold/ArtSource/VerticalStates/README.md
+Project Grimhold/ArtSource/VerticalStates/aseprite/ClimbLadder_N.aseprite
+Project Grimhold/ArtSource/VerticalStates/aseprite/ClimbLadder_NE.aseprite
+Project Grimhold/ArtSource/VerticalStates/aseprite/ClimbLadder_NW.aseprite
+Project Grimhold/ArtSource/VerticalStates/aseprite/ClimbRope_N.aseprite
+Project Grimhold/ArtSource/VerticalStates/aseprite/ClimbRope_NE.aseprite
+Project Grimhold/ArtSource/VerticalStates/aseprite/ClimbRope_NW.aseprite
+Project Grimhold/ArtSource/VerticalStates/aseprite/Fall_N.aseprite
+Project Grimhold/ArtSource/VerticalStates/aseprite/Fall_NE.aseprite
+Project Grimhold/ArtSource/VerticalStates/aseprite/Fall_NW.aseprite
+Project Grimhold/ArtSource/VerticalStates/aseprite/Fall_S.aseprite
+Project Grimhold/ArtSource/VerticalStates/aseprite/Fall_SE.aseprite
+Project Grimhold/ArtSource/VerticalStates/aseprite/Fall_SW.aseprite
+Project Grimhold/ArtSource/VerticalStates/aseprite/Land_N.aseprite
+Project Grimhold/ArtSource/VerticalStates/aseprite/Land_NE.aseprite
+Project Grimhold/ArtSource/VerticalStates/aseprite/Land_NW.aseprite
+Project Grimhold/ArtSource/VerticalStates/aseprite/Land_S.aseprite
+Project Grimhold/ArtSource/VerticalStates/aseprite/Land_SE.aseprite
+Project Grimhold/ArtSource/VerticalStates/aseprite/Land_SW.aseprite
+Project Grimhold/ArtSource/VerticalStates/preview/ClimbLadder_N.gif
+Project Grimhold/ArtSource/VerticalStates/preview/ClimbLadder_NE.gif
+Project Grimhold/ArtSource/VerticalStates/preview/ClimbLadder_NW.gif
+Project Grimhold/ArtSource/VerticalStates/preview/ClimbRope_N.gif
+Project Grimhold/ArtSource/VerticalStates/preview/ClimbRope_NE.gif
+Project Grimhold/ArtSource/VerticalStates/preview/ClimbRope_NW.gif
+Project Grimhold/ArtSource/VerticalStates/preview/Fall_N.gif
+Project Grimhold/ArtSource/VerticalStates/preview/Fall_NE.gif
+Project Grimhold/ArtSource/VerticalStates/preview/Fall_NW.gif
+Project Grimhold/ArtSource/VerticalStates/preview/Fall_S.gif
+Project Grimhold/ArtSource/VerticalStates/preview/Fall_SE.gif
+Project Grimhold/ArtSource/VerticalStates/preview/Fall_SW.gif
+Project Grimhold/ArtSource/VerticalStates/preview/Land_N.gif
+Project Grimhold/ArtSource/VerticalStates/preview/Land_NE.gif
+Project Grimhold/ArtSource/VerticalStates/preview/Land_NW.gif
+Project Grimhold/ArtSource/VerticalStates/preview/Land_S.gif
+Project Grimhold/ArtSource/VerticalStates/preview/Land_SE.gif
+Project Grimhold/ArtSource/VerticalStates/preview/Land_SW.gif
+Project Grimhold/ArtSource/VerticalStates/preview/contact_sheet.png
+Project Grimhold/ArtSource/VerticalStates/preview/onprop/ClimbLadder_N.gif
+Project Grimhold/ArtSource/VerticalStates/preview/onprop/ClimbLadder_NE.gif
+Project Grimhold/ArtSource/VerticalStates/preview/onprop/ClimbLadder_NW.gif
+Project Grimhold/ArtSource/VerticalStates/preview/onprop/ClimbLadder_N_down.gif
+Project Grimhold/ArtSource/VerticalStates/preview/onprop/ClimbRope_N.gif
+Project Grimhold/ArtSource/VerticalStates/preview/onprop/ClimbRope_NE.gif
+Project Grimhold/ArtSource/VerticalStates/preview/onprop/ClimbRope_NW.gif
+Project Grimhold/ArtSource/VerticalStates/preview/onprop/ClimbRope_N_down.gif
+Project Grimhold/ArtSource/VerticalStates/preview/onprop/contact_sheet_onprop.png
+Project Grimhold/ArtSource/VerticalStates/preview/sets/ArcaneMage/ClimbLadder_N.gif
+Project Grimhold/ArtSource/VerticalStates/preview/sets/ArcaneMage/ClimbLadder_NE.gif
+Project Grimhold/ArtSource/VerticalStates/preview/sets/ArcaneMage/ClimbLadder_NW.gif
+Project Grimhold/ArtSource/VerticalStates/preview/sets/ArcaneMage/ClimbRope_N.gif
+Project Grimhold/ArtSource/VerticalStates/preview/sets/ArcaneMage/ClimbRope_NE.gif
+Project Grimhold/ArtSource/VerticalStates/preview/sets/ArcaneMage/ClimbRope_NW.gif
+Project Grimhold/ArtSource/VerticalStates/preview/sets/ArcaneMage/Fall_N.gif
+Project Grimhold/ArtSource/VerticalStates/preview/sets/ArcaneMage/Fall_NE.gif
+Project Grimhold/ArtSource/VerticalStates/preview/sets/ArcaneMage/Fall_NW.gif
+Project Grimhold/ArtSource/VerticalStates/preview/sets/ArcaneMage/Fall_S.gif
+Project Grimhold/ArtSource/VerticalStates/preview/sets/ArcaneMage/Fall_SE.gif
+Project Grimhold/ArtSource/VerticalStates/preview/sets/ArcaneMage/Fall_SW.gif
+Project Grimhold/ArtSource/VerticalStates/preview/sets/ArcaneMage/Land_N.gif
+Project Grimhold/ArtSource/VerticalStates/preview/sets/ArcaneMage/Land_NE.gif
+Project Grimhold/ArtSource/VerticalStates/preview/sets/ArcaneMage/Land_NW.gif
+Project Grimhold/ArtSource/VerticalStates/preview/sets/ArcaneMage/Land_S.gif
+Project Grimhold/ArtSource/VerticalStates/preview/sets/ArcaneMage/Land_SE.gif
+Project Grimhold/ArtSource/VerticalStates/preview/sets/ArcaneMage/Land_SW.gif
+Project Grimhold/ArtSource/VerticalStates/preview/sets/ArcaneMage/onprop/ClimbLadder_N.gif
+Project Grimhold/ArtSource/VerticalStates/preview/sets/ArcaneMage/onprop/ClimbRope_N.gif
+Project Grimhold/ArtSource/VerticalStates/preview/sets/ArmyRanger/ClimbLadder_N.gif
+Project Grimhold/ArtSource/VerticalStates/preview/sets/ArmyRanger/ClimbLadder_NE.gif
+Project Grimhold/ArtSource/VerticalStates/preview/sets/ArmyRanger/ClimbLadder_NW.gif
+Project Grimhold/ArtSource/VerticalStates/preview/sets/ArmyRanger/ClimbRope_N.gif
+Project Grimhold/ArtSource/VerticalStates/preview/sets/ArmyRanger/ClimbRope_NE.gif
+Project Grimhold/ArtSource/VerticalStates/preview/sets/ArmyRanger/ClimbRope_NW.gif
+Project Grimhold/ArtSource/VerticalStates/preview/sets/ArmyRanger/Fall_N.gif
+Project Grimhold/ArtSource/VerticalStates/preview/sets/ArmyRanger/Fall_NE.gif
+Project Grimhold/ArtSource/VerticalStates/preview/sets/ArmyRanger/Fall_NW.gif
+Project Grimhold/ArtSource/VerticalStates/preview/sets/ArmyRanger/Fall_S.gif
+Project Grimhold/ArtSource/VerticalStates/preview/sets/ArmyRanger/Fall_SE.gif
+Project Grimhold/ArtSource/VerticalStates/preview/sets/ArmyRanger/Fall_SW.gif
+Project Grimhold/ArtSource/VerticalStates/preview/sets/ArmyRanger/Land_N.gif
+Project Grimhold/ArtSource/VerticalStates/preview/sets/ArmyRanger/Land_NE.gif
+Project Grimhold/ArtSource/VerticalStates/preview/sets/ArmyRanger/Land_NW.gif
+Project Grimhold/ArtSource/VerticalStates/preview/sets/ArmyRanger/Land_S.gif
+Project Grimhold/ArtSource/VerticalStates/preview/sets/ArmyRanger/Land_SE.gif
+Project Grimhold/ArtSource/VerticalStates/preview/sets/ArmyRanger/Land_SW.gif
+Project Grimhold/ArtSource/VerticalStates/preview/sets/ArmyRanger/onprop/ClimbLadder_N.gif
+Project Grimhold/ArtSource/VerticalStates/preview/sets/ArmyRanger/onprop/ClimbRope_N.gif
+Project Grimhold/ArtSource/VerticalStates/preview/sets/FireMage/ClimbLadder_N.gif
+Project Grimhold/ArtSource/VerticalStates/preview/sets/FireMage/ClimbLadder_NE.gif
+Project Grimhold/ArtSource/VerticalStates/preview/sets/FireMage/ClimbLadder_NW.gif
+Project Grimhold/ArtSource/VerticalStates/preview/sets/FireMage/ClimbRope_N.gif
+Project Grimhold/ArtSource/VerticalStates/preview/sets/FireMage/ClimbRope_NE.gif
+Project Grimhold/ArtSource/VerticalStates/preview/sets/FireMage/ClimbRope_NW.gif
+Project Grimhold/ArtSource/VerticalStates/preview/sets/FireMage/Fall_N.gif
+Project Grimhold/ArtSource/VerticalStates/preview/sets/FireMage/Fall_NE.gif
+Project Grimhold/ArtSource/VerticalStates/preview/sets/FireMage/Fall_NW.gif
+Project Grimhold/ArtSource/VerticalStates/preview/sets/FireMage/Fall_S.gif
+Project Grimhold/ArtSource/VerticalStates/preview/sets/FireMage/Fall_SE.gif
+Project Grimhold/ArtSource/VerticalStates/preview/sets/FireMage/Fall_SW.gif
+Project Grimhold/ArtSource/VerticalStates/preview/sets/FireMage/Land_N.gif
+Project Grimhold/ArtSource/VerticalStates/preview/sets/FireMage/Land_NE.gif
+Project Grimhold/ArtSource/VerticalStates/preview/sets/FireMage/Land_NW.gif
+Project Grimhold/ArtSource/VerticalStates/preview/sets/FireMage/Land_S.gif
+Project Grimhold/ArtSource/VerticalStates/preview/sets/FireMage/Land_SE.gif
+Project Grimhold/ArtSource/VerticalStates/preview/sets/FireMage/Land_SW.gif
+Project Grimhold/ArtSource/VerticalStates/preview/sets/FireMage/onprop/ClimbLadder_N.gif
+Project Grimhold/ArtSource/VerticalStates/preview/sets/FireMage/onprop/ClimbRope_N.gif
+Project Grimhold/ArtSource/VerticalStates/preview/sets/ForestRanger/ClimbLadder_N.gif
+Project Grimhold/ArtSource/VerticalStates/preview/sets/ForestRanger/ClimbLadder_NE.gif
+Project Grimhold/ArtSource/VerticalStates/preview/sets/ForestRanger/ClimbLadder_NW.gif
+Project Grimhold/ArtSource/VerticalStates/preview/sets/ForestRanger/ClimbRope_N.gif
+Project Grimhold/ArtSource/VerticalStates/preview/sets/ForestRanger/ClimbRope_NE.gif
+Project Grimhold/ArtSource/VerticalStates/preview/sets/ForestRanger/ClimbRope_NW.gif
+Project Grimhold/ArtSource/VerticalStates/preview/sets/ForestRanger/Fall_N.gif
+Project Grimhold/ArtSource/VerticalStates/preview/sets/ForestRanger/Fall_NE.gif
+Project Grimhold/ArtSource/VerticalStates/preview/sets/ForestRanger/Fall_NW.gif
+Project Grimhold/ArtSource/VerticalStates/preview/sets/ForestRanger/Fall_S.gif
+Project Grimhold/ArtSource/VerticalStates/preview/sets/ForestRanger/Fall_SE.gif
+Project Grimhold/ArtSource/VerticalStates/preview/sets/ForestRanger/Fall_SW.gif
+Project Grimhold/ArtSource/VerticalStates/preview/sets/ForestRanger/Land_N.gif
+Project Grimhold/ArtSource/VerticalStates/preview/sets/ForestRanger/Land_NE.gif
+Project Grimhold/ArtSource/VerticalStates/preview/sets/ForestRanger/Land_NW.gif
+Project Grimhold/ArtSource/VerticalStates/preview/sets/ForestRanger/Land_S.gif
+Project Grimhold/ArtSource/VerticalStates/preview/sets/ForestRanger/Land_SE.gif
+Project Grimhold/ArtSource/VerticalStates/preview/sets/ForestRanger/Land_SW.gif
+Project Grimhold/ArtSource/VerticalStates/preview/sets/ForestRanger/onprop/ClimbLadder_N.gif
+Project Grimhold/ArtSource/VerticalStates/preview/sets/ForestRanger/onprop/ClimbRope_N.gif
+Project Grimhold/ArtSource/VerticalStates/preview/sets/HeavyArmor/ClimbLadder_N.gif
+Project Grimhold/ArtSource/VerticalStates/preview/sets/HeavyArmor/ClimbLadder_NE.gif
+Project Grimhold/ArtSource/VerticalStates/preview/sets/HeavyArmor/ClimbLadder_NW.gif
+Project Grimhold/ArtSource/VerticalStates/preview/sets/HeavyArmor/ClimbRope_N.gif
+Project Grimhold/ArtSource/VerticalStates/preview/sets/HeavyArmor/ClimbRope_NE.gif
+Project Grimhold/ArtSource/VerticalStates/preview/sets/HeavyArmor/ClimbRope_NW.gif
+Project Grimhold/ArtSource/VerticalStates/preview/sets/HeavyArmor/Fall_N.gif
+Project Grimhold/ArtSource/VerticalStates/preview/sets/HeavyArmor/Fall_NE.gif
+Project Grimhold/ArtSource/VerticalStates/preview/sets/HeavyArmor/Fall_NW.gif
+Project Grimhold/ArtSource/VerticalStates/preview/sets/HeavyArmor/Fall_S.gif
+Project Grimhold/ArtSource/VerticalStates/preview/sets/HeavyArmor/Fall_SE.gif
+Project Grimhold/ArtSource/VerticalStates/preview/sets/HeavyArmor/Fall_SW.gif
+Project Grimhold/ArtSource/VerticalStates/preview/sets/HeavyArmor/Land_N.gif
+Project Grimhold/ArtSource/VerticalStates/preview/sets/HeavyArmor/Land_NE.gif
+Project Grimhold/ArtSource/VerticalStates/preview/sets/HeavyArmor/Land_NW.gif
+Project Grimhold/ArtSource/VerticalStates/preview/sets/HeavyArmor/Land_S.gif
+Project Grimhold/ArtSource/VerticalStates/preview/sets/HeavyArmor/Land_SE.gif
+Project Grimhold/ArtSource/VerticalStates/preview/sets/HeavyArmor/Land_SW.gif
+Project Grimhold/ArtSource/VerticalStates/preview/sets/HeavyArmor/onprop/ClimbLadder_N.gif
+Project Grimhold/ArtSource/VerticalStates/preview/sets/HeavyArmor/onprop/ClimbRope_N.gif
+Project Grimhold/ArtSource/VerticalStates/preview/sets/LightArmor/ClimbLadder_N.gif
+Project Grimhold/ArtSource/VerticalStates/preview/sets/LightArmor/ClimbLadder_NE.gif
+Project Grimhold/ArtSource/VerticalStates/preview/sets/LightArmor/ClimbLadder_NW.gif
+Project Grimhold/ArtSource/VerticalStates/preview/sets/LightArmor/ClimbRope_N.gif
+Project Grimhold/ArtSource/VerticalStates/preview/sets/LightArmor/ClimbRope_NE.gif
+Project Grimhold/ArtSource/VerticalStates/preview/sets/LightArmor/ClimbRope_NW.gif
+Project Grimhold/ArtSource/VerticalStates/preview/sets/LightArmor/Fall_N.gif
+Project Grimhold/ArtSource/VerticalStates/preview/sets/LightArmor/Fall_NE.gif
+Project Grimhold/ArtSource/VerticalStates/preview/sets/LightArmor/Fall_NW.gif
+Project Grimhold/ArtSource/VerticalStates/preview/sets/LightArmor/Fall_S.gif
+Project Grimhold/ArtSource/VerticalStates/preview/sets/LightArmor/Fall_SE.gif
+Project Grimhold/ArtSource/VerticalStates/preview/sets/LightArmor/Fall_SW.gif
+Project Grimhold/ArtSource/VerticalStates/preview/sets/LightArmor/Land_N.gif
+Project Grimhold/ArtSource/VerticalStates/preview/sets/LightArmor/Land_NE.gif
+Project Grimhold/ArtSource/VerticalStates/preview/sets/LightArmor/Land_NW.gif
+Project Grimhold/ArtSource/VerticalStates/preview/sets/LightArmor/Land_S.gif
+Project Grimhold/ArtSource/VerticalStates/preview/sets/LightArmor/Land_SE.gif
+Project Grimhold/ArtSource/VerticalStates/preview/sets/LightArmor/Land_SW.gif
+Project Grimhold/ArtSource/VerticalStates/preview/sets/LightArmor/onprop/ClimbLadder_N.gif
+Project Grimhold/ArtSource/VerticalStates/preview/sets/LightArmor/onprop/ClimbRope_N.gif
+Project Grimhold/ArtSource/VerticalStates/preview/sets/contact_sheet_ArcaneMage.png
+Project Grimhold/ArtSource/VerticalStates/preview/sets/contact_sheet_ArmyRanger.png
+Project Grimhold/ArtSource/VerticalStates/preview/sets/contact_sheet_FireMage.png
+Project Grimhold/ArtSource/VerticalStates/preview/sets/contact_sheet_ForestRanger.png
+Project Grimhold/ArtSource/VerticalStates/preview/sets/contact_sheet_HeavyArmor.png
+Project Grimhold/ArtSource/VerticalStates/preview/sets/contact_sheet_LightArmor.png
+Project Grimhold/ArtSource/VerticalStates/preview/sets/overview.png
+Project Grimhold/ArtSource/VerticalStates/tools/climb_props.lua
+Project Grimhold/ArtSource/VerticalStates/tools/contact_sheet.lua
+Project Grimhold/ArtSource/VerticalStates/tools/onprop_preview.lua
+Project Grimhold/ArtSource/VerticalStates/tools/skins.lua
+Project Grimhold/ArtSource/VerticalStates/tools/verify.lua
+Project Grimhold/ArtSource/VerticalStates/tools/vertical_states.lua
+```
+
+#### Classification evidence
+
+- type → Features: feat
+- message-term → Inventory &amp; Loot: equipment
+- path → Art &amp; Animation: Project Grimhold/ArtSource/VerticalStates/README.md
+- path → Art &amp; Animation: Project Grimhold/ArtSource/VerticalStates/aseprite/ClimbLadder\_N.aseprite
+- path → Art &amp; Animation: Project Grimhold/ArtSource/VerticalStates/aseprite/ClimbLadder\_NE.aseprite
+- path → Art &amp; Animation: Project Grimhold/ArtSource/VerticalStates/aseprite/ClimbLadder\_NW.aseprite
+- path → Art &amp; Animation: Project Grimhold/ArtSource/VerticalStates/aseprite/ClimbRope\_N.aseprite
+- path → Art &amp; Animation: Project Grimhold/ArtSource/VerticalStates/aseprite/ClimbRope\_NE.aseprite
+- path → Art &amp; Animation: Project Grimhold/ArtSource/VerticalStates/aseprite/ClimbRope\_NW.aseprite
+- path → Art &amp; Animation: Project Grimhold/ArtSource/VerticalStates/aseprite/Fall\_N.aseprite
+- path → Art &amp; Animation: Project Grimhold/ArtSource/VerticalStates/aseprite/Fall\_NE.aseprite
+- path → Art &amp; Animation: Project Grimhold/ArtSource/VerticalStates/aseprite/Fall\_NW.aseprite
+- path → Art &amp; Animation: Project Grimhold/ArtSource/VerticalStates/aseprite/Fall\_S.aseprite
+- path → Art &amp; Animation: Project Grimhold/ArtSource/VerticalStates/aseprite/Fall\_SE.aseprite
+- path → Art &amp; Animation: Project Grimhold/ArtSource/VerticalStates/aseprite/Fall\_SW.aseprite
+- path → Art &amp; Animation: Project Grimhold/ArtSource/VerticalStates/aseprite/Land\_N.aseprite
+- path → Art &amp; Animation: Project Grimhold/ArtSource/VerticalStates/aseprite/Land\_NE.aseprite
+- path → Art &amp; Animation: Project Grimhold/ArtSource/VerticalStates/aseprite/Land\_NW.aseprite
+- path → Art &amp; Animation: Project Grimhold/ArtSource/VerticalStates/aseprite/Land\_S.aseprite
+- path → Art &amp; Animation: Project Grimhold/ArtSource/VerticalStates/aseprite/Land\_SE.aseprite
+- path → Art &amp; Animation: Project Grimhold/ArtSource/VerticalStates/aseprite/Land\_SW.aseprite
+- path → Art &amp; Animation: Project Grimhold/ArtSource/VerticalStates/preview/ClimbLadder\_N.gif
+- path → Art &amp; Animation: Project Grimhold/ArtSource/VerticalStates/preview/ClimbLadder\_NE.gif
+- path → Art &amp; Animation: Project Grimhold/ArtSource/VerticalStates/preview/ClimbLadder\_NW.gif
+- path → Art &amp; Animation: Project Grimhold/ArtSource/VerticalStates/preview/ClimbRope\_N.gif
+- path → Art &amp; Animation: Project Grimhold/ArtSource/VerticalStates/preview/ClimbRope\_NE.gif
+- path → Art &amp; Animation: Project Grimhold/ArtSource/VerticalStates/preview/ClimbRope\_NW.gif
+- path → Art &amp; Animation: Project Grimhold/ArtSource/VerticalStates/preview/Fall\_N.gif
+- path → Art &amp; Animation: Project Grimhold/ArtSource/VerticalStates/preview/Fall\_NE.gif
+- path → Art &amp; Animation: Project Grimhold/ArtSource/VerticalStates/preview/Fall\_NW.gif
+- path → Art &amp; Animation: Project Grimhold/ArtSource/VerticalStates/preview/Fall\_S.gif
+- path → Art &amp; Animation: Project Grimhold/ArtSource/VerticalStates/preview/Fall\_SE.gif
+- path → Art &amp; Animation: Project Grimhold/ArtSource/VerticalStates/preview/Fall\_SW.gif
+- path → Art &amp; Animation: Project Grimhold/ArtSource/VerticalStates/preview/Land\_N.gif
+- path → Art &amp; Animation: Project Grimhold/ArtSource/VerticalStates/preview/Land\_NE.gif
+- path → Art &amp; Animation: Project Grimhold/ArtSource/VerticalStates/preview/Land\_NW.gif
+- path → Art &amp; Animation: Project Grimhold/ArtSource/VerticalStates/preview/Land\_S.gif
+- path → Art &amp; Animation: Project Grimhold/ArtSource/VerticalStates/preview/Land\_SE.gif
+- path → Art &amp; Animation: Project Grimhold/ArtSource/VerticalStates/preview/Land\_SW.gif
+- path → Art &amp; Animation: Project Grimhold/ArtSource/VerticalStates/preview/contact\_sheet.png
+- path → Art &amp; Animation: Project Grimhold/ArtSource/VerticalStates/preview/onprop/ClimbLadder\_N.gif
+- path → Art &amp; Animation: Project Grimhold/ArtSource/VerticalStates/preview/onprop/ClimbLadder\_NE.gif
+- path → Art &amp; Animation: Project Grimhold/ArtSource/VerticalStates/preview/onprop/ClimbLadder\_NW.gif
+- path → Art &amp; Animation: Project Grimhold/ArtSource/VerticalStates/preview/onprop/ClimbLadder\_N\_down.gif
+- path → Art &amp; Animation: Project Grimhold/ArtSource/VerticalStates/preview/onprop/ClimbRope\_N.gif
+- path → Art &amp; Animation: Project Grimhold/ArtSource/VerticalStates/preview/onprop/ClimbRope\_NE.gif
+- path → Art &amp; Animation: Project Grimhold/ArtSource/VerticalStates/preview/onprop/ClimbRope\_NW.gif
+- path → Art &amp; Animation: Project Grimhold/ArtSource/VerticalStates/preview/onprop/ClimbRope\_N\_down.gif
+- path → Art &amp; Animation: Project Grimhold/ArtSource/VerticalStates/preview/onprop/contact\_sheet\_onprop.png
+- path → Art &amp; Animation: Project Grimhold/ArtSource/VerticalStates/preview/sets/ArcaneMage/ClimbLadder\_N.gif
+- path → Art &amp; Animation: Project Grimhold/ArtSource/VerticalStates/preview/sets/ArcaneMage/ClimbLadder\_NE.gif
+- path → Art &amp; Animation: Project Grimhold/ArtSource/VerticalStates/preview/sets/ArcaneMage/ClimbLadder\_NW.gif
+- path → Art &amp; Animation: Project Grimhold/ArtSource/VerticalStates/preview/sets/ArcaneMage/ClimbRope\_N.gif
+- path → Art &amp; Animation: Project Grimhold/ArtSource/VerticalStates/preview/sets/ArcaneMage/ClimbRope\_NE.gif
+- path → Art &amp; Animation: Project Grimhold/ArtSource/VerticalStates/preview/sets/ArcaneMage/ClimbRope\_NW.gif
+- path → Art &amp; Animation: Project Grimhold/ArtSource/VerticalStates/preview/sets/ArcaneMage/Fall\_N.gif
+- path → Art &amp; Animation: Project Grimhold/ArtSource/VerticalStates/preview/sets/ArcaneMage/Fall\_NE.gif
+- path → Art &amp; Animation: Project Grimhold/ArtSource/VerticalStates/preview/sets/ArcaneMage/Fall\_NW.gif
+- path → Art &amp; Animation: Project Grimhold/ArtSource/VerticalStates/preview/sets/ArcaneMage/Fall\_S.gif
+- path → Art &amp; Animation: Project Grimhold/ArtSource/VerticalStates/preview/sets/ArcaneMage/Fall\_SE.gif
+- path → Art &amp; Animation: Project Grimhold/ArtSource/VerticalStates/preview/sets/ArcaneMage/Fall\_SW.gif
+- path → Art &amp; Animation: Project Grimhold/ArtSource/VerticalStates/preview/sets/ArcaneMage/Land\_N.gif
+- path → Art &amp; Animation: Project Grimhold/ArtSource/VerticalStates/preview/sets/ArcaneMage/Land\_NE.gif
+- path → Art &amp; Animation: Project Grimhold/ArtSource/VerticalStates/preview/sets/ArcaneMage/Land\_NW.gif
+- path → Art &amp; Animation: Project Grimhold/ArtSource/VerticalStates/preview/sets/ArcaneMage/Land\_S.gif
+- path → Art &amp; Animation: Project Grimhold/ArtSource/VerticalStates/preview/sets/ArcaneMage/Land\_SE.gif
+- path → Art &amp; Animation: Project Grimhold/ArtSource/VerticalStates/preview/sets/ArcaneMage/Land\_SW.gif
+- path → Art &amp; Animation: Project Grimhold/ArtSource/VerticalStates/preview/sets/ArcaneMage/onprop/ClimbLadder\_N.gif
+- path → Art &amp; Animation: Project Grimhold/ArtSource/VerticalStates/preview/sets/ArcaneMage/onprop/ClimbRope\_N.gif
+- path → Art &amp; Animation: Project Grimhold/ArtSource/VerticalStates/preview/sets/ArmyRanger/ClimbLadder\_N.gif
+- path → Art &amp; Animation: Project Grimhold/ArtSource/VerticalStates/preview/sets/ArmyRanger/ClimbLadder\_NE.gif
+- path → Art &amp; Animation: Project Grimhold/ArtSource/VerticalStates/preview/sets/ArmyRanger/ClimbLadder\_NW.gif
+- path → Art &amp; Animation: Project Grimhold/ArtSource/VerticalStates/preview/sets/ArmyRanger/ClimbRope\_N.gif
+- path → Art &amp; Animation: Project Grimhold/ArtSource/VerticalStates/preview/sets/ArmyRanger/ClimbRope\_NE.gif
+- path → Art &amp; Animation: Project Grimhold/ArtSource/VerticalStates/preview/sets/ArmyRanger/ClimbRope\_NW.gif
+- path → Art &amp; Animation: Project Grimhold/ArtSource/VerticalStates/preview/sets/ArmyRanger/Fall\_N.gif
+- path → Art &amp; Animation: Project Grimhold/ArtSource/VerticalStates/preview/sets/ArmyRanger/Fall\_NE.gif
+- path → Art &amp; Animation: Project Grimhold/ArtSource/VerticalStates/preview/sets/ArmyRanger/Fall\_NW.gif
+- path → Art &amp; Animation: Project Grimhold/ArtSource/VerticalStates/preview/sets/ArmyRanger/Fall\_S.gif
+- path → Art &amp; Animation: Project Grimhold/ArtSource/VerticalStates/preview/sets/ArmyRanger/Fall\_SE.gif
+- path → Art &amp; Animation: Project Grimhold/ArtSource/VerticalStates/preview/sets/ArmyRanger/Fall\_SW.gif
+- path → Art &amp; Animation: Project Grimhold/ArtSource/VerticalStates/preview/sets/ArmyRanger/Land\_N.gif
+- path → Art &amp; Animation: Project Grimhold/ArtSource/VerticalStates/preview/sets/ArmyRanger/Land\_NE.gif
+- path → Art &amp; Animation: Project Grimhold/ArtSource/VerticalStates/preview/sets/ArmyRanger/Land\_NW.gif
+- path → Art &amp; Animation: Project Grimhold/ArtSource/VerticalStates/preview/sets/ArmyRanger/Land\_S.gif
+- path → Art &amp; Animation: Project Grimhold/ArtSource/VerticalStates/preview/sets/ArmyRanger/Land\_SE.gif
+- path → Art &amp; Animation: Project Grimhold/ArtSource/VerticalStates/preview/sets/ArmyRanger/Land\_SW.gif
+- path → Art &amp; Animation: Project Grimhold/ArtSource/VerticalStates/preview/sets/ArmyRanger/onprop/ClimbLadder\_N.gif
+- path → Art &amp; Animation: Project Grimhold/ArtSource/VerticalStates/preview/sets/ArmyRanger/onprop/ClimbRope\_N.gif
+- path → Art &amp; Animation: Project Grimhold/ArtSource/VerticalStates/preview/sets/FireMage/ClimbLadder\_N.gif
+- path → Art &amp; Animation: Project Grimhold/ArtSource/VerticalStates/preview/sets/FireMage/ClimbLadder\_NE.gif
+- path → Art &amp; Animation: Project Grimhold/ArtSource/VerticalStates/preview/sets/FireMage/ClimbLadder\_NW.gif
+- path → Art &amp; Animation: Project Grimhold/ArtSource/VerticalStates/preview/sets/FireMage/ClimbRope\_N.gif
+- path → Art &amp; Animation: Project Grimhold/ArtSource/VerticalStates/preview/sets/FireMage/ClimbRope\_NE.gif
+- path → Art &amp; Animation: Project Grimhold/ArtSource/VerticalStates/preview/sets/FireMage/ClimbRope\_NW.gif
+- path → Art &amp; Animation: Project Grimhold/ArtSource/VerticalStates/preview/sets/FireMage/Fall\_N.gif
+- path → Art &amp; Animation: Project Grimhold/ArtSource/VerticalStates/preview/sets/FireMage/Fall\_NE.gif
+- path → Art &amp; Animation: Project Grimhold/ArtSource/VerticalStates/preview/sets/FireMage/Fall\_NW.gif
+- path → Art &amp; Animation: Project Grimhold/ArtSource/VerticalStates/preview/sets/FireMage/Fall\_S.gif
+- path → Art &amp; Animation: Project Grimhold/ArtSource/VerticalStates/preview/sets/FireMage/Fall\_SE.gif
+- path → Art &amp; Animation: Project Grimhold/ArtSource/VerticalStates/preview/sets/FireMage/Fall\_SW.gif
+- path → Art &amp; Animation: Project Grimhold/ArtSource/VerticalStates/preview/sets/FireMage/Land\_N.gif
+- path → Art &amp; Animation: Project Grimhold/ArtSource/VerticalStates/preview/sets/FireMage/Land\_NE.gif
+- path → Art &amp; Animation: Project Grimhold/ArtSource/VerticalStates/preview/sets/FireMage/Land\_NW.gif
+- path → Art &amp; Animation: Project Grimhold/ArtSource/VerticalStates/preview/sets/FireMage/Land\_S.gif
+- path → Art &amp; Animation: Project Grimhold/ArtSource/VerticalStates/preview/sets/FireMage/Land\_SE.gif
+- path → Art &amp; Animation: Project Grimhold/ArtSource/VerticalStates/preview/sets/FireMage/Land\_SW.gif
+- path → Art &amp; Animation: Project Grimhold/ArtSource/VerticalStates/preview/sets/FireMage/onprop/ClimbLadder\_N.gif
+- path → Art &amp; Animation: Project Grimhold/ArtSource/VerticalStates/preview/sets/FireMage/onprop/ClimbRope\_N.gif
+- path → Art &amp; Animation: Project Grimhold/ArtSource/VerticalStates/preview/sets/ForestRanger/ClimbLadder\_N.gif
+- path → Art &amp; Animation: Project Grimhold/ArtSource/VerticalStates/preview/sets/ForestRanger/ClimbLadder\_NE.gif
+- path → Art &amp; Animation: Project Grimhold/ArtSource/VerticalStates/preview/sets/ForestRanger/ClimbLadder\_NW.gif
+- path → Art &amp; Animation: Project Grimhold/ArtSource/VerticalStates/preview/sets/ForestRanger/ClimbRope\_N.gif
+- path → Art &amp; Animation: Project Grimhold/ArtSource/VerticalStates/preview/sets/ForestRanger/ClimbRope\_NE.gif
+- path → Art &amp; Animation: Project Grimhold/ArtSource/VerticalStates/preview/sets/ForestRanger/ClimbRope\_NW.gif
+- path → Art &amp; Animation: Project Grimhold/ArtSource/VerticalStates/preview/sets/ForestRanger/Fall\_N.gif
+- path → Art &amp; Animation: Project Grimhold/ArtSource/VerticalStates/preview/sets/ForestRanger/Fall\_NE.gif
+- path → Art &amp; Animation: Project Grimhold/ArtSource/VerticalStates/preview/sets/ForestRanger/Fall\_NW.gif
+- path → Art &amp; Animation: Project Grimhold/ArtSource/VerticalStates/preview/sets/ForestRanger/Fall\_S.gif
+- path → Art &amp; Animation: Project Grimhold/ArtSource/VerticalStates/preview/sets/ForestRanger/Fall\_SE.gif
+- path → Art &amp; Animation: Project Grimhold/ArtSource/VerticalStates/preview/sets/ForestRanger/Fall\_SW.gif
+- path → Art &amp; Animation: Project Grimhold/ArtSource/VerticalStates/preview/sets/ForestRanger/Land\_N.gif
+- path → Art &amp; Animation: Project Grimhold/ArtSource/VerticalStates/preview/sets/ForestRanger/Land\_NE.gif
+- path → Art &amp; Animation: Project Grimhold/ArtSource/VerticalStates/preview/sets/ForestRanger/Land\_NW.gif
+- path → Art &amp; Animation: Project Grimhold/ArtSource/VerticalStates/preview/sets/ForestRanger/Land\_S.gif
+- path → Art &amp; Animation: Project Grimhold/ArtSource/VerticalStates/preview/sets/ForestRanger/Land\_SE.gif
+- path → Art &amp; Animation: Project Grimhold/ArtSource/VerticalStates/preview/sets/ForestRanger/Land\_SW.gif
+- path → Art &amp; Animation: Project Grimhold/ArtSource/VerticalStates/preview/sets/ForestRanger/onprop/ClimbLadder\_N.gif
+- path → Art &amp; Animation: Project Grimhold/ArtSource/VerticalStates/preview/sets/ForestRanger/onprop/ClimbRope\_N.gif
+- path → Art &amp; Animation: Project Grimhold/ArtSource/VerticalStates/preview/sets/HeavyArmor/ClimbLadder\_N.gif
+- path → Art &amp; Animation: Project Grimhold/ArtSource/VerticalStates/preview/sets/HeavyArmor/ClimbLadder\_NE.gif
+- path → Art &amp; Animation: Project Grimhold/ArtSource/VerticalStates/preview/sets/HeavyArmor/ClimbLadder\_NW.gif
+- path → Art &amp; Animation: Project Grimhold/ArtSource/VerticalStates/preview/sets/HeavyArmor/ClimbRope\_N.gif
+- path → Art &amp; Animation: Project Grimhold/ArtSource/VerticalStates/preview/sets/HeavyArmor/ClimbRope\_NE.gif
+- path → Art &amp; Animation: Project Grimhold/ArtSource/VerticalStates/preview/sets/HeavyArmor/ClimbRope\_NW.gif
+- path → Art &amp; Animation: Project Grimhold/ArtSource/VerticalStates/preview/sets/HeavyArmor/Fall\_N.gif
+- path → Art &amp; Animation: Project Grimhold/ArtSource/VerticalStates/preview/sets/HeavyArmor/Fall\_NE.gif
+- path → Art &amp; Animation: Project Grimhold/ArtSource/VerticalStates/preview/sets/HeavyArmor/Fall\_NW.gif
+- path → Art &amp; Animation: Project Grimhold/ArtSource/VerticalStates/preview/sets/HeavyArmor/Fall\_S.gif
+- path → Art &amp; Animation: Project Grimhold/ArtSource/VerticalStates/preview/sets/HeavyArmor/Fall\_SE.gif
+- path → Art &amp; Animation: Project Grimhold/ArtSource/VerticalStates/preview/sets/HeavyArmor/Fall\_SW.gif
+- path → Art &amp; Animation: Project Grimhold/ArtSource/VerticalStates/preview/sets/HeavyArmor/Land\_N.gif
+- path → Art &amp; Animation: Project Grimhold/ArtSource/VerticalStates/preview/sets/HeavyArmor/Land\_NE.gif
+- path → Art &amp; Animation: Project Grimhold/ArtSource/VerticalStates/preview/sets/HeavyArmor/Land\_NW.gif
+- path → Art &amp; Animation: Project Grimhold/ArtSource/VerticalStates/preview/sets/HeavyArmor/Land\_S.gif
+- path → Art &amp; Animation: Project Grimhold/ArtSource/VerticalStates/preview/sets/HeavyArmor/Land\_SE.gif
+- path → Art &amp; Animation: Project Grimhold/ArtSource/VerticalStates/preview/sets/HeavyArmor/Land\_SW.gif
+- path → Art &amp; Animation: Project Grimhold/ArtSource/VerticalStates/preview/sets/HeavyArmor/onprop/ClimbLadder\_N.gif
+- path → Art &amp; Animation: Project Grimhold/ArtSource/VerticalStates/preview/sets/HeavyArmor/onprop/ClimbRope\_N.gif
+- path → Art &amp; Animation: Project Grimhold/ArtSource/VerticalStates/preview/sets/LightArmor/ClimbLadder\_N.gif
+- path → Art &amp; Animation: Project Grimhold/ArtSource/VerticalStates/preview/sets/LightArmor/ClimbLadder\_NE.gif
+- path → Art &amp; Animation: Project Grimhold/ArtSource/VerticalStates/preview/sets/LightArmor/ClimbLadder\_NW.gif
+- path → Art &amp; Animation: Project Grimhold/ArtSource/VerticalStates/preview/sets/LightArmor/ClimbRope\_N.gif
+- path → Art &amp; Animation: Project Grimhold/ArtSource/VerticalStates/preview/sets/LightArmor/ClimbRope\_NE.gif
+- path → Art &amp; Animation: Project Grimhold/ArtSource/VerticalStates/preview/sets/LightArmor/ClimbRope\_NW.gif
+- path → Art &amp; Animation: Project Grimhold/ArtSource/VerticalStates/preview/sets/LightArmor/Fall\_N.gif
+- path → Art &amp; Animation: Project Grimhold/ArtSource/VerticalStates/preview/sets/LightArmor/Fall\_NE.gif
+- path → Art &amp; Animation: Project Grimhold/ArtSource/VerticalStates/preview/sets/LightArmor/Fall\_NW.gif
+- path → Art &amp; Animation: Project Grimhold/ArtSource/VerticalStates/preview/sets/LightArmor/Fall\_S.gif
+- path → Art &amp; Animation: Project Grimhold/ArtSource/VerticalStates/preview/sets/LightArmor/Fall\_SE.gif
+- path → Art &amp; Animation: Project Grimhold/ArtSource/VerticalStates/preview/sets/LightArmor/Fall\_SW.gif
+- path → Art &amp; Animation: Project Grimhold/ArtSource/VerticalStates/preview/sets/LightArmor/Land\_N.gif
+- path → Art &amp; Animation: Project Grimhold/ArtSource/VerticalStates/preview/sets/LightArmor/Land\_NE.gif
+- path → Art &amp; Animation: Project Grimhold/ArtSource/VerticalStates/preview/sets/LightArmor/Land\_NW.gif
+- path → Art &amp; Animation: Project Grimhold/ArtSource/VerticalStates/preview/sets/LightArmor/Land\_S.gif
+- path → Art &amp; Animation: Project Grimhold/ArtSource/VerticalStates/preview/sets/LightArmor/Land\_SE.gif
+- path → Art &amp; Animation: Project Grimhold/ArtSource/VerticalStates/preview/sets/LightArmor/Land\_SW.gif
+- path → Art &amp; Animation: Project Grimhold/ArtSource/VerticalStates/preview/sets/LightArmor/onprop/ClimbLadder\_N.gif
+- path → Art &amp; Animation: Project Grimhold/ArtSource/VerticalStates/preview/sets/LightArmor/onprop/ClimbRope\_N.gif
+- path → Art &amp; Animation: Project Grimhold/ArtSource/VerticalStates/preview/sets/contact\_sheet\_ArcaneMage.png
+- path → Art &amp; Animation: Project Grimhold/ArtSource/VerticalStates/preview/sets/contact\_sheet\_ArmyRanger.png
+- path → Art &amp; Animation: Project Grimhold/ArtSource/VerticalStates/preview/sets/contact\_sheet\_FireMage.png
+- path → Art &amp; Animation: Project Grimhold/ArtSource/VerticalStates/preview/sets/contact\_sheet\_ForestRanger.png
+- path → Art &amp; Animation: Project Grimhold/ArtSource/VerticalStates/preview/sets/contact\_sheet\_HeavyArmor.png
+- path → Art &amp; Animation: Project Grimhold/ArtSource/VerticalStates/preview/sets/contact\_sheet\_LightArmor.png
+- path → Art &amp; Animation: Project Grimhold/ArtSource/VerticalStates/preview/sets/overview.png
+- path → Art &amp; Animation: Project Grimhold/ArtSource/VerticalStates/tools/climb\_props.lua
+- path → Art &amp; Animation: Project Grimhold/ArtSource/VerticalStates/tools/contact\_sheet.lua
+- path → Art &amp; Animation: Project Grimhold/ArtSource/VerticalStates/tools/onprop\_preview.lua
+- path → Art &amp; Animation: Project Grimhold/ArtSource/VerticalStates/tools/skins.lua
+- path → Art &amp; Animation: Project Grimhold/ArtSource/VerticalStates/tools/verify.lua
+- path → Art &amp; Animation: Project Grimhold/ArtSource/VerticalStates/tools/vertical\_states.lua
+- scope → Art &amp; Animation: animation
+- message-term → Art &amp; Animation: animation
+- path → Build &amp; Tooling: Project Grimhold/ArtSource/VerticalStates/tools/climb\_props.lua
+- path → Build &amp; Tooling: Project Grimhold/ArtSource/VerticalStates/tools/contact\_sheet.lua
+- path → Build &amp; Tooling: Project Grimhold/ArtSource/VerticalStates/tools/onprop\_preview.lua
+- path → Build &amp; Tooling: Project Grimhold/ArtSource/VerticalStates/tools/skins.lua
+- path → Build &amp; Tooling: Project Grimhold/ArtSource/VerticalStates/tools/verify.lua
+- path → Build &amp; Tooling: Project Grimhold/ArtSource/VerticalStates/tools/vertical\_states.lua
+
+#### Diagnostics
+
+- No classification ambiguity detected.
 
 ### 86e65f923804489234b1d8e194ec7d35f644791c
 

@@ -1,22 +1,22 @@
 {
   "schemaVersion": 1,
-  "rawCommits": 1490,
-  "canonicalEntries": 1487,
+  "rawCommits": 1491,
+  "canonicalEntries": 1488,
   "before": {
+    "Features": 572,
     "Other Changes": 392,
     "Bug Fixes": 253,
     "Tests": 62,
-    "Features": 571,
     "Performance": 2,
     "Documentation": 159,
     "Architecture & Infrastructure": 34,
     "Refactoring": 17
   },
   "after": {
+    "Features": 713,
     "Other Changes": 194,
     "Bug Fixes": 269,
     "Tests": 67,
-    "Features": 712,
     "Architecture & Infrastructure": 7,
     "Performance": 2,
     "Documentation": 177,
@@ -25,29 +25,29 @@
   },
   "systemCountsOverlap": true,
   "systems": {
+    "Inventory & Loot": 596,
+    "Art & Animation": 302,
+    "Build & Tooling": 791,
     "Input": 39,
     "Networking & Sessions": 433,
     "World & Visibility": 245,
-    "Build & Tooling": 790,
     "Documentation": 516,
     "Tests": 961,
     "Extraction": 217,
     "UI": 405,
-    "Inventory & Loot": 595,
     "Persistence & Backend": 374,
     "Combat": 509,
     "Abilities": 177,
-    "Art & Animation": 301,
     "Unassigned": 63,
     "Audio": 71,
     "Movement": 127
   },
   "canonical": {
     "sections": {
+      "Features": 712,
       "Other Changes": 193,
       "Bug Fixes": 268,
       "Tests": 67,
-      "Features": 711,
       "Architecture & Infrastructure": 7,
       "Performance": 2,
       "Documentation": 177,
@@ -55,19 +55,19 @@
       "Refactoring": 30
     },
     "systems": {
+      "Inventory & Loot": 596,
+      "Art & Animation": 299,
+      "Build & Tooling": 789,
       "Input": 39,
       "Networking & Sessions": 433,
       "World & Visibility": 243,
-      "Build & Tooling": 788,
       "Documentation": 514,
       "Tests": 959,
       "Extraction": 217,
       "UI": 404,
-      "Inventory & Loot": 595,
       "Persistence & Backend": 374,
       "Combat": 507,
       "Abilities": 175,
-      "Art & Animation": 298,
       "Unassigned": 63,
       "Audio": 71,
       "Movement": 127
@@ -79186,8 +79186,8 @@
       "title": "Unreleased",
       "version": "Unreleased",
       "tag": null,
-      "originalCommits": 613,
-      "canonicalEntries": 613
+      "originalCommits": 614,
+      "canonicalEntries": 614
     },
     {
       "key": "v0.5.0",
@@ -79231,6 +79231,1162 @@
     }
   ],
   "commits": [
+    {
+      "sha": "05da54aa3bfb4696a2cf788e12777a972bb4c3c3",
+      "url": "https://github.com/Astro-Rift-Games/ProjectGrimhold/commit/05da54aa3bfb4696a2cf788e12777a972bb4c3c3",
+      "subject": "feat(animation): add Climbing, Falling and Landing source art (ART-51)",
+      "body": "Add the Aseprite sources, builder scripts and review previews for the\nvertical states of the modular player character and its six equipment\nSets, so Art and Programming can review them before the sheets are\nexported to Unity.\n\n- ClimbLadder and ClimbRope: 8-frame loops, back facings only\n  (N, NE, NW), hands aligned to the portable ladder rails and the\n  hanging rope\n- Fall: 4-frame loop in six facings\n- Land: 6 frames in six facings, ending on the shipped Idle stance\n- One group per skin (Base plus six Sets) in every source file\n- Recipe-driven builder, verify and preview scripts under tools/\n\nSource art only: no sheets are exported to Assets/ and no\nAnimationClips or Animator changes are included.\n",
+      "date": "2026-12-06T21:56:45-03:00",
+      "files": [
+        "Project Grimhold/ArtSource/VerticalStates/README.md",
+        "Project Grimhold/ArtSource/VerticalStates/aseprite/ClimbLadder_N.aseprite",
+        "Project Grimhold/ArtSource/VerticalStates/aseprite/ClimbLadder_NE.aseprite",
+        "Project Grimhold/ArtSource/VerticalStates/aseprite/ClimbLadder_NW.aseprite",
+        "Project Grimhold/ArtSource/VerticalStates/aseprite/ClimbRope_N.aseprite",
+        "Project Grimhold/ArtSource/VerticalStates/aseprite/ClimbRope_NE.aseprite",
+        "Project Grimhold/ArtSource/VerticalStates/aseprite/ClimbRope_NW.aseprite",
+        "Project Grimhold/ArtSource/VerticalStates/aseprite/Fall_N.aseprite",
+        "Project Grimhold/ArtSource/VerticalStates/aseprite/Fall_NE.aseprite",
+        "Project Grimhold/ArtSource/VerticalStates/aseprite/Fall_NW.aseprite",
+        "Project Grimhold/ArtSource/VerticalStates/aseprite/Fall_S.aseprite",
+        "Project Grimhold/ArtSource/VerticalStates/aseprite/Fall_SE.aseprite",
+        "Project Grimhold/ArtSource/VerticalStates/aseprite/Fall_SW.aseprite",
+        "Project Grimhold/ArtSource/VerticalStates/aseprite/Land_N.aseprite",
+        "Project Grimhold/ArtSource/VerticalStates/aseprite/Land_NE.aseprite",
+        "Project Grimhold/ArtSource/VerticalStates/aseprite/Land_NW.aseprite",
+        "Project Grimhold/ArtSource/VerticalStates/aseprite/Land_S.aseprite",
+        "Project Grimhold/ArtSource/VerticalStates/aseprite/Land_SE.aseprite",
+        "Project Grimhold/ArtSource/VerticalStates/aseprite/Land_SW.aseprite",
+        "Project Grimhold/ArtSource/VerticalStates/preview/ClimbLadder_N.gif",
+        "Project Grimhold/ArtSource/VerticalStates/preview/ClimbLadder_NE.gif",
+        "Project Grimhold/ArtSource/VerticalStates/preview/ClimbLadder_NW.gif",
+        "Project Grimhold/ArtSource/VerticalStates/preview/ClimbRope_N.gif",
+        "Project Grimhold/ArtSource/VerticalStates/preview/ClimbRope_NE.gif",
+        "Project Grimhold/ArtSource/VerticalStates/preview/ClimbRope_NW.gif",
+        "Project Grimhold/ArtSource/VerticalStates/preview/Fall_N.gif",
+        "Project Grimhold/ArtSource/VerticalStates/preview/Fall_NE.gif",
+        "Project Grimhold/ArtSource/VerticalStates/preview/Fall_NW.gif",
+        "Project Grimhold/ArtSource/VerticalStates/preview/Fall_S.gif",
+        "Project Grimhold/ArtSource/VerticalStates/preview/Fall_SE.gif",
+        "Project Grimhold/ArtSource/VerticalStates/preview/Fall_SW.gif",
+        "Project Grimhold/ArtSource/VerticalStates/preview/Land_N.gif",
+        "Project Grimhold/ArtSource/VerticalStates/preview/Land_NE.gif",
+        "Project Grimhold/ArtSource/VerticalStates/preview/Land_NW.gif",
+        "Project Grimhold/ArtSource/VerticalStates/preview/Land_S.gif",
+        "Project Grimhold/ArtSource/VerticalStates/preview/Land_SE.gif",
+        "Project Grimhold/ArtSource/VerticalStates/preview/Land_SW.gif",
+        "Project Grimhold/ArtSource/VerticalStates/preview/contact_sheet.png",
+        "Project Grimhold/ArtSource/VerticalStates/preview/onprop/ClimbLadder_N.gif",
+        "Project Grimhold/ArtSource/VerticalStates/preview/onprop/ClimbLadder_NE.gif",
+        "Project Grimhold/ArtSource/VerticalStates/preview/onprop/ClimbLadder_NW.gif",
+        "Project Grimhold/ArtSource/VerticalStates/preview/onprop/ClimbLadder_N_down.gif",
+        "Project Grimhold/ArtSource/VerticalStates/preview/onprop/ClimbRope_N.gif",
+        "Project Grimhold/ArtSource/VerticalStates/preview/onprop/ClimbRope_NE.gif",
+        "Project Grimhold/ArtSource/VerticalStates/preview/onprop/ClimbRope_NW.gif",
+        "Project Grimhold/ArtSource/VerticalStates/preview/onprop/ClimbRope_N_down.gif",
+        "Project Grimhold/ArtSource/VerticalStates/preview/onprop/contact_sheet_onprop.png",
+        "Project Grimhold/ArtSource/VerticalStates/preview/sets/ArcaneMage/ClimbLadder_N.gif",
+        "Project Grimhold/ArtSource/VerticalStates/preview/sets/ArcaneMage/ClimbLadder_NE.gif",
+        "Project Grimhold/ArtSource/VerticalStates/preview/sets/ArcaneMage/ClimbLadder_NW.gif",
+        "Project Grimhold/ArtSource/VerticalStates/preview/sets/ArcaneMage/ClimbRope_N.gif",
+        "Project Grimhold/ArtSource/VerticalStates/preview/sets/ArcaneMage/ClimbRope_NE.gif",
+        "Project Grimhold/ArtSource/VerticalStates/preview/sets/ArcaneMage/ClimbRope_NW.gif",
+        "Project Grimhold/ArtSource/VerticalStates/preview/sets/ArcaneMage/Fall_N.gif",
+        "Project Grimhold/ArtSource/VerticalStates/preview/sets/ArcaneMage/Fall_NE.gif",
+        "Project Grimhold/ArtSource/VerticalStates/preview/sets/ArcaneMage/Fall_NW.gif",
+        "Project Grimhold/ArtSource/VerticalStates/preview/sets/ArcaneMage/Fall_S.gif",
+        "Project Grimhold/ArtSource/VerticalStates/preview/sets/ArcaneMage/Fall_SE.gif",
+        "Project Grimhold/ArtSource/VerticalStates/preview/sets/ArcaneMage/Fall_SW.gif",
+        "Project Grimhold/ArtSource/VerticalStates/preview/sets/ArcaneMage/Land_N.gif",
+        "Project Grimhold/ArtSource/VerticalStates/preview/sets/ArcaneMage/Land_NE.gif",
+        "Project Grimhold/ArtSource/VerticalStates/preview/sets/ArcaneMage/Land_NW.gif",
+        "Project Grimhold/ArtSource/VerticalStates/preview/sets/ArcaneMage/Land_S.gif",
+        "Project Grimhold/ArtSource/VerticalStates/preview/sets/ArcaneMage/Land_SE.gif",
+        "Project Grimhold/ArtSource/VerticalStates/preview/sets/ArcaneMage/Land_SW.gif",
+        "Project Grimhold/ArtSource/VerticalStates/preview/sets/ArcaneMage/onprop/ClimbLadder_N.gif",
+        "Project Grimhold/ArtSource/VerticalStates/preview/sets/ArcaneMage/onprop/ClimbRope_N.gif",
+        "Project Grimhold/ArtSource/VerticalStates/preview/sets/ArmyRanger/ClimbLadder_N.gif",
+        "Project Grimhold/ArtSource/VerticalStates/preview/sets/ArmyRanger/ClimbLadder_NE.gif",
+        "Project Grimhold/ArtSource/VerticalStates/preview/sets/ArmyRanger/ClimbLadder_NW.gif",
+        "Project Grimhold/ArtSource/VerticalStates/preview/sets/ArmyRanger/ClimbRope_N.gif",
+        "Project Grimhold/ArtSource/VerticalStates/preview/sets/ArmyRanger/ClimbRope_NE.gif",
+        "Project Grimhold/ArtSource/VerticalStates/preview/sets/ArmyRanger/ClimbRope_NW.gif",
+        "Project Grimhold/ArtSource/VerticalStates/preview/sets/ArmyRanger/Fall_N.gif",
+        "Project Grimhold/ArtSource/VerticalStates/preview/sets/ArmyRanger/Fall_NE.gif",
+        "Project Grimhold/ArtSource/VerticalStates/preview/sets/ArmyRanger/Fall_NW.gif",
+        "Project Grimhold/ArtSource/VerticalStates/preview/sets/ArmyRanger/Fall_S.gif",
+        "Project Grimhold/ArtSource/VerticalStates/preview/sets/ArmyRanger/Fall_SE.gif",
+        "Project Grimhold/ArtSource/VerticalStates/preview/sets/ArmyRanger/Fall_SW.gif",
+        "Project Grimhold/ArtSource/VerticalStates/preview/sets/ArmyRanger/Land_N.gif",
+        "Project Grimhold/ArtSource/VerticalStates/preview/sets/ArmyRanger/Land_NE.gif",
+        "Project Grimhold/ArtSource/VerticalStates/preview/sets/ArmyRanger/Land_NW.gif",
+        "Project Grimhold/ArtSource/VerticalStates/preview/sets/ArmyRanger/Land_S.gif",
+        "Project Grimhold/ArtSource/VerticalStates/preview/sets/ArmyRanger/Land_SE.gif",
+        "Project Grimhold/ArtSource/VerticalStates/preview/sets/ArmyRanger/Land_SW.gif",
+        "Project Grimhold/ArtSource/VerticalStates/preview/sets/ArmyRanger/onprop/ClimbLadder_N.gif",
+        "Project Grimhold/ArtSource/VerticalStates/preview/sets/ArmyRanger/onprop/ClimbRope_N.gif",
+        "Project Grimhold/ArtSource/VerticalStates/preview/sets/FireMage/ClimbLadder_N.gif",
+        "Project Grimhold/ArtSource/VerticalStates/preview/sets/FireMage/ClimbLadder_NE.gif",
+        "Project Grimhold/ArtSource/VerticalStates/preview/sets/FireMage/ClimbLadder_NW.gif",
+        "Project Grimhold/ArtSource/VerticalStates/preview/sets/FireMage/ClimbRope_N.gif",
+        "Project Grimhold/ArtSource/VerticalStates/preview/sets/FireMage/ClimbRope_NE.gif",
+        "Project Grimhold/ArtSource/VerticalStates/preview/sets/FireMage/ClimbRope_NW.gif",
+        "Project Grimhold/ArtSource/VerticalStates/preview/sets/FireMage/Fall_N.gif",
+        "Project Grimhold/ArtSource/VerticalStates/preview/sets/FireMage/Fall_NE.gif",
+        "Project Grimhold/ArtSource/VerticalStates/preview/sets/FireMage/Fall_NW.gif",
+        "Project Grimhold/ArtSource/VerticalStates/preview/sets/FireMage/Fall_S.gif",
+        "Project Grimhold/ArtSource/VerticalStates/preview/sets/FireMage/Fall_SE.gif",
+        "Project Grimhold/ArtSource/VerticalStates/preview/sets/FireMage/Fall_SW.gif",
+        "Project Grimhold/ArtSource/VerticalStates/preview/sets/FireMage/Land_N.gif",
+        "Project Grimhold/ArtSource/VerticalStates/preview/sets/FireMage/Land_NE.gif",
+        "Project Grimhold/ArtSource/VerticalStates/preview/sets/FireMage/Land_NW.gif",
+        "Project Grimhold/ArtSource/VerticalStates/preview/sets/FireMage/Land_S.gif",
+        "Project Grimhold/ArtSource/VerticalStates/preview/sets/FireMage/Land_SE.gif",
+        "Project Grimhold/ArtSource/VerticalStates/preview/sets/FireMage/Land_SW.gif",
+        "Project Grimhold/ArtSource/VerticalStates/preview/sets/FireMage/onprop/ClimbLadder_N.gif",
+        "Project Grimhold/ArtSource/VerticalStates/preview/sets/FireMage/onprop/ClimbRope_N.gif",
+        "Project Grimhold/ArtSource/VerticalStates/preview/sets/ForestRanger/ClimbLadder_N.gif",
+        "Project Grimhold/ArtSource/VerticalStates/preview/sets/ForestRanger/ClimbLadder_NE.gif",
+        "Project Grimhold/ArtSource/VerticalStates/preview/sets/ForestRanger/ClimbLadder_NW.gif",
+        "Project Grimhold/ArtSource/VerticalStates/preview/sets/ForestRanger/ClimbRope_N.gif",
+        "Project Grimhold/ArtSource/VerticalStates/preview/sets/ForestRanger/ClimbRope_NE.gif",
+        "Project Grimhold/ArtSource/VerticalStates/preview/sets/ForestRanger/ClimbRope_NW.gif",
+        "Project Grimhold/ArtSource/VerticalStates/preview/sets/ForestRanger/Fall_N.gif",
+        "Project Grimhold/ArtSource/VerticalStates/preview/sets/ForestRanger/Fall_NE.gif",
+        "Project Grimhold/ArtSource/VerticalStates/preview/sets/ForestRanger/Fall_NW.gif",
+        "Project Grimhold/ArtSource/VerticalStates/preview/sets/ForestRanger/Fall_S.gif",
+        "Project Grimhold/ArtSource/VerticalStates/preview/sets/ForestRanger/Fall_SE.gif",
+        "Project Grimhold/ArtSource/VerticalStates/preview/sets/ForestRanger/Fall_SW.gif",
+        "Project Grimhold/ArtSource/VerticalStates/preview/sets/ForestRanger/Land_N.gif",
+        "Project Grimhold/ArtSource/VerticalStates/preview/sets/ForestRanger/Land_NE.gif",
+        "Project Grimhold/ArtSource/VerticalStates/preview/sets/ForestRanger/Land_NW.gif",
+        "Project Grimhold/ArtSource/VerticalStates/preview/sets/ForestRanger/Land_S.gif",
+        "Project Grimhold/ArtSource/VerticalStates/preview/sets/ForestRanger/Land_SE.gif",
+        "Project Grimhold/ArtSource/VerticalStates/preview/sets/ForestRanger/Land_SW.gif",
+        "Project Grimhold/ArtSource/VerticalStates/preview/sets/ForestRanger/onprop/ClimbLadder_N.gif",
+        "Project Grimhold/ArtSource/VerticalStates/preview/sets/ForestRanger/onprop/ClimbRope_N.gif",
+        "Project Grimhold/ArtSource/VerticalStates/preview/sets/HeavyArmor/ClimbLadder_N.gif",
+        "Project Grimhold/ArtSource/VerticalStates/preview/sets/HeavyArmor/ClimbLadder_NE.gif",
+        "Project Grimhold/ArtSource/VerticalStates/preview/sets/HeavyArmor/ClimbLadder_NW.gif",
+        "Project Grimhold/ArtSource/VerticalStates/preview/sets/HeavyArmor/ClimbRope_N.gif",
+        "Project Grimhold/ArtSource/VerticalStates/preview/sets/HeavyArmor/ClimbRope_NE.gif",
+        "Project Grimhold/ArtSource/VerticalStates/preview/sets/HeavyArmor/ClimbRope_NW.gif",
+        "Project Grimhold/ArtSource/VerticalStates/preview/sets/HeavyArmor/Fall_N.gif",
+        "Project Grimhold/ArtSource/VerticalStates/preview/sets/HeavyArmor/Fall_NE.gif",
+        "Project Grimhold/ArtSource/VerticalStates/preview/sets/HeavyArmor/Fall_NW.gif",
+        "Project Grimhold/ArtSource/VerticalStates/preview/sets/HeavyArmor/Fall_S.gif",
+        "Project Grimhold/ArtSource/VerticalStates/preview/sets/HeavyArmor/Fall_SE.gif",
+        "Project Grimhold/ArtSource/VerticalStates/preview/sets/HeavyArmor/Fall_SW.gif",
+        "Project Grimhold/ArtSource/VerticalStates/preview/sets/HeavyArmor/Land_N.gif",
+        "Project Grimhold/ArtSource/VerticalStates/preview/sets/HeavyArmor/Land_NE.gif",
+        "Project Grimhold/ArtSource/VerticalStates/preview/sets/HeavyArmor/Land_NW.gif",
+        "Project Grimhold/ArtSource/VerticalStates/preview/sets/HeavyArmor/Land_S.gif",
+        "Project Grimhold/ArtSource/VerticalStates/preview/sets/HeavyArmor/Land_SE.gif",
+        "Project Grimhold/ArtSource/VerticalStates/preview/sets/HeavyArmor/Land_SW.gif",
+        "Project Grimhold/ArtSource/VerticalStates/preview/sets/HeavyArmor/onprop/ClimbLadder_N.gif",
+        "Project Grimhold/ArtSource/VerticalStates/preview/sets/HeavyArmor/onprop/ClimbRope_N.gif",
+        "Project Grimhold/ArtSource/VerticalStates/preview/sets/LightArmor/ClimbLadder_N.gif",
+        "Project Grimhold/ArtSource/VerticalStates/preview/sets/LightArmor/ClimbLadder_NE.gif",
+        "Project Grimhold/ArtSource/VerticalStates/preview/sets/LightArmor/ClimbLadder_NW.gif",
+        "Project Grimhold/ArtSource/VerticalStates/preview/sets/LightArmor/ClimbRope_N.gif",
+        "Project Grimhold/ArtSource/VerticalStates/preview/sets/LightArmor/ClimbRope_NE.gif",
+        "Project Grimhold/ArtSource/VerticalStates/preview/sets/LightArmor/ClimbRope_NW.gif",
+        "Project Grimhold/ArtSource/VerticalStates/preview/sets/LightArmor/Fall_N.gif",
+        "Project Grimhold/ArtSource/VerticalStates/preview/sets/LightArmor/Fall_NE.gif",
+        "Project Grimhold/ArtSource/VerticalStates/preview/sets/LightArmor/Fall_NW.gif",
+        "Project Grimhold/ArtSource/VerticalStates/preview/sets/LightArmor/Fall_S.gif",
+        "Project Grimhold/ArtSource/VerticalStates/preview/sets/LightArmor/Fall_SE.gif",
+        "Project Grimhold/ArtSource/VerticalStates/preview/sets/LightArmor/Fall_SW.gif",
+        "Project Grimhold/ArtSource/VerticalStates/preview/sets/LightArmor/Land_N.gif",
+        "Project Grimhold/ArtSource/VerticalStates/preview/sets/LightArmor/Land_NE.gif",
+        "Project Grimhold/ArtSource/VerticalStates/preview/sets/LightArmor/Land_NW.gif",
+        "Project Grimhold/ArtSource/VerticalStates/preview/sets/LightArmor/Land_S.gif",
+        "Project Grimhold/ArtSource/VerticalStates/preview/sets/LightArmor/Land_SE.gif",
+        "Project Grimhold/ArtSource/VerticalStates/preview/sets/LightArmor/Land_SW.gif",
+        "Project Grimhold/ArtSource/VerticalStates/preview/sets/LightArmor/onprop/ClimbLadder_N.gif",
+        "Project Grimhold/ArtSource/VerticalStates/preview/sets/LightArmor/onprop/ClimbRope_N.gif",
+        "Project Grimhold/ArtSource/VerticalStates/preview/sets/contact_sheet_ArcaneMage.png",
+        "Project Grimhold/ArtSource/VerticalStates/preview/sets/contact_sheet_ArmyRanger.png",
+        "Project Grimhold/ArtSource/VerticalStates/preview/sets/contact_sheet_FireMage.png",
+        "Project Grimhold/ArtSource/VerticalStates/preview/sets/contact_sheet_ForestRanger.png",
+        "Project Grimhold/ArtSource/VerticalStates/preview/sets/contact_sheet_HeavyArmor.png",
+        "Project Grimhold/ArtSource/VerticalStates/preview/sets/contact_sheet_LightArmor.png",
+        "Project Grimhold/ArtSource/VerticalStates/preview/sets/overview.png",
+        "Project Grimhold/ArtSource/VerticalStates/tools/climb_props.lua",
+        "Project Grimhold/ArtSource/VerticalStates/tools/contact_sheet.lua",
+        "Project Grimhold/ArtSource/VerticalStates/tools/onprop_preview.lua",
+        "Project Grimhold/ArtSource/VerticalStates/tools/skins.lua",
+        "Project Grimhold/ArtSource/VerticalStates/tools/verify.lua",
+        "Project Grimhold/ArtSource/VerticalStates/tools/vertical_states.lua"
+      ],
+      "originalType": "feat",
+      "originalScope": "animation",
+      "originalSection": "Features",
+      "breaking": false,
+      "reverts": null,
+      "section": "Features",
+      "confidence": "explicit",
+      "systems": [
+        "Inventory & Loot",
+        "Art & Animation",
+        "Build & Tooling"
+      ],
+      "evidence": [
+        {
+          "source": "type",
+          "value": "feat",
+          "supports": "Features"
+        },
+        {
+          "source": "message-term",
+          "value": "equipment",
+          "supports": "Inventory & Loot"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/ArtSource/VerticalStates/README.md",
+          "supports": "Art & Animation"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/ArtSource/VerticalStates/aseprite/ClimbLadder_N.aseprite",
+          "supports": "Art & Animation"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/ArtSource/VerticalStates/aseprite/ClimbLadder_NE.aseprite",
+          "supports": "Art & Animation"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/ArtSource/VerticalStates/aseprite/ClimbLadder_NW.aseprite",
+          "supports": "Art & Animation"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/ArtSource/VerticalStates/aseprite/ClimbRope_N.aseprite",
+          "supports": "Art & Animation"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/ArtSource/VerticalStates/aseprite/ClimbRope_NE.aseprite",
+          "supports": "Art & Animation"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/ArtSource/VerticalStates/aseprite/ClimbRope_NW.aseprite",
+          "supports": "Art & Animation"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/ArtSource/VerticalStates/aseprite/Fall_N.aseprite",
+          "supports": "Art & Animation"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/ArtSource/VerticalStates/aseprite/Fall_NE.aseprite",
+          "supports": "Art & Animation"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/ArtSource/VerticalStates/aseprite/Fall_NW.aseprite",
+          "supports": "Art & Animation"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/ArtSource/VerticalStates/aseprite/Fall_S.aseprite",
+          "supports": "Art & Animation"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/ArtSource/VerticalStates/aseprite/Fall_SE.aseprite",
+          "supports": "Art & Animation"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/ArtSource/VerticalStates/aseprite/Fall_SW.aseprite",
+          "supports": "Art & Animation"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/ArtSource/VerticalStates/aseprite/Land_N.aseprite",
+          "supports": "Art & Animation"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/ArtSource/VerticalStates/aseprite/Land_NE.aseprite",
+          "supports": "Art & Animation"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/ArtSource/VerticalStates/aseprite/Land_NW.aseprite",
+          "supports": "Art & Animation"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/ArtSource/VerticalStates/aseprite/Land_S.aseprite",
+          "supports": "Art & Animation"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/ArtSource/VerticalStates/aseprite/Land_SE.aseprite",
+          "supports": "Art & Animation"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/ArtSource/VerticalStates/aseprite/Land_SW.aseprite",
+          "supports": "Art & Animation"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/ArtSource/VerticalStates/preview/ClimbLadder_N.gif",
+          "supports": "Art & Animation"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/ArtSource/VerticalStates/preview/ClimbLadder_NE.gif",
+          "supports": "Art & Animation"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/ArtSource/VerticalStates/preview/ClimbLadder_NW.gif",
+          "supports": "Art & Animation"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/ArtSource/VerticalStates/preview/ClimbRope_N.gif",
+          "supports": "Art & Animation"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/ArtSource/VerticalStates/preview/ClimbRope_NE.gif",
+          "supports": "Art & Animation"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/ArtSource/VerticalStates/preview/ClimbRope_NW.gif",
+          "supports": "Art & Animation"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/ArtSource/VerticalStates/preview/Fall_N.gif",
+          "supports": "Art & Animation"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/ArtSource/VerticalStates/preview/Fall_NE.gif",
+          "supports": "Art & Animation"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/ArtSource/VerticalStates/preview/Fall_NW.gif",
+          "supports": "Art & Animation"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/ArtSource/VerticalStates/preview/Fall_S.gif",
+          "supports": "Art & Animation"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/ArtSource/VerticalStates/preview/Fall_SE.gif",
+          "supports": "Art & Animation"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/ArtSource/VerticalStates/preview/Fall_SW.gif",
+          "supports": "Art & Animation"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/ArtSource/VerticalStates/preview/Land_N.gif",
+          "supports": "Art & Animation"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/ArtSource/VerticalStates/preview/Land_NE.gif",
+          "supports": "Art & Animation"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/ArtSource/VerticalStates/preview/Land_NW.gif",
+          "supports": "Art & Animation"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/ArtSource/VerticalStates/preview/Land_S.gif",
+          "supports": "Art & Animation"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/ArtSource/VerticalStates/preview/Land_SE.gif",
+          "supports": "Art & Animation"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/ArtSource/VerticalStates/preview/Land_SW.gif",
+          "supports": "Art & Animation"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/ArtSource/VerticalStates/preview/contact_sheet.png",
+          "supports": "Art & Animation"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/ArtSource/VerticalStates/preview/onprop/ClimbLadder_N.gif",
+          "supports": "Art & Animation"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/ArtSource/VerticalStates/preview/onprop/ClimbLadder_NE.gif",
+          "supports": "Art & Animation"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/ArtSource/VerticalStates/preview/onprop/ClimbLadder_NW.gif",
+          "supports": "Art & Animation"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/ArtSource/VerticalStates/preview/onprop/ClimbLadder_N_down.gif",
+          "supports": "Art & Animation"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/ArtSource/VerticalStates/preview/onprop/ClimbRope_N.gif",
+          "supports": "Art & Animation"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/ArtSource/VerticalStates/preview/onprop/ClimbRope_NE.gif",
+          "supports": "Art & Animation"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/ArtSource/VerticalStates/preview/onprop/ClimbRope_NW.gif",
+          "supports": "Art & Animation"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/ArtSource/VerticalStates/preview/onprop/ClimbRope_N_down.gif",
+          "supports": "Art & Animation"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/ArtSource/VerticalStates/preview/onprop/contact_sheet_onprop.png",
+          "supports": "Art & Animation"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/ArtSource/VerticalStates/preview/sets/ArcaneMage/ClimbLadder_N.gif",
+          "supports": "Art & Animation"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/ArtSource/VerticalStates/preview/sets/ArcaneMage/ClimbLadder_NE.gif",
+          "supports": "Art & Animation"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/ArtSource/VerticalStates/preview/sets/ArcaneMage/ClimbLadder_NW.gif",
+          "supports": "Art & Animation"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/ArtSource/VerticalStates/preview/sets/ArcaneMage/ClimbRope_N.gif",
+          "supports": "Art & Animation"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/ArtSource/VerticalStates/preview/sets/ArcaneMage/ClimbRope_NE.gif",
+          "supports": "Art & Animation"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/ArtSource/VerticalStates/preview/sets/ArcaneMage/ClimbRope_NW.gif",
+          "supports": "Art & Animation"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/ArtSource/VerticalStates/preview/sets/ArcaneMage/Fall_N.gif",
+          "supports": "Art & Animation"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/ArtSource/VerticalStates/preview/sets/ArcaneMage/Fall_NE.gif",
+          "supports": "Art & Animation"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/ArtSource/VerticalStates/preview/sets/ArcaneMage/Fall_NW.gif",
+          "supports": "Art & Animation"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/ArtSource/VerticalStates/preview/sets/ArcaneMage/Fall_S.gif",
+          "supports": "Art & Animation"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/ArtSource/VerticalStates/preview/sets/ArcaneMage/Fall_SE.gif",
+          "supports": "Art & Animation"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/ArtSource/VerticalStates/preview/sets/ArcaneMage/Fall_SW.gif",
+          "supports": "Art & Animation"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/ArtSource/VerticalStates/preview/sets/ArcaneMage/Land_N.gif",
+          "supports": "Art & Animation"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/ArtSource/VerticalStates/preview/sets/ArcaneMage/Land_NE.gif",
+          "supports": "Art & Animation"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/ArtSource/VerticalStates/preview/sets/ArcaneMage/Land_NW.gif",
+          "supports": "Art & Animation"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/ArtSource/VerticalStates/preview/sets/ArcaneMage/Land_S.gif",
+          "supports": "Art & Animation"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/ArtSource/VerticalStates/preview/sets/ArcaneMage/Land_SE.gif",
+          "supports": "Art & Animation"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/ArtSource/VerticalStates/preview/sets/ArcaneMage/Land_SW.gif",
+          "supports": "Art & Animation"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/ArtSource/VerticalStates/preview/sets/ArcaneMage/onprop/ClimbLadder_N.gif",
+          "supports": "Art & Animation"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/ArtSource/VerticalStates/preview/sets/ArcaneMage/onprop/ClimbRope_N.gif",
+          "supports": "Art & Animation"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/ArtSource/VerticalStates/preview/sets/ArmyRanger/ClimbLadder_N.gif",
+          "supports": "Art & Animation"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/ArtSource/VerticalStates/preview/sets/ArmyRanger/ClimbLadder_NE.gif",
+          "supports": "Art & Animation"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/ArtSource/VerticalStates/preview/sets/ArmyRanger/ClimbLadder_NW.gif",
+          "supports": "Art & Animation"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/ArtSource/VerticalStates/preview/sets/ArmyRanger/ClimbRope_N.gif",
+          "supports": "Art & Animation"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/ArtSource/VerticalStates/preview/sets/ArmyRanger/ClimbRope_NE.gif",
+          "supports": "Art & Animation"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/ArtSource/VerticalStates/preview/sets/ArmyRanger/ClimbRope_NW.gif",
+          "supports": "Art & Animation"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/ArtSource/VerticalStates/preview/sets/ArmyRanger/Fall_N.gif",
+          "supports": "Art & Animation"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/ArtSource/VerticalStates/preview/sets/ArmyRanger/Fall_NE.gif",
+          "supports": "Art & Animation"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/ArtSource/VerticalStates/preview/sets/ArmyRanger/Fall_NW.gif",
+          "supports": "Art & Animation"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/ArtSource/VerticalStates/preview/sets/ArmyRanger/Fall_S.gif",
+          "supports": "Art & Animation"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/ArtSource/VerticalStates/preview/sets/ArmyRanger/Fall_SE.gif",
+          "supports": "Art & Animation"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/ArtSource/VerticalStates/preview/sets/ArmyRanger/Fall_SW.gif",
+          "supports": "Art & Animation"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/ArtSource/VerticalStates/preview/sets/ArmyRanger/Land_N.gif",
+          "supports": "Art & Animation"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/ArtSource/VerticalStates/preview/sets/ArmyRanger/Land_NE.gif",
+          "supports": "Art & Animation"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/ArtSource/VerticalStates/preview/sets/ArmyRanger/Land_NW.gif",
+          "supports": "Art & Animation"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/ArtSource/VerticalStates/preview/sets/ArmyRanger/Land_S.gif",
+          "supports": "Art & Animation"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/ArtSource/VerticalStates/preview/sets/ArmyRanger/Land_SE.gif",
+          "supports": "Art & Animation"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/ArtSource/VerticalStates/preview/sets/ArmyRanger/Land_SW.gif",
+          "supports": "Art & Animation"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/ArtSource/VerticalStates/preview/sets/ArmyRanger/onprop/ClimbLadder_N.gif",
+          "supports": "Art & Animation"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/ArtSource/VerticalStates/preview/sets/ArmyRanger/onprop/ClimbRope_N.gif",
+          "supports": "Art & Animation"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/ArtSource/VerticalStates/preview/sets/FireMage/ClimbLadder_N.gif",
+          "supports": "Art & Animation"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/ArtSource/VerticalStates/preview/sets/FireMage/ClimbLadder_NE.gif",
+          "supports": "Art & Animation"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/ArtSource/VerticalStates/preview/sets/FireMage/ClimbLadder_NW.gif",
+          "supports": "Art & Animation"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/ArtSource/VerticalStates/preview/sets/FireMage/ClimbRope_N.gif",
+          "supports": "Art & Animation"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/ArtSource/VerticalStates/preview/sets/FireMage/ClimbRope_NE.gif",
+          "supports": "Art & Animation"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/ArtSource/VerticalStates/preview/sets/FireMage/ClimbRope_NW.gif",
+          "supports": "Art & Animation"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/ArtSource/VerticalStates/preview/sets/FireMage/Fall_N.gif",
+          "supports": "Art & Animation"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/ArtSource/VerticalStates/preview/sets/FireMage/Fall_NE.gif",
+          "supports": "Art & Animation"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/ArtSource/VerticalStates/preview/sets/FireMage/Fall_NW.gif",
+          "supports": "Art & Animation"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/ArtSource/VerticalStates/preview/sets/FireMage/Fall_S.gif",
+          "supports": "Art & Animation"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/ArtSource/VerticalStates/preview/sets/FireMage/Fall_SE.gif",
+          "supports": "Art & Animation"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/ArtSource/VerticalStates/preview/sets/FireMage/Fall_SW.gif",
+          "supports": "Art & Animation"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/ArtSource/VerticalStates/preview/sets/FireMage/Land_N.gif",
+          "supports": "Art & Animation"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/ArtSource/VerticalStates/preview/sets/FireMage/Land_NE.gif",
+          "supports": "Art & Animation"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/ArtSource/VerticalStates/preview/sets/FireMage/Land_NW.gif",
+          "supports": "Art & Animation"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/ArtSource/VerticalStates/preview/sets/FireMage/Land_S.gif",
+          "supports": "Art & Animation"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/ArtSource/VerticalStates/preview/sets/FireMage/Land_SE.gif",
+          "supports": "Art & Animation"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/ArtSource/VerticalStates/preview/sets/FireMage/Land_SW.gif",
+          "supports": "Art & Animation"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/ArtSource/VerticalStates/preview/sets/FireMage/onprop/ClimbLadder_N.gif",
+          "supports": "Art & Animation"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/ArtSource/VerticalStates/preview/sets/FireMage/onprop/ClimbRope_N.gif",
+          "supports": "Art & Animation"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/ArtSource/VerticalStates/preview/sets/ForestRanger/ClimbLadder_N.gif",
+          "supports": "Art & Animation"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/ArtSource/VerticalStates/preview/sets/ForestRanger/ClimbLadder_NE.gif",
+          "supports": "Art & Animation"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/ArtSource/VerticalStates/preview/sets/ForestRanger/ClimbLadder_NW.gif",
+          "supports": "Art & Animation"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/ArtSource/VerticalStates/preview/sets/ForestRanger/ClimbRope_N.gif",
+          "supports": "Art & Animation"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/ArtSource/VerticalStates/preview/sets/ForestRanger/ClimbRope_NE.gif",
+          "supports": "Art & Animation"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/ArtSource/VerticalStates/preview/sets/ForestRanger/ClimbRope_NW.gif",
+          "supports": "Art & Animation"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/ArtSource/VerticalStates/preview/sets/ForestRanger/Fall_N.gif",
+          "supports": "Art & Animation"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/ArtSource/VerticalStates/preview/sets/ForestRanger/Fall_NE.gif",
+          "supports": "Art & Animation"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/ArtSource/VerticalStates/preview/sets/ForestRanger/Fall_NW.gif",
+          "supports": "Art & Animation"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/ArtSource/VerticalStates/preview/sets/ForestRanger/Fall_S.gif",
+          "supports": "Art & Animation"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/ArtSource/VerticalStates/preview/sets/ForestRanger/Fall_SE.gif",
+          "supports": "Art & Animation"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/ArtSource/VerticalStates/preview/sets/ForestRanger/Fall_SW.gif",
+          "supports": "Art & Animation"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/ArtSource/VerticalStates/preview/sets/ForestRanger/Land_N.gif",
+          "supports": "Art & Animation"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/ArtSource/VerticalStates/preview/sets/ForestRanger/Land_NE.gif",
+          "supports": "Art & Animation"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/ArtSource/VerticalStates/preview/sets/ForestRanger/Land_NW.gif",
+          "supports": "Art & Animation"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/ArtSource/VerticalStates/preview/sets/ForestRanger/Land_S.gif",
+          "supports": "Art & Animation"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/ArtSource/VerticalStates/preview/sets/ForestRanger/Land_SE.gif",
+          "supports": "Art & Animation"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/ArtSource/VerticalStates/preview/sets/ForestRanger/Land_SW.gif",
+          "supports": "Art & Animation"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/ArtSource/VerticalStates/preview/sets/ForestRanger/onprop/ClimbLadder_N.gif",
+          "supports": "Art & Animation"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/ArtSource/VerticalStates/preview/sets/ForestRanger/onprop/ClimbRope_N.gif",
+          "supports": "Art & Animation"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/ArtSource/VerticalStates/preview/sets/HeavyArmor/ClimbLadder_N.gif",
+          "supports": "Art & Animation"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/ArtSource/VerticalStates/preview/sets/HeavyArmor/ClimbLadder_NE.gif",
+          "supports": "Art & Animation"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/ArtSource/VerticalStates/preview/sets/HeavyArmor/ClimbLadder_NW.gif",
+          "supports": "Art & Animation"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/ArtSource/VerticalStates/preview/sets/HeavyArmor/ClimbRope_N.gif",
+          "supports": "Art & Animation"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/ArtSource/VerticalStates/preview/sets/HeavyArmor/ClimbRope_NE.gif",
+          "supports": "Art & Animation"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/ArtSource/VerticalStates/preview/sets/HeavyArmor/ClimbRope_NW.gif",
+          "supports": "Art & Animation"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/ArtSource/VerticalStates/preview/sets/HeavyArmor/Fall_N.gif",
+          "supports": "Art & Animation"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/ArtSource/VerticalStates/preview/sets/HeavyArmor/Fall_NE.gif",
+          "supports": "Art & Animation"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/ArtSource/VerticalStates/preview/sets/HeavyArmor/Fall_NW.gif",
+          "supports": "Art & Animation"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/ArtSource/VerticalStates/preview/sets/HeavyArmor/Fall_S.gif",
+          "supports": "Art & Animation"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/ArtSource/VerticalStates/preview/sets/HeavyArmor/Fall_SE.gif",
+          "supports": "Art & Animation"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/ArtSource/VerticalStates/preview/sets/HeavyArmor/Fall_SW.gif",
+          "supports": "Art & Animation"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/ArtSource/VerticalStates/preview/sets/HeavyArmor/Land_N.gif",
+          "supports": "Art & Animation"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/ArtSource/VerticalStates/preview/sets/HeavyArmor/Land_NE.gif",
+          "supports": "Art & Animation"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/ArtSource/VerticalStates/preview/sets/HeavyArmor/Land_NW.gif",
+          "supports": "Art & Animation"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/ArtSource/VerticalStates/preview/sets/HeavyArmor/Land_S.gif",
+          "supports": "Art & Animation"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/ArtSource/VerticalStates/preview/sets/HeavyArmor/Land_SE.gif",
+          "supports": "Art & Animation"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/ArtSource/VerticalStates/preview/sets/HeavyArmor/Land_SW.gif",
+          "supports": "Art & Animation"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/ArtSource/VerticalStates/preview/sets/HeavyArmor/onprop/ClimbLadder_N.gif",
+          "supports": "Art & Animation"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/ArtSource/VerticalStates/preview/sets/HeavyArmor/onprop/ClimbRope_N.gif",
+          "supports": "Art & Animation"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/ArtSource/VerticalStates/preview/sets/LightArmor/ClimbLadder_N.gif",
+          "supports": "Art & Animation"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/ArtSource/VerticalStates/preview/sets/LightArmor/ClimbLadder_NE.gif",
+          "supports": "Art & Animation"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/ArtSource/VerticalStates/preview/sets/LightArmor/ClimbLadder_NW.gif",
+          "supports": "Art & Animation"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/ArtSource/VerticalStates/preview/sets/LightArmor/ClimbRope_N.gif",
+          "supports": "Art & Animation"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/ArtSource/VerticalStates/preview/sets/LightArmor/ClimbRope_NE.gif",
+          "supports": "Art & Animation"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/ArtSource/VerticalStates/preview/sets/LightArmor/ClimbRope_NW.gif",
+          "supports": "Art & Animation"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/ArtSource/VerticalStates/preview/sets/LightArmor/Fall_N.gif",
+          "supports": "Art & Animation"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/ArtSource/VerticalStates/preview/sets/LightArmor/Fall_NE.gif",
+          "supports": "Art & Animation"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/ArtSource/VerticalStates/preview/sets/LightArmor/Fall_NW.gif",
+          "supports": "Art & Animation"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/ArtSource/VerticalStates/preview/sets/LightArmor/Fall_S.gif",
+          "supports": "Art & Animation"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/ArtSource/VerticalStates/preview/sets/LightArmor/Fall_SE.gif",
+          "supports": "Art & Animation"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/ArtSource/VerticalStates/preview/sets/LightArmor/Fall_SW.gif",
+          "supports": "Art & Animation"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/ArtSource/VerticalStates/preview/sets/LightArmor/Land_N.gif",
+          "supports": "Art & Animation"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/ArtSource/VerticalStates/preview/sets/LightArmor/Land_NE.gif",
+          "supports": "Art & Animation"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/ArtSource/VerticalStates/preview/sets/LightArmor/Land_NW.gif",
+          "supports": "Art & Animation"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/ArtSource/VerticalStates/preview/sets/LightArmor/Land_S.gif",
+          "supports": "Art & Animation"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/ArtSource/VerticalStates/preview/sets/LightArmor/Land_SE.gif",
+          "supports": "Art & Animation"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/ArtSource/VerticalStates/preview/sets/LightArmor/Land_SW.gif",
+          "supports": "Art & Animation"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/ArtSource/VerticalStates/preview/sets/LightArmor/onprop/ClimbLadder_N.gif",
+          "supports": "Art & Animation"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/ArtSource/VerticalStates/preview/sets/LightArmor/onprop/ClimbRope_N.gif",
+          "supports": "Art & Animation"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/ArtSource/VerticalStates/preview/sets/contact_sheet_ArcaneMage.png",
+          "supports": "Art & Animation"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/ArtSource/VerticalStates/preview/sets/contact_sheet_ArmyRanger.png",
+          "supports": "Art & Animation"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/ArtSource/VerticalStates/preview/sets/contact_sheet_FireMage.png",
+          "supports": "Art & Animation"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/ArtSource/VerticalStates/preview/sets/contact_sheet_ForestRanger.png",
+          "supports": "Art & Animation"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/ArtSource/VerticalStates/preview/sets/contact_sheet_HeavyArmor.png",
+          "supports": "Art & Animation"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/ArtSource/VerticalStates/preview/sets/contact_sheet_LightArmor.png",
+          "supports": "Art & Animation"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/ArtSource/VerticalStates/preview/sets/overview.png",
+          "supports": "Art & Animation"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/ArtSource/VerticalStates/tools/climb_props.lua",
+          "supports": "Art & Animation"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/ArtSource/VerticalStates/tools/contact_sheet.lua",
+          "supports": "Art & Animation"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/ArtSource/VerticalStates/tools/onprop_preview.lua",
+          "supports": "Art & Animation"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/ArtSource/VerticalStates/tools/skins.lua",
+          "supports": "Art & Animation"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/ArtSource/VerticalStates/tools/verify.lua",
+          "supports": "Art & Animation"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/ArtSource/VerticalStates/tools/vertical_states.lua",
+          "supports": "Art & Animation"
+        },
+        {
+          "source": "scope",
+          "value": "animation",
+          "supports": "Art & Animation"
+        },
+        {
+          "source": "message-term",
+          "value": "animation",
+          "supports": "Art & Animation"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/ArtSource/VerticalStates/tools/climb_props.lua",
+          "supports": "Build & Tooling"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/ArtSource/VerticalStates/tools/contact_sheet.lua",
+          "supports": "Build & Tooling"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/ArtSource/VerticalStates/tools/onprop_preview.lua",
+          "supports": "Build & Tooling"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/ArtSource/VerticalStates/tools/skins.lua",
+          "supports": "Build & Tooling"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/ArtSource/VerticalStates/tools/verify.lua",
+          "supports": "Build & Tooling"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/ArtSource/VerticalStates/tools/vertical_states.lua",
+          "supports": "Build & Tooling"
+        }
+      ],
+      "diagnostics": [],
+      "generic": false,
+      "secondary": false
+    },
     {
       "sha": "86e65f923804489234b1d8e194ec7d35f644791c",
       "url": "https://github.com/Astro-Rift-Games/ProjectGrimhold/commit/86e65f923804489234b1d8e194ec7d35f644791c",
