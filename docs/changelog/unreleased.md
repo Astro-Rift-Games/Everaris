@@ -4,17 +4,17 @@
 
 Release: Unreleased
 
-630 original commits; 630 canonical entries.
+631 original commits; 631 canonical entries.
 
 ## Canonical classification
 
-262 features; 180 bug fixes; 2 performance; 4 refactoring; 2 architecture & infrastructure; 87 documentation; 40 tests; 21 maintenance; 32 other changes
+263 features; 180 bug fixes; 2 performance; 4 refactoring; 2 architecture & infrastructure; 87 documentation; 40 tests; 21 maintenance; 32 other changes
 
 | System | Features | Fixes | Refactors / perf | Infrastructure | Secondary | Reverts / other |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: |
 | Abilities | 39 | 20 | 1 | 0 | 13 | 1 |
 | Art & Animation | 57 | 18 | 3 | 0 | 12 | 10 |
-| Audio | 23 | 5 | 0 | 0 | 7 | 7 |
+| Audio | 24 | 5 | 0 | 0 | 7 | 7 |
 | Build & Tooling | 188 | 112 | 5 | 2 | 51 | 7 |
 | Combat | 113 | 47 | 2 | 0 | 33 | 3 |
 | Documentation | 83 | 59 | 1 | 0 | 33 | 2 |
@@ -30,6 +30,66 @@ Release: Unreleased
 | World & Visibility | 78 | 36 | 2 | 0 | 11 | 15 |
 
 ## Original commit records
+
+### 362f356309d1338f2c86f6feca2c5424cf3b1a9e
+
+[362f356309d1338f2c86f6feca2c5424cf3b1a9e](https://github.com/Astro-Rift-Games/ProjectGrimhold/commit/362f356309d1338f2c86f6feca2c5424cf3b1a9e)
+
+Date: 2026-12-08T16:17:50-03:00 · Classification: Features (inferred) · Systems: Audio
+
+Flags: primary or unclassified
+
+#### Original subject
+
+```text
+add skeleton mov audio
+```
+
+#### Original body
+
+```text
+
+```
+
+#### Changed paths
+
+```text
+Project Grimhold/Assets/StreamingAssets/Audio/GeneratedSoundBanks/Mac/General.bnk
+Project Grimhold/Assets/StreamingAssets/Audio/GeneratedSoundBanks/Mac/General.json
+Project Grimhold/Assets/StreamingAssets/Audio/GeneratedSoundBanks/Mac/General.txt
+Project Grimhold/Assets/StreamingAssets/Audio/GeneratedSoundBanks/Mac/Init.bnk
+Project Grimhold/Assets/StreamingAssets/Audio/GeneratedSoundBanks/Mac/Init.json
+Project Grimhold/Assets/StreamingAssets/Audio/GeneratedSoundBanks/Mac/Init.txt
+Project Grimhold/Assets/StreamingAssets/Audio/GeneratedSoundBanks/Windows/General.bnk
+Project Grimhold/Assets/StreamingAssets/Audio/GeneratedSoundBanks/Windows/General.json
+Project Grimhold/Assets/StreamingAssets/Audio/GeneratedSoundBanks/Windows/General.txt
+Project Grimhold/Assets/StreamingAssets/Audio/GeneratedSoundBanks/Windows/Init.bnk
+Project Grimhold/Assets/StreamingAssets/Audio/GeneratedSoundBanks/Windows/Init.json
+Project Grimhold/Assets/StreamingAssets/Audio/GeneratedSoundBanks/Windows/Init.txt
+Project Grimhold/Assets/StreamingAssets/Audio/GeneratedSoundBanks/Wwise_IDs.h
+```
+
+#### Classification evidence
+
+- subject-action → Features: add skeleton mov audio
+- path → Audio: Project Grimhold/Assets/StreamingAssets/Audio/GeneratedSoundBanks/Mac/General.bnk
+- path → Audio: Project Grimhold/Assets/StreamingAssets/Audio/GeneratedSoundBanks/Mac/General.json
+- path → Audio: Project Grimhold/Assets/StreamingAssets/Audio/GeneratedSoundBanks/Mac/General.txt
+- path → Audio: Project Grimhold/Assets/StreamingAssets/Audio/GeneratedSoundBanks/Mac/Init.bnk
+- path → Audio: Project Grimhold/Assets/StreamingAssets/Audio/GeneratedSoundBanks/Mac/Init.json
+- path → Audio: Project Grimhold/Assets/StreamingAssets/Audio/GeneratedSoundBanks/Mac/Init.txt
+- path → Audio: Project Grimhold/Assets/StreamingAssets/Audio/GeneratedSoundBanks/Windows/General.bnk
+- path → Audio: Project Grimhold/Assets/StreamingAssets/Audio/GeneratedSoundBanks/Windows/General.json
+- path → Audio: Project Grimhold/Assets/StreamingAssets/Audio/GeneratedSoundBanks/Windows/General.txt
+- path → Audio: Project Grimhold/Assets/StreamingAssets/Audio/GeneratedSoundBanks/Windows/Init.bnk
+- path → Audio: Project Grimhold/Assets/StreamingAssets/Audio/GeneratedSoundBanks/Windows/Init.json
+- path → Audio: Project Grimhold/Assets/StreamingAssets/Audio/GeneratedSoundBanks/Windows/Init.txt
+- path → Audio: Project Grimhold/Assets/StreamingAssets/Audio/GeneratedSoundBanks/Wwise\_IDs.h
+- message-term → Audio: audio
+
+#### Diagnostics
+
+- No classification ambiguity detected.
 
 ### 319f48f3a637c498bbb69cebc686cd1751ec2dfc
 
