@@ -4,17 +4,17 @@
 
 Release: Unreleased
 
-629 original commits; 629 canonical entries.
+630 original commits; 630 canonical entries.
 
 ## Canonical classification
 
-261 features; 180 bug fixes; 2 performance; 4 refactoring; 2 architecture & infrastructure; 87 documentation; 40 tests; 21 maintenance; 32 other changes
+262 features; 180 bug fixes; 2 performance; 4 refactoring; 2 architecture & infrastructure; 87 documentation; 40 tests; 21 maintenance; 32 other changes
 
 | System | Features | Fixes | Refactors / perf | Infrastructure | Secondary | Reverts / other |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: |
 | Abilities | 39 | 20 | 1 | 0 | 13 | 1 |
 | Art & Animation | 57 | 18 | 3 | 0 | 12 | 10 |
-| Audio | 22 | 5 | 0 | 0 | 7 | 7 |
+| Audio | 23 | 5 | 0 | 0 | 7 | 7 |
 | Build & Tooling | 188 | 112 | 5 | 2 | 51 | 7 |
 | Combat | 113 | 47 | 2 | 0 | 33 | 3 |
 | Documentation | 83 | 59 | 1 | 0 | 33 | 2 |
@@ -25,11 +25,65 @@ Release: Unreleased
 | Networking & Sessions | 89 | 62 | 0 | 0 | 26 | 2 |
 | Persistence & Backend | 82 | 76 | 2 | 1 | 26 | 4 |
 | Tests | 229 | 153 | 5 | 2 | 60 | 4 |
-| UI | 67 | 38 | 2 | 0 | 21 | 8 |
+| UI | 68 | 38 | 2 | 0 | 21 | 8 |
 | Unassigned | 1 | 5 | 1 | 0 | 36 | 2 |
-| World & Visibility | 77 | 36 | 2 | 0 | 11 | 15 |
+| World & Visibility | 78 | 36 | 2 | 0 | 11 | 15 |
 
 ## Original commit records
+
+### 319f48f3a637c498bbb69cebc686cd1751ec2dfc
+
+[319f48f3a637c498bbb69cebc686cd1751ec2dfc](https://github.com/Astro-Rift-Games/ProjectGrimhold/commit/319f48f3a637c498bbb69cebc686cd1751ec2dfc)
+
+Date: 2026-12-08T13:54:18-03:00 · Classification: Features (inferred) · Systems: UI, World & Visibility, Audio
+
+Flags: primary or unclassified
+
+#### Original subject
+
+```text
+add new sounds
+```
+
+#### Original body
+
+```text
+
+```
+
+#### Changed paths
+
+```text
+Project Grimhold/Assets/Data/Minimap/CatacombsMinimapLayout.asset
+Project Grimhold/Assets/StreamingAssets/Audio/GeneratedSoundBanks/Mac/General.bnk
+Project Grimhold/Assets/StreamingAssets/Audio/GeneratedSoundBanks/Mac/General.json
+Project Grimhold/Assets/StreamingAssets/Audio/GeneratedSoundBanks/Mac/General.txt
+Project Grimhold/Assets/StreamingAssets/Audio/GeneratedSoundBanks/Mac/Init.json
+Project Grimhold/Assets/StreamingAssets/Audio/GeneratedSoundBanks/Windows/General.bnk
+Project Grimhold/Assets/StreamingAssets/Audio/GeneratedSoundBanks/Windows/General.json
+Project Grimhold/Assets/StreamingAssets/Audio/GeneratedSoundBanks/Windows/General.txt
+Project Grimhold/Assets/StreamingAssets/Audio/GeneratedSoundBanks/Windows/Init.json
+Project Grimhold/Assets/StreamingAssets/Audio/GeneratedSoundBanks/Wwise_IDs.h
+```
+
+#### Classification evidence
+
+- subject-action → Features: add new sounds
+- path → UI: Project Grimhold/Assets/Data/Minimap/CatacombsMinimapLayout.asset
+- path → World &amp; Visibility: Project Grimhold/Assets/Data/Minimap/CatacombsMinimapLayout.asset
+- path → Audio: Project Grimhold/Assets/StreamingAssets/Audio/GeneratedSoundBanks/Mac/General.bnk
+- path → Audio: Project Grimhold/Assets/StreamingAssets/Audio/GeneratedSoundBanks/Mac/General.json
+- path → Audio: Project Grimhold/Assets/StreamingAssets/Audio/GeneratedSoundBanks/Mac/General.txt
+- path → Audio: Project Grimhold/Assets/StreamingAssets/Audio/GeneratedSoundBanks/Mac/Init.json
+- path → Audio: Project Grimhold/Assets/StreamingAssets/Audio/GeneratedSoundBanks/Windows/General.bnk
+- path → Audio: Project Grimhold/Assets/StreamingAssets/Audio/GeneratedSoundBanks/Windows/General.json
+- path → Audio: Project Grimhold/Assets/StreamingAssets/Audio/GeneratedSoundBanks/Windows/General.txt
+- path → Audio: Project Grimhold/Assets/StreamingAssets/Audio/GeneratedSoundBanks/Windows/Init.json
+- path → Audio: Project Grimhold/Assets/StreamingAssets/Audio/GeneratedSoundBanks/Wwise\_IDs.h
+
+#### Diagnostics
+
+- No classification ambiguity detected.
 
 ### b4192b8f0d7dd300542acbbd19f12c8a56c22c23
 
