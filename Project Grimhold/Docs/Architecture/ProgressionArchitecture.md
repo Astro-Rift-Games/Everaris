@@ -53,7 +53,7 @@ are replicated beside their target-owned registers for audit. CC/debuff and orb 
 
 The player serializes non-negative `long` base PvP Experience (default 25). Confirmation
 requests `PvpKill` for that base and `PvpAssist` independently for each selected teammate
-(at most `_maxAssistsPerTarget`, default 1, 0 = unlimited; most recent contribution wins, ties to the lowest participant id)
+(`_maxAssistsPerTarget` defaults to 0 = unlimited per Doc 19 §6.2, and a positive value optionally caps it; most recent contribution wins, ties to the lowest participant id)
 at integer-floor base / 2 (25 -> 12). Ledger acceptance atomically advances the matching XP
 and activity count before the producer consumes its pending bit. Missing recipients or rejected
 ledgers remain pending and retry each second; non-Raiding recipients and non-positive amounts

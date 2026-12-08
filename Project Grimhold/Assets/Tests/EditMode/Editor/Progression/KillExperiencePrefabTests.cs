@@ -49,7 +49,8 @@ namespace Tests.EditMode.Progression
             Assert.That(credit, Is.Not.Null);
             var serialized = new SerializedObject(credit);
             Assert.That(serialized.FindProperty("_pvpBaseExperience").longValue, Is.EqualTo(25));
-            Assert.That(serialized.FindProperty("_maxAssistsPerTarget").intValue, Is.EqualTo(1));
+            // 0 = unlimited assists per Downed cycle (GD 19 §6.2); default set in 5013e60e9.
+            Assert.That(serialized.FindProperty("_maxAssistsPerTarget").intValue, Is.EqualTo(0));
         }
     }
 }
