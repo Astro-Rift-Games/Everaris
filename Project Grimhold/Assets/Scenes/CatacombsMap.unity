@@ -53315,10 +53315,6 @@ PrefabInstance:
       propertyPath: m_Name
       value: ExtractionSanctuary_7
       objectReference: {fileID: 0}
-    - target: {fileID: 4614841395197269660, guid: 3000aaf9448b99f48bc58e5b03d649e8, type: 3}
-      propertyPath: m_IsActive
-      value: 1
-      objectReference: {fileID: 0}
     m_RemovedComponents: []
     m_RemovedGameObjects: []
     m_AddedGameObjects: []
@@ -53678,10 +53674,6 @@ PrefabInstance:
     - target: {fileID: 4614841395197269660, guid: 3000aaf9448b99f48bc58e5b03d649e8, type: 3}
       propertyPath: m_Name
       value: ExtractionSanctuary_6
-      objectReference: {fileID: 0}
-    - target: {fileID: 4614841395197269660, guid: 3000aaf9448b99f48bc58e5b03d649e8, type: 3}
-      propertyPath: m_IsActive
-      value: 1
       objectReference: {fileID: 0}
     m_RemovedComponents: []
     m_RemovedGameObjects: []
@@ -58923,10 +58915,6 @@ PrefabInstance:
     - target: {fileID: 4614841395197269660, guid: 3000aaf9448b99f48bc58e5b03d649e8, type: 3}
       propertyPath: m_Name
       value: ExtractionSanctuary_1
-      objectReference: {fileID: 0}
-    - target: {fileID: 4614841395197269660, guid: 3000aaf9448b99f48bc58e5b03d649e8, type: 3}
-      propertyPath: m_IsActive
-      value: 1
       objectReference: {fileID: 0}
     m_RemovedComponents: []
     m_RemovedGameObjects: []
@@ -69409,10 +69397,6 @@ PrefabInstance:
       propertyPath: m_Name
       value: ExtractionSanctuary_5
       objectReference: {fileID: 0}
-    - target: {fileID: 4614841395197269660, guid: 3000aaf9448b99f48bc58e5b03d649e8, type: 3}
-      propertyPath: m_IsActive
-      value: 1
-      objectReference: {fileID: 0}
     m_RemovedComponents: []
     m_RemovedGameObjects: []
     m_AddedGameObjects: []
@@ -71104,10 +71088,6 @@ PrefabInstance:
     - target: {fileID: 4614841395197269660, guid: 3000aaf9448b99f48bc58e5b03d649e8, type: 3}
       propertyPath: m_Name
       value: ExtractionSanctuary_2
-      objectReference: {fileID: 0}
-    - target: {fileID: 4614841395197269660, guid: 3000aaf9448b99f48bc58e5b03d649e8, type: 3}
-      propertyPath: m_IsActive
-      value: 1
       objectReference: {fileID: 0}
     m_RemovedComponents: []
     m_RemovedGameObjects: []
@@ -268142,10 +268122,6 @@ PrefabInstance:
       propertyPath: m_Name
       value: ExtractionSanctuary_3
       objectReference: {fileID: 0}
-    - target: {fileID: 4614841395197269660, guid: 3000aaf9448b99f48bc58e5b03d649e8, type: 3}
-      propertyPath: m_IsActive
-      value: 1
-      objectReference: {fileID: 0}
     m_RemovedComponents: []
     m_RemovedGameObjects: []
     m_AddedGameObjects: []
@@ -273092,10 +273068,6 @@ PrefabInstance:
     - target: {fileID: 4614841395197269660, guid: 3000aaf9448b99f48bc58e5b03d649e8, type: 3}
       propertyPath: m_Name
       value: ExtractionSanctuary_8
-      objectReference: {fileID: 0}
-    - target: {fileID: 4614841395197269660, guid: 3000aaf9448b99f48bc58e5b03d649e8, type: 3}
-      propertyPath: m_IsActive
-      value: 1
       objectReference: {fileID: 0}
     m_RemovedComponents: []
     m_RemovedGameObjects: []
@@ -410615,10 +410587,6 @@ PrefabInstance:
     - target: {fileID: 4614841395197269660, guid: 3000aaf9448b99f48bc58e5b03d649e8, type: 3}
       propertyPath: m_Name
       value: ExtractionSanctuary_4
-      objectReference: {fileID: 0}
-    - target: {fileID: 4614841395197269660, guid: 3000aaf9448b99f48bc58e5b03d649e8, type: 3}
-      propertyPath: m_IsActive
-      value: 1
       objectReference: {fileID: 0}
     m_RemovedComponents: []
     m_RemovedGameObjects: []

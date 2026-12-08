@@ -202,8 +202,10 @@ namespace Tests.EditMode.Networking
             Assert.That(All<NetworkLootPickup>(_scene), Is.Empty);
             // Doors are authored content now: CatacombsDoorTests pins one CatacombsDoor per doorway.
             Assert.That(All<EnemyPatrolRoute>(_scene), Is.Empty);
-            Assert.That(All<ParticleSystem>(_scene).Where(item => item.GetComponentInParent<DungeonLightProp>(true) == null),
-                Is.Empty, "Only light props may carry particles (their extinguish smoke).");
+            // Light props carry extinguish smoke; the pressure presenter owns the one ambient dust effect.
+            Assert.That(All<ParticleSystem>(_scene).Where(item => item.GetComponentInParent<DungeonLightProp>(true) == null &&
+                    item.GetComponentInParent<DungeonPressureAmbientPresenter>(true) == null),
+                Is.Empty, "Only light props (extinguish smoke) and the pressure ambient presenter (dust) may carry particles.");
             Assert.That(All<Transform>(_scene).Any(item => item.name.StartsWith("LootPickup_") ||
                 item.name.StartsWith("TestPickup_") || item.name == "[LootTestSpawner]" || item.name == "[MissionDebugger]"), Is.False);
         }
