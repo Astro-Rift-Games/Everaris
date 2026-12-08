@@ -10,7 +10,7 @@
     "Type": "User",
     "GUID": "{C19017E3-1C82-4CFC-9A2F-0579A4D099FF}",
     "Language": "SFX",
-    "Hash": "{434247B6-91C9-6306-C4B3-240B72A54F4A}",
+    "Hash": "{B977BB0F-7BC8-49FF-092A-B86D79A17979}",
     "ObjectPath": "\\SoundBanks\\Default Work Unit\\General",
     "ShortName": "General",
     "Path": "General.bnk",
@@ -22,6 +22,14 @@
       "Location": "Memory",
       "ShortName": "Sfx_Everaris_ArrowHit_Wall_02.wav",
       "CachePath": "91/{91730F69-4A96-21A6-E7BE-3FFC8DE1B039}.wem"
+     },
+     {
+      "Id": "39357413",
+      "Language": "SFX",
+      "Streaming": "false",
+      "Location": "Memory",
+      "ShortName": "Sfx_Everaris_Skeleton_Defeated_02.wav",
+      "CachePath": "45/{45DC8978-687E-580A-7CC2-7072768BDDFF}.wem"
      },
      {
       "Id": "60372916",
@@ -78,6 +86,14 @@
       "Location": "Memory",
       "ShortName": "Objects, Book, Transition, Book, Flip, Pages SND113049.wav",
       "CachePath": "81/{8170C3B3-4C21-32B6-2F99-2E6DB46DB766}.wem"
+     },
+     {
+      "Id": "146245615",
+      "Language": "SFX",
+      "Streaming": "false",
+      "Location": "Memory",
+      "ShortName": "Sfx_Everaris_Skeleton_Defeated_03.wav",
+      "CachePath": "21/{21C92FD6-87AF-596A-4F94-9806F4DFF364}.wem"
      },
      {
       "Id": "161284628",
@@ -144,12 +160,36 @@
       "CachePath": "60/{60BBFDD8-AEE8-4B6B-738D-3169A5D6875B}.wem"
      },
      {
+      "Id": "363250941",
+      "Language": "SFX",
+      "Streaming": "false",
+      "Location": "Memory",
+      "ShortName": "Sfx_Everaris_Skeleton_Step_04.wav",
+      "CachePath": "EF/{EF1C7B4C-8F33-962D-6266-A53F2566DDD5}.wem"
+     },
+     {
+      "Id": "384469124",
+      "Language": "SFX",
+      "Streaming": "false",
+      "Location": "Memory",
+      "ShortName": "Sfx_Everaris_Skeleton_Step_02.wav",
+      "CachePath": "65/{6531B12E-2507-4220-F159-A203EDD7F7D9}.wem"
+     },
+     {
       "Id": "418475748",
       "Language": "SFX",
       "Streaming": "false",
       "Location": "Memory",
       "ShortName": "Sfx_Everaris_ArrowHit_Wall_03.wav",
       "CachePath": "A8/{A80CE06F-343F-FDDF-DA97-42E9F0A3B10B}.wem"
+     },
+     {
+      "Id": "461617793",
+      "Language": "SFX",
+      "Streaming": "false",
+      "Location": "Memory",
+      "ShortName": "Sfx_Everaris_Skeleton_Defeated_01.wav",
+      "CachePath": "49/{4958AA8D-2757-15F3-51F4-DCFEFAA3A523}.wem"
      },
      {
       "Id": "496407065",
@@ -190,6 +230,14 @@
       "Location": "Memory",
       "ShortName": "Sfx_Everaris_Equipe_Blade_01.wav",
       "CachePath": "23/{237D1D69-785D-70C1-816E-3CD7EEE8554D}.wem"
+     },
+     {
+      "Id": "742694163",
+      "Language": "SFX",
+      "Streaming": "false",
+      "Location": "Memory",
+      "ShortName": "Sfx_Everaris_Skeleton_Step_03.wav",
+      "CachePath": "10/{104D29FE-E2CF-378D-BB90-4D0BB331769E}.wem"
      },
      {
       "Id": "756001269",
@@ -262,6 +310,14 @@
       "Location": "Memory",
       "ShortName": "Sfx_Everaris_Equipe_Blade_03.wav",
       "CachePath": "7D/{7D2EC459-6011-362E-9810-0D609D41D5EB}.wem"
+     },
+     {
+      "Id": "1007703398",
+      "Language": "SFX",
+      "Streaming": "false",
+      "Location": "Memory",
+      "ShortName": "Sfx_Everaris_Skeleton_Step_01.wav",
+      "CachePath": "9C/{9C802467-BE8A-F51D-99EA-E61C833CA0E4}.wem"
      },
      {
       "Id": "1048633548",
@@ -1493,6 +1549,50 @@
       ]
      },
      {
+      "Id": "2291771749",
+      "Name": "Skeleton_Defeated",
+      "ObjectPath": "\\Events\\Default Work Unit\\Enemies\\Skeleton_Defeated",
+      "GUID": "{0C54930F-91AE-4BC3-98EB-2B5341DFD3E7}",
+      "DurationType": "OneShot",
+      "DurationMin": "0.6245562",
+      "DurationMax": "1.4338814",
+      "MediaRefs": [
+       {
+        "Id": "39357413"
+       },
+       {
+        "Id": "146245615"
+       },
+       {
+        "Id": "461617793"
+       }
+      ]
+     },
+     {
+      "Id": "3483869173",
+      "Name": "Skeleton_Step",
+      "ObjectPath": "\\Events\\Default Work Unit\\Enemies\\Skeleton_Step",
+      "GUID": "{FE18FFD2-0662-4C32-A838-9FCF1FCC9ED2}",
+      "MaxAttenuation": "100",
+      "DurationType": "OneShot",
+      "DurationMin": "0.16450672",
+      "DurationMax": "0.25967714",
+      "MediaRefs": [
+       {
+        "Id": "363250941"
+       },
+       {
+        "Id": "384469124"
+       },
+       {
+        "Id": "742694163"
+       },
+       {
+        "Id": "1007703398"
+       }
+      ]
+     },
+     {
       "Id": "1281810935",
       "Name": "Start",
       "ObjectPath": "\\Events\\Default Work Unit\\Start",
@@ -2076,6 +2176,6 @@
     ]
    }
   ],
-  "FileHash": "{2C2CFC90-5721-7937-6705-E22947A6ED31}"
+  "FileHash": "{0F31F2B6-310D-3C65-CAB6-B6B0DD672612}"
  }
 }

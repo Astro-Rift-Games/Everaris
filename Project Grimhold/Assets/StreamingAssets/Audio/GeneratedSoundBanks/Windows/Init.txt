@@ -5,8 +5,19 @@ State	ID	Name	State Group			Notes
 	748895195	None	si			
 	2021425847	New_State	si			
 
+Game Parameter	ID	Name			Wwise Object Path	Notes
+	3673881719	Volume_Sfx			\Default Work Unit\VolumeControls\Volume_Sfx	
+	3695994288	Volume_Master			\Default Work Unit\VolumeControls\Volume_Master	
+	3891337659	Volume_Music			\Default Work Unit\VolumeControls\Volume_Music	
+
 Audio Bus	ID	Name			Wwise Object Path	Notes
+	85412153	Ambience			\Default Work Unit\Main Audio Bus\Sfx\Ambience	
+	393239870	Sfx			\Default Work Unit\Main Audio Bus\Sfx	
+	833916109	NPCs			\Default Work Unit\Main Audio Bus\Sfx\NPCs	
+	1069431850	Player			\Default Work Unit\Main Audio Bus\Sfx\Player	
+	1551306167	UI			\Default Work Unit\Main Audio Bus\Sfx\UI	
 	2246998526	Main Audio Bus			\Default Work Unit\Main Audio Bus	
+	3991942870	Music			\Default Work Unit\Main Audio Bus\Music	
 
 Audio Devices	ID	Name	Type				Notes
 	2317455096	No_Output	No Output			

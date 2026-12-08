@@ -25,6 +25,8 @@ namespace AK
         static const AkUniqueID BOW_RELEASE = 3821338389U;
         static const AkUniqueID EQUIP_WEAPON_MAIN = 563264786U;
         static const AkUniqueID EQUIP_WEAPON_OFF = 1790517804U;
+        static const AkUniqueID SKELETON_DEFEATED = 2291771749U;
+        static const AkUniqueID SKELETON_STEP = 3483869173U;
         static const AkUniqueID START = 1281810935U;
         static const AkUniqueID WEAPON_CHARGE_MAIN = 827222036U;
         static const AkUniqueID WEAPON_CHARGE_OFF = 2811640634U;
@@ -130,6 +132,9 @@ namespace AK
         static const AkUniqueID SS_AIR_TIMEOFDAY = 3203397129U;
         static const AkUniqueID SS_AIR_TURBULENCE = 4160247818U;
         static const AkUniqueID VISIBILITY = 3465993529U;
+        static const AkUniqueID VOLUME_MASTER = 3695994288U;
+        static const AkUniqueID VOLUME_MUSIC = 3891337659U;
+        static const AkUniqueID VOLUME_SFX = 3673881719U;
     } // namespace GAME_PARAMETERS
 
     namespace BANKS
@@ -140,7 +145,13 @@ namespace AK
 
     namespace BUSSES
     {
+        static const AkUniqueID AMBIENCE = 85412153U;
         static const AkUniqueID MAIN_AUDIO_BUS = 2246998526U;
+        static const AkUniqueID MUSIC = 3991942870U;
+        static const AkUniqueID NPCS = 833916109U;
+        static const AkUniqueID PLAYER = 1069431850U;
+        static const AkUniqueID SFX = 393239870U;
+        static const AkUniqueID UI = 1551306167U;
     } // namespace BUSSES
 
     namespace AUDIO_DEVICES
