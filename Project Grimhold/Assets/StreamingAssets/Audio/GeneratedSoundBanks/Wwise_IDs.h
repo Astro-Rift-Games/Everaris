@@ -57,10 +57,14 @@ namespace AK
             {
                 static const AkUniqueID CHAINMAIL = 1842129769U;
                 static const AkUniqueID CLOTH = 1367384683U;
+                static const AkUniqueID GHOST = 4023194814U;
+                static const AkUniqueID GRASS = 4248645337U;
+                static const AkUniqueID GRAVEL = 2185786256U;
                 static const AkUniqueID LEATHER = 3624926856U;
                 static const AkUniqueID LEATHERCLOTH = 1771326556U;
                 static const AkUniqueID PLATE = 282449107U;
                 static const AkUniqueID SHIELD = 1161967626U;
+                static const AkUniqueID STONE = 1216965916U;
                 static const AkUniqueID WALL = 2108779961U;
             } // namespace SWITCH
         } // namespace MATERIAL
@@ -105,11 +109,9 @@ namespace AK
                 static const AkUniqueID RAPIER = 1238745546U;
                 static const AkUniqueID RONDEL_DAGGER = 2446852934U;
                 static const AkUniqueID SHIELD = 1161967626U;
-                static const AkUniqueID SPELL_BOOK = 3177542203U;
                 static const AkUniqueID TRAINING_DAGGER = 3831771100U;
                 static const AkUniqueID TRAINING_SHORT_SWORD = 782334590U;
                 static const AkUniqueID TRAINING_WAND = 760439952U;
-                static const AkUniqueID ZWEIHANDER = 1692362604U;
             } // namespace SWITCH
         } // namespace WEAPONOFF
 

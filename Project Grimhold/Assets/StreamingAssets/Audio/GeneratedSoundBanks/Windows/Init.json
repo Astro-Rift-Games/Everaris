@@ -276,13 +276,15 @@
         "Id": "760439952",
         "Name": "training_wand",
         "ObjectPath": "\\Switches\\Default Work Unit\\WeaponOff\\training_wand",
-        "GUID": "{2514784B-D411-46F7-9126-923D34D965E6}"
+        "GUID": "{2514784B-D411-46F7-9126-923D34D965E6}",
+        "Color": "4"
        },
        {
         "Id": "782334590",
         "Name": "training_short_sword",
         "ObjectPath": "\\Switches\\Default Work Unit\\WeaponOff\\training_short_sword",
-        "GUID": "{D5724047-FCDF-45F1-B055-D182384F430A}"
+        "GUID": "{D5724047-FCDF-45F1-B055-D182384F430A}",
+        "Color": "10"
        },
        {
         "Id": "1161967626",
@@ -294,55 +296,50 @@
         "Id": "1238745546",
         "Name": "rapier",
         "ObjectPath": "\\Switches\\Default Work Unit\\WeaponOff\\rapier",
-        "GUID": "{69B27328-9E8B-472A-A2A7-6486639E5622}"
+        "GUID": "{69B27328-9E8B-472A-A2A7-6486639E5622}",
+        "Color": "10"
        },
        {
         "Id": "1566996692",
         "Name": "magic_sword",
         "ObjectPath": "\\Switches\\Default Work Unit\\WeaponOff\\magic_sword",
-        "GUID": "{76D00ED7-4F48-4DD6-B174-A4033551BBF3}"
-       },
-       {
-        "Id": "1692362604",
-        "Name": "zweihander",
-        "ObjectPath": "\\Switches\\Default Work Unit\\WeaponOff\\zweihander",
-        "GUID": "{99C0DEA8-69EC-474D-A948-501E9413114D}"
+        "GUID": "{76D00ED7-4F48-4DD6-B174-A4033551BBF3}",
+        "Color": "10"
        },
        {
         "Id": "2446852934",
         "Name": "rondel_dagger",
         "ObjectPath": "\\Switches\\Default Work Unit\\WeaponOff\\rondel_dagger",
-        "GUID": "{62CE36F9-6CE4-4234-830C-22F6689CC1B1}"
-       },
-       {
-        "Id": "3177542203",
-        "Name": "spell_book",
-        "ObjectPath": "\\Switches\\Default Work Unit\\WeaponOff\\spell_book",
-        "GUID": "{A20278BA-148B-4086-9E40-DA2068CDB109}"
+        "GUID": "{62CE36F9-6CE4-4234-830C-22F6689CC1B1}",
+        "Color": "10"
        },
        {
         "Id": "3722124453",
         "Name": "arming_sword",
         "ObjectPath": "\\Switches\\Default Work Unit\\WeaponOff\\arming_sword",
-        "GUID": "{0AEFC61A-D57B-46E8-804A-EF15E4FBEB2C}"
+        "GUID": "{0AEFC61A-D57B-46E8-804A-EF15E4FBEB2C}",
+        "Color": "10"
        },
        {
         "Id": "3831771100",
         "Name": "training_dagger",
         "ObjectPath": "\\Switches\\Default Work Unit\\WeaponOff\\training_dagger",
-        "GUID": "{0E902B7B-66B1-4BA3-AD89-838A94593A9B}"
+        "GUID": "{0E902B7B-66B1-4BA3-AD89-838A94593A9B}",
+        "Color": "10"
        },
        {
         "Id": "4012377915",
         "Name": "magic_wand",
         "ObjectPath": "\\Switches\\Default Work Unit\\WeaponOff\\magic_wand",
-        "GUID": "{05FBC0BE-EE7B-4265-BE15-C23A2CB55810}"
+        "GUID": "{05FBC0BE-EE7B-4265-BE15-C23A2CB55810}",
+        "Color": "4"
        },
        {
         "Id": "4293163990",
         "Name": "magic_cinquedea",
         "ObjectPath": "\\Switches\\Default Work Unit\\WeaponOff\\magic_cinquedea",
-        "GUID": "{7BD6E00B-2220-4F63-9A41-BBDD96B0AA83}"
+        "GUID": "{7BD6E00B-2220-4F63-9A41-BBDD96B0AA83}",
+        "Color": "10"
        }
       ]
      },
@@ -363,6 +360,12 @@
         "Name": "Shield",
         "ObjectPath": "\\Switches\\Default Work Unit\\Material\\Shield",
         "GUID": "{74475785-3A0A-47B2-B321-6EC9462CC494}"
+       },
+       {
+        "Id": "1216965916",
+        "Name": "Stone",
+        "ObjectPath": "\\Switches\\Default Work Unit\\Material\\Stone",
+        "GUID": "{51D285EC-0950-46D6-9A07-7B1AD0C85331}"
        },
        {
         "Id": "1367384683",
@@ -389,10 +392,28 @@
         "GUID": "{369B052E-E051-4317-88F6-0B4F5DBC6214}"
        },
        {
+        "Id": "2185786256",
+        "Name": "Gravel",
+        "ObjectPath": "\\Switches\\Default Work Unit\\Material\\Gravel",
+        "GUID": "{ABA41479-441E-4F57-B190-342B928D93B5}"
+       },
+       {
         "Id": "3624926856",
         "Name": "Leather",
         "ObjectPath": "\\Switches\\Default Work Unit\\Material\\Leather",
         "GUID": "{0DA55BD0-C5DE-4CEB-AD96-A249C4487BD0}"
+       },
+       {
+        "Id": "4023194814",
+        "Name": "Ghost",
+        "ObjectPath": "\\Switches\\Default Work Unit\\Material\\Ghost",
+        "GUID": "{139C49EF-0ED9-4B57-B42A-EFE1E1C9AC20}"
+       },
+       {
+        "Id": "4248645337",
+        "Name": "Grass",
+        "ObjectPath": "\\Switches\\Default Work Unit\\Material\\Grass",
+        "GUID": "{4641FA38-CFBF-4354-933E-7551F0578C1B}"
        }
       ]
      }
@@ -876,6 +897,6 @@
     ]
    }
   ],
-  "FileHash": "{5019DAAD-2323-669B-95E0-1B05E3A4CB74}"
+  "FileHash": "{652DB392-B1F9-9C26-E32B-12B40CFD8EBD}"
  }
 }
