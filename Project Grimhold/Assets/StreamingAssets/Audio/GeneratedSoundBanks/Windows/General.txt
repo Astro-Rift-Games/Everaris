@@ -1,25 +1,26 @@
 Event	ID	Name			Wwise Object Path	Notes
 	563264786	Equip_Weapon_Main			\Default Work Unit\Attacks\Equip_Weapon_Main	
-	827222036	Weapon_Charge_Main			\Default Work Unit\Attacks\Weapon_Charge_Main	
+	827222036	Weapon_Charge_Main			\Default Work Unit\Attacks\Weapon_Charge_Main	Todas las armas verdes
 	1233590869	AmbEm_Fire_Play			\Default Work Unit\Ambient\Dungeon\AmbEm_Fire_Play	
 	1281810935	Start			\Default Work Unit\Start	
 	1546826112	Attack_Swing_Off			\Default Work Unit\Attacks\Attack_Swing_Off	
 	1790517804	Equip_Weapon_Off			\Default Work Unit\Attacks\Equip_Weapon_Off	
 	1816003667	Bow_NewArrow			\Default Work Unit\Attacks\Bow_NewArrow	
-	2260571858	Bow_Charge			\Default Work Unit\Attacks\Bow_Charge	
+	2260571858	Bow_Charge			\Default Work Unit\Attacks\Bow_Charge	Todas las armas verdes
 	2274384713	Attack_Hit_Arrow			\Default Work Unit\Attacks\Attack_Hit_Arrow	
 	2579850677	Weapon_Release_Main			\Default Work Unit\Attacks\Weapon_Release_Main	
 	2610636565	Attack_Hit_Main			\Default Work Unit\Attacks\Attack_Hit_Main	
 	2684651110	Attack_Swing_Main			\Default Work Unit\Attacks\Attack_Swing_Main	
-	2811640634	Weapon_Charge_Off			\Default Work Unit\Attacks\Weapon_Charge_Off	
+	2811640634	Weapon_Charge_Off			\Default Work Unit\Attacks\Weapon_Charge_Off	Todas las armas verdes
 	3695554355	AmbEm_Fire_Stop			\Default Work Unit\Ambient\Dungeon\AmbEm_Fire_Stop	
-	3821338389	Bow_Release			\Default Work Unit\Attacks\Bow_Release	
+	3821338389	Bow_Release			\Default Work Unit\Attacks\Bow_Release	Todas las armas verdes
 	3909242097	Weapon_Release_Off			\Default Work Unit\Attacks\Weapon_Release_Off	
 	3931965393	Attack_Hit_Off			\Default Work Unit\Attacks\Attack_Hit_Off	
 
 Switch Group	ID	Name			Wwise Object Path	Notes
 	959059962	WeaponMain			\Default Work Unit\WeaponMain	
 	3320516260	WeaponOff			\Default Work Unit\WeaponOff	
+	3865314626	Material			\Default Work Unit\Material	
 
 Switch	ID	Name	Switch Group			Notes
 	562265825	great_hammer	WeaponMain			
@@ -45,39 +46,58 @@ Switch	ID	Name	Switch Group			Notes
 	1161967626	shield	WeaponOff			
 	1238745546	rapier	WeaponOff			
 	1566996692	magic_sword	WeaponOff			
-	1692362604	zweihander	WeaponOff			
 	2446852934	rondel_dagger	WeaponOff			
-	3177542203	spell_book	WeaponOff			
 	3722124453	arming_sword	WeaponOff			
 	3831771100	training_dagger	WeaponOff			
 	4012377915	magic_wand	WeaponOff			
 	4293163990	magic_cinquedea	WeaponOff			
+	282449107	Plate	Material			
+	1161967626	Shield	Material			
+	1216965916	Stone	Material			
+	1367384683	Cloth	Material			
+	1771326556	LeatherCloth	Material			
+	1842129769	ChainMail	Material			
+	2108779961	Wall	Material			
+	2185786256	Gravel	Material			
+	3624926856	Leather	Material			
+	4023194814	Ghost	Material			
+	4248645337	Grass	Material			
 
 Game Parameter	ID	Name			Wwise Object Path	Notes
 	3465993529	Visibility			\Default Work Unit\Visibility	
 
 In Memory Audio	ID	Name	Audio source file		Wwise Object Path	Notes	Data Size
-	60372916	SFX_Everaris_Swing_Player-Zweihander-Attack-S Fr6_02	.cache\15\{153C06E3-8BA4-6E4D-AC27-6BD180668797}.wem		\Containers\Default Work Unit\Player\Combat\EquipWeapon\EquipOff\Zweihander\SFX_Everaris_Swing_Player-Zweihander-Attack-S Fr6_02		58896
-	67048294	SFX_Everaris_Swing_Player-GreatHammer-Attack-S Fr6_02	.cache\BA\{BA60773E-7A85-CC0D-427F-97F7EA76887F}.wem		\Containers\Default Work Unit\Player\Combat\EquipWeapon\EquipMain\GreatHammer\SFX_Everaris_Swing_Player-GreatHammer-Attack-S Fr6_02		117696
-	71106431	SFX_Everaris_Swing_Player-TrainingShortSword-Attack-S Fr4_02	.cache\6D\{6D9214B6-58FB-7676-B340-A45D3FE8F0E9}.wem		\Containers\Default Work Unit\Player\Combat\EquipWeapon\EquipMain\TrainingShorSword\SFX_Everaris_Swing_Player-TrainingShortSword-Attack-S Fr4_02		73596
-	89610162	SFX_Everaris_Swing_Player-GreatHammer-Attack-S Fr6_01	.cache\B4\{B403B5BF-9E9F-D91C-9AE4-9C8849FF6562}.wem		\Containers\Default Work Unit\Player\Combat\Swing\SwingsMain\GreatHammer\SFX_Everaris_Swing_Player-GreatHammer-Attack-S Fr6_01		117696
-	108866475	SFX_Everaris_Swing_Player-Zweihander-Attack-S Fr6_01	.cache\AD\{AD32B871-B6F9-F9A7-7228-B5C84CB0DEE7}.wem		\Containers\Default Work Unit\Player\Combat\EquipWeapon\EquipMain\Zweihander\SFX_Everaris_Swing_Player-Zweihander-Attack-S Fr6_01		66248
-	163976937	SFX_Everaris_Swing_Player-Rapier-Attack-S - Fr7_01	.cache\E0\{E024A1B4-7C99-59A2-4CE2-54FE53AF3FD4}.wem		\Containers\Default Work Unit\Player\Combat\EquipWeapon\EquipMain\Rapier\SFX_Everaris_Swing_Player-Rapier-Attack-S - Fr7_01		80948
-	197640005	SFX_Everaris_Swing_Player-LongSword-Attack-S Fr4_04	.cache\AE\{AEB34F25-7CEA-A8C9-2AA6-CC2A0BA2A1FF}.wem		\Containers\Default Work Unit\Player\Combat\EquipWeapon\EquipMain\LongSword\SFX_Everaris_Swing_Player-LongSword-Attack-S Fr4_04		58896
-	228369822	SFX_Everaris_Swing_Player-Zweihander-Attack-S Fr6_03	.cache\E4\{E44CA1FC-551F-38A4-DDA1-5BD5D7996AA0}.wem		\Containers\Default Work Unit\Player\Combat\EquipWeapon\EquipMain\Zweihander\SFX_Everaris_Swing_Player-Zweihander-Attack-S Fr6_03		58896
-	256806172	SFX_Everaris_Swing_Player-LongSword-Attack-S Fr4_03	.cache\FC\{FC5A51AC-EF56-8184-03C6-26D59FEE5FCE}.wem		\Containers\Default Work Unit\Player\Combat\EquipWeapon\EquipMain\LongSword\SFX_Everaris_Swing_Player-LongSword-Attack-S Fr4_03		58896
-	300216809	SFX_Everaris_Swing_Player-GreatHammer-Attack-S Fr6_03	.cache\6E\{6E6AAFC0-95E5-6D8C-9F7C-987971F4F5AE}.wem		\Containers\Default Work Unit\Player\Combat\EquipWeapon\EquipMain\GreatHammer\SFX_Everaris_Swing_Player-GreatHammer-Attack-S Fr6_03		117696
-	360494308	SFX_Everaris_Swing_Player-ArmingSword-Attack-S Fr4_03	.cache\60\{60BBFDD8-AEE8-4B6B-738D-3169A5D6875B}.wem		\Containers\Default Work Unit\Player\Combat\EquipWeapon\EquipMain\ArmingSword\SFX_Everaris_Swing_Player-ArmingSword-Attack-S Fr4_03		58896
-	396295748	Sfx_Debug_Number02	.cache\CD\{CD9BD3EB-3179-0D10-00D9-D953223DD29A}.wem		\Containers\Default Work Unit\DEBUG\Numbers\Sfx_Debug_Number02		62412
-	549216478	SFX_Everaris_Swing_Player-Zweihander-Attack-S Fr6_04	.cache\0E\{0EB1A2A0-0D1B-9496-0AAC-325E10EACDF8}.wem		\Containers\Default Work Unit\Player\Combat\EquipWeapon\EquipMain\Zweihander\SFX_Everaris_Swing_Player-Zweihander-Attack-S Fr6_04		58896
-	560096869	SFX_Everaris_Swing_Player-Rapier-Attack-S - Fr7_03	.cache\2E\{2E821615-B4B2-8D77-10CA-F127054AC294}.wem		\Containers\Default Work Unit\Player\Combat\EquipWeapon\EquipMain\Rapier\SFX_Everaris_Swing_Player-Rapier-Attack-S - Fr7_03		80948
-	590411896	SFX_Everaris_Swing_Player-TrainingShortSword-Attack-S Fr4_03	.cache\C7\{C7E023F7-C305-A06F-D00A-1CE585C17BA5}.wem		\Containers\Default Work Unit\Player\Combat\EquipWeapon\EquipMain\TrainingShorSword\SFX_Everaris_Swing_Player-TrainingShortSword-Attack-S Fr4_03		73596
-	655145493	SFX_Everaris_Swing_Player-LongSword-Attack-S Fr4_02	.cache\97\{97DD6F7E-DD92-D776-92AF-26B81D6F458E}.wem		\Containers\Default Work Unit\Player\Combat\EquipWeapon\EquipOff\LongSword\SFX_Everaris_Swing_Player-LongSword-Attack-S Fr4_02		58896
-	744892663	SFX_Everaris_Swing_Player-LongSword-Attack-S Fr4_01	.cache\F9\{F9F445C4-8D41-C068-4AB0-7387CDC34A61}.wem		\Containers\Default Work Unit\Player\Combat\EquipWeapon\EquipOff\LongSword\SFX_Everaris_Swing_Player-LongSword-Attack-S Fr4_01		66244
+	794351	Sfx_Everaris_ArrowHit_Wall_02	.cache\91\{91730F69-4A96-21A6-E7BE-3FFC8DE1B039}.wem		\Containers\Default Work Unit\Player\Combat\AttackHit_Arrow\Arrow_Wall\Sfx_Everaris_ArrowHit_Wall_02		29292
+	60372916	SFX_Everaris_Swing_Player-Zweihander-Attack-S Fr6_02	.cache\15\{153C06E3-8BA4-6E4D-AC27-6BD180668797}.wem		\Containers\Default Work Unit\Player\Combat\Attack_MeleeSwing\SwingsMain\Zweihander\SFX_Everaris_Swing_Player-Zweihander-Attack-S Fr6_02		58896
+	67048294	SFX_Everaris_Swing_Player-GreatHammer-Attack-S Fr6_02	.cache\BA\{BA60773E-7A85-CC0D-427F-97F7EA76887F}.wem		\Containers\Default Work Unit\Player\Combat\Attack_MeleeSwing\SwingsMain\GreatHammer\SFX_Everaris_Swing_Player-GreatHammer-Attack-S Fr6_02		117696
+	71106431	SFX_Everaris_Swing_Player-TrainingShortSword-Attack-S Fr4_02	.cache\6D\{6D9214B6-58FB-7676-B340-A45D3FE8F0E9}.wem		\Containers\Default Work Unit\Player\Combat\Attack_MeleeSwing\SwingsOff\TrainingShorSword\SFX_Everaris_Swing_Player-TrainingShortSword-Attack-S Fr4_02		73596
+	76461759	Sfx_Everaris_Equipe_Blade_02	.cache\24\{24CDA35F-4C89-1329-8E14-6B95FBB42E92}.wem		\Containers\Default Work Unit\Player\Combat\EquipWeapon\EquipOff\Blades\Sfx_Everaris_Equipe_Blade_02		70636
+	89610162	SFX_Everaris_Swing_Player-GreatHammer-Attack-S Fr6_01	.cache\B4\{B403B5BF-9E9F-D91C-9AE4-9C8849FF6562}.wem		\Containers\Default Work Unit\Player\Combat\Attack_MeleeSwing\SwingsMain\GreatHammer\SFX_Everaris_Swing_Player-GreatHammer-Attack-S Fr6_01		117696
+	108866475	SFX_Everaris_Swing_Player-Zweihander-Attack-S Fr6_01	.cache\AD\{AD32B871-B6F9-F9A7-7228-B5C84CB0DEE7}.wem		\Containers\Default Work Unit\Player\Combat\Attack_MeleeSwing\SwingsMain\Zweihander\SFX_Everaris_Swing_Player-Zweihander-Attack-S Fr6_01		66248
+	124200381	Pages	.cache\81\{8170C3B3-4C21-32B6-2F99-2E6DB46DB766}.wem		\Containers\Default Work Unit\Player\Combat\EquipWeapon\EquipMain\Pages\Pages		39274
+	161284628	Sfx_Everaris_BowTension_02	.cache\EA\{EA9B9A0D-DA66-E2D7-3AD6-DAF95C1340C4}.wem		\Containers\Default Work Unit\Player\Combat\Attack_DistanceShot\ChargeMain\ChargeBows\Sfx_Everaris_BowTension_02		134624
+	163976937	SFX_Everaris_Swing_Player-Rapier-Attack-S - Fr7_01	.cache\E0\{E024A1B4-7C99-59A2-4CE2-54FE53AF3FD4}.wem		\Containers\Default Work Unit\Player\Combat\Attack_DistanceShot\ReleaseMain\ReleaseBows\SFX_Everaris_Swing_Player-Rapier-Attack-S - Fr7_01		80948
+	228369822	SFX_Everaris_Swing_Player-Zweihander-Attack-S Fr6_03	.cache\E4\{E44CA1FC-551F-38A4-DDA1-5BD5D7996AA0}.wem		\Containers\Default Work Unit\Player\Combat\Attack_MeleeSwing\SwingsMain\Zweihander\SFX_Everaris_Swing_Player-Zweihander-Attack-S Fr6_03		58896
+	252969364	Sfx_Everaris_ArrowHit_Wall_01	.cache\60\{606D08CB-C016-88CD-B977-293BF0A99DF3}.wem		\Containers\Default Work Unit\Player\Combat\AttackHit_Arrow\Arrow_Wall\Sfx_Everaris_ArrowHit_Wall_01		25840
+	274030258	Sfx_Everaris_BowTension_03	.cache\C1\{C144E5EE-13A6-A60D-8984-AF486B7BD039}.wem		\Containers\Default Work Unit\Player\Combat\Attack_DistanceShot\ChargeMain\ChargeBows\Sfx_Everaris_BowTension_03		157840
+	297433546	Pages_01	.cache\89\{892DB5C1-9F2B-BBC1-BE85-2AB12B2BF887}.wem		\Containers\Default Work Unit\Player\Combat\EquipWeapon\EquipMain\Pages\Pages_01		40864
+	300216809	SFX_Everaris_Swing_Player-GreatHammer-Attack-S Fr6_03	.cache\6E\{6E6AAFC0-95E5-6D8C-9F7C-987971F4F5AE}.wem		\Containers\Default Work Unit\Player\Combat\Attack_MeleeSwing\SwingsMain\GreatHammer\SFX_Everaris_Swing_Player-GreatHammer-Attack-S Fr6_03		117696
+	360494308	SFX_Everaris_Swing_Player-ArmingSword-Attack-S Fr4_03	.cache\60\{60BBFDD8-AEE8-4B6B-738D-3169A5D6875B}.wem		\Containers\Default Work Unit\Player\Combat\Attack_MeleeSwing\SwingsMain\ArmingSword\SFX_Everaris_Swing_Player-ArmingSword-Attack-S Fr4_03		58896
+	418475748	Sfx_Everaris_ArrowHit_Wall_03	.cache\A8\{A80CE06F-343F-FDDF-DA97-42E9F0A3B10B}.wem		\Containers\Default Work Unit\Player\Combat\AttackHit_Arrow\Arrow_Wall\Sfx_Everaris_ArrowHit_Wall_03		29696
+	496407065	Sfx_Everaris_Equip_LeatherTouch_01	.cache\D2\{D28A2B2D-18EC-E2BC-A779-D9B535D34B1F}.wem		\Containers\Default Work Unit\Player\Combat\EquipWeapon\EquipMain\LeatherTouch\Sfx_Everaris_Equip_LeatherTouch_01		7428
+	549216478	SFX_Everaris_Swing_Player-Zweihander-Attack-S Fr6_04	.cache\0E\{0EB1A2A0-0D1B-9496-0AAC-325E10EACDF8}.wem		\Containers\Default Work Unit\Player\Combat\Attack_MeleeSwing\SwingsMain\Zweihander\SFX_Everaris_Swing_Player-Zweihander-Attack-S Fr6_04		58896
+	560096869	SFX_Everaris_Swing_Player-Rapier-Attack-S - Fr7_03	.cache\2E\{2E821615-B4B2-8D77-10CA-F127054AC294}.wem		\Containers\Default Work Unit\Player\Combat\Attack_MeleeSwing\SwingsOff\Rapier\SFX_Everaris_Swing_Player-Rapier-Attack-S - Fr7_03		80948
+	590411896	SFX_Everaris_Swing_Player-TrainingShortSword-Attack-S Fr4_03	.cache\C7\{C7E023F7-C305-A06F-D00A-1CE585C17BA5}.wem		\Containers\Default Work Unit\Player\Combat\Attack_MeleeSwing\SwingsOff\TrainingShorSword\SFX_Everaris_Swing_Player-TrainingShortSword-Attack-S Fr4_03		73596
+	593189268	Sfx_Everaris_Equipe_Blade_01	.cache\23\{237D1D69-785D-70C1-816E-3CD7EEE8554D}.wem		\Containers\Default Work Unit\Player\Combat\EquipWeapon\EquipMain\Blades\Sfx_Everaris_Equipe_Blade_01		91260
+	756001269	Sfx_Everaris_Equip_Wood_02	.cache\52\{52F04439-ADE3-8A0C-7E37-7E057DA6A527}.wem		\Containers\Default Work Unit\Player\Combat\EquipWeapon\EquipOff\Wood\Sfx_Everaris_Equip_Wood_02		55036
+	820813958	Sfx_Everaris_Equip_LeatherTouch_02	.cache\ED\{EDA903B2-418C-1EBA-9206-083C326408AC}.wem		\Containers\Default Work Unit\Player\Combat\EquipWeapon\EquipMain\LeatherTouch\Sfx_Everaris_Equip_LeatherTouch_02		18144
 	860121170	Brazier	.cache\B5\{B5FD011E-484E-2D18-D62B-6189FA0FE9D5}.wem		\Containers\Default Work Unit\Ambient\Emitters\Dungeon\Brazier		3434304
-	862721013	SFX_Everaris_Swing_Player-Rapier-Attack-S - Fr7_02	.cache\AD\{ADAC37D7-BD71-B56B-B7DF-37F73D3EFED8}.wem		\Containers\Default Work Unit\Player\Combat\EquipWeapon\EquipMain\Rapier\SFX_Everaris_Swing_Player-Rapier-Attack-S - Fr7_02		80948
-	864630040	SFX_Everaris_Swing_Player-ArmingSword-Attack-S Fr4_02	.cache\04\{046CB32F-59A2-F7D7-8D4E-7A55ECECB760}.wem		\Containers\Default Work Unit\Player\Combat\Swing\SwingsMain\ArmingSword\SFX_Everaris_Swing_Player-ArmingSword-Attack-S Fr4_02		80944
-	872773181	SFX_Everaris_Swing_Player-TrainingShortSword-Attack-S Fr4_01	.cache\BB\{BB7D8936-F6AA-5709-C7D3-41B2158BB13E}.wem		\Containers\Default Work Unit\Player\Combat\EquipWeapon\EquipOff\TrainingShorSword\SFX_Everaris_Swing_Player-TrainingShortSword-Attack-S Fr4_01		73596
-	923181226	SFX_Everaris_Swing_Player-ArmingSword-Attack-S Fr4_01	.cache\4F\{4F3A718B-10A4-A527-0BA2-588201DC2B37}.wem		\Containers\Default Work Unit\Player\Combat\Swing\SwingsMain\ArmingSword\SFX_Everaris_Swing_Player-ArmingSword-Attack-S Fr4_01		63944
-	1032429061	Sfx_Debug_Number01	.cache\6B\{6B9C7D6D-C716-AD44-5ED9-55C6511729D3}.wem		\Containers\Default Work Unit\DEBUG\Numbers\Sfx_Debug_Number01		73722
+	862721013	SFX_Everaris_Swing_Player-Rapier-Attack-S - Fr7_02	.cache\AD\{ADAC37D7-BD71-B56B-B7DF-37F73D3EFED8}.wem		\Containers\Default Work Unit\Player\Combat\Attack_MeleeSwing\SwingsOff\Rapier\SFX_Everaris_Swing_Player-Rapier-Attack-S - Fr7_02		80948
+	864630040	SFX_Everaris_Swing_Player-ArmingSword-Attack-S Fr4_02	.cache\04\{046CB32F-59A2-F7D7-8D4E-7A55ECECB760}.wem		\Containers\Default Work Unit\Player\Combat\Attack_MeleeSwing\SwingsMain\ArmingSword\SFX_Everaris_Swing_Player-ArmingSword-Attack-S Fr4_02		80944
+	872773181	SFX_Everaris_Swing_Player-TrainingShortSword-Attack-S Fr4_01	.cache\BB\{BB7D8936-F6AA-5709-C7D3-41B2158BB13E}.wem		\Containers\Default Work Unit\Player\Combat\Attack_MeleeSwing\SwingsOff\TrainingShorSword\SFX_Everaris_Swing_Player-TrainingShortSword-Attack-S Fr4_01		73596
+	918953628	Sfx_Everaris_Equip_Wood_03	.cache\9D\{9D88389F-4EFB-09C4-156C-C1EC3B7BC130}.wem		\Containers\Default Work Unit\Player\Combat\EquipWeapon\EquipOff\Wood_Short\Sfx_Everaris_Equip_Wood_03		17960
+	923181226	SFX_Everaris_Swing_Player-ArmingSword-Attack-S Fr4_01	.cache\4F\{4F3A718B-10A4-A527-0BA2-588201DC2B37}.wem		\Containers\Default Work Unit\Player\Combat\Attack_MeleeSwing\SwingsOff\ArmingSword\SFX_Everaris_Swing_Player-ArmingSword-Attack-S Fr4_01		63944
+	933093269	Sfx_Everaris_Equipe_Blade_03	.cache\7D\{7D2EC459-6011-362E-9810-0D609D41D5EB}.wem		\Containers\Default Work Unit\Player\Combat\EquipWeapon\EquipOff\Blades\Sfx_Everaris_Equipe_Blade_03		62116
+	1048633548	Sfx_Everaris_Equip_Wood_03	.cache\59\{5911022B-BCDD-1652-0DAA-D13710F342ED}.wem		\Containers\Default Work Unit\Player\Combat\EquipWeapon\EquipOff\Wood\Sfx_Everaris_Equip_Wood_03		60860
+	1066475532	Sfx_Everaris_Equip_Wood_02	.cache\62\{62D4CA28-931A-8BF8-5BA3-9236AA2C2170}.wem		\Containers\Default Work Unit\Player\Combat\EquipWeapon\EquipOff\Wood_Short\Sfx_Everaris_Equip_Wood_02		19012
 
