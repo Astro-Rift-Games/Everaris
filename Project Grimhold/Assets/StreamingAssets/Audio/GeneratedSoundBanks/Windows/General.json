@@ -10,7 +10,7 @@
     "Type": "User",
     "GUID": "{C19017E3-1C82-4CFC-9A2F-0579A4D099FF}",
     "Language": "SFX",
-    "Hash": "{B977BB0F-7BC8-49FF-092A-B86D79A17979}",
+    "Hash": "{9F684892-63D8-6AD9-0CC2-228BB5F9B15F}",
     "ObjectPath": "\\SoundBanks\\Default Work Unit\\General",
     "ShortName": "General",
     "Path": "General.bnk",
@@ -256,14 +256,6 @@
       "CachePath": "ED/{EDA903B2-418C-1EBA-9206-083C326408AC}.wem"
      },
      {
-      "Id": "860121170",
-      "Language": "SFX",
-      "Streaming": "false",
-      "Location": "Memory",
-      "ShortName": "Fire, Burning, Wood, Crispy, Medium Intensity SND8761.wav",
-      "CachePath": "B5/{B5FD011E-484E-2D18-D62B-6189FA0FE9D5}.wem"
-     },
-     {
       "Id": "862721013",
       "Language": "SFX",
       "Streaming": "false",
@@ -343,12 +335,9 @@
       "ObjectPath": "\\Events\\Default Work Unit\\Ambient\\Dungeon\\AmbEm_Fire_Play",
       "GUID": "{0A5E505C-E106-4E90-99D6-19DAAA31E79B}",
       "MaxAttenuation": "50",
-      "DurationType": "Infinite",
-      "MediaRefs": [
-       {
-        "Id": "860121170"
-       }
-      ]
+      "DurationType": "OneShot",
+      "DurationMin": "0",
+      "DurationMax": "0"
      },
      {
       "Id": "3695554355",
@@ -1569,6 +1558,16 @@
       ]
      },
      {
+      "Id": "2612031268",
+      "Name": "Skeleton_ReceiveDam",
+      "ObjectPath": "\\Events\\Default Work Unit\\Enemies\\Skeleton_ReceiveDam",
+      "GUID": "{05B55488-175C-4C56-9381-8250852322DC}",
+      "MaxAttenuation": "0",
+      "DurationType": "OneShot",
+      "DurationMin": "0",
+      "DurationMax": "0"
+     },
+     {
       "Id": "3483869173",
       "Name": "Skeleton_Step",
       "ObjectPath": "\\Events\\Default Work Unit\\Enemies\\Skeleton_Step",
@@ -1880,14 +1879,6 @@
       ]
      }
     ],
-    "GameParameters": [
-     {
-      "Id": "3465993529",
-      "Name": "Visibility",
-      "ObjectPath": "\\Game Parameters\\Default Work Unit\\Visibility",
-      "GUID": "{E2F79CE4-81E9-4F9E-9BB9-37BE4AAAB3FE}"
-     }
-    ],
     "SwitchGroups": [
      {
       "Id": "959059962",
@@ -2176,6 +2167,6 @@
     ]
    }
   ],
-  "FileHash": "{CD4A42A1-377B-D2FE-A8DD-9504D5ED4260}"
+  "FileHash": "{79EAB408-9BB4-88D4-32DF-FB76A1D15074}"
  }
 }

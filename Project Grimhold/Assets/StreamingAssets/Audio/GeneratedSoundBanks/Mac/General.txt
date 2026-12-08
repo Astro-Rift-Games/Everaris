@@ -11,6 +11,7 @@ Event	ID	Name			Wwise Object Path	Notes
 	2291771749	Skeleton_Defeated			\Default Work Unit\Enemies\Skeleton_Defeated	
 	2579850677	Weapon_Release_Main			\Default Work Unit\Attacks\Weapon_Release_Main	
 	2610636565	Attack_Hit_Main			\Default Work Unit\Attacks\Attack_Hit_Main	
+	2612031268	Skeleton_ReceiveDam			\Default Work Unit\Enemies\Skeleton_ReceiveDam	
 	2684651110	Attack_Swing_Main			\Default Work Unit\Attacks\Attack_Swing_Main	
 	2811640634	Weapon_Charge_Off			\Default Work Unit\Attacks\Weapon_Charge_Off	Todas las armas verdes
 	3483869173	Skeleton_Step			\Default Work Unit\Enemies\Skeleton_Step	
@@ -65,9 +66,6 @@ Switch	ID	Name	Switch Group			Notes
 	4023194814	Ghost	Material			
 	4248645337	Grass	Material			
 
-Game Parameter	ID	Name			Wwise Object Path	Notes
-	3465993529	Visibility			\Default Work Unit\Visibility	
-
 In Memory Audio	ID	Name	Audio source file		Wwise Object Path	Notes	Data Size
 	794351	Sfx_Everaris_ArrowHit_Wall_02	.cache\91\{91730F69-4A96-21A6-E7BE-3FFC8DE1B039}.wem		\Containers\Default Work Unit\Sfx\Player\Combat\AttackHit_Arrow\Arrow_Wall\Sfx_Everaris_ArrowHit_Wall_02		29292
 	39357413	Sfx_Everaris_Skeleton_Defeated_02	.cache\45\{45DC8978-687E-580A-7CC2-7072768BDDFF}.wem		\Containers\Default Work Unit\Sfx\Enemies\Skeleton\_skeletonDefeated\Sfx_Everaris_Skeleton_Defeated_02		252552
@@ -99,7 +97,6 @@ In Memory Audio	ID	Name	Audio source file		Wwise Object Path	Notes	Data Size
 	742694163	Sfx_Everaris_Skeleton_Step_03	.cache\10\{104D29FE-E2CF-378D-BB90-4D0BB331769E}.wem		\Containers\Default Work Unit\Sfx\Enemies\Skeleton\_skeletonStep\Sfx_Everaris_Skeleton_Step_03		41732
 	756001269	Sfx_Everaris_Equip_Wood_02	.cache\52\{52F04439-ADE3-8A0C-7E37-7E057DA6A527}.wem		\Containers\Default Work Unit\Sfx\Player\Combat\EquipWeapon\EquipOff\Wood\Sfx_Everaris_Equip_Wood_02		55036
 	820813958	Sfx_Everaris_Equip_LeatherTouch_02	.cache\ED\{EDA903B2-418C-1EBA-9206-083C326408AC}.wem		\Containers\Default Work Unit\Sfx\Player\Combat\EquipWeapon\EquipMain\LeatherTouch\Sfx_Everaris_Equip_LeatherTouch_02		18144
-	860121170	Brazier	.cache\B5\{B5FD011E-484E-2D18-D62B-6189FA0FE9D5}.wem		\Containers\Default Work Unit\Sfx\Ambient\Emitters\Dungeon\Brazier		3434304
 	862721013	SFX_Everaris_Swing_Player-Rapier-Attack-S - Fr7_02	.cache\AD\{ADAC37D7-BD71-B56B-B7DF-37F73D3EFED8}.wem		\Containers\Default Work Unit\Sfx\Player\Combat\Attack_MeleeSwing\SwingsOff\Rapier\SFX_Everaris_Swing_Player-Rapier-Attack-S - Fr7_02		80948
 	864630040	SFX_Everaris_Swing_Player-ArmingSword-Attack-S Fr4_02	.cache\04\{046CB32F-59A2-F7D7-8D4E-7A55ECECB760}.wem		\Containers\Default Work Unit\Sfx\Player\Combat\Attack_MeleeSwing\SwingsMain\ArmingSword\SFX_Everaris_Swing_Player-ArmingSword-Attack-S Fr4_02		80944
 	872773181	SFX_Everaris_Swing_Player-TrainingShortSword-Attack-S Fr4_01	.cache\BB\{BB7D8936-F6AA-5709-C7D3-41B2158BB13E}.wem		\Containers\Default Work Unit\Sfx\Player\Combat\Attack_MeleeSwing\SwingsOff\TrainingShorSword\SFX_Everaris_Swing_Player-TrainingShortSword-Attack-S Fr4_01		73596
