@@ -4,32 +4,175 @@
 
 Release: Unreleased
 
-625 original commits; 625 canonical entries.
+628 original commits; 628 canonical entries.
 
 ## Canonical classification
 
-260 features; 179 bug fixes; 2 performance; 4 refactoring; 2 architecture & infrastructure; 87 documentation; 38 tests; 21 maintenance; 32 other changes
+260 features; 180 bug fixes; 2 performance; 4 refactoring; 2 architecture & infrastructure; 87 documentation; 40 tests; 21 maintenance; 32 other changes
 
 | System | Features | Fixes | Refactors / perf | Infrastructure | Secondary | Reverts / other |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: |
 | Abilities | 39 | 20 | 1 | 0 | 13 | 1 |
 | Art & Animation | 56 | 18 | 3 | 0 | 12 | 10 |
 | Audio | 22 | 5 | 0 | 0 | 7 | 7 |
-| Build & Tooling | 187 | 111 | 5 | 2 | 49 | 7 |
-| Combat | 113 | 47 | 2 | 0 | 32 | 3 |
-| Documentation | 82 | 59 | 1 | 0 | 32 | 2 |
+| Build & Tooling | 187 | 112 | 5 | 2 | 51 | 7 |
+| Combat | 113 | 47 | 2 | 0 | 33 | 3 |
+| Documentation | 82 | 59 | 1 | 0 | 33 | 2 |
 | Extraction | 43 | 36 | 2 | 0 | 14 | 5 |
 | Input | 4 | 2 | 0 | 1 | 2 | 2 |
-| Inventory & Loot | 146 | 91 | 4 | 2 | 37 | 6 |
+| Inventory & Loot | 146 | 91 | 4 | 2 | 38 | 6 |
 | Movement | 20 | 10 | 0 | 0 | 7 | 1 |
-| Networking & Sessions | 89 | 61 | 0 | 0 | 26 | 2 |
+| Networking & Sessions | 89 | 62 | 0 | 0 | 26 | 2 |
 | Persistence & Backend | 82 | 76 | 2 | 1 | 26 | 4 |
-| Tests | 228 | 152 | 5 | 2 | 58 | 4 |
+| Tests | 228 | 153 | 5 | 2 | 60 | 4 |
 | UI | 67 | 38 | 2 | 0 | 21 | 8 |
 | Unassigned | 1 | 5 | 1 | 0 | 36 | 2 |
-| World & Visibility | 76 | 35 | 2 | 0 | 11 | 15 |
+| World & Visibility | 76 | 36 | 2 | 0 | 11 | 15 |
 
 ## Original commit records
+
+### 55bfa7b32978f375fe75714c5272b6ebdecbee9f
+
+[55bfa7b32978f375fe75714c5272b6ebdecbee9f](https://github.com/Astro-Rift-Games/ProjectGrimhold/commit/55bfa7b32978f375fe75714c5272b6ebdecbee9f)
+
+Date: 2026-12-07T21:36:14-03:00 · Classification: Bug Fixes (explicit) · Systems: Networking & Sessions, World & Visibility, Build & Tooling, Tests
+
+Flags: primary or unclassified
+
+#### Original subject
+
+```text
+fix(catacombs): drop stale sanctuary overrides and allow ambient dust
+```
+
+#### Original body
+
+```text
+CatacombsSceneCompositionTests failed on two points:
+
+- The eight sanctuary instances in CatacombsMap kept an m_IsActive: 1
+  override equal to the prefab value, left over from before 303e90794
+  enabled them. The redundant overrides are removed (no behavior change).
+- AmbientDustParticles under DungeonPressureAmbientPresenter was added
+  on purpose in ed368fe92 (TASK-307). The particle rule now allows that
+  presenter's effect alongside light props, and nothing else.
+```
+
+#### Changed paths
+
+```text
+Project Grimhold/Assets/Scenes/CatacombsMap.unity
+Project Grimhold/Assets/Tests/EditMode/Editor/Networking/CatacombsSceneCompositionTests.cs
+```
+
+#### Classification evidence
+
+- type → Bug Fixes: fix
+- path → Networking &amp; Sessions: Project Grimhold/Assets/Tests/EditMode/Editor/Networking/CatacombsSceneCompositionTests.cs
+- path → World &amp; Visibility: Project Grimhold/Assets/Scenes/CatacombsMap.unity
+- path → World &amp; Visibility: Project Grimhold/Assets/Tests/EditMode/Editor/Networking/CatacombsSceneCompositionTests.cs
+- scope → World &amp; Visibility: catacombs
+- message-term → World &amp; Visibility: catacombs
+- path → Build &amp; Tooling: Project Grimhold/Assets/Tests/EditMode/Editor/Networking/CatacombsSceneCompositionTests.cs
+- path → Tests: Project Grimhold/Assets/Tests/EditMode/Editor/Networking/CatacombsSceneCompositionTests.cs
+
+#### Diagnostics
+
+- No classification ambiguity detected.
+
+### 0708c579f5a9e39c25b9012a7d7deea4883621d4
+
+[0708c579f5a9e39c25b9012a7d7deea4883621d4](https://github.com/Astro-Rift-Games/ProjectGrimhold/commit/0708c579f5a9e39c25b9012a7d7deea4883621d4)
+
+Date: 2026-12-07T21:36:14-03:00 · Classification: Tests (explicit) · Systems: Build & Tooling, Documentation, Tests
+
+Flags: secondary
+
+#### Original subject
+
+```text
+test(progression): expect unlimited PvP assists on the player prefab
+```
+
+#### Original body
+
+```text
+Commit 5013e60e9 deliberately set _maxAssistsPerTarget to 0 (unlimited,
+per Doc 19 section 6.2) on the PvP credit controller and NetworkPlayer
+prefab, but KillExperiencePrefabTests still expected 1.
+
+- The prefab test now expects 0.
+- ProgressionArchitecture documents 0 as the unlimited default, with a
+  positive value as an optional cap.
+```
+
+#### Changed paths
+
+```text
+Project Grimhold/Assets/Tests/EditMode/Editor/Progression/KillExperiencePrefabTests.cs
+Project Grimhold/Docs/Architecture/ProgressionArchitecture.md
+```
+
+#### Classification evidence
+
+- type → Tests: test
+- path → Build &amp; Tooling: Project Grimhold/Assets/Tests/EditMode/Editor/Progression/KillExperiencePrefabTests.cs
+- path → Documentation: Project Grimhold/Docs/Architecture/ProgressionArchitecture.md
+- path → Tests: Project Grimhold/Assets/Tests/EditMode/Editor/Progression/KillExperiencePrefabTests.cs
+- message-term → Tests: test
+
+#### Diagnostics
+
+- No classification ambiguity detected.
+
+### 711483f64ecb826508facf5036ea9d2ea4102c3f
+
+[711483f64ecb826508facf5036ea9d2ea4102c3f](https://github.com/Astro-Rift-Games/ProjectGrimhold/commit/711483f64ecb826508facf5036ea9d2ea4102c3f)
+
+Date: 2026-12-07T21:36:14-03:00 · Classification: Tests (explicit) · Systems: Combat, Inventory & Loot, Build & Tooling, Tests
+
+Flags: secondary
+
+#### Original subject
+
+```text
+test(loot): align WeaponCatalogTests with gem source profiles
+```
+
+#### Original body
+
+```text
+Commit dd6510434 (TASK-350) deliberately removed the two placeholder
+gem fragment entries from the default and enemy loot tables, since gems
+now drop through source profiles. The catalog tests still expected the
+old table contents.
+
+- Expected entry counts are now 79 (default) and 60 (enemy).
+- GEM_MANA_FRAGMENT and GEM_FORTITUDE_FRAGMENT move from the
+  IncludeGemDrops cases to LootTables_DoNotReferenceRetiredGems, so the
+  tests assert they stay out of both tables.
+```
+
+#### Changed paths
+
+```text
+Project Grimhold/Assets/Tests/EditMode/Editor/Loot/WeaponCatalogTests.cs
+```
+
+#### Classification evidence
+
+- type → Tests: test
+- path → Combat: Project Grimhold/Assets/Tests/EditMode/Editor/Loot/WeaponCatalogTests.cs
+- path → Inventory &amp; Loot: Project Grimhold/Assets/Tests/EditMode/Editor/Loot/WeaponCatalogTests.cs
+- scope → Inventory &amp; Loot: loot
+- message-term → Inventory &amp; Loot: loot
+- path → Build &amp; Tooling: Project Grimhold/Assets/Tests/EditMode/Editor/Loot/WeaponCatalogTests.cs
+- path → Tests: Project Grimhold/Assets/Tests/EditMode/Editor/Loot/WeaponCatalogTests.cs
+- message-term → Tests: test
+
+#### Diagnostics
+
+- No classification ambiguity detected.
 
 ### cb7b3afc04179eb4775b9f59356702217912ea0d
 

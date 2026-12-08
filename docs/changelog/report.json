@@ -1,22 +1,22 @@
 {
   "schemaVersion": 1,
-  "rawCommits": 1502,
-  "canonicalEntries": 1499,
+  "rawCommits": 1505,
+  "canonicalEntries": 1502,
   "before": {
-    "Bug Fixes": 257,
+    "Bug Fixes": 258,
+    "Tests": 64,
     "Features": 579,
     "Other Changes": 392,
-    "Tests": 62,
     "Performance": 2,
     "Documentation": 159,
     "Architecture & Infrastructure": 34,
     "Refactoring": 17
   },
   "after": {
-    "Bug Fixes": 273,
+    "Bug Fixes": 274,
+    "Tests": 69,
     "Features": 720,
     "Other Changes": 194,
-    "Tests": 67,
     "Architecture & Infrastructure": 7,
     "Performance": 2,
     "Documentation": 177,
@@ -25,16 +25,16 @@
   },
   "systemCountsOverlap": true,
   "systems": {
+    "Networking & Sessions": 435,
+    "World & Visibility": 250,
+    "Build & Tooling": 805,
+    "Tests": 973,
+    "Documentation": 520,
+    "Combat": 514,
+    "Inventory & Loot": 603,
     "Extraction": 219,
-    "Inventory & Loot": 602,
-    "World & Visibility": 249,
     "Persistence & Backend": 376,
-    "Build & Tooling": 802,
-    "Tests": 970,
-    "Combat": 513,
-    "Documentation": 519,
     "Art & Animation": 309,
-    "Networking & Sessions": 434,
     "Abilities": 178,
     "Input": 39,
     "UI": 405,
@@ -44,10 +44,10 @@
   },
   "canonical": {
     "sections": {
-      "Bug Fixes": 272,
+      "Bug Fixes": 273,
+      "Tests": 69,
       "Features": 719,
       "Other Changes": 193,
-      "Tests": 67,
       "Architecture & Infrastructure": 7,
       "Performance": 2,
       "Documentation": 177,
@@ -55,16 +55,16 @@
       "Refactoring": 30
     },
     "systems": {
+      "Networking & Sessions": 435,
+      "World & Visibility": 248,
+      "Build & Tooling": 803,
+      "Tests": 971,
+      "Documentation": 518,
+      "Combat": 512,
+      "Inventory & Loot": 603,
       "Extraction": 219,
-      "Inventory & Loot": 602,
-      "World & Visibility": 247,
       "Persistence & Backend": 376,
-      "Build & Tooling": 800,
-      "Tests": 968,
-      "Combat": 511,
-      "Documentation": 517,
       "Art & Animation": 306,
-      "Networking & Sessions": 434,
       "Abilities": 176,
       "Input": 39,
       "UI": 404,
@@ -79186,8 +79186,8 @@
       "title": "Unreleased",
       "version": "Unreleased",
       "tag": null,
-      "originalCommits": 625,
-      "canonicalEntries": 625
+      "originalCommits": 628,
+      "canonicalEntries": 628
     },
     {
       "key": "v0.5.0",
@@ -79231,6 +79231,196 @@
     }
   ],
   "commits": [
+    {
+      "sha": "55bfa7b32978f375fe75714c5272b6ebdecbee9f",
+      "url": "https://github.com/Astro-Rift-Games/ProjectGrimhold/commit/55bfa7b32978f375fe75714c5272b6ebdecbee9f",
+      "subject": "fix(catacombs): drop stale sanctuary overrides and allow ambient dust",
+      "body": "CatacombsSceneCompositionTests failed on two points:\n\n- The eight sanctuary instances in CatacombsMap kept an m_IsActive: 1\n  override equal to the prefab value, left over from before 303e90794\n  enabled them. The redundant overrides are removed (no behavior change).\n- AmbientDustParticles under DungeonPressureAmbientPresenter was added\n  on purpose in ed368fe92 (TASK-307). The particle rule now allows that\n  presenter's effect alongside light props, and nothing else.\n",
+      "date": "2026-12-07T21:36:14-03:00",
+      "files": [
+        "Project Grimhold/Assets/Scenes/CatacombsMap.unity",
+        "Project Grimhold/Assets/Tests/EditMode/Editor/Networking/CatacombsSceneCompositionTests.cs"
+      ],
+      "originalType": "fix",
+      "originalScope": "catacombs",
+      "originalSection": "Bug Fixes",
+      "breaking": false,
+      "reverts": null,
+      "section": "Bug Fixes",
+      "confidence": "explicit",
+      "systems": [
+        "Networking & Sessions",
+        "World & Visibility",
+        "Build & Tooling",
+        "Tests"
+      ],
+      "evidence": [
+        {
+          "source": "type",
+          "value": "fix",
+          "supports": "Bug Fixes"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/Networking/CatacombsSceneCompositionTests.cs",
+          "supports": "Networking & Sessions"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Scenes/CatacombsMap.unity",
+          "supports": "World & Visibility"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/Networking/CatacombsSceneCompositionTests.cs",
+          "supports": "World & Visibility"
+        },
+        {
+          "source": "scope",
+          "value": "catacombs",
+          "supports": "World & Visibility"
+        },
+        {
+          "source": "message-term",
+          "value": "catacombs",
+          "supports": "World & Visibility"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/Networking/CatacombsSceneCompositionTests.cs",
+          "supports": "Build & Tooling"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/Networking/CatacombsSceneCompositionTests.cs",
+          "supports": "Tests"
+        }
+      ],
+      "diagnostics": [],
+      "generic": false,
+      "secondary": false
+    },
+    {
+      "sha": "0708c579f5a9e39c25b9012a7d7deea4883621d4",
+      "url": "https://github.com/Astro-Rift-Games/ProjectGrimhold/commit/0708c579f5a9e39c25b9012a7d7deea4883621d4",
+      "subject": "test(progression): expect unlimited PvP assists on the player prefab",
+      "body": "Commit 5013e60e9 deliberately set _maxAssistsPerTarget to 0 (unlimited,\nper Doc 19 section 6.2) on the PvP credit controller and NetworkPlayer\nprefab, but KillExperiencePrefabTests still expected 1.\n\n- The prefab test now expects 0.\n- ProgressionArchitecture documents 0 as the unlimited default, with a\n  positive value as an optional cap.\n",
+      "date": "2026-12-07T21:36:14-03:00",
+      "files": [
+        "Project Grimhold/Assets/Tests/EditMode/Editor/Progression/KillExperiencePrefabTests.cs",
+        "Project Grimhold/Docs/Architecture/ProgressionArchitecture.md"
+      ],
+      "originalType": "test",
+      "originalScope": "progression",
+      "originalSection": "Tests",
+      "breaking": false,
+      "reverts": null,
+      "section": "Tests",
+      "confidence": "explicit",
+      "systems": [
+        "Build & Tooling",
+        "Documentation",
+        "Tests"
+      ],
+      "evidence": [
+        {
+          "source": "type",
+          "value": "test",
+          "supports": "Tests"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/Progression/KillExperiencePrefabTests.cs",
+          "supports": "Build & Tooling"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Docs/Architecture/ProgressionArchitecture.md",
+          "supports": "Documentation"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/Progression/KillExperiencePrefabTests.cs",
+          "supports": "Tests"
+        },
+        {
+          "source": "message-term",
+          "value": "test",
+          "supports": "Tests"
+        }
+      ],
+      "diagnostics": [],
+      "generic": false,
+      "secondary": true
+    },
+    {
+      "sha": "711483f64ecb826508facf5036ea9d2ea4102c3f",
+      "url": "https://github.com/Astro-Rift-Games/ProjectGrimhold/commit/711483f64ecb826508facf5036ea9d2ea4102c3f",
+      "subject": "test(loot): align WeaponCatalogTests with gem source profiles",
+      "body": "Commit dd6510434 (TASK-350) deliberately removed the two placeholder\ngem fragment entries from the default and enemy loot tables, since gems\nnow drop through source profiles. The catalog tests still expected the\nold table contents.\n\n- Expected entry counts are now 79 (default) and 60 (enemy).\n- GEM_MANA_FRAGMENT and GEM_FORTITUDE_FRAGMENT move from the\n  IncludeGemDrops cases to LootTables_DoNotReferenceRetiredGems, so the\n  tests assert they stay out of both tables.\n",
+      "date": "2026-12-07T21:36:14-03:00",
+      "files": [
+        "Project Grimhold/Assets/Tests/EditMode/Editor/Loot/WeaponCatalogTests.cs"
+      ],
+      "originalType": "test",
+      "originalScope": "loot",
+      "originalSection": "Tests",
+      "breaking": false,
+      "reverts": null,
+      "section": "Tests",
+      "confidence": "explicit",
+      "systems": [
+        "Combat",
+        "Inventory & Loot",
+        "Build & Tooling",
+        "Tests"
+      ],
+      "evidence": [
+        {
+          "source": "type",
+          "value": "test",
+          "supports": "Tests"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/Loot/WeaponCatalogTests.cs",
+          "supports": "Combat"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/Loot/WeaponCatalogTests.cs",
+          "supports": "Inventory & Loot"
+        },
+        {
+          "source": "scope",
+          "value": "loot",
+          "supports": "Inventory & Loot"
+        },
+        {
+          "source": "message-term",
+          "value": "loot",
+          "supports": "Inventory & Loot"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/Loot/WeaponCatalogTests.cs",
+          "supports": "Build & Tooling"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/Loot/WeaponCatalogTests.cs",
+          "supports": "Tests"
+        },
+        {
+          "source": "message-term",
+          "value": "test",
+          "supports": "Tests"
+        }
+      ],
+      "diagnostics": [],
+      "generic": false,
+      "secondary": true
+    },
     {
       "sha": "cb7b3afc04179eb4775b9f59356702217912ea0d",
       "url": "https://github.com/Astro-Rift-Games/ProjectGrimhold/commit/cb7b3afc04179eb4775b9f59356702217912ea0d",
