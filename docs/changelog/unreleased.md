@@ -4,32 +4,229 @@
 
 Release: Unreleased
 
-628 original commits; 628 canonical entries.
+629 original commits; 629 canonical entries.
 
 ## Canonical classification
 
-260 features; 180 bug fixes; 2 performance; 4 refactoring; 2 architecture & infrastructure; 87 documentation; 40 tests; 21 maintenance; 32 other changes
+261 features; 180 bug fixes; 2 performance; 4 refactoring; 2 architecture & infrastructure; 87 documentation; 40 tests; 21 maintenance; 32 other changes
 
 | System | Features | Fixes | Refactors / perf | Infrastructure | Secondary | Reverts / other |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: |
 | Abilities | 39 | 20 | 1 | 0 | 13 | 1 |
-| Art & Animation | 56 | 18 | 3 | 0 | 12 | 10 |
+| Art & Animation | 57 | 18 | 3 | 0 | 12 | 10 |
 | Audio | 22 | 5 | 0 | 0 | 7 | 7 |
-| Build & Tooling | 187 | 112 | 5 | 2 | 51 | 7 |
+| Build & Tooling | 188 | 112 | 5 | 2 | 51 | 7 |
 | Combat | 113 | 47 | 2 | 0 | 33 | 3 |
-| Documentation | 82 | 59 | 1 | 0 | 33 | 2 |
+| Documentation | 83 | 59 | 1 | 0 | 33 | 2 |
 | Extraction | 43 | 36 | 2 | 0 | 14 | 5 |
 | Input | 4 | 2 | 0 | 1 | 2 | 2 |
-| Inventory & Loot | 146 | 91 | 4 | 2 | 38 | 6 |
+| Inventory & Loot | 147 | 91 | 4 | 2 | 38 | 6 |
 | Movement | 20 | 10 | 0 | 0 | 7 | 1 |
 | Networking & Sessions | 89 | 62 | 0 | 0 | 26 | 2 |
 | Persistence & Backend | 82 | 76 | 2 | 1 | 26 | 4 |
-| Tests | 228 | 153 | 5 | 2 | 60 | 4 |
+| Tests | 229 | 153 | 5 | 2 | 60 | 4 |
 | UI | 67 | 38 | 2 | 0 | 21 | 8 |
 | Unassigned | 1 | 5 | 1 | 0 | 36 | 2 |
-| World & Visibility | 76 | 36 | 2 | 0 | 11 | 15 |
+| World & Visibility | 77 | 36 | 2 | 0 | 11 | 15 |
 
 ## Original commit records
+
+### b4192b8f0d7dd300542acbbd19f12c8a56c22c23
+
+[b4192b8f0d7dd300542acbbd19f12c8a56c22c23](https://github.com/Astro-Rift-Games/ProjectGrimhold/commit/b4192b8f0d7dd300542acbbd19f12c8a56c22c23)
+
+Date: 2026-12-07T23:49:47-03:00 · Classification: Features (explicit) · Systems: Inventory & Loot, World & Visibility, Art & Animation, Build & Tooling, Documentation, Tests
+
+Flags: primary or unclassified
+
+#### Original subject
+
+```text
+feat(loot): add wooden crate breakable with pushable debris pieces
+```
+
+#### Original body
+
+```text
+Replace the placeholder crate with a wooden crate drawn for the
+catacombs and give every breakable loose debris that characters can
+kick around.
+
+The crate (BreakableObject.prefab, same guid) now shows an intact
+look, a damaged look while alive and hurt, and a stump plus floor
+debris once destroyed. It owns the single BreakableDestructionPresenter
+and the Remains / RemainsShards renderers; JarBreakable stays its
+variant and only overrides scale, sprites, frames, colliders and drop
+offsets. The crate is drawn at 16 PPU and root scale 1 (1.5 x 1.5
+world units); world drop positions are unchanged. Remains of both
+breakables sit on the Floor layer (31 / 30) so characters draw over
+them.
+
+After a live break plays to its end, the static debris image is
+handed over to individual pieces on the same pixels
+(BreakableDebrisPresenter + BreakableDebrisSimulation). Moving
+Character / Enemies bodies push them; a piece that travelled 0.75
+units fades out for good. The effect is local presentation only: no
+networked state, no Rigidbody2D, colliders, layers or project
+settings. Characters hidden for the local client do not push, so
+debris cannot reveal them through fog. Breakables spawned already
+destroyed keep the static debris.
+
+Art: Crate.aseprite source, five crate sprites with generated normal
+maps, and sliced piece textures for the crate (12) and jar (6); the
+jar generator writes its pieces texture.
+
+Tests: CrateBreakableTests, BreakableDebrisSimulationTests,
+BreakableDebrisPiecesAssetTests, BreakableDebrisPrefabTests; crate and
+debris cases in BreakableObjectPlayModeTests; jar, raid prop and
+presentation state tests updated to the new contract.
+
+Docs: BreakableLootArchitecture (destruction presentation, debris
+pieces), CrateBreak and PotBreak READMEs, ODD tracker.
+
+Player-Added: Dungeon crates are now wooden crates that crack when hit and break into a stump and scattered boards.
+Player-Improved: Pieces of broken crates and jars get kicked around when you walk through them and fade away after being moved.
+Player-Fixed: Your character no longer appears underneath the remains of a broken jar.
+```
+
+#### Changed paths
+
+```text
+Project Grimhold/ArtSource/CrateBreak/.gitignore
+Project Grimhold/ArtSource/CrateBreak/README.md
+Project Grimhold/ArtSource/CrateBreak/aseprite/Crate.aseprite
+Project Grimhold/ArtSource/PotBreak/README.md
+Project Grimhold/ArtSource/PotBreak/tools/gen_pot_break.py
+Project Grimhold/Assets/Art/Props/Crate-Broken-Base.png
+Project Grimhold/Assets/Art/Props/Crate-Broken-Base.png.meta
+Project Grimhold/Assets/Art/Props/Crate-Broken-Base_NormalMap.png
+Project Grimhold/Assets/Art/Props/Crate-Broken-Base_NormalMap.png.meta
+Project Grimhold/Assets/Art/Props/Crate-Broken-Debris-Pieces.png
+Project Grimhold/Assets/Art/Props/Crate-Broken-Debris-Pieces.png.meta
+Project Grimhold/Assets/Art/Props/Crate-Broken-Debris.png
+Project Grimhold/Assets/Art/Props/Crate-Broken-Debris.png.meta
+Project Grimhold/Assets/Art/Props/Crate-Broken-Debris_NormalMap.png
+Project Grimhold/Assets/Art/Props/Crate-Broken-Debris_NormalMap.png.meta
+Project Grimhold/Assets/Art/Props/Crate-Broken.png
+Project Grimhold/Assets/Art/Props/Crate-Broken.png.meta
+Project Grimhold/Assets/Art/Props/Crate-Broken_NormalMap.png
+Project Grimhold/Assets/Art/Props/Crate-Broken_NormalMap.png.meta
+Project Grimhold/Assets/Art/Props/Crate-Damaged.png
+Project Grimhold/Assets/Art/Props/Crate-Damaged.png.meta
+Project Grimhold/Assets/Art/Props/Crate-Damaged_NormalMap.png
+Project Grimhold/Assets/Art/Props/Crate-Damaged_NormalMap.png.meta
+Project Grimhold/Assets/Art/Props/Crate-Intact.png
+Project Grimhold/Assets/Art/Props/Crate-Intact.png.meta
+Project Grimhold/Assets/Art/Props/Crate-Intact_NormalMap.png
+Project Grimhold/Assets/Art/Props/Crate-Intact_NormalMap.png.meta
+Project Grimhold/Assets/Art/Props/Pot-Break-Shards-Pieces.png
+Project Grimhold/Assets/Art/Props/Pot-Break-Shards-Pieces.png.meta
+Project Grimhold/Assets/Prefabs/BreakableObject.prefab
+Project Grimhold/Assets/Prefabs/JarBreakable.prefab
+Project Grimhold/Assets/Scripts/Gameplay/Presentation/BreakableDebrisPresenter.cs
+Project Grimhold/Assets/Scripts/Gameplay/Presentation/BreakableDebrisPresenter.cs.meta
+Project Grimhold/Assets/Scripts/Gameplay/Presentation/BreakableDebrisPusher.cs
+Project Grimhold/Assets/Scripts/Gameplay/Presentation/BreakableDebrisPusher.cs.meta
+Project Grimhold/Assets/Scripts/Gameplay/Presentation/BreakableDebrisSimulation.cs
+Project Grimhold/Assets/Scripts/Gameplay/Presentation/BreakableDebrisSimulation.cs.meta
+Project Grimhold/Assets/Scripts/Gameplay/Presentation/BreakableDebrisTuning.cs
+Project Grimhold/Assets/Scripts/Gameplay/Presentation/BreakableDebrisTuning.cs.meta
+Project Grimhold/Assets/Scripts/Gameplay/Presentation/BreakableDestructionPresentationState.cs
+Project Grimhold/Assets/Scripts/Gameplay/Presentation/BreakableDestructionPresenter.cs
+Project Grimhold/Assets/Tests/EditMode/Editor/Loot/BreakableDebrisPiecesAssetTests.cs
+Project Grimhold/Assets/Tests/EditMode/Editor/Loot/BreakableDebrisPiecesAssetTests.cs.meta
+Project Grimhold/Assets/Tests/EditMode/Editor/Loot/BreakableDebrisPrefabTests.cs
+Project Grimhold/Assets/Tests/EditMode/Editor/Loot/BreakableDebrisPrefabTests.cs.meta
+Project Grimhold/Assets/Tests/EditMode/Editor/Loot/BreakableDebrisSimulationTests.cs
+Project Grimhold/Assets/Tests/EditMode/Editor/Loot/BreakableDebrisSimulationTests.cs.meta
+Project Grimhold/Assets/Tests/EditMode/Editor/Loot/BreakableDestructionPresentationStateTests.cs
+Project Grimhold/Assets/Tests/EditMode/Editor/Loot/CrateBreakableTests.cs
+Project Grimhold/Assets/Tests/EditMode/Editor/Loot/CrateBreakableTests.cs.meta
+Project Grimhold/Assets/Tests/EditMode/Editor/Loot/JarBreakableTests.cs
+Project Grimhold/Assets/Tests/EditMode/Editor/Loot/RaidPropPrefabTests.cs
+Project Grimhold/Assets/Tests/PlayMode/BreakableObjectPlayModeTests.cs
+Project Grimhold/Docs/Architecture/BreakableLootArchitecture.md
+odd/tasks/breakable-debris-pieces.md
+```
+
+#### Classification evidence
+
+- type → Features: feat
+- path → Inventory &amp; Loot: Project Grimhold/Assets/Tests/EditMode/Editor/Loot/BreakableDebrisPiecesAssetTests.cs
+- path → Inventory &amp; Loot: Project Grimhold/Assets/Tests/EditMode/Editor/Loot/BreakableDebrisPiecesAssetTests.cs.meta
+- path → Inventory &amp; Loot: Project Grimhold/Assets/Tests/EditMode/Editor/Loot/BreakableDebrisPrefabTests.cs
+- path → Inventory &amp; Loot: Project Grimhold/Assets/Tests/EditMode/Editor/Loot/BreakableDebrisPrefabTests.cs.meta
+- path → Inventory &amp; Loot: Project Grimhold/Assets/Tests/EditMode/Editor/Loot/BreakableDebrisSimulationTests.cs
+- path → Inventory &amp; Loot: Project Grimhold/Assets/Tests/EditMode/Editor/Loot/BreakableDebrisSimulationTests.cs.meta
+- path → Inventory &amp; Loot: Project Grimhold/Assets/Tests/EditMode/Editor/Loot/BreakableDestructionPresentationStateTests.cs
+- path → Inventory &amp; Loot: Project Grimhold/Assets/Tests/EditMode/Editor/Loot/CrateBreakableTests.cs
+- path → Inventory &amp; Loot: Project Grimhold/Assets/Tests/EditMode/Editor/Loot/CrateBreakableTests.cs.meta
+- path → Inventory &amp; Loot: Project Grimhold/Assets/Tests/EditMode/Editor/Loot/JarBreakableTests.cs
+- path → Inventory &amp; Loot: Project Grimhold/Assets/Tests/EditMode/Editor/Loot/RaidPropPrefabTests.cs
+- path → Inventory &amp; Loot: Project Grimhold/Docs/Architecture/BreakableLootArchitecture.md
+- scope → Inventory &amp; Loot: loot
+- message-term → Inventory &amp; Loot: loot
+- message-term → World &amp; Visibility: catacombs
+- path → Art &amp; Animation: Project Grimhold/ArtSource/CrateBreak/.gitignore
+- path → Art &amp; Animation: Project Grimhold/ArtSource/CrateBreak/README.md
+- path → Art &amp; Animation: Project Grimhold/ArtSource/CrateBreak/aseprite/Crate.aseprite
+- path → Art &amp; Animation: Project Grimhold/ArtSource/PotBreak/README.md
+- path → Art &amp; Animation: Project Grimhold/ArtSource/PotBreak/tools/gen\_pot\_break.py
+- path → Art &amp; Animation: Project Grimhold/Assets/Art/Props/Crate-Broken-Base.png
+- path → Art &amp; Animation: Project Grimhold/Assets/Art/Props/Crate-Broken-Base.png.meta
+- path → Art &amp; Animation: Project Grimhold/Assets/Art/Props/Crate-Broken-Base\_NormalMap.png
+- path → Art &amp; Animation: Project Grimhold/Assets/Art/Props/Crate-Broken-Base\_NormalMap.png.meta
+- path → Art &amp; Animation: Project Grimhold/Assets/Art/Props/Crate-Broken-Debris-Pieces.png
+- path → Art &amp; Animation: Project Grimhold/Assets/Art/Props/Crate-Broken-Debris-Pieces.png.meta
+- path → Art &amp; Animation: Project Grimhold/Assets/Art/Props/Crate-Broken-Debris.png
+- path → Art &amp; Animation: Project Grimhold/Assets/Art/Props/Crate-Broken-Debris.png.meta
+- path → Art &amp; Animation: Project Grimhold/Assets/Art/Props/Crate-Broken-Debris\_NormalMap.png
+- path → Art &amp; Animation: Project Grimhold/Assets/Art/Props/Crate-Broken-Debris\_NormalMap.png.meta
+- path → Art &amp; Animation: Project Grimhold/Assets/Art/Props/Crate-Broken.png
+- path → Art &amp; Animation: Project Grimhold/Assets/Art/Props/Crate-Broken.png.meta
+- path → Art &amp; Animation: Project Grimhold/Assets/Art/Props/Crate-Broken\_NormalMap.png
+- path → Art &amp; Animation: Project Grimhold/Assets/Art/Props/Crate-Broken\_NormalMap.png.meta
+- path → Art &amp; Animation: Project Grimhold/Assets/Art/Props/Crate-Damaged.png
+- path → Art &amp; Animation: Project Grimhold/Assets/Art/Props/Crate-Damaged.png.meta
+- path → Art &amp; Animation: Project Grimhold/Assets/Art/Props/Crate-Damaged\_NormalMap.png
+- path → Art &amp; Animation: Project Grimhold/Assets/Art/Props/Crate-Damaged\_NormalMap.png.meta
+- path → Art &amp; Animation: Project Grimhold/Assets/Art/Props/Crate-Intact.png
+- path → Art &amp; Animation: Project Grimhold/Assets/Art/Props/Crate-Intact.png.meta
+- path → Art &amp; Animation: Project Grimhold/Assets/Art/Props/Crate-Intact\_NormalMap.png
+- path → Art &amp; Animation: Project Grimhold/Assets/Art/Props/Crate-Intact\_NormalMap.png.meta
+- path → Art &amp; Animation: Project Grimhold/Assets/Art/Props/Pot-Break-Shards-Pieces.png
+- path → Art &amp; Animation: Project Grimhold/Assets/Art/Props/Pot-Break-Shards-Pieces.png.meta
+- message-term → Art &amp; Animation: sprites
+- path → Build &amp; Tooling: Project Grimhold/ArtSource/PotBreak/tools/gen\_pot\_break.py
+- path → Build &amp; Tooling: Project Grimhold/Assets/Tests/EditMode/Editor/Loot/BreakableDebrisPiecesAssetTests.cs
+- path → Build &amp; Tooling: Project Grimhold/Assets/Tests/EditMode/Editor/Loot/BreakableDebrisPiecesAssetTests.cs.meta
+- path → Build &amp; Tooling: Project Grimhold/Assets/Tests/EditMode/Editor/Loot/BreakableDebrisPrefabTests.cs
+- path → Build &amp; Tooling: Project Grimhold/Assets/Tests/EditMode/Editor/Loot/BreakableDebrisPrefabTests.cs.meta
+- path → Build &amp; Tooling: Project Grimhold/Assets/Tests/EditMode/Editor/Loot/BreakableDebrisSimulationTests.cs
+- path → Build &amp; Tooling: Project Grimhold/Assets/Tests/EditMode/Editor/Loot/BreakableDebrisSimulationTests.cs.meta
+- path → Build &amp; Tooling: Project Grimhold/Assets/Tests/EditMode/Editor/Loot/BreakableDestructionPresentationStateTests.cs
+- path → Build &amp; Tooling: Project Grimhold/Assets/Tests/EditMode/Editor/Loot/CrateBreakableTests.cs
+- path → Build &amp; Tooling: Project Grimhold/Assets/Tests/EditMode/Editor/Loot/CrateBreakableTests.cs.meta
+- path → Build &amp; Tooling: Project Grimhold/Assets/Tests/EditMode/Editor/Loot/JarBreakableTests.cs
+- path → Build &amp; Tooling: Project Grimhold/Assets/Tests/EditMode/Editor/Loot/RaidPropPrefabTests.cs
+- path → Documentation: Project Grimhold/Docs/Architecture/BreakableLootArchitecture.md
+- path → Tests: Project Grimhold/Assets/Tests/EditMode/Editor/Loot/BreakableDebrisPiecesAssetTests.cs
+- path → Tests: Project Grimhold/Assets/Tests/EditMode/Editor/Loot/BreakableDebrisPiecesAssetTests.cs.meta
+- path → Tests: Project Grimhold/Assets/Tests/EditMode/Editor/Loot/BreakableDebrisPrefabTests.cs
+- path → Tests: Project Grimhold/Assets/Tests/EditMode/Editor/Loot/BreakableDebrisPrefabTests.cs.meta
+- path → Tests: Project Grimhold/Assets/Tests/EditMode/Editor/Loot/BreakableDebrisSimulationTests.cs
+- path → Tests: Project Grimhold/Assets/Tests/EditMode/Editor/Loot/BreakableDebrisSimulationTests.cs.meta
+- path → Tests: Project Grimhold/Assets/Tests/EditMode/Editor/Loot/BreakableDestructionPresentationStateTests.cs
+- path → Tests: Project Grimhold/Assets/Tests/EditMode/Editor/Loot/CrateBreakableTests.cs
+- path → Tests: Project Grimhold/Assets/Tests/EditMode/Editor/Loot/CrateBreakableTests.cs.meta
+- path → Tests: Project Grimhold/Assets/Tests/EditMode/Editor/Loot/JarBreakableTests.cs
+- path → Tests: Project Grimhold/Assets/Tests/EditMode/Editor/Loot/RaidPropPrefabTests.cs
+- path → Tests: Project Grimhold/Assets/Tests/PlayMode/BreakableObjectPlayModeTests.cs
+- message-term → Tests: Tests
+
+#### Diagnostics
+
+- No classification ambiguity detected.
 
 ### 55bfa7b32978f375fe75714c5272b6ebdecbee9f
 

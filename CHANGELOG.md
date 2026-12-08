@@ -61,6 +61,7 @@ What's new in Project Grimhold. Only changes included in published releases are 
 - The Blacksmith can now remove the gems set in a piece of equipment while keeping the piece.
 - Jars crack when you hit them and burst into shards when they break, leaving their remains on the floor.
 - The item you are about to pick up is highlighted, and its prompt shows the item's name and amount instead of a generic action.
+- Dungeon crates are now wooden crates that crack when hit and break into a stump and scattered boards.
 
 ### Improved
 
@@ -129,6 +130,7 @@ What's new in Project Grimhold. Only changes included in published releases are 
 - Item icons now fill their slots evenly, so small items like gloves and coins are easy to see.
 - The duplicate Bone resource is gone; Withered Bone is now the only bone item, and any old Bone in your inventory was removed.
 - The expedition board in the Town now shows teams, who is ready, what is missing to start and equipment details on hover.
+- Pieces of broken crates and jars get kicked around when you walk through them and fade away after being moved.
 
 ### Fixed
 
@@ -224,6 +226,7 @@ What's new in Project Grimhold. Only changes included in published releases are 
 - Exploration and skeleton purge contracts in Catacombs now progress when entering the central area and defeating skeletons inside it.
 - Claimed daily contracts can now reappear in future rotations, and abandoned daily contracts can no longer be immediately reaccepted during the same rotation.
 - Materials brought from Town no longer count toward black iron contracts, and contract progress now updates accurately when dropping, transferring, or stashing materials.
+- Your character no longer appears underneath the remains of a broken jar.
 
 ### Balanced
 
