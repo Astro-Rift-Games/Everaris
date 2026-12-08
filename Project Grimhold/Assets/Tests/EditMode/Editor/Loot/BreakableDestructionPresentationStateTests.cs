@@ -197,5 +197,71 @@ namespace Tests.EditMode.Loot
             Assert.That(state.IsCracked, Is.True);
             Assert.That(state.Advance(0f, Durations), Is.Zero);
         }
+
+        [Test]
+        public void PlayedToEnd_IsFalseUntilALiveExplosionRunsThroughAllItsFrames()
+        {
+            var state = new BreakableDestructionPresentationState();
+            state.Initialize(false, false);
+            Assert.That(state.PlayedToEnd, Is.False);
+
+            Assert.That(state.Observe(true, false), Is.True);
+            Assert.That(state.PlayedToEnd, Is.False);
+            state.Advance(0.3f, Durations);
+            Assert.That(state.PlayedToEnd, Is.False, "mid-playback");
+            state.Advance(0.169f, Durations);
+            Assert.That(state.PlayedToEnd, Is.False, "the last frame still holds for its own duration");
+
+            state.Advance(0.01f, Durations);
+            Assert.That(state.IsPlaying, Is.False);
+            Assert.That(state.PlayedToEnd, Is.True);
+            state.Advance(5f, Durations);
+            Assert.That(state.PlayedToEnd, Is.True, "stays true once reached");
+        }
+
+        [Test]
+        public void PlayedToEnd_IsNeverSetByCompletingEarly()
+        {
+            var state = new BreakableDestructionPresentationState();
+            state.Initialize(false, false);
+            state.Observe(true, false);
+            state.Advance(0.1f, Durations);
+            state.Complete();
+
+            Assert.That(state.IsPlaying, Is.False);
+            Assert.That(state.Advance(5f, Durations), Is.EqualTo(LastFrame));
+            Assert.That(state.PlayedToEnd, Is.False);
+        }
+
+        [TestCase(false)]
+        [TestCase(true)]
+        public void PlayedToEnd_IsNeverSetForABreakableSeededAlreadyDestroyed(bool damaged)
+        {
+            var state = new BreakableDestructionPresentationState();
+            state.Initialize(destroyed: true, damaged: damaged);
+
+            state.Advance(0f, Durations);
+            state.Advance(5f, Durations);
+            Assert.That(state.Observe(true, false), Is.False);
+            Assert.That(state.PlayedToEnd, Is.False);
+
+            var observedFirst = new BreakableDestructionPresentationState();
+            observedFirst.Observe(true, false);
+            observedFirst.Advance(5f, Durations);
+            Assert.That(observedFirst.PlayedToEnd, Is.False, "the first observation only seeds the baseline");
+        }
+
+        [Test]
+        public void Initialize_ClearsPlayedToEnd()
+        {
+            var state = new BreakableDestructionPresentationState();
+            state.Initialize(false, false);
+            state.Observe(true, false);
+            state.Advance(5f, Durations);
+            Assert.That(state.PlayedToEnd, Is.True);
+
+            state.Initialize(true, false);
+            Assert.That(state.PlayedToEnd, Is.False);
+        }
     }
 }

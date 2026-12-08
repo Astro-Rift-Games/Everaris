@@ -11,6 +11,12 @@ using UnityEngine;
 /// damaged or already destroyed (late join, Host Migration restore) shows that state directly.
 /// It only assigns sprites: colliders, registration, loot and renderer visibility stay owned by
 /// <see cref="BreakableObject"/>.
+/// <para>
+/// When the prefab has a <see cref="BreakableDebrisPresenter"/> and the explosion this peer watched plays
+/// to its end, the static shards image is handed over to individual debris pieces: the shards renderer then
+/// shows nothing and this presenter stops assigning its sprite. A breakable that spawned already destroyed,
+/// or whose presentation is cleared (despawn, disable, reseed), keeps or regains the static image.
+/// </para>
 /// </summary>
 [DisallowMultipleComponent]
 public sealed class BreakableDestructionPresenter : NetworkBehaviour
@@ -27,10 +33,13 @@ public sealed class BreakableDestructionPresenter : NetworkBehaviour
     [SerializeField] private Sprite[] _shardFrames;
     [SerializeField, Tooltip("Seconds each explosion frame is shown; one entry per frame, shared by both renderers.")]
     private float[] _explosionDurations;
+    [SerializeField, Tooltip("Optional. Turns the last shards frame into loose pieces once a live explosion has played to its end.")]
+    private BreakableDebrisPresenter _debris;
 
     private readonly BreakableDestructionPresentationState _state = new();
     private bool _configurationValid;
     private bool _initialized;
+    private bool _shardsHandedOff;
 
     public bool IsPlaying => isActiveAndEnabled && _configurationValid && _initialized && _state.IsPlaying;
 
@@ -72,6 +81,7 @@ public sealed class BreakableDestructionPresenter : NetworkBehaviour
         }
 
         // Seeds from replicated state so a late join or restored breakable shows its current look.
+        ReleaseDebris();
         _state.Initialize(_breakable.IsDestroyed, IsDamaged());
         _initialized = true;
         ApplyLook();
@@ -80,6 +90,7 @@ public sealed class BreakableDestructionPresenter : NetworkBehaviour
     public override void Despawned(NetworkRunner runner, bool hasState)
     {
         _state.Complete();
+        ReleaseDebris();
         _initialized = false;
     }
 
@@ -90,6 +101,14 @@ public sealed class BreakableDestructionPresenter : NetworkBehaviour
             return;
         }
 
+        if (_shardsHandedOff && (_debris == null || !_debris.isActiveAndEnabled))
+        {
+            // The pieces were switched off from outside (their component was disabled): show the static image
+            // again instead of leaving neither.
+            ReleaseDebris();
+            ApplyLook();
+        }
+
         if (_state.Observe(_breakable.IsDestroyed, IsDamaged()))
         {
             // The edge frame always shows the first explosion frame, whatever the frame time was.
@@ -98,13 +117,19 @@ public sealed class BreakableDestructionPresenter : NetworkBehaviour
             return;
         }
 
+        bool playedToEnd = _state.PlayedToEnd;
         ApplyIntactLook();
         ApplyExplosionFrame(_state.Advance(Time.unscaledDeltaTime, _explosionDurations));
+        if (!playedToEnd && _state.PlayedToEnd)
+        {
+            HandShardsOverToDebris();
+        }
     }
 
     private void OnDisable()
     {
         _state.Complete();
+        ReleaseDebris();
         if (_initialized && _configurationValid && _remainsRenderer != null && _shardsRenderer != null)
         {
             ApplyLook();
@@ -140,10 +165,39 @@ public sealed class BreakableDestructionPresenter : NetworkBehaviour
             _remainsRenderer.sprite = baseFrame;
         }
 
+        if (_shardsHandedOff)
+        {
+            return;
+        }
+
         Sprite shardFrame = _shardFrames[index];
         if (_shardsRenderer.sprite != shardFrame)
         {
             _shardsRenderer.sprite = shardFrame;
+        }
+    }
+
+    // The explosion this peer watched ended: the static debris image becomes loose pieces on the same pixels.
+    // The same call hides the static image, so there is never a frame with both or with neither. Renderer
+    // enabling stays with BreakableObject; the shards renderer just has no sprite.
+    private void HandShardsOverToDebris()
+    {
+        if (_debris == null || !_debris.Begin())
+        {
+            return;
+        }
+
+        _shardsHandedOff = true;
+        _shardsRenderer.sprite = null;
+    }
+
+    // Drops the pieces and lets the next ApplyLook restore the static image.
+    private void ReleaseDebris()
+    {
+        _shardsHandedOff = false;
+        if (_debris != null)
+        {
+            _debris.Clear();
         }
     }
 }

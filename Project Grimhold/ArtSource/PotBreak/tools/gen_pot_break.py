@@ -5,7 +5,10 @@ Usage: python -I gen_pot_break.py <Pot-Close.png> <out_dir> [<props_dir>]
 Writes the 8 frames to <out_dir> and the per-layer frames to <out_dir>/base and <out_dir>/shards. With
 <props_dir> it also writes the two explosion sheets (frames 2..7, 6 cells of 64x64) that the game draws
 on separate renderers: Pot-Break-Base-Sheet.png (the jar base/stump, drawn in front like the intact jar)
-and Pot-Break-Shards-Sheet.png (flying/landed shards and dust, drawn on the floor under walls).
+and Pot-Break-Shards-Sheet.png (flying/landed shards and dust, drawn on the floor under walls), plus
+Pot-Break-Shards-Pieces.png: the last shards cell (the landed remains) as its own 64x64 image, which Unity
+slices into one sprite per 8-connected piece so characters can push them (BreakableDebrisPresenter). The
+generator asserts it equals the last cell of the shards sheet and prints the piece rects.
 
 Every frame is 64x64 at the same canvas coordinates as Pot-Close.png, so the pivot and the baseline
 never move. The jar is split into a base (the lower body that stays as the stump) and SHARDS (the
@@ -228,6 +231,33 @@ def sheet(layers):
     return out
 
 
+def piece_rects(img):
+    """Bounding boxes (top, left, bottom, right, inclusive, image rows top-down) of the 8-connected opaque
+    components of img, ordered by top row and then left column. Unity sprite rects are the same boxes with
+    y counted from the bottom: y = SIZE - 1 - bottom. The slicing in Unity must use exactly these rects."""
+    pixels = opaque(img)
+    seen = set()
+    rects = []
+    for start in sorted(pixels, key=lambda p: (p[1], p[0])):
+        if start in seen:
+            continue
+        stack = [start]
+        seen.add(start)
+        xs, ys = [], []
+        while stack:
+            x, y = stack.pop()
+            xs.append(x)
+            ys.append(y)
+            for dx in (-1, 0, 1):
+                for dy in (-1, 0, 1):
+                    n = (x + dx, y + dy)
+                    if n in pixels and n not in seen:
+                        seen.add(n)
+                        stack.append(n)
+        rects.append((min(ys), min(xs), max(ys), max(xs)))
+    return sorted(rects)
+
+
 def main(close_path, out_dir, props_dir=None):
     os.makedirs(out_dir, exist_ok=True)
     jar_img = load(close_path)
@@ -246,7 +276,14 @@ def main(close_path, out_dir, props_dir=None):
     if props_dir:
         os.makedirs(props_dir, exist_ok=True)
         sheet(base_layers[2:]).save(os.path.join(props_dir, "Pot-Break-Base-Sheet.png"))
-        sheet(shard_layers[2:]).save(os.path.join(props_dir, "Pot-Break-Shards-Sheet.png"))
+        shards_sheet = sheet(shard_layers[2:])
+        shards_sheet.save(os.path.join(props_dir, "Pot-Break-Shards-Sheet.png"))
+        pieces = shard_layers[7]
+        last_cell = shards_sheet.crop((SIZE * 5, 0, SIZE * 6, SIZE))
+        assert pieces.tobytes() == last_cell.tobytes(), "pieces image must equal the last shards cell"
+        pieces.save(os.path.join(props_dir, "Pot-Break-Shards-Pieces.png"))
+        rects = piece_rects(pieces)
+        print("Pot-Break-Shards-Pieces: %d pieces (top, left, bottom, right): %s" % (len(rects), rects))
     print("frames", len(frames), "frame 0 == Pot-Close OK; base over shards == frames 2..7 OK, layers disjoint OK")
 
 

@@ -8,7 +8,7 @@ namespace Tests.EditMode.Loot
 {
     /// <summary>
     /// Raid props are part of the world: chests and breakables block movement. The base breakable is the
-    /// crate, which vanishes when broken; the catacombs jar is its variant and leaves broken remains behind.
+    /// crate, which leaves a stump and debris when broken; the catacombs jar is its variant with its own look.
     /// </summary>
     public sealed class RaidPropPrefabTests
     {
@@ -62,7 +62,7 @@ namespace Tests.EditMode.Loot
         }
 
         [Test]
-        public void Breakable_IsTheCrate_WhichLeavesNoRemains()
+        public void Breakable_IsTheCrate_IntactThenBrokenOnTwoRemainsRenderers()
         {
             GameObject crate = Load(BreakablePath);
             var serialized = new SerializedObject(crate.GetComponent<BreakableObject>());
@@ -70,11 +70,27 @@ namespace Tests.EditMode.Loot
             SerializedProperty destroyed = serialized.FindProperty("_destroyedRenderers");
 
             Assert.That(intact.arraySize, Is.EqualTo(1));
+            Assert.That(destroyed.arraySize, Is.EqualTo(2), "the stump and the debris");
             var intactRenderer = intact.GetArrayElementAtIndex(0).objectReferenceValue as SpriteRenderer;
+            var remainsRenderer = destroyed.GetArrayElementAtIndex(0).objectReferenceValue as SpriteRenderer;
+            var debrisRenderer = destroyed.GetArrayElementAtIndex(1).objectReferenceValue as SpriteRenderer;
             Assert.That(intactRenderer, Is.Not.Null);
-            Assert.That(intactRenderer.sprite.name, Is.EqualTo("Objects_27"));
-            Assert.That(destroyed.arraySize, Is.Zero);
-            Assert.That(crate.transform.Find("Remains"), Is.Null);
+            Assert.That(remainsRenderer, Is.Not.Null);
+            Assert.That(debrisRenderer, Is.Not.Null);
+            Assert.That(intactRenderer.sprite.texture.name, Is.EqualTo("Crate-Intact"));
+            Assert.That(remainsRenderer.gameObject.name, Is.EqualTo("Remains"));
+            Assert.That(remainsRenderer.sprite.texture.name, Is.EqualTo("Crate-Broken-Base"));
+            Assert.That(debrisRenderer.gameObject.name, Is.EqualTo("RemainsShards"));
+            Assert.That(debrisRenderer.sprite.texture.name, Is.EqualTo("Crate-Broken-Debris"));
+            Assert.That(intactRenderer.enabled, Is.True, "a fresh crate shows its intact look");
+            Assert.That(remainsRenderer.enabled, Is.False, "the remains appear only once it is broken");
+            Assert.That(debrisRenderer.enabled, Is.False, "the debris appears only once it is broken");
+            Assert.That(remainsRenderer.sortingLayerName, Is.EqualTo("Floor"),
+                "characters walk over a destroyed crate, so its stump lies on the floor, under characters");
+            Assert.That(remainsRenderer.sortingOrder, Is.GreaterThan(debrisRenderer.sortingOrder),
+                "the stump draws just above the debris");
+            Assert.That(debrisRenderer.sortingLayerName, Is.EqualTo("Floor"),
+                "the debris lies on the floor, under walls and characters");
         }
 
         [Test]
@@ -108,8 +124,10 @@ namespace Tests.EditMode.Loot
             Assert.That(destroyedRenderer.enabled, Is.False, "the remains appear only once it is broken");
             Assert.That(shardsRenderer.enabled, Is.False, "the shards appear only once it is broken");
             Assert.That(intactRenderer.sortingLayerName, Is.EqualTo("Characters"));
-            Assert.That(destroyedRenderer.sortingLayerName, Is.EqualTo("Characters"),
-                "the stump draws like the intact jar, in front of a wall's foot");
+            Assert.That(destroyedRenderer.sortingLayerName, Is.EqualTo("Floor"),
+                "characters walk over a destroyed jar like over a destroyed crate, so its stump lies on the floor");
+            Assert.That(destroyedRenderer.sortingOrder, Is.GreaterThan(shardsRenderer.sortingOrder),
+                "the stump draws just above the shards");
             Assert.That(shardsRenderer.sortingLayerName, Is.EqualTo("Floor"),
                 "the shards lie on the floor, under walls and characters");
         }

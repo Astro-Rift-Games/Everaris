@@ -23,6 +23,10 @@ Exports in `Assets/Art/Props/`:
   landed shards and dust. Base over shards equals the combined frame pixel for pixel and the two never share an
   opaque pixel; the generator asserts both.
 
+- `Pot-Break-Shards-Pieces.png`: the last cell of `Pot-Break-Shards-Sheet.png` (the landed shards and dust) as its own
+  64x64 image, written by the same generator run (it asserts equality with that cell). Unity slices it into one sprite
+  per 8-connected piece (see "Debris pieces").
+
 Normal maps (`_NormalMap.png`) do not exist for the new frames or for `Pot-Broken.png`.
 
 ## Frames
@@ -58,12 +62,34 @@ uncompressed, no mipmaps, tight mesh.
   On destruction two renderers play frames 2 to 7 in lockstep for the durations above (0.47 s) and hold
   frame 7 (their default sprites are the last cell of each sheet). Frame 0 is not played: it is identical to
   `Pot-Close.png`.
-  - `Remains` (the base/stump sheet) sits on `Characters`, order 100, like the intact jar, so the stump stays
-    in front of the foot of a wall as the intact jar was.
+  - `Remains` (the base/stump sheet) sits on `Floor`, order 31 (just above the shards), like the crate's
+    stump: the remains of every breakable lie on the floor so characters walk over them (the jar variant carries
+    no sorting override). A wall's foot can therefore cover remains lying next to it.
   - `RemainsShards` (the shards sheet) sits on `Floor`, order 30 (above every Floor-layer renderer in the
     dungeon content), so flying and landed shards lie under walls and characters instead of over the walls.
   No `_NormalMap` secondary texture exists for the new frames.
 - `EditMode` tests in `JarBreakableTests` pin the slicing, pivots, import settings and prefab wiring.
+
+## Debris pieces
+
+`Assets/Art/Props/Pot-Break-Shards-Pieces.png` (64x64, same pixels as the last shards cell) is imported `Multiple` with
+6 sprites `Pot-Break-Shards-Pieces_0` ... `_5`, one per 8-connected component, ordered by top row then left column,
+pivot at each rect centre, no normal map (the static shards have none). The generator prints the rects (image rows,
+inclusive, `top, left, bottom, right`); they are:
+
+| Piece | top, left, bottom, right | Unity rect (x, y, w, h) |
+| --- | --- | --- |
+| 0 | 11, 30, 15, 35 | 30, 48, 6, 5 |
+| 1 | 18, 44, 22, 49 | 44, 41, 6, 5 |
+| 2 | 20, 15, 24, 19 | 15, 39, 5, 5 |
+| 3 | 35, 10, 39, 15 | 10, 24, 6, 5 |
+| 4 | 35, 48, 39, 51 | 48, 24, 4, 5 |
+| 5 | 41, 25, 47, 31 | 25, 16, 7, 7 |
+
+The game places each piece from its centre texel measured from the pivot of the static shards sprite (texel
+`(32, 32.5)`), so the pieces land on the static pixels whatever that pivot is. After a live break plays to its end
+the pieces replace the static shards; characters push them and they fade away (see
+`Docs/Architecture/BreakableLootArchitecture.md`, Debris pieces). `BreakableDebrisPiecesAssetTests` pin the slicing.
 
 ## Rules
 
@@ -84,3 +110,8 @@ uncompressed, no mipmaps, tight mesh.
    durations above and a forward tag `Break` over all frames; save into `aseprite/`.
 3. Export a horizontal sprite sheet to `Assets/Art/Props/Pot-Break-Sheet.png` (no padding, no trim),
    copy `frames/Pot-Break-07.png` to `Assets/Art/Props/Pot-Broken.png`, and export the GIF to `previews/`.
+4. Passing a third argument (a props directory) also writes the two explosion sheets and `Pot-Break-Shards-Pieces.png`,
+   asserts the pieces image equals the last shards cell and prints the piece rects. The generator is deterministic: the
+   sheets it writes are byte-identical to the ones in `Assets/Art/Props/`. Write to a scratch directory and copy only
+   `Pot-Break-Shards-Pieces.png`, then re-slice it in Unity with exactly the printed rects (Sprite Editor or
+   `ISpriteEditorDataProvider`; names `Pot-Break-Shards-Pieces_<i>`, pivot at each rect centre) and keep its `.meta`.

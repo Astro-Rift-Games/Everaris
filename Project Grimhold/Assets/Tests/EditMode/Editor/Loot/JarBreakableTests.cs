@@ -386,14 +386,16 @@ namespace Tests.EditMode.Loot
                 Assert.That(renderer.sharedMaterial, Is.SameAs(intact.sharedMaterial), renderer.name);
             }
 
-            // The stump draws like the intact jar (so it stays in front of a wall's foot); the shards lie on the
-            // floor, under walls and characters, above any floor tile.
+            // The jar is only a variant of the crate: destroyed, its remains lie on the floor so characters walk
+            // over them. The shards sit above any floor tile and the stump just above the shards.
             Assert.That(intact.sortingLayerName, Is.EqualTo("Characters"));
-            Assert.That(remains.sortingLayerName, Is.EqualTo(intact.sortingLayerName));
-            Assert.That(remains.sortingOrder, Is.EqualTo(intact.sortingOrder));
+            Assert.That(remains.sortingLayerName, Is.EqualTo("Floor"),
+                "colliders go away on destruction, so characters walk over the jar stump like over the crate's");
             Assert.That(shards.sortingLayerName, Is.EqualTo("Floor"));
             Assert.That(shards.sortingOrder, Is.EqualTo(JarRemainsFloorSortingOrder));
             Assert.That(shards.sortingOrder, Is.GreaterThan(MaxFloorLayerOrderInTheDungeonContent));
+            Assert.That(remains.sortingOrder, Is.EqualTo(JarRemainsFloorSortingOrder + 1));
+            Assert.That(remains.sortingOrder, Is.GreaterThan(shards.sortingOrder));
 
             // Visibility and destruction wiring stay owned by the existing components.
             var breakable = new SerializedObject(jar.GetComponent<BreakableObject>());
@@ -422,6 +424,14 @@ namespace Tests.EditMode.Loot
         {
             int floorLayerId = SortingLayer.NameToID("Floor");
             Assert.That(floorLayerId, Is.Not.Zero);
+            // Both the stump and the shards must sit on the lit Floor layer.
+            GameObject jar = Load(JarPath);
+            foreach (string remainsName in new[] { "Remains", "RemainsShards" })
+            {
+                Assert.That(jar.transform.Find(remainsName).GetComponent<SpriteRenderer>().sortingLayerID,
+                    Is.EqualTo(floorLayerId), $"{remainsName} lies on the Floor layer the global light targets.");
+            }
+
             // CatacombsMap is the dungeon that spawns breakables; the Gameplay graybox has no Breakables group.
             foreach (string path in new[] { CatacombsScenePath })
             {
@@ -441,17 +451,6 @@ namespace Tests.EditMode.Loot
                     EditorSceneManager.ClosePreviewScene(scene);
                 }
             }
-        }
-
-        [Test]
-        public void CratePrefab_KeepsItsCurrentPresentationWithoutBreakAnimation()
-        {
-            GameObject crate = Load(CratePath);
-
-            Assert.That(crate.GetComponentsInChildren<BreakableDestructionPresenter>(true), Is.Empty);
-            SerializedProperty destroyed = new SerializedObject(crate.GetComponent<BreakableObject>())
-                .FindProperty("_destroyedRenderers");
-            Assert.That(destroyed.arraySize, Is.Zero);
         }
 
         private static Sprite[] LoadSprites(string path)

@@ -1,0 +1,427 @@
+fileFormatVersion: 2
+guid: 7217448340f985440bd015eebad900c7
+TextureImporter:
+  internalIDToNameTable:
+  - first:
+      213: -7123248645725623945
+    second: Crate-Broken-Debris-Pieces_0
+  - first:
+      213: -1845388964902038419
+    second: Crate-Broken-Debris-Pieces_1
+  - first:
+      213: -1152455413993374347
+    second: Crate-Broken-Debris-Pieces_2
+  - first:
+      213: 6100777869438101050
+    second: Crate-Broken-Debris-Pieces_3
+  - first:
+      213: -1120299296854802035
+    second: Crate-Broken-Debris-Pieces_4
+  - first:
+      213: 4853608077967853680
+    second: Crate-Broken-Debris-Pieces_5
+  - first:
+      213: 4814440866069045227
+    second: Crate-Broken-Debris-Pieces_6
+  - first:
+      213: -5733162053310081299
+    second: Crate-Broken-Debris-Pieces_7
+  - first:
+      213: 9180935023862719509
+    second: Crate-Broken-Debris-Pieces_8
+  - first:
+      213: -3718699555415491439
+    second: Crate-Broken-Debris-Pieces_9
+  externalObjects: {}
+  serializedVersion: 13
+  mipmaps:
+    mipMapMode: 0
+    enableMipMap: 0
+    sRGBTexture: 1
+    linearTexture: 0
+    fadeOut: 0
+    borderMipMap: 0
+    mipMapsPreserveCoverage: 0
+    alphaTestReferenceValue: 0.5
+    mipMapFadeDistanceStart: 1
+    mipMapFadeDistanceEnd: 3
+  bumpmap:
+    convertToNormalMap: 0
+    externalNormalMap: 0
+    heightScale: 0.25
+    normalMapFilter: 0
+    flipGreenChannel: 0
+  isReadable: 0
+  streamingMipmaps: 0
+  streamingMipmapsPriority: 0
+  vTOnly: 0
+  ignoreMipmapLimit: 0
+  grayScaleToAlpha: 0
+  generateCubemap: 6
+  cubemapConvolution: 0
+  seamlessCubemap: 0
+  textureFormat: 1
+  maxTextureSize: 2048
+  textureSettings:
+    serializedVersion: 2
+    filterMode: 0
+    aniso: 1
+    mipBias: 0
+    wrapU: 1
+    wrapV: 1
+    wrapW: 1
+  nPOTScale: 0
+  lightmap: 0
+  compressionQuality: 50
+  spriteMode: 2
+  spriteExtrude: 1
+  spriteMeshType: 1
+  alignment: 9
+  spritePivot: {x: 0.5, y: 0.5}
+  spritePixelsToUnits: 16
+  spriteBorder: {x: 0, y: 0, z: 0, w: 0}
+  spriteGenerateFallbackPhysicsShape: 1
+  alphaUsage: 1
+  alphaIsTransparency: 1
+  spriteTessellationMethod: 0
+  spriteTessellationDetail: -1
+  spriteGeometrySubdivision: -1
+  textureType: 8
+  textureShape: 1
+  singleChannelComponent: 0
+  flipbookRows: 1
+  flipbookColumns: 1
+  maxTextureSizeSet: 0
+  compressionQualitySet: 0
+  textureFormatSet: 0
+  ignorePngGamma: 0
+  applyGammaDecoding: 0
+  swizzle: 50462976
+  cookieLightType: 0
+  platformSettings:
+  - serializedVersion: 4
+    buildTarget: DefaultTexturePlatform
+    maxTextureSize: 2048
+    resizeAlgorithm: 0
+    textureFormat: -1
+    textureCompression: 0
+    compressionQuality: 50
+    crunchedCompression: 0
+    allowsAlphaSplitting: 0
+    overridden: 0
+    ignorePlatformSupport: 0
+    androidETC2FallbackOverride: 0
+    forceMaximumCompressionQuality_BC6H_BC7: 0
+  - serializedVersion: 4
+    buildTarget: Standalone
+    maxTextureSize: 2048
+    resizeAlgorithm: 0
+    textureFormat: -1
+    textureCompression: 1
+    compressionQuality: 50
+    crunchedCompression: 0
+    allowsAlphaSplitting: 0
+    overridden: 0
+    ignorePlatformSupport: 0
+    androidETC2FallbackOverride: 0
+    forceMaximumCompressionQuality_BC6H_BC7: 0
+  spriteSheet:
+    serializedVersion: 2
+    sprites:
+    - serializedVersion: 2
+      name: Crate-Broken-Debris-Pieces_0
+      rect:
+        serializedVersion: 2
+        x: 24
+        y: 42
+        width: 4
+        height: 4
+      alignment: 9
+      pivot: {x: 0.5, y: 0.5}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 9b84e62b02012a847a51fe4e41a3368d
+      internalID: -7123248645725623945
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Crate-Broken-Debris-Pieces_1
+      rect:
+        serializedVersion: 2
+        x: 36
+        y: 41
+        width: 12
+        height: 5
+      alignment: 9
+      pivot: {x: 0.5, y: 0.5}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: dfe1bf8a2d7fe654696bdac5e01dc2ff
+      internalID: -1845388964902038419
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Crate-Broken-Debris-Pieces_2
+      rect:
+        serializedVersion: 2
+        x: 13
+        y: 36
+        width: 4
+        height: 5
+      alignment: 9
+      pivot: {x: 0.5, y: 0.5}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 479e605c19735ed4c927a348c48325e8
+      internalID: -1152455413993374347
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Crate-Broken-Debris-Pieces_3
+      rect:
+        serializedVersion: 2
+        x: 20
+        y: 36
+        width: 16
+        height: 5
+      alignment: 9
+      pivot: {x: 0.5, y: 0.5}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 91408aed7f3298244a41122be27bff26
+      internalID: 6100777869438101050
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Crate-Broken-Debris-Pieces_4
+      rect:
+        serializedVersion: 2
+        x: 37
+        y: 33
+        width: 12
+        height: 5
+      alignment: 9
+      pivot: {x: 0.5, y: 0.5}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 1cc11ed21d0d279468152c64c2797bee
+      internalID: -1120299296854802035
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Crate-Broken-Debris-Pieces_5
+      rect:
+        serializedVersion: 2
+        x: 43
+        y: 20
+        width: 5
+        height: 12
+      alignment: 9
+      pivot: {x: 0.5, y: 0.5}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 6999f231266378649880359890a619f2
+      internalID: 4853608077967853680
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Crate-Broken-Debris-Pieces_6
+      rect:
+        serializedVersion: 2
+        x: 38
+        y: 28
+        width: 3
+        height: 3
+      alignment: 9
+      pivot: {x: 0.5, y: 0.5}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 88f2bf13a789ccd41803b88bf26b3cd1
+      internalID: 4814440866069045227
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Crate-Broken-Debris-Pieces_7
+      rect:
+        serializedVersion: 2
+        x: 14
+        y: 21
+        width: 5
+        height: 9
+      alignment: 9
+      pivot: {x: 0.5, y: 0.5}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 9e068a18a3aebaa42857823c94d640cf
+      internalID: -5733162053310081299
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Crate-Broken-Debris-Pieces_8
+      rect:
+        serializedVersion: 2
+        x: 12
+        y: 15
+        width: 4
+        height: 4
+      alignment: 9
+      pivot: {x: 0.5, y: 0.5}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 2b5101bc02644b14a9b68d0ecff0f52b
+      internalID: 9180935023862719509
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Crate-Broken-Debris-Pieces_9
+      rect:
+        serializedVersion: 2
+        x: 21
+        y: 14
+        width: 12
+        height: 5
+      alignment: 9
+      pivot: {x: 0.5, y: 0.5}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 30f2c4d30bb158f4d84cac5577dbf454
+      internalID: -3718699555415491439
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Crate-Broken-Debris-Pieces_10
+      rect:
+        serializedVersion: 2
+        x: 37
+        y: 14
+        width: 13
+        height: 5
+      alignment: 9
+      pivot: {x: 0.5, y: 0.5}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: c1f0370028f96694d8b356a09935c1a7
+      internalID: -728771898
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Crate-Broken-Debris-Pieces_11
+      rect:
+        serializedVersion: 2
+        x: 17
+        y: 14
+        width: 3
+        height: 3
+      alignment: 9
+      pivot: {x: 0.5, y: 0.5}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 6895ca8d984a1f24aad7a2411ad27054
+      internalID: -1621707556
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    outline: []
+    customData: 
+    physicsShape: []
+    bones: []
+    spriteID: 77f6da7b6f0490549b5c61c61ee331d4
+    internalID: 0
+    vertices: []
+    indices: 
+    edges: []
+    weights: []
+    secondaryTextures:
+    - texture: {fileID: 2800000, guid: 9ad52023ad5a4ce4e8e4b3f936232b63, type: 3}
+      name: _NormalMap
+    spriteCustomMetadata:
+      entries: []
+    nameFileIdTable:
+      Crate-Broken-Debris-Pieces_0: -7123248645725623945
+      Crate-Broken-Debris-Pieces_1: -1845388964902038419
+      Crate-Broken-Debris-Pieces_10: -728771898
+      Crate-Broken-Debris-Pieces_11: -1621707556
+      Crate-Broken-Debris-Pieces_2: -1152455413993374347
+      Crate-Broken-Debris-Pieces_3: 6100777869438101050
+      Crate-Broken-Debris-Pieces_4: -1120299296854802035
+      Crate-Broken-Debris-Pieces_5: 4853608077967853680
+      Crate-Broken-Debris-Pieces_6: 4814440866069045227
+      Crate-Broken-Debris-Pieces_7: -5733162053310081299
+      Crate-Broken-Debris-Pieces_8: 9180935023862719509
+      Crate-Broken-Debris-Pieces_9: -3718699555415491439
+  mipmapLimitGroupName: 
+  pSDRemoveMatte: 0
+  userData: 
+  assetBundleName: 
+  assetBundleVariant: 

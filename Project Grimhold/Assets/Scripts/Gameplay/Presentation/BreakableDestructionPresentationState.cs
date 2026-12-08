@@ -16,6 +16,13 @@ public sealed class BreakableDestructionPresentationState
 
     public bool IsPlaying { get; private set; }
 
+    /// <summary>
+    /// True once a live explosion has run through all of its frames. Unlike <see cref="IsPlaying"/> turning
+    /// false it is never set by <see cref="Complete"/> (despawn, disable) or by a breakable that spawned
+    /// already destroyed, so it marks the one moment the explosion image is the remains this peer watched form.
+    /// </summary>
+    public bool PlayedToEnd { get; private set; }
+
     /// <summary>True while the breakable is alive and damaged.</summary>
     public bool IsCracked => !_destroyed && _damaged;
 
@@ -26,6 +33,7 @@ public sealed class BreakableDestructionPresentationState
         _damaged = damaged;
         _elapsed = 0f;
         IsPlaying = false;
+        PlayedToEnd = false;
     }
 
     /// <summary>Returns true only on the destroyed edge that starts the explosion.</summary>
@@ -51,6 +59,7 @@ public sealed class BreakableDestructionPresentationState
         _destroyed = true;
         _elapsed = 0f;
         IsPlaying = true;
+        PlayedToEnd = false;
         return true;
     }
 
@@ -84,6 +93,7 @@ public sealed class BreakableDestructionPresentationState
         }
 
         IsPlaying = false;
+        PlayedToEnd = true;
         return lastFrame;
     }
 
