@@ -300,7 +300,7 @@ namespace Tests.EditMode.Loot
             Assert.That(table.MinimumDistinctStacks, Is.EqualTo(2));
             Assert.That(table.MaximumDistinctStacks, Is.EqualTo(3));
             Assert.That(table.AllowEmpty, Is.False);
-            Assert.That(table.Entries.Count, Is.EqualTo(81), "82 before the retirement of bone");
+            Assert.That(table.Entries.Count, Is.EqualTo(79), "82 before the retirement of bone, 81 before the fragment placeholders moved to source-profile gem drops");
 
             foreach (string id in EquipmentIds)
             {
@@ -327,9 +327,9 @@ namespace Tests.EditMode.Loot
             AssertTableEntry(table, "RES_BLACK_IRON", 20, 1, 3);
         }
 
+        // The Fortitude/Mana fragment placeholders were removed from the tables (TASK-350): gems drop
+        // from Raid sources through source profiles, so only the Attunement Gem keeps a table entry.
         [TestCase("RES_ATTUNEMENT_GEM", 3, 1)]
-        [TestCase("GEM_FORTITUDE_FRAGMENT", 3, 1)]
-        [TestCase("GEM_MANA_FRAGMENT", 3, 1)]
         public void LootTables_IncludeGemDrops(string id, int defaultWeight, int enemyWeight)
         {
             AssertTableEntry(
@@ -342,6 +342,8 @@ namespace Tests.EditMode.Loot
 
         [TestCase("RES_RUBY_GEM")]
         [TestCase("RES_SAPPHIRE_GEM")]
+        [TestCase("GEM_FORTITUDE_FRAGMENT")]
+        [TestCase("GEM_MANA_FRAGMENT")]
         public void LootTables_DoNotReferenceRetiredGems(string id)
         {
             foreach (string path in new[]
@@ -391,7 +393,7 @@ namespace Tests.EditMode.Loot
                 AssertTableEntry(table, id, 1, 1, 1);
             }
 
-            Assert.That(table.Entries.Count, Is.EqualTo(62), "63 before the retirement of bone");
+            Assert.That(table.Entries.Count, Is.EqualTo(60), "63 before the retirement of bone, 62 before the fragment placeholders moved to source-profile gem drops");
             Assert.That(table.Entries.Select(entry => entry.Definition.Id).Distinct().Count(),
                 Is.EqualTo(table.Entries.Count));
             Assert.That(_catalog.TryValidate(out string catalogError), Is.True, catalogError);
