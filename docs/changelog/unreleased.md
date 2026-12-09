@@ -4,24 +4,24 @@
 
 Release: Unreleased
 
-656 original commits; 656 canonical entries.
+657 original commits; 657 canonical entries.
 
 ## Canonical classification
 
-275 features; 184 bug fixes; 2 performance; 4 refactoring; 2 architecture & infrastructure; 88 documentation; 45 tests; 21 maintenance; 35 other changes
+275 features; 184 bug fixes; 2 performance; 4 refactoring; 2 architecture & infrastructure; 89 documentation; 45 tests; 21 maintenance; 35 other changes
 
 | System | Features | Fixes | Refactors / perf | Infrastructure | Secondary | Reverts / other |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: |
 | Abilities | 39 | 20 | 1 | 0 | 13 | 1 |
 | Art & Animation | 57 | 18 | 3 | 0 | 12 | 10 |
 | Audio | 30 | 5 | 0 | 0 | 8 | 10 |
-| Build & Tooling | 189 | 115 | 5 | 2 | 56 | 7 |
+| Build & Tooling | 189 | 115 | 5 | 2 | 57 | 7 |
 | Combat | 116 | 49 | 2 | 0 | 35 | 3 |
-| Documentation | 83 | 61 | 1 | 0 | 33 | 2 |
+| Documentation | 83 | 61 | 1 | 0 | 34 | 2 |
 | Extraction | 44 | 38 | 2 | 0 | 14 | 5 |
-| Input | 4 | 2 | 0 | 1 | 2 | 2 |
+| Input | 4 | 2 | 0 | 1 | 3 | 2 |
 | Inventory & Loot | 149 | 94 | 4 | 2 | 41 | 6 |
-| Movement | 20 | 10 | 0 | 0 | 7 | 1 |
+| Movement | 20 | 10 | 0 | 0 | 8 | 1 |
 | Networking & Sessions | 93 | 63 | 0 | 0 | 26 | 2 |
 | Persistence & Backend | 86 | 79 | 2 | 1 | 28 | 4 |
 | Tests | 231 | 157 | 5 | 2 | 65 | 4 |
@@ -30,6 +30,50 @@ Release: Unreleased
 | World & Visibility | 80 | 38 | 2 | 0 | 11 | 16 |
 
 ## Original commit records
+
+### 76b2e5ed9af16db9436289df855e262dc4d00144
+
+[76b2e5ed9af16db9436289df855e262dc4d00144](https://github.com/Astro-Rift-Games/ProjectGrimhold/commit/76b2e5ed9af16db9436289df855e262dc4d00144)
+
+Date: 2026-12-09T10:37:42-03:00 · Classification: Documentation (explicit) · Systems: Movement, Input, Build & Tooling, Documentation
+
+Flags: secondary
+
+#### Original subject
+
+```text
+docs(input): align documented Input System version with manifest
+```
+
+#### Original body
+
+```text
+Packages/manifest.json pins com.unity.inputsystem 1.20.2, but the Unity
+agent instructions and the movement architecture still listed 1.20.1.
+Update both references so version-sensitive API checks start from the
+installed package.
+```
+
+#### Changed paths
+
+```text
+Project Grimhold/AGENTS.md
+Project Grimhold/Docs/Architecture/PlayerMovementArchitecture.md
+```
+
+#### Classification evidence
+
+- type → Documentation: docs
+- path → Movement: Project Grimhold/Docs/Architecture/PlayerMovementArchitecture.md
+- message-term → Movement: movement
+- scope → Input: input
+- message-term → Input: Input System
+- path → Build &amp; Tooling: Project Grimhold/AGENTS.md
+- path → Documentation: Project Grimhold/Docs/Architecture/PlayerMovementArchitecture.md
+
+#### Diagnostics
+
+- No classification ambiguity detected.
 
 ### 9ebe5f6e903c2e2eb76b179efb3ab8d8755c939e
 
