@@ -4,13 +4,15 @@ const { normalizeLootId } = require('./InventoryLootIdNormalizer');
 const { EQUIPMENT_SLOTS } = require('../config/equipmentSlots');
 const { getEquipmentTemplate, isGemLootId } = require('../config/shopCatalog');
 const { validInventory, invalidInventory, createEquipment, createGem } = require('./ItemInstances');
+const { PROVENANCE_SCHEMA, isProvenanceStackable, normalizeEntry, sameProvenance, provenanceOf } = require('./ItemProvenance');
 
 function inventoryVersion(character) {
   return character.inventory?.inventorySchemaVersion ?? 1;
 }
 
 // Schema 3 adds equipment instances; schema 4 adds gem instances (TASK-343); schema 5 adds sockets on every piece
-// (TASK-344); schema 6 adds the elemental imbuing (TASK-348). Newer schemas keep all of them.
+// (TASK-344); schema 6 adds the elemental imbuing (TASK-348); schema 7 adds loot provenance on stackable entries (Sprint 21 T3). Newer
+// schemas keep all of them.
 const hasInstances = version => version >= 3;
 function usesInstance(version, lootId) {
   return (hasInstances(version) && Boolean(getEquipmentTemplate(lootId))) || (version >= 4 && isGemLootId(lootId));
@@ -22,14 +24,18 @@ function copyEntry(item) {
   return typeof item.toObject === 'function' ? item.toObject() : structuredClone(item);
 }
 
-function serializeItems(items, sorted = false) {
+// From schema 7 (`version`) every stackable entry is returned with explicit, fail-closed provenance (an absent one reads as town) and no
+// other entry carries any; earlier schemas are returned as stored.
+function serializeItems(items, sorted = false, version = 1) {
   const entries = (items || []).map(copyEntry);
-  return sorted ? entries.sort((a, b) => a.slot - b.slot) : entries;
+  const viewed = version >= PROVENANCE_SCHEMA ? entries.map(entry => normalizeEntry(entry, version)) : entries;
+  return sorted ? viewed.sort((a, b) => a.slot - b.slot) : viewed;
 }
 
 // Loadout/stash as plain entries, sorted by slot for slot-addressed inventories (version >= 2).
 function inventoryItems(character, list) {
-  return serializeItems(character.inventory[list], inventoryVersion(character) >= 2);
+  const version = inventoryVersion(character);
+  return serializeItems(character.inventory[list], version >= 2, version);
 }
 
 /**
@@ -49,9 +55,10 @@ function serializePreparedEquipment(eq, version = 2) {
 function requireMigratedInventory(character) {
   const env = require('../config/env');
   const version = inventoryVersion(character);
-  // Each cutover gate admits its own schema and every later one: imbue gate 6, sockets gate 5-6, gem gate 4-6, instance gate 3-6, v2 gate 2-6.
-  const accepted = env.inventoryImbueProtocolGate ? [6] : env.inventorySocketsProtocolGate ? [5, 6] : env.inventoryGemProtocolGate ? [4, 5, 6] :
-    env.inventoryInstanceProtocolGate ? [3, 4, 5, 6] : env.inventoryProtocolGate ? [2, 3, 4, 5, 6] : null;
+  // Each cutover gate admits its own schema and every later one: provenance gate 7, imbue gate 6-7, sockets gate 5-7, gem gate 4-7, instance
+  // gate 3-7, v2 gate 2-7.
+  const accepted = env.inventoryProvenanceProtocolGate ? [7] : env.inventoryImbueProtocolGate ? [6, 7] : env.inventorySocketsProtocolGate ? [5, 6, 7] :
+    env.inventoryGemProtocolGate ? [4, 5, 6, 7] : env.inventoryInstanceProtocolGate ? [3, 4, 5, 6, 7] : env.inventoryProtocolGate ? [2, 3, 4, 5, 6, 7] : null;
   if (accepted && !accepted.includes(version)) {
     throw { statusCode: 409, errorCode: 'INVENTORY_MIGRATION_REQUIRED', message: 'Inventory migration is required.' };
   }
@@ -101,10 +108,12 @@ function lowestFreeSlot(items, capacity) {
   return -1;
 }
 
-function lowestItemIndex(items, lootId, capacity = Infinity) {
+// `provenance` (an entry or `{ origin, expeditionId }`), when given, restricts the match to stacks of the same provenance: from schema 7
+// stackables merge only on lootId AND origin AND expeditionId.
+function lowestItemIndex(items, lootId, capacity = Infinity, provenance = undefined) {
   let index = -1;
   for (let i = 0; i < items.length; i++) {
-    if (matchesLootId(items[i], lootId) && items[i].slot < capacity &&
+    if (matchesLootId(items[i], lootId) && items[i].slot < capacity && (provenance === undefined || sameProvenance(items[i], provenance)) &&
         (index === -1 || items[i].slot < items[index].slot)) index = i;
   }
   return index;
@@ -124,7 +133,13 @@ function addAmount(item, amount) {
 // `originFor(lootId)` gives the Origin of newly issued gem units (extraction; Town sources default to town). `gemFor(lootId, kind)` is the richer
 // form that also gives the secondary effect of the new unit, `{ origin, secondaryEffect? }`, and takes precedence (the extraction commit rolls the
 // loot secondary of a Raid Perfect there, TASK-350 S1).
-function receiveItem(items, list, item, version, { originFor, gemFor } = {}) {
+// From schema 7 a stackable merges only into a stack of the same lootId, origin and expeditionId, and an incoming stack that names no
+// provenance is town (fail closed). `foldSplit` (the extraction commit only): a stack that provenance keeps apart from a stack of its lootId
+// that is already placed, with no free slot, is folded into the town stack of that lootId; with none, the smallest dungeon stack of the lootId
+// (lowest slot on a tie) is relabeled town and receives it. Units therefore only ever lose eligibility: no unit changes expedition or becomes
+// eligible, and a full inventory never fails an extraction nor creates an address beyond the capacity. A lootId's first stack and every user
+// action still obey the capacity.
+function receiveItem(items, list, item, version, { originFor, gemFor, foldSplit = false } = {}) {
   const capacity = CAPACITIES[list];
   const isInstance = usesInstance(version, item.lootId);
   if (isInstance && !item.instance) {
@@ -140,17 +155,28 @@ function receiveItem(items, list, item, version, { originFor, gemFor } = {}) {
     }
     return;
   }
-  const index = isInstance ? -1 : version >= 2 ? lowestItemIndex(items, item.lootId, capacity)
+  const provenanced = isProvenanceStackable(version, item.lootId);
+  const entry = normalizeEntry(copyEntry(item), version);
+  const index = isInstance ? -1 : version >= 2 ? lowestItemIndex(items, item.lootId, capacity, provenanced ? entry : undefined)
     : items.findIndex(existing => matchesLootId(existing, item.lootId));
   if (index !== -1) {
     if (version >= 2) addAmount(items[index], item.amount);
     else items[index].amount += item.amount;
     return;
   }
-  if (version < 2) { items.push(copyEntry(item)); return; }
+  if (version < 2) { items.push(entry); return; }
   const slot = lowestFreeSlot(items, capacity);
-  if (items.length >= capacity || slot === -1) inventoryFull();
-  items.push({ ...copyEntry(item), slot });
+  if (items.length >= capacity || slot === -1) {
+    const siblings = foldSplit && provenanced ? items.filter(existing => matchesLootId(existing, item.lootId) && existing.slot < capacity) : [];
+    if (siblings.length === 0) inventoryFull();
+    const isTown = existing => provenanceOf(existing).origin === 'town';
+    const target = siblings.filter(isTown).sort((a, b) => a.slot - b.slot)[0] ??
+      siblings.sort((a, b) => a.amount - b.amount || a.slot - b.slot)[0];
+    addAmount(target, item.amount);
+    if (!isTown(target)) { target.origin = 'town'; target.expeditionId = ''; }
+    return;
+  }
+  items.push({ ...entry, slot });
 }
 
 // Rollback is the sole restoration exception to normal receiving: no merging,

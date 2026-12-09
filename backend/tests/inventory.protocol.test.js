@@ -85,7 +85,7 @@ test('inventory protocol B1', async t => {
   });
 
   for (const [method, path] of gatedRoutes) {
-    for (const header of [undefined, '1', '7']) {
+    for (const header of [undefined, '1', '8']) {
       await t.test(`gate on rejects ${method.toUpperCase()} ${path} header ${header}`, async () => {
         process.env.INVENTORY_PROTOCOL_GATE = 'true';
         const before = JSON.stringify(character);
@@ -145,7 +145,7 @@ test('inventory protocol B1', async t => {
     try {
       process.env.INVENTORY_GEM_PROTOCOL_GATE = 'true'; process.env.INVENTORY_SOCKETS_PROTOCOL_GATE = 'true';
       character.inventory.inventorySchemaVersion = 5;
-      for (const header of [undefined, '1', '2', '3', '4', '7']) {
+      for (const header of [undefined, '1', '2', '3', '4', '8']) {
         const before = JSON.stringify(character);
         const res = await auth('get', '/me/inventory', header);
         assert.equal(res.status, 426, `header ${header}`);
@@ -186,7 +186,7 @@ test('inventory protocol B1', async t => {
     try {
       process.env.INVENTORY_GEM_PROTOCOL_GATE = 'true'; process.env.INVENTORY_SOCKETS_PROTOCOL_GATE = 'true'; process.env.INVENTORY_IMBUE_PROTOCOL_GATE = 'true';
       character.inventory.inventorySchemaVersion = 6;
-      for (const header of [undefined, '1', '2', '3', '4', '5', '7']) {
+      for (const header of [undefined, '1', '2', '3', '4', '5', '8']) {
         const before = JSON.stringify(character);
         const res = await auth('get', '/me/inventory', header);
         assert.equal(res.status, 426, `header ${header}`);

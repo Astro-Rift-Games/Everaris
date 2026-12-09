@@ -4,7 +4,11 @@ const { EQUIPMENT_SLOTS } = require('../config/equipmentSlots');
 const itemSchema = new mongoose.Schema({
   lootId: { type: String, required: true },
   amount: { type: Number, required: true, min: 1 },
-  modifiers: { type: mongoose.Schema.Types.Mixed }
+  modifiers: { type: mongoose.Schema.Types.Mixed },
+  // Published provenance of a stackable stack (schema 7 recipients), canonical after RaidResultService; the commit reconciles it
+  // against the admitted reservation. Absent reads as town.
+  origin: { type: String },
+  expeditionId: { type: String }
 }, { _id: false });
 
 // Legacy strings remain readable until the explicit result migration. V3 is ID-free.

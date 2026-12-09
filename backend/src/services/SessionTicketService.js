@@ -7,6 +7,7 @@ const { normalizeItems, normalizeLootId } = require('./InventoryLootIdNormalizer
 const { inventoryVersion, hasInstances, requireMigratedInventory, serializeItems, copyEntry } = require('./InventoryEntries');
 const { validatePreparedAbilities } = require('./PreparedAbilityValidation');
 const { requirePreparedWeapon } = require('./PreparedEquipmentValidation');
+const { isProvenanceStackable } = require('./ItemProvenance');
 
 const TOWN_TICKET_TTL_SECONDS = 1800; // 30 minutes
 const RAID_TICKET_TTL_SECONDS = 600;  // 10 minutes
@@ -196,10 +197,12 @@ class SessionTicketService {
       },
       preparedAbilities,
       // V2 aggregates only the admission DTO; v3 keeps one entry per reserved unit,
-      // without exposing durable identity in either the response or signed payload.
+      // without exposing durable identity in either the response or signed payload. From schema 7 a stackable entry also names its
+      // provenance (origin + expeditionId, as admitted), so the Host keeps it on the carried units and never re-stamps them.
       items: hasInstances(inventoryVersion(character))
-        ? serializeItems(reservation.items, true).map(item => ({
-          ...admissionEquipment(item), amount: item.amount
+        ? serializeItems(reservation.items, true, inventoryVersion(character)).map(item => ({
+          ...admissionEquipment(item), amount: item.amount,
+          ...(isProvenanceStackable(inventoryVersion(character), item.lootId) ? { origin: item.origin, expeditionId: item.expeditionId } : {})
         }))
         : inventoryVersion(character) === 2
           ? normalizeItems(reservation.items)
