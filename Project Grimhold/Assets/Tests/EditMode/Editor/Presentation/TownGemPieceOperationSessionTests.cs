@@ -334,6 +334,26 @@ namespace Tests.EditMode.Presentation
             Assert.That(_commits, Is.Zero);
         }
 
+        [TestCase(TownMerchantType.Arcanist, "No se pudo extraer")]
+        [TestCase(TownMerchantType.Blacksmith, "No se pudieron destruir las gemas")]
+        public async Task ConfirmedRejection_ARejectionOfTheSentRequestNamesTheOperation_AndRepeatsTheInlineMessage(TownMerchantType merchant, string title)
+        {
+            Build(merchant);
+            var raised = new List<MerchantRejectionNotice>();
+            _session.ConfirmedRejection += raised.Add;
+            _session.Select(Target("rapier", RapierSlot));
+            _session.Begin();
+            Assert.That(raised, Is.Empty, "freezing the request sends nothing");
+            _remote.Replies.Enqueue(GemOperationRemote.Reply.Failure("INSTANCE_MISMATCH"));
+
+            await _session.ConfirmAsync();
+
+            Assert.That(raised, Has.Count.EqualTo(1));
+            Assert.That(raised[0].Title, Is.EqualTo(title));
+            Assert.That(raised[0].Body, Is.EqualTo("El objeto ya no está disponible"));
+            Assert.That(raised[0].Body, Is.EqualTo(_session.Message));
+        }
+
         [TestCase(true)]
         [TestCase(false)]
         public async Task Retry_AfterATransportFailure_ResendsTheSameRequestAndTransactionId(bool reconcileSucceeds)

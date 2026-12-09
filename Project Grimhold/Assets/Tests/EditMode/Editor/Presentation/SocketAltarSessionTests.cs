@@ -461,7 +461,7 @@ namespace Tests.EditMode.Presentation
             _altar.ReleaseReservation();
             _session.Observe(Outcome(SocketAltarOutcomeKind.Interrupted, SocketAltarOutcomeReason.Cancelled));
             Assert.That(_session.Stage, Is.EqualTo(SocketAltarStage.Selecting));
-            Assert.That(_session.Message, Is.EqualTo("Ritual cancelado"));
+            Assert.That(_session.Message, Is.EqualTo("Ritual cancelado. No se consumió nada."));
             Assert.That(_session.IsOpen, Is.True);
         }
 
@@ -477,7 +477,7 @@ namespace Tests.EditMode.Presentation
             Assert.That(_session.Stage, Is.EqualTo(SocketAltarStage.Closed));
             _altar.ReleaseReservation();
             _session.Observe(Outcome(SocketAltarOutcomeKind.Interrupted, SocketAltarOutcomeReason.Cancelled));
-            Assert.That(_notices, Is.EqualTo(new[] { "Ritual cancelado" }));
+            Assert.That(_notices, Is.EqualTo(new[] { "Ritual cancelado. No se consumió nada." }));
         }
 
         [Test]
@@ -571,8 +571,8 @@ namespace Tests.EditMode.Presentation
             Assert.That(_session.Stage, Is.EqualTo(SocketAltarStage.Selecting));
         }
 
-        [TestCase(SocketAltarOutcomeReason.Damage, "Ritual interrumpido: daño recibido")]
-        [TestCase(SocketAltarOutcomeReason.OutOfRange, "Ritual interrumpido: te alejaste del Altar")]
+        [TestCase(SocketAltarOutcomeReason.Damage, "El ritual se interrumpió por daño. No se consumió nada.")]
+        [TestCase(SocketAltarOutcomeReason.OutOfRange, "El ritual se interrumpió porque te alejaste del Altar. No se consumió nada.")]
         public void Interrupted_ByDamageOrDistance_KeepsThePanelOpenWithTheReason(SocketAltarOutcomeReason reason, string expected)
         {
             StartRitual();
@@ -584,6 +584,33 @@ namespace Tests.EditMode.Presentation
             Assert.That(_session.IsOpen, Is.True);
             Assert.That(_session.Stage, Is.EqualTo(SocketAltarStage.Selecting));
             Assert.That(_session.Message, Is.EqualTo(expected));
+        }
+
+        [TestCase(SocketAltarOutcomeReason.Damage, "El ritual se interrumpió por daño. No se consumió nada.")]
+        [TestCase(SocketAltarOutcomeReason.OutOfRange, "El ritual se interrumpió porque te alejaste del Altar. No se consumió nada.")]
+        public void Interrupted_WithThePanelOpen_TellsTheHudToo_SoItIsNotOnlyInsideThePanel(SocketAltarOutcomeReason reason, string expected)
+        {
+            StartRitual();
+            MakeLocalOccupant();
+            _altar.ReleaseReservation();
+
+            _session.Observe(Outcome(SocketAltarOutcomeKind.Interrupted, reason));
+
+            Assert.That(_session.IsOpen, Is.True);
+            Assert.That(_session.Message, Is.EqualTo(expected), "the panel keeps its inline line");
+            Assert.That(_notices, Is.EqualTo(new[] { expected }), "and the HUD gets the same text once");
+        }
+
+        [Test]
+        public void ARejection_WithThePanelOpen_TellsTheHudToo()
+        {
+            StartRitual();
+            Assert.That(_notices, Is.Empty, "opening, previewing and requesting are not rejections");
+
+            _session.Observe(Outcome(SocketAltarOutcomeKind.Rejected, SocketAltarOutcomeReason.Reserved));
+
+            Assert.That(_session.Message, Is.EqualTo("Altar en uso"));
+            Assert.That(_notices, Is.EqualTo(new[] { "Altar en uso" }));
         }
 
         [TestCase(SocketAltarOutcomeReason.Dead)]
@@ -611,7 +638,7 @@ namespace Tests.EditMode.Presentation
 
             _session.Observe(Outcome(SocketAltarOutcomeKind.Interrupted, SocketAltarOutcomeReason.Damage));
 
-            Assert.That(_notices, Is.EqualTo(new[] { "Ritual interrumpido: daño recibido" }));
+            Assert.That(_notices, Is.EqualTo(new[] { "El ritual se interrumpió por daño. No se consumió nada." }));
         }
 
         // ---- following the replicated state (S7) ---------------------------------------------------------------------------

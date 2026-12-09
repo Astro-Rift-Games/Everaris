@@ -12,6 +12,8 @@ public static class MerchantGemOperationText
     public const string UnconfirmedMessage = "No se pudo confirmar la operación; el inventario se sincronizó";
     public const string UnsyncedMessage = "No se pudo confirmar la operación ni sincronizar el inventario. Puedes reintentar la misma operación";
     public const string ExtractionWarning = "Advertencia: el equipo se destruye, incluidas mejoras e imbución.";
+    public const string ExtractionIrreversibleLine = "El equipo destruido no se puede recuperar.";
+    public const string PieceUnequippedLine = "La pieza se desequipa.";
     public const string SelectGemsHint = "Selecciona 3 gemas del mismo tipo y tamaño";
     public const string SelectPieceHint = "Selecciona una pieza de equipo con gemas instaladas";
     public const string NoGemsHint = "No tienes gemas con identidad para fusionar";
@@ -32,7 +34,7 @@ public static class MerchantGemOperationText
     {
         MerchantGemOperation.Fusion => "Fusionando gemas…",
         MerchantGemOperation.Extraction => "Extrayendo gemas…",
-        MerchantGemOperation.Removal => "Quitando gemas…",
+        MerchantGemOperation.Removal => "Destruyendo gemas…",
         MerchantGemOperation.Imbuing => "Imbuyendo equipo…",
         _ => throw UnknownOperation(operation)
     };
@@ -50,7 +52,7 @@ public static class MerchantGemOperationText
     {
         MerchantGemOperation.Fusion => "Fusionar",
         MerchantGemOperation.Extraction => "Extraer gemas",
-        MerchantGemOperation.Removal => "Quitar gemas",
+        MerchantGemOperation.Removal => "Destruir gemas",
         MerchantGemOperation.Imbuing => "Imbuir",
         _ => throw UnknownOperation(operation)
     };
@@ -148,12 +150,19 @@ public static class MerchantGemOperationText
         _ => string.Empty
     };
 
-    public static IReadOnlyList<string> ExtractionPreviewLines(int gems) => new[]
+    /// <summary>
+    /// What the extraction would do: the gems recovered, an equipped piece leaving its slot, the destruction warning and that the
+    /// destroyed equipment is gone for good (Doc 25 section 11), then the cost. Irreversible lines stay last, as in the removal preview.
+    /// </summary>
+    public static IReadOnlyList<string> ExtractionPreviewLines(int gems, bool equipped = false)
     {
-        $"Recuperas {GemCount(gems)} en el Inventario, con sus efectos y registros.",
-        ExtractionWarning,
-        "Operación gratuita."
-    };
+        var lines = new List<string> { $"Recuperas {GemCount(gems)} en el Inventario, con sus efectos y registros." };
+        if (equipped) lines.Add(PieceUnequippedLine);
+        lines.Add(ExtractionWarning);
+        lines.Add(ExtractionIrreversibleLine);
+        lines.Add("Operación gratuita.");
+        return lines;
+    }
 
     public static IReadOnlyList<string> RemovalPreviewLines(int gems) => new[]
     {

@@ -24,6 +24,8 @@ namespace Tests.EditMode.Presentation
         [TearDown]
         public void TearDown()
         {
+            for (int index = _created.Count - 1; index >= 0; index--) Object.DestroyImmediate(_created[index]);
+            _created.Clear();
             Object.DestroyImmediate(_definition);
             Object.DestroyImmediate(_sprite);
             Object.DestroyImmediate(_texture);
@@ -171,6 +173,120 @@ namespace Tests.EditMode.Presentation
             Assert.That(payload.ExpectedInventoryRevision, Is.EqualTo(19));
             Assert.That(payload.Amount, Is.EqualTo(3));
             Assert.That(payload.LootId, Is.EqualTo(entry.LootId));
+        }
+
+        // Gem audit P1 (S4 wiring): the slot data of a loose gem carries its effect lines into the tooltip.
+        [Test]
+        public void Create_TownPerfectGem_ShowsItsPrimaryAndSecondaryEffect()
+        {
+            LootDefinition perfect = CreateGem(GemType.Swiftness, GemSize.Perfect);
+            Assert.That(GemInstance.TryCreate("0123456789abcdef01234567", GemOrigin.Town, GemType.Energy,
+                out GemInstance identity, out string error), Is.True, error);
+
+            RaidInventorySlotData data = RaidInventorySlotData.Create(
+                new LootEntry(perfect.LootId, 1), perfect, _sprite, null, null, null, GemEffectTable.Default, identity);
+
+            Assert.That(data.Tooltip.Details.Properties, Is.EqualTo(new[]
+            {
+                new EquipmentTooltipProperty("Categoría", "Ofensiva"),
+                new EquipmentTooltipProperty("Efecto", "+10% velocidad de ataque"),
+                new EquipmentTooltipProperty("Efecto secundario", "Energía")
+            }));
+        }
+
+        [Test]
+        public void Create_LooseGemWithoutIdentity_ShowsItsPrimaryEffectOnly()
+        {
+            LootDefinition perfect = CreateGem(GemType.Mana, GemSize.Perfect);
+
+            RaidInventorySlotData data = RaidInventorySlotData.Create(
+                new LootEntry(perfect.LootId, 1), perfect, _sprite, gemEffects: GemEffectTable.Default);
+
+            Assert.That(data.Tooltip.Details.Properties, Is.EqualTo(new[]
+            {
+                new EquipmentTooltipProperty("Categoría", "Utilidad"),
+                new EquipmentTooltipProperty("Efecto", "+60 Maná")
+            }));
+        }
+
+        [Test]
+        public void CreateInventorySlot_RaidLooseGem_ShowsItsPrimaryEffect_AndKeepsItsAddress()
+        {
+            LootDefinition fragment = CreateGem(GemType.Fortitude, GemSize.Fragment);
+
+            RaidInventorySlotData data = RaidInventorySlotData.CreateInventorySlot(
+                new LootEntry(fragment.LootId, 2), fragment, _sprite, 4, 9, RaidLootOrigin.Dungeon,
+                gemEffects: GemEffectTable.Default);
+
+            Assert.That(data.SourceInventorySlotIndex, Is.EqualTo(4));
+            Assert.That(data.Amount, Is.EqualTo(2));
+            Assert.That(data.Tooltip.Details.Properties, Is.EqualTo(new[]
+            {
+                new EquipmentTooltipProperty("Categoría", "Defensiva"),
+                new EquipmentTooltipProperty("Efecto", "+10 HP")
+            }));
+        }
+
+        [Test]
+        public void Create_LooseGemWithoutATable_ShowsNoEffectLine()
+        {
+            LootDefinition fragment = CreateGem(GemType.Fortitude, GemSize.Fragment);
+
+            RaidInventorySlotData data = RaidInventorySlotData.Create(new LootEntry(fragment.LootId, 1), fragment, _sprite);
+
+            Assert.That(data.Tooltip.Details.Properties, Is.EqualTo(new[] { new EquipmentTooltipProperty("Categoría", "Defensiva") }));
+        }
+
+        [Test]
+        public void Create_EquipmentWithAnInstalledGem_KeepsItsGemLines_AndIgnoresALooseGemIdentity()
+        {
+            LootDefinition mana = CreateGem(GemType.Mana, GemSize.Perfect);
+            LootDefinition armor = ScriptableObject.CreateInstance<LootDefinition>();
+            _created.Add(armor);
+            SetField(armor, "_id", "armor");
+            SetField(armor, "_displayName", "Armor");
+            SetField(armor, "_category", LootCategory.Armor);
+            ArmorDefinition armorDefinition = ScriptableObject.CreateInstance<ArmorDefinition>();
+            _created.Add(armorDefinition);
+            SetField(armorDefinition, "_physicalDefense", 16);
+            SetField(armorDefinition, "_magicalDefense", 4);
+            SetField(armorDefinition, "_maximumResourceModifier", new MaximumResourceModifier(MaximumResourceType.Health, 5));
+            SetField(armor, "_armorDefinition", armorDefinition);
+            LootDefinitionCatalog catalog = ScriptableObject.CreateInstance<LootDefinitionCatalog>();
+            _created.Add(catalog);
+            SetField(catalog, "_definitions", new System.Collections.Generic.List<LootDefinition> { armor, mana });
+            Assert.That(WeaponGemSocket.TryCreateOccupied(mana.LootId, out WeaponGemSocket socket, out string error), Is.True, error);
+            Assert.That(GemSocketSet.TryCreate(GemSocketPieceKind.Chest, new[] { socket, default }, out GemSocketSet sockets, out error), Is.True, error);
+            var piece = new EquipmentInstance(null, null, 0, sockets);
+            Assert.That(GemInstance.TryCreate("0123456789abcdef01234567", GemOrigin.Town, GemType.Energy,
+                out GemInstance identity, out error), Is.True, error);
+            var attributes = (CharacterAttributeState?)null;
+
+            RaidInventorySlotData without = RaidInventorySlotData.Create(new LootEntry(armor.LootId, 1), armor, _sprite,
+                piece, attributes, catalog, GemEffectTable.Default);
+            RaidInventorySlotData with = RaidInventorySlotData.Create(new LootEntry(armor.LootId, 1), armor, _sprite,
+                piece, attributes, catalog, GemEffectTable.Default, identity);
+
+            Assert.That(without.Tooltip.Body, Does.Contain("Gema Perfecta de Maná: +60 Maná"));
+            Assert.That(with.Tooltip.Body, Is.EqualTo(without.Tooltip.Body));
+            Assert.That(with.Tooltip.Body, Does.Not.Contain("Efecto secundario"));
+        }
+
+        private readonly System.Collections.Generic.List<Object> _created = new();
+
+        private LootDefinition CreateGem(GemType type, GemSize size)
+        {
+            LootDefinition loot = Tests.EditMode.Equipment.GemTestFactory.CreateLoot(type, size, out GemDefinition gem);
+            _created.Add(gem);
+            _created.Add(loot);
+            return loot;
+        }
+
+        private static void SetField(object target, string fieldName, object value)
+        {
+            FieldInfo field = target.GetType().GetField(fieldName, BindingFlags.Instance | BindingFlags.NonPublic);
+            Assert.That(field, Is.Not.Null, fieldName);
+            field.SetValue(target, value);
         }
 
         private void SetField(string fieldName, object value)

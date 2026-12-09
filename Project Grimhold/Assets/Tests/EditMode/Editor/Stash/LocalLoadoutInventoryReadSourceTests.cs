@@ -154,6 +154,62 @@ public sealed class LocalLoadoutInventoryReadSourceTests
         inventory.Unbind();
     }
 
+    // Gem audit P1 (S4 wiring): the Town Inventory panel is the Raid panel presenter reading a Town projection; a loose gem there
+    // keeps its own GemInstance, so its tooltip carries the effect and, on a Perfecta, the secondary.
+    [Test]
+    public void Read_TownPanelShowsALooseGemsPrimaryAndSecondaryEffect()
+    {
+        LootDefinition perfect = Tests.EditMode.Equipment.GemTestFactory.CreateLoot(GemType.Swiftness, GemSize.Perfect, out GemDefinition perfectGem);
+        LootDefinition plainShard = Tests.EditMode.Equipment.GemTestFactory.CreateLoot(GemType.Fortitude, GemSize.Shard, out GemDefinition shardGem);
+        _created.Add(perfect); _created.Add(perfectGem); _created.Add(plainShard); _created.Add(shardGem);
+        var catalog = Create<LootDefinitionCatalog>();
+        SetField(catalog, "_definitions", new List<LootDefinition> { perfect, plainShard });
+        Assert.That(GemInstance.TryCreate("0123456789abcdef01234567", GemOrigin.Town, GemType.Energy,
+            out GemInstance withSecondary, out string error), Is.True, error);
+        Assert.That(GemInstance.TryCreate("1123456789abcdef01234567", GemOrigin.Dungeon, GemType.None,
+            out GemInstance withoutSecondary, out error), Is.True, error);
+        _loadoutService.Loadout = new[]
+        {
+            new StashItem(perfect.LootId, 1, 3, null, null, null, withSecondary),
+            new StashItem(plainShard.LootId, 1, 5, null, null, null, withoutSecondary)
+        };
+        var config = Create<GemEffectConfig>();
+        var cache = new GemEffectTableCache();
+        RaidLootPanelView view = CreatePanelView(out GameObject root);
+        var presenter = new RaidLootPanelPresenter();
+
+        Assert.That(presenter.Refresh(_source, catalog, view, null, false, RaidLootSlotInteractionMode.ReadOnly, default, root,
+            (definition, instance) => cache.ResolveFor(definition, instance, config, root)), Is.True);
+
+        Assert.That(presenter.Slots[3].Tooltip.Details.Properties, Is.EqualTo(new[]
+        {
+            new EquipmentTooltipProperty("Categoría", "Ofensiva"),
+            new EquipmentTooltipProperty("Efecto", "+10% velocidad de ataque"),
+            new EquipmentTooltipProperty("Efecto secundario", "Energía")
+        }));
+        Assert.That(presenter.Slots[5].Tooltip.Details.Properties, Is.EqualTo(new[]
+        {
+            new EquipmentTooltipProperty("Categoría", "Defensiva"),
+            new EquipmentTooltipProperty("Efecto", "+18 HP")
+        }));
+    }
+
+    private RaidLootPanelView CreatePanelView(out GameObject root)
+    {
+        root = new GameObject("Town gem projection test", typeof(RectTransform));
+        _created.Add(root);
+        var view = root.AddComponent<RaidLootPanelView>();
+        var cells = new RaidInventorySlotView[LocalProfileSnapshot.MaxLoadoutSlots];
+        for (int i = 0; i < cells.Length; i++)
+        {
+            var cell = new GameObject($"Slot {i}", typeof(RectTransform));
+            cell.transform.SetParent(root.transform);
+            cells[i] = cell.AddComponent<RaidInventorySlotView>();
+        }
+        SetField(view, "_authoredSlots", cells);
+        return view;
+    }
+
     private T Create<T>() where T : ScriptableObject
     {
         T value = ScriptableObject.CreateInstance<T>();

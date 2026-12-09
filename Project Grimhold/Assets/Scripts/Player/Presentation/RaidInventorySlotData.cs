@@ -87,12 +87,13 @@ public readonly struct RaidInventorySlotData
         LootEntry entry, LootDefinition definition, Sprite placeholder,
         int index, int revision, RaidLootOrigin origin,
         EquipmentUnitNetworkData modifiers = default,
-        CharacterAttributeState? attributes = null, LootDefinitionCatalog catalog = null)
+        CharacterAttributeState? attributes = null, LootDefinitionCatalog catalog = null,
+        GemEffectTable gemEffects = null)
     {
         if (!entry.IsValid || !origin.IsValid || !LootTransferRequest.IsValidInventorySlotAddress(index, revision))
             return Empty;
         RaidInventorySlotData data = Create(entry, definition, placeholder,
-            ResolveRaidInstance(definition, modifiers, catalog), attributes, catalog);
+            ResolveRaidInstance(definition, modifiers, catalog), attributes, catalog, gemEffects);
         return new RaidInventorySlotData(data.IsOccupied, data.LootId, data.Icon, data.DisplayName,
             data.Amount, data.UsesFallback, data.Tooltip, data.Category, data.WeaponHandedness,
             data.HasWeaponDefinition, index, revision, origin, data.Instance);
@@ -137,7 +138,8 @@ public readonly struct RaidInventorySlotData
         EquipmentInstance instance = null,
         CharacterAttributeState? attributes = null,
         LootDefinitionCatalog catalog = null,
-        GemEffectTable gemEffects = null)
+        GemEffectTable gemEffects = null,
+        GemInstance gem = default)
     {
         if (!entry.IsValid)
         {
@@ -159,7 +161,10 @@ public readonly struct RaidInventorySlotData
             displayName,
             entry.Amount,
             definitionMissing || definition.Icon == null,
-            EquipmentTooltipPresentationBuilder.Build(definition, instance, attributes, catalog, gemEffects),
+            // A loose gem has no equipment instance: its own identity (Town only) carries the secondary effect of a Perfecta.
+            instance == null
+                ? EquipmentTooltipPresentationBuilder.Build(definition, gem, gemEffects)
+                : EquipmentTooltipPresentationBuilder.Build(definition, instance, attributes, catalog, gemEffects),
             definitionMissing ? LootCategory.None : definition.Category,
             definition?.WeaponDefinition?.Handedness ?? WeaponHandedness.OneHanded,
             definition?.WeaponDefinition != null,

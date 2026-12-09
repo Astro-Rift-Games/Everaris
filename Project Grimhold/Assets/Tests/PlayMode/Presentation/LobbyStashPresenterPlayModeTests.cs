@@ -121,6 +121,49 @@ namespace Tests.PlayMode.Presentation
             Assert.That(FindOccupiedSlot(StashPanel()), Is.Null, "The Stash panel must no longer show it.");
         }
 
+        // Gem audit P1 (S4 wiring): the real Stash prefab shows a loose gem's effect from the serialized GemEffectConfig and, on a
+        // Perfecta, the secondary effect of its own identity.
+        [UnityTest]
+        public IEnumerator LooseGemTooltips_ShowTheEffect_AndAPerfectasSecondary_InStashAndLoadout()
+        {
+            Assert.That(GemInstance.TryCreate("0123456789abcdef01234567", GemOrigin.Town, GemType.Energy,
+                out GemInstance perfectIdentity, out string error), Is.True, error);
+            Assert.That(GemInstance.TryCreate("1123456789abcdef01234567", GemOrigin.Dungeon, GemType.None,
+                out GemInstance fragmentIdentity, out error), Is.True, error);
+            var perfect = new LootId("GEM_SWIFTNESS_PERFECT");
+            var fragment = new LootId("GEM_FORTITUDE_FRAGMENT");
+            Assert.That(_catalog.TryGet(perfect.Value, out _) && _catalog.TryGet(fragment.Value, out _), Is.True);
+            CreateScreen(snapshot =>
+            {
+                snapshot.Stash.Add(new StashItem(perfect, 1, 0, null, null, null, perfectIdentity));
+                snapshot.Loadout.Add(new StashItem(fragment, 1, 0, null, null, null, fragmentIdentity));
+            });
+            yield return null;
+
+            Assert.That(HoverProperties(FindOccupiedSlot(StashPanel())), Is.EqualTo(new[]
+            {
+                new EquipmentTooltipProperty("Categoría", "Ofensiva"),
+                new EquipmentTooltipProperty("Efecto", "+10% velocidad de ataque"),
+                new EquipmentTooltipProperty("Efecto secundario", "Energía")
+            }));
+            Assert.That(HoverProperties(FindOccupiedSlot(LoadoutPanel())), Is.EqualTo(new[]
+            {
+                new EquipmentTooltipProperty("Categoría", "Defensiva"),
+                new EquipmentTooltipProperty("Efecto", "+10 HP")
+            }));
+        }
+
+        private static IReadOnlyList<EquipmentTooltipProperty> HoverProperties(RaidInventorySlotView slot)
+        {
+            Assert.That(slot, Is.Not.Null);
+            EquipmentTooltipPresentation shown = default;
+            Action<EquipmentTooltipPresentation, RectTransform> capture = (tooltip, _) => shown = tooltip;
+            slot.TooltipRequested += capture;
+            slot.OnPointerEnter(null);
+            slot.TooltipRequested -= capture;
+            return shown.Details.Properties;
+        }
+
         [UnityTest]
         public IEnumerator TakeAllPointerClick_MovesStackFromStash()
         {

@@ -77,6 +77,10 @@ public sealed class MerchantShopUI : MonoBehaviour
     [SerializeField] private Button _gemsTabButton;
     [SerializeField] private MerchantGemPanel _gemPanel;
 
+    [Header("Rejection popup")]
+    [Tooltip("Shown by the presenter after a confirmed rejection; the last child of the shell so it draws over every tab.")]
+    [SerializeField] private MerchantRejectionPopupView _rejectionPopup;
+
     private bool _showingUpgrades;
     private bool _hasUpgrades;
     private bool _showingGems;
@@ -97,6 +101,9 @@ public sealed class MerchantShopUI : MonoBehaviour
 
     [Tooltip("Fired when the user clicks the close button.")]
     public UnityEvent OnCloseRequested;
+
+    /// <summary>A confirmed trade result that is not a success; never raised by the draft checks that run before confirming.</summary>
+    public event System.Action<MerchantRejectionNotice> RejectionConfirmed;
 
     private void Awake()
     {
@@ -157,6 +164,9 @@ public sealed class MerchantShopUI : MonoBehaviour
         RenderTabs();
     }
 
+    /// <summary>The popup that tells the player a confirmed operation was rejected.</summary>
+    public MerchantRejectionPopupView RejectionPopup => _rejectionPopup;
+
     public bool IsShowingUpgrades => _showingUpgrades;
     public bool IsShowingGems => _showingGems;
     public bool HasGemsTab => _hasGems;
@@ -215,6 +225,7 @@ public sealed class MerchantShopUI : MonoBehaviour
 
     public void Unbind()
     {
+        if (_rejectionPopup != null) _rejectionPopup.Hide();
         BindUpgrades(null);
         BindGems(null);
         _interaction = null;
@@ -241,14 +252,18 @@ public sealed class MerchantShopUI : MonoBehaviour
     {
         _resultMessage = MerchantTradeFeedback.DescribeResult(result);
         RenderSummary();
+        bool succeeded = result == MerchantTransactionResult.Success ||
+            result == MerchantTransactionResult.AlreadyApplied;
         if (_feedbackText != null)
         {
-            bool succeeded = result == MerchantTransactionResult.Success ||
-                result == MerchantTransactionResult.AlreadyApplied;
             UiFeedbackPulse.Play(_feedbackText.gameObject, succeeded ? UiPulseKind.Success : UiPulseKind.Rejection);
         }
 
         OnTransactionResult?.Invoke(result);
+        if (!succeeded)
+        {
+            RejectionConfirmed?.Invoke(MerchantRejectionNotice.ForShop(_resultMessage));
+        }
     }
 
     private void Render()

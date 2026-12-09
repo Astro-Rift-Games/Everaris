@@ -223,7 +223,7 @@ public sealed class TownGemOperationsPresentation : IMerchantGemIntentions, IDis
             subtitle = PieceName(selected.LootId);
             if (preview.CanConfirm)
                 lines.AddRange(_operation == MerchantGemOperation.Extraction
-                    ? MerchantGemOperationText.ExtractionPreviewLines(preview.GemCount)
+                    ? MerchantGemOperationText.ExtractionPreviewLines(preview.GemCount, selected.IsEquipped)
                     : MerchantGemOperationText.RemovalPreviewLines(preview.GemCount));
             else block = MerchantGemOperationText.PieceBlockMessage(preview.Reason, preview.GemCount, preview.AvailableSlots);
         }

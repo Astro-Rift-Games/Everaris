@@ -6,6 +6,15 @@ using Grimhold.Backend;
 /// <summary>Screen-local irreversible intention; the shared queue and Store own confirmed persistence.</summary>
 public sealed class TownGemInstallSession : IDisposable
 {
+    private const string ElementalCode = "GEM_ELEMENTAL";
+
+    /// <summary>
+    /// Shown, in Town and in the Raid, when an elemental gem is offered to a piece: it exists and is valid, it is simply not socketed
+    /// (Doc 25 sections 2 and 10).
+    /// </summary>
+    public const string ElementalNotSocketedMessage =
+        "Las gemas elementales no se engarzan: el Herrero las usa para imbuir equipamiento.";
+
     private readonly LocalProfileStore _store;
     private readonly StashTransferCoordinator _coordinator;
     private readonly LootDefinitionCatalog _catalog;
@@ -76,8 +85,8 @@ public sealed class TownGemInstallSession : IDisposable
         if (_disposed || IsPending) return false;
         if (!Available()) return false;
         StashItem gem = Read(list, slot);
-        if (!gem.IsValid || !Resolve(gem.LootId, out var definition) || !definition.IsSocketableGem)
-            return Reject("GEM_NOT_AVAILABLE");
+        if (!gem.IsValid || !Resolve(gem.LootId, out var definition)) return Reject("GEM_NOT_AVAILABLE");
+        if (!definition.IsSocketableGem) return Reject(UnsocketableCode(definition));
         ClearOutcome();
         _gemList = list;
         _gemSlot = slot;
@@ -126,9 +135,15 @@ public sealed class TownGemInstallSession : IDisposable
     {
         var gem = Read(gemList, gemSlot);
         var piece = Read(weaponList, weaponSlot);
-        if (!Resolve(gem.LootId, out var definition) || !definition.IsSocketableGem ||
+        if (!Resolve(gem.LootId, out var definition) || !(definition.IsSocketableGem || IsElemental(definition)) ||
             !Resolve(piece.LootId, out var target) || !GemSocketRules.TryGetPieceKind(target.Category, out _)) return false;
         if (LocksMutations) return true;
+        // The player meant to socket: an elemental gem is told why it cannot be, never ignored.
+        if (!definition.IsSocketableGem)
+        {
+            Reject(ElementalCode);
+            return true;
+        }
         if (Begin(gemList, gemSlot)) Choose(weaponList, weaponSlot);
         return true;
     }
@@ -200,13 +215,22 @@ public sealed class TownGemInstallSession : IDisposable
         installed = null;
         if (!TryGetPiece(list, slot, out piece, out pieceDefinition, out var kind)) return "INSTANCE_MISMATCH";
         var gem = Read(_gemList, _gemSlot);
-        if (!Resolve(gem.LootId, out gemDefinition) || !gemDefinition.IsSocketableGem) return "GEM_NOT_AVAILABLE";
+        if (!Resolve(gem.LootId, out gemDefinition)) return "GEM_NOT_AVAILABLE";
+        if (!gemDefinition.IsSocketableGem) return UnsocketableCode(gemDefinition);
         if (kind != GemSocketPieceKind.Weapon && _store.InventorySchemaVersion < ApplicationStashServiceBootstrapper.GemSocketsSchemaVersion)
             return "INVENTORY_MIGRATION_REQUIRED";
         if (!GemSocketCompatibilityRules.CanSocket(gemDefinition.GemDefinition.Type, kind)) return "GEM_INCOMPATIBLE";
         return piece.Instance.TryInstallGem(gemDefinition, gem.GemInstance, out installed, out var failure) ? null :
             failure == WeaponGemInstallFailure.NotAGem ? "GEM_NOT_AVAILABLE" : "GEM_NO_EMPTY_SOCKET";
     }
+    /// <summary>Why a resolved item that is not a socketable gem is refused: an elemental gem exists, anything else is not available.</summary>
+    private static string UnsocketableCode(LootDefinition definition) =>
+        IsElemental(definition) ? ElementalCode : "GEM_NOT_AVAILABLE";
+
+    /// <summary>An elemental gem: a valid gem of the family consumed for imbuing, never socketed.</summary>
+    public static bool IsElemental(LootDefinition definition) =>
+        definition != null && definition.GemDefinition != null && definition.GemDefinition.Family == GemFamily.Elemental;
+
     private bool Resolve(LootId id, out LootDefinition definition)
     {
         definition = null;
@@ -265,6 +289,7 @@ public sealed class TownGemInstallSession : IDisposable
     {
         "INSTANCE_MISMATCH" => weapon ? "El arma ya no está disponible" : "La pieza ya no está disponible",
         "GEM_NOT_AVAILABLE" => "La gema ya no está disponible",
+        ElementalCode => ElementalNotSocketedMessage,
         "GEM_NOT_SOCKETABLE" => "Esta gema no se puede incrustar",
         "GEM_INCOMPATIBLE" => "Esta gema no es compatible con esta pieza",
         "GEM_NO_SOCKETS" or "GEM_NO_EMPTY_SOCKET" => weapon ? "Esta arma no tiene ranuras libres" : "Esta pieza no tiene ranuras libres",

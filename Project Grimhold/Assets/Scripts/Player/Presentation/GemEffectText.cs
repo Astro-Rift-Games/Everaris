@@ -24,6 +24,31 @@ public static class GemEffectText
         return description != null;
     }
 
+    /// <summary>
+    /// The Spanish name of a gem type as the catalog display names use it ("Rapidez" in "Esquirla de Rapidez"), for lines that name an
+    /// effect without a magnitude. Empty for <see cref="GemType.None"/>.
+    /// </summary>
+    public static string TypeName(GemType type) => type switch
+    {
+        GemType.Swiftness => "Rapidez",
+        GemType.Fortitude => "Fortaleza",
+        GemType.PhysicalProtection => "Protección Física",
+        GemType.MagicProtection => "Protección Mágica",
+        GemType.Guardian => "Guardián",
+        GemType.Energy => "Energía",
+        GemType.Mana => "Maná",
+        GemType.Agility => "Agilidad",
+        GemType.Focus => "Concentración",
+        GemType.Fire => "Fuego",
+        GemType.Ice => "Hielo",
+        GemType.Lightning => "Electricidad",
+        GemType.Toxic => "Tóxico",
+        GemType.Stability => "Estabilidad",
+        GemType.Healing => "Sanación",
+        GemType.Recovery => "Recuperación",
+        _ => string.Empty
+    };
+
     private static string DescribeSpecial(GemType type, float value) => type switch
     {
         GemType.Stability => $"{Minus}{Percent(value)} desplazamiento de knockback",

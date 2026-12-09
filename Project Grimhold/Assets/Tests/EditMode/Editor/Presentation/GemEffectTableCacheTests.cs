@@ -8,11 +8,14 @@ namespace Tests.EditMode.Presentation
     public sealed class GemEffectTableCacheTests
     {
         private GemEffectConfig _config;
+        private readonly System.Collections.Generic.List<Object> _created = new();
 
         [TearDown]
         public void TearDown()
         {
             if (_config != null) Object.DestroyImmediate(_config);
+            for (int index = _created.Count - 1; index >= 0; index--) Object.DestroyImmediate(_created[index]);
+            _created.Clear();
         }
 
         [Test]
@@ -73,6 +76,66 @@ namespace Tests.EditMode.Presentation
             LogAssert.Expect(LogType.Error, new System.Text.RegularExpressions.Regex(
                 "tooltips will not show gem effects: GemEffectConfig is not assigned"));
             Assert.That(cache.ResolveFor(PieceWithGem(), null, null), Is.Null);
+        }
+
+        // Gem audit P1 (S4 wiring): a loose gem has no equipment instance, so its definition decides whether the table is needed.
+        [TestCase(GemType.Fortitude, GemSize.Fragment)]
+        [TestCase(GemType.Mana, GemSize.Perfect)]
+        [TestCase(GemType.Healing, GemSize.Gem)]
+        public void ResolveFor_LooseSocketableGem_ResolvesTheConfiguredTable(GemType type, GemSize size)
+        {
+            _config = ScriptableObject.CreateInstance<GemEffectConfig>();
+            LootDefinition gem = CreateGemLoot(type, size);
+            var cache = new GemEffectTableCache();
+
+            GemEffectTable table = cache.ResolveFor(gem, null, _config, null);
+
+            Assert.That(table, Is.Not.Null);
+            Assert.That(table.GetValue(GemType.Mana, GemSize.Perfect), Is.EqualTo(60f));
+        }
+
+        [Test]
+        public void ResolveFor_LooseSocketableGemAndNoConfig_ReportsTheMissingConfig_NeverTheBaseline()
+        {
+            LootDefinition gem = CreateGemLoot(GemType.Fortitude, GemSize.Gem);
+            var cache = new GemEffectTableCache();
+
+            LogAssert.Expect(LogType.Error, new System.Text.RegularExpressions.Regex(
+                "tooltips will not show gem effects: GemEffectConfig is not assigned"));
+            Assert.That(cache.ResolveFor(gem, null, null, null), Is.Null);
+        }
+
+        [Test]
+        public void ResolveFor_ElementalGemOrPlainItem_NeedsNoConfiguration()
+        {
+            LootDefinition elemental = CreateGemLoot(GemType.Fire, GemSize.Gem);
+            LootDefinition plain = ScriptableObject.CreateInstance<LootDefinition>();
+            _created.Add(plain);
+            var cache = new GemEffectTableCache();
+
+            Assert.That(cache.ResolveFor(elemental, null, null, null), Is.Null);
+            Assert.That(cache.ResolveFor(plain, null, null, null), Is.Null);
+            Assert.That(cache.ResolveFor((LootDefinition)null, null, null, null), Is.Null);
+            LogAssert.NoUnexpectedReceived();
+        }
+
+        [Test]
+        public void ResolveFor_PieceWithAnInstalledGem_StillResolvesThroughTheDefinitionOverload()
+        {
+            _config = ScriptableObject.CreateInstance<GemEffectConfig>();
+            LootDefinition plain = ScriptableObject.CreateInstance<LootDefinition>();
+            _created.Add(plain);
+            var cache = new GemEffectTableCache();
+
+            Assert.That(cache.ResolveFor(plain, PieceWithGem(), _config, null), Is.Not.Null);
+        }
+
+        private LootDefinition CreateGemLoot(GemType type, GemSize size)
+        {
+            LootDefinition loot = Tests.EditMode.Equipment.GemTestFactory.CreateLoot(type, size, out GemDefinition gem);
+            _created.Add(gem);
+            _created.Add(loot);
+            return loot;
         }
 
         private static EquipmentInstance PieceWithGem()

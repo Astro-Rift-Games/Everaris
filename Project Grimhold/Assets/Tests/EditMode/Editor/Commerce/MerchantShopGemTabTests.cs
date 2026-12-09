@@ -50,7 +50,7 @@ public sealed class MerchantShopGemTabTests
     {
         Assert.That(MerchantGemTabPolicy.Label(MerchantGemOperation.Fusion), Is.EqualTo("Fusión"));
         Assert.That(MerchantGemTabPolicy.Label(MerchantGemOperation.Extraction), Is.EqualTo("Extracción"));
-        Assert.That(MerchantGemTabPolicy.Label(MerchantGemOperation.Removal), Is.EqualTo("Quitar gemas"));
+        Assert.That(MerchantGemTabPolicy.Label(MerchantGemOperation.Removal), Is.EqualTo("Destruir gemas"));
         Assert.That(MerchantGemTabPolicy.Label(MerchantGemOperation.Imbuing), Is.EqualTo("Imbuir"));
     }
 
@@ -64,7 +64,7 @@ public sealed class MerchantShopGemTabTests
         intentions.Raise(new MerchantGemViewModel(Array.Empty<MerchantUpgradeRowViewModel>(),
             new[]
             {
-                new MerchantGemViewModel.Mode(MerchantGemOperation.Removal, "Quitar gemas", false),
+                new MerchantGemViewModel.Mode(MerchantGemOperation.Removal, "Destruir gemas", false),
                 new MerchantGemViewModel.Mode(MerchantGemOperation.Imbuing, "Imbuir", true)
             }, MerchantGemOperation.Imbuing, "Imbución elemental", "Espada + Esquirla de Fuego", new[] { "Resultado: Fuego II" },
             Array.Empty<UpgradeCostLine>(), string.Empty, string.Empty, UpgradeFeedbackKind.None,
@@ -74,7 +74,7 @@ public sealed class MerchantShopGemTabTests
         var labels = Field<TMPro.TMP_Text[]>(panel, "_operationLabels");
         Assert.That(buttons[0].gameObject.activeSelf, Is.True);
         Assert.That(buttons[1].gameObject.activeSelf, Is.True, "the Blacksmith's second mode fits the existing second button; the prefab is unchanged");
-        Assert.That(labels[0].text, Is.EqualTo("Quitar gemas"));
+        Assert.That(labels[0].text, Is.EqualTo("Destruir gemas"));
         Assert.That(labels[1].text, Is.EqualTo("Imbuir"));
         Assert.That(Field<TMPro.TMP_Text>(panel, "_confirmLabel").text, Is.EqualTo("Imbuir"));
         Assert.That(Field<TMPro.TMP_Text>(panel, "_previewText").text, Is.EqualTo("Resultado: Fuego II"));
@@ -178,15 +178,15 @@ public sealed class MerchantShopGemTabTests
         var panel = Field<MerchantGemPanel>(_ui, "_gemPanel");
 
         intentions.Raise(new MerchantGemViewModel(Array.Empty<MerchantUpgradeRowViewModel>(),
-            new[] { new MerchantGemViewModel.Mode(MerchantGemOperation.Removal, "Quitar gemas", true) }, MerchantGemOperation.Removal,
-            "Quitar gemas", "Estoque", new[] { "Se destruirán 2 gemas instaladas; el equipo se conserva" },
+            new[] { new MerchantGemViewModel.Mode(MerchantGemOperation.Removal, "Destruir gemas", true) }, MerchantGemOperation.Removal,
+            "Destruir gemas", "Estoque", new[] { "Se destruirán 2 gemas instaladas; el equipo se conserva" },
             Array.Empty<UpgradeCostLine>(), string.Empty, string.Empty, UpgradeFeedbackKind.None,
-            MerchantGemViewModel.PrimaryAction.Begin, "Quitar gemas", true, true, false, false, false));
+            MerchantGemViewModel.PrimaryAction.Begin, "Destruir gemas", true, true, false, false, false));
 
-        Assert.That(Field<TMPro.TMP_Text>(panel, "_selectedTitleText").text, Is.EqualTo("Quitar gemas"));
+        Assert.That(Field<TMPro.TMP_Text>(panel, "_selectedTitleText").text, Is.EqualTo("Destruir gemas"));
         Assert.That(Field<TMPro.TMP_Text>(panel, "_previewText").text, Is.EqualTo("Se destruirán 2 gemas instaladas; el equipo se conserva"));
         Assert.That(Field<Button>(panel, "_confirmButton").interactable, Is.True);
-        Assert.That(Field<TMPro.TMP_Text>(panel, "_confirmLabel").text, Is.EqualTo("Quitar gemas"));
+        Assert.That(Field<TMPro.TMP_Text>(panel, "_confirmLabel").text, Is.EqualTo("Destruir gemas"));
         var buttons = Field<Button[]>(panel, "_operationButtons");
         Assert.That(buttons[0].gameObject.activeSelf, Is.True);
         Assert.That(buttons[1].gameObject.activeSelf, Is.False, "a single-operation merchant shows a single mode");

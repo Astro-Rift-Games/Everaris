@@ -40,11 +40,11 @@ public sealed class RaidInventoryPresenter : MonoBehaviour
     private float _nextTransferSoundTime;
 
     private readonly GemEffectTableCache _gemEffects = new();
-    private Func<EquipmentInstance, GemEffectTable> _resolveGemEffects;
+    private Func<LootDefinition, EquipmentInstance, GemEffectTable> _resolveGemEffects;
 
     /// <summary>The Town tooltips read the gem effect values only for items that carry an installed gem.</summary>
-    private Func<EquipmentInstance, GemEffectTable> ResolveGemEffects =>
-        _resolveGemEffects ??= instance => _gemEffects.ResolveFor(instance, _gemEffectConfig, this);
+    private Func<LootDefinition, EquipmentInstance, GemEffectTable> ResolveGemEffects =>
+        _resolveGemEffects ??= (definition, instance) => _gemEffects.ResolveFor(definition, instance, _gemEffectConfig, this);
     private readonly RaidLootPanelPresenter _playerPanelPresenter = new();
     private readonly RaidLootPanelPresenter _containerPanelPresenter = new();
     private readonly RaidLootSelectionState _playerSelection = new();
@@ -109,6 +109,8 @@ public sealed class RaidInventoryPresenter : MonoBehaviour
         _raidGemSession?.LocksMutations == true;
     // TASK-344 T6b: Raid socketing from the backpack (the open preview is the pending action).
     private RaidGemSocketSession _raidGemSession;
+    // The Raid HUD notice (non-blocking, unscaled time): a rejected socketing is told there too, since the modal is only visible while the inventory is open.
+    private Action<string> _hudNotice;
     private GemInstallConfirmationView _raidGemView;
     private DragPayload _raidGemDrag;
     private TownGemInstallSession _gemSession;
@@ -183,7 +185,8 @@ public sealed class RaidInventoryPresenter : MonoBehaviour
         NetworkRunner runner,
         Transform localPlayerTransform,
         QuickSlotController quickSlots = null,
-        PlayerLootSplitNetworkController splitController = null)
+        PlayerLootSplitNetworkController splitController = null,
+        Action<string> hudNotice = null)
     {
         Unbind();
 
@@ -200,6 +203,7 @@ public sealed class RaidInventoryPresenter : MonoBehaviour
 
         _inventorySource = lootReceiver;
         _lootReceiver = lootReceiver;
+        _hudNotice = hudNotice;
         _inputReader = inputReader;
         _interactionController = interactionController;
         _transferController = transferController;
@@ -1492,7 +1496,7 @@ public sealed class RaidInventoryPresenter : MonoBehaviour
         return RaidInventorySlotData.Create(entry, definition, null,
             _isRaidBinding ? null : prepared.GetInstance(slot),
             _isRaidBinding ? null : _readTownAttributes?.Invoke(), _lootCatalog,
-            _isRaidBinding ? null : ResolveGemEffects(prepared.GetInstance(slot)));
+            _isRaidBinding ? null : ResolveGemEffects(definition, prepared.GetInstance(slot)));
     }
 
     private void OnDropTransportRejected(LootTransferTransportRejectionReason reason)
@@ -1929,7 +1933,7 @@ public sealed class RaidInventoryPresenter : MonoBehaviour
         bool refreshed = _isRaidBinding
             ? _playerPanelPresenter.RefreshInventory(_lootReceiver, _lootCatalog, _view.PlayerPanel,
                 totalValue, interactionMode, _playerSelection.SelectedLootId, _playerSelection.SelectedInventorySlotIndex,
-                ReadRaidAttributes())
+                ReadRaidAttributes(), ResolveGemEffects)
             : _playerPanelPresenter.Refresh(_inventorySource, _lootCatalog, _view.PlayerPanel,
                 totalValue, false, interactionMode, _playerSelection.SelectedLootId, this,
                 ResolveGemEffects);
@@ -1985,6 +1989,7 @@ public sealed class RaidInventoryPresenter : MonoBehaviour
         if (_raidGemSession != null || receiver == null || _lootCatalog == null) return;
         _raidGemSession = new RaidGemSocketSession(receiver, _lootCatalog);
         _raidGemSession.Changed += OnRaidGemChanged;
+        _raidGemSession.Rejected += OnRaidGemRejected;
         _raidGemView = _view != null ? _view.GemInstallView : null;
         if (_raidGemView != null)
         {
@@ -2019,6 +2024,7 @@ public sealed class RaidInventoryPresenter : MonoBehaviour
         _raidGemDrag = default;
         if (_raidGemSession == null) return;
         _raidGemSession.Changed -= OnRaidGemChanged;
+        _raidGemSession.Rejected -= OnRaidGemRejected;
         _raidGemSession.Dispose();
         _raidGemSession = null;
     }
@@ -2035,6 +2041,8 @@ public sealed class RaidInventoryPresenter : MonoBehaviour
     private void OnRaidGemConfirm() => _raidGemSession?.Confirm();
     private void OnRaidGemCancel() => _raidGemSession?.Cancel();
     private void OnRaidGemClose() => _raidGemSession?.DismissResult();
+
+    private void OnRaidGemRejected(string message) => _hudNotice?.Invoke(message);
 
     private void OnRaidGemChanged()
     {
@@ -2147,7 +2155,8 @@ public sealed class RaidInventoryPresenter : MonoBehaviour
             interactive ? RaidLootSlotInteractionMode.Transfer : RaidLootSlotInteractionMode.ReadOnly,
             _containerSelection.SelectedLootId,
             ReadRaidAttributes(),
-            this);
+            this,
+            ResolveGemEffects);
 
         if (!refreshed)
         {
@@ -2432,6 +2441,7 @@ public sealed class RaidInventoryPresenter : MonoBehaviour
         _townEquipmentEndpoint = null;
         _townEquipActionProvider.Bind(null);
         _lootReceiver = null;
+        _hudNotice = null;
         _inputReader = null;
         _interactionController = null;
         _transferController = null;

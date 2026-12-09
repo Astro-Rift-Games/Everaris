@@ -79,8 +79,8 @@ namespace Tests.EditMode.Presentation
 
             Assert.That(_presentation.Current.Modes.Select(m => m.Operation),
                 Is.EqualTo(new[] { MerchantGemOperation.Removal, MerchantGemOperation.Imbuing }), "TASK-348: the Blacksmith now also imbues");
-            Assert.That(_presentation.Current.Title, Is.EqualTo("Quitar gemas"));
-            Assert.That(_presentation.Current.PrimaryLabel, Is.EqualTo("Quitar gemas"));
+            Assert.That(_presentation.Current.Title, Is.EqualTo("Destruir gemas"));
+            Assert.That(_presentation.Current.PrimaryLabel, Is.EqualTo("Destruir gemas"));
 
             _presentation.SelectMode(MerchantGemOperation.Fusion);
             _presentation.SelectMode(MerchantGemOperation.Extraction);
@@ -239,6 +239,7 @@ namespace Tests.EditMode.Presentation
             {
                 "Recuperas 2 gemas en el Inventario, con sus efectos y registros.",
                 "Advertencia: el equipo se destruye, incluidas mejoras e imbución.",
+                "El equipo destruido no se puede recuperar.",
                 "Operación gratuita."
             }));
             Assert.That(model.PrimaryLabel, Is.EqualTo("Extraer gemas"));

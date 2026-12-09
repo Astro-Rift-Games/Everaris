@@ -81,21 +81,49 @@ namespace Tests.EditMode.Presentation
             AssertUnchanged();
         }
 
-        [TestCase("GEM_FIRE_GEM")] [TestCase("GEM_LIGHTNING_GEM")]
         [TestCase("RES_ATTUNEMENT_GEM")] [TestCase("RES_RUNE_FRAGMENT")]
-        public void NonSocketableStack_CannotBeginSelectionAndLeavesEverythingUnchanged(string id)
+        public void NonGemStack_CannotBeginSelectionAndLeavesEverythingUnchanged(string id)
         {
             AddStashItem(id, 20);
 
             Assert.That(_session.Begin(InventoryList.Stash, 20), Is.False);
 
             Assert.That(_session.IsSelecting || _session.IsConfirming || _session.LocksMutations, Is.False);
-            Assert.That(_session.Message, Is.EqualTo(TownGemInstallSession.FailureMessage("GEM_NOT_AVAILABLE")));
+            Assert.That(_session.Message, Is.EqualTo("La gema ya no está disponible"));
             Assert.That(_store.GetLoadout(), Is.EqualTo(new[] { new StashItem(_sword, 1, 4, _instance) }));
             Assert.That(_store.RemoteRevision, Is.EqualTo(7)); Assert.That(_commits, Is.Zero);
         }
 
-        [TestCase("GEM_ICE_GEM")] [TestCase("RES_ATTUNEMENT_GEM")]
+        [TestCase("GEM_FIRE_GEM")] [TestCase("GEM_ICE_GEM")] [TestCase("GEM_LIGHTNING_GEM")] [TestCase("GEM_TOXIC_GEM")]
+        public void ElementalStack_CannotBeginSelection_AndSaysTheBlacksmithImbuesWithIt(string id)
+        {
+            AddStashItem(id, 20);
+
+            Assert.That(_session.Begin(InventoryList.Stash, 20), Is.False);
+
+            Assert.That(_session.IsSelecting || _session.IsConfirming || _session.LocksMutations, Is.False);
+            Assert.That(_session.Message, Is.EqualTo("Las gemas elementales no se engarzan: el Herrero las usa para imbuir equipamiento."));
+            Assert.That(_store.GetLoadout(), Is.EqualTo(new[] { new StashItem(_sword, 1, 4, _instance) }));
+            Assert.That(_store.RemoteRevision, Is.EqualTo(7)); Assert.That(_commits, Is.Zero);
+        }
+
+        [TestCase("GEM_ICE_GEM")] [TestCase("GEM_FIRE_GEM")]
+        public void DroppingAnElementalGemOnAWeapon_IsConsumedAndSaysTheBlacksmithImbuesWithIt(string id)
+        {
+            AddStashItem(id, 20);
+            int changes = 0;
+            _session.Changed += () => changes++;
+
+            Assert.That(_session.Drop(InventoryList.Stash, 20, InventoryList.Loadout, 4), Is.True, "the gesture is not left silent");
+
+            Assert.That(_session.Message, Is.EqualTo("Las gemas elementales no se engarzan: el Herrero las usa para imbuir equipamiento."));
+            Assert.That(changes, Is.EqualTo(1), "the screen is told, so it shows the message");
+            Assert.That(_session.IsSelecting || _session.IsConfirming || _session.LocksMutations, Is.False);
+            Assert.That(_store.GetLoadout(), Is.EqualTo(new[] { new StashItem(_sword, 1, 4, _instance) }));
+            Assert.That(_store.RemoteRevision, Is.EqualTo(7)); Assert.That(_commits, Is.Zero);
+        }
+
+        [TestCase("RES_ATTUNEMENT_GEM")] [TestCase("RES_RUNE_FRAGMENT")]
         public void DroppingNonSocketableStackOnAWeapon_FallsThroughWithoutInstallIntent(string id)
         {
             AddStashItem(id, 20);

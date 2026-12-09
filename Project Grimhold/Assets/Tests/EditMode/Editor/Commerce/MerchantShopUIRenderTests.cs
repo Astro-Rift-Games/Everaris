@@ -239,6 +239,53 @@ public class MerchantShopUIRenderTests
         Assert.That(Text("_feedbackText"), Is.EqualTo("Agrega objetos a la transacción"));
     }
 
+    [TestCase(MerchantTransactionResult.RejectedByProfile)]
+    [TestCase(MerchantTransactionResult.RejectedByMerchant)]
+    [TestCase(MerchantTransactionResult.StockExhausted)]
+    [TestCase(MerchantTransactionResult.NoResponse)]
+    public void RejectedTradeResult_RaisesOneConfirmedRejectionWithTheInlineText(MerchantTransactionResult result)
+    {
+        var raised = new List<MerchantRejectionNotice>();
+        _ui.RejectionConfirmed += raised.Add;
+        _ui.Bind(_intentions);
+
+        _ui.PresentResult(result);
+
+        Assert.That(raised, Has.Count.EqualTo(1));
+        Assert.That(raised[0].Title, Is.EqualTo(MerchantRejectionNotice.ShopTitle));
+        Assert.That(raised[0].Body, Is.EqualTo(MerchantTradeFeedback.DescribeResult(result)));
+        Assert.That(raised[0].Body, Is.EqualTo(Text("_feedbackText")), "the popup repeats the persistent inline line");
+    }
+
+    [TestCase(MerchantTransactionResult.Success)]
+    [TestCase(MerchantTransactionResult.AlreadyApplied)]
+    public void SuccessfulTradeResult_RaisesNoRejection(MerchantTransactionResult result)
+    {
+        var raised = new List<MerchantRejectionNotice>();
+        _ui.RejectionConfirmed += raised.Add;
+        _ui.Bind(_intentions);
+
+        _ui.PresentResult(result);
+
+        Assert.That(raised, Is.Empty);
+    }
+
+    [Test]
+    public void DraftBlocksShownBeforeConfirming_RaiseNoRejection()
+    {
+        var raised = new List<MerchantRejectionNotice>();
+        _ui.RejectionConfirmed += raised.Add;
+        _ui.Bind(_intentions);
+
+        _ui.Present(View(potionDraft: 2, projectedCurrency: -10, canConfirm: false,
+            new MerchantTradeBlock(MerchantTradeBlockReason.InsufficientCurrency)));
+        _ui.Present(View(potionDraft: 0, projectedCurrency: 100, canConfirm: false,
+            new MerchantTradeBlock(MerchantTradeBlockReason.EmptyDraft)));
+
+        Assert.That(Text("_feedbackText"), Is.EqualTo("Agrega objetos a la transacción"));
+        Assert.That(raised, Is.Empty, "a disabled confirm with its reason is guidance, not a rejection");
+    }
+
     [Test]
     public void WithoutDraft_FooterShowsGoldAndSlotsProjectedToThemselves()
     {

@@ -468,7 +468,8 @@ public sealed class LocalPlayerHudBinder : NetworkBehaviour
                 Runner,
                 transform,
                 _quickSlots,
-                _lootSplitController);
+                _lootSplitController,
+                _raidHudPresenter.ShowNotice);
 
             if (_menuPresenter != null)
             {
@@ -480,6 +481,7 @@ public sealed class LocalPlayerHudBinder : NetworkBehaviour
             }
 
             // After the interaction presenter (bound with the HUD): both handle the same interaction event and this one must run last.
+            // Its messages go through the Raid HUD notice (non-blocking, unscaled time), the same channel the quick slot rejections use.
             if (_socketAltarPresenter != null)
             {
                 _socketAltarPresenter.Bind(
@@ -490,7 +492,7 @@ public sealed class LocalPlayerHudBinder : NetworkBehaviour
                     _interactionController,
                     _playerCharacter,
                     inputReader,
-                    _interactionPresenter);
+                    _raidHudPresenter.ShowNotice);
             }
         }
     }

@@ -55,7 +55,10 @@ public sealed class SocketAltarSession : IDisposable
     /// <summary>The visible state changed; the view redraws. Progress is polled by the view and never raises this.</summary>
     public event Action Changed;
 
-    /// <summary>A message for the HUD feedback: a completed ritual, or an outcome that arrives with the panel closed.</summary>
+    /// <summary>
+    /// A message for the HUD notice: a completed ritual and every rejection or interruption of the local player, with the panel open or closed
+    /// (an open panel also keeps the text as <see cref="Message"/>, so the player cannot miss it inside the panel only).
+    /// </summary>
     public event Action<string> Notice;
 
     public SocketAltarStage Stage => _stage;
@@ -224,12 +227,9 @@ public sealed class SocketAltarSession : IDisposable
 
                 _stage = SocketAltarStage.Selecting;
                 Message = text;
-                if (ClosesPanel(outcome.Reason))
-                {
-                    CloseWithoutCancel();
-                    Notice?.Invoke(text);
-                }
+                if (ClosesPanel(outcome.Reason)) CloseWithoutCancel();
                 else Changed?.Invoke();
+                Notice?.Invoke(text);
                 break;
             case SocketAltarOutcomeKind.Rejected:
                 if (!IsOpen)
@@ -241,6 +241,7 @@ public sealed class SocketAltarSession : IDisposable
                 if (_stage == SocketAltarStage.Requesting) _stage = SocketAltarStage.Selecting;
                 Message = text;
                 Changed?.Invoke();
+                Notice?.Invoke(text);
                 break;
         }
     }

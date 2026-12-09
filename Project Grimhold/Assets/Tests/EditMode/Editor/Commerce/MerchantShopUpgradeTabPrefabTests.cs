@@ -158,7 +158,7 @@ public sealed class MerchantShopUpgradeTabPrefabTests
         Assert.That(Field<RectTransform>(tooltip, "_canvasRoot"), Is.SameAs(ui.transform), "positions within the shop canvas");
         Assert.That(root.gameObject.activeSelf, Is.False, "hidden until a slot is hovered");
         Assert.That(root.GetComponent<Image>().raycastTarget, Is.False, "the tooltip never steals hover from the slot");
-        Assert.That(tooltip.transform.GetSiblingIndex(), Is.EqualTo(ui.transform.childCount - 1), "drawn above every panel");
+        Assert.That(tooltip.transform.GetSiblingIndex(), Is.EqualTo(ui.transform.childCount - 2), "drawn above every panel; only the rejection popup, the last sibling, is above it");
     }
 }
 #endif

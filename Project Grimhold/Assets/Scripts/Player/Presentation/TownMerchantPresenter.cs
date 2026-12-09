@@ -243,6 +243,7 @@ public sealed class TownMerchantPresenter : NetworkBehaviour
             }
         };
         shopUI.Bind(_session);
+        shopUI.RejectionConfirmed += PresentRejection;
 
         if (merchant.MerchantType != TownMerchantType.General && profile.SupportsUpgrades)
         {
@@ -252,6 +253,7 @@ public sealed class TownMerchantPresenter : NetworkBehaviour
                 () => trade.IsSubmissionInFlight || _gemFusion?.IsPending == true || _gemPieces?.IsPending == true ||
                     _gemImbue?.IsPending == true);
             _upgradePresentation = new TownUpgradePresentation(_upgrade, profile.LootCatalog);
+            _upgrade.ConfirmedRejection += PresentRejection;
 
             // Gemas tab: Arcanist fusion and extraction (TASK-347), Blacksmith gem removal and imbuing (TASK-348); no other merchant shows it.
             if (MerchantGemTabPolicy.HasTab(merchant.MerchantType))
@@ -266,6 +268,9 @@ public sealed class TownMerchantPresenter : NetworkBehaviour
                         profile.CanMutateBuild, blocked);
                 _gemPresentation = new TownGemOperationsPresentation(merchant.MerchantType, _gemFusion, _gemPieces, profile.LootCatalog,
                     _gemImbue);
+                if (_gemFusion != null) _gemFusion.ConfirmedRejection += PresentRejection;
+                _gemPieces.ConfirmedRejection += PresentRejection;
+                if (_gemImbue != null) _gemImbue.ConfirmedRejection += PresentRejection;
             }
         }
         shopUI.BindUpgrades(_upgradePresentation);
@@ -320,16 +325,53 @@ public sealed class TownMerchantPresenter : NetworkBehaviour
             return false;
         }
 
+        // A rejection popup closes first and consumes the press; the panel behind it stays open.
+        if (TryCloseRejectionPopup())
+        {
+            return true;
+        }
+
         ClosePanel();
         return true;
     }
 
     private void ClosePanelFromInteraction()
     {
-        if (_view != null && _view.IsOpen)
+        if (_view == null || !_view.IsOpen || TryCloseRejectionPopup())
         {
-            ClosePanel();
+            return;
         }
+
+        ClosePanel();
+    }
+
+    private void PresentRejection(MerchantRejectionNotice notice)
+    {
+        if (_view == null || !_view.IsOpen || _view.ShopUI == null)
+        {
+            return; // The panel closed while the request was in flight: there is nothing left to warn on.
+        }
+
+        MerchantRejectionPopupView popup = _view.ShopUI.RejectionPopup;
+        if (popup == null)
+        {
+            Debug.LogError("The merchant shell has no rejection popup assigned; the rejection stays on the inline line only.", this);
+            return;
+        }
+
+        popup.Present(notice.Title, notice.Body);
+    }
+
+    private bool TryCloseRejectionPopup()
+    {
+        MerchantRejectionPopupView popup = _view != null && _view.ShopUI != null ? _view.ShopUI.RejectionPopup : null;
+        if (popup == null || !popup.IsOpen)
+        {
+            return false;
+        }
+
+        popup.Hide();
+        return true;
     }
 
     private void ClosePanelFromUI()
@@ -358,6 +400,7 @@ public sealed class TownMerchantPresenter : NetworkBehaviour
         if (_view != null && _view.ShopUI != null)
         {
             _view.ShopUI.OnCloseRequested.RemoveListener(ClosePanelFromUI);
+            _view.ShopUI.RejectionConfirmed -= PresentRejection;
             _view.ShopUI.Unbind();
         }
 

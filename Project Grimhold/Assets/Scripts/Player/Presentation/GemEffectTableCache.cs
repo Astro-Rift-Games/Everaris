@@ -17,6 +17,16 @@ public sealed class GemEffectTableCache
     public GemEffectTable ResolveFor(EquipmentInstance instance, GemEffectConfig config, Object logContext) =>
         HasInstalledGem(instance) ? Resolve(config, logContext) : null;
 
+    /// <summary>
+    /// The table for the tooltip of one item cell: needed by a loose socketable gem (conventional or special), which has no
+    /// equipment instance of its own, and by an item with an installed gem. Elemental gems and plain items never need it.
+    /// </summary>
+    public GemEffectTable ResolveFor(LootDefinition definition, EquipmentInstance instance, GemEffectConfig config, Object logContext) =>
+        IsLooseSocketableGem(definition) ? Resolve(config, logContext) : ResolveFor(instance, config, logContext);
+
+    private static bool IsLooseSocketableGem(LootDefinition definition) =>
+        definition != null && definition.GemDefinition != null && definition.GemDefinition.IsSocketable;
+
     /// <summary>The table of <paramref name="config"/>, or null (after logging once) when it is missing or invalid.</summary>
     public GemEffectTable Resolve(GemEffectConfig config, Object logContext)
     {

@@ -67,6 +67,12 @@ public sealed class TownGemPieceOperationSession : IDisposable
     private bool _disposed;
 
     public event Action Changed;
+    /// <summary>A sent request came back without a confirmed result; see <see cref="MerchantGemOperationFlow.ConfirmedRejection"/>.</summary>
+    public event Action<MerchantRejectionNotice> ConfirmedRejection
+    {
+        add => _flow.ConfirmedRejection += value;
+        remove => _flow.ConfirmedRejection -= value;
+    }
     /// <summary>Extraction for the Arcanist, removal for the Blacksmith.</summary>
     public MerchantGemOperation Operation { get; }
     public bool IsConfirming => _flow.IsConfirming;

@@ -29,6 +29,8 @@ public static class SocketAltarText
     public const string SelectSacrifice = "Seleccionar la pieza a sacrificar";
     public const string ReadyToStart = "Todo listo para el ritual";
     public const string RequestNotSent = "No se pudo iniciar el ritual";
+    public const string NothingConsumed = "No se consumió nada.";
+    private const string DownedOrDeadRejection = "No puedes usar el Altar mientras estás abatido o muerto.";
     public const string NoPieces = "No hay piezas con ranuras";
     public const string NoSacrifices = "No hay piezas para sacrificar";
 
@@ -103,20 +105,25 @@ public static class SocketAltarText
         _ => throw new ArgumentOutOfRangeException(nameof(outcome), outcome.Kind, "Unknown socket Altar outcome kind.")
     };
 
+    /// <summary>
+    /// An interrupted ritual says its cause and that nothing was consumed (Doc 25 section 7: the cost is paid only when the five
+    /// seconds complete).
+    /// </summary>
     private static string Interruption(SocketAltarOutcomeReason reason, SocketAltarFailure failure) => reason switch
     {
-        SocketAltarOutcomeReason.Damage => "Ritual interrumpido: daño recibido",
-        SocketAltarOutcomeReason.OutOfRange => "Ritual interrumpido: te alejaste del Altar",
-        SocketAltarOutcomeReason.Cancelled => "Ritual cancelado",
-        SocketAltarOutcomeReason.Dead => "Ritual interrumpido: abatido o muerto",
-        SocketAltarOutcomeReason.Downed => "Ritual interrumpido: abatido o muerto",
-        SocketAltarOutcomeReason.Disconnected => "Ritual interrumpido: desconexión",
-        // The completion re-checked the cost and it no longer held (the materials moved during the five seconds).
-        SocketAltarOutcomeReason.RuleRejected => RuleFailureOrInvalid(failure),
+        SocketAltarOutcomeReason.Damage => $"El ritual se interrumpió por daño. {NothingConsumed}",
+        SocketAltarOutcomeReason.OutOfRange => $"El ritual se interrumpió porque te alejaste del Altar. {NothingConsumed}",
+        SocketAltarOutcomeReason.Cancelled => $"Ritual cancelado. {NothingConsumed}",
+        SocketAltarOutcomeReason.Dead => $"El ritual se interrumpió porque estás abatido o muerto. {NothingConsumed}",
+        SocketAltarOutcomeReason.Downed => $"El ritual se interrumpió porque estás abatido o muerto. {NothingConsumed}",
+        SocketAltarOutcomeReason.Disconnected => $"El ritual se interrumpió por desconexión. {NothingConsumed}",
+        // The completion re-checked the cost and it no longer held (the materials moved during the five seconds): the rule is
+        // atomic, so nothing was consumed either.
+        SocketAltarOutcomeReason.RuleRejected => $"{RuleFailureOrInvalid(failure)}. {NothingConsumed}",
         // A request can be refused as spent or reserved but a running ritual is never interrupted by those.
-        SocketAltarOutcomeReason.Spent => "Ritual interrumpido",
-        SocketAltarOutcomeReason.Reserved => "Ritual interrumpido",
-        SocketAltarOutcomeReason.None => "Ritual interrumpido",
+        SocketAltarOutcomeReason.Spent => $"El ritual se interrumpió. {NothingConsumed}",
+        SocketAltarOutcomeReason.Reserved => $"El ritual se interrumpió. {NothingConsumed}",
+        SocketAltarOutcomeReason.None => $"El ritual se interrumpió. {NothingConsumed}",
         _ => throw new ArgumentOutOfRangeException(nameof(reason), reason, "Unknown socket Altar outcome reason.")
     };
 
@@ -125,8 +132,8 @@ public static class SocketAltarText
         SocketAltarOutcomeReason.Reserved => Prompt(SocketAltarPromptState.Reserved),
         SocketAltarOutcomeReason.Spent => Prompt(SocketAltarPromptState.Spent),
         SocketAltarOutcomeReason.OutOfRange => "Estás demasiado lejos del Altar",
-        SocketAltarOutcomeReason.Dead => "No se puede usar el Altar abatido o muerto",
-        SocketAltarOutcomeReason.Downed => "No se puede usar el Altar abatido o muerto",
+        SocketAltarOutcomeReason.Dead => DownedOrDeadRejection,
+        SocketAltarOutcomeReason.Downed => DownedOrDeadRejection,
         SocketAltarOutcomeReason.RuleRejected => RuleFailureOrInvalid(failure),
         // A request is never refused for these; the malformed-request text is the safe reading.
         SocketAltarOutcomeReason.Damage => Failure(SocketAltarFailure.InvalidRequest),

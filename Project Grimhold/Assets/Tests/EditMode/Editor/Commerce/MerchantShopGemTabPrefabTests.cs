@@ -74,7 +74,7 @@ public sealed class MerchantShopGemTabPrefabTests
 
         var tooltip = Field<EquipmentTooltipView>(panel, "_tooltipView");
         Assert.That(tooltip, Is.SameAs(Field<EquipmentTooltipView>(upgrades, "_tooltipView")), "both tabs share the authored tooltip");
-        Assert.That(tooltip.transform.GetSiblingIndex(), Is.EqualTo(ui.transform.childCount - 1), "the tooltip stays drawn above every panel");
+        Assert.That(tooltip.transform.GetSiblingIndex(), Is.EqualTo(ui.transform.childCount - 2), "the tooltip stays drawn above every panel; only the rejection popup, the last sibling, is above it");
     }
 
     [Test]

@@ -23,6 +23,13 @@ public sealed class RaidGemSocketSession : IDisposable
 
     public event Action Changed;
 
+    /// <summary>
+    /// The player tried to socket and it did not happen: a rejected drop, damage or a stale preview closing the window, or a refused or
+    /// failed request. Carries the same text as <see cref="Message"/>. Raised whether or not the inventory is open, so the HUD can show
+    /// it as a notice; a plain cancel and a success never raise it.
+    /// </summary>
+    public event Action<string> Rejected;
+
     /// <summary>The preview and confirm window is open.</summary>
     public bool IsConfirming { get; private set; }
 
@@ -62,11 +69,13 @@ public sealed class RaidGemSocketSession : IDisposable
     public bool Drop(int gemSlot, LootId draggedGem, int targetSlot)
     {
         if (_disposed || !TryRead(gemSlot, out LootInventorySlot gemInventory, out LootDefinition gem, out _) ||
-            !gem.IsSocketableGem || gem.LootId != draggedGem || gemSlot == targetSlot ||
+            !(gem.IsSocketableGem || TownGemInstallSession.IsElemental(gem)) || gem.LootId != draggedGem || gemSlot == targetSlot ||
             !TryRead(targetSlot, out LootInventorySlot targetInventory, out LootDefinition target, out EquipmentUnitNetworkData record) ||
             !GemSocketRules.TryGetPieceKind(target.Category, out _)) return false;
         if (LocksMutations) return true;
         ClearOutcome();
+        // The player meant to socket: an elemental gem is told why it cannot be, never ignored.
+        if (!gem.IsSocketableGem) return Reject(TownGemInstallSession.ElementalNotSocketedMessage);
 
         RaidGemSocketFailure plan = RaidGemSocketRules.TryPlan(gem, target, record, _catalog, out EquipmentUnitNetworkData installed);
         if (plan != RaidGemSocketFailure.None) return Reject(plan);
@@ -135,6 +144,7 @@ public sealed class RaidGemSocketSession : IDisposable
             ShowResult(UpgradeFeedbackKind.Error, Message);
         }
         Changed?.Invoke();
+        if (!_isPending) Rejected?.Invoke(Message);
     }
 
     /// <summary>Spanish feedback of a rejection, in the style of <see cref="TownGemInstallSession.FailureMessage"/>.</summary>
@@ -159,6 +169,7 @@ public sealed class RaidGemSocketSession : IDisposable
         _disposed = true;
         _receiver.GemSocketResolved -= OnResolved;
         Changed = null;
+        Rejected = null;
     }
 
     private void OnResolved(RaidGemSocketFailure failure)
@@ -166,13 +177,18 @@ public sealed class RaidGemSocketSession : IDisposable
         _isPending = false;
         Message = FailureMessage(failure);
         ShowResult(failure == RaidGemSocketFailure.None ? UpgradeFeedbackKind.Success : UpgradeFeedbackKind.Error, Message);
-        if (!_disposed) Changed?.Invoke();
+        if (_disposed) return;
+        Changed?.Invoke();
+        if (failure != RaidGemSocketFailure.None) Rejected?.Invoke(Message);
     }
 
-    private bool Reject(RaidGemSocketFailure failure)
+    private bool Reject(RaidGemSocketFailure failure) => Reject(FailureMessage(failure));
+
+    private bool Reject(string message)
     {
-        Message = FailureMessage(failure);
+        Message = message;
         Changed?.Invoke();
+        Rejected?.Invoke(message);
         return true;
     }
 
@@ -185,6 +201,7 @@ public sealed class RaidGemSocketSession : IDisposable
         if (message != null) ShowResult(UpgradeFeedbackKind.Error, message);
         else ClearOutcome();
         Changed?.Invoke();
+        if (message != null) Rejected?.Invoke(message);
     }
 
     private void ShowResult(UpgradeFeedbackKind kind, string message)

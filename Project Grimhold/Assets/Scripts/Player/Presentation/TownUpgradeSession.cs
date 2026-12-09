@@ -22,6 +22,11 @@ public sealed class TownUpgradeSession : IDisposable
     public const string TradeInFlightMessage = "Espera a que termine el intercambio en curso";
 
     public event Action Changed;
+    /// <summary>
+    /// The player confirmed and the upgrade ended without a confirmed result (backend rejection, coordinator refusal at send time or an
+    /// unconfirmed outcome). Never raised by the checks that run before confirming.
+    /// </summary>
+    public event Action<MerchantRejectionNotice> ConfirmedRejection;
     public bool IsConfirming { get; private set; }
     public bool IsPending { get; private set; }
     public string Message { get; private set; }
@@ -124,12 +129,15 @@ public sealed class TownUpgradeSession : IDisposable
         Message = "Aplicando mejora…";
         MessageKind = UpgradeFeedbackKind.Progress;
         Changed?.Invoke();
+        NpcUpgradeOperation operation = SelectedPreview.Operation;
+        bool rejected = false;
         try
         {
             var result = _coordinator != null
                 ? await _coordinator.UpgradeItemAsync(Request, _store) : StashTransferOutcome.Unavailable();
             Message = OutcomeMessage(result);
             MessageKind = OutcomeKind(result);
+            rejected = MessageKind == UpgradeFeedbackKind.Error;
             if (result.Status is StashTransferStatus.Success or StashTransferStatus.Diverged)
             {
                 TownMissionProgressReporter.TryReportTownActivity(
@@ -145,6 +153,9 @@ public sealed class TownUpgradeSession : IDisposable
             SelectedPreview = null;
             if (!_disposed) Changed?.Invoke();
         }
+
+        // After the state settled: the popup repeats the inline line and nothing else changes.
+        if (rejected && !_disposed) ConfirmedRejection?.Invoke(MerchantRejectionNotice.ForUpgrade(operation, Message));
     }
 
     public const string UnconfirmedMessage = "No se pudo confirmar la mejora; el inventario se sincronizó";
@@ -187,6 +198,7 @@ public sealed class TownUpgradeSession : IDisposable
         _disposed = true;
         _store.ProfileCommitted -= OnCommitted;
         Changed = null;
+        ConfirmedRejection = null;
     }
 
     private bool IsUpgradable(LootId lootId) =>

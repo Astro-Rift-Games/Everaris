@@ -197,13 +197,74 @@ namespace Tests.PlayMode.Scenario
             yield return Execute(session.Close);
 
             yield return WaitFor(() => notices.Count > 0, "the cancellation never reached the HUD");
-            Assert.That(notices, Is.EqualTo(new[] { "Ritual cancelado" }));
+            Assert.That(notices, Is.EqualTo(new[] { "Ritual cancelado. No se consumió nada." }));
             Assert.That(_altar.IsReserved, Is.False);
             Assert.That(_altar.IsSpent, Is.False, "an interrupted ritual does not spend the Altar");
             Assert.That(_receiver.GetLootAmount(Fragment), Is.EqualTo(2), "nothing is consumed");
 
             _altar.OutcomeObserved -= session.Observe;
             session.Dispose();
+        }
+
+        [UnityTest]
+        public IEnumerator ThePresenter_SendsEveryAltarMessage_ToTheDungeonHudNotice()
+        {
+            var notices = new List<string>();
+            var host = new GameObject("Altar presenter host");
+            var readerObject = new GameObject("Altar presenter input reader");
+            try
+            {
+                var presenter = host.AddComponent<SocketAltarPresenter>();
+                SetField(presenter, "_panelPrefab", AssetDatabase.LoadAssetAtPath<GameObject>("Assets/Prefabs/UI/SocketAltarPanel.prefab"));
+                presenter.Bind(_runner, _avatar, _receiver, _equipment, _avatar.GetComponent<PlayerInteractionNetworkController>(),
+                    _avatar.GetComponent<PlayerCharacter>(), readerObject.AddComponent<PlayerInputReader>(), notices.Add);
+                Assert.That(presenter.IsBound, Is.True);
+
+                // The player interacts with the Altar: the real controller delivers the authoritative result and the presenter opens the panel.
+                yield return DeliverInteraction(1, success: true, InteractionFailureReason.None);
+                Assert.That(presenter.IsOpen, Is.True);
+                SocketAltarSession session = presenter.Session;
+
+                // A rejection that arrives with the panel open is told on the HUD as well, not only inside the panel.
+                session.Observe(new SocketAltarOutcomeEvent(0, SocketAltarOutcomeKind.Rejected, SocketAltarOutcomeReason.Reserved,
+                    SocketAltarFailure.None, _runner.LocalPlayer, 5));
+                Assert.That(notices, Is.EqualTo(new[] { "Altar en uso" }));
+
+                // Closing the panel during the ritual cancels it; the interruption arrives with the panel closed.
+                notices.Clear();
+                for (int index = 0; index < session.Targets.Count; index++)
+                    if (!session.Targets[index].IsEquipped && session.Targets[index].BackpackSlot == TargetSlot) session.SelectTarget(index);
+                Assert.That(session.CanConfirm, Is.True, session.Verdict);
+                yield return Execute(session.Confirm);
+                yield return WaitFor(() => _altar.IsReserved, "the ritual never started");
+                yield return Execute(session.Close);
+                yield return WaitFor(() => notices.Count > 0, "the cancellation never reached the HUD notice");
+                Assert.That(notices, Is.EqualTo(new[] { "Ritual cancelado. No se consumió nada." }));
+
+                // A refused Interact on an Altar nobody can use is told on the same channel.
+                notices.Clear();
+                yield return DeliverInteraction(2, success: false, InteractionFailureReason.TargetUnavailable);
+                Assert.That(notices, Is.EqualTo(new[] { SocketAltarText.InteractionRejected(_altar.PromptState) }));
+            }
+            finally
+            {
+                Object.DestroyImmediate(host);
+                Object.DestroyImmediate(readerObject);
+            }
+        }
+
+        private IEnumerator DeliverInteraction(int sequence, bool success, InteractionFailureReason reason)
+        {
+            var controller = _avatar.GetComponent<PlayerInteractionNetworkController>();
+            MethodInfo enqueue = typeof(PlayerInteractionNetworkController).GetMethod(
+                "EnqueueInteractionResult", BindingFlags.Instance | BindingFlags.NonPublic);
+            Assert.That(enqueue, Is.Not.Null, "The interaction result delivery seam changed.");
+            enqueue.Invoke(controller, new object[]
+            {
+                sequence, unchecked((int)_altar.Object.Id.Raw), 0, success, success, (int)reason, (int)LootTransferFailureReason.None
+            });
+            yield return null;
+            yield return null;
         }
 
         // ---- helpers ----------------------------------------------------------------------------------------------------

@@ -447,7 +447,7 @@ public class LobbyStashPresenter : MonoBehaviour
             if (_lootCatalog != null) _lootCatalog.TryGet(item.LootId.Value, out definition);
             var slot = RaidInventorySlotData.Create(new LootEntry(item.LootId, item.Amount), definition,
                 ResolvePlaceholderIcon(), item.Instance, ReadConfirmedAttributes(), _lootCatalog,
-                _gemEffects.ResolveFor(item.Instance, _gemEffectConfig, this));
+                _gemEffects.ResolveFor(definition, item.Instance, _gemEffectConfig, this), item.GemInstance);
             if (slot.IsOccupied && string.IsNullOrWhiteSpace(slot.DisplayName))
                 slot = slot.WithDisplayName(item.LootId.Value);
             result[item.Slot] = slot;
@@ -469,7 +469,7 @@ public class LobbyStashPresenter : MonoBehaviour
         }
         return RaidInventorySlotData.Create(new LootEntry(lootId, 1), definition,
             ResolvePlaceholderIcon(), instance, ReadConfirmedAttributes(), _lootCatalog,
-            _gemEffects.ResolveFor(instance, _gemEffectConfig, this));
+            _gemEffects.ResolveFor(definition, instance, _gemEffectConfig, this));
     }
 
     private CharacterAttributeState? ReadConfirmedAttributes() =>

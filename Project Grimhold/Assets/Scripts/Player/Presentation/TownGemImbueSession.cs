@@ -72,6 +72,12 @@ public sealed class TownGemImbueSession : IDisposable
     private bool _disposed;
 
     public event Action Changed;
+    /// <summary>A sent request came back without a confirmed result; see <see cref="MerchantGemOperationFlow.ConfirmedRejection"/>.</summary>
+    public event Action<MerchantRejectionNotice> ConfirmedRejection
+    {
+        add => _flow.ConfirmedRejection += value;
+        remove => _flow.ConfirmedRejection -= value;
+    }
     public bool IsConfirming => _flow.IsConfirming;
     public bool IsPending => _flow.IsPending;
     public bool CanRetry => _flow.CanRetry;

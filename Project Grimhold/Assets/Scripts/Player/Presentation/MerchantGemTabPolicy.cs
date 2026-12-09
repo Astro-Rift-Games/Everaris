@@ -24,7 +24,7 @@ public static class MerchantGemTabPolicy
     {
         MerchantGemOperation.Fusion => "Fusión",
         MerchantGemOperation.Extraction => "Extracción",
-        MerchantGemOperation.Removal => "Quitar gemas",
+        MerchantGemOperation.Removal => "Destruir gemas",
         MerchantGemOperation.Imbuing => "Imbuir",
         _ => throw new ArgumentOutOfRangeException(nameof(operation), operation, "Unknown gem operation.")
     };

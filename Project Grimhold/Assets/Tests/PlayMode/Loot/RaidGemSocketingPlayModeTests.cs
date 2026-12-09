@@ -24,6 +24,8 @@ namespace Tests.PlayMode.Loot
         private static readonly LootId Ruby = new("GEM_FORTITUDE_FRAGMENT");
         private const int ChestSlot = 0;
         private const int GemSlot = 1;
+        private const int ElementalSlot = 2;
+        private static readonly LootId Fire = new("GEM_FIRE_GEM");
 
         private NetworkRunner _runner;
         private ExtractionProgressSimulationDriver _driver;
@@ -63,7 +65,7 @@ namespace Tests.PlayMode.Loot
             LootDefinitionCatalog source = _prefab.GetComponent<PlayerLootReceiver>().LootCatalog;
             _catalog = ScriptableObject.CreateInstance<LootDefinitionCatalog>();
             _ownedAssets.Add(_catalog);
-            SetField(_catalog, "_definitions", new List<LootDefinition> { Clone(source, Chest), Clone(source, Ruby) });
+            SetField(_catalog, "_definitions", new List<LootDefinition> { Clone(source, Chest), Clone(source, Ruby), Clone(source, Fire) });
             Assert.That(_catalog.TryValidate(out string error), Is.True, error);
 
             NetworkObject avatar = _runner.Spawn(_prefab, Vector3.zero, Quaternion.identity, _runner.LocalPlayer,
@@ -80,7 +82,7 @@ namespace Tests.PlayMode.Loot
 
             // Backpack: a Chest with two empty sockets in slot 0 and one gem in slot 1.
             Assert.That(GemSocketSet.TryCreate(GemSocketPieceKind.Chest, 2, out GemSocketSet sockets, out error), Is.True, error);
-            var loadout = new List<LootEntry> { new(Chest, 1, null, true, sockets, 0), new(Ruby, 1) };
+            var loadout = new List<LootEntry> { new(Chest, 1, null, true, sockets, 0), new(Ruby, 1), new(Fire, 1) };
             yield return Execute(() => Assert.That(_receiver.TryInitializeRaidLoadout(loadout, Participant(1), out string e), Is.True, e));
             // NUnit keeps one fixture instance for every test: answers of the previous test must not leak into this one.
             _results.Clear();
@@ -217,6 +219,93 @@ namespace Tests.PlayMode.Loot
             Assert.That(model.Preview.SocketsPlainText, Is.EqualTo("Ranuras: 0/2 → 1/2"));
             Assert.That(model.ConfirmInteractable && model.CancelInteractable, Is.True);
             yield return null;
+        }
+
+        [UnityTest]
+        public IEnumerator Drop_OfAnElementalGemOnAPiece_IsNotIgnored_ItSaysTheGemIsImbuedNotSocketed()
+        {
+            using var session = new RaidGemSocketSession(_receiver, _catalog);
+            int changes = 0;
+            session.Changed += () => changes++;
+
+            Assert.That(session.Drop(ElementalSlot, Fire, ChestSlot), Is.True, "the gesture is consumed, not silently ignored");
+
+            Assert.That(session.Message, Is.EqualTo("Las gemas elementales no se engarzan: el Herrero las usa para imbuir equipamiento."));
+            Assert.That(changes, Is.EqualTo(1), "the presenter is told, so it shows the message");
+            Assert.That(session.IsConfirming || session.IsPending || session.LocksMutations, Is.False);
+            Assert.That(session.ViewModel.IsVisible, Is.False, "nothing opens: there is no install to preview");
+            Assert.That(Slot(ElementalSlot).CatalogIndex, Is.EqualTo(Index(Fire)), "the elemental gem is untouched");
+            AssertBackpackIsAsSetUp();
+            yield return null;
+        }
+
+        // ---- rejection notice (Dungeon toast, audit C6): the session tells the HUD, whether or not the inventory is open --------
+
+        [UnityTest]
+        public IEnumerator Rejected_AnElementalDrop_RaisesTheNoticeOnce()
+        {
+            using var session = new RaidGemSocketSession(_receiver, _catalog);
+            var rejected = new List<string>();
+            session.Rejected += rejected.Add;
+
+            session.Drop(ElementalSlot, Fire, ChestSlot);
+
+            Assert.That(rejected, Is.EqualTo(new[] { "Las gemas elementales no se engarzan: el Herrero las usa para imbuir equipamiento." }));
+            yield return null;
+        }
+
+        [UnityTest]
+        public IEnumerator Rejected_DamageClosingTheWindow_RaisesTheNotice_ButACancelAndAPreviewDoNot()
+        {
+            using var session = new RaidGemSocketSession(_receiver, _catalog);
+            var rejected = new List<string>();
+            session.Rejected += rejected.Add;
+            session.Drop(GemSlot, Ruby, ChestSlot);
+            session.Cancel();
+            session.Drop(GemSlot, Ruby, ChestSlot);
+            Assert.That(rejected, Is.Empty, "a preview and a plain cancel are not rejections");
+
+            yield return Damage();
+            session.Observe();
+
+            Assert.That(rejected, Is.EqualTo(new[] { "El daño canceló el engarce" }));
+            session.Observe();
+            Assert.That(rejected, Has.Count.EqualTo(1), "the closed window does not repeat it");
+        }
+
+        [UnityTest]
+        public IEnumerator Rejected_AStateAuthorityRejection_RaisesTheNotice()
+        {
+            using var session = new RaidGemSocketSession(_receiver, _catalog);
+            var rejected = new List<string>();
+            session.Rejected += rejected.Add;
+            session.Drop(GemSlot, Ruby, ChestSlot);
+            _input.MoveRight = true;
+            yield return Frames(10);
+
+            session.Confirm();
+            float deadline = Time.realtimeSinceStartup + 5f;
+            while (_results.Count == 0 && Time.realtimeSinceStartup < deadline) yield return null;
+            _input.MoveRight = false;
+
+            Assert.That(_results, Is.EqualTo(new[] { RaidGemSocketFailure.Moving }), State);
+            Assert.That(rejected, Is.EqualTo(new[] { "No podés engarzar en movimiento" }));
+        }
+
+        [UnityTest]
+        public IEnumerator Rejected_ASuccessfulInstall_RaisesNothing()
+        {
+            using var session = new RaidGemSocketSession(_receiver, _catalog);
+            var rejected = new List<string>();
+            session.Rejected += rejected.Add;
+            session.Drop(GemSlot, Ruby, ChestSlot);
+
+            session.Confirm();
+            float deadline = Time.realtimeSinceStartup + 5f;
+            while (_results.Count == 0 && Time.realtimeSinceStartup < deadline) yield return null;
+
+            Assert.That(_results, Is.EqualTo(new[] { RaidGemSocketFailure.None }), State);
+            Assert.That(rejected, Is.Empty, "a success is not a rejection");
         }
 
         [UnityTest]
@@ -500,6 +589,8 @@ namespace Tests.PlayMode.Loot
             private static readonly LootId Dagger = PlayerConsumableNetworkController.ThrowingDaggerId;
             private const int ChestSlot = 0;
             private const int GemSlot = 1;
+        private const int ElementalSlot = 2;
+        private static readonly LootId Fire = new("GEM_FIRE_GEM");
 
             private NetworkRunner _runner;
             private PlayerAbilityRuntimeSimulationDriver _driver;

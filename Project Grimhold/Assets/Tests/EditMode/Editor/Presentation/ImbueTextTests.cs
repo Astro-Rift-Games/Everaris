@@ -96,20 +96,45 @@ namespace Tests.EditMode.Presentation
         }
 
         [Test]
+        public void ExtractionPreview_OfAnEquippedPiece_SaysItIsUnequippedAndTheDestroyedEquipmentIsGone()
+        {
+            Assert.That(MerchantGemOperationText.ExtractionPreviewLines(2, equipped: true), Is.EqualTo(new[]
+            {
+                "Recuperas 2 gemas en el Inventario, con sus efectos y registros.",
+                "La pieza se desequipa.",
+                "Advertencia: el equipo se destruye, incluidas mejoras e imbución.",
+                "El equipo destruido no se puede recuperar.",
+                "Operación gratuita."
+            }));
+        }
+
+        [Test]
+        public void ExtractionPreview_OfAPieceThatIsNotEquipped_DoesNotMentionUnequipping()
+        {
+            Assert.That(MerchantGemOperationText.ExtractionPreviewLines(1, equipped: false), Is.EqualTo(new[]
+            {
+                "Recuperas 1 gema en el Inventario, con sus efectos y registros.",
+                "Advertencia: el equipo se destruye, incluidas mejoras e imbución.",
+                "El equipo destruido no se puede recuperar.",
+                "Operación gratuita."
+            }));
+        }
+
+        [Test]
         public void ExistingModes_KeepTheirExactTexts()
         {
             Assert.That(MerchantGemTabPolicy.Label(MerchantGemOperation.Fusion), Is.EqualTo("Fusión"));
             Assert.That(MerchantGemTabPolicy.Label(MerchantGemOperation.Extraction), Is.EqualTo("Extracción"));
-            Assert.That(MerchantGemTabPolicy.Label(MerchantGemOperation.Removal), Is.EqualTo("Quitar gemas"));
+            Assert.That(MerchantGemTabPolicy.Label(MerchantGemOperation.Removal), Is.EqualTo("Destruir gemas"));
             Assert.That(MerchantGemOperationText.PendingMessage(MerchantGemOperation.Fusion), Is.EqualTo("Fusionando gemas…"));
             Assert.That(MerchantGemOperationText.PendingMessage(MerchantGemOperation.Extraction), Is.EqualTo("Extrayendo gemas…"));
-            Assert.That(MerchantGemOperationText.PendingMessage(MerchantGemOperation.Removal), Is.EqualTo("Quitando gemas…"));
+            Assert.That(MerchantGemOperationText.PendingMessage(MerchantGemOperation.Removal), Is.EqualTo("Destruyendo gemas…"));
             Assert.That(MerchantGemOperationText.SuccessMessage(MerchantGemOperation.Fusion), Is.EqualTo("Fusión completada: la gema nueva está en tu Inventario"));
             Assert.That(MerchantGemOperationText.SuccessMessage(MerchantGemOperation.Extraction), Is.EqualTo("Gemas recuperadas en el Inventario; el equipo se destruyó"));
             Assert.That(MerchantGemOperationText.SuccessMessage(MerchantGemOperation.Removal), Is.EqualTo("Gemas destruidas; el equipo se conserva"));
             Assert.That(MerchantGemOperationText.ConfirmLabel(MerchantGemOperation.Fusion), Is.EqualTo("Fusionar"));
             Assert.That(MerchantGemOperationText.ConfirmLabel(MerchantGemOperation.Extraction), Is.EqualTo("Extraer gemas"));
-            Assert.That(MerchantGemOperationText.ConfirmLabel(MerchantGemOperation.Removal), Is.EqualTo("Quitar gemas"));
+            Assert.That(MerchantGemOperationText.ConfirmLabel(MerchantGemOperation.Removal), Is.EqualTo("Destruir gemas"));
         }
 
         [Test]

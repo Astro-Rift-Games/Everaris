@@ -1,5 +1,6 @@
 #if UNITY_EDITOR && UNITY_INCLUDE_TESTS
 using System.Collections.Generic;
+using System.Linq;
 using System.Reflection;
 using NUnit.Framework;
 using UnityEditor;
@@ -697,6 +698,113 @@ namespace Tests.EditMode.Presentation
                 CreateCatalog(), GemEffectTable.Default);
 
             Assert.That(presentation.Body, Is.EqualTo(definitionOnly.Body + System.Environment.NewLine + "Ranuras: 1 (vacía)"));
+        }
+
+        // Gem audit P1 (S4): a loose gem says what it is, what it does and whether it can be socketed.
+        [TestCase(GemType.Swiftness, GemSize.Fragment, "Gema convencional · Fragmento", "Ofensiva", "+4% velocidad de ataque")]
+        [TestCase(GemType.Fortitude, GemSize.Shard, "Gema convencional · Esquirla", "Defensiva", "+18 HP")]
+        [TestCase(GemType.Mana, GemSize.Perfect, "Gema convencional · Perfecta", "Utilidad", "+60 Maná")]
+        [TestCase(GemType.Healing, GemSize.Gem, "Gema especial", "Defensiva", "+25% curación recibida")]
+        public void Build_LooseSocketableGem_ShowsFamilySizeCategoryAndEffect(
+            GemType type, GemSize size, string subtitle, string category, string effect)
+        {
+            LootDefinition gem = CreateConventionalGemLoot(type, size);
+
+            EquipmentTooltipPresentation presentation = EquipmentTooltipPresentationBuilder.Build(
+                gem, (EquipmentInstance)null, null, CreateCatalog(gem), GemEffectTable.Default);
+
+            Assert.That(presentation.Status, Is.EqualTo(EquipmentTooltipPresentationStatus.FunctionalStatistics));
+            Assert.That(presentation.Body, Is.Not.EqualTo("Sin estadísticas de equipamiento"));
+            Assert.That(presentation.Details.Subtitle, Is.EqualTo(subtitle));
+            Assert.That(presentation.Details.Properties, Is.EqualTo(new[]
+            {
+                new EquipmentTooltipProperty("Categoría", category),
+                new EquipmentTooltipProperty("Efecto", effect)
+            }));
+            Assert.That(presentation.Body, Is.EqualTo($"Categoría: {category}{System.Environment.NewLine}Efecto: {effect}"));
+        }
+
+        [Test]
+        public void Build_LooseSocketableGemWithoutAnEffectTable_ShowsTheCategoryAndNoEffect()
+        {
+            LootDefinition gem = CreateConventionalGemLoot(GemType.Fortitude, GemSize.Gem);
+
+            EquipmentTooltipPresentation presentation = EquipmentTooltipPresentationBuilder.Build(gem);
+
+            Assert.That(presentation.Status, Is.EqualTo(EquipmentTooltipPresentationStatus.FunctionalStatistics));
+            Assert.That(presentation.Details.Subtitle, Is.EqualTo("Gema convencional · Gema"));
+            Assert.That(presentation.Details.Properties, Is.EqualTo(new[] { new EquipmentTooltipProperty("Categoría", "Defensiva") }));
+        }
+
+        [TestCase(GemType.Fire)]
+        [TestCase(GemType.Ice)]
+        [TestCase(GemType.Lightning)]
+        [TestCase(GemType.Toxic)]
+        public void Build_LooseElementalGem_SaysItIsNotSocketedAndTheBlacksmithImbuesWithIt(GemType type)
+        {
+            LootDefinition gem = CreateConventionalGemLoot(type, GemSize.Gem);
+
+            EquipmentTooltipPresentation presentation = EquipmentTooltipPresentationBuilder.Build(
+                gem, (EquipmentInstance)null, null, CreateCatalog(gem), GemEffectTable.Default);
+
+            Assert.That(presentation.Status, Is.EqualTo(EquipmentTooltipPresentationStatus.FunctionalStatistics));
+            Assert.That(presentation.Details.Subtitle, Is.EqualTo("Gema elemental"));
+            Assert.That(presentation.Details.Properties, Is.EqualTo(new[]
+            {
+                new EquipmentTooltipProperty("No se engarza", "el Herrero la usa para imbuir equipamiento.")
+            }));
+            Assert.That(presentation.Body, Is.EqualTo("No se engarza: el Herrero la usa para imbuir equipamiento."));
+        }
+
+        [Test]
+        public void Build_PerfectGemWithASecondaryEffect_NamesItAfterThePrimaryEffect()
+        {
+            LootDefinition perfect = CreateConventionalGemLoot(GemType.Swiftness, GemSize.Perfect);
+            Assert.That(GemInstance.TryCreate("0123456789abcdef01234567", GemOrigin.Town, GemType.Energy, out GemInstance identity, out string error),
+                Is.True, error);
+
+            EquipmentTooltipPresentation presentation = EquipmentTooltipPresentationBuilder.Build(perfect, identity, GemEffectTable.Default);
+
+            Assert.That(presentation.Details.Subtitle, Is.EqualTo("Gema convencional · Perfecta"));
+            Assert.That(presentation.Details.Properties, Is.EqualTo(new[]
+            {
+                new EquipmentTooltipProperty("Categoría", "Ofensiva"),
+                new EquipmentTooltipProperty("Efecto", "+10% velocidad de ataque"),
+                new EquipmentTooltipProperty("Efecto secundario", "Energía")
+            }));
+        }
+
+        [Test]
+        public void Build_PerfectGemWithoutASecondaryEffect_ShowsNoSecondaryLine()
+        {
+            LootDefinition perfect = CreateConventionalGemLoot(GemType.Swiftness, GemSize.Perfect);
+            Assert.That(GemInstance.TryCreate("0123456789abcdef01234567", GemOrigin.Town, GemType.None, out GemInstance identity, out string error),
+                Is.True, error);
+
+            EquipmentTooltipPresentation presentation = EquipmentTooltipPresentationBuilder.Build(perfect, identity, GemEffectTable.Default);
+
+            Assert.That(presentation.Details.Properties.Select(p => p.Label), Is.EqualTo(new[] { "Categoría", "Efecto" }));
+        }
+
+        [Test]
+        public void GemEffectText_TypeName_MatchesTheCatalogDisplayNames()
+        {
+            foreach (GemCatalogEntry entry in GemCatalogRules.Entries)
+            {
+                if (entry.Size != GemSize.Gem) continue;
+                Assert.That(entry.DisplayName, Is.EqualTo($"Gema de {GemEffectText.TypeName(entry.Type)}"), entry.Id);
+            }
+        }
+
+        [Test]
+        public void Build_LooseGem_KeepsTheValueFooter()
+        {
+            LootDefinition gem = CreateConventionalGemLoot(GemType.Energy, GemSize.Shard);
+            SetPrivateField(gem, "_objectValue", 60);
+
+            EquipmentTooltipPresentation presentation = EquipmentTooltipPresentationBuilder.Build(gem);
+
+            Assert.That(presentation.Details.Value, Is.EqualTo("60"));
         }
 
         private LootDefinition CreateConventionalGemLoot(GemType type, GemSize size)

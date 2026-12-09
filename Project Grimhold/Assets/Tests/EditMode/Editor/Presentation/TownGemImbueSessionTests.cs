@@ -411,6 +411,25 @@ namespace Tests.EditMode.Presentation
         }
 
         [Test]
+        public async Task ConfirmedRejection_OnlyARejectionOfTheSentRequestRaisesTheImbueNotice()
+        {
+            var raised = new List<MerchantRejectionNotice>();
+            _fx.Session.ConfirmedRejection += raised.Add;
+            _fx.Session.SelectPiece(_fx.Piece("rapier", ImbueFixture.RapierSlot));
+            _fx.Session.SelectGem(_fx.Gem(ImbueFixture.FireGem));
+            Assert.That(_fx.Session.Begin(), Is.True);
+            Assert.That(raised, Is.Empty, "freezing the request sends nothing");
+            _fx.Remote.Replies.Enqueue(ImbueRemote.Reply.Failure("INSTANCE_MISMATCH"));
+
+            await _fx.Session.ConfirmAsync();
+
+            Assert.That(raised, Has.Count.EqualTo(1));
+            Assert.That(raised[0].Title, Is.EqualTo("No se pudo imbuir"));
+            Assert.That(raised[0].Body, Is.EqualTo("El objeto ya no está disponible"));
+            Assert.That(raised[0].Body, Is.EqualTo(_fx.Session.Message));
+        }
+
+        [Test]
         public async Task Confirm_WhileInFlight_IsIgnored_AndTheRequestIsSentOnce()
         {
             _fx.Session.SelectPiece(_fx.Piece("rapier", ImbueFixture.RapierSlot));

@@ -422,6 +422,120 @@ namespace Tests.EditMode.Presentation
             Assert.That(_session.Request.transactionId, Is.Not.EqualTo(first));
         }
 
+        // --- Confirmed rejection notice (Town rejection popup, audit C6) ----------------------------------------------
+
+        [Test]
+        public void ConfirmedRejection_IsNotRaisedByTheChecksThatRunBeforeAnythingIsSent()
+        {
+            var raised = new List<MerchantRejectionNotice>();
+            bool canMutate = true;
+            _session.Dispose();
+            _session = new TownGemFusionSession(_store, _coordinator, () => canMutate);
+            _session.ConfirmedRejection += raised.Add;
+
+            Toggle((InventoryList.Loadout, 0), (InventoryList.Loadout, 1));
+            Assert.That(_session.Begin(), Is.False, "fewer than three gems: a hint");
+            Toggle((InventoryList.Stash, 10));
+            canMutate = false;
+            Assert.That(_session.Begin(), Is.False, "the Ready lock closes the gate");
+            Assert.That(_session.Message, Is.EqualTo(TownUpgradeSession.BuildLockedMessage));
+            canMutate = true;
+            Assert.That(_session.Begin(), Is.True);
+            Assert.That(_session.IsConfirming, Is.True);
+
+            Assert.That(raised, Is.Empty, "nothing was sent, so nothing was rejected by the backend");
+            AssertUnchanged();
+        }
+
+        [Test]
+        public async Task ConfirmedRejection_ABackendRejectionRaisesOneNoticeWithTheInlineMessage()
+        {
+            var raised = new List<MerchantRejectionNotice>();
+            _session.ConfirmedRejection += raised.Add;
+            Toggle((InventoryList.Loadout, 0), (InventoryList.Loadout, 1), (InventoryList.Stash, 10));
+            _session.Begin();
+            _remote.Replies.Enqueue(GemOperationRemote.Reply.Failure("GEM_FUSION_MISMATCH"));
+
+            await _session.ConfirmAsync();
+
+            Assert.That(raised, Has.Count.EqualTo(1));
+            Assert.That(raised[0].Title, Is.EqualTo("No se pudo fusionar"));
+            Assert.That(raised[0].Body, Is.EqualTo("Las 3 gemas deben ser del mismo tipo y tamaño"));
+            Assert.That(raised[0].Body, Is.EqualTo(_session.Message), "the popup repeats the persistent inline line");
+        }
+
+        [Test]
+        public async Task ConfirmedRejection_AnUnconfirmedTransportFailureRaisesTheNoticeToo()
+        {
+            var raised = new List<MerchantRejectionNotice>();
+            _session.ConfirmedRejection += raised.Add;
+            Toggle((InventoryList.Loadout, 0), (InventoryList.Loadout, 1), (InventoryList.Stash, 10));
+            _session.Begin();
+            _remote.Replies.Enqueue(GemOperationRemote.Reply.Crash());
+
+            await _session.ConfirmAsync();
+
+            Assert.That(raised, Has.Count.EqualTo(1));
+            Assert.That(raised[0].Body, Is.EqualTo(MerchantGemOperationText.UnconfirmedMessage));
+        }
+
+        [Test]
+        public async Task ConfirmedRejection_ASuccessRaisesNothing()
+        {
+            var raised = new List<MerchantRejectionNotice>();
+            _session.ConfirmedRejection += raised.Add;
+            Toggle((InventoryList.Loadout, 0), (InventoryList.Loadout, 1), (InventoryList.Stash, 10));
+            _session.Begin();
+            _remote.Replies.Enqueue(GemOperationRemote.Reply.Success(new GemOperationResult
+            {
+                revision = 8, currency = 450, loadout = Data(new[] { Gem(Shard, 0, 0x90) }),
+                stash = Data(AuthoritativeStash().Where(i => i.Slot != 10)),
+                fusedGem = new GemOperationResult.FusedGem { list = "loadout", slot = 0, lootId = Shard, instanceId = Hex(0x90), origin = "town" },
+                goldSpent = 50
+            }));
+
+            await _session.ConfirmAsync();
+
+            Assert.That(_session.MessageKind, Is.EqualTo(UpgradeFeedbackKind.Success));
+            Assert.That(raised, Is.Empty);
+        }
+
+        [Test]
+        public void ConfirmedRejection_ARevisionConflictWhileConfirmingIsABeforeSendRejection()
+        {
+            var raised = new List<MerchantRejectionNotice>();
+            _session.ConfirmedRejection += raised.Add;
+            Toggle((InventoryList.Loadout, 0), (InventoryList.Loadout, 1), (InventoryList.Stash, 10));
+            _session.Begin();
+
+            _store.ApplyConfirmedUpgrade(new UpgradeItemResult
+            {
+                revision = 9, currency = 500, loadout = Data(_store.GetLoadout().Where(i => i.Slot != 1)), stash = Data(AuthoritativeStash()),
+                preparedEquipment = PreparedEquipmentData.FromLoadout(_store.GetPreparedEquipment())
+            }, _store.RemoteRevision);
+
+            Assert.That(_session.Message, Is.EqualTo("El inventario cambió. Vuelve a intentarlo"), "the inline rejection shows");
+            Assert.That(raised, Is.Empty, "but nothing was sent, so no popup");
+        }
+
+        [Test]
+        public async Task ConfirmedRejection_ARevisionConflictAfterConfirmingRaisesTheNotice()
+        {
+            // Once the player confirmed, a conflict is a failure of the confirmed operation, not a gate: the coordinator returns the same
+            // RemoteFailed(REVISION_CONFLICT) outcome whether it refuses inside its queue or the backend answers it.
+            var raised = new List<MerchantRejectionNotice>();
+            _session.ConfirmedRejection += raised.Add;
+            Toggle((InventoryList.Loadout, 0), (InventoryList.Loadout, 1), (InventoryList.Stash, 10));
+            _session.Begin();
+            _remote.Replies.Enqueue(GemOperationRemote.Reply.Failure("REVISION_CONFLICT"));
+
+            await _session.ConfirmAsync();
+
+            Assert.That(raised, Has.Count.EqualTo(1));
+            Assert.That(raised[0].Title, Is.EqualTo("No se pudo fusionar"));
+            Assert.That(raised[0].Body, Is.EqualTo(_session.Message), "the popup repeats the persistent inline line");
+        }
+
         // --- Gates ----------------------------------------------------------------------------------------------------
 
         [Test]

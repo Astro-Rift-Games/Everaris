@@ -565,6 +565,28 @@ right, left, below and above that holds it; when none does, it re-fits to the fr
 width and clamp to the canvas across that side only, so it may leave the canvas along the side it sits on. A tooltip without `_maxWidth` keeps the
 legacy rule (right side, flipped left, clamped).
 
+Loose gem tooltip (gem audit P1): a gem is no longer a "no statistics" item. `EquipmentTooltipPresentationBuilder` gives a gem definition the
+subtitle `Gema convencional · <tamaño>` (Fragmento, Esquirla, Gema, Perfecta), `Gema elemental` or `Gema especial` (these two exist in one
+size only), and the same properties structure as equipment: `Categoría` (Ofensiva, Defensiva or Utilidad, the label of the install preview),
+`Efecto` (`GemEffectText`, values from the configured `GemEffectTable`), and, for a Perfecta whose `GemInstance` carries one, `Efecto
+secundario` (the name of the secondary type, without a magnitude). An elemental gem has one property, `No se engarza: el Herrero la usa para
+imbuir equipamiento.` The value footer is unchanged. `Efecto` and `Efecto secundario` appear only when the caller supplies the table or the gem
+identity (`Build(definition, GemInstance, GemEffectTable)`, or the `gemEffects` argument of the instance overload with a null instance); the
+builder never substitutes the baseline table.
+
+Loose gem wiring (S4): `GemEffectTableCache.ResolveFor(definition, instance, config, logContext)` resolves the configured table for a loose
+socketable gem (conventional or special, from its `GemDefinition`) as well as for equipment with an installed gem; an elemental gem or a plain
+item needs no configuration, and a missing `GemEffectConfig` is still reported once, never replaced by the baseline. `RaidInventorySlotData.Create`
+takes the `GemInstance` of the cell and builds a loose gem (no equipment instance) with `Build(definition, gem, gemEffects)`.
+- **Town:** `LobbyStashPresenter` (Stash and Loadout panels) and the Town Inventory screen (`RaidInventoryPresenter` through
+  `RaidLootPanelPresenter.Refresh` over a `TownInventoryProjection`) pass `StashItem.GemInstance` and the table, so a loose gem shows `Efecto` and, on a
+  Perfecta with one, `Efecto secundario`. The panel presenter takes a `Func<LootDefinition, EquipmentInstance, GemEffectTable>` resolver.
+- **Raid:** `RaidLootPanelPresenter.RefreshInventory` (backpack) and `RefreshContainer` (non-equipment cells) pass the resolver with the definition and
+  no instance, so a loose gem shows `Efecto` (its type and size from the catalog index plus the configured table). It never shows `Efecto secundario`:
+  the secondary effect lives in the gem's `GemInstance`, and the Raid carries gem catalog indices, never instance IDs (ItemInstanceArchitecture,
+  Gem identity across the Raid). Showing it would need the instance identity on the Raid transport (a follow-up recorded there), which this change
+  does not add, so a Raid Perfecta is presented like one without a secondary effect. Equipment tooltips in the Raid are unchanged (no gem effect lines).
+
 Information removed from the cells is carried by `EquipmentTooltipPresentation` values requested on pointer enter through
 `RaidInventorySlotView.TooltipRequested`; `RaidInventoryView` and `LobbyStashUI` already forward them to their `EquipmentTooltipView`.
 No new tooltip system exists. A cell requests a tooltip when it is occupied or when it holds a state tooltip (`_hasStateTooltip`):

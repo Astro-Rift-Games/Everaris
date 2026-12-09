@@ -16,6 +16,11 @@ public static class EquipmentTooltipPresentationBuilder
     private const string NoStatisticsMessage = "Sin estadísticas de equipamiento";
     private const string RequirementLabel = "Requisito";
     private const string NoRequirements = "Ninguno";
+    private const string GemCategoryLabel = "Categoría";
+    private const string GemEffectLabel = "Efecto";
+    private const string GemSecondaryEffectLabel = "Efecto secundario";
+    private const string ElementalNoteLabel = "No se engarza";
+    private const string ElementalNoteValue = "el Herrero la usa para imbuir equipamiento.";
     private static readonly CultureInfo SpanishCulture = CultureInfo.GetCultureInfo("es-ES");
 
     public static EquipmentTooltipPresentation Build(LootDefinition definition)
@@ -79,19 +84,40 @@ public static class EquipmentTooltipPresentationBuilder
         LootDefinitionCatalog catalog,
         GemEffectTable gemEffects = null)
     {
-        if (definition == null || instance == null) return Build(definition);
+        // A loose gem has no equipment instance: its tooltip is still the gem one, with the configured effects when supplied.
+        if (definition == null || instance == null) return Build(definition, default(GemInstance), gemEffects);
         if (definition.Category != LootCategory.Weapon) return BuildPieceWithSockets(definition, instance, catalog, gemEffects);
         if (!instance.Modifiers.HasValue || !attributes.HasValue)
             return Present(definition, Composed.Invalid(ResolveTitle(definition)));
         return Build(definition, instance.Modifiers.Value, attributes.Value, catalog, gemEffects);
     }
 
+    /// <summary>
+    /// Tooltip of one loose gem (Doc 25 sections 2, 3 and 8): its family and size, effect category, primary effect (when
+    /// <paramref name="gemEffects"/> is supplied) and, on a Perfecta whose <paramref name="gem"/> identity carries one, its secondary
+    /// effect. An elemental gem says it is not socketed. Any other definition gets its definition-only presentation.
+    /// </summary>
+    public static EquipmentTooltipPresentation Build(LootDefinition definition, GemInstance gem, GemEffectTable gemEffects)
+    {
+        if (definition == null)
+        {
+            return Unresolved();
+        }
+
+        return Present(definition, Compose(definition, gem, gemEffects));
+    }
+
     private static EquipmentTooltipPresentation Unresolved() =>
         new(EquipmentTooltipPresentationStatus.UnresolvedDefinition, string.Empty, string.Empty);
 
-    private static Composed Compose(LootDefinition definition)
+    private static Composed Compose(LootDefinition definition, GemInstance gem = default, GemEffectTable gemEffects = null)
     {
         string title = ResolveTitle(definition);
+
+        if (IsGem(definition))
+        {
+            return ComposeGem(title, definition.GemDefinition, gem, gemEffects);
+        }
 
         if (definition.Category == LootCategory.Weapon)
         {
@@ -146,6 +172,41 @@ public static class EquipmentTooltipPresentationBuilder
 
         AddImbue(statistics.Sheet, instance.Imbue, isWeapon: false);
         return Present(definition, statistics);
+    }
+
+    private static bool IsGem(LootDefinition definition) =>
+        definition.GemDefinition != null && definition.GemDefinition.TryValidate(out _);
+
+    /// <summary>
+    /// A loose gem: effect category and primary effect for a socketable one, the secondary effect of a Perfecta that carries one, or
+    /// for an elemental gem the note that it is not socketed but consumed by the Blacksmith (Doc 25 section 10). Without a table the
+    /// effect line is simply absent: the effect values are configuration and are never replaced by the baseline here.
+    /// </summary>
+    private static Composed ComposeGem(string title, GemDefinition definition, GemInstance gem, GemEffectTable gemEffects)
+    {
+        var sheet = new Sheet();
+        if (definition.Family == GemFamily.Elemental)
+        {
+            sheet.Property(ElementalNoteLabel, ElementalNoteValue);
+            return Composed.Functional(title, sheet);
+        }
+
+        if (GemSocketCompatibilityRules.TryGetEffectCategory(definition.Type, out GemEffectCategory category))
+        {
+            sheet.Property(GemCategoryLabel, GemInstallPreview.LabelFor(category));
+        }
+
+        if (GemEffectText.TryDescribe(definition, gemEffects, out string effect))
+        {
+            sheet.Property(GemEffectLabel, effect);
+        }
+
+        if (gem.IsPresent && gem.HasSecondaryEffect && gem.TryValidateFor(definition, out _))
+        {
+            sheet.Property(GemSecondaryEffectLabel, GemEffectText.TypeName(gem.SecondaryEffect));
+        }
+
+        return Composed.Functional(title, sheet);
     }
 
     private static Composed ComposeWeapon(string title, WeaponDefinition weapon)
@@ -233,7 +294,23 @@ public static class EquipmentTooltipPresentationBuilder
         return new EquipmentTooltipPresentation(composed.Status, composed.Title, body, details);
     }
 
-    private static string FormatType(LootDefinition definition) => definition.Category switch
+    /// <summary>"Gema convencional · Esquirla", "Gema elemental" or "Gema especial": elemental and special gems exist in one size only.</summary>
+    private static string FormatGemType(GemDefinition gem) => gem.Family switch
+    {
+        GemFamily.Elemental => "Gema elemental",
+        GemFamily.Special => "Gema especial",
+        _ => $"Gema convencional · {FormatGemSize(gem.Size)}"
+    };
+
+    private static string FormatGemSize(GemSize size) => size switch
+    {
+        GemSize.Fragment => "Fragmento",
+        GemSize.Shard => "Esquirla",
+        GemSize.Perfect => "Perfecta",
+        _ => "Gema"
+    };
+
+    private static string FormatType(LootDefinition definition) => IsGem(definition) ? FormatGemType(definition.GemDefinition) : definition.Category switch
     {
         LootCategory.Weapon => definition.WeaponDefinition != null &&
             definition.WeaponDefinition.Handedness == WeaponHandedness.TwoHanded ? "Arma · 2 manos" : "Arma · 1 mano",

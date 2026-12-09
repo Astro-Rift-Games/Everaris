@@ -162,6 +162,63 @@ namespace Tests.EditMode.Presentation
             Assert.That(_session.IsPending || _session.IsConfirming, Is.False);
         }
 
+        [Test]
+        public void ConfirmedRejection_IsNotRaisedByTheChecksThatRunBeforeSending()
+        {
+            var raised = new List<MerchantRejectionNotice>();
+            _session.ConfirmedRejection += raised.Add;
+
+            Assert.That(_session.Select(Target(_rapier), NpcUpgradeOperation.PrimaryScaling), Is.False, "missing materials");
+            Assert.That(_session.Message, Is.EqualTo("Faltan materiales en el Inventario; los del Stash no se usan para mejorar."));
+            bool canMutate = false;
+            using var locked = new TownUpgradeSession(_store, _coordinator, _catalog, TownMerchantType.Blacksmith, () => canMutate);
+            locked.ConfirmedRejection += raised.Add;
+            Assert.That(locked.Select(locked.Targets().Single(t => t.LootId == _armor), NpcUpgradeOperation.ArmorLevel), Is.False, "Ready lock");
+            Assert.That(locked.Message, Is.EqualTo(TownUpgradeSession.BuildLockedMessage));
+
+            Assert.That(_session.Select(Target(_armor), NpcUpgradeOperation.ArmorLevel), Is.True);
+            var applied = _store.ApplyConfirmedUpgrade(SuccessResult(), 7);
+            Assert.That(applied, Is.EqualTo(StashOperationResult.Success));
+            Assert.That(_session.Message, Is.EqualTo(TownUpgradeSession.FailureMessage("REVISION_CONFLICT")), "stale preview, rejected inline");
+
+            Assert.That(raised, Is.Empty, "nothing was sent in any of these");
+            Assert.That(_remote.Calls, Is.Zero);
+        }
+
+        [Test]
+        public async Task ConfirmedRejection_ABackendRejectionRaisesOneNoticeNamingTheOperation()
+        {
+            var raised = new List<MerchantRejectionNotice>();
+            _session.ConfirmedRejection += raised.Add;
+            Assert.That(_session.Select(Target(_armor), NpcUpgradeOperation.ArmorLevel), Is.True);
+            _remote.Error = new BackendError { error = "INSUFFICIENT_FUNDS" };
+
+            var pending = _session.ConfirmAsync();
+            Assert.That(raised, Is.Empty, "nothing is rejected while the request is in flight");
+            _remote.Gate.SetResult(false);
+            await pending;
+
+            Assert.That(raised, Has.Count.EqualTo(1));
+            Assert.That(raised[0].Title, Is.EqualTo("No se pudo mejorar la armadura"));
+            Assert.That(raised[0].Body, Is.EqualTo("Oro insuficiente para esta mejora"));
+            Assert.That(raised[0].Body, Is.EqualTo(_session.Message), "the popup repeats the persistent inline line");
+        }
+
+        [Test]
+        public async Task ConfirmedRejection_ASuccessRaisesNothing()
+        {
+            var raised = new List<MerchantRejectionNotice>();
+            _session.ConfirmedRejection += raised.Add;
+            Assert.That(_session.Select(Target(_armor), NpcUpgradeOperation.ArmorLevel), Is.True);
+            _remote.Result = SuccessResult();
+            var pending = _session.ConfirmAsync();
+            _remote.Gate.SetResult(true);
+            await pending;
+
+            Assert.That(_session.Message, Is.EqualTo("Mejora aplicada"));
+            Assert.That(raised, Is.Empty);
+        }
+
         [TestCase("INSUFFICIENT_FUNDS", "Oro insuficiente para esta mejora")]
         [TestCase("INSUFFICIENT_MATERIALS", "Faltan materiales en el Inventario; los del Stash no se usan para mejorar.")]
         [TestCase("UPGRADE_LIMIT_REACHED", NpcUpgradeMessages.NpcLimit)]

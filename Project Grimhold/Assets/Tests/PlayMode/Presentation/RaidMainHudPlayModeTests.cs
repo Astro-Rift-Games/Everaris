@@ -409,6 +409,47 @@ namespace Tests.PlayMode.Presentation
         }
 
         [UnityTest]
+        public IEnumerator AGemSocketRejection_ShowsTheHudNotice_WhileTheInventoryIsClosed()
+        {
+            yield return StartRunner();
+            NetworkObject playerPrefab = LoadPrefab(PlayerPrefabGuid);
+            NetworkObject participantPrefab = LoadPrefab(ParticipantPrefabGuid);
+            NetworkObject participantObject = _runner.Spawn(
+                participantPrefab,
+                Vector3.zero,
+                Quaternion.identity,
+                _runner.LocalPlayer,
+                (_, spawnedObject) => spawnedObject.GetComponent<NetworkRaidParticipant>()
+                    .Initialize("local-profile", CreateParticipantId(1),
+                        ProgressionBalanceDefaults.InitialCharacterAttributeState,
+                        ExperienceCurve.InitialLevel, 0, "raid-generation"));
+            _localPlayer = _runner.Spawn(
+                playerPrefab,
+                Vector3.zero,
+                Quaternion.identity,
+                _runner.LocalPlayer,
+                (_, spawnedObject) => spawnedObject.GetComponent<RaidAvatarParticipantLink>().Initialize(participantObject));
+            Assert.That(participantObject.GetComponent<NetworkRaidParticipant>().TrySetCurrentAvatar(_localPlayer), Is.True);
+            _runner.SetPlayerObject(_runner.LocalPlayer, participantObject);
+            RaidInventoryPresenter inventory = _localPlayer.GetComponentInChildren<RaidInventoryPresenter>(true);
+            RaidStatusFeedbackView feedback = _localPlayer.GetComponentInChildren<RaidStatusFeedbackView>(true);
+            FieldInfo sessionField = typeof(RaidInventoryPresenter).GetField("_raidGemSession", BindingFlags.Instance | BindingFlags.NonPublic);
+            yield return WaitUntil(() => sessionField.GetValue(inventory) != null, "The Raid inventory never bound its gem socketing session.");
+            Assert.That(inventory.IsOpen, Is.False, "The inventory modal is closed: only the HUD can tell the player.");
+            var session = (RaidGemSocketSession)sessionField.GetValue(inventory);
+            // The session's own Rejected event, raised the way its rejection paths raise it (they are covered by RaidGemSocketingPlayModeTests).
+            var rejected = (Action<string>)typeof(RaidGemSocketSession).GetField("Rejected", BindingFlags.Instance | BindingFlags.NonPublic).GetValue(session);
+            Assert.That(rejected, Is.Not.Null, "The inventory presenter listens to the session's rejections.");
+
+            rejected("El daño canceló el engarce");
+
+            var noticeRoot = (GameObject)typeof(RaidStatusFeedbackView).GetField("_noticeRoot", BindingFlags.Instance | BindingFlags.NonPublic).GetValue(feedback);
+            var noticeText = (TMPro.TMP_Text)typeof(RaidStatusFeedbackView).GetField("_noticeText", BindingFlags.Instance | BindingFlags.NonPublic).GetValue(feedback);
+            Assert.That(noticeRoot.activeSelf, Is.True, "the non-blocking HUD notice is on screen");
+            Assert.That(noticeText.text, Is.EqualTo("El daño canceló el engarce"));
+        }
+
+        [UnityTest]
         public IEnumerator SingleRunnerResolvesDuoPlaceholderAvatarChangesAndDefeat()
         {
             yield return StartRunner();

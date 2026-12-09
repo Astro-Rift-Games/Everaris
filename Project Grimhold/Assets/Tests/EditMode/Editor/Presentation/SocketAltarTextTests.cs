@@ -139,12 +139,12 @@ namespace Tests.EditMode.Presentation
                 Is.EqualTo("Ranura desbloqueada"));
         }
 
-        [TestCase(SocketAltarOutcomeReason.Damage, "Ritual interrumpido: daño recibido")]
-        [TestCase(SocketAltarOutcomeReason.OutOfRange, "Ritual interrumpido: te alejaste del Altar")]
-        [TestCase(SocketAltarOutcomeReason.Cancelled, "Ritual cancelado")]
-        [TestCase(SocketAltarOutcomeReason.Dead, "Ritual interrumpido: abatido o muerto")]
-        [TestCase(SocketAltarOutcomeReason.Downed, "Ritual interrumpido: abatido o muerto")]
-        [TestCase(SocketAltarOutcomeReason.Disconnected, "Ritual interrumpido: desconexión")]
+        [TestCase(SocketAltarOutcomeReason.Damage, "El ritual se interrumpió por daño. No se consumió nada.")]
+        [TestCase(SocketAltarOutcomeReason.OutOfRange, "El ritual se interrumpió porque te alejaste del Altar. No se consumió nada.")]
+        [TestCase(SocketAltarOutcomeReason.Cancelled, "Ritual cancelado. No se consumió nada.")]
+        [TestCase(SocketAltarOutcomeReason.Dead, "El ritual se interrumpió porque estás abatido o muerto. No se consumió nada.")]
+        [TestCase(SocketAltarOutcomeReason.Downed, "El ritual se interrumpió porque estás abatido o muerto. No se consumió nada.")]
+        [TestCase(SocketAltarOutcomeReason.Disconnected, "El ritual se interrumpió por desconexión. No se consumió nada.")]
         public void Outcome_Interrupted_NamesTheReason(SocketAltarOutcomeReason reason, string expected)
         {
             Assert.That(SocketAltarText.Outcome(Event(SocketAltarOutcomeKind.Interrupted, reason)), Is.EqualTo(expected));
@@ -157,7 +157,7 @@ namespace Tests.EditMode.Presentation
             SocketAltarOutcomeEvent ended = Event(SocketAltarOutcomeKind.Interrupted, SocketAltarOutcomeReason.RuleRejected,
                 SocketAltarFailure.InsufficientMaterials);
 
-            Assert.That(SocketAltarText.Outcome(ended), Is.EqualTo("Materiales insuficientes"));
+            Assert.That(SocketAltarText.Outcome(ended), Is.EqualTo("Materiales insuficientes. No se consumió nada."));
         }
 
         [TestCase(SocketAltarOutcomeReason.Spent)]
@@ -165,14 +165,14 @@ namespace Tests.EditMode.Presentation
         [TestCase(SocketAltarOutcomeReason.None)]
         public void Outcome_InterruptedWithAReasonOnlyARequestCanHave_IsAGenericInterruption(SocketAltarOutcomeReason reason)
         {
-            Assert.That(SocketAltarText.Outcome(Event(SocketAltarOutcomeKind.Interrupted, reason)), Is.EqualTo("Ritual interrumpido"));
+            Assert.That(SocketAltarText.Outcome(Event(SocketAltarOutcomeKind.Interrupted, reason)), Is.EqualTo("El ritual se interrumpió. No se consumió nada."));
         }
 
         [TestCase(SocketAltarOutcomeReason.Reserved, "Altar en uso")]
         [TestCase(SocketAltarOutcomeReason.Spent, "Altar agotado")]
         [TestCase(SocketAltarOutcomeReason.OutOfRange, "Estás demasiado lejos del Altar")]
-        [TestCase(SocketAltarOutcomeReason.Dead, "No se puede usar el Altar abatido o muerto")]
-        [TestCase(SocketAltarOutcomeReason.Downed, "No se puede usar el Altar abatido o muerto")]
+        [TestCase(SocketAltarOutcomeReason.Dead, "No puedes usar el Altar mientras estás abatido o muerto.")]
+        [TestCase(SocketAltarOutcomeReason.Downed, "No puedes usar el Altar mientras estás abatido o muerto.")]
         [TestCase(SocketAltarOutcomeReason.Damage, "Solicitud inválida")]
         [TestCase(SocketAltarOutcomeReason.Cancelled, "Solicitud inválida")]
         [TestCase(SocketAltarOutcomeReason.Disconnected, "Solicitud inválida")]

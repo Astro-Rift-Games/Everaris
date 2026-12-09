@@ -117,6 +117,54 @@ without the component is ignored.
 Container and inventory slots keep their existing transfer and capacity feedback (TASK-183); it is
 not replaced.
 
+## Rejection notices
+
+A rejection is a refusal the player must not miss, so it is told outside the panel it happened in. The inline line of the panel
+stays as the persistent state; the notice repeats its text and changes nothing else. No new shared HUD component or event bus was
+added: each place reuses a view it already had.
+
+| Where | Channel | Time and input |
+|---|---|---|
+| Town (merchant shell) | `MerchantRejectionPopupView`: title, body, one "Entendido" button. | Modal over the shell, its full-screen raycast blocker keeps the panel behind unclickable. |
+| Dungeon (Raid) | `RaidHudPresenter.ShowNotice` → `RaidStatusFeedbackView` notice. | Unscaled time, 3 s, no input capture. |
+
+### Town popup
+
+- The popup is the last child of `MerchantShopUI.prefab` (above the shared tooltip), assigned to `MerchantShopUI._rejectionPopup`, so
+  every operation that runs in the shell shares it: gem fusion, extraction, destruction and imbuing (Gemas tab), the Mejoras tab
+  (socket unlock, scaling, armor level), and shop purchases, sales and buybacks. Town socketing is not routed here:
+  `GemInstallConfirmationView` already shows its confirmed results in its own modal.
+- Trigger rule: **after the player confirmed**. Each flow raises one typed event when a confirmed operation ends without a confirmed
+  result: `MerchantGemOperationFlow.ConfirmedRejection` (re-exposed by the fusion, piece-operation and imbue sessions),
+  `TownUpgradeSession.ConfirmedRejection` and `MerchantShopUI.RejectionConfirmed` (`PresentResult` of anything but `Success` or
+  `AlreadyApplied`). A backend rejection, an unconfirmed outcome (timeout, failed reconciliation) and a refusal at send time all count:
+  the `StashTransferCoordinator` can refuse inside its exclusive queue without calling the backend (`REVISION_CONFLICT`,
+  `RESERVATION_PENDING`, `INVENTORY_MIGRATION_REQUIRED`, missing remote service), and the shop can fail to submit
+  (`SubmissionFailed`); the player already confirmed, so the popup tells them. `TownMerchantPresenter`
+  subscribes and presents the popup; the title names the operation (`MerchantRejectionNotice`) and the body is the inline message.
+- Never raised before the player confirms: the Ready lock, a trade in flight, a missing inventory migration, a pending Raid reservation,
+  a stale preview (a revision conflict observed while the confirmation is still open) and every disabled-confirm reason (see Inline only)
+  stay inline.
+- Input: the close input (`InventoryCloseRequested`, Escape) and Interact first close an open popup and are consumed, so the panel behind it
+  stays open; with no popup they close the panel as before. `PlayerInputReader` invokes every close handler without short-circuit, so
+  `TownMerchantPresenter` checks `RejectionPopup.IsOpen` itself. Closing the panel or unbinding the shell hides the popup.
+
+### Dungeon notice
+
+- Raid socketing: `RaidGemSocketSession.Rejected` is raised by every rejection (a drop that cannot socket, damage or a stale preview
+  closing the window, a refused or failed request); a plain cancel and a success never raise it. `RaidInventoryPresenter` forwards it to
+  the `hudNotice` delegate that `LocalPlayerHudBinder` passes at bind time (`RaidHudPresenter.ShowNotice`), so it reaches the HUD with the
+  inventory closed.
+- Socket Altar: `SocketAltarSession.Notice` carries a completed ritual and every rejection or interruption of the local player, with the
+  panel open or closed. `SocketAltarPresenter` sends it, and the refused Interact of an unavailable Altar, to the same delegate.
+  `InteractionHudPresenter.ShowStatusFeedback` was not used: it lasts 1.25 s on scaled time and shares its root with the lockpick bar.
+- No Negative colour role yet: `RaidStatusFeedbackView` has one text style for every notice.
+
+### Inline only
+
+Pre-confirmation guidance (why a row is disabled, a cost not yet affordable, empty states), successes and the irreversible warnings of a
+preview stay in the panel. A disabled confirm with its reason is not a rejection.
+
 ## Scene transitions
 
 `SceneTransitionFader` (`SceneTransitionFader.prefab`) is nested under the

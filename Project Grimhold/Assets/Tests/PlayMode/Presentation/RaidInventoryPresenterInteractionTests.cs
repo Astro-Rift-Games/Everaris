@@ -1640,6 +1640,61 @@ namespace Tests.PlayMode.Presentation
             Assert.That(bones[0].HasSourceUnitAddress, Is.False, "Stacks keep the aggregate request path.");
         }
 
+        // Gem audit P1 (S4 wiring): the Raid carries a gem's catalog index only, so a loose gem shows the effect its definition (type
+        // and size) gives it, from the presenter's configured GemEffectConfig, and never a secondary effect.
+        [UnityTest, Category(PhysicalUiCategory)]
+        public IEnumerator RaidBackpack_ALooseGemTooltipShowsItsPrimaryEffectAndNoSecondary()
+        {
+            yield return BeginPhysicalUi();
+            var perfect = new LootId("GEM_SWIFTNESS_PERFECT");
+            Definition(perfect);
+            yield return UiTick(() => GrantUiLoot(perfect, 1, RaidLootOrigin.Dungeon));
+            InvokeMethod(_presenter, "RefreshPlayerPanel");
+
+            RaidInventorySlotData gem = Array.Find(Array.ConvertAll(PlayerSlots(), SlotData),
+                data => data.IsOccupied && data.LootId == perfect);
+
+            Assert.That(gem.IsOccupied, Is.True, "The gem reached the backpack.");
+            Assert.That(gem.Tooltip.Details.Properties, Is.EqualTo(new[]
+            {
+                new EquipmentTooltipProperty("Categoría", "Ofensiva"),
+                new EquipmentTooltipProperty("Efecto", "+10% velocidad de ataque")
+            }));
+        }
+
+        [UnityTest, Category(PhysicalUiCategory)]
+        public IEnumerator RaidContainer_ALooseGemTooltipShowsItsPrimaryEffect_AndASocketedWeaponStillShowsNoGemEffectLine()
+        {
+            yield return BeginPhysicalUi();
+            var fragment = new LootId("GEM_FORTITUDE_FRAGMENT");
+            Definition(fragment);
+            NetworkLootContainer container = BindUiWeaponContainer();
+            WeaponInstanceModifiersNetworkData socketed = SocketedSwordData();
+            yield return UiTick(() =>
+            {
+                GrantContainerUnit(container, socketed);
+                var request = new LootTransferRequest(new EntityId(int.MaxValue), container.Id, fragment, 1, _uiRunner.Tick);
+                Assert.That(container.ValidateReceive(request), Is.EqualTo(LootTransferFailureReason.None));
+                Assert.That(RaidLootOriginTransfer.TryCreate(PlayerOrigin(2), 1, out RaidLootOriginTransfer transfer), Is.True);
+                Assert.That(container.ValidateRaidLootOriginReceive(request, transfer), Is.EqualTo(LootTransferFailureReason.None));
+                container.CommitRaidLootReceive(request, transfer);
+            });
+            InvokeMethod(_presenter, "RefreshContainerPanel");
+
+            RaidInventorySlotData[] gems = ContainerCells(fragment);
+            Assert.That(gems, Has.Length.EqualTo(1));
+            Assert.That(gems[0].Tooltip.Details.Properties, Is.EqualTo(new[]
+            {
+                new EquipmentTooltipProperty("Categoría", "Defensiva"),
+                new EquipmentTooltipProperty("Efecto", "+10 HP")
+            }));
+            RaidInventorySlotData[] swords = ContainerCells(UiSword);
+            Assert.That(swords, Has.Length.EqualTo(2));
+            Assert.That(swords[1].Tooltip.Body, Does.Contain("Fragmento de Fortaleza"));
+            Assert.That(swords[1].Tooltip.Body, Does.Not.Contain("+10 HP"),
+                "Raid equipment tooltips still list no gem effect lines (ItemInstanceArchitecture 6.6).");
+        }
+
         [UnityTest, Category(PhysicalUiCategory)]
         public IEnumerator PhysicalContainer_SelectingAWeaponCellWithdrawsExactlyThatUnit()
         {

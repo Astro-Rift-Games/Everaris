@@ -23,6 +23,13 @@ public sealed class MerchantGemOperationFlow : IDisposable
 
     public event Action Changed;
 
+    /// <summary>
+    /// The player confirmed and the operation ended without a confirmed result: a backend rejection, a refusal of the coordinator when it
+    /// sends (for example a revision conflict or a pending Raid reservation that appeared after confirming) or an unconfirmed outcome.
+    /// Never raised by <see cref="Reject"/>, the gate checks or a conflict observed while still confirming: those stay inline.
+    /// </summary>
+    public event Action<MerchantRejectionNotice> ConfirmedRejection;
+
     /// <summary>A request is frozen and waits for the player's explicit confirmation.</summary>
     public bool IsConfirming { get; private set; }
     /// <summary>The last attempt ended without a confirmed result and the same request can be resent.</summary>
@@ -133,10 +140,12 @@ public sealed class MerchantGemOperationFlow : IDisposable
         IsConfirming = false;
         SetMessage(null, UpgradeFeedbackKind.Progress);
         Changed?.Invoke();
+        MerchantRejectionNotice? rejection = null;
         try
         {
             StashTransferOutcome outcome = send != null ? await send() : StashTransferOutcome.Unavailable();
             SetMessage(MerchantGemOperationText.OutcomeMessage(outcome, _operation), MerchantGemOperationText.OutcomeKind(outcome));
+            if (MessageKind == UpgradeFeedbackKind.Error) rejection = MerchantRejectionNotice.ForGemOperation(_operation, _message);
             if (outcome.IsSuccess || outcome.Status == StashTransferStatus.Diverged)
             {
                 Disarm();
@@ -153,6 +162,9 @@ public sealed class MerchantGemOperationFlow : IDisposable
             _isPending = false;
             if (!_disposed) Changed?.Invoke();
         }
+
+        // After the state settled: the popup repeats the inline line and nothing else changes.
+        if (rejection.HasValue && !_disposed) ConfirmedRejection?.Invoke(rejection.Value);
     }
 
     private void Disarm()
@@ -186,5 +198,6 @@ public sealed class MerchantGemOperationFlow : IDisposable
             _coordinator.GemInstallPendingChanged -= OnPendingChanged;
         }
         Changed = null;
+        ConfirmedRejection = null;
     }
 }

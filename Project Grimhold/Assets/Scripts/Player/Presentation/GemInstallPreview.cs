@@ -55,7 +55,8 @@ public sealed class GemInstallPreview
         return $"{SocketsLabel} {before} {Arrow} {after}";
     }
 
-    private static string LabelFor(GemEffectCategory category) => category switch
+    /// <summary>"Ofensiva", "Defensiva" or "Utilidad": the one name of an effect category, also used by the gem tooltip.</summary>
+    public static string LabelFor(GemEffectCategory category) => category switch
     {
         GemEffectCategory.Offensive => "Ofensiva",
         GemEffectCategory.Defensive => "Defensiva",

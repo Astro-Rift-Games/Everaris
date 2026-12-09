@@ -37,11 +37,11 @@ namespace Tests.EditMode.Presentation
 
             Assert.That(model.Modes.Select(m => (m.Operation, m.Label, m.IsSelected)), Is.EqualTo(new[]
             {
-                (MerchantGemOperation.Removal, "Quitar gemas", true),
+                (MerchantGemOperation.Removal, "Destruir gemas", true),
                 (MerchantGemOperation.Imbuing, "Imbuir", false)
             }));
-            Assert.That(model.Title, Is.EqualTo("Quitar gemas"));
-            Assert.That(model.PrimaryLabel, Is.EqualTo("Quitar gemas"));
+            Assert.That(model.Title, Is.EqualTo("Destruir gemas"));
+            Assert.That(model.PrimaryLabel, Is.EqualTo("Destruir gemas"));
         }
 
         [Test]
@@ -390,7 +390,7 @@ namespace Tests.EditMode.Presentation
             Assert.That(_fx.Session.HasPiece || _fx.Session.HasGem, Is.False, "leaving a mode drops its selection");
             var model = _presentation.Current;
             Assert.That(model.SelectedOperation, Is.EqualTo(MerchantGemOperation.Removal));
-            Assert.That(model.Title, Is.EqualTo("Quitar gemas"));
+            Assert.That(model.Title, Is.EqualTo("Destruir gemas"));
             Assert.That(model.Subtitle, Is.EqualTo(MerchantGemOperationText.SelectPieceHint));
             Assert.That(model.Rows, Is.Not.Empty);
             Assert.That(model.Rows.Select(r => r.LootId), Has.None.StartWith("GEM_"), "removal lists pieces, never the loose gems");
