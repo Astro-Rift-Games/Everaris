@@ -1,22 +1,22 @@
 {
   "schemaVersion": 1,
-  "rawCommits": 1525,
-  "canonicalEntries": 1522,
+  "rawCommits": 1531,
+  "canonicalEntries": 1528,
   "before": {
+    "Tests": 69,
+    "Features": 591,
     "Documentation": 160,
-    "Features": 587,
     "Bug Fixes": 262,
-    "Tests": 67,
     "Other Changes": 396,
     "Performance": 2,
     "Architecture & Infrastructure": 34,
     "Refactoring": 17
   },
   "after": {
+    "Tests": 74,
+    "Features": 735,
     "Documentation": 178,
-    "Features": 731,
     "Bug Fixes": 278,
-    "Tests": 72,
     "Other Changes": 195,
     "Architecture & Infrastructure": 7,
     "Performance": 2,
@@ -25,29 +25,29 @@
   },
   "systemCountsOverlap": true,
   "systems": {
-    "Build & Tooling": 814,
-    "Tests": 983,
+    "Build & Tooling": 815,
+    "Tests": 985,
+    "Networking & Sessions": 440,
+    "UI": 408,
+    "Persistence & Backend": 385,
+    "Unassigned": 64,
     "Inventory & Loot": 612,
-    "Persistence & Backend": 381,
     "Extraction": 222,
-    "Networking & Sessions": 439,
     "World & Visibility": 257,
     "Documentation": 523,
     "Combat": 521,
     "Audio": 81,
-    "UI": 407,
     "Art & Animation": 310,
     "Abilities": 178,
     "Input": 39,
-    "Unassigned": 63,
     "Movement": 127
   },
   "canonical": {
     "sections": {
+      "Tests": 74,
+      "Features": 734,
       "Documentation": 178,
-      "Features": 730,
       "Bug Fixes": 277,
-      "Tests": 72,
       "Other Changes": 194,
       "Architecture & Infrastructure": 7,
       "Performance": 2,
@@ -55,21 +55,21 @@
       "Refactoring": 30
     },
     "systems": {
-      "Build & Tooling": 812,
-      "Tests": 981,
+      "Build & Tooling": 813,
+      "Tests": 983,
+      "Networking & Sessions": 440,
+      "UI": 407,
+      "Persistence & Backend": 385,
+      "Unassigned": 64,
       "Inventory & Loot": 612,
-      "Persistence & Backend": 381,
       "Extraction": 222,
-      "Networking & Sessions": 439,
       "World & Visibility": 255,
       "Documentation": 521,
       "Combat": 519,
       "Audio": 81,
-      "UI": 406,
       "Art & Animation": 307,
       "Abilities": 176,
       "Input": 39,
-      "Unassigned": 63,
       "Movement": 127
     }
   },
@@ -79341,8 +79341,8 @@
       "title": "Unreleased",
       "version": "Unreleased",
       "tag": null,
-      "originalCommits": 648,
-      "canonicalEntries": 648
+      "originalCommits": 654,
+      "canonicalEntries": 654
     },
     {
       "key": "v0.5.0",
@@ -79386,6 +79386,490 @@
     }
   ],
   "commits": [
+    {
+      "sha": "2bc8cf17162d1edaec47bc77a99cec124c2d5b33",
+      "url": "https://github.com/Astro-Rift-Games/ProjectGrimhold/commit/2bc8cf17162d1edaec47bc77a99cec124c2d5b33",
+      "subject": "test(missions): add Unity weekly rotation, lifecycle and claim tests",
+      "body": "",
+      "date": "2026-12-09T00:48:09-03:00",
+      "files": [
+        "Project Grimhold/Assets/Tests/EditMode/Editor/Missions/RemoteMissionClaimServiceTests.cs",
+        "Project Grimhold/Assets/Tests/EditMode/Editor/Missions/TownMissionGuildPresenterTests.cs",
+        "Project Grimhold/Assets/Tests/EditMode/Editor/Missions/WeeklyMissionLifecycleTests.cs",
+        "Project Grimhold/Assets/Tests/EditMode/Editor/Missions/WeeklyMissionLifecycleTests.cs.meta",
+        "Project Grimhold/Assets/Tests/EditMode/Editor/Missions/WeeklyMissionRotationTests.cs",
+        "Project Grimhold/Assets/Tests/EditMode/Editor/Missions/WeeklyMissionRotationTests.cs.meta"
+      ],
+      "originalType": "test",
+      "originalScope": "missions",
+      "originalSection": "Tests",
+      "breaking": false,
+      "reverts": null,
+      "section": "Tests",
+      "confidence": "explicit",
+      "systems": [
+        "Build & Tooling",
+        "Tests"
+      ],
+      "evidence": [
+        {
+          "source": "type",
+          "value": "test",
+          "supports": "Tests"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/Missions/RemoteMissionClaimServiceTests.cs",
+          "supports": "Build & Tooling"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/Missions/TownMissionGuildPresenterTests.cs",
+          "supports": "Build & Tooling"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/Missions/WeeklyMissionLifecycleTests.cs",
+          "supports": "Build & Tooling"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/Missions/WeeklyMissionLifecycleTests.cs.meta",
+          "supports": "Build & Tooling"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/Missions/WeeklyMissionRotationTests.cs",
+          "supports": "Build & Tooling"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/Missions/WeeklyMissionRotationTests.cs.meta",
+          "supports": "Build & Tooling"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/Missions/RemoteMissionClaimServiceTests.cs",
+          "supports": "Tests"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/Missions/TownMissionGuildPresenterTests.cs",
+          "supports": "Tests"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/Missions/WeeklyMissionLifecycleTests.cs",
+          "supports": "Tests"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/Missions/WeeklyMissionLifecycleTests.cs.meta",
+          "supports": "Tests"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/Missions/WeeklyMissionRotationTests.cs",
+          "supports": "Tests"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/Missions/WeeklyMissionRotationTests.cs.meta",
+          "supports": "Tests"
+        },
+        {
+          "source": "message-term",
+          "value": "test",
+          "supports": "Tests"
+        }
+      ],
+      "diagnostics": [],
+      "generic": false,
+      "secondary": true
+    },
+    {
+      "sha": "47b2c33833dfccc6794c6bd884b1551a9cd0b80f",
+      "url": "https://github.com/Astro-Rift-Games/ProjectGrimhold/commit/47b2c33833dfccc6794c6bd884b1551a9cd0b80f",
+      "subject": "feat(missions): add weekly sync, Town hooks, atomic claim and Guild UI",
+      "body": "",
+      "date": "2026-12-09T00:48:09-03:00",
+      "files": [
+        "Project Grimhold/Assets/Prefabs/UI/Missions/TownMissionGuild.prefab",
+        "Project Grimhold/Assets/Scripts/Backend/MissionClient.cs",
+        "Project Grimhold/Assets/Scripts/Missions/Engine/PlayerMissionContributionLedger.cs",
+        "Project Grimhold/Assets/Scripts/Missions/Engine/RemoteMissionClaimService.cs",
+        "Project Grimhold/Assets/Scripts/Missions/Engine/TownMissionProgressReporter.cs",
+        "Project Grimhold/Assets/Scripts/Missions/Engine/TownMissionProgressReporter.cs.meta",
+        "Project Grimhold/Assets/Scripts/Player/Presentation/MissionBoardEntryUI.cs",
+        "Project Grimhold/Assets/Scripts/Player/Presentation/TownGemFusionSession.cs",
+        "Project Grimhold/Assets/Scripts/Player/Presentation/TownGemImbueSession.cs",
+        "Project Grimhold/Assets/Scripts/Player/Presentation/TownGemInstallSession.cs",
+        "Project Grimhold/Assets/Scripts/Player/Presentation/TownGemPieceOperationSession.cs",
+        "Project Grimhold/Assets/Scripts/Player/Presentation/TownMerchantPresenter.cs",
+        "Project Grimhold/Assets/Scripts/Player/Presentation/TownMissionGuildPresenter.cs",
+        "Project Grimhold/Assets/Scripts/Player/Presentation/TownMissionGuildView.cs",
+        "Project Grimhold/Assets/Scripts/Player/Presentation/TownUpgradeSession.cs",
+        "Project Grimhold/Assets/Scripts/Stash/LocalProfileSaveCodec.cs",
+        "Project Grimhold/Assets/Scripts/Stash/LocalProfileSnapshot.cs",
+        "Project Grimhold/Assets/Scripts/Stash/LocalProfileStore.cs"
+      ],
+      "originalType": "feat",
+      "originalScope": "missions",
+      "originalSection": "Features",
+      "breaking": false,
+      "reverts": null,
+      "section": "Features",
+      "confidence": "explicit",
+      "systems": [
+        "Networking & Sessions",
+        "UI",
+        "Persistence & Backend"
+      ],
+      "evidence": [
+        {
+          "source": "type",
+          "value": "feat",
+          "supports": "Features"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Scripts/Player/Presentation/TownGemFusionSession.cs",
+          "supports": "Networking & Sessions"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Scripts/Player/Presentation/TownGemImbueSession.cs",
+          "supports": "Networking & Sessions"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Scripts/Player/Presentation/TownGemInstallSession.cs",
+          "supports": "Networking & Sessions"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Scripts/Player/Presentation/TownGemPieceOperationSession.cs",
+          "supports": "Networking & Sessions"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Scripts/Player/Presentation/TownUpgradeSession.cs",
+          "supports": "Networking & Sessions"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Prefabs/UI/Missions/TownMissionGuild.prefab",
+          "supports": "UI"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Scripts/Player/Presentation/MissionBoardEntryUI.cs",
+          "supports": "UI"
+        },
+        {
+          "source": "message-term",
+          "value": "UI",
+          "supports": "UI"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Scripts/Backend/MissionClient.cs",
+          "supports": "Persistence & Backend"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Scripts/Stash/LocalProfileSaveCodec.cs",
+          "supports": "Persistence & Backend"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Scripts/Stash/LocalProfileSnapshot.cs",
+          "supports": "Persistence & Backend"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Scripts/Stash/LocalProfileStore.cs",
+          "supports": "Persistence & Backend"
+        }
+      ],
+      "diagnostics": [],
+      "generic": false,
+      "secondary": false
+    },
+    {
+      "sha": "3bfa17b253a4ccae4c9349b08ffa42edc07f50b9",
+      "url": "https://github.com/Astro-Rift-Games/ProjectGrimhold/commit/3bfa17b253a4ccae4c9349b08ffa42edc07f50b9",
+      "subject": "feat(missions): add Unity weekly mission domain, rotation and assets",
+      "body": "",
+      "date": "2026-12-09T00:48:09-03:00",
+      "files": [
+        "Project Grimhold/Assets/Scriptable Objects/Missions/MissionDefinitionCatalog.asset",
+        "Project Grimhold/Assets/Scriptable Objects/Missions/MissionGuildConfiguration.asset",
+        "Project Grimhold/Assets/Scriptable Objects/Missions/Weekly.meta",
+        "Project Grimhold/Assets/Scriptable Objects/Missions/Weekly/Mission_Weekly_01.asset",
+        "Project Grimhold/Assets/Scriptable Objects/Missions/Weekly/Mission_Weekly_01.asset.meta",
+        "Project Grimhold/Assets/Scriptable Objects/Missions/Weekly/Mission_Weekly_02.asset",
+        "Project Grimhold/Assets/Scriptable Objects/Missions/Weekly/Mission_Weekly_02.asset.meta",
+        "Project Grimhold/Assets/Scriptable Objects/Missions/Weekly/Mission_Weekly_03.asset",
+        "Project Grimhold/Assets/Scriptable Objects/Missions/Weekly/Mission_Weekly_03.asset.meta",
+        "Project Grimhold/Assets/Scriptable Objects/Missions/Weekly/Mission_Weekly_04.asset",
+        "Project Grimhold/Assets/Scriptable Objects/Missions/Weekly/Mission_Weekly_04.asset.meta",
+        "Project Grimhold/Assets/Scriptable Objects/Missions/Weekly/Mission_Weekly_05.asset",
+        "Project Grimhold/Assets/Scriptable Objects/Missions/Weekly/Mission_Weekly_05.asset.meta",
+        "Project Grimhold/Assets/Scriptable Objects/Missions/Weekly/Mission_Weekly_06.asset",
+        "Project Grimhold/Assets/Scriptable Objects/Missions/Weekly/Mission_Weekly_06.asset.meta",
+        "Project Grimhold/Assets/Scriptable Objects/Missions/Weekly/Mission_Weekly_07.asset",
+        "Project Grimhold/Assets/Scriptable Objects/Missions/Weekly/Mission_Weekly_07.asset.meta",
+        "Project Grimhold/Assets/Scriptable Objects/Missions/Weekly/Mission_Weekly_08.asset",
+        "Project Grimhold/Assets/Scriptable Objects/Missions/Weekly/Mission_Weekly_08.asset.meta",
+        "Project Grimhold/Assets/Scriptable Objects/Missions/Weekly/Mission_Weekly_09.asset",
+        "Project Grimhold/Assets/Scriptable Objects/Missions/Weekly/Mission_Weekly_09.asset.meta",
+        "Project Grimhold/Assets/Scripts/Missions/Definitions/MissionDefinitionCatalog.cs",
+        "Project Grimhold/Assets/Scripts/Missions/Definitions/MissionGuildConfiguration.cs",
+        "Project Grimhold/Assets/Scripts/Missions/Definitions/ObjectiveFamily.cs",
+        "Project Grimhold/Assets/Scripts/Missions/Definitions/RewardDefinition.cs",
+        "Project Grimhold/Assets/Scripts/Missions/Definitions/TownMissionActivityTargets.cs",
+        "Project Grimhold/Assets/Scripts/Missions/Definitions/TownMissionActivityTargets.cs.meta",
+        "Project Grimhold/Assets/Scripts/Missions/Engine/WeeklyMissionRotationConfig.cs",
+        "Project Grimhold/Assets/Scripts/Missions/Engine/WeeklyMissionRotationConfig.cs.meta",
+        "Project Grimhold/Assets/Scripts/Missions/Engine/WeeklyMissionRotationEngine.cs",
+        "Project Grimhold/Assets/Scripts/Missions/Engine/WeeklyMissionRotationEngine.cs.meta",
+        "Project Grimhold/Assets/Scripts/Missions/Engine/WeeklyRotationWindow.cs",
+        "Project Grimhold/Assets/Scripts/Missions/Engine/WeeklyRotationWindow.cs.meta",
+        "Project Grimhold/Assets/Scripts/Missions/State/MissionInstanceState.cs",
+        "Project Grimhold/Assets/Scripts/Missions/State/MissionLifecycleRules.cs",
+        "Project Grimhold/Assets/Scripts/Missions/State/MissionState.cs",
+        "Project Grimhold/Assets/Scripts/Missions/State/WeeklyMissionRotationState.cs",
+        "Project Grimhold/Assets/Scripts/Missions/State/WeeklyMissionRotationState.cs.meta"
+      ],
+      "originalType": "feat",
+      "originalScope": "missions",
+      "originalSection": "Features",
+      "breaking": false,
+      "reverts": null,
+      "section": "Features",
+      "confidence": "explicit",
+      "systems": [],
+      "evidence": [
+        {
+          "source": "type",
+          "value": "feat",
+          "supports": "Features"
+        }
+      ],
+      "diagnostics": [
+        {
+          "code": "unassigned-system",
+          "message": "No recognized exact path/scope token or bounded system term. Inspect the listed paths before assigning a system."
+        }
+      ],
+      "generic": false,
+      "secondary": false
+    },
+    {
+      "sha": "7210446ae3e79a5445dd7425bb533508ccbd2207",
+      "url": "https://github.com/Astro-Rift-Games/ProjectGrimhold/commit/7210446ae3e79a5445dd7425bb533508ccbd2207",
+      "subject": "test(backend): add weekly mission rotation, lifecycle and parity tests",
+      "body": "",
+      "date": "2026-12-09T00:47:59-03:00",
+      "files": [
+        "backend/tests/mission.catalog.parity.test.js",
+        "backend/tests/weekly.mission.lifecycle.test.js",
+        "backend/tests/weekly.mission.rotation.test.js"
+      ],
+      "originalType": "test",
+      "originalScope": "backend",
+      "originalSection": "Tests",
+      "breaking": false,
+      "reverts": null,
+      "section": "Tests",
+      "confidence": "explicit",
+      "systems": [
+        "Persistence & Backend",
+        "Tests"
+      ],
+      "evidence": [
+        {
+          "source": "type",
+          "value": "test",
+          "supports": "Tests"
+        },
+        {
+          "source": "path",
+          "value": "backend/tests/mission.catalog.parity.test.js",
+          "supports": "Persistence & Backend"
+        },
+        {
+          "source": "path",
+          "value": "backend/tests/weekly.mission.lifecycle.test.js",
+          "supports": "Persistence & Backend"
+        },
+        {
+          "source": "path",
+          "value": "backend/tests/weekly.mission.rotation.test.js",
+          "supports": "Persistence & Backend"
+        },
+        {
+          "source": "scope",
+          "value": "backend",
+          "supports": "Persistence & Backend"
+        },
+        {
+          "source": "message-term",
+          "value": "backend",
+          "supports": "Persistence & Backend"
+        },
+        {
+          "source": "path",
+          "value": "backend/tests/mission.catalog.parity.test.js",
+          "supports": "Tests"
+        },
+        {
+          "source": "path",
+          "value": "backend/tests/weekly.mission.lifecycle.test.js",
+          "supports": "Tests"
+        },
+        {
+          "source": "path",
+          "value": "backend/tests/weekly.mission.rotation.test.js",
+          "supports": "Tests"
+        },
+        {
+          "source": "message-term",
+          "value": "test",
+          "supports": "Tests"
+        }
+      ],
+      "diagnostics": [],
+      "generic": false,
+      "secondary": true
+    },
+    {
+      "sha": "7a6d89dbaf5052f23baa4786f58406e6ddb5aa66",
+      "url": "https://github.com/Astro-Rift-Games/ProjectGrimhold/commit/7a6d89dbaf5052f23baa4786f58406e6ddb5aa66",
+      "subject": "feat(backend): add weekly mission progress, expiration and gem claim",
+      "body": "",
+      "date": "2026-12-09T00:47:59-03:00",
+      "files": [
+        "backend/src/routes/mission.routes.js",
+        "backend/src/services/MissionClaimService.js",
+        "backend/src/services/WeeklyMissionService.js",
+        "backend/src/validators/mission.validators.js"
+      ],
+      "originalType": "feat",
+      "originalScope": "backend",
+      "originalSection": "Features",
+      "breaking": false,
+      "reverts": null,
+      "section": "Features",
+      "confidence": "explicit",
+      "systems": [
+        "Persistence & Backend"
+      ],
+      "evidence": [
+        {
+          "source": "type",
+          "value": "feat",
+          "supports": "Features"
+        },
+        {
+          "source": "path",
+          "value": "backend/src/routes/mission.routes.js",
+          "supports": "Persistence & Backend"
+        },
+        {
+          "source": "path",
+          "value": "backend/src/services/MissionClaimService.js",
+          "supports": "Persistence & Backend"
+        },
+        {
+          "source": "path",
+          "value": "backend/src/services/WeeklyMissionService.js",
+          "supports": "Persistence & Backend"
+        },
+        {
+          "source": "path",
+          "value": "backend/src/validators/mission.validators.js",
+          "supports": "Persistence & Backend"
+        },
+        {
+          "source": "scope",
+          "value": "backend",
+          "supports": "Persistence & Backend"
+        },
+        {
+          "source": "message-term",
+          "value": "backend",
+          "supports": "Persistence & Backend"
+        }
+      ],
+      "diagnostics": [],
+      "generic": false,
+      "secondary": false
+    },
+    {
+      "sha": "75a056a513b13326eb4c5e2043f33b2b8ebe9c7f",
+      "url": "https://github.com/Astro-Rift-Games/ProjectGrimhold/commit/75a056a513b13326eb4c5e2043f33b2b8ebe9c7f",
+      "subject": "feat(backend): add global weekly mission rotation and catalog",
+      "body": "",
+      "date": "2026-12-09T00:47:58-03:00",
+      "files": [
+        "backend/src/config/env.js",
+        "backend/src/config/missionCatalog.js",
+        "backend/src/models/Character.js",
+        "backend/src/services/WeeklyMissionRotationService.js"
+      ],
+      "originalType": "feat",
+      "originalScope": "backend",
+      "originalSection": "Features",
+      "breaking": false,
+      "reverts": null,
+      "section": "Features",
+      "confidence": "explicit",
+      "systems": [
+        "Persistence & Backend"
+      ],
+      "evidence": [
+        {
+          "source": "type",
+          "value": "feat",
+          "supports": "Features"
+        },
+        {
+          "source": "path",
+          "value": "backend/src/config/env.js",
+          "supports": "Persistence & Backend"
+        },
+        {
+          "source": "path",
+          "value": "backend/src/config/missionCatalog.js",
+          "supports": "Persistence & Backend"
+        },
+        {
+          "source": "path",
+          "value": "backend/src/models/Character.js",
+          "supports": "Persistence & Backend"
+        },
+        {
+          "source": "path",
+          "value": "backend/src/services/WeeklyMissionRotationService.js",
+          "supports": "Persistence & Backend"
+        },
+        {
+          "source": "scope",
+          "value": "backend",
+          "supports": "Persistence & Backend"
+        },
+        {
+          "source": "message-term",
+          "value": "backend",
+          "supports": "Persistence & Backend"
+        }
+      ],
+      "diagnostics": [],
+      "generic": false,
+      "secondary": false
+    },
     {
       "sha": "93e608b446450838102f6f5517063fd57fe89826",
       "url": "https://github.com/Astro-Rift-Games/ProjectGrimhold/commit/93e608b446450838102f6f5517063fd57fe89826",

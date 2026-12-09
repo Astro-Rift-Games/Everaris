@@ -4,32 +4,349 @@
 
 Release: Unreleased
 
-648 original commits; 648 canonical entries.
+654 original commits; 654 canonical entries.
 
 ## Canonical classification
 
-271 features; 184 bug fixes; 2 performance; 4 refactoring; 2 architecture & infrastructure; 88 documentation; 43 tests; 21 maintenance; 33 other changes
+275 features; 184 bug fixes; 2 performance; 4 refactoring; 2 architecture & infrastructure; 88 documentation; 45 tests; 21 maintenance; 33 other changes
 
 | System | Features | Fixes | Refactors / perf | Infrastructure | Secondary | Reverts / other |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: |
 | Abilities | 39 | 20 | 1 | 0 | 13 | 1 |
 | Art & Animation | 57 | 18 | 3 | 0 | 12 | 10 |
 | Audio | 30 | 5 | 0 | 0 | 8 | 8 |
-| Build & Tooling | 189 | 115 | 5 | 2 | 55 | 7 |
+| Build & Tooling | 189 | 115 | 5 | 2 | 56 | 7 |
 | Combat | 116 | 49 | 2 | 0 | 35 | 3 |
 | Documentation | 83 | 61 | 1 | 0 | 33 | 2 |
 | Extraction | 44 | 38 | 2 | 0 | 14 | 5 |
 | Input | 4 | 2 | 0 | 1 | 2 | 2 |
 | Inventory & Loot | 149 | 94 | 4 | 2 | 41 | 6 |
 | Movement | 20 | 10 | 0 | 0 | 7 | 1 |
-| Networking & Sessions | 92 | 63 | 0 | 0 | 26 | 2 |
-| Persistence & Backend | 83 | 79 | 2 | 1 | 27 | 4 |
-| Tests | 231 | 157 | 5 | 2 | 63 | 4 |
-| UI | 68 | 38 | 2 | 0 | 21 | 9 |
-| Unassigned | 1 | 5 | 1 | 0 | 36 | 2 |
+| Networking & Sessions | 93 | 63 | 0 | 0 | 26 | 2 |
+| Persistence & Backend | 86 | 79 | 2 | 1 | 28 | 4 |
+| Tests | 231 | 157 | 5 | 2 | 65 | 4 |
+| UI | 69 | 38 | 2 | 0 | 21 | 9 |
+| Unassigned | 2 | 5 | 1 | 0 | 36 | 2 |
 | World & Visibility | 80 | 38 | 2 | 0 | 11 | 16 |
 
 ## Original commit records
+
+### 2bc8cf17162d1edaec47bc77a99cec124c2d5b33
+
+[2bc8cf17162d1edaec47bc77a99cec124c2d5b33](https://github.com/Astro-Rift-Games/ProjectGrimhold/commit/2bc8cf17162d1edaec47bc77a99cec124c2d5b33)
+
+Date: 2026-12-09T00:48:09-03:00 · Classification: Tests (explicit) · Systems: Build & Tooling, Tests
+
+Flags: secondary
+
+#### Original subject
+
+```text
+test(missions): add Unity weekly rotation, lifecycle and claim tests
+```
+
+#### Original body
+
+```text
+
+```
+
+#### Changed paths
+
+```text
+Project Grimhold/Assets/Tests/EditMode/Editor/Missions/RemoteMissionClaimServiceTests.cs
+Project Grimhold/Assets/Tests/EditMode/Editor/Missions/TownMissionGuildPresenterTests.cs
+Project Grimhold/Assets/Tests/EditMode/Editor/Missions/WeeklyMissionLifecycleTests.cs
+Project Grimhold/Assets/Tests/EditMode/Editor/Missions/WeeklyMissionLifecycleTests.cs.meta
+Project Grimhold/Assets/Tests/EditMode/Editor/Missions/WeeklyMissionRotationTests.cs
+Project Grimhold/Assets/Tests/EditMode/Editor/Missions/WeeklyMissionRotationTests.cs.meta
+```
+
+#### Classification evidence
+
+- type → Tests: test
+- path → Build &amp; Tooling: Project Grimhold/Assets/Tests/EditMode/Editor/Missions/RemoteMissionClaimServiceTests.cs
+- path → Build &amp; Tooling: Project Grimhold/Assets/Tests/EditMode/Editor/Missions/TownMissionGuildPresenterTests.cs
+- path → Build &amp; Tooling: Project Grimhold/Assets/Tests/EditMode/Editor/Missions/WeeklyMissionLifecycleTests.cs
+- path → Build &amp; Tooling: Project Grimhold/Assets/Tests/EditMode/Editor/Missions/WeeklyMissionLifecycleTests.cs.meta
+- path → Build &amp; Tooling: Project Grimhold/Assets/Tests/EditMode/Editor/Missions/WeeklyMissionRotationTests.cs
+- path → Build &amp; Tooling: Project Grimhold/Assets/Tests/EditMode/Editor/Missions/WeeklyMissionRotationTests.cs.meta
+- path → Tests: Project Grimhold/Assets/Tests/EditMode/Editor/Missions/RemoteMissionClaimServiceTests.cs
+- path → Tests: Project Grimhold/Assets/Tests/EditMode/Editor/Missions/TownMissionGuildPresenterTests.cs
+- path → Tests: Project Grimhold/Assets/Tests/EditMode/Editor/Missions/WeeklyMissionLifecycleTests.cs
+- path → Tests: Project Grimhold/Assets/Tests/EditMode/Editor/Missions/WeeklyMissionLifecycleTests.cs.meta
+- path → Tests: Project Grimhold/Assets/Tests/EditMode/Editor/Missions/WeeklyMissionRotationTests.cs
+- path → Tests: Project Grimhold/Assets/Tests/EditMode/Editor/Missions/WeeklyMissionRotationTests.cs.meta
+- message-term → Tests: test
+
+#### Diagnostics
+
+- No classification ambiguity detected.
+
+### 47b2c33833dfccc6794c6bd884b1551a9cd0b80f
+
+[47b2c33833dfccc6794c6bd884b1551a9cd0b80f](https://github.com/Astro-Rift-Games/ProjectGrimhold/commit/47b2c33833dfccc6794c6bd884b1551a9cd0b80f)
+
+Date: 2026-12-09T00:48:09-03:00 · Classification: Features (explicit) · Systems: Networking & Sessions, UI, Persistence & Backend
+
+Flags: primary or unclassified
+
+#### Original subject
+
+```text
+feat(missions): add weekly sync, Town hooks, atomic claim and Guild UI
+```
+
+#### Original body
+
+```text
+
+```
+
+#### Changed paths
+
+```text
+Project Grimhold/Assets/Prefabs/UI/Missions/TownMissionGuild.prefab
+Project Grimhold/Assets/Scripts/Backend/MissionClient.cs
+Project Grimhold/Assets/Scripts/Missions/Engine/PlayerMissionContributionLedger.cs
+Project Grimhold/Assets/Scripts/Missions/Engine/RemoteMissionClaimService.cs
+Project Grimhold/Assets/Scripts/Missions/Engine/TownMissionProgressReporter.cs
+Project Grimhold/Assets/Scripts/Missions/Engine/TownMissionProgressReporter.cs.meta
+Project Grimhold/Assets/Scripts/Player/Presentation/MissionBoardEntryUI.cs
+Project Grimhold/Assets/Scripts/Player/Presentation/TownGemFusionSession.cs
+Project Grimhold/Assets/Scripts/Player/Presentation/TownGemImbueSession.cs
+Project Grimhold/Assets/Scripts/Player/Presentation/TownGemInstallSession.cs
+Project Grimhold/Assets/Scripts/Player/Presentation/TownGemPieceOperationSession.cs
+Project Grimhold/Assets/Scripts/Player/Presentation/TownMerchantPresenter.cs
+Project Grimhold/Assets/Scripts/Player/Presentation/TownMissionGuildPresenter.cs
+Project Grimhold/Assets/Scripts/Player/Presentation/TownMissionGuildView.cs
+Project Grimhold/Assets/Scripts/Player/Presentation/TownUpgradeSession.cs
+Project Grimhold/Assets/Scripts/Stash/LocalProfileSaveCodec.cs
+Project Grimhold/Assets/Scripts/Stash/LocalProfileSnapshot.cs
+Project Grimhold/Assets/Scripts/Stash/LocalProfileStore.cs
+```
+
+#### Classification evidence
+
+- type → Features: feat
+- path → Networking &amp; Sessions: Project Grimhold/Assets/Scripts/Player/Presentation/TownGemFusionSession.cs
+- path → Networking &amp; Sessions: Project Grimhold/Assets/Scripts/Player/Presentation/TownGemImbueSession.cs
+- path → Networking &amp; Sessions: Project Grimhold/Assets/Scripts/Player/Presentation/TownGemInstallSession.cs
+- path → Networking &amp; Sessions: Project Grimhold/Assets/Scripts/Player/Presentation/TownGemPieceOperationSession.cs
+- path → Networking &amp; Sessions: Project Grimhold/Assets/Scripts/Player/Presentation/TownUpgradeSession.cs
+- path → UI: Project Grimhold/Assets/Prefabs/UI/Missions/TownMissionGuild.prefab
+- path → UI: Project Grimhold/Assets/Scripts/Player/Presentation/MissionBoardEntryUI.cs
+- message-term → UI: UI
+- path → Persistence &amp; Backend: Project Grimhold/Assets/Scripts/Backend/MissionClient.cs
+- path → Persistence &amp; Backend: Project Grimhold/Assets/Scripts/Stash/LocalProfileSaveCodec.cs
+- path → Persistence &amp; Backend: Project Grimhold/Assets/Scripts/Stash/LocalProfileSnapshot.cs
+- path → Persistence &amp; Backend: Project Grimhold/Assets/Scripts/Stash/LocalProfileStore.cs
+
+#### Diagnostics
+
+- No classification ambiguity detected.
+
+### 3bfa17b253a4ccae4c9349b08ffa42edc07f50b9
+
+[3bfa17b253a4ccae4c9349b08ffa42edc07f50b9](https://github.com/Astro-Rift-Games/ProjectGrimhold/commit/3bfa17b253a4ccae4c9349b08ffa42edc07f50b9)
+
+Date: 2026-12-09T00:48:09-03:00 · Classification: Features (explicit) · Systems: Unassigned
+
+Flags: primary or unclassified
+
+#### Original subject
+
+```text
+feat(missions): add Unity weekly mission domain, rotation and assets
+```
+
+#### Original body
+
+```text
+
+```
+
+#### Changed paths
+
+```text
+Project Grimhold/Assets/Scriptable Objects/Missions/MissionDefinitionCatalog.asset
+Project Grimhold/Assets/Scriptable Objects/Missions/MissionGuildConfiguration.asset
+Project Grimhold/Assets/Scriptable Objects/Missions/Weekly.meta
+Project Grimhold/Assets/Scriptable Objects/Missions/Weekly/Mission_Weekly_01.asset
+Project Grimhold/Assets/Scriptable Objects/Missions/Weekly/Mission_Weekly_01.asset.meta
+Project Grimhold/Assets/Scriptable Objects/Missions/Weekly/Mission_Weekly_02.asset
+Project Grimhold/Assets/Scriptable Objects/Missions/Weekly/Mission_Weekly_02.asset.meta
+Project Grimhold/Assets/Scriptable Objects/Missions/Weekly/Mission_Weekly_03.asset
+Project Grimhold/Assets/Scriptable Objects/Missions/Weekly/Mission_Weekly_03.asset.meta
+Project Grimhold/Assets/Scriptable Objects/Missions/Weekly/Mission_Weekly_04.asset
+Project Grimhold/Assets/Scriptable Objects/Missions/Weekly/Mission_Weekly_04.asset.meta
+Project Grimhold/Assets/Scriptable Objects/Missions/Weekly/Mission_Weekly_05.asset
+Project Grimhold/Assets/Scriptable Objects/Missions/Weekly/Mission_Weekly_05.asset.meta
+Project Grimhold/Assets/Scriptable Objects/Missions/Weekly/Mission_Weekly_06.asset
+Project Grimhold/Assets/Scriptable Objects/Missions/Weekly/Mission_Weekly_06.asset.meta
+Project Grimhold/Assets/Scriptable Objects/Missions/Weekly/Mission_Weekly_07.asset
+Project Grimhold/Assets/Scriptable Objects/Missions/Weekly/Mission_Weekly_07.asset.meta
+Project Grimhold/Assets/Scriptable Objects/Missions/Weekly/Mission_Weekly_08.asset
+Project Grimhold/Assets/Scriptable Objects/Missions/Weekly/Mission_Weekly_08.asset.meta
+Project Grimhold/Assets/Scriptable Objects/Missions/Weekly/Mission_Weekly_09.asset
+Project Grimhold/Assets/Scriptable Objects/Missions/Weekly/Mission_Weekly_09.asset.meta
+Project Grimhold/Assets/Scripts/Missions/Definitions/MissionDefinitionCatalog.cs
+Project Grimhold/Assets/Scripts/Missions/Definitions/MissionGuildConfiguration.cs
+Project Grimhold/Assets/Scripts/Missions/Definitions/ObjectiveFamily.cs
+Project Grimhold/Assets/Scripts/Missions/Definitions/RewardDefinition.cs
+Project Grimhold/Assets/Scripts/Missions/Definitions/TownMissionActivityTargets.cs
+Project Grimhold/Assets/Scripts/Missions/Definitions/TownMissionActivityTargets.cs.meta
+Project Grimhold/Assets/Scripts/Missions/Engine/WeeklyMissionRotationConfig.cs
+Project Grimhold/Assets/Scripts/Missions/Engine/WeeklyMissionRotationConfig.cs.meta
+Project Grimhold/Assets/Scripts/Missions/Engine/WeeklyMissionRotationEngine.cs
+Project Grimhold/Assets/Scripts/Missions/Engine/WeeklyMissionRotationEngine.cs.meta
+Project Grimhold/Assets/Scripts/Missions/Engine/WeeklyRotationWindow.cs
+Project Grimhold/Assets/Scripts/Missions/Engine/WeeklyRotationWindow.cs.meta
+Project Grimhold/Assets/Scripts/Missions/State/MissionInstanceState.cs
+Project Grimhold/Assets/Scripts/Missions/State/MissionLifecycleRules.cs
+Project Grimhold/Assets/Scripts/Missions/State/MissionState.cs
+Project Grimhold/Assets/Scripts/Missions/State/WeeklyMissionRotationState.cs
+Project Grimhold/Assets/Scripts/Missions/State/WeeklyMissionRotationState.cs.meta
+```
+
+#### Classification evidence
+
+- type → Features: feat
+
+#### Diagnostics
+
+- **unassigned-system:** No recognized exact path/scope token or bounded system term. Inspect the listed paths before assigning a system.
+
+### 7210446ae3e79a5445dd7425bb533508ccbd2207
+
+[7210446ae3e79a5445dd7425bb533508ccbd2207](https://github.com/Astro-Rift-Games/ProjectGrimhold/commit/7210446ae3e79a5445dd7425bb533508ccbd2207)
+
+Date: 2026-12-09T00:47:59-03:00 · Classification: Tests (explicit) · Systems: Persistence & Backend, Tests
+
+Flags: secondary
+
+#### Original subject
+
+```text
+test(backend): add weekly mission rotation, lifecycle and parity tests
+```
+
+#### Original body
+
+```text
+
+```
+
+#### Changed paths
+
+```text
+backend/tests/mission.catalog.parity.test.js
+backend/tests/weekly.mission.lifecycle.test.js
+backend/tests/weekly.mission.rotation.test.js
+```
+
+#### Classification evidence
+
+- type → Tests: test
+- path → Persistence &amp; Backend: backend/tests/mission.catalog.parity.test.js
+- path → Persistence &amp; Backend: backend/tests/weekly.mission.lifecycle.test.js
+- path → Persistence &amp; Backend: backend/tests/weekly.mission.rotation.test.js
+- scope → Persistence &amp; Backend: backend
+- message-term → Persistence &amp; Backend: backend
+- path → Tests: backend/tests/mission.catalog.parity.test.js
+- path → Tests: backend/tests/weekly.mission.lifecycle.test.js
+- path → Tests: backend/tests/weekly.mission.rotation.test.js
+- message-term → Tests: test
+
+#### Diagnostics
+
+- No classification ambiguity detected.
+
+### 7a6d89dbaf5052f23baa4786f58406e6ddb5aa66
+
+[7a6d89dbaf5052f23baa4786f58406e6ddb5aa66](https://github.com/Astro-Rift-Games/ProjectGrimhold/commit/7a6d89dbaf5052f23baa4786f58406e6ddb5aa66)
+
+Date: 2026-12-09T00:47:59-03:00 · Classification: Features (explicit) · Systems: Persistence & Backend
+
+Flags: primary or unclassified
+
+#### Original subject
+
+```text
+feat(backend): add weekly mission progress, expiration and gem claim
+```
+
+#### Original body
+
+```text
+
+```
+
+#### Changed paths
+
+```text
+backend/src/routes/mission.routes.js
+backend/src/services/MissionClaimService.js
+backend/src/services/WeeklyMissionService.js
+backend/src/validators/mission.validators.js
+```
+
+#### Classification evidence
+
+- type → Features: feat
+- path → Persistence &amp; Backend: backend/src/routes/mission.routes.js
+- path → Persistence &amp; Backend: backend/src/services/MissionClaimService.js
+- path → Persistence &amp; Backend: backend/src/services/WeeklyMissionService.js
+- path → Persistence &amp; Backend: backend/src/validators/mission.validators.js
+- scope → Persistence &amp; Backend: backend
+- message-term → Persistence &amp; Backend: backend
+
+#### Diagnostics
+
+- No classification ambiguity detected.
+
+### 75a056a513b13326eb4c5e2043f33b2b8ebe9c7f
+
+[75a056a513b13326eb4c5e2043f33b2b8ebe9c7f](https://github.com/Astro-Rift-Games/ProjectGrimhold/commit/75a056a513b13326eb4c5e2043f33b2b8ebe9c7f)
+
+Date: 2026-12-09T00:47:58-03:00 · Classification: Features (explicit) · Systems: Persistence & Backend
+
+Flags: primary or unclassified
+
+#### Original subject
+
+```text
+feat(backend): add global weekly mission rotation and catalog
+```
+
+#### Original body
+
+```text
+
+```
+
+#### Changed paths
+
+```text
+backend/src/config/env.js
+backend/src/config/missionCatalog.js
+backend/src/models/Character.js
+backend/src/services/WeeklyMissionRotationService.js
+```
+
+#### Classification evidence
+
+- type → Features: feat
+- path → Persistence &amp; Backend: backend/src/config/env.js
+- path → Persistence &amp; Backend: backend/src/config/missionCatalog.js
+- path → Persistence &amp; Backend: backend/src/models/Character.js
+- path → Persistence &amp; Backend: backend/src/services/WeeklyMissionRotationService.js
+- scope → Persistence &amp; Backend: backend
+- message-term → Persistence &amp; Backend: backend
+
+#### Diagnostics
+
+- No classification ambiguity detected.
 
 ### 93e608b446450838102f6f5517063fd57fe89826
 
