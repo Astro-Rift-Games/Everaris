@@ -32,7 +32,28 @@ function parseGoldReward(yamlText) {
   return totalGold;
 }
 
-test('backend missionCatalog mirrors every Unity MissionDefinition gold reward, type, and rank', t => {
+function parseGemReward(yamlText) {
+  const rewardsIdx = yamlText.indexOf('Rewards:');
+  if (rewardsIdx === -1) return null;
+  const rewardsSection = yamlText.slice(rewardsIdx);
+  const blocks = rewardsSection.split(/^[ \t]*-\s+Type:\s*/m).slice(1);
+  for (const block of blocks) {
+    const typeMatch = block.match(/^(\d+)/);
+    const amountMatch = block.match(/^\s*Amount:\s*(\d+)/m);
+    const refMatch = block.match(/^\s*ReferenceId:[ \t]*([^\r\n]*)/m);
+    if (!typeMatch || !amountMatch) continue;
+    const rewardType = Number(typeMatch[1]);
+    const amount = Number(amountMatch[1]);
+    const refId = (refMatch?.[1] || '').trim();
+    if (rewardType === 6 && refId) { // RewardDefinition.RewardType.RandomGem == 6
+      const [family, size] = refId.split(':');
+      return { family, size, amount };
+    }
+  }
+  return null;
+}
+
+test('backend missionCatalog mirrors every Unity MissionDefinition gold reward, gem reward, type, and rank', t => {
   if (!fs.existsSync(missionsDir)) {
     t.skip('Unity Missions folder is absent (backend deployed alone); parity cannot be checked.');
     return;
@@ -52,6 +73,7 @@ test('backend missionCatalog mirrors every Unity MissionDefinition gold reward, 
     const expectedType = TYPE_BY_ENUM[typeEnum];
     const expectedRank = RANK_BY_ENUM[rankEnum];
     const expectedGold = parseGoldReward(text);
+    const expectedGem = parseGemReward(text);
 
     const entry = getMissionDefinition(id);
     if (!entry) {
@@ -61,6 +83,9 @@ test('backend missionCatalog mirrors every Unity MissionDefinition gold reward, 
     if (entry.type !== expectedType) mismatches.push(`${id}: type expected ${expectedType}, got ${entry.type}`);
     if (entry.rank !== expectedRank) mismatches.push(`${id}: rank expected ${expectedRank}, got ${entry.rank}`);
     if (entry.goldReward !== expectedGold) mismatches.push(`${id}: goldReward expected ${expectedGold}, got ${entry.goldReward}`);
+    if (JSON.stringify(entry.gemReward || null) !== JSON.stringify(expectedGem)) {
+      mismatches.push(`${id}: gemReward expected ${JSON.stringify(expectedGem)}, got ${JSON.stringify(entry.gemReward || null)}`);
+    }
   }
 
   for (const backendId of Object.keys(MISSION_CATALOG)) {
