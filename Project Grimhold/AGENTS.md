@@ -10,7 +10,7 @@ Paths below are relative to this Unity project. Recheck these files on the targe
 | --- | --- | --- |
 | Unity | `6000.6.8f1` | `ProjectSettings/ProjectVersion.txt` |
 | Photon Fusion | `2.1.1 Stable 2177` | `Assets/Photon/Fusion/build_info.txt` (vendored under `Assets/Photon/`, not a UPM dependency) |
-| Unity Input System | `1.20.1` | `Packages/manifest.json` |
+| Unity Input System | `1.20.2` | `Packages/manifest.json` |
 | Universal Render Pipeline | `17.6.0` | `Packages/manifest.json` |
 | Unity Test Framework | `1.8.0` | `Packages/manifest.json` |
 
