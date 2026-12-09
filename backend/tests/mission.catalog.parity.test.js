@@ -5,6 +5,7 @@ const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const path = require('node:path');
 const { MISSION_CATALOG, getMissionDefinition } = require('../src/config/missionCatalog');
+const { NARRATIVE_CHAIN_CATALOG, getNarrativeChain } = require('../src/config/narrativeChainCatalog');
 
 const missionsDir = path.resolve(__dirname, '../../Project Grimhold/Assets/Scriptable Objects/Missions');
 const TYPE_BY_ENUM = Object.freeze({ 0: 'Normal', 1: 'Unica', 2: 'Semanal' });
@@ -16,6 +17,28 @@ function missionAssetFiles(directory) {
     if (entry.isDirectory()) return missionAssetFiles(file);
     return entry.name.startsWith('Mission_') && entry.name.endsWith('.asset') ? [file] : [];
   });
+}
+
+function narrativeChainAssetFiles(directory) {
+  return fs.readdirSync(directory, { withFileTypes: true }).flatMap(entry => {
+    const file = path.join(directory, entry.name);
+    if (entry.isDirectory()) return narrativeChainAssetFiles(file);
+    return entry.name.startsWith('NarrativeChain_') && entry.name.endsWith('.asset') ? [file] : [];
+  });
+}
+
+function readMissionIdByGuidMap(directory) {
+  const map = new Map();
+  for (const file of missionAssetFiles(directory)) {
+    const text = fs.readFileSync(file, 'utf8');
+    const id = text.match(/^\s*_id:\s*(\S+)\s*$/m)?.[1];
+    const metaPath = `${file}.meta`;
+    if (!id || !fs.existsSync(metaPath)) continue;
+    const meta = fs.readFileSync(metaPath, 'utf8');
+    const guid = meta.match(/^guid:\s*([0-9a-f]+)\s*$/m)?.[1];
+    if (guid) map.set(guid, id);
+  }
+  return map;
 }
 
 function parseGoldReward(yamlText) {
@@ -96,4 +119,52 @@ test('backend missionCatalog mirrors every Unity MissionDefinition gold reward, 
 
   assert.ok(unityIds.size > 0, 'Expected at least one Unity MissionDefinition asset');
   assert.equal(mismatches.length, 0, `Mission catalog parity mismatches:\n${mismatches.join('\n')}`);
+});
+
+test('backend narrativeChainCatalog mirrors every Unity NarrativeChainDefinition asset (chainId, npcId, isPlaceholder, ordered steps)', t => {
+  if (!fs.existsSync(missionsDir)) {
+    t.skip('Unity Missions folder is absent (backend deployed alone); parity cannot be checked.');
+    return;
+  }
+
+  const missionIdByGuid = readMissionIdByGuidMap(missionsDir);
+  const unityChainIds = new Set();
+  const mismatches = [];
+
+  for (const file of narrativeChainAssetFiles(missionsDir)) {
+    const text = fs.readFileSync(file, 'utf8');
+    const chainId = text.match(/^\s*_chainId:\s*(\S+)\s*$/m)?.[1];
+    if (!chainId) continue;
+    unityChainIds.add(chainId);
+
+    const npcId = (text.match(/^\s*_npcId:[ \t]*([^\r\n]*)/m)?.[1] || '').trim();
+    const isPlaceholder = Number(text.match(/^\s*_isPlaceholder:\s*(\d+)\s*$/m)?.[1] ?? 0) === 1;
+    const stepGuids = [...text.matchAll(/- _mission:\s*\{fileID:\s*\d+,\s*guid:\s*([0-9a-f]+)/g)].map(m => m[1]);
+    const expectedSteps = stepGuids.map(guid => missionIdByGuid.get(guid) || `MISSING_GUID:${guid}`);
+
+    const backendChain = getNarrativeChain(chainId);
+    if (!backendChain) {
+      mismatches.push(`${chainId}: missing from backend/src/config/narrativeChainCatalog.js`);
+      continue;
+    }
+
+    if ((backendChain.npcId || '') !== npcId) {
+      mismatches.push(`${chainId}: npcId expected '${npcId}', got '${backendChain.npcId}'`);
+    }
+    if (Boolean(backendChain.isPlaceholder) !== isPlaceholder) {
+      mismatches.push(`${chainId}: isPlaceholder expected ${isPlaceholder}, got ${Boolean(backendChain.isPlaceholder)}`);
+    }
+    if (JSON.stringify(backendChain.steps) !== JSON.stringify(expectedSteps)) {
+      mismatches.push(`${chainId}: steps expected ${JSON.stringify(expectedSteps)}, got ${JSON.stringify(backendChain.steps)}`);
+    }
+  }
+
+  for (const backendChainId of Object.keys(NARRATIVE_CHAIN_CATALOG)) {
+    if (!unityChainIds.has(backendChainId)) {
+      mismatches.push(`${backendChainId}: present in narrativeChainCatalog.js but missing in Unity assets`);
+    }
+  }
+
+  assert.ok(unityChainIds.size > 0, 'Expected at least one Unity NarrativeChainDefinition asset');
+  assert.equal(mismatches.length, 0, `Narrative chain catalog parity mismatches:\n${mismatches.join('\n')}`);
 });

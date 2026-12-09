@@ -11,6 +11,8 @@ const { GEM_INSTANCE_SCHEMA } = require('./ItemInstances');
 const { resolveGemReward } = require('./GemRewards');
 const { computeWeeklyWindow, selectGlobalWeeklyMissionIds } = require('./WeeklyMissionRotationService');
 const WeeklyMissionService = require('./WeeklyMissionService');
+const { getChainForMission } = require('../config/narrativeChainCatalog');
+const NarrativeChainService = require('./NarrativeChainService');
 
 const MAX_DELIVERED_LINES = 30;
 const MAX_DELIVERED_AMOUNT = 999 * 30;
@@ -71,7 +73,7 @@ function consumeDelivery(loadout, delivery, version) {
 
 const deliveryUnavailable = () => ({ statusCode: 409, errorCode: 'MISSION_DELIVERY_ITEMS_UNAVAILABLE', message: 'The delivered items are not in the loadout with that provenance.' });
 
-function claimResponse(character, { transactionId, missionId, claimKey, goldGranted, alreadySecured, deliveredItems, grantedGems, loadout }) {
+function claimResponse(character, { transactionId, missionId, claimKey, goldGranted, alreadySecured, deliveredItems, grantedGems, loadout, narrativeChain }) {
   return {
     alreadySecured,
     transactionId,
@@ -83,7 +85,8 @@ function claimResponse(character, { transactionId, missionId, claimKey, goldGran
     // Only a claim that delivered items says what it consumed and returns the inventory to hydrate (post-claim lists, slot-sorted).
     ...(deliveredItems ? { deliveredItems, stash: inventoryItems(character, 'stash'), loadout: loadout || inventoryItems(character, 'loadout') } : {}),
     ...(grantedGems ? { grantedGems } : {}),
-    ...(!deliveredItems && loadout ? { loadout } : {})
+    ...(!deliveredItems && loadout ? { loadout } : {}),
+    ...(narrativeChain ? { narrativeChain } : {})
   };
 }
 
@@ -224,6 +227,14 @@ class MissionClaimService {
       }
     }
 
+    let chainUpdate = null;
+    if (mission.type === 'Unica') {
+      const chainInfo = getChainForMission(canonicalMissionId);
+      if (chainInfo) {
+        chainUpdate = NarrativeChainService.buildNextNarrativeChains(character, chainInfo, canonicalMissionId, currentNow);
+      }
+    }
+
     // The delivered units must be in the loadout with that exact provenance; the same guarded write that credits the gold removes them.
     let nextLoadout = null;
     if (delivery) {
@@ -261,7 +272,8 @@ class MissionClaimService {
       goldGranted: goldReward,
       currency: nextCurrency,
       revision: nextRevision,
-      ...(grantedGems ? { grantedGems, loadout: serializedNextLoadout } : {})
+      ...(grantedGems ? { grantedGems, loadout: serializedNextLoadout } : {}),
+      ...(chainUpdate ? { narrativeChain: chainUpdate.updatedChainState } : {})
     };
 
     const filter = {
@@ -274,6 +286,9 @@ class MissionClaimService {
     const updateSet = {};
     if (nextLoadout) {
       updateSet['inventory.loadout'] = nextLoadout;
+    }
+    if (chainUpdate) {
+      updateSet.narrativeChains = chainUpdate.nextNarrativeChains;
     }
     if (mission.type === 'Semanal') {
       filter['weeklyMissions.weekId'] = weeklyWindow.weekId;
@@ -351,7 +366,8 @@ class MissionClaimService {
       alreadySecured: false,
       deliveredItems: delivery,
       grantedGems: grantedGems || undefined,
-      loadout: serializedNextLoadout || undefined
+      loadout: serializedNextLoadout || undefined,
+      narrativeChain: chainUpdate ? chainUpdate.updatedChainState : undefined
     });
   }
 
@@ -372,7 +388,8 @@ class MissionClaimService {
       alreadySecured: true,
       deliveredItems: expectedIntent.deliveredItems,
       grantedGems: storedOutcome?.grantedGems,
-      loadout: storedOutcome?.loadout
+      loadout: storedOutcome?.loadout,
+      narrativeChain: storedOutcome?.narrativeChain
     });
   }
 }

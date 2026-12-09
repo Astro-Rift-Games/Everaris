@@ -103,6 +103,35 @@ const MISSION_CATALOG = Object.freeze({
     guildReputationReward: 35,
     gemReward: Object.freeze({ family: 'elemental', size: 'FRAGMENT', amount: 1 }),
     objective: Object.freeze({ family: 'ActividadPueblo', targetId: 'TOWN_GEM_FUSION', requiredAmount: 1 })
+  }),
+
+  // [PLACEHOLDER] Narrative chain test missions (US-100 / TASK-380)
+  NAR_PH_001: Object.freeze({
+    type: 'Unica',
+    rank: 'E',
+    goldReward: 75,
+    xpReward: 50,
+    guildReputationReward: 25,
+    chainId: 'CHAIN_PLACEHOLDER_01',
+    chainStepIndex: 0
+  }),
+  NAR_PH_002: Object.freeze({
+    type: 'Unica',
+    rank: 'E',
+    goldReward: 125,
+    xpReward: 75,
+    guildReputationReward: 35,
+    chainId: 'CHAIN_PLACEHOLDER_01',
+    chainStepIndex: 1
+  }),
+  NAR_PH_003: Object.freeze({
+    type: 'Unica',
+    rank: 'E',
+    goldReward: 200,
+    xpReward: 100,
+    guildReputationReward: 50,
+    chainId: 'CHAIN_PLACEHOLDER_01',
+    chainStepIndex: 2
   })
 });
 

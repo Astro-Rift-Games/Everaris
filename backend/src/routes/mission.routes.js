@@ -5,6 +5,7 @@ const router = express.Router();
 const authenticate = require('../middleware/authenticate');
 const MissionClaimService = require('../services/MissionClaimService');
 const WeeklyMissionService = require('../services/WeeklyMissionService');
+const NarrativeChainService = require('../services/NarrativeChainService');
 const { missionClaimValidator, weeklyProgressValidator } = require('../validators/mission.validators');
 
 // All mission endpoints require a valid JWT token.
@@ -15,6 +16,17 @@ router.use(authenticate);
 router.get('/me/missions/weekly', async (req, res, next) => {
   try {
     const result = await WeeklyMissionService.getWeeklyState(req.accountId);
+    res.json(result);
+  } catch (err) {
+    next(err);
+  }
+});
+
+// GET /character/me/missions/chains (US-100 / TASK-380)
+// Returns the character's authoritative progression across all NPC narrative chains.
+router.get('/me/missions/chains', async (req, res, next) => {
+  try {
+    const result = await NarrativeChainService.getChainsState(req.accountId);
     res.json(result);
   } catch (err) {
     next(err);

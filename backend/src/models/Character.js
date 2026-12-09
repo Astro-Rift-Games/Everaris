@@ -126,6 +126,14 @@ const weeklyMissionsSchema = new mongoose.Schema({
   expiredHistory:    { type: [expiredWeeklyMissionSchema], default: [] }
 }, { _id: false });
 
+const narrativeChainProgressSchema = new mongoose.Schema({
+  chainId:           { type: String, required: true, trim: true },
+  claimedMissionIds: { type: [String], default: [] },
+  currentStepIndex:  { type: Number, default: 0, min: 0 },
+  completedAt:       { type: Date, default: null },
+  updatedAt:         { type: Date, default: null }
+}, { _id: false });
+
 const shopReceiptSchema = new mongoose.Schema({
   transactionId: { type: String, required: true },
   type:          { type: String, enum: ['buy', 'sell', 'buyback', 'ability_purchase', 'install_gem', 'trade', 'upgrade', 'respec', 'mission_claim', 'attribute_spend', 'fuse_gems', 'extract_gems', 'remove_gems', 'imbue_gem'], required: true },
@@ -188,6 +196,8 @@ const characterSchema = new mongoose.Schema({
   appliedMissionClaims: { type: [String], default: [] },
   // Global weekly missions state (US-99 / TASK-378 & TASK-379).
   weeklyMissions: { type: weeklyMissionsSchema, default: () => ({}) },
+  // NPC narrative chains progression (US-100 / TASK-380).
+  narrativeChains: { type: [narrativeChainProgressSchema], default: () => [] },
   // Highest id timestamp (unix ms) among evicted receipts; see services/ShopReceiptRetention.js.
   shopReceiptWatermark: { type: Number, default: 0 },
   revision: {
