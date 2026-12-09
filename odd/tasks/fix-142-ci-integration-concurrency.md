@@ -17,7 +17,7 @@ Test commands (from `backend/`): `npm test`, `npm run test:integration`, `npm ru
 - [x] T0 — S4 — Bisect and classify every failure (see L2-L5). Commit: —
 - [x] T1 — S1, S2 — Update stale integration tests (`inventory.slots`, `inventory.split`, `shop.buyback`, `shop.trade`) to the current catalog, preserving each case's intent. No product change. Commit: —
 - [x] T2 — S1 — Full local `npm test`, `test:integration`, `test:concurrency`, `test:coverage`. Commit: —
-- [ ] T3 — S3 — CI run on a PR to New-Testing (needs user authorization for branch/commit/push/PR). Commit: —
+- [x] T3 — S3 — CI run on New-Testing after the user push. Commit: c0a9454c7
 
 ## Classification
 
@@ -38,3 +38,4 @@ Test commands (from `backend/`): `npm test`, `npm run test:integration`, `npm ru
 - **L5** (coordination): FIX-31 (703, receipt idempotency) and FIX-24 (694, catalog parity) do not reprice `placeholder_helmet`; neither changes this fix.
 - **L6** (T1 done, 2026-12-08): updated the four stale integration tests to the current catalog; no `backend/src/` change. `inventory.slots`/`shop.buyback`: buyback `unitPrice` 128 (`ceil(1.5 × 85)`, Doc 23 §8.3) kept as explicit literal, currencies derived from named constants (sell 85). `shop.trade`: purchase item `RES_WITHERED_BONE` → `CON_MANA_FRAGMENT` (buy 16, permanent offer); sums recomputed (sale 85, potion sell 20 / buy 40); `final funds` now buys 3 potions (120 > 85 proceeds) to stay a true INSUFFICIENT_FUNDS; v3 gem case funded with 200 (sword 60 + socket 60 + legacy gem 70 = 190 sale; 200 + 190 − 2×170 = 50) and its buyback assertion changed from `[]` to one `arming_sword` entry at 285 (`ceil(1.5 × 190)`) because the sword is now buyback-eligible. `inventory.split`: unsupported-protocol header `'6'` → `'99'`. Evidence: 4-file run 94/94 pass; `npm run test:integration` 303/303; `npm run test:concurrency` 53/53; `npm test` 1778/1778 (RED was 285/303).
 - **L7** (T2, orchestrator rerun, 2026-12-08): `npm run test:integration` → 303/303; `npm run test:concurrency` → 53/53; `npm run test:coverage` → 1778/1778, all files 96.40%% lines (CI has no coverage threshold). Review of the T1 diff: no `backend/src` change; each case keeps its named intent. Note for owner: the v3 gem trade case now asserts an `arming_sword` buyback entry at ceil(1.5 × 190) = 285, which is current product behavior (sword with a socketed legacy gem is buyback-eligible), not a rule this fix introduces.
+- **L8** (T3, 2026-12-09): user pushed c0a9454c7 and b1f794e06 to New-Testing. CI Quality Gate run 48208304028 on b1f794e06: success (Backend Suites & Parity Contracts, Secret & Credential Scan, Quality Gate Summary all green), first green run since 2026-11-27. Ran on a push to New-Testing, not on a PR.
