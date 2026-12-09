@@ -25,6 +25,9 @@ public sealed class TownInventoryBinder : NetworkBehaviour
     private TownMissionGuildPresenter _missionGuildPresenter;
 
     [SerializeField]
+    private TownNarrativeChainPresenter _narrativeChainPresenter;
+
+    [SerializeField]
     private TownPlayerMenuPresenter _menuPresenter;
 
     [SerializeField]
@@ -118,9 +121,14 @@ public sealed class TownInventoryBinder : NetworkBehaviour
         {
             _missionGuildPresenter = GetComponent<TownMissionGuildPresenter>();
         }
+        if (_narrativeChainPresenter == null)
+        {
+            _narrativeChainPresenter = GetComponent<TownNarrativeChainPresenter>();
+        }
         BindMerchantProfile();
         BindAbilityVendorProfile();
         BindMissionGuildProfile();
+        BindNarrativeChainProfile();
         BindTrainerProfile();
     }
 
@@ -180,6 +188,22 @@ public sealed class TownInventoryBinder : NetworkBehaviour
         }
 
         _missionGuildPresenter.BindProfile(_profileContext.Store);
+    }
+
+    private void BindNarrativeChainProfile()
+    {
+        if (_narrativeChainPresenter == null)
+        {
+            return;
+        }
+
+        if (_profileContext.Store == null)
+        {
+            Debug.LogError($"{nameof(TownInventoryBinder)} could not bind narrative chains: the profile has no store.", this);
+            return;
+        }
+
+        _narrativeChainPresenter.BindProfile(_profileContext.Store, _profileContext.MissionClaimService);
     }
 
     private void OnInputReaderChanged(PlayerInputReader inputReader)

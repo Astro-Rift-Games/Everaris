@@ -37,6 +37,9 @@ public sealed class DialoguePresenter : NetworkBehaviour
     private PlayerInputReader _inputReader;
     private bool _isDialogueActive;
     private Func<bool> _canMutateBuild;
+    private Func<NetworkObject, EntityId, bool> _interactionInterceptor;
+    private Action _customOnCompletedNormally;
+    private Action _customOnAborted;
 
     public bool IsDialogueActive => _isDialogueActive;
     public event Action<EntityId> DialogueCompletedNormally;
@@ -101,6 +104,33 @@ public sealed class DialoguePresenter : NetworkBehaviour
     public void SetBuildGate(Func<bool> canMutateBuild)
     {
         _canMutateBuild = canMutateBuild;
+    }
+
+    public void SetInteractionInterceptor(Func<NetworkObject, EntityId, bool> interceptor)
+    {
+        _interactionInterceptor = interceptor;
+    }
+
+    public void CompleteServiceInteraction(EntityId targetId)
+    {
+        DialogueCompletedNormally?.Invoke(targetId);
+    }
+
+    public bool StartCustomDialogue(
+        NetworkObject target,
+        EntityId targetId,
+        DialogueSequence sequence,
+        Action onCompletedNormally,
+        Action onAborted = null)
+    {
+        if (target == null || _isDialogueActive || sequence == null || sequence.Lines == null || sequence.Lines.Length == 0)
+        {
+            return false;
+        }
+
+        _customOnCompletedNormally = onCompletedNormally;
+        _customOnAborted = onAborted;
+        return BeginDialogueSequence(target, targetId, sequence, recordInteracted: false);
     }
 
     public void Initialize(IDialogueController controller, IDialogueView view)
@@ -236,19 +266,16 @@ public sealed class DialoguePresenter : NetworkBehaviour
             return;
         }
 
+        if (_interactionInterceptor != null && _interactionInterceptor(target, interactionEvent.TargetId))
+        {
+            return;
+        }
+
         StartDialogueWithTarget(target, trigger, interactionEvent.TargetId);
     }
 
     private void StartDialogueWithTarget(NetworkObject target, IDialogueTrigger trigger, EntityId targetId)
     {
-        EnsureControllerAndView();
-
-        if (_controller == null || _view == null)
-        {
-            Debug.LogError($"{nameof(DialoguePresenter)} cannot start dialogue: Controller or View is missing.", this);
-            return;
-        }
-
         bool alreadyInteracted = _interactedEntities.Contains(targetId);
         bool buildLocked = _canMutateBuild != null && !_canMutateBuild();
         DialogueSequence sequence = DialogueSequenceSelection.Select(trigger, alreadyInteracted, buildLocked);
@@ -257,6 +284,27 @@ public sealed class DialoguePresenter : NetworkBehaviour
         {
             Debug.LogWarning($"[DialoguePresenter] No valid dialogue sequence available for target {target.name}.", this);
             return;
+        }
+
+        _customOnCompletedNormally = null;
+        _customOnAborted = null;
+        BeginDialogueSequence(target, targetId, sequence, recordInteracted: true);
+    }
+
+    private bool BeginDialogueSequence(
+        NetworkObject target,
+        EntityId targetId,
+        DialogueSequence sequence,
+        bool recordInteracted)
+    {
+        EnsureControllerAndView();
+
+        if (_controller == null || _view == null)
+        {
+            Debug.LogError($"{nameof(DialoguePresenter)} cannot start dialogue: Controller or View is missing.", this);
+            _customOnCompletedNormally = null;
+            _customOnAborted = null;
+            return false;
         }
 
         _currentNpc = target;
@@ -276,11 +324,18 @@ public sealed class DialoguePresenter : NetworkBehaviour
         _controller.StartDialogue(sequence);
         if (!_controller.IsActive)
         {
+            _customOnCompletedNormally = null;
+            _customOnAborted = null;
             CloseDialogue(true);
-            return;
+            return false;
         }
 
-        _interactedEntities.Add(targetId);
+        if (recordInteracted)
+        {
+            _interactedEntities.Add(targetId);
+        }
+
+        return true;
     }
 
     private void OnLineStarted(DialogueLine line, int currentLineIndex, int totalLineCount)
@@ -309,12 +364,25 @@ public sealed class DialoguePresenter : NetworkBehaviour
     {
         NetworkObject target = _currentNpc;
         EntityId targetId = _currentTargetId;
+        Action customCompleted = _customOnCompletedNormally;
+        _customOnCompletedNormally = null;
+        _customOnAborted = null;
+
         bool canComplete = Runner != null && Runner.IsRunning && target != null && target.IsValid &&
                            Vector3.Distance(transform.position, target.transform.position) <= _maxDialogueDistance;
         // Restore even if no Town presenter can open a panel; a successful presenter
         // reapplies temporary facing synchronously before the next rendered frame.
         CloseDialogue(true);
-        if (canComplete)
+        if (!canComplete)
+        {
+            return;
+        }
+
+        if (customCompleted != null)
+        {
+            customCompleted.Invoke();
+        }
+        else
         {
             // The dialogue UI and its input suppression are already released before the next presenter opens.
             DialogueCompletedNormally?.Invoke(targetId);
@@ -357,6 +425,10 @@ public sealed class DialoguePresenter : NetworkBehaviour
             return;
         }
 
+        Action abortedCallback = _customOnAborted;
+        _customOnCompletedNormally = null;
+        _customOnAborted = null;
+
         if (restoreFacing && _currentNpc != null)
         {
             _currentNpc.GetComponentInChildren<TownNpcDirectionalView>()?.RestoreInitialFacing();
@@ -380,6 +452,7 @@ public sealed class DialoguePresenter : NetworkBehaviour
         }
 
         ReleaseInputSuppression();
+        abortedCallback?.Invoke();
     }
 
     private void AcquireInputSuppression()
