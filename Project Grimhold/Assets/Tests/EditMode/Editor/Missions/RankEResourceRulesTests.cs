@@ -140,7 +140,8 @@ namespace Tests.EditMode.Missions
 
             // Commit an extraction that extracted 2 iron in raid "raid-alpha"
             var receipt = new ExtractionReceipt("raid-alpha", profileId, 1);
-            var items = new List<StashItem> { new StashItem(new LootId(IronLootId), 2) };
+            // The extracted units are explicitly Dungeon: an item without origin is Town since FIX-104 (fail closed).
+            var items = new List<StashItem> { new StashItem(new LootId(IronLootId), 2, -1, origin: "Dungeon") };
 
             var extractionResult = store.TryCommitExtraction(receipt, items, new PreparedEquipmentLoadout(), 0, 1, 0);
             Assert.That(extractionResult, Is.EqualTo(StashOperationResult.Success));
@@ -169,7 +170,7 @@ namespace Tests.EditMode.Missions
 
             // Raid 1 extracts 1 iron
             var receipt1 = new ExtractionReceipt("raid-001", profileId, 1);
-            var items1 = new List<StashItem> { new StashItem(new LootId(IronLootId), 1) };
+            var items1 = new List<StashItem> { new StashItem(new LootId(IronLootId), 1, -1, origin: "Dungeon") };
             store.TryCommitExtraction(receipt1, items1, new PreparedEquipmentLoadout(), 0, 1, 0);
 
             var active = store.GetActiveMissions();
@@ -182,7 +183,7 @@ namespace Tests.EditMode.Missions
 
             // Raid 2 extracts 1 iron from a different expedition "raid-002"
             var receipt2 = new ExtractionReceipt("raid-002", profileId, 2);
-            var items2 = new List<StashItem> { new StashItem(new LootId(IronLootId), 1) };
+            var items2 = new List<StashItem> { new StashItem(new LootId(IronLootId), 1, -1, origin: "Dungeon") };
             store.TryCommitExtraction(receipt2, items2, new PreparedEquipmentLoadout(), 0, 1, 0);
 
             active = store.GetActiveMissions();

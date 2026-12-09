@@ -205,11 +205,18 @@ namespace Tests.EditMode.Missions
             Assert.That(townPart.Amount, Is.EqualTo(2));
             Assert.That(townPart.ExpeditionId, Is.Empty);
 
-            // 2. RemoteInventoryService.MapItemsToDto coalesces stackable Town+Dungeon entries by LootId for backend
-            var dto = RemoteInventoryService.MapItemsToDto(splitItems);
-            Assert.That(dto.Length, Is.EqualTo(1));
-            Assert.That(dto[0].lootId, Is.EqualTo(IronLootId));
-            Assert.That(dto[0].amount, Is.EqualTo(3));
+            // 2. RemoteInventoryService.MapItemsToDto keeps stackable Town and Dungeon entries apart from schema 7 (FIX-104):
+            // the provenance now travels to the backend, so the two stacks must not coalesce by LootId any more.
+            var dto = RemoteInventoryService.MapItemsToDto(splitItems, includeProvenance: true, currentRaidId: "raid-split-1");
+            Assert.That(dto.Length, Is.EqualTo(2));
+            Assert.That(dto.Sum(d => d.amount), Is.EqualTo(3));
+            var dungeonDto = dto.Single(d => d.origin == "dungeon");
+            Assert.That(dungeonDto.lootId, Is.EqualTo(IronLootId));
+            Assert.That(dungeonDto.amount, Is.EqualTo(1));
+            Assert.That(dungeonDto.expeditionId, Is.Empty, "Units acquired in the raid being published carry no expedition: the server stamps it.");
+            var townDto = dto.Single(d => d.origin == "town");
+            Assert.That(townDto.amount, Is.EqualTo(2));
+            Assert.That(townDto.expeditionId, Is.Empty);
 
             // 3. TryCommitExtraction with Town-only iron must NOT progress CON_E_005 or CON_E_006
             var repository = new InMemoryLocalProfileRepository();

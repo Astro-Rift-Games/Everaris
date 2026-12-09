@@ -190,11 +190,18 @@ character, not through overflow UI. Stash retains its existing slot-range paging
 other callers default to 60 and nonpositive constructor capacity throws. Hydration and codec accept
 legacy server excess without truncation. Overflow addresses (`slot >= capacity`) are reducing-only
 sources, never ordinary placement/merge targets. Migration preserves legacy excess; the defensive
-lossless rollback fallback below is not permission to expand normal Loadout capacity.
+lossless rollback fallback below is not permission to expand normal Loadout capacity. Splitting a `lootId` by
+provenance at extraction never creates an overflow address either: with no free slot the split folds into the town
+stack of that `lootId` (or a relabeled-town dungeon stack), so units only lose eligibility (orchestrator decision, 2026-12-08, consistent with S16's "ambiguity resolves toward
+non-eligible"; see [Loot provenance](#loot-provenance-schema-7)).
 Town `StackMax` remains deferred (L2) for non-equipment; only integer-overflow checks bound its
 merges. Equipment always occupies one entry per unit.
-Town persists no Origin under D2 = O1 for MVP, **pending reconciliation of Game Design doc 07 by its
-owner (G1)**. Raid provenance stays expedition-scoped; this is not a claim that Doc 07 is reconciled.
+**Owner decision S16 (2026-12-08, Sprint 21 FIX-104; reverses D2 = O1 "Town persists no Origin").** The
+backend now persists loot provenance on every stackable inventory entry: `origin` and `expeditionId`,
+inventory schema 7 ([Loot provenance (schema 7)](#loot-provenance-schema-7)). Game Design doc 07 is still
+not reconciled (G1): this records the owner's decision for the mission contracts CON_E_005 and CON_E_006
+(Doc 12.1), not a claim that Doc 07 is settled. Per-unit `acquiredBy` (Doc 12.1 section 6) stays a
+separate follow-up.
 
 Backend v3 reception preserves the v2 placement rule for non-equipment: add to the lowest-slot
 matching `lootId` inside capacity, otherwise use the lowest free slot below capacity when occupied
@@ -786,8 +793,10 @@ units remain separate with `amount = 1`, while non-equipment may fold by `lootId
 validates legal modifiers against template rules and the gem set, never regenerates seeds, and
 issues new instance IDs on commit for every equipment entry and every gem unit
 ([Item Instances §7](ItemInstanceArchitecture.md#7-extraction-and-reservation)). Reception uses
-physical Town slots `0..n-1`; Equipment remains separately assigned. Raid slot positions and
-provenance are not persisted; only gem instances carry an Origin, assigned on commit
+physical Town slots `0..n-1`; Equipment remains separately assigned. Raid slot positions are not
+persisted. Stackable entries persist their provenance (`origin` + `expeditionId`, schema 7, see
+[Loot provenance](#loot-provenance-schema-7)); equipment carries none and a gem instance carries only its
+Town/backend `origin`, assigned on commit
 ([Item Instances §2](ItemInstanceArchitecture.md#2-model), §7). Stash is not an automatic extraction destination.
 A new receipt is accepted only when the Loadout is empty and fits its capacity, so an unexpected pre-existing Loadout
 fails without changing either inventory. An ACK is sent only after the current aggregate accepts
@@ -795,6 +804,167 @@ the transaction, and the raid inventory is cleared only after the ACK. Transport
 duplicate loot during the current process because extraction receipts remain in the aggregate.
 Cross-process idempotency requires backend receipt persistence before this can be considered a
 durable guarantee.
+
+### Loot provenance (schema 7)
+
+Owner decision S16 (Sprint 21 FIX-104, see "Town persists no Origin" above). Mission contracts CON_E_005
+(units acquired in the Dungeon, possibly from different expeditions) and CON_E_006 (units extracted in the
+same expedition) need the origin of loot to survive hydration. The backend persists it; Unity only caches it.
+Deviation from Game Design Doc 16 INV-AC-02: stacks with different provenance never merge, as the Unity
+`ProfileInventoryRules.CanMerge` already did. Owner code: `backend/src/services/ItemProvenance.js`.
+
+**Stored shape.** Every *stackable* entry (not equipment, not a gem: those are instances and carry none) of
+`stash`, `loadout`, `pendingReservation.items` and `buyback.entries` carries two extra fields:
+
+| Field | Values |
+| --- | --- |
+| `origin` | `"town"` or `"dungeon"` (lowercase, the same tokens gem instances use) |
+| `expeditionId` | `""` for `town`; for `dungeon` a non-empty string of at most 64 characters: the expedition in which the unit was acquired |
+
+An entry with neither field is read as `town`. Reading is fail closed: a missing, unknown, wrongly cased or
+incomplete provenance (a `dungeon` without an expedition) is `town`, never `dungeon`; a stored inventory whose
+provenance is malformed is invalid (`INVALID_INVENTORY`) like any other malformed instance data. Hydration
+(`GET /character/me/inventory`, reservation, buy-back, commit responses) always returns both fields explicitly
+on schema 7 stackables and none on other entries. Below schema 7 the fields do not exist and are never stored.
+
+**Canonical expedition id.** `expeditionId` is the backend `raidId` (`raid-<six digit code>`), which is also the
+Unity `RaidGenerationId` (`FusionSessionLauncher`: `launchContext.RaidCode.RaidId`) and the value
+`PlayerExtractionLootSaver` already stamps. The server derives it for the units acquired in the raid being
+committed and never accepts another value for them. Raid codes are six digits and can be reused over time; a
+character can extract each `raidId` once (durable extraction receipts), so ids of one character's extractions are
+distinct; a reused code already makes that character's later extraction of the same `raidId` rejected, a pre-existing
+limitation outside this change (follow-up). CON_E_006 compares ids of a single character only.
+
+**Schema 7 and protocol 7.** `inventorySchemaVersion: 7`, header `X-Grimhold-Inventory-Protocol: 7`, gated by
+`INVENTORY_PROVENANCE_PROTOCOL_GATE` (needs `INVENTORY_IMBUE_PROTOCOL_GATE`, hence the sockets and gem gates; the flag
+alone changes nothing). With the gate on, a client below protocol 7 gets `426 CLIENT_UPGRADE_REQUIRED` on every
+inventory, reservation, extraction and result route, and only schema 7 documents are served (`409
+INVENTORY_MIGRATION_REQUIRED` otherwise), so an older client can never write an inventory that would lose
+provenance. New characters start at schema 7 under the gate. The v6 to v7 migration is
+`node scripts/migrate_item_provenance.js [--dry-run | --apply]` (dry run by default, revision guarded, count
+invariants checked per character, idempotent): it stamps every existing stackable stack `town` with an empty
+`expeditionId` in stash, loadout, reservation and buy-back, so units a player already holds lose any Dungeon
+eligibility (reported to the owner). Unconsumed stored results need no rewrite: a result without provenance
+resolves to `town` at commit. Deployment order: back up, drain hosts, deploy backend and clients able to read 7,
+dry run against a copy, `--apply`, enable the gate. It is never run by tests or by development.
+
+**Merge key.** Stackables merge only when `lootId`, `origin` and `expeditionId` are all equal, at every merge
+site: `receiveItem` (every receiver: stash/loadout transfers, take/leave all, shop buy and cart trade, buy-back,
+extraction, reservation restoration), `moveSlot` (different provenance falls through to a swap) and Unity's
+`MapItemsToDto`. A receiver given no provenance stamps `town`. Split and reorder copy the whole entry.
+Capacity counts the stacks that no longer merge: transferring a stack whose provenance differs from the target
+stack needs a free slot (`INVENTORY_FULL` otherwise, nothing written). Material costs
+(`consumeLoadoutMaterials`) ignore provenance for the amount but consume the least eligible units first (town, then dungeon,
+then slot order), so a cost never burns mission-eligible units while town units of that `lootId` exist.
+Shop sell keeps the provenance of the sold stack in the buy-back entry and a buy-back restores it. Reservation
+refund, pre-admission rollback and restoration copy entries whole and never merge, so provenance is preserved.
+
+**Wire contract.**
+
+```text
+inventory / reservation / commit item (stackable)   { slot, lootId, amount, origin, expeditionId }
+inventory / reservation / commit item (equipment)   { slot, lootId, amount: 1, instance }          no provenance
+buy-back entry (v7 stackable)                       { entryId, lootId, amount, unitPrice, origin, expeditionId }
+admission ticket snapshot item (v7 stackable)       { lootId, amount, origin, expeditionId }       carried units, as admitted
+published result item (v7 stackable)                { lootId, amount, origin?, expeditionId? }     see below
+```
+
+**Mapping the Raid origin to the wire (T4 contract).** Raid `Dungeon` units are `{ origin: "dungeon" }` (acquired in the
+raid); the units of the player's own carried stacks (`Player(self)`) are published with the key they were admitted with
+(the admission ticket carries it) and, when fewer survive than were admitted, the survivors are assigned to the `town` key
+first and then to older dungeon keys (the ambiguity rule); units that came from another player (`Player(other)`, Duo
+transfers) are `town`. The backend cannot see transfers between participants: the resolver bounds acquired units by the
+receiver's own admitted total only.
+
+**Republish after Host Migration (FIX-51).** A republish of a published result is idempotent even when the replacement
+Host lost the admitted provenance: from schema 7 the comparison ignores provenance and compares stackables by total
+per `lootId` and equipment/gem entries exactly. If those match the stored result is returned (`alreadyPublished`) and the
+first publish wins (made by the Host that had the provenance); any difference in `lootId`, amount or modifiers is
+`RESULT_CONFLICT`.
+
+**Mission claim consumes the delivered items (Sprint 21 T6, I3).** `POST /character/me/missions/claim` takes an optional
+`deliveredItems`, at most 30 lines `{ lootId, amount, origin, expeditionId }` of stackable units (equipment and gems are
+`VALIDATION_FAILED`). From schema 7 every line names its exact provenance (`town` with `""` or `dungeon` with a non-empty
+`expeditionId`; no other value, no missing field); before it the provenance fields are ignored. Lines of the same unit are
+summed. In the same revision-guarded write that credits the gold and records the claim key and receipt, the backend removes
+the units from the **loadout** (never the stash), lowest slot first within the exact provenance. If any line cannot be
+met the claim is rejected `409 MISSION_DELIVERY_ITEMS_UNAVAILABLE` and nothing changes (the claim key is not spent). The
+receipt intent records the canonical delivery, so a replay of the same transaction answers `alreadySecured: true` without
+consuming twice and the same `transactionId` with other items is `TRANSACTION_ID_REUSED`. Existing guards are unchanged
+and run before any consumption: `MISSION_ALREADY_CLAIMED`, `REVISION_CONFLICT`, `RESERVATION_PENDING`, `MISSION_NOT_FOUND`;
+other `400 VALIDATION_FAILED` cases are a malformed envelope or line and an unknown field. The response is the old claim
+response plus, only when items were delivered, `deliveredItems` (canonical, sorted by `lootId`, `origin`, `expeditionId`)
+and the post-claim `stash` and `loadout` (slot-sorted, explicit provenance) so the client hydrates; `revision` is the new
+revision. The backend mission catalog holds rewards only, not delivery requirements: the claim validates possession and
+consumption but not that the delivery satisfies CON_E_005 (Dungeon units) or CON_E_006 (same expedition), which the client
+mission engine owns.
+
+**Extraction cannot be spoofed.** The commit applies provenance only from the stored authoritative result and
+the admitted reservation (`ExtractionCommitService`, `ItemProvenance.reconcileResultProvenance`); the commit body
+carries none and `POST /me/inventory/extraction` (local debug only) stamps every unit `town`. The Host publishes
+each stackable stack with its provenance: `origin` and `expeditionId` as admitted for carried-in units (the
+admission ticket gives them) and `{ origin: "dungeon" }` (or `expeditionId` equal to the `raidId`) for units
+acquired in the raid. Origin tokens are trimmed and lowercased at the boundary; an unknown token or an
+inconsistent pair is rejected (`INVALID_INVENTORY`), a missing provenance is `town`, and equipment or gem items
+never carry any. Schema 6 and earlier recipients ignore the fields on stackables. At commit, per `lootId`:
+
+1. a carried claim (`dungeon` with another expedition) is honored only up to the units admitted with exactly
+   that provenance; the excess becomes `town`;
+2. units acquired in the raid cannot exceed the surplus of the `lootId` over everything admitted (result total
+   minus admitted total). When some carried units may have been dropped or consumed the split is ambiguous and
+   resolves to `town`, so a carried unit can never be relabeled as acquired in the raid;
+3. everything not proven is `town`. Nothing is upgraded, created or lost. Units carried into the raid keep the
+   provenance they had at admission and are never re-stamped with the current expedition.
+
+The Raid wire stays unsigned for provenance (`raidResultCanonicalizer` signs lootId and amount only); the commit
+resolver is the guard. Residual trust: a Host can still label units acquired in the raid beyond what it carried
+in, as it can already declare loot amounts within the publish bounds, and units a partner carried in and
+transferred to the receiver in the raid look acquired to the receiver's resolver (the mapping above is what keeps
+them `town`). The publish bound counts slots, not
+provenance splits: at most 30 slots (distinct stackable `lootId`s plus equipment/gem entries) and four stacks per
+slot from schema 7.
+
+**Capacity rule at the extraction commit (orchestrator decision, 2026-12-08).** The 30-slot invariant is kept: the
+backend never creates an overflow address for a provenance split. The stacks of a `lootId` are placed least eligible
+first (`town`, then the carried dungeon provenances, then the units acquired in the raid). When a split of a `lootId`
+that is already placed finds no free slot, its units are folded into the `town` stack of that `lootId`; when there is none,
+the smallest dungeon stack of that `lootId` (the lowest slot on a tie) is relabeled `town` and receives them. A fold
+therefore never changes the expedition of a unit nor makes it eligible (an acquired unit is never relabeled as the older
+expedition): units only ever lose eligibility. No unit is lost and the extraction never fails because of a split. A `lootId`'s first stack and every user action still obey the capacity: 31 distinct `lootId`s remain
+`INVENTORY_FULL`, and a transfer of a different-provenance stack into a full list is rejected.
+
+#### Unity mapping (T4, as built)
+
+- **Boundary and tokens.** `ItemProvenance` owns the mapping. Local tokens are `Dungeon` and `Town`; the wire tokens are lowercase. The
+  wire is read once, at hydration (`ApplicationStashServiceBootstrapper.TryNormalizeItems`, schema 7 stackables only; equipment and
+  gems get none), and every comparison afterwards is exact (`MissionProgressEngine.IsDungeonOrigin`, `ProfileInventoryRules`). Anything
+  that is not a `dungeon` with a non-empty expedition of at most 64 characters is `Town`. `Town` and the legacy empty origin are one merge
+  key (`ProfileInventoryRules.CanMerge`), so a hydrated stack and a cached one never take two slots. `MaxInventorySchemaVersion` and the
+  protocol header (`InventoryProtocol.Version`) are 7; local save schema 18 already stores `origin` and `expeditionId` per item, so no
+  local save bump was needed.
+- **DTOs.** `InventoryItemData` and `BuybackEntryData` carry `origin` and `expeditionId`, and so does the admission ticket item
+  (`LootEntryDto`). Unknown fields are tolerated by the decoders (the signature covers the whole payload).
+- **Outgoing.** The published result (`InventoryRequestJson.ResultItems`) carries provenance on schema 7 stackables only; commit bodies
+  and Town operations stay loot id and amount (or slot) only. `RemoteInventoryService.MapItemsToDto` never merges stacks of different
+  provenance.
+- **Fail closed.** An extraction item without a resolvable provenance is committed locally as `Town` (it used to become `Dungeon`); a
+  local save item without origin stays non-eligible; the extraction split labels nothing `Dungeon` when it cannot be resolved.
+- **Admission and extraction.** See [Extraction, Loot provenance in the extraction commit](ExtractionArchitecture.md#loot-provenance-in-the-extraction-commit-fix-104-s16)
+  for the Raid origin mapping, the admitted provenance kept Host-side (non-networked) and its behavior under Host Migration, and the
+  local 30-slot fold. After the backend ACK the profile is rebuilt from the authoritative document and ordered by slot.
+- **The local commit is optimistic; the hydration after the ACK is authoritative (FIX-104 I2).** `ProfileInventoryRules.TryFoldProvenanceSplits`
+  places the units the way the backend commit does (`InventoryEntries.receiveItem` with `foldSplit`, and the emission order of
+  `ItemProvenance.reconcileResultProvenance`): every equipment unit and the first stack of each loot id in publication order, then the further
+  stacks of each loot id; the stacks of a loot id are ordered Town, carried Dungeon (publication order), then the units acquired in this raid;
+  each takes the lowest free slot and merges into a stack of the same provenance; a split that finds no free slot folds into the Town stack of its
+  loot id, otherwise the smallest stack of that loot id (lowest slot on a tie) becomes Town and receives it; a gem aggregate costs one slot per
+  unit, as the backend creates one instance per gem unit. The vectors of `backend/tests/inventory.provenance.test.js` and the full-loadout scenario
+  (Town 1, old Dungeon 2, raid Dungeon 10) are pinned in `LootProvenanceTests`. This is the same placement rule, **not parity of the result**:
+  the backend also reconciles the published result against the admitted reservation (a carried claim honored only up to what was admitted, acquired
+  units bounded by the surplus over everything admitted), which Unity does not reproduce. The local commit trusts the published provenance and is
+  optimistic, and the authoritative lists that replace it after the backend ACK can lower a mission counter (carried units that were dropped or
+  consumed, or a reconcile downgrade). Mission progress is therefore only provisional until that hydration.
+- **Missions.** CON_E_005 and CON_E_006 are driven by this provenance ([Mission System, section 8](MissionSystemArchitecture.md)).
 
 ## Temporary limitations and failure policy
 

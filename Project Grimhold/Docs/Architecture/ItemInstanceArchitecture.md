@@ -81,7 +81,10 @@ the same `GemInstance` into the socket; `instanceId`, `origin` and `secondaryEff
   change, transfer, install, equip, corpse loot or container move. Raid origin buckets
   (`RaidLootOrigin`: Dungeon or a participant) stay Raid-only and never enter stash or backend storage
   (`ExtractionArchitecture.md`, "Raid provenance never enters stash or backend storage"); the only
-  bridge is the commit-time assignment of §7. The two values `town | dungeon` are *provisional*
+  bridge is the commit-time assignment of §7. *Exception since schema 7 (owner decision S16, Sprint 21
+  FIX-104):* stackable, non-instance entries persist `origin` (`town | dungeon`) and `expeditionId` and
+  stacks of different provenance never merge; this reverses the quoted rule for stackables only, see
+  [Loot provenance (schema 7)](LocalPlayerPersistenceArchitecture.md#loot-provenance-schema-7). The two values `town | dungeon` are *provisional*
   until the Origin/XP contract of Game Design Docs 07/05 defines the final set (e.g. a map id).
 - The instance ID exists only in Town and backend storage. Raid state carries modifiers and catalog
   indices, not IDs (§6), because extraction re-issues IDs (§7). Gem identity across the Raid is a

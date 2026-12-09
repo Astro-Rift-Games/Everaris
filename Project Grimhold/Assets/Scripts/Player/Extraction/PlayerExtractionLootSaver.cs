@@ -49,7 +49,9 @@ public sealed class PlayerExtractionLootSaver : NetworkBehaviour
     private PlayerExpeditionLootSnapshot _pendingOwnershipSnapshot;
     private int[] _pendingCatalogIndices;
     private int[] _pendingAmounts;
-    private int[] _pendingDungeonAmounts;
+    // Persistent provenance of each pending aggregate (FIX-104), parallel to _pendingCatalogIndices. Null means unresolved, and an
+    // unresolved split labels nothing Dungeon.
+    private ProvenanceStack[][] _pendingProvenance;
     private int _pendingResultSequence;
     private ExtractedLootExperienceCandidate? _pendingExperienceCandidate;
 
@@ -278,7 +280,8 @@ public sealed class PlayerExtractionLootSaver : NetworkBehaviour
 
         int[] indices = indicesList.ToArray();
         int[] amounts = amountsList.ToArray();
-        int[] dungeonAmounts = ResolveDungeonAmounts(catalog, indices, amounts, ownershipSnapshot.InventoryOrigins);
+        ProvenanceStack[][] provenance = ResolveProvenance(
+            catalog, indices, amounts, ownershipSnapshot.InventoryOrigins, ResolveAdmittedProvenance());
         IReadOnlyList<LootEntry> snapshot = aggregateEntries.AsReadOnly();
 
         int resultSequence = _participant.ResultSequence;
@@ -362,7 +365,7 @@ public sealed class PlayerExtractionLootSaver : NetworkBehaviour
         _pendingOwnershipSnapshot = ownershipSnapshot;
         _pendingCatalogIndices = indices;
         _pendingAmounts = amounts;
-        _pendingDungeonAmounts = dungeonAmounts;
+        _pendingProvenance = provenance;
         _pendingResultSequence = resultSequence;
         _pendingExperienceCandidate = experienceCandidate;
         if (!TryPrepareAuthoritativeProgression(experienceCandidate))
@@ -489,7 +492,7 @@ public sealed class PlayerExtractionLootSaver : NetworkBehaviour
                 _pendingUnitIndices, _pendingUnitWords, out items,
                 expeditionId: expeditionId,
                 origin: null,
-                aggregateDungeonAmounts: _pendingDungeonAmounts) &&
+                aggregateProvenance: _pendingProvenance) &&
             ExtractionPayloadBuilder.TryBuildPrepared(
                 catalog, _pendingSlotIndices, _pendingSlotWords, out preparedEquipment);
     }
@@ -845,7 +848,7 @@ public sealed class PlayerExtractionLootSaver : NetworkBehaviour
             _lootReceiver.TryGetRaidLootOriginEntries(out IReadOnlyList<RaidLootOriginEntry> resolvedOrigins)
             ? resolvedOrigins
             : null;
-        _pendingDungeonAmounts = ResolveDungeonAmounts(catalog, _pendingCatalogIndices, _pendingAmounts, localOrigins);
+        _pendingProvenance = ResolveProvenance(catalog, _pendingCatalogIndices, _pendingAmounts, localOrigins, ResolveAdmittedProvenance());
         _pendingSnapshot = BuildSnapshot(commit.AggregateIndices, commit.AggregateAmounts);
         if (_pendingSnapshot == null)
         {
@@ -1248,7 +1251,7 @@ public sealed class PlayerExtractionLootSaver : NetworkBehaviour
         _pendingOwnershipSnapshot = null;
         _pendingCatalogIndices = null;
         _pendingAmounts = null;
-        _pendingDungeonAmounts = null;
+        _pendingProvenance = null;
         _pendingUnitIndices = System.Array.Empty<int>();
         _pendingUnitWords = System.Array.Empty<int>();
         _pendingSlotIndices = EmptySlotIndices();
@@ -1283,40 +1286,38 @@ public sealed class PlayerExtractionLootSaver : NetworkBehaviour
         return resultingLevel > 0;
     }
 
-    private static int[] ResolveDungeonAmounts(
+    /// <summary>
+    /// Maps this participant's Raid loot origin to persistent provenance (FIX-104): Raid Dungeon units are Dungeon of this expedition,
+    /// carried units keep their admitted provenance, units from a partner and anything unresolved are Town. Fail closed: when the origin
+    /// snapshot or the participant cannot be resolved nothing is labeled Dungeon.
+    /// </summary>
+    private ProvenanceStack[][] ResolveProvenance(
         LootDefinitionCatalog catalog,
         int[] catalogIndices,
         int[] totalAmounts,
-        IReadOnlyList<RaidLootOriginEntry> originEntries)
+        IReadOnlyList<RaidLootOriginEntry> originEntries,
+        IReadOnlyList<AdmittedProvenanceEntry> admitted)
     {
-        if (catalog == null || catalogIndices == null || totalAmounts == null ||
-            catalogIndices.Length != totalAmounts.Length || originEntries == null)
-        {
-            return null;
-        }
+        if (originEntries == null || !TryResolvePendingParticipant()) return null;
+        return ExtractionProvenanceResolver.ResolveAggregates(
+            catalog, catalogIndices, totalAmounts, originEntries, _participant.RaidParticipantId, admitted,
+            _participant.RaidGenerationId.ToString());
+    }
 
-        var dungeonTotalsByLootId = new Dictionary<LootId, int>();
-        for (int i = 0; i < originEntries.Count; i++)
-        {
-            if (originEntries[i].Origin.IsDungeon && originEntries[i].Amount > 0)
-            {
-                dungeonTotalsByLootId.TryGetValue(originEntries[i].LootId, out int current);
-                dungeonTotalsByLootId[originEntries[i].LootId] = current + originEntries[i].Amount;
-            }
-        }
-
-        var dungeonAmounts = new int[catalogIndices.Length];
-        for (int i = 0; i < catalogIndices.Length; i++)
-        {
-            if (catalog.TryGetByIndex(catalogIndices[i], out LootDefinition def) &&
-                def != null &&
-                dungeonTotalsByLootId.TryGetValue(def.LootId, out int dungeonAmount))
-            {
-                dungeonAmounts[i] = Math.Clamp(dungeonAmount, 0, totalAmounts[i]);
-            }
-        }
-
-        return dungeonAmounts;
+    /// <summary>
+    /// The provenance the carried units were admitted with: the Host-side record kept at admission or, on the participant's own peer,
+    /// the admission data it joined with (the local reservation is already consumed by then). Only this participant's own admission is
+    /// ever used. Empty means every carried unit is Town, for example for an avatar restored by a Host Migration (fail closed).
+    /// </summary>
+    private IReadOnlyList<AdmittedProvenanceEntry> ResolveAdmittedProvenance()
+    {
+        IReadOnlyList<AdmittedProvenanceEntry> recorded = _lootReceiver != null ? _lootReceiver.AdmittedProvenance : null;
+        if (recorded != null && recorded.Count > 0) return recorded;
+        if (!TryResolvePendingParticipant() || Runner == null) return null;
+        LocalPlayerJoinContext joinContext = Runner.GetComponent<LocalPlayerJoinContext>();
+        if (joinContext == null || !joinContext.HasRaidAdmission ||
+            joinContext.RaidAdmission.ProfileId != new ProfileId(_participant.ProfileId.Value)) return null;
+        return joinContext.RaidAdmission.CarriedProvenance;
     }
 
     private bool TryPrepareAuthoritativeProgression(in ExtractedLootExperienceCandidate candidate) =>

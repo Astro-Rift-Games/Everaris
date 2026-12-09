@@ -6,20 +6,24 @@ using System.Collections.Generic;
 /// </summary>
 public static class MissionProgressEngine
 {
-    public const string DungeonOriginToken = "Dungeon";
+    public const string DungeonOriginToken = ItemProvenance.DungeonToken;
 
-    public static bool IsDungeonOrigin(string origin) =>
-        string.Equals(origin, DungeonOriginToken, StringComparison.OrdinalIgnoreCase);
+    /// <summary>Exact comparison through the one shared helper: Town, empty and unknown origins are never eligible.</summary>
+    public static bool IsDungeonOrigin(string origin) => ItemProvenance.IsDungeon(origin);
 
     /// <summary>
     /// Updates dynamic possession progress for active resource objectives during a Raid
     /// without advancing the mission to PendienteDeReclamar (extraction is still required).
+    /// <paramref name="currentDungeonAmount"/> feeds the Obtencion objective (Dungeon units of any expedition, CON_E_005);
+    /// <paramref name="sameExpeditionAmount"/> feeds the ExtraccionDeObjetos objective (the most units of one expedition, CON_E_006)
+    /// and defaults to the former when negative.
     /// </summary>
     public static bool EvaluateRaidDynamicPossession(
         MissionInstanceState state,
         MissionDefinition definition,
         string targetLootId,
-        int currentDungeonAmount)
+        int currentDungeonAmount,
+        int sameExpeditionAmount = -1)
     {
         if (state == null || definition == null || string.IsNullOrEmpty(targetLootId)) return false;
         if (state.State != MissionState.Activa) return false;
@@ -34,7 +38,9 @@ public static class MissionProgressEngine
             if (!IsDynamicResourceObjective(objective)) continue;
             if (!string.Equals(objective.Condition.TargetId, targetLootId, StringComparison.OrdinalIgnoreCase)) continue;
 
-            int clamped = Math.Clamp(currentDungeonAmount, 0, objective.Condition.RequiredAmount);
+            int possessed = objective.Family == ObjectiveFamily.ExtraccionDeObjetos && sameExpeditionAmount >= 0
+                ? sameExpeditionAmount : currentDungeonAmount;
+            int clamped = Math.Clamp(possessed, 0, objective.Condition.RequiredAmount);
             if (!state.ObjectiveProgress.TryGetValue(i, out var progress) || progress.CurrentAmount != clamped)
             {
                 string existingExpedition = progress.ExpeditionId ?? string.Empty;

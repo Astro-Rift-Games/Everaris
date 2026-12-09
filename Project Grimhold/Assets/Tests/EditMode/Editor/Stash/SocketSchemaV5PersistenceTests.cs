@@ -281,16 +281,16 @@ public sealed class SocketSchemaV5PersistenceTests
     }
 
     [Test]
-    public void V4_Hydration_RejectsASocketedArmor_AndASeventhSchemaIsUnsupported()
+    public void V4_Hydration_RejectsASocketedArmor_AndAnEighthSchemaIsUnsupported()
     {
         string v4 = V5Document().Replace("\"inventorySchemaVersion\":5", "\"inventorySchemaVersion\":4");
-        string v7 = V5Document().Replace("\"inventorySchemaVersion\":5", "\"inventorySchemaVersion\":7");
+        string v8 = V5Document().Replace("\"inventorySchemaVersion\":5", "\"inventorySchemaVersion\":8");
 
         Hydrate(v4, out bool v4Ok);
-        Hydrate(v7, out bool v7Ok);
+        Hydrate(v8, out bool v8Ok);
 
         Assert.That(v4Ok, Is.False);
-        Assert.That(v7Ok, Is.False);
+        Assert.That(v8Ok, Is.False);
     }
 
     // --- Local save schema 17 (schema 18 raises the inventory schema bound to 6, TASK-348) ---------------------------
@@ -337,10 +337,10 @@ public sealed class SocketSchemaV5PersistenceTests
     }
 
     [Test]
-    public void LocalSave_Schema18_RejectsAnInventorySchemaBeyondSix()
+    public void LocalSave_Schema18_RejectsAnInventorySchemaBeyondSeven()
     {
         string encoded = LocalProfileSaveCodec.Encode(Hydrate(V5Document(), out _));
-        string beyond = encoded.Replace("\"inventorySchemaVersion\": 5", "\"inventorySchemaVersion\": 7");
+        string beyond = encoded.Replace("\"inventorySchemaVersion\": 5", "\"inventorySchemaVersion\": 8");
 
         Assert.That(beyond, Is.Not.EqualTo(encoded));
         Assert.That(LocalProfileSaveCodec.TryDecode(beyond, Profile, Catalog, out _, out _, out _), Is.False);

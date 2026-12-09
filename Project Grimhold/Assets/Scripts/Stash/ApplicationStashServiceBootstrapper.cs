@@ -21,12 +21,15 @@ public static class ApplicationStashServiceBootstrapper
 
     /// <summary>First backend inventory schema with an optional elemental imbuing on weapons, shields and armor (TASK-348).</summary>
     public const int ImbueSchemaVersion = GemImbuingRules.ImbueSchemaVersion;
-    public const int MaxInventorySchemaVersion = ImbueSchemaVersion;
+
+    /// <summary>First backend inventory schema whose stackables carry provenance (origin + expedition, FIX-104).</summary>
+    public const int ProvenanceSchemaVersion = ItemProvenance.SchemaVersion;
+    public const int MaxInventorySchemaVersion = ProvenanceSchemaVersion;
 
     /// <summary>
     /// Schemas whose Town protocol returns authoritative full snapshots with unique instances: v3 (equipment), v4
-    /// (equipment and gems), v5 (gem sockets on every piece) and v6 (elemental imbuing). Town gates must use this instead of
-    /// comparing against one version.
+    /// (equipment and gems), v5 (gem sockets on every piece), v6 (elemental imbuing) and v7 (loot provenance on stackables). Town
+    /// gates must use this instead of comparing against one version.
     /// </summary>
     public static bool IsInstanceSchema(int schema) => schema >= 3 && schema <= MaxInventorySchemaVersion;
 
@@ -536,7 +539,12 @@ public static class ApplicationStashServiceBootstrapper
             else if (item.instance != null &&
                 !item.instance.TryToInstance(definition, inventorySchemaVersion >= 3, out instance, out _, legacySockets ? null : catalog, inventorySchemaVersion >= GemInstanceSchemaVersion,
                     inventorySchemaVersion >= GemSocketsSchemaVersion, inventorySchemaVersion >= ImbueSchemaVersion)) return false;
-            normalized.Add(new StashItem(definition.LootId, item.amount, slot, instance, null, null, gemInstance));
+            // Schema 7 stackables carry their provenance (FIX-104), normalized once here; instances (equipment, gems) never do and
+            // everything older than schema 7 is non-eligible by construction.
+            string origin = null, expeditionId = null;
+            if (inventorySchemaVersion >= ItemProvenance.SchemaVersion && instance == null && !gem)
+                ItemProvenance.FromWire(item.origin, item.expeditionId, out origin, out expeditionId);
+            normalized.Add(new StashItem(definition.LootId, item.amount, slot, instance, expeditionId, origin, gemInstance));
         }
         normalized.Sort((a, b) => a.Slot.CompareTo(b.Slot));
 

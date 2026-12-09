@@ -599,24 +599,67 @@ public sealed class PlayerLootReceiver : NetworkBehaviour,
         return total <= int.MaxValue ? (int)total : 0;
     }
 
-    public int GetDungeonOriginLootAmount(LootId lootId)
+    /// <summary>
+    /// The provenance this participant's carried units were admitted with (FIX-104). Host-side, non-networked data written once when the
+    /// admission is materialized under State Authority: it adds no <c>[Networked]</c> state. A Host Migration restores the avatar
+    /// without it, so every carried unit then resolves to Town (fail closed; the backend never upgrades a unit it did not admit).
+    /// </summary>
+    public IReadOnlyList<AdmittedProvenanceEntry> AdmittedProvenance => _admittedProvenance;
+
+    private AdmittedProvenanceEntry[] _admittedProvenance = Array.Empty<AdmittedProvenanceEntry>();
+    private RaidParticipantId _admittedParticipantId;
+
+    /// <summary>Records the admitted provenance of the participant owning this avatar. Only State Authority writes it.</summary>
+    public bool TrySetAdmittedProvenance(RaidParticipantId participantId, IReadOnlyList<AdmittedProvenanceEntry> entries)
     {
-        if (!lootId.IsValid || !TryGetRaidLootOriginEntries(out IReadOnlyList<RaidLootOriginEntry> entries))
+        if (!HasStateAuthority || !IsRaidLootOriginAware || !participantId.IsValid) return false;
+        var copy = new List<AdmittedProvenanceEntry>(entries?.Count ?? 0);
+        if (entries != null)
         {
-            return 0;
+            for (int index = 0; index < entries.Count; index++)
+                if (entries[index].IsValid) copy.Add(entries[index]);
         }
 
-        long total = 0;
-        for (int i = 0; i < entries.Count; i++)
-        {
-            if (entries[i].LootId == lootId && entries[i].Origin.IsDungeon)
-            {
-                total += entries[i].Amount;
-            }
-        }
-
-        return total <= int.MaxValue ? (int)total : int.MaxValue;
+        _admittedParticipantId = participantId;
+        _admittedProvenance = copy.ToArray();
+        return true;
     }
+
+    /// <summary>
+    /// Units of <paramref name="lootId"/> held as Dungeon for the live mission counters: Raid Dungeon units plus carried units whose
+    /// admitted provenance is Dungeon (CON_E_005, any expedition). <paramref name="sameExpedition"/> is the most units of one expedition
+    /// (CON_E_006). Allocation free: it runs on every pickup, drop and transfer.
+    /// </summary>
+    internal bool TryGetRaidDungeonPossession(LootId lootId, out int anyExpedition, out int sameExpedition)
+    {
+        anyExpedition = 0;
+        sameExpedition = 0;
+        if (!lootId.IsValid || !IsRaidLootOriginAware || _lootCatalog == null ||
+            !_lootCatalog.TryGetIndex(lootId, out int catalogIndex))
+        {
+            return false;
+        }
+
+        long dungeon = 0, own = 0;
+        for (int index = 0; index < PhysicalSlotCount; index++)
+        {
+            LootInventorySlot slot = LootInventory[index];
+            if (!slot.IsValid || slot.CatalogIndex != catalogIndex) continue;
+            if (slot.Origin.IsDungeon) dungeon += slot.Quantity;
+            else if (slot.Origin.IsPlayer && slot.Origin.PlayerParticipantId == _admittedParticipantId) own += slot.Quantity;
+        }
+
+        int raid = dungeon <= int.MaxValue ? (int)dungeon : int.MaxValue;
+        ExtractionProvenanceResolver.CountCarriedDungeon(
+            _admittedProvenance, lootId, own <= int.MaxValue ? (int)own : int.MaxValue, out int carried, out int bestCarried);
+        long total = (long)raid + carried;
+        anyExpedition = total <= int.MaxValue ? (int)total : int.MaxValue;
+        sameExpedition = Math.Max(raid, bestCarried);
+        return true;
+    }
+
+    public int GetDungeonOriginLootAmount(LootId lootId) =>
+        TryGetRaidDungeonPossession(lootId, out int anyExpedition, out _) ? anyExpedition : 0;
 
     public IReadOnlyList<LootEntry> GetLootContent()
     {

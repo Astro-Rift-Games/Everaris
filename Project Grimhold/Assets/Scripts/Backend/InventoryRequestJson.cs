@@ -209,7 +209,7 @@ namespace Grimhold.Backend
             return result.ToArray();
         }
 
-        /// <summary>ID-free result items: one entry per equipment unit, modifiers only when present.</summary>
+        /// <summary>ID-free result items: one entry per equipment unit, modifiers only when present, provenance on schema 7 stackables only.</summary>
         private static JArray ResultItems(InventoryItemData[] items)
         {
             var array = new JArray();
@@ -218,6 +218,12 @@ namespace Grimhold.Backend
             {
                 var entry = new JObject { ["lootId"] = item.lootId, ["amount"] = item.amount };
                 if (item.instance?.modifiers != null) entry["modifiers"] = ModifiersJson(item.instance.modifiers);
+                // Schema 7 stackables name their provenance; a unit acquired in the raid carries no expedition (the server stamps it).
+                if (item.instance == null && !string.IsNullOrEmpty(item.origin))
+                {
+                    entry["origin"] = item.origin;
+                    if (!string.IsNullOrEmpty(item.expeditionId)) entry["expeditionId"] = item.expeditionId;
+                }
                 array.Add(entry);
             }
             return array;

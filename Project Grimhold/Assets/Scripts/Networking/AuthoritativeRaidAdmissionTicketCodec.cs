@@ -52,7 +52,7 @@ public static class AuthoritativeRaidAdmissionTicketCodec
             ticket = new AuthoritativeRaidAdmissionTicket(rawTicket, new ProfileId(data.characterId), code,
                 data.reservationId, data.snapshot.level > 0 ? data.snapshot.level : 1, data.snapshot.experience,
                 attributes, abilities, items, equipment, data.snapshot.lastAppliedProgressionResultSequence, data.expiresAt,
-                characterName);
+                characterName, RaidAdmissionSnapshotMapper.ProjectCarriedProvenance(data.snapshot));
             return ticket.IsValid;
         }
         catch (FormatException) { return false; }

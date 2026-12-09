@@ -54,6 +54,28 @@ public class MerchantTradePreviewTests
         Assert.That(preview.CanConfirm, Is.EqualTo(merge));
     }
 
+    /// <summary>FIX-104: a buy-back restores the provenance of the sold stack, so the full-loadout preview must key it like the backend.</summary>
+    [TestCase("town", "", false, TestName = "Buyback_TownEntry_MergesIntoTheFullLoadoutsTownStack")]
+    [TestCase("dungeon", "raid-000101", true, TestName = "Buyback_DungeonEntry_NeedsASlotBecauseItNeverMergesWithTownUnits")]
+    [TestCase(null, null, false, TestName = "Buyback_EntryWithoutProvenance_IsTown")]
+    public void Buyback_CapacityPreview_IsKeyedByTheEntrysProvenance(string origin, string expeditionId, bool capacityExceeded)
+    {
+        var ledger = new BuybackLedger();
+        ledger.Replace(new Grimhold.Backend.BuybackData { entries = new[] {
+            new Grimhold.Backend.BuybackEntryData { entryId = "sale", lootId = Relic.Value, amount = 1, unitPrice = 38,
+                origin = origin, expeditionId = expeditionId }
+        }});
+        Assert.That(_draft.TrySetBuyback(ledger.Entries[0], 1), Is.True);
+        var physical = new List<StashItem> { new(Relic, 1, 0, null, "", "Town") };
+        var projection = new TownInventoryProjection(physical.Select(item => new LootEntry(item.LootId, item.Amount)).ToList(), physical);
+
+        var preview = MerchantTradePreview.Calculate(projection, 1, 100, _draft, id => 0, _catalog, ledger);
+
+        Assert.That(preview.HasBlock(MerchantTradeBlockReason.CapacityExceeded), Is.EqualTo(capacityExceeded));
+        Assert.That(ledger.Entries[0].Origin, Is.EqualTo(origin == "dungeon" ? "Dungeon" : "Town"));
+        Assert.That(ledger.Entries[0].ExpeditionId, Is.EqualTo(origin == "dungeon" ? expeditionId : string.Empty));
+    }
+
     [Test]
     public void Buyback_PriceOverflowBlocksWithoutWrappingTotals()
     {

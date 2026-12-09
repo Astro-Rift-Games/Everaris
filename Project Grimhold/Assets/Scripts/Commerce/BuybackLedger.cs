@@ -14,7 +14,10 @@ public sealed class BuybackLedger
         var rows = new List<MerchantBuybackEntry>();
         if (data.entries != null)
             foreach (var entry in data.entries)
-                rows.Add(new MerchantBuybackEntry(entry.entryId, new LootId(entry.lootId), entry.amount, entry.unitPrice));
+            {
+                ItemProvenance.FromWire(entry.origin, entry.expeditionId, out string origin, out string expeditionId);
+                rows.Add(new MerchantBuybackEntry(entry.entryId, new LootId(entry.lootId), entry.amount, entry.unitPrice, origin, expeditionId));
+            }
         _entries = rows.AsReadOnly();
         Changed?.Invoke();
     }

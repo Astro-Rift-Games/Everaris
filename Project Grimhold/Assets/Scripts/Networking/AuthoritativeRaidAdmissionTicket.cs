@@ -19,6 +19,12 @@ public readonly struct AuthoritativeRaidAdmissionTicket : IEquatable<Authoritati
     public LootEntry[] ReservedItems { get; }
     public PreparedEquipmentLoadout PreparedEquipment { get; }
     public int LastAppliedProgressionResultSequence { get; }
+
+    /// <summary>
+    /// The provenance each carried stackable was admitted with (inventory schema 7). Signed with the rest of the snapshot; the Host keeps
+    /// it so surviving carried units map back to their admitted provenance at extraction. Empty when the snapshot carries none.
+    /// </summary>
+    public AdmittedProvenanceEntry[] CarriedProvenance { get; }
     public long ExpiresAt { get; }
 
     /// <summary>
@@ -49,7 +55,8 @@ public readonly struct AuthoritativeRaidAdmissionTicket : IEquatable<Authoritati
         PreparedEquipmentLoadout preparedEquipment,
         int lastAppliedProgressionResultSequence,
         long expiresAt,
-        string characterName = null)
+        string characterName = null,
+        AdmittedProvenanceEntry[] carriedProvenance = null)
     {
         RawTicket = rawTicket ?? string.Empty;
         ProfileId = profileId;
@@ -64,6 +71,7 @@ public readonly struct AuthoritativeRaidAdmissionTicket : IEquatable<Authoritati
         LastAppliedProgressionResultSequence = lastAppliedProgressionResultSequence;
         ExpiresAt = expiresAt;
         CharacterName = characterName ?? string.Empty;
+        CarriedProvenance = carriedProvenance ?? Array.Empty<AdmittedProvenanceEntry>();
     }
 
     public AuthoritativeRaidAdmissionTicket(
@@ -98,7 +106,13 @@ public readonly struct AuthoritativeRaidAdmissionTicket : IEquatable<Authoritati
     public AuthoritativeRaidAdmissionTicket WithCharacterName(string characterName) =>
         new AuthoritativeRaidAdmissionTicket(RawTicket, ProfileId, RaidCode, ReservationId, Level, Experience,
             CharacterAttributes, PreparedAbilities, ReservedItems, PreparedEquipment,
-            LastAppliedProgressionResultSequence, ExpiresAt, characterName);
+            LastAppliedProgressionResultSequence, ExpiresAt, characterName, CarriedProvenance);
+
+    /// <summary>Copy of this ticket carrying the provenance recovered from its authenticated raw payload.</summary>
+    public AuthoritativeRaidAdmissionTicket WithCarriedProvenance(AdmittedProvenanceEntry[] carriedProvenance) =>
+        new AuthoritativeRaidAdmissionTicket(RawTicket, ProfileId, RaidCode, ReservationId, Level, Experience,
+            CharacterAttributes, PreparedAbilities, ReservedItems, PreparedEquipment,
+            LastAppliedProgressionResultSequence, ExpiresAt, CharacterName, carriedProvenance);
 
     public bool TryToRaidAdmissionData(out RaidAdmissionData data, PreparedAbilityLoadout fallbackAbilities = default,
         LootDefinitionCatalog catalog = null)
@@ -158,8 +172,23 @@ public readonly struct AuthoritativeRaidAdmissionTicket : IEquatable<Authoritati
                     : PreparedEquipment.WeaponSetAOffHand.IsValid
                         ? WeaponSetSlot.SetA
                         : WeaponSetSlot.SetB,
-            effectiveAbilities);
+            effectiveAbilities,
+            CanonicalCarriedProvenance(catalog));
         return data.IsValid;
+    }
+
+    /// <summary>The carried provenance under the catalog's canonical loot ids (the ticket may name a legacy alias).</summary>
+    private AdmittedProvenanceEntry[] CanonicalCarriedProvenance(LootDefinitionCatalog catalog)
+    {
+        if (catalog == null || CarriedProvenance.Length == 0) return CarriedProvenance;
+        var canonical = new List<AdmittedProvenanceEntry>(CarriedProvenance.Length);
+        foreach (AdmittedProvenanceEntry entry in CarriedProvenance)
+        {
+            LootId id = catalog.TryGet(entry.LootId.Value, out LootDefinition definition) ? definition.LootId : entry.LootId;
+            canonical.Add(new AdmittedProvenanceEntry(id, entry.Origin, entry.ExpeditionId, entry.Amount));
+        }
+
+        return canonical.ToArray();
     }
 
     public bool Equals(AuthoritativeRaidAdmissionTicket other) =>

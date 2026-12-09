@@ -845,7 +845,7 @@ public class RemoteInventoryService : MonoBehaviour, IRemoteInventoryService, IS
         string targetId = receipt.ProfileId.IsValid ? receipt.ProfileId.Value : "";
         string resultId = $"{receipt.RaidId}:{targetId}:{receipt.ResultSequence}";
         string issuedAt = System.DateTime.UtcNow.ToString("yyyy-MM-ddTHH:mm:ss.fffZ");
-        var itemsDTO = MapToDTO(items);
+        var itemsDTO = MapToDTO(items, receipt.RaidId);
         // The published result is ID-free: units carry their modifiers, never an instance ID.
         PreparedEquipmentData eqDTO = PreparedEquipmentData.FromLoadout(preparedEquipment);
 
@@ -878,10 +878,25 @@ public class RemoteInventoryService : MonoBehaviour, IRemoteInventoryService, IS
         });
     }
 
-    private InventoryItemData[] MapToDTO(System.Collections.Generic.IReadOnlyList<StashItem> items) =>
-        MapItemsToDto(items);
+    private InventoryItemData[] MapToDTO(System.Collections.Generic.IReadOnlyList<StashItem> items, string currentRaidId = null) =>
+        MapResultItems(items, currentRaidId);
 
-    internal static InventoryItemData[] MapItemsToDto(System.Collections.Generic.IReadOnlyList<StashItem> items)
+    /// <summary>
+    /// Maps published result items for this client. Provenance is emitted whenever the client speaks inventory protocol 7: the backend
+    /// ignores it on stackables for a recipient below schema 7, so the decision never depends on this peer's own store schema (the Host
+    /// publishes for other participants).
+    /// </summary>
+    internal static InventoryItemData[] MapResultItems(System.Collections.Generic.IReadOnlyList<StashItem> items, string currentRaidId) =>
+        MapItemsToDto(items, int.Parse(InventoryProtocol.Version) >= ItemProvenance.SchemaVersion, currentRaidId);
+
+    /// <summary>
+    /// Maps result items to the wire. Stacks merge only when loot id, origin and expedition are all equal; from inventory schema 7
+    /// (<paramref name="includeProvenance"/>) every stackable carries its provenance and equipment or gems never do. Units acquired in
+    /// <paramref name="currentRaidId"/> are published as <c>dungeon</c> without an expedition: the server stamps the raid id itself.
+    /// Below schema 7 stacks merge by loot id as before.
+    /// </summary>
+    internal static InventoryItemData[] MapItemsToDto(System.Collections.Generic.IReadOnlyList<StashItem> items,
+        bool includeProvenance = false, string currentRaidId = null)
     {
         if (items == null || items.Count == 0)
         {
@@ -889,12 +904,24 @@ public class RemoteInventoryService : MonoBehaviour, IRemoteInventoryService, IS
         }
 
         var result = new System.Collections.Generic.List<InventoryItemData>(items.Count);
-        var stackableIndices = new System.Collections.Generic.Dictionary<LootId, int>();
+        var stackableIndices = new System.Collections.Generic.Dictionary<string, int>(System.StringComparer.Ordinal);
 
         for (int i = 0; i < items.Count; i++)
         {
             StashItem item = items[i];
-            if (!item.IsUniqueInstance && stackableIndices.TryGetValue(item.LootId, out int existingIdx))
+            string origin = null, expeditionId = null, key = item.LootId.Value;
+            // Items without an origin (gems and anything the extraction builder did not label) carry no provenance: the backend rejects it
+            // on gems and equipment and reads its absence on a stackable as Town.
+            if (!item.IsUniqueInstance && includeProvenance && !string.IsNullOrEmpty(item.Origin))
+            {
+                ItemProvenance.ToWire(item.Origin, item.ExpeditionId, out origin, out expeditionId);
+                if (origin == ItemProvenance.WireDungeon &&
+                    string.Equals(expeditionId, currentRaidId, System.StringComparison.Ordinal))
+                    expeditionId = string.Empty;
+                key = item.LootId.Value + "|" + origin + "|" + expeditionId;
+            }
+
+            if (!item.IsUniqueInstance && stackableIndices.TryGetValue(key, out int existingIdx))
             {
                 InventoryItemData merged = result[existingIdx];
                 merged.amount += item.Amount;
@@ -906,12 +933,14 @@ public class RemoteInventoryService : MonoBehaviour, IRemoteInventoryService, IS
             {
                 lootId = item.LootId.Value,
                 amount = item.Amount,
-                instance = EquipmentInstanceData.FromItem(item)
+                instance = EquipmentInstanceData.FromItem(item),
+                origin = origin,
+                expeditionId = expeditionId
             };
 
             if (!item.IsUniqueInstance)
             {
-                stackableIndices[item.LootId] = result.Count;
+                stackableIndices[key] = result.Count;
             }
 
             result.Add(dto);

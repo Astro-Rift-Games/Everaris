@@ -56,7 +56,7 @@ namespace Tests.EditMode.Missions
             view.SetTab(GuildViewTab.Available);
             presenter.Refresh();
             Assert.That(view.DisplayedMissionCount, Is.EqualTo(1), "Claimed daily contract must stay hidden during current rotation.");
-            Assert.That(store.TryAcceptMission(m1), Is.EqualTo(StashOperationResult.AlreadyApplied),
+            Assert.That(store.TryAcceptMission(m1), Is.EqualTo(StashOperationResult.BlockedInCurrentRotation),
                 "Claimed daily contract must not be accepted again in the same rotation.");
 
             // Next rotation: offered again, visible in Available and acceptable cleanly
@@ -104,7 +104,7 @@ namespace Tests.EditMode.Missions
             view.SetTab(GuildViewTab.Available);
             presenter.Refresh();
             Assert.That(view.DisplayedMissionCount, Is.EqualTo(0), "Abandoned daily contract must not be offered in Available during same rotation.");
-            Assert.That(store.TryAcceptMission(m1), Is.Not.EqualTo(StashOperationResult.Success),
+            Assert.That(store.TryAcceptMission(m1), Is.EqualTo(StashOperationResult.BlockedInCurrentRotation),
                 "Doc 12 §9.1/§16: abandoned daily contract cannot be reaccepted in the same rotation.");
 
             // m2 active contract keeps its progress untouched
@@ -145,6 +145,79 @@ namespace Tests.EditMode.Missions
                 "Doc 12 §12.2: a claimed unique mission can never be repeated.");
         }
 
+        [TestCase(MissionState.Reclamada)]
+        [TestCase(MissionState.Abandonada)]
+        public void LegacyClosedDaily_WithoutWindow_StaysBlockedInLoadedRotation_AndFreesUpNextRotation(MissionState closedState)
+        {
+            var clock = new FakeMissionClock(new DateTimeOffset(2026, 12, 7, 12, 0, 0, TimeSpan.Zero));
+            var catalog = CreateCatalog(
+                CreateMission("CON_E_001", MissionType.Normal, MissionRank.E),
+                CreateMission("CON_E_002", MissionType.Normal, MissionRank.E));
+            Assert.That(catalog.TryGet("CON_E_001", out var legacy), Is.True);
+            var store = CreateStoreWithSnapshot(
+                "test-legacy-daily",
+                catalog,
+                clock,
+                snapshot => snapshot.ActiveMissions.Add(new MissionInstanceState(legacy.MissionId, closedState)));
+            var view = CreatePresenterWithView(store, catalog, out var presenter);
+
+            // Loaded in rotation 12-07: a daily closed before the window existed must not be re-acceptable now.
+            view.SetTab(GuildViewTab.Available);
+            presenter.Refresh();
+            Assert.That(view.DisplayedMissionCount, Is.EqualTo(1), "Only CON_E_002 is offered; the legacy closed daily stays hidden.");
+            Assert.That(store.TryAcceptMission(legacy), Is.EqualTo(StashOperationResult.BlockedInCurrentRotation));
+            Assert.That(store.GetActiveMissions().First(m => m.MissionId == legacy.MissionId).ClosedRotationWindowId,
+                Is.EqualTo(store.GetCurrentDailyRotationWindow().WindowId),
+                "The store stamps the rotation in which the legacy save was loaded.");
+
+            // Next rotation: it becomes available again.
+            clock.UtcNow = new DateTimeOffset(2026, 12, 8, 0, 5, 0, TimeSpan.Zero);
+            presenter.Refresh();
+            Assert.That(view.DisplayedMissionCount, Is.EqualTo(2));
+            Assert.That(store.TryAcceptMission(legacy), Is.EqualTo(StashOperationResult.Success));
+        }
+
+        [Test]
+        public void WeeklyContract_WhenClaimed_CannotBeReaccepted_EvenInLaterRotations()
+        {
+            var clock = new FakeMissionClock(new DateTimeOffset(2026, 12, 7, 12, 0, 0, TimeSpan.Zero));
+            var weekly = CreateMission("WEEK_001", MissionType.Semanal, MissionRank.E);
+            var catalog = CreateCatalog(weekly);
+            var store = CreateStore("test-weekly-claimed", catalog, clock);
+
+            Assert.That(store.TryAcceptMission(weekly), Is.EqualTo(StashOperationResult.Success));
+            Assert.That(store.TryApplyMissionProgress(new MissionContributionEvent(ObjectiveFamily.EliminacionPvE, 1, store.ProfileId)),
+                Is.EqualTo(StashOperationResult.Success));
+            Assert.That(store.TryClaimMission(weekly), Is.EqualTo(StashOperationResult.Success));
+
+            Assert.That(store.TryAcceptMission(weekly), Is.EqualTo(StashOperationResult.BlockedInCurrentRotation));
+
+            clock.UtcNow = new DateTimeOffset(2026, 12, 8, 1, 0, 0, TimeSpan.Zero);
+            Assert.That(store.TryAcceptMission(weekly), Is.EqualTo(StashOperationResult.BlockedInCurrentRotation),
+                "A weekly stays closed beyond the daily window: there is no weekly window concept to re-open it.");
+        }
+
+        [Test]
+        public void Presenter_OnAcceptRequested_ForBlockedContract_ShowsSpecificRotationMessage()
+        {
+            var clock = new FakeMissionClock(new DateTimeOffset(2026, 12, 7, 15, 0, 0, TimeSpan.Zero));
+            var catalog = CreateCatalog(CreateMission("CON_E_001", MissionType.Normal, MissionRank.E));
+            var store = CreateStore("test-blocked-message", catalog, clock);
+            Assert.That(catalog.TryGet("CON_E_001", out var mission), Is.True);
+            var view = CreatePresenterWithView(store, catalog, out var presenter);
+
+            Assert.That(store.TryAcceptMission(mission), Is.EqualTo(StashOperationResult.Success));
+            Assert.That(store.TryAbandonMission(mission.MissionId), Is.EqualTo(StashOperationResult.Success));
+
+            presenter.OnAcceptRequested(mission);
+
+            Assert.That(view.FeedbackText, Does.Contain("próxima rotación"),
+                "The guild UI is in Spanish; the rotation block must read like the other guild messages.");
+            Assert.That(view.FeedbackText, Does.Not.Contain(nameof(StashOperationResult.InvalidInventory)));
+            Assert.That(view.FeedbackText, Does.Not.Contain(nameof(StashOperationResult.BlockedInCurrentRotation)),
+                "The player must see a readable sentence, not the enum name.");
+        }
+
         [Test]
         public void SaveCodec_RoundTripsClosedRotationWindowId_AndHandlesLegacyWithoutField()
         {
@@ -165,7 +238,8 @@ namespace Tests.EditMode.Missions
             Assert.That(LocalProfileSaveCodec.TryDecode(jObj.ToString(), profileId, lootCatalog, out var legacyDecoded, out _, out string legacyErr), Is.True, legacyErr);
             Assert.That(legacyDecoded.ActiveMissions[0].ClosedRotationWindowId, Is.Empty);
             Assert.That(MissionLifecycleRules.IsBlockedInCurrentRotation(
-                MissionType.Normal, legacyDecoded.ActiveMissions[0], "2026-12-07T00:00Z"), Is.False);
+                MissionType.Normal, legacyDecoded.ActiveMissions[0], "2026-12-07T00:00Z"), Is.True,
+                "A closed daily without a window is blocked until the store stamps it with the rotation in which the save was loaded.");
         }
 
         private TownMissionGuildView CreatePresenterWithView(
@@ -188,17 +262,34 @@ namespace Tests.EditMode.Missions
                 .GetField("_entryContainer", BindingFlags.NonPublic | BindingFlags.Instance)
                 ?.SetValue(view, entryContainerGo.transform);
 
+            var feedback = new GameObject("Feedback").AddComponent<TMPro.TextMeshProUGUI>();
+            feedback.transform.SetParent(viewGo.transform, false);
+            typeof(TownMissionGuildView)
+                .GetField("_feedbackText", BindingFlags.NonPublic | BindingFlags.Instance)
+                ?.SetValue(view, feedback);
+
             presenter.SetView(view);
             return view;
         }
 
         private LocalProfileStore CreateStore(string profileKey, MissionDefinitionCatalog catalog, IMissionClock clock)
         {
+            return CreateStoreWithSnapshot(profileKey, catalog, clock, null);
+        }
+
+        private LocalProfileStore CreateStoreWithSnapshot(
+            string profileKey,
+            MissionDefinitionCatalog catalog,
+            IMissionClock clock,
+            Action<LocalProfileSnapshot> configureSnapshot)
+        {
             var profileId = new ProfileId(profileKey);
             var repository = new InMemoryLocalProfileRepository();
             var lootCatalog = Track(ScriptableObject.CreateInstance<LootDefinitionCatalog>());
             repository.Initialize(profileId, lootCatalog);
-            repository.TrySave(new LocalProfileSnapshot { ProfileId = profileId }, out _);
+            var initialSnapshot = new LocalProfileSnapshot { ProfileId = profileId };
+            configureSnapshot?.Invoke(initialSnapshot);
+            repository.TrySave(initialSnapshot, out _);
 
             return new LocalProfileStore(
                 repository,

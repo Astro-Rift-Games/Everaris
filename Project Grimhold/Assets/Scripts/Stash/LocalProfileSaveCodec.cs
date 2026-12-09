@@ -151,7 +151,26 @@ public static class LocalProfileSaveCodec
         public int state;
         public int currentPhaseIndex;
         public string closedRotationWindowId;
+        public PendingClaimData pendingClaim;
         public ObjectiveProgressStateData[] objectiveProgress;
+    }
+
+    [Serializable]
+    private sealed class PendingClaimData
+    {
+        public string transactionId;
+        public string claimKey;
+        public string windowId;
+        public PendingClaimLineData[] delivery;
+    }
+
+    [Serializable]
+    private sealed class PendingClaimLineData
+    {
+        public string lootId;
+        public int amount;
+        public string origin;
+        public string expeditionId;
     }
 
     [Serializable]
@@ -699,6 +718,8 @@ public static class LocalProfileSaveCodec
                     (MissionState)missionData.state,
                     missionData.closedRotationWindowId);
                 mission.CurrentPhaseIndex = missionData.currentPhaseIndex;
+                // Saves written before the durable pending claim have no field: no pending claim.
+                if (!TryReadPendingClaim(missionData.pendingClaim, out mission.PendingClaim, out error)) return false;
                 if (missionData.objectiveProgress != null)
                 {
                     foreach (var objData in missionData.objectiveProgress)
@@ -1132,6 +1153,51 @@ public static class LocalProfileSaveCodec
         return result;
     }
 
+    private static PendingClaimData ToPendingClaim(PendingMissionClaim pending)
+    {
+        if (pending == null) return null;
+        var lines = new PendingClaimLineData[pending.Delivery.Count];
+        for (int i = 0; i < lines.Length; i++)
+        {
+            MissionDeliveryLine line = pending.Delivery[i];
+            lines[i] = new PendingClaimLineData { lootId = line.LootId.Value, amount = line.Amount, origin = line.Origin, expeditionId = line.ExpeditionId };
+        }
+
+        return new PendingClaimData { transactionId = pending.TransactionId, claimKey = pending.ClaimKey, windowId = pending.WindowId, delivery = lines };
+    }
+
+    private static bool TryReadPendingClaim(PendingClaimData data, out PendingMissionClaim pending, out string error)
+    {
+        pending = null;
+        error = null;
+        if (data == null) return true;
+        var lines = new List<MissionDeliveryLine>();
+        if (data.delivery != null)
+        {
+            foreach (PendingClaimLineData line in data.delivery)
+            {
+                var lootId = line != null ? new LootId(line.lootId) : default;
+                if (line == null || !lootId.IsValid || line.amount <= 0)
+                {
+                    error = "A pending mission claim holds an invalid delivery line.";
+                    return false;
+                }
+
+                lines.Add(new MissionDeliveryLine(lootId, line.amount, line.origin, line.expeditionId));
+            }
+        }
+
+        var candidate = new PendingMissionClaim(data.transactionId, data.claimKey, data.windowId, lines);
+        if (!candidate.IsValid)
+        {
+            error = "A pending mission claim has no transaction id or claim key.";
+            return false;
+        }
+
+        pending = candidate;
+        return true;
+    }
+
     private static MissionInstanceStateData[] ToMissions(IReadOnlyList<MissionInstanceState> missions)
     {
         var result = new MissionInstanceStateData[missions?.Count ?? 0];
@@ -1151,6 +1217,7 @@ public static class LocalProfileSaveCodec
                 state = (int)mission.State,
                 currentPhaseIndex = mission.CurrentPhaseIndex,
                 closedRotationWindowId = mission.ClosedRotationWindowId ?? string.Empty,
+                pendingClaim = ToPendingClaim(mission.PendingClaim),
                 objectiveProgress = progressArray
             };
         }

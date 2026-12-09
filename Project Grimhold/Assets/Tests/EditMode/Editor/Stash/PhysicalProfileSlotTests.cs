@@ -314,7 +314,8 @@ public sealed class PhysicalProfileSlotTests
         var items = new[] { new StashItem(Bone, 3), new StashItem(Bone, 2) };
         Assert.That(store.TryCommitExtraction(new ExtractionReceipt("raid", id, 1), items,
             default, 0, 1, 0), Is.EqualTo(StashOperationResult.Success));
-        Assert.That(store.GetLoadout(), Is.EqualTo(new[] { new StashItem(Bone, 5, 0) }));
+        // An item without origin is stored as Town since FIX-104 (it used to be stored as Dungeon): fail closed, never eligible.
+        Assert.That(store.GetLoadout(), Is.EqualTo(new[] { new StashItem(Bone, 5, 0, null, string.Empty, ItemProvenance.TownToken) }));
         Assert.That(store.PendingExtractionCommit.Items, Is.EqualTo(items));
         var before = LocalProfileSaveCodec.Encode(repository.Snapshot);
         Assert.That(store.TryCommitExtraction(new ExtractionReceipt("other", id, 2), items,

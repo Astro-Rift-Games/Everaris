@@ -458,7 +458,8 @@ public sealed class FusionSessionLauncher : MonoBehaviour, ISessionRunnerOwner
                             localLevel > canonicalAdmissionData.Level ? localExp : Math.Max(canonicalAdmissionData.CurrentExperience, localExp),
                             Math.Max(canonicalAdmissionData.LastAppliedProgressionResultSequence, localWatermark),
                             canonicalAdmissionData.ActiveWeaponSet,
-                            canonicalAdmissionData.PreparedAbilities);
+                            canonicalAdmissionData.PreparedAbilities,
+                            canonicalAdmissionData.CarriedProvenance);
                     }
                     else
                     {
