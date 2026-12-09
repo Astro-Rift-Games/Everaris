@@ -13,6 +13,6 @@ MonoBehaviour:
   m_Name: GemLootProfile_CommonEnemy
   m_EditorClassIdentifier: Assembly-CSharp::GemLootSourceProfile
   _gemChanceBasisPoints: 500
-  _conventionalBasisPoints: 7500
-  _elementalBasisPoints: 2500
+  _conventionalBasisPoints: 9000
+  _elementalBasisPoints: 1000
   _specialBasisPoints: 0
