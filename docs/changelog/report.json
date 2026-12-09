@@ -1,23 +1,23 @@
 {
   "schemaVersion": 1,
-  "rawCommits": 1539,
-  "canonicalEntries": 1536,
+  "rawCommits": 1541,
+  "canonicalEntries": 1538,
   "before": {
+    "Documentation": 162,
+    "Bug Fixes": 263,
     "Tests": 70,
     "Features": 595,
-    "Documentation": 161,
     "Other Changes": 398,
-    "Bug Fixes": 262,
     "Performance": 2,
     "Architecture & Infrastructure": 34,
     "Refactoring": 17
   },
   "after": {
+    "Documentation": 180,
+    "Bug Fixes": 279,
     "Tests": 75,
     "Features": 739,
-    "Documentation": 179,
     "Other Changes": 197,
-    "Bug Fixes": 278,
     "Architecture & Infrastructure": 7,
     "Performance": 2,
     "Maintenance": 32,
@@ -25,50 +25,50 @@
   },
   "systemCountsOverlap": true,
   "systems": {
-    "Build & Tooling": 817,
-    "Tests": 987,
-    "Networking & Sessions": 441,
-    "Persistence & Backend": 388,
-    "Inventory & Loot": 613,
-    "UI": 409,
+    "Combat": 523,
+    "Inventory & Loot": 615,
+    "UI": 410,
+    "World & Visibility": 258,
+    "Documentation": 526,
+    "Extraction": 223,
+    "Networking & Sessions": 442,
+    "Persistence & Backend": 389,
+    "Build & Tooling": 818,
+    "Tests": 988,
     "Movement": 128,
     "Input": 40,
-    "Documentation": 524,
     "Audio": 83,
     "Unassigned": 64,
-    "Extraction": 222,
-    "World & Visibility": 257,
-    "Combat": 521,
     "Art & Animation": 310,
     "Abilities": 178
   },
   "canonical": {
     "sections": {
+      "Documentation": 180,
+      "Bug Fixes": 278,
       "Tests": 75,
       "Features": 738,
-      "Documentation": 179,
       "Other Changes": 196,
-      "Bug Fixes": 277,
       "Architecture & Infrastructure": 7,
       "Performance": 2,
       "Maintenance": 32,
       "Refactoring": 30
     },
     "systems": {
-      "Build & Tooling": 815,
-      "Tests": 985,
-      "Networking & Sessions": 441,
-      "Persistence & Backend": 388,
-      "Inventory & Loot": 613,
-      "UI": 408,
+      "Combat": 521,
+      "Inventory & Loot": 615,
+      "UI": 409,
+      "World & Visibility": 256,
+      "Documentation": 524,
+      "Extraction": 223,
+      "Networking & Sessions": 442,
+      "Persistence & Backend": 389,
+      "Build & Tooling": 816,
+      "Tests": 986,
       "Movement": 128,
       "Input": 40,
-      "Documentation": 522,
       "Audio": 83,
       "Unassigned": 64,
-      "Extraction": 222,
-      "World & Visibility": 255,
-      "Combat": 519,
       "Art & Animation": 307,
       "Abilities": 176
     }
@@ -79499,8 +79499,8 @@
       "title": "Unreleased",
       "version": "Unreleased",
       "tag": null,
-      "originalCommits": 662,
-      "canonicalEntries": 662
+      "originalCommits": 664,
+      "canonicalEntries": 664
     },
     {
       "key": "v0.5.0",
@@ -79544,6 +79544,1348 @@
     }
   ],
   "commits": [
+    {
+      "sha": "50e46c21a0025762546fff5b86cd588ef949f698",
+      "url": "https://github.com/Astro-Rift-Games/ProjectGrimhold/commit/50e46c21a0025762546fff5b86cd588ef949f698",
+      "subject": "docs(gems): audit how the UI communicates gem operations",
+      "body": "Read-only audit of gem UI copy in the inventory, Arcanist, Blacksmith\nand Dungeon Altar: text hierarchy, rejections and unexplained rules,\nprioritised P1-P3 with file references and proposed copy.\n\n- Owner decision recorded: rejections must be hard to miss, so Town\n  NPC operations use a rejection popup and the Dungeon uses a\n  non-blocking toast (no modal mid-combat).\n- Contract conflicts with Doc 25 found while reading copy (imbue\n  levels, Blacksmith and magic weapons) are listed for their owners,\n  not fixed in text.\n",
+      "date": "2026-12-09T15:07:46-03:00",
+      "files": [
+        "docs/audit_gem_ui_communication_2026-12-09.md"
+      ],
+      "originalType": "docs",
+      "originalScope": "gems",
+      "originalSection": "Documentation",
+      "breaking": false,
+      "reverts": null,
+      "section": "Documentation",
+      "confidence": "explicit",
+      "systems": [
+        "Combat",
+        "Inventory & Loot",
+        "UI",
+        "World & Visibility",
+        "Documentation"
+      ],
+      "evidence": [
+        {
+          "source": "type",
+          "value": "docs",
+          "supports": "Documentation"
+        },
+        {
+          "source": "message-term",
+          "value": "weapons",
+          "supports": "Combat"
+        },
+        {
+          "source": "message-term",
+          "value": "inventory",
+          "supports": "Inventory & Loot"
+        },
+        {
+          "source": "path",
+          "value": "docs/audit_gem_ui_communication_2026-12-09.md",
+          "supports": "UI"
+        },
+        {
+          "source": "message-term",
+          "value": "UI",
+          "supports": "UI"
+        },
+        {
+          "source": "message-term",
+          "value": "Dungeon",
+          "supports": "World & Visibility"
+        },
+        {
+          "source": "path",
+          "value": "docs/audit_gem_ui_communication_2026-12-09.md",
+          "supports": "Documentation"
+        }
+      ],
+      "diagnostics": [],
+      "generic": false,
+      "secondary": true
+    },
+    {
+      "sha": "4cdd6aac8195ec01380ecbe00225b77db6edf2fe",
+      "url": "https://github.com/Astro-Rift-Games/ProjectGrimhold/commit/4cdd6aac8195ec01380ecbe00225b77db6edf2fe",
+      "subject": "fix(gems): make elemental gems single-size and non-fusable (TASK-362)",
+      "body": "Doc 25 (2026-12-06) gives the four elemental gems (Fire, Ice,\nLightning, Toxic) a single size with no levels: they are never fused,\ntake no size roll when generated, and are worth ObjectValue 180,\nbuy 750 and sell 225 Gold for every element. Only GEM_<TYPE>_GEM\nremains; the gem catalog goes from 55 to 43 definitions on both\nsides.\n\n- Unity GemCatalogRules and backend shopCatalog/gemEconomy define\n  elementals at size Gema only; elementals stay non-socketable.\n- Fusion rejects elemental gems explicitly (Unity Reason.MaxSize,\n  backend 409 GEM_FUSION_MAX_SIZE) before any cost or consumption;\n  conventional fusion keeps 50/150/350 Gold.\n- Loot (GemLootRules) and gem rewards (GemRewards) roll a size only\n  for conventional gems; the type stays uniform inside the family.\n  Missions SEM_005 and SEM_009 reward an elemental Gema.\n- Permanent gem offers skip types without that size, so they are\n  conventional only; rotating offers are unchanged (TASK-365).\n- Imbuing still reads the size row: every elemental gives level III\n  until TASK-363 removes the levels.\n- Owner decision: stored elemental Fragment/Shard/Perfect copies are\n  deleted without compensation. backend/scripts/\n  migrate_elemental_single_size.js (dry-run default, --apply,\n  revision-guarded, idempotent) cleans stash, loadout, pending\n  reservation, buy-back and stored results; Unity RetiredLootIds\n  drops them from a stale local cache.\n- Deleted the 24 GemDefinition/LootDefinition assets and their\n  LootDefinitionCatalog and RaidLootValueCatalog entries.\n\nDeploy order: backend, then the migration, then clients and Hosts\n(catalog indices and the content fingerprint change).\n\nTests:\n- Backend: catalog 43 and values, fusion rejection without mutation,\n  rewards without size, permanent offers, migration unit and\n  integration (apply and idempotency), retired-id parity against the\n  union of both backend lists; wire fixtures regenerated.\n- Unity EditMode: catalog, retired assets and catalogs without\n  missing references, fusion rule and session, loot size and type\n  uniformity, imbuing, shop state, stale local cache and remote\n  hydration of removed ids.\n- dev-grant tool fixtures moved to GEM_FIRE_GEM.\n\nDocs: ItemInstanceArchitecture, LootInteractionArchitecture,\nLocalPlayerPersistenceArchitecture, backend README and the ODD\ntracker odd/tasks/task-362-elemental-single-size.md.\n\nPlayer-Balanced: Elemental gems now come in a single size worth 750 Gold to buy and 225 to sell, and the Arcanist no longer fuses them.\nPlayer-Balanced: Two weekly missions now reward a full-size elemental gem.\n",
+      "date": "2026-12-09T15:07:40-03:00",
+      "files": [
+        "Project Grimhold/Assets/Scriptable Objects/Loot/Catalogs/LootDefinitionCatalog.asset",
+        "Project Grimhold/Assets/Scriptable Objects/Loot/Definitions/GEM_FIRE_FRAGMENT.asset",
+        "Project Grimhold/Assets/Scriptable Objects/Loot/Definitions/GEM_FIRE_FRAGMENT.asset.meta",
+        "Project Grimhold/Assets/Scriptable Objects/Loot/Definitions/GEM_FIRE_PERFECT.asset",
+        "Project Grimhold/Assets/Scriptable Objects/Loot/Definitions/GEM_FIRE_PERFECT.asset.meta",
+        "Project Grimhold/Assets/Scriptable Objects/Loot/Definitions/GEM_FIRE_SHARD.asset",
+        "Project Grimhold/Assets/Scriptable Objects/Loot/Definitions/GEM_FIRE_SHARD.asset.meta",
+        "Project Grimhold/Assets/Scriptable Objects/Loot/Definitions/GEM_ICE_FRAGMENT.asset",
+        "Project Grimhold/Assets/Scriptable Objects/Loot/Definitions/GEM_ICE_FRAGMENT.asset.meta",
+        "Project Grimhold/Assets/Scriptable Objects/Loot/Definitions/GEM_ICE_PERFECT.asset",
+        "Project Grimhold/Assets/Scriptable Objects/Loot/Definitions/GEM_ICE_PERFECT.asset.meta",
+        "Project Grimhold/Assets/Scriptable Objects/Loot/Definitions/GEM_ICE_SHARD.asset",
+        "Project Grimhold/Assets/Scriptable Objects/Loot/Definitions/GEM_ICE_SHARD.asset.meta",
+        "Project Grimhold/Assets/Scriptable Objects/Loot/Definitions/GEM_LIGHTNING_FRAGMENT.asset",
+        "Project Grimhold/Assets/Scriptable Objects/Loot/Definitions/GEM_LIGHTNING_FRAGMENT.asset.meta",
+        "Project Grimhold/Assets/Scriptable Objects/Loot/Definitions/GEM_LIGHTNING_PERFECT.asset",
+        "Project Grimhold/Assets/Scriptable Objects/Loot/Definitions/GEM_LIGHTNING_PERFECT.asset.meta",
+        "Project Grimhold/Assets/Scriptable Objects/Loot/Definitions/GEM_LIGHTNING_SHARD.asset",
+        "Project Grimhold/Assets/Scriptable Objects/Loot/Definitions/GEM_LIGHTNING_SHARD.asset.meta",
+        "Project Grimhold/Assets/Scriptable Objects/Loot/Definitions/GEM_TOXIC_FRAGMENT.asset",
+        "Project Grimhold/Assets/Scriptable Objects/Loot/Definitions/GEM_TOXIC_FRAGMENT.asset.meta",
+        "Project Grimhold/Assets/Scriptable Objects/Loot/Definitions/GEM_TOXIC_PERFECT.asset",
+        "Project Grimhold/Assets/Scriptable Objects/Loot/Definitions/GEM_TOXIC_PERFECT.asset.meta",
+        "Project Grimhold/Assets/Scriptable Objects/Loot/Definitions/GEM_TOXIC_SHARD.asset",
+        "Project Grimhold/Assets/Scriptable Objects/Loot/Definitions/GEM_TOXIC_SHARD.asset.meta",
+        "Project Grimhold/Assets/Scriptable Objects/Loot/Gems/GEM_FIRE_FRAGMENT.asset",
+        "Project Grimhold/Assets/Scriptable Objects/Loot/Gems/GEM_FIRE_FRAGMENT.asset.meta",
+        "Project Grimhold/Assets/Scriptable Objects/Loot/Gems/GEM_FIRE_PERFECT.asset",
+        "Project Grimhold/Assets/Scriptable Objects/Loot/Gems/GEM_FIRE_PERFECT.asset.meta",
+        "Project Grimhold/Assets/Scriptable Objects/Loot/Gems/GEM_FIRE_SHARD.asset",
+        "Project Grimhold/Assets/Scriptable Objects/Loot/Gems/GEM_FIRE_SHARD.asset.meta",
+        "Project Grimhold/Assets/Scriptable Objects/Loot/Gems/GEM_ICE_FRAGMENT.asset",
+        "Project Grimhold/Assets/Scriptable Objects/Loot/Gems/GEM_ICE_FRAGMENT.asset.meta",
+        "Project Grimhold/Assets/Scriptable Objects/Loot/Gems/GEM_ICE_PERFECT.asset",
+        "Project Grimhold/Assets/Scriptable Objects/Loot/Gems/GEM_ICE_PERFECT.asset.meta",
+        "Project Grimhold/Assets/Scriptable Objects/Loot/Gems/GEM_ICE_SHARD.asset",
+        "Project Grimhold/Assets/Scriptable Objects/Loot/Gems/GEM_ICE_SHARD.asset.meta",
+        "Project Grimhold/Assets/Scriptable Objects/Loot/Gems/GEM_LIGHTNING_FRAGMENT.asset",
+        "Project Grimhold/Assets/Scriptable Objects/Loot/Gems/GEM_LIGHTNING_FRAGMENT.asset.meta",
+        "Project Grimhold/Assets/Scriptable Objects/Loot/Gems/GEM_LIGHTNING_PERFECT.asset",
+        "Project Grimhold/Assets/Scriptable Objects/Loot/Gems/GEM_LIGHTNING_PERFECT.asset.meta",
+        "Project Grimhold/Assets/Scriptable Objects/Loot/Gems/GEM_LIGHTNING_SHARD.asset",
+        "Project Grimhold/Assets/Scriptable Objects/Loot/Gems/GEM_LIGHTNING_SHARD.asset.meta",
+        "Project Grimhold/Assets/Scriptable Objects/Loot/Gems/GEM_TOXIC_FRAGMENT.asset",
+        "Project Grimhold/Assets/Scriptable Objects/Loot/Gems/GEM_TOXIC_FRAGMENT.asset.meta",
+        "Project Grimhold/Assets/Scriptable Objects/Loot/Gems/GEM_TOXIC_PERFECT.asset",
+        "Project Grimhold/Assets/Scriptable Objects/Loot/Gems/GEM_TOXIC_PERFECT.asset.meta",
+        "Project Grimhold/Assets/Scriptable Objects/Loot/Gems/GEM_TOXIC_SHARD.asset",
+        "Project Grimhold/Assets/Scriptable Objects/Loot/Gems/GEM_TOXIC_SHARD.asset.meta",
+        "Project Grimhold/Assets/Scriptable Objects/Missions/Weekly/Mission_Weekly_05.asset",
+        "Project Grimhold/Assets/Scriptable Objects/Missions/Weekly/Mission_Weekly_09.asset",
+        "Project Grimhold/Assets/Scriptable Objects/RaidLootValueCatalog.asset",
+        "Project Grimhold/Assets/Scripts/Commerce/MerchantGemShopRules.cs",
+        "Project Grimhold/Assets/Scripts/Editor/Loot/GemCatalogGenerator.cs",
+        "Project Grimhold/Assets/Scripts/Gameplay/GemLootRules.cs",
+        "Project Grimhold/Assets/Scripts/Gameplay/GemLootSnapshot.cs",
+        "Project Grimhold/Assets/Scripts/Loot/RetiredLootIds.cs",
+        "Project Grimhold/Assets/Scripts/Player/Equipment/GemCatalogEntry.cs",
+        "Project Grimhold/Assets/Scripts/Player/Equipment/GemCatalogRules.cs",
+        "Project Grimhold/Assets/Scripts/Player/Equipment/GemEconomyRules.cs",
+        "Project Grimhold/Assets/Scripts/Player/Equipment/GemFusionRules.cs",
+        "Project Grimhold/Assets/Scripts/Player/Presentation/MerchantGemOperationText.cs",
+        "Project Grimhold/Assets/Tests/EditMode/Editor/Backend/GemInstanceBackendTests.cs",
+        "Project Grimhold/Assets/Tests/EditMode/Editor/Backend/ImbueGemRequestJsonTests.cs",
+        "Project Grimhold/Assets/Tests/EditMode/Editor/Commerce/GemShopRuneFragmentTests.cs",
+        "Project Grimhold/Assets/Tests/EditMode/Editor/Commerce/GemShopSalePreviewTests.cs",
+        "Project Grimhold/Assets/Tests/EditMode/Editor/Commerce/GemShopStateTests.cs",
+        "Project Grimhold/Assets/Tests/EditMode/Editor/Commerce/MerchantGemShopSessionTests.cs",
+        "Project Grimhold/Assets/Tests/EditMode/Editor/Equipment/GemCatalogRulesTests.cs",
+        "Project Grimhold/Assets/Tests/EditMode/Editor/Equipment/GemDefinitionTests.cs",
+        "Project Grimhold/Assets/Tests/EditMode/Editor/Equipment/GemEffectAggregatorTests.cs",
+        "Project Grimhold/Assets/Tests/EditMode/Editor/Equipment/GemFusionRulesTests.cs",
+        "Project Grimhold/Assets/Tests/EditMode/Editor/Equipment/GemImbuingRulesTests.cs",
+        "Project Grimhold/Assets/Tests/EditMode/Editor/Equipment/GemInstallValidationTests.cs",
+        "Project Grimhold/Assets/Tests/EditMode/Editor/Equipment/WeaponGemInstallationTests.cs",
+        "Project Grimhold/Assets/Tests/EditMode/Editor/Loot/GemCatalogAssetsTests.cs",
+        "Project Grimhold/Assets/Tests/EditMode/Editor/Loot/GemCatalogGeneratorTests.cs",
+        "Project Grimhold/Assets/Tests/EditMode/Editor/Loot/GemLootRollerTests.cs",
+        "Project Grimhold/Assets/Tests/EditMode/Editor/Loot/GemLootRulesTests.cs",
+        "Project Grimhold/Assets/Tests/EditMode/Editor/Missions/WeeklyMissionLifecycleTests.cs",
+        "Project Grimhold/Assets/Tests/EditMode/Editor/Presentation/TownGemFusionSessionTests.cs",
+        "Project Grimhold/Assets/Tests/EditMode/Editor/Presentation/TownGemImbuePresentationTests.cs",
+        "Project Grimhold/Assets/Tests/EditMode/Editor/Presentation/TownGemImbueSessionTests.cs",
+        "Project Grimhold/Assets/Tests/EditMode/Editor/Presentation/TownGemInstallSessionTests.cs",
+        "Project Grimhold/Assets/Tests/EditMode/Editor/Stash/GemEconomyWireContractTests.cs",
+        "Project Grimhold/Assets/Tests/EditMode/Editor/Stash/ImbueGemCoordinatorTests.cs",
+        "Project Grimhold/Assets/Tests/EditMode/Editor/Stash/LootProvenanceTests.cs",
+        "Project Grimhold/Assets/Tests/EditMode/Editor/Stash/RetiredLootIdsProfileTests.cs",
+        "Project Grimhold/Docs/Architecture/ItemInstanceArchitecture.md",
+        "Project Grimhold/Docs/Architecture/LocalPlayerPersistenceArchitecture.md",
+        "Project Grimhold/Docs/Architecture/LootInteractionArchitecture.md",
+        "backend/README.md",
+        "backend/scripts/migrate_elemental_single_size.js",
+        "backend/src/config/gemEconomy.js",
+        "backend/src/config/gemFusion.js",
+        "backend/src/config/gemImbuing.js",
+        "backend/src/config/missionCatalog.js",
+        "backend/src/config/shopCatalog.js",
+        "backend/src/routes/inventory.routes.js",
+        "backend/src/services/CommerceRotationService.js",
+        "backend/src/services/GemOperations.js",
+        "backend/src/services/GemRewards.js",
+        "backend/tests/economy.telemetry.services.test.js",
+        "backend/tests/extraction.gem.secondary.test.js",
+        "backend/tests/fixtures/gem-economy-wire-contract.json",
+        "backend/tests/fixtures/gem-shop-wire-contract.json",
+        "backend/tests/fixtures/imbue-wire-contract.json",
+        "backend/tests/gem.catalog.test.js",
+        "backend/tests/gem.economy.parity.test.js",
+        "backend/tests/gem.economy.values.test.js",
+        "backend/tests/gem.fusion.parity.test.js",
+        "backend/tests/gem.rewards.test.js",
+        "backend/tests/gem.shop.buyback.test.js",
+        "backend/tests/gem.shop.catalog.test.js",
+        "backend/tests/gem.shop.parity.test.js",
+        "backend/tests/gem.shop.purchase.test.js",
+        "backend/tests/integration/item.instances.test.js",
+        "backend/tests/integration/migrate.elemental.single.size.test.js",
+        "backend/tests/integration/migrate.imbue.instances.test.js",
+        "backend/tests/inventory.gems.fusion.test.js",
+        "backend/tests/inventory.gems.imbue.test.js",
+        "backend/tests/inventory.gems.pieces.test.js",
+        "backend/tests/inventory.gems.test.js",
+        "backend/tests/inventory.instances.test.js",
+        "backend/tests/item.instances.gems.test.js",
+        "backend/tests/item.instances.imbue.test.js",
+        "backend/tests/item.instances.sockets.test.js",
+        "backend/tests/migrate.elemental.single.size.test.js",
+        "backend/tests/migrate.retired.loot.ids.test.js",
+        "backend/tests/shop.sale.gems.test.js",
+        "odd/tasks/task-362-elemental-single-size.md",
+        "tools/dev-grant/grant.test.js"
+      ],
+      "originalType": "fix",
+      "originalScope": "gems",
+      "originalSection": "Bug Fixes",
+      "breaking": false,
+      "reverts": null,
+      "section": "Bug Fixes",
+      "confidence": "explicit",
+      "systems": [
+        "Combat",
+        "Extraction",
+        "Inventory & Loot",
+        "Networking & Sessions",
+        "Persistence & Backend",
+        "Build & Tooling",
+        "Documentation",
+        "Tests"
+      ],
+      "evidence": [
+        {
+          "source": "type",
+          "value": "fix",
+          "supports": "Bug Fixes"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/Equipment/WeaponGemInstallationTests.cs",
+          "supports": "Combat"
+        },
+        {
+          "source": "path",
+          "value": "backend/tests/extraction.gem.secondary.test.js",
+          "supports": "Extraction"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Scriptable Objects/Loot/Catalogs/LootDefinitionCatalog.asset",
+          "supports": "Inventory & Loot"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Scriptable Objects/Loot/Definitions/GEM_FIRE_FRAGMENT.asset",
+          "supports": "Inventory & Loot"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Scriptable Objects/Loot/Definitions/GEM_FIRE_FRAGMENT.asset.meta",
+          "supports": "Inventory & Loot"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Scriptable Objects/Loot/Definitions/GEM_FIRE_PERFECT.asset",
+          "supports": "Inventory & Loot"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Scriptable Objects/Loot/Definitions/GEM_FIRE_PERFECT.asset.meta",
+          "supports": "Inventory & Loot"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Scriptable Objects/Loot/Definitions/GEM_FIRE_SHARD.asset",
+          "supports": "Inventory & Loot"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Scriptable Objects/Loot/Definitions/GEM_FIRE_SHARD.asset.meta",
+          "supports": "Inventory & Loot"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Scriptable Objects/Loot/Definitions/GEM_ICE_FRAGMENT.asset",
+          "supports": "Inventory & Loot"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Scriptable Objects/Loot/Definitions/GEM_ICE_FRAGMENT.asset.meta",
+          "supports": "Inventory & Loot"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Scriptable Objects/Loot/Definitions/GEM_ICE_PERFECT.asset",
+          "supports": "Inventory & Loot"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Scriptable Objects/Loot/Definitions/GEM_ICE_PERFECT.asset.meta",
+          "supports": "Inventory & Loot"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Scriptable Objects/Loot/Definitions/GEM_ICE_SHARD.asset",
+          "supports": "Inventory & Loot"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Scriptable Objects/Loot/Definitions/GEM_ICE_SHARD.asset.meta",
+          "supports": "Inventory & Loot"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Scriptable Objects/Loot/Definitions/GEM_LIGHTNING_FRAGMENT.asset",
+          "supports": "Inventory & Loot"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Scriptable Objects/Loot/Definitions/GEM_LIGHTNING_FRAGMENT.asset.meta",
+          "supports": "Inventory & Loot"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Scriptable Objects/Loot/Definitions/GEM_LIGHTNING_PERFECT.asset",
+          "supports": "Inventory & Loot"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Scriptable Objects/Loot/Definitions/GEM_LIGHTNING_PERFECT.asset.meta",
+          "supports": "Inventory & Loot"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Scriptable Objects/Loot/Definitions/GEM_LIGHTNING_SHARD.asset",
+          "supports": "Inventory & Loot"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Scriptable Objects/Loot/Definitions/GEM_LIGHTNING_SHARD.asset.meta",
+          "supports": "Inventory & Loot"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Scriptable Objects/Loot/Definitions/GEM_TOXIC_FRAGMENT.asset",
+          "supports": "Inventory & Loot"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Scriptable Objects/Loot/Definitions/GEM_TOXIC_FRAGMENT.asset.meta",
+          "supports": "Inventory & Loot"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Scriptable Objects/Loot/Definitions/GEM_TOXIC_PERFECT.asset",
+          "supports": "Inventory & Loot"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Scriptable Objects/Loot/Definitions/GEM_TOXIC_PERFECT.asset.meta",
+          "supports": "Inventory & Loot"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Scriptable Objects/Loot/Definitions/GEM_TOXIC_SHARD.asset",
+          "supports": "Inventory & Loot"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Scriptable Objects/Loot/Definitions/GEM_TOXIC_SHARD.asset.meta",
+          "supports": "Inventory & Loot"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Scriptable Objects/Loot/Gems/GEM_FIRE_FRAGMENT.asset",
+          "supports": "Inventory & Loot"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Scriptable Objects/Loot/Gems/GEM_FIRE_FRAGMENT.asset.meta",
+          "supports": "Inventory & Loot"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Scriptable Objects/Loot/Gems/GEM_FIRE_PERFECT.asset",
+          "supports": "Inventory & Loot"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Scriptable Objects/Loot/Gems/GEM_FIRE_PERFECT.asset.meta",
+          "supports": "Inventory & Loot"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Scriptable Objects/Loot/Gems/GEM_FIRE_SHARD.asset",
+          "supports": "Inventory & Loot"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Scriptable Objects/Loot/Gems/GEM_FIRE_SHARD.asset.meta",
+          "supports": "Inventory & Loot"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Scriptable Objects/Loot/Gems/GEM_ICE_FRAGMENT.asset",
+          "supports": "Inventory & Loot"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Scriptable Objects/Loot/Gems/GEM_ICE_FRAGMENT.asset.meta",
+          "supports": "Inventory & Loot"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Scriptable Objects/Loot/Gems/GEM_ICE_PERFECT.asset",
+          "supports": "Inventory & Loot"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Scriptable Objects/Loot/Gems/GEM_ICE_PERFECT.asset.meta",
+          "supports": "Inventory & Loot"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Scriptable Objects/Loot/Gems/GEM_ICE_SHARD.asset",
+          "supports": "Inventory & Loot"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Scriptable Objects/Loot/Gems/GEM_ICE_SHARD.asset.meta",
+          "supports": "Inventory & Loot"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Scriptable Objects/Loot/Gems/GEM_LIGHTNING_FRAGMENT.asset",
+          "supports": "Inventory & Loot"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Scriptable Objects/Loot/Gems/GEM_LIGHTNING_FRAGMENT.asset.meta",
+          "supports": "Inventory & Loot"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Scriptable Objects/Loot/Gems/GEM_LIGHTNING_PERFECT.asset",
+          "supports": "Inventory & Loot"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Scriptable Objects/Loot/Gems/GEM_LIGHTNING_PERFECT.asset.meta",
+          "supports": "Inventory & Loot"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Scriptable Objects/Loot/Gems/GEM_LIGHTNING_SHARD.asset",
+          "supports": "Inventory & Loot"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Scriptable Objects/Loot/Gems/GEM_LIGHTNING_SHARD.asset.meta",
+          "supports": "Inventory & Loot"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Scriptable Objects/Loot/Gems/GEM_TOXIC_FRAGMENT.asset",
+          "supports": "Inventory & Loot"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Scriptable Objects/Loot/Gems/GEM_TOXIC_FRAGMENT.asset.meta",
+          "supports": "Inventory & Loot"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Scriptable Objects/Loot/Gems/GEM_TOXIC_PERFECT.asset",
+          "supports": "Inventory & Loot"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Scriptable Objects/Loot/Gems/GEM_TOXIC_PERFECT.asset.meta",
+          "supports": "Inventory & Loot"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Scriptable Objects/Loot/Gems/GEM_TOXIC_SHARD.asset",
+          "supports": "Inventory & Loot"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Scriptable Objects/Loot/Gems/GEM_TOXIC_SHARD.asset.meta",
+          "supports": "Inventory & Loot"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Scriptable Objects/RaidLootValueCatalog.asset",
+          "supports": "Inventory & Loot"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Scripts/Editor/Loot/GemCatalogGenerator.cs",
+          "supports": "Inventory & Loot"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Scripts/Gameplay/GemLootRules.cs",
+          "supports": "Inventory & Loot"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Scripts/Gameplay/GemLootSnapshot.cs",
+          "supports": "Inventory & Loot"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Scripts/Loot/RetiredLootIds.cs",
+          "supports": "Inventory & Loot"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Scripts/Player/Equipment/GemCatalogEntry.cs",
+          "supports": "Inventory & Loot"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Scripts/Player/Equipment/GemCatalogRules.cs",
+          "supports": "Inventory & Loot"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Scripts/Player/Equipment/GemEconomyRules.cs",
+          "supports": "Inventory & Loot"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Scripts/Player/Equipment/GemFusionRules.cs",
+          "supports": "Inventory & Loot"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/Equipment/GemCatalogRulesTests.cs",
+          "supports": "Inventory & Loot"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/Equipment/GemDefinitionTests.cs",
+          "supports": "Inventory & Loot"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/Equipment/GemEffectAggregatorTests.cs",
+          "supports": "Inventory & Loot"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/Equipment/GemFusionRulesTests.cs",
+          "supports": "Inventory & Loot"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/Equipment/GemImbuingRulesTests.cs",
+          "supports": "Inventory & Loot"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/Equipment/GemInstallValidationTests.cs",
+          "supports": "Inventory & Loot"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/Equipment/WeaponGemInstallationTests.cs",
+          "supports": "Inventory & Loot"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/Loot/GemCatalogAssetsTests.cs",
+          "supports": "Inventory & Loot"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/Loot/GemCatalogGeneratorTests.cs",
+          "supports": "Inventory & Loot"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/Loot/GemLootRollerTests.cs",
+          "supports": "Inventory & Loot"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/Loot/GemLootRulesTests.cs",
+          "supports": "Inventory & Loot"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/Stash/LootProvenanceTests.cs",
+          "supports": "Inventory & Loot"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/Stash/RetiredLootIdsProfileTests.cs",
+          "supports": "Inventory & Loot"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Docs/Architecture/LootInteractionArchitecture.md",
+          "supports": "Inventory & Loot"
+        },
+        {
+          "source": "path",
+          "value": "backend/src/routes/inventory.routes.js",
+          "supports": "Inventory & Loot"
+        },
+        {
+          "source": "path",
+          "value": "backend/tests/inventory.gems.fusion.test.js",
+          "supports": "Inventory & Loot"
+        },
+        {
+          "source": "path",
+          "value": "backend/tests/inventory.gems.imbue.test.js",
+          "supports": "Inventory & Loot"
+        },
+        {
+          "source": "path",
+          "value": "backend/tests/inventory.gems.pieces.test.js",
+          "supports": "Inventory & Loot"
+        },
+        {
+          "source": "path",
+          "value": "backend/tests/inventory.gems.test.js",
+          "supports": "Inventory & Loot"
+        },
+        {
+          "source": "path",
+          "value": "backend/tests/inventory.instances.test.js",
+          "supports": "Inventory & Loot"
+        },
+        {
+          "source": "path",
+          "value": "backend/tests/migrate.retired.loot.ids.test.js",
+          "supports": "Inventory & Loot"
+        },
+        {
+          "source": "message-term",
+          "value": "Loot",
+          "supports": "Inventory & Loot"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Scripts/Player/Equipment/GemFusionRules.cs",
+          "supports": "Networking & Sessions"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/Commerce/MerchantGemShopSessionTests.cs",
+          "supports": "Networking & Sessions"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/Equipment/GemFusionRulesTests.cs",
+          "supports": "Networking & Sessions"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/Presentation/TownGemFusionSessionTests.cs",
+          "supports": "Networking & Sessions"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/Presentation/TownGemImbueSessionTests.cs",
+          "supports": "Networking & Sessions"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/Presentation/TownGemInstallSessionTests.cs",
+          "supports": "Networking & Sessions"
+        },
+        {
+          "source": "path",
+          "value": "backend/src/config/gemFusion.js",
+          "supports": "Networking & Sessions"
+        },
+        {
+          "source": "path",
+          "value": "backend/tests/gem.fusion.parity.test.js",
+          "supports": "Networking & Sessions"
+        },
+        {
+          "source": "path",
+          "value": "backend/tests/inventory.gems.fusion.test.js",
+          "supports": "Networking & Sessions"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/Backend/GemInstanceBackendTests.cs",
+          "supports": "Persistence & Backend"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/Backend/ImbueGemRequestJsonTests.cs",
+          "supports": "Persistence & Backend"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/Stash/RetiredLootIdsProfileTests.cs",
+          "supports": "Persistence & Backend"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Docs/Architecture/LocalPlayerPersistenceArchitecture.md",
+          "supports": "Persistence & Backend"
+        },
+        {
+          "source": "path",
+          "value": "backend/README.md",
+          "supports": "Persistence & Backend"
+        },
+        {
+          "source": "path",
+          "value": "backend/scripts/migrate_elemental_single_size.js",
+          "supports": "Persistence & Backend"
+        },
+        {
+          "source": "path",
+          "value": "backend/src/config/gemEconomy.js",
+          "supports": "Persistence & Backend"
+        },
+        {
+          "source": "path",
+          "value": "backend/src/config/gemFusion.js",
+          "supports": "Persistence & Backend"
+        },
+        {
+          "source": "path",
+          "value": "backend/src/config/gemImbuing.js",
+          "supports": "Persistence & Backend"
+        },
+        {
+          "source": "path",
+          "value": "backend/src/config/missionCatalog.js",
+          "supports": "Persistence & Backend"
+        },
+        {
+          "source": "path",
+          "value": "backend/src/config/shopCatalog.js",
+          "supports": "Persistence & Backend"
+        },
+        {
+          "source": "path",
+          "value": "backend/src/routes/inventory.routes.js",
+          "supports": "Persistence & Backend"
+        },
+        {
+          "source": "path",
+          "value": "backend/src/services/CommerceRotationService.js",
+          "supports": "Persistence & Backend"
+        },
+        {
+          "source": "path",
+          "value": "backend/src/services/GemOperations.js",
+          "supports": "Persistence & Backend"
+        },
+        {
+          "source": "path",
+          "value": "backend/src/services/GemRewards.js",
+          "supports": "Persistence & Backend"
+        },
+        {
+          "source": "path",
+          "value": "backend/tests/economy.telemetry.services.test.js",
+          "supports": "Persistence & Backend"
+        },
+        {
+          "source": "path",
+          "value": "backend/tests/extraction.gem.secondary.test.js",
+          "supports": "Persistence & Backend"
+        },
+        {
+          "source": "path",
+          "value": "backend/tests/fixtures/gem-economy-wire-contract.json",
+          "supports": "Persistence & Backend"
+        },
+        {
+          "source": "path",
+          "value": "backend/tests/fixtures/gem-shop-wire-contract.json",
+          "supports": "Persistence & Backend"
+        },
+        {
+          "source": "path",
+          "value": "backend/tests/fixtures/imbue-wire-contract.json",
+          "supports": "Persistence & Backend"
+        },
+        {
+          "source": "path",
+          "value": "backend/tests/gem.catalog.test.js",
+          "supports": "Persistence & Backend"
+        },
+        {
+          "source": "path",
+          "value": "backend/tests/gem.economy.parity.test.js",
+          "supports": "Persistence & Backend"
+        },
+        {
+          "source": "path",
+          "value": "backend/tests/gem.economy.values.test.js",
+          "supports": "Persistence & Backend"
+        },
+        {
+          "source": "path",
+          "value": "backend/tests/gem.fusion.parity.test.js",
+          "supports": "Persistence & Backend"
+        },
+        {
+          "source": "path",
+          "value": "backend/tests/gem.rewards.test.js",
+          "supports": "Persistence & Backend"
+        },
+        {
+          "source": "path",
+          "value": "backend/tests/gem.shop.buyback.test.js",
+          "supports": "Persistence & Backend"
+        },
+        {
+          "source": "path",
+          "value": "backend/tests/gem.shop.catalog.test.js",
+          "supports": "Persistence & Backend"
+        },
+        {
+          "source": "path",
+          "value": "backend/tests/gem.shop.parity.test.js",
+          "supports": "Persistence & Backend"
+        },
+        {
+          "source": "path",
+          "value": "backend/tests/gem.shop.purchase.test.js",
+          "supports": "Persistence & Backend"
+        },
+        {
+          "source": "path",
+          "value": "backend/tests/integration/item.instances.test.js",
+          "supports": "Persistence & Backend"
+        },
+        {
+          "source": "path",
+          "value": "backend/tests/integration/migrate.elemental.single.size.test.js",
+          "supports": "Persistence & Backend"
+        },
+        {
+          "source": "path",
+          "value": "backend/tests/integration/migrate.imbue.instances.test.js",
+          "supports": "Persistence & Backend"
+        },
+        {
+          "source": "path",
+          "value": "backend/tests/inventory.gems.fusion.test.js",
+          "supports": "Persistence & Backend"
+        },
+        {
+          "source": "path",
+          "value": "backend/tests/inventory.gems.imbue.test.js",
+          "supports": "Persistence & Backend"
+        },
+        {
+          "source": "path",
+          "value": "backend/tests/inventory.gems.pieces.test.js",
+          "supports": "Persistence & Backend"
+        },
+        {
+          "source": "path",
+          "value": "backend/tests/inventory.gems.test.js",
+          "supports": "Persistence & Backend"
+        },
+        {
+          "source": "path",
+          "value": "backend/tests/inventory.instances.test.js",
+          "supports": "Persistence & Backend"
+        },
+        {
+          "source": "path",
+          "value": "backend/tests/item.instances.gems.test.js",
+          "supports": "Persistence & Backend"
+        },
+        {
+          "source": "path",
+          "value": "backend/tests/item.instances.imbue.test.js",
+          "supports": "Persistence & Backend"
+        },
+        {
+          "source": "path",
+          "value": "backend/tests/item.instances.sockets.test.js",
+          "supports": "Persistence & Backend"
+        },
+        {
+          "source": "path",
+          "value": "backend/tests/migrate.elemental.single.size.test.js",
+          "supports": "Persistence & Backend"
+        },
+        {
+          "source": "path",
+          "value": "backend/tests/migrate.retired.loot.ids.test.js",
+          "supports": "Persistence & Backend"
+        },
+        {
+          "source": "path",
+          "value": "backend/tests/shop.sale.gems.test.js",
+          "supports": "Persistence & Backend"
+        },
+        {
+          "source": "message-term",
+          "value": "backend",
+          "supports": "Persistence & Backend"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Scripts/Editor/Loot/GemCatalogGenerator.cs",
+          "supports": "Build & Tooling"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/Backend/GemInstanceBackendTests.cs",
+          "supports": "Build & Tooling"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/Backend/ImbueGemRequestJsonTests.cs",
+          "supports": "Build & Tooling"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/Commerce/GemShopRuneFragmentTests.cs",
+          "supports": "Build & Tooling"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/Commerce/GemShopSalePreviewTests.cs",
+          "supports": "Build & Tooling"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/Commerce/GemShopStateTests.cs",
+          "supports": "Build & Tooling"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/Commerce/MerchantGemShopSessionTests.cs",
+          "supports": "Build & Tooling"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/Equipment/GemCatalogRulesTests.cs",
+          "supports": "Build & Tooling"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/Equipment/GemDefinitionTests.cs",
+          "supports": "Build & Tooling"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/Equipment/GemEffectAggregatorTests.cs",
+          "supports": "Build & Tooling"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/Equipment/GemFusionRulesTests.cs",
+          "supports": "Build & Tooling"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/Equipment/GemImbuingRulesTests.cs",
+          "supports": "Build & Tooling"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/Equipment/GemInstallValidationTests.cs",
+          "supports": "Build & Tooling"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/Equipment/WeaponGemInstallationTests.cs",
+          "supports": "Build & Tooling"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/Loot/GemCatalogAssetsTests.cs",
+          "supports": "Build & Tooling"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/Loot/GemCatalogGeneratorTests.cs",
+          "supports": "Build & Tooling"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/Loot/GemLootRollerTests.cs",
+          "supports": "Build & Tooling"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/Loot/GemLootRulesTests.cs",
+          "supports": "Build & Tooling"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/Missions/WeeklyMissionLifecycleTests.cs",
+          "supports": "Build & Tooling"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/Presentation/TownGemFusionSessionTests.cs",
+          "supports": "Build & Tooling"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/Presentation/TownGemImbuePresentationTests.cs",
+          "supports": "Build & Tooling"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/Presentation/TownGemImbueSessionTests.cs",
+          "supports": "Build & Tooling"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/Presentation/TownGemInstallSessionTests.cs",
+          "supports": "Build & Tooling"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/Stash/GemEconomyWireContractTests.cs",
+          "supports": "Build & Tooling"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/Stash/ImbueGemCoordinatorTests.cs",
+          "supports": "Build & Tooling"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/Stash/LootProvenanceTests.cs",
+          "supports": "Build & Tooling"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/Stash/RetiredLootIdsProfileTests.cs",
+          "supports": "Build & Tooling"
+        },
+        {
+          "source": "path",
+          "value": "tools/dev-grant/grant.test.js",
+          "supports": "Build & Tooling"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Docs/Architecture/ItemInstanceArchitecture.md",
+          "supports": "Documentation"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Docs/Architecture/LocalPlayerPersistenceArchitecture.md",
+          "supports": "Documentation"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Docs/Architecture/LootInteractionArchitecture.md",
+          "supports": "Documentation"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/Backend/GemInstanceBackendTests.cs",
+          "supports": "Tests"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/Backend/ImbueGemRequestJsonTests.cs",
+          "supports": "Tests"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/Commerce/GemShopRuneFragmentTests.cs",
+          "supports": "Tests"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/Commerce/GemShopSalePreviewTests.cs",
+          "supports": "Tests"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/Commerce/GemShopStateTests.cs",
+          "supports": "Tests"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/Commerce/MerchantGemShopSessionTests.cs",
+          "supports": "Tests"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/Equipment/GemCatalogRulesTests.cs",
+          "supports": "Tests"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/Equipment/GemDefinitionTests.cs",
+          "supports": "Tests"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/Equipment/GemEffectAggregatorTests.cs",
+          "supports": "Tests"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/Equipment/GemFusionRulesTests.cs",
+          "supports": "Tests"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/Equipment/GemImbuingRulesTests.cs",
+          "supports": "Tests"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/Equipment/GemInstallValidationTests.cs",
+          "supports": "Tests"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/Equipment/WeaponGemInstallationTests.cs",
+          "supports": "Tests"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/Loot/GemCatalogAssetsTests.cs",
+          "supports": "Tests"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/Loot/GemCatalogGeneratorTests.cs",
+          "supports": "Tests"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/Loot/GemLootRollerTests.cs",
+          "supports": "Tests"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/Loot/GemLootRulesTests.cs",
+          "supports": "Tests"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/Missions/WeeklyMissionLifecycleTests.cs",
+          "supports": "Tests"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/Presentation/TownGemFusionSessionTests.cs",
+          "supports": "Tests"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/Presentation/TownGemImbuePresentationTests.cs",
+          "supports": "Tests"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/Presentation/TownGemImbueSessionTests.cs",
+          "supports": "Tests"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/Presentation/TownGemInstallSessionTests.cs",
+          "supports": "Tests"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/Stash/GemEconomyWireContractTests.cs",
+          "supports": "Tests"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/Stash/ImbueGemCoordinatorTests.cs",
+          "supports": "Tests"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/Stash/LootProvenanceTests.cs",
+          "supports": "Tests"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/Stash/RetiredLootIdsProfileTests.cs",
+          "supports": "Tests"
+        },
+        {
+          "source": "path",
+          "value": "backend/tests/economy.telemetry.services.test.js",
+          "supports": "Tests"
+        },
+        {
+          "source": "path",
+          "value": "backend/tests/extraction.gem.secondary.test.js",
+          "supports": "Tests"
+        },
+        {
+          "source": "path",
+          "value": "backend/tests/fixtures/gem-economy-wire-contract.json",
+          "supports": "Tests"
+        },
+        {
+          "source": "path",
+          "value": "backend/tests/fixtures/gem-shop-wire-contract.json",
+          "supports": "Tests"
+        },
+        {
+          "source": "path",
+          "value": "backend/tests/fixtures/imbue-wire-contract.json",
+          "supports": "Tests"
+        },
+        {
+          "source": "path",
+          "value": "backend/tests/gem.catalog.test.js",
+          "supports": "Tests"
+        },
+        {
+          "source": "path",
+          "value": "backend/tests/gem.economy.parity.test.js",
+          "supports": "Tests"
+        },
+        {
+          "source": "path",
+          "value": "backend/tests/gem.economy.values.test.js",
+          "supports": "Tests"
+        },
+        {
+          "source": "path",
+          "value": "backend/tests/gem.fusion.parity.test.js",
+          "supports": "Tests"
+        },
+        {
+          "source": "path",
+          "value": "backend/tests/gem.rewards.test.js",
+          "supports": "Tests"
+        },
+        {
+          "source": "path",
+          "value": "backend/tests/gem.shop.buyback.test.js",
+          "supports": "Tests"
+        },
+        {
+          "source": "path",
+          "value": "backend/tests/gem.shop.catalog.test.js",
+          "supports": "Tests"
+        },
+        {
+          "source": "path",
+          "value": "backend/tests/gem.shop.parity.test.js",
+          "supports": "Tests"
+        },
+        {
+          "source": "path",
+          "value": "backend/tests/gem.shop.purchase.test.js",
+          "supports": "Tests"
+        },
+        {
+          "source": "path",
+          "value": "backend/tests/integration/item.instances.test.js",
+          "supports": "Tests"
+        },
+        {
+          "source": "path",
+          "value": "backend/tests/integration/migrate.elemental.single.size.test.js",
+          "supports": "Tests"
+        },
+        {
+          "source": "path",
+          "value": "backend/tests/integration/migrate.imbue.instances.test.js",
+          "supports": "Tests"
+        },
+        {
+          "source": "path",
+          "value": "backend/tests/inventory.gems.fusion.test.js",
+          "supports": "Tests"
+        },
+        {
+          "source": "path",
+          "value": "backend/tests/inventory.gems.imbue.test.js",
+          "supports": "Tests"
+        },
+        {
+          "source": "path",
+          "value": "backend/tests/inventory.gems.pieces.test.js",
+          "supports": "Tests"
+        },
+        {
+          "source": "path",
+          "value": "backend/tests/inventory.gems.test.js",
+          "supports": "Tests"
+        },
+        {
+          "source": "path",
+          "value": "backend/tests/inventory.instances.test.js",
+          "supports": "Tests"
+        },
+        {
+          "source": "path",
+          "value": "backend/tests/item.instances.gems.test.js",
+          "supports": "Tests"
+        },
+        {
+          "source": "path",
+          "value": "backend/tests/item.instances.imbue.test.js",
+          "supports": "Tests"
+        },
+        {
+          "source": "path",
+          "value": "backend/tests/item.instances.sockets.test.js",
+          "supports": "Tests"
+        },
+        {
+          "source": "path",
+          "value": "backend/tests/migrate.elemental.single.size.test.js",
+          "supports": "Tests"
+        },
+        {
+          "source": "path",
+          "value": "backend/tests/migrate.retired.loot.ids.test.js",
+          "supports": "Tests"
+        },
+        {
+          "source": "path",
+          "value": "backend/tests/shop.sale.gems.test.js",
+          "supports": "Tests"
+        },
+        {
+          "source": "path",
+          "value": "tools/dev-grant/grant.test.js",
+          "supports": "Tests"
+        },
+        {
+          "source": "message-term",
+          "value": "Tests",
+          "supports": "Tests"
+        }
+      ],
+      "diagnostics": [],
+      "generic": false,
+      "secondary": false
+    },
     {
       "sha": "56ff3de2db88780fb2d9f7d37fbb26e7ddd825e9",
       "url": "https://github.com/Astro-Rift-Games/ProjectGrimhold/commit/56ff3de2db88780fb2d9f7d37fbb26e7ddd825e9",

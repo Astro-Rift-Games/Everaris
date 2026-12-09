@@ -4,32 +4,515 @@
 
 Release: Unreleased
 
-662 original commits; 662 canonical entries.
+664 original commits; 664 canonical entries.
 
 ## Canonical classification
 
-279 features; 184 bug fixes; 2 performance; 4 refactoring; 2 architecture & infrastructure; 89 documentation; 46 tests; 21 maintenance; 35 other changes
+279 features; 185 bug fixes; 2 performance; 4 refactoring; 2 architecture & infrastructure; 90 documentation; 46 tests; 21 maintenance; 35 other changes
 
 | System | Features | Fixes | Refactors / perf | Infrastructure | Secondary | Reverts / other |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: |
 | Abilities | 39 | 20 | 1 | 0 | 13 | 1 |
 | Art & Animation | 57 | 18 | 3 | 0 | 12 | 10 |
 | Audio | 30 | 5 | 0 | 0 | 8 | 10 |
-| Build & Tooling | 189 | 115 | 5 | 2 | 58 | 7 |
-| Combat | 116 | 49 | 2 | 0 | 35 | 3 |
-| Documentation | 83 | 61 | 1 | 0 | 34 | 2 |
-| Extraction | 44 | 38 | 2 | 0 | 14 | 5 |
+| Build & Tooling | 189 | 116 | 5 | 2 | 58 | 7 |
+| Combat | 116 | 50 | 2 | 0 | 36 | 3 |
+| Documentation | 83 | 62 | 1 | 0 | 35 | 2 |
+| Extraction | 44 | 39 | 2 | 0 | 14 | 5 |
 | Input | 4 | 2 | 0 | 1 | 3 | 2 |
-| Inventory & Loot | 150 | 94 | 4 | 2 | 41 | 6 |
+| Inventory & Loot | 150 | 95 | 4 | 2 | 42 | 6 |
 | Movement | 20 | 10 | 0 | 0 | 8 | 1 |
-| Networking & Sessions | 94 | 63 | 0 | 0 | 26 | 2 |
-| Persistence & Backend | 89 | 79 | 2 | 1 | 28 | 4 |
-| Tests | 232 | 157 | 5 | 2 | 66 | 4 |
-| UI | 70 | 38 | 2 | 0 | 21 | 9 |
+| Networking & Sessions | 94 | 64 | 0 | 0 | 26 | 2 |
+| Persistence & Backend | 89 | 80 | 2 | 1 | 28 | 4 |
+| Tests | 232 | 158 | 5 | 2 | 66 | 4 |
+| UI | 70 | 38 | 2 | 0 | 22 | 9 |
 | Unassigned | 2 | 5 | 1 | 0 | 36 | 2 |
-| World & Visibility | 80 | 38 | 2 | 0 | 11 | 16 |
+| World & Visibility | 80 | 38 | 2 | 0 | 12 | 16 |
 
 ## Original commit records
+
+### 50e46c21a0025762546fff5b86cd588ef949f698
+
+[50e46c21a0025762546fff5b86cd588ef949f698](https://github.com/Astro-Rift-Games/ProjectGrimhold/commit/50e46c21a0025762546fff5b86cd588ef949f698)
+
+Date: 2026-12-09T15:07:46-03:00 · Classification: Documentation (explicit) · Systems: Combat, Inventory & Loot, UI, World & Visibility, Documentation
+
+Flags: secondary
+
+#### Original subject
+
+```text
+docs(gems): audit how the UI communicates gem operations
+```
+
+#### Original body
+
+```text
+Read-only audit of gem UI copy in the inventory, Arcanist, Blacksmith
+and Dungeon Altar: text hierarchy, rejections and unexplained rules,
+prioritised P1-P3 with file references and proposed copy.
+
+- Owner decision recorded: rejections must be hard to miss, so Town
+  NPC operations use a rejection popup and the Dungeon uses a
+  non-blocking toast (no modal mid-combat).
+- Contract conflicts with Doc 25 found while reading copy (imbue
+  levels, Blacksmith and magic weapons) are listed for their owners,
+  not fixed in text.
+```
+
+#### Changed paths
+
+```text
+docs/audit_gem_ui_communication_2026-12-09.md
+```
+
+#### Classification evidence
+
+- type → Documentation: docs
+- message-term → Combat: weapons
+- message-term → Inventory &amp; Loot: inventory
+- path → UI: docs/audit\_gem\_ui\_communication\_2026-12-09.md
+- message-term → UI: UI
+- message-term → World &amp; Visibility: Dungeon
+- path → Documentation: docs/audit\_gem\_ui\_communication\_2026-12-09.md
+
+#### Diagnostics
+
+- No classification ambiguity detected.
+
+### 4cdd6aac8195ec01380ecbe00225b77db6edf2fe
+
+[4cdd6aac8195ec01380ecbe00225b77db6edf2fe](https://github.com/Astro-Rift-Games/ProjectGrimhold/commit/4cdd6aac8195ec01380ecbe00225b77db6edf2fe)
+
+Date: 2026-12-09T15:07:40-03:00 · Classification: Bug Fixes (explicit) · Systems: Combat, Extraction, Inventory & Loot, Networking & Sessions, Persistence & Backend, Build & Tooling, Documentation, Tests
+
+Flags: primary or unclassified
+
+#### Original subject
+
+```text
+fix(gems): make elemental gems single-size and non-fusable (TASK-362)
+```
+
+#### Original body
+
+```text
+Doc 25 (2026-12-06) gives the four elemental gems (Fire, Ice,
+Lightning, Toxic) a single size with no levels: they are never fused,
+take no size roll when generated, and are worth ObjectValue 180,
+buy 750 and sell 225 Gold for every element. Only GEM_<TYPE>_GEM
+remains; the gem catalog goes from 55 to 43 definitions on both
+sides.
+
+- Unity GemCatalogRules and backend shopCatalog/gemEconomy define
+  elementals at size Gema only; elementals stay non-socketable.
+- Fusion rejects elemental gems explicitly (Unity Reason.MaxSize,
+  backend 409 GEM_FUSION_MAX_SIZE) before any cost or consumption;
+  conventional fusion keeps 50/150/350 Gold.
+- Loot (GemLootRules) and gem rewards (GemRewards) roll a size only
+  for conventional gems; the type stays uniform inside the family.
+  Missions SEM_005 and SEM_009 reward an elemental Gema.
+- Permanent gem offers skip types without that size, so they are
+  conventional only; rotating offers are unchanged (TASK-365).
+- Imbuing still reads the size row: every elemental gives level III
+  until TASK-363 removes the levels.
+- Owner decision: stored elemental Fragment/Shard/Perfect copies are
+  deleted without compensation. backend/scripts/
+  migrate_elemental_single_size.js (dry-run default, --apply,
+  revision-guarded, idempotent) cleans stash, loadout, pending
+  reservation, buy-back and stored results; Unity RetiredLootIds
+  drops them from a stale local cache.
+- Deleted the 24 GemDefinition/LootDefinition assets and their
+  LootDefinitionCatalog and RaidLootValueCatalog entries.
+
+Deploy order: backend, then the migration, then clients and Hosts
+(catalog indices and the content fingerprint change).
+
+Tests:
+- Backend: catalog 43 and values, fusion rejection without mutation,
+  rewards without size, permanent offers, migration unit and
+  integration (apply and idempotency), retired-id parity against the
+  union of both backend lists; wire fixtures regenerated.
+- Unity EditMode: catalog, retired assets and catalogs without
+  missing references, fusion rule and session, loot size and type
+  uniformity, imbuing, shop state, stale local cache and remote
+  hydration of removed ids.
+- dev-grant tool fixtures moved to GEM_FIRE_GEM.
+
+Docs: ItemInstanceArchitecture, LootInteractionArchitecture,
+LocalPlayerPersistenceArchitecture, backend README and the ODD
+tracker odd/tasks/task-362-elemental-single-size.md.
+
+Player-Balanced: Elemental gems now come in a single size worth 750 Gold to buy and 225 to sell, and the Arcanist no longer fuses them.
+Player-Balanced: Two weekly missions now reward a full-size elemental gem.
+```
+
+#### Changed paths
+
+```text
+Project Grimhold/Assets/Scriptable Objects/Loot/Catalogs/LootDefinitionCatalog.asset
+Project Grimhold/Assets/Scriptable Objects/Loot/Definitions/GEM_FIRE_FRAGMENT.asset
+Project Grimhold/Assets/Scriptable Objects/Loot/Definitions/GEM_FIRE_FRAGMENT.asset.meta
+Project Grimhold/Assets/Scriptable Objects/Loot/Definitions/GEM_FIRE_PERFECT.asset
+Project Grimhold/Assets/Scriptable Objects/Loot/Definitions/GEM_FIRE_PERFECT.asset.meta
+Project Grimhold/Assets/Scriptable Objects/Loot/Definitions/GEM_FIRE_SHARD.asset
+Project Grimhold/Assets/Scriptable Objects/Loot/Definitions/GEM_FIRE_SHARD.asset.meta
+Project Grimhold/Assets/Scriptable Objects/Loot/Definitions/GEM_ICE_FRAGMENT.asset
+Project Grimhold/Assets/Scriptable Objects/Loot/Definitions/GEM_ICE_FRAGMENT.asset.meta
+Project Grimhold/Assets/Scriptable Objects/Loot/Definitions/GEM_ICE_PERFECT.asset
+Project Grimhold/Assets/Scriptable Objects/Loot/Definitions/GEM_ICE_PERFECT.asset.meta
+Project Grimhold/Assets/Scriptable Objects/Loot/Definitions/GEM_ICE_SHARD.asset
+Project Grimhold/Assets/Scriptable Objects/Loot/Definitions/GEM_ICE_SHARD.asset.meta
+Project Grimhold/Assets/Scriptable Objects/Loot/Definitions/GEM_LIGHTNING_FRAGMENT.asset
+Project Grimhold/Assets/Scriptable Objects/Loot/Definitions/GEM_LIGHTNING_FRAGMENT.asset.meta
+Project Grimhold/Assets/Scriptable Objects/Loot/Definitions/GEM_LIGHTNING_PERFECT.asset
+Project Grimhold/Assets/Scriptable Objects/Loot/Definitions/GEM_LIGHTNING_PERFECT.asset.meta
+Project Grimhold/Assets/Scriptable Objects/Loot/Definitions/GEM_LIGHTNING_SHARD.asset
+Project Grimhold/Assets/Scriptable Objects/Loot/Definitions/GEM_LIGHTNING_SHARD.asset.meta
+Project Grimhold/Assets/Scriptable Objects/Loot/Definitions/GEM_TOXIC_FRAGMENT.asset
+Project Grimhold/Assets/Scriptable Objects/Loot/Definitions/GEM_TOXIC_FRAGMENT.asset.meta
+Project Grimhold/Assets/Scriptable Objects/Loot/Definitions/GEM_TOXIC_PERFECT.asset
+Project Grimhold/Assets/Scriptable Objects/Loot/Definitions/GEM_TOXIC_PERFECT.asset.meta
+Project Grimhold/Assets/Scriptable Objects/Loot/Definitions/GEM_TOXIC_SHARD.asset
+Project Grimhold/Assets/Scriptable Objects/Loot/Definitions/GEM_TOXIC_SHARD.asset.meta
+Project Grimhold/Assets/Scriptable Objects/Loot/Gems/GEM_FIRE_FRAGMENT.asset
+Project Grimhold/Assets/Scriptable Objects/Loot/Gems/GEM_FIRE_FRAGMENT.asset.meta
+Project Grimhold/Assets/Scriptable Objects/Loot/Gems/GEM_FIRE_PERFECT.asset
+Project Grimhold/Assets/Scriptable Objects/Loot/Gems/GEM_FIRE_PERFECT.asset.meta
+Project Grimhold/Assets/Scriptable Objects/Loot/Gems/GEM_FIRE_SHARD.asset
+Project Grimhold/Assets/Scriptable Objects/Loot/Gems/GEM_FIRE_SHARD.asset.meta
+Project Grimhold/Assets/Scriptable Objects/Loot/Gems/GEM_ICE_FRAGMENT.asset
+Project Grimhold/Assets/Scriptable Objects/Loot/Gems/GEM_ICE_FRAGMENT.asset.meta
+Project Grimhold/Assets/Scriptable Objects/Loot/Gems/GEM_ICE_PERFECT.asset
+Project Grimhold/Assets/Scriptable Objects/Loot/Gems/GEM_ICE_PERFECT.asset.meta
+Project Grimhold/Assets/Scriptable Objects/Loot/Gems/GEM_ICE_SHARD.asset
+Project Grimhold/Assets/Scriptable Objects/Loot/Gems/GEM_ICE_SHARD.asset.meta
+Project Grimhold/Assets/Scriptable Objects/Loot/Gems/GEM_LIGHTNING_FRAGMENT.asset
+Project Grimhold/Assets/Scriptable Objects/Loot/Gems/GEM_LIGHTNING_FRAGMENT.asset.meta
+Project Grimhold/Assets/Scriptable Objects/Loot/Gems/GEM_LIGHTNING_PERFECT.asset
+Project Grimhold/Assets/Scriptable Objects/Loot/Gems/GEM_LIGHTNING_PERFECT.asset.meta
+Project Grimhold/Assets/Scriptable Objects/Loot/Gems/GEM_LIGHTNING_SHARD.asset
+Project Grimhold/Assets/Scriptable Objects/Loot/Gems/GEM_LIGHTNING_SHARD.asset.meta
+Project Grimhold/Assets/Scriptable Objects/Loot/Gems/GEM_TOXIC_FRAGMENT.asset
+Project Grimhold/Assets/Scriptable Objects/Loot/Gems/GEM_TOXIC_FRAGMENT.asset.meta
+Project Grimhold/Assets/Scriptable Objects/Loot/Gems/GEM_TOXIC_PERFECT.asset
+Project Grimhold/Assets/Scriptable Objects/Loot/Gems/GEM_TOXIC_PERFECT.asset.meta
+Project Grimhold/Assets/Scriptable Objects/Loot/Gems/GEM_TOXIC_SHARD.asset
+Project Grimhold/Assets/Scriptable Objects/Loot/Gems/GEM_TOXIC_SHARD.asset.meta
+Project Grimhold/Assets/Scriptable Objects/Missions/Weekly/Mission_Weekly_05.asset
+Project Grimhold/Assets/Scriptable Objects/Missions/Weekly/Mission_Weekly_09.asset
+Project Grimhold/Assets/Scriptable Objects/RaidLootValueCatalog.asset
+Project Grimhold/Assets/Scripts/Commerce/MerchantGemShopRules.cs
+Project Grimhold/Assets/Scripts/Editor/Loot/GemCatalogGenerator.cs
+Project Grimhold/Assets/Scripts/Gameplay/GemLootRules.cs
+Project Grimhold/Assets/Scripts/Gameplay/GemLootSnapshot.cs
+Project Grimhold/Assets/Scripts/Loot/RetiredLootIds.cs
+Project Grimhold/Assets/Scripts/Player/Equipment/GemCatalogEntry.cs
+Project Grimhold/Assets/Scripts/Player/Equipment/GemCatalogRules.cs
+Project Grimhold/Assets/Scripts/Player/Equipment/GemEconomyRules.cs
+Project Grimhold/Assets/Scripts/Player/Equipment/GemFusionRules.cs
+Project Grimhold/Assets/Scripts/Player/Presentation/MerchantGemOperationText.cs
+Project Grimhold/Assets/Tests/EditMode/Editor/Backend/GemInstanceBackendTests.cs
+Project Grimhold/Assets/Tests/EditMode/Editor/Backend/ImbueGemRequestJsonTests.cs
+Project Grimhold/Assets/Tests/EditMode/Editor/Commerce/GemShopRuneFragmentTests.cs
+Project Grimhold/Assets/Tests/EditMode/Editor/Commerce/GemShopSalePreviewTests.cs
+Project Grimhold/Assets/Tests/EditMode/Editor/Commerce/GemShopStateTests.cs
+Project Grimhold/Assets/Tests/EditMode/Editor/Commerce/MerchantGemShopSessionTests.cs
+Project Grimhold/Assets/Tests/EditMode/Editor/Equipment/GemCatalogRulesTests.cs
+Project Grimhold/Assets/Tests/EditMode/Editor/Equipment/GemDefinitionTests.cs
+Project Grimhold/Assets/Tests/EditMode/Editor/Equipment/GemEffectAggregatorTests.cs
+Project Grimhold/Assets/Tests/EditMode/Editor/Equipment/GemFusionRulesTests.cs
+Project Grimhold/Assets/Tests/EditMode/Editor/Equipment/GemImbuingRulesTests.cs
+Project Grimhold/Assets/Tests/EditMode/Editor/Equipment/GemInstallValidationTests.cs
+Project Grimhold/Assets/Tests/EditMode/Editor/Equipment/WeaponGemInstallationTests.cs
+Project Grimhold/Assets/Tests/EditMode/Editor/Loot/GemCatalogAssetsTests.cs
+Project Grimhold/Assets/Tests/EditMode/Editor/Loot/GemCatalogGeneratorTests.cs
+Project Grimhold/Assets/Tests/EditMode/Editor/Loot/GemLootRollerTests.cs
+Project Grimhold/Assets/Tests/EditMode/Editor/Loot/GemLootRulesTests.cs
+Project Grimhold/Assets/Tests/EditMode/Editor/Missions/WeeklyMissionLifecycleTests.cs
+Project Grimhold/Assets/Tests/EditMode/Editor/Presentation/TownGemFusionSessionTests.cs
+Project Grimhold/Assets/Tests/EditMode/Editor/Presentation/TownGemImbuePresentationTests.cs
+Project Grimhold/Assets/Tests/EditMode/Editor/Presentation/TownGemImbueSessionTests.cs
+Project Grimhold/Assets/Tests/EditMode/Editor/Presentation/TownGemInstallSessionTests.cs
+Project Grimhold/Assets/Tests/EditMode/Editor/Stash/GemEconomyWireContractTests.cs
+Project Grimhold/Assets/Tests/EditMode/Editor/Stash/ImbueGemCoordinatorTests.cs
+Project Grimhold/Assets/Tests/EditMode/Editor/Stash/LootProvenanceTests.cs
+Project Grimhold/Assets/Tests/EditMode/Editor/Stash/RetiredLootIdsProfileTests.cs
+Project Grimhold/Docs/Architecture/ItemInstanceArchitecture.md
+Project Grimhold/Docs/Architecture/LocalPlayerPersistenceArchitecture.md
+Project Grimhold/Docs/Architecture/LootInteractionArchitecture.md
+backend/README.md
+backend/scripts/migrate_elemental_single_size.js
+backend/src/config/gemEconomy.js
+backend/src/config/gemFusion.js
+backend/src/config/gemImbuing.js
+backend/src/config/missionCatalog.js
+backend/src/config/shopCatalog.js
+backend/src/routes/inventory.routes.js
+backend/src/services/CommerceRotationService.js
+backend/src/services/GemOperations.js
+backend/src/services/GemRewards.js
+backend/tests/economy.telemetry.services.test.js
+backend/tests/extraction.gem.secondary.test.js
+backend/tests/fixtures/gem-economy-wire-contract.json
+backend/tests/fixtures/gem-shop-wire-contract.json
+backend/tests/fixtures/imbue-wire-contract.json
+backend/tests/gem.catalog.test.js
+backend/tests/gem.economy.parity.test.js
+backend/tests/gem.economy.values.test.js
+backend/tests/gem.fusion.parity.test.js
+backend/tests/gem.rewards.test.js
+backend/tests/gem.shop.buyback.test.js
+backend/tests/gem.shop.catalog.test.js
+backend/tests/gem.shop.parity.test.js
+backend/tests/gem.shop.purchase.test.js
+backend/tests/integration/item.instances.test.js
+backend/tests/integration/migrate.elemental.single.size.test.js
+backend/tests/integration/migrate.imbue.instances.test.js
+backend/tests/inventory.gems.fusion.test.js
+backend/tests/inventory.gems.imbue.test.js
+backend/tests/inventory.gems.pieces.test.js
+backend/tests/inventory.gems.test.js
+backend/tests/inventory.instances.test.js
+backend/tests/item.instances.gems.test.js
+backend/tests/item.instances.imbue.test.js
+backend/tests/item.instances.sockets.test.js
+backend/tests/migrate.elemental.single.size.test.js
+backend/tests/migrate.retired.loot.ids.test.js
+backend/tests/shop.sale.gems.test.js
+odd/tasks/task-362-elemental-single-size.md
+tools/dev-grant/grant.test.js
+```
+
+#### Classification evidence
+
+- type → Bug Fixes: fix
+- path → Combat: Project Grimhold/Assets/Tests/EditMode/Editor/Equipment/WeaponGemInstallationTests.cs
+- path → Extraction: backend/tests/extraction.gem.secondary.test.js
+- path → Inventory &amp; Loot: Project Grimhold/Assets/Scriptable Objects/Loot/Catalogs/LootDefinitionCatalog.asset
+- path → Inventory &amp; Loot: Project Grimhold/Assets/Scriptable Objects/Loot/Definitions/GEM\_FIRE\_FRAGMENT.asset
+- path → Inventory &amp; Loot: Project Grimhold/Assets/Scriptable Objects/Loot/Definitions/GEM\_FIRE\_FRAGMENT.asset.meta
+- path → Inventory &amp; Loot: Project Grimhold/Assets/Scriptable Objects/Loot/Definitions/GEM\_FIRE\_PERFECT.asset
+- path → Inventory &amp; Loot: Project Grimhold/Assets/Scriptable Objects/Loot/Definitions/GEM\_FIRE\_PERFECT.asset.meta
+- path → Inventory &amp; Loot: Project Grimhold/Assets/Scriptable Objects/Loot/Definitions/GEM\_FIRE\_SHARD.asset
+- path → Inventory &amp; Loot: Project Grimhold/Assets/Scriptable Objects/Loot/Definitions/GEM\_FIRE\_SHARD.asset.meta
+- path → Inventory &amp; Loot: Project Grimhold/Assets/Scriptable Objects/Loot/Definitions/GEM\_ICE\_FRAGMENT.asset
+- path → Inventory &amp; Loot: Project Grimhold/Assets/Scriptable Objects/Loot/Definitions/GEM\_ICE\_FRAGMENT.asset.meta
+- path → Inventory &amp; Loot: Project Grimhold/Assets/Scriptable Objects/Loot/Definitions/GEM\_ICE\_PERFECT.asset
+- path → Inventory &amp; Loot: Project Grimhold/Assets/Scriptable Objects/Loot/Definitions/GEM\_ICE\_PERFECT.asset.meta
+- path → Inventory &amp; Loot: Project Grimhold/Assets/Scriptable Objects/Loot/Definitions/GEM\_ICE\_SHARD.asset
+- path → Inventory &amp; Loot: Project Grimhold/Assets/Scriptable Objects/Loot/Definitions/GEM\_ICE\_SHARD.asset.meta
+- path → Inventory &amp; Loot: Project Grimhold/Assets/Scriptable Objects/Loot/Definitions/GEM\_LIGHTNING\_FRAGMENT.asset
+- path → Inventory &amp; Loot: Project Grimhold/Assets/Scriptable Objects/Loot/Definitions/GEM\_LIGHTNING\_FRAGMENT.asset.meta
+- path → Inventory &amp; Loot: Project Grimhold/Assets/Scriptable Objects/Loot/Definitions/GEM\_LIGHTNING\_PERFECT.asset
+- path → Inventory &amp; Loot: Project Grimhold/Assets/Scriptable Objects/Loot/Definitions/GEM\_LIGHTNING\_PERFECT.asset.meta
+- path → Inventory &amp; Loot: Project Grimhold/Assets/Scriptable Objects/Loot/Definitions/GEM\_LIGHTNING\_SHARD.asset
+- path → Inventory &amp; Loot: Project Grimhold/Assets/Scriptable Objects/Loot/Definitions/GEM\_LIGHTNING\_SHARD.asset.meta
+- path → Inventory &amp; Loot: Project Grimhold/Assets/Scriptable Objects/Loot/Definitions/GEM\_TOXIC\_FRAGMENT.asset
+- path → Inventory &amp; Loot: Project Grimhold/Assets/Scriptable Objects/Loot/Definitions/GEM\_TOXIC\_FRAGMENT.asset.meta
+- path → Inventory &amp; Loot: Project Grimhold/Assets/Scriptable Objects/Loot/Definitions/GEM\_TOXIC\_PERFECT.asset
+- path → Inventory &amp; Loot: Project Grimhold/Assets/Scriptable Objects/Loot/Definitions/GEM\_TOXIC\_PERFECT.asset.meta
+- path → Inventory &amp; Loot: Project Grimhold/Assets/Scriptable Objects/Loot/Definitions/GEM\_TOXIC\_SHARD.asset
+- path → Inventory &amp; Loot: Project Grimhold/Assets/Scriptable Objects/Loot/Definitions/GEM\_TOXIC\_SHARD.asset.meta
+- path → Inventory &amp; Loot: Project Grimhold/Assets/Scriptable Objects/Loot/Gems/GEM\_FIRE\_FRAGMENT.asset
+- path → Inventory &amp; Loot: Project Grimhold/Assets/Scriptable Objects/Loot/Gems/GEM\_FIRE\_FRAGMENT.asset.meta
+- path → Inventory &amp; Loot: Project Grimhold/Assets/Scriptable Objects/Loot/Gems/GEM\_FIRE\_PERFECT.asset
+- path → Inventory &amp; Loot: Project Grimhold/Assets/Scriptable Objects/Loot/Gems/GEM\_FIRE\_PERFECT.asset.meta
+- path → Inventory &amp; Loot: Project Grimhold/Assets/Scriptable Objects/Loot/Gems/GEM\_FIRE\_SHARD.asset
+- path → Inventory &amp; Loot: Project Grimhold/Assets/Scriptable Objects/Loot/Gems/GEM\_FIRE\_SHARD.asset.meta
+- path → Inventory &amp; Loot: Project Grimhold/Assets/Scriptable Objects/Loot/Gems/GEM\_ICE\_FRAGMENT.asset
+- path → Inventory &amp; Loot: Project Grimhold/Assets/Scriptable Objects/Loot/Gems/GEM\_ICE\_FRAGMENT.asset.meta
+- path → Inventory &amp; Loot: Project Grimhold/Assets/Scriptable Objects/Loot/Gems/GEM\_ICE\_PERFECT.asset
+- path → Inventory &amp; Loot: Project Grimhold/Assets/Scriptable Objects/Loot/Gems/GEM\_ICE\_PERFECT.asset.meta
+- path → Inventory &amp; Loot: Project Grimhold/Assets/Scriptable Objects/Loot/Gems/GEM\_ICE\_SHARD.asset
+- path → Inventory &amp; Loot: Project Grimhold/Assets/Scriptable Objects/Loot/Gems/GEM\_ICE\_SHARD.asset.meta
+- path → Inventory &amp; Loot: Project Grimhold/Assets/Scriptable Objects/Loot/Gems/GEM\_LIGHTNING\_FRAGMENT.asset
+- path → Inventory &amp; Loot: Project Grimhold/Assets/Scriptable Objects/Loot/Gems/GEM\_LIGHTNING\_FRAGMENT.asset.meta
+- path → Inventory &amp; Loot: Project Grimhold/Assets/Scriptable Objects/Loot/Gems/GEM\_LIGHTNING\_PERFECT.asset
+- path → Inventory &amp; Loot: Project Grimhold/Assets/Scriptable Objects/Loot/Gems/GEM\_LIGHTNING\_PERFECT.asset.meta
+- path → Inventory &amp; Loot: Project Grimhold/Assets/Scriptable Objects/Loot/Gems/GEM\_LIGHTNING\_SHARD.asset
+- path → Inventory &amp; Loot: Project Grimhold/Assets/Scriptable Objects/Loot/Gems/GEM\_LIGHTNING\_SHARD.asset.meta
+- path → Inventory &amp; Loot: Project Grimhold/Assets/Scriptable Objects/Loot/Gems/GEM\_TOXIC\_FRAGMENT.asset
+- path → Inventory &amp; Loot: Project Grimhold/Assets/Scriptable Objects/Loot/Gems/GEM\_TOXIC\_FRAGMENT.asset.meta
+- path → Inventory &amp; Loot: Project Grimhold/Assets/Scriptable Objects/Loot/Gems/GEM\_TOXIC\_PERFECT.asset
+- path → Inventory &amp; Loot: Project Grimhold/Assets/Scriptable Objects/Loot/Gems/GEM\_TOXIC\_PERFECT.asset.meta
+- path → Inventory &amp; Loot: Project Grimhold/Assets/Scriptable Objects/Loot/Gems/GEM\_TOXIC\_SHARD.asset
+- path → Inventory &amp; Loot: Project Grimhold/Assets/Scriptable Objects/Loot/Gems/GEM\_TOXIC\_SHARD.asset.meta
+- path → Inventory &amp; Loot: Project Grimhold/Assets/Scriptable Objects/RaidLootValueCatalog.asset
+- path → Inventory &amp; Loot: Project Grimhold/Assets/Scripts/Editor/Loot/GemCatalogGenerator.cs
+- path → Inventory &amp; Loot: Project Grimhold/Assets/Scripts/Gameplay/GemLootRules.cs
+- path → Inventory &amp; Loot: Project Grimhold/Assets/Scripts/Gameplay/GemLootSnapshot.cs
+- path → Inventory &amp; Loot: Project Grimhold/Assets/Scripts/Loot/RetiredLootIds.cs
+- path → Inventory &amp; Loot: Project Grimhold/Assets/Scripts/Player/Equipment/GemCatalogEntry.cs
+- path → Inventory &amp; Loot: Project Grimhold/Assets/Scripts/Player/Equipment/GemCatalogRules.cs
+- path → Inventory &amp; Loot: Project Grimhold/Assets/Scripts/Player/Equipment/GemEconomyRules.cs
+- path → Inventory &amp; Loot: Project Grimhold/Assets/Scripts/Player/Equipment/GemFusionRules.cs
+- path → Inventory &amp; Loot: Project Grimhold/Assets/Tests/EditMode/Editor/Equipment/GemCatalogRulesTests.cs
+- path → Inventory &amp; Loot: Project Grimhold/Assets/Tests/EditMode/Editor/Equipment/GemDefinitionTests.cs
+- path → Inventory &amp; Loot: Project Grimhold/Assets/Tests/EditMode/Editor/Equipment/GemEffectAggregatorTests.cs
+- path → Inventory &amp; Loot: Project Grimhold/Assets/Tests/EditMode/Editor/Equipment/GemFusionRulesTests.cs
+- path → Inventory &amp; Loot: Project Grimhold/Assets/Tests/EditMode/Editor/Equipment/GemImbuingRulesTests.cs
+- path → Inventory &amp; Loot: Project Grimhold/Assets/Tests/EditMode/Editor/Equipment/GemInstallValidationTests.cs
+- path → Inventory &amp; Loot: Project Grimhold/Assets/Tests/EditMode/Editor/Equipment/WeaponGemInstallationTests.cs
+- path → Inventory &amp; Loot: Project Grimhold/Assets/Tests/EditMode/Editor/Loot/GemCatalogAssetsTests.cs
+- path → Inventory &amp; Loot: Project Grimhold/Assets/Tests/EditMode/Editor/Loot/GemCatalogGeneratorTests.cs
+- path → Inventory &amp; Loot: Project Grimhold/Assets/Tests/EditMode/Editor/Loot/GemLootRollerTests.cs
+- path → Inventory &amp; Loot: Project Grimhold/Assets/Tests/EditMode/Editor/Loot/GemLootRulesTests.cs
+- path → Inventory &amp; Loot: Project Grimhold/Assets/Tests/EditMode/Editor/Stash/LootProvenanceTests.cs
+- path → Inventory &amp; Loot: Project Grimhold/Assets/Tests/EditMode/Editor/Stash/RetiredLootIdsProfileTests.cs
+- path → Inventory &amp; Loot: Project Grimhold/Docs/Architecture/LootInteractionArchitecture.md
+- path → Inventory &amp; Loot: backend/src/routes/inventory.routes.js
+- path → Inventory &amp; Loot: backend/tests/inventory.gems.fusion.test.js
+- path → Inventory &amp; Loot: backend/tests/inventory.gems.imbue.test.js
+- path → Inventory &amp; Loot: backend/tests/inventory.gems.pieces.test.js
+- path → Inventory &amp; Loot: backend/tests/inventory.gems.test.js
+- path → Inventory &amp; Loot: backend/tests/inventory.instances.test.js
+- path → Inventory &amp; Loot: backend/tests/migrate.retired.loot.ids.test.js
+- message-term → Inventory &amp; Loot: Loot
+- path → Networking &amp; Sessions: Project Grimhold/Assets/Scripts/Player/Equipment/GemFusionRules.cs
+- path → Networking &amp; Sessions: Project Grimhold/Assets/Tests/EditMode/Editor/Commerce/MerchantGemShopSessionTests.cs
+- path → Networking &amp; Sessions: Project Grimhold/Assets/Tests/EditMode/Editor/Equipment/GemFusionRulesTests.cs
+- path → Networking &amp; Sessions: Project Grimhold/Assets/Tests/EditMode/Editor/Presentation/TownGemFusionSessionTests.cs
+- path → Networking &amp; Sessions: Project Grimhold/Assets/Tests/EditMode/Editor/Presentation/TownGemImbueSessionTests.cs
+- path → Networking &amp; Sessions: Project Grimhold/Assets/Tests/EditMode/Editor/Presentation/TownGemInstallSessionTests.cs
+- path → Networking &amp; Sessions: backend/src/config/gemFusion.js
+- path → Networking &amp; Sessions: backend/tests/gem.fusion.parity.test.js
+- path → Networking &amp; Sessions: backend/tests/inventory.gems.fusion.test.js
+- path → Persistence &amp; Backend: Project Grimhold/Assets/Tests/EditMode/Editor/Backend/GemInstanceBackendTests.cs
+- path → Persistence &amp; Backend: Project Grimhold/Assets/Tests/EditMode/Editor/Backend/ImbueGemRequestJsonTests.cs
+- path → Persistence &amp; Backend: Project Grimhold/Assets/Tests/EditMode/Editor/Stash/RetiredLootIdsProfileTests.cs
+- path → Persistence &amp; Backend: Project Grimhold/Docs/Architecture/LocalPlayerPersistenceArchitecture.md
+- path → Persistence &amp; Backend: backend/README.md
+- path → Persistence &amp; Backend: backend/scripts/migrate\_elemental\_single\_size.js
+- path → Persistence &amp; Backend: backend/src/config/gemEconomy.js
+- path → Persistence &amp; Backend: backend/src/config/gemFusion.js
+- path → Persistence &amp; Backend: backend/src/config/gemImbuing.js
+- path → Persistence &amp; Backend: backend/src/config/missionCatalog.js
+- path → Persistence &amp; Backend: backend/src/config/shopCatalog.js
+- path → Persistence &amp; Backend: backend/src/routes/inventory.routes.js
+- path → Persistence &amp; Backend: backend/src/services/CommerceRotationService.js
+- path → Persistence &amp; Backend: backend/src/services/GemOperations.js
+- path → Persistence &amp; Backend: backend/src/services/GemRewards.js
+- path → Persistence &amp; Backend: backend/tests/economy.telemetry.services.test.js
+- path → Persistence &amp; Backend: backend/tests/extraction.gem.secondary.test.js
+- path → Persistence &amp; Backend: backend/tests/fixtures/gem-economy-wire-contract.json
+- path → Persistence &amp; Backend: backend/tests/fixtures/gem-shop-wire-contract.json
+- path → Persistence &amp; Backend: backend/tests/fixtures/imbue-wire-contract.json
+- path → Persistence &amp; Backend: backend/tests/gem.catalog.test.js
+- path → Persistence &amp; Backend: backend/tests/gem.economy.parity.test.js
+- path → Persistence &amp; Backend: backend/tests/gem.economy.values.test.js
+- path → Persistence &amp; Backend: backend/tests/gem.fusion.parity.test.js
+- path → Persistence &amp; Backend: backend/tests/gem.rewards.test.js
+- path → Persistence &amp; Backend: backend/tests/gem.shop.buyback.test.js
+- path → Persistence &amp; Backend: backend/tests/gem.shop.catalog.test.js
+- path → Persistence &amp; Backend: backend/tests/gem.shop.parity.test.js
+- path → Persistence &amp; Backend: backend/tests/gem.shop.purchase.test.js
+- path → Persistence &amp; Backend: backend/tests/integration/item.instances.test.js
+- path → Persistence &amp; Backend: backend/tests/integration/migrate.elemental.single.size.test.js
+- path → Persistence &amp; Backend: backend/tests/integration/migrate.imbue.instances.test.js
+- path → Persistence &amp; Backend: backend/tests/inventory.gems.fusion.test.js
+- path → Persistence &amp; Backend: backend/tests/inventory.gems.imbue.test.js
+- path → Persistence &amp; Backend: backend/tests/inventory.gems.pieces.test.js
+- path → Persistence &amp; Backend: backend/tests/inventory.gems.test.js
+- path → Persistence &amp; Backend: backend/tests/inventory.instances.test.js
+- path → Persistence &amp; Backend: backend/tests/item.instances.gems.test.js
+- path → Persistence &amp; Backend: backend/tests/item.instances.imbue.test.js
+- path → Persistence &amp; Backend: backend/tests/item.instances.sockets.test.js
+- path → Persistence &amp; Backend: backend/tests/migrate.elemental.single.size.test.js
+- path → Persistence &amp; Backend: backend/tests/migrate.retired.loot.ids.test.js
+- path → Persistence &amp; Backend: backend/tests/shop.sale.gems.test.js
+- message-term → Persistence &amp; Backend: backend
+- path → Build &amp; Tooling: Project Grimhold/Assets/Scripts/Editor/Loot/GemCatalogGenerator.cs
+- path → Build &amp; Tooling: Project Grimhold/Assets/Tests/EditMode/Editor/Backend/GemInstanceBackendTests.cs
+- path → Build &amp; Tooling: Project Grimhold/Assets/Tests/EditMode/Editor/Backend/ImbueGemRequestJsonTests.cs
+- path → Build &amp; Tooling: Project Grimhold/Assets/Tests/EditMode/Editor/Commerce/GemShopRuneFragmentTests.cs
+- path → Build &amp; Tooling: Project Grimhold/Assets/Tests/EditMode/Editor/Commerce/GemShopSalePreviewTests.cs
+- path → Build &amp; Tooling: Project Grimhold/Assets/Tests/EditMode/Editor/Commerce/GemShopStateTests.cs
+- path → Build &amp; Tooling: Project Grimhold/Assets/Tests/EditMode/Editor/Commerce/MerchantGemShopSessionTests.cs
+- path → Build &amp; Tooling: Project Grimhold/Assets/Tests/EditMode/Editor/Equipment/GemCatalogRulesTests.cs
+- path → Build &amp; Tooling: Project Grimhold/Assets/Tests/EditMode/Editor/Equipment/GemDefinitionTests.cs
+- path → Build &amp; Tooling: Project Grimhold/Assets/Tests/EditMode/Editor/Equipment/GemEffectAggregatorTests.cs
+- path → Build &amp; Tooling: Project Grimhold/Assets/Tests/EditMode/Editor/Equipment/GemFusionRulesTests.cs
+- path → Build &amp; Tooling: Project Grimhold/Assets/Tests/EditMode/Editor/Equipment/GemImbuingRulesTests.cs
+- path → Build &amp; Tooling: Project Grimhold/Assets/Tests/EditMode/Editor/Equipment/GemInstallValidationTests.cs
+- path → Build &amp; Tooling: Project Grimhold/Assets/Tests/EditMode/Editor/Equipment/WeaponGemInstallationTests.cs
+- path → Build &amp; Tooling: Project Grimhold/Assets/Tests/EditMode/Editor/Loot/GemCatalogAssetsTests.cs
+- path → Build &amp; Tooling: Project Grimhold/Assets/Tests/EditMode/Editor/Loot/GemCatalogGeneratorTests.cs
+- path → Build &amp; Tooling: Project Grimhold/Assets/Tests/EditMode/Editor/Loot/GemLootRollerTests.cs
+- path → Build &amp; Tooling: Project Grimhold/Assets/Tests/EditMode/Editor/Loot/GemLootRulesTests.cs
+- path → Build &amp; Tooling: Project Grimhold/Assets/Tests/EditMode/Editor/Missions/WeeklyMissionLifecycleTests.cs
+- path → Build &amp; Tooling: Project Grimhold/Assets/Tests/EditMode/Editor/Presentation/TownGemFusionSessionTests.cs
+- path → Build &amp; Tooling: Project Grimhold/Assets/Tests/EditMode/Editor/Presentation/TownGemImbuePresentationTests.cs
+- path → Build &amp; Tooling: Project Grimhold/Assets/Tests/EditMode/Editor/Presentation/TownGemImbueSessionTests.cs
+- path → Build &amp; Tooling: Project Grimhold/Assets/Tests/EditMode/Editor/Presentation/TownGemInstallSessionTests.cs
+- path → Build &amp; Tooling: Project Grimhold/Assets/Tests/EditMode/Editor/Stash/GemEconomyWireContractTests.cs
+- path → Build &amp; Tooling: Project Grimhold/Assets/Tests/EditMode/Editor/Stash/ImbueGemCoordinatorTests.cs
+- path → Build &amp; Tooling: Project Grimhold/Assets/Tests/EditMode/Editor/Stash/LootProvenanceTests.cs
+- path → Build &amp; Tooling: Project Grimhold/Assets/Tests/EditMode/Editor/Stash/RetiredLootIdsProfileTests.cs
+- path → Build &amp; Tooling: tools/dev-grant/grant.test.js
+- path → Documentation: Project Grimhold/Docs/Architecture/ItemInstanceArchitecture.md
+- path → Documentation: Project Grimhold/Docs/Architecture/LocalPlayerPersistenceArchitecture.md
+- path → Documentation: Project Grimhold/Docs/Architecture/LootInteractionArchitecture.md
+- path → Tests: Project Grimhold/Assets/Tests/EditMode/Editor/Backend/GemInstanceBackendTests.cs
+- path → Tests: Project Grimhold/Assets/Tests/EditMode/Editor/Backend/ImbueGemRequestJsonTests.cs
+- path → Tests: Project Grimhold/Assets/Tests/EditMode/Editor/Commerce/GemShopRuneFragmentTests.cs
+- path → Tests: Project Grimhold/Assets/Tests/EditMode/Editor/Commerce/GemShopSalePreviewTests.cs
+- path → Tests: Project Grimhold/Assets/Tests/EditMode/Editor/Commerce/GemShopStateTests.cs
+- path → Tests: Project Grimhold/Assets/Tests/EditMode/Editor/Commerce/MerchantGemShopSessionTests.cs
+- path → Tests: Project Grimhold/Assets/Tests/EditMode/Editor/Equipment/GemCatalogRulesTests.cs
+- path → Tests: Project Grimhold/Assets/Tests/EditMode/Editor/Equipment/GemDefinitionTests.cs
+- path → Tests: Project Grimhold/Assets/Tests/EditMode/Editor/Equipment/GemEffectAggregatorTests.cs
+- path → Tests: Project Grimhold/Assets/Tests/EditMode/Editor/Equipment/GemFusionRulesTests.cs
+- path → Tests: Project Grimhold/Assets/Tests/EditMode/Editor/Equipment/GemImbuingRulesTests.cs
+- path → Tests: Project Grimhold/Assets/Tests/EditMode/Editor/Equipment/GemInstallValidationTests.cs
+- path → Tests: Project Grimhold/Assets/Tests/EditMode/Editor/Equipment/WeaponGemInstallationTests.cs
+- path → Tests: Project Grimhold/Assets/Tests/EditMode/Editor/Loot/GemCatalogAssetsTests.cs
+- path → Tests: Project Grimhold/Assets/Tests/EditMode/Editor/Loot/GemCatalogGeneratorTests.cs
+- path → Tests: Project Grimhold/Assets/Tests/EditMode/Editor/Loot/GemLootRollerTests.cs
+- path → Tests: Project Grimhold/Assets/Tests/EditMode/Editor/Loot/GemLootRulesTests.cs
+- path → Tests: Project Grimhold/Assets/Tests/EditMode/Editor/Missions/WeeklyMissionLifecycleTests.cs
+- path → Tests: Project Grimhold/Assets/Tests/EditMode/Editor/Presentation/TownGemFusionSessionTests.cs
+- path → Tests: Project Grimhold/Assets/Tests/EditMode/Editor/Presentation/TownGemImbuePresentationTests.cs
+- path → Tests: Project Grimhold/Assets/Tests/EditMode/Editor/Presentation/TownGemImbueSessionTests.cs
+- path → Tests: Project Grimhold/Assets/Tests/EditMode/Editor/Presentation/TownGemInstallSessionTests.cs
+- path → Tests: Project Grimhold/Assets/Tests/EditMode/Editor/Stash/GemEconomyWireContractTests.cs
+- path → Tests: Project Grimhold/Assets/Tests/EditMode/Editor/Stash/ImbueGemCoordinatorTests.cs
+- path → Tests: Project Grimhold/Assets/Tests/EditMode/Editor/Stash/LootProvenanceTests.cs
+- path → Tests: Project Grimhold/Assets/Tests/EditMode/Editor/Stash/RetiredLootIdsProfileTests.cs
+- path → Tests: backend/tests/economy.telemetry.services.test.js
+- path → Tests: backend/tests/extraction.gem.secondary.test.js
+- path → Tests: backend/tests/fixtures/gem-economy-wire-contract.json
+- path → Tests: backend/tests/fixtures/gem-shop-wire-contract.json
+- path → Tests: backend/tests/fixtures/imbue-wire-contract.json
+- path → Tests: backend/tests/gem.catalog.test.js
+- path → Tests: backend/tests/gem.economy.parity.test.js
+- path → Tests: backend/tests/gem.economy.values.test.js
+- path → Tests: backend/tests/gem.fusion.parity.test.js
+- path → Tests: backend/tests/gem.rewards.test.js
+- path → Tests: backend/tests/gem.shop.buyback.test.js
+- path → Tests: backend/tests/gem.shop.catalog.test.js
+- path → Tests: backend/tests/gem.shop.parity.test.js
+- path → Tests: backend/tests/gem.shop.purchase.test.js
+- path → Tests: backend/tests/integration/item.instances.test.js
+- path → Tests: backend/tests/integration/migrate.elemental.single.size.test.js
+- path → Tests: backend/tests/integration/migrate.imbue.instances.test.js
+- path → Tests: backend/tests/inventory.gems.fusion.test.js
+- path → Tests: backend/tests/inventory.gems.imbue.test.js
+- path → Tests: backend/tests/inventory.gems.pieces.test.js
+- path → Tests: backend/tests/inventory.gems.test.js
+- path → Tests: backend/tests/inventory.instances.test.js
+- path → Tests: backend/tests/item.instances.gems.test.js
+- path → Tests: backend/tests/item.instances.imbue.test.js
+- path → Tests: backend/tests/item.instances.sockets.test.js
+- path → Tests: backend/tests/migrate.elemental.single.size.test.js
+- path → Tests: backend/tests/migrate.retired.loot.ids.test.js
+- path → Tests: backend/tests/shop.sale.gems.test.js
+- path → Tests: tools/dev-grant/grant.test.js
+- message-term → Tests: Tests
+
+#### Diagnostics
+
+- No classification ambiguity detected.
 
 ### 56ff3de2db88780fb2d9f7d37fbb26e7ddd825e9
 
