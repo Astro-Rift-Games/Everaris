@@ -18,6 +18,8 @@ GameObject:
   - component: {fileID: 6355966433304309389}
   - component: {fileID: 6341272517796248917}
   - component: {fileID: 1062135273757632938}
+  - component: {fileID: 7974454094882001325}
+  - component: {fileID: 9083025435175144680}
   m_Layer: 7
   m_Name: BreakableObject
   m_TagString: Untagged
@@ -355,6 +357,52 @@ MonoBehaviour:
     SpinDeceleration: 720
     TravelBeforeFade: 0.75
     FadeDuration: 0.4
+--- !u!114 &7974454094882001325
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1000000000000000000}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 9ced1d4d7824d4de4b800a4e1f4c3792, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: AK.Wwise.Unity.MonoBehaviour::AkGameObj
+  m_listeners:
+    initialListenerList: []
+    useDefaultListeners: 1
+  isEnvironmentAware: 0
+  isStaticObject: 0
+  usePositionOffsetData: 0
+  m_positionOffsetData:
+    KeepMe: 0
+    positionOffset: {x: 0, y: 0, z: 0}
+  scalingFactor: 1
+  m_posOffsetData: {fileID: 0}
+  listenerMask: 1
+--- !u!114 &9083025435175144680
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1000000000000000000}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: c86ffa1e723f6b044aa366ef9b678432, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::BreakableWwiseAudioPresenter
+  _breakable: {fileID: 1000000000000000003}
+  _destructibleType: 1
+  _damageEvent:
+    idInternal: 0
+    valueGuidInternal: 
+    WwiseObjectReference: {fileID: 0}
+  _breakEvent:
+    idInternal: 0
+    valueGuidInternal: 
+    WwiseObjectReference: {fileID: 0}
 --- !u!1 &1319460840210215142
 GameObject:
   m_ObjectHideFlags: 0
