@@ -398,6 +398,32 @@
       ]
      },
      {
+      "Id": "3807720919",
+      "Name": "EnemyType",
+      "ObjectPath": "\\Switches\\Default Work Unit\\EnemyType",
+      "GUID": "{F05ECD8D-A64B-4C8E-BF74-C5127791FBE9}",
+      "Switches": [
+       {
+        "Id": "3069358513",
+        "Name": "specter",
+        "ObjectPath": "\\Switches\\Default Work Unit\\EnemyType\\specter",
+        "GUID": "{9A835956-8B35-47BE-83A3-D3802F5C65F3}"
+       },
+       {
+        "Id": "3478279848",
+        "Name": "skeleton",
+        "ObjectPath": "\\Switches\\Default Work Unit\\EnemyType\\skeleton",
+        "GUID": "{50B0F3E4-970A-4173-9BA1-4AAEE3D1C107}"
+       },
+       {
+        "Id": "3803999823",
+        "Name": "slime",
+        "ObjectPath": "\\Switches\\Default Work Unit\\EnemyType\\slime",
+        "GUID": "{D0D3536A-40EC-42DF-9B09-FD332916C481}"
+       }
+      ]
+     },
+     {
       "Id": "3865314626",
       "Name": "Material",
       "ObjectPath": "\\Switches\\Default Work Unit\\Material",
@@ -407,67 +433,92 @@
         "Id": "282449107",
         "Name": "Plate",
         "ObjectPath": "\\Switches\\Default Work Unit\\Material\\Plate",
-        "GUID": "{71E124A7-F643-4643-80ED-CA343C7ABA55}"
+        "GUID": "{71E124A7-F643-4643-80ED-CA343C7ABA55}",
+        "Color": "8"
        },
        {
         "Id": "1161967626",
         "Name": "Shield",
         "ObjectPath": "\\Switches\\Default Work Unit\\Material\\Shield",
-        "GUID": "{74475785-3A0A-47B2-B321-6EC9462CC494}"
+        "GUID": "{74475785-3A0A-47B2-B321-6EC9462CC494}",
+        "Color": "8"
        },
        {
         "Id": "1216965916",
         "Name": "Stone",
         "ObjectPath": "\\Switches\\Default Work Unit\\Material\\Stone",
-        "GUID": "{51D285EC-0950-46D6-9A07-7B1AD0C85331}"
+        "GUID": "{51D285EC-0950-46D6-9A07-7B1AD0C85331}",
+        "Color": "2"
        },
        {
         "Id": "1367384683",
         "Name": "Cloth",
         "ObjectPath": "\\Switches\\Default Work Unit\\Material\\Cloth",
-        "GUID": "{8EE8A105-C32D-4505-A02F-17A2CE2B6BBA}"
+        "GUID": "{8EE8A105-C32D-4505-A02F-17A2CE2B6BBA}",
+        "Color": "8"
        },
        {
         "Id": "1771326556",
         "Name": "LeatherCloth",
         "ObjectPath": "\\Switches\\Default Work Unit\\Material\\LeatherCloth",
-        "GUID": "{4EA0559D-E254-4A30-9D43-8345DC22BC3B}"
+        "GUID": "{4EA0559D-E254-4A30-9D43-8345DC22BC3B}",
+        "Color": "8"
        },
        {
         "Id": "1842129769",
         "Name": "ChainMail",
         "ObjectPath": "\\Switches\\Default Work Unit\\Material\\ChainMail",
-        "GUID": "{E6A4F853-0ABA-402A-AF4F-2327718E9FB2}"
+        "GUID": "{E6A4F853-0ABA-402A-AF4F-2327718E9FB2}",
+        "Color": "8"
        },
        {
-        "Id": "2108779961",
-        "Name": "Wall",
-        "ObjectPath": "\\Switches\\Default Work Unit\\Material\\Wall",
-        "GUID": "{369B052E-E051-4317-88F6-0B4F5DBC6214}"
+        "Id": "1968058251",
+        "Name": "Ceramic",
+        "ObjectPath": "\\Switches\\Default Work Unit\\Material\\Ceramic",
+        "GUID": "{2711A2BF-992C-4654-A88B-8D4A9C94DB89}",
+        "Color": "2"
+       },
+       {
+        "Id": "2058049674",
+        "Name": "Wood",
+        "ObjectPath": "\\Switches\\Default Work Unit\\Material\\Wood",
+        "GUID": "{369B052E-E051-4317-88F6-0B4F5DBC6214}",
+        "Color": "2"
        },
        {
         "Id": "2185786256",
         "Name": "Gravel",
         "ObjectPath": "\\Switches\\Default Work Unit\\Material\\Gravel",
-        "GUID": "{ABA41479-441E-4F57-B190-342B928D93B5}"
+        "GUID": "{ABA41479-441E-4F57-B190-342B928D93B5}",
+        "Color": "2"
+       },
+       {
+        "Id": "2473969246",
+        "Name": "Metal",
+        "ObjectPath": "\\Switches\\Default Work Unit\\Material\\Metal",
+        "GUID": "{A216D111-BF35-49E5-B5C8-94D83F0C803E}",
+        "Color": "2"
        },
        {
         "Id": "3624926856",
         "Name": "Leather",
         "ObjectPath": "\\Switches\\Default Work Unit\\Material\\Leather",
-        "GUID": "{0DA55BD0-C5DE-4CEB-AD96-A249C4487BD0}"
+        "GUID": "{0DA55BD0-C5DE-4CEB-AD96-A249C4487BD0}",
+        "Color": "8"
        },
        {
         "Id": "4023194814",
         "Name": "Ghost",
         "ObjectPath": "\\Switches\\Default Work Unit\\Material\\Ghost",
-        "GUID": "{139C49EF-0ED9-4B57-B42A-EFE1E1C9AC20}"
+        "GUID": "{139C49EF-0ED9-4B57-B42A-EFE1E1C9AC20}",
+        "Color": "19"
        },
        {
         "Id": "4248645337",
         "Name": "Grass",
         "ObjectPath": "\\Switches\\Default Work Unit\\Material\\Grass",
-        "GUID": "{4641FA38-CFBF-4354-933E-7551F0578C1B}"
+        "GUID": "{4641FA38-CFBF-4354-933E-7551F0578C1B}",
+        "Color": "2"
        }
       ]
      }
@@ -951,6 +1002,6 @@
     ]
    }
   ],
-  "FileHash": "{CDFF3803-9360-7D26-D1D7-61D441EE5388}"
+  "FileHash": "{3C205EBD-5F5C-93A1-266F-4341C1E2124E}"
  }
 }

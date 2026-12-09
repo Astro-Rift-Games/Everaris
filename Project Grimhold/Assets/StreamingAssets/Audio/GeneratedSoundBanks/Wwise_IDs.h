@@ -15,23 +15,21 @@ namespace AK
     {
         static const AkUniqueID AMBEM_FIRE_PLAY = 1233590869U;
         static const AkUniqueID AMBEM_FIRE_STOP = 3695554355U;
-        static const AkUniqueID ATTACK_HIT_ARROW = 2274384713U;
         static const AkUniqueID ATTACK_HIT_MAIN = 2610636565U;
         static const AkUniqueID ATTACK_HIT_OFF = 3931965393U;
+        static const AkUniqueID ATTACK_HIT_PROJECTILE = 4168432423U;
         static const AkUniqueID ATTACK_SWING_MAIN = 2684651110U;
         static const AkUniqueID ATTACK_SWING_OFF = 1546826112U;
         static const AkUniqueID BOW_CHARGE = 2260571858U;
         static const AkUniqueID BOW_NEWARROW = 1816003667U;
         static const AkUniqueID BOW_RELEASE = 3821338389U;
+        static const AkUniqueID ENEMY_ATTACK = 1781417190U;
+        static const AkUniqueID ENEMY_DAMAGE_IMMUNE = 2322772043U;
+        static const AkUniqueID ENEMY_DAMAGE_TAKEN = 1678451289U;
+        static const AkUniqueID ENEMY_DEATH = 1205999388U;
+        static const AkUniqueID ENEMY_STEP = 3434276988U;
         static const AkUniqueID EQUIP_WEAPON_MAIN = 563264786U;
         static const AkUniqueID EQUIP_WEAPON_OFF = 1790517804U;
-        static const AkUniqueID SKELETON_DEFEATED = 2291771749U;
-        static const AkUniqueID SKELETON_RECEIVEDAM = 2612031268U;
-        static const AkUniqueID SKELETON_STEP = 3483869173U;
-        static const AkUniqueID SLIME_ATTACK = 3675729830U;
-        static const AkUniqueID SLIME_DEFEATED = 1600581228U;
-        static const AkUniqueID SLIME_RECEIVEDAM = 2032493937U;
-        static const AkUniqueID SLIME_STEP = 1058491452U;
         static const AkUniqueID START = 1281810935U;
         static const AkUniqueID WEAPON_CHARGE_MAIN = 827222036U;
         static const AkUniqueID WEAPON_CHARGE_OFF = 2811640634U;
@@ -56,12 +54,25 @@ namespace AK
 
     namespace SWITCHES
     {
+        namespace ENEMYTYPE
+        {
+            static const AkUniqueID GROUP = 3807720919U;
+
+            namespace SWITCH
+            {
+                static const AkUniqueID SKELETON = 3478279848U;
+                static const AkUniqueID SLIME = 3803999823U;
+                static const AkUniqueID SPECTER = 3069358513U;
+            } // namespace SWITCH
+        } // namespace ENEMYTYPE
+
         namespace MATERIAL
         {
             static const AkUniqueID GROUP = 3865314626U;
 
             namespace SWITCH
             {
+                static const AkUniqueID CERAMIC = 1968058251U;
                 static const AkUniqueID CHAINMAIL = 1842129769U;
                 static const AkUniqueID CLOTH = 1367384683U;
                 static const AkUniqueID GHOST = 4023194814U;
@@ -69,10 +80,11 @@ namespace AK
                 static const AkUniqueID GRAVEL = 2185786256U;
                 static const AkUniqueID LEATHER = 3624926856U;
                 static const AkUniqueID LEATHERCLOTH = 1771326556U;
+                static const AkUniqueID METAL = 2473969246U;
                 static const AkUniqueID PLATE = 282449107U;
                 static const AkUniqueID SHIELD = 1161967626U;
                 static const AkUniqueID STONE = 1216965916U;
-                static const AkUniqueID WALL = 2108779961U;
+                static const AkUniqueID WOOD = 2058049674U;
             } // namespace SWITCH
         } // namespace MATERIAL
 

@@ -10,7 +10,7 @@
     "Type": "User",
     "GUID": "{C19017E3-1C82-4CFC-9A2F-0579A4D099FF}",
     "Language": "SFX",
-    "Hash": "{67DF0EE4-E9FC-A2DA-4514-3E43BC6E82BD}",
+    "Hash": "{CCE1E0E8-F6B0-8DEB-6938-85822E4FA137}",
     "ObjectPath": "\\SoundBanks\\Default Work Unit\\General",
     "ShortName": "General",
     "Path": "General.bnk",
@@ -96,20 +96,20 @@
       "CachePath": "21/{21C92FD6-87AF-596A-4F94-9806F4DFF364}.wem"
      },
      {
-      "Id": "161284628",
-      "Language": "SFX",
-      "Streaming": "false",
-      "Location": "Memory",
-      "ShortName": "Sfx_Everaris_BowTension_02.wav",
-      "CachePath": "EA/{EA9B9A0D-DA66-E2D7-3AD6-DAF95C1340C4}.wem"
-     },
-     {
       "Id": "163976937",
       "Language": "SFX",
       "Streaming": "false",
       "Location": "Memory",
       "ShortName": "SFX_Everaris_Swing_Player-Rapier-Attack-S - Fr7_01.wav",
       "CachePath": "E0/{E024A1B4-7C99-59A2-4CE2-54FE53AF3FD4}.wem"
+     },
+     {
+      "Id": "181123070",
+      "Language": "SFX",
+      "Streaming": "false",
+      "Location": "Memory",
+      "ShortName": "Sfx_Everaris_Skeleton_Damage_02.wav",
+      "CachePath": "FB/{FB1E0E88-6E6E-640E-8CA5-DF26A14CE7E5}.wem"
      },
      {
       "Id": "228369822",
@@ -126,14 +126,6 @@
       "Location": "Memory",
       "ShortName": "Sfx_Everaris_ArrowHit_Wall_01.wav",
       "CachePath": "60/{606D08CB-C016-88CD-B977-293BF0A99DF3}.wem"
-     },
-     {
-      "Id": "274030258",
-      "Language": "SFX",
-      "Streaming": "false",
-      "Location": "Memory",
-      "ShortName": "Sfx_Everaris_BowTension_03.wav",
-      "CachePath": "C1/{C144E5EE-13A6-A60D-8984-AF486B7BD039}.wem"
      },
      {
       "Id": "297433546",
@@ -189,7 +181,7 @@
       "Streaming": "false",
       "Location": "Memory",
       "ShortName": "Sfx_Everaris_Skeleton_Defeated_01.wav",
-      "CachePath": "49/{4958AA8D-2757-15F3-51F4-DCFEFAA3A523}.wem"
+      "CachePath": "4A/{4A7976F8-8C73-9F74-B8C8-66AA3E292D67}.wem"
      },
      {
       "Id": "464242150",
@@ -216,12 +208,28 @@
       "CachePath": "AD/{AD80F00C-66CF-9947-E6FA-05549922B0FE}.wem"
      },
      {
+      "Id": "484272096",
+      "Language": "SFX",
+      "Streaming": "false",
+      "Location": "Memory",
+      "ShortName": "Sfx_Everaris_Magic_Charge.wav",
+      "CachePath": "6D/{6DEB6D31-DDD0-D539-C8CD-1D1679214B4A}.wem"
+     },
+     {
       "Id": "496407065",
       "Language": "SFX",
       "Streaming": "false",
       "Location": "Memory",
       "ShortName": "Sfx_Everaris_Equip_LeatherTouch_01.wav",
       "CachePath": "D2/{D28A2B2D-18EC-E2BC-A779-D9B535D34B1F}.wem"
+     },
+     {
+      "Id": "531203373",
+      "Language": "SFX",
+      "Streaming": "false",
+      "Location": "Memory",
+      "ShortName": "Sfx_Everaris_Skeleton_Damage_01.wav",
+      "CachePath": "7A/{7A98E406-592B-66DF-691F-0D5DB37739AD}.wem"
      },
      {
       "Id": "549216478",
@@ -272,6 +280,14 @@
       "CachePath": "74/{74FBA5C4-4DD0-ADBE-9929-AF313C11C0BD}.wem"
      },
      {
+      "Id": "689044472",
+      "Language": "SFX",
+      "Streaming": "false",
+      "Location": "Memory",
+      "ShortName": "Sfx_Everaris_BowTension_03.wav",
+      "CachePath": "80/{80CFD3A5-D87D-B567-1A56-CFF89B1BBFA9}.wem"
+     },
+     {
       "Id": "741895821",
       "Language": "SFX",
       "Streaming": "false",
@@ -302,6 +318,14 @@
       "Location": "Memory",
       "ShortName": "Sfx_Everaris_Equip_LeatherTouch_02.wav",
       "CachePath": "ED/{EDA903B2-418C-1EBA-9206-083C326408AC}.wem"
+     },
+     {
+      "Id": "860121170",
+      "Language": "SFX",
+      "Streaming": "false",
+      "Location": "Memory",
+      "ShortName": "Fire, Burning, Wood, Crispy, Medium Intensity SND8761.wav",
+      "CachePath": "B5/{B5FD011E-484E-2D18-D62B-6189FA0FE9D5}.wem"
      },
      {
       "Id": "862721013",
@@ -360,6 +384,14 @@
       "CachePath": "7D/{7D2EC459-6011-362E-9810-0D609D41D5EB}.wem"
      },
      {
+      "Id": "955712751",
+      "Language": "SFX",
+      "Streaming": "false",
+      "Location": "Memory",
+      "ShortName": "Sfx_Everaris_BowTension_02.wav",
+      "CachePath": "82/{825FEB99-9863-2840-32AD-1E2655AE1362}.wem"
+     },
+     {
       "Id": "981436992",
       "Language": "SFX",
       "Streaming": "false",
@@ -374,6 +406,14 @@
       "Location": "Memory",
       "ShortName": "Sfx_Everaris_Skeleton_Step_01.wav",
       "CachePath": "9C/{9C802467-BE8A-F51D-99EA-E61C833CA0E4}.wem"
+     },
+     {
+      "Id": "1013520142",
+      "Language": "SFX",
+      "Streaming": "false",
+      "Location": "Memory",
+      "ShortName": "Sfx_Everaris_Magic_Release.wav",
+      "CachePath": "A4/{A4F2458A-A3E5-DB28-C8BB-7A36816E20BC}.wem"
      },
      {
       "Id": "1029080347",
@@ -415,9 +455,12 @@
       "ObjectPath": "\\Events\\Default Work Unit\\Ambient\\Dungeon\\AmbEm_Fire_Play",
       "GUID": "{0A5E505C-E106-4E90-99D6-19DAAA31E79B}",
       "MaxAttenuation": "50",
-      "DurationType": "OneShot",
-      "DurationMin": "0",
-      "DurationMax": "0"
+      "DurationType": "Infinite",
+      "MediaRefs": [
+       {
+        "Id": "860121170"
+       }
+      ]
      },
      {
       "Id": "3695554355",
@@ -428,228 +471,6 @@
       "DurationType": "OneShot",
       "DurationMin": "0",
       "DurationMax": "0"
-     },
-     {
-      "Id": "2274384713",
-      "Name": "Attack_Hit_Arrow",
-      "ObjectPath": "\\Events\\Default Work Unit\\Attacks\\Attack_Hit_Arrow",
-      "GUID": "{F11E51AD-599D-4205-B064-0C50B10CC84B}",
-      "Color": "10",
-      "MaxAttenuation": "100",
-      "DurationType": "OneShot",
-      "DurationMin": "0.12802835",
-      "DurationMax": "0.17505692",
-      "SwitchContainers": [
-       {
-        "SwitchValue": {
-         "GroupType": "Switch",
-         "GroupId": "3865314626",
-         "Id": "1367384683",
-         "GUID": "{8EE8A105-C32D-4505-A02F-17A2CE2B6BBA}"
-        },
-        "MediaRefs": [
-         {
-          "Id": "794351"
-         },
-         {
-          "Id": "252969364"
-         },
-         {
-          "Id": "418475748"
-         }
-        ]
-       },
-       {
-        "SwitchValue": {
-         "GroupType": "Switch",
-         "GroupId": "3865314626",
-         "Id": "2108779961",
-         "GUID": "{369B052E-E051-4317-88F6-0B4F5DBC6214}"
-        },
-        "MediaRefs": [
-         {
-          "Id": "794351"
-         },
-         {
-          "Id": "252969364"
-         },
-         {
-          "Id": "418475748"
-         }
-        ]
-       },
-       {
-        "SwitchValue": {
-         "GroupType": "Switch",
-         "GroupId": "3865314626",
-         "Id": "4248645337",
-         "GUID": "{4641FA38-CFBF-4354-933E-7551F0578C1B}"
-        },
-        "MediaRefs": [
-         {
-          "Id": "794351"
-         },
-         {
-          "Id": "252969364"
-         },
-         {
-          "Id": "418475748"
-         }
-        ]
-       },
-       {
-        "SwitchValue": {
-         "GroupType": "Switch",
-         "GroupId": "3865314626",
-         "Id": "1842129769",
-         "GUID": "{E6A4F853-0ABA-402A-AF4F-2327718E9FB2}"
-        },
-        "MediaRefs": [
-         {
-          "Id": "794351"
-         },
-         {
-          "Id": "252969364"
-         },
-         {
-          "Id": "418475748"
-         }
-        ]
-       },
-       {
-        "SwitchValue": {
-         "GroupType": "Switch",
-         "GroupId": "3865314626",
-         "Id": "2185786256",
-         "GUID": "{ABA41479-441E-4F57-B190-342B928D93B5}"
-        },
-        "MediaRefs": [
-         {
-          "Id": "794351"
-         },
-         {
-          "Id": "252969364"
-         },
-         {
-          "Id": "418475748"
-         }
-        ]
-       },
-       {
-        "SwitchValue": {
-         "GroupType": "Switch",
-         "GroupId": "3865314626",
-         "Id": "1161967626",
-         "GUID": "{74475785-3A0A-47B2-B321-6EC9462CC494}"
-        },
-        "MediaRefs": [
-         {
-          "Id": "794351"
-         },
-         {
-          "Id": "252969364"
-         },
-         {
-          "Id": "418475748"
-         }
-        ]
-       },
-       {
-        "SwitchValue": {
-         "GroupType": "Switch",
-         "GroupId": "3865314626",
-         "Id": "1771326556",
-         "GUID": "{4EA0559D-E254-4A30-9D43-8345DC22BC3B}"
-        },
-        "MediaRefs": [
-         {
-          "Id": "794351"
-         },
-         {
-          "Id": "252969364"
-         },
-         {
-          "Id": "418475748"
-         }
-        ]
-       },
-       {
-        "SwitchValue": {
-         "GroupType": "Switch",
-         "GroupId": "3865314626",
-         "Id": "282449107",
-         "GUID": "{71E124A7-F643-4643-80ED-CA343C7ABA55}"
-        },
-        "MediaRefs": [
-         {
-          "Id": "794351"
-         },
-         {
-          "Id": "252969364"
-         },
-         {
-          "Id": "418475748"
-         }
-        ]
-       },
-       {
-        "SwitchValue": {
-         "GroupType": "Switch",
-         "GroupId": "3865314626",
-         "Id": "3624926856",
-         "GUID": "{0DA55BD0-C5DE-4CEB-AD96-A249C4487BD0}"
-        },
-        "MediaRefs": [
-         {
-          "Id": "794351"
-         },
-         {
-          "Id": "252969364"
-         },
-         {
-          "Id": "418475748"
-         }
-        ]
-       },
-       {
-        "SwitchValue": {
-         "GroupType": "Switch",
-         "GroupId": "3865314626",
-         "Id": "1216965916",
-         "GUID": "{51D285EC-0950-46D6-9A07-7B1AD0C85331}"
-        },
-        "MediaRefs": [
-         {
-          "Id": "794351"
-         },
-         {
-          "Id": "252969364"
-         },
-         {
-          "Id": "418475748"
-         }
-        ]
-       },
-       {
-        "SwitchValue": {
-         "GroupType": "Switch",
-         "GroupId": "3865314626",
-         "Id": "4023194814",
-         "GUID": "{139C49EF-0ED9-4B57-B42A-EFE1E1C9AC20}"
-        },
-        "MediaRefs": [
-         {
-          "Id": "794351"
-         },
-         {
-          "Id": "252969364"
-         },
-         {
-          "Id": "418475748"
-         }
-        ]
-       }
-      ]
      },
      {
       "Id": "2610636565",
@@ -672,6 +493,239 @@
       "DurationType": "OneShot",
       "DurationMin": "0",
       "DurationMax": "0"
+     },
+     {
+      "Id": "4168432423",
+      "Name": "Attack_Hit_Projectile",
+      "ObjectPath": "\\Events\\Default Work Unit\\Attacks\\Attack_Hit_Projectile",
+      "GUID": "{F11E51AD-599D-4205-B064-0C50B10CC84B}",
+      "Color": "10",
+      "MaxAttenuation": "100",
+      "DurationType": "OneShot",
+      "DurationMin": "0.12802835",
+      "DurationMax": "0.17505692",
+      "SwitchContainers": [
+       {
+        "SwitchValue": {
+         "GroupType": "Switch",
+         "GroupId": "3865314626",
+         "Id": "1367384683",
+         "GUID": "{8EE8A105-C32D-4505-A02F-17A2CE2B6BBA}",
+         "Color": "8"
+        },
+        "MediaRefs": [
+         {
+          "Id": "794351"
+         },
+         {
+          "Id": "252969364"
+         },
+         {
+          "Id": "418475748"
+         }
+        ]
+       },
+       {
+        "SwitchValue": {
+         "GroupType": "Switch",
+         "GroupId": "3865314626",
+         "Id": "2058049674",
+         "GUID": "{369B052E-E051-4317-88F6-0B4F5DBC6214}",
+         "Color": "2"
+        },
+        "MediaRefs": [
+         {
+          "Id": "794351"
+         },
+         {
+          "Id": "252969364"
+         },
+         {
+          "Id": "418475748"
+         }
+        ]
+       },
+       {
+        "SwitchValue": {
+         "GroupType": "Switch",
+         "GroupId": "3865314626",
+         "Id": "4248645337",
+         "GUID": "{4641FA38-CFBF-4354-933E-7551F0578C1B}",
+         "Color": "2"
+        },
+        "MediaRefs": [
+         {
+          "Id": "794351"
+         },
+         {
+          "Id": "252969364"
+         },
+         {
+          "Id": "418475748"
+         }
+        ]
+       },
+       {
+        "SwitchValue": {
+         "GroupType": "Switch",
+         "GroupId": "3865314626",
+         "Id": "1842129769",
+         "GUID": "{E6A4F853-0ABA-402A-AF4F-2327718E9FB2}",
+         "Color": "8"
+        },
+        "MediaRefs": [
+         {
+          "Id": "794351"
+         },
+         {
+          "Id": "252969364"
+         },
+         {
+          "Id": "418475748"
+         }
+        ]
+       },
+       {
+        "SwitchValue": {
+         "GroupType": "Switch",
+         "GroupId": "3865314626",
+         "Id": "2185786256",
+         "GUID": "{ABA41479-441E-4F57-B190-342B928D93B5}",
+         "Color": "2"
+        },
+        "MediaRefs": [
+         {
+          "Id": "794351"
+         },
+         {
+          "Id": "252969364"
+         },
+         {
+          "Id": "418475748"
+         }
+        ]
+       },
+       {
+        "SwitchValue": {
+         "GroupType": "Switch",
+         "GroupId": "3865314626",
+         "Id": "1161967626",
+         "GUID": "{74475785-3A0A-47B2-B321-6EC9462CC494}",
+         "Color": "8"
+        },
+        "MediaRefs": [
+         {
+          "Id": "794351"
+         },
+         {
+          "Id": "252969364"
+         },
+         {
+          "Id": "418475748"
+         }
+        ]
+       },
+       {
+        "SwitchValue": {
+         "GroupType": "Switch",
+         "GroupId": "3865314626",
+         "Id": "1771326556",
+         "GUID": "{4EA0559D-E254-4A30-9D43-8345DC22BC3B}",
+         "Color": "8"
+        },
+        "MediaRefs": [
+         {
+          "Id": "794351"
+         },
+         {
+          "Id": "252969364"
+         },
+         {
+          "Id": "418475748"
+         }
+        ]
+       },
+       {
+        "SwitchValue": {
+         "GroupType": "Switch",
+         "GroupId": "3865314626",
+         "Id": "282449107",
+         "GUID": "{71E124A7-F643-4643-80ED-CA343C7ABA55}",
+         "Color": "8"
+        },
+        "MediaRefs": [
+         {
+          "Id": "794351"
+         },
+         {
+          "Id": "252969364"
+         },
+         {
+          "Id": "418475748"
+         }
+        ]
+       },
+       {
+        "SwitchValue": {
+         "GroupType": "Switch",
+         "GroupId": "3865314626",
+         "Id": "3624926856",
+         "GUID": "{0DA55BD0-C5DE-4CEB-AD96-A249C4487BD0}",
+         "Color": "8"
+        },
+        "MediaRefs": [
+         {
+          "Id": "794351"
+         },
+         {
+          "Id": "252969364"
+         },
+         {
+          "Id": "418475748"
+         }
+        ]
+       },
+       {
+        "SwitchValue": {
+         "GroupType": "Switch",
+         "GroupId": "3865314626",
+         "Id": "1216965916",
+         "GUID": "{51D285EC-0950-46D6-9A07-7B1AD0C85331}",
+         "Color": "2"
+        },
+        "MediaRefs": [
+         {
+          "Id": "794351"
+         },
+         {
+          "Id": "252969364"
+         },
+         {
+          "Id": "418475748"
+         }
+        ]
+       },
+       {
+        "SwitchValue": {
+         "GroupType": "Switch",
+         "GroupId": "3865314626",
+         "Id": "4023194814",
+         "GUID": "{139C49EF-0ED9-4B57-B42A-EFE1E1C9AC20}",
+         "Color": "19"
+        },
+        "MediaRefs": [
+         {
+          "Id": "794351"
+         },
+         {
+          "Id": "252969364"
+         },
+         {
+          "Id": "418475748"
+         }
+        ]
+       }
+      ]
      },
      {
       "Id": "2684651110",
@@ -1070,6 +1124,196 @@
       "DurationType": "OneShot",
       "DurationMin": "0.70653063",
       "DurationMax": "0.70653063"
+     },
+     {
+      "Id": "1781417190",
+      "Name": "Enemy_Attack",
+      "ObjectPath": "\\Events\\Default Work Unit\\Enemies\\Enemy_Attack",
+      "GUID": "{B0A757BC-AA20-426A-B02B-8C039FE11977}",
+      "Color": "10",
+      "MaxAttenuation": "100",
+      "DurationType": "OneShot",
+      "DurationMin": "0.639362",
+      "DurationMax": "0.7603338",
+      "SwitchContainers": [
+       {
+        "SwitchValue": {
+         "GroupType": "Switch",
+         "GroupId": "3807720919",
+         "Id": "3803999823",
+         "GUID": "{D0D3536A-40EC-42DF-9B09-FD332916C481}"
+        },
+        "MediaRefs": [
+         {
+          "Id": "473005401"
+         },
+         {
+          "Id": "741895821"
+         }
+        ]
+       }
+      ]
+     },
+     {
+      "Id": "2322772043",
+      "Name": "Enemy_Damage_Immune",
+      "ObjectPath": "\\Events\\Default Work Unit\\Enemies\\Enemy_Damage_Immune",
+      "GUID": "{74F2920B-E52A-41B8-BE2E-836182638745}",
+      "Color": "10",
+      "MaxAttenuation": "100",
+      "DurationType": "OneShot",
+      "DurationMin": "0",
+      "DurationMax": "0"
+     },
+     {
+      "Id": "1678451289",
+      "Name": "Enemy_Damage_Taken",
+      "ObjectPath": "\\Events\\Default Work Unit\\Enemies\\Enemy_Damage_Taken",
+      "GUID": "{5CD550D9-65DF-49FD-A08A-41B165B09594}",
+      "Color": "10",
+      "MaxAttenuation": "100",
+      "DurationType": "OneShot",
+      "DurationMin": "0.13235424",
+      "DurationMax": "0.26179",
+      "SwitchContainers": [
+       {
+        "SwitchValue": {
+         "GroupType": "Switch",
+         "GroupId": "3807720919",
+         "Id": "3803999823",
+         "GUID": "{D0D3536A-40EC-42DF-9B09-FD332916C481}"
+        },
+        "MediaRefs": [
+         {
+          "Id": "645321759"
+         },
+         {
+          "Id": "666326771"
+         },
+         {
+          "Id": "928117166"
+         },
+         {
+          "Id": "981436992"
+         }
+        ]
+       },
+       {
+        "SwitchValue": {
+         "GroupType": "Switch",
+         "GroupId": "3807720919",
+         "Id": "3478279848",
+         "GUID": "{50B0F3E4-970A-4173-9BA1-4AAEE3D1C107}"
+        },
+        "MediaRefs": [
+         {
+          "Id": "181123070"
+         },
+         {
+          "Id": "531203373"
+         }
+        ]
+       }
+      ]
+     },
+     {
+      "Id": "1205999388",
+      "Name": "Enemy_Death",
+      "ObjectPath": "\\Events\\Default Work Unit\\Enemies\\Enemy_Death",
+      "GUID": "{15F6A35E-1226-4052-A91C-03C726B43B84}",
+      "Color": "10",
+      "MaxAttenuation": "100",
+      "DurationType": "OneShot",
+      "DurationMin": "0.6245562",
+      "DurationMax": "1.4338814",
+      "SwitchContainers": [
+       {
+        "SwitchValue": {
+         "GroupType": "Switch",
+         "GroupId": "3807720919",
+         "Id": "3803999823",
+         "GUID": "{D0D3536A-40EC-42DF-9B09-FD332916C481}"
+        },
+        "MediaRefs": [
+         {
+          "Id": "475111678"
+         }
+        ]
+       },
+       {
+        "SwitchValue": {
+         "GroupType": "Switch",
+         "GroupId": "3807720919",
+         "Id": "3478279848",
+         "GUID": "{50B0F3E4-970A-4173-9BA1-4AAEE3D1C107}"
+        },
+        "MediaRefs": [
+         {
+          "Id": "39357413"
+         },
+         {
+          "Id": "146245615"
+         },
+         {
+          "Id": "461617793"
+         }
+        ]
+       }
+      ]
+     },
+     {
+      "Id": "3434276988",
+      "Name": "Enemy_Step",
+      "ObjectPath": "\\Events\\Default Work Unit\\Enemies\\Enemy_Step",
+      "GUID": "{32B9F9C8-45A9-41CC-BB1C-B0C1E72699D5}",
+      "Color": "10",
+      "MaxAttenuation": "100",
+      "DurationType": "OneShot",
+      "DurationMin": "0.16450672",
+      "DurationMax": "0.45299238",
+      "SwitchContainers": [
+       {
+        "SwitchValue": {
+         "GroupType": "Switch",
+         "GroupId": "3807720919",
+         "Id": "3803999823",
+         "GUID": "{D0D3536A-40EC-42DF-9B09-FD332916C481}"
+        },
+        "MediaRefs": [
+         {
+          "Id": "464242150"
+         },
+         {
+          "Id": "1029080347"
+         },
+         {
+          "Id": "1046692347"
+         }
+        ]
+       },
+       {
+        "SwitchValue": {
+         "GroupType": "Switch",
+         "GroupId": "3807720919",
+         "Id": "3478279848",
+         "GUID": "{50B0F3E4-970A-4173-9BA1-4AAEE3D1C107}"
+        },
+        "MediaRefs": [
+         {
+          "Id": "363250941"
+         },
+         {
+          "Id": "384469124"
+         },
+         {
+          "Id": "742694163"
+         },
+         {
+          "Id": "1007703398"
+         }
+        ]
+       }
+      ]
      },
      {
       "Id": "563264786",
@@ -1618,139 +1862,6 @@
       ]
      },
      {
-      "Id": "2291771749",
-      "Name": "Skeleton_Defeated",
-      "ObjectPath": "\\Events\\Default Work Unit\\Enemies\\Skeleton_Defeated",
-      "GUID": "{0C54930F-91AE-4BC3-98EB-2B5341DFD3E7}",
-      "MaxAttenuation": "100",
-      "DurationType": "OneShot",
-      "DurationMin": "0.6245562",
-      "DurationMax": "1.4338814",
-      "MediaRefs": [
-       {
-        "Id": "39357413"
-       },
-       {
-        "Id": "146245615"
-       },
-       {
-        "Id": "461617793"
-       }
-      ]
-     },
-     {
-      "Id": "2612031268",
-      "Name": "Skeleton_ReceiveDam",
-      "ObjectPath": "\\Events\\Default Work Unit\\Enemies\\Skeleton_ReceiveDam",
-      "GUID": "{05B55488-175C-4C56-9381-8250852322DC}",
-      "MaxAttenuation": "0",
-      "DurationType": "OneShot",
-      "DurationMin": "0",
-      "DurationMax": "0"
-     },
-     {
-      "Id": "3483869173",
-      "Name": "Skeleton_Step",
-      "ObjectPath": "\\Events\\Default Work Unit\\Enemies\\Skeleton_Step",
-      "GUID": "{FE18FFD2-0662-4C32-A838-9FCF1FCC9ED2}",
-      "MaxAttenuation": "100",
-      "DurationType": "OneShot",
-      "DurationMin": "0.16450672",
-      "DurationMax": "0.25967714",
-      "MediaRefs": [
-       {
-        "Id": "363250941"
-       },
-       {
-        "Id": "384469124"
-       },
-       {
-        "Id": "742694163"
-       },
-       {
-        "Id": "1007703398"
-       }
-      ]
-     },
-     {
-      "Id": "3675729830",
-      "Name": "Slime_Attack",
-      "ObjectPath": "\\Events\\Default Work Unit\\Enemies\\Slime_Attack",
-      "GUID": "{1CF6160C-49B6-4574-B8A2-53B465A33B61}",
-      "MaxAttenuation": "100",
-      "DurationType": "OneShot",
-      "DurationMin": "0.639362",
-      "DurationMax": "0.7603338",
-      "MediaRefs": [
-       {
-        "Id": "473005401"
-       },
-       {
-        "Id": "741895821"
-       }
-      ]
-     },
-     {
-      "Id": "1600581228",
-      "Name": "Slime_Defeated",
-      "ObjectPath": "\\Events\\Default Work Unit\\Enemies\\Slime_Defeated",
-      "GUID": "{34257814-2CFB-4EA7-9AC2-E3D3CEA3E235}",
-      "MaxAttenuation": "100",
-      "DurationType": "OneShot",
-      "DurationMin": "0.6987189",
-      "DurationMax": "0.8309215",
-      "MediaRefs": [
-       {
-        "Id": "475111678"
-       }
-      ]
-     },
-     {
-      "Id": "2032493937",
-      "Name": "Slime_ReceiveDam",
-      "ObjectPath": "\\Events\\Default Work Unit\\Enemies\\Slime_ReceiveDam",
-      "GUID": "{B8A0D7F9-2867-40F0-8BDE-D008DC71DEBC}",
-      "MaxAttenuation": "100",
-      "DurationType": "OneShot",
-      "DurationMin": "0.13235424",
-      "DurationMax": "0.20799164",
-      "MediaRefs": [
-       {
-        "Id": "645321759"
-       },
-       {
-        "Id": "666326771"
-       },
-       {
-        "Id": "928117166"
-       },
-       {
-        "Id": "981436992"
-       }
-      ]
-     },
-     {
-      "Id": "1058491452",
-      "Name": "Slime_Step",
-      "ObjectPath": "\\Events\\Default Work Unit\\Enemies\\Slime_Step",
-      "GUID": "{6010A3F0-0B19-46EE-BB02-77CE9692087D}",
-      "MaxAttenuation": "100",
-      "DurationType": "OneShot",
-      "DurationMin": "0.36819622",
-      "DurationMax": "0.45299238",
-      "MediaRefs": [
-       {
-        "Id": "464242150"
-       },
-       {
-        "Id": "1029080347"
-       },
-       {
-        "Id": "1046692347"
-       }
-      ]
-     },
-     {
       "Id": "1281810935",
       "Name": "Start",
       "ObjectPath": "\\Events\\Default Work Unit\\Start",
@@ -1770,9 +1881,23 @@
       "ObjectPath": "\\Events\\Default Work Unit\\Attacks\\Weapon_Charge_Main",
       "GUID": "{09E1AAA1-567A-433A-B10B-0C4C247C07DF}",
       "DurationType": "OneShot",
-      "DurationMin": "0.70066667",
-      "DurationMax": "0.82159",
+      "DurationMin": "0.5709767",
+      "DurationMax": "0.9487475",
       "SwitchContainers": [
+       {
+        "SwitchValue": {
+         "GroupType": "Switch",
+         "GroupId": "959059962",
+         "Id": "4012377915",
+         "GUID": "{0F3D1D0B-5070-4002-9F86-473A25B7B467}",
+         "Color": "4"
+        },
+        "MediaRefs": [
+         {
+          "Id": "484272096"
+         }
+        ]
+       },
        {
         "SwitchValue": {
          "GroupType": "Switch",
@@ -1783,10 +1908,10 @@
         },
         "MediaRefs": [
          {
-          "Id": "161284628"
+          "Id": "689044472"
          },
          {
-          "Id": "274030258"
+          "Id": "955712751"
          }
         ]
        },
@@ -1800,10 +1925,10 @@
         },
         "MediaRefs": [
          {
-          "Id": "161284628"
+          "Id": "689044472"
          },
          {
-          "Id": "274030258"
+          "Id": "955712751"
          }
         ]
        },
@@ -1817,10 +1942,52 @@
         },
         "MediaRefs": [
          {
-          "Id": "161284628"
+          "Id": "689044472"
          },
          {
-          "Id": "274030258"
+          "Id": "955712751"
+         }
+        ]
+       },
+       {
+        "SwitchValue": {
+         "GroupType": "Switch",
+         "GroupId": "959059962",
+         "Id": "3177542203",
+         "GUID": "{7AF669EA-42E5-4D5B-85B7-0F73BB981BD8}",
+         "Color": "4"
+        },
+        "MediaRefs": [
+         {
+          "Id": "484272096"
+         }
+        ]
+       },
+       {
+        "SwitchValue": {
+         "GroupType": "Switch",
+         "GroupId": "959059962",
+         "Id": "760439952",
+         "GUID": "{E54B78ED-96A1-490A-A4A6-E04F532775F1}",
+         "Color": "4"
+        },
+        "MediaRefs": [
+         {
+          "Id": "484272096"
+         }
+        ]
+       },
+       {
+        "SwitchValue": {
+         "GroupType": "Switch",
+         "GroupId": "959059962",
+         "Id": "760977705",
+         "GUID": "{398C2EFC-769B-4EDA-A197-6384A361CC45}",
+         "Color": "4"
+        },
+        "MediaRefs": [
+         {
+          "Id": "484272096"
          }
         ]
        }
@@ -1832,8 +1999,38 @@
       "ObjectPath": "\\Events\\Default Work Unit\\Attacks\\Weapon_Charge_Off",
       "GUID": "{3CA8198E-BF74-4277-A8F7-77328FA255CC}",
       "DurationType": "OneShot",
-      "DurationMin": "0",
-      "DurationMax": "0"
+      "DurationMin": "0.9487475",
+      "DurationMax": "0.9487475",
+      "SwitchContainers": [
+       {
+        "SwitchValue": {
+         "GroupType": "Switch",
+         "GroupId": "3320516260",
+         "Id": "760439952",
+         "GUID": "{2514784B-D411-46F7-9126-923D34D965E6}",
+         "Color": "4"
+        },
+        "MediaRefs": [
+         {
+          "Id": "484272096"
+         }
+        ]
+       },
+       {
+        "SwitchValue": {
+         "GroupType": "Switch",
+         "GroupId": "3320516260",
+         "Id": "4012377915",
+         "GUID": "{05FBC0BE-EE7B-4265-BE15-C23A2CB55810}",
+         "Color": "4"
+        },
+        "MediaRefs": [
+         {
+          "Id": "484272096"
+         }
+        ]
+       }
+      ]
      },
      {
       "Id": "2579850677",
@@ -1842,7 +2039,7 @@
       "GUID": "{13B51E93-F246-4437-9F60-9D41C513FA3A}",
       "DurationType": "OneShot",
       "DurationMin": "0.31487215",
-      "DurationMax": "0.37444824",
+      "DurationMax": "0.59034",
       "SwitchContainers": [
        {
         "SwitchValue": {
@@ -1861,6 +2058,9 @@
          },
          {
           "Id": "862721013"
+         },
+         {
+          "Id": "1013520142"
          }
         ]
        },
@@ -1941,6 +2141,9 @@
          },
          {
           "Id": "862721013"
+         },
+         {
+          "Id": "1013520142"
          }
         ]
        },
@@ -1961,6 +2164,9 @@
          },
          {
           "Id": "862721013"
+         },
+         {
+          "Id": "1013520142"
          }
         ]
        },
@@ -1981,6 +2187,9 @@
          },
          {
           "Id": "862721013"
+         },
+         {
+          "Id": "1013520142"
          }
         ]
        }
@@ -1993,7 +2202,7 @@
       "GUID": "{0B722E9B-B5BB-49A2-BECE-B9A5100F9E1D}",
       "DurationType": "OneShot",
       "DurationMin": "0.31487215",
-      "DurationMax": "0.37444824",
+      "DurationMax": "0.59034",
       "SwitchContainers": [
        {
         "SwitchValue": {
@@ -2012,6 +2221,9 @@
          },
          {
           "Id": "862721013"
+         },
+         {
+          "Id": "1013520142"
          }
         ]
        },
@@ -2032,10 +2244,21 @@
          },
          {
           "Id": "862721013"
+         },
+         {
+          "Id": "1013520142"
          }
         ]
        }
       ]
+     }
+    ],
+    "GameParameters": [
+     {
+      "Id": "3465993529",
+      "Name": "Visibility",
+      "ObjectPath": "\\Game Parameters\\Default Work Unit\\Visibility",
+      "GUID": "{E2F79CE4-81E9-4F9E-9BB9-37BE4AAAB3FE}"
      }
     ],
     "SwitchGroups": [
@@ -2250,6 +2473,32 @@
       ]
      },
      {
+      "Id": "3807720919",
+      "Name": "EnemyType",
+      "ObjectPath": "\\Switches\\Default Work Unit\\EnemyType",
+      "GUID": "{F05ECD8D-A64B-4C8E-BF74-C5127791FBE9}",
+      "Switches": [
+       {
+        "Id": "3069358513",
+        "Name": "specter",
+        "ObjectPath": "\\Switches\\Default Work Unit\\EnemyType\\specter",
+        "GUID": "{9A835956-8B35-47BE-83A3-D3802F5C65F3}"
+       },
+       {
+        "Id": "3478279848",
+        "Name": "skeleton",
+        "ObjectPath": "\\Switches\\Default Work Unit\\EnemyType\\skeleton",
+        "GUID": "{50B0F3E4-970A-4173-9BA1-4AAEE3D1C107}"
+       },
+       {
+        "Id": "3803999823",
+        "Name": "slime",
+        "ObjectPath": "\\Switches\\Default Work Unit\\EnemyType\\slime",
+        "GUID": "{D0D3536A-40EC-42DF-9B09-FD332916C481}"
+       }
+      ]
+     },
+     {
       "Id": "3865314626",
       "Name": "Material",
       "ObjectPath": "\\Switches\\Default Work Unit\\Material",
@@ -2259,73 +2508,98 @@
         "Id": "282449107",
         "Name": "Plate",
         "ObjectPath": "\\Switches\\Default Work Unit\\Material\\Plate",
-        "GUID": "{71E124A7-F643-4643-80ED-CA343C7ABA55}"
+        "GUID": "{71E124A7-F643-4643-80ED-CA343C7ABA55}",
+        "Color": "8"
        },
        {
         "Id": "1161967626",
         "Name": "Shield",
         "ObjectPath": "\\Switches\\Default Work Unit\\Material\\Shield",
-        "GUID": "{74475785-3A0A-47B2-B321-6EC9462CC494}"
+        "GUID": "{74475785-3A0A-47B2-B321-6EC9462CC494}",
+        "Color": "8"
        },
        {
         "Id": "1216965916",
         "Name": "Stone",
         "ObjectPath": "\\Switches\\Default Work Unit\\Material\\Stone",
-        "GUID": "{51D285EC-0950-46D6-9A07-7B1AD0C85331}"
+        "GUID": "{51D285EC-0950-46D6-9A07-7B1AD0C85331}",
+        "Color": "2"
        },
        {
         "Id": "1367384683",
         "Name": "Cloth",
         "ObjectPath": "\\Switches\\Default Work Unit\\Material\\Cloth",
-        "GUID": "{8EE8A105-C32D-4505-A02F-17A2CE2B6BBA}"
+        "GUID": "{8EE8A105-C32D-4505-A02F-17A2CE2B6BBA}",
+        "Color": "8"
        },
        {
         "Id": "1771326556",
         "Name": "LeatherCloth",
         "ObjectPath": "\\Switches\\Default Work Unit\\Material\\LeatherCloth",
-        "GUID": "{4EA0559D-E254-4A30-9D43-8345DC22BC3B}"
+        "GUID": "{4EA0559D-E254-4A30-9D43-8345DC22BC3B}",
+        "Color": "8"
        },
        {
         "Id": "1842129769",
         "Name": "ChainMail",
         "ObjectPath": "\\Switches\\Default Work Unit\\Material\\ChainMail",
-        "GUID": "{E6A4F853-0ABA-402A-AF4F-2327718E9FB2}"
+        "GUID": "{E6A4F853-0ABA-402A-AF4F-2327718E9FB2}",
+        "Color": "8"
        },
        {
-        "Id": "2108779961",
-        "Name": "Wall",
-        "ObjectPath": "\\Switches\\Default Work Unit\\Material\\Wall",
-        "GUID": "{369B052E-E051-4317-88F6-0B4F5DBC6214}"
+        "Id": "1968058251",
+        "Name": "Ceramic",
+        "ObjectPath": "\\Switches\\Default Work Unit\\Material\\Ceramic",
+        "GUID": "{2711A2BF-992C-4654-A88B-8D4A9C94DB89}",
+        "Color": "2"
+       },
+       {
+        "Id": "2058049674",
+        "Name": "Wood",
+        "ObjectPath": "\\Switches\\Default Work Unit\\Material\\Wood",
+        "GUID": "{369B052E-E051-4317-88F6-0B4F5DBC6214}",
+        "Color": "2"
        },
        {
         "Id": "2185786256",
         "Name": "Gravel",
         "ObjectPath": "\\Switches\\Default Work Unit\\Material\\Gravel",
-        "GUID": "{ABA41479-441E-4F57-B190-342B928D93B5}"
+        "GUID": "{ABA41479-441E-4F57-B190-342B928D93B5}",
+        "Color": "2"
+       },
+       {
+        "Id": "2473969246",
+        "Name": "Metal",
+        "ObjectPath": "\\Switches\\Default Work Unit\\Material\\Metal",
+        "GUID": "{A216D111-BF35-49E5-B5C8-94D83F0C803E}",
+        "Color": "2"
        },
        {
         "Id": "3624926856",
         "Name": "Leather",
         "ObjectPath": "\\Switches\\Default Work Unit\\Material\\Leather",
-        "GUID": "{0DA55BD0-C5DE-4CEB-AD96-A249C4487BD0}"
+        "GUID": "{0DA55BD0-C5DE-4CEB-AD96-A249C4487BD0}",
+        "Color": "8"
        },
        {
         "Id": "4023194814",
         "Name": "Ghost",
         "ObjectPath": "\\Switches\\Default Work Unit\\Material\\Ghost",
-        "GUID": "{139C49EF-0ED9-4B57-B42A-EFE1E1C9AC20}"
+        "GUID": "{139C49EF-0ED9-4B57-B42A-EFE1E1C9AC20}",
+        "Color": "19"
        },
        {
         "Id": "4248645337",
         "Name": "Grass",
         "ObjectPath": "\\Switches\\Default Work Unit\\Material\\Grass",
-        "GUID": "{4641FA38-CFBF-4354-933E-7551F0578C1B}"
+        "GUID": "{4641FA38-CFBF-4354-933E-7551F0578C1B}",
+        "Color": "2"
        }
       ]
      }
     ]
    }
   ],
-  "FileHash": "{FDA4B516-942C-6A38-603E-5F8632F0FD4E}"
+  "FileHash": "{B4FEE69A-4AC6-EDA2-F1E0-170D55142B9E}"
  }
 }
