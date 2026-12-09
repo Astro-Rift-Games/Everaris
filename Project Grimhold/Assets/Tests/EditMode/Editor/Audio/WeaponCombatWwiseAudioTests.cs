@@ -22,6 +22,9 @@ namespace Tests.EditMode.Audio
             public void PostAttackSwing(WeaponAudioHand hand) =>
                 Calls.Add(("Swing", hand, 0u, 0));
 
+            public void PostAttackHit(WeaponAudioHand hand, uint weaponSwitchId, uint materialSwitchId, Vector3 worldPosition) =>
+                Calls.Add(("Hit", hand, materialSwitchId, unchecked((int)weaponSwitchId)));
+
             public uint PostWeaponCharge(WeaponAudioHand hand)
             {
                 uint id = _nextPlayingId++;

@@ -19,6 +19,8 @@ namespace Tests.EditMode.Audio
 
             public void PostAttackSwing(WeaponAudioHand hand) { }
 
+            public void PostAttackHit(WeaponAudioHand hand, uint weaponSwitchId, uint materialSwitchId, UnityEngine.Vector3 worldPosition) { }
+
             public uint PostWeaponCharge(WeaponAudioHand hand) => 0u;
 
             public void PostWeaponRelease(WeaponAudioHand hand) { }
