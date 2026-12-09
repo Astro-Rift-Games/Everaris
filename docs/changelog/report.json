@@ -1,11 +1,11 @@
 {
   "schemaVersion": 1,
-  "rawCommits": 1511,
-  "canonicalEntries": 1508,
+  "rawCommits": 1513,
+  "canonicalEntries": 1510,
   "before": {
+    "Other Changes": 396,
     "Bug Fixes": 259,
     "Tests": 66,
-    "Other Changes": 394,
     "Features": 580,
     "Performance": 2,
     "Documentation": 159,
@@ -13,10 +13,10 @@
     "Refactoring": 17
   },
   "after": {
+    "Other Changes": 195,
     "Bug Fixes": 275,
     "Tests": 71,
-    "Features": 723,
-    "Other Changes": 194,
+    "Features": 724,
     "Architecture & Infrastructure": 7,
     "Performance": 2,
     "Documentation": 177,
@@ -25,6 +25,9 @@
   },
   "systemCountsOverlap": true,
   "systems": {
+    "UI": 407,
+    "World & Visibility": 253,
+    "Audio": 75,
     "Combat": 516,
     "Extraction": 220,
     "Inventory & Loot": 607,
@@ -32,9 +35,6 @@
     "Documentation": 522,
     "Tests": 977,
     "Build & Tooling": 808,
-    "Audio": 73,
-    "UI": 406,
-    "World & Visibility": 252,
     "Art & Animation": 310,
     "Networking & Sessions": 435,
     "Abilities": 178,
@@ -44,10 +44,10 @@
   },
   "canonical": {
     "sections": {
+      "Other Changes": 194,
       "Bug Fixes": 274,
       "Tests": 71,
-      "Features": 722,
-      "Other Changes": 193,
+      "Features": 723,
       "Architecture & Infrastructure": 7,
       "Performance": 2,
       "Documentation": 177,
@@ -55,6 +55,9 @@
       "Refactoring": 30
     },
     "systems": {
+      "UI": 406,
+      "World & Visibility": 251,
+      "Audio": 75,
       "Combat": 514,
       "Extraction": 220,
       "Inventory & Loot": 607,
@@ -62,9 +65,6 @@
       "Documentation": 520,
       "Tests": 975,
       "Build & Tooling": 806,
-      "Audio": 73,
-      "UI": 405,
-      "World & Visibility": 250,
       "Art & Animation": 307,
       "Networking & Sessions": 435,
       "Abilities": 176,
@@ -74,6 +74,95 @@
     }
   },
   "unknownEntries": [
+    {
+      "sha": "bd5e3aed46a5d93b8a83796701fdeca7ceccfb8b",
+      "url": "https://github.com/Astro-Rift-Games/ProjectGrimhold/commit/bd5e3aed46a5d93b8a83796701fdeca7ceccfb8b",
+      "subject": "update audio",
+      "body": "",
+      "date": "2026-12-08T23:05:42-03:00",
+      "files": [
+        "Project Grimhold/Assets/Data/Minimap/CatacombsMinimapLayout.asset",
+        "Project Grimhold/Assets/StreamingAssets/Audio/GeneratedSoundBanks/Mac/General.bnk",
+        "Project Grimhold/Assets/StreamingAssets/Audio/GeneratedSoundBanks/Mac/General.json",
+        "Project Grimhold/Assets/StreamingAssets/Audio/GeneratedSoundBanks/Mac/General.txt",
+        "Project Grimhold/Assets/StreamingAssets/Audio/GeneratedSoundBanks/Windows/General.bnk",
+        "Project Grimhold/Assets/StreamingAssets/Audio/GeneratedSoundBanks/Windows/General.json",
+        "Project Grimhold/Assets/StreamingAssets/Audio/GeneratedSoundBanks/Windows/General.txt",
+        "Project Grimhold/Assets/StreamingAssets/Audio/GeneratedSoundBanks/Wwise_IDs.h"
+      ],
+      "originalType": null,
+      "originalScope": null,
+      "originalSection": "Other Changes",
+      "breaking": false,
+      "reverts": null,
+      "section": "Other Changes",
+      "confidence": "unknown",
+      "systems": [
+        "UI",
+        "World & Visibility",
+        "Audio"
+      ],
+      "evidence": [
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Data/Minimap/CatacombsMinimapLayout.asset",
+          "supports": "UI"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Data/Minimap/CatacombsMinimapLayout.asset",
+          "supports": "World & Visibility"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/StreamingAssets/Audio/GeneratedSoundBanks/Mac/General.bnk",
+          "supports": "Audio"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/StreamingAssets/Audio/GeneratedSoundBanks/Mac/General.json",
+          "supports": "Audio"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/StreamingAssets/Audio/GeneratedSoundBanks/Mac/General.txt",
+          "supports": "Audio"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/StreamingAssets/Audio/GeneratedSoundBanks/Windows/General.bnk",
+          "supports": "Audio"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/StreamingAssets/Audio/GeneratedSoundBanks/Windows/General.json",
+          "supports": "Audio"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/StreamingAssets/Audio/GeneratedSoundBanks/Windows/General.txt",
+          "supports": "Audio"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/StreamingAssets/Audio/GeneratedSoundBanks/Wwise_IDs.h",
+          "supports": "Audio"
+        },
+        {
+          "source": "message-term",
+          "value": "audio",
+          "supports": "Audio"
+        }
+      ],
+      "diagnostics": [
+        {
+          "code": "ambiguous-kind",
+          "message": "No supported explicit type or anchored historical action. Inspect this commit diff; use an action and object or a Conventional Commit type in future messages."
+        }
+      ],
+      "generic": false,
+      "secondary": false
+    },
     {
       "sha": "86e65f923804489234b1d8e194ec7d35f644791c",
       "url": "https://github.com/Astro-Rift-Games/ProjectGrimhold/commit/86e65f923804489234b1d8e194ec7d35f644791c",
@@ -77702,6 +77791,82 @@
   ],
   "examples": [
     {
+      "sha": "c984401508fe50165f506d9ddfa19f5af7e53cc0",
+      "url": "https://github.com/Astro-Rift-Games/ProjectGrimhold/commit/c984401508fe50165f506d9ddfa19f5af7e53cc0",
+      "subject": "add audio - slime",
+      "body": "",
+      "date": "2026-12-08T17:36:20-03:00",
+      "files": [
+        "Project Grimhold/Assets/StreamingAssets/Audio/GeneratedSoundBanks/Mac/General.bnk",
+        "Project Grimhold/Assets/StreamingAssets/Audio/GeneratedSoundBanks/Mac/General.json",
+        "Project Grimhold/Assets/StreamingAssets/Audio/GeneratedSoundBanks/Mac/General.txt",
+        "Project Grimhold/Assets/StreamingAssets/Audio/GeneratedSoundBanks/Windows/General.bnk",
+        "Project Grimhold/Assets/StreamingAssets/Audio/GeneratedSoundBanks/Windows/General.json",
+        "Project Grimhold/Assets/StreamingAssets/Audio/GeneratedSoundBanks/Windows/General.txt",
+        "Project Grimhold/Assets/StreamingAssets/Audio/GeneratedSoundBanks/Wwise_IDs.h"
+      ],
+      "originalType": null,
+      "originalScope": null,
+      "originalSection": "Other Changes",
+      "breaking": false,
+      "reverts": null,
+      "section": "Features",
+      "confidence": "inferred",
+      "systems": [
+        "Audio"
+      ],
+      "evidence": [
+        {
+          "source": "subject-action",
+          "value": "add audio - slime",
+          "supports": "Features"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/StreamingAssets/Audio/GeneratedSoundBanks/Mac/General.bnk",
+          "supports": "Audio"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/StreamingAssets/Audio/GeneratedSoundBanks/Mac/General.json",
+          "supports": "Audio"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/StreamingAssets/Audio/GeneratedSoundBanks/Mac/General.txt",
+          "supports": "Audio"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/StreamingAssets/Audio/GeneratedSoundBanks/Windows/General.bnk",
+          "supports": "Audio"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/StreamingAssets/Audio/GeneratedSoundBanks/Windows/General.json",
+          "supports": "Audio"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/StreamingAssets/Audio/GeneratedSoundBanks/Windows/General.txt",
+          "supports": "Audio"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/StreamingAssets/Audio/GeneratedSoundBanks/Wwise_IDs.h",
+          "supports": "Audio"
+        },
+        {
+          "source": "message-term",
+          "value": "audio",
+          "supports": "Audio"
+        }
+      ],
+      "diagnostics": [],
+      "generic": false,
+      "secondary": false
+    },
+    {
       "sha": "362f356309d1338f2c86f6feca2c5424cf3b1a9e",
       "url": "https://github.com/Astro-Rift-Games/ProjectGrimhold/commit/362f356309d1338f2c86f6feca2c5424cf3b1a9e",
       "subject": "add skeleton mov audio",
@@ -79168,86 +79333,6 @@
       "diagnostics": [],
       "generic": false,
       "secondary": true
-    },
-    {
-      "sha": "716f716676eadf315bc16f73713b487ffef8b9ad",
-      "url": "https://github.com/Astro-Rift-Games/ProjectGrimhold/commit/716f716676eadf315bc16f73713b487ffef8b9ad",
-      "subject": "Fix equipment sprite resolution",
-      "body": "Use Unity's native-object equality when resolving equipment sprites so reloaded managed Sprite wrappers still match their mappings. Add EditMode coverage for reloaded and unmapped sprites.\n",
-      "date": "2026-10-16T23:55:45-03:00",
-      "files": [
-        "Project Grimhold/Assets/Scripts/Loot/EquipmentVisualDefinition.cs",
-        "Project Grimhold/Assets/Tests/EditMode/Editor/Equipment/EquipmentVisualDefinitionTests.cs",
-        "Project Grimhold/Assets/Tests/EditMode/Editor/Equipment/EquipmentVisualDefinitionTests.cs.meta"
-      ],
-      "originalType": null,
-      "originalScope": null,
-      "originalSection": "Other Changes",
-      "breaking": false,
-      "reverts": null,
-      "section": "Bug Fixes",
-      "confidence": "inferred",
-      "systems": [
-        "Inventory & Loot",
-        "Art & Animation",
-        "Build & Tooling",
-        "Tests"
-      ],
-      "evidence": [
-        {
-          "source": "subject-action",
-          "value": "Fix equipment sprite resolution",
-          "supports": "Bug Fixes"
-        },
-        {
-          "source": "path",
-          "value": "Project Grimhold/Assets/Scripts/Loot/EquipmentVisualDefinition.cs",
-          "supports": "Inventory & Loot"
-        },
-        {
-          "source": "path",
-          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/Equipment/EquipmentVisualDefinitionTests.cs",
-          "supports": "Inventory & Loot"
-        },
-        {
-          "source": "path",
-          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/Equipment/EquipmentVisualDefinitionTests.cs.meta",
-          "supports": "Inventory & Loot"
-        },
-        {
-          "source": "message-term",
-          "value": "equipment",
-          "supports": "Inventory & Loot"
-        },
-        {
-          "source": "message-term",
-          "value": "sprite",
-          "supports": "Art & Animation"
-        },
-        {
-          "source": "path",
-          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/Equipment/EquipmentVisualDefinitionTests.cs",
-          "supports": "Build & Tooling"
-        },
-        {
-          "source": "path",
-          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/Equipment/EquipmentVisualDefinitionTests.cs.meta",
-          "supports": "Build & Tooling"
-        },
-        {
-          "source": "path",
-          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/Equipment/EquipmentVisualDefinitionTests.cs",
-          "supports": "Tests"
-        },
-        {
-          "source": "path",
-          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/Equipment/EquipmentVisualDefinitionTests.cs.meta",
-          "supports": "Tests"
-        }
-      ],
-      "diagnostics": [],
-      "generic": false,
-      "secondary": false
     }
   ],
   "periods": [
@@ -79256,8 +79341,8 @@
       "title": "Unreleased",
       "version": "Unreleased",
       "tag": null,
-      "originalCommits": 634,
-      "canonicalEntries": 634
+      "originalCommits": 636,
+      "canonicalEntries": 636
     },
     {
       "key": "v0.5.0",
@@ -79301,6 +79386,95 @@
     }
   ],
   "commits": [
+    {
+      "sha": "bd5e3aed46a5d93b8a83796701fdeca7ceccfb8b",
+      "url": "https://github.com/Astro-Rift-Games/ProjectGrimhold/commit/bd5e3aed46a5d93b8a83796701fdeca7ceccfb8b",
+      "subject": "update audio",
+      "body": "",
+      "date": "2026-12-08T23:05:42-03:00",
+      "files": [
+        "Project Grimhold/Assets/Data/Minimap/CatacombsMinimapLayout.asset",
+        "Project Grimhold/Assets/StreamingAssets/Audio/GeneratedSoundBanks/Mac/General.bnk",
+        "Project Grimhold/Assets/StreamingAssets/Audio/GeneratedSoundBanks/Mac/General.json",
+        "Project Grimhold/Assets/StreamingAssets/Audio/GeneratedSoundBanks/Mac/General.txt",
+        "Project Grimhold/Assets/StreamingAssets/Audio/GeneratedSoundBanks/Windows/General.bnk",
+        "Project Grimhold/Assets/StreamingAssets/Audio/GeneratedSoundBanks/Windows/General.json",
+        "Project Grimhold/Assets/StreamingAssets/Audio/GeneratedSoundBanks/Windows/General.txt",
+        "Project Grimhold/Assets/StreamingAssets/Audio/GeneratedSoundBanks/Wwise_IDs.h"
+      ],
+      "originalType": null,
+      "originalScope": null,
+      "originalSection": "Other Changes",
+      "breaking": false,
+      "reverts": null,
+      "section": "Other Changes",
+      "confidence": "unknown",
+      "systems": [
+        "UI",
+        "World & Visibility",
+        "Audio"
+      ],
+      "evidence": [
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Data/Minimap/CatacombsMinimapLayout.asset",
+          "supports": "UI"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Data/Minimap/CatacombsMinimapLayout.asset",
+          "supports": "World & Visibility"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/StreamingAssets/Audio/GeneratedSoundBanks/Mac/General.bnk",
+          "supports": "Audio"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/StreamingAssets/Audio/GeneratedSoundBanks/Mac/General.json",
+          "supports": "Audio"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/StreamingAssets/Audio/GeneratedSoundBanks/Mac/General.txt",
+          "supports": "Audio"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/StreamingAssets/Audio/GeneratedSoundBanks/Windows/General.bnk",
+          "supports": "Audio"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/StreamingAssets/Audio/GeneratedSoundBanks/Windows/General.json",
+          "supports": "Audio"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/StreamingAssets/Audio/GeneratedSoundBanks/Windows/General.txt",
+          "supports": "Audio"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/StreamingAssets/Audio/GeneratedSoundBanks/Wwise_IDs.h",
+          "supports": "Audio"
+        },
+        {
+          "source": "message-term",
+          "value": "audio",
+          "supports": "Audio"
+        }
+      ],
+      "diagnostics": [
+        {
+          "code": "ambiguous-kind",
+          "message": "No supported explicit type or anchored historical action. Inspect this commit diff; use an action and object or a Conventional Commit type in future messages."
+        }
+      ],
+      "generic": false,
+      "secondary": false
+    },
     {
       "sha": "b1f794e06d327ad76229ee0bf595ca23b9d0a607",
       "url": "https://github.com/Astro-Rift-Games/ProjectGrimhold/commit/b1f794e06d327ad76229ee0bf595ca23b9d0a607",
@@ -79571,6 +79745,82 @@
       "diagnostics": [],
       "generic": false,
       "secondary": true
+    },
+    {
+      "sha": "c984401508fe50165f506d9ddfa19f5af7e53cc0",
+      "url": "https://github.com/Astro-Rift-Games/ProjectGrimhold/commit/c984401508fe50165f506d9ddfa19f5af7e53cc0",
+      "subject": "add audio - slime",
+      "body": "",
+      "date": "2026-12-08T17:36:20-03:00",
+      "files": [
+        "Project Grimhold/Assets/StreamingAssets/Audio/GeneratedSoundBanks/Mac/General.bnk",
+        "Project Grimhold/Assets/StreamingAssets/Audio/GeneratedSoundBanks/Mac/General.json",
+        "Project Grimhold/Assets/StreamingAssets/Audio/GeneratedSoundBanks/Mac/General.txt",
+        "Project Grimhold/Assets/StreamingAssets/Audio/GeneratedSoundBanks/Windows/General.bnk",
+        "Project Grimhold/Assets/StreamingAssets/Audio/GeneratedSoundBanks/Windows/General.json",
+        "Project Grimhold/Assets/StreamingAssets/Audio/GeneratedSoundBanks/Windows/General.txt",
+        "Project Grimhold/Assets/StreamingAssets/Audio/GeneratedSoundBanks/Wwise_IDs.h"
+      ],
+      "originalType": null,
+      "originalScope": null,
+      "originalSection": "Other Changes",
+      "breaking": false,
+      "reverts": null,
+      "section": "Features",
+      "confidence": "inferred",
+      "systems": [
+        "Audio"
+      ],
+      "evidence": [
+        {
+          "source": "subject-action",
+          "value": "add audio - slime",
+          "supports": "Features"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/StreamingAssets/Audio/GeneratedSoundBanks/Mac/General.bnk",
+          "supports": "Audio"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/StreamingAssets/Audio/GeneratedSoundBanks/Mac/General.json",
+          "supports": "Audio"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/StreamingAssets/Audio/GeneratedSoundBanks/Mac/General.txt",
+          "supports": "Audio"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/StreamingAssets/Audio/GeneratedSoundBanks/Windows/General.bnk",
+          "supports": "Audio"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/StreamingAssets/Audio/GeneratedSoundBanks/Windows/General.json",
+          "supports": "Audio"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/StreamingAssets/Audio/GeneratedSoundBanks/Windows/General.txt",
+          "supports": "Audio"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/StreamingAssets/Audio/GeneratedSoundBanks/Wwise_IDs.h",
+          "supports": "Audio"
+        },
+        {
+          "source": "message-term",
+          "value": "audio",
+          "supports": "Audio"
+        }
+      ],
+      "diagnostics": [],
+      "generic": false,
+      "secondary": false
     },
     {
       "sha": "362f356309d1338f2c86f6feca2c5424cf3b1a9e",
