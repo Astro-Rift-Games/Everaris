@@ -4,32 +4,320 @@
 
 Release: Unreleased
 
-657 original commits; 657 canonical entries.
+662 original commits; 662 canonical entries.
 
 ## Canonical classification
 
-275 features; 184 bug fixes; 2 performance; 4 refactoring; 2 architecture & infrastructure; 89 documentation; 45 tests; 21 maintenance; 35 other changes
+279 features; 184 bug fixes; 2 performance; 4 refactoring; 2 architecture & infrastructure; 89 documentation; 46 tests; 21 maintenance; 35 other changes
 
 | System | Features | Fixes | Refactors / perf | Infrastructure | Secondary | Reverts / other |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: |
 | Abilities | 39 | 20 | 1 | 0 | 13 | 1 |
 | Art & Animation | 57 | 18 | 3 | 0 | 12 | 10 |
 | Audio | 30 | 5 | 0 | 0 | 8 | 10 |
-| Build & Tooling | 189 | 115 | 5 | 2 | 57 | 7 |
+| Build & Tooling | 189 | 115 | 5 | 2 | 58 | 7 |
 | Combat | 116 | 49 | 2 | 0 | 35 | 3 |
 | Documentation | 83 | 61 | 1 | 0 | 34 | 2 |
 | Extraction | 44 | 38 | 2 | 0 | 14 | 5 |
 | Input | 4 | 2 | 0 | 1 | 3 | 2 |
-| Inventory & Loot | 149 | 94 | 4 | 2 | 41 | 6 |
+| Inventory & Loot | 150 | 94 | 4 | 2 | 41 | 6 |
 | Movement | 20 | 10 | 0 | 0 | 8 | 1 |
-| Networking & Sessions | 93 | 63 | 0 | 0 | 26 | 2 |
-| Persistence & Backend | 86 | 79 | 2 | 1 | 28 | 4 |
-| Tests | 231 | 157 | 5 | 2 | 65 | 4 |
-| UI | 69 | 38 | 2 | 0 | 21 | 9 |
+| Networking & Sessions | 94 | 63 | 0 | 0 | 26 | 2 |
+| Persistence & Backend | 89 | 79 | 2 | 1 | 28 | 4 |
+| Tests | 232 | 157 | 5 | 2 | 66 | 4 |
+| UI | 70 | 38 | 2 | 0 | 21 | 9 |
 | Unassigned | 2 | 5 | 1 | 0 | 36 | 2 |
 | World & Visibility | 80 | 38 | 2 | 0 | 11 | 16 |
 
 ## Original commit records
+
+### 56ff3de2db88780fb2d9f7d37fbb26e7ddd825e9
+
+[56ff3de2db88780fb2d9f7d37fbb26e7ddd825e9](https://github.com/Astro-Rift-Games/ProjectGrimhold/commit/56ff3de2db88780fb2d9f7d37fbb26e7ddd825e9)
+
+Date: 2026-12-09T12:55:52-03:00 · Classification: Tests (explicit) · Systems: Build & Tooling, Tests
+
+Flags: secondary
+
+#### Original subject
+
+```text
+test(missions): add Unity EditMode tests for narrative chains
+```
+
+#### Original body
+
+```text
+
+```
+
+#### Changed paths
+
+```text
+Project Grimhold/Assets/Tests/EditMode/Editor/Dialogue/NarrativeChainDialogueIntegrationTests.cs
+Project Grimhold/Assets/Tests/EditMode/Editor/Dialogue/NarrativeChainDialogueIntegrationTests.cs.meta
+Project Grimhold/Assets/Tests/EditMode/Editor/Missions/NarrativeChainRulesAndStoreTests.cs
+Project Grimhold/Assets/Tests/EditMode/Editor/Missions/NarrativeChainRulesAndStoreTests.cs.meta
+```
+
+#### Classification evidence
+
+- type → Tests: test
+- path → Build &amp; Tooling: Project Grimhold/Assets/Tests/EditMode/Editor/Dialogue/NarrativeChainDialogueIntegrationTests.cs
+- path → Build &amp; Tooling: Project Grimhold/Assets/Tests/EditMode/Editor/Dialogue/NarrativeChainDialogueIntegrationTests.cs.meta
+- path → Build &amp; Tooling: Project Grimhold/Assets/Tests/EditMode/Editor/Missions/NarrativeChainRulesAndStoreTests.cs
+- path → Build &amp; Tooling: Project Grimhold/Assets/Tests/EditMode/Editor/Missions/NarrativeChainRulesAndStoreTests.cs.meta
+- path → Tests: Project Grimhold/Assets/Tests/EditMode/Editor/Dialogue/NarrativeChainDialogueIntegrationTests.cs
+- path → Tests: Project Grimhold/Assets/Tests/EditMode/Editor/Dialogue/NarrativeChainDialogueIntegrationTests.cs.meta
+- path → Tests: Project Grimhold/Assets/Tests/EditMode/Editor/Missions/NarrativeChainRulesAndStoreTests.cs
+- path → Tests: Project Grimhold/Assets/Tests/EditMode/Editor/Missions/NarrativeChainRulesAndStoreTests.cs.meta
+- message-term → Tests: test
+
+#### Diagnostics
+
+- No classification ambiguity detected.
+
+### 87eac98ca68c5e6f8075d7e5d3e8ef89491531c3
+
+[87eac98ca68c5e6f8075d7e5d3e8ef89491531c3](https://github.com/Astro-Rift-Games/ProjectGrimhold/commit/87eac98ca68c5e6f8075d7e5d3e8ef89491531c3)
+
+Date: 2026-12-09T12:55:52-03:00 · Classification: Features (explicit) · Systems: Networking & Sessions, Persistence & Backend
+
+Flags: primary or unclassified
+
+#### Original subject
+
+```text
+feat(town): wire placeholder narrative chain assets and trainer NPC
+```
+
+#### Original body
+
+```text
+
+```
+
+#### Changed paths
+
+```text
+Project Grimhold/Assets/Prefabs/SocialPlayer.prefab
+Project Grimhold/Assets/Resources/LocalProfilePersistenceConfiguration.asset
+Project Grimhold/Assets/Scenes/Lobby-Town.unity
+Project Grimhold/Assets/Scriptable Objects/Dialogue.meta
+Project Grimhold/Assets/Scriptable Objects/Dialogue/NarrativeChain_PH.meta
+Project Grimhold/Assets/Scriptable Objects/Dialogue/NarrativeChain_PH/Dialogue_NAR_PH_01_InProgress.asset
+Project Grimhold/Assets/Scriptable Objects/Dialogue/NarrativeChain_PH/Dialogue_NAR_PH_01_InProgress.asset.meta
+Project Grimhold/Assets/Scriptable Objects/Dialogue/NarrativeChain_PH/Dialogue_NAR_PH_01_Offer.asset
+Project Grimhold/Assets/Scriptable Objects/Dialogue/NarrativeChain_PH/Dialogue_NAR_PH_01_Offer.asset.meta
+Project Grimhold/Assets/Scriptable Objects/Dialogue/NarrativeChain_PH/Dialogue_NAR_PH_01_Ready.asset
+Project Grimhold/Assets/Scriptable Objects/Dialogue/NarrativeChain_PH/Dialogue_NAR_PH_01_Ready.asset.meta
+Project Grimhold/Assets/Scriptable Objects/Dialogue/NarrativeChain_PH/Dialogue_NAR_PH_02_InProgress.asset
+Project Grimhold/Assets/Scriptable Objects/Dialogue/NarrativeChain_PH/Dialogue_NAR_PH_02_InProgress.asset.meta
+Project Grimhold/Assets/Scriptable Objects/Dialogue/NarrativeChain_PH/Dialogue_NAR_PH_02_Offer.asset
+Project Grimhold/Assets/Scriptable Objects/Dialogue/NarrativeChain_PH/Dialogue_NAR_PH_02_Offer.asset.meta
+Project Grimhold/Assets/Scriptable Objects/Dialogue/NarrativeChain_PH/Dialogue_NAR_PH_02_Ready.asset
+Project Grimhold/Assets/Scriptable Objects/Dialogue/NarrativeChain_PH/Dialogue_NAR_PH_02_Ready.asset.meta
+Project Grimhold/Assets/Scriptable Objects/Dialogue/NarrativeChain_PH/Dialogue_NAR_PH_03_InProgress.asset
+Project Grimhold/Assets/Scriptable Objects/Dialogue/NarrativeChain_PH/Dialogue_NAR_PH_03_InProgress.asset.meta
+Project Grimhold/Assets/Scriptable Objects/Dialogue/NarrativeChain_PH/Dialogue_NAR_PH_03_Offer.asset
+Project Grimhold/Assets/Scriptable Objects/Dialogue/NarrativeChain_PH/Dialogue_NAR_PH_03_Offer.asset.meta
+Project Grimhold/Assets/Scriptable Objects/Dialogue/NarrativeChain_PH/Dialogue_NAR_PH_03_Ready.asset
+Project Grimhold/Assets/Scriptable Objects/Dialogue/NarrativeChain_PH/Dialogue_NAR_PH_03_Ready.asset.meta
+Project Grimhold/Assets/Scriptable Objects/Dialogue/NarrativeChain_PH/Dialogue_NAR_PH_Completed.asset
+Project Grimhold/Assets/Scriptable Objects/Dialogue/NarrativeChain_PH/Dialogue_NAR_PH_Completed.asset.meta
+Project Grimhold/Assets/Scriptable Objects/Missions/MissionDefinitionCatalog.asset
+Project Grimhold/Assets/Scriptable Objects/Missions/Narrative.meta
+Project Grimhold/Assets/Scriptable Objects/Missions/Narrative/Mission_Narrative_PH_01.asset
+Project Grimhold/Assets/Scriptable Objects/Missions/Narrative/Mission_Narrative_PH_01.asset.meta
+Project Grimhold/Assets/Scriptable Objects/Missions/Narrative/Mission_Narrative_PH_02.asset
+Project Grimhold/Assets/Scriptable Objects/Missions/Narrative/Mission_Narrative_PH_02.asset.meta
+Project Grimhold/Assets/Scriptable Objects/Missions/Narrative/Mission_Narrative_PH_03.asset
+Project Grimhold/Assets/Scriptable Objects/Missions/Narrative/Mission_Narrative_PH_03.asset.meta
+Project Grimhold/Assets/Scriptable Objects/Missions/Narrative/NarrativeChainCatalog.asset
+Project Grimhold/Assets/Scriptable Objects/Missions/Narrative/NarrativeChainCatalog.asset.meta
+Project Grimhold/Assets/Scriptable Objects/Missions/Narrative/NarrativeChain_Placeholder_01.asset
+Project Grimhold/Assets/Scriptable Objects/Missions/Narrative/NarrativeChain_Placeholder_01.asset.meta
+```
+
+#### Classification evidence
+
+- type → Features: feat
+- path → Networking &amp; Sessions: Project Grimhold/Assets/Scenes/Lobby-Town.unity
+- path → Persistence &amp; Backend: Project Grimhold/Assets/Resources/LocalProfilePersistenceConfiguration.asset
+
+#### Diagnostics
+
+- No classification ambiguity detected.
+
+### b80ee5bd60b50b7897643ace7fd198575d9b4380
+
+[b80ee5bd60b50b7897643ace7fd198575d9b4380](https://github.com/Astro-Rift-Games/ProjectGrimhold/commit/b80ee5bd60b50b7897643ace7fd198575d9b4380)
+
+Date: 2026-12-09T12:55:52-03:00 · Classification: Features (explicit) · Systems: Inventory & Loot, UI
+
+Flags: primary or unclassified
+
+#### Original subject
+
+```text
+feat(dialogue): add narrative NPC choice menu and mission UI flow
+```
+
+#### Original body
+
+```text
+
+```
+
+#### Changed paths
+
+```text
+Project Grimhold/Assets/Scripts/Dialogue/DialoguePresenter.cs
+Project Grimhold/Assets/Scripts/Missions/Narrative/TownNarrativeChainNpc.cs
+Project Grimhold/Assets/Scripts/Missions/Narrative/TownNarrativeChainNpc.cs.meta
+Project Grimhold/Assets/Scripts/Missions/Narrative/UI.meta
+Project Grimhold/Assets/Scripts/Missions/Narrative/UI/TownNarrativeMissionView.cs
+Project Grimhold/Assets/Scripts/Missions/Narrative/UI/TownNarrativeMissionView.cs.meta
+Project Grimhold/Assets/Scripts/Missions/Narrative/UI/TownNpcInteractionChoiceView.cs
+Project Grimhold/Assets/Scripts/Missions/Narrative/UI/TownNpcInteractionChoiceView.cs.meta
+Project Grimhold/Assets/Scripts/Player/Presentation/TownInventoryBinder.cs
+Project Grimhold/Assets/Scripts/Player/Presentation/TownNarrativeChainPresenter.cs
+Project Grimhold/Assets/Scripts/Player/Presentation/TownNarrativeChainPresenter.cs.meta
+```
+
+#### Classification evidence
+
+- type → Features: feat
+- path → Inventory &amp; Loot: Project Grimhold/Assets/Scripts/Missions/Narrative/UI/TownNpcInteractionChoiceView.cs
+- path → Inventory &amp; Loot: Project Grimhold/Assets/Scripts/Missions/Narrative/UI/TownNpcInteractionChoiceView.cs.meta
+- path → Inventory &amp; Loot: Project Grimhold/Assets/Scripts/Player/Presentation/TownInventoryBinder.cs
+- path → UI: Project Grimhold/Assets/Scripts/Missions/Narrative/UI.meta
+- path → UI: Project Grimhold/Assets/Scripts/Missions/Narrative/UI/TownNarrativeMissionView.cs
+- path → UI: Project Grimhold/Assets/Scripts/Missions/Narrative/UI/TownNarrativeMissionView.cs.meta
+- path → UI: Project Grimhold/Assets/Scripts/Missions/Narrative/UI/TownNpcInteractionChoiceView.cs
+- path → UI: Project Grimhold/Assets/Scripts/Missions/Narrative/UI/TownNpcInteractionChoiceView.cs.meta
+- message-term → UI: menu
+
+#### Diagnostics
+
+- No classification ambiguity detected.
+
+### d43e8907e318266493bff6d4666977e8cb7dcf6a
+
+[d43e8907e318266493bff6d4666977e8cb7dcf6a](https://github.com/Astro-Rift-Games/ProjectGrimhold/commit/d43e8907e318266493bff6d4666977e8cb7dcf6a)
+
+Date: 2026-12-09T12:55:52-03:00 · Classification: Features (explicit) · Systems: Persistence & Backend
+
+Flags: primary or unclassified
+
+#### Original subject
+
+```text
+feat(missions): add narrative chain domain rules and profile sync
+```
+
+#### Original body
+
+```text
+
+```
+
+#### Changed paths
+
+```text
+Project Grimhold/Assets/Scripts/Backend/MissionClient.cs
+Project Grimhold/Assets/Scripts/Missions/Definitions/MissionDefinitionCatalog.cs
+Project Grimhold/Assets/Scripts/Missions/Engine/RemoteMissionClaimService.cs
+Project Grimhold/Assets/Scripts/Missions/Narrative.meta
+Project Grimhold/Assets/Scripts/Missions/Narrative/NarrativeChainCatalog.cs
+Project Grimhold/Assets/Scripts/Missions/Narrative/NarrativeChainCatalog.cs.meta
+Project Grimhold/Assets/Scripts/Missions/Narrative/NarrativeChainDefinition.cs
+Project Grimhold/Assets/Scripts/Missions/Narrative/NarrativeChainDefinition.cs.meta
+Project Grimhold/Assets/Scripts/Missions/Narrative/NarrativeChainId.cs
+Project Grimhold/Assets/Scripts/Missions/Narrative/NarrativeChainId.cs.meta
+Project Grimhold/Assets/Scripts/Missions/Narrative/NarrativeChainProgressState.cs
+Project Grimhold/Assets/Scripts/Missions/Narrative/NarrativeChainProgressState.cs.meta
+Project Grimhold/Assets/Scripts/Missions/Narrative/NarrativeChainRules.cs
+Project Grimhold/Assets/Scripts/Missions/Narrative/NarrativeChainRules.cs.meta
+Project Grimhold/Assets/Scripts/Missions/Narrative/NarrativeChainState.cs
+Project Grimhold/Assets/Scripts/Missions/Narrative/NarrativeChainState.cs.meta
+Project Grimhold/Assets/Scripts/Missions/Narrative/NarrativeChainStatus.cs
+Project Grimhold/Assets/Scripts/Missions/Narrative/NarrativeChainStatus.cs.meta
+Project Grimhold/Assets/Scripts/Missions/Narrative/NarrativeChainStepDefinition.cs
+Project Grimhold/Assets/Scripts/Missions/Narrative/NarrativeChainStepDefinition.cs.meta
+Project Grimhold/Assets/Scripts/Player/Presentation/TownMissionGuildPresenter.cs
+Project Grimhold/Assets/Scripts/Stash/ApplicationStashServiceBootstrapper.cs
+Project Grimhold/Assets/Scripts/Stash/LocalProfilePersistenceConfiguration.cs
+Project Grimhold/Assets/Scripts/Stash/LocalProfileSaveCodec.cs
+Project Grimhold/Assets/Scripts/Stash/LocalProfileSnapshot.cs
+Project Grimhold/Assets/Scripts/Stash/LocalProfileStore.cs
+```
+
+#### Classification evidence
+
+- type → Features: feat
+- path → Persistence &amp; Backend: Project Grimhold/Assets/Scripts/Backend/MissionClient.cs
+- path → Persistence &amp; Backend: Project Grimhold/Assets/Scripts/Stash/LocalProfilePersistenceConfiguration.cs
+- path → Persistence &amp; Backend: Project Grimhold/Assets/Scripts/Stash/LocalProfileSaveCodec.cs
+- path → Persistence &amp; Backend: Project Grimhold/Assets/Scripts/Stash/LocalProfileSnapshot.cs
+- path → Persistence &amp; Backend: Project Grimhold/Assets/Scripts/Stash/LocalProfileStore.cs
+
+#### Diagnostics
+
+- No classification ambiguity detected.
+
+### cd4e5f2d376fa7cae049ac35b5693e018c7ce8e6
+
+[cd4e5f2d376fa7cae049ac35b5693e018c7ce8e6](https://github.com/Astro-Rift-Games/ProjectGrimhold/commit/cd4e5f2d376fa7cae049ac35b5693e018c7ce8e6)
+
+Date: 2026-12-09T12:55:51-03:00 · Classification: Features (explicit) · Systems: Persistence & Backend, Tests
+
+Flags: primary or unclassified
+
+#### Original subject
+
+```text
+feat(backend): add narrative chain state and sequential claim guards
+```
+
+#### Original body
+
+```text
+
+```
+
+#### Changed paths
+
+```text
+backend/src/config/missionCatalog.js
+backend/src/config/narrativeChainCatalog.js
+backend/src/models/Character.js
+backend/src/routes/mission.routes.js
+backend/src/services/MissionClaimService.js
+backend/src/services/NarrativeChainService.js
+backend/tests/mission.catalog.parity.test.js
+backend/tests/narrative.chain.lifecycle.test.js
+```
+
+#### Classification evidence
+
+- type → Features: feat
+- path → Persistence &amp; Backend: backend/src/config/missionCatalog.js
+- path → Persistence &amp; Backend: backend/src/config/narrativeChainCatalog.js
+- path → Persistence &amp; Backend: backend/src/models/Character.js
+- path → Persistence &amp; Backend: backend/src/routes/mission.routes.js
+- path → Persistence &amp; Backend: backend/src/services/MissionClaimService.js
+- path → Persistence &amp; Backend: backend/src/services/NarrativeChainService.js
+- path → Persistence &amp; Backend: backend/tests/mission.catalog.parity.test.js
+- path → Persistence &amp; Backend: backend/tests/narrative.chain.lifecycle.test.js
+- scope → Persistence &amp; Backend: backend
+- message-term → Persistence &amp; Backend: backend
+- path → Tests: backend/tests/mission.catalog.parity.test.js
+- path → Tests: backend/tests/narrative.chain.lifecycle.test.js
+
+#### Diagnostics
+
+- No classification ambiguity detected.
 
 ### 76b2e5ed9af16db9436289df855e262dc4d00144
 

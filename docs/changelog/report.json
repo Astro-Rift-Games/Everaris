@@ -1,22 +1,22 @@
 {
   "schemaVersion": 1,
-  "rawCommits": 1534,
-  "canonicalEntries": 1531,
+  "rawCommits": 1539,
+  "canonicalEntries": 1536,
   "before": {
+    "Tests": 70,
+    "Features": 595,
     "Documentation": 161,
     "Other Changes": 398,
-    "Tests": 69,
-    "Features": 591,
     "Bug Fixes": 262,
     "Performance": 2,
     "Architecture & Infrastructure": 34,
     "Refactoring": 17
   },
   "after": {
+    "Tests": 75,
+    "Features": 739,
     "Documentation": 179,
     "Other Changes": 197,
-    "Tests": 74,
-    "Features": 735,
     "Bug Fixes": 278,
     "Architecture & Infrastructure": 7,
     "Performance": 2,
@@ -25,17 +25,17 @@
   },
   "systemCountsOverlap": true,
   "systems": {
+    "Build & Tooling": 817,
+    "Tests": 987,
+    "Networking & Sessions": 441,
+    "Persistence & Backend": 388,
+    "Inventory & Loot": 613,
+    "UI": 409,
     "Movement": 128,
     "Input": 40,
-    "Build & Tooling": 816,
     "Documentation": 524,
     "Audio": 83,
-    "Tests": 985,
-    "Networking & Sessions": 440,
-    "UI": 408,
-    "Persistence & Backend": 385,
     "Unassigned": 64,
-    "Inventory & Loot": 612,
     "Extraction": 222,
     "World & Visibility": 257,
     "Combat": 521,
@@ -44,10 +44,10 @@
   },
   "canonical": {
     "sections": {
+      "Tests": 75,
+      "Features": 738,
       "Documentation": 179,
       "Other Changes": 196,
-      "Tests": 74,
-      "Features": 734,
       "Bug Fixes": 277,
       "Architecture & Infrastructure": 7,
       "Performance": 2,
@@ -55,17 +55,17 @@
       "Refactoring": 30
     },
     "systems": {
+      "Build & Tooling": 815,
+      "Tests": 985,
+      "Networking & Sessions": 441,
+      "Persistence & Backend": 388,
+      "Inventory & Loot": 613,
+      "UI": 408,
       "Movement": 128,
       "Input": 40,
-      "Build & Tooling": 814,
       "Documentation": 522,
       "Audio": 83,
-      "Tests": 983,
-      "Networking & Sessions": 440,
-      "UI": 407,
-      "Persistence & Backend": 385,
       "Unassigned": 64,
-      "Inventory & Loot": 612,
       "Extraction": 222,
       "World & Visibility": 255,
       "Combat": 519,
@@ -79499,8 +79499,8 @@
       "title": "Unreleased",
       "version": "Unreleased",
       "tag": null,
-      "originalCommits": 657,
-      "canonicalEntries": 657
+      "originalCommits": 662,
+      "canonicalEntries": 662
     },
     {
       "key": "v0.5.0",
@@ -79544,6 +79544,426 @@
     }
   ],
   "commits": [
+    {
+      "sha": "56ff3de2db88780fb2d9f7d37fbb26e7ddd825e9",
+      "url": "https://github.com/Astro-Rift-Games/ProjectGrimhold/commit/56ff3de2db88780fb2d9f7d37fbb26e7ddd825e9",
+      "subject": "test(missions): add Unity EditMode tests for narrative chains",
+      "body": "",
+      "date": "2026-12-09T12:55:52-03:00",
+      "files": [
+        "Project Grimhold/Assets/Tests/EditMode/Editor/Dialogue/NarrativeChainDialogueIntegrationTests.cs",
+        "Project Grimhold/Assets/Tests/EditMode/Editor/Dialogue/NarrativeChainDialogueIntegrationTests.cs.meta",
+        "Project Grimhold/Assets/Tests/EditMode/Editor/Missions/NarrativeChainRulesAndStoreTests.cs",
+        "Project Grimhold/Assets/Tests/EditMode/Editor/Missions/NarrativeChainRulesAndStoreTests.cs.meta"
+      ],
+      "originalType": "test",
+      "originalScope": "missions",
+      "originalSection": "Tests",
+      "breaking": false,
+      "reverts": null,
+      "section": "Tests",
+      "confidence": "explicit",
+      "systems": [
+        "Build & Tooling",
+        "Tests"
+      ],
+      "evidence": [
+        {
+          "source": "type",
+          "value": "test",
+          "supports": "Tests"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/Dialogue/NarrativeChainDialogueIntegrationTests.cs",
+          "supports": "Build & Tooling"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/Dialogue/NarrativeChainDialogueIntegrationTests.cs.meta",
+          "supports": "Build & Tooling"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/Missions/NarrativeChainRulesAndStoreTests.cs",
+          "supports": "Build & Tooling"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/Missions/NarrativeChainRulesAndStoreTests.cs.meta",
+          "supports": "Build & Tooling"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/Dialogue/NarrativeChainDialogueIntegrationTests.cs",
+          "supports": "Tests"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/Dialogue/NarrativeChainDialogueIntegrationTests.cs.meta",
+          "supports": "Tests"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/Missions/NarrativeChainRulesAndStoreTests.cs",
+          "supports": "Tests"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/Missions/NarrativeChainRulesAndStoreTests.cs.meta",
+          "supports": "Tests"
+        },
+        {
+          "source": "message-term",
+          "value": "test",
+          "supports": "Tests"
+        }
+      ],
+      "diagnostics": [],
+      "generic": false,
+      "secondary": true
+    },
+    {
+      "sha": "87eac98ca68c5e6f8075d7e5d3e8ef89491531c3",
+      "url": "https://github.com/Astro-Rift-Games/ProjectGrimhold/commit/87eac98ca68c5e6f8075d7e5d3e8ef89491531c3",
+      "subject": "feat(town): wire placeholder narrative chain assets and trainer NPC",
+      "body": "",
+      "date": "2026-12-09T12:55:52-03:00",
+      "files": [
+        "Project Grimhold/Assets/Prefabs/SocialPlayer.prefab",
+        "Project Grimhold/Assets/Resources/LocalProfilePersistenceConfiguration.asset",
+        "Project Grimhold/Assets/Scenes/Lobby-Town.unity",
+        "Project Grimhold/Assets/Scriptable Objects/Dialogue.meta",
+        "Project Grimhold/Assets/Scriptable Objects/Dialogue/NarrativeChain_PH.meta",
+        "Project Grimhold/Assets/Scriptable Objects/Dialogue/NarrativeChain_PH/Dialogue_NAR_PH_01_InProgress.asset",
+        "Project Grimhold/Assets/Scriptable Objects/Dialogue/NarrativeChain_PH/Dialogue_NAR_PH_01_InProgress.asset.meta",
+        "Project Grimhold/Assets/Scriptable Objects/Dialogue/NarrativeChain_PH/Dialogue_NAR_PH_01_Offer.asset",
+        "Project Grimhold/Assets/Scriptable Objects/Dialogue/NarrativeChain_PH/Dialogue_NAR_PH_01_Offer.asset.meta",
+        "Project Grimhold/Assets/Scriptable Objects/Dialogue/NarrativeChain_PH/Dialogue_NAR_PH_01_Ready.asset",
+        "Project Grimhold/Assets/Scriptable Objects/Dialogue/NarrativeChain_PH/Dialogue_NAR_PH_01_Ready.asset.meta",
+        "Project Grimhold/Assets/Scriptable Objects/Dialogue/NarrativeChain_PH/Dialogue_NAR_PH_02_InProgress.asset",
+        "Project Grimhold/Assets/Scriptable Objects/Dialogue/NarrativeChain_PH/Dialogue_NAR_PH_02_InProgress.asset.meta",
+        "Project Grimhold/Assets/Scriptable Objects/Dialogue/NarrativeChain_PH/Dialogue_NAR_PH_02_Offer.asset",
+        "Project Grimhold/Assets/Scriptable Objects/Dialogue/NarrativeChain_PH/Dialogue_NAR_PH_02_Offer.asset.meta",
+        "Project Grimhold/Assets/Scriptable Objects/Dialogue/NarrativeChain_PH/Dialogue_NAR_PH_02_Ready.asset",
+        "Project Grimhold/Assets/Scriptable Objects/Dialogue/NarrativeChain_PH/Dialogue_NAR_PH_02_Ready.asset.meta",
+        "Project Grimhold/Assets/Scriptable Objects/Dialogue/NarrativeChain_PH/Dialogue_NAR_PH_03_InProgress.asset",
+        "Project Grimhold/Assets/Scriptable Objects/Dialogue/NarrativeChain_PH/Dialogue_NAR_PH_03_InProgress.asset.meta",
+        "Project Grimhold/Assets/Scriptable Objects/Dialogue/NarrativeChain_PH/Dialogue_NAR_PH_03_Offer.asset",
+        "Project Grimhold/Assets/Scriptable Objects/Dialogue/NarrativeChain_PH/Dialogue_NAR_PH_03_Offer.asset.meta",
+        "Project Grimhold/Assets/Scriptable Objects/Dialogue/NarrativeChain_PH/Dialogue_NAR_PH_03_Ready.asset",
+        "Project Grimhold/Assets/Scriptable Objects/Dialogue/NarrativeChain_PH/Dialogue_NAR_PH_03_Ready.asset.meta",
+        "Project Grimhold/Assets/Scriptable Objects/Dialogue/NarrativeChain_PH/Dialogue_NAR_PH_Completed.asset",
+        "Project Grimhold/Assets/Scriptable Objects/Dialogue/NarrativeChain_PH/Dialogue_NAR_PH_Completed.asset.meta",
+        "Project Grimhold/Assets/Scriptable Objects/Missions/MissionDefinitionCatalog.asset",
+        "Project Grimhold/Assets/Scriptable Objects/Missions/Narrative.meta",
+        "Project Grimhold/Assets/Scriptable Objects/Missions/Narrative/Mission_Narrative_PH_01.asset",
+        "Project Grimhold/Assets/Scriptable Objects/Missions/Narrative/Mission_Narrative_PH_01.asset.meta",
+        "Project Grimhold/Assets/Scriptable Objects/Missions/Narrative/Mission_Narrative_PH_02.asset",
+        "Project Grimhold/Assets/Scriptable Objects/Missions/Narrative/Mission_Narrative_PH_02.asset.meta",
+        "Project Grimhold/Assets/Scriptable Objects/Missions/Narrative/Mission_Narrative_PH_03.asset",
+        "Project Grimhold/Assets/Scriptable Objects/Missions/Narrative/Mission_Narrative_PH_03.asset.meta",
+        "Project Grimhold/Assets/Scriptable Objects/Missions/Narrative/NarrativeChainCatalog.asset",
+        "Project Grimhold/Assets/Scriptable Objects/Missions/Narrative/NarrativeChainCatalog.asset.meta",
+        "Project Grimhold/Assets/Scriptable Objects/Missions/Narrative/NarrativeChain_Placeholder_01.asset",
+        "Project Grimhold/Assets/Scriptable Objects/Missions/Narrative/NarrativeChain_Placeholder_01.asset.meta"
+      ],
+      "originalType": "feat",
+      "originalScope": "town",
+      "originalSection": "Features",
+      "breaking": false,
+      "reverts": null,
+      "section": "Features",
+      "confidence": "explicit",
+      "systems": [
+        "Networking & Sessions",
+        "Persistence & Backend"
+      ],
+      "evidence": [
+        {
+          "source": "type",
+          "value": "feat",
+          "supports": "Features"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Scenes/Lobby-Town.unity",
+          "supports": "Networking & Sessions"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Resources/LocalProfilePersistenceConfiguration.asset",
+          "supports": "Persistence & Backend"
+        }
+      ],
+      "diagnostics": [],
+      "generic": false,
+      "secondary": false
+    },
+    {
+      "sha": "b80ee5bd60b50b7897643ace7fd198575d9b4380",
+      "url": "https://github.com/Astro-Rift-Games/ProjectGrimhold/commit/b80ee5bd60b50b7897643ace7fd198575d9b4380",
+      "subject": "feat(dialogue): add narrative NPC choice menu and mission UI flow",
+      "body": "",
+      "date": "2026-12-09T12:55:52-03:00",
+      "files": [
+        "Project Grimhold/Assets/Scripts/Dialogue/DialoguePresenter.cs",
+        "Project Grimhold/Assets/Scripts/Missions/Narrative/TownNarrativeChainNpc.cs",
+        "Project Grimhold/Assets/Scripts/Missions/Narrative/TownNarrativeChainNpc.cs.meta",
+        "Project Grimhold/Assets/Scripts/Missions/Narrative/UI.meta",
+        "Project Grimhold/Assets/Scripts/Missions/Narrative/UI/TownNarrativeMissionView.cs",
+        "Project Grimhold/Assets/Scripts/Missions/Narrative/UI/TownNarrativeMissionView.cs.meta",
+        "Project Grimhold/Assets/Scripts/Missions/Narrative/UI/TownNpcInteractionChoiceView.cs",
+        "Project Grimhold/Assets/Scripts/Missions/Narrative/UI/TownNpcInteractionChoiceView.cs.meta",
+        "Project Grimhold/Assets/Scripts/Player/Presentation/TownInventoryBinder.cs",
+        "Project Grimhold/Assets/Scripts/Player/Presentation/TownNarrativeChainPresenter.cs",
+        "Project Grimhold/Assets/Scripts/Player/Presentation/TownNarrativeChainPresenter.cs.meta"
+      ],
+      "originalType": "feat",
+      "originalScope": "dialogue",
+      "originalSection": "Features",
+      "breaking": false,
+      "reverts": null,
+      "section": "Features",
+      "confidence": "explicit",
+      "systems": [
+        "Inventory & Loot",
+        "UI"
+      ],
+      "evidence": [
+        {
+          "source": "type",
+          "value": "feat",
+          "supports": "Features"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Scripts/Missions/Narrative/UI/TownNpcInteractionChoiceView.cs",
+          "supports": "Inventory & Loot"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Scripts/Missions/Narrative/UI/TownNpcInteractionChoiceView.cs.meta",
+          "supports": "Inventory & Loot"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Scripts/Player/Presentation/TownInventoryBinder.cs",
+          "supports": "Inventory & Loot"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Scripts/Missions/Narrative/UI.meta",
+          "supports": "UI"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Scripts/Missions/Narrative/UI/TownNarrativeMissionView.cs",
+          "supports": "UI"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Scripts/Missions/Narrative/UI/TownNarrativeMissionView.cs.meta",
+          "supports": "UI"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Scripts/Missions/Narrative/UI/TownNpcInteractionChoiceView.cs",
+          "supports": "UI"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Scripts/Missions/Narrative/UI/TownNpcInteractionChoiceView.cs.meta",
+          "supports": "UI"
+        },
+        {
+          "source": "message-term",
+          "value": "menu",
+          "supports": "UI"
+        }
+      ],
+      "diagnostics": [],
+      "generic": false,
+      "secondary": false
+    },
+    {
+      "sha": "d43e8907e318266493bff6d4666977e8cb7dcf6a",
+      "url": "https://github.com/Astro-Rift-Games/ProjectGrimhold/commit/d43e8907e318266493bff6d4666977e8cb7dcf6a",
+      "subject": "feat(missions): add narrative chain domain rules and profile sync",
+      "body": "",
+      "date": "2026-12-09T12:55:52-03:00",
+      "files": [
+        "Project Grimhold/Assets/Scripts/Backend/MissionClient.cs",
+        "Project Grimhold/Assets/Scripts/Missions/Definitions/MissionDefinitionCatalog.cs",
+        "Project Grimhold/Assets/Scripts/Missions/Engine/RemoteMissionClaimService.cs",
+        "Project Grimhold/Assets/Scripts/Missions/Narrative.meta",
+        "Project Grimhold/Assets/Scripts/Missions/Narrative/NarrativeChainCatalog.cs",
+        "Project Grimhold/Assets/Scripts/Missions/Narrative/NarrativeChainCatalog.cs.meta",
+        "Project Grimhold/Assets/Scripts/Missions/Narrative/NarrativeChainDefinition.cs",
+        "Project Grimhold/Assets/Scripts/Missions/Narrative/NarrativeChainDefinition.cs.meta",
+        "Project Grimhold/Assets/Scripts/Missions/Narrative/NarrativeChainId.cs",
+        "Project Grimhold/Assets/Scripts/Missions/Narrative/NarrativeChainId.cs.meta",
+        "Project Grimhold/Assets/Scripts/Missions/Narrative/NarrativeChainProgressState.cs",
+        "Project Grimhold/Assets/Scripts/Missions/Narrative/NarrativeChainProgressState.cs.meta",
+        "Project Grimhold/Assets/Scripts/Missions/Narrative/NarrativeChainRules.cs",
+        "Project Grimhold/Assets/Scripts/Missions/Narrative/NarrativeChainRules.cs.meta",
+        "Project Grimhold/Assets/Scripts/Missions/Narrative/NarrativeChainState.cs",
+        "Project Grimhold/Assets/Scripts/Missions/Narrative/NarrativeChainState.cs.meta",
+        "Project Grimhold/Assets/Scripts/Missions/Narrative/NarrativeChainStatus.cs",
+        "Project Grimhold/Assets/Scripts/Missions/Narrative/NarrativeChainStatus.cs.meta",
+        "Project Grimhold/Assets/Scripts/Missions/Narrative/NarrativeChainStepDefinition.cs",
+        "Project Grimhold/Assets/Scripts/Missions/Narrative/NarrativeChainStepDefinition.cs.meta",
+        "Project Grimhold/Assets/Scripts/Player/Presentation/TownMissionGuildPresenter.cs",
+        "Project Grimhold/Assets/Scripts/Stash/ApplicationStashServiceBootstrapper.cs",
+        "Project Grimhold/Assets/Scripts/Stash/LocalProfilePersistenceConfiguration.cs",
+        "Project Grimhold/Assets/Scripts/Stash/LocalProfileSaveCodec.cs",
+        "Project Grimhold/Assets/Scripts/Stash/LocalProfileSnapshot.cs",
+        "Project Grimhold/Assets/Scripts/Stash/LocalProfileStore.cs"
+      ],
+      "originalType": "feat",
+      "originalScope": "missions",
+      "originalSection": "Features",
+      "breaking": false,
+      "reverts": null,
+      "section": "Features",
+      "confidence": "explicit",
+      "systems": [
+        "Persistence & Backend"
+      ],
+      "evidence": [
+        {
+          "source": "type",
+          "value": "feat",
+          "supports": "Features"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Scripts/Backend/MissionClient.cs",
+          "supports": "Persistence & Backend"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Scripts/Stash/LocalProfilePersistenceConfiguration.cs",
+          "supports": "Persistence & Backend"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Scripts/Stash/LocalProfileSaveCodec.cs",
+          "supports": "Persistence & Backend"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Scripts/Stash/LocalProfileSnapshot.cs",
+          "supports": "Persistence & Backend"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Scripts/Stash/LocalProfileStore.cs",
+          "supports": "Persistence & Backend"
+        }
+      ],
+      "diagnostics": [],
+      "generic": false,
+      "secondary": false
+    },
+    {
+      "sha": "cd4e5f2d376fa7cae049ac35b5693e018c7ce8e6",
+      "url": "https://github.com/Astro-Rift-Games/ProjectGrimhold/commit/cd4e5f2d376fa7cae049ac35b5693e018c7ce8e6",
+      "subject": "feat(backend): add narrative chain state and sequential claim guards",
+      "body": "",
+      "date": "2026-12-09T12:55:51-03:00",
+      "files": [
+        "backend/src/config/missionCatalog.js",
+        "backend/src/config/narrativeChainCatalog.js",
+        "backend/src/models/Character.js",
+        "backend/src/routes/mission.routes.js",
+        "backend/src/services/MissionClaimService.js",
+        "backend/src/services/NarrativeChainService.js",
+        "backend/tests/mission.catalog.parity.test.js",
+        "backend/tests/narrative.chain.lifecycle.test.js"
+      ],
+      "originalType": "feat",
+      "originalScope": "backend",
+      "originalSection": "Features",
+      "breaking": false,
+      "reverts": null,
+      "section": "Features",
+      "confidence": "explicit",
+      "systems": [
+        "Persistence & Backend",
+        "Tests"
+      ],
+      "evidence": [
+        {
+          "source": "type",
+          "value": "feat",
+          "supports": "Features"
+        },
+        {
+          "source": "path",
+          "value": "backend/src/config/missionCatalog.js",
+          "supports": "Persistence & Backend"
+        },
+        {
+          "source": "path",
+          "value": "backend/src/config/narrativeChainCatalog.js",
+          "supports": "Persistence & Backend"
+        },
+        {
+          "source": "path",
+          "value": "backend/src/models/Character.js",
+          "supports": "Persistence & Backend"
+        },
+        {
+          "source": "path",
+          "value": "backend/src/routes/mission.routes.js",
+          "supports": "Persistence & Backend"
+        },
+        {
+          "source": "path",
+          "value": "backend/src/services/MissionClaimService.js",
+          "supports": "Persistence & Backend"
+        },
+        {
+          "source": "path",
+          "value": "backend/src/services/NarrativeChainService.js",
+          "supports": "Persistence & Backend"
+        },
+        {
+          "source": "path",
+          "value": "backend/tests/mission.catalog.parity.test.js",
+          "supports": "Persistence & Backend"
+        },
+        {
+          "source": "path",
+          "value": "backend/tests/narrative.chain.lifecycle.test.js",
+          "supports": "Persistence & Backend"
+        },
+        {
+          "source": "scope",
+          "value": "backend",
+          "supports": "Persistence & Backend"
+        },
+        {
+          "source": "message-term",
+          "value": "backend",
+          "supports": "Persistence & Backend"
+        },
+        {
+          "source": "path",
+          "value": "backend/tests/mission.catalog.parity.test.js",
+          "supports": "Tests"
+        },
+        {
+          "source": "path",
+          "value": "backend/tests/narrative.chain.lifecycle.test.js",
+          "supports": "Tests"
+        }
+      ],
+      "diagnostics": [],
+      "generic": false,
+      "secondary": false
+    },
     {
       "sha": "76b2e5ed9af16db9436289df855e262dc4d00144",
       "url": "https://github.com/Astro-Rift-Games/ProjectGrimhold/commit/76b2e5ed9af16db9436289df855e262dc4d00144",
