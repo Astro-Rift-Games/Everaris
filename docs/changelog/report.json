@@ -1,22 +1,22 @@
 {
   "schemaVersion": 1,
-  "rawCommits": 1513,
-  "canonicalEntries": 1510,
+  "rawCommits": 1516,
+  "canonicalEntries": 1513,
   "before": {
+    "Bug Fixes": 261,
+    "Features": 581,
     "Other Changes": 396,
-    "Bug Fixes": 259,
     "Tests": 66,
-    "Features": 580,
     "Performance": 2,
     "Documentation": 159,
     "Architecture & Infrastructure": 34,
     "Refactoring": 17
   },
   "after": {
+    "Bug Fixes": 277,
+    "Features": 725,
     "Other Changes": 195,
-    "Bug Fixes": 275,
     "Tests": 71,
-    "Features": 724,
     "Architecture & Infrastructure": 7,
     "Performance": 2,
     "Documentation": 177,
@@ -25,18 +25,18 @@
   },
   "systemCountsOverlap": true,
   "systems": {
+    "Extraction": 222,
+    "Inventory & Loot": 609,
+    "Networking & Sessions": 437,
+    "World & Visibility": 256,
+    "Persistence & Backend": 380,
+    "Build & Tooling": 810,
+    "Documentation": 523,
+    "Tests": 980,
+    "Combat": 517,
     "UI": 407,
-    "World & Visibility": 253,
     "Audio": 75,
-    "Combat": 516,
-    "Extraction": 220,
-    "Inventory & Loot": 607,
-    "Persistence & Backend": 378,
-    "Documentation": 522,
-    "Tests": 977,
-    "Build & Tooling": 808,
     "Art & Animation": 310,
-    "Networking & Sessions": 435,
     "Abilities": 178,
     "Input": 39,
     "Unassigned": 63,
@@ -44,10 +44,10 @@
   },
   "canonical": {
     "sections": {
+      "Bug Fixes": 276,
+      "Features": 724,
       "Other Changes": 194,
-      "Bug Fixes": 274,
       "Tests": 71,
-      "Features": 723,
       "Architecture & Infrastructure": 7,
       "Performance": 2,
       "Documentation": 177,
@@ -55,18 +55,18 @@
       "Refactoring": 30
     },
     "systems": {
+      "Extraction": 222,
+      "Inventory & Loot": 609,
+      "Networking & Sessions": 437,
+      "World & Visibility": 254,
+      "Persistence & Backend": 380,
+      "Build & Tooling": 808,
+      "Documentation": 521,
+      "Tests": 978,
+      "Combat": 515,
       "UI": 406,
-      "World & Visibility": 251,
       "Audio": 75,
-      "Combat": 514,
-      "Extraction": 220,
-      "Inventory & Loot": 607,
-      "Persistence & Backend": 378,
-      "Documentation": 520,
-      "Tests": 975,
-      "Build & Tooling": 806,
       "Art & Animation": 307,
-      "Networking & Sessions": 435,
       "Abilities": 176,
       "Input": 39,
       "Unassigned": 63,
@@ -79341,8 +79341,8 @@
       "title": "Unreleased",
       "version": "Unreleased",
       "tag": null,
-      "originalCommits": 636,
-      "canonicalEntries": 636
+      "originalCommits": 639,
+      "canonicalEntries": 639
     },
     {
       "key": "v0.5.0",
@@ -79386,6 +79386,998 @@
     }
   ],
   "commits": [
+    {
+      "sha": "0d1bcdd2122670c430dbf6696dbfb9ef48c8de03",
+      "url": "https://github.com/Astro-Rift-Games/ProjectGrimhold/commit/0d1bcdd2122670c430dbf6696dbfb9ef48c8de03",
+      "subject": "fix(missions): keep contract provenance and rotation rules end to end",
+      "body": "Unity side of the FIX-102 and FIX-104 review corrections.\n\nFIX-102: closed weekly contracts stay blocked; legacy closed dailies\nwithout a window are stamped with the loaded rotation; the claim\nwindow comes from the backend claim key, which removes the reset\nrace; re-accepting a blocked contract returns BlockedInCurrentRotation\nwith a Spanish guild message.\n\nFIX-104: ItemProvenance maps wire tokens once and compares exactly.\nDTOs, hydration, MapItemsToDto and the published extraction result\ncarry origin and expeditionId on stackables only (never on gems or\nequipment) at protocol 7. Admission keeps the carried-in provenance\nfrom the signed ticket, so carried Dungeon units keep their\nexpedition; an unresolved split fails closed to Town. The local\nextraction commit uses the backend placement and fold rule, and the\nhydration after the ACK stays authoritative. Live CON_E_005/006\ncounters are allocation free.\n\nMission claims send the delivered units and hydrate the post-claim\nlists. A claim with an unknown outcome is persisted in the local save\nand resumed with the same transaction, at startup, after commits and\non Claim, never while a raid reservation is active; the guild shows a\npending state and blocks abandon meanwhile.\n\nTests: LootProvenanceTests, ExtractionProvenanceResolverTests,\nRaidAdmissionProvenanceTests, MissionClaimDeliveryTests,\nPendingMissionClaimTests, plus updated mission, stash and protocol\npins. Docs: LocalPlayerPersistence, Extraction, ItemInstance,\nHostMigrationRecovery and MissionSystem architecture. ODD tracker:\nodd/tasks/sprint21-mission-contract-fixes-review.md.\n\nPlayer-Fixed: Black iron contracts keep counting the materials you found in the dungeon after returning to town, and delivered materials can no longer be claimed twice.\nPlayer-Fixed: Claimed or abandoned daily contracts stay closed until the next rotation, with a clear message when you try to accept them again.\nPlayer-Fixed: A contract claim interrupted by a lost connection now finishes on its own instead of leaving the contract stuck.\n",
+      "date": "2026-12-09T01:07:10-03:00",
+      "files": [
+        "Project Grimhold/Assets/Scripts/Backend/BackendErrorClassifier.cs",
+        "Project Grimhold/Assets/Scripts/Backend/InventoryDataTransferObjects.cs",
+        "Project Grimhold/Assets/Scripts/Backend/InventoryProtocol.cs",
+        "Project Grimhold/Assets/Scripts/Backend/InventoryRequestJson.cs",
+        "Project Grimhold/Assets/Scripts/Backend/MissionClient.cs",
+        "Project Grimhold/Assets/Scripts/Backend/SessionTicketDataTransferObjects.cs",
+        "Project Grimhold/Assets/Scripts/Commerce/BuybackLedger.cs",
+        "Project Grimhold/Assets/Scripts/Commerce/MerchantBuybackEntry.cs",
+        "Project Grimhold/Assets/Scripts/Commerce/MerchantTradePreview.cs",
+        "Project Grimhold/Assets/Scripts/Core/StashOperationResult.cs",
+        "Project Grimhold/Assets/Scripts/Gameplay/PlayerLootReceiver.cs",
+        "Project Grimhold/Assets/Scripts/Missions/Engine/MissionProgressEngine.cs",
+        "Project Grimhold/Assets/Scripts/Missions/Engine/PlayerMissionContributionLedger.cs",
+        "Project Grimhold/Assets/Scripts/Missions/Engine/RemoteMissionClaimService.cs",
+        "Project Grimhold/Assets/Scripts/Missions/State/MissionInstanceState.cs",
+        "Project Grimhold/Assets/Scripts/Missions/State/MissionLifecycleRules.cs",
+        "Project Grimhold/Assets/Scripts/Missions/State/PendingMissionClaim.cs",
+        "Project Grimhold/Assets/Scripts/Missions/State/PendingMissionClaim.cs.meta",
+        "Project Grimhold/Assets/Scripts/Networking/AuthoritativeRaidAdmissionTicket.cs",
+        "Project Grimhold/Assets/Scripts/Networking/AuthoritativeRaidAdmissionTicketCodec.cs",
+        "Project Grimhold/Assets/Scripts/Networking/FusionSessionLauncher.cs",
+        "Project Grimhold/Assets/Scripts/Networking/NetworkSpawnManager.cs",
+        "Project Grimhold/Assets/Scripts/Networking/RaidAdmissionData.cs",
+        "Project Grimhold/Assets/Scripts/Networking/RaidAdmissionSnapshotMapper.cs",
+        "Project Grimhold/Assets/Scripts/Networking/RaidAdmissionVerifier.cs",
+        "Project Grimhold/Assets/Scripts/Player/Extraction/ExtractionPayloadBuilder.cs",
+        "Project Grimhold/Assets/Scripts/Player/Extraction/ExtractionProvenanceResolver.cs",
+        "Project Grimhold/Assets/Scripts/Player/Extraction/ExtractionProvenanceResolver.cs.meta",
+        "Project Grimhold/Assets/Scripts/Player/Extraction/PlayerExtractionLootSaver.cs",
+        "Project Grimhold/Assets/Scripts/Player/Extraction/ProvenanceStack.cs",
+        "Project Grimhold/Assets/Scripts/Player/Extraction/ProvenanceStack.cs.meta",
+        "Project Grimhold/Assets/Scripts/Player/Presentation/TownMissionGuildPresenter.cs",
+        "Project Grimhold/Assets/Scripts/Stash/AdmittedProvenanceEntry.cs",
+        "Project Grimhold/Assets/Scripts/Stash/AdmittedProvenanceEntry.cs.meta",
+        "Project Grimhold/Assets/Scripts/Stash/ApplicationStashServiceBootstrapper.cs",
+        "Project Grimhold/Assets/Scripts/Stash/ItemProvenance.cs",
+        "Project Grimhold/Assets/Scripts/Stash/ItemProvenance.cs.meta",
+        "Project Grimhold/Assets/Scripts/Stash/LocalProfileSaveCodec.cs",
+        "Project Grimhold/Assets/Scripts/Stash/LocalProfileSnapshot.cs",
+        "Project Grimhold/Assets/Scripts/Stash/LocalProfileStore.cs",
+        "Project Grimhold/Assets/Scripts/Stash/MissionDeliveryLine.cs",
+        "Project Grimhold/Assets/Scripts/Stash/MissionDeliveryLine.cs.meta",
+        "Project Grimhold/Assets/Scripts/Stash/ProfileInventoryRules.cs",
+        "Project Grimhold/Assets/Scripts/Stash/RemoteInventoryService.cs",
+        "Project Grimhold/Assets/Tests/EditMode/Editor/Backend/EquipmentInstanceBackendTests.cs",
+        "Project Grimhold/Assets/Tests/EditMode/Editor/Backend/ExtractionProvenanceResolverTests.cs",
+        "Project Grimhold/Assets/Tests/EditMode/Editor/Backend/ExtractionProvenanceResolverTests.cs.meta",
+        "Project Grimhold/Assets/Tests/EditMode/Editor/Backend/InventoryProtocolSlotTests.cs",
+        "Project Grimhold/Assets/Tests/EditMode/Editor/Commerce/MerchantTradePreviewTests.cs",
+        "Project Grimhold/Assets/Tests/EditMode/Editor/LocalProfilePersistenceEditModeTests.cs",
+        "Project Grimhold/Assets/Tests/EditMode/Editor/Missions/DailyContractRepeatAndAbandonTests.cs",
+        "Project Grimhold/Assets/Tests/EditMode/Editor/Missions/MissionClaimDeliveryTests.cs",
+        "Project Grimhold/Assets/Tests/EditMode/Editor/Missions/MissionClaimDeliveryTests.cs.meta",
+        "Project Grimhold/Assets/Tests/EditMode/Editor/Missions/MissionLifecycleRulesTests.cs",
+        "Project Grimhold/Assets/Tests/EditMode/Editor/Missions/MissionPersistenceTests.cs",
+        "Project Grimhold/Assets/Tests/EditMode/Editor/Missions/PendingMissionClaimTests.cs",
+        "Project Grimhold/Assets/Tests/EditMode/Editor/Missions/PendingMissionClaimTests.cs.meta",
+        "Project Grimhold/Assets/Tests/EditMode/Editor/Missions/RankEProvenanceAndPossessionTests.cs",
+        "Project Grimhold/Assets/Tests/EditMode/Editor/Missions/RankEResourceRulesTests.cs",
+        "Project Grimhold/Assets/Tests/EditMode/Editor/Missions/RemoteMissionClaimServiceTests.cs",
+        "Project Grimhold/Assets/Tests/EditMode/Editor/Networking/RaidAdmissionProvenanceTests.cs",
+        "Project Grimhold/Assets/Tests/EditMode/Editor/Networking/RaidAdmissionProvenanceTests.cs.meta",
+        "Project Grimhold/Assets/Tests/EditMode/Editor/Stash/EquipmentImbuingPersistenceTests.cs",
+        "Project Grimhold/Assets/Tests/EditMode/Editor/Stash/GemInstanceTownProtocolTests.cs",
+        "Project Grimhold/Assets/Tests/EditMode/Editor/Stash/LootProvenanceTests.cs",
+        "Project Grimhold/Assets/Tests/EditMode/Editor/Stash/LootProvenanceTests.cs.meta",
+        "Project Grimhold/Assets/Tests/EditMode/Editor/Stash/PhysicalProfileSlotTests.cs",
+        "Project Grimhold/Assets/Tests/EditMode/Editor/Stash/SocketSchemaV5PersistenceTests.cs",
+        "Project Grimhold/Assets/Tests/EditMode/Editor/Stash/StashSplitTests.cs",
+        "Project Grimhold/Docs/Architecture/ExtractionArchitecture.md",
+        "Project Grimhold/Docs/Architecture/HostMigrationRecoveryArchitecture.md",
+        "Project Grimhold/Docs/Architecture/ItemInstanceArchitecture.md",
+        "Project Grimhold/Docs/Architecture/LocalPlayerPersistenceArchitecture.md",
+        "Project Grimhold/Docs/Architecture/MissionSystemArchitecture.md",
+        "odd/tasks/sprint21-mission-contract-fixes-review.md"
+      ],
+      "originalType": "fix",
+      "originalScope": "missions",
+      "originalSection": "Bug Fixes",
+      "breaking": false,
+      "reverts": null,
+      "section": "Bug Fixes",
+      "confidence": "explicit",
+      "systems": [
+        "Extraction",
+        "Inventory & Loot",
+        "Networking & Sessions",
+        "World & Visibility",
+        "Persistence & Backend",
+        "Build & Tooling",
+        "Documentation",
+        "Tests"
+      ],
+      "evidence": [
+        {
+          "source": "type",
+          "value": "fix",
+          "supports": "Bug Fixes"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Scripts/Player/Extraction/ExtractionPayloadBuilder.cs",
+          "supports": "Extraction"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Scripts/Player/Extraction/ExtractionProvenanceResolver.cs",
+          "supports": "Extraction"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Scripts/Player/Extraction/ExtractionProvenanceResolver.cs.meta",
+          "supports": "Extraction"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Scripts/Player/Extraction/PlayerExtractionLootSaver.cs",
+          "supports": "Extraction"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Scripts/Player/Extraction/ProvenanceStack.cs",
+          "supports": "Extraction"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Scripts/Player/Extraction/ProvenanceStack.cs.meta",
+          "supports": "Extraction"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/Backend/ExtractionProvenanceResolverTests.cs",
+          "supports": "Extraction"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/Backend/ExtractionProvenanceResolverTests.cs.meta",
+          "supports": "Extraction"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/Missions/DailyContractRepeatAndAbandonTests.cs",
+          "supports": "Extraction"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Docs/Architecture/ExtractionArchitecture.md",
+          "supports": "Extraction"
+        },
+        {
+          "source": "message-term",
+          "value": "extraction",
+          "supports": "Extraction"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Scripts/Backend/InventoryDataTransferObjects.cs",
+          "supports": "Inventory & Loot"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Scripts/Backend/InventoryProtocol.cs",
+          "supports": "Inventory & Loot"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Scripts/Backend/InventoryRequestJson.cs",
+          "supports": "Inventory & Loot"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Scripts/Gameplay/PlayerLootReceiver.cs",
+          "supports": "Inventory & Loot"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Scripts/Player/Extraction/PlayerExtractionLootSaver.cs",
+          "supports": "Inventory & Loot"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Scripts/Stash/ProfileInventoryRules.cs",
+          "supports": "Inventory & Loot"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Scripts/Stash/RemoteInventoryService.cs",
+          "supports": "Inventory & Loot"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/Backend/EquipmentInstanceBackendTests.cs",
+          "supports": "Inventory & Loot"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/Backend/InventoryProtocolSlotTests.cs",
+          "supports": "Inventory & Loot"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/Stash/EquipmentImbuingPersistenceTests.cs",
+          "supports": "Inventory & Loot"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/Stash/LootProvenanceTests.cs",
+          "supports": "Inventory & Loot"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/Stash/LootProvenanceTests.cs.meta",
+          "supports": "Inventory & Loot"
+        },
+        {
+          "source": "message-term",
+          "value": "equipment",
+          "supports": "Inventory & Loot"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Scripts/Backend/SessionTicketDataTransferObjects.cs",
+          "supports": "Networking & Sessions"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Scripts/Networking/AuthoritativeRaidAdmissionTicket.cs",
+          "supports": "Networking & Sessions"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Scripts/Networking/AuthoritativeRaidAdmissionTicketCodec.cs",
+          "supports": "Networking & Sessions"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Scripts/Networking/FusionSessionLauncher.cs",
+          "supports": "Networking & Sessions"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Scripts/Networking/NetworkSpawnManager.cs",
+          "supports": "Networking & Sessions"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Scripts/Networking/RaidAdmissionData.cs",
+          "supports": "Networking & Sessions"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Scripts/Networking/RaidAdmissionSnapshotMapper.cs",
+          "supports": "Networking & Sessions"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Scripts/Networking/RaidAdmissionVerifier.cs",
+          "supports": "Networking & Sessions"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/Networking/RaidAdmissionProvenanceTests.cs",
+          "supports": "Networking & Sessions"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/Networking/RaidAdmissionProvenanceTests.cs.meta",
+          "supports": "Networking & Sessions"
+        },
+        {
+          "source": "message-term",
+          "value": "Dungeon",
+          "supports": "World & Visibility"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Scripts/Backend/BackendErrorClassifier.cs",
+          "supports": "Persistence & Backend"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Scripts/Backend/InventoryDataTransferObjects.cs",
+          "supports": "Persistence & Backend"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Scripts/Backend/InventoryProtocol.cs",
+          "supports": "Persistence & Backend"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Scripts/Backend/InventoryRequestJson.cs",
+          "supports": "Persistence & Backend"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Scripts/Backend/MissionClient.cs",
+          "supports": "Persistence & Backend"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Scripts/Backend/SessionTicketDataTransferObjects.cs",
+          "supports": "Persistence & Backend"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Scripts/Stash/LocalProfileSaveCodec.cs",
+          "supports": "Persistence & Backend"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Scripts/Stash/LocalProfileSnapshot.cs",
+          "supports": "Persistence & Backend"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Scripts/Stash/LocalProfileStore.cs",
+          "supports": "Persistence & Backend"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Scripts/Stash/ProfileInventoryRules.cs",
+          "supports": "Persistence & Backend"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/Backend/EquipmentInstanceBackendTests.cs",
+          "supports": "Persistence & Backend"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/Backend/ExtractionProvenanceResolverTests.cs",
+          "supports": "Persistence & Backend"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/Backend/ExtractionProvenanceResolverTests.cs.meta",
+          "supports": "Persistence & Backend"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/Backend/InventoryProtocolSlotTests.cs",
+          "supports": "Persistence & Backend"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/LocalProfilePersistenceEditModeTests.cs",
+          "supports": "Persistence & Backend"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/Missions/MissionPersistenceTests.cs",
+          "supports": "Persistence & Backend"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/Stash/EquipmentImbuingPersistenceTests.cs",
+          "supports": "Persistence & Backend"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/Stash/PhysicalProfileSlotTests.cs",
+          "supports": "Persistence & Backend"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/Stash/SocketSchemaV5PersistenceTests.cs",
+          "supports": "Persistence & Backend"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Docs/Architecture/LocalPlayerPersistenceArchitecture.md",
+          "supports": "Persistence & Backend"
+        },
+        {
+          "source": "message-term",
+          "value": "backend",
+          "supports": "Persistence & Backend"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/Backend/EquipmentInstanceBackendTests.cs",
+          "supports": "Build & Tooling"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/Backend/ExtractionProvenanceResolverTests.cs",
+          "supports": "Build & Tooling"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/Backend/ExtractionProvenanceResolverTests.cs.meta",
+          "supports": "Build & Tooling"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/Backend/InventoryProtocolSlotTests.cs",
+          "supports": "Build & Tooling"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/Commerce/MerchantTradePreviewTests.cs",
+          "supports": "Build & Tooling"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/LocalProfilePersistenceEditModeTests.cs",
+          "supports": "Build & Tooling"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/Missions/DailyContractRepeatAndAbandonTests.cs",
+          "supports": "Build & Tooling"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/Missions/MissionClaimDeliveryTests.cs",
+          "supports": "Build & Tooling"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/Missions/MissionClaimDeliveryTests.cs.meta",
+          "supports": "Build & Tooling"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/Missions/MissionLifecycleRulesTests.cs",
+          "supports": "Build & Tooling"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/Missions/MissionPersistenceTests.cs",
+          "supports": "Build & Tooling"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/Missions/PendingMissionClaimTests.cs",
+          "supports": "Build & Tooling"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/Missions/PendingMissionClaimTests.cs.meta",
+          "supports": "Build & Tooling"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/Missions/RankEProvenanceAndPossessionTests.cs",
+          "supports": "Build & Tooling"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/Missions/RankEResourceRulesTests.cs",
+          "supports": "Build & Tooling"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/Missions/RemoteMissionClaimServiceTests.cs",
+          "supports": "Build & Tooling"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/Networking/RaidAdmissionProvenanceTests.cs",
+          "supports": "Build & Tooling"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/Networking/RaidAdmissionProvenanceTests.cs.meta",
+          "supports": "Build & Tooling"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/Stash/EquipmentImbuingPersistenceTests.cs",
+          "supports": "Build & Tooling"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/Stash/GemInstanceTownProtocolTests.cs",
+          "supports": "Build & Tooling"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/Stash/LootProvenanceTests.cs",
+          "supports": "Build & Tooling"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/Stash/LootProvenanceTests.cs.meta",
+          "supports": "Build & Tooling"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/Stash/PhysicalProfileSlotTests.cs",
+          "supports": "Build & Tooling"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/Stash/SocketSchemaV5PersistenceTests.cs",
+          "supports": "Build & Tooling"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/Stash/StashSplitTests.cs",
+          "supports": "Build & Tooling"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Docs/Architecture/ExtractionArchitecture.md",
+          "supports": "Documentation"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Docs/Architecture/HostMigrationRecoveryArchitecture.md",
+          "supports": "Documentation"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Docs/Architecture/ItemInstanceArchitecture.md",
+          "supports": "Documentation"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Docs/Architecture/LocalPlayerPersistenceArchitecture.md",
+          "supports": "Documentation"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Docs/Architecture/MissionSystemArchitecture.md",
+          "supports": "Documentation"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/Backend/EquipmentInstanceBackendTests.cs",
+          "supports": "Tests"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/Backend/ExtractionProvenanceResolverTests.cs",
+          "supports": "Tests"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/Backend/ExtractionProvenanceResolverTests.cs.meta",
+          "supports": "Tests"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/Backend/InventoryProtocolSlotTests.cs",
+          "supports": "Tests"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/Commerce/MerchantTradePreviewTests.cs",
+          "supports": "Tests"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/LocalProfilePersistenceEditModeTests.cs",
+          "supports": "Tests"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/Missions/DailyContractRepeatAndAbandonTests.cs",
+          "supports": "Tests"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/Missions/MissionClaimDeliveryTests.cs",
+          "supports": "Tests"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/Missions/MissionClaimDeliveryTests.cs.meta",
+          "supports": "Tests"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/Missions/MissionLifecycleRulesTests.cs",
+          "supports": "Tests"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/Missions/MissionPersistenceTests.cs",
+          "supports": "Tests"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/Missions/PendingMissionClaimTests.cs",
+          "supports": "Tests"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/Missions/PendingMissionClaimTests.cs.meta",
+          "supports": "Tests"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/Missions/RankEProvenanceAndPossessionTests.cs",
+          "supports": "Tests"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/Missions/RankEResourceRulesTests.cs",
+          "supports": "Tests"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/Missions/RemoteMissionClaimServiceTests.cs",
+          "supports": "Tests"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/Networking/RaidAdmissionProvenanceTests.cs",
+          "supports": "Tests"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/Networking/RaidAdmissionProvenanceTests.cs.meta",
+          "supports": "Tests"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/Stash/EquipmentImbuingPersistenceTests.cs",
+          "supports": "Tests"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/Stash/GemInstanceTownProtocolTests.cs",
+          "supports": "Tests"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/Stash/LootProvenanceTests.cs",
+          "supports": "Tests"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/Stash/LootProvenanceTests.cs.meta",
+          "supports": "Tests"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/Stash/PhysicalProfileSlotTests.cs",
+          "supports": "Tests"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/Stash/SocketSchemaV5PersistenceTests.cs",
+          "supports": "Tests"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/Stash/StashSplitTests.cs",
+          "supports": "Tests"
+        },
+        {
+          "source": "message-term",
+          "value": "Tests",
+          "supports": "Tests"
+        }
+      ],
+      "diagnostics": [],
+      "generic": false,
+      "secondary": false
+    },
+    {
+      "sha": "7ad5cd9d4fa8f07f34c28aa89d5a92e3373c0f37",
+      "url": "https://github.com/Astro-Rift-Games/ProjectGrimhold/commit/7ad5cd9d4fa8f07f34c28aa89d5a92e3373c0f37",
+      "subject": "feat(backend): persist loot provenance on stackables (schema 7)",
+      "body": "Stackable inventory entries now store origin (town|dungeon) and\nexpeditionId from inventory schema 7 / protocol 7, so mission\ncontracts survive hydration (FIX-104). Stacks of different provenance\nnever merge; a split with no free slot folds into the town stack and\nonly ever loses eligibility. Extraction provenance comes from the\npublished result and is reconciled against the admitted reservation,\nso carried units keep their expedition and nothing is upgraded.\nRepublish idempotency ignores provenance. Mission claims accept\ndeliveredItems and consume them atomically with the Gold credit.\nMaterial costs spend town units first.\n\nRollout: run scripts/migrate_item_provenance.js --apply (existing\nstacks become town) and enable INVENTORY_PROVENANCE_PROTOCOL_GATE;\nship together with the protocol 7 client.\n\nTests: item.provenance, inventory.provenance, migrate.provenance,\nmission.claim.delivery; inventory.protocol probes moved to '8'.\n",
+      "date": "2026-12-09T01:06:47-03:00",
+      "files": [
+        "backend/scripts/migrate_item_provenance.js",
+        "backend/src/config/env.js",
+        "backend/src/middleware/inventoryProtocol.js",
+        "backend/src/models/AuthoritativeExtractionResult.js",
+        "backend/src/models/Character.js",
+        "backend/src/services/ExtractionCommitService.js",
+        "backend/src/services/InventoryEntries.js",
+        "backend/src/services/InventoryService.js",
+        "backend/src/services/ItemInstances.js",
+        "backend/src/services/ItemProvenance.js",
+        "backend/src/services/MissionClaimService.js",
+        "backend/src/services/RaidResultService.js",
+        "backend/src/services/SessionTicketService.js",
+        "backend/src/validators/mission.validators.js",
+        "backend/tests/inventory.protocol.test.js",
+        "backend/tests/inventory.provenance.test.js",
+        "backend/tests/item.provenance.test.js",
+        "backend/tests/migrate.provenance.test.js",
+        "backend/tests/mission.claim.delivery.test.js"
+      ],
+      "originalType": "feat",
+      "originalScope": "backend",
+      "originalSection": "Features",
+      "breaking": false,
+      "reverts": null,
+      "section": "Features",
+      "confidence": "explicit",
+      "systems": [
+        "Extraction",
+        "Inventory & Loot",
+        "Networking & Sessions",
+        "World & Visibility",
+        "Persistence & Backend",
+        "Tests"
+      ],
+      "evidence": [
+        {
+          "source": "type",
+          "value": "feat",
+          "supports": "Features"
+        },
+        {
+          "source": "path",
+          "value": "backend/src/models/AuthoritativeExtractionResult.js",
+          "supports": "Extraction"
+        },
+        {
+          "source": "path",
+          "value": "backend/src/services/ExtractionCommitService.js",
+          "supports": "Extraction"
+        },
+        {
+          "source": "message-term",
+          "value": "Extraction",
+          "supports": "Extraction"
+        },
+        {
+          "source": "path",
+          "value": "backend/src/middleware/inventoryProtocol.js",
+          "supports": "Inventory & Loot"
+        },
+        {
+          "source": "path",
+          "value": "backend/src/services/InventoryEntries.js",
+          "supports": "Inventory & Loot"
+        },
+        {
+          "source": "path",
+          "value": "backend/src/services/InventoryService.js",
+          "supports": "Inventory & Loot"
+        },
+        {
+          "source": "path",
+          "value": "backend/tests/inventory.protocol.test.js",
+          "supports": "Inventory & Loot"
+        },
+        {
+          "source": "path",
+          "value": "backend/tests/inventory.provenance.test.js",
+          "supports": "Inventory & Loot"
+        },
+        {
+          "source": "message-term",
+          "value": "loot",
+          "supports": "Inventory & Loot"
+        },
+        {
+          "source": "path",
+          "value": "backend/src/services/SessionTicketService.js",
+          "supports": "Networking & Sessions"
+        },
+        {
+          "source": "message-term",
+          "value": "dungeon",
+          "supports": "World & Visibility"
+        },
+        {
+          "source": "path",
+          "value": "backend/scripts/migrate_item_provenance.js",
+          "supports": "Persistence & Backend"
+        },
+        {
+          "source": "path",
+          "value": "backend/src/config/env.js",
+          "supports": "Persistence & Backend"
+        },
+        {
+          "source": "path",
+          "value": "backend/src/middleware/inventoryProtocol.js",
+          "supports": "Persistence & Backend"
+        },
+        {
+          "source": "path",
+          "value": "backend/src/models/AuthoritativeExtractionResult.js",
+          "supports": "Persistence & Backend"
+        },
+        {
+          "source": "path",
+          "value": "backend/src/models/Character.js",
+          "supports": "Persistence & Backend"
+        },
+        {
+          "source": "path",
+          "value": "backend/src/services/ExtractionCommitService.js",
+          "supports": "Persistence & Backend"
+        },
+        {
+          "source": "path",
+          "value": "backend/src/services/InventoryEntries.js",
+          "supports": "Persistence & Backend"
+        },
+        {
+          "source": "path",
+          "value": "backend/src/services/InventoryService.js",
+          "supports": "Persistence & Backend"
+        },
+        {
+          "source": "path",
+          "value": "backend/src/services/ItemInstances.js",
+          "supports": "Persistence & Backend"
+        },
+        {
+          "source": "path",
+          "value": "backend/src/services/ItemProvenance.js",
+          "supports": "Persistence & Backend"
+        },
+        {
+          "source": "path",
+          "value": "backend/src/services/MissionClaimService.js",
+          "supports": "Persistence & Backend"
+        },
+        {
+          "source": "path",
+          "value": "backend/src/services/RaidResultService.js",
+          "supports": "Persistence & Backend"
+        },
+        {
+          "source": "path",
+          "value": "backend/src/services/SessionTicketService.js",
+          "supports": "Persistence & Backend"
+        },
+        {
+          "source": "path",
+          "value": "backend/src/validators/mission.validators.js",
+          "supports": "Persistence & Backend"
+        },
+        {
+          "source": "path",
+          "value": "backend/tests/inventory.protocol.test.js",
+          "supports": "Persistence & Backend"
+        },
+        {
+          "source": "path",
+          "value": "backend/tests/inventory.provenance.test.js",
+          "supports": "Persistence & Backend"
+        },
+        {
+          "source": "path",
+          "value": "backend/tests/item.provenance.test.js",
+          "supports": "Persistence & Backend"
+        },
+        {
+          "source": "path",
+          "value": "backend/tests/migrate.provenance.test.js",
+          "supports": "Persistence & Backend"
+        },
+        {
+          "source": "path",
+          "value": "backend/tests/mission.claim.delivery.test.js",
+          "supports": "Persistence & Backend"
+        },
+        {
+          "source": "scope",
+          "value": "backend",
+          "supports": "Persistence & Backend"
+        },
+        {
+          "source": "message-term",
+          "value": "backend",
+          "supports": "Persistence & Backend"
+        },
+        {
+          "source": "path",
+          "value": "backend/tests/inventory.protocol.test.js",
+          "supports": "Tests"
+        },
+        {
+          "source": "path",
+          "value": "backend/tests/inventory.provenance.test.js",
+          "supports": "Tests"
+        },
+        {
+          "source": "path",
+          "value": "backend/tests/item.provenance.test.js",
+          "supports": "Tests"
+        },
+        {
+          "source": "path",
+          "value": "backend/tests/migrate.provenance.test.js",
+          "supports": "Tests"
+        },
+        {
+          "source": "path",
+          "value": "backend/tests/mission.claim.delivery.test.js",
+          "supports": "Tests"
+        },
+        {
+          "source": "message-term",
+          "value": "Tests",
+          "supports": "Tests"
+        }
+      ],
+      "diagnostics": [],
+      "generic": false,
+      "secondary": false
+    },
+    {
+      "sha": "543fc5c615feb5b7ddb0b65db5e74e7f410fc48a",
+      "url": "https://github.com/Astro-Rift-Games/ProjectGrimhold/commit/543fc5c615feb5b7ddb0b65db5e74e7f410fc48a",
+      "subject": "fix(missions): harden Catacombs_Main zone credit and defeat zone lookup",
+      "body": "Complete the FIX-101 review corrections. Exploration polling in\nRaidZoneTrigger now runs only on the server, throttled to 4 Hz and\nfiltered to the Character layer with reused buffers. ContainsPoint is\nexact for rotated and scaled boxes. The Specter no longer overrides\nthe defeat zone with \"catacombs\", so its kills resolve spatially like\nskeletons, and the authoring script keeps it empty. Removes the orphan\n_duoProximityRadius value from CatacombsMap.\n\nTests: CatacombsZoneAndContractLinkTests now drive\nDamageResolver.ResolveDefeatZoneId and the exploration path for\nCON_E_002 and CON_E_003.\n",
+      "date": "2026-12-09T01:06:38-03:00",
+      "files": [
+        "Project Grimhold/Assets/Editor/AuthorSpecterPrefab.cs",
+        "Project Grimhold/Assets/Prefabs/Enemies/NetworkEnemySpecter.prefab",
+        "Project Grimhold/Assets/Scenes/CatacombsMap.unity",
+        "Project Grimhold/Assets/Scripts/Combat/DamageResolver.cs",
+        "Project Grimhold/Assets/Scripts/Missions/Engine/RaidZoneTrigger.cs",
+        "Project Grimhold/Assets/Tests/EditMode/Editor/Missions/CatacombsZoneAndContractLinkTests.cs"
+      ],
+      "originalType": "fix",
+      "originalScope": "missions",
+      "originalSection": "Bug Fixes",
+      "breaking": false,
+      "reverts": null,
+      "section": "Bug Fixes",
+      "confidence": "explicit",
+      "systems": [
+        "Combat",
+        "World & Visibility",
+        "Build & Tooling",
+        "Tests"
+      ],
+      "evidence": [
+        {
+          "source": "type",
+          "value": "fix",
+          "supports": "Bug Fixes"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Scripts/Combat/DamageResolver.cs",
+          "supports": "Combat"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Scenes/CatacombsMap.unity",
+          "supports": "World & Visibility"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/Missions/CatacombsZoneAndContractLinkTests.cs",
+          "supports": "World & Visibility"
+        },
+        {
+          "source": "message-term",
+          "value": "catacombs",
+          "supports": "World & Visibility"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Editor/AuthorSpecterPrefab.cs",
+          "supports": "Build & Tooling"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/Missions/CatacombsZoneAndContractLinkTests.cs",
+          "supports": "Build & Tooling"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/Missions/CatacombsZoneAndContractLinkTests.cs",
+          "supports": "Tests"
+        },
+        {
+          "source": "message-term",
+          "value": "Tests",
+          "supports": "Tests"
+        }
+      ],
+      "diagnostics": [],
+      "generic": false,
+      "secondary": false
+    },
     {
       "sha": "bd5e3aed46a5d93b8a83796701fdeca7ceccfb8b",
       "url": "https://github.com/Astro-Rift-Games/ProjectGrimhold/commit/bd5e3aed46a5d93b8a83796701fdeca7ceccfb8b",
