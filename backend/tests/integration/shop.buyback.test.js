@@ -8,6 +8,10 @@ const Character = require('../../src/models/Character');
 const InventoryService = require('../../src/services/InventoryService');
 const SessionTicketService = require('../../src/services/SessionTicketService');
 
+// placeholder_helmet: SELL_CATALOG sellValue 85 (Doc 23 §6.2); the buyback unitPrice is ceil(1.5 x 85) = 128 (Doc 23 §8.3).
+const HELMET_SELL = 85;
+const START_CURRENCY = 100;
+
 test('merchant buyback atomic persistence and HTTP contract', async t => {
   await testDb.connect();
   t.after(async () => testDb.closeDatabase());
@@ -19,7 +23,7 @@ test('merchant buyback atomic persistence and HTTP contract', async t => {
   const accountId = character.accountId;
   const post = (operation, body) => request(app).post(`/character/me/inventory/shop/${operation}`).set('Authorization', `Bearer ${token}`).send(body);
   const reset = async () => Character.updateOne({ accountId }, { $set: {
-    revision: 0, appliedShopReceipts: [], 'inventory.currency': 100,
+    revision: 0, appliedShopReceipts: [], 'inventory.currency': START_CURRENCY,
     'inventory.pendingReservation': null, 'inventory.loadout': [{ lootId: 'placeholder_helmet', amount: 30 }],
     'inventory.buyback': { sessionEpoch: 'epoch', entries: [] }
   } });
@@ -28,21 +32,21 @@ test('merchant buyback atomic persistence and HTTP contract', async t => {
     const sale = await post('sell', { transactionId: 'sale', lootId: 'placeholder_helmet', amount: 2, expectedRevision: 0 });
     assert.equal(sale.status, 200);
     const entry = sale.body.buyback.entries[0];
-    assert.equal(entry.unitPrice, 8);
+    assert.equal(entry.unitPrice, 128); // ceil(1.5 x 85), Doc 23 §8.3
     assert.equal(entry.amount, 2);
     const replaySale = await post('sell', { transactionId: 'sale', lootId: 'placeholder_helmet', amount: 2, expectedRevision: 0 });
     assert.equal(replaySale.body.buyback.entries.length, 1);
     const body = { transactionId: 'rebuy', entryId: entry.entryId, amount: 1, expectedRevision: 1 };
     const buy = await post('buyback', body);
     assert.equal(buy.status, 200);
-    assert.equal(buy.body.currency, 102);
+    assert.equal(buy.body.currency, START_CURRENCY + 2 * HELMET_SELL - 128); // 142
     assert.equal(buy.body.loadout.find(i => i.lootId === entry.lootId).amount, 29);
     assert.equal(buy.body.buyback.entries[0].amount, 1);
     const replay = await post('buyback', body);
     assert.equal(replay.body.alreadySecured, true);
-    assert.equal(replay.body.currency, 102);
+    assert.equal(replay.body.currency, START_CURRENCY + 2 * HELMET_SELL - 128);
     const full = await post('buyback', { ...body, transactionId: 'rest', expectedRevision: 2 });
-    assert.equal(full.body.currency, 94);
+    assert.equal(full.body.currency, START_CURRENCY + 2 * HELMET_SELL - 2 * 128); // 14
     assert.deepEqual(full.body.buyback.entries, []);
     const saved = await Character.findOne({ accountId });
     assert.equal(saved.appliedShopReceipts.at(-1).type, 'buyback');
