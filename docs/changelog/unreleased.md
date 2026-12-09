@@ -4,32 +4,88 @@
 
 Release: Unreleased
 
-631 original commits; 631 canonical entries.
+632 original commits; 632 canonical entries.
 
 ## Canonical classification
 
-263 features; 180 bug fixes; 2 performance; 4 refactoring; 2 architecture & infrastructure; 87 documentation; 40 tests; 21 maintenance; 32 other changes
+263 features; 180 bug fixes; 2 performance; 4 refactoring; 2 architecture & infrastructure; 87 documentation; 41 tests; 21 maintenance; 32 other changes
 
 | System | Features | Fixes | Refactors / perf | Infrastructure | Secondary | Reverts / other |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: |
 | Abilities | 39 | 20 | 1 | 0 | 13 | 1 |
 | Art & Animation | 57 | 18 | 3 | 0 | 12 | 10 |
 | Audio | 24 | 5 | 0 | 0 | 7 | 7 |
-| Build & Tooling | 188 | 112 | 5 | 2 | 51 | 7 |
-| Combat | 113 | 47 | 2 | 0 | 33 | 3 |
+| Build & Tooling | 188 | 112 | 5 | 2 | 52 | 7 |
+| Combat | 113 | 47 | 2 | 0 | 34 | 3 |
 | Documentation | 83 | 59 | 1 | 0 | 33 | 2 |
 | Extraction | 43 | 36 | 2 | 0 | 14 | 5 |
 | Input | 4 | 2 | 0 | 1 | 2 | 2 |
-| Inventory & Loot | 147 | 91 | 4 | 2 | 38 | 6 |
+| Inventory & Loot | 147 | 91 | 4 | 2 | 39 | 6 |
 | Movement | 20 | 10 | 0 | 0 | 7 | 1 |
 | Networking & Sessions | 89 | 62 | 0 | 0 | 26 | 2 |
 | Persistence & Backend | 82 | 76 | 2 | 1 | 26 | 4 |
-| Tests | 229 | 153 | 5 | 2 | 60 | 4 |
+| Tests | 229 | 153 | 5 | 2 | 61 | 4 |
 | UI | 68 | 38 | 2 | 0 | 21 | 8 |
 | Unassigned | 1 | 5 | 1 | 0 | 36 | 2 |
 | World & Visibility | 78 | 36 | 2 | 0 | 11 | 15 |
 
 ## Original commit records
+
+### 6fae77f7bded1ffc140b383186c9cbeeb8aca0c2
+
+[6fae77f7bded1ffc140b383186c9cbeeb8aca0c2](https://github.com/Astro-Rift-Games/ProjectGrimhold/commit/6fae77f7bded1ffc140b383186c9cbeeb8aca0c2)
+
+Date: 2026-12-08T21:16:15-03:00 · Classification: Tests (explicit) · Systems: Combat, Inventory & Loot, Build & Tooling, Tests
+
+Flags: secondary
+
+#### Original subject
+
+```text
+test(commerce): align buyback eligibility tests with value rule
+```
+
+#### Original body
+
+```text
+BuybackLedgerTests failed on the six equipment cases because the test
+never set ObjectValue, while EquipmentBuybackEligibilityPolicy requires
+Tradable and ObjectValue > 0 since 5b5770aca. That rule matches Doc 23
+section 8.2 (Tradable and ObjectValue validation) and section 8.3
+(training and non-tradable items are excluded), so the policy stays and
+the test is updated.
+
+The only equipment authored with ObjectValue 0 are the three training
+weapons, which are also non-tradable.
+
+Tests:
+- Category cases now use a positive ObjectValue and Tradable, so the
+  false cases exercise the category filter instead of the value guard.
+- Eligibility_ZeroObjectValueEquipment_IsNotEligible for the six
+  equipment categories.
+- Eligibility_NonTradableEquipment_IsNotEligible.
+
+Refs: #951
+```
+
+#### Changed paths
+
+```text
+Project Grimhold/Assets/Tests/EditMode/Editor/Commerce/BuybackLedgerTests.cs
+```
+
+#### Classification evidence
+
+- type → Tests: test
+- message-term → Combat: weapons
+- message-term → Inventory &amp; Loot: equipment
+- path → Build &amp; Tooling: Project Grimhold/Assets/Tests/EditMode/Editor/Commerce/BuybackLedgerTests.cs
+- path → Tests: Project Grimhold/Assets/Tests/EditMode/Editor/Commerce/BuybackLedgerTests.cs
+- message-term → Tests: test
+
+#### Diagnostics
+
+- No classification ambiguity detected.
 
 ### 362f356309d1338f2c86f6feca2c5424cf3b1a9e
 

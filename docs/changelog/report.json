@@ -1,21 +1,21 @@
 {
   "schemaVersion": 1,
-  "rawCommits": 1508,
-  "canonicalEntries": 1505,
+  "rawCommits": 1509,
+  "canonicalEntries": 1506,
   "before": {
+    "Tests": 65,
     "Other Changes": 394,
     "Features": 580,
     "Bug Fixes": 258,
-    "Tests": 64,
     "Performance": 2,
     "Documentation": 159,
     "Architecture & Infrastructure": 34,
     "Refactoring": 17
   },
   "after": {
+    "Tests": 70,
     "Features": 723,
     "Bug Fixes": 274,
-    "Tests": 69,
     "Other Changes": 194,
     "Architecture & Infrastructure": 7,
     "Performance": 2,
@@ -25,16 +25,16 @@
   },
   "systemCountsOverlap": true,
   "systems": {
+    "Combat": 515,
+    "Inventory & Loot": 605,
+    "Build & Tooling": 807,
+    "Tests": 975,
     "Audio": 73,
     "UI": 406,
     "World & Visibility": 252,
-    "Inventory & Loot": 604,
     "Art & Animation": 310,
-    "Build & Tooling": 806,
     "Documentation": 521,
-    "Tests": 974,
     "Networking & Sessions": 435,
-    "Combat": 514,
     "Extraction": 219,
     "Persistence & Backend": 376,
     "Abilities": 178,
@@ -44,9 +44,9 @@
   },
   "canonical": {
     "sections": {
+      "Tests": 70,
       "Features": 722,
       "Bug Fixes": 273,
-      "Tests": 69,
       "Other Changes": 193,
       "Architecture & Infrastructure": 7,
       "Performance": 2,
@@ -55,16 +55,16 @@
       "Refactoring": 30
     },
     "systems": {
+      "Combat": 513,
+      "Inventory & Loot": 605,
+      "Build & Tooling": 805,
+      "Tests": 973,
       "Audio": 73,
       "UI": 405,
       "World & Visibility": 250,
-      "Inventory & Loot": 604,
       "Art & Animation": 307,
-      "Build & Tooling": 804,
       "Documentation": 519,
-      "Tests": 972,
       "Networking & Sessions": 435,
-      "Combat": 512,
       "Extraction": 219,
       "Persistence & Backend": 376,
       "Abilities": 176,
@@ -79256,8 +79256,8 @@
       "title": "Unreleased",
       "version": "Unreleased",
       "tag": null,
-      "originalCommits": 631,
-      "canonicalEntries": 631
+      "originalCommits": 632,
+      "canonicalEntries": 632
     },
     {
       "key": "v0.5.0",
@@ -79301,6 +79301,64 @@
     }
   ],
   "commits": [
+    {
+      "sha": "6fae77f7bded1ffc140b383186c9cbeeb8aca0c2",
+      "url": "https://github.com/Astro-Rift-Games/ProjectGrimhold/commit/6fae77f7bded1ffc140b383186c9cbeeb8aca0c2",
+      "subject": "test(commerce): align buyback eligibility tests with value rule",
+      "body": "BuybackLedgerTests failed on the six equipment cases because the test\nnever set ObjectValue, while EquipmentBuybackEligibilityPolicy requires\nTradable and ObjectValue > 0 since 5b5770aca. That rule matches Doc 23\nsection 8.2 (Tradable and ObjectValue validation) and section 8.3\n(training and non-tradable items are excluded), so the policy stays and\nthe test is updated.\n\nThe only equipment authored with ObjectValue 0 are the three training\nweapons, which are also non-tradable.\n\nTests:\n- Category cases now use a positive ObjectValue and Tradable, so the\n  false cases exercise the category filter instead of the value guard.\n- Eligibility_ZeroObjectValueEquipment_IsNotEligible for the six\n  equipment categories.\n- Eligibility_NonTradableEquipment_IsNotEligible.\n\nRefs: #951\n",
+      "date": "2026-12-08T21:16:15-03:00",
+      "files": [
+        "Project Grimhold/Assets/Tests/EditMode/Editor/Commerce/BuybackLedgerTests.cs"
+      ],
+      "originalType": "test",
+      "originalScope": "commerce",
+      "originalSection": "Tests",
+      "breaking": false,
+      "reverts": null,
+      "section": "Tests",
+      "confidence": "explicit",
+      "systems": [
+        "Combat",
+        "Inventory & Loot",
+        "Build & Tooling",
+        "Tests"
+      ],
+      "evidence": [
+        {
+          "source": "type",
+          "value": "test",
+          "supports": "Tests"
+        },
+        {
+          "source": "message-term",
+          "value": "weapons",
+          "supports": "Combat"
+        },
+        {
+          "source": "message-term",
+          "value": "equipment",
+          "supports": "Inventory & Loot"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/Commerce/BuybackLedgerTests.cs",
+          "supports": "Build & Tooling"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/Commerce/BuybackLedgerTests.cs",
+          "supports": "Tests"
+        },
+        {
+          "source": "message-term",
+          "value": "test",
+          "supports": "Tests"
+        }
+      ],
+      "diagnostics": [],
+      "generic": false,
+      "secondary": true
+    },
     {
       "sha": "362f356309d1338f2c86f6feca2c5424cf3b1a9e",
       "url": "https://github.com/Astro-Rift-Games/ProjectGrimhold/commit/362f356309d1338f2c86f6feca2c5424cf3b1a9e",
