@@ -69,6 +69,7 @@ public sealed class PlayerMissionContributionLedger : NetworkBehaviour
         if (context != null && context.Store != null && context.Store.ProfileId == profileId)
         {
             context.Store.TryApplyMissionProgress(ev);
+            TownMissionProgressReporter.TrySyncContributionRemote(ev, context.Store);
         }
     }
 

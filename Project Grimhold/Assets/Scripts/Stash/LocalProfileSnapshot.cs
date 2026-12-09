@@ -46,6 +46,7 @@ public sealed class LocalProfileSnapshot
     public List<ProgressionReceipt> AppliedProgressionReceipts { get; } = new();
     public List<MissionInstanceState> ActiveMissions { get; } = new();
     public DailyMissionRotationState DailyRotation { get; set; } = new();
+    public WeeklyMissionRotationState WeeklyRotation { get; set; } = new();
     public List<AbilityId> UnlockedAbilities { get; } = new();
     public PreparedAbilityLoadout PreparedAbilities { get; set; }
     public QuickSlotBindings QuickSlots { get; set; }
@@ -77,7 +78,8 @@ public sealed class LocalProfileSnapshot
             RemoteRevision = RemoteRevision,
             InventorySchemaVersion = InventorySchemaVersion,
             RequiresEquipmentHydration = RequiresEquipmentHydration,
-            DailyRotation = DailyRotation != null ? DailyRotation.Clone() : new DailyMissionRotationState()
+            DailyRotation = DailyRotation != null ? DailyRotation.Clone() : new DailyMissionRotationState(),
+            WeeklyRotation = WeeklyRotation != null ? WeeklyRotation.Clone() : new WeeklyMissionRotationState()
         };
 
         clone.Stash.AddRange(Stash);
@@ -89,7 +91,7 @@ public sealed class LocalProfileSnapshot
         // Deep clone mission instances since they contain mutable dictionaries
         foreach (var mission in ActiveMissions)
         {
-            var clonedMission = new MissionInstanceState(mission.MissionId, mission.State, mission.ClosedRotationWindowId)
+            var clonedMission = new MissionInstanceState(mission.MissionId, mission.State, mission.ClosedRotationWindowId, mission.CycleWindowId)
             {
                 CurrentPhaseIndex = mission.CurrentPhaseIndex
             };

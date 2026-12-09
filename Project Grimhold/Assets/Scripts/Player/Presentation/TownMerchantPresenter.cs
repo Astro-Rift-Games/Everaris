@@ -232,6 +232,16 @@ public sealed class TownMerchantPresenter : NetworkBehaviour
             // The Arcanist's gem offers come from the backend shop state, not from the Fusion merchant stock (TASK-350).
             gemOffers: merchant.MerchantType == TownMerchantType.Arcanist ? MerchantGemOfferSource.CreateRemote() : null);
         _session.TradeCompleted += shopUI.PresentResult;
+        _session.TradeCompleted += result =>
+        {
+            if (result == MerchantTransactionResult.Success)
+            {
+                TownMissionProgressReporter.TryReportTownActivity(
+                    profile.Store,
+                    TownMissionActivityTargets.Trade,
+                    $"trade:{System.Guid.NewGuid():N}");
+            }
+        };
         shopUI.Bind(_session);
 
         if (merchant.MerchantType != TownMerchantType.General && profile.SupportsUpgrades)

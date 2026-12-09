@@ -237,8 +237,16 @@ public sealed class TownGemPieceOperationSession : IDisposable
 
     private void OnSucceeded()
     {
+        string txId = Request.transactionId;
         _selectedId = null;
         Request = default;
+        if (!string.IsNullOrEmpty(txId))
+        {
+            TownMissionProgressReporter.TryReportTownActivity(
+                _store,
+                TownMissionActivityTargets.GemOperation,
+                $"gempiece:{txId}");
+        }
     }
 
     private void OnFlowChanged()

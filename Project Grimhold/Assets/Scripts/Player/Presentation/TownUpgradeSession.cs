@@ -130,6 +130,13 @@ public sealed class TownUpgradeSession : IDisposable
                 ? await _coordinator.UpgradeItemAsync(Request, _store) : StashTransferOutcome.Unavailable();
             Message = OutcomeMessage(result);
             MessageKind = OutcomeKind(result);
+            if (result.Status is StashTransferStatus.Success or StashTransferStatus.Diverged)
+            {
+                TownMissionProgressReporter.TryReportTownActivity(
+                    _store,
+                    TownMissionActivityTargets.Upgrade,
+                    $"upgrade:{Request.transactionId}");
+            }
         }
         finally
         {

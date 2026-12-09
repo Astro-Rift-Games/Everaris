@@ -64,6 +64,14 @@ public sealed class RemoteMissionClaimService : MonoBehaviour, IRemoteMissionCla
             return mission.Id;
         }
 
+        if (mission.Type == MissionType.Semanal)
+        {
+            string weeklyWindowId = _store != null
+                ? _store.GetCurrentWeeklyRotationWindow().WindowId
+                : WeeklyMissionRotationEngine.ComputeWindow(DateTimeOffset.UtcNow).WindowId;
+            return $"{mission.Id}:{weeklyWindowId}";
+        }
+
         string windowId = _store != null
             ? _store.GetCurrentDailyRotationWindow().WindowId
             : DailyContractRotationEngine.ComputeWindow(DateTimeOffset.UtcNow).WindowId;
@@ -79,7 +87,7 @@ public sealed class RemoteMissionClaimService : MonoBehaviour, IRemoteMissionCla
 
         if (!_store.CanClaimMission(mission, out string reason))
         {
-            var failureResult = reason != null && reason.Contains("Espacio insuficiente en el Alijo")
+            var failureResult = reason != null && reason.Contains("Espacio insuficiente")
                 ? StashOperationResult.InventoryFull
                 : StashOperationResult.InvalidInventory;
             return (failureResult, reason);
@@ -112,12 +120,31 @@ public sealed class RemoteMissionClaimService : MonoBehaviour, IRemoteMissionCla
         if (response.success)
         {
             _pendingTransactionIds.Remove(claimKey);
+            IReadOnlyList<StashItem> grantedItems = null;
             try
             {
+                if (response.data.grantedGems != null && response.data.grantedGems.Length > 0)
+                {
+                    if (_store.LootCatalog == null ||
+                        !ApplicationStashServiceBootstrapper.TryNormalizeItems(
+                            response.data.grantedGems,
+                            _store.LootCatalog,
+                            "mission-claim",
+                            out var normalizedGems,
+                            _store.InventorySchemaVersion))
+                    {
+                        Debug.LogError($"[RemoteMissionClaimService] Backend granted gems for '{mission.Id}' could not be normalized locally; reconciling.");
+                        _ = ReconcileSafelyAsync();
+                        return (StashOperationResult.HydrationFailed, "Error al sincronizar la gema de recompensa.");
+                    }
+                    grantedItems = normalizedGems;
+                }
+
                 var commitResult = _store.TryClaimMissionWithAuthority(
                     mission,
                     authoritativeCurrency: response.data.currency,
-                    authoritativeRevision: response.data.revision);
+                    authoritativeRevision: response.data.revision,
+                    authoritativeGrantedItems: grantedItems);
 
                 if (commitResult != StashOperationResult.Success)
                 {
@@ -133,7 +160,9 @@ public sealed class RemoteMissionClaimService : MonoBehaviour, IRemoteMissionCla
                 return (StashOperationResult.PersistenceFailed, "Error local tras confirmar el reclamo en el servidor.");
             }
 
-            return (StashOperationResult.Success, $"¡Recompensa del contrato '{mission.Title}' reclamada con éxito!");
+            return (StashOperationResult.Success, grantedItems != null && grantedItems.Count > 0
+                ? $"¡Recompensa del contrato '{mission.Title}' reclamada con éxito! Gema añadida al Inventario."
+                : $"¡Recompensa del contrato '{mission.Title}' reclamada con éxito!");
         }
 
         if (response.error.error == BackendErrorUtility.Unauthorized)
@@ -143,9 +172,14 @@ public sealed class RemoteMissionClaimService : MonoBehaviour, IRemoteMissionCla
         }
 
         // Terminal rejections clear the pending transactionId so a later valid attempt gets a fresh id.
-        if (response.error.error is "MISSION_ALREADY_CLAIMED" or "MISSION_NOT_FOUND" or "VALIDATION_FAILED" or "TRANSACTION_ID_REUSED")
+        if (response.error.error is "MISSION_ALREADY_CLAIMED" or "MISSION_NOT_FOUND" or "VALIDATION_FAILED" or "TRANSACTION_ID_REUSED" or "MISSION_EXPIRED" or "MISSION_NOT_COMPLETED")
         {
             _pendingTransactionIds.Remove(claimKey);
+        }
+
+        if (response.error.error == "MISSION_EXPIRED")
+        {
+            _store?.EnsureWeeklyMissionsCurrent();
         }
 
         _ = ReconcileSafelyAsync();
@@ -153,6 +187,9 @@ public sealed class RemoteMissionClaimService : MonoBehaviour, IRemoteMissionCla
         {
             "RESERVATION_PENDING" => (StashOperationResult.ReservationPending, "No podés reclamar contratos con una incursión pendiente."),
             "MISSION_ALREADY_CLAIMED" => (StashOperationResult.AlreadyApplied, "Esta recompensa de contrato ya fue reclamada."),
+            "MISSION_EXPIRED" => (StashOperationResult.InvalidInventory, "La misión semanal expiró al finalizar el ciclo."),
+            "MISSION_NOT_COMPLETED" => (StashOperationResult.InvalidInventory, "La misión aún no está completada."),
+            "INVENTORY_FULL" => (StashOperationResult.InventoryFull, "Espacio insuficiente en el Inventario para recibir la gema de recompensa."),
             "REVISION_CONFLICT" => (StashOperationResult.InvalidInventory, "El perfil se sincronizó con el servidor. Intentá reclamar nuevamente."),
             "MISSION_NOT_FOUND" or "VALIDATION_FAILED" or "TRANSACTION_RETENTION_EXCEEDED" or "TRANSACTION_ID_REUSED" =>
                 (StashOperationResult.InvalidInventory, $"Reclamo rechazado por el servidor ({response.error.error})."),
