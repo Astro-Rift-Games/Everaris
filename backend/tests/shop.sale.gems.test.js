@@ -119,9 +119,9 @@ test('NPC sale and buyback of gems and of pieces with installed gems', async t =
 
   const LOOSE = [
     ['GEM_SWIFTNESS_FRAGMENT', undefined, 15], ['GEM_SWIFTNESS_SHARD', undefined, 60], ['GEM_SWIFTNESS_GEM', undefined, 225],
-    ['GEM_FIRE_SHARD', undefined, 60], ['GEM_SWIFTNESS_PERFECT', undefined, 825],
-    ['GEM_SWIFTNESS_PERFECT', 'FORTITUDE', 1050], ['GEM_FIRE_PERFECT', 'MANA', 1050],
-    ['GEM_SWIFTNESS_PERFECT', 'RECOVERY', 1300], ['GEM_FIRE_PERFECT', 'HEALING', 1300], ['GEM_HEALING_GEM', undefined, 450]
+    ['GEM_FIRE_GEM', undefined, 225], ['GEM_SWIFTNESS_PERFECT', undefined, 825],
+    ['GEM_SWIFTNESS_PERFECT', 'FORTITUDE', 1050], ['GEM_ENERGY_PERFECT', 'MANA', 1050],
+    ['GEM_SWIFTNESS_PERFECT', 'RECOVERY', 1300], ['GEM_ENERGY_PERFECT', 'HEALING', 1300], ['GEM_HEALING_GEM', undefined, 450]
   ];
   for (const [lootId, secondary, expected] of LOOSE) {
     await t.test(`S4: a loose ${lootId}${secondary ? ` with ${secondary}` : ''} sells for its own table value, ${expected}`, async () => {

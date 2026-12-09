@@ -3,8 +3,8 @@ using System.Collections.Generic;
 
 /// <summary>
 /// Pure Arcanist gem fusion rules (Doc 25 section 5, TASK-347): exactly three gems of the same type and size become one
-/// gem of the next size on the Fragment, Shard, Gem, Perfect ladder. Success is 100%. Elemental gems fuse too; special
-/// gems (Gem size only) and Perfect gems never do. Mirrors backend gem fusion config; the backend parity test parses the
+/// gem of the next size on the Fragment, Shard, Gem, Perfect ladder. Success is 100%. Only conventional gems fuse: elemental
+/// and special gems (single size, Doc 25 sections 2 and 5, TASK-362) and Perfect gems never do. Mirrors backend gem fusion config; the backend parity test parses the
 /// constants below literally, so keep their declarations in the plain <c>public const T Name = value;</c> shape.
 /// The client only previews; the backend owns the secondary effect roll and the new instance identity.
 /// </summary>
@@ -36,7 +36,7 @@ public static class GemFusionRules
         InvalidInput = 1,
         /// <summary>The three gems differ in type or size.</summary>
         Mismatch = 2,
-        /// <summary>The gems are Perfect (no next size) or special (never fused).</summary>
+        /// <summary>The gems are Perfect (no next size), elemental or special (single size, never fused).</summary>
         MaxSize = 3,
         /// <summary>The Inventory cannot receive the fused gem; only reported by the overload that knows the Inventory occupancy.</summary>
         InventoryFull = 4
@@ -122,7 +122,7 @@ public static class GemFusionRules
 
     /// <summary>
     /// Probability of a spontaneous secondary effect shown to the player for the output of a fusion. Only conventional
-    /// Perfect outputs roll it (TASK-347 decision); elemental and every smaller output show 0.
+    /// Perfect outputs roll it (TASK-347 decision); every other output shows 0.
     /// </summary>
     public static float GetSecondaryChance(GemType outputType, GemSize outputSize) =>
         outputSize == GemSize.Perfect && GemCatalogRules.GetFamily(outputType) == GemFamily.Conventional
@@ -169,7 +169,9 @@ public static class GemFusionRules
         for (int i = 1; i < GemsRequired; i++)
             if (entries[i].Type != first.Type || entries[i].Size != first.Size) return new Preview(Reason.Mismatch);
 
-        if (GemCatalogRules.GetFamily(first.Type) == GemFamily.Special ||
+        // Elemental and special gems have a single size and never fuse: rejected before any cost or output is derived.
+        GemFamily family = GemCatalogRules.GetFamily(first.Type);
+        if (family == GemFamily.Elemental || family == GemFamily.Special ||
             !TryGetOutputSize(first.Size, out GemSize outputSize) ||
             !TryGetGoldCost(first.Size, out int gold) ||
             !GemCatalogRules.TryGetEntry(first.Type, outputSize, out GemCatalogEntry output))

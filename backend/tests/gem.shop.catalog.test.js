@@ -1,7 +1,7 @@
 'use strict';
-// TASK-350 S6 (Doc 25 section 13, Doc 23 section 3): the gem catalog. Every conventional and elemental type is a permanent offer at
-// sizes Fragmento (50 Gold, weekly stock 6) and Esquirla (200 Gold, weekly stock 3); two Gema-size types (750 Gold, stock 1) rotate
-// each week. Perfect gems, special gems and the Attunement Gem are never offered. Only the Arcanist sells gems. The weapon, armor,
+// TASK-350 S6 (Doc 25 section 13, Doc 23 section 3): the gem catalog. Every conventional type is a permanent offer at
+// sizes Fragmento (50 Gold, weekly stock 6) and Esquirla (200 Gold, weekly stock 3); the elemental gems have one size (TASK-362), so they
+// have no permanent offer; two Gema-size types (conventional or elemental, 750 Gold, stock 1) rotate each week. Perfect gems, special gems and the Attunement Gem are never offered. Only the Arcanist sells gems. The weapon, armor,
 // utility, demand and permanent offers of a week are unchanged by the gem catalog (pinned against the output captured before it).
 const test = require('node:test');
 const assert = require('node:assert/strict');
@@ -30,12 +30,13 @@ test('the gem catalog numbers live in the commerce configuration, next to the re
   });
 });
 
-test('S6: 26 permanent offers, every conventional and elemental type at Fragmento (50 Gold, stock 6) and Esquirla (200 Gold, stock 3)', () => {
+test('S6 + TASK-362: 18 permanent offers, every conventional type at Fragmento (50 Gold, stock 6) and Esquirla (200 Gold, stock 3), none elemental', () => {
   for (const weekId of YEAR.slice(0, 6)) {
     const { permanentGems } = rotation.getWeeklyRotation(at(weekId));
-    assert.equal(permanentGems.length, 26, weekId);
+    assert.equal(permanentGems.length, 18, weekId);
     assert.deepEqual(permanentGems.map(offer => offer.lootId),
-      [...TYPES.map(type => `GEM_${type}_FRAGMENT`), ...TYPES.map(type => `GEM_${type}_SHARD`)], `${weekId}: every type, both sizes, in catalog order`);
+      [...CONVENTIONAL.map(type => `GEM_${type}_FRAGMENT`), ...CONVENTIONAL.map(type => `GEM_${type}_SHARD`)], `${weekId}: every conventional type, both sizes, in catalog order`);
+    assert.equal(permanentGems.some(offer => ELEMENTAL.some(type => offer.lootId.startsWith(`GEM_${type}_`))), false, `${weekId}: no elemental permanent offer`);
     for (const offer of permanentGems) {
       const fragment = offer.lootId.endsWith('_FRAGMENT');
       assert.deepEqual(offer, { lootId: offer.lootId, merchant: 'arcanist', objectValue: fragment ? 20 : 60,
@@ -86,7 +87,7 @@ test('S6: Perfect gems, special gems and the Attunement Gem are never offered in
     for (const offer of offered) assert.equal(forbidden(offer.lootId), false, `${weekId}: ${offer.lootId} is not a purchasable offer`);
     for (const offer of gemOffersOf(week)) assert.ok(shop.GEM_CATALOG[offer.lootId], offer.lootId);
   }
-  // Prices exist for the three conventional/elemental sizes only; nothing else has a buy price.
+  // Prices exist for the three conventional sizes and the elemental gem; nothing else has a buy price.
   for (const lootId of Object.keys(shop.GEM_CATALOG)) {
     const gem = shop.GEM_CATALOG[lootId];
     assert.equal(shop.gemBuyPrice(lootId) !== null, gem.family !== 'special' && gem.size !== 'PERFECT', lootId);
@@ -120,7 +121,7 @@ test('S6 (user decision): the Rune Fragment is a permanent, unlimited offer of t
   assert.equal(rotation.isAllowedByMerchant('general', 'sell', 'RES_RUNE_FRAGMENT'), true);
   assert.equal(EconomyTelemetry.purchaseOfferType('RES_RUNE_FRAGMENT'), 'consumable', 'booked like the permanent consumables');
   // The Attunement Gem, the Perfect and the special gems stay out of every purchase catalog.
-  for (const lootId of ['RES_ATTUNEMENT_GEM', 'GEM_FIRE_PERFECT', 'GEM_HEALING_GEM']) assert.equal(shop.isItemBuyable(lootId), false, lootId);
+  for (const lootId of ['RES_ATTUNEMENT_GEM', 'GEM_ENERGY_PERFECT', 'GEM_HEALING_GEM']) assert.equal(shop.isItemBuyable(lootId), false, lootId);
 });
 
 test('S6: the catalog keeps every other offer of a week exactly as it was (pinned against the output before the gem catalog)', () => {
@@ -151,7 +152,7 @@ test('S6: the catalog keeps every other offer of a week exactly as it was (pinne
 
 test('S6 + Doc 23 section 3: only the Arcanist sells gems; the General merchant and the Blacksmith do not', () => {
   const buyable = Object.keys(shop.GEM_CATALOG).filter(lootId => shop.gemBuyPrice(lootId) !== null);
-  assert.equal(buyable.length, 39, '13 conventional/elemental types at three sizes');
+  assert.equal(buyable.length, 9 * 3 + 4, '9 conventional types at three sizes and the 4 elemental gems');
   for (const lootId of buyable) {
     assert.equal(rotation.isAllowedByMerchant('arcanist', 'buy', lootId), true, `arcanist sells ${lootId}`);
     assert.equal(rotation.isAllowedByMerchant('general', 'buy', lootId), false, `general does not sell ${lootId}`);
@@ -175,7 +176,7 @@ test('S6 + Doc 23 section 3: only the Arcanist sells gems; the General merchant 
   assert.equal(rotation.isAllowedByMerchant('general', 'buy', 'CON_HEALTH_POTION'), true);
 
   const arcanist = rotation.getMerchantOffers('arcanist', at(WEEK));
-  assert.equal(arcanist.permanentGems.length, 26); assert.equal(arcanist.rotatingGems.length, 2);
+  assert.equal(arcanist.permanentGems.length, 18); assert.equal(arcanist.rotatingGems.length, 2);
   for (const merchant of ['general', 'blacksmith']) {
     const offers = rotation.getMerchantOffers(merchant, at(WEEK));
     assert.equal(offers.permanentGems, undefined, `${merchant} exposes no gem offers`); assert.equal(offers.rotatingGems, undefined);
@@ -185,14 +186,14 @@ test('S6 + Doc 23 section 3: only the Arcanist sells gems; the General merchant 
 test('S6: the catalog view decorates every gem offer with the stock remaining for that player (never negative) and the merchant', () => {
   const week = rotation.getWeeklyRotation(at(WEEK));
   const [first, second] = week.rotatingGems.map(offer => offer.lootId);
-  const view = rotation.getGemCatalogView(at(WEEK), new Map([['GEM_FIRE_FRAGMENT', 2], ['GEM_FIRE_SHARD', 3], [first, 1], ['GEM_ICE_FRAGMENT', 99]]));
+  const view = rotation.getGemCatalogView(at(WEEK), new Map([['GEM_FOCUS_FRAGMENT', 2], ['GEM_FOCUS_SHARD', 3], [first, 1], ['GEM_ENERGY_FRAGMENT', 99]]));
   assert.deepEqual(Object.keys(view), ['merchant', 'weekId', 'nextRotationTimestamp', 'permanentGems', 'rotatingGems']);
   assert.equal(view.merchant, 'arcanist'); assert.equal(view.weekId, WEEK);
   assert.equal(view.nextRotationTimestamp, Date.UTC(2026, 10, 23));
   const remaining = lootId => gemOffersOf(view).find(offer => offer.lootId === lootId).remainingStock;
-  assert.equal(remaining('GEM_FIRE_FRAGMENT'), 4); assert.equal(remaining('GEM_FIRE_SHARD'), 0);
-  assert.equal(remaining('GEM_ICE_FRAGMENT'), 0, 'an over-spent counter never reports negative stock');
-  assert.equal(remaining('GEM_ICE_SHARD'), 3); assert.equal(remaining('GEM_MANA_FRAGMENT'), 6);
+  assert.equal(remaining('GEM_FOCUS_FRAGMENT'), 4); assert.equal(remaining('GEM_FOCUS_SHARD'), 0);
+  assert.equal(remaining('GEM_ENERGY_FRAGMENT'), 0, 'an over-spent counter never reports negative stock');
+  assert.equal(remaining('GEM_ENERGY_SHARD'), 3); assert.equal(remaining('GEM_MANA_FRAGMENT'), 6);
   assert.equal(remaining(first), 0); assert.equal(remaining(second), 1);
   for (const offer of gemOffersOf(view)) assert.equal(offer.merchant, 'arcanist');
   // The view carries no write: the same view without purchases is the full stock.
@@ -200,7 +201,7 @@ test('S6: the catalog view decorates every gem offer with the stock remaining fo
 });
 
 test('telemetry: a gem purchase is its own offer type (append-only enum) and the event validates', () => {
-  assert.equal(EconomyTelemetry.purchaseOfferType('GEM_FIRE_FRAGMENT'), 'gem');
+  assert.equal(EconomyTelemetry.purchaseOfferType('GEM_FOCUS_FRAGMENT'), 'gem');
   assert.equal(EconomyTelemetry.purchaseOfferType('GEM_MANA_GEM'), 'gem');
   for (const [lootId, type] of [['CON_HEALTH_POTION', 'consumable'], ['arming_sword', 'weapon'], ['heavy_armor_helmet', 'armor'], ['CON_LOCKPICK', 'utility'], ['RES_SLIME_GEL', 'other']]) {
     assert.equal(EconomyTelemetry.purchaseOfferType(lootId), type, `${lootId} keeps its type`);

@@ -18,9 +18,9 @@ const NEXT_WEEK = '2026-11-23';
 const NOW = Date.parse('2026-11-18T10:00:00Z');
 const NEXT_NOW = Date.parse('2026-11-25T10:00:00Z');
 const GOLD = 5000;
-const FIRE_FRAGMENT = 'GEM_FIRE_FRAGMENT';
-const ICE_FRAGMENT = 'GEM_ICE_FRAGMENT';
-const FIRE_SHARD = 'GEM_FIRE_SHARD';
+const FOCUS_FRAGMENT = 'GEM_FOCUS_FRAGMENT';
+const ENERGY_FRAGMENT = 'GEM_ENERGY_FRAGMENT';
+const FOCUS_SHARD = 'GEM_FOCUS_SHARD';
 const emptyEquipment = () => Object.fromEntries(EQUIPMENT_SLOTS.map(slot => [slot, null]));
 const filler = slot => ({ slot, lootId: 'RES_WITHERED_BONE', amount: 1 });
 const accountId = new mongoose.Types.ObjectId().toString();
@@ -78,47 +78,47 @@ test('buying gems at the Arcanist', async t => {
   }
 
   await t.test('D: buying two Fragmento spends 100 Gold and issues two individual gem instances with Origin Town, one slot each', async () => {
-    const response = await trade([line(FIRE_FRAGMENT, 2)]);
+    const response = await trade([line(FOCUS_FRAGMENT, 2)]);
     assert.equal(response.alreadySecured, false); assert.equal(response.currency, GOLD - 100); assert.equal(response.revision, 5);
     assert.equal(stored.inventory.currency, GOLD - 100);
     assert.equal(stored.inventory.loadout.length, 2);
     const [first, second] = stored.inventory.loadout;
     assert.deepEqual([first.slot, second.slot], [0, 1]);
     for (const entry of stored.inventory.loadout) {
-      assert.equal(entry.lootId, FIRE_FRAGMENT); assert.equal(entry.amount, 1, 'a gem is never stacked');
+      assert.equal(entry.lootId, FOCUS_FRAGMENT); assert.equal(entry.amount, 1, 'a gem is never stacked');
       assert.deepEqual(Object.keys(entry.instance).sort(), ['instanceId', 'origin']);
       assert.equal(entry.instance.origin, 'town'); assert.match(entry.instance.instanceId, /^[a-f0-9]{24}$/);
     }
     assert.notEqual(first.instance.instanceId, second.instance.instanceId, 'each unit has its own id');
     assert.deepEqual(response.loadout, stored.inventory.loadout);
     assert.ok(validInventory(stored.inventory));
-    assert.equal(stored.inventory.weeklyStock.weekId, WEEK); assert.equal(purchasedOf(FIRE_FRAGMENT), 2);
+    assert.equal(stored.inventory.weeklyStock.weekId, WEEK); assert.equal(purchasedOf(FOCUS_FRAGMENT), 2);
     assert.equal(writes, 1); assert.equal(stored.appliedShopReceipts.length, 1);
     assert.equal(stored.appliedShopReceipts[0].type, 'trade'); assert.equal(stored.appliedShopReceipts[0].totalAmount, 100);
   });
 
   await t.test('D: Esquirla costs 200 and a Gema of the week 750, each bought into the loadout as its own instance', async () => {
     const [gem] = rotatingIds();
-    await trade([line(FIRE_SHARD, 3), line(gem)]);
+    await trade([line(FOCUS_SHARD, 3), line(gem)]);
     assert.equal(stored.inventory.currency, GOLD - 3 * 200 - 750);
-    assert.deepEqual(stored.inventory.loadout.map(entry => entry.lootId), [FIRE_SHARD, FIRE_SHARD, FIRE_SHARD, gem]);
+    assert.deepEqual(stored.inventory.loadout.map(entry => entry.lootId), [FOCUS_SHARD, FOCUS_SHARD, FOCUS_SHARD, gem]);
     assert.equal(new Set(stored.inventory.loadout.map(entry => entry.instance.instanceId)).size, 4);
-    assert.equal(purchasedOf(FIRE_SHARD), 3); assert.equal(purchasedOf(gem), 1);
+    assert.equal(purchasedOf(FOCUS_SHARD), 3); assert.equal(purchasedOf(gem), 1);
   });
 
   await t.test('E: the 7th Fragmento of a type in a week is rejected and nothing changes, in one cart and across carts', async () => {
-    await rejected([[line(FIRE_FRAGMENT, 7)], {}], 'STOCK_EXHAUSTED');
-    await trade([line(FIRE_FRAGMENT, 6)]);
-    assert.equal(purchasedOf(FIRE_FRAGMENT), 6); assert.equal(stored.inventory.currency, GOLD - 300);
-    await rejected([[line(FIRE_FRAGMENT, 1)], {}], 'STOCK_EXHAUSTED');
+    await rejected([[line(FOCUS_FRAGMENT, 7)], {}], 'STOCK_EXHAUSTED');
+    await trade([line(FOCUS_FRAGMENT, 6)]);
+    assert.equal(purchasedOf(FOCUS_FRAGMENT), 6); assert.equal(stored.inventory.currency, GOLD - 300);
+    await rejected([[line(FOCUS_FRAGMENT, 1)], {}], 'STOCK_EXHAUSTED');
   });
 
   await t.test('E: the 4th Esquirla of a type in a week is rejected; the message reports what remains', async () => {
-    await trade([line(FIRE_SHARD, 3)]);
-    await assert.rejects(() => trade([line(FIRE_SHARD, 1)]), error => error.errorCode === 'STOCK_EXHAUSTED' && /Remaining available: 0/.test(error.message));
-    await rejected([[line(FIRE_SHARD, 1)], {}], 'STOCK_EXHAUSTED');
+    await trade([line(FOCUS_SHARD, 3)]);
+    await assert.rejects(() => trade([line(FOCUS_SHARD, 1)]), error => error.errorCode === 'STOCK_EXHAUSTED' && /Remaining available: 0/.test(error.message));
+    await rejected([[line(FOCUS_SHARD, 1)], {}], 'STOCK_EXHAUSTED');
     const fresh = character(accountId); stored = fresh;
-    await assert.rejects(() => trade([line(FIRE_SHARD, 4)]), error => error.errorCode === 'STOCK_EXHAUSTED' && /Remaining available: 3/.test(error.message));
+    await assert.rejects(() => trade([line(FOCUS_SHARD, 4)]), error => error.errorCode === 'STOCK_EXHAUSTED' && /Remaining available: 3/.test(error.message));
   });
 
   await t.test('E: a Gema of the week has stock 1 per type: the second unit is rejected, and only the offered types are on sale', async () => {
@@ -135,69 +135,81 @@ test('buying gems at the Arcanist', async t => {
   });
 
   await t.test('E: stock is per loot id and per player: another type and another player are unaffected', async () => {
-    await trade([line(FIRE_FRAGMENT, 6)]);
-    await rejected([[line(FIRE_FRAGMENT)], {}], 'STOCK_EXHAUSTED');
-    await trade([line(ICE_FRAGMENT, 6), line(FIRE_SHARD, 3)]);
-    assert.equal(purchasedOf(ICE_FRAGMENT), 6); assert.equal(purchasedOf(FIRE_SHARD), 3); assert.equal(purchasedOf(FIRE_FRAGMENT), 6);
+    await trade([line(FOCUS_FRAGMENT, 6)]);
+    await rejected([[line(FOCUS_FRAGMENT)], {}], 'STOCK_EXHAUSTED');
+    await trade([line(ENERGY_FRAGMENT, 6), line(FOCUS_SHARD, 3)]);
+    assert.equal(purchasedOf(ENERGY_FRAGMENT), 6); assert.equal(purchasedOf(FOCUS_SHARD), 3); assert.equal(purchasedOf(FOCUS_FRAGMENT), 6);
     // Another player starts from a full stock of the same loot id in the same week.
     stored = character(otherAccountId);
-    await trade([line(FIRE_FRAGMENT, 6)]);
-    assert.equal(purchasedOf(FIRE_FRAGMENT), 6); assert.equal(stored.inventory.currency, GOLD - 300);
+    await trade([line(FOCUS_FRAGMENT, 6)]);
+    assert.equal(purchasedOf(FOCUS_FRAGMENT), 6); assert.equal(stored.inventory.currency, GOLD - 300);
   });
 
   await t.test('E: a new week restores the full stock with no carry-over of the unspent or the spent units', async () => {
-    await trade([line(FIRE_FRAGMENT, 2)]);
-    assert.equal(purchasedOf(FIRE_FRAGMENT), 2);
+    await trade([line(FOCUS_FRAGMENT, 2)]);
+    assert.equal(purchasedOf(FOCUS_FRAGMENT), 2);
     t.mock.timers.setTime(NEXT_NOW);
     // Four units were left unspent last week: they are lost, not added (6, never 10).
-    await assert.rejects(() => trade([line(FIRE_FRAGMENT, 7)], { weekId: NEXT_WEEK }), error => error.errorCode === 'STOCK_EXHAUSTED' && /Remaining available: 6/.test(error.message));
-    await trade([line(FIRE_FRAGMENT, 6)], { weekId: NEXT_WEEK });
+    await assert.rejects(() => trade([line(FOCUS_FRAGMENT, 7)], { weekId: NEXT_WEEK }), error => error.errorCode === 'STOCK_EXHAUSTED' && /Remaining available: 6/.test(error.message));
+    await trade([line(FOCUS_FRAGMENT, 6)], { weekId: NEXT_WEEK });
     assert.equal(stored.inventory.weeklyStock.weekId, NEXT_WEEK);
-    assert.equal(purchasedOf(FIRE_FRAGMENT), 6, 'the counter of the old week is gone, only this week is recorded');
-    await rejected([[line(FIRE_FRAGMENT)], { weekId: NEXT_WEEK }], 'STOCK_EXHAUSTED');
+    assert.equal(purchasedOf(FOCUS_FRAGMENT), 6, 'the counter of the old week is gone, only this week is recorded');
+    await rejected([[line(FOCUS_FRAGMENT)], { weekId: NEXT_WEEK }], 'STOCK_EXHAUSTED');
   });
 
   await t.test('E: a week that rolled over while the client was open is rejected as ROTATION_EXPIRED without changes', async () => {
-    await rejected([[line(FIRE_FRAGMENT)], { weekId: '2026-11-09' }], 'ROTATION_EXPIRED');
+    await rejected([[line(FOCUS_FRAGMENT)], { weekId: '2026-11-09' }], 'ROTATION_EXPIRED');
     t.mock.timers.setTime(NEXT_NOW);
-    await rejected([[line(FIRE_FRAGMENT)], { weekId: WEEK }], 'ROTATION_EXPIRED');
+    await rejected([[line(FOCUS_FRAGMENT)], { weekId: WEEK }], 'ROTATION_EXPIRED');
   });
 
   await t.test('D: a purchase that does not fit is rejected atomically with INVENTORY_FULL: no Gold and no stock consumed', async () => {
     stored.inventory.loadout = Array.from({ length: 29 }, (_, slot) => filler(slot));
-    await rejected([[line(FIRE_FRAGMENT, 2)], {}], 'INVENTORY_FULL');
-    assert.equal(purchasedOf(FIRE_FRAGMENT), 0); assert.equal(stored.inventory.currency, GOLD);
+    await rejected([[line(FOCUS_FRAGMENT, 2)], {}], 'INVENTORY_FULL');
+    assert.equal(purchasedOf(FOCUS_FRAGMENT), 0); assert.equal(stored.inventory.currency, GOLD);
     assert.deepEqual(events.map(event => [event.operation, event.details.source]), [['capacity_block', 'trade']], 'only the existing capacity-block analytics is recorded');
-    await trade([line(FIRE_FRAGMENT, 1)]);
+    await trade([line(FOCUS_FRAGMENT, 1)]);
     assert.equal(stored.inventory.loadout.length, 30, 'one free slot fits exactly one gem');
-    assert.equal(purchasedOf(FIRE_FRAGMENT), 1);
+    assert.equal(purchasedOf(FOCUS_FRAGMENT), 1);
   });
 
   await t.test('D: not enough Gold is rejected INSUFFICIENT_FUNDS with the stock untouched', async () => {
     stored.inventory.currency = 99;
-    await rejected([[line(FIRE_FRAGMENT, 2)], {}], 'INSUFFICIENT_FUNDS');
-    assert.equal(purchasedOf(FIRE_FRAGMENT), 0);
+    await rejected([[line(FOCUS_FRAGMENT, 2)], {}], 'INSUFFICIENT_FUNDS');
+    assert.equal(purchasedOf(FOCUS_FRAGMENT), 0);
   });
 
   await t.test('D: replaying a transaction id returns the stored result without spending again; a different cart under the id is refused', async () => {
-    const body = { transactionId: 'same', expectedRevision: 4, weekId: WEEK, purchases: [line(FIRE_FRAGMENT, 2)], sales: [] };
+    const body = { transactionId: 'same', expectedRevision: 4, weekId: WEEK, purchases: [line(FOCUS_FRAGMENT, 2)], sales: [] };
     const first = await Inventory.shopTrade(accountId, body);
     const replay = await Inventory.shopTrade(accountId, body);
     assert.equal(first.alreadySecured, false); assert.equal(replay.alreadySecured, true);
     assert.deepEqual({ ...replay, alreadySecured: false }, first);
-    assert.equal(stored.inventory.currency, GOLD - 100); assert.equal(purchasedOf(FIRE_FRAGMENT), 2); assert.equal(writes, 1);
+    assert.equal(stored.inventory.currency, GOLD - 100); assert.equal(purchasedOf(FOCUS_FRAGMENT), 2); assert.equal(writes, 1);
     assert.equal(stored.inventory.loadout.length, 2);
-    await assert.rejects(() => Inventory.shopTrade(accountId, { ...body, purchases: [line(FIRE_FRAGMENT, 3)] }), { errorCode: 'TRANSACTION_ID_REUSED' });
+    await assert.rejects(() => Inventory.shopTrade(accountId, { ...body, purchases: [line(FOCUS_FRAGMENT, 3)] }), { errorCode: 'TRANSACTION_ID_REUSED' });
     assert.equal(writes, 1);
     await EconomyTelemetry.flush(); assert.equal(events.length, 1, 'the replay emits no second event');
   });
 
   await t.test('D: a stale revision is a REVISION_CONFLICT and consumes no stock', async () => {
-    await rejected([[line(FIRE_FRAGMENT)], { expectedRevision: 3 }], 'REVISION_CONFLICT');
+    await rejected([[line(FOCUS_FRAGMENT)], { expectedRevision: 3 }], 'REVISION_CONFLICT');
+  });
+
+  await t.test('TASK-362: the elemental gems have no permanent offer and their removed sizes are no loot at all: nothing is sold, nothing changes', async () => {
+    for (const type of ['FIRE', 'ICE', 'LIGHTNING', 'TOXIC']) {
+      for (const size of ['FRAGMENT', 'SHARD', 'PERFECT']) {
+        await rejected([[line(`GEM_${type}_${size}`)], {}], 'ITEM_NOT_OFFERED', 404);
+        await rejected([[line(`GEM_${type}_${size}`)], { merchant: 'arcanist' }], 'INVALID_MERCHANT_ITEM', 422);
+      }
+    }
+    const permanent = (await Inventory.getCommercialState(accountId)).offers.permanentGems;
+    assert.equal(permanent.length, 18); assert.ok(permanent.every(offer => !/^GEM_(FIRE|ICE|LIGHTNING|TOXIC)_/.test(offer.lootId)));
+    assert.equal(stored.inventory.currency, GOLD);
   });
 
   await t.test('D: Perfect gems, special gems and the materials are not offered (404 ITEM_NOT_OFFERED, 422 for the Arcanist) and never change anything', async () => {
-    for (const lootId of ['GEM_FIRE_PERFECT', 'GEM_SWIFTNESS_PERFECT', 'GEM_HEALING_GEM', 'GEM_STABILITY_GEM', 'GEM_RECOVERY_GEM', 'RES_ATTUNEMENT_GEM']) {
+    for (const lootId of ['GEM_ENERGY_PERFECT', 'GEM_SWIFTNESS_PERFECT', 'GEM_HEALING_GEM', 'GEM_STABILITY_GEM', 'GEM_RECOVERY_GEM', 'RES_ATTUNEMENT_GEM']) {
       await rejected([[line(lootId)], {}], 'ITEM_NOT_OFFERED', 404);
       await rejected([[line(lootId)], { merchant: 'arcanist' }], 'INVALID_MERCHANT_ITEM', 422);
     }
@@ -205,11 +217,11 @@ test('buying gems at the Arcanist', async t => {
   });
 
   await t.test('merchant: the Arcanist sells gems; the General merchant and the Blacksmith refuse them', async () => {
-    await rejected([[line(FIRE_FRAGMENT)], { merchant: 'general' }], 'INVALID_MERCHANT_ITEM', 422);
-    await rejected([[line(FIRE_FRAGMENT)], { merchant: 'blacksmith' }], 'INVALID_MERCHANT_ITEM', 422);
-    await trade([line(FIRE_FRAGMENT)], { merchant: 'arcanist' });
+    await rejected([[line(FOCUS_FRAGMENT)], { merchant: 'general' }], 'INVALID_MERCHANT_ITEM', 422);
+    await rejected([[line(FOCUS_FRAGMENT)], { merchant: 'blacksmith' }], 'INVALID_MERCHANT_ITEM', 422);
+    await trade([line(FOCUS_FRAGMENT)], { merchant: 'arcanist' });
     assert.equal(stored.appliedShopReceipts[0].intent.merchant, 'arcanist');
-    assert.equal(purchasedOf(FIRE_FRAGMENT), 1);
+    assert.equal(purchasedOf(FOCUS_FRAGMENT), 1);
   });
 
   await t.test('Rune Fragment: a permanent, unlimited General offer at 40 Gold, bought like the Health Potion in the cart and the single purchase', async () => {
@@ -264,13 +276,13 @@ test('buying gems at the Arcanist', async t => {
 
   await t.test('merchant: the Arcanist buys every gem from the player at the General price and keeps each sale in the buyback ledger', async () => {
     const entry = (slot, n, lootId, secondaryEffect) => ({ slot, amount: 1, lootId, instance: { instanceId: n.toString(16).padStart(24, '0'), origin: 'dungeon', ...(secondaryEffect ? { secondaryEffect } : {}) } });
-    const gems = [entry(0, 1, FIRE_FRAGMENT), entry(1, 2, 'GEM_SWIFTNESS_PERFECT', 'FOCUS'), entry(2, 3, 'GEM_HEALING_GEM'), entry(3, 4, 'GEM_FIRE_PERFECT')];
+    const gems = [entry(0, 1, FOCUS_FRAGMENT), entry(1, 2, 'GEM_SWIFTNESS_PERFECT', 'FOCUS'), entry(2, 3, 'GEM_HEALING_GEM'), entry(3, 4, 'GEM_FIRE_GEM')];
     const sales = gems.map(gem => ({ lootId: gem.lootId, amount: 1, sourceSlot: gem.slot }));
     const unit = gem => Inventory.saleUnitValue(gem.lootId, gem.instance);
-    assert.deepEqual(gems.map(unit), [15, 1050, 450, 825]);
+    assert.deepEqual(gems.map(unit), [15, 1050, 450, 225]);
     stored.inventory.loadout = structuredClone(gems);
     const response = await trade([], { sales, merchant: 'arcanist' });
-    assert.equal(response.currency, GOLD + 15 + 1050 + 450 + 825); assert.deepEqual(response.loadout, []);
+    assert.equal(response.currency, GOLD + 15 + 1050 + 450 + 225); assert.deepEqual(response.loadout, []);
     assert.deepEqual(response.buyback.entries.map(({ lootId, amount, unitPrice }) => [lootId, amount, unitPrice]),
       gems.map(gem => [gem.lootId, 1, Math.ceil(unit(gem) * 1.5)]));
     assert.deepEqual(stored.inventory.buyback.entries.map(item => item.instance), gems.map(gem => gem.instance), 'the instances are kept whole');
@@ -281,25 +293,25 @@ test('buying gems at the Arcanist', async t => {
     for (const merchant of ['general', undefined]) {
       stored = character(accountId); stored.inventory.loadout = structuredClone(gems);
       const same = await trade([], { sales, ...(merchant ? { merchant } : {}) });
-      assert.equal(same.currency, GOLD + 15 + 1050 + 450 + 825, String(merchant));
+      assert.equal(same.currency, GOLD + 15 + 1050 + 450 + 225, String(merchant));
     }
   });
 
   await t.test('merchant: the Arcanist still refuses what it never bought, and the Blacksmith still refuses a gem sale', async () => {
-    stored.inventory.loadout = [{ slot: 0, amount: 1, lootId: FIRE_FRAGMENT, instance: { instanceId: 'a'.repeat(24), origin: 'town' } },
+    stored.inventory.loadout = [{ slot: 0, amount: 1, lootId: FOCUS_FRAGMENT, instance: { instanceId: 'a'.repeat(24), origin: 'town' } },
       { slot: 1, lootId: 'RES_ATTUNEMENT_GEM', amount: 1 }, { slot: 2, lootId: 'RES_SLIME_GEL', amount: 1 }];
-    await rejected([[], { merchant: 'blacksmith', sales: [{ lootId: FIRE_FRAGMENT, amount: 1, sourceSlot: 0 }] }], 'INVALID_MERCHANT_ITEM', 422);
+    await rejected([[], { merchant: 'blacksmith', sales: [{ lootId: FOCUS_FRAGMENT, amount: 1, sourceSlot: 0 }] }], 'INVALID_MERCHANT_ITEM', 422);
     await rejected([[], { merchant: 'arcanist', sales: [{ lootId: 'RES_ATTUNEMENT_GEM', amount: 1, sourceSlot: 1 }] }], 'INVALID_MERCHANT_ITEM', 422);
     await rejected([[], { merchant: 'arcanist', sales: [{ lootId: 'RES_SLIME_GEL', amount: 1, sourceSlot: 2 }] }], 'INVALID_MERCHANT_ITEM', 422);
   });
 
   await t.test('schema: below schema 4 a gem cannot be an instance, so the purchase asks for the migration instead of stacking plain gems', async () => {
     stored = character(accountId, 3);
-    await rejected([[line(FIRE_FRAGMENT)], {}], 'INVENTORY_MIGRATION_REQUIRED');
+    await rejected([[line(FOCUS_FRAGMENT)], {}], 'INVENTORY_MIGRATION_REQUIRED');
   });
 
   await t.test('the single-item purchase never sells a gem: stock and week are only enforced by the cart', async () => {
-    for (const lootId of [FIRE_FRAGMENT, FIRE_SHARD, 'GEM_FIRE_GEM', 'GEM_FIRE_PERFECT']) {
+    for (const lootId of [FOCUS_FRAGMENT, FOCUS_SHARD, 'GEM_FIRE_GEM', 'GEM_ENERGY_PERFECT']) {
       const before = structuredClone(stored);
       await assert.rejects(() => Inventory.shopBuy(accountId, lootId, 1, 50, stored.revision, `single-${lootId}`), { errorCode: 'ITEM_NOT_OFFERED', statusCode: 404 });
       assert.deepEqual(stored, before); assert.equal(writes, 0);
@@ -307,21 +319,21 @@ test('buying gems at the Arcanist', async t => {
   });
 
   await t.test('the offers the client receives carry the stock remaining for that player, and a new week shows the full stock', async () => {
-    await trade([line(FIRE_FRAGMENT, 2), line(FIRE_SHARD, 3)]);
+    await trade([line(FOCUS_FRAGMENT, 2), line(FOCUS_SHARD, 3)]);
     const [gem] = rotatingIds(); await trade([line(gem)]);
     const state = await Inventory.getCommercialState(accountId, 'arcanist');
     assert.equal(state.weekId, WEEK); assert.equal(state.currency, stored.inventory.currency);
     const remaining = (list, lootId) => list.find(offer => offer.lootId === lootId).remainingStock;
-    assert.equal(state.offers.permanentGems.length, 26); assert.equal(state.offers.rotatingGems.length, 2);
-    assert.equal(remaining(state.offers.permanentGems, FIRE_FRAGMENT), 4); assert.equal(remaining(state.offers.permanentGems, FIRE_SHARD), 0);
-    assert.equal(remaining(state.offers.permanentGems, ICE_FRAGMENT), 6); assert.equal(remaining(state.offers.permanentGems, 'GEM_ICE_SHARD'), 3);
+    assert.equal(state.offers.permanentGems.length, 18); assert.equal(state.offers.rotatingGems.length, 2);
+    assert.equal(remaining(state.offers.permanentGems, FOCUS_FRAGMENT), 4); assert.equal(remaining(state.offers.permanentGems, FOCUS_SHARD), 0);
+    assert.equal(remaining(state.offers.permanentGems, ENERGY_FRAGMENT), 6); assert.equal(remaining(state.offers.permanentGems, 'GEM_ENERGY_SHARD'), 3);
     assert.equal(remaining(state.offers.rotatingGems, gem), 0);
     assert.equal(state.offers.rotatingGems.find(offer => offer.lootId !== gem).remainingStock, 1);
     assert.ok(state.offers.permanentGems.every(offer => offer.merchant === 'arcanist' && offer.stock >= 3));
     // Every merchant view stays as it was: the General merchant and the Blacksmith expose no gems; the all-merchant view carries them.
     assert.equal((await Inventory.getCommercialState(accountId, 'general')).offers.permanentGems, undefined);
     assert.equal((await Inventory.getCommercialState(accountId, 'blacksmith')).offers.permanentGems, undefined);
-    assert.equal(remaining((await Inventory.getCommercialState(accountId)).offers.permanentGems, FIRE_FRAGMENT), 4);
+    assert.equal(remaining((await Inventory.getCommercialState(accountId)).offers.permanentGems, FOCUS_FRAGMENT), 4);
     // Next week: the counters of this week do not apply.
     t.mock.timers.setTime(NEXT_NOW);
     const next = await Inventory.getCommercialState(accountId, 'arcanist');
@@ -331,25 +343,25 @@ test('buying gems at the Arcanist', async t => {
   });
 
   await t.test('buyback does not consume or restore catalog stock', async () => {
-    await trade([line(FIRE_FRAGMENT, 6)]);
+    await trade([line(FOCUS_FRAGMENT, 6)]);
     const { loadout } = stored.inventory;
-    const sold = await Inventory.shopSell(accountId, FIRE_FRAGMENT, 1, 0, stored.revision, 'sell-one', loadout[0].slot);
-    assert.equal(purchasedOf(FIRE_FRAGMENT), 6, 'selling a gem back to the merchant does not free catalog stock');
-    await rejected([[line(FIRE_FRAGMENT)], {}], 'STOCK_EXHAUSTED');
+    const sold = await Inventory.shopSell(accountId, FOCUS_FRAGMENT, 1, 0, stored.revision, 'sell-one', loadout[0].slot);
+    assert.equal(purchasedOf(FOCUS_FRAGMENT), 6, 'selling a gem back to the merchant does not free catalog stock');
+    await rejected([[line(FOCUS_FRAGMENT)], {}], 'STOCK_EXHAUSTED');
     await Inventory.shopBuyback(accountId, sold.buyback.entries[0].entryId, 1, stored.revision, 'rebuy-one');
-    assert.equal(purchasedOf(FIRE_FRAGMENT), 6, 'buying it back does not consume stock either');
-    assert.equal(stored.inventory.loadout.filter(entry => entry.lootId === FIRE_FRAGMENT).length, 6);
+    assert.equal(purchasedOf(FOCUS_FRAGMENT), 6, 'buying it back does not consume stock either');
+    assert.equal(stored.inventory.loadout.filter(entry => entry.lootId === FOCUS_FRAGMENT).length, 6);
   });
 
   await t.test('telemetry: a confirmed gem purchase is booked as purchase gold of offer type gem; the cart and its units are in the details', async () => {
-    await trade([line(FIRE_FRAGMENT, 2), line(FIRE_SHARD)]);
+    await trade([line(FOCUS_FRAGMENT, 2), line(FOCUS_SHARD)]);
     await EconomyTelemetry.flush();
     assert.equal(events.length, 1);
     const [event] = events;
     assert.equal(event.operation, 'trade'); assert.equal(event.goldSpent, 300);
     assert.deepEqual(event.gold.map(({ direction, category, offerType, amount }) => ({ direction, category, offerType, amount })),
       [{ direction: 'spent', category: 'purchase', offerType: 'gem', amount: 300 }]);
-    assert.deepEqual(event.details.purchases, [{ lootId: FIRE_FRAGMENT, amount: 2, cost: 100, offerType: 'gem' }, { lootId: FIRE_SHARD, amount: 1, cost: 200, offerType: 'gem' }]);
+    assert.deepEqual(event.details.purchases, [{ lootId: FOCUS_FRAGMENT, amount: 2, cost: 100, offerType: 'gem' }, { lootId: FOCUS_SHARD, amount: 1, cost: 200, offerType: 'gem' }]);
   });
 
   await t.test('preserve: a non-gem cart (potions, this week utilities) buys exactly as before and touches no gem counter', async () => {

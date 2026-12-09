@@ -1273,7 +1273,7 @@
               "gemSocketCount": 0,
               "gems": [],
               "imbue": {
-                "element": "GEM_FIRE_SHARD",
+                "element": "GEM_FIRE_GEM",
                 "level": 1
               }
             }

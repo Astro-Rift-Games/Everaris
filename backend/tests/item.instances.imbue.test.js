@@ -60,7 +60,7 @@ const TABLE = [
   // invalid: element and level
   ['imbueBadElement', 6, 'arming_sword', { ...noSockets, imbue: imbue('WIND', 1) }, false],
   ['imbueLowercaseElement', 6, 'arming_sword', { ...noSockets, imbue: imbue('fire', 1) }, false],
-  ['imbueGemTokenElement', 6, 'arming_sword', { ...noSockets, imbue: imbue('GEM_FIRE_SHARD', 1) }, false],
+  ['imbueGemTokenElement', 6, 'arming_sword', { ...noSockets, imbue: imbue('GEM_FIRE_GEM', 1) }, false],
   ['imbueLevel0', 6, 'arming_sword', { ...noSockets, imbue: imbue('FIRE', 0) }, false],
   ['imbueLevel5', 6, 'arming_sword', { ...noSockets, imbue: imbue('FIRE', 5) }, false],
   ['imbueLevelNegative', 6, 'placeholder_armor', { upgradeLevel: 0, imbue: imbue('ICE', -1) }, false],
@@ -137,15 +137,14 @@ test('the schema constants and the imbuing config: element tokens from the catal
     'the value depends on the level, never on the element');
 });
 
-test('every elemental gem of the catalog gives its element and the level and Gold of its size; nothing else imbues', () => {
-  const sizes = { FRAGMENT: [1, 50], SHARD: [2, 150], GEM: [3, 350], PERFECT: [4, 700] };
+test('every elemental gem of the catalog gives its element and the level and Gold of its size (one size since TASK-362: the Gema row); nothing else imbues', () => {
   for (const element of ELEMENTS) {
-    for (const [size, [level, gold]] of Object.entries(sizes)) {
-      assert.deepEqual(imbuing.imbueOfGem(`GEM_${element}_${size}`), { element, level, gold }, `${element} ${size}`);
-    }
+    assert.deepEqual(imbuing.imbueOfGem(`GEM_${element}_GEM`), { element, level: 3, gold: 350 }, element);
+    // The removed sizes are no definitions: they imbue nothing, even though the size table keeps its four rows.
+    for (const size of ['FRAGMENT', 'SHARD', 'PERFECT']) assert.equal(imbuing.imbueOfGem(`GEM_${element}_${size}`), null, `${element} ${size}`);
   }
   const elementalIds = Object.entries(GEM_CATALOG).filter(([, gem]) => gem.family === 'elemental').map(([lootId]) => lootId);
-  assert.equal(elementalIds.length, 16);
+  assert.equal(elementalIds.length, 4);
   for (const lootId of Object.keys(GEM_CATALOG).filter(lootId => !elementalIds.includes(lootId))) assert.equal(imbuing.imbueOfGem(lootId), null, lootId);
   for (const other of ['RES_WITHERED_BONE', 'GEM_FIRE_HUGE', '', undefined, null, 7]) assert.equal(imbuing.imbueOfGem(other), null);
 });
@@ -154,7 +153,7 @@ test('isImbuablePiece: physical weapons, shields and armor; never a magic weapon
   for (const lootId of Object.keys(EQUIPMENT_TEMPLATES)) {
     assert.equal(isImbuablePiece(lootId), ![...MAGIC, ...TRAINING].includes(lootId), lootId);
   }
-  for (const lootId of ['GEM_FIRE_SHARD', 'RES_WITHERED_BONE', 'unknown_item', '', undefined, null]) assert.equal(isImbuablePiece(lootId), false);
+  for (const lootId of ['GEM_FIRE_GEM', 'RES_WITHERED_BONE', 'unknown_item', '', undefined, null]) assert.equal(isImbuablePiece(lootId), false);
   assert.equal(isImbuablePiece('training_sword'), true, 'a legacy alias resolves to the arming sword it was migrated to');
 });
 
@@ -171,7 +170,7 @@ for (const piece of PIECES) {
   });
 
   test(`v6 ${piece.kind}: rejects a bad element, a bad level and a malformed imbuing object`, () => {
-    for (const bad of [imbue('WIND', 1), imbue('fire', 1), imbue('GEM_FIRE_SHARD', 1), imbue('FIRE', 0), imbue('FIRE', 5), imbue('FIRE', -1), imbue('FIRE', 1.5), imbue('FIRE', '1'),
+    for (const bad of [imbue('WIND', 1), imbue('fire', 1), imbue('GEM_FIRE_GEM', 1), imbue('FIRE', 0), imbue('FIRE', 5), imbue('FIRE', -1), imbue('FIRE', 1.5), imbue('FIRE', '1'),
       imbue('FIRE', null), imbue('FIRE', undefined), imbue(undefined, 1), { element: 'FIRE' }, { level: 1 }, { element: 'FIRE', level: 1, percent: 0.05 }, {}, null, undefined, [], 'FIRE', 1]) {
       const modifiers = withImbue(piece, bad);
       assert.equal(validModifiers(piece.lootId, modifiers, 'instance', 6), false, JSON.stringify(bad));
@@ -244,7 +243,7 @@ test('the imbuing never takes a socket and never touches the installed gems, in 
   assert.equal(validInventory(stashOf(sword)), true);
   const clash = entryOf('placeholder_armor', { upgradeLevel: 0, gemSocketCount: 1, gems: [g(50)], imbue: imbue('ICE', 1) }, 1, 2);
   assert.equal(validInventory({ ...stashOf(sword), stash: [sword, clash] }), false, 'installed gem ids stay unique across pieces');
-  assert.equal(validInventory(stashOf(entryOf('arming_sword', { gemSocketCount: 1, gems: [g(50, 'GEM_FIRE_SHARD')], imbue: imbue('FIRE', 2) }))), false, 'an elemental gem is still not socketable');
+  assert.equal(validInventory(stashOf(entryOf('arming_sword', { gemSocketCount: 1, gems: [g(50, 'GEM_FIRE_GEM')], imbue: imbue('FIRE', 2) }))), false, 'an elemental gem is still not socketable');
 });
 
 test('the Raid result shape carries the imbuing both ways, and only for an owner at schema 6', () => {

@@ -1,5 +1,5 @@
 'use strict';
-// TASK-343 S1: the 55 Doc 14 gem definitions, their socketability and the retired placeholder gems.
+// TASK-343 S1 / TASK-362 S1 S4: the 43 gem definitions (Doc 25: conventional in four sizes, elemental and special in one), their socketability and the retired gems.
 const test = require('node:test');
 const assert = require('node:assert/strict');
 const shop = require('../src/config/shopCatalog');
@@ -22,14 +22,14 @@ function expectedCatalog() {
     }
   };
   CONVENTIONAL.forEach(type => add(type, 'conventional', SIZES));
-  ELEMENTAL.forEach(type => add(type, 'elemental', SIZES));
+  ELEMENTAL.forEach(type => add(type, 'elemental', ['GEM']));
   SPECIAL.forEach(type => add(type, 'special', ['GEM']));
   return expected;
 }
 
-test('GEM_CATALOG holds exactly the 55 Doc 14 definitions with type, size, family, socketability and Doc 25 §13 values', () => {
+test('GEM_CATALOG holds exactly the 43 definitions with type, size, family, socketability and Doc 25 §13 values (elemental gems: one size, 225 sell, 180 ObjectValue each)', () => {
   const expected = expectedCatalog();
-  assert.equal(Object.keys(expected).length, 55);
+  assert.equal(Object.keys(expected).length, 43);
   assert.deepEqual(shop.GEM_CATALOG, expected);
   assert.equal(Object.isFrozen(shop.GEM_CATALOG), true);
   for (const entry of Object.values(shop.GEM_CATALOG)) assert.equal(Object.isFrozen(entry), true);
@@ -43,8 +43,28 @@ test('only conventional and special gems are socketable; elemental gems and both
     assert.equal(shop.isSocketableGem(lootId), false, String(lootId));
     assert.equal(shop.isGemLootId(lootId), false, String(lootId));
   }
-  assert.equal(shop.isGemLootId('GEM_FIRE_PERFECT'), true);
-  assert.equal(Object.keys(shop.GEM_CATALOG).filter(shop.isSocketableGem).length, 55 - 16);
+  assert.equal(shop.isGemLootId('GEM_FIRE_GEM'), true);
+  assert.equal(shop.isGemLootId('GEM_SWIFTNESS_PERFECT'), true);
+  assert.equal(Object.keys(shop.GEM_CATALOG).filter(shop.isSocketableGem).length, 43 - 4);
+});
+
+test('TASK-362 S1: elemental gems exist only as GEM; the twelve removed sizes are not definitions, not known loot and not buildable', () => {
+  const removed = ELEMENTAL.flatMap(type => ['FRAGMENT', 'SHARD', 'PERFECT'].map(size => `GEM_${type}_${size}`));
+  assert.equal(removed.length, 12);
+  for (const lootId of removed) {
+    assert.equal(Object.hasOwn(shop.GEM_CATALOG, lootId), false, lootId);
+    assert.equal(shop.isGemLootId(lootId), false, lootId);
+    assert.equal(isKnownLootId(lootId), false, lootId);
+    assert.equal(shop.gemBuyPrice(lootId), null, lootId);
+  }
+  for (const type of ELEMENTAL) {
+    const lootId = `GEM_${type}_GEM`;
+    assert.equal(shop.gemLootId(type, 'GEM'), lootId);
+    for (const size of ['FRAGMENT', 'SHARD', 'PERFECT']) assert.equal(shop.gemLootId(type, size), null, `${type} ${size}`);
+    assert.deepEqual(shop.GEM_CATALOG[lootId], { type, size: 'GEM', family: 'elemental', socketable: false, sellValue: 225, objectValue: 180 });
+    assert.equal(shop.gemBuyPrice(lootId), 750);
+    assert.equal(isKnownLootId(lootId), true);
+  }
 });
 
 test('gemLootId builds the GEM_<TYPE>_<SIZE> identifier of an existing definition only', () => {

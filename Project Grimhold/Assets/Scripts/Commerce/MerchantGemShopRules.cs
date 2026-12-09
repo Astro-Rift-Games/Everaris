@@ -7,7 +7,7 @@ using System.Collections.Generic;
 /// </summary>
 public static class MerchantGemShopRules
 {
-    /// <summary>True for a gem of the 55-definition catalog (the unit that is never stacked).</summary>
+    /// <summary>True for a gem of the 43-definition catalog (the unit that is never stacked).</summary>
     public static bool IsGem(LootId lootId) => lootId.IsValid && GemCatalogRules.TryGetEntry(lootId.Value, out _);
 
     /// <summary>Appends <paramref name="amount"/> one-slot placeholder units of the gem <paramref name="lootId"/>.</summary>

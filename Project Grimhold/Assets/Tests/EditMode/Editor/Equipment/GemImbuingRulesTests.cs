@@ -55,15 +55,17 @@ namespace Tests.EditMode.Equipment
             Assert.That(back, Is.EqualTo(size));
         }
 
-        [TestCase(GemSize.Fragment)]
-        [TestCase(GemSize.Shard)]
-        [TestCase(GemSize.Gem)]
-        [TestCase(GemSize.Perfect)]
-        public void TheImbuingObjectValue_EqualsTheValueOfTheConsumedGem(GemSize size)
+        // TASK-362: elementals only exist as Gem size, so every consumed elemental resolves to the Gem-size row.
+        // The size-keyed ladder redesign belongs to TASK-363.
+        [TestCase(GemType.Fire)]
+        [TestCase(GemType.Ice)]
+        [TestCase(GemType.Lightning)]
+        [TestCase(GemType.Toxic)]
+        public void TheImbuingObjectValue_EqualsTheValueOfTheConsumedElementalGem(GemType type)
         {
-            Assert.That(GemCatalogRules.TryGetEntry(GemType.Fire, size, out GemCatalogEntry entry), Is.True);
+            Assert.That(GemCatalogRules.TryGetEntry(type, GemSize.Gem, out GemCatalogEntry entry), Is.True);
 
-            Assert.That(GemImbuingRules.GetObjectValue(size), Is.EqualTo(entry.ObjectValue));
+            Assert.That(GemImbuingRules.GetObjectValue(entry.Size), Is.EqualTo(entry.ObjectValue));
         }
 
         [Test]
@@ -286,10 +288,10 @@ namespace Tests.EditMode.Equipment
             long gold = 1000, int schema = 6, EquipmentImbue current = default) =>
             GemImbuingRules.Evaluate(kind, magic, gem, gold, schema, current);
 
-        [TestCase("GEM_FIRE_FRAGMENT", ImbueElement.Fire, 1, 50)]
-        [TestCase("GEM_ICE_SHARD", ImbueElement.Ice, 2, 150)]
+        [TestCase("GEM_FIRE_GEM", ImbueElement.Fire, 3, 350)]
+        [TestCase("GEM_ICE_GEM", ImbueElement.Ice, 3, 350)]
         [TestCase("GEM_LIGHTNING_GEM", ImbueElement.Lightning, 3, 350)]
-        [TestCase("GEM_TOXIC_PERFECT", ImbueElement.Toxic, 4, 700)]
+        [TestCase("GEM_TOXIC_GEM", ImbueElement.Toxic, 3, 350)]
         public void AnElementalGemOnAnEligiblePiece_CanImbueWithItsElementLevelAndCost(string gem, ImbueElement element, int level, int gold)
         {
             GemImbuingRules.Preview preview = Evaluate(gem);
@@ -320,21 +322,24 @@ namespace Tests.EditMode.Equipment
         [Test]
         public void ReplacingAnImbuing_IsAlwaysAllowed_ReportsTheLostOne_AndCostsThePlainPrice()
         {
-            GemImbuingRules.Preview preview = Evaluate("GEM_ICE_FRAGMENT", current: Imbue(ImbueElement.Fire, 4));
+            GemImbuingRules.Preview preview = Evaluate("GEM_ICE_GEM", current: Imbue(ImbueElement.Fire, 4));
 
             Assert.That(preview.CanImbue, Is.True);
             Assert.That(preview.ReplacesExisting, Is.True);
             Assert.That(preview.Replaced, Is.EqualTo(Imbue(ImbueElement.Fire, 4)));
-            Assert.That(preview.Result, Is.EqualTo(Imbue(ImbueElement.Ice, 1)));
-            Assert.That(preview.GoldCost, Is.EqualTo(50), "There is no refund and no discount for the replaced imbuing.");
+            Assert.That(preview.Result, Is.EqualTo(Imbue(ImbueElement.Ice, 3)));
+            Assert.That(preview.GoldCost, Is.EqualTo(350), "There is no refund and no discount for the replaced imbuing.");
         }
 
         [Test]
         public void ReplacingWithALowerLevel_IsStillAllowed()
         {
-            Assert.That(Evaluate("GEM_FIRE_FRAGMENT", current: Imbue(ImbueElement.Fire, 4)).CanImbue, Is.True);
+            Assert.That(Evaluate("GEM_FIRE_GEM", current: Imbue(ImbueElement.Fire, 4)).CanImbue, Is.True);
         }
 
+        [TestCase("GEM_FIRE_FRAGMENT")]
+        [TestCase("GEM_ICE_SHARD")]
+        [TestCase("GEM_TOXIC_PERFECT")]
         [TestCase("GEM_FORTITUDE_GEM")]
         [TestCase("GEM_STABILITY_GEM")]
         [TestCase("RES_ETHER_DUST")]

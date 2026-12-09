@@ -1,13 +1,13 @@
 using System.Collections.Generic;
 
 /// <summary>
-/// Pure gem catalog rules (Doc 25 sections 2 and 13, Doc 14): the 55 definitions, their ids and Spanish names,
+/// Pure gem catalog rules (Doc 25 sections 2 and 13, Doc 14): the 43 definitions, their ids and Spanish names,
 /// family derivation, the socketable rule and the values per size (Doc 25 section 13: buy, sell and ObjectValue). The editor generator and the
 /// tests read this single source; designers tune the generated assets afterwards.
 /// </summary>
 public static class GemCatalogRules
 {
-    public const int DefinitionCount = 55;
+    public const int DefinitionCount = 43;
     public const string IdPrefix = "GEM_";
 
     /// <summary>
@@ -41,7 +41,7 @@ public static class GemCatalogRules
     private static readonly IReadOnlyList<GemCatalogEntry> AllEntries = BuildEntries();
     private static readonly Dictionary<string, GemCatalogEntry> EntriesById = IndexById(AllEntries);
 
-    /// <summary>The 55 catalog definitions in stable order: conventional, elemental, then special types.</summary>
+    /// <summary>The 43 catalog definitions in stable order: conventional ladders, then the single-size elemental and special gems.</summary>
     public static IReadOnlyList<GemCatalogEntry> Entries => AllEntries;
 
     /// <summary>
@@ -71,14 +71,17 @@ public static class GemCatalogRules
         return family == GemFamily.Conventional || family == GemFamily.Special;
     }
 
-    /// <summary>Conventional and elemental types exist in every size; special types only as <see cref="GemSize.Gem"/>.</summary>
+    /// <summary>
+    /// Conventional types exist in every size; elemental and special types only as <see cref="GemSize.Gem"/> (Doc 25 section 2,
+    /// TASK-362: single-size gems without a size roll or a fusion ladder).
+    /// </summary>
     public static bool IsValidCombination(GemType type, GemSize size)
     {
         switch (GetFamily(type))
         {
             case GemFamily.Conventional:
-            case GemFamily.Elemental:
                 return System.Array.IndexOf(LadderSizes, size) >= 0;
+            case GemFamily.Elemental:
             case GemFamily.Special:
                 return size == GemSize.Gem;
             default:
@@ -118,7 +121,7 @@ public static class GemCatalogRules
 
     /// <summary>
     /// The NPC buy price of a gem by size (Doc 25 section 13 Compra column): Fragmento 50, Esquirla 200, Gema 750 for conventional
-    /// and elemental types. False (and 0) when the gem is never bought from a Merchant: Perfecta, special gems and anything that is
+    /// types and Gema 750 for elemental types. False (and 0) when the gem is never bought from a Merchant: Perfecta, special gems and anything that is
     /// not a valid catalog combination. A price is not an offer: which gems a Merchant offers is the backend catalog (TASK-350).
     /// </summary>
     public static bool TryGetBuyPrice(GemType type, GemSize size, out int price)
@@ -145,7 +148,7 @@ public static class GemCatalogRules
     {
         var entries = new List<GemCatalogEntry>(DefinitionCount);
         foreach (GemType type in ConventionalTypes) AddLadder(entries, type);
-        foreach (GemType type in ElementalTypes) AddLadder(entries, type);
+        foreach (GemType type in ElementalTypes) entries.Add(CreateEntry(type, GemSize.Gem));
         foreach (GemType type in SpecialTypes) entries.Add(CreateEntry(type, GemSize.Gem));
         return entries.AsReadOnly();
     }
@@ -175,7 +178,7 @@ public static class GemCatalogRules
         _ => $"Gema de {TypeName(type)}"
     };
 
-    // Doc 25 section 13 ObjectValue column; special gems (Gem size only) use their own row. A Perfecta that carries a secondary effect
+    // Doc 25 section 13 ObjectValue column: elementals (Gem size only) take the fixed Gem row whatever the element; special gems use their own row. A Perfecta that carries a secondary effect
     // is valued apart (GemEconomyRules), because the secondary lives on the gem instance, not on the definition.
     private static int GetObjectValue(GemType type, GemSize size)
     {

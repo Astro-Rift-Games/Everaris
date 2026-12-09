@@ -81,7 +81,7 @@ namespace Tests.EditMode.Presentation
             AssertUnchanged();
         }
 
-        [TestCase("GEM_FIRE_FRAGMENT")] [TestCase("GEM_LIGHTNING_PERFECT")]
+        [TestCase("GEM_FIRE_GEM")] [TestCase("GEM_LIGHTNING_GEM")]
         [TestCase("RES_ATTUNEMENT_GEM")] [TestCase("RES_RUNE_FRAGMENT")]
         public void NonSocketableStack_CannotBeginSelectionAndLeavesEverythingUnchanged(string id)
         {
@@ -95,7 +95,7 @@ namespace Tests.EditMode.Presentation
             Assert.That(_store.RemoteRevision, Is.EqualTo(7)); Assert.That(_commits, Is.Zero);
         }
 
-        [TestCase("GEM_ICE_SHARD")] [TestCase("RES_ATTUNEMENT_GEM")]
+        [TestCase("GEM_ICE_GEM")] [TestCase("RES_ATTUNEMENT_GEM")]
         public void DroppingNonSocketableStackOnAWeapon_FallsThroughWithoutInstallIntent(string id)
         {
             AddStashItem(id, 20);
@@ -108,7 +108,7 @@ namespace Tests.EditMode.Presentation
         }
 
         [TestCase("GEM_SWIFTNESS_FRAGMENT", true)] [TestCase("GEM_STABILITY_GEM", true)]
-        [TestCase("GEM_FIRE_SHARD", false)] [TestCase("GEM_TOXIC_GEM", false)]
+        [TestCase("GEM_FIRE_GEM", false)] [TestCase("GEM_TOXIC_GEM", false)]
         [TestCase("RES_ATTUNEMENT_GEM", false)] [TestCase("RES_RUNE_FRAGMENT", false)]
         public void ContextAction_IsOfferedAndExecutedOnlyForSocketableGems(string id, bool socketable)
         {

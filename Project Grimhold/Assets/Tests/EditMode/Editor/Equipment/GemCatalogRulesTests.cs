@@ -5,7 +5,7 @@ using NUnit.Framework;
 
 namespace Tests.EditMode.Equipment
 {
-    /// <summary>TASK-343 S1: pure Doc 25 gem catalog rules (type, size, family, ids, placeholder values).</summary>
+    /// <summary>TASK-343 S1 and TASK-362 S1/S4: pure Doc 25 gem catalog rules (type, size, family, ids, values).</summary>
     public sealed class GemCatalogRulesTests
     {
         private static readonly GemType[] Conventional =
@@ -18,22 +18,22 @@ namespace Tests.EditMode.Equipment
         private static readonly GemType[] Special = { GemType.Stability, GemType.Healing, GemType.Recovery };
 
         [Test]
-        public void Entries_AreExactlyTheFiftyFiveDoc14Definitions_WithUniqueIds()
+        public void Entries_AreExactlyTheFortyThreeDoc25Definitions_WithUniqueIds()
         {
             IReadOnlyList<GemCatalogEntry> entries = GemCatalogRules.Entries;
 
-            Assert.That(entries.Count, Is.EqualTo(55));
-            Assert.That(GemCatalogRules.DefinitionCount, Is.EqualTo(55));
-            Assert.That(entries.Select(entry => entry.Id).Distinct().Count(), Is.EqualTo(55));
+            Assert.That(entries.Count, Is.EqualTo(43));
+            Assert.That(GemCatalogRules.DefinitionCount, Is.EqualTo(43));
+            Assert.That(entries.Select(entry => entry.Id).Distinct().Count(), Is.EqualTo(43));
             Assert.That(entries.Count(entry => GemCatalogRules.GetFamily(entry.Type) == GemFamily.Conventional), Is.EqualTo(36));
-            Assert.That(entries.Count(entry => GemCatalogRules.GetFamily(entry.Type) == GemFamily.Elemental), Is.EqualTo(16));
+            Assert.That(entries.Count(entry => GemCatalogRules.GetFamily(entry.Type) == GemFamily.Elemental), Is.EqualTo(4));
             Assert.That(entries.Count(entry => GemCatalogRules.GetFamily(entry.Type) == GemFamily.Special), Is.EqualTo(3));
         }
 
         [Test]
-        public void Entries_CoverEverySizeOfConventionalAndElementalTypes_AndOnlyGemSizeOfSpecials()
+        public void Entries_CoverEverySizeOfConventionalTypes_AndOnlyGemSizeOfElementalsAndSpecials()
         {
-            foreach (GemType type in Conventional.Concat(Elemental))
+            foreach (GemType type in Conventional)
             {
                 foreach (GemSize size in new[] { GemSize.Fragment, GemSize.Shard, GemSize.Gem, GemSize.Perfect })
                 {
@@ -42,15 +42,33 @@ namespace Tests.EditMode.Equipment
                 }
             }
 
-            foreach (GemType type in Special)
+            foreach (GemType type in Elemental.Concat(Special))
             {
                 Assert.That(GemCatalogRules.IsValidCombination(type, GemSize.Gem), Is.True, type.ToString());
+                Assert.That(GemCatalogRules.TryGetEntry(type, GemSize.Gem, out _), Is.True, type.ToString());
                 foreach (GemSize size in new[] { GemSize.Fragment, GemSize.Shard, GemSize.Perfect })
                 {
                     Assert.That(GemCatalogRules.IsValidCombination(type, size), Is.False, $"{type} {size}");
                     Assert.That(GemCatalogRules.TryGetEntry(type, size, out _), Is.False, $"{type} {size}");
                 }
             }
+        }
+
+        // TASK-362 S1: the four elementals share one definition shape; the element never changes the values.
+        [Test]
+        public void ElementalGems_ExistInASingleSize_WithTheSameValuesForEveryElement()
+        {
+            foreach (GemType type in Elemental)
+            {
+                Assert.That(GemCatalogRules.TryGetEntry(type, GemSize.Gem, out GemCatalogEntry entry), Is.True, type.ToString());
+                Assert.That(entry.ObjectValue, Is.EqualTo(180), type.ToString());
+                Assert.That(entry.SellValuePerUnit, Is.EqualTo(225), type.ToString());
+                Assert.That(GemCatalogRules.TryGetBuyPrice(entry.Id, out int buy), Is.True, type.ToString());
+                Assert.That(buy, Is.EqualTo(750), type.ToString());
+            }
+
+            Assert.That(GemCatalogRules.Entries.Where(e => GemCatalogRules.GetFamily(e.Type) == GemFamily.Elemental).Select(e => e.Id),
+                Is.EqualTo(new[] { "GEM_FIRE_GEM", "GEM_ICE_GEM", "GEM_LIGHTNING_GEM", "GEM_TOXIC_GEM" }));
         }
 
         [TestCase(GemType.None, GemSize.Gem)]
@@ -91,7 +109,9 @@ namespace Tests.EditMode.Equipment
         [TestCase(GemType.Fortitude, GemSize.Fragment, "GEM_FORTITUDE_FRAGMENT", "Fragmento de Fortaleza")]
         [TestCase(GemType.Mana, GemSize.Fragment, "GEM_MANA_FRAGMENT", "Fragmento de Maná")]
         [TestCase(GemType.Toxic, GemSize.Gem, "GEM_TOXIC_GEM", "Gema de Tóxico")]
-        [TestCase(GemType.Lightning, GemSize.Shard, "GEM_LIGHTNING_SHARD", "Esquirla de Electricidad")]
+        [TestCase(GemType.Lightning, GemSize.Gem, "GEM_LIGHTNING_GEM", "Gema de Electricidad")]
+        [TestCase(GemType.Fire, GemSize.Gem, "GEM_FIRE_GEM", "Gema de Fuego")]
+        [TestCase(GemType.Ice, GemSize.Gem, "GEM_ICE_GEM", "Gema de Hielo")]
         [TestCase(GemType.Stability, GemSize.Gem, "GEM_STABILITY_GEM", "Gema de Estabilidad")]
         [TestCase(GemType.Healing, GemSize.Gem, "GEM_HEALING_GEM", "Gema de Sanación")]
         [TestCase(GemType.Recovery, GemSize.Gem, "GEM_RECOVERY_GEM", "Gema de Recuperación")]
@@ -109,17 +129,16 @@ namespace Tests.EditMode.Equipment
         [Test]
         public void TryGetEntryById_RejectsUnknownAndLegacyIds()
         {
-            foreach (string id in new[] { null, "", "GEM_RUBY", "RES_RUBY_GEM", "RES_ATTUNEMENT_GEM", "GEM_STABILITY_SHARD", "gem_swiftness_gem" })
+            foreach (string id in new[] { null, "", "GEM_RUBY", "RES_RUBY_GEM", "RES_ATTUNEMENT_GEM", "GEM_STABILITY_SHARD", "GEM_FIRE_FRAGMENT", "GEM_ICE_SHARD", "GEM_LIGHTNING_PERFECT", "GEM_TOXIC_PERFECT", "gem_swiftness_gem" })
             {
                 Assert.That(GemCatalogRules.TryGetEntry(id, out _), Is.False, id ?? "null");
             }
         }
 
         // Doc 25 section 13 (Venta / ObjectValue); the Compra column is TryGetBuyPrice below.
-        [TestCase(GemType.Fire, GemSize.Fragment, 20, 15)]
-        [TestCase(GemType.Fire, GemSize.Shard, 60, 60)]
         [TestCase(GemType.Fire, GemSize.Gem, 180, 225)]
-        [TestCase(GemType.Fire, GemSize.Perfect, 540, 825)]
+        [TestCase(GemType.Swiftness, GemSize.Shard, 60, 60)]
+        [TestCase(GemType.Swiftness, GemSize.Gem, 180, 225)]
         [TestCase(GemType.Agility, GemSize.Fragment, 20, 15)]
         [TestCase(GemType.Agility, GemSize.Perfect, 540, 825)]
         [TestCase(GemType.Stability, GemSize.Gem, 300, 450)]
@@ -132,13 +151,12 @@ namespace Tests.EditMode.Equipment
             Assert.That(entry.SellValuePerUnit, Is.EqualTo(sellValue));
         }
 
-        // Doc 25 section 13 Compra column (TASK-350 S4): Fragmento 50, Esquirla 200, Gema 750 for conventional and elemental types.
+        // Doc 25 section 13 Compra column (TASK-350 S4): Fragmento 50, Esquirla 200, Gema 750 for conventional types; elementals only Gema 750 (TASK-362).
         [TestCase(GemType.Swiftness, GemSize.Fragment, 50)]
         [TestCase(GemType.Swiftness, GemSize.Shard, 200)]
         [TestCase(GemType.Swiftness, GemSize.Gem, 750)]
         [TestCase(GemType.Mana, GemSize.Fragment, 50)]
-        [TestCase(GemType.Fire, GemSize.Fragment, 50)]
-        [TestCase(GemType.Ice, GemSize.Shard, 200)]
+        [TestCase(GemType.Fire, GemSize.Gem, 750)]
         [TestCase(GemType.Toxic, GemSize.Gem, 750)]
         public void TryGetBuyPrice_FollowsTheSectionThirteenTable_ByTypeAndById(GemType type, GemSize size, int price)
         {
@@ -162,9 +180,9 @@ namespace Tests.EditMode.Equipment
         }
 
         [Test]
-        public void TryGetBuyPrice_ExactlyTheFragmentShardAndGemOfConventionalAndElementalTypesHaveOne()
+        public void TryGetBuyPrice_ExactlyTheFragmentShardAndGemOfConventionalTypesAndTheElementalGemHaveOne()
         {
-            Assert.That(GemCatalogRules.Entries.Count(e => GemCatalogRules.TryGetBuyPrice(e.Id, out _)), Is.EqualTo(13 * 3));
+            Assert.That(GemCatalogRules.Entries.Count(e => GemCatalogRules.TryGetBuyPrice(e.Id, out _)), Is.EqualTo(9 * 3 + 4));
         }
 
         [TestCase(null)]
@@ -179,6 +197,8 @@ namespace Tests.EditMode.Equipment
 
         [TestCase(GemType.None, GemSize.Fragment)]
         [TestCase(GemType.Stability, GemSize.Fragment)]
+        [TestCase(GemType.Fire, GemSize.Fragment)]
+        [TestCase(GemType.Ice, GemSize.Shard)]
         [TestCase(GemType.Fire, GemSize.None)]
         public void TryGetBuyPrice_RejectsInvalidCombinations(GemType type, GemSize size)
         {

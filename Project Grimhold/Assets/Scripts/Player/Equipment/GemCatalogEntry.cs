@@ -1,6 +1,6 @@
 using System;
 
-/// <summary>One of the 55 gem catalog definitions: contract id, Spanish name and Doc 25 section 13 placeholder values.</summary>
+/// <summary>One of the 43 gem catalog definitions: contract id, Spanish name and Doc 25 section 13 placeholder values.</summary>
 public readonly struct GemCatalogEntry : IEquatable<GemCatalogEntry>
 {
     public GemType Type { get; }

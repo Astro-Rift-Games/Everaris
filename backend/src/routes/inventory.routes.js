@@ -55,7 +55,7 @@ router.post('/me/inventory/gems/install', inventoryProtocol, async (req, res, ne
 
 // POST /character/me/inventory/gems/fuse (v4 and later; TASK-347, Doc 25 section 5; Arcanist, costs Gold)
 // Body: { transactionId, expectedRevision, gems: [ { list, slot, lootId, instanceId } x3 ] }; list is stash|loadout as for install.
-// Three identical gems (same lootId, below Perfect, not special) become one gem of the next size in the loadout.
+// Three identical gems (same lootId, conventional, below Perfect: elemental and special gems never fuse, 409 GEM_FUSION_MAX_SIZE) become one gem of the next size in the loadout.
 router.post('/me/inventory/gems/fuse', inventoryProtocol, async (req, res, next) => {
   try { res.json(await InventoryService.fuseGems(req.accountId, req.body)); }
   catch (err) { next(err); }

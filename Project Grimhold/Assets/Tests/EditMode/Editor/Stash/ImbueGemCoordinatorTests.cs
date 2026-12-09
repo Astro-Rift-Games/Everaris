@@ -18,10 +18,10 @@ using UnityEngine;
 public sealed class ImbueGemCoordinatorTests
 {
     private const string WeaponId = "0123456789abcdef01234567";
-    private const string FireShardGem = "1123456789abcdef01234567";
-    private const string IceFragmentGem = "2123456789abcdef01234567";
-    private const string FireShard = "GEM_FIRE_SHARD";
-    private const string IceFragment = "GEM_ICE_FRAGMENT";
+    private const string FireGemInstance = "1123456789abcdef01234567";
+    private const string IceGemInstance = "2123456789abcdef01234567";
+    private const string FireGem = "GEM_FIRE_GEM";
+    private const string IceGem = "GEM_ICE_GEM";
     private const string Fire2 = "{\"element\":\"FIRE\",\"level\":2}";
     private const string Ice4 = "{\"element\":\"ICE\",\"level\":4}";
     private static readonly ProfileId Profile = new("49494949494949494949494949494949");
@@ -39,7 +39,7 @@ public sealed class ImbueGemCoordinatorTests
         UseSnapshot(Items(WeaponEntry(null)), default);
     }
 
-    /// <summary>Schema 6, revision 9, 400 Gold, a Fire Shard and an Ice Fragment in the Inventory; the given Stash and prepared equipment.</summary>
+    /// <summary>Schema 6, revision 9, 400 Gold, a Fire and an Ice elemental gem in the Inventory; the given Stash and prepared equipment.</summary>
     private void UseSnapshot(InventoryItemData[] stash, PreparedEquipmentData prepared, int schema = 6)
     {
         _repository = new InMemoryLocalProfileRepository();
@@ -72,8 +72,8 @@ public sealed class ImbueGemCoordinatorTests
     private static InventoryItemData[] Items(params string[] entries) =>
         JsonConvert.DeserializeObject<InventoryItemData[]>("[" + string.Join(",", entries) + "]");
 
-    private static InventoryItemData[] TwoGems() => Items(GemEntry(3, FireShard, FireShardGem), GemEntry(4, IceFragment, IceFragmentGem));
-    private static InventoryItemData[] OnlyTheIceFragment() => Items(GemEntry(4, IceFragment, IceFragmentGem));
+    private static InventoryItemData[] TwoGems() => Items(GemEntry(3, FireGem, FireGemInstance), GemEntry(4, IceGem, IceGemInstance));
+    private static InventoryItemData[] OnlyTheIceGem() => Items(GemEntry(4, IceGem, IceGemInstance));
 
     /// <summary>The prepared-equipment wire shape of the response: <c>{ lootId, instance }</c> per equipped slot, null otherwise.</summary>
     private static PreparedEquipmentData Equipped(string imbue) => JsonConvert.DeserializeObject<PreparedEquipmentData>(
@@ -85,22 +85,22 @@ public sealed class ImbueGemCoordinatorTests
 
     private static GemOperationResult Done(InventoryItemData[] stash, int revision = 10, long currency = 250, bool alreadySecured = false) => new()
     {
-        stash = stash, loadout = OnlyTheIceFragment(), revision = revision, goldSpent = 150, currency = currency, alreadySecured = alreadySecured,
-        imbue = JsonConvert.DeserializeObject<EquipmentImbueData>(Fire2), consumedGemInstanceId = FireShardGem
+        stash = stash, loadout = OnlyTheIceGem(), revision = revision, goldSpent = 150, currency = currency, alreadySecured = alreadySecured,
+        imbue = JsonConvert.DeserializeObject<EquipmentImbueData>(Fire2), consumedGemInstanceId = FireGemInstance
     };
 
     private static ImbueGemRequest StoredRequest(int revision = 9) => new()
     {
         transactionId = "1767225600000_0123456789abcdef0123456789abcdef", expectedRevision = revision,
         pieceList = InventoryList.Stash, pieceSlot = 9, instanceId = WeaponId,
-        gem = new ImbueGemRequest.Gem { list = InventoryList.Loadout, slot = 3, lootId = FireShard, instanceId = FireShardGem }
+        gem = new ImbueGemRequest.Gem { list = InventoryList.Loadout, slot = 3, lootId = FireGem, instanceId = FireGemInstance }
     };
 
     private static ImbueGemRequest EquippedRequest() => new()
     {
         transactionId = "1767225600002_0123456789abcdef0123456789abcdef", expectedRevision = 9, equipped = true,
         equipmentSlot = EquipmentSlot.WeaponSetAMainHand, instanceId = WeaponId,
-        gem = new ImbueGemRequest.Gem { list = InventoryList.Loadout, slot = 3, lootId = FireShard, instanceId = FireShardGem }
+        gem = new ImbueGemRequest.Gem { list = InventoryList.Loadout, slot = 3, lootId = FireGem, instanceId = FireGemInstance }
     };
 
     private StashTransferCoordinator Coordinator(FakeRemote remote, IProfileReconciliation reconciliation = null)
@@ -114,7 +114,7 @@ public sealed class ImbueGemCoordinatorTests
     {
         Assert.That(_store.RemoteRevision, Is.EqualTo(9));
         Assert.That(_store.GetCurrency(), Is.EqualTo(400));
-        Assert.That(_store.GetLoadout().Select(item => item.GemInstance.InstanceId), Is.EqualTo(new[] { FireShardGem, IceFragmentGem }));
+        Assert.That(_store.GetLoadout().Select(item => item.GemInstance.InstanceId), Is.EqualTo(new[] { FireGemInstance, IceGemInstance }));
         Assert.That(_store.GetStash().Single().Instance.InstanceId, Is.EqualTo(WeaponId));
     }
 
@@ -129,11 +129,11 @@ public sealed class ImbueGemCoordinatorTests
 
         Assert.That(outcome.IsSuccess, Is.True, outcome.RemoteErrorCode);
         Assert.That(remote.Calls, Is.EqualTo(new[] { "imbue" }));
-        Assert.That(remote.LastImbue.gem.instanceId, Is.EqualTo(FireShardGem));
+        Assert.That(remote.LastImbue.gem.instanceId, Is.EqualTo(FireGemInstance));
         Assert.That(_store.InventorySchemaVersion, Is.EqualTo(6));
         Assert.That(_store.RemoteRevision, Is.EqualTo(10));
         Assert.That(_store.GetCurrency(), Is.EqualTo(250));
-        Assert.That(_store.GetLoadout().Select(item => item.GemInstance.InstanceId), Is.EqualTo(new[] { IceFragmentGem }), "The consumed gem is gone.");
+        Assert.That(_store.GetLoadout().Select(item => item.GemInstance.InstanceId), Is.EqualTo(new[] { IceGemInstance }), "The consumed gem is gone.");
         StashItem piece = _store.GetStash().Single();
         Assert.That(piece.Instance.InstanceId, Is.EqualTo(WeaponId), "The Blacksmith keeps the identity of the piece.");
         Assert.That(piece.Slot, Is.EqualTo(9));
@@ -383,7 +383,7 @@ public sealed class ImbueGemCoordinatorTests
     {
         using var server = new LoopbackBackendServer(request => LoopbackBackendServer.Reply.Ok(
             "{\"stash\":[],\"loadout\":[],\"revision\":10,\"goldSpent\":150,\"currency\":250," +
-            "\"imbue\":" + Fire2 + ",\"replacedImbue\":" + Ice4 + ",\"consumedGemInstanceId\":\"" + FireShardGem + "\"}"));
+            "\"imbue\":" + Fire2 + ",\"replacedImbue\":" + Ice4 + ",\"consumedGemInstanceId\":\"" + FireGemInstance + "\"}"));
         using var fixture = new RemoteServiceFixture(server.BaseUrl, _store);
 
         var stored = await fixture.Service.ImbueGemAsync(StoredRequest());
@@ -400,7 +400,7 @@ public sealed class ImbueGemCoordinatorTests
         Assert.That(storedBody.Value<string>("pieceList"), Is.EqualTo("stash"));
         Assert.That(storedBody.Value<int>("pieceSlot"), Is.EqualTo(9));
         Assert.That(storedBody.Value<string>("transactionId"), Is.EqualTo(StoredRequest().transactionId));
-        Assert.That(storedBody["gem"].Value<string>("instanceId"), Is.EqualTo(FireShardGem));
+        Assert.That(storedBody["gem"].Value<string>("instanceId"), Is.EqualTo(FireGemInstance));
         JObject equippedBody = JObject.Parse(server.Requests[1].Body);
         Assert.That(equippedBody.Value<string>("pieceList"), Is.EqualTo("equipment"));
         Assert.That(equippedBody.Value<string>("equipmentSlot"), Is.EqualTo("weaponSlot1"));

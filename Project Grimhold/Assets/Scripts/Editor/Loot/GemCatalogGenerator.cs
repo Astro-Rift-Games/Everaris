@@ -3,7 +3,7 @@ using UnityEditor;
 using UnityEngine;
 
 /// <summary>
-/// Generates the 55 gem catalog assets of TASK-343 S1 (Doc 25 section 2, Doc 14): one <see cref="GemDefinition"/> and
+/// Generates the 43 gem catalog assets of TASK-343 S1 and TASK-362 (Doc 25 section 2, Doc 14): one <see cref="GemDefinition"/> and
 /// one <see cref="LootDefinition"/> <c>GEM_&lt;TYPE&gt;_&lt;SIZE&gt;</c> per entry of <see cref="GemCatalogRules"/>,
 /// registered in the loot catalog and in the Raid loot Value catalog.
 ///
@@ -11,7 +11,7 @@ using UnityEngine;
 /// set from <see cref="GemCatalogRules"/> (names, descriptions, rarity, values, flags, placeholder art). Assets that
 /// already exist keep every tunable value untouched (display name, description, art, rarity, object/sell/buy values,
 /// flags, Raid Value); only the structural contract is repaired: id, Resource category, StackMax 1, the link to its
-/// GemDefinition and that GemDefinition's type and size. Missing catalog registrations are added; nothing is removed.
+/// GemDefinition and that GemDefinition's type and size. Missing catalog registrations are added; nothing is removed (retired definitions are deleted by hand, see GemCatalogAssetsTests).
 /// </summary>
 public static class GemCatalogGenerator
 {

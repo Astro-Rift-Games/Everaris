@@ -14,6 +14,9 @@
  *   GEM          3         +12%                       350      180
  *   PERFECT      4         +14%                       700      540
  *
+ * TASK-362: the elemental gems have a single size (GEM), so every gem an imbuing can consume gives the GEM row (level III, 350 Gold). The four
+ * rows stay because stored pieces imbued at the other levels remain valid; redesigning them belongs to TASK-363.
+ *
  * The ObjectValue weights are provisional (FIX-165) and equal to the ObjectValue of the consumed gem; the percentages
  * are the Doc 25 table. Combat consumes the percentage, the affinity multipliers and the resistance cap (TASK-348 T4).
  */

@@ -685,7 +685,7 @@ mantenimiento, con el backend sin `bone` ya desplegado y **antes** de publicar c
 ### Alineación de precios con Unity
 
 `shop.catalog.parity.test.js` compara todos los LootDefinitions (precio/eligibilidad), e
-`item.instances.parity.test.js` compara templates, atributo natural, coeficiente legacy y las 55 gemas (tipo, tamaño, familia,
+`item.instances.parity.test.js` compara templates, atributo natural, coeficiente legacy y las 43 gemas (tipo, tamaño, familia,
 engarzable, `sellValue`, `objectValue`) con sus LootDefinitions/GemDefinitions.
 Cambio de ofertas existentes: `healthpotion` compra **20 → 40**, venta **10 → 20**.
 Se incorporan además las ofertas Unity antes ausentes (sin cambiar eligibility legacy de equipo).
@@ -698,7 +698,7 @@ Game Design Doc 25 §2/§3 y Doc 14. Extiende v3 sin cambiar el equipamiento; `i
 
 ### Catálogo (`config/shopCatalog.js`)
 
-`GEM_CATALOG` tiene las **55** definiciones `GEM_<TYPE>_<SIZE>` con `{ type, size, family, socketable, sellValue, objectValue }`
+`GEM_CATALOG` tiene las **43** definiciones `GEM_<TYPE>_<SIZE>` con `{ type, size, family, socketable, sellValue, objectValue }`
 (valores del Doc 25 §13: **placeholders** editables en Unity; `item.instances.parity.test.js` los compara con los assets):
 
 - Tipos: convencionales `SWIFTNESS FORTITUDE PHYSICAL_PROTECTION MAGIC_PROTECTION GUARDIAN ENERGY MANA AGILITY FOCUS`; elementales
@@ -1011,7 +1011,7 @@ existe (`400 INVALID_INVENTORY`). No ocupa ranuras ni cambia su compatibilidad. 
 
 ```json
 {"transactionId":"imbue-1","expectedRevision":4,"pieceList":"stash","pieceSlot":2,"instanceId":"<piece id>",
- "gem":{"list":"loadout","slot":7,"lootId":"GEM_FIRE_SHARD","instanceId":"<gem id>"}}
+ "gem":{"list":"loadout","slot":7,"lootId":"GEM_FIRE_GEM","instanceId":"<gem id>"}}
 ```
 
 La pieza se direcciona como en `extract`/`remove`: `pieceList` `stash` o `loadout` con `pieceSlot` o, si está equipada,

@@ -61,19 +61,35 @@ namespace Tests.EditMode.Equipment
             Assert.That(GemFusionRules.Evaluate(Three(inputId)).OutputLootId, Is.EqualTo(outputId));
         }
 
-        [TestCase(GemSize.Fragment, 50, GemSize.Shard)]
-        [TestCase(GemSize.Shard, 150, GemSize.Gem)]
-        [TestCase(GemSize.Gem, 350, GemSize.Perfect)]
-        public void ElementalFusion_IsAllowedAtEverySize(GemSize input, int gold, GemSize output)
+        // TASK-362 S2: elementals have a single size and never fuse; the rejection charges nothing and names no output.
+        [TestCase("GEM_FIRE_GEM")]
+        [TestCase("GEM_ICE_GEM")]
+        [TestCase("GEM_LIGHTNING_GEM")]
+        [TestCase("GEM_TOXIC_GEM")]
+        public void ElementalFusion_IsRejectedAsMaxSize_WithNoGoldNoOutput(string lootId)
         {
-            Assert.That(GemCatalogRules.TryGetEntry(GemType.Fire, input, out GemCatalogEntry entry), Is.True);
+            GemFusionRules.Preview preview = GemFusionRules.Evaluate(Three(lootId));
 
-            GemFusionRules.Preview preview = GemFusionRules.Evaluate(Three(entry.Id));
+            Assert.That(preview.CanFuse, Is.False);
+            Assert.That(preview.Rejection, Is.EqualTo(GemFusionRules.Reason.MaxSize));
+            Assert.That(preview.GoldCost, Is.EqualTo(0));
+            Assert.That(preview.OutputLootId, Is.Null);
+            Assert.That(preview.SecondaryChance, Is.EqualTo(0f));
+        }
 
-            Assert.That(preview.CanFuse, Is.True);
-            Assert.That(preview.Type, Is.EqualTo(GemType.Fire));
-            Assert.That(preview.OutputSize, Is.EqualTo(output));
-            Assert.That(preview.GoldCost, Is.EqualTo(gold));
+        [Test]
+        public void ElementalFusion_IsRejectedEvenWithTheInventoryCapacityOverload()
+        {
+            Assert.That(GemFusionRules.Evaluate(Three("GEM_FIRE_GEM"), 0).Rejection, Is.EqualTo(GemFusionRules.Reason.MaxSize));
+        }
+
+        // The retired elemental sizes no longer exist in the catalog, so they are unknown ids, not fusable gems.
+        [TestCase("GEM_FIRE_FRAGMENT")]
+        [TestCase("GEM_ICE_SHARD")]
+        [TestCase("GEM_LIGHTNING_PERFECT")]
+        public void RetiredElementalSizes_AreInvalidInput(string lootId)
+        {
+            Assert.That(GemFusionRules.Evaluate(Three(lootId)).Rejection, Is.EqualTo(GemFusionRules.Reason.InvalidInput));
         }
 
         [Test]
@@ -85,15 +101,6 @@ namespace Tests.EditMode.Equipment
             Assert.That(preview.SecondaryChance, Is.EqualTo(0.15f).Within(1e-6f));
         }
 
-        [Test]
-        public void ElementalPerfectOutput_ShowsNoSecondaryChance()
-        {
-            GemFusionRules.Preview preview = GemFusionRules.Evaluate(Three("GEM_ICE_GEM"));
-
-            Assert.That(preview.OutputSize, Is.EqualTo(GemSize.Perfect));
-            Assert.That(preview.SecondaryChance, Is.EqualTo(0f));
-        }
-
         [TestCase("GEM_FORTITUDE_FRAGMENT")]
         [TestCase("GEM_FORTITUDE_SHARD")]
         public void NonPerfectOutput_ShowsNoSecondaryChance(string inputId)
@@ -102,7 +109,6 @@ namespace Tests.EditMode.Equipment
         }
 
         [TestCase("GEM_FORTITUDE_PERFECT")]
-        [TestCase("GEM_FIRE_PERFECT")]
         [TestCase("GEM_STABILITY_GEM")]
         [TestCase("GEM_HEALING_GEM")]
         [TestCase("GEM_RECOVERY_GEM")]
@@ -151,9 +157,9 @@ namespace Tests.EditMode.Equipment
         {
             var gems = new[]
             {
-                new GemFusionRules.Input("GEM_FORTITUDE_SHARD", IdA),
-                new GemFusionRules.Input("GEM_FIRE_SHARD", IdB),
-                new GemFusionRules.Input("GEM_FIRE_SHARD", IdC)
+                new GemFusionRules.Input("GEM_FORTITUDE_GEM", IdA),
+                new GemFusionRules.Input("GEM_FIRE_GEM", IdB),
+                new GemFusionRules.Input("GEM_FIRE_GEM", IdC)
             };
 
             Assert.That(GemFusionRules.Evaluate(gems).Rejection, Is.EqualTo(GemFusionRules.Reason.Mismatch));
@@ -290,6 +296,8 @@ namespace Tests.EditMode.Equipment
         [Test]
         public void Capacity_NeverHidesTheInputRejections()
         {
+            Assert.That(GemFusionRules.Evaluate(FromLoadout("GEM_TOXIC_GEM", 0), Capacity).Rejection,
+                Is.EqualTo(GemFusionRules.Reason.MaxSize));
             Assert.That(GemFusionRules.Evaluate(FromLoadout("GEM_FORTITUDE_PERFECT", 0), Capacity).Rejection,
                 Is.EqualTo(GemFusionRules.Reason.MaxSize));
             Assert.That(GemFusionRules.Evaluate(null, Capacity).Rejection, Is.EqualTo(GemFusionRules.Reason.InvalidInput));
@@ -307,12 +315,18 @@ namespace Tests.EditMode.Equipment
         }
 
         [Test]
-        public void EveryFusableConventionalAndElementalGem_HasACatalogOutput()
+        public void EveryFusableConventionalGem_HasACatalogOutput_AndEveryElementalOrSpecialIsRejected()
         {
             foreach (GemCatalogEntry entry in GemCatalogRules.Entries)
             {
                 GemFamily family = GemCatalogRules.GetFamily(entry.Type);
-                if (family == GemFamily.Special || entry.Size == GemSize.Perfect) continue;
+                if (family != GemFamily.Conventional)
+                {
+                    Assert.That(GemFusionRules.Evaluate(Three(entry.Id)).CanFuse, Is.False, entry.Id);
+                    continue;
+                }
+
+                if (entry.Size == GemSize.Perfect) continue;
 
                 GemFusionRules.Preview preview = GemFusionRules.Evaluate(Three(entry.Id));
 

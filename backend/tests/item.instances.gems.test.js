@@ -25,7 +25,10 @@ const inventory = (patch = {}) => ({ inventorySchemaVersion: 4, stash: [], loado
 test('v4 gem entries are single non-stackable units with a backend-style instance {instanceId, origin, secondaryEffect?}', () => {
   assert.equal(validItem(gem(0), true, 4), true);
   assert.equal(validItem(gem(0, 'GEM_HEALING_GEM', 2, 'dungeon'), true, 4), true);
-  assert.equal(validItem(gem(0, 'GEM_FIRE_SHARD'), true, 4), true, 'elemental gems are items; they are only not socketable');
+  assert.equal(validItem(gem(0, 'GEM_FIRE_GEM'), true, 4), true, 'elemental gems are items; they are only not socketable');
+  for (const lootId of ['GEM_FIRE_FRAGMENT', 'GEM_ICE_SHARD', 'GEM_LIGHTNING_PERFECT', 'GEM_TOXIC_PERFECT']) {
+    assert.equal(validItem(gem(0, lootId), true, 4), false, `${lootId} is a removed definition (TASK-362), not an item`);
+  }
   const invalid = [
     { ...gem(0), amount: 2 }, { slot: 0, lootId: FORT, amount: 1 }, { ...gem(0), instance: { instanceId: id(1) } },
     { ...gem(0), instance: { instanceId: id(1), origin: 'MAP_7' } }, { ...gem(0), instance: { instanceId: 'XYZ', origin: 'town' } },
@@ -41,7 +44,7 @@ test('secondaryEffect is only valid on PERFECT gems, as a different conventional
   const perfect = extra => gem(0, PERFECT_SWIFT, 1, 'town', extra);
   assert.equal(validItem(perfect({ secondaryEffect: 'FORTITUDE' }), true, 4), true);
   assert.equal(validItem(perfect({ secondaryEffect: 'HEALING' }), true, 4), true);
-  assert.equal(validItem(gem(0, 'GEM_FIRE_PERFECT', 1, 'town', { secondaryEffect: 'MANA' }), true, 4), true, 'an elemental primary may carry a conventional secondary');
+  assert.equal(validItem(gem(0, 'GEM_FIRE_GEM', 1, 'town', { secondaryEffect: 'MANA' }), true, 4), false, 'an elemental gem is single-size and never carries a secondary');
   for (const secondaryEffect of ['SWIFTNESS', 'FIRE', 'NOPE', '', null, 7, { type: 'MANA' }]) {
     assert.equal(validItem(perfect({ secondaryEffect }), true, 4), false, JSON.stringify(secondaryEffect));
   }

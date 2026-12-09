@@ -35,9 +35,12 @@ namespace Tests.EditMode.Equipment
             Assert.That(Parse(gemId, out string error), Is.True, error);
         }
 
+        [TestCase("GEM_FIRE_GEM")]
+        [TestCase("GEM_ICE_GEM")]
+        [TestCase("GEM_LIGHTNING_GEM")]
+        [TestCase("GEM_TOXIC_GEM")]
         [TestCase("GEM_FIRE_FRAGMENT")]
         [TestCase("GEM_ICE_SHARD")]
-        [TestCase("GEM_LIGHTNING_GEM")]
         [TestCase("GEM_TOXIC_PERFECT")]
         [TestCase("RES_ATTUNEMENT_GEM")]
         [TestCase("RES_RUNE_FRAGMENT")]
@@ -51,8 +54,8 @@ namespace Tests.EditMode.Equipment
 
         [TestCase(GemType.Mana, GemSize.Shard, true)]
         [TestCase(GemType.Healing, GemSize.Gem, true)]
-        [TestCase(GemType.Fire, GemSize.Shard, false)]
-        [TestCase(GemType.Toxic, GemSize.Perfect, false)]
+        [TestCase(GemType.Fire, GemSize.Gem, false)]
+        [TestCase(GemType.Toxic, GemSize.Gem, false)]
         public void RaidNetworkData_PacksOnlySocketableGems(GemType type, GemSize size, bool packable)
         {
             LootDefinition gem = GemTestFactory.CreateLoot(type, size, out GemDefinition definition);

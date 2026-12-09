@@ -53,9 +53,9 @@ namespace Tests.EditMode.Presentation
 
             Assert.That(candidates.Select(c => (c.List, c.Slot, c.LootId.Value)), Is.EqualTo(new[]
             {
-                (InventoryList.Loadout, ImbueFixture.FireShardSlot, ImbueFixture.FireShard),
-                (InventoryList.Loadout, ImbueFixture.IceFragmentSlot, ImbueFixture.IceFragment),
-                (InventoryList.Stash, ImbueFixture.StashFirePerfectSlot, ImbueFixture.FirePerfect)
+                (InventoryList.Loadout, ImbueFixture.FireGemSlot, ImbueFixture.FireGem),
+                (InventoryList.Loadout, ImbueFixture.IceGemSlot, ImbueFixture.IceGem),
+                (InventoryList.Stash, ImbueFixture.StashToxicGemSlot, ImbueFixture.ToxicGem)
             }), "a non-elemental gem is never offered to the imbuing");
             _fx.AssertUnchanged();
         }
@@ -74,7 +74,7 @@ namespace Tests.EditMode.Presentation
             Assert.That(_fx.Session.Preview().CanConfirm, Is.False);
 
             _fx.Session.Cancel();
-            _fx.Session.SelectGem(_fx.Gem(ImbueFixture.FireShard));
+            _fx.Session.SelectGem(_fx.Gem(ImbueFixture.FireGem));
             Assert.That(_fx.Session.Preview().HasGem, Is.True);
             Assert.That(_fx.Session.Preview().HasPiece, Is.False);
             Assert.That(_fx.Session.Preview().CanConfirm, Is.False);
@@ -82,18 +82,18 @@ namespace Tests.EditMode.Presentation
         }
 
         [Test]
-        public void Preview_AWeaponAndAShard_ShowsFireLevelTwo_TheGold_AndTheConsumedGem()
+        public void Preview_AWeaponAndAnElementalGem_ShowsTheSingleSizeLevelThree_TheGold_AndTheConsumedGem()
         {
             _fx.Session.SelectPiece(_fx.Piece("rapier", ImbueFixture.RapierSlot));
-            _fx.Session.SelectGem(_fx.Gem(ImbueFixture.FireShard));
+            _fx.Session.SelectGem(_fx.Gem(ImbueFixture.FireGem));
 
             var preview = _fx.Session.Preview();
 
             Assert.That(preview.CanConfirm, Is.True);
             Assert.That(preview.Reason, Is.EqualTo(GemImbuingRules.Reason.None));
-            Assert.That(preview.Result, Is.EqualTo(new EquipmentImbue(ImbueElement.Fire, 2)));
-            Assert.That(preview.Rules.Percent, Is.EqualTo(0.09f));
-            Assert.That(preview.GoldCost, Is.EqualTo(150));
+            Assert.That(preview.Result, Is.EqualTo(new EquipmentImbue(ImbueElement.Fire, 3)));
+            Assert.That(preview.Rules.Percent, Is.EqualTo(0.12f));
+            Assert.That(preview.GoldCost, Is.EqualTo(350));
             Assert.That(preview.Gold, Is.EqualTo(500));
             Assert.That(preview.IsWeapon, Is.True);
             Assert.That(preview.ReplacesExisting, Is.False);
@@ -103,36 +103,38 @@ namespace Tests.EditMode.Presentation
         [Test]
         public void Preview_AShieldAndAnArmorPiece_AreNotWeapons()
         {
-            Assert.That(_fx.Session.Preview(_fx.Piece("shield", ImbueFixture.ShieldSlot), _fx.Gem(ImbueFixture.FireShard)).IsWeapon, Is.False);
-            Assert.That(_fx.Session.Preview(_fx.EquippedArmor(), _fx.Gem(ImbueFixture.IceFragment)).IsWeapon, Is.False);
-            Assert.That(_fx.Session.Preview(_fx.EquippedArmor(), _fx.Gem(ImbueFixture.IceFragment)).CanConfirm, Is.True);
+            Assert.That(_fx.Session.Preview(_fx.Piece("shield", ImbueFixture.ShieldSlot), _fx.Gem(ImbueFixture.FireGem)).IsWeapon, Is.False);
+            Assert.That(_fx.Session.Preview(_fx.EquippedArmor(), _fx.Gem(ImbueFixture.IceGem)).IsWeapon, Is.False);
+            Assert.That(_fx.Session.Preview(_fx.EquippedArmor(), _fx.Gem(ImbueFixture.IceGem)).CanConfirm, Is.True);
         }
 
         [Test]
         public void Preview_AnAlreadyImbuedPiece_ReportsTheReplacedImbuing()
         {
-            var preview = _fx.Session.Preview(_fx.Piece("rapier", ImbueFixture.ImbuedRapierSlot), _fx.Gem(ImbueFixture.IceFragment));
+            var preview = _fx.Session.Preview(_fx.Piece("rapier", ImbueFixture.ImbuedRapierSlot), _fx.Gem(ImbueFixture.IceGem));
 
             Assert.That(preview.CanConfirm, Is.True, "replacing is always allowed");
             Assert.That(preview.ReplacesExisting, Is.True);
             Assert.That(preview.Replaced, Is.EqualTo(new EquipmentImbue(ImbueElement.Fire, 1)));
-            Assert.That(preview.Result, Is.EqualTo(new EquipmentImbue(ImbueElement.Ice, 1)));
+            Assert.That(preview.Result, Is.EqualTo(new EquipmentImbue(ImbueElement.Ice, 3)));
 
-            var shield = _fx.Session.Preview(_fx.Piece("shield", ImbueFixture.ShieldSlot), _fx.Gem(ImbueFixture.FireShard));
+            var shield = _fx.Session.Preview(_fx.Piece("shield", ImbueFixture.ShieldSlot), _fx.Gem(ImbueFixture.FireGem));
             Assert.That(shield.Replaced, Is.EqualTo(new EquipmentImbue(ImbueElement.Ice, 3)));
-            Assert.That(shield.Result, Is.EqualTo(new EquipmentImbue(ImbueElement.Fire, 2)));
+            Assert.That(shield.Result, Is.EqualTo(new EquipmentImbue(ImbueElement.Fire, 3)));
         }
 
         [Test]
         public void Preview_NotEnoughGold_IsBlocked_AndKeepsTheCostAndTheMissingGold()
         {
-            var preview = _fx.Session.Preview(_fx.Piece("rapier", ImbueFixture.RapierSlot), _fx.Gem(ImbueFixture.FirePerfect));
+            _fx.SetCurrency(100);
+
+            var preview = _fx.Session.Preview(_fx.Piece("rapier", ImbueFixture.RapierSlot), _fx.Gem(ImbueFixture.ToxicGem));
 
             Assert.That(preview.CanConfirm, Is.False);
             Assert.That(preview.Reason, Is.EqualTo(GemImbuingRules.Reason.InsufficientGold));
-            Assert.That(preview.GoldCost, Is.EqualTo(700));
-            Assert.That(preview.MissingGold, Is.EqualTo(200));
-            Assert.That(preview.Result, Is.EqualTo(new EquipmentImbue(ImbueElement.Fire, 4)), "the cost and the result stay visible");
+            Assert.That(preview.GoldCost, Is.EqualTo(350));
+            Assert.That(preview.MissingGold, Is.EqualTo(250));
+            Assert.That(preview.Result, Is.EqualTo(new EquipmentImbue(ImbueElement.Toxic, 3)), "the cost and the result stay visible");
         }
 
         [Test]
@@ -153,7 +155,7 @@ namespace Tests.EditMode.Presentation
         {
             var target = _fx.UnlistedWeapon(loot);
 
-            var preview = _fx.Session.Preview(target, _fx.Gem(ImbueFixture.FireShard));
+            var preview = _fx.Session.Preview(target, _fx.Gem(ImbueFixture.FireGem));
 
             Assert.That(preview.Reason, Is.EqualTo(GemImbuingRules.Reason.PieceNotEligible));
             Assert.That(preview.CanConfirm, Is.False);
@@ -164,7 +166,7 @@ namespace Tests.EditMode.Presentation
         {
             _fx.SetSchema(5);
 
-            var preview = _fx.Session.Preview(_fx.Piece("rapier", ImbueFixture.RapierSlot), _fx.Gem(ImbueFixture.FireShard));
+            var preview = _fx.Session.Preview(_fx.Piece("rapier", ImbueFixture.RapierSlot), _fx.Gem(ImbueFixture.FireGem));
 
             Assert.That(preview.Reason, Is.EqualTo(GemImbuingRules.Reason.MigrationRequired));
             Assert.That(preview.CanConfirm, Is.False);
@@ -183,7 +185,7 @@ namespace Tests.EditMode.Presentation
             Assert.That(_fx.Session.SelectGem(swiftness), Is.False);
             Assert.That(_fx.Session.HasPiece || _fx.Session.HasGem, Is.False);
             Assert.That(_fx.Session.SelectPiece(_fx.Piece("shield", ImbueFixture.ShieldSlot)), Is.True);
-            Assert.That(_fx.Session.SelectGem(_fx.Gem(ImbueFixture.IceFragment)), Is.True);
+            Assert.That(_fx.Session.SelectGem(_fx.Gem(ImbueFixture.IceGem)), Is.True);
             Assert.That(_fx.Session.HasPiece && _fx.Session.HasGem, Is.True);
             _fx.AssertUnchanged();
         }
@@ -193,13 +195,13 @@ namespace Tests.EditMode.Presentation
         {
             _fx.Session.SelectPiece(_fx.Piece("shield", ImbueFixture.ShieldSlot));
             _fx.Session.SelectPiece(_fx.Piece("rapier", ImbueFixture.RapierSlot));
-            _fx.Session.SelectGem(_fx.Gem(ImbueFixture.IceFragment));
-            _fx.Session.SelectGem(_fx.Gem(ImbueFixture.FireShard));
+            _fx.Session.SelectGem(_fx.Gem(ImbueFixture.IceGem));
+            _fx.Session.SelectGem(_fx.Gem(ImbueFixture.FireGem));
 
             Assert.That(_fx.Session.TryGetSelectedPiece(out var piece), Is.True);
             Assert.That(_fx.Session.TryGetSelectedGem(out var gem), Is.True);
             Assert.That(piece.LootId.Value, Is.EqualTo("rapier"));
-            Assert.That(gem.LootId.Value, Is.EqualTo(ImbueFixture.FireShard));
+            Assert.That(gem.LootId.Value, Is.EqualTo(ImbueFixture.FireGem));
         }
 
         // --- Begin (S5 preview and explicit confirmation) -----------------------------------------------------------------
@@ -216,7 +218,7 @@ namespace Tests.EditMode.Presentation
             Assert.That(_fx.Session.Message, Is.EqualTo(MerchantGemOperationText.SelectImbueGemHint));
 
             _fx.Session.Cancel();
-            _fx.Session.SelectGem(_fx.Gem(ImbueFixture.FireShard));
+            _fx.Session.SelectGem(_fx.Gem(ImbueFixture.FireGem));
             Assert.That(_fx.Session.Begin(), Is.False);
             Assert.That(_fx.Session.Message, Is.EqualTo(MerchantGemOperationText.SelectImbuePieceHint));
             Assert.That(_fx.Session.IsConfirming, Is.False);
@@ -229,7 +231,7 @@ namespace Tests.EditMode.Presentation
         public void Begin_FreezesTheExactRequest_ForEveryPieceLocation(string loot, int slot, InventoryList list, bool equipped)
         {
             var piece = _fx.Piece(loot, slot);
-            var gem = _fx.Gem(ImbueFixture.FireShard);
+            var gem = _fx.Gem(ImbueFixture.FireGem);
             _fx.Session.SelectPiece(piece);
             _fx.Session.SelectGem(gem);
 
@@ -243,7 +245,7 @@ namespace Tests.EditMode.Presentation
             if (equipped) Assert.That(request.equipmentSlot, Is.EqualTo(EquipmentSlot.Armor));
             else Assert.That((request.pieceList, request.pieceSlot), Is.EqualTo((list, slot)));
             Assert.That((request.gem.list, request.gem.slot, request.gem.lootId, request.gem.instanceId),
-                Is.EqualTo((InventoryList.Loadout, ImbueFixture.FireShardSlot, ImbueFixture.FireShard, gem.InstanceId)));
+                Is.EqualTo((InventoryList.Loadout, ImbueFixture.FireGemSlot, ImbueFixture.FireGem, gem.InstanceId)));
             Assert.That(_fx.Session.IsConfirming, Is.True);
             Assert.That(_fx.Remote.ImbueCalls, Is.Zero, "the preview sends nothing");
             _fx.AssertUnchanged();
@@ -254,26 +256,28 @@ namespace Tests.EditMode.Presentation
         {
             _fx.SetCurrency(1000);
             _fx.Session.SelectPiece(_fx.Piece("rapier", ImbueFixture.RapierSlot));
-            _fx.Session.SelectGem(_fx.Gem(ImbueFixture.FirePerfect));
+            _fx.Session.SelectGem(_fx.Gem(ImbueFixture.ToxicGem));
 
             Assert.That(_fx.Session.Begin(), Is.True, _fx.Session.Message);
 
-            Assert.That((_fx.Session.Request.gem.list, _fx.Session.Request.gem.slot), Is.EqualTo((InventoryList.Stash, ImbueFixture.StashFirePerfectSlot)));
+            Assert.That((_fx.Session.Request.gem.list, _fx.Session.Request.gem.slot), Is.EqualTo((InventoryList.Stash, ImbueFixture.StashToxicGemSlot)));
         }
 
         [Test]
         public void Begin_BlockedByTheRules_ShowsTheReasonWithoutARequest()
         {
+            _fx.SetCurrency(100);
             _fx.Session.SelectPiece(_fx.Piece("rapier", ImbueFixture.RapierSlot));
-            _fx.Session.SelectGem(_fx.Gem(ImbueFixture.FirePerfect));
+            _fx.Session.SelectGem(_fx.Gem(ImbueFixture.ToxicGem));
 
             Assert.That(_fx.Session.Begin(), Is.False);
 
-            Assert.That(_fx.Session.Message, Is.EqualTo("Oro insuficiente: te faltan 200"));
+            Assert.That(_fx.Session.Message, Is.EqualTo("Oro insuficiente: te faltan 250"));
             Assert.That(_fx.Session.MessageKind, Is.EqualTo(UpgradeFeedbackKind.Error));
             Assert.That(_fx.Session.IsConfirming, Is.False);
             Assert.That(_fx.Session.Request.transactionId, Is.Null);
-            _fx.AssertUnchanged();
+            Assert.That(_fx.Commits, Is.Zero);
+            Assert.That(_fx.Remote.ImbueCalls, Is.Zero, "nothing is sent when the rules block the operation");
         }
 
         [Test]
@@ -281,7 +285,7 @@ namespace Tests.EditMode.Presentation
         {
             _fx.SetSchema(5);
             _fx.Session.SelectPiece(_fx.Piece("rapier", ImbueFixture.RapierSlot));
-            _fx.Session.SelectGem(_fx.Gem(ImbueFixture.FireShard));
+            _fx.Session.SelectGem(_fx.Gem(ImbueFixture.FireGem));
 
             Assert.That(_fx.Session.Begin(), Is.False);
 
@@ -294,14 +298,14 @@ namespace Tests.EditMode.Presentation
         {
             var blocked = _fx.NewSession(canMutateBuild: () => false);
             blocked.SelectPiece(_fx.Piece("rapier", ImbueFixture.RapierSlot));
-            blocked.SelectGem(_fx.Gem(ImbueFixture.FireShard));
+            blocked.SelectGem(_fx.Gem(ImbueFixture.FireGem));
 
             Assert.That(blocked.Begin(), Is.False);
             Assert.That(blocked.Message, Is.EqualTo(TownUpgradeSession.BuildLockedMessage));
 
             var tradeBusy = _fx.NewSession(isTradeInFlight: () => true);
             tradeBusy.SelectPiece(_fx.Piece("rapier", ImbueFixture.RapierSlot));
-            tradeBusy.SelectGem(_fx.Gem(ImbueFixture.FireShard));
+            tradeBusy.SelectGem(_fx.Gem(ImbueFixture.FireGem));
             Assert.That(tradeBusy.Begin(), Is.False);
             Assert.That(tradeBusy.Message, Is.EqualTo(TownUpgradeSession.TradeInFlightMessage));
         }
@@ -310,11 +314,11 @@ namespace Tests.EditMode.Presentation
         public void Select_WhileConfirming_IsRejected()
         {
             _fx.Session.SelectPiece(_fx.Piece("rapier", ImbueFixture.RapierSlot));
-            _fx.Session.SelectGem(_fx.Gem(ImbueFixture.FireShard));
+            _fx.Session.SelectGem(_fx.Gem(ImbueFixture.FireGem));
             _fx.Session.Begin();
 
             Assert.That(_fx.Session.SelectPiece(_fx.Piece("shield", ImbueFixture.ShieldSlot)), Is.False);
-            Assert.That(_fx.Session.SelectGem(_fx.Gem(ImbueFixture.IceFragment)), Is.False);
+            Assert.That(_fx.Session.SelectGem(_fx.Gem(ImbueFixture.IceGem)), Is.False);
             Assert.That(_fx.Session.Request.instanceId, Is.EqualTo(_fx.Piece("rapier", ImbueFixture.RapierSlot).Instance.InstanceId));
         }
 
@@ -324,7 +328,7 @@ namespace Tests.EditMode.Presentation
         public void Cancel_AfterBegin_LeavesNoStateChange_AndAnotherCancelClearsBothSelections()
         {
             _fx.Session.SelectPiece(_fx.Piece("rapier", ImbueFixture.RapierSlot));
-            _fx.Session.SelectGem(_fx.Gem(ImbueFixture.FireShard));
+            _fx.Session.SelectGem(_fx.Gem(ImbueFixture.FireGem));
             _fx.Session.Begin();
             string first = _fx.Session.Request.transactionId;
 
@@ -350,12 +354,12 @@ namespace Tests.EditMode.Presentation
         {
             var piece = _fx.Piece("rapier", ImbueFixture.RapierSlot);
             _fx.Session.SelectPiece(piece);
-            _fx.Session.SelectGem(_fx.Gem(ImbueFixture.FireShard));
+            _fx.Session.SelectGem(_fx.Gem(ImbueFixture.FireGem));
             _fx.Session.Begin();
             string transactionId = _fx.Session.Request.transactionId;
             var imbued = new StashItem(piece.LootId, 1, ImbueFixture.RapierSlot, piece.Instance.WithImbue(new EquipmentImbue(ImbueElement.Fire, 2)));
             _fx.Remote.Replies.Enqueue(ImbueRemote.Reply.Success(_fx.Result(
-                loadout: _fx.Store.GetLoadout().Where(i => i.Slot != ImbueFixture.FireShardSlot && i.Slot != ImbueFixture.RapierSlot).Append(imbued),
+                loadout: _fx.Store.GetLoadout().Where(i => i.Slot != ImbueFixture.FireGemSlot && i.Slot != ImbueFixture.RapierSlot).Append(imbued),
                 stash: _fx.Store.GetStash(), revision: 8, currency: 350)));
 
             await _fx.Session.ConfirmAsync();
@@ -364,7 +368,7 @@ namespace Tests.EditMode.Presentation
             Assert.That(_fx.Remote.Requests[0].transactionId, Is.EqualTo(transactionId));
             Assert.That(_fx.Store.RemoteRevision, Is.EqualTo(8));
             Assert.That(_fx.Store.GetCurrency(), Is.EqualTo(350));
-            Assert.That(_fx.Store.GetLoadout().Any(i => i.Slot == ImbueFixture.FireShardSlot), Is.False, "the elemental gem is consumed");
+            Assert.That(_fx.Store.GetLoadout().Any(i => i.Slot == ImbueFixture.FireGemSlot), Is.False, "the elemental gem is consumed");
             Assert.That(_fx.Store.GetLoadout().Single(i => i.Slot == ImbueFixture.RapierSlot).Instance.Imbue, Is.EqualTo(new EquipmentImbue(ImbueElement.Fire, 2)));
             Assert.That(_fx.Store.GetLoadout().Single(i => i.Slot == ImbueFixture.RapierSlot).Instance.InstanceId, Is.EqualTo(piece.Instance.InstanceId),
                 "the piece keeps its identity");
@@ -378,12 +382,12 @@ namespace Tests.EditMode.Presentation
         {
             var armor = _fx.EquippedArmor();
             _fx.Session.SelectPiece(armor);
-            _fx.Session.SelectGem(_fx.Gem(ImbueFixture.IceFragment));
+            _fx.Session.SelectGem(_fx.Gem(ImbueFixture.IceGem));
             _fx.Session.Begin();
             var imbuedArmor = armor.Instance.WithImbue(new EquipmentImbue(ImbueElement.Ice, 1), GemSocketPieceKind.Chest);
             var prepared = default(PreparedEquipmentLoadout).With(EquipmentSlot.Armor, armor.LootId, imbuedArmor);
             _fx.Remote.Replies.Enqueue(ImbueRemote.Reply.Success(_fx.Result(
-                loadout: _fx.Store.GetLoadout().Where(i => i.Slot != ImbueFixture.IceFragmentSlot), stash: _fx.Store.GetStash(),
+                loadout: _fx.Store.GetLoadout().Where(i => i.Slot != ImbueFixture.IceGemSlot), stash: _fx.Store.GetStash(),
                 revision: 8, currency: 450, prepared: PreparedEquipmentData.FromLoadout(prepared))));
 
             await _fx.Session.ConfirmAsync();
@@ -398,7 +402,7 @@ namespace Tests.EditMode.Presentation
         public async Task Confirm_WithoutBegin_SendsNothing()
         {
             _fx.Session.SelectPiece(_fx.Piece("rapier", ImbueFixture.RapierSlot));
-            _fx.Session.SelectGem(_fx.Gem(ImbueFixture.FireShard));
+            _fx.Session.SelectGem(_fx.Gem(ImbueFixture.FireGem));
 
             await _fx.Session.ConfirmAsync();
 
@@ -410,7 +414,7 @@ namespace Tests.EditMode.Presentation
         public async Task Confirm_WhileInFlight_IsIgnored_AndTheRequestIsSentOnce()
         {
             _fx.Session.SelectPiece(_fx.Piece("rapier", ImbueFixture.RapierSlot));
-            _fx.Session.SelectGem(_fx.Gem(ImbueFixture.FireShard));
+            _fx.Session.SelectGem(_fx.Gem(ImbueFixture.FireGem));
             _fx.Session.Begin();
             _fx.Remote.Gate = new TaskCompletionSource<bool>();
             _fx.Remote.Replies.Enqueue(ImbueRemote.Reply.Failure("INSTANCE_MISMATCH"));
@@ -420,7 +424,7 @@ namespace Tests.EditMode.Presentation
             Assert.That(_fx.Session.Message, Is.EqualTo("Imbuyendo equipo…"));
             await _fx.Session.ConfirmAsync();
             Assert.That(_fx.Session.SelectPiece(_fx.Piece("shield", ImbueFixture.ShieldSlot)), Is.False, "the selection is locked while in flight");
-            Assert.That(_fx.Session.SelectGem(_fx.Gem(ImbueFixture.IceFragment)), Is.False);
+            Assert.That(_fx.Session.SelectGem(_fx.Gem(ImbueFixture.IceGem)), Is.False);
             _fx.Session.Cancel();
             Assert.That(_fx.Session.HasPiece, Is.True, "cancel is ignored while in flight");
             Assert.That(_fx.Remote.ImbueCalls, Is.EqualTo(1));
@@ -442,7 +446,7 @@ namespace Tests.EditMode.Presentation
         public async Task Confirm_DefinitiveRejection_ShowsTheMappedMessage_ChangesNothing_AndIsNotRetried(string code, string message)
         {
             _fx.Session.SelectPiece(_fx.Piece("rapier", ImbueFixture.RapierSlot));
-            _fx.Session.SelectGem(_fx.Gem(ImbueFixture.FireShard));
+            _fx.Session.SelectGem(_fx.Gem(ImbueFixture.FireGem));
             _fx.Session.Begin();
             _fx.Remote.Replies.Enqueue(ImbueRemote.Reply.Failure(code));
 
@@ -462,7 +466,7 @@ namespace Tests.EditMode.Presentation
             _fx.Reconcile.Succeeds = reconcileSucceeds;
             var piece = _fx.Piece("rapier", ImbueFixture.RapierSlot);
             _fx.Session.SelectPiece(piece);
-            _fx.Session.SelectGem(_fx.Gem(ImbueFixture.FireShard));
+            _fx.Session.SelectGem(_fx.Gem(ImbueFixture.FireGem));
             _fx.Session.Begin();
             var frozen = _fx.Session.Request;
             _fx.Remote.Replies.Enqueue(ImbueRemote.Reply.Crash());
@@ -474,7 +478,7 @@ namespace Tests.EditMode.Presentation
 
             var imbued = new StashItem(piece.LootId, 1, ImbueFixture.RapierSlot, piece.Instance.WithImbue(new EquipmentImbue(ImbueElement.Fire, 2)));
             _fx.Remote.Replies.Enqueue(ImbueRemote.Reply.Success(_fx.Result(
-                loadout: _fx.Store.GetLoadout().Where(i => i.Slot != ImbueFixture.FireShardSlot && i.Slot != ImbueFixture.RapierSlot).Append(imbued),
+                loadout: _fx.Store.GetLoadout().Where(i => i.Slot != ImbueFixture.FireGemSlot && i.Slot != ImbueFixture.RapierSlot).Append(imbued),
                 stash: _fx.Store.GetStash(), revision: 8, currency: 350, alreadySecured: true)));
             await _fx.Session.RetryAsync();
 
@@ -492,7 +496,7 @@ namespace Tests.EditMode.Presentation
         public async Task Cancel_AfterAnUnconfirmedOutcome_DropsTheRetry_AndANewBeginUsesANewTransaction()
         {
             _fx.Session.SelectPiece(_fx.Piece("rapier", ImbueFixture.RapierSlot));
-            _fx.Session.SelectGem(_fx.Gem(ImbueFixture.FireShard));
+            _fx.Session.SelectGem(_fx.Gem(ImbueFixture.FireGem));
             _fx.Session.Begin();
             string first = _fx.Session.Request.transactionId;
             _fx.Remote.Replies.Enqueue(ImbueRemote.Reply.Crash());
@@ -512,7 +516,7 @@ namespace Tests.EditMode.Presentation
         public async Task AnotherGemOperationInFlight_BlocksBegin_UntilItEnds()
         {
             _fx.Session.SelectPiece(_fx.Piece("rapier", ImbueFixture.RapierSlot));
-            _fx.Session.SelectGem(_fx.Gem(ImbueFixture.FireShard));
+            _fx.Session.SelectGem(_fx.Gem(ImbueFixture.FireGem));
             _fx.Remote.InstallGate = new TaskCompletionSource<bool>();
 
             var install = _fx.Coordinator.InstallGemAsync(new InstallGemRequest { expectedRevision = 7 }, _fx.Store);
@@ -531,9 +535,9 @@ namespace Tests.EditMode.Presentation
         public void ProfileCommit_DropsAConsumedGemAndADestroyedPiece_FromTheSelection()
         {
             _fx.Session.SelectPiece(_fx.Piece("rapier", ImbueFixture.RapierSlot));
-            _fx.Session.SelectGem(_fx.Gem(ImbueFixture.FireShard));
+            _fx.Session.SelectGem(_fx.Gem(ImbueFixture.FireGem));
 
-            Assert.That(_fx.CommitWithout(slotInLoadout: ImbueFixture.FireShardSlot), Is.EqualTo(StashOperationResult.Success));
+            Assert.That(_fx.CommitWithout(slotInLoadout: ImbueFixture.FireGemSlot), Is.EqualTo(StashOperationResult.Success));
             Assert.That(_fx.Session.HasGem, Is.False, "a consumed gem never stays selected");
             Assert.That(_fx.Session.HasPiece, Is.True);
 
@@ -548,7 +552,7 @@ namespace Tests.EditMode.Presentation
             _fx.Session.Changed += () => raised++;
 
             _fx.Session.SelectPiece(_fx.Piece("rapier", ImbueFixture.RapierSlot));
-            _fx.Session.SelectGem(_fx.Gem(ImbueFixture.FireShard));
+            _fx.Session.SelectGem(_fx.Gem(ImbueFixture.FireGem));
 
             Assert.That(raised, Is.EqualTo(2));
         }
@@ -556,17 +560,17 @@ namespace Tests.EditMode.Presentation
 
     /// <summary>
     /// Shared fixture of the imbuing tests: a schema 6 profile with 500 Gold at revision 7, an equipped armor piece, physical, magic
-    /// and training weapons, a shield (imbued Ice III), an imbued Stash rapier (Fire I), two elemental gems in the Inventory, a
-    /// non-elemental one and a Perfect Fire gem in the Stash.
+    /// and training weapons, a shield (imbued Ice III), an imbued Stash rapier (Fire I), two elemental gems (Fire, Ice) in the Inventory, a
+    /// non-elemental one and a Toxic gem in the Stash (elementals have a single size, TASK-362).
     /// </summary>
     internal sealed class ImbueFixture : IDisposable
     {
-        public const string FireShard = "GEM_FIRE_SHARD";
-        public const string IceFragment = "GEM_ICE_FRAGMENT";
+        public const string FireGem = "GEM_FIRE_GEM";
+        public const string IceGem = "GEM_ICE_GEM";
         public const string Swiftness = "GEM_SWIFTNESS_PERFECT";
-        public const string FirePerfect = "GEM_FIRE_PERFECT";
-        public const int FireShardSlot = 0, IceFragmentSlot = 1, SwiftnessSlot = 2, RapierSlot = 4, WandSlot = 5, TrainingSlot = 6;
-        public const int StashFirePerfectSlot = 10, ShieldSlot = 20, ImbuedRapierSlot = 21;
+        public const string ToxicGem = "GEM_TOXIC_GEM";
+        public const int FireGemSlot = 0, IceGemSlot = 1, SwiftnessSlot = 2, RapierSlot = 4, WandSlot = 5, TrainingSlot = 6;
+        public const int StashToxicGemSlot = 10, ShieldSlot = 20, ImbuedRapierSlot = 21;
         public static readonly ProfileId Profile = new("49494949494949494949494949494949");
 
         private readonly GameObject _services;
@@ -589,13 +593,13 @@ namespace Tests.EditMode.Presentation
             next.InventorySchemaVersion = schema;
             next.RemoteRevision = 7;
             next.Currency = 500;
-            next.Loadout.Add(GemItem(FireShard, FireShardSlot, 0x10));
-            next.Loadout.Add(GemItem(IceFragment, IceFragmentSlot, 0x11));
+            next.Loadout.Add(GemItem(FireGem, FireGemSlot, 0x10));
+            next.Loadout.Add(GemItem(IceGem, IceGemSlot, 0x11));
             next.Loadout.Add(GemItem(Swiftness, SwiftnessSlot, 0x12));
             next.Loadout.Add(new StashItem(new LootId("rapier"), 1, RapierSlot, Weapon("rapier", 0x101)));
             next.Loadout.Add(new StashItem(new LootId("magic_wand"), 1, WandSlot, Weapon("magic_wand", 0x102)));
             next.Loadout.Add(new StashItem(new LootId("training_dagger"), 1, TrainingSlot, Weapon("training_dagger", 0x103)));
-            next.Stash.Add(GemItem(FirePerfect, StashFirePerfectSlot, 0x13));
+            next.Stash.Add(GemItem(ToxicGem, StashToxicGemSlot, 0x13));
             next.Stash.Add(new StashItem(new LootId("shield"), 1, ShieldSlot, Shield(0x105, new EquipmentImbue(ImbueElement.Ice, 3))));
             next.Stash.Add(new StashItem(new LootId("rapier"), 1, ImbuedRapierSlot, Weapon("rapier", 0x106, new EquipmentImbue(ImbueElement.Fire, 1))));
             next.PreparedEquipment = default(PreparedEquipmentLoadout).With(EquipmentSlot.Armor, new LootId("heavy_armor_breastplate"), Armor(0x107));
@@ -669,7 +673,7 @@ namespace Tests.EditMode.Presentation
             Assert.That(Store.RemoteRevision, Is.EqualTo(7));
             Assert.That(Store.GetCurrency(), Is.EqualTo(500));
             Assert.That(Commits, Is.Zero);
-            Assert.That(Store.GetLoadout().Any(i => i.Slot == FireShardSlot && i.LootId.Value == FireShard), Is.True, "the gem is not consumed");
+            Assert.That(Store.GetLoadout().Any(i => i.Slot == FireGemSlot && i.LootId.Value == FireGem), Is.True, "the gem is not consumed");
             StashItem rapier = Store.GetLoadout().Single(i => i.Slot == RapierSlot);
             Assert.That(rapier.LootId.Value, Is.EqualTo("rapier"));
             Assert.That(rapier.Instance.HasImbue, Is.False, "the piece keeps no imbuing");

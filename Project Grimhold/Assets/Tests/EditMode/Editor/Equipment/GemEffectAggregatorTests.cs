@@ -303,7 +303,7 @@ namespace Tests.EditMode.Equipment
             _created.Add(unknownGem);
             var equipped = new Dictionary<EquipmentSlot, GemSocketSet>
             {
-                [EquipmentSlot.Armor] = Sockets(GemSocketPieceKind.Chest, Gem(GemType.Fire, GemSize.Perfect), Gem(GemType.Toxic, GemSize.Fragment)),
+                [EquipmentSlot.Armor] = Sockets(GemSocketPieceKind.Chest, Gem(GemType.Fire, GemSize.Gem), Gem(GemType.Toxic, GemSize.Gem)),
                 [EquipmentSlot.Helmet] = Sockets(GemSocketPieceKind.Helmet, default(WeaponGemSocket)),
                 [EquipmentSlot.Boots] = Sockets(GemSocketPieceKind.Boots, Occupied(unknown)) // not part of the resolver below
             };
@@ -318,7 +318,7 @@ namespace Tests.EditMode.Equipment
         {
             var equipped = new Dictionary<EquipmentSlot, GemSocketSet>
             {
-                [EquipmentSlot.Armor] = Sockets(GemSocketPieceKind.Chest, Gem(GemType.Fire, GemSize.Perfect), default(WeaponGemSocket),
+                [EquipmentSlot.Armor] = Sockets(GemSocketPieceKind.Chest, Gem(GemType.Fire, GemSize.Gem), default(WeaponGemSocket),
                     Gem(GemType.Stability, GemSize.Gem), Gem(GemType.Mana, GemSize.Shard))
             };
 

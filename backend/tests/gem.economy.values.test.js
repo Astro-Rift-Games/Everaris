@@ -16,19 +16,22 @@ const SPECIAL = [null, 450, 300];
 const MATERIALS = { RES_RUNE_FRAGMENT: [40, 12, 15], RES_ATTUNEMENT_GEM: [null, 75, 100] };
 const row = ([buyPrice, sellValue, objectValue]) => ({ buyPrice, sellValue, objectValue });
 const gemId = (type, size) => `GEM_${type}_${size}`;
-const bareFamilies = ['conventional', 'elemental'];
+const bareFamilies = ['conventional'];
+// Doc 25 section 13 (TASK-362): the elemental gems have one size, with fixed values independent of the element.
+const ELEMENTAL = [750, 225, 180];
 
 test('the value tables hold exactly the Doc 25 section 13 rows, once, frozen', () => {
   assert.deepEqual(economy.GEM_VALUES_BY_SIZE, Object.fromEntries(SIZES.map(size => [size, row(BY_SIZE[size])])));
   assert.deepEqual(economy.PERFECT_SECONDARY_VALUES, { conventional: row(SECONDARY.conventional), special: row(SECONDARY.special) });
   assert.deepEqual(economy.SPECIAL_GEM_VALUES, row(SPECIAL));
+  assert.deepEqual(economy.ELEMENTAL_GEM_VALUES, row(ELEMENTAL));
   assert.deepEqual(economy.MATERIAL_VALUES, Object.fromEntries(Object.entries(MATERIALS).map(([lootId, values]) => [lootId, row(values)])));
-  for (const table of [economy.GEM_VALUES_BY_SIZE, economy.PERFECT_SECONDARY_VALUES, economy.SPECIAL_GEM_VALUES, economy.MATERIAL_VALUES]) {
+  for (const table of [economy.GEM_VALUES_BY_SIZE, economy.PERFECT_SECONDARY_VALUES, economy.SPECIAL_GEM_VALUES, economy.ELEMENTAL_GEM_VALUES, economy.MATERIAL_VALUES]) {
     assert.equal(Object.isFrozen(table), true);
   }
 });
 
-test('conventional and elemental gems: buy 50 / 200 / 750 for Fragmento / Esquirla / Gema, none for the Perfecta; sell 15 / 60 / 225 / 825; ObjectValue 20 / 60 / 180 / 540', () => {
+test('conventional gems: buy 50 / 200 / 750 for Fragmento / Esquirla / Gema, none for the Perfecta; sell 15 / 60 / 225 / 825; ObjectValue 20 / 60 / 180 / 540', () => {
   for (const family of bareFamilies) {
     for (const type of GEM_FAMILIES[family]) {
       for (const size of SIZES) {
@@ -42,6 +45,21 @@ test('conventional and elemental gems: buy 50 / 200 / 750 for Fragmento / Esquir
         assert.deepEqual(shop.getSellOffer(lootId), { sellValue }, `${lootId} sell offer`);
       }
     }
+  }
+});
+
+test('TASK-362 S1: elemental gems (Fuego, Hielo, Electricidad, Toxico): one size, buy 750, sell 225, ObjectValue 180, the same for every element', () => {
+  assert.deepEqual([...GEM_FAMILIES.elemental], ['FIRE', 'ICE', 'LIGHTNING', 'TOXIC']);
+  assert.deepEqual(Object.keys(GEM_CATALOG).filter(lootId => GEM_CATALOG[lootId].family === 'elemental'), GEM_FAMILIES.elemental.map(type => gemId(type, 'GEM')));
+  for (const type of GEM_FAMILIES.elemental) {
+    const lootId = gemId(type, 'GEM');
+    const [buyPrice, sellValue, objectValue] = ELEMENTAL;
+    assert.equal(shop.gemBuyPrice(lootId), buyPrice, `${lootId} buy`);
+    assert.equal(GEM_CATALOG[lootId].sellValue, sellValue, `${lootId} catalog sell`);
+    assert.equal(GEM_CATALOG[lootId].objectValue, objectValue, `${lootId} catalog ObjectValue`);
+    assert.equal(gemSellValue(lootId), sellValue, `${lootId} instance sell`);
+    assert.equal(gemObjectValue(lootId), objectValue, `${lootId} instance ObjectValue`);
+    assert.deepEqual(shop.getSellOffer(lootId), { sellValue }, `${lootId} sell offer`);
   }
 });
 
@@ -94,13 +112,12 @@ test('materials: Rune Fragment buys 40, sells 12, is worth 15; Attunement Gem ha
 });
 
 test('a buy price exists for three gem sizes and the Rune Fragment; only the Rune Fragment is in the buy catalog (permanent General offer), no gem is', () => {
-  for (const family of bareFamilies) {
-    for (const type of GEM_FAMILIES[family]) {
-      assert.equal(shop.gemBuyPrice(gemId(type, 'FRAGMENT')), 50);
-      assert.equal(shop.gemBuyPrice(gemId(type, 'SHARD')), 200);
-      assert.equal(shop.gemBuyPrice(gemId(type, 'GEM')), 750);
-    }
+  for (const type of GEM_FAMILIES.conventional) {
+    assert.equal(shop.gemBuyPrice(gemId(type, 'FRAGMENT')), 50);
+    assert.equal(shop.gemBuyPrice(gemId(type, 'SHARD')), 200);
+    assert.equal(shop.gemBuyPrice(gemId(type, 'GEM')), 750);
   }
+  for (const type of GEM_FAMILIES.elemental) assert.equal(shop.gemBuyPrice(gemId(type, 'GEM')), 750);
   for (const lootId of [...Object.keys(GEM_CATALOG), 'RES_ATTUNEMENT_GEM']) {
     assert.equal(shop.getBuyOffer(lootId), null, `${lootId} is not an offer`);
     assert.equal(shop.isItemBuyable(lootId), false, `${lootId} is not buyable`);
@@ -129,6 +146,7 @@ test('only a Perfecta carries a secondary value: the field is ignored on every o
   assert.equal(gemObjectValue('GEM_SWIFTNESS_GEM', { secondaryEffect: 'HEALING' }), 180);
   assert.equal(gemSellValue('GEM_HEALING_GEM', { secondaryEffect: 'STABILITY' }), 450);
   assert.equal(gemSellValue('GEM_SWIFTNESS_PERFECT', { secondaryEffect: 'NOT_AN_EFFECT' }), 825);
+  assert.equal(gemObjectValue('GEM_FIRE_GEM', { secondaryEffect: 'FORTITUDE' }), 180, 'an elemental gem has no secondary value');
   assert.equal(gemObjectValue('GEM_SWIFTNESS_PERFECT', { secondaryEffect: 'FIRE' }), 540, 'an elemental type is never a secondary effect');
 });
 

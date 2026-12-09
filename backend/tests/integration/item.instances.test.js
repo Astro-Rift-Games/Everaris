@@ -63,7 +63,7 @@ test('v4 HTTP durable instance and gem ownership and extraction', async t => {
     await reject('/me/inventory/gems/install', { ...install(), gemInstanceId: new mongoose.Types.ObjectId().toHexString() }, 'TRANSACTION_ID_REUSED');
   });
   for (const [patch, code] of [[{ weaponSlot: 8 }, 'INSTANCE_MISMATCH'], [{ gemSlot: 8 }, 'GEM_NOT_AVAILABLE'],
-    [{ gemInstanceId: new mongoose.Types.ObjectId().toHexString() }, 'GEM_NOT_AVAILABLE'], [{ gemLootId: 'GEM_FIRE_SHARD' }, 'GEM_NOT_SOCKETABLE'],
+    [{ gemInstanceId: new mongoose.Types.ObjectId().toHexString() }, 'GEM_NOT_AVAILABLE'], [{ gemLootId: 'GEM_FIRE_GEM' }, 'GEM_NOT_SOCKETABLE'],
     [{ gemLootId: 'RES_ATTUNEMENT_GEM' }, 'GEM_NOT_SOCKETABLE'], [{ expectedRevision: 1 }, 'REVISION_CONFLICT']]) await t.test(`gem rejection ${code} leaves raw storage unchanged`, async () => {
     await reject('/me/inventory/gems/install', { ...install(), ...patch }, code);
   });

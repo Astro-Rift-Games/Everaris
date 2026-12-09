@@ -259,7 +259,7 @@ namespace Tests.EditMode.Loot
         }
 
         [Test]
-        public void Snapshot_ResolvesAllFiftyFiveGemsToTheirCatalogIndices()
+        public void Snapshot_ResolvesAllFortyThreeGemsToTheirCatalogIndices()
         {
             GemLootSourceProfile profile = CreateProfile(new GemLootProfileValues(4500, 4500, 3500, 2000));
 

@@ -75,13 +75,28 @@ public sealed class GemInstanceBackendTests
     [Test]
     public void V4_SameLootIdGemsStayDistinctEntries_AndElementalGemsHoldInstances()
     {
-        string json = Document(Gem(0, Fortitude, GemA) + "," + Gem(1, Fortitude, GemB, "dungeon") + "," + Gem(2, "GEM_FIRE_FRAGMENT", GemC));
+        string json = Document(Gem(0, Fortitude, GemA) + "," + Gem(1, Fortitude, GemB, "dungeon") + "," + Gem(2, "GEM_FIRE_GEM", GemC));
         Assert.That(Hydrate(json, out var snapshot), Is.True);
         Assert.That(snapshot.Loadout.Count, Is.EqualTo(3));
         Assert.That(snapshot.Loadout.Select(item => item.Amount), Is.All.EqualTo(1));
         Assert.That(snapshot.Loadout.Select(item => item.GemInstance.InstanceId), Is.EqualTo(new[] { GemA, GemB, GemC }));
         Assert.That(snapshot.Loadout[0].GemInstance.Origin, Is.EqualTo(GemOrigin.Town));
         Assert.That(snapshot.Loadout[1].GemInstance.Origin, Is.EqualTo(GemOrigin.Dungeon));
+    }
+
+    // TASK-362 S5: a stale backend document that still holds an elemental size that no longer exists (before the backend migration
+    // deleted it) hydrates without error: the unknown id is skipped, never fatal, and every other gem survives.
+    [TestCase("GEM_FIRE_FRAGMENT")]
+    [TestCase("GEM_ICE_SHARD")]
+    [TestCase("GEM_TOXIC_PERFECT")]
+    public void V4_AStaleRemovedElementalSize_IsSkippedWithoutFailingTheHydration(string removedId)
+    {
+        string json = Document(Gem(0, Fortitude, GemA) + "," + Gem(1, removedId, GemB) + "," + Gem(2, "GEM_FIRE_GEM", GemC));
+
+        Assert.That(Hydrate(json, out var snapshot), Is.True);
+
+        Assert.That(snapshot.Loadout.Select(item => item.LootId.Value), Is.EqualTo(new[] { Fortitude, "GEM_FIRE_GEM" }));
+        Assert.That(snapshot.Loadout.Select(item => item.GemInstance.InstanceId), Is.EqualTo(new[] { GemA, GemC }));
     }
 
     [Test]
@@ -136,6 +151,7 @@ public sealed class GemInstanceBackendTests
     [TestCase("secondary-elemental")]
     [TestCase("socket-bare-lootid")]
     [TestCase("socket-elemental-gem")]
+    [TestCase("socket-removed-elemental-size")]
     [TestCase("socket-origin-missing")]
     [TestCase("resource-with-instance")]
     public void V4_InvalidGemShapesRejectHydration_LeavingSnapshotUntouched(string invalid)
@@ -153,7 +169,8 @@ public sealed class GemInstanceBackendTests
             "secondary-same-as-primary" => perfect(",\"secondaryEffect\":\"SWIFTNESS\""),
             "secondary-elemental" => perfect(",\"secondaryEffect\":\"FIRE\""),
             "socket-bare-lootid" => Weapon(0, "[\"" + Fortitude + "\",null]"),
-            "socket-elemental-gem" => Weapon(0, "[" + Socket(GemA, "GEM_FIRE_FRAGMENT") + ",null]"),
+            "socket-elemental-gem" => Weapon(0, "[" + Socket(GemA, "GEM_FIRE_GEM") + ",null]"),
+            "socket-removed-elemental-size" => Weapon(0, "[" + Socket(GemA, "GEM_FIRE_FRAGMENT") + ",null]"),
             "socket-origin-missing" => Weapon(0, "[{\"instanceId\":\"" + GemA + "\",\"lootId\":\"" + Fortitude + "\"},null]"),
             _ => Gem(0, "RES_WITHERED_BONE", GemA)
         };

@@ -1,7 +1,7 @@
 /// <summary>
 /// Instance-level gem values (Doc 25 section 13, TASK-350 S4 and S5), the Unity mirror of the backend
 /// <c>config/gemEconomy.js</c> and <c>ItemInstances.gemSellValue / gemObjectValue</c>. The values by size live once in
-/// <see cref="GemCatalogRules"/> (buy, sell and ObjectValue of the 55 definitions); this class adds the only thing a definition
+/// <see cref="GemCatalogRules"/> (buy, sell and ObjectValue of the 43 definitions); this class adds the only thing a definition
 /// cannot know: a Perfecta that carries a secondary effect is worth more, by the category of that effect, and the total
 /// the installed gems add to their piece. The category always comes from <see cref="GemCatalogRules.GetFamily"/>, never from a list
 /// kept here. <c>GemEconomyWireContractTests</c> pins every number against the backend wire fixture.

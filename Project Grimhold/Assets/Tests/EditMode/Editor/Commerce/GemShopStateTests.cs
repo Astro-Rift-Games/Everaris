@@ -33,13 +33,13 @@ public sealed class GemShopStateTests
     private static ShopStateData Parse(JToken response) => JsonConvert.DeserializeObject<ShopStateData>(response.ToString());
 
     [Test]
-    public void FreshPlayerState_ParsesTheTwentySixPermanentOffersWithPriceAndStock()
+    public void FreshPlayerState_ParsesTheEighteenPermanentOffersWithPriceAndStock()
     {
         JObject response = StateResponse("freshPlayer");
         MerchantGemOfferBook book = MerchantGemOfferBook.FromState(Parse(response));
 
         MerchantGemOffer[] permanent = book.Offers.Where(o => !o.IsRotating).ToArray();
-        Assert.That(permanent.Length, Is.EqualTo(26));
+        Assert.That(permanent.Length, Is.EqualTo(18));
         Assert.That(permanent.Select(o => o.LootId.Value),
             Is.EqualTo(((JArray)response["offers"]["permanentGems"]).Select(o => (string)o["lootId"])), "the server's order");
         foreach (MerchantGemOffer offer in permanent)
@@ -63,7 +63,7 @@ public sealed class GemShopStateTests
             Is.EqualTo(((JArray)response["offers"]["rotatingGems"]).Select(o => (string)o["lootId"])));
         Assert.That(rotating.Length, Is.EqualTo(2));
         Assert.That(rotating.All(o => o.BuyPrice == 750 && o.Stock == 1 && o.RemainingStock == 1), Is.True);
-        Assert.That(book.Offers.Take(26).All(o => !o.IsRotating), Is.True, "permanent offers first, then the weekly ones");
+        Assert.That(book.Offers.Take(18).All(o => !o.IsRotating), Is.True, "permanent offers first, then the weekly ones");
         Assert.That(book.WeekId, Is.EqualTo((string)Contract()["weekId"]));
     }
 
@@ -80,9 +80,9 @@ public sealed class GemShopStateTests
             Assert.That(offer.Stock, Is.EqualTo((int)row["stock"]), (string)row["lootId"]);
         }
 
-        Assert.That(book.TryGet(new LootId("GEM_ICE_FRAGMENT"), out MerchantGemOffer ice), Is.True);
-        Assert.That(ice.RemainingStock, Is.EqualTo(0), "six of six bought");
-        Assert.That(ice.IsExhausted, Is.True);
+        Assert.That(book.TryGet(new LootId("GEM_FORTITUDE_FRAGMENT"), out MerchantGemOffer fortitude), Is.True);
+        Assert.That(fortitude.RemainingStock, Is.EqualTo(0), "six of six bought");
+        Assert.That(fortitude.IsExhausted, Is.True);
     }
 
     [Test]
@@ -102,11 +102,11 @@ public sealed class GemShopStateTests
     {
         ShopStateData state = JsonConvert.DeserializeObject<ShopStateData>(
             "{\"weekId\":\"w\",\"offers\":{\"permanentGems\":[" +
-            "{\"lootId\":\"GEM_FIRE_FRAGMENT\",\"buyPrice\":50,\"stock\":6,\"remainingStock\":6}," +
-            "{\"lootId\":\"GEM_ICE_FRAGMENT\",\"buyPrice\":0,\"stock\":6,\"remainingStock\":6}," +
+            "{\"lootId\":\"GEM_SWIFTNESS_FRAGMENT\",\"buyPrice\":50,\"stock\":6,\"remainingStock\":6}," +
+            "{\"lootId\":\"GEM_FORTITUDE_FRAGMENT\",\"buyPrice\":0,\"stock\":6,\"remainingStock\":6}," +
             "{\"lootId\":\"\",\"buyPrice\":50,\"stock\":6,\"remainingStock\":6}]}}");
 
-        Assert.That(MerchantGemOfferBook.FromState(state).Offers.Select(o => o.LootId.Value), Is.EqualTo(new[] { "GEM_FIRE_FRAGMENT" }));
+        Assert.That(MerchantGemOfferBook.FromState(state).Offers.Select(o => o.LootId.Value), Is.EqualTo(new[] { "GEM_SWIFTNESS_FRAGMENT" }));
     }
 
     [Test]
@@ -118,13 +118,13 @@ public sealed class GemShopStateTests
             "{\"lootId\":null,\"buyPrice\":50,\"stock\":6,\"remainingStock\":6}," +
             "{\"lootId\":\"\",\"buyPrice\":50,\"stock\":6,\"remainingStock\":6}," +
             "{\"lootId\":\"   \",\"buyPrice\":50,\"stock\":6,\"remainingStock\":6}," +
-            "{\"lootId\":\"GEM_FIRE_FRAGMENT\",\"buyPrice\":50,\"stock\":6,\"remainingStock\":6}]," +
+            "{\"lootId\":\"GEM_SWIFTNESS_FRAGMENT\",\"buyPrice\":50,\"stock\":6,\"remainingStock\":6}]," +
             "\"rotatingGems\":[{\"lootId\":\"\",\"buyPrice\":750,\"stock\":1,\"remainingStock\":1}," +
             "{\"lootId\":\"GEM_TOXIC_GEM\",\"buyPrice\":750,\"stock\":1,\"remainingStock\":1}]}}");
 
         MerchantGemOfferBook book = null;
         Assert.DoesNotThrow(() => book = MerchantGemOfferBook.FromState(state));
-        Assert.That(book.Offers.Select(o => o.LootId.Value), Is.EqualTo(new[] { "GEM_FIRE_FRAGMENT", "GEM_TOXIC_GEM" }));
+        Assert.That(book.Offers.Select(o => o.LootId.Value), Is.EqualTo(new[] { "GEM_SWIFTNESS_FRAGMENT", "GEM_TOXIC_GEM" }));
     }
 
     [Test]
@@ -136,7 +136,7 @@ public sealed class GemShopStateTests
         MerchantGemOfferLoad load = await source.LoadAsync();
 
         Assert.That(load.Success, Is.True);
-        Assert.That(load.Book.Offers.Count, Is.EqualTo(28));
+        Assert.That(load.Book.Offers.Count, Is.EqualTo(20));
     }
 
     [Test]

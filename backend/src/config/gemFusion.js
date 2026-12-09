@@ -13,7 +13,7 @@ const { GEM_SIZES } = require('./shopCatalog');
 const FUSION_GOLD_COST = Object.freeze({ FRAGMENT: 50, SHARD: 150, GEM: 350 });
 
 // Spontaneous secondary effect of a Perfect gem created by fusion (Doc 25 section 5: 15% = 12% conventional + 3% special).
-// Only a conventional Perfect output rolls it (TASK-347 decision L3); elemental Perfect gems never carry one.
+// Only a conventional Perfect output rolls it (TASK-347 decision L3); elemental gems have one size, never fuse and never carry one.
 const SECONDARY_CHANCE = Object.freeze({ conventional: 0.12, special: 0.03 });
 
 // Directing or replacing the secondary effect has no approved cost yet (Doc 25 section 5): disabled, no endpoint exposes it.

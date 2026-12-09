@@ -127,7 +127,8 @@ const GEM_CATALOG_CONFIG = Object.freeze(commerceConfig?.gemCatalog || {
   rotating: { size: 'GEM', typesPerWeek: 2, weeklyStock: 1 }
 });
 const GEM_MERCHANT = GEM_CATALOG_CONFIG.merchant;
-// Types a merchant can sell: conventional and elemental. Perfect gems and the special gems are never offered (Doc 25 section 13).
+// Types a merchant can sell: conventional and elemental. Perfect gems and the special gems are never offered (Doc 25 section 13). The elemental
+// gems have one size (TASK-362), so only the Gema-size rotating offers reach them; the permanent offers skip a type with no gem of that size.
 const GEM_OFFER_TYPES = Object.freeze([...GEM_FAMILIES.conventional, ...GEM_FAMILIES.elemental]);
 
 /**
@@ -277,9 +278,13 @@ function gemOffer(type, size, stock) {
   return { lootId, merchant: GEM_MERCHANT, objectValue: gem.objectValue, buyPrice: gemBuyPrice(lootId), sellPrice: gem.sellValue, stock };
 }
 
-/** The permanent gem offers: every type at each configured size, in the order of the configuration (Fragmento, then Esquirla). */
+/**
+ * The permanent gem offers: every type at each configured size, in the order of the configuration (Fragmento, then Esquirla). A type
+ * with no gem of that size (the elemental gems have only the Gema, TASK-362) has no offer there: the catalog decides, never a family name.
+ */
 function getPermanentGemOffers() {
-  return GEM_CATALOG_CONFIG.permanent.flatMap(({ size, weeklyStock }) => GEM_OFFER_TYPES.map(type => gemOffer(type, size, weeklyStock)));
+  return GEM_CATALOG_CONFIG.permanent.flatMap(({ size, weeklyStock }) =>
+    GEM_OFFER_TYPES.filter(type => gemLootId(type, size) !== null).map(type => gemOffer(type, size, weeklyStock)));
 }
 
 /**

@@ -37,4 +37,4 @@ MonoBehaviour:
     ReferenceId: 
   - Type: 6
     Amount: 1
-    ReferenceId: elemental:FRAGMENT
+    ReferenceId: elemental:GEM

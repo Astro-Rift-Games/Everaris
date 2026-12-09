@@ -26,8 +26,8 @@ namespace Tests.EditMode.Equipment
 
         [TestCase(GemType.Swiftness, GemSize.Fragment, GemFamily.Conventional, true)]
         [TestCase(GemType.Focus, GemSize.Perfect, GemFamily.Conventional, true)]
-        [TestCase(GemType.Fire, GemSize.Shard, GemFamily.Elemental, false)]
-        [TestCase(GemType.Toxic, GemSize.Perfect, GemFamily.Elemental, false)]
+        [TestCase(GemType.Fire, GemSize.Gem, GemFamily.Elemental, false)]
+        [TestCase(GemType.Toxic, GemSize.Gem, GemFamily.Elemental, false)]
         [TestCase(GemType.Stability, GemSize.Gem, GemFamily.Special, true)]
         [TestCase(GemType.Recovery, GemSize.Gem, GemFamily.Special, true)]
         public void ValidGem_DerivesFamilyAndSocketableFromType(GemType type, GemSize size, GemFamily family, bool socketable)
@@ -42,7 +42,10 @@ namespace Tests.EditMode.Equipment
         [TestCase(GemType.Stability, GemSize.Fragment)]
         [TestCase(GemType.Healing, GemSize.Shard)]
         [TestCase(GemType.Recovery, GemSize.Perfect)]
-        public void Special_WithAnySizeButGem_FailsValidation(GemType type, GemSize size)
+        [TestCase(GemType.Fire, GemSize.Fragment)]
+        [TestCase(GemType.Ice, GemSize.Shard)]
+        [TestCase(GemType.Toxic, GemSize.Perfect)]
+        public void SingleSizeFamilies_WithAnySizeButGem_FailValidation(GemType type, GemSize size)
         {
             Set(type, size);
 

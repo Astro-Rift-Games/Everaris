@@ -56,8 +56,8 @@ public sealed class GemEconomyWireContractTests
     {
         JObject contract = Contract();
         Assert.That((string)contract["contract"], Is.EqualTo("gem-economy-wire-contract"));
-        Assert.That(((JArray)contract["gems"]).Count, Is.EqualTo(GemCatalogRules.DefinitionCount + 2 * 13),
-            "55 gems plus a conventional and a special secondary row per Perfecta");
+        Assert.That(((JArray)contract["gems"]).Count, Is.EqualTo(GemCatalogRules.DefinitionCount + 2 * 9),
+            "43 gems plus a conventional and a special secondary row per conventional Perfecta");
         Assert.That(((JArray)contract["materials"]).Select(row => (string)row["lootId"]),
             Is.EquivalentTo(new[] { "RES_RUNE_FRAGMENT", "RES_ATTUNEMENT_GEM" }));
         Assert.That(((JArray)contract["equipment"]).Count, Is.GreaterThan(5));

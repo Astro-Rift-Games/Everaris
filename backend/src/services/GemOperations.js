@@ -68,7 +68,7 @@ function rollSecondary(primaryType, rng, chance = SECONDARY_CHANCE) {
 /** Secondary of a conventional Perfect that comes out of a Raid (Doc 25 section 4, 10% = 8% conventional + 2% special), by the same rule. */
 const rollLootSecondary = (primaryType, rng = secureRandom) => rollSecondary(primaryType, rng, LOOT_SECONDARY_CHANCE);
 
-// Only a conventional Perfect carries a secondary effect (the fusion precedent; elemental Perfects never do).
+// Only a conventional Perfect carries a secondary effect (the fusion precedent; elemental gems have one size and never do).
 const rollsLootSecondary = lootId => GEM_CATALOG[lootId]?.family === 'conventional' && GEM_CATALOG[lootId]?.size === 'PERFECT';
 
 /**
@@ -89,8 +89,8 @@ function lootGemIssuer(reservation, rng = secureRandom) {
 }
 
 /**
- * Plans the fusion of three resolved gem entries `{ lootId, instance }`: same lootId, conventional or elemental, below
- * Perfect (special gems have a single size and never fuse). The output is a brand-new instance with Origin `town`;
+ * Plans the fusion of three resolved gem entries `{ lootId, instance }`: same lootId, conventional, below Perfect
+ * (elemental and special gems have a single size and never fuse: TASK-362, Doc 25 section 5). The output is a brand-new instance with Origin `town`;
  * nothing of the consumed instances (id, secondary, history) carries over. The directed secondary (config
  * DIRECTED_SECONDARY_ENABLED = false) has no planning path here.
  */
@@ -103,7 +103,9 @@ function planFusion(inputs, rng = secureRandom) {
     reject(409, 'GEM_FUSION_MISMATCH', 'The three gems must share the same type and size.');
   }
   const { type, size, family } = GEM_CATALOG[lootId];
-  const outputSize = family === 'special' ? null : nextGemSize(size);
+  // Only the conventional family has a size ladder; the guard is explicit, so a single-size family never reaches it.
+  if (family !== 'conventional') reject(409, 'GEM_FUSION_MAX_SIZE', 'This gem cannot be fused to a larger size.');
+  const outputSize = nextGemSize(size);
   if (outputSize === null) reject(409, 'GEM_FUSION_MAX_SIZE', 'This gem cannot be fused to a larger size.');
   const outputLootId = gemLootId(type, outputSize);
   const secondaryEffect = family === 'conventional' && outputSize === 'PERFECT' ? rollSecondary(type, rng) : undefined;

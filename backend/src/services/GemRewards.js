@@ -7,19 +7,20 @@
  *
  * A specification is a plain object:
  *
- *   { lootId: 'GEM_FIRE_SHARD' }                          a fixed gem
+ *   { lootId: 'GEM_FIRE_GEM' }                          a fixed gem
  *   { family: 'conventional', size: 'PERFECT' }           a random gem: the type is uniform inside the family (conventional, elemental, special)
+ *   { family: 'elemental' }                               a family with one size takes none (elemental and special): the size may be omitted or be that one
  *   amount                                                 units issued, each resolved on its own (default 1, at most MAX_REWARD_AMOUNT)
  *   secondary: { mode: 'none' }                            no secondary effect (the default)
  *            | { mode: 'fixed', effect: 'FOCUS' }          a guaranteed specific effect
  *            | { mode: 'random', category: 'special' }     an effect chosen uniformly in the category, conventional or special
  *
- * A secondary effect exists only where the game allows it: on a conventional Perfect gem (the fusion and loot precedent; elemental Perfect gems
- * carry none), and it never equals the primary type. The Origin is the caller's: `town` for a reward delivered in Town, `dungeon` for an
+ * A secondary effect exists only where the game allows it: on a conventional Perfect gem (the fusion and loot precedent; no other gem
+ * carries one), and it never equals the primary type. The Origin is the caller's: `town` for a reward delivered in Town, `dungeon` for an
  * event that gives loot inside the current expedition. The randomness (`rng`, uniform in [0, 1)) is injected like the fusion roll.
  * Draw order per unit: the type (random gems only), then the effect (random secondary only).
  */
-const { GEM_CATALOG, GEM_FAMILIES, gemLootId } = require('../config/shopCatalog');
+const { GEM_CATALOG, GEM_FAMILIES, GEM_FAMILY_SIZES, gemLootId } = require('../config/shopCatalog');
 const { REWARD_SECONDARY_MODES, REWARD_SECONDARY_CATEGORIES, MAX_REWARD_AMOUNT } = require('../config/gemRewards');
 const { GEM_ORIGINS, SECONDARY_EFFECT_TYPES, createGem } = require('./ItemInstances');
 const { secondaryCandidates, pickUniform, secureRandom } = require('./GemOperations');
@@ -57,8 +58,11 @@ function validateGemRewardSpec(spec) {
     gem = { ...GEM_CATALOG[spec.lootId], lootId: spec.lootId };
   } else {
     if (typeof spec.family !== 'string' || !Object.hasOwn(GEM_FAMILIES, spec.family)) reject(`'${spec.family}' is not a gem family.`);
-    if (typeof spec.size !== 'string' || gemLootId(GEM_FAMILIES[spec.family][0], spec.size) === null) reject(`A ${spec.family} gem has no size '${spec.size}'.`);
-    gem = { family: spec.family, size: spec.size };
+    // A family with a single size (elemental, special) rolls no size: the size is that one, and naming it is optional.
+    const [onlySize, ...otherSizes] = GEM_FAMILY_SIZES[spec.family];
+    const size = spec.size === undefined && otherSizes.length === 0 ? onlySize : spec.size;
+    if (typeof size !== 'string' || gemLootId(GEM_FAMILIES[spec.family][0], size) === null) reject(`A ${spec.family} gem has no size '${spec.size}'.`);
+    gem = { family: spec.family, size };
   }
   if (secondary.mode !== 'none') {
     if (gem.family !== 'conventional' || gem.size !== 'PERFECT') reject('A secondary effect is only valid on a conventional Perfect gem.');

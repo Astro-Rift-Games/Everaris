@@ -76,11 +76,11 @@ test('v5 socket entries use the validator of their shape: instances stored, loot
   const stored = gems => ({ upgradeLevel: 1, gemSocketCount: gems.length, gems });
   assert.equal(validModifiers(chest.lootId, stored([null, socket(1), null]), 'instance', 5), true, 'empty and filled sockets mix');
   assert.equal(validModifiers(chest.lootId, stored([FORT]), 'instance', 5), false, 'a lootId string is not a stored socket');
-  assert.equal(validModifiers(chest.lootId, stored([socket(1, 'GEM_FIRE_SHARD')]), 'instance', 5), false, 'elemental gems are not socketable');
+  assert.equal(validModifiers(chest.lootId, stored([socket(1, 'GEM_FIRE_GEM')]), 'instance', 5), false, 'elemental gems are not socketable');
   assert.equal(validModifiers(chest.lootId, stored([{ ...socket(1), extra: true }]), 'instance', 5), false);
   assert.equal(validModifiers(chest.lootId, stored([socket(1)]), 'result', 5), false, 'a socket instance is not a result entry');
   assert.equal(validModifiers(chest.lootId, stored([FORT, null]), 'result', 5), true);
-  assert.equal(validModifiers(chest.lootId, stored(['GEM_FIRE_SHARD']), 'result', 5), false);
+  assert.equal(validModifiers(chest.lootId, stored(['GEM_FIRE_GEM']), 'result', 5), false);
   assert.equal(validModifiers(chest.lootId, stored(['RES_WITHERED_BONE']), 'result', 5), false);
 });
 

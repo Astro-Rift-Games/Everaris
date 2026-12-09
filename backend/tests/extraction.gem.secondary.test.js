@@ -2,7 +2,7 @@
 // TASK-350 S1 (Doc 25 section 4, Contract): a conventional Perfect gem that comes out of a Raid receives its instance (Origin dungeon)
 // at the extraction commit and, there, a 10% chance of a secondary effect (8% conventional, 2% special, uniform among the eligible
 // effects, never the primary). The roll is part of the commit that stores the instance, so a replay returns the stored result and never
-// rolls again. Gems the player took into the Raid (a reserved equivalent) keep their reserved Origin and never roll; elemental Perfects
+// rolls again. Gems the player took into the Raid (a reserved equivalent) keep their reserved Origin and never roll; elemental gems
 // and every other size never roll. Both mint paths are covered: the unified commit and the direct commit.
 const test = require('node:test');
 const assert = require('node:assert/strict');
@@ -172,8 +172,8 @@ test('the extraction commit rolls the loot secondary of a Raid Perfect and persi
     assert.deepEqual(secondaries(committed.loadout), [undefined, 'RECOVERY']);
   });
 
-  await t.test('elemental Perfects, special gems and every smaller size never roll, whatever the randomness', async () => {
-    result.items = ['GEM_FIRE_PERFECT', 'GEM_TOXIC_PERFECT', 'GEM_HEALING_GEM', PERFECT.replace('PERFECT', 'GEM'), PERFECT.replace('PERFECT', 'SHARD'), PERFECT.replace('PERFECT', 'FRAGMENT')]
+  await t.test('elemental gems, special gems and every smaller size never roll, whatever the randomness', async () => {
+    result.items = ['GEM_FIRE_GEM', 'GEM_TOXIC_GEM', 'GEM_HEALING_GEM', PERFECT.replace('PERFECT', 'GEM'), PERFECT.replace('PERFECT', 'SHARD'), PERFECT.replace('PERFECT', 'FRAGMENT')]
       .map(lootId => ({ lootId, amount: 1 }));
     const rng = script();
     const committed = await unified(rng);

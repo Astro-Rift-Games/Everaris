@@ -45,3 +45,22 @@ test('the fusion ladder consumes exactly three gems and ends at Perfect', () => 
   assert.deepEqual(['FRAGMENT', 'SHARD', 'GEM'].map(fusion.nextGemSize), ['SHARD', 'GEM', 'PERFECT']);
   assert.equal(fusion.nextGemSize('PERFECT'), null);
 });
+
+// TASK-362 S2: elemental and special gems have one size and never fuse. Both sides refuse them with the same rejection: Unity's
+// Reason.MaxSize is the backend's 409 GEM_FUSION_MAX_SIZE, decided before any cost or output is derived.
+test('elemental and special gems are refused on both sides as the max-size rejection, and the conventional ladder is untouched', () => {
+  const guard = source.match(/family == GemFamily\.Elemental \|\| family == GemFamily\.Special[\s\S]*?return new Preview\(Reason\.MaxSize\);/);
+  assert.ok(guard, 'GemFusionRules.Evaluate must reject the Elemental and Special families as Reason.MaxSize');
+  assert.match(source, /public enum Reason[\s\S]*?\bMaxSize\b/);
+
+  const { planFusion } = require('../src/services/GemOperations');
+  const { GEM_CATALOG } = require('../src/config/shopCatalog');
+  const entries = lootId => [1, 2, 3].map(n => ({ lootId, instance: { instanceId: n.toString(16).padStart(24, '0'), origin: 'dungeon' } }));
+  for (const [lootId, gem] of Object.entries(GEM_CATALOG)) {
+    if (gem.family === 'conventional' && gem.size !== 'PERFECT') {
+      assert.equal(planFusion(entries(lootId), () => 0.5).gold, fusion.FUSION_GOLD_COST[gem.size], `${lootId} still fuses at its cost`);
+      continue;
+    }
+    assert.throws(() => planFusion(entries(lootId)), { statusCode: 409, errorCode: 'GEM_FUSION_MAX_SIZE' }, lootId);
+  }
+});

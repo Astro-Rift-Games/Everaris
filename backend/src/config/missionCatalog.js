@@ -66,7 +66,7 @@ const MISSION_CATALOG = Object.freeze({
     goldReward: 200,
     xpReward: 350,
     guildReputationReward: 40,
-    gemReward: Object.freeze({ family: 'elemental', size: 'SHARD', amount: 1 }),
+    gemReward: Object.freeze({ family: 'elemental', size: 'GEM', amount: 1 }),
     objective: Object.freeze({ family: 'EliminacionPvE', targetId: '', requiredAmount: 25 })
   }),
   SEM_006: Object.freeze({
@@ -101,7 +101,7 @@ const MISSION_CATALOG = Object.freeze({
     goldReward: 160,
     xpReward: 220,
     guildReputationReward: 35,
-    gemReward: Object.freeze({ family: 'elemental', size: 'FRAGMENT', amount: 1 }),
+    gemReward: Object.freeze({ family: 'elemental', size: 'GEM', amount: 1 }),
     objective: Object.freeze({ family: 'ActividadPueblo', targetId: 'TOWN_GEM_FUSION', requiredAmount: 1 })
   }),
 

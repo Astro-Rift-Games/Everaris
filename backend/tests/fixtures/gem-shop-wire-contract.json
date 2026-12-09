@@ -81,38 +81,6 @@
       "stock": 6
     },
     {
-      "lootId": "GEM_FIRE_FRAGMENT",
-      "merchant": "arcanist",
-      "objectValue": 20,
-      "buyPrice": 50,
-      "sellPrice": 15,
-      "stock": 6
-    },
-    {
-      "lootId": "GEM_ICE_FRAGMENT",
-      "merchant": "arcanist",
-      "objectValue": 20,
-      "buyPrice": 50,
-      "sellPrice": 15,
-      "stock": 6
-    },
-    {
-      "lootId": "GEM_LIGHTNING_FRAGMENT",
-      "merchant": "arcanist",
-      "objectValue": 20,
-      "buyPrice": 50,
-      "sellPrice": 15,
-      "stock": 6
-    },
-    {
-      "lootId": "GEM_TOXIC_FRAGMENT",
-      "merchant": "arcanist",
-      "objectValue": 20,
-      "buyPrice": 50,
-      "sellPrice": 15,
-      "stock": 6
-    },
-    {
       "lootId": "GEM_SWIFTNESS_SHARD",
       "merchant": "arcanist",
       "objectValue": 60,
@@ -178,38 +146,6 @@
     },
     {
       "lootId": "GEM_FOCUS_SHARD",
-      "merchant": "arcanist",
-      "objectValue": 60,
-      "buyPrice": 200,
-      "sellPrice": 60,
-      "stock": 3
-    },
-    {
-      "lootId": "GEM_FIRE_SHARD",
-      "merchant": "arcanist",
-      "objectValue": 60,
-      "buyPrice": 200,
-      "sellPrice": 60,
-      "stock": 3
-    },
-    {
-      "lootId": "GEM_ICE_SHARD",
-      "merchant": "arcanist",
-      "objectValue": 60,
-      "buyPrice": 200,
-      "sellPrice": 60,
-      "stock": 3
-    },
-    {
-      "lootId": "GEM_LIGHTNING_SHARD",
-      "merchant": "arcanist",
-      "objectValue": 60,
-      "buyPrice": 200,
-      "sellPrice": 60,
-      "stock": 3
-    },
-    {
-      "lootId": "GEM_TOXIC_SHARD",
       "merchant": "arcanist",
       "objectValue": 60,
       "buyPrice": 200,
@@ -354,42 +290,6 @@
               "remainingStock": 6
             },
             {
-              "lootId": "GEM_FIRE_FRAGMENT",
-              "merchant": "arcanist",
-              "objectValue": 20,
-              "buyPrice": 50,
-              "sellPrice": 15,
-              "stock": 6,
-              "remainingStock": 6
-            },
-            {
-              "lootId": "GEM_ICE_FRAGMENT",
-              "merchant": "arcanist",
-              "objectValue": 20,
-              "buyPrice": 50,
-              "sellPrice": 15,
-              "stock": 6,
-              "remainingStock": 6
-            },
-            {
-              "lootId": "GEM_LIGHTNING_FRAGMENT",
-              "merchant": "arcanist",
-              "objectValue": 20,
-              "buyPrice": 50,
-              "sellPrice": 15,
-              "stock": 6,
-              "remainingStock": 6
-            },
-            {
-              "lootId": "GEM_TOXIC_FRAGMENT",
-              "merchant": "arcanist",
-              "objectValue": 20,
-              "buyPrice": 50,
-              "sellPrice": 15,
-              "stock": 6,
-              "remainingStock": 6
-            },
-            {
               "lootId": "GEM_SWIFTNESS_SHARD",
               "merchant": "arcanist",
               "objectValue": 60,
@@ -463,42 +363,6 @@
             },
             {
               "lootId": "GEM_FOCUS_SHARD",
-              "merchant": "arcanist",
-              "objectValue": 60,
-              "buyPrice": 200,
-              "sellPrice": 60,
-              "stock": 3,
-              "remainingStock": 3
-            },
-            {
-              "lootId": "GEM_FIRE_SHARD",
-              "merchant": "arcanist",
-              "objectValue": 60,
-              "buyPrice": 200,
-              "sellPrice": 60,
-              "stock": 3,
-              "remainingStock": 3
-            },
-            {
-              "lootId": "GEM_ICE_SHARD",
-              "merchant": "arcanist",
-              "objectValue": 60,
-              "buyPrice": 200,
-              "sellPrice": 60,
-              "stock": 3,
-              "remainingStock": 3
-            },
-            {
-              "lootId": "GEM_LIGHTNING_SHARD",
-              "merchant": "arcanist",
-              "objectValue": 60,
-              "buyPrice": 200,
-              "sellPrice": 60,
-              "stock": 3,
-              "remainingStock": 3
-            },
-            {
-              "lootId": "GEM_TOXIC_SHARD",
               "merchant": "arcanist",
               "objectValue": 60,
               "buyPrice": 200,
@@ -538,9 +402,9 @@
       "weeklyStock": {
         "weekId": "2026-11-16",
         "purchased": {
-          "GEM_FIRE_FRAGMENT": 2,
-          "GEM_ICE_FRAGMENT": 6,
-          "GEM_FIRE_SHARD": 3,
+          "GEM_SWIFTNESS_FRAGMENT": 2,
+          "GEM_FORTITUDE_FRAGMENT": 6,
+          "GEM_SWIFTNESS_SHARD": 3,
           "GEM_TOXIC_GEM": 1
         }
       },
@@ -580,7 +444,7 @@
               "buyPrice": 50,
               "sellPrice": 15,
               "stock": 6,
-              "remainingStock": 6
+              "remainingStock": 4
             },
             {
               "lootId": "GEM_FORTITUDE_FRAGMENT",
@@ -589,7 +453,7 @@
               "buyPrice": 50,
               "sellPrice": 15,
               "stock": 6,
-              "remainingStock": 6
+              "remainingStock": 0
             },
             {
               "lootId": "GEM_PHYSICAL_PROTECTION_FRAGMENT",
@@ -655,49 +519,13 @@
               "remainingStock": 6
             },
             {
-              "lootId": "GEM_FIRE_FRAGMENT",
-              "merchant": "arcanist",
-              "objectValue": 20,
-              "buyPrice": 50,
-              "sellPrice": 15,
-              "stock": 6,
-              "remainingStock": 4
-            },
-            {
-              "lootId": "GEM_ICE_FRAGMENT",
-              "merchant": "arcanist",
-              "objectValue": 20,
-              "buyPrice": 50,
-              "sellPrice": 15,
-              "stock": 6,
-              "remainingStock": 0
-            },
-            {
-              "lootId": "GEM_LIGHTNING_FRAGMENT",
-              "merchant": "arcanist",
-              "objectValue": 20,
-              "buyPrice": 50,
-              "sellPrice": 15,
-              "stock": 6,
-              "remainingStock": 6
-            },
-            {
-              "lootId": "GEM_TOXIC_FRAGMENT",
-              "merchant": "arcanist",
-              "objectValue": 20,
-              "buyPrice": 50,
-              "sellPrice": 15,
-              "stock": 6,
-              "remainingStock": 6
-            },
-            {
               "lootId": "GEM_SWIFTNESS_SHARD",
               "merchant": "arcanist",
               "objectValue": 60,
               "buyPrice": 200,
               "sellPrice": 60,
               "stock": 3,
-              "remainingStock": 3
+              "remainingStock": 0
             },
             {
               "lootId": "GEM_FORTITUDE_SHARD",
@@ -764,42 +592,6 @@
             },
             {
               "lootId": "GEM_FOCUS_SHARD",
-              "merchant": "arcanist",
-              "objectValue": 60,
-              "buyPrice": 200,
-              "sellPrice": 60,
-              "stock": 3,
-              "remainingStock": 3
-            },
-            {
-              "lootId": "GEM_FIRE_SHARD",
-              "merchant": "arcanist",
-              "objectValue": 60,
-              "buyPrice": 200,
-              "sellPrice": 60,
-              "stock": 3,
-              "remainingStock": 0
-            },
-            {
-              "lootId": "GEM_ICE_SHARD",
-              "merchant": "arcanist",
-              "objectValue": 60,
-              "buyPrice": 200,
-              "sellPrice": 60,
-              "stock": 3,
-              "remainingStock": 3
-            },
-            {
-              "lootId": "GEM_LIGHTNING_SHARD",
-              "merchant": "arcanist",
-              "objectValue": 60,
-              "buyPrice": 200,
-              "sellPrice": 60,
-              "stock": 3,
-              "remainingStock": 3
-            },
-            {
-              "lootId": "GEM_TOXIC_SHARD",
               "merchant": "arcanist",
               "objectValue": 60,
               "buyPrice": 200,
@@ -839,9 +631,9 @@
       "weeklyStock": {
         "weekId": "2026-11-09",
         "purchased": {
-          "GEM_FIRE_FRAGMENT": 2,
-          "GEM_ICE_FRAGMENT": 6,
-          "GEM_FIRE_SHARD": 3,
+          "GEM_SWIFTNESS_FRAGMENT": 2,
+          "GEM_FORTITUDE_FRAGMENT": 6,
+          "GEM_SWIFTNESS_SHARD": 3,
           "GEM_TOXIC_GEM": 1
         }
       },
@@ -956,42 +748,6 @@
               "remainingStock": 6
             },
             {
-              "lootId": "GEM_FIRE_FRAGMENT",
-              "merchant": "arcanist",
-              "objectValue": 20,
-              "buyPrice": 50,
-              "sellPrice": 15,
-              "stock": 6,
-              "remainingStock": 6
-            },
-            {
-              "lootId": "GEM_ICE_FRAGMENT",
-              "merchant": "arcanist",
-              "objectValue": 20,
-              "buyPrice": 50,
-              "sellPrice": 15,
-              "stock": 6,
-              "remainingStock": 6
-            },
-            {
-              "lootId": "GEM_LIGHTNING_FRAGMENT",
-              "merchant": "arcanist",
-              "objectValue": 20,
-              "buyPrice": 50,
-              "sellPrice": 15,
-              "stock": 6,
-              "remainingStock": 6
-            },
-            {
-              "lootId": "GEM_TOXIC_FRAGMENT",
-              "merchant": "arcanist",
-              "objectValue": 20,
-              "buyPrice": 50,
-              "sellPrice": 15,
-              "stock": 6,
-              "remainingStock": 6
-            },
-            {
               "lootId": "GEM_SWIFTNESS_SHARD",
               "merchant": "arcanist",
               "objectValue": 60,
@@ -1071,42 +827,6 @@
               "sellPrice": 60,
               "stock": 3,
               "remainingStock": 3
-            },
-            {
-              "lootId": "GEM_FIRE_SHARD",
-              "merchant": "arcanist",
-              "objectValue": 60,
-              "buyPrice": 200,
-              "sellPrice": 60,
-              "stock": 3,
-              "remainingStock": 3
-            },
-            {
-              "lootId": "GEM_ICE_SHARD",
-              "merchant": "arcanist",
-              "objectValue": 60,
-              "buyPrice": 200,
-              "sellPrice": 60,
-              "stock": 3,
-              "remainingStock": 3
-            },
-            {
-              "lootId": "GEM_LIGHTNING_SHARD",
-              "merchant": "arcanist",
-              "objectValue": 60,
-              "buyPrice": 200,
-              "sellPrice": 60,
-              "stock": 3,
-              "remainingStock": 3
-            },
-            {
-              "lootId": "GEM_TOXIC_SHARD",
-              "merchant": "arcanist",
-              "objectValue": 60,
-              "buyPrice": 200,
-              "sellPrice": 60,
-              "stock": 3,
-              "remainingStock": 3
             }
           ],
           "rotatingGems": [
@@ -1140,9 +860,9 @@
       "weeklyStock": {
         "weekId": "2026-11-16",
         "purchased": {
-          "GEM_FIRE_FRAGMENT": 2,
-          "GEM_ICE_FRAGMENT": 6,
-          "GEM_FIRE_SHARD": 3,
+          "GEM_SWIFTNESS_FRAGMENT": 2,
+          "GEM_FORTITUDE_FRAGMENT": 6,
+          "GEM_SWIFTNESS_SHARD": 3,
           "GEM_TOXIC_GEM": 1
         }
       },
@@ -1252,42 +972,6 @@
               "remainingStock": 6
             },
             {
-              "lootId": "GEM_FIRE_FRAGMENT",
-              "merchant": "arcanist",
-              "objectValue": 20,
-              "buyPrice": 50,
-              "sellPrice": 15,
-              "stock": 6,
-              "remainingStock": 6
-            },
-            {
-              "lootId": "GEM_ICE_FRAGMENT",
-              "merchant": "arcanist",
-              "objectValue": 20,
-              "buyPrice": 50,
-              "sellPrice": 15,
-              "stock": 6,
-              "remainingStock": 6
-            },
-            {
-              "lootId": "GEM_LIGHTNING_FRAGMENT",
-              "merchant": "arcanist",
-              "objectValue": 20,
-              "buyPrice": 50,
-              "sellPrice": 15,
-              "stock": 6,
-              "remainingStock": 6
-            },
-            {
-              "lootId": "GEM_TOXIC_FRAGMENT",
-              "merchant": "arcanist",
-              "objectValue": 20,
-              "buyPrice": 50,
-              "sellPrice": 15,
-              "stock": 6,
-              "remainingStock": 6
-            },
-            {
               "lootId": "GEM_SWIFTNESS_SHARD",
               "merchant": "arcanist",
               "objectValue": 60,
@@ -1361,42 +1045,6 @@
             },
             {
               "lootId": "GEM_FOCUS_SHARD",
-              "merchant": "arcanist",
-              "objectValue": 60,
-              "buyPrice": 200,
-              "sellPrice": 60,
-              "stock": 3,
-              "remainingStock": 3
-            },
-            {
-              "lootId": "GEM_FIRE_SHARD",
-              "merchant": "arcanist",
-              "objectValue": 60,
-              "buyPrice": 200,
-              "sellPrice": 60,
-              "stock": 3,
-              "remainingStock": 3
-            },
-            {
-              "lootId": "GEM_ICE_SHARD",
-              "merchant": "arcanist",
-              "objectValue": 60,
-              "buyPrice": 200,
-              "sellPrice": 60,
-              "stock": 3,
-              "remainingStock": 3
-            },
-            {
-              "lootId": "GEM_LIGHTNING_SHARD",
-              "merchant": "arcanist",
-              "objectValue": 60,
-              "buyPrice": 200,
-              "sellPrice": 60,
-              "stock": 3,
-              "remainingStock": 3
-            },
-            {
-              "lootId": "GEM_TOXIC_SHARD",
               "merchant": "arcanist",
               "objectValue": 60,
               "buyPrice": 200,

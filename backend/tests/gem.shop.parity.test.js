@@ -39,7 +39,7 @@ async function catalogResponse(weeklyStock, now = NOW) {
 async function build() {
   const week = rotation.getWeeklyRotation(new Date(NOW));
   const [firstRotating, secondRotating] = week.rotatingGems.map(offer => offer.lootId);
-  const spent = { GEM_FIRE_FRAGMENT: 2, GEM_ICE_FRAGMENT: 6, GEM_FIRE_SHARD: 3, [firstRotating]: 1 };
+  const spent = { GEM_SWIFTNESS_FRAGMENT: 2, GEM_FORTITUDE_FRAGMENT: 6, GEM_SWIFTNESS_SHARD: 3, [firstRotating]: 1 };
   return {
     contract: 'gem-shop-wire-contract', schema: WIRE_SCHEMA, merchant: 'arcanist', weekId: WEEK,
     stateRequest: { method: 'GET', path: '/character/me/inventory/shop/state?merchant=arcanist' },
@@ -57,7 +57,8 @@ async function build() {
 // ---- end fixture builder ----
 
 const FIXTURE = path.join(__dirname, 'fixtures', 'gem-shop-wire-contract.json');
-const TYPES = ['SWIFTNESS', 'FORTITUDE', 'PHYSICAL_PROTECTION', 'MAGIC_PROTECTION', 'GUARDIAN', 'ENERGY', 'MANA', 'AGILITY', 'FOCUS', 'FIRE', 'ICE', 'LIGHTNING', 'TOXIC'];
+// The permanent offers are the conventional types only: the elemental gems have one size (TASK-362) and rotate at Gema size.
+const TYPES = ['SWIFTNESS', 'FORTITUDE', 'PHYSICAL_PROTECTION', 'MAGIC_PROTECTION', 'GUARDIAN', 'ENERGY', 'MANA', 'AGILITY', 'FOCUS'];
 
 test('the published fixture is exactly what the production catalog produces (the Unity test loads the same file)', async () => {
   // Maintainers regenerate it with: WRITE_GEM_SHOP_WIRE_FIXTURE=1 node --require ./tests/setup.js --test tests/gem.shop.parity.test.js
@@ -70,7 +71,7 @@ test('the published fixture is exactly what the production catalog produces (the
   assert.deepEqual(Object.keys(published), ['contract', 'schema', 'merchant', 'weekId', 'stateRequest', 'permanentOffers', 'rotation', 'stateResponses', 'exampleRotatingTypes']);
 });
 
-test('the fixture lists the 26 permanent offers with the Doc 25 section 13 prices and the weekly stock, sold by the Arcanist', () => {
+test('the fixture lists the 18 permanent offers (conventional types only) with the Doc 25 section 13 prices and the weekly stock, sold by the Arcanist', () => {
   const { permanentOffers, merchant } = JSON.parse(fs.readFileSync(FIXTURE, 'utf8'));
   assert.equal(merchant, 'arcanist');
   assert.deepEqual(permanentOffers.map(offer => offer.lootId), [...TYPES.map(type => `GEM_${type}_FRAGMENT`), ...TYPES.map(type => `GEM_${type}_SHARD`)]);
@@ -100,15 +101,15 @@ test('the fixture catalog responses show the stock remaining for the player and 
   for (const entry of stateResponses) {
     assert.deepEqual(Object.keys(entry.response), ['merchant', 'weekId', 'nextRotationTimestamp', 'currency', 'revision', 'offers', 'buyback']);
     assert.equal(entry.response.merchant, 'arcanist');
-    assert.equal(entry.response.offers.permanentGems.length, 26); assert.equal(entry.response.offers.rotatingGems.length, 2);
+    assert.equal(entry.response.offers.permanentGems.length, 18); assert.equal(entry.response.offers.rotatingGems.length, 2);
   }
   for (const offer of permanentOffers) assert.equal(remaining('freshPlayer', 'permanentGems', offer.lootId), offer.stock, `${offer.lootId} starts full`);
   for (const lootId of exampleRotatingTypes) assert.equal(remaining('freshPlayer', 'rotatingGems', lootId), 1);
-  // 2 of 6 Fire Fragmentos spent, 6 of 6 Ice Fragmentos, 3 of 3 Fire Esquirlas and the first Gema of the week.
-  assert.equal(remaining('afterPurchases', 'permanentGems', 'GEM_FIRE_FRAGMENT'), 4);
-  assert.equal(remaining('afterPurchases', 'permanentGems', 'GEM_ICE_FRAGMENT'), 0);
-  assert.equal(remaining('afterPurchases', 'permanentGems', 'GEM_FIRE_SHARD'), 0);
-  assert.equal(remaining('afterPurchases', 'permanentGems', 'GEM_ICE_SHARD'), 3);
+  // 2 of 6 Swiftness Fragmentos spent, 6 of 6 Fortitude Fragmentos, 3 of 3 Swiftness Esquirlas and the first Gema of the week.
+  assert.equal(remaining('afterPurchases', 'permanentGems', 'GEM_SWIFTNESS_FRAGMENT'), 4);
+  assert.equal(remaining('afterPurchases', 'permanentGems', 'GEM_FORTITUDE_FRAGMENT'), 0);
+  assert.equal(remaining('afterPurchases', 'permanentGems', 'GEM_SWIFTNESS_SHARD'), 0);
+  assert.equal(remaining('afterPurchases', 'permanentGems', 'GEM_FORTITUDE_SHARD'), 3);
   assert.equal(remaining('afterPurchases', 'rotatingGems', exampleRotatingTypes[0]), 0);
   assert.equal(remaining('afterPurchases', 'rotatingGems', exampleRotatingTypes[1]), 1);
   for (const name of ['countersOfAPreviousWeek', 'nextWeek']) {

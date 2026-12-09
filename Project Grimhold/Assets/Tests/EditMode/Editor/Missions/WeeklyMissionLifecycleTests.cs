@@ -82,11 +82,11 @@ namespace Tests.EditMode.Missions
                 CreateMission("SEM_002", MissionType.Semanal, ObjectiveFamily.Extraccion, "", 3, 150, "conventional:SHARD"),
                 CreateMission("SEM_003", MissionType.Semanal, ObjectiveFamily.Exploracion, "", 5, 100),
                 CreateMission("SEM_004", MissionType.Semanal, ObjectiveFamily.Interaccion, "", 6, 110, "conventional:FRAGMENT"),
-                CreateMission("SEM_005", MissionType.Semanal, ObjectiveFamily.EliminacionPvE, "", 5, 200, "elemental:SHARD"),
+                CreateMission("SEM_005", MissionType.Semanal, ObjectiveFamily.EliminacionPvE, "", 5, 200, "elemental:GEM"),
                 CreateMission("SEM_006", MissionType.Semanal, ObjectiveFamily.ActividadPueblo, TownMissionActivityTargets.Trade, 2, 90),
                 CreateMission("SEM_007", MissionType.Semanal, ObjectiveFamily.ActividadPueblo, TownMissionActivityTargets.Upgrade, 2, 130, "conventional:FRAGMENT"),
                 CreateMission("SEM_008", MissionType.Semanal, ObjectiveFamily.ActividadPueblo, TownMissionActivityTargets.GemOperation, 2, 140, "conventional:SHARD"),
-                CreateMission("SEM_009", MissionType.Semanal, ObjectiveFamily.ActividadPueblo, TownMissionActivityTargets.GemFusion, 1, 160, "elemental:FRAGMENT")
+                CreateMission("SEM_009", MissionType.Semanal, ObjectiveFamily.ActividadPueblo, TownMissionActivityTargets.GemFusion, 1, 160, "elemental:GEM")
             };
 
             var normals = new List<MissionDefinition>();
@@ -252,7 +252,7 @@ namespace Tests.EditMode.Missions
                 Is.True,
                 gemErr);
             var grantedGem = new StashItem(
-                new LootId("GEM_FIRE_FRAGMENT"),
+                new LootId("GEM_FIRE_GEM"),
                 1,
                 slot: 29,
                 gemInstance: gemInst);
@@ -265,8 +265,8 @@ namespace Tests.EditMode.Missions
 
             Assert.That(claimResult, Is.EqualTo(StashOperationResult.Success));
             Assert.That(store.GetCurrency(), Is.EqualTo(160));
-            Assert.That(store.GetLoadout().Any(l => l.LootId.Value == "GEM_FIRE_FRAGMENT"), Is.True);
-            Assert.That(store.GetStash().Any(s => s.LootId.Value == "GEM_FIRE_FRAGMENT"), Is.False);
+            Assert.That(store.GetLoadout().Any(l => l.LootId.Value == "GEM_FIRE_GEM"), Is.True);
+            Assert.That(store.GetStash().Any(s => s.LootId.Value == "GEM_FIRE_GEM"), Is.False);
 
             // LocalProfileSaveCodec round-trip preserves WeeklyRotation and CycleWindowId
             string json = LocalProfileSaveCodec.Encode(repo.Snapshot);
@@ -280,7 +280,7 @@ namespace Tests.EditMode.Missions
             Assert.That(restored.WeeklyRotation.RotationWindowId, Is.EqualTo("2026-12-07T00:00Z"));
             Assert.That(restored.WeeklyRotation.ActiveWeeklyMissionIds.Count, Is.EqualTo(7));
             Assert.That(restored.ActiveMissions.Any(m => m.MissionId.Value == "SEM_009" && m.State == MissionState.Reclamada && m.CycleWindowId == "2026-12-07T00:00Z"), Is.True);
-            Assert.That(restored.Loadout.Any(l => l.LootId.Value == "GEM_FIRE_FRAGMENT"), Is.True);
+            Assert.That(restored.Loadout.Any(l => l.LootId.Value == "GEM_FIRE_GEM"), Is.True);
         }
     }
 }

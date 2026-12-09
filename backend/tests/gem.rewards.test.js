@@ -1,5 +1,5 @@
 'use strict';
-// TASK-350 S3 (Doc 25 section 4.1): the pure rule that resolves a mission or event reward specification into gem instances. A reward
+// TASK-350 S3 (Doc 25 section 4.1), TASK-362 S3 (elemental gems have one size): the pure rule that resolves a mission or event reward specification into gem instances. A reward
 // is a fixed gem (loot id) or a random gem by family and size (type uniform inside the family); its secondary effect is absent,
 // guaranteed specific or random by category, and valid only where a secondary is allowed (a conventional Perfect, never equal to its
 // primary). The caller gives the Origin (Town for a reward delivered in Town, Dungeon for an event inside an expedition) and the
@@ -19,11 +19,11 @@ const invalid = (spec, options = { origin: 'town', rng: () => 0 }) => assert.thr
 
 test('a fixed gem resolves to one individual instance with the Origin the caller gives', () => {
   for (const origin of ['town', 'dungeon']) {
-    const entries = resolveGemReward({ lootId: 'GEM_FIRE_SHARD' }, { origin });
+    const entries = resolveGemReward({ lootId: 'GEM_FIRE_GEM' }, { origin });
     assert.equal(entries.length, 1);
     const [entry] = entries;
     assert.deepEqual(Object.keys(entry).sort(), ['amount', 'instance', 'lootId']);
-    assert.equal(entry.lootId, 'GEM_FIRE_SHARD'); assert.equal(entry.amount, 1);
+    assert.equal(entry.lootId, 'GEM_FIRE_GEM'); assert.equal(entry.amount, 1);
     assert.deepEqual(Object.keys(entry.instance).sort(), ['instanceId', 'origin']);
     assert.equal(entry.instance.origin, origin); assert.match(entry.instance.instanceId, /^[a-f0-9]{24}$/);
     assert.equal(validGemInstance(entry.lootId, entry.instance), true);
@@ -40,7 +40,7 @@ test('an amount issues that many independent units, each with its own id', () =>
 });
 
 test('a random gem is a type chosen uniformly inside the family at the requested size', () => {
-  for (const [family, size, count] of [['conventional', 'SHARD', 9], ['elemental', 'FRAGMENT', 4], ['special', 'GEM', 3], ['conventional', 'PERFECT', 9], ['elemental', 'GEM', 4]]) {
+  for (const [family, size, count] of [['conventional', 'SHARD', 9], ['special', 'GEM', 3], ['conventional', 'PERFECT', 9], ['elemental', 'GEM', 4]]) {
     const seen = [];
     for (let index = 0; index < count; index++) {
       const [entry] = resolveGemReward({ family, size }, { origin: 'town', rng: sequence(pick(index, count)) });
@@ -54,9 +54,34 @@ test('a random gem is a type chosen uniformly inside the family at the requested
   assert.equal(resolveGemReward({ family: 'special', size: 'GEM' }, { origin: 'town', rng: () => 0.9999999 })[0].lootId, 'GEM_RECOVERY_GEM');
 });
 
+test('TASK-362 S3: a random elemental gem takes no size: the four types are equally likely and the size is the family one', () => {
+  // The type is the only draw: 4 equal slices of [0, 1), one per element, whether the size is omitted or named.
+  for (const spec of [{ family: 'elemental' }, { family: 'elemental', size: 'GEM' }]) {
+    const seen = [];
+    for (let index = 0; index < 4; index++) {
+      const [entry] = resolveGemReward(spec, { origin: 'town', rng: sequence(pick(index, 4)) });
+      assert.deepEqual(GEM_CATALOG[entry.lootId], { type: GEM_FAMILIES.elemental[index], size: 'GEM', family: 'elemental', socketable: false, sellValue: 225, objectValue: 180 });
+      seen.push(entry.lootId);
+    }
+    assert.deepEqual(seen, ['GEM_FIRE_GEM', 'GEM_ICE_GEM', 'GEM_LIGHTNING_GEM', 'GEM_TOXIC_GEM'], JSON.stringify(spec));
+    // Exactly one draw per unit (no size roll): a generator with one value left is enough.
+    assert.doesNotThrow(() => resolveGemReward(spec, { origin: 'town', rng: sequence(0.3) }));
+  }
+  // Equal probability over a large uniform sweep of the unit interval.
+  const counts = {};
+  for (let step = 0; step < 4000; step++) {
+    const [entry] = resolveGemReward({ family: 'elemental' }, { origin: 'town', rng: () => (step + 0.5) / 4000 });
+    counts[entry.lootId] = (counts[entry.lootId] ?? 0) + 1;
+  }
+  assert.deepEqual(counts, { GEM_FIRE_GEM: 1000, GEM_ICE_GEM: 1000, GEM_LIGHTNING_GEM: 1000, GEM_TOXIC_GEM: 1000 });
+  // The same holds for the other single-size family, and a conventional gem still needs its size.
+  assert.equal(resolveGemReward({ family: 'special' }, { origin: 'town', rng: () => 0 })[0].lootId, 'GEM_STABILITY_GEM');
+  invalid({ family: 'conventional' });
+});
+
 test('each unit of one reward resolves its own type', () => {
-  const entries = resolveGemReward({ family: 'elemental', size: 'SHARD', amount: 4 }, { origin: 'dungeon', rng: sequence(pick(0, 4), pick(1, 4), pick(2, 4), pick(3, 4)) });
-  assert.deepEqual(lootIds(entries), ['GEM_FIRE_SHARD', 'GEM_ICE_SHARD', 'GEM_LIGHTNING_SHARD', 'GEM_TOXIC_SHARD']);
+  const entries = resolveGemReward({ family: 'elemental', amount: 4 }, { origin: 'dungeon', rng: sequence(pick(0, 4), pick(1, 4), pick(2, 4), pick(3, 4)) });
+  assert.deepEqual(lootIds(entries), ['GEM_FIRE_GEM', 'GEM_ICE_GEM', 'GEM_LIGHTNING_GEM', 'GEM_TOXIC_GEM']);
   assert.ok(entries.every(entry => entry.instance.origin === 'dungeon'));
 });
 
@@ -126,19 +151,23 @@ test('the same specification and the same randomness resolve to the same gems, a
 
 test('invalid specifications are rejected before anything is issued', () => {
   const invalidSpecs = [
-    undefined, null, 'GEM_FIRE_SHARD', [], 42, {},
+    undefined, null, 'GEM_FIRE_GEM', [], 42, {},
     { lootId: 'GEM_NOPE_SHARD' }, { lootId: 'RES_RUNE_FRAGMENT' }, { lootId: 'arming_sword' }, { lootId: '' },
-    { lootId: 'GEM_FIRE_SHARD', family: 'elemental', size: 'SHARD' }, { lootId: 'GEM_FIRE_SHARD', size: 'SHARD' },
-    { family: 'elemental' }, { size: 'SHARD' }, { family: 'arcane', size: 'SHARD' }, { family: 'elemental', size: 'HUGE' },
+    { lootId: 'GEM_FIRE_GEM', family: 'elemental', size: 'GEM' }, { lootId: 'GEM_FIRE_GEM', size: 'GEM' },
+    // The elemental gems exist in one size (TASK-362): the removed sizes are neither fixed gems nor random sizes.
+    { lootId: 'GEM_FIRE_SHARD' }, { lootId: 'GEM_ICE_FRAGMENT' }, { lootId: 'GEM_LIGHTNING_PERFECT' },
+    { family: 'elemental', size: 'FRAGMENT' }, { family: 'elemental', size: 'SHARD' }, { family: 'elemental', size: 'PERFECT' },
+    { family: 'conventional' }, { size: 'SHARD' }, { size: 'GEM' }, { family: 'arcane', size: 'SHARD' }, { family: 'elemental', size: 'HUGE' },
     { family: 'special', size: 'SHARD' }, { family: 'special', size: 'PERFECT' },
-    { lootId: 'GEM_FIRE_SHARD', extra: true }, { lootId: 'GEM_FIRE_SHARD', amount: 0 }, { lootId: 'GEM_FIRE_SHARD', amount: -1 },
-    { lootId: 'GEM_FIRE_SHARD', amount: 1.5 }, { lootId: 'GEM_FIRE_SHARD', amount: '2' }, { lootId: 'GEM_FIRE_SHARD', amount: 31 },
+    { lootId: 'GEM_FIRE_GEM', extra: true }, { lootId: 'GEM_FIRE_GEM', amount: 0 }, { lootId: 'GEM_FIRE_GEM', amount: -1 },
+    { lootId: 'GEM_FIRE_GEM', amount: 1.5 }, { lootId: 'GEM_FIRE_GEM', amount: '2' }, { lootId: 'GEM_FIRE_GEM', amount: 31 },
     // A secondary only exists where it is allowed: a conventional Perfect.
     { lootId: 'GEM_SWIFTNESS_SHARD', secondary: { mode: 'fixed', effect: 'FORTITUDE' } },
     { lootId: 'GEM_SWIFTNESS_GEM', secondary: { mode: 'random', category: 'conventional' } },
     { lootId: 'GEM_HEALING_GEM', secondary: { mode: 'fixed', effect: 'FORTITUDE' } },
-    { lootId: 'GEM_FIRE_PERFECT', secondary: { mode: 'fixed', effect: 'FORTITUDE' } },
-    { family: 'elemental', size: 'PERFECT', secondary: { mode: 'random', category: 'conventional' } },
+    { lootId: 'GEM_FIRE_GEM', secondary: { mode: 'fixed', effect: 'FORTITUDE' } },
+    { family: 'elemental', secondary: { mode: 'random', category: 'conventional' } },
+    { family: 'elemental', size: 'GEM', secondary: { mode: 'random', category: 'conventional' } },
     { family: 'conventional', size: 'GEM', secondary: { mode: 'random', category: 'special' } },
     // The effect is never the primary and is a real effect.
     { lootId: 'GEM_FOCUS_PERFECT', secondary: { mode: 'fixed', effect: 'FOCUS' } },
@@ -161,4 +190,17 @@ test('invalid specifications are rejected before anything is issued', () => {
   assert.doesNotThrow(() => validateGemRewardSpec({ family: 'conventional', size: 'PERFECT', secondary: { mode: 'random', category: 'special' }, amount: 30 }));
   assert.throws(() => resolveGemReward({ lootId: 'GEM_FOCUS_PERFECT', secondary: { mode: 'fixed', effect: 'FOCUS' } }, { origin: 'town', rng: () => { throw new Error('rng consumed'); } }),
     error => error.errorCode === 'INVALID_GEM_REWARD');
+});
+
+test('TASK-362 S3: every gem reward of the mission catalog is a valid specification that resolves to catalog gems (no removed elemental size)', () => {
+  const { MISSION_CATALOG } = require('../src/config/missionCatalog');
+  const rewards = Object.entries(MISSION_CATALOG).filter(([, mission]) => mission.gemReward);
+  assert.ok(rewards.length >= 6, 'the weekly catalog carries gem rewards');
+  for (const [missionId, { gemReward }] of rewards) {
+    assert.doesNotThrow(() => validateGemRewardSpec(gemReward), missionId);
+    for (const entry of resolveGemReward(gemReward, { origin: 'town', rng: () => 0.5 })) assert.ok(Object.hasOwn(GEM_CATALOG, entry.lootId), `${missionId}: ${entry.lootId}`);
+  }
+  for (const missionId of ['SEM_005', 'SEM_009']) {
+    assert.deepEqual(MISSION_CATALOG[missionId].gemReward, { family: 'elemental', size: 'GEM', amount: 1 }, `${missionId} grants the one elemental size`);
+  }
 });

@@ -244,9 +244,9 @@ test('rejected fusions emit nothing and leave currency and revision unchanged', 
 // TASK-348: the Blacksmith imbuing Gold is a sink of its own (append-only enums), booked once per committed imbuing.
 const IMBUE_GEM_ID = 'a'.repeat(23) + '9';
 const IMBUED_SWORD_ID = '333333333333333333333333';
-const imbueGem = (lootId = 'GEM_ICE_SHARD') => ({ slot: 10, lootId, amount: 1, instance: { instanceId: IMBUE_GEM_ID, origin: 'dungeon' } });
+const imbueGem = (lootId = 'GEM_ICE_GEM') => ({ slot: 10, lootId, amount: 1, instance: { instanceId: IMBUE_GEM_ID, origin: 'dungeon' } });
 const imbueTicket = (overrides = {}) => ({ transactionId: 'tx-imbue', expectedRevision: 1, pieceList: 'loadout', pieceSlot: 0, instanceId: SWORD_ID,
-  gem: { list: 'loadout', slot: 10, lootId: 'GEM_ICE_SHARD', instanceId: IMBUE_GEM_ID }, ...overrides });
+  gem: { list: 'loadout', slot: 10, lootId: 'GEM_ICE_GEM', instanceId: IMBUE_GEM_ID }, ...overrides });
 
 test('the imbuing gold sink and operation are appended to the telemetry enums without changing the existing ones', () => {
   assert.deepEqual([...EconomyTelemetryEvent.GOLD_SINKS], ['purchase', 'buyback', 'weapon_upgrade', 'armor_upgrade', 'respec', 'gem_fusion', 'gem_imbue']);
@@ -257,23 +257,23 @@ test('the imbuing gold sink and operation are appended to the telemetry enums wi
 test('a confirmed imbuing emits one gem_imbue event with the Gold spent and what was imbued', async () => {
   const { accountId, characterId } = await createCharacter({ schema: 6, pieces: [imbueGem()] });
   const response = await InventoryService.imbueGem(accountId, imbueTicket());
-  assert.equal(response.goldSpent, 150);
+  assert.equal(response.goldSpent, 350);
 
   const [event, ...rest] = await events();
   assert.equal(rest.length, 0);
   assert.equal(event.characterId, characterId);
   assert.equal(event.operation, 'gem_imbue');
-  assert.deepEqual(goldOf(event), [{ direction: 'spent', category: 'gem_imbue', amount: 150 }]);
-  assert.equal(event.goldSpent, 150); assert.equal(event.goldGenerated, 0); assert.equal(event.netGold, -150);
-  assert.equal(event.balanceAfter, 850);
-  assert.deepEqual(event.details, { gemLootId: 'GEM_ICE_SHARD', pieceLootId: 'arming_sword', element: 'ICE', level: 2, replaced: false });
+  assert.deepEqual(goldOf(event), [{ direction: 'spent', category: 'gem_imbue', amount: 350 }]);
+  assert.equal(event.goldSpent, 350); assert.equal(event.goldGenerated, 0); assert.equal(event.netGold, -350);
+  assert.equal(event.balanceAfter, 650);
+  assert.deepEqual(event.details, { gemLootId: 'GEM_ICE_GEM', pieceLootId: 'arming_sword', element: 'ICE', level: 3, replaced: false });
 });
 
 test('replacing an imbuing is booked as replaced, and replaying the same imbuing transactionId does not emit again', async () => {
   const imbued = { slot: 20, lootId: 'arming_sword', amount: 1,
     instance: { instanceId: IMBUED_SWORD_ID, modifiers: { gemSocketCount: 0, gems: [], imbue: { element: 'FIRE', level: 4 } } } };
-  const { accountId } = await createCharacter({ schema: 6, pieces: [imbueGem('GEM_TOXIC_FRAGMENT'), imbued] });
-  const ticket = imbueTicket({ instanceId: IMBUED_SWORD_ID, pieceSlot: 20, gem: { list: 'loadout', slot: 10, lootId: 'GEM_TOXIC_FRAGMENT', instanceId: IMBUE_GEM_ID } });
+  const { accountId } = await createCharacter({ schema: 6, pieces: [imbueGem('GEM_TOXIC_GEM'), imbued] });
+  const ticket = imbueTicket({ instanceId: IMBUED_SWORD_ID, pieceSlot: 20, gem: { list: 'loadout', slot: 10, lootId: 'GEM_TOXIC_GEM', instanceId: IMBUE_GEM_ID } });
   const first = await InventoryService.imbueGem(accountId, ticket);
   assert.deepEqual(first.replacedImbue, { element: 'FIRE', level: 4 });
   const replay = await InventoryService.imbueGem(accountId, ticket);
@@ -281,15 +281,15 @@ test('replacing an imbuing is booked as replaced, and replaying the same imbuing
 
   const [event, ...rest] = await events();
   assert.equal(rest.length, 0);
-  assert.deepEqual(event.details, { gemLootId: 'GEM_TOXIC_FRAGMENT', pieceLootId: 'arming_sword', element: 'TOXIC', level: 1, replaced: true });
-  assert.deepEqual(goldOf(event), [{ direction: 'spent', category: 'gem_imbue', amount: 50 }]);
+  assert.deepEqual(event.details, { gemLootId: 'GEM_TOXIC_GEM', pieceLootId: 'arming_sword', element: 'TOXIC', level: 3, replaced: true });
+  assert.deepEqual(goldOf(event), [{ direction: 'spent', category: 'gem_imbue', amount: 350 }]);
 });
 
 test('rejected imbuings emit nothing and leave currency and revision unchanged', async (t) => {
   await t.test('INSUFFICIENT_FUNDS', async () => {
-    const { accountId } = await createCharacter({ schema: 6, currency: 149, pieces: [imbueGem()] });
+    const { accountId } = await createCharacter({ schema: 6, currency: 349, pieces: [imbueGem()] });
     await assert.rejects(InventoryService.imbueGem(accountId, imbueTicket()), { errorCode: 'INSUFFICIENT_FUNDS' });
-    await assertUnchanged(accountId, 1, 149);
+    await assertUnchanged(accountId, 1, 349);
   });
   await t.test('GEM_NOT_ELEMENTAL', async () => {
     const { accountId } = await createCharacter({ schema: 6, pieces: [imbueGem('GEM_SWIFTNESS_SHARD')] });

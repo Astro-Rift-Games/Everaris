@@ -145,18 +145,20 @@ namespace Tests.EditMode.Presentation
                 Does.Contain("15% de efecto secundario"));
         }
 
+        // TASK-362 S2: no output, no Gold and nothing sent for three elemental gems; the profile is left as seeded.
         [Test]
-        public void Preview_ThreeElementalGems_ShowsThePerfectWithoutSecondary()
+        public void Preview_ThreeElementalGems_IsRejected_WithNoOutputNoGold_AndBeginSendsNothing()
         {
             Toggle((InventoryList.Stash, 21), (InventoryList.Stash, 22), (InventoryList.Stash, 23));
 
             var preview = _session.Preview();
 
-            Assert.That(preview.CanConfirm, Is.True);
-            Assert.That(preview.OutputLootId, Is.EqualTo("GEM_FIRE_PERFECT"));
-            Assert.That(preview.SecondaryPercent, Is.Zero, "elemental Perfect gems come out without a secondary");
-            Assert.That(MerchantGemOperationText.FusionPreviewLines("Perfecta", preview.GoldCost, preview.SecondaryPercent),
-                Has.None.Contains("efecto secundario"));
+            Assert.That(preview.CanConfirm, Is.False);
+            Assert.That(preview.Block, Is.EqualTo(TownGemFusionSession.Block.MaxSize));
+            Assert.That(preview.OutputLootId, Is.Null);
+            Assert.That(preview.GoldCost, Is.Zero);
+            Assert.That(_session.Begin(), Is.False);
+            AssertUnchanged();
         }
 
         [Test]
@@ -173,13 +175,14 @@ namespace Tests.EditMode.Presentation
 
         [TestCase(12, 13, 14)]   // Perfect gems have no next size
         [TestCase(15, 16, 17)]   // special gems never fuse
-        public void Preview_PerfectOrSpecialGems_IsMaxSize(int a, int b, int c)
+        [TestCase(21, 22, 23)]   // elemental gems have a single size and never fuse (TASK-362 S2)
+        public void Preview_PerfectElementalOrSpecialGems_IsMaxSize(int a, int b, int c)
         {
             Toggle((InventoryList.Stash, a), (InventoryList.Stash, b), (InventoryList.Stash, c));
 
             Assert.That(_session.Preview().Block, Is.EqualTo(TownGemFusionSession.Block.MaxSize));
             Assert.That(_session.Begin(), Is.False);
-            Assert.That(_session.Message, Is.EqualTo("Las gemas Perfectas y especiales no se pueden fusionar"));
+            Assert.That(_session.Message, Is.EqualTo("Las gemas Perfectas, elementales y especiales no se pueden fusionar"));
             AssertUnchanged();
         }
 
@@ -344,7 +347,7 @@ namespace Tests.EditMode.Presentation
         [TestCase("INVENTORY_FULL", "No hay espacio en el Inventario para recibir las gemas")]
         [TestCase("GEM_FUSION_INVALID_INPUT", "Selecciona exactamente 3 gemas válidas")]
         [TestCase("GEM_FUSION_MISMATCH", "Las 3 gemas deben ser del mismo tipo y tamaño")]
-        [TestCase("GEM_FUSION_MAX_SIZE", "Las gemas Perfectas y especiales no se pueden fusionar")]
+        [TestCase("GEM_FUSION_MAX_SIZE", "Las gemas Perfectas, elementales y especiales no se pueden fusionar")]
         [TestCase("INSTANCE_MISMATCH", "El objeto ya no está disponible")]
         [TestCase("RESERVATION_PENDING", "No se puede modificar el inventario mientras hay una reserva de Raid pendiente")]
         [TestCase("SOMETHING_ELSE", "El servidor rechazó la operación")]

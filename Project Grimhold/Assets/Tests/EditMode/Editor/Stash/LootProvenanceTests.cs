@@ -347,7 +347,7 @@ namespace Tests.EditMode.Stash
         [Test]
         public void Gems_NeverCarryProvenance_CarriedOrLooted_WhileIronDoes()
         {
-            var gem = new LootId("GEM_FIRE_FRAGMENT");
+            var gem = new LootId("GEM_FIRE_GEM");
             var iron = new LootId(IronLootId);
             Assert.That(LootCatalog.TryGet(gem.Value, out LootDefinition gemDefinition), Is.True);
             Assert.That(gemDefinition.GemDefinition, Is.Not.Null, "The fixture needs a real gem.");

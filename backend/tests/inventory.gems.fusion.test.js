@@ -136,18 +136,20 @@ test('Arcanist gem fusion', async t => {
     assert.equal(response.fusedGem.slot, 0); assert.equal(response.loadout.length, 30);
   });
 
-  await t.test('S1: elemental gems fuse too, and an elemental Perfect never rolls a secondary', async () => {
-    let rolls = 0;
-    const rng = () => { rolls++; return 0; };
-    place('GEM_FIRE_FRAGMENT');
-    const shard = await Inventory.fuseGems(accountId, body(stored.inventory.loadout.map(entry => input('loadout', entry))), { rng });
-    assert.equal(shard.fusedGem.lootId, 'GEM_FIRE_SHARD');
-    stored.inventory.loadout = three('GEM_ICE_GEM'); stored.revision = 5;
-    const perfect = await Inventory.fuseGems(accountId, body(stored.inventory.loadout.map(entry => input('loadout', entry)), { transactionId: 'fuse-2', expectedRevision: 5 }), { rng });
-    assert.equal(perfect.fusedGem.lootId, 'GEM_ICE_PERFECT');
-    assert.equal(Object.hasOwn(perfect.fusedGem, 'secondaryEffect'), false);
-    assert.equal(Object.hasOwn(stored.inventory.loadout[0].instance, 'secondaryEffect'), false);
-    assert.equal(rolls, 0, 'no random roll happens for elemental outputs');
+  await t.test('TASK-362 S2: elemental gems are never fused: an explicit rejection that charges nothing and changes nothing, whatever the Gold', async () => {
+    const rng = () => { throw new Error('no roll expected'); };
+    for (const type of GEM_FAMILIES.elemental) {
+      for (const currency of [0, 5000]) {
+        stored.inventory.currency = currency;
+        stored.inventory.stash = [];
+        // A bystander in the loadout proves the lists stay exactly as they were.
+        stored.inventory.loadout = [...three(`GEM_${type}_GEM`), { slot: 5, lootId: 'RES_WITHERED_BONE', amount: 3 }];
+        await rejected('GEM_FUSION_MAX_SIZE', body(stored.inventory.loadout.slice(0, 3).map(entry => input('loadout', entry))), { rng });
+      }
+    }
+    stored.inventory.currency = 5000; stored.inventory.loadout = []; stored.inventory.stash = three('GEM_ICE_GEM');
+    await rejected('GEM_FUSION_MAX_SIZE', body(stored.inventory.stash.map(entry => input('stash', entry))), { rng });
+    assert.deepEqual(stored.appliedShopReceipts, [], 'no receipt is stored for a rejected fusion');
   });
 
   await t.test('S2: only a conventional Perfect rolls a secondary; Fragment, Shard and Gem outputs consume no roll', async () => {
@@ -254,8 +256,8 @@ test('Arcanist gem fusion', async t => {
     await rejected('GEM_FUSION_MISMATCH', body(stored.inventory.loadout.map(entry => input('loadout', entry))));
   });
 
-  await t.test('S4: Perfect inputs and special gems cannot be fused', async () => {
-    for (const lootId of [swift('PERFECT'), 'GEM_FIRE_PERFECT', 'GEM_HEALING_GEM', 'GEM_STABILITY_GEM', 'GEM_RECOVERY_GEM']) {
+  await t.test('S4 + TASK-362 S2: Perfect inputs, elemental gems and special gems cannot be fused', async () => {
+    for (const lootId of [swift('PERFECT'), 'GEM_FIRE_GEM', 'GEM_TOXIC_GEM', 'GEM_HEALING_GEM', 'GEM_STABILITY_GEM', 'GEM_RECOVERY_GEM']) {
       stored.inventory.loadout = three(lootId);
       await rejected('GEM_FUSION_MAX_SIZE', body(stored.inventory.loadout.map(entry => input('loadout', entry))));
     }

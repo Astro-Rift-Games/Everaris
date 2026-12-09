@@ -14,9 +14,9 @@ using NUnit.Framework;
 public sealed class MerchantGemShopSessionTests
 {
     private const string WeekId = "2026-11-16";
-    private const string Fire = "GEM_FIRE_FRAGMENT";
-    private const string Ice = "GEM_ICE_FRAGMENT";
-    private const string Shard = "GEM_FIRE_SHARD";
+    private const string Swiftness = "GEM_SWIFTNESS_FRAGMENT";
+    private const string Fortitude = "GEM_FORTITUDE_FRAGMENT";
+    private const string SwiftnessShard = "GEM_SWIFTNESS_SHARD";
     private const string Toxic = "GEM_TOXIC_GEM";
     private const string Wand = "magic_wand";
     private const string Rune = "RES_RUNE_FRAGMENT";
@@ -34,7 +34,7 @@ public sealed class MerchantGemShopSessionTests
 
     private static MerchantGemOfferBook DefaultBook(int fireRemaining = 6) => new(WeekId, new[]
     {
-        Offer(Fire, false, 50, 6, fireRemaining), Offer(Ice, false, 50, 6, 0), Offer(Shard, false, 200, 3, 3), Offer(Toxic, true, 750, 1, 1)
+        Offer(Swiftness, false, 50, 6, fireRemaining), Offer(Fortitude, false, 50, 6, 0), Offer(SwiftnessShard, false, 200, 3, 3), Offer(Toxic, true, 750, 1, 1)
     });
 
     [SetUp]
@@ -43,8 +43,8 @@ public sealed class MerchantGemShopSessionTests
         LootDefinition wand = MerchantTestContent.CreateDefinition(Wand, 140, 70);
         LootDefinition rune = MerchantTestContent.CreateDefinition(Rune, 40, 12);
         LootDefinitionCatalog catalog = MerchantTestContent.CreateCatalog(
-            MerchantTestContent.CreateDefinition(Fire, 0, 15), MerchantTestContent.CreateDefinition(Ice, 0, 15),
-            MerchantTestContent.CreateDefinition(Shard, 0, 60), MerchantTestContent.CreateDefinition(Toxic, 0, 225), wand, rune);
+            MerchantTestContent.CreateDefinition(Swiftness, 0, 15), MerchantTestContent.CreateDefinition(Fortitude, 0, 15),
+            MerchantTestContent.CreateDefinition(SwiftnessShard, 0, 60), MerchantTestContent.CreateDefinition(Toxic, 0, 225), wand, rune);
         _endpoint = new StubEndpoint(catalog, new List<MerchantStockItem>
         {
             MerchantTestContent.Offer(wand, 2), MerchantTestContent.Offer(rune, MerchantStockItem.UnlimitedQuantity)
@@ -78,12 +78,12 @@ public sealed class MerchantGemShopSessionTests
     [Test]
     public void TheArcanistListsTheGemOffersTheServerSent_WithPriceAndRemainingStock()
     {
-        string[] gems = { Fire, Ice, Shard, Toxic };
+        string[] gems = { Swiftness, Fortitude, SwiftnessShard, Toxic };
         Assert.That(View.MerchantRows.Select(r => r.LootId.Value).Where(gems.Contains), Is.EqualTo(gems), "the server's order");
 
-        Assert.That(Row(Fire).UnitPrice, Is.EqualTo(50));
-        Assert.That(Row(Fire).Available, Is.EqualTo(6));
-        Assert.That(Row(Shard).UnitPrice, Is.EqualTo(200));
+        Assert.That(Row(Swiftness).UnitPrice, Is.EqualTo(50));
+        Assert.That(Row(Swiftness).Available, Is.EqualTo(6));
+        Assert.That(Row(SwiftnessShard).UnitPrice, Is.EqualTo(200));
         Assert.That(Row(Toxic).UnitPrice, Is.EqualTo(750));
         Assert.That(Row(Toxic).Available, Is.EqualTo(1));
         Assert.That(View.MerchantRows.Any(r => r.LootId.Value == Wand), Is.True, "the Fusion offering is untouched");
@@ -94,7 +94,7 @@ public sealed class MerchantGemShopSessionTests
     public void ARotatingOfferIsMarkedWeekly_APermanentOneIsNot()
     {
         Assert.That(Row(Toxic).IsWeekly, Is.True);
-        Assert.That(Row(Fire).IsWeekly, Is.False);
+        Assert.That(Row(Swiftness).IsWeekly, Is.False);
         Assert.That(Row(Wand).IsWeekly, Is.False);
     }
 
@@ -115,12 +115,12 @@ public sealed class MerchantGemShopSessionTests
     [Test]
     public void AnExhaustedOffer_IsShownAsExhausted_AndCannotBeAdded()
     {
-        Assert.That(Row(Ice).Available, Is.EqualTo(0));
-        Assert.That(Row(Ice).IsExhausted, Is.True);
-        Assert.That(Row(Ice).CanAdd, Is.False);
-        Assert.That(Row(Fire).IsExhausted, Is.False);
+        Assert.That(Row(Fortitude).Available, Is.EqualTo(0));
+        Assert.That(Row(Fortitude).IsExhausted, Is.True);
+        Assert.That(Row(Fortitude).CanAdd, Is.False);
+        Assert.That(Row(Swiftness).IsExhausted, Is.False);
 
-        _session.AddPurchase(new LootId(Ice), 1);
+        _session.AddPurchase(new LootId(Fortitude), 1);
         Assert.That(View.CanConfirm, Is.False, "the preview still blocks it");
         Assert.That(View.Blocks.Any(b => b.Reason == MerchantTradeBlockReason.InsufficientStock), Is.True);
     }
@@ -130,10 +130,10 @@ public sealed class MerchantGemShopSessionTests
     {
         Open(new FakeSource(DefaultBook(fireRemaining: 2)));
 
-        Assert.That(Row(Fire).MaxDraftAmount, Is.EqualTo(2));
-        _session.AddPurchase(new LootId(Fire), 2);
-        Assert.That(Row(Fire).CanAdd, Is.False);
-        Assert.That(Row(Fire).DraftAmount, Is.EqualTo(2));
+        Assert.That(Row(Swiftness).MaxDraftAmount, Is.EqualTo(2));
+        _session.AddPurchase(new LootId(Swiftness), 2);
+        Assert.That(Row(Swiftness).CanAdd, Is.False);
+        Assert.That(Row(Swiftness).DraftAmount, Is.EqualTo(2));
         Assert.That(View.CanConfirm, Is.True);
     }
 
@@ -145,13 +145,13 @@ public sealed class MerchantGemShopSessionTests
             new LootEntry(new LootId("TRE_CROWN"), 1));
         Open(); // re-read the confirmed inventory
 
-        Assert.That(Row(Fire).MaxDraftAmount, Is.EqualTo(1), "four slots, three occupied: one gem fits");
-        _session.AddPurchase(new LootId(Fire), 1);
-        Assert.That(Row(Fire).CanAdd, Is.False);
+        Assert.That(Row(Swiftness).MaxDraftAmount, Is.EqualTo(1), "four slots, three occupied: one gem fits");
+        _session.AddPurchase(new LootId(Swiftness), 1);
+        Assert.That(Row(Swiftness).CanAdd, Is.False);
         Assert.That(View.ProjectedOccupiedSlots, Is.EqualTo(4));
         Assert.That(View.CanConfirm, Is.True);
 
-        _session.SetPurchaseAmount(new LootId(Fire), 2);
+        _session.SetPurchaseAmount(new LootId(Swiftness), 2);
         Assert.That(View.Blocks.Any(b => b.Reason == MerchantTradeBlockReason.CapacityExceeded), Is.True, "two gems need two free slots");
         Assert.That(View.CanConfirm, Is.False);
     }
@@ -179,7 +179,7 @@ public sealed class MerchantGemShopSessionTests
     [Test]
     public void AGemOnlyCart_GoesStraightToTheTransactionService_PricedByTheServerOffer_WithoutAFusionRequest()
     {
-        _session.AddPurchase(new LootId(Fire), 2);
+        _session.AddPurchase(new LootId(Swiftness), 2);
         _session.AddPurchase(new LootId(Toxic), 1);
 
         Assert.That(_session.ConfirmTrade(), Is.True);
@@ -187,7 +187,7 @@ public sealed class MerchantGemShopSessionTests
         Assert.That(_endpoint.Submissions, Is.Empty, "gems never go through the Fusion merchant authority");
         MerchantTradeTicket ticket = _profile.ExecutedTickets.Single();
         Assert.That(ticket.Purchases.Select(l => (l.LootId.Value, l.Amount, l.UnitPrice)),
-            Is.EqualTo(new[] { (Fire, 2, 50), (Toxic, 1, 750) }));
+            Is.EqualTo(new[] { (Swiftness, 2, 50), (Toxic, 1, 750) }));
         Assert.That(ticket.Sales, Is.Empty);
         Assert.That(ticket.GemWeekId, Is.EqualTo(WeekId), "the week of the state the offers came from");
         Assert.That(ticket.IsWellFormed, Is.True);
@@ -198,14 +198,14 @@ public sealed class MerchantGemShopSessionTests
     public void AfterASuccessfulGemTrade_TheShopShowsTheServersGoldInventoryAndRemainingStock()
     {
         _source.Book = DefaultBook(fireRemaining: 4); // what the backend will report after the purchase
-        _session.AddPurchase(new LootId(Fire), 2);
+        _session.AddPurchase(new LootId(Swiftness), 2);
 
         _session.ConfirmTrade();
 
         Assert.That(_source.Calls, Is.EqualTo(2), "fetched again after a trade with gem lines");
         Assert.That(View.ConfirmedCurrency, Is.EqualTo(4900), "the profile's, which the server response set");
-        Assert.That(Row(Fire).Available, Is.EqualTo(4));
-        Assert.That(View.InventoryRows.Count(r => r.LootId.Value == Fire), Is.EqualTo(2), "one entry per gem the server placed");
+        Assert.That(Row(Swiftness).Available, Is.EqualTo(4));
+        Assert.That(View.InventoryRows.Count(r => r.LootId.Value == Swiftness), Is.EqualTo(2), "one entry per gem the server placed");
         Assert.That(View.HasDraft, Is.False);
     }
 
@@ -213,7 +213,7 @@ public sealed class MerchantGemShopSessionTests
     public void AMixedCart_SendsOnlyTheNonGemLinesToTheAuthority_AndMergesTheGemLinesAfterApproval()
     {
         _session.AddPurchase(new LootId(Wand), 1);
-        _session.AddPurchase(new LootId(Fire), 3);
+        _session.AddPurchase(new LootId(Swiftness), 3);
 
         Assert.That(_session.ConfirmTrade(), Is.True);
 
@@ -228,7 +228,7 @@ public sealed class MerchantGemShopSessionTests
         MerchantTradeTicket persisted = _profile.ExecutedTickets.Single();
         Assert.That(persisted.TransactionId, Is.EqualTo(authorityTicket.TransactionId));
         Assert.That(persisted.Purchases.Select(l => (l.LootId.Value, l.Amount, l.UnitPrice)),
-            Is.EqualTo(new[] { (Wand, 1, 140), (Fire, 3, 50) }));
+            Is.EqualTo(new[] { (Wand, 1, 140), (Swiftness, 3, 50) }));
         Assert.That(persisted.GemWeekId, Is.EqualTo(WeekId));
         Assert.That(_endpoint.Outcomes, Is.EqualTo(new[] { true }), "reported persisted to the authority");
     }
@@ -237,7 +237,7 @@ public sealed class MerchantGemShopSessionTests
     public void ARejectedAuthorityRequest_SendsNothingToTheBackend()
     {
         _session.AddPurchase(new LootId(Wand), 1);
-        _session.AddPurchase(new LootId(Fire), 1);
+        _session.AddPurchase(new LootId(Swiftness), 1);
         _session.ConfirmTrade();
 
         _endpoint.Respond(MerchantTradeResponse.Rejected(_endpoint.Submissions.Single().RequestId));
@@ -249,15 +249,15 @@ public sealed class MerchantGemShopSessionTests
     [Test]
     public void AGemSaleAtTheArcanist_StillGoesThroughTheAuthority_AlongsideAGemPurchase()
     {
-        _profile.Seed(new LootEntry(new LootId(Shard), 1));
+        _profile.Seed(new LootEntry(new LootId(SwiftnessShard), 1));
         Open();
-        _session.AddSale(new LootId(Shard), 1);
-        _session.AddPurchase(new LootId(Fire), 1);
+        _session.AddSale(new LootId(SwiftnessShard), 1);
+        _session.AddPurchase(new LootId(Swiftness), 1);
 
         Assert.That(_session.ConfirmTrade(), Is.True);
 
         StubSubmission sent = _endpoint.Submissions.Single();
-        Assert.That(sent.Sales.Select(l => (l.LootId.Value, l.Amount)), Is.EqualTo(new[] { (Shard, 1) }));
+        Assert.That(sent.Sales.Select(l => (l.LootId.Value, l.Amount)), Is.EqualTo(new[] { (SwiftnessShard, 1) }));
         Assert.That(sent.Purchases, Is.Empty, "the gem purchase is not a Fusion line");
     }
 
@@ -292,7 +292,7 @@ public sealed class MerchantGemShopSessionTests
     public void EachBackendRejection_ReachesItsOwnResult_AndTheShopReloadsTheOffers(StashOperationResult stash, MerchantTransactionResult expected)
     {
         _profile.NextResult = stash;
-        _session.AddPurchase(new LootId(Fire), 1);
+        _session.AddPurchase(new LootId(Swiftness), 1);
 
         _session.ConfirmTrade();
 

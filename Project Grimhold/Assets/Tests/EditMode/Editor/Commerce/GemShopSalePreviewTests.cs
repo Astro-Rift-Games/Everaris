@@ -17,7 +17,7 @@ using UnityEngine;
 /// </summary>
 public sealed class GemShopSalePreviewTests
 {
-    private const string Fragment = "GEM_FIRE_FRAGMENT";
+    private const string Fragment = "GEM_SWIFTNESS_FRAGMENT";
     private const string PerfectFortitude = "GEM_FORTITUDE_PERFECT";
     private const string Breastplate = "heavy_armor_breastplate";
     private const string GemInstanceId = "aaaaaaaaaaaaaaaaaaaaaaa1";

@@ -81,7 +81,7 @@ public static class MerchantGemOperationText
         "INSTANCE_MISMATCH" or "GEM_NOT_AVAILABLE" => "El objeto ya no está disponible",
         BackendErrorUtility.GemFusionInvalidInput => "Selecciona exactamente 3 gemas válidas",
         BackendErrorUtility.GemFusionMismatch => "Las 3 gemas deben ser del mismo tipo y tamaño",
-        BackendErrorUtility.GemFusionMaxSize => "Las gemas Perfectas y especiales no se pueden fusionar",
+        BackendErrorUtility.GemFusionMaxSize => "Las gemas Perfectas, elementales y especiales no se pueden fusionar",
         BackendErrorUtility.NoGemsInstalled => "Esta pieza no tiene gemas instaladas",
         BackendErrorUtility.GemRemoveWrongMerchant => "El Herrero no trabaja con armas mágicas",
         BackendErrorUtility.GemNotElemental => NotElementalMessage,
@@ -121,7 +121,7 @@ public static class MerchantGemOperationText
         TownGemFusionSession.Block.NeedMoreGems => selected == 0 ? SelectGemsHint : $"Selecciona {GemsMissing(GemFusionRules.GemsRequired - selected)} más",
         TownGemFusionSession.Block.InvalidInput => "Selecciona exactamente 3 gemas válidas",
         TownGemFusionSession.Block.Mismatch => "Las 3 gemas deben ser del mismo tipo y tamaño",
-        TownGemFusionSession.Block.MaxSize => "Las gemas Perfectas y especiales no se pueden fusionar",
+        TownGemFusionSession.Block.MaxSize => "Las gemas Perfectas, elementales y especiales no se pueden fusionar",
         TownGemFusionSession.Block.InventoryFull => "Inventario lleno: libera un espacio para recibir la gema fusionada",
         TownGemFusionSession.Block.InsufficientGold => $"Oro insuficiente: te faltan {missingGold}",
         _ => string.Empty

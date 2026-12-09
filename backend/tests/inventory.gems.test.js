@@ -21,7 +21,7 @@ const FORT = 'GEM_FORTITUDE_FRAGMENT';
 const MANA = 'GEM_MANA_SHARD';
 // Offensive, so it fits a weapon (TASK-344 T5 compatibility); Fortitude is defensive and no longer installs into weapons.
 const SWIFT = 'GEM_SWIFTNESS_FRAGMENT';
-const FIRE = 'GEM_FIRE_SHARD';
+const FIRE = 'GEM_FIRE_GEM';
 const PERFECT = 'GEM_SWIFTNESS_PERFECT';
 const gem = (slot, lootId = FORT, n = 1, origin = 'town', extra = {}) => ({ slot, lootId, amount: 1, instance: { instanceId: id(n), origin, ...extra } });
 const socket = (lootId = FORT, n = 1, origin = 'town', extra = {}) => ({ instanceId: id(n), lootId, origin, ...extra });
@@ -412,6 +412,12 @@ test('v4 gem instance public HTTP/service contract', async t => {
     await rejected(() => Raid.publishHostResult(accountId, { ...payload, items: [{ lootId: FORT, amount: 3 }, payload.items[1]] }), 'RESULT_CONFLICT');
     await rejected(() => Raid.publishHostResult(accountId, { ...payload, items: [{ lootId: 'arming_sword', amount: 1, modifiers: mods([FIRE, null]) }] }), 'INVALID_INVENTORY', 400);
     await rejected(() => Raid.publishHostResult(accountId, { ...payload, items: [{ lootId: 'RES_RUBY_GEM', amount: 1 }] }), 'UNKNOWN_LOOT_ID', 422);
+    // TASK-362: a Host that still knows an elemental size that was removed is refused before anything is stored; the surviving GEM is fine.
+    for (const lootId of ['GEM_FIRE_FRAGMENT', 'GEM_ICE_SHARD', 'GEM_LIGHTNING_PERFECT', 'GEM_TOXIC_SHARD']) {
+      await rejected(() => Raid.publishHostResult(accountId, { ...payload, items: [{ lootId, amount: 1 }] }), 'UNKNOWN_LOOT_ID', 422);
+    }
+    Result.findOne = async () => null;
+    assert.equal((await Raid.publishHostResult(accountId, { ...payload, items: [{ lootId: 'GEM_FIRE_GEM', amount: 1 }] })).alreadyPublished, false);
   });
 
   // TASK-344 T3a: the result validators follow the OWNER's schema through each public path.

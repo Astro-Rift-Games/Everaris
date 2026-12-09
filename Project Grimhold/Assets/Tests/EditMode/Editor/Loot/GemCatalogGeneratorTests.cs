@@ -8,7 +8,7 @@ using UnityEngine;
 namespace Tests.EditMode.Loot
 {
     /// <summary>
-    /// TASK-343 S1 generator: creates the 55 gem assets once, then only repairs structure so designers can tune
+    /// TASK-343 S1 generator (TASK-362: 43 definitions): creates the 43 gem assets once, then only repairs structure so designers can tune
     /// every value in the Inspector. Runs against a scratch folder and in-memory catalogs, never production assets.
     /// </summary>
     public sealed class GemCatalogGeneratorTests
@@ -43,14 +43,14 @@ namespace Tests.EditMode.Loot
         }
 
         [Test]
-        public void Generate_OnEmptyTargets_CreatesTheFiftyFiveGemAndLootAssetsWithRuleValues()
+        public void Generate_OnEmptyTargets_CreatesTheFortyThreeGemAndLootAssetsWithRuleValues()
         {
             GemCatalogGenerationReport report = GemCatalogGenerator.Generate(_targets);
 
-            Assert.That(report.CreatedGemDefinitions, Is.EqualTo(55));
-            Assert.That(report.CreatedLootDefinitions, Is.EqualTo(55));
-            Assert.That(report.RegisteredInCatalog, Is.EqualTo(55));
-            Assert.That(report.RegisteredInValueCatalog, Is.EqualTo(55));
+            Assert.That(report.CreatedGemDefinitions, Is.EqualTo(43));
+            Assert.That(report.CreatedLootDefinitions, Is.EqualTo(43));
+            Assert.That(report.RegisteredInCatalog, Is.EqualTo(43));
+            Assert.That(report.RegisteredInValueCatalog, Is.EqualTo(43));
             Assert.That(report.RepairedLootDefinitions, Is.Zero);
             Assert.That(CatalogIds(), Is.EquivalentTo(GemCatalogRules.Entries.Select(entry => entry.Id)));
 
@@ -88,8 +88,8 @@ namespace Tests.EditMode.Loot
             Assert.That(second.HasChanges, Is.False);
             Assert.That(second.CreatedGemDefinitions + second.CreatedLootDefinitions + second.RepairedLootDefinitions
                 + second.RegisteredInCatalog + second.RegisteredInValueCatalog, Is.Zero);
-            Assert.That(CatalogIds().Count(), Is.EqualTo(55), "No duplicate catalog entries.");
-            Assert.That(ValueEntryCount(), Is.EqualTo(55), "No duplicate value entries.");
+            Assert.That(CatalogIds().Count(), Is.EqualTo(43), "No duplicate catalog entries.");
+            Assert.That(ValueEntryCount(), Is.EqualTo(43), "No duplicate value entries.");
             CollectionAssert.AreEqual(guidsBefore, GemCatalogRules.Entries
                 .Select(entry => AssetDatabase.AssetPathToGUID($"{Scratch}/Loot/{entry.Id}.asset")).ToArray());
         }
@@ -160,7 +160,7 @@ namespace Tests.EditMode.Loot
         public void Generate_RepairsAGemDefinitionWhoseTypeOrSizeDrifted()
         {
             GemCatalogGenerator.Generate(_targets);
-            LootDefinition loot = LoadLoot("GEM_FIRE_PERFECT");
+            LootDefinition loot = LoadLoot("GEM_FIRE_GEM");
             var drifted = new SerializedObject(loot.GemDefinition);
             drifted.FindProperty("_type").intValue = (int)GemType.Ice;
             drifted.FindProperty("_size").intValue = (int)GemSize.Fragment;
@@ -170,7 +170,7 @@ namespace Tests.EditMode.Loot
 
             Assert.That(report.RepairedLootDefinitions, Is.EqualTo(1));
             Assert.That(loot.GemDefinition.Type, Is.EqualTo(GemType.Fire));
-            Assert.That(loot.GemDefinition.Size, Is.EqualTo(GemSize.Perfect));
+            Assert.That(loot.GemDefinition.Size, Is.EqualTo(GemSize.Gem));
         }
 
         [Test]
@@ -203,7 +203,7 @@ namespace Tests.EditMode.Loot
                 Assert.That(report.RegisteredInCatalog, Is.EqualTo(1));
                 Assert.That(report.CreatedLootDefinitions, Is.Zero);
                 var after = new SerializedObject(_catalog).FindProperty("_definitions");
-                Assert.That(after.arraySize, Is.EqualTo(56));
+                Assert.That(after.arraySize, Is.EqualTo(GemCatalogRules.DefinitionCount + 1));
                 Assert.That(after.GetArrayElementAtIndex(0).objectReferenceValue, Is.SameAs(unrelated));
             }
             finally

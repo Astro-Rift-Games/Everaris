@@ -124,11 +124,11 @@ test('grant against a real (in-memory) Mongo', async t => {
     await t.test(`schema v${version}: equipment and gems are granted as instances of that schema`, async () => {
       await reset([], version);
       const result = await grant({ username: 'tester_a', preset: 'upgrade-gear',
-        items: [{ lootId: 'GEM_FIRE_SHARD', amount: 2 }, { lootId: 'RES_RUNE_FRAGMENT', amount: 3 }], gold: 10 });
+        items: [{ lootId: 'GEM_FIRE_GEM', amount: 2 }, { lootId: 'RES_RUNE_FRAGMENT', amount: 3 }], gold: 10 });
       assert.equal(result.revision, 5);
       const doc = await stored();
       assert.equal(doc.inventory.inventorySchemaVersion, version);
-      const gems = doc.inventory.loadout.filter(item => item.lootId === 'GEM_FIRE_SHARD');
+      const gems = doc.inventory.loadout.filter(item => item.lootId === 'GEM_FIRE_GEM');
       assert.equal(gems.length, 2, 'each gem is its own entry');
       for (const gem of gems) {
         assert.equal(gem.amount, 1);
@@ -147,7 +147,7 @@ test('grant against a real (in-memory) Mongo', async t => {
 
   await t.test('schema v3: a gem is still a stackable entry without an instance (regression)', async () => {
     await reset([], 3);
-    await grant({ username: 'tester_a', items: [{ lootId: 'GEM_FIRE_SHARD', amount: 2 }] });
+    await grant({ username: 'tester_a', items: [{ lootId: 'GEM_FIRE_GEM', amount: 2 }] });
     const loadout = (await stored()).inventory.loadout;
     assert.equal(loadout.length, 1);
     assert.equal(loadout[0].amount, 2);

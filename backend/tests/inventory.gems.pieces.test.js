@@ -16,7 +16,7 @@ const FORT = 'GEM_FORTITUDE_FRAGMENT'; // defensive
 const GUARDIAN = 'GEM_GUARDIAN_SHARD'; // defensive
 const FOCUS = 'GEM_FOCUS_FRAGMENT'; // utility
 const ENERGY = 'GEM_ENERGY_SHARD'; // utility
-const FIRE = 'GEM_FIRE_SHARD'; // elemental
+const FIRE = 'GEM_FIRE_GEM'; // elemental
 const PERFECT = 'GEM_SWIFTNESS_PERFECT'; // offensive, may carry a secondary effect
 const accountId = new mongoose.Types.ObjectId().toString();
 const emptyEquipment = () => Object.fromEntries(EQUIPMENT_SLOTS.map(slot => [slot, null]));

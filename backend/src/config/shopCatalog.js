@@ -86,12 +86,15 @@ const EQUIPMENT_TEMPLATES = Object.freeze({
   light_armor_gloves: armor('Gloves', 50),
   light_armor_open_sallet: armor('Helmet', 75)
 });
-// Doc 14 gem definitions (TASK-343 S1): 9 conventional + 4 elemental types in four sizes, plus 3 special
-// types that exist only as `GEM`. Ids are GEM_<TYPE>_<SIZE>. The sell and object values come from config/gemEconomy.js
+// Gem definitions (TASK-343 S1, TASK-362): 9 conventional types in four sizes, plus 4 elemental and 3 special
+// types that exist only as `GEM` (43 in all). Ids are GEM_<TYPE>_<SIZE>. The sell and object values come from config/gemEconomy.js
 // (Doc 25 section 13) and Unity LootDefinitions mirror them; item.instances.parity.test.js keeps both sides aligned. No gem is in BUY_CATALOG: the gems on offer in a week come from the
 // gem catalog (CommerceRotationService, config `gemCatalog`, TASK-350 S6) and `gemBuyPrice` is the price a Merchant charges for one. Elemental gems are
 // consumed for imbuement and are not socketable; materials (RES_RUNE_FRAGMENT, RES_ATTUNEMENT_GEM) are plain items, not gems.
 const GEM_SIZES = Object.freeze(['FRAGMENT', 'SHARD', 'GEM', 'PERFECT']);
+// Only the conventional family has the size ladder; elemental and special gems exist in a single size and are never fused.
+const SINGLE_GEM_SIZE = Object.freeze(['GEM']);
+const GEM_FAMILY_SIZES = Object.freeze({ conventional: GEM_SIZES, elemental: SINGLE_GEM_SIZE, special: SINGLE_GEM_SIZE });
 const GEM_FAMILIES = Object.freeze({
   conventional: Object.freeze(['SWIFTNESS', 'FORTITUDE', 'PHYSICAL_PROTECTION', 'MAGIC_PROTECTION', 'GUARDIAN', 'ENERGY', 'MANA', 'AGILITY', 'FOCUS']),
   elemental: Object.freeze(['FIRE', 'ICE', 'LIGHTNING', 'TOXIC']),
@@ -102,7 +105,7 @@ function buildGemCatalog() {
   const catalog = {};
   for (const [family, types] of Object.entries(GEM_FAMILIES)) {
     for (const type of types) {
-      for (const size of family === 'special' ? ['GEM'] : GEM_SIZES) {
+      for (const size of GEM_FAMILY_SIZES[family]) {
         // The catalog entry is the gem without a secondary effect; the value of a Perfecta instance lives in ItemInstances.
         const { sellValue, objectValue } = gemValues({ family, size });
         catalog[`GEM_${type}_${size}`] = Object.freeze({ type, size, family, socketable: family !== 'elemental', sellValue, objectValue });
@@ -123,7 +126,7 @@ function gemBuyPrice(lootId) {
 function isSocketableGem(lootId) {
   return isGemLootId(lootId) && GEM_CATALOG[lootId].socketable;
 }
-/** Identifier of an existing definition, or null (special gems have no other size than GEM). */
+/** Identifier of an existing definition, or null (elemental and special gems have no other size than GEM). */
 function gemLootId(type, size) {
   const lootId = `GEM_${type}_${size}`;
   return isGemLootId(lootId) ? lootId : null;
@@ -395,6 +398,7 @@ module.exports = {
   EQUIPMENT_TEMPLATES,
   GEM_CATALOG,
   GEM_SIZES,
+  GEM_FAMILY_SIZES,
   GEM_FAMILIES,
   isGemLootId,
   gemBuyPrice,

@@ -81,7 +81,7 @@ public sealed class GemShopRuneFragmentTests
     {
         Assert.That(MerchantGemShopRules.IsGem(Rune), Is.False);
         Assert.That(GemCatalogRules.TryGetEntry(RuneId, out _), Is.False);
-        var book = new MerchantGemOfferBook("2026-11-16", new[] { new MerchantGemOffer(new LootId("GEM_FIRE_FRAGMENT"), false, 50, 15, 6, 6) });
+        var book = new MerchantGemOfferBook("2026-11-16", new[] { new MerchantGemOffer(new LootId("GEM_SWIFTNESS_FRAGMENT"), false, 50, 15, 6, 6) });
         Assert.That(book.Contains(Rune), Is.False);
     }
 }

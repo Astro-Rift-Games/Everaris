@@ -200,16 +200,18 @@ test('command line: unknown flags exit 2, --help exits 0, and importing never co
   assert.match(logs[0], /Dry-run is the default/);
 });
 
-// The Unity local-profile step drops the same ids as this migration: the two lists must not drift apart.
-test('the retired id list mirrors Unity RetiredLootIds', t => {
+// The Unity local-profile step drops the same ids as the backend migrations that delete retired ids (this one and the TASK-362 elemental
+// single-size migration): the lists must not drift apart.
+test('the retired id lists mirror Unity RetiredLootIds', t => {
   const fs = require('node:fs');
   const path = require('node:path');
   const { RETIRED_LOOT_IDS } = require('../scripts/migrate_retired_loot_ids');
+  const { REMOVED_ELEMENTAL_GEM_IDS } = require('../scripts/migrate_elemental_single_size');
   const file = path.resolve(__dirname, '../../Project Grimhold/Assets/Scripts/Loot/RetiredLootIds.cs');
   if (!fs.existsSync(file)) { t.skip('Unity sources are absent (backend deployed alone).'); return; }
   const source = fs.readFileSync(file, 'utf8');
   const declared = source.match(/RetiredIds\s*=\s*\{([^}]*)\}/)?.[1];
   assert.ok(declared, 'RetiredIds initializer not found');
   const unity = [...declared.matchAll(/"([^"]+)"/g)].map(match => match[1]);
-  assert.deepEqual(unity, [...RETIRED_LOOT_IDS]);
+  assert.deepEqual([...unity].sort(), [...RETIRED_LOOT_IDS, ...REMOVED_ELEMENTAL_GEM_IDS].sort());
 });

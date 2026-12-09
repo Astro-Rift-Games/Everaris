@@ -7,7 +7,7 @@ using UnityEditor;
 namespace Tests.EditMode.Loot
 {
     /// <summary>
-    /// TASK-343 S1 over the production assets: "Cada una de las 55 definiciones del Doc 14 existe con su tipo y
+    /// TASK-343 S1 over the production assets: "Cada una de las definiciones del catálogo existe con su tipo y
     /// tamaño, y los materiales no pueden engarzarse." Values stay designer-tunable and are not asserted here.
     /// </summary>
     public sealed class GemCatalogAssetsTests
@@ -33,10 +33,10 @@ namespace Tests.EditMode.Loot
         }
 
         [Test]
-        public void Catalog_HoldsExactlyTheFiftyFiveGemDefinitions_WithUniqueMatchingIds()
+        public void Catalog_HoldsExactlyTheFortyThreeGemDefinitions_WithUniqueMatchingIds()
         {
-            Assert.That(_gemLoots.Count, Is.EqualTo(55));
-            Assert.That(_gemLoots.Select(loot => loot.Id).Distinct().Count(), Is.EqualTo(55));
+            Assert.That(_gemLoots.Count, Is.EqualTo(43));
+            Assert.That(_gemLoots.Select(loot => loot.Id).Distinct().Count(), Is.EqualTo(43));
             CollectionAssert.AreEquivalent(
                 GemCatalogRules.Entries.Select(entry => entry.Id).ToArray(),
                 _gemLoots.Select(loot => loot.Id).ToArray());
@@ -75,7 +75,7 @@ namespace Tests.EditMode.Loot
             Assert.That(_gemLoots.Count(loot => loot.IsSocketableGem), Is.EqualTo(39));
             Assert.That(_gemLoots.Where(loot => loot.IsSocketableGem).All(CanInstall), Is.True);
             Assert.That(_gemLoots.Where(loot => !loot.IsSocketableGem).Any(CanInstall), Is.False);
-            Assert.That(_gemLoots.Count(loot => !loot.IsSocketableGem), Is.EqualTo(16));
+            Assert.That(_gemLoots.Count(loot => !loot.IsSocketableGem), Is.EqualTo(4));
             Assert.That(
                 _gemLoots.Where(loot => loot.GemDefinition.Family == GemFamily.Elemental).All(loot => !loot.IsSocketableGem),
                 Is.True);
@@ -93,13 +93,13 @@ namespace Tests.EditMode.Loot
         }
 
         [Test]
-        public void GemDefinitionAssets_AreExactlyTheFiftyFiveReferencedByTheCatalog()
+        public void GemDefinitionAssets_AreExactlyTheFortyThreeReferencedByTheCatalog()
         {
             string[] guids = AssetDatabase.FindAssets("t:GemDefinition", new[] { GemDefinitionsFolder });
             var onDisk = guids.Select(guid => AssetDatabase.LoadAssetAtPath<GemDefinition>(AssetDatabase.GUIDToAssetPath(guid)))
                 .ToArray();
 
-            Assert.That(onDisk.Length, Is.EqualTo(55));
+            Assert.That(onDisk.Length, Is.EqualTo(43));
             CollectionAssert.AreEquivalent(onDisk, _gemLoots.Select(loot => loot.GemDefinition).ToArray());
         }
 
@@ -111,6 +111,36 @@ namespace Tests.EditMode.Loot
         public void RetiredProvisionalGemAssets_NoLongerExist(string path)
         {
             Assert.That(AssetDatabase.LoadMainAssetAtPath(path), Is.Null, path);
+        }
+
+        // TASK-362 S1: the four elementals keep only their Gem size; the Fragment, Shard and Perfect assets are deleted.
+        private static IEnumerable<string> RetiredElementalAssetPaths()
+        {
+            foreach (string element in new[] { "FIRE", "ICE", "LIGHTNING", "TOXIC" })
+            {
+                foreach (string size in new[] { "FRAGMENT", "SHARD", "PERFECT" })
+                {
+                    yield return $"Assets/Scriptable Objects/Loot/Gems/GEM_{element}_{size}.asset";
+                    yield return $"Assets/Scriptable Objects/Loot/Definitions/GEM_{element}_{size}.asset";
+                }
+            }
+        }
+
+        [TestCaseSource(nameof(RetiredElementalAssetPaths))]
+        public void RetiredElementalSizeAssets_NoLongerExist(string path)
+        {
+            Assert.That(AssetDatabase.LoadMainAssetAtPath(path), Is.Null, path);
+        }
+
+        [Test]
+        public void LootDefinitionCatalog_HoldsNoMissingReferences()
+        {
+            SerializedProperty definitions = new SerializedObject(_catalog).FindProperty("_definitions");
+            for (int index = 0; index < definitions.arraySize; index++)
+            {
+                Assert.That(definitions.GetArrayElementAtIndex(index).objectReferenceValue, Is.Not.Null,
+                    $"Loot catalog entry {index} references a missing (retired) definition.");
+            }
         }
 
         [Test]

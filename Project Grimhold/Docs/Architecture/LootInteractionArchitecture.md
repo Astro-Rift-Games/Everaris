@@ -224,7 +224,8 @@ A source without a profile (a null `_gemProfile`) rolls exactly as before.
 
 **The rule (`GemLootRules`).** Given a profile and a deterministic random source it decides the gem in this order: the chance, then the family
 by the split, then the specific type uniformly inside the family (`GemCatalogRules.GetTypes`: 9 conventional, 4 elemental, 3 special), then the
-size. A conventional or elemental gem takes a size by Fragmento 55%, Esquirla 30%, Gema 12% and Perfecta 3%; a special gem is always size Gema. The
+size. A conventional gem takes a size by Fragmento 55%, Esquirla 30%, Gema 12% and Perfecta 3%; elemental and special gems have a single size
+(Gema) and roll no size (TASK-362, Doc 25 section 4). The
 result is the loot id `GEM_<TYPE>_<SIZE>` (the size is part of the loot id, section 2.1 of Item Instances). Every gem resolves independently
 of the others of the same roll.
 
@@ -242,7 +243,7 @@ GemLootSalt)`, the pattern the Chaos Coin uses with its own salt), so the table 
 
 **Validation.** `LootContainerContentTableValidation.TryCreateSnapshot(..., gemProfile, out snapshot, out gemSnapshot, out error)` validates the
 table as before and, for a source with a profile, validates the profile against the catalog (`GemLootValidation`, which resolves the catalog
-index of the 55 gem definitions once into a `GemLootSnapshot`). **A table that lists a gem definition is rejected while a profile is active**,
+index of the 43 gem definitions once into a `GemLootSnapshot`). **A table that lists a gem definition is rejected while a profile is active**,
 because the gem outcome would then duplicate a table stack with a second, unprofiled gem chance; the four placeholder gem entries that TASK-343
 left in the default and enemy tables were removed for that reason. `NetworkLootContainer`, `NetworkSpawnManager` (the enemy roll and the two prefab
 validations) and `BreakableObject` pass the source's profile, and the spawn validation fails closed like any other table error.

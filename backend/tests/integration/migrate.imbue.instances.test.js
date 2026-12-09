@@ -47,7 +47,7 @@ test('v5 -> v6 imbue migration CLI: dry-run by default, apply, version bump only
   const characters = mongoose.connection.db.collection('characters');
   const accountId = new mongoose.Types.ObjectId();
   const v5 = character(accountId, 'Valid', { inventorySchemaVersion: 5,
-    stash: [sword(1, 1, [{ instanceId: id(2), lootId: SWIFT, origin: 'town' }, null]), armor(2, 3, 2), looseGem(5, 4), looseGem(6, 9, 'GEM_FIRE_SHARD')],
+    stash: [sword(1, 1, [{ instanceId: id(2), lootId: SWIFT, origin: 'town' }, null]), armor(2, 3, 2), looseGem(5, 4), looseGem(6, 9, 'GEM_FIRE_GEM')],
     preparedEquipment: { ...emptyEquipment(), armor: { lootId: 'placeholder_armor', instance: armor(0, 5, 1).instance } } });
   const v4 = character(new mongoose.Types.ObjectId(), 'Old', { inventorySchemaVersion: 4, stash: [sword(0, 6, [null, null])] });
   const v6 = character(new mongoose.Types.ObjectId(), 'Done', { inventorySchemaVersion: 6, stash: [sword(0, 7, [null, null, null, null], { element: 'ICE', level: 3 })] });
@@ -87,11 +87,11 @@ test('v5 -> v6 imbue migration CLI: dry-run by default, apply, version bump only
   const old = await request(app).get('/character/me/inventory').set('Authorization', `Bearer ${token}`).set('X-Grimhold-Inventory-Protocol', '5');
   assert.equal(old.status, 426);
   const imbued = await Inventory.imbueGem(accountId, { transactionId: 'after-v6', expectedRevision: 8, pieceList: 'stash', pieceSlot: 1, instanceId: id(1),
-    gem: { list: 'stash', slot: 6, lootId: 'GEM_FIRE_SHARD', instanceId: id(9) } });
-  assert.deepEqual(imbued.imbue, { element: 'FIRE', level: 2 }); assert.equal(imbued.currency, 350); assert.equal(imbued.revision, 9);
+    gem: { list: 'stash', slot: 6, lootId: 'GEM_FIRE_GEM', instanceId: id(9) } });
+  assert.deepEqual(imbued.imbue, { element: 'FIRE', level: 3 }); assert.equal(imbued.currency, 150); assert.equal(imbued.revision, 9);
   const stored = await characters.findOne({ _id: v5._id });
-  assert.deepEqual(stored.inventory.stash.find(item => item.slot === 1).instance.modifiers, { gemSocketCount: 2, gems: [{ instanceId: id(2), lootId: SWIFT, origin: 'town' }, null], imbue: { element: 'FIRE', level: 2 } });
-  assert.equal(stored.inventory.stash.some(item => item.lootId === 'GEM_FIRE_SHARD'), false, 'the gem is consumed');
+  assert.deepEqual(stored.inventory.stash.find(item => item.slot === 1).instance.modifiers, { gemSocketCount: 2, gems: [{ instanceId: id(2), lootId: SWIFT, origin: 'town' }, null], imbue: { element: 'FIRE', level: 3 } });
+  assert.equal(stored.inventory.stash.some(item => item.lootId === 'GEM_FIRE_GEM'), false, 'the gem is consumed');
   for (const key of gates) process.env[key] = 'false';
 
   const settled = await snapshot();

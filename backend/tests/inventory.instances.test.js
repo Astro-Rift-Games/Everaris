@@ -305,7 +305,7 @@ test('v3 instance public HTTP/service contract', async t => {
       { gemSocketCount: 3, gems: [null, null, null] },
       { gemSocketCount: 0, gems: ['RES_RUBY_GEM'] },
       { gemSocketCount: 1, gems: [null, 'RES_RUBY_GEM'] },
-      { gemSocketCount: 1, gems: ['GEM_FIRE_SHARD'] },
+      { gemSocketCount: 1, gems: ['GEM_FIRE_GEM'] },
       { gemSocketCount: 1, gems: ['RES_ATTUNEMENT_GEM'] },
       { gemSocketCount: 1, gems: ['RES_WITHERED_BONE'] },
       { gemSocketCount: -1, gems: [] }

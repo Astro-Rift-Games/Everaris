@@ -161,14 +161,14 @@ namespace Tests.EditMode.Loot
         }
 
         [Test]
-        public void SizeSplit_ForConventionalAndElemental_Is55_30_12_3()
+        public void SizeSplit_ForConventional_Is55_30_12_3()
         {
             List<GemLootDrop> drops = Collect(PoiTreasure, Samples, out _);
             var bySize = new Dictionary<GemSize, int>();
             int ladderDrops = 0;
             foreach (GemLootDrop drop in drops)
             {
-                if (GemCatalogRules.GetFamily(drop.Type) == GemFamily.Special) continue;
+                if (GemCatalogRules.GetFamily(drop.Type) != GemFamily.Conventional) continue;
                 ladderDrops++;
                 bySize[drop.Size] = bySize.GetValueOrDefault(drop.Size) + 1;
             }
@@ -178,6 +178,27 @@ namespace Tests.EditMode.Loot
             AssertRate(bySize.GetValueOrDefault(GemSize.Gem), ladderDrops, 0.12d, "Gema");
             AssertRate(bySize.GetValueOrDefault(GemSize.Perfect), ladderDrops, 0.03d, "Perfecta");
             Assert.That(bySize.Count, Is.EqualTo(4), "no other size exists");
+        }
+
+        // TASK-362 S3: an elemental gem is single-size (no size roll) and its type is uniform among the four elements.
+        [Test]
+        public void ElementalGems_AreAlwaysSizeGem_AndTheFourTypesAreEquallyLikely()
+        {
+            var elementalOnly = new GemLootProfileValues(10_000, 0, 10_000, 0);
+            List<GemLootDrop> drops = Collect(elementalOnly, Samples, out _);
+            Assert.That(drops.Count, Is.EqualTo(Samples), "a certain elemental-only profile always drops");
+
+            var counts = new Dictionary<GemType, int>();
+            foreach (GemLootDrop drop in drops)
+            {
+                Assert.That(GemCatalogRules.GetFamily(drop.Type), Is.EqualTo(GemFamily.Elemental));
+                Assert.That(drop.Size, Is.EqualTo(GemSize.Gem));
+                Assert.That(drop.LootId, Is.EqualTo($"GEM_{GemCatalogRules.GetTypeToken(drop.Type)}_GEM"));
+                counts[drop.Type] = counts.GetValueOrDefault(drop.Type) + 1;
+            }
+
+            Assert.That(counts.Count, Is.EqualTo(4), "Fire, Ice, Lightning and Toxic all appear");
+            foreach (KeyValuePair<GemType, int> pair in counts) AssertRate(pair.Value, drops.Count, 0.25d, $"{pair.Key} share");
         }
 
         [Test]

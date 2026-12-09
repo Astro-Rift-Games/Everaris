@@ -1,7 +1,7 @@
 using System.Collections.Generic;
 
 /// <summary>
-/// Immutable runtime copy of a validated gem loot source profile together with the catalog index of every one of the 55 gem
+/// Immutable runtime copy of a validated gem loot source profile together with the catalog index of every one of the 43 gem
 /// definitions, resolved once so the roller never consults the catalog while rolling.
 /// </summary>
 public sealed class GemLootSnapshot

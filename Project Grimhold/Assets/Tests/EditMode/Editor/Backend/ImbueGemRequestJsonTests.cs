@@ -10,15 +10,15 @@ public sealed class ImbueGemRequestJsonTests
 {
     private const string PieceId = "0123456789abcdef01234567";
     private const string GemId = "1123456789abcdef01234567";
-    private const string FireGem = "GEM_FIRE_SHARD";
+    private const string FireGem = "GEM_FIRE_GEM";
     private const string TransactionId = "1767225600000_0123456789abcdef0123456789abcdef";
 
-    private static ImbueGemRequest.Gem FireShard(InventoryList list = InventoryList.Loadout, int slot = 3) =>
+    private static ImbueGemRequest.Gem FireGemRef(InventoryList list = InventoryList.Loadout, int slot = 3) =>
         new() { list = list, slot = slot, lootId = FireGem, instanceId = GemId };
 
     private static ImbueGemRequest Request(InventoryList pieceList = InventoryList.Stash, int pieceSlot = 9) => new()
     {
-        transactionId = TransactionId, expectedRevision = 7, pieceList = pieceList, pieceSlot = pieceSlot, instanceId = PieceId, gem = FireShard()
+        transactionId = TransactionId, expectedRevision = 7, pieceList = pieceList, pieceSlot = pieceSlot, instanceId = PieceId, gem = FireGemRef()
     };
 
     [TestCase(InventoryList.Stash, "stash")]
@@ -58,7 +58,7 @@ public sealed class ImbueGemRequestJsonTests
     public void TheGemMayComeFromTheStash()
     {
         ImbueGemRequest request = Request();
-        request.gem = FireShard(InventoryList.Stash, 12);
+        request.gem = FireGemRef(InventoryList.Stash, 12);
 
         JObject gem = (JObject)JObject.Parse(InventoryRequestJson.Encode(request))["gem"];
 

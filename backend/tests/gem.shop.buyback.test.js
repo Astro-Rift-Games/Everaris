@@ -78,10 +78,10 @@ test('buyback of gems, materials and modified pieces', async t => {
   }
 
   await t.test('a Fragmento sold at 15 comes back for 23 with the same instance id and Origin', async () => {
-    const entry = gemEntry(6, 1, 'GEM_FIRE_FRAGMENT', 'town');
+    const entry = gemEntry(6, 1, 'GEM_FOCUS_FRAGMENT', 'town');
     await roundTrip(entry, { received: 15, label: 'fragment' });
     assert.equal(events.length, 2); assert.deepEqual(events.map(event => event.operation), ['sell', 'buyback']);
-    assert.deepEqual(events[1].buybacks, [{ lootId: 'GEM_FIRE_FRAGMENT', amount: 1, cost: 23 }]);
+    assert.deepEqual(events[1].buybacks, [{ lootId: 'GEM_FOCUS_FRAGMENT', amount: 1, cost: 23 }]);
   });
 
   await t.test('Esquirla and Gema come back at ceil(1.5 x 60) = 90 and ceil(1.5 x 225) = 338', async () => {
@@ -98,10 +98,11 @@ test('buyback of gems, materials and modified pieces', async t => {
     assert.deepEqual([Math.ceil(825 * 1.5), Math.ceil(1050 * 1.5), Math.ceil(1300 * 1.5)], [1238, 1575, 1950]);
   });
 
-  await t.test('an elemental Perfect and a special gem (never catalog offers) can be bought back, and that does not make them offers', async () => {
-    await roundTrip(gemEntry(1, 7, 'GEM_FIRE_PERFECT'), { received: 825, label: 'elemental-perfect' });
+  await t.test('an elemental gem (225, its one size), a conventional Perfect and a special gem can be bought back, and that does not make the Perfect or the special gem an offer', async () => {
+    await roundTrip(gemEntry(1, 7, 'GEM_FIRE_GEM'), { received: 225, label: 'elemental' });
+    await roundTrip(gemEntry(1, 16, 'GEM_ENERGY_PERFECT'), { received: 825, label: 'conventional-perfect' });
     await roundTrip(gemEntry(1, 8, 'GEM_HEALING_GEM'), { received: 450, label: 'special' });
-    for (const lootId of ['GEM_FIRE_PERFECT', 'GEM_HEALING_GEM']) {
+    for (const lootId of ['GEM_ENERGY_PERFECT', 'GEM_HEALING_GEM']) {
       await assert.rejects(() => Inventory.shopTrade(accountId, { transactionId: `offer-${lootId}`, expectedRevision: stored.revision, weekId: WEEK,
         purchases: [{ lootId, amount: 1 }], sales: [] }), { errorCode: 'ITEM_NOT_OFFERED' });
     }
@@ -132,12 +133,12 @@ test('buyback of gems, materials and modified pieces', async t => {
   });
 
   await t.test('a cart buyback returns the gem instance too, through the same entry', async () => {
-    stored.inventory.loadout = [gemEntry(3, 14, 'GEM_ICE_PERFECT', 'dungeon', 'GUARDIAN')];
-    const sold = await sell('GEM_ICE_PERFECT', 3, 'sell-ice');
+    stored.inventory.loadout = [gemEntry(3, 14, 'GEM_ENERGY_PERFECT', 'dungeon', 'GUARDIAN')];
+    const sold = await sell('GEM_ENERGY_PERFECT', 3, 'sell-energy');
     assert.equal(sold.currency, GOLD + 1050);
     const traded = await Inventory.shopTrade(accountId, { transactionId: 'cart-rebuy', expectedRevision: stored.revision,
       buybacks: [{ entryId: sold.buyback.entries[0].entryId, amount: 1 }] });
-    assert.deepEqual(traded.loadout, [gemEntry(0, 14, 'GEM_ICE_PERFECT', 'dungeon', 'GUARDIAN')]);
+    assert.deepEqual(traded.loadout, [gemEntry(0, 14, 'GEM_ENERGY_PERFECT', 'dungeon', 'GUARDIAN')]);
     assert.equal(traded.currency, GOLD + 1050 - 1575);
     assert.deepEqual(traded.buyback.entries, []);
   });
@@ -145,11 +146,11 @@ test('buyback of gems, materials and modified pieces', async t => {
   await t.test('the FIFO of 16 is shared: the 17th sold gem evicts the oldest entry, whatever it was', async () => {
     stored.inventory.buyback.entries = Array.from({ length: 16 }, (_, index) => ({ entryId: `old-${index + 1}`, lootId: 'CON_THROWING_DAGGER', amount: 1, unitPrice: 18,
       soldAt: new Date(NOW - (100 - index) * 1000) }));
-    stored.inventory.loadout = [gemEntry(0, 15, 'GEM_FIRE_PERFECT', 'dungeon')];
-    const sold = await sell('GEM_FIRE_PERFECT', 0, 'sell-17th');
+    stored.inventory.loadout = [gemEntry(0, 15, 'GEM_ENERGY_PERFECT', 'dungeon')];
+    const sold = await sell('GEM_ENERGY_PERFECT', 0, 'sell-17th');
     assert.equal(sold.buyback.entries.length, 16);
     assert.equal(sold.buyback.entries.some(entry => entry.entryId === 'old-1'), false, 'the oldest entry is evicted');
-    assert.equal(sold.buyback.entries[15].lootId, 'GEM_FIRE_PERFECT'); assert.equal(sold.buyback.entries[15].unitPrice, 1238);
+    assert.equal(sold.buyback.entries[15].lootId, 'GEM_ENERGY_PERFECT'); assert.equal(sold.buyback.entries[15].unitPrice, 1238);
     assert.equal(stored.inventory.buyback.entries[15].instance.instanceId, id(15));
   });
 
@@ -168,7 +169,7 @@ test('buyback of gems, materials and modified pieces', async t => {
   });
 
   await t.test('a gem entry with no instance (a stale ledger) is refused as BUYBACK_NOT_ELIGIBLE and nothing changes', async () => {
-    stored.inventory.buyback.entries = [{ entryId: 'stale', lootId: 'GEM_FIRE_FRAGMENT', amount: 1, unitPrice: 23 }];
+    stored.inventory.buyback.entries = [{ entryId: 'stale', lootId: 'GEM_FOCUS_FRAGMENT', amount: 1, unitPrice: 23 }];
     const before = structuredClone(stored);
     await assert.rejects(() => rebuy('stale', 'rebuy-stale'), { errorCode: 'BUYBACK_NOT_ELIGIBLE' });
     assert.deepEqual(stored, before);

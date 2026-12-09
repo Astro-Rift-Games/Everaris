@@ -81,7 +81,7 @@ namespace Tests.EditMode.Equipment
                 out GemInstance unit, out string identityError), Is.True, identityError);
             WeaponInstanceModifiers weapon = CreateWeapon(1, CreateSocket("GEM_FORTITUDE_FRAGMENT"), default);
 
-            Assert.That(weapon.TryInstallGem(CreateGem("GEM_FIRE_FRAGMENT", GemType.Fire), unit,
+            Assert.That(weapon.TryInstallGem(CreateGem("GEM_FIRE_GEM", GemType.Fire), unit,
                 out WeaponInstanceModifiers elemental, out WeaponGemInstallFailure notAGem), Is.False);
             Assert.That(notAGem, Is.EqualTo(WeaponGemInstallFailure.NotAGem));
             Assert.That(elemental, Is.EqualTo(weapon));
@@ -198,10 +198,10 @@ namespace Tests.EditMode.Equipment
             Assert.That(socket.GemLootId, Is.EqualTo(gem.LootId));
         }
 
-        [TestCase(GemType.Fire, GemSize.Fragment)]
-        [TestCase(GemType.Ice, GemSize.Shard)]
+        [TestCase(GemType.Fire, GemSize.Gem)]
+        [TestCase(GemType.Ice, GemSize.Gem)]
         [TestCase(GemType.Lightning, GemSize.Gem)]
-        [TestCase(GemType.Toxic, GemSize.Perfect)]
+        [TestCase(GemType.Toxic, GemSize.Gem)]
         public void TryInstallGem_WithElementalGem_IsRejectedWithoutChangingTheWeapon(GemType type, GemSize size)
         {
             LootDefinition gem = GemTestFactory.CreateLoot(type, size, out GemDefinition definition);
@@ -247,7 +247,7 @@ namespace Tests.EditMode.Equipment
         public void GemLootLookup_ResolvesOnlyCatalogSocketableGems()
         {
             LootDefinition conventional = CreateGem("GEM_FORTITUDE_FRAGMENT");
-            LootDefinition elemental = CreateGem("GEM_FIRE_FRAGMENT", GemType.Fire, GemSize.Fragment);
+            LootDefinition elemental = CreateGem("GEM_FIRE_GEM", GemType.Fire, GemSize.Gem);
             LootDefinitionCatalog catalog = CreateCatalog(conventional, elemental);
 
             Assert.That(WeaponGemLootLookup.TryGetGemLoot(conventional.LootId, catalog, out LootDefinition found), Is.True);

@@ -29,7 +29,7 @@ containers or corpses. This document is the technical contract for that split.
 | NPC equipment upgrades: backend (§5.1, TASK-302) and Unity flow (§5.2, TASK-303) | B/A/S NPC upgrades; armor level carried through the Raid (follow-up) |
 | Raid transport of modifiers, extraction re-issue | Server-side Raid registry, signed host results |
 | Equipment buy-back keeps the instance (§4.3) | Buy-back redesign (Game Design follow-up) |
-| Gems are non-stackable instances with `instanceId` and Origin: 55-definition catalog, identity (loose and installed), Origin, schema v4 and the v3 → v4 migration (TASK-343, sections 2.1 and 4.5 to 4.7) | NPC socket unlock, install into non-weapon pieces and gem compatibility by effect type (TASK-344, sections 4.8, 5.1 and 6.4); the Dungeon Altar unlock (TASK-349, section 6.7) |
+| Gems are non-stackable instances with `instanceId` and Origin: 55-definition catalog (43 since TASK-362), identity (loose and installed), Origin, schema v4 and the v3 → v4 migration (TASK-343, sections 2.1 and 4.5 to 4.7) | NPC socket unlock, install into non-weapon pieces and gem compatibility by effect type (TASK-344, sections 4.8, 5.1 and 6.4); the Dungeon Altar unlock (TASK-349, section 6.7) |
 | Gem sockets on every equipment piece: maximum per piece, persisted shapes, schema v5 and the v4 → v5 migration (TASK-344, section 4.8) | |
 | Gem install by instance (§5) | Effects of a conventional secondary on a Perfect gem (§9) |
 | Effects of the nine conventional gems: configurable values, aggregation, caps, runtime application and presentation (TASK-345, §6.5) | Final balance of the values (Doc 25 §14) |
@@ -92,17 +92,19 @@ the same `GemInstance` into the socket; `instanceId`, `origin` and `secondaryEff
 
 ### 2.1 Gem catalog
 
-55 `LootDefinition`s `GEM_<TYPE>_<SIZE>`, each referencing one `GemDefinition` (type, size; family is
+43 `LootDefinition`s `GEM_<TYPE>_<SIZE>` (55 until TASK-362), each referencing one `GemDefinition` (type, size; family is
 derived from the type). Gems are non-stackable (`Stackable = false`, `StackMax = 1`; Doc 14, Doc 25 §3).
 Display names are Spanish ("Fragmento de Rapidez", "Gema Perfecta de Rapidez").
 
 | Family | Types | Sizes | Socketable |
 | --- | --- | --- | --- |
 | Conventional (9) | `SWIFTNESS FORTITUDE PHYSICAL_PROTECTION MAGIC_PROTECTION GUARDIAN ENERGY MANA AGILITY FOCUS` | `FRAGMENT SHARD GEM PERFECT` | Yes |
-| Elemental (4) | `FIRE ICE LIGHTNING TOXIC` | `FRAGMENT SHARD GEM PERFECT` | **No**: consumed for imbuement |
+| Elemental (4) | `FIRE ICE LIGHTNING TOXIC` | `GEM` only (TASK-362, Doc 25 §2) | **No**: consumed for imbuement |
 | Special (3) | `STABILITY HEALING RECOVERY` | `GEM` only | Yes |
 
-9×4 + 4×4 + 3 = 55. Rules:
+9×4 + 4 + 3 = 43. Rules:
+
+- Elemental gems have a single size (TASK-362, Doc 25 §2, §4, §5 and §13): they never fuse (`GEM_FUSION_MAX_SIZE`, like special gems), loot and rewards roll no size for them, and their value is fixed (buy 750, sell 225, ObjectValue 180). Their former `FRAGMENT`, `SHARD` and `PERFECT` ids are retired: stored copies are deleted without compensation by `backend/scripts/migrate_elemental_single_size.js` and dropped from the local profile by `RetiredLootIds` (`LocalPlayerPersistenceArchitecture.md`, "Retired loot ids").
 
 - Only conventional and special gems are socketable. Elemental gems and the materials
   `RES_RUNE_FRAGMENT` (StackMax 10) and `RES_ATTUNEMENT_GEM` (StackMax 3) are rejected by every install
@@ -124,10 +126,11 @@ Display names are Spanish ("Fragmento de Rapidez", "Gema Perfecta de Rapidez").
 | Gem | 225 | 180 |
 | Perfect | 825 | 540 |
 | Special (Gem only) | 450 | 300 |
+| Elemental (single size) | 225 | 180 |
 
 - Authoring: the editor menu `Grimhold/Loot/Generate Gem Catalog` creates the missing gem assets and
   catalog entries idempotently and never overwrites values edited by designers. The backend keeps the
-  same 55 ids and values in `GEM_CATALOG` (`{ type, size, family, socketable, sellValue, objectValue }`);
+  same 43 ids and values in `GEM_CATALOG` (`{ type, size, family, socketable, sellValue, objectValue }`);
   `item.instances.parity.test.js` keeps both sides aligned.
 - Conventional gems carry their effect by type and size in `GemEffectConfig` (§6.5); the `GemDefinition` holds only type and
   size. The three special gems keep their per-gem magnitude in the same asset (§6.6); elemental gems are never socketed: the Blacksmith consumes one to imbue a piece (section 5.4).
@@ -144,7 +147,7 @@ Display names are Spanish ("Fragmento de Rapidez", "Gema Perfecta de Rapidez").
   `GEM_CATALOG` and the material sell values from it (`gemBuyPrice(lootId)` is the buy price, `null` when a gem is never bought) and
   `ItemInstances.js` values an instance with it.
 - *Unity.* `GemCatalogRules` (`Assets/Scripts/Player/Equipment/`) holds the buy price (`TryGetBuyPrice(type, size)`, `TryGetBuyPrice(id)`),
-  sell value and ObjectValue by size of the 55 definitions; `GemEconomyRules` adds the one thing a definition cannot know, the value of a
+  sell value and ObjectValue by size of the 43 definitions; `GemEconomyRules` adds the one thing a definition cannot know, the value of a
   Perfect with a secondary effect, and the total of the installed gems. The category of a secondary always comes from
   `GemCatalogRules.GetFamily`, never from a second list. The two gem materials keep their values in their `LootDefinition` assets
   (`RES_RUNE_FRAGMENT` sell 12, ObjectValue 15, `BuyValuePerUnit` 40; `RES_ATTUNEMENT_GEM` sell 75, ObjectValue 100, `BuyValuePerUnit` 0; see below).

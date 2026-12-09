@@ -77,6 +77,8 @@ const FIXTURE = path.join(__dirname, 'fixtures', 'gem-economy-wire-contract.json
 
 // The Doc 25 section 13 table, typed: size -> [buy, sell, ObjectValue].
 const BY_SIZE = { FRAGMENT: [50, 15, 20], SHARD: [200, 60, 60], GEM: [750, 225, 180], PERFECT: [null, 825, 540] };
+// The elemental gems (TASK-362) have one size and one row, independent of the element.
+const ELEMENTAL = [750, 225, 180];
 const SECONDARY = { conventional: [null, 1050, 675], special: [null, 1300, 840] };
 const SPECIAL = [null, 450, 300];
 // Total ObjectValue of each piece, summed by hand from the terms (template value, scaling, first socket, armor level, imbuing, gems).
@@ -109,15 +111,15 @@ test('the published fixture is exactly what the production tables and functions 
 test('the fixture lists every gem loot id with its buy, sell and ObjectValue, and the secondary categories of each Perfecta', () => {
   const { gems } = JSON.parse(fs.readFileSync(FIXTURE, 'utf8'));
   const perfects = Object.keys(shop.GEM_CATALOG).filter(lootId => lootId.endsWith('_PERFECT'));
-  assert.equal(Object.keys(shop.GEM_CATALOG).length, 55);
-  assert.equal(perfects.length, 13);
-  assert.equal(gems.length, 55 + 2 * perfects.length, 'one row per gem, plus conventional and special secondary rows per Perfecta');
+  assert.equal(Object.keys(shop.GEM_CATALOG).length, 43);
+  assert.equal(perfects.length, 9, 'only the conventional gems have a Perfecta');
+  assert.equal(gems.length, 43 + 2 * perfects.length, 'one row per gem, plus conventional and special secondary rows per Perfecta');
   assert.equal(new Set(gems.map(row => `${row.lootId}/${row.secondary}`)).size, gems.length, 'rows are unique');
   for (const lootId of Object.keys(shop.GEM_CATALOG)) assert.ok(gems.some(row => row.lootId === lootId && row.secondary === 'none'), `${lootId} has its base row`);
   for (const row of gems) {
     const gem = shop.GEM_CATALOG[row.lootId];
     assert.ok(gem, `${row.lootId} is a gem of the catalog`);
-    const [buyPrice, sellValue, value] = row.secondary !== 'none' ? SECONDARY[row.secondary] : gem.family === 'special' ? SPECIAL : BY_SIZE[gem.size];
+    const [buyPrice, sellValue, value] = row.secondary !== 'none' ? SECONDARY[row.secondary] : gem.family === 'special' ? SPECIAL : gem.family === 'elemental' ? ELEMENTAL : BY_SIZE[gem.size];
     assert.deepEqual([row.buyPrice, row.sellValue, row.objectValue], [buyPrice, sellValue, value], `${row.lootId} ${row.secondary}`);
     assert.equal(row.secondary === 'none', row.secondaryEffect === null);
     if (row.secondary !== 'none') assert.equal(row.size, 'PERFECT', 'only a Perfecta carries a secondary effect');

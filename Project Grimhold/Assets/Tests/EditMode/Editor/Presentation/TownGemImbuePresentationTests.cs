@@ -88,7 +88,7 @@ namespace Tests.EditMode.Presentation
             Assert.That(model.PrimaryLabel, Is.EqualTo("Imbuir"));
             Assert.That(model.Rows.Select(r => r.LootId), Is.EqualTo(new[]
             {
-                "heavy_armor_breastplate", "rapier", "shield", "rapier", ImbueFixture.FireShard, ImbueFixture.IceFragment, ImbueFixture.FirePerfect
+                "heavy_armor_breastplate", "rapier", "shield", "rapier", ImbueFixture.FireGem, ImbueFixture.IceGem, ImbueFixture.ToxicGem
             }));
             Assert.That(model.Rows.Select(r => r.Subtitle), Is.EqualTo(new[]
             {
@@ -111,9 +111,9 @@ namespace Tests.EditMode.Presentation
             _presentation.SelectMode(MerchantGemOperation.Imbuing);
             var rows = _presentation.Current.Rows;
 
-            Assert.That(rows[4].TooltipBody, Is.EqualTo("Gema elemental · Inventario\nAl imbuir: Fuego II"));
-            Assert.That(rows[5].TooltipBody, Is.EqualTo("Gema elemental · Inventario\nAl imbuir: Hielo I"));
-            Assert.That(rows[6].TooltipBody, Is.EqualTo("Gema elemental · Stash\nAl imbuir: Fuego IV"));
+            Assert.That(rows[4].TooltipBody, Is.EqualTo("Gema elemental · Inventario\nAl imbuir: Fuego III"));
+            Assert.That(rows[5].TooltipBody, Is.EqualTo("Gema elemental · Inventario\nAl imbuir: Hielo III"));
+            Assert.That(rows[6].TooltipBody, Is.EqualTo("Gema elemental · Stash\nAl imbuir: Tóxico III"));
             Assert.That(rows[0].TooltipBody, Is.EqualTo("Sin imbución\nEquipado"));
         }
 
@@ -128,13 +128,13 @@ namespace Tests.EditMode.Presentation
             Assert.That(_presentation.Current.CanCancel, Is.True);
 
             _presentation.SelectItem(4);
-            Assert.That(_presentation.Current.Rows.Where(r => r.IsSelected).Select(r => r.LootId), Is.EqualTo(new[] { "rapier", ImbueFixture.FireShard }));
+            Assert.That(_presentation.Current.Rows.Where(r => r.IsSelected).Select(r => r.LootId), Is.EqualTo(new[] { "rapier", ImbueFixture.FireGem }));
 
             _presentation.SelectItem(5);
-            Assert.That(_presentation.Current.Rows.Where(r => r.IsSelected).Select(r => r.LootId), Is.EqualTo(new[] { "rapier", ImbueFixture.IceFragment }),
+            Assert.That(_presentation.Current.Rows.Where(r => r.IsSelected).Select(r => r.LootId), Is.EqualTo(new[] { "rapier", ImbueFixture.IceGem }),
                 "a gem replaces the gem and leaves the piece alone");
             _presentation.SelectItem(2);
-            Assert.That(_presentation.Current.Rows.Where(r => r.IsSelected).Select(r => r.LootId), Is.EqualTo(new[] { "shield", ImbueFixture.IceFragment }));
+            Assert.That(_presentation.Current.Rows.Where(r => r.IsSelected).Select(r => r.LootId), Is.EqualTo(new[] { "shield", ImbueFixture.IceGem }));
 
             _presentation.SelectItem(-1);
             _presentation.SelectItem(99);
@@ -172,7 +172,7 @@ namespace Tests.EditMode.Presentation
         // --- Preview -------------------------------------------------------------------------------------------------------
 
         [Test]
-        public void AWeaponAndAShard_ShowTheResultTheEffectTheGoldAndTheConsumedGem_WithoutMutating()
+        public void AWeaponAndAnElementalGem_ShowTheResultTheEffectTheGoldAndTheConsumedGem_WithoutMutating()
         {
             _presentation.SelectMode(MerchantGemOperation.Imbuing);
 
@@ -182,14 +182,14 @@ namespace Tests.EditMode.Presentation
             var model = _presentation.Current;
             Assert.That(model.PreviewLines, Is.EqualTo(new[]
             {
-                "Resultado: Fuego II",
-                "Efecto: +9% de daño de Fuego",
-                "Coste: 150 Oro",
-                "Se consume: Esquirla de Fuego",
+                "Resultado: Fuego III",
+                "Efecto: +12% de daño de Fuego",
+                "Coste: 350 Oro",
+                "Se consume: Gema de Fuego",
                 "Éxito 100%."
             }));
-            Assert.That(model.Costs.Select(c => (c.Label, c.Required, c.Owned, c.Affordable)), Is.EqualTo(new[] { ("Oro", 150, 500, true) }));
-            Assert.That(model.Subtitle, Does.EndWith("+ Esquirla de Fuego"));
+            Assert.That(model.Costs.Select(c => (c.Label, c.Required, c.Owned, c.Affordable)), Is.EqualTo(new[] { ("Oro", 350, 500, true) }));
+            Assert.That(model.Subtitle, Does.EndWith("+ Gema de Fuego"));
             Assert.That(model.HasBlockReason, Is.False);
             Assert.That(model.CanPrimary, Is.True);
             Assert.That(model.CanCancel, Is.True);
@@ -205,11 +205,11 @@ namespace Tests.EditMode.Presentation
             _presentation.SelectItem(0);
             _presentation.SelectItem(5);
 
-            Assert.That(_presentation.Current.PreviewLines, Does.Contain("Efecto: +5% de resistencia a Hielo"));
+            Assert.That(_presentation.Current.PreviewLines, Does.Contain("Efecto: +12% de resistencia a Hielo"));
             Assert.That(_presentation.Current.SelectedIsEquipped, Is.True);
 
             _presentation.SelectItem(2);
-            Assert.That(_presentation.Current.PreviewLines, Does.Contain("Efecto: +5% de resistencia a Hielo"));
+            Assert.That(_presentation.Current.PreviewLines, Does.Contain("Efecto: +12% de resistencia a Hielo"));
         }
 
         [Test]
@@ -221,10 +221,10 @@ namespace Tests.EditMode.Presentation
             _presentation.SelectItem(4);
             Assert.That(_presentation.Current.PreviewLines, Is.EqualTo(new[]
             {
-                "Resultado: Fuego II",
-                "Efecto: +9% de resistencia a Fuego",
-                "Coste: 150 Oro",
-                "Se consume: Esquirla de Fuego",
+                "Resultado: Fuego III",
+                "Efecto: +12% de resistencia a Fuego",
+                "Coste: 350 Oro",
+                "Se consume: Gema de Fuego",
                 "Advertencia: reemplaza la imbución Hielo III; se pierden su elemento y nivel sin devolución.",
                 "Éxito 100%."
             }));
@@ -233,21 +233,22 @@ namespace Tests.EditMode.Presentation
             _presentation.SelectItem(5);
             Assert.That(_presentation.Current.PreviewLines, Does.Contain(
                 "Advertencia: reemplaza la imbución Fuego I; se pierden su elemento y nivel sin devolución."));
-            Assert.That(_presentation.Current.PreviewLines, Does.Contain("Resultado: Hielo I"));
+            Assert.That(_presentation.Current.PreviewLines, Does.Contain("Resultado: Hielo III"));
         }
 
         [Test]
         public void NotEnoughGold_KeepsTheCostVisible_AndBlocksTheOperation()
         {
+            _fx.SetCurrency(100);
             _presentation.SelectMode(MerchantGemOperation.Imbuing);
 
             _presentation.SelectItem(1);
             _presentation.SelectItem(6);
 
             var model = _presentation.Current;
-            Assert.That(model.PreviewLines, Does.Contain("Coste: 700 Oro"));
-            Assert.That(model.Costs.Select(c => (c.Required, c.Owned, c.Affordable)), Is.EqualTo(new[] { (700, 500, false) }));
-            Assert.That(model.BlockReason, Is.EqualTo("Oro insuficiente: te faltan 200"));
+            Assert.That(model.PreviewLines, Does.Contain("Coste: 350 Oro"));
+            Assert.That(model.Costs.Select(c => (c.Required, c.Owned, c.Affordable)), Is.EqualTo(new[] { (350, 100, false) }));
+            Assert.That(model.BlockReason, Is.EqualTo("Oro insuficiente: te faltan 250"));
             Assert.That(model.CanPrimary, Is.False);
         }
 
@@ -287,7 +288,7 @@ namespace Tests.EditMode.Presentation
             var piece = _fx.Piece("rapier", ImbueFixture.RapierSlot);
             var imbued = new StashItem(piece.LootId, 1, ImbueFixture.RapierSlot, piece.Instance.WithImbue(new EquipmentImbue(ImbueElement.Fire, 2)));
             _fx.Remote.Replies.Enqueue(ImbueRemote.Reply.Success(_fx.Result(
-                loadout: _fx.Store.GetLoadout().Where(i => i.Slot != ImbueFixture.FireShardSlot && i.Slot != ImbueFixture.RapierSlot).Append(imbued),
+                loadout: _fx.Store.GetLoadout().Where(i => i.Slot != ImbueFixture.FireGemSlot && i.Slot != ImbueFixture.RapierSlot).Append(imbued),
                 stash: _fx.Store.GetStash(), revision: 8, currency: 350)));
             await _presentation.PrimaryAsync();
 
@@ -296,7 +297,7 @@ namespace Tests.EditMode.Presentation
             Assert.That(_presentation.Current.Message, Is.EqualTo("Imbución aplicada; la gema se consumió"));
             Assert.That(_presentation.Current.Feedback, Is.EqualTo(UpgradeFeedbackKind.Success));
             Assert.That(_presentation.Current.Rows.Count(r => r.IsSelected), Is.Zero);
-            Assert.That(_presentation.Current.Rows.Select(r => r.LootId), Has.None.EqualTo(ImbueFixture.FireShard), "the consumed gem leaves the list");
+            Assert.That(_presentation.Current.Rows.Select(r => r.LootId), Has.None.EqualTo(ImbueFixture.FireGem), "the consumed gem leaves the list");
             Assert.That(_presentation.Current.Rows[1].Subtitle, Is.EqualTo("Imbución: Fuego II (+9% de daño de Fuego)"));
             Assert.That(_presentation.Current.Primary, Is.EqualTo(MerchantGemViewModel.PrimaryAction.Begin));
         }
@@ -341,7 +342,7 @@ namespace Tests.EditMode.Presentation
             var piece = _fx.Piece("rapier", ImbueFixture.RapierSlot);
             var imbued = new StashItem(piece.LootId, 1, ImbueFixture.RapierSlot, piece.Instance.WithImbue(new EquipmentImbue(ImbueElement.Fire, 2)));
             _fx.Remote.Replies.Enqueue(ImbueRemote.Reply.Success(_fx.Result(
-                loadout: _fx.Store.GetLoadout().Where(i => i.Slot != ImbueFixture.FireShardSlot && i.Slot != ImbueFixture.RapierSlot).Append(imbued),
+                loadout: _fx.Store.GetLoadout().Where(i => i.Slot != ImbueFixture.FireGemSlot && i.Slot != ImbueFixture.RapierSlot).Append(imbued),
                 stash: _fx.Store.GetStash(), revision: 8, currency: 350, alreadySecured: true)));
             await _presentation.PrimaryAsync();
 
@@ -369,7 +370,7 @@ namespace Tests.EditMode.Presentation
             _presentation.SelectItem(2);
             _presentation.SelectMode(MerchantGemOperation.Removal);
             Assert.That(_presentation.Current.SelectedOperation, Is.EqualTo(MerchantGemOperation.Imbuing), "the mode is locked while in flight");
-            Assert.That(_presentation.Current.Rows.Where(r => r.IsSelected).Select(r => r.LootId), Is.EqualTo(new[] { "rapier", ImbueFixture.FireShard }));
+            Assert.That(_presentation.Current.Rows.Where(r => r.IsSelected).Select(r => r.LootId), Is.EqualTo(new[] { "rapier", ImbueFixture.FireGem }));
 
             _fx.Remote.Gate.SetResult(true);
             await inFlight;
