@@ -17,7 +17,7 @@ public abstract class EntityAudioConfig : ScriptableObject
 
     private Dictionary<string, CustomClip> _clipDictionary;
 
-    private void OnEnable()
+    protected virtual void OnEnable()
     {
         InitializeDictionary();
     }
@@ -25,7 +25,7 @@ public abstract class EntityAudioConfig : ScriptableObject
 #if UNITY_EDITOR
     // Editor-only: rebuild the lookup after serialized edits (Inspector, SerializedObject) so a config
     // changed after its OnEnable never serves stale keys. Mirrors LootDefinitionCatalog.OnValidate.
-    private void OnValidate()
+    protected virtual void OnValidate()
     {
         InitializeDictionary();
     }
