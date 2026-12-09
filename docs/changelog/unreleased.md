@@ -4,32 +4,318 @@
 
 Release: Unreleased
 
-630 original commits; 630 canonical entries.
+634 original commits; 634 canonical entries.
 
 ## Canonical classification
 
-262 features; 180 bug fixes; 2 performance; 4 refactoring; 2 architecture & infrastructure; 87 documentation; 40 tests; 21 maintenance; 32 other changes
+263 features; 181 bug fixes; 2 performance; 4 refactoring; 2 architecture & infrastructure; 87 documentation; 42 tests; 21 maintenance; 32 other changes
 
 | System | Features | Fixes | Refactors / perf | Infrastructure | Secondary | Reverts / other |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: |
 | Abilities | 39 | 20 | 1 | 0 | 13 | 1 |
 | Art & Animation | 57 | 18 | 3 | 0 | 12 | 10 |
-| Audio | 23 | 5 | 0 | 0 | 7 | 7 |
-| Build & Tooling | 188 | 112 | 5 | 2 | 51 | 7 |
-| Combat | 113 | 47 | 2 | 0 | 33 | 3 |
-| Documentation | 83 | 59 | 1 | 0 | 33 | 2 |
-| Extraction | 43 | 36 | 2 | 0 | 14 | 5 |
+| Audio | 24 | 5 | 0 | 0 | 7 | 7 |
+| Build & Tooling | 188 | 112 | 5 | 2 | 53 | 7 |
+| Combat | 113 | 48 | 2 | 0 | 34 | 3 |
+| Documentation | 83 | 60 | 1 | 0 | 33 | 2 |
+| Extraction | 43 | 37 | 2 | 0 | 14 | 5 |
 | Input | 4 | 2 | 0 | 1 | 2 | 2 |
-| Inventory & Loot | 147 | 91 | 4 | 2 | 38 | 6 |
+| Inventory & Loot | 147 | 92 | 4 | 2 | 40 | 6 |
 | Movement | 20 | 10 | 0 | 0 | 7 | 1 |
 | Networking & Sessions | 89 | 62 | 0 | 0 | 26 | 2 |
-| Persistence & Backend | 82 | 76 | 2 | 1 | 26 | 4 |
-| Tests | 229 | 153 | 5 | 2 | 60 | 4 |
+| Persistence & Backend | 82 | 77 | 2 | 1 | 27 | 4 |
+| Tests | 229 | 154 | 5 | 2 | 62 | 4 |
 | UI | 68 | 38 | 2 | 0 | 21 | 8 |
 | Unassigned | 1 | 5 | 1 | 0 | 36 | 2 |
 | World & Visibility | 78 | 36 | 2 | 0 | 11 | 15 |
 
 ## Original commit records
+
+### b1f794e06d327ad76229ee0bf595ca23b9d0a607
+
+[b1f794e06d327ad76229ee0bf595ca23b9d0a607](https://github.com/Astro-Rift-Games/ProjectGrimhold/commit/b1f794e06d327ad76229ee0bf595ca23b9d0a607)
+
+Date: 2026-12-08T22:46:52-03:00 · Classification: Bug Fixes (explicit) · Systems: Combat, Extraction, Inventory & Loot, Persistence & Backend, Documentation, Tests
+
+Flags: primary or unclassified
+
+#### Original subject
+
+```text
+fix(gems): delete placeholder gems in the v3 to v4 migration
+```
+
+#### Original body
+
+```text
+Game Design Doc 25 section 2 (after FIX-157 / GD-27) requires removing
+the provisional placeholder gems without compensation, keeping the
+equipment and its unlocked sockets. The migration still converted them
+with the provisional TASK-343 table (RUBY -> GEM_FORTITUDE_FRAGMENT,
+SAPPHIRE -> GEM_MANA_FRAGMENT, installed Attunement returned as
+material). It now deletes them.
+
+Rule (src/config/gemMigrationMap.js, no mapping table):
+- RES_RUBY_GEM and RES_SAPPHIRE_GEM are deleted everywhere: stacks,
+  sockets, buy-back lines and stored extraction results.
+- RES_ATTUNEMENT_GEM is deleted only when installed. A loose stack is
+  the definitive Gema de Afinacion material (same lootId) and stays.
+- A deleted gem leaves its socket null; instanceId and gemSocketCount
+  are kept, and value is recomputed on read (190 -> 120 for an
+  arming_sword that held a legacy gem).
+- Buy-back placeholder lines are removed (owner decision); sold weapons
+  keep their frozen unitPrice.
+- The count check stays exact: owned and buy-back units after equal
+  units before minus the deleted ones, per lootId.
+- Each character record reports deletedPlaceholders { owned, buyback,
+  results }, in dry-run too; droppedBuybackMaterials is gone.
+- LEGACY_V3_GEM_IDS and LEGACY_GEM_SELL_VALUE stay until the migration
+  has run on every database.
+
+A buy-back or stored-result socket holding an id that is neither a
+placeholder nor a socketable catalog gem now aborts that character
+instead of returning it as material; run --dry-run on a copy first.
+
+Tests:
+- migrate.gem.instances: deletion in every location, loose Attunement
+  kept, buy-back, stored results (including an emptied item list),
+  exact counts, value recomputation, idempotent rerun, CLI help.
+- integration/migrate.gem.instances: real Mongo CLI dry-run and write
+  with exact deletion counts, ALREADY_V4 rerun, and installGem into
+  the preserved empty socket.
+
+Docs: backend/README.md migration section, ItemInstanceArchitecture.md
+section 4.7, ODD tracker odd/tasks/gem-placeholder-delete-migration.md.
+
+Refs: #969, #968
+```
+
+#### Changed paths
+
+```text
+Project Grimhold/Docs/Architecture/ItemInstanceArchitecture.md
+backend/README.md
+backend/scripts/migrate_gem_instances.js
+backend/src/config/gemMigrationMap.js
+backend/tests/integration/migrate.gem.instances.test.js
+backend/tests/migrate.gem.instances.test.js
+odd/tasks/gem-placeholder-delete-migration.md
+```
+
+#### Classification evidence
+
+- type → Bug Fixes: fix
+- message-term → Combat: weapons
+- message-term → Extraction: extraction
+- message-term → Inventory &amp; Loot: equipment
+- path → Persistence &amp; Backend: backend/README.md
+- path → Persistence &amp; Backend: backend/scripts/migrate\_gem\_instances.js
+- path → Persistence &amp; Backend: backend/src/config/gemMigrationMap.js
+- path → Persistence &amp; Backend: backend/tests/integration/migrate.gem.instances.test.js
+- path → Persistence &amp; Backend: backend/tests/migrate.gem.instances.test.js
+- message-term → Persistence &amp; Backend: backend
+- path → Documentation: Project Grimhold/Docs/Architecture/ItemInstanceArchitecture.md
+- path → Tests: backend/tests/integration/migrate.gem.instances.test.js
+- path → Tests: backend/tests/migrate.gem.instances.test.js
+- message-term → Tests: Tests
+
+#### Diagnostics
+
+- No classification ambiguity detected.
+
+### c0a9454c74cb1faf20f16e73310f94b22987e68c
+
+[c0a9454c74cb1faf20f16e73310f94b22987e68c](https://github.com/Astro-Rift-Games/ProjectGrimhold/commit/c0a9454c74cb1faf20f16e73310f94b22987e68c)
+
+Date: 2026-12-08T22:46:26-03:00 · Classification: Tests (explicit) · Systems: Inventory & Loot, Persistence & Backend, Build & Tooling, Tests
+
+Flags: secondary
+
+#### Original subject
+
+```text
+test(commerce): align backend integration tests with the current catalog
+```
+
+#### Original body
+
+```text
+CI on New-Testing has been red since 2026-11-27. All 18 integration
+failures, and the old gem-race concurrency failure, were stale tests,
+not product bugs. Commit 5b5770aca (weekly rotation) repriced the shop
+catalog (placeholder_helmet sell 5 -> 85, buy 10 -> 170, arming_sword
+sell 60) and removed RES_WITHERED_BONE from the buy catalog, but only
+updated unit tests. Bisect: buyback and trade integration tests pass
+39/0 at 5b5770aca^ and fail 14 at 5b5770aca.
+
+Doc 23 section 8.3 sets buyback at ceil(1.5 x gold paid per unit), so
+placeholder_helmet (ObjectValue 85, Mago Arcano helmet in section 6.2)
+buys back at 128; the old expectation of 8 has no Doc 23 basis.
+
+The split gate case used header '6' as an unknown protocol; TASK-348
+made protocol 6 valid, so it now uses '99'. The concurrency gem race
+was already fixed by the 0dfa6b4b1 test rewrite and is green.
+
+Tests:
+- shop.buyback, shop.trade and inventory.slots derive currency from
+  named catalog prices and keep an explicit 128 buyback assertion.
+- shop.trade buys CON_MANA_FRAGMENT (permanent offer) instead of the
+  bone; "final funds" buys 3 potions to stay a real shortfall; the v3
+  gem sale now expects the arming_sword buyback line at 285.
+- inventory.split rejects header '99' with 426.
+
+Docs: ODD tracker odd/tasks/fix-142-ci-integration-concurrency.md.
+
+Refs: #952
+```
+
+#### Changed paths
+
+```text
+backend/tests/integration/inventory.slots.test.js
+backend/tests/integration/inventory.split.test.js
+backend/tests/integration/shop.buyback.test.js
+backend/tests/integration/shop.trade.test.js
+odd/tasks/fix-142-ci-integration-concurrency.md
+```
+
+#### Classification evidence
+
+- type → Tests: test
+- path → Inventory &amp; Loot: backend/tests/integration/inventory.slots.test.js
+- path → Inventory &amp; Loot: backend/tests/integration/inventory.split.test.js
+- message-term → Inventory &amp; Loot: inventory
+- path → Persistence &amp; Backend: backend/tests/integration/inventory.slots.test.js
+- path → Persistence &amp; Backend: backend/tests/integration/inventory.split.test.js
+- path → Persistence &amp; Backend: backend/tests/integration/shop.buyback.test.js
+- path → Persistence &amp; Backend: backend/tests/integration/shop.trade.test.js
+- message-term → Persistence &amp; Backend: backend
+- path → Build &amp; Tooling: odd/tasks/fix-142-ci-integration-concurrency.md
+- path → Tests: backend/tests/integration/inventory.slots.test.js
+- path → Tests: backend/tests/integration/inventory.split.test.js
+- path → Tests: backend/tests/integration/shop.buyback.test.js
+- path → Tests: backend/tests/integration/shop.trade.test.js
+- message-term → Tests: test
+
+#### Diagnostics
+
+- No classification ambiguity detected.
+
+### 6fae77f7bded1ffc140b383186c9cbeeb8aca0c2
+
+[6fae77f7bded1ffc140b383186c9cbeeb8aca0c2](https://github.com/Astro-Rift-Games/ProjectGrimhold/commit/6fae77f7bded1ffc140b383186c9cbeeb8aca0c2)
+
+Date: 2026-12-08T21:16:15-03:00 · Classification: Tests (explicit) · Systems: Combat, Inventory & Loot, Build & Tooling, Tests
+
+Flags: secondary
+
+#### Original subject
+
+```text
+test(commerce): align buyback eligibility tests with value rule
+```
+
+#### Original body
+
+```text
+BuybackLedgerTests failed on the six equipment cases because the test
+never set ObjectValue, while EquipmentBuybackEligibilityPolicy requires
+Tradable and ObjectValue > 0 since 5b5770aca. That rule matches Doc 23
+section 8.2 (Tradable and ObjectValue validation) and section 8.3
+(training and non-tradable items are excluded), so the policy stays and
+the test is updated.
+
+The only equipment authored with ObjectValue 0 are the three training
+weapons, which are also non-tradable.
+
+Tests:
+- Category cases now use a positive ObjectValue and Tradable, so the
+  false cases exercise the category filter instead of the value guard.
+- Eligibility_ZeroObjectValueEquipment_IsNotEligible for the six
+  equipment categories.
+- Eligibility_NonTradableEquipment_IsNotEligible.
+
+Refs: #951
+```
+
+#### Changed paths
+
+```text
+Project Grimhold/Assets/Tests/EditMode/Editor/Commerce/BuybackLedgerTests.cs
+```
+
+#### Classification evidence
+
+- type → Tests: test
+- message-term → Combat: weapons
+- message-term → Inventory &amp; Loot: equipment
+- path → Build &amp; Tooling: Project Grimhold/Assets/Tests/EditMode/Editor/Commerce/BuybackLedgerTests.cs
+- path → Tests: Project Grimhold/Assets/Tests/EditMode/Editor/Commerce/BuybackLedgerTests.cs
+- message-term → Tests: test
+
+#### Diagnostics
+
+- No classification ambiguity detected.
+
+### 362f356309d1338f2c86f6feca2c5424cf3b1a9e
+
+[362f356309d1338f2c86f6feca2c5424cf3b1a9e](https://github.com/Astro-Rift-Games/ProjectGrimhold/commit/362f356309d1338f2c86f6feca2c5424cf3b1a9e)
+
+Date: 2026-12-08T16:17:50-03:00 · Classification: Features (inferred) · Systems: Audio
+
+Flags: primary or unclassified
+
+#### Original subject
+
+```text
+add skeleton mov audio
+```
+
+#### Original body
+
+```text
+
+```
+
+#### Changed paths
+
+```text
+Project Grimhold/Assets/StreamingAssets/Audio/GeneratedSoundBanks/Mac/General.bnk
+Project Grimhold/Assets/StreamingAssets/Audio/GeneratedSoundBanks/Mac/General.json
+Project Grimhold/Assets/StreamingAssets/Audio/GeneratedSoundBanks/Mac/General.txt
+Project Grimhold/Assets/StreamingAssets/Audio/GeneratedSoundBanks/Mac/Init.bnk
+Project Grimhold/Assets/StreamingAssets/Audio/GeneratedSoundBanks/Mac/Init.json
+Project Grimhold/Assets/StreamingAssets/Audio/GeneratedSoundBanks/Mac/Init.txt
+Project Grimhold/Assets/StreamingAssets/Audio/GeneratedSoundBanks/Windows/General.bnk
+Project Grimhold/Assets/StreamingAssets/Audio/GeneratedSoundBanks/Windows/General.json
+Project Grimhold/Assets/StreamingAssets/Audio/GeneratedSoundBanks/Windows/General.txt
+Project Grimhold/Assets/StreamingAssets/Audio/GeneratedSoundBanks/Windows/Init.bnk
+Project Grimhold/Assets/StreamingAssets/Audio/GeneratedSoundBanks/Windows/Init.json
+Project Grimhold/Assets/StreamingAssets/Audio/GeneratedSoundBanks/Windows/Init.txt
+Project Grimhold/Assets/StreamingAssets/Audio/GeneratedSoundBanks/Wwise_IDs.h
+```
+
+#### Classification evidence
+
+- subject-action → Features: add skeleton mov audio
+- path → Audio: Project Grimhold/Assets/StreamingAssets/Audio/GeneratedSoundBanks/Mac/General.bnk
+- path → Audio: Project Grimhold/Assets/StreamingAssets/Audio/GeneratedSoundBanks/Mac/General.json
+- path → Audio: Project Grimhold/Assets/StreamingAssets/Audio/GeneratedSoundBanks/Mac/General.txt
+- path → Audio: Project Grimhold/Assets/StreamingAssets/Audio/GeneratedSoundBanks/Mac/Init.bnk
+- path → Audio: Project Grimhold/Assets/StreamingAssets/Audio/GeneratedSoundBanks/Mac/Init.json
+- path → Audio: Project Grimhold/Assets/StreamingAssets/Audio/GeneratedSoundBanks/Mac/Init.txt
+- path → Audio: Project Grimhold/Assets/StreamingAssets/Audio/GeneratedSoundBanks/Windows/General.bnk
+- path → Audio: Project Grimhold/Assets/StreamingAssets/Audio/GeneratedSoundBanks/Windows/General.json
+- path → Audio: Project Grimhold/Assets/StreamingAssets/Audio/GeneratedSoundBanks/Windows/General.txt
+- path → Audio: Project Grimhold/Assets/StreamingAssets/Audio/GeneratedSoundBanks/Windows/Init.bnk
+- path → Audio: Project Grimhold/Assets/StreamingAssets/Audio/GeneratedSoundBanks/Windows/Init.json
+- path → Audio: Project Grimhold/Assets/StreamingAssets/Audio/GeneratedSoundBanks/Windows/Init.txt
+- path → Audio: Project Grimhold/Assets/StreamingAssets/Audio/GeneratedSoundBanks/Wwise\_IDs.h
+- message-term → Audio: audio
+
+#### Diagnostics
+
+- No classification ambiguity detected.
 
 ### 319f48f3a637c498bbb69cebc686cd1751ec2dfc
 

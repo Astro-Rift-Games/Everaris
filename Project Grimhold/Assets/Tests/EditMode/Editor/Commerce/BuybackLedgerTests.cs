@@ -58,20 +58,40 @@ public sealed class BuybackLedgerTests
     [TestCase(LootCategory.Gloves, true)]
     [TestCase(LootCategory.Boots, true)]
     [TestCase(LootCategory.Shield, true)]
-    public void Eligibility_IsPresentationOnlyEquipmentPolicy(LootCategory category, bool expected)
+    public void Eligibility_IsPresentationOnlyEquipmentPolicy(LootCategory category, bool expected) =>
+        AssertEligibility(category, objectValue: 60, tradable: true, expected);
+
+    // Doc 23 §8.2 validates Tradable and ObjectValue; §8.3 excludes training and non-tradable items,
+    // which are exactly the equipment definitions authored with ObjectValue 0.
+    [TestCase(LootCategory.Weapon)]
+    [TestCase(LootCategory.Helmet)]
+    [TestCase(LootCategory.Armor)]
+    [TestCase(LootCategory.Gloves)]
+    [TestCase(LootCategory.Boots)]
+    [TestCase(LootCategory.Shield)]
+    public void Eligibility_ZeroObjectValueEquipment_IsNotEligible(LootCategory category) =>
+        AssertEligibility(category, objectValue: 0, tradable: true, expected: false);
+
+    [Test]
+    public void Eligibility_NonTradableEquipment_IsNotEligible() =>
+        AssertEligibility(LootCategory.Weapon, objectValue: 60, tradable: false, expected: false);
+
+    [Test]
+    public void MissingDefinition_IsNotEligible() =>
+        Assert.That(new EquipmentBuybackEligibilityPolicy().IsEligible(null), Is.False);
+
+    private static void AssertEligibility(LootCategory category, int objectValue, bool tradable, bool expected)
     {
         var definition = ScriptableObject.CreateInstance<LootDefinition>();
         try
         {
             var serialized = new SerializedObject(definition);
             serialized.FindProperty("_category").intValue = (int)category;
+            serialized.FindProperty("_objectValue").intValue = objectValue;
+            serialized.FindProperty("_tradable").boolValue = tradable;
             serialized.ApplyModifiedPropertiesWithoutUndo();
             Assert.That(new EquipmentBuybackEligibilityPolicy().IsEligible(definition), Is.EqualTo(expected));
         }
         finally { Object.DestroyImmediate(definition); }
     }
-
-    [Test]
-    public void MissingDefinition_IsNotEligible() =>
-        Assert.That(new EquipmentBuybackEligibilityPolicy().IsEligible(null), Is.False);
 }

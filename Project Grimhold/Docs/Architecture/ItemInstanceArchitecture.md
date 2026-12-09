@@ -333,14 +333,15 @@ An explicit, idempotent one-time script (`backend/scripts/migrate_gem_instances.
 
 | Rule | Detail |
 | --- | --- |
-| Mapping table | Configurable in `src/config/gemMigrationMap.js` (`LEGACY_GEM_MIGRATION_MAP`); defaults are *provisional* placeholders until FIX-157: `RES_RUBY_GEM → GEM_FORTITUDE_FRAGMENT`, `RES_SAPPHIRE_GEM → GEM_MANA_FRAGMENT`, `RES_ATTUNEMENT_GEM → RES_ATTUNEMENT_GEM` (material). Editing the table before running is the only change FIX-157 needs; unknown targets abort before any write |
-| Stacks | A gem stack of N becomes N instances with `origin: "town"`: the first keeps the slot, the rest the lowest free slots, then overflow addresses. Nothing is discarded |
-| Installed gems | Become socket instances of the same weapon (weapon id and `gemSocketCount` intact) |
-| Attunement | A loose stack stays a material stack. An installed one leaves the socket and returns to the Inventory list as material units (lowest free slot, then overflow); on a reserved weapon it returns to the reservation items; in a stored result it becomes a result item |
-| Buy-back exception | An Attunement installed in a weapon held in a buy-back entry is **removed, not returned**: the sale already paid its value. The frozen `unitPrice` does not change and the per-character report counts it as `droppedBuybackMaterials` |
+| Placeholder rule | **Deletion without compensation** (Game Design Doc 25 section 2, FIX-157 / GD-27); there is no mapping table. Explicit rule in `src/config/gemMigrationMap.js`: `RES_RUBY_GEM` and `RES_SAPPHIRE_GEM` are deleted everywhere (stacks and sockets); `RES_ATTUNEMENT_GEM` is deleted only when installed in a socket. A loose `RES_ATTUNEMENT_GEM` stack is the definitive Gema de Afinación material (same lootId) and is kept. Equipment, instance ids and unlocked sockets are kept: a deleted gem leaves its socket `null` and `gemSocketCount` does not change; instances cache no derived value, so ObjectValue and sell price are recomputed on read without the gem |
+| Stacks | A stack of a placeholder (`RES_RUBY_GEM`, `RES_SAPPHIRE_GEM`) is deleted. A stack of a catalog gem that a v3 document may hold becomes N instances with `origin: "town"`: the first keeps the slot, the rest the lowest free slots, then overflow addresses |
+| Installed gems | A placeholder socket becomes `null` (weapon id and `gemSocketCount` intact); an installed catalog gem becomes a socket instance of the same weapon |
+| Attunement | A loose stack stays a material stack. An installed one is deleted, never returned to the Inventory list or the reservation; in a stored result its socket becomes `null` and no item is added |
+| Buy-back | A line whose lootId is `RES_RUBY_GEM` or `RES_SAPPHIRE_GEM` is removed; a loose `RES_ATTUNEMENT_GEM` line stays. A sold weapon keeps its instance and its frozen `unitPrice`; only its placeholder sockets become `null` |
 | Coverage | `stash`, `loadout`, `preparedEquipment`, `pendingReservation`, `buyback.entries` and stored results (which stay ID-free, §7) |
-| Count checks | Owned units per target lootId before and after must match (buy-back entries are sold items, not owned units); buy-back units after plus `droppedBuybackMaterials` must equal those before; the result must pass full v4 validation including id uniqueness. Any mismatch or invalid v3 data aborts that character without writing and without repair |
-| Idempotence | Re-running changes neither ids nor `revision` |
+| Count checks | Per lootId, owned units after must equal owned units before minus the deleted placeholders, and the same for the buy-back ledger; the result must pass full v4 validation including id uniqueness. Any mismatch (`COUNT_MISMATCH`) or invalid v3 data aborts that character without writing and without repair |
+| Report | Each character line carries `deletedPlaceholders: { owned, buyback, results }`, each `{ lootId: units }` (empty when nothing was deleted; dry-run included); the line's `results` counts the stored result documents rewritten. A stored result whose items are all deleted keeps `items: []`, which validates and commits |
+| Idempotence | A migrated character is v4: a rerun reports `ALREADY_V4`, writes nothing and changes neither ids nor `revision` |
 
 ### 4.8 Schema v5: gem sockets on every piece (TASK-344)
 
@@ -854,8 +855,8 @@ moved. Weapon scaling keeps its bit positions (bits 0-11 of word 0). Sockets are
   gem; a gem catalog index above 254; scaling on a non-weapon; an armor level above 3, or any level on a weapon or a shield;
   weapon scaling that fails the existing weapon validation. Decoding rejects the same cases plus reserved bits, and returns
   `false` with an error; it never clamps.
-- Gem to piece compatibility is not a transport rule (section 4.8): a stored legacy gem that no longer fits its piece, such as a
-  migrated `GEM_FORTITUDE_FRAGMENT` in a weapon, is carried unchanged. Compatibility is enforced only when a gem is socketed.
+- Gem to piece compatibility is not a transport rule (section 4.8): a stored gem that no longer fits its piece, such as a
+  Defensive gem socketed in a weapon before compatibility rules existed, is carried unchanged. Compatibility is enforced only when a gem is socketed.
 
 **T6a-1 as built (the record, and the adapter for the owners that still store a word).** `EquipmentUnitNetworkData` (two words,
 `EquipmentUnitNetworkDataTests`) is the one codec: it owns the layout, the reject list above and the `GemSocketRules` maximum.
@@ -1601,8 +1602,7 @@ instance value pinned against `NpcUpgradeRules.Preview` on the real catalog); Pl
 - **Origin contract (Docs 07/05):** `town | dungeon` is *provisional*; the final Origin values (e.g.
   a map id) and how Origin feeds XP are defined by Game Design Docs 07/05. Changing them touches §2,
   §4.5 and §7.
-- **FIX-157 mapping:** the v3 → v4 mapping table (§4.7) is a placeholder; FIX-157 decides the final
-  targets, and only the table needs editing before the script runs.
+- **FIX-157 (resolved):** Game Design Doc 25 section 2 decided deletion without compensation of the placeholder gems (section 4.7). The v3 read tolerance (`LEGACY_V3_GEM_IDS`, flat value 70) stays until the migration has run on the deployed database; removing it is a follow-up.
 - **Gem identity across the Raid:** the Raid carries catalog indices only, so Origin can swap between
   same-`lootId` gems on extraction (§7). Carrying identity through Fusion state is a follow-up.
   TASK-344 T6a keeps this model; section 6.4 records the origin rule for socketed gems and the Game Design contradictions.

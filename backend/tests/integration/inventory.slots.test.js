@@ -11,6 +11,8 @@ const Character = require('../../src/models/Character');
 const Result = require('../../src/models/AuthoritativeExtractionResult');
 const entry = (slot, lootId = 'RES_WITHERED_BONE', amount = 1) => ({ slot, lootId, amount });
 const full = n => Array.from({ length: n }, (_, slot) => entry(slot, `item_${slot}`));
+// placeholder_helmet: SELL_CATALOG sellValue 85 (Doc 23 §6.2); buyback unitPrice = ceil(1.5 x 85) = 128 (Doc 23 §8.3).
+const HELMET_SELL = 85, HELMET_BUYBACK = 128;
 
 test('B2 physical slots HTTP and atomic persistence', async t => {
   await db.connect();
@@ -107,7 +109,7 @@ test('B2 physical slots HTTP and atomic persistence', async t => {
     assert.deepEqual(sale.body.loadout, [entry(4, 'placeholder_helmet', 3)]);
     const line = sale.body.buyback.entries[0];
     assert.deepEqual(Object.keys(line).sort(), ['amount', 'entryId', 'lootId', 'unitPrice']);
-    assert.deepEqual({ ...line, entryId: 'id' }, { entryId: 'id', lootId: 'placeholder_helmet', amount: 2, unitPrice: 8 });
+    assert.deepEqual({ ...line, entryId: 'id' }, { entryId: 'id', lootId: 'placeholder_helmet', amount: 2, unitPrice: HELMET_BUYBACK });
     const rebound = await rejected('post', '/me/inventory/shop/sell', { ...body, sourceSlot: 4 }, 409, 'TRANSACTION_ID_REUSED');
     assert.equal(rebound.body.error, 'TRANSACTION_ID_REUSED');
     const rebuy = { transactionId: 'rebuy', entryId: line.entryId, amount: 1, expectedRevision: 1 };
@@ -118,12 +120,13 @@ test('B2 physical slots HTTP and atomic persistence', async t => {
     const bought = await send('post', '/me/inventory/shop/buyback', rebuy);
     assert.equal(bought.status, 200, JSON.stringify(bought.body));
     assert.deepEqual(bought.body.loadout, [entry(3, line.lootId, 2), entry(8, line.lootId, 2)]);
-    assert.equal(bought.body.currency, 502); assert.equal(bought.body.buyback.entries[0].amount, 1);
+    // 500 start + sale of 2 (2 x 85) - 1 buyback (128) = 542
+    assert.equal(bought.body.currency, 500 + 2 * HELMET_SELL - HELMET_BUYBACK); assert.equal(bought.body.buyback.entries[0].amount, 1);
     const replay = await send('post', '/me/inventory/shop/buyback', rebuy);
-    assert.equal(replay.body.alreadySecured, true); assert.equal(replay.body.currency, 502);
+    assert.equal(replay.body.alreadySecured, true); assert.equal(replay.body.currency, 500 + 2 * HELMET_SELL - HELMET_BUYBACK);
     const boughtAll = await send('post', '/me/inventory/shop/buyback', { ...rebuy, amount: 1, transactionId: 'rest', expectedRevision: 2 });
     assert.equal(boughtAll.status, 200); assert.deepEqual(boughtAll.body.buyback.entries, []);
-    assert.equal(boughtAll.body.currency, 494);
+    assert.equal(boughtAll.body.currency, 500 + 2 * HELMET_SELL - 2 * HELMET_BUYBACK); // 414
   });
   await t.test('reservation exact snapshot and rollback collision survive Mongo persistence; admission aggregates', async () => {
     await Character.updateOne({ accountId }, { $set: { 'inventory.loadout': [entry(9, 'RES_WITHERED_BONE', 2), entry(3, 'RES_WITHERED_BONE', 4)] } });

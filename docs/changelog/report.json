@@ -1,21 +1,21 @@
 {
   "schemaVersion": 1,
-  "rawCommits": 1507,
-  "canonicalEntries": 1504,
+  "rawCommits": 1511,
+  "canonicalEntries": 1508,
   "before": {
-    "Other Changes": 393,
+    "Bug Fixes": 259,
+    "Tests": 66,
+    "Other Changes": 394,
     "Features": 580,
-    "Bug Fixes": 258,
-    "Tests": 64,
     "Performance": 2,
     "Documentation": 159,
     "Architecture & Infrastructure": 34,
     "Refactoring": 17
   },
   "after": {
-    "Features": 722,
-    "Bug Fixes": 274,
-    "Tests": 69,
+    "Bug Fixes": 275,
+    "Tests": 71,
+    "Features": 723,
     "Other Changes": 194,
     "Architecture & Infrastructure": 7,
     "Performance": 2,
@@ -25,18 +25,18 @@
   },
   "systemCountsOverlap": true,
   "systems": {
+    "Combat": 516,
+    "Extraction": 220,
+    "Inventory & Loot": 607,
+    "Persistence & Backend": 378,
+    "Documentation": 522,
+    "Tests": 977,
+    "Build & Tooling": 808,
+    "Audio": 73,
     "UI": 406,
     "World & Visibility": 252,
-    "Audio": 72,
-    "Inventory & Loot": 604,
     "Art & Animation": 310,
-    "Build & Tooling": 806,
-    "Documentation": 521,
-    "Tests": 974,
     "Networking & Sessions": 435,
-    "Combat": 514,
-    "Extraction": 219,
-    "Persistence & Backend": 376,
     "Abilities": 178,
     "Input": 39,
     "Unassigned": 63,
@@ -44,9 +44,9 @@
   },
   "canonical": {
     "sections": {
-      "Features": 721,
-      "Bug Fixes": 273,
-      "Tests": 69,
+      "Bug Fixes": 274,
+      "Tests": 71,
+      "Features": 722,
       "Other Changes": 193,
       "Architecture & Infrastructure": 7,
       "Performance": 2,
@@ -55,18 +55,18 @@
       "Refactoring": 30
     },
     "systems": {
+      "Combat": 514,
+      "Extraction": 220,
+      "Inventory & Loot": 607,
+      "Persistence & Backend": 378,
+      "Documentation": 520,
+      "Tests": 975,
+      "Build & Tooling": 806,
+      "Audio": 73,
       "UI": 405,
       "World & Visibility": 250,
-      "Audio": 72,
-      "Inventory & Loot": 604,
       "Art & Animation": 307,
-      "Build & Tooling": 804,
-      "Documentation": 519,
-      "Tests": 972,
       "Networking & Sessions": 435,
-      "Combat": 512,
-      "Extraction": 219,
-      "Persistence & Backend": 376,
       "Abilities": 176,
       "Input": 39,
       "Unassigned": 63,
@@ -77702,6 +77702,118 @@
   ],
   "examples": [
     {
+      "sha": "362f356309d1338f2c86f6feca2c5424cf3b1a9e",
+      "url": "https://github.com/Astro-Rift-Games/ProjectGrimhold/commit/362f356309d1338f2c86f6feca2c5424cf3b1a9e",
+      "subject": "add skeleton mov audio",
+      "body": "",
+      "date": "2026-12-08T16:17:50-03:00",
+      "files": [
+        "Project Grimhold/Assets/StreamingAssets/Audio/GeneratedSoundBanks/Mac/General.bnk",
+        "Project Grimhold/Assets/StreamingAssets/Audio/GeneratedSoundBanks/Mac/General.json",
+        "Project Grimhold/Assets/StreamingAssets/Audio/GeneratedSoundBanks/Mac/General.txt",
+        "Project Grimhold/Assets/StreamingAssets/Audio/GeneratedSoundBanks/Mac/Init.bnk",
+        "Project Grimhold/Assets/StreamingAssets/Audio/GeneratedSoundBanks/Mac/Init.json",
+        "Project Grimhold/Assets/StreamingAssets/Audio/GeneratedSoundBanks/Mac/Init.txt",
+        "Project Grimhold/Assets/StreamingAssets/Audio/GeneratedSoundBanks/Windows/General.bnk",
+        "Project Grimhold/Assets/StreamingAssets/Audio/GeneratedSoundBanks/Windows/General.json",
+        "Project Grimhold/Assets/StreamingAssets/Audio/GeneratedSoundBanks/Windows/General.txt",
+        "Project Grimhold/Assets/StreamingAssets/Audio/GeneratedSoundBanks/Windows/Init.bnk",
+        "Project Grimhold/Assets/StreamingAssets/Audio/GeneratedSoundBanks/Windows/Init.json",
+        "Project Grimhold/Assets/StreamingAssets/Audio/GeneratedSoundBanks/Windows/Init.txt",
+        "Project Grimhold/Assets/StreamingAssets/Audio/GeneratedSoundBanks/Wwise_IDs.h"
+      ],
+      "originalType": null,
+      "originalScope": null,
+      "originalSection": "Other Changes",
+      "breaking": false,
+      "reverts": null,
+      "section": "Features",
+      "confidence": "inferred",
+      "systems": [
+        "Audio"
+      ],
+      "evidence": [
+        {
+          "source": "subject-action",
+          "value": "add skeleton mov audio",
+          "supports": "Features"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/StreamingAssets/Audio/GeneratedSoundBanks/Mac/General.bnk",
+          "supports": "Audio"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/StreamingAssets/Audio/GeneratedSoundBanks/Mac/General.json",
+          "supports": "Audio"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/StreamingAssets/Audio/GeneratedSoundBanks/Mac/General.txt",
+          "supports": "Audio"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/StreamingAssets/Audio/GeneratedSoundBanks/Mac/Init.bnk",
+          "supports": "Audio"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/StreamingAssets/Audio/GeneratedSoundBanks/Mac/Init.json",
+          "supports": "Audio"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/StreamingAssets/Audio/GeneratedSoundBanks/Mac/Init.txt",
+          "supports": "Audio"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/StreamingAssets/Audio/GeneratedSoundBanks/Windows/General.bnk",
+          "supports": "Audio"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/StreamingAssets/Audio/GeneratedSoundBanks/Windows/General.json",
+          "supports": "Audio"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/StreamingAssets/Audio/GeneratedSoundBanks/Windows/General.txt",
+          "supports": "Audio"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/StreamingAssets/Audio/GeneratedSoundBanks/Windows/Init.bnk",
+          "supports": "Audio"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/StreamingAssets/Audio/GeneratedSoundBanks/Windows/Init.json",
+          "supports": "Audio"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/StreamingAssets/Audio/GeneratedSoundBanks/Windows/Init.txt",
+          "supports": "Audio"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/StreamingAssets/Audio/GeneratedSoundBanks/Wwise_IDs.h",
+          "supports": "Audio"
+        },
+        {
+          "source": "message-term",
+          "value": "audio",
+          "supports": "Audio"
+        }
+      ],
+      "diagnostics": [],
+      "generic": false,
+      "secondary": false
+    },
+    {
       "sha": "319f48f3a637c498bbb69cebc686cd1751ec2dfc",
       "url": "https://github.com/Astro-Rift-Games/ProjectGrimhold/commit/319f48f3a637c498bbb69cebc686cd1751ec2dfc",
       "subject": "add new sounds",
@@ -79136,75 +79248,6 @@
       "diagnostics": [],
       "generic": false,
       "secondary": false
-    },
-    {
-      "sha": "0d0860556b076717421bfe7bd9b4fa5e1c896ea5",
-      "url": "https://github.com/Astro-Rift-Games/ProjectGrimhold/commit/0d0860556b076717421bfe7bd9b4fa5e1c896ea5",
-      "subject": "Move project skills into .agents",
-      "body": "Relocate the Grimhold task-execution and commit-message skills under `.agents/skills`, update repository references, and correct relative paths in the commit-message skill.\n",
-      "date": "2026-10-14T18:53:12-03:00",
-      "files": [
-        ".agents/skills/grimhold-commit-message/SKILL.md",
-        ".agents/skills/grimhold-task-execution/SKILL.md",
-        ".agents/skills/grimhold-task-execution/references/tool-routing.md",
-        "AGENTS.md"
-      ],
-      "originalType": null,
-      "originalScope": null,
-      "originalSection": "Other Changes",
-      "breaking": false,
-      "reverts": null,
-      "section": "Documentation",
-      "confidence": "inferred",
-      "systems": [
-        "Abilities",
-        "Build & Tooling"
-      ],
-      "evidence": [
-        {
-          "source": "artifact-paths",
-          "value": ".agents/skills/grimhold-commit-message/SKILL.md, .agents/skills/grimhold-task-execution/SKILL.md, .agents/skills/grimhold-task-execution/references/tool-routing.md, AGENTS.md",
-          "supports": "Documentation"
-        },
-        {
-          "source": "path",
-          "value": ".agents/skills/grimhold-commit-message/SKILL.md",
-          "supports": "Abilities"
-        },
-        {
-          "source": "path",
-          "value": ".agents/skills/grimhold-task-execution/SKILL.md",
-          "supports": "Abilities"
-        },
-        {
-          "source": "path",
-          "value": ".agents/skills/grimhold-task-execution/references/tool-routing.md",
-          "supports": "Abilities"
-        },
-        {
-          "source": "path",
-          "value": ".agents/skills/grimhold-commit-message/SKILL.md",
-          "supports": "Build & Tooling"
-        },
-        {
-          "source": "path",
-          "value": ".agents/skills/grimhold-task-execution/SKILL.md",
-          "supports": "Build & Tooling"
-        },
-        {
-          "source": "path",
-          "value": ".agents/skills/grimhold-task-execution/references/tool-routing.md",
-          "supports": "Build & Tooling"
-        },
-        {
-          "source": "path",
-          "value": "AGENTS.md",
-          "supports": "Build & Tooling"
-        }
-      ],
-      "diagnostics": [],
-      "generic": false,
-      "secondary": true
     }
   ],
   "periods": [
@@ -79213,8 +79256,8 @@
       "title": "Unreleased",
       "version": "Unreleased",
       "tag": null,
-      "originalCommits": 630,
-      "canonicalEntries": 630
+      "originalCommits": 634,
+      "canonicalEntries": 634
     },
     {
       "key": "v0.5.0",
@@ -79258,6 +79301,389 @@
     }
   ],
   "commits": [
+    {
+      "sha": "b1f794e06d327ad76229ee0bf595ca23b9d0a607",
+      "url": "https://github.com/Astro-Rift-Games/ProjectGrimhold/commit/b1f794e06d327ad76229ee0bf595ca23b9d0a607",
+      "subject": "fix(gems): delete placeholder gems in the v3 to v4 migration",
+      "body": "Game Design Doc 25 section 2 (after FIX-157 / GD-27) requires removing\nthe provisional placeholder gems without compensation, keeping the\nequipment and its unlocked sockets. The migration still converted them\nwith the provisional TASK-343 table (RUBY -> GEM_FORTITUDE_FRAGMENT,\nSAPPHIRE -> GEM_MANA_FRAGMENT, installed Attunement returned as\nmaterial). It now deletes them.\n\nRule (src/config/gemMigrationMap.js, no mapping table):\n- RES_RUBY_GEM and RES_SAPPHIRE_GEM are deleted everywhere: stacks,\n  sockets, buy-back lines and stored extraction results.\n- RES_ATTUNEMENT_GEM is deleted only when installed. A loose stack is\n  the definitive Gema de Afinacion material (same lootId) and stays.\n- A deleted gem leaves its socket null; instanceId and gemSocketCount\n  are kept, and value is recomputed on read (190 -> 120 for an\n  arming_sword that held a legacy gem).\n- Buy-back placeholder lines are removed (owner decision); sold weapons\n  keep their frozen unitPrice.\n- The count check stays exact: owned and buy-back units after equal\n  units before minus the deleted ones, per lootId.\n- Each character record reports deletedPlaceholders { owned, buyback,\n  results }, in dry-run too; droppedBuybackMaterials is gone.\n- LEGACY_V3_GEM_IDS and LEGACY_GEM_SELL_VALUE stay until the migration\n  has run on every database.\n\nA buy-back or stored-result socket holding an id that is neither a\nplaceholder nor a socketable catalog gem now aborts that character\ninstead of returning it as material; run --dry-run on a copy first.\n\nTests:\n- migrate.gem.instances: deletion in every location, loose Attunement\n  kept, buy-back, stored results (including an emptied item list),\n  exact counts, value recomputation, idempotent rerun, CLI help.\n- integration/migrate.gem.instances: real Mongo CLI dry-run and write\n  with exact deletion counts, ALREADY_V4 rerun, and installGem into\n  the preserved empty socket.\n\nDocs: backend/README.md migration section, ItemInstanceArchitecture.md\nsection 4.7, ODD tracker odd/tasks/gem-placeholder-delete-migration.md.\n\nRefs: #969, #968\n",
+      "date": "2026-12-08T22:46:52-03:00",
+      "files": [
+        "Project Grimhold/Docs/Architecture/ItemInstanceArchitecture.md",
+        "backend/README.md",
+        "backend/scripts/migrate_gem_instances.js",
+        "backend/src/config/gemMigrationMap.js",
+        "backend/tests/integration/migrate.gem.instances.test.js",
+        "backend/tests/migrate.gem.instances.test.js",
+        "odd/tasks/gem-placeholder-delete-migration.md"
+      ],
+      "originalType": "fix",
+      "originalScope": "gems",
+      "originalSection": "Bug Fixes",
+      "breaking": false,
+      "reverts": null,
+      "section": "Bug Fixes",
+      "confidence": "explicit",
+      "systems": [
+        "Combat",
+        "Extraction",
+        "Inventory & Loot",
+        "Persistence & Backend",
+        "Documentation",
+        "Tests"
+      ],
+      "evidence": [
+        {
+          "source": "type",
+          "value": "fix",
+          "supports": "Bug Fixes"
+        },
+        {
+          "source": "message-term",
+          "value": "weapons",
+          "supports": "Combat"
+        },
+        {
+          "source": "message-term",
+          "value": "extraction",
+          "supports": "Extraction"
+        },
+        {
+          "source": "message-term",
+          "value": "equipment",
+          "supports": "Inventory & Loot"
+        },
+        {
+          "source": "path",
+          "value": "backend/README.md",
+          "supports": "Persistence & Backend"
+        },
+        {
+          "source": "path",
+          "value": "backend/scripts/migrate_gem_instances.js",
+          "supports": "Persistence & Backend"
+        },
+        {
+          "source": "path",
+          "value": "backend/src/config/gemMigrationMap.js",
+          "supports": "Persistence & Backend"
+        },
+        {
+          "source": "path",
+          "value": "backend/tests/integration/migrate.gem.instances.test.js",
+          "supports": "Persistence & Backend"
+        },
+        {
+          "source": "path",
+          "value": "backend/tests/migrate.gem.instances.test.js",
+          "supports": "Persistence & Backend"
+        },
+        {
+          "source": "message-term",
+          "value": "backend",
+          "supports": "Persistence & Backend"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Docs/Architecture/ItemInstanceArchitecture.md",
+          "supports": "Documentation"
+        },
+        {
+          "source": "path",
+          "value": "backend/tests/integration/migrate.gem.instances.test.js",
+          "supports": "Tests"
+        },
+        {
+          "source": "path",
+          "value": "backend/tests/migrate.gem.instances.test.js",
+          "supports": "Tests"
+        },
+        {
+          "source": "message-term",
+          "value": "Tests",
+          "supports": "Tests"
+        }
+      ],
+      "diagnostics": [],
+      "generic": false,
+      "secondary": false
+    },
+    {
+      "sha": "c0a9454c74cb1faf20f16e73310f94b22987e68c",
+      "url": "https://github.com/Astro-Rift-Games/ProjectGrimhold/commit/c0a9454c74cb1faf20f16e73310f94b22987e68c",
+      "subject": "test(commerce): align backend integration tests with the current catalog",
+      "body": "CI on New-Testing has been red since 2026-11-27. All 18 integration\nfailures, and the old gem-race concurrency failure, were stale tests,\nnot product bugs. Commit 5b5770aca (weekly rotation) repriced the shop\ncatalog (placeholder_helmet sell 5 -> 85, buy 10 -> 170, arming_sword\nsell 60) and removed RES_WITHERED_BONE from the buy catalog, but only\nupdated unit tests. Bisect: buyback and trade integration tests pass\n39/0 at 5b5770aca^ and fail 14 at 5b5770aca.\n\nDoc 23 section 8.3 sets buyback at ceil(1.5 x gold paid per unit), so\nplaceholder_helmet (ObjectValue 85, Mago Arcano helmet in section 6.2)\nbuys back at 128; the old expectation of 8 has no Doc 23 basis.\n\nThe split gate case used header '6' as an unknown protocol; TASK-348\nmade protocol 6 valid, so it now uses '99'. The concurrency gem race\nwas already fixed by the 0dfa6b4b1 test rewrite and is green.\n\nTests:\n- shop.buyback, shop.trade and inventory.slots derive currency from\n  named catalog prices and keep an explicit 128 buyback assertion.\n- shop.trade buys CON_MANA_FRAGMENT (permanent offer) instead of the\n  bone; \"final funds\" buys 3 potions to stay a real shortfall; the v3\n  gem sale now expects the arming_sword buyback line at 285.\n- inventory.split rejects header '99' with 426.\n\nDocs: ODD tracker odd/tasks/fix-142-ci-integration-concurrency.md.\n\nRefs: #952\n",
+      "date": "2026-12-08T22:46:26-03:00",
+      "files": [
+        "backend/tests/integration/inventory.slots.test.js",
+        "backend/tests/integration/inventory.split.test.js",
+        "backend/tests/integration/shop.buyback.test.js",
+        "backend/tests/integration/shop.trade.test.js",
+        "odd/tasks/fix-142-ci-integration-concurrency.md"
+      ],
+      "originalType": "test",
+      "originalScope": "commerce",
+      "originalSection": "Tests",
+      "breaking": false,
+      "reverts": null,
+      "section": "Tests",
+      "confidence": "explicit",
+      "systems": [
+        "Inventory & Loot",
+        "Persistence & Backend",
+        "Build & Tooling",
+        "Tests"
+      ],
+      "evidence": [
+        {
+          "source": "type",
+          "value": "test",
+          "supports": "Tests"
+        },
+        {
+          "source": "path",
+          "value": "backend/tests/integration/inventory.slots.test.js",
+          "supports": "Inventory & Loot"
+        },
+        {
+          "source": "path",
+          "value": "backend/tests/integration/inventory.split.test.js",
+          "supports": "Inventory & Loot"
+        },
+        {
+          "source": "message-term",
+          "value": "inventory",
+          "supports": "Inventory & Loot"
+        },
+        {
+          "source": "path",
+          "value": "backend/tests/integration/inventory.slots.test.js",
+          "supports": "Persistence & Backend"
+        },
+        {
+          "source": "path",
+          "value": "backend/tests/integration/inventory.split.test.js",
+          "supports": "Persistence & Backend"
+        },
+        {
+          "source": "path",
+          "value": "backend/tests/integration/shop.buyback.test.js",
+          "supports": "Persistence & Backend"
+        },
+        {
+          "source": "path",
+          "value": "backend/tests/integration/shop.trade.test.js",
+          "supports": "Persistence & Backend"
+        },
+        {
+          "source": "message-term",
+          "value": "backend",
+          "supports": "Persistence & Backend"
+        },
+        {
+          "source": "path",
+          "value": "odd/tasks/fix-142-ci-integration-concurrency.md",
+          "supports": "Build & Tooling"
+        },
+        {
+          "source": "path",
+          "value": "backend/tests/integration/inventory.slots.test.js",
+          "supports": "Tests"
+        },
+        {
+          "source": "path",
+          "value": "backend/tests/integration/inventory.split.test.js",
+          "supports": "Tests"
+        },
+        {
+          "source": "path",
+          "value": "backend/tests/integration/shop.buyback.test.js",
+          "supports": "Tests"
+        },
+        {
+          "source": "path",
+          "value": "backend/tests/integration/shop.trade.test.js",
+          "supports": "Tests"
+        },
+        {
+          "source": "message-term",
+          "value": "test",
+          "supports": "Tests"
+        }
+      ],
+      "diagnostics": [],
+      "generic": false,
+      "secondary": true
+    },
+    {
+      "sha": "6fae77f7bded1ffc140b383186c9cbeeb8aca0c2",
+      "url": "https://github.com/Astro-Rift-Games/ProjectGrimhold/commit/6fae77f7bded1ffc140b383186c9cbeeb8aca0c2",
+      "subject": "test(commerce): align buyback eligibility tests with value rule",
+      "body": "BuybackLedgerTests failed on the six equipment cases because the test\nnever set ObjectValue, while EquipmentBuybackEligibilityPolicy requires\nTradable and ObjectValue > 0 since 5b5770aca. That rule matches Doc 23\nsection 8.2 (Tradable and ObjectValue validation) and section 8.3\n(training and non-tradable items are excluded), so the policy stays and\nthe test is updated.\n\nThe only equipment authored with ObjectValue 0 are the three training\nweapons, which are also non-tradable.\n\nTests:\n- Category cases now use a positive ObjectValue and Tradable, so the\n  false cases exercise the category filter instead of the value guard.\n- Eligibility_ZeroObjectValueEquipment_IsNotEligible for the six\n  equipment categories.\n- Eligibility_NonTradableEquipment_IsNotEligible.\n\nRefs: #951\n",
+      "date": "2026-12-08T21:16:15-03:00",
+      "files": [
+        "Project Grimhold/Assets/Tests/EditMode/Editor/Commerce/BuybackLedgerTests.cs"
+      ],
+      "originalType": "test",
+      "originalScope": "commerce",
+      "originalSection": "Tests",
+      "breaking": false,
+      "reverts": null,
+      "section": "Tests",
+      "confidence": "explicit",
+      "systems": [
+        "Combat",
+        "Inventory & Loot",
+        "Build & Tooling",
+        "Tests"
+      ],
+      "evidence": [
+        {
+          "source": "type",
+          "value": "test",
+          "supports": "Tests"
+        },
+        {
+          "source": "message-term",
+          "value": "weapons",
+          "supports": "Combat"
+        },
+        {
+          "source": "message-term",
+          "value": "equipment",
+          "supports": "Inventory & Loot"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/Commerce/BuybackLedgerTests.cs",
+          "supports": "Build & Tooling"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/Commerce/BuybackLedgerTests.cs",
+          "supports": "Tests"
+        },
+        {
+          "source": "message-term",
+          "value": "test",
+          "supports": "Tests"
+        }
+      ],
+      "diagnostics": [],
+      "generic": false,
+      "secondary": true
+    },
+    {
+      "sha": "362f356309d1338f2c86f6feca2c5424cf3b1a9e",
+      "url": "https://github.com/Astro-Rift-Games/ProjectGrimhold/commit/362f356309d1338f2c86f6feca2c5424cf3b1a9e",
+      "subject": "add skeleton mov audio",
+      "body": "",
+      "date": "2026-12-08T16:17:50-03:00",
+      "files": [
+        "Project Grimhold/Assets/StreamingAssets/Audio/GeneratedSoundBanks/Mac/General.bnk",
+        "Project Grimhold/Assets/StreamingAssets/Audio/GeneratedSoundBanks/Mac/General.json",
+        "Project Grimhold/Assets/StreamingAssets/Audio/GeneratedSoundBanks/Mac/General.txt",
+        "Project Grimhold/Assets/StreamingAssets/Audio/GeneratedSoundBanks/Mac/Init.bnk",
+        "Project Grimhold/Assets/StreamingAssets/Audio/GeneratedSoundBanks/Mac/Init.json",
+        "Project Grimhold/Assets/StreamingAssets/Audio/GeneratedSoundBanks/Mac/Init.txt",
+        "Project Grimhold/Assets/StreamingAssets/Audio/GeneratedSoundBanks/Windows/General.bnk",
+        "Project Grimhold/Assets/StreamingAssets/Audio/GeneratedSoundBanks/Windows/General.json",
+        "Project Grimhold/Assets/StreamingAssets/Audio/GeneratedSoundBanks/Windows/General.txt",
+        "Project Grimhold/Assets/StreamingAssets/Audio/GeneratedSoundBanks/Windows/Init.bnk",
+        "Project Grimhold/Assets/StreamingAssets/Audio/GeneratedSoundBanks/Windows/Init.json",
+        "Project Grimhold/Assets/StreamingAssets/Audio/GeneratedSoundBanks/Windows/Init.txt",
+        "Project Grimhold/Assets/StreamingAssets/Audio/GeneratedSoundBanks/Wwise_IDs.h"
+      ],
+      "originalType": null,
+      "originalScope": null,
+      "originalSection": "Other Changes",
+      "breaking": false,
+      "reverts": null,
+      "section": "Features",
+      "confidence": "inferred",
+      "systems": [
+        "Audio"
+      ],
+      "evidence": [
+        {
+          "source": "subject-action",
+          "value": "add skeleton mov audio",
+          "supports": "Features"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/StreamingAssets/Audio/GeneratedSoundBanks/Mac/General.bnk",
+          "supports": "Audio"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/StreamingAssets/Audio/GeneratedSoundBanks/Mac/General.json",
+          "supports": "Audio"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/StreamingAssets/Audio/GeneratedSoundBanks/Mac/General.txt",
+          "supports": "Audio"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/StreamingAssets/Audio/GeneratedSoundBanks/Mac/Init.bnk",
+          "supports": "Audio"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/StreamingAssets/Audio/GeneratedSoundBanks/Mac/Init.json",
+          "supports": "Audio"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/StreamingAssets/Audio/GeneratedSoundBanks/Mac/Init.txt",
+          "supports": "Audio"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/StreamingAssets/Audio/GeneratedSoundBanks/Windows/General.bnk",
+          "supports": "Audio"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/StreamingAssets/Audio/GeneratedSoundBanks/Windows/General.json",
+          "supports": "Audio"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/StreamingAssets/Audio/GeneratedSoundBanks/Windows/General.txt",
+          "supports": "Audio"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/StreamingAssets/Audio/GeneratedSoundBanks/Windows/Init.bnk",
+          "supports": "Audio"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/StreamingAssets/Audio/GeneratedSoundBanks/Windows/Init.json",
+          "supports": "Audio"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/StreamingAssets/Audio/GeneratedSoundBanks/Windows/Init.txt",
+          "supports": "Audio"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/StreamingAssets/Audio/GeneratedSoundBanks/Wwise_IDs.h",
+          "supports": "Audio"
+        },
+        {
+          "source": "message-term",
+          "value": "audio",
+          "supports": "Audio"
+        }
+      ],
+      "diagnostics": [],
+      "generic": false,
+      "secondary": false
+    },
     {
       "sha": "319f48f3a637c498bbb69cebc686cd1751ec2dfc",
       "url": "https://github.com/Astro-Rift-Games/ProjectGrimhold/commit/319f48f3a637c498bbb69cebc686cd1751ec2dfc",
