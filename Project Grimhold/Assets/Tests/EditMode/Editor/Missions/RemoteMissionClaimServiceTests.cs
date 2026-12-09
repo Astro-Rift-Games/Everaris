@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Linq;
 using System.Threading.Tasks;
 using Grimhold.Backend;
 using NUnit.Framework;
@@ -287,6 +288,132 @@ namespace Tests.EditMode.Missions
                 LocalProfileSaveCodec.TryDecode(json, store.ProfileId, store.LootCatalog, out _, out _, out string error),
                 Is.True,
                 $"Hydrated snapshot after mission claim must round-trip cleanly: {error}");
+        }
+
+        [Test]
+        public void BuildClaimKey_ForSemanal_UsesWeeklyCycleWindowId_AndHandlesExpiredRejection()
+        {
+            var (store, service, _, repo) = CreateRig(initialCurrency: 50, initialRevision: 1);
+
+            var weeklyMission = Track(ScriptableObject.CreateInstance<MissionDefinition>());
+            typeof(MissionDefinition)
+                .GetField("_id", System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance)
+                ?.SetValue(weeklyMission, "SEM_002");
+            weeklyMission.Title = "Extracciones exitosas";
+            weeklyMission.Type = MissionType.Semanal;
+
+            var clockWindow = store.GetCurrentWeeklyRotationWindow();
+            var snap = repo.Snapshot.Clone();
+            snap.ActiveMissions.Add(new MissionInstanceState(weeklyMission.MissionId, MissionState.PendienteDeReclamar, null, clockWindow.WindowId));
+            repo.TrySave(snap, out _);
+
+            service.Initialize(
+                store,
+                (txId, missionId, sentClaimKey, expectedRevision) => Task.FromResult((
+                    false,
+                    default(ClaimMissionResult),
+                    new BackendError { error = "MISSION_EXPIRED", message = "Weekly mission expired." })),
+                () => Task.FromResult(true));
+
+            string claimKey = service.BuildClaimKey(weeklyMission);
+            Assert.That(claimKey, Is.EqualTo($"SEM_002:{clockWindow.WindowId}"));
+
+            var (result, message) = service.ClaimMissionAsync(weeklyMission).GetAwaiter().GetResult();
+            Assert.That(result, Is.EqualTo(StashOperationResult.InvalidInventory));
+            Assert.That(message, Does.Contain("expiró"));
+        }
+
+        [Test]
+        public void ClaimMissionAsync_RandomGem_RejectsFullLoadoutLocally_AndGrantsGemToLoadoutWhenSlotAvailable()
+        {
+            var catalog = AssetDatabase.LoadAssetAtPath<MissionDefinitionCatalog>(CatalogAssetPath);
+            var lootCatalog = AssetDatabase.LoadAssetAtPath<LootDefinitionCatalog>("Assets/Scriptable Objects/Loot/Catalogs/LootDefinitionCatalog.asset");
+            Assert.That(catalog, Is.Not.Null);
+            Assert.That(lootCatalog, Is.Not.Null);
+            Assert.That(catalog.TryGet("SEM_004", out var sem4), Is.True);
+
+            var profileId = new ProfileId("test-remote-gem-claim-player");
+            var repo = new InMemoryLocalProfileRepository();
+            repo.Initialize(profileId, lootCatalog);
+
+            var clock = new FakeMissionClock(new DateTimeOffset(2026, 12, 9, 12, 0, 0, TimeSpan.Zero));
+            var snapshot = new LocalProfileSnapshot
+            {
+                ProfileId = profileId,
+                Currency = 100,
+                RemoteRevision = 1,
+                InventorySchemaVersion = 6
+            };
+            Assert.That(repo.TrySave(snapshot, out _), Is.True);
+
+            var store = new LocalProfileStore(repo, profileId, lootCatalog: lootCatalog, missionCatalog: catalog, missionClock: clock);
+            Assert.That(store.EnsureWeeklyMissionsCurrent(), Is.True);
+
+            var prepared = repo.Snapshot.Clone();
+            int sem4Index = prepared.ActiveMissions.FindIndex(m => m.MissionId == sem4.MissionId);
+            Assert.That(sem4Index, Is.GreaterThanOrEqualTo(0), "SEM_004 must be active in 2026-12-07T00:00Z cycle.");
+            prepared.ActiveMissions[sem4Index].State = MissionState.PendienteDeReclamar;
+            for (int slot = 0; slot < LocalProfileSnapshot.MaxLoadoutSlots; slot++)
+            {
+                prepared.Loadout.Add(new StashItem(new LootId("CON_HEALTH_POTION"), 1, slot));
+            }
+            Assert.That(repo.TrySave(prepared, out _), Is.True);
+            var serviceGo = Track(new GameObject("TestRemoteGemClaimService"));
+            var service = serviceGo.AddComponent<RemoteMissionClaimService>();
+
+            int backendCalls = 0;
+            service.Initialize(
+                store,
+                (txId, missionId, sentClaimKey, expectedRevision) =>
+                {
+                    backendCalls++;
+                    return Task.FromResult((true, new ClaimMissionResult
+                    {
+                        alreadySecured = false,
+                        transactionId = txId,
+                        missionId = missionId,
+                        claimKey = sentClaimKey,
+                        goldGranted = 110,
+                        currency = 210,
+                        revision = 2,
+                        grantedGems = new[]
+                        {
+                            new InventoryItemData
+                            {
+                                slot = 29,
+                                lootId = "GEM_AGILITY_FRAGMENT",
+                                amount = 1,
+                                instance = new EquipmentInstanceData
+                                {
+                                    instanceId = "6b18c7be13bd2356b9a4e650",
+                                    origin = "town"
+                                }
+                            }
+                        }
+                    }, default(BackendError)));
+                },
+                () => Task.FromResult(true));
+
+            // Full Loadout (30 slots) with empty Stash must fail locally before calling backend
+            var fullResult = service.ClaimMissionAsync(sem4).GetAwaiter().GetResult();
+            Assert.That(fullResult.result, Is.EqualTo(StashOperationResult.InventoryFull));
+            Assert.That(fullResult.feedbackMessage, Does.Contain("Inventario"));
+            Assert.That(backendCalls, Is.EqualTo(0));
+            Assert.That(store.GetActiveMissions().First(m => m.MissionId.Value == "SEM_004").State, Is.EqualTo(MissionState.PendienteDeReclamar));
+
+            // Free 1 Loadout slot -> backend claim runs and places GEM_AGILITY_FRAGMENT into Loadout (not Stash)
+            var freed = repo.Snapshot.Clone();
+            freed.Loadout.RemoveAt(LocalProfileSnapshot.MaxLoadoutSlots - 1);
+            Assert.That(repo.TrySave(freed, out _), Is.True);
+
+            var successResult = service.ClaimMissionAsync(sem4).GetAwaiter().GetResult();
+            Assert.That(successResult.result, Is.EqualTo(StashOperationResult.Success));
+            Assert.That(successResult.feedbackMessage, Does.Contain("reclamada con éxito"));
+            Assert.That(successResult.feedbackMessage, Does.Contain("Inventario"));
+            Assert.That(backendCalls, Is.EqualTo(1));
+            Assert.That(store.GetLoadout().Any(i => i.LootId.Value == "GEM_AGILITY_FRAGMENT"), Is.True);
+            Assert.That(store.GetStash().Any(i => i.LootId.Value == "GEM_AGILITY_FRAGMENT"), Is.False);
+            Assert.That(store.GetActiveMissions().First(m => m.MissionId.Value == "SEM_004").State, Is.EqualTo(MissionState.Reclamada));
         }
 
         private (LocalProfileStore store, RemoteMissionClaimService service, MissionDefinition mission, InMemoryLocalProfileRepository repo)

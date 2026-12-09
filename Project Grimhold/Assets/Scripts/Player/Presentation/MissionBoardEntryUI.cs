@@ -40,14 +40,24 @@ public sealed class MissionBoardEntryUI : MonoBehaviour
         // Handle visual states
         if (currentState.HasValue)
         {
-            if (currentState.Value == MissionState.Activa || currentState.Value == MissionState.PendienteDeReclamar)
+            if (currentState.Value == MissionState.Activa)
             {
                 SetStatus("Activa", _activeColor);
-                if (_selectButton != null) _selectButton.interactable = true; // allow view but maybe not accept
+                if (_selectButton != null) _selectButton.interactable = true;
+            }
+            else if (currentState.Value == MissionState.PendienteDeReclamar || currentState.Value == MissionState.Completada)
+            {
+                SetStatus("Lista para reclamar", _activeColor);
+                if (_selectButton != null) _selectButton.interactable = true;
             }
             else if (currentState.Value == MissionState.Reclamada)
             {
-                SetStatus("Completada", _completedColor);
+                SetStatus("Reclamada", _completedColor);
+                if (_selectButton != null) _selectButton.interactable = true;
+            }
+            else if (currentState.Value == MissionState.Expirada)
+            {
+                SetStatus("Expirada", _completedColor);
                 if (_selectButton != null) _selectButton.interactable = true;
             }
             else

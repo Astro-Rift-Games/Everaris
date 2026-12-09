@@ -219,5 +219,45 @@ namespace Tests.EditMode.Missions
             Assert.DoesNotThrow(() => _presenter.OnMissionSelected(m1));
             Assert.DoesNotThrow(() => _presenter.OnTabChanged(GuildViewTab.Active));
         }
+
+        [Test]
+        public void Presenter_WeeklyTab_DisplaysSevenWeeklies_ShowsTimer_AndExcludesWeekliesFromThreeSlotLimit()
+        {
+            var timerGo = new GameObject("WeeklyCycleTimerText").AddComponent<TMPro.TextMeshProUGUI>();
+            timerGo.transform.SetParent(_viewGo.transform, false);
+            var activeSlotsGo = new GameObject("ActiveSlotsText").AddComponent<TMPro.TextMeshProUGUI>();
+            activeSlotsGo.transform.SetParent(_viewGo.transform, false);
+            var entryContainerGo = new GameObject("EntryContainer");
+            entryContainerGo.transform.SetParent(_viewGo.transform, false);
+            var viewType = typeof(TownMissionGuildView);
+            viewType.GetField("_weeklyCycleTimerText", System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance)
+                ?.SetValue(_view, timerGo);
+            viewType.GetField("_activeSlotsText", System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance)
+                ?.SetValue(_view, activeSlotsGo);
+            viewType.GetField("_entryContainer", System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance)
+                ?.SetValue(_view, entryContainerGo.transform);
+
+            _view.SetTab(GuildViewTab.Weekly);
+            _presenter.Refresh();
+
+            Assert.That(_view.ActiveTab, Is.EqualTo(GuildViewTab.Weekly));
+            Assert.That(_view.DisplayedMissionCount, Is.EqualTo(7), "Weekly tab must list all 7 active weekly missions.");
+            Assert.That(timerGo.text, Does.Contain("Reinicio semanal"));
+            Assert.That(activeSlotsGo.text, Does.Contain("0 / 3"), "7 active weeklies must not occupy normal contract slots.");
+
+            // Normal contract acceptance still allows all 3 slots while 7 weeklies are active
+            Assert.That(_catalog.TryGet("CON_E_001", out var m1), Is.True);
+            Assert.That(_catalog.TryGet("CON_E_002", out var m2), Is.True);
+            Assert.That(_catalog.TryGet("CON_E_003", out var m3), Is.True);
+            _presenter.OnAcceptRequested(m1);
+            _presenter.OnAcceptRequested(m2);
+            _presenter.OnAcceptRequested(m3);
+            Assert.That(_store.CountOccupiedContractSlots(), Is.EqualTo(3));
+
+            // Active tab lists only normal/unique contracts, keeping weeklies in Weekly tab
+            _view.SetTab(GuildViewTab.Active);
+            _presenter.Refresh();
+            Assert.That(_view.DisplayedMissionCount, Is.EqualTo(3));
+        }
     }
 }

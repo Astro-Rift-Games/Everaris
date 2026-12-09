@@ -15,6 +15,11 @@ MonoBehaviour:
   _dailyOfferedContracts: 6
   _globalResetHourUtc: 0
   _globalResetMinuteUtc: 0
+  _weeklyActiveMissionCount: 7
+  _weeklyResetDayOfWeekUtc: 1
+  _weeklyResetHourUtc: 0
+  _weeklyResetMinuteUtc: 0
+  _weeklyCycleDurationDays: 7
   _rankThresholds:
   - Rank: 0
     RequiredReputation: 0

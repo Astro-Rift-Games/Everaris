@@ -119,11 +119,18 @@ public sealed class RemoteMissionClaimService : MonoBehaviour, IRemoteMissionCla
 
     public string BuildClaimKey(MissionDefinition mission)
     {
-        return BuildClaimKey(mission, ResolveClaimWindowId());
+        return BuildClaimKey(mission, ResolveClaimWindowId(mission));
     }
 
-    private string ResolveClaimWindowId()
+    private string ResolveClaimWindowId(MissionDefinition mission)
     {
+        if (mission != null && mission.Type == MissionType.Semanal)
+        {
+            return _store != null
+                ? _store.GetCurrentWeeklyRotationWindow().WindowId
+                : WeeklyMissionRotationEngine.ComputeWindow(DateTimeOffset.UtcNow).WindowId;
+        }
+
         return _store != null
             ? _store.GetCurrentDailyRotationWindow().WindowId
             : DailyContractRotationEngine.ComputeWindow(DateTimeOffset.UtcNow).WindowId;
@@ -176,7 +183,7 @@ public sealed class RemoteMissionClaimService : MonoBehaviour, IRemoteMissionCla
 
         if (!_store.CanClaimMission(mission, out string reason))
         {
-            var failureResult = reason != null && reason.Contains("Espacio insuficiente en el Alijo")
+            var failureResult = reason != null && reason.Contains("Espacio insuficiente")
                 ? StashOperationResult.InventoryFull
                 : StashOperationResult.InvalidInventory;
             return (failureResult, reason);
@@ -189,7 +196,7 @@ public sealed class RemoteMissionClaimService : MonoBehaviour, IRemoteMissionCla
 
         // The window is resolved once: the claim key sent to the backend and the window stamped locally after
         // the await must be the same even if the global reset happens while the call is in flight.
-        string claimWindowId = ResolveClaimWindowId();
+        string claimWindowId = ResolveClaimWindowId(mission);
         // The units the engine selects for delivery travel with the claim and the backend consumes exactly those (FIX-104 I3).
         if (!_store.TryPlanClaimDelivery(mission, out IReadOnlyList<MissionDeliveryLine> delivery))
         {
@@ -264,9 +271,27 @@ public sealed class RemoteMissionClaimService : MonoBehaviour, IRemoteMissionCla
 
         if (response.success)
         {
+            IReadOnlyList<StashItem> grantedItems = null;
             StashOperationResult commitResult;
             try
             {
+                if (response.data.grantedGems != null && response.data.grantedGems.Length > 0)
+                {
+                    if (_store.LootCatalog == null ||
+                        !ApplicationStashServiceBootstrapper.TryNormalizeItems(
+                            response.data.grantedGems,
+                            _store.LootCatalog,
+                            "mission-claim",
+                            out var normalizedGems,
+                            _store.InventorySchemaVersion))
+                    {
+                        Debug.LogError($"[RemoteMissionClaimService] Backend granted gems for '{mission.Id}' could not be normalized locally; reconciling.");
+                        _ = ReconcileSafelyAsync();
+                        return (StashOperationResult.HydrationFailed, "Error al sincronizar la gema de recompensa.");
+                    }
+                    grantedItems = normalizedGems;
+                }
+
                 commitResult = _store.TryClaimMissionWithAuthority(
                     mission,
                     authoritativeCurrency: response.data.currency,
@@ -276,7 +301,8 @@ public sealed class RemoteMissionClaimService : MonoBehaviour, IRemoteMissionCla
                     authoritativeLoadout: response.data.loadout,
                     // Any success means the backend holds the claim: the contract always closes locally.
                     confirmedByBackend: true,
-                    deliveryConsumedByBackend: resumed || response.data.alreadySecured);
+                    deliveryConsumedByBackend: resumed || response.data.alreadySecured,
+                    authoritativeGrantedItems: grantedItems);
             }
             catch (Exception exception)
             {
@@ -301,7 +327,9 @@ public sealed class RemoteMissionClaimService : MonoBehaviour, IRemoteMissionCla
             }
 
             string warning = _store.TakeClaimWarning();
-            string message = $"¡Recompensa del contrato '{mission.Title}' reclamada con éxito!";
+            string message = grantedItems != null && grantedItems.Count > 0
+                ? $"¡Recompensa del contrato '{mission.Title}' reclamada con éxito! Gema añadida al Inventario."
+                : $"¡Recompensa del contrato '{mission.Title}' reclamada con éxito!";
             return (StashOperationResult.Success, string.IsNullOrEmpty(warning) ? message : $"{message} {warning}");
         }
 
@@ -315,7 +343,8 @@ public sealed class RemoteMissionClaimService : MonoBehaviour, IRemoteMissionCla
         // Anything else (transport failure, timeout, server error) leaves the outcome unknown and keeps the claim pending.
         bool alreadyClaimed = response.error.error == "MISSION_ALREADY_CLAIMED";
         bool definitive = alreadyClaimed || response.error.error is "MISSION_NOT_FOUND" or "VALIDATION_FAILED" or "TRANSACTION_ID_REUSED" or
-            "MISSION_DELIVERY_ITEMS_UNAVAILABLE" or "RESERVATION_PENDING" or "REVISION_CONFLICT" or "TRANSACTION_RETENTION_EXCEEDED";
+            "MISSION_DELIVERY_ITEMS_UNAVAILABLE" or "RESERVATION_PENDING" or "REVISION_CONFLICT" or "TRANSACTION_RETENTION_EXCEEDED" or
+            "MISSION_EXPIRED" or "MISSION_NOT_COMPLETED" or "INVENTORY_FULL";
         if (!definitive)
         {
             return await UnknownOutcomeAsync(mission, response.error.error);
@@ -337,11 +366,18 @@ public sealed class RemoteMissionClaimService : MonoBehaviour, IRemoteMissionCla
         }
 
         _nextAutoResume.Remove(mission.Id);
+        if (response.error.error == "MISSION_EXPIRED")
+        {
+            _store?.EnsureWeeklyMissionsCurrent();
+        }
         _ = ReconcileSafelyAsync();
         return response.error.error switch
         {
             "RESERVATION_PENDING" => (StashOperationResult.ReservationPending, "No podés reclamar contratos con una incursión pendiente."),
             "MISSION_ALREADY_CLAIMED" => (StashOperationResult.AlreadyApplied, "Esta recompensa de contrato ya fue reclamada."),
+            "MISSION_EXPIRED" => (StashOperationResult.InvalidInventory, "La misión semanal expiró al finalizar el ciclo."),
+            "MISSION_NOT_COMPLETED" => (StashOperationResult.InvalidInventory, "La misión aún no está completada."),
+            "INVENTORY_FULL" => (StashOperationResult.InventoryFull, "Espacio insuficiente en el Inventario para recibir la gema de recompensa."),
             "REVISION_CONFLICT" => (StashOperationResult.InvalidInventory, "El perfil se sincronizó con el servidor. Intentá reclamar nuevamente."),
             "MISSION_DELIVERY_ITEMS_UNAVAILABLE" => (StashOperationResult.InvalidInventory,
                 "Los materiales de mazmorra requeridos ya no están en tu inventario personal según el servidor. Se sincronizó tu perfil: revisá tu inventario y reintentá el reclamo."),

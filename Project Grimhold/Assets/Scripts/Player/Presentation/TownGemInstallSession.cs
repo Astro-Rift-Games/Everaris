@@ -157,6 +157,13 @@ public sealed class TownGemInstallSession : IDisposable
             string outcome = result.IsSuccess ? "Gema incrustada" : FailureMessage(result.RemoteErrorCode, _targetIsWeapon);
             Message = outcome;
             ShowResult(result.IsSuccess ? UpgradeFeedbackKind.Success : UpgradeFeedbackKind.Error, outcome);
+            if (result.IsSuccess)
+            {
+                TownMissionProgressReporter.TryReportTownActivity(
+                    _store,
+                    TownMissionActivityTargets.GemOperation,
+                    $"install:{Request.transactionId}");
+            }
         }
         finally
         {

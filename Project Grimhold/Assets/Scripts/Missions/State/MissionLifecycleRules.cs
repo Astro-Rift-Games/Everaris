@@ -19,22 +19,38 @@ public static class MissionLifecycleRules
                 return targetState == MissionState.Activa;
 
             case MissionState.Activa:
-                return targetState == MissionState.Completada || targetState == MissionState.Abandonada;
+                return targetState == MissionState.Completada ||
+                       targetState == MissionState.Abandonada ||
+                       targetState == MissionState.Expirada;
 
             case MissionState.Completada:
-                return targetState == MissionState.PendienteDeReclamar || targetState == MissionState.Activa;
+                return targetState == MissionState.PendienteDeReclamar ||
+                       targetState == MissionState.Activa ||
+                       targetState == MissionState.Expirada;
 
             case MissionState.PendienteDeReclamar:
-                return targetState == MissionState.Reclamada || targetState == MissionState.Activa;
+                return targetState == MissionState.Reclamada ||
+                       targetState == MissionState.Activa ||
+                       targetState == MissionState.Expirada;
 
             case MissionState.Reclamada:
             case MissionState.Abandonada:
+            case MissionState.Expirada:
                 return false; // Terminal states
 
             default:
                 return false;
         }
     }
+
+    public static bool CountsTowardActiveContractSlotLimit(MissionType missionType) =>
+        missionType == MissionType.Normal || missionType == MissionType.Unica;
+
+    public static bool RequiresManualAcceptance(MissionType missionType) =>
+        missionType != MissionType.Semanal;
+
+    public static bool CanAbandonMission(MissionType missionType, MissionInstanceState instance) =>
+        missionType != MissionType.Semanal && instance != null && instance.State == MissionState.Activa;
 
     /// <summary>
     /// Validates if the player can accept a new mission based on current slot limits.

@@ -37,19 +37,109 @@ namespace Grimhold.Backend
         public long goldGranted;
         public long currency;
         public int revision;
-
         /// <summary>Only when items were delivered (FIX-104 I3): the canonical delivery and the post-claim lists, slot sorted.</summary>
         public ClaimDeliveredItem[] deliveredItems;
         public InventoryItemData[] stash;
+        public InventoryItemData[] grantedGems;
         public InventoryItemData[] loadout;
     }
 
+    [Serializable]
+    public sealed class WeeklyMissionEntryData
+    {
+        public string missionId;
+        public string state;
+        public int currentAmount;
+        public int requiredAmount;
+        public string completedAt;
+        public string claimedAt;
+    }
+
+    [Serializable]
+    public sealed class ExpiredWeeklyMissionData
+    {
+        public string weekId;
+        public string missionId;
+        public string previousState;
+        public int currentAmount;
+        public int requiredAmount;
+        public string expiredAt;
+    }
+
+    [Serializable]
+    public sealed class WeeklyMissionsStateData
+    {
+        public string weekId;
+        public string cycleStartUtc;
+        public string expiresAtUtc;
+        public string serverNowUtc;
+        public long remainingSeconds;
+        public WeeklyMissionEntryData[] missions;
+        public ExpiredWeeklyMissionData[] expiredFromPreviousCycle;
+        public ExpiredWeeklyMissionData[] expiredHistory;
+        public bool ignoredExpired;
+        public bool deduplicated;
+        public string[] changedMissionIds;
+    }
+
+    [Serializable]
+    public struct WeeklyProgressRequest
+    {
+        public string eventId;
+        public string family;
+        public string targetId;
+        public int amount;
+        public string occurredAtUtc;
+    }
+
     /// <summary>
-    /// HTTP client for authoritative mission monetary reward claims (TASK-310) and, from FIX-104 I3, the delivered units the backend
-    /// consumes in the same write.
+    /// HTTP client for authoritative mission weekly state/progress and reward claims (TASK-310 + US-99) and, from FIX-104 I3,
+    /// the delivered units the backend consumes in the same write.
     /// </summary>
     public static class MissionClient
     {
+        public static async Task<(bool success, WeeklyMissionsStateData data, BackendError error)>
+            GetWeeklyMissionsAsync(BackendConfiguration config, string token)
+        {
+            var baseUrl = config.BaseUrl.TrimEnd('/');
+            var url = $"{baseUrl}/character/me/missions/weekly";
+            return await AuthorizedRequest.SendAsync<WeeklyMissionsStateData>(config, token,
+                () => InventoryProtocol.Get(url),
+                ProcessResponse<WeeklyMissionsStateData>);
+        }
+
+        public static async Task<(bool success, WeeklyMissionsStateData data, BackendError error)>
+            RecordWeeklyProgressAsync(
+                BackendConfiguration config,
+                string token,
+                string eventId,
+                string family,
+                string targetId,
+                int amount,
+                string occurredAtUtc = null)
+        {
+            var baseUrl = config.BaseUrl.TrimEnd('/');
+            var url = $"{baseUrl}/character/me/missions/weekly/progress";
+            var request = new WeeklyProgressRequest
+            {
+                eventId = eventId,
+                family = family,
+                targetId = targetId ?? string.Empty,
+                amount = Math.Max(1, amount),
+                occurredAtUtc = occurredAtUtc
+            };
+            var json = JsonConvert.SerializeObject(request);
+
+            return await AuthorizedRequest.SendAsync<WeeklyMissionsStateData>(config, token, () =>
+            {
+                var webRequest = InventoryProtocol.Create(url, "POST");
+                webRequest.uploadHandler = new UploadHandlerRaw(System.Text.Encoding.UTF8.GetBytes(json));
+                webRequest.downloadHandler = new DownloadHandlerBuffer();
+                webRequest.SetRequestHeader("Content-Type", "application/json");
+                return webRequest;
+            }, ProcessResponse<WeeklyMissionsStateData>);
+        }
+
         /// <summary>
         /// The claim body. <c>deliveredItems</c> is present only when units are delivered (absent means the plain claim) and every line
         /// carries its exact lowercase provenance, in the order given so the same claim always sends the same payload.
@@ -114,16 +204,16 @@ namespace Grimhold.Backend
             {
                 var responseText = req.downloadHandler?.text ?? "null";
                 Debug.Log($"[MissionClient] POST {url} returned HTTP {req.responseCode}. Raw body: {responseText}");
-                return ProcessResponse(req);
+                return ProcessResponse<ClaimMissionResult>(req);
             });
         }
 
-        private static (bool success, ClaimMissionResult data, BackendError error) ProcessResponse(UnityWebRequest request)
+        private static (bool success, T data, BackendError error) ProcessResponse<T>(UnityWebRequest request)
         {
             if (request.result == UnityWebRequest.Result.Success)
             {
                 // Newtonsoft, not JsonUtility: the post-claim lists hold items whose equipment instance must stay absent on stackables.
-                var result = JsonConvert.DeserializeObject<ClaimMissionResult>(request.downloadHandler.text);
+                var result = JsonConvert.DeserializeObject<T>(request.downloadHandler.text);
                 return (true, result, default);
             }
 
@@ -138,7 +228,7 @@ namespace Grimhold.Backend
         {
             if (!string.IsNullOrEmpty(request.downloadHandler?.text))
             {
-                try { return JsonUtility.FromJson<BackendError>(request.downloadHandler.text); }
+                try { return JsonConvert.DeserializeObject<BackendError>(request.downloadHandler.text); }
                 catch { /* fall through */ }
             }
             return new BackendError

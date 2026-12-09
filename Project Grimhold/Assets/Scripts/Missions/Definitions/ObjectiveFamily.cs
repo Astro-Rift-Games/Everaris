@@ -10,5 +10,6 @@ public enum ObjectiveFamily
     Obtencion,
     ExtraccionDeObjetos,
     Extraccion,
-    PvP
+    PvP,
+    ActividadPueblo
 }

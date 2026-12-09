@@ -2,8 +2,10 @@
 
 const { body } = require('express-validator');
 const validate = require('../middleware/validate');
+const WeeklyMissionService = require('../services/WeeklyMissionService');
 
 const ALLOWED_CLAIM_FIELDS = ['transactionId', 'missionId', 'claimKey', 'expectedRevision', 'deliveredItems'];
+const ALLOWED_PROGRESS_FIELDS = ['eventId', 'family', 'targetId', 'amount', 'occurredAtUtc'];
 
 // Reject unknown fields (such as client-declared gold or currency amounts).
 const missionClaimValidator = [
@@ -21,4 +23,18 @@ const missionClaimValidator = [
   validate
 ];
 
-module.exports = { missionClaimValidator };
+const weeklyProgressValidator = [
+  body().custom(value => {
+    if (!value || typeof value !== 'object' || Array.isArray(value)) return false;
+    if (Object.keys(value).some(key => !ALLOWED_PROGRESS_FIELDS.includes(key))) return false;
+    if (typeof value.eventId !== 'string' || !value.eventId.trim() || value.eventId.length > 128) return false;
+    if (typeof value.family !== 'string' || !WeeklyMissionService.ALLOWED_WEEKLY_OBJECTIVE_FAMILIES.includes(value.family)) return false;
+    if (value.targetId !== undefined && (typeof value.targetId !== 'string' || value.targetId.length > 128)) return false;
+    if (value.amount !== undefined && (!Number.isSafeInteger(value.amount) || value.amount < 1)) return false;
+    if (value.occurredAtUtc !== undefined && value.occurredAtUtc !== null && typeof value.occurredAtUtc !== 'string') return false;
+    return true;
+  }).withMessage('Invalid weekly mission progress request.'),
+  validate
+];
+
+module.exports = { missionClaimValidator, weeklyProgressValidator };
