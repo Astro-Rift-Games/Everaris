@@ -94,7 +94,8 @@ namespace Tests.EditMode.Missions
         var repository = new InMemoryLocalProfileRepository();
         repository.Initialize(new ProfileId("test_profile"), ScriptableObject.CreateInstance<LootDefinitionCatalog>());
         var snapshot = new LocalProfileSnapshot { ProfileId = new ProfileId("test_profile") };
-        snapshot.ActiveMissions.Add(new MissionInstanceState(_testMission.MissionId, MissionState.Abandonada));
+        // Abandoned in a past rotation window, so it is acceptable again now.
+        snapshot.ActiveMissions.Add(new MissionInstanceState(_testMission.MissionId, MissionState.Abandonada, "2000-01-01T00:00Z"));
         repository.TrySave(snapshot, out _);
         var store = new LocalProfileStore(repository, new ProfileId("test_profile"));
 

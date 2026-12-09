@@ -44,6 +44,7 @@ public static class LocalProfileSaveCodec
         public ShopReceiptData[] appliedShopTransactionReceipts;
         public MissionInstanceStateData[] activeMissions;
         public DailyRotationData dailyRotation;
+        public WeeklyRotationData weeklyRotation;
         public string[] unlockedAbilityIds;
         public string preparedAbilitySlot1;
         public string preparedAbilitySlot2;
@@ -151,7 +152,27 @@ public static class LocalProfileSaveCodec
         public int state;
         public int currentPhaseIndex;
         public string closedRotationWindowId;
+        public PendingClaimData pendingClaim;
+        public string cycleWindowId;
         public ObjectiveProgressStateData[] objectiveProgress;
+    }
+
+    [Serializable]
+    private sealed class PendingClaimData
+    {
+        public string transactionId;
+        public string claimKey;
+        public string windowId;
+        public PendingClaimLineData[] delivery;
+    }
+
+    [Serializable]
+    private sealed class PendingClaimLineData
+    {
+        public string lootId;
+        public int amount;
+        public string origin;
+        public string expeditionId;
     }
 
     [Serializable]
@@ -175,6 +196,26 @@ public static class LocalProfileSaveCodec
     {
         public string windowId;
         public string[] offeredMissionIds;
+    }
+
+    [Serializable]
+    private sealed class WeeklyRotationData
+    {
+        public string rotationWindowId;
+        public string cycleStartUtcIso;
+        public string expiresAtUtcIso;
+        public string[] activeWeeklyMissionIds;
+        public ExpiredWeeklyMissionData[] expiredHistory;
+    }
+
+    [Serializable]
+    private sealed class ExpiredWeeklyMissionData
+    {
+        public string weekId;
+        public string missionId;
+        public int previousState;
+        public int currentAmount;
+        public int requiredAmount;
     }
 
     public static string Encode(LocalProfileSnapshot snapshot)
@@ -248,6 +289,7 @@ public static class LocalProfileSaveCodec
             appliedShopTransactionReceipts = ToShopReceipts(snapshot.AppliedShopTransactionReceipts),
             activeMissions = ToMissions(snapshot.ActiveMissions),
             dailyRotation = ToDailyRotation(snapshot.DailyRotation),
+            weeklyRotation = ToWeeklyRotation(snapshot.WeeklyRotation),
             unlockedAbilityIds = ToAbilityIds(snapshot.UnlockedAbilities),
             preparedAbilitySlot1 = snapshot.PreparedAbilities.Slot1.Value ?? string.Empty,
             preparedAbilitySlot2 = snapshot.PreparedAbilities.Slot2.Value ?? string.Empty,
@@ -697,8 +739,11 @@ public static class LocalProfileSaveCodec
                 var mission = new MissionInstanceState(
                     new MissionId(missionData.missionId),
                     (MissionState)missionData.state,
-                    missionData.closedRotationWindowId);
+                    missionData.closedRotationWindowId,
+                    missionData.cycleWindowId);
                 mission.CurrentPhaseIndex = missionData.currentPhaseIndex;
+                // Saves written before the durable pending claim have no field: no pending claim.
+                if (!TryReadPendingClaim(missionData.pendingClaim, out mission.PendingClaim, out error)) return false;
                 if (missionData.objectiveProgress != null)
                 {
                     foreach (var objData in missionData.objectiveProgress)
@@ -717,6 +762,15 @@ public static class LocalProfileSaveCodec
                 return false;
             }
             candidate.DailyRotation = decodedRotation;
+        }
+
+        if (data.weeklyRotation != null)
+        {
+            if (!TryReadWeeklyRotation(data.weeklyRotation, out WeeklyMissionRotationState decodedWeekly, out error))
+            {
+                return false;
+            }
+            candidate.WeeklyRotation = decodedWeekly;
         }
 
         if (data.schemaVersion >= 11 && candidate.InventorySchemaVersion >= 3 && !candidate.RequiresEquipmentHydration)
@@ -1132,6 +1186,51 @@ public static class LocalProfileSaveCodec
         return result;
     }
 
+    private static PendingClaimData ToPendingClaim(PendingMissionClaim pending)
+    {
+        if (pending == null) return null;
+        var lines = new PendingClaimLineData[pending.Delivery.Count];
+        for (int i = 0; i < lines.Length; i++)
+        {
+            MissionDeliveryLine line = pending.Delivery[i];
+            lines[i] = new PendingClaimLineData { lootId = line.LootId.Value, amount = line.Amount, origin = line.Origin, expeditionId = line.ExpeditionId };
+        }
+
+        return new PendingClaimData { transactionId = pending.TransactionId, claimKey = pending.ClaimKey, windowId = pending.WindowId, delivery = lines };
+    }
+
+    private static bool TryReadPendingClaim(PendingClaimData data, out PendingMissionClaim pending, out string error)
+    {
+        pending = null;
+        error = null;
+        if (data == null) return true;
+        var lines = new List<MissionDeliveryLine>();
+        if (data.delivery != null)
+        {
+            foreach (PendingClaimLineData line in data.delivery)
+            {
+                var lootId = line != null ? new LootId(line.lootId) : default;
+                if (line == null || !lootId.IsValid || line.amount <= 0)
+                {
+                    error = "A pending mission claim holds an invalid delivery line.";
+                    return false;
+                }
+
+                lines.Add(new MissionDeliveryLine(lootId, line.amount, line.origin, line.expeditionId));
+            }
+        }
+
+        var candidate = new PendingMissionClaim(data.transactionId, data.claimKey, data.windowId, lines);
+        if (!candidate.IsValid)
+        {
+            error = "A pending mission claim has no transaction id or claim key.";
+            return false;
+        }
+
+        pending = candidate;
+        return true;
+    }
+
     private static MissionInstanceStateData[] ToMissions(IReadOnlyList<MissionInstanceState> missions)
     {
         var result = new MissionInstanceStateData[missions?.Count ?? 0];
@@ -1151,6 +1250,8 @@ public static class LocalProfileSaveCodec
                 state = (int)mission.State,
                 currentPhaseIndex = mission.CurrentPhaseIndex,
                 closedRotationWindowId = mission.ClosedRotationWindowId ?? string.Empty,
+                pendingClaim = ToPendingClaim(mission.PendingClaim),
+                cycleWindowId = mission.CycleWindowId ?? string.Empty,
                 objectiveProgress = progressArray
             };
         }
@@ -1422,6 +1523,95 @@ public static class LocalProfileSaveCodec
                 }
 
                 state.RecentRotations.Add(new DailyRotationHistoryRecord(recordData.windowId, ids));
+            }
+        }
+
+        return true;
+    }
+
+    private static WeeklyRotationData ToWeeklyRotation(WeeklyMissionRotationState state)
+    {
+        if (state == null)
+        {
+            return null;
+        }
+
+        var ids = new string[state.ActiveWeeklyMissionIds?.Count ?? 0];
+        for (int i = 0; i < ids.Length; i++)
+        {
+            ids[i] = state.ActiveWeeklyMissionIds[i].Value ?? string.Empty;
+        }
+
+        var expired = new ExpiredWeeklyMissionData[state.ExpiredHistory?.Count ?? 0];
+        for (int i = 0; i < expired.Length; i++)
+        {
+            var entry = state.ExpiredHistory[i];
+            expired[i] = new ExpiredWeeklyMissionData
+            {
+                weekId = entry.WeekId ?? string.Empty,
+                missionId = entry.MissionId.Value ?? string.Empty,
+                previousState = (int)entry.PreviousState,
+                currentAmount = entry.CurrentAmount,
+                requiredAmount = entry.RequiredAmount
+            };
+        }
+
+        return new WeeklyRotationData
+        {
+            rotationWindowId = state.RotationWindowId ?? string.Empty,
+            cycleStartUtcIso = state.CycleStartUtcIso ?? string.Empty,
+            expiresAtUtcIso = state.ExpiresAtUtcIso ?? string.Empty,
+            activeWeeklyMissionIds = ids,
+            expiredHistory = expired
+        };
+    }
+
+    private static bool TryReadWeeklyRotation(
+        WeeklyRotationData data,
+        out WeeklyMissionRotationState state,
+        out string error)
+    {
+        state = new WeeklyMissionRotationState
+        {
+            RotationWindowId = data.rotationWindowId ?? string.Empty,
+            CycleStartUtcIso = data.cycleStartUtcIso ?? string.Empty,
+            ExpiresAtUtcIso = data.expiresAtUtcIso ?? string.Empty
+        };
+        error = null;
+
+        if (data.activeWeeklyMissionIds != null)
+        {
+            var seen = new HashSet<string>(StringComparer.Ordinal);
+            for (int i = 0; i < data.activeWeeklyMissionIds.Length; i++)
+            {
+                string rawId = data.activeWeeklyMissionIds[i];
+                if (string.IsNullOrWhiteSpace(rawId))
+                {
+                    error = "Weekly rotation contains an empty mission ID.";
+                    return false;
+                }
+                if (seen.Add(rawId))
+                {
+                    state.ActiveWeeklyMissionIds.Add(new MissionId(rawId));
+                }
+            }
+        }
+
+        if (data.expiredHistory != null)
+        {
+            for (int i = 0; i < data.expiredHistory.Length; i++)
+            {
+                var recordData = data.expiredHistory[i];
+                if (recordData == null || string.IsNullOrWhiteSpace(recordData.missionId))
+                {
+                    continue;
+                }
+                state.ExpiredHistory.Add(new ExpiredWeeklyMissionRecord(
+                    recordData.weekId,
+                    new MissionId(recordData.missionId),
+                    (MissionState)recordData.previousState,
+                    Math.Max(0, recordData.currentAmount),
+                    Math.Max(1, recordData.requiredAmount)));
             }
         }
 

@@ -1,9 +1,11 @@
+using ProjectGrimhold.Gameplay.Enemies.Specter;
 using UnityEngine;
 
 /// <summary>
-/// Observa el estado de salud, combate y locomoción de un enemigo para reproducir audios de
-/// ataque (Attack/Shoot), daño (TakeDamage), muerte (Death) y pasos (Movement),
-/// sin interferir en la simulación.
+/// Observa el estado de salud, inmunidad espectral, combate y locomoción de un enemigo para
+/// disparar los eventos unificados de Wwise (<c>Enemy_Damage_Taken</c>, <c>Enemy_Damage_Immune</c>,
+/// <c>Enemy_Death</c>, <c>Enemy_Attack</c>, <c>Enemy_Step</c>) con el Switch Group <c>EnemyType</c>,
+/// sin interferir en la simulación ni enviar RPCs adicionales.
 /// </summary>
 [DisallowMultipleComponent]
 public class EnemyAudioPresenter : MonoBehaviour
@@ -14,6 +16,9 @@ public class EnemyAudioPresenter : MonoBehaviour
 
     [SerializeField]
     private MonoBehaviour _combatControllerSource;
+
+    [SerializeField]
+    private SpecterAIController _specterController;
 
     [Header("Configuration")]
     [SerializeField]
@@ -32,8 +37,14 @@ public class EnemyAudioPresenter : MonoBehaviour
     private IMovementState _movementState;
     private IElevationProvider _elevationProvider;
     private readonly HealthAudioObserver _healthObserver = new();
+    private readonly SpecterScatterObserver _scatterObserver = new();
+    private IWwiseEnemyAudioSink _wwiseSinkOverride;
     private bool _isSubscribed;
     private float _stepTimer;
+
+    private IWwiseEnemyAudioSink ActiveWwiseSink => _wwiseSinkOverride ?? WwiseEnemyAudioSink.Instance;
+
+    internal void SetWwiseSinkOverride(IWwiseEnemyAudioSink sink) => _wwiseSinkOverride = sink;
 
     private void Awake()
     {
@@ -44,7 +55,7 @@ public class EnemyAudioPresenter : MonoBehaviour
     {
         CacheDependencies();
         Subscribe();
-        InitializeHealthTracking();
+        InitializeObservers();
         _stepTimer = 0f;
     }
 
@@ -52,22 +63,82 @@ public class EnemyAudioPresenter : MonoBehaviour
     {
         Unsubscribe();
         _healthObserver.Reset();
+        _scatterObserver.Reset();
     }
 
     /// <summary>
-    /// Reproduce cualquier sonido configurado en el EnemyAudioConfig mediante su clave (ej: AudioKeys.Step, AudioKeys.Attack, AudioKeys.TakeDamage).
-    /// Útil para llamadas directas desde listeners de eventos de animación (AnimationEvents).
+    /// Reproduce un cue tipado de enemigo sin strings en runtime.
     /// </summary>
-    public void PlayAudio(string soundKey)
+    public void PlayCue(EnemyAudioCue cue)
     {
-        if (AudioManager.Instance == null || _audioConfig == null || string.IsNullOrEmpty(soundKey))
+        if (_audioConfig == null || cue == EnemyAudioCue.None)
         {
             return;
         }
 
-        if (_audioConfig.TryGetClip(soundKey, out CustomClip clip))
+        if (_audioConfig.TryResolveUnifiedEvent(cue, out uint eventId, out uint enemyTypeSwitchId))
+        {
+            PostWwiseEvent(eventId, WwiseIdHash.EnemyTypeSwitchGroupId, enemyTypeSwitchId, detached: cue == EnemyAudioCue.Death);
+            return;
+        }
+
+        string fallbackKey = CueToLegacyKey(cue);
+        if (fallbackKey != null)
+        {
+            PlayLegacyOrOverride(fallbackKey, detached: cue == EnemyAudioCue.Death);
+        }
+    }
+
+    /// <summary>
+    /// Compatibilidad para AnimationEvents que llaman por clave (ej: AudioKeys.Step, AudioKeys.Attack).
+    /// </summary>
+    public void PlayAudio(string soundKey)
+    {
+        if (_audioConfig == null || string.IsNullOrEmpty(soundKey))
+        {
+            return;
+        }
+
+        EnemyAudioCue cue = LegacyKeyToCue(soundKey);
+        if (cue != EnemyAudioCue.None &&
+            _audioConfig.TryResolveUnifiedEvent(cue, out uint eventId, out uint enemyTypeSwitchId))
+        {
+            PostWwiseEvent(eventId, WwiseIdHash.EnemyTypeSwitchGroupId, enemyTypeSwitchId, detached: cue == EnemyAudioCue.Death);
+            return;
+        }
+
+        PlayLegacyOrOverride(soundKey, detached: string.Equals(soundKey, AudioKeys.Death, System.StringComparison.OrdinalIgnoreCase));
+    }
+
+    private void PlayLegacyOrOverride(string soundKey, bool detached)
+    {
+        if (_audioConfig.TryGetWwiseEventId(soundKey, out uint wwiseEventId))
+        {
+            PostWwiseEvent(wwiseEventId, WwiseIdHash.InvalidId, WwiseIdHash.InvalidId, detached);
+            return;
+        }
+
+        if (AudioManager.Instance != null && _audioConfig.TryGetClip(soundKey, out CustomClip clip))
         {
             PlayClipAtElevation(in clip);
+        }
+    }
+
+    private void PostWwiseEvent(uint eventId, uint switchGroupId, uint switchId, bool detached)
+    {
+        IWwiseEnemyAudioSink sink = ActiveWwiseSink;
+        if (sink == null || eventId == WwiseIdHash.InvalidId)
+        {
+            return;
+        }
+
+        if (detached)
+        {
+            sink.PostEnemyDetachedEvent(eventId, switchGroupId, switchId, transform.position);
+        }
+        else
+        {
+            sink.PostEnemyEvent(eventId, switchGroupId, switchId, gameObject);
         }
     }
 
@@ -93,6 +164,11 @@ public class EnemyAudioPresenter : MonoBehaviour
         if (_combatController == null)
         {
             _combatController = GetComponentInParent<ICombatController>();
+        }
+
+        if (_specterController == null)
+        {
+            _specterController = GetComponentInParent<SpecterAIController>();
         }
 
         if (_movementState == null)
@@ -130,20 +206,21 @@ public class EnemyAudioPresenter : MonoBehaviour
 
     private void OnAttackPerformed(AttackPerformedEvent attackEvent)
     {
-        if (_audioConfig == null || AudioManager.Instance == null) return;
+        if (_audioConfig == null) return;
 
         if (attackEvent.AttackType == AttackType.Melee)
         {
-            if (_audioConfig.TryGetClip(AudioKeys.Attack, out var attackClip))
-            {
-                PlayClipAtElevation(in attackClip);
-            }
+            PlayCue(EnemyAudioCue.Attack);
         }
         else if (attackEvent.AttackType == AttackType.Ranged)
         {
-            if (_audioConfig.TryGetClip(AudioKeys.Shoot, out var shootClip))
+            if (_audioConfig.TryResolveUnifiedEvent(EnemyAudioCue.Attack, out uint eventId, out uint enemyTypeSwitchId))
             {
-                PlayClipAtElevation(in shootClip);
+                PostWwiseEvent(eventId, WwiseIdHash.EnemyTypeSwitchGroupId, enemyTypeSwitchId, detached: false);
+            }
+            else
+            {
+                PlayLegacyOrOverride(AudioKeys.Shoot, detached: false);
             }
         }
     }
@@ -152,23 +229,26 @@ public class EnemyAudioPresenter : MonoBehaviour
     {
         if (_characterBase == null || _audioConfig == null) return;
 
-        // La observación continúa aunque no exista AudioManager (PlayAudio lo omite) para no reproducir daño "atrasado".
         HealthAudioCue cue = ObserveHealth();
         if (cue != HealthAudioCue.None)
         {
-            PlayAudio(cue == HealthAudioCue.Death ? AudioKeys.Death : AudioKeys.TakeDamage);
+            PlayCue(cue == HealthAudioCue.Death ? EnemyAudioCue.Death : EnemyAudioCue.DamageTaken);
+        }
+
+        if (ObserveSpecterImmuneHit())
+        {
+            PlayCue(EnemyAudioCue.DamageImmune);
         }
 
         if (!IsHealthReadable() || _healthObserver.IsDead) return;
 
-        // Verificación de locomoción por temporizador (opcional si se usan AnimationEvents)
         if (_enableTimerFootsteps && _movementState != null && _movementState.IsMoving)
         {
             _stepTimer -= Time.deltaTime;
             if (_stepTimer <= 0f)
             {
                 _stepTimer = _stepInterval;
-                PlayAudio(AudioKeys.Step);
+                PlayCue(EnemyAudioCue.Step);
             }
         }
         else
@@ -177,15 +257,27 @@ public class EnemyAudioPresenter : MonoBehaviour
         }
     }
 
-    private void InitializeHealthTracking()
+    internal bool ObserveSpecterImmuneHit()
+    {
+        if (_specterController == null)
+        {
+            return false;
+        }
+
+        bool isReadable = _specterController.Object != null && _specterController.Object.IsValid;
+        return _scatterObserver.Observe(isReadable, isReadable ? _specterController.AbsorbedPhysicalHitCount : 0);
+    }
+
+    private void InitializeObservers()
     {
         _healthObserver.Reset();
         ObserveHealth();
+        _scatterObserver.Reset();
+        ObserveSpecterImmuneHit();
     }
 
     private bool IsHealthReadable()
     {
-        // CharacterBase.IsAlive devuelve true con un Object inválido, por eso no se lee salud/vida sin validar antes.
         return _characterBase != null && _characterBase.Object != null && _characterBase.Object.IsValid;
     }
 
@@ -196,4 +288,23 @@ public class EnemyAudioPresenter : MonoBehaviour
             ? _healthObserver.Observe(true, _characterBase.IsAlive, _characterBase.Health)
             : _healthObserver.Observe(false, false, 0f);
     }
+
+    private static EnemyAudioCue LegacyKeyToCue(string key)
+    {
+        if (string.Equals(key, AudioKeys.Step, System.StringComparison.OrdinalIgnoreCase)) return EnemyAudioCue.Step;
+        if (string.Equals(key, AudioKeys.Attack, System.StringComparison.OrdinalIgnoreCase) ||
+            string.Equals(key, AudioKeys.Shoot, System.StringComparison.OrdinalIgnoreCase)) return EnemyAudioCue.Attack;
+        if (string.Equals(key, AudioKeys.TakeDamage, System.StringComparison.OrdinalIgnoreCase)) return EnemyAudioCue.DamageTaken;
+        if (string.Equals(key, AudioKeys.Death, System.StringComparison.OrdinalIgnoreCase)) return EnemyAudioCue.Death;
+        return EnemyAudioCue.None;
+    }
+
+    private static string CueToLegacyKey(EnemyAudioCue cue) => cue switch
+    {
+        EnemyAudioCue.Step => AudioKeys.Step,
+        EnemyAudioCue.Attack => AudioKeys.Attack,
+        EnemyAudioCue.DamageTaken => AudioKeys.TakeDamage,
+        EnemyAudioCue.Death => AudioKeys.Death,
+        _ => null
+    };
 }

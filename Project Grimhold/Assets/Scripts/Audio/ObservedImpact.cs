@@ -18,8 +18,17 @@ public struct ObservedImpactSnapshot : INetworkStruct
     public Vector2 HitPoint;
     /// <summary>Confirmed weapon identity used to resolve the weapon audio config; 0 = untagged (generic fallback).</summary>
     public int WeaponCatalogIndexPlusOne;
+    /// <summary>Incoming impact direction used by shield directional cone checks on remote peers.</summary>
+    public Vector2 HitDirection;
+    /// <summary>Serialized <see cref="EquipmentSlot"/> of the attacking hand.</summary>
+    public byte SourceSlotValue;
+    /// <summary>Encoded <see cref="AttackType"/> + 1; 0 = unspecified (treated as melee for legacy compatibility).</summary>
+    public byte AttackTypePlusOne;
 
     public EntityId TargetId => new(TargetIdValue);
+    public EquipmentSlot SourceSlot => (EquipmentSlot)SourceSlotValue;
+    public bool IsOffHand => EquipmentSlotRules.IsOffHandSlot(SourceSlot);
+    public bool IsRanged => AttackTypePlusOne == (byte)AttackType.Ranged + 1;
 }
 
 /// <summary>

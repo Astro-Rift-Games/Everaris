@@ -8,9 +8,14 @@ public sealed class ArmorDefinition : ScriptableObject
     [SerializeField, Min(0)] private int _magicalDefense;
     [SerializeField] private MaximumResourceModifier _maximumResourceModifier;
     [SerializeField, Min(0)] private int _knockbackResistance;
+    [Header("Audio")]
+    [SerializeField] private AudioSurface _materialSurface = AudioSurface.Cloth;
 
     /// <summary>Knockback resistance (RE) contributed directly by this equipment.</summary>
     public int KnockbackResistance => _knockbackResistance;
+
+    /// <summary>Physical armor material reported to Wwise for impact switches.</summary>
+    public AudioSurface MaterialSurface => _materialSurface;
 
     public int PhysicalDefense => _physicalDefense;
     public int MagicalDefense => _magicalDefense;

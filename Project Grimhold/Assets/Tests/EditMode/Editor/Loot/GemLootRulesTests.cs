@@ -15,14 +15,15 @@ namespace Tests.EditMode.Loot
     public sealed class GemLootRulesTests
     {
         private const string CatalogPath = "Assets/Scriptable Objects/Loot/Catalogs/LootDefinitionCatalog.asset";
+        private const string ProfilesFolder = "Assets/Scriptable Objects/Loot/GemLoot/";
         private const int Samples = 200_000;
 
-        // The five rows of the Doc 25 section 4 table, in basis points: chance, conventional, elemental, special.
-        private static readonly GemLootProfileValues CommonEnemy = new(500, 7500, 2500, 0);
-        private static readonly GemLootProfileValues EliteEnemy = new(1500, 5500, 3500, 1000);
-        private static readonly GemLootProfileValues CommonContainer = new(800, 7000, 3000, 0);
-        private static readonly GemLootProfileValues ValuableContainer = new(2000, 5500, 4500, 0);
-        private static readonly GemLootProfileValues PoiTreasure = new(4500, 4500, 3500, 2000);
+        // The five rows of the Doc 25 section 4 table (TASK-364), in basis points: chance, conventional, elemental, special.
+        private static readonly GemLootProfileValues CommonEnemy = new(500, 9000, 1000, 0);
+        private static readonly GemLootProfileValues EliteEnemy = new(1500, 7000, 2000, 1000);
+        private static readonly GemLootProfileValues CommonContainer = new(800, 8500, 1500, 0);
+        private static readonly GemLootProfileValues ValuableContainer = new(2000, 7500, 2500, 0);
+        private static readonly GemLootProfileValues PoiTreasure = new(4500, 5000, 3000, 2000);
 
         private static IEnumerable<TestCaseData> Profiles()
         {
@@ -31,6 +32,16 @@ namespace Tests.EditMode.Loot
             yield return new TestCaseData(CommonContainer).SetName("CommonContainer");
             yield return new TestCaseData(ValuableContainer).SetName("ValuableContainer");
             yield return new TestCaseData(PoiTreasure).SetName("PoiTreasure");
+        }
+
+        // Each production profile asset paired with the Doc row it must roll (TASK-364).
+        private static IEnumerable<TestCaseData> ProductionProfiles()
+        {
+            yield return new TestCaseData("CommonEnemy", CommonEnemy).SetName("ProductionAsset_CommonEnemy");
+            yield return new TestCaseData("EliteEnemy", EliteEnemy).SetName("ProductionAsset_EliteEnemy");
+            yield return new TestCaseData("CommonContainer", CommonContainer).SetName("ProductionAsset_CommonContainer");
+            yield return new TestCaseData("ValuableContainer", ValuableContainer).SetName("ProductionAsset_ValuableContainer");
+            yield return new TestCaseData("PoiTreasure", PoiTreasure).SetName("ProductionAsset_PoiTreasure");
         }
 
         private static LootContainerContentRoller.DeterministicRandom RandomFor(int sample) =>
@@ -67,6 +78,28 @@ namespace Tests.EditMode.Loot
         public void FamilySplit_MatchesTheProfile_AndZeroRowsNeverProduceThatFamily(GemLootProfileValues profile)
         {
             List<GemLootDrop> drops = Collect(profile, Samples, out _);
+
+            AssertFamilySplit(drops, profile);
+        }
+
+        /// <summary>
+        /// TASK-364: the shipped profile asset of every source, rolled through the real rule, yields the chance and the family
+        /// split of its Doc 25 section 4 row. The rows above only prove the rule; this proves the configured data.
+        /// </summary>
+        [TestCaseSource(nameof(ProductionProfiles))]
+        public void ProductionProfileAsset_RollsTheChanceAndFamilySplitOfItsDocRow(string assetName, GemLootProfileValues docRow)
+        {
+            var asset = AssetDatabase.LoadAssetAtPath<GemLootSourceProfile>($"{ProfilesFolder}GemLootProfile_{assetName}.asset");
+            Assert.That(asset, Is.Not.Null, assetName);
+
+            List<GemLootDrop> drops = Collect(asset.Values, Samples, out int attempts);
+
+            AssertRate(drops.Count, attempts, docRow.ChanceBasisPoints / 10000d, "gem chance");
+            AssertFamilySplit(drops, docRow);
+        }
+
+        private static void AssertFamilySplit(List<GemLootDrop> drops, in GemLootProfileValues expected)
+        {
             int conventional = 0, elemental = 0, special = 0;
             foreach (GemLootDrop drop in drops)
             {
@@ -79,10 +112,10 @@ namespace Tests.EditMode.Loot
             }
 
             Assert.That(conventional + elemental + special, Is.EqualTo(drops.Count), "every drop has a family");
-            AssertRate(conventional, drops.Count, profile.ConventionalBasisPoints / 10000d, "conventional share");
-            AssertRate(elemental, drops.Count, profile.ElementalBasisPoints / 10000d, "elemental share");
-            AssertRate(special, drops.Count, profile.SpecialBasisPoints / 10000d, "special share");
-            if (profile.SpecialBasisPoints == 0) Assert.That(special, Is.Zero, "a 0% row never drops a special gem");
+            AssertRate(conventional, drops.Count, expected.ConventionalBasisPoints / 10000d, "conventional share");
+            AssertRate(elemental, drops.Count, expected.ElementalBasisPoints / 10000d, "elemental share");
+            AssertRate(special, drops.Count, expected.SpecialBasisPoints / 10000d, "special share");
+            if (expected.SpecialBasisPoints == 0) Assert.That(special, Is.Zero, "a 0% row never drops a special gem");
         }
 
         [Test]

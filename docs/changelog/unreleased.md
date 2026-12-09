@@ -4,32 +4,1447 @@
 
 Release: Unreleased
 
-634 original commits; 634 canonical entries.
+654 original commits; 654 canonical entries.
 
 ## Canonical classification
 
-263 features; 181 bug fixes; 2 performance; 4 refactoring; 2 architecture & infrastructure; 87 documentation; 42 tests; 21 maintenance; 32 other changes
+275 features; 184 bug fixes; 2 performance; 4 refactoring; 2 architecture & infrastructure; 88 documentation; 45 tests; 21 maintenance; 33 other changes
 
 | System | Features | Fixes | Refactors / perf | Infrastructure | Secondary | Reverts / other |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: |
 | Abilities | 39 | 20 | 1 | 0 | 13 | 1 |
 | Art & Animation | 57 | 18 | 3 | 0 | 12 | 10 |
-| Audio | 24 | 5 | 0 | 0 | 7 | 7 |
-| Build & Tooling | 188 | 112 | 5 | 2 | 53 | 7 |
-| Combat | 113 | 48 | 2 | 0 | 34 | 3 |
-| Documentation | 83 | 60 | 1 | 0 | 33 | 2 |
-| Extraction | 43 | 37 | 2 | 0 | 14 | 5 |
+| Audio | 30 | 5 | 0 | 0 | 8 | 8 |
+| Build & Tooling | 189 | 115 | 5 | 2 | 56 | 7 |
+| Combat | 116 | 49 | 2 | 0 | 35 | 3 |
+| Documentation | 83 | 61 | 1 | 0 | 33 | 2 |
+| Extraction | 44 | 38 | 2 | 0 | 14 | 5 |
 | Input | 4 | 2 | 0 | 1 | 2 | 2 |
-| Inventory & Loot | 147 | 92 | 4 | 2 | 40 | 6 |
+| Inventory & Loot | 149 | 94 | 4 | 2 | 41 | 6 |
 | Movement | 20 | 10 | 0 | 0 | 7 | 1 |
-| Networking & Sessions | 89 | 62 | 0 | 0 | 26 | 2 |
-| Persistence & Backend | 82 | 77 | 2 | 1 | 27 | 4 |
-| Tests | 229 | 154 | 5 | 2 | 62 | 4 |
-| UI | 68 | 38 | 2 | 0 | 21 | 8 |
-| Unassigned | 1 | 5 | 1 | 0 | 36 | 2 |
-| World & Visibility | 78 | 36 | 2 | 0 | 11 | 15 |
+| Networking & Sessions | 93 | 63 | 0 | 0 | 26 | 2 |
+| Persistence & Backend | 86 | 79 | 2 | 1 | 28 | 4 |
+| Tests | 231 | 157 | 5 | 2 | 65 | 4 |
+| UI | 69 | 38 | 2 | 0 | 21 | 9 |
+| Unassigned | 2 | 5 | 1 | 0 | 36 | 2 |
+| World & Visibility | 80 | 38 | 2 | 0 | 11 | 16 |
 
 ## Original commit records
+
+### 2bc8cf17162d1edaec47bc77a99cec124c2d5b33
+
+[2bc8cf17162d1edaec47bc77a99cec124c2d5b33](https://github.com/Astro-Rift-Games/ProjectGrimhold/commit/2bc8cf17162d1edaec47bc77a99cec124c2d5b33)
+
+Date: 2026-12-09T00:48:09-03:00 · Classification: Tests (explicit) · Systems: Build & Tooling, Tests
+
+Flags: secondary
+
+#### Original subject
+
+```text
+test(missions): add Unity weekly rotation, lifecycle and claim tests
+```
+
+#### Original body
+
+```text
+
+```
+
+#### Changed paths
+
+```text
+Project Grimhold/Assets/Tests/EditMode/Editor/Missions/RemoteMissionClaimServiceTests.cs
+Project Grimhold/Assets/Tests/EditMode/Editor/Missions/TownMissionGuildPresenterTests.cs
+Project Grimhold/Assets/Tests/EditMode/Editor/Missions/WeeklyMissionLifecycleTests.cs
+Project Grimhold/Assets/Tests/EditMode/Editor/Missions/WeeklyMissionLifecycleTests.cs.meta
+Project Grimhold/Assets/Tests/EditMode/Editor/Missions/WeeklyMissionRotationTests.cs
+Project Grimhold/Assets/Tests/EditMode/Editor/Missions/WeeklyMissionRotationTests.cs.meta
+```
+
+#### Classification evidence
+
+- type → Tests: test
+- path → Build &amp; Tooling: Project Grimhold/Assets/Tests/EditMode/Editor/Missions/RemoteMissionClaimServiceTests.cs
+- path → Build &amp; Tooling: Project Grimhold/Assets/Tests/EditMode/Editor/Missions/TownMissionGuildPresenterTests.cs
+- path → Build &amp; Tooling: Project Grimhold/Assets/Tests/EditMode/Editor/Missions/WeeklyMissionLifecycleTests.cs
+- path → Build &amp; Tooling: Project Grimhold/Assets/Tests/EditMode/Editor/Missions/WeeklyMissionLifecycleTests.cs.meta
+- path → Build &amp; Tooling: Project Grimhold/Assets/Tests/EditMode/Editor/Missions/WeeklyMissionRotationTests.cs
+- path → Build &amp; Tooling: Project Grimhold/Assets/Tests/EditMode/Editor/Missions/WeeklyMissionRotationTests.cs.meta
+- path → Tests: Project Grimhold/Assets/Tests/EditMode/Editor/Missions/RemoteMissionClaimServiceTests.cs
+- path → Tests: Project Grimhold/Assets/Tests/EditMode/Editor/Missions/TownMissionGuildPresenterTests.cs
+- path → Tests: Project Grimhold/Assets/Tests/EditMode/Editor/Missions/WeeklyMissionLifecycleTests.cs
+- path → Tests: Project Grimhold/Assets/Tests/EditMode/Editor/Missions/WeeklyMissionLifecycleTests.cs.meta
+- path → Tests: Project Grimhold/Assets/Tests/EditMode/Editor/Missions/WeeklyMissionRotationTests.cs
+- path → Tests: Project Grimhold/Assets/Tests/EditMode/Editor/Missions/WeeklyMissionRotationTests.cs.meta
+- message-term → Tests: test
+
+#### Diagnostics
+
+- No classification ambiguity detected.
+
+### 47b2c33833dfccc6794c6bd884b1551a9cd0b80f
+
+[47b2c33833dfccc6794c6bd884b1551a9cd0b80f](https://github.com/Astro-Rift-Games/ProjectGrimhold/commit/47b2c33833dfccc6794c6bd884b1551a9cd0b80f)
+
+Date: 2026-12-09T00:48:09-03:00 · Classification: Features (explicit) · Systems: Networking & Sessions, UI, Persistence & Backend
+
+Flags: primary or unclassified
+
+#### Original subject
+
+```text
+feat(missions): add weekly sync, Town hooks, atomic claim and Guild UI
+```
+
+#### Original body
+
+```text
+
+```
+
+#### Changed paths
+
+```text
+Project Grimhold/Assets/Prefabs/UI/Missions/TownMissionGuild.prefab
+Project Grimhold/Assets/Scripts/Backend/MissionClient.cs
+Project Grimhold/Assets/Scripts/Missions/Engine/PlayerMissionContributionLedger.cs
+Project Grimhold/Assets/Scripts/Missions/Engine/RemoteMissionClaimService.cs
+Project Grimhold/Assets/Scripts/Missions/Engine/TownMissionProgressReporter.cs
+Project Grimhold/Assets/Scripts/Missions/Engine/TownMissionProgressReporter.cs.meta
+Project Grimhold/Assets/Scripts/Player/Presentation/MissionBoardEntryUI.cs
+Project Grimhold/Assets/Scripts/Player/Presentation/TownGemFusionSession.cs
+Project Grimhold/Assets/Scripts/Player/Presentation/TownGemImbueSession.cs
+Project Grimhold/Assets/Scripts/Player/Presentation/TownGemInstallSession.cs
+Project Grimhold/Assets/Scripts/Player/Presentation/TownGemPieceOperationSession.cs
+Project Grimhold/Assets/Scripts/Player/Presentation/TownMerchantPresenter.cs
+Project Grimhold/Assets/Scripts/Player/Presentation/TownMissionGuildPresenter.cs
+Project Grimhold/Assets/Scripts/Player/Presentation/TownMissionGuildView.cs
+Project Grimhold/Assets/Scripts/Player/Presentation/TownUpgradeSession.cs
+Project Grimhold/Assets/Scripts/Stash/LocalProfileSaveCodec.cs
+Project Grimhold/Assets/Scripts/Stash/LocalProfileSnapshot.cs
+Project Grimhold/Assets/Scripts/Stash/LocalProfileStore.cs
+```
+
+#### Classification evidence
+
+- type → Features: feat
+- path → Networking &amp; Sessions: Project Grimhold/Assets/Scripts/Player/Presentation/TownGemFusionSession.cs
+- path → Networking &amp; Sessions: Project Grimhold/Assets/Scripts/Player/Presentation/TownGemImbueSession.cs
+- path → Networking &amp; Sessions: Project Grimhold/Assets/Scripts/Player/Presentation/TownGemInstallSession.cs
+- path → Networking &amp; Sessions: Project Grimhold/Assets/Scripts/Player/Presentation/TownGemPieceOperationSession.cs
+- path → Networking &amp; Sessions: Project Grimhold/Assets/Scripts/Player/Presentation/TownUpgradeSession.cs
+- path → UI: Project Grimhold/Assets/Prefabs/UI/Missions/TownMissionGuild.prefab
+- path → UI: Project Grimhold/Assets/Scripts/Player/Presentation/MissionBoardEntryUI.cs
+- message-term → UI: UI
+- path → Persistence &amp; Backend: Project Grimhold/Assets/Scripts/Backend/MissionClient.cs
+- path → Persistence &amp; Backend: Project Grimhold/Assets/Scripts/Stash/LocalProfileSaveCodec.cs
+- path → Persistence &amp; Backend: Project Grimhold/Assets/Scripts/Stash/LocalProfileSnapshot.cs
+- path → Persistence &amp; Backend: Project Grimhold/Assets/Scripts/Stash/LocalProfileStore.cs
+
+#### Diagnostics
+
+- No classification ambiguity detected.
+
+### 3bfa17b253a4ccae4c9349b08ffa42edc07f50b9
+
+[3bfa17b253a4ccae4c9349b08ffa42edc07f50b9](https://github.com/Astro-Rift-Games/ProjectGrimhold/commit/3bfa17b253a4ccae4c9349b08ffa42edc07f50b9)
+
+Date: 2026-12-09T00:48:09-03:00 · Classification: Features (explicit) · Systems: Unassigned
+
+Flags: primary or unclassified
+
+#### Original subject
+
+```text
+feat(missions): add Unity weekly mission domain, rotation and assets
+```
+
+#### Original body
+
+```text
+
+```
+
+#### Changed paths
+
+```text
+Project Grimhold/Assets/Scriptable Objects/Missions/MissionDefinitionCatalog.asset
+Project Grimhold/Assets/Scriptable Objects/Missions/MissionGuildConfiguration.asset
+Project Grimhold/Assets/Scriptable Objects/Missions/Weekly.meta
+Project Grimhold/Assets/Scriptable Objects/Missions/Weekly/Mission_Weekly_01.asset
+Project Grimhold/Assets/Scriptable Objects/Missions/Weekly/Mission_Weekly_01.asset.meta
+Project Grimhold/Assets/Scriptable Objects/Missions/Weekly/Mission_Weekly_02.asset
+Project Grimhold/Assets/Scriptable Objects/Missions/Weekly/Mission_Weekly_02.asset.meta
+Project Grimhold/Assets/Scriptable Objects/Missions/Weekly/Mission_Weekly_03.asset
+Project Grimhold/Assets/Scriptable Objects/Missions/Weekly/Mission_Weekly_03.asset.meta
+Project Grimhold/Assets/Scriptable Objects/Missions/Weekly/Mission_Weekly_04.asset
+Project Grimhold/Assets/Scriptable Objects/Missions/Weekly/Mission_Weekly_04.asset.meta
+Project Grimhold/Assets/Scriptable Objects/Missions/Weekly/Mission_Weekly_05.asset
+Project Grimhold/Assets/Scriptable Objects/Missions/Weekly/Mission_Weekly_05.asset.meta
+Project Grimhold/Assets/Scriptable Objects/Missions/Weekly/Mission_Weekly_06.asset
+Project Grimhold/Assets/Scriptable Objects/Missions/Weekly/Mission_Weekly_06.asset.meta
+Project Grimhold/Assets/Scriptable Objects/Missions/Weekly/Mission_Weekly_07.asset
+Project Grimhold/Assets/Scriptable Objects/Missions/Weekly/Mission_Weekly_07.asset.meta
+Project Grimhold/Assets/Scriptable Objects/Missions/Weekly/Mission_Weekly_08.asset
+Project Grimhold/Assets/Scriptable Objects/Missions/Weekly/Mission_Weekly_08.asset.meta
+Project Grimhold/Assets/Scriptable Objects/Missions/Weekly/Mission_Weekly_09.asset
+Project Grimhold/Assets/Scriptable Objects/Missions/Weekly/Mission_Weekly_09.asset.meta
+Project Grimhold/Assets/Scripts/Missions/Definitions/MissionDefinitionCatalog.cs
+Project Grimhold/Assets/Scripts/Missions/Definitions/MissionGuildConfiguration.cs
+Project Grimhold/Assets/Scripts/Missions/Definitions/ObjectiveFamily.cs
+Project Grimhold/Assets/Scripts/Missions/Definitions/RewardDefinition.cs
+Project Grimhold/Assets/Scripts/Missions/Definitions/TownMissionActivityTargets.cs
+Project Grimhold/Assets/Scripts/Missions/Definitions/TownMissionActivityTargets.cs.meta
+Project Grimhold/Assets/Scripts/Missions/Engine/WeeklyMissionRotationConfig.cs
+Project Grimhold/Assets/Scripts/Missions/Engine/WeeklyMissionRotationConfig.cs.meta
+Project Grimhold/Assets/Scripts/Missions/Engine/WeeklyMissionRotationEngine.cs
+Project Grimhold/Assets/Scripts/Missions/Engine/WeeklyMissionRotationEngine.cs.meta
+Project Grimhold/Assets/Scripts/Missions/Engine/WeeklyRotationWindow.cs
+Project Grimhold/Assets/Scripts/Missions/Engine/WeeklyRotationWindow.cs.meta
+Project Grimhold/Assets/Scripts/Missions/State/MissionInstanceState.cs
+Project Grimhold/Assets/Scripts/Missions/State/MissionLifecycleRules.cs
+Project Grimhold/Assets/Scripts/Missions/State/MissionState.cs
+Project Grimhold/Assets/Scripts/Missions/State/WeeklyMissionRotationState.cs
+Project Grimhold/Assets/Scripts/Missions/State/WeeklyMissionRotationState.cs.meta
+```
+
+#### Classification evidence
+
+- type → Features: feat
+
+#### Diagnostics
+
+- **unassigned-system:** No recognized exact path/scope token or bounded system term. Inspect the listed paths before assigning a system.
+
+### 7210446ae3e79a5445dd7425bb533508ccbd2207
+
+[7210446ae3e79a5445dd7425bb533508ccbd2207](https://github.com/Astro-Rift-Games/ProjectGrimhold/commit/7210446ae3e79a5445dd7425bb533508ccbd2207)
+
+Date: 2026-12-09T00:47:59-03:00 · Classification: Tests (explicit) · Systems: Persistence & Backend, Tests
+
+Flags: secondary
+
+#### Original subject
+
+```text
+test(backend): add weekly mission rotation, lifecycle and parity tests
+```
+
+#### Original body
+
+```text
+
+```
+
+#### Changed paths
+
+```text
+backend/tests/mission.catalog.parity.test.js
+backend/tests/weekly.mission.lifecycle.test.js
+backend/tests/weekly.mission.rotation.test.js
+```
+
+#### Classification evidence
+
+- type → Tests: test
+- path → Persistence &amp; Backend: backend/tests/mission.catalog.parity.test.js
+- path → Persistence &amp; Backend: backend/tests/weekly.mission.lifecycle.test.js
+- path → Persistence &amp; Backend: backend/tests/weekly.mission.rotation.test.js
+- scope → Persistence &amp; Backend: backend
+- message-term → Persistence &amp; Backend: backend
+- path → Tests: backend/tests/mission.catalog.parity.test.js
+- path → Tests: backend/tests/weekly.mission.lifecycle.test.js
+- path → Tests: backend/tests/weekly.mission.rotation.test.js
+- message-term → Tests: test
+
+#### Diagnostics
+
+- No classification ambiguity detected.
+
+### 7a6d89dbaf5052f23baa4786f58406e6ddb5aa66
+
+[7a6d89dbaf5052f23baa4786f58406e6ddb5aa66](https://github.com/Astro-Rift-Games/ProjectGrimhold/commit/7a6d89dbaf5052f23baa4786f58406e6ddb5aa66)
+
+Date: 2026-12-09T00:47:59-03:00 · Classification: Features (explicit) · Systems: Persistence & Backend
+
+Flags: primary or unclassified
+
+#### Original subject
+
+```text
+feat(backend): add weekly mission progress, expiration and gem claim
+```
+
+#### Original body
+
+```text
+
+```
+
+#### Changed paths
+
+```text
+backend/src/routes/mission.routes.js
+backend/src/services/MissionClaimService.js
+backend/src/services/WeeklyMissionService.js
+backend/src/validators/mission.validators.js
+```
+
+#### Classification evidence
+
+- type → Features: feat
+- path → Persistence &amp; Backend: backend/src/routes/mission.routes.js
+- path → Persistence &amp; Backend: backend/src/services/MissionClaimService.js
+- path → Persistence &amp; Backend: backend/src/services/WeeklyMissionService.js
+- path → Persistence &amp; Backend: backend/src/validators/mission.validators.js
+- scope → Persistence &amp; Backend: backend
+- message-term → Persistence &amp; Backend: backend
+
+#### Diagnostics
+
+- No classification ambiguity detected.
+
+### 75a056a513b13326eb4c5e2043f33b2b8ebe9c7f
+
+[75a056a513b13326eb4c5e2043f33b2b8ebe9c7f](https://github.com/Astro-Rift-Games/ProjectGrimhold/commit/75a056a513b13326eb4c5e2043f33b2b8ebe9c7f)
+
+Date: 2026-12-09T00:47:58-03:00 · Classification: Features (explicit) · Systems: Persistence & Backend
+
+Flags: primary or unclassified
+
+#### Original subject
+
+```text
+feat(backend): add global weekly mission rotation and catalog
+```
+
+#### Original body
+
+```text
+
+```
+
+#### Changed paths
+
+```text
+backend/src/config/env.js
+backend/src/config/missionCatalog.js
+backend/src/models/Character.js
+backend/src/services/WeeklyMissionRotationService.js
+```
+
+#### Classification evidence
+
+- type → Features: feat
+- path → Persistence &amp; Backend: backend/src/config/env.js
+- path → Persistence &amp; Backend: backend/src/config/missionCatalog.js
+- path → Persistence &amp; Backend: backend/src/models/Character.js
+- path → Persistence &amp; Backend: backend/src/services/WeeklyMissionRotationService.js
+- scope → Persistence &amp; Backend: backend
+- message-term → Persistence &amp; Backend: backend
+
+#### Diagnostics
+
+- No classification ambiguity detected.
+
+### 93e608b446450838102f6f5517063fd57fe89826
+
+[93e608b446450838102f6f5517063fd57fe89826](https://github.com/Astro-Rift-Games/ProjectGrimhold/commit/93e608b446450838102f6f5517063fd57fe89826)
+
+Date: 2026-12-09T01:21:49-03:00 · Classification: Documentation (explicit) · Systems: Build & Tooling
+
+Flags: secondary
+
+#### Original subject
+
+```text
+docs(odd): record the FIX-142 CI run on New-Testing
+```
+
+#### Original body
+
+```text
+Closes T3 of the FIX-142 tracker: CI Quality Gate run 48208304028 on
+b1f794e06 passed after the push of c0a9454c7 to New-Testing (push, not
+a PR).
+```
+
+#### Changed paths
+
+```text
+odd/tasks/fix-142-ci-integration-concurrency.md
+```
+
+#### Classification evidence
+
+- type → Documentation: docs
+- path → Build &amp; Tooling: odd/tasks/fix-142-ci-integration-concurrency.md
+
+#### Diagnostics
+
+- No classification ambiguity detected.
+
+### dd8940a5dfb959096ae0afba6009d271e7de53a3
+
+[dd8940a5dfb959096ae0afba6009d271e7de53a3](https://github.com/Astro-Rift-Games/ProjectGrimhold/commit/dd8940a5dfb959096ae0afba6009d271e7de53a3)
+
+Date: 2026-12-09T01:21:49-03:00 · Classification: Features (explicit) · Systems: Build & Tooling, Tests
+
+Flags: primary or unclassified
+
+#### Original subject
+
+```text
+feat(enemies): make the Specter obstacle clearance radius configurable (TASK-377)
+```
+
+#### Original body
+
+```text
+The radius that keeps a Spectral Displacement destination clear of
+walls and obstacles on the Specter's floor and band was a 0.4 literal
+inside SpecterAIController. It is now the serialized Specter parameter
+_obstacleClearanceRadius, default 0.4, so behavior is unchanged until
+balance picks another value.
+
+- SpecterObstacleClearance: the destination check, extracted from the
+  controller, queries the configured radius with the same elevation
+  surface filter
+- SpecterRules.DefaultObstacleClearanceRadius (0.4) and
+  ResolveObstacleClearanceRadius: a radius that is not a positive
+  finite number is flagged and replaced by the default
+- SpecterAIController resolves the radius once in Spawned and logs an
+  error with context for an invalid value; the check never runs
+  without a radius. Host-only, no networked state.
+
+Tests:
+- SpecterObstacleClearanceTests (EditMode, real 2D physics): default
+  parity, larger and smaller radius, invalid values, prefab default
+  and unchanged Specter parameters
+- SpecterObstacleClearancePlayModeTests: configured radius reaches the
+  spawned Specter; an invalid radius is logged and falls back to 0.4
+```
+
+#### Changed paths
+
+```text
+Project Grimhold/Assets/Scripts/Character/Specter/SpecterAIController.cs
+Project Grimhold/Assets/Scripts/Character/Specter/SpecterObstacleClearance.cs
+Project Grimhold/Assets/Scripts/Character/Specter/SpecterObstacleClearance.cs.meta
+Project Grimhold/Assets/Scripts/Character/Specter/SpecterRules.cs
+Project Grimhold/Assets/Tests/EditMode/Editor/Enemies/SpecterObstacleClearanceTests.cs
+Project Grimhold/Assets/Tests/EditMode/Editor/Enemies/SpecterObstacleClearanceTests.cs.meta
+Project Grimhold/Assets/Tests/PlayMode/SpecterObstacleClearancePlayModeTests.cs
+Project Grimhold/Assets/Tests/PlayMode/SpecterObstacleClearancePlayModeTests.cs.meta
+```
+
+#### Classification evidence
+
+- type → Features: feat
+- path → Build &amp; Tooling: Project Grimhold/Assets/Tests/EditMode/Editor/Enemies/SpecterObstacleClearanceTests.cs
+- path → Build &amp; Tooling: Project Grimhold/Assets/Tests/EditMode/Editor/Enemies/SpecterObstacleClearanceTests.cs.meta
+- path → Tests: Project Grimhold/Assets/Tests/EditMode/Editor/Enemies/SpecterObstacleClearanceTests.cs
+- path → Tests: Project Grimhold/Assets/Tests/EditMode/Editor/Enemies/SpecterObstacleClearanceTests.cs.meta
+- path → Tests: Project Grimhold/Assets/Tests/PlayMode/SpecterObstacleClearancePlayModeTests.cs
+- path → Tests: Project Grimhold/Assets/Tests/PlayMode/SpecterObstacleClearancePlayModeTests.cs.meta
+- message-term → Tests: Tests
+
+#### Diagnostics
+
+- No classification ambiguity detected.
+
+### 0011ea2191e8039dae2938d7345c6df2e1a460d1
+
+[0011ea2191e8039dae2938d7345c6df2e1a460d1](https://github.com/Astro-Rift-Games/ProjectGrimhold/commit/0011ea2191e8039dae2938d7345c6df2e1a460d1)
+
+Date: 2026-12-09T01:21:48-03:00 · Classification: Bug Fixes (explicit) · Systems: Inventory & Loot, Persistence & Backend, Build & Tooling, Tests
+
+Flags: primary or unclassified
+
+#### Original subject
+
+```text
+fix(gems): split gem families per source as in Doc 25 (TASK-364)
+```
+
+#### Original body
+
+```text
+Every Raid loot source now splits its gems between conventional,
+elemental and special families with the current Doc 25 section 4
+table. The gem chance per source and the size split of conventional
+gems are unchanged; only the family split was stale since TASK-350.
+
+Configured family split (conventional / elemental / special, basis
+points), chance unchanged:
+- CommonEnemy 9000 / 1000 / 0 (chance 500)
+- EliteEnemy 7000 / 2000 / 1000 (chance 1500)
+- CommonContainer 8500 / 1500 / 0 (chance 800)
+- ValuableContainer 7500 / 2500 / 0 (chance 2000)
+- PoiTreasure 5000 / 3000 / 2000 (chance 4500)
+Values stay configurable for playtest; final balance is BAL-25-08.
+
+Tests:
+- GemLootRulesTests: Doc rows updated and a new statistical test that
+  rolls each shipped GemLootProfile asset through GemLootRules against
+  its Doc row (chance and family split, 200k samples, 5 sigma)
+- GemLootSourceAssetsTests: ProfileAsset_HoldsTheDocRow rows updated
+
+Player-Balanced: Enemies and chests now drop mostly conventional gems and fewer elemental ones; elite enemies and treasures keep their special gems.
+```
+
+#### Changed paths
+
+```text
+Project Grimhold/Assets/Scriptable Objects/Loot/GemLoot/GemLootProfile_CommonContainer.asset
+Project Grimhold/Assets/Scriptable Objects/Loot/GemLoot/GemLootProfile_CommonEnemy.asset
+Project Grimhold/Assets/Scriptable Objects/Loot/GemLoot/GemLootProfile_EliteEnemy.asset
+Project Grimhold/Assets/Scriptable Objects/Loot/GemLoot/GemLootProfile_PoiTreasure.asset
+Project Grimhold/Assets/Scriptable Objects/Loot/GemLoot/GemLootProfile_ValuableContainer.asset
+Project Grimhold/Assets/Tests/EditMode/Editor/Loot/GemLootRulesTests.cs
+Project Grimhold/Assets/Tests/EditMode/Editor/Loot/GemLootSourceAssetsTests.cs
+```
+
+#### Classification evidence
+
+- type → Bug Fixes: fix
+- path → Inventory &amp; Loot: Project Grimhold/Assets/Scriptable Objects/Loot/GemLoot/GemLootProfile\_CommonContainer.asset
+- path → Inventory &amp; Loot: Project Grimhold/Assets/Scriptable Objects/Loot/GemLoot/GemLootProfile\_CommonEnemy.asset
+- path → Inventory &amp; Loot: Project Grimhold/Assets/Scriptable Objects/Loot/GemLoot/GemLootProfile\_EliteEnemy.asset
+- path → Inventory &amp; Loot: Project Grimhold/Assets/Scriptable Objects/Loot/GemLoot/GemLootProfile\_PoiTreasure.asset
+- path → Inventory &amp; Loot: Project Grimhold/Assets/Scriptable Objects/Loot/GemLoot/GemLootProfile\_ValuableContainer.asset
+- path → Inventory &amp; Loot: Project Grimhold/Assets/Tests/EditMode/Editor/Loot/GemLootRulesTests.cs
+- path → Inventory &amp; Loot: Project Grimhold/Assets/Tests/EditMode/Editor/Loot/GemLootSourceAssetsTests.cs
+- message-term → Inventory &amp; Loot: loot
+- path → Persistence &amp; Backend: Project Grimhold/Assets/Scriptable Objects/Loot/GemLoot/GemLootProfile\_CommonContainer.asset
+- path → Persistence &amp; Backend: Project Grimhold/Assets/Scriptable Objects/Loot/GemLoot/GemLootProfile\_CommonEnemy.asset
+- path → Persistence &amp; Backend: Project Grimhold/Assets/Scriptable Objects/Loot/GemLoot/GemLootProfile\_EliteEnemy.asset
+- path → Persistence &amp; Backend: Project Grimhold/Assets/Scriptable Objects/Loot/GemLoot/GemLootProfile\_PoiTreasure.asset
+- path → Persistence &amp; Backend: Project Grimhold/Assets/Scriptable Objects/Loot/GemLoot/GemLootProfile\_ValuableContainer.asset
+- path → Build &amp; Tooling: Project Grimhold/Assets/Tests/EditMode/Editor/Loot/GemLootRulesTests.cs
+- path → Build &amp; Tooling: Project Grimhold/Assets/Tests/EditMode/Editor/Loot/GemLootSourceAssetsTests.cs
+- path → Tests: Project Grimhold/Assets/Tests/EditMode/Editor/Loot/GemLootRulesTests.cs
+- path → Tests: Project Grimhold/Assets/Tests/EditMode/Editor/Loot/GemLootSourceAssetsTests.cs
+- message-term → Tests: Tests
+
+#### Diagnostics
+
+- No classification ambiguity detected.
+
+### 0d1bcdd2122670c430dbf6696dbfb9ef48c8de03
+
+[0d1bcdd2122670c430dbf6696dbfb9ef48c8de03](https://github.com/Astro-Rift-Games/ProjectGrimhold/commit/0d1bcdd2122670c430dbf6696dbfb9ef48c8de03)
+
+Date: 2026-12-09T01:07:10-03:00 · Classification: Bug Fixes (explicit) · Systems: Extraction, Inventory & Loot, Networking & Sessions, World & Visibility, Persistence & Backend, Build & Tooling, Documentation, Tests
+
+Flags: primary or unclassified
+
+#### Original subject
+
+```text
+fix(missions): keep contract provenance and rotation rules end to end
+```
+
+#### Original body
+
+```text
+Unity side of the FIX-102 and FIX-104 review corrections.
+
+FIX-102: closed weekly contracts stay blocked; legacy closed dailies
+without a window are stamped with the loaded rotation; the claim
+window comes from the backend claim key, which removes the reset
+race; re-accepting a blocked contract returns BlockedInCurrentRotation
+with a Spanish guild message.
+
+FIX-104: ItemProvenance maps wire tokens once and compares exactly.
+DTOs, hydration, MapItemsToDto and the published extraction result
+carry origin and expeditionId on stackables only (never on gems or
+equipment) at protocol 7. Admission keeps the carried-in provenance
+from the signed ticket, so carried Dungeon units keep their
+expedition; an unresolved split fails closed to Town. The local
+extraction commit uses the backend placement and fold rule, and the
+hydration after the ACK stays authoritative. Live CON_E_005/006
+counters are allocation free.
+
+Mission claims send the delivered units and hydrate the post-claim
+lists. A claim with an unknown outcome is persisted in the local save
+and resumed with the same transaction, at startup, after commits and
+on Claim, never while a raid reservation is active; the guild shows a
+pending state and blocks abandon meanwhile.
+
+Tests: LootProvenanceTests, ExtractionProvenanceResolverTests,
+RaidAdmissionProvenanceTests, MissionClaimDeliveryTests,
+PendingMissionClaimTests, plus updated mission, stash and protocol
+pins. Docs: LocalPlayerPersistence, Extraction, ItemInstance,
+HostMigrationRecovery and MissionSystem architecture. ODD tracker:
+odd/tasks/sprint21-mission-contract-fixes-review.md.
+
+Player-Fixed: Black iron contracts keep counting the materials you found in the dungeon after returning to town, and delivered materials can no longer be claimed twice.
+Player-Fixed: Claimed or abandoned daily contracts stay closed until the next rotation, with a clear message when you try to accept them again.
+Player-Fixed: A contract claim interrupted by a lost connection now finishes on its own instead of leaving the contract stuck.
+```
+
+#### Changed paths
+
+```text
+Project Grimhold/Assets/Scripts/Backend/BackendErrorClassifier.cs
+Project Grimhold/Assets/Scripts/Backend/InventoryDataTransferObjects.cs
+Project Grimhold/Assets/Scripts/Backend/InventoryProtocol.cs
+Project Grimhold/Assets/Scripts/Backend/InventoryRequestJson.cs
+Project Grimhold/Assets/Scripts/Backend/MissionClient.cs
+Project Grimhold/Assets/Scripts/Backend/SessionTicketDataTransferObjects.cs
+Project Grimhold/Assets/Scripts/Commerce/BuybackLedger.cs
+Project Grimhold/Assets/Scripts/Commerce/MerchantBuybackEntry.cs
+Project Grimhold/Assets/Scripts/Commerce/MerchantTradePreview.cs
+Project Grimhold/Assets/Scripts/Core/StashOperationResult.cs
+Project Grimhold/Assets/Scripts/Gameplay/PlayerLootReceiver.cs
+Project Grimhold/Assets/Scripts/Missions/Engine/MissionProgressEngine.cs
+Project Grimhold/Assets/Scripts/Missions/Engine/PlayerMissionContributionLedger.cs
+Project Grimhold/Assets/Scripts/Missions/Engine/RemoteMissionClaimService.cs
+Project Grimhold/Assets/Scripts/Missions/State/MissionInstanceState.cs
+Project Grimhold/Assets/Scripts/Missions/State/MissionLifecycleRules.cs
+Project Grimhold/Assets/Scripts/Missions/State/PendingMissionClaim.cs
+Project Grimhold/Assets/Scripts/Missions/State/PendingMissionClaim.cs.meta
+Project Grimhold/Assets/Scripts/Networking/AuthoritativeRaidAdmissionTicket.cs
+Project Grimhold/Assets/Scripts/Networking/AuthoritativeRaidAdmissionTicketCodec.cs
+Project Grimhold/Assets/Scripts/Networking/FusionSessionLauncher.cs
+Project Grimhold/Assets/Scripts/Networking/NetworkSpawnManager.cs
+Project Grimhold/Assets/Scripts/Networking/RaidAdmissionData.cs
+Project Grimhold/Assets/Scripts/Networking/RaidAdmissionSnapshotMapper.cs
+Project Grimhold/Assets/Scripts/Networking/RaidAdmissionVerifier.cs
+Project Grimhold/Assets/Scripts/Player/Extraction/ExtractionPayloadBuilder.cs
+Project Grimhold/Assets/Scripts/Player/Extraction/ExtractionProvenanceResolver.cs
+Project Grimhold/Assets/Scripts/Player/Extraction/ExtractionProvenanceResolver.cs.meta
+Project Grimhold/Assets/Scripts/Player/Extraction/PlayerExtractionLootSaver.cs
+Project Grimhold/Assets/Scripts/Player/Extraction/ProvenanceStack.cs
+Project Grimhold/Assets/Scripts/Player/Extraction/ProvenanceStack.cs.meta
+Project Grimhold/Assets/Scripts/Player/Presentation/TownMissionGuildPresenter.cs
+Project Grimhold/Assets/Scripts/Stash/AdmittedProvenanceEntry.cs
+Project Grimhold/Assets/Scripts/Stash/AdmittedProvenanceEntry.cs.meta
+Project Grimhold/Assets/Scripts/Stash/ApplicationStashServiceBootstrapper.cs
+Project Grimhold/Assets/Scripts/Stash/ItemProvenance.cs
+Project Grimhold/Assets/Scripts/Stash/ItemProvenance.cs.meta
+Project Grimhold/Assets/Scripts/Stash/LocalProfileSaveCodec.cs
+Project Grimhold/Assets/Scripts/Stash/LocalProfileSnapshot.cs
+Project Grimhold/Assets/Scripts/Stash/LocalProfileStore.cs
+Project Grimhold/Assets/Scripts/Stash/MissionDeliveryLine.cs
+Project Grimhold/Assets/Scripts/Stash/MissionDeliveryLine.cs.meta
+Project Grimhold/Assets/Scripts/Stash/ProfileInventoryRules.cs
+Project Grimhold/Assets/Scripts/Stash/RemoteInventoryService.cs
+Project Grimhold/Assets/Tests/EditMode/Editor/Backend/EquipmentInstanceBackendTests.cs
+Project Grimhold/Assets/Tests/EditMode/Editor/Backend/ExtractionProvenanceResolverTests.cs
+Project Grimhold/Assets/Tests/EditMode/Editor/Backend/ExtractionProvenanceResolverTests.cs.meta
+Project Grimhold/Assets/Tests/EditMode/Editor/Backend/InventoryProtocolSlotTests.cs
+Project Grimhold/Assets/Tests/EditMode/Editor/Commerce/MerchantTradePreviewTests.cs
+Project Grimhold/Assets/Tests/EditMode/Editor/LocalProfilePersistenceEditModeTests.cs
+Project Grimhold/Assets/Tests/EditMode/Editor/Missions/DailyContractRepeatAndAbandonTests.cs
+Project Grimhold/Assets/Tests/EditMode/Editor/Missions/MissionClaimDeliveryTests.cs
+Project Grimhold/Assets/Tests/EditMode/Editor/Missions/MissionClaimDeliveryTests.cs.meta
+Project Grimhold/Assets/Tests/EditMode/Editor/Missions/MissionLifecycleRulesTests.cs
+Project Grimhold/Assets/Tests/EditMode/Editor/Missions/MissionPersistenceTests.cs
+Project Grimhold/Assets/Tests/EditMode/Editor/Missions/PendingMissionClaimTests.cs
+Project Grimhold/Assets/Tests/EditMode/Editor/Missions/PendingMissionClaimTests.cs.meta
+Project Grimhold/Assets/Tests/EditMode/Editor/Missions/RankEProvenanceAndPossessionTests.cs
+Project Grimhold/Assets/Tests/EditMode/Editor/Missions/RankEResourceRulesTests.cs
+Project Grimhold/Assets/Tests/EditMode/Editor/Missions/RemoteMissionClaimServiceTests.cs
+Project Grimhold/Assets/Tests/EditMode/Editor/Networking/RaidAdmissionProvenanceTests.cs
+Project Grimhold/Assets/Tests/EditMode/Editor/Networking/RaidAdmissionProvenanceTests.cs.meta
+Project Grimhold/Assets/Tests/EditMode/Editor/Stash/EquipmentImbuingPersistenceTests.cs
+Project Grimhold/Assets/Tests/EditMode/Editor/Stash/GemInstanceTownProtocolTests.cs
+Project Grimhold/Assets/Tests/EditMode/Editor/Stash/LootProvenanceTests.cs
+Project Grimhold/Assets/Tests/EditMode/Editor/Stash/LootProvenanceTests.cs.meta
+Project Grimhold/Assets/Tests/EditMode/Editor/Stash/PhysicalProfileSlotTests.cs
+Project Grimhold/Assets/Tests/EditMode/Editor/Stash/SocketSchemaV5PersistenceTests.cs
+Project Grimhold/Assets/Tests/EditMode/Editor/Stash/StashSplitTests.cs
+Project Grimhold/Docs/Architecture/ExtractionArchitecture.md
+Project Grimhold/Docs/Architecture/HostMigrationRecoveryArchitecture.md
+Project Grimhold/Docs/Architecture/ItemInstanceArchitecture.md
+Project Grimhold/Docs/Architecture/LocalPlayerPersistenceArchitecture.md
+Project Grimhold/Docs/Architecture/MissionSystemArchitecture.md
+odd/tasks/sprint21-mission-contract-fixes-review.md
+```
+
+#### Classification evidence
+
+- type → Bug Fixes: fix
+- path → Extraction: Project Grimhold/Assets/Scripts/Player/Extraction/ExtractionPayloadBuilder.cs
+- path → Extraction: Project Grimhold/Assets/Scripts/Player/Extraction/ExtractionProvenanceResolver.cs
+- path → Extraction: Project Grimhold/Assets/Scripts/Player/Extraction/ExtractionProvenanceResolver.cs.meta
+- path → Extraction: Project Grimhold/Assets/Scripts/Player/Extraction/PlayerExtractionLootSaver.cs
+- path → Extraction: Project Grimhold/Assets/Scripts/Player/Extraction/ProvenanceStack.cs
+- path → Extraction: Project Grimhold/Assets/Scripts/Player/Extraction/ProvenanceStack.cs.meta
+- path → Extraction: Project Grimhold/Assets/Tests/EditMode/Editor/Backend/ExtractionProvenanceResolverTests.cs
+- path → Extraction: Project Grimhold/Assets/Tests/EditMode/Editor/Backend/ExtractionProvenanceResolverTests.cs.meta
+- path → Extraction: Project Grimhold/Assets/Tests/EditMode/Editor/Missions/DailyContractRepeatAndAbandonTests.cs
+- path → Extraction: Project Grimhold/Docs/Architecture/ExtractionArchitecture.md
+- message-term → Extraction: extraction
+- path → Inventory &amp; Loot: Project Grimhold/Assets/Scripts/Backend/InventoryDataTransferObjects.cs
+- path → Inventory &amp; Loot: Project Grimhold/Assets/Scripts/Backend/InventoryProtocol.cs
+- path → Inventory &amp; Loot: Project Grimhold/Assets/Scripts/Backend/InventoryRequestJson.cs
+- path → Inventory &amp; Loot: Project Grimhold/Assets/Scripts/Gameplay/PlayerLootReceiver.cs
+- path → Inventory &amp; Loot: Project Grimhold/Assets/Scripts/Player/Extraction/PlayerExtractionLootSaver.cs
+- path → Inventory &amp; Loot: Project Grimhold/Assets/Scripts/Stash/ProfileInventoryRules.cs
+- path → Inventory &amp; Loot: Project Grimhold/Assets/Scripts/Stash/RemoteInventoryService.cs
+- path → Inventory &amp; Loot: Project Grimhold/Assets/Tests/EditMode/Editor/Backend/EquipmentInstanceBackendTests.cs
+- path → Inventory &amp; Loot: Project Grimhold/Assets/Tests/EditMode/Editor/Backend/InventoryProtocolSlotTests.cs
+- path → Inventory &amp; Loot: Project Grimhold/Assets/Tests/EditMode/Editor/Stash/EquipmentImbuingPersistenceTests.cs
+- path → Inventory &amp; Loot: Project Grimhold/Assets/Tests/EditMode/Editor/Stash/LootProvenanceTests.cs
+- path → Inventory &amp; Loot: Project Grimhold/Assets/Tests/EditMode/Editor/Stash/LootProvenanceTests.cs.meta
+- message-term → Inventory &amp; Loot: equipment
+- path → Networking &amp; Sessions: Project Grimhold/Assets/Scripts/Backend/SessionTicketDataTransferObjects.cs
+- path → Networking &amp; Sessions: Project Grimhold/Assets/Scripts/Networking/AuthoritativeRaidAdmissionTicket.cs
+- path → Networking &amp; Sessions: Project Grimhold/Assets/Scripts/Networking/AuthoritativeRaidAdmissionTicketCodec.cs
+- path → Networking &amp; Sessions: Project Grimhold/Assets/Scripts/Networking/FusionSessionLauncher.cs
+- path → Networking &amp; Sessions: Project Grimhold/Assets/Scripts/Networking/NetworkSpawnManager.cs
+- path → Networking &amp; Sessions: Project Grimhold/Assets/Scripts/Networking/RaidAdmissionData.cs
+- path → Networking &amp; Sessions: Project Grimhold/Assets/Scripts/Networking/RaidAdmissionSnapshotMapper.cs
+- path → Networking &amp; Sessions: Project Grimhold/Assets/Scripts/Networking/RaidAdmissionVerifier.cs
+- path → Networking &amp; Sessions: Project Grimhold/Assets/Tests/EditMode/Editor/Networking/RaidAdmissionProvenanceTests.cs
+- path → Networking &amp; Sessions: Project Grimhold/Assets/Tests/EditMode/Editor/Networking/RaidAdmissionProvenanceTests.cs.meta
+- message-term → World &amp; Visibility: Dungeon
+- path → Persistence &amp; Backend: Project Grimhold/Assets/Scripts/Backend/BackendErrorClassifier.cs
+- path → Persistence &amp; Backend: Project Grimhold/Assets/Scripts/Backend/InventoryDataTransferObjects.cs
+- path → Persistence &amp; Backend: Project Grimhold/Assets/Scripts/Backend/InventoryProtocol.cs
+- path → Persistence &amp; Backend: Project Grimhold/Assets/Scripts/Backend/InventoryRequestJson.cs
+- path → Persistence &amp; Backend: Project Grimhold/Assets/Scripts/Backend/MissionClient.cs
+- path → Persistence &amp; Backend: Project Grimhold/Assets/Scripts/Backend/SessionTicketDataTransferObjects.cs
+- path → Persistence &amp; Backend: Project Grimhold/Assets/Scripts/Stash/LocalProfileSaveCodec.cs
+- path → Persistence &amp; Backend: Project Grimhold/Assets/Scripts/Stash/LocalProfileSnapshot.cs
+- path → Persistence &amp; Backend: Project Grimhold/Assets/Scripts/Stash/LocalProfileStore.cs
+- path → Persistence &amp; Backend: Project Grimhold/Assets/Scripts/Stash/ProfileInventoryRules.cs
+- path → Persistence &amp; Backend: Project Grimhold/Assets/Tests/EditMode/Editor/Backend/EquipmentInstanceBackendTests.cs
+- path → Persistence &amp; Backend: Project Grimhold/Assets/Tests/EditMode/Editor/Backend/ExtractionProvenanceResolverTests.cs
+- path → Persistence &amp; Backend: Project Grimhold/Assets/Tests/EditMode/Editor/Backend/ExtractionProvenanceResolverTests.cs.meta
+- path → Persistence &amp; Backend: Project Grimhold/Assets/Tests/EditMode/Editor/Backend/InventoryProtocolSlotTests.cs
+- path → Persistence &amp; Backend: Project Grimhold/Assets/Tests/EditMode/Editor/LocalProfilePersistenceEditModeTests.cs
+- path → Persistence &amp; Backend: Project Grimhold/Assets/Tests/EditMode/Editor/Missions/MissionPersistenceTests.cs
+- path → Persistence &amp; Backend: Project Grimhold/Assets/Tests/EditMode/Editor/Stash/EquipmentImbuingPersistenceTests.cs
+- path → Persistence &amp; Backend: Project Grimhold/Assets/Tests/EditMode/Editor/Stash/PhysicalProfileSlotTests.cs
+- path → Persistence &amp; Backend: Project Grimhold/Assets/Tests/EditMode/Editor/Stash/SocketSchemaV5PersistenceTests.cs
+- path → Persistence &amp; Backend: Project Grimhold/Docs/Architecture/LocalPlayerPersistenceArchitecture.md
+- message-term → Persistence &amp; Backend: backend
+- path → Build &amp; Tooling: Project Grimhold/Assets/Tests/EditMode/Editor/Backend/EquipmentInstanceBackendTests.cs
+- path → Build &amp; Tooling: Project Grimhold/Assets/Tests/EditMode/Editor/Backend/ExtractionProvenanceResolverTests.cs
+- path → Build &amp; Tooling: Project Grimhold/Assets/Tests/EditMode/Editor/Backend/ExtractionProvenanceResolverTests.cs.meta
+- path → Build &amp; Tooling: Project Grimhold/Assets/Tests/EditMode/Editor/Backend/InventoryProtocolSlotTests.cs
+- path → Build &amp; Tooling: Project Grimhold/Assets/Tests/EditMode/Editor/Commerce/MerchantTradePreviewTests.cs
+- path → Build &amp; Tooling: Project Grimhold/Assets/Tests/EditMode/Editor/LocalProfilePersistenceEditModeTests.cs
+- path → Build &amp; Tooling: Project Grimhold/Assets/Tests/EditMode/Editor/Missions/DailyContractRepeatAndAbandonTests.cs
+- path → Build &amp; Tooling: Project Grimhold/Assets/Tests/EditMode/Editor/Missions/MissionClaimDeliveryTests.cs
+- path → Build &amp; Tooling: Project Grimhold/Assets/Tests/EditMode/Editor/Missions/MissionClaimDeliveryTests.cs.meta
+- path → Build &amp; Tooling: Project Grimhold/Assets/Tests/EditMode/Editor/Missions/MissionLifecycleRulesTests.cs
+- path → Build &amp; Tooling: Project Grimhold/Assets/Tests/EditMode/Editor/Missions/MissionPersistenceTests.cs
+- path → Build &amp; Tooling: Project Grimhold/Assets/Tests/EditMode/Editor/Missions/PendingMissionClaimTests.cs
+- path → Build &amp; Tooling: Project Grimhold/Assets/Tests/EditMode/Editor/Missions/PendingMissionClaimTests.cs.meta
+- path → Build &amp; Tooling: Project Grimhold/Assets/Tests/EditMode/Editor/Missions/RankEProvenanceAndPossessionTests.cs
+- path → Build &amp; Tooling: Project Grimhold/Assets/Tests/EditMode/Editor/Missions/RankEResourceRulesTests.cs
+- path → Build &amp; Tooling: Project Grimhold/Assets/Tests/EditMode/Editor/Missions/RemoteMissionClaimServiceTests.cs
+- path → Build &amp; Tooling: Project Grimhold/Assets/Tests/EditMode/Editor/Networking/RaidAdmissionProvenanceTests.cs
+- path → Build &amp; Tooling: Project Grimhold/Assets/Tests/EditMode/Editor/Networking/RaidAdmissionProvenanceTests.cs.meta
+- path → Build &amp; Tooling: Project Grimhold/Assets/Tests/EditMode/Editor/Stash/EquipmentImbuingPersistenceTests.cs
+- path → Build &amp; Tooling: Project Grimhold/Assets/Tests/EditMode/Editor/Stash/GemInstanceTownProtocolTests.cs
+- path → Build &amp; Tooling: Project Grimhold/Assets/Tests/EditMode/Editor/Stash/LootProvenanceTests.cs
+- path → Build &amp; Tooling: Project Grimhold/Assets/Tests/EditMode/Editor/Stash/LootProvenanceTests.cs.meta
+- path → Build &amp; Tooling: Project Grimhold/Assets/Tests/EditMode/Editor/Stash/PhysicalProfileSlotTests.cs
+- path → Build &amp; Tooling: Project Grimhold/Assets/Tests/EditMode/Editor/Stash/SocketSchemaV5PersistenceTests.cs
+- path → Build &amp; Tooling: Project Grimhold/Assets/Tests/EditMode/Editor/Stash/StashSplitTests.cs
+- path → Documentation: Project Grimhold/Docs/Architecture/ExtractionArchitecture.md
+- path → Documentation: Project Grimhold/Docs/Architecture/HostMigrationRecoveryArchitecture.md
+- path → Documentation: Project Grimhold/Docs/Architecture/ItemInstanceArchitecture.md
+- path → Documentation: Project Grimhold/Docs/Architecture/LocalPlayerPersistenceArchitecture.md
+- path → Documentation: Project Grimhold/Docs/Architecture/MissionSystemArchitecture.md
+- path → Tests: Project Grimhold/Assets/Tests/EditMode/Editor/Backend/EquipmentInstanceBackendTests.cs
+- path → Tests: Project Grimhold/Assets/Tests/EditMode/Editor/Backend/ExtractionProvenanceResolverTests.cs
+- path → Tests: Project Grimhold/Assets/Tests/EditMode/Editor/Backend/ExtractionProvenanceResolverTests.cs.meta
+- path → Tests: Project Grimhold/Assets/Tests/EditMode/Editor/Backend/InventoryProtocolSlotTests.cs
+- path → Tests: Project Grimhold/Assets/Tests/EditMode/Editor/Commerce/MerchantTradePreviewTests.cs
+- path → Tests: Project Grimhold/Assets/Tests/EditMode/Editor/LocalProfilePersistenceEditModeTests.cs
+- path → Tests: Project Grimhold/Assets/Tests/EditMode/Editor/Missions/DailyContractRepeatAndAbandonTests.cs
+- path → Tests: Project Grimhold/Assets/Tests/EditMode/Editor/Missions/MissionClaimDeliveryTests.cs
+- path → Tests: Project Grimhold/Assets/Tests/EditMode/Editor/Missions/MissionClaimDeliveryTests.cs.meta
+- path → Tests: Project Grimhold/Assets/Tests/EditMode/Editor/Missions/MissionLifecycleRulesTests.cs
+- path → Tests: Project Grimhold/Assets/Tests/EditMode/Editor/Missions/MissionPersistenceTests.cs
+- path → Tests: Project Grimhold/Assets/Tests/EditMode/Editor/Missions/PendingMissionClaimTests.cs
+- path → Tests: Project Grimhold/Assets/Tests/EditMode/Editor/Missions/PendingMissionClaimTests.cs.meta
+- path → Tests: Project Grimhold/Assets/Tests/EditMode/Editor/Missions/RankEProvenanceAndPossessionTests.cs
+- path → Tests: Project Grimhold/Assets/Tests/EditMode/Editor/Missions/RankEResourceRulesTests.cs
+- path → Tests: Project Grimhold/Assets/Tests/EditMode/Editor/Missions/RemoteMissionClaimServiceTests.cs
+- path → Tests: Project Grimhold/Assets/Tests/EditMode/Editor/Networking/RaidAdmissionProvenanceTests.cs
+- path → Tests: Project Grimhold/Assets/Tests/EditMode/Editor/Networking/RaidAdmissionProvenanceTests.cs.meta
+- path → Tests: Project Grimhold/Assets/Tests/EditMode/Editor/Stash/EquipmentImbuingPersistenceTests.cs
+- path → Tests: Project Grimhold/Assets/Tests/EditMode/Editor/Stash/GemInstanceTownProtocolTests.cs
+- path → Tests: Project Grimhold/Assets/Tests/EditMode/Editor/Stash/LootProvenanceTests.cs
+- path → Tests: Project Grimhold/Assets/Tests/EditMode/Editor/Stash/LootProvenanceTests.cs.meta
+- path → Tests: Project Grimhold/Assets/Tests/EditMode/Editor/Stash/PhysicalProfileSlotTests.cs
+- path → Tests: Project Grimhold/Assets/Tests/EditMode/Editor/Stash/SocketSchemaV5PersistenceTests.cs
+- path → Tests: Project Grimhold/Assets/Tests/EditMode/Editor/Stash/StashSplitTests.cs
+- message-term → Tests: Tests
+
+#### Diagnostics
+
+- No classification ambiguity detected.
+
+### 7ad5cd9d4fa8f07f34c28aa89d5a92e3373c0f37
+
+[7ad5cd9d4fa8f07f34c28aa89d5a92e3373c0f37](https://github.com/Astro-Rift-Games/ProjectGrimhold/commit/7ad5cd9d4fa8f07f34c28aa89d5a92e3373c0f37)
+
+Date: 2026-12-09T01:06:47-03:00 · Classification: Features (explicit) · Systems: Extraction, Inventory & Loot, Networking & Sessions, World & Visibility, Persistence & Backend, Tests
+
+Flags: primary or unclassified
+
+#### Original subject
+
+```text
+feat(backend): persist loot provenance on stackables (schema 7)
+```
+
+#### Original body
+
+```text
+Stackable inventory entries now store origin (town|dungeon) and
+expeditionId from inventory schema 7 / protocol 7, so mission
+contracts survive hydration (FIX-104). Stacks of different provenance
+never merge; a split with no free slot folds into the town stack and
+only ever loses eligibility. Extraction provenance comes from the
+published result and is reconciled against the admitted reservation,
+so carried units keep their expedition and nothing is upgraded.
+Republish idempotency ignores provenance. Mission claims accept
+deliveredItems and consume them atomically with the Gold credit.
+Material costs spend town units first.
+
+Rollout: run scripts/migrate_item_provenance.js --apply (existing
+stacks become town) and enable INVENTORY_PROVENANCE_PROTOCOL_GATE;
+ship together with the protocol 7 client.
+
+Tests: item.provenance, inventory.provenance, migrate.provenance,
+mission.claim.delivery; inventory.protocol probes moved to '8'.
+```
+
+#### Changed paths
+
+```text
+backend/scripts/migrate_item_provenance.js
+backend/src/config/env.js
+backend/src/middleware/inventoryProtocol.js
+backend/src/models/AuthoritativeExtractionResult.js
+backend/src/models/Character.js
+backend/src/services/ExtractionCommitService.js
+backend/src/services/InventoryEntries.js
+backend/src/services/InventoryService.js
+backend/src/services/ItemInstances.js
+backend/src/services/ItemProvenance.js
+backend/src/services/MissionClaimService.js
+backend/src/services/RaidResultService.js
+backend/src/services/SessionTicketService.js
+backend/src/validators/mission.validators.js
+backend/tests/inventory.protocol.test.js
+backend/tests/inventory.provenance.test.js
+backend/tests/item.provenance.test.js
+backend/tests/migrate.provenance.test.js
+backend/tests/mission.claim.delivery.test.js
+```
+
+#### Classification evidence
+
+- type → Features: feat
+- path → Extraction: backend/src/models/AuthoritativeExtractionResult.js
+- path → Extraction: backend/src/services/ExtractionCommitService.js
+- message-term → Extraction: Extraction
+- path → Inventory &amp; Loot: backend/src/middleware/inventoryProtocol.js
+- path → Inventory &amp; Loot: backend/src/services/InventoryEntries.js
+- path → Inventory &amp; Loot: backend/src/services/InventoryService.js
+- path → Inventory &amp; Loot: backend/tests/inventory.protocol.test.js
+- path → Inventory &amp; Loot: backend/tests/inventory.provenance.test.js
+- message-term → Inventory &amp; Loot: loot
+- path → Networking &amp; Sessions: backend/src/services/SessionTicketService.js
+- message-term → World &amp; Visibility: dungeon
+- path → Persistence &amp; Backend: backend/scripts/migrate\_item\_provenance.js
+- path → Persistence &amp; Backend: backend/src/config/env.js
+- path → Persistence &amp; Backend: backend/src/middleware/inventoryProtocol.js
+- path → Persistence &amp; Backend: backend/src/models/AuthoritativeExtractionResult.js
+- path → Persistence &amp; Backend: backend/src/models/Character.js
+- path → Persistence &amp; Backend: backend/src/services/ExtractionCommitService.js
+- path → Persistence &amp; Backend: backend/src/services/InventoryEntries.js
+- path → Persistence &amp; Backend: backend/src/services/InventoryService.js
+- path → Persistence &amp; Backend: backend/src/services/ItemInstances.js
+- path → Persistence &amp; Backend: backend/src/services/ItemProvenance.js
+- path → Persistence &amp; Backend: backend/src/services/MissionClaimService.js
+- path → Persistence &amp; Backend: backend/src/services/RaidResultService.js
+- path → Persistence &amp; Backend: backend/src/services/SessionTicketService.js
+- path → Persistence &amp; Backend: backend/src/validators/mission.validators.js
+- path → Persistence &amp; Backend: backend/tests/inventory.protocol.test.js
+- path → Persistence &amp; Backend: backend/tests/inventory.provenance.test.js
+- path → Persistence &amp; Backend: backend/tests/item.provenance.test.js
+- path → Persistence &amp; Backend: backend/tests/migrate.provenance.test.js
+- path → Persistence &amp; Backend: backend/tests/mission.claim.delivery.test.js
+- scope → Persistence &amp; Backend: backend
+- message-term → Persistence &amp; Backend: backend
+- path → Tests: backend/tests/inventory.protocol.test.js
+- path → Tests: backend/tests/inventory.provenance.test.js
+- path → Tests: backend/tests/item.provenance.test.js
+- path → Tests: backend/tests/migrate.provenance.test.js
+- path → Tests: backend/tests/mission.claim.delivery.test.js
+- message-term → Tests: Tests
+
+#### Diagnostics
+
+- No classification ambiguity detected.
+
+### 543fc5c615feb5b7ddb0b65db5e74e7f410fc48a
+
+[543fc5c615feb5b7ddb0b65db5e74e7f410fc48a](https://github.com/Astro-Rift-Games/ProjectGrimhold/commit/543fc5c615feb5b7ddb0b65db5e74e7f410fc48a)
+
+Date: 2026-12-09T01:06:38-03:00 · Classification: Bug Fixes (explicit) · Systems: Combat, World & Visibility, Build & Tooling, Tests
+
+Flags: primary or unclassified
+
+#### Original subject
+
+```text
+fix(missions): harden Catacombs_Main zone credit and defeat zone lookup
+```
+
+#### Original body
+
+```text
+Complete the FIX-101 review corrections. Exploration polling in
+RaidZoneTrigger now runs only on the server, throttled to 4 Hz and
+filtered to the Character layer with reused buffers. ContainsPoint is
+exact for rotated and scaled boxes. The Specter no longer overrides
+the defeat zone with "catacombs", so its kills resolve spatially like
+skeletons, and the authoring script keeps it empty. Removes the orphan
+_duoProximityRadius value from CatacombsMap.
+
+Tests: CatacombsZoneAndContractLinkTests now drive
+DamageResolver.ResolveDefeatZoneId and the exploration path for
+CON_E_002 and CON_E_003.
+```
+
+#### Changed paths
+
+```text
+Project Grimhold/Assets/Editor/AuthorSpecterPrefab.cs
+Project Grimhold/Assets/Prefabs/Enemies/NetworkEnemySpecter.prefab
+Project Grimhold/Assets/Scenes/CatacombsMap.unity
+Project Grimhold/Assets/Scripts/Combat/DamageResolver.cs
+Project Grimhold/Assets/Scripts/Missions/Engine/RaidZoneTrigger.cs
+Project Grimhold/Assets/Tests/EditMode/Editor/Missions/CatacombsZoneAndContractLinkTests.cs
+```
+
+#### Classification evidence
+
+- type → Bug Fixes: fix
+- path → Combat: Project Grimhold/Assets/Scripts/Combat/DamageResolver.cs
+- path → World &amp; Visibility: Project Grimhold/Assets/Scenes/CatacombsMap.unity
+- path → World &amp; Visibility: Project Grimhold/Assets/Tests/EditMode/Editor/Missions/CatacombsZoneAndContractLinkTests.cs
+- message-term → World &amp; Visibility: catacombs
+- path → Build &amp; Tooling: Project Grimhold/Assets/Editor/AuthorSpecterPrefab.cs
+- path → Build &amp; Tooling: Project Grimhold/Assets/Tests/EditMode/Editor/Missions/CatacombsZoneAndContractLinkTests.cs
+- path → Tests: Project Grimhold/Assets/Tests/EditMode/Editor/Missions/CatacombsZoneAndContractLinkTests.cs
+- message-term → Tests: Tests
+
+#### Diagnostics
+
+- No classification ambiguity detected.
+
+### 2a84f3f315a3e34bba9252e2f029871149ba51fb
+
+[2a84f3f315a3e34bba9252e2f029871149ba51fb](https://github.com/Astro-Rift-Games/ProjectGrimhold/commit/2a84f3f315a3e34bba9252e2f029871149ba51fb)
+
+Date: 2026-12-09T01:33:01-03:00 · Classification: Tests (explicit) · Systems: Combat, Inventory & Loot, Audio, Build & Tooling, Tests
+
+Flags: secondary
+
+#### Original subject
+
+```text
+test(audio): cover Wwise RTPCs, materials, enemies, destructibles, impacts
+```
+
+#### Original body
+
+```text
+Add EditMode unit and prefab-wiring tests verifying deterministic Wwise
+IDs, volume RTPC sync, Material resolution, unified EnemyType events,
+DestructibleType observers, and Option B impact suppression.
+
+- Add WwiseAudioIntegrationTests covering WwiseIdHash, AudioManager
+  volume RTPC clamping, EnemyAudioPresenter unified cues, destructible
+  and breakable floor observers/presenters, AudioMaterialResolver
+  (armor, ground tiles, Ghost), Option B melee/projectile impact rules,
+  and prefab wiring across enemies, breakables, doors, chests, and
+  projectiles.
+- Update RecordingSink test doubles in WeaponCombatWwiseAudioTests and
+  WeaponEquipmentAudioObserverTests for IWwiseWeaponAudioSink.PostAttackHit.
+```
+
+#### Changed paths
+
+```text
+Project Grimhold/Assets/Tests/EditMode/Editor/Audio/WeaponCombatWwiseAudioTests.cs
+Project Grimhold/Assets/Tests/EditMode/Editor/Audio/WeaponEquipmentAudioObserverTests.cs
+Project Grimhold/Assets/Tests/EditMode/Editor/Audio/WwiseAudioIntegrationTests.cs
+Project Grimhold/Assets/Tests/EditMode/Editor/Audio/WwiseAudioIntegrationTests.cs.meta
+```
+
+#### Classification evidence
+
+- type → Tests: test
+- path → Combat: Project Grimhold/Assets/Tests/EditMode/Editor/Audio/WeaponCombatWwiseAudioTests.cs
+- path → Combat: Project Grimhold/Assets/Tests/EditMode/Editor/Audio/WeaponEquipmentAudioObserverTests.cs
+- message-term → Combat: projectile
+- path → Inventory &amp; Loot: Project Grimhold/Assets/Tests/EditMode/Editor/Audio/WeaponEquipmentAudioObserverTests.cs
+- path → Audio: Project Grimhold/Assets/Tests/EditMode/Editor/Audio/WeaponCombatWwiseAudioTests.cs
+- path → Audio: Project Grimhold/Assets/Tests/EditMode/Editor/Audio/WeaponEquipmentAudioObserverTests.cs
+- path → Audio: Project Grimhold/Assets/Tests/EditMode/Editor/Audio/WwiseAudioIntegrationTests.cs
+- path → Audio: Project Grimhold/Assets/Tests/EditMode/Editor/Audio/WwiseAudioIntegrationTests.cs.meta
+- scope → Audio: audio
+- message-term → Audio: audio
+- path → Build &amp; Tooling: Project Grimhold/Assets/Tests/EditMode/Editor/Audio/WeaponCombatWwiseAudioTests.cs
+- path → Build &amp; Tooling: Project Grimhold/Assets/Tests/EditMode/Editor/Audio/WeaponEquipmentAudioObserverTests.cs
+- path → Build &amp; Tooling: Project Grimhold/Assets/Tests/EditMode/Editor/Audio/WwiseAudioIntegrationTests.cs
+- path → Build &amp; Tooling: Project Grimhold/Assets/Tests/EditMode/Editor/Audio/WwiseAudioIntegrationTests.cs.meta
+- path → Tests: Project Grimhold/Assets/Tests/EditMode/Editor/Audio/WeaponCombatWwiseAudioTests.cs
+- path → Tests: Project Grimhold/Assets/Tests/EditMode/Editor/Audio/WeaponEquipmentAudioObserverTests.cs
+- path → Tests: Project Grimhold/Assets/Tests/EditMode/Editor/Audio/WwiseAudioIntegrationTests.cs
+- path → Tests: Project Grimhold/Assets/Tests/EditMode/Editor/Audio/WwiseAudioIntegrationTests.cs.meta
+- message-term → Tests: test
+
+#### Diagnostics
+
+- No classification ambiguity detected.
+
+### b78728773afb43aca90116db708f9ad59e6643c3
+
+[b78728773afb43aca90116db708f9ad59e6643c3](https://github.com/Astro-Rift-Games/ProjectGrimhold/commit/b78728773afb43aca90116db708f9ad59e6643c3)
+
+Date: 2026-12-09T01:33:01-03:00 · Classification: Features (explicit) · Systems: Combat, Audio
+
+Flags: primary or unclassified
+
+#### Original subject
+
+```text
+feat(audio): wire melee and projectile impact Wwise events
+```
+
+#### Original body
+
+```text
+Integrate Attack_Hit_Main, Attack_Hit_Off, and Attack_Hit_Projectile
+with Wwise Material switches using Option B suppression on destructibles
+and enemies to prevent double-layered impact audio.
+
+- Add ProjectileImpactWwiseAudioPresenter and sink wired on
+  PlaceholderProjectile (inherited by projectile variants) posting
+  Attack_Hit_Projectile + Material via the 3D one-shot pool.
+- Extend ObservedImpactSnapshot with HitDirection, SourceSlotValue, and
+  AttackTypePlusOne so remote peers present melee Attack_Hit_Main/Off
+  without duplicating ranged projectile impacts.
+- Subscribe PlayerAudio to CombatFeedbackResolved,
+  ObservedImpactPresented, and indestructible obstacle checks to post
+  Attack_Hit_Main/Off with Material + WeaponMain/WeaponOff switches,
+  suppressing weapon hits on BreakableObject, NetworkBreakableFloor, and
+  enemy targets.
+```
+
+#### Changed paths
+
+```text
+Project Grimhold/Assets/Prefabs/PlaceholderProjectile.prefab
+Project Grimhold/Assets/Scripts/Audio/IWwiseProjectileImpactAudioSink.cs
+Project Grimhold/Assets/Scripts/Audio/IWwiseProjectileImpactAudioSink.cs.meta
+Project Grimhold/Assets/Scripts/Audio/IWwiseWeaponAudioSink.cs
+Project Grimhold/Assets/Scripts/Audio/NewScripts(Wwise)/PlayerAudio.cs
+Project Grimhold/Assets/Scripts/Audio/ObservedImpact.cs
+Project Grimhold/Assets/Scripts/Audio/ProjectileImpactWwiseAudioPresenter.cs
+Project Grimhold/Assets/Scripts/Audio/ProjectileImpactWwiseAudioPresenter.cs.meta
+Project Grimhold/Assets/Scripts/Player/Combat/PlayerCombatNetworkController.cs
+```
+
+#### Classification evidence
+
+- type → Features: feat
+- path → Combat: Project Grimhold/Assets/Prefabs/PlaceholderProjectile.prefab
+- path → Combat: Project Grimhold/Assets/Scripts/Audio/IWwiseProjectileImpactAudioSink.cs
+- path → Combat: Project Grimhold/Assets/Scripts/Audio/IWwiseProjectileImpactAudioSink.cs.meta
+- path → Combat: Project Grimhold/Assets/Scripts/Audio/IWwiseWeaponAudioSink.cs
+- path → Combat: Project Grimhold/Assets/Scripts/Audio/ProjectileImpactWwiseAudioPresenter.cs
+- path → Combat: Project Grimhold/Assets/Scripts/Audio/ProjectileImpactWwiseAudioPresenter.cs.meta
+- path → Combat: Project Grimhold/Assets/Scripts/Player/Combat/PlayerCombatNetworkController.cs
+- message-term → Combat: projectile
+- path → Audio: Project Grimhold/Assets/Scripts/Audio/IWwiseProjectileImpactAudioSink.cs
+- path → Audio: Project Grimhold/Assets/Scripts/Audio/IWwiseProjectileImpactAudioSink.cs.meta
+- path → Audio: Project Grimhold/Assets/Scripts/Audio/IWwiseWeaponAudioSink.cs
+- path → Audio: Project Grimhold/Assets/Scripts/Audio/NewScripts(Wwise)/PlayerAudio.cs
+- path → Audio: Project Grimhold/Assets/Scripts/Audio/ObservedImpact.cs
+- path → Audio: Project Grimhold/Assets/Scripts/Audio/ProjectileImpactWwiseAudioPresenter.cs
+- path → Audio: Project Grimhold/Assets/Scripts/Audio/ProjectileImpactWwiseAudioPresenter.cs.meta
+- scope → Audio: audio
+- message-term → Audio: audio
+
+#### Diagnostics
+
+- No classification ambiguity detected.
+
+### 275bffded9d7a08ff8c158c4701a635b6548f449
+
+[275bffded9d7a08ff8c158c4701a635b6548f449](https://github.com/Astro-Rift-Games/ProjectGrimhold/commit/275bffded9d7a08ff8c158c4701a635b6548f449)
+
+Date: 2026-12-09T01:33:01-03:00 · Classification: Features (explicit) · Systems: Networking & Sessions, Audio
+
+Flags: primary or unclassified
+
+#### Original subject
+
+```text
+feat(audio): add Wwise DestructibleType observers and presenters
+```
+
+#### Original body
+
+```text
+Separate destructible environment audio from enemy audio using the
+DestructibleType switch group (wood_crate, ceramic_jar, breakable_floor)
+and pure replicated-state observers.
+
+- Add DestructibleAudioObserver and BreakableFloorAudioObserver with
+  silent baseline seeding on spawn, late join, and Host Migration.
+- Add IWwiseDestructibleAudioSink, BreakableWwiseAudioPresenter, and
+  BreakableFloorWwiseAudioPresenter posting Destructible_Damage,
+  Destructible_Warning, and detached 3D Destructible_Break events.
+- Wire AkGameObj (non-environment-aware) and presenters on
+  BreakableObject (WoodCrate), JarBreakable (CeramicJar), and
+  BreakableFloor (BreakableFloor).
+```
+
+#### Changed paths
+
+```text
+Project Grimhold/Assets/Prefabs/BreakableObject.prefab
+Project Grimhold/Assets/Prefabs/Elevation/BreakableFloor.prefab
+Project Grimhold/Assets/Prefabs/JarBreakable.prefab
+Project Grimhold/Assets/Scripts/Audio/BreakableFloorWwiseAudioPresenter.cs
+Project Grimhold/Assets/Scripts/Audio/BreakableFloorWwiseAudioPresenter.cs.meta
+Project Grimhold/Assets/Scripts/Audio/BreakableWwiseAudioPresenter.cs
+Project Grimhold/Assets/Scripts/Audio/BreakableWwiseAudioPresenter.cs.meta
+Project Grimhold/Assets/Scripts/Audio/DestructibleAudioObserver.cs
+Project Grimhold/Assets/Scripts/Audio/DestructibleAudioObserver.cs.meta
+Project Grimhold/Assets/Scripts/Audio/IWwiseDestructibleAudioSink.cs
+Project Grimhold/Assets/Scripts/Audio/IWwiseDestructibleAudioSink.cs.meta
+```
+
+#### Classification evidence
+
+- type → Features: feat
+- message-term → Networking &amp; Sessions: Host Migration
+- path → Audio: Project Grimhold/Assets/Scripts/Audio/BreakableFloorWwiseAudioPresenter.cs
+- path → Audio: Project Grimhold/Assets/Scripts/Audio/BreakableFloorWwiseAudioPresenter.cs.meta
+- path → Audio: Project Grimhold/Assets/Scripts/Audio/BreakableWwiseAudioPresenter.cs
+- path → Audio: Project Grimhold/Assets/Scripts/Audio/BreakableWwiseAudioPresenter.cs.meta
+- path → Audio: Project Grimhold/Assets/Scripts/Audio/DestructibleAudioObserver.cs
+- path → Audio: Project Grimhold/Assets/Scripts/Audio/DestructibleAudioObserver.cs.meta
+- path → Audio: Project Grimhold/Assets/Scripts/Audio/IWwiseDestructibleAudioSink.cs
+- path → Audio: Project Grimhold/Assets/Scripts/Audio/IWwiseDestructibleAudioSink.cs.meta
+- scope → Audio: audio
+- message-term → Audio: audio
+
+#### Diagnostics
+
+- No classification ambiguity detected.
+
+### c1631091c06be14b4353063b2682839f0036dd43
+
+[c1631091c06be14b4353063b2682839f0036dd43](https://github.com/Astro-Rift-Games/ProjectGrimhold/commit/c1631091c06be14b4353063b2682839f0036dd43)
+
+Date: 2026-12-09T01:32:45-03:00 · Classification: Features (explicit) · Systems: Combat, Audio
+
+Flags: primary or unclassified
+
+#### Original subject
+
+```text
+feat(audio): unify enemy Wwise events under EnemyType switch group
+```
+
+#### Original body
+
+```text
+Route enemy footsteps, attacks, damage, physical immunity, and death
+through five generic Wwise events paired with the EnemyType switch group
+instead of per-species event names.
+
+- Update IWwiseEnemyAudioSink, EnemyAudioConfig, and EnemyAudioPresenter
+  to post Enemy_Step, Enemy_Attack, Enemy_Damage_Taken,
+  Enemy_Damage_Immune, and Enemy_Death (detached 3D pool) with EnemyType
+  switches (skeleton, slime, specter) and zero runtime strings.
+- Observe SpecterAIController.AbsorbedPhysicalHitCount via
+  SpecterScatterObserver to trigger Enemy_Damage_Immune across all peers
+  without extra RPCs.
+- Wire EnemyType on Skeleton, Slime, and Specter audio configs and
+  AkGameObj / Ghost AudioProperties on enemy prefabs.
+```
+
+#### Changed paths
+
+```text
+Project Grimhold/Assets/Prefabs/Enemies/NetworkEnemy.prefab
+Project Grimhold/Assets/Prefabs/Enemies/NetworkEnemySpecter.prefab
+Project Grimhold/Assets/Scriptable Objects/Audio/SkeletonAudioConfig.asset
+Project Grimhold/Assets/Scriptable Objects/Audio/SlimeAudioConfig.asset
+Project Grimhold/Assets/Scriptable Objects/Audio/SpecterAudioConfig.asset
+Project Grimhold/Assets/Scripts/Audio/EnemyAudioConfig.cs
+Project Grimhold/Assets/Scripts/Audio/EnemyAudioPresenter.cs
+Project Grimhold/Assets/Scripts/Audio/EntityAudioConfig.cs
+Project Grimhold/Assets/Scripts/Audio/IWwiseEnemyAudioSink.cs
+Project Grimhold/Assets/Scripts/Audio/IWwiseEnemyAudioSink.cs.meta
+```
+
+#### Classification evidence
+
+- type → Features: feat
+- message-term → Combat: damage
+- path → Audio: Project Grimhold/Assets/Scriptable Objects/Audio/SkeletonAudioConfig.asset
+- path → Audio: Project Grimhold/Assets/Scriptable Objects/Audio/SlimeAudioConfig.asset
+- path → Audio: Project Grimhold/Assets/Scriptable Objects/Audio/SpecterAudioConfig.asset
+- path → Audio: Project Grimhold/Assets/Scripts/Audio/EnemyAudioConfig.cs
+- path → Audio: Project Grimhold/Assets/Scripts/Audio/EnemyAudioPresenter.cs
+- path → Audio: Project Grimhold/Assets/Scripts/Audio/EntityAudioConfig.cs
+- path → Audio: Project Grimhold/Assets/Scripts/Audio/IWwiseEnemyAudioSink.cs
+- path → Audio: Project Grimhold/Assets/Scripts/Audio/IWwiseEnemyAudioSink.cs.meta
+- scope → Audio: audio
+- message-term → Audio: audio
+
+#### Diagnostics
+
+- No classification ambiguity detected.
+
+### 546356969788a196f3e1aeee948b3ed9efb5b349
+
+[546356969788a196f3e1aeee948b3ed9efb5b349](https://github.com/Astro-Rift-Games/ProjectGrimhold/commit/546356969788a196f3e1aeee948b3ed9efb5b349)
+
+Date: 2026-12-09T01:32:45-03:00 · Classification: Features (explicit) · Systems: Combat, Inventory & Loot, Networking & Sessions, World & Visibility, Audio
+
+Flags: primary or unclassified
+
+#### Original subject
+
+```text
+feat(audio): resolve Wwise Material switches for armor, terrain, and props
+```
+
+#### Original body
+
+```text
+Add allocation-free material resolution for combat targets, terrain
+tilemaps, and indestructible world props so Wwise impact and surface
+events select accurate Material switches.
+
+- Add AudioMaterialResolver for directional shield blocks, equipped
+  armor surfaces, tilemap ground lookups, and indestructible obstacles,
+  plus Option B suppression checks for destructibles and enemies.
+- Add TileAudioSurfaceCatalog, GroundAudioSurfaceProvider, and
+  TownFloorAudioSurfaceCatalog wired to Lobby-Town floor tiles.
+- Add MaterialSurface to ArmorDefinition across all 16 armor definitions
+  and wire AudioProperties on DungeonDoor, CoffinLootContainer (Wood),
+  and LockedChest (Metal).
+```
+
+#### Changed paths
+
+```text
+Project Grimhold/Assets/Prefabs/CoffinLootContainer.prefab
+Project Grimhold/Assets/Prefabs/Doors/DungeonDoor.prefab
+Project Grimhold/Assets/Prefabs/LockedChest.prefab
+Project Grimhold/Assets/Scenes/Lobby-Town.unity
+Project Grimhold/Assets/Scriptable Objects/Audio/TownFloorAudioSurfaceCatalog.asset
+Project Grimhold/Assets/Scriptable Objects/Audio/TownFloorAudioSurfaceCatalog.asset.meta
+Project Grimhold/Assets/Scriptable Objects/Loot/Definitions/ArmyRangerArmorDefinition.asset
+Project Grimhold/Assets/Scriptable Objects/Loot/Definitions/ArmyRangerGlovesDefinition.asset
+Project Grimhold/Assets/Scriptable Objects/Loot/Definitions/ArmyRangerHatDefinition.asset
+Project Grimhold/Assets/Scriptable Objects/Loot/Definitions/ArmyRangerTrousersDefinition.asset
+Project Grimhold/Assets/Scriptable Objects/Loot/Definitions/ForestRangerGlovesDefinition.asset
+Project Grimhold/Assets/Scriptable Objects/Loot/Definitions/ForestRangerHoodDefinition.asset
+Project Grimhold/Assets/Scriptable Objects/Loot/Definitions/ForestRangerLeatherArmorDefinition.asset
+Project Grimhold/Assets/Scriptable Objects/Loot/Definitions/ForestRangerTrousersDefinition.asset
+Project Grimhold/Assets/Scriptable Objects/Loot/Definitions/HeavyArmorBreastplateDefinition.asset
+Project Grimhold/Assets/Scriptable Objects/Loot/Definitions/HeavyArmorGauntletsDefinition.asset
+Project Grimhold/Assets/Scriptable Objects/Loot/Definitions/HeavyArmorHelmetDefinition.asset
+Project Grimhold/Assets/Scriptable Objects/Loot/Definitions/HeavyArmorLegPlateDefinition.asset
+Project Grimhold/Assets/Scriptable Objects/Loot/Definitions/LightArmorChainMailArmorDefinition.asset
+Project Grimhold/Assets/Scriptable Objects/Loot/Definitions/LightArmorChainMailTrousersDefinition.asset
+Project Grimhold/Assets/Scriptable Objects/Loot/Definitions/LightArmorGlovesDefinition.asset
+Project Grimhold/Assets/Scriptable Objects/Loot/Definitions/LightArmorOpenSalletDefinition.asset
+Project Grimhold/Assets/Scripts/Audio/AudioMaterialResolver.cs
+Project Grimhold/Assets/Scripts/Audio/AudioMaterialResolver.cs.meta
+Project Grimhold/Assets/Scripts/Audio/GroundAudioSurfaceProvider.cs
+Project Grimhold/Assets/Scripts/Audio/GroundAudioSurfaceProvider.cs.meta
+Project Grimhold/Assets/Scripts/Audio/TileAudioSurfaceCatalog.cs
+Project Grimhold/Assets/Scripts/Audio/TileAudioSurfaceCatalog.cs.meta
+Project Grimhold/Assets/Scripts/Loot/ArmorDefinition.cs
+```
+
+#### Classification evidence
+
+- type → Features: feat
+- message-term → Combat: combat
+- path → Inventory &amp; Loot: Project Grimhold/Assets/Prefabs/CoffinLootContainer.prefab
+- path → Inventory &amp; Loot: Project Grimhold/Assets/Scriptable Objects/Loot/Definitions/ArmyRangerArmorDefinition.asset
+- path → Inventory &amp; Loot: Project Grimhold/Assets/Scriptable Objects/Loot/Definitions/ArmyRangerGlovesDefinition.asset
+- path → Inventory &amp; Loot: Project Grimhold/Assets/Scriptable Objects/Loot/Definitions/ArmyRangerHatDefinition.asset
+- path → Inventory &amp; Loot: Project Grimhold/Assets/Scriptable Objects/Loot/Definitions/ArmyRangerTrousersDefinition.asset
+- path → Inventory &amp; Loot: Project Grimhold/Assets/Scriptable Objects/Loot/Definitions/ForestRangerGlovesDefinition.asset
+- path → Inventory &amp; Loot: Project Grimhold/Assets/Scriptable Objects/Loot/Definitions/ForestRangerHoodDefinition.asset
+- path → Inventory &amp; Loot: Project Grimhold/Assets/Scriptable Objects/Loot/Definitions/ForestRangerLeatherArmorDefinition.asset
+- path → Inventory &amp; Loot: Project Grimhold/Assets/Scriptable Objects/Loot/Definitions/ForestRangerTrousersDefinition.asset
+- path → Inventory &amp; Loot: Project Grimhold/Assets/Scriptable Objects/Loot/Definitions/HeavyArmorBreastplateDefinition.asset
+- path → Inventory &amp; Loot: Project Grimhold/Assets/Scriptable Objects/Loot/Definitions/HeavyArmorGauntletsDefinition.asset
+- path → Inventory &amp; Loot: Project Grimhold/Assets/Scriptable Objects/Loot/Definitions/HeavyArmorHelmetDefinition.asset
+- path → Inventory &amp; Loot: Project Grimhold/Assets/Scriptable Objects/Loot/Definitions/HeavyArmorLegPlateDefinition.asset
+- path → Inventory &amp; Loot: Project Grimhold/Assets/Scriptable Objects/Loot/Definitions/LightArmorChainMailArmorDefinition.asset
+- path → Inventory &amp; Loot: Project Grimhold/Assets/Scriptable Objects/Loot/Definitions/LightArmorChainMailTrousersDefinition.asset
+- path → Inventory &amp; Loot: Project Grimhold/Assets/Scriptable Objects/Loot/Definitions/LightArmorGlovesDefinition.asset
+- path → Inventory &amp; Loot: Project Grimhold/Assets/Scriptable Objects/Loot/Definitions/LightArmorOpenSalletDefinition.asset
+- path → Inventory &amp; Loot: Project Grimhold/Assets/Scripts/Loot/ArmorDefinition.cs
+- path → Networking &amp; Sessions: Project Grimhold/Assets/Scenes/Lobby-Town.unity
+- message-term → Networking &amp; Sessions: Lobby
+- path → World &amp; Visibility: Project Grimhold/Assets/Prefabs/Doors/DungeonDoor.prefab
+- message-term → World &amp; Visibility: tilemaps
+- path → Audio: Project Grimhold/Assets/Scriptable Objects/Audio/TownFloorAudioSurfaceCatalog.asset
+- path → Audio: Project Grimhold/Assets/Scriptable Objects/Audio/TownFloorAudioSurfaceCatalog.asset.meta
+- path → Audio: Project Grimhold/Assets/Scripts/Audio/AudioMaterialResolver.cs
+- path → Audio: Project Grimhold/Assets/Scripts/Audio/AudioMaterialResolver.cs.meta
+- path → Audio: Project Grimhold/Assets/Scripts/Audio/GroundAudioSurfaceProvider.cs
+- path → Audio: Project Grimhold/Assets/Scripts/Audio/GroundAudioSurfaceProvider.cs.meta
+- path → Audio: Project Grimhold/Assets/Scripts/Audio/TileAudioSurfaceCatalog.cs
+- path → Audio: Project Grimhold/Assets/Scripts/Audio/TileAudioSurfaceCatalog.cs.meta
+- scope → Audio: audio
+- message-term → Audio: audio
+
+#### Diagnostics
+
+- No classification ambiguity detected.
+
+### 6a681edf377b3d5d965f03075df20bf187b86bc1
+
+[6a681edf377b3d5d965f03075df20bf187b86bc1](https://github.com/Astro-Rift-Games/ProjectGrimhold/commit/6a681edf377b3d5d965f03075df20bf187b86bc1)
+
+Date: 2026-12-09T01:32:44-03:00 · Classification: Features (explicit) · Systems: Audio
+
+Flags: primary or unclassified
+
+#### Original subject
+
+```text
+feat(audio): sync volume settings with Wwise RTPCs and add emitter pool
+```
+
+#### Original body
+
+```text
+Add global Wwise RTPC synchronization for master, music, and SFX volume
+settings alongside a pooled 3D one-shot emitter and precomputed Wwise
+numeric IDs for materials, enemies, destructibles, and impacts.
+
+- Sync Volume_Master, Volume_Music, and Volume_Sfx RTPCs from
+  AudioManager on startup and slider updates via IWwiseVolumeRtpcSink.
+- Add WwiseOneShotEmitterPool with non-environment-aware AkGameObj
+  instances supporting primary and secondary switch pairs for detached
+  3D one-shots (death, break, and world contact impacts).
+- Extend AudioSurface (appending Wood, Ceramic, Metal without shifting
+  existing serialized values) and precompute EnemyType, DestructibleType,
+  Material, and impact IDs in WwiseIdHash with zero runtime strings.
+
+Player-Fixed: Master, music, and sound effects volume sliders now control Wwise audio levels.
+```
+
+#### Changed paths
+
+```text
+Project Grimhold/Assets/Scripts/Audio/AudioManager.cs
+Project Grimhold/Assets/Scripts/Audio/DestructibleAudioType.cs
+Project Grimhold/Assets/Scripts/Audio/DestructibleAudioType.cs.meta
+Project Grimhold/Assets/Scripts/Audio/EnemyAudioType.cs
+Project Grimhold/Assets/Scripts/Audio/EnemyAudioType.cs.meta
+Project Grimhold/Assets/Scripts/Audio/IWwiseVolumeRtpcSink.cs
+Project Grimhold/Assets/Scripts/Audio/IWwiseVolumeRtpcSink.cs.meta
+Project Grimhold/Assets/Scripts/Audio/NewScripts(Wwise)/AudioProperties.cs
+Project Grimhold/Assets/Scripts/Audio/WwiseIdHash.cs
+Project Grimhold/Assets/Scripts/Audio/WwiseOneShotEmitterPool.cs
+Project Grimhold/Assets/Scripts/Audio/WwiseOneShotEmitterPool.cs.meta
+```
+
+#### Classification evidence
+
+- type → Features: feat
+- path → Audio: Project Grimhold/Assets/Scripts/Audio/AudioManager.cs
+- path → Audio: Project Grimhold/Assets/Scripts/Audio/DestructibleAudioType.cs
+- path → Audio: Project Grimhold/Assets/Scripts/Audio/DestructibleAudioType.cs.meta
+- path → Audio: Project Grimhold/Assets/Scripts/Audio/EnemyAudioType.cs
+- path → Audio: Project Grimhold/Assets/Scripts/Audio/EnemyAudioType.cs.meta
+- path → Audio: Project Grimhold/Assets/Scripts/Audio/IWwiseVolumeRtpcSink.cs
+- path → Audio: Project Grimhold/Assets/Scripts/Audio/IWwiseVolumeRtpcSink.cs.meta
+- path → Audio: Project Grimhold/Assets/Scripts/Audio/NewScripts(Wwise)/AudioProperties.cs
+- path → Audio: Project Grimhold/Assets/Scripts/Audio/WwiseIdHash.cs
+- path → Audio: Project Grimhold/Assets/Scripts/Audio/WwiseOneShotEmitterPool.cs
+- path → Audio: Project Grimhold/Assets/Scripts/Audio/WwiseOneShotEmitterPool.cs.meta
+- scope → Audio: audio
+- message-term → Audio: audio
+
+#### Diagnostics
+
+- No classification ambiguity detected.
+
+### bd5e3aed46a5d93b8a83796701fdeca7ceccfb8b
+
+[bd5e3aed46a5d93b8a83796701fdeca7ceccfb8b](https://github.com/Astro-Rift-Games/ProjectGrimhold/commit/bd5e3aed46a5d93b8a83796701fdeca7ceccfb8b)
+
+Date: 2026-12-08T23:05:42-03:00 · Classification: Other Changes (unknown) · Systems: UI, World & Visibility, Audio
+
+Flags: primary or unclassified
+
+#### Original subject
+
+```text
+update audio
+```
+
+#### Original body
+
+```text
+
+```
+
+#### Changed paths
+
+```text
+Project Grimhold/Assets/Data/Minimap/CatacombsMinimapLayout.asset
+Project Grimhold/Assets/StreamingAssets/Audio/GeneratedSoundBanks/Mac/General.bnk
+Project Grimhold/Assets/StreamingAssets/Audio/GeneratedSoundBanks/Mac/General.json
+Project Grimhold/Assets/StreamingAssets/Audio/GeneratedSoundBanks/Mac/General.txt
+Project Grimhold/Assets/StreamingAssets/Audio/GeneratedSoundBanks/Windows/General.bnk
+Project Grimhold/Assets/StreamingAssets/Audio/GeneratedSoundBanks/Windows/General.json
+Project Grimhold/Assets/StreamingAssets/Audio/GeneratedSoundBanks/Windows/General.txt
+Project Grimhold/Assets/StreamingAssets/Audio/GeneratedSoundBanks/Wwise_IDs.h
+```
+
+#### Classification evidence
+
+- path → UI: Project Grimhold/Assets/Data/Minimap/CatacombsMinimapLayout.asset
+- path → World &amp; Visibility: Project Grimhold/Assets/Data/Minimap/CatacombsMinimapLayout.asset
+- path → Audio: Project Grimhold/Assets/StreamingAssets/Audio/GeneratedSoundBanks/Mac/General.bnk
+- path → Audio: Project Grimhold/Assets/StreamingAssets/Audio/GeneratedSoundBanks/Mac/General.json
+- path → Audio: Project Grimhold/Assets/StreamingAssets/Audio/GeneratedSoundBanks/Mac/General.txt
+- path → Audio: Project Grimhold/Assets/StreamingAssets/Audio/GeneratedSoundBanks/Windows/General.bnk
+- path → Audio: Project Grimhold/Assets/StreamingAssets/Audio/GeneratedSoundBanks/Windows/General.json
+- path → Audio: Project Grimhold/Assets/StreamingAssets/Audio/GeneratedSoundBanks/Windows/General.txt
+- path → Audio: Project Grimhold/Assets/StreamingAssets/Audio/GeneratedSoundBanks/Wwise\_IDs.h
+- message-term → Audio: audio
+
+#### Diagnostics
+
+- **ambiguous-kind:** No supported explicit type or anchored historical action. Inspect this commit diff; use an action and object or a Conventional Commit type in future messages.
 
 ### b1f794e06d327ad76229ee0bf595ca23b9d0a607
 
@@ -252,6 +1667,54 @@ Project Grimhold/Assets/Tests/EditMode/Editor/Commerce/BuybackLedgerTests.cs
 - path → Build &amp; Tooling: Project Grimhold/Assets/Tests/EditMode/Editor/Commerce/BuybackLedgerTests.cs
 - path → Tests: Project Grimhold/Assets/Tests/EditMode/Editor/Commerce/BuybackLedgerTests.cs
 - message-term → Tests: test
+
+#### Diagnostics
+
+- No classification ambiguity detected.
+
+### c984401508fe50165f506d9ddfa19f5af7e53cc0
+
+[c984401508fe50165f506d9ddfa19f5af7e53cc0](https://github.com/Astro-Rift-Games/ProjectGrimhold/commit/c984401508fe50165f506d9ddfa19f5af7e53cc0)
+
+Date: 2026-12-08T17:36:20-03:00 · Classification: Features (inferred) · Systems: Audio
+
+Flags: primary or unclassified
+
+#### Original subject
+
+```text
+add audio - slime
+```
+
+#### Original body
+
+```text
+
+```
+
+#### Changed paths
+
+```text
+Project Grimhold/Assets/StreamingAssets/Audio/GeneratedSoundBanks/Mac/General.bnk
+Project Grimhold/Assets/StreamingAssets/Audio/GeneratedSoundBanks/Mac/General.json
+Project Grimhold/Assets/StreamingAssets/Audio/GeneratedSoundBanks/Mac/General.txt
+Project Grimhold/Assets/StreamingAssets/Audio/GeneratedSoundBanks/Windows/General.bnk
+Project Grimhold/Assets/StreamingAssets/Audio/GeneratedSoundBanks/Windows/General.json
+Project Grimhold/Assets/StreamingAssets/Audio/GeneratedSoundBanks/Windows/General.txt
+Project Grimhold/Assets/StreamingAssets/Audio/GeneratedSoundBanks/Wwise_IDs.h
+```
+
+#### Classification evidence
+
+- subject-action → Features: add audio - slime
+- path → Audio: Project Grimhold/Assets/StreamingAssets/Audio/GeneratedSoundBanks/Mac/General.bnk
+- path → Audio: Project Grimhold/Assets/StreamingAssets/Audio/GeneratedSoundBanks/Mac/General.json
+- path → Audio: Project Grimhold/Assets/StreamingAssets/Audio/GeneratedSoundBanks/Mac/General.txt
+- path → Audio: Project Grimhold/Assets/StreamingAssets/Audio/GeneratedSoundBanks/Windows/General.bnk
+- path → Audio: Project Grimhold/Assets/StreamingAssets/Audio/GeneratedSoundBanks/Windows/General.json
+- path → Audio: Project Grimhold/Assets/StreamingAssets/Audio/GeneratedSoundBanks/Windows/General.txt
+- path → Audio: Project Grimhold/Assets/StreamingAssets/Audio/GeneratedSoundBanks/Wwise\_IDs.h
+- message-term → Audio: audio
 
 #### Diagnostics
 

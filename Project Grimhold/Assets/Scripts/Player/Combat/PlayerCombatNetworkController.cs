@@ -1242,7 +1242,10 @@ public sealed class PlayerCombatNetworkController : NetworkBehaviour,
                 Sequence = CombatFeedbackSequence,
                 TargetIdValue = targetId.Value,
                 HitPoint = hitPoint,
-                WeaponCatalogIndexPlusOne = weaponTag.WeaponCatalogIndexPlusOne
+                WeaponCatalogIndexPlusOne = weaponTag.WeaponCatalogIndexPlusOne,
+                HitDirection = hitDirection,
+                SourceSlotValue = (byte)weaponTag.SourceSlot,
+                AttackTypePlusOne = weaponTag.HasWeaponTag ? (byte)((int)weaponTag.AttackType + 1) : (byte)0
             };
         }
         RPC_ReceiveCombatFeedback(

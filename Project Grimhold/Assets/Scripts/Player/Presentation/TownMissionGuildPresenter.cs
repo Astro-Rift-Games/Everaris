@@ -30,6 +30,8 @@ public sealed class TownMissionGuildPresenter : NetworkBehaviour
     private bool _isRefreshing;
     private bool _claimInFlight;
     private string _lastRenderedRotationWindowId;
+    private string _lastRenderedWeeklyWindowId;
+    private long _lastWeeklyTimerSecond = -1L;
     private MissionDefinition _selectedMission;
 
     public TownMissionGuildView View => _view;
@@ -102,9 +104,20 @@ public sealed class TownMissionGuildPresenter : NetworkBehaviour
         if (_store != null && _store.IsAvailable)
         {
             string activeWindowId = _store.GetCurrentDailyRotationWindow().WindowId;
-            if (!string.Equals(activeWindowId, _lastRenderedRotationWindowId, StringComparison.Ordinal))
+            WeeklyRotationWindow weeklyWindow = _store.GetCurrentWeeklyRotationWindow();
+            if (!string.Equals(activeWindowId, _lastRenderedRotationWindowId, StringComparison.Ordinal) ||
+                !string.Equals(weeklyWindow.WindowId, _lastRenderedWeeklyWindowId, StringComparison.Ordinal))
             {
                 Refresh();
+            }
+            else if (_view.ActiveTab == GuildViewTab.Weekly)
+            {
+                long nowSec = _store.MissionClock.UtcNow.ToUnixTimeSeconds();
+                if (nowSec != _lastWeeklyTimerSecond)
+                {
+                    _lastWeeklyTimerSecond = nowSec;
+                    _view.PresentWeeklyCycleTimer(weeklyWindow.GetRemainingTime(_store.MissionClock.UtcNow), visible: true);
+                }
             }
         }
     }
@@ -289,6 +302,9 @@ public sealed class TownMissionGuildPresenter : NetworkBehaviour
 
         if (_view != null)
         {
+            var catalog = _missionCatalog != null ? _missionCatalog : _store.MissionCatalog;
+            _store.EnsureWeeklyMissionsCurrent(catalog);
+            _ = SyncRemoteWeeklyStateAsync(catalog);
             _view.ShowFeedback(string.Empty);
             _view.Open();
             Refresh();
@@ -378,19 +394,37 @@ public sealed class TownMissionGuildPresenter : NetworkBehaviour
                 ? _store.GetDailyOfferedMissions(catalog)
                 : Array.Empty<MissionDefinition>();
             _lastRenderedRotationWindowId = _store.GetCurrentDailyRotationWindow().WindowId;
+            WeeklyRotationWindow weeklyWindow = _store.GetCurrentWeeklyRotationWindow();
+            _lastRenderedWeeklyWindowId = weeklyWindow.WindowId;
+            _lastWeeklyTimerSecond = _store.MissionClock.UtcNow.ToUnixTimeSeconds();
 
             var activeMissions = _store.GetActiveMissions();
-            int activeCount = activeMissions.Count(m => m.State == MissionState.Activa || m.State == MissionState.PendienteDeReclamar);
+            int activeCount = _store.CountOccupiedContractSlots(activeMissions, catalog);
             MissionRank currentRank = _store.GuildRank;
 
             _view.PresentHeader(_store.GetGuildRankProgress(), _store.GuildReputation, activeCount, MaxActiveContracts);
+            _view.PresentWeeklyCycleTimer(
+                weeklyWindow.GetRemainingTime(_store.MissionClock.UtcNow),
+                visible: _view.ActiveTab == GuildViewTab.Weekly);
 
             // Filter missions according to active tab
             List<MissionDefinition> displayList = new List<MissionDefinition>();
 
             if (catalog != null)
             {
-                if (_view.ActiveTab == GuildViewTab.Available)
+                if (_view.ActiveTab == GuildViewTab.Weekly)
+                {
+                    IReadOnlyList<MissionDefinition> weeklyMissions = _store.GetWeeklyMissions(catalog);
+                    activeMissions = _store.GetActiveMissions();
+                    for (int i = 0; i < weeklyMissions.Count; i++)
+                    {
+                        if (weeklyMissions[i] != null)
+                        {
+                            displayList.Add(weeklyMissions[i]);
+                        }
+                    }
+                }
+                else if (_view.ActiveTab == GuildViewTab.Available)
                 {
                     var addedIds = new HashSet<string>(StringComparer.Ordinal);
 
@@ -424,11 +458,12 @@ public sealed class TownMissionGuildPresenter : NetworkBehaviour
                         }
                     }
                 }
-                else // Active tab: accepted contracts remain active even after rotation changes (Doc 12 §12.1)
+                else // Active tab: accepted normal/unique contracts (weeklies live in dedicated Weekly tab)
                 {
                     for (int i = 0; i < catalog.DefinitionCount; i++)
                     {
                         if (!catalog.TryGetByIndex(i, out var def) || def == null) continue;
+                        if (!MissionLifecycleRules.CountsTowardActiveContractSlotLimit(def.Type)) continue;
 
                         var instance = activeMissions.FirstOrDefault(m => m.MissionId == def.MissionId);
                         bool isActive = instance != null && (instance.State == MissionState.Activa || instance.State == MissionState.PendienteDeReclamar);
@@ -467,12 +502,23 @@ public sealed class TownMissionGuildPresenter : NetworkBehaviour
         var instance = activeMissions.FirstOrDefault(m => m.MissionId == _selectedMission.MissionId);
         bool isBlocked = MissionLifecycleRules.IsBlockedInCurrentRotation(_selectedMission.Type, instance, _lastRenderedRotationWindowId);
 
-        bool canAccept = !isBlocked && activeCount < MaxActiveContracts && _selectedMission.RankRequired <= _store.GuildRank;
-        bool canAbandon = instance != null && instance.State == MissionState.Activa;
+        bool canAccept = MissionLifecycleRules.RequiresManualAcceptance(_selectedMission.Type) &&
+                         !isBlocked &&
+                         activeCount < MaxActiveContracts &&
+                         _selectedMission.RankRequired <= _store.GuildRank;
+        bool canAbandon = MissionLifecycleRules.CanAbandonMission(_selectedMission.Type, instance);
         bool canClaim = instance != null && instance.State == MissionState.PendienteDeReclamar;
 
         string claimWarning = null;
-        if (canClaim)
+        if (instance != null && instance.PendingClaim != null)
+        {
+            // A claim the backend may already hold: never gated on local possession (the delivered units may already be gone), never
+            // abandoned; pressing Claim resumes the same request (FIX-104 N1, N5).
+            canAbandon = false;
+            canClaim = true;
+            claimWarning = PendingClaimMessage;
+        }
+        else if (canClaim)
         {
             if (!_store.CanClaimMission(_selectedMission, out string failureReason))
             {
@@ -502,17 +548,20 @@ public sealed class TownMissionGuildPresenter : NetworkBehaviour
         }
         _selectedMission = def;
         if (_store == null || _view == null) return;
+        var catalog = _missionCatalog != null ? _missionCatalog : _store.MissionCatalog;
         var activeMissions = _store.GetActiveMissions();
-        int activeCount = activeMissions.Count(m => m.State == MissionState.Activa || m.State == MissionState.PendienteDeReclamar);
+        int activeCount = _store.CountOccupiedContractSlots(activeMissions, catalog);
         PresentSelectedDetails(activeMissions, activeCount);
     }
 
     public void OnAcceptRequested(MissionDefinition def)
     {
         if (def == null || _store == null) return;
+        if (!MissionLifecycleRules.RequiresManualAcceptance(def.Type)) return;
 
+        var catalog = _missionCatalog != null ? _missionCatalog : _store.MissionCatalog;
         var activeMissions = _store.GetActiveMissions();
-        int activeCount = activeMissions.Count(m => m.State == MissionState.Activa || m.State == MissionState.PendienteDeReclamar);
+        int activeCount = _store.CountOccupiedContractSlots(activeMissions, catalog);
 
         if (activeCount >= MaxActiveContracts)
         {
@@ -525,6 +574,12 @@ public sealed class TownMissionGuildPresenter : NetworkBehaviour
         {
             _view.ShowFeedback($"Contrato '{def.Title}' aceptado.");
             Refresh();
+        }
+        else if (result == StashOperationResult.BlockedInCurrentRotation)
+        {
+            _view.ShowFeedback(
+                $"El contrato '{def.Title}' está cerrado en la rotación actual. Se podrá aceptar de nuevo a partir de la próxima rotación.",
+                isError: true);
         }
         else
         {
@@ -544,15 +599,25 @@ public sealed class TownMissionGuildPresenter : NetworkBehaviour
         }
         else
         {
-            _view.ShowFeedback($"Error al abandonar contrato: {result}", isError: true);
+            _view.ShowFeedback(
+                result == StashOperationResult.ClaimPending
+                    ? "No podés abandonar un contrato con un reclamo pendiente de confirmación con el servidor."
+                    : $"Error al abandonar contrato: {result}",
+                isError: true);
         }
     }
+
+    private const string PendingClaimMessage =
+        "Reclamo pendiente de confirmación con el servidor. Pulsá Reclamar para reintentar: no se perderá la recompensa.";
 
     public void OnClaimRequested(MissionDefinition def)
     {
         if (def == null || _store == null || _claimInFlight) return;
 
-        if (!_store.CanClaimMission(def, out string reason))
+        // A pending claim is resumed as it is: the local possession check cannot apply, because the backend may already have consumed
+        // the delivered units and a reconcile may have hydrated a loadout without them (FIX-104 N1, N4).
+        bool pending = _store.GetPendingClaim(def.MissionId) != null;
+        if (!pending && !_store.CanClaimMission(def, out string reason))
         {
             _view.ShowFeedback(reason, isError: true);
             return;
@@ -597,6 +662,33 @@ public sealed class TownMissionGuildPresenter : NetworkBehaviour
         finally
         {
             _claimInFlight = false;
+        }
+    }
+
+    private async System.Threading.Tasks.Task SyncRemoteWeeklyStateAsync(MissionDefinitionCatalog catalog)
+    {
+        if (!Application.isPlaying ||
+            ApplicationAuthContext.Instance == null ||
+            string.IsNullOrEmpty(ApplicationAuthContext.Instance.Token))
+        {
+            return;
+        }
+
+        var config = Grimhold.Backend.BackendConfigurationProvider.Resolve();
+        if (config == null) return;
+
+        try
+        {
+            var (success, data, _) = await Grimhold.Backend.MissionClient.GetWeeklyMissionsAsync(
+                config, ApplicationAuthContext.Instance.Token);
+            if (success && data != null && _store != null && _store.IsAvailable)
+            {
+                _store.ApplyRemoteWeeklyMissions(data, catalog);
+            }
+        }
+        catch (Exception ex)
+        {
+            Debug.LogWarning($"[TownMissionGuildPresenter] Failed to sync remote weekly missions: {ex.Message}");
         }
     }
 

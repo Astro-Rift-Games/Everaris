@@ -98,6 +98,7 @@ GameObject:
   - component: {fileID: 2922473690649630954}
   - component: {fileID: 1274196193795022588}
   - component: {fileID: 3300000000000000013}
+  - component: {fileID: 1650781181158943507}
   m_Layer: 8
   m_Name: LockedChest
   m_TagString: Untagged
@@ -387,6 +388,19 @@ MonoBehaviour:
     _pitch: 1
     _spatialBlend: 1
     _loop: 0
+--- !u!114 &1650781181158943507
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 3300000000000000001}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 34ba1e7c55250448e8164f48d36aa838, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::AudioProperties
+  audioSurface: 13
 --- !u!1 &3300000000000000010
 GameObject:
   m_ObjectHideFlags: 0

@@ -152,7 +152,14 @@ resolved exit is released), Controlled Return, `Extracted` with a completed comm
 Return-authorized, and known terminal profiles are never eligible. A recovered `Extracted` participant gets its avatar
 Input Authority back so `RPC_CommitExtractionOnInputAuthority` and the ACK complete on the
 replacement Host; the republish is idempotent through the `(raidGenerationId, profileId,
-resultSequence)` receipt (backend `alreadyPublished`/`alreadySecured`, local `AlreadySecured`).
+resultSequence)` receipt (backend `alreadyPublished`/`alreadySecured`, local `AlreadySecured`). The republish is rebuilt by the
+replacement Host from the restored avatar, and the admitted loot provenance of FIX-104 is Host-side, non-networked data that a Host
+Migration does not restore (`ExtractionArchitecture.md`, "Loot provenance in the extraction commit"): a republished result may
+therefore carry **weaker provenance** than the first publication (carried-in units resolve to `town`; never stronger, so it is fail
+closed). Because the republish comparison ignores provenance (stackables are compared by total per `lootId`, equipment and gems
+exactly), **the backend keeps the first stored result** and answers `alreadyPublished`: the first publication, made by the Host that
+still had the admitted provenance, wins, and a republish with different provenance never replaces it. Only a difference in `lootId`,
+amount or modifiers is `RESULT_CONFLICT` (`LocalPlayerPersistenceArchitecture.md`, "Republish after Host Migration (FIX-51)").
 Once complete it follows the normal terminal path. If it does not rebind before sealing, its
 participant and avatar are kept (authority cleared, terminal/no-rejoin, never despawned), the same
 as a non-migration disconnect with a pending commit. The promoted Host's own local profile uses the same rebind path as any

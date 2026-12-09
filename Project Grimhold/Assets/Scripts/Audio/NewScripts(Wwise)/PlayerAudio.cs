@@ -13,6 +13,12 @@ public sealed class PlayerAudio : MonoBehaviour, IWwiseWeaponAudioSink
     [SerializeField] private PlayerWeaponEquipmentNetworkController _equipmentSource;
     [SerializeField] private PlayerCombatNetworkController _combatController;
     [SerializeField] private PlayerMovementNetworkController _movementController;
+    [SerializeField] private EntityRegistry _entityRegistry;
+
+    [Header("Environment Impact Detection")]
+    [Tooltip("Indestructible world obstacle layers checked on melee swing release for Attack_Hit_Main/Off.")]
+    [SerializeField] private LayerMask _obstacleLayers = 1 << 6 | 1 << 11;
+    [SerializeField, Min(0.1f)] private float _sceneryCheckRadius = 0.8f;
 
     [Header("Wwise Weapon Events (Optional Overrides)")]
     [Tooltip("Optional Wwise Picker reference for Equip_Weapon_Main. Falls back to precomputed numeric ID when unassigned.")]
@@ -26,6 +32,12 @@ public sealed class PlayerAudio : MonoBehaviour, IWwiseWeaponAudioSink
 
     [Tooltip("Optional Wwise Picker reference for Attack_Swing_Off. Falls back to precomputed numeric ID when unassigned.")]
     [SerializeField] private AK.Wwise.Event _attackSwingOffEvent;
+
+    [Tooltip("Optional Wwise Picker reference for Attack_Hit_Main. Falls back to precomputed numeric ID when unassigned.")]
+    [SerializeField] private AK.Wwise.Event _attackHitMainEvent;
+
+    [Tooltip("Optional Wwise Picker reference for Attack_Hit_Off. Falls back to precomputed numeric ID when unassigned.")]
+    [SerializeField] private AK.Wwise.Event _attackHitOffEvent;
 
     [Tooltip("Optional Wwise Picker reference for Weapon_Charge_Main. Falls back to precomputed numeric ID when unassigned.")]
     [SerializeField] private AK.Wwise.Event _weaponChargeMainEvent;
@@ -46,6 +58,8 @@ public sealed class PlayerAudio : MonoBehaviour, IWwiseWeaponAudioSink
     private readonly Dictionary<LootDefinition, uint> _switchIdCache = new();
 
     private int _lastPolledRevision = int.MinValue;
+    private int _lastImpactSequence = int.MinValue;
+    private int _lastObservedImpactSequence = int.MinValue;
     private uint _lastSentMainSwitchId;
     private uint _lastSentOffSwitchId;
     private bool _isSubscribed;
@@ -226,12 +240,107 @@ public sealed class PlayerAudio : MonoBehaviour, IWwiseWeaponAudioSink
             if (cue.Attack.AttackType == AttackType.Melee)
             {
                 ActiveSink.PostAttackSwing(hand);
+                TryPostIndestructibleObstacleHit(hand, cue.Attack, cue.WeaponSwitchId);
             }
             else
             {
                 ActiveSink.PostWeaponRelease(hand);
             }
         }
+    }
+
+    internal void OnCombatFeedbackResolved(CombatPresentationEvent feedback)
+    {
+        if (feedback.Kind != CombatFeedbackKind.ConfirmedImpact ||
+            feedback.AppliedDamage <= 0f ||
+            feedback.AttackType != AttackType.Melee)
+        {
+            return;
+        }
+
+        if (feedback.Sequence <= _lastImpactSequence)
+        {
+            return;
+        }
+
+        _lastImpactSequence = feedback.Sequence;
+        WeaponAudioHand hand = ResolveHand(feedback.SourceSlot);
+        uint weaponSwitchId = ResolveWeaponSwitchIdByCatalogIndex(feedback.WeaponCatalogIndexPlusOne);
+        DispatchMeleeTargetImpact(hand, weaponSwitchId, feedback.TargetId, feedback.HitPoint, feedback.HitDirection);
+    }
+
+    internal void OnObservedImpactPresented(ObservedImpactSnapshot impact)
+    {
+        if (impact.IsRanged || impact.Sequence <= _lastObservedImpactSequence)
+        {
+            return;
+        }
+
+        _lastObservedImpactSequence = impact.Sequence;
+        WeaponAudioHand hand = impact.IsOffHand ? WeaponAudioHand.Off : WeaponAudioHand.Main;
+        uint weaponSwitchId = ResolveWeaponSwitchIdByCatalogIndex(impact.WeaponCatalogIndexPlusOne);
+        DispatchMeleeTargetImpact(hand, weaponSwitchId, impact.TargetId, impact.HitPoint, impact.HitDirection);
+    }
+
+    internal void DispatchMeleeTargetImpact(
+        WeaponAudioHand hand,
+        uint weaponSwitchId,
+        EntityId targetId,
+        Vector2 hitPoint,
+        Vector2 hitDirection)
+    {
+        ResolveRunnerRegistry();
+        if (_entityRegistry == null || targetId.Value == 0 ||
+            !_entityRegistry.TryGetDamageable(targetId, out IDamageable damageable) ||
+            damageable is not Component targetComponent)
+        {
+            return;
+        }
+
+        DispatchMeleeTargetImpact(hand, weaponSwitchId, targetComponent.transform, hitPoint, hitDirection);
+    }
+
+    internal void DispatchMeleeTargetImpact(
+        WeaponAudioHand hand,
+        uint weaponSwitchId,
+        Transform targetTransform,
+        Vector2 hitPoint,
+        Vector2 hitDirection)
+    {
+        if (targetTransform == null || AudioMaterialResolver.ShouldSuppressWeaponImpactAudio(targetTransform))
+        {
+            return;
+        }
+
+        AudioSurface surface = AudioMaterialResolver.ResolveTargetSurface(targetTransform, hitDirection, AudioSurface.Cloth);
+        uint materialSwitchId = WwiseIdHash.GetMaterialSwitchId(surface);
+        ActiveSink.PostAttackHit(
+            hand,
+            weaponSwitchId,
+            materialSwitchId,
+            new Vector3(hitPoint.x, hitPoint.y, transform.position.z));
+    }
+
+    private void TryPostIndestructibleObstacleHit(WeaponAudioHand hand, in AttackPerformedEvent attack, uint weaponSwitchId)
+    {
+        Vector2 origin = attack.Origin != Vector2.zero ? attack.Origin : (Vector2)transform.position;
+        if (!AudioMaterialResolver.TryResolveIndestructibleObstacle(
+                origin,
+                attack.Direction,
+                _sceneryCheckRadius,
+                _obstacleLayers,
+                out Vector2 contactPoint,
+                out AudioSurface obstacleSurface))
+        {
+            return;
+        }
+
+        uint materialSwitchId = WwiseIdHash.GetMaterialSwitchId(obstacleSurface);
+        ActiveSink.PostAttackHit(
+            hand,
+            weaponSwitchId,
+            materialSwitchId,
+            new Vector3(contactPoint.x, contactPoint.y, transform.position.z));
     }
 
     public void SetWeaponSwitch(WeaponAudioHand hand, uint weaponSwitchId)
@@ -267,6 +376,24 @@ public sealed class PlayerAudio : MonoBehaviour, IWwiseWeaponAudioSink
         PostEventIfInitialized(ResolveEventId(
             hand == WeaponAudioHand.Main ? _attackSwingMainEvent : _attackSwingOffEvent,
             hand == WeaponAudioHand.Main ? WwiseIdHash.AttackSwingMainEventId : WwiseIdHash.AttackSwingOffEventId));
+    }
+
+    public void PostAttackHit(WeaponAudioHand hand, uint weaponSwitchId, uint materialSwitchId, Vector3 worldPosition)
+    {
+        uint eventId = ResolveEventId(
+            hand == WeaponAudioHand.Main ? _attackHitMainEvent : _attackHitOffEvent,
+            hand == WeaponAudioHand.Main ? WwiseIdHash.AttackHitMainEventId : WwiseIdHash.AttackHitOffEventId);
+        uint weaponGroupId = hand == WeaponAudioHand.Main
+            ? WwiseIdHash.WeaponMainSwitchGroupId
+            : WwiseIdHash.WeaponOffSwitchGroupId;
+
+        WwiseOneShotEmitterPool.PostAtPosition(
+            worldPosition,
+            eventId,
+            WwiseIdHash.MaterialSwitchGroupId,
+            materialSwitchId,
+            weaponGroupId,
+            weaponSwitchId);
     }
 
     public uint PostWeaponCharge(WeaponAudioHand hand)
@@ -413,6 +540,27 @@ public sealed class PlayerAudio : MonoBehaviour, IWwiseWeaponAudioSink
         _ => 4
     };
 
+    private uint ResolveWeaponSwitchIdByCatalogIndex(int weaponCatalogIndexPlusOne)
+    {
+        if (weaponCatalogIndexPlusOne <= 0 ||
+            _equipmentSource == null ||
+            !_equipmentSource.TryGetWeaponByCatalogIndexPlusOne(weaponCatalogIndexPlusOne, out LootDefinition loot) ||
+            loot == null)
+        {
+            return WwiseIdHash.InvalidId;
+        }
+
+        return ResolveSwitchId(loot);
+    }
+
+    private void ResolveRunnerRegistry()
+    {
+        if (_entityRegistry == null && _combatController != null && _combatController.Runner != null)
+        {
+            _entityRegistry = _combatController.Runner.GetComponent<EntityRegistry>();
+        }
+    }
+
     private void SubscribeCombatEvents()
     {
         if (_isSubscribed || _combatController == null)
@@ -422,6 +570,8 @@ public sealed class PlayerAudio : MonoBehaviour, IWwiseWeaponAudioSink
 
         _combatController.AttackPerformed += OnAttackPerformed;
         _combatController.AttackPresentationResumed += OnAttackPresentationResumed;
+        _combatController.CombatFeedbackResolved += OnCombatFeedbackResolved;
+        _combatController.ObservedImpactPresented += OnObservedImpactPresented;
         _isSubscribed = true;
     }
 
@@ -434,6 +584,8 @@ public sealed class PlayerAudio : MonoBehaviour, IWwiseWeaponAudioSink
 
         _combatController.AttackPerformed -= OnAttackPerformed;
         _combatController.AttackPresentationResumed -= OnAttackPresentationResumed;
+        _combatController.CombatFeedbackResolved -= OnCombatFeedbackResolved;
+        _combatController.ObservedImpactPresented -= OnObservedImpactPresented;
         _isSubscribed = false;
     }
 
@@ -469,6 +621,8 @@ public sealed class PlayerAudio : MonoBehaviour, IWwiseWeaponAudioSink
         }
 
         _lastPolledRevision = int.MinValue;
+        _lastImpactSequence = int.MinValue;
+        _lastObservedImpactSequence = int.MinValue;
         _lastSentMainSwitchId = WwiseIdHash.InvalidId;
         _lastSentOffSwitchId = WwiseIdHash.InvalidId;
     }

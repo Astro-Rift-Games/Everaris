@@ -294,9 +294,17 @@ public sealed class TownGemImbueSession : IDisposable
 
     private void OnSucceeded()
     {
+        string txId = Request.transactionId;
         _pieceId = null;
         _gemId = null;
         Request = default;
+        if (!string.IsNullOrEmpty(txId))
+        {
+            TownMissionProgressReporter.TryReportTownActivity(
+                _store,
+                TownMissionActivityTargets.GemOperation,
+                $"imbue:{txId}");
+        }
     }
 
     private void OnFlowChanged()

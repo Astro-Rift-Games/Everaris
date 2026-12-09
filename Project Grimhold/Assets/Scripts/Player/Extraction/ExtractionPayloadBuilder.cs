@@ -229,12 +229,14 @@ internal static class ExtractionPayloadBuilder
         out List<StashItem> items,
         string expeditionId = null,
         string origin = null,
-        int[] aggregateDungeonAmounts = null)
+        int[] aggregateDungeonAmounts = null,
+        ProvenanceStack[][] aggregateProvenance = null)
     {
         items = new List<StashItem>();
         if (catalog == null || aggregateIndices == null || aggregateAmounts == null || unitIndices == null || unitWords == null ||
             aggregateIndices.Length != aggregateAmounts.Length || unitWords.Length != unitIndices.Length * WordsPerUnit ||
-            (aggregateDungeonAmounts != null && aggregateDungeonAmounts.Length != aggregateIndices.Length))
+            (aggregateDungeonAmounts != null && aggregateDungeonAmounts.Length != aggregateIndices.Length) ||
+            (aggregateProvenance != null && aggregateProvenance.Length != aggregateIndices.Length))
         {
             items = null;
             return false;
@@ -250,7 +252,8 @@ internal static class ExtractionPayloadBuilder
                 return false;
             }
 
-            items.Add(new StashItem(definition.LootId, 1, -1, instance, expeditionId, origin));
+            // Equipment units are instances: they never carry provenance, locally or on the wire.
+            items.Add(new StashItem(definition.LootId, 1, -1, instance));
         }
 
         for (int entry = 0; entry < aggregateIndices.Length; entry++)
@@ -262,7 +265,46 @@ internal static class ExtractionPayloadBuilder
                 return false;
             }
 
-            if (aggregateDungeonAmounts != null)
+            if (definition.GemDefinition != null)
+            {
+                // A gem never carries provenance: the backend rejects it on the result item and issues the gem instance itself, so a
+                // carried and a looted gem travel as one plain stack exactly as before provenance existed.
+                items.Add(new StashItem(definition.LootId, aggregateAmounts[entry], -1));
+            }
+            else if (aggregateProvenance != null)
+            {
+                // The resolved split (Raid Dungeon, carried-in provenance, Town): every stack keeps its own expedition and the
+                // stacks must add up to the aggregate exactly, so a unit is never created, lost or relabeled.
+                ProvenanceStack[] stacks = aggregateProvenance[entry];
+                long sum = 0;
+                if (stacks != null)
+                {
+                    foreach (ProvenanceStack stack in stacks) sum += stack.Amount;
+                }
+
+                if (stacks == null || stacks.Length == 0 || sum != aggregateAmounts[entry])
+                {
+                    items = null;
+                    return false;
+                }
+
+                foreach (ProvenanceStack stack in stacks)
+                {
+                    if (stack.Amount <= 0)
+                    {
+                        items = null;
+                        return false;
+                    }
+
+                    bool dungeon = ItemProvenance.IsDungeon(stack.Origin);
+                    string stackExpedition = dungeon
+                        ? (string.IsNullOrEmpty(stack.ExpeditionId) ? expeditionId : stack.ExpeditionId)
+                        : string.Empty;
+                    items.Add(new StashItem(definition.LootId, stack.Amount, -1, null, stackExpedition,
+                        dungeon ? ItemProvenance.DungeonToken : ItemProvenance.TownToken));
+                }
+            }
+            else if (aggregateDungeonAmounts != null)
             {
                 int dungeonAmount = aggregateDungeonAmounts[entry];
                 int totalAmount = aggregateAmounts[entry];
@@ -274,18 +316,24 @@ internal static class ExtractionPayloadBuilder
 
                 if (dungeonAmount > 0)
                 {
-                    items.Add(new StashItem(definition.LootId, dungeonAmount, -1, null, expeditionId, MissionProgressEngine.DungeonOriginToken));
+                    items.Add(new StashItem(definition.LootId, dungeonAmount, -1, null, expeditionId, ItemProvenance.DungeonToken));
                 }
 
                 int townAmount = totalAmount - dungeonAmount;
                 if (townAmount > 0)
                 {
-                    items.Add(new StashItem(definition.LootId, townAmount, -1, null, string.Empty, "Town"));
+                    items.Add(new StashItem(definition.LootId, townAmount, -1, null, string.Empty, ItemProvenance.TownToken));
                 }
+            }
+            else if (ItemProvenance.IsDungeon(origin))
+            {
+                // An explicit caller-declared Dungeon origin is the only way to label a whole aggregate Dungeon.
+                items.Add(new StashItem(definition.LootId, aggregateAmounts[entry], -1, null, expeditionId, ItemProvenance.DungeonToken));
             }
             else
             {
-                items.Add(new StashItem(definition.LootId, aggregateAmounts[entry], -1, null, expeditionId, origin));
+                // Fail closed: when the split could not be resolved nothing is labeled Dungeon.
+                items.Add(new StashItem(definition.LootId, aggregateAmounts[entry], -1, null, string.Empty, ItemProvenance.TownToken));
             }
         }
 

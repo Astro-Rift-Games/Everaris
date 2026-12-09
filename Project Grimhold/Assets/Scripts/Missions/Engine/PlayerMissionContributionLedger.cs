@@ -69,6 +69,7 @@ public sealed class PlayerMissionContributionLedger : NetworkBehaviour
         if (context != null && context.Store != null && context.Store.ProfileId == profileId)
         {
             context.Store.TryApplyMissionProgress(ev);
+            TownMissionProgressReporter.TrySyncContributionRemote(ev, context.Store);
         }
     }
 
@@ -76,11 +77,11 @@ public sealed class PlayerMissionContributionLedger : NetworkBehaviour
     /// Called by the State Authority whenever a player's Raid inventory changes for an item,
     /// synchronizing dynamic Dungeon-origin resource possession on the owning Input Authority.
     /// </summary>
-    public void SyncRaidResourcePossession(string lootId, int currentDungeonAmount)
+    public void SyncRaidResourcePossession(string lootId, int currentDungeonAmount, int sameExpeditionAmount)
     {
         if (!HasStateAuthority || string.IsNullOrEmpty(lootId)) return;
 
-        Rpc_SyncRaidResourcePossession(lootId, currentDungeonAmount);
+        Rpc_SyncRaidResourcePossession(lootId, currentDungeonAmount, sameExpeditionAmount);
     }
 
     /// <summary>
@@ -104,11 +105,13 @@ public sealed class PlayerMissionContributionLedger : NetworkBehaviour
         var ledger = participant.GetComponent<PlayerMissionContributionLedger>();
         if (ledger == null) return;
 
-        ledger.SyncRaidResourcePossession(lootId.Value, receiver.GetDungeonOriginLootAmount(lootId));
+        // CON_E_005 counts Dungeon units of any expedition (Raid Dungeon plus carried-in Dungeon units); CON_E_006 the most of one.
+        receiver.TryGetRaidDungeonPossession(lootId, out int anyExpedition, out int sameExpedition);
+        ledger.SyncRaidResourcePossession(lootId.Value, anyExpedition, sameExpedition);
     }
 
     [Rpc(RpcSources.StateAuthority, RpcTargets.InputAuthority)]
-    private void Rpc_SyncRaidResourcePossession(NetworkString<_32> lootId, int currentDungeonAmount)
+    private void Rpc_SyncRaidResourcePossession(NetworkString<_32> lootId, int currentDungeonAmount, int sameExpeditionAmount)
     {
         if (_participant == null || string.IsNullOrEmpty(_participant.ProfileId.Value)) return;
 
@@ -116,7 +119,7 @@ public sealed class PlayerMissionContributionLedger : NetworkBehaviour
         var context = FindAnyObjectByType<ApplicationStashContext>();
         if (context != null && context.Store != null && context.Store.ProfileId == profileId)
         {
-            context.Store.TrySyncRaidResourcePossession(lootId.Value, currentDungeonAmount);
+            context.Store.TrySyncRaidResourcePossession(lootId.Value, currentDungeonAmount, sameExpeditionAmount);
         }
     }
 }

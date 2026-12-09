@@ -118,7 +118,7 @@ public sealed class MissionDefinitionCatalog : ScriptableObject
         for (int i = 0; i < _sortedDefinitions.Count; i++)
         {
             var def = _sortedDefinitions[i];
-            if (def != null && def.RankRequired <= maxRank)
+            if (def != null && def.Type != MissionType.Semanal && def.RankRequired <= maxRank)
             {
                 result.Add(def);
             }

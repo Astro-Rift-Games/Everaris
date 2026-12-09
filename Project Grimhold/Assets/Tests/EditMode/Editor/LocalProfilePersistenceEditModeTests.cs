@@ -175,7 +175,7 @@ public sealed class LocalProfilePersistenceEditModeTests
         int eventCount = 0;
         store.ProfileCommitted += _ => eventCount++;
         var receipt = new ExtractionReceipt("raid-1", profile, 1);
-        var items = new[] { new StashItem(new LootId("coins"), 3) };
+        var items = new[] { new StashItem(new LootId("coins"), 3, -1, origin: "Dungeon") }; // origin is explicit: no origin means Town since FIX-104
         var expectedLoadout = new[] { new StashItem(new LootId("coins"), 3, 0, null, "raid-1", "Dungeon") };
 
         Assert.That(store.TryCommitExtraction(receipt, items, new PreparedEquipmentLoadout(), 0, 1, 0), Is.EqualTo(StashOperationResult.Success));
@@ -201,7 +201,7 @@ public sealed class LocalProfilePersistenceEditModeTests
         initial.Stash.Add(new StashItem(new LootId("RES_WITHERED_BONE"), 2, 4));
         Assert.That(repository.TrySave(initial, out string initialError), Is.True, initialError);
         var receipt = new ExtractionReceipt("raid-failure", profile, 1);
-        var items = new[] { new StashItem(new LootId("coins"), 5) };
+        var items = new[] { new StashItem(new LootId("coins"), 5, -1, origin: "Dungeon") }; // origin is explicit: no origin means Town since FIX-104
         var expectedLoadout = new[] { new StashItem(new LootId("coins"), 5, 0, null, "raid-failure", "Dungeon") };
 
         files.FailWrites = true;
@@ -292,7 +292,7 @@ public sealed class LocalProfilePersistenceEditModeTests
         var items = new[]
         {
             new StashItem(new LootId("rapier"), 1),
-            new StashItem(new LootId("RES_WITHERED_BONE"), 2)
+            new StashItem(new LootId("RES_WITHERED_BONE"), 2, -1, origin: "Dungeon") // explicit: no origin means Town since FIX-104
         };
         Assert.That(
             store.TryCommitExtraction(new ExtractionReceipt("raid-next", profile, 1), items, new PreparedEquipmentLoadout(), 0, 1, 0),

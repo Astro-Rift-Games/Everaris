@@ -197,8 +197,20 @@ public sealed class TownGemFusionSession : IDisposable
 
     private void OnSucceeded()
     {
+        string txId = Request.transactionId;
         _selected.Clear();
         Request = default;
+        if (!string.IsNullOrEmpty(txId))
+        {
+            TownMissionProgressReporter.TryReportTownActivity(
+                _store,
+                TownMissionActivityTargets.GemFusion,
+                $"fusion:{txId}");
+            TownMissionProgressReporter.TryReportTownActivity(
+                _store,
+                TownMissionActivityTargets.GemOperation,
+                $"gemfusionop:{txId}");
+        }
     }
 
     private void OnFlowChanged()

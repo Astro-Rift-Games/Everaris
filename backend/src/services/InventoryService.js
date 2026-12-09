@@ -43,6 +43,7 @@ const { INSTANCE_ID, GEM_INSTANCE_SCHEMA, SOCKETS_SCHEMA, IMBUE_SCHEMA, invalidI
   equipmentToResult, gemSellValue } = require('./ItemInstances');
 const { UPGRADE_OPERATIONS, planUpgrade, objectValue } = require('./ItemUpgrades');
 const { pieceKindOfCategory, canSocket } = require('../config/gemSockets');
+const { isProvenanceStackable, provenanceOf, sameProvenance, withoutProvenance } = require('./ItemProvenance');
 const { assertFusionRequest, planFusion, planExtraction, planGemRemoval, planImbue, lootGemIssuer } = require('./GemOperations');
 
 const UPGRADE_MERCHANTS = Object.freeze(['general', 'blacksmith', 'arcanist']);
@@ -256,7 +257,7 @@ function serializePendingReservation(res, sorted = false, version = 2) {
     reservationId:    res.reservationId,
     admittedAt:       res.admittedAt ? res.admittedAt.toISOString() : null,
     startedAt:        res.startedAt ? res.startedAt.toISOString() : null,
-    items:            serializeItems(res.items, sorted),
+    items:            serializeItems(res.items, sorted, version),
     preparedEquipment: serializePreparedEquipment(res.preparedEquipment, version)
   };
 }
@@ -283,9 +284,11 @@ async function isRaidMarkedStarted(raidId) {
   }));
 }
 
-// soldAt and the internal epoch are deliberately not exposed to clients.
-function serializeBuyback(inventory) {
-  return { entries: (inventory.buyback?.entries || []).map(({ entryId, lootId, amount, unitPrice }) => ({ entryId, lootId, amount, unitPrice })) };
+// soldAt and the internal epoch are deliberately not exposed to clients. From schema 7 a stackable entry also names the provenance of the
+// sold units (absent reads as town), which a buy-back restores.
+function serializeBuyback(inventory, version = 1) {
+  return { entries: (inventory.buyback?.entries || []).map(entry => ({ entryId: entry.entryId, lootId: entry.lootId, amount: entry.amount, unitPrice: entry.unitPrice,
+    ...(isProvenanceStackable(version, entry.lootId) ? provenanceOf(entry) : {}) })) };
 }
 
 function buybackEpochFilter(inventory) {
@@ -299,7 +302,7 @@ function shopSnapshot(character) {
     stash: inventoryItems(character, 'stash'),
     loadout: inventoryItems(character, 'loadout'),
     preparedEquipment: serializePreparedEquipment(character.inventory.preparedEquipment, inventoryVersion(character)),
-    buyback: serializeBuyback(character.inventory)
+    buyback: serializeBuyback(character.inventory, inventoryVersion(character))
   };
 }
 
@@ -375,14 +378,22 @@ function applyShopSale(loadout, version, lootId, amount, sourceSlot, weeklyDeman
   return { revenue, sale, buybackEntry: isBuybackEligible(lootId, version) ? {
     entryId: randomUUID(), lootId, amount, unitPrice: Math.ceil(unitSellValue * BUYBACK_PRICE_MULTIPLIER),
     ...(hasInstances(version) && source?.instance ? { instance: copyEntry(source.instance) } : {}),
+    // The sold units keep the provenance of the stack they came from (Sprint 21 T3).
+    ...(isProvenanceStackable(version, lootId) ? provenanceOf(source) : {}),
     soldAt: new Date()
   } : null };
 }
 
+// The provenance a buy-back entry restores; receiveItem drops it below schema 7 and reads an absent one as town.
+const buybackProvenance = entry => ({ origin: entry.origin, expeditionId: entry.expeditionId });
+
 // Removes each material from Inventory stacks in slot order; Stash is never read (Doc 23 §9).
+// Provenance does not change the cost (Sprint 21 T3): the units are summed across stacks of any provenance; which ones are consumed is below.
 function consumeLoadoutMaterials(loadout, materials) {
   for (const [lootId, amount] of Object.entries(materials)) {
-    const stacks = loadout.filter(item => matchesLootId(item, lootId)).sort((a, b) => a.slot - b.slot);
+    // Least eligible first (town before dungeon), then slot order, so a cost never burns mission-eligible units while town units exist.
+    const rank = item => (provenanceOf(item).origin === 'town' ? 0 : 1);
+    const stacks = loadout.filter(item => matchesLootId(item, lootId)).sort((a, b) => rank(a) - rank(b) || a.slot - b.slot);
     if (stacks.reduce((sum, item) => sum + item.amount, 0) < amount) {
       throw { statusCode: 409, errorCode: 'INSUFFICIENT_MATERIALS', message: `Inventory does not hold ${amount} unit(s) of '${lootId}'.` };
     }
@@ -571,7 +582,7 @@ class InventoryService {
       telemetry.buybacks.push({ lootId: entry.lootId, amount: line.amount, cost: buybackCost });
 
       EconomyTelemetry.trackCapacityBlock(character, 'trade', () => receiveItem(loadout, 'loadout',
-        { lootId: entry.lootId, amount: line.amount, ...(entry.instance ? { instance: copyEntry(entry.instance) } : {}) }, version));
+        { lootId: entry.lootId, amount: line.amount, ...(entry.instance ? { instance: copyEntry(entry.instance) } : {}), ...buybackProvenance(entry) }, version));
 
       if (line.amount === entry.amount) {
         existingBuybacks.splice(entryIndex, 1);
@@ -955,11 +966,11 @@ class InventoryService {
     return {
       inventorySchemaVersion: version,
       currency:           character.inventory.currency || 0,
-      stash:              serializeItems(character.inventory.stash, sorted),
-      loadout:            serializeItems(character.inventory.loadout, sorted),
+      stash:              serializeItems(character.inventory.stash, sorted, version),
+      loadout:            serializeItems(character.inventory.loadout, sorted, version),
       preparedEquipment:  serializePreparedEquipment(character.inventory.preparedEquipment, version),
       pendingReservation: serializePendingReservation(character.inventory.pendingReservation, sorted, version),
-      buyback: serializeBuyback(character.inventory),
+      buyback: serializeBuyback(character.inventory, version),
       lastAppliedExtractionReceipt: lastExtraction,
       ...(pendingAuthoritativeExtraction ? { pendingAuthoritativeExtraction } : {}),
       revision: character.revision || 0
@@ -1142,7 +1153,8 @@ class InventoryService {
       if (fromList !== toList && to.length >= CAPACITIES[toList]) inventoryFull();
       from.splice(from.indexOf(source), 1);
       to.push({ ...source, slot: toSlot });
-    } else if (matchesLootId(target, source.lootId) && !(hasInstances(inventoryVersion(character)) && source.instance)) {
+    } else if (matchesLootId(target, source.lootId) && !(hasInstances(inventoryVersion(character)) && source.instance) &&
+        (!isProvenanceStackable(inventoryVersion(character), source.lootId) || sameProvenance(target, source))) {
       addAmount(target, source.amount);
       from.splice(from.indexOf(source), 1);
     } else {
@@ -1693,7 +1705,8 @@ class InventoryService {
 
     requireMigratedInventory(character);
     const version = inventoryVersion(character);
-    items = hasInstances(version) ? validateResultItems(items, version) : normalizeItems(items);
+    // This debug-only route trusts the client for amounts, never for provenance: every unit lands as town (fail closed).
+    items = hasInstances(version) ? validateResultItems(items, version).map(withoutProvenance) : normalizeItems(items);
 
     // Idempotency check: has this exact extraction already been applied?
     const receipts = character.inventory.appliedExtractionReceipts || [];
@@ -2003,7 +2016,7 @@ class InventoryService {
     if (version === 1) assertUnambiguousItems(character.inventory.loadout, [entry.lootId]);
     const loadout = inventoryItems(character, 'loadout');
     EconomyTelemetry.trackCapacityBlock(character, 'buyback', () => receiveItem(loadout, 'loadout',
-      { lootId: entry.lootId, amount, ...(entry.instance ? { instance: copyEntry(entry.instance) } : {}) }, version));
+      { lootId: entry.lootId, amount, ...(entry.instance ? { instance: copyEntry(entry.instance) } : {}), ...buybackProvenance(entry) }, version));
     const entryUpdate = amount === entry.amount
       ? { $pull: { 'inventory.buyback.entries': { entryId } } }
       : {};
@@ -2097,7 +2110,7 @@ class InventoryService {
       currency: character.inventory.currency || 0,
       revision: character.revision,
       offers: decoratedOffers,
-      buyback: serializeBuyback(character.inventory)
+      buyback: serializeBuyback(character.inventory, inventoryVersion(character))
     };
   }
 }

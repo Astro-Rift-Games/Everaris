@@ -20,6 +20,9 @@ namespace Grimhold.Backend
                 case "RESERVATION_MISMATCH":
                 case "RESERVATION_RAID_MISMATCH":
                     return BackendErrorClass.Conflict;
+                case "MISSION_DELIVERY_ITEMS_UNAVAILABLE":
+                    // The Loadout lacks the delivered units: retrying the same claim can never succeed. The caller reconciles instead.
+                    return BackendErrorClass.Terminal;
                 default:
                     // Includes RESULT_ALREADY_CONSUMED, EXCEEDS_*, INSUFFICIENT_* and
                     // all validation/commerce rejections. Unknown codes fail closed.

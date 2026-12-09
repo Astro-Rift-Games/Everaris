@@ -111,10 +111,20 @@ projections. It validates duplicate buckets, positive quantities, overflow and e
 equality before exposing a snapshot; equipment units must not collapse into a template aggregate.
 Raid Inventory, Equipment, pickups, containers and corpses preserve modifiers, never backend
 instance IDs ([Item Instances §6.3](ItemInstanceArchitecture.md#63-raid-transport)). Persistent result
-items are `{ lootId, amount, modifiers? }`, with `amount = 1` for equipment. Raid provenance never
-enters stash or backend storage: persisted equipment instances carry no provenance, and a gem
-instance carries only its Town/backend `origin`, assigned on commit
-([Item Instances §§2, 7](ItemInstanceArchitecture.md#7-extraction-and-reservation)).
+items are `{ lootId, amount, modifiers? }`, with `amount = 1` for equipment; from inventory schema 7 a
+stackable result item also carries `origin` and `expeditionId`. **Owner decision S16 (2026-12-08, Sprint 21
+FIX-104) reverses "Raid provenance never enters stash or backend storage" for stackables:** the backend persists
+`origin` (`town`/`dungeon`) and `expeditionId` on every stackable entry, so CON_E_005/CON_E_006 (Doc 12.1)
+survive hydration. Persisted equipment instances still carry no provenance, and a gem instance carries only its
+Town/backend `origin`, assigned on commit
+([Item Instances §§2, 7](ItemInstanceArchitecture.md#7-extraction-and-reservation)). Stacks of different
+provenance never merge, which deviates from Doc 16 INV-AC-02 and matches the Unity
+`ProfileInventoryRules.CanMerge`. The wire contract, the canonical expedition id (the backend `raidId`, equal
+to the Unity `RaidGenerationId`), the schema 7 / protocol 7 gate and the commit-time reconciliation against the
+admitted reservation (units carried in keep their admitted provenance and are never re-stamped; whatever the
+authoritative result cannot prove is `town`) are in
+[Loot provenance (schema 7)](LocalPlayerPersistenceArchitecture.md#loot-provenance-schema-7). Per-unit
+`acquiredBy` (Doc 12.1 section 6) is a separate follow-up.
 
 When a participant becomes `Extracted`, State Authority's `PlayerExtractionLootSaver` retains the
 authoritative ownership snapshot while the commit remains unconfirmed. Inventory, Equipment,
@@ -433,6 +443,52 @@ backend gives the returning gem its instance, and nothing in the Raid result, th
 reservation and the result carry gems by catalog index, see [Item Instances, section 9](ItemInstanceArchitecture.md#9-open-points-to-confirm-during-implementation)),
 and a reserved gem takes no new roll, so the effect it had in Town is lost on the round trip. Carrying gem identity through the Raid is the
 existing follow-up of Item Instances.
+
+#### Loot provenance in the extraction commit (FIX-104, S16)
+
+Unity maps the Raid origin of the extracting participant to the persistent provenance of each non-equipment aggregate
+(`ExtractionProvenanceResolver`, pure and deterministic; State Authority publishes the result with it and Input Authority commits
+the same split locally). Only stackable loot that is neither equipment nor a gem carries provenance, decided from the catalog definition
+(`LootDefinition.GemDefinition`) at `ExtractionPayloadBuilder.TryBuildItems`: a gem, carried or looted, travels as one plain stack with no
+origin and no expedition, exactly as before provenance existed (the backend rejects provenance on a gem or equipment result item and issues
+the gem instance itself), and equipment units are instances.
+
+| Raid origin of the units | Persistent provenance |
+| --- | --- |
+| `Dungeon` bucket | `Dungeon` of the current expedition (`RaidGenerationId`); published as `{ origin: "dungeon" }` without expedition, the server stamps the `raidId` |
+| `Player(self)` (carried in from Town) | the provenance they were admitted with; when fewer survive than were admitted the survivors take the `Town` key first and then the oldest Dungeon keys (admission order), so an ambiguity resolves toward the non-eligible side |
+| `Player(other)` (received from a Duo partner) | `Town` |
+| anything the origin snapshot cannot prove, or no origin snapshot at all | `Town` (fail closed: nothing is labeled `Dungeon`) |
+
+- **Admitted provenance.** The admission ticket (signed with the whole payload) carries `origin` and `expeditionId` on every schema 7
+  stackable. `RaidAdmissionSnapshotMapper.ProjectCarriedProvenance` reads them into `AdmittedProvenanceEntry` records kept next to the
+  folded `RaidAdmissionData.ReservedLoadout` (which stays one entry per loot id) and never serialized by `RaidAdmissionDataCodec`.
+  `NetworkSpawnManager.TryInitializeRaidAdmission` records them on the participant's `PlayerLootReceiver` under State Authority. It is
+  plain, non-networked Host-side data: no `[Networked]` layout changed. After a **Host Migration** a restored avatar has none: the new
+  Host publishes its carried units as `Town` (fail closed; the backend never upgrades a unit it did not admit), except for its own
+  participant, whose peer still holds the admission it joined with (`LocalPlayerJoinContext`). A carried Dungeon unit therefore loses
+  eligibility across a migration instead of being re-stamped.
+- **Publishing.** `RemoteInventoryService.MapItemsToDto` coalesces only stacks whose loot id, origin and expedition are all equal and
+  emits provenance only on items that declare an origin (so never on gems or equipment) whenever the client speaks inventory protocol 7
+  (`RemoteInventoryService.MapResultItems`, `InventoryRequestJson.ResultItems`); it does not depend on the publishing peer's own store
+  schema, because the Host publishes for other participants and the backend ignores the fields for a recipient below schema 7. The
+  commit bodies stay loot id and amount only: the server takes provenance from the stored authoritative result and the admitted
+  reservation.
+- **Local commit (optimistic).** `LocalProfileStore.TryCommitExtraction` normalizes provenance once (only an exact `Dungeon` stays Dungeon, an
+  empty or unknown origin is stored as `Town`) and keeps the 30-slot invariant with the **same placement rule as the backend commit**
+  (`ProfileInventoryRules.TryFoldProvenanceSplits`, mirroring `InventoryEntries.receiveItem` with `foldSplit` and the emission order of
+  `ItemProvenance.reconcileResultProvenance`): every equipment unit and the first stack of each loot id in publication order, then the further
+  stacks of each loot id; the stacks of a loot id are ordered Town, carried Dungeon (publication order), then the units acquired in this raid;
+  each takes the lowest free slot; a split that finds no free slot folds into the Town stack of its loot id, otherwise the smallest stack of that
+  loot id (lowest slot on a tie) becomes `Town` and receives it; a gem aggregate counts one slot per unit, as the backend issues one instance per
+  gem. A fold never upgrades eligibility, units are never lost and the receipt is never rejected because of a split; only a genuine overflow (a
+  first stack, a gem unit or an equipment unit with no slot) still fails. The backend vectors and the full-loadout scenario (Town 1, old Dungeon 2,
+  raid Dungeon 10) are pinned in `LootProvenanceTests`. This is the same placement rule, not parity of the result: the backend additionally
+  reconciles the published result against the admitted reservation (carried claims bounded by what was admitted, acquired units bounded by the
+  surplus), which Unity does not reproduce. **The local commit is optimistic and the hydration after the ACK is authoritative:** mission counters
+  can drop when the authoritative lists replace the local ones (carried units that were dropped or consumed, or a reconcile downgrade).
+- **Hydration.** After the backend ACK the profile is rebuilt from the authoritative document (`TryCompleteExtractionCommit`), which maps
+  the wire provenance and orders by slot (the response is not slot sorted).
 
 ## Team quota progress (supersedes Individual quota progress)
 

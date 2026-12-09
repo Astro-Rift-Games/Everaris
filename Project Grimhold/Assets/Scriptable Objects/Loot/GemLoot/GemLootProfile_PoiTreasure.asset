@@ -13,6 +13,6 @@ MonoBehaviour:
   m_Name: GemLootProfile_PoiTreasure
   m_EditorClassIdentifier: Assembly-CSharp::GemLootSourceProfile
   _gemChanceBasisPoints: 4500
-  _conventionalBasisPoints: 4500
-  _elementalBasisPoints: 3500
+  _conventionalBasisPoints: 5000
+  _elementalBasisPoints: 3000
   _specialBasisPoints: 2000

@@ -8,7 +8,8 @@ using UnityEngine.UI;
 public enum GuildViewTab
 {
     Available = 0,
-    Active = 1
+    Active = 1,
+    Weekly = 2
 }
 
 /// <summary>
@@ -26,10 +27,12 @@ public sealed class TownMissionGuildView : MonoBehaviour
     [Header("Header")]
     [SerializeField] private TMP_Text _rankText;
     [SerializeField] private TMP_Text _activeSlotsText;
+    [SerializeField] private TMP_Text _weeklyCycleTimerText;
 
     [Header("Tabs")]
     [SerializeField] private Button _tabAvailableButton;
     [SerializeField] private Button _tabActiveButton;
+    [SerializeField] private Button _tabWeeklyButton;
     [SerializeField] private Sprite _tabActiveSprite;
     [SerializeField] private Sprite _tabInactiveSprite;
 
@@ -128,6 +131,12 @@ public sealed class TownMissionGuildView : MonoBehaviour
         {
             _tabActiveButton.onClick.RemoveAllListeners();
             _tabActiveButton.onClick.AddListener(() => SetTab(GuildViewTab.Active));
+        }
+
+        if (_tabWeeklyButton != null)
+        {
+            _tabWeeklyButton.onClick.RemoveAllListeners();
+            _tabWeeklyButton.onClick.AddListener(() => SetTab(GuildViewTab.Weekly));
         }
 
         if (_acceptButton != null)
@@ -240,6 +249,41 @@ public sealed class TownMissionGuildView : MonoBehaviour
                 txt.color = _activeTab == GuildViewTab.Active ? Color.white : new Color(0.7f, 0.7f, 0.7f, 1f);
             }
         }
+
+        if (_tabWeeklyButton != null)
+        {
+            var img = _tabWeeklyButton.GetComponent<Image>();
+            if (img != null && _tabActiveSprite != null && _tabInactiveSprite != null)
+            {
+                img.sprite = _activeTab == GuildViewTab.Weekly ? _tabActiveSprite : _tabInactiveSprite;
+            }
+            var txt = _tabWeeklyButton.GetComponentInChildren<TMP_Text>();
+            if (txt != null)
+            {
+                txt.color = _activeTab == GuildViewTab.Weekly ? Color.white : new Color(0.7f, 0.7f, 0.7f, 1f);
+            }
+        }
+    }
+
+    public void PresentWeeklyCycleTimer(TimeSpan remaining, bool visible)
+    {
+        if (_weeklyCycleTimerText == null) return;
+
+        _weeklyCycleTimerText.gameObject.SetActive(visible);
+        if (!visible) return;
+
+        if (remaining <= TimeSpan.Zero)
+        {
+            _weeklyCycleTimerText.text = "Reinicio semanal: ¡Disponible!";
+        }
+        else if (remaining.TotalDays >= 1d)
+        {
+            _weeklyCycleTimerText.text = $"Reinicio semanal en: {(int)remaining.TotalDays}d {remaining.Hours:D2}h {remaining.Minutes:D2}m";
+        }
+        else
+        {
+            _weeklyCycleTimerText.text = $"Reinicio semanal en: {remaining.Hours:D2}h {remaining.Minutes:D2}m {remaining.Seconds:D2}s";
+        }
     }
 
     public void PresentHeader(MissionRank rank, int reputation, int activeCount, int maxSlots)
@@ -345,7 +389,12 @@ public sealed class TownMissionGuildView : MonoBehaviour
         if (_detailsRoot != null) _detailsRoot.SetActive(true);
 
         if (_detailTitle != null) _detailTitle.text = def.Title;
-        if (_detailRank != null) _detailRank.text = $"Rango Requerido: {def.RankRequired}";
+        if (_detailRank != null)
+        {
+            _detailRank.text = def.Type == MissionType.Semanal && activeInstance != null
+                ? $"Semanal — Estado: {FormatWeeklyStateLabel(activeInstance.State)}"
+                : $"Rango Requerido: {def.RankRequired}";
+        }
         if (_detailDescription != null) _detailDescription.text = def.Description;
 
         // Clear details containers
@@ -389,8 +438,7 @@ public sealed class TownMissionGuildView : MonoBehaviour
             for (int i = 0; i < def.Rewards.Count; i++)
             {
                 var rew = def.Rewards[i];
-                string desc = $"{rew.Amount}x {rew.Type}";
-                if (!string.IsNullOrEmpty(rew.ReferenceId)) desc += $" ({rew.ReferenceId})";
+                string desc = FormatRewardText(rew);
 
                 if (_rewardPrefab != null)
                 {
@@ -429,7 +477,7 @@ public sealed class TownMissionGuildView : MonoBehaviour
             }
             else
             {
-                _acceptButton.gameObject.SetActive(canAccept || activeInstance == null);
+                _acceptButton.gameObject.SetActive(def.Type != MissionType.Semanal && (canAccept || activeInstance == null));
                 _acceptButton.interactable = canAccept;
                 if (txt != null)
                 {
@@ -445,14 +493,15 @@ public sealed class TownMissionGuildView : MonoBehaviour
 
         if (_abandonButton != null)
         {
-            _abandonButton.gameObject.SetActive(activeInstance != null && activeInstance.State == MissionState.Activa);
+            bool showAbandon = def.Type != MissionType.Semanal && activeInstance != null && activeInstance.State == MissionState.Activa;
+            _abandonButton.gameObject.SetActive(showAbandon);
             _abandonButton.interactable = canAbandon;
         }
         else if (_acceptButton != null && _acceptButton.transform.parent != null)
         {
             var parent = _acceptButton.transform.parent;
             var dynAbandon = parent.Find("DynamicAbandonButton");
-            if (activeInstance != null && activeInstance.State == MissionState.Activa)
+            if (def.Type != MissionType.Semanal && activeInstance != null && activeInstance.State == MissionState.Activa)
             {
                 if (dynAbandon == null)
                 {
@@ -481,6 +530,27 @@ public sealed class TownMissionGuildView : MonoBehaviour
         {
             ShowFeedback(claimWarning, isError: true);
         }
+    }
+
+    private static string FormatWeeklyStateLabel(MissionState state) => state switch
+    {
+        MissionState.PendienteDeReclamar or MissionState.Completada => "Lista para reclamar",
+        MissionState.Reclamada => "Reclamada",
+        MissionState.Expirada => "Expirada",
+        _ => "Activa"
+    };
+
+    private static string FormatRewardText(RewardDefinition rew)
+    {
+        if (rew.Type == RewardDefinition.RewardType.RandomGem)
+        {
+            return !string.IsNullOrEmpty(rew.ReferenceId)
+                ? $"{rew.Amount}x Gema aleatoria ({rew.ReferenceId})"
+                : $"{rew.Amount}x Gema aleatoria";
+        }
+        string desc = $"{rew.Amount}x {rew.Type}";
+        if (!string.IsNullOrEmpty(rew.ReferenceId)) desc += $" ({rew.ReferenceId})";
+        return desc;
     }
 
     private static string FormatObjectiveText(int phaseIndex, ObjectiveDefinition obj, MissionInstanceState instance, int objIndex)

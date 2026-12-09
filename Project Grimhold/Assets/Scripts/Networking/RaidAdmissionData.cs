@@ -38,6 +38,13 @@ public readonly struct RaidAdmissionData
     private readonly int[] _entryIndicesPlusOne;
 
     public IReadOnlyList<LootEntry> ReservedLoadout => _reservedLoadout ?? Array.Empty<LootEntry>();
+
+    /// <summary>
+    /// The provenance each carried stackable was admitted with (FIX-104): Host-side data, never serialized by
+    /// <see cref="RaidAdmissionDataCodec"/> because the Raid trusts only the verified ticket. Empty means every carried unit is Town.
+    /// </summary>
+    public IReadOnlyList<AdmittedProvenanceEntry> CarriedProvenance => _carriedProvenance ?? Array.Empty<AdmittedProvenanceEntry>();
+    private readonly AdmittedProvenanceEntry[] _carriedProvenance;
     public IReadOnlyList<int> EntryIndicesPlusOne =>
         _entryIndicesPlusOne ?? EmptyIndices;
 
@@ -79,7 +86,8 @@ public readonly struct RaidAdmissionData
         long currentExperience = 0,
         int lastAppliedProgressionResultSequence = 0,
         WeaponSetSlot activeWeaponSet = WeaponSetSlot.None,
-        PreparedAbilityLoadout preparedAbilities = default)
+        PreparedAbilityLoadout preparedAbilities = default,
+        IReadOnlyList<AdmittedProvenanceEntry> carriedProvenance = null)
     {
         RaidCode = raidCode;
         ProfileId = profileId;
@@ -91,6 +99,7 @@ public readonly struct RaidAdmissionData
         PreparedAbilities = preparedAbilities;
         _reservedLoadout = CopyLoadout(reservedLoadout);
         _entryIndicesPlusOne = CopyIndices(entryIndicesPlusOne);
+        _carriedProvenance = CopyProvenance(carriedProvenance);
         ActiveWeaponSet = NormalizeActiveWeaponSet(activeWeaponSet, _entryIndicesPlusOne);
         _displayName = null;
     }
@@ -108,6 +117,7 @@ public readonly struct RaidAdmissionData
         ActiveWeaponSet = source.ActiveWeaponSet;
         _reservedLoadout = source._reservedLoadout;
         _entryIndicesPlusOne = source._entryIndicesPlusOne;
+        _carriedProvenance = source._carriedProvenance;
         _displayName = displayName;
     }
 
@@ -186,7 +196,8 @@ public readonly struct RaidAdmissionData
                     : reservation.PreparedEquipment.WeaponSetAOffHand.IsValid
                         ? WeaponSetSlot.SetA
                         : WeaponSetSlot.SetB,
-            preparedAbilities);
+            preparedAbilities,
+            AdmittedProvenanceEntry.FromStashItems(reservation.Items));
         return data.IsValid;
     }
 
@@ -290,7 +301,7 @@ public readonly struct RaidAdmissionData
         }
 
         normalized = new RaidAdmissionData(RaidCode, ProfileId, ReservationId, entries, CharacterAttributes, indices, Level,
-            CurrentExperience, LastAppliedProgressionResultSequence, ActiveWeaponSet, PreparedAbilities)
+            CurrentExperience, LastAppliedProgressionResultSequence, ActiveWeaponSet, PreparedAbilities, _carriedProvenance)
             .WithDisplayName(_displayName);
         return true;
     }
@@ -407,6 +418,15 @@ public readonly struct RaidAdmissionData
         }
 
         return copy;
+    }
+
+    private static AdmittedProvenanceEntry[] CopyProvenance(IReadOnlyList<AdmittedProvenanceEntry> source)
+    {
+        if (source == null || source.Count == 0) return null;
+        var copy = new List<AdmittedProvenanceEntry>(source.Count);
+        for (int index = 0; index < source.Count; index++)
+            if (source[index].IsValid) copy.Add(source[index]);
+        return copy.Count == 0 ? null : copy.ToArray();
     }
 
     /// <summary>Normalizes the references to exactly one entry per Equipment slot.</summary>

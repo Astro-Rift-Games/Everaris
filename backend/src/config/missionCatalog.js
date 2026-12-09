@@ -23,7 +23,87 @@ const MISSION_CATALOG = Object.freeze({
   // Rank C test contracts (Assets/Scriptable Objects/Missions/Test/)
   CON_C_TEST_001: Object.freeze({ type: 'Normal', rank: 'C', goldReward: 75 }),
   CON_C_TEST_002: Object.freeze({ type: 'Normal', rank: 'C', goldReward: 85 }),
-  CON_C_TEST_003: Object.freeze({ type: 'Normal', rank: 'C', goldReward: 100 })
+  CON_C_TEST_003: Object.freeze({ type: 'Normal', rank: 'C', goldReward: 100 }),
+
+  // Provisional Weekly Missions pool (9 templates -> 7 active globally per cycle, US-99 / TASK-378)
+  SEM_001: Object.freeze({
+    type: 'Semanal',
+    rank: 'E',
+    goldReward: 120,
+    xpReward: 200,
+    guildReputationReward: 25,
+    objective: Object.freeze({ family: 'EliminacionPvE', targetId: '', requiredAmount: 15 })
+  }),
+  SEM_002: Object.freeze({
+    type: 'Semanal',
+    rank: 'E',
+    goldReward: 150,
+    xpReward: 250,
+    guildReputationReward: 30,
+    gemReward: Object.freeze({ family: 'conventional', size: 'SHARD', amount: 1 }),
+    objective: Object.freeze({ family: 'Extraccion', targetId: '', requiredAmount: 3 })
+  }),
+  SEM_003: Object.freeze({
+    type: 'Semanal',
+    rank: 'E',
+    goldReward: 100,
+    xpReward: 180,
+    guildReputationReward: 20,
+    objective: Object.freeze({ family: 'Exploracion', targetId: '', requiredAmount: 5 })
+  }),
+  SEM_004: Object.freeze({
+    type: 'Semanal',
+    rank: 'E',
+    goldReward: 110,
+    xpReward: 180,
+    guildReputationReward: 25,
+    gemReward: Object.freeze({ family: 'conventional', size: 'FRAGMENT', amount: 1 }),
+    objective: Object.freeze({ family: 'Interaccion', targetId: '', requiredAmount: 6 })
+  }),
+  SEM_005: Object.freeze({
+    type: 'Semanal',
+    rank: 'E',
+    goldReward: 200,
+    xpReward: 350,
+    guildReputationReward: 40,
+    gemReward: Object.freeze({ family: 'elemental', size: 'SHARD', amount: 1 }),
+    objective: Object.freeze({ family: 'EliminacionPvE', targetId: '', requiredAmount: 25 })
+  }),
+  SEM_006: Object.freeze({
+    type: 'Semanal',
+    rank: 'E',
+    goldReward: 90,
+    xpReward: 120,
+    guildReputationReward: 20,
+    objective: Object.freeze({ family: 'ActividadPueblo', targetId: 'TOWN_TRADE', requiredAmount: 3 })
+  }),
+  SEM_007: Object.freeze({
+    type: 'Semanal',
+    rank: 'E',
+    goldReward: 130,
+    xpReward: 160,
+    guildReputationReward: 25,
+    gemReward: Object.freeze({ family: 'conventional', size: 'FRAGMENT', amount: 1 }),
+    objective: Object.freeze({ family: 'ActividadPueblo', targetId: 'TOWN_UPGRADE', requiredAmount: 2 })
+  }),
+  SEM_008: Object.freeze({
+    type: 'Semanal',
+    rank: 'E',
+    goldReward: 140,
+    xpReward: 180,
+    guildReputationReward: 30,
+    gemReward: Object.freeze({ family: 'conventional', size: 'SHARD', amount: 1 }),
+    objective: Object.freeze({ family: 'ActividadPueblo', targetId: 'TOWN_GEM_OPERATION', requiredAmount: 2 })
+  }),
+  SEM_009: Object.freeze({
+    type: 'Semanal',
+    rank: 'E',
+    goldReward: 160,
+    xpReward: 220,
+    guildReputationReward: 35,
+    gemReward: Object.freeze({ family: 'elemental', size: 'FRAGMENT', amount: 1 }),
+    objective: Object.freeze({ family: 'ActividadPueblo', targetId: 'TOWN_GEM_FUSION', requiredAmount: 1 })
+  })
 });
 
 function getMissionDefinition(missionId) {
@@ -32,7 +112,15 @@ function getMissionDefinition(missionId) {
   return Object.hasOwn(MISSION_CATALOG, key) ? MISSION_CATALOG[key] : null;
 }
 
+function getWeeklyMissionPool() {
+  return Object.entries(MISSION_CATALOG)
+    .filter(([, def]) => def.type === 'Semanal')
+    .sort(([idA], [idB]) => (idA < idB ? -1 : idA > idB ? 1 : 0))
+    .map(([missionId, def]) => ({ missionId, ...def }));
+}
+
 module.exports = {
   MISSION_CATALOG,
-  getMissionDefinition
+  getMissionDefinition,
+  getWeeklyMissionPool
 };

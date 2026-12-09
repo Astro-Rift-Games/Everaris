@@ -3856,9 +3856,12 @@ public sealed class NetworkSpawnManager : NetworkRunnerCallbacksAdapter
     private static AuthoritativeRaidAdmissionTicket WithDecodedCharacterName(
         in AuthoritativeRaidAdmissionTicket verified)
     {
-        return AuthoritativeRaidAdmissionTicketCodec.TryDecode(verified.RawTicket, out var decoded)
-            ? verified.WithCharacterName(decoded.CharacterName)
-            : verified;
+        if (!AuthoritativeRaidAdmissionTicketCodec.TryDecode(verified.RawTicket, out var decoded)) return verified;
+        AuthoritativeRaidAdmissionTicket named = verified.WithCharacterName(decoded.CharacterName);
+        // The verify response may not repeat the schema 7 provenance of the carried units; the authenticated raw ticket always does.
+        return named.CarriedProvenance.Length == 0 && decoded.CarriedProvenance.Length > 0
+            ? named.WithCarriedProvenance(decoded.CarriedProvenance)
+            : named;
     }
 
     private async Task CompleteRemoteAdmissionVerificationAsync(
@@ -4099,7 +4102,12 @@ public sealed class NetworkSpawnManager : NetworkRunnerCallbacksAdapter
         if (!lootReceiver.TryInitializeRaidLoadout(equipmentUnits, participantId, out error) ||
             !equipment.TryInitializePreparedEquipment(units.ReservedLoadout,
                 units.EntryIndicesPlusOne, units.ActiveWeaponSet, out error)) return false;
-        return lootReceiver.TryInitializeRaidLoadout(backpack, participantId, out error);
+        if (!lootReceiver.TryInitializeRaidLoadout(backpack, participantId, out error)) return false;
+        // FIX-104: keep the provenance the carried units were admitted with, Host-side and non-networked, so extraction can map the
+        // surviving carried units back and never re-stamps them with the current expedition.
+        // A failed write leaves it empty, which resolves every carried unit to Town: never a reason to reject the admission.
+        lootReceiver.TrySetAdmittedProvenance(participantId, admission.CarriedProvenance);
+        return true;
     }
 
     private bool SpawnPlayer(NetworkRunner runner, PlayerRef player)

@@ -92,6 +92,7 @@ GameObject:
   - component: {fileID: 6310312722924064176}
   - component: {fileID: 631504660809011633}
   - component: {fileID: 2398678520277687532}
+  - component: {fileID: 7845023576592036676}
   m_Layer: 0
   m_Name: DungeonDoor
   m_TagString: Untagged
@@ -290,6 +291,23 @@ MonoBehaviour:
   _visibilityOffset: {x: 0, y: 0}
   _visibilityCollider: {fileID: 0}
   _useColliderBounds: 0
+  _visibilityRtpc:
+    idInternal: 0
+    valueGuidInternal: 
+    WwiseObjectReference: {fileID: 0}
+--- !u!114 &7845023576592036676
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 3112364316932389262}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 34ba1e7c55250448e8164f48d36aa838, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::AudioProperties
+  audioSurface: 11
 --- !u!1 &3739918297921785363
 GameObject:
   m_ObjectHideFlags: 0

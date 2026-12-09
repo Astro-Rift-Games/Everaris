@@ -227,10 +227,15 @@ What's new in Project Grimhold. Only changes included in published releases are 
 - Claimed daily contracts can now reappear in future rotations, and abandoned daily contracts can no longer be immediately reaccepted during the same rotation.
 - Materials brought from Town no longer count toward black iron contracts, and contract progress now updates accurately when dropping, transferring, or stashing materials.
 - Your character no longer appears underneath the remains of a broken jar.
+- Master, music, and sound effects volume sliders now control Wwise audio levels.
+- Black iron contracts keep counting the materials you found in the dungeon after returning to town, and delivered materials can no longer be claimed twice.
+- Claimed or abandoned daily contracts stay closed until the next rotation, with a clear message when you try to accept them again.
+- A contract claim interrupted by a lost connection now finishes on its own instead of leaving the contract stuck.
 
 ### Balanced
 
 - Using an ability or throwing a bomb or dagger now also counts as combat, so you must wait 5 seconds before socketing a gem in a Dungeon.
+- Enemies and chests now drop mostly conventional gems and fewer elemental ones; elite enemies and treasures keep their special gems.
 
 
 ## [0.5.0](https://github.com/Astro-Rift-Games/ProjectGrimhold/releases/tag/v0.5.0) - 2026-11-08

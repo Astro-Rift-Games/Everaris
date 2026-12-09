@@ -8,5 +8,6 @@ public enum MissionState
     Completada,
     PendienteDeReclamar,
     Reclamada,
-    Abandonada
+    Abandonada,
+    Expirada
 }

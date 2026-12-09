@@ -12,6 +12,16 @@ public sealed class AudioManager : MonoBehaviour, IAudioVolumeControl
 
     private AudioVolumeSettingsStore _volumeSettings;
     private bool _hasStarted;
+    private IWwiseVolumeRtpcSink _wwiseVolumeSinkOverride;
+    private bool _wwiseVolumesSynced;
+
+    private IWwiseVolumeRtpcSink ActiveWwiseVolumeSink => _wwiseVolumeSinkOverride ?? WwiseGlobalVolumeRtpcSink.Instance;
+
+    internal void SetWwiseVolumeSinkOverride(IWwiseVolumeRtpcSink sink)
+    {
+        _wwiseVolumeSinkOverride = sink;
+        _wwiseVolumesSynced = false;
+    }
 
     public float MasterVolume => VolumeSettings.MasterVolume;
     public float MusicVolume => VolumeSettings.MusicVolume;
@@ -215,6 +225,15 @@ public sealed class AudioManager : MonoBehaviour, IAudioVolumeControl
         SetVolumeParam("MasterVolume", MasterVolume);
         SetVolumeParam("MusicVolume", MusicVolume);
         SetVolumeParam("SFXVolume", SfxVolume);
+        SyncWwiseVolumes();
+    }
+
+    private void Update()
+    {
+        if (Instance == this && _hasStarted && !_wwiseVolumesSynced)
+        {
+            SyncWwiseVolumes();
+        }
     }
 
     private void OnDestroy()
@@ -386,18 +405,47 @@ public sealed class AudioManager : MonoBehaviour, IAudioVolumeControl
     {
         VolumeSettings.SetMasterVolume(normalizedVolume);
         SetVolumeParam("MasterVolume", MasterVolume);
+        PushWwiseVolumeRtpc(WwiseIdHash.VolumeMasterRtpcId, MasterVolume);
     }
 
     public void SetSfxVolume(float normalizedVolume)
     {
         VolumeSettings.SetSfxVolume(normalizedVolume);
         SetVolumeParam("SFXVolume", SfxVolume);
+        PushWwiseVolumeRtpc(WwiseIdHash.VolumeSfxRtpcId, SfxVolume);
     }
 
     public void SetMusicVolume(float normalizedVolume)
     {
         VolumeSettings.SetMusicVolume(normalizedVolume);
         SetVolumeParam("MusicVolume", MusicVolume);
+        PushWwiseVolumeRtpc(WwiseIdHash.VolumeMusicRtpcId, MusicVolume);
+    }
+
+    private void SyncWwiseVolumes()
+    {
+        IWwiseVolumeRtpcSink sink = ActiveWwiseVolumeSink;
+        if (sink == null || !sink.IsReady)
+        {
+            return;
+        }
+
+        sink.SetGlobalRtpc(WwiseIdHash.VolumeMasterRtpcId, MasterVolume);
+        sink.SetGlobalRtpc(WwiseIdHash.VolumeMusicRtpcId, MusicVolume);
+        sink.SetGlobalRtpc(WwiseIdHash.VolumeSfxRtpcId, SfxVolume);
+        _wwiseVolumesSynced = true;
+    }
+
+    private void PushWwiseVolumeRtpc(uint rtpcId, float normalizedVolume)
+    {
+        IWwiseVolumeRtpcSink sink = ActiveWwiseVolumeSink;
+        if (sink == null || !sink.IsReady)
+        {
+            _wwiseVolumesSynced = false;
+            return;
+        }
+
+        sink.SetGlobalRtpc(rtpcId, normalizedVolume);
     }
 
     private void SetVolumeParam(string paramName, float normalizedVolume)

@@ -6,8 +6,11 @@ namespace Grimhold.Backend
     public static class InventoryProtocol
     {
         public const string Header = "X-Grimhold-Inventory-Protocol";
-        /// <summary>Minimum protocol of a v6-capable client (elemental imbuing, TASK-348); the backend still admits v2-v5 documents under it.</summary>
-        public const string Version = "6";
+        /// <summary>
+        /// Minimum protocol of a v7-capable client (loot provenance, FIX-104); the backend still admits v2-v6 documents under it.
+        /// A client below this can no longer write an inventory that would lose provenance.
+        /// </summary>
+        public const string Version = "7";
 
         public static UnityWebRequest Create(string url, string method)
         {

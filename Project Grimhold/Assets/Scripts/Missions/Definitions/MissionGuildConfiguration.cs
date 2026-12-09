@@ -45,6 +45,27 @@ public sealed class MissionGuildConfiguration : ScriptableObject
     [SerializeField, Range(0, 59)]
     private int _globalResetMinuteUtc = DailyContractRotationConfig.DefaultGlobalResetMinuteUtc;
 
+    [Header("Weekly Mission Rotation (Doc 12 §12.3, §12.4, §19)")]
+    [Tooltip("Number of weekly missions selected from the weekly pool per cycle (default 7).")]
+    [SerializeField, Min(1)]
+    private int _weeklyActiveMissionCount = WeeklyMissionRotationConfig.DefaultActiveMissionCount;
+
+    [Tooltip("Global weekly reset day in UTC (0=Sunday .. 6=Saturday; default 1=Monday).")]
+    [SerializeField, Range(0, 6)]
+    private int _weeklyResetDayOfWeekUtc = (int)WeeklyMissionRotationConfig.DefaultResetDayOfWeekUtc;
+
+    [Tooltip("Global weekly reset hour in UTC (0-23).")]
+    [SerializeField, Range(0, 23)]
+    private int _weeklyResetHourUtc = WeeklyMissionRotationConfig.DefaultResetHourUtc;
+
+    [Tooltip("Global weekly reset minute in UTC (0-59).")]
+    [SerializeField, Range(0, 59)]
+    private int _weeklyResetMinuteUtc = WeeklyMissionRotationConfig.DefaultResetMinuteUtc;
+
+    [Tooltip("Duration of each weekly cycle in days (default 7).")]
+    [SerializeField, Min(1)]
+    private int _weeklyCycleDurationDays = WeeklyMissionRotationConfig.DefaultCycleDurationDays;
+
     [Header("Guild Rank Reputation Thresholds (Doc 12 §11.1, §11.2, §19)")]
     [Tooltip("Ordered Guild Reputation thresholds. Must include Rank E at 0 RP and strictly increasing values for higher ranks (e.g., D=100, C=300).")]
     [SerializeField]
@@ -80,6 +101,11 @@ public sealed class MissionGuildConfiguration : ScriptableObject
     public int DailyOfferedContracts => _dailyOfferedContracts;
     public int GlobalResetHourUtc => _globalResetHourUtc;
     public int GlobalResetMinuteUtc => _globalResetMinuteUtc;
+    public int WeeklyActiveMissionCount => _weeklyActiveMissionCount;
+    public DayOfWeek WeeklyResetDayOfWeekUtc => (DayOfWeek)Mathf.Clamp(_weeklyResetDayOfWeekUtc, 0, 6);
+    public int WeeklyResetHourUtc => _weeklyResetHourUtc;
+    public int WeeklyResetMinuteUtc => _weeklyResetMinuteUtc;
+    public int WeeklyCycleDurationDays => _weeklyCycleDurationDays;
     public float DefaultRankWeight => _defaultRankWeight;
     public float RecentAppearanceWeightMultiplier => _recentAppearanceWeightMultiplier;
     public int RecentHistoryRotationCount => _recentHistoryRotationCount;
@@ -134,6 +160,16 @@ public sealed class MissionGuildConfiguration : ScriptableObject
             weights,
             recentMultiplier,
             recentHistoryCount);
+    }
+
+    public WeeklyMissionRotationConfig BuildWeeklyRotationConfig()
+    {
+        return new WeeklyMissionRotationConfig(
+            Mathf.Max(1, _weeklyActiveMissionCount),
+            (DayOfWeek)Mathf.Clamp(_weeklyResetDayOfWeekUtc, 0, 6),
+            Mathf.Clamp(_weeklyResetHourUtc, 0, 23),
+            Mathf.Clamp(_weeklyResetMinuteUtc, 0, 59),
+            Mathf.Max(1, _weeklyCycleDurationDays));
     }
 
     public bool TryValidate(out string error)

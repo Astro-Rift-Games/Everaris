@@ -13,5 +13,12 @@ public enum AudioSurface
     LeatherCloth,
     Plate,
     ChainMail,
-    Shield
+    Shield,
+    Grass,
+    Gravel,
+    Stone,
+    Ghost,
+    Wood,
+    Ceramic,
+    Metal
 }

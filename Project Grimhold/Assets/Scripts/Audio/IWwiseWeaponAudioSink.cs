@@ -1,3 +1,5 @@
+using UnityEngine;
+
 /// <summary>
 /// Boundary for posting weapon Wwise switches and events using precomputed numeric IDs
 /// (never runtime strings). Enables deterministic EditMode tests without native Wwise runtime.
@@ -9,6 +11,8 @@ public interface IWwiseWeaponAudioSink
     void PostWeaponEquip(WeaponAudioHand hand);
 
     void PostAttackSwing(WeaponAudioHand hand);
+
+    void PostAttackHit(WeaponAudioHand hand, uint weaponSwitchId, uint materialSwitchId, Vector3 worldPosition);
 
     uint PostWeaponCharge(WeaponAudioHand hand);
 

@@ -13,6 +13,6 @@ MonoBehaviour:
   m_Name: GemLootProfile_ValuableContainer
   m_EditorClassIdentifier: Assembly-CSharp::GemLootSourceProfile
   _gemChanceBasisPoints: 2000
-  _conventionalBasisPoints: 5500
-  _elementalBasisPoints: 4500
+  _conventionalBasisPoints: 7500
+  _elementalBasisPoints: 2500
   _specialBasisPoints: 0

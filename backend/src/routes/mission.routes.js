@@ -4,13 +4,36 @@ const express = require('express');
 const router = express.Router();
 const authenticate = require('../middleware/authenticate');
 const MissionClaimService = require('../services/MissionClaimService');
-const { missionClaimValidator } = require('../validators/mission.validators');
+const WeeklyMissionService = require('../services/WeeklyMissionService');
+const { missionClaimValidator, weeklyProgressValidator } = require('../validators/mission.validators');
 
 // All mission endpoints require a valid JWT token.
 router.use(authenticate);
 
-// POST /character/me/missions/claim (TASK-310)
-// Authoritatively credits the mission's configured gold reward once per claimKey and records mission_reward telemetry.
+// GET /character/me/missions/weekly (US-99 / TASK-378 & TASK-379)
+// Returns the global weekly cycle, remaining time, and player's authoritative weekly mission states.
+router.get('/me/missions/weekly', async (req, res, next) => {
+  try {
+    const result = await WeeklyMissionService.getWeeklyState(req.accountId);
+    res.json(result);
+  } catch (err) {
+    next(err);
+  }
+});
+
+// POST /character/me/missions/weekly/progress (US-99 / TASK-379)
+// Applies a deduplicated Dungeon or Town contribution event across all active weekly missions before cycle expiration.
+router.post('/me/missions/weekly/progress', weeklyProgressValidator, async (req, res, next) => {
+  try {
+    const result = await WeeklyMissionService.recordProgress(req.accountId, req.body);
+    res.json(result);
+  } catch (err) {
+    next(err);
+  }
+});
+
+// POST /character/me/missions/claim (TASK-310 + US-99 weekly atomic claim w/ random gem)
+// Authoritatively credits the mission's configured rewards once per claimKey and records mission_reward telemetry.
 router.post('/me/missions/claim', missionClaimValidator, async (req, res, next) => {
   try {
     const result = await MissionClaimService.claim(req.accountId, req.body);

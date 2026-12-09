@@ -184,7 +184,7 @@ public sealed class MerchantTradePreview
                 if (TryResolve(catalog, entry.LootId, blocks, out _))
                 {
                     if (MerchantGemShopRules.IsGem(entry.LootId)) MerchantGemShopRules.AddProjectedUnits(purchased, entry.LootId, buybackAmount);
-                    else purchased.Add(new StashItem(entry.LootId, buybackAmount));
+                    else purchased.Add(new StashItem(entry.LootId, buybackAmount, -1, null, entry.ExpeditionId, entry.Origin));
                     if (entry.UnitPrice > 0 && buybackAmount > long.MaxValue / entry.UnitPrice)
                         overflow = true;
                     else

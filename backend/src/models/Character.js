@@ -15,7 +15,11 @@ const itemSchema = new mongoose.Schema({
   lootId: { type: String, required: true },
   amount: { type: Number, required: true, min: 1 },
   // Union payload is validated in context of its owning template and schema version.
-  instance: { type: mongoose.Schema.Types.Mixed }
+  instance: { type: mongoose.Schema.Types.Mixed },
+  // Loot provenance (schema 7, services/ItemProvenance.js): only stackable entries carry it. No defaults on purpose: a default would
+  // stamp equipment, gems and every earlier schema; absent reads as town (fail closed).
+  origin: { type: String },
+  expeditionId: { type: String }
 }, { _id: false });
 
 // V1/v2 strings and v3+ {lootId, instance} coexist during the explicit cutover.
@@ -79,6 +83,9 @@ const buybackEntrySchema = new mongoose.Schema({
   amount: { type: Number, required: true, min: 1 },
   unitPrice: { type: Number, required: true, min: 0 },
   instance: { type: mongoose.Schema.Types.Mixed },
+  // The sold stack's provenance (schema 7): a buy-back restores the units with it.
+  origin: { type: String },
+  expeditionId: { type: String },
   soldAt: { type: Date, default: Date.now }
 }, { _id: false });
 
@@ -90,6 +97,33 @@ const buybackSchema = new mongoose.Schema({
 const weeklyStockSchema = new mongoose.Schema({
   weekId: { type: String, default: '' },
   purchased: { type: Map, of: Number, default: () => new Map() }
+}, { _id: false });
+
+const weeklyMissionProgressSchema = new mongoose.Schema({
+  missionId:      { type: String, required: true },
+  state:          { type: String, enum: ['Activa', 'PendienteDeReclamar', 'Reclamada', 'Expirada'], required: true, default: 'Activa' },
+  currentAmount:  { type: Number, required: true, default: 0, min: 0 },
+  requiredAmount: { type: Number, required: true, min: 1 },
+  completedAt:    { type: Date, default: null },
+  claimedAt:      { type: Date, default: null }
+}, { _id: false });
+
+const expiredWeeklyMissionSchema = new mongoose.Schema({
+  weekId:         { type: String, required: true },
+  missionId:      { type: String, required: true },
+  previousState:  { type: String, enum: ['Activa', 'PendienteDeReclamar'], required: true },
+  currentAmount:  { type: Number, required: true, default: 0, min: 0 },
+  requiredAmount: { type: Number, required: true, min: 1 },
+  expiredAt:      { type: Date, default: Date.now }
+}, { _id: false });
+
+const weeklyMissionsSchema = new mongoose.Schema({
+  weekId:            { type: String, default: '' },
+  cycleStartUtc:     { type: Date, default: null },
+  expiresAtUtc:      { type: Date, default: null },
+  missions:          { type: [weeklyMissionProgressSchema], default: [] },
+  processedEventIds: { type: [String], default: [] },
+  expiredHistory:    { type: [expiredWeeklyMissionSchema], default: [] }
 }, { _id: false });
 
 const shopReceiptSchema = new mongoose.Schema({
@@ -152,6 +186,8 @@ const characterSchema = new mongoose.Schema({
   appliedShopReceipts: { type: [shopReceiptSchema], default: [] },
   // Durable mission claim keys (TASK-310): never evicted, ensuring each mission instance claims gold at most once.
   appliedMissionClaims: { type: [String], default: [] },
+  // Global weekly missions state (US-99 / TASK-378 & TASK-379).
+  weeklyMissions: { type: weeklyMissionsSchema, default: () => ({}) },
   // Highest id timestamp (unix ms) among evicted receipts; see services/ShopReceiptRetention.js.
   shopReceiptWatermark: { type: Number, default: 0 },
   revision: {

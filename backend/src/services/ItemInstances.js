@@ -10,6 +10,7 @@ const { IMBUE_SCHEMA, IMBUE_ELEMENTS, isImbueLevel } = require('../config/gemImb
 const { normalizeLootId } = require('./InventoryLootIdNormalizer');
 const { isTrainingWeapon } = require('./TrainingWeapons');
 const { MAGICAL_WEAPONS } = require('./CommerceRotationService');
+const { PROVENANCE_SCHEMA, MAX_EXPEDITION_ID_LENGTH, isProvenanceStackable, hasProvenanceFields, validStoredProvenance } = require('./ItemProvenance');
 
 const ATTRIBUTES = Object.freeze(['vitality', 'resistance', 'strength', 'dexterity', 'intelligence', 'luck']);
 const GRADE_COEFFICIENTS = Object.freeze({ E: 0.25, D: 0.40, C: 0.55, B: 0.70, A: 0.85, S: 1 });
@@ -27,6 +28,8 @@ const SOCKETS_SCHEMA = 5;
 // schema callers get when they name none: it stays at 5, so a caller that does not know the owner's schema never
 // accepts an imbuing; every stored and Raid-result path passes the owner's schema explicitly.
 const INSTANCE_SCHEMA = SOCKETS_SCHEMA;
+// Schema v7 (Sprint 21 T3): stackable entries carry `origin` + `expeditionId` (services/ItemProvenance.js). A valid v6 document is not a valid
+// v7 document only through those fields, which scripts/migrate_item_provenance.js stamps.
 const PRE_SOCKETS_WEAPON_MAX_SOCKETS = 2;
 const GEM_ORIGINS = Object.freeze(['town', 'dungeon']);
 const SECONDARY_EFFECT_TYPES = Object.freeze([...GEM_FAMILIES.conventional, ...GEM_FAMILIES.special]);
@@ -134,14 +137,15 @@ function validInstance(lootId, instance, schema = INSTANCE_SCHEMA) {
     validModifiers(lootId, instance.modifiers, storedShape(schema), schema);
 }
 
+// A stackable entry carries provenance only from schema 7 (and then it must be valid); instances and earlier schemas never do.
 function validItem(item, requireSlot = true, schema = INSTANCE_SCHEMA) {
   item = plain(item);
   return plainObject(item) && typeof item.lootId === 'string' && item.lootId.length > 0 &&
     Number.isSafeInteger(item.amount) && item.amount >= 1 &&
     (!requireSlot || (Number.isSafeInteger(item.slot) && item.slot >= 0)) &&
     (getEquipmentTemplate(item.lootId) || (schema >= GEM_INSTANCE_SCHEMA && isGemLootId(item.lootId))
-      ? item.amount === 1 && validInstance(item.lootId, item.instance, schema)
-      : item.instance === undefined);
+      ? item.amount === 1 && validInstance(item.lootId, item.instance, schema) && !hasProvenanceFields(item)
+      : item.instance === undefined && (isProvenanceStackable(schema, item.lootId) ? validStoredProvenance(item) : !hasProvenanceFields(item)));
 }
 
 function validEquipment(value, schema = INSTANCE_SCHEMA) {
@@ -260,15 +264,44 @@ const socketedGemObjectValue = gem => socketedGemValue(gem, gemObjectValue);
 
 // Raid DTOs are ID-free. Do not fold equipment variants into a lootId aggregate. `schema` is the owner's inventory
 // schema; without it the strict pre-5 socket contract applies.
-function validateResultItems(items, schema = GEM_INSTANCE_SCHEMA) {
+//
+// From schema 7 a stackable result item names its provenance (`origin`, `expeditionId`) and comes back canonical: town ('' expedition) by
+// default, `dungeon` with no expedition meaning acquired in the raid `raidId` (the server stamps the canonical id; without a raid id nothing
+// can be acquired and the unit is town), and a dungeon expedition other than `raidId` meaning a carried-in claim, honored only by
+// ItemProvenance.reconcileResultProvenance at commit. Origin tokens are trimmed and lowercased at this boundary; an unknown token or an
+// inconsistent pair is rejected. Equipment and gems never carry provenance. Schemas before 7 ignore the fields (nothing stores them).
+const RESULT_ITEM_KEYS = Object.freeze(['lootId', 'amount', 'modifiers']);
+const present = value => value !== undefined && value !== null;
+function resultProvenance(item, raidId) {
+  const origin = present(item.origin) ? item.origin : '';
+  if (typeof origin !== 'string' || (present(item.expeditionId) && typeof item.expeditionId !== 'string')) invalidInventory();
+  const token = origin.trim().toLowerCase();
+  const expeditionId = (item.expeditionId ?? '').trim();
+  if (token === '' && expeditionId === '') return { origin: 'town', expeditionId: '' };
+  if (token === 'town' && expeditionId === '') return { origin: 'town', expeditionId: '' };
+  if (token !== 'dungeon' || expeditionId.length > MAX_EXPEDITION_ID_LENGTH) invalidInventory();
+  if (expeditionId === '') return typeof raidId === 'string' && raidId ? { origin: 'dungeon', expeditionId: raidId } : { origin: 'town', expeditionId: '' };
+  return { origin: 'dungeon', expeditionId };
+}
+function validateResultItems(items, schema = GEM_INSTANCE_SCHEMA, { raidId } = {}) {
   if (!Array.isArray(items)) invalidInventory();
+  const provenanced = schema >= PROVENANCE_SCHEMA;
   return items.map(raw => {
     const item = plain(raw);
-    if (!onlyKeys(item, ['lootId', 'amount', 'modifiers']) || typeof item.lootId !== 'string' || !item.lootId ||
+    if (!plainObject(item)) invalidInventory();
+    const { origin, expeditionId, ...rest } = item;
+    // The provenance fields are taken out before the shape check: below schema 7 they are dropped, from 7 they are validated below.
+    if (!onlyKeys(rest, RESULT_ITEM_KEYS) || typeof item.lootId !== 'string' || !item.lootId ||
         !Number.isSafeInteger(item.amount) || item.amount < 1) invalidInventory();
     const lootId = normalizeLootId(item.lootId);
     if ((getEquipmentTemplate(lootId) && item.amount !== 1) || !validModifiers(lootId, item.modifiers, 'result', schema)) invalidInventory();
-    return { lootId, amount: item.amount, ...(item.modifiers === undefined ? {} : { modifiers: structuredClone(item.modifiers) }) };
+    const base = { lootId, amount: item.amount, ...(item.modifiers === undefined ? {} : { modifiers: structuredClone(item.modifiers) }) };
+    // Equipment and gems never carry provenance in a Raid DTO (their identity is issued on commit), at any schema.
+    if (getEquipmentTemplate(lootId) || isGemLootId(lootId)) {
+      if (present(origin) || present(expeditionId)) invalidInventory();
+      return base;
+    }
+    return provenanced ? { ...base, ...resultProvenance(item, raidId) } : base;
   });
 }
 function validateResultEquipment(equipment = {}, schema = GEM_INSTANCE_SCHEMA) {
@@ -298,7 +331,7 @@ function equipmentToResult(equipment) {
   }));
 }
 
-module.exports = { ATTRIBUTES, INSTANCE_ID, ARMOR_CATEGORIES, ARMOR_MAX_UPGRADE_LEVEL, INSTANCE_SCHEMA, GEM_INSTANCE_SCHEMA, SOCKETS_SCHEMA, IMBUE_SCHEMA, GEM_ORIGINS, SECONDARY_EFFECT_TYPES,
+module.exports = { ATTRIBUTES, INSTANCE_ID, ARMOR_CATEGORIES, ARMOR_MAX_UPGRADE_LEVEL, INSTANCE_SCHEMA, GEM_INSTANCE_SCHEMA, SOCKETS_SCHEMA, IMBUE_SCHEMA, PROVENANCE_SCHEMA, GEM_ORIGINS, SECONDARY_EFFECT_TYPES,
   isImbuablePiece, validModifiers, validInstance, validGemInstance, validItem, validEquipment, validInventory,
   invalidInventory, createInstance, createEquipment, createGem, plainModifiers, validateResultItems, validateResultEquipment,
   resultEquipmentToInstances, equipmentToResult, gemOriginResolver, gemSellValue, gemObjectValue, socketedGemSellValue, socketedGemObjectValue };

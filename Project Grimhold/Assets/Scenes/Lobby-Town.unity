@@ -3195,6 +3195,7 @@ GameObject:
   - component: {fileID: 1519978013636919751}
   - component: {fileID: 7501780866270995732}
   - component: {fileID: 3706060108456570708}
+  - component: {fileID: 7501780866270995733}
   m_Layer: 0
   m_Name: Floor
   m_TagString: Untagged
@@ -7653,6 +7654,21 @@ Tilemap:
     e31: 0
     e32: 0
     e33: 1
+--- !u!114 &7501780866270995733
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 3696051702069982965}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 400e77c47f54f5e42bc4f509600f5493, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::GroundAudioSurfaceProvider
+  _tilemap: {fileID: 7501780866270995732}
+  _catalog: {fileID: 11400000, guid: 4048798b0f9843342ad4f5a84d31b9f8, type: 2}
+  _fallbackSurface: 9
 --- !u!1 &7662359659439738074
 GameObject:
   m_ObjectHideFlags: 0

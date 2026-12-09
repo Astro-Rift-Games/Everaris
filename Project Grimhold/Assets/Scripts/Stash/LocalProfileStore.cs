@@ -16,9 +16,11 @@ public sealed class LocalProfileStore : IMissionClaimService
     private readonly MissionGuildConfiguration _missionGuildConfiguration;
     private readonly GuildRankProgressionConfig _rankProgressionConfigOverride;
     private readonly DailyContractRotationConfig _dailyRotationConfigOverride;
+    private readonly WeeklyMissionRotationConfig _weeklyRotationConfigOverride;
     private readonly IMissionClock _missionClock;
     private readonly AbilityDefinitionCatalog _abilityCatalog;
     private readonly HashSet<string> _processedMissionEventIds = new();
+    private string _claimWarning;
     private readonly Queue<string> _processedMissionEventQueue = new();
     private const int MaxTrackedMissionEvents = 2000;
 
@@ -47,7 +49,8 @@ public sealed class LocalProfileStore : IMissionClaimService
         MissionGuildConfiguration missionGuildConfiguration = null,
         IMissionClock missionClock = null,
         GuildRankProgressionConfig rankProgressionConfig = null,
-        DailyContractRotationConfig dailyRotationConfig = null)
+        DailyContractRotationConfig dailyRotationConfig = null,
+        WeeklyMissionRotationConfig weeklyRotationConfig = null)
     {
         _repository = repository ?? throw new ArgumentNullException(nameof(repository));
         if (stashCapacity <= 0) throw new ArgumentOutOfRangeException(nameof(stashCapacity));
@@ -58,6 +61,7 @@ public sealed class LocalProfileStore : IMissionClaimService
         _missionGuildConfiguration = missionGuildConfiguration;
         _rankProgressionConfigOverride = rankProgressionConfig;
         _dailyRotationConfigOverride = dailyRotationConfig;
+        _weeklyRotationConfigOverride = weeklyRotationConfig;
         _missionClock = missionClock ?? SystemUtcMissionClock.Instance;
         _abilityCatalog = abilityCatalog;
     }
@@ -75,6 +79,10 @@ public sealed class LocalProfileStore : IMissionClaimService
         _repository.Snapshot?.PendingExtractionCommit;
     public PendingDefeatCommit PendingDefeatCommit => _repository.Snapshot?.PendingDefeatCommit;
     public string AdmissionPendingReservationId => _repository.Snapshot?.AdmissionPendingReservationId;
+
+    /// <summary>True while a raid reservation is pending locally or admitted: it owns the loadout, so a pending claim is not resumed automatically (FIX-104 N8).</summary>
+    public bool HasActiveRaidReservation =>
+        _repository.Snapshot != null && (_repository.Snapshot.PendingReservation != null || !string.IsNullOrEmpty(_repository.Snapshot.AdmissionPendingReservationId));
     /// <summary>
     /// Remains true after the pending backend commit is acknowledged and cleared.
     /// Departure cleanup must match this participation, not a previous Raid's receipt.
@@ -545,6 +553,13 @@ public sealed class LocalProfileStore : IMissionClaimService
         return DailyContractRotationConfig.Default;
     }
 
+    public WeeklyMissionRotationConfig GetWeeklyRotationConfig()
+    {
+        if (_weeklyRotationConfigOverride != null) return _weeklyRotationConfigOverride;
+        if (_missionGuildConfiguration != null) return _missionGuildConfiguration.BuildWeeklyRotationConfig();
+        return WeeklyMissionRotationConfig.Default;
+    }
+
     public int GuildReputation => _repository.Snapshot?.GuildReputation ?? 0;
     public MissionRank GuildRank => GuildRankProgressionRules.ResolveRank(GuildReputation, GetRankProgressionConfig());
     public GuildRankProgress GetGuildRankProgress() => GuildRankProgressionRules.GetProgress(GuildReputation, GetRankProgressionConfig());
@@ -552,6 +567,329 @@ public sealed class LocalProfileStore : IMissionClaimService
     public DailyRotationWindow GetCurrentDailyRotationWindow()
     {
         return DailyContractRotationEngine.ComputeWindow(_missionClock.UtcNow, GetDailyRotationConfig());
+    }
+
+    public WeeklyRotationWindow GetCurrentWeeklyRotationWindow()
+    {
+        return WeeklyMissionRotationEngine.ComputeWindow(_missionClock.UtcNow, GetWeeklyRotationConfig());
+    }
+
+    public WeeklyMissionRotationState GetWeeklyRotationState()
+    {
+        lock (_sync)
+        {
+            return _repository.Snapshot?.WeeklyRotation?.Clone() ?? new WeeklyMissionRotationState();
+        }
+    }
+
+    /// <summary>
+    /// Ensures the active weekly cycle matches the current fixed UTC window, expiring incomplete or
+    /// unclaimed prior-cycle weeklies and auto-activating the 7 global weekly missions without manual acceptance.
+    /// </summary>
+    public bool EnsureWeeklyMissionsCurrent(MissionDefinitionCatalog catalogOverride = null)
+    {
+        lock (_sync)
+        {
+            var catalog = catalogOverride ?? _missionCatalog;
+            var current = _repository.Snapshot;
+            if (!IsAvailable || current == null || catalog == null)
+            {
+                return false;
+            }
+
+            var next = current.Clone();
+            if (!SynchronizeWeeklyRotation(next, catalog))
+            {
+                return false;
+            }
+
+            return Commit(next) == StashOperationResult.Success;
+        }
+    }
+
+    /// <summary>
+    /// Returns the active global cycle's weekly MissionDefinitions after ensuring auto-activation/rollover.
+    /// </summary>
+    public IReadOnlyList<MissionDefinition> GetWeeklyMissions(MissionDefinitionCatalog catalogOverride = null)
+    {
+        var catalog = catalogOverride ?? _missionCatalog;
+        if (catalog == null)
+        {
+            return Array.Empty<MissionDefinition>();
+        }
+
+        EnsureWeeklyMissionsCurrent(catalog);
+
+        lock (_sync)
+        {
+            var current = _repository.Snapshot;
+            if (!IsAvailable || current?.WeeklyRotation == null)
+            {
+                return Array.Empty<MissionDefinition>();
+            }
+
+            var result = new List<MissionDefinition>(current.WeeklyRotation.ActiveWeeklyMissionIds.Count);
+            for (int i = 0; i < current.WeeklyRotation.ActiveWeeklyMissionIds.Count; i++)
+            {
+                MissionId id = current.WeeklyRotation.ActiveWeeklyMissionIds[i];
+                if (catalog.TryGet(id.Value, out var def) && def != null)
+                {
+                    result.Add(def);
+                }
+            }
+            return result;
+        }
+    }
+
+    /// <summary>
+    /// Counts only contracts that consume the normal/unique 3-slot limit (excludes MissionType.Semanal).
+    /// </summary>
+    public int CountOccupiedContractSlots(
+        IReadOnlyList<MissionInstanceState> missions = null,
+        MissionDefinitionCatalog catalogOverride = null)
+    {
+        var list = missions ?? GetActiveMissions();
+        var catalog = catalogOverride ?? _missionCatalog;
+        if (list == null) return 0;
+
+        int count = 0;
+        for (int i = 0; i < list.Count; i++)
+        {
+            var instance = list[i];
+            if (instance.State != MissionState.Activa &&
+                instance.State != MissionState.PendienteDeReclamar &&
+                instance.State != MissionState.Completada)
+            {
+                continue;
+            }
+
+            if (catalog != null && catalog.TryGet(instance.MissionId.Value, out var def) && def != null)
+            {
+                if (!MissionLifecycleRules.CountsTowardActiveContractSlotLimit(def.Type))
+                {
+                    continue;
+                }
+            }
+            count++;
+        }
+        return count;
+    }
+
+    public StashOperationResult ApplyRemoteWeeklyMissions(
+        Grimhold.Backend.WeeklyMissionsStateData remoteState,
+        MissionDefinitionCatalog catalogOverride = null)
+    {
+        if (remoteState == null || string.IsNullOrEmpty(remoteState.weekId))
+        {
+            return StashOperationResult.InvalidInventory;
+        }
+
+        lock (_sync)
+        {
+            var current = _repository.Snapshot;
+            if (!IsAvailable || current == null)
+            {
+                return StashOperationResult.InvalidInventory;
+            }
+
+            var catalog = catalogOverride ?? _missionCatalog;
+            var next = current.Clone();
+            next.WeeklyRotation ??= new WeeklyMissionRotationState();
+
+            RemoveAllWeeklyInstances(next, catalog, remoteState.missions);
+
+            next.WeeklyRotation.RotationWindowId = remoteState.weekId;
+            next.WeeklyRotation.CycleStartUtcIso = remoteState.cycleStartUtc ?? string.Empty;
+            next.WeeklyRotation.ExpiresAtUtcIso = remoteState.expiresAtUtc ?? string.Empty;
+            next.WeeklyRotation.ActiveWeeklyMissionIds.Clear();
+
+            if (remoteState.missions != null)
+            {
+                for (int i = 0; i < remoteState.missions.Length; i++)
+                {
+                    var entry = remoteState.missions[i];
+                    if (string.IsNullOrWhiteSpace(entry.missionId)) continue;
+
+                    var missionId = new MissionId(entry.missionId);
+                    next.WeeklyRotation.ActiveWeeklyMissionIds.Add(missionId);
+
+                    var parsedState = ParseRemoteWeeklyState(entry.state);
+                    var instance = new MissionInstanceState(missionId, parsedState, null, remoteState.weekId);
+                    instance.CurrentPhaseIndex = 0;
+                    if (entry.currentAmount > 0 || parsedState == MissionState.PendienteDeReclamar || parsedState == MissionState.Reclamada)
+                    {
+                        instance.ObjectiveProgress[0] = new ObjectiveProgressState(Math.Max(0, entry.currentAmount));
+                    }
+                    next.ActiveMissions.Add(instance);
+                }
+            }
+
+            if (remoteState.expiredHistory != null)
+            {
+                next.WeeklyRotation.ExpiredHistory.Clear();
+                for (int i = 0; i < remoteState.expiredHistory.Length; i++)
+                {
+                    var exp = remoteState.expiredHistory[i];
+                    if (string.IsNullOrWhiteSpace(exp.missionId)) continue;
+                    next.WeeklyRotation.ExpiredHistory.Add(new ExpiredWeeklyMissionRecord(
+                        exp.weekId,
+                        new MissionId(exp.missionId),
+                        ParseRemoteWeeklyState(exp.previousState),
+                        Math.Max(0, exp.currentAmount),
+                        Math.Max(1, exp.requiredAmount)));
+                }
+                while (next.WeeklyRotation.ExpiredHistory.Count > WeeklyMissionRotationState.MaxExpiredHistory)
+                {
+                    next.WeeklyRotation.ExpiredHistory.RemoveAt(0);
+                }
+            }
+
+            return Commit(next, synchronizeResourceMissions: false);
+        }
+    }
+
+    private static MissionState ParseRemoteWeeklyState(string state) => state switch
+    {
+        "PendienteDeReclamar" => MissionState.PendienteDeReclamar,
+        "Completada" => MissionState.Completada,
+        "Reclamada" => MissionState.Reclamada,
+        "Expirada" => MissionState.Expirada,
+        _ => MissionState.Activa
+    };
+
+    private static void RemoveAllWeeklyInstances(
+        LocalProfileSnapshot snapshot,
+        MissionDefinitionCatalog catalog,
+        Grimhold.Backend.WeeklyMissionEntryData[] incomingEntries = null)
+    {
+        var remoteIds = new HashSet<string>(StringComparer.Ordinal);
+        if (incomingEntries != null)
+        {
+            for (int i = 0; i < incomingEntries.Length; i++)
+            {
+                if (!string.IsNullOrEmpty(incomingEntries[i].missionId))
+                {
+                    remoteIds.Add(incomingEntries[i].missionId);
+                }
+            }
+        }
+
+        for (int i = snapshot.ActiveMissions.Count - 1; i >= 0; i--)
+        {
+            var m = snapshot.ActiveMissions[i];
+            bool isWeekly = remoteIds.Contains(m.MissionId.Value) ||
+                            !string.IsNullOrEmpty(m.CycleWindowId) ||
+                            (catalog != null && catalog.TryGet(m.MissionId.Value, out var def) && def != null && def.Type == MissionType.Semanal) ||
+                            (snapshot.WeeklyRotation != null && snapshot.WeeklyRotation.ContainsWeeklyMission(m.MissionId));
+            if (isWeekly)
+            {
+                snapshot.ActiveMissions.RemoveAt(i);
+            }
+        }
+    }
+
+    private bool SynchronizeWeeklyRotation(LocalProfileSnapshot snapshot, MissionDefinitionCatalog catalog)
+    {
+        if (snapshot == null || catalog == null)
+        {
+            return false;
+        }
+
+        var config = GetWeeklyRotationConfig();
+        WeeklyRotationWindow window = WeeklyMissionRotationEngine.ComputeWindow(_missionClock.UtcNow, config);
+        List<MissionDefinition> selected = WeeklyMissionRotationEngine.SelectWeeklyMissions(catalog, window, config);
+
+        snapshot.WeeklyRotation ??= new WeeklyMissionRotationState();
+
+        bool windowChanged = !string.Equals(snapshot.WeeklyRotation.RotationWindowId, window.WindowId, StringComparison.Ordinal);
+        bool countMismatch = snapshot.WeeklyRotation.ActiveWeeklyMissionIds.Count != selected.Count;
+
+        if (!windowChanged && !countMismatch)
+        {
+            bool allPresent = true;
+            for (int i = 0; i < selected.Count; i++)
+            {
+                var id = selected[i].MissionId;
+                int existingIdx = snapshot.ActiveMissions.FindIndex(m => m.MissionId == id);
+                if (existingIdx < 0 || !string.Equals(snapshot.ActiveMissions[existingIdx].CycleWindowId, window.WindowId, StringComparison.Ordinal))
+                {
+                    allPresent = false;
+                    break;
+                }
+            }
+            if (allPresent) return false;
+        }
+
+        if (windowChanged)
+        {
+            for (int i = 0; i < snapshot.ActiveMissions.Count; i++)
+            {
+                var inst = snapshot.ActiveMissions[i];
+                bool isWeekly = !string.IsNullOrEmpty(inst.CycleWindowId) ||
+                                (catalog.TryGet(inst.MissionId.Value, out var def) && def != null && def.Type == MissionType.Semanal);
+                if (!isWeekly) continue;
+
+                if (inst.State == MissionState.Activa ||
+                    inst.State == MissionState.PendienteDeReclamar ||
+                    inst.State == MissionState.Completada)
+                {
+                    int currentAmount = inst.ObjectiveProgress.TryGetValue(0, out var prog) ? prog.CurrentAmount : 0;
+                    int reqAmount = 1;
+                    if (catalog.TryGet(inst.MissionId.Value, out var wDef) && wDef?.Phases?.Count > 0 && wDef.Phases[0].Objectives?.Count > 0)
+                    {
+                        reqAmount = Math.Max(1, wDef.Phases[0].Objectives[0].Condition.RequiredAmount);
+                    }
+                    string prevWeekId = !string.IsNullOrEmpty(inst.CycleWindowId)
+                        ? inst.CycleWindowId
+                        : snapshot.WeeklyRotation.RotationWindowId;
+
+                    snapshot.WeeklyRotation.ExpiredHistory.Add(new ExpiredWeeklyMissionRecord(
+                        prevWeekId,
+                        inst.MissionId,
+                        inst.State,
+                        currentAmount,
+                        reqAmount));
+                    while (snapshot.WeeklyRotation.ExpiredHistory.Count > WeeklyMissionRotationState.MaxExpiredHistory)
+                    {
+                        snapshot.WeeklyRotation.ExpiredHistory.RemoveAt(0);
+                    }
+                }
+            }
+
+            for (int i = snapshot.ActiveMissions.Count - 1; i >= 0; i--)
+            {
+                var inst = snapshot.ActiveMissions[i];
+                bool isWeekly = !string.IsNullOrEmpty(inst.CycleWindowId) ||
+                                (catalog.TryGet(inst.MissionId.Value, out var def) && def != null && def.Type == MissionType.Semanal);
+                if (isWeekly)
+                {
+                    snapshot.ActiveMissions.RemoveAt(i);
+                }
+            }
+        }
+
+        snapshot.WeeklyRotation.RotationWindowId = window.WindowId;
+        snapshot.WeeklyRotation.CycleStartUtcIso = window.StartUtc.ToString("O");
+        snapshot.WeeklyRotation.ExpiresAtUtcIso = window.NextResetUtc.ToString("O");
+        snapshot.WeeklyRotation.ActiveWeeklyMissionIds.Clear();
+
+        for (int i = 0; i < selected.Count; i++)
+        {
+            MissionDefinition def = selected[i];
+            snapshot.WeeklyRotation.ActiveWeeklyMissionIds.Add(def.MissionId);
+
+            int existingIdx = snapshot.ActiveMissions.FindIndex(m => m.MissionId == def.MissionId);
+            if (existingIdx < 0)
+            {
+                snapshot.ActiveMissions.Add(new MissionInstanceState(def.MissionId, MissionState.Activa, null, window.WindowId));
+            }
+            else if (string.IsNullOrEmpty(snapshot.ActiveMissions[existingIdx].CycleWindowId))
+            {
+                snapshot.ActiveMissions[existingIdx].CycleWindowId = window.WindowId;
+            }
+        }
+
+        return true;
     }
 
     public DailyMissionRotationState GetDailyRotationState()
@@ -596,7 +934,14 @@ public sealed class LocalProfileStore : IMissionClaimService
                 rotationConfig,
                 _profileId.Value);
 
-            if (!rotated)
+            // Dailies closed before ClosedRotationWindowId existed stay blocked for the rotation in which the
+            // save is first evaluated and free up in the next one.
+            bool stamped = MissionLifecycleRules.StampLegacyClosedWindows(
+                next.ActiveMissions,
+                missionId => catalog.TryGet(missionId.Value, out var definition) ? definition.Type : (MissionType?)null,
+                activeWindow.WindowId);
+
+            if (!rotated && !stamped)
             {
                 return false;
             }
@@ -692,6 +1037,11 @@ public sealed class LocalProfileStore : IMissionClaimService
     public StashOperationResult TryAcceptMission(MissionDefinition mission)
     {
         if (mission == null || !mission.MissionId.IsValid) return StashOperationResult.InvalidInventory;
+        if (!MissionLifecycleRules.RequiresManualAcceptance(mission.Type))
+        {
+            Debug.LogWarning($"[MissionBoard] La misión semanal '{mission.Title}' se activa automáticamente y no requiere aceptación manual.");
+            return StashOperationResult.InvalidInventory;
+        }
         if (_missionCatalog != null && mission.Type == MissionType.Normal && _missionCatalog.TryGet(mission.Id, out _))
         {
             TryRefreshDailyRotation(out _, _missionCatalog);
@@ -717,9 +1067,9 @@ public sealed class LocalProfileStore : IMissionClaimService
                 if (MissionLifecycleRules.IsBlockedInCurrentRotation(mission.Type, active, currentWindowId))
                 {
                     Debug.LogWarning($"[MissionBoard] El contrato '{mission.Title}' ({mission.Id}) está bloqueado durante la rotación vigente ({currentWindowId}, estado: {active.State}).");
-                    return active.State == MissionState.Reclamada
+                    return mission.Type == MissionType.Unica
                         ? StashOperationResult.AlreadyApplied
-                        : StashOperationResult.InvalidInventory;
+                        : StashOperationResult.BlockedInCurrentRotation;
                 }
 
                 reusableIndex = i;
@@ -749,7 +1099,9 @@ public sealed class LocalProfileStore : IMissionClaimService
             var activeTypes = new List<MissionType>();
             foreach (var active in current.ActiveMissions)
             {
-                if (active.State == MissionState.Reclamada || active.State == MissionState.Abandonada)
+                if (active.State == MissionState.Reclamada ||
+                    active.State == MissionState.Abandonada ||
+                    active.State == MissionState.Expirada)
                     continue;
 
                 if (_missionCatalog.TryGet(active.MissionId.Value, out var activeDef))
@@ -782,6 +1134,13 @@ public sealed class LocalProfileStore : IMissionClaimService
         if (index < 0) return StashOperationResult.InvalidInventory;
 
         var instance = current.ActiveMissions[index];
+        // A claim the backend may already hold: abandoning would discard a contract that is being paid (FIX-104 N5).
+        if (instance.PendingClaim != null) return StashOperationResult.ClaimPending;
+        if (!string.IsNullOrEmpty(instance.CycleWindowId) ||
+            (_missionCatalog != null && _missionCatalog.TryGet(missionId.Value, out var def) && def != null && def.Type == MissionType.Semanal))
+        {
+            return StashOperationResult.InvalidInventory;
+        }
         if (!MissionLifecycleRules.CanTransitionTo(instance.State, MissionState.Abandonada))
             return StashOperationResult.PersistenceFailed;
 
@@ -820,6 +1179,17 @@ public sealed class LocalProfileStore : IMissionClaimService
             }
 
             var instance = snapshot.ActiveMissions[index];
+            if (mission.Type == MissionType.Semanal)
+            {
+                DateTimeOffset utcNow = _missionClock.UtcNow;
+                WeeklyRotationWindow currentWeeklyWindow = WeeklyMissionRotationEngine.ComputeWindow(utcNow, GetWeeklyRotationConfig());
+                if (!string.Equals(instance.CycleWindowId, currentWeeklyWindow.WindowId, StringComparison.Ordinal) ||
+                    utcNow >= currentWeeklyWindow.NextResetUtc)
+                {
+                    failureReason = "La misión semanal expiró al finalizar el ciclo.";
+                    return false;
+                }
+            }
             if (instance.State != MissionState.PendienteDeReclamar)
             {
                 failureReason = $"La misión no está en estado pendiente de reclamación (Estado actual: {instance.State}).";
@@ -828,6 +1198,7 @@ public sealed class LocalProfileStore : IMissionClaimService
 
             // Check required delivery items from personal inventory (Loadout)
             var requiredItems = GetRequiredDeliveryItems(mission, instance);
+
             foreach (var req in requiredItems)
             {
                 if (req.IsExpeditionItem)
@@ -918,10 +1289,11 @@ public sealed class LocalProfileStore : IMissionClaimService
                 }
             }
 
-            // Check stash capacity for item/equipment rewards
+            // Check Stash capacity for regular item/equipment rewards and Loadout capacity for RandomGem rewards
             if (mission.Rewards != null)
             {
                 var itemsToAdd = new List<StashItem>();
+                int randomGemSlotsNeeded = 0;
                 foreach (var reward in mission.Rewards)
                 {
                     if (reward.Type == RewardDefinition.RewardType.Item || reward.Type == RewardDefinition.RewardType.Equipment)
@@ -932,11 +1304,22 @@ public sealed class LocalProfileStore : IMissionClaimService
                             itemsToAdd.Add(new StashItem(lootId, reward.Amount));
                         }
                     }
+                    else if (reward.Type == RewardDefinition.RewardType.RandomGem && reward.Amount > 0)
+                    {
+                        randomGemSlotsNeeded += reward.Amount;
+                    }
                 }
 
                 if (itemsToAdd.Count > 0 && !CanAdmitStashItems(snapshot.Stash, itemsToAdd))
                 {
                     failureReason = "Espacio insuficiente en el Alijo para recibir las recompensas de items.";
+                    return false;
+                }
+
+                if (randomGemSlotsNeeded > 0 &&
+                    CountFreeSlots(snapshot.Loadout, LocalProfileSnapshot.MaxLoadoutSlots) < randomGemSlotsNeeded)
+                {
+                    failureReason = "Espacio insuficiente en el Inventario para recibir la gema de recompensa.";
                     return false;
                 }
             }
@@ -1015,6 +1398,8 @@ public sealed class LocalProfileStore : IMissionClaimService
                 continue;
             }
 
+            // A claim with an unknown outcome (persisted) is never reopened by a synchronization or a reconcile (FIX-104 N1).
+            if (instance.PendingClaim != null) continue;
             MissionProgressEngine.EvaluateDynamicPossession(instance, definition, snapshot.Loadout);
         }
     }
@@ -1031,6 +1416,190 @@ public sealed class LocalProfileStore : IMissionClaimService
         }
     }
 
+    /// <summary>
+    /// The units a claim of <paramref name="mission"/> delivers, exactly as the claim would remove them from the Loadout: per exact
+    /// provenance key, sorted by loot id then expedition so the same claim always yields the same lines (the backend transaction id is
+    /// keyed by them). False when the mission cannot be claimed now. Never mutates the profile.
+    /// </summary>
+    public bool TryPlanClaimDelivery(MissionDefinition mission, out IReadOnlyList<MissionDeliveryLine> delivery)
+    {
+        delivery = Array.Empty<MissionDeliveryLine>();
+        lock (_sync)
+        {
+            if (!CanClaimMission(mission, out _)) return false;
+            var snapshot = _repository.Snapshot;
+            var instance = snapshot.ActiveMissions.Find(m => m.MissionId == mission.MissionId);
+            var after = new List<StashItem>(snapshot.Loadout);
+            if (!TryRemoveDeliveryItems(after, GetRequiredDeliveryItems(mission, instance))) return false;
+
+            var removed = new SortedDictionary<string, (LootId lootId, string expeditionId, int amount)>(StringComparer.Ordinal);
+            foreach (StashItem item in snapshot.Loadout)
+            {
+                if (item.IsUniqueInstance) continue;
+                string key = item.LootId.Value + "|" + (ItemProvenance.IsDungeon(item.Origin) ? "D|" + item.ExpeditionId : "T");
+                removed.TryGetValue(key, out var entry);
+                removed[key] = (item.LootId, ItemProvenance.IsDungeon(item.Origin) ? item.ExpeditionId : string.Empty, entry.amount + item.Amount);
+            }
+
+            foreach (StashItem item in after)
+            {
+                if (item.IsUniqueInstance) continue;
+                string key = item.LootId.Value + "|" + (ItemProvenance.IsDungeon(item.Origin) ? "D|" + item.ExpeditionId : "T");
+                var entry = removed[key];
+                removed[key] = (entry.lootId, entry.expeditionId, entry.amount - item.Amount);
+            }
+
+            var lines = new List<MissionDeliveryLine>();
+            foreach (var entry in removed.Values)
+            {
+                if (entry.amount > 0)
+                    lines.Add(new MissionDeliveryLine(entry.lootId, entry.amount, ItemProvenance.DungeonToken, entry.expeditionId));
+            }
+
+            delivery = lines;
+            return true;
+        }
+    }
+
+    private bool TryRemoveDeliveryItems(List<StashItem> loadout, List<RequiredDeliveryItem> requiredItems)
+    {
+        foreach (var req in requiredItems)
+        {
+            if (req.IsExpeditionItem)
+            {
+                string targetExpId = req.ExpectedExpeditionId;
+                if (string.IsNullOrEmpty(targetExpId))
+                {
+                    foreach (var item in loadout)
+                    {
+                        if (item.LootId == req.LootId &&
+                            MissionProgressEngine.IsDungeonOrigin(item.Origin) &&
+                            !string.IsNullOrEmpty(item.ExpeditionId) &&
+                            FindAmount(loadout, req.LootId, item.ExpeditionId, MissionProgressEngine.DungeonOriginToken) >= req.Amount)
+                        {
+                            targetExpId = item.ExpeditionId;
+                            break;
+                        }
+                    }
+                }
+
+                if (!TryRemove(loadout, req.LootId, req.Amount, targetExpId, MissionProgressEngine.DungeonOriginToken))
+                {
+                    Debug.LogError($"[MissionBoard] Fallo inesperado al deducir {req.Amount}x {req.LootId.Value} (Exp: {targetExpId}) del inventario personal.");
+                    return false;
+                }
+            }
+            else if (!TryRemove(loadout, req.LootId, req.Amount, origin: MissionProgressEngine.DungeonOriginToken))
+            {
+                Debug.LogError($"[MissionBoard] Fallo inesperado al deducir {req.Amount}x {req.LootId.Value} del inventario personal.");
+                return false;
+            }
+        }
+
+        return true;
+    }
+
+    /// <summary>The claim of a mission whose outcome is unknown (persisted in the save), or null.</summary>
+    public PendingMissionClaim GetPendingClaim(MissionId missionId)
+    {
+        lock (_sync)
+        {
+            var snapshot = _repository.Snapshot;
+            if (snapshot == null || !missionId.IsValid) return null;
+            foreach (MissionInstanceState instance in snapshot.ActiveMissions)
+                if (instance.MissionId == missionId) return instance.PendingClaim;
+            return null;
+        }
+    }
+
+    /// <summary>Every mission that has a pending claim, for the automatic resume.</summary>
+    public IReadOnlyList<MissionId> GetMissionsWithPendingClaim()
+    {
+        lock (_sync)
+        {
+            var result = new List<MissionId>();
+            var snapshot = _repository.Snapshot;
+            if (snapshot == null) return result;
+            foreach (MissionInstanceState instance in snapshot.ActiveMissions)
+                if (instance.PendingClaim != null) result.Add(instance.MissionId);
+            return result;
+        }
+    }
+
+    /// <summary>
+    /// Persists the claim BEFORE its request is sent (FIX-104 N1): from then on the contract is never reopened by a reconcile or a
+    /// synchronization, never abandoned, and the same request is resumed until the backend answers.
+    /// </summary>
+    public StashOperationResult TryRecordPendingClaim(MissionDefinition mission, PendingMissionClaim pending)
+    {
+        lock (_sync)
+        {
+            var current = _repository.Snapshot;
+            if (!IsAvailable || current == null || mission == null || pending == null || !pending.IsValid) return StashOperationResult.InvalidInventory;
+            int index = current.ActiveMissions.FindIndex(m => m.MissionId == mission.MissionId);
+            if (index < 0 || current.ActiveMissions[index].State != MissionState.PendienteDeReclamar) return StashOperationResult.InvalidInventory;
+            var next = current.Clone();
+            next.ActiveMissions[index].PendingClaim = pending;
+            return Commit(next);
+        }
+    }
+
+    /// <summary>Clears a pending claim the backend rejected definitively, without closing the contract.</summary>
+    public StashOperationResult TryClearPendingClaim(MissionId missionId)
+    {
+        lock (_sync)
+        {
+            var current = _repository.Snapshot;
+            if (!IsAvailable || current == null) return StashOperationResult.InvalidInventory;
+            int index = current.ActiveMissions.FindIndex(m => m.MissionId == missionId);
+            if (index < 0) return StashOperationResult.InvalidInventory;
+            if (current.ActiveMissions[index].PendingClaim == null) return StashOperationResult.Success;
+            var next = current.Clone();
+            next.ActiveMissions[index].PendingClaim = null;
+            // The contract was left as it was while the claim was pending: it is evaluated again now.
+            return Commit(next);
+        }
+    }
+
+    private void SetClaimWarning(string message) => _claimWarning = string.IsNullOrEmpty(_claimWarning) ? message : _claimWarning + " " + message;
+
+    /// <summary>A transient note about the last backend-confirmed claim (for example a deferred reward that could not be admitted).</summary>
+    public string TakeClaimWarning()
+    {
+        lock (_sync)
+        {
+            string warning = _claimWarning;
+            _claimWarning = null;
+            return warning;
+        }
+    }
+
+    /// <summary>
+    /// Closes a contract the backend reports as already claimed (<c>MISSION_ALREADY_CLAIMED</c>): Reclamada with the rotation window of
+    /// the claim key, no local rewards and no delivery removal (the backend owns that claim; a reconcile converges the lists).
+    /// </summary>
+    public StashOperationResult TryCloseClaimedMission(MissionDefinition mission, string claimRotationWindowId)
+    {
+        lock (_sync)
+        {
+            var current = _repository.Snapshot;
+            if (!IsAvailable || current == null || mission == null || !mission.MissionId.IsValid) return StashOperationResult.InvalidInventory;
+            int index = current.ActiveMissions.FindIndex(m => m.MissionId == mission.MissionId);
+            if (index < 0) return StashOperationResult.InvalidInventory;
+            if (current.ActiveMissions[index].State == MissionState.Reclamada) return StashOperationResult.AlreadyApplied;
+
+            var next = current.Clone();
+            next.ActiveMissions[index].State = MissionState.Reclamada;
+            next.ActiveMissions[index].PendingClaim = null;
+            next.ActiveMissions[index].ClosedRotationWindowId = !string.IsNullOrEmpty(claimRotationWindowId)
+                ? claimRotationWindowId
+                : (mission.Type == MissionType.Semanal
+                    ? GetCurrentWeeklyRotationWindow().WindowId
+                    : GetCurrentDailyRotationWindow().WindowId);
+            return Commit(next);
+        }
+    }
+
     public StashOperationResult TryClaimMission(MissionDefinition mission)
     {
         return TryClaimMissionWithAuthority(mission, authoritativeCurrency: null, authoritativeRevision: null);
@@ -1040,18 +1609,43 @@ public sealed class LocalProfileStore : IMissionClaimService
     /// Atomically commits a mission claim in the local profile. When <paramref name="authoritativeCurrency"/>
     /// and <paramref name="authoritativeRevision"/> are supplied (TASK-310 backend confirmation),
     /// the local snapshot adopts the exact backend Gold balance and revision instead of adding Gold locally.
+    /// <paramref name="claimRotationWindowId"/> is the rotation window of the backend claim key; when omitted the
+    /// current clock window is used.
     /// </summary>
     public StashOperationResult TryClaimMissionWithAuthority(
         MissionDefinition mission,
         long? authoritativeCurrency,
-        int? authoritativeRevision)
+        int? authoritativeRevision,
+        string claimRotationWindowId = null,
+        Grimhold.Backend.InventoryItemData[] authoritativeStash = null,
+        Grimhold.Backend.InventoryItemData[] authoritativeLoadout = null,
+        bool confirmedByBackend = false,
+        bool deliveryConsumedByBackend = false,
+        IReadOnlyList<StashItem> authoritativeGrantedItems = null)
     {
         lock (_sync)
         {
-            if (!CanClaimMission(mission, out string failureReason))
+            _claimWarning = null;
+
+            if (!confirmedByBackend && mission != null && mission.Type == MissionType.Semanal && _missionCatalog != null)
+            {
+                EnsureWeeklyMissionsCurrent(_missionCatalog);
+            }
+
+            if (confirmedByBackend)
+            {
+                // The backend holds this claim (a replay answered alreadySecured): the local possession check no longer applies,
+                // because the delivered units are already consumed there and a reconcile may have hydrated that loadout.
+                if (mission == null || !IsAvailable || _repository.Snapshot == null ||
+                    !_repository.Snapshot.ActiveMissions.Exists(m => m.MissionId == mission.MissionId && m.State != MissionState.Reclamada))
+                {
+                    return StashOperationResult.InvalidInventory;
+                }
+            }
+            else if (!CanClaimMission(mission, out string failureReason))
             {
                 Debug.LogWarning($"[MissionBoard] No se puede reclamar '{mission?.Title}': {failureReason}");
-                if (failureReason != null && failureReason.Contains("Espacio insuficiente en el Alijo"))
+                if (failureReason != null && failureReason.Contains("Espacio insuficiente"))
                 {
                     return StashOperationResult.InventoryFull;
                 }
@@ -1064,132 +1658,211 @@ public sealed class LocalProfileStore : IMissionClaimService
             int index = next.ActiveMissions.FindIndex(m => m.MissionId == mission.MissionId);
             var instance = next.ActiveMissions[index];
 
-            // Atomic deduction of delivery items from personal inventory (next.Loadout)
-            var requiredItems = GetRequiredDeliveryItems(mission, instance);
-            foreach (var req in requiredItems)
+            // Delivery of the required items from personal inventory (next.Loadout). When the backend already consumed them and
+            // answered with the post-claim lists (FIX-104 I3), those lists replace Stash and Loadout below instead.
+            bool authoritativeLists = authoritativeLoadout != null && authoritativeStash != null;
+            List<StashItem> deferredRewardItems = null;
+            // A confirmed replay (the backend already holds this claim and consumed the delivery) never re-removes the units locally.
+            if (!authoritativeLists && !deliveryConsumedByBackend)
             {
-                if (req.IsExpeditionItem)
+                var requiredItems = GetRequiredDeliveryItems(mission, instance);
+                if (!TryRemoveDeliveryItems(next.Loadout, requiredItems))
                 {
-                    string targetExpId = req.ExpectedExpeditionId;
-                    if (string.IsNullOrEmpty(targetExpId))
-                    {
-                        foreach (var item in next.Loadout)
-                        {
-                            if (item.LootId == req.LootId &&
-                                MissionProgressEngine.IsDungeonOrigin(item.Origin) &&
-                                !string.IsNullOrEmpty(item.ExpeditionId) &&
-                                FindAmount(next.Loadout, req.LootId, item.ExpeditionId, MissionProgressEngine.DungeonOriginToken) >= req.Amount)
-                            {
-                                targetExpId = item.ExpeditionId;
-                                break;
-                            }
-                        }
-                    }
-
-                    if (!TryRemove(next.Loadout, req.LootId, req.Amount, targetExpId, MissionProgressEngine.DungeonOriginToken))
-                    {
-                        Debug.LogError($"[MissionBoard] Fallo inesperado al deducir {req.Amount}x {req.LootId.Value} (Exp: {targetExpId}) del inventario personal.");
-                        return StashOperationResult.InvalidInventory;
-                    }
-                }
-                else
-                {
-                    if (!TryRemove(next.Loadout, req.LootId, req.Amount, origin: MissionProgressEngine.DungeonOriginToken))
-                    {
-                        Debug.LogError($"[MissionBoard] Fallo inesperado al deducir {req.Amount}x {req.LootId.Value} del inventario personal.");
-                        return StashOperationResult.InvalidInventory;
-                    }
+                    // A claim the backend accepted always closes: a local removal that no longer fits is only reported.
+                    if (!confirmedByBackend) return StashOperationResult.InvalidInventory;
+                    SetClaimWarning("Algunos materiales entregados ya no estaban en el inventario local; el perfil se sincronizará con el servidor.");
                 }
             }
 
-            if (mission.Rewards != null)
+            if (mission.Rewards != null || (authoritativeGrantedItems != null && authoritativeGrantedItems.Count > 0))
             {
                 var itemsToAdd = new List<StashItem>();
-                foreach (var reward in mission.Rewards)
+                var loadoutGemsToAdd = new List<StashItem>();
+                if (authoritativeGrantedItems != null && authoritativeGrantedItems.Count > 0)
                 {
-                    if (reward.Type == RewardDefinition.RewardType.Gold)
+                    loadoutGemsToAdd.AddRange(authoritativeGrantedItems);
+                }
+                if (mission.Rewards != null)
+                {
+                    foreach (var reward in mission.Rewards)
                     {
-                        if (!authoritativeCurrency.HasValue)
+                        if (reward.Type == RewardDefinition.RewardType.Gold)
                         {
-                            if (next.Currency > long.MaxValue - reward.Amount) return StashOperationResult.InvalidInventory;
-                            next.Currency += reward.Amount;
-                            Debug.Log($"[MissionBoard] Recompensa reclamada: {reward.Amount} Oro. (Total: {next.Currency})");
-                        }
-                    }
-                    else if (reward.Type == RewardDefinition.RewardType.GuildReputation)
-                    {
-                        if (reward.Amount > 0)
-                        {
-                            next.GuildReputation += reward.Amount;
-                            MissionRank resultingRank = GuildRankProgressionRules.ResolveRank(next.GuildReputation, GetRankProgressionConfig());
-                            Debug.Log($"[MissionBoard] Recompensa reclamada: {reward.Amount} Reputación. (Total: {next.GuildReputation}, Rango: {resultingRank})");
-                        }
-                    }
-                    else if (reward.Type == RewardDefinition.RewardType.Experience)
-                    {
-                        if (CharacterProgressionRules.TryApplyExperience(
-                                ProgressionBalanceDefaults.InitialExperienceCurve,
-                                next.Level,
-                                next.CurrentExperience,
-                                reward.Amount,
-                                out ExperienceApplicationResult expResult))
-                        {
-                            next.Level = expResult.ResultingLevel;
-                            next.CurrentExperience = expResult.ResultingExperience;
-                            
-                            next.LastAppliedProgressionResultSequence++;
-                            var receipt = new ProgressionReceipt(
-                                "mission-claim",
-                                _profileId,
-                                next.LastAppliedProgressionResultSequence,
-                                next.CurrentExperience,
-                                next.Level);
-                                
-                            next.LastProgressionReceipt = receipt;
-                            next.AppliedProgressionReceipts.Add(receipt);
-                            while (next.AppliedProgressionReceipts.Count > LocalProfileSnapshot.MaxAppliedProgressionReceipts)
+                            if (!authoritativeCurrency.HasValue)
                             {
-                                next.AppliedProgressionReceipts.RemoveAt(0);
+                                if (next.Currency > long.MaxValue - reward.Amount) return StashOperationResult.InvalidInventory;
+                                next.Currency += reward.Amount;
+                                Debug.Log($"[MissionBoard] Recompensa reclamada: {reward.Amount} Oro. (Total: {next.Currency})");
                             }
+                        }
+                        else if (reward.Type == RewardDefinition.RewardType.GuildReputation)
+                        {
+                            if (reward.Amount > 0)
+                            {
+                                next.GuildReputation += reward.Amount;
+                                MissionRank resultingRank = GuildRankProgressionRules.ResolveRank(next.GuildReputation, GetRankProgressionConfig());
+                                Debug.Log($"[MissionBoard] Recompensa reclamada: {reward.Amount} Reputación. (Total: {next.GuildReputation}, Rango: {resultingRank})");
+                            }
+                        }
+                        else if (reward.Type == RewardDefinition.RewardType.Experience)
+                        {
+                            if (CharacterProgressionRules.TryApplyExperience(
+                                    ProgressionBalanceDefaults.InitialExperienceCurve,
+                                    next.Level,
+                                    next.CurrentExperience,
+                                    reward.Amount,
+                                    out ExperienceApplicationResult expResult))
+                            {
+                                next.Level = expResult.ResultingLevel;
+                                next.CurrentExperience = expResult.ResultingExperience;
+                                
+                                next.LastAppliedProgressionResultSequence++;
+                                var receipt = new ProgressionReceipt(
+                                    "mission-claim",
+                                    _profileId,
+                                    next.LastAppliedProgressionResultSequence,
+                                    next.CurrentExperience,
+                                    next.Level);
+                                    
+                                next.LastProgressionReceipt = receipt;
+                                next.AppliedProgressionReceipts.Add(receipt);
+                                while (next.AppliedProgressionReceipts.Count > LocalProfileSnapshot.MaxAppliedProgressionReceipts)
+                                {
+                                    next.AppliedProgressionReceipts.RemoveAt(0);
+                                }
 
-                            Debug.Log($"[MissionBoard] Recompensa reclamada: {reward.Amount} XP. (Nivel: {next.Level}, XP: {next.CurrentExperience})");
+                                Debug.Log($"[MissionBoard] Recompensa reclamada: {reward.Amount} XP. (Nivel: {next.Level}, XP: {next.CurrentExperience})");
+                            }
+                            else
+                            {
+                                Debug.LogWarning($"[MissionBoard] No se pudo aplicar la experiencia de recompensa ({reward.Amount} XP).");
+                            }
                         }
-                        else
+                        else if (reward.Type == RewardDefinition.RewardType.Item || reward.Type == RewardDefinition.RewardType.Equipment)
                         {
-                            Debug.LogWarning($"[MissionBoard] No se pudo aplicar la experiencia de recompensa ({reward.Amount} XP).");
+                            var lootId = new LootId(reward.ReferenceId);
+                            if (lootId.IsValid && reward.Amount > 0)
+                            {
+                                itemsToAdd.Add(new StashItem(lootId, reward.Amount));
+                                Debug.Log($"[MissionBoard] Recompensa reclamada: {reward.Amount}x {reward.ReferenceId} para el Stash.");
+                            }
                         }
-                    }
-                    else if (reward.Type == RewardDefinition.RewardType.Item || reward.Type == RewardDefinition.RewardType.Equipment)
-                    {
-                        var lootId = new LootId(reward.ReferenceId);
-                        if (lootId.IsValid && reward.Amount > 0)
+                        else if (reward.Type == RewardDefinition.RewardType.Ability)
                         {
-                            itemsToAdd.Add(new StashItem(lootId, reward.Amount));
-                            Debug.Log($"[MissionBoard] Recompensa reclamada: {reward.Amount}x {reward.ReferenceId} para el Stash.");
-                        }
-                    }
-                    else if (reward.Type == RewardDefinition.RewardType.Ability)
-                    {
-                        AbilityId.TryCreate(reward.ReferenceId, out AbilityId abilityId);
-                        AbilityUnlockResult unlock = ValidateAbilityUnlock(next, abilityId);
-                        if (unlock == AbilityUnlockResult.Success)
-                        {
-                            next.UnlockedAbilities.Add(abilityId);
-                        }
-                        else if (unlock != AbilityUnlockResult.AlreadyUnlocked)
-                        {
-                            Debug.LogWarning($"[MissionBoard] Recompensa de habilidad inválida '{reward.ReferenceId}' ({unlock}); la reclamación se rechaza.");
-                            return StashOperationResult.InvalidInventory;
+                            AbilityId.TryCreate(reward.ReferenceId, out AbilityId abilityId);
+                            AbilityUnlockResult unlock = ValidateAbilityUnlock(next, abilityId);
+                            if (unlock == AbilityUnlockResult.Success)
+                            {
+                                next.UnlockedAbilities.Add(abilityId);
+                            }
+                            else if (unlock != AbilityUnlockResult.AlreadyUnlocked)
+                            {
+                                Debug.LogWarning($"[MissionBoard] Recompensa de habilidad inválida '{reward.ReferenceId}' ({unlock}).");
+                                if (confirmedByBackend) { SetClaimWarning("Una recompensa de habilidad no pudo aplicarse."); continue; }
+                                return StashOperationResult.InvalidInventory;
+                            }
                         }
                     }
                 }
 
                 if (itemsToAdd.Count > 0)
                 {
-                    if (!CanAdmitStashItems(current.Stash, itemsToAdd)) return StashOperationResult.InventoryFull;
-                    if (!TryMerge(next.Stash, itemsToAdd, StashCapacity))
-                        return StashOperationResult.PersistenceFailed;
-                    Debug.Log($"[MissionBoard] {itemsToAdd.Count} items de recompensa añadidos al Stash local exitosamente.");
+                    if (authoritativeLists)
+                    {
+                        // Applied after the hydration below: the backend claim grants Gold only, so item rewards stay local-only.
+                        deferredRewardItems = itemsToAdd;
+                    }
+                    else
+                    {
+                        if (!CanAdmitStashItems(current.Stash, itemsToAdd))
+                        {
+                            if (!confirmedByBackend) return StashOperationResult.InventoryFull;
+                            Debug.LogWarning("[MissionBoard] The Stash cannot admit the reward items of a claim the backend confirmed; the contract closes without them.");
+                            SetClaimWarning("El Alijo está lleno: las recompensas de objetos del contrato no se entregaron.");
+                            itemsToAdd.Clear();
+                        }
+                        else if (!TryMerge(next.Stash, itemsToAdd, StashCapacity))
+                            return StashOperationResult.PersistenceFailed;
+                        if (itemsToAdd.Count > 0) Debug.Log($"[MissionBoard] {itemsToAdd.Count} items de recompensa añadidos al Stash local exitosamente.");
+                    }
+                }
+
+                if (!authoritativeLists && loadoutGemsToAdd.Count > 0)
+                {
+                    var existingGemIds = new HashSet<string>(StringComparer.Ordinal);
+                    for (int i = 0; i < next.Loadout.Count; i++)
+                    {
+                        if (next.Loadout[i].GemInstance.IsPresent)
+                        {
+                            existingGemIds.Add(next.Loadout[i].GemInstance.InstanceId);
+                        }
+                    }
+
+                    var gemsToInsert = new List<StashItem>(loadoutGemsToAdd.Count);
+                    for (int i = 0; i < loadoutGemsToAdd.Count; i++)
+                    {
+                        StashItem gem = loadoutGemsToAdd[i];
+                        if (gem.GemInstance.IsPresent && existingGemIds.Contains(gem.GemInstance.InstanceId))
+                        {
+                            continue;
+                        }
+                        gemsToInsert.Add(gem);
+                    }
+
+                    if (gemsToInsert.Count > 0)
+                    {
+                        if (ExceedsCapacity(next.Loadout, gemsToInsert, LocalProfileSnapshot.MaxLoadoutSlots))
+                        {
+                            if (!confirmedByBackend) return StashOperationResult.InventoryFull;
+                            Debug.LogWarning("[MissionBoard] The Loadout cannot admit the reward gems of a claim the backend confirmed; the contract closes without them.");
+                            SetClaimWarning("El Inventario está lleno: las gemas de recompensa del contrato no se entregaron.");
+                        }
+                        else if (!TryMerge(next.Loadout, gemsToInsert, LocalProfileSnapshot.MaxLoadoutSlots))
+                        {
+                            return StashOperationResult.PersistenceFailed;
+                        }
+                        else
+                        {
+                            Debug.Log($"[MissionBoard] {gemsToInsert.Count} gemas de recompensa añadidas al Inventario local exitosamente.");
+                        }
+                    }
+                }
+            }
+
+            if (authoritativeLists)
+            {
+                // The backend consumed the delivered units in the same write as the claim and answered with the post-claim lists
+                // (slot sorted, explicit provenance): they replace Stash and Loadout through the ordinary hydration path, so the
+                // delivered units never come back and a replayed claim cannot consume them twice.
+                var hydration = new Grimhold.Backend.InventoryData
+                {
+                    inventorySchemaVersion = current.InventorySchemaVersion,
+                    stash = authoritativeStash,
+                    loadout = authoritativeLoadout,
+                    currency = next.Currency,
+                    revision = Math.Max(next.RemoteRevision, authoritativeRevision ?? next.RemoteRevision),
+                    // The claim never changes prepared equipment and its response carries none: rebuilding it from the local cache is lossy for
+                    // a fully featured piece, so the hydration runs without it and the current loadout is carried over unchanged below.
+                    preparedEquipment = default
+                };
+                if (!ApplicationStashServiceBootstrapper.HydrateSnapshot(_profileId, next, hydration, null, _lootCatalog, _abilityCatalog))
+                    return StashOperationResult.HydrationFailed;
+                next.PreparedEquipment = current.PreparedEquipment;
+                // The claim never decides that the equipment is hydrated: the hydration above resets the flag (FIX-104 N7).
+                next.RequiresEquipmentHydration = current.RequiresEquipmentHydration;
+                // Neither does it decide anything about a raid reservation: the response carries none, so the hydration would wipe the
+                // local one (FIX-104 N8). The reservation state is carried over unchanged.
+                next.PendingReservation = current.PendingReservation;
+                next.AdmissionPendingReservationId = current.AdmissionPendingReservationId;
+                if (deferredRewardItems != null)
+                {
+                    // The backend claim grants Gold only: Item and Equipment rewards are local-only and apply after the hydration.
+                    if (!CanAdmitStashItems(next.Stash, deferredRewardItems) || !TryMerge(next.Stash, deferredRewardItems, StashCapacity))
+                    {
+                        // The backend confirmed the claim: the contract closes anyway and never stays pending forever (FIX-104 N6).
+                        Debug.LogWarning("[MissionBoard] The Stash cannot admit the reward items of a claim the backend confirmed; the contract closes without them.");
+                        SetClaimWarning("El Alijo está lleno: las recompensas de objetos del contrato no se entregaron.");
+                    }
                 }
             }
 
@@ -1206,7 +1879,13 @@ public sealed class LocalProfileStore : IMissionClaimService
             }
 
             next.ActiveMissions[index].State = MissionState.Reclamada;
-            next.ActiveMissions[index].ClosedRotationWindowId = GetCurrentDailyRotationWindow().WindowId;
+            next.ActiveMissions[index].PendingClaim = null;
+            // The window of the backend claim key wins over the clock after the await (reset-boundary race).
+            next.ActiveMissions[index].ClosedRotationWindowId = !string.IsNullOrEmpty(claimRotationWindowId)
+                ? claimRotationWindowId
+                : (mission.Type == MissionType.Semanal
+                    ? GetCurrentWeeklyRotationWindow().WindowId
+                    : GetCurrentDailyRotationWindow().WindowId);
 
             // Recalculate other active missions against the new Loadout state
             SynchronizeActiveResourceMissions(next);
@@ -1246,8 +1925,11 @@ public sealed class LocalProfileStore : IMissionClaimService
             }
 
             var next = current.Clone();
-            bool changed = false;
-            List<(MissionId id, MissionState state)> changedMissions = null;
+            bool rotatedWeekly = SynchronizeWeeklyRotation(next, _missionCatalog);
+            bool changed = rotatedWeekly;
+            DateTimeOffset utcNow = _missionClock.UtcNow;
+            WeeklyRotationWindow weeklyWindow = WeeklyMissionRotationEngine.ComputeWindow(utcNow, GetWeeklyRotationConfig());
+            List<(MissionId id, MissionState state, int priority)> changedMissions = null;
 
             for (int i = 0; i < next.ActiveMissions.Count; i++)
             {
@@ -1256,11 +1938,20 @@ public sealed class LocalProfileStore : IMissionClaimService
 
                 if (_missionCatalog.TryGet(instance.MissionId.Value, out var definition))
                 {
+                    if (definition.Type == MissionType.Semanal &&
+                        (!string.Equals(instance.CycleWindowId, weeklyWindow.WindowId, StringComparison.Ordinal) ||
+                         utcNow >= weeklyWindow.NextResetUtc))
+                    {
+                        continue;
+                    }
+
                     if (MissionProgressEngine.TryApplyProgress(instance, definition, contribution))
                     {
                         changed = true;
-                        if (changedMissions == null) changedMissions = new List<(MissionId, MissionState)>();
-                        changedMissions.Add((instance.MissionId, instance.State));
+                        if (changedMissions == null) changedMissions = new List<(MissionId, MissionState, int)>();
+                        int priority = instance.State == MissionState.PendienteDeReclamar ? 2
+                            : (definition.Type == MissionType.Semanal ? 0 : 1);
+                        changedMissions.Add((instance.MissionId, instance.State, priority));
                     }
                 }
             }
@@ -1270,6 +1961,7 @@ public sealed class LocalProfileStore : IMissionClaimService
                 var commitResult = Commit(next, synchronizeResourceMissions: false);
                 if (commitResult == StashOperationResult.Success && changedMissions != null)
                 {
+                    changedMissions.Sort((a, b) => a.priority.CompareTo(b.priority));
                     for (int m = 0; m < changedMissions.Count; m++)
                     {
                         MissionProgressChanged?.Invoke(changedMissions[m].id, changedMissions[m].state);
@@ -1282,7 +1974,11 @@ public sealed class LocalProfileStore : IMissionClaimService
         }
     }
 
-    public StashOperationResult TrySyncRaidResourcePossession(string lootId, int currentDungeonAmount)
+    /// <summary>
+    /// Live Raid possession of a loot id (FIX-104). <paramref name="currentDungeonAmount"/> counts the Dungeon units of any expedition
+    /// (CON_E_005); <paramref name="sameExpeditionAmount"/> the most units of a single expedition (CON_E_006) and defaults to the former.
+    /// </summary>
+    public StashOperationResult TrySyncRaidResourcePossession(string lootId, int currentDungeonAmount, int sameExpeditionAmount = -1)
     {
         lock (_sync)
         {
@@ -1301,7 +1997,7 @@ public sealed class LocalProfileStore : IMissionClaimService
                 if (instance.State != MissionState.Activa) continue;
 
                 if (_missionCatalog.TryGet(instance.MissionId.Value, out var definition) &&
-                    MissionProgressEngine.EvaluateRaidDynamicPossession(instance, definition, lootId, currentDungeonAmount))
+                    MissionProgressEngine.EvaluateRaidDynamicPossession(instance, definition, lootId, currentDungeonAmount, sameExpeditionAmount))
                 {
                     changed = true;
                     if (changedMissions == null) changedMissions = new List<(MissionId, MissionState)>();
@@ -2631,7 +3327,20 @@ public sealed class LocalProfileStore : IMissionClaimService
         if (!receipt.IsValid || receipt.ProfileId != _profileId || !HasValidItems(items, allowEmpty: true, allowDuplicates: true))
             return StashOperationResult.InvalidInventory;
 
-        if (items.Count > LocalProfileSnapshot.MaxLoadoutSlots)
+        // Provenance is normalized once, here (FIX-104): only an exact Dungeon origin stays Dungeon, an empty or unknown origin is
+        // Town, and a provenance split that has no free slot folds toward the less eligible side instead of rejecting the receipt.
+        var expeditionItems = new List<StashItem>(items.Count);
+        for (int i = 0; i < items.Count; i++)
+        {
+            var item = items[i];
+            bool dungeon = ItemProvenance.IsDungeon(item.Origin) && !item.IsUniqueInstance;
+            string expId = dungeon ? (string.IsNullOrEmpty(item.ExpeditionId) ? receipt.RaidId : item.ExpeditionId) : string.Empty;
+            string origin = dungeon ? ItemProvenance.DungeonToken : (item.IsUniqueInstance ? string.Empty : ItemProvenance.TownToken);
+            expeditionItems.Add(new StashItem(item.LootId, item.Amount, item.Slot, item.Instance, expId, origin, item.GemInstance));
+        }
+
+        if (!ProfileInventoryRules.TryFoldProvenanceSplits(expeditionItems, LocalProfileSnapshot.MaxLoadoutSlots, out List<StashItem> foldedItems, receipt.RaidId,
+                id => _lootCatalog != null && _lootCatalog.TryGet(id.Value, out LootDefinition definition) && definition.GemDefinition != null))
             return StashOperationResult.PersistenceFailed;
 
         LocalProfileSnapshot current = _repository.Snapshot;
@@ -2645,11 +3354,20 @@ public sealed class LocalProfileStore : IMissionClaimService
 
         if (_missionCatalog != null && items != null)
         {
+            SynchronizeWeeklyRotation(next, _missionCatalog);
+            DateTimeOffset utcNow = _missionClock.UtcNow;
+            WeeklyRotationWindow weeklyWindow = WeeklyMissionRotationEngine.ComputeWindow(utcNow, GetWeeklyRotationConfig());
             for (int i = 0; i < next.ActiveMissions.Count; i++)
             {
                 var instance = next.ActiveMissions[i];
                 if (instance.State != MissionState.Activa) continue;
                 if (!_missionCatalog.TryGet(instance.MissionId.Value, out var definition)) continue;
+                if (definition.Type == MissionType.Semanal &&
+                    (!string.Equals(instance.CycleWindowId, weeklyWindow.WindowId, StringComparison.Ordinal) ||
+                     utcNow >= weeklyWindow.NextResetUtc))
+                {
+                    continue;
+                }
 
                 var extractionEvent = new MissionContributionEvent(
                     ObjectiveFamily.Extraccion,
@@ -2663,7 +3381,10 @@ public sealed class LocalProfileStore : IMissionClaimService
                 {
                     var item = items[j];
                     if (!item.IsValid) continue;
-                    if (IsTownOriginToken(item.Origin)) continue;
+                    // Only units acquired in this expedition feed the same-expedition event; carried-in Dungeon units keep their own.
+                    if (!ItemProvenance.IsDungeon(item.Origin) || item.IsUniqueInstance ||
+                        (!string.IsNullOrEmpty(item.ExpeditionId) && !string.Equals(item.ExpeditionId, receipt.RaidId, StringComparison.Ordinal)))
+                        continue;
 
                     var itemEvent = new MissionContributionEvent(
                         ObjectiveFamily.ExtraccionDeObjetos,
@@ -2676,19 +3397,7 @@ public sealed class LocalProfileStore : IMissionClaimService
             }
         }
 
-        var expeditionItems = new List<StashItem>(items.Count);
-        for (int i = 0; i < items.Count; i++)
-        {
-            var item = items[i];
-            bool isTown = IsTownOriginToken(item.Origin);
-            string expId = isTown
-                ? string.Empty
-                : (string.IsNullOrEmpty(item.ExpeditionId) ? receipt.RaidId : item.ExpeditionId);
-            string origin = string.IsNullOrEmpty(item.Origin) ? MissionProgressEngine.DungeonOriginToken : item.Origin;
-            expeditionItems.Add(new StashItem(item.LootId, item.Amount, item.Slot, item.Instance, expId, origin, item.GemInstance));
-        }
-
-        if (!TryMerge(next.Loadout, expeditionItems, LocalProfileSnapshot.MaxLoadoutSlots))
+        if (!TryMerge(next.Loadout, foldedItems, LocalProfileSnapshot.MaxLoadoutSlots))
             return StashOperationResult.PersistenceFailed;
         next.AppliedExtractionReceipts.Add(receipt);
         while (next.AppliedExtractionReceipts.Count > LocalProfileSnapshot.MaxAppliedExtractionReceipts)
@@ -2728,7 +3437,20 @@ public sealed class LocalProfileStore : IMissionClaimService
 
         var progression = new ExperienceApplicationResult(current.Level, current.CurrentExperience,
             next.Level, next.CurrentExperience, Math.Max(0, next.Level - current.Level));
-        return Commit(next, progression);
+        StashOperationResult commitResult = Commit(next, progression);
+        if (commitResult == StashOperationResult.Success)
+        {
+            var syncExtractionEvent = new MissionContributionEvent(
+                ObjectiveFamily.Extraccion,
+                1,
+                _profileId,
+                string.Empty,
+                receipt.RaidId,
+                false,
+                $"extraction:{receipt.RaidId}");
+            TownMissionProgressReporter.TrySyncContributionRemote(syncExtractionEvent, this);
+        }
+        return commitResult;
     }
 
     /// <summary>
@@ -2983,10 +3705,19 @@ public sealed class LocalProfileStore : IMissionClaimService
             out revalidated,
             out error);
 
-    private static bool IsTownOriginToken(string origin) =>
-        string.Equals(origin, "Town", StringComparison.OrdinalIgnoreCase) ||
-        string.Equals(origin, "Pueblo", StringComparison.OrdinalIgnoreCase);
-
+    private static int CountFreeSlots(IReadOnlyList<StashItem> items, int capacity)
+    {
+        if (capacity <= 0) return 0;
+        if (items == null) return capacity;
+        if (items.Count >= capacity) return 0;
+        var occupied = new HashSet<int>();
+        for (int i = 0; i < items.Count; i++)
+        {
+            int slot = items[i].Slot;
+            if (slot >= 0 && slot < capacity) occupied.Add(slot);
+        }
+        return Math.Max(0, Math.Min(capacity - items.Count, capacity - occupied.Count));
+    }
     private StashOperationResult Commit(
         LocalProfileSnapshot next,
         ExperienceApplicationResult? progression = null,

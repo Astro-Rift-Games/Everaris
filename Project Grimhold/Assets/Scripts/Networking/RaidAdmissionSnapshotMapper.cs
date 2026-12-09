@@ -51,6 +51,26 @@ public static class RaidAdmissionSnapshotMapper
         return true;
     }
 
+    /// <summary>
+    /// The provenance each carried stackable was admitted with (schema 7). Entries without provenance fields (equipment, older
+    /// snapshots) produce nothing, and a provenance that is not a complete dungeon one is Town, so the result can never grant eligibility.
+    /// </summary>
+    public static AdmittedProvenanceEntry[] ProjectCarriedProvenance(in AuthoritativeRaidAdmissionSnapshotDto snapshot)
+    {
+        LootEntryDto[] source = snapshot.items;
+        if (source == null || source.Length == 0) return Array.Empty<AdmittedProvenanceEntry>();
+        var entries = new System.Collections.Generic.List<AdmittedProvenanceEntry>(source.Length);
+        for (int index = 0; index < source.Length; index++)
+        {
+            LootEntryDto item = source[index];
+            if (string.IsNullOrEmpty(item.lootId) || item.amount <= 0 || (item.origin == null && item.expeditionId == null)) continue;
+            ItemProvenance.FromWire(item.origin, item.expeditionId, out string origin, out string expeditionId);
+            entries.Add(new AdmittedProvenanceEntry(new LootId(item.lootId), origin, expeditionId, item.amount));
+        }
+
+        return entries.ToArray();
+    }
+
     private static LootDefinition Definition(LootDefinitionCatalog catalog, string lootId) =>
         catalog != null && !string.IsNullOrEmpty(lootId) && catalog.TryGet(lootId, out LootDefinition definition) ? definition : null;
 

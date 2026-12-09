@@ -353,13 +353,14 @@ public sealed class EquipmentImbuingPersistenceTests
     }
 
     [Test]
-    public void Schema6_IsTheNewMaximumInventorySchema()
+    public void Schema6_IsTheImbueSchema_AndSchema7TheMaximumInventorySchema()
     {
         Assert.That(ApplicationStashServiceBootstrapper.ImbueSchemaVersion, Is.EqualTo(6));
-        Assert.That(ApplicationStashServiceBootstrapper.MaxInventorySchemaVersion, Is.EqualTo(6));
+        Assert.That(ApplicationStashServiceBootstrapper.MaxInventorySchemaVersion, Is.EqualTo(7), "Loot provenance (FIX-104) raised the maximum.");
         Assert.That(ApplicationStashServiceBootstrapper.IsInstanceSchema(6), Is.True);
         Assert.That(ApplicationStashServiceBootstrapper.SupportsSlots(6), Is.True);
-        Assert.That(ApplicationStashServiceBootstrapper.IsInstanceSchema(7), Is.False);
+        Assert.That(ApplicationStashServiceBootstrapper.IsInstanceSchema(7), Is.True);
+        Assert.That(ApplicationStashServiceBootstrapper.IsInstanceSchema(8), Is.False);
         Assert.That(ApplicationStashServiceBootstrapper.GemSocketsSchemaVersion, Is.EqualTo(5), "The socket schema keeps its number.");
     }
 
@@ -382,13 +383,13 @@ public sealed class EquipmentImbuingPersistenceTests
     }
 
     [Test]
-    public void V5AndV7_HydrationRejectsADocumentThatHoldsAnImbuing()
+    public void V5AndV8_HydrationRejectsADocumentThatHoldsAnImbuing()
     {
         Hydrate(V6Document(schema: 5), out bool v5);
-        Hydrate(V6Document(schema: 7), out bool v7);
+        Hydrate(V6Document(schema: 8), out bool v8);
 
         Assert.That(v5, Is.False, "An imbuing before schema 6 is an invalid document, not a lost field.");
-        Assert.That(v7, Is.False, "A newer schema than the client knows is not read.");
+        Assert.That(v8, Is.False, "A newer schema than the client knows is not read.");
     }
 
     [Test]
@@ -463,10 +464,10 @@ public sealed class EquipmentImbuingPersistenceTests
     }
 
     [Test]
-    public void TheLocalSave_RejectsAnInventorySchemaBeyondSix()
+    public void TheLocalSave_RejectsAnInventorySchemaBeyondSeven()
     {
         string encoded = LocalProfileSaveCodec.Encode(Hydrate(V6Document(), out _));
-        string beyond = encoded.Replace("\"inventorySchemaVersion\": 6", "\"inventorySchemaVersion\": 7");
+        string beyond = encoded.Replace("\"inventorySchemaVersion\": 6", "\"inventorySchemaVersion\": 8");
 
         Assert.That(beyond, Is.Not.EqualTo(encoded));
         Assert.That(LocalProfileSaveCodec.TryDecode(beyond, Profile, Catalog, out _, out _, out _), Is.False);

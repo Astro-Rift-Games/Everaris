@@ -66,3 +66,5 @@ MonoBehaviour:
       _pitch: 0
       _spatialBlend: 1
       _loop: 0
+  _enemyType: 3
+  _wwiseEntries: []

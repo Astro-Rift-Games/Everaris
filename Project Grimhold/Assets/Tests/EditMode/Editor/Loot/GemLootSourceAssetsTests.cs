@@ -27,11 +27,12 @@ namespace Tests.EditMode.Loot
             return prefab;
         }
 
-        [TestCase("CommonEnemy", 500, 7500, 2500, 0)]
-        [TestCase("EliteEnemy", 1500, 5500, 3500, 1000)]
-        [TestCase("CommonContainer", 800, 7000, 3000, 0)]
-        [TestCase("ValuableContainer", 2000, 5500, 4500, 0)]
-        [TestCase("PoiTreasure", 4500, 4500, 3500, 2000)]
+        // TASK-364: the family split of the current Doc 25 section 4 table; the chances are unchanged.
+        [TestCase("CommonEnemy", 500, 9000, 1000, 0)]
+        [TestCase("EliteEnemy", 1500, 7000, 2000, 1000)]
+        [TestCase("CommonContainer", 800, 8500, 1500, 0)]
+        [TestCase("ValuableContainer", 2000, 7500, 2500, 0)]
+        [TestCase("PoiTreasure", 4500, 5000, 3000, 2000)]
         public void ProfileAsset_HoldsTheDocRow(string name, int chance, int conventional, int elemental, int special)
         {
             GemLootSourceProfile profile = Profile(name);

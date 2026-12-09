@@ -2707,6 +2707,7 @@ GameObject:
   - component: {fileID: 8438860284276217493}
   - component: {fileID: 9184000000000000004}
   - component: {fileID: 5504030851420380805}
+  - component: {fileID: 4611478437193865619}
   m_Layer: 7
   m_Name: NetworkEnemy
   m_TagString: Player
@@ -3493,6 +3494,30 @@ MonoBehaviour:
   _LandingSlowEndTick: 0
   _LandingFallDistance: 0
   _StepDistanceAccumulator: 0
+--- !u!114 &4611478437193865619
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 4369124737019072436}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 9ced1d4d7824d4de4b800a4e1f4c3792, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: AK.Wwise.Unity.MonoBehaviour::AkGameObj
+  m_listeners:
+    initialListenerList: []
+    useDefaultListeners: 1
+  isEnvironmentAware: 1
+  isStaticObject: 0
+  usePositionOffsetData: 0
+  m_positionOffsetData:
+    KeepMe: 0
+    positionOffset: {x: 0, y: 0, z: 0}
+  scalingFactor: 1
+  m_posOffsetData: {fileID: 0}
+  listenerMask: 1
 --- !u!1 &6258069994273772255
 GameObject:
   m_ObjectHideFlags: 0

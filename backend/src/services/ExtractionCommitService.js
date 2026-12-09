@@ -18,6 +18,7 @@ const {
 const { EQUIPMENT_SLOTS } = require('../config/equipmentSlots');
 const { serializeItems, requireMigratedInventory, inventoryVersion, hasInstances, receiveItem } = require('./InventoryEntries');
 const { validateResultItems, resultEquipmentToInstances, equipmentToResult } = require('./ItemInstances');
+const { PROVENANCE_SCHEMA, reconcileResultProvenance } = require('./ItemProvenance');
 const { lootGemIssuer } = require('./GemOperations');
 const { returnTrainingWeapons } = require('./TrainingWeapons');
 const EconomyTelemetry = require('./EconomyTelemetry');
@@ -121,13 +122,18 @@ class ExtractionCommitService {
     // must leave both the character and authoritative consumption state intact.
     const newLoadout = [];
     const version = inventoryVersion(character);
-    const rewards = hasInstances(version) ? validateResultItems(authResult.items, version) : normalizeItems(authResult.items);
+    const rewards = hasInstances(version) ? validateResultItems(authResult.items, version, { raidId: authResult.raidId }) : normalizeItems(authResult.items);
+    // Provenance (schema 7) comes from the stored authoritative result, never from the commit body, and is resolved against the units admitted
+    // with the reservation: a carried claim keeps its admitted provenance up to the admitted units, units acquired in the raid are stamped with
+    // the raid id, and whatever cannot be proven is town (ItemProvenance.reconcileResultProvenance).
+    const placed = version >= PROVENANCE_SCHEMA
+      ? reconcileResultProvenance(rewards, character.inventory.pendingReservation?.items, authResult.raidId) : rewards;
     // Gem Origin comes from the reservation, one-to-one across the rewards first and then the equipment (S3). A conventional Perfect that is new
     // loot of the Raid (no reserved equivalent) rolls its loot secondary here (TASK-350 S1); the roll is stored by the write below, so a replay
     // returns the stored loadout and never reaches the issuer. `rng` injects the randomness (tests).
     const issue = lootGemIssuer(character.inventory.pendingReservation, rng);
     EconomyTelemetry.trackCapacityBlock(character, 'extraction', () => {
-      for (const item of rewards) receiveItem(newLoadout, 'loadout', item, version, issue);
+      for (const item of placed) receiveItem(newLoadout, 'loadout', item, version, { ...issue, foldSplit: true });
     });
     // Equipment is validated and IDs issued before claiming, just like reward capacity.
     const settledPreparedEquipment = hasInstances(version)
@@ -169,7 +175,7 @@ class ExtractionCommitService {
       if (alreadyApplied) {
         return {
           alreadySecured:      true,
-          loadout:             serializeItems(refreshedChar.inventory.loadout),
+          loadout:             serializeItems(refreshedChar.inventory.loadout, false, inventoryVersion(refreshedChar)),
           level:               refreshedChar.level,
           experience:          refreshedChar.experience,
           characterAttributes: serializeAttributes(refreshedChar.characterAttributes),
@@ -272,7 +278,7 @@ class ExtractionCommitService {
         if (lootAlreadyAppliedNow) {
           return {
             alreadySecured:      true,
-            loadout:             serializeItems(refreshedChar.inventory.loadout),
+            loadout:             serializeItems(refreshedChar.inventory.loadout, false, inventoryVersion(refreshedChar)),
             level:               refreshedChar.level,
             experience:          refreshedChar.experience,
             characterAttributes: serializeAttributes(refreshedChar.characterAttributes),
@@ -294,7 +300,7 @@ class ExtractionCommitService {
 
       return {
         alreadySecured:      false,
-        loadout:             serializeItems(updatedCharacter.inventory.loadout),
+        loadout:             serializeItems(updatedCharacter.inventory.loadout, false, inventoryVersion(updatedCharacter)),
         level:               updatedCharacter.level,
         experience:          updatedCharacter.experience,
         characterAttributes: serializeAttributes(updatedCharacter.characterAttributes),
@@ -333,7 +339,7 @@ function hasExactReceipt(character, raidId, resultSequence) {
 function alreadySecuredResponse(character) {
   return {
     alreadySecured:      true,
-    loadout:             serializeItems(character.inventory.loadout),
+    loadout:             serializeItems(character.inventory.loadout, false, inventoryVersion(character)),
     level:               character.level,
     experience:          character.experience,
     characterAttributes: serializeAttributes(character.characterAttributes),
