@@ -21,6 +21,8 @@ namespace ProjectGrimhold.Gameplay.Enemies.Specter
         [SerializeField, Min(1f)] private float _attackRange = 5.0f;
         [SerializeField, Min(1f)] private float _leashRadius = 15.0f;
         [SerializeField, Min(0.1f)] private float _homeArrivalThreshold = SpecterRules.HomeArrivalThreshold;
+        [SerializeField, Tooltip("Radius around a Spectral Displacement destination that must be free of walls and obstacles of the Specter's floor and band (TASK-377).")]
+        private float _obstacleClearanceRadius = SpecterRules.DefaultObstacleClearanceRadius;
 
         [Header("Combat Settings")]
         [SerializeField, Min(1f)] private float _detonationDamage = 25f;
@@ -58,12 +60,16 @@ namespace ProjectGrimhold.Gameplay.Enemies.Specter
         private readonly SpecterHateList _hateList = new();
         private readonly Collider2D[] _scanHits = new Collider2D[16];
         private Collider2D[] _allColliders;
+        private float _resolvedObstacleClearanceRadius = SpecterRules.DefaultObstacleClearanceRadius;
         private TickTimer _scanTimer;
         private EntityRegistry _entityRegistry;
         private EnemyStunNetworkEffect _stun;
         private EntityElevationNetworkController _elevationController;
 
         public SpecterHateList HateList => _hateList;
+
+        /// <summary>Clearance radius the Spectral Displacement uses to validate a destination (TASK-377).</summary>
+        internal float ObstacleClearanceRadius => _resolvedObstacleClearanceRadius;
 
         private void Awake()
         {
@@ -76,6 +82,7 @@ namespace ProjectGrimhold.Gameplay.Enemies.Specter
 
             if (_playerLayer == 0) _playerLayer = LayerMask.GetMask("Character");
             if (_obstacleLayer == 0) _obstacleLayer = LayerMask.GetMask("WorldCollision", "Obstacles");
+            ResolveObstacleClearanceRadius();
             _entityRegistry = Runner != null ? Runner.GetComponent<EntityRegistry>() : null;
 
             _pathfindingNavigator?.Initialize(Runner, HasStateAuthority);
@@ -94,6 +101,19 @@ namespace ProjectGrimhold.Gameplay.Enemies.Specter
                 {
                     SetCollidersActive(!SpecterRules.IsHidden(CurrentState) && CurrentState != SpecterStateType.Muerte);
                 }
+            }
+        }
+
+        private void ResolveObstacleClearanceRadius()
+        {
+            _resolvedObstacleClearanceRadius =
+                SpecterRules.ResolveObstacleClearanceRadius(_obstacleClearanceRadius, out bool isInvalid);
+            if (isInvalid)
+            {
+                Debug.LogError(
+                    $"[{nameof(SpecterAIController)}] Invalid obstacle clearance radius {_obstacleClearanceRadius} on '{name}'; " +
+                    $"using the default {SpecterRules.DefaultObstacleClearanceRadius}.",
+                    this);
             }
         }
 
@@ -541,22 +561,8 @@ namespace ProjectGrimhold.Gameplay.Enemies.Specter
                     // Checks that destination itself is free of walls/obstacles on the Specter's cota (TASK-285, TASK-357)
                     byte specterFloor = _elevationController != null ? _elevationController.FloorIndex : (byte)0;
                     ElevationBand specterBand = _elevationController != null ? _elevationController.EffectiveBand : ElevationBand.Base;
-                    bool IsPointBlocked(Vector2 pt)
-                    {
-                        int hitCount = Physics2D.OverlapCircleNonAlloc(pt, 0.4f, _scanHits, _obstacleLayer);
-                        for (int h = 0; h < hitCount; h++)
-                        {
-                            Collider2D col = _scanHits[h];
-                            if (col == null) continue;
-                            ElevationSurfaceInfo surface = ElevationColliderRegistry.Active.ResolveOrDefault(col);
-                            if (ElevationCollisionRules.ShouldCollideWithSurface(specterFloor, specterBand, in surface))
-                            {
-                                return true;
-                            }
-                        }
-
-                        return false;
-                    }
+                    bool IsPointBlocked(Vector2 pt) => SpecterObstacleClearance.IsPointBlocked(
+                        pt, ObstacleClearanceRadius, _obstacleLayer, specterFloor, specterBand, _scanHits);
 
                     destination = SpecterTeleportRules.FindDestination(
                         myPos,

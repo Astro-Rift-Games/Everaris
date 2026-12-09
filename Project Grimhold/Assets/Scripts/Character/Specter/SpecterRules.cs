@@ -37,6 +37,23 @@ namespace ProjectGrimhold.Gameplay.Enemies.Specter
         public const float DetonationDamage = 25.0f;
 
         /// <summary>
+        /// Default radius of the clearance check of a Spectral Displacement destination (TASK-377). The design documents do not
+        /// set it; it keeps the value the code used before the radius became configurable. Other values are a balance decision.
+        /// </summary>
+        public const float DefaultObstacleClearanceRadius = 0.4f;
+
+        /// <summary>
+        /// Resolves the configured clearance radius of a Spectral Displacement destination (TASK-377). A radius that is not a
+        /// positive finite number is flagged and replaced by <see cref="DefaultObstacleClearanceRadius"/>, so the destination
+        /// check never runs without a radius; the caller reports the flag.
+        /// </summary>
+        public static float ResolveObstacleClearanceRadius(float configuredRadius, out bool isInvalid)
+        {
+            isInvalid = float.IsNaN(configuredRadius) || float.IsInfinity(configuredRadius) || configuredRadius <= 0f;
+            return isInvalid ? DefaultObstacleClearanceRadius : configuredRadius;
+        }
+
+        /// <summary>
         /// Determina si el Espectro debe retornar a su Home Area mediante desvanecimiento
         /// (sin consumir el cooldown reactivo de combate) por superar Leash o quedar sin objetivos elegibles (§5 / TASK-315).
         /// </summary>
