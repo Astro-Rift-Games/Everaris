@@ -28,6 +28,10 @@ namespace AK
         static const AkUniqueID SKELETON_DEFEATED = 2291771749U;
         static const AkUniqueID SKELETON_RECEIVEDAM = 2612031268U;
         static const AkUniqueID SKELETON_STEP = 3483869173U;
+        static const AkUniqueID SLIME_ATTACK = 3675729830U;
+        static const AkUniqueID SLIME_DEFEATED = 1600581228U;
+        static const AkUniqueID SLIME_RECEIVEDAM = 2032493937U;
+        static const AkUniqueID SLIME_STEP = 1058491452U;
         static const AkUniqueID START = 1281810935U;
         static const AkUniqueID WEAPON_CHARGE_MAIN = 827222036U;
         static const AkUniqueID WEAPON_CHARGE_OFF = 2811640634U;

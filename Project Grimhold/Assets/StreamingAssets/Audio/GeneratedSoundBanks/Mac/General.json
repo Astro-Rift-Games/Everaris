@@ -10,7 +10,7 @@
     "Type": "User",
     "GUID": "{C19017E3-1C82-4CFC-9A2F-0579A4D099FF}",
     "Language": "SFX",
-    "Hash": "{9F684892-63D8-6AD9-0CC2-228BB5F9B15F}",
+    "Hash": "{67DF0EE4-E9FC-A2DA-4514-3E43BC6E82BD}",
     "ObjectPath": "\\SoundBanks\\Default Work Unit\\General",
     "ShortName": "General",
     "Path": "General.bnk",
@@ -192,6 +192,30 @@
       "CachePath": "49/{4958AA8D-2757-15F3-51F4-DCFEFAA3A523}.wem"
      },
      {
+      "Id": "464242150",
+      "Language": "SFX",
+      "Streaming": "false",
+      "Location": "Memory",
+      "ShortName": "Sfx_Everaris_Slime_Step_02.wav",
+      "CachePath": "3B/{3BA5910C-2C09-BF2F-3030-A99888EA2D3C}.wem"
+     },
+     {
+      "Id": "473005401",
+      "Language": "SFX",
+      "Streaming": "false",
+      "Location": "Memory",
+      "ShortName": "Sfx_Everaris_Slime_Attack_02.wav",
+      "CachePath": "33/{33D8DCAA-EC07-EA50-4D17-E47D12DAC41F}.wem"
+     },
+     {
+      "Id": "475111678",
+      "Language": "SFX",
+      "Streaming": "false",
+      "Location": "Memory",
+      "ShortName": "Sfx_Everaris_Slime_Defeated.wav",
+      "CachePath": "AD/{AD80F00C-66CF-9947-E6FA-05549922B0FE}.wem"
+     },
+     {
       "Id": "496407065",
       "Language": "SFX",
       "Streaming": "false",
@@ -230,6 +254,30 @@
       "Location": "Memory",
       "ShortName": "Sfx_Everaris_Equipe_Blade_01.wav",
       "CachePath": "23/{237D1D69-785D-70C1-816E-3CD7EEE8554D}.wem"
+     },
+     {
+      "Id": "645321759",
+      "Language": "SFX",
+      "Streaming": "false",
+      "Location": "Memory",
+      "ShortName": "Sfx_Everaris_Slime_Damage_04.wav",
+      "CachePath": "FE/{FEDA97D0-2978-9C1F-1536-1275F2379E83}.wem"
+     },
+     {
+      "Id": "666326771",
+      "Language": "SFX",
+      "Streaming": "false",
+      "Location": "Memory",
+      "ShortName": "Sfx_Everaris_Slime_Damage_02.wav",
+      "CachePath": "74/{74FBA5C4-4DD0-ADBE-9929-AF313C11C0BD}.wem"
+     },
+     {
+      "Id": "741895821",
+      "Language": "SFX",
+      "Streaming": "false",
+      "Location": "Memory",
+      "ShortName": "Sfx_Everaris_Slime_Attack_01.wav",
+      "CachePath": "D7/{D7D0FF14-C69C-E435-9DDC-04B2CCE82536}.wem"
      },
      {
       "Id": "742694163",
@@ -296,6 +344,14 @@
       "CachePath": "4F/{4F3A718B-10A4-A527-0BA2-588201DC2B37}.wem"
      },
      {
+      "Id": "928117166",
+      "Language": "SFX",
+      "Streaming": "false",
+      "Location": "Memory",
+      "ShortName": "Sfx_Everaris_Slime_Damage_01.wav",
+      "CachePath": "3A/{3AA96C5D-6D64-FD82-66D6-981CFA257DCC}.wem"
+     },
+     {
       "Id": "933093269",
       "Language": "SFX",
       "Streaming": "false",
@@ -304,12 +360,36 @@
       "CachePath": "7D/{7D2EC459-6011-362E-9810-0D609D41D5EB}.wem"
      },
      {
+      "Id": "981436992",
+      "Language": "SFX",
+      "Streaming": "false",
+      "Location": "Memory",
+      "ShortName": "Sfx_Everaris_Slime_Damage_03.wav",
+      "CachePath": "D2/{D210AEE5-8806-E78F-85E6-8051CACF59D9}.wem"
+     },
+     {
       "Id": "1007703398",
       "Language": "SFX",
       "Streaming": "false",
       "Location": "Memory",
       "ShortName": "Sfx_Everaris_Skeleton_Step_01.wav",
       "CachePath": "9C/{9C802467-BE8A-F51D-99EA-E61C833CA0E4}.wem"
+     },
+     {
+      "Id": "1029080347",
+      "Language": "SFX",
+      "Streaming": "false",
+      "Location": "Memory",
+      "ShortName": "Sfx_Everaris_Slime_Step_03.wav",
+      "CachePath": "9D/{9D7F2957-A1C3-C5AE-D1FF-BCA7144D3EB5}.wem"
+     },
+     {
+      "Id": "1046692347",
+      "Language": "SFX",
+      "Streaming": "false",
+      "Location": "Memory",
+      "ShortName": "Sfx_Everaris_Slime_Step_01.wav",
+      "CachePath": "80/{807F0E4D-73A5-BC36-EDDA-B7F4F3BFB3FE}.wem"
      },
      {
       "Id": "1048633548",
@@ -1542,6 +1622,7 @@
       "Name": "Skeleton_Defeated",
       "ObjectPath": "\\Events\\Default Work Unit\\Enemies\\Skeleton_Defeated",
       "GUID": "{0C54930F-91AE-4BC3-98EB-2B5341DFD3E7}",
+      "MaxAttenuation": "100",
       "DurationType": "OneShot",
       "DurationMin": "0.6245562",
       "DurationMax": "1.4338814",
@@ -1588,6 +1669,84 @@
        },
        {
         "Id": "1007703398"
+       }
+      ]
+     },
+     {
+      "Id": "3675729830",
+      "Name": "Slime_Attack",
+      "ObjectPath": "\\Events\\Default Work Unit\\Enemies\\Slime_Attack",
+      "GUID": "{1CF6160C-49B6-4574-B8A2-53B465A33B61}",
+      "MaxAttenuation": "100",
+      "DurationType": "OneShot",
+      "DurationMin": "0.639362",
+      "DurationMax": "0.7603338",
+      "MediaRefs": [
+       {
+        "Id": "473005401"
+       },
+       {
+        "Id": "741895821"
+       }
+      ]
+     },
+     {
+      "Id": "1600581228",
+      "Name": "Slime_Defeated",
+      "ObjectPath": "\\Events\\Default Work Unit\\Enemies\\Slime_Defeated",
+      "GUID": "{34257814-2CFB-4EA7-9AC2-E3D3CEA3E235}",
+      "MaxAttenuation": "100",
+      "DurationType": "OneShot",
+      "DurationMin": "0.6987189",
+      "DurationMax": "0.8309215",
+      "MediaRefs": [
+       {
+        "Id": "475111678"
+       }
+      ]
+     },
+     {
+      "Id": "2032493937",
+      "Name": "Slime_ReceiveDam",
+      "ObjectPath": "\\Events\\Default Work Unit\\Enemies\\Slime_ReceiveDam",
+      "GUID": "{B8A0D7F9-2867-40F0-8BDE-D008DC71DEBC}",
+      "MaxAttenuation": "100",
+      "DurationType": "OneShot",
+      "DurationMin": "0.13235424",
+      "DurationMax": "0.20799164",
+      "MediaRefs": [
+       {
+        "Id": "645321759"
+       },
+       {
+        "Id": "666326771"
+       },
+       {
+        "Id": "928117166"
+       },
+       {
+        "Id": "981436992"
+       }
+      ]
+     },
+     {
+      "Id": "1058491452",
+      "Name": "Slime_Step",
+      "ObjectPath": "\\Events\\Default Work Unit\\Enemies\\Slime_Step",
+      "GUID": "{6010A3F0-0B19-46EE-BB02-77CE9692087D}",
+      "MaxAttenuation": "100",
+      "DurationType": "OneShot",
+      "DurationMin": "0.36819622",
+      "DurationMax": "0.45299238",
+      "MediaRefs": [
+       {
+        "Id": "464242150"
+       },
+       {
+        "Id": "1029080347"
+       },
+       {
+        "Id": "1046692347"
        }
       ]
      },
@@ -2167,6 +2326,6 @@
     ]
    }
   ],
-  "FileHash": "{9801F584-579C-3400-BDBB-476D9FA738D3}"
+  "FileHash": "{5832C153-DD77-5995-EA72-4D8AEDADADDD}"
  }
 }
