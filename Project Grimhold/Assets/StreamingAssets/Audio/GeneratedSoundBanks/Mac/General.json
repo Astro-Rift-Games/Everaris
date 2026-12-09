@@ -10,7 +10,7 @@
     "Type": "User",
     "GUID": "{C19017E3-1C82-4CFC-9A2F-0579A4D099FF}",
     "Language": "SFX",
-    "Hash": "{CCE1E0E8-F6B0-8DEB-6938-85822E4FA137}",
+    "Hash": "{02DA016F-9194-064C-7462-A3E710320024}",
     "ObjectPath": "\\SoundBanks\\Default Work Unit\\General",
     "ShortName": "General",
     "Path": "General.bnk",
@@ -735,7 +735,7 @@
       "Color": "8",
       "DurationType": "OneShot",
       "DurationMin": "0.33333334",
-      "DurationMax": "0.6666667",
+      "DurationMax": "0.6708658",
       "SwitchContainers": [
        {
         "SwitchValue": {
@@ -789,6 +789,9 @@
         "MediaRefs": [
          {
           "Id": "360494308"
+         },
+         {
+          "Id": "484272096"
          },
          {
           "Id": "864630040"
@@ -874,6 +877,9 @@
           "Id": "163976937"
          },
          {
+          "Id": "484272096"
+         },
+         {
           "Id": "560096869"
          },
          {
@@ -951,7 +957,7 @@
       "Color": "8",
       "DurationType": "OneShot",
       "DurationMin": "0.33333334",
-      "DurationMax": "0.45834467",
+      "DurationMax": "0.6708658",
       "SwitchContainers": [
        {
         "SwitchValue": {
@@ -964,6 +970,9 @@
         "MediaRefs": [
          {
           "Id": "163976937"
+         },
+         {
+          "Id": "484272096"
          },
          {
           "Id": "560096869"
@@ -1064,6 +1073,9 @@
         "MediaRefs": [
          {
           "Id": "360494308"
+         },
+         {
+          "Id": "484272096"
          },
          {
           "Id": "864630040"
@@ -2600,6 +2612,6 @@
     ]
    }
   ],
-  "FileHash": "{8E2D3399-B3CF-422A-5F04-C557C0066F90}"
+  "FileHash": "{F9DA6B32-2AE7-112C-5D47-FC9114FB08E3}"
  }
 }

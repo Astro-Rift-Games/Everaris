@@ -102,7 +102,7 @@ In Memory Audio	ID	Name	Audio source file		Wwise Object Path	Notes	Data Size
 	464242150	Sfx_Everaris_Slime_Step_02	.cache\3B\{3BA5910C-2C09-BF2F-3030-A99888EA2D3C}.wem		\Containers\Default Work Unit\Sfx\Enemies\_enemyStep\_slimeStep\Sfx_Everaris_Slime_Step_02		77188
 	473005401	Sfx_Everaris_Slime_Attack_02	.cache\33\{33D8DCAA-EC07-EA50-4D17-E47D12DAC41F}.wem		\Containers\Default Work Unit\Sfx\Enemies\_enemyAttack\_slimeAttack\Sfx_Everaris_Slime_Attack_02		133964
 	475111678	SlimeDefeated	.cache\AD\{AD80F00C-66CF-9947-E6FA-05549922B0FE}.wem		\Containers\Default Work Unit\Sfx\Enemies\_enemyDeath\SlimeDefeated		146392
-	484272096	Sfx_Everaris_Magic_Charge	.cache\6D\{6DEB6D31-DDD0-D539-C8CD-1D1679214B4A}.wem		\Containers\Default Work Unit\Sfx\Player\Combat\Attack_DistanceShot\ChargeMain\Sfx_Everaris_Magic_Charge		182256
+	484272096	Sfx_Everaris_Magic_Charge	.cache\6D\{6DEB6D31-DDD0-D539-C8CD-1D1679214B4A}.wem		\Containers\Default Work Unit\Sfx\Player\Combat\Attack_MeleeSwing\SwingsOff\Sfx_Everaris_Magic_Charge		182256
 	496407065	Sfx_Everaris_Equip_LeatherTouch_01	.cache\D2\{D28A2B2D-18EC-E2BC-A779-D9B535D34B1F}.wem		\Containers\Default Work Unit\Sfx\Player\Combat\EquipWeapon\EquipMain\LeatherTouch\Sfx_Everaris_Equip_LeatherTouch_01		7428
 	531203373	Sfx_Everaris_Skeleton_Damage_01	.cache\7A\{7A98E406-592B-66DF-691F-0D5DB37739AD}.wem		\Containers\Default Work Unit\Sfx\Enemies\_enemyDamageTaken\_skeletonDamage\Sfx_Everaris_Skeleton_Damage_01		38008
 	549216478	SFX_Everaris_Swing_Player-Zweihander-Attack-S Fr6_04	.cache\0E\{0EB1A2A0-0D1B-9496-0AAC-325E10EACDF8}.wem		\Containers\Default Work Unit\Sfx\Player\Combat\Attack_MeleeSwing\SwingsMain\Zweihander\SFX_Everaris_Swing_Player-Zweihander-Attack-S Fr6_04		58896
