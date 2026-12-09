@@ -131,6 +131,8 @@ What's new in Project Grimhold. Only changes included in published releases are 
 - The duplicate Bone resource is gone; Withered Bone is now the only bone item, and any old Bone in your inventory was removed.
 - The expedition board in the Town now shows teams, who is ready, what is missing to start and equipment details on hover.
 - Pieces of broken crates and jars get kicked around when you walk through them and fade away after being moved.
+- Failed purchases and gem operations in town now show a clear pop-up, and gem problems in the dungeon show an on-screen notice.
+- Gem tooltips now show the gem's family, size and effect.
 
 ### Fixed
 
@@ -231,6 +233,7 @@ What's new in Project Grimhold. Only changes included in published releases are 
 - Black iron contracts keep counting the materials you found in the dungeon after returning to town, and delivered materials can no longer be claimed twice.
 - Claimed or abandoned daily contracts stay closed until the next rotation, with a clear message when you try to accept them again.
 - A contract claim interrupted by a lost connection now finishes on its own instead of leaving the contract stuck.
+- Elemental gems no longer claim to be unavailable when you try to socket them; the game explains they are used for imbuing.
 
 ### Balanced
 
