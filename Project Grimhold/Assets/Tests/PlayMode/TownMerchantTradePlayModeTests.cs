@@ -100,6 +100,24 @@ public sealed class TownMerchantTradePlayModeTests
 
     private LootId Item => _merchant.Stock[0].Item.LootId;
     private int Stock => _merchant.GetAvailableStock(Item);
+
+    // Purchases that must move merchant stock use an offer with finite stock: the General's permanent offers are unlimited by design
+    // (TownCommerceConfiguration, MerchantStockItem.UnlimitedQuantity), so their available stock is always -1 and never decrements.
+    private MerchantStockItem FiniteOffer(int index)
+    {
+        int seen = 0;
+        foreach (var offer in _merchant.Stock)
+        {
+            if (offer.IsUnlimited) continue;
+            if (seen++ == index) return offer;
+        }
+        Assert.Fail("The merchant needs at least " + (index + 1) + " finite-stock offers for this test.");
+        return default;
+    }
+
+    private LootId Purchase => FiniteOffer(0).Item.LootId;
+    private int PurchasePrice => FiniteOffer(0).Item.BuyValuePerUnit;
+    private int PurchaseStock => _merchant.GetAvailableStock(Purchase);
     private static IEnumerator WaitFor(Func<bool> ready, string operation)
     {
         for (int frame = 0; frame < 120 && !ready(); frame++) yield return null;
@@ -127,14 +145,16 @@ public sealed class TownMerchantTradePlayModeTests
         Assert.That(_session.IsSubmissionInFlight, Is.False);
     }
 
-    private void AssertProfile(long gold, int units)
+    private void AssertProfile(long gold, int units) => AssertProfile(gold, units, Item);
+
+    private void AssertProfile(long gold, int units, LootId expected)
     {
         Assert.That(_profile.Store.GetCurrency(), Is.EqualTo(gold));
         var loadout = _profile.Store.GetLoadout();
         Assert.That(loadout.Count, Is.EqualTo(units == 0 ? 0 : 1));
         if (units > 0)
         {
-            Assert.That(loadout[0].LootId, Is.EqualTo(Item));
+            Assert.That(loadout[0].LootId, Is.EqualTo(expected));
             Assert.That(loadout[0].Amount, Is.EqualTo(units));
         }
     }
@@ -143,13 +163,13 @@ public sealed class TownMerchantTradePlayModeTests
     public IEnumerator ReadyLockedPlayer_CannotBuyOrSellWithTheMerchant()
     {
         yield return Start(seedSale: true, canMutateBuild: () => false);
-        int stockBefore = Stock;
+        int stockBefore = PurchaseStock;
         // Compare against the seeded profile itself: live merchant stock may differ from the prefab stock.
         var loadoutBefore = _profile.Store.GetLoadout();
         Assert.That(loadoutBefore.Count, Is.EqualTo(1), "The fixture seeds one owned stack to sell.");
         LootId owned = loadoutBefore[0].LootId;
         int ownedAmount = loadoutBefore[0].Amount;
-        Assert.That(_session.AddPurchase(Item, 1), Is.True);
+        Assert.That(_session.AddPurchase(Purchase, 1), Is.True);
         Assert.That(_session.AddSale(owned, 1), Is.True);
 
         Assert.That(_session.Current.CanConfirm, Is.False, "The real shop UI is presented as not confirmable while Ready.");
@@ -157,7 +177,7 @@ public sealed class TownMerchantTradePlayModeTests
         for (int frame = 0; frame < 10; frame++) yield return null;
 
         Assert.That(_endpoint.Ticket, Is.Null, "No trade request reaches the merchant State Authority while Ready.");
-        Assert.That(Stock, Is.EqualTo(stockBefore));
+        Assert.That(PurchaseStock, Is.EqualTo(stockBefore));
         Assert.That(_completed, Is.EqualTo(0));
         Assert.That(_commits, Is.EqualTo(0), "The profile is not written while Ready.");
         Assert.That(_profile.Store.GetCurrency(), Is.EqualTo(10000));
@@ -209,14 +229,14 @@ public sealed class TownMerchantTradePlayModeTests
     public IEnumerator Purchase_BackendAcknowledges_UpdatesProfileStockAndReportsSuccess()
     {
         yield return Start();
-        int stock = Stock;
-        int price = _merchant.Stock[0].Item.BuyValuePerUnit;
-        Assert.That(_session.AddPurchase(Item, 1), Is.True);
+        int stock = PurchaseStock;
+        int price = PurchasePrice;
+        Assert.That(_session.AddPurchase(Purchase, 1), Is.True);
         Assert.That(_session.Current.CanConfirm, Is.True);
         Assert.That(_session.ConfirmTrade(), Is.True);
         yield return WaitFor(() => _completed > 0, "Acknowledged purchase");
-        yield return WaitFor(() => Stock == stock - 1, "Purchase stock commit");
-        AssertProfile(10000 - price, 1);
+        yield return WaitFor(() => PurchaseStock == stock - 1, "Purchase stock commit");
+        AssertProfile(10000 - price, 1, Purchase);
         AssertOutcome(MerchantTransactionResult.Success);
         Assert.That(_profile.Shop.IsTradeApplied(_profile.ProfileId, _endpoint.Ticket.TransactionId), Is.True);
         Assert.That(_profile.BackendCalls, Is.EqualTo(1));
@@ -251,8 +271,8 @@ public sealed class TownMerchantTradePlayModeTests
     public IEnumerator Purchase_InsufficientCurrency_DisablesConfirmWithoutRequest()
     {
         yield return Start(0);
-        int stock = Stock;
-        Assert.That(_session.AddPurchase(Item, 1), Is.True);
+        int stock = PurchaseStock;
+        Assert.That(_session.AddPurchase(Purchase, 1), Is.True);
         Assert.That(_session.Current.CanConfirm, Is.False);
         Assert.That(_session.ConfirmTrade(), Is.False);
         for (int frame = 0; frame < 10; frame++) yield return null;
@@ -262,7 +282,7 @@ public sealed class TownMerchantTradePlayModeTests
         Assert.That(_completed, Is.Zero);
         Assert.That(_commits, Is.Zero);
         AssertProfile(0, 0);
-        Assert.That(Stock, Is.EqualTo(stock));
+        Assert.That(PurchaseStock, Is.EqualTo(stock));
         Assert.That(MerchantTradeFeedback.TryGetPrimaryBlock(_session.Current.Blocks, out var block), Is.True);
         Assert.That(block.Reason, Is.EqualTo(MerchantTradeBlockReason.InsufficientCurrency));
         Assert.That(_feedback.text, Is.EqualTo(MerchantTradeFeedback.DescribePrimaryBlock(_session.Current)));
@@ -272,9 +292,9 @@ public sealed class TownMerchantTradePlayModeTests
     public IEnumerator SecondConfirm_WhileBackendPending_IsRefused()
     {
         yield return Start();
-        int stock = Stock;
+        int stock = PurchaseStock;
         _profile.Pending = new TaskCompletionSource<(bool, ShopTransactionResult, BackendError)>();
-        Assert.That(_session.AddPurchase(Item, 1), Is.True);
+        Assert.That(_session.AddPurchase(Purchase, 1), Is.True);
         Assert.That(_session.ConfirmTrade(), Is.True);
         yield return WaitFor(() => _profile.BackendCalls == 1, "Pending backend call");
         Assert.That(_session.Current.CanConfirm, Is.False);
@@ -284,7 +304,7 @@ public sealed class TownMerchantTradePlayModeTests
         Assert.That(_profile.BackendCalls, Is.EqualTo(1));
         Assert.That(_completed, Is.Zero);
         Assert.That(_endpoint.Outcomes, Is.Zero);
-        Assert.That(Stock, Is.EqualTo(stock - 1));
+        Assert.That(PurchaseStock, Is.EqualTo(stock - 1));
         AssertProfile(10000, 0);
         Assert.That(_commits, Is.Zero);
         Assert.That(_feedback.text, Is.EqualTo(MerchantTradeFeedback.DescribePrimaryBlock(_session.Current)));
@@ -292,8 +312,8 @@ public sealed class TownMerchantTradePlayModeTests
         yield return WaitFor(() => _completed > 0, "Pending purchase release");
         for (int frame = 0; frame < 10; frame++) yield return null;
         AssertOutcome(MerchantTransactionResult.Success);
-        AssertProfile(10000 - _merchant.Stock[0].Item.BuyValuePerUnit, 1);
-        Assert.That(Stock, Is.EqualTo(stock - 1));
+        AssertProfile(10000 - PurchasePrice, 1, Purchase);
+        Assert.That(PurchaseStock, Is.EqualTo(stock - 1));
         Assert.That(_profile.BackendCalls, Is.EqualTo(1));
         Assert.That(_endpoint.Outcomes, Is.EqualTo(1));
         Assert.That(_profile.Shop.IsTradeApplied(_profile.ProfileId, _endpoint.Ticket.TransactionId), Is.True);
@@ -303,22 +323,22 @@ public sealed class TownMerchantTradePlayModeTests
     public IEnumerator MultiLineDraft_SubmitsOnceAndCommitsBothLines()
     {
         yield return Start();
-        var second = _merchant.Stock[1].Item.LootId;
-        int stock = Stock;
+        var second = FiniteOffer(1).Item.LootId;
+        int stock = PurchaseStock;
         int secondStock = _merchant.GetAvailableStock(second);
-        Assert.That(_session.AddPurchase(Item, 1), Is.True);
+        Assert.That(_session.AddPurchase(Purchase, 1), Is.True);
         Assert.That(_session.AddPurchase(second, 1), Is.True);
         AssertProfile(10000, 0);
         Assert.That(_session.ConfirmTrade(), Is.True);
         yield return WaitFor(() => _completed == 1, "Multi-line trade completion");
-        yield return WaitFor(() => Stock == stock - 1 && _merchant.GetAvailableStock(second) == secondStock - 1,
+        yield return WaitFor(() => PurchaseStock == stock - 1 && _merchant.GetAvailableStock(second) == secondStock - 1,
             "Multi-line stock commit");
         AssertOutcome(MerchantTransactionResult.Success);
         Assert.That(_endpoint.Submissions, Is.EqualTo(1));
         Assert.That(_endpoint.Outcomes, Is.EqualTo(1));
         Assert.That(_profile.BackendCalls, Is.EqualTo(1));
         Assert.That(_profile.Store.GetLoadout(), Has.Count.EqualTo(2));
-        Assert.That(_profile.Store.GetCurrency(), Is.EqualTo(10000 - _merchant.Stock[0].Item.BuyValuePerUnit - _merchant.Stock[1].Item.BuyValuePerUnit));
+        Assert.That(_profile.Store.GetCurrency(), Is.EqualTo(10000 - PurchasePrice - FiniteOffer(1).Item.BuyValuePerUnit));
         Assert.That(_profile.Store.RemoteRevision, Is.EqualTo(1));
         Assert.That(_commits, Is.EqualTo(2));
         Assert.That(_session.Current.HasDraft, Is.False);
@@ -329,14 +349,14 @@ public sealed class TownMerchantTradePlayModeTests
     {
         yield return Start();
         _profile.Pending = new TaskCompletionSource<(bool, ShopTransactionResult, BackendError)>();
-        int stock = Stock;
-        Assert.That(_session.AddPurchase(Item, 1), Is.True);
+        int stock = PurchaseStock;
+        Assert.That(_session.AddPurchase(Purchase, 1), Is.True);
         Assert.That(_session.ConfirmTrade(), Is.True);
         yield return WaitFor(() => _endpoint.Ticket != null, "RPC authority ticket response");
-        Assert.That(_endpoint.Ticket.Purchases[0].LootId, Is.EqualTo(Item));
-        Assert.That(_endpoint.Ticket.Purchases[0].UnitPrice, Is.EqualTo(_merchant.Stock[0].Item.BuyValuePerUnit));
+        Assert.That(_endpoint.Ticket.Purchases[0].LootId, Is.EqualTo(Purchase));
+        Assert.That(_endpoint.Ticket.Purchases[0].UnitPrice, Is.EqualTo(PurchasePrice));
         Assert.That(_profile.BackendCalls, Is.EqualTo(1));
-        Assert.That(Stock, Is.EqualTo(stock - 1), "Authority reserved the ticket's purchase");
+        Assert.That(PurchaseStock, Is.EqualTo(stock - 1), "Authority reserved the ticket's purchase");
         Assert.That(_profile.Store.GetCurrency(), Is.EqualTo(10000));
         Assert.That(_completed, Is.Zero);
         _profile.Pending.SetResult((true, new ShopTransactionResult { revision = 1 }, default));
