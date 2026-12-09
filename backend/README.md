@@ -853,25 +853,38 @@ authoritativeextractionresults**, dry-run sobre una copia, migrar antes v2 → v
 transaccionales, tres reintentos por conflicto, exit 0/1/2; reejecutar no cambia ids ni `revision`). Tras migrar, activar
 `INVENTORY_GEM_PROTOCOL_GATE=true` al reabrir sólo con clientes/hosts de protocolo 4.
 
-- **Tabla de mapeo configurable:** `src/config/gemMigrationMap.js` (`LEGACY_GEM_MIGRATION_MAP`). Defaults provisionales (L2, FIX-157
-  pendiente): `RES_RUBY_GEM → GEM_FORTITUDE_FRAGMENT`, `RES_SAPPHIRE_GEM → GEM_MANA_FRAGMENT`, `RES_ATTUNEMENT_GEM → RES_ATTUNEMENT_GEM`
-  (material). Un destino que es gema de `GEM_CATALOG` convierte cada unidad en instancia; cualquier otro lootId queda como ítem plano.
-  Cambiar la tabla **antes** de ejecutar es la única edición necesaria; el script comprueba que los tres ids legados apunten a
-  lootIds conocidos y, si no, aborta sin tocar la base.
+- **Gemas placeholder: borrado sin compensación** (Game Design Doc 25 §2, FIX-157 / GD-27; ya no hay tabla de mapeo ni opción de
+  mapeo). Regla explícita en `src/config/gemMigrationMap.js`: `RES_RUBY_GEM` y `RES_SAPPHIRE_GEM` se borran **en todas partes**
+  (stacks sueltos y sockets); `RES_ATTUNEMENT_GEM` se borra **sólo si está instalada en un socket**. Un stack suelto de
+  `RES_ATTUNEMENT_GEM` se conserva: es el material definitivo de Gema de Afinación (mismo lootId, indistinguible, y Doc 25 §2
+  prohíbe borrarlo). Nada se devuelve ni se compensa (ni oro ni materiales).
+- Se conservan el equipamiento, su `instanceId` y las ranuras desbloqueadas: un socket cuya gema se borra queda en `null` y
+  `gemSocketCount` no cambia. La instancia no guarda ningún valor derivado, así que ObjectValue y precio de venta se recalculan al
+  leer sin la gema borrada (base + bonus de socket). Las gemas del catálogo (`GEM_CATALOG`) que un v3 pudiera contener siguen
+  convirtiéndose: cada unidad de un stack pasa a instancia `origin: "town"` (la primera conserva el slot, el resto los menores huecos y
+  luego overflow) y las instaladas pasan a sockets del mismo arma.
 - Cubre `stash`, `loadout`, `preparedEquipment`, `pendingReservation` (ítems y equipo), `buyback.entries` y los resultados guardados
-  del account. Un stack de N pasa a N instancias `origin: "town"`: la primera conserva el slot, el resto los menores huecos y luego
-  slots de overflow (nada se descarta). Las gemas instaladas pasan a sockets del mismo arma (id del arma y `gemSocketCount` intactos).
-- Una gema cuyo destino no es engarzable (el Attunement) **sale del socket y vuelve a la lista Inventory** como unidades planas de una
-  en una (menor hueco, luego overflow); si estaba en un arma reservada vuelve a la reserva (nunca a un loadout, que la extracción
-  exige vacío). En un resultado guardado pasa a ser un ítem del resultado. Un stack suelto de Attunement sigue siendo un stack de material.
-- **Excepción, recompra:** un Attunement instalado en un arma de una entrada de `buyback.entries` **no se devuelve**: la venta ya pagó
-  su valor, devolverlo duplicaría valor. Se quita del socket de la instancia de la entrada (socket `null`), el precio congelado
-  (`unitPrice`) no cambia, y la línea JSON del personaje informa `droppedBuybackMaterials` (número de unidades quitadas).
-- Los resultados siguen sin ids (lootIds en `items` y `modifiers.gems`); sólo se reescriben los que contienen gemas legadas.
-- Verifica las **unidades poseídas por lootId destino antes y después** (stacks, equipo y sockets; las entradas de recompra son
-  artículos vendidos, no unidades poseídas) y la validez v4 completa (unicidad de ids incluida). La recompra se verifica aparte: sus
-  unidades después más `droppedBuybackMaterials` deben igualar las de antes. Cualquier diferencia aborta ese personaje sin escribir. Los datos v3 inválidos también abortan, sin repararlos.
-- Summary: `dryRun,scanned,planned,migrated,skipped,aborted,conflicts,exitCode` y una línea JSON por personaje (`status`, `results`, `droppedBuybackMaterials`).
+  del account. En una reserva el borrado es en la propia reserva (nunca se devuelve nada a un loadout, que la extracción exige vacío).
+- **Recompra:** una línea de `buyback.entries` cuyo `lootId` es `RES_RUBY_GEM`/`RES_SAPPHIRE_GEM` se **elimina** (antes abortaba con
+  `INVALID_BUYBACK`); una línea de `RES_ATTUNEMENT_GEM` suelta se conserva. Un arma vendida conserva su instancia y su `unitPrice`
+  congelado; sólo se vacían sus sockets placeholder (socket `null`).
+- **Resultados guardados:** se descartan los ítems placeholder y se vacían los sockets placeholder de `items[].modifiers.gems` y de
+  `preparedEquipment`; **nunca** se añade un material devuelto. Un resultado cuyos ítems quedan todos borrados queda con `items: []`
+  (válido para `validateResultItems` y para el commit de extracción, que no itera nada). Siguen sin ids y sólo se reescriben los que
+  contenían placeholders.
+- Verifica **por lootId** que las unidades poseídas después sean exactamente las de antes menos las borradas (stacks, equipo y sockets;
+  las entradas de recompra son artículos vendidos, no unidades poseídas, y se verifican igual aparte) y la validez v4 completa
+  (unicidad de ids incluida). Cualquier diferencia (`COUNT_MISMATCH`) aborta ese personaje sin escribir. Un socket de una entrada de
+  recompra o de un resultado guardado con un id que no es placeholder ni gema engarzable del catálogo (la versión anterior lo devolvía
+  como material) también aborta ese personaje; por eso conviene correr `--dry-run` sobre una copia antes. Los datos v3 inválidos también
+  abortan, sin repararlos.
+- **Idempotente:** un personaje migrado es v4; reejecutar informa `skipped` con `reason: "ALREADY_V4"` y no escribe.
+- Summary: `dryRun,scanned,planned,migrated,skipped,aborted,conflicts,exitCode` y una línea JSON por personaje (`status`, `results` =
+  documentos de resultado reescritos, `deletedPlaceholders`). `deletedPlaceholders` es
+  `{ owned: { lootId: n }, buyback: { lootId: n }, results: { lootId: n } }` (unidades borradas por lootId; objetos vacíos si no se
+  borró nada; también en `--dry-run`). Sustituye al antiguo `droppedBuybackMaterials`.
+- La lectura v3 de estos ids (`LEGACY_V3_GEM_IDS`, valor plano 70 de un socket legado) se mantiene hasta que la migración se haya
+  ejecutado en la base desplegada.
 
 ## Inventario: ranuras de gema en todo el equipamiento v5 (TASK-344)
 
