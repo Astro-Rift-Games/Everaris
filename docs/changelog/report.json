@@ -1,23 +1,23 @@
 {
   "schemaVersion": 1,
-  "rawCommits": 1519,
-  "canonicalEntries": 1516,
+  "rawCommits": 1525,
+  "canonicalEntries": 1522,
   "before": {
     "Documentation": 160,
-    "Features": 582,
+    "Features": 587,
     "Bug Fixes": 262,
+    "Tests": 67,
     "Other Changes": 396,
-    "Tests": 66,
     "Performance": 2,
     "Architecture & Infrastructure": 34,
     "Refactoring": 17
   },
   "after": {
     "Documentation": 178,
-    "Features": 726,
+    "Features": 731,
     "Bug Fixes": 278,
+    "Tests": 72,
     "Other Changes": 195,
-    "Tests": 71,
     "Architecture & Infrastructure": 7,
     "Performance": 2,
     "Maintenance": 32,
@@ -25,17 +25,17 @@
   },
   "systemCountsOverlap": true,
   "systems": {
-    "Build & Tooling": 813,
-    "Tests": 982,
-    "Inventory & Loot": 610,
+    "Build & Tooling": 814,
+    "Tests": 983,
+    "Inventory & Loot": 612,
     "Persistence & Backend": 381,
     "Extraction": 222,
-    "Networking & Sessions": 437,
-    "World & Visibility": 256,
+    "Networking & Sessions": 439,
+    "World & Visibility": 257,
     "Documentation": 523,
-    "Combat": 517,
+    "Combat": 521,
+    "Audio": 81,
     "UI": 407,
-    "Audio": 75,
     "Art & Animation": 310,
     "Abilities": 178,
     "Input": 39,
@@ -45,27 +45,27 @@
   "canonical": {
     "sections": {
       "Documentation": 178,
-      "Features": 725,
+      "Features": 730,
       "Bug Fixes": 277,
+      "Tests": 72,
       "Other Changes": 194,
-      "Tests": 71,
       "Architecture & Infrastructure": 7,
       "Performance": 2,
       "Maintenance": 32,
       "Refactoring": 30
     },
     "systems": {
-      "Build & Tooling": 811,
-      "Tests": 980,
-      "Inventory & Loot": 610,
+      "Build & Tooling": 812,
+      "Tests": 981,
+      "Inventory & Loot": 612,
       "Persistence & Backend": 381,
       "Extraction": 222,
-      "Networking & Sessions": 437,
-      "World & Visibility": 254,
+      "Networking & Sessions": 439,
+      "World & Visibility": 255,
       "Documentation": 521,
-      "Combat": 515,
+      "Combat": 519,
+      "Audio": 81,
       "UI": 406,
-      "Audio": 75,
       "Art & Animation": 307,
       "Abilities": 176,
       "Input": 39,
@@ -79341,8 +79341,8 @@
       "title": "Unreleased",
       "version": "Unreleased",
       "tag": null,
-      "originalCommits": 642,
-      "canonicalEntries": 642
+      "originalCommits": 648,
+      "canonicalEntries": 648
     },
     {
       "key": "v0.5.0",
@@ -80609,6 +80609,785 @@
           "source": "message-term",
           "value": "Tests",
           "supports": "Tests"
+        }
+      ],
+      "diagnostics": [],
+      "generic": false,
+      "secondary": false
+    },
+    {
+      "sha": "2a84f3f315a3e34bba9252e2f029871149ba51fb",
+      "url": "https://github.com/Astro-Rift-Games/ProjectGrimhold/commit/2a84f3f315a3e34bba9252e2f029871149ba51fb",
+      "subject": "test(audio): cover Wwise RTPCs, materials, enemies, destructibles, impacts",
+      "body": "Add EditMode unit and prefab-wiring tests verifying deterministic Wwise\nIDs, volume RTPC sync, Material resolution, unified EnemyType events,\nDestructibleType observers, and Option B impact suppression.\n\n- Add WwiseAudioIntegrationTests covering WwiseIdHash, AudioManager\n  volume RTPC clamping, EnemyAudioPresenter unified cues, destructible\n  and breakable floor observers/presenters, AudioMaterialResolver\n  (armor, ground tiles, Ghost), Option B melee/projectile impact rules,\n  and prefab wiring across enemies, breakables, doors, chests, and\n  projectiles.\n- Update RecordingSink test doubles in WeaponCombatWwiseAudioTests and\n  WeaponEquipmentAudioObserverTests for IWwiseWeaponAudioSink.PostAttackHit.\n",
+      "date": "2026-12-09T01:33:01-03:00",
+      "files": [
+        "Project Grimhold/Assets/Tests/EditMode/Editor/Audio/WeaponCombatWwiseAudioTests.cs",
+        "Project Grimhold/Assets/Tests/EditMode/Editor/Audio/WeaponEquipmentAudioObserverTests.cs",
+        "Project Grimhold/Assets/Tests/EditMode/Editor/Audio/WwiseAudioIntegrationTests.cs",
+        "Project Grimhold/Assets/Tests/EditMode/Editor/Audio/WwiseAudioIntegrationTests.cs.meta"
+      ],
+      "originalType": "test",
+      "originalScope": "audio",
+      "originalSection": "Tests",
+      "breaking": false,
+      "reverts": null,
+      "section": "Tests",
+      "confidence": "explicit",
+      "systems": [
+        "Combat",
+        "Inventory & Loot",
+        "Audio",
+        "Build & Tooling",
+        "Tests"
+      ],
+      "evidence": [
+        {
+          "source": "type",
+          "value": "test",
+          "supports": "Tests"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/Audio/WeaponCombatWwiseAudioTests.cs",
+          "supports": "Combat"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/Audio/WeaponEquipmentAudioObserverTests.cs",
+          "supports": "Combat"
+        },
+        {
+          "source": "message-term",
+          "value": "projectile",
+          "supports": "Combat"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/Audio/WeaponEquipmentAudioObserverTests.cs",
+          "supports": "Inventory & Loot"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/Audio/WeaponCombatWwiseAudioTests.cs",
+          "supports": "Audio"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/Audio/WeaponEquipmentAudioObserverTests.cs",
+          "supports": "Audio"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/Audio/WwiseAudioIntegrationTests.cs",
+          "supports": "Audio"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/Audio/WwiseAudioIntegrationTests.cs.meta",
+          "supports": "Audio"
+        },
+        {
+          "source": "scope",
+          "value": "audio",
+          "supports": "Audio"
+        },
+        {
+          "source": "message-term",
+          "value": "audio",
+          "supports": "Audio"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/Audio/WeaponCombatWwiseAudioTests.cs",
+          "supports": "Build & Tooling"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/Audio/WeaponEquipmentAudioObserverTests.cs",
+          "supports": "Build & Tooling"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/Audio/WwiseAudioIntegrationTests.cs",
+          "supports": "Build & Tooling"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/Audio/WwiseAudioIntegrationTests.cs.meta",
+          "supports": "Build & Tooling"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/Audio/WeaponCombatWwiseAudioTests.cs",
+          "supports": "Tests"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/Audio/WeaponEquipmentAudioObserverTests.cs",
+          "supports": "Tests"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/Audio/WwiseAudioIntegrationTests.cs",
+          "supports": "Tests"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/Audio/WwiseAudioIntegrationTests.cs.meta",
+          "supports": "Tests"
+        },
+        {
+          "source": "message-term",
+          "value": "test",
+          "supports": "Tests"
+        }
+      ],
+      "diagnostics": [],
+      "generic": false,
+      "secondary": true
+    },
+    {
+      "sha": "b78728773afb43aca90116db708f9ad59e6643c3",
+      "url": "https://github.com/Astro-Rift-Games/ProjectGrimhold/commit/b78728773afb43aca90116db708f9ad59e6643c3",
+      "subject": "feat(audio): wire melee and projectile impact Wwise events",
+      "body": "Integrate Attack_Hit_Main, Attack_Hit_Off, and Attack_Hit_Projectile\nwith Wwise Material switches using Option B suppression on destructibles\nand enemies to prevent double-layered impact audio.\n\n- Add ProjectileImpactWwiseAudioPresenter and sink wired on\n  PlaceholderProjectile (inherited by projectile variants) posting\n  Attack_Hit_Projectile + Material via the 3D one-shot pool.\n- Extend ObservedImpactSnapshot with HitDirection, SourceSlotValue, and\n  AttackTypePlusOne so remote peers present melee Attack_Hit_Main/Off\n  without duplicating ranged projectile impacts.\n- Subscribe PlayerAudio to CombatFeedbackResolved,\n  ObservedImpactPresented, and indestructible obstacle checks to post\n  Attack_Hit_Main/Off with Material + WeaponMain/WeaponOff switches,\n  suppressing weapon hits on BreakableObject, NetworkBreakableFloor, and\n  enemy targets.\n",
+      "date": "2026-12-09T01:33:01-03:00",
+      "files": [
+        "Project Grimhold/Assets/Prefabs/PlaceholderProjectile.prefab",
+        "Project Grimhold/Assets/Scripts/Audio/IWwiseProjectileImpactAudioSink.cs",
+        "Project Grimhold/Assets/Scripts/Audio/IWwiseProjectileImpactAudioSink.cs.meta",
+        "Project Grimhold/Assets/Scripts/Audio/IWwiseWeaponAudioSink.cs",
+        "Project Grimhold/Assets/Scripts/Audio/NewScripts(Wwise)/PlayerAudio.cs",
+        "Project Grimhold/Assets/Scripts/Audio/ObservedImpact.cs",
+        "Project Grimhold/Assets/Scripts/Audio/ProjectileImpactWwiseAudioPresenter.cs",
+        "Project Grimhold/Assets/Scripts/Audio/ProjectileImpactWwiseAudioPresenter.cs.meta",
+        "Project Grimhold/Assets/Scripts/Player/Combat/PlayerCombatNetworkController.cs"
+      ],
+      "originalType": "feat",
+      "originalScope": "audio",
+      "originalSection": "Features",
+      "breaking": false,
+      "reverts": null,
+      "section": "Features",
+      "confidence": "explicit",
+      "systems": [
+        "Combat",
+        "Audio"
+      ],
+      "evidence": [
+        {
+          "source": "type",
+          "value": "feat",
+          "supports": "Features"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Prefabs/PlaceholderProjectile.prefab",
+          "supports": "Combat"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Scripts/Audio/IWwiseProjectileImpactAudioSink.cs",
+          "supports": "Combat"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Scripts/Audio/IWwiseProjectileImpactAudioSink.cs.meta",
+          "supports": "Combat"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Scripts/Audio/IWwiseWeaponAudioSink.cs",
+          "supports": "Combat"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Scripts/Audio/ProjectileImpactWwiseAudioPresenter.cs",
+          "supports": "Combat"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Scripts/Audio/ProjectileImpactWwiseAudioPresenter.cs.meta",
+          "supports": "Combat"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Scripts/Player/Combat/PlayerCombatNetworkController.cs",
+          "supports": "Combat"
+        },
+        {
+          "source": "message-term",
+          "value": "projectile",
+          "supports": "Combat"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Scripts/Audio/IWwiseProjectileImpactAudioSink.cs",
+          "supports": "Audio"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Scripts/Audio/IWwiseProjectileImpactAudioSink.cs.meta",
+          "supports": "Audio"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Scripts/Audio/IWwiseWeaponAudioSink.cs",
+          "supports": "Audio"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Scripts/Audio/NewScripts(Wwise)/PlayerAudio.cs",
+          "supports": "Audio"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Scripts/Audio/ObservedImpact.cs",
+          "supports": "Audio"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Scripts/Audio/ProjectileImpactWwiseAudioPresenter.cs",
+          "supports": "Audio"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Scripts/Audio/ProjectileImpactWwiseAudioPresenter.cs.meta",
+          "supports": "Audio"
+        },
+        {
+          "source": "scope",
+          "value": "audio",
+          "supports": "Audio"
+        },
+        {
+          "source": "message-term",
+          "value": "audio",
+          "supports": "Audio"
+        }
+      ],
+      "diagnostics": [],
+      "generic": false,
+      "secondary": false
+    },
+    {
+      "sha": "275bffded9d7a08ff8c158c4701a635b6548f449",
+      "url": "https://github.com/Astro-Rift-Games/ProjectGrimhold/commit/275bffded9d7a08ff8c158c4701a635b6548f449",
+      "subject": "feat(audio): add Wwise DestructibleType observers and presenters",
+      "body": "Separate destructible environment audio from enemy audio using the\nDestructibleType switch group (wood_crate, ceramic_jar, breakable_floor)\nand pure replicated-state observers.\n\n- Add DestructibleAudioObserver and BreakableFloorAudioObserver with\n  silent baseline seeding on spawn, late join, and Host Migration.\n- Add IWwiseDestructibleAudioSink, BreakableWwiseAudioPresenter, and\n  BreakableFloorWwiseAudioPresenter posting Destructible_Damage,\n  Destructible_Warning, and detached 3D Destructible_Break events.\n- Wire AkGameObj (non-environment-aware) and presenters on\n  BreakableObject (WoodCrate), JarBreakable (CeramicJar), and\n  BreakableFloor (BreakableFloor).\n",
+      "date": "2026-12-09T01:33:01-03:00",
+      "files": [
+        "Project Grimhold/Assets/Prefabs/BreakableObject.prefab",
+        "Project Grimhold/Assets/Prefabs/Elevation/BreakableFloor.prefab",
+        "Project Grimhold/Assets/Prefabs/JarBreakable.prefab",
+        "Project Grimhold/Assets/Scripts/Audio/BreakableFloorWwiseAudioPresenter.cs",
+        "Project Grimhold/Assets/Scripts/Audio/BreakableFloorWwiseAudioPresenter.cs.meta",
+        "Project Grimhold/Assets/Scripts/Audio/BreakableWwiseAudioPresenter.cs",
+        "Project Grimhold/Assets/Scripts/Audio/BreakableWwiseAudioPresenter.cs.meta",
+        "Project Grimhold/Assets/Scripts/Audio/DestructibleAudioObserver.cs",
+        "Project Grimhold/Assets/Scripts/Audio/DestructibleAudioObserver.cs.meta",
+        "Project Grimhold/Assets/Scripts/Audio/IWwiseDestructibleAudioSink.cs",
+        "Project Grimhold/Assets/Scripts/Audio/IWwiseDestructibleAudioSink.cs.meta"
+      ],
+      "originalType": "feat",
+      "originalScope": "audio",
+      "originalSection": "Features",
+      "breaking": false,
+      "reverts": null,
+      "section": "Features",
+      "confidence": "explicit",
+      "systems": [
+        "Networking & Sessions",
+        "Audio"
+      ],
+      "evidence": [
+        {
+          "source": "type",
+          "value": "feat",
+          "supports": "Features"
+        },
+        {
+          "source": "message-term",
+          "value": "Host Migration",
+          "supports": "Networking & Sessions"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Scripts/Audio/BreakableFloorWwiseAudioPresenter.cs",
+          "supports": "Audio"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Scripts/Audio/BreakableFloorWwiseAudioPresenter.cs.meta",
+          "supports": "Audio"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Scripts/Audio/BreakableWwiseAudioPresenter.cs",
+          "supports": "Audio"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Scripts/Audio/BreakableWwiseAudioPresenter.cs.meta",
+          "supports": "Audio"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Scripts/Audio/DestructibleAudioObserver.cs",
+          "supports": "Audio"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Scripts/Audio/DestructibleAudioObserver.cs.meta",
+          "supports": "Audio"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Scripts/Audio/IWwiseDestructibleAudioSink.cs",
+          "supports": "Audio"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Scripts/Audio/IWwiseDestructibleAudioSink.cs.meta",
+          "supports": "Audio"
+        },
+        {
+          "source": "scope",
+          "value": "audio",
+          "supports": "Audio"
+        },
+        {
+          "source": "message-term",
+          "value": "audio",
+          "supports": "Audio"
+        }
+      ],
+      "diagnostics": [],
+      "generic": false,
+      "secondary": false
+    },
+    {
+      "sha": "c1631091c06be14b4353063b2682839f0036dd43",
+      "url": "https://github.com/Astro-Rift-Games/ProjectGrimhold/commit/c1631091c06be14b4353063b2682839f0036dd43",
+      "subject": "feat(audio): unify enemy Wwise events under EnemyType switch group",
+      "body": "Route enemy footsteps, attacks, damage, physical immunity, and death\nthrough five generic Wwise events paired with the EnemyType switch group\ninstead of per-species event names.\n\n- Update IWwiseEnemyAudioSink, EnemyAudioConfig, and EnemyAudioPresenter\n  to post Enemy_Step, Enemy_Attack, Enemy_Damage_Taken,\n  Enemy_Damage_Immune, and Enemy_Death (detached 3D pool) with EnemyType\n  switches (skeleton, slime, specter) and zero runtime strings.\n- Observe SpecterAIController.AbsorbedPhysicalHitCount via\n  SpecterScatterObserver to trigger Enemy_Damage_Immune across all peers\n  without extra RPCs.\n- Wire EnemyType on Skeleton, Slime, and Specter audio configs and\n  AkGameObj / Ghost AudioProperties on enemy prefabs.\n",
+      "date": "2026-12-09T01:32:45-03:00",
+      "files": [
+        "Project Grimhold/Assets/Prefabs/Enemies/NetworkEnemy.prefab",
+        "Project Grimhold/Assets/Prefabs/Enemies/NetworkEnemySpecter.prefab",
+        "Project Grimhold/Assets/Scriptable Objects/Audio/SkeletonAudioConfig.asset",
+        "Project Grimhold/Assets/Scriptable Objects/Audio/SlimeAudioConfig.asset",
+        "Project Grimhold/Assets/Scriptable Objects/Audio/SpecterAudioConfig.asset",
+        "Project Grimhold/Assets/Scripts/Audio/EnemyAudioConfig.cs",
+        "Project Grimhold/Assets/Scripts/Audio/EnemyAudioPresenter.cs",
+        "Project Grimhold/Assets/Scripts/Audio/EntityAudioConfig.cs",
+        "Project Grimhold/Assets/Scripts/Audio/IWwiseEnemyAudioSink.cs",
+        "Project Grimhold/Assets/Scripts/Audio/IWwiseEnemyAudioSink.cs.meta"
+      ],
+      "originalType": "feat",
+      "originalScope": "audio",
+      "originalSection": "Features",
+      "breaking": false,
+      "reverts": null,
+      "section": "Features",
+      "confidence": "explicit",
+      "systems": [
+        "Combat",
+        "Audio"
+      ],
+      "evidence": [
+        {
+          "source": "type",
+          "value": "feat",
+          "supports": "Features"
+        },
+        {
+          "source": "message-term",
+          "value": "damage",
+          "supports": "Combat"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Scriptable Objects/Audio/SkeletonAudioConfig.asset",
+          "supports": "Audio"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Scriptable Objects/Audio/SlimeAudioConfig.asset",
+          "supports": "Audio"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Scriptable Objects/Audio/SpecterAudioConfig.asset",
+          "supports": "Audio"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Scripts/Audio/EnemyAudioConfig.cs",
+          "supports": "Audio"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Scripts/Audio/EnemyAudioPresenter.cs",
+          "supports": "Audio"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Scripts/Audio/EntityAudioConfig.cs",
+          "supports": "Audio"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Scripts/Audio/IWwiseEnemyAudioSink.cs",
+          "supports": "Audio"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Scripts/Audio/IWwiseEnemyAudioSink.cs.meta",
+          "supports": "Audio"
+        },
+        {
+          "source": "scope",
+          "value": "audio",
+          "supports": "Audio"
+        },
+        {
+          "source": "message-term",
+          "value": "audio",
+          "supports": "Audio"
+        }
+      ],
+      "diagnostics": [],
+      "generic": false,
+      "secondary": false
+    },
+    {
+      "sha": "546356969788a196f3e1aeee948b3ed9efb5b349",
+      "url": "https://github.com/Astro-Rift-Games/ProjectGrimhold/commit/546356969788a196f3e1aeee948b3ed9efb5b349",
+      "subject": "feat(audio): resolve Wwise Material switches for armor, terrain, and props",
+      "body": "Add allocation-free material resolution for combat targets, terrain\ntilemaps, and indestructible world props so Wwise impact and surface\nevents select accurate Material switches.\n\n- Add AudioMaterialResolver for directional shield blocks, equipped\n  armor surfaces, tilemap ground lookups, and indestructible obstacles,\n  plus Option B suppression checks for destructibles and enemies.\n- Add TileAudioSurfaceCatalog, GroundAudioSurfaceProvider, and\n  TownFloorAudioSurfaceCatalog wired to Lobby-Town floor tiles.\n- Add MaterialSurface to ArmorDefinition across all 16 armor definitions\n  and wire AudioProperties on DungeonDoor, CoffinLootContainer (Wood),\n  and LockedChest (Metal).\n",
+      "date": "2026-12-09T01:32:45-03:00",
+      "files": [
+        "Project Grimhold/Assets/Prefabs/CoffinLootContainer.prefab",
+        "Project Grimhold/Assets/Prefabs/Doors/DungeonDoor.prefab",
+        "Project Grimhold/Assets/Prefabs/LockedChest.prefab",
+        "Project Grimhold/Assets/Scenes/Lobby-Town.unity",
+        "Project Grimhold/Assets/Scriptable Objects/Audio/TownFloorAudioSurfaceCatalog.asset",
+        "Project Grimhold/Assets/Scriptable Objects/Audio/TownFloorAudioSurfaceCatalog.asset.meta",
+        "Project Grimhold/Assets/Scriptable Objects/Loot/Definitions/ArmyRangerArmorDefinition.asset",
+        "Project Grimhold/Assets/Scriptable Objects/Loot/Definitions/ArmyRangerGlovesDefinition.asset",
+        "Project Grimhold/Assets/Scriptable Objects/Loot/Definitions/ArmyRangerHatDefinition.asset",
+        "Project Grimhold/Assets/Scriptable Objects/Loot/Definitions/ArmyRangerTrousersDefinition.asset",
+        "Project Grimhold/Assets/Scriptable Objects/Loot/Definitions/ForestRangerGlovesDefinition.asset",
+        "Project Grimhold/Assets/Scriptable Objects/Loot/Definitions/ForestRangerHoodDefinition.asset",
+        "Project Grimhold/Assets/Scriptable Objects/Loot/Definitions/ForestRangerLeatherArmorDefinition.asset",
+        "Project Grimhold/Assets/Scriptable Objects/Loot/Definitions/ForestRangerTrousersDefinition.asset",
+        "Project Grimhold/Assets/Scriptable Objects/Loot/Definitions/HeavyArmorBreastplateDefinition.asset",
+        "Project Grimhold/Assets/Scriptable Objects/Loot/Definitions/HeavyArmorGauntletsDefinition.asset",
+        "Project Grimhold/Assets/Scriptable Objects/Loot/Definitions/HeavyArmorHelmetDefinition.asset",
+        "Project Grimhold/Assets/Scriptable Objects/Loot/Definitions/HeavyArmorLegPlateDefinition.asset",
+        "Project Grimhold/Assets/Scriptable Objects/Loot/Definitions/LightArmorChainMailArmorDefinition.asset",
+        "Project Grimhold/Assets/Scriptable Objects/Loot/Definitions/LightArmorChainMailTrousersDefinition.asset",
+        "Project Grimhold/Assets/Scriptable Objects/Loot/Definitions/LightArmorGlovesDefinition.asset",
+        "Project Grimhold/Assets/Scriptable Objects/Loot/Definitions/LightArmorOpenSalletDefinition.asset",
+        "Project Grimhold/Assets/Scripts/Audio/AudioMaterialResolver.cs",
+        "Project Grimhold/Assets/Scripts/Audio/AudioMaterialResolver.cs.meta",
+        "Project Grimhold/Assets/Scripts/Audio/GroundAudioSurfaceProvider.cs",
+        "Project Grimhold/Assets/Scripts/Audio/GroundAudioSurfaceProvider.cs.meta",
+        "Project Grimhold/Assets/Scripts/Audio/TileAudioSurfaceCatalog.cs",
+        "Project Grimhold/Assets/Scripts/Audio/TileAudioSurfaceCatalog.cs.meta",
+        "Project Grimhold/Assets/Scripts/Loot/ArmorDefinition.cs"
+      ],
+      "originalType": "feat",
+      "originalScope": "audio",
+      "originalSection": "Features",
+      "breaking": false,
+      "reverts": null,
+      "section": "Features",
+      "confidence": "explicit",
+      "systems": [
+        "Combat",
+        "Inventory & Loot",
+        "Networking & Sessions",
+        "World & Visibility",
+        "Audio"
+      ],
+      "evidence": [
+        {
+          "source": "type",
+          "value": "feat",
+          "supports": "Features"
+        },
+        {
+          "source": "message-term",
+          "value": "combat",
+          "supports": "Combat"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Prefabs/CoffinLootContainer.prefab",
+          "supports": "Inventory & Loot"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Scriptable Objects/Loot/Definitions/ArmyRangerArmorDefinition.asset",
+          "supports": "Inventory & Loot"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Scriptable Objects/Loot/Definitions/ArmyRangerGlovesDefinition.asset",
+          "supports": "Inventory & Loot"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Scriptable Objects/Loot/Definitions/ArmyRangerHatDefinition.asset",
+          "supports": "Inventory & Loot"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Scriptable Objects/Loot/Definitions/ArmyRangerTrousersDefinition.asset",
+          "supports": "Inventory & Loot"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Scriptable Objects/Loot/Definitions/ForestRangerGlovesDefinition.asset",
+          "supports": "Inventory & Loot"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Scriptable Objects/Loot/Definitions/ForestRangerHoodDefinition.asset",
+          "supports": "Inventory & Loot"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Scriptable Objects/Loot/Definitions/ForestRangerLeatherArmorDefinition.asset",
+          "supports": "Inventory & Loot"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Scriptable Objects/Loot/Definitions/ForestRangerTrousersDefinition.asset",
+          "supports": "Inventory & Loot"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Scriptable Objects/Loot/Definitions/HeavyArmorBreastplateDefinition.asset",
+          "supports": "Inventory & Loot"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Scriptable Objects/Loot/Definitions/HeavyArmorGauntletsDefinition.asset",
+          "supports": "Inventory & Loot"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Scriptable Objects/Loot/Definitions/HeavyArmorHelmetDefinition.asset",
+          "supports": "Inventory & Loot"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Scriptable Objects/Loot/Definitions/HeavyArmorLegPlateDefinition.asset",
+          "supports": "Inventory & Loot"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Scriptable Objects/Loot/Definitions/LightArmorChainMailArmorDefinition.asset",
+          "supports": "Inventory & Loot"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Scriptable Objects/Loot/Definitions/LightArmorChainMailTrousersDefinition.asset",
+          "supports": "Inventory & Loot"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Scriptable Objects/Loot/Definitions/LightArmorGlovesDefinition.asset",
+          "supports": "Inventory & Loot"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Scriptable Objects/Loot/Definitions/LightArmorOpenSalletDefinition.asset",
+          "supports": "Inventory & Loot"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Scripts/Loot/ArmorDefinition.cs",
+          "supports": "Inventory & Loot"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Scenes/Lobby-Town.unity",
+          "supports": "Networking & Sessions"
+        },
+        {
+          "source": "message-term",
+          "value": "Lobby",
+          "supports": "Networking & Sessions"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Prefabs/Doors/DungeonDoor.prefab",
+          "supports": "World & Visibility"
+        },
+        {
+          "source": "message-term",
+          "value": "tilemaps",
+          "supports": "World & Visibility"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Scriptable Objects/Audio/TownFloorAudioSurfaceCatalog.asset",
+          "supports": "Audio"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Scriptable Objects/Audio/TownFloorAudioSurfaceCatalog.asset.meta",
+          "supports": "Audio"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Scripts/Audio/AudioMaterialResolver.cs",
+          "supports": "Audio"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Scripts/Audio/AudioMaterialResolver.cs.meta",
+          "supports": "Audio"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Scripts/Audio/GroundAudioSurfaceProvider.cs",
+          "supports": "Audio"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Scripts/Audio/GroundAudioSurfaceProvider.cs.meta",
+          "supports": "Audio"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Scripts/Audio/TileAudioSurfaceCatalog.cs",
+          "supports": "Audio"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Scripts/Audio/TileAudioSurfaceCatalog.cs.meta",
+          "supports": "Audio"
+        },
+        {
+          "source": "scope",
+          "value": "audio",
+          "supports": "Audio"
+        },
+        {
+          "source": "message-term",
+          "value": "audio",
+          "supports": "Audio"
+        }
+      ],
+      "diagnostics": [],
+      "generic": false,
+      "secondary": false
+    },
+    {
+      "sha": "6a681edf377b3d5d965f03075df20bf187b86bc1",
+      "url": "https://github.com/Astro-Rift-Games/ProjectGrimhold/commit/6a681edf377b3d5d965f03075df20bf187b86bc1",
+      "subject": "feat(audio): sync volume settings with Wwise RTPCs and add emitter pool",
+      "body": "Add global Wwise RTPC synchronization for master, music, and SFX volume\nsettings alongside a pooled 3D one-shot emitter and precomputed Wwise\nnumeric IDs for materials, enemies, destructibles, and impacts.\n\n- Sync Volume_Master, Volume_Music, and Volume_Sfx RTPCs from\n  AudioManager on startup and slider updates via IWwiseVolumeRtpcSink.\n- Add WwiseOneShotEmitterPool with non-environment-aware AkGameObj\n  instances supporting primary and secondary switch pairs for detached\n  3D one-shots (death, break, and world contact impacts).\n- Extend AudioSurface (appending Wood, Ceramic, Metal without shifting\n  existing serialized values) and precompute EnemyType, DestructibleType,\n  Material, and impact IDs in WwiseIdHash with zero runtime strings.\n\nPlayer-Fixed: Master, music, and sound effects volume sliders now control Wwise audio levels.\n",
+      "date": "2026-12-09T01:32:44-03:00",
+      "files": [
+        "Project Grimhold/Assets/Scripts/Audio/AudioManager.cs",
+        "Project Grimhold/Assets/Scripts/Audio/DestructibleAudioType.cs",
+        "Project Grimhold/Assets/Scripts/Audio/DestructibleAudioType.cs.meta",
+        "Project Grimhold/Assets/Scripts/Audio/EnemyAudioType.cs",
+        "Project Grimhold/Assets/Scripts/Audio/EnemyAudioType.cs.meta",
+        "Project Grimhold/Assets/Scripts/Audio/IWwiseVolumeRtpcSink.cs",
+        "Project Grimhold/Assets/Scripts/Audio/IWwiseVolumeRtpcSink.cs.meta",
+        "Project Grimhold/Assets/Scripts/Audio/NewScripts(Wwise)/AudioProperties.cs",
+        "Project Grimhold/Assets/Scripts/Audio/WwiseIdHash.cs",
+        "Project Grimhold/Assets/Scripts/Audio/WwiseOneShotEmitterPool.cs",
+        "Project Grimhold/Assets/Scripts/Audio/WwiseOneShotEmitterPool.cs.meta"
+      ],
+      "originalType": "feat",
+      "originalScope": "audio",
+      "originalSection": "Features",
+      "breaking": false,
+      "reverts": null,
+      "section": "Features",
+      "confidence": "explicit",
+      "systems": [
+        "Audio"
+      ],
+      "evidence": [
+        {
+          "source": "type",
+          "value": "feat",
+          "supports": "Features"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Scripts/Audio/AudioManager.cs",
+          "supports": "Audio"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Scripts/Audio/DestructibleAudioType.cs",
+          "supports": "Audio"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Scripts/Audio/DestructibleAudioType.cs.meta",
+          "supports": "Audio"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Scripts/Audio/EnemyAudioType.cs",
+          "supports": "Audio"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Scripts/Audio/EnemyAudioType.cs.meta",
+          "supports": "Audio"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Scripts/Audio/IWwiseVolumeRtpcSink.cs",
+          "supports": "Audio"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Scripts/Audio/IWwiseVolumeRtpcSink.cs.meta",
+          "supports": "Audio"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Scripts/Audio/NewScripts(Wwise)/AudioProperties.cs",
+          "supports": "Audio"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Scripts/Audio/WwiseIdHash.cs",
+          "supports": "Audio"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Scripts/Audio/WwiseOneShotEmitterPool.cs",
+          "supports": "Audio"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Scripts/Audio/WwiseOneShotEmitterPool.cs.meta",
+          "supports": "Audio"
+        },
+        {
+          "source": "scope",
+          "value": "audio",
+          "supports": "Audio"
+        },
+        {
+          "source": "message-term",
+          "value": "audio",
+          "supports": "Audio"
         }
       ],
       "diagnostics": [],

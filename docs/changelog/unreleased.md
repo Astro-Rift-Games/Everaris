@@ -4,30 +4,30 @@
 
 Release: Unreleased
 
-642 original commits; 642 canonical entries.
+648 original commits; 648 canonical entries.
 
 ## Canonical classification
 
-266 features; 184 bug fixes; 2 performance; 4 refactoring; 2 architecture & infrastructure; 88 documentation; 42 tests; 21 maintenance; 33 other changes
+271 features; 184 bug fixes; 2 performance; 4 refactoring; 2 architecture & infrastructure; 88 documentation; 43 tests; 21 maintenance; 33 other changes
 
 | System | Features | Fixes | Refactors / perf | Infrastructure | Secondary | Reverts / other |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: |
 | Abilities | 39 | 20 | 1 | 0 | 13 | 1 |
 | Art & Animation | 57 | 18 | 3 | 0 | 12 | 10 |
-| Audio | 25 | 5 | 0 | 0 | 7 | 8 |
-| Build & Tooling | 189 | 115 | 5 | 2 | 54 | 7 |
-| Combat | 113 | 49 | 2 | 0 | 34 | 3 |
+| Audio | 30 | 5 | 0 | 0 | 8 | 8 |
+| Build & Tooling | 189 | 115 | 5 | 2 | 55 | 7 |
+| Combat | 116 | 49 | 2 | 0 | 35 | 3 |
 | Documentation | 83 | 61 | 1 | 0 | 33 | 2 |
 | Extraction | 44 | 38 | 2 | 0 | 14 | 5 |
 | Input | 4 | 2 | 0 | 1 | 2 | 2 |
-| Inventory & Loot | 148 | 94 | 4 | 2 | 40 | 6 |
+| Inventory & Loot | 149 | 94 | 4 | 2 | 41 | 6 |
 | Movement | 20 | 10 | 0 | 0 | 7 | 1 |
-| Networking & Sessions | 90 | 63 | 0 | 0 | 26 | 2 |
+| Networking & Sessions | 92 | 63 | 0 | 0 | 26 | 2 |
 | Persistence & Backend | 83 | 79 | 2 | 1 | 27 | 4 |
-| Tests | 231 | 157 | 5 | 2 | 62 | 4 |
+| Tests | 231 | 157 | 5 | 2 | 63 | 4 |
 | UI | 68 | 38 | 2 | 0 | 21 | 9 |
 | Unassigned | 1 | 5 | 1 | 0 | 36 | 2 |
-| World & Visibility | 79 | 38 | 2 | 0 | 11 | 16 |
+| World & Visibility | 80 | 38 | 2 | 0 | 11 | 16 |
 
 ## Original commit records
 
@@ -626,6 +626,454 @@ Project Grimhold/Assets/Tests/EditMode/Editor/Missions/CatacombsZoneAndContractL
 - path → Build &amp; Tooling: Project Grimhold/Assets/Tests/EditMode/Editor/Missions/CatacombsZoneAndContractLinkTests.cs
 - path → Tests: Project Grimhold/Assets/Tests/EditMode/Editor/Missions/CatacombsZoneAndContractLinkTests.cs
 - message-term → Tests: Tests
+
+#### Diagnostics
+
+- No classification ambiguity detected.
+
+### 2a84f3f315a3e34bba9252e2f029871149ba51fb
+
+[2a84f3f315a3e34bba9252e2f029871149ba51fb](https://github.com/Astro-Rift-Games/ProjectGrimhold/commit/2a84f3f315a3e34bba9252e2f029871149ba51fb)
+
+Date: 2026-12-09T01:33:01-03:00 · Classification: Tests (explicit) · Systems: Combat, Inventory & Loot, Audio, Build & Tooling, Tests
+
+Flags: secondary
+
+#### Original subject
+
+```text
+test(audio): cover Wwise RTPCs, materials, enemies, destructibles, impacts
+```
+
+#### Original body
+
+```text
+Add EditMode unit and prefab-wiring tests verifying deterministic Wwise
+IDs, volume RTPC sync, Material resolution, unified EnemyType events,
+DestructibleType observers, and Option B impact suppression.
+
+- Add WwiseAudioIntegrationTests covering WwiseIdHash, AudioManager
+  volume RTPC clamping, EnemyAudioPresenter unified cues, destructible
+  and breakable floor observers/presenters, AudioMaterialResolver
+  (armor, ground tiles, Ghost), Option B melee/projectile impact rules,
+  and prefab wiring across enemies, breakables, doors, chests, and
+  projectiles.
+- Update RecordingSink test doubles in WeaponCombatWwiseAudioTests and
+  WeaponEquipmentAudioObserverTests for IWwiseWeaponAudioSink.PostAttackHit.
+```
+
+#### Changed paths
+
+```text
+Project Grimhold/Assets/Tests/EditMode/Editor/Audio/WeaponCombatWwiseAudioTests.cs
+Project Grimhold/Assets/Tests/EditMode/Editor/Audio/WeaponEquipmentAudioObserverTests.cs
+Project Grimhold/Assets/Tests/EditMode/Editor/Audio/WwiseAudioIntegrationTests.cs
+Project Grimhold/Assets/Tests/EditMode/Editor/Audio/WwiseAudioIntegrationTests.cs.meta
+```
+
+#### Classification evidence
+
+- type → Tests: test
+- path → Combat: Project Grimhold/Assets/Tests/EditMode/Editor/Audio/WeaponCombatWwiseAudioTests.cs
+- path → Combat: Project Grimhold/Assets/Tests/EditMode/Editor/Audio/WeaponEquipmentAudioObserverTests.cs
+- message-term → Combat: projectile
+- path → Inventory &amp; Loot: Project Grimhold/Assets/Tests/EditMode/Editor/Audio/WeaponEquipmentAudioObserverTests.cs
+- path → Audio: Project Grimhold/Assets/Tests/EditMode/Editor/Audio/WeaponCombatWwiseAudioTests.cs
+- path → Audio: Project Grimhold/Assets/Tests/EditMode/Editor/Audio/WeaponEquipmentAudioObserverTests.cs
+- path → Audio: Project Grimhold/Assets/Tests/EditMode/Editor/Audio/WwiseAudioIntegrationTests.cs
+- path → Audio: Project Grimhold/Assets/Tests/EditMode/Editor/Audio/WwiseAudioIntegrationTests.cs.meta
+- scope → Audio: audio
+- message-term → Audio: audio
+- path → Build &amp; Tooling: Project Grimhold/Assets/Tests/EditMode/Editor/Audio/WeaponCombatWwiseAudioTests.cs
+- path → Build &amp; Tooling: Project Grimhold/Assets/Tests/EditMode/Editor/Audio/WeaponEquipmentAudioObserverTests.cs
+- path → Build &amp; Tooling: Project Grimhold/Assets/Tests/EditMode/Editor/Audio/WwiseAudioIntegrationTests.cs
+- path → Build &amp; Tooling: Project Grimhold/Assets/Tests/EditMode/Editor/Audio/WwiseAudioIntegrationTests.cs.meta
+- path → Tests: Project Grimhold/Assets/Tests/EditMode/Editor/Audio/WeaponCombatWwiseAudioTests.cs
+- path → Tests: Project Grimhold/Assets/Tests/EditMode/Editor/Audio/WeaponEquipmentAudioObserverTests.cs
+- path → Tests: Project Grimhold/Assets/Tests/EditMode/Editor/Audio/WwiseAudioIntegrationTests.cs
+- path → Tests: Project Grimhold/Assets/Tests/EditMode/Editor/Audio/WwiseAudioIntegrationTests.cs.meta
+- message-term → Tests: test
+
+#### Diagnostics
+
+- No classification ambiguity detected.
+
+### b78728773afb43aca90116db708f9ad59e6643c3
+
+[b78728773afb43aca90116db708f9ad59e6643c3](https://github.com/Astro-Rift-Games/ProjectGrimhold/commit/b78728773afb43aca90116db708f9ad59e6643c3)
+
+Date: 2026-12-09T01:33:01-03:00 · Classification: Features (explicit) · Systems: Combat, Audio
+
+Flags: primary or unclassified
+
+#### Original subject
+
+```text
+feat(audio): wire melee and projectile impact Wwise events
+```
+
+#### Original body
+
+```text
+Integrate Attack_Hit_Main, Attack_Hit_Off, and Attack_Hit_Projectile
+with Wwise Material switches using Option B suppression on destructibles
+and enemies to prevent double-layered impact audio.
+
+- Add ProjectileImpactWwiseAudioPresenter and sink wired on
+  PlaceholderProjectile (inherited by projectile variants) posting
+  Attack_Hit_Projectile + Material via the 3D one-shot pool.
+- Extend ObservedImpactSnapshot with HitDirection, SourceSlotValue, and
+  AttackTypePlusOne so remote peers present melee Attack_Hit_Main/Off
+  without duplicating ranged projectile impacts.
+- Subscribe PlayerAudio to CombatFeedbackResolved,
+  ObservedImpactPresented, and indestructible obstacle checks to post
+  Attack_Hit_Main/Off with Material + WeaponMain/WeaponOff switches,
+  suppressing weapon hits on BreakableObject, NetworkBreakableFloor, and
+  enemy targets.
+```
+
+#### Changed paths
+
+```text
+Project Grimhold/Assets/Prefabs/PlaceholderProjectile.prefab
+Project Grimhold/Assets/Scripts/Audio/IWwiseProjectileImpactAudioSink.cs
+Project Grimhold/Assets/Scripts/Audio/IWwiseProjectileImpactAudioSink.cs.meta
+Project Grimhold/Assets/Scripts/Audio/IWwiseWeaponAudioSink.cs
+Project Grimhold/Assets/Scripts/Audio/NewScripts(Wwise)/PlayerAudio.cs
+Project Grimhold/Assets/Scripts/Audio/ObservedImpact.cs
+Project Grimhold/Assets/Scripts/Audio/ProjectileImpactWwiseAudioPresenter.cs
+Project Grimhold/Assets/Scripts/Audio/ProjectileImpactWwiseAudioPresenter.cs.meta
+Project Grimhold/Assets/Scripts/Player/Combat/PlayerCombatNetworkController.cs
+```
+
+#### Classification evidence
+
+- type → Features: feat
+- path → Combat: Project Grimhold/Assets/Prefabs/PlaceholderProjectile.prefab
+- path → Combat: Project Grimhold/Assets/Scripts/Audio/IWwiseProjectileImpactAudioSink.cs
+- path → Combat: Project Grimhold/Assets/Scripts/Audio/IWwiseProjectileImpactAudioSink.cs.meta
+- path → Combat: Project Grimhold/Assets/Scripts/Audio/IWwiseWeaponAudioSink.cs
+- path → Combat: Project Grimhold/Assets/Scripts/Audio/ProjectileImpactWwiseAudioPresenter.cs
+- path → Combat: Project Grimhold/Assets/Scripts/Audio/ProjectileImpactWwiseAudioPresenter.cs.meta
+- path → Combat: Project Grimhold/Assets/Scripts/Player/Combat/PlayerCombatNetworkController.cs
+- message-term → Combat: projectile
+- path → Audio: Project Grimhold/Assets/Scripts/Audio/IWwiseProjectileImpactAudioSink.cs
+- path → Audio: Project Grimhold/Assets/Scripts/Audio/IWwiseProjectileImpactAudioSink.cs.meta
+- path → Audio: Project Grimhold/Assets/Scripts/Audio/IWwiseWeaponAudioSink.cs
+- path → Audio: Project Grimhold/Assets/Scripts/Audio/NewScripts(Wwise)/PlayerAudio.cs
+- path → Audio: Project Grimhold/Assets/Scripts/Audio/ObservedImpact.cs
+- path → Audio: Project Grimhold/Assets/Scripts/Audio/ProjectileImpactWwiseAudioPresenter.cs
+- path → Audio: Project Grimhold/Assets/Scripts/Audio/ProjectileImpactWwiseAudioPresenter.cs.meta
+- scope → Audio: audio
+- message-term → Audio: audio
+
+#### Diagnostics
+
+- No classification ambiguity detected.
+
+### 275bffded9d7a08ff8c158c4701a635b6548f449
+
+[275bffded9d7a08ff8c158c4701a635b6548f449](https://github.com/Astro-Rift-Games/ProjectGrimhold/commit/275bffded9d7a08ff8c158c4701a635b6548f449)
+
+Date: 2026-12-09T01:33:01-03:00 · Classification: Features (explicit) · Systems: Networking & Sessions, Audio
+
+Flags: primary or unclassified
+
+#### Original subject
+
+```text
+feat(audio): add Wwise DestructibleType observers and presenters
+```
+
+#### Original body
+
+```text
+Separate destructible environment audio from enemy audio using the
+DestructibleType switch group (wood_crate, ceramic_jar, breakable_floor)
+and pure replicated-state observers.
+
+- Add DestructibleAudioObserver and BreakableFloorAudioObserver with
+  silent baseline seeding on spawn, late join, and Host Migration.
+- Add IWwiseDestructibleAudioSink, BreakableWwiseAudioPresenter, and
+  BreakableFloorWwiseAudioPresenter posting Destructible_Damage,
+  Destructible_Warning, and detached 3D Destructible_Break events.
+- Wire AkGameObj (non-environment-aware) and presenters on
+  BreakableObject (WoodCrate), JarBreakable (CeramicJar), and
+  BreakableFloor (BreakableFloor).
+```
+
+#### Changed paths
+
+```text
+Project Grimhold/Assets/Prefabs/BreakableObject.prefab
+Project Grimhold/Assets/Prefabs/Elevation/BreakableFloor.prefab
+Project Grimhold/Assets/Prefabs/JarBreakable.prefab
+Project Grimhold/Assets/Scripts/Audio/BreakableFloorWwiseAudioPresenter.cs
+Project Grimhold/Assets/Scripts/Audio/BreakableFloorWwiseAudioPresenter.cs.meta
+Project Grimhold/Assets/Scripts/Audio/BreakableWwiseAudioPresenter.cs
+Project Grimhold/Assets/Scripts/Audio/BreakableWwiseAudioPresenter.cs.meta
+Project Grimhold/Assets/Scripts/Audio/DestructibleAudioObserver.cs
+Project Grimhold/Assets/Scripts/Audio/DestructibleAudioObserver.cs.meta
+Project Grimhold/Assets/Scripts/Audio/IWwiseDestructibleAudioSink.cs
+Project Grimhold/Assets/Scripts/Audio/IWwiseDestructibleAudioSink.cs.meta
+```
+
+#### Classification evidence
+
+- type → Features: feat
+- message-term → Networking &amp; Sessions: Host Migration
+- path → Audio: Project Grimhold/Assets/Scripts/Audio/BreakableFloorWwiseAudioPresenter.cs
+- path → Audio: Project Grimhold/Assets/Scripts/Audio/BreakableFloorWwiseAudioPresenter.cs.meta
+- path → Audio: Project Grimhold/Assets/Scripts/Audio/BreakableWwiseAudioPresenter.cs
+- path → Audio: Project Grimhold/Assets/Scripts/Audio/BreakableWwiseAudioPresenter.cs.meta
+- path → Audio: Project Grimhold/Assets/Scripts/Audio/DestructibleAudioObserver.cs
+- path → Audio: Project Grimhold/Assets/Scripts/Audio/DestructibleAudioObserver.cs.meta
+- path → Audio: Project Grimhold/Assets/Scripts/Audio/IWwiseDestructibleAudioSink.cs
+- path → Audio: Project Grimhold/Assets/Scripts/Audio/IWwiseDestructibleAudioSink.cs.meta
+- scope → Audio: audio
+- message-term → Audio: audio
+
+#### Diagnostics
+
+- No classification ambiguity detected.
+
+### c1631091c06be14b4353063b2682839f0036dd43
+
+[c1631091c06be14b4353063b2682839f0036dd43](https://github.com/Astro-Rift-Games/ProjectGrimhold/commit/c1631091c06be14b4353063b2682839f0036dd43)
+
+Date: 2026-12-09T01:32:45-03:00 · Classification: Features (explicit) · Systems: Combat, Audio
+
+Flags: primary or unclassified
+
+#### Original subject
+
+```text
+feat(audio): unify enemy Wwise events under EnemyType switch group
+```
+
+#### Original body
+
+```text
+Route enemy footsteps, attacks, damage, physical immunity, and death
+through five generic Wwise events paired with the EnemyType switch group
+instead of per-species event names.
+
+- Update IWwiseEnemyAudioSink, EnemyAudioConfig, and EnemyAudioPresenter
+  to post Enemy_Step, Enemy_Attack, Enemy_Damage_Taken,
+  Enemy_Damage_Immune, and Enemy_Death (detached 3D pool) with EnemyType
+  switches (skeleton, slime, specter) and zero runtime strings.
+- Observe SpecterAIController.AbsorbedPhysicalHitCount via
+  SpecterScatterObserver to trigger Enemy_Damage_Immune across all peers
+  without extra RPCs.
+- Wire EnemyType on Skeleton, Slime, and Specter audio configs and
+  AkGameObj / Ghost AudioProperties on enemy prefabs.
+```
+
+#### Changed paths
+
+```text
+Project Grimhold/Assets/Prefabs/Enemies/NetworkEnemy.prefab
+Project Grimhold/Assets/Prefabs/Enemies/NetworkEnemySpecter.prefab
+Project Grimhold/Assets/Scriptable Objects/Audio/SkeletonAudioConfig.asset
+Project Grimhold/Assets/Scriptable Objects/Audio/SlimeAudioConfig.asset
+Project Grimhold/Assets/Scriptable Objects/Audio/SpecterAudioConfig.asset
+Project Grimhold/Assets/Scripts/Audio/EnemyAudioConfig.cs
+Project Grimhold/Assets/Scripts/Audio/EnemyAudioPresenter.cs
+Project Grimhold/Assets/Scripts/Audio/EntityAudioConfig.cs
+Project Grimhold/Assets/Scripts/Audio/IWwiseEnemyAudioSink.cs
+Project Grimhold/Assets/Scripts/Audio/IWwiseEnemyAudioSink.cs.meta
+```
+
+#### Classification evidence
+
+- type → Features: feat
+- message-term → Combat: damage
+- path → Audio: Project Grimhold/Assets/Scriptable Objects/Audio/SkeletonAudioConfig.asset
+- path → Audio: Project Grimhold/Assets/Scriptable Objects/Audio/SlimeAudioConfig.asset
+- path → Audio: Project Grimhold/Assets/Scriptable Objects/Audio/SpecterAudioConfig.asset
+- path → Audio: Project Grimhold/Assets/Scripts/Audio/EnemyAudioConfig.cs
+- path → Audio: Project Grimhold/Assets/Scripts/Audio/EnemyAudioPresenter.cs
+- path → Audio: Project Grimhold/Assets/Scripts/Audio/EntityAudioConfig.cs
+- path → Audio: Project Grimhold/Assets/Scripts/Audio/IWwiseEnemyAudioSink.cs
+- path → Audio: Project Grimhold/Assets/Scripts/Audio/IWwiseEnemyAudioSink.cs.meta
+- scope → Audio: audio
+- message-term → Audio: audio
+
+#### Diagnostics
+
+- No classification ambiguity detected.
+
+### 546356969788a196f3e1aeee948b3ed9efb5b349
+
+[546356969788a196f3e1aeee948b3ed9efb5b349](https://github.com/Astro-Rift-Games/ProjectGrimhold/commit/546356969788a196f3e1aeee948b3ed9efb5b349)
+
+Date: 2026-12-09T01:32:45-03:00 · Classification: Features (explicit) · Systems: Combat, Inventory & Loot, Networking & Sessions, World & Visibility, Audio
+
+Flags: primary or unclassified
+
+#### Original subject
+
+```text
+feat(audio): resolve Wwise Material switches for armor, terrain, and props
+```
+
+#### Original body
+
+```text
+Add allocation-free material resolution for combat targets, terrain
+tilemaps, and indestructible world props so Wwise impact and surface
+events select accurate Material switches.
+
+- Add AudioMaterialResolver for directional shield blocks, equipped
+  armor surfaces, tilemap ground lookups, and indestructible obstacles,
+  plus Option B suppression checks for destructibles and enemies.
+- Add TileAudioSurfaceCatalog, GroundAudioSurfaceProvider, and
+  TownFloorAudioSurfaceCatalog wired to Lobby-Town floor tiles.
+- Add MaterialSurface to ArmorDefinition across all 16 armor definitions
+  and wire AudioProperties on DungeonDoor, CoffinLootContainer (Wood),
+  and LockedChest (Metal).
+```
+
+#### Changed paths
+
+```text
+Project Grimhold/Assets/Prefabs/CoffinLootContainer.prefab
+Project Grimhold/Assets/Prefabs/Doors/DungeonDoor.prefab
+Project Grimhold/Assets/Prefabs/LockedChest.prefab
+Project Grimhold/Assets/Scenes/Lobby-Town.unity
+Project Grimhold/Assets/Scriptable Objects/Audio/TownFloorAudioSurfaceCatalog.asset
+Project Grimhold/Assets/Scriptable Objects/Audio/TownFloorAudioSurfaceCatalog.asset.meta
+Project Grimhold/Assets/Scriptable Objects/Loot/Definitions/ArmyRangerArmorDefinition.asset
+Project Grimhold/Assets/Scriptable Objects/Loot/Definitions/ArmyRangerGlovesDefinition.asset
+Project Grimhold/Assets/Scriptable Objects/Loot/Definitions/ArmyRangerHatDefinition.asset
+Project Grimhold/Assets/Scriptable Objects/Loot/Definitions/ArmyRangerTrousersDefinition.asset
+Project Grimhold/Assets/Scriptable Objects/Loot/Definitions/ForestRangerGlovesDefinition.asset
+Project Grimhold/Assets/Scriptable Objects/Loot/Definitions/ForestRangerHoodDefinition.asset
+Project Grimhold/Assets/Scriptable Objects/Loot/Definitions/ForestRangerLeatherArmorDefinition.asset
+Project Grimhold/Assets/Scriptable Objects/Loot/Definitions/ForestRangerTrousersDefinition.asset
+Project Grimhold/Assets/Scriptable Objects/Loot/Definitions/HeavyArmorBreastplateDefinition.asset
+Project Grimhold/Assets/Scriptable Objects/Loot/Definitions/HeavyArmorGauntletsDefinition.asset
+Project Grimhold/Assets/Scriptable Objects/Loot/Definitions/HeavyArmorHelmetDefinition.asset
+Project Grimhold/Assets/Scriptable Objects/Loot/Definitions/HeavyArmorLegPlateDefinition.asset
+Project Grimhold/Assets/Scriptable Objects/Loot/Definitions/LightArmorChainMailArmorDefinition.asset
+Project Grimhold/Assets/Scriptable Objects/Loot/Definitions/LightArmorChainMailTrousersDefinition.asset
+Project Grimhold/Assets/Scriptable Objects/Loot/Definitions/LightArmorGlovesDefinition.asset
+Project Grimhold/Assets/Scriptable Objects/Loot/Definitions/LightArmorOpenSalletDefinition.asset
+Project Grimhold/Assets/Scripts/Audio/AudioMaterialResolver.cs
+Project Grimhold/Assets/Scripts/Audio/AudioMaterialResolver.cs.meta
+Project Grimhold/Assets/Scripts/Audio/GroundAudioSurfaceProvider.cs
+Project Grimhold/Assets/Scripts/Audio/GroundAudioSurfaceProvider.cs.meta
+Project Grimhold/Assets/Scripts/Audio/TileAudioSurfaceCatalog.cs
+Project Grimhold/Assets/Scripts/Audio/TileAudioSurfaceCatalog.cs.meta
+Project Grimhold/Assets/Scripts/Loot/ArmorDefinition.cs
+```
+
+#### Classification evidence
+
+- type → Features: feat
+- message-term → Combat: combat
+- path → Inventory &amp; Loot: Project Grimhold/Assets/Prefabs/CoffinLootContainer.prefab
+- path → Inventory &amp; Loot: Project Grimhold/Assets/Scriptable Objects/Loot/Definitions/ArmyRangerArmorDefinition.asset
+- path → Inventory &amp; Loot: Project Grimhold/Assets/Scriptable Objects/Loot/Definitions/ArmyRangerGlovesDefinition.asset
+- path → Inventory &amp; Loot: Project Grimhold/Assets/Scriptable Objects/Loot/Definitions/ArmyRangerHatDefinition.asset
+- path → Inventory &amp; Loot: Project Grimhold/Assets/Scriptable Objects/Loot/Definitions/ArmyRangerTrousersDefinition.asset
+- path → Inventory &amp; Loot: Project Grimhold/Assets/Scriptable Objects/Loot/Definitions/ForestRangerGlovesDefinition.asset
+- path → Inventory &amp; Loot: Project Grimhold/Assets/Scriptable Objects/Loot/Definitions/ForestRangerHoodDefinition.asset
+- path → Inventory &amp; Loot: Project Grimhold/Assets/Scriptable Objects/Loot/Definitions/ForestRangerLeatherArmorDefinition.asset
+- path → Inventory &amp; Loot: Project Grimhold/Assets/Scriptable Objects/Loot/Definitions/ForestRangerTrousersDefinition.asset
+- path → Inventory &amp; Loot: Project Grimhold/Assets/Scriptable Objects/Loot/Definitions/HeavyArmorBreastplateDefinition.asset
+- path → Inventory &amp; Loot: Project Grimhold/Assets/Scriptable Objects/Loot/Definitions/HeavyArmorGauntletsDefinition.asset
+- path → Inventory &amp; Loot: Project Grimhold/Assets/Scriptable Objects/Loot/Definitions/HeavyArmorHelmetDefinition.asset
+- path → Inventory &amp; Loot: Project Grimhold/Assets/Scriptable Objects/Loot/Definitions/HeavyArmorLegPlateDefinition.asset
+- path → Inventory &amp; Loot: Project Grimhold/Assets/Scriptable Objects/Loot/Definitions/LightArmorChainMailArmorDefinition.asset
+- path → Inventory &amp; Loot: Project Grimhold/Assets/Scriptable Objects/Loot/Definitions/LightArmorChainMailTrousersDefinition.asset
+- path → Inventory &amp; Loot: Project Grimhold/Assets/Scriptable Objects/Loot/Definitions/LightArmorGlovesDefinition.asset
+- path → Inventory &amp; Loot: Project Grimhold/Assets/Scriptable Objects/Loot/Definitions/LightArmorOpenSalletDefinition.asset
+- path → Inventory &amp; Loot: Project Grimhold/Assets/Scripts/Loot/ArmorDefinition.cs
+- path → Networking &amp; Sessions: Project Grimhold/Assets/Scenes/Lobby-Town.unity
+- message-term → Networking &amp; Sessions: Lobby
+- path → World &amp; Visibility: Project Grimhold/Assets/Prefabs/Doors/DungeonDoor.prefab
+- message-term → World &amp; Visibility: tilemaps
+- path → Audio: Project Grimhold/Assets/Scriptable Objects/Audio/TownFloorAudioSurfaceCatalog.asset
+- path → Audio: Project Grimhold/Assets/Scriptable Objects/Audio/TownFloorAudioSurfaceCatalog.asset.meta
+- path → Audio: Project Grimhold/Assets/Scripts/Audio/AudioMaterialResolver.cs
+- path → Audio: Project Grimhold/Assets/Scripts/Audio/AudioMaterialResolver.cs.meta
+- path → Audio: Project Grimhold/Assets/Scripts/Audio/GroundAudioSurfaceProvider.cs
+- path → Audio: Project Grimhold/Assets/Scripts/Audio/GroundAudioSurfaceProvider.cs.meta
+- path → Audio: Project Grimhold/Assets/Scripts/Audio/TileAudioSurfaceCatalog.cs
+- path → Audio: Project Grimhold/Assets/Scripts/Audio/TileAudioSurfaceCatalog.cs.meta
+- scope → Audio: audio
+- message-term → Audio: audio
+
+#### Diagnostics
+
+- No classification ambiguity detected.
+
+### 6a681edf377b3d5d965f03075df20bf187b86bc1
+
+[6a681edf377b3d5d965f03075df20bf187b86bc1](https://github.com/Astro-Rift-Games/ProjectGrimhold/commit/6a681edf377b3d5d965f03075df20bf187b86bc1)
+
+Date: 2026-12-09T01:32:44-03:00 · Classification: Features (explicit) · Systems: Audio
+
+Flags: primary or unclassified
+
+#### Original subject
+
+```text
+feat(audio): sync volume settings with Wwise RTPCs and add emitter pool
+```
+
+#### Original body
+
+```text
+Add global Wwise RTPC synchronization for master, music, and SFX volume
+settings alongside a pooled 3D one-shot emitter and precomputed Wwise
+numeric IDs for materials, enemies, destructibles, and impacts.
+
+- Sync Volume_Master, Volume_Music, and Volume_Sfx RTPCs from
+  AudioManager on startup and slider updates via IWwiseVolumeRtpcSink.
+- Add WwiseOneShotEmitterPool with non-environment-aware AkGameObj
+  instances supporting primary and secondary switch pairs for detached
+  3D one-shots (death, break, and world contact impacts).
+- Extend AudioSurface (appending Wood, Ceramic, Metal without shifting
+  existing serialized values) and precompute EnemyType, DestructibleType,
+  Material, and impact IDs in WwiseIdHash with zero runtime strings.
+
+Player-Fixed: Master, music, and sound effects volume sliders now control Wwise audio levels.
+```
+
+#### Changed paths
+
+```text
+Project Grimhold/Assets/Scripts/Audio/AudioManager.cs
+Project Grimhold/Assets/Scripts/Audio/DestructibleAudioType.cs
+Project Grimhold/Assets/Scripts/Audio/DestructibleAudioType.cs.meta
+Project Grimhold/Assets/Scripts/Audio/EnemyAudioType.cs
+Project Grimhold/Assets/Scripts/Audio/EnemyAudioType.cs.meta
+Project Grimhold/Assets/Scripts/Audio/IWwiseVolumeRtpcSink.cs
+Project Grimhold/Assets/Scripts/Audio/IWwiseVolumeRtpcSink.cs.meta
+Project Grimhold/Assets/Scripts/Audio/NewScripts(Wwise)/AudioProperties.cs
+Project Grimhold/Assets/Scripts/Audio/WwiseIdHash.cs
+Project Grimhold/Assets/Scripts/Audio/WwiseOneShotEmitterPool.cs
+Project Grimhold/Assets/Scripts/Audio/WwiseOneShotEmitterPool.cs.meta
+```
+
+#### Classification evidence
+
+- type → Features: feat
+- path → Audio: Project Grimhold/Assets/Scripts/Audio/AudioManager.cs
+- path → Audio: Project Grimhold/Assets/Scripts/Audio/DestructibleAudioType.cs
+- path → Audio: Project Grimhold/Assets/Scripts/Audio/DestructibleAudioType.cs.meta
+- path → Audio: Project Grimhold/Assets/Scripts/Audio/EnemyAudioType.cs
+- path → Audio: Project Grimhold/Assets/Scripts/Audio/EnemyAudioType.cs.meta
+- path → Audio: Project Grimhold/Assets/Scripts/Audio/IWwiseVolumeRtpcSink.cs
+- path → Audio: Project Grimhold/Assets/Scripts/Audio/IWwiseVolumeRtpcSink.cs.meta
+- path → Audio: Project Grimhold/Assets/Scripts/Audio/NewScripts(Wwise)/AudioProperties.cs
+- path → Audio: Project Grimhold/Assets/Scripts/Audio/WwiseIdHash.cs
+- path → Audio: Project Grimhold/Assets/Scripts/Audio/WwiseOneShotEmitterPool.cs
+- path → Audio: Project Grimhold/Assets/Scripts/Audio/WwiseOneShotEmitterPool.cs.meta
+- scope → Audio: audio
+- message-term → Audio: audio
 
 #### Diagnostics
 
