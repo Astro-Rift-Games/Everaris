@@ -17,3 +17,5 @@ MonoBehaviour:
   _maximumResourceModifier:
     _resource: 2
     _amount: 5
+  _knockbackResistance: 0
+  _materialSurface: 3

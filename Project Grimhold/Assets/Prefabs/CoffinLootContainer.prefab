@@ -123,14 +123,35 @@ PrefabInstance:
     m_RemovedComponents: []
     m_RemovedGameObjects: []
     m_AddedGameObjects: []
-    m_AddedComponents: []
+    m_AddedComponents:
+    - targetCorrespondingSourceObject: {fileID: 3300000000000000001, guid: 2c19a78647c64b84a765ff0280706b7d, type: 3}
+      insertIndex: -1
+      addedObject: {fileID: -9178947118361094157}
   m_SourcePrefab: {fileID: 100100000, guid: 2c19a78647c64b84a765ff0280706b7d, type: 3}
+--- !u!1 &4936086493035662121 stripped
+GameObject:
+  m_CorrespondingSourceObject: {fileID: 3300000000000000001, guid: 2c19a78647c64b84a765ff0280706b7d, type: 3}
+  m_PrefabInstance: {fileID: 7587285571776842536}
+  m_PrefabAsset: {fileID: 0}
+--- !u!114 &-9178947118361094157
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 4936086493035662121}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 34ba1e7c55250448e8164f48d36aa838, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::AudioProperties
+  audioSurface: 11
 --- !u!114 &9164653811263421164 stripped
 MonoBehaviour:
   m_CorrespondingSourceObject: {fileID: 1613432240278974916, guid: 2c19a78647c64b84a765ff0280706b7d, type: 3}
   m_PrefabInstance: {fileID: 7587285571776842536}
   m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 0}
+  m_GameObject: {fileID: 4936086493035662121}
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 27b5c5f2229c55d4ca7536ee8f712c12, type: 3}

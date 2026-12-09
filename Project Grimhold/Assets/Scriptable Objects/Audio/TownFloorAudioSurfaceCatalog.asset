@@ -1,0 +1,47 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 6e6ac2aa67a0d154eab9b7d3b973298d, type: 3}
+  m_Name: TownFloorAudioSurfaceCatalog
+  m_EditorClassIdentifier: Assembly-CSharp::TileAudioSurfaceCatalog
+  _defaultSurface: 9
+  _tileEntries: []
+  _nameRules:
+  - NameContains: stone
+    Surface: 9
+  - NameContains: cobble
+    Surface: 9
+  - NameContains: brick
+    Surface: 9
+  - NameContains: grass
+    Surface: 7
+  - NameContains: cesped
+    Surface: 7
+  - NameContains: lawn
+    Surface: 7
+  - NameContains: turf
+    Surface: 7
+  - NameContains: basictileset
+    Surface: 7
+  - NameContains: gravel
+    Surface: 8
+  - NameContains: dirt
+    Surface: 8
+  - NameContains: path
+    Surface: 8
+  - NameContains: road
+    Surface: 8
+  - NameContains: sand
+    Surface: 8
+  - NameContains: tile
+    Surface: 9
+  - NameContains: floor
+    Surface: 9
