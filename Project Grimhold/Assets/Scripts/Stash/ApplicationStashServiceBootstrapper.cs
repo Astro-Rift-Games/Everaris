@@ -141,7 +141,8 @@ public static class ApplicationStashServiceBootstrapper
             _configuration.AbilityCatalog,
             _configuration.StashCapacity,
             _configuration.MissionGuildConfiguration,
-            missionClock);
+            missionClock,
+            narrativeChainCatalog: _configuration.NarrativeChainCatalog);
         Grimhold.Backend.ExtractionReceiptData pendingServerExtraction = default;
         bool hasPendingServerExtraction = store.PendingExtractionCommit == null &&
             HasPendingServerAuthoritativeExtraction(inventoryData, out pendingServerExtraction);

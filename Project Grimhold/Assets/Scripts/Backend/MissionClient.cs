@@ -42,6 +42,28 @@ namespace Grimhold.Backend
         public InventoryItemData[] stash;
         public InventoryItemData[] grantedGems;
         public InventoryItemData[] loadout;
+        public NarrativeChainStateData narrativeChain;
+    }
+
+    [Serializable]
+    public sealed class NarrativeChainStateData
+    {
+        public string chainId;
+        public string npcId;
+        public bool isPlaceholder;
+        public int totalSteps;
+        public string[] claimedMissionIds;
+        public int currentStepIndex;
+        public string nextMissionId;
+        public bool isCompleted;
+        public string completedAt;
+        public string updatedAt;
+    }
+
+    [Serializable]
+    public sealed class NarrativeChainsResponseData
+    {
+        public NarrativeChainStateData[] chains;
     }
 
     [Serializable]
@@ -106,6 +128,16 @@ namespace Grimhold.Backend
             return await AuthorizedRequest.SendAsync<WeeklyMissionsStateData>(config, token,
                 () => InventoryProtocol.Get(url),
                 ProcessResponse<WeeklyMissionsStateData>);
+        }
+
+        public static async Task<(bool success, NarrativeChainsResponseData data, BackendError error)>
+            GetNarrativeChainsAsync(BackendConfiguration config, string token)
+        {
+            var baseUrl = config.BaseUrl.TrimEnd('/');
+            var url = $"{baseUrl}/character/me/missions/chains";
+            return await AuthorizedRequest.SendAsync<NarrativeChainsResponseData>(config, token,
+                () => InventoryProtocol.Get(url),
+                ProcessResponse<NarrativeChainsResponseData>);
         }
 
         public static async Task<(bool success, WeeklyMissionsStateData data, BackendError error)>

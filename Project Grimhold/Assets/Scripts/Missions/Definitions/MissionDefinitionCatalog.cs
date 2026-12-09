@@ -109,16 +109,24 @@ public sealed class MissionDefinitionCatalog : ScriptableObject
     }
 
     /// <summary>
-    /// Devuelve las misiones disponibles cuyo rango requerido sea menor o igual al rango provisto.
+    /// Devuelve los contratos disponibles cuyo rango requerido sea menor o igual al rango provisto.
     /// </summary>
-    public IReadOnlyList<MissionDefinition> GetAvailableDefinitionsForRank(MissionRank maxRank)
+    public IReadOnlyList<MissionDefinition> GetAvailableDefinitionsForRank(MissionRank maxRank) =>
+        GetAvailableDefinitionsForRank(maxRank, includeUnique: false);
+
+    public IReadOnlyList<MissionDefinition> GetAvailableDefinitionsForRank(MissionRank maxRank, bool includeUnique)
     {
         EnsureCache();
         var result = new List<MissionDefinition>();
         for (int i = 0; i < _sortedDefinitions.Count; i++)
         {
             var def = _sortedDefinitions[i];
-            if (def != null && def.Type != MissionType.Semanal && def.RankRequired <= maxRank)
+            if (def == null || def.RankRequired > maxRank)
+            {
+                continue;
+            }
+
+            if (def.Type == MissionType.Normal || (includeUnique && def.Type == MissionType.Unica))
             {
                 result.Add(def);
             }

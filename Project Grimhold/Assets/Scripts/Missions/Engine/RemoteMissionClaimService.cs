@@ -319,6 +319,16 @@ public sealed class RemoteMissionClaimService : MonoBehaviour, IRemoteMissionCla
                 return (commitResult, $"Error al actualizar el perfil local tras el reclamo: {commitResult}");
             }
 
+            if (response.data.narrativeChain != null && !string.IsNullOrWhiteSpace(response.data.narrativeChain.chainId))
+            {
+                _store.ApplyRemoteNarrativeChains(new[]
+                {
+                    new NarrativeChainProgressState(
+                        response.data.narrativeChain.chainId,
+                        response.data.narrativeChain.claimedMissionIds)
+                });
+            }
+
             _nextAutoResume.Remove(mission.Id);
             if ((resumed || response.data.alreadySecured) && response.data.loadout == null && pending.Delivery.Count > 0)
             {
@@ -344,7 +354,7 @@ public sealed class RemoteMissionClaimService : MonoBehaviour, IRemoteMissionCla
         bool alreadyClaimed = response.error.error == "MISSION_ALREADY_CLAIMED";
         bool definitive = alreadyClaimed || response.error.error is "MISSION_NOT_FOUND" or "VALIDATION_FAILED" or "TRANSACTION_ID_REUSED" or
             "MISSION_DELIVERY_ITEMS_UNAVAILABLE" or "RESERVATION_PENDING" or "REVISION_CONFLICT" or "TRANSACTION_RETENTION_EXCEEDED" or
-            "MISSION_EXPIRED" or "MISSION_NOT_COMPLETED" or "INVENTORY_FULL";
+            "MISSION_EXPIRED" or "MISSION_NOT_COMPLETED" or "INVENTORY_FULL" or "CHAIN_PREREQUISITE_NOT_MET";
         if (!definitive)
         {
             return await UnknownOutcomeAsync(mission, response.error.error);
@@ -377,6 +387,7 @@ public sealed class RemoteMissionClaimService : MonoBehaviour, IRemoteMissionCla
             "MISSION_ALREADY_CLAIMED" => (StashOperationResult.AlreadyApplied, "Esta recompensa de contrato ya fue reclamada."),
             "MISSION_EXPIRED" => (StashOperationResult.InvalidInventory, "La misión semanal expiró al finalizar el ciclo."),
             "MISSION_NOT_COMPLETED" => (StashOperationResult.InvalidInventory, "La misión aún no está completada."),
+            "CHAIN_PREREQUISITE_NOT_MET" => (StashOperationResult.InvalidInventory, "Debés completar y reclamar la misión anterior de esta cadena narrativa."),
             "INVENTORY_FULL" => (StashOperationResult.InventoryFull, "Espacio insuficiente en el Inventario para recibir la gema de recompensa."),
             "REVISION_CONFLICT" => (StashOperationResult.InvalidInventory, "El perfil se sincronizó con el servidor. Intentá reclamar nuevamente."),
             "MISSION_DELIVERY_ITEMS_UNAVAILABLE" => (StashOperationResult.InvalidInventory,

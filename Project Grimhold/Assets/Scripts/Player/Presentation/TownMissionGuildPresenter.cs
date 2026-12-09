@@ -443,11 +443,11 @@ public sealed class TownMissionGuildPresenter : NetworkBehaviour
                         }
                     }
 
-                    // 2. Unique missions do not depend on daily rotation (Doc 12 §12.2)
+                    // 2. Unique missions do not depend on daily rotation (Doc 12 §12.2), excluding NPC narrative chain missions
                     for (int i = 0; i < catalog.DefinitionCount; i++)
                     {
                         if (!catalog.TryGetByIndex(i, out var def) || def == null) continue;
-                        if (def.Type != MissionType.Unica || !addedIds.Add(def.Id)) continue;
+                        if (def.Type != MissionType.Unica || _store.IsNarrativeChainMission(def.MissionId) || !addedIds.Add(def.Id)) continue;
 
                         var instance = activeMissions.FirstOrDefault(m => m.MissionId == def.MissionId);
                         bool isBlocked = MissionLifecycleRules.IsBlockedInCurrentRotation(def.Type, instance, _lastRenderedRotationWindowId);

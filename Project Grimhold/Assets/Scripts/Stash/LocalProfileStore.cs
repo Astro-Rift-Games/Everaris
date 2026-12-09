@@ -13,6 +13,7 @@ public sealed class LocalProfileStore : IMissionClaimService
     private readonly ProfileId _profileId;
     private readonly LootDefinitionCatalog _lootCatalog;
     private readonly MissionDefinitionCatalog _missionCatalog;
+    private readonly NarrativeChainCatalog _narrativeChainCatalog;
     private readonly MissionGuildConfiguration _missionGuildConfiguration;
     private readonly GuildRankProgressionConfig _rankProgressionConfigOverride;
     private readonly DailyContractRotationConfig _dailyRotationConfigOverride;
@@ -33,6 +34,7 @@ public sealed class LocalProfileStore : IMissionClaimService
     public string LastError => _repository.LastError;
     public bool IsAvailable => Status == LocalProfilePersistenceStatus.Ready || Status == LocalProfilePersistenceStatus.RecoveredFromBackup;
     public MissionDefinitionCatalog MissionCatalog => _missionCatalog;
+    public NarrativeChainCatalog NarrativeChainCatalog => _narrativeChainCatalog;
     public MissionGuildConfiguration MissionGuildConfiguration => _missionGuildConfiguration;
     public IMissionClock MissionClock => _missionClock;
     public LootDefinitionCatalog LootCatalog => _lootCatalog;
@@ -50,7 +52,8 @@ public sealed class LocalProfileStore : IMissionClaimService
         IMissionClock missionClock = null,
         GuildRankProgressionConfig rankProgressionConfig = null,
         DailyContractRotationConfig dailyRotationConfig = null,
-        WeeklyMissionRotationConfig weeklyRotationConfig = null)
+        WeeklyMissionRotationConfig weeklyRotationConfig = null,
+        NarrativeChainCatalog narrativeChainCatalog = null)
     {
         _repository = repository ?? throw new ArgumentNullException(nameof(repository));
         if (stashCapacity <= 0) throw new ArgumentOutOfRangeException(nameof(stashCapacity));
@@ -58,6 +61,7 @@ public sealed class LocalProfileStore : IMissionClaimService
         _profileId = profileId;
         _lootCatalog = lootCatalog;
         _missionCatalog = missionCatalog;
+        _narrativeChainCatalog = narrativeChainCatalog;
         _missionGuildConfiguration = missionGuildConfiguration;
         _rankProgressionConfigOverride = rankProgressionConfig;
         _dailyRotationConfigOverride = dailyRotationConfig;
@@ -675,6 +679,132 @@ public sealed class LocalProfileStore : IMissionClaimService
         return count;
     }
 
+    public bool IsNarrativeChainMission(MissionId missionId) =>
+        _narrativeChainCatalog != null && _narrativeChainCatalog.IsChainMission(missionId);
+
+    public NarrativeChainStatus EvaluateNarrativeChain(
+        NarrativeChainDefinition chain,
+        NarrativeChainCatalog catalogOverride = null)
+    {
+        var snapshot = _repository.Snapshot;
+        if (!IsAvailable || snapshot == null || chain == null)
+        {
+            return NarrativeChainRules.Evaluate(chain, MissionRank.E, null, null);
+        }
+
+        MissionRank currentRank = GuildRankProgressionRules.ResolveRank(snapshot.GuildReputation, GetRankProgressionConfig());
+        NarrativeChainProgressState progress = FindChainProgress(snapshot, chain.Id);
+        return NarrativeChainRules.Evaluate(chain, currentRank, progress, snapshot.ActiveMissions);
+    }
+
+    public StashOperationResult ApplyRemoteNarrativeChains(
+        IReadOnlyList<NarrativeChainProgressState> remoteChains)
+    {
+        if (remoteChains == null)
+        {
+            return StashOperationResult.InvalidInventory;
+        }
+
+        lock (_sync)
+        {
+            var current = _repository.Snapshot;
+            if (!IsAvailable || current == null)
+            {
+                return StashOperationResult.InvalidInventory;
+            }
+
+            var next = current.Clone();
+            bool anyChange = false;
+
+            for (int i = 0; i < remoteChains.Count; i++)
+            {
+                var remote = remoteChains[i];
+                if (remote == null || string.IsNullOrWhiteSpace(remote.ChainId))
+                {
+                    continue;
+                }
+
+                var targetProgress = FindOrCreateChainProgress(next, new NarrativeChainId(remote.ChainId));
+                for (int c = 0; c < remote.ClaimedMissionIds.Count; c++)
+                {
+                    var missionId = new MissionId(remote.ClaimedMissionIds[c]);
+                    if (!missionId.IsValid) continue;
+
+                    if (targetProgress.RecordClaim(missionId))
+                    {
+                        anyChange = true;
+                    }
+
+                    int activeIdx = next.ActiveMissions.FindIndex(m => m.MissionId == missionId);
+                    if (activeIdx >= 0 && next.ActiveMissions[activeIdx].State != MissionState.Reclamada)
+                    {
+                        next.ActiveMissions[activeIdx].State = MissionState.Reclamada;
+                        next.ActiveMissions[activeIdx].PendingClaim = null;
+                        anyChange = true;
+                    }
+                    else if (activeIdx < 0)
+                    {
+                        next.ActiveMissions.Add(new MissionInstanceState(missionId, MissionState.Reclamada));
+                        anyChange = true;
+                    }
+                }
+            }
+
+            if (!anyChange)
+            {
+                return StashOperationResult.Success;
+            }
+
+            return Commit(next, synchronizeResourceMissions: false);
+        }
+    }
+
+    private static NarrativeChainProgressState FindChainProgress(LocalProfileSnapshot snapshot, NarrativeChainId chainId)
+    {
+        if (snapshot?.NarrativeChains == null || !chainId.IsValid)
+        {
+            return null;
+        }
+
+        for (int i = 0; i < snapshot.NarrativeChains.Count; i++)
+        {
+            var entry = snapshot.NarrativeChains[i];
+            if (entry != null && string.Equals(entry.ChainId, chainId.Value, StringComparison.Ordinal))
+            {
+                return entry;
+            }
+        }
+
+        return null;
+    }
+
+    private static NarrativeChainProgressState FindOrCreateChainProgress(LocalProfileSnapshot snapshot, NarrativeChainId chainId)
+    {
+        var existing = FindChainProgress(snapshot, chainId);
+        if (existing != null)
+        {
+            return existing;
+        }
+
+        var created = new NarrativeChainProgressState(chainId.Value);
+        snapshot.NarrativeChains.Add(created);
+        return created;
+    }
+
+    private void RecordNarrativeChainClaim(LocalProfileSnapshot snapshot, MissionId missionId)
+    {
+        if (_narrativeChainCatalog == null || !missionId.IsValid)
+        {
+            return;
+        }
+
+        if (_narrativeChainCatalog.TryGetChainForMission(missionId, out NarrativeChainDefinition chain, out _))
+        {
+            var progress = FindOrCreateChainProgress(snapshot, chain.Id);
+            progress.RecordClaim(missionId);
+        }
+    }
+
     public StashOperationResult ApplyRemoteWeeklyMissions(
         Grimhold.Backend.WeeklyMissionsStateData remoteState,
         MissionDefinitionCatalog catalogOverride = null)
@@ -1077,6 +1207,23 @@ public sealed class LocalProfileStore : IMissionClaimService
         }
 
         MissionRank currentRank = GuildRankProgressionRules.ResolveRank(current.GuildReputation, GetRankProgressionConfig());
+        if (_narrativeChainCatalog != null &&
+            _narrativeChainCatalog.TryGetChainForMission(mission.MissionId, out NarrativeChainDefinition chain, out int stepIndex))
+        {
+            var progress = FindChainProgress(current, chain.Id);
+            if (!NarrativeChainRules.CanAcceptStep(chain, stepIndex, currentRank, progress, current.ActiveMissions, out string chainReason))
+            {
+                Debug.LogWarning($"[MissionBoard] No se puede aceptar misión narrativa '{mission.Title}': {chainReason}");
+                if (NarrativeChainRules.IsStepClaimed(chain, stepIndex, progress, current.ActiveMissions) ||
+                    NarrativeChainRules.HasOtherActiveStepInChain(chain, mission.MissionId, current.ActiveMissions))
+                {
+                    return StashOperationResult.AlreadyApplied;
+                }
+
+                return StashOperationResult.InvalidInventory;
+            }
+        }
+
         if (mission.RankRequired > currentRank)
         {
             Debug.LogWarning($"[MissionBoard] Rango insuficiente para aceptar '{mission.Title}'. Requerido: {mission.RankRequired}, Actual: {currentRank}.");
@@ -1179,6 +1326,14 @@ public sealed class LocalProfileStore : IMissionClaimService
             }
 
             var instance = snapshot.ActiveMissions[index];
+            if (_narrativeChainCatalog != null &&
+                _narrativeChainCatalog.TryGetChainForMission(mission.MissionId, out NarrativeChainDefinition chain, out int stepIndex) &&
+                !NarrativeChainRules.IsPrerequisiteMet(chain, stepIndex, FindChainProgress(snapshot, chain.Id), snapshot.ActiveMissions))
+            {
+                failureReason = "Debés completar y reclamar la misión anterior de esta cadena narrativa.";
+                return false;
+            }
+
             if (mission.Type == MissionType.Semanal)
             {
                 DateTimeOffset utcNow = _missionClock.UtcNow;
@@ -1596,6 +1751,7 @@ public sealed class LocalProfileStore : IMissionClaimService
                 : (mission.Type == MissionType.Semanal
                     ? GetCurrentWeeklyRotationWindow().WindowId
                     : GetCurrentDailyRotationWindow().WindowId);
+            RecordNarrativeChainClaim(next, mission.MissionId);
             return Commit(next);
         }
     }
@@ -1886,6 +2042,8 @@ public sealed class LocalProfileStore : IMissionClaimService
                 : (mission.Type == MissionType.Semanal
                     ? GetCurrentWeeklyRotationWindow().WindowId
                     : GetCurrentDailyRotationWindow().WindowId);
+
+            RecordNarrativeChainClaim(next, mission.MissionId);
 
             // Recalculate other active missions against the new Loadout state
             SynchronizeActiveResourceMissions(next);

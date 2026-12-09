@@ -43,6 +43,7 @@ public static class LocalProfileSaveCodec
         public long shopIdempotencyWatermark;
         public ShopReceiptData[] appliedShopTransactionReceipts;
         public MissionInstanceStateData[] activeMissions;
+        public NarrativeChainProgressSaveData[] narrativeChains;
         public DailyRotationData dailyRotation;
         public WeeklyRotationData weeklyRotation;
         public string[] unlockedAbilityIds;
@@ -218,6 +219,13 @@ public static class LocalProfileSaveCodec
         public int requiredAmount;
     }
 
+    [Serializable]
+    private sealed class NarrativeChainProgressSaveData
+    {
+        public string chainId;
+        public string[] claimedMissionIds;
+    }
+
     public static string Encode(LocalProfileSnapshot snapshot)
     {
         var data = new SaveData
@@ -288,6 +296,7 @@ public static class LocalProfileSaveCodec
             shopIdempotencyWatermark = snapshot.ShopIdempotencyWatermark,
             appliedShopTransactionReceipts = ToShopReceipts(snapshot.AppliedShopTransactionReceipts),
             activeMissions = ToMissions(snapshot.ActiveMissions),
+            narrativeChains = ToNarrativeChains(snapshot.NarrativeChains),
             dailyRotation = ToDailyRotation(snapshot.DailyRotation),
             weeklyRotation = ToWeeklyRotation(snapshot.WeeklyRotation),
             unlockedAbilityIds = ToAbilityIds(snapshot.UnlockedAbilities),
@@ -771,6 +780,15 @@ public static class LocalProfileSaveCodec
                 return false;
             }
             candidate.WeeklyRotation = decodedWeekly;
+        }
+
+        if (data.narrativeChains != null)
+        {
+            if (!TryReadNarrativeChains(data.narrativeChains, out List<NarrativeChainProgressState> decodedChains, out error))
+            {
+                return false;
+            }
+            candidate.NarrativeChains.AddRange(decodedChains);
         }
 
         if (data.schemaVersion >= 11 && candidate.InventorySchemaVersion >= 3 && !candidate.RequiresEquipmentHydration)
@@ -1613,6 +1631,62 @@ public static class LocalProfileSaveCodec
                     Math.Max(0, recordData.currentAmount),
                     Math.Max(1, recordData.requiredAmount)));
             }
+        }
+
+        return true;
+    }
+
+    private static NarrativeChainProgressSaveData[] ToNarrativeChains(IReadOnlyList<NarrativeChainProgressState> chains)
+    {
+        if (chains == null || chains.Count == 0)
+        {
+            return Array.Empty<NarrativeChainProgressSaveData>();
+        }
+
+        var list = new List<NarrativeChainProgressSaveData>(chains.Count);
+        for (int i = 0; i < chains.Count; i++)
+        {
+            var chain = chains[i];
+            if (chain == null || string.IsNullOrWhiteSpace(chain.ChainId))
+            {
+                continue;
+            }
+
+            list.Add(new NarrativeChainProgressSaveData
+            {
+                chainId = chain.ChainId,
+                claimedMissionIds = chain.ClaimedMissionIds.ToArray()
+            });
+        }
+
+        return list.ToArray();
+    }
+
+    private static bool TryReadNarrativeChains(
+        NarrativeChainProgressSaveData[] data,
+        out List<NarrativeChainProgressState> chains,
+        out string error)
+    {
+        chains = new List<NarrativeChainProgressState>();
+        error = null;
+        var seenChainIds = new HashSet<string>(StringComparer.Ordinal);
+
+        for (int i = 0; i < data.Length; i++)
+        {
+            var entry = data[i];
+            if (entry == null || string.IsNullOrWhiteSpace(entry.chainId))
+            {
+                error = "Narrative chain entry has an empty chainId.";
+                return false;
+            }
+
+            string trimmedId = entry.chainId.Trim();
+            if (!seenChainIds.Add(trimmedId))
+            {
+                continue;
+            }
+
+            chains.Add(new NarrativeChainProgressState(trimmedId, entry.claimedMissionIds));
         }
 
         return true;

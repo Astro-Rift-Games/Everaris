@@ -45,6 +45,7 @@ public sealed class LocalProfileSnapshot
     public List<ShopTransactionReceipt> AppliedShopTransactionReceipts { get; } = new();
     public List<ProgressionReceipt> AppliedProgressionReceipts { get; } = new();
     public List<MissionInstanceState> ActiveMissions { get; } = new();
+    public List<NarrativeChainProgressState> NarrativeChains { get; } = new();
     public DailyMissionRotationState DailyRotation { get; set; } = new();
     public WeeklyMissionRotationState WeeklyRotation { get; set; } = new();
     public List<AbilityId> UnlockedAbilities { get; } = new();
@@ -88,6 +89,13 @@ public sealed class LocalProfileSnapshot
         clone.AppliedShopTransactionReceipts.AddRange(AppliedShopTransactionReceipts);
         clone.AppliedProgressionReceipts.AddRange(AppliedProgressionReceipts);
         clone.UnlockedAbilities.AddRange(UnlockedAbilities);
+        foreach (var chain in NarrativeChains)
+        {
+            if (chain != null)
+            {
+                clone.NarrativeChains.Add(chain.Clone());
+            }
+        }
         // Deep clone mission instances since they contain mutable dictionaries
         foreach (var mission in ActiveMissions)
         {
