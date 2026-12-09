@@ -234,6 +234,7 @@ What's new in Project Grimhold. Only changes included in published releases are 
 ### Balanced
 
 - Using an ability or throwing a bomb or dagger now also counts as combat, so you must wait 5 seconds before socketing a gem in a Dungeon.
+- Enemies and chests now drop mostly conventional gems and fewer elemental ones; elite enemies and treasures keep their special gems.
 
 
 ## [0.5.0](https://github.com/Astro-Rift-Games/ProjectGrimhold/releases/tag/v0.5.0) - 2026-11-08

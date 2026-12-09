@@ -1,38 +1,38 @@
 {
   "schemaVersion": 1,
-  "rawCommits": 1516,
-  "canonicalEntries": 1513,
+  "rawCommits": 1519,
+  "canonicalEntries": 1516,
   "before": {
-    "Bug Fixes": 261,
-    "Features": 581,
+    "Documentation": 160,
+    "Features": 582,
+    "Bug Fixes": 262,
     "Other Changes": 396,
     "Tests": 66,
     "Performance": 2,
-    "Documentation": 159,
     "Architecture & Infrastructure": 34,
     "Refactoring": 17
   },
   "after": {
-    "Bug Fixes": 277,
-    "Features": 725,
+    "Documentation": 178,
+    "Features": 726,
+    "Bug Fixes": 278,
     "Other Changes": 195,
     "Tests": 71,
     "Architecture & Infrastructure": 7,
     "Performance": 2,
-    "Documentation": 177,
     "Maintenance": 32,
     "Refactoring": 30
   },
   "systemCountsOverlap": true,
   "systems": {
+    "Build & Tooling": 813,
+    "Tests": 982,
+    "Inventory & Loot": 610,
+    "Persistence & Backend": 381,
     "Extraction": 222,
-    "Inventory & Loot": 609,
     "Networking & Sessions": 437,
     "World & Visibility": 256,
-    "Persistence & Backend": 380,
-    "Build & Tooling": 810,
     "Documentation": 523,
-    "Tests": 980,
     "Combat": 517,
     "UI": 407,
     "Audio": 75,
@@ -44,25 +44,25 @@
   },
   "canonical": {
     "sections": {
-      "Bug Fixes": 276,
-      "Features": 724,
+      "Documentation": 178,
+      "Features": 725,
+      "Bug Fixes": 277,
       "Other Changes": 194,
       "Tests": 71,
       "Architecture & Infrastructure": 7,
       "Performance": 2,
-      "Documentation": 177,
       "Maintenance": 32,
       "Refactoring": 30
     },
     "systems": {
+      "Build & Tooling": 811,
+      "Tests": 980,
+      "Inventory & Loot": 610,
+      "Persistence & Backend": 381,
       "Extraction": 222,
-      "Inventory & Loot": 609,
       "Networking & Sessions": 437,
       "World & Visibility": 254,
-      "Persistence & Backend": 380,
-      "Build & Tooling": 808,
       "Documentation": 521,
-      "Tests": 978,
       "Combat": 515,
       "UI": 406,
       "Audio": 75,
@@ -79341,8 +79341,8 @@
       "title": "Unreleased",
       "version": "Unreleased",
       "tag": null,
-      "originalCommits": 639,
-      "canonicalEntries": 639
+      "originalCommits": 642,
+      "canonicalEntries": 642
     },
     {
       "key": "v0.5.0",
@@ -79386,6 +79386,243 @@
     }
   ],
   "commits": [
+    {
+      "sha": "93e608b446450838102f6f5517063fd57fe89826",
+      "url": "https://github.com/Astro-Rift-Games/ProjectGrimhold/commit/93e608b446450838102f6f5517063fd57fe89826",
+      "subject": "docs(odd): record the FIX-142 CI run on New-Testing",
+      "body": "Closes T3 of the FIX-142 tracker: CI Quality Gate run 48208304028 on\nb1f794e06 passed after the push of c0a9454c7 to New-Testing (push, not\na PR).\n",
+      "date": "2026-12-09T01:21:49-03:00",
+      "files": [
+        "odd/tasks/fix-142-ci-integration-concurrency.md"
+      ],
+      "originalType": "docs",
+      "originalScope": "odd",
+      "originalSection": "Documentation",
+      "breaking": false,
+      "reverts": null,
+      "section": "Documentation",
+      "confidence": "explicit",
+      "systems": [
+        "Build & Tooling"
+      ],
+      "evidence": [
+        {
+          "source": "type",
+          "value": "docs",
+          "supports": "Documentation"
+        },
+        {
+          "source": "path",
+          "value": "odd/tasks/fix-142-ci-integration-concurrency.md",
+          "supports": "Build & Tooling"
+        }
+      ],
+      "diagnostics": [],
+      "generic": false,
+      "secondary": true
+    },
+    {
+      "sha": "dd8940a5dfb959096ae0afba6009d271e7de53a3",
+      "url": "https://github.com/Astro-Rift-Games/ProjectGrimhold/commit/dd8940a5dfb959096ae0afba6009d271e7de53a3",
+      "subject": "feat(enemies): make the Specter obstacle clearance radius configurable (TASK-377)",
+      "body": "The radius that keeps a Spectral Displacement destination clear of\nwalls and obstacles on the Specter's floor and band was a 0.4 literal\ninside SpecterAIController. It is now the serialized Specter parameter\n_obstacleClearanceRadius, default 0.4, so behavior is unchanged until\nbalance picks another value.\n\n- SpecterObstacleClearance: the destination check, extracted from the\n  controller, queries the configured radius with the same elevation\n  surface filter\n- SpecterRules.DefaultObstacleClearanceRadius (0.4) and\n  ResolveObstacleClearanceRadius: a radius that is not a positive\n  finite number is flagged and replaced by the default\n- SpecterAIController resolves the radius once in Spawned and logs an\n  error with context for an invalid value; the check never runs\n  without a radius. Host-only, no networked state.\n\nTests:\n- SpecterObstacleClearanceTests (EditMode, real 2D physics): default\n  parity, larger and smaller radius, invalid values, prefab default\n  and unchanged Specter parameters\n- SpecterObstacleClearancePlayModeTests: configured radius reaches the\n  spawned Specter; an invalid radius is logged and falls back to 0.4\n",
+      "date": "2026-12-09T01:21:49-03:00",
+      "files": [
+        "Project Grimhold/Assets/Scripts/Character/Specter/SpecterAIController.cs",
+        "Project Grimhold/Assets/Scripts/Character/Specter/SpecterObstacleClearance.cs",
+        "Project Grimhold/Assets/Scripts/Character/Specter/SpecterObstacleClearance.cs.meta",
+        "Project Grimhold/Assets/Scripts/Character/Specter/SpecterRules.cs",
+        "Project Grimhold/Assets/Tests/EditMode/Editor/Enemies/SpecterObstacleClearanceTests.cs",
+        "Project Grimhold/Assets/Tests/EditMode/Editor/Enemies/SpecterObstacleClearanceTests.cs.meta",
+        "Project Grimhold/Assets/Tests/PlayMode/SpecterObstacleClearancePlayModeTests.cs",
+        "Project Grimhold/Assets/Tests/PlayMode/SpecterObstacleClearancePlayModeTests.cs.meta"
+      ],
+      "originalType": "feat",
+      "originalScope": "enemies",
+      "originalSection": "Features",
+      "breaking": false,
+      "reverts": null,
+      "section": "Features",
+      "confidence": "explicit",
+      "systems": [
+        "Build & Tooling",
+        "Tests"
+      ],
+      "evidence": [
+        {
+          "source": "type",
+          "value": "feat",
+          "supports": "Features"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/Enemies/SpecterObstacleClearanceTests.cs",
+          "supports": "Build & Tooling"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/Enemies/SpecterObstacleClearanceTests.cs.meta",
+          "supports": "Build & Tooling"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/Enemies/SpecterObstacleClearanceTests.cs",
+          "supports": "Tests"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/Enemies/SpecterObstacleClearanceTests.cs.meta",
+          "supports": "Tests"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/PlayMode/SpecterObstacleClearancePlayModeTests.cs",
+          "supports": "Tests"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/PlayMode/SpecterObstacleClearancePlayModeTests.cs.meta",
+          "supports": "Tests"
+        },
+        {
+          "source": "message-term",
+          "value": "Tests",
+          "supports": "Tests"
+        }
+      ],
+      "diagnostics": [],
+      "generic": false,
+      "secondary": false
+    },
+    {
+      "sha": "0011ea2191e8039dae2938d7345c6df2e1a460d1",
+      "url": "https://github.com/Astro-Rift-Games/ProjectGrimhold/commit/0011ea2191e8039dae2938d7345c6df2e1a460d1",
+      "subject": "fix(gems): split gem families per source as in Doc 25 (TASK-364)",
+      "body": "Every Raid loot source now splits its gems between conventional,\nelemental and special families with the current Doc 25 section 4\ntable. The gem chance per source and the size split of conventional\ngems are unchanged; only the family split was stale since TASK-350.\n\nConfigured family split (conventional / elemental / special, basis\npoints), chance unchanged:\n- CommonEnemy 9000 / 1000 / 0 (chance 500)\n- EliteEnemy 7000 / 2000 / 1000 (chance 1500)\n- CommonContainer 8500 / 1500 / 0 (chance 800)\n- ValuableContainer 7500 / 2500 / 0 (chance 2000)\n- PoiTreasure 5000 / 3000 / 2000 (chance 4500)\nValues stay configurable for playtest; final balance is BAL-25-08.\n\nTests:\n- GemLootRulesTests: Doc rows updated and a new statistical test that\n  rolls each shipped GemLootProfile asset through GemLootRules against\n  its Doc row (chance and family split, 200k samples, 5 sigma)\n- GemLootSourceAssetsTests: ProfileAsset_HoldsTheDocRow rows updated\n\nPlayer-Balanced: Enemies and chests now drop mostly conventional gems and fewer elemental ones; elite enemies and treasures keep their special gems.\n",
+      "date": "2026-12-09T01:21:48-03:00",
+      "files": [
+        "Project Grimhold/Assets/Scriptable Objects/Loot/GemLoot/GemLootProfile_CommonContainer.asset",
+        "Project Grimhold/Assets/Scriptable Objects/Loot/GemLoot/GemLootProfile_CommonEnemy.asset",
+        "Project Grimhold/Assets/Scriptable Objects/Loot/GemLoot/GemLootProfile_EliteEnemy.asset",
+        "Project Grimhold/Assets/Scriptable Objects/Loot/GemLoot/GemLootProfile_PoiTreasure.asset",
+        "Project Grimhold/Assets/Scriptable Objects/Loot/GemLoot/GemLootProfile_ValuableContainer.asset",
+        "Project Grimhold/Assets/Tests/EditMode/Editor/Loot/GemLootRulesTests.cs",
+        "Project Grimhold/Assets/Tests/EditMode/Editor/Loot/GemLootSourceAssetsTests.cs"
+      ],
+      "originalType": "fix",
+      "originalScope": "gems",
+      "originalSection": "Bug Fixes",
+      "breaking": false,
+      "reverts": null,
+      "section": "Bug Fixes",
+      "confidence": "explicit",
+      "systems": [
+        "Inventory & Loot",
+        "Persistence & Backend",
+        "Build & Tooling",
+        "Tests"
+      ],
+      "evidence": [
+        {
+          "source": "type",
+          "value": "fix",
+          "supports": "Bug Fixes"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Scriptable Objects/Loot/GemLoot/GemLootProfile_CommonContainer.asset",
+          "supports": "Inventory & Loot"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Scriptable Objects/Loot/GemLoot/GemLootProfile_CommonEnemy.asset",
+          "supports": "Inventory & Loot"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Scriptable Objects/Loot/GemLoot/GemLootProfile_EliteEnemy.asset",
+          "supports": "Inventory & Loot"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Scriptable Objects/Loot/GemLoot/GemLootProfile_PoiTreasure.asset",
+          "supports": "Inventory & Loot"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Scriptable Objects/Loot/GemLoot/GemLootProfile_ValuableContainer.asset",
+          "supports": "Inventory & Loot"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/Loot/GemLootRulesTests.cs",
+          "supports": "Inventory & Loot"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/Loot/GemLootSourceAssetsTests.cs",
+          "supports": "Inventory & Loot"
+        },
+        {
+          "source": "message-term",
+          "value": "loot",
+          "supports": "Inventory & Loot"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Scriptable Objects/Loot/GemLoot/GemLootProfile_CommonContainer.asset",
+          "supports": "Persistence & Backend"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Scriptable Objects/Loot/GemLoot/GemLootProfile_CommonEnemy.asset",
+          "supports": "Persistence & Backend"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Scriptable Objects/Loot/GemLoot/GemLootProfile_EliteEnemy.asset",
+          "supports": "Persistence & Backend"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Scriptable Objects/Loot/GemLoot/GemLootProfile_PoiTreasure.asset",
+          "supports": "Persistence & Backend"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Scriptable Objects/Loot/GemLoot/GemLootProfile_ValuableContainer.asset",
+          "supports": "Persistence & Backend"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/Loot/GemLootRulesTests.cs",
+          "supports": "Build & Tooling"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/Loot/GemLootSourceAssetsTests.cs",
+          "supports": "Build & Tooling"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/Loot/GemLootRulesTests.cs",
+          "supports": "Tests"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/Loot/GemLootSourceAssetsTests.cs",
+          "supports": "Tests"
+        },
+        {
+          "source": "message-term",
+          "value": "Tests",
+          "supports": "Tests"
+        }
+      ],
+      "diagnostics": [],
+      "generic": false,
+      "secondary": false
+    },
     {
       "sha": "0d1bcdd2122670c430dbf6696dbfb9ef48c8de03",
       "url": "https://github.com/Astro-Rift-Games/ProjectGrimhold/commit/0d1bcdd2122670c430dbf6696dbfb9ef48c8de03",

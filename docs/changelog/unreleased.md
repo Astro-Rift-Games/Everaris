@@ -4,32 +4,216 @@
 
 Release: Unreleased
 
-639 original commits; 639 canonical entries.
+642 original commits; 642 canonical entries.
 
 ## Canonical classification
 
-265 features; 183 bug fixes; 2 performance; 4 refactoring; 2 architecture & infrastructure; 87 documentation; 42 tests; 21 maintenance; 33 other changes
+266 features; 184 bug fixes; 2 performance; 4 refactoring; 2 architecture & infrastructure; 88 documentation; 42 tests; 21 maintenance; 33 other changes
 
 | System | Features | Fixes | Refactors / perf | Infrastructure | Secondary | Reverts / other |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: |
 | Abilities | 39 | 20 | 1 | 0 | 13 | 1 |
 | Art & Animation | 57 | 18 | 3 | 0 | 12 | 10 |
 | Audio | 25 | 5 | 0 | 0 | 7 | 8 |
-| Build & Tooling | 188 | 114 | 5 | 2 | 53 | 7 |
+| Build & Tooling | 189 | 115 | 5 | 2 | 54 | 7 |
 | Combat | 113 | 49 | 2 | 0 | 34 | 3 |
 | Documentation | 83 | 61 | 1 | 0 | 33 | 2 |
 | Extraction | 44 | 38 | 2 | 0 | 14 | 5 |
 | Input | 4 | 2 | 0 | 1 | 2 | 2 |
-| Inventory & Loot | 148 | 93 | 4 | 2 | 40 | 6 |
+| Inventory & Loot | 148 | 94 | 4 | 2 | 40 | 6 |
 | Movement | 20 | 10 | 0 | 0 | 7 | 1 |
 | Networking & Sessions | 90 | 63 | 0 | 0 | 26 | 2 |
-| Persistence & Backend | 83 | 78 | 2 | 1 | 27 | 4 |
-| Tests | 230 | 156 | 5 | 2 | 62 | 4 |
+| Persistence & Backend | 83 | 79 | 2 | 1 | 27 | 4 |
+| Tests | 231 | 157 | 5 | 2 | 62 | 4 |
 | UI | 68 | 38 | 2 | 0 | 21 | 9 |
 | Unassigned | 1 | 5 | 1 | 0 | 36 | 2 |
 | World & Visibility | 79 | 38 | 2 | 0 | 11 | 16 |
 
 ## Original commit records
+
+### 93e608b446450838102f6f5517063fd57fe89826
+
+[93e608b446450838102f6f5517063fd57fe89826](https://github.com/Astro-Rift-Games/ProjectGrimhold/commit/93e608b446450838102f6f5517063fd57fe89826)
+
+Date: 2026-12-09T01:21:49-03:00 · Classification: Documentation (explicit) · Systems: Build & Tooling
+
+Flags: secondary
+
+#### Original subject
+
+```text
+docs(odd): record the FIX-142 CI run on New-Testing
+```
+
+#### Original body
+
+```text
+Closes T3 of the FIX-142 tracker: CI Quality Gate run 48208304028 on
+b1f794e06 passed after the push of c0a9454c7 to New-Testing (push, not
+a PR).
+```
+
+#### Changed paths
+
+```text
+odd/tasks/fix-142-ci-integration-concurrency.md
+```
+
+#### Classification evidence
+
+- type → Documentation: docs
+- path → Build &amp; Tooling: odd/tasks/fix-142-ci-integration-concurrency.md
+
+#### Diagnostics
+
+- No classification ambiguity detected.
+
+### dd8940a5dfb959096ae0afba6009d271e7de53a3
+
+[dd8940a5dfb959096ae0afba6009d271e7de53a3](https://github.com/Astro-Rift-Games/ProjectGrimhold/commit/dd8940a5dfb959096ae0afba6009d271e7de53a3)
+
+Date: 2026-12-09T01:21:49-03:00 · Classification: Features (explicit) · Systems: Build & Tooling, Tests
+
+Flags: primary or unclassified
+
+#### Original subject
+
+```text
+feat(enemies): make the Specter obstacle clearance radius configurable (TASK-377)
+```
+
+#### Original body
+
+```text
+The radius that keeps a Spectral Displacement destination clear of
+walls and obstacles on the Specter's floor and band was a 0.4 literal
+inside SpecterAIController. It is now the serialized Specter parameter
+_obstacleClearanceRadius, default 0.4, so behavior is unchanged until
+balance picks another value.
+
+- SpecterObstacleClearance: the destination check, extracted from the
+  controller, queries the configured radius with the same elevation
+  surface filter
+- SpecterRules.DefaultObstacleClearanceRadius (0.4) and
+  ResolveObstacleClearanceRadius: a radius that is not a positive
+  finite number is flagged and replaced by the default
+- SpecterAIController resolves the radius once in Spawned and logs an
+  error with context for an invalid value; the check never runs
+  without a radius. Host-only, no networked state.
+
+Tests:
+- SpecterObstacleClearanceTests (EditMode, real 2D physics): default
+  parity, larger and smaller radius, invalid values, prefab default
+  and unchanged Specter parameters
+- SpecterObstacleClearancePlayModeTests: configured radius reaches the
+  spawned Specter; an invalid radius is logged and falls back to 0.4
+```
+
+#### Changed paths
+
+```text
+Project Grimhold/Assets/Scripts/Character/Specter/SpecterAIController.cs
+Project Grimhold/Assets/Scripts/Character/Specter/SpecterObstacleClearance.cs
+Project Grimhold/Assets/Scripts/Character/Specter/SpecterObstacleClearance.cs.meta
+Project Grimhold/Assets/Scripts/Character/Specter/SpecterRules.cs
+Project Grimhold/Assets/Tests/EditMode/Editor/Enemies/SpecterObstacleClearanceTests.cs
+Project Grimhold/Assets/Tests/EditMode/Editor/Enemies/SpecterObstacleClearanceTests.cs.meta
+Project Grimhold/Assets/Tests/PlayMode/SpecterObstacleClearancePlayModeTests.cs
+Project Grimhold/Assets/Tests/PlayMode/SpecterObstacleClearancePlayModeTests.cs.meta
+```
+
+#### Classification evidence
+
+- type → Features: feat
+- path → Build &amp; Tooling: Project Grimhold/Assets/Tests/EditMode/Editor/Enemies/SpecterObstacleClearanceTests.cs
+- path → Build &amp; Tooling: Project Grimhold/Assets/Tests/EditMode/Editor/Enemies/SpecterObstacleClearanceTests.cs.meta
+- path → Tests: Project Grimhold/Assets/Tests/EditMode/Editor/Enemies/SpecterObstacleClearanceTests.cs
+- path → Tests: Project Grimhold/Assets/Tests/EditMode/Editor/Enemies/SpecterObstacleClearanceTests.cs.meta
+- path → Tests: Project Grimhold/Assets/Tests/PlayMode/SpecterObstacleClearancePlayModeTests.cs
+- path → Tests: Project Grimhold/Assets/Tests/PlayMode/SpecterObstacleClearancePlayModeTests.cs.meta
+- message-term → Tests: Tests
+
+#### Diagnostics
+
+- No classification ambiguity detected.
+
+### 0011ea2191e8039dae2938d7345c6df2e1a460d1
+
+[0011ea2191e8039dae2938d7345c6df2e1a460d1](https://github.com/Astro-Rift-Games/ProjectGrimhold/commit/0011ea2191e8039dae2938d7345c6df2e1a460d1)
+
+Date: 2026-12-09T01:21:48-03:00 · Classification: Bug Fixes (explicit) · Systems: Inventory & Loot, Persistence & Backend, Build & Tooling, Tests
+
+Flags: primary or unclassified
+
+#### Original subject
+
+```text
+fix(gems): split gem families per source as in Doc 25 (TASK-364)
+```
+
+#### Original body
+
+```text
+Every Raid loot source now splits its gems between conventional,
+elemental and special families with the current Doc 25 section 4
+table. The gem chance per source and the size split of conventional
+gems are unchanged; only the family split was stale since TASK-350.
+
+Configured family split (conventional / elemental / special, basis
+points), chance unchanged:
+- CommonEnemy 9000 / 1000 / 0 (chance 500)
+- EliteEnemy 7000 / 2000 / 1000 (chance 1500)
+- CommonContainer 8500 / 1500 / 0 (chance 800)
+- ValuableContainer 7500 / 2500 / 0 (chance 2000)
+- PoiTreasure 5000 / 3000 / 2000 (chance 4500)
+Values stay configurable for playtest; final balance is BAL-25-08.
+
+Tests:
+- GemLootRulesTests: Doc rows updated and a new statistical test that
+  rolls each shipped GemLootProfile asset through GemLootRules against
+  its Doc row (chance and family split, 200k samples, 5 sigma)
+- GemLootSourceAssetsTests: ProfileAsset_HoldsTheDocRow rows updated
+
+Player-Balanced: Enemies and chests now drop mostly conventional gems and fewer elemental ones; elite enemies and treasures keep their special gems.
+```
+
+#### Changed paths
+
+```text
+Project Grimhold/Assets/Scriptable Objects/Loot/GemLoot/GemLootProfile_CommonContainer.asset
+Project Grimhold/Assets/Scriptable Objects/Loot/GemLoot/GemLootProfile_CommonEnemy.asset
+Project Grimhold/Assets/Scriptable Objects/Loot/GemLoot/GemLootProfile_EliteEnemy.asset
+Project Grimhold/Assets/Scriptable Objects/Loot/GemLoot/GemLootProfile_PoiTreasure.asset
+Project Grimhold/Assets/Scriptable Objects/Loot/GemLoot/GemLootProfile_ValuableContainer.asset
+Project Grimhold/Assets/Tests/EditMode/Editor/Loot/GemLootRulesTests.cs
+Project Grimhold/Assets/Tests/EditMode/Editor/Loot/GemLootSourceAssetsTests.cs
+```
+
+#### Classification evidence
+
+- type → Bug Fixes: fix
+- path → Inventory &amp; Loot: Project Grimhold/Assets/Scriptable Objects/Loot/GemLoot/GemLootProfile\_CommonContainer.asset
+- path → Inventory &amp; Loot: Project Grimhold/Assets/Scriptable Objects/Loot/GemLoot/GemLootProfile\_CommonEnemy.asset
+- path → Inventory &amp; Loot: Project Grimhold/Assets/Scriptable Objects/Loot/GemLoot/GemLootProfile\_EliteEnemy.asset
+- path → Inventory &amp; Loot: Project Grimhold/Assets/Scriptable Objects/Loot/GemLoot/GemLootProfile\_PoiTreasure.asset
+- path → Inventory &amp; Loot: Project Grimhold/Assets/Scriptable Objects/Loot/GemLoot/GemLootProfile\_ValuableContainer.asset
+- path → Inventory &amp; Loot: Project Grimhold/Assets/Tests/EditMode/Editor/Loot/GemLootRulesTests.cs
+- path → Inventory &amp; Loot: Project Grimhold/Assets/Tests/EditMode/Editor/Loot/GemLootSourceAssetsTests.cs
+- message-term → Inventory &amp; Loot: loot
+- path → Persistence &amp; Backend: Project Grimhold/Assets/Scriptable Objects/Loot/GemLoot/GemLootProfile\_CommonContainer.asset
+- path → Persistence &amp; Backend: Project Grimhold/Assets/Scriptable Objects/Loot/GemLoot/GemLootProfile\_CommonEnemy.asset
+- path → Persistence &amp; Backend: Project Grimhold/Assets/Scriptable Objects/Loot/GemLoot/GemLootProfile\_EliteEnemy.asset
+- path → Persistence &amp; Backend: Project Grimhold/Assets/Scriptable Objects/Loot/GemLoot/GemLootProfile\_PoiTreasure.asset
+- path → Persistence &amp; Backend: Project Grimhold/Assets/Scriptable Objects/Loot/GemLoot/GemLootProfile\_ValuableContainer.asset
+- path → Build &amp; Tooling: Project Grimhold/Assets/Tests/EditMode/Editor/Loot/GemLootRulesTests.cs
+- path → Build &amp; Tooling: Project Grimhold/Assets/Tests/EditMode/Editor/Loot/GemLootSourceAssetsTests.cs
+- path → Tests: Project Grimhold/Assets/Tests/EditMode/Editor/Loot/GemLootRulesTests.cs
+- path → Tests: Project Grimhold/Assets/Tests/EditMode/Editor/Loot/GemLootSourceAssetsTests.cs
+- message-term → Tests: Tests
+
+#### Diagnostics
+
+- No classification ambiguity detected.
 
 ### 0d1bcdd2122670c430dbf6696dbfb9ef48c8de03
 
