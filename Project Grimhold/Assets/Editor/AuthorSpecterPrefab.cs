@@ -124,7 +124,8 @@ namespace ProjectGrimhold.Editor
                 {
                     var missionSerialized = new SerializedObject(missionSource);
                     missionSerialized.FindProperty("_targetId").stringValue = "specter";
-                    missionSerialized.FindProperty("_zoneId").stringValue = "catacombs";
+                    // Empty: the defeat zone is resolved spatially from RaidZoneTrigger volumes (FIX-101).
+                    missionSerialized.FindProperty("_zoneId").stringValue = string.Empty;
                     missionSerialized.FindProperty("_defeatProgressAmount").intValue = 1;
                     missionSerialized.ApplyModifiedPropertiesWithoutUndo();
                 }
