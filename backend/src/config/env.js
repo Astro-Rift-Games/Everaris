@@ -142,4 +142,24 @@ module.exports = {
   // edit RESERVATION_REFUND_WINDOW_MS (or this default) once it does.
   reservationRefundWindowMs: parseInt(process.env.RESERVATION_REFUND_WINDOW_MS || '120000', 10),
   rateLimitUserMax: parseInt(process.env.AUTH_RATE_LIMIT_USER_MAX || '5', 10),
+  get weeklyMissionResetDayUtc() {
+    const parsed = parseInt(process.env.WEEKLY_MISSION_RESET_DAY_UTC ?? '1', 10);
+    return Number.isSafeInteger(parsed) && parsed >= 0 && parsed <= 6 ? parsed : 1;
+  },
+  get weeklyMissionResetHourUtc() {
+    const parsed = parseInt(process.env.WEEKLY_MISSION_RESET_HOUR_UTC ?? '0', 10);
+    return Number.isSafeInteger(parsed) && parsed >= 0 && parsed <= 23 ? parsed : 0;
+  },
+  get weeklyMissionResetMinuteUtc() {
+    const parsed = parseInt(process.env.WEEKLY_MISSION_RESET_MINUTE_UTC ?? '0', 10);
+    return Number.isSafeInteger(parsed) && parsed >= 0 && parsed <= 59 ? parsed : 0;
+  },
+  get weeklyMissionActiveCount() {
+    const parsed = parseInt(process.env.WEEKLY_MISSION_ACTIVE_COUNT ?? '7', 10);
+    return Number.isSafeInteger(parsed) && parsed >= 1 ? parsed : 7;
+  },
+  get weeklyMissionDurationDays() {
+    const parsed = parseInt(process.env.WEEKLY_MISSION_DURATION_DAYS ?? '7', 10);
+    return Number.isSafeInteger(parsed) && parsed >= 1 ? parsed : 7;
+  }
 };

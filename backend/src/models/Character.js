@@ -92,6 +92,33 @@ const weeklyStockSchema = new mongoose.Schema({
   purchased: { type: Map, of: Number, default: () => new Map() }
 }, { _id: false });
 
+const weeklyMissionProgressSchema = new mongoose.Schema({
+  missionId:      { type: String, required: true },
+  state:          { type: String, enum: ['Activa', 'PendienteDeReclamar', 'Reclamada', 'Expirada'], required: true, default: 'Activa' },
+  currentAmount:  { type: Number, required: true, default: 0, min: 0 },
+  requiredAmount: { type: Number, required: true, min: 1 },
+  completedAt:    { type: Date, default: null },
+  claimedAt:      { type: Date, default: null }
+}, { _id: false });
+
+const expiredWeeklyMissionSchema = new mongoose.Schema({
+  weekId:         { type: String, required: true },
+  missionId:      { type: String, required: true },
+  previousState:  { type: String, enum: ['Activa', 'PendienteDeReclamar'], required: true },
+  currentAmount:  { type: Number, required: true, default: 0, min: 0 },
+  requiredAmount: { type: Number, required: true, min: 1 },
+  expiredAt:      { type: Date, default: Date.now }
+}, { _id: false });
+
+const weeklyMissionsSchema = new mongoose.Schema({
+  weekId:            { type: String, default: '' },
+  cycleStartUtc:     { type: Date, default: null },
+  expiresAtUtc:      { type: Date, default: null },
+  missions:          { type: [weeklyMissionProgressSchema], default: [] },
+  processedEventIds: { type: [String], default: [] },
+  expiredHistory:    { type: [expiredWeeklyMissionSchema], default: [] }
+}, { _id: false });
+
 const shopReceiptSchema = new mongoose.Schema({
   transactionId: { type: String, required: true },
   type:          { type: String, enum: ['buy', 'sell', 'buyback', 'ability_purchase', 'install_gem', 'trade', 'upgrade', 'respec', 'mission_claim', 'attribute_spend', 'fuse_gems', 'extract_gems', 'remove_gems', 'imbue_gem'], required: true },
@@ -152,6 +179,8 @@ const characterSchema = new mongoose.Schema({
   appliedShopReceipts: { type: [shopReceiptSchema], default: [] },
   // Durable mission claim keys (TASK-310): never evicted, ensuring each mission instance claims gold at most once.
   appliedMissionClaims: { type: [String], default: [] },
+  // Global weekly missions state (US-99 / TASK-378 & TASK-379).
+  weeklyMissions: { type: weeklyMissionsSchema, default: () => ({}) },
   // Highest id timestamp (unix ms) among evicted receipts; see services/ShopReceiptRetention.js.
   shopReceiptWatermark: { type: Number, default: 0 },
   revision: {
