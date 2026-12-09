@@ -472,7 +472,15 @@ public sealed class TownMissionGuildPresenter : NetworkBehaviour
         bool canClaim = instance != null && instance.State == MissionState.PendienteDeReclamar;
 
         string claimWarning = null;
-        if (canClaim)
+        if (instance != null && instance.PendingClaim != null)
+        {
+            // A claim the backend may already hold: never gated on local possession (the delivered units may already be gone), never
+            // abandoned; pressing Claim resumes the same request (FIX-104 N1, N5).
+            canAbandon = false;
+            canClaim = true;
+            claimWarning = PendingClaimMessage;
+        }
+        else if (canClaim)
         {
             if (!_store.CanClaimMission(_selectedMission, out string failureReason))
             {
@@ -526,6 +534,12 @@ public sealed class TownMissionGuildPresenter : NetworkBehaviour
             _view.ShowFeedback($"Contrato '{def.Title}' aceptado.");
             Refresh();
         }
+        else if (result == StashOperationResult.BlockedInCurrentRotation)
+        {
+            _view.ShowFeedback(
+                $"El contrato '{def.Title}' está cerrado en la rotación actual. Se podrá aceptar de nuevo a partir de la próxima rotación.",
+                isError: true);
+        }
         else
         {
             _view.ShowFeedback($"Error al aceptar contrato: {result}", isError: true);
@@ -544,15 +558,25 @@ public sealed class TownMissionGuildPresenter : NetworkBehaviour
         }
         else
         {
-            _view.ShowFeedback($"Error al abandonar contrato: {result}", isError: true);
+            _view.ShowFeedback(
+                result == StashOperationResult.ClaimPending
+                    ? "No podés abandonar un contrato con un reclamo pendiente de confirmación con el servidor."
+                    : $"Error al abandonar contrato: {result}",
+                isError: true);
         }
     }
+
+    private const string PendingClaimMessage =
+        "Reclamo pendiente de confirmación con el servidor. Pulsá Reclamar para reintentar: no se perderá la recompensa.";
 
     public void OnClaimRequested(MissionDefinition def)
     {
         if (def == null || _store == null || _claimInFlight) return;
 
-        if (!_store.CanClaimMission(def, out string reason))
+        // A pending claim is resumed as it is: the local possession check cannot apply, because the backend may already have consumed
+        // the delivered units and a reconcile may have hydrated a loadout without them (FIX-104 N1, N4).
+        bool pending = _store.GetPendingClaim(def.MissionId) != null;
+        if (!pending && !_store.CanClaimMission(def, out string reason))
         {
             _view.ShowFeedback(reason, isError: true);
             return;

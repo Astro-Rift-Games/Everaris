@@ -4,14 +4,172 @@ using System.Collections.Generic;
 /// <summary>Physical Town slots. Aggregate inputs receive a location only on placement.</summary>
 public static class ProfileInventoryRules
 {
-    /// <summary>Checks whether two non-equipment stash items are compatible to merge into the same stack per Doc 14 §6.1.</summary>
+    /// <summary>
+    /// Checks whether two non-equipment stash items are compatible to merge into the same stack per Doc 14 §6.1. Stacks of different
+    /// provenance (<see cref="ItemProvenance"/>) never merge, matching the backend merge key from inventory schema 7.
+    /// </summary>
     public static bool CanMerge(StashItem a, StashItem b)
     {
         if (a.LootId != b.LootId) return false;
         if (a.IsUniqueInstance || b.IsUniqueInstance) return false;
-        if (!string.Equals(a.Origin, b.Origin, StringComparison.Ordinal)) return false;
-        if (!string.Equals(a.ExpeditionId, b.ExpeditionId, StringComparison.Ordinal)) return false;
+        // One normalized key (ItemProvenance): Dungeon units merge per expedition, every other origin (Town, empty) is the same Town stack.
+        if (!ItemProvenance.SameProvenance(a, b)) return false;
         return true;
+    }
+
+    /// <summary>
+    /// Places the units of one extraction into an empty Loadout exactly as the backend commit does (FIX-104 I2:
+    /// <c>InventoryEntries.receiveItem</c> with <c>foldSplit</c> and the emission order of <c>ItemProvenance.reconcileResultProvenance</c>),
+    /// so the local result and the authoritative one agree and the 30-slot invariant holds.
+    /// Order: every equipment unit and the first stack of each loot id in publication order, then the further stacks of each loot id in
+    /// the same order; the stacks of a loot id are ordered Town, carried Dungeon (publication order), then the units acquired in
+    /// <paramref name="acquiredExpeditionId"/> (a Dungeon stack with that expedition or with none). Each takes the lowest free slot; a
+    /// stack of the same loot id and provenance merges. A split that finds no free slot folds into the Town stack of its loot id;
+    /// with none, the smallest stack of that loot id (lowest slot on a tie) becomes Town and receives it. Units only ever lose
+    /// eligibility. Returns false for a genuine overflow (no slot and no stack of that loot id to fold into);
+    /// <paramref name="folded"/> is null then. On success it lists the placed stacks in slot order.
+    /// </summary>
+    public static bool TryFoldProvenanceSplits(IReadOnlyList<StashItem> items, int capacity, out List<StashItem> folded, string acquiredExpeditionId = null,
+        Func<LootId, bool> isGem = null)
+    {
+        folded = null;
+        if (items == null || capacity <= 0) return false;
+
+        // Publication order with equal stacks coalesced, as the published result has it.
+        var entries = new List<StashItem>(items.Count);
+        foreach (StashItem item in items)
+        {
+            if (!item.IsValid) return false;
+            int index = -1;
+            if (!item.IsUniqueInstance)
+            {
+                for (int i = 0; i < entries.Count; i++)
+                {
+                    if (CanMerge(entries[i], item)) { index = i; break; }
+                }
+            }
+
+            if (index < 0) { entries.Add(item); continue; }
+            StashItem existing = entries[index];
+            if (existing.Amount > int.MaxValue - item.Amount) return false;
+            entries[index] = new StashItem(existing.LootId, existing.Amount + item.Amount, existing.Slot, existing.Instance,
+                existing.ExpeditionId, existing.Origin);
+        }
+
+        var groups = new Dictionary<LootId, List<StashItem>>();
+        var main = new List<StashItem>(entries.Count);
+        var mainGroupOrder = new List<LootId>();
+        foreach (StashItem entry in entries)
+        {
+            if (entry.IsUniqueInstance) { main.Add(entry); continue; }
+            if (!groups.TryGetValue(entry.LootId, out List<StashItem> group))
+            {
+                group = new List<StashItem>();
+                groups.Add(entry.LootId, group);
+                mainGroupOrder.Add(entry.LootId);
+                main.Add(default);
+            }
+
+            group.Add(entry);
+        }
+
+        var sequence = new List<StashItem>(entries.Count);
+        var splits = new List<StashItem>();
+        int groupCursor = 0;
+        foreach (StashItem slotItem in main)
+        {
+            if (slotItem.IsValid && slotItem.IsUniqueInstance) { sequence.Add(slotItem); continue; }
+            List<StashItem> group = groups[mainGroupOrder[groupCursor++]];
+            StableSortByRank(group, acquiredExpeditionId);
+            sequence.Add(group[0]);
+            for (int i = 1; i < group.Count; i++) splits.Add(group[i]);
+        }
+
+        sequence.AddRange(splits);
+
+        // The backend creates one instance per gem unit, so a gem aggregate costs one slot per unit there; Unity keeps it in one entry
+        // but counts the slots the same way, so both sides take the same fold decisions (FIX-104 I2).
+        int SlotCost(in StashItem item) => !item.IsUniqueInstance && isGem != null && isGem(item.LootId) ? item.Amount : 1;
+
+        var placed = new List<StashItem>(Math.Min(sequence.Count, capacity));
+        int usedSlots = 0;
+        foreach (StashItem arriving in sequence)
+        {
+            if (!arriving.IsUniqueInstance)
+            {
+                int merge = -1;
+                for (int i = 0; i < placed.Count; i++)
+                {
+                    if (CanMerge(placed[i], arriving)) { merge = i; break; }
+                }
+
+                if (merge >= 0)
+                {
+                    int extraSlots = SlotCost(arriving) - 1;
+                    if (placed[merge].Amount > int.MaxValue - arriving.Amount || usedSlots + extraSlots > capacity) return false;
+                    placed[merge] = WithAmount(placed[merge], placed[merge].Amount + arriving.Amount);
+                    usedSlots += extraSlots;
+                    continue;
+                }
+            }
+
+            int cost = SlotCost(arriving);
+            if (usedSlots + cost <= capacity) { placed.Add(arriving); usedSlots += cost; continue; }
+
+            // No free slot: only a stack of an already placed loot id can fold (a first stack, a gem unit and every instance obey the capacity).
+            int target = arriving.IsUniqueInstance || (isGem != null && isGem(arriving.LootId)) ? -1 : FoldTarget(placed, arriving.LootId);
+            if (target < 0) return false;
+            StashItem receiving = placed[target];
+            if (receiving.Amount > int.MaxValue - arriving.Amount) return false;
+            placed[target] = new StashItem(receiving.LootId, receiving.Amount + arriving.Amount, receiving.Slot, null,
+                string.Empty, ItemProvenance.TownToken);
+        }
+
+        folded = placed;
+        return true;
+    }
+
+    /// <summary>Insertion sort: equal ranks keep their publication order (List.Sort is not stable).</summary>
+    private static void StableSortByRank(List<StashItem> group, string acquiredExpeditionId)
+    {
+        for (int i = 1; i < group.Count; i++)
+        {
+            StashItem current = group[i];
+            int rank = StackRank(current, acquiredExpeditionId);
+            int j = i - 1;
+            while (j >= 0 && StackRank(group[j], acquiredExpeditionId) > rank)
+            {
+                group[j + 1] = group[j];
+                j--;
+            }
+
+            group[j + 1] = current;
+        }
+    }
+
+    private static int StackRank(in StashItem item, string acquiredExpeditionId)
+    {
+        if (!ItemProvenance.IsDungeon(item.Origin)) return 0;
+        bool acquired = string.IsNullOrEmpty(item.ExpeditionId) ||
+            string.Equals(item.ExpeditionId, acquiredExpeditionId, StringComparison.Ordinal);
+        return acquired ? 2 : 1;
+    }
+
+    private static StashItem WithAmount(in StashItem item, int amount) =>
+        new(item.LootId, amount, item.Slot, item.Instance, item.ExpeditionId, item.Origin);
+
+    /// <summary>The Town stack of the loot id, else its smallest stack (lowest position on a tie); -1 when none is placed.</summary>
+    private static int FoldTarget(IReadOnlyList<StashItem> placed, LootId lootId)
+    {
+        int town = -1, smallest = -1;
+        for (int i = 0; i < placed.Count; i++)
+        {
+            if (placed[i].LootId != lootId || placed[i].IsUniqueInstance) continue;
+            if (!ItemProvenance.IsDungeon(placed[i].Origin) && town < 0) town = i;
+            if (smallest < 0 || placed[i].Amount < placed[smallest].Amount) smallest = i;
+        }
+
+        return town >= 0 ? town : smallest;
     }
 
     /// <summary>Atomic receive: lowest matching slot, otherwise lowest free slot inside capacity.</summary>

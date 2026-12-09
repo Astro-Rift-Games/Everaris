@@ -123,8 +123,13 @@ module.exports = {
   get inventoryImbueProtocolGate() {
     return process.env.INVENTORY_IMBUE_PROTOCOL_GATE === 'true' && this.inventorySocketsProtocolGate;
   },
+  // Sprint 21 T3: cutover to schema 7 (loot provenance on stackable entries). It implies the imbue gate: v7 never exists without v6, so the
+  // flag alone changes nothing.
+  get inventoryProvenanceProtocolGate() {
+    return process.env.INVENTORY_PROVENANCE_PROTOCOL_GATE === 'true' && this.inventoryImbueProtocolGate;
+  },
   get newInventorySchemaVersion() {
-    return this.inventoryImbueProtocolGate ? 6 : this.inventorySocketsProtocolGate ? 5 : this.inventoryGemProtocolGate ? 4 : this.inventoryInstanceProtocolGate ? 3 : this.inventoryProtocolGate ? 2 : 1;
+    return this.inventoryProvenanceProtocolGate ? 7 : this.inventoryImbueProtocolGate ? 6 : this.inventorySocketsProtocolGate ? 5 : this.inventoryGemProtocolGate ? 4 : this.inventoryInstanceProtocolGate ? 3 : this.inventoryProtocolGate ? 2 : 1;
   },
   get inventorySplitEnabled() {
     return process.env.INVENTORY_SPLIT_ENABLED !== 'false';

@@ -10,6 +10,8 @@ const { normalizeItems, normalizePreparedEquipment } = require('./InventoryLootI
 const { EQUIPMENT_SLOTS } = require('../config/equipmentSlots');
 const { requireMigratedInventory, inventoryVersion } = require('./InventoryEntries');
 const { validateResultItems, validateResultEquipment } = require('./ItemInstances');
+const { PROVENANCE_SCHEMA, isProvenanceStackable } = require('./ItemProvenance');
+const { normalizeLootId } = require('./InventoryLootIdNormalizer');
 const { isKnownLootId } = require('../config/itemCatalog');
 const { isDuplicateKeyError } = require('../utils/mongoErrors');
 // Payload equality includes instance modifiers; the legacy HMAC wire contract is unchanged.
@@ -21,7 +23,36 @@ function stableStringify(value) {
 }
 
 const MAX_EXTRACTION_ITEMS = 30;
+// From schema 7 a published stack list is bounded by the slots it needs, not by its entries: provenance splits one lootId into several
+// entries (carried units of each provenance, units acquired in the raid) that merged into a single slot before. The bound is 30 slots
+// (distinct stackable lootIds plus instance entries) and a few stacks per slot.
+const MAX_STACKS_PER_SLOT = 4;
+
+function resultSlotCount(items, schema) {
+  if (!(schema >= PROVENANCE_SCHEMA)) return items.length;
+  const stackables = new Set();
+  let instances = 0;
+  for (const item of items) {
+    const lootId = typeof item?.lootId === 'string' ? normalizeLootId(item.lootId) : null;
+    if (lootId !== null && isProvenanceStackable(schema, lootId)) stackables.add(lootId); else instances++;
+  }
+  return stackables.size + instances;
+}
 const MAX_RAID_EXPERIENCE_BUDGET = 5000;
+
+// What a republish must repeat to be "the same result" (FIX-51, Host Migration): from schema 7 the provenance of stackable stacks does not take
+// part, because a replacement Host may have lost the admitted provenance of the carried units; the first publish (made by the Host that had it)
+// wins. Stackables are compared by total per lootId, every other entry (equipment, gems) exactly.
+function resultIdentity(items, schema) {
+  if (!(schema >= PROVENANCE_SCHEMA)) return items.map(stableStringify).sort();
+  const totals = new Map();
+  const instances = [];
+  for (const item of items) {
+    if (!isProvenanceStackable(schema, item.lootId)) { instances.push(stableStringify(item)); continue; }
+    totals.set(item.lootId, (totals.get(item.lootId) ?? 0) + item.amount);
+  }
+  return { stackables: [...totals].sort(([a], [b]) => (a < b ? -1 : a > b ? 1 : 0)), instances: instances.sort() };
+}
 
 function areItemsEquivalent(existingItems, incomingItems) {
   const normA = normalizeItems(existingItems || []);
@@ -228,7 +259,7 @@ class RaidResultService {
     const instanceFormat = recipientChar && inventoryVersion(recipientChar) >= 3;
     // Result sockets follow the recipient's schema: non-weapon sockets are only valid for a schema 5 owner.
     const schema = instanceFormat ? inventoryVersion(recipientChar) : undefined;
-    const resultItems = instanceFormat ? validateResultItems(items || [], schema) : items || [];
+    const resultItems = instanceFormat ? validateResultItems(items || [], schema, { raidId }) : items || [];
     const resultEquipment = instanceFormat ? validateResultEquipment(preparedEquipment || {}, schema) : preparedEquipment || {};
 
     // Under Bounded Player-Host Authority (TASK-223 / SEC-223):
@@ -293,7 +324,7 @@ class RaidResultService {
             message: 'items must be an array.',
           };
         }
-        if (items.length > MAX_EXTRACTION_ITEMS) {
+        if (resultSlotCount(items, schema) > MAX_EXTRACTION_ITEMS || items.length > MAX_EXTRACTION_ITEMS * MAX_STACKS_PER_SLOT) {
           throw {
             statusCode: 422,
             errorCode: 'EXCEEDS_INVENTORY_CAPACITY',
@@ -401,7 +432,7 @@ class RaidResultService {
       const isIdentical = (
         existing.experienceGranted === (experienceGranted || 0) &&
         (instanceFormat
-          ? stableStringify(validateResultItems(existing.items, schema).map(stableStringify).sort()) === stableStringify(resultItems.map(stableStringify).sort()) &&
+          ? stableStringify(resultIdentity(validateResultItems(existing.items, schema, { raidId }), schema)) === stableStringify(resultIdentity(resultItems, schema)) &&
             stableStringify(validateResultEquipment(existing.preparedEquipment || {}, schema)) === stableStringify(resultEquipment)
           : areItemsEquivalent(existing.items, items || []) && areEquipmentEquivalent(existing.preparedEquipment, preparedEquipment || {}))
       );

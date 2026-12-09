@@ -14,6 +14,7 @@ namespace Tests.EditMode.Missions
         private const string CatacombsScenePath = "Assets/Scenes/CatacombsMap.unity";
         private const string MissionCatalogPath = "Assets/Scriptable Objects/Missions/MissionDefinitionCatalog.asset";
         private const string RangedSkeletonPrefabPath = "Assets/Prefabs/Enemies/NetworkEnemyRanged.prefab";
+        private const string SpecterPrefabPath = "Assets/Prefabs/Enemies/NetworkEnemySpecter.prefab";
 
         [Test]
         public void CatacombsMap_ContainsValidCatacombsMainZoneTrigger_LeavingSanctuaryPointsOutsideAndCoveringInteriorEnemies()
@@ -115,63 +116,259 @@ namespace Tests.EditMode.Missions
             Assert.That(con6.Phases[0].Objectives[0].Condition.TargetId, Is.EqualTo("RES_BLACK_IRON"));
         }
 
-        [Test]
-        public void RaidZoneTrigger_TryResolveZoneIdAt_ResolvesSpatialZoneForDefeatAndExplorationContracts()
+        [TestCase(RangedSkeletonPrefabPath, "skeleton")]
+        [TestCase(SpecterPrefabPath, "specter")]
+        public void DefeatZoneResolution_EnemyPrefabWithoutConfiguredZone_UsesSpatialCatacombsMainZone(string prefabPath, string expectedTargetId)
         {
-            var zoneGo = new GameObject("Zone_Catacombs_Main");
-            zoneGo.transform.position = new Vector3(5f, -5f, 0f);
-            var col = zoneGo.AddComponent<BoxCollider2D>();
-            col.size = new Vector2(150f, 110f);
-            var trigger = zoneGo.AddComponent<RaidZoneTrigger>();
-            trigger.ZoneId = "Catacombs_Main";
+            var prefab = AssetDatabase.LoadAssetAtPath<GameObject>(prefabPath);
+            Assert.That(prefab, Is.Not.Null, prefabPath);
 
-            var onEnable = typeof(RaidZoneTrigger).GetMethod("OnEnable", System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic);
-            var onDisable = typeof(RaidZoneTrigger).GetMethod("OnDisable", System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic);
-            onEnable?.Invoke(trigger, null);
-
+            using var zone = new ZoneFixture(new Vector3(5f, -5f, 0f), new Vector2(150f, 110f));
+            var enemy = (GameObject)PrefabUtility.InstantiatePrefab(prefab);
             try
             {
-                Assert.That(RaidZoneTrigger.TryResolveZoneIdAt(new Vector2(10f, 0f), out string insideZone), Is.True);
-                Assert.That(insideZone, Is.EqualTo("Catacombs_Main"));
-                Assert.That(RaidZoneTrigger.TryResolveZoneIdAt(new Vector2(-120f, 50f), out string outsideZone), Is.False);
-                Assert.That(outsideZone, Is.Empty);
+                var source = enemy.GetComponent<EnemyMissionProgressDefeatSource>();
+                Assert.That(source, Is.Not.Null);
+                Assert.That(source.TargetId, Is.EqualTo(expectedTargetId));
 
-                var catalog = AssetDatabase.LoadAssetAtPath<MissionDefinitionCatalog>(MissionCatalogPath);
-                Assert.That(catalog.TryGet("CON_E_002", out var con2), Is.True);
-                Assert.That(catalog.TryGet("CON_E_003", out var con3), Is.True);
+                enemy.transform.position = new Vector3(10f, 0f, 0f);
+                Assert.That(DamageResolver.ResolveDefeatZoneId(source), Is.EqualTo("Catacombs_Main"),
+                    "A defeat inside the zone volume must resolve the spatial zone when the prefab does not configure one.");
 
-                var profileId = new ProfileId("test-catacombs-progress");
-                var con2State = new MissionInstanceState(con2.MissionId, MissionState.Activa);
-                var con3State = new MissionInstanceState(con3.MissionId, MissionState.Activa);
-
-                // E02-01: skeleton outside Catacombs_Main does not add progress
-                Assert.That(MissionProgressEngine.TryApplyProgress(
-                    con2State,
-                    con2,
-                    new MissionContributionEvent(ObjectiveFamily.EliminacionEspecifica, 1, profileId, "skeleton", outsideZone)), Is.False);
-
-                // Two skeletons inside Catacombs_Main complete CON_E_002
-                Assert.That(MissionProgressEngine.TryApplyProgress(
-                    con2State,
-                    con2,
-                    new MissionContributionEvent(ObjectiveFamily.EliminacionEspecifica, 1, profileId, "skeleton", insideZone)), Is.True);
-                Assert.That(MissionProgressEngine.TryApplyProgress(
-                    con2State,
-                    con2,
-                    new MissionContributionEvent(ObjectiveFamily.EliminacionEspecifica, 1, profileId, "skeleton", insideZone)), Is.True);
-                Assert.That(con2State.State, Is.EqualTo(MissionState.PendienteDeReclamar));
-
-                // Entering Catacombs_Main completes CON_E_003
-                Assert.That(MissionProgressEngine.TryApplyProgress(
-                    con3State,
-                    con3,
-                    new MissionContributionEvent(ObjectiveFamily.Exploracion, 1, profileId, null, insideZone)), Is.True);
-                Assert.That(con3State.State, Is.EqualTo(MissionState.PendienteDeReclamar));
+                enemy.transform.position = new Vector3(-120f, 50f, 0f);
+                Assert.That(DamageResolver.ResolveDefeatZoneId(source), Is.Empty,
+                    "A defeat outside the zone volume must not resolve any zone.");
             }
             finally
             {
-                onDisable?.Invoke(trigger, null);
-                UnityEngine.Object.DestroyImmediate(zoneGo);
+                UnityEngine.Object.DestroyImmediate(enemy);
+            }
+        }
+
+        [Test]
+        public void DefeatZoneResolution_ConfiguredZoneWinsOverSpatialLookup()
+        {
+            using var zone = new ZoneFixture(Vector3.zero, new Vector2(20f, 20f));
+            var go = new GameObject("StubEnemy");
+            try
+            {
+                var stub = go.AddComponent<StubDefeatSource>();
+                stub.StubZoneId = "crypt_f1";
+                go.transform.position = new Vector3(1f, 1f, 0f);
+
+                Assert.That(DamageResolver.ResolveDefeatZoneId(stub), Is.EqualTo("crypt_f1"));
+            }
+            finally
+            {
+                UnityEngine.Object.DestroyImmediate(go);
+            }
+        }
+
+        [Test]
+        public void DefeatZoneResolution_SkeletonInsideCatacombsMain_ProducesEliminacionEspecificaContributionThatCompletesCON_E_002()
+        {
+            var catalog = AssetDatabase.LoadAssetAtPath<MissionDefinitionCatalog>(MissionCatalogPath);
+            Assert.That(catalog.TryGet("CON_E_002", out var con2), Is.True);
+            var prefab = AssetDatabase.LoadAssetAtPath<GameObject>(RangedSkeletonPrefabPath);
+
+            using var zone = new ZoneFixture(new Vector3(5f, -5f, 0f), new Vector2(150f, 110f));
+            var enemy = (GameObject)PrefabUtility.InstantiatePrefab(prefab);
+            try
+            {
+                var source = enemy.GetComponent<EnemyMissionProgressDefeatSource>();
+                var profileId = new ProfileId("test-catacombs-defeat");
+                var state = new MissionInstanceState(con2.MissionId, MissionState.Activa);
+
+                enemy.transform.position = new Vector3(-120f, 50f, 0f);
+                string outsideZone = DamageResolver.ResolveDefeatZoneId(source);
+                Assert.That(MissionProgressEngine.TryApplyProgress(state, con2, new MissionContributionEvent(
+                    ObjectiveFamily.EliminacionEspecifica, source.DefeatProgressAmount, profileId, source.TargetId, outsideZone)), Is.False,
+                    "E02-01: a skeleton defeated outside Catacombs_Main must not add progress.");
+
+                enemy.transform.position = new Vector3(10f, 0f, 0f);
+                string insideZone = DamageResolver.ResolveDefeatZoneId(source);
+                for (int i = 0; i < 2; i++)
+                {
+                    Assert.That(MissionProgressEngine.TryApplyProgress(state, con2, new MissionContributionEvent(
+                        ObjectiveFamily.EliminacionEspecifica, source.DefeatProgressAmount, profileId, source.TargetId, insideZone)), Is.True);
+                }
+
+                Assert.That(state.State, Is.EqualTo(MissionState.PendienteDeReclamar));
+            }
+            finally
+            {
+                UnityEngine.Object.DestroyImmediate(enemy);
+            }
+        }
+
+        [Test]
+        public void ExplorationZoneEntry_InsideCatacombsMain_CompletesCON_E_003()
+        {
+            var catalog = AssetDatabase.LoadAssetAtPath<MissionDefinitionCatalog>(MissionCatalogPath);
+            Assert.That(catalog.TryGet("CON_E_003", out var con3), Is.True);
+
+            var profileId = new ProfileId("test-catacombs-explore");
+            var state = new MissionInstanceState(con3.MissionId, MissionState.Activa);
+            Assert.That(MissionProgressEngine.TryApplyProgress(state, con3, new MissionContributionEvent(
+                ObjectiveFamily.Exploracion, 1, profileId, null, "Catacombs_Main")), Is.True);
+            Assert.That(state.State, Is.EqualTo(MissionState.PendienteDeReclamar));
+        }
+
+        [Test]
+        public void SpecterPrefab_ZoneId_IsEmptyOrMatchesAContractZoneId()
+        {
+            var catalog = AssetDatabase.LoadAssetAtPath<MissionDefinitionCatalog>(MissionCatalogPath);
+            var contractZones = new HashSet<string>(StringComparer.Ordinal);
+            foreach (var definition in catalog.Definitions)
+            {
+                foreach (var phase in definition.Phases)
+                {
+                    foreach (var objective in phase.Objectives)
+                    {
+                        if (!string.IsNullOrEmpty(objective.Condition.ZoneId))
+                        {
+                            contractZones.Add(objective.Condition.ZoneId);
+                        }
+                    }
+                }
+            }
+
+            var prefab = AssetDatabase.LoadAssetAtPath<GameObject>(SpecterPrefabPath);
+            var source = prefab.GetComponent<EnemyMissionProgressDefeatSource>();
+            Assert.That(source, Is.Not.Null);
+            Assert.That(string.IsNullOrEmpty(source.ZoneId) || contractZones.Contains(source.ZoneId), Is.True,
+                $"Specter _zoneId '{source.ZoneId}' wins over the spatial lookup and matches no contract zone ({string.Join(", ", contractZones)}).");
+        }
+
+        [Test]
+        public void CatacombsMapScene_DoesNotSerializeRemovedDuoProximityRadius()
+        {
+            string scenePath = System.IO.Path.GetFullPath(CatacombsScenePath);
+            Assert.That(System.IO.File.ReadAllText(scenePath).Contains("_duoProximityRadius"), Is.False,
+                "FIX-103 removed the field; the scene must not keep an orphan serialized value.");
+        }
+
+        [Test]
+        public void ContainsPoint_RotatedBox_DoesNotOverIncludeBoundsCorners()
+        {
+            using var zone = new ZoneFixture(Vector3.zero, new Vector2(10f, 2f));
+            zone.Root.transform.rotation = Quaternion.Euler(0f, 0f, 45f);
+
+            Assert.That(zone.Trigger.ContainsPoint(new Vector2(3f, 3f)), Is.True, "Point along the long axis is inside.");
+            Assert.That(zone.Trigger.ContainsPoint(new Vector2(4f, -4f)), Is.False,
+                "Point inside the axis-aligned bounds but outside the rotated box must not count as inside.");
+        }
+
+        [Test]
+        public void ContainsPoint_CircleCollider_DoesNotOverIncludeBoundsCorners()
+        {
+            var go = new GameObject("Zone_Circle");
+            var circle = go.AddComponent<CircleCollider2D>();
+            circle.radius = 10f;
+            var trigger = go.AddComponent<RaidZoneTrigger>();
+            trigger.Register();
+            try
+            {
+                Assert.That(trigger.ContainsPoint(new Vector2(5f, 5f)), Is.True);
+                Assert.That(trigger.ContainsPoint(new Vector2(8f, 8f)), Is.False,
+                    "(8,8) is inside the 20x20 bounds but 11.3 away from the center of a radius-10 circle.");
+            }
+            finally
+            {
+                trigger.Unregister();
+                UnityEngine.Object.DestroyImmediate(go);
+            }
+        }
+
+        [Test]
+        public void CollectOverlappingPlayers_ReturnsOnlyPlayersOnPlayerLayerInsideTheZone()
+        {
+            int characterLayer = LayerMask.NameToLayer("Character");
+            Assert.That(characterLayer, Is.GreaterThanOrEqualTo(0), "Layer 'Character' must exist.");
+
+            using var zone = new ZoneFixture(Vector3.zero, new Vector2(20f, 20f));
+            var created = new List<GameObject>();
+            try
+            {
+                GameObject player = CreateCollider("Player", characterLayer, new Vector3(1f, 1f, 0f), created, withPlayer: true);
+                // Second collider of the same player (e.g. hitbox child) must not duplicate the entry.
+                var hitbox = new GameObject("Hitbox") { layer = characterLayer };
+                hitbox.transform.SetParent(player.transform, false);
+                hitbox.AddComponent<BoxCollider2D>().isTrigger = true;
+
+                CreateCollider("Wall", 0, new Vector3(2f, 2f, 0f), created, withPlayer: false);
+                CreateCollider("Enemy", characterLayer, new Vector3(-2f, 2f, 0f), created, withPlayer: false);
+                CreateCollider("PlayerOnWrongLayer", 0, new Vector3(3f, -3f, 0f), created, withPlayer: true);
+                CreateCollider("PlayerOutside", characterLayer, new Vector3(60f, 0f, 0f), created, withPlayer: true);
+                Physics2D.SyncTransforms();
+
+                var found = new List<PlayerCharacter>();
+                int count = zone.Trigger.CollectOverlappingPlayers(found);
+
+                Assert.That(count, Is.EqualTo(1));
+                Assert.That(found.Count, Is.EqualTo(1));
+                Assert.That(found[0].gameObject, Is.SameAs(player));
+            }
+            finally
+            {
+                foreach (var go in created) UnityEngine.Object.DestroyImmediate(go);
+            }
+        }
+
+        [Test]
+        public void CanAwardCredit_WithoutNetworkRunner_IsFalse_SoNoPeerPollsPhysicsWithoutAuthority()
+        {
+            using var zone = new ZoneFixture(Vector3.zero, new Vector2(20f, 20f));
+            Assert.That(zone.Trigger.CanAwardCredit(), Is.False);
+        }
+
+        [Test]
+        public void IsPollDue_ThrottlesPollingToTheConfiguredInterval()
+        {
+            using var zone = new ZoneFixture(Vector3.zero, new Vector2(20f, 20f));
+            Assert.That(zone.Trigger.IsPollDue(10f), Is.True, "First evaluation is always due.");
+            Assert.That(zone.Trigger.IsPollDue(10f + RaidZoneTrigger.PollIntervalSeconds * 0.5f), Is.False);
+            Assert.That(zone.Trigger.IsPollDue(10f + RaidZoneTrigger.PollIntervalSeconds), Is.True);
+        }
+
+        private static GameObject CreateCollider(string name, int layer, Vector3 position, List<GameObject> created, bool withPlayer)
+        {
+            var go = new GameObject(name) { layer = layer };
+            go.transform.position = position;
+            go.AddComponent<BoxCollider2D>().size = Vector2.one;
+            if (withPlayer) go.AddComponent<PlayerCharacter>();
+            created.Add(go);
+            return go;
+        }
+
+        private sealed class StubDefeatSource : MonoBehaviour, IMissionProgressDefeatSource
+        {
+            public string StubZoneId;
+            public EntityId Id => default;
+            public string TargetId => "skeleton";
+            public string ZoneId => StubZoneId;
+            public int DefeatProgressAmount => 1;
+        }
+
+        private sealed class ZoneFixture : IDisposable
+        {
+            public GameObject Root { get; }
+            public RaidZoneTrigger Trigger { get; }
+
+            public ZoneFixture(Vector3 position, Vector2 size)
+            {
+                Root = new GameObject("Zone_Catacombs_Main");
+                Root.transform.position = position;
+                Root.AddComponent<BoxCollider2D>().size = size;
+                Trigger = Root.AddComponent<RaidZoneTrigger>();
+                Trigger.ZoneId = "Catacombs_Main";
+                Trigger.Register();
+            }
+
+            public void Dispose()
+            {
+                Trigger.Unregister();
+                UnityEngine.Object.DestroyImmediate(Root);
             }
         }
     }

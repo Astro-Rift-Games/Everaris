@@ -59,5 +59,11 @@ public enum StashOperationResult
     InventoryMigrationRequired,
 
     /// <summary>The backend does not offer the item this week (ITEM_NOT_OFFERED on a gem purchase).</summary>
-    ItemNotOffered
+    ItemNotOffered,
+
+    /// <summary>The mission is closed (claimed or abandoned) for the current rotation and cannot be accepted again until the next one.</summary>
+    BlockedInCurrentRotation,
+
+    /// <summary>The contract has a claim awaiting confirmation from the backend: it cannot be abandoned or reclaimed from scratch (FIX-104 N5).</summary>
+    ClaimPending
 }

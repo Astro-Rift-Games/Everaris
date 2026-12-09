@@ -17,6 +17,9 @@ public class MissionInstanceState
 
     public string ClosedRotationWindowId = string.Empty;
 
+    /// <summary>A claim whose outcome is unknown (FIX-104 N1); persisted, and while set the contract is never reopened or abandoned.</summary>
+    public PendingMissionClaim PendingClaim;
+
     public MissionInstanceState(
         MissionId missionId,
         MissionState initialState = MissionState.Activa,

@@ -44,6 +44,10 @@ namespace Grimhold.Backend
         public string lootId;
         public int    amount;
         public EquipmentInstanceData instance;
+        /// <summary>Wire provenance of a stackable from inventory schema 7: <c>town</c> | <c>dungeon</c>. Null on equipment, gems and older schemas.</summary>
+        public string origin;
+        /// <summary>The expedition (backend raid id) a <c>dungeon</c> unit was acquired in; empty for <c>town</c>.</summary>
+        public string expeditionId;
     }
 
     /// <summary>The equipment assignment slots on the character loadout.</summary>
@@ -273,6 +277,9 @@ namespace Grimhold.Backend
         public string lootId;
         public int amount;
         public long unitPrice;
+        /// <summary>Provenance of the sold stackable (schema 7); a buy-back restores it.</summary>
+        public string origin;
+        public string expeditionId;
     }
 
     [Serializable]

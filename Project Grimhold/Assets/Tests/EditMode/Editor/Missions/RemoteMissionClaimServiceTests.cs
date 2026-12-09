@@ -13,6 +13,7 @@ namespace Tests.EditMode.Missions
         private const string CatalogAssetPath = "Assets/Scriptable Objects/Missions/MissionDefinitionCatalog.asset";
 
         private readonly List<UnityEngine.Object> _created = new();
+        private FakeMissionClock _clock;
 
         private sealed class FakeMissionClock : IMissionClock
         {
@@ -81,6 +82,46 @@ namespace Tests.EditMode.Missions
         }
 
         [Test]
+        public void ClaimMissionAsync_WhenResetIsCrossedDuringBackendAwait_StampsTheWindowOfTheClaimKey()
+        {
+            var (store, service, mission, _) = CreateRig(initialCurrency: 100, initialRevision: 1);
+            string sentClaimKey = null;
+
+            service.Initialize(
+                store,
+                (txId, missionId, claimKey, _) =>
+                {
+                    sentClaimKey = claimKey;
+                    // The global reset (00:00 UTC) happens while the backend call is in flight.
+                    _clock.UtcNow = new DateTimeOffset(2026, 11, 25, 0, 0, 30, TimeSpan.Zero);
+                    return Task.FromResult((true, new ClaimMissionResult
+                    {
+                        alreadySecured = false,
+                        transactionId = txId,
+                        missionId = missionId,
+                        claimKey = claimKey,
+                        goldGranted = 20,
+                        currency = 120,
+                        revision = 2
+                    }, default(BackendError)));
+                },
+                () => Task.FromResult(true));
+
+            var (result, _) = service.ClaimMissionAsync(mission).GetAwaiter().GetResult();
+
+            Assert.That(result, Is.EqualTo(StashOperationResult.Success));
+            Assert.That(sentClaimKey, Is.EqualTo("CON_E_001:2026-11-24T00:00Z"));
+            var instance = store.GetActiveMissions()[0];
+            Assert.That(instance.State, Is.EqualTo(MissionState.Reclamada));
+            Assert.That(instance.ClosedRotationWindowId, Is.EqualTo("2026-11-24T00:00Z"),
+                "The closed window must be the one of the backend claim key, not the window after the await.");
+            Assert.That(
+                MissionLifecycleRules.IsBlockedInCurrentRotation(mission.Type, instance, store.GetCurrentDailyRotationWindow().WindowId),
+                Is.False,
+                "The claim belongs to the previous rotation, so the daily is available again in the new one.");
+        }
+
+        [Test]
         public void ClaimMissionAsync_NetworkRetryReusesTransactionId_AndHandlesAlreadySecuredWithoutDoubleGold()
         {
             var (store, service, mission, _) = CreateRig(initialCurrency: 100, initialRevision: 2);
@@ -137,10 +178,10 @@ namespace Tests.EditMode.Missions
             Assert.That(store.GetActiveMissions()[0].State, Is.EqualTo(MissionState.Reclamada));
         }
 
-        [TestCase("MISSION_ALREADY_CLAIMED", StashOperationResult.AlreadyApplied)]
         [TestCase("REVISION_CONFLICT", StashOperationResult.InvalidInventory)]
         [TestCase("RESERVATION_PENDING", StashOperationResult.ReservationPending)]
         [TestCase("MISSION_NOT_FOUND", StashOperationResult.InvalidInventory)]
+        // MISSION_ALREADY_CLAIMED is not here: it closes the contract locally (MissionClaimDeliveryTests, FIX-104 N1).
         public void ClaimMissionAsync_BackendRejectionLeavesMissionUnclaimedAndTriggersReconciliation(
             string errorCode,
             StashOperationResult expectedResult)
@@ -270,6 +311,7 @@ namespace Tests.EditMode.Missions
             repo.TrySave(snapshot, out _);
 
             var clock = new FakeMissionClock(new DateTimeOffset(2026, 11, 24, 15, 0, 0, TimeSpan.Zero));
+            _clock = clock;
             var store = new LocalProfileStore(repo, profileId, lootCatalog: lootCatalog, missionCatalog: catalog, missionClock: clock);
 
             var serviceGo = Track(new GameObject("TestRemoteMissionClaimService"));

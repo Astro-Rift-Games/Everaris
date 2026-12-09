@@ -61,6 +61,9 @@ namespace Grimhold.Backend
         public string lootId;
         public int amount;
         public WeaponInstanceModifiersData modifiers;
+        /// <summary>Schema 7 provenance of a carried stackable (<c>town</c> | <c>dungeon</c>); absent on equipment and older snapshots.</summary>
+        public string origin;
+        public string expeditionId;
     }
 
     [Serializable]

@@ -30,7 +30,7 @@ public sealed class InventoryProtocolSlotTests
         using var post = InventoryProtocol.Create("http://localhost/inventory", "POST");
         using var delete = InventoryProtocol.Delete("http://localhost/inventory");
         foreach (var request in new[] { get, post, delete })
-            Assert.That(request.GetRequestHeader("X-Grimhold-Inventory-Protocol"), Is.EqualTo("6"));
+            Assert.That(request.GetRequestHeader("X-Grimhold-Inventory-Protocol"), Is.EqualTo("7"));
     }
 
     [Test]

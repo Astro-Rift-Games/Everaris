@@ -91,7 +91,8 @@ public sealed class LocalProfileSnapshot
         {
             var clonedMission = new MissionInstanceState(mission.MissionId, mission.State, mission.ClosedRotationWindowId)
             {
-                CurrentPhaseIndex = mission.CurrentPhaseIndex
+                CurrentPhaseIndex = mission.CurrentPhaseIndex,
+                PendingClaim = mission.PendingClaim
             };
             foreach (var kvp in mission.ObjectiveProgress)
             {

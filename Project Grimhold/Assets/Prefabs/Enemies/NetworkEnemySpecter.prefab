@@ -309,10 +309,6 @@ PrefabInstance:
       value: 0
       objectReference: {fileID: 0}
     - target: {fileID: -2736405989838392395, guid: be065b8028b5c3446a4e981ab29a28a1, type: 3}
-      propertyPath: _zoneId
-      value: catacombs
-      objectReference: {fileID: 0}
-    - target: {fileID: -2736405989838392395, guid: be065b8028b5c3446a4e981ab29a28a1, type: 3}
       propertyPath: _targetId
       value: specter
       objectReference: {fileID: 0}

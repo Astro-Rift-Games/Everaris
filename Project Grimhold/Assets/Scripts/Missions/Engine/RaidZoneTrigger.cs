@@ -17,9 +17,17 @@ public sealed class RaidZoneTrigger : MonoBehaviour
     private string _zoneId = "Catacombs_Main";
 
     private readonly HashSet<string> _triggeredProfileIds = new();
+    /// <summary>Minimum seconds between authoritative overlap polls (credit is not latency sensitive).</summary>
+    internal const float PollIntervalSeconds = 0.25f;
+    private const string PlayerLayerName = "Character";
+
     private Collider2D _collider;
-    private readonly ContactFilter2D _contactFilter = new ContactFilter2D().NoFilter();
+    private ContactFilter2D _contactFilter;
+    private bool _contactFilterReady;
     private readonly List<Collider2D> _overlapBuffer = new(8);
+    private readonly List<PlayerCharacter> _playerBuffer = new(4);
+    private NetworkRunner _runner;
+    private float _nextPollTime = float.NegativeInfinity;
 
     public string ZoneId
     {
@@ -47,15 +55,91 @@ public sealed class RaidZoneTrigger : MonoBehaviour
 
     private void OnEnable()
     {
+        Register();
+    }
+
+    private void OnDisable()
+    {
+        Unregister();
+    }
+
+    internal void Register()
+    {
         if (!ActiveTriggers.Contains(this))
         {
             ActiveTriggers.Add(this);
         }
     }
 
-    private void OnDisable()
+    internal void Unregister()
     {
         ActiveTriggers.Remove(this);
+    }
+
+    /// <summary>
+    /// Exploration credit is committed by State Authority only, so only the peer that runs the
+    /// authoritative simulation needs to poll the physics scene.
+    /// </summary>
+    internal bool CanAwardCredit()
+    {
+        if (_runner == null || !_runner.IsRunning)
+        {
+            _runner = NetworkRunner.GetRunnerForGameObject(gameObject);
+        }
+
+        return _runner != null && _runner.IsRunning && _runner.IsServer;
+    }
+
+    internal bool IsPollDue(float now)
+    {
+        if (now < _nextPollTime)
+        {
+            return false;
+        }
+
+        _nextPollTime = now + PollIntervalSeconds;
+        return true;
+    }
+
+    /// <summary>
+    /// Collects the distinct <see cref="PlayerCharacter"/>s whose colliders overlap this volume.
+    /// Only the player layer is queried, so walls, props and projectiles never reach the component lookup.
+    /// </summary>
+    internal int CollectOverlappingPlayers(List<PlayerCharacter> results)
+    {
+        results.Clear();
+        if (_collider == null) _collider = GetComponent<Collider2D>();
+        if (_collider == null) return 0;
+
+        EnsureContactFilter();
+        int count = _collider.Overlap(_contactFilter, _overlapBuffer);
+        for (int i = 0; i < count; i++)
+        {
+            Collider2D other = _overlapBuffer[i];
+            if (other == null) continue;
+
+            PlayerCharacter player = other.GetComponentInParent<PlayerCharacter>();
+            if (player != null && !results.Contains(player))
+            {
+                results.Add(player);
+            }
+        }
+
+        _overlapBuffer.Clear();
+        return results.Count;
+    }
+
+    private void EnsureContactFilter()
+    {
+        if (_contactFilterReady) return;
+
+        _contactFilter = new ContactFilter2D
+        {
+            useTriggers = true,
+            useLayerMask = true,
+            layerMask = LayerMask.GetMask(PlayerLayerName)
+        };
+        _contactFilterReady = true;
     }
 
     private void Start()
@@ -66,6 +150,13 @@ public sealed class RaidZoneTrigger : MonoBehaviour
     private void FixedUpdate()
     {
         if (_triggeredProfileIds.Count >= RaidSessionRules.MaxParticipants)
+        {
+            return;
+        }
+
+        // Credit is committed by State Authority only; other peers must not scan the physics scene.
+        // Throttle first so the runner lookup also runs at most once per poll interval.
+        if (!IsPollDue(Time.fixedTime) || !CanAwardCredit())
         {
             return;
         }
@@ -88,21 +179,13 @@ public sealed class RaidZoneTrigger : MonoBehaviour
     /// </summary>
     public void EvaluateOverlappingPlayers()
     {
-        if (_collider == null) _collider = GetComponent<Collider2D>();
-        if (_collider == null) return;
-
-        int count = _collider.Overlap(_contactFilter, _overlapBuffer);
+        int count = CollectOverlappingPlayers(_playerBuffer);
         for (int i = 0; i < count; i++)
         {
-            var other = _overlapBuffer[i];
-            if (other == null) continue;
-            var player = other.GetComponentInParent<PlayerCharacter>();
-            if (player != null)
-            {
-                TryTriggerExploration(player);
-            }
+            TryTriggerExploration(_playerBuffer[i]);
         }
-        _overlapBuffer.Clear();
+
+        _playerBuffer.Clear();
     }
 
     /// <summary>
@@ -115,7 +198,7 @@ public sealed class RaidZoneTrigger : MonoBehaviour
         if (_collider == null) return false;
 
         Vector2 playerPos = player.transform.position;
-        if (_collider.OverlapPoint(playerPos) || _collider.bounds.Contains(playerPos))
+        if (ContainsPoint(playerPos))
         {
             return true;
         }
@@ -164,7 +247,21 @@ public sealed class RaidZoneTrigger : MonoBehaviour
     {
         if (_collider == null) _collider = GetComponent<Collider2D>();
         if (_collider == null) return false;
-        return _collider.OverlapPoint(worldPosition) || _collider.bounds.Contains(worldPosition);
+
+        // Box volumes (the authored zone shape) are tested analytically in local space so rotation,
+        // scale and offset are exact without depending on physics transform sync.
+        if (_collider is BoxCollider2D box)
+        {
+            Vector2 local = transform.InverseTransformPoint(
+                new Vector3(worldPosition.x, worldPosition.y, transform.position.z));
+            Vector2 delta = local - box.offset;
+            Vector2 half = box.size * 0.5f;
+            return Mathf.Abs(delta.x) <= half.x && Mathf.Abs(delta.y) <= half.y;
+        }
+
+        // Other shapes rely on the collider's own geometry; AABB bounds would over-include their corners.
+        Physics2D.SyncTransforms();
+        return _collider.OverlapPoint(worldPosition);
     }
 
     /// <summary>

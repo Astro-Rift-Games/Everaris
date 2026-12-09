@@ -451,7 +451,7 @@ public sealed class DamageResolver : NetworkBehaviour, IDamageResolver
         }
     }
 
-    private static string ResolveDefeatZoneId(IMissionProgressDefeatSource source)
+    internal static string ResolveDefeatZoneId(IMissionProgressDefeatSource source)
     {
         if (source == null)
         {

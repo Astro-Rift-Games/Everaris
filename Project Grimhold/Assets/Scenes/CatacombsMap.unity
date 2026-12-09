@@ -60852,7 +60852,6 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::RaidZoneTrigger
   _zoneId: Catacombs_Main
-  _duoProximityRadius: 35
 --- !u!61 &1320057265
 BoxCollider2D:
   m_ObjectHideFlags: 0
