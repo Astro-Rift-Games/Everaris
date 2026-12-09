@@ -14,7 +14,8 @@ public struct RewardDefinition
         Gold,
         Item,
         Equipment,
-        Ability
+        Ability,
+        RandomGem
     }
 
     [Tooltip("Type of reward.")]
