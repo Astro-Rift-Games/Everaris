@@ -1,0 +1,32 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: dab979827fb1bb84fab3459d00f30f10, type: 3}
+  m_Name: NarrativeChain_Placeholder_01
+  m_EditorClassIdentifier: Assembly-CSharp::NarrativeChainDefinition
+  _chainId: CHAIN_PLACEHOLDER_01
+  _displayName: '[PLACEHOLDER] Ecos en las Catacumbas'
+  _npcId: town_trainer_npc
+  _isPlaceholder: 1
+  _steps:
+  - _mission: {fileID: 11400000, guid: 6ade111df7543e947a2acdc34a573440, type: 2}
+    _offerDialogue: {fileID: 11400000, guid: c3be666a589d176479bc8238e3a8ff3a, type: 2}
+    _inProgressDialogue: {fileID: 11400000, guid: 95977cd36190ab341b95404cfb0495e9, type: 2}
+    _readyToClaimDialogue: {fileID: 11400000, guid: 5cc6bf6894d1a184d9ff85450af87ffb, type: 2}
+  - _mission: {fileID: 11400000, guid: ee02e282159bb8740b863a88a2860e6b, type: 2}
+    _offerDialogue: {fileID: 11400000, guid: 48a68efa7bc53ac4d9276fcf5a3e651e, type: 2}
+    _inProgressDialogue: {fileID: 11400000, guid: 15397a4bcb4fab941ae2385a500093c9, type: 2}
+    _readyToClaimDialogue: {fileID: 11400000, guid: 9651452c89744f4438901569eee16025, type: 2}
+  - _mission: {fileID: 11400000, guid: 060b16fe7d3f26b40af51a893429e98c, type: 2}
+    _offerDialogue: {fileID: 11400000, guid: 1f25419f528174b40801eb2f1d6a9771, type: 2}
+    _inProgressDialogue: {fileID: 11400000, guid: 64f131e7e1523824eaf68a6534d34e60, type: 2}
+    _readyToClaimDialogue: {fileID: 11400000, guid: 8f861a4c6b082ee4ea7a29e81b327e92, type: 2}
+  _completedDialogue: {fileID: 11400000, guid: 2716684a95c6da24596d001de112a998, type: 2}

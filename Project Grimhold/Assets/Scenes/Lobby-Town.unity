@@ -888,7 +888,8 @@ PrefabInstance:
       propertyPath: m_Name
       value: WwiseGlobal
       objectReference: {fileID: 0}
-    m_RemovedComponents: []
+    m_RemovedComponents:
+    - {fileID: 7282163255964194164, guid: f12a4dbd96df044a5ada60478b61b311, type: 3}
     m_RemovedGameObjects: []
     m_AddedGameObjects: []
     m_AddedComponents: []
@@ -952,8 +953,34 @@ PrefabInstance:
     m_RemovedComponents: []
     m_RemovedGameObjects: []
     m_AddedGameObjects: []
-    m_AddedComponents: []
+    m_AddedComponents:
+    - targetCorrespondingSourceObject: {fileID: 7255589387587354951, guid: c47bf09d9de84996bf7a89a0de550370, type: 3}
+      insertIndex: -1
+      addedObject: {fileID: 471751193}
   m_SourcePrefab: {fileID: 100100000, guid: c47bf09d9de84996bf7a89a0de550370, type: 3}
+--- !u!1 &471751192 stripped
+GameObject:
+  m_CorrespondingSourceObject: {fileID: 7255589387587354951, guid: c47bf09d9de84996bf7a89a0de550370, type: 3}
+  m_PrefabInstance: {fileID: 471751191}
+  m_PrefabAsset: {fileID: 0}
+--- !u!114 &471751193
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 471751192}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: d121134ab5d44e14a99c3fab65b005ed, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::TownNarrativeChainNpc
+  _chainDefinition: {fileID: 11400000, guid: a8bc1bccf2699ae40a5d135a09f5c004, type: 2}
+  _npcDisplayName: Entrenador
+  _serviceOptionLabel: Entrenar
+  _missionOptionLabel: "[PLACEHOLDER] Misi\xF3n narrativa"
+  _fallbackPrimarySequence: {fileID: 0}
+  _fallbackSecondarySequence: {fileID: 0}
 --- !u!1 &501158358
 GameObject:
   m_ObjectHideFlags: 0
