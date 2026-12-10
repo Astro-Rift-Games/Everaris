@@ -1,22 +1,22 @@
 {
   "schemaVersion": 1,
-  "rawCommits": 1543,
-  "canonicalEntries": 1540,
+  "rawCommits": 1545,
+  "canonicalEntries": 1542,
   "before": {
+    "Bug Fixes": 264,
+    "Features": 597,
     "Tests": 71,
-    "Features": 596,
     "Documentation": 162,
-    "Bug Fixes": 263,
     "Other Changes": 398,
     "Performance": 2,
     "Architecture & Infrastructure": 34,
     "Refactoring": 17
   },
   "after": {
+    "Bug Fixes": 280,
+    "Features": 741,
     "Tests": 76,
-    "Features": 740,
     "Documentation": 180,
-    "Bug Fixes": 279,
     "Other Changes": 197,
     "Architecture & Infrastructure": 7,
     "Performance": 2,
@@ -25,16 +25,16 @@
   },
   "systemCountsOverlap": true,
   "systems": {
-    "Tests": 990,
+    "Persistence & Backend": 391,
+    "Build & Tooling": 821,
+    "Tests": 992,
+    "Inventory & Loot": 617,
+    "Networking & Sessions": 444,
+    "UI": 412,
+    "World & Visibility": 260,
+    "Documentation": 528,
     "Extraction": 224,
-    "Inventory & Loot": 616,
-    "Networking & Sessions": 443,
-    "UI": 411,
-    "World & Visibility": 259,
-    "Build & Tooling": 819,
-    "Documentation": 527,
     "Combat": 523,
-    "Persistence & Backend": 389,
     "Movement": 128,
     "Input": 40,
     "Audio": 83,
@@ -44,10 +44,10 @@
   },
   "canonical": {
     "sections": {
+      "Bug Fixes": 279,
+      "Features": 740,
       "Tests": 76,
-      "Features": 739,
       "Documentation": 180,
-      "Bug Fixes": 278,
       "Other Changes": 196,
       "Architecture & Infrastructure": 7,
       "Performance": 2,
@@ -55,16 +55,16 @@
       "Refactoring": 30
     },
     "systems": {
-      "Tests": 988,
+      "Persistence & Backend": 391,
+      "Build & Tooling": 819,
+      "Tests": 990,
+      "Inventory & Loot": 617,
+      "Networking & Sessions": 444,
+      "UI": 411,
+      "World & Visibility": 258,
+      "Documentation": 526,
       "Extraction": 224,
-      "Inventory & Loot": 616,
-      "Networking & Sessions": 443,
-      "UI": 410,
-      "World & Visibility": 257,
-      "Build & Tooling": 817,
-      "Documentation": 525,
       "Combat": 521,
-      "Persistence & Backend": 389,
       "Movement": 128,
       "Input": 40,
       "Audio": 83,
@@ -79499,8 +79499,8 @@
       "title": "Unreleased",
       "version": "Unreleased",
       "tag": null,
-      "originalCommits": 666,
-      "canonicalEntries": 666
+      "originalCommits": 668,
+      "canonicalEntries": 668
     },
     {
       "key": "v0.5.0",
@@ -79544,6 +79544,1106 @@
     }
   ],
   "commits": [
+    {
+      "sha": "a8eb5b79433fe419160ffec7cdbb604aab7631d1",
+      "url": "https://github.com/Astro-Rift-Games/ProjectGrimhold/commit/a8eb5b79433fe419160ffec7cdbb604aab7631d1",
+      "subject": "fix(tools): warn when the dev grant cannot reach the Editor's backend",
+      "body": "The dev grant script only writes the local MongoDB, but the Editor can\nplay against the deployed backend (Render). In that case a grant\nreported OK and never reached the character. The Dev Grant window now\nshows a warning while the Editor targets the deployed backend, with\nthe steps to switch: Grimhold > Backend > Use Local Backend, run the\nlocal backend and log in again. The script and its local-only guard\nare unchanged.\n\nTests: DevGrantToolTests.BackendTargetWarning_* (15/15);\nnode --test tools/dev-grant/grant.test.js (14/14). Verified end to\nend against the local backend: materials, test gear and gold reached\nthe session character after the profile reconcile.\n\nDocs: tools/dev-grant/README.md requirements; tracker\nodd/tasks/dev-grant-tools.md L16.\n",
+      "date": "2026-12-09T22:09:34-03:00",
+      "files": [
+        "Project Grimhold/Assets/Editor/DevTools/DevGrantTool.cs",
+        "Project Grimhold/Assets/Editor/DevTools/DevGrantToolWindow.cs",
+        "Project Grimhold/Assets/Tests/EditMode/Editor/Testing/DevGrantToolTests.cs",
+        "odd/tasks/dev-grant-tools.md",
+        "tools/dev-grant/README.md"
+      ],
+      "originalType": "fix",
+      "originalScope": "tools",
+      "originalSection": "Bug Fixes",
+      "breaking": false,
+      "reverts": null,
+      "section": "Bug Fixes",
+      "confidence": "explicit",
+      "systems": [
+        "Persistence & Backend",
+        "Build & Tooling",
+        "Tests"
+      ],
+      "evidence": [
+        {
+          "source": "type",
+          "value": "fix",
+          "supports": "Bug Fixes"
+        },
+        {
+          "source": "message-term",
+          "value": "backend",
+          "supports": "Persistence & Backend"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Editor/DevTools/DevGrantTool.cs",
+          "supports": "Build & Tooling"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Editor/DevTools/DevGrantToolWindow.cs",
+          "supports": "Build & Tooling"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/Testing/DevGrantToolTests.cs",
+          "supports": "Build & Tooling"
+        },
+        {
+          "source": "path",
+          "value": "odd/tasks/dev-grant-tools.md",
+          "supports": "Build & Tooling"
+        },
+        {
+          "source": "path",
+          "value": "tools/dev-grant/README.md",
+          "supports": "Build & Tooling"
+        },
+        {
+          "source": "scope",
+          "value": "tools",
+          "supports": "Build & Tooling"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/Testing/DevGrantToolTests.cs",
+          "supports": "Tests"
+        },
+        {
+          "source": "message-term",
+          "value": "Tests",
+          "supports": "Tests"
+        }
+      ],
+      "diagnostics": [],
+      "generic": false,
+      "secondary": false
+    },
+    {
+      "sha": "afea69dde62618172dd292e9b20a2845a07c6163",
+      "url": "https://github.com/Astro-Rift-Games/ProjectGrimhold/commit/afea69dde62618172dd292e9b20a2845a07c6163",
+      "subject": "feat(ui): explain gem rules and rejections across merchants and Altar",
+      "body": "Second pass of the gem UI communication audit\n(docs/audit_gem_ui_communication_2026-12-09.md, P2 and P3), plus four\ncopy problems found in in-game captures. Rejections now say what\nhappened, why and what to do; previews put the irreversible warning\nlast, right above the confirm; and the gem rules players run into are\nexplained where they hit them.\n\n- Rejections: definitive codes (TRANSACTION_ID_REUSED, retention,\n  INVALID_INVENTORY) ask to prepare the operation again instead of\n  claiming a sync; a store still loading says so instead of reporting\n  an old inventory (INVENTORY_NOT_READY, client-only); the migration\n  text no longer promises that logging in again fixes it; unknown\n  codes use BackendErrorMessages.\n- Units and glossary: every gold amount reads \"N Oro\", ObjectValue is\n  \"Valor de objeto\" next to prices, Engarzar replaces Incrustar (code,\n  GemInstallConfirmation.prefab labels, docs), Costo, Listo, \"empuje\",\n  tú voice, material names written in full.\n- Socketing: the incompatible-gem text and the gem catalog\n  descriptions name the pieces from GemSocketCompatibilityRules; no\n  unlocked socket and all sockets full get different texts that point\n  to the unlocking NPC or the Altar; Raid refusals say why and how\n  long to wait.\n- Fusion lists conventional gems only and names the consumed gems,\n  Origen Pueblo and the secondary chance; imbuing states persistence\n  and its scope once; socket unlock names the slot and price; the\n  Altar states duration, interruption causes, single use and the\n  sacrifice threshold.\n- Shop detail: gem effect and cap (gem effect config assigned on\n  MerchantShopUI.prefab), weekly stock with the reset countdown,\n  buyback rule, Spanish type and \"Rareza\" lines.\n- Tooltips: \"Ranuras: N/M (K libres)\", effect caps, the secondary\n  effect of an installed Perfecta (Town).\n- Dungeon rejection notices use the Negative colour role; the Altar\n  notice carries the tone, so a completed ritual is never red.\n- The 43 GEM_* loot definitions change only their _description;\n  GemCatalogGenerator writes the same rule for new assets.\n\nTests: new GemSocketGuidanceTests, MerchantGemOperationCopyTests,\nRaidGemSocketTextTests; updated merchant, upgrade, install, fusion,\nimbue, Altar, tooltip and HUD suites, plus GemCatalogAssetsTests\n(descriptions follow the rule) and the install modal prefab labels.\nKnown pre-existing failure: MerchantShopUIBoundaryTests\n.Prefab_HeaderHoldsOnlyTheTitleAndClose.\n\nDocs: UiFeedbackArchitecture, RaidInventoryUIArchitecture,\nCommerceArchitecture, ItemInstanceArchitecture; tracker\nodd/tasks/gem-ui-communication-p2-p3.md.\n\nPlayer-Improved: Merchant, Altar and socketing messages now explain why a gem action was refused and what to do next.\nPlayer-Improved: Gem descriptions and tooltips now say which equipment a gem fits, its effect cap and how many sockets are free.\n",
+      "date": "2026-12-09T22:09:26-03:00",
+      "files": [
+        "Project Grimhold/Assets/Prefabs/UI/GemInstallConfirmation.prefab",
+        "Project Grimhold/Assets/Prefabs/UI/MerchantShopUI.prefab",
+        "Project Grimhold/Assets/Scriptable Objects/Loot/Definitions/GEM_AGILITY_FRAGMENT.asset",
+        "Project Grimhold/Assets/Scriptable Objects/Loot/Definitions/GEM_AGILITY_GEM.asset",
+        "Project Grimhold/Assets/Scriptable Objects/Loot/Definitions/GEM_AGILITY_PERFECT.asset",
+        "Project Grimhold/Assets/Scriptable Objects/Loot/Definitions/GEM_AGILITY_SHARD.asset",
+        "Project Grimhold/Assets/Scriptable Objects/Loot/Definitions/GEM_ENERGY_FRAGMENT.asset",
+        "Project Grimhold/Assets/Scriptable Objects/Loot/Definitions/GEM_ENERGY_GEM.asset",
+        "Project Grimhold/Assets/Scriptable Objects/Loot/Definitions/GEM_ENERGY_PERFECT.asset",
+        "Project Grimhold/Assets/Scriptable Objects/Loot/Definitions/GEM_ENERGY_SHARD.asset",
+        "Project Grimhold/Assets/Scriptable Objects/Loot/Definitions/GEM_FIRE_GEM.asset",
+        "Project Grimhold/Assets/Scriptable Objects/Loot/Definitions/GEM_FOCUS_FRAGMENT.asset",
+        "Project Grimhold/Assets/Scriptable Objects/Loot/Definitions/GEM_FOCUS_GEM.asset",
+        "Project Grimhold/Assets/Scriptable Objects/Loot/Definitions/GEM_FOCUS_PERFECT.asset",
+        "Project Grimhold/Assets/Scriptable Objects/Loot/Definitions/GEM_FOCUS_SHARD.asset",
+        "Project Grimhold/Assets/Scriptable Objects/Loot/Definitions/GEM_FORTITUDE_FRAGMENT.asset",
+        "Project Grimhold/Assets/Scriptable Objects/Loot/Definitions/GEM_FORTITUDE_GEM.asset",
+        "Project Grimhold/Assets/Scriptable Objects/Loot/Definitions/GEM_FORTITUDE_PERFECT.asset",
+        "Project Grimhold/Assets/Scriptable Objects/Loot/Definitions/GEM_FORTITUDE_SHARD.asset",
+        "Project Grimhold/Assets/Scriptable Objects/Loot/Definitions/GEM_GUARDIAN_FRAGMENT.asset",
+        "Project Grimhold/Assets/Scriptable Objects/Loot/Definitions/GEM_GUARDIAN_GEM.asset",
+        "Project Grimhold/Assets/Scriptable Objects/Loot/Definitions/GEM_GUARDIAN_PERFECT.asset",
+        "Project Grimhold/Assets/Scriptable Objects/Loot/Definitions/GEM_GUARDIAN_SHARD.asset",
+        "Project Grimhold/Assets/Scriptable Objects/Loot/Definitions/GEM_HEALING_GEM.asset",
+        "Project Grimhold/Assets/Scriptable Objects/Loot/Definitions/GEM_ICE_GEM.asset",
+        "Project Grimhold/Assets/Scriptable Objects/Loot/Definitions/GEM_LIGHTNING_GEM.asset",
+        "Project Grimhold/Assets/Scriptable Objects/Loot/Definitions/GEM_MAGIC_PROTECTION_FRAGMENT.asset",
+        "Project Grimhold/Assets/Scriptable Objects/Loot/Definitions/GEM_MAGIC_PROTECTION_GEM.asset",
+        "Project Grimhold/Assets/Scriptable Objects/Loot/Definitions/GEM_MAGIC_PROTECTION_PERFECT.asset",
+        "Project Grimhold/Assets/Scriptable Objects/Loot/Definitions/GEM_MAGIC_PROTECTION_SHARD.asset",
+        "Project Grimhold/Assets/Scriptable Objects/Loot/Definitions/GEM_MANA_FRAGMENT.asset",
+        "Project Grimhold/Assets/Scriptable Objects/Loot/Definitions/GEM_MANA_GEM.asset",
+        "Project Grimhold/Assets/Scriptable Objects/Loot/Definitions/GEM_MANA_PERFECT.asset",
+        "Project Grimhold/Assets/Scriptable Objects/Loot/Definitions/GEM_MANA_SHARD.asset",
+        "Project Grimhold/Assets/Scriptable Objects/Loot/Definitions/GEM_PHYSICAL_PROTECTION_FRAGMENT.asset",
+        "Project Grimhold/Assets/Scriptable Objects/Loot/Definitions/GEM_PHYSICAL_PROTECTION_GEM.asset",
+        "Project Grimhold/Assets/Scriptable Objects/Loot/Definitions/GEM_PHYSICAL_PROTECTION_PERFECT.asset",
+        "Project Grimhold/Assets/Scriptable Objects/Loot/Definitions/GEM_PHYSICAL_PROTECTION_SHARD.asset",
+        "Project Grimhold/Assets/Scriptable Objects/Loot/Definitions/GEM_RECOVERY_GEM.asset",
+        "Project Grimhold/Assets/Scriptable Objects/Loot/Definitions/GEM_STABILITY_GEM.asset",
+        "Project Grimhold/Assets/Scriptable Objects/Loot/Definitions/GEM_SWIFTNESS_FRAGMENT.asset",
+        "Project Grimhold/Assets/Scriptable Objects/Loot/Definitions/GEM_SWIFTNESS_GEM.asset",
+        "Project Grimhold/Assets/Scriptable Objects/Loot/Definitions/GEM_SWIFTNESS_PERFECT.asset",
+        "Project Grimhold/Assets/Scriptable Objects/Loot/Definitions/GEM_SWIFTNESS_SHARD.asset",
+        "Project Grimhold/Assets/Scriptable Objects/Loot/Definitions/GEM_TOXIC_GEM.asset",
+        "Project Grimhold/Assets/Scripts/Commerce/MerchantTradeBlockReason.cs",
+        "Project Grimhold/Assets/Scripts/Commerce/MerchantTradePreview.cs",
+        "Project Grimhold/Assets/Scripts/Commerce/Upgrades/NpcUpgradeMessages.cs",
+        "Project Grimhold/Assets/Scripts/Commerce/Upgrades/TownUpgradeViewModel.cs",
+        "Project Grimhold/Assets/Scripts/Editor/Loot/GemCatalogGenerator.cs",
+        "Project Grimhold/Assets/Scripts/Player/Presentation/EquipmentTooltipPresentationBuilder.cs",
+        "Project Grimhold/Assets/Scripts/Player/Presentation/EquipmentTooltipView.cs",
+        "Project Grimhold/Assets/Scripts/Player/Presentation/GemEffectText.cs",
+        "Project Grimhold/Assets/Scripts/Player/Presentation/GemInstallFailureContext.cs",
+        "Project Grimhold/Assets/Scripts/Player/Presentation/GemInstallFailureContext.cs.meta",
+        "Project Grimhold/Assets/Scripts/Player/Presentation/GemInstallViewModel.cs",
+        "Project Grimhold/Assets/Scripts/Player/Presentation/GemSocketGuidance.cs",
+        "Project Grimhold/Assets/Scripts/Player/Presentation/GemSocketGuidance.cs.meta",
+        "Project Grimhold/Assets/Scripts/Player/Presentation/LocalPlayerHudBinder.cs",
+        "Project Grimhold/Assets/Scripts/Player/Presentation/MerchantGemOperationFlow.cs",
+        "Project Grimhold/Assets/Scripts/Player/Presentation/MerchantGemOperationText.cs",
+        "Project Grimhold/Assets/Scripts/Player/Presentation/MerchantGemPanel.cs",
+        "Project Grimhold/Assets/Scripts/Player/Presentation/MerchantShopUI.cs",
+        "Project Grimhold/Assets/Scripts/Player/Presentation/MerchantTradeFeedback.cs",
+        "Project Grimhold/Assets/Scripts/Player/Presentation/MerchantUpgradePanel.cs",
+        "Project Grimhold/Assets/Scripts/Player/Presentation/RaidGemSocketSession.cs",
+        "Project Grimhold/Assets/Scripts/Player/Presentation/RaidHudPresenter.cs",
+        "Project Grimhold/Assets/Scripts/Player/Presentation/RaidStatusFeedbackState.cs",
+        "Project Grimhold/Assets/Scripts/Player/Presentation/RaidStatusFeedbackView.cs",
+        "Project Grimhold/Assets/Scripts/Player/Presentation/SocketAltarPanelView.cs",
+        "Project Grimhold/Assets/Scripts/Player/Presentation/SocketAltarPresenter.cs",
+        "Project Grimhold/Assets/Scripts/Player/Presentation/SocketAltarSacrificeOption.cs",
+        "Project Grimhold/Assets/Scripts/Player/Presentation/SocketAltarSession.cs",
+        "Project Grimhold/Assets/Scripts/Player/Presentation/SocketAltarText.cs",
+        "Project Grimhold/Assets/Scripts/Player/Presentation/TownGemFusionSession.cs",
+        "Project Grimhold/Assets/Scripts/Player/Presentation/TownGemInstallSession.cs",
+        "Project Grimhold/Assets/Scripts/Player/Presentation/TownGemOperationsPresentation.cs",
+        "Project Grimhold/Assets/Scripts/Player/Presentation/TownLootGemInstallContextActionProvider.cs",
+        "Project Grimhold/Assets/Scripts/Player/Presentation/TownMerchantTradeSession.cs",
+        "Project Grimhold/Assets/Scripts/Player/Presentation/TownUpgradePresentation.cs",
+        "Project Grimhold/Assets/Scripts/Player/Presentation/TownUpgradeSession.cs",
+        "Project Grimhold/Assets/Tests/EditMode/Editor/Commerce/MerchantGemShopSessionTests.cs",
+        "Project Grimhold/Assets/Tests/EditMode/Editor/Commerce/MerchantShopGemTabPrefabTests.cs",
+        "Project Grimhold/Assets/Tests/EditMode/Editor/Commerce/MerchantShopUIRenderTests.cs",
+        "Project Grimhold/Assets/Tests/EditMode/Editor/Commerce/MerchantTradeFeedbackTests.cs",
+        "Project Grimhold/Assets/Tests/EditMode/Editor/Commerce/MerchantTradePreviewTests.cs",
+        "Project Grimhold/Assets/Tests/EditMode/Editor/Commerce/NpcSocketUnlockTests.cs",
+        "Project Grimhold/Assets/Tests/EditMode/Editor/Commerce/NpcUpgradePreviewTests.cs",
+        "Project Grimhold/Assets/Tests/EditMode/Editor/Commerce/TownUpgradeViewModelTests.cs",
+        "Project Grimhold/Assets/Tests/EditMode/Editor/Loot/GemCatalogAssetsTests.cs",
+        "Project Grimhold/Assets/Tests/EditMode/Editor/Presentation/EquipmentTooltipImbueLineTests.cs",
+        "Project Grimhold/Assets/Tests/EditMode/Editor/Presentation/EquipmentTooltipPresentationBuilderTests.cs",
+        "Project Grimhold/Assets/Tests/EditMode/Editor/Presentation/GemEffectTextTests.cs",
+        "Project Grimhold/Assets/Tests/EditMode/Editor/Presentation/GemInstallViewModelTests.cs",
+        "Project Grimhold/Assets/Tests/EditMode/Editor/Presentation/GemSocketGuidanceTests.cs",
+        "Project Grimhold/Assets/Tests/EditMode/Editor/Presentation/GemSocketGuidanceTests.cs.meta",
+        "Project Grimhold/Assets/Tests/EditMode/Editor/Presentation/ImbueTextTests.cs",
+        "Project Grimhold/Assets/Tests/EditMode/Editor/Presentation/MerchantGemOperationCopyTests.cs",
+        "Project Grimhold/Assets/Tests/EditMode/Editor/Presentation/MerchantGemOperationCopyTests.cs.meta",
+        "Project Grimhold/Assets/Tests/EditMode/Editor/Presentation/PlayerStatusFeedbackTests.cs",
+        "Project Grimhold/Assets/Tests/EditMode/Editor/Presentation/RaidGemSocketTextTests.cs",
+        "Project Grimhold/Assets/Tests/EditMode/Editor/Presentation/RaidGemSocketTextTests.cs.meta",
+        "Project Grimhold/Assets/Tests/EditMode/Editor/Presentation/RaidInventorySlotDataTests.cs",
+        "Project Grimhold/Assets/Tests/EditMode/Editor/Presentation/SlotTooltipHierarchyTests.cs",
+        "Project Grimhold/Assets/Tests/EditMode/Editor/Presentation/SocketAltarPanelAssetTests.cs",
+        "Project Grimhold/Assets/Tests/EditMode/Editor/Presentation/SocketAltarSessionTests.cs",
+        "Project Grimhold/Assets/Tests/EditMode/Editor/Presentation/SocketAltarTextTests.cs",
+        "Project Grimhold/Assets/Tests/EditMode/Editor/Presentation/TownGemFusionSessionTests.cs",
+        "Project Grimhold/Assets/Tests/EditMode/Editor/Presentation/TownGemImbuePresentationTests.cs",
+        "Project Grimhold/Assets/Tests/EditMode/Editor/Presentation/TownGemImbueSessionTests.cs",
+        "Project Grimhold/Assets/Tests/EditMode/Editor/Presentation/TownGemInstallInstanceTests.cs",
+        "Project Grimhold/Assets/Tests/EditMode/Editor/Presentation/TownGemInstallPiecesTests.cs",
+        "Project Grimhold/Assets/Tests/EditMode/Editor/Presentation/TownGemInstallSessionTests.cs",
+        "Project Grimhold/Assets/Tests/EditMode/Editor/Presentation/TownGemOperationsPresentationTests.cs",
+        "Project Grimhold/Assets/Tests/EditMode/Editor/Presentation/TownGemPieceOperationSessionTests.cs",
+        "Project Grimhold/Assets/Tests/EditMode/Editor/Presentation/TownUpgradeSessionTests.cs",
+        "Project Grimhold/Assets/Tests/EditMode/Editor/Stash/LocalLoadoutInventoryReadSourceTests.cs",
+        "Project Grimhold/Assets/Tests/PlayMode/Loot/RaidGemSocketingPlayModeTests.cs",
+        "Project Grimhold/Assets/Tests/PlayMode/Presentation/LobbyStashPresenterPlayModeTests.cs",
+        "Project Grimhold/Assets/Tests/PlayMode/Presentation/RaidInventoryPresenterInteractionTests.cs",
+        "Project Grimhold/Assets/Tests/PlayMode/Presentation/RaidMainHudPlayModeTests.cs",
+        "Project Grimhold/Assets/Tests/PlayMode/Presentation/TownMerchantRejectionPopupPlayModeTests.cs",
+        "Project Grimhold/Assets/Tests/PlayMode/SocketAltarPresentationPlayModeTests.cs",
+        "Project Grimhold/Docs/Architecture/CommerceArchitecture.md",
+        "Project Grimhold/Docs/Architecture/ItemInstanceArchitecture.md",
+        "Project Grimhold/Docs/Architecture/RaidInventoryUIArchitecture.md",
+        "Project Grimhold/Docs/Architecture/UiFeedbackArchitecture.md",
+        "odd/tasks/gem-ui-communication-p2-p3.md"
+      ],
+      "originalType": "feat",
+      "originalScope": "ui",
+      "originalSection": "Features",
+      "breaking": false,
+      "reverts": null,
+      "section": "Features",
+      "confidence": "explicit",
+      "systems": [
+        "Inventory & Loot",
+        "Networking & Sessions",
+        "UI",
+        "World & Visibility",
+        "Persistence & Backend",
+        "Build & Tooling",
+        "Documentation",
+        "Tests"
+      ],
+      "evidence": [
+        {
+          "source": "type",
+          "value": "feat",
+          "supports": "Features"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Scriptable Objects/Loot/Definitions/GEM_AGILITY_FRAGMENT.asset",
+          "supports": "Inventory & Loot"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Scriptable Objects/Loot/Definitions/GEM_AGILITY_GEM.asset",
+          "supports": "Inventory & Loot"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Scriptable Objects/Loot/Definitions/GEM_AGILITY_PERFECT.asset",
+          "supports": "Inventory & Loot"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Scriptable Objects/Loot/Definitions/GEM_AGILITY_SHARD.asset",
+          "supports": "Inventory & Loot"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Scriptable Objects/Loot/Definitions/GEM_ENERGY_FRAGMENT.asset",
+          "supports": "Inventory & Loot"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Scriptable Objects/Loot/Definitions/GEM_ENERGY_GEM.asset",
+          "supports": "Inventory & Loot"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Scriptable Objects/Loot/Definitions/GEM_ENERGY_PERFECT.asset",
+          "supports": "Inventory & Loot"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Scriptable Objects/Loot/Definitions/GEM_ENERGY_SHARD.asset",
+          "supports": "Inventory & Loot"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Scriptable Objects/Loot/Definitions/GEM_FIRE_GEM.asset",
+          "supports": "Inventory & Loot"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Scriptable Objects/Loot/Definitions/GEM_FOCUS_FRAGMENT.asset",
+          "supports": "Inventory & Loot"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Scriptable Objects/Loot/Definitions/GEM_FOCUS_GEM.asset",
+          "supports": "Inventory & Loot"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Scriptable Objects/Loot/Definitions/GEM_FOCUS_PERFECT.asset",
+          "supports": "Inventory & Loot"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Scriptable Objects/Loot/Definitions/GEM_FOCUS_SHARD.asset",
+          "supports": "Inventory & Loot"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Scriptable Objects/Loot/Definitions/GEM_FORTITUDE_FRAGMENT.asset",
+          "supports": "Inventory & Loot"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Scriptable Objects/Loot/Definitions/GEM_FORTITUDE_GEM.asset",
+          "supports": "Inventory & Loot"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Scriptable Objects/Loot/Definitions/GEM_FORTITUDE_PERFECT.asset",
+          "supports": "Inventory & Loot"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Scriptable Objects/Loot/Definitions/GEM_FORTITUDE_SHARD.asset",
+          "supports": "Inventory & Loot"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Scriptable Objects/Loot/Definitions/GEM_GUARDIAN_FRAGMENT.asset",
+          "supports": "Inventory & Loot"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Scriptable Objects/Loot/Definitions/GEM_GUARDIAN_GEM.asset",
+          "supports": "Inventory & Loot"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Scriptable Objects/Loot/Definitions/GEM_GUARDIAN_PERFECT.asset",
+          "supports": "Inventory & Loot"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Scriptable Objects/Loot/Definitions/GEM_GUARDIAN_SHARD.asset",
+          "supports": "Inventory & Loot"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Scriptable Objects/Loot/Definitions/GEM_HEALING_GEM.asset",
+          "supports": "Inventory & Loot"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Scriptable Objects/Loot/Definitions/GEM_ICE_GEM.asset",
+          "supports": "Inventory & Loot"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Scriptable Objects/Loot/Definitions/GEM_LIGHTNING_GEM.asset",
+          "supports": "Inventory & Loot"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Scriptable Objects/Loot/Definitions/GEM_MAGIC_PROTECTION_FRAGMENT.asset",
+          "supports": "Inventory & Loot"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Scriptable Objects/Loot/Definitions/GEM_MAGIC_PROTECTION_GEM.asset",
+          "supports": "Inventory & Loot"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Scriptable Objects/Loot/Definitions/GEM_MAGIC_PROTECTION_PERFECT.asset",
+          "supports": "Inventory & Loot"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Scriptable Objects/Loot/Definitions/GEM_MAGIC_PROTECTION_SHARD.asset",
+          "supports": "Inventory & Loot"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Scriptable Objects/Loot/Definitions/GEM_MANA_FRAGMENT.asset",
+          "supports": "Inventory & Loot"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Scriptable Objects/Loot/Definitions/GEM_MANA_GEM.asset",
+          "supports": "Inventory & Loot"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Scriptable Objects/Loot/Definitions/GEM_MANA_PERFECT.asset",
+          "supports": "Inventory & Loot"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Scriptable Objects/Loot/Definitions/GEM_MANA_SHARD.asset",
+          "supports": "Inventory & Loot"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Scriptable Objects/Loot/Definitions/GEM_PHYSICAL_PROTECTION_FRAGMENT.asset",
+          "supports": "Inventory & Loot"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Scriptable Objects/Loot/Definitions/GEM_PHYSICAL_PROTECTION_GEM.asset",
+          "supports": "Inventory & Loot"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Scriptable Objects/Loot/Definitions/GEM_PHYSICAL_PROTECTION_PERFECT.asset",
+          "supports": "Inventory & Loot"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Scriptable Objects/Loot/Definitions/GEM_PHYSICAL_PROTECTION_SHARD.asset",
+          "supports": "Inventory & Loot"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Scriptable Objects/Loot/Definitions/GEM_RECOVERY_GEM.asset",
+          "supports": "Inventory & Loot"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Scriptable Objects/Loot/Definitions/GEM_STABILITY_GEM.asset",
+          "supports": "Inventory & Loot"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Scriptable Objects/Loot/Definitions/GEM_SWIFTNESS_FRAGMENT.asset",
+          "supports": "Inventory & Loot"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Scriptable Objects/Loot/Definitions/GEM_SWIFTNESS_GEM.asset",
+          "supports": "Inventory & Loot"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Scriptable Objects/Loot/Definitions/GEM_SWIFTNESS_PERFECT.asset",
+          "supports": "Inventory & Loot"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Scriptable Objects/Loot/Definitions/GEM_SWIFTNESS_SHARD.asset",
+          "supports": "Inventory & Loot"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Scriptable Objects/Loot/Definitions/GEM_TOXIC_GEM.asset",
+          "supports": "Inventory & Loot"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Scripts/Editor/Loot/GemCatalogGenerator.cs",
+          "supports": "Inventory & Loot"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Scripts/Player/Presentation/EquipmentTooltipPresentationBuilder.cs",
+          "supports": "Inventory & Loot"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Scripts/Player/Presentation/EquipmentTooltipView.cs",
+          "supports": "Inventory & Loot"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Scripts/Player/Presentation/TownLootGemInstallContextActionProvider.cs",
+          "supports": "Inventory & Loot"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/Loot/GemCatalogAssetsTests.cs",
+          "supports": "Inventory & Loot"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/Presentation/EquipmentTooltipImbueLineTests.cs",
+          "supports": "Inventory & Loot"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/Presentation/EquipmentTooltipPresentationBuilderTests.cs",
+          "supports": "Inventory & Loot"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/Presentation/RaidInventorySlotDataTests.cs",
+          "supports": "Inventory & Loot"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/Stash/LocalLoadoutInventoryReadSourceTests.cs",
+          "supports": "Inventory & Loot"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/PlayMode/Loot/RaidGemSocketingPlayModeTests.cs",
+          "supports": "Inventory & Loot"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/PlayMode/Presentation/RaidInventoryPresenterInteractionTests.cs",
+          "supports": "Inventory & Loot"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Docs/Architecture/RaidInventoryUIArchitecture.md",
+          "supports": "Inventory & Loot"
+        },
+        {
+          "source": "message-term",
+          "value": "inventory",
+          "supports": "Inventory & Loot"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Scripts/Player/Presentation/RaidGemSocketSession.cs",
+          "supports": "Networking & Sessions"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Scripts/Player/Presentation/SocketAltarSession.cs",
+          "supports": "Networking & Sessions"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Scripts/Player/Presentation/TownGemFusionSession.cs",
+          "supports": "Networking & Sessions"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Scripts/Player/Presentation/TownGemInstallSession.cs",
+          "supports": "Networking & Sessions"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Scripts/Player/Presentation/TownMerchantTradeSession.cs",
+          "supports": "Networking & Sessions"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Scripts/Player/Presentation/TownUpgradeSession.cs",
+          "supports": "Networking & Sessions"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/Commerce/MerchantGemShopSessionTests.cs",
+          "supports": "Networking & Sessions"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/Presentation/SocketAltarSessionTests.cs",
+          "supports": "Networking & Sessions"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/Presentation/TownGemFusionSessionTests.cs",
+          "supports": "Networking & Sessions"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/Presentation/TownGemImbueSessionTests.cs",
+          "supports": "Networking & Sessions"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/Presentation/TownGemInstallSessionTests.cs",
+          "supports": "Networking & Sessions"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/Presentation/TownGemPieceOperationSessionTests.cs",
+          "supports": "Networking & Sessions"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/Presentation/TownUpgradeSessionTests.cs",
+          "supports": "Networking & Sessions"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/PlayMode/Presentation/LobbyStashPresenterPlayModeTests.cs",
+          "supports": "Networking & Sessions"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Prefabs/UI/GemInstallConfirmation.prefab",
+          "supports": "UI"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Prefabs/UI/MerchantShopUI.prefab",
+          "supports": "UI"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Scripts/Player/Presentation/EquipmentTooltipPresentationBuilder.cs",
+          "supports": "UI"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Scripts/Player/Presentation/EquipmentTooltipView.cs",
+          "supports": "UI"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Scripts/Player/Presentation/LocalPlayerHudBinder.cs",
+          "supports": "UI"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Scripts/Player/Presentation/MerchantShopUI.cs",
+          "supports": "UI"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Scripts/Player/Presentation/RaidHudPresenter.cs",
+          "supports": "UI"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/Presentation/EquipmentTooltipImbueLineTests.cs",
+          "supports": "UI"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/Presentation/EquipmentTooltipPresentationBuilderTests.cs",
+          "supports": "UI"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/Presentation/SlotTooltipHierarchyTests.cs",
+          "supports": "UI"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/PlayMode/Presentation/RaidMainHudPlayModeTests.cs",
+          "supports": "UI"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Docs/Architecture/UiFeedbackArchitecture.md",
+          "supports": "UI"
+        },
+        {
+          "source": "path",
+          "value": "odd/tasks/gem-ui-communication-p2-p3.md",
+          "supports": "UI"
+        },
+        {
+          "source": "scope",
+          "value": "ui",
+          "supports": "UI"
+        },
+        {
+          "source": "message-term",
+          "value": "ui",
+          "supports": "UI"
+        },
+        {
+          "source": "message-term",
+          "value": "Dungeon",
+          "supports": "World & Visibility"
+        },
+        {
+          "source": "message-term",
+          "value": "persistence",
+          "supports": "Persistence & Backend"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Scripts/Editor/Loot/GemCatalogGenerator.cs",
+          "supports": "Build & Tooling"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/Commerce/MerchantGemShopSessionTests.cs",
+          "supports": "Build & Tooling"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/Commerce/MerchantShopGemTabPrefabTests.cs",
+          "supports": "Build & Tooling"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/Commerce/MerchantShopUIRenderTests.cs",
+          "supports": "Build & Tooling"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/Commerce/MerchantTradeFeedbackTests.cs",
+          "supports": "Build & Tooling"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/Commerce/MerchantTradePreviewTests.cs",
+          "supports": "Build & Tooling"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/Commerce/NpcSocketUnlockTests.cs",
+          "supports": "Build & Tooling"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/Commerce/NpcUpgradePreviewTests.cs",
+          "supports": "Build & Tooling"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/Commerce/TownUpgradeViewModelTests.cs",
+          "supports": "Build & Tooling"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/Loot/GemCatalogAssetsTests.cs",
+          "supports": "Build & Tooling"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/Presentation/EquipmentTooltipImbueLineTests.cs",
+          "supports": "Build & Tooling"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/Presentation/EquipmentTooltipPresentationBuilderTests.cs",
+          "supports": "Build & Tooling"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/Presentation/GemEffectTextTests.cs",
+          "supports": "Build & Tooling"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/Presentation/GemInstallViewModelTests.cs",
+          "supports": "Build & Tooling"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/Presentation/GemSocketGuidanceTests.cs",
+          "supports": "Build & Tooling"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/Presentation/GemSocketGuidanceTests.cs.meta",
+          "supports": "Build & Tooling"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/Presentation/ImbueTextTests.cs",
+          "supports": "Build & Tooling"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/Presentation/MerchantGemOperationCopyTests.cs",
+          "supports": "Build & Tooling"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/Presentation/MerchantGemOperationCopyTests.cs.meta",
+          "supports": "Build & Tooling"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/Presentation/PlayerStatusFeedbackTests.cs",
+          "supports": "Build & Tooling"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/Presentation/RaidGemSocketTextTests.cs",
+          "supports": "Build & Tooling"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/Presentation/RaidGemSocketTextTests.cs.meta",
+          "supports": "Build & Tooling"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/Presentation/RaidInventorySlotDataTests.cs",
+          "supports": "Build & Tooling"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/Presentation/SlotTooltipHierarchyTests.cs",
+          "supports": "Build & Tooling"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/Presentation/SocketAltarPanelAssetTests.cs",
+          "supports": "Build & Tooling"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/Presentation/SocketAltarSessionTests.cs",
+          "supports": "Build & Tooling"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/Presentation/SocketAltarTextTests.cs",
+          "supports": "Build & Tooling"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/Presentation/TownGemFusionSessionTests.cs",
+          "supports": "Build & Tooling"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/Presentation/TownGemImbuePresentationTests.cs",
+          "supports": "Build & Tooling"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/Presentation/TownGemImbueSessionTests.cs",
+          "supports": "Build & Tooling"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/Presentation/TownGemInstallInstanceTests.cs",
+          "supports": "Build & Tooling"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/Presentation/TownGemInstallPiecesTests.cs",
+          "supports": "Build & Tooling"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/Presentation/TownGemInstallSessionTests.cs",
+          "supports": "Build & Tooling"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/Presentation/TownGemOperationsPresentationTests.cs",
+          "supports": "Build & Tooling"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/Presentation/TownGemPieceOperationSessionTests.cs",
+          "supports": "Build & Tooling"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/Presentation/TownUpgradeSessionTests.cs",
+          "supports": "Build & Tooling"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/Stash/LocalLoadoutInventoryReadSourceTests.cs",
+          "supports": "Build & Tooling"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Docs/Architecture/CommerceArchitecture.md",
+          "supports": "Documentation"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Docs/Architecture/ItemInstanceArchitecture.md",
+          "supports": "Documentation"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Docs/Architecture/RaidInventoryUIArchitecture.md",
+          "supports": "Documentation"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Docs/Architecture/UiFeedbackArchitecture.md",
+          "supports": "Documentation"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/Commerce/MerchantGemShopSessionTests.cs",
+          "supports": "Tests"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/Commerce/MerchantShopGemTabPrefabTests.cs",
+          "supports": "Tests"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/Commerce/MerchantShopUIRenderTests.cs",
+          "supports": "Tests"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/Commerce/MerchantTradeFeedbackTests.cs",
+          "supports": "Tests"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/Commerce/MerchantTradePreviewTests.cs",
+          "supports": "Tests"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/Commerce/NpcSocketUnlockTests.cs",
+          "supports": "Tests"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/Commerce/NpcUpgradePreviewTests.cs",
+          "supports": "Tests"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/Commerce/TownUpgradeViewModelTests.cs",
+          "supports": "Tests"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/Loot/GemCatalogAssetsTests.cs",
+          "supports": "Tests"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/Presentation/EquipmentTooltipImbueLineTests.cs",
+          "supports": "Tests"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/Presentation/EquipmentTooltipPresentationBuilderTests.cs",
+          "supports": "Tests"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/Presentation/GemEffectTextTests.cs",
+          "supports": "Tests"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/Presentation/GemInstallViewModelTests.cs",
+          "supports": "Tests"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/Presentation/GemSocketGuidanceTests.cs",
+          "supports": "Tests"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/Presentation/GemSocketGuidanceTests.cs.meta",
+          "supports": "Tests"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/Presentation/ImbueTextTests.cs",
+          "supports": "Tests"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/Presentation/MerchantGemOperationCopyTests.cs",
+          "supports": "Tests"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/Presentation/MerchantGemOperationCopyTests.cs.meta",
+          "supports": "Tests"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/Presentation/PlayerStatusFeedbackTests.cs",
+          "supports": "Tests"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/Presentation/RaidGemSocketTextTests.cs",
+          "supports": "Tests"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/Presentation/RaidGemSocketTextTests.cs.meta",
+          "supports": "Tests"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/Presentation/RaidInventorySlotDataTests.cs",
+          "supports": "Tests"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/Presentation/SlotTooltipHierarchyTests.cs",
+          "supports": "Tests"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/Presentation/SocketAltarPanelAssetTests.cs",
+          "supports": "Tests"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/Presentation/SocketAltarSessionTests.cs",
+          "supports": "Tests"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/Presentation/SocketAltarTextTests.cs",
+          "supports": "Tests"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/Presentation/TownGemFusionSessionTests.cs",
+          "supports": "Tests"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/Presentation/TownGemImbuePresentationTests.cs",
+          "supports": "Tests"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/Presentation/TownGemImbueSessionTests.cs",
+          "supports": "Tests"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/Presentation/TownGemInstallInstanceTests.cs",
+          "supports": "Tests"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/Presentation/TownGemInstallPiecesTests.cs",
+          "supports": "Tests"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/Presentation/TownGemInstallSessionTests.cs",
+          "supports": "Tests"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/Presentation/TownGemOperationsPresentationTests.cs",
+          "supports": "Tests"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/Presentation/TownGemPieceOperationSessionTests.cs",
+          "supports": "Tests"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/Presentation/TownUpgradeSessionTests.cs",
+          "supports": "Tests"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/Stash/LocalLoadoutInventoryReadSourceTests.cs",
+          "supports": "Tests"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/PlayMode/Loot/RaidGemSocketingPlayModeTests.cs",
+          "supports": "Tests"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/PlayMode/Presentation/LobbyStashPresenterPlayModeTests.cs",
+          "supports": "Tests"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/PlayMode/Presentation/RaidInventoryPresenterInteractionTests.cs",
+          "supports": "Tests"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/PlayMode/Presentation/RaidMainHudPlayModeTests.cs",
+          "supports": "Tests"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/PlayMode/Presentation/TownMerchantRejectionPopupPlayModeTests.cs",
+          "supports": "Tests"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/PlayMode/SocketAltarPresentationPlayModeTests.cs",
+          "supports": "Tests"
+        },
+        {
+          "source": "message-term",
+          "value": "Tests",
+          "supports": "Tests"
+        }
+      ],
+      "diagnostics": [],
+      "generic": false,
+      "secondary": false
+    },
     {
       "sha": "5e76bb8b3db067e589bad505b1431305206e6ae0",
       "url": "https://github.com/Astro-Rift-Games/ProjectGrimhold/commit/5e76bb8b3db067e589bad505b1431305206e6ae0",

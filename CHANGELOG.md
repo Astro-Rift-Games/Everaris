@@ -133,6 +133,8 @@ What's new in Project Grimhold. Only changes included in published releases are 
 - Pieces of broken crates and jars get kicked around when you walk through them and fade away after being moved.
 - Failed purchases and gem operations in town now show a clear pop-up, and gem problems in the dungeon show an on-screen notice.
 - Gem tooltips now show the gem's family, size and effect.
+- Merchant, Altar and socketing messages now explain why a gem action was refused and what to do next.
+- Gem descriptions and tooltips now say which equipment a gem fits, its effect cap and how many sockets are free.
 
 ### Fixed
 
