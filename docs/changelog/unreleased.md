@@ -4,32 +4,720 @@
 
 Release: Unreleased
 
-668 original commits; 668 canonical entries.
+670 original commits; 670 canonical entries.
 
 ## Canonical classification
 
-281 features; 186 bug fixes; 2 performance; 4 refactoring; 2 architecture & infrastructure; 90 documentation; 47 tests; 21 maintenance; 35 other changes
+282 features; 187 bug fixes; 2 performance; 4 refactoring; 2 architecture & infrastructure; 90 documentation; 47 tests; 21 maintenance; 35 other changes
 
 | System | Features | Fixes | Refactors / perf | Infrastructure | Secondary | Reverts / other |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: |
 | Abilities | 39 | 20 | 1 | 0 | 13 | 1 |
-| Art & Animation | 57 | 18 | 3 | 0 | 12 | 10 |
+| Art & Animation | 58 | 19 | 3 | 0 | 12 | 10 |
 | Audio | 30 | 5 | 0 | 0 | 8 | 10 |
-| Build & Tooling | 191 | 117 | 5 | 2 | 58 | 7 |
-| Combat | 116 | 50 | 2 | 0 | 36 | 3 |
+| Build & Tooling | 192 | 118 | 5 | 2 | 58 | 7 |
+| Combat | 116 | 51 | 2 | 0 | 36 | 3 |
 | Documentation | 85 | 62 | 1 | 0 | 35 | 2 |
 | Extraction | 45 | 39 | 2 | 0 | 14 | 5 |
 | Input | 4 | 2 | 0 | 1 | 3 | 2 |
-| Inventory & Loot | 152 | 95 | 4 | 2 | 42 | 6 |
-| Movement | 20 | 10 | 0 | 0 | 8 | 1 |
+| Inventory & Loot | 152 | 96 | 4 | 2 | 42 | 6 |
+| Movement | 20 | 11 | 0 | 0 | 8 | 1 |
 | Networking & Sessions | 96 | 64 | 0 | 0 | 26 | 2 |
 | Persistence & Backend | 90 | 81 | 2 | 1 | 28 | 4 |
-| Tests | 234 | 159 | 5 | 2 | 67 | 4 |
+| Tests | 235 | 160 | 5 | 2 | 67 | 4 |
 | UI | 72 | 38 | 2 | 0 | 22 | 9 |
 | Unassigned | 2 | 5 | 1 | 0 | 36 | 2 |
 | World & Visibility | 82 | 38 | 2 | 0 | 12 | 16 |
 
 ## Original commit records
+
+### 6c95e0d0dccca7c8eb4dd702f060053300dde241
+
+[6c95e0d0dccca7c8eb4dd702f060053300dde241](https://github.com/Astro-Rift-Games/ProjectGrimhold/commit/6c95e0d0dccca7c8eb4dd702f060053300dde241)
+
+Date: 2026-12-10T11:42:13-03:00 · Classification: Bug Fixes (explicit) · Systems: Combat, Movement, Inventory & Loot, Art & Animation, Build & Tooling, Tests
+
+Flags: primary or unclassified
+
+#### Original subject
+
+```text
+fix(animation): keep hands, head and held weapons in a natural depth
+```
+
+#### Original body
+
+```text
+On diagonal facings a hand no longer jumps in front of or behind the
+body when the player starts or stops moving, held weapons no longer
+cover the face, and the Rapier's SE thrust stops at the chin.
+
+- Idle and Knockback: on a diagonal the near hand (Main Hand in NE/SE,
+  Off Hand in NW/SW) draws in front of the body and the far hand
+  behind, matching Walk. DirectionalAnimationGenerator gains
+  ResolveIdleHandSortingOrder; Idle_NW/SE, RightHand_Idle_NE/SE/SW and
+  the matching Knockback clips are re-keyed accordingly.
+- PlayerWeaponPresenter: the two-handed support hand follows the
+  weapon's side of the body outside attacks. A new _headRenderer
+  reference (wired on NetworkPlayer) lets the head rise to 27 over held
+  items at rest and through one-handed strikes, and to 32 when the far
+  hand strikes on a south diagonal. The front Main Hand stays in front
+  of the face; two-handed strikes keep the authored head depth.
+- Rapier SE: the generator scales the hand's lift above its rest height
+  to 0.3 of the rotated south thrust. Other directions keep the pure
+  rotation; attack events are unchanged.
+- Off Hand sets: regenerated because their source signature hashes the
+  Idle clips. Only _retargetSourceSignature changed in Dagger,
+  MagicSword, Rapier, Sword1H and Wand; derived clips are identical
+  apart from Rapier SE.
+
+Tests:
+- DiagonalHandSortingTests: near/far hand depth in diagonal Idle and
+  Knockback.
+- DirectionalAnimationGeneratorTests: idle hand sorting, idle rest at
+  walk depth, Rapier lift lowered only in SE.
+- PlayerWeaponPresentationMathTests: support hand side, head depth
+  rules, south diagonal far hand.
+- AttackPreviewHoldingContractTests: held items never over the head
+  outside attacks, locomotion grip anchors, Rapier SE hand below the
+  eyes.
+- OffHandRetargetingTests: front Off Hand idle depth and head coverage
+  through south strikes.
+
+Player-Fixed: Hands no longer pop in front of or behind your character when you stop moving on a diagonal.
+Player-Fixed: Weapons held in hand no longer cover your character's face, and the rapier thrust no longer reaches the eyes.
+```
+
+#### Changed paths
+
+```text
+Project Grimhold/Assets/Animations/Player/Idle/Idle_NW.anim
+Project Grimhold/Assets/Animations/Player/Idle/Idle_SE.anim
+Project Grimhold/Assets/Animations/Player/Idle/RightHand/RightHand_Idle_NE.anim
+Project Grimhold/Assets/Animations/Player/Idle/RightHand/RightHand_Idle_SE.anim
+Project Grimhold/Assets/Animations/Player/Idle/RightHand/RightHand_Idle_SW.anim
+Project Grimhold/Assets/Animations/Player/Knockback/Knockback_NW.anim
+Project Grimhold/Assets/Animations/Player/Knockback/Knockback_SE.anim
+Project Grimhold/Assets/Animations/Player/Knockback/RightHand/RightHand_Knockback_NE.anim
+Project Grimhold/Assets/Animations/Player/Knockback/RightHand/RightHand_Knockback_SE.anim
+Project Grimhold/Assets/Animations/Player/Knockback/RightHand/RightHand_Knockback_SW.anim
+Project Grimhold/Assets/Animations/Weapons/Directional/Rapier/Rapier_Attack_SE.anim
+Project Grimhold/Assets/Animations/Weapons/Directional/Rapier/Rapier_Attack_SE_OffHand.anim
+Project Grimhold/Assets/Editor/Animation/DirectionalAnimationGenerator.cs
+Project Grimhold/Assets/Prefabs/NetworkPlayer.prefab
+Project Grimhold/Assets/Scriptable Objects/Loot/AttackAnimationSets/Dagger_OffHand.asset
+Project Grimhold/Assets/Scriptable Objects/Loot/AttackAnimationSets/MagicSword_OffHand.asset
+Project Grimhold/Assets/Scriptable Objects/Loot/AttackAnimationSets/Rapier_OffHand.asset
+Project Grimhold/Assets/Scriptable Objects/Loot/AttackAnimationSets/Sword1H_OffHand.asset
+Project Grimhold/Assets/Scriptable Objects/Loot/AttackAnimationSets/Wand_OffHand.asset
+Project Grimhold/Assets/Scripts/Player/Presentation/PlayerWeaponPresentationMath.cs
+Project Grimhold/Assets/Scripts/Player/Presentation/PlayerWeaponPresenter.cs
+Project Grimhold/Assets/Tests/EditMode/Editor/AttackAnimationValidator/AttackPreviewHoldingContractTests.cs
+Project Grimhold/Assets/Tests/EditMode/Editor/Combat/OffHandRetargetingTests.cs
+Project Grimhold/Assets/Tests/EditMode/Editor/Player/Presentation/DiagonalHandSortingTests.cs
+Project Grimhold/Assets/Tests/EditMode/Editor/Player/Presentation/DiagonalHandSortingTests.cs.meta
+Project Grimhold/Assets/Tests/EditMode/Editor/Player/Presentation/DirectionalAnimationGeneratorTests.cs
+Project Grimhold/Assets/Tests/EditMode/Editor/Presentation/PlayerWeaponPresentationMathTests.cs
+```
+
+#### Classification evidence
+
+- type → Bug Fixes: fix
+- path → Combat: Project Grimhold/Assets/Animations/Weapons/Directional/Rapier/Rapier\_Attack\_SE.anim
+- path → Combat: Project Grimhold/Assets/Animations/Weapons/Directional/Rapier/Rapier\_Attack\_SE\_OffHand.anim
+- path → Combat: Project Grimhold/Assets/Scriptable Objects/Loot/AttackAnimationSets/Dagger\_OffHand.asset
+- path → Combat: Project Grimhold/Assets/Scriptable Objects/Loot/AttackAnimationSets/MagicSword\_OffHand.asset
+- path → Combat: Project Grimhold/Assets/Scriptable Objects/Loot/AttackAnimationSets/Rapier\_OffHand.asset
+- path → Combat: Project Grimhold/Assets/Scriptable Objects/Loot/AttackAnimationSets/Sword1H\_OffHand.asset
+- path → Combat: Project Grimhold/Assets/Scriptable Objects/Loot/AttackAnimationSets/Wand\_OffHand.asset
+- path → Combat: Project Grimhold/Assets/Scripts/Player/Presentation/PlayerWeaponPresentationMath.cs
+- path → Combat: Project Grimhold/Assets/Scripts/Player/Presentation/PlayerWeaponPresenter.cs
+- path → Combat: Project Grimhold/Assets/Tests/EditMode/Editor/AttackAnimationValidator/AttackPreviewHoldingContractTests.cs
+- path → Combat: Project Grimhold/Assets/Tests/EditMode/Editor/Combat/OffHandRetargetingTests.cs
+- path → Combat: Project Grimhold/Assets/Tests/EditMode/Editor/Presentation/PlayerWeaponPresentationMathTests.cs
+- message-term → Combat: weapons
+- message-term → Movement: locomotion
+- path → Inventory &amp; Loot: Project Grimhold/Assets/Scriptable Objects/Loot/AttackAnimationSets/Dagger\_OffHand.asset
+- path → Inventory &amp; Loot: Project Grimhold/Assets/Scriptable Objects/Loot/AttackAnimationSets/MagicSword\_OffHand.asset
+- path → Inventory &amp; Loot: Project Grimhold/Assets/Scriptable Objects/Loot/AttackAnimationSets/Rapier\_OffHand.asset
+- path → Inventory &amp; Loot: Project Grimhold/Assets/Scriptable Objects/Loot/AttackAnimationSets/Sword1H\_OffHand.asset
+- path → Inventory &amp; Loot: Project Grimhold/Assets/Scriptable Objects/Loot/AttackAnimationSets/Wand\_OffHand.asset
+- path → Art &amp; Animation: Project Grimhold/Assets/Animations/Player/Idle/Idle\_NW.anim
+- path → Art &amp; Animation: Project Grimhold/Assets/Animations/Player/Idle/Idle\_SE.anim
+- path → Art &amp; Animation: Project Grimhold/Assets/Animations/Player/Idle/RightHand/RightHand\_Idle\_NE.anim
+- path → Art &amp; Animation: Project Grimhold/Assets/Animations/Player/Idle/RightHand/RightHand\_Idle\_SE.anim
+- path → Art &amp; Animation: Project Grimhold/Assets/Animations/Player/Idle/RightHand/RightHand\_Idle\_SW.anim
+- path → Art &amp; Animation: Project Grimhold/Assets/Animations/Player/Knockback/Knockback\_NW.anim
+- path → Art &amp; Animation: Project Grimhold/Assets/Animations/Player/Knockback/Knockback\_SE.anim
+- path → Art &amp; Animation: Project Grimhold/Assets/Animations/Player/Knockback/RightHand/RightHand\_Knockback\_NE.anim
+- path → Art &amp; Animation: Project Grimhold/Assets/Animations/Player/Knockback/RightHand/RightHand\_Knockback\_SE.anim
+- path → Art &amp; Animation: Project Grimhold/Assets/Animations/Player/Knockback/RightHand/RightHand\_Knockback\_SW.anim
+- path → Art &amp; Animation: Project Grimhold/Assets/Animations/Weapons/Directional/Rapier/Rapier\_Attack\_SE.anim
+- path → Art &amp; Animation: Project Grimhold/Assets/Animations/Weapons/Directional/Rapier/Rapier\_Attack\_SE\_OffHand.anim
+- path → Art &amp; Animation: Project Grimhold/Assets/Editor/Animation/DirectionalAnimationGenerator.cs
+- path → Art &amp; Animation: Project Grimhold/Assets/Scriptable Objects/Loot/AttackAnimationSets/Dagger\_OffHand.asset
+- path → Art &amp; Animation: Project Grimhold/Assets/Scriptable Objects/Loot/AttackAnimationSets/MagicSword\_OffHand.asset
+- path → Art &amp; Animation: Project Grimhold/Assets/Scriptable Objects/Loot/AttackAnimationSets/Rapier\_OffHand.asset
+- path → Art &amp; Animation: Project Grimhold/Assets/Scriptable Objects/Loot/AttackAnimationSets/Sword1H\_OffHand.asset
+- path → Art &amp; Animation: Project Grimhold/Assets/Scriptable Objects/Loot/AttackAnimationSets/Wand\_OffHand.asset
+- path → Art &amp; Animation: Project Grimhold/Assets/Tests/EditMode/Editor/AttackAnimationValidator/AttackPreviewHoldingContractTests.cs
+- path → Art &amp; Animation: Project Grimhold/Assets/Tests/EditMode/Editor/Player/Presentation/DirectionalAnimationGeneratorTests.cs
+- scope → Art &amp; Animation: animation
+- message-term → Art &amp; Animation: animation
+- path → Build &amp; Tooling: Project Grimhold/Assets/Editor/Animation/DirectionalAnimationGenerator.cs
+- path → Build &amp; Tooling: Project Grimhold/Assets/Tests/EditMode/Editor/AttackAnimationValidator/AttackPreviewHoldingContractTests.cs
+- path → Build &amp; Tooling: Project Grimhold/Assets/Tests/EditMode/Editor/Combat/OffHandRetargetingTests.cs
+- path → Build &amp; Tooling: Project Grimhold/Assets/Tests/EditMode/Editor/Player/Presentation/DiagonalHandSortingTests.cs
+- path → Build &amp; Tooling: Project Grimhold/Assets/Tests/EditMode/Editor/Player/Presentation/DiagonalHandSortingTests.cs.meta
+- path → Build &amp; Tooling: Project Grimhold/Assets/Tests/EditMode/Editor/Player/Presentation/DirectionalAnimationGeneratorTests.cs
+- path → Build &amp; Tooling: Project Grimhold/Assets/Tests/EditMode/Editor/Presentation/PlayerWeaponPresentationMathTests.cs
+- path → Tests: Project Grimhold/Assets/Tests/EditMode/Editor/AttackAnimationValidator/AttackPreviewHoldingContractTests.cs
+- path → Tests: Project Grimhold/Assets/Tests/EditMode/Editor/Combat/OffHandRetargetingTests.cs
+- path → Tests: Project Grimhold/Assets/Tests/EditMode/Editor/Player/Presentation/DiagonalHandSortingTests.cs
+- path → Tests: Project Grimhold/Assets/Tests/EditMode/Editor/Player/Presentation/DiagonalHandSortingTests.cs.meta
+- path → Tests: Project Grimhold/Assets/Tests/EditMode/Editor/Player/Presentation/DirectionalAnimationGeneratorTests.cs
+- path → Tests: Project Grimhold/Assets/Tests/EditMode/Editor/Presentation/PlayerWeaponPresentationMathTests.cs
+- message-term → Tests: Tests
+
+#### Diagnostics
+
+- No classification ambiguity detected.
+
+### 1151cc1048a19ea08c2586bdedbf1ad270e93e16
+
+[1151cc1048a19ea08c2586bdedbf1ad270e93e16](https://github.com/Astro-Rift-Games/ProjectGrimhold/commit/1151cc1048a19ea08c2586bdedbf1ad270e93e16)
+
+Date: 2026-12-10T11:41:32-03:00 · Classification: Features (explicit) · Systems: Art & Animation, Build & Tooling, Tests
+
+Flags: primary or unclassified
+
+#### Original subject
+
+```text
+feat(player): dress characters in a default villager outfit
+```
+
+#### Original body
+
+```text
+Players no longer look bare at the start of a run or after losing their
+gear. A visual-only DefaultCharacterOutfit supplies body and legs
+sprites for all six facings in Idle, Walk, Sprint, Knockback and the
+static directions. PlayerArmorPresenter falls back to it only when the
+Armor or Boots slot has no visual; an equipped item always wins. The
+outfit is not equipment and never enters inventory or persistence.
+
+Wired on NetworkPlayer and SocialPlayer through _defaultOutfit.
+Includes the corrected Aseprite sources and exported sheets under
+ArtSource/VillagerDefault for every direction.
+
+Tests:
+- DefaultCharacterOutfitTests: asset location, frame mappings that
+  cover every direction and motion, sprite and importer parity with the
+  base body, and the prefab references.
+- PlayerArmorPresenterTests: outfit shown with nothing equipped or an
+  unspawned source, per-slot override by equipped Armor/Boots, runtime
+  switching, Helmet/Gloves untouched, missing art hides the layer.
+
+Player-Added: Characters now wear simple villager clothes instead of appearing bare when no armor or boots are equipped.
+```
+
+#### Changed paths
+
+```text
+Project Grimhold/ArtSource/VillagerDefault/aseprite/Villager-N-Directions.aseprite
+Project Grimhold/ArtSource/VillagerDefault/aseprite/Villager-N-Idle.aseprite
+Project Grimhold/ArtSource/VillagerDefault/aseprite/Villager-N-Knockback.aseprite
+Project Grimhold/ArtSource/VillagerDefault/aseprite/Villager-N-Sprint.aseprite
+Project Grimhold/ArtSource/VillagerDefault/aseprite/Villager-N-Walk.aseprite
+Project Grimhold/ArtSource/VillagerDefault/aseprite/Villager-NE-Directions.aseprite
+Project Grimhold/ArtSource/VillagerDefault/aseprite/Villager-NE-Idle.aseprite
+Project Grimhold/ArtSource/VillagerDefault/aseprite/Villager-NE-Knockback.aseprite
+Project Grimhold/ArtSource/VillagerDefault/aseprite/Villager-NE-Sprint.aseprite
+Project Grimhold/ArtSource/VillagerDefault/aseprite/Villager-NE-Walk.aseprite
+Project Grimhold/ArtSource/VillagerDefault/aseprite/Villager-NW-Directions.aseprite
+Project Grimhold/ArtSource/VillagerDefault/aseprite/Villager-NW-Idle.aseprite
+Project Grimhold/ArtSource/VillagerDefault/aseprite/Villager-NW-Knockback.aseprite
+Project Grimhold/ArtSource/VillagerDefault/aseprite/Villager-NW-Sprint.aseprite
+Project Grimhold/ArtSource/VillagerDefault/aseprite/Villager-NW-Walk.aseprite
+Project Grimhold/ArtSource/VillagerDefault/aseprite/Villager-S-Directions.aseprite
+Project Grimhold/ArtSource/VillagerDefault/aseprite/Villager-S-Idle.aseprite
+Project Grimhold/ArtSource/VillagerDefault/aseprite/Villager-S-Knockback.aseprite
+Project Grimhold/ArtSource/VillagerDefault/aseprite/Villager-S-Sprint.aseprite
+Project Grimhold/ArtSource/VillagerDefault/aseprite/Villager-S-Walk.aseprite
+Project Grimhold/ArtSource/VillagerDefault/aseprite/Villager-SE-Directions.aseprite
+Project Grimhold/ArtSource/VillagerDefault/aseprite/Villager-SE-Idle.aseprite
+Project Grimhold/ArtSource/VillagerDefault/aseprite/Villager-SE-Knockback.aseprite
+Project Grimhold/ArtSource/VillagerDefault/aseprite/Villager-SE-Sprint.aseprite
+Project Grimhold/ArtSource/VillagerDefault/aseprite/Villager-SE-Walk.aseprite
+Project Grimhold/ArtSource/VillagerDefault/aseprite/Villager-SW-Directions.aseprite
+Project Grimhold/ArtSource/VillagerDefault/aseprite/Villager-SW-Idle.aseprite
+Project Grimhold/ArtSource/VillagerDefault/aseprite/Villager-SW-Knockback.aseprite
+Project Grimhold/ArtSource/VillagerDefault/aseprite/Villager-SW-Sprint.aseprite
+Project Grimhold/ArtSource/VillagerDefault/aseprite/Villager-SW-Walk.aseprite
+Project Grimhold/ArtSource/VillagerDefault/png/Body/Directions/Player-Body-N.png
+Project Grimhold/ArtSource/VillagerDefault/png/Body/Directions/Player-Body-NE.png
+Project Grimhold/ArtSource/VillagerDefault/png/Body/Directions/Player-Body-NW.png
+Project Grimhold/ArtSource/VillagerDefault/png/Body/Directions/Player-Body-S.png
+Project Grimhold/ArtSource/VillagerDefault/png/Body/Directions/Player-Body-SE.png
+Project Grimhold/ArtSource/VillagerDefault/png/Body/Directions/Player-Body-SW.png
+Project Grimhold/ArtSource/VillagerDefault/png/Body/Idle/Player-Body-Idle-N-Sheet.png
+Project Grimhold/ArtSource/VillagerDefault/png/Body/Idle/Player-Body-Idle-NE-Sheet.png
+Project Grimhold/ArtSource/VillagerDefault/png/Body/Idle/Player-Body-Idle-NW-Sheet.png
+Project Grimhold/ArtSource/VillagerDefault/png/Body/Idle/Player-Body-Idle-S-Sheet.png
+Project Grimhold/ArtSource/VillagerDefault/png/Body/Idle/Player-Body-Idle-SE-Sheet.png
+Project Grimhold/ArtSource/VillagerDefault/png/Body/Idle/Player-Body-Idle-SW-Sheet.png
+Project Grimhold/ArtSource/VillagerDefault/png/Body/Knockback/Player-Body-Knockback-N-Sheet.png
+Project Grimhold/ArtSource/VillagerDefault/png/Body/Knockback/Player-Body-Knockback-NE-Sheet.png
+Project Grimhold/ArtSource/VillagerDefault/png/Body/Knockback/Player-Body-Knockback-NW-Sheet.png
+Project Grimhold/ArtSource/VillagerDefault/png/Body/Knockback/Player-Body-Knockback-S-Sheet.png
+Project Grimhold/ArtSource/VillagerDefault/png/Body/Knockback/Player-Body-Knockback-SE-Sheet.png
+Project Grimhold/ArtSource/VillagerDefault/png/Body/Knockback/Player-Body-Knockback-SW-Sheet.png
+Project Grimhold/ArtSource/VillagerDefault/png/Body/Sprint/Player-Body-Sprint-N-Sheet.png
+Project Grimhold/ArtSource/VillagerDefault/png/Body/Sprint/Player-Body-Sprint-NE-Sheet.png
+Project Grimhold/ArtSource/VillagerDefault/png/Body/Sprint/Player-Body-Sprint-NW-Sheet.png
+Project Grimhold/ArtSource/VillagerDefault/png/Body/Sprint/Player-Body-Sprint-S-Sheet.png
+Project Grimhold/ArtSource/VillagerDefault/png/Body/Sprint/Player-Body-Sprint-SE-Sheet.png
+Project Grimhold/ArtSource/VillagerDefault/png/Body/Sprint/Player-Body-Sprint-SW-Sheet.png
+Project Grimhold/ArtSource/VillagerDefault/png/Body/Walk/Player-Body-Walk-N-Sheet.png
+Project Grimhold/ArtSource/VillagerDefault/png/Body/Walk/Player-Body-Walk-NE-Sheet.png
+Project Grimhold/ArtSource/VillagerDefault/png/Body/Walk/Player-Body-Walk-NW-Sheet.png
+Project Grimhold/ArtSource/VillagerDefault/png/Body/Walk/Player-Body-Walk-S-Sheet.png
+Project Grimhold/ArtSource/VillagerDefault/png/Body/Walk/Player-Body-Walk-SE-Sheet.png
+Project Grimhold/ArtSource/VillagerDefault/png/Body/Walk/Player-Body-Walk-SW-Sheet.png
+Project Grimhold/ArtSource/VillagerDefault/png/Legs/Directions/Player-Legs-N.png
+Project Grimhold/ArtSource/VillagerDefault/png/Legs/Directions/Player-Legs-NE.png
+Project Grimhold/ArtSource/VillagerDefault/png/Legs/Directions/Player-Legs-NW.png
+Project Grimhold/ArtSource/VillagerDefault/png/Legs/Directions/Player-Legs-S.png
+Project Grimhold/ArtSource/VillagerDefault/png/Legs/Directions/Player-Legs-SE.png
+Project Grimhold/ArtSource/VillagerDefault/png/Legs/Directions/Player-Legs-SW.png
+Project Grimhold/ArtSource/VillagerDefault/png/Legs/Idle/Player-Legs-Idle-N-Sheet.png
+Project Grimhold/ArtSource/VillagerDefault/png/Legs/Idle/Player-Legs-Idle-NE-Sheet.png
+Project Grimhold/ArtSource/VillagerDefault/png/Legs/Idle/Player-Legs-Idle-NW-Sheet.png
+Project Grimhold/ArtSource/VillagerDefault/png/Legs/Idle/Player-Legs-Idle-S-Sheet.png
+Project Grimhold/ArtSource/VillagerDefault/png/Legs/Idle/Player-Legs-Idle-SE-Sheet.png
+Project Grimhold/ArtSource/VillagerDefault/png/Legs/Idle/Player-Legs-Idle-SW-Sheet.png
+Project Grimhold/ArtSource/VillagerDefault/png/Legs/Knockback/Player-Legs-Knockback-N-Sheet.png
+Project Grimhold/ArtSource/VillagerDefault/png/Legs/Knockback/Player-Legs-Knockback-NE-Sheet.png
+Project Grimhold/ArtSource/VillagerDefault/png/Legs/Knockback/Player-Legs-Knockback-NW-Sheet.png
+Project Grimhold/ArtSource/VillagerDefault/png/Legs/Knockback/Player-Legs-Knockback-S-Sheet.png
+Project Grimhold/ArtSource/VillagerDefault/png/Legs/Knockback/Player-Legs-Knockback-SE-Sheet.png
+Project Grimhold/ArtSource/VillagerDefault/png/Legs/Knockback/Player-Legs-Knockback-SW-Sheet.png
+Project Grimhold/ArtSource/VillagerDefault/png/Legs/Sprint/Player-Legs-Sprint-N-Sheet.png
+Project Grimhold/ArtSource/VillagerDefault/png/Legs/Sprint/Player-Legs-Sprint-NE-Sheet.png
+Project Grimhold/ArtSource/VillagerDefault/png/Legs/Sprint/Player-Legs-Sprint-NW-Sheet.png
+Project Grimhold/ArtSource/VillagerDefault/png/Legs/Sprint/Player-Legs-Sprint-S-Sheet.png
+Project Grimhold/ArtSource/VillagerDefault/png/Legs/Sprint/Player-Legs-Sprint-SE-Sheet.png
+Project Grimhold/ArtSource/VillagerDefault/png/Legs/Sprint/Player-Legs-Sprint-SW-Sheet.png
+Project Grimhold/ArtSource/VillagerDefault/png/Legs/Walk/Player-Legs-Walk-N-Sheet.png
+Project Grimhold/ArtSource/VillagerDefault/png/Legs/Walk/Player-Legs-Walk-NE-Sheet.png
+Project Grimhold/ArtSource/VillagerDefault/png/Legs/Walk/Player-Legs-Walk-NW-Sheet.png
+Project Grimhold/ArtSource/VillagerDefault/png/Legs/Walk/Player-Legs-Walk-S-Sheet.png
+Project Grimhold/ArtSource/VillagerDefault/png/Legs/Walk/Player-Legs-Walk-SE-Sheet.png
+Project Grimhold/ArtSource/VillagerDefault/png/Legs/Walk/Player-Legs-Walk-SW-Sheet.png
+Project Grimhold/ArtSource/VillagerDefault/previews/Villager-Directions-S-Preview.png
+Project Grimhold/ArtSource/VillagerDefault/previews/Villager-Idle-S-Preview.gif
+Project Grimhold/ArtSource/VillagerDefault/previews/Villager-Idle-S-Preview.png
+Project Grimhold/ArtSource/VillagerDefault/previews/Villager-Knockback-S-Preview.gif
+Project Grimhold/ArtSource/VillagerDefault/previews/Villager-Knockback-S-Preview.png
+Project Grimhold/ArtSource/VillagerDefault/previews/Villager-S-Showcase.png
+Project Grimhold/ArtSource/VillagerDefault/previews/Villager-Sprint-S-Preview.gif
+Project Grimhold/ArtSource/VillagerDefault/previews/Villager-Sprint-S-Preview.png
+Project Grimhold/ArtSource/VillagerDefault/previews/Villager-Walk-S-Preview.gif
+Project Grimhold/ArtSource/VillagerDefault/previews/Villager-Walk-S-Preview.png
+Project Grimhold/Assets/Art/Character/DefaultOutfit.meta
+Project Grimhold/Assets/Art/Character/DefaultOutfit/Body.meta
+Project Grimhold/Assets/Art/Character/DefaultOutfit/Body/Directions.meta
+Project Grimhold/Assets/Art/Character/DefaultOutfit/Body/Directions/DefaultOutfit-Body-N.png
+Project Grimhold/Assets/Art/Character/DefaultOutfit/Body/Directions/DefaultOutfit-Body-N.png.meta
+Project Grimhold/Assets/Art/Character/DefaultOutfit/Body/Directions/DefaultOutfit-Body-NE.png
+Project Grimhold/Assets/Art/Character/DefaultOutfit/Body/Directions/DefaultOutfit-Body-NE.png.meta
+Project Grimhold/Assets/Art/Character/DefaultOutfit/Body/Directions/DefaultOutfit-Body-NW.png
+Project Grimhold/Assets/Art/Character/DefaultOutfit/Body/Directions/DefaultOutfit-Body-NW.png.meta
+Project Grimhold/Assets/Art/Character/DefaultOutfit/Body/Directions/DefaultOutfit-Body-S.png
+Project Grimhold/Assets/Art/Character/DefaultOutfit/Body/Directions/DefaultOutfit-Body-S.png.meta
+Project Grimhold/Assets/Art/Character/DefaultOutfit/Body/Directions/DefaultOutfit-Body-SE.png
+Project Grimhold/Assets/Art/Character/DefaultOutfit/Body/Directions/DefaultOutfit-Body-SE.png.meta
+Project Grimhold/Assets/Art/Character/DefaultOutfit/Body/Directions/DefaultOutfit-Body-SW.png
+Project Grimhold/Assets/Art/Character/DefaultOutfit/Body/Directions/DefaultOutfit-Body-SW.png.meta
+Project Grimhold/Assets/Art/Character/DefaultOutfit/Body/Idle.meta
+Project Grimhold/Assets/Art/Character/DefaultOutfit/Body/Idle/DefaultOutfit-Body-Idle-N-Sheet.png
+Project Grimhold/Assets/Art/Character/DefaultOutfit/Body/Idle/DefaultOutfit-Body-Idle-N-Sheet.png.meta
+Project Grimhold/Assets/Art/Character/DefaultOutfit/Body/Idle/DefaultOutfit-Body-Idle-NE-Sheet.png
+Project Grimhold/Assets/Art/Character/DefaultOutfit/Body/Idle/DefaultOutfit-Body-Idle-NE-Sheet.png.meta
+Project Grimhold/Assets/Art/Character/DefaultOutfit/Body/Idle/DefaultOutfit-Body-Idle-NW-Sheet.png
+Project Grimhold/Assets/Art/Character/DefaultOutfit/Body/Idle/DefaultOutfit-Body-Idle-NW-Sheet.png.meta
+Project Grimhold/Assets/Art/Character/DefaultOutfit/Body/Idle/DefaultOutfit-Body-Idle-S-Sheet.png
+Project Grimhold/Assets/Art/Character/DefaultOutfit/Body/Idle/DefaultOutfit-Body-Idle-S-Sheet.png.meta
+Project Grimhold/Assets/Art/Character/DefaultOutfit/Body/Idle/DefaultOutfit-Body-Idle-SE-Sheet.png
+Project Grimhold/Assets/Art/Character/DefaultOutfit/Body/Idle/DefaultOutfit-Body-Idle-SE-Sheet.png.meta
+Project Grimhold/Assets/Art/Character/DefaultOutfit/Body/Idle/DefaultOutfit-Body-Idle-SW-Sheet.png
+Project Grimhold/Assets/Art/Character/DefaultOutfit/Body/Idle/DefaultOutfit-Body-Idle-SW-Sheet.png.meta
+Project Grimhold/Assets/Art/Character/DefaultOutfit/Body/Knockback.meta
+Project Grimhold/Assets/Art/Character/DefaultOutfit/Body/Knockback/DefaultOutfit-Body-Knockback-N-Sheet.png
+Project Grimhold/Assets/Art/Character/DefaultOutfit/Body/Knockback/DefaultOutfit-Body-Knockback-N-Sheet.png.meta
+Project Grimhold/Assets/Art/Character/DefaultOutfit/Body/Knockback/DefaultOutfit-Body-Knockback-NE-Sheet.png
+Project Grimhold/Assets/Art/Character/DefaultOutfit/Body/Knockback/DefaultOutfit-Body-Knockback-NE-Sheet.png.meta
+Project Grimhold/Assets/Art/Character/DefaultOutfit/Body/Knockback/DefaultOutfit-Body-Knockback-NW-Sheet.png
+Project Grimhold/Assets/Art/Character/DefaultOutfit/Body/Knockback/DefaultOutfit-Body-Knockback-NW-Sheet.png.meta
+Project Grimhold/Assets/Art/Character/DefaultOutfit/Body/Knockback/DefaultOutfit-Body-Knockback-S-Sheet.png
+Project Grimhold/Assets/Art/Character/DefaultOutfit/Body/Knockback/DefaultOutfit-Body-Knockback-S-Sheet.png.meta
+Project Grimhold/Assets/Art/Character/DefaultOutfit/Body/Knockback/DefaultOutfit-Body-Knockback-SE-Sheet.png
+Project Grimhold/Assets/Art/Character/DefaultOutfit/Body/Knockback/DefaultOutfit-Body-Knockback-SE-Sheet.png.meta
+Project Grimhold/Assets/Art/Character/DefaultOutfit/Body/Knockback/DefaultOutfit-Body-Knockback-SW-Sheet.png
+Project Grimhold/Assets/Art/Character/DefaultOutfit/Body/Knockback/DefaultOutfit-Body-Knockback-SW-Sheet.png.meta
+Project Grimhold/Assets/Art/Character/DefaultOutfit/Body/Sprint.meta
+Project Grimhold/Assets/Art/Character/DefaultOutfit/Body/Sprint/DefaultOutfit-Body-Sprint-N-Sheet.png
+Project Grimhold/Assets/Art/Character/DefaultOutfit/Body/Sprint/DefaultOutfit-Body-Sprint-N-Sheet.png.meta
+Project Grimhold/Assets/Art/Character/DefaultOutfit/Body/Sprint/DefaultOutfit-Body-Sprint-NE-Sheet.png
+Project Grimhold/Assets/Art/Character/DefaultOutfit/Body/Sprint/DefaultOutfit-Body-Sprint-NE-Sheet.png.meta
+Project Grimhold/Assets/Art/Character/DefaultOutfit/Body/Sprint/DefaultOutfit-Body-Sprint-NW-Sheet.png
+Project Grimhold/Assets/Art/Character/DefaultOutfit/Body/Sprint/DefaultOutfit-Body-Sprint-NW-Sheet.png.meta
+Project Grimhold/Assets/Art/Character/DefaultOutfit/Body/Sprint/DefaultOutfit-Body-Sprint-S-Sheet.png
+Project Grimhold/Assets/Art/Character/DefaultOutfit/Body/Sprint/DefaultOutfit-Body-Sprint-S-Sheet.png.meta
+Project Grimhold/Assets/Art/Character/DefaultOutfit/Body/Sprint/DefaultOutfit-Body-Sprint-SE-Sheet.png
+Project Grimhold/Assets/Art/Character/DefaultOutfit/Body/Sprint/DefaultOutfit-Body-Sprint-SE-Sheet.png.meta
+Project Grimhold/Assets/Art/Character/DefaultOutfit/Body/Sprint/DefaultOutfit-Body-Sprint-SW-Sheet.png
+Project Grimhold/Assets/Art/Character/DefaultOutfit/Body/Sprint/DefaultOutfit-Body-Sprint-SW-Sheet.png.meta
+Project Grimhold/Assets/Art/Character/DefaultOutfit/Body/Walk.meta
+Project Grimhold/Assets/Art/Character/DefaultOutfit/Body/Walk/DefaultOutfit-Body-Walk-N-Sheet.png
+Project Grimhold/Assets/Art/Character/DefaultOutfit/Body/Walk/DefaultOutfit-Body-Walk-N-Sheet.png.meta
+Project Grimhold/Assets/Art/Character/DefaultOutfit/Body/Walk/DefaultOutfit-Body-Walk-NE-Sheet.png
+Project Grimhold/Assets/Art/Character/DefaultOutfit/Body/Walk/DefaultOutfit-Body-Walk-NE-Sheet.png.meta
+Project Grimhold/Assets/Art/Character/DefaultOutfit/Body/Walk/DefaultOutfit-Body-Walk-NW-Sheet.png
+Project Grimhold/Assets/Art/Character/DefaultOutfit/Body/Walk/DefaultOutfit-Body-Walk-NW-Sheet.png.meta
+Project Grimhold/Assets/Art/Character/DefaultOutfit/Body/Walk/DefaultOutfit-Body-Walk-S-Sheet.png
+Project Grimhold/Assets/Art/Character/DefaultOutfit/Body/Walk/DefaultOutfit-Body-Walk-S-Sheet.png.meta
+Project Grimhold/Assets/Art/Character/DefaultOutfit/Body/Walk/DefaultOutfit-Body-Walk-SE-Sheet.png
+Project Grimhold/Assets/Art/Character/DefaultOutfit/Body/Walk/DefaultOutfit-Body-Walk-SE-Sheet.png.meta
+Project Grimhold/Assets/Art/Character/DefaultOutfit/Body/Walk/DefaultOutfit-Body-Walk-SW-Sheet.png
+Project Grimhold/Assets/Art/Character/DefaultOutfit/Body/Walk/DefaultOutfit-Body-Walk-SW-Sheet.png.meta
+Project Grimhold/Assets/Art/Character/DefaultOutfit/Legs.meta
+Project Grimhold/Assets/Art/Character/DefaultOutfit/Legs/Directions.meta
+Project Grimhold/Assets/Art/Character/DefaultOutfit/Legs/Directions/DefaultOutfit-Legs-N.png
+Project Grimhold/Assets/Art/Character/DefaultOutfit/Legs/Directions/DefaultOutfit-Legs-N.png.meta
+Project Grimhold/Assets/Art/Character/DefaultOutfit/Legs/Directions/DefaultOutfit-Legs-NE.png
+Project Grimhold/Assets/Art/Character/DefaultOutfit/Legs/Directions/DefaultOutfit-Legs-NE.png.meta
+Project Grimhold/Assets/Art/Character/DefaultOutfit/Legs/Directions/DefaultOutfit-Legs-NW.png
+Project Grimhold/Assets/Art/Character/DefaultOutfit/Legs/Directions/DefaultOutfit-Legs-NW.png.meta
+Project Grimhold/Assets/Art/Character/DefaultOutfit/Legs/Directions/DefaultOutfit-Legs-S.png
+Project Grimhold/Assets/Art/Character/DefaultOutfit/Legs/Directions/DefaultOutfit-Legs-S.png.meta
+Project Grimhold/Assets/Art/Character/DefaultOutfit/Legs/Directions/DefaultOutfit-Legs-SE.png
+Project Grimhold/Assets/Art/Character/DefaultOutfit/Legs/Directions/DefaultOutfit-Legs-SE.png.meta
+Project Grimhold/Assets/Art/Character/DefaultOutfit/Legs/Directions/DefaultOutfit-Legs-SW.png
+Project Grimhold/Assets/Art/Character/DefaultOutfit/Legs/Directions/DefaultOutfit-Legs-SW.png.meta
+Project Grimhold/Assets/Art/Character/DefaultOutfit/Legs/Idle.meta
+Project Grimhold/Assets/Art/Character/DefaultOutfit/Legs/Idle/DefaultOutfit-Legs-Idle-N-Sheet.png
+Project Grimhold/Assets/Art/Character/DefaultOutfit/Legs/Idle/DefaultOutfit-Legs-Idle-N-Sheet.png.meta
+Project Grimhold/Assets/Art/Character/DefaultOutfit/Legs/Idle/DefaultOutfit-Legs-Idle-NE-Sheet.png
+Project Grimhold/Assets/Art/Character/DefaultOutfit/Legs/Idle/DefaultOutfit-Legs-Idle-NE-Sheet.png.meta
+Project Grimhold/Assets/Art/Character/DefaultOutfit/Legs/Idle/DefaultOutfit-Legs-Idle-NW-Sheet.png
+Project Grimhold/Assets/Art/Character/DefaultOutfit/Legs/Idle/DefaultOutfit-Legs-Idle-NW-Sheet.png.meta
+Project Grimhold/Assets/Art/Character/DefaultOutfit/Legs/Idle/DefaultOutfit-Legs-Idle-S-Sheet.png
+Project Grimhold/Assets/Art/Character/DefaultOutfit/Legs/Idle/DefaultOutfit-Legs-Idle-S-Sheet.png.meta
+Project Grimhold/Assets/Art/Character/DefaultOutfit/Legs/Idle/DefaultOutfit-Legs-Idle-SE-Sheet.png
+Project Grimhold/Assets/Art/Character/DefaultOutfit/Legs/Idle/DefaultOutfit-Legs-Idle-SE-Sheet.png.meta
+Project Grimhold/Assets/Art/Character/DefaultOutfit/Legs/Idle/DefaultOutfit-Legs-Idle-SW-Sheet.png
+Project Grimhold/Assets/Art/Character/DefaultOutfit/Legs/Idle/DefaultOutfit-Legs-Idle-SW-Sheet.png.meta
+Project Grimhold/Assets/Art/Character/DefaultOutfit/Legs/Knockback.meta
+Project Grimhold/Assets/Art/Character/DefaultOutfit/Legs/Knockback/DefaultOutfit-Legs-Knockback-N-Sheet.png
+Project Grimhold/Assets/Art/Character/DefaultOutfit/Legs/Knockback/DefaultOutfit-Legs-Knockback-N-Sheet.png.meta
+Project Grimhold/Assets/Art/Character/DefaultOutfit/Legs/Knockback/DefaultOutfit-Legs-Knockback-NE-Sheet.png
+Project Grimhold/Assets/Art/Character/DefaultOutfit/Legs/Knockback/DefaultOutfit-Legs-Knockback-NE-Sheet.png.meta
+Project Grimhold/Assets/Art/Character/DefaultOutfit/Legs/Knockback/DefaultOutfit-Legs-Knockback-NW-Sheet.png
+Project Grimhold/Assets/Art/Character/DefaultOutfit/Legs/Knockback/DefaultOutfit-Legs-Knockback-NW-Sheet.png.meta
+Project Grimhold/Assets/Art/Character/DefaultOutfit/Legs/Knockback/DefaultOutfit-Legs-Knockback-S-Sheet.png
+Project Grimhold/Assets/Art/Character/DefaultOutfit/Legs/Knockback/DefaultOutfit-Legs-Knockback-S-Sheet.png.meta
+Project Grimhold/Assets/Art/Character/DefaultOutfit/Legs/Knockback/DefaultOutfit-Legs-Knockback-SE-Sheet.png
+Project Grimhold/Assets/Art/Character/DefaultOutfit/Legs/Knockback/DefaultOutfit-Legs-Knockback-SE-Sheet.png.meta
+Project Grimhold/Assets/Art/Character/DefaultOutfit/Legs/Knockback/DefaultOutfit-Legs-Knockback-SW-Sheet.png
+Project Grimhold/Assets/Art/Character/DefaultOutfit/Legs/Knockback/DefaultOutfit-Legs-Knockback-SW-Sheet.png.meta
+Project Grimhold/Assets/Art/Character/DefaultOutfit/Legs/Sprint.meta
+Project Grimhold/Assets/Art/Character/DefaultOutfit/Legs/Sprint/DefaultOutfit-Legs-Sprint-N-Sheet.png
+Project Grimhold/Assets/Art/Character/DefaultOutfit/Legs/Sprint/DefaultOutfit-Legs-Sprint-N-Sheet.png.meta
+Project Grimhold/Assets/Art/Character/DefaultOutfit/Legs/Sprint/DefaultOutfit-Legs-Sprint-NE-Sheet.png
+Project Grimhold/Assets/Art/Character/DefaultOutfit/Legs/Sprint/DefaultOutfit-Legs-Sprint-NE-Sheet.png.meta
+Project Grimhold/Assets/Art/Character/DefaultOutfit/Legs/Sprint/DefaultOutfit-Legs-Sprint-NW-Sheet.png
+Project Grimhold/Assets/Art/Character/DefaultOutfit/Legs/Sprint/DefaultOutfit-Legs-Sprint-NW-Sheet.png.meta
+Project Grimhold/Assets/Art/Character/DefaultOutfit/Legs/Sprint/DefaultOutfit-Legs-Sprint-S-Sheet.png
+Project Grimhold/Assets/Art/Character/DefaultOutfit/Legs/Sprint/DefaultOutfit-Legs-Sprint-S-Sheet.png.meta
+Project Grimhold/Assets/Art/Character/DefaultOutfit/Legs/Sprint/DefaultOutfit-Legs-Sprint-SE-Sheet.png
+Project Grimhold/Assets/Art/Character/DefaultOutfit/Legs/Sprint/DefaultOutfit-Legs-Sprint-SE-Sheet.png.meta
+Project Grimhold/Assets/Art/Character/DefaultOutfit/Legs/Sprint/DefaultOutfit-Legs-Sprint-SW-Sheet.png
+Project Grimhold/Assets/Art/Character/DefaultOutfit/Legs/Sprint/DefaultOutfit-Legs-Sprint-SW-Sheet.png.meta
+Project Grimhold/Assets/Art/Character/DefaultOutfit/Legs/Walk.meta
+Project Grimhold/Assets/Art/Character/DefaultOutfit/Legs/Walk/DefaultOutfit-Legs-Walk-N-Sheet.png
+Project Grimhold/Assets/Art/Character/DefaultOutfit/Legs/Walk/DefaultOutfit-Legs-Walk-N-Sheet.png.meta
+Project Grimhold/Assets/Art/Character/DefaultOutfit/Legs/Walk/DefaultOutfit-Legs-Walk-NE-Sheet.png
+Project Grimhold/Assets/Art/Character/DefaultOutfit/Legs/Walk/DefaultOutfit-Legs-Walk-NE-Sheet.png.meta
+Project Grimhold/Assets/Art/Character/DefaultOutfit/Legs/Walk/DefaultOutfit-Legs-Walk-NW-Sheet.png
+Project Grimhold/Assets/Art/Character/DefaultOutfit/Legs/Walk/DefaultOutfit-Legs-Walk-NW-Sheet.png.meta
+Project Grimhold/Assets/Art/Character/DefaultOutfit/Legs/Walk/DefaultOutfit-Legs-Walk-S-Sheet.png
+Project Grimhold/Assets/Art/Character/DefaultOutfit/Legs/Walk/DefaultOutfit-Legs-Walk-S-Sheet.png.meta
+Project Grimhold/Assets/Art/Character/DefaultOutfit/Legs/Walk/DefaultOutfit-Legs-Walk-SE-Sheet.png
+Project Grimhold/Assets/Art/Character/DefaultOutfit/Legs/Walk/DefaultOutfit-Legs-Walk-SE-Sheet.png.meta
+Project Grimhold/Assets/Art/Character/DefaultOutfit/Legs/Walk/DefaultOutfit-Legs-Walk-SW-Sheet.png
+Project Grimhold/Assets/Art/Character/DefaultOutfit/Legs/Walk/DefaultOutfit-Legs-Walk-SW-Sheet.png.meta
+Project Grimhold/Assets/Prefabs/NetworkPlayer.prefab
+Project Grimhold/Assets/Prefabs/SocialPlayer.prefab
+Project Grimhold/Assets/Scriptable Objects/DefaultCharacterOutfit.asset
+Project Grimhold/Assets/Scriptable Objects/DefaultCharacterOutfit.asset.meta
+Project Grimhold/Assets/Scripts/Player/Presentation/DefaultCharacterOutfit.cs
+Project Grimhold/Assets/Scripts/Player/Presentation/DefaultCharacterOutfit.cs.meta
+Project Grimhold/Assets/Scripts/Player/Presentation/PlayerArmorPresenter.cs
+Project Grimhold/Assets/Tests/EditMode/Editor/Player/Presentation/DefaultCharacterOutfitTests.cs
+Project Grimhold/Assets/Tests/EditMode/Editor/Player/Presentation/DefaultCharacterOutfitTests.cs.meta
+Project Grimhold/Assets/Tests/EditMode/Editor/Player/Presentation/PlayerArmorPresenterTests.cs
+```
+
+#### Classification evidence
+
+- type → Features: feat
+- path → Art &amp; Animation: Project Grimhold/ArtSource/VillagerDefault/aseprite/Villager-N-Directions.aseprite
+- path → Art &amp; Animation: Project Grimhold/ArtSource/VillagerDefault/aseprite/Villager-N-Idle.aseprite
+- path → Art &amp; Animation: Project Grimhold/ArtSource/VillagerDefault/aseprite/Villager-N-Knockback.aseprite
+- path → Art &amp; Animation: Project Grimhold/ArtSource/VillagerDefault/aseprite/Villager-N-Sprint.aseprite
+- path → Art &amp; Animation: Project Grimhold/ArtSource/VillagerDefault/aseprite/Villager-N-Walk.aseprite
+- path → Art &amp; Animation: Project Grimhold/ArtSource/VillagerDefault/aseprite/Villager-NE-Directions.aseprite
+- path → Art &amp; Animation: Project Grimhold/ArtSource/VillagerDefault/aseprite/Villager-NE-Idle.aseprite
+- path → Art &amp; Animation: Project Grimhold/ArtSource/VillagerDefault/aseprite/Villager-NE-Knockback.aseprite
+- path → Art &amp; Animation: Project Grimhold/ArtSource/VillagerDefault/aseprite/Villager-NE-Sprint.aseprite
+- path → Art &amp; Animation: Project Grimhold/ArtSource/VillagerDefault/aseprite/Villager-NE-Walk.aseprite
+- path → Art &amp; Animation: Project Grimhold/ArtSource/VillagerDefault/aseprite/Villager-NW-Directions.aseprite
+- path → Art &amp; Animation: Project Grimhold/ArtSource/VillagerDefault/aseprite/Villager-NW-Idle.aseprite
+- path → Art &amp; Animation: Project Grimhold/ArtSource/VillagerDefault/aseprite/Villager-NW-Knockback.aseprite
+- path → Art &amp; Animation: Project Grimhold/ArtSource/VillagerDefault/aseprite/Villager-NW-Sprint.aseprite
+- path → Art &amp; Animation: Project Grimhold/ArtSource/VillagerDefault/aseprite/Villager-NW-Walk.aseprite
+- path → Art &amp; Animation: Project Grimhold/ArtSource/VillagerDefault/aseprite/Villager-S-Directions.aseprite
+- path → Art &amp; Animation: Project Grimhold/ArtSource/VillagerDefault/aseprite/Villager-S-Idle.aseprite
+- path → Art &amp; Animation: Project Grimhold/ArtSource/VillagerDefault/aseprite/Villager-S-Knockback.aseprite
+- path → Art &amp; Animation: Project Grimhold/ArtSource/VillagerDefault/aseprite/Villager-S-Sprint.aseprite
+- path → Art &amp; Animation: Project Grimhold/ArtSource/VillagerDefault/aseprite/Villager-S-Walk.aseprite
+- path → Art &amp; Animation: Project Grimhold/ArtSource/VillagerDefault/aseprite/Villager-SE-Directions.aseprite
+- path → Art &amp; Animation: Project Grimhold/ArtSource/VillagerDefault/aseprite/Villager-SE-Idle.aseprite
+- path → Art &amp; Animation: Project Grimhold/ArtSource/VillagerDefault/aseprite/Villager-SE-Knockback.aseprite
+- path → Art &amp; Animation: Project Grimhold/ArtSource/VillagerDefault/aseprite/Villager-SE-Sprint.aseprite
+- path → Art &amp; Animation: Project Grimhold/ArtSource/VillagerDefault/aseprite/Villager-SE-Walk.aseprite
+- path → Art &amp; Animation: Project Grimhold/ArtSource/VillagerDefault/aseprite/Villager-SW-Directions.aseprite
+- path → Art &amp; Animation: Project Grimhold/ArtSource/VillagerDefault/aseprite/Villager-SW-Idle.aseprite
+- path → Art &amp; Animation: Project Grimhold/ArtSource/VillagerDefault/aseprite/Villager-SW-Knockback.aseprite
+- path → Art &amp; Animation: Project Grimhold/ArtSource/VillagerDefault/aseprite/Villager-SW-Sprint.aseprite
+- path → Art &amp; Animation: Project Grimhold/ArtSource/VillagerDefault/aseprite/Villager-SW-Walk.aseprite
+- path → Art &amp; Animation: Project Grimhold/ArtSource/VillagerDefault/png/Body/Directions/Player-Body-N.png
+- path → Art &amp; Animation: Project Grimhold/ArtSource/VillagerDefault/png/Body/Directions/Player-Body-NE.png
+- path → Art &amp; Animation: Project Grimhold/ArtSource/VillagerDefault/png/Body/Directions/Player-Body-NW.png
+- path → Art &amp; Animation: Project Grimhold/ArtSource/VillagerDefault/png/Body/Directions/Player-Body-S.png
+- path → Art &amp; Animation: Project Grimhold/ArtSource/VillagerDefault/png/Body/Directions/Player-Body-SE.png
+- path → Art &amp; Animation: Project Grimhold/ArtSource/VillagerDefault/png/Body/Directions/Player-Body-SW.png
+- path → Art &amp; Animation: Project Grimhold/ArtSource/VillagerDefault/png/Body/Idle/Player-Body-Idle-N-Sheet.png
+- path → Art &amp; Animation: Project Grimhold/ArtSource/VillagerDefault/png/Body/Idle/Player-Body-Idle-NE-Sheet.png
+- path → Art &amp; Animation: Project Grimhold/ArtSource/VillagerDefault/png/Body/Idle/Player-Body-Idle-NW-Sheet.png
+- path → Art &amp; Animation: Project Grimhold/ArtSource/VillagerDefault/png/Body/Idle/Player-Body-Idle-S-Sheet.png
+- path → Art &amp; Animation: Project Grimhold/ArtSource/VillagerDefault/png/Body/Idle/Player-Body-Idle-SE-Sheet.png
+- path → Art &amp; Animation: Project Grimhold/ArtSource/VillagerDefault/png/Body/Idle/Player-Body-Idle-SW-Sheet.png
+- path → Art &amp; Animation: Project Grimhold/ArtSource/VillagerDefault/png/Body/Knockback/Player-Body-Knockback-N-Sheet.png
+- path → Art &amp; Animation: Project Grimhold/ArtSource/VillagerDefault/png/Body/Knockback/Player-Body-Knockback-NE-Sheet.png
+- path → Art &amp; Animation: Project Grimhold/ArtSource/VillagerDefault/png/Body/Knockback/Player-Body-Knockback-NW-Sheet.png
+- path → Art &amp; Animation: Project Grimhold/ArtSource/VillagerDefault/png/Body/Knockback/Player-Body-Knockback-S-Sheet.png
+- path → Art &amp; Animation: Project Grimhold/ArtSource/VillagerDefault/png/Body/Knockback/Player-Body-Knockback-SE-Sheet.png
+- path → Art &amp; Animation: Project Grimhold/ArtSource/VillagerDefault/png/Body/Knockback/Player-Body-Knockback-SW-Sheet.png
+- path → Art &amp; Animation: Project Grimhold/ArtSource/VillagerDefault/png/Body/Sprint/Player-Body-Sprint-N-Sheet.png
+- path → Art &amp; Animation: Project Grimhold/ArtSource/VillagerDefault/png/Body/Sprint/Player-Body-Sprint-NE-Sheet.png
+- path → Art &amp; Animation: Project Grimhold/ArtSource/VillagerDefault/png/Body/Sprint/Player-Body-Sprint-NW-Sheet.png
+- path → Art &amp; Animation: Project Grimhold/ArtSource/VillagerDefault/png/Body/Sprint/Player-Body-Sprint-S-Sheet.png
+- path → Art &amp; Animation: Project Grimhold/ArtSource/VillagerDefault/png/Body/Sprint/Player-Body-Sprint-SE-Sheet.png
+- path → Art &amp; Animation: Project Grimhold/ArtSource/VillagerDefault/png/Body/Sprint/Player-Body-Sprint-SW-Sheet.png
+- path → Art &amp; Animation: Project Grimhold/ArtSource/VillagerDefault/png/Body/Walk/Player-Body-Walk-N-Sheet.png
+- path → Art &amp; Animation: Project Grimhold/ArtSource/VillagerDefault/png/Body/Walk/Player-Body-Walk-NE-Sheet.png
+- path → Art &amp; Animation: Project Grimhold/ArtSource/VillagerDefault/png/Body/Walk/Player-Body-Walk-NW-Sheet.png
+- path → Art &amp; Animation: Project Grimhold/ArtSource/VillagerDefault/png/Body/Walk/Player-Body-Walk-S-Sheet.png
+- path → Art &amp; Animation: Project Grimhold/ArtSource/VillagerDefault/png/Body/Walk/Player-Body-Walk-SE-Sheet.png
+- path → Art &amp; Animation: Project Grimhold/ArtSource/VillagerDefault/png/Body/Walk/Player-Body-Walk-SW-Sheet.png
+- path → Art &amp; Animation: Project Grimhold/ArtSource/VillagerDefault/png/Legs/Directions/Player-Legs-N.png
+- path → Art &amp; Animation: Project Grimhold/ArtSource/VillagerDefault/png/Legs/Directions/Player-Legs-NE.png
+- path → Art &amp; Animation: Project Grimhold/ArtSource/VillagerDefault/png/Legs/Directions/Player-Legs-NW.png
+- path → Art &amp; Animation: Project Grimhold/ArtSource/VillagerDefault/png/Legs/Directions/Player-Legs-S.png
+- path → Art &amp; Animation: Project Grimhold/ArtSource/VillagerDefault/png/Legs/Directions/Player-Legs-SE.png
+- path → Art &amp; Animation: Project Grimhold/ArtSource/VillagerDefault/png/Legs/Directions/Player-Legs-SW.png
+- path → Art &amp; Animation: Project Grimhold/ArtSource/VillagerDefault/png/Legs/Idle/Player-Legs-Idle-N-Sheet.png
+- path → Art &amp; Animation: Project Grimhold/ArtSource/VillagerDefault/png/Legs/Idle/Player-Legs-Idle-NE-Sheet.png
+- path → Art &amp; Animation: Project Grimhold/ArtSource/VillagerDefault/png/Legs/Idle/Player-Legs-Idle-NW-Sheet.png
+- path → Art &amp; Animation: Project Grimhold/ArtSource/VillagerDefault/png/Legs/Idle/Player-Legs-Idle-S-Sheet.png
+- path → Art &amp; Animation: Project Grimhold/ArtSource/VillagerDefault/png/Legs/Idle/Player-Legs-Idle-SE-Sheet.png
+- path → Art &amp; Animation: Project Grimhold/ArtSource/VillagerDefault/png/Legs/Idle/Player-Legs-Idle-SW-Sheet.png
+- path → Art &amp; Animation: Project Grimhold/ArtSource/VillagerDefault/png/Legs/Knockback/Player-Legs-Knockback-N-Sheet.png
+- path → Art &amp; Animation: Project Grimhold/ArtSource/VillagerDefault/png/Legs/Knockback/Player-Legs-Knockback-NE-Sheet.png
+- path → Art &amp; Animation: Project Grimhold/ArtSource/VillagerDefault/png/Legs/Knockback/Player-Legs-Knockback-NW-Sheet.png
+- path → Art &amp; Animation: Project Grimhold/ArtSource/VillagerDefault/png/Legs/Knockback/Player-Legs-Knockback-S-Sheet.png
+- path → Art &amp; Animation: Project Grimhold/ArtSource/VillagerDefault/png/Legs/Knockback/Player-Legs-Knockback-SE-Sheet.png
+- path → Art &amp; Animation: Project Grimhold/ArtSource/VillagerDefault/png/Legs/Knockback/Player-Legs-Knockback-SW-Sheet.png
+- path → Art &amp; Animation: Project Grimhold/ArtSource/VillagerDefault/png/Legs/Sprint/Player-Legs-Sprint-N-Sheet.png
+- path → Art &amp; Animation: Project Grimhold/ArtSource/VillagerDefault/png/Legs/Sprint/Player-Legs-Sprint-NE-Sheet.png
+- path → Art &amp; Animation: Project Grimhold/ArtSource/VillagerDefault/png/Legs/Sprint/Player-Legs-Sprint-NW-Sheet.png
+- path → Art &amp; Animation: Project Grimhold/ArtSource/VillagerDefault/png/Legs/Sprint/Player-Legs-Sprint-S-Sheet.png
+- path → Art &amp; Animation: Project Grimhold/ArtSource/VillagerDefault/png/Legs/Sprint/Player-Legs-Sprint-SE-Sheet.png
+- path → Art &amp; Animation: Project Grimhold/ArtSource/VillagerDefault/png/Legs/Sprint/Player-Legs-Sprint-SW-Sheet.png
+- path → Art &amp; Animation: Project Grimhold/ArtSource/VillagerDefault/png/Legs/Walk/Player-Legs-Walk-N-Sheet.png
+- path → Art &amp; Animation: Project Grimhold/ArtSource/VillagerDefault/png/Legs/Walk/Player-Legs-Walk-NE-Sheet.png
+- path → Art &amp; Animation: Project Grimhold/ArtSource/VillagerDefault/png/Legs/Walk/Player-Legs-Walk-NW-Sheet.png
+- path → Art &amp; Animation: Project Grimhold/ArtSource/VillagerDefault/png/Legs/Walk/Player-Legs-Walk-S-Sheet.png
+- path → Art &amp; Animation: Project Grimhold/ArtSource/VillagerDefault/png/Legs/Walk/Player-Legs-Walk-SE-Sheet.png
+- path → Art &amp; Animation: Project Grimhold/ArtSource/VillagerDefault/png/Legs/Walk/Player-Legs-Walk-SW-Sheet.png
+- path → Art &amp; Animation: Project Grimhold/ArtSource/VillagerDefault/previews/Villager-Directions-S-Preview.png
+- path → Art &amp; Animation: Project Grimhold/ArtSource/VillagerDefault/previews/Villager-Idle-S-Preview.gif
+- path → Art &amp; Animation: Project Grimhold/ArtSource/VillagerDefault/previews/Villager-Idle-S-Preview.png
+- path → Art &amp; Animation: Project Grimhold/ArtSource/VillagerDefault/previews/Villager-Knockback-S-Preview.gif
+- path → Art &amp; Animation: Project Grimhold/ArtSource/VillagerDefault/previews/Villager-Knockback-S-Preview.png
+- path → Art &amp; Animation: Project Grimhold/ArtSource/VillagerDefault/previews/Villager-S-Showcase.png
+- path → Art &amp; Animation: Project Grimhold/ArtSource/VillagerDefault/previews/Villager-Sprint-S-Preview.gif
+- path → Art &amp; Animation: Project Grimhold/ArtSource/VillagerDefault/previews/Villager-Sprint-S-Preview.png
+- path → Art &amp; Animation: Project Grimhold/ArtSource/VillagerDefault/previews/Villager-Walk-S-Preview.gif
+- path → Art &amp; Animation: Project Grimhold/ArtSource/VillagerDefault/previews/Villager-Walk-S-Preview.png
+- path → Art &amp; Animation: Project Grimhold/Assets/Art/Character/DefaultOutfit.meta
+- path → Art &amp; Animation: Project Grimhold/Assets/Art/Character/DefaultOutfit/Body.meta
+- path → Art &amp; Animation: Project Grimhold/Assets/Art/Character/DefaultOutfit/Body/Directions.meta
+- path → Art &amp; Animation: Project Grimhold/Assets/Art/Character/DefaultOutfit/Body/Directions/DefaultOutfit-Body-N.png
+- path → Art &amp; Animation: Project Grimhold/Assets/Art/Character/DefaultOutfit/Body/Directions/DefaultOutfit-Body-N.png.meta
+- path → Art &amp; Animation: Project Grimhold/Assets/Art/Character/DefaultOutfit/Body/Directions/DefaultOutfit-Body-NE.png
+- path → Art &amp; Animation: Project Grimhold/Assets/Art/Character/DefaultOutfit/Body/Directions/DefaultOutfit-Body-NE.png.meta
+- path → Art &amp; Animation: Project Grimhold/Assets/Art/Character/DefaultOutfit/Body/Directions/DefaultOutfit-Body-NW.png
+- path → Art &amp; Animation: Project Grimhold/Assets/Art/Character/DefaultOutfit/Body/Directions/DefaultOutfit-Body-NW.png.meta
+- path → Art &amp; Animation: Project Grimhold/Assets/Art/Character/DefaultOutfit/Body/Directions/DefaultOutfit-Body-S.png
+- path → Art &amp; Animation: Project Grimhold/Assets/Art/Character/DefaultOutfit/Body/Directions/DefaultOutfit-Body-S.png.meta
+- path → Art &amp; Animation: Project Grimhold/Assets/Art/Character/DefaultOutfit/Body/Directions/DefaultOutfit-Body-SE.png
+- path → Art &amp; Animation: Project Grimhold/Assets/Art/Character/DefaultOutfit/Body/Directions/DefaultOutfit-Body-SE.png.meta
+- path → Art &amp; Animation: Project Grimhold/Assets/Art/Character/DefaultOutfit/Body/Directions/DefaultOutfit-Body-SW.png
+- path → Art &amp; Animation: Project Grimhold/Assets/Art/Character/DefaultOutfit/Body/Directions/DefaultOutfit-Body-SW.png.meta
+- path → Art &amp; Animation: Project Grimhold/Assets/Art/Character/DefaultOutfit/Body/Idle.meta
+- path → Art &amp; Animation: Project Grimhold/Assets/Art/Character/DefaultOutfit/Body/Idle/DefaultOutfit-Body-Idle-N-Sheet.png
+- path → Art &amp; Animation: Project Grimhold/Assets/Art/Character/DefaultOutfit/Body/Idle/DefaultOutfit-Body-Idle-N-Sheet.png.meta
+- path → Art &amp; Animation: Project Grimhold/Assets/Art/Character/DefaultOutfit/Body/Idle/DefaultOutfit-Body-Idle-NE-Sheet.png
+- path → Art &amp; Animation: Project Grimhold/Assets/Art/Character/DefaultOutfit/Body/Idle/DefaultOutfit-Body-Idle-NE-Sheet.png.meta
+- path → Art &amp; Animation: Project Grimhold/Assets/Art/Character/DefaultOutfit/Body/Idle/DefaultOutfit-Body-Idle-NW-Sheet.png
+- path → Art &amp; Animation: Project Grimhold/Assets/Art/Character/DefaultOutfit/Body/Idle/DefaultOutfit-Body-Idle-NW-Sheet.png.meta
+- path → Art &amp; Animation: Project Grimhold/Assets/Art/Character/DefaultOutfit/Body/Idle/DefaultOutfit-Body-Idle-S-Sheet.png
+- path → Art &amp; Animation: Project Grimhold/Assets/Art/Character/DefaultOutfit/Body/Idle/DefaultOutfit-Body-Idle-S-Sheet.png.meta
+- path → Art &amp; Animation: Project Grimhold/Assets/Art/Character/DefaultOutfit/Body/Idle/DefaultOutfit-Body-Idle-SE-Sheet.png
+- path → Art &amp; Animation: Project Grimhold/Assets/Art/Character/DefaultOutfit/Body/Idle/DefaultOutfit-Body-Idle-SE-Sheet.png.meta
+- path → Art &amp; Animation: Project Grimhold/Assets/Art/Character/DefaultOutfit/Body/Idle/DefaultOutfit-Body-Idle-SW-Sheet.png
+- path → Art &amp; Animation: Project Grimhold/Assets/Art/Character/DefaultOutfit/Body/Idle/DefaultOutfit-Body-Idle-SW-Sheet.png.meta
+- path → Art &amp; Animation: Project Grimhold/Assets/Art/Character/DefaultOutfit/Body/Knockback.meta
+- path → Art &amp; Animation: Project Grimhold/Assets/Art/Character/DefaultOutfit/Body/Knockback/DefaultOutfit-Body-Knockback-N-Sheet.png
+- path → Art &amp; Animation: Project Grimhold/Assets/Art/Character/DefaultOutfit/Body/Knockback/DefaultOutfit-Body-Knockback-N-Sheet.png.meta
+- path → Art &amp; Animation: Project Grimhold/Assets/Art/Character/DefaultOutfit/Body/Knockback/DefaultOutfit-Body-Knockback-NE-Sheet.png
+- path → Art &amp; Animation: Project Grimhold/Assets/Art/Character/DefaultOutfit/Body/Knockback/DefaultOutfit-Body-Knockback-NE-Sheet.png.meta
+- path → Art &amp; Animation: Project Grimhold/Assets/Art/Character/DefaultOutfit/Body/Knockback/DefaultOutfit-Body-Knockback-NW-Sheet.png
+- path → Art &amp; Animation: Project Grimhold/Assets/Art/Character/DefaultOutfit/Body/Knockback/DefaultOutfit-Body-Knockback-NW-Sheet.png.meta
+- path → Art &amp; Animation: Project Grimhold/Assets/Art/Character/DefaultOutfit/Body/Knockback/DefaultOutfit-Body-Knockback-S-Sheet.png
+- path → Art &amp; Animation: Project Grimhold/Assets/Art/Character/DefaultOutfit/Body/Knockback/DefaultOutfit-Body-Knockback-S-Sheet.png.meta
+- path → Art &amp; Animation: Project Grimhold/Assets/Art/Character/DefaultOutfit/Body/Knockback/DefaultOutfit-Body-Knockback-SE-Sheet.png
+- path → Art &amp; Animation: Project Grimhold/Assets/Art/Character/DefaultOutfit/Body/Knockback/DefaultOutfit-Body-Knockback-SE-Sheet.png.meta
+- path → Art &amp; Animation: Project Grimhold/Assets/Art/Character/DefaultOutfit/Body/Knockback/DefaultOutfit-Body-Knockback-SW-Sheet.png
+- path → Art &amp; Animation: Project Grimhold/Assets/Art/Character/DefaultOutfit/Body/Knockback/DefaultOutfit-Body-Knockback-SW-Sheet.png.meta
+- path → Art &amp; Animation: Project Grimhold/Assets/Art/Character/DefaultOutfit/Body/Sprint.meta
+- path → Art &amp; Animation: Project Grimhold/Assets/Art/Character/DefaultOutfit/Body/Sprint/DefaultOutfit-Body-Sprint-N-Sheet.png
+- path → Art &amp; Animation: Project Grimhold/Assets/Art/Character/DefaultOutfit/Body/Sprint/DefaultOutfit-Body-Sprint-N-Sheet.png.meta
+- path → Art &amp; Animation: Project Grimhold/Assets/Art/Character/DefaultOutfit/Body/Sprint/DefaultOutfit-Body-Sprint-NE-Sheet.png
+- path → Art &amp; Animation: Project Grimhold/Assets/Art/Character/DefaultOutfit/Body/Sprint/DefaultOutfit-Body-Sprint-NE-Sheet.png.meta
+- path → Art &amp; Animation: Project Grimhold/Assets/Art/Character/DefaultOutfit/Body/Sprint/DefaultOutfit-Body-Sprint-NW-Sheet.png
+- path → Art &amp; Animation: Project Grimhold/Assets/Art/Character/DefaultOutfit/Body/Sprint/DefaultOutfit-Body-Sprint-NW-Sheet.png.meta
+- path → Art &amp; Animation: Project Grimhold/Assets/Art/Character/DefaultOutfit/Body/Sprint/DefaultOutfit-Body-Sprint-S-Sheet.png
+- path → Art &amp; Animation: Project Grimhold/Assets/Art/Character/DefaultOutfit/Body/Sprint/DefaultOutfit-Body-Sprint-S-Sheet.png.meta
+- path → Art &amp; Animation: Project Grimhold/Assets/Art/Character/DefaultOutfit/Body/Sprint/DefaultOutfit-Body-Sprint-SE-Sheet.png
+- path → Art &amp; Animation: Project Grimhold/Assets/Art/Character/DefaultOutfit/Body/Sprint/DefaultOutfit-Body-Sprint-SE-Sheet.png.meta
+- path → Art &amp; Animation: Project Grimhold/Assets/Art/Character/DefaultOutfit/Body/Sprint/DefaultOutfit-Body-Sprint-SW-Sheet.png
+- path → Art &amp; Animation: Project Grimhold/Assets/Art/Character/DefaultOutfit/Body/Sprint/DefaultOutfit-Body-Sprint-SW-Sheet.png.meta
+- path → Art &amp; Animation: Project Grimhold/Assets/Art/Character/DefaultOutfit/Body/Walk.meta
+- path → Art &amp; Animation: Project Grimhold/Assets/Art/Character/DefaultOutfit/Body/Walk/DefaultOutfit-Body-Walk-N-Sheet.png
+- path → Art &amp; Animation: Project Grimhold/Assets/Art/Character/DefaultOutfit/Body/Walk/DefaultOutfit-Body-Walk-N-Sheet.png.meta
+- path → Art &amp; Animation: Project Grimhold/Assets/Art/Character/DefaultOutfit/Body/Walk/DefaultOutfit-Body-Walk-NE-Sheet.png
+- path → Art &amp; Animation: Project Grimhold/Assets/Art/Character/DefaultOutfit/Body/Walk/DefaultOutfit-Body-Walk-NE-Sheet.png.meta
+- path → Art &amp; Animation: Project Grimhold/Assets/Art/Character/DefaultOutfit/Body/Walk/DefaultOutfit-Body-Walk-NW-Sheet.png
+- path → Art &amp; Animation: Project Grimhold/Assets/Art/Character/DefaultOutfit/Body/Walk/DefaultOutfit-Body-Walk-NW-Sheet.png.meta
+- path → Art &amp; Animation: Project Grimhold/Assets/Art/Character/DefaultOutfit/Body/Walk/DefaultOutfit-Body-Walk-S-Sheet.png
+- path → Art &amp; Animation: Project Grimhold/Assets/Art/Character/DefaultOutfit/Body/Walk/DefaultOutfit-Body-Walk-S-Sheet.png.meta
+- path → Art &amp; Animation: Project Grimhold/Assets/Art/Character/DefaultOutfit/Body/Walk/DefaultOutfit-Body-Walk-SE-Sheet.png
+- path → Art &amp; Animation: Project Grimhold/Assets/Art/Character/DefaultOutfit/Body/Walk/DefaultOutfit-Body-Walk-SE-Sheet.png.meta
+- path → Art &amp; Animation: Project Grimhold/Assets/Art/Character/DefaultOutfit/Body/Walk/DefaultOutfit-Body-Walk-SW-Sheet.png
+- path → Art &amp; Animation: Project Grimhold/Assets/Art/Character/DefaultOutfit/Body/Walk/DefaultOutfit-Body-Walk-SW-Sheet.png.meta
+- path → Art &amp; Animation: Project Grimhold/Assets/Art/Character/DefaultOutfit/Legs.meta
+- path → Art &amp; Animation: Project Grimhold/Assets/Art/Character/DefaultOutfit/Legs/Directions.meta
+- path → Art &amp; Animation: Project Grimhold/Assets/Art/Character/DefaultOutfit/Legs/Directions/DefaultOutfit-Legs-N.png
+- path → Art &amp; Animation: Project Grimhold/Assets/Art/Character/DefaultOutfit/Legs/Directions/DefaultOutfit-Legs-N.png.meta
+- path → Art &amp; Animation: Project Grimhold/Assets/Art/Character/DefaultOutfit/Legs/Directions/DefaultOutfit-Legs-NE.png
+- path → Art &amp; Animation: Project Grimhold/Assets/Art/Character/DefaultOutfit/Legs/Directions/DefaultOutfit-Legs-NE.png.meta
+- path → Art &amp; Animation: Project Grimhold/Assets/Art/Character/DefaultOutfit/Legs/Directions/DefaultOutfit-Legs-NW.png
+- path → Art &amp; Animation: Project Grimhold/Assets/Art/Character/DefaultOutfit/Legs/Directions/DefaultOutfit-Legs-NW.png.meta
+- path → Art &amp; Animation: Project Grimhold/Assets/Art/Character/DefaultOutfit/Legs/Directions/DefaultOutfit-Legs-S.png
+- path → Art &amp; Animation: Project Grimhold/Assets/Art/Character/DefaultOutfit/Legs/Directions/DefaultOutfit-Legs-S.png.meta
+- path → Art &amp; Animation: Project Grimhold/Assets/Art/Character/DefaultOutfit/Legs/Directions/DefaultOutfit-Legs-SE.png
+- path → Art &amp; Animation: Project Grimhold/Assets/Art/Character/DefaultOutfit/Legs/Directions/DefaultOutfit-Legs-SE.png.meta
+- path → Art &amp; Animation: Project Grimhold/Assets/Art/Character/DefaultOutfit/Legs/Directions/DefaultOutfit-Legs-SW.png
+- path → Art &amp; Animation: Project Grimhold/Assets/Art/Character/DefaultOutfit/Legs/Directions/DefaultOutfit-Legs-SW.png.meta
+- path → Art &amp; Animation: Project Grimhold/Assets/Art/Character/DefaultOutfit/Legs/Idle.meta
+- path → Art &amp; Animation: Project Grimhold/Assets/Art/Character/DefaultOutfit/Legs/Idle/DefaultOutfit-Legs-Idle-N-Sheet.png
+- path → Art &amp; Animation: Project Grimhold/Assets/Art/Character/DefaultOutfit/Legs/Idle/DefaultOutfit-Legs-Idle-N-Sheet.png.meta
+- path → Art &amp; Animation: Project Grimhold/Assets/Art/Character/DefaultOutfit/Legs/Idle/DefaultOutfit-Legs-Idle-NE-Sheet.png
+- path → Art &amp; Animation: Project Grimhold/Assets/Art/Character/DefaultOutfit/Legs/Idle/DefaultOutfit-Legs-Idle-NE-Sheet.png.meta
+- path → Art &amp; Animation: Project Grimhold/Assets/Art/Character/DefaultOutfit/Legs/Idle/DefaultOutfit-Legs-Idle-NW-Sheet.png
+- path → Art &amp; Animation: Project Grimhold/Assets/Art/Character/DefaultOutfit/Legs/Idle/DefaultOutfit-Legs-Idle-NW-Sheet.png.meta
+- path → Art &amp; Animation: Project Grimhold/Assets/Art/Character/DefaultOutfit/Legs/Idle/DefaultOutfit-Legs-Idle-S-Sheet.png
+- path → Art &amp; Animation: Project Grimhold/Assets/Art/Character/DefaultOutfit/Legs/Idle/DefaultOutfit-Legs-Idle-S-Sheet.png.meta
+- path → Art &amp; Animation: Project Grimhold/Assets/Art/Character/DefaultOutfit/Legs/Idle/DefaultOutfit-Legs-Idle-SE-Sheet.png
+- path → Art &amp; Animation: Project Grimhold/Assets/Art/Character/DefaultOutfit/Legs/Idle/DefaultOutfit-Legs-Idle-SE-Sheet.png.meta
+- path → Art &amp; Animation: Project Grimhold/Assets/Art/Character/DefaultOutfit/Legs/Idle/DefaultOutfit-Legs-Idle-SW-Sheet.png
+- path → Art &amp; Animation: Project Grimhold/Assets/Art/Character/DefaultOutfit/Legs/Idle/DefaultOutfit-Legs-Idle-SW-Sheet.png.meta
+- path → Art &amp; Animation: Project Grimhold/Assets/Art/Character/DefaultOutfit/Legs/Knockback.meta
+- path → Art &amp; Animation: Project Grimhold/Assets/Art/Character/DefaultOutfit/Legs/Knockback/DefaultOutfit-Legs-Knockback-N-Sheet.png
+- path → Art &amp; Animation: Project Grimhold/Assets/Art/Character/DefaultOutfit/Legs/Knockback/DefaultOutfit-Legs-Knockback-N-Sheet.png.meta
+- path → Art &amp; Animation: Project Grimhold/Assets/Art/Character/DefaultOutfit/Legs/Knockback/DefaultOutfit-Legs-Knockback-NE-Sheet.png
+- path → Art &amp; Animation: Project Grimhold/Assets/Art/Character/DefaultOutfit/Legs/Knockback/DefaultOutfit-Legs-Knockback-NE-Sheet.png.meta
+- path → Art &amp; Animation: Project Grimhold/Assets/Art/Character/DefaultOutfit/Legs/Knockback/DefaultOutfit-Legs-Knockback-NW-Sheet.png
+- path → Art &amp; Animation: Project Grimhold/Assets/Art/Character/DefaultOutfit/Legs/Knockback/DefaultOutfit-Legs-Knockback-NW-Sheet.png.meta
+- path → Art &amp; Animation: Project Grimhold/Assets/Art/Character/DefaultOutfit/Legs/Knockback/DefaultOutfit-Legs-Knockback-S-Sheet.png
+- path → Art &amp; Animation: Project Grimhold/Assets/Art/Character/DefaultOutfit/Legs/Knockback/DefaultOutfit-Legs-Knockback-S-Sheet.png.meta
+- path → Art &amp; Animation: Project Grimhold/Assets/Art/Character/DefaultOutfit/Legs/Knockback/DefaultOutfit-Legs-Knockback-SE-Sheet.png
+- path → Art &amp; Animation: Project Grimhold/Assets/Art/Character/DefaultOutfit/Legs/Knockback/DefaultOutfit-Legs-Knockback-SE-Sheet.png.meta
+- path → Art &amp; Animation: Project Grimhold/Assets/Art/Character/DefaultOutfit/Legs/Knockback/DefaultOutfit-Legs-Knockback-SW-Sheet.png
+- path → Art &amp; Animation: Project Grimhold/Assets/Art/Character/DefaultOutfit/Legs/Knockback/DefaultOutfit-Legs-Knockback-SW-Sheet.png.meta
+- path → Art &amp; Animation: Project Grimhold/Assets/Art/Character/DefaultOutfit/Legs/Sprint.meta
+- path → Art &amp; Animation: Project Grimhold/Assets/Art/Character/DefaultOutfit/Legs/Sprint/DefaultOutfit-Legs-Sprint-N-Sheet.png
+- path → Art &amp; Animation: Project Grimhold/Assets/Art/Character/DefaultOutfit/Legs/Sprint/DefaultOutfit-Legs-Sprint-N-Sheet.png.meta
+- path → Art &amp; Animation: Project Grimhold/Assets/Art/Character/DefaultOutfit/Legs/Sprint/DefaultOutfit-Legs-Sprint-NE-Sheet.png
+- path → Art &amp; Animation: Project Grimhold/Assets/Art/Character/DefaultOutfit/Legs/Sprint/DefaultOutfit-Legs-Sprint-NE-Sheet.png.meta
+- path → Art &amp; Animation: Project Grimhold/Assets/Art/Character/DefaultOutfit/Legs/Sprint/DefaultOutfit-Legs-Sprint-NW-Sheet.png
+- path → Art &amp; Animation: Project Grimhold/Assets/Art/Character/DefaultOutfit/Legs/Sprint/DefaultOutfit-Legs-Sprint-NW-Sheet.png.meta
+- path → Art &amp; Animation: Project Grimhold/Assets/Art/Character/DefaultOutfit/Legs/Sprint/DefaultOutfit-Legs-Sprint-S-Sheet.png
+- path → Art &amp; Animation: Project Grimhold/Assets/Art/Character/DefaultOutfit/Legs/Sprint/DefaultOutfit-Legs-Sprint-S-Sheet.png.meta
+- path → Art &amp; Animation: Project Grimhold/Assets/Art/Character/DefaultOutfit/Legs/Sprint/DefaultOutfit-Legs-Sprint-SE-Sheet.png
+- path → Art &amp; Animation: Project Grimhold/Assets/Art/Character/DefaultOutfit/Legs/Sprint/DefaultOutfit-Legs-Sprint-SE-Sheet.png.meta
+- path → Art &amp; Animation: Project Grimhold/Assets/Art/Character/DefaultOutfit/Legs/Sprint/DefaultOutfit-Legs-Sprint-SW-Sheet.png
+- path → Art &amp; Animation: Project Grimhold/Assets/Art/Character/DefaultOutfit/Legs/Sprint/DefaultOutfit-Legs-Sprint-SW-Sheet.png.meta
+- path → Art &amp; Animation: Project Grimhold/Assets/Art/Character/DefaultOutfit/Legs/Walk.meta
+- path → Art &amp; Animation: Project Grimhold/Assets/Art/Character/DefaultOutfit/Legs/Walk/DefaultOutfit-Legs-Walk-N-Sheet.png
+- path → Art &amp; Animation: Project Grimhold/Assets/Art/Character/DefaultOutfit/Legs/Walk/DefaultOutfit-Legs-Walk-N-Sheet.png.meta
+- path → Art &amp; Animation: Project Grimhold/Assets/Art/Character/DefaultOutfit/Legs/Walk/DefaultOutfit-Legs-Walk-NE-Sheet.png
+- path → Art &amp; Animation: Project Grimhold/Assets/Art/Character/DefaultOutfit/Legs/Walk/DefaultOutfit-Legs-Walk-NE-Sheet.png.meta
+- path → Art &amp; Animation: Project Grimhold/Assets/Art/Character/DefaultOutfit/Legs/Walk/DefaultOutfit-Legs-Walk-NW-Sheet.png
+- path → Art &amp; Animation: Project Grimhold/Assets/Art/Character/DefaultOutfit/Legs/Walk/DefaultOutfit-Legs-Walk-NW-Sheet.png.meta
+- path → Art &amp; Animation: Project Grimhold/Assets/Art/Character/DefaultOutfit/Legs/Walk/DefaultOutfit-Legs-Walk-S-Sheet.png
+- path → Art &amp; Animation: Project Grimhold/Assets/Art/Character/DefaultOutfit/Legs/Walk/DefaultOutfit-Legs-Walk-S-Sheet.png.meta
+- path → Art &amp; Animation: Project Grimhold/Assets/Art/Character/DefaultOutfit/Legs/Walk/DefaultOutfit-Legs-Walk-SE-Sheet.png
+- path → Art &amp; Animation: Project Grimhold/Assets/Art/Character/DefaultOutfit/Legs/Walk/DefaultOutfit-Legs-Walk-SE-Sheet.png.meta
+- path → Art &amp; Animation: Project Grimhold/Assets/Art/Character/DefaultOutfit/Legs/Walk/DefaultOutfit-Legs-Walk-SW-Sheet.png
+- path → Art &amp; Animation: Project Grimhold/Assets/Art/Character/DefaultOutfit/Legs/Walk/DefaultOutfit-Legs-Walk-SW-Sheet.png.meta
+- message-term → Art &amp; Animation: sprites
+- path → Build &amp; Tooling: Project Grimhold/Assets/Tests/EditMode/Editor/Player/Presentation/DefaultCharacterOutfitTests.cs
+- path → Build &amp; Tooling: Project Grimhold/Assets/Tests/EditMode/Editor/Player/Presentation/DefaultCharacterOutfitTests.cs.meta
+- path → Build &amp; Tooling: Project Grimhold/Assets/Tests/EditMode/Editor/Player/Presentation/PlayerArmorPresenterTests.cs
+- path → Tests: Project Grimhold/Assets/Tests/EditMode/Editor/Player/Presentation/DefaultCharacterOutfitTests.cs
+- path → Tests: Project Grimhold/Assets/Tests/EditMode/Editor/Player/Presentation/DefaultCharacterOutfitTests.cs.meta
+- path → Tests: Project Grimhold/Assets/Tests/EditMode/Editor/Player/Presentation/PlayerArmorPresenterTests.cs
+- message-term → Tests: Tests
+
+#### Diagnostics
+
+- No classification ambiguity detected.
 
 ### a8eb5b79433fe419160ffec7cdbb604aab7631d1
 

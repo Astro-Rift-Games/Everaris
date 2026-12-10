@@ -62,6 +62,7 @@ What's new in Project Grimhold. Only changes included in published releases are 
 - Jars crack when you hit them and burst into shards when they break, leaving their remains on the floor.
 - The item you are about to pick up is highlighted, and its prompt shows the item's name and amount instead of a generic action.
 - Dungeon crates are now wooden crates that crack when hit and break into a stump and scattered boards.
+- Characters now wear simple villager clothes instead of appearing bare when no armor or boots are equipped.
 
 ### Improved
 
@@ -236,6 +237,8 @@ What's new in Project Grimhold. Only changes included in published releases are 
 - Claimed or abandoned daily contracts stay closed until the next rotation, with a clear message when you try to accept them again.
 - A contract claim interrupted by a lost connection now finishes on its own instead of leaving the contract stuck.
 - Elemental gems no longer claim to be unavailable when you try to socket them; the game explains they are used for imbuing.
+- Hands no longer pop in front of or behind your character when you stop moving on a diagonal.
+- Weapons held in hand no longer cover your character's face, and the rapier thrust no longer reaches the eyes.
 
 ### Balanced
 
