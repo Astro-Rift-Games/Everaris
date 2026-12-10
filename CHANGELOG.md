@@ -63,6 +63,8 @@ What's new in Project Grimhold. Only changes included in published releases are 
 - The item you are about to pick up is highlighted, and its prompt shows the item's name and amount instead of a generic action.
 - Dungeon crates are now wooden crates that crack when hit and break into a stump and scattered boards.
 - Characters now wear simple villager clothes instead of appearing bare when no armor or boots are equipped.
+- Magic weapons can now be imbued at the Blacksmith.
+- The Arcanist now offers three regular gems and two elemental gems each week, one of each per player.
 
 ### Improved
 
@@ -136,6 +138,7 @@ What's new in Project Grimhold. Only changes included in published releases are 
 - Gem tooltips now show the gem's family, size and effect.
 - Merchant, Altar and socketing messages now explain why a gem action was refused and what to do next.
 - Gem descriptions and tooltips now say which equipment a gem fits, its effect cap and how many sockets are free.
+- Imbuing no longer shows levels; existing imbued items keep their element.
 
 ### Fixed
 
@@ -239,6 +242,8 @@ What's new in Project Grimhold. Only changes included in published releases are 
 - Elemental gems no longer claim to be unavailable when you try to socket them; the game explains they are used for imbuing.
 - Hands no longer pop in front of or behind your character when you stop moving on a diagonal.
 - Weapons held in hand no longer cover your character's face, and the rapier thrust no longer reaches the eyes.
+- Weekly stock at the General Merchant is now your own: other players' purchases no longer use it up, and re-entering the Town no longer resets it.
+- The Blacksmith now removes the gems installed in magic weapons, as with any other equipment.
 
 ### Balanced
 
@@ -246,6 +251,8 @@ What's new in Project Grimhold. Only changes included in published releases are 
 - Enemies and chests now drop mostly conventional gems and fewer elemental ones; elite enemies and treasures keep their special gems.
 - Elemental gems now come in a single size worth 750 Gold to buy and 225 to sell, and the Arcanist no longer fuses them.
 - Two weekly missions now reward a full-size elemental gem.
+- Imbuing at the Blacksmith now always costs 350 Gold plus one elemental gem, and each imbued shield or armor piece gives 15% resistance to its element.
+- The General Merchant sells up to 10 Rune Fragments per player each week, renewed on Monday.
 
 
 ## [0.5.0](https://github.com/Astro-Rift-Games/ProjectGrimhold/releases/tag/v0.5.0) - 2026-11-08
