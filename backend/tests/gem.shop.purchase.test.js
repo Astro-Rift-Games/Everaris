@@ -129,9 +129,51 @@ test('buying gems at the Arcanist', async t => {
     await trade([line(second)]);
     assert.equal(stored.inventory.currency, GOLD - 1500);
     const notOffered = ['SWIFTNESS', 'FORTITUDE', 'PHYSICAL_PROTECTION', 'MAGIC_PROTECTION', 'GUARDIAN', 'ENERGY', 'MANA', 'AGILITY', 'FOCUS', 'FIRE', 'ICE', 'LIGHTNING', 'TOXIC']
-      .map(type => `GEM_${type}_GEM`).filter(lootId => ![first, second].includes(lootId));
-    assert.equal(notOffered.length, 11);
+      .map(type => `GEM_${type}_GEM`).filter(lootId => !rotatingIds().includes(lootId));
+    assert.equal(notOffered.length, 8, 'thirteen offerable types, five of them on sale this week');
     await rejected([[line(notOffered[0])], {}], 'ITEM_NOT_OFFERED', 404);
+  });
+
+  await t.test('TASK-365 S3: exhausting the single unit of a rotating type blocks that player only; his other rotating types and another player are unaffected', async () => {
+    const offered = rotatingIds();
+    assert.equal(offered.length, 5);
+    const [spent, ...others] = offered;
+    await trade([line(spent)]);
+    assert.equal(purchasedOf(spent), 1);
+    await rejected([[line(spent)], {}], 'STOCK_EXHAUSTED');
+    for (const other of others) await trade([line(other)]); // each other offered type still has its own unit
+    assert.equal(stored.inventory.currency, GOLD - 5 * 750);
+    for (const lootId of offered) await rejected([[line(lootId)], {}], 'STOCK_EXHAUSTED');
+    // Another player starts the same week with the full unit of every offered type, the spent one included.
+    stored = character(otherAccountId);
+    await trade(offered.map(lootId => line(lootId)));
+    assert.equal(stored.inventory.currency, GOLD - 5 * 750);
+    for (const lootId of offered) assert.equal(purchasedOf(lootId), 1, lootId);
+  });
+
+  await t.test('TASK-365 S4: at Monday 00:00 UTC the quota of a rotating type is back to one unit, never added to the previous week', async () => {
+    // A type that the Arcanist offers in two consecutive weeks, so the reset is visible on the very same loot id.
+    let pair = null;
+    for (let week = 0; week < 52 && !pair; week++) {
+      const first = new Date(Date.UTC(2026, 10, 16 + 7 * week)); const second = new Date(first.getTime() + 7 * 24 * 60 * 60 * 1000);
+      const inSecond = new Set(getWeeklyRotation(second).rotatingGems.map(offer => offer.lootId));
+      const shared = getWeeklyRotation(first).rotatingGems.map(offer => offer.lootId).find(lootId => inSecond.has(lootId));
+      if (shared) pair = { gem: shared, weekId: first.toISOString().slice(0, 10), nextWeekId: second.toISOString().slice(0, 10), first, second };
+    }
+    assert.ok(pair, 'some type is offered two weeks in a row within a year');
+    t.mock.timers.setTime(pair.first.getTime() + 12 * 60 * 60 * 1000);
+    await trade([line(pair.gem)], { weekId: pair.weekId });
+    assert.equal(purchasedOf(pair.gem), 1);
+    // The last millisecond before the Monday: the same week, still exhausted.
+    t.mock.timers.setTime(pair.second.getTime() - 1);
+    await rejected([[line(pair.gem)], { weekId: pair.weekId }], 'STOCK_EXHAUSTED');
+    // Monday 00:00:00.000 UTC: the quota is one unit again, and only one (the unit of the old week is not added).
+    t.mock.timers.setTime(pair.second.getTime());
+    await rejected([[line(pair.gem, 2)], { weekId: pair.nextWeekId }], 'STOCK_EXHAUSTED');
+    await trade([line(pair.gem)], { weekId: pair.nextWeekId });
+    assert.equal(stored.inventory.weeklyStock.weekId, pair.nextWeekId);
+    assert.equal(purchasedOf(pair.gem), 1, 'the counter of the old week is gone, only this week is recorded');
+    await rejected([[line(pair.gem)], { weekId: pair.nextWeekId }], 'STOCK_EXHAUSTED');
   });
 
   await t.test('E: stock is per loot id and per player: another type and another player are unaffected', async () => {
@@ -224,39 +266,47 @@ test('buying gems at the Arcanist', async t => {
     assert.equal(purchasedOf(FOCUS_FRAGMENT), 1);
   });
 
-  await t.test('Rune Fragment: a permanent, unlimited General offer at 40 Gold, bought like the Health Potion in the cart and the single purchase', async () => {
+  await t.test('Rune Fragment: a permanent General offer at 40 Gold with a weekly stock of 10 per player, bought like the Health Potion in the cart and the single purchase', async () => {
     const potion = await trade([line('CON_HEALTH_POTION', 5)], { merchant: 'general' });
     assert.equal(potion.currency, GOLD - 200);
     const rune = await trade([line('RES_RUNE_FRAGMENT', 5)], { merchant: 'general' });
     assert.equal(rune.currency, GOLD - 200 - 200);
     assert.deepEqual(stored.inventory.loadout, [{ slot: 0, lootId: 'CON_HEALTH_POTION', amount: 5 }, { slot: 1, lootId: 'RES_RUNE_FRAGMENT', amount: 5 }],
       'one stack with no instance, exactly like the potion');
-    // No stock exists for it: any amount, repeatedly, and it consumes nothing of the weekly counters.
-    await trade([line('RES_RUNE_FRAGMENT', 100)], { merchant: 'general' });
-    await trade([line('RES_RUNE_FRAGMENT', 1)]);
-    assert.equal(stored.inventory.loadout.find(entry => entry.lootId === 'RES_RUNE_FRAGMENT').amount, 106, 'purchases merge into the one stack');
-    assert.equal(purchasedOf('RES_RUNE_FRAGMENT'), 0); assert.equal(purchasedOf('CON_HEALTH_POTION'), 0);
-    assert.equal(stored.inventory.currency, GOLD - 200 - 106 * 40);
-    const single = await Inventory.shopBuy(accountId, 'RES_RUNE_FRAGMENT', 3, 0, stored.revision, 'single-rune');
-    assert.equal(single.currency, GOLD - 200 - 106 * 40 - 120);
-    assert.equal(stored.inventory.loadout.find(entry => entry.lootId === 'RES_RUNE_FRAGMENT').amount, 109);
     await EconomyTelemetry.flush();
     const [event] = events;
     assert.deepEqual(event.gold.map(({ category, offerType, amount }) => ({ category, offerType, amount })), [{ category: 'purchase', offerType: 'consumable', amount: 200 }]);
+    // TASK-365 S5: the Rune Fragment spends a weekly quota of 10 per player; the Health Potion is unlimited and keeps no counter.
+    assert.equal(purchasedOf('RES_RUNE_FRAGMENT'), 5); assert.equal(purchasedOf('CON_HEALTH_POTION'), 0);
+    await trade([line('CON_HEALTH_POTION', 50)], { merchant: 'general' });
+    assert.equal(purchasedOf('CON_HEALTH_POTION'), 0, 'any amount of an unlimited consumable, and no counter');
+    const gold = stored.inventory.currency;
+    await rejected([[line('RES_RUNE_FRAGMENT', 6)], { merchant: 'general' }], 'STOCK_EXHAUSTED');
+    assert.equal(stored.inventory.currency, gold); assert.equal(purchasedOf('RES_RUNE_FRAGMENT'), 5);
+    await trade([line('RES_RUNE_FRAGMENT', 2)]);
+    const single = await Inventory.shopBuy(accountId, 'RES_RUNE_FRAGMENT', 3, 0, stored.revision, 'single-rune');
+    assert.equal(single.currency, gold - 80 - 120);
+    assert.equal(stored.inventory.loadout.find(entry => entry.lootId === 'RES_RUNE_FRAGMENT').amount, 10, 'purchases merge into the one stack');
+    assert.equal(purchasedOf('RES_RUNE_FRAGMENT'), 10, 'the single purchase spends the same quota');
+    await rejected([[line('RES_RUNE_FRAGMENT')], {}], 'STOCK_EXHAUSTED');
+    await assert.rejects(() => Inventory.shopBuy(accountId, 'RES_RUNE_FRAGMENT', 1, 0, stored.revision, 'single-rune-11'), { errorCode: 'STOCK_EXHAUSTED' });
   });
 
   await t.test('Rune Fragment: capacity is respected like any stack, a replayed transaction charges once, and rejections change nothing', async () => {
     stored.inventory.loadout = Array.from({ length: 30 }, (_, slot) => filler(slot));
     await rejected([[line('RES_RUNE_FRAGMENT', 3)], { merchant: 'general' }], 'INVENTORY_FULL');
-    stored.inventory.loadout = [...Array.from({ length: 29 }, (_, slot) => filler(slot)), { slot: 29, lootId: 'RES_RUNE_FRAGMENT', amount: 4 }];
-    await trade([line('RES_RUNE_FRAGMENT', 10)]);
-    assert.equal(stored.inventory.loadout.find(entry => entry.lootId === 'RES_RUNE_FRAGMENT').amount, 14, 'an existing stack still takes more with a full inventory');
+    assert.equal(purchasedOf('RES_RUNE_FRAGMENT'), 0, 'a purchase rejected for capacity does not consume the weekly stock');
+    stored.inventory.loadout = [...Array.from({ length: 29 }, (_, slot) => filler(slot)), { slot: 29, lootId: 'RES_RUNE_FRAGMENT', amount: 2 }];
+    await trade([line('RES_RUNE_FRAGMENT', 5)]);
+    assert.equal(stored.inventory.loadout.find(entry => entry.lootId === 'RES_RUNE_FRAGMENT').amount, 7, 'an existing stack still takes more with a full inventory');
     const body = { transactionId: 'rune-same', expectedRevision: stored.revision, weekId: WEEK, purchases: [line('RES_RUNE_FRAGMENT', 2)], sales: [] };
     const gold = stored.inventory.currency;
     await Inventory.shopTrade(accountId, body);
     const replay = await Inventory.shopTrade(accountId, body);
     assert.equal(replay.alreadySecured, true); assert.equal(stored.inventory.currency, gold - 80);
-    assert.equal(stored.inventory.loadout.find(entry => entry.lootId === 'RES_RUNE_FRAGMENT').amount, 16);
+    assert.equal(stored.inventory.loadout.find(entry => entry.lootId === 'RES_RUNE_FRAGMENT').amount, 9);
+    assert.equal(purchasedOf('RES_RUNE_FRAGMENT'), 7, 'the replay did not spend the quota twice');
+    await rejected([[line('RES_RUNE_FRAGMENT', 4)], {}], 'STOCK_EXHAUSTED'); // 3 units left this week
     stored.inventory.currency = 39;
     await rejected([[line('RES_RUNE_FRAGMENT')], {}], 'INSUFFICIENT_FUNDS');
   });
@@ -268,7 +318,7 @@ test('buying gems at the Arcanist', async t => {
     await assert.rejects(() => Inventory.shopBuy(accountId, 'RES_ATTUNEMENT_GEM', 1, 0, stored.revision, 'single-attunement'), { errorCode: 'ITEM_NOT_OFFERED' });
     const general = await Inventory.getCommercialState(accountId, 'general');
     const offer = general.offers.permanent.find(entry => entry.lootId === 'RES_RUNE_FRAGMENT');
-    assert.deepEqual([offer.merchant, offer.buyPrice, offer.stock, offer.remainingStock], ['general', 40, 'unlimited', 'unlimited']);
+    assert.deepEqual([offer.merchant, offer.buyPrice, offer.stock, offer.remainingStock], ['general', 40, 10, 10]);
     assert.deepEqual(general.offers.permanent.map(entry => [entry.lootId, entry.buyPrice]),
       [['CON_HEALTH_POTION', 40], ['CON_MANA_POTION', 40], ['CON_MANA_FRAGMENT', 16], ['RES_RUNE_FRAGMENT', 40]], 'the consumables are unchanged');
     for (const merchant of ['arcanist', 'blacksmith']) assert.equal(JSON.stringify((await Inventory.getCommercialState(accountId, merchant)).offers).includes('RES_RUNE_FRAGMENT'), false);
@@ -324,7 +374,7 @@ test('buying gems at the Arcanist', async t => {
     const state = await Inventory.getCommercialState(accountId, 'arcanist');
     assert.equal(state.weekId, WEEK); assert.equal(state.currency, stored.inventory.currency);
     const remaining = (list, lootId) => list.find(offer => offer.lootId === lootId).remainingStock;
-    assert.equal(state.offers.permanentGems.length, 18); assert.equal(state.offers.rotatingGems.length, 2);
+    assert.equal(state.offers.permanentGems.length, 18); assert.equal(state.offers.rotatingGems.length, 5);
     assert.equal(remaining(state.offers.permanentGems, FOCUS_FRAGMENT), 4); assert.equal(remaining(state.offers.permanentGems, FOCUS_SHARD), 0);
     assert.equal(remaining(state.offers.permanentGems, ENERGY_FRAGMENT), 6); assert.equal(remaining(state.offers.permanentGems, 'GEM_ENERGY_SHARD'), 3);
     assert.equal(remaining(state.offers.rotatingGems, gem), 0);

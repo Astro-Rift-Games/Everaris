@@ -35,8 +35,9 @@ public sealed class MerchantTradeTicket
     public IReadOnlyList<MerchantPricedBuybackLine> Buybacks { get; }
 
     /// <summary>
-    /// Week id of the backend shop state the gem purchase lines were offered in (TASK-350); sent with the request so a stale view is
-    /// answered with ROTATION_EXPIRED. Null or empty when the ticket buys no gem.
+    /// Week id of the backend shop state the purchase lines were offered in: the gem offers of the Arcanist (TASK-350) or the General
+    /// merchant's weekly-limited offers (TASK-365). Sent with the request so a stale view is answered with ROTATION_EXPIRED. Null or
+    /// empty when the ticket buys neither.
     /// </summary>
     public string GemWeekId { get; }
 

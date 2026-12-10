@@ -368,7 +368,6 @@ public sealed class GemInstanceTownProtocolTests
         Assert.That(await service.ExecuteTradeAsync(Profile, GemPurchase(1)), Is.EqualTo(expected));
     }
 
-    [TestCase("STOCK_EXHAUSTED", StashOperationResult.PersistenceFailed)]
     [TestCase("INVENTORY_FULL", StashOperationResult.PersistenceFailed)]
     [TestCase("INVENTORY_MIGRATION_REQUIRED", StashOperationResult.PersistenceFailed)]
     [TestCase("ITEM_NOT_OFFERED", StashOperationResult.InvalidInventory)]
@@ -382,6 +381,31 @@ public sealed class GemInstanceTownProtocolTests
 
         LogAssert.Expect(LogType.Warning, new System.Text.RegularExpressions.Regex("RemoteShopTransactionService"));
         Assert.That(await service.ExecuteTradeAsync(Profile, bone), Is.EqualTo(expected));
+    }
+
+    [Test]
+    public async Task V4_StockExhausted_OfANonGemPurchase_IsStockExhausted_SoTheGeneralMerchantsFiniteOffersSayWhy()
+    {
+        // The Rune Fragment and the weekly utilities have a weekly stock per player too (TASK-365 S5), enforced by the same STOCK_EXHAUSTED.
+        var (service, _, _) = GemService(_ => (false, default, new BackendError { error = "STOCK_EXHAUSTED" }));
+        var rune = new MerchantTradeTicket(new ShopTransactionId(2601, Guid.NewGuid()),
+            new[] { new MerchantPricedTradeLine(new LootId("RES_RUNE_FRAGMENT"), 1, 40) }, Array.Empty<MerchantPricedTradeLine>());
+
+        LogAssert.Expect(LogType.Warning, new System.Text.RegularExpressions.Regex("RemoteShopTransactionService"));
+        Assert.That(await service.ExecuteTradeAsync(Profile, rune), Is.EqualTo(StashOperationResult.StockExhausted));
+    }
+
+    [Test]
+    public async Task V4_StockExhausted_OfATradeWithoutPurchases_KeepsItsExistingMapping()
+    {
+        var (service, calls, _) = GemService(_ => (false, default, new BackendError { error = "STOCK_EXHAUSTED" }));
+        // A sale of a gem the loadout holds (UseSnapshot: two Fortitude fragments), so the ticket passes the dry run and reaches the backend.
+        var sale = new MerchantTradeTicket(new ShopTransactionId(2602, Guid.NewGuid()), Array.Empty<MerchantPricedTradeLine>(),
+            new[] { new MerchantPricedTradeLine(new LootId(Fortitude), 1, 15) });
+
+        LogAssert.Expect(LogType.Warning, new System.Text.RegularExpressions.Regex("RemoteShopTransactionService"));
+        Assert.That(await service.ExecuteTradeAsync(Profile, sale), Is.EqualTo(StashOperationResult.PersistenceFailed));
+        Assert.That(calls(), Is.EqualTo(1), "the rejection came from the backend, not from the local dry run");
     }
 
     [Test]

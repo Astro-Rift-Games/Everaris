@@ -61,7 +61,7 @@ public sealed class GemShopStateTests
         MerchantGemOffer[] rotating = book.Offers.Where(o => o.IsRotating).ToArray();
         Assert.That(rotating.Select(o => o.LootId.Value),
             Is.EqualTo(((JArray)response["offers"]["rotatingGems"]).Select(o => (string)o["lootId"])));
-        Assert.That(rotating.Length, Is.EqualTo(2));
+        Assert.That(rotating.Length, Is.EqualTo(5), "three conventional and two elemental Gema-size types (TASK-365)");
         Assert.That(rotating.All(o => o.BuyPrice == 750 && o.Stock == 1 && o.RemainingStock == 1), Is.True);
         Assert.That(book.Offers.Take(18).All(o => !o.IsRotating), Is.True, "permanent offers first, then the weekly ones");
         Assert.That(book.WeekId, Is.EqualTo((string)Contract()["weekId"]));
@@ -136,7 +136,7 @@ public sealed class GemShopStateTests
         MerchantGemOfferLoad load = await source.LoadAsync();
 
         Assert.That(load.Success, Is.True);
-        Assert.That(load.Book.Offers.Count, Is.EqualTo(20));
+        Assert.That(load.Book.Offers.Count, Is.EqualTo(23), "18 permanent offers and 5 weekly ones");
     }
 
     [Test]

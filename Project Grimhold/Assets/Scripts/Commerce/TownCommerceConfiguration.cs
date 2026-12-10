@@ -170,7 +170,10 @@ public sealed class TownCommerceConfiguration : ScriptableObject
                             stock.Add(new MerchantStockItem
                             {
                                 Item = offer.Item,
-                                InitialQuantity = offer.UnlimitedStock ? MerchantStockItem.UnlimitedQuantity : offer.StockQuantity
+                                // A weekly stock per player is the backend's (TASK-365 S5): the shared stock stays unlimited and
+                                // the shop reads the remaining stock of each player from the backend shop state.
+                                InitialQuantity = MerchantStockItem.UnlimitedQuantity,
+                                BackendWeeklyStock = !offer.UnlimitedStock
                             });
                         }
                     }
@@ -184,7 +187,8 @@ public sealed class TownCommerceConfiguration : ScriptableObject
                             stock.Add(new MerchantStockItem
                             {
                                 Item = utility.Item,
-                                InitialQuantity = utility.WeeklyStock
+                                InitialQuantity = MerchantStockItem.UnlimitedQuantity,
+                                BackendWeeklyStock = true
                             });
                         }
                     }

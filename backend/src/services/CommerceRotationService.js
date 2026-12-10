@@ -124,7 +124,7 @@ const MULTIPLIERS = Object.freeze(
 const GEM_CATALOG_CONFIG = Object.freeze(commerceConfig?.gemCatalog || {
   merchant: 'arcanist',
   permanent: [{ size: 'FRAGMENT', weeklyStock: 6 }, { size: 'SHARD', weeklyStock: 3 }],
-  rotating: { size: 'GEM', typesPerWeek: 2, weeklyStock: 1 }
+  rotating: { size: 'GEM', conventionalTypesPerWeek: 3, elementalTypesPerWeek: 2, weeklyStock: 1 }
 });
 const GEM_MERCHANT = GEM_CATALOG_CONFIG.merchant;
 // Types a merchant can sell: conventional and elemental. Perfect gems and the special gems are never offered (Doc 25 section 13). The elemental
@@ -288,13 +288,18 @@ function getPermanentGemOffers() {
 }
 
 /**
- * The rotating gem offers of one weekly window: `typesPerWeek` distinct types at the rotating size, drawn from the week id with the same
- * seeded generator the rest of the rotation uses. Its seed is its own, so adding gems moved no other offer of the week.
+ * The rotating gem offers of one weekly window (Doc 23 section 5.2), two independent groups: `conventionalTypesPerWeek` distinct conventional
+ * types at the rotating size, then `elementalTypesPerWeek` distinct elemental types at their single size (the catalog resolves it, so the
+ * Gema-size loot id of an elemental type is its only gem). Each group draws from its own seed built from the week id with the same seeded
+ * generator the rest of the rotation uses, so neither group moves the other and no other offer of the week moves.
  */
 function getRotatingGemOffers(window) {
-  const { size, typesPerWeek, weeklyStock } = GEM_CATALOG_CONFIG.rotating;
-  const rand = createPrng(`grimhold_gems_${window.weekId}`);
-  return shuffle(GEM_OFFER_TYPES, rand).slice(0, typesPerWeek).map(type => gemOffer(type, size, weeklyStock));
+  const { size, conventionalTypesPerWeek, elementalTypesPerWeek, weeklyStock } = GEM_CATALOG_CONFIG.rotating;
+  const draw = (group, types, count) => shuffle(types, createPrng(`grimhold_gems_${group}_${window.weekId}`)).slice(0, count);
+  return [
+    ...draw('conventional', GEM_FAMILIES.conventional, conventionalTypesPerWeek),
+    ...draw('elemental', GEM_FAMILIES.elemental, elementalTypesPerWeek)
+  ].map(type => gemOffer(type, size, weeklyStock));
 }
 
 /** Offer with the stock remaining for a player: `purchased` maps loot id to the units bought this week. Never negative. */

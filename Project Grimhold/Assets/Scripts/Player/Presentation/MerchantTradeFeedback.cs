@@ -136,7 +136,8 @@ public static class MerchantTradeFeedback
         MerchantTransactionResult.SubmissionFailed => "No se pudo enviar la transacción",
         MerchantTransactionResult.NoResponse => "Sin respuesta del comerciante; puedes reintentar",
         MerchantTransactionResult.RotationExpired => "La rotación semanal ha cambiado. Por favor reconfirma tu carrito.",
-        MerchantTransactionResult.StockExhausted => $"Se agotó el stock semanal de {SingleWeeklyGemInCart(viewModel) ?? "una gema"}; revisa tu carrito",
+        MerchantTransactionResult.StockExhausted =>
+            $"Se agotó el stock semanal de {SingleWeeklyGemInCart(viewModel) ?? (viewModel is { IsAvailable: true } && viewModel.MerchantType != TownMerchantType.Arcanist ? "un objeto" : "una gema")}; revisa tu carrito",
         MerchantTransactionResult.InventoryFull => "Inventario lleno: libera espacio en el Inventario para recibir las gemas.",
         MerchantTransactionResult.MigrationRequired =>
             "Tu inventario usa una versión antigua y no admite esta operación. Avisa al equipo.",

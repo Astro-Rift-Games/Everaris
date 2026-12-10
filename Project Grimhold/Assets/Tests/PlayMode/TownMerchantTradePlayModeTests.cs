@@ -1,6 +1,7 @@
 #if UNITY_EDITOR && UNITY_INCLUDE_TESTS
 using System;
 using System.Collections;
+using System.Reflection;
 using System.Threading.Tasks;
 using System.Text.RegularExpressions;
 using TMPro;
@@ -44,7 +45,7 @@ public sealed class TownMerchantTradePlayModeTests
     }
 
     private IEnumerator Start(long gold = 10000, bool seedSale = false, LootId ownedOverride = default,
-        Func<bool> canMutateBuild = null)
+        Func<bool> canMutateBuild = null, bool finiteSharedStock = true, IMerchantStockOfferSource stockOffers = null)
     {
         _completed = _commits = 0;
         var merchantPrefab = AssetDatabase.LoadAssetAtPath<GameObject>("Assets/Prefabs/TownMerchantNPC.prefab");
@@ -68,7 +69,7 @@ public sealed class TownMerchantTradePlayModeTests
         Assert.That(start.Result.Ok, Is.True, start.Result.ShutdownReason.ToString());
         var player = Spawn("b58bec13d63beb74ca61349f7d983c36");
         _runner.SetPlayerObject(_runner.LocalPlayer, player);
-        _merchant = Spawn("2b48446013b1f154b878ae1793dab811").GetComponent<TownMerchantNetworkController>();
+        _merchant = Spawn("2b48446013b1f154b878ae1793dab811", finiteSharedStock ? SeedFiniteSharedStock : null).GetComponent<TownMerchantNetworkController>();
         Assert.That(_merchant, Is.Not.Null);
         Assert.That(_merchant.HasStateAuthority, Is.True);
         _merchant.TicketVerifier = _profile;
@@ -83,26 +84,49 @@ public sealed class TownMerchantTradePlayModeTests
         _session = new TownMerchantTradeSession(_profile.ProfileId, _endpoint, _profile.Shop,
             _profile.Inventory, () => _profile.Currency.GetCurrency(_profile.ProfileId), _ui.Present, () => 0, 35,
             buybackLedger: _profile.BuybackLedger, buybackService: _profile.Shop,
-            canMutateBuild: canMutateBuild);
+            canMutateBuild: canMutateBuild, stockOffers: stockOffers);
         _ui.Bind(_session);
         _session.TradeCompleted += _ui.PresentResult;
         _session.TradeCompleted += result => { _completed++; _result = result; };
         Assert.That(_session.Current.IsAvailable, Is.True);
     }
 
-    private NetworkObject Spawn(string guid)
+    private NetworkObject Spawn(string guid, Action<NetworkObject> beforeSpawned = null)
     {
         var id = _runner.Config.PrefabTable.GetId(NetworkObjectGuid.Parse(guid));
         var prefab = _runner.Config.PrefabTable.Load(id, true);
         Assert.That(prefab, Is.Not.Null, "Required prefab is absent from the Fusion PrefabTable: " + guid);
-        return _runner.Spawn(prefab, Vector3.zero, Quaternion.identity, _runner.LocalPlayer);
+        return _runner.Spawn(prefab, Vector3.zero, Quaternion.identity, _runner.LocalPlayer,
+            beforeSpawned == null ? null : (runner, spawned) => beforeSpawned(spawned));
+    }
+
+    /// <summary>
+    /// The General merchant seeds every offering unlimited (the weekly stock per player is the backend's, TASK-365 S5). The tests of the
+    /// Host reservation and the stock RPCs need a shared counter that moves, so the offerings the configuration flags as backend-limited
+    /// get a finite shared stock here; everything else of the real prefab, configuration and authority path is untouched.
+    /// </summary>
+    private static void SeedFiniteSharedStock(NetworkObject spawned)
+    {
+        var config = AssetDatabase.LoadAssetAtPath<TownCommerceConfiguration>("Assets/Scriptable Objects/Commerce/TownCommerceConfiguration.asset");
+        var stock = config.BuildInitialStockForMerchant(TownMerchantType.General, TownMerchantNetworkController.MaxStockSlots);
+        for (int i = 0; i < stock.Count; i++)
+        {
+            if (!stock[i].BackendWeeklyStock) continue;
+            MerchantStockItem item = stock[i];
+            item.InitialQuantity = 10;
+            item.BackendWeeklyStock = false;
+            stock[i] = item;
+        }
+
+        typeof(TownMerchantNetworkController).GetField("_stock", BindingFlags.NonPublic | BindingFlags.Instance)
+            .SetValue(spawned.GetComponent<TownMerchantNetworkController>(), stock);
     }
 
     private LootId Item => _merchant.Stock[0].Item.LootId;
     private int Stock => _merchant.GetAvailableStock(Item);
 
-    // Purchases that must move merchant stock use an offer with finite stock: the General's permanent offers are unlimited by design
-    // (TownCommerceConfiguration, MerchantStockItem.UnlimitedQuantity), so their available stock is always -1 and never decrements.
+    // Purchases that must move merchant stock use an offer with finite shared stock: the unlimited offers have an available stock of -1
+    // that never decrements, and the backend-limited ones are seeded finite for these tests by SeedFiniteSharedStock.
     private MerchantStockItem FiniteOffer(int index)
     {
         int seen = 0;
@@ -362,6 +386,63 @@ public sealed class TownMerchantTradePlayModeTests
         _profile.Pending.SetResult((true, new ShopTransactionResult { revision = 1 }, default));
         yield return WaitFor(() => _completed == 1, "Smoke trade completion");
         Assert.That(_result, Is.EqualTo(MerchantTransactionResult.Success));
+    }
+
+    [UnityTest]
+    public IEnumerator GeneralMerchant_RuneFragment_IsLimitedByTheBackendRemainingStock_NotByTheSharedCounter()
+    {
+        var rune = new LootId("RES_RUNE_FRAGMENT");
+        const string week = "2026-11-16";
+        var source = new FakeStockSource(week, remaining: 2);
+        // The real seeding: every General offering is unlimited in the shared counter and the Rune Fragment is flagged backend-limited.
+        yield return Start(finiteSharedStock: false, stockOffers: source);
+        Assert.That(_merchant.GetAvailableStock(rune), Is.EqualTo(MerchantStockItem.UnlimitedQuantity), "the shared counter holds no quota");
+        yield return WaitFor(() => source.Calls == 1 && RuneRow(rune).Available == 2, "Backend stock of the player");
+        Assert.That(RuneRow(rune).IsWeekly, Is.True);
+
+        Assert.That(_session.AddPurchase(rune, 3), Is.True);
+        Assert.That(_session.Current.CanConfirm, Is.False, "3 units are more than the 2 the player can still buy");
+        Assert.That(_session.SetPurchaseAmount(rune, 2), Is.True);
+        Assert.That(_session.Current.CanConfirm, Is.True);
+
+        source.Remaining = 0; // what the backend reports once the 2 units are bought
+        Assert.That(_session.ConfirmTrade(), Is.True);
+        yield return WaitFor(() => _completed > 0, "Rune Fragment purchase");
+        AssertOutcome(MerchantTransactionResult.Success);
+        AssertProfile(10000 - 2 * RuneRow(rune).UnitPrice, 2, rune);
+        Assert.That(_profile.BackendWeekId, Is.EqualTo(week), "the backend request names the week of the stock the player saw");
+        Assert.That(_merchant.GetAvailableStock(rune), Is.EqualTo(MerchantStockItem.UnlimitedQuantity), "the shared counter never moved");
+        yield return WaitFor(() => source.Calls == 2 && RuneRow(rune).IsExhausted, "Stock loaded again after the trade");
+        Assert.That(RuneRow(rune).CanAdd, Is.False);
+    }
+
+    private MerchantShopRowViewModel RuneRow(LootId rune)
+    {
+        foreach (MerchantShopRowViewModel row in _session.Current.MerchantRows)
+            if (row.LootId == rune) return row;
+        Assert.Fail("The General merchant lists no Rune Fragment row.");
+        return default;
+    }
+
+    private sealed class FakeStockSource : IMerchantStockOfferSource
+    {
+        private readonly string _week;
+
+        public FakeStockSource(string week, int remaining)
+        {
+            _week = week;
+            Remaining = remaining;
+        }
+
+        public int Remaining { get; set; }
+        public int Calls { get; private set; }
+
+        public Task<MerchantStockOfferLoad> LoadAsync()
+        {
+            Calls++;
+            var book = new MerchantStockOfferBook(_week, 0, new[] { new MerchantStockOffer(new LootId("RES_RUNE_FRAGMENT"), 10, Remaining) });
+            return Task.FromResult(new MerchantStockOfferLoad(true, book));
+        }
     }
 }
 #endif

@@ -1,4 +1,5 @@
 using System;
+using Newtonsoft.Json;
 
 namespace Grimhold.Backend
 {
@@ -306,8 +307,9 @@ namespace Grimhold.Backend
         public int objectValue;
         public int buyPrice;
         public int sellPrice;
-        public int stock;
-        public int remainingStock;
+        /// <summary>A number, or the string "unlimited" (read as -1) for the General merchant's consumables.</summary>
+        [JsonConverter(typeof(StockQuantityJsonConverter))] public int stock;
+        [JsonConverter(typeof(StockQuantityJsonConverter))] public int remainingStock;
     }
 
     /// <summary>The offers of a shop state the client reads; other lists (weapons, special weapon) are not consumed here.</summary>
@@ -316,6 +318,12 @@ namespace Grimhold.Backend
     {
         public ShopOfferData[] permanentGems;
         public ShopOfferData[] rotatingGems;
+
+        /// <summary>The General merchant's permanent offers (TASK-365 S5); <c>stock</c> may be the string "unlimited".</summary>
+        public ShopOfferData[] permanent;
+
+        /// <summary>The General merchant's weekly rotating offers (utilities); same stock shape as <see cref="permanent"/>.</summary>
+        public ShopOfferData[] rotating;
     }
 
     /// <summary>Response of GET /character/me/inventory/shop/state?merchant=... (additive: absent lists parse as null).</summary>

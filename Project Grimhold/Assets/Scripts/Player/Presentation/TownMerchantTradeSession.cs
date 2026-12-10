@@ -14,6 +14,9 @@ using System.Threading.Tasks;
 /// At the Arcanist it also shows the gem offers of the backend shop state (TASK-350): their price, stock and week come from the
 /// server, a gem line never goes through the Fusion merchant authority (a gem-only cart is persisted directly, a mixed cart merges the
 /// gem lines into the authority ticket after approval), and the offers are loaded again after every trade with gem lines.
+/// At the General merchant the finite offers (the Rune Fragment, the weekly utilities) are limited by the backend's remaining stock of
+/// the player (TASK-365 S5), never by the stock every player of the Town shares: it is loaded when the shop opens, after every trade and
+/// when the weekly reset passes, and a failed load blocks only those offers.
 /// </summary>
 public sealed class TownMerchantTradeSession : IMerchantShopIntentions, IBuybackShopIntentions, IMerchantTradeClient, IDisposable
 {
@@ -41,6 +44,12 @@ public sealed class TownMerchantTradeSession : IMerchantShopIntentions, IBuyback
     private MerchantGemOfferBook _gemOffers = MerchantGemOfferBook.Empty;
     private string _gemNotice = string.Empty;
     private int _gemLoadVersion;
+    private readonly IMerchantStockOfferSource _stockOfferSource;
+    private MerchantStockOfferBook _stockOffers = MerchantStockOfferBook.Empty;
+    private string _stockNotice = string.Empty;
+    private int _stockLoadVersion;
+    private long _stockResetRequestedFor;
+    private bool _stockOffersLoaded;
 
     public event Action<MerchantTransactionResult> TradeCompleted;
 
@@ -62,7 +71,8 @@ public sealed class TownMerchantTradeSession : IMerchantShopIntentions, IBuyback
         Func<LootId, bool> isDemandItem = null,
         Func<DateTime> utcNow = null,
         Func<bool> canMutateBuild = null,
-        IMerchantGemOfferSource gemOffers = null)
+        IMerchantGemOfferSource gemOffers = null,
+        IMerchantStockOfferSource stockOffers = null)
     {
         if (!profileId.IsValid)
         {
@@ -90,6 +100,8 @@ public sealed class TownMerchantTradeSession : IMerchantShopIntentions, IBuyback
         _canMutateBuild = canMutateBuild;
         // Only the Arcanist sells gems; every other merchant never asks the backend for them.
         _gemOfferSource = _endpoint.MerchantType == TownMerchantType.Arcanist ? gemOffers : null;
+        // Only the General merchant has a weekly stock per player that the shared Fusion stock cannot express.
+        _stockOfferSource = _endpoint.MerchantType == TownMerchantType.General ? stockOffers : null;
 
         if (_buybackLedger != null) _buybackLedger.Changed += Refresh;
         _endpoint.StockChanged += Refresh;
@@ -98,6 +110,7 @@ public sealed class TownMerchantTradeSession : IMerchantShopIntentions, IBuyback
         _endpoint.SetTradeClient(this);
         Refresh();
         _ = RefreshGemOffersAsync();
+        _ = RefreshStockOffersAsync();
 
         // Trades left unreported by an earlier session keep their stock reserved until resolved.
         _endpoint.RequestPendingTrades(_profileId);
@@ -199,6 +212,15 @@ public sealed class TownMerchantTradeSession : IMerchantShopIntentions, IBuyback
         {
             Refresh();
         }
+
+        // The weekly reset passed while the shop was open: the quota of the player is a new one.
+        long resetAt = _stockOffers.NextRotationTimestamp;
+        if (!_disposed && _stockOfferSource != null && resetAt > 0 && resetAt != _stockResetRequestedFor &&
+            new DateTimeOffset(_utcNow(), TimeSpan.Zero).ToUnixTimeMilliseconds() >= resetAt)
+        {
+            _stockResetRequestedFor = resetAt;
+            _ = RefreshStockOffersAsync();
+        }
     }
 
     private bool IsBuildLocked => _canMutateBuild != null && !_canMutateBuild();
@@ -294,6 +316,7 @@ public sealed class TownMerchantTradeSession : IMerchantShopIntentions, IBuyback
             _draft.MarkSubmissionRejectedOrFailed();
         Complete(MapPersistenceResult(result));
         if (ticket.HasGemLines) _ = RefreshGemOffersAsync();
+        _ = RefreshStockOffersAsync();
     }
 
     private async Task PersistAndReportAsync(MerchantTradeResponse response)
@@ -330,6 +353,7 @@ public sealed class TownMerchantTradeSession : IMerchantShopIntentions, IBuyback
 
         Complete(MapPersistenceResult(result));
         if (hadGemLines) _ = RefreshGemOffersAsync();
+        _ = RefreshStockOffersAsync();
     }
 
     /// <summary>
@@ -339,7 +363,8 @@ public sealed class TownMerchantTradeSession : IMerchantShopIntentions, IBuyback
     private MerchantTradeTicket BuildTicketToPersist(MerchantTradeTicket authorityTicket)
     {
         List<MerchantPricedTradeLine> gemLines = BuildDraftGemPurchaseLines();
-        if (_draft.Buybacks.Count == 0 && gemLines.Count == 0) return authorityTicket;
+        string weekId = gemLines.Count > 0 ? _gemOffers.WeekId : WeekIdOfStockLimitedLines(authorityTicket.Purchases);
+        if (_draft.Buybacks.Count == 0 && gemLines.Count == 0 && string.IsNullOrEmpty(weekId)) return authorityTicket;
 
         var purchases = new List<MerchantPricedTradeLine>(authorityTicket.Purchases);
         purchases.AddRange(gemLines);
@@ -348,7 +373,16 @@ public sealed class TownMerchantTradeSession : IMerchantShopIntentions, IBuyback
             purchases,
             authorityTicket.Sales,
             _draft.Buybacks.Count > 0 ? BuildDraftBuybackTicketLines() : authorityTicket.Buybacks,
-            gemLines.Count > 0 ? _gemOffers.WeekId : null);
+            weekId);
+    }
+
+    /// <summary>The week of the loaded stock when the lines buy an offer limited by it, so a stale view is answered with ROTATION_EXPIRED.</summary>
+    private string WeekIdOfStockLimitedLines(IReadOnlyList<MerchantPricedTradeLine> purchases)
+    {
+        if (_stockOfferSource == null || string.IsNullOrEmpty(_stockOffers.WeekId)) return null;
+        foreach (MerchantPricedTradeLine line in purchases)
+            if (IsLimitedByBackendStock(line.LootId)) return _stockOffers.WeekId;
+        return null;
     }
 
     private IReadOnlyList<MerchantTradeLine> SplitAuthorityPurchases(out bool hasGemPurchases)
@@ -402,6 +436,62 @@ public sealed class TownMerchantTradeSession : IMerchantShopIntentions, IBuyback
         _gemOffers = load.Success ? load.Book : MerchantGemOfferBook.Empty;
         _gemNotice = load.Success ? string.Empty : GemOffersUnavailableNotice;
         Refresh();
+    }
+
+    /// <summary>
+    /// Loads the General merchant's weekly stock of the player. A failed load leaves an empty book, so the finite offers are blocked
+    /// (never sold on the shared value) while the unlimited consumables stay purchasable; the next opening or trade loads it again.
+    /// A later load supersedes an earlier one that is still in flight.
+    /// </summary>
+    private async Task RefreshStockOffersAsync()
+    {
+        if (_stockOfferSource == null || _disposed) return;
+        int version = ++_stockLoadVersion;
+        MerchantStockOfferLoad load;
+        try
+        {
+            load = await _stockOfferSource.LoadAsync();
+        }
+        catch (Exception exception)
+        {
+            UnityEngine.Debug.LogWarning($"[TownMerchantTradeSession] The weekly stock could not be loaded: {exception.Message}");
+            load = new MerchantStockOfferLoad(false, MerchantStockOfferBook.Empty);
+        }
+
+        if (_disposed || version != _stockLoadVersion) return;
+        _stockOffers = load.Success ? load.Book : MerchantStockOfferBook.Empty;
+        _stockOffersLoaded = load.Success;
+        _stockNotice = load.Success ? string.Empty : StockOffersUnavailableNotice;
+        Refresh();
+    }
+
+    private const string StockOffersUnavailableNotice =
+        "No se pudo cargar tu stock semanal. Las ofertas con cupo semanal no están disponibles; cierra el mercader y vuelve a abrirlo para reintentar.";
+
+    /// <summary>Whether an offering has a weekly stock per player that only the loaded backend state can tell.</summary>
+    private bool IsLimitedByBackendStock(LootId lootId)
+    {
+        if (_stockOfferSource == null) return false;
+        if (_stockOffers.TryGet(lootId, out MerchantStockOffer offer) && !offer.IsUnlimited) return true;
+        IReadOnlyList<MerchantStockItem> stock = _endpoint.Stock;
+        for (int i = 0; stock != null && i < stock.Count; i++)
+            if (stock[i].BackendWeeklyStock && stock[i].Item != null && stock[i].Item.Id == lootId.Value) return true;
+        return false;
+    }
+
+    /// <summary>
+    /// Units that can still be bought: the player's remaining weekly stock for an offering the backend limits (zero while it is unknown),
+    /// the merchant's own stock for everything else.
+    /// </summary>
+    private int AvailableStock(LootId lootId)
+    {
+        if (_stockOfferSource != null)
+        {
+            if (_stockOffers.TryGet(lootId, out MerchantStockOffer offer)) return offer.RemainingStock;
+            if (IsLimitedByBackendStock(lootId)) return 0;
+        }
+
+        return _endpoint.GetAvailableStock(lootId);
     }
 
     private const string GemOffersUnavailableNotice = "No se pudieron cargar las gemas del Arcanista. Cierra el mercader y vuelve a abrirlo para reintentar.";
@@ -494,7 +584,7 @@ public sealed class TownMerchantTradeSession : IMerchantShopIntentions, IBuyback
         try
         {
             preview = MerchantTradePreview.Calculate(
-                inventory, _inventory.SlotCapacity, currency, _draft, _endpoint.GetAvailableStock, _endpoint.Catalog, _buybackLedger,
+                inventory, _inventory.SlotCapacity, currency, _draft, AvailableStock, _endpoint.Catalog, _buybackLedger,
                 _endpoint.MerchantType, _isDemandItem, _gemOffers);
             return true;
         }
@@ -535,7 +625,7 @@ public sealed class TownMerchantTradeSession : IMerchantShopIntentions, IBuyback
             BuildInventoryRows(inventory, canEdit),
             _endpoint.MerchantType,
             rotationCountdown: countdownStr,
-            notice: _gemNotice);
+            notice: string.IsNullOrEmpty(_gemNotice) ? _stockNotice : _gemNotice);
     }
 
     public static DateTime GetNextWeeklyRotationUtc(DateTime utcNow)
@@ -567,7 +657,10 @@ public sealed class TownMerchantTradeSession : IMerchantShopIntentions, IBuyback
             }
 
             var lootId = new LootId(definition.Id);
-            int available = _endpoint.GetAvailableStock(lootId);
+            // A backend-limited offering the loaded state does not list is not on sale this week (the backend rotates two of the three
+            // utilities); while the state is unknown it stays listed, unavailable.
+            if (_stockOffersLoaded && !_stockOffers.TryGet(lootId, out _) && IsLimitedByBackendStock(lootId)) continue;
+            int available = AvailableStock(lootId);
             int draftAmount = FindAmount(_draft.Purchases, lootId);
             int limit = available == MerchantStockItem.UnlimitedQuantity ? MerchantShopRowViewModel.UnlimitedDraftAmount : available;
             rows.Add(new MerchantShopRowViewModel(
@@ -579,7 +672,8 @@ public sealed class TownMerchantTradeSession : IMerchantShopIntentions, IBuyback
                 draftAmount,
                 (long)definition.BuyValuePerUnit * draftAmount,
                 canAdd: canEdit && definition.BuyValuePerUnit > 0 && draftAmount < limit,
-                maxDraftAmount: Math.Max(limit, draftAmount)));
+                maxDraftAmount: Math.Max(limit, draftAmount),
+                isWeekly: IsLimitedByBackendStock(lootId)));
         }
 
         AddGemOfferRows(rows, canEdit, preview);

@@ -158,6 +158,30 @@
     "nextRotationTimestamp": 1795392000000,
     "offers": [
       {
+        "lootId": "GEM_SWIFTNESS_GEM",
+        "merchant": "arcanist",
+        "objectValue": 180,
+        "buyPrice": 750,
+        "sellPrice": 225,
+        "stock": 1
+      },
+      {
+        "lootId": "GEM_GUARDIAN_GEM",
+        "merchant": "arcanist",
+        "objectValue": 180,
+        "buyPrice": 750,
+        "sellPrice": 225,
+        "stock": 1
+      },
+      {
+        "lootId": "GEM_MAGIC_PROTECTION_GEM",
+        "merchant": "arcanist",
+        "objectValue": 180,
+        "buyPrice": 750,
+        "sellPrice": 225,
+        "stock": 1
+      },
+      {
         "lootId": "GEM_TOXIC_GEM",
         "merchant": "arcanist",
         "objectValue": 180,
@@ -166,7 +190,7 @@
         "stock": 1
       },
       {
-        "lootId": "GEM_ENERGY_GEM",
+        "lootId": "GEM_LIGHTNING_GEM",
         "merchant": "arcanist",
         "objectValue": 180,
         "buyPrice": 750,
@@ -373,6 +397,33 @@
           ],
           "rotatingGems": [
             {
+              "lootId": "GEM_SWIFTNESS_GEM",
+              "merchant": "arcanist",
+              "objectValue": 180,
+              "buyPrice": 750,
+              "sellPrice": 225,
+              "stock": 1,
+              "remainingStock": 1
+            },
+            {
+              "lootId": "GEM_GUARDIAN_GEM",
+              "merchant": "arcanist",
+              "objectValue": 180,
+              "buyPrice": 750,
+              "sellPrice": 225,
+              "stock": 1,
+              "remainingStock": 1
+            },
+            {
+              "lootId": "GEM_MAGIC_PROTECTION_GEM",
+              "merchant": "arcanist",
+              "objectValue": 180,
+              "buyPrice": 750,
+              "sellPrice": 225,
+              "stock": 1,
+              "remainingStock": 1
+            },
+            {
               "lootId": "GEM_TOXIC_GEM",
               "merchant": "arcanist",
               "objectValue": 180,
@@ -382,7 +433,7 @@
               "remainingStock": 1
             },
             {
-              "lootId": "GEM_ENERGY_GEM",
+              "lootId": "GEM_LIGHTNING_GEM",
               "merchant": "arcanist",
               "objectValue": 180,
               "buyPrice": 750,
@@ -405,7 +456,7 @@
           "GEM_SWIFTNESS_FRAGMENT": 2,
           "GEM_FORTITUDE_FRAGMENT": 6,
           "GEM_SWIFTNESS_SHARD": 3,
-          "GEM_TOXIC_GEM": 1
+          "GEM_SWIFTNESS_GEM": 1
         }
       },
       "response": {
@@ -602,7 +653,7 @@
           ],
           "rotatingGems": [
             {
-              "lootId": "GEM_TOXIC_GEM",
+              "lootId": "GEM_SWIFTNESS_GEM",
               "merchant": "arcanist",
               "objectValue": 180,
               "buyPrice": 750,
@@ -611,7 +662,34 @@
               "remainingStock": 0
             },
             {
-              "lootId": "GEM_ENERGY_GEM",
+              "lootId": "GEM_GUARDIAN_GEM",
+              "merchant": "arcanist",
+              "objectValue": 180,
+              "buyPrice": 750,
+              "sellPrice": 225,
+              "stock": 1,
+              "remainingStock": 1
+            },
+            {
+              "lootId": "GEM_MAGIC_PROTECTION_GEM",
+              "merchant": "arcanist",
+              "objectValue": 180,
+              "buyPrice": 750,
+              "sellPrice": 225,
+              "stock": 1,
+              "remainingStock": 1
+            },
+            {
+              "lootId": "GEM_TOXIC_GEM",
+              "merchant": "arcanist",
+              "objectValue": 180,
+              "buyPrice": 750,
+              "sellPrice": 225,
+              "stock": 1,
+              "remainingStock": 1
+            },
+            {
+              "lootId": "GEM_LIGHTNING_GEM",
               "merchant": "arcanist",
               "objectValue": 180,
               "buyPrice": 750,
@@ -634,7 +712,7 @@
           "GEM_SWIFTNESS_FRAGMENT": 2,
           "GEM_FORTITUDE_FRAGMENT": 6,
           "GEM_SWIFTNESS_SHARD": 3,
-          "GEM_TOXIC_GEM": 1
+          "GEM_SWIFTNESS_GEM": 1
         }
       },
       "response": {
@@ -831,6 +909,33 @@
           ],
           "rotatingGems": [
             {
+              "lootId": "GEM_SWIFTNESS_GEM",
+              "merchant": "arcanist",
+              "objectValue": 180,
+              "buyPrice": 750,
+              "sellPrice": 225,
+              "stock": 1,
+              "remainingStock": 1
+            },
+            {
+              "lootId": "GEM_GUARDIAN_GEM",
+              "merchant": "arcanist",
+              "objectValue": 180,
+              "buyPrice": 750,
+              "sellPrice": 225,
+              "stock": 1,
+              "remainingStock": 1
+            },
+            {
+              "lootId": "GEM_MAGIC_PROTECTION_GEM",
+              "merchant": "arcanist",
+              "objectValue": 180,
+              "buyPrice": 750,
+              "sellPrice": 225,
+              "stock": 1,
+              "remainingStock": 1
+            },
+            {
               "lootId": "GEM_TOXIC_GEM",
               "merchant": "arcanist",
               "objectValue": 180,
@@ -840,7 +945,7 @@
               "remainingStock": 1
             },
             {
-              "lootId": "GEM_ENERGY_GEM",
+              "lootId": "GEM_LIGHTNING_GEM",
               "merchant": "arcanist",
               "objectValue": 180,
               "buyPrice": 750,
@@ -863,7 +968,7 @@
           "GEM_SWIFTNESS_FRAGMENT": 2,
           "GEM_FORTITUDE_FRAGMENT": 6,
           "GEM_SWIFTNESS_SHARD": 3,
-          "GEM_TOXIC_GEM": 1
+          "GEM_SWIFTNESS_GEM": 1
         }
       },
       "response": {
@@ -1055,7 +1160,16 @@
           ],
           "rotatingGems": [
             {
-              "lootId": "GEM_ENERGY_GEM",
+              "lootId": "GEM_PHYSICAL_PROTECTION_GEM",
+              "merchant": "arcanist",
+              "objectValue": 180,
+              "buyPrice": 750,
+              "sellPrice": 225,
+              "stock": 1,
+              "remainingStock": 1
+            },
+            {
+              "lootId": "GEM_MAGIC_PROTECTION_GEM",
               "merchant": "arcanist",
               "objectValue": 180,
               "buyPrice": 750,
@@ -1065,6 +1179,24 @@
             },
             {
               "lootId": "GEM_FORTITUDE_GEM",
+              "merchant": "arcanist",
+              "objectValue": 180,
+              "buyPrice": 750,
+              "sellPrice": 225,
+              "stock": 1,
+              "remainingStock": 1
+            },
+            {
+              "lootId": "GEM_LIGHTNING_GEM",
+              "merchant": "arcanist",
+              "objectValue": 180,
+              "buyPrice": 750,
+              "sellPrice": 225,
+              "stock": 1,
+              "remainingStock": 1
+            },
+            {
+              "lootId": "GEM_ICE_GEM",
               "merchant": "arcanist",
               "objectValue": 180,
               "buyPrice": 750,
@@ -1081,7 +1213,10 @@
     }
   ],
   "exampleRotatingTypes": [
+    "GEM_SWIFTNESS_GEM",
+    "GEM_GUARDIAN_GEM",
+    "GEM_MAGIC_PROTECTION_GEM",
     "GEM_TOXIC_GEM",
-    "GEM_ENERGY_GEM"
+    "GEM_LIGHTNING_GEM"
   ]
 }

@@ -389,8 +389,22 @@ session-scoped, so gem stock cannot live there. The Arcanist's gem offers are co
   (`withRemainingStock`, never negative). For the Arcanist it returns `permanentGems` and `rotatingGems` next to the weapons.
 - *Who is offered what.* Only the Arcanist sells gems. A Perfect gem, a special gem and the Attunement Gem are never offered in any
   week; `shopBuy` (the single purchase route) refuses every gem with `ITEM_NOT_OFFERED`. The Rune Fragment is not a gem offer: it is a
-  permanent, unlimited offer of the General Merchant at 40 Gold, bought through the existing non-gem route (Fusion merchant stock and
-  authority).
+  permanent offer of the General Merchant at 40 Gold with a weekly stock of 10 units per player and no accumulation (TASK-365 S5, Docs 23
+  section 5.1 and 25 section 13), bought through the existing non-gem route (Fusion merchant stock and authority). The backend is the
+  per-player authority: `shopTrade` and `shopBuy` enforce it with the same `inventory.weeklyStock` counter as the gems (`STOCK_EXHAUSTED`,
+  reset at Monday 00:00 UTC); the other permanent offers (the three consumables) stay `unlimited` and keep no counter.
+  *Unity read path for the General merchant.* The Fusion merchant stock is one counter shared by the Town session, so it cannot hold a
+  quota per player and week. `TownCommerceConfiguration.BuildInitialStockForMerchant(General)` therefore seeds every offering
+  unlimited and marks the finite ones (`MerchantStockItem.BackendWeeklyStock`: the Rune Fragment and the weekly utilities).
+  `TownMerchantTradeSession` reads `GET shop/state?merchant=general` through `MerchantStockOfferSource` into a
+  `MerchantStockOfferBook` (`stock` and `remainingStock` are numbers or the string `"unlimited"`, read by
+  `StockQuantityJsonConverter`) when the shop opens, after every trade (success or rejection) and once when the weekly reset
+  (`nextRotationTimestamp`) passes. Rows and preview use the player's `remainingStock`; a ticket that buys such an offer carries the
+  book's `weekId` (ROTATION_EXPIRED when stale). A failed load blocks only the marked offers (unavailable, with a notice), keeps the
+  unlimited consumables purchasable and is retried on the next opening or trade. The Host does not know the per-player quota: it still
+  validates price and authorization through the Fusion authority, and the backend `shopTrade` rejects an over-quota purchase with
+  `STOCK_EXHAUSTED`, after which the reservation is released. Without a configured backend nothing is persisted, and the flagged offers read as unlimited locally. A flagged offering the loaded state does not list (the backend rotates two of the three utilities a week) is not listed; a rejected purchase of a limited offer arrives as `STOCK_EXHAUSTED` for any ticket that buys. The
+  Blacksmith and the Arcanist's weapons still use the shared Fusion counter.
 - *Unity read path.* `InventoryClient.GetShopStateAsync` (`GET /character/me/inventory/shop/state?merchant=arcanist`) feeds
   `MerchantGemOfferBook` through `IMerchantGemOfferSource` / `MerchantGemOfferSource.CreateRemote()`, composed by `TownMerchantPresenter`
   for the Arcanist only. `TownMerchantTradeSession` fetches it when the shop opens and again after every trade that has gem lines, also
@@ -462,8 +476,8 @@ instance data. Gem buyback itself works end to end.
 
 **Not offered anywhere.** Perfect and special gems (never catalog offers; they can only be bought back) and the Attunement Gem (buy price 0
 in the Unity definition, no offer, and still a candidate of the weekly demand pool, which is Game Design's decision). **The Rune Fragment is
-offered**, by user decision, as a permanent, unlimited offer of the General Merchant at 40 Gold (`RES_RUNE_FRAGMENT` buy value 40 and a
-fourth permanent offer in `TownCommerceConfiguration`), through the existing non-gem route; it is never part of the gem offer book. Final
+offered**, by user decision, as a permanent offer of the General Merchant at 40 Gold with a weekly stock of 10 per player (`RES_RUNE_FRAGMENT`
+buy value 40 and a fourth permanent offer in `TownCommerceConfiguration`, finite since TASK-365 S5), through the existing non-gem route; it is never part of the gem offer book. Final
 balance of probabilities and prices is Doc 25 section 14, out of scope.
 
 ### Confirmed profile

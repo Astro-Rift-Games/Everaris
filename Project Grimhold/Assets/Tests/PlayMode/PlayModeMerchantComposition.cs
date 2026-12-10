@@ -33,6 +33,7 @@ namespace Tests.PlayMode
         public int Reconciliations { get; private set; }
         public string BackendErrorCode { get; set; }
         public string BackendTransactionId { get; private set; }
+        public string BackendWeekId { get; private set; }
         public TaskCompletionSource<(bool success, ShopTransactionResult data, BackendError error)> Pending { get; set; }
 
         public PlayModeMerchantComposition(long gold, LootId owned = default, int amount = 0)
@@ -85,6 +86,7 @@ namespace Tests.PlayMode
         {
             BackendCalls++;
             BackendTransactionId = request.transactionId;
+            BackendWeekId = request.weekId;
             BuybackData buyback = default;
             if (CaptureEquipmentSales && request.sales.Length == 1 && BackendErrorCode == null)
             {

@@ -38,7 +38,8 @@ async function catalogResponse(weeklyStock, now = NOW) {
 
 async function build() {
   const week = rotation.getWeeklyRotation(new Date(NOW));
-  const [firstRotating, secondRotating] = week.rotatingGems.map(offer => offer.lootId);
+  const rotatingTypes = week.rotatingGems.map(offer => offer.lootId);
+  const [firstRotating] = rotatingTypes;
   const spent = { GEM_SWIFTNESS_FRAGMENT: 2, GEM_FORTITUDE_FRAGMENT: 6, GEM_SWIFTNESS_SHARD: 3, [firstRotating]: 1 };
   return {
     contract: 'gem-shop-wire-contract', schema: WIRE_SCHEMA, merchant: 'arcanist', weekId: WEEK,
@@ -51,7 +52,7 @@ async function build() {
       { name: 'countersOfAPreviousWeek', weeklyStock: { weekId: '2026-11-09', purchased: spent }, response: await catalogResponse({ weekId: '2026-11-09', purchased: spent }) },
       { name: 'nextWeek', weeklyStock: { weekId: WEEK, purchased: spent }, response: await catalogResponse({ weekId: WEEK, purchased: spent }, Date.parse('2026-11-25T10:00:00Z')) }
     ],
-    exampleRotatingTypes: [firstRotating, secondRotating]
+    exampleRotatingTypes: rotatingTypes
   };
 }
 // ---- end fixture builder ----
@@ -82,11 +83,13 @@ test('the fixture lists the 18 permanent offers (conventional types only) with t
   }
 });
 
-test('the fixture rotation is the pinned week: two distinct Gema-size types at 750 Gold with stock 1 and the next Monday as its end', () => {
+test('the fixture rotation is the pinned week: 3 conventional and 2 elemental distinct Gema-size types at 750 Gold with stock 1 and the next Monday as its end', () => {
   const { rotation: example, weekId, exampleRotatingTypes } = JSON.parse(fs.readFileSync(FIXTURE, 'utf8'));
   assert.equal(weekId, '2026-11-16'); assert.equal(example.weekId, weekId);
   assert.equal(example.nextRotationTimestamp, Date.UTC(2026, 10, 23));
-  assert.equal(example.offers.length, 2); assert.equal(new Set(example.offers.map(offer => offer.lootId)).size, 2);
+  assert.equal(example.offers.length, 5); assert.equal(new Set(example.offers.map(offer => offer.lootId)).size, 5);
+  assert.deepEqual(example.offers.map(offer => shop.GEM_CATALOG[offer.lootId].family), ['conventional', 'conventional', 'conventional', 'elemental', 'elemental'],
+    'three conventional types, then two elemental ones');
   for (const offer of example.offers) {
     assert.match(offer.lootId, /^GEM_[A-Z_]+_GEM$/); assert.ok(shop.GEM_CATALOG[offer.lootId].family !== 'special', 'special gems are never offered');
     assert.deepEqual([offer.buyPrice, offer.stock, offer.merchant], [750, 1, 'arcanist']);
@@ -101,7 +104,7 @@ test('the fixture catalog responses show the stock remaining for the player and 
   for (const entry of stateResponses) {
     assert.deepEqual(Object.keys(entry.response), ['merchant', 'weekId', 'nextRotationTimestamp', 'currency', 'revision', 'offers', 'buyback']);
     assert.equal(entry.response.merchant, 'arcanist');
-    assert.equal(entry.response.offers.permanentGems.length, 18); assert.equal(entry.response.offers.rotatingGems.length, 2);
+    assert.equal(entry.response.offers.permanentGems.length, 18); assert.equal(entry.response.offers.rotatingGems.length, 5);
   }
   for (const offer of permanentOffers) assert.equal(remaining('freshPlayer', 'permanentGems', offer.lootId), offer.stock, `${offer.lootId} starts full`);
   for (const lootId of exampleRotatingTypes) assert.equal(remaining('freshPlayer', 'rotatingGems', lootId), 1);
@@ -111,7 +114,7 @@ test('the fixture catalog responses show the stock remaining for the player and 
   assert.equal(remaining('afterPurchases', 'permanentGems', 'GEM_SWIFTNESS_SHARD'), 0);
   assert.equal(remaining('afterPurchases', 'permanentGems', 'GEM_FORTITUDE_SHARD'), 3);
   assert.equal(remaining('afterPurchases', 'rotatingGems', exampleRotatingTypes[0]), 0);
-  assert.equal(remaining('afterPurchases', 'rotatingGems', exampleRotatingTypes[1]), 1);
+  for (const lootId of exampleRotatingTypes.slice(1)) assert.equal(remaining('afterPurchases', 'rotatingGems', lootId), 1, lootId);
   for (const name of ['countersOfAPreviousWeek', 'nextWeek']) {
     const { response } = stateResponses.find(entry => entry.name === name);
     for (const offer of [...response.offers.permanentGems, ...response.offers.rotatingGems]) assert.equal(offer.remainingStock, offer.stock, `${name}: ${offer.lootId} is full again`);

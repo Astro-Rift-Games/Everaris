@@ -1,7 +1,8 @@
 'use strict';
-// TASK-350 S6 (Doc 25 section 13, Doc 23 section 3): the gem catalog. Every conventional type is a permanent offer at
+// TASK-350 S6 (Doc 25 section 13, Doc 23 section 3) and TASK-365 (Doc 23 section 5.2): the gem catalog. Every conventional type is a permanent offer at
 // sizes Fragmento (50 Gold, weekly stock 6) and Esquirla (200 Gold, weekly stock 3); the elemental gems have one size (TASK-362), so they
-// have no permanent offer; two Gema-size types (conventional or elemental, 750 Gold, stock 1) rotate each week. Perfect gems, special gems and the Attunement Gem are never offered. Only the Arcanist sells gems. The weapon, armor,
+// have no permanent offer; each week the Arcanist rotates, in two independent groups, 3 distinct conventional types at Gema size and 2 distinct
+// elemental types at their single size (750 Gold, stock 1 per type and player). Perfect gems, special gems and the Attunement Gem are never offered. Only the Arcanist sells gems. The weapon, armor,
 // utility, demand and permanent offers of a week are unchanged by the gem catalog (pinned against the output captured before it).
 const test = require('node:test');
 const assert = require('node:assert/strict');
@@ -26,8 +27,25 @@ test('the gem catalog numbers live in the commerce configuration, next to the re
   assert.deepEqual(commerceConfig.gemCatalog, {
     merchant: 'arcanist',
     permanent: [{ size: 'FRAGMENT', weeklyStock: 6 }, { size: 'SHARD', weeklyStock: 3 }],
-    rotating: { size: 'GEM', typesPerWeek: 2, weeklyStock: 1 }
+    rotating: { size: 'GEM', conventionalTypesPerWeek: 3, elementalTypesPerWeek: 2, weeklyStock: 1 }
   });
+});
+
+test('TASK-365 S2: the permanent catalog is only the conventional Fragmento (stock 6) and Esquirla (stock 3); no elemental gem is ever a permanent offer', () => {
+  assert.deepEqual(commerceConfig.gemCatalog.permanent, [{ size: 'FRAGMENT', weeklyStock: 6 }, { size: 'SHARD', weeklyStock: 3 }]);
+  for (const type of ELEMENTAL) {
+    for (const size of ['FRAGMENT', 'SHARD']) assert.equal(shop.gemLootId(type, size), null, `${type} has no ${size} gem to offer`);
+  }
+  for (const weekId of YEAR) {
+    const { permanentGems } = rotation.getWeeklyRotation(at(weekId));
+    assert.equal(permanentGems.length, CONVENTIONAL.length * 2, `${weekId}: 9 types at 2 sizes`);
+    assert.equal(permanentGems.filter(offer => offer.stock === 6).length, 9, `${weekId}: nine Fragmento offers with stock 6`);
+    assert.equal(permanentGems.filter(offer => offer.stock === 3).length, 9, `${weekId}: nine Esquirla offers with stock 3`);
+    for (const offer of permanentGems) {
+      assert.ok(/_(FRAGMENT|SHARD)$/.test(offer.lootId), `${weekId}: ${offer.lootId} is a Fragmento or an Esquirla`);
+      assert.equal(ELEMENTAL.some(type => offer.lootId.startsWith(`GEM_${type}_`)), false, `${weekId}: ${offer.lootId} is not elemental`);
+    }
+  }
 });
 
 test('S6 + TASK-362: 18 permanent offers, every conventional type at Fragmento (50 Gold, stock 6) and Esquirla (200 Gold, stock 3), none elemental', () => {
@@ -46,35 +64,55 @@ test('S6 + TASK-362: 18 permanent offers, every conventional type at Fragmento (
   }
 });
 
-test('S6: two Gema-size types rotate each week at 750 Gold with stock 1, deterministic for the week and never repeated inside it', () => {
-  const sets = new Set();
+const typeOf = offer => offer.lootId.replace(/^GEM_/, '').replace(/_GEM$/, '');
+const groupsOf = rotatingGems => ({ conventional: rotatingGems.map(typeOf).filter(type => CONVENTIONAL.includes(type)),
+  elemental: rotatingGems.map(typeOf).filter(type => ELEMENTAL.includes(type)) });
+
+test('TASK-365 S1: each week offers exactly 3 distinct conventional Gema types and 2 distinct elemental types, 750 Gold, stock 1, no special gem', () => {
+  const triples = new Set(); const pairs = new Set(); const seen = new Set();
   for (const weekId of YEAR) {
     const { rotatingGems } = rotation.getWeeklyRotation(at(weekId));
-    assert.equal(rotatingGems.length, 2, weekId);
-    const types = rotatingGems.map(offer => offer.lootId.replace(/^GEM_/, '').replace(/_GEM$/, ''));
-    assert.equal(new Set(types).size, 2, `${weekId}: a type is never offered twice in one week`);
-    for (const type of types) assert.ok(TYPES.includes(type), `${weekId}: ${type} is a conventional or elemental type`);
+    assert.equal(rotatingGems.length, 5, weekId);
+    const { conventional, elemental } = groupsOf(rotatingGems);
+    assert.equal(conventional.length, 3, `${weekId}: three conventional types`);
+    assert.equal(elemental.length, 2, `${weekId}: two elemental types`);
+    assert.equal(new Set(conventional).size, 3, `${weekId}: no repeated conventional type`);
+    assert.equal(new Set(elemental).size, 2, `${weekId}: no repeated elemental type`);
+    assert.deepEqual(rotatingGems.map(typeOf), [...conventional, ...elemental], `${weekId}: conventional group first, then the elemental one`);
     for (const offer of rotatingGems) {
+      assert.equal(SPECIAL.includes(typeOf(offer)), false, `${weekId}: a special gem is never offered`);
       assert.deepEqual(offer, { lootId: offer.lootId, merchant: 'arcanist', objectValue: 180, buyPrice: 750, sellPrice: 225, stock: 1 }, offer.lootId);
       assert.equal(offer.buyPrice, shop.gemBuyPrice(offer.lootId));
+      seen.add(typeOf(offer));
     }
-    sets.add(types.join('+'));
+    triples.add([...conventional].sort().join('+')); pairs.add([...elemental].sort().join('+'));
   }
-  assert.ok(sets.size > 1, 'the selection changes across weeks');
-  assert.ok(sets.size >= 20, `a year of rotations should explore many pairs (got ${sets.size})`);
+  assert.ok(triples.size >= 20, `a year of rotations should explore many conventional triples (got ${triples.size})`);
+  assert.ok(pairs.size >= 4, `a year of rotations should explore most of the 6 elemental pairs (got ${pairs.size})`);
+  assert.deepEqual([...seen].sort(), [...TYPES].sort(), 'every conventional and elemental type is offered some week of the year');
   // Same weekly window, any instant: the same selection (Monday 00:00 UTC to the next Monday).
   const monday = rotation.getWeeklyRotation(new Date('2026-11-16T00:00:00Z')).rotatingGems;
   assert.deepEqual(rotation.getWeeklyRotation(new Date('2026-11-22T23:59:59Z')).rotatingGems, monday);
   assert.deepEqual(rotation.getWeeklyRotation(new Date('2026-11-18T10:00:00Z')).rotatingGems, monday);
 });
 
+test('TASK-365 S1: the two groups are drawn independently, so a conventional triple does not fix the elemental pair', () => {
+  const pairsByTriple = new Map();
+  for (const weekId of YEAR) {
+    const { conventional, elemental } = groupsOf(rotation.getWeeklyRotation(at(weekId)).rotatingGems);
+    pairsByTriple.set(conventional.join('+'), elemental.join('+'));
+  }
+  // 52 different weeks produce at least 3 different elemental pairs under 52 different triples only if the elemental draw is its own stream.
+  assert.ok(new Set(pairsByTriple.values()).size >= 3, 'the elemental pair varies on its own');
+});
+
 test('S6: the weekly Gema offer is chosen from the weekly window with the rotation seed, apart from the stream of the other offers', () => {
-  // A second call for the same week is identical, and the pair is a function of the week id alone.
+  // A second call for the same week is identical, and the selection is a function of the week id alone.
   const first = rotation.getWeeklyRotation(at('2026-11-23')).rotatingGems;
   const again = rotation.getWeeklyRotation(new Date('2026-11-25T03:00:00Z')).rotatingGems;
   assert.deepEqual(again, first);
   assert.notDeepEqual(rotation.getWeeklyRotation(at('2026-11-30')).rotatingGems.map(o => o.lootId).join(), first.map(o => o.lootId).join(),
-    'the pinned weeks 2026-11-23 and 2026-11-30 offer different pairs');
+    'the pinned weeks 2026-11-23 and 2026-11-30 offer different selections');
 });
 
 test('S6: Perfect gems, special gems and the Attunement Gem are never offered in any week, and the Rune Fragment is never a gem-catalog (Arcanist) offer', () => {
@@ -97,7 +135,7 @@ test('S6: Perfect gems, special gems and the Attunement Gem are never offered in
   assert.deepEqual(shop.getSellOffer('RES_ATTUNEMENT_GEM'), { sellValue: 75 });
 });
 
-test('S6 (user decision): the Rune Fragment is a permanent, unlimited offer of the General merchant at the Doc 25 price, modeled like the permanent consumables', () => {
+test('S6 + TASK-365 S5: the Rune Fragment is a permanent offer of the General merchant at the Doc 25 price with a weekly stock of 10 per player, modeled like the permanent consumables', () => {
   assert.deepEqual(shop.getBuyOffer('RES_RUNE_FRAGMENT'), { buyPrice: 40, isFree: false });
   assert.equal(shop.isItemBuyable('RES_RUNE_FRAGMENT'), true);
   assert.equal(shop.BUY_CATALOG.RES_RUNE_FRAGMENT.buyPrice, economy.MATERIAL_VALUES.RES_RUNE_FRAGMENT.buyPrice, 'the price is the one of the value table');
@@ -108,7 +146,7 @@ test('S6 (user decision): the Rune Fragment is a permanent, unlimited offer of t
   for (const weekId of YEAR.slice(0, 8)) {
     const week = rotation.getWeeklyRotation(at(weekId));
     const offer = week.permanentOffers.find(o => o.lootId === 'RES_RUNE_FRAGMENT');
-    assert.deepEqual(offer, { lootId: 'RES_RUNE_FRAGMENT', merchant: 'general', objectValue: 12, buyPrice: 40, sellPrice: 12, stock: 'unlimited' }, weekId);
+    assert.deepEqual(offer, { lootId: 'RES_RUNE_FRAGMENT', merchant: 'general', objectValue: 12, buyPrice: 40, sellPrice: 12, stock: 10 }, weekId);
     assert.ok(commerceConfig.permanentOffers.every(entry => entry.lootId !== 'RES_RUNE_FRAGMENT' || entry.buyPrice === undefined), 'the configuration carries no second price literal');
   }
   assert.equal(rotation.getMerchantOffers('general', at(WEEK)).permanent.some(o => o.lootId === 'RES_RUNE_FRAGMENT'), true);
@@ -144,7 +182,7 @@ test('S6: the catalog keeps every other offer of a week exactly as it was (pinne
     assert.deepEqual(week.utilities.map(o => o.lootId), pinned.ut, `${weekId} utilities`);
     assert.deepEqual(week.demandItems.map(o => o.lootId), pinned.de, `${weekId} weekly demand`);
     assert.deepEqual(week.permanentOffers.map(o => [o.lootId, o.buyPrice, o.stock]),
-      [['CON_HEALTH_POTION', 40, 'unlimited'], ['CON_MANA_POTION', 40, 'unlimited'], ['CON_MANA_FRAGMENT', 16, 'unlimited'], ['RES_RUNE_FRAGMENT', 40, 'unlimited']]);
+      [['CON_HEALTH_POTION', 40, 'unlimited'], ['CON_MANA_POTION', 40, 'unlimited'], ['CON_MANA_FRAGMENT', 16, 'unlimited'], ['RES_RUNE_FRAGMENT', 40, 10]]);
     assert.deepEqual(Object.keys(week), ['weekId', 'startTime', 'endTime', 'timestamp', 'nextRotationTimestamp', 'normalWeapons', 'specialWeapon',
       'armors', 'utilities', 'demandItems', 'permanentOffers', 'permanentGems', 'rotatingGems'], 'the gem fields are additive');
   }
@@ -176,7 +214,7 @@ test('S6 + Doc 23 section 3: only the Arcanist sells gems; the General merchant 
   assert.equal(rotation.isAllowedByMerchant('general', 'buy', 'CON_HEALTH_POTION'), true);
 
   const arcanist = rotation.getMerchantOffers('arcanist', at(WEEK));
-  assert.equal(arcanist.permanentGems.length, 18); assert.equal(arcanist.rotatingGems.length, 2);
+  assert.equal(arcanist.permanentGems.length, 18); assert.equal(arcanist.rotatingGems.length, 5);
   for (const merchant of ['general', 'blacksmith']) {
     const offers = rotation.getMerchantOffers(merchant, at(WEEK));
     assert.equal(offers.permanentGems, undefined, `${merchant} exposes no gem offers`); assert.equal(offers.rotatingGems, undefined);

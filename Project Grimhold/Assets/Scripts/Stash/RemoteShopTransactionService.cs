@@ -227,13 +227,15 @@ public sealed class RemoteShopTransactionService : MonoBehaviour, IShopTransacti
         Debug.LogWarning($"[RemoteShopTransactionService] Backend rejected trade {ticket.TransactionId.Value:N}: " +
                          $"{response.error.error} {response.error.message}");
         _ = ReconcileSafelyAsync();
-        // Stock, space and migration rejections of a trade that buys gems get their own results; any other trade keeps its mapping.
+        // Space and migration rejections of a trade that buys gems get their own results; any other trade keeps its mapping. A weekly
+        // stock per player limits gems and the General merchant's finite offers alike (TASK-365), so any trade that buys can run out of it.
         bool gemTrade = ticket.HasGemLines;
+        bool buys = ticket.Purchases.Count > 0;
         return response.error.error switch
         {
             "RESERVATION_PENDING" => StashOperationResult.ReservationPending,
             "ROTATION_EXPIRED" => StashOperationResult.RotationExpired,
-            "STOCK_EXHAUSTED" when gemTrade => StashOperationResult.StockExhausted,
+            "STOCK_EXHAUSTED" when buys => StashOperationResult.StockExhausted,
             "INVENTORY_FULL" when gemTrade => StashOperationResult.InventoryFull,
             "INVENTORY_MIGRATION_REQUIRED" when gemTrade => StashOperationResult.InventoryMigrationRequired,
             "ITEM_NOT_OFFERED" when gemTrade => StashOperationResult.ItemNotOffered,

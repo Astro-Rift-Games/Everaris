@@ -20,5 +20,12 @@ public struct MerchantStockItem
     [FormerlySerializedAs("MaxQuantity")]
     public int InitialQuantity;
 
+    /// <summary>
+    /// True when the offering has a weekly stock per player that only the backend knows (TASK-365 S5: the General merchant's Rune
+    /// Fragment and utilities). The shared stock is then seeded unlimited and the shop limits the offering by the backend's remaining
+    /// stock of the player, never by the shared counter.
+    /// </summary>
+    public bool BackendWeeklyStock;
+
     public bool IsUnlimited => InitialQuantity == UnlimitedQuantity;
 }

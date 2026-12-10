@@ -22,13 +22,13 @@
       { "size": "FRAGMENT", "weeklyStock": 6 },
       { "size": "SHARD", "weeklyStock": 3 }
     ],
-    "rotating": { "size": "GEM", "typesPerWeek": 2, "weeklyStock": 1 }
+    "rotating": { "size": "GEM", "conventionalTypesPerWeek": 3, "elementalTypesPerWeek": 2, "weeklyStock": 1 }
   },
   "permanentOffers": [
     { "lootId": "CON_HEALTH_POTION", "buyPrice": 40, "unlimited": true, "stock": 999 },
     { "lootId": "CON_MANA_POTION", "buyPrice": 40, "unlimited": true, "stock": 999 },
     { "lootId": "CON_MANA_FRAGMENT", "buyPrice": 16, "unlimited": true, "stock": 999 },
-    { "lootId": "RES_RUNE_FRAGMENT", "unlimited": true, "stock": 999 }
+    { "lootId": "RES_RUNE_FRAGMENT", "unlimited": false, "stock": 10 }
   ],
   "pools": {
     "physicalWeapons": [

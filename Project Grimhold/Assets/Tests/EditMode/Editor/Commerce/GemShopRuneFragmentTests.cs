@@ -3,8 +3,11 @@ using NUnit.Framework;
 using UnityEditor;
 
 /// <summary>
-/// TASK-350 user decision: the Rune Fragment is a permanent, unlimited offer of the General Merchant at 40 Gold, bought through the
-/// existing non-gem route (Fusion merchant stock and authority). It is not a gem: the backend's gem offers never list it.
+/// TASK-350 user decision: the Rune Fragment is a permanent offer of the General Merchant at 40 Gold, bought through the existing
+/// non-gem route (Fusion merchant stock and authority). TASK-365 S5 (Docs 23 section 5.1 and 25 section 13): its stock is finite,
+/// 10 units per week and player. The backend is authoritative per player and the shop reads its remaining stock; the shared merchant
+/// stock is seeded unlimited for the General merchant. It is not a gem:
+/// the backend's gem offers never list it.
 /// </summary>
 public sealed class GemShopRuneFragmentTests
 {
@@ -26,16 +29,47 @@ public sealed class GemShopRuneFragmentTests
     }
 
     [Test]
-    public void TheGeneralsStock_HasTheRuneFragmentAt40_Unlimited()
+    public void TheGeneralsStock_HasTheRuneFragmentAt40_WithTheWeeklyStockOf10KeptByTheBackend()
     {
         var stock = _config.BuildInitialStockForMerchant(TownMerchantType.General);
 
         MerchantStockItem offer = stock.Single(item => item.Item != null && item.Item.Id == RuneId);
         Assert.That(offer.Item.BuyValuePerUnit, Is.EqualTo(40));
-        Assert.That(offer.InitialQuantity, Is.EqualTo(MerchantStockItem.UnlimitedQuantity));
         PermanentCommerceOfferConfig configured = _config.PermanentOffers.Single(o => o.Item != null && o.Item.Id == RuneId);
         Assert.That(configured.BuyPrice, Is.EqualTo(40));
-        Assert.That(configured.UnlimitedStock, Is.True);
+        Assert.That(configured.UnlimitedStock, Is.False, "the configuration mirrors the backend: 10 per week and player");
+        Assert.That(configured.StockQuantity, Is.EqualTo(10));
+        Assert.That(offer.BackendWeeklyStock, Is.True, "the shop limits it by the backend's remaining stock of the player");
+        Assert.That(offer.InitialQuantity, Is.EqualTo(MerchantStockItem.UnlimitedQuantity), "the shared stock is not a per-player quota");
+    }
+
+    [Test]
+    public void TheOtherPermanentOffers_StayUnlimited_AndAreNotLimitedByTheBackend()
+    {
+        var stock = _config.BuildInitialStockForMerchant(TownMerchantType.General);
+
+        foreach (PermanentCommerceOfferConfig configured in _config.PermanentOffers.Where(o => o.Item != null && o.Item.Id != RuneId))
+        {
+            Assert.That(configured.UnlimitedStock, Is.True, configured.Item.Id);
+            MerchantStockItem offer = stock.Single(item => item.Item.Id == configured.Item.Id);
+            Assert.That(offer.InitialQuantity, Is.EqualTo(MerchantStockItem.UnlimitedQuantity), configured.Item.Id);
+            Assert.That(offer.BackendWeeklyStock, Is.False, configured.Item.Id);
+        }
+    }
+
+    [Test]
+    public void TheWeeklyUtilities_AreAlsoLimitedByTheBackendPerPlayer_AndNothingOfTheOtherMerchantsIs()
+    {
+        var utilities = _config.UtilitiesPool.Where(u => u.Item != null).Select(u => u.Item.Id).ToList();
+        Assert.That(utilities, Is.Not.Empty);
+        foreach (MerchantStockItem offer in _config.BuildInitialStockForMerchant(TownMerchantType.General).Where(i => utilities.Contains(i.Item.Id)))
+        {
+            Assert.That(offer.BackendWeeklyStock, Is.True, offer.Item.Id);
+            Assert.That(offer.InitialQuantity, Is.EqualTo(MerchantStockItem.UnlimitedQuantity), offer.Item.Id);
+        }
+
+        foreach (TownMerchantType other in new[] { TownMerchantType.Blacksmith, TownMerchantType.Arcanist })
+            Assert.That(_config.BuildInitialStockForMerchant(other).Any(i => i.BackendWeeklyStock), Is.False, other.ToString());
     }
 
     [Test]

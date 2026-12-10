@@ -434,6 +434,15 @@ function shopPurchaseCost(lootId, amount, offer = getBuyOffer(lootId)) {
   return cost;
 }
 
+/** Units the player bought in the weekly window `weekId` (loot id to amount); a counter of another week is ignored, so the stock resets without accumulation. */
+function weeklyPurchasedOf(character, weekId) {
+  const weeklyStock = character.inventory.weeklyStock;
+  const raw = weeklyStock?.weekId === weekId && weeklyStock.purchased;
+  const purchased = new Map();
+  if (raw) for (const [lootId, amount] of raw instanceof Map ? raw.entries() : Object.entries(raw)) purchased.set(lootId, amount);
+  return purchased;
+}
+
 function safeTradeTotal(value) {
   if (!Number.isSafeInteger(value)) throw { statusCode: 400, errorCode: 'INTEGER_OVERFLOW', message: 'Calculated transaction value causes integer overflow.' };
   return value;
@@ -512,19 +521,10 @@ class InventoryService {
     // Gems (TASK-350 S6): only the permanent offers and this week's rotating Gema types are on sale, each with its weekly stock per player.
     const gemOffers = new Map([...currentWeek.permanentGems, ...currentWeek.rotatingGems].map(offer => [offer.lootId, offer]));
     for (const [lootId, offer] of gemOffers) stockLimits.set(lootId, offer.stock);
+    // Permanent General offers (TASK-365 S5): a finite one (the Rune Fragment) carries its weekly stock per player; an 'unlimited' one has no limit.
+    for (const offer of currentWeek.permanentOffers || []) if (Number.isInteger(offer.stock)) stockLimits.set(normalizeLootId(offer.lootId), offer.stock);
 
-    const isCurrentWeek = character.inventory.weeklyStock?.weekId === currentWeek.weekId;
-    const rawPurchased = isCurrentWeek && character.inventory.weeklyStock?.purchased;
-    const playerPurchased = new Map();
-    if (rawPurchased) {
-      if (rawPurchased instanceof Map) {
-        for (const [k, v] of rawPurchased.entries()) playerPurchased.set(k, v);
-      } else if (typeof rawPurchased === 'object') {
-        for (const [k, v] of Object.entries(rawPurchased)) playerPurchased.set(k, v);
-      }
-    }
-
-    const pendingPurchased = new Map(playerPurchased);
+    const pendingPurchased = weeklyPurchasedOf(character, currentWeek.weekId);
     for (const line of intent.purchases) {
       if (isGemLootId(line.lootId)) {
         // A Perfect, a special gem or a Gema that is not rotating this week is not an offer; a gem below schema 4 cannot be an instance.
@@ -1943,7 +1943,19 @@ class InventoryService {
     }
 
     const authoritativeCost = shopPurchaseCost(lootId, amount);
-    
+
+    // A finite permanent offer (the Rune Fragment, TASK-365 S5) spends the same weekly quota per player as the cart (`shopTrade`).
+    const currentWeek = getWeeklyRotation();
+    const weeklyLimit = currentWeek.permanentOffers.find(offer => offer.lootId === lootId)?.stock;
+    const weeklyPurchased = weeklyPurchasedOf(character, currentWeek.weekId);
+    if (Number.isInteger(weeklyLimit)) {
+      const already = weeklyPurchased.get(lootId) || 0;
+      if (already + amount > weeklyLimit) {
+        throw { statusCode: 409, errorCode: 'STOCK_EXHAUSTED', message: `Stock exhausted for '${lootId}'. Remaining available: ${Math.max(0, weeklyLimit - already)}.` };
+      }
+      weeklyPurchased.set(lootId, already + amount);
+    }
+
     const currentCurrency = character.inventory.currency || 0;
     if (currentCurrency < authoritativeCost) {
       throw {
@@ -1959,7 +1971,10 @@ class InventoryService {
     const updated = await Character.findOneAndUpdate(
       { accountId, revision: expectedRevision, 'inventory.pendingReservation': null, 'inventory.currency': { $gte: authoritativeCost } },
       {
-        $set: { 'inventory.loadout': loadout },
+        $set: {
+          'inventory.loadout': loadout,
+          ...(Number.isInteger(weeklyLimit) ? { 'inventory.weeklyStock.weekId': currentWeek.weekId, 'inventory.weeklyStock.purchased': weeklyPurchased } : {})
+        },
         $inc: { revision: 1, 'inventory.currency': -authoritativeCost },
         ...watermarkUpdate(character),
         $push: {

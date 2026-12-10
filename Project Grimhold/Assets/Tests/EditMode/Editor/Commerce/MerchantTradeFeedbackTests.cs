@@ -107,6 +107,20 @@ public class MerchantTradeFeedbackTests
     }
 
     [Test]
+    public void StockExhausted_AtTheGeneralMerchant_NeverTalksAboutGems()
+    {
+        var merchant = new List<MerchantShopRowViewModel>
+        {
+            new(_potion, Potion, true, 30, 0, 1, 30, false, 1, isWeekly: true), new(_hat, Hat, true, 30, 0, 1, 30, false, 1, isWeekly: true)
+        };
+        var view = new MerchantShopViewModel(true, 100, 100, 0, 0, 0, 1, 1, 10, true, false, false,
+            new MerchantTradeBlock[0], merchant, new List<MerchantShopRowViewModel>(), TownMerchantType.General);
+
+        Assert.That(MerchantTradeFeedback.DescribeResult(MerchantTransactionResult.StockExhausted, view),
+            Is.EqualTo("Se agotó el stock semanal de un objeto; revisa tu carrito"));
+    }
+
+    [Test]
     public void WeeklyStockLine_SaysWhatRemainsAndWhenItResets()
     {
         var row = new MerchantShopRowViewModel(_potion, Potion, true, 30, 2, 0, 0, true, 2, isWeekly: true);
@@ -210,7 +224,7 @@ public class MerchantTradeFeedbackTests
         foreach (LootId id in inCart)
             merchant.Add(new MerchantShopRowViewModel(id == Potion ? _potion : _hat, id, true, 30, 0, 1, 30, false, 1, isWeekly: true));
         return new MerchantShopViewModel(true, 100, 100, 0, 0, 0, 1, 1, 10, true, false, false,
-            new MerchantTradeBlock[0], merchant, new List<MerchantShopRowViewModel>());
+            new MerchantTradeBlock[0], merchant, new List<MerchantShopRowViewModel>(), TownMerchantType.Arcanist);
     }
 
     private string Describe(long projectedCurrency, MerchantTradeBlock block) =>
