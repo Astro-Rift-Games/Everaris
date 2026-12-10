@@ -5306,6 +5306,7 @@ MonoBehaviour:
   _offHandGrip: {fileID: 8500043976574553798}
   _offHandVisual: {fileID: 726070400954003540}
   _offHandRenderer: {fileID: 5267708931977723687}
+  _headRenderer: {fileID: 7397229956843810032}
 --- !u!1 &2701854907322649005
 GameObject:
   m_ObjectHideFlags: 0

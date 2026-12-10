@@ -39,6 +39,8 @@ public sealed class PlayerWeaponPresenter : MonoBehaviour
     [SerializeField] private Transform _offHandGrip;
     [SerializeField] private Transform _offHandVisual;
     [SerializeField] private SpriteRenderer _offHandRenderer;
+    [Tooltip("Head renderer; outside attacks it rises over held items drawn in front of the body.")]
+    [SerializeField] private SpriteRenderer _headRenderer;
 
     private LootDefinition _mainHandDefinition;
     private LootDefinition _offHandDefinition;
@@ -52,6 +54,7 @@ public sealed class PlayerWeaponPresenter : MonoBehaviour
     private Vector3 _mainHandWeaponPivotBaseScale;
     private Vector3 _mainHandWeaponVisualBaseScale;
     private int _weaponPoseHandBaseSortingOrder;
+    private int _headBaseSortingOrder;
     private bool _weaponDriven;
     private WeaponAimMode _mainHandAimMode;
     private Vector2 _aimStanceTorsoPivot;
@@ -163,6 +166,7 @@ public sealed class PlayerWeaponPresenter : MonoBehaviour
         SetWeaponDriven(false);
         SetRendererSprite(_mainHandRenderer, null);
         SetRendererSprite(_offHandRenderer, null);
+        if (_hasCapturedBaseState && _headRenderer != null) _headRenderer.sortingOrder = _headBaseSortingOrder;
     }
 
     private void Update() => BeginFrame();
@@ -487,9 +491,32 @@ public sealed class PlayerWeaponPresenter : MonoBehaviour
                 -2);
         }
 
-        ApplySecondaryGripPin(direction);
+        ApplySecondaryGripPin();
+        RefreshHeadDepth(direction);
         RefreshAttackVfxPivot(followsAim, mirrored, CharacterVisualDirectionResolver.IsFrontFacing(direction));
     }
+
+    // A held item never draws over the head, at rest or through a one-handed strike; the front Main Hand stays in
+    // front of the face. A one-handed strike by the far hand on a south diagonal swings wholly behind the head.
+    // A two-handed strike keeps the authored head depth.
+    private void RefreshHeadDepth(CharacterVisualDirection direction)
+    {
+        bool mainStrike = _animatorView.TryGetPresentedAttackSeconds(out _);
+        bool offStrike = _animatorView.TryGetPresentedOffHandAttack(out _, out _, out _);
+        bool oneHandedMain = _mainHandDefinition?.WeaponDefinition != null &&
+            _mainHandDefinition.WeaponDefinition.Handedness == WeaponHandedness.OneHanded;
+        bool twoHandedStrike = mainStrike && !oneHandedMain;
+        bool farHandStrike =
+            (mainStrike && oneHandedMain && PlayerWeaponPresentationMath.IsSouthDiagonalFarHand(direction, mainHand: true)) ||
+            (offStrike && PlayerWeaponPresentationMath.IsSouthDiagonalFarHand(direction, mainHand: false));
+        bool frontItem = DrawsInFrontOfBody(_mainHandRenderer) || DrawsInFrontOfBody(_offHandRenderer);
+        _headRenderer.sortingOrder = PlayerWeaponPresentationMath.ResolveHeadSortingOrder(
+            _headBaseSortingOrder, frontItem && !twoHandedStrike, farHandStrike);
+    }
+
+    private static bool DrawsInFrontOfBody(SpriteRenderer item) =>
+        item.enabled && item.sprite != null && item.gameObject.activeInHierarchy &&
+        item.sortingOrder > PlayerWeaponPresentationMath.BodySortingOrder;
 
     // After the Animator: the hand pivots carry no curves, so they are set absolutely; WeaponPose is animated, so its
     // freshly evaluated pose is read and rewritten. Everything turns about the weapon's torso pivot by the residual.
@@ -653,7 +680,7 @@ public sealed class PlayerWeaponPresenter : MonoBehaviour
     // anchor after every pose, including baked attacks: authored non-planar hand rotation
     // and attack/locomotion transitions must not detach a hand that always holds the handle.
     // Preserve authored rotation and attack sorting; restore before the next Animator pass.
-    private void ApplySecondaryGripPin(CharacterVisualDirection direction)
+    private void ApplySecondaryGripPin()
     {
         var weapon = _mainHandDefinition != null ? _mainHandDefinition.WeaponDefinition : null;
         if (weapon == null || weapon.Handedness != WeaponHandedness.TwoHanded ||
@@ -668,8 +695,10 @@ public sealed class PlayerWeaponPresenter : MonoBehaviour
         }
         Vector3 target = _mainHandWeaponVisual.TransformPoint(weapon.Presentation.SecondaryGripPoint);
         _offHandGrip.parent.position += target - _offHandGrip.position;
+        // Outside an attack the hand follows the weapon across the body; attacks keep their authored depth.
         if (!_animatorView.TryGetPresentedAttackSeconds(out _))
-            _weaponPoseHandRenderer.sortingOrder = CharacterVisualDirectionResolver.IsFrontFacing(direction) ? 25 : -2;
+            _weaponPoseHandRenderer.sortingOrder =
+                PlayerWeaponPresentationMath.ResolveSecondaryGripHandSortingOrder(_mainHandRenderer.sortingOrder);
     }
 
     private void ApplyStringPin(bool mirrored)
@@ -821,6 +850,7 @@ public sealed class PlayerWeaponPresenter : MonoBehaviour
         _mainHandWeaponPivotBaseScale = _mainHandWeaponPivot.localScale;
         _mainHandWeaponVisualBaseScale = _mainHandWeaponVisual.localScale;
         _weaponPoseHandBaseSortingOrder = _weaponPoseHandRenderer != null ? _weaponPoseHandRenderer.sortingOrder : 0;
+        _headBaseSortingOrder = _headRenderer != null ? _headRenderer.sortingOrder : 0;
         CaptureHandPivots();
         _hasCapturedBaseState = true;
     }
@@ -860,6 +890,7 @@ public sealed class PlayerWeaponPresenter : MonoBehaviour
             _offHandGrip != null &&
             _offHandVisual != null &&
             _offHandRenderer != null &&
+            _headRenderer != null &&
             _hasCapturedBaseState &&
             (_mainHandWeaponPivot.parent == _mainHandGrip ||
                 _mainHandWeaponPivot.parent == _weaponPose) &&
@@ -871,7 +902,7 @@ public sealed class PlayerWeaponPresenter : MonoBehaviour
         }
 
         Debug.LogError(
-            $"{nameof(PlayerWeaponPresenter)} on '{name}' requires animator, Equipment, " +
+            $"{nameof(PlayerWeaponPresenter)} on '{name}' requires animator, Equipment, the head renderer, " +
             "a weapon pose outside the hand grips, " +
             "and held visuals parented beneath their matching hand grips.",
             this);

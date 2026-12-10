@@ -106,6 +106,51 @@ internal static class PlayerWeaponPresentationMath
         return handOrder > BodySortingOrder ? frontOrder : backOrder;
     }
 
+    /// <summary>Second hand on a front two-handed weapon (20): over it, under the front Main Hand (30).</summary>
+    internal const int FrontSecondaryGripHandSortingOrder = 25;
+
+    /// <summary>Second hand on a back two-handed weapon (-10): over it, under the back Main Hand (-2).</summary>
+    internal const int BackSecondaryGripHandSortingOrder = -5;
+
+    /// <summary>
+    /// The second hand of a two-handed weapon holds the same handle as the Main Hand, so it is drawn on the
+    /// weapon's side of the body. The weapon follows the Main Hand across the body in Walk and Sprint.
+    /// </summary>
+    internal static int ResolveSecondaryGripHandSortingOrder(int weaponOrder)
+    {
+        return weaponOrder > BodySortingOrder ? FrontSecondaryGripHandSortingOrder : BackSecondaryGripHandSortingOrder;
+    }
+
+    /// <summary>
+    /// Head over front held items: above the weapon or shield (20-24) and the support hand and its glove (25/26),
+    /// with its helmet (+1) still under the front Main Hand (30).
+    /// </summary>
+    internal const int HeadOverHeldItemsSortingOrder = 27;
+
+    /// <summary>Head over a striking far hand: above the front Main Hand (30) and its glove (31).</summary>
+    internal const int HeadOverStrikingFarHandSortingOrder = 32;
+
+    /// <summary>
+    /// Outside attacks a held item never draws over the head: while one is drawn in front of the body the head
+    /// rises over it. A far hand striking on a south diagonal swings on the far side of the head, so the head
+    /// covers that hand, its glove and its item. Otherwise the head keeps its authored order.
+    /// </summary>
+    internal static int ResolveHeadSortingOrder(int baseOrder, bool coverHeldItems, bool coverStrikingFarHand = false)
+    {
+        if (coverStrikingFarHand) return HeadOverStrikingFarHandSortingOrder;
+        return coverHeldItems ? HeadOverHeldItemsSortingOrder : baseOrder;
+    }
+
+    /// <summary>
+    /// On a south diagonal one hand is turned away from the viewer: the Off Hand facing south-east and the Main
+    /// Hand facing south-west.
+    /// </summary>
+    internal static bool IsSouthDiagonalFarHand(CharacterVisualDirection direction, bool mainHand)
+    {
+        return direction == CharacterVisualDirection.SouthEast ? !mainHand
+            : direction == CharacterVisualDirection.SouthWest && mainHand;
+    }
+
     /// <summary>
     /// Off Hand offensive items follow their hand while the Animator owns that hand's depth. While an
     /// Off Hand attack overlay poses the hand, the depth is the facing's, independent of the overlay.

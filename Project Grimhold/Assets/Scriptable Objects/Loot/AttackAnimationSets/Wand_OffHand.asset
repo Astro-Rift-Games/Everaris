@@ -29,7 +29,7 @@ MonoBehaviour:
   - {x: 0.78125, y: -0.03125}
   - {x: 0.65625, y: 0.15625}
   - {x: 0.65625, y: -0.21875}
-  _retargetSourceSignature: 54615a73a8a21298d586dee42ae9b6f7
+  _retargetSourceSignature: c993ff8d9f7333427c20bf0f022a0ab8
   _mainGripNeutralPositions:
   - {x: 0.34375, y: -0.21875, z: 0}
   - {x: 0.28125, y: -0.28125, z: 0}

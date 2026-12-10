@@ -106,8 +106,10 @@ namespace Tests.EditMode.Combat
                 if ((int)cell.Arguments[1] >= 3) yield return cell;
         }
 
+        // A front strike draws the Off Hand and its item in front of the body; afterwards each hand rests at its
+        // facing's near/far idle depth (on a diagonal the far hand rests behind the body), with its item on its side.
         [TestCaseSource(nameof(FrontCases))]
-        public void FrontOffHand_StaysBetweenItsWeaponAndMainHandThroughIdleAndAttack(string asset, int direction)
+        public void FrontOffHand_StrikesInFrontThenEachHandRestsAtItsIdleDepth(string asset, int direction)
         {
             var loot = AssetDatabase.LoadAssetAtPath<LootDefinition>($"Assets/Scriptable Objects/Loot/Definitions/{asset}.asset");
             using var rig = new AttackPreviewRig();
@@ -118,12 +120,16 @@ namespace Tests.EditMode.Combat
             var glovesConfig = new EquipmentVisualDefinition(Color.cyan);
             var glovesField = typeof(PlayerArmorPresenter).GetField("_glovesConfig", BindingFlags.Instance | BindingFlags.NonPublic);
             var body = rig.BodyRenderers.Single(r => r.name == "Body");
+            string facing = new[] { "N", "NE", "NW", "S", "SE", "SW" }[direction];
+            int offRest = DirectionalAnimationGenerator.ResolveIdleHandSortingOrder(facing, mainHand: false);
+            int mainRest = DirectionalAnimationGenerator.ResolveIdleHandSortingOrder(facing, mainHand: true);
             float end = rig.Duration + 0.2f;
             int frames = Mathf.CeilToInt(end * 60f);
+            float step = end / frames;
             // Sequential evaluation exercises previous-frame sorting and the idle cleanup tail.
             for (int frame = 0; frame <= frames; frame++)
             {
-                float seconds = frame * end / frames;
+                float seconds = frame * step;
                 rig.Evaluate(seconds);
                 // The catalog preview equips hands only: its armor pass disables unequipped gloves
                 // (and its first revision refresh clears injected config). Supply the test glove
@@ -133,13 +139,83 @@ namespace Tests.EditMode.Combat
                 armor.PresentFrame();
                 int hand = rig.HandRenderers[1].sortingOrder;
                 int weapon = rig.WeaponRenderers[1].sortingOrder;
-                string context = $"{asset}/{direction} at {seconds}s";
-                Assert.That(hand, Is.EqualTo(22), context);
-                Assert.That(weapon, Is.EqualTo(20), context);
-                Assert.That(hand, Is.GreaterThan(weapon).And.LessThan(rig.HandRenderers[0].sortingOrder), context);
-                Assert.That(rig.HandRenderers[0].sortingOrder, Is.EqualTo(30), context);
+                int mainHand = rig.HandRenderers[0].sortingOrder;
+                string context = $"{asset}/{facing} at {seconds}s";
+                bool handInFront = hand > body.sortingOrder;
+                Assert.That(hand, Is.GreaterThan(weapon), context);
                 Assert.That(glove.sortingOrder, Is.EqualTo(hand + 1), context);
-                Assert.That(weapon, Is.GreaterThan(body.sortingOrder), context);
+                Assert.That(weapon > body.sortingOrder, Is.EqualTo(handInFront), context + ": the item stays on its hand's side.");
+                Assert.That(mainHand, Is.EqualTo(mainRest), context + ": the idle Main Hand rests at its near/far depth.");
+                // The frame that lands on the attack end may show either phase.
+                if (Mathf.Abs(seconds - rig.Duration) < step * 0.5f) continue;
+                if (seconds < rig.Duration)
+                {
+                    Assert.That(hand, Is.EqualTo(22), context + ": a front strike draws the Off Hand in front.");
+                    Assert.That(weapon, Is.EqualTo(20), context);
+                }
+                else
+                {
+                    Assert.That(hand, Is.EqualTo(offRest), context + ": after the strike the Off Hand rests at its near/far depth.");
+                    Assert.That(weapon, Is.EqualTo(handInFront ? 20 : -10), context);
+                }
+            }
+        }
+
+        private static IEnumerable<TestCaseData> SouthStrikeCases()
+        {
+            foreach (string weapon in new[] { "ArmingSword", "MagicCinquedea", "MagicSword", "MagicWand", "Rapier", "RondelDagger" })
+                foreach (bool offHand in new[] { false, true })
+                    foreach (int direction in new[] { 3, 4, 5 })
+                        yield return new TestCaseData(weapon, offHand, direction);
+        }
+
+        // A one-handed strike facing south keeps the face visible. On a south diagonal the far hand (Off Hand in SE,
+        // Main Hand in SW) swings on the far side of the head: the head covers that hand, its glove and its item.
+        // Any other south strike passes its item behind the head; the front Main Hand and its glove stay in front
+        // of the face, as at rest, and the front Off Hand stays under the head, as at rest.
+        [TestCaseSource(nameof(SouthStrikeCases))]
+        public void SouthStrike_HeadCoversTheStrikingItemAndAllButAFrontMainHand(string asset, bool offHand, int direction)
+        {
+            var loot = AssetDatabase.LoadAssetAtPath<LootDefinition>($"Assets/Scriptable Objects/Loot/Definitions/{asset}.asset");
+            using var rig = new AttackPreviewRig();
+            var cell = offHand
+                ? new AttackPreviewCombination(null, loot, AttackPreviewAction.OffAttack, direction)
+                : new AttackPreviewCombination(loot, null, AttackPreviewAction.MainAttack, direction);
+            rig.Configure(cell, sequential: true);
+            var armor = rig.Root.GetComponentInChildren<PlayerArmorPresenter>(true);
+            using var serialized = new SerializedObject(armor);
+            var glove = (SpriteRenderer)serialized.FindProperty(offHand ? "_leftGloveVisual" : "_rightGloveVisual").objectReferenceValue;
+            var glovesField = typeof(PlayerArmorPresenter).GetField("_glovesConfig", BindingFlags.Instance | BindingFlags.NonPublic);
+            var head = rig.VisualRoot.Find("Head").GetComponent<SpriteRenderer>();
+            bool farHand = direction != 3 && offHand == (direction == 4);
+            int frames = Mathf.CeilToInt(rig.Duration * 60f);
+            // The last frame lands on the attack end, where the strike hands over to idle.
+            for (int frame = 0; frame < frames; frame++)
+            {
+                float seconds = frame * rig.Duration / frames;
+                rig.Evaluate(seconds);
+                glovesField.SetValue(armor, new EquipmentVisualDefinition(Color.cyan));
+                glove.enabled = true;
+                armor.PresentFrame();
+                int hand = rig.HandRenderers[offHand ? 1 : 0].sortingOrder;
+                int item = rig.WeaponRenderers[offHand ? 1 : 0].sortingOrder;
+                string context = $"{cell.Id} at {seconds}s";
+                Assert.That(hand, Is.GreaterThan(PlayerWeaponPresentationMath.BodySortingOrder), context + ": a south strike stays in front of the body.");
+                if (farHand)
+                {
+                    Assert.That(head.sortingOrder, Is.GreaterThan(Mathf.Max(hand, glove.sortingOrder, item)),
+                        context + ": the far hand swings behind the head.");
+                }
+                else
+                {
+                    Assert.That(head.sortingOrder, Is.GreaterThan(item), context + ": the item swings behind the head.");
+                    if (offHand)
+                        Assert.That(head.sortingOrder, Is.GreaterThan(Mathf.Max(hand, glove.sortingOrder)),
+                            context + ": the front Off Hand stays under the head.");
+                    else
+                        Assert.That(head.sortingOrder, Is.LessThan(Mathf.Min(hand, glove.sortingOrder)),
+                            context + ": the front Main Hand stays in front of the face.");
+                }
             }
         }
 

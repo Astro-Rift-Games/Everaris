@@ -76,25 +76,51 @@ public sealed class DirectionalAnimationGeneratorTests
                 AnimationUtility.SetEditorCurve(generated,
                     EditorCurveBinding.FloatCurve(SecondHand, typeof(SpriteRenderer), "m_SortingOrder"), null);
                 DirectionalAnimationGenerator.WriteWeaponPoseLocomotion(generated, hand);
-                bool north = direction.StartsWith("N", StringComparison.Ordinal);
                 if (motion != "Idle")
                     AssertWalkSwingSorting(generated, hand, SecondHand, 22);
                 else
-                    AssertConstantSorting(generated, SecondHand, north ? -2 : 22);
+                    AssertConstantSorting(generated, SecondHand, ExpectedIdleOffHandOrder(direction));
             }
             finally { UnityEngine.Object.DestroyImmediate(generated); }
         }
     }
 
-    [TestCase("N")]
-    [TestCase("NE")]
-    [TestCase("NW")]
-    public void AuthoredMainHandIdle_BackFacingsRestBehindBody(string direction)
+    // Idle rests each hand at its Walk depth: N behind the body, S in front, and on a diagonal the near hand
+    // (Main Hand facing east, Off Hand facing west) in front and the far hand behind.
+    private static int ExpectedIdleOffHandOrder(string direction) => direction switch
+    {
+        "N" or "NE" or "SE" => -2,
+        _ => 22
+    };
+
+    [TestCase("N", -2)]
+    [TestCase("NE", 30)]
+    [TestCase("NW", -2)]
+    [TestCase("SE", 30)]
+    [TestCase("SW", -2)]
+    public void AuthoredMainHandIdle_RestsAtItsWalkDepth(string direction, int expectedOrder)
     {
         var clip = AssetDatabase.LoadAssetAtPath<AnimationClip>(
             $"Assets/Animations/Player/Idle/RightHand/RightHand_Idle_{direction}.anim");
         Assert.That(clip, Is.Not.Null);
-        AssertConstantSorting(clip, Hand, -2);
+        AssertConstantSorting(clip, Hand, expectedOrder);
+    }
+
+    [TestCase("N", false, -2)]
+    [TestCase("S", false, 22)]
+    [TestCase("NE", false, -2)]
+    [TestCase("SE", false, -2)]
+    [TestCase("NW", false, 22)]
+    [TestCase("SW", false, 22)]
+    [TestCase("N", true, -2)]
+    [TestCase("S", true, 30)]
+    [TestCase("NE", true, 30)]
+    [TestCase("SE", true, 30)]
+    [TestCase("NW", true, -2)]
+    [TestCase("SW", true, -2)]
+    public void IdleHandSorting_MatchesTheDiagonalNearAndFarHand(string direction, bool mainHand, int expected)
+    {
+        Assert.That(DirectionalAnimationGenerator.ResolveIdleHandSortingOrder(direction, mainHand), Is.EqualTo(expected));
     }
 
     [Test]
@@ -1724,6 +1750,51 @@ public sealed class DirectionalAnimationGeneratorTests
                 UnityEngine.Object.DestroyImmediate(first);
                 UnityEngine.Object.DestroyImmediate(second);
             }
+        }
+    }
+
+    // Turned toward SE, the Rapier's south thrust carries its sideways windup up onto the face. Only that lift is
+    // lowered: at or below the rest height, and in every other facing, the hand follows the pure rotation.
+    [TestCase("N", 180f)]
+    [TestCase("NE", 135f)]
+    [TestCase("NW", -135f)]
+    [TestCase("S", 0f)]
+    [TestCase("SE", 45f)]
+    [TestCase("SW", -45f)]
+    public void RapierThrust_LowersOnlyTheSouthEastLiftAboveRest(string direction, float angle)
+    {
+        AnimationClip source = AssetDatabase.LoadAssetAtPath<AnimationClip>("Assets/Animations/Weapons/Rapier_Attack.anim");
+        AnimationClip result = DirectionalAnimationGenerator.CreateClip(source, direction, "Rapier");
+        try
+        {
+            float radians = angle * Mathf.Deg2Rad;
+            float cos = Mathf.Cos(radians), sin = Mathf.Sin(radians);
+            AnimationCurve sx = Curve(source, Hand, "m_LocalPosition.x");
+            AnimationCurve sy = Curve(source, Hand, "m_LocalPosition.y");
+            AnimationCurve rx = Curve(result, Hand, "m_LocalPosition.x");
+            AnimationCurve ry = Curve(result, Hand, "m_LocalPosition.y");
+            float rest = sin * sx.Evaluate(0f) + cos * sy.Evaluate(0f);
+            bool lowered = false;
+            for (int sample = 0; sample <= 240; sample++)
+            {
+                float time = source.length * sample / 240f;
+                float rotatedX = cos * sx.Evaluate(time) - sin * sy.Evaluate(time);
+                float rotatedY = sin * sx.Evaluate(time) + cos * sy.Evaluate(time);
+                string context = $"{direction} at {time}s";
+                Assert.That(rx.Evaluate(time), Is.EqualTo(rotatedX).Within(0.00002f), context);
+                if (direction != "SE" || rotatedY <= rest + 0.001f)
+                {
+                    Assert.That(ry.Evaluate(time), Is.EqualTo(rotatedY).Within(0.002f), context);
+                    continue;
+                }
+                Assert.That(ry.Evaluate(time), Is.GreaterThanOrEqualTo(rest - 0.002f), context + ": the hand still rises");
+                lowered |= ry.Evaluate(time) < rotatedY - 0.01f;
+            }
+            Assert.That(lowered, Is.EqualTo(direction == "SE"), "Only the SE lift is lowered.");
+        }
+        finally
+        {
+            UnityEngine.Object.DestroyImmediate(result);
         }
     }
 

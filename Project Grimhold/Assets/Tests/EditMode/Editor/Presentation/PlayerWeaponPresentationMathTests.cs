@@ -44,6 +44,57 @@ namespace Tests.EditMode.Presentation
             AssertVector(transformedGrip, Vector2.zero);
         }
 
+        // Front weapon 20 < second hand < front main hand 30; back weapon -10 < second hand < back main hand -2.
+        [TestCase(20, 25)]
+        [TestCase(-10, -5)]
+        [TestCase(PlayerWeaponPresentationMath.BodySortingOrder, -5)]
+        [TestCase(PlayerWeaponPresentationMath.BodySortingOrder + 1, 25)]
+        public void SecondaryGripHand_IsDrawnOnTheWeaponsSideOfTheBody(int weaponOrder, int expected)
+        {
+            int hand = PlayerWeaponPresentationMath.ResolveSecondaryGripHandSortingOrder(weaponOrder);
+
+            Assert.That(hand, Is.EqualTo(expected));
+            Assert.That(hand > PlayerWeaponPresentationMath.BodySortingOrder,
+                Is.EqualTo(weaponOrder > PlayerWeaponPresentationMath.BodySortingOrder));
+        }
+
+        [Test]
+        public void Head_CoversFrontHeldItemsAndSupportHandButNotTheFrontMainHand()
+        {
+            int covering = PlayerWeaponPresentationMath.ResolveHeadSortingOrder(6, coverHeldItems: true);
+            int helmet = covering + 1;
+
+            Assert.That(covering, Is.GreaterThan(20), "front weapon");
+            Assert.That(covering, Is.GreaterThan(PlayerWeaponPresentationMath.ResolveShieldSortingOrder(20, 22)), "front shield");
+            Assert.That(covering, Is.GreaterThan(PlayerWeaponPresentationMath.FrontSecondaryGripHandSortingOrder + 1), "support hand glove");
+            Assert.That(helmet, Is.LessThan(30), "front main hand");
+            Assert.That(PlayerWeaponPresentationMath.ResolveHeadSortingOrder(6, coverHeldItems: false), Is.EqualTo(6));
+        }
+
+        [TestCase(CharacterVisualDirection.SouthEast, false, true)]
+        [TestCase(CharacterVisualDirection.SouthEast, true, false)]
+        [TestCase(CharacterVisualDirection.SouthWest, true, true)]
+        [TestCase(CharacterVisualDirection.SouthWest, false, false)]
+        [TestCase(CharacterVisualDirection.South, true, false)]
+        [TestCase(CharacterVisualDirection.South, false, false)]
+        [TestCase(CharacterVisualDirection.NorthEast, false, false)]
+        [TestCase(CharacterVisualDirection.NorthWest, true, false)]
+        public void SouthDiagonalFarHand_IsTheHandOnTheFarSideOfTheBody(CharacterVisualDirection direction, bool mainHand, bool expected)
+        {
+            Assert.That(PlayerWeaponPresentationMath.IsSouthDiagonalFarHand(direction, mainHand), Is.EqualTo(expected));
+        }
+
+        [Test]
+        public void Head_CoversAStrikingFarHandWithItsGloveAndItem()
+        {
+            int covering = PlayerWeaponPresentationMath.ResolveHeadSortingOrder(6, coverHeldItems: false, coverStrikingFarHand: true);
+
+            Assert.That(covering, Is.GreaterThan(30 + 1), "front Main Hand and its glove");
+            Assert.That(covering, Is.GreaterThan(22 + 1), "front Off Hand and its glove");
+            Assert.That(PlayerWeaponPresentationMath.ResolveHeadSortingOrder(6, coverHeldItems: true, coverStrikingFarHand: true),
+                Is.EqualTo(covering));
+        }
+
         [TestCase(0f, -1f, -90f)]
         [TestCase(1f, -1f, -45f)]
         [TestCase(1f, 1f, 45f)]

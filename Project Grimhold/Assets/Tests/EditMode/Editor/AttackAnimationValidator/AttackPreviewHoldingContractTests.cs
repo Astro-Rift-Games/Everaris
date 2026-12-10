@@ -71,8 +71,12 @@ namespace Tests.EditMode.AttackAnimationValidator
             }
         }
 
-        [Test]
-        public void SecondaryGrip_WalkUsesEachFramesAuthoredHandAnchorWithoutDrift()
+        // Walk and Sprint carry the main hand, and the weapon with it, across the body every cycle. The second hand
+        // holds the same handle, so it is drawn on the weapon's side of the body: just over a front weapon (25, under
+        // the front main hand 30) or just over a back weapon (-5, under the back main hand -2).
+        [TestCase("Walk")]
+        [TestCase("Sprint")]
+        public void SecondaryGrip_LocomotionUsesEachFramesAuthoredHandAnchorWithoutDrift(string motion)
         {
             using var rig = new AttackPreviewRig();
             using var checks = new AttackPreviewChecks();
@@ -87,15 +91,153 @@ namespace Tests.EditMode.AttackAnimationValidator
                 foreach (float time in new[] { 0f, .1f, .2f, .3f, .4f, .5f })
                 {
                     presenter.BeginFrame();
-                    foreach (string path in new[] { "Walk/Walk_", "Walk/RightHand/RightHand_Walk_", "Walk/LeftHand/LeftHand_Walk_" })
+                    foreach (string path in new[] { $"{motion}/{motion}_", $"{motion}/RightHand/RightHand_{motion}_", $"{motion}/LeftHand/LeftHand_{motion}_" })
                         AssetDatabase.LoadAssetAtPath<AnimationClip>("Assets/Animations/Player/" + path + direction + ".anim")
                             .SampleAnimation(rig.VisualRoot.gameObject, time);
                     presenter.PresentFrame();
+                    string context = $"{cell.DisplayName} {motion} {time}";
                     Vector3 target = checks.WeaponGripWorldPoint(rig.WeaponRenderers[0], cell.MainHand.WeaponDefinition.Presentation.SecondaryGripPoint);
                     Assert.That(Vector3.Distance(target, checks.DrawnHandWorldPoint(rig.HandRenderers[1])) *
-                        rig.HandRenderers[1].sprite.pixelsPerUnit, Is.LessThan(1.5f), cell.DisplayName + " walk " + time);
-                    Assert.That(rig.HandRenderers[1].sortingOrder, Is.EqualTo(cell.FacingIndex < 3 ? -2 : 25));
+                        rig.HandRenderers[1].sprite.pixelsPerUnit, Is.LessThan(1.5f), context);
+                    bool weaponInFront = rig.WeaponRenderers[0].sortingOrder > PlayerWeaponPresentationMath.BodySortingOrder;
+                    Assert.That(rig.HandRenderers[1].sortingOrder, Is.EqualTo(weaponInFront ? 25 : -5),
+                        context + ": the second hand stays on its weapon's side of the body");
                 }
+            }
+        }
+
+        // Outside attacks a held item never draws over the head: in front of the body the head sits over the
+        // weapon, shield or off-hand item and over the support hand, and under the front main hand.
+        [TestCase("Idle")]
+        [TestCase("Walk")]
+        [TestCase("Sprint")]
+        public void HeldItems_NeverDrawOverTheHeadOutsideAttacks(string motion)
+        {
+            using var rig = new AttackPreviewRig();
+            var cells = AttackPreviewCatalog.Enumerate().Where(c => c.Action == AttackPreviewAction.MainAttack &&
+                (c.OffHand == null || c.OffHand.Category == LootCategory.Shield || c.MainHand.name == "ArmingSword"));
+            foreach (var cell in cells)
+            {
+                rig.Configure(cell);
+                rig.Evaluate(rig.Duration + .2f);
+                var presenter = rig.Root.GetComponentInChildren<PlayerWeaponPresenter>(true);
+                var head = rig.VisualRoot.Find("Head").GetComponent<SpriteRenderer>();
+                string direction = new[] { "N", "NE", "NW", "S", "SE", "SW" }[cell.FacingIndex];
+                var clips = new[] { $"{motion}/{motion}_", $"{motion}/RightHand/RightHand_{motion}_", $"{motion}/LeftHand/LeftHand_{motion}_" }
+                    .Select(path => AssetDatabase.LoadAssetAtPath<AnimationClip>("Assets/Animations/Player/" + path + direction + ".anim"))
+                    .Where(clip => clip != null).ToArray();
+                foreach (float time in new[] { 0f, .1f, .2f, .3f, .4f, .5f })
+                {
+                    presenter.BeginFrame();
+                    foreach (var clip in clips) clip.SampleAnimation(rig.VisualRoot.gameObject, time);
+                    presenter.PresentFrame();
+                    string context = $"{cell.DisplayName} {motion} {time}";
+                    bool anyFront = false;
+                    foreach (var item in rig.WeaponRenderers.Where(r => r.enabled && r.sprite != null &&
+                        r.sortingOrder > PlayerWeaponPresentationMath.BodySortingOrder))
+                    {
+                        anyFront = true;
+                        Assert.That(head.sortingOrder, Is.GreaterThan(item.sortingOrder), $"{context}: {item.name} over the head");
+                    }
+                    if (!anyFront) continue;
+                    var support = rig.HandRenderers[1];
+                    if (support.sortingOrder > PlayerWeaponPresentationMath.BodySortingOrder)
+                        Assert.That(head.sortingOrder, Is.GreaterThan(support.sortingOrder + 1), $"{context}: support hand or its glove over the head");
+                    var main = rig.HandRenderers[0];
+                    if (main.sortingOrder > PlayerWeaponPresentationMath.BodySortingOrder)
+                        Assert.That(head.sortingOrder + 1, Is.LessThan(main.sortingOrder), $"{context}: head or helmet over the front main hand");
+                }
+            }
+        }
+
+        // The Rapier's SE thrust is struck by the near Main Hand, drawn in front of the face: through the whole
+        // strike that hand stays at chin height, with no opaque texel over the head from the eyes up. The head bobs,
+        // so each frame finds its eyes: the SE head draws near-white texels only for the whites of the eyes.
+        [Test]
+        public void RapierSouthEastThrust_KeepsTheNearHandBelowTheEyes()
+        {
+            using var rig = new AttackPreviewRig();
+            var cell = AttackPreviewCatalog.Enumerate().First(c => c.MainHand != null && c.MainHand.name == "Rapier" &&
+                c.OffHand == null && c.Action == AttackPreviewAction.MainAttack && c.FacingIndex == 4);
+            rig.Configure(cell, sequential: true);
+            var head = rig.VisualRoot.Find("Head").GetComponent<SpriteRenderer>();
+            var hand = rig.HandRenderers[0];
+            int frames = Mathf.CeilToInt(rig.Duration * 60f);
+            for (int frame = 0; frame <= frames; frame++)
+            {
+                float seconds = frame * rig.Duration / frames;
+                rig.Evaluate(seconds);
+                int overlap = OpaqueTexelsOf(head, LowestEyeRow(head.sprite)).Count(world => IsOpaqueAt(hand, world));
+                Assert.That(overlap, Is.Zero, $"{cell.DisplayName} at {seconds}s: hand texels over the eyes");
+            }
+        }
+
+        private static System.Collections.Generic.IEnumerable<Vector3> OpaqueTexelsOf(SpriteRenderer renderer, int fromRow)
+        {
+            Sprite sprite = renderer.sprite;
+            Color[] pixels = ReadSprite(sprite);
+            int width = Mathf.RoundToInt(sprite.rect.width);
+            for (int i = fromRow * width; i < pixels.Length; i++)
+            {
+                if (pixels[i].a <= 0f) continue;
+                var local = new Vector2((i % width + .5f - sprite.pivot.x) / sprite.pixelsPerUnit,
+                    (i / width + .5f - sprite.pivot.y) / sprite.pixelsPerUnit);
+                yield return renderer.transform.TransformPoint(
+                    new Vector3(renderer.flipX ? -local.x : local.x, renderer.flipY ? -local.y : local.y, 0f));
+            }
+        }
+
+        private static int LowestEyeRow(Sprite head)
+        {
+            Color[] pixels = ReadSprite(head);
+            int width = Mathf.RoundToInt(head.rect.width);
+            for (int i = 0; i < pixels.Length; i++)
+                if (pixels[i].a > 0f && pixels[i].r > .9f && pixels[i].g > .9f && pixels[i].b > .9f)
+                    return i / width;
+            Assert.Fail($"{head.name} draws no eye whites.");
+            return 0;
+        }
+
+        private static bool IsOpaqueAt(SpriteRenderer renderer, Vector3 world)
+        {
+            if (!renderer.enabled || renderer.sprite == null) return false;
+            Sprite sprite = renderer.sprite;
+            Vector3 local = renderer.transform.InverseTransformPoint(world);
+            int x = Mathf.FloorToInt((renderer.flipX ? -local.x : local.x) * sprite.pixelsPerUnit + sprite.pivot.x);
+            int y = Mathf.FloorToInt((renderer.flipY ? -local.y : local.y) * sprite.pixelsPerUnit + sprite.pivot.y);
+            int width = Mathf.RoundToInt(sprite.rect.width), height = Mathf.RoundToInt(sprite.rect.height);
+            return x >= 0 && x < width && y >= 0 && y < height && ReadSprite(sprite)[y * width + x].a > 0f;
+        }
+
+        private static readonly System.Collections.Generic.Dictionary<Sprite, Color[]> SpritePixels =
+            new System.Collections.Generic.Dictionary<Sprite, Color[]>();
+
+        // Sprite textures are not importer-readable: copy them through a render texture once per sprite.
+        private static Color[] ReadSprite(Sprite sprite)
+        {
+            if (SpritePixels.TryGetValue(sprite, out var cached)) return cached;
+            Texture2D source = sprite.texture;
+            var previous = RenderTexture.active;
+            var temporary = RenderTexture.GetTemporary(source.width, source.height, 0, RenderTextureFormat.ARGB32,
+                RenderTextureReadWrite.Linear);
+            var readback = new Texture2D(source.width, source.height, TextureFormat.RGBA32, false, true);
+            try
+            {
+                Graphics.Blit(source, temporary);
+                RenderTexture.active = temporary;
+                readback.ReadPixels(new Rect(0, 0, source.width, source.height), 0, 0);
+                readback.Apply(false, false);
+                Rect rect = sprite.rect;
+                cached = readback.GetPixels(Mathf.RoundToInt(rect.x), Mathf.RoundToInt(rect.y),
+                    Mathf.RoundToInt(rect.width), Mathf.RoundToInt(rect.height));
+                SpritePixels.Add(sprite, cached);
+                return cached;
+            }
+            finally
+            {
+                RenderTexture.active = previous;
+                RenderTexture.ReleaseTemporary(temporary);
+                Object.DestroyImmediate(readback);
             }
         }
 

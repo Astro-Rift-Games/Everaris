@@ -132,7 +132,7 @@ public static class DirectionalAnimationGenerator
                 ? Stepped(times, ResolveLocomotionHandSortingOrders(direction, false,
                     anchors.Select(anchor => anchor.y).ToArray(),
                     NorthHandSortingOrder, FrontOffHandSortingOrder), body.length)
-                : Constant(ResolveOffHandSortingOrder(direction), body.length));
+                : Constant(ResolveIdleHandSortingOrder(direction, false), body.length));
         if (HasSwingDepth(hand))
         {
             WritePivotlessWalkSorting(body, direction, false, PivotlessSecondHand, FrontOffHandSortingOrder);
@@ -202,8 +202,26 @@ public static class DirectionalAnimationGenerator
     }
 
     /// <summary>
-    /// Keys Main Hand's depth on its own Walk or Sprint clip from that clip's drawn frames. Idle keeps one depth:
-    /// the prefab order in front facings, behind the body in back facings.
+    /// Depth of a resting hand in Idle (and Knockback, which starts on the Idle pose). Toward and away from the
+    /// camera both hands sit at the facing's depth: behind the body in N, in front in S. On a diagonal the hand
+    /// keeps its Walk depth (see <see cref="ResolveLocomotionHandSortingOrders"/>): the near one (Main Hand in
+    /// NE/SE, Off Hand in NW/SW) in front of the body and the far one behind, so no hand switches depth when the
+    /// player starts or stops moving.
+    /// </summary>
+    public static int ResolveIdleHandSortingOrder(string direction, bool mainHand)
+    {
+        if (Array.IndexOf(Directions, direction) < 0)
+            throw new ArgumentException("Unknown facing direction.", nameof(direction));
+        int frontOrder = mainHand ? FrontMainHandSortingOrder : FrontOffHandSortingOrder;
+        if (direction.Length == 1)
+            return direction == "N" ? NorthHandSortingOrder : frontOrder;
+        bool nearHand = mainHand == direction.EndsWith("E", StringComparison.Ordinal);
+        return nearHand ? frontOrder : NorthHandSortingOrder;
+    }
+
+    /// <summary>
+    /// Keys Main Hand's depth on its own Walk or Sprint clip from that clip's drawn frames. Idle keeps one depth
+    /// per facing; see <see cref="ResolveIdleHandSortingOrder"/>.
     /// </summary>
     public static void WriteMainHandSwingSorting(AnimationClip hand)
     {
@@ -473,6 +491,7 @@ public static class DirectionalAnimationGenerator
 
             float radians = Angles[index] * Mathf.Deg2Rad;
             WriteTrajectory(result, Hand, RotateTrajectory(original, Hand, radians));
+            if (weaponName == "Rapier" && direction == "SE") LowerHandLift(original, result, RapierSouthEastLiftScale);
 
             foreach (string axis in new[] { "x", "y", "z" })
             {
@@ -884,6 +903,36 @@ public static class DirectionalAnimationGenerator
             new AnimationCurve(trajectory.x) { preWrapMode = trajectory.sourceX.preWrapMode, postWrapMode = trajectory.sourceX.postWrapMode });
         AnimationUtility.SetEditorCurve(result, Binding(path, typeof(Transform), "m_LocalPosition.y"),
             new AnimationCurve(trajectory.y) { preWrapMode = trajectory.sourceY.preWrapMode, postWrapMode = trajectory.sourceY.postWrapMode });
+    }
+
+    // Turned toward SE, the Rapier's south thrust carries its sideways windup up onto the face of the near hand.
+    // Above its rest height the hand rises only by this fraction of the rotated lift.
+    private const float RapierSouthEastLiftScale = 0.3f;
+
+    // Scales the hand's rise above its starting height; at or below it, and on x, the trajectory is untouched.
+    private static void LowerHandLift(AnimationClip original, AnimationClip result, float scale)
+    {
+        EditorCurveBinding yBinding = Binding(Hand, typeof(Transform), "m_LocalPosition.y");
+        AnimationCurve x = RequireCurve(result, Binding(Hand, typeof(Transform), "m_LocalPosition.x"));
+        AnimationCurve y = RequireCurve(result, yBinding);
+        float rest = y.Evaluate(0f);
+        float Lowered(float time)
+        {
+            float value = y.Evaluate(time);
+            return value > rest ? rest + (value - rest) * scale : value;
+        }
+        float[] times = KeyAndFrameTimes(original, x, y);
+        var keys = new Keyframe[times.Length];
+        for (int i = 0; i < times.Length; i++)
+        {
+            float time = times[i];
+            float value = Lowered(time);
+            keys[i] = new Keyframe(time, value,
+                (value - Lowered(time - DerivativeStep)) / DerivativeStep,
+                (Lowered(time + DerivativeStep) - value) / DerivativeStep);
+        }
+        AnimationUtility.SetEditorCurve(result, yBinding,
+            new AnimationCurve(keys) { preWrapMode = y.preWrapMode, postWrapMode = y.postWrapMode });
     }
 
     // Keys a derived x/y position at the given times with one-sided slopes of the derived function.
