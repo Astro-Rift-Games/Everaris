@@ -23,6 +23,7 @@ public sealed class RaidStatusFeedbackView : MonoBehaviour
     [SerializeField] private GameObject _immobilizedRoot;
 
     private readonly RaidStatusFeedbackState _state = new();
+    private Color _noticeBaseColor = Color.white;
     private Vector3 _weaponBaseScale;
     private float _weaponPulseUntil;
     public event Action SwitchRequested;
@@ -30,6 +31,7 @@ public sealed class RaidStatusFeedbackView : MonoBehaviour
     private void Awake()
     {
         if (_weaponPulseRoot != null) _weaponBaseScale = _weaponPulseRoot.localScale;
+        if (_noticeText != null) _noticeBaseColor = _noticeText.color;
         _previousSetButton?.onClick.AddListener(RequestSwitch);
         _nextSetButton?.onClick.AddListener(RequestSwitch);
         if (_previousSetButton == null || _nextSetButton == null || _activeSetText == null ||
@@ -66,9 +68,13 @@ public sealed class RaidStatusFeedbackView : MonoBehaviour
         SetActive(_immobilizedRoot, immobilized);
     }
 
-    public void ShowNotice(string message)
+    /// <summary>
+    /// Shows a notice for a few seconds. A <paramref name="negative"/> one (a rejection) takes the Negative colour role; the words always say
+    /// it too, so the colour is never the only signal.
+    /// </summary>
+    public void ShowNotice(string message, bool negative = false)
     {
-        _state.ShowNotice(message, Time.unscaledTime, _noticeDuration);
+        _state.ShowNotice(message, Time.unscaledTime, _noticeDuration, negative);
         RefreshNotice();
     }
 
@@ -95,7 +101,11 @@ public sealed class RaidStatusFeedbackView : MonoBehaviour
     private void RefreshNotice()
     {
         string notice = _state.ReadNotice(Time.unscaledTime);
-        if (_noticeText != null) _noticeText.text = notice;
+        if (_noticeText != null)
+        {
+            _noticeText.text = notice;
+            _noticeText.color = _state.ReadNoticeIsNegative(Time.unscaledTime) ? UpgradeUiPalette.Negative : _noticeBaseColor;
+        }
         SetActive(_noticeRoot, !string.IsNullOrEmpty(notice));
     }
 

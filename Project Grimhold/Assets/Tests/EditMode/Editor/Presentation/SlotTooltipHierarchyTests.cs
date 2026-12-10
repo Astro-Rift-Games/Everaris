@@ -112,6 +112,19 @@ namespace Tests.EditMode.Presentation
         }
 
         [TestCase(InventoryScreenPrefab)]
+        public void ValueFooter_ReadsValorByDefault_AndValorDeObjetoWhereAMerchantHostSetsIt(string prefab)
+        {
+            (EquipmentTooltipView view, RectTransform canvas) = Tooltip(prefab);
+            RectTransform anchor = Anchor(canvas);
+            Assert.That(view.ValueLabel, Is.EqualTo("Valor"));
+
+            view.ValueLabel = EquipmentTooltipView.ObjectValueLabel;
+            view.Show(EquipmentTooltipPresentationBuilder.Build(Weapon()), anchor);
+
+            Assert.That(view.FooterText.text, Is.EqualTo("Valor de objeto: 120"));
+        }
+
+        [TestCase(InventoryScreenPrefab)]
         [TestCase(StashPrefab)]
         public void ValueFooterIsGoldAndLast(string prefab)
         {
@@ -178,12 +191,12 @@ namespace Tests.EditMode.Presentation
                 "flat", new EquipmentTooltipDetails("Escudo", new[]
                 {
                     new EquipmentTooltipProperty("Reducción al defender", "50%"),
-                    new EquipmentTooltipProperty("Ranuras", "2 (Gema Perfecta de Guardián, vacía)"),
+                    new EquipmentTooltipProperty("Ranuras", "2/4 (1 libre: Gema Perfecta de Guardián, vacía)"),
                     new EquipmentTooltipProperty("Gema Perfecta de Guardián", "−8% costo de Stamina al bloquear")
                 })), anchor);
 
             Assert.That(view.SubtitleText.text, Is.EqualTo("Escudo"));
-            Assert.That(view.PropertiesText.text, Does.Contain("Ranuras: <color=#F0DEB0>2 (Gema Perfecta de Guardián, vacía)</color>"));
+            Assert.That(view.PropertiesText.text, Does.Contain("Ranuras: <color=#F0DEB0>2/4 (1 libre: Gema Perfecta de Guardián, vacía)</color>"));
             Assert.That(view.PropertiesText.text, Does.Contain("Gema Perfecta de Guardián: <color=#F0DEB0>−8% costo de Stamina al bloquear</color>"));
         }
 
@@ -293,8 +306,8 @@ namespace Tests.EditMode.Presentation
                 .Select(guid => AssetDatabase.LoadAssetAtPath<LootDefinition>(AssetDatabase.GUIDToAssetPath(guid)))
                 .Where(definition => definition != null).ToArray();
             LootDefinition gem = all.First(definition => definition.GemDefinition != null &&
-                GemEffectText.TryDescribe(definition.GemDefinition, GemEffectTable.Default, out _));
-            Assert.That(GemEffectText.TryDescribe(gem.GemDefinition, GemEffectTable.Default, out string effect), Is.True);
+                GemEffectText.TryDescribeWithCap(definition.GemDefinition, GemEffectTable.Default, out _));
+            Assert.That(GemEffectText.TryDescribeWithCap(gem.GemDefinition, GemEffectTable.Default, out string effect), Is.True);
             LootDefinitionCatalog catalog = AssetDatabase.FindAssets("t:LootDefinitionCatalog")
                 .Select(guid => AssetDatabase.LoadAssetAtPath<LootDefinitionCatalog>(AssetDatabase.GUIDToAssetPath(guid))).First();
             var sockets = new WeaponGemSocket[2];

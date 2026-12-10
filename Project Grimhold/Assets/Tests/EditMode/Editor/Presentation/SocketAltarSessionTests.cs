@@ -32,6 +32,7 @@ namespace Tests.EditMode.Presentation
         private SocketAltarSession _session;
         private int _changed;
         private readonly List<string> _notices = new();
+        private readonly List<bool> _noticeIsRejection = new();
 
         [SetUp]
         public void SetUp()
@@ -43,8 +44,9 @@ namespace Tests.EditMode.Presentation
             _session = new SocketAltarSession(_backpack, _equipment);
             _changed = 0;
             _notices.Clear();
+            _noticeIsRejection.Clear();
             _session.Changed += () => _changed++;
-            _session.Notice += _notices.Add;
+            _session.Notice += (text, isRejection) => { _notices.Add(text); _noticeIsRejection.Add(isRejection); };
         }
 
         [TearDown]
@@ -131,7 +133,7 @@ namespace Tests.EditMode.Presentation
             Assert.That(_session.Targets.Count, Is.EqualTo(2));
             SocketAltarTarget maxed = _session.Targets[0];
             Assert.That(maxed.IsSelectable, Is.False);
-            Assert.That(maxed.UnavailableReason, Is.EqualTo("Máximo de ranuras alcanzado"));
+            Assert.That(maxed.UnavailableReason, Is.EqualTo("Esta pieza ya tiene el máximo de ranuras."));
             Assert.That(maxed.NextCost.IsResolved, Is.False);
             _session.SelectTarget(0);
             Assert.That(_session.SelectedTargetIndex, Is.EqualTo(-1), "a piece at its maximum can never be chosen");
@@ -331,6 +333,21 @@ namespace Tests.EditMode.Presentation
         }
 
         [Test]
+        public void SacrificeRows_CarryTheMinimumValueOfTheNextSocket_FromTheRuleRow()
+        {
+            _backpack.Put(ChestSlot, "TEST_CHEST", Piece("TEST_CHEST", 0));
+            _backpack.Put(BootsSlot, "TEST_BOOTS", Piece("TEST_BOOTS", 0, armorLevel: 3));
+            _session.Open(_altar);
+            _session.SelectTarget(0);
+            _session.SelectPayment(SocketAltarPaymentKind.Sacrifice);
+
+            Assert.That(SocketAltarRules.TryGetCost(1, out SocketAltarCost firstSocket), Is.True);
+            Assert.That(_session.Sacrifices, Is.Not.Empty);
+            Assert.That(_session.Sacrifices.All(option => option.MinimumValue == firstSocket.MinimumSacrificeValue), Is.True);
+            Assert.That(firstSocket.MinimumSacrificeValue, Is.GreaterThan(0));
+        }
+
+            [Test]
         public void Confirm_WithASacrifice_SendsExactlyThatRequest_AndWarnsAboutTheDestruction()
         {
             _backpack.Put(ChestSlot, "TEST_CHEST", Piece("TEST_CHEST", 0));
@@ -344,7 +361,7 @@ namespace Tests.EditMode.Presentation
 
             Assert.That(_session.ShowsSacrificeWarning, Is.True);
             Assert.That(SocketAltarText.SacrificeWarning,
-                Is.EqualTo("El sacrificio destruye la pieza con todas sus gemas, ranuras, mejoras e imbución."));
+                Is.EqualTo("Advertencia: el sacrificio destruye la pieza con todas sus gemas, ranuras, escalados e imbución, y no se puede deshacer. Solo se pueden sacrificar piezas de la mochila, no las equipadas."));
             Assert.That(_session.CanConfirm, Is.True);
             Assert.That(_session.VerdictFailure, Is.EqualTo(RulesVerdict(SocketAltarRequest.ForBackpackTarget(ChestSlot,
                 SocketAltarPaymentKind.Sacrifice, BootsSlot)).Failure));
@@ -390,7 +407,7 @@ namespace Tests.EditMode.Presentation
             _session.Refresh();
 
             Assert.That(_session.CanConfirm, Is.False);
-            Assert.That(_session.AltarStatus, Is.EqualTo("Altar agotado"));
+            Assert.That(_session.AltarStatus, Is.EqualTo("Altar agotado: solo se puede usar una vez por Raid."));
             Assert.That(_changed, Is.GreaterThan(before), "the panel is told to redraw");
             _session.Confirm();
             Assert.That(_altar.Requests, Is.Empty);
@@ -407,7 +424,7 @@ namespace Tests.EditMode.Presentation
             _session.Refresh();
 
             Assert.That(_session.CanConfirm, Is.False);
-            Assert.That(_session.AltarStatus, Is.EqualTo("Altar en uso"));
+            Assert.That(_session.AltarStatus, Is.EqualTo("Altar en uso: otro jugador está realizando el ritual. Espera a que termine."));
             _altar.IsReserved = false;
             _session.Refresh();
             Assert.That(_session.CanConfirm, Is.True, "the Altar is free again");
@@ -529,7 +546,27 @@ namespace Tests.EditMode.Presentation
 
             Assert.That(_session.Stage, Is.EqualTo(SocketAltarStage.Closed));
             Assert.That(_altar.CancelCount, Is.Zero, "a completed ritual is never cancelled");
-            Assert.That(_notices, Is.EqualTo(new[] { "Ranura desbloqueada" }));
+            Assert.That(_notices, Is.EqualTo(new[] { "Ranura desbloqueada." }));
+        }
+
+        [Test]
+        public void TheNoticeTone_ACompletedRitualIsNotARejection_ButAnInterruptionAndARejectionAre()
+        {
+            StartRitual();
+            MakeLocalOccupant();
+            _altar.ReleaseReservation();
+
+            _session.Observe(Outcome(SocketAltarOutcomeKind.Interrupted, SocketAltarOutcomeReason.Damage));
+            _session.Observe(Outcome(SocketAltarOutcomeKind.Rejected, SocketAltarOutcomeReason.Reserved));
+
+            Assert.That(_noticeIsRejection, Is.EqualTo(new[] { true, true }));
+
+            _notices.Clear();
+            _noticeIsRejection.Clear();
+            _session.Observe(Outcome(SocketAltarOutcomeKind.Completed, SocketAltarOutcomeReason.None));
+
+            Assert.That(_notices, Is.EqualTo(new[] { "Ranura desbloqueada." }));
+            Assert.That(_noticeIsRejection, Is.EqualTo(new[] { false }), "a success is never painted as a failure");
         }
 
         [Test]
@@ -556,7 +593,7 @@ namespace Tests.EditMode.Presentation
             _session.Observe(Outcome(SocketAltarOutcomeKind.Rejected, SocketAltarOutcomeReason.Reserved));
 
             Assert.That(_session.Stage, Is.EqualTo(SocketAltarStage.Selecting));
-            Assert.That(_session.Message, Is.EqualTo("Altar en uso"));
+            Assert.That(_session.Message, Is.EqualTo("Altar en uso: otro jugador está realizando el ritual. Espera a que termine."));
         }
 
         [Test]
@@ -609,8 +646,8 @@ namespace Tests.EditMode.Presentation
 
             _session.Observe(Outcome(SocketAltarOutcomeKind.Rejected, SocketAltarOutcomeReason.Reserved));
 
-            Assert.That(_session.Message, Is.EqualTo("Altar en uso"));
-            Assert.That(_notices, Is.EqualTo(new[] { "Altar en uso" }));
+            Assert.That(_session.Message, Is.EqualTo("Altar en uso: otro jugador está realizando el ritual. Espera a que termine."));
+            Assert.That(_notices, Is.EqualTo(new[] { "Altar en uso: otro jugador está realizando el ritual. Espera a que termine." }));
         }
 
         [TestCase(SocketAltarOutcomeReason.Dead)]
@@ -740,7 +777,7 @@ namespace Tests.EditMode.Presentation
             _session.Refresh();
 
             Assert.That(_session.Stage, Is.EqualTo(SocketAltarStage.Selecting));
-            Assert.That(_session.AltarStatus, Is.EqualTo("Altar en uso"));
+            Assert.That(_session.AltarStatus, Is.EqualTo("Altar en uso: otro jugador está realizando el ritual. Espera a que termine."));
         }
 
         [Test]
@@ -756,7 +793,7 @@ namespace Tests.EditMode.Presentation
             _session.Observe(Outcome(SocketAltarOutcomeKind.Completed, SocketAltarOutcomeReason.None));
 
             Assert.That(_session.Stage, Is.EqualTo(SocketAltarStage.Closed));
-            Assert.That(_notices, Is.EqualTo(new[] { "Ranura desbloqueada" }));
+            Assert.That(_notices, Is.EqualTo(new[] { "Ranura desbloqueada." }));
         }
 
         // ---- fixture --------------------------------------------------------------------------------------------------------

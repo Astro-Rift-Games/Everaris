@@ -146,7 +146,7 @@ namespace Tests.PlayMode.Scenario
             var endpoint = new SocketAltarEndpointAdapter(_altar, _avatar, _runner.LocalPlayer);
             var session = new SocketAltarSession(new SocketAltarBackpackAdapter(_receiver), new SocketAltarEquipmentAdapter(_equipment));
             var notices = new List<string>();
-            session.Notice += notices.Add;
+            session.Notice += (text, _) => notices.Add(text);
             _altar.OutcomeObserved += session.Observe;
 
             session.Open(endpoint);
@@ -168,7 +168,7 @@ namespace Tests.PlayMode.Scenario
             yield return WaitFor(() => session.Progress > 0.05f, "the progress never followed the Altar's timer");
 
             yield return WaitFor(() => notices.Count > 0, "the completion never reached the panel");
-            Assert.That(notices, Is.EqualTo(new[] { "Ranura desbloqueada" }));
+            Assert.That(notices, Is.EqualTo(new[] { "Ranura desbloqueada." }));
             Assert.That(session.Stage, Is.EqualTo(SocketAltarStage.Closed));
             Assert.That(_altar.IsSpent, Is.True);
             Assert.That(_receiver.TryGetInventorySlotRecord(TargetSlot, out EquipmentUnitNetworkData record), Is.True);
@@ -185,7 +185,7 @@ namespace Tests.PlayMode.Scenario
             var endpoint = new SocketAltarEndpointAdapter(_altar, _avatar, _runner.LocalPlayer);
             var session = new SocketAltarSession(new SocketAltarBackpackAdapter(_receiver), new SocketAltarEquipmentAdapter(_equipment));
             var notices = new List<string>();
-            session.Notice += notices.Add;
+            session.Notice += (text, _) => notices.Add(text);
             _altar.OutcomeObserved += session.Observe;
             session.Open(endpoint);
             for (int index = 0; index < session.Targets.Count; index++)
@@ -210,6 +210,7 @@ namespace Tests.PlayMode.Scenario
         public IEnumerator ThePresenter_SendsEveryAltarMessage_ToTheDungeonHudNotice()
         {
             var notices = new List<string>();
+            var rejections = new List<string>();
             var host = new GameObject("Altar presenter host");
             var readerObject = new GameObject("Altar presenter input reader");
             try
@@ -217,7 +218,7 @@ namespace Tests.PlayMode.Scenario
                 var presenter = host.AddComponent<SocketAltarPresenter>();
                 SetField(presenter, "_panelPrefab", AssetDatabase.LoadAssetAtPath<GameObject>("Assets/Prefabs/UI/SocketAltarPanel.prefab"));
                 presenter.Bind(_runner, _avatar, _receiver, _equipment, _avatar.GetComponent<PlayerInteractionNetworkController>(),
-                    _avatar.GetComponent<PlayerCharacter>(), readerObject.AddComponent<PlayerInputReader>(), notices.Add);
+                    _avatar.GetComponent<PlayerCharacter>(), readerObject.AddComponent<PlayerInputReader>(), notices.Add, rejections.Add);
                 Assert.That(presenter.IsBound, Is.True);
 
                 // The player interacts with the Altar: the real controller delivers the authoritative result and the presenter opens the panel.
@@ -228,23 +229,25 @@ namespace Tests.PlayMode.Scenario
                 // A rejection that arrives with the panel open is told on the HUD as well, not only inside the panel.
                 session.Observe(new SocketAltarOutcomeEvent(0, SocketAltarOutcomeKind.Rejected, SocketAltarOutcomeReason.Reserved,
                     SocketAltarFailure.None, _runner.LocalPlayer, 5));
-                Assert.That(notices, Is.EqualTo(new[] { "Altar en uso" }));
+                Assert.That(rejections, Is.EqualTo(new[] { "Altar en uso: otro jugador está realizando el ritual. Espera a que termine." }));
+                Assert.That(notices, Is.Empty, "a rejection travels on the negative channel, never the neutral one");
 
                 // Closing the panel during the ritual cancels it; the interruption arrives with the panel closed.
                 notices.Clear();
+                rejections.Clear();
                 for (int index = 0; index < session.Targets.Count; index++)
                     if (!session.Targets[index].IsEquipped && session.Targets[index].BackpackSlot == TargetSlot) session.SelectTarget(index);
                 Assert.That(session.CanConfirm, Is.True, session.Verdict);
                 yield return Execute(session.Confirm);
                 yield return WaitFor(() => _altar.IsReserved, "the ritual never started");
                 yield return Execute(session.Close);
-                yield return WaitFor(() => notices.Count > 0, "the cancellation never reached the HUD notice");
-                Assert.That(notices, Is.EqualTo(new[] { "Ritual cancelado. No se consumió nada." }));
+                yield return WaitFor(() => rejections.Count > 0, "the cancellation never reached the HUD notice");
+                Assert.That(rejections, Is.EqualTo(new[] { "Ritual cancelado. No se consumió nada." }));
 
                 // A refused Interact on an Altar nobody can use is told on the same channel.
-                notices.Clear();
+                rejections.Clear();
                 yield return DeliverInteraction(2, success: false, InteractionFailureReason.TargetUnavailable);
-                Assert.That(notices, Is.EqualTo(new[] { SocketAltarText.InteractionRejected(_altar.PromptState) }));
+                Assert.That(rejections, Is.EqualTo(new[] { SocketAltarText.InteractionRejected(_altar.PromptState) }));
             }
             finally
             {

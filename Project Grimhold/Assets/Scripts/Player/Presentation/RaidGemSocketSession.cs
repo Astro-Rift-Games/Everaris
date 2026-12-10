@@ -78,7 +78,7 @@ public sealed class RaidGemSocketSession : IDisposable
         if (!gem.IsSocketableGem) return Reject(TownGemInstallSession.ElementalNotSocketedMessage);
 
         RaidGemSocketFailure plan = RaidGemSocketRules.TryPlan(gem, target, record, _catalog, out EquipmentUnitNetworkData installed);
-        if (plan != RaidGemSocketFailure.None) return Reject(plan);
+        if (plan != RaidGemSocketFailure.None) return Reject(FailureMessage(plan, ContextFor(gem, target, record)));
         _request = new RaidGemSocketRequest(gemSlot, targetSlot, gemInventory.CatalogIndex, targetInventory.CatalogIndex, record);
         _damageTickAtOpen = _receiver.LastDamageTickPlusOne;
         Confirmation = $"¿Engarzar {gem.DisplayName} en {target.DisplayName}? Es permanente.";
@@ -98,7 +98,7 @@ public sealed class RaidGemSocketSession : IDisposable
         if (_disposed || !IsConfirming) return;
         if (_receiver.LastDamageTickPlusOne != _damageTickAtOpen)
         {
-            Close("El daño canceló el engarce");
+            Close(DamageCancelledMessage);
             return;
         }
 
@@ -127,7 +127,7 @@ public sealed class RaidGemSocketSession : IDisposable
         if (_disposed || !IsConfirming || IsPending) return;
         if (_receiver.LastDamageTickPlusOne != _damageTickAtOpen)
         {
-            Close("El daño canceló el engarce");
+            Close(DamageCancelledMessage);
             return;
         }
 
@@ -140,27 +140,39 @@ public sealed class RaidGemSocketSession : IDisposable
         }
         else
         {
-            Message = "No se pudo engarzar la gema";
+            Message = RequestNotSentMessage;
             ShowResult(UpgradeFeedbackKind.Error, Message);
         }
         Changed?.Invoke();
         if (!_isPending) Rejected?.Invoke(Message);
     }
 
-    /// <summary>Spanish feedback of a rejection, in the style of <see cref="TownGemInstallSession.FailureMessage"/>.</summary>
-    public static string FailureMessage(RaidGemSocketFailure failure) => failure switch
+    public const string DamageCancelledMessage = "El daño canceló el engarce. No se instaló nada; vuelve a intentarlo fuera de combate.";
+    public const string RequestNotSentMessage = "No se pudo enviar el engarce. Comprueba tu conexión y vuelve a intentarlo.";
+
+    /// <summary>Spanish feedback of a rejection with no piece context (a result that comes back from State Authority).</summary>
+    public static string FailureMessage(RaidGemSocketFailure failure) => FailureMessage(failure, default);
+
+    /// <summary>
+    /// Spanish feedback of a rejection, in the style of <see cref="TownGemInstallSession.FailureMessage(string, bool, GemInstallFailureContext)"/>.
+    /// </summary>
+    public static string FailureMessage(RaidGemSocketFailure failure, GemInstallFailureContext context) => failure switch
     {
-        RaidGemSocketFailure.None => "Gema engarzada",
-        RaidGemSocketFailure.Moving => "No podés engarzar en movimiento",
-        RaidGemSocketFailure.InCombat => "Esperá 5 s fuera de combate",
-        RaidGemSocketFailure.Unavailable => "No podés engarzar ahora",
-        RaidGemSocketFailure.InterruptedByDamage => "El daño canceló el engarce",
-        RaidGemSocketFailure.Incompatible => "Esta gema no es compatible con esta pieza",
-        RaidGemSocketFailure.NoFreeSocket => "Esta pieza no tiene ranuras libres",
+        RaidGemSocketFailure.None => "Gema engarzada.",
+        RaidGemSocketFailure.Moving => "No puedes engarzar en movimiento. Quédate quieto y vuelve a intentarlo.",
+        RaidGemSocketFailure.InCombat =>
+            $"No puedes engarzar en combate. Espera {RaidGemSocketRules.OutOfCombatSeconds} s sin recibir daño ni atacar.",
+        RaidGemSocketFailure.Unavailable => "No puedes engarzar ahora: estás abatido, aturdido, ocupado con otra acción o extrayendo.",
+        RaidGemSocketFailure.InterruptedByDamage => DamageCancelledMessage,
+        RaidGemSocketFailure.Incompatible => context.Category.HasValue
+            ? GemSocketGuidance.Incompatible(context.Category.Value) : "Esta gema no es compatible con esta pieza",
+        RaidGemSocketFailure.NoFreeSocket => !context.HasPiece ? "Esta pieza ya no tiene ranuras libres. Revisa sus ranuras y vuelve a intentarlo."
+            : context.UnlockedSockets == 0 ? GemSocketGuidance.NoUnlockedSockets(context.Kind, context.IsMagicalWeapon)
+            : GemSocketGuidance.AllSocketsOccupied(context.Kind, context.UnlockedSockets),
         RaidGemSocketFailure.NotAGem => "Esta gema no se puede engarzar",
         RaidGemSocketFailure.InvalidTarget => "Esta pieza no admite gemas",
-        RaidGemSocketFailure.StaleRequest or RaidGemSocketFailure.InvalidRequest => "El inventario cambió. Volvé a intentarlo",
-        _ => "No se pudo engarzar la gema"
+        RaidGemSocketFailure.StaleRequest or RaidGemSocketFailure.InvalidRequest => "El inventario cambió. Prepara el engarce de nuevo.",
+        _ => "No se pudo engarzar la gema. Vuelve a intentarlo; si se repite, cierra y abre la mochila."
     };
 
     public void Dispose()
@@ -180,6 +192,15 @@ public sealed class RaidGemSocketSession : IDisposable
         if (_disposed) return;
         Changed?.Invoke();
         if (failure != RaidGemSocketFailure.None) Rejected?.Invoke(Message);
+    }
+
+    /// <summary>The piece and gem facts a rejection explains itself with, read from the previewed pair.</summary>
+    private GemInstallFailureContext ContextFor(LootDefinition gem, LootDefinition target, in EquipmentUnitNetworkData record)
+    {
+        if (!GemSocketRules.TryGetPieceKind(target.Category, out GemSocketPieceKind kind)) return default;
+        GemSocketCompatibilityRules.TryGetEffectCategory(gem.GemDefinition.Type, out GemEffectCategory category);
+        GemInstallSocketCounter.TryCount(record, target, _catalog, out _, out int unlocked);
+        return new GemInstallFailureContext(kind, MerchantSpecializationPolicy.IsMagicalWeapon(target.Id), unlocked, category);
     }
 
     private bool Reject(RaidGemSocketFailure failure) => Reject(FailureMessage(failure));

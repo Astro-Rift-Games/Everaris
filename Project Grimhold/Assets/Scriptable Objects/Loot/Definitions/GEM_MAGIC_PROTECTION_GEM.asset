@@ -14,7 +14,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::LootDefinition
   _id: GEM_MAGIC_PROTECTION_GEM
   _displayName: "Gema de Protecci\xF3n M\xE1gica"
-  _description: Se engasta de forma permanente en un arma.
+  _description: Se engarza de forma permanente en escudos, armaduras, guantes, cascos y botas.
   _icon: {fileID: 21300000, guid: d9e1770f8011b59459dcdd06505bd43f, type: 3}
   _worldSprite: {fileID: 21300000, guid: fb6a680dce5a865458a82bfa31e0a031, type: 3}
   _interactableWorldSprite: {fileID: 21300000, guid: 69bee63d88f37e64998d3a7d4abde951, type: 3}

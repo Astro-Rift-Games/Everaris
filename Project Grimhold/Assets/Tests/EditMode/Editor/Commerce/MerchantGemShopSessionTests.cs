@@ -163,7 +163,7 @@ public sealed class MerchantGemShopSessionTests
 
         Assert.That(View.IsAvailable, Is.True);
         Assert.That(View.MerchantRows.Select(r => r.LootId.Value), Is.EqualTo(new[] { Wand }));
-        Assert.That(View.Notice, Is.Not.Empty);
+        Assert.That(View.Notice, Is.EqualTo("No se pudieron cargar las gemas del Arcanista. Cierra el mercader y vuelve a abrirlo para reintentar."));
         Assert.That(_session.AddPurchase(new LootId(Wand), 1), Is.True, "the rest of the shop keeps working");
         Assert.That(View.CanConfirm, Is.True);
     }
@@ -317,7 +317,7 @@ public sealed class MerchantGemShopSessionTests
         Assert.That(MerchantTradeFeedback.DescribeResult(MerchantTransactionResult.RotationExpired),
             Is.EqualTo("La rotación semanal ha cambiado. Por favor reconfirma tu carrito."));
         Assert.That(MerchantTradeFeedback.DescribeResult(MerchantTransactionResult.RejectedByProfile),
-            Is.EqualTo("Transacción rechazada: revisa Oro, objetos y espacio"));
+            Is.EqualTo("La transacción no se pudo aplicar. Comprueba que tienes Oro, objetos y espacio suficientes y confirma de nuevo."));
         Assert.That(MerchantTradeFeedback.DescribeResult(MerchantTransactionResult.PersistenceFailed),
             Is.EqualTo("No se pudo guardar la transacción"));
     }

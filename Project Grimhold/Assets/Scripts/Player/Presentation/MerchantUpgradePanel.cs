@@ -45,7 +45,7 @@ public sealed class MerchantUpgradePanel : MonoBehaviour
     [SerializeField] private TMP_Text _confirmLabel;
     [SerializeField] private Button _cancelButton;
 
-    private const string EmptyMessage = "Selecciona un objeto equipado o del Inventario para ver sus mejoras";
+    public const string EmptyMessage = "Selecciona un objeto equipado o del Inventario para ver sus mejoras.";
     private const string ColumnTag = "<pos=46%>";
     private const string OwnedTag = "<pos=70%>";
 
@@ -57,6 +57,8 @@ public sealed class MerchantUpgradePanel : MonoBehaviour
     private void Awake()
     {
         if (_rowTemplate != null) _rowTemplate.gameObject.SetActive(false);
+        // The tooltip footer sits beside Gold prices here: it is the ObjectValue, never a price.
+        if (_tooltipView != null) _tooltipView.ValueLabel = EquipmentTooltipView.ObjectValueLabel;
         if (_confirmButton != null) _confirmButton.onClick.AddListener(OnConfirmClicked);
         if (_cancelButton != null) _cancelButton.onClick.AddListener(OnCancelClicked);
         for (int i = 0; i < _operationButtons.Length; i++)

@@ -164,7 +164,7 @@ namespace Tests.EditMode.Presentation
             session.Open(altar);
             view.Present(session);
 
-            Assert.That(((TMP_Text)Field(view, "_statusText")).text, Is.EqualTo("Altar agotado"));
+            Assert.That(((TMP_Text)Field(view, "_statusText")).text, Is.EqualTo("Altar agotado: solo se puede usar una vez por Raid."));
         }
 
         [Test]
@@ -179,7 +179,7 @@ namespace Tests.EditMode.Presentation
 
             Assert.That(((GameObject)Field(view, "_sacrificeGroup")).activeSelf, Is.True);
             Assert.That(((TMP_Text)Field(view, "_warningText")).text,
-                Is.EqualTo("El sacrificio destruye la pieza con todas sus gemas, ranuras, mejoras e imbución."));
+                Is.EqualTo("Advertencia: el sacrificio destruye la pieza con todas sus gemas, ranuras, escalados e imbución, y no se puede deshacer. Solo se pueden sacrificar piezas de la mochila, no las equipadas."));
         }
 
         [Test]

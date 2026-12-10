@@ -49,6 +49,16 @@ public static class TownUpgradeViewModel
 
     public static string AvailabilityLabel(bool available) => available ? "Disponible" : "Bloqueado";
 
+    /// <summary>"Bloqueado" and, one per line, why: the distinct block reasons of the row's operations. Without a reason it is the plain label.</summary>
+    public static string AvailabilityLabel(bool available, IReadOnlyList<string> blockReasons)
+    {
+        if (available || blockReasons == null || blockReasons.Count == 0) return AvailabilityLabel(available);
+        var distinct = new List<string>(blockReasons.Count);
+        foreach (string reason in blockReasons)
+            if (!string.IsNullOrEmpty(reason) && !distinct.Contains(reason)) distinct.Add(reason);
+        return distinct.Count == 0 ? AvailabilityLabel(available) : AvailabilityLabel(available) + "\n" + string.Join("\n", distinct);
+    }
+
     /// <summary>
     /// Before/after rows of the selected operation. <see cref="UpgradeChangeLine.Changed"/> marks values that differ;
     /// a blocked limit has no next step, so it shows the current state only and flags nothing.
@@ -72,7 +82,7 @@ public static class TownUpgradeViewModel
                 lines.Add(Change("Defensa mágica", preview.CurrentMagicalDefense.ToString(), preview.ProjectedMagicalDefense.ToString(), hasStep));
                 break;
         }
-        if (hasStep) lines.Add(Change("Valor", preview.CurrentObjectValue.ToString(), preview.ProjectedObjectValue.ToString(), true));
+        if (hasStep) lines.Add(Change("Valor de objeto", preview.CurrentObjectValue.ToString(), preview.ProjectedObjectValue.ToString(), true));
         return lines;
     }
 
@@ -98,6 +108,7 @@ public static class TownUpgradeViewModel
         if (preview == null) return MerchantUpgradeDetailViewModel.DefaultConfirmLabel;
         string label = OperationLabel(preview.Operation);
         if (!HasStep(preview)) return label;
+        if (preview.Operation == NpcUpgradeOperation.UnlockSocket) label += $" {preview.ProjectedSocketCount}";
         label += $" · {preview.GoldRequired} {GoldLabel}";
         return preview.Materials.Count > 0 ? label + " + materiales" : label;
     }
@@ -134,6 +145,7 @@ public static class TownUpgradeViewModel
             case NpcUpgradeOperation.UnlockSocket:
                 lines.Add(hasStep ? $"Ranuras: {preview.CurrentSocketCount} -> {preview.ProjectedSocketCount}"
                     : $"Ranuras: {preview.CurrentSocketCount}");
+                if (hasStep) lines.Add($"Se desbloquea la ranura {preview.ProjectedSocketCount} por {preview.GoldRequired} Oro");
                 break;
             default:
                 lines.Add(Transition("Nivel", $"+{preview.CurrentArmorLevel}", $"+{preview.ProjectedArmorLevel}", hasStep));
@@ -143,7 +155,7 @@ public static class TownUpgradeViewModel
         }
         if (hasStep)
         {
-            lines.Add($"Valor: {preview.CurrentObjectValue} -> {preview.ProjectedObjectValue}");
+            lines.Add($"Valor de objeto: {preview.CurrentObjectValue} -> {preview.ProjectedObjectValue}");
             lines.Add($"Oro: {preview.GoldRequired} (tienes {preview.GoldAvailable})");
             foreach (var material in preview.Materials) lines.Add(MaterialLine(material, catalog));
         }

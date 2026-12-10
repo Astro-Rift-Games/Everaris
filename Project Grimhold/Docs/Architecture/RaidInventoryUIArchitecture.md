@@ -298,11 +298,11 @@ unwired Town binding are unchanged.
 Only Town bindings compose `TownGemInstallSession` and the gem `ILootContextActionProvider`.
 Dragging a gem onto a weapon in Inventory (Loadout) or Stash opens the screen-local confirmation;
 other targets keep their normal move/merge/swap route. Equipped weapons and all Raid bindings
-are excluded. Right-clicking a gem offers **Incrustar**; choosing it highlights stored weapons
+are excluded. Right-clicking a gem offers **Engarzar**; choosing it highlights stored weapons
 with at least one free socket, including targets on subsequent Stash pages. Picking a highlighted
-weapon opens `¿Incrustar {gema} en {arma}? Es permanente.` Cancel, Escape or screen close abandons
+weapon opens `¿Engarzar {gema} en {arma}? Es permanente.` While the player is picking, the hint reads `Selecciona una pieza de equipo para engarzar la gema. Pulsa Esc para cancelar.` Cancel, Escape or screen close abandons
 an unsent intention without touching ownership. A gem dropped onto a weapon with no sockets or
-with all sockets full opens no confirmation and briefly shows `Esta arma no tiene ranuras libres`; neither item
+with all sockets full opens no confirmation and briefly shows the matching refusal of the table below (`GEM_NO_SOCKETS` or `GEM_NO_EMPTY_SOCKET`); neither item
 moves or changes.
 
 `Assets/Prefabs/UI/GemInstallConfirmation.prefab` is authored once and nested independently in
@@ -336,12 +336,14 @@ hydrated equipment, no pending Raid reservation and the captured revision; the r
 | --- | --- |
 | `INSTANCE_MISMATCH` | El arma ya no está disponible |
 | `GEM_NOT_AVAILABLE` | La gema ya no está disponible |
-| `GEM_NOT_SOCKETABLE` (elemental gem or material) | Esta gema no se puede incrustar |
-| `GEM_NO_SOCKETS`, `GEM_NO_EMPTY_SOCKET` | Esta arma no tiene ranuras libres |
-| `REVISION_CONFLICT` | El inventario cambió. Vuelve a intentarlo |
-| `RESERVATION_PENDING` | No se puede modificar el inventario mientras hay una reserva de Raid pendiente |
-| `INVENTORY_MIGRATION_REQUIRED` / hydration guard | El inventario debe sincronizarse antes de incrustar gemas |
-| Other / unavailable endpoint | No se pudo incrustar la gema |
+| `GEM_NOT_SOCKETABLE` (a gem that is not socketable) | Esta gema no se puede engarzar. |
+| `GEM_INCOMPATIBLE` | `GemSocketGuidance.Incompatible`: the pieces the gem category fits (matrix `GemSocketCompatibilityRules`), e.g. Una gema Ofensiva solo se engarza en armas, escudos y guantes. |
+| `GEM_NO_SOCKETS` | `GemSocketGuidance.NoUnlockedSockets`: no unlocked sockets, who unlocks the first ones (the NPC of `GemSocketRules.TryResolveUnlockMerchant`) and that the Altar unlocks the rest |
+| `GEM_NO_EMPTY_SOCKET` | `GemSocketGuidance.AllSocketsOccupied`: every unlocked socket is occupied, how to free one and whether another can be unlocked |
+| `REVISION_CONFLICT` | El inventario cambió. Prepara la operación de nuevo. |
+| `RESERVATION_PENDING` | Tu inventario está reservado para una Raid y no se puede modificar. Espera a que termine la Raid. |
+| `INVENTORY_MIGRATION_REQUIRED` / hydration guard | Tu inventario usa una versión antigua y no admite esta operación. Avisa al equipo. (Logging in again does not migrate the inventory: the migration runs from server scripts, so the text says what happened and does not promise a fix.) |
+| Other / unavailable endpoint | No se pudo engarzar la gema. Vuelve a intentarlo; si se repite, cierra y abre el inventario. |
 
 EditMode session/request tests cover exact addresses, confirmation, free/full/absent sockets,
 remote-first application, rejection invariance, shared pending locks, authoritative tooltip data
@@ -564,6 +566,12 @@ right, left, below and above that holds it; when none does, it re-fits to the fr
 200 units), wrapping narrower and growing taller; only if that fits nowhere either does it sit on the side with the most free area at the minimum
 width and clamp to the canvas across that side only, so it may leave the canvas along the side it sits on. A tooltip without `_maxWidth` keeps the
 legacy rule (right side, flipped left, clamped).
+
+Equipment tooltip sockets and caps (gem UI P2): the `Ranuras` property reads `N/M (K libres)` with M the piece maximum (`GemSocketRules.MaxSockets`),
+followed by `: <names>` when a gem is installed (`2/5 (1 libre: Gema de Fortaleza, vacía)`), and `0/M` for a piece without sockets. An installed gem line
+shows its effect with the cap of the combined total read from the table (`+4% velocidad de ataque (máx. 40% en total)`, `GemEffectText.TryDescribeWithCap`;
+only Rapidez, Agilidad, Guardián, Concentración, Estabilidad, Sanación and Recuperación have a cap), and an installed Perfecta whose socket carries a
+`GemInstance` with a secondary effect adds `<gema> (secundario): <tipo>` (Town only: the Raid knows the gem LootId alone, as for the loose gem).
 
 Loose gem tooltip (gem audit P1): a gem is no longer a "no statistics" item. `EquipmentTooltipPresentationBuilder` gives a gem definition the
 subtitle `Gema convencional · <tamaño>` (Fragmento, Esquirla, Gema, Perfecta), `Gema elemental` or `Gema especial` (these two exist in one

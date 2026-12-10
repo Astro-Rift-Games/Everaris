@@ -182,7 +182,7 @@ namespace Tests.EditMode.Presentation
             FillInventory();
             _session.Select(Target("shield", ShieldSlot));
             Assert.That(_session.Begin(), Is.False);
-            Assert.That(_session.Message, Is.EqualTo("Inventario sin espacio para recuperar todas las gemas (necesitas 1 espacio, hay 0 libres)"));
+            Assert.That(_session.Message, Is.EqualTo("Inventario lleno: libera espacio en el Inventario para recuperar las gemas (necesitas 1 espacio, hay 0 libres)."));
             AssertUnchanged();
         }
 
@@ -242,7 +242,7 @@ namespace Tests.EditMode.Presentation
             Assert.That(_store.GetLoadout().Any(i => i.Instance?.InstanceId == rapier.Instance.InstanceId), Is.False, "the piece is destroyed");
             Assert.That(_store.GetLoadout().Where(i => i.GemInstance.IsPresent).Select(i => i.GemInstance.InstanceId),
                 Is.EquivalentTo(new[] { Hex(0x201), Hex(0x202) }));
-            Assert.That(_session.Message, Is.EqualTo("Gemas recuperadas en el Inventario; el equipo se destruyó"));
+            Assert.That(_session.Message, Is.EqualTo("Gemas recuperadas en el Inventario; el equipo se destruyó."));
             Assert.That(_session.MessageKind, Is.EqualTo(UpgradeFeedbackKind.Success));
             Assert.That(_session.HasSelection || _session.IsConfirming || _session.CanRetry, Is.False);
         }
@@ -288,7 +288,7 @@ namespace Tests.EditMode.Presentation
             Assert.That(kept.Instance.InstanceId, Is.EqualTo(shield.Instance.InstanceId), "the piece keeps its identity and location");
             Assert.That(GemInstallSocketCounter.CountOccupied(kept.Instance), Is.Zero);
             Assert.That(kept.Instance.GemSocketCount, Is.EqualTo(2), "the unlocked sockets are kept");
-            Assert.That(_session.Message, Is.EqualTo("Gemas destruidas; el equipo se conserva"));
+            Assert.That(_session.Message, Is.EqualTo("Gemas destruidas; el equipo se conserva."));
         }
 
         [Test]
@@ -315,10 +315,10 @@ namespace Tests.EditMode.Presentation
 
         [TestCase("NO_GEMS_INSTALLED", "Esta pieza no tiene gemas instaladas")]
         [TestCase("GEM_REMOVE_WRONG_MERCHANT", "El Herrero no trabaja con armas mágicas")]
-        [TestCase("INVENTORY_FULL", "No hay espacio en el Inventario para recibir las gemas")]
+        [TestCase("INVENTORY_FULL", "Inventario lleno: libera espacio en el Inventario para recibir las gemas.")]
         [TestCase("INSTANCE_MISMATCH", "El objeto ya no está disponible")]
-        [TestCase("REVISION_CONFLICT", "El inventario cambió. Vuelve a intentarlo")]
-        [TestCase("SOMETHING_ELSE", "El servidor rechazó la operación")]
+        [TestCase("REVISION_CONFLICT", "El inventario cambió. Prepara la operación de nuevo.")]
+        [TestCase("SOMETHING_ELSE", "No se pudo completar la operación. Vuelve a iniciar sesión o contacta con soporte.")]
         public async Task Confirm_DefinitiveRejection_ShowsTheMappedMessage_ChangesNothing_AndIsNotRetried(string code, string message)
         {
             _session.Select(Target("rapier", RapierSlot));

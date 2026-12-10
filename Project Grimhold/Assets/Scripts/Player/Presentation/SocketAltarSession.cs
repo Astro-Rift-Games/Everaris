@@ -56,10 +56,11 @@ public sealed class SocketAltarSession : IDisposable
     public event Action Changed;
 
     /// <summary>
-    /// A message for the HUD notice: a completed ritual and every rejection or interruption of the local player, with the panel open or closed
+    /// A message for the HUD notice (second argument: true when it reports something that did not happen, so the HUD paints it Negative): a
+    /// completed ritual and every rejection or interruption of the local player, with the panel open or closed
     /// (an open panel also keeps the text as <see cref="Message"/>, so the player cannot miss it inside the panel only).
     /// </summary>
-    public event Action<string> Notice;
+    public event Action<string, bool> Notice;
 
     public SocketAltarStage Stage => _stage;
     public bool IsOpen => _stage != SocketAltarStage.Closed;
@@ -91,9 +92,9 @@ public sealed class SocketAltarSession : IDisposable
         get
         {
             if (_altar == null) return string.Empty;
-            if (_altar.IsSpent) return SocketAltarText.Prompt(SocketAltarPromptState.Spent);
+            if (_altar.IsSpent) return SocketAltarText.SpentExplanation;
             return _altar.IsReserved && !_altar.IsReservedByLocalPlayer
-                ? SocketAltarText.Prompt(SocketAltarPromptState.Reserved)
+                ? SocketAltarText.ReservedExplanation
                 : string.Empty;
         }
     }
@@ -216,12 +217,12 @@ public sealed class SocketAltarSession : IDisposable
         {
             case SocketAltarOutcomeKind.Completed:
                 CloseWithoutCancel();
-                Notice?.Invoke(text);
+                Notice?.Invoke(text, false);
                 break;
             case SocketAltarOutcomeKind.Interrupted:
                 if (!IsOpen)
                 {
-                    Notice?.Invoke(text);
+                    Notice?.Invoke(text, true);
                     break;
                 }
 
@@ -229,19 +230,19 @@ public sealed class SocketAltarSession : IDisposable
                 Message = text;
                 if (ClosesPanel(outcome.Reason)) CloseWithoutCancel();
                 else Changed?.Invoke();
-                Notice?.Invoke(text);
+                Notice?.Invoke(text, true);
                 break;
             case SocketAltarOutcomeKind.Rejected:
                 if (!IsOpen)
                 {
-                    Notice?.Invoke(text);
+                    Notice?.Invoke(text, true);
                     break;
                 }
 
                 if (_stage == SocketAltarStage.Requesting) _stage = SocketAltarStage.Selecting;
                 Message = text;
                 Changed?.Invoke();
-                Notice?.Invoke(text);
+                Notice?.Invoke(text, true);
                 break;
         }
     }
@@ -438,7 +439,8 @@ public sealed class SocketAltarSession : IDisposable
                 : failure == SocketAltarFailure.InsufficientSacrificeValue ? SocketAltarText.InsufficientValueReason
                 : SocketAltarText.Failure(failure);
             if (selectable && slot == _sacrificeSlot && inventory.CatalogIndex == _sacrificeCatalogIndex) _selectedSacrifice = _sacrifices.Count;
-            _sacrifices.Add(new SocketAltarSacrificeOption(slot, inventory.CatalogIndex, NameOf(definition), value, selectable, reason));
+            _sacrifices.Add(new SocketAltarSacrificeOption(slot, inventory.CatalogIndex, NameOf(definition), value, selectable, reason,
+                target.NextCost.MinimumSacrificeValue));
         }
 
         if (_selectedSacrifice < 0)

@@ -18,7 +18,7 @@ public sealed class TownUpgradeSession : IDisposable
     private readonly Func<bool> _isTradeInFlight;
     private bool _disposed;
 
-    public const string BuildLockedMessage = "Cancela Ready para mejorar equipamiento";
+    public const string BuildLockedMessage = "Cancela Listo para mejorar equipamiento.";
     public const string TradeInFlightMessage = "Espera a que termine el intercambio en curso";
 
     public event Action Changed;
@@ -184,13 +184,16 @@ public sealed class TownUpgradeSession : IDisposable
         "UPGRADE_SOCKET_LIMIT" or "UPGRADE_SOCKET_EXISTS" => NpcUpgradeMessages.SocketLimit,
         "UPGRADE_WRONG_MERCHANT" or "UPGRADE_NOT_ELIGIBLE" => NpcUpgradeMessages.WrongMerchant,
         "INSTANCE_MISMATCH" => "El objeto ya no está disponible",
-        "REVISION_CONFLICT" => "El inventario cambió. Vuelve a intentarlo",
-        "RESERVATION_PENDING" => "No se puede modificar el inventario mientras hay una reserva de Raid pendiente",
+        "REVISION_CONFLICT" => "El inventario cambió. Prepara la mejora de nuevo.",
+        "RESERVATION_PENDING" => MerchantGemOperationText.FailureMessage("RESERVATION_PENDING"),
         "INVENTORY_MIGRATION_REQUIRED" => NpcUpgradeMessages.MigrationRequired,
-        null or "" or "REMOTE_RESULT_UNKNOWN" or "TRANSACTION_ID_REUSED" or "TIMEOUT" or "NETWORK_ERROR" or
-            "REQUEST_CANCELLED" or "INVALID_INVENTORY" or "INTERNAL_SERVER_ERROR" or "SERVICE_UNAVAILABLE" or
-            "TRANSACTION_RETENTION_EXCEEDED" => UnconfirmedMessage,
-        _ => "El servidor rechazó la mejora"
+        // Definitive rejections: the request is dead and the preview must be redone; never worded as a sync.
+        "TRANSACTION_RETENTION_EXCEEDED" => "La solicitud caducó. Prepara la mejora de nuevo.",
+        "INVALID_INVENTORY" => "El servidor no aceptó el estado de tu inventario. Prepara la mejora de nuevo; si se repite, vuelve a iniciar sesión.",
+        // An id reused by a request that may have committed stays unconfirmed (the upgrade contract pins it).
+        null or "" or "REMOTE_RESULT_UNKNOWN" or "TRANSACTION_ID_REUSED" or "TIMEOUT" or "NETWORK_ERROR" or "REQUEST_CANCELLED" or
+            "INTERNAL_SERVER_ERROR" or "SERVICE_UNAVAILABLE" => UnconfirmedMessage,
+        _ => BackendErrorMessages.ForError(new BackendError { error = code })
     };
 
     public void Dispose()
@@ -213,8 +216,8 @@ public sealed class TownUpgradeSession : IDisposable
     private bool Available()
     {
         if (!MutationAllowed()) return false;
-        if (!_store.IsAvailable || !ApplicationStashServiceBootstrapper.IsInstanceSchema(_store.InventorySchemaVersion) || _store.RequiresEquipmentHydration)
-            return Reject(FailureMessage("INVENTORY_MIGRATION_REQUIRED"));
+        if (!_store.IsAvailable || _store.RequiresEquipmentHydration) return Reject(MerchantGemOperationText.InventoryNotReadyMessage);
+        if (!ApplicationStashServiceBootstrapper.IsInstanceSchema(_store.InventorySchemaVersion)) return Reject(FailureMessage("INVENTORY_MIGRATION_REQUIRED"));
         return _store.PendingReservation == null || Reject(FailureMessage("RESERVATION_PENDING"));
     }
 

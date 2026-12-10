@@ -272,7 +272,7 @@ namespace Tests.EditMode.Presentation
 
             Assert.That(_fx.Session.Begin(), Is.False);
 
-            Assert.That(_fx.Session.Message, Is.EqualTo("Oro insuficiente: te faltan 250"));
+            Assert.That(_fx.Session.Message, Is.EqualTo("Oro insuficiente: te faltan 250 Oro"));
             Assert.That(_fx.Session.MessageKind, Is.EqualTo(UpgradeFeedbackKind.Error));
             Assert.That(_fx.Session.IsConfirming, Is.False);
             Assert.That(_fx.Session.Request.transactionId, Is.Null);
@@ -301,13 +301,13 @@ namespace Tests.EditMode.Presentation
             blocked.SelectGem(_fx.Gem(ImbueFixture.FireGem));
 
             Assert.That(blocked.Begin(), Is.False);
-            Assert.That(blocked.Message, Is.EqualTo(TownUpgradeSession.BuildLockedMessage));
+            Assert.That(blocked.Message, Is.EqualTo(MerchantGemOperationText.BuildLockedMessage));
 
             var tradeBusy = _fx.NewSession(isTradeInFlight: () => true);
             tradeBusy.SelectPiece(_fx.Piece("rapier", ImbueFixture.RapierSlot));
             tradeBusy.SelectGem(_fx.Gem(ImbueFixture.FireGem));
             Assert.That(tradeBusy.Begin(), Is.False);
-            Assert.That(tradeBusy.Message, Is.EqualTo(TownUpgradeSession.TradeInFlightMessage));
+            Assert.That(tradeBusy.Message, Is.EqualTo(MerchantGemOperationText.TradeInFlightMessage));
         }
 
         [Test]
@@ -372,7 +372,7 @@ namespace Tests.EditMode.Presentation
             Assert.That(_fx.Store.GetLoadout().Single(i => i.Slot == ImbueFixture.RapierSlot).Instance.Imbue, Is.EqualTo(new EquipmentImbue(ImbueElement.Fire, 2)));
             Assert.That(_fx.Store.GetLoadout().Single(i => i.Slot == ImbueFixture.RapierSlot).Instance.InstanceId, Is.EqualTo(piece.Instance.InstanceId),
                 "the piece keeps its identity");
-            Assert.That(_fx.Session.Message, Is.EqualTo("Imbución aplicada; la gema se consumió"));
+            Assert.That(_fx.Session.Message, Is.EqualTo("Imbución aplicada; la gema se consumió."));
             Assert.That(_fx.Session.MessageKind, Is.EqualTo(UpgradeFeedbackKind.Success));
             Assert.That(_fx.Session.HasPiece || _fx.Session.HasGem || _fx.Session.IsConfirming || _fx.Session.CanRetry, Is.False);
         }
@@ -458,10 +458,10 @@ namespace Tests.EditMode.Presentation
         [TestCase("INSUFFICIENT_FUNDS", "Oro insuficiente para esta operación")]
         [TestCase("INSTANCE_MISMATCH", "El objeto ya no está disponible")]
         [TestCase("GEM_NOT_AVAILABLE", "El objeto ya no está disponible")]
-        [TestCase("REVISION_CONFLICT", "El inventario cambió. Vuelve a intentarlo")]
-        [TestCase("RESERVATION_PENDING", "No se puede modificar el inventario mientras hay una reserva de Raid pendiente")]
-        [TestCase("INVENTORY_MIGRATION_REQUIRED", "El inventario debe sincronizarse antes de operar con gemas")]
-        [TestCase("SOMETHING_ELSE", "El servidor rechazó la operación")]
+        [TestCase("REVISION_CONFLICT", "El inventario cambió. Prepara la operación de nuevo.")]
+        [TestCase("RESERVATION_PENDING", "Tu inventario está reservado para una Raid y no se puede modificar. Espera a que termine la Raid.")]
+        [TestCase("INVENTORY_MIGRATION_REQUIRED", "Tu inventario usa una versión antigua y no admite esta operación. Avisa al equipo.")]
+        [TestCase("SOMETHING_ELSE", "No se pudo completar la operación. Vuelve a iniciar sesión o contacta con soporte.")]
         public async Task Confirm_DefinitiveRejection_ShowsTheMappedMessage_ChangesNothing_AndIsNotRetried(string code, string message)
         {
             _fx.Session.SelectPiece(_fx.Piece("rapier", ImbueFixture.RapierSlot));

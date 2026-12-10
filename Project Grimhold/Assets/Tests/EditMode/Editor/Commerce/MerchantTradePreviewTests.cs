@@ -373,6 +373,18 @@ public class MerchantTradePreviewTests
     }
 
     [Test]
+    public void ASaleTheMerchantDoesNotBuy_IsNotSellable_AndNeverReadsAsAPurchaseBlock()
+    {
+        _draft.TryAddSale(Relic, 1);
+
+        MerchantTradePreview sale = MerchantTradePreview.Calculate(
+            Inventory((Relic, 1)), Capacity, 100, _draft, id => 0, _catalog, null, TownMerchantType.Arcanist);
+
+        AssertBlocks(sale, MerchantTradeBlockReason.NotSellable);
+        Assert.That(sale.HasBlock(MerchantTradeBlockReason.NotPurchasable), Is.False);
+    }
+
+    [Test]
     public void ItemWithoutBuyValue_IsNotPurchasableButSellable()
     {
         _stock[Relic] = 5;

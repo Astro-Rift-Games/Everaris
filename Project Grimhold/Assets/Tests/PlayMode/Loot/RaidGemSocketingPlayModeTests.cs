@@ -26,6 +26,10 @@ namespace Tests.PlayMode.Loot
         private const int GemSlot = 1;
         private const int ElementalSlot = 2;
         private static readonly LootId Fire = new("GEM_FIRE_GEM");
+        private static readonly LootId Swiftness = new("GEM_SWIFTNESS_FRAGMENT");
+        private static readonly LootId Helmet = new("placeholder_helmet");
+        private const int OffensiveGemSlot = 3;
+        private const int PlainHelmetSlot = 4;
 
         private NetworkRunner _runner;
         private ExtractionProgressSimulationDriver _driver;
@@ -65,7 +69,7 @@ namespace Tests.PlayMode.Loot
             LootDefinitionCatalog source = _prefab.GetComponent<PlayerLootReceiver>().LootCatalog;
             _catalog = ScriptableObject.CreateInstance<LootDefinitionCatalog>();
             _ownedAssets.Add(_catalog);
-            SetField(_catalog, "_definitions", new List<LootDefinition> { Clone(source, Chest), Clone(source, Ruby), Clone(source, Fire) });
+            SetField(_catalog, "_definitions", new List<LootDefinition> { Clone(source, Chest), Clone(source, Ruby), Clone(source, Fire), Clone(source, Swiftness), Clone(source, Helmet) });
             Assert.That(_catalog.TryValidate(out string error), Is.True, error);
 
             NetworkObject avatar = _runner.Spawn(_prefab, Vector3.zero, Quaternion.identity, _runner.LocalPlayer,
@@ -82,7 +86,7 @@ namespace Tests.PlayMode.Loot
 
             // Backpack: a Chest with two empty sockets in slot 0 and one gem in slot 1.
             Assert.That(GemSocketSet.TryCreate(GemSocketPieceKind.Chest, 2, out GemSocketSet sockets, out error), Is.True, error);
-            var loadout = new List<LootEntry> { new(Chest, 1, null, true, sockets, 0), new(Ruby, 1), new(Fire, 1) };
+            var loadout = new List<LootEntry> { new(Chest, 1, null, true, sockets, 0), new(Ruby, 1), new(Fire, 1), new(Swiftness, 1), new(Helmet, 1) };
             yield return Execute(() => Assert.That(_receiver.TryInitializeRaidLoadout(loadout, Participant(1), out string e), Is.True, e));
             // NUnit keeps one fixture instance for every test: answers of the previous test must not leak into this one.
             _results.Clear();
@@ -158,7 +162,7 @@ namespace Tests.PlayMode.Loot
             session.Observe();
 
             Assert.That(session.IsConfirming, Is.False);
-            Assert.That(session.Message, Is.EqualTo("El daño canceló el engarce"));
+            Assert.That(session.Message, Is.EqualTo("El daño canceló el engarce. No se instaló nada; vuelve a intentarlo fuera de combate."));
             session.Confirm();
             yield return Frames(10);
             Assert.That(_receiver.SocketRequestsSent, Is.Zero, "a closed window sends nothing");
@@ -195,7 +199,7 @@ namespace Tests.PlayMode.Loot
 
             Assert.That(_receiver.SocketRequestsSent, Is.EqualTo(1));
             Assert.That(_results, Is.EqualTo(new[] { RaidGemSocketFailure.None }), State);
-            Assert.That(session.Message, Is.EqualTo("Gema engarzada"));
+            Assert.That(session.Message, Is.EqualTo("Gema engarzada."));
             Assert.That(Slot(GemSlot).IsEmpty, Is.True);
         }
 
@@ -239,6 +243,34 @@ namespace Tests.PlayMode.Loot
             yield return null;
         }
 
+        [UnityTest]
+        public IEnumerator Drop_OfAnOffensiveGemOnAChest_NamesThePiecesItFits_AndOpensNothing()
+        {
+            using var session = new RaidGemSocketSession(_receiver, _catalog);
+            var rejected = new List<string>();
+            session.Rejected += rejected.Add;
+
+            Assert.That(session.Drop(OffensiveGemSlot, Swiftness, ChestSlot), Is.True, "the gesture is consumed");
+
+            Assert.That(session.Message, Is.EqualTo("Una gema Ofensiva solo se engarza en armas, escudos y guantes."));
+            Assert.That(rejected, Is.EqualTo(new[] { session.Message }));
+            Assert.That(session.IsConfirming || session.IsPending || session.ViewModel.IsVisible, Is.False);
+            yield return null;
+        }
+
+        [UnityTest]
+        public IEnumerator Drop_OnAPieceNoNpcUnlocks_SaysTheAltarUnlocksItsSockets_NotThatItIsFull()
+        {
+            using var session = new RaidGemSocketSession(_receiver, _catalog);
+
+            Assert.That(session.Drop(GemSlot, Ruby, PlainHelmetSlot), Is.True);
+
+            Assert.That(session.Message,
+                Is.EqualTo("Esta pieza no tiene ranuras desbloqueadas. Se desbloquean en el Altar de la Dungeon."));
+            Assert.That(session.IsConfirming || session.IsPending, Is.False);
+            yield return null;
+        }
+
         // ---- rejection notice (Dungeon toast, audit C6): the session tells the HUD, whether or not the inventory is open --------
 
         [UnityTest]
@@ -268,7 +300,7 @@ namespace Tests.PlayMode.Loot
             yield return Damage();
             session.Observe();
 
-            Assert.That(rejected, Is.EqualTo(new[] { "El daño canceló el engarce" }));
+            Assert.That(rejected, Is.EqualTo(new[] { "El daño canceló el engarce. No se instaló nada; vuelve a intentarlo fuera de combate." }));
             session.Observe();
             Assert.That(rejected, Has.Count.EqualTo(1), "the closed window does not repeat it");
         }
@@ -289,7 +321,7 @@ namespace Tests.PlayMode.Loot
             _input.MoveRight = false;
 
             Assert.That(_results, Is.EqualTo(new[] { RaidGemSocketFailure.Moving }), State);
-            Assert.That(rejected, Is.EqualTo(new[] { "No podés engarzar en movimiento" }));
+            Assert.That(rejected, Is.EqualTo(new[] { "No puedes engarzar en movimiento. Quédate quieto y vuelve a intentarlo." }));
         }
 
         [UnityTest]
@@ -335,7 +367,7 @@ namespace Tests.PlayMode.Loot
             GemInstallViewModel model = session.ViewModel;
             Assert.That(model.Stage, Is.EqualTo(GemInstallStage.Result));
             Assert.That(model.FeedbackKind, Is.EqualTo(UpgradeFeedbackKind.Error));
-            Assert.That(model.FeedbackMessage, Is.EqualTo("El daño canceló el engarce"));
+            Assert.That(model.FeedbackMessage, Is.EqualTo("El daño canceló el engarce. No se instaló nada; vuelve a intentarlo fuera de combate."));
             Assert.That(model.Preview.SocketsPlainText, Is.EqualTo("Ranuras: 0/2"));
             Assert.That(session.IsConfirming, Is.False);
             Assert.That(session.LocksMutations, Is.False);
@@ -366,7 +398,7 @@ namespace Tests.PlayMode.Loot
             Assert.That(_results, Is.EqualTo(new[] { RaidGemSocketFailure.None }), State);
             Assert.That(model.Stage, Is.EqualTo(GemInstallStage.Result));
             Assert.That(model.FeedbackKind, Is.EqualTo(UpgradeFeedbackKind.Success));
-            Assert.That(model.FeedbackMessage, Is.EqualTo("Gema engarzada"));
+            Assert.That(model.FeedbackMessage, Is.EqualTo("Gema engarzada."));
             Assert.That(model.Preview.SocketsPlainText, Is.EqualTo("Ranuras: 0/2 → 1/2"));
 
             session.DismissResult();
@@ -390,7 +422,7 @@ namespace Tests.PlayMode.Loot
             Assert.That(_results, Is.EqualTo(new[] { RaidGemSocketFailure.Moving }), State);
             Assert.That(model.Stage, Is.EqualTo(GemInstallStage.Result));
             Assert.That(model.FeedbackKind, Is.EqualTo(UpgradeFeedbackKind.Error));
-            Assert.That(model.FeedbackMessage, Is.EqualTo("No podés engarzar en movimiento"));
+            Assert.That(model.FeedbackMessage, Is.EqualTo("No puedes engarzar en movimiento. Quédate quieto y vuelve a intentarlo."));
             Assert.That(model.Preview.SocketsPlainText, Is.EqualTo("Ranuras: 0/2"));
             AssertBackpackIsAsSetUp();
         }

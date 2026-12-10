@@ -115,7 +115,7 @@ public sealed class MerchantTradePreview
 
             if (!MerchantSpecializationPolicy.IsAllowedToSellToMerchant(merchantType, definition))
             {
-                blocks.Add(new MerchantTradeBlock(MerchantTradeBlockReason.NotPurchasable, line.LootId));
+                blocks.Add(new MerchantTradeBlock(MerchantTradeBlockReason.NotSellable, line.LootId));
                 continue;
             }
 

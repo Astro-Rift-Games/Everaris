@@ -158,7 +158,12 @@ added: each place reuses a view it already had.
 - Socket Altar: `SocketAltarSession.Notice` carries a completed ritual and every rejection or interruption of the local player, with the
   panel open or closed. `SocketAltarPresenter` sends it, and the refused Interact of an unavailable Altar, to the same delegate.
   `InteractionHudPresenter.ShowStatusFeedback` was not used: it lasts 1.25 s on scaled time and shares its root with the lockpick bar.
-- No Negative colour role yet: `RaidStatusFeedbackView` has one text style for every notice.
+- Tone (gem UI P2): a rejection takes the Negative colour role (`UpgradeUiPalette.Negative`, set on the notice text at runtime, so no HUD
+  prefab change) while the words still say what failed. `RaidHudPresenter.ShowRejectionNotice` shows a negative notice and `ShowNotice` a
+  neutral one; the tone travels with the message and is never inherited (`RaidStatusFeedbackState.ReadNoticeIsNegative`), so a completed
+  ritual or any other success keeps the base colour. Raid socketing passes `ShowRejectionNotice` (every `RaidGemSocketSession.Rejected` is a
+  rejection); `SocketAltarSession.Notice` carries a second argument, true for an interruption or a rejection and false for a completed
+  ritual, and `SocketAltarPresenter.Bind` takes both delegates. The legibility of the colour on the HUD background is not verified in game.
 
 ### Inline only
 

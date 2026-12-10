@@ -31,5 +31,8 @@ public enum MerchantTradeBlockReason
     Overflow,
 
     /// <summary>Buy-back is a separate, single-entry operation.</summary>
-    BuybackMustBeAlone
+    BuybackMustBeAlone,
+
+    /// <summary>The sale line is an item this merchant does not buy (its specialization excludes it).</summary>
+    NotSellable
 }

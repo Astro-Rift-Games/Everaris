@@ -80,7 +80,7 @@ namespace Tests.EditMode.Presentation
                     cell.TooltipRequested += (tooltip, _) => shown = tooltip;
                     cell.OnPointerEnter(null);
                     Assert.That(shown.Status, Is.EqualTo(EquipmentTooltipPresentationStatus.FunctionalStatistics));
-                    Assert.That(shown.Body, Does.Contain("Ranuras: 1 (Ruby)"));
+                    Assert.That(shown.Body, Does.Contain("Ranuras: 1/4 (0 libres: Ruby)"));
                     Assert.That(shown.Body, Does.Contain("Ruby: +10 HP"), "the prefab's GemEffectConfig reaches the tooltip");
                     Assert.That(shown.Body, Does.Contain("Daño efectivo: 36"));
                     cell.OnPointerExit(null);
@@ -303,7 +303,7 @@ namespace Tests.EditMode.Presentation
                 presentation.Body,
                 Does.Contain(
                     $"Escalado: FUE A · VIT D{System.Environment.NewLine}" +
-                    $"Ranuras: 2 (vacías){System.Environment.NewLine}" +
+                    $"Ranuras: 2/4 (2 libres){System.Environment.NewLine}" +
                     "Daño efectivo: 36"));
         }
 
@@ -324,17 +324,17 @@ namespace Tests.EditMode.Presentation
                 EquipmentTooltipPresentationBuilder.Build(loot, instance, CreateAttributes(strength: 30, vitality: 0), null);
 
             Assert.That(presentation.Body, Does.Contain("Escalado: Sin escalado"));
-            Assert.That(presentation.Body, Does.Contain("Ranuras: 0"));
+            Assert.That(presentation.Body, Does.Contain("Ranuras: 0/4"));
             Assert.That(presentation.Body, Does.Contain("Daño efectivo: 30"));
             Assert.That(presentation.Body, Does.Not.Contain("FUE B"));
             Assert.That(presentation.Body, Does.Not.Contain("Bono de gemas"));
         }
 
-        [TestCase(1, true, false, "Ranuras: 1 (Attunement Gem)")]
-        [TestCase(1, false, false, "Ranuras: 1 (vacía)")]
-        [TestCase(2, false, false, "Ranuras: 2 (vacías)")]
-        [TestCase(2, true, false, "Ranuras: 2 (Attunement Gem, vacía)")]
-        [TestCase(2, true, true, "Ranuras: 2 (Attunement Gem, Attunement Gem)")]
+        [TestCase(1, true, false, "Ranuras: 1/4 (0 libres: Attunement Gem)")]
+        [TestCase(1, false, false, "Ranuras: 1/4 (1 libre)")]
+        [TestCase(2, false, false, "Ranuras: 2/4 (2 libres)")]
+        [TestCase(2, true, false, "Ranuras: 2/4 (1 libre: Attunement Gem, vacía)")]
+        [TestCase(2, true, true, "Ranuras: 2/4 (0 libres: Attunement Gem, Attunement Gem)")]
         public void BuildInstance_ShowsGemSocketOccupancy(
             int socketCount,
             bool firstOccupied,
@@ -397,7 +397,7 @@ namespace Tests.EditMode.Presentation
                 presentation.Body,
                 Does.Contain(
                     $"Escalado: FUE A{System.Environment.NewLine}" +
-                    $"Ranuras: 2 (Ruby Gem, Sapphire Gem){System.Environment.NewLine}" +
+                    $"Ranuras: 2/4 (0 libres: Ruby Gem, Sapphire Gem){System.Environment.NewLine}" +
                     "Daño efectivo: 35"));
             Assert.That(presentation.Body, Does.Not.Contain("Bono de gemas"));
             Assert.That(plain.Body, Does.Contain("Daño efectivo: 35"));
@@ -467,11 +467,11 @@ namespace Tests.EditMode.Presentation
         }
 
         // TASK-344 T5: a socketed shield or armor piece shows its sockets in the same format as a weapon.
-        [TestCase(LootCategory.Armor, GemSocketPieceKind.Chest, 2, true, "Ranuras: 2 (Ruby Gem, vacía)")]
-        [TestCase(LootCategory.Helmet, GemSocketPieceKind.Helmet, 1, false, "Ranuras: 1 (vacía)")]
-        [TestCase(LootCategory.Boots, GemSocketPieceKind.Boots, 2, false, "Ranuras: 2 (vacías)")]
-        [TestCase(LootCategory.Gloves, GemSocketPieceKind.Gloves, 1, true, "Ranuras: 1 (Ruby Gem)")]
-        [TestCase(LootCategory.Shield, GemSocketPieceKind.Shield, 4, true, "Ranuras: 4 (Ruby Gem, vacía, vacía, vacía)")]
+        [TestCase(LootCategory.Armor, GemSocketPieceKind.Chest, 2, true, "Ranuras: 2/5 (1 libre: Ruby Gem, vacía)")]
+        [TestCase(LootCategory.Helmet, GemSocketPieceKind.Helmet, 1, false, "Ranuras: 1/1 (1 libre)")]
+        [TestCase(LootCategory.Boots, GemSocketPieceKind.Boots, 2, false, "Ranuras: 2/2 (2 libres)")]
+        [TestCase(LootCategory.Gloves, GemSocketPieceKind.Gloves, 1, true, "Ranuras: 1/2 (0 libres: Ruby Gem)")]
+        [TestCase(LootCategory.Shield, GemSocketPieceKind.Shield, 4, true, "Ranuras: 4/4 (3 libres: Ruby Gem, vacía, vacía, vacía)")]
         public void BuildInstance_SocketedNonWeaponPiece_ShowsItsSocketsAfterTheDefinitionStatistics(
             LootCategory category, GemSocketPieceKind kind, int sockets, bool firstOccupied, string expected)
         {
@@ -532,9 +532,9 @@ namespace Tests.EditMode.Presentation
 
             Assert.That(presentation.Status, Is.EqualTo(EquipmentTooltipPresentationStatus.FunctionalStatistics));
             Assert.That(presentation.Body, Does.Contain(
-                $"Ranuras: 2 (Gema de Fortaleza, Esquirla de Rapidez){System.Environment.NewLine}" +
+                $"Ranuras: 2/4 (0 libres: Gema de Fortaleza, Esquirla de Rapidez){System.Environment.NewLine}" +
                 $"Gema de Fortaleza: +25 HP{System.Environment.NewLine}" +
-                $"Esquirla de Rapidez: +7% velocidad de ataque{System.Environment.NewLine}" +
+                $"Esquirla de Rapidez: +7% velocidad de ataque (máx. 40% en total){System.Environment.NewLine}" +
                 "Daño efectivo: 35"));
         }
 
@@ -574,7 +574,7 @@ namespace Tests.EditMode.Presentation
             EquipmentTooltipPresentation presentation = EquipmentTooltipPresentationBuilder.Build(
                 loot, instance, CreateAttributes(strength: 20, vitality: 0), CreateCatalog(fortitude));
 
-            Assert.That(presentation.Body, Does.Contain($"Ranuras: 1 (Gema de Fortaleza){System.Environment.NewLine}Daño efectivo: 35"));
+            Assert.That(presentation.Body, Does.Contain($"Ranuras: 1/4 (0 libres: Gema de Fortaleza){System.Environment.NewLine}Daño efectivo: 35"));
             Assert.That(presentation.Body, Does.Not.Contain("HP"));
         }
 
@@ -594,10 +594,10 @@ namespace Tests.EditMode.Presentation
             Assert.That(presentation.Status, Is.EqualTo(EquipmentTooltipPresentationStatus.FunctionalStatistics));
             Assert.That(presentation.Body, Is.EqualTo(
                 definitionOnly.Body + System.Environment.NewLine +
-                "Ranuras: 4 (Gema Perfecta de Maná, Fragmento de Protección Física, Fragmento de Concentración, vacía)" +
+                "Ranuras: 4/5 (1 libre: Gema Perfecta de Maná, Fragmento de Protección Física, Fragmento de Concentración, vacía)" +
                 System.Environment.NewLine + "Gema Perfecta de Maná: +60 Maná" +
                 System.Environment.NewLine + "Fragmento de Protección Física: +2% protección física" +
-                System.Environment.NewLine + "Fragmento de Concentración: −3% costo de Maná"));
+                System.Environment.NewLine + "Fragmento de Concentración: −3% costo de Maná (máx. 40% en total)"));
         }
 
         [Test]
@@ -611,8 +611,8 @@ namespace Tests.EditMode.Presentation
                 CreateAttributes(strength: 0, vitality: 0), CreateCatalog(guardian), GemEffectTable.Default);
 
             Assert.That(presentation.Body, Does.EndWith(
-                $"Ranuras: 2 (Gema Perfecta de Guardián, vacía){System.Environment.NewLine}" +
-                "Gema Perfecta de Guardián: −8% costo de Stamina al bloquear"));
+                $"Ranuras: 2/4 (1 libre: Gema Perfecta de Guardián, vacía){System.Environment.NewLine}" +
+                "Gema Perfecta de Guardián: −8% costo de Stamina al bloquear (máx. 40% en total)"));
         }
 
         // TASK-346 S4: a socketed special gem lists its effect like a conventional one; empty sockets add nothing.
@@ -628,8 +628,8 @@ namespace Tests.EditMode.Presentation
                 CreateAttributes(strength: 0, vitality: 0), CreateCatalog(stability), GemEffectTable.Default);
 
             Assert.That(presentation.Body, Is.EqualTo(
-                definitionOnly.Body + System.Environment.NewLine + "Ranuras: 2 (Gema de Estabilidad, vacía)" +
-                System.Environment.NewLine + "Gema de Estabilidad: −25% desplazamiento de knockback"));
+                definitionOnly.Body + System.Environment.NewLine + "Ranuras: 2/5 (1 libre: Gema de Estabilidad, vacía)" +
+                System.Environment.NewLine + "Gema de Estabilidad: −25% desplazamiento por empuje (máx. 75% en total)"));
         }
 
         [Test]
@@ -647,10 +647,10 @@ namespace Tests.EditMode.Presentation
 
             Assert.That(presentation.Body, Is.EqualTo(
                 definitionOnly.Body + System.Environment.NewLine +
-                "Ranuras: 3 (Gema de Fortaleza, Gema de Sanación, Gema de Recuperación)" + System.Environment.NewLine +
+                "Ranuras: 3/5 (0 libres: Gema de Fortaleza, Gema de Sanación, Gema de Recuperación)" + System.Environment.NewLine +
                 "Gema de Fortaleza: +25 HP" + System.Environment.NewLine +
-                "Gema de Sanación: +25% curación recibida" + System.Environment.NewLine +
-                "Gema de Recuperación: +25% Stamina de consumibles"));
+                "Gema de Sanación: +25% curación recibida (máx. 50% en total)" + System.Environment.NewLine +
+                "Gema de Recuperación: +25% Stamina de consumibles (máx. 50% en total)"));
         }
 
         [Test]
@@ -667,7 +667,7 @@ namespace Tests.EditMode.Presentation
                 loot, CreatePiece(GemSocketPieceKind.Chest, 3, stability.Id, healing.Id, recovery.Id),
                 CreateAttributes(strength: 0, vitality: 0), CreateCatalog(stability, healing, recovery), tuned);
 
-            Assert.That(presentation.Body, Does.Contain("Gema de Estabilidad: −30% desplazamiento de knockback"));
+            Assert.That(presentation.Body, Does.Contain("Gema de Estabilidad: −30% desplazamiento por empuje"));
             Assert.That(presentation.Body, Does.Contain("Gema de Sanación: +12,5% curación recibida"));
             Assert.That(presentation.Body, Does.Contain("Gema de Recuperación: +40% Stamina de consumibles"));
         }
@@ -684,7 +684,7 @@ namespace Tests.EditMode.Presentation
                 CreateAttributes(strength: 0, vitality: 0), CreateCatalog(healing), null);
 
             Assert.That(presentation.Body, Is.EqualTo(
-                definitionOnly.Body + System.Environment.NewLine + "Ranuras: 1 (Gema de Sanación)"));
+                definitionOnly.Body + System.Environment.NewLine + "Ranuras: 1/5 (0 libres: Gema de Sanación)"));
         }
 
         [Test]
@@ -697,14 +697,14 @@ namespace Tests.EditMode.Presentation
                 loot, CreatePiece(GemSocketPieceKind.Helmet, 1), CreateAttributes(strength: 0, vitality: 0),
                 CreateCatalog(), GemEffectTable.Default);
 
-            Assert.That(presentation.Body, Is.EqualTo(definitionOnly.Body + System.Environment.NewLine + "Ranuras: 1 (vacía)"));
+            Assert.That(presentation.Body, Is.EqualTo(definitionOnly.Body + System.Environment.NewLine + "Ranuras: 1/1 (1 libre)"));
         }
 
         // Gem audit P1 (S4): a loose gem says what it is, what it does and whether it can be socketed.
-        [TestCase(GemType.Swiftness, GemSize.Fragment, "Gema convencional · Fragmento", "Ofensiva", "+4% velocidad de ataque")]
+        [TestCase(GemType.Swiftness, GemSize.Fragment, "Gema convencional · Fragmento", "Ofensiva", "+4% velocidad de ataque (máx. 40% en total)")]
         [TestCase(GemType.Fortitude, GemSize.Shard, "Gema convencional · Esquirla", "Defensiva", "+18 HP")]
         [TestCase(GemType.Mana, GemSize.Perfect, "Gema convencional · Perfecta", "Utilidad", "+60 Maná")]
-        [TestCase(GemType.Healing, GemSize.Gem, "Gema especial", "Defensiva", "+25% curación recibida")]
+        [TestCase(GemType.Healing, GemSize.Gem, "Gema especial", "Defensiva", "+25% curación recibida (máx. 50% en total)")]
         public void Build_LooseSocketableGem_ShowsFamilySizeCategoryAndEffect(
             GemType type, GemSize size, string subtitle, string category, string effect)
         {
@@ -769,9 +769,43 @@ namespace Tests.EditMode.Presentation
             Assert.That(presentation.Details.Properties, Is.EqualTo(new[]
             {
                 new EquipmentTooltipProperty("Categoría", "Ofensiva"),
-                new EquipmentTooltipProperty("Efecto", "+10% velocidad de ataque"),
+                new EquipmentTooltipProperty("Efecto", "+10% velocidad de ataque (máx. 40% en total)"),
                 new EquipmentTooltipProperty("Efecto secundario", "Energía")
             }));
+        }
+
+        [Test]
+        public void BuildInstance_InstalledPerfectGemWithASecondaryEffect_ShowsItBesideItsPrimaryLine()
+        {
+            LootDefinition loot = CreateSocketablePiece(LootCategory.Armor);
+            LootDefinition perfect = CreateConventionalGemLoot(GemType.Swiftness, GemSize.Perfect);
+            Assert.That(GemInstance.TryCreate("0123456789abcdef01234567", GemOrigin.Town, GemType.Energy, out GemInstance identity, out string error),
+                Is.True, error);
+            Assert.That(WeaponGemSocket.TryCreateOccupied(new LootId(perfect.Id), identity, out WeaponGemSocket socket, out error), Is.True, error);
+            Assert.That(GemSocketSet.TryCreate(GemSocketPieceKind.Chest, new[] { socket, default }, out GemSocketSet set, out error), Is.True, error);
+            LootDefinition definitionOnlyLoot = loot;
+            EquipmentTooltipPresentation definitionOnly = EquipmentTooltipPresentationBuilder.Build(definitionOnlyLoot);
+
+            EquipmentTooltipPresentation presentation = EquipmentTooltipPresentationBuilder.Build(
+                loot, new EquipmentInstance(null, null, 0, set), CreateAttributes(strength: 0, vitality: 0), CreateCatalog(perfect), GemEffectTable.Default);
+
+            Assert.That(presentation.Body, Is.EqualTo(
+                definitionOnly.Body + System.Environment.NewLine + "Ranuras: 2/5 (1 libre: Gema Perfecta de Rapidez, vacía)" +
+                System.Environment.NewLine + "Gema Perfecta de Rapidez: +10% velocidad de ataque (máx. 40% en total)" +
+                System.Environment.NewLine + "Gema Perfecta de Rapidez (secundario): Energía"));
+        }
+
+        [Test]
+        public void BuildInstance_InstalledGemWithoutAnIdentity_ShowsNoSecondaryLine()
+        {
+            LootDefinition loot = CreateSocketablePiece(LootCategory.Armor);
+            LootDefinition perfect = CreateConventionalGemLoot(GemType.Swiftness, GemSize.Perfect);
+
+            EquipmentTooltipPresentation presentation = EquipmentTooltipPresentationBuilder.Build(
+                loot, CreatePiece(GemSocketPieceKind.Chest, 2, perfect.Id), CreateAttributes(strength: 0, vitality: 0),
+                CreateCatalog(perfect), GemEffectTable.Default);
+
+            Assert.That(presentation.Body, Does.Not.Contain("secundario"));
         }
 
         [Test]

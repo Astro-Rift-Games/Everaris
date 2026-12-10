@@ -77,7 +77,7 @@ namespace Tests.EditMode.Presentation
             var candidates = _session.Candidates();
 
             Assert.That(candidates.Select(c => (c.List, c.Slot)).Take(2), Is.EqualTo(new[] { (InventoryList.Loadout, 0), (InventoryList.Loadout, 1) }));
-            Assert.That(candidates.Count, Is.EqualTo(16), "every identified gem, not the 4-unit legacy stack");
+            Assert.That(candidates.Count, Is.EqualTo(10), "every identified conventional gem (no elemental or special), not the 4-unit legacy stack");
             Assert.That(candidates.Any(c => c.List == InventoryList.Stash && c.Slot == 24), Is.False);
             Assert.That(candidates.All(c => !c.IsSelected), Is.True);
             AssertUnchanged();
@@ -142,21 +142,23 @@ namespace Tests.EditMode.Presentation
             Assert.That(preview.GoldCost, Is.EqualTo(350));
             Assert.That(preview.SecondaryPercent, Is.EqualTo(15));
             Assert.That(MerchantGemOperationText.FusionPreviewLines("Perfecta", preview.GoldCost, preview.SecondaryPercent),
-                Does.Contain("15% de efecto secundario"));
+                Does.Contain("15% de probabilidad de obtener un efecto secundario"));
         }
 
-        // TASK-362 S2: no output, no Gold and nothing sent for three elemental gems; the profile is left as seeded.
-        [Test]
-        public void Preview_ThreeElementalGems_IsRejected_WithNoOutputNoGold_AndBeginSendsNothing()
+        // TASK-362 S2 + gem UI P2 S6: elemental and special gems are not offered, so they cannot even be selected; nothing is sent.
+        [TestCase(15, 16, 17)]   // special gems never fuse
+        [TestCase(21, 22, 23)]   // elemental gems have a single size and never fuse
+        public void ElementalAndSpecialGems_AreNotCandidates_CannotBeSelected_AndNothingIsSent(int a, int b, int c)
         {
-            Toggle((InventoryList.Stash, 21), (InventoryList.Stash, 22), (InventoryList.Stash, 23));
+            var offered = _session.Candidates().Select(x => (x.List, x.Slot)).ToList();
+            foreach (int slot in new[] { a, b, c }) Assert.That(offered.Contains((InventoryList.Stash, slot)), Is.False);
 
-            var preview = _session.Preview();
+            Assert.That(_session.Toggle(InventoryList.Stash, a), Is.False);
+            Assert.That(_session.Toggle(InventoryList.Stash, b), Is.False);
+            Assert.That(_session.Toggle(InventoryList.Stash, c), Is.False);
 
-            Assert.That(preview.CanConfirm, Is.False);
-            Assert.That(preview.Block, Is.EqualTo(TownGemFusionSession.Block.MaxSize));
-            Assert.That(preview.OutputLootId, Is.Null);
-            Assert.That(preview.GoldCost, Is.Zero);
+            Assert.That(_session.SelectedCount, Is.Zero);
+            Assert.That(_session.Preview().Block, Is.EqualTo(TownGemFusionSession.Block.NeedMoreGems));
             Assert.That(_session.Begin(), Is.False);
             AssertUnchanged();
         }
@@ -173,12 +175,10 @@ namespace Tests.EditMode.Presentation
             AssertUnchanged();
         }
 
-        [TestCase(12, 13, 14)]   // Perfect gems have no next size
-        [TestCase(15, 16, 17)]   // special gems never fuse
-        [TestCase(21, 22, 23)]   // elemental gems have a single size and never fuse (TASK-362 S2)
-        public void Preview_PerfectElementalOrSpecialGems_IsMaxSize(int a, int b, int c)
+        [Test]
+        public void Preview_PerfectGems_IsMaxSize()
         {
-            Toggle((InventoryList.Stash, a), (InventoryList.Stash, b), (InventoryList.Stash, c));
+            Toggle((InventoryList.Stash, 12), (InventoryList.Stash, 13), (InventoryList.Stash, 14));
 
             Assert.That(_session.Preview().Block, Is.EqualTo(TownGemFusionSession.Block.MaxSize));
             Assert.That(_session.Begin(), Is.False);
@@ -202,7 +202,7 @@ namespace Tests.EditMode.Presentation
             Toggle((InventoryList.Stash, 10), (InventoryList.Stash, 11), (InventoryList.Stash, 12));
             Assert.That(_session.Preview().Block, Is.EqualTo(TownGemFusionSession.Block.InventoryFull));
             Assert.That(_session.Begin(), Is.False);
-            Assert.That(_session.Message, Is.EqualTo("Inventario lleno: libera un espacio para recibir la gema fusionada"));
+            Assert.That(_session.Message, Is.EqualTo("Inventario lleno: libera 1 espacio en el Inventario para recibir la gema fusionada."));
 
             _session.Cancel();
             Toggle((InventoryList.Loadout, last), (InventoryList.Stash, 10), (InventoryList.Stash, 11));
@@ -226,7 +226,24 @@ namespace Tests.EditMode.Presentation
             Assert.That(preview.Block, Is.EqualTo(TownGemFusionSession.Block.InsufficientGold));
             Assert.That(preview.MissingGold, Is.EqualTo(10));
             Assert.That(_session.Begin(), Is.False);
-            Assert.That(_session.Message, Is.EqualTo("Oro insuficiente: te faltan 10"));
+            Assert.That(_session.Message, Is.EqualTo("Oro insuficiente: te faltan 10 Oro"));
+            Assert.That(_remote.FuseCalls, Is.Zero);
+        }
+
+        [Test]
+        public void Begin_WhileTheEquipmentIsStillLoading_SaysToWait_NotThatTheInventoryIsOld()
+        {
+            Build(snapshot =>
+            {
+                snapshot.RequiresEquipmentHydration = true;
+                snapshot.Loadout.Add(Gem(Fragment, 0, 0x10));
+                snapshot.Loadout.Add(Gem(Fragment, 1, 0x11));
+                snapshot.Loadout.Add(Gem(Fragment, 2, 0x12));
+            });
+            Toggle((InventoryList.Loadout, 0), (InventoryList.Loadout, 1), (InventoryList.Loadout, 2));
+
+            Assert.That(_session.Begin(), Is.False);
+            Assert.That(_session.Message, Is.EqualTo("Tu inventario aún se está cargando. Espera un momento y vuelve a intentarlo."));
             Assert.That(_remote.FuseCalls, Is.Zero);
         }
 
@@ -305,7 +322,7 @@ namespace Tests.EditMode.Presentation
             Assert.That(_store.GetCurrency(), Is.EqualTo(450));
             Assert.That(_store.GetLoadout().Select(i => (i.LootId.Value, i.GemInstance.InstanceId)), Is.EqualTo(new[] { (Shard, Hex(0x90)) }));
             Assert.That(_store.GetStash().Any(i => i.Slot == 10), Is.False);
-            Assert.That(_session.Message, Is.EqualTo("Fusión completada: la gema nueva está en tu Inventario"));
+            Assert.That(_session.Message, Is.EqualTo("Fusión completada: la gema nueva está en tu Inventario."));
             Assert.That(_session.MessageKind, Is.EqualTo(UpgradeFeedbackKind.Success));
             Assert.That(_session.SelectedCount, Is.Zero);
             Assert.That(_session.IsConfirming || _session.CanRetry || _session.IsPending, Is.False);
@@ -344,13 +361,13 @@ namespace Tests.EditMode.Presentation
         }
 
         [TestCase("INSUFFICIENT_FUNDS", "Oro insuficiente para esta operación")]
-        [TestCase("INVENTORY_FULL", "No hay espacio en el Inventario para recibir las gemas")]
+        [TestCase("INVENTORY_FULL", "Inventario lleno: libera espacio en el Inventario para recibir las gemas.")]
         [TestCase("GEM_FUSION_INVALID_INPUT", "Selecciona exactamente 3 gemas válidas")]
         [TestCase("GEM_FUSION_MISMATCH", "Las 3 gemas deben ser del mismo tipo y tamaño")]
         [TestCase("GEM_FUSION_MAX_SIZE", "Las gemas Perfectas, elementales y especiales no se pueden fusionar")]
         [TestCase("INSTANCE_MISMATCH", "El objeto ya no está disponible")]
-        [TestCase("RESERVATION_PENDING", "No se puede modificar el inventario mientras hay una reserva de Raid pendiente")]
-        [TestCase("SOMETHING_ELSE", "El servidor rechazó la operación")]
+        [TestCase("RESERVATION_PENDING", "Tu inventario está reservado para una Raid y no se puede modificar. Espera a que termine la Raid.")]
+        [TestCase("SOMETHING_ELSE", "No se pudo completar la operación. Vuelve a iniciar sesión o contacta con soporte.")]
         public async Task Confirm_DefinitiveRejection_ShowsTheMappedMessage_ChangesNothing_AndIsNotRetried(string code, string message)
         {
             Toggle((InventoryList.Loadout, 0), (InventoryList.Loadout, 1), (InventoryList.Stash, 10));
@@ -438,7 +455,7 @@ namespace Tests.EditMode.Presentation
             Toggle((InventoryList.Stash, 10));
             canMutate = false;
             Assert.That(_session.Begin(), Is.False, "the Ready lock closes the gate");
-            Assert.That(_session.Message, Is.EqualTo(TownUpgradeSession.BuildLockedMessage));
+            Assert.That(_session.Message, Is.EqualTo(MerchantGemOperationText.BuildLockedMessage));
             canMutate = true;
             Assert.That(_session.Begin(), Is.True);
             Assert.That(_session.IsConfirming, Is.True);
@@ -514,7 +531,7 @@ namespace Tests.EditMode.Presentation
                 preparedEquipment = PreparedEquipmentData.FromLoadout(_store.GetPreparedEquipment())
             }, _store.RemoteRevision);
 
-            Assert.That(_session.Message, Is.EqualTo("El inventario cambió. Vuelve a intentarlo"), "the inline rejection shows");
+            Assert.That(_session.Message, Is.EqualTo("El inventario cambió. Prepara la operación de nuevo."), "the inline rejection shows");
             Assert.That(raised, Is.Empty, "but nothing was sent, so no popup");
         }
 
@@ -594,12 +611,12 @@ namespace Tests.EditMode.Presentation
             Toggle((InventoryList.Loadout, 0), (InventoryList.Loadout, 1), (InventoryList.Stash, 10));
 
             Assert.That(_session.Begin(), Is.False);
-            Assert.That(_session.Message, Is.EqualTo(TownUpgradeSession.BuildLockedMessage));
+            Assert.That(_session.Message, Is.EqualTo(MerchantGemOperationText.BuildLockedMessage));
 
             canMutate = true;
             trade = true;
             Assert.That(_session.Begin(), Is.False);
-            Assert.That(_session.Message, Is.EqualTo(TownUpgradeSession.TradeInFlightMessage));
+            Assert.That(_session.Message, Is.EqualTo(MerchantGemOperationText.TradeInFlightMessage));
 
             trade = false;
             Assert.That(_session.Begin(), Is.True);
@@ -636,7 +653,7 @@ namespace Tests.EditMode.Presentation
 
             Assert.That(applied, Is.EqualTo(StashOperationResult.Success));
             Assert.That(_session.IsConfirming, Is.False);
-            Assert.That(_session.Message, Is.EqualTo("El inventario cambió. Vuelve a intentarlo"));
+            Assert.That(_session.Message, Is.EqualTo("El inventario cambió. Prepara la operación de nuevo."));
             Assert.That(_session.SelectedCount, Is.EqualTo(2), "the gem that left the profile is no longer selected");
         }
 

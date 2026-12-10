@@ -12,8 +12,10 @@ public readonly struct SocketAltarSacrificeOption
     public readonly bool IsSelectable;
     /// <summary>Why the piece cannot be offered; null while it can.</summary>
     public readonly string UnavailableReason;
+    /// <summary>Minimum instance value the next socket asks of a sacrifice, read from the rule row of the selected target; 0 when unknown.</summary>
+    public readonly int MinimumValue;
 
-    public SocketAltarSacrificeOption(int slot, int catalogIndex, string name, int value, bool isSelectable, string unavailableReason)
+    public SocketAltarSacrificeOption(int slot, int catalogIndex, string name, int value, bool isSelectable, string unavailableReason, int minimumValue = 0)
     {
         Slot = slot;
         CatalogIndex = catalogIndex;
@@ -21,5 +23,6 @@ public readonly struct SocketAltarSacrificeOption
         Value = value;
         IsSelectable = isSelectable;
         UnavailableReason = unavailableReason;
+        MinimumValue = minimumValue;
     }
 }

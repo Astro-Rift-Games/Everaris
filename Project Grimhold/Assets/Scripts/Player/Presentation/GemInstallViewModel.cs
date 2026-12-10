@@ -17,11 +17,11 @@ public enum GemInstallStage
 /// </summary>
 public sealed class GemInstallViewModel
 {
-    public const string Title = "Incrustar gema";
-    public const string ConfirmLabel = "Incrustar";
+    public const string Title = "Engarzar gema";
+    public const string ConfirmLabel = "Engarzar";
     public const string CancelLabel = "Cancelar";
     public const string CloseLabel = "Cerrar";
-    public const string PermanentWarning = "Es permanente";
+    public const string PermanentWarning = "Es permanente.";
 
     public static readonly GemInstallViewModel Hidden = new GemInstallViewModel(GemInstallStage.Hidden, null,
         UpgradeFeedbackKind.None, string.Empty, ConfirmLabel);

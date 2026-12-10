@@ -120,10 +120,16 @@ public sealed class TownUpgradePresentation : IMerchantUpgradeIntentions, IDispo
         LootDefinition definition = null;
         _catalog?.TryGet(target.LootId.Value, out definition);
         bool available = false;
+        var blockReasons = new List<string>(2);
         foreach (var operation in Operations(target))
-            if (_session.Preview(target, operation).CanConfirm) { available = true; break; }
+        {
+            NpcUpgradePreview preview = _session.Preview(target, operation);
+            if (preview.CanConfirm) { available = true; break; }
+            blockReasons.Add(NpcUpgradeMessages.For(preview));
+        }
         string subtitle = TownUpgradeViewModel.RowSubtitle(target.Instance);
-        string availability = TownUpgradeViewModel.AvailabilityLabel(available);
+        // A blocked row says why, so the player does not have to open each operation to find out.
+        string availability = TownUpgradeViewModel.AvailabilityLabel(available, blockReasons);
         return new MerchantUpgradeRowViewModel(TownUpgradeViewModel.RowTitle(definition, target.Instance, target.IsEquipped), isSelected,
             TownUpgradeViewModel.RowName(definition), subtitle, target.IsEquipped, available, availability,
             target.LootId.Value, definition != null ? definition.Icon : null,

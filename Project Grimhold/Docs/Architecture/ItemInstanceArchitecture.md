@@ -25,7 +25,7 @@ containers or corpses. This document is the technical contract for that split.
 | Every equipment item (Weapon, Shield, Helmet, Armor, Gloves, Boots) is an instance | Instances for Resource, Treasure, Consumable, Utility (gems are the exception, below) |
 | Weapon modifiers: optional primary/secondary scaling, 0-2 gem sockets (0-4 from schema v5, section 4.8) | Shield modifiers other than gem sockets |
 | Armor modifier: `upgradeLevel` 0-3 only (§4.4) | Any other armor modifier |
-| Town-only gem incrustation ("Incrustar gema") | Directed secondary of Perfect gems (disabled by configuration, section 5.3); other artisan NPCs (GD-25) |
+| Town-only gem incrustation ("Engarzar gema") | Directed secondary of Perfect gems (disabled by configuration, section 5.3); other artisan NPCs (GD-25) |
 | NPC equipment upgrades: backend (§5.1, TASK-302) and Unity flow (§5.2, TASK-303) | B/A/S NPC upgrades; armor level carried through the Raid (follow-up) |
 | Raid transport of modifiers, extraction re-issue | Server-side Raid registry, signed host results |
 | Equipment buy-back keeps the instance (§4.3) | Buy-back redesign (Game Design follow-up) |
@@ -488,7 +488,7 @@ installed gems, so socketing a gem can make a piece a better sacrifice.
 
 ## 5. Town gem incrustation
 
-Player-facing name: **"Incrustar gema"**; context action **"Incrustar"**. Code uses *InstallGem*.
+Player-facing name: **"Engarzar gema"**; context action **"Engarzar"** (renamed from "Incrustar" by the gem UI P3 pass). Code uses *InstallGem*.
 Schema v4 or v5: a v3 document gets `409 INVENTORY_MIGRATION_REQUIRED`. From TASK-344 the target can be **any equipment
 piece** (Weapon, Shield, Helmet, Armor, Gloves, Boots; Doc 25 section 6); a non-weapon target needs schema 5, a weapon works at 4 and 5.
 
@@ -535,7 +535,7 @@ The shared inventory codes also apply: `409 RESERVATION_PENDING`, `409 INVENTORY
 and `409 TRANSACTION_ID_REUSED`.
 
 Replays with the same `transactionId` return the stored outcome (shop receipt pattern). Unity calls
-it remote-first: the UI asks for confirmation ("¿Incrustar {gema} en {arma}? Es permanente."), shows
+it remote-first: the UI asks for confirmation ("¿Engarzar {gema} en {arma}? Es permanente."), shows
 pending state, and applies the returned snapshot; it never mutates locally first. Unity's pure
 `WeaponInstanceModifiers.TryInstallGem` mirrors the rules for previews and tests.
 
@@ -544,7 +544,7 @@ pending state, and applies the returned snapshot; it never mutates locally first
 gem selects the exact unit: `TownGemInstallSession` captures its `GemInstance`, `InstallGemRequest.gemInstanceId`
 is sent on schema 4 or 5 (omitted on schema 3), the `WeaponInstanceModifiers.TryInstallGem` overload taking a
 `GemInstance` keeps id, Origin and secondary effect in the preview socket, and the confirmed snapshot
-shows the same instance in the socket. `409 GEM_NOT_SOCKETABLE` shows "Esta gema no se puede incrustar";
+shows the same instance in the socket. `409 GEM_NOT_SOCKETABLE` shows "Esta gema no se puede engarzar.";
 the context action is never offered for elemental gems or materials. The Raid boundary stays id-free (§7).
 
 ### 5.1 NPC equipment upgrades (TASK-302)

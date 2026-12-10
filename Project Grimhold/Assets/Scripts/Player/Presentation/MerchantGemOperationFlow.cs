@@ -68,11 +68,11 @@ public sealed class MerchantGemOperationFlow : IDisposable
     {
         if (_disposed || _isPending) return false;
         if (ExternalPending) return Reject(MerchantGemOperationText.BusyMessage);
-        if (_canMutateBuild != null && !_canMutateBuild()) return Reject(TownUpgradeSession.BuildLockedMessage);
-        if (_isTradeInFlight != null && _isTradeInFlight()) return Reject(TownUpgradeSession.TradeInFlightMessage);
+        if (_canMutateBuild != null && !_canMutateBuild()) return Reject(MerchantGemOperationText.BuildLockedMessage);
+        if (_isTradeInFlight != null && _isTradeInFlight()) return Reject(MerchantGemOperationText.TradeInFlightMessage);
         int minimum = requiresSocketSchema ? ApplicationStashServiceBootstrapper.GemSocketsSchemaVersion : ApplicationStashServiceBootstrapper.GemInstanceSchemaVersion;
-        if (!_store.IsAvailable || !ApplicationStashServiceBootstrapper.IsInstanceSchema(_store.InventorySchemaVersion) ||
-            _store.InventorySchemaVersion < minimum || _store.RequiresEquipmentHydration)
+        if (!_store.IsAvailable || _store.RequiresEquipmentHydration) return RejectCode(MerchantGemOperationText.InventoryNotReadyCode);
+        if (!ApplicationStashServiceBootstrapper.IsInstanceSchema(_store.InventorySchemaVersion) || _store.InventorySchemaVersion < minimum)
             return RejectCode("INVENTORY_MIGRATION_REQUIRED");
         return _store.PendingReservation == null || RejectCode("RESERVATION_PENDING");
     }
@@ -133,8 +133,8 @@ public sealed class MerchantGemOperationFlow : IDisposable
     {
         if (_disposed || _isPending) return;
         if (ExternalPending) { SetMessage(MerchantGemOperationText.BusyMessage, UpgradeFeedbackKind.Error); Changed?.Invoke(); return; }
-        if (_canMutateBuild != null && !_canMutateBuild()) { Reject(TownUpgradeSession.BuildLockedMessage); return; }
-        if (_isTradeInFlight != null && _isTradeInFlight()) { Reject(TownUpgradeSession.TradeInFlightMessage); return; }
+        if (_canMutateBuild != null && !_canMutateBuild()) { Reject(MerchantGemOperationText.BuildLockedMessage); return; }
+        if (_isTradeInFlight != null && _isTradeInFlight()) { Reject(MerchantGemOperationText.TradeInFlightMessage); return; }
         var send = _send;
         _isPending = true;
         IsConfirming = false;

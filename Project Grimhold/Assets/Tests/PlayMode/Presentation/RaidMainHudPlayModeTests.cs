@@ -447,6 +447,7 @@ namespace Tests.PlayMode.Presentation
             var noticeText = (TMPro.TMP_Text)typeof(RaidStatusFeedbackView).GetField("_noticeText", BindingFlags.Instance | BindingFlags.NonPublic).GetValue(feedback);
             Assert.That(noticeRoot.activeSelf, Is.True, "the non-blocking HUD notice is on screen");
             Assert.That(noticeText.text, Is.EqualTo("El daño canceló el engarce"));
+            Assert.That(noticeText.color, Is.EqualTo(UpgradeUiPalette.Negative), "a rejection is told in the Negative role, paired with the words");
         }
 
         [UnityTest]

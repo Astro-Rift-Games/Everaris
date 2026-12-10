@@ -158,7 +158,7 @@ public sealed class NpcUpgradePreviewTests
         var preview = NpcUpgradeRules.Preview(TownMerchantType.Blacksmith, NpcUpgradeOperation.ArmorLevel,
             new NpcUpgradeSubject(Def("heavy_armor_breastplate"), null, 0), 39, Counts(("RES_BLACK_IRON", 2)), Counts());
         Assert.That(preview.BlockReason, Is.EqualTo(NpcUpgradeBlockReason.InsufficientGold));
-        Assert.That(NpcUpgradeMessages.For(preview), Is.EqualTo("Oro insuficiente: se requieren 40 y tienes 39."));
+        Assert.That(NpcUpgradeMessages.For(preview), Is.EqualTo("Oro insuficiente: se requieren 40 Oro y tienes 39 Oro."));
     }
 
     [TestCase(WeaponScalingGrade.C, 0, NpcUpgradeOperation.PrimaryScaling, NpcUpgradeBlockReason.LimitReached, NpcLimitMessage)]

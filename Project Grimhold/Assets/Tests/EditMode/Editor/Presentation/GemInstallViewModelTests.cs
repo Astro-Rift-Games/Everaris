@@ -6,6 +6,21 @@ namespace Tests.EditMode.Presentation
 {
     public sealed class GemInstallViewModelTests
     {
+        [Test]
+        public void ConfirmationPrefab_StaticLabelsUseTheEngarzarVerb()
+        {
+            var modal = AssetDatabase.LoadAssetAtPath<UnityEngine.GameObject>("Assets/Prefabs/UI/GemInstallConfirmation.prefab");
+            Assert.That(modal, Is.Not.Null);
+
+            var texts = new System.Collections.Generic.List<string>();
+            foreach (var label in modal.GetComponentsInChildren<TMPro.TMP_Text>(true))
+                texts.Add(label.text);
+
+            Assert.That(texts, Has.None.Contains("Incrustar"));
+            Assert.That(texts, Has.Member(GemInstallViewModel.Title));
+            Assert.That(texts, Has.Member(GemInstallViewModel.ConfirmLabel));
+        }
+
         private static GemInstallPreview Sample(int before = 1, int after = 2, int total = 2) =>
             GemInstallPreview.Create("Rubí", GemEffectCategory.Offensive, "Espada corta", before, after, total);
 
@@ -83,9 +98,9 @@ namespace Tests.EditMode.Presentation
             Assert.That(model.ShowConfirm && model.ShowCancel, Is.True);
             Assert.That(model.ShowClose, Is.False);
             Assert.That(model.ConfirmInteractable && model.CancelInteractable, Is.True);
-            Assert.That(model.ConfirmText, Is.EqualTo("Incrustar"));
+            Assert.That(model.ConfirmText, Is.EqualTo("Engarzar"));
             Assert.That(model.ShowWarning, Is.True);
-            Assert.That(model.WarningText, Is.EqualTo("Es permanente"));
+            Assert.That(model.WarningText, Is.EqualTo("Es permanente."));
             Assert.That(model.FeedbackKind, Is.EqualTo(UpgradeFeedbackKind.None));
             Assert.That(model.FeedbackMessage, Is.Empty);
         }
@@ -93,12 +108,12 @@ namespace Tests.EditMode.Presentation
         [Test]
         public void ForPending_KeepsTheModalWithBothButtonsDisabledAndTheConfirmLabelAsProgress()
         {
-            var model = GemInstallViewModel.ForPending(Sample(), "Incrustando gema…");
+            var model = GemInstallViewModel.ForPending(Sample(), "Engarzando gema…");
 
             Assert.That(model.Stage, Is.EqualTo(GemInstallStage.Pending));
             Assert.That(model.IsVisible, Is.True);
             Assert.That(model.ShowConfirm && model.ShowCancel, Is.True);
-            Assert.That(model.ConfirmText, Is.EqualTo("Incrustando gema…"));
+            Assert.That(model.ConfirmText, Is.EqualTo("Engarzando gema…"));
             Assert.That(model.ConfirmInteractable, Is.False);
             Assert.That(model.CancelInteractable, Is.False);
             Assert.That(model.ShowClose, Is.False);
@@ -107,18 +122,18 @@ namespace Tests.EditMode.Presentation
         [Test]
         public void ForPending_WithoutALabel_FallsBackToTheConfirmLabel()
         {
-            Assert.That(GemInstallViewModel.ForPending(Sample(), null).ConfirmText, Is.EqualTo("Incrustar"));
+            Assert.That(GemInstallViewModel.ForPending(Sample(), null).ConfirmText, Is.EqualTo("Engarzar"));
         }
 
         [Test]
         public void ForResult_Success_StaysOpenWithAPositivePlateAndASingleCloseButton()
         {
-            var model = GemInstallViewModel.ForResult(Sample(), UpgradeFeedbackKind.Success, "Gema incrustada");
+            var model = GemInstallViewModel.ForResult(Sample(), UpgradeFeedbackKind.Success, "Gema engarzada.");
 
             Assert.That(model.Stage, Is.EqualTo(GemInstallStage.Result));
             Assert.That(model.IsVisible && model.HasPreview, Is.True);
             Assert.That(model.FeedbackKind, Is.EqualTo(UpgradeFeedbackKind.Success));
-            Assert.That(model.FeedbackMessage, Is.EqualTo("Gema incrustada"));
+            Assert.That(model.FeedbackMessage, Is.EqualTo("Gema engarzada."));
             Assert.That(model.ShowClose, Is.True);
             Assert.That(model.CloseText, Is.EqualTo("Cerrar"));
             Assert.That(model.ShowConfirm || model.ShowCancel || model.ShowWarning, Is.False);
@@ -140,11 +155,11 @@ namespace Tests.EditMode.Presentation
         [Test]
         public void ForResult_WithoutAPreview_StillShowsTheOutcome()
         {
-            var model = GemInstallViewModel.ForResult(null, UpgradeFeedbackKind.Error, "No se pudo incrustar la gema");
+            var model = GemInstallViewModel.ForResult(null, UpgradeFeedbackKind.Error, "No se pudo engarzar la gema");
 
             Assert.That(model.IsVisible, Is.True);
             Assert.That(model.HasPreview, Is.False);
-            Assert.That(model.FeedbackMessage, Is.EqualTo("No se pudo incrustar la gema"));
+            Assert.That(model.FeedbackMessage, Is.EqualTo("No se pudo engarzar la gema"));
         }
 
         [Test]

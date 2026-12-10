@@ -59,6 +59,39 @@ namespace Tests.EditMode.Presentation
             Assert.That(focus, Is.EqualTo("\u221212% costo de Maná"));
         }
 
+        [TestCase(GemType.Swiftness, GemSize.Fragment, "+4% velocidad de ataque (máx. 40% en total)")]
+        [TestCase(GemType.Agility, GemSize.Gem, "+4,5% velocidad de sprint (máx. 20% en total)")]
+        [TestCase(GemType.Guardian, GemSize.Gem, "−6,5% costo de Stamina al bloquear (máx. 40% en total)")]
+        [TestCase(GemType.Focus, GemSize.Perfect, "−8% costo de Maná (máx. 40% en total)")]
+        [TestCase(GemType.Fortitude, GemSize.Gem, "+25 HP")]
+        [TestCase(GemType.PhysicalProtection, GemSize.Shard, "+3,5% protección física")]
+        public void TryDescribeWithCap_AppendsTheCapOfTheTableToACappedEffect_AndOnlyToThose(GemType type, GemSize size, string expected)
+        {
+            bool described = GemEffectText.TryDescribeWithCap(Gem(type, size), GemEffectTable.Default, out string description);
+
+            Assert.That(described, Is.True);
+            Assert.That(description, Is.EqualTo(expected));
+        }
+
+        [TestCase(GemType.Stability, "−25% desplazamiento por empuje (máx. 75% en total)")]
+        [TestCase(GemType.Healing, "+25% curación recibida (máx. 50% en total)")]
+        [TestCase(GemType.Recovery, "+25% Stamina de consumibles (máx. 50% en total)")]
+        public void TryDescribeWithCap_SpecialGems_ShowTheirCapToo(GemType type, string expected)
+        {
+            Assert.That(GemEffectText.TryDescribeWithCap(Gem(type, GemSize.Gem), GemEffectTable.Default, out string description), Is.True);
+            Assert.That(description, Is.EqualTo(expected));
+        }
+
+        [Test]
+        public void TryDescribeWithCap_ReadsTheCapFromTheConfiguredTable()
+        {
+            var caps = new GemEffectCaps(0.30f, 0.20f, 0.40f, 0.40f);
+            Assert.That(GemEffectTable.TryCreate(GemEffectTable.CreateDefaultValues(), caps, out GemEffectTable tuned, out string error), Is.True, error);
+
+            Assert.That(GemEffectText.TryDescribeWithCap(Gem(GemType.Swiftness, GemSize.Fragment), tuned, out string description), Is.True);
+            Assert.That(description, Is.EqualTo("+4% velocidad de ataque (máx. 30% en total)"));
+        }
+
         [TestCase(GemType.Fire, GemSize.Gem)]
         [TestCase(GemType.Toxic, GemSize.Gem)]
         public void TryDescribe_ElementalGems_HaveNoEffectLine(GemType type, GemSize size)
@@ -70,7 +103,7 @@ namespace Tests.EditMode.Presentation
         }
 
         // TASK-346 S1-S4 (Doc 25 section 9): each special gem names its effect with the configured per-gem magnitude.
-        [TestCase(GemType.Stability, "−25% desplazamiento de knockback")]
+        [TestCase(GemType.Stability, "−25% desplazamiento por empuje")]
         [TestCase(GemType.Healing, "+25% curación recibida")]
         [TestCase(GemType.Recovery, "+25% Stamina de consumibles")]
         public void TryDescribe_SpecialGem_NamesItsEffectWithTheDocValue(GemType type, string expected)
@@ -88,7 +121,7 @@ namespace Tests.EditMode.Presentation
             Assert.That(GemEffectTable.TryCreate(GemEffectTable.CreateDefaultValues(), GemEffectCaps.Default, special, out GemEffectTable tuned, out string error), Is.True, error);
 
             Assert.That(GemEffectText.TryDescribe(Gem(GemType.Stability, GemSize.Gem), tuned, out string stability), Is.True);
-            Assert.That(stability, Is.EqualTo("−30% desplazamiento de knockback"));
+            Assert.That(stability, Is.EqualTo("−30% desplazamiento por empuje"));
             Assert.That(GemEffectText.TryDescribe(Gem(GemType.Healing, GemSize.Gem), tuned, out string healing), Is.True);
             Assert.That(healing, Is.EqualTo("+12,5% curación recibida"));
             Assert.That(GemEffectText.TryDescribe(Gem(GemType.Recovery, GemSize.Gem), tuned, out string recovery), Is.True);

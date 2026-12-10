@@ -404,7 +404,7 @@ public sealed class TownMerchantTradeSession : IMerchantShopIntentions, IBuyback
         Refresh();
     }
 
-    private const string GemOffersUnavailableNotice = "No se pudieron cargar las gemas del Arcanista";
+    private const string GemOffersUnavailableNotice = "No se pudieron cargar las gemas del Arcanista. Cierra el mercader y vuelve a abrirlo para reintentar.";
 
     /// <summary>
     /// Reports the real outcome of a pending trade this session no longer uses: persisted when the
@@ -515,7 +515,7 @@ public sealed class TownMerchantTradeSession : IMerchantShopIntentions, IBuyback
         bool canEdit = !_draft.IsInFlight;
         DateTime nextRotationUtc = GetNextWeeklyRotationUtc(_utcNow());
         TimeSpan remaining = nextRotationUtc - _utcNow();
-        string countdownStr = remaining.TotalSeconds > 0 ? $"{remaining.Days}d {remaining.Hours}h {remaining.Minutes}m" : "Rotando...";
+        string countdownStr = remaining.TotalSeconds > 0 ? $"{remaining.Days}d {remaining.Hours}h {remaining.Minutes}m" : "Rotando…";
 
         return new MerchantShopViewModel(
             isAvailable: true,

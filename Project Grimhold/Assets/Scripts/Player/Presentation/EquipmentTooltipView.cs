@@ -20,7 +20,13 @@ public sealed class EquipmentTooltipView : MonoBehaviour
     private const float PlacementSpacing = 8f;
     private const float MinFittedWidth = 200f;
     private const string RequirementsLabel = "Requisitos";
-    private const string ValueLabel = "Valor";
+    private const string DefaultValueLabel = "Valor";
+
+    /// <summary>Label of the value footer where it sits beside a Gold price (the merchant panels), so it is never read as one.</summary>
+    public const string ObjectValueLabel = "Valor de objeto";
+
+    /// <summary>The label of the value footer; "Valor" unless the host sets <see cref="ObjectValueLabel"/>.</summary>
+    public string ValueLabel { get; set; } = DefaultValueLabel;
 
     [SerializeField] private RectTransform _tooltipRoot;
     [SerializeField] private RectTransform _canvasRoot;

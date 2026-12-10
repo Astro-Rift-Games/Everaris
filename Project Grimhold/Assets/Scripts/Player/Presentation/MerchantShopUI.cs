@@ -77,6 +77,10 @@ public sealed class MerchantShopUI : MonoBehaviour
     [SerializeField] private Button _gemsTabButton;
     [SerializeField] private MerchantGemPanel _gemPanel;
 
+    [Header("Gem offers")]
+    [Tooltip("Gem effect values shown in the detail of a gem offer; a missing or invalid asset logs one error and the effect line is left out.")]
+    [SerializeField] private GemEffectConfig _gemEffectConfig;
+
     [Header("Rejection popup")]
     [Tooltip("Shown by the presenter after a confirmed rejection; the last child of the shell so it draws over every tab.")]
     [SerializeField] private MerchantRejectionPopupView _rejectionPopup;
@@ -91,6 +95,7 @@ public sealed class MerchantShopUI : MonoBehaviour
 
     private readonly List<StoreItemUI> _merchantRows = new List<StoreItemUI>();
     private readonly List<StoreItemUI> _inventoryRows = new List<StoreItemUI>();
+    private readonly GemEffectTableCache _gemEffects = new GemEffectTableCache();
     private MerchantShopInteraction _interaction;
     private MerchantShopViewModel _viewModel = MerchantShopViewModel.Unavailable;
     private string _resultMessage = string.Empty;
@@ -250,7 +255,7 @@ public sealed class MerchantShopUI : MonoBehaviour
 
     public void PresentResult(MerchantTransactionResult result)
     {
-        _resultMessage = MerchantTradeFeedback.DescribeResult(result);
+        _resultMessage = MerchantTradeFeedback.DescribeResult(result, _interaction?.ViewModel);
         RenderSummary();
         bool succeeded = result == MerchantTransactionResult.Success ||
             result == MerchantTransactionResult.AlreadyApplied;
@@ -356,8 +361,8 @@ public sealed class MerchantShopUI : MonoBehaviour
         SetText(_titleText, title);
 
         SetText(_currencyText, viewModel.ConfirmedCurrency + Projection + viewModel.ProjectedCurrency);
-        SetText(_purchaseTotalText, $"Compra: {viewModel.PurchaseTotal}");
-        SetText(_saleTotalText, $"Venta: {viewModel.SaleTotal}");
+        SetText(_purchaseTotalText, $"Compra: {viewModel.PurchaseTotal} Oro");
+        SetText(_saleTotalText, $"Venta: {viewModel.SaleTotal} Oro");
         RenderBalance(viewModel.Balance);
         SetText(_capacityText,
             $"Espacio: {viewModel.OccupiedSlots}/{viewModel.SlotCapacity}{Projection}{viewModel.ProjectedOccupiedSlots}/{viewModel.SlotCapacity}");
@@ -381,7 +386,7 @@ public sealed class MerchantShopUI : MonoBehaviour
     private void RenderBalance(long balance)
     {
         string meaning = balance > 0 ? "a favor" : balance < 0 ? "a pagar" : "sin cambio";
-        SetText(_balanceText, $"Balance: {balance.ToString("+#;-#;0")} {meaning}");
+        SetText(_balanceText, $"Balance: {balance.ToString("+#;-#;0")} Oro {meaning}");
         if (_balanceText != null)
         {
             _balanceText.color = balance > 0 ? _positiveBalanceColor : balance < 0 ? _negativeBalanceColor : _neutralBalanceColor;
@@ -401,14 +406,18 @@ public sealed class MerchantShopUI : MonoBehaviour
 
         MerchantShopRowViewModel row = _interaction.SelectedRow;
         LootDefinition definition = row.Definition;
-        EquipmentTooltipPresentation information = EquipmentTooltipPresentationBuilder.Build(definition);
+        // A gem offer shows its category, effect and cap (Doc 25 sections 8 and 9); every other item keeps its definition-only text.
+        EquipmentTooltipPresentation information = definition != null && definition.GemDefinition != null
+            ? EquipmentTooltipPresentationBuilder.Build(definition, default(GemInstance), _gemEffects.ResolveFor(definition, null, _gemEffectConfig, this))
+            : EquipmentTooltipPresentationBuilder.Build(definition);
 
         if (_detailIcon != null) _detailIcon.sprite = definition != null ? definition.Icon : null;
         string titleSuffix = row.IsBuyback ? " (Recompra)" : (row.IsDemand ? " [Demanda +20%]" : row.IsWeekly ? " [Semanal]" : string.Empty);
         SetText(_detailName, (information.CanShow ? information.Title : row.LootId.Value) + titleSuffix);
-        SetText(_detailType, definition != null ? definition.Category.ToString() : string.Empty);
-        SetText(_detailRarity, definition != null ? definition.Rarity.ToString() : string.Empty);
-        SetText(_detailDescription, definition != null ? definition.Description : string.Empty);
+        // The tooltip's Spanish type line ("Gema convencional · Fragmento", "Consumible"), never the enum name.
+        SetText(_detailType, information.Details != null ? information.Details.Subtitle : string.Empty);
+        SetText(_detailRarity, definition != null ? "Rareza: " + RarityLabel(definition.Rarity) : string.Empty);
+        SetText(_detailDescription, DescribeDetail(definition, row));
         SetText(_detailPropertiesText, information.Body);
 
         if (_quantitySlider != null)
@@ -423,14 +432,35 @@ public sealed class MerchantShopUI : MonoBehaviour
         if (_decreaseQtyButton != null) _decreaseQtyButton.interactable = _interaction.CanDecreaseQuantity;
         if (_increaseQtyButton != null) _increaseQtyButton.interactable = _interaction.CanIncreaseQuantity;
 
-        string unitPriceText = row.IsDemand ? $"{row.UnitPrice} (+20% Demanda)" : row.UnitPrice.ToString();
+        string unitPriceText = row.IsDemand ? $"{row.UnitPrice} Oro (+20% Demanda)" : $"{row.UnitPrice} Oro";
         SetText(_unitPriceText, unitPriceText);
-        SetText(_lineTotalText, _interaction.LineTotal.ToString());
+        SetText(_lineTotalText, $"{_interaction.LineTotal} Oro");
         SetText(_lineStateText, DescribeLine(row));
         SetText(_actionButtonText, _interaction.LineAction == MerchantShopLineAction.Update ? "Actualizar" : "Agregar");
         if (_actionButton != null) _actionButton.interactable = _interaction.CanApplyLine;
         if (_removeLineButton != null) _removeLineButton.interactable = _interaction.CanRemoveLine;
     }
+
+    // The catalog description, then the weekly stock explanation of a weekly gem offer (what is left and when it resets).
+    private string DescribeDetail(LootDefinition definition, MerchantShopRowViewModel row)
+    {
+        string description = definition != null ? definition.Description : string.Empty;
+        string explanation = row.IsBuyback
+            ? MerchantTradeFeedback.DescribeBuybackRule(row)
+            : MerchantTradeFeedback.DescribeWeeklyStock(row, _interaction?.ViewModel?.RotationCountdown);
+        if (explanation.Length == 0) return description;
+        return string.IsNullOrEmpty(description) ? explanation : description + "\n" + explanation;
+    }
+
+    private static string RarityLabel(LootRarity rarity) => rarity switch
+    {
+        LootRarity.Common => "Común",
+        LootRarity.Uncommon => "Poco común",
+        LootRarity.Rare => "Rara",
+        LootRarity.Epic => "Épica",
+        LootRarity.Legendary => "Legendaria",
+        _ => rarity.ToString()
+    };
 
     private static string DescribeLine(MerchantShopRowViewModel row)
     {

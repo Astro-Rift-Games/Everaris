@@ -22,6 +22,8 @@ public sealed class TownGemInstallSession : IDisposable
     private int _gemSlot;
     private int _revision;
     private bool _targetIsWeapon = true;
+    private GemInstallFailureContext _context;
+    private GemInstallFailureContext _confirmedContext;
     private bool _disposed;
     public event Action Changed;
     public bool IsSelecting { get; private set; }
@@ -36,7 +38,7 @@ public sealed class TownGemInstallSession : IDisposable
     private string _message;
     public string Message
     {
-        get => IsPending ? "Incrustando gema…" : _message;
+        get => IsPending ? "Engarzando gema…" : _message;
         private set => _message = value;
     }
     public string Confirmation { get; private set; }
@@ -94,7 +96,7 @@ public sealed class TownGemInstallSession : IDisposable
         _targetIsWeapon = true;
         IsSelecting = true;
         IsConfirming = false;
-        Message = "Selecciona una pieza de equipo para incrustar la gema";
+        Message = "Selecciona una pieza de equipo para engarzar la gema. Pulsa Esc para cancelar.";
         Changed?.Invoke();
         return true;
     }
@@ -112,6 +114,7 @@ public sealed class TownGemInstallSession : IDisposable
         _targetIsWeapon = kind == GemSocketPieceKind.Weapon;
         string failure = Evaluate(list, slot, out var piece, out var pieceDefinition, out var gemDefinition, out var installed);
         if (failure != null) return Reject(failure);
+        _confirmedContext = _context.WithoutCategory();
         var gem = Read(_gemList, _gemSlot);
         Request = new InstallGemRequest
         {
@@ -119,7 +122,7 @@ public sealed class TownGemInstallSession : IDisposable
             instanceId = piece.Instance.InstanceId, gemList = _gemList, gemSlot = _gemSlot,
             gemLootId = gem.LootId.Value, gemInstanceId = gem.GemInstance.InstanceId, expectedRevision = _revision
         };
-        Confirmation = $"¿Incrustar {gemDefinition.DisplayName} en {pieceDefinition.DisplayName}? Es permanente.";
+        Confirmation = $"¿Engarzar {gemDefinition.DisplayName} en {pieceDefinition.DisplayName}? Es permanente.";
         GemSocketCompatibilityRules.TryGetEffectCategory(gemDefinition.GemDefinition.Type, out var category);
         _preview = GemInstallPreview.Create(gemDefinition.DisplayName, category, pieceDefinition.DisplayName,
             GemInstallSocketCounter.CountOccupied(piece.Instance), GemInstallSocketCounter.CountOccupied(installed), installed.GemSocketCount);
@@ -163,13 +166,13 @@ public sealed class TownGemInstallSession : IDisposable
         if (_disposed || !IsConfirming || IsPending) return;
         IsPending = true;
         IsConfirming = false;
-        Message = "Incrustando gema…";
+        Message = "Engarzando gema…";
         Changed?.Invoke();
         try
         {
             var result = _coordinator != null
                 ? await _coordinator.InstallGemAsync(Request, _store) : StashTransferOutcome.Unavailable();
-            string outcome = result.IsSuccess ? "Gema incrustada" : FailureMessage(result.RemoteErrorCode, _targetIsWeapon);
+            string outcome = result.IsSuccess ? "Gema engarzada." : FailureMessage(result.RemoteErrorCode, _targetIsWeapon, _confirmedContext);
             Message = outcome;
             ShowResult(result.IsSuccess ? UpgradeFeedbackKind.Success : UpgradeFeedbackKind.Error, outcome);
             if (result.IsSuccess)
@@ -189,8 +192,8 @@ public sealed class TownGemInstallSession : IDisposable
 
     private bool Available()
     {
-        if (!_store.IsAvailable || !ApplicationStashServiceBootstrapper.IsInstanceSchema(_store.InventorySchemaVersion) || _store.RequiresEquipmentHydration)
-            return Reject("INVENTORY_MIGRATION_REQUIRED");
+        if (!_store.IsAvailable || _store.RequiresEquipmentHydration) return Reject(MerchantGemOperationText.InventoryNotReadyCode);
+        if (!ApplicationStashServiceBootstrapper.IsInstanceSchema(_store.InventorySchemaVersion)) return Reject("INVENTORY_MIGRATION_REQUIRED");
         return _store.PendingReservation == null || Reject("RESERVATION_PENDING");
     }
     /// <summary>A single equipment unit with a durable identity whose category can hold gem sockets (stash or loadout only).</summary>
@@ -213,15 +216,23 @@ public sealed class TownGemInstallSession : IDisposable
     {
         gemDefinition = null;
         installed = null;
+        _context = default;
         if (!TryGetPiece(list, slot, out piece, out pieceDefinition, out var kind)) return "INSTANCE_MISMATCH";
         var gem = Read(_gemList, _gemSlot);
         if (!Resolve(gem.LootId, out gemDefinition)) return "GEM_NOT_AVAILABLE";
         if (!gemDefinition.IsSocketableGem) return UnsocketableCode(gemDefinition);
         if (kind != GemSocketPieceKind.Weapon && _store.InventorySchemaVersion < ApplicationStashServiceBootstrapper.GemSocketsSchemaVersion)
             return "INVENTORY_MIGRATION_REQUIRED";
+        GemSocketCompatibilityRules.TryGetEffectCategory(gemDefinition.GemDefinition.Type, out GemEffectCategory category);
+        _context = new GemInstallFailureContext(kind, MerchantSpecializationPolicy.IsMagicalWeapon(pieceDefinition.Id), piece.Instance.GemSocketCount, category);
         if (!GemSocketCompatibilityRules.CanSocket(gemDefinition.GemDefinition.Type, kind)) return "GEM_INCOMPATIBLE";
-        return piece.Instance.TryInstallGem(gemDefinition, gem.GemInstance, out installed, out var failure) ? null :
-            failure == WeaponGemInstallFailure.NotAGem ? "GEM_NOT_AVAILABLE" : "GEM_NO_EMPTY_SOCKET";
+        if (piece.Instance.TryInstallGem(gemDefinition, gem.GemInstance, out installed, out var failure)) return null;
+        return failure switch
+        {
+            WeaponGemInstallFailure.NotAGem => "GEM_NOT_AVAILABLE",
+            WeaponGemInstallFailure.NoGemSockets => "GEM_NO_SOCKETS",
+            _ => "GEM_NO_EMPTY_SOCKET"
+        };
     }
     /// <summary>Why a resolved item that is not a socketable gem is refused: an elemental gem exists, anything else is not available.</summary>
     private static string UnsocketableCode(LootDefinition definition) =>
@@ -247,7 +258,7 @@ public sealed class TownGemInstallSession : IDisposable
     {
         bool modalOpen = IsConfirming;
         IsSelecting = IsConfirming = false;
-        Message = FailureMessage(code, _targetIsWeapon);
+        Message = FailureMessage(code, _targetIsWeapon, _context);
         // A rejection before the preview is only a toast; one that closes an open preview is shown in the modal instead of vanishing.
         if (modalOpen) ShowResult(UpgradeFeedbackKind.Error, Message);
         else ClearOutcome();
@@ -284,19 +295,31 @@ public sealed class TownGemInstallSession : IDisposable
         _resultMessage = null;
     }
 
-    /// <summary>Spanish feedback for a rejection; <paramref name="weapon"/> false names a piece instead of an arma.</summary>
-    public static string FailureMessage(string code, bool weapon = true) => code switch
+    /// <summary>Spanish feedback for a rejection with no piece context: the generic words of every code.</summary>
+    public static string FailureMessage(string code, bool weapon = true) => FailureMessage(code, weapon, default);
+
+    /// <summary>
+    /// Spanish feedback for a rejection; <paramref name="weapon"/> false names a piece instead of an arma. With the piece and gem in
+    /// <paramref name="context"/> an incompatibility names the pieces the gem fits and a socket rejection says where sockets come from.
+    /// </summary>
+    public static string FailureMessage(string code, bool weapon, GemInstallFailureContext context) => code switch
     {
         "INSTANCE_MISMATCH" => weapon ? "El arma ya no está disponible" : "La pieza ya no está disponible",
         "GEM_NOT_AVAILABLE" => "La gema ya no está disponible",
         ElementalCode => ElementalNotSocketedMessage,
-        "GEM_NOT_SOCKETABLE" => "Esta gema no se puede incrustar",
-        "GEM_INCOMPATIBLE" => "Esta gema no es compatible con esta pieza",
-        "GEM_NO_SOCKETS" or "GEM_NO_EMPTY_SOCKET" => weapon ? "Esta arma no tiene ranuras libres" : "Esta pieza no tiene ranuras libres",
-        "REVISION_CONFLICT" => "El inventario cambió. Vuelve a intentarlo",
-        "RESERVATION_PENDING" => "No se puede modificar el inventario mientras hay una reserva de Raid pendiente",
-        "INVENTORY_MIGRATION_REQUIRED" => "El inventario debe sincronizarse antes de incrustar gemas",
-        _ => "No se pudo incrustar la gema"
+        "GEM_NOT_SOCKETABLE" => "Esta gema no se puede engarzar.",
+        "GEM_INCOMPATIBLE" => context.Category.HasValue ? GemSocketGuidance.Incompatible(context.Category.Value) : "Esta gema no es compatible con esta pieza",
+        "GEM_NO_SOCKETS" => context.HasPiece
+            ? GemSocketGuidance.NoUnlockedSockets(context.Kind, context.IsMagicalWeapon)
+            : "Esta pieza no tiene ranuras desbloqueadas. Se desbloquean en el Herrero o en el Altar de la Dungeon.",
+        "GEM_NO_EMPTY_SOCKET" => context.HasPiece
+            ? GemSocketGuidance.AllSocketsOccupied(context.Kind, context.UnlockedSockets)
+            : "Todas las ranuras desbloqueadas de esta pieza están ocupadas. Libera una quitando una gema o desbloquea otra.",
+        "REVISION_CONFLICT" => "El inventario cambió. Prepara la operación de nuevo.",
+        "RESERVATION_PENDING" => MerchantGemOperationText.FailureMessage("RESERVATION_PENDING"),
+        MerchantGemOperationText.InventoryNotReadyCode => MerchantGemOperationText.InventoryNotReadyMessage,
+        "INVENTORY_MIGRATION_REQUIRED" => "Tu inventario usa una versión antigua y no admite esta operación. Avisa al equipo.",
+        _ => "No se pudo engarzar la gema. Vuelve a intentarlo; si se repite, cierra y abre el inventario."
     };
     public void Dispose()
     {

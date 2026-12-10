@@ -54,6 +54,8 @@ public sealed class MerchantGemPanel : MonoBehaviour
     private void Awake()
     {
         if (_rowTemplate != null) _rowTemplate.gameObject.SetActive(false);
+        // The tooltip footer sits beside Gold prices here: it is the ObjectValue, never a price.
+        if (_tooltipView != null) _tooltipView.ValueLabel = EquipmentTooltipView.ObjectValueLabel;
         if (_confirmButton != null) _confirmButton.onClick.AddListener(OnPrimaryClicked);
         if (_cancelButton != null) _cancelButton.onClick.AddListener(OnCancelClicked);
         for (int i = 0; i < _operationButtons.Length; i++)

@@ -184,7 +184,7 @@ public sealed class LocalLoadoutInventoryReadSourceTests
         Assert.That(presenter.Slots[3].Tooltip.Details.Properties, Is.EqualTo(new[]
         {
             new EquipmentTooltipProperty("Categoría", "Ofensiva"),
-            new EquipmentTooltipProperty("Efecto", "+10% velocidad de ataque"),
+            new EquipmentTooltipProperty("Efecto", "+10% velocidad de ataque (máx. 40% en total)"),
             new EquipmentTooltipProperty("Efecto secundario", "Energía")
         }));
         Assert.That(presenter.Slots[5].Tooltip.Details.Properties, Is.EqualTo(new[]

@@ -51,7 +51,7 @@ public sealed class TownUpgradeViewModelTests
             "Nivel: +2 -> +3",
             $"Defensa física: {physical * 110 / 100} -> {physical * 115 / 100}",
             $"Defensa mágica: {magical * 110 / 100} -> {magical * 115 / 100}",
-            $"Valor: {definition.ObjectValue + 35} -> {definition.ObjectValue + 60}",
+            $"Valor de objeto: {definition.ObjectValue + 35} -> {definition.ObjectValue + 60}",
             "Oro: 140 (tienes 500)",
             $"{Def("RES_BLACK_IRON").DisplayName}: 4/4 en Inventario",
             $"{Def("RES_ANCIENT_ARMOR").DisplayName}: 1/2 en Inventario (3 en Stash, no se usan)",
@@ -74,6 +74,7 @@ public sealed class TownUpgradeViewModelTests
     {
         var preview = Preview("rapier", NpcUpgradeOperation.UnlockSocket, Weapon(WeaponScalingGrade.E), 0, 999, Counts(), Counts());
         Assert.That(TownUpgradeViewModel.PreviewLines(preview, _catalog)[0], Is.EqualTo("Ranuras: 0 -> 1"));
+        Assert.That(TownUpgradeViewModel.PreviewLines(preview, _catalog)[1], Is.EqualTo($"Se desbloquea la ranura 1 por {preview.GoldRequired} Oro"), "names the slot and its price");
     }
 
     [Test]
@@ -125,7 +126,7 @@ public sealed class TownUpgradeViewModelTests
 
         var changes = TownUpgradeViewModel.Changes(preview);
 
-        Assert.That(changes.Select(c => c.Label), Is.EqualTo(new[] { "Nivel", "Defensa física", "Defensa mágica", "Valor" }));
+        Assert.That(changes.Select(c => c.Label), Is.EqualTo(new[] { "Nivel", "Defensa física", "Defensa mágica", "Valor de objeto" }));
         Assert.That(changes[0].Current, Is.EqualTo("+2"));
         Assert.That(changes[0].Projected, Is.EqualTo("+3"));
         Assert.That(changes[0].Changed, Is.True);
@@ -147,7 +148,7 @@ public sealed class TownUpgradeViewModelTests
         Assert.That(changes[0].Current, Is.EqualTo("0"));
         Assert.That(changes[0].Projected, Is.EqualTo("1"));
         Assert.That(changes[0].Changed, Is.True);
-        Assert.That(changes.Select(c => c.Label), Does.Contain("Valor"));
+        Assert.That(changes.Select(c => c.Label), Does.Contain("Valor de objeto"));
     }
 
     [Test]
@@ -200,7 +201,7 @@ public sealed class TownUpgradeViewModelTests
     {
         var socket = Preview("rapier", NpcUpgradeOperation.UnlockSocket, Weapon(WeaponScalingGrade.E), 0, 999, Counts(), Counts());
         Assert.That(socket.GoldRequired, Is.GreaterThan(0));
-        Assert.That(TownUpgradeViewModel.ConfirmLabel(socket), Is.EqualTo($"Desbloquear ranura · {socket.GoldRequired} Oro"));
+        Assert.That(TownUpgradeViewModel.ConfirmLabel(socket), Is.EqualTo($"Desbloquear ranura {socket.ProjectedSocketCount} · {socket.GoldRequired} Oro"));
 
         var armor = Preview("heavy_armor_breastplate", NpcUpgradeOperation.ArmorLevel, null, 2, 500, Counts(), Counts());
         Assert.That(TownUpgradeViewModel.ConfirmLabel(armor), Is.EqualTo("Reforzar armadura · 140 Oro + materiales"));
@@ -235,6 +236,17 @@ public sealed class TownUpgradeViewModelTests
         Assert.That(TownUpgradeViewModel.RowSubtitle(new EquipmentInstance(null)), Is.EqualTo("Sin mejoras"));
         Assert.That(TownUpgradeViewModel.AvailabilityLabel(true), Is.EqualTo("Disponible"));
         Assert.That(TownUpgradeViewModel.AvailabilityLabel(false), Is.EqualTo("Bloqueado"));
+    }
+
+    [Test]
+    public void AvailabilityLabel_OfABlockedRow_ListsEachDistinctReasonOnItsOwnLine()
+    {
+        string limit = "Límite de mejora del NPC alcanzado (+3)";
+        string sockets = "Las demás ranuras se desbloquean en el Altar de la Dungeon.";
+
+        Assert.That(TownUpgradeViewModel.AvailabilityLabel(false, new[] { limit, sockets, limit }), Is.EqualTo("Bloqueado\n" + limit + "\n" + sockets));
+        Assert.That(TownUpgradeViewModel.AvailabilityLabel(false, new string[0]), Is.EqualTo("Bloqueado"));
+        Assert.That(TownUpgradeViewModel.AvailabilityLabel(true, new[] { limit }), Is.EqualTo("Disponible"), "An available row has nothing to explain.");
     }
 }
 #endif

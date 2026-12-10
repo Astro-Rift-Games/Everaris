@@ -86,6 +86,20 @@ namespace Tests.EditMode.Presentation
             target.GetType().GetMethod(method, BindingFlags.Instance | BindingFlags.NonPublic).Invoke(target, null);
 
         [Test]
+        public void Notice_CarriesItsNegativeTone_AndTheNextNeutralNoticeDoesNotInheritIt()
+        {
+            var state = new RaidStatusFeedbackState();
+            state.ShowNotice("Falló", 10, 3, negative: true);
+            Assert.That(state.ReadNoticeIsNegative(11), Is.True);
+            state.ShowNotice("Hecho", 12, 3);
+            Assert.That(state.ReadNoticeIsNegative(13), Is.False, "a success is never painted as a failure");
+            state.ShowNotice("Falló otra vez", 14, 3, negative: true);
+            Assert.That(state.ReadNoticeIsNegative(17.5f), Is.False, "an expired notice has no tone");
+            state.Reset();
+            Assert.That(state.ReadNoticeIsNegative(15), Is.False);
+        }
+
+    [Test]
         public void Notice_ReplacementRestartsConfiguredLifetime()
         {
             var state = new RaidStatusFeedbackState();

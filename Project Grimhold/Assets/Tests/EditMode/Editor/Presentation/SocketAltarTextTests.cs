@@ -37,9 +37,9 @@ namespace Tests.EditMode.Presentation
             Assert.Throws<ArgumentOutOfRangeException>(() => SocketAltarText.Prompt((SocketAltarPromptState)99));
         }
 
-        [TestCase(SocketAltarPromptState.Reserved, "Altar en uso")]
-        [TestCase(SocketAltarPromptState.Spent, "Altar agotado")]
-        [TestCase(SocketAltarPromptState.Available, "Altar no disponible")]
+        [TestCase(SocketAltarPromptState.Reserved, "Altar en uso: otro jugador está realizando el ritual. Espera a que termine.")]
+        [TestCase(SocketAltarPromptState.Spent, "Altar agotado: solo se puede usar una vez por Raid.")]
+        [TestCase(SocketAltarPromptState.Available, "No puedes usar el Altar ahora. Vuelve a intentarlo en un momento.")]
         public void InteractionRejected_NamesTheStateThatRefusedTheInteraction(SocketAltarPromptState state, string expected)
         {
             Assert.That(SocketAltarText.InteractionRejected(state), Is.EqualTo(expected));
@@ -50,11 +50,11 @@ namespace Tests.EditMode.Presentation
         [Test]
         public void FixedStrings_AreTheOnesTheSpecQuotes()
         {
-            Assert.That(SocketAltarText.MaximumReached, Is.EqualTo("Máximo de ranuras alcanzado"));
+            Assert.That(SocketAltarText.MaximumReached, Is.EqualTo("Esta pieza ya tiene el máximo de ranuras."));
             Assert.That(SocketAltarText.SacrificeWarning,
-                Is.EqualTo("El sacrificio destruye la pieza con todas sus gemas, ranuras, mejoras e imbución."));
+                Is.EqualTo("Advertencia: el sacrificio destruye la pieza con todas sus gemas, ranuras, escalados e imbución, y no se puede deshacer. Solo se pueden sacrificar piezas de la mochila, no las equipadas."));
             Assert.That(SocketAltarText.RitualInProgress, Is.EqualTo("Ritual en curso…"));
-            Assert.That(SocketAltarText.Completed, Is.EqualTo("Ranura desbloqueada"));
+            Assert.That(SocketAltarText.Completed, Is.EqualTo("Ranura desbloqueada."));
             Assert.That(SocketAltarText.Title, Is.EqualTo("Altar de ranuras"));
         }
 
@@ -71,6 +71,30 @@ namespace Tests.EditMode.Presentation
             Assert.Throws<ArgumentOutOfRangeException>(() => SocketAltarText.Payment((SocketAltarPaymentKind)99));
         }
 
+        [Test]
+        public void ReadyToStart_StatesTheDurationAndWhatInterruptsIt_BeforeTheRitualStarts()
+        {
+            Assert.That(SocketAltarText.ReadyToStart, Is.EqualTo(
+                "Todo listo. El ritual dura 5 s: se interrumpe si recibes daño, te alejas del Altar, caes abatido o lo cancelas, y entonces no se consume nada."));
+            Assert.That(SocketAltarText.ReadyToStart, Does.Contain(SocketAltarRules.RitualDurationSeconds + " s"));
+        }
+
+        [Test]
+        public void RequestNotSent_SaysWhatToDo() =>
+            Assert.That(SocketAltarText.RequestNotSent,
+                Is.EqualTo("No se pudo iniciar el ritual. Vuelve a intentarlo; si se repite, cierra el panel y acércate de nuevo al Altar."));
+
+        [Test]
+        public void ThePrompts_StayShort_BecauseTheyAreTheLabelOfTheInteraction()
+        {
+            Assert.That(SocketAltarText.Prompt(SocketAltarPromptState.Spent), Is.EqualTo("Altar agotado"));
+            Assert.That(SocketAltarText.Prompt(SocketAltarPromptState.Reserved), Is.EqualTo("Altar en uso"));
+        }
+
+        [Test]
+        public void TheMaximumOfSockets_HasOneText() =>
+            Assert.That(SocketAltarText.Failure(SocketAltarFailure.MaximumReached), Is.EqualTo(SocketAltarText.MaximumReached));
+
         // ---- the lines of the panel ------------------------------------------------------------------------------------------
 
         [Test]
@@ -86,9 +110,17 @@ namespace Tests.EditMode.Presentation
 
             string line = SocketAltarText.CostLine(cost);
 
-            Assert.That(line, Does.Contain($"Fragmentos x{cost.FragmentQuantity}"));
-            Assert.That(line, Does.Contain($"Gemas x{cost.AttunementGemQuantity}"));
+            Assert.That(line, Does.Contain($"Fragmento Rúnico x{cost.FragmentQuantity}"));
+            Assert.That(line, Does.Contain($"Gema de Afinación x{cost.AttunementGemQuantity}"));
             Assert.That(line, Does.Contain($"Sacrificio: valor {cost.MinimumSacrificeValue}"));
+        }
+
+        [Test]
+        public void CostLine_WritesEachMaterialByItsFullName()
+        {
+            Assert.That(SocketAltarRules.TryGetCost(1, out SocketAltarCost cost), Is.True);
+
+            Assert.That(SocketAltarText.CostLine(cost), Is.EqualTo("Fragmento Rúnico x2 + Gema de Afinación x1  |  Sacrificio: valor 200"));
         }
 
         [Test]
@@ -102,6 +134,7 @@ namespace Tests.EditMode.Presentation
         {
             Assert.That(SocketAltarText.MaterialLine("Fragmentos Rúnicos", 3, 5), Is.EqualTo("Fragmentos Rúnicos: 3 / 5"));
             Assert.That(SocketAltarText.ValueLine(350), Is.EqualTo("Valor 350"));
+            Assert.That(SocketAltarText.ValueLine(350, 200), Is.EqualTo("Valor 350 (mínimo 200)"));
         }
 
         // ---- the rule failures (rejections of the request and of the completion) ----------------------------------------------
@@ -109,7 +142,7 @@ namespace Tests.EditMode.Presentation
         [TestCase(SocketAltarFailure.InvalidRequest, "Solicitud inválida")]
         [TestCase(SocketAltarFailure.InvalidTarget, "Pieza inválida")]
         [TestCase(SocketAltarFailure.NotRepresentable, "Esta pieza no se puede modificar")]
-        [TestCase(SocketAltarFailure.MaximumReached, "Pieza en su máximo de ranuras")]
+        [TestCase(SocketAltarFailure.MaximumReached, "Esta pieza ya tiene el máximo de ranuras.")]
         [TestCase(SocketAltarFailure.InsufficientMaterials, "Materiales insuficientes")]
         [TestCase(SocketAltarFailure.InvalidSacrifice, "Sacrificio inválido")]
         [TestCase(SocketAltarFailure.SacrificeIsTarget, "Sacrificio inválido: es la misma pieza")]
@@ -136,7 +169,7 @@ namespace Tests.EditMode.Presentation
         public void Outcome_Completed_IsRanuraDesbloqueada()
         {
             Assert.That(SocketAltarText.Outcome(Event(SocketAltarOutcomeKind.Completed, SocketAltarOutcomeReason.None)),
-                Is.EqualTo("Ranura desbloqueada"));
+                Is.EqualTo("Ranura desbloqueada."));
         }
 
         [TestCase(SocketAltarOutcomeReason.Damage, "El ritual se interrumpió por daño. No se consumió nada.")]
@@ -168,9 +201,9 @@ namespace Tests.EditMode.Presentation
             Assert.That(SocketAltarText.Outcome(Event(SocketAltarOutcomeKind.Interrupted, reason)), Is.EqualTo("El ritual se interrumpió. No se consumió nada."));
         }
 
-        [TestCase(SocketAltarOutcomeReason.Reserved, "Altar en uso")]
-        [TestCase(SocketAltarOutcomeReason.Spent, "Altar agotado")]
-        [TestCase(SocketAltarOutcomeReason.OutOfRange, "Estás demasiado lejos del Altar")]
+        [TestCase(SocketAltarOutcomeReason.Reserved, "Altar en uso: otro jugador está realizando el ritual. Espera a que termine.")]
+        [TestCase(SocketAltarOutcomeReason.Spent, "Altar agotado: solo se puede usar una vez por Raid.")]
+        [TestCase(SocketAltarOutcomeReason.OutOfRange, "Estás demasiado lejos del Altar. Acércate para usarlo.")]
         [TestCase(SocketAltarOutcomeReason.Dead, "No puedes usar el Altar mientras estás abatido o muerto.")]
         [TestCase(SocketAltarOutcomeReason.Downed, "No puedes usar el Altar mientras estás abatido o muerto.")]
         [TestCase(SocketAltarOutcomeReason.Damage, "Solicitud inválida")]
@@ -182,7 +215,7 @@ namespace Tests.EditMode.Presentation
             Assert.That(SocketAltarText.Outcome(Event(SocketAltarOutcomeKind.Rejected, reason)), Is.EqualTo(expected));
         }
 
-        [TestCase(SocketAltarFailure.MaximumReached, "Pieza en su máximo de ranuras")]
+        [TestCase(SocketAltarFailure.MaximumReached, "Esta pieza ya tiene el máximo de ranuras.")]
         [TestCase(SocketAltarFailure.InsufficientMaterials, "Materiales insuficientes")]
         [TestCase(SocketAltarFailure.InvalidSacrifice, "Sacrificio inválido")]
         [TestCase(SocketAltarFailure.InsufficientSacrificeValue, "Valor de sacrificio insuficiente")]

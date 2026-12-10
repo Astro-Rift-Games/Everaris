@@ -283,7 +283,11 @@ public sealed class TownGemFusionSession : IDisposable
                 into.Add(new Candidate(list, item.Slot, item.LootId, item.GemInstance.InstanceId, _selected.Contains(item.GemInstance.InstanceId)));
     }
 
-    /// <summary>A gem catalog entry with a backend-issued identity, the only thing the backend accepts as fusion input.</summary>
+    /// <summary>
+    /// A conventional gem with a backend-issued identity: the only thing the Arcanist offers to the fusion. Elemental and special gems
+    /// never fuse (Doc 25 section 5), so they are not candidates and cannot be selected; a Perfect gem is offered and rejected by the rules.
+    /// </summary>
     private static bool IsFusableGem(in StashItem item) =>
-        item.IsValid && item.Amount == 1 && item.GemInstance.IsPresent && GemCatalogRules.TryGetEntry(item.LootId.Value, out _);
+        item.IsValid && item.Amount == 1 && item.GemInstance.IsPresent && GemCatalogRules.TryGetEntry(item.LootId.Value, out GemCatalogEntry entry) &&
+        GemCatalogRules.GetFamily(entry.Type) == GemFamily.Conventional;
 }

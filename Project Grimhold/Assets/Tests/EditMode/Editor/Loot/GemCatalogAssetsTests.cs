@@ -60,6 +60,13 @@ namespace Tests.EditMode.Loot
         }
 
         [Test]
+        public void EveryGemDescription_FollowsTheSocketingRuleOfItsType()
+        {
+            foreach (LootDefinition gem in _gemLoots)
+                Assert.That(gem.Description, Is.EqualTo(GemSocketGuidance.CatalogDescription(gem.GemDefinition.Type)), gem.Id);
+        }
+
+        [Test]
         public void SpecialGems_ExistOnlyAtGemSize()
         {
             GemDefinition[] specials = _gemLoots.Select(loot => loot.GemDefinition)

@@ -291,6 +291,9 @@ public sealed class RaidHudPresenter : MonoBehaviour
 
     public void SetFeedbackInputReader(PlayerInputReader reader) => _feedbackInputReader = reader;
     public void ShowNotice(string message) => _statusFeedbackView?.ShowNotice(message);
+
+    /// <summary>A notice that reports something that did not happen (a rejected socketing or Altar request): same channel, Negative colour role.</summary>
+    public void ShowRejectionNotice(string message) => _statusFeedbackView?.ShowNotice(message, negative: true);
     public void ShowInsufficientSprintFeedback() => _view?.PulseInsufficientStamina();
 
     private void OnConsumeConfirmed(LootId lootId)

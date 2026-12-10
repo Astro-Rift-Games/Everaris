@@ -18,6 +18,7 @@ public static class MerchantTradeFeedback
         MerchantTradeBlockReason.InsufficientOwnedUnits,
         MerchantTradeBlockReason.UnknownItem,
         MerchantTradeBlockReason.NotPurchasable,
+        MerchantTradeBlockReason.NotSellable,
         MerchantTradeBlockReason.Overflow,
         MerchantTradeBlockReason.EmptyDraft
     };
@@ -64,34 +65,81 @@ public static class MerchantTradeFeedback
         string item = FindItemName(block, viewModel);
         return block.Reason switch
         {
-            MerchantTradeBlockReason.SubmissionInFlight => "Transacción en curso...",
+            MerchantTradeBlockReason.SubmissionInFlight => "Transacción en curso…",
             MerchantTradeBlockReason.BuybackMustBeAlone => "La recompra se confirma por separado",
             MerchantTradeBlockReason.InsufficientCurrency =>
-                $"Oro insuficiente: faltan {viewModel?.CurrencyShortfall ?? 0}",
-            MerchantTradeBlockReason.CapacityExceeded => "Inventario lleno",
+                $"Oro insuficiente: te faltan {viewModel?.CurrencyShortfall ?? 0} Oro",
+            MerchantTradeBlockReason.CapacityExceeded => "Inventario lleno: libera espacio en el Inventario para recibir los objetos.",
             MerchantTradeBlockReason.InsufficientStock => WithItem("Stock insuficiente", item),
             MerchantTradeBlockReason.InsufficientOwnedUnits => WithItem("Unidades no disponibles", item),
             MerchantTradeBlockReason.UnknownItem => WithItem("Objeto inválido", item),
             MerchantTradeBlockReason.NotPurchasable => WithItem("Objeto no disponible para compra", item),
+            MerchantTradeBlockReason.NotSellable => WithItem("Este mercader no compra este objeto", item),
             MerchantTradeBlockReason.Overflow => "Valores fuera de rango",
             MerchantTradeBlockReason.EmptyDraft => "Agrega objetos a la transacción",
-            _ => "Transacción no disponible"
+            _ => "No se puede completar esta transacción. Revisa el carrito."
         };
     }
 
-    public static string DescribeResult(MerchantTransactionResult result) => result switch
+    /// <summary>
+    /// Explains a weekly gem offer: what is left of its weekly stock and when the stock resets (every Monday 00:00 UTC, Doc 23 section 11).
+    /// Empty for a row that is not a weekly offer. <paramref name="countdown"/> is the shop's own rotation countdown, when it has one.
+    /// </summary>
+    public static string DescribeWeeklyStock(MerchantShopRowViewModel row, string countdown)
+    {
+        if (!row.IsWeekly) return string.Empty;
+        string reset = "Se renueva el lunes a las 00:00 UTC" + (string.IsNullOrEmpty(countdown) ? "." : $" (en {countdown}).");
+        return (row.IsExhausted ? "Stock semanal agotado. " : $"Stock semanal: quedan {row.Available}. ") + reset;
+    }
+
+    /// <summary>
+    /// The one weekly gem in the cart, by name; null when the cart has none or several, because the server does not say which offer ran out
+    /// and the message must not guess.
+    /// </summary>
+    private static string SingleWeeklyGemInCart(MerchantShopViewModel viewModel)
+    {
+        if (viewModel == null) return null;
+        MerchantShopRowViewModel found = default;
+        int count = 0;
+        foreach (MerchantShopRowViewModel row in viewModel.MerchantRows)
+        {
+            if (!row.IsWeekly || row.DraftAmount <= 0) continue;
+            found = row;
+            count++;
+        }
+
+        if (count != 1) return null;
+        return found.Definition != null && !string.IsNullOrWhiteSpace(found.Definition.DisplayName) ? found.Definition.DisplayName : found.LootId.Value;
+    }
+
+    /// <summary>The factor of the repurchase price the backend applies (<c>buybackPriceMultiplier</c> of commerceConfig.json, applied as ceil(unit sale value x factor)); a test pins it to the pricing configuration.</summary>
+    public const float BuybackPriceMultiplier = 1.5f;
+
+    /// <summary>How the price of a repurchase row is set; empty for any other row.</summary>
+    public static string DescribeBuybackRule(MerchantShopRowViewModel row)
+    {
+        if (!row.IsBuyback) return string.Empty;
+        string factor = BuybackPriceMultiplier.ToString("0.##", System.Globalization.CultureInfo.InvariantCulture).Replace('.', ',');
+        return $"Recompra: pagas {factor} veces el Oro que recibiste al venderlo, redondeado hacia arriba por unidad.";
+    }
+
+    public static string DescribeResult(MerchantTransactionResult result) => DescribeResult(result, null);
+
+    public static string DescribeResult(MerchantTransactionResult result, MerchantShopViewModel viewModel) => result switch
     {
         MerchantTransactionResult.Success => "Transacción completada",
         MerchantTransactionResult.AlreadyApplied => "Transacción ya aplicada",
         MerchantTransactionResult.RejectedByMerchant => "El comerciante rechazó la transacción",
-        MerchantTransactionResult.RejectedByProfile => "Transacción rechazada: revisa Oro, objetos y espacio",
+        MerchantTransactionResult.RejectedByProfile =>
+            "La transacción no se pudo aplicar. Comprueba que tienes Oro, objetos y espacio suficientes y confirma de nuevo.",
         MerchantTransactionResult.PersistenceFailed => "No se pudo guardar la transacción",
         MerchantTransactionResult.SubmissionFailed => "No se pudo enviar la transacción",
         MerchantTransactionResult.NoResponse => "Sin respuesta del comerciante; puedes reintentar",
         MerchantTransactionResult.RotationExpired => "La rotación semanal ha cambiado. Por favor reconfirma tu carrito.",
-        MerchantTransactionResult.StockExhausted => "Se agotó el stock semanal de una gema; revisa tu carrito",
-        MerchantTransactionResult.InventoryFull => "No hay espacio en el Inventario para las gemas",
-        MerchantTransactionResult.MigrationRequired => "El inventario debe sincronizarse antes de comerciar gemas",
+        MerchantTransactionResult.StockExhausted => $"Se agotó el stock semanal de {SingleWeeklyGemInCart(viewModel) ?? "una gema"}; revisa tu carrito",
+        MerchantTransactionResult.InventoryFull => "Inventario lleno: libera espacio en el Inventario para recibir las gemas.",
+        MerchantTransactionResult.MigrationRequired =>
+            "Tu inventario usa una versión antigua y no admite esta operación. Avisa al equipo.",
         MerchantTransactionResult.ItemNotOffered => "Una gema del carrito ya no está en oferta; revisa tu carrito",
         _ => string.Empty
     };
@@ -107,7 +155,7 @@ public static class MerchantTradeFeedback
         }
 
         // Purchase blocks name merchant rows and sale blocks Inventory rows.
-        bool fromStock = block.Reason != MerchantTradeBlockReason.InsufficientOwnedUnits;
+        bool fromStock = block.Reason != MerchantTradeBlockReason.InsufficientOwnedUnits && block.Reason != MerchantTradeBlockReason.NotSellable;
         IReadOnlyList<MerchantShopRowViewModel> rows = fromStock ? viewModel.MerchantRows : viewModel.InventoryRows;
         foreach (MerchantShopRowViewModel row in rows)
         {

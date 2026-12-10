@@ -32,11 +32,11 @@ public class MerchantTradeFeedbackTests
     {
         string message = Describe(projectedCurrency: -40, new MerchantTradeBlock(MerchantTradeBlockReason.InsufficientCurrency));
 
-        Assert.That(message, Is.EqualTo("Oro insuficiente: faltan 40"));
+        Assert.That(message, Is.EqualTo("Oro insuficiente: te faltan 40 Oro"));
     }
 
-    [TestCase(MerchantTradeBlockReason.CapacityExceeded, "Inventario lleno")]
-    [TestCase(MerchantTradeBlockReason.SubmissionInFlight, "Transacción en curso...")]
+    [TestCase(MerchantTradeBlockReason.CapacityExceeded, "Inventario lleno: libera espacio en el Inventario para recibir los objetos.")]
+    [TestCase(MerchantTradeBlockReason.SubmissionInFlight, "Transacción en curso…")]
     [TestCase(MerchantTradeBlockReason.Overflow, "Valores fuera de rango")]
     [TestCase(MerchantTradeBlockReason.EmptyDraft, "Agrega objetos a la transacción")]
     public void TradeWideBlocks_HaveTheirMessage(MerchantTradeBlockReason reason, string expected)
@@ -58,6 +58,88 @@ public class MerchantTradeFeedbackTests
         string message = Describe(0, new MerchantTradeBlock(MerchantTradeBlockReason.InsufficientOwnedUnits, Hat));
 
         Assert.That(message, Is.EqualTo("Unidades no disponibles: placeholder_helmet"));
+    }
+
+    [Test]
+    public void ASaleTheMerchantDoesNotBuy_SaysSo_NotThatItCannotBePurchased()
+    {
+        string message = Describe(0, new MerchantTradeBlock(MerchantTradeBlockReason.NotSellable, Hat));
+
+        Assert.That(message, Is.EqualTo("Este mercader no compra este objeto: placeholder_helmet"));
+        Assert.That(message, Does.Not.Contain("compra:").And.Not.Contain("para compra"));
+    }
+
+    [Test]
+    public void TheRejectedByProfileResult_SaysWhatToCheckAndThatTheCartIsKept()
+    {
+        Assert.That(MerchantTradeFeedback.DescribeResult(MerchantTransactionResult.RejectedByProfile),
+            Is.EqualTo("La transacción no se pudo aplicar. Comprueba que tienes Oro, objetos y espacio suficientes y confirma de nuevo."));
+    }
+
+    [Test]
+    public void TheInventoryFullResult_UsesTheSameTextAsTheGemOperations() =>
+        Assert.That(MerchantTradeFeedback.DescribeResult(MerchantTransactionResult.InventoryFull),
+            Is.EqualTo("Inventario lleno: libera espacio en el Inventario para recibir las gemas."));
+
+    [Test]
+    public void TheMigrationResult_UsesNoInternalJargon() =>
+        Assert.That(MerchantTradeFeedback.DescribeResult(MerchantTransactionResult.MigrationRequired),
+            Is.EqualTo("Tu inventario usa una versión antigua y no admite esta operación. Avisa al equipo."));
+
+    [Test]
+    public void StockExhausted_NamesTheGem_WhenExactlyOneWeeklyGemIsInTheCart()
+    {
+        MerchantShopViewModel view = ViewWithWeeklyGems(Potion);
+
+        Assert.That(MerchantTradeFeedback.DescribeResult(MerchantTransactionResult.StockExhausted, view),
+            Is.EqualTo("Se agotó el stock semanal de CON_HEALTH_POTION; revisa tu carrito"));
+    }
+
+    [Test]
+    public void StockExhausted_DoesNotGuess_WhenSeveralWeeklyGemsOrNoneAreInTheCart()
+    {
+        string generic = "Se agotó el stock semanal de una gema; revisa tu carrito";
+
+        Assert.That(MerchantTradeFeedback.DescribeResult(MerchantTransactionResult.StockExhausted, ViewWithWeeklyGems(Potion, Hat)), Is.EqualTo(generic));
+        Assert.That(MerchantTradeFeedback.DescribeResult(MerchantTransactionResult.StockExhausted, ViewWithWeeklyGems()), Is.EqualTo(generic));
+        Assert.That(MerchantTradeFeedback.DescribeResult(MerchantTransactionResult.StockExhausted), Is.EqualTo(generic));
+        Assert.That(MerchantTradeFeedback.DescribeResult(MerchantTransactionResult.StockExhausted, null), Is.EqualTo(generic));
+    }
+
+    [Test]
+    public void WeeklyStockLine_SaysWhatRemainsAndWhenItResets()
+    {
+        var row = new MerchantShopRowViewModel(_potion, Potion, true, 30, 2, 0, 0, true, 2, isWeekly: true);
+        var exhausted = new MerchantShopRowViewModel(_potion, Potion, true, 30, 0, 0, 0, false, 0, isWeekly: true);
+        var permanent = new MerchantShopRowViewModel(_potion, Potion, true, 30, 2, 0, 0, true, 2);
+
+        Assert.That(MerchantTradeFeedback.DescribeWeeklyStock(row, "5d 1h 2m"),
+            Is.EqualTo("Stock semanal: quedan 2. Se renueva el lunes a las 00:00 UTC (en 5d 1h 2m)."));
+        Assert.That(MerchantTradeFeedback.DescribeWeeklyStock(row, string.Empty),
+            Is.EqualTo("Stock semanal: quedan 2. Se renueva el lunes a las 00:00 UTC."));
+        Assert.That(MerchantTradeFeedback.DescribeWeeklyStock(exhausted, "5d 1h 2m"),
+            Is.EqualTo("Stock semanal agotado. Se renueva el lunes a las 00:00 UTC (en 5d 1h 2m)."));
+        Assert.That(MerchantTradeFeedback.DescribeWeeklyStock(permanent, "5d 1h 2m"), Is.Empty);
+    }
+
+    [Test]
+    public void BuybackRule_ExplainsHowTheRepurchasePriceIsSet_OnlyForABuybackRow()
+    {
+        var buyback = new MerchantShopRowViewModel(_potion, Potion, true, 45, 1, 0, 0, true, 1, buybackEntryId: "entry-1");
+        var stock = new MerchantShopRowViewModel(_potion, Potion, true, 30, 2, 0, 0, true, 2);
+
+        Assert.That(MerchantTradeFeedback.DescribeBuybackRule(buyback),
+            Is.EqualTo("Recompra: pagas 1,5 veces el Oro que recibiste al venderlo, redondeado hacia arriba por unidad."));
+        Assert.That(MerchantTradeFeedback.DescribeBuybackRule(stock), Is.Empty);
+    }
+
+    [Test]
+    public void BuybackRule_QuotesTheMultiplierThatThePricingConfigurationUses()
+    {
+        var config = UnityEditor.AssetDatabase.LoadAssetAtPath<TownCommerceConfiguration>("Assets/Scriptable Objects/Commerce/TownCommerceConfiguration.asset");
+
+        Assert.That(config, Is.Not.Null);
+        Assert.That(MerchantTradeFeedback.BuybackPriceMultiplier, Is.EqualTo(config.BuybackPriceMultiplier));
     }
 
     [TestCase(MerchantTradeBlockReason.UnknownItem, "Objeto inválido: missing")]
@@ -84,7 +166,7 @@ public class MerchantTradeFeedbackTests
             new MerchantTradeBlock(MerchantTradeBlockReason.CapacityExceeded),
             new MerchantTradeBlock(MerchantTradeBlockReason.SubmissionInFlight));
 
-        Assert.That(MerchantTradeFeedback.DescribePrimaryBlock(view), Is.EqualTo("Transacción en curso..."));
+        Assert.That(MerchantTradeFeedback.DescribePrimaryBlock(view), Is.EqualTo("Transacción en curso…"));
     }
 
     [Test]
@@ -120,6 +202,15 @@ public class MerchantTradeFeedbackTests
         {
             Assert.That(MerchantTradeFeedback.DescribeResult(result), Is.Not.Empty, result.ToString());
         }
+    }
+
+    private MerchantShopViewModel ViewWithWeeklyGems(params LootId[] inCart)
+    {
+        var merchant = new List<MerchantShopRowViewModel>();
+        foreach (LootId id in inCart)
+            merchant.Add(new MerchantShopRowViewModel(id == Potion ? _potion : _hat, id, true, 30, 0, 1, 30, false, 1, isWeekly: true));
+        return new MerchantShopViewModel(true, 100, 100, 0, 0, 0, 1, 1, 10, true, false, false,
+            new MerchantTradeBlock[0], merchant, new List<MerchantShopRowViewModel>());
     }
 
     private string Describe(long projectedCurrency, MerchantTradeBlock block) =>

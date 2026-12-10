@@ -189,7 +189,7 @@ namespace Tests.EditMode.Presentation
             Assert.That(data.Tooltip.Details.Properties, Is.EqualTo(new[]
             {
                 new EquipmentTooltipProperty("Categoría", "Ofensiva"),
-                new EquipmentTooltipProperty("Efecto", "+10% velocidad de ataque"),
+                new EquipmentTooltipProperty("Efecto", "+10% velocidad de ataque (máx. 40% en total)"),
                 new EquipmentTooltipProperty("Efecto secundario", "Energía")
             }));
         }

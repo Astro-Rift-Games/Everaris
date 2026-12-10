@@ -5338,7 +5338,7 @@ MonoBehaviour:
   m_OnCullStateChanged:
     m_PersistentCalls:
       m_Calls: []
-  m_text: Coste
+  m_text: Costo
   m_isRightToLeft: 0
   m_fontAsset: {fileID: 11400000, guid: 121e096b1ca62004bacb6f9f411c8a8a, type: 2}
   m_sharedMaterial: {fileID: -8925093947729885429, guid: 121e096b1ca62004bacb6f9f411c8a8a, type: 2}
@@ -6337,6 +6337,7 @@ MonoBehaviour:
   _upgradePanel: {fileID: 1145239154656000317}
   _gemsTabButton: {fileID: 1591076241263318785}
   _gemPanel: {fileID: 3004289450689848211}
+  _gemEffectConfig: {fileID: 11400000, guid: 6a58bffd2801de34096fe0c403b6486b, type: 2}
   _rejectionPopup: {fileID: 9065148510560733898}
   OnTransactionResult:
     m_PersistentCalls:
@@ -10534,7 +10535,7 @@ MonoBehaviour:
   m_OnCullStateChanged:
     m_PersistentCalls:
       m_Calls: []
-  m_text: Coste
+  m_text: Costo
   m_isRightToLeft: 0
   m_fontAsset: {fileID: 11400000, guid: 121e096b1ca62004bacb6f9f411c8a8a, type: 2}
   m_sharedMaterial: {fileID: -8925093947729885429, guid: 121e096b1ca62004bacb6f9f411c8a8a, type: 2}

@@ -102,14 +102,14 @@ namespace Tests.EditMode.Presentation
 
             _presentation.SelectItem(0);
             _presentation.SelectItem(1);
-            Assert.That(_presentation.Current.PreviewText, Is.EqualTo("Selecciona 1 gema más"));
+            Assert.That(_presentation.Current.PreviewText, Is.EqualTo("Selecciona 1 gema más."));
             Assert.That(_presentation.Current.Rows.Count(r => r.IsSelected), Is.EqualTo(2));
             _presentation.SelectItem(2);
 
             var model = _presentation.Current;
             Assert.That(model.Subtitle, Is.EqualTo("3/3 gemas seleccionadas"));
             Assert.That(model.PreviewLines[0], Does.StartWith("Resultado: "));
-            Assert.That(model.PreviewLines, Does.Contain("Coste: 50 Oro"));
+            Assert.That(model.PreviewLines, Does.Contain("Costo: 50 Oro"));
             Assert.That(model.PreviewLines, Has.None.Contains("efecto secundario"));
             Assert.That(model.Costs.Select(c => (c.Label, c.Required, c.Owned, c.Affordable)), Is.EqualTo(new[] { ("Oro", 50, 500, true) }));
             Assert.That(model.HasBlockReason, Is.False);
@@ -119,12 +119,27 @@ namespace Tests.EditMode.Presentation
         }
 
         [Test]
+        public void Fusion_PreviewNamesTheThreeConsumedGems_ThenTheOriginRule_AndEndsWithTheWarning()
+        {
+            _presentation.SelectItem(0);
+            _presentation.SelectItem(1);
+            _presentation.SelectItem(2);
+
+            var model = _presentation.Current;
+            string consumed = model.PreviewLines.Single(l => l.StartsWith("Se consumen: "));
+            foreach (var row in model.Rows.Where(r => r.IsSelected)) Assert.That(consumed, Does.Contain(row.Title));
+            Assert.That(consumed, Is.EqualTo("Se consumen: " + string.Join(", ", model.Rows.Where(r => r.IsSelected).Select(r => r.Title))));
+            Assert.That(model.PreviewLines, Does.Contain("La nueva gema es de Origen Pueblo y no da XP al extraerla."));
+            Assert.That(model.PreviewLines.Last(), Is.EqualTo("Advertencia: las 3 gemas se consumen y no se pueden recuperar."));
+        }
+
+        [Test]
         public void Fusion_ThreeConventionalGems_Show15PercentSecondary()
         {
             SelectRows(Tier3);
 
-            Assert.That(_presentation.Current.PreviewLines, Does.Contain("15% de efecto secundario"));
-            Assert.That(_presentation.Current.PreviewLines, Does.Contain("Coste: 350 Oro"));
+            Assert.That(_presentation.Current.PreviewLines, Does.Contain("15% de probabilidad de obtener un efecto secundario"));
+            Assert.That(_presentation.Current.PreviewLines, Does.Contain("Costo: 350 Oro"));
         }
 
         [Test]
@@ -140,6 +155,16 @@ namespace Tests.EditMode.Presentation
             Assert.That(model.Costs, Is.Empty);
         }
 
+        // Audit C5: the irreversible consequence is the last thing read before confirming, so the confirm hint sits above the warnings.
+        private static void AssertConfirmingHintSitsAboveTheWarnings(System.Collections.Generic.IReadOnlyList<string> lines)
+        {
+            int hint = lines.ToList().IndexOf("Confirma para continuar. Cancelar no cambia nada.");
+            int firstWarning = lines.ToList().FindIndex(l => l.StartsWith("Advertencia:"));
+            Assert.That(hint, Is.GreaterThanOrEqualTo(0), "the confirming state shows the hint");
+            Assert.That(firstWarning, Is.GreaterThan(hint), "the warnings follow the hint");
+            Assert.That(lines.Last(), Does.StartWith("Advertencia:"));
+        }
+
         [Test]
         public async Task Fusion_PrimaryAsks_ThenConfirms_AndCancelBetweenChangesNothing()
         {
@@ -151,7 +176,7 @@ namespace Tests.EditMode.Presentation
             Assert.That(confirming.IsConfirming, Is.True);
             Assert.That(confirming.Primary, Is.EqualTo(MerchantGemViewModel.PrimaryAction.Confirm));
             Assert.That(confirming.PrimaryLabel, Is.EqualTo("Confirmar"));
-            Assert.That(confirming.PreviewLines.Last(), Is.EqualTo("Confirma para continuar. Cancelar no cambia nada."));
+            AssertConfirmingHintSitsAboveTheWarnings(confirming.PreviewLines);
             Assert.That(_remote.FuseCalls, Is.Zero, "the first click only previews");
 
             _presentation.Cancel();
@@ -169,7 +194,7 @@ namespace Tests.EditMode.Presentation
             await _presentation.PrimaryAsync();
 
             Assert.That(_remote.FuseCalls, Is.EqualTo(1));
-            Assert.That(_presentation.Current.Message, Is.EqualTo("Fusión completada: la gema nueva está en tu Inventario"));
+            Assert.That(_presentation.Current.Message, Is.EqualTo("Fusión completada: la gema nueva está en tu Inventario."));
             Assert.That(_presentation.Current.Feedback, Is.EqualTo(UpgradeFeedbackKind.Success));
             Assert.That(_presentation.Current.Subtitle, Is.EqualTo("0/3 gemas seleccionadas"));
         }
@@ -238,9 +263,9 @@ namespace Tests.EditMode.Presentation
             Assert.That(model.PreviewLines, Is.EqualTo(new[]
             {
                 "Recuperas 2 gemas en el Inventario, con sus efectos y registros.",
-                "Advertencia: el equipo se destruye, incluidas mejoras e imbución.",
-                "El equipo destruido no se puede recuperar.",
-                "Operación gratuita."
+                "Operación gratuita.",
+                "Advertencia: el equipo se destruye, incluidos escalados e imbución.",
+                "Advertencia: el equipo destruido no se puede recuperar."
             }));
             Assert.That(model.PrimaryLabel, Is.EqualTo("Extraer gemas"));
             Assert.That(model.CanPrimary, Is.True);
@@ -260,8 +285,35 @@ namespace Tests.EditMode.Presentation
 
             _presentation.SelectItem(0);
 
-            Assert.That(_presentation.Current.BlockReason, Is.EqualTo("Inventario sin espacio para recuperar todas las gemas (necesitas 2 espacios, hay 1 libres)"));
+            Assert.That(_presentation.Current.BlockReason, Is.EqualTo("Inventario lleno: libera espacio en el Inventario para recuperar las gemas (necesitas 2 espacios, hay 1 libres)."));
             Assert.That(_presentation.Current.CanPrimary, Is.False);
+        }
+
+        [Test]
+        public void Extraction_WithoutRoom_MarksTheRowUnavailable_AndNamesTheReasonInItsTooltip()
+        {
+            var next = _repository.Snapshot.Clone();
+            for (int slot = 0; slot < LocalProfileSnapshot.MaxLoadoutSlots; slot++)
+                if (next.Loadout.All(i => i.Slot != slot)) next.Loadout.Add(new StashItem(new LootId("RES_BLACK_IRON"), 1, slot));
+            Assert.That(_repository.TrySave(next, out string error), Is.True, error);
+            _presentation.SelectMode(MerchantGemOperation.Extraction);
+
+            MerchantUpgradeRowViewModel row = _presentation.Current.Rows[0];
+
+            Assert.That(row.IsAvailable, Is.False);
+            Assert.That(row.AvailabilityLabel, Is.EqualTo("No disponible\nInventario lleno: libera espacio en el Inventario para recuperar las gemas (necesitas 2 espacios, hay 1 libres)."));
+            Assert.That(row.TooltipBody, Does.EndWith(row.AvailabilityLabel));
+        }
+
+        [Test]
+        public void Extraction_WithRoom_KeepsTheRowAvailable_WithoutAReason()
+        {
+            _presentation.SelectMode(MerchantGemOperation.Extraction);
+
+            MerchantUpgradeRowViewModel row = _presentation.Current.Rows[0];
+
+            Assert.That(row.IsAvailable, Is.True);
+            Assert.That(row.AvailabilityLabel, Is.EqualTo("Disponible"));
         }
 
         [Test]
@@ -271,7 +323,8 @@ namespace Tests.EditMode.Presentation
             _presentation.SelectItem(0);
             await _presentation.PrimaryAsync();
             Assert.That(_presentation.Current.Primary, Is.EqualTo(MerchantGemViewModel.PrimaryAction.Confirm));
-            var rapier = _store.GetLoadout().Single(i => i.Instance != null);
+            AssertConfirmingHintSitsAboveTheWarnings(_presentation.Current.PreviewLines);
+            var rapier =_store.GetLoadout().Single(i => i.Instance != null);
             _remote.Replies.Enqueue(GemOperationRemote.Reply.Success(new GemOperationResult
             {
                 revision = 8, loadout = Data(new[] { Gem(Swiftness, 2, 0x201), Gem(Swiftness, 3, 0x202) }.Concat(_store.GetLoadout().Where(i => i.Instance == null))),
@@ -283,7 +336,7 @@ namespace Tests.EditMode.Presentation
             Assert.That(_remote.ExtractCalls, Is.EqualTo(1));
             Assert.That(_remote.PieceRequests[0].instanceId, Is.EqualTo(rapier.Instance.InstanceId));
             Assert.That(_presentation.Current.Rows, Is.Empty);
-            Assert.That(_presentation.Current.Message, Is.EqualTo("Gemas recuperadas en el Inventario; el equipo se destruyó"));
+            Assert.That(_presentation.Current.Message, Is.EqualTo("Gemas recuperadas en el Inventario; el equipo se destruyó."));
             Assert.That(_presentation.Current.PreviewText, Is.EqualTo(MerchantGemOperationText.NoPiecesHint));
         }
 
@@ -297,8 +350,8 @@ namespace Tests.EditMode.Presentation
             Assert.That(_presentation.Current.PreviewLines, Is.EqualTo(new[]
             {
                 "Se destruirán 2 gemas instaladas; el equipo se conserva",
-                "Las gemas destruidas no se pueden recuperar.",
-                "Operación gratuita."
+                "Operación gratuita.",
+                "Advertencia: las gemas destruidas no se pueden recuperar."
             }));
             Assert.That(_catalog.TryGet("rapier", out var rapier), Is.True);
             Assert.That(_presentation.Current.Subtitle, Is.EqualTo(rapier.DisplayName), "the selected piece is named");

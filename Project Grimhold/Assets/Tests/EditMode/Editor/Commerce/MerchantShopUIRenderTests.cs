@@ -65,9 +65,9 @@ public class MerchantShopUIRenderTests
         _ui.Bind(_intentions);
 
         Assert.That(Text("_currencyText"), Is.EqualTo("100 -> 50"));
-        Assert.That(Text("_purchaseTotalText"), Is.EqualTo("Compra: 60"));
-        Assert.That(Text("_saleTotalText"), Is.EqualTo("Venta: 10"));
-        Assert.That(Text("_balanceText"), Is.EqualTo("Balance: -50 a pagar"));
+        Assert.That(Text("_purchaseTotalText"), Is.EqualTo("Compra: 60 Oro"));
+        Assert.That(Text("_saleTotalText"), Is.EqualTo("Venta: 10 Oro"));
+        Assert.That(Text("_balanceText"), Is.EqualTo("Balance: -50 Oro a pagar"));
         Assert.That(Text("_capacityText"), Is.EqualTo("Espacio: 2/20 -> 3/20"));
         Assert.That(Text("_feedbackText"), Is.Empty);
         Assert.That(Field<Button>("_confirmButton").interactable, Is.True);
@@ -85,7 +85,7 @@ public class MerchantShopUIRenderTests
             new MerchantTradeBlock(MerchantTradeBlockReason.InsufficientCurrency)));
 
         Assert.That(Field<Button>("_confirmButton").interactable, Is.False);
-        Assert.That(Text("_feedbackText"), Is.EqualTo("Oro insuficiente: faltan 40"));
+        Assert.That(Text("_feedbackText"), Is.EqualTo("Oro insuficiente: te faltan 40 Oro"));
     }
 
     [Test]
@@ -101,8 +101,8 @@ public class MerchantShopUIRenderTests
         Assert.That(Highlight(Rows("_inventoryRows")[0]).activeSelf, Is.False);
         Assert.That(Text("_detailName"), Is.EqualTo(_potion.name));
         Assert.That(Text("_detailPropertiesText"), Is.EqualTo(EquipmentTooltipPresentationBuilder.Build(_potion).Body));
-        Assert.That(Text("_unitPriceText"), Is.EqualTo("30"));
-        Assert.That(Text("_lineTotalText"), Is.EqualTo("60"));
+        Assert.That(Text("_unitPriceText"), Is.EqualTo("30 Oro"));
+        Assert.That(Text("_lineTotalText"), Is.EqualTo("60 Oro"));
         Assert.That(Text("_lineStateText"), Is.EqualTo("Compra agregada: 2"));
         Assert.That(Text("_quantityText"), Is.EqualTo("2"));
         Assert.That(Text("_actionButtonText"), Is.EqualTo("Actualizar"));
@@ -120,7 +120,7 @@ public class MerchantShopUIRenderTests
         Select(Hat, isMerchantStock: false);
 
         Assert.That(Text("_lineStateText"), Is.EqualTo("Sin agregar"));
-        Assert.That(Text("_lineTotalText"), Is.EqualTo("5"));
+        Assert.That(Text("_lineTotalText"), Is.EqualTo("5 Oro"));
         Assert.That(Text("_actionButtonText"), Is.EqualTo("Agregar"));
         Assert.That(Field<Button>("_actionButton").interactable, Is.True);
         Assert.That(Field<Button>("_removeLineButton").interactable, Is.False);
@@ -151,12 +151,12 @@ public class MerchantShopUIRenderTests
         typeof(MerchantShopUI).GetMethod("OnIncreaseQuantityClicked", PrivateInstance).Invoke(_ui, null);
 
         Assert.That(Text("_quantityText"), Is.EqualTo("2"));
-        Assert.That(Text("_lineTotalText"), Is.EqualTo("10"));
+        Assert.That(Text("_lineTotalText"), Is.EqualTo("10 Oro"));
     }
 
-    [TestCase(110, "Balance: +10 a favor")]
-    [TestCase(100, "Balance: 0 sin cambio")]
-    [TestCase(40, "Balance: -60 a pagar")]
+    [TestCase(110, "Balance: +10 Oro a favor")]
+    [TestCase(100, "Balance: 0 Oro sin cambio")]
+    [TestCase(40, "Balance: -60 Oro a pagar")]
     public void Balance_NamesItsDirectionBesidesItsSign(long projectedCurrency, string expected)
     {
         _ui.Bind(_intentions);
@@ -214,7 +214,7 @@ public class MerchantShopUIRenderTests
             new MerchantTradeBlock(MerchantTradeBlockReason.SubmissionInFlight)));
         Select(Potion, isMerchantStock: true);
 
-        Assert.That(Text("_feedbackText"), Is.EqualTo("Transacción en curso..."));
+        Assert.That(Text("_feedbackText"), Is.EqualTo("Transacción en curso…"));
         foreach (string button in new[] { "_confirmButton", "_clearButton", "_actionButton", "_removeLineButton", "_increaseQtyButton", "_decreaseQtyButton" })
         {
             Assert.That(Field<Button>(button).interactable, Is.False, button);
@@ -363,6 +363,101 @@ public class MerchantShopUIRenderTests
         StoreItemUI slot = Rows("_merchantRows")[0];
         Assert.That(SlotText(slot, "_amountText"), Is.Empty);
         Assert.That(SlotText(slot, "_priceText"), Is.EqualTo("30"));
+    }
+
+    [Test]
+    public void AWeeklyGemOffer_ExplainsItsRemainingStockAndWhenItResets()
+    {
+        _ui.Bind(_intentions);
+        var merchant = new List<MerchantShopRowViewModel>
+        {
+            new MerchantShopRowViewModel(_potion, Potion, true, 30, 3, 0, 0, true, 3, isWeekly: true)
+        };
+        _ui.Present(new MerchantShopViewModel(true, 100, 100, 0, 0, 0, 2, 2, 20, false, false, false,
+            new[] { new MerchantTradeBlock(MerchantTradeBlockReason.EmptyDraft) }, merchant, new List<MerchantShopRowViewModel>(),
+            rotationCountdown: "5d 12h 30m"));
+
+        Select(Potion, isMerchantStock: true);
+
+        Assert.That(Text("_detailName"), Does.EndWith(" [Semanal]"));
+        Assert.That(Text("_detailDescription"), Does.EndWith("Stock semanal: quedan 3. Se renueva el lunes a las 00:00 UTC (en 5d 12h 30m)."));
+    }
+
+    [Test]
+    public void ABuybackRow_ExplainsHowItsPriceIsSet()
+    {
+        _ui.Bind(_intentions);
+        var merchant = new List<MerchantShopRowViewModel>
+        {
+            new MerchantShopRowViewModel(_potion, Potion, true, 45, 1, 0, 0, true, 1, buybackEntryId: "sale-1")
+        };
+        _ui.Present(new MerchantShopViewModel(true, 100, 100, 0, 0, 0, 2, 2, 20, false, false, false,
+            new[] { new MerchantTradeBlock(MerchantTradeBlockReason.EmptyDraft) }, merchant, new List<MerchantShopRowViewModel>()));
+
+        typeof(MerchantShopUI).GetMethod("OnRowSelected", PrivateInstance).Invoke(_ui, new object[] { Potion, true, "sale-1" });
+
+        Assert.That(Text("_detailDescription"), Does.EndWith(MerchantTradeFeedback.DescribeBuybackRule(merchant[0])));
+        Assert.That(Text("_detailDescription"), Does.Contain("1,5 veces el Oro que recibiste"));
+    }
+
+    [Test]
+    public void AnExhaustedWeeklyGemOffer_SaysTheStockIsGoneUntilTheReset()
+    {
+        _ui.Bind(_intentions);
+        var merchant = new List<MerchantShopRowViewModel>
+        {
+            new MerchantShopRowViewModel(_potion, Potion, true, 30, 0, 0, 0, false, 0, isWeekly: true)
+        };
+        _ui.Present(new MerchantShopViewModel(true, 100, 100, 0, 0, 0, 2, 2, 20, false, false, false,
+            new[] { new MerchantTradeBlock(MerchantTradeBlockReason.EmptyDraft) }, merchant, new List<MerchantShopRowViewModel>(),
+            rotationCountdown: "1d 2h 3m"));
+
+        Select(Potion, isMerchantStock: true);
+
+        Assert.That(Text("_detailDescription"), Does.EndWith("Stock semanal agotado. Se renueva el lunes a las 00:00 UTC (en 1d 2h 3m)."));
+    }
+
+    [Test]
+    public void SelectingAGemOffer_ShowsItsEffectAndItsCap_FromTheConfiguredGemEffects()
+    {
+        LootDefinition gem = Tests.EditMode.Equipment.GemTestFactory.CreateLoot(GemType.Swiftness, GemSize.Fragment, out GemDefinition definition);
+        try
+        {
+            var gemId = new LootId(gem.Id);
+            _ui.Bind(_intentions);
+            _ui.Present(new MerchantShopViewModel(true, 100, 100, 0, 0, 0, 2, 2, 20, false, false, false,
+                new[] { new MerchantTradeBlock(MerchantTradeBlockReason.EmptyDraft) },
+                new List<MerchantShopRowViewModel> { new MerchantShopRowViewModel(gem, gemId, true, 50, 3, 0, 0, true, 3, isWeekly: true) },
+                new List<MerchantShopRowViewModel>()));
+
+            Select(gemId, isMerchantStock: true);
+
+            Assert.That(Text("_detailPropertiesText"), Does.Contain("Categoría: Ofensiva"));
+            Assert.That(Text("_detailPropertiesText"), Does.Contain("Efecto: +4% velocidad de ataque (máx. 40% en total)"));
+            Assert.That(Text("_detailType"), Is.EqualTo("Gema convencional · Fragmento"), "the type line is Spanish, never the enum name");
+            Assert.That(Text("_detailRarity"), Is.EqualTo("Rareza: Común"));
+        }
+        finally
+        {
+            Object.DestroyImmediate(gem);
+            Object.DestroyImmediate(definition);
+        }
+    }
+
+    [Test]
+    public void TheShopCarriesTheGemEffectConfig_SoTheEffectOfAnOfferIsNeverSilentlyMissing() =>
+        Assert.That(Field<GemEffectConfig>("_gemEffectConfig"), Is.Not.Null, "assigned on MerchantShopUI.prefab");
+
+    [Test]
+    public void ARowThatIsNotWeekly_KeepsItsPlainDescription()
+    {
+        _ui.Bind(_intentions);
+        _ui.Present(View(potionDraft: 0, projectedCurrency: 100, canConfirm: false,
+            new MerchantTradeBlock(MerchantTradeBlockReason.EmptyDraft)));
+
+        Select(Potion, isMerchantStock: true);
+
+        Assert.That(Text("_detailDescription"), Is.EqualTo(_potion.Description));
     }
 
     [Test]

@@ -143,7 +143,7 @@ namespace Tests.PlayMode.Presentation
             Assert.That(HoverProperties(FindOccupiedSlot(StashPanel())), Is.EqualTo(new[]
             {
                 new EquipmentTooltipProperty("Categoría", "Ofensiva"),
-                new EquipmentTooltipProperty("Efecto", "+10% velocidad de ataque"),
+                new EquipmentTooltipProperty("Efecto", "+10% velocidad de ataque (máx. 40% en total)"),
                 new EquipmentTooltipProperty("Efecto secundario", "Energía")
             }));
             Assert.That(HoverProperties(FindOccupiedSlot(LoadoutPanel())), Is.EqualTo(new[]
@@ -894,7 +894,7 @@ namespace Tests.PlayMode.Presentation
             _catalog.TryGet("rapier", out var pieceDefinition);
             Assert.That(ShownTexts(modal), Does.Contain(gemDefinition.DisplayName));
             Assert.That(ShownTexts(modal), Does.Contain(pieceDefinition.DisplayName));
-            Assert.That(ShownTexts(modal), Does.Contain("Es permanente"));
+            Assert.That(ShownTexts(modal), Does.Contain("Es permanente."));
             Assert.That(ShownTexts(modal), Does.Contain("Ranuras: 0/1 → 1/1"));
             Assert.That(_remote.Calls, Is.Empty);
             Assert.That(_store.GetStash().Single().Amount, Is.EqualTo(2));
@@ -905,7 +905,7 @@ namespace Tests.PlayMode.Presentation
             Assert.That(source.GetComponent<Button>().IsInteractable(), Is.False);
             Assert.That(_store.GetStash().Single().Amount, Is.EqualTo(2));
             Assert.That(modal.IsOpen, Is.True, "the modal stays open while the request is in flight");
-            Assert.That(ShownTexts(modal), Does.Contain("Incrustando gema…"));
+            Assert.That(ShownTexts(modal), Does.Contain("Engarzando gema…"));
             Assert.That(modal.transform.Find("Modal/Confirm").GetComponent<Button>().interactable, Is.False);
             Assert.That(modal.transform.Find("Modal/Cancel").GetComponent<Button>().interactable, Is.False);
             gate.SetResult(true);
@@ -914,7 +914,7 @@ namespace Tests.PlayMode.Presentation
             Assert.That(_store.GetLoadout().Single().Instance.Modifiers.Value.TryGetGemSocket(0, out var socket), Is.True);
             Assert.That(socket.GemLootId, Is.EqualTo(new LootId("GEM_AGILITY_FRAGMENT")));
             Assert.That(modal.IsOpen, Is.True, "the modal stays open with the outcome until it is closed");
-            Assert.That(ShownTexts(modal), Does.Contain("Gema incrustada"));
+            Assert.That(ShownTexts(modal), Does.Contain("Gema engarzada."));
             Assert.That(modal.transform.Find("Modal/Close").gameObject.activeSelf, Is.True);
             Assert.That(modal.transform.Find("Modal/Confirm").gameObject.activeSelf, Is.False);
             modal.transform.Find("Modal/Close").GetComponent<Button>().onClick.Invoke();
@@ -936,7 +936,7 @@ namespace Tests.PlayMode.Presentation
             modal.transform.Find("Modal/Confirm").GetComponent<Button>().onClick.Invoke();
             for (int frame = 0; frame < 5; frame++) yield return null;
             Assert.That(modal.IsOpen, Is.True);
-            Assert.That(ShownTexts(modal), Does.Contain("Gema incrustada"));
+            Assert.That(ShownTexts(modal), Does.Contain("Gema engarzada."));
 
             var keyboard = InputSystem.AddDevice<Keyboard>();
             try
@@ -990,7 +990,7 @@ namespace Tests.PlayMode.Presentation
             source.OnPointerClick(new PointerEventData(null) { button = PointerEventData.InputButton.Right });
             var menu = _instance.GetComponentInChildren<RaidLootContextMenuView>(true);
             var action = menu.GetComponentsInChildren<RaidLootContextActionButton>(true).FirstOrDefault(a =>
-                a.gameObject.activeSelf && a.GetComponentInChildren<TMPro.TMP_Text>(true).text == "Incrustar");
+                a.gameObject.activeSelf && a.GetComponentInChildren<TMPro.TMP_Text>(true).text == "Engarzar");
             Assert.That(action, Is.Not.Null);
             Assert.That(menu.GetComponentsInChildren<TMPro.TMP_Text>(true).Any(t => t.text == "Mover todo al Inventario"), Is.True);
             action.GetComponent<Button>().onClick.Invoke();
@@ -1018,7 +1018,7 @@ namespace Tests.PlayMode.Presentation
             var modal = _instance.GetComponentInChildren<GemInstallConfirmationView>(true);
             Assert.That(modal != null && modal.IsOpen, Is.False);
             Assert.That(_instance.GetComponentsInChildren<TMPro.TMP_Text>(true)
-                .Any(t => t.gameObject.activeSelf && t.text == "Esta arma no tiene ranuras libres"), Is.True);
+                .Any(t => t.gameObject.activeSelf && t.text == "Esta pieza no tiene ranuras desbloqueadas. El Herrero desbloquea las dos primeras; el Altar de la Dungeon, las demás."), Is.True);
             Assert.That(_store.GetStash().Single().Amount, Is.EqualTo(2));
         }
 
@@ -1082,7 +1082,7 @@ namespace Tests.PlayMode.Presentation
             LoadoutPanel().GetAuthoredSlot(2).OnPointerClick(new PointerEventData(null) { button = PointerEventData.InputButton.Right });
             var menu = _instance.GetComponentInChildren<RaidLootContextMenuView>(true);
             var action = menu.GetComponentsInChildren<RaidLootContextActionButton>(true).Single(a =>
-                a.gameObject.activeSelf && a.GetComponentInChildren<TMPro.TMP_Text>(true).text == "Incrustar");
+                a.gameObject.activeSelf && a.GetComponentInChildren<TMPro.TMP_Text>(true).text == "Engarzar");
             action.GetComponent<Button>().onClick.Invoke();
             ClickButton(GetButton("_stashNextPage"));
             var target = StashPanel().GetAuthoredSlot(3);

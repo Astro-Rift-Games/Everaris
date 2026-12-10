@@ -21,6 +21,7 @@ public sealed class SocketAltarPresenter : MonoBehaviour
     private SocketAltarPanelView _view;
     private SocketAltarSession _session;
     private Action<string> _hudNotice;
+    private Action<string> _hudRejection;
     private PlayerInteractionNetworkController _interaction;
     private PlayerCharacter _character;
     private PlayerInputReader _input;
@@ -38,17 +39,18 @@ public sealed class SocketAltarPresenter : MonoBehaviour
     public SocketAltarPanelView View => _view;
 
     /// <summary>
-    /// Binds the presenter to the local avatar. <paramref name="hudNotice"/> is the non-blocking Raid HUD notice
-    /// (<c>RaidHudPresenter.ShowNotice</c>: unscaled time, a few seconds, no input capture) and the one channel of every Altar message: a refused
-    /// Interact, a rejected or interrupted ritual and a completed ritual.
+    /// Binds the presenter to the local avatar. The two delegates are the non-blocking Raid HUD notice (unscaled time, a few seconds, no input
+    /// capture) and the one channel of every Altar message: <paramref name="hudNotice"/> a completed ritual (<c>RaidHudPresenter.ShowNotice</c>)
+    /// and <paramref name="hudRejection"/> a refused Interact and a rejected or interrupted ritual (<c>RaidHudPresenter.ShowRejectionNotice</c>,
+    /// the Negative colour role paired with the words).
     /// </summary>
     public void Bind(NetworkRunner runner, NetworkObject avatar, PlayerLootReceiver receiver,
         PlayerWeaponEquipmentNetworkController equipment, PlayerInteractionNetworkController interaction, PlayerCharacter character,
-        PlayerInputReader input, Action<string> hudNotice)
+        PlayerInputReader input, Action<string> hudNotice, Action<string> hudRejection)
     {
         Unbind();
         if (runner == null || avatar == null || receiver == null || equipment == null || interaction == null || character == null ||
-            input == null || hudNotice == null)
+            input == null || hudNotice == null || hudRejection == null)
         {
             Debug.LogError($"{nameof(SocketAltarPresenter)} has missing dependencies.", this);
             return;
@@ -62,6 +64,7 @@ public sealed class SocketAltarPresenter : MonoBehaviour
         _character = character;
         _input = input;
         _hudNotice = hudNotice;
+        _hudRejection = hudRejection;
         _session = new SocketAltarSession(new SocketAltarBackpackAdapter(receiver), new SocketAltarEquipmentAdapter(equipment));
         _session.Changed += OnSessionChanged;
         _session.Notice += OnNotice;
@@ -110,6 +113,7 @@ public sealed class SocketAltarPresenter : MonoBehaviour
         _avatar = null;
         _character = null;
         _hudNotice = null;
+        _hudRejection = null;
         _isBound = false;
     }
 
@@ -166,7 +170,7 @@ public sealed class SocketAltarPresenter : MonoBehaviour
         {
             // Spent or reserved by another player: the interaction prompt only pulsed, so the reason is told here.
             if (interactionEvent.FailureReason == InteractionFailureReason.TargetUnavailable)
-                _hudNotice?.Invoke(SocketAltarText.InteractionRejected(altar.PromptState));
+                _hudRejection?.Invoke(SocketAltarText.InteractionRejected(altar.PromptState));
             return;
         }
 
@@ -204,7 +208,7 @@ public sealed class SocketAltarPresenter : MonoBehaviour
         if (!_session.IsOpen) ReleaseSuppression();
     }
 
-    private void OnNotice(string message) => _hudNotice?.Invoke(message);
+    private void OnNotice(string message, bool isRejection) => (isRejection ? _hudRejection : _hudNotice)?.Invoke(message);
 
     private void OnOutcomeObserved(SocketAltarOutcomeEvent outcome) => _session?.Observe(outcome);
 

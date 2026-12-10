@@ -42,6 +42,36 @@ public sealed class MerchantShopGemTabPrefabTests
     }
 
     [Test]
+    public void TheCostColumnHeaders_ReadCosto_NotCoste_InTheGemAndUpgradePanels()
+    {
+        var prefab = AssetDatabase.LoadAssetAtPath<GameObject>(PrefabPath);
+        string[] texts = prefab.GetComponentsInChildren<TMP_Text>(true).Select(t => t.text).ToArray();
+
+        Assert.That(texts, Has.None.EqualTo("Coste"));
+        Assert.That(texts.Count(t => t == "Costo"), Is.EqualTo(2), "one header per panel (Mejoras and Gemas)");
+    }
+
+    [Test]
+    public void TheGemAndUpgradePanels_LabelTheirTooltipValueAsObjectValue_BesideTheirGoldPrices()
+    {
+        var prefab = AssetDatabase.LoadAssetAtPath<GameObject>(PrefabPath);
+        GameObject instance = Object.Instantiate(prefab);
+        try
+        {
+            var ui = instance.GetComponent<MerchantShopUI>();
+            foreach (string panelField in new[] { "_gemPanel", "_upgradePanel" })
+            {
+                var panel = Field<MonoBehaviour>(ui, panelField);
+                Assert.That(panel, Is.Not.Null, panelField);
+                var tooltip = Field<EquipmentTooltipView>(panel, "_tooltipView");
+                panel.GetType().GetMethod("Awake", BindingFlags.Instance | BindingFlags.NonPublic).Invoke(panel, null);
+                Assert.That(tooltip.ValueLabel, Is.EqualTo("Valor de objeto"), panelField);
+            }
+        }
+        finally { Object.DestroyImmediate(instance); }
+    }
+
+    [Test]
     public void TradeContent_StaysTheFourTradeObjects_WithoutTheGemPanel()
     {
         var ui = Load();

@@ -70,7 +70,7 @@ public sealed class TownMerchantRejectionPopupPlayModeTests
 
         Assert.That(popup.IsOpen, Is.True);
         Assert.That(popup.TitleText, Is.EqualTo("No se pudo completar la transacción"));
-        Assert.That(popup.BodyText, Is.EqualTo("Transacción rechazada: revisa Oro, objetos y espacio"));
+        Assert.That(popup.BodyText, Is.EqualTo("La transacción no se pudo aplicar. Comprueba que tienes Oro, objetos y espacio suficientes y confirma de nuevo."));
         Assert.That(EventSystemSelection(), Is.SameAs(AcknowledgeButton(popup).gameObject), "Focus goes to the only button.");
 
         AcknowledgeButton(popup).onClick.Invoke();

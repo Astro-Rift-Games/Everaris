@@ -469,7 +469,7 @@ public sealed class LocalPlayerHudBinder : NetworkBehaviour
                 transform,
                 _quickSlots,
                 _lootSplitController,
-                _raidHudPresenter.ShowNotice);
+                _raidHudPresenter.ShowRejectionNotice);
 
             if (_menuPresenter != null)
             {
@@ -492,7 +492,8 @@ public sealed class LocalPlayerHudBinder : NetworkBehaviour
                     _interactionController,
                     _playerCharacter,
                     inputReader,
-                    _raidHudPresenter.ShowNotice);
+                    _raidHudPresenter.ShowNotice,
+                    _raidHudPresenter.ShowRejectionNotice);
             }
         }
     }

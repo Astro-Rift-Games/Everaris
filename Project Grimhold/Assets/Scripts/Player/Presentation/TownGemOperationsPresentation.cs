@@ -187,14 +187,15 @@ public sealed class TownGemOperationsPresentation : IMerchantGemIntentions, IDis
         {
             if (preview.Rules.CanFuse)
             {
-                lines.AddRange(MerchantGemOperationText.FusionPreviewLines(OutputName(preview.OutputLootId), preview.GoldCost, preview.SecondaryPercent));
+                lines.AddRange(MerchantGemOperationText.FusionPreviewLines(OutputName(preview.OutputLootId), preview.GoldCost, preview.SecondaryPercent,
+                    SelectedTitles(rows)));
                 int owned = (int)Math.Min(int.MaxValue, preview.Gold);
                 costs.Add(new UpgradeCostLine("Oro", preview.GoldCost, owned, preview.Gold >= preview.GoldCost, string.Empty));
             }
             if (!preview.CanConfirm)
                 block = MerchantGemOperationText.FusionBlockMessage(preview.Block, preview.SelectedCount, (int)Math.Min(int.MaxValue, preview.MissingGold));
         }
-        if (_fusion.IsConfirming) lines.Add(ConfirmingHint);
+        if (_fusion.IsConfirming) AddConfirmingHint(lines);
 
         MerchantGemViewModel.PrimaryAction primary = _fusion.CanRetry ? MerchantGemViewModel.PrimaryAction.Retry :
             _fusion.IsConfirming ? MerchantGemViewModel.PrimaryAction.Confirm : MerchantGemViewModel.PrimaryAction.Begin;
@@ -204,6 +205,13 @@ public sealed class TownGemOperationsPresentation : IMerchantGemIntentions, IDis
             _fusion.MessageKind, primary, PrimaryLabel(primary), canPrimary,
             !_fusion.IsPending && (_fusion.SelectedCount > 0 || _fusion.IsConfirming || _fusion.CanRetry),
             _fusion.IsPending, _fusion.IsConfirming, false);
+    }
+
+    private static List<string> SelectedTitles(MerchantUpgradeRowViewModel[] rows)
+    {
+        var titles = new List<string>(GemFusionRules.GemsRequired);
+        foreach (MerchantUpgradeRowViewModel row in rows) if (row.IsSelected) titles.Add(row.Title);
+        return titles;
     }
 
     private MerchantGemViewModel BuildPiece(MerchantGemViewModel.Mode[] modes)
@@ -228,7 +236,7 @@ public sealed class TownGemOperationsPresentation : IMerchantGemIntentions, IDis
             else block = MerchantGemOperationText.PieceBlockMessage(preview.Reason, preview.GemCount, preview.AvailableSlots);
         }
         else lines.Add(_targets.Count == 0 ? MerchantGemOperationText.NoPiecesHint : MerchantGemOperationText.SelectPieceHint);
-        if (_pieces.IsConfirming) lines.Add(ConfirmingHint);
+        if (_pieces.IsConfirming) AddConfirmingHint(lines);
 
         MerchantGemViewModel.PrimaryAction primary = _pieces.CanRetry ? MerchantGemViewModel.PrimaryAction.Retry :
             _pieces.IsConfirming ? MerchantGemViewModel.PrimaryAction.Confirm : MerchantGemViewModel.PrimaryAction.Begin;
@@ -267,10 +275,10 @@ public sealed class TownGemOperationsPresentation : IMerchantGemIntentions, IDis
             if (!preview.CanConfirm)
                 block = MerchantGemOperationText.ImbueBlockMessage(preview.Reason, (int)Math.Min(int.MaxValue, preview.MissingGold));
         }
-        if (_imbue.IsConfirming) lines.Add(ConfirmingHint);
+        if (_imbue.IsConfirming) AddConfirmingHint(lines);
 
         string subtitle = hasPiece && hasGem ? PieceName(piece.LootId) + " + " + GemName(gem.LootId) :
-            hasPiece ? PieceName(piece.LootId) : hasGem ? GemName(gem.LootId) : MerchantGemOperationText.SelectImbueHint;
+            hasPiece ? PieceName(piece.LootId) : hasGem ? GemName(gem.LootId) : MerchantGemOperationText.ImbueScopeNote;
         MerchantGemViewModel.PrimaryAction primary = _imbue.CanRetry ? MerchantGemViewModel.PrimaryAction.Retry :
             _imbue.IsConfirming ? MerchantGemViewModel.PrimaryAction.Confirm : MerchantGemViewModel.PrimaryAction.Begin;
         bool canPrimary = !_imbue.IsPending && (primary != MerchantGemViewModel.PrimaryAction.Begin || preview.CanConfirm);
@@ -290,6 +298,14 @@ public sealed class TownGemOperationsPresentation : IMerchantGemIntentions, IDis
 
     private const string ImbueTitle = "Imbución elemental";
     private const string ConfirmingHint = "Confirma para continuar. Cancelar no cambia nada.";
+
+    /// <summary>Audit C5: the irreversible consequence is the last line read before confirming, so the hint goes above the first warning.</summary>
+    private static void AddConfirmingHint(List<string> lines)
+    {
+        int firstWarning = lines.FindIndex(l => l.StartsWith("Advertencia:", StringComparison.Ordinal));
+        if (firstWarning < 0) lines.Add(ConfirmingHint);
+        else lines.Insert(firstWarning, ConfirmingHint);
+    }
 
     private string PrimaryLabel(MerchantGemViewModel.PrimaryAction primary) => primary switch
     {
@@ -312,8 +328,12 @@ public sealed class TownGemOperationsPresentation : IMerchantGemIntentions, IDis
     {
         string name = PieceName(target.LootId);
         string subtitle = target.GemCount == 0 ? "Sin gemas instaladas" : MerchantGemOperationText.GemCount(target.GemCount) + " instaladas";
-        bool available = _pieces.Preview(target).CanConfirm;
-        string availability = available ? "Disponible" : "No disponible";
+        TownGemPieceOperationSession.PiecePreview preview = _pieces.Preview(target);
+        bool available = preview.CanConfirm;
+        // A disabled row says why in its tooltip, in the words the block shows once the row is selected.
+        string availability = available
+            ? "Disponible"
+            : "No disponible\n" + MerchantGemOperationText.PieceBlockMessage(preview.Reason, preview.GemCount, preview.AvailableSlots);
         LootDefinition definition = null;
         _catalog?.TryGet(target.LootId.Value, out definition);
         return new MerchantUpgradeRowViewModel(target.IsEquipped ? name + " (Equipado)" : name, isSelected, name, subtitle,

@@ -91,7 +91,7 @@ namespace Tests.EditMode.Presentation
         {
             Assert.That(MerchantGemTabPolicy.Label(MerchantGemOperation.Imbuing), Is.EqualTo("Imbuir"));
             Assert.That(MerchantGemOperationText.PendingMessage(MerchantGemOperation.Imbuing), Is.EqualTo("Imbuyendo equipo…"));
-            Assert.That(MerchantGemOperationText.SuccessMessage(MerchantGemOperation.Imbuing), Is.EqualTo("Imbución aplicada; la gema se consumió"));
+            Assert.That(MerchantGemOperationText.SuccessMessage(MerchantGemOperation.Imbuing), Is.EqualTo("Imbución aplicada; la gema se consumió."));
             Assert.That(MerchantGemOperationText.ConfirmLabel(MerchantGemOperation.Imbuing), Is.EqualTo("Imbuir"));
         }
 
@@ -102,9 +102,9 @@ namespace Tests.EditMode.Presentation
             {
                 "Recuperas 2 gemas en el Inventario, con sus efectos y registros.",
                 "La pieza se desequipa.",
-                "Advertencia: el equipo se destruye, incluidas mejoras e imbución.",
-                "El equipo destruido no se puede recuperar.",
-                "Operación gratuita."
+                "Operación gratuita.",
+                "Advertencia: el equipo se destruye, incluidos escalados e imbución.",
+                "Advertencia: el equipo destruido no se puede recuperar."
             }));
         }
 
@@ -114,9 +114,9 @@ namespace Tests.EditMode.Presentation
             Assert.That(MerchantGemOperationText.ExtractionPreviewLines(1, equipped: false), Is.EqualTo(new[]
             {
                 "Recuperas 1 gema en el Inventario, con sus efectos y registros.",
-                "Advertencia: el equipo se destruye, incluidas mejoras e imbución.",
-                "El equipo destruido no se puede recuperar.",
-                "Operación gratuita."
+                "Operación gratuita.",
+                "Advertencia: el equipo se destruye, incluidos escalados e imbución.",
+                "Advertencia: el equipo destruido no se puede recuperar."
             }));
         }
 
@@ -129,9 +129,9 @@ namespace Tests.EditMode.Presentation
             Assert.That(MerchantGemOperationText.PendingMessage(MerchantGemOperation.Fusion), Is.EqualTo("Fusionando gemas…"));
             Assert.That(MerchantGemOperationText.PendingMessage(MerchantGemOperation.Extraction), Is.EqualTo("Extrayendo gemas…"));
             Assert.That(MerchantGemOperationText.PendingMessage(MerchantGemOperation.Removal), Is.EqualTo("Destruyendo gemas…"));
-            Assert.That(MerchantGemOperationText.SuccessMessage(MerchantGemOperation.Fusion), Is.EqualTo("Fusión completada: la gema nueva está en tu Inventario"));
-            Assert.That(MerchantGemOperationText.SuccessMessage(MerchantGemOperation.Extraction), Is.EqualTo("Gemas recuperadas en el Inventario; el equipo se destruyó"));
-            Assert.That(MerchantGemOperationText.SuccessMessage(MerchantGemOperation.Removal), Is.EqualTo("Gemas destruidas; el equipo se conserva"));
+            Assert.That(MerchantGemOperationText.SuccessMessage(MerchantGemOperation.Fusion), Is.EqualTo("Fusión completada: la gema nueva está en tu Inventario."));
+            Assert.That(MerchantGemOperationText.SuccessMessage(MerchantGemOperation.Extraction), Is.EqualTo("Gemas recuperadas en el Inventario; el equipo se destruyó."));
+            Assert.That(MerchantGemOperationText.SuccessMessage(MerchantGemOperation.Removal), Is.EqualTo("Gemas destruidas; el equipo se conserva."));
             Assert.That(MerchantGemOperationText.ConfirmLabel(MerchantGemOperation.Fusion), Is.EqualTo("Fusionar"));
             Assert.That(MerchantGemOperationText.ConfirmLabel(MerchantGemOperation.Extraction), Is.EqualTo("Extraer gemas"));
             Assert.That(MerchantGemOperationText.ConfirmLabel(MerchantGemOperation.Removal), Is.EqualTo("Destruir gemas"));
@@ -141,9 +141,9 @@ namespace Tests.EditMode.Presentation
         public void OutcomeMessage_UsesTheTextOfTheOperationThatRan()
         {
             Assert.That(MerchantGemOperationText.OutcomeMessage(StashTransferOutcome.Success(1), MerchantGemOperation.Imbuing),
-                Is.EqualTo("Imbución aplicada; la gema se consumió"));
+                Is.EqualTo("Imbución aplicada; la gema se consumió."));
             Assert.That(MerchantGemOperationText.OutcomeMessage(StashTransferOutcome.Success(1), MerchantGemOperation.Removal),
-                Is.EqualTo("Gemas destruidas; el equipo se conserva"));
+                Is.EqualTo("Gemas destruidas; el equipo se conserva."));
         }
 
         // --- Backend error codes ----------------------------------------------------------------------------------------
@@ -155,8 +155,8 @@ namespace Tests.EditMode.Presentation
                 Is.EqualTo("La gema debe ser elemental: Fuego, Hielo, Electricidad o Tóxico"));
             Assert.That(MerchantGemOperationText.FailureMessage(BackendErrorUtility.ImbuePieceNotEligible),
                 Is.EqualTo("Esta pieza no se puede imbuir: solo armas físicas, escudos y armaduras"));
-            Assert.That(MerchantGemOperationText.FailureMessage("GEM_NOT_ELEMENTAL"), Is.Not.EqualTo("El servidor rechazó la operación"));
-            Assert.That(MerchantGemOperationText.FailureMessage("IMBUE_PIECE_NOT_ELIGIBLE"), Is.Not.EqualTo("El servidor rechazó la operación"));
+            Assert.That(MerchantGemOperationText.FailureMessage("GEM_NOT_ELEMENTAL"), Is.Not.EqualTo("No se pudo completar la operación. Vuelve a iniciar sesión o contacta con soporte."));
+            Assert.That(MerchantGemOperationText.FailureMessage("IMBUE_PIECE_NOT_ELIGIBLE"), Is.Not.EqualTo("No se pudo completar la operación. Vuelve a iniciar sesión o contacta con soporte."));
         }
 
         [TestCase("GEM_NOT_ELEMENTAL")]
@@ -170,7 +170,7 @@ namespace Tests.EditMode.Presentation
             Assert.That(MerchantGemOperationText.FailureMessage("INSUFFICIENT_FUNDS"), Is.EqualTo("Oro insuficiente para esta operación"));
             Assert.That(MerchantGemOperationText.FailureMessage("GEM_NOT_AVAILABLE"), Is.EqualTo("El objeto ya no está disponible"));
             Assert.That(MerchantGemOperationText.FailureMessage("GEM_REMOVE_WRONG_MERCHANT"), Is.EqualTo("El Herrero no trabaja con armas mágicas"));
-            Assert.That(MerchantGemOperationText.FailureMessage("SOMETHING_ELSE"), Is.EqualTo("El servidor rechazó la operación"));
+            Assert.That(MerchantGemOperationText.FailureMessage("SOMETHING_ELSE"), Is.EqualTo("No se pudo completar la operación. Vuelve a iniciar sesión o contacta con soporte."));
         }
 
         // --- Block reasons and preview lines ---------------------------------------------------------------------------
@@ -183,9 +183,9 @@ namespace Tests.EditMode.Presentation
                 Is.EqualTo("La gema debe ser elemental: Fuego, Hielo, Electricidad o Tóxico"));
             Assert.That(MerchantGemOperationText.ImbueBlockMessage(GemImbuingRules.Reason.PieceNotEligible, 0),
                 Is.EqualTo("Esta pieza no se puede imbuir: solo armas físicas, escudos y armaduras"));
-            Assert.That(MerchantGemOperationText.ImbueBlockMessage(GemImbuingRules.Reason.InsufficientGold, 200), Is.EqualTo("Oro insuficiente: te faltan 200"));
+            Assert.That(MerchantGemOperationText.ImbueBlockMessage(GemImbuingRules.Reason.InsufficientGold, 200), Is.EqualTo("Oro insuficiente: te faltan 200 Oro"));
             Assert.That(MerchantGemOperationText.ImbueBlockMessage(GemImbuingRules.Reason.MigrationRequired, 0),
-                Is.EqualTo("El inventario debe sincronizarse antes de operar con gemas"));
+                Is.EqualTo("Tu inventario usa una versión antigua y no admite esta operación. Avisa al equipo."));
 
             var reasons = Enum.GetValues(typeof(GemImbuingRules.Reason)).Cast<GemImbuingRules.Reason>().Where(r => r != GemImbuingRules.Reason.None).ToArray();
             Assert.That(reasons.Select(r => MerchantGemOperationText.ImbueBlockMessage(r, 1)).Distinct().Count(), Is.EqualTo(reasons.Length),
@@ -201,9 +201,9 @@ namespace Tests.EditMode.Presentation
             {
                 "Resultado: Hielo II",
                 "Efecto: +9% de daño de Hielo",
-                "Coste: 150 Oro",
+                "Costo: 150 Oro",
                 "Se consume: Esquirla de Hielo",
-                "Éxito 100%."
+                "La imbución dura hasta que la reemplaces o la pieza se destruya."
             }));
         }
 
@@ -225,10 +225,10 @@ namespace Tests.EditMode.Presentation
             {
                 "Resultado: Hielo I",
                 "Efecto: +5% de daño de Hielo",
-                "Coste: 50 Oro",
+                "Costo: 50 Oro",
                 "Se consume: Fragmento de Hielo",
-                "Advertencia: reemplaza la imbución Fuego III; se pierden su elemento y nivel sin devolución.",
-                "Éxito 100%."
+                "La imbución dura hasta que la reemplaces o la pieza se destruya.",
+                "Advertencia: reemplaza la imbución Fuego III; se pierden su elemento y nivel sin devolución."
             }));
         }
     }

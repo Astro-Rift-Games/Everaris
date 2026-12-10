@@ -418,6 +418,15 @@ commit paths (`TryCommitTrade`, `TryApplyBuyback`) still never mint a gem (`Cann
 profile takes the instances (id, Origin `town`, secondary effect) from the server response through `ApplyBuybackAcknowledgement`, which
 hydrates the whole snapshot. Every gem is its own instance (`StackMax = 1`), so a stack of N gems is N slots.
 
+**Merchant copy (gem UI P2).** Every gold amount reads `N Oro` (shop unit price, line total, Compra, Venta, Balance, shortfalls); the detail of a
+weekly gem offer ends with `Stock semanal: quedan N. Se renueva el lunes a las 00:00 UTC (en <cuenta atrás>).` (or `Stock semanal agotado.`);
+`MerchantTradeBlockReason.NotSellable` is a sale line the merchant does not buy (it was `NotPurchasable`, worded as a purchase); a
+`StockExhausted` result names the gem only when exactly one weekly gem is in the cart (the server does not say which offer ran out);
+the load failure of the gem offers says to reopen the merchant (the session refetches when it is created). The detail of a gem offer shows
+its category, effect and cap through `MerchantShopUI._gemEffectConfig` (assigned on `MerchantShopUI.prefab`).
+
+**Merchant copy (gem UI P3).** The detail of a buyback row ends with the price rule (`MerchantTradeFeedback.DescribeBuybackRule`: `Recompra: pagas 1,5 veces el Oro que recibiste al venderlo, redondeado hacia arriba por unidad.`); the factor is `MerchantTradeFeedback.BuybackPriceMultiplier`, pinned by a test to the pricing configuration's `BuybackPriceMultiplier` (the backend applies `ceil(unit sale value x factor)`). A disabled row of the Gemas or Mejoras list explains itself in its tooltip: `No disponible` / `Bloqueado` followed by the block reasons the selected operation would show, one per line. Glossary of the gem and merchant copy: neutral Spanish with tú, `Engarzar` (never `Incrustar`), `Costo`, `Listo` (the Ready lock), `…` instead of three dots, no English words inside copy, and a final period on hints and success messages (pending texts end in `…`). The inventory-migration refusal says what happened (`Tu inventario usa una versión antigua y no admite esta operación. Avisa al equipo.`) and never promises that logging in again fixes it: the migration runs from server scripts.
+
 **Result codes with their own message.** `StashOperationResult` and `MerchantTransactionResult` gained `StockExhausted`, `ItemNotOffered`,
 the inventory-migration result and, for the trade, `InventoryFull`; `RotationExpired` already existed and now reaches its message instead
 of the generic rejection. `MerchantTradeFeedback.DescribeResult` gives each its own Spanish message. The backend codes `STOCK_EXHAUSTED`,

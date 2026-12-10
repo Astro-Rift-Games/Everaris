@@ -219,11 +219,24 @@ namespace Tests.EditMode.Presentation
             Assert.That(raised, Is.Empty);
         }
 
+        [Test]
+        public void Select_WhileTheEquipmentIsStillLoading_SaysToWait_NotThatTheInventoryIsOld()
+        {
+            var next = _repository.Snapshot.Clone(); next.RequiresEquipmentHydration = true;
+            Assert.That(_repository.TrySave(next, out _), Is.True);
+
+            Assert.That(_session.Select(Target(_armor), NpcUpgradeOperation.ArmorLevel), Is.False);
+            Assert.That(_session.Message, Is.EqualTo("Tu inventario aún se está cargando. Espera un momento y vuelve a intentarlo."));
+            Assert.That(_remote.Calls, Is.Zero);
+        }
+
         [TestCase("INSUFFICIENT_FUNDS", "Oro insuficiente para esta mejora")]
         [TestCase("INSUFFICIENT_MATERIALS", "Faltan materiales en el Inventario; los del Stash no se usan para mejorar.")]
         [TestCase("UPGRADE_LIMIT_REACHED", NpcUpgradeMessages.NpcLimit)]
-        [TestCase("REVISION_CONFLICT", "El inventario cambió. Vuelve a intentarlo")]
-        [TestCase("SOMETHING_UNKNOWN", "El servidor rechazó la mejora")]
+        [TestCase("REVISION_CONFLICT", "El inventario cambió. Prepara la mejora de nuevo.")]
+        [TestCase("TRANSACTION_RETENTION_EXCEEDED", "La solicitud caducó. Prepara la mejora de nuevo.")]
+        [TestCase("RESERVATION_PENDING", "Tu inventario está reservado para una Raid y no se puede modificar. Espera a que termine la Raid.")]
+        [TestCase("SOMETHING_UNKNOWN", "No se pudo completar la operación. Vuelve a iniciar sesión o contacta con soporte.")]
         public async Task Rejection_LeavesLocalStateUnchanged_WithExplicitMessage(string code, string message)
         {
             Assert.That(_session.Select(Target(_armor), NpcUpgradeOperation.ArmorLevel), Is.True);
@@ -270,8 +283,12 @@ namespace Tests.EditMode.Presentation
 
             Assert.That(_remote.Calls, Is.EqualTo(1));
             Assert.That(reconcile.Calls, Is.EqualTo(1));
-            Assert.That(session.Message, Is.EqualTo(code == "REVISION_CONFLICT"
-                ? "El inventario cambió. Vuelve a intentarlo" : "No se pudo confirmar la mejora; el inventario se sincronizó"));
+            Assert.That(session.Message, Is.EqualTo(code switch
+            {
+                "REVISION_CONFLICT" => "El inventario cambió. Prepara la mejora de nuevo.",
+                "INVALID_INVENTORY" => "El servidor no aceptó el estado de tu inventario. Prepara la mejora de nuevo; si se repite, vuelve a iniciar sesión.",
+                _ => "No se pudo confirmar la mejora; el inventario se sincronizó"
+            }));
         }
 
         [Test]
@@ -590,7 +607,13 @@ namespace Tests.EditMode.Presentation
             _store.ReconcileRemoteState(InventoryWith(currency: 0, runes: 1), null, _catalog, null);
             using var presentation = new TownUpgradePresentation(_session, _catalog);
             Assert.That(presentation.Current.Rows.Select(r => r.IsAvailable), Is.EqualTo(new[] { false, false }));
-            Assert.That(presentation.Current.Rows.Select(r => r.AvailabilityLabel), Is.EqualTo(new[] { "Bloqueado", "Bloqueado" }));
+            // A blocked row says why, in the words of the block reasons of its operations, one per line under "Bloqueado".
+            foreach (var row in presentation.Current.Rows)
+            {
+                Assert.That(row.AvailabilityLabel, Does.StartWith("Bloqueado\n"));
+                Assert.That(row.AvailabilityLabel, Does.Contain("Oro insuficiente"));
+                Assert.That(row.TooltipBody, Does.EndWith(row.AvailabilityLabel));
+            }
         }
 
         [Test]
@@ -679,7 +702,7 @@ namespace Tests.EditMode.Presentation
 
         [Test]
         public void BuildLockedMessage_NamesTheReadyButton() =>
-            Assert.That(TownUpgradeSession.BuildLockedMessage, Is.EqualTo("Cancela Ready para mejorar equipamiento"));
+            Assert.That(TownUpgradeSession.BuildLockedMessage, Is.EqualTo("Cancela Listo para mejorar equipamiento."));
 
         private string Name(LootId id) => _catalog.TryGet(id.Value, out var d) ? d.DisplayName : id.Value;
 

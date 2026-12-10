@@ -228,7 +228,7 @@ public sealed class SocketAltarPanelView : MonoBehaviour
     private string SacrificeLabel(in SocketAltarSacrificeOption option)
     {
         _builder.Clear();
-        _builder.Append(option.Name).Append("\n<size=70%>").Append(SocketAltarText.ValueLine(option.Value));
+        _builder.Append(option.Name).Append("\n<size=70%>").Append(SocketAltarText.ValueLine(option.Value, option.MinimumValue));
         if (!option.IsSelectable)
             _builder.Append("  |  <color=#").Append(UpgradeUiPalette.RichHex(UpgradeUiPalette.Warning)).Append('>').Append(option.UnavailableReason).Append("</color>");
         return _builder.Append("</size>").ToString();

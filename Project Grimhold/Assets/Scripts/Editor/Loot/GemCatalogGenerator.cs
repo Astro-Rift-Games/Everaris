@@ -152,9 +152,7 @@ public static class GemCatalogGenerator
         var serialized = new SerializedObject(loot);
         serialized.FindProperty("_id").stringValue = entry.Id;
         serialized.FindProperty("_displayName").stringValue = entry.DisplayName;
-        serialized.FindProperty("_description").stringValue = family == GemFamily.Elemental
-            ? "No se engasta: se consume para imbuir."
-            : "Se engasta de forma permanente en un arma.";
+        serialized.FindProperty("_description").stringValue = GemSocketGuidance.CatalogDescription(entry.Type);
         serialized.FindProperty("_icon").objectReferenceValue = targets.Icon;
         serialized.FindProperty("_worldSprite").objectReferenceValue = targets.WorldSprite;
         // intValue, not enumValueIndex: LootCategory has obsolete aliases that shift the enum index.

@@ -9,12 +9,13 @@ using System;
 public static class SocketAltarText
 {
     public const string Title = "Altar de ranuras";
-    public const string MaximumReached = "Máximo de ranuras alcanzado";
+    public const string MaximumReached = "Esta pieza ya tiene el máximo de ranuras.";
     public const string InsufficientValueReason = "Valor insuficiente";
-    public const string SacrificeWarning = "El sacrificio destruye la pieza con todas sus gemas, ranuras, mejoras e imbución.";
+    public const string SacrificeWarning =
+        "Advertencia: el sacrificio destruye la pieza con todas sus gemas, ranuras, escalados e imbución, y no se puede deshacer. Solo se pueden sacrificar piezas de la mochila, no las equipadas.";
     public const string RitualInProgress = "Ritual en curso…";
     public const string RequestingRitual = "Iniciando ritual…";
-    public const string Completed = "Ranura desbloqueada";
+    public const string Completed = "Ranura desbloqueada.";
     public const string FragmentsLabel = "Fragmentos Rúnicos";
     public const string AttunementGemsLabel = "Gemas de Afinación";
     public const string TargetHeader = "PIEZA";
@@ -27,10 +28,15 @@ public static class SocketAltarText
     public const string BackpackLabel = "Mochila";
     public const string SelectPiece = "Seleccionar una pieza";
     public const string SelectSacrifice = "Seleccionar la pieza a sacrificar";
-    public const string ReadyToStart = "Todo listo para el ritual";
-    public const string RequestNotSent = "No se pudo iniciar el ritual";
+    /// <summary>Ready to start: the duration (from the rule) and what interrupts the ritual, said before the player starts it.</summary>
+    public static readonly string ReadyToStart =
+        $"Todo listo. El ritual dura {SocketAltarRules.RitualDurationSeconds} s: se interrumpe si recibes daño, te alejas del Altar, caes abatido o lo cancelas, y entonces no se consume nada.";
+    public const string RequestNotSent = "No se pudo iniciar el ritual. Vuelve a intentarlo; si se repite, cierra el panel y acércate de nuevo al Altar.";
     public const string NothingConsumed = "No se consumió nada.";
     private const string DownedOrDeadRejection = "No puedes usar el Altar mientras estás abatido o muerto.";
+    /// <summary>Why the Altar cannot be used and what to do: said where the player reads a reason (status line, notices), never as the interaction label.</summary>
+    public const string SpentExplanation = "Altar agotado: solo se puede usar una vez por Raid.";
+    public const string ReservedExplanation = "Altar en uso: otro jugador está realizando el ritual. Espera a que termine.";
     public const string NoPieces = "No hay piezas con ranuras";
     public const string NoSacrifices = "No hay piezas para sacrificar";
 
@@ -43,13 +49,16 @@ public static class SocketAltarText
     /// </summary>
     public static string CostLine(in SocketAltarCost cost) => !cost.IsResolved
         ? string.Empty
-        : $"Fragmentos x{cost.FragmentQuantity} + Gemas x{cost.AttunementGemQuantity}  |  Sacrificio: valor {cost.MinimumSacrificeValue}";
+        : $"Fragmento Rúnico x{cost.FragmentQuantity} + Gema de Afinación x{cost.AttunementGemQuantity}  |  Sacrificio: valor {cost.MinimumSacrificeValue}";
 
     /// <summary>"Fragmentos Rúnicos: 3 / 5": what the backpack holds against what the next socket requires.</summary>
     public static string MaterialLine(string label, int owned, int required) => $"{label}: {owned} / {required}";
 
     /// <summary>"Valor 350": the instance value of a piece offered as the sacrifice.</summary>
     public static string ValueLine(int value) => $"Valor {value}";
+
+    /// <summary>"Valor 350 (mínimo 200)": the value of a sacrifice and the minimum the next socket asks for.</summary>
+    public static string ValueLine(int value, int minimum) => minimum > 0 ? $"Valor {value} (mínimo {minimum})" : ValueLine(value);
 
     /// <summary>The prompt of the Altar interaction in each of its three states.</summary>
     public static string Prompt(SocketAltarPromptState state) => state switch
@@ -67,9 +76,9 @@ public static class SocketAltarText
     /// <summary>Short message of an Altar interaction the pipeline rejected, from the Altar state read when the rejection arrived.</summary>
     public static string InteractionRejected(SocketAltarPromptState state) => state switch
     {
-        SocketAltarPromptState.Available => "Altar no disponible",
-        SocketAltarPromptState.Reserved => Prompt(SocketAltarPromptState.Reserved),
-        SocketAltarPromptState.Spent => Prompt(SocketAltarPromptState.Spent),
+        SocketAltarPromptState.Available => "No puedes usar el Altar ahora. Vuelve a intentarlo en un momento.",
+        SocketAltarPromptState.Reserved => ReservedExplanation,
+        SocketAltarPromptState.Spent => SpentExplanation,
         _ => throw new ArgumentOutOfRangeException(nameof(state), state, "Unknown socket Altar prompt state.")
     };
 
@@ -87,7 +96,7 @@ public static class SocketAltarText
         SocketAltarFailure.InvalidRequest => "Solicitud inválida",
         SocketAltarFailure.InvalidTarget => "Pieza inválida",
         SocketAltarFailure.NotRepresentable => "Esta pieza no se puede modificar",
-        SocketAltarFailure.MaximumReached => "Pieza en su máximo de ranuras",
+        SocketAltarFailure.MaximumReached => MaximumReached,
         SocketAltarFailure.InsufficientMaterials => "Materiales insuficientes",
         SocketAltarFailure.InvalidSacrifice => "Sacrificio inválido",
         SocketAltarFailure.SacrificeIsTarget => "Sacrificio inválido: es la misma pieza",
@@ -129,9 +138,9 @@ public static class SocketAltarText
 
     private static string Rejection(SocketAltarOutcomeReason reason, SocketAltarFailure failure) => reason switch
     {
-        SocketAltarOutcomeReason.Reserved => Prompt(SocketAltarPromptState.Reserved),
-        SocketAltarOutcomeReason.Spent => Prompt(SocketAltarPromptState.Spent),
-        SocketAltarOutcomeReason.OutOfRange => "Estás demasiado lejos del Altar",
+        SocketAltarOutcomeReason.Reserved => ReservedExplanation,
+        SocketAltarOutcomeReason.Spent => SpentExplanation,
+        SocketAltarOutcomeReason.OutOfRange => "Estás demasiado lejos del Altar. Acércate para usarlo.",
         SocketAltarOutcomeReason.Dead => DownedOrDeadRejection,
         SocketAltarOutcomeReason.Downed => DownedOrDeadRejection,
         SocketAltarOutcomeReason.RuleRejected => RuleFailureOrInvalid(failure),

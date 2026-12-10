@@ -12,7 +12,7 @@ public sealed class TownLootGemInstallContextActionProvider : ILootContextAction
     public void CollectActions(in LootContextActionContext context, List<LootContextActionDescriptor> actions)
     {
         if (actions == null || !context.IsValid || !context.Definition.IsSocketableGem || _session == null) return;
-        actions.Add(new LootContextActionDescriptor(InstallId, "Incrustar", !_session.LocksMutations, this));
+        actions.Add(new LootContextActionDescriptor(InstallId, "Engarzar", !_session.LocksMutations, this));
     }
     public bool TryExecute(LootContextActionId id, in LootContextActionContext context) =>
         id == InstallId && context.IsValid && context.Definition.IsSocketableGem &&

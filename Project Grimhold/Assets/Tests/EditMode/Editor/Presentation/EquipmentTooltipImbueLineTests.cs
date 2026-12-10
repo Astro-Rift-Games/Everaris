@@ -150,16 +150,16 @@ namespace Tests.EditMode.Presentation
             Assert.That(presentation.Details, Is.EqualTo(definitionOnly.Details));
         }
 
-        [TestCase("shield", GemSocketPieceKind.Shield)]
-        [TestCase("heavy_armor_breastplate", GemSocketPieceKind.Chest)]
-        public void APieceWithSocketsAndNoImbuing_KeepsExactlyItsSocketLine(string loot, GemSocketPieceKind kind)
+        [TestCase("shield", GemSocketPieceKind.Shield, 4)]
+        [TestCase("heavy_armor_breastplate", GemSocketPieceKind.Chest, 5)]
+        public void APieceWithSocketsAndNoImbuing_KeepsExactlyItsSocketLine(string loot, GemSocketPieceKind kind, int maximum)
         {
             Assert.That(_catalog.TryGet(loot, out LootDefinition definition), Is.True);
             string definitionOnly = EquipmentTooltipPresentationBuilder.Build(definition).Body;
 
             EquipmentTooltipPresentation presentation = BuildPiece(loot, kind, 2, default);
 
-            Assert.That(presentation.Body, Is.EqualTo(definitionOnly + NewLine + "Ranuras: 2 (vacías)"));
+            Assert.That(presentation.Body, Is.EqualTo(definitionOnly + NewLine + $"Ranuras: 2/{maximum} (2 libres)"));
         }
 
         // --- Fixture ---------------------------------------------------------------------------------------------------------

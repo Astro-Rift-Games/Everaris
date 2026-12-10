@@ -70,7 +70,7 @@ public static class EquipmentTooltipPresentationBuilder
 
         Sheet sheet = BuildWeaponBaseStatistics(weapon);
         sheet.Property("Escalado", FormatScaling(instance));
-        AddGemSockets(sheet, ReadGemSockets(instance), catalog, gemEffects);
+        AddGemSockets(sheet, ReadGemSockets(instance), GemSocketRules.MaxSockets(GemSocketPieceKind.Weapon), catalog, gemEffects);
         AddImbue(sheet, instance.Imbue, isWeapon: true);
         sheet.Property("Daño efectivo", FormatNumber(effectiveDamage));
         return Present(definition, Composed.Functional(title, sheet));
@@ -155,6 +155,7 @@ public static class EquipmentTooltipPresentationBuilder
             return Present(definition, statistics);
         }
 
+        GemSocketRules.TryGetPieceKind(definition.Category, out GemSocketPieceKind pieceKind);
         if (socketCount > 0)
         {
             var sockets = new WeaponGemSocket[socketCount];
@@ -167,7 +168,7 @@ public static class EquipmentTooltipPresentationBuilder
                 }
             }
 
-            AddGemSockets(statistics.Sheet, sockets, catalog, gemEffects);
+            AddGemSockets(statistics.Sheet, sockets, GemSocketRules.MaxSockets(pieceKind), catalog, gemEffects);
         }
 
         AddImbue(statistics.Sheet, instance.Imbue, isWeapon: false);
@@ -196,7 +197,7 @@ public static class EquipmentTooltipPresentationBuilder
             sheet.Property(GemCategoryLabel, GemInstallPreview.LabelFor(category));
         }
 
-        if (GemEffectText.TryDescribe(definition, gemEffects, out string effect))
+        if (GemEffectText.TryDescribeWithCap(definition, gemEffects, out string effect))
         {
             sheet.Property(GemEffectLabel, effect);
         }
@@ -404,12 +405,12 @@ public static class EquipmentTooltipPresentationBuilder
     /// <paramref name="gemEffects"/> is supplied, by one property per installed conventional gem with its effect (Doc 25
     /// section 8). Without a table only the socket property is added.
     /// </summary>
-    private static void AddGemSockets(Sheet sheet, WeaponGemSocket[] sockets, LootDefinitionCatalog catalog, GemEffectTable gemEffects)
+    private static void AddGemSockets(Sheet sheet, WeaponGemSocket[] sockets, int maximum, LootDefinitionCatalog catalog, GemEffectTable gemEffects)
     {
         int socketCount = sockets.Length;
         if (socketCount == 0)
         {
-            sheet.Property("Ranuras", "0");
+            sheet.Property("Ranuras", $"0/{maximum}");
             return;
         }
 
@@ -436,11 +437,11 @@ public static class EquipmentTooltipPresentationBuilder
 
         if (!anyOccupied)
         {
-            sheet.Property("Ranuras", socketCount > 1 ? $"{socketCount} (vacías)" : "1 (vacía)");
+            sheet.Property("Ranuras", $"{socketCount}/{maximum} ({FormatFree(socketCount)})");
             return;
         }
 
-        sheet.Property("Ranuras", $"{socketCount} ({names})");
+        sheet.Property("Ranuras", $"{socketCount}/{maximum} ({FormatFree(FreeSockets(sockets))}: {names})");
         AddGemEffects(sheet, sockets, catalog, gemEffects);
     }
 
@@ -448,6 +449,15 @@ public static class EquipmentTooltipPresentationBuilder
     /// The "Imbución" property of an imbued piece, such as "Fuego II (+9% de daño de Fuego)" on a weapon or
     /// "Hielo III (+12% de resistencia a Hielo)" on a shield or an armor piece. A piece without an imbuing adds nothing.
     /// </summary>
+    private static int FreeSockets(WeaponGemSocket[] sockets)
+    {
+        int free = 0;
+        foreach (WeaponGemSocket socket in sockets) if (!socket.IsOccupied) free++;
+        return free;
+    }
+
+    private static string FormatFree(int free) => free == 1 ? "1 libre" : $"{free} libres";
+
     private static void AddImbue(Sheet sheet, EquipmentImbue imbue, bool isWeapon)
     {
         string line = ImbueText.Line(imbue, isWeapon);
@@ -457,23 +467,30 @@ public static class EquipmentTooltipPresentationBuilder
         }
     }
 
+    /// <summary>
+    /// One line per installed gem with its effect and the cap of the combined total (needs the table) and, for an installed Perfecta whose
+    /// identity carries one (Town only: the Raid knows the gem LootId alone), its secondary effect (Doc 25 sections 4 and 8).
+    /// </summary>
     private static void AddGemEffects(Sheet sheet, WeaponGemSocket[] sockets, LootDefinitionCatalog catalog, GemEffectTable gemEffects)
     {
-        if (gemEffects == null)
-        {
-            return;
-        }
-
         for (int index = 0; index < sockets.Length; index++)
         {
             if (!sockets[index].IsOccupied ||
-                !WeaponGemLootLookup.TryGetGemLoot(sockets[index].GemLootId, catalog, out LootDefinition gem) ||
-                !GemEffectText.TryDescribe(gem.GemDefinition, gemEffects, out string effect))
+                !WeaponGemLootLookup.TryGetGemLoot(sockets[index].GemLootId, catalog, out LootDefinition gem))
             {
                 continue;
             }
 
-            sheet.Property(ResolveTitle(gem), effect);
+            if (GemEffectText.TryDescribeWithCap(gem.GemDefinition, gemEffects, out string effect))
+            {
+                sheet.Property(ResolveTitle(gem), effect);
+            }
+
+            GemInstance identity = sockets[index].Instance;
+            if (identity.IsPresent && identity.HasSecondaryEffect)
+            {
+                sheet.Property($"{ResolveTitle(gem)} (secundario)", GemEffectText.TypeName(identity.SecondaryEffect));
+            }
         }
     }
 

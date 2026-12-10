@@ -98,7 +98,7 @@ namespace Tests.EditMode.Presentation
             Assert.That(model.Rows[0].IsEquipped, Is.True);
             Assert.That(model.Rows[1].IsEquipped, Is.False);
             Assert.That(model.Rows.Count(r => r.IsSelected), Is.Zero);
-            Assert.That(model.Subtitle, Is.EqualTo(MerchantGemOperationText.SelectImbueHint));
+            Assert.That(model.Subtitle, Is.EqualTo(MerchantGemOperationText.ImbueScopeNote), "the subtitle explains the scope once");
             Assert.That(model.PreviewText, Is.EqualTo(MerchantGemOperationText.SelectImbueHint));
             Assert.That(model.CanPrimary, Is.False);
             Assert.That(model.CanCancel, Is.False);
@@ -167,6 +167,7 @@ namespace Tests.EditMode.Presentation
             _presentation.SelectMode(MerchantGemOperation.Imbuing);
             Assert.That(_presentation.Current.Rows, Is.Empty);
             Assert.That(_presentation.Current.PreviewText, Is.EqualTo(MerchantGemOperationText.NoImbuePiecesHint));
+            Assert.That(_presentation.Current.Subtitle, Is.EqualTo(MerchantGemOperationText.ImbueScopeNote));
         }
 
         // --- Preview -------------------------------------------------------------------------------------------------------
@@ -184,9 +185,9 @@ namespace Tests.EditMode.Presentation
             {
                 "Resultado: Fuego III",
                 "Efecto: +12% de daño de Fuego",
-                "Coste: 350 Oro",
+                "Costo: 350 Oro",
                 "Se consume: Gema de Fuego",
-                "Éxito 100%."
+                "La imbución dura hasta que la reemplaces o la pieza se destruya."
             }));
             Assert.That(model.Costs.Select(c => (c.Label, c.Required, c.Owned, c.Affordable)), Is.EqualTo(new[] { ("Oro", 350, 500, true) }));
             Assert.That(model.Subtitle, Does.EndWith("+ Gema de Fuego"));
@@ -223,10 +224,10 @@ namespace Tests.EditMode.Presentation
             {
                 "Resultado: Fuego III",
                 "Efecto: +12% de resistencia a Fuego",
-                "Coste: 350 Oro",
+                "Costo: 350 Oro",
                 "Se consume: Gema de Fuego",
+                "La imbución dura hasta que la reemplaces o la pieza se destruya.",
                 "Advertencia: reemplaza la imbución Hielo III; se pierden su elemento y nivel sin devolución.",
-                "Éxito 100%."
             }));
 
             _presentation.SelectItem(3);
@@ -246,9 +247,9 @@ namespace Tests.EditMode.Presentation
             _presentation.SelectItem(6);
 
             var model = _presentation.Current;
-            Assert.That(model.PreviewLines, Does.Contain("Coste: 350 Oro"));
+            Assert.That(model.PreviewLines, Does.Contain("Costo: 350 Oro"));
             Assert.That(model.Costs.Select(c => (c.Required, c.Owned, c.Affordable)), Is.EqualTo(new[] { (350, 100, false) }));
-            Assert.That(model.BlockReason, Is.EqualTo("Oro insuficiente: te faltan 250"));
+            Assert.That(model.BlockReason, Is.EqualTo("Oro insuficiente: te faltan 250 Oro"));
             Assert.That(model.CanPrimary, Is.False);
         }
 
@@ -294,7 +295,7 @@ namespace Tests.EditMode.Presentation
 
             Assert.That(_fx.Remote.ImbueCalls, Is.EqualTo(1));
             Assert.That(_fx.Store.GetCurrency(), Is.EqualTo(350));
-            Assert.That(_presentation.Current.Message, Is.EqualTo("Imbución aplicada; la gema se consumió"));
+            Assert.That(_presentation.Current.Message, Is.EqualTo("Imbución aplicada; la gema se consumió."));
             Assert.That(_presentation.Current.Feedback, Is.EqualTo(UpgradeFeedbackKind.Success));
             Assert.That(_presentation.Current.Rows.Count(r => r.IsSelected), Is.Zero);
             Assert.That(_presentation.Current.Rows.Select(r => r.LootId), Has.None.EqualTo(ImbueFixture.FireGem), "the consumed gem leaves the list");

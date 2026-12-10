@@ -24,6 +24,8 @@ namespace Tests.EditMode.Presentation
         private const int Rapier = 1, Shield = 2, Chest = 3, Gloves = 4, Helmet = 5, Boots = 6;
         private const int PlainChestSlot = 20, FullHelmetSlot = 21;
         private const string IncompatibleMessage = "Esta gema no es compatible con esta pieza";
+        private const string OffensiveMessage = "Una gema Ofensiva solo se engarza en armas, escudos y guantes.";
+        private const string DefensiveMessage = "Una gema Defensiva solo se engarza en escudos, armaduras, guantes, cascos y botas.";
         private static readonly ProfileId Profile = new("49494949494949494949494949494949");
 
         private LootDefinitionCatalog _catalog;
@@ -95,7 +97,7 @@ namespace Tests.EditMode.Presentation
             Assert.That(_session.IsConfirming, Is.True, _session.Message);
             Assert.That(_session.Request.instanceId, Is.EqualTo(PieceId(Chest)));
             _catalog.TryGet(Fortitude, out var gem); _catalog.TryGet("placeholder_armor", out var chest);
-            Assert.That(_session.Confirmation, Is.EqualTo($"¿Incrustar {gem.DisplayName} en {chest.DisplayName}? Es permanente."));
+            Assert.That(_session.Confirmation, Is.EqualTo($"¿Engarzar {gem.DisplayName} en {chest.DisplayName}? Es permanente."));
         }
 
         // --- Incompatible pairs (S2) -----------------------------------------------------------------------------------
@@ -112,7 +114,7 @@ namespace Tests.EditMode.Presentation
             Assert.That(_session.CanTarget(InventoryList.Loadout, pieceSlot), Is.False);
             Assert.That(_session.Choose(InventoryList.Loadout, pieceSlot), Is.False);
 
-            Assert.That(_session.Message, Is.EqualTo(IncompatibleMessage));
+            Assert.That(_session.Message, Is.EqualTo(gemSlot == SwiftnessSlot ? OffensiveMessage : DefensiveMessage));
             Assert.That(_session.IsSelecting || _session.IsConfirming || _session.LocksMutations, Is.False);
             Assert.That(_session.Request.transactionId, Is.Null);
             AssertNothingSentOrChanged(stash, loadout);
@@ -127,7 +129,7 @@ namespace Tests.EditMode.Presentation
 
             Assert.That(_session.Drop(InventoryList.Stash, SwiftnessSlot, InventoryList.Loadout, Helmet), Is.True);
 
-            Assert.That(_session.Message, Is.EqualTo(IncompatibleMessage));
+            Assert.That(_session.Message, Is.EqualTo(OffensiveMessage));
             Assert.That(_session.IsConfirming || _session.IsSelecting, Is.False);
             AssertNothingSentOrChanged(stash, loadout);
         }
@@ -145,10 +147,10 @@ namespace Tests.EditMode.Presentation
             Assert.That(_session.CanTarget(InventoryList.Stash, PlainChestSlot), Is.False, "0 sockets");
             Assert.That(_session.CanTarget(InventoryList.Stash, FullHelmetSlot), Is.False, "every socket occupied");
             Assert.That(_session.Choose(InventoryList.Stash, PlainChestSlot), Is.False);
-            Assert.That(_session.Message, Is.EqualTo("Esta pieza no tiene ranuras libres"));
+            Assert.That(_session.Message, Is.EqualTo("Esta pieza no tiene ranuras desbloqueadas. El Herrero desbloquea las dos primeras; el Altar de la Dungeon, las demás."));
             _session.Begin(InventoryList.Stash, FocusSlot);
             Assert.That(_session.Choose(InventoryList.Stash, FullHelmetSlot), Is.False);
-            Assert.That(_session.Message, Is.EqualTo("Esta pieza no tiene ranuras libres"));
+            Assert.That(_session.Message, Is.EqualTo("Todas las ranuras de esta pieza están ocupadas. Libera una quitando una gema."));
             AssertNothingSentOrChanged(stash, loadout);
         }
 
@@ -195,11 +197,9 @@ namespace Tests.EditMode.Presentation
         [Test]
         public void NonWeaponMessages_NameThePiece_AndTheWeaponMessagesKeepTheirText()
         {
-            Assert.That(TownGemInstallSession.FailureMessage("GEM_NO_EMPTY_SOCKET"), Is.EqualTo("Esta arma no tiene ranuras libres"));
-            Assert.That(TownGemInstallSession.FailureMessage("GEM_NO_SOCKETS"), Is.EqualTo("Esta arma no tiene ranuras libres"));
             Assert.That(TownGemInstallSession.FailureMessage("INSTANCE_MISMATCH"), Is.EqualTo("El arma ya no está disponible"));
-            Assert.That(TownGemInstallSession.FailureMessage("GEM_NO_EMPTY_SOCKET", weapon: false), Is.EqualTo("Esta pieza no tiene ranuras libres"));
-            Assert.That(TownGemInstallSession.FailureMessage("GEM_NO_SOCKETS", weapon: false), Is.EqualTo("Esta pieza no tiene ranuras libres"));
+            Assert.That(TownGemInstallSession.FailureMessage("GEM_NO_EMPTY_SOCKET", weapon: false), Is.EqualTo("Todas las ranuras desbloqueadas de esta pieza están ocupadas. Libera una quitando una gema o desbloquea otra."), "no weapon/piece noun in the socket texts");
+            Assert.That(TownGemInstallSession.FailureMessage("GEM_NO_SOCKETS", weapon: false), Is.EqualTo("Esta pieza no tiene ranuras desbloqueadas. Se desbloquean en el Herrero o en el Altar de la Dungeon."));
             Assert.That(TownGemInstallSession.FailureMessage("INSTANCE_MISMATCH", weapon: false), Is.EqualTo("La pieza ya no está disponible"));
             Assert.That(TownGemInstallSession.FailureMessage("REVISION_CONFLICT", weapon: false), Is.EqualTo(TownGemInstallSession.FailureMessage("REVISION_CONFLICT")));
         }
@@ -232,7 +232,7 @@ namespace Tests.EditMode.Presentation
             Assert.That(_remote.Calls, Is.EqualTo(1));
             Assert.That(_remote.Request, Is.EqualTo(captured));
             Assert.That(_remote.Request.instanceId, Is.EqualTo(PieceId(Chest)));
-            Assert.That(_session.Message, Is.EqualTo("Gema incrustada"));
+            Assert.That(_session.Message, Is.EqualTo("Gema engarzada."));
             Assert.That(_store.RemoteRevision, Is.EqualTo(10));
             Assert.That(_store.InventorySchemaVersion, Is.EqualTo(5));
             Assert.That(_store.GetStash().Any(item => item.Slot == FortitudeSlot), Is.False, "The consumed gem leaves the stash.");
@@ -280,7 +280,7 @@ namespace Tests.EditMode.Presentation
             _remote.Gate.SetResult(false);
             await pending;
 
-            Assert.That(_session.Message, Is.EqualTo("Esta pieza no tiene ranuras libres"));
+            Assert.That(_session.Message, Is.EqualTo("Todas las ranuras desbloqueadas de esta pieza están ocupadas. Libera una quitando una gema o desbloquea otra."));
         }
 
         [Test]
@@ -308,7 +308,7 @@ namespace Tests.EditMode.Presentation
             Assert.That(_session.Drop(InventoryList.Stash, SwiftnessSlot, InventoryList.Loadout, Rapier), Is.True);
             Assert.That(_session.IsConfirming, Is.True, _session.Message);
             _catalog.TryGet(Swiftness, out var gem); _catalog.TryGet("rapier", out var weapon);
-            Assert.That(_session.Confirmation, Is.EqualTo($"¿Incrustar {gem.DisplayName} en {weapon.DisplayName}? Es permanente."));
+            Assert.That(_session.Confirmation, Is.EqualTo($"¿Engarzar {gem.DisplayName} en {weapon.DisplayName}? Es permanente."));
             _remote.Result = new MoveItemResult
             {
                 revision = 10,
@@ -321,7 +321,7 @@ namespace Tests.EditMode.Presentation
             await pending;
 
             Assert.That(_remote.Calls, Is.EqualTo(1));
-            Assert.That(_session.Message, Is.EqualTo("Gema incrustada"));
+            Assert.That(_session.Message, Is.EqualTo("Gema engarzada."));
             Assert.That(_store.RemoteRevision, Is.EqualTo(10));
             _store.GetLoadout().Single().Instance.Modifiers.Value.TryGetGemSocket(0, out var socket);
             Assert.That(socket.GemLootId, Is.EqualTo(new LootId(Swiftness)));

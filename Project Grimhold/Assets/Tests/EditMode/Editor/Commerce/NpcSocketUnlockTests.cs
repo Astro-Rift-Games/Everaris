@@ -15,7 +15,7 @@ using UnityEngine;
 public sealed class NpcSocketUnlockTests
 {
     private const string AltarMessage = "Las demás ranuras se desbloquean en el Altar de la Dungeon.";
-    private const string MigrationMessage = "El inventario debe sincronizarse antes de mejorar";
+    private const string MigrationMessage = "Tu inventario usa una versión antigua y no admite esta operación. Avisa al equipo.";
     private const string ShieldInstanceId = "423456789012345678901234";
     private const string GlovesInstanceId = "523456789012345678901234";
     private const string RapierInstanceId = "623456789012345678901234";
@@ -91,7 +91,7 @@ public sealed class NpcSocketUnlockTests
 
         Assert.That(preview.CanConfirm, Is.False);
         Assert.That(preview.BlockReason, Is.EqualTo(NpcUpgradeBlockReason.WrongMerchant));
-        Assert.That(NpcUpgradeMessages.For(preview), Is.EqualTo("Este mercader no mejora este objeto"));
+        Assert.That(NpcUpgradeMessages.For(preview), Is.EqualTo("Este mercader no desbloquea las ranuras de esta pieza: las de las armas mágicas las desbloquea el Arcanista; las del resto, el Herrero."));
     }
 
     // Backend precedence: eligibility, Helmet limit, merchant, schema, NPC limit, gold (ItemUpgrades.js unlock_socket).
@@ -105,7 +105,7 @@ public sealed class NpcSocketUnlockTests
         var preview = Preview(merchant, id, sockets, 9999);
 
         Assert.That(preview.BlockReason, Is.EqualTo(NpcUpgradeBlockReason.WrongMerchant));
-        Assert.That(NpcUpgradeMessages.For(preview), Is.EqualTo("Este mercader no mejora este objeto"));
+        Assert.That(NpcUpgradeMessages.For(preview), Is.EqualTo("Este mercader no desbloquea las ranuras de esta pieza: las de las armas mágicas las desbloquea el Arcanista; las del resto, el Herrero."));
     }
 
     [Test]
@@ -127,8 +127,8 @@ public sealed class NpcSocketUnlockTests
         Assert.That(NpcUpgradeMessages.For(preview), Is.EqualTo(AltarMessage));
     }
 
-    [TestCase(0, 99, "Oro insuficiente: se requieren 100 y tienes 99.")]
-    [TestCase(1, 249, "Oro insuficiente: se requieren 250 y tienes 249.")]
+    [TestCase(0, 99, "Oro insuficiente: se requieren 100 Oro y tienes 99 Oro.")]
+    [TestCase(1, 249, "Oro insuficiente: se requieren 250 Oro y tienes 249 Oro.")]
     public void Unlock_WithoutEnoughGold_IsBlockedWithTheExactAmounts(int sockets, int gold, string message)
     {
         var preview = Preview(TownMerchantType.Blacksmith, "shield", sockets, gold);
@@ -230,7 +230,8 @@ public sealed class NpcSocketUnlockTests
         Assert.That(TownUpgradeViewModel.PreviewLines(preview, _catalog), Is.EqualTo(new[]
         {
             "Ranuras: 1 -> 2",
-            $"Valor: {Def("shield").ObjectValue} -> {Def("shield").ObjectValue}",
+            "Se desbloquea la ranura 2 por 250 Oro",
+            $"Valor de objeto: {Def("shield").ObjectValue} -> {Def("shield").ObjectValue}",
             "Oro: 250 (tienes 300)"
         }));
     }

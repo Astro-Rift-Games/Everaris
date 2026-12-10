@@ -90,7 +90,7 @@ namespace Tests.EditMode.Presentation
 
             Assert.That(_remote.Calls, Is.EqualTo(1));
             Assert.That(_remote.Request.gemInstanceId, Is.EqualTo(GemB), "The wire intent names the exact unit.");
-            Assert.That(_session.Message, Is.EqualTo("Gema incrustada"));
+            Assert.That(_session.Message, Is.EqualTo("Gema engarzada."));
             Assert.That(_store.InventorySchemaVersion, Is.EqualTo(4));
             Assert.That(_store.RemoteRevision, Is.EqualTo(10));
             var loose = _store.GetStash().Single();
@@ -114,7 +114,7 @@ namespace Tests.EditMode.Presentation
             _remote.Gate.SetResult(false);
             await pending;
 
-            Assert.That(_session.Message, Is.EqualTo("Esta gema no se puede incrustar"));
+            Assert.That(_session.Message, Is.EqualTo("Esta gema no se puede engarzar."));
             Assert.That(_session.LocksMutations, Is.False);
             Assert.That(_store.GetStash(), Is.EqualTo(stashBefore));
             Assert.That(_store.GetLoadout(), Is.EqualTo(loadoutBefore));
