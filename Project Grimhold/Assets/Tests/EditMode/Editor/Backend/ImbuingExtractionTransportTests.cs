@@ -18,10 +18,10 @@ using UnityEngine;
 /// </summary>
 public sealed class ImbuingExtractionTransportTests
 {
-    private static readonly EquipmentImbue Fire1 = new(ImbueElement.Fire, 1);
-    private static readonly EquipmentImbue Ice2 = new(ImbueElement.Ice, 2);
-    private static readonly EquipmentImbue Lightning3 = new(ImbueElement.Lightning, 3);
-    private static readonly EquipmentImbue Toxic4 = new(ImbueElement.Toxic, 4);
+    private static readonly EquipmentImbue FireImbue = new(ImbueElement.Fire);
+    private static readonly EquipmentImbue IceImbue = new(ImbueElement.Ice);
+    private static readonly EquipmentImbue LightningImbue = new(ImbueElement.Lightning);
+    private static readonly EquipmentImbue ToxicImbue = new(ImbueElement.Toxic);
 
     private LootDefinitionCatalog _catalog;
 
@@ -97,7 +97,7 @@ public sealed class ImbuingExtractionTransportTests
     [TestCase("army_ranger_trousers", GemSocketPieceKind.Boots)]
     public void AStagedImbuedUnit_RebuildsAnInstanceWithItsImbuing_AndTheKindOfItsTemplate(string lootId, GemSocketPieceKind kind)
     {
-        foreach (EquipmentImbue imbue in new[] { Fire1, Ice2, Lightning3, Toxic4 })
+        foreach (EquipmentImbue imbue in new[] { FireImbue, IceImbue, LightningImbue, ToxicImbue })
         {
             EquipmentUnitNetworkData record = Record(lootId, imbue);
 
@@ -115,8 +115,8 @@ public sealed class ImbuingExtractionTransportTests
     [Test]
     public void AStagedImbuedUnit_KeepsItsSocketsAndLevel_BesideTheImbuing()
     {
-        EquipmentUnitNetworkData chest = Record("heavy_armor_breastplate", Toxic4, sockets: 5, armorLevel: 3);
-        EquipmentUnitNetworkData sword = Record("arming_sword", Fire1, sockets: 4);
+        EquipmentUnitNetworkData chest = Record("heavy_armor_breastplate", ToxicImbue, sockets: 5, armorLevel: 3);
+        EquipmentUnitNetworkData sword = Record("arming_sword", FireImbue, sockets: 4);
 
         Assert.That(ExtractionPayloadBuilder.TryBuildItems(_catalog, new int[0], new int[0],
             new[] { IndexOf("heavy_armor_breastplate"), IndexOf("arming_sword") },
@@ -124,9 +124,9 @@ public sealed class ImbuingExtractionTransportTests
 
         Assert.That(items[0].Instance.ArmorUpgradeLevel, Is.EqualTo(3));
         Assert.That(items[0].Instance.GemSocketCount, Is.EqualTo(5));
-        Assert.That(items[0].Instance.Imbue, Is.EqualTo(Toxic4));
+        Assert.That(items[0].Instance.Imbue, Is.EqualTo(ToxicImbue));
         Assert.That(items[1].Instance.Modifiers.Value.GemSocketCount, Is.EqualTo(4));
-        Assert.That(items[1].Instance.Modifiers.Value.Imbue, Is.EqualTo(Fire1));
+        Assert.That(items[1].Instance.Modifiers.Value.Imbue, Is.EqualTo(FireImbue));
     }
 
     [Test]
@@ -142,29 +142,28 @@ public sealed class ImbuingExtractionTransportTests
             words[position * 2 + 1] = record.Word1;
         }
 
-        Put(EquipmentSlot.WeaponSetAMainHand, "arming_sword", Record("arming_sword", Fire1));
-        Put(EquipmentSlot.WeaponSetAOffHand, "shield", Record("shield", Ice2));
-        Put(EquipmentSlot.Armor, "heavy_armor_breastplate", Record("heavy_armor_breastplate", Toxic4, armorLevel: 1));
-        Put(EquipmentSlot.Helmet, "heavy_armor_helmet", Record("heavy_armor_helmet", Lightning3));
+        Put(EquipmentSlot.WeaponSetAMainHand, "arming_sword", Record("arming_sword", FireImbue));
+        Put(EquipmentSlot.WeaponSetAOffHand, "shield", Record("shield", IceImbue));
+        Put(EquipmentSlot.Armor, "heavy_armor_breastplate", Record("heavy_armor_breastplate", ToxicImbue, armorLevel: 1));
+        Put(EquipmentSlot.Helmet, "heavy_armor_helmet", Record("heavy_armor_helmet", LightningImbue));
 
         Assert.That(ExtractionPayloadBuilder.TryBuildPrepared(_catalog, slots, words, out PreparedEquipmentLoadout prepared), Is.True);
 
-        Assert.That(prepared.GetInstance(EquipmentSlot.WeaponSetAMainHand).Imbue, Is.EqualTo(Fire1));
-        Assert.That(prepared.GetInstance(EquipmentSlot.WeaponSetAOffHand).Imbue, Is.EqualTo(Ice2));
+        Assert.That(prepared.GetInstance(EquipmentSlot.WeaponSetAMainHand).Imbue, Is.EqualTo(FireImbue));
+        Assert.That(prepared.GetInstance(EquipmentSlot.WeaponSetAOffHand).Imbue, Is.EqualTo(IceImbue));
         Assert.That(prepared.GetInstance(EquipmentSlot.WeaponSetAOffHand).PieceKind, Is.EqualTo(GemSocketPieceKind.Shield));
-        Assert.That(prepared.GetInstance(EquipmentSlot.Armor).Imbue, Is.EqualTo(Toxic4));
+        Assert.That(prepared.GetInstance(EquipmentSlot.Armor).Imbue, Is.EqualTo(ToxicImbue));
         Assert.That(prepared.GetInstance(EquipmentSlot.Armor).ArmorUpgradeLevel, Is.EqualTo(1));
-        Assert.That(prepared.GetInstance(EquipmentSlot.Helmet).Imbue, Is.EqualTo(Lightning3));
+        Assert.That(prepared.GetInstance(EquipmentSlot.Helmet).Imbue, Is.EqualTo(LightningImbue));
         Assert.That(prepared.GetInstance(EquipmentSlot.Boots), Is.Null);
     }
 
-    [TestCase("magic_wand")]
-    [TestCase("magic_staff")]
-    [TestCase("spell_book")]
     [TestCase("training_short_sword")]
-    public void AnImbuedRecordOnAMagicOrTrainingWeapon_IsRejectedByTheBuilder_NeverStripped(string lootId)
+    [TestCase("training_dagger")]
+    [TestCase("training_wand")]
+    public void AnImbuedRecordOnATrainingWeapon_IsRejectedByTheBuilder_NeverStripped(string lootId)
     {
-        EquipmentUnitNetworkData imbued = Record("arming_sword", Fire1);
+        EquipmentUnitNetworkData imbued = Record("arming_sword", FireImbue);
         int[] slots = NoSlots();
         int[] words = NoSlotWords();
         slots[0] = IndexOf(lootId);
@@ -177,10 +176,22 @@ public sealed class ImbuingExtractionTransportTests
         Assert.That(ExtractionPayloadBuilder.TryBuildPrepared(_catalog, slots, words, out _), Is.False, lootId);
     }
 
+    [TestCase("magic_wand")]
+    [TestCase("magic_staff")]
+    [TestCase("spell_book")]
+    public void AnImbuedRecordOnAMagicWeapon_IsBuiltWithItsImbuing_S6(string lootId)
+    {
+        EquipmentUnitNetworkData imbued = Record("arming_sword", FireImbue);
+
+        Assert.That(ExtractionPayloadBuilder.TryBuildItems(_catalog, new int[0], new int[0], new[] { IndexOf(lootId) },
+            new[] { imbued.Word0, imbued.Word1 }, out List<StashItem> items), Is.True, lootId);
+        Assert.That(items[0].Instance.Modifiers.Value.Imbue, Is.EqualTo(FireImbue));
+    }
+
     [Test]
     public void ARecordWithInvalidImbuingBits_IsRejectedByTheBuilder()
     {
-        foreach (int word1 in new[] { 5 << 26, 7 << 26, 1 << 29, 3 << 29, 1 << 31, (1 << 31) | 0x04000000 })
+        foreach (int word1 in new[] { 2 << 26, 3 << 26, 5 << 26, 7 << 26, 1 << 29, 3 << 29, 1 << 31, (1 << 31) | 0x04000000 })
             foreach (string lootId in new[] { "arming_sword", "shield", "heavy_armor_helmet" })
                 Assert.That(ExtractionPayloadBuilder.TryBuildItems(_catalog, new int[0], new int[0], new[] { IndexOf(lootId) },
                     new[] { 0, word1 }, out _), Is.False, $"{lootId} 0x{word1:X8}");
@@ -202,13 +213,13 @@ public sealed class ImbuingExtractionTransportTests
     {
         var staged = new List<(string LootId, EquipmentUnitNetworkData Record)>
         {
-            ("shield", Record("shield", Fire1)),
-            ("shield", Record("shield", Ice2, sockets: 2)),
-            ("heavy_armor_breastplate", Record("heavy_armor_breastplate", Lightning3, armorLevel: 2)),
-            ("heavy_armor_helmet", Record("heavy_armor_helmet", Toxic4)),
-            ("heavy_armor_breastplate", Record("heavy_armor_breastplate", Fire1, sockets: 1)),
-            ("arming_sword", Record("arming_sword", Ice2)),
-            ("arming_sword", Record("arming_sword", Toxic4, sockets: 2)),
+            ("shield", Record("shield", FireImbue)),
+            ("shield", Record("shield", IceImbue, sockets: 2)),
+            ("heavy_armor_breastplate", Record("heavy_armor_breastplate", LightningImbue, armorLevel: 2)),
+            ("heavy_armor_helmet", Record("heavy_armor_helmet", ToxicImbue)),
+            ("heavy_armor_breastplate", Record("heavy_armor_breastplate", FireImbue, sockets: 1)),
+            ("arming_sword", Record("arming_sword", IceImbue)),
+            ("arming_sword", Record("arming_sword", ToxicImbue, sockets: 2)),
             ("arming_sword", Record("arming_sword", default, sockets: 1))
         };
         Assert.That(ExtractionPayloadBuilder.TryBuildItems(_catalog, new int[0], new int[0], staged.Select(s => IndexOf(s.LootId)).ToArray(),
@@ -218,20 +229,20 @@ public sealed class ImbuingExtractionTransportTests
 
         var json = (JArray)body["items"];
         Assert.That(json, Has.Count.EqualTo(8));
-        Assert.That(json[0]["modifiers"].ToString(Formatting.None), Is.EqualTo("{\"imbue\":{\"element\":\"FIRE\",\"level\":1}}"),
+        Assert.That(json[0]["modifiers"].ToString(Formatting.None), Is.EqualTo("{\"imbue\":{\"element\":\"FIRE\"}}"),
             "A shield without sockets is exactly { imbue }.");
         Assert.That(JToken.DeepEquals(json[1]["modifiers"], JObject.Parse(
-            "{\"gemSocketCount\":2,\"gems\":[null,null],\"imbue\":{\"element\":\"ICE\",\"level\":2}}")), Is.True, json[1]["modifiers"].ToString());
+            "{\"gemSocketCount\":2,\"gems\":[null,null],\"imbue\":{\"element\":\"ICE\"}}")), Is.True, json[1]["modifiers"].ToString());
         Assert.That(JToken.DeepEquals(json[2]["modifiers"], JObject.Parse(
-            "{\"upgradeLevel\":2,\"imbue\":{\"element\":\"LIGHTNING\",\"level\":3}}")), Is.True, json[2]["modifiers"].ToString());
+            "{\"upgradeLevel\":2,\"imbue\":{\"element\":\"LIGHTNING\"}}")), Is.True, json[2]["modifiers"].ToString());
         Assert.That(JToken.DeepEquals(json[3]["modifiers"], JObject.Parse(
-            "{\"upgradeLevel\":0,\"imbue\":{\"element\":\"TOXIC\",\"level\":4}}")), Is.True, "Armor keeps upgradeLevel, even at +0.");
+            "{\"upgradeLevel\":0,\"imbue\":{\"element\":\"TOXIC\"}}")), Is.True, "Armor keeps upgradeLevel, even at +0.");
         Assert.That(JToken.DeepEquals(json[4]["modifiers"], JObject.Parse(
-            "{\"upgradeLevel\":0,\"gemSocketCount\":1,\"gems\":[null],\"imbue\":{\"element\":\"FIRE\",\"level\":1}}")), Is.True);
+            "{\"upgradeLevel\":0,\"gemSocketCount\":1,\"gems\":[null],\"imbue\":{\"element\":\"FIRE\"}}")), Is.True);
         Assert.That(JToken.DeepEquals(json[5]["modifiers"], JObject.Parse(
-            "{\"gemSocketCount\":0,\"gems\":[],\"imbue\":{\"element\":\"ICE\",\"level\":2}}")), Is.True, "A weapon keeps declaring its sockets.");
+            "{\"gemSocketCount\":0,\"gems\":[],\"imbue\":{\"element\":\"ICE\"}}")), Is.True, "A weapon keeps declaring its sockets.");
         Assert.That(JToken.DeepEquals(json[6]["modifiers"], JObject.Parse(
-            "{\"gemSocketCount\":2,\"gems\":[null,null],\"imbue\":{\"element\":\"TOXIC\",\"level\":4}}")), Is.True);
+            "{\"gemSocketCount\":2,\"gems\":[null,null],\"imbue\":{\"element\":\"TOXIC\"}}")), Is.True);
         Assert.That(JToken.DeepEquals(json[7]["modifiers"], JObject.Parse("{\"gemSocketCount\":1,\"gems\":[null]}")), Is.True,
             "A weapon without an imbuing writes no imbue key.");
         Assert.That(json.Select(entry => entry["instanceId"]), Has.All.Null, "The result body stays id-free.");
@@ -250,16 +261,16 @@ public sealed class ImbuingExtractionTransportTests
             words[position * 2 + 1] = record.Word1;
         }
 
-        Put(EquipmentSlot.WeaponSetAMainHand, "arming_sword", Record("arming_sword", Fire1));
-        Put(EquipmentSlot.WeaponSetAOffHand, "shield", Record("shield", Ice2));
+        Put(EquipmentSlot.WeaponSetAMainHand, "arming_sword", Record("arming_sword", FireImbue));
+        Put(EquipmentSlot.WeaponSetAOffHand, "shield", Record("shield", IceImbue));
         Assert.That(ExtractionPayloadBuilder.TryBuildPrepared(_catalog, slots, words, out PreparedEquipmentLoadout prepared), Is.True);
 
         JObject body = JObject.Parse(InventoryRequestJson.Encode(Request(new List<StashItem>(), prepared)));
 
         JToken equipment = body["preparedEquipment"];
         Assert.That(JToken.DeepEquals(equipment["weaponSlot1"]["modifiers"], JObject.Parse(
-            "{\"gemSocketCount\":0,\"gems\":[],\"imbue\":{\"element\":\"FIRE\",\"level\":1}}")), Is.True);
-        Assert.That(equipment["offHand1"]["modifiers"].ToString(Formatting.None), Is.EqualTo("{\"imbue\":{\"element\":\"ICE\",\"level\":2}}"));
+            "{\"gemSocketCount\":0,\"gems\":[],\"imbue\":{\"element\":\"FIRE\"}}")), Is.True);
+        Assert.That(equipment["offHand1"]["modifiers"].ToString(Formatting.None), Is.EqualTo("{\"imbue\":{\"element\":\"ICE\"}}"));
         Assert.That(equipment["offHand1"]["instance"], Is.Null);
     }
 
@@ -311,7 +322,7 @@ public sealed class ImbuingExtractionTransportTests
     public void AnOwnerBelowSchema6_IsRejectedExplicitly_ForAnImbuedUnit()
     {
         Assert.That(ExtractionPayloadBuilder.TryBuildItems(_catalog, new int[0], new int[0], new[] { IndexOf("shield") },
-            new[] { Record("shield", Fire1).Word0, Record("shield", Fire1).Word1 }, out List<StashItem> items), Is.True);
+            new[] { Record("shield", FireImbue).Word0, Record("shield", FireImbue).Word1 }, out List<StashItem> items), Is.True);
 
         foreach (int schema in new[] { 3, 4, 5 })
         {
@@ -325,7 +336,7 @@ public sealed class ImbuingExtractionTransportTests
     [Test]
     public void AnOwnerBelowSchema6_IsRejectedForAnImbuedEquippedUnit_AndSchema5StillHoldsSockets()
     {
-        EquipmentUnitNetworkData chest = Record("heavy_armor_breastplate", Toxic4);
+        EquipmentUnitNetworkData chest = Record("heavy_armor_breastplate", ToxicImbue);
         int[] slots = NoSlots();
         int[] words = NoSlotWords();
         int armor = System.Array.IndexOf(ExtractionPayloadBuilder.SlotOrder, EquipmentSlot.Armor);

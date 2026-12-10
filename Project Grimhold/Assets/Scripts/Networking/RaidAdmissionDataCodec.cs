@@ -23,9 +23,11 @@ public static class RaidAdmissionDataCodec
 
     /// <summary>
     /// Version 14 (TASK-348 T3) is version 13 plus the elemental imbuing of an equipment unit: the modifier block of an imbued unit
-    /// carries <c>imbue { element, level }</c>. It is written only when a unit has an imbuing, so a token without one keeps its
-    /// exact version 11, 12 or 13 bytes, and a host that does not know the imbuing refuses a version 14 token instead of reading
-    /// it with the key dropped. Versions 11 to 13 reject an <c>imbue</c> key.
+    /// carries <c>imbue { element }</c> (TASK-363 removed the level and kept version 14: a token is a private, short-lived admission
+    /// value, and the strict imbue reader refuses the removed <c>{ element, level }</c> shape, so a peer of the other build is
+    /// refused instead of reading the key with its level dropped). It is written only when a unit has an imbuing, so a token
+    /// without one keeps its exact version 11, 12 or 13 bytes, and a host that does not know the imbuing refuses a version 14
+    /// token instead of reading it with the key dropped. Versions 11 to 13 reject an <c>imbue</c> key.
     /// </summary>
     private const byte ImbueVersion = 14;
     private static readonly Encoding Utf8 = new UTF8Encoding(false, true);

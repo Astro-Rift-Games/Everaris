@@ -183,10 +183,10 @@ merchant panel, not a `TownMenuTabRegistration`.
   (Gold by size, booked as `gem_fusion` economy telemetry) and extracts the installed gems of a piece; the Blacksmith removes them
   (destroying the gems, keeping the piece). Extraction and removal are free; every operation needs a preview and explicit confirmation.
 - Elemental imbuing (TASK-348, contract in `ItemInstanceArchitecture.md` section 5.4): the Blacksmith's Gemas tab offers Quitar gemas and
-  Imbuir (`MerchantGemOperation.Imbuing`). One physical weapon, shield or armor piece and one elemental gem are selected in the same list;
-  the preview shows the result, the effect, the Gold cost (50, 150, 350 or 700 by gem size, booked as `gem_imbue` economy telemetry), the
-  consumed gem and a warning when it replaces an existing imbuing (no refund); confirmation takes two steps. Magic and training weapons are
-  not offered. It shares the pending gates with the other gem operations, trades and upgrades.
+  Imbuir (`MerchantGemOperation.Imbuing`). One weapon (physical or magic), shield or armor piece and one elemental gem are selected in the
+  same list; the preview shows the element, the effect, the fixed Gold cost (350, booked as `gem_imbue` economy telemetry), the consumed
+  gem and a warning when it replaces an existing imbuing (no refund); an imbuing has no levels, so no level is shown anywhere (TASK-363).
+  Confirmation takes two steps. Training weapons are not offered. It shares the pending gates with the other gem operations, trades and upgrades.
   The equipment tooltip shows one "Imbución" line.
 
 ### TownMerchantPresenter

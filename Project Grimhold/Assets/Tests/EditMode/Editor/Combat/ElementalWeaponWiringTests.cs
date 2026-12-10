@@ -17,7 +17,7 @@ namespace Tests.EditMode.Combat
     /// TASK-348 S3, the weapon side: the imbuing of the resolved weapon record rides in <see cref="AttackExecutionParameters"/>, the
     /// accepted swing or shot copies it with its damage, and it ends in the <see cref="DamageRequest"/> of the hit (melee) or in the
     /// <see cref="ProjectileSpawnRequest"/> of the projectile. Enemies, traps and abilities build their requests as before and never
-    /// carry it. Percentages are the Doc 25 section 10 table (5, 9, 12 and 14 percent), written out, never computed by the code under test.
+    /// carry it. Imbuings have no levels (TASK-363): the interim weapon percentage is 12%, written out, never computed by the code under test.
     /// </summary>
     public sealed class ElementalWeaponWiringTests
     {
@@ -30,8 +30,8 @@ namespace Tests.EditMode.Combat
         private static AttackExecutionParameters Plain(float damage = 10f) =>
             new(damage, DamageType.Physical, 0.5f, 1.5f, 7f, 0.1f);
 
-        private static AttackExecutionParameters Imbued(ImbueElement element, int level, float damage = 10f) =>
-            new(damage, DamageType.Physical, 0.5f, 1.5f, 7f, 0.1f, imbueElement: element, imbueLevel: level);
+        private static AttackExecutionParameters Imbued(ImbueElement element, float damage = 10f) =>
+            new(damage, DamageType.Physical, 0.5f, 1.5f, 7f, 0.1f, imbueElement: element);
 
         // ---- AttackExecutionParameters ---------------------------------------------------------------------------------------
 
@@ -39,20 +39,18 @@ namespace Tests.EditMode.Combat
         public void ParametersBuiltWithoutAnImbuing_HaveNone()
         {
             Assert.That(Plain().ImbueElement, Is.EqualTo(ImbueElement.None));
-            Assert.That(Plain().ImbueLevel, Is.Zero);
             Assert.That(default(AttackExecutionParameters).ImbueElement, Is.EqualTo(ImbueElement.None));
         }
 
-        [TestCase(ImbueElement.Fire, 1)]
-        [TestCase(ImbueElement.Ice, 2)]
-        [TestCase(ImbueElement.Lightning, 3)]
-        [TestCase(ImbueElement.Toxic, 4)]
-        public void ParametersCarryTheImbuing_AndKeepEveryOtherValue(ImbueElement element, int level)
+        [TestCase(ImbueElement.Fire)]
+        [TestCase(ImbueElement.Ice)]
+        [TestCase(ImbueElement.Lightning)]
+        [TestCase(ImbueElement.Toxic)]
+        public void ParametersCarryTheImbuing_AndKeepEveryOtherValue(ImbueElement element)
         {
-            AttackExecutionParameters parameters = Imbued(element, level, 12f);
+            AttackExecutionParameters parameters = Imbued(element, 12f);
 
             Assert.That(parameters.ImbueElement, Is.EqualTo(element));
-            Assert.That(parameters.ImbueLevel, Is.EqualTo(level));
             Assert.That(parameters.Damage, Is.EqualTo(12f));
             Assert.That(parameters.DamageType, Is.EqualTo(DamageType.Physical));
             Assert.That(parameters.CooldownSeconds, Is.EqualTo(0.5f));
@@ -62,16 +60,13 @@ namespace Tests.EditMode.Combat
             Assert.That(parameters.TryValidate(out string error), Is.True, error);
         }
 
-        [TestCase(ImbueElement.None, 3)]
-        [TestCase(ImbueElement.Fire, 0)]
-        [TestCase(ImbueElement.Fire, 5)]
-        [TestCase((ImbueElement)99, 2)]
-        public void APairThatIsNotAValidElementAndLevel_IsNoImbuingAtAll(ImbueElement element, int level)
+        [TestCase(ImbueElement.None)]
+        [TestCase((ImbueElement)99)]
+        public void AnElementThatIsNotDefined_IsNoImbuingAtAll(ImbueElement element)
         {
-            AttackExecutionParameters parameters = Imbued(element, level);
+            AttackExecutionParameters parameters = Imbued(element);
 
             Assert.That(parameters.ImbueElement, Is.EqualTo(ImbueElement.None));
-            Assert.That(parameters.ImbueLevel, Is.Zero);
         }
 
         [Test]
@@ -83,7 +78,7 @@ namespace Tests.EditMode.Combat
                 .Select(field => field.Name).OrderBy(name => name).ToArray();
 
             Assert.That(serialized, Is.EqualTo(SerializedParameterFields.OrderBy(name => name).ToArray()));
-            foreach (string name in new[] { "_imbueElement", "_imbueLevel" })
+            foreach (string name in new[] { "_imbueElement" })
             {
                 FieldInfo field = typeof(AttackExecutionParameters).GetField(name, BindingFlags.Instance | BindingFlags.NonPublic);
                 Assert.That(field, Is.Not.Null, name);
@@ -95,13 +90,12 @@ namespace Tests.EditMode.Combat
         [Test]
         public void SerializingTheParameters_WritesNoImbuing_AndReadsItBackAsNone()
         {
-            string json = JsonUtility.ToJson(Imbued(ImbueElement.Fire, 4, 21f));
+            string json = JsonUtility.ToJson(Imbued(ImbueElement.Fire, 21f));
 
             Assert.That(json, Does.Not.Contain("mbue"));
             AttackExecutionParameters read = JsonUtility.FromJson<AttackExecutionParameters>(json);
             Assert.That(read.Damage, Is.EqualTo(21f));
             Assert.That(read.ImbueElement, Is.EqualTo(ImbueElement.None));
-            Assert.That(read.ImbueLevel, Is.Zero);
         }
 
         [Test]
@@ -144,16 +138,14 @@ namespace Tests.EditMode.Combat
             Assert.That(weapon, Is.Not.Null);
 
             AttackExecutionParameters imbued = PlayerWeaponEquipmentNetworkController.CreateExecutionParameters(
-                weapon, 30f, 0f, new EquipmentImbue(ImbueElement.Lightning, 3));
+                weapon, 30f, 0f, new EquipmentImbue(ImbueElement.Lightning));
             AttackExecutionParameters plain = PlayerWeaponEquipmentNetworkController.CreateExecutionParameters(weapon, 30f, 0f);
             AttackExecutionParameters plainShort = PlayerWeaponEquipmentNetworkController.CreateExecutionParameters(weapon, 30f);
 
             Assert.That(imbued.ImbueElement, Is.EqualTo(ImbueElement.Lightning));
-            Assert.That(imbued.ImbueLevel, Is.EqualTo(3));
             Assert.That(imbued.Damage, Is.EqualTo(plain.Damage), "The imbuing never changes the damage of the hit.");
             Assert.That(imbued.Range, Is.EqualTo(plain.Range));
             Assert.That(plain.ImbueElement, Is.EqualTo(ImbueElement.None));
-            Assert.That(plainShort.ImbueLevel, Is.Zero);
         }
 
         // ---- the accepted melee swing ------------------------------------------------------------------------------------------------
@@ -164,13 +156,11 @@ namespace Tests.EditMode.Combat
         public void AnAcceptedSwing_CopiesTheImbuing_AndRebuildsItInItsParameters()
         {
             MeleeAttackRelease release = default;
-            Assert.That(release.TryAccept(SwingRequest, Imbued(ImbueElement.Ice, 2, 25f), 4, 0.02f), Is.True);
+            Assert.That(release.TryAccept(SwingRequest, Imbued(ImbueElement.Ice, 25f), 4, 0.02f), Is.True);
 
             Assert.That(release.ElementalElement, Is.EqualTo(ImbueElement.Ice));
-            Assert.That(release.ElementalLevel, Is.EqualTo(2));
             AttackExecutionParameters rebuilt = release.ExecutionParameters;
             Assert.That(rebuilt.ImbueElement, Is.EqualTo(ImbueElement.Ice));
-            Assert.That(rebuilt.ImbueLevel, Is.EqualTo(2));
             Assert.That(rebuilt.Damage, Is.EqualTo(25f));
             Assert.That(rebuilt.KnockbackForce, Is.EqualTo(7f));
         }
@@ -182,7 +172,6 @@ namespace Tests.EditMode.Combat
             Assert.That(release.TryAccept(SwingRequest, Plain(25f), 4, 0.02f), Is.True);
 
             Assert.That(release.ElementalElement, Is.EqualTo(ImbueElement.None));
-            Assert.That(release.ElementalLevel, Is.Zero);
             Assert.That(release.ExecutionParameters.ImbueElement, Is.EqualTo(ImbueElement.None));
         }
 
@@ -190,14 +179,13 @@ namespace Tests.EditMode.Combat
         public void ASwingKeepsItsImbuing_WhateverTheSharedExecutorIsConfiguredWithLater()
         {
             MeleeAttackRelease release = default;
-            AttackExecutionParameters shared = Imbued(ImbueElement.Fire, 4);
+            AttackExecutionParameters shared = Imbued(ImbueElement.Fire);
             Assert.That(release.TryAccept(SwingRequest, shared, 4, 0.02f), Is.True);
 
             shared = Plain(); // the executor is reconfigured for another hand or weapon
             MeleeAttackRelease snapshot = release; // the networked struct is copied by value
 
             Assert.That(snapshot.ExecutionParameters.ImbueElement, Is.EqualTo(ImbueElement.Fire));
-            Assert.That(snapshot.ExecutionParameters.ImbueLevel, Is.EqualTo(4));
             Assert.That(shared.ImbueElement, Is.EqualTo(ImbueElement.None));
         }
 
@@ -231,14 +219,13 @@ namespace Tests.EditMode.Combat
         [Test]
         public void MeleeExecute_PutsTheImbuingOfItsParametersInTheDamageRequest()
         {
-            MeleeAttack melee = CreateMelee(Imbued(ImbueElement.Fire, 3, 40f), out RecordingResolver resolver);
+            MeleeAttack melee = CreateMelee(Imbued(ImbueElement.Fire, 40f), out RecordingResolver resolver);
 
             Assert.That(melee.Execute(new AttackRequest(new EntityId(1), Vector2.zero, Vector2.right, 10)).WasExecuted, Is.True);
 
             DamageRequest request = resolver.Single();
             Assert.That(request.Amount, Is.EqualTo(40f), "The base part of the hit is untouched.");
             Assert.That(request.ElementalElement, Is.EqualTo(ImbueElement.Fire));
-            Assert.That(request.ElementalLevel, Is.EqualTo(3));
             Assert.That(request.ElementalBase, Is.EqualTo(4.8f).Within(0.0001f), "12% of the hit's own 40.");
             Assert.That(request.KnockbackForce, Is.EqualTo(7f));
         }
@@ -261,29 +248,28 @@ namespace Tests.EditMode.Combat
         [Test]
         public void TheMultiplierOfAnEmpoweredSwing_ScalesTheElementalBaseWithTheAmount()
         {
-            MeleeAttack melee = CreateMelee(Imbued(ImbueElement.Toxic, 4, 40f), out RecordingResolver resolver);
+            MeleeAttack melee = CreateMelee(Imbued(ImbueElement.Toxic, 40f), out RecordingResolver resolver);
 
             melee.Execute(new AttackRequest(new EntityId(1), Vector2.zero, Vector2.right, 10), 1.5f);
 
             DamageRequest request = resolver.Single();
             Assert.That(request.Amount, Is.EqualTo(60f));
-            Assert.That(request.ElementalBase, Is.EqualTo(8.4f).Within(0.0001f), "14% of the empowered 60, not of the unempowered 40.");
+            Assert.That(request.ElementalBase, Is.EqualTo(7.2f).Within(0.0001f), "12% of the empowered 60, not of the unempowered 40.");
         }
 
         [Test]
         public void TheHandPath_UsesTheImbuingOfTheAcceptedSwing_NotTheOneOfTheSharedExecutor()
         {
             // The executor was last configured for an imbued hand; the swing being released was accepted from a plain one.
-            MeleeAttack melee = CreateMelee(Imbued(ImbueElement.Fire, 4, 40f), out RecordingResolver resolver);
+            MeleeAttack melee = CreateMelee(Imbued(ImbueElement.Fire, 40f), out RecordingResolver resolver);
             var request = new AttackRequest(new EntityId(1), Vector2.zero, Vector2.right, 10);
 
             melee.Execute(request, Plain(30f), 1f);
-            melee.Execute(request, Imbued(ImbueElement.Ice, 1, 30f), 1f);
+            melee.Execute(request, Imbued(ImbueElement.Ice, 30f), 1f);
 
             Assert.That(resolver.Requests[0].HasElementalComponent, Is.False);
             Assert.That(resolver.Requests[0].Amount, Is.EqualTo(30f));
             Assert.That(resolver.Requests[1].ElementalElement, Is.EqualTo(ImbueElement.Ice));
-            Assert.That(resolver.Requests[1].ElementalLevel, Is.EqualTo(1));
         }
 
         // ---- the accepted ranged shot ------------------------------------------------------------------------------------------------
@@ -295,13 +281,11 @@ namespace Tests.EditMode.Combat
         public void AnAcceptedShot_CopiesTheImbuing_AndCarriesItIntoTheSpawnRequest()
         {
             RangedAttackRelease release = default;
-            Assert.That(release.TryAccept(SwingRequest, ProductionRangedConfig, Imbued(ImbueElement.Lightning, 2, 28f), 0.02f), Is.True);
+            Assert.That(release.TryAccept(SwingRequest, ProductionRangedConfig, Imbued(ImbueElement.Lightning, 28f), 0.02f), Is.True);
 
             Assert.That(release.ElementalElement, Is.EqualTo(ImbueElement.Lightning));
-            Assert.That(release.ElementalLevel, Is.EqualTo(2));
             Assert.That(release.TryConsume(release.ReleaseTick, new EntityId(7), Vector2.zero, out ProjectileSpawnRequest shot), Is.True);
             Assert.That(shot.ElementalElement, Is.EqualTo(ImbueElement.Lightning));
-            Assert.That(shot.ElementalLevel, Is.EqualTo(2));
             Assert.That(shot.HasElementalComponent, Is.True);
             Assert.That(shot.Damage, Is.EqualTo(28f), "The damage of the shot is untouched.");
             Assert.That(shot.TryValidate(), Is.True);
@@ -317,7 +301,6 @@ namespace Tests.EditMode.Combat
 
             Assert.That(shot.HasElementalComponent, Is.False);
             Assert.That(shot.ElementalElement, Is.EqualTo(ImbueElement.None));
-            Assert.That(shot.ElementalLevel, Is.Zero);
             Assert.That(shot.Damage, Is.EqualTo(28f));
         }
 
@@ -325,7 +308,7 @@ namespace Tests.EditMode.Combat
         public void AShot_KeepsItsImbuing_WhateverTheShooterEquipsDuringTheWindUp()
         {
             RangedAttackRelease release = default;
-            AttackExecutionParameters shared = Imbued(ImbueElement.Fire, 4, 28f);
+            AttackExecutionParameters shared = Imbued(ImbueElement.Fire, 28f);
             Assert.That(release.TryAccept(SwingRequest, ProductionRangedConfig, shared, 0.02f), Is.True);
 
             shared = Plain(28f);
@@ -333,7 +316,6 @@ namespace Tests.EditMode.Combat
 
             Assert.That(snapshot.TryConsume(snapshot.ReleaseTick, new EntityId(7), Vector2.zero, out ProjectileSpawnRequest shot), Is.True);
             Assert.That(shot.ElementalElement, Is.EqualTo(ImbueElement.Fire));
-            Assert.That(shot.ElementalLevel, Is.EqualTo(4));
             Assert.That(shared.ImbueElement, Is.EqualTo(ImbueElement.None));
         }
 
@@ -364,15 +346,14 @@ namespace Tests.EditMode.Combat
         public IEnumerator RangedAcceptRelease_CopiesTheImbuing_AndTheMultiplierScalesTheDamageItIsDerivedFrom()
         {
             var spawner = new SpawnRecorder();
-            yield return CreateRanged(Imbued(ImbueElement.Ice, 3, 40f), spawner, attack =>
+            yield return CreateRanged(Imbued(ImbueElement.Ice, 40f), spawner, attack =>
             {
                 Assert.That(attack.TryAcceptRelease(new AttackRequest(new EntityId(1), Vector2.zero, Vector2.right, 10), 0.02f,
                     out RangedAttackRelease release, null, 1.5f), Is.True);
 
                 Assert.That(release.ElementalElement, Is.EqualTo(ImbueElement.Ice));
-                Assert.That(release.ElementalLevel, Is.EqualTo(3));
                 Assert.That(release.Damage, Is.EqualTo(60f));
-                Assert.That(ElementalDamageRules.GetElementalBase(release.Damage, release.ElementalLevel), Is.EqualTo(7.2f).Within(0.0001f),
+                Assert.That(ElementalDamageRules.GetElementalBase(release.Damage), Is.EqualTo(7.2f).Within(0.0001f),
                     "12% of the empowered 60.");
             });
         }
@@ -381,13 +362,12 @@ namespace Tests.EditMode.Combat
         public IEnumerator RangedExecute_PutsTheImbuingOfItsParametersInTheSpawnRequest()
         {
             var spawner = new SpawnRecorder();
-            yield return CreateRanged(Imbued(ImbueElement.Toxic, 1, 10f), spawner, attack =>
+            yield return CreateRanged(Imbued(ImbueElement.Toxic, 10f), spawner, attack =>
             {
                 Assert.That(attack.Execute(new AttackRequest(new EntityId(1), Vector2.zero, Vector2.right, 10)).WasExecuted, Is.True);
             });
 
             Assert.That(spawner.Last.ElementalElement, Is.EqualTo(ImbueElement.Toxic));
-            Assert.That(spawner.Last.ElementalLevel, Is.EqualTo(1));
         }
 
         [UnityTest]
@@ -404,9 +384,9 @@ namespace Tests.EditMode.Combat
 
         // ---- ProjectileSpawnRequest --------------------------------------------------------------------------------------------------
 
-        private static ProjectileSpawnRequest Spawn(ImbueElement element = ImbueElement.None, int level = 0) =>
+        private static ProjectileSpawnRequest Spawn(ImbueElement element = ImbueElement.None) =>
             new(new EntityId(1), Vector2.zero, Vector2.right, 10f, DamageType.Physical, 10f, 5f, 8f, 3,
-                elementalElement: element, elementalLevel: level);
+                elementalElement: element);
 
         [Test]
         public void ASpawnRequestBuiltWithoutAnImbuing_HasNoElementalComponent()
@@ -415,29 +395,26 @@ namespace Tests.EditMode.Combat
 
             Assert.That(request.HasElementalComponent, Is.False);
             Assert.That(request.ElementalElement, Is.EqualTo(ImbueElement.None));
-            Assert.That(request.ElementalLevel, Is.Zero);
             Assert.That(request.TryValidate(), Is.True);
         }
 
-        [TestCase(ImbueElement.Fire, 4)]
-        [TestCase(ImbueElement.Toxic, 1)]
-        public void ASpawnRequestCarriesItsElementAndLevel(ImbueElement element, int level)
+        [TestCase(ImbueElement.Fire)]
+        [TestCase(ImbueElement.Toxic)]
+        public void ASpawnRequestCarriesItsElement(ImbueElement element)
         {
-            ProjectileSpawnRequest request = Spawn(element, level);
+            ProjectileSpawnRequest request = Spawn(element);
 
             Assert.That(request.HasElementalComponent, Is.True);
             Assert.That(request.ElementalElement, Is.EqualTo(element));
-            Assert.That(request.ElementalLevel, Is.EqualTo(level));
             Assert.That(request.Damage, Is.EqualTo(10f));
             Assert.That(request.TryValidate(), Is.True);
         }
 
-        [TestCase(ImbueElement.None, 2)]
-        [TestCase(ImbueElement.Fire, 0)]
-        [TestCase(ImbueElement.Fire, 5)]
-        public void ASpawnRequestWithAnInvalidPair_HasNoElementalComponent(ImbueElement element, int level)
+        [TestCase(ImbueElement.None)]
+        [TestCase((ImbueElement)99)]
+        public void ASpawnRequestWithAnUndefinedElement_HasNoElementalComponent(ImbueElement element)
         {
-            ProjectileSpawnRequest request = Spawn(element, level);
+            ProjectileSpawnRequest request = Spawn(element);
 
             Assert.That(request.HasElementalComponent, Is.False);
             Assert.That(request.ElementalElement, Is.EqualTo(ImbueElement.None));

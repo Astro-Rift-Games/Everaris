@@ -51,7 +51,7 @@ namespace Grimhold.Backend
         public string destroyedInstanceId;
         /// <summary>Removal only: how many installed gems the Blacksmith destroyed.</summary>
         public int destroyedGemCount;
-        /// <summary>Imbuing only: the imbuing the piece now holds (<c>{ element, level }</c>).</summary>
+        /// <summary>Imbuing only: the imbuing the piece now holds (<c>{ element }</c>).</summary>
         public EquipmentImbueData imbue;
         /// <summary>Imbuing only: the imbuing that was replaced and lost without refund; null when the piece had none.</summary>
         public EquipmentImbueData replacedImbue;

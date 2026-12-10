@@ -140,7 +140,7 @@ public sealed class DamageResolver : NetworkBehaviour, IDamageResolver
             resolvedAmount,
             request.DamageType, request.Direction, request.HitPoint, request.SimulationTick,
             request.KnockbackForce, !bypassFriendlyFire && isAlly, request.EmpowerSourceId, request.EnvironmentalHazardId,
-            request.WeaponTag, request.BypassFriendlyFire, request.ElementalElement, request.ElementalLevel);
+            request.WeaponTag, request.BypassFriendlyFire, request.ElementalElement);
 
         // 3. Verify target can receive damage
         if (!target.CanReceiveDamage)

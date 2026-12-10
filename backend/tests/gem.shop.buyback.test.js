@@ -117,11 +117,11 @@ test('buyback of gems, materials and modified pieces', async t => {
     assert.deepEqual(back.loadout[0].instance.modifiers.gems.map(gem => gem.instanceId), [id(10), id(11)]);
     assert.equal(back.loadout[0].instance.modifiers.gems[1].secondaryEffect, 'FOCUS');
     // Armor with a level, a socket, a Gema and an imbuing: the Gold received is whatever the one sale rule pays (section 13), frozen into the entry.
-    const armor = piece(9, 12, 'placeholder_armor', { upgradeLevel: 1, gemSocketCount: 1, gems: [socket(13, 'GEM_FOCUS_GEM', 'town')], imbue: { element: 'FIRE', level: 2 } });
+    const armor = piece(9, 12, 'placeholder_armor', { upgradeLevel: 1, gemSocketCount: 1, gems: [socket(13, 'GEM_FOCUS_GEM', 'town')], imbue: { element: 'FIRE' } });
     const received = Inventory.saleUnitValue('placeholder_armor', armor.instance);
     assert.ok(received > 145 + 180, 'the installed Gema counts at its ObjectValue');
     const rebought = await roundTrip(armor, { received, label: 'armor' });
-    assert.deepEqual(rebought.loadout[0].instance.modifiers.imbue, { element: 'FIRE', level: 2 });
+    assert.deepEqual(rebought.loadout[0].instance.modifiers.imbue, { element: 'FIRE' });
   });
 
   await t.test('the Rune Fragment (weekly demand, +20%: 14) and the Attunement Gem (75) are bought back from the same FIFO at 1.5 x the Gold received', async () => {

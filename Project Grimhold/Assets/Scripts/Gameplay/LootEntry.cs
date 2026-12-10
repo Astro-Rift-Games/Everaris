@@ -117,7 +117,7 @@ public readonly struct LootEntry : IEquatable<LootEntry>
 
             if (Modifiers.Value.HasImbue && !GemImbuingRules.IsEligible(definition))
             {
-                error = $"Loadout weapon '{definition.LootId.Value}' cannot carry an elemental imbuing (magic and training weapons are excluded).";
+                error = $"Loadout weapon '{definition.LootId.Value}' cannot carry an elemental imbuing (training weapons are excluded).";
                 return false;
             }
 

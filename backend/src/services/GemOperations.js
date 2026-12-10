@@ -169,17 +169,17 @@ function unmodified(lootId) {
 }
 
 /**
- * Blacksmith imbuing (Doc 25 section 10): the elemental gem `gem` ({ lootId, instance }, already resolved in the
- * loadout or the stash) gives `piece` an `imbue` { element, level } by its size, replacing any previous one with no
- * refund. Only the imbuing changes: instance id, sockets, installed gems and upgrades stay. Success is certain. Returns
- * `{ gold, modifiers, imbue, replacedImbue?, consumedGemInstanceId }`; the caller checks the Gold and commits.
- * A conventional or special gem is GEM_NOT_ELEMENTAL; a magic weapon or a piece that cannot be imbued is IMBUE_PIECE_NOT_ELIGIBLE.
+ * Blacksmith imbuing (Doc 25 section 10, TASK-363): the elemental gem `gem` ({ lootId, instance }, already resolved in the
+ * loadout or the stash) gives `piece` an `imbue` { element } for the fixed Gold cost, replacing any previous one with no
+ * refund (only the new element remains). Only the imbuing changes: instance id, sockets, installed gems and upgrades stay. Success is
+ * certain. Returns `{ gold, modifiers, imbue, replacedImbue?, consumedGemInstanceId }`; the caller checks the Gold and commits.
+ * A conventional or special gem is GEM_NOT_ELEMENTAL; a training weapon or a piece that cannot be imbued is IMBUE_PIECE_NOT_ELIGIBLE.
  */
 function planImbue(piece, gem) {
   const gain = imbueOfGem(gem.lootId);
   if (!gain) reject(409, 'GEM_NOT_ELEMENTAL', 'Only elemental gems can imbue equipment.');
   if (!isImbuablePiece(piece.lootId)) reject(409, 'IMBUE_PIECE_NOT_ELIGIBLE', 'This piece cannot be imbued.');
-  const imbue = { element: gain.element, level: gain.level };
+  const imbue = { element: gain.element };
   const previous = piece.instance.modifiers?.imbue;
   const modifiers = { ...(piece.instance.modifiers === undefined ? unmodified(piece.lootId) : structuredClone(piece.instance.modifiers)), imbue };
   return { gold: gain.gold, modifiers, imbue: { ...imbue }, ...(previous === undefined ? {} : { replacedImbue: structuredClone(previous) }),

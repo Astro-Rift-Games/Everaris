@@ -17,6 +17,8 @@ public sealed class SocketSchemaV5PersistenceTests
     private const string Fortitude = "GEM_FORTITUDE_FRAGMENT";
     private const string Swiftness = "GEM_SWIFTNESS_PERFECT";
     private static readonly ProfileId Profile = new("49494949494949494949494949494949");
+    // The encoded save header of the current local schema, rewritten by the tests below to simulate older saves.
+    private static readonly string CurrentSchemaField = $"\"schemaVersion\": {LocalProfileSnapshot.CurrentSchemaVersion}";
 
     private LootDefinitionCatalog Catalog => AssetDatabase.LoadAssetAtPath<LootDefinitionCatalog>(
         "Assets/Scriptable Objects/Loot/Catalogs/LootDefinitionCatalog.asset");
@@ -302,24 +304,24 @@ public sealed class SocketSchemaV5PersistenceTests
         Assert.That(ok, Is.True);
 
         string encoded = LocalProfileSaveCodec.Encode(snapshot);
-        string asV17 = encoded.Replace("\"schemaVersion\": 18", "\"schemaVersion\": 17");
+        string asV17 = encoded.Replace(CurrentSchemaField, "\"schemaVersion\": 17");
 
-        Assert.That(LocalProfileSnapshot.CurrentSchemaVersion, Is.EqualTo(18));
-        Assert.That(JObject.Parse(encoded).Value<int>("schemaVersion"), Is.EqualTo(18));
+        Assert.That(LocalProfileSnapshot.CurrentSchemaVersion, Is.EqualTo(19));
+        Assert.That(JObject.Parse(encoded).Value<int>("schemaVersion"), Is.EqualTo(19));
         Assert.That(JObject.Parse(encoded).Value<int>("inventorySchemaVersion"), Is.EqualTo(5));
         Assert.That(asV17, Is.Not.EqualTo(encoded));
         Assert.That(LocalProfileSaveCodec.TryDecode(asV17, Profile, Catalog, out LocalProfileSnapshot loaded, out _, out string error), Is.True, error);
         Assert.That(loaded.InventorySchemaVersion, Is.EqualTo(5));
         Assert.That(loaded.Loadout, Is.EqualTo(snapshot.Loadout));
         Assert.That(loaded.Stash, Is.EqualTo(snapshot.Stash));
-        Assert.That(LocalProfileSaveCodec.Encode(loaded), Is.EqualTo(encoded), "A 17 save is rewritten as 18 without changing its content.");
+        Assert.That(LocalProfileSaveCodec.Encode(loaded), Is.EqualTo(encoded), "A 17 save is rewritten as the current schema without changing its content.");
     }
 
     [Test]
     public void LocalSave_Schema16_CannotClaimInventorySchema5()
     {
         string encoded = LocalProfileSaveCodec.Encode(Hydrate(V5Document(), out _));
-        string asV16 = encoded.Replace("\"schemaVersion\": 18", "\"schemaVersion\": 16");
+        string asV16 = encoded.Replace(CurrentSchemaField, "\"schemaVersion\": 16");
 
         Assert.That(asV16, Is.Not.EqualTo(encoded));
         Assert.That(LocalProfileSaveCodec.TryDecode(asV16, Profile, Catalog, out _, out _, out string error), Is.False);
@@ -330,7 +332,7 @@ public sealed class SocketSchemaV5PersistenceTests
     public void LocalSave_Schema17_RejectsAnInventorySchemaBeyondFive()
     {
         string encoded = LocalProfileSaveCodec.Encode(Hydrate(V5Document(), out _));
-        string beyond = encoded.Replace("\"schemaVersion\": 18", "\"schemaVersion\": 17").Replace("\"inventorySchemaVersion\": 5", "\"inventorySchemaVersion\": 6");
+        string beyond = encoded.Replace(CurrentSchemaField, "\"schemaVersion\": 17").Replace("\"inventorySchemaVersion\": 5", "\"inventorySchemaVersion\": 6");
 
         Assert.That(beyond, Is.Not.EqualTo(encoded));
         Assert.That(LocalProfileSaveCodec.TryDecode(beyond, Profile, Catalog, out _, out _, out _), Is.False);
@@ -353,7 +355,7 @@ public sealed class SocketSchemaV5PersistenceTests
             "\",\"modifiers\":{\"gemSocketCount\":2,\"gems\":" + Gems(2, 600) + "}}}]}";
         LocalProfileSnapshot snapshot = Hydrate(v4, out bool ok);
         Assert.That(ok, Is.True);
-        string asV16 = LocalProfileSaveCodec.Encode(snapshot).Replace("\"schemaVersion\": 18", "\"schemaVersion\": 16");
+        string asV16 = LocalProfileSaveCodec.Encode(snapshot).Replace(CurrentSchemaField, "\"schemaVersion\": 16");
 
         Assert.That(LocalProfileSaveCodec.TryDecode(asV16, Profile, Catalog, out LocalProfileSnapshot loaded, out _, out string error), Is.True, error);
         Assert.That(loaded.InventorySchemaVersion, Is.EqualTo(4));

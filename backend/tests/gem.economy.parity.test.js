@@ -27,11 +27,11 @@ const PIECES = [
   ['weaponPerfectSpecialSecondary', 'arming_sword', { gemSocketCount: 1, gems: [installed(121, 'GEM_SWIFTNESS_PERFECT', 'RECOVERY')] }],
   ['weaponPerfectConventionalSecondary', 'arming_sword', { gemSocketCount: 1, gems: [installed(122, 'GEM_SWIFTNESS_PERFECT', 'FOCUS')] }],
   ['weaponPerfectNoSecondary', 'arming_sword', { gemSocketCount: 1, gems: [installed(123, 'GEM_SWIFTNESS_PERFECT')] }],
-  ['armorImbuedWithGems', 'placeholder_armor', { upgradeLevel: 1, gemSocketCount: 2, gems: [installed(131, 'GEM_FOCUS_SHARD'), installed(132, 'GEM_MANA_FRAGMENT')], imbue: { element: 'FIRE', level: 2 } }],
-  ['weaponImbuedWithGem', 'arming_sword', { primary: { attribute: 'strength', grade: 'E' }, gemSocketCount: 2, gems: [installed(141, 'GEM_SWIFTNESS_FRAGMENT'), null], imbue: { element: 'ICE', level: 3 } }],
+  ['armorImbuedWithGems', 'placeholder_armor', { upgradeLevel: 1, gemSocketCount: 2, gems: [installed(131, 'GEM_FOCUS_SHARD'), installed(132, 'GEM_MANA_FRAGMENT')], imbue: { element: 'FIRE' } }],
+  ['weaponImbuedWithGem', 'arming_sword', { primary: { attribute: 'strength', grade: 'E' }, gemSocketCount: 2, gems: [installed(141, 'GEM_SWIFTNESS_FRAGMENT'), null], imbue: { element: 'ICE' } }],
   ['weaponScalingNoGems', 'arming_sword', { primary: { attribute: 'strength', grade: 'D' }, gemSocketCount: 1, gems: [null] }],
   ['armorLevelNoGems', 'heavy_armor_breastplate', { upgradeLevel: 3 }],
-  ['armorImbuedNoGems', 'placeholder_armor', { upgradeLevel: 0, imbue: { element: 'TOXIC', level: 4 } }],
+  ['armorImbuedNoGems', 'placeholder_armor', { upgradeLevel: 0, imbue: { element: 'TOXIC' } }],
   ['weaponPlain', 'arming_sword', { gemSocketCount: 0, gems: [] }],
   ['weaponNoModifiers', 'arming_sword', undefined]
 ];
@@ -88,11 +88,11 @@ const EXPECTED_OBJECT_VALUE = {
   weaponPerfectSpecialSecondary: 60 + 60 + 840,
   weaponPerfectConventionalSecondary: 60 + 60 + 675,
   weaponPerfectNoSecondary: 60 + 60 + 540,
-  armorImbuedWithGems: 145 + 15 + 60 + 60 + 20,
+  armorImbuedWithGems: 145 + 15 + 180 + 60 + 20,
   weaponImbuedWithGem: 60 + 20 + 60 + 180 + 20,
   weaponScalingNoGems: 60 + 35 + 60,
   armorLevelNoGems: 160 + 60,
-  armorImbuedNoGems: 145 + 540,
+  armorImbuedNoGems: 145 + 180,
   weaponPlain: 60,
   weaponNoModifiers: 60
 };

@@ -44,10 +44,7 @@ public readonly struct ProjectileSpawnRequest
     /// </summary>
     public ImbueElement ElementalElement { get; }
 
-    /// <summary>Imbuing level 1 to 4 of <see cref="ElementalElement"/>; zero without an elemental component.</summary>
-    public int ElementalLevel { get; }
-
-    public bool HasElementalComponent => ElementalLevel != 0;
+    public bool HasElementalComponent => ElementalElement != ImbueElement.None;
 
     public ProjectileSpawnRequest(
         EntityId ownerId,
@@ -66,8 +63,7 @@ public readonly struct ProjectileSpawnRequest
         bool enemyOnly = false,
         WeaponAttackTag weaponTag = default,
         EntityId environmentalHazardId = default,
-        ImbueElement elementalElement = ImbueElement.None,
-        int elementalLevel = 0)
+        ImbueElement elementalElement = ImbueElement.None)
     {
         WeaponTag = weaponTag;
         OwnerId        = ownerId;
@@ -85,10 +81,8 @@ public readonly struct ProjectileSpawnRequest
         IsUnbounded = isUnbounded;
         EnemyOnly = enemyOnly;
         EnvironmentalHazardId = environmentalHazardId;
-        // A pair that is not a valid element and level is no elemental component at all, never a partial one.
-        bool hasElementalComponent = ElementalDamageRules.IsValidComponent(elementalElement, elementalLevel);
-        ElementalElement = hasElementalComponent ? elementalElement : ImbueElement.None;
-        ElementalLevel = hasElementalComponent ? elementalLevel : 0;
+        // An undefined element is no elemental component at all.
+        ElementalElement = ElementalDamageRules.IsValidComponent(elementalElement) ? elementalElement : ImbueElement.None;
     }
 
     public bool TryValidate() =>

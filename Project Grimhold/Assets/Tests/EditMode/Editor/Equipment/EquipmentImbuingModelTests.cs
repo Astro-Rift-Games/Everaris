@@ -17,8 +17,8 @@ namespace Tests.EditMode.Equipment
         private const string OtherPieceId = "0123456789abcdef01234568";
         private const string GemId = "2123456789abcdef01234567";
 
-        private static readonly EquipmentImbue Fire2 = new(ImbueElement.Fire, 2);
-        private static readonly EquipmentImbue Ice4 = new(ImbueElement.Ice, 4);
+        private static readonly EquipmentImbue FireImbue = new(ImbueElement.Fire);
+        private static readonly EquipmentImbue IceImbue = new(ImbueElement.Ice);
 
         private readonly List<UnityEngine.Object> _created = new();
 
@@ -71,11 +71,11 @@ namespace Tests.EditMode.Equipment
         [Test]
         public void AWeaponKeepsItsImbuing_ThroughCreateNormalizeAndValidation()
         {
-            WeaponInstanceModifiers weapon = Weapon(2, Fire2);
+            WeaponInstanceModifiers weapon = Weapon(2, FireImbue);
 
             Assert.That(weapon.HasImbue, Is.True);
-            Assert.That(weapon.Imbue, Is.EqualTo(Fire2));
-            Assert.That(weapon.Normalize().Imbue, Is.EqualTo(Fire2), "Normalize rebuilds the struct and must not drop the imbuing.");
+            Assert.That(weapon.Imbue, Is.EqualTo(FireImbue));
+            Assert.That(weapon.Normalize().Imbue, Is.EqualTo(FireImbue), "Normalize rebuilds the struct and must not drop the imbuing.");
             Assert.That(weapon.TryValidate(CharacterAttribute.Strength, out string error), Is.True, error);
             Assert.That(weapon.GemSocketCount, Is.EqualTo(2));
         }
@@ -86,10 +86,10 @@ namespace Tests.EditMode.Equipment
             GemSocketSet.TryCreate(GemSocketPieceKind.Weapon, 0, out GemSocketSet none, out _);
 
             bool created = WeaponInstanceModifiers.TryCreate(default, default, CharacterAttribute.Strength, none,
-                new EquipmentImbue(ImbueElement.Fire, 9), out var modifiers, out string error);
+                new EquipmentImbue((ImbueElement)99), out var modifiers, out string error);
 
             Assert.That(created, Is.False);
-            Assert.That(error, Does.Contain("level"));
+            Assert.That(error, Does.Contain("imbuing element"));
             Assert.That(modifiers.HasImbue, Is.False);
         }
 
@@ -107,12 +107,12 @@ namespace Tests.EditMode.Equipment
         [Test]
         public void ReplacingTheImbuing_ReplacesItWithoutAccumulatingAndLeavesTheSocketsAlone()
         {
-            WeaponInstanceModifiers weapon = Weapon(2, Fire2);
+            WeaponInstanceModifiers weapon = Weapon(2, FireImbue);
 
-            Assert.That(weapon.TryWithImbue(Ice4, out WeaponInstanceModifiers replaced, out string error), Is.True, error);
-            Assert.That(replaced.Imbue, Is.EqualTo(Ice4));
+            Assert.That(weapon.TryWithImbue(IceImbue, out WeaponInstanceModifiers replaced, out string error), Is.True, error);
+            Assert.That(replaced.Imbue, Is.EqualTo(IceImbue));
             Assert.That(replaced.GemSocketCount, Is.EqualTo(2));
-            Assert.That(weapon.Imbue, Is.EqualTo(Fire2), "The original is a value and stays as it was.");
+            Assert.That(weapon.Imbue, Is.EqualTo(FireImbue), "The original is a value and stays as it was.");
 
             Assert.That(weapon.TryWithImbue(default, out WeaponInstanceModifiers cleared, out error), Is.True, error);
             Assert.That(cleared.HasImbue, Is.False);
@@ -121,9 +121,9 @@ namespace Tests.EditMode.Equipment
         [Test]
         public void WithImbueRejectsAnInvalidValue_AndReturnsTheOriginalUntouched()
         {
-            WeaponInstanceModifiers weapon = Weapon(0, Fire2);
+            WeaponInstanceModifiers weapon = Weapon(0, FireImbue);
 
-            Assert.That(weapon.TryWithImbue(new EquipmentImbue(ImbueElement.None, 3), out WeaponInstanceModifiers result, out string error), Is.False);
+            Assert.That(weapon.TryWithImbue(new EquipmentImbue((ImbueElement)99), out WeaponInstanceModifiers result, out string error), Is.False);
 
             Assert.That(error, Is.Not.Empty);
             Assert.That(result, Is.EqualTo(weapon));
@@ -132,20 +132,20 @@ namespace Tests.EditMode.Equipment
         [Test]
         public void TwoWeaponsThatDifferOnlyByTheirImbuing_AreNotEqual()
         {
-            Assert.That(Weapon(1, Fire2), Is.Not.EqualTo(Weapon(1)));
-            Assert.That(Weapon(1, Fire2), Is.Not.EqualTo(Weapon(1, Ice4)));
-            Assert.That(Weapon(1, Fire2), Is.EqualTo(Weapon(1, Fire2)));
-            Assert.That(Weapon(1, Fire2).Equals((object)Weapon(1, Fire2)), Is.True);
-            Assert.That(Weapon(1, Fire2).GetHashCode(), Is.EqualTo(Weapon(1, Fire2).GetHashCode()));
+            Assert.That(Weapon(1, FireImbue), Is.Not.EqualTo(Weapon(1)));
+            Assert.That(Weapon(1, FireImbue), Is.Not.EqualTo(Weapon(1, IceImbue)));
+            Assert.That(Weapon(1, FireImbue), Is.EqualTo(Weapon(1, FireImbue)));
+            Assert.That(Weapon(1, FireImbue).Equals((object)Weapon(1, FireImbue)), Is.True);
+            Assert.That(Weapon(1, FireImbue).GetHashCode(), Is.EqualTo(Weapon(1, FireImbue).GetHashCode()));
         }
 
         [Test]
         public void InstallingAGemInAnImbuedWeapon_KeepsTheImbuing()
         {
-            Assert.That(Weapon(2, Fire2).TryInstallGem(Gem(), GemUnit(), out WeaponInstanceModifiers installed, out WeaponGemInstallFailure failure), Is.True);
+            Assert.That(Weapon(2, FireImbue).TryInstallGem(Gem(), GemUnit(), out WeaponInstanceModifiers installed, out WeaponGemInstallFailure failure), Is.True);
 
             Assert.That(failure, Is.EqualTo(WeaponGemInstallFailure.None));
-            Assert.That(installed.Imbue, Is.EqualTo(Fire2));
+            Assert.That(installed.Imbue, Is.EqualTo(FireImbue));
         }
 
         // ---- equipment instance: weapons ---------------------------------------------------------------------------------
@@ -153,9 +153,9 @@ namespace Tests.EditMode.Equipment
         [Test]
         public void AWeaponInstance_ReadsItsImbuingFromItsModifiers()
         {
-            var instance = new EquipmentInstance(PieceId, Weapon(0, Fire2));
+            var instance = new EquipmentInstance(PieceId, Weapon(0, FireImbue));
 
-            Assert.That(instance.Imbue, Is.EqualTo(Fire2));
+            Assert.That(instance.Imbue, Is.EqualTo(FireImbue));
             Assert.That(instance.HasImbue, Is.True);
             Assert.That(instance.PieceKind, Is.EqualTo(GemSocketPieceKind.Weapon));
         }
@@ -163,23 +163,23 @@ namespace Tests.EditMode.Equipment
         [Test]
         public void AWeaponImbuingPassedOutsideItsModifiers_IsRejected()
         {
-            Assert.Throws<ArgumentException>(() => new EquipmentInstance(PieceId, Weapon(), 0, default, Fire2));
+            Assert.Throws<ArgumentException>(() => new EquipmentInstance(PieceId, Weapon(), 0, default, FireImbue));
         }
 
         [Test]
         public void WithImbueOnAWeapon_ReplacesTheImbuingInsideTheModifiers()
         {
-            var instance = new EquipmentInstance(PieceId, Weapon(2, Fire2));
+            var instance = new EquipmentInstance(PieceId, Weapon(2, FireImbue));
 
-            EquipmentInstance replaced = instance.WithImbue(Ice4);
+            EquipmentInstance replaced = instance.WithImbue(IceImbue);
             EquipmentInstance cleared = instance.WithImbue(default);
 
-            Assert.That(replaced.Imbue, Is.EqualTo(Ice4));
-            Assert.That(replaced.Modifiers.Value.Imbue, Is.EqualTo(Ice4));
+            Assert.That(replaced.Imbue, Is.EqualTo(IceImbue));
+            Assert.That(replaced.Modifiers.Value.Imbue, Is.EqualTo(IceImbue));
             Assert.That(replaced.Modifiers.Value.GemSocketCount, Is.EqualTo(2));
             Assert.That(replaced.InstanceId, Is.EqualTo(PieceId));
             Assert.That(cleared.HasImbue, Is.False);
-            Assert.That(instance.Imbue, Is.EqualTo(Fire2), "The original instance is immutable.");
+            Assert.That(instance.Imbue, Is.EqualTo(FireImbue), "The original instance is immutable.");
         }
 
         // ---- equipment instance: shields and armor -----------------------------------------------------------------------
@@ -187,9 +187,9 @@ namespace Tests.EditMode.Equipment
         [Test]
         public void AnImbuedArmorWithoutSockets_KeepsItsImbuingAndKnowsItIsAnArmorPiece()
         {
-            var instance = new EquipmentInstance(PieceId, null, 2, default, Fire2, GemSocketPieceKind.Chest);
+            var instance = new EquipmentInstance(PieceId, null, 2, default, FireImbue, GemSocketPieceKind.Chest);
 
-            Assert.That(instance.Imbue, Is.EqualTo(Fire2));
+            Assert.That(instance.Imbue, Is.EqualTo(FireImbue));
             Assert.That(instance.ArmorUpgradeLevel, Is.EqualTo(2));
             Assert.That(instance.PieceKind, Is.EqualTo(GemSocketPieceKind.Chest));
             Assert.That(instance.Modifiers.HasValue, Is.False);
@@ -198,18 +198,18 @@ namespace Tests.EditMode.Equipment
         [Test]
         public void AnImbuedShieldWithoutSockets_KeepsItsImbuingAndKnowsItIsAShield()
         {
-            var instance = new EquipmentInstance(PieceId, null, 0, default, Ice4, GemSocketPieceKind.Shield);
+            var instance = new EquipmentInstance(PieceId, null, 0, default, IceImbue, GemSocketPieceKind.Shield);
 
-            Assert.That(instance.Imbue, Is.EqualTo(Ice4));
+            Assert.That(instance.Imbue, Is.EqualTo(IceImbue));
             Assert.That(instance.PieceKind, Is.EqualTo(GemSocketPieceKind.Shield));
         }
 
         [Test]
         public void AnImbuedPieceWithSockets_TakesItsKindFromTheSocketSet()
         {
-            var instance = new EquipmentInstance(PieceId, null, 0, Sockets(GemSocketPieceKind.Shield, 2), Fire2);
+            var instance = new EquipmentInstance(PieceId, null, 0, Sockets(GemSocketPieceKind.Shield, 2), FireImbue);
 
-            Assert.That(instance.Imbue, Is.EqualTo(Fire2));
+            Assert.That(instance.Imbue, Is.EqualTo(FireImbue));
             Assert.That(instance.PieceKind, Is.EqualTo(GemSocketPieceKind.Shield));
             Assert.That(instance.GemSocketCount, Is.EqualTo(2));
         }
@@ -217,26 +217,26 @@ namespace Tests.EditMode.Equipment
         [Test]
         public void AnImbuedPieceWithoutSocketsAndWithoutAKind_IsRejected_BecauseShieldAndArmorWriteDifferentShapes()
         {
-            Assert.Throws<ArgumentException>(() => new EquipmentInstance(PieceId, null, 0, default, Fire2));
-            Assert.Throws<ArgumentException>(() => new EquipmentInstance(PieceId, null, 0, default, Fire2, GemSocketPieceKind.Weapon));
+            Assert.Throws<ArgumentException>(() => new EquipmentInstance(PieceId, null, 0, default, FireImbue));
+            Assert.Throws<ArgumentException>(() => new EquipmentInstance(PieceId, null, 0, default, FireImbue, GemSocketPieceKind.Weapon));
         }
 
         [Test]
         public void AKindThatContradictsTheSockets_IsRejected()
         {
-            Assert.Throws<ArgumentException>(() => new EquipmentInstance(PieceId, null, 0, Sockets(GemSocketPieceKind.Shield, 1), Fire2, GemSocketPieceKind.Chest));
+            Assert.Throws<ArgumentException>(() => new EquipmentInstance(PieceId, null, 0, Sockets(GemSocketPieceKind.Shield, 1), FireImbue, GemSocketPieceKind.Chest));
         }
 
         [Test]
         public void AShieldWithAnArmorLevel_IsRejected()
         {
-            Assert.Throws<ArgumentException>(() => new EquipmentInstance(PieceId, null, 1, default, Fire2, GemSocketPieceKind.Shield));
+            Assert.Throws<ArgumentException>(() => new EquipmentInstance(PieceId, null, 1, default, FireImbue, GemSocketPieceKind.Shield));
         }
 
         [Test]
         public void AnInvalidImbuing_IsRejectedByTheInstance()
         {
-            Assert.Throws<ArgumentException>(() => new EquipmentInstance(PieceId, null, 0, default, new EquipmentImbue(ImbueElement.Fire, 0), GemSocketPieceKind.Shield));
+            Assert.Throws<ArgumentException>(() => new EquipmentInstance(PieceId, null, 0, default, new EquipmentImbue((ImbueElement)99), GemSocketPieceKind.Shield));
         }
 
         [Test]
@@ -251,12 +251,12 @@ namespace Tests.EditMode.Equipment
         [Test]
         public void WithImbueOnAnArmorOrShield_ReplacesOrClearsIt()
         {
-            var armor = new EquipmentInstance(PieceId, null, 3, default, Fire2, GemSocketPieceKind.Boots);
+            var armor = new EquipmentInstance(PieceId, null, 3, default, FireImbue, GemSocketPieceKind.Boots);
 
-            EquipmentInstance replaced = armor.WithImbue(Ice4);
+            EquipmentInstance replaced = armor.WithImbue(IceImbue);
             EquipmentInstance cleared = armor.WithImbue(default);
 
-            Assert.That(replaced.Imbue, Is.EqualTo(Ice4));
+            Assert.That(replaced.Imbue, Is.EqualTo(IceImbue));
             Assert.That(replaced.ArmorUpgradeLevel, Is.EqualTo(3), "An imbuing never touches the armor level.");
             Assert.That(cleared.HasImbue, Is.False);
             Assert.That(cleared.PieceKind, Is.Null);
@@ -268,8 +268,8 @@ namespace Tests.EditMode.Equipment
         {
             var plain = new EquipmentInstance(PieceId, null, 0);
 
-            Assert.Throws<ArgumentException>(() => plain.WithImbue(Fire2));
-            Assert.That(plain.WithImbue(Fire2, GemSocketPieceKind.Shield).Imbue, Is.EqualTo(Fire2));
+            Assert.Throws<ArgumentException>(() => plain.WithImbue(FireImbue));
+            Assert.That(plain.WithImbue(FireImbue, GemSocketPieceKind.Shield).Imbue, Is.EqualTo(FireImbue));
         }
 
         // ---- equality and hash -------------------------------------------------------------------------------------------
@@ -277,20 +277,20 @@ namespace Tests.EditMode.Equipment
         [Test]
         public void TwoPiecesThatDifferOnlyByTheirImbuing_AreDifferentInstances()
         {
-            var imbued = new EquipmentInstance(PieceId, null, 1, default, Fire2, GemSocketPieceKind.Chest);
+            var imbued = new EquipmentInstance(PieceId, null, 1, default, FireImbue, GemSocketPieceKind.Chest);
 
             Assert.That(imbued, Is.Not.EqualTo(new EquipmentInstance(PieceId, null, 1)));
-            Assert.That(imbued, Is.Not.EqualTo(new EquipmentInstance(PieceId, null, 1, default, Ice4, GemSocketPieceKind.Chest)));
-            Assert.That(imbued, Is.EqualTo(new EquipmentInstance(PieceId, null, 1, default, Fire2, GemSocketPieceKind.Chest)));
-            Assert.That(imbued.GetHashCode(), Is.EqualTo(new EquipmentInstance(PieceId, null, 1, default, Fire2, GemSocketPieceKind.Chest).GetHashCode()));
-            Assert.That(new EquipmentInstance(PieceId, Weapon(0, Fire2)), Is.Not.EqualTo(new EquipmentInstance(PieceId, Weapon())));
+            Assert.That(imbued, Is.Not.EqualTo(new EquipmentInstance(PieceId, null, 1, default, IceImbue, GemSocketPieceKind.Chest)));
+            Assert.That(imbued, Is.EqualTo(new EquipmentInstance(PieceId, null, 1, default, FireImbue, GemSocketPieceKind.Chest)));
+            Assert.That(imbued.GetHashCode(), Is.EqualTo(new EquipmentInstance(PieceId, null, 1, default, FireImbue, GemSocketPieceKind.Chest).GetHashCode()));
+            Assert.That(new EquipmentInstance(PieceId, Weapon(0, FireImbue)), Is.Not.EqualTo(new EquipmentInstance(PieceId, Weapon())));
         }
 
         [Test]
         public void AnImbuedShieldAndAnImbuedArmorOfTheSameLevel_AreNotTheSamePiece()
         {
-            Assert.That(new EquipmentInstance(PieceId, null, 0, default, Fire2, GemSocketPieceKind.Shield),
-                Is.Not.EqualTo(new EquipmentInstance(PieceId, null, 0, default, Fire2, GemSocketPieceKind.Chest)));
+            Assert.That(new EquipmentInstance(PieceId, null, 0, default, FireImbue, GemSocketPieceKind.Shield),
+                Is.Not.EqualTo(new EquipmentInstance(PieceId, null, 0, default, FireImbue, GemSocketPieceKind.Chest)));
         }
 
         // ---- gem installation keeps the imbuing --------------------------------------------------------------------------
@@ -300,11 +300,11 @@ namespace Tests.EditMode.Equipment
         [TestCase(GemSocketPieceKind.Helmet, 1)]
         public void InstallingAGemInAnImbuedPiece_KeepsTheImbuing(GemSocketPieceKind kind, int armorLevel)
         {
-            var piece = new EquipmentInstance(PieceId, null, armorLevel, Sockets(kind, 1), Fire2);
+            var piece = new EquipmentInstance(PieceId, null, armorLevel, Sockets(kind, 1), FireImbue);
 
             Assert.That(piece.TryInstallGem(Gem(), GemUnit(), out EquipmentInstance installed, out WeaponGemInstallFailure failure), Is.True, failure.ToString());
 
-            Assert.That(installed.Imbue, Is.EqualTo(Fire2));
+            Assert.That(installed.Imbue, Is.EqualTo(FireImbue));
             Assert.That(installed.ArmorUpgradeLevel, Is.EqualTo(armorLevel));
             Assert.That(installed.TryGetGemSocket(0, out WeaponGemSocket socket), Is.True);
             Assert.That(socket.IsOccupied, Is.True);
@@ -313,25 +313,25 @@ namespace Tests.EditMode.Equipment
         [Test]
         public void InstallingAGemInAnImbuedWeaponInstance_KeepsTheImbuing()
         {
-            var weapon = new EquipmentInstance(PieceId, Weapon(1, Ice4));
+            var weapon = new EquipmentInstance(PieceId, Weapon(1, IceImbue));
 
             Assert.That(weapon.TryInstallGem(Gem(), GemUnit(), out EquipmentInstance installed, out _), Is.True);
 
-            Assert.That(installed.Imbue, Is.EqualTo(Ice4));
+            Assert.That(installed.Imbue, Is.EqualTo(IceImbue));
             Assert.That(installed.InstanceId, Is.EqualTo(PieceId));
         }
 
         [Test]
         public void AFailedInstallation_ReturnsTheImbuedInstanceUnchanged()
         {
-            var piece = new EquipmentInstance(PieceId, null, 0, Sockets(GemSocketPieceKind.Helmet, 1), Fire2);
+            var piece = new EquipmentInstance(PieceId, null, 0, Sockets(GemSocketPieceKind.Helmet, 1), FireImbue);
             Assert.That(piece.TryInstallGem(Gem(), GemUnit(), out EquipmentInstance full, out _), Is.True);
 
             Assert.That(full.TryInstallGem(Gem(), GemUnit(), out EquipmentInstance result, out WeaponGemInstallFailure failure), Is.False);
 
             Assert.That(failure, Is.Not.EqualTo(WeaponGemInstallFailure.None));
             Assert.That(result, Is.SameAs(full));
-            Assert.That(result.Imbue, Is.EqualTo(Fire2));
+            Assert.That(result.Imbue, Is.EqualTo(FireImbue));
         }
 
         // ---- Raid admission ----------------------------------------------------------------------------------------------
@@ -339,8 +339,8 @@ namespace Tests.EditMode.Equipment
         [Test]
         public void TheRaidTransportAcceptsAnImbuedPiece_OfEveryShape()
         {
-            var weapon = new EquipmentInstance(PieceId, Weapon(0, Fire2));
-            var armor = new EquipmentInstance(OtherPieceId, null, 1, default, Ice4, GemSocketPieceKind.Chest);
+            var weapon = new EquipmentInstance(PieceId, Weapon(0, FireImbue));
+            var armor = new EquipmentInstance(OtherPieceId, null, 1, default, IceImbue, GemSocketPieceKind.Chest);
 
             Assert.That(weapon.TryValidateRaidTransport(out string weaponError), Is.True, weaponError);
             Assert.That(armor.TryValidateRaidTransport(out string armorError), Is.True, armorError);

@@ -6,10 +6,11 @@ using UnityEditor;
 namespace Tests.EditMode.Equipment
 {
     /// <summary>
-    /// TASK-348 T3 (S7): the elemental imbuing travels in <see cref="EquipmentUnitNetworkData"/> word 1 (bits 26 to 28 level,
-    /// 29 to 30 element index, 31 reserved) for every piece kind, without a new field and without changing the record size.
+    /// TASK-348 T3 (S7), TASK-363: the elemental imbuing travels in <see cref="EquipmentUnitNetworkData"/> word 1 (bit 26 imbued flag,
+    /// 27 to 28 reserved, 29 to 30 element index, 31 reserved) for every piece kind, without a new field and without changing the
+    /// record size. Imbuings have no level, so the flag is what tells a Fire imbuing (index 0) from no imbuing.
     /// Expected words are written out as literals from the layout, never computed by the encoder under test.
-    /// Magic and training weapons cannot be told from the record alone: the template-aware <c>TryValidateFor</c> rejects them.
+    /// A training weapon cannot be told from the record alone: the template-aware <c>TryValidateFor</c> rejects it.
     /// </summary>
     public sealed class ImbuingRecordTransportTests
     {
@@ -72,15 +73,15 @@ namespace Tests.EditMode.Equipment
 
         // ---- layout: literal words ---------------------------------------------------------------------------------------
 
-        [TestCase(ImbueElement.Fire, 1, 0x04000000)]
-        [TestCase(ImbueElement.Ice, 2, 0x28000000)]
-        [TestCase(ImbueElement.Lightning, 3, 0x4C000000)]
-        [TestCase(ImbueElement.Toxic, 4, 0x70000000)]
-        public void Layout_PutsTheLevelInBits26To28_AndTheElementIndexInBits29To30_ForEveryKind(ImbueElement element, int level, int word1)
+        [TestCase(ImbueElement.Fire, 0x04000000)]
+        [TestCase(ImbueElement.Ice, 0x24000000)]
+        [TestCase(ImbueElement.Lightning, 0x44000000)]
+        [TestCase(ImbueElement.Toxic, 0x64000000)]
+        public void Layout_PutsTheImbuedFlagInBit26_AndTheElementIndexInBits29To30_ForEveryKind(ImbueElement element, int word1)
         {
             foreach (GemSocketPieceKind kind in AllKinds)
             {
-                EquipmentUnitNetworkData record = Record(kind, new EquipmentImbue(element, level));
+                EquipmentUnitNetworkData record = Record(kind, new EquipmentImbue(element));
 
                 Assert.That(record.Word0, Is.Zero, kind.ToString());
                 Assert.That(record.Word1, Is.EqualTo(word1), kind.ToString());
@@ -91,42 +92,56 @@ namespace Tests.EditMode.Equipment
         [Test]
         public void Layout_SitsBesideTheArmorLevelAndTheSockets_WithoutDisturbingThem()
         {
-            // Chest: 5 empty sockets (count 5 << 12), armor level 3 (3 << 24), Toxic IV (4 << 26 | 3 << 29).
-            EquipmentUnitNetworkData record = Record(GemSocketPieceKind.Chest, new EquipmentImbue(ImbueElement.Toxic, 4), sockets: 5, armorLevel: 3);
+            // Chest: 5 empty sockets (count 5 << 12), armor level 3 (3 << 24), imbued Toxic (1 << 26 | 3 << 29).
+            EquipmentUnitNetworkData record = Record(GemSocketPieceKind.Chest, new EquipmentImbue(ImbueElement.Toxic), sockets: 5, armorLevel: 3);
 
             Assert.That(record.Word0, Is.EqualTo(0x5000));
-            Assert.That(record.Word1, Is.EqualTo(0x73000000));
-            Assert.That(record.Imbue, Is.EqualTo(new EquipmentImbue(ImbueElement.Toxic, 4)));
+            Assert.That(record.Word1, Is.EqualTo(0x67000000));
+            Assert.That(record.Imbue, Is.EqualTo(new EquipmentImbue(ImbueElement.Toxic)));
             Assert.That(record.TryResolve(GemSocketPieceKind.Chest, Catalog, out GemSocketSet sockets, out int level, out EquipmentImbue imbue, out string error),
                 Is.True, error);
             Assert.That(sockets.Count, Is.EqualTo(5));
             Assert.That(level, Is.EqualTo(3));
-            Assert.That(imbue, Is.EqualTo(new EquipmentImbue(ImbueElement.Toxic, 4)));
+            Assert.That(imbue, Is.EqualTo(new EquipmentImbue(ImbueElement.Toxic)));
         }
 
         [Test]
         public void TheRecord_StillUsesExactlyTwoFusionWords() =>
             Assert.That(Fusion.NetworkStructUtils.GetWordCount<EquipmentUnitNetworkData>(), Is.EqualTo(2));
 
-        // ---- every kind, element and level ----------------------------------------------------------------------------------
+        // ---- every kind and element -----------------------------------------------------------------------------------------
 
         [Test]
-        public void EveryKindElementAndLevel_RoundTripsThroughTheRecord()
+        public void EveryKindAndElement_RoundTripsThroughTheRecord()
         {
             foreach (GemSocketPieceKind kind in AllKinds)
                 foreach (ImbueElement element in Elements)
-                    for (int level = EquipmentImbue.MinLevel; level <= EquipmentImbue.MaxLevel; level++)
-                    {
-                        var imbue = new EquipmentImbue(element, level);
-                        EquipmentUnitNetworkData record = Record(kind, imbue);
+                {
+                    var imbue = new EquipmentImbue(element);
+                    EquipmentUnitNetworkData record = Record(kind, imbue);
 
-                        Assert.That(record.HasImbue, Is.True, $"{kind} {imbue}");
-                        Assert.That(record.Imbue, Is.EqualTo(imbue), $"{kind} {imbue}");
-                        Assert.That(record.TryGetImbue(out EquipmentImbue read, out string error), Is.True, error);
-                        Assert.That(read, Is.EqualTo(imbue));
-                        Assert.That(Resolve(kind, record, out EquipmentImbue decoded, out error), Is.True, $"{kind} {imbue}: {error}");
-                        Assert.That(decoded, Is.EqualTo(imbue), $"{kind} {imbue}");
-                    }
+                    Assert.That(record.HasImbue, Is.True, $"{kind} {imbue}");
+                    Assert.That(record.Imbue, Is.EqualTo(imbue), $"{kind} {imbue}");
+                    Assert.That(record.TryGetImbue(out EquipmentImbue read, out string error), Is.True, error);
+                    Assert.That(read, Is.EqualTo(imbue));
+                    Assert.That(Resolve(kind, record, out EquipmentImbue decoded, out error), Is.True, $"{kind} {imbue}: {error}");
+                    Assert.That(decoded, Is.EqualTo(imbue), $"{kind} {imbue}");
+                }
+        }
+
+        [Test]
+        public void AFireImbuing_IsNeverTheEmptyRecord_BecauseItsElementIndexIsZero()
+        {
+            foreach (GemSocketPieceKind kind in AllKinds)
+            {
+                EquipmentUnitNetworkData fire = Record(kind, new EquipmentImbue(ImbueElement.Fire));
+
+                Assert.That(fire.Word1, Is.EqualTo(1 << 26), $"{kind}: the imbued flag is the only bit set");
+                Assert.That(fire.IsEmpty, Is.False, kind.ToString());
+                Assert.That(fire.HasImbue, Is.True, kind.ToString());
+                Assert.That(fire.Imbue.Element, Is.EqualTo(ImbueElement.Fire), kind.ToString());
+                Assert.That(fire, Is.Not.EqualTo(default(EquipmentUnitNetworkData)));
+            }
         }
 
         [Test]
@@ -144,8 +159,7 @@ namespace Tests.EditMode.Equipment
         public void TwoUnitsThatDifferOnlyInTheImbuing_AreDifferentRecords()
         {
             var records = new List<EquipmentUnitNetworkData> { Record(GemSocketPieceKind.Shield, default, sockets: 2) };
-            foreach (ImbueElement element in Elements)
-                for (int level = 1; level <= 4; level++) records.Add(Record(GemSocketPieceKind.Shield, new EquipmentImbue(element, level), sockets: 2));
+            foreach (ImbueElement element in Elements) records.Add(Record(GemSocketPieceKind.Shield, new EquipmentImbue(element), sockets: 2));
 
             for (int first = 0; first < records.Count; first++)
                 for (int second = first + 1; second < records.Count; second++)
@@ -203,7 +217,7 @@ namespace Tests.EditMode.Equipment
         [Test]
         public void TheSocketProjection_StillDecodesAnImbuedRecord_AndIgnoresTheImbuing()
         {
-            EquipmentUnitNetworkData record = Record(GemSocketPieceKind.Shield, new EquipmentImbue(ImbueElement.Ice, 2), sockets: 3);
+            EquipmentUnitNetworkData record = Record(GemSocketPieceKind.Shield, new EquipmentImbue(ImbueElement.Ice), sockets: 3);
 
             Assert.That(record.TryResolve(GemSocketPieceKind.Shield, Catalog, out GemSocketSet sockets, out int level, out string error), Is.True, error);
             Assert.That(sockets.Count, Is.EqualTo(3));
@@ -226,6 +240,21 @@ namespace Tests.EditMode.Equipment
                 }
         }
 
+        [TestCase(2)]
+        [TestCase(3)]
+        [TestCase(4)]
+        public void ALegacyRecordThatStillCarriesLevelBits_IsRejected_ForEveryKind_NeverReadAsAnImbuing(int level)
+        {
+            foreach (GemSocketPieceKind kind in AllKinds)
+            {
+                var record = EquipmentUnitNetworkData.FromWords(0, (level << 26) | (1 << 29));
+
+                Assert.That(record.TryGetImbue(out EquipmentImbue imbue, out string error), Is.False, $"{kind} level {level}");
+                Assert.That(Resolve(kind, record, out _, out error), Is.False, $"{kind} level {level}");
+                Assert.That(imbue.IsPresent, Is.False);
+            }
+        }
+
         [TestCase(5)]
         [TestCase(6)]
         [TestCase(7)]
@@ -236,25 +265,24 @@ namespace Tests.EditMode.Equipment
                 var record = EquipmentUnitNetworkData.FromWords(0, level << 26);
 
                 Assert.That(Resolve(kind, record, out _, out string error), Is.False, $"{kind} level {level}");
-                Assert.That(error, Does.Contain("level"), kind.ToString());
+                Assert.That(error, Does.Contain("reserved"), kind.ToString());
                 Assert.That(record.TryGetImbue(out EquipmentImbue imbue, out _), Is.False);
                 Assert.That(imbue.IsPresent, Is.False);
-                // The plain view still shows the bits, as a value that does not validate.
-                Assert.That(record.Imbue.TryValidate(out _), Is.False);
+                Assert.That(record.HasImbue, Is.True, "The bits are set, so the record is never read as plain.");
             }
         }
 
         [TestCase(1)]
         [TestCase(2)]
         [TestCase(3)]
-        public void ElementBitsWithoutALevel_AreRejected_ForEveryKind(int elementIndex)
+        public void ElementBitsWithoutTheImbuedFlag_AreRejected_ForEveryKind(int elementIndex)
         {
             foreach (GemSocketPieceKind kind in AllKinds)
             {
                 var record = EquipmentUnitNetworkData.FromWords(0, elementIndex << 29);
 
                 Assert.That(Resolve(kind, record, out _, out string error), Is.False, $"{kind} element {elementIndex}");
-                Assert.That(error, Does.Contain("without a level"), kind.ToString());
+                Assert.That(error, Does.Contain("without the imbuing flag"), kind.ToString());
                 Assert.That(record.HasImbue, Is.True, "The bits are set, so the record is not read as plain.");
             }
         }
@@ -264,11 +292,7 @@ namespace Tests.EditMode.Equipment
         {
             var invalid = new[]
             {
-                new EquipmentImbue(ImbueElement.None, 2),
-                new EquipmentImbue(ImbueElement.Fire, 0),
-                new EquipmentImbue(ImbueElement.Fire, 5),
-                new EquipmentImbue(ImbueElement.Fire, -1),
-                new EquipmentImbue((ImbueElement)99, 1)
+                new EquipmentImbue((ImbueElement)99)
             };
             foreach (EquipmentImbue imbue in invalid)
                 foreach (GemSocketPieceKind kind in new[]
@@ -284,7 +308,7 @@ namespace Tests.EditMode.Equipment
         [Test]
         public void TheWeaponEntryPoint_RefusesAWeaponThroughTheNonWeaponCreate_EvenWithAnImbuing()
         {
-            Assert.That(EquipmentUnitNetworkData.TryCreate(GemSocketPieceKind.Weapon, default, 0, new EquipmentImbue(ImbueElement.Fire, 1),
+            Assert.That(EquipmentUnitNetworkData.TryCreate(GemSocketPieceKind.Weapon, default, 0, new EquipmentImbue(ImbueElement.Fire),
                 Catalog, out _, out string error), Is.False);
             Assert.That(error, Does.Contain("TryCreateWeapon"));
         }
@@ -292,7 +316,7 @@ namespace Tests.EditMode.Equipment
         [Test]
         public void ALevelOnAShieldOrWeapon_StillIsRejected_EvenBesideAnImbuing()
         {
-            Assert.That(EquipmentUnitNetworkData.TryCreate(GemSocketPieceKind.Shield, default, 1, new EquipmentImbue(ImbueElement.Fire, 1),
+            Assert.That(EquipmentUnitNetworkData.TryCreate(GemSocketPieceKind.Shield, default, 1, new EquipmentImbue(ImbueElement.Fire),
                 Catalog, out _, out string error), Is.False);
             Assert.That(error, Does.Contain("level"));
             // The armor level bits (24 to 25) of a weapon or shield record stay invalid whatever the imbuing bits say.
@@ -312,7 +336,7 @@ namespace Tests.EditMode.Equipment
         {
             LootDefinition definition = Define(lootId);
             Assert.That(GemSocketRules.TryGetPieceKind(definition.Category, out GemSocketPieceKind kind), Is.True);
-            EquipmentUnitNetworkData record = Record(kind, new EquipmentImbue(ImbueElement.Lightning, 3));
+            EquipmentUnitNetworkData record = Record(kind, new EquipmentImbue(ImbueElement.Lightning));
 
             Assert.That(record.TryValidateFor(definition, Catalog, out string error), Is.True, error);
         }
@@ -320,13 +344,23 @@ namespace Tests.EditMode.Equipment
         [TestCase("magic_wand")]
         [TestCase("magic_staff")]
         [TestCase("spell_book")]
+        [TestCase("magic_sword")]
+        [TestCase("magic_cinquedea")]
+        public void AnImbuedRecord_IsValid_ForAMagicWeapon_S6(string lootId)
+        {
+            LootDefinition definition = Define(lootId);
+            EquipmentUnitNetworkData record = Record(GemSocketPieceKind.Weapon, new EquipmentImbue(ImbueElement.Fire));
+
+            Assert.That(record.TryValidateFor(definition, Catalog, out string error), Is.True, error);
+        }
+
         [TestCase("training_short_sword")]
         [TestCase("training_dagger")]
         [TestCase("training_wand")]
-        public void AnImbuedRecord_IsRejected_ForAMagicOrTrainingWeapon_NeverStripped(string lootId)
+        public void AnImbuedRecord_IsRejected_ForATrainingWeapon_NeverStripped(string lootId)
         {
             LootDefinition definition = Define(lootId);
-            EquipmentUnitNetworkData imbued = Record(GemSocketPieceKind.Weapon, new EquipmentImbue(ImbueElement.Fire, 1));
+            EquipmentUnitNetworkData imbued = Record(GemSocketPieceKind.Weapon, new EquipmentImbue(ImbueElement.Fire));
             EquipmentUnitNetworkData sockets = Record(GemSocketPieceKind.Weapon, default, sockets: 1);
 
             Assert.That(imbued.TryValidateFor(definition, Catalog, out string error), Is.False, lootId);
@@ -350,7 +384,7 @@ namespace Tests.EditMode.Equipment
         public void ANonEquipmentTemplate_NeverHoldsAnImbuedRecord()
         {
             LootDefinition gem = Define("GEM_FORTITUDE_FRAGMENT");
-            EquipmentUnitNetworkData record = Record(GemSocketPieceKind.Shield, new EquipmentImbue(ImbueElement.Fire, 1));
+            EquipmentUnitNetworkData record = Record(GemSocketPieceKind.Shield, new EquipmentImbue(ImbueElement.Fire));
 
             Assert.That(record.TryValidateFor(gem, Catalog, out string error), Is.False);
             Assert.That(error, Does.Contain("equipment template"));
@@ -360,9 +394,8 @@ namespace Tests.EditMode.Equipment
         public void TheKindRule_AllowsEveryPieceKindThatCanBeImbued()
         {
             foreach (GemSocketPieceKind kind in AllKinds)
-                Assert.That(GemImbuingRules.IsEligiblePiece(kind, isMagicWeapon: false), Is.True, kind.ToString());
-            Assert.That(GemImbuingRules.IsEligiblePiece(GemSocketPieceKind.Weapon, isMagicWeapon: true), Is.False);
-            Assert.That(GemImbuingRules.IsEligiblePiece(GemSocketPieceKind.Weapon, isMagicWeapon: false, isTrainingWeapon: true), Is.False);
+                Assert.That(GemImbuingRules.IsEligiblePiece(kind), Is.True, kind.ToString());
+            Assert.That(GemImbuingRules.IsEligiblePiece(GemSocketPieceKind.Weapon, isTrainingWeapon: true), Is.False);
         }
 
         // ---- the one-word weapon carrier cannot hold it -----------------------------------------------------------------------
@@ -370,7 +403,7 @@ namespace Tests.EditMode.Equipment
         [Test]
         public void TheOneWordWeaponCarrier_ReportsAnImbuedWeaponUnrepresentable_LikeAWeaponWithFourSockets()
         {
-            EquipmentUnitNetworkData imbued = Record(GemSocketPieceKind.Weapon, new EquipmentImbue(ImbueElement.Ice, 2));
+            EquipmentUnitNetworkData imbued = Record(GemSocketPieceKind.Weapon, new EquipmentImbue(ImbueElement.Ice));
             EquipmentUnitNetworkData fourSockets = Record(GemSocketPieceKind.Weapon, default, sockets: 4);
 
             Assert.That(WeaponInstanceModifiersNetworkData.TryFromRecord(imbued, out WeaponInstanceModifiersNetworkData word, out string error), Is.False);
@@ -386,7 +419,7 @@ namespace Tests.EditMode.Equipment
         [Test]
         public void TheOneWordWeaponCarrier_RefusesToEncodeAnImbuedWeapon_NeverDroppingTheImbuing()
         {
-            Assert.That(WeaponInstanceModifiers.TryCreate(default, default, CharacterAttribute.Strength, default, new EquipmentImbue(ImbueElement.Fire, 4),
+            Assert.That(WeaponInstanceModifiers.TryCreate(default, default, CharacterAttribute.Strength, default, new EquipmentImbue(ImbueElement.Fire),
                 out WeaponInstanceModifiers imbued, out string error), Is.True, error);
 
             Assert.That(WeaponInstanceModifiersNetworkData.TryCreate(imbued, CharacterAttribute.Strength, Catalog, out WeaponInstanceModifiersNetworkData word, out error), Is.False);
@@ -410,7 +443,7 @@ namespace Tests.EditMode.Equipment
         {
             foreach (GemSocketPieceKind kind in new[] { GemSocketPieceKind.Shield, GemSocketPieceKind.Chest, GemSocketPieceKind.Boots })
             {
-                EquipmentUnitNetworkData record = Record(kind, new EquipmentImbue(ImbueElement.Toxic, 1));
+                EquipmentUnitNetworkData record = Record(kind, new EquipmentImbue(ImbueElement.Toxic));
 
                 Assert.That(WeaponInstanceModifiersNetworkData.TryFromUnit(record, kind, out WeaponInstanceModifiersNetworkData word, out string error), Is.False, kind.ToString());
                 Assert.That(error, Does.Contain("imbuing"));
@@ -423,7 +456,7 @@ namespace Tests.EditMode.Equipment
         [Test]
         public void TheRaidTransportGate_AcceptsAnImbuedPiece_OfEveryShape()
         {
-            var fire2 = new EquipmentImbue(ImbueElement.Fire, 2);
+            var fire2 = new EquipmentImbue(ImbueElement.Fire);
             Assert.That(WeaponInstanceModifiers.TryCreate(default, default, CharacterAttribute.Strength, default, fire2,
                 out WeaponInstanceModifiers weapon, out string error), Is.True, error);
             var pieces = new[]
@@ -449,7 +482,7 @@ namespace Tests.EditMode.Equipment
             LootDefinition piece = Define(pieceId);
             LootDefinition gem = Define(gemId);
             Assert.That(GemSocketRules.TryGetPieceKind(piece.Category, out GemSocketPieceKind kind), Is.True);
-            var imbue = new EquipmentImbue(ImbueElement.Ice, 3);
+            var imbue = new EquipmentImbue(ImbueElement.Ice);
             EquipmentUnitNetworkData record = Record(kind, imbue, sockets: 1);
 
             RaidGemSocketFailure failure = RaidGemSocketRules.TryPlan(gem, piece, record, Catalog, out EquipmentUnitNetworkData installed);

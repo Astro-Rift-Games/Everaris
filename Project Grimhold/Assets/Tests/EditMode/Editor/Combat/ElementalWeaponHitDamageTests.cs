@@ -98,14 +98,13 @@ namespace Tests.EditMode.Combat
 
         // ---- an imbuing never changes the hit damage -----------------------------------------------------------------------------------
 
-        [TestCase(ImbueElement.Fire, 1)]
-        [TestCase(ImbueElement.Fire, 4)]
-        [TestCase(ImbueElement.Ice, 2)]
-        [TestCase(ImbueElement.Lightning, 3)]
-        [TestCase(ImbueElement.Toxic, 4)]
-        public void AnImbuedWeapon_DealsExactlyTheDamageItDealtBeforeTheImbuing(ImbueElement element, int level)
+        [TestCase(ImbueElement.Fire)]
+        [TestCase(ImbueElement.Ice)]
+        [TestCase(ImbueElement.Lightning)]
+        [TestCase(ImbueElement.Toxic)]
+        public void AnImbuedWeapon_DealsExactlyTheDamageItDealtBeforeTheImbuing(ImbueElement element)
         {
-            EquipmentUnitNetworkData imbued = Record(imbue: new EquipmentImbue(element, level));
+            EquipmentUnitNetworkData imbued = Record(imbue: new EquipmentImbue(element));
 
             Assert.That(imbued.IsEmpty, Is.False, "An imbued unit is not the plain record: this is the case that used to lose the scaling.");
             Assert.That(Damage(_scalingTemplate, imbued), Is.EqualTo(Damage(_scalingTemplate, default)));
@@ -116,7 +115,7 @@ namespace Tests.EditMode.Combat
         [Test]
         public void AnImbuedAndSocketedWeapon_DealsTheDamageOfThePlainWeapon()
         {
-            EquipmentUnitNetworkData record = Record(sockets: 2, gemId: "GEM_FORTITUDE_FRAGMENT", imbue: new EquipmentImbue(ImbueElement.Ice, 3));
+            EquipmentUnitNetworkData record = Record(sockets: 2, gemId: "GEM_FORTITUDE_FRAGMENT", imbue: new EquipmentImbue(ImbueElement.Ice));
 
             Assert.That(Damage(_scalingTemplate, record), Is.EqualTo(TemplateScalingDamage));
         }
@@ -148,7 +147,7 @@ namespace Tests.EditMode.Combat
         public void AWeaponWithItsOwnScaling_KeepsIt_ImbuedOrNot()
         {
             EquipmentUnitNetworkData own = Record(primary: GradeA());
-            EquipmentUnitNetworkData ownAndImbued = Record(primary: GradeA(), sockets: 1, imbue: new EquipmentImbue(ImbueElement.Fire, 4));
+            EquipmentUnitNetworkData ownAndImbued = Record(primary: GradeA(), sockets: 1, imbue: new EquipmentImbue(ImbueElement.Fire));
 
             Assert.That(Damage(_scalingTemplate, own), Is.EqualTo(GradeADamage), "The unit's own grade wins over the template.");
             Assert.That(Damage(_scalingTemplate, ownAndImbued), Is.EqualTo(GradeADamage));
@@ -161,11 +160,11 @@ namespace Tests.EditMode.Combat
         public void TheElementalBase_IsTheHitDamageTimesThePercentage_OfThatSameDamage()
         {
             float plainHit = Damage(_scalingTemplate, default);
-            float imbuedHit = Damage(_scalingTemplate, Record(imbue: new EquipmentImbue(ImbueElement.Fire, 4)));
+            float imbuedHit = Damage(_scalingTemplate, Record(imbue: new EquipmentImbue(ImbueElement.Fire)));
 
             Assert.That(imbuedHit, Is.EqualTo(plainHit));
-            Assert.That(ElementalDamageRules.GetElementalBase(imbuedHit, 4), Is.EqualTo(34f * 0.14f).Within(0.0001f));
-            Assert.That(ElementalDamageRules.Resolve(imbuedHit, 4, 1f, 0f), Is.EqualTo(4f), "floor(4.76)");
+            Assert.That(ElementalDamageRules.GetElementalBase(imbuedHit), Is.EqualTo(34f * 0.12f).Within(0.0001f));
+            Assert.That(ElementalDamageRules.Resolve(imbuedHit, 1f, 0f), Is.EqualTo(4f), "floor(4.08)");
         }
 
         // ---- a record that cannot be decoded -------------------------------------------------------------------------------------------------------

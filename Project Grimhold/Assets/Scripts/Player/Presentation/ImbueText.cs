@@ -2,9 +2,10 @@ using System;
 using System.Globalization;
 
 /// <summary>
-/// Spanish words of an elemental imbuing (Doc 25 section 10, TASK-348): the element name, the level in Roman numerals and the
-/// effect, which is extra damage on a weapon and resistance on a shield or an armor piece. One source for the Blacksmith preview
-/// and the equipment tooltip, so both read the same. The numbers come from <see cref="GemImbuingRules"/>, never from literals here.
+/// Spanish words of an elemental imbuing (Doc 25 section 10, TASK-348, TASK-363): the element name and the effect, which is a
+/// damage percent on a weapon and a resistance percent on a shield or an armor piece. An imbuing has no level, so nothing here
+/// words one. One source for the Blacksmith preview and the equipment tooltip, so both read the same. The numbers come from
+/// <see cref="GemImbuingRules"/>, never from literals here.
 /// </summary>
 public static class ImbueText
 {
@@ -23,29 +24,20 @@ public static class ImbueText
         _ => string.Empty
     };
 
-    /// <summary>Roman numeral of a level 1..4; empty for any other level.</summary>
-    public static string Roman(int level) => level switch
-    {
-        1 => "I",
-        2 => "II",
-        3 => "III",
-        4 => "IV",
-        _ => string.Empty
-    };
+    /// <summary>"Fuego": the name of an imbuing is its element; empty unless the imbuing is present and valid.</summary>
+    public static string Name(EquipmentImbue imbue) => IsWordable(imbue) ? ElementName(imbue.Element) : string.Empty;
 
-    /// <summary>Element and level, such as "Fuego II"; empty unless the imbuing is present and valid.</summary>
-    public static string Name(EquipmentImbue imbue) => IsWordable(imbue) ? $"{ElementName(imbue.Element)} {Roman(imbue.Level)}" : string.Empty;
-
-    /// <summary>"+9% de daño de Fuego" on a weapon, "+9% de resistencia a Fuego" on a shield or an armor piece.</summary>
+    /// <summary>"+12% de daño de Fuego" on a weapon, "+15% de resistencia a Fuego" on a shield or an armor piece.</summary>
     public static string Effect(EquipmentImbue imbue, bool isWeapon)
     {
         if (!IsWordable(imbue)) return string.Empty;
-        string percent = Math.Round(imbue.Percent * 100f, 2).ToString("0.##", SpanishCulture);
+        float fraction = isWeapon ? GemImbuingRules.WeaponImbueDamagePercent : GemImbuingRules.DefensiveImbueResistance;
+        string percent = Math.Round(fraction * 100f, 2).ToString("0.##", SpanishCulture);
         string element = ElementName(imbue.Element);
         return isWeapon ? $"+{percent}% de daño de {element}" : $"+{percent}% de resistencia a {element}";
     }
 
-    /// <summary>"Fuego II (+9% de daño de Fuego)"; empty unless the imbuing is present and valid.</summary>
+    /// <summary>"Fuego (+12% de daño de Fuego)"; empty unless the imbuing is present and valid.</summary>
     public static string Line(EquipmentImbue imbue, bool isWeapon) =>
         IsWordable(imbue) ? $"{Name(imbue)} ({Effect(imbue, isWeapon)})" : string.Empty;
 

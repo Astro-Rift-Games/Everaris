@@ -1,6 +1,6 @@
 [
   {
-    "name": "imbueWeaponFire1",
+    "name": "imbueWeaponFire",
     "schema": 6,
     "lootId": "arming_sword",
     "expected": true,
@@ -18,8 +18,7 @@
               "gemSocketCount": 0,
               "gems": [],
               "imbue": {
-                "element": "FIRE",
-                "level": 1
+                "element": "FIRE"
               }
             }
           }
@@ -56,8 +55,7 @@
                 null
               ],
               "imbue": {
-                "element": "ICE",
-                "level": 2
+                "element": "ICE"
               }
             }
           }
@@ -69,7 +67,7 @@
     }
   },
   {
-    "name": "imbueWeaponLightning3Primary",
+    "name": "imbueWeaponLightningPrimary",
     "schema": 6,
     "lootId": "compound_bow",
     "expected": true,
@@ -93,8 +91,7 @@
                 null
               ],
               "imbue": {
-                "element": "LIGHTNING",
-                "level": 3
+                "element": "LIGHTNING"
               }
             }
           }
@@ -106,7 +103,7 @@
     }
   },
   {
-    "name": "imbueWeaponToxic4",
+    "name": "imbueWeaponToxic4Sockets",
     "schema": 6,
     "lootId": "zweihander",
     "expected": true,
@@ -129,8 +126,7 @@
                 null
               ],
               "imbue": {
-                "element": "TOXIC",
-                "level": 4
+                "element": "TOXIC"
               }
             }
           }
@@ -158,8 +154,7 @@
             "instanceId": "aaaaaaaaaaaaaaaaaaaaaaa1",
             "modifiers": {
               "imbue": {
-                "element": "FIRE",
-                "level": 1
+                "element": "FIRE"
               }
             }
           }
@@ -196,8 +191,7 @@
                 }
               ],
               "imbue": {
-                "element": "ICE",
-                "level": 2
+                "element": "ICE"
               }
             }
           }
@@ -209,7 +203,7 @@
     }
   },
   {
-    "name": "imbueChestLevel",
+    "name": "imbueChestUpgrade",
     "schema": 6,
     "lootId": "placeholder_armor",
     "expected": true,
@@ -226,8 +220,7 @@
             "modifiers": {
               "upgradeLevel": 2,
               "imbue": {
-                "element": "LIGHTNING",
-                "level": 3
+                "element": "LIGHTNING"
               }
             }
           }
@@ -264,8 +257,7 @@
                 null
               ],
               "imbue": {
-                "element": "TOXIC",
-                "level": 4
+                "element": "TOXIC"
               }
             }
           }
@@ -294,8 +286,7 @@
             "modifiers": {
               "upgradeLevel": 0,
               "imbue": {
-                "element": "FIRE",
-                "level": 1
+                "element": "FIRE"
               }
             }
           }
@@ -337,8 +328,7 @@
                 }
               ],
               "imbue": {
-                "element": "ICE",
-                "level": 2
+                "element": "ICE"
               }
             }
           }
@@ -367,8 +357,7 @@
             "modifiers": {
               "upgradeLevel": 3,
               "imbue": {
-                "element": "LIGHTNING",
-                "level": 3
+                "element": "LIGHTNING"
               }
             }
           }
@@ -380,7 +369,159 @@
     }
   },
   {
-    "name": "imbueSwordFIRE1",
+    "name": "imbueMagicStaff",
+    "schema": 6,
+    "lootId": "magic_staff",
+    "expected": true,
+    "inventory": {
+      "inventorySchemaVersion": 6,
+      "currency": 0,
+      "stash": [
+        {
+          "slot": 0,
+          "lootId": "magic_staff",
+          "amount": 1,
+          "instance": {
+            "instanceId": "aaaaaaaaaaaaaaaaaaaaaaa1",
+            "modifiers": {
+              "gemSocketCount": 0,
+              "gems": [],
+              "imbue": {
+                "element": "FIRE"
+              }
+            }
+          }
+        }
+      ],
+      "loadout": [],
+      "preparedEquipment": {},
+      "pendingReservation": null
+    }
+  },
+  {
+    "name": "imbueMagicWand",
+    "schema": 6,
+    "lootId": "magic_wand",
+    "expected": true,
+    "inventory": {
+      "inventorySchemaVersion": 6,
+      "currency": 0,
+      "stash": [
+        {
+          "slot": 0,
+          "lootId": "magic_wand",
+          "amount": 1,
+          "instance": {
+            "instanceId": "aaaaaaaaaaaaaaaaaaaaaaa1",
+            "modifiers": {
+              "gemSocketCount": 1,
+              "gems": [
+                null
+              ],
+              "imbue": {
+                "element": "ICE"
+              }
+            }
+          }
+        }
+      ],
+      "loadout": [],
+      "preparedEquipment": {},
+      "pendingReservation": null
+    }
+  },
+  {
+    "name": "imbueMagicSword",
+    "schema": 6,
+    "lootId": "magic_sword",
+    "expected": true,
+    "inventory": {
+      "inventorySchemaVersion": 6,
+      "currency": 0,
+      "stash": [
+        {
+          "slot": 0,
+          "lootId": "magic_sword",
+          "amount": 1,
+          "instance": {
+            "instanceId": "aaaaaaaaaaaaaaaaaaaaaaa1",
+            "modifiers": {
+              "gemSocketCount": 0,
+              "gems": [],
+              "imbue": {
+                "element": "LIGHTNING"
+              }
+            }
+          }
+        }
+      ],
+      "loadout": [],
+      "preparedEquipment": {},
+      "pendingReservation": null
+    }
+  },
+  {
+    "name": "imbueMagicCinquedea",
+    "schema": 6,
+    "lootId": "magic_cinquedea",
+    "expected": true,
+    "inventory": {
+      "inventorySchemaVersion": 6,
+      "currency": 0,
+      "stash": [
+        {
+          "slot": 0,
+          "lootId": "magic_cinquedea",
+          "amount": 1,
+          "instance": {
+            "instanceId": "aaaaaaaaaaaaaaaaaaaaaaa1",
+            "modifiers": {
+              "gemSocketCount": 0,
+              "gems": [],
+              "imbue": {
+                "element": "TOXIC"
+              }
+            }
+          }
+        }
+      ],
+      "loadout": [],
+      "preparedEquipment": {},
+      "pendingReservation": null
+    }
+  },
+  {
+    "name": "imbueSpellBook",
+    "schema": 6,
+    "lootId": "spell_book",
+    "expected": true,
+    "inventory": {
+      "inventorySchemaVersion": 6,
+      "currency": 0,
+      "stash": [
+        {
+          "slot": 0,
+          "lootId": "spell_book",
+          "amount": 1,
+          "instance": {
+            "instanceId": "aaaaaaaaaaaaaaaaaaaaaaa1",
+            "modifiers": {
+              "gemSocketCount": 0,
+              "gems": [],
+              "imbue": {
+                "element": "FIRE"
+              }
+            }
+          }
+        }
+      ],
+      "loadout": [],
+      "preparedEquipment": {},
+      "pendingReservation": null
+    }
+  },
+  {
+    "name": "imbueSwordFIRE",
     "schema": 6,
     "lootId": "arming_sword",
     "expected": true,
@@ -398,8 +539,7 @@
               "gemSocketCount": 0,
               "gems": [],
               "imbue": {
-                "element": "FIRE",
-                "level": 1
+                "element": "FIRE"
               }
             }
           }
@@ -411,7 +551,7 @@
     }
   },
   {
-    "name": "imbueSwordFIRE2",
+    "name": "imbueSwordICE",
     "schema": 6,
     "lootId": "arming_sword",
     "expected": true,
@@ -429,8 +569,7 @@
               "gemSocketCount": 0,
               "gems": [],
               "imbue": {
-                "element": "FIRE",
-                "level": 2
+                "element": "ICE"
               }
             }
           }
@@ -442,7 +581,7 @@
     }
   },
   {
-    "name": "imbueSwordFIRE3",
+    "name": "imbueSwordLIGHTNING",
     "schema": 6,
     "lootId": "arming_sword",
     "expected": true,
@@ -460,8 +599,7 @@
               "gemSocketCount": 0,
               "gems": [],
               "imbue": {
-                "element": "FIRE",
-                "level": 3
+                "element": "LIGHTNING"
               }
             }
           }
@@ -473,7 +611,7 @@
     }
   },
   {
-    "name": "imbueSwordFIRE4",
+    "name": "imbueSwordTOXIC",
     "schema": 6,
     "lootId": "arming_sword",
     "expected": true,
@@ -491,8 +629,7 @@
               "gemSocketCount": 0,
               "gems": [],
               "imbue": {
-                "element": "FIRE",
-                "level": 4
+                "element": "TOXIC"
               }
             }
           }
@@ -504,12 +641,12 @@
     }
   },
   {
-    "name": "imbueSwordICE1",
-    "schema": 6,
+    "name": "imbueWeaponV7",
+    "schema": 7,
     "lootId": "arming_sword",
     "expected": true,
     "inventory": {
-      "inventorySchemaVersion": 6,
+      "inventorySchemaVersion": 7,
       "currency": 0,
       "stash": [
         {
@@ -519,11 +656,12 @@
           "instance": {
             "instanceId": "aaaaaaaaaaaaaaaaaaaaaaa1",
             "modifiers": {
-              "gemSocketCount": 0,
-              "gems": [],
+              "gemSocketCount": 1,
+              "gems": [
+                null
+              ],
               "imbue": {
-                "element": "ICE",
-                "level": 1
+                "element": "ICE"
               }
             }
           }
@@ -535,26 +673,23 @@
     }
   },
   {
-    "name": "imbueSwordICE2",
-    "schema": 6,
-    "lootId": "arming_sword",
+    "name": "imbueShieldV7",
+    "schema": 7,
+    "lootId": "shield",
     "expected": true,
     "inventory": {
-      "inventorySchemaVersion": 6,
+      "inventorySchemaVersion": 7,
       "currency": 0,
       "stash": [
         {
           "slot": 0,
-          "lootId": "arming_sword",
+          "lootId": "shield",
           "amount": 1,
           "instance": {
             "instanceId": "aaaaaaaaaaaaaaaaaaaaaaa1",
             "modifiers": {
-              "gemSocketCount": 0,
-              "gems": [],
               "imbue": {
-                "element": "ICE",
-                "level": 2
+                "element": "TOXIC"
               }
             }
           }
@@ -566,26 +701,24 @@
     }
   },
   {
-    "name": "imbueSwordICE3",
-    "schema": 6,
-    "lootId": "arming_sword",
+    "name": "imbueArmorV7",
+    "schema": 7,
+    "lootId": "placeholder_helmet",
     "expected": true,
     "inventory": {
-      "inventorySchemaVersion": 6,
+      "inventorySchemaVersion": 7,
       "currency": 0,
       "stash": [
         {
           "slot": 0,
-          "lootId": "arming_sword",
+          "lootId": "placeholder_helmet",
           "amount": 1,
           "instance": {
             "instanceId": "aaaaaaaaaaaaaaaaaaaaaaa1",
             "modifiers": {
-              "gemSocketCount": 0,
-              "gems": [],
+              "upgradeLevel": 1,
               "imbue": {
-                "element": "ICE",
-                "level": 3
+                "element": "FIRE"
               }
             }
           }
@@ -597,17 +730,17 @@
     }
   },
   {
-    "name": "imbueSwordICE4",
-    "schema": 6,
-    "lootId": "arming_sword",
+    "name": "imbueMagicStaffV7",
+    "schema": 7,
+    "lootId": "magic_staff",
     "expected": true,
     "inventory": {
-      "inventorySchemaVersion": 6,
+      "inventorySchemaVersion": 7,
       "currency": 0,
       "stash": [
         {
           "slot": 0,
-          "lootId": "arming_sword",
+          "lootId": "magic_staff",
           "amount": 1,
           "instance": {
             "instanceId": "aaaaaaaaaaaaaaaaaaaaaaa1",
@@ -615,8 +748,7 @@
               "gemSocketCount": 0,
               "gems": [],
               "imbue": {
-                "element": "ICE",
-                "level": 4
+                "element": "LIGHTNING"
               }
             }
           }
@@ -628,12 +760,12 @@
     }
   },
   {
-    "name": "imbueSwordLIGHTNING1",
-    "schema": 6,
+    "name": "noImbueV7Weapon",
+    "schema": 7,
     "lootId": "arming_sword",
     "expected": true,
     "inventory": {
-      "inventorySchemaVersion": 6,
+      "inventorySchemaVersion": 7,
       "currency": 0,
       "stash": [
         {
@@ -643,229 +775,10 @@
           "instance": {
             "instanceId": "aaaaaaaaaaaaaaaaaaaaaaa1",
             "modifiers": {
-              "gemSocketCount": 0,
-              "gems": [],
-              "imbue": {
-                "element": "LIGHTNING",
-                "level": 1
-              }
-            }
-          }
-        }
-      ],
-      "loadout": [],
-      "preparedEquipment": {},
-      "pendingReservation": null
-    }
-  },
-  {
-    "name": "imbueSwordLIGHTNING2",
-    "schema": 6,
-    "lootId": "arming_sword",
-    "expected": true,
-    "inventory": {
-      "inventorySchemaVersion": 6,
-      "currency": 0,
-      "stash": [
-        {
-          "slot": 0,
-          "lootId": "arming_sword",
-          "amount": 1,
-          "instance": {
-            "instanceId": "aaaaaaaaaaaaaaaaaaaaaaa1",
-            "modifiers": {
-              "gemSocketCount": 0,
-              "gems": [],
-              "imbue": {
-                "element": "LIGHTNING",
-                "level": 2
-              }
-            }
-          }
-        }
-      ],
-      "loadout": [],
-      "preparedEquipment": {},
-      "pendingReservation": null
-    }
-  },
-  {
-    "name": "imbueSwordLIGHTNING3",
-    "schema": 6,
-    "lootId": "arming_sword",
-    "expected": true,
-    "inventory": {
-      "inventorySchemaVersion": 6,
-      "currency": 0,
-      "stash": [
-        {
-          "slot": 0,
-          "lootId": "arming_sword",
-          "amount": 1,
-          "instance": {
-            "instanceId": "aaaaaaaaaaaaaaaaaaaaaaa1",
-            "modifiers": {
-              "gemSocketCount": 0,
-              "gems": [],
-              "imbue": {
-                "element": "LIGHTNING",
-                "level": 3
-              }
-            }
-          }
-        }
-      ],
-      "loadout": [],
-      "preparedEquipment": {},
-      "pendingReservation": null
-    }
-  },
-  {
-    "name": "imbueSwordLIGHTNING4",
-    "schema": 6,
-    "lootId": "arming_sword",
-    "expected": true,
-    "inventory": {
-      "inventorySchemaVersion": 6,
-      "currency": 0,
-      "stash": [
-        {
-          "slot": 0,
-          "lootId": "arming_sword",
-          "amount": 1,
-          "instance": {
-            "instanceId": "aaaaaaaaaaaaaaaaaaaaaaa1",
-            "modifiers": {
-              "gemSocketCount": 0,
-              "gems": [],
-              "imbue": {
-                "element": "LIGHTNING",
-                "level": 4
-              }
-            }
-          }
-        }
-      ],
-      "loadout": [],
-      "preparedEquipment": {},
-      "pendingReservation": null
-    }
-  },
-  {
-    "name": "imbueSwordTOXIC1",
-    "schema": 6,
-    "lootId": "arming_sword",
-    "expected": true,
-    "inventory": {
-      "inventorySchemaVersion": 6,
-      "currency": 0,
-      "stash": [
-        {
-          "slot": 0,
-          "lootId": "arming_sword",
-          "amount": 1,
-          "instance": {
-            "instanceId": "aaaaaaaaaaaaaaaaaaaaaaa1",
-            "modifiers": {
-              "gemSocketCount": 0,
-              "gems": [],
-              "imbue": {
-                "element": "TOXIC",
-                "level": 1
-              }
-            }
-          }
-        }
-      ],
-      "loadout": [],
-      "preparedEquipment": {},
-      "pendingReservation": null
-    }
-  },
-  {
-    "name": "imbueSwordTOXIC2",
-    "schema": 6,
-    "lootId": "arming_sword",
-    "expected": true,
-    "inventory": {
-      "inventorySchemaVersion": 6,
-      "currency": 0,
-      "stash": [
-        {
-          "slot": 0,
-          "lootId": "arming_sword",
-          "amount": 1,
-          "instance": {
-            "instanceId": "aaaaaaaaaaaaaaaaaaaaaaa1",
-            "modifiers": {
-              "gemSocketCount": 0,
-              "gems": [],
-              "imbue": {
-                "element": "TOXIC",
-                "level": 2
-              }
-            }
-          }
-        }
-      ],
-      "loadout": [],
-      "preparedEquipment": {},
-      "pendingReservation": null
-    }
-  },
-  {
-    "name": "imbueSwordTOXIC3",
-    "schema": 6,
-    "lootId": "arming_sword",
-    "expected": true,
-    "inventory": {
-      "inventorySchemaVersion": 6,
-      "currency": 0,
-      "stash": [
-        {
-          "slot": 0,
-          "lootId": "arming_sword",
-          "amount": 1,
-          "instance": {
-            "instanceId": "aaaaaaaaaaaaaaaaaaaaaaa1",
-            "modifiers": {
-              "gemSocketCount": 0,
-              "gems": [],
-              "imbue": {
-                "element": "TOXIC",
-                "level": 3
-              }
-            }
-          }
-        }
-      ],
-      "loadout": [],
-      "preparedEquipment": {},
-      "pendingReservation": null
-    }
-  },
-  {
-    "name": "imbueSwordTOXIC4",
-    "schema": 6,
-    "lootId": "arming_sword",
-    "expected": true,
-    "inventory": {
-      "inventorySchemaVersion": 6,
-      "currency": 0,
-      "stash": [
-        {
-          "slot": 0,
-          "lootId": "arming_sword",
-          "amount": 1,
-          "instance": {
-            "instanceId": "aaaaaaaaaaaaaaaaaaaaaaa1",
-            "modifiers": {
-              "gemSocketCount": 0,
-              "gems": [],
-              "imbue": {
-                "element": "TOXIC",
-                "level": 4
-              }
+              "gemSocketCount": 1,
+              "gems": [
+                null
+              ]
             }
           }
         }
@@ -1038,9 +951,9 @@
     }
   },
   {
-    "name": "imbueMagicStaff",
+    "name": "imbueLegacyLevel1V6",
     "schema": 6,
-    "lootId": "magic_staff",
+    "lootId": "arming_sword",
     "expected": false,
     "inventory": {
       "inventorySchemaVersion": 6,
@@ -1048,7 +961,7 @@
       "stash": [
         {
           "slot": 0,
-          "lootId": "magic_staff",
+          "lootId": "arming_sword",
           "amount": 1,
           "instance": {
             "instanceId": "aaaaaaaaaaaaaaaaaaaaaaa1",
@@ -1069,9 +982,9 @@
     }
   },
   {
-    "name": "imbueMagicWand",
+    "name": "imbueLegacyLevel3V6",
     "schema": 6,
-    "lootId": "magic_wand",
+    "lootId": "arming_sword",
     "expected": false,
     "inventory": {
       "inventorySchemaVersion": 6,
@@ -1079,7 +992,7 @@
       "stash": [
         {
           "slot": 0,
-          "lootId": "magic_wand",
+          "lootId": "arming_sword",
           "amount": 1,
           "instance": {
             "instanceId": "aaaaaaaaaaaaaaaaaaaaaaa1",
@@ -1088,37 +1001,6 @@
               "gems": [],
               "imbue": {
                 "element": "ICE",
-                "level": 2
-              }
-            }
-          }
-        }
-      ],
-      "loadout": [],
-      "preparedEquipment": {},
-      "pendingReservation": null
-    }
-  },
-  {
-    "name": "imbueMagicSword",
-    "schema": 6,
-    "lootId": "magic_sword",
-    "expected": false,
-    "inventory": {
-      "inventorySchemaVersion": 6,
-      "currency": 0,
-      "stash": [
-        {
-          "slot": 0,
-          "lootId": "magic_sword",
-          "amount": 1,
-          "instance": {
-            "instanceId": "aaaaaaaaaaaaaaaaaaaaaaa1",
-            "modifiers": {
-              "gemSocketCount": 0,
-              "gems": [],
-              "imbue": {
-                "element": "LIGHTNING",
                 "level": 3
               }
             }
@@ -1131,23 +1013,22 @@
     }
   },
   {
-    "name": "imbueMagicCinquedea",
-    "schema": 6,
-    "lootId": "magic_cinquedea",
+    "name": "imbueLegacyLevel4ArmorV7",
+    "schema": 7,
+    "lootId": "placeholder_armor",
     "expected": false,
     "inventory": {
-      "inventorySchemaVersion": 6,
+      "inventorySchemaVersion": 7,
       "currency": 0,
       "stash": [
         {
           "slot": 0,
-          "lootId": "magic_cinquedea",
+          "lootId": "placeholder_armor",
           "amount": 1,
           "instance": {
             "instanceId": "aaaaaaaaaaaaaaaaaaaaaaa1",
             "modifiers": {
-              "gemSocketCount": 0,
-              "gems": [],
+              "upgradeLevel": 0,
               "imbue": {
                 "element": "TOXIC",
                 "level": 4
@@ -1162,17 +1043,46 @@
     }
   },
   {
-    "name": "imbueSpellBook",
-    "schema": 6,
-    "lootId": "spell_book",
+    "name": "imbueLegacyLevel3ShieldV7",
+    "schema": 7,
+    "lootId": "shield",
     "expected": false,
     "inventory": {
-      "inventorySchemaVersion": 6,
+      "inventorySchemaVersion": 7,
       "currency": 0,
       "stash": [
         {
           "slot": 0,
-          "lootId": "spell_book",
+          "lootId": "shield",
+          "amount": 1,
+          "instance": {
+            "instanceId": "aaaaaaaaaaaaaaaaaaaaaaa1",
+            "modifiers": {
+              "imbue": {
+                "element": "LIGHTNING",
+                "level": 3
+              }
+            }
+          }
+        }
+      ],
+      "loadout": [],
+      "preparedEquipment": {},
+      "pendingReservation": null
+    }
+  },
+  {
+    "name": "imbueLegacyLevel3V7",
+    "schema": 7,
+    "lootId": "arming_sword",
+    "expected": false,
+    "inventory": {
+      "inventorySchemaVersion": 7,
+      "currency": 0,
+      "stash": [
+        {
+          "slot": 0,
+          "lootId": "arming_sword",
           "amount": 1,
           "instance": {
             "instanceId": "aaaaaaaaaaaaaaaaaaaaaaa1",
@@ -1181,7 +1091,97 @@
               "gems": [],
               "imbue": {
                 "element": "FIRE",
-                "level": 4
+                "level": 3
+              }
+            }
+          }
+        }
+      ],
+      "loadout": [],
+      "preparedEquipment": {},
+      "pendingReservation": null
+    }
+  },
+  {
+    "name": "imbueTrainingShortSword",
+    "schema": 6,
+    "lootId": "training_short_sword",
+    "expected": false,
+    "inventory": {
+      "inventorySchemaVersion": 6,
+      "currency": 0,
+      "stash": [
+        {
+          "slot": 0,
+          "lootId": "training_short_sword",
+          "amount": 1,
+          "instance": {
+            "instanceId": "aaaaaaaaaaaaaaaaaaaaaaa1",
+            "modifiers": {
+              "gemSocketCount": 0,
+              "gems": [],
+              "imbue": {
+                "element": "FIRE"
+              }
+            }
+          }
+        }
+      ],
+      "loadout": [],
+      "preparedEquipment": {},
+      "pendingReservation": null
+    }
+  },
+  {
+    "name": "imbueTrainingDagger",
+    "schema": 6,
+    "lootId": "training_dagger",
+    "expected": false,
+    "inventory": {
+      "inventorySchemaVersion": 6,
+      "currency": 0,
+      "stash": [
+        {
+          "slot": 0,
+          "lootId": "training_dagger",
+          "amount": 1,
+          "instance": {
+            "instanceId": "aaaaaaaaaaaaaaaaaaaaaaa1",
+            "modifiers": {
+              "gemSocketCount": 0,
+              "gems": [],
+              "imbue": {
+                "element": "ICE"
+              }
+            }
+          }
+        }
+      ],
+      "loadout": [],
+      "preparedEquipment": {},
+      "pendingReservation": null
+    }
+  },
+  {
+    "name": "imbueTrainingWand",
+    "schema": 6,
+    "lootId": "training_wand",
+    "expected": false,
+    "inventory": {
+      "inventorySchemaVersion": 6,
+      "currency": 0,
+      "stash": [
+        {
+          "slot": 0,
+          "lootId": "training_wand",
+          "amount": 1,
+          "instance": {
+            "instanceId": "aaaaaaaaaaaaaaaaaaaaaaa1",
+            "modifiers": {
+              "gemSocketCount": 0,
+              "gems": [],
+              "imbue": {
+                "element": "TOXIC"
               }
             }
           }
@@ -1211,8 +1211,7 @@
               "gemSocketCount": 0,
               "gems": [],
               "imbue": {
-                "element": "WIND",
-                "level": 1
+                "element": "WIND"
               }
             }
           }
@@ -1242,8 +1241,7 @@
               "gemSocketCount": 0,
               "gems": [],
               "imbue": {
-                "element": "fire",
-                "level": 1
+                "element": "fire"
               }
             }
           }
@@ -1273,8 +1271,7 @@
               "gemSocketCount": 0,
               "gems": [],
               "imbue": {
-                "element": "GEM_FIRE_GEM",
-                "level": 1
+                "element": "GEM_FIRE_GEM"
               }
             }
           }
@@ -1286,7 +1283,7 @@
     }
   },
   {
-    "name": "imbueLevel0",
+    "name": "imbueNumericElement",
     "schema": 6,
     "lootId": "arming_sword",
     "expected": false,
@@ -1304,161 +1301,7 @@
               "gemSocketCount": 0,
               "gems": [],
               "imbue": {
-                "element": "FIRE",
-                "level": 0
-              }
-            }
-          }
-        }
-      ],
-      "loadout": [],
-      "preparedEquipment": {},
-      "pendingReservation": null
-    }
-  },
-  {
-    "name": "imbueLevel5",
-    "schema": 6,
-    "lootId": "arming_sword",
-    "expected": false,
-    "inventory": {
-      "inventorySchemaVersion": 6,
-      "currency": 0,
-      "stash": [
-        {
-          "slot": 0,
-          "lootId": "arming_sword",
-          "amount": 1,
-          "instance": {
-            "instanceId": "aaaaaaaaaaaaaaaaaaaaaaa1",
-            "modifiers": {
-              "gemSocketCount": 0,
-              "gems": [],
-              "imbue": {
-                "element": "FIRE",
-                "level": 5
-              }
-            }
-          }
-        }
-      ],
-      "loadout": [],
-      "preparedEquipment": {},
-      "pendingReservation": null
-    }
-  },
-  {
-    "name": "imbueLevelNegative",
-    "schema": 6,
-    "lootId": "placeholder_armor",
-    "expected": false,
-    "inventory": {
-      "inventorySchemaVersion": 6,
-      "currency": 0,
-      "stash": [
-        {
-          "slot": 0,
-          "lootId": "placeholder_armor",
-          "amount": 1,
-          "instance": {
-            "instanceId": "aaaaaaaaaaaaaaaaaaaaaaa1",
-            "modifiers": {
-              "upgradeLevel": 0,
-              "imbue": {
-                "element": "ICE",
-                "level": -1
-              }
-            }
-          }
-        }
-      ],
-      "loadout": [],
-      "preparedEquipment": {},
-      "pendingReservation": null
-    }
-  },
-  {
-    "name": "imbueLevelFraction",
-    "schema": 6,
-    "lootId": "arming_sword",
-    "expected": false,
-    "inventory": {
-      "inventorySchemaVersion": 6,
-      "currency": 0,
-      "stash": [
-        {
-          "slot": 0,
-          "lootId": "arming_sword",
-          "amount": 1,
-          "instance": {
-            "instanceId": "aaaaaaaaaaaaaaaaaaaaaaa1",
-            "modifiers": {
-              "gemSocketCount": 0,
-              "gems": [],
-              "imbue": {
-                "element": "FIRE",
-                "level": 1.5
-              }
-            }
-          }
-        }
-      ],
-      "loadout": [],
-      "preparedEquipment": {},
-      "pendingReservation": null
-    }
-  },
-  {
-    "name": "imbueLevelString",
-    "schema": 6,
-    "lootId": "arming_sword",
-    "expected": false,
-    "inventory": {
-      "inventorySchemaVersion": 6,
-      "currency": 0,
-      "stash": [
-        {
-          "slot": 0,
-          "lootId": "arming_sword",
-          "amount": 1,
-          "instance": {
-            "instanceId": "aaaaaaaaaaaaaaaaaaaaaaa1",
-            "modifiers": {
-              "gemSocketCount": 0,
-              "gems": [],
-              "imbue": {
-                "element": "FIRE",
-                "level": "1"
-              }
-            }
-          }
-        }
-      ],
-      "loadout": [],
-      "preparedEquipment": {},
-      "pendingReservation": null
-    }
-  },
-  {
-    "name": "imbueNoLevel",
-    "schema": 6,
-    "lootId": "arming_sword",
-    "expected": false,
-    "inventory": {
-      "inventorySchemaVersion": 6,
-      "currency": 0,
-      "stash": [
-        {
-          "slot": 0,
-          "lootId": "arming_sword",
-          "amount": 1,
-          "instance": {
-            "instanceId": "aaaaaaaaaaaaaaaaaaaaaaa1",
-            "modifiers": {
-              "gemSocketCount": 0,
-              "gems": [],
-              "imbue": {
-                "element": "FIRE"
+                "element": 1
               }
             }
           }
@@ -1519,8 +1362,7 @@
               "gems": [],
               "imbue": {
                 "element": "FIRE",
-                "level": 1,
-                "percent": 0.05
+                "percent": 0.12
               }
             }
           }
@@ -1606,9 +1448,36 @@
               "gemSocketCount": 0,
               "gems": [],
               "imbue": [
-                "FIRE",
-                1
+                "FIRE"
               ]
+            }
+          }
+        }
+      ],
+      "loadout": [],
+      "preparedEquipment": {},
+      "pendingReservation": null
+    }
+  },
+  {
+    "name": "imbueString",
+    "schema": 6,
+    "lootId": "arming_sword",
+    "expected": false,
+    "inventory": {
+      "inventorySchemaVersion": 6,
+      "currency": 0,
+      "stash": [
+        {
+          "slot": 0,
+          "lootId": "arming_sword",
+          "amount": 1,
+          "instance": {
+            "instanceId": "aaaaaaaaaaaaaaaaaaaaaaa1",
+            "modifiers": {
+              "gemSocketCount": 0,
+              "gems": [],
+              "imbue": "FIRE"
             }
           }
         }
@@ -1637,8 +1506,7 @@
               "gemSocketCount": 0,
               "gems": [],
               "imbue": {
-                "element": "FIRE",
-                "level": 1
+                "element": "FIRE"
               }
             }
           }
@@ -1667,8 +1535,7 @@
             "modifiers": {
               "upgradeLevel": 0,
               "imbue": {
-                "element": "FIRE",
-                "level": 1
+                "element": "FIRE"
               }
             }
           }
@@ -1696,8 +1563,7 @@
             "instanceId": "aaaaaaaaaaaaaaaaaaaaaaa1",
             "modifiers": {
               "imbue": {
-                "element": "FIRE",
-                "level": 1
+                "element": "FIRE"
               }
             }
           }
@@ -1729,8 +1595,7 @@
                 null
               ],
               "imbue": {
-                "element": "FIRE",
-                "level": 1
+                "element": "FIRE"
               }
             }
           }
@@ -1760,8 +1625,7 @@
               "gemSocketCount": 0,
               "gems": [],
               "imbue": {
-                "element": "FIRE",
-                "level": 1
+                "element": "FIRE"
               }
             }
           }
@@ -1815,8 +1679,7 @@
               "gemSocketCount": 0,
               "gems": [],
               "imbue": {
-                "element": "FIRE",
-                "level": 1
+                "element": "FIRE"
               }
             }
           }
@@ -1828,7 +1691,7 @@
     }
   },
   {
-    "name": "imbueShieldWithLevel",
+    "name": "imbueShieldWithUpgrade",
     "schema": 6,
     "lootId": "shield",
     "expected": false,
@@ -1845,8 +1708,7 @@
             "modifiers": {
               "upgradeLevel": 0,
               "imbue": {
-                "element": "FIRE",
-                "level": 1
+                "element": "FIRE"
               }
             }
           }
@@ -1858,7 +1720,7 @@
     }
   },
   {
-    "name": "imbueArmorNoLevel",
+    "name": "imbueArmorNoUpgrade",
     "schema": 6,
     "lootId": "placeholder_armor",
     "expected": false,
@@ -1874,8 +1736,7 @@
             "instanceId": "aaaaaaaaaaaaaaaaaaaaaaa1",
             "modifiers": {
               "imbue": {
-                "element": "FIRE",
-                "level": 1
+                "element": "FIRE"
               }
             }
           }
@@ -1906,8 +1767,7 @@
               "gemSocketCount": 0,
               "gems": [],
               "imbue": {
-                "element": "FIRE",
-                "level": 1
+                "element": "FIRE"
               }
             }
           }
@@ -1935,8 +1795,7 @@
             "instanceId": "aaaaaaaaaaaaaaaaaaaaaaa1",
             "modifiers": {
               "imbue": {
-                "element": "FIRE",
-                "level": 1
+                "element": "FIRE"
               }
             }
           }
@@ -1972,8 +1831,7 @@
                 null
               ],
               "imbue": {
-                "element": "FIRE",
-                "level": 1
+                "element": "FIRE"
               }
             }
           }
@@ -2011,8 +1869,7 @@
                 null
               ],
               "imbue": {
-                "element": "FIRE",
-                "level": 1
+                "element": "FIRE"
               }
             }
           }

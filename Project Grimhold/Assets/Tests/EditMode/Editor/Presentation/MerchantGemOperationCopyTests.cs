@@ -172,31 +172,58 @@ namespace Tests.EditMode.Presentation
         [Test]
         public void ImbuePreview_SaysTheImbuingPersists_AndNeverReadsLikeAChance()
         {
-            var lines = MerchantGemOperationText.ImbuePreviewLines(new EquipmentImbue(ImbueElement.Ice, 2), true, 150, "Esquirla de Hielo", default);
+            var lines = MerchantGemOperationText.ImbuePreviewLines(new EquipmentImbue(ImbueElement.Ice), true, GemImbuingRules.ImbueGoldCost, "Gema de Hielo", default);
 
             Assert.That(lines, Is.EqualTo(new[]
             {
-                "Resultado: Hielo II",
-                "Efecto: +9% de daño de Hielo",
-                "Costo: 150 Oro",
-                "Se consume: Esquirla de Hielo",
+                "Resultado: Hielo",
+                "Efecto: +12% de daño de Hielo",
+                "Costo: 350 Oro",
+                "Se consume: Gema de Hielo",
                 "La imbución dura hasta que la reemplaces o la pieza se destruya."
             }));
             Assert.That(lines.Any(l => l.Contains("Éxito")), Is.False);
         }
 
         [Test]
-        public void ImbuePreview_ReplacementWarningIsTheLastLine()
+        public void ImbuePreview_ReplacementWarningIsTheLastLine_AndNamesOnlyTheLostElement()
         {
             var lines = MerchantGemOperationText.ImbuePreviewLines(
-                new EquipmentImbue(ImbueElement.Ice, 1), true, 50, "Fragmento de Hielo", new EquipmentImbue(ImbueElement.Fire, 3));
+                new EquipmentImbue(ImbueElement.Ice), true, GemImbuingRules.ImbueGoldCost, "Gema de Hielo", new EquipmentImbue(ImbueElement.Fire));
 
-            Assert.That(lines.Last(), Is.EqualTo("Advertencia: reemplaza la imbución Fuego III; se pierden su elemento y nivel sin devolución."));
+            Assert.That(lines.Last(), Is.EqualTo("Advertencia: reemplaza la imbución de Fuego; se pierde su elemento sin devolución."));
         }
 
         [Test]
-        public void TheImbueScopeNote_SaysThatMagicAndTrainingWeaponsAreNotImbued() =>
-            Assert.That(MerchantGemOperationText.ImbueScopeNote, Is.EqualTo("No se imbuyen armas mágicas ni de entrenamiento."));
+        public void ImbuePreview_ChargesTheSameFixedGold_ForAnyElementAndForAReplacement()
+        {
+            foreach (ImbueElement element in new[] { ImbueElement.Fire, ImbueElement.Ice, ImbueElement.Lightning, ImbueElement.Toxic })
+            {
+                var applied = MerchantGemOperationText.ImbuePreviewLines(new EquipmentImbue(element), false, GemImbuingRules.ImbueGoldCost, "Gema", default);
+                var replaced = MerchantGemOperationText.ImbuePreviewLines(
+                    new EquipmentImbue(element), false, GemImbuingRules.ImbueGoldCost, "Gema", new EquipmentImbue(ImbueElement.Fire));
+
+                Assert.That(applied, Does.Contain("Costo: 350 Oro"), element.ToString());
+                Assert.That(replaced, Does.Contain("Costo: 350 Oro"), element.ToString());
+            }
+        }
+
+        [Test]
+        public void TheImbueScopeNote_SaysThatPhysicalAndMagicWeaponsShieldsAndArmorAreImbued_AndTrainingWeaponsAreNot()
+        {
+            Assert.That(MerchantGemOperationText.ImbueScopeNote,
+                Is.EqualTo("Se pueden imbuir armas físicas y mágicas, escudos y armaduras; las armas de entrenamiento no."));
+            Assert.That(MerchantGemOperationText.ImbueScopeNote, Does.Not.Contain("No se imbuyen"), "S6: a magic weapon can be imbued");
+        }
+
+        [Test]
+        public void TheNoPiecesHint_NamesPhysicalAndMagicWeapons_ShieldsAndArmor() =>
+            Assert.That(MerchantGemOperationText.NoImbuePiecesHint, Is.EqualTo("No tienes armas físicas o mágicas, escudos ni armaduras para imbuir."));
+
+        [Test]
+        public void ThePieceRejection_DoesNotClaimThatOnlyPhysicalWeaponsAreImbued() =>
+            Assert.That(MerchantGemOperationText.PieceNotImbuableMessage,
+                Is.EqualTo("Esta pieza no se puede imbuir: solo armas, escudos y armaduras, salvo las armas de entrenamiento"));
 
         // The scope note is the panel subtitle; the hints under it must not repeat it.
         [TestCase(nameof(MerchantGemOperationText.SelectImbueHint))]
@@ -206,6 +233,17 @@ namespace Tests.EditMode.Presentation
             string text = (string)typeof(MerchantGemOperationText).GetField(field).GetValue(null);
             Assert.That(text, Does.Not.Contain(MerchantGemOperationText.ImbueScopeNote));
         }
+
+        [TestCase(nameof(MerchantGemOperationText.ImbueScopeNote))]
+        [TestCase(nameof(MerchantGemOperationText.SelectImbueHint))]
+        [TestCase(nameof(MerchantGemOperationText.SelectImbuePieceHint))]
+        [TestCase(nameof(MerchantGemOperationText.SelectImbueGemHint))]
+        [TestCase(nameof(MerchantGemOperationText.NoImbuePiecesHint))]
+        [TestCase(nameof(MerchantGemOperationText.NoElementalGemsHint))]
+        [TestCase(nameof(MerchantGemOperationText.NotElementalMessage))]
+        [TestCase(nameof(MerchantGemOperationText.PieceNotImbuableMessage))]
+        public void EveryImbueConstant_WordsNoLevel(string field) =>
+            ImbueCopyAssert.HasNoLevelWording((string)typeof(MerchantGemOperationText).GetField(field).GetValue(null));
 
         [Test]
         public void TheUpgradeTabEmptyMessage_EndsWithAPeriod() =>

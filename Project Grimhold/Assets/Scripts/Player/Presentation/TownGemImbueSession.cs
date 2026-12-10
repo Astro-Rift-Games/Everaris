@@ -104,7 +104,7 @@ public sealed class TownGemImbueSession : IDisposable
 
     /// <summary>
     /// Equipped pieces first, then the Inventory, then the Stash. Only what <see cref="GemImbuingRules.IsEligible"/> accepts is
-    /// listed: physical weapons, shields and armor pieces with a backend identity; never a magic or a training weapon.
+    /// listed: weapons (physical or magic), shields and armor pieces with a backend identity; never a training weapon.
     /// </summary>
     public IReadOnlyList<TownGemPieceOperationSession.Target> Targets()
     {
@@ -143,7 +143,7 @@ public sealed class TownGemImbueSession : IDisposable
         bool isWeapon = piece.Kind == GemSocketPieceKind.Weapon;
         bool isTraining = isWeapon && _catalog != null && _catalog.TryGet(piece.LootId.Value, out LootDefinition definition) && definition.IsTrainingWeapon;
         long gold = _store.GetCurrency();
-        GemImbuingRules.Preview rules = GemImbuingRules.Evaluate(piece.Kind, isWeapon && MerchantSpecializationPolicy.IsMagicalWeapon(piece.LootId.Value),
+        GemImbuingRules.Preview rules = GemImbuingRules.Evaluate(piece.Kind,
             gem.LootId.Value, gold, _store.InventorySchemaVersion, piece.Instance?.Imbue ?? default, isTraining);
         return new ImbuePreview(true, true, rules, gold, isWeapon);
     }

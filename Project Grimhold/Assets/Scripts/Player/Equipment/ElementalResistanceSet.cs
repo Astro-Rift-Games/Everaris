@@ -1,7 +1,8 @@
 /// <summary>
-/// The elemental resistances of one character, one per element (TASK-348 S4). The default value has none. Each piece stacks its
-/// level percentage on the resistance of its element with <see cref="ElementalResistanceRules"/>; the cap applies when a value is
-/// read, so adding a piece never loses what the cap hid.
+/// The elemental resistances of one character, one per element (TASK-348 S4, TASK-363 S4). The default value has none. Each imbued
+/// defensive piece stacks <see cref="GemImbuingRules.DefensiveImbueResistance"/> on the resistance of its element with
+/// <see cref="ElementalResistanceRules"/>, so n pieces of one element give 1 - 0.85^n; the cap applies when a value is read, so
+/// adding a piece never loses what the cap hid.
 /// </summary>
 public struct ElementalResistanceSet
 {
@@ -22,12 +23,12 @@ public struct ElementalResistanceSet
         }
     }
 
-    /// <summary>Stacks the level percentage of an imbuing (the resistance a shield or armor piece gives); an absent one adds nothing.</summary>
+    /// <summary>Stacks the fixed resistance of an imbued defensive piece (a shield or an armor piece); an absent or invalid imbuing adds nothing.</summary>
     public void Add(in EquipmentImbue imbue)
     {
         if (imbue.IsPresent && imbue.TryValidate(out _))
         {
-            Add(imbue.Element, imbue.Percent);
+            Add(imbue.Element, GemImbuingRules.DefensiveImbueResistance);
         }
     }
 

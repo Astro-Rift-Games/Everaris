@@ -31,7 +31,7 @@ namespace Tests.EditMode.Presentation
         public void CatalogDescription_OfAnElementalGem_SaysWhatItImbues_WithoutRepeatingTheTooltipNote()
         {
             string text = GemSocketGuidance.CatalogDescription(GemType.Fire);
-            Assert.That(text, Is.EqualTo("Imbuye armas físicas, escudos y armaduras con su elemento."));
+            Assert.That(text, Is.EqualTo("Imbuye armas físicas o mágicas, escudos y armaduras con su elemento."));
             Assert.That(text, Does.Not.Contain("engarza").And.Not.Contain("engasta"));
         }
 

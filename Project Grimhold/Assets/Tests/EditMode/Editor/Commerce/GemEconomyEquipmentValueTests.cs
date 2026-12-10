@@ -12,7 +12,7 @@ using UnityEditor;
 public sealed class GemEconomyEquipmentValueTests
 {
     private const string GemInstanceId = "aaaaaaaaaaaaaaaaaaaaaaa1";
-    private static readonly EquipmentImbue Toxic4 = new(ImbueElement.Toxic, 4);
+    private static readonly EquipmentImbue ToxicImbue = new(ImbueElement.Toxic);
 
     private static readonly Dictionary<string, int> Plenty = new()
     {
@@ -99,12 +99,12 @@ public sealed class GemEconomyEquipmentValueTests
     public void AnArmorWithALevelAndAnImbuing_KeepsItsPreviousValue()
     {
         GemSocketSet empty = Sockets(GemSocketPieceKind.Chest, default, default);
-        int expected = Def("heavy_armor_breastplate").ObjectValue + 35 + 540; // template + level 2 + imbuing level IV
+        int expected = Def("heavy_armor_breastplate").ObjectValue + 35 + 180; // template + level 2 + imbuing
 
         Assert.That(Preview(NpcUpgradeOperation.ArmorLevel,
-            new NpcUpgradeSubject(Def("heavy_armor_breastplate"), null, 2, 2, imbue: Toxic4, pieceSockets: empty)).CurrentObjectValue,
+            new NpcUpgradeSubject(Def("heavy_armor_breastplate"), null, 2, 2, imbue: ToxicImbue, pieceSockets: empty)).CurrentObjectValue,
             Is.EqualTo(expected));
-        Assert.That(RaidValue("heavy_armor_breastplate", PieceRecord("heavy_armor_breastplate", empty, 2, Toxic4)), Is.EqualTo(expected));
+        Assert.That(RaidValue("heavy_armor_breastplate", PieceRecord("heavy_armor_breastplate", empty, 2, ToxicImbue)), Is.EqualTo(expected));
     }
 
     // ---- the Town model: gems are instances (S5) ------------------------------------------------------------------------------
@@ -167,10 +167,10 @@ public sealed class GemEconomyEquipmentValueTests
     public void TownPreview_AnImbuedPieceWithGems_AddsBothTerms()
     {
         GemSocketSet sockets = Sockets(GemSocketPieceKind.Chest, Gem(GemType.Focus, GemSize.Shard), default);
-        var subject = new NpcUpgradeSubject(Def("heavy_armor_breastplate"), null, 3, 2, imbue: Toxic4, pieceSockets: sockets);
+        var subject = new NpcUpgradeSubject(Def("heavy_armor_breastplate"), null, 3, 2, imbue: ToxicImbue, pieceSockets: sockets);
 
         Assert.That(Preview(NpcUpgradeOperation.ArmorLevel, subject).CurrentObjectValue,
-            Is.EqualTo(Def("heavy_armor_breastplate").ObjectValue + 60 + 540 + 60));
+            Is.EqualTo(Def("heavy_armor_breastplate").ObjectValue + 60 + 180 + 60));
     }
 
     [Test]

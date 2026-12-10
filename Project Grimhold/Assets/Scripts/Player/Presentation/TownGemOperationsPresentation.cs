@@ -359,7 +359,7 @@ public sealed class TownGemOperationsPresentation : IMerchantGemIntentions, IDis
         string subtitle = "Gema elemental · " + where;
         string result = string.Empty;
         if (GemCatalogRules.TryGetEntry(candidate.LootId.Value, out GemCatalogEntry entry) && GemImbuingRules.TryGetElement(entry.Type, out ImbueElement element))
-            result = ImbueText.Name(new EquipmentImbue(element, GemImbuingRules.GetLevel(entry.Size)));
+            result = ImbueText.Name(new EquipmentImbue(element));
         LootDefinition definition = null;
         _catalog?.TryGet(candidate.LootId.Value, out definition);
         return new MerchantUpgradeRowViewModel(name + " (" + where + ")", isSelected, name, subtitle, false, true, string.Empty,

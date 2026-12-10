@@ -5,7 +5,7 @@ using System;
 /// 0% y 75%, sin duplicar reducción de defensa mágica." Every piece that gives resistance to the same element keeps its own
 /// share of what the previous ones left, so the combined resistance is <c>1 - product(1 - r_i)</c>, capped at
 /// <see cref="GemImbuingRules.ElementalResistanceCap"/> (TASK-348 assumption A2). The function takes raw fractions, so the cap
-/// is a rule of the combination and not an accident of the level table (five level IV pieces only reach about 53%).
+/// is a rule of the combination and not an accident of the per-piece value (five 15% pieces only reach about 56%).
 /// </summary>
 public static class ElementalResistanceRules
 {

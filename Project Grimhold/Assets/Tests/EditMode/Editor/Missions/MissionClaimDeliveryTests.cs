@@ -243,9 +243,9 @@ namespace Tests.EditMode.Missions
             const string weaponId = "0123456789abcdef01234567", helmetId = "1123456789abcdef01234567", gemId = "2123456789abcdef01234567";
             string prepared = "{\"weaponSlot1\":{\"lootId\":\"rapier\",\"instance\":{\"instanceId\":\"" + weaponId + "\",\"modifiers\":" +
                 "{\"primary\":{\"attribute\":\"strength\",\"grade\":\"C\"},\"gemSocketCount\":2,\"gems\":[{\"instanceId\":\"" + gemId + "\",\"lootId\":\"GEM_FORTITUDE_FRAGMENT\",\"origin\":\"dungeon\"},null]," +
-                "\"imbue\":{\"element\":\"FIRE\",\"level\":3}}}}," +
+                "\"imbue\":{\"element\":\"FIRE\"}}}}," +
                 "\"helmet\":{\"lootId\":\"placeholder_helmet\",\"instance\":{\"instanceId\":\"" + helmetId + "\",\"modifiers\":" +
-                "{\"upgradeLevel\":2,\"gemSocketCount\":1,\"gems\":[null],\"imbue\":{\"element\":\"ICE\",\"level\":2}}}}}";
+                "{\"upgradeLevel\":2,\"gemSocketCount\":1,\"gems\":[null],\"imbue\":{\"element\":\"ICE\"}}}}}";
             var (store, service, mission) = Rig();
             var loadout = new[]
             {
@@ -265,7 +265,7 @@ namespace Tests.EditMode.Missions
             Assert.That(after, Is.EqualTo(before), "The claim never touches prepared equipment.");
             var weapon = after.GetInstance(EquipmentSlot.WeaponSetAMainHand);
             Assert.That(weapon.InstanceId, Is.EqualTo(weaponId));
-            Assert.That(weapon.Imbue, Is.EqualTo(new EquipmentImbue(ImbueElement.Fire, 3)));
+            Assert.That(weapon.Imbue, Is.EqualTo(new EquipmentImbue(ImbueElement.Fire)));
             Assert.That(weapon.Modifiers.Value.GemSocketCount, Is.EqualTo(2));
             Assert.That(weapon.Modifiers.Value.HasPrimary, Is.True);
             Assert.That(after.GetInstance(EquipmentSlot.Helmet).ArmorUpgradeLevel, Is.EqualTo(2));

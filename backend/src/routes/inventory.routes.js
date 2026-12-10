@@ -80,7 +80,7 @@ router.post('/me/inventory/gems/remove', inventoryProtocol, async (req, res, nex
 // POST /character/me/inventory/gems/imbue (schema 6 only; TASK-348, Doc 25 section 10; Blacksmith, costs Gold)
 // Body: { transactionId, expectedRevision, pieceList, pieceSlot, instanceId, gem: { list, slot, lootId, instanceId } }; the piece is addressed
 // as in extract/remove (an equipped piece: { pieceList: "equipment", equipmentSlot, instanceId }) and the elemental gem comes from stash|loadout.
-// The gem is consumed and the piece gets { element, level } by the gem size, replacing any previous imbuing without refund.
+// The gem is consumed and the piece gets { element } (an imbuing has no level), replacing any previous imbuing without refund; the Gold is a fixed 350.
 router.post('/me/inventory/gems/imbue', inventoryProtocol, async (req, res, next) => {
   try { res.json(await InventoryService.imbueGem(req.accountId, req.body)); }
   catch (err) { next(err); }

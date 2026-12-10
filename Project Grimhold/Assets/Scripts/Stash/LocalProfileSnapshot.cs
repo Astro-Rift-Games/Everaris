@@ -6,10 +6,16 @@ using System.Collections.Generic;
 /// </summary>
 public sealed class LocalProfileSnapshot
 {
-    public const int CurrentSchemaVersion = 18;
+    public const int CurrentSchemaVersion = 19;
 
     /// <summary>First local save schema that may hold backend inventory schema 6 (elemental imbuing, TASK-348).</summary>
     public const int ImbueSaveSchemaVersion = 18;
+
+    /// <summary>
+    /// First local save schema whose imbuings carry no level (TASK-363): <c>imbue { element }</c>. A save of schema 18 may still hold
+    /// <c>imbue { element, level }</c>; loading one drops the level and keeps the element, and the next save writes schema 19.
+    /// </summary>
+    public const int ImbueWithoutLevelSaveSchemaVersion = 19;
     public const int MaxLoadoutSlots = 30;
     public const int MaxAppliedExtractionReceipts = 256;
     public const int MaxAppliedShopTransactionReceipts = 256;

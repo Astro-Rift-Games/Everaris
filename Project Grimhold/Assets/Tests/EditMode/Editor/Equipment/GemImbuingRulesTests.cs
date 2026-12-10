@@ -9,54 +9,26 @@ namespace Tests.EditMode.Equipment
     /// </summary>
     public sealed class GemImbuingRulesTests
     {
-        private static EquipmentImbue Imbue(ImbueElement element, int level) => new EquipmentImbue(element, level);
+        private static EquipmentImbue Imbue(ImbueElement element) => new EquipmentImbue(element);
 
         // ---- constants (the backend parity test parses these literally) --------------------------------------------------
 
         [Test]
         public void Constants_AreTheFrozenContractValues()
         {
-            Assert.That(GemImbuingRules.FragmentImbueGoldCost, Is.EqualTo(50));
-            Assert.That(GemImbuingRules.ShardImbueGoldCost, Is.EqualTo(150));
-            Assert.That(GemImbuingRules.GemImbueGoldCost, Is.EqualTo(350));
-            Assert.That(GemImbuingRules.PerfectImbueGoldCost, Is.EqualTo(700));
-            Assert.That(GemImbuingRules.FragmentImbuePercent, Is.EqualTo(0.05f));
-            Assert.That(GemImbuingRules.ShardImbuePercent, Is.EqualTo(0.09f));
-            Assert.That(GemImbuingRules.GemImbuePercent, Is.EqualTo(0.12f));
-            Assert.That(GemImbuingRules.PerfectImbuePercent, Is.EqualTo(0.14f));
-            Assert.That(GemImbuingRules.FragmentImbueObjectValue, Is.EqualTo(20));
-            Assert.That(GemImbuingRules.ShardImbueObjectValue, Is.EqualTo(60));
-            Assert.That(GemImbuingRules.GemImbueObjectValue, Is.EqualTo(180));
-            Assert.That(GemImbuingRules.PerfectImbueObjectValue, Is.EqualTo(540));
+            Assert.That(GemImbuingRules.ImbueGoldCost, Is.EqualTo(350));
+            Assert.That(GemImbuingRules.ImbueObjectValue, Is.EqualTo(180));
+            Assert.That(GemImbuingRules.DefensiveImbueResistance, Is.EqualTo(0.15f));
+            Assert.That(GemImbuingRules.WeaponImbueDamagePercent, Is.EqualTo(0.12f), "Interim until TASK-367 redefines the weapon damage.");
             Assert.That(GemImbuingRules.ElementalResistanceCap, Is.EqualTo(0.75f));
             Assert.That(GemImbuingRules.VulnerableAffinityMultiplier, Is.EqualTo(2f));
             Assert.That(GemImbuingRules.NormalAffinityMultiplier, Is.EqualTo(1f));
             Assert.That(GemImbuingRules.ResistantAffinityMultiplier, Is.EqualTo(0.5f));
             Assert.That(GemImbuingRules.ImmuneAffinityMultiplier, Is.EqualTo(0f));
-            Assert.That(GemImbuingRules.ImbueSchemaVersion, Is.EqualTo(6));
+            Assert.That(GemImbuingRules.ImbueSchemaVersion, Is.EqualTo(6), "The schema number is unchanged: the level-less shape needs no new inventory schema.");
         }
 
-        // ---- lookups by gem size and by level ----------------------------------------------------------------------------
-
-        [TestCase(GemSize.Fragment, 1, 0.05f, 50, 20)]
-        [TestCase(GemSize.Shard, 2, 0.09f, 150, 60)]
-        [TestCase(GemSize.Gem, 3, 0.12f, 350, 180)]
-        [TestCase(GemSize.Perfect, 4, 0.14f, 700, 540)]
-        public void EachConsumedSize_MapsToItsLevelAndTableRow(GemSize size, int level, float percent, int gold, int objectValue)
-        {
-            Assert.That(GemImbuingRules.GetLevel(size), Is.EqualTo(level));
-            Assert.That(GemImbuingRules.GetPercent(size), Is.EqualTo(percent));
-            Assert.That(GemImbuingRules.GetGoldCost(size), Is.EqualTo(gold));
-            Assert.That(GemImbuingRules.GetObjectValue(size), Is.EqualTo(objectValue));
-            Assert.That(GemImbuingRules.GetPercentForLevel(level), Is.EqualTo(percent));
-            Assert.That(GemImbuingRules.GetGoldCostForLevel(level), Is.EqualTo(gold));
-            Assert.That(GemImbuingRules.GetObjectValueForLevel(level), Is.EqualTo(objectValue));
-            Assert.That(GemImbuingRules.TryGetSize(level, out GemSize back), Is.True);
-            Assert.That(back, Is.EqualTo(size));
-        }
-
-        // TASK-362: elementals only exist as Gem size, so every consumed elemental resolves to the Gem-size row.
-        // The size-keyed ladder redesign belongs to TASK-363.
+        // TASK-362: elementals only exist as Gem size. The imbuing ObjectValue is the one of the consumed elemental gem (provisional, FIX-165).
         [TestCase(GemType.Fire)]
         [TestCase(GemType.Ice)]
         [TestCase(GemType.Lightning)]
@@ -65,38 +37,7 @@ namespace Tests.EditMode.Equipment
         {
             Assert.That(GemCatalogRules.TryGetEntry(type, GemSize.Gem, out GemCatalogEntry entry), Is.True);
 
-            Assert.That(GemImbuingRules.GetObjectValue(entry.Size), Is.EqualTo(entry.ObjectValue));
-        }
-
-        [Test]
-        public void ThePercentageGrowsWithTheLevel_AndTheCostWithIt()
-        {
-            for (int level = 2; level <= 4; level++)
-            {
-                Assert.That(GemImbuingRules.GetPercentForLevel(level), Is.GreaterThan(GemImbuingRules.GetPercentForLevel(level - 1)));
-                Assert.That(GemImbuingRules.GetGoldCostForLevel(level), Is.GreaterThan(GemImbuingRules.GetGoldCostForLevel(level - 1)));
-            }
-        }
-
-        [TestCase(0)]
-        [TestCase(-1)]
-        [TestCase(5)]
-        public void AnUndefinedLevel_HasNoPercentCostOrValue(int level)
-        {
-            Assert.That(GemImbuingRules.GetPercentForLevel(level), Is.EqualTo(0f));
-            Assert.That(GemImbuingRules.GetGoldCostForLevel(level), Is.EqualTo(0));
-            Assert.That(GemImbuingRules.GetObjectValueForLevel(level), Is.EqualTo(0));
-            Assert.That(GemImbuingRules.TryGetSize(level, out GemSize size), Is.False);
-            Assert.That(size, Is.EqualTo(GemSize.None));
-        }
-
-        [Test]
-        public void AnUndefinedSize_HasNoLevelPercentCostOrValue()
-        {
-            Assert.That(GemImbuingRules.GetLevel(GemSize.None), Is.EqualTo(0));
-            Assert.That(GemImbuingRules.GetPercent(GemSize.None), Is.EqualTo(0f));
-            Assert.That(GemImbuingRules.GetGoldCost(GemSize.None), Is.EqualTo(0));
-            Assert.That(GemImbuingRules.GetObjectValue(GemSize.None), Is.EqualTo(0));
+            Assert.That(GemImbuingRules.ImbueObjectValue, Is.EqualTo(entry.ObjectValue));
         }
 
         // ---- elements ----------------------------------------------------------------------------------------------------
@@ -169,80 +110,82 @@ namespace Tests.EditMode.Equipment
             Assert.That(none.IsPresent, Is.False);
             Assert.That(none.TryValidate(out string error), Is.True, error);
             Assert.That(none.Element, Is.EqualTo(ImbueElement.None));
-            Assert.That(none.Level, Is.EqualTo(0));
+            Assert.That(none.ObjectValue, Is.Zero, "No imbuing adds no value.");
             Assert.That(none, Is.EqualTo(EquipmentImbue.None));
         }
 
-        [TestCase(ImbueElement.Fire, 1)]
-        [TestCase(ImbueElement.Ice, 2)]
-        [TestCase(ImbueElement.Lightning, 3)]
-        [TestCase(ImbueElement.Toxic, 4)]
-        public void AValidImbuing_IsCreatedWithItsElementAndLevel(ImbueElement element, int level)
+        [TestCase(ImbueElement.Fire)]
+        [TestCase(ImbueElement.Ice)]
+        [TestCase(ImbueElement.Lightning)]
+        [TestCase(ImbueElement.Toxic)]
+        public void AValidImbuing_IsCreatedWithItsElementOnly_AndAddsTheSameFixedObjectValue(ImbueElement element)
         {
-            Assert.That(EquipmentImbue.TryCreate(element, level, out EquipmentImbue imbue, out string error), Is.True, error);
+            Assert.That(EquipmentImbue.TryCreate(element, out EquipmentImbue imbue, out string error), Is.True, error);
 
             Assert.That(imbue.IsPresent, Is.True);
             Assert.That(imbue.Element, Is.EqualTo(element));
-            Assert.That(imbue.Level, Is.EqualTo(level));
-            Assert.That(imbue.Percent, Is.EqualTo(GemImbuingRules.GetPercentForLevel(level)));
-            Assert.That(imbue.ObjectValue, Is.EqualTo(GemImbuingRules.GetObjectValueForLevel(level)));
+            Assert.That(imbue.ObjectValue, Is.EqualTo(180), "S3: 180 for the four elements.");
         }
 
-        [TestCase(ImbueElement.Fire, 0)]
-        [TestCase(ImbueElement.Fire, 5)]
-        [TestCase(ImbueElement.Fire, -1)]
-        [TestCase(ImbueElement.None, 2)]
-        [TestCase((ImbueElement)99, 1)]
-        public void AnInvalidImbuing_IsRejectedWithAReason(ImbueElement element, int level)
+        [TestCase(ImbueElement.None)]
+        [TestCase((ImbueElement)99)]
+        public void AnInvalidImbuing_IsRejectedWithAReason(ImbueElement element)
         {
-            Assert.That(EquipmentImbue.TryCreate(element, level, out EquipmentImbue imbue, out string error), Is.False);
+            Assert.That(EquipmentImbue.TryCreate(element, out EquipmentImbue imbue, out string error), Is.False);
             Assert.That(error, Is.Not.Empty);
             Assert.That(imbue.IsPresent, Is.False);
-            Assert.That(Imbue(element, level).TryValidate(out string uncheckedError), Is.False);
-            Assert.That(uncheckedError, Is.Not.Empty);
         }
 
         [Test]
-        public void Equality_ComparesElementAndLevel()
+        public void AnUndefinedElement_IsPresentButInvalid_AndAddsNoValue()
         {
-            Assert.That(Imbue(ImbueElement.Fire, 2), Is.EqualTo(Imbue(ImbueElement.Fire, 2)));
-            Assert.That(Imbue(ImbueElement.Fire, 2) == Imbue(ImbueElement.Fire, 2), Is.True);
-            Assert.That(Imbue(ImbueElement.Fire, 2).GetHashCode(), Is.EqualTo(Imbue(ImbueElement.Fire, 2).GetHashCode()));
-            Assert.That(Imbue(ImbueElement.Fire, 2) != Imbue(ImbueElement.Ice, 2), Is.True);
-            Assert.That(Imbue(ImbueElement.Fire, 2) != Imbue(ImbueElement.Fire, 3), Is.True);
-            Assert.That(Imbue(ImbueElement.Fire, 2).Equals((object)Imbue(ImbueElement.Fire, 2)), Is.True);
-            Assert.That(Imbue(ImbueElement.Fire, 2).Equals("FIRE"), Is.False);
-            Assert.That(Imbue(ImbueElement.Fire, 1), Is.Not.EqualTo(default(EquipmentImbue)));
+            EquipmentImbue invalid = Imbue((ImbueElement)99);
+
+            Assert.That(invalid.IsPresent, Is.True);
+            Assert.That(invalid.TryValidate(out string error), Is.False);
+            Assert.That(error, Is.Not.Empty);
+            Assert.That(invalid.ObjectValue, Is.Zero);
+        }
+
+        [Test]
+        public void Equality_ComparesTheElement()
+        {
+            Assert.That(Imbue(ImbueElement.Fire), Is.EqualTo(Imbue(ImbueElement.Fire)));
+            Assert.That(Imbue(ImbueElement.Fire) == Imbue(ImbueElement.Fire), Is.True);
+            Assert.That(Imbue(ImbueElement.Fire).GetHashCode(), Is.EqualTo(Imbue(ImbueElement.Fire).GetHashCode()));
+            Assert.That(Imbue(ImbueElement.Fire) != Imbue(ImbueElement.Ice), Is.True);
+            Assert.That(Imbue(ImbueElement.Fire).Equals((object)Imbue(ImbueElement.Fire)), Is.True);
+            Assert.That(Imbue(ImbueElement.Fire).Equals("FIRE"), Is.False);
+            Assert.That(Imbue(ImbueElement.Fire), Is.Not.EqualTo(default(EquipmentImbue)));
         }
 
         // ---- eligible pieces ---------------------------------------------------------------------------------------------
 
-        [TestCase(GemSocketPieceKind.Weapon, false, true)]
-        [TestCase(GemSocketPieceKind.Weapon, true, false)]
-        [TestCase(GemSocketPieceKind.Shield, false, true)]
-        [TestCase(GemSocketPieceKind.Chest, false, true)]
-        [TestCase(GemSocketPieceKind.Gloves, false, true)]
-        [TestCase(GemSocketPieceKind.Helmet, false, true)]
-        [TestCase(GemSocketPieceKind.Boots, false, true)]
-        public void PhysicalWeaponsShieldsAndArmorPiecesAreEligible_MagicWeaponsAreNot(GemSocketPieceKind kind, bool magic, bool eligible)
+        [TestCase(GemSocketPieceKind.Weapon)]
+        [TestCase(GemSocketPieceKind.Shield)]
+        [TestCase(GemSocketPieceKind.Chest)]
+        [TestCase(GemSocketPieceKind.Gloves)]
+        [TestCase(GemSocketPieceKind.Helmet)]
+        [TestCase(GemSocketPieceKind.Boots)]
+        public void EveryWeaponShieldAndArmorPieceIsEligible(GemSocketPieceKind kind)
         {
-            Assert.That(GemImbuingRules.IsEligiblePiece(kind, magic), Is.EqualTo(eligible));
+            Assert.That(GemImbuingRules.IsEligiblePiece(kind), Is.True);
         }
 
         [Test]
         public void ATrainingWeapon_IsNotEligible_ButATrainingFlagOnOtherPiecesIsIgnored()
         {
-            Assert.That(GemImbuingRules.IsEligiblePiece(GemSocketPieceKind.Weapon, false, isTrainingWeapon: true), Is.False);
-            Assert.That(GemImbuingRules.IsEligiblePiece(GemSocketPieceKind.Weapon, false, isTrainingWeapon: false), Is.True);
-            Assert.That(GemImbuingRules.IsEligiblePiece(GemSocketPieceKind.Shield, false, isTrainingWeapon: true), Is.True);
+            Assert.That(GemImbuingRules.IsEligiblePiece(GemSocketPieceKind.Weapon, isTrainingWeapon: true), Is.False);
+            Assert.That(GemImbuingRules.IsEligiblePiece(GemSocketPieceKind.Weapon, isTrainingWeapon: false), Is.True);
+            Assert.That(GemImbuingRules.IsEligiblePiece(GemSocketPieceKind.Shield, isTrainingWeapon: true), Is.True);
         }
 
         [TestCase("training_short_sword", false)]
         [TestCase("training_dagger", false)]
         [TestCase("training_wand", false)]
-        [TestCase("magic_wand", false)]
-        [TestCase("magic_staff", false)]
-        [TestCase("spell_book", false)]
+        [TestCase("magic_wand", true)]
+        [TestCase("magic_staff", true)]
+        [TestCase("spell_book", true)]
         [TestCase("rapier", true)]
         [TestCase("arming_sword", true)]
         [TestCase("zweihander", true)]
@@ -269,7 +212,7 @@ namespace Tests.EditMode.Equipment
         [Test]
         public void ATrainingWeapon_IsRejectedAsNotEligibleInThePreview()
         {
-            GemImbuingRules.Preview preview = GemImbuingRules.Evaluate(GemSocketPieceKind.Weapon, false, "GEM_FIRE_GEM", 1000, 6, default, isTrainingWeapon: true);
+            GemImbuingRules.Preview preview = GemImbuingRules.Evaluate(GemSocketPieceKind.Weapon, "GEM_FIRE_GEM", 1000, 6, default, isTrainingWeapon: true);
 
             Assert.That(preview.CanImbue, Is.False);
             Assert.That(preview.Rejection, Is.EqualTo(GemImbuingRules.Reason.PieceNotEligible));
@@ -279,31 +222,29 @@ namespace Tests.EditMode.Equipment
         [Test]
         public void AnUndefinedPieceKind_IsNotEligible()
         {
-            Assert.That(GemImbuingRules.IsEligiblePiece((GemSocketPieceKind)99, false), Is.False);
+            Assert.That(GemImbuingRules.IsEligiblePiece((GemSocketPieceKind)99), Is.False);
         }
 
         // ---- preview -----------------------------------------------------------------------------------------------------
 
-        private static GemImbuingRules.Preview Evaluate(string gem, GemSocketPieceKind kind = GemSocketPieceKind.Weapon, bool magic = false,
+        private static GemImbuingRules.Preview Evaluate(string gem, GemSocketPieceKind kind = GemSocketPieceKind.Weapon, bool training = false,
             long gold = 1000, int schema = 6, EquipmentImbue current = default) =>
-            GemImbuingRules.Evaluate(kind, magic, gem, gold, schema, current);
+            GemImbuingRules.Evaluate(kind, gem, gold, schema, current, training);
 
-        [TestCase("GEM_FIRE_GEM", ImbueElement.Fire, 3, 350)]
-        [TestCase("GEM_ICE_GEM", ImbueElement.Ice, 3, 350)]
-        [TestCase("GEM_LIGHTNING_GEM", ImbueElement.Lightning, 3, 350)]
-        [TestCase("GEM_TOXIC_GEM", ImbueElement.Toxic, 3, 350)]
-        public void AnElementalGemOnAnEligiblePiece_CanImbueWithItsElementLevelAndCost(string gem, ImbueElement element, int level, int gold)
+        [TestCase("GEM_FIRE_GEM", ImbueElement.Fire)]
+        [TestCase("GEM_ICE_GEM", ImbueElement.Ice)]
+        [TestCase("GEM_LIGHTNING_GEM", ImbueElement.Lightning)]
+        [TestCase("GEM_TOXIC_GEM", ImbueElement.Toxic)]
+        public void AnElementalGemOnAnEligiblePiece_CanImbueWithItsElementAndTheFixedCost(string gem, ImbueElement element)
         {
             GemImbuingRules.Preview preview = Evaluate(gem);
 
             Assert.That(preview.CanImbue, Is.True);
             Assert.That(preview.Rejection, Is.EqualTo(GemImbuingRules.Reason.None));
             Assert.That(preview.Element, Is.EqualTo(element));
-            Assert.That(preview.Level, Is.EqualTo(level));
-            Assert.That(preview.GoldCost, Is.EqualTo(gold));
-            Assert.That(preview.Percent, Is.EqualTo(GemImbuingRules.GetPercentForLevel(level)));
-            Assert.That(preview.ObjectValue, Is.EqualTo(GemImbuingRules.GetObjectValueForLevel(level)));
-            Assert.That(preview.Result, Is.EqualTo(Imbue(element, level)));
+            Assert.That(preview.GoldCost, Is.EqualTo(350), "S1: 350 Gold.");
+            Assert.That(preview.ObjectValue, Is.EqualTo(180), "S3: 180 ObjectValue.");
+            Assert.That(preview.Result, Is.EqualTo(Imbue(element)));
             Assert.That(preview.ReplacesExisting, Is.False);
             Assert.That(preview.Replaced.IsPresent, Is.False);
         }
@@ -319,22 +260,19 @@ namespace Tests.EditMode.Equipment
             Assert.That(Evaluate("GEM_FIRE_GEM", kind).CanImbue, Is.True);
         }
 
-        [Test]
-        public void ReplacingAnImbuing_IsAlwaysAllowed_ReportsTheLostOne_AndCostsThePlainPrice()
+        [TestCase(ImbueElement.Fire, "GEM_ICE_GEM", ImbueElement.Ice)]
+        [TestCase(ImbueElement.Toxic, "GEM_LIGHTNING_GEM", ImbueElement.Lightning)]
+        [TestCase(ImbueElement.Fire, "GEM_FIRE_GEM", ImbueElement.Fire)]
+        public void ReplacingAnImbuing_IsAlwaysAllowed_KeepsOnlyTheNewElement_AndCostsThePlainPrice_S1(ImbueElement old, string gem, ImbueElement replacement)
         {
-            GemImbuingRules.Preview preview = Evaluate("GEM_ICE_GEM", current: Imbue(ImbueElement.Fire, 4));
+            GemImbuingRules.Preview preview = Evaluate(gem, current: Imbue(old));
 
             Assert.That(preview.CanImbue, Is.True);
             Assert.That(preview.ReplacesExisting, Is.True);
-            Assert.That(preview.Replaced, Is.EqualTo(Imbue(ImbueElement.Fire, 4)));
-            Assert.That(preview.Result, Is.EqualTo(Imbue(ImbueElement.Ice, 3)));
+            Assert.That(preview.Replaced, Is.EqualTo(Imbue(old)));
+            Assert.That(preview.Result, Is.EqualTo(Imbue(replacement)));
             Assert.That(preview.GoldCost, Is.EqualTo(350), "There is no refund and no discount for the replaced imbuing.");
-        }
-
-        [Test]
-        public void ReplacingWithALowerLevel_IsStillAllowed()
-        {
-            Assert.That(Evaluate("GEM_FIRE_GEM", current: Imbue(ImbueElement.Fire, 4)).CanImbue, Is.True);
+            Assert.That(preview.ObjectValue, Is.EqualTo(180), "Replacing never accumulates the value.");
         }
 
         [TestCase("GEM_FIRE_FRAGMENT")]
@@ -357,12 +295,13 @@ namespace Tests.EditMode.Equipment
         }
 
         [Test]
-        public void AMagicWeapon_IsRejectedAsNotEligible()
+        public void AMagicWeapon_CanBeImbued_S6()
         {
-            GemImbuingRules.Preview preview = Evaluate("GEM_FIRE_GEM", GemSocketPieceKind.Weapon, magic: true);
+            // The Blacksmith evaluates the piece kind; a magic weapon is a Weapon like any other.
+            GemImbuingRules.Preview preview = Evaluate("GEM_FIRE_GEM", GemSocketPieceKind.Weapon);
 
-            Assert.That(preview.CanImbue, Is.False);
-            Assert.That(preview.Rejection, Is.EqualTo(GemImbuingRules.Reason.PieceNotEligible));
+            Assert.That(preview.CanImbue, Is.True);
+            Assert.That(preview.Rejection, Is.EqualTo(GemImbuingRules.Reason.None));
         }
 
         [TestCase(0)]
@@ -374,7 +313,7 @@ namespace Tests.EditMode.Equipment
             Assert.That(preview.CanImbue, Is.False);
             Assert.That(preview.Rejection, Is.EqualTo(GemImbuingRules.Reason.InsufficientGold));
             Assert.That(preview.GoldCost, Is.EqualTo(350));
-            Assert.That(preview.Result, Is.EqualTo(Imbue(ImbueElement.Fire, 3)));
+            Assert.That(preview.Result, Is.EqualTo(Imbue(ImbueElement.Fire)));
         }
 
         [Test]

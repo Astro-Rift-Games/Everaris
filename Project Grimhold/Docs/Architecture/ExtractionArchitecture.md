@@ -388,7 +388,7 @@ The elemental imbuing ([Item Instances, sections 4.9 and 6.4](ItemInstanceArchit
 two-word unit record, so the unit-staging and commit RPCs, the staged arrays and the pending projection need no new field and keep their
 size; the builder reads it from the record like the sockets and the armor level.
 
-- *Result body.* Same shape; the id-free result `modifiers` JSON writes `imbue: { element, level }` **last**, in the canonical shapes of
+- *Result body.* Same shape; the id-free result `modifiers` JSON writes `imbue: { element }` **last**, in the canonical shapes of
   Item Instances section 4.9: weapon `{ primary?, secondary?, gemSocketCount, gems, imbue }`, shield `{ imbue }` with no sockets or
   `{ gemSocketCount, gems, imbue }`, and armor `{ upgradeLevel, gemSocketCount?, gems?, imbue }`.
 - *Owner schema 6.* An imbued unit requires an owner on inventory schema 6, the same explicit rule as the schema 5 forms above

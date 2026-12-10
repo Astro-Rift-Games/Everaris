@@ -366,6 +366,8 @@ public static class LocalProfileSaveCodec
                 error = $"Unsupported profile schema version {version}.";
                 return false;
             }
+            // Saves older than the level-less imbuing (TASK-363) are upgraded before the strict instance readers see them.
+            if (version < LocalProfileSnapshot.ImbueWithoutLevelSaveSchemaVersion) DropLegacyImbueLevels(document);
             data = document.ToObject<SaveData>();
         }
         catch (Exception exception)
@@ -1391,6 +1393,33 @@ public static class LocalProfileSaveCodec
         }
         hasLegacy = legacy;
         hasInvalid = invalid;
+    }
+
+    /// <summary>
+    /// Upgrade of a save written before imbuings lost their level (TASK-363 S7, decision "conservar elemento"): every
+    /// <c>imbue { element, level }</c> of the document becomes <c>imbue { element }</c>, so the piece keeps its element (15% resistance,
+    /// the fixed ObjectValue) and nothing is refunded. Only the exact legacy shape is rewritten (a string element and an integer level
+    /// 1 to 4, nothing else), as the backend migration does; anything else is left as it is, so the strict instance readers still
+    /// reject a damaged block instead of repairing it. The tree is walked whole because imbuings live in the stash, the loadout, the
+    /// prepared equipment, the pending reservation and the pending extraction commit alike.
+    /// </summary>
+    private static void DropLegacyImbueLevels(Newtonsoft.Json.Linq.JObject document)
+    {
+        var legacy = new List<Newtonsoft.Json.Linq.JObject>();
+        foreach (Newtonsoft.Json.Linq.JToken token in document.Descendants())
+        {
+            if (token is Newtonsoft.Json.Linq.JProperty { Name: "imbue", Value: Newtonsoft.Json.Linq.JObject imbue } && IsLegacyImbue(imbue))
+                legacy.Add(imbue);
+        }
+
+        foreach (Newtonsoft.Json.Linq.JObject imbue in legacy) imbue.Remove("level");
+    }
+
+    private static bool IsLegacyImbue(Newtonsoft.Json.Linq.JObject imbue)
+    {
+        // Newtonsoft reads an integer as long (a BigInteger only beyond it, which is never a legacy level).
+        return imbue.Count == 2 && imbue["element"] is { Type: Newtonsoft.Json.Linq.JTokenType.String } &&
+            imbue["level"] is Newtonsoft.Json.Linq.JValue { Value: long level } && level >= 1 && level <= 4;
     }
 
     /// <summary>Backend inventory schema 5 caches may hold gem sockets on every equipment piece (TASK-344).</summary>

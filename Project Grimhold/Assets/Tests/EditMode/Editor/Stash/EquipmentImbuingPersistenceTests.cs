@@ -13,7 +13,7 @@ using UnityEditor;
 /// </summary>
 public sealed class EquipmentImbuingPersistenceTests
 {
-    private const string Fire2 = "{\"element\":\"FIRE\",\"level\":2}";
+    private const string FireJson = "{\"element\":\"FIRE\"}";
     private static readonly ProfileId Profile = new("49494949494949494949494949494949");
 
     private LootDefinitionCatalog Catalog => AssetDatabase.LoadAssetAtPath<LootDefinitionCatalog>(
@@ -55,42 +55,42 @@ public sealed class EquipmentImbuingPersistenceTests
     [Test]
     public void AnImbuedWeapon_WritesTheImbuingAfterItsSocketFields()
     {
-        JObject modifiers = (JObject)ModifiersToken(ImbuedWeapon(new EquipmentImbue(ImbueElement.Fire, 2), sockets: 2));
+        JObject modifiers = (JObject)ModifiersToken(ImbuedWeapon(new EquipmentImbue(ImbueElement.Fire), sockets: 2));
 
         Assert.That(string.Join(",", modifiers.Properties().Select(p => p.Name)), Is.EqualTo("primary,secondary,gemSocketCount,gems,imbue"));
-        Assert.That(modifiers["imbue"].ToString(Formatting.None), Is.EqualTo(Fire2));
+        Assert.That(modifiers["imbue"].ToString(Formatting.None), Is.EqualTo(FireJson));
     }
 
     [Test]
     public void AnImbuedArmorWithoutSockets_WritesItsLevelEvenAtPlusZero_ThenTheImbuing()
     {
-        var armor = new EquipmentInstance(Id(1), null, 0, default, new EquipmentImbue(ImbueElement.Ice, 1), GemSocketPieceKind.Chest);
+        var armor = new EquipmentInstance(Id(1), null, 0, default, new EquipmentImbue(ImbueElement.Ice), GemSocketPieceKind.Chest);
 
-        Assert.That(Modifiers(armor), Is.EqualTo("{\"upgradeLevel\":0,\"imbue\":{\"element\":\"ICE\",\"level\":1}}"));
+        Assert.That(Modifiers(armor), Is.EqualTo("{\"upgradeLevel\":0,\"imbue\":{\"element\":\"ICE\"}}"));
     }
 
     [Test]
     public void AnImbuedArmorWithSockets_WritesLevelSocketsThenTheImbuing()
     {
-        var armor = new EquipmentInstance(Id(1), null, 2, Sockets(GemSocketPieceKind.Helmet, 1), new EquipmentImbue(ImbueElement.Toxic, 4));
+        var armor = new EquipmentInstance(Id(1), null, 2, Sockets(GemSocketPieceKind.Helmet, 1), new EquipmentImbue(ImbueElement.Toxic));
 
-        Assert.That(Modifiers(armor), Is.EqualTo("{\"upgradeLevel\":2,\"gemSocketCount\":1,\"gems\":[null],\"imbue\":{\"element\":\"TOXIC\",\"level\":4}}"));
+        Assert.That(Modifiers(armor), Is.EqualTo("{\"upgradeLevel\":2,\"gemSocketCount\":1,\"gems\":[null],\"imbue\":{\"element\":\"TOXIC\"}}"));
     }
 
     [Test]
     public void AnImbuedShieldWithoutSockets_WritesTheImbuingAlone()
     {
-        var shield = new EquipmentInstance(Id(1), null, 0, default, new EquipmentImbue(ImbueElement.Lightning, 3), GemSocketPieceKind.Shield);
+        var shield = new EquipmentInstance(Id(1), null, 0, default, new EquipmentImbue(ImbueElement.Lightning), GemSocketPieceKind.Shield);
 
-        Assert.That(Modifiers(shield), Is.EqualTo("{\"imbue\":{\"element\":\"LIGHTNING\",\"level\":3}}"));
+        Assert.That(Modifiers(shield), Is.EqualTo("{\"imbue\":{\"element\":\"LIGHTNING\"}}"));
     }
 
     [Test]
     public void AnImbuedShieldWithSockets_WritesTheSocketFieldsThenTheImbuing()
     {
-        var shield = new EquipmentInstance(Id(1), null, 0, Sockets(GemSocketPieceKind.Shield, 2), new EquipmentImbue(ImbueElement.Fire, 1));
+        var shield = new EquipmentInstance(Id(1), null, 0, Sockets(GemSocketPieceKind.Shield, 2), new EquipmentImbue(ImbueElement.Fire));
 
-        Assert.That(Modifiers(shield), Is.EqualTo("{\"gemSocketCount\":2,\"gems\":[null,null],\"imbue\":{\"element\":\"FIRE\",\"level\":1}}"));
+        Assert.That(Modifiers(shield), Is.EqualTo("{\"gemSocketCount\":2,\"gems\":[null,null],\"imbue\":{\"element\":\"FIRE\"}}"));
     }
 
     // ---- writing: a piece without an imbuing serializes exactly as before ---------------------------------------------
@@ -144,7 +144,7 @@ public sealed class EquipmentImbuingPersistenceTests
     [TestCase("placeholder_boots", GemSocketPieceKind.Boots, 0)]
     public void AnImbuedPiece_RoundTripsByteIdentical_ForEveryEligiblePieceKind(string lootId, GemSocketPieceKind kind, int sockets)
     {
-        var imbue = new EquipmentImbue(ImbueElement.Lightning, 3);
+        var imbue = new EquipmentImbue(ImbueElement.Lightning);
         EquipmentInstance original = kind == GemSocketPieceKind.Weapon
             ? ImbuedWeapon(imbue, sockets)
             : new EquipmentInstance(Id(1), null, kind == GemSocketPieceKind.Shield ? 0 : 1, sockets > 0 ? Sockets(kind, sockets) : default, imbue, kind);
@@ -163,24 +163,21 @@ public sealed class EquipmentImbuingPersistenceTests
     [TestCase("ICE", ImbueElement.Ice)]
     [TestCase("LIGHTNING", ImbueElement.Lightning)]
     [TestCase("TOXIC", ImbueElement.Toxic)]
-    public void EveryElementAndLevelIsAccepted(string token, ImbueElement element)
+    public void EveryElementIsAccepted(string token, ImbueElement element)
     {
-        for (int level = 1; level <= 4; level++)
-        {
-            string modifiers = "{\"upgradeLevel\":0,\"imbue\":{\"element\":\"" + token + "\",\"level\":" + level + "}}";
+        string modifiers = "{\"upgradeLevel\":0,\"imbue\":{\"element\":\"" + token + "\"}}";
 
-            Assert.That(Parse("placeholder_armor", modifiers, true, true, out EquipmentInstance instance, out string error), Is.True, error);
-            Assert.That(instance.Imbue, Is.EqualTo(new EquipmentImbue(element, level)));
-        }
+        Assert.That(Parse("placeholder_armor", modifiers, true, true, out EquipmentInstance instance, out string error), Is.True, error);
+        Assert.That(instance.Imbue, Is.EqualTo(new EquipmentImbue(element)));
     }
 
     // ---- gating: schema 6 only, eligible pieces only -----------------------------------------------------------------
 
-    [TestCase("rapier", "{\"gemSocketCount\":0,\"gems\":[],\"imbue\":" + Fire2 + "}")]
-    [TestCase("shield", "{\"imbue\":" + Fire2 + "}")]
-    [TestCase("shield", "{\"gemSocketCount\":1,\"gems\":[null],\"imbue\":" + Fire2 + "}")]
-    [TestCase("placeholder_armor", "{\"upgradeLevel\":0,\"imbue\":" + Fire2 + "}")]
-    [TestCase("placeholder_helmet", "{\"upgradeLevel\":1,\"gemSocketCount\":1,\"gems\":[null],\"imbue\":" + Fire2 + "}")]
+    [TestCase("rapier", "{\"gemSocketCount\":0,\"gems\":[],\"imbue\":" + FireJson + "}")]
+    [TestCase("shield", "{\"imbue\":" + FireJson + "}")]
+    [TestCase("shield", "{\"gemSocketCount\":1,\"gems\":[null],\"imbue\":" + FireJson + "}")]
+    [TestCase("placeholder_armor", "{\"upgradeLevel\":0,\"imbue\":" + FireJson + "}")]
+    [TestCase("placeholder_helmet", "{\"upgradeLevel\":1,\"gemSocketCount\":1,\"gems\":[null],\"imbue\":" + FireJson + "}")]
     public void BeforeSchema6_AnImbuingIsRejectedExplicitly_NeverDropped(string lootId, string modifiers)
     {
         Assert.That(Parse(lootId, modifiers, pieceSockets: true, imbue: false, out EquipmentInstance v5, out string v5Error), Is.False);
@@ -189,15 +186,15 @@ public sealed class EquipmentImbuingPersistenceTests
         Assert.That(Parse(lootId, modifiers, pieceSockets: false, imbue: false, out EquipmentInstance v4, out _), Is.False);
         Assert.That(v4, Is.Null);
         Assert.That(Parse(lootId, modifiers, pieceSockets: true, imbue: true, out EquipmentInstance v6, out string error), Is.True, error);
-        Assert.That(v6.Imbue, Is.EqualTo(new EquipmentImbue(ImbueElement.Fire, 2)));
+        Assert.That(v6.Imbue, Is.EqualTo(new EquipmentImbue(ImbueElement.Fire)));
     }
 
     [Test]
     public void ASchema4Armor_RejectsAnImbuing_AndTheRaidTransportContractsRejectItToo()
     {
-        var armor = JsonConvert.DeserializeObject<WeaponInstanceModifiersData>("{\"upgradeLevel\":1,\"imbue\":" + Fire2 + "}");
-        var weapon = JsonConvert.DeserializeObject<WeaponInstanceModifiersData>("{\"gemSocketCount\":0,\"gems\":[],\"imbue\":" + Fire2 + "}");
-        var shield = JsonConvert.DeserializeObject<WeaponInstanceModifiersData>("{\"imbue\":" + Fire2 + "}");
+        var armor = JsonConvert.DeserializeObject<WeaponInstanceModifiersData>("{\"upgradeLevel\":1,\"imbue\":" + FireJson + "}");
+        var weapon = JsonConvert.DeserializeObject<WeaponInstanceModifiersData>("{\"gemSocketCount\":0,\"gems\":[],\"imbue\":" + FireJson + "}");
+        var shield = JsonConvert.DeserializeObject<WeaponInstanceModifiersData>("{\"imbue\":" + FireJson + "}");
 
         Assert.That(armor.TryToArmorLevel(out _, out string levelError), Is.False);
         Assert.That(levelError, Does.Contain("imbuing"));
@@ -212,29 +209,26 @@ public sealed class EquipmentImbuingPersistenceTests
         Assert.That(transportError, Does.Contain("imbuing"));
     }
 
-    [TestCase("magic_wand")]
-    [TestCase("magic_staff")]
-    [TestCase("spell_book")]
     [TestCase("training_short_sword")]
     [TestCase("training_dagger")]
     [TestCase("training_wand")]
-    public void AMagicOrTrainingWeapon_CannotCarryAnImbuing_EvenAtSchema6(string lootId)
+    public void ATrainingWeapon_CannotCarryAnImbuing_EvenAtSchema6(string lootId)
     {
-        string modifiers = "{\"gemSocketCount\":0,\"gems\":[],\"imbue\":" + Fire2 + "}";
+        string modifiers = "{\"gemSocketCount\":0,\"gems\":[],\"imbue\":" + FireJson + "}";
 
         Assert.That(Parse(lootId, modifiers, true, true, out EquipmentInstance instance, out string error), Is.False, lootId);
 
         Assert.That(instance, Is.Null);
-        Assert.That(error, Does.Contain("magic or training weapon"));
+        Assert.That(error, Does.Contain("training weapon"));
         Assert.That(Parse(lootId, "{\"gemSocketCount\":0,\"gems\":[]}", true, true, out _, out error), Is.True, error + " (without an imbuing the weapon is valid)");
     }
 
     [Test]
-    public void TheLocalSaveAndHydration_RejectAnImbuingOnAMagicOrTrainingWeapon()
+    public void TheLocalSaveAndHydration_RejectAnImbuingOnATrainingWeapon()
     {
         string encoded = LocalProfileSaveCodec.Encode(Hydrate(V6Document(), out _));
 
-        foreach (string lootId in new[] { "magic_wand", "training_short_sword" })
+        foreach (string lootId in new[] { "training_wand", "training_short_sword" })
         {
             string swapped = encoded.Replace("\"lootId\": \"rapier\"", "\"lootId\": \"" + lootId + "\"");
             Assert.That(swapped, Is.Not.EqualTo(encoded));
@@ -245,15 +239,12 @@ public sealed class EquipmentImbuingPersistenceTests
         }
     }
 
-    [TestCase("{\"element\":\"fire\",\"level\":2}")]
-    [TestCase("{\"element\":\"Fire\",\"level\":2}")]
-    [TestCase("{\"element\":\"WIND\",\"level\":2}")]
-    [TestCase("{\"element\":\"SWIFTNESS\",\"level\":2}")]
-    [TestCase("{\"element\":\"GEM_FIRE_SHARD\",\"level\":2}")]
-    [TestCase("{\"element\":\"\",\"level\":2}")]
-    [TestCase("{\"element\":\"FIRE\",\"level\":0}")]
-    [TestCase("{\"element\":\"FIRE\",\"level\":5}")]
-    [TestCase("{\"element\":\"FIRE\",\"level\":-1}")]
+    [TestCase("{\"element\":\"fire\"}")]
+    [TestCase("{\"element\":\"Fire\"}")]
+    [TestCase("{\"element\":\"WIND\"}")]
+    [TestCase("{\"element\":\"SWIFTNESS\"}")]
+    [TestCase("{\"element\":\"GEM_FIRE_SHARD\"}")]
+    [TestCase("{\"element\":\"\"}")]
     [TestCase("null")]
     public void AnInvalidImbuingValue_IsRejectedNeverCorrected(string imbue)
     {
@@ -266,12 +257,15 @@ public sealed class EquipmentImbuingPersistenceTests
     }
 
     [TestCase("{\"level\":2}")]
-    [TestCase("{\"element\":\"FIRE\"}")]
     [TestCase("{}")]
+    [TestCase("{\"element\":\"FIRE\",\"level\":0}")]
+    [TestCase("{\"element\":\"FIRE\",\"level\":2}")]
+    [TestCase("{\"element\":\"FIRE\",\"level\":5}")]
+    [TestCase("{\"element\":\"FIRE\",\"level\":-1}")]
     [TestCase("{\"element\":\"FIRE\",\"level\":1.5}")]
     [TestCase("{\"element\":\"FIRE\",\"level\":\"1\"}")]
-    [TestCase("{\"element\":\"FIRE\",\"level\":1,\"percent\":0.05}")]
-    [TestCase("{\"element\":1,\"level\":1}")]
+    [TestCase("{\"element\":\"FIRE\",\"percent\":0.05}")]
+    [TestCase("{\"element\":1}")]
     [TestCase("[\"FIRE\",1]")]
     [TestCase("\"FIRE\"")]
     public void AMalformedImbuingBlock_FailsTheDocumentRead_NeverCoercedOrIgnored(string imbue)
@@ -293,17 +287,17 @@ public sealed class EquipmentImbuingPersistenceTests
     [Test]
     public void AnArmorImbuing_NeedsTheLevelField_AndAShieldOnlyImbuingNeedsNothingElse()
     {
-        Assert.That(Parse("placeholder_armor", "{\"imbue\":" + Fire2 + "}", true, true, out _, out _), Is.False, "Armor always keeps upgradeLevel.");
-        Assert.That(Parse("shield", "{\"upgradeLevel\":0,\"imbue\":" + Fire2 + "}", true, true, out _, out _), Is.False, "A shield never carries upgradeLevel.");
-        Assert.That(Parse("shield", "{\"gemSocketCount\":1,\"imbue\":" + Fire2 + "}", true, true, out _, out _), Is.False, "A lone socket field is never accepted.");
+        Assert.That(Parse("placeholder_armor", "{\"imbue\":" + FireJson + "}", true, true, out _, out _), Is.False, "Armor always keeps upgradeLevel.");
+        Assert.That(Parse("shield", "{\"upgradeLevel\":0,\"imbue\":" + FireJson + "}", true, true, out _, out _), Is.False, "A shield never carries upgradeLevel.");
+        Assert.That(Parse("shield", "{\"gemSocketCount\":1,\"imbue\":" + FireJson + "}", true, true, out _, out _), Is.False, "A lone socket field is never accepted.");
         Assert.That(Parse("shield", "{}", true, true, out _, out _), Is.False, "An empty shield block is not an imbuing.");
     }
 
     [Test]
     public void AShieldImbuingBlock_DoesNotHideAnInvalidSocketBlock()
     {
-        Assert.That(Parse("shield", "{\"gemSocketCount\":2,\"gems\":[null],\"imbue\":" + Fire2 + "}", true, true, out _, out _), Is.False);
-        Assert.That(Parse("placeholder_armor", "{\"upgradeLevel\":1,\"gemSocketCount\":0,\"gems\":[],\"imbue\":" + Fire2 + "}", true, true, out _, out _), Is.False);
+        Assert.That(Parse("shield", "{\"gemSocketCount\":2,\"gems\":[null],\"imbue\":" + FireJson + "}", true, true, out _, out _), Is.False);
+        Assert.That(Parse("placeholder_armor", "{\"upgradeLevel\":1,\"gemSocketCount\":0,\"gems\":[],\"imbue\":" + FireJson + "}", true, true, out _, out _), Is.False);
     }
 
     // ---- transport without a definition (unknown loot ids in a local cache) -------------------------------------------
@@ -313,9 +307,9 @@ public sealed class EquipmentImbuingPersistenceTests
     {
         string[] shapes =
         {
-            "{\"gemSocketCount\":1,\"gems\":[null],\"imbue\":" + Fire2 + "}",
-            "{\"upgradeLevel\":1,\"imbue\":" + Fire2 + "}",
-            "{\"imbue\":" + Fire2 + "}"
+            "{\"gemSocketCount\":1,\"gems\":[null],\"imbue\":" + FireJson + "}",
+            "{\"upgradeLevel\":1,\"imbue\":" + FireJson + "}",
+            "{\"imbue\":" + FireJson + "}"
         };
 
         foreach (string shape in shapes)
@@ -325,8 +319,8 @@ public sealed class EquipmentImbuingPersistenceTests
             Assert.That(EquipmentInstanceData.TryToTransportInstance(Id(1), modifiers, out _, out _, pieceSockets: true), Is.False, shape);
             Assert.That(EquipmentInstanceData.TryToTransportInstance(Id(1), modifiers, out EquipmentInstance instance, out string error, pieceSockets: true, imbue: true),
                 Is.True, error + " " + shape);
-            Assert.That(instance.Imbue, Is.EqualTo(new EquipmentImbue(ImbueElement.Fire, 2)), shape);
-            Assert.That(ModifiersToken(instance)["imbue"].ToString(Formatting.None), Is.EqualTo(Fire2), shape);
+            Assert.That(instance.Imbue, Is.EqualTo(new EquipmentImbue(ImbueElement.Fire)), shape);
+            Assert.That(ModifiersToken(instance)["imbue"].ToString(Formatting.None), Is.EqualTo(FireJson), shape);
         }
     }
 
@@ -334,15 +328,15 @@ public sealed class EquipmentImbuingPersistenceTests
 
     private static string V6Document(bool withImbue = true, int schema = 6)
     {
-        string Imbue(string element, int level) => withImbue ? ",\"imbue\":{\"element\":\"" + element + "\",\"level\":" + level + "}" : "";
+        string Imbue(string element) => withImbue ? ",\"imbue\":{\"element\":\"" + element + "\"}" : "";
         return "{\"inventorySchemaVersion\":" + schema + ",\"revision\":3,\"loadout\":[" +
-            "{\"slot\":0,\"lootId\":\"rapier\",\"amount\":1,\"instance\":{\"instanceId\":\"" + Id(1) + "\",\"modifiers\":{\"gemSocketCount\":2,\"gems\":[null,null]" + Imbue("FIRE", 3) + "}}}," +
-            (withImbue ? "{\"slot\":1,\"lootId\":\"shield\",\"amount\":1,\"instance\":{\"instanceId\":\"" + Id(2) + "\",\"modifiers\":{\"imbue\":{\"element\":\"ICE\",\"level\":2}}}}," : "") +
-            "{\"slot\":2,\"lootId\":\"placeholder_armor\",\"amount\":1,\"instance\":{\"instanceId\":\"" + Id(3) + "\",\"modifiers\":{\"upgradeLevel\":2,\"gemSocketCount\":1,\"gems\":[null]" + Imbue("LIGHTNING", 4) + "}}}" +
+            "{\"slot\":0,\"lootId\":\"rapier\",\"amount\":1,\"instance\":{\"instanceId\":\"" + Id(1) + "\",\"modifiers\":{\"gemSocketCount\":2,\"gems\":[null,null]" + Imbue("FIRE") + "}}}," +
+            (withImbue ? "{\"slot\":1,\"lootId\":\"shield\",\"amount\":1,\"instance\":{\"instanceId\":\"" + Id(2) + "\",\"modifiers\":{\"imbue\":{\"element\":\"ICE\"}}}}," : "") +
+            "{\"slot\":2,\"lootId\":\"placeholder_armor\",\"amount\":1,\"instance\":{\"instanceId\":\"" + Id(3) + "\",\"modifiers\":{\"upgradeLevel\":2,\"gemSocketCount\":1,\"gems\":[null]" + Imbue("LIGHTNING") + "}}}" +
             "],\"stash\":[" +
-            "{\"slot\":3,\"lootId\":\"placeholder_helmet\",\"amount\":1,\"instance\":{\"instanceId\":\"" + Id(4) + "\",\"modifiers\":{\"upgradeLevel\":0" + Imbue("TOXIC", 1) + "}}}" +
-            "],\"preparedEquipment\":{\"weaponSlot1\":{\"lootId\":\"arming_sword\",\"instance\":{\"instanceId\":\"" + Id(5) + "\",\"modifiers\":{\"gemSocketCount\":0,\"gems\":[]" + Imbue("ICE", 1) + "}}}," +
-            "\"helmet\":{\"lootId\":\"placeholder_helmet\",\"instance\":{\"instanceId\":\"" + Id(6) + "\",\"modifiers\":{\"upgradeLevel\":1" + Imbue("FIRE", 2) + "}}}}}";
+            "{\"slot\":3,\"lootId\":\"placeholder_helmet\",\"amount\":1,\"instance\":{\"instanceId\":\"" + Id(4) + "\",\"modifiers\":{\"upgradeLevel\":0" + Imbue("TOXIC") + "}}}" +
+            "],\"preparedEquipment\":{\"weaponSlot1\":{\"lootId\":\"arming_sword\",\"instance\":{\"instanceId\":\"" + Id(5) + "\",\"modifiers\":{\"gemSocketCount\":0,\"gems\":[]" + Imbue("ICE") + "}}}," +
+            "\"helmet\":{\"lootId\":\"placeholder_helmet\",\"instance\":{\"instanceId\":\"" + Id(6) + "\",\"modifiers\":{\"upgradeLevel\":1" + Imbue("FIRE") + "}}}}}";
     }
 
     private LocalProfileSnapshot Hydrate(string json, out bool ok)
@@ -371,15 +365,15 @@ public sealed class EquipmentImbuingPersistenceTests
 
         Assert.That(ok, Is.True);
         Assert.That(snapshot.InventorySchemaVersion, Is.EqualTo(6));
-        Assert.That(snapshot.Loadout[0].Instance.Imbue, Is.EqualTo(new EquipmentImbue(ImbueElement.Fire, 3)));
+        Assert.That(snapshot.Loadout[0].Instance.Imbue, Is.EqualTo(new EquipmentImbue(ImbueElement.Fire)));
         Assert.That(snapshot.Loadout[0].Instance.Modifiers.Value.GemSocketCount, Is.EqualTo(2), "The imbuing uses no socket.");
-        Assert.That(snapshot.Loadout[1].Instance.Imbue, Is.EqualTo(new EquipmentImbue(ImbueElement.Ice, 2)));
+        Assert.That(snapshot.Loadout[1].Instance.Imbue, Is.EqualTo(new EquipmentImbue(ImbueElement.Ice)));
         Assert.That(snapshot.Loadout[1].Instance.PieceKind, Is.EqualTo(GemSocketPieceKind.Shield));
-        Assert.That(snapshot.Loadout[2].Instance.Imbue, Is.EqualTo(new EquipmentImbue(ImbueElement.Lightning, 4)));
+        Assert.That(snapshot.Loadout[2].Instance.Imbue, Is.EqualTo(new EquipmentImbue(ImbueElement.Lightning)));
         Assert.That(snapshot.Loadout[2].Instance.ArmorUpgradeLevel, Is.EqualTo(2));
-        Assert.That(snapshot.Stash[0].Instance.Imbue, Is.EqualTo(new EquipmentImbue(ImbueElement.Toxic, 1)));
-        Assert.That(snapshot.PreparedEquipment.GetInstance(EquipmentSlot.WeaponSetAMainHand).Imbue, Is.EqualTo(new EquipmentImbue(ImbueElement.Ice, 1)));
-        Assert.That(snapshot.PreparedEquipment.GetInstance(EquipmentSlot.Helmet).Imbue, Is.EqualTo(new EquipmentImbue(ImbueElement.Fire, 2)));
+        Assert.That(snapshot.Stash[0].Instance.Imbue, Is.EqualTo(new EquipmentImbue(ImbueElement.Toxic)));
+        Assert.That(snapshot.PreparedEquipment.GetInstance(EquipmentSlot.WeaponSetAMainHand).Imbue, Is.EqualTo(new EquipmentImbue(ImbueElement.Ice)));
+        Assert.That(snapshot.PreparedEquipment.GetInstance(EquipmentSlot.Helmet).Imbue, Is.EqualTo(new EquipmentImbue(ImbueElement.Fire)));
     }
 
     [Test]
@@ -410,7 +404,7 @@ public sealed class EquipmentImbuingPersistenceTests
 
         Assert.That(ApplicationStashServiceBootstrapper.TryNormalizeItems(items, Catalog, "loadout", out var v6, 6), Is.True);
         Assert.That(ApplicationStashServiceBootstrapper.TryNormalizeItems(items, Catalog, "loadout", out _, 5), Is.False);
-        Assert.That(v6[0].Instance.Imbue.Level, Is.EqualTo(3));
+        Assert.That(v6[0].Instance.Imbue, Is.EqualTo(new EquipmentImbue(ImbueElement.Fire)));
     }
 
     // ---- local profile save ------------------------------------------------------------------------------------------
@@ -428,8 +422,8 @@ public sealed class EquipmentImbuingPersistenceTests
         Assert.That(loaded.InventorySchemaVersion, Is.EqualTo(6));
         Assert.That(loaded.Loadout, Is.EqualTo(snapshot.Loadout));
         Assert.That(loaded.Stash, Is.EqualTo(snapshot.Stash));
-        Assert.That(loaded.Loadout[1].Instance.Imbue, Is.EqualTo(new EquipmentImbue(ImbueElement.Ice, 2)));
-        Assert.That(loaded.PreparedEquipment.GetInstance(EquipmentSlot.Helmet).Imbue, Is.EqualTo(new EquipmentImbue(ImbueElement.Fire, 2)));
+        Assert.That(loaded.Loadout[1].Instance.Imbue, Is.EqualTo(new EquipmentImbue(ImbueElement.Ice)));
+        Assert.That(loaded.PreparedEquipment.GetInstance(EquipmentSlot.Helmet).Imbue, Is.EqualTo(new EquipmentImbue(ImbueElement.Fire)));
         Assert.That(LocalProfileSaveCodec.Encode(loaded), Is.EqualTo(encoded));
     }
 
@@ -444,14 +438,16 @@ public sealed class EquipmentImbuingPersistenceTests
     }
 
     [Test]
-    public void AnImbuingNeedsALocalSaveOfSchema18_AndASchema17SaveOfInventory5StillLoadsUnchanged()
+    public void AnImbuingNeedsALocalSaveOfSchema18OrNewer_AndASchema17SaveOfInventory5StillLoadsUnchanged()
     {
         string encoded = LocalProfileSaveCodec.Encode(Hydrate(V6Document(), out _));
-        Assert.That(JObject.Parse(encoded).Value<int>("schemaVersion"), Is.EqualTo(LocalProfileSnapshot.ImbueSaveSchemaVersion));
+        Assert.That(JObject.Parse(encoded).Value<int>("schemaVersion"), Is.EqualTo(LocalProfileSnapshot.CurrentSchemaVersion));
+        Assert.That(LocalProfileSnapshot.CurrentSchemaVersion, Is.EqualTo(19), "TASK-363: the save that writes level-less imbuings.");
+        Assert.That(LocalProfileSnapshot.ImbueSaveSchemaVersion, Is.EqualTo(18), "The first save schema that may hold an imbuing at all.");
 
-        string asV17WithInventory6 = encoded.Replace("\"schemaVersion\": 18", "\"schemaVersion\": 17");
+        string asV17WithInventory6 = encoded.Replace("\"schemaVersion\": 19", "\"schemaVersion\": 17");
         string asV17WithInventory5 = asV17WithInventory6.Replace("\"inventorySchemaVersion\": 6", "\"inventorySchemaVersion\": 5");
-        string plain = LocalProfileSaveCodec.Encode(Hydrate(V6Document(withImbue: false, schema: 5), out _)).Replace("\"schemaVersion\": 18", "\"schemaVersion\": 17");
+        string plain = LocalProfileSaveCodec.Encode(Hydrate(V6Document(withImbue: false, schema: 5), out _)).Replace("\"schemaVersion\": 19", "\"schemaVersion\": 17");
 
         Assert.That(asV17WithInventory6, Is.Not.EqualTo(encoded));
         Assert.That(LocalProfileSaveCodec.TryDecode(asV17WithInventory6, Profile, Catalog, out _, out _, out _), Is.False,
@@ -471,6 +467,109 @@ public sealed class EquipmentImbuingPersistenceTests
 
         Assert.That(beyond, Is.Not.EqualTo(encoded));
         Assert.That(LocalProfileSaveCodec.TryDecode(beyond, Profile, Catalog, out _, out _, out _), Is.False);
+    }
+
+    // ---- TASK-363: the imbuing has no level (S2, S7) -----------------------------------------------------------------
+
+    [Test]
+    public void TheWireBlock_IsExactlyAnElement_AndWritesNothingElse_S2()
+    {
+        var read = JsonConvert.DeserializeObject<EquipmentImbueData>("{\"element\":\"FIRE\"}");
+
+        Assert.That(read.TryToImbue(out EquipmentImbue imbue, out string error), Is.True, error);
+        Assert.That(imbue.Element, Is.EqualTo(ImbueElement.Fire));
+        Assert.That(JsonConvert.SerializeObject(EquipmentImbueData.FromImbue(imbue)), Is.EqualTo("{\"element\":\"FIRE\"}"));
+    }
+
+    [TestCase("{\"element\":\"FIRE\",\"level\":3}")]
+    [TestCase("{\"element\":\"ICE\",\"level\":1}")]
+    [TestCase("{\"element\":\"FIRE\",\"percent\":0.12}")]
+    public void AnImbuingBlockThatKeepsALevelOrAnyExtraKey_FailsTheDocumentRead_NeverStripped(string imbue)
+    {
+        string json = "{\"instanceId\":\"" + Id(1) + "\",\"modifiers\":{\"upgradeLevel\":0,\"imbue\":" + imbue + "}}";
+
+        Assert.Throws(Is.InstanceOf<JsonException>(), () => JsonConvert.DeserializeObject<EquipmentInstanceData>(json));
+    }
+
+    [Test]
+    public void AnImbuedPiece_WritesOnlyItsElement_ForEveryEligibleShape_S2()
+    {
+        var weapon = Modifiers(ImbuedWeapon(new EquipmentImbue(ImbueElement.Fire), sockets: 1));
+        var shield = Modifiers(new EquipmentInstance(Id(1), null, 0, default, new EquipmentImbue(ImbueElement.Ice), GemSocketPieceKind.Shield));
+
+        Assert.That(weapon, Does.Contain("\"imbue\":{\"element\":\"FIRE\"}"));
+        Assert.That(shield, Is.EqualTo("{\"imbue\":{\"element\":\"ICE\"}}"));
+        Assert.That(weapon + shield, Does.Not.Contain("level\":3").And.Not.Contain("\"level\":2"));
+    }
+
+    private static readonly (string element, int level, ImbueElement parsed)[] LegacyImbues =
+    {
+        ("FIRE", 1, ImbueElement.Fire), ("ICE", 2, ImbueElement.Ice), ("TOXIC", 4, ImbueElement.Toxic), ("LIGHTNING", 3, ImbueElement.Lightning)
+    };
+
+    /// <summary>A local save of schema 18 (the last one that wrote an imbuing level) built from a current save of plain pieces.</summary>
+    private JObject LegacySchema18SaveWithLevels()
+    {
+        JObject save = JObject.Parse(LocalProfileSaveCodec.Encode(Hydrate(V6Document(withImbue: false), out bool ok)));
+        Assert.That(ok, Is.True);
+        save["schemaVersion"] = 18;
+        void Imbue(JToken item, int index)
+        {
+            // A plain armor piece at +0 is saved without modifiers; an imbued one carries its upgrade level beside the imbuing.
+            var modifiers = item["instance"]["modifiers"] as JObject;
+            if (modifiers == null) item["instance"]["modifiers"] = modifiers = new JObject { ["upgradeLevel"] = 0 };
+            modifiers["imbue"] = new JObject { ["element"] = LegacyImbues[index].element, ["level"] = LegacyImbues[index].level };
+        }
+        Imbue(save["loadout"][0], 0);
+        Imbue(save["loadout"][1], 1);
+        Imbue(save["stash"][0], 2);
+        foreach (JObject modifiers in ((JContainer)save["preparedEquipment"]).Descendants().OfType<JProperty>()
+            .Where(p => p.Name == "modifiers" && p.Value is JObject).Select(p => (JObject)p.Value).ToList())
+            modifiers["imbue"] = new JObject { ["element"] = LegacyImbues[3].element, ["level"] = LegacyImbues[3].level };
+        return save;
+    }
+
+    [Test]
+    public void ASchema18SaveWithLevels_LoadsKeepingTheElements_AndResavesWithoutAnyLevel_S7()
+    {
+        JObject legacy = LegacySchema18SaveWithLevels();
+        Assert.That(legacy.Descendants().OfType<JProperty>().Count(p => p.Name == "level" && p.Parent is JObject o && o.ContainsKey("element")),
+            Is.GreaterThanOrEqualTo(4), "Control: the legacy save really holds levels.");
+
+        Assert.That(LocalProfileSaveCodec.TryDecode(legacy.ToString(), Profile, Catalog, out LocalProfileSnapshot loaded, out _, out string error), Is.True, error);
+
+        Assert.That(loaded.Loadout[0].Instance.Imbue.Element, Is.EqualTo(ImbueElement.Fire));
+        Assert.That(loaded.Loadout[1].Instance.Imbue.Element, Is.EqualTo(ImbueElement.Ice));
+        Assert.That(loaded.Stash[0].Instance.Imbue.Element, Is.EqualTo(ImbueElement.Toxic));
+        Assert.That(loaded.PreparedEquipment.GetInstance(EquipmentSlot.Helmet).Imbue.Element, Is.EqualTo(ImbueElement.Lightning));
+        Assert.That(loaded.SchemaVersion, Is.EqualTo(19));
+
+        JObject resaved = JObject.Parse(LocalProfileSaveCodec.Encode(loaded));
+        Assert.That(resaved.Value<int>("schemaVersion"), Is.EqualTo(19));
+        var imbues = resaved.Descendants().OfType<JProperty>().Where(p => p.Name == "imbue").Select(p => (JObject)p.Value).ToList();
+        Assert.That(imbues, Is.Not.Empty);
+        Assert.That(imbues.Select(i => string.Join(",", i.Properties().Select(p => p.Name))), Has.All.EqualTo("element"));
+        Assert.That(LocalProfileSaveCodec.TryDecode(resaved.ToString(), Profile, Catalog, out LocalProfileSnapshot again, out _, out error), Is.True, error);
+        Assert.That(again.Loadout, Is.EqualTo(loaded.Loadout));
+    }
+
+    [Test]
+    public void ASchema18SaveWithAnOutOfRangeLevel_IsStillRejected_NeverRepaired()
+    {
+        JObject legacy = LegacySchema18SaveWithLevels();
+        legacy["loadout"][0]["instance"]["modifiers"]["imbue"]["level"] = 9;
+
+        Assert.That(LocalProfileSaveCodec.TryDecode(legacy.ToString(), Profile, Catalog, out _, out _, out _), Is.False);
+    }
+
+    [Test]
+    public void ASaveOfTheCurrentSchema_ThatStillHoldsALevel_IsRejected_NeverStripped()
+    {
+        JObject current = JObject.Parse(LocalProfileSaveCodec.Encode(Hydrate(V6Document(withImbue: false), out _)));
+        ((JObject)current["loadout"][0]["instance"]["modifiers"])["imbue"] = new JObject { ["element"] = "FIRE", ["level"] = 2 };
+        current["schemaVersion"] = LocalProfileSnapshot.CurrentSchemaVersion;
+
+        Assert.That(LocalProfileSaveCodec.TryDecode(current.ToString(), Profile, Catalog, out _, out _, out _), Is.False);
     }
 
     // ---- pieces that differ only by their imbuing stay different pieces ------------------------------------------------

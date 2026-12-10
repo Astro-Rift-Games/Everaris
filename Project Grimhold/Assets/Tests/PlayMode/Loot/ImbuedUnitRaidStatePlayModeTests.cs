@@ -15,7 +15,7 @@ namespace Tests.PlayMode.Loot
     /// TASK-348 T3 (S7): an elemental imbuing travels with its unit through the Raid state: the admitted loadout, the backpack, the
     /// equipment slots, world containers, ground pickups and drops, the transfer guard and the corpse, and survives the Host
     /// Migration state copy (<c>CopyStateFrom</c>, then <c>Spawned()</c>). Every unit is its own unit: two pieces that differ only in
-    /// imbuing never merge. A magic weapon never carries an imbuing. Fixture in the style of
+    /// imbuing never merge. A training weapon never carries an imbuing (a magic weapon does, S6). Fixture in the style of
     /// <c>LootContainerSocketedUnitsPlayModeTests</c> and <c>EquipmentUnitStateCopyPlayModeTests</c>. The equip, unequip, admission
     /// and extraction paths are in <c>ImbuedUnitEquipmentPlayModeTests</c>.
     /// Limits, as in the state-copy tests of TASK-344 T6a-6: a single-peer runner is never <c>IsResume</c>, so the restore guards of
@@ -29,6 +29,7 @@ namespace Tests.PlayMode.Loot
         private const string PickupPrefabGuid = "5d26f13a358d7894b9419465e4ba1869";
         private static readonly LootId Sword = new("arming_sword");
         private static readonly LootId Wand = new("magic_wand");
+        private static readonly LootId TrainingWand = new("training_wand");
         private static readonly LootId Ruby = new("GEM_FORTITUDE_FRAGMENT");
         private static readonly LootId Bone = new("RES_WITHERED_BONE");
         private static readonly LootId Shield = new("shield");
@@ -37,29 +38,29 @@ namespace Tests.PlayMode.Loot
         private static readonly LootId Helmet = new("heavy_armor_helmet");
         private static readonly LootId Boots = new("heavy_armor_leg_plate");
 
-        private static readonly EquipmentImbue Fire1 = new(ImbueElement.Fire, 1);
-        private static readonly EquipmentImbue Ice2 = new(ImbueElement.Ice, 2);
-        private static readonly EquipmentImbue Lightning3 = new(ImbueElement.Lightning, 3);
-        private static readonly EquipmentImbue Toxic4 = new(ImbueElement.Toxic, 4);
+        private static readonly EquipmentImbue FireImbue = new(ImbueElement.Fire);
+        private static readonly EquipmentImbue IceImbue = new(ImbueElement.Ice);
+        private static readonly EquipmentImbue LightningImbue = new(ImbueElement.Lightning);
+        private static readonly EquipmentImbue ToxicImbue = new(ImbueElement.Toxic);
 
         // One piece of every kind with an imbuing, no sockets or with them, with an armor level where the kind has one.
         private static readonly (LootId Id, GemSocketPieceKind Kind, EquipmentImbue Imbue, int Sockets, int Level)[] ImbuedPieces =
         {
-            (Sword, GemSocketPieceKind.Weapon, Fire1, 0, 0), (Shield, GemSocketPieceKind.Shield, Ice2, 0, 0),
-            (Chest, GemSocketPieceKind.Chest, Toxic4, 2, 3), (Gloves, GemSocketPieceKind.Gloves, Lightning3, 0, 1),
-            (Helmet, GemSocketPieceKind.Helmet, Fire1, 1, 0), (Boots, GemSocketPieceKind.Boots, Ice2, 0, 0)
+            (Sword, GemSocketPieceKind.Weapon, FireImbue, 0, 0), (Shield, GemSocketPieceKind.Shield, IceImbue, 0, 0),
+            (Chest, GemSocketPieceKind.Chest, ToxicImbue, 2, 3), (Gloves, GemSocketPieceKind.Gloves, LightningImbue, 0, 1),
+            (Helmet, GemSocketPieceKind.Helmet, FireImbue, 1, 0), (Boots, GemSocketPieceKind.Boots, IceImbue, 0, 0)
         };
 
         private static readonly (EquipmentSlot Slot, LootId Id, GemSocketPieceKind Kind, EquipmentImbue Imbue, int Sockets, int Level)[] Occupants =
         {
-            (EquipmentSlot.WeaponSetAMainHand, Sword, GemSocketPieceKind.Weapon, Fire1, 1, 0),
-            (EquipmentSlot.WeaponSetBMainHand, Sword, GemSocketPieceKind.Weapon, Toxic4, 0, 0),
-            (EquipmentSlot.WeaponSetAOffHand, Shield, GemSocketPieceKind.Shield, Ice2, 0, 0),
-            (EquipmentSlot.WeaponSetBOffHand, Shield, GemSocketPieceKind.Shield, Lightning3, 2, 0),
-            (EquipmentSlot.Helmet, Helmet, GemSocketPieceKind.Helmet, Fire1, 0, 2),
-            (EquipmentSlot.Armor, Chest, GemSocketPieceKind.Chest, Toxic4, 0, 0),
-            (EquipmentSlot.Gloves, Gloves, GemSocketPieceKind.Gloves, Lightning3, 2, 1),
-            (EquipmentSlot.Boots, Boots, GemSocketPieceKind.Boots, Ice2, 0, 3)
+            (EquipmentSlot.WeaponSetAMainHand, Sword, GemSocketPieceKind.Weapon, FireImbue, 1, 0),
+            (EquipmentSlot.WeaponSetBMainHand, Sword, GemSocketPieceKind.Weapon, ToxicImbue, 0, 0),
+            (EquipmentSlot.WeaponSetAOffHand, Shield, GemSocketPieceKind.Shield, IceImbue, 0, 0),
+            (EquipmentSlot.WeaponSetBOffHand, Shield, GemSocketPieceKind.Shield, LightningImbue, 2, 0),
+            (EquipmentSlot.Helmet, Helmet, GemSocketPieceKind.Helmet, FireImbue, 0, 2),
+            (EquipmentSlot.Armor, Chest, GemSocketPieceKind.Chest, ToxicImbue, 0, 0),
+            (EquipmentSlot.Gloves, Gloves, GemSocketPieceKind.Gloves, LightningImbue, 2, 1),
+            (EquipmentSlot.Boots, Boots, GemSocketPieceKind.Boots, IceImbue, 0, 3)
         };
 
         private NetworkRunner _runner;
@@ -98,7 +99,7 @@ namespace Tests.PlayMode.Loot
             _ownedAssets.Add(_catalog);
             SetField(_catalog, "_definitions", new List<LootDefinition>
             {
-                Clone(source, Sword), Clone(source, Wand), Clone(source, Ruby), Clone(source, Bone), Clone(source, Shield),
+                Clone(source, Sword), Clone(source, Wand), Clone(source, TrainingWand), Clone(source, Ruby), Clone(source, Bone), Clone(source, Shield),
                 Clone(source, Chest), Clone(source, Gloves), Clone(source, Helmet), Clone(source, Boots)
             });
             Assert.That(_catalog.TryValidate(out string error), Is.True, error);
@@ -131,10 +132,10 @@ namespace Tests.PlayMode.Loot
         {
             var entries = new List<LootEntry>
             {
-                new(Sword, 1, Weapon(Fire1), isEquipmentUnit: true),
-                new(Shield, 1, imbue: Ice2, pieceKind: GemSocketPieceKind.Shield),
-                new(Chest, 1, imbue: Toxic4, pieceKind: GemSocketPieceKind.Chest),
-                new(Helmet, 1, imbue: Lightning3, pieceKind: GemSocketPieceKind.Helmet),
+                new(Sword, 1, Weapon(FireImbue), isEquipmentUnit: true),
+                new(Shield, 1, imbue: IceImbue, pieceKind: GemSocketPieceKind.Shield),
+                new(Chest, 1, imbue: ToxicImbue, pieceKind: GemSocketPieceKind.Chest),
+                new(Helmet, 1, imbue: LightningImbue, pieceKind: GemSocketPieceKind.Helmet),
                 new(Boots, 1, isEquipmentUnit: true)
             };
             yield return Execute(() =>
@@ -162,9 +163,9 @@ namespace Tests.PlayMode.Loot
         }
 
         [UnityTest]
-        public IEnumerator RaidLoadout_RejectsAnImbuedMagicWeapon_WithoutMutation()
+        public IEnumerator RaidLoadout_RejectsAnImbuedTrainingWeapon_WithoutMutation()
         {
-            var entries = new List<LootEntry> { new(Sword, 1, isEquipmentUnit: true), new(Wand, 1, Weapon(Fire1), isEquipmentUnit: true) };
+            var entries = new List<LootEntry> { new(Sword, 1, isEquipmentUnit: true), new(TrainingWand, 1, Weapon(FireImbue), isEquipmentUnit: true) };
             yield return Execute(() =>
             {
                 Assert.That(_receiver.TryInitializeRaidLoadout(entries, Participant(1), out string error), Is.False);
@@ -182,10 +183,10 @@ namespace Tests.PlayMode.Loot
             yield return Execute(() =>
             {
                 // Three swords that differ only in imbuing, and two shields likewise.
-                foreach (EquipmentUnitNetworkData record in new[] { Record(GemSocketPieceKind.Weapon, Fire1), Record(GemSocketPieceKind.Weapon, Ice2),
+                foreach (EquipmentUnitNetworkData record in new[] { Record(GemSocketPieceKind.Weapon, FireImbue), Record(GemSocketPieceKind.Weapon, IceImbue),
                     Record(GemSocketPieceKind.Weapon, default, 1) })
                     records.Add((Sword, record));
-                foreach (EquipmentUnitNetworkData record in new[] { Record(GemSocketPieceKind.Shield, Fire1), Record(GemSocketPieceKind.Shield, Ice2) })
+                foreach (EquipmentUnitNetworkData record in new[] { Record(GemSocketPieceKind.Shield, FireImbue), Record(GemSocketPieceKind.Shield, IceImbue) })
                     records.Add((Shield, record));
                 foreach (var piece in ImbuedPieces)
                     if (piece.Id != Sword && piece.Id != Shield)
@@ -206,16 +207,27 @@ namespace Tests.PlayMode.Loot
         }
 
         [UnityTest]
-        public IEnumerator Backpack_RejectsAnImbuedRecordOnAMagicWeapon_WithoutMutation()
+        public IEnumerator Backpack_RejectsAnImbuedRecordOnATrainingWeapon_WithoutMutation()
         {
             yield return Execute(() =>
             {
-                Assert.That(_receiver.TryReceiveEquipmentUnit(Wand, PlayerOrigin(1), Record(GemSocketPieceKind.Weapon, Fire1), out LootTransferFailureReason failure),
+                Assert.That(_receiver.TryReceiveEquipmentUnit(TrainingWand, PlayerOrigin(1), Record(GemSocketPieceKind.Weapon, FireImbue), out LootTransferFailureReason failure),
                     Is.False);
                 Assert.That(failure, Is.EqualTo(LootTransferFailureReason.InvalidLoot));
                 Assert.That(_receiver.OccupiedSlotCount, Is.Zero);
-                // The same wand without an imbuing is received as before.
-                Assert.That(_receiver.TryReceiveEquipmentUnit(Wand, PlayerOrigin(1), default, out _), Is.True);
+                // The same training weapon without an imbuing is received as before.
+                Assert.That(_receiver.TryReceiveEquipmentUnit(TrainingWand, PlayerOrigin(1), default, out _), Is.True);
+                Assert.That(_receiver.OccupiedSlotCount, Is.EqualTo(1));
+            });
+        }
+
+        [UnityTest]
+        public IEnumerator Backpack_AcceptsAnImbuedRecordOnAMagicWeapon_AndKeepsItsImbuing_S6()
+        {
+            EquipmentUnitNetworkData record = Record(GemSocketPieceKind.Weapon, FireImbue);
+            yield return Execute(() =>
+            {
+                Assert.That(_receiver.TryReceiveEquipmentUnit(Wand, PlayerOrigin(1), record, out LootTransferFailureReason failure), Is.True, failure.ToString());
                 Assert.That(_receiver.OccupiedSlotCount, Is.EqualTo(1));
             });
         }
@@ -266,8 +278,8 @@ namespace Tests.PlayMode.Loot
         public IEnumerator TransferGuard_AnImbuingIsPartOfTheObservedRecord_AndTheAddressedUnitIsTheOneThatLeaves()
         {
             NetworkLootContainer container = SpawnContainer(6, Array.Empty<LootEntry>());
-            EquipmentUnitNetworkData fire = Record(GemSocketPieceKind.Shield, Fire1);
-            EquipmentUnitNetworkData ice = Record(GemSocketPieceKind.Shield, Ice2);
+            EquipmentUnitNetworkData fire = Record(GemSocketPieceKind.Shield, FireImbue);
+            EquipmentUnitNetworkData ice = Record(GemSocketPieceKind.Shield, IceImbue);
             LootTransferConfirmation wrongElement = default;
             LootTransferConfirmation plainObserved = default;
             LootTransferConfirmation exact = default;
@@ -299,8 +311,8 @@ namespace Tests.PlayMode.Loot
         [UnityTest]
         public IEnumerator TransferIdentity_ComparesTheImbuingOfTheObservedRecord()
         {
-            EquipmentUnitNetworkData fire = Record(GemSocketPieceKind.Chest, Fire1, 0, 2);
-            EquipmentUnitNetworkData ice = Record(GemSocketPieceKind.Chest, Ice2, 0, 2);
+            EquipmentUnitNetworkData fire = Record(GemSocketPieceKind.Chest, FireImbue, 0, 2);
+            EquipmentUnitNetworkData ice = Record(GemSocketPieceKind.Chest, IceImbue, 0, 2);
             Assert.That(fire.Word0, Is.EqualTo(ice.Word0), "The records differ only in word 1.");
             var source = new EntityId(10);
             var destination = new EntityId(11);
@@ -316,19 +328,24 @@ namespace Tests.PlayMode.Loot
         }
 
         [UnityTest]
-        public IEnumerator Container_RejectsAnImbuedUnitOnAMagicWeapon_WithoutMutation()
+        public IEnumerator Container_AcceptsAnImbuedUnitOnAMagicWeapon_ButNeverOnATrainingWeapon_WithoutMutation()
         {
             NetworkLootContainer container = SpawnContainer(6, Array.Empty<LootEntry>());
             LootTransferFailureReason imbuedWand = LootTransferFailureReason.None;
-            LootTransferFailureReason plainWand = LootTransferFailureReason.InvalidLoot;
+            LootTransferFailureReason plainWand = LootTransferFailureReason.None;
+            LootTransferFailureReason imbuedMagicWand = LootTransferFailureReason.InvalidLoot;
             yield return Execute(() =>
             {
-                imbuedWand = ReceiveWithRecord(container, Wand, 1, Record(GemSocketPieceKind.Weapon, Fire1));
-                plainWand = ReceiveWithRecord(container, Wand, 1, default);
+                imbuedWand = ReceiveWithRecord(container, TrainingWand, 1, Record(GemSocketPieceKind.Weapon, FireImbue));
+                plainWand = ReceiveWithRecord(container, TrainingWand, 1, default);
+                imbuedMagicWand = ReceiveWithRecord(container, Wand, 1, Record(GemSocketPieceKind.Weapon, FireImbue));
             });
 
-            Assert.That(imbuedWand, Is.EqualTo(LootTransferFailureReason.InvalidLoot));
-            Assert.That(plainWand, Is.EqualTo(LootTransferFailureReason.None), "The same wand without an imbuing is accepted as before.");
+            // A training weapon is returned to the Trainer and is never transferable, imbued or not (that rule answers first); the
+            // imbuing rule of the template (EquipmentUnitNetworkData.TryValidateFor) is pinned by the EditMode record tests.
+            Assert.That(imbuedWand, Is.EqualTo(LootTransferFailureReason.NotTransferable));
+            Assert.That(plainWand, Is.EqualTo(LootTransferFailureReason.NotTransferable), "The same training weapon without an imbuing was never accepted either.");
+            Assert.That(imbuedMagicWand, Is.EqualTo(LootTransferFailureReason.None), "S6: a magic weapon may carry an imbuing.");
             Assert.That(container.IsEmpty, Is.True, "Validation alone never stores a unit.");
         }
 
@@ -357,19 +374,21 @@ namespace Tests.PlayMode.Loot
         }
 
         [UnityTest]
-        public IEnumerator Pickup_RejectsAnImbuedMagicWeapon_NeverStrippingTheImbuing()
+        public IEnumerator Pickup_RejectsAnImbuedTrainingWeapon_NeverStrippingTheImbuing()
         {
-            SpawnEquipmentPickup(Wand, Record(GemSocketPieceKind.Weapon, Fire1), out bool imbued);
-            SpawnEquipmentPickup(Wand, default, out bool plain);
+            SpawnEquipmentPickup(TrainingWand, Record(GemSocketPieceKind.Weapon, FireImbue), out bool imbued);
+            SpawnEquipmentPickup(TrainingWand, default, out bool plain);
+            SpawnEquipmentPickup(Wand, Record(GemSocketPieceKind.Weapon, FireImbue), out bool magic);
 
             Assert.That(imbued, Is.False);
-            Assert.That(plain, Is.True, "The same wand without an imbuing is a valid pickup.");
+            Assert.That(plain, Is.True, "The same training weapon without an imbuing is a valid pickup.");
+            Assert.That(magic, Is.True, "S6: an imbued magic weapon is a valid pickup.");
             yield break;
         }
 
-        [UnityTest] public IEnumerator Drop_OfAnImbuedWeapon_SpawnsAPickupThatKeepsItsImbuing() => DropKeepsTheImbuing(Sword, GemSocketPieceKind.Weapon, Fire1);
-        [UnityTest] public IEnumerator Drop_OfAnImbuedShield_SpawnsAPickupThatKeepsItsImbuing() => DropKeepsTheImbuing(Shield, GemSocketPieceKind.Shield, Ice2);
-        [UnityTest] public IEnumerator Drop_OfAnImbuedArmorPiece_SpawnsAPickupThatKeepsItsImbuing() => DropKeepsTheImbuing(Chest, GemSocketPieceKind.Chest, Toxic4);
+        [UnityTest] public IEnumerator Drop_OfAnImbuedWeapon_SpawnsAPickupThatKeepsItsImbuing() => DropKeepsTheImbuing(Sword, GemSocketPieceKind.Weapon, FireImbue);
+        [UnityTest] public IEnumerator Drop_OfAnImbuedShield_SpawnsAPickupThatKeepsItsImbuing() => DropKeepsTheImbuing(Shield, GemSocketPieceKind.Shield, IceImbue);
+        [UnityTest] public IEnumerator Drop_OfAnImbuedArmorPiece_SpawnsAPickupThatKeepsItsImbuing() => DropKeepsTheImbuing(Chest, GemSocketPieceKind.Chest, ToxicImbue);
 
         private IEnumerator DropKeepsTheImbuing(LootId lootId, GemSocketPieceKind kind, EquipmentImbue imbue)
         {
@@ -580,17 +599,16 @@ namespace Tests.PlayMode.Loot
                 var piece = ImbuedPieces[index % ImbuedPieces.Length];
                 EquipmentUnitNetworkData record = index % 3 == 2
                     ? default
-                    : Record(piece.Kind, Elements[index % Elements.Length](1 + index % 4), piece.Sockets, piece.Level);
+                    : Record(piece.Kind, Elements[index % Elements.Length], piece.Sockets, piece.Level);
                 RaidLootOrigin origin = index % 3 == 0 ? PlayerOrigin(1) : index % 3 == 1 ? PlayerOrigin(2) : RaidLootOrigin.Dungeon;
                 Assert.That(receiver.TryReceiveEquipmentUnit(piece.Id, origin, record, out _), Is.True, $"unit {index}");
                 expected.Add((piece.Id, origin, record));
             }
         }
 
-        private static readonly Func<int, EquipmentImbue>[] Elements =
+        private static readonly EquipmentImbue[] Elements =
         {
-            level => new EquipmentImbue(ImbueElement.Fire, level), level => new EquipmentImbue(ImbueElement.Ice, level),
-            level => new EquipmentImbue(ImbueElement.Lightning, level), level => new EquipmentImbue(ImbueElement.Toxic, level)
+            new(ImbueElement.Fire), new(ImbueElement.Ice), new(ImbueElement.Lightning), new(ImbueElement.Toxic)
         };
 
         private void FillEquipment(PlayerLootReceiver receiver,

@@ -30,8 +30,8 @@ test('S5 regression: pieces without installed gems keep exactly the value they h
   // heavy_armor_breastplate 160 + upgrade level 2 (35)
   assert.equal(value('heavy_armor_breastplate', { upgradeLevel: 2 }), 195);
   assert.equal(value('heavy_armor_breastplate', { upgradeLevel: 2, gemSocketCount: 2, gems: [null, null] }), 195);
-  // imbued: placeholder_armor 145 + level 1 (15) + FIRE level 3 (180)
-  assert.equal(value('placeholder_armor', { upgradeLevel: 1, gemSocketCount: 1, gems: [null], imbue: { element: 'FIRE', level: 3 } }), 340);
+  // imbued: placeholder_armor 145 + level 1 (15) + FIRE imbuing (180)
+  assert.equal(value('placeholder_armor', { upgradeLevel: 1, gemSocketCount: 1, gems: [null], imbue: { element: 'FIRE' } }), 340);
   assert.equal(value('shield', undefined), 0);
   assert.equal(value('shield', { gemSocketCount: 1, gems: [null] }), 0);
 });
@@ -73,9 +73,8 @@ test('S5: removing the gems returns the piece to the value it had without them',
 test('S5: an imbued piece counts the imbuing and its gems together; replacing the imbuing never accumulates', () => {
   const armor = imbue => ({ upgradeLevel: 1, gemSocketCount: 2, gems: [socket(2, FORT_GEM), socket(3, 'GEM_FORTITUDE_FRAGMENT')], imbue });
   // 145 + 15 + imbuing + 180 + 20
-  assert.equal(value('placeholder_armor', armor({ element: 'FIRE', level: 3 })), 145 + 15 + 180 + 180 + 20);
-  assert.equal(value('placeholder_armor', armor({ element: 'ICE', level: 3 })), 145 + 15 + 180 + 180 + 20);
-  assert.equal(value('placeholder_armor', armor({ element: 'TOXIC', level: 1 })), 145 + 15 + 20 + 180 + 20);
+  // TASK-363 S3: the imbuing is a fixed 180 for the four elements, so replacing one with another changes nothing.
+  for (const element of ['FIRE', 'ICE', 'LIGHTNING', 'TOXIC']) assert.equal(value('placeholder_armor', armor({ element })), 145 + 15 + 180 + 180 + 20, element);
   assert.equal(value('placeholder_armor', armor(undefined)), 145 + 15 + 180 + 20);
 });
 

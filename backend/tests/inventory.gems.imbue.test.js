@@ -1,7 +1,7 @@
 'use strict';
-// TASK-348 S1/S2/S5/S6 (Doc 25 sections 10 to 12): Blacksmith elemental imbuing through InventoryService.imbueGem and its route.
-// One elemental gem is consumed for Gold and the piece gets `modifiers.imbue` { element, level } (schema 6); replacing an
-// imbuing is allowed with no refund; every rejection changes nothing and charges nothing.
+// TASK-348 S1/S2/S5/S6 and TASK-363 S1/S2/S3/S5/S6 (Doc 25 sections 10 to 13): Blacksmith elemental imbuing through InventoryService.imbueGem and its route.
+// One elemental gem is consumed for a fixed 350 Gold and the piece gets `modifiers.imbue` { element } (schema 6, no level); replacing an
+// imbuing costs the same and leaves only the new element, with no refund; every rejection changes nothing and charges nothing.
 const test = require('node:test');
 const assert = require('node:assert/strict');
 const mongoose = require('mongoose');
@@ -20,10 +20,11 @@ const SWORD = 'arming_sword';
 const SWIFT = 'GEM_SWIFTNESS_FRAGMENT';
 const MANA = 'GEM_MANA_SHARD';
 const ELEMENTS = ['FIRE', 'ICE', 'LIGHTNING', 'TOXIC'];
-// size, level, percent, Gold, ObjectValue (Doc 25 section 10; ObjectValue weights are provisional, FIX-165). The elemental gems have one
-// size (TASK-362), so every gem an imbuing can consume is the Gema row, level III; the four-row table itself stays (imbuing rules are TASK-363).
-const SIZES = [['GEM', 3, 0.12, 350, 180]];
-const elemental = (element, size) => `GEM_${element}_${size}`;
+// Fixed Gold and ObjectValue of every imbuing (Doc 25 sections 10 and 13; the ObjectValue weight is provisional, FIX-165). The elemental gems have
+// one size (TASK-362), so every gem an imbuing can consume is GEM_<ELEMENT>_GEM.
+const GOLD = 350;
+const OBJECT_VALUE = 180;
+const elemental = (element, size = 'GEM') => `GEM_${element}_${size}`;
 const socket = (n, lootId = SWIFT) => ({ instanceId: id(n), lootId, origin: 'town' });
 const bySlot = list => [...list].sort((a, b) => a.slot - b.slot);
 const RESPONSE_KEYS = ['alreadySecured', 'consumedGemInstanceId', 'currency', 'goldSpent', 'imbue', 'loadout', 'revision', 'stash'];
@@ -108,8 +109,9 @@ test('Blacksmith elemental imbuing', async t => {
     }
   });
 
-  for (const [size, level, , gold] of SIZES) {
-    await t.test(`S1: one ${size} gem of each element gives level ${level} for ${gold} Gold, consumes the gem and keeps the piece, in one write`, async () => {
+  {
+    const gold = GOLD; const size = 'GEM';
+    await t.test(`S1: one gem of each element gives that element for ${gold} Gold, consumes the gem and keeps the piece, in one write`, async () => {
       for (const element of ELEMENTS) {
         reset();
         const modifiers = { gemSocketCount: 2, gems: [socket(90), null] };
@@ -118,11 +120,11 @@ test('Blacksmith elemental imbuing', async t => {
         looseGem('loadout', 4, elemental(element, size), 51);
         const response = await imbue(body(target, gem));
         assert.deepEqual(Object.keys(response).sort(), RESPONSE_KEYS, 'no replacedImbue without a previous one, no preparedEquipment for an unequipped piece');
-        assert.deepEqual(response.imbue, { element, level });
+        assert.deepEqual(response.imbue, { element }, 'S2: the answer carries no level');
         assert.equal(response.consumedGemInstanceId, id(50));
         assert.equal(response.goldSpent, gold); assert.equal(response.currency, 1000 - gold); assert.equal(stored.inventory.currency, 1000 - gold);
         assert.equal(response.revision, 5); assert.equal(stored.revision, 5); assert.equal(response.alreadySecured, false);
-        const expectedPiece = { slot: 0, lootId: SWORD, amount: 1, instance: { instanceId: id(1), modifiers: { ...modifiers, imbue: { element, level } } } };
+        const expectedPiece = { slot: 0, lootId: SWORD, amount: 1, instance: { instanceId: id(1), modifiers: { ...modifiers, imbue: { element } } } };
         assert.deepEqual(bySlot(response.stash), [expectedPiece]); assert.deepEqual(bySlot(stored.inventory.stash), [expectedPiece]);
         const remaining = [{ slot: 4, lootId: elemental(element, size), amount: 1, instance: { instanceId: id(51), origin: 'dungeon' } }];
         assert.deepEqual(bySlot(response.loadout), remaining, 'exactly one gem is consumed: an identical gem of another instance stays');
@@ -134,7 +136,7 @@ test('Blacksmith elemental imbuing', async t => {
         assert.deepEqual(receipt.intent, { operation: 'imbue', pieceList: 'stash', pieceSlot: 0, instanceId: id(1), gem });
         const { alreadySecured, ...outcome } = response;
         assert.deepEqual(receipt.outcome, outcome, 'the receipt stores the whole outcome');
-        assert.deepEqual(telemetry, [{ balanceAfter: 1000 - gold, gemLootId: elemental(element, size), pieceLootId: SWORD, element, level, gold, replaced: false }],
+        assert.deepEqual(telemetry, [{ balanceAfter: 1000 - gold, gemLootId: elemental(element, size), pieceLootId: SWORD, element, gold, replaced: false }],
           'the Gold sink is recorded once');
         assert.ok(validInventory(stored.inventory), 'the stored document stays valid at schema 6');
       }
@@ -147,7 +149,7 @@ test('Blacksmith elemental imbuing', async t => {
         const target = location === 'equipment' ? equipped(slot, lootId, 1) : piece(location, 2, lootId, 1);
         const gem = looseGem(location === 'stash' ? 'stash' : 'loadout', 7, elemental('ICE', 'GEM'), 50);
         const response = await imbue(body(target, gem));
-        const expectedModifiers = { ...base, imbue: { element: 'ICE', level: 3 } };
+        const expectedModifiers = { ...base, imbue: { element: 'ICE' } };
         if (location === 'equipment') {
           assert.deepEqual(Object.keys(response).sort(), [...RESPONSE_KEYS, 'preparedEquipment'].sort());
           const expected = { lootId, instance: { instanceId: id(1), modifiers: expectedModifiers } };
@@ -161,7 +163,7 @@ test('Blacksmith elemental imbuing', async t => {
           assert.deepEqual(bySlot(stored.inventory[location]), bySlot(response[location]));
           assert.equal(response[location].some(item => item.instance?.instanceId === id(50)), false, 'the gem entry is gone');
         }
-        assert.deepEqual(response.imbue, { element: 'ICE', level: 3 }); assert.equal(response.goldSpent, 350); assert.equal(response.currency, 650);
+        assert.deepEqual(response.imbue, { element: 'ICE' }); assert.equal(response.goldSpent, 350); assert.equal(response.currency, 650);
         assert.equal(writes, 1); assert.ok(validInventory(stored.inventory));
       });
     }
@@ -180,47 +182,49 @@ test('Blacksmith elemental imbuing', async t => {
       const response = await imbue(body(target, looseGem('stash', 1, elemental('TOXIC', 'GEM'), 50)));
       const after = response.stash.find(item => item.slot === 0).instance;
       assert.equal(after.instanceId, id(1), 'the same identity');
-      assert.deepEqual(after.modifiers, { ...modifiers, imbue: { element: 'TOXIC', level: 3 } }, lootId);
+      assert.deepEqual(after.modifiers, { ...modifiers, imbue: { element: 'TOXIC' } }, lootId);
       assert.ok(validInventory(stored.inventory), lootId);
     }
   });
 
-  await t.test('S1: replacing an imbuing replaces element and level, reports the replaced one and refunds nothing', async () => {
-    const modifiers = { gemSocketCount: 1, gems: [null], imbue: { element: 'FIRE', level: 4 } };
+  await t.test('S1: replacing an imbuing leaves only the new element for the same 350 Gold and gem, reports the replaced one and refunds nothing', async () => {
+    const modifiers = { gemSocketCount: 1, gems: [null], imbue: { element: 'FIRE' } };
     const target = piece('stash', 0, SWORD, 1, modifiers);
     const response = await imbue(body(target, looseGem('loadout', 0, elemental('ICE', 'GEM'), 50)));
-    assert.deepEqual(response.imbue, { element: 'ICE', level: 3 });
-    assert.deepEqual(response.replacedImbue, { element: 'FIRE', level: 4 });
+    assert.deepEqual(response.imbue, { element: 'ICE' });
+    assert.deepEqual(response.replacedImbue, { element: 'FIRE' });
     assert.deepEqual(Object.keys(response).sort(), [...RESPONSE_KEYS, 'replacedImbue'].sort());
     assert.equal(response.goldSpent, 350); assert.equal(response.currency, 650, 'only the new gem is charged, the old imbuing is not refunded');
-    assert.deepEqual(stored.inventory.stash[0].instance.modifiers, { gemSocketCount: 1, gems: [null], imbue: { element: 'ICE', level: 3 } });
+    assert.deepEqual(stored.inventory.stash[0].instance.modifiers, { gemSocketCount: 1, gems: [null], imbue: { element: 'ICE' } }, 'only the new element remains');
+    assert.equal(JSON.stringify(stored.inventory.stash[0]).includes('FIRE'), false, 'nothing of the previous element stays on the piece');
+    assert.equal(stored.inventory.loadout.length, 0, 'the replacing gem is consumed');
     assert.equal(stored.inventory.stash[0].instance.instanceId, id(1));
-    assert.deepEqual(stored.appliedShopReceipts[0].outcome.replacedImbue, { element: 'FIRE', level: 4 });
-    assert.deepEqual(telemetry, [{ balanceAfter: 650, gemLootId: elemental('ICE', 'GEM'), pieceLootId: SWORD, element: 'ICE', level: 3, gold: 350, replaced: true }]);
+    assert.deepEqual(stored.appliedShopReceipts[0].outcome.replacedImbue, { element: 'FIRE' });
+    assert.deepEqual(telemetry, [{ balanceAfter: 650, gemLootId: elemental('ICE', 'GEM'), pieceLootId: SWORD, element: 'ICE', gold: 350, replaced: true }]);
     assert.ok(validInventory(stored.inventory));
   });
 
-  await t.test('S1: replacing with the same element and level is allowed and still consumes the gem and the Gold', async () => {
-    const target = piece('loadout', 0, 'placeholder_armor', 1, { upgradeLevel: 1, imbue: { element: 'LIGHTNING', level: 3 } });
+  await t.test('S1: replacing with the same element is allowed and still consumes the gem and the Gold', async () => {
+    const target = piece('loadout', 0, 'placeholder_armor', 1, { upgradeLevel: 1, imbue: { element: 'LIGHTNING' } });
     const response = await imbue(body(target, looseGem('loadout', 1, elemental('LIGHTNING', 'GEM'), 50)));
-    assert.deepEqual(response.imbue, { element: 'LIGHTNING', level: 3 }); assert.deepEqual(response.replacedImbue, { element: 'LIGHTNING', level: 3 });
+    assert.deepEqual(response.imbue, { element: 'LIGHTNING' }); assert.deepEqual(response.replacedImbue, { element: 'LIGHTNING' });
     assert.equal(response.currency, 650); assert.deepEqual(response.loadout.map(item => item.lootId), ['placeholder_armor']);
   });
 
-  await t.test('S6: the ObjectValue follows the imbuing level and a replacement never accumulates', async () => {
-    stored.inventory.currency = 5000; // three imbuings of 350 Gold
+  await t.test('S3: the imbuing is worth a fixed 180 ObjectValue for the four elements and a replacement never accumulates', async () => {
+    stored.inventory.currency = 5000; // several imbuings of 350 Gold
     const target = piece('stash', 0, SWORD, 1, { gemSocketCount: 0, gems: [] });
     const value = () => objectValue(SWORD, stored.inventory.stash[0].instance);
     assert.equal(value(), 60);
     await imbue(body(target, looseGem('loadout', 0, elemental('FIRE', 'GEM'), 50)));
     assert.equal(value(), 60 + 180);
     await imbue(body(target, looseGem('loadout', 0, elemental('ICE', 'GEM'), 51), { transactionId: 'imbue-2', expectedRevision: 5 }));
-    assert.equal(value(), 60 + 180, 'a level III imbuing replaced a level III one: the weights do not add up');
-    // A stored imbuing of another level (the four-row table stays) is replaced the same way.
-    stored.inventory.stash[0].instance.modifiers.imbue = { element: 'FIRE', level: 4 };
-    assert.equal(value(), 60 + 540);
+    assert.equal(value(), 60 + 180, 'an imbuing replaced another one: the weights do not add up');
     await imbue(body(target, looseGem('loadout', 0, elemental('TOXIC', 'GEM'), 52), { transactionId: 'imbue-3', expectedRevision: 6 }));
-    assert.equal(value(), 60 + 180, 'the new level replaces the old one');
+    assert.equal(value(), 60 + 180, 'the new element replaces the old one');
+    await imbue(body(target, looseGem('loadout', 0, elemental('LIGHTNING', 'GEM'), 53), { transactionId: 'imbue-4', expectedRevision: 7 }));
+    assert.equal(value(), 60 + 180, 'every element weighs the same');
+    assert.equal(stored.inventory.currency, 5000 - 4 * GOLD);
   });
 
   await t.test('S5: a replay returns the stored outcome with alreadySecured and never charges, consumes or records again', async () => {
@@ -263,14 +267,31 @@ test('Blacksmith elemental imbuing', async t => {
     }
   });
 
-  await t.test('S2: magic weapons and training weapons are IMBUE_PIECE_NOT_ELIGIBLE, equipped or not', async () => {
-    for (const lootId of ['magic_staff', 'magic_wand', 'magic_sword', 'magic_cinquedea', 'spell_book', 'training_short_sword', 'training_dagger', 'training_wand']) {
+  await t.test('S6: a magic weapon is imbued at the Blacksmith like any other weapon, with or without stored modifiers, equipped or not', async () => {
+    for (const lootId of ['magic_staff', 'magic_wand', 'magic_sword', 'magic_cinquedea', 'spell_book']) {
+      for (const [place, modifiers] of [['stash', { gemSocketCount: 0, gems: [] }], ['stash', undefined], ['equipment', { gemSocketCount: 1, gems: [null] }], ['equipment', undefined]]) {
+        reset();
+        const target = place === 'equipment' ? equipped('weaponSlot1', lootId, 1, modifiers) : piece('stash', 0, lootId, 1, modifiers);
+        const response = await imbue(body(target, looseGem('loadout', 0, elemental('TOXIC'), 50)));
+        assert.deepEqual(response.imbue, { element: 'TOXIC' }, lootId);
+        assert.equal(response.goldSpent, GOLD); assert.equal(response.currency, 1000 - GOLD);
+        const stored1 = place === 'equipment' ? stored.inventory.preparedEquipment.weaponSlot1 : stored.inventory.stash[0];
+        assert.deepEqual(stored1.instance.modifiers, { ...(modifiers ?? { gemSocketCount: 0, gems: [] }), imbue: { element: 'TOXIC' } }, `${lootId}: the canonical modifiers of a weapon plus the imbuing`);
+        assert.equal(stored1.instance.instanceId, id(1));
+        assert.ok(validInventory(stored.inventory), lootId);
+        assert.equal(objectValue(lootId, stored1.instance) - objectValue(lootId, { instanceId: id(1), modifiers }), OBJECT_VALUE, `${lootId} gains the fixed 180`);
+      }
+    }
+  });
+
+  await t.test('S6: training weapons stay IMBUE_PIECE_NOT_ELIGIBLE, equipped or not', async () => {
+    for (const lootId of ['training_short_sword', 'training_dagger', 'training_wand']) {
       reset();
       const gem = looseGem('loadout', 0, elemental('FIRE', 'GEM'), 50);
-      await rejected('IMBUE_PIECE_NOT_ELIGIBLE', body(piece('stash', 0, lootId, 1, lootId.startsWith('training') ? undefined : { gemSocketCount: 0, gems: [] }), gem));
+      await rejected('IMBUE_PIECE_NOT_ELIGIBLE', body(piece('stash', 0, lootId, 1), gem));
       reset();
       const gem2 = looseGem('loadout', 0, elemental('FIRE', 'GEM'), 50);
-      await rejected('IMBUE_PIECE_NOT_ELIGIBLE', body(equipped('weaponSlot1', lootId, 1, lootId.startsWith('training') ? undefined : { gemSocketCount: 0, gems: [] }), gem2));
+      await rejected('IMBUE_PIECE_NOT_ELIGIBLE', body(equipped('weaponSlot1', lootId, 1), gem2));
     }
   });
 
@@ -296,8 +317,8 @@ test('Blacksmith elemental imbuing', async t => {
     await rejected('GEM_NOT_AVAILABLE', body(target, { list: 'loadout', slot: 8, lootId: 'RES_WITHERED_BONE', instanceId: id(50) }));
   });
 
-  await t.test('S1: not enough Gold for the size of the gem rejects without changes; exactly enough spends it all', async () => {
-    for (const [size, , , gold] of SIZES) {
+  await t.test('S5: not enough Gold (349) rejects without changes; exactly 350 spends it all', async () => {
+    for (const [size, gold] of [['GEM', GOLD]]) {
       reset();
       stored.inventory.currency = gold - 1;
       const target = piece('stash', 0, SWORD, 1, { gemSocketCount: 0, gems: [] });
@@ -306,6 +327,30 @@ test('Blacksmith elemental imbuing', async t => {
       const response = await imbue(body(target, { list: 'loadout', slot: 0, lootId: elemental('FIRE', size), instanceId: id(50) }));
       assert.equal(response.currency, 0); assert.equal(stored.inventory.currency, 0);
     }
+  });
+
+  await t.test('S5: holding gems of other elements only (or none) rejects the chosen element without changes: no Gold, gem, piece or receipt moves', async () => {
+    const target = piece('stash', 0, SWORD, 1, { gemSocketCount: 0, gems: [], imbue: { element: 'FIRE' } });
+    const held = looseGem('loadout', 0, elemental('ICE'), 50);
+    await rejected('GEM_NOT_AVAILABLE', body(target, { ...held, lootId: elemental('FIRE') }));
+    await rejected('GEM_NOT_AVAILABLE', body(target, { list: 'loadout', slot: 5, lootId: elemental('TOXIC'), instanceId: id(77) }));
+    assert.equal(stored.inventory.currency, 1000); assert.equal(stored.appliedShopReceipts.length, 0);
+    assert.deepEqual(stored.inventory.stash[0].instance.modifiers.imbue, { element: 'FIRE' });
+  });
+
+  await t.test('S5: replaying a confirmed REPLACEMENT returns the stored outcome and never charges, consumes or replaces again', async () => {
+    const target = piece('stash', 0, SWORD, 1, { gemSocketCount: 0, gems: [], imbue: { element: 'FIRE' } });
+    const request = body(target, looseGem('loadout', 0, elemental('ICE'), 50));
+    const first = await imbue(request);
+    assert.equal(first.alreadySecured, false); assert.deepEqual(first.replacedImbue, { element: 'FIRE' });
+    // Another imbuing changes the piece afterwards; the replay of the first one must not undo or repeat anything.
+    await imbue(body(target, looseGem('loadout', 1, elemental('TOXIC'), 51), { transactionId: 'imbue-2', expectedRevision: 5 }));
+    const after = structuredClone(stored);
+    const replay = await imbue(request);
+    assert.deepEqual(replay, { ...first, alreadySecured: true });
+    assert.deepEqual(stored, after); assert.equal(writes, 2); assert.equal(telemetry.length, 2, 'a replay records no economy event');
+    assert.equal(stored.inventory.currency, 1000 - 2 * GOLD);
+    assert.deepEqual(stored.inventory.stash[0].instance.modifiers.imbue, { element: 'TOXIC' });
   });
 
   await t.test('S5: stale revision, pending reservation and a lost write race reject without changes', async () => {
@@ -351,21 +396,21 @@ test('Blacksmith elemental imbuing', async t => {
   });
 
   await t.test('S5 regression: the Blacksmith gem removal keeps the imbuing, equipped or not', async () => {
-    const modifiers = { gemSocketCount: 2, gems: [socket(90), socket(91, MANA)], imbue: { element: 'ICE', level: 2 } };
+    const modifiers = { gemSocketCount: 2, gems: [socket(90), socket(91, MANA)], imbue: { element: 'ICE' } };
     const stashed = piece('stash', 0, SWORD, 1, modifiers);
-    const worn = equipped('weaponSlot1', SWORD, 2, { gemSocketCount: 1, gems: [socket(92)], imbue: { element: 'TOXIC', level: 4 } });
+    const worn = equipped('weaponSlot1', SWORD, 2, { gemSocketCount: 1, gems: [socket(92)], imbue: { element: 'TOXIC' } });
     const first = await Inventory.removeGems(accountId, { transactionId: 'rm-1', expectedRevision: 4, ...stashed });
     assert.equal(first.destroyedGemCount, 2);
-    assert.deepEqual(stored.inventory.stash[0].instance.modifiers, { gemSocketCount: 2, gems: [null, null], imbue: { element: 'ICE', level: 2 } });
+    assert.deepEqual(stored.inventory.stash[0].instance.modifiers, { gemSocketCount: 2, gems: [null, null], imbue: { element: 'ICE' } });
     const second = await Inventory.removeGems(accountId, { transactionId: 'rm-2', expectedRevision: 5, ...worn });
     assert.equal(second.destroyedGemCount, 1);
-    assert.deepEqual(stored.inventory.preparedEquipment.weaponSlot1.instance.modifiers, { gemSocketCount: 1, gems: [null], imbue: { element: 'TOXIC', level: 4 } });
+    assert.deepEqual(stored.inventory.preparedEquipment.weaponSlot1.instance.modifiers, { gemSocketCount: 1, gems: [null], imbue: { element: 'TOXIC' } });
     assert.ok(validInventory(stored.inventory));
   });
 
   await t.test('S5 regression: the Arcanist extraction destroys the piece with its imbuing and returns the installed gems intact', async () => {
-    const stashed = piece('stash', 0, SWORD, 1, { gemSocketCount: 2, gems: [socket(90), null], imbue: { element: 'LIGHTNING', level: 3 } });
-    const worn = equipped('armor', 'placeholder_armor', 2, { upgradeLevel: 2, gemSocketCount: 1, gems: [socket(91, 'GEM_FORTITUDE_FRAGMENT')], imbue: { element: 'FIRE', level: 1 } });
+    const stashed = piece('stash', 0, SWORD, 1, { gemSocketCount: 2, gems: [socket(90), null], imbue: { element: 'LIGHTNING' } });
+    const worn = equipped('armor', 'placeholder_armor', 2, { upgradeLevel: 2, gemSocketCount: 1, gems: [socket(91, 'GEM_FORTITUDE_FRAGMENT')], imbue: { element: 'FIRE' } });
     const first = await Inventory.extractGems(accountId, { transactionId: 'ex-1', expectedRevision: 4, ...stashed });
     assert.equal(first.destroyedInstanceId, id(1)); assert.deepEqual(stored.inventory.stash, []);
     const second = await Inventory.extractGems(accountId, { transactionId: 'ex-2', expectedRevision: 5, ...worn });
@@ -376,12 +421,12 @@ test('Blacksmith elemental imbuing', async t => {
   });
 
   await t.test('S5 regression: installing a gem into an imbued piece keeps the imbuing', async () => {
-    const target = piece('stash', 0, SWORD, 1, { gemSocketCount: 1, gems: [null], imbue: { element: 'FIRE', level: 1 } });
+    const target = piece('stash', 0, SWORD, 1, { gemSocketCount: 1, gems: [null], imbue: { element: 'FIRE' } });
     looseGem('loadout', 0, SWIFT, 60);
     const response = await Inventory.installGem(accountId, { transactionId: 'in-1', weaponList: 'stash', weaponSlot: 0, instanceId: target.instanceId,
       gemList: 'loadout', gemSlot: 0, gemLootId: SWIFT, gemInstanceId: id(60), expectedRevision: 4 });
     assert.equal(response.revision, 5);
-    assert.deepEqual(stored.inventory.stash[0].instance.modifiers, { gemSocketCount: 1, gems: [{ instanceId: id(60), lootId: SWIFT, origin: 'dungeon' }], imbue: { element: 'FIRE', level: 1 } });
+    assert.deepEqual(stored.inventory.stash[0].instance.modifiers, { gemSocketCount: 1, gems: [{ instanceId: id(60), lootId: SWIFT, origin: 'dungeon' }], imbue: { element: 'FIRE' } });
   });
 
   await t.test('S5 regression: fusion keeps working from schema 4 on, the imbuing is the only operation that needs schema 6', async () => {

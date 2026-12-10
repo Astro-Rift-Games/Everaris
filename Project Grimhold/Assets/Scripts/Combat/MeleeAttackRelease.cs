@@ -19,10 +19,9 @@ public struct MeleeAttackRelease : INetworkStruct
     // The weapon's elemental imbuing, committed at acceptance with the rest of the swing (TASK-348): the hand path rebuilds the
     // executor parameters from this snapshot, so the imbuing must travel in it. Primitives only; zero is no imbuing.
     public ImbueElement ElementalElement;
-    public int ElementalLevel;
 
     public AttackExecutionParameters ExecutionParameters => new(Damage, DamageType, 0f, Range, KnockbackForce,
-        imbueElement: ElementalElement, imbueLevel: ElementalLevel);
+        imbueElement: ElementalElement);
 
     public bool TryAccept(in AttackRequest request, in AttackExecutionParameters parameters,
         int weaponCatalogIndexPlusOne, float deltaTime)
@@ -44,8 +43,7 @@ public struct MeleeAttackRelease : INetworkStruct
             DamageType = parameters.DamageType,
             Range = parameters.Range,
             KnockbackForce = parameters.KnockbackForce,
-            ElementalElement = parameters.ImbueElement,
-            ElementalLevel = parameters.ImbueLevel
+            ElementalElement = parameters.ImbueElement
         };
         return true;
     }

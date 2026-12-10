@@ -1801,8 +1801,7 @@ public sealed class PlayerWeaponEquipmentNetworkController : NetworkBehaviour, I
             weaponDefinition.AttackReleaseSeconds,
             weaponDefinition.HasProjectileSpawnDistance ? weaponDefinition.ProjectileSpawnDistance : null,
             weaponDefinition.WearsBreakableFloorAsHeavyAttack,
-            imbue.Element,
-            imbue.Level);
+            imbue.Element);
     }
 
     /// <summary>

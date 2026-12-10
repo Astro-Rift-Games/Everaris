@@ -424,12 +424,12 @@ The elemental component of an imbued weapon hit ([Player Combat](PlayerCombatArc
 
 | Owner | New state | Restore rule |
 | --- | --- | --- |
-| `PlayerCombatNetworkController` | element and level inside `MeleeAttackRelease` and `RangedAttackRelease` (held by `PendingMeleeRelease`, `PendingRangedRelease` and `HandAttacks`) | restored by the state copy with the avatar; reset only on a fresh spawn, never by `Spawned()` on a restore spawn |
-| `NetworkProjectile` | two networked ints (element, level), written only in `InitializeNetworkState` | restored with the projectile; fixed at fire time, so a projectile in flight keeps the elemental component of the shot that fired it |
+| `PlayerCombatNetworkController` | the element (no level since TASK-363) inside `MeleeAttackRelease` and `RangedAttackRelease` (held by `PendingMeleeRelease`, `PendingRangedRelease` and `HandAttacks`) | restored by the state copy with the avatar; reset only on a fresh spawn, never by `Spawned()` on a restore spawn |
+| `NetworkProjectile` | one networked int (the element), written only in `InitializeNetworkState` | restored with the projectile; fixed at fire time, so a projectile in flight keeps the elemental component of the shot that fired it |
 
-- A pending shot or melee release consumed after the migration uses the element and level stored in its release, not the currently equipped
+- A pending shot or melee release consumed after the migration uses the element stored in its release, not the currently equipped
   weapon (the same rule as the rest of the payload in "Accepted ranged release restoration").
-- Equipment unit records carry the imbuing in word 1 bits 26 to 31 (Item Instances section 6.4): unchanged in size and already restored by
+- Equipment unit records carry the imbuing in word 1 bits 26 to 31 (Item Instances section 6.4; since TASK-363 bit 26 is the imbued flag, 27-28 reserved, 29-30 the element): unchanged in size and already restored by
   `CopyStateFrom`. The player's elemental resistance is derived from those records and cached by equipment revision and active set, so it
   is rebuilt after a restore and is not state.
 - Validation status: the state-copy tests cover the fields; they do not claim a real multi-process migration. A Host plus two Clients check

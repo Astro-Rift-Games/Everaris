@@ -1,6 +1,6 @@
 /// <summary>
 /// Projects the elemental imbuings of what a player has equipped into <see cref="ElementalResistanceSet"/> (Doc 25 section 10,
-/// TASK-348 S4): an imbued shield or armor piece gives resistance to its element, as the level percentage of its imbuing. Armor
+/// TASK-348 S4): an imbued shield or armor piece gives resistance to its element, as the fixed defensive imbuing resistance. Armor
 /// pieces (Helmet, Armor, Gloves, Boots) always count; a shield counts only while its Weapon Set is the active one, in either hand,
 /// as the shield defense itself does (assumption A3). An imbued weapon never gives resistance: its imbuing is damage.
 /// <para>

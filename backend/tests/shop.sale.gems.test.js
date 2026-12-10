@@ -99,8 +99,8 @@ test('NPC sale and buyback of gems and of pieces with installed gems', async t =
     // 160 + upgrade level 2 (35) + Gema 180
     await assertPieceSale('heavy_armor_breastplate', { upgradeLevel: 2, gemSocketCount: 1, gems: [socket(2, 'GEM_FORTITUDE_GEM')] }, 375, 'armor + Gema');
     reset();
-    // 145 + upgrade level 1 (15) + imbuing FIRE II (60) + Focus Esquirla 60 + Mana Fragmento 20
-    await assertPieceSale('placeholder_armor', { upgradeLevel: 1, gemSocketCount: 2, gems: [socket(2, 'GEM_FOCUS_SHARD'), socket(3, 'GEM_MANA_FRAGMENT')], imbue: { element: 'FIRE', level: 2 } }, 300, 'imbued + gems');
+    // 145 + upgrade level 1 (15) + imbuing FIRE (180, fixed since TASK-363) + Focus Esquirla 60 + Mana Fragmento 20
+    await assertPieceSale('placeholder_armor', { upgradeLevel: 1, gemSocketCount: 2, gems: [socket(2, 'GEM_FOCUS_SHARD'), socket(3, 'GEM_MANA_FRAGMENT')], imbue: { element: 'FIRE' } }, 420, 'imbued + gems');
   });
 
   await t.test('S5: a cart trade prices modified pieces the same way and sums every line', async () => {

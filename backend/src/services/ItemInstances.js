@@ -6,10 +6,9 @@ const { getEquipmentTemplate, GEM_CATALOG, GEM_FAMILIES, isGemLootId, isSocketab
 const { LEGACY_V3_GEM_IDS, LEGACY_GEM_SELL_VALUE } = require('../config/gemMigrationMap');
 const { pieceKindOfCategory, maxSockets } = require('../config/gemSockets');
 const { gemValues } = require('../config/gemEconomy');
-const { IMBUE_SCHEMA, IMBUE_ELEMENTS, isImbueLevel } = require('../config/gemImbuing');
+const { IMBUE_SCHEMA, isImbueElement } = require('../config/gemImbuing');
 const { normalizeLootId } = require('./InventoryLootIdNormalizer');
 const { isTrainingWeapon } = require('./TrainingWeapons');
-const { MAGICAL_WEAPONS } = require('./CommerceRotationService');
 const { PROVENANCE_SCHEMA, MAX_EXPEDITION_ID_LENGTH, isProvenanceStackable, hasProvenanceFields, validStoredProvenance } = require('./ItemProvenance');
 
 const ATTRIBUTES = Object.freeze(['vitality', 'resistance', 'strength', 'dexterity', 'intelligence', 'luck']);
@@ -23,8 +22,8 @@ const GEM_INSTANCE_SCHEMA = 4;
 // Schema v5 (TASK-344): every equipment piece may carry gem sockets up to its Doc 25 maximum (config/gemSockets.js).
 // A valid v4 document is already a valid v5 document. Before v5 only weapons carry sockets, at most two.
 const SOCKETS_SCHEMA = 5;
-// Schema v6 (TASK-348): physical weapons, shields and armor pieces may carry one elemental `modifiers.imbue`
-// ({ element, level }, config/gemImbuing.js). A valid v5 document is already a valid v6 document. INSTANCE_SCHEMA is the
+// Schema v6 (TASK-348, level-less since TASK-363): weapons (not training ones), shields and armor pieces may carry one elemental `modifiers.imbue`
+// ({ element }, config/gemImbuing.js). A valid v5 document is already a valid v6 document. INSTANCE_SCHEMA is the
 // schema callers get when they name none: it stays at 5, so a caller that does not know the owner's schema never
 // accepts an imbuing; every stored and Raid-result path passes the owner's schema explicitly.
 const INSTANCE_SCHEMA = SOCKETS_SCHEMA;
@@ -84,21 +83,20 @@ function validSocketList(modifiers, shape, max, min = 0) {
 const hasSocketFields = modifiers => Object.hasOwn(modifiers, 'gemSocketCount') || Object.hasOwn(modifiers, 'gems');
 
 /**
- * Pieces that can carry an imbuing (Doc 25 section 10, decision L2): physical weapons, shields and the four armor
- * pieces. Magic weapons belong to the Arcanist and training weapons (fixed damage, returned to the Trainer) are not
- * imbued; every other weapon is physical.
+ * Pieces that can carry an imbuing (Doc 25 section 10, Doc 23 section 9, TASK-363 S6): physical and magic weapons, shields and
+ * the four armor pieces. Training weapons (fixed damage, returned to the Trainer) are not imbued. Necklaces are out of scope (TASK-368/369).
  */
 function isImbuablePiece(lootId) {
   const template = getEquipmentTemplate(lootId);
   if (!template) return false;
   if (template.category !== 'Weapon') return pieceKindOfCategory(template.category) !== null;
   const id = normalizeLootId(lootId);
-  return !MAGICAL_WEAPONS.includes(id) && !isTrainingWeapon(id);
+  return !isTrainingWeapon(id);
 }
 
-// `modifiers.imbue` is exactly { element, level }; a piece that cannot be imbued never carries it. Callers run it after
-// `onlyKeys`, which admits the key only from schema 6.
-const validImbue = imbue => onlyKeys(imbue, ['element', 'level']) && IMBUE_ELEMENTS.includes(imbue.element) && isImbueLevel(imbue.level);
+// `modifiers.imbue` is exactly { element } (TASK-363: no levels; a stored { element, level } is invalid until migrate_imbue_levels.js strips
+// the level); a piece that cannot be imbued never carries it. Callers run it after `onlyKeys`, which admits the key only from schema 6.
+const validImbue = imbue => onlyKeys(imbue, ['element']) && isImbueElement(imbue.element);
 const validImbueField = (lootId, modifiers) => !Object.hasOwn(modifiers, 'imbue') || (validImbue(modifiers.imbue) && isImbuablePiece(lootId));
 
 // `schema` selects the socket contract: below 5 only weapons carry sockets (at most two); from 5 every piece may,

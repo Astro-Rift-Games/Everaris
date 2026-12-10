@@ -16,7 +16,7 @@ namespace Tests.PlayMode.Combat
 {
     /// <summary>
     /// TASK-348 S3 and S4, the weapon side, through the real avatar on the State Authority: an imbued weapon hit reaches its target
-    /// with the weapon's element and level and the target applies its own affinity and resistance. The swing goes through real hand
+    /// with the weapon's element and the target applies its own affinity and resistance. The swing goes through real hand
     /// input (the accept, release and consume of <c>PlayerCombatNetworkController</c>), not a direct <c>Execute</c>, so the hand path
     /// that rebuilds its parameters from the networked release is exercised. The melee target query and the resolver are wrapped by
     /// recording components on the avatar: the query names the target (no physics placement) and the resolver forwards to the real
@@ -80,13 +80,13 @@ namespace Tests.PlayMode.Combat
         {
             Avatar attacker = null;
             yield return StartWorld(a => attacker = a);
-            EquipmentUnitNetworkData fireSword = WeaponRecord(_sword, ImbueElement.Fire, 4);
+            EquipmentUnitNetworkData fireSword = WeaponRecord(_sword, ImbueElement.Fire);
             yield return EquipUnit(attacker, _sword, fireSword, EquipmentSlot.WeaponSetAMainHand);
             EnemyCharacter enemy = SpawnStillEnemy(new Vector3(2f, 0f, 0f));
             (SpyResolver spy, StubQuery query) = InstallMeleeSpies(attacker);
             query.TargetId = enemy.Id;
 
-            // Fire IV on a 30 hit: 4.2 x affinity, floored. Normal x1 = 4, Vulnerable x2 = 8, Resistant x0.5 = 2, Immune x0 = 0.
+            // The interim 12% on a 30 hit: 3.6 x affinity, floored. Normal x1 = 3, Vulnerable x2 = 7, Resistant x0.5 = 1, Immune x0 = 0.
             ElementalAffinity[] affinities =
                 { ElementalAffinity.Normal, ElementalAffinity.Vulnerable, ElementalAffinity.Resistant, ElementalAffinity.Immune };
             int[] multiplierTimesTwo = { 2, 4, 1, 0 };
@@ -100,9 +100,8 @@ namespace Tests.PlayMode.Combat
 
                 int hit = Mathf.RoundToInt(spy.LastRequest.Amount);
                 Assert.That(hit, Is.EqualTo(30), "Precondition: the Arming Sword hit, imbued or not, is its 30 base damage.");
-                int expectedElemental = hit * 14 * multiplierTimesTwo[index] / 200;
+                int expectedElemental = hit * 12 * multiplierTimesTwo[index] / 200;
                 Assert.That(spy.LastRequest.ElementalElement, Is.EqualTo(ImbueElement.Fire), affinities[index].ToString());
-                Assert.That(spy.LastRequest.ElementalLevel, Is.EqualTo(4), affinities[index].ToString());
                 Assert.That(spy.LastResult.ElementalDamage, Is.EqualTo((float)expectedElemental), affinities[index].ToString());
                 Assert.That(spy.LastResult.AppliedDamage, Is.EqualTo((float)(hit + expectedElemental)), affinities[index].ToString());
                 Assert.That(before - enemy.Health, Is.EqualTo((float)(hit + expectedElemental)), affinities[index].ToString());
@@ -139,9 +138,9 @@ namespace Tests.PlayMode.Combat
             Avatar victim = SpawnAvatar(2, false);
             ConfigureAvatar(victim);
             yield return SyncInventory(victim, Array.Empty<LootEntry>());
-            EquipmentUnitNetworkData fireSword = WeaponRecord(_sword, ImbueElement.Fire, 4);
+            EquipmentUnitNetworkData fireSword = WeaponRecord(_sword, ImbueElement.Fire);
             yield return EquipUnit(attacker, _sword, fireSword, EquipmentSlot.WeaponSetAMainHand);
-            EquipmentUnitNetworkData fireHelmet = PieceRecord(GemSocketPieceKind.Helmet, ImbueElement.Fire, 3);
+            EquipmentUnitNetworkData fireHelmet = PieceRecord(GemSocketPieceKind.Helmet, ImbueElement.Fire);
             // The equip request is an input-authority request, so the victim holds the authority of the local player while it
             // equips. The release afterwards is best effort: whether or not it takes effect, the victim cannot interfere, because the
             // input driver only sets input while PrimaryHeld, input is delivered per player (a victim that still shares the authority
@@ -150,7 +149,7 @@ namespace Tests.PlayMode.Combat
             yield return EquipUnit(victim, _helmet, fireHelmet, EquipmentSlot.Helmet);
             yield return TryReleaseInputAuthority(victim);
             Assert.That(victim.Equipment.TryGetElementalResistance(ImbueElement.Fire, out float resistance), Is.True);
-            Assert.That(resistance, Is.EqualTo(0.12f).Within(0.0001f));
+            Assert.That(resistance, Is.EqualTo(0.15f).Within(0.0001f), "A defensive imbuing is a fixed 15% (S4).");
             Assert.That(victim.Receiver.OccupiedSlotCount, Is.Zero, "The helmet left the empty backpack: the resistance comes only from the equipped piece.");
             Assert.That(victim.Equipment.IsSlotOccupied(EquipmentSlot.Helmet), Is.True);
             foreach (EquipmentSlot slot in EquipmentSlotRules.AllSlots)
@@ -177,7 +176,8 @@ namespace Tests.PlayMode.Combat
             Assert.That(victim.Combat.HasPendingAttackRelease, Is.False);
             Assert.That(attacker.Character.Health, Is.EqualTo(attackerBefore), "The attacker's health is unchanged.");
 
-            // The helmet defends 10 physical (constant 100): 30 -> floor(27.27) = 27. Fire IV is 4.2 x (1 - 0.12) = floor(3.696) = 3.
+            // The helmet defends 10 physical (constant 100): 30 -> floor(27.27) = 27. The imbuing is 3.6 x (1 - 0.15) = floor(3.06) = 3
+            // (the unresisted floor is 3 too: the resistance value above and the pipeline fixture are what tell the two apart).
             Assert.That(spy.LastResult.IsApplied, Is.True, spy.LastResult.FailureReason.ToString());
             Assert.That(spy.LastResult.ElementalDamage, Is.EqualTo(3f));
             Assert.That(spy.LastResult.AppliedDamage, Is.EqualTo(30f));
@@ -192,7 +192,7 @@ namespace Tests.PlayMode.Combat
             Avatar shooter = null;
             yield return StartWorld(a => shooter = a);
             yield return SyncInventory(shooter, Array.Empty<LootEntry>());
-            EquipmentUnitNetworkData fireBow = WeaponRecord(_bow, ImbueElement.Fire, 4);
+            EquipmentUnitNetworkData fireBow = WeaponRecord(_bow, ImbueElement.Fire);
             yield return EquipUnit(shooter, _bow, fireBow, EquipmentSlot.WeaponSetAMainHand);
             EnemyCharacter enemy = SpawnStillEnemy(new Vector3(4f, 0f, 0f));
             SetField(enemy, "_elementalAffinity", new ElementalAffinityProfile(ElementalAffinity.Vulnerable, default, default, default));
@@ -205,10 +205,8 @@ namespace Tests.PlayMode.Combat
             _input.PrimaryHeld = false;
 
             Assert.That(spy.LastRequest.ElementalElement, Is.EqualTo(ImbueElement.Fire));
-            Assert.That(spy.LastRequest.ElementalLevel, Is.EqualTo(4));
             Assert.That(spy.LastProjectile, Is.Not.Null, "The projectile was spawned inside the call.");
             Assert.That(spy.LastElement, Is.EqualTo(ImbueElement.Fire), "Committed at fire time (captured at spawn, while it was alive).");
-            Assert.That(spy.LastLevel, Is.EqualTo(4));
 
             // The shooter loses the imbued weapon in flight (or not yet, depending on timing): the shot keeps what it was fired with.
             shooter.Equipment.TryRequestUnequip(EquipmentSlot.WeaponSetAMainHand);
@@ -216,7 +214,7 @@ namespace Tests.PlayMode.Combat
 
             int hit = Mathf.RoundToInt(spy.LastRequest.Damage);
             Assert.That(hit, Is.EqualTo(28), "Precondition: the Long Bow hit is its 28 base damage.");
-            int expectedElemental = hit * 14 * 4 / 200; // Fire IV, Vulnerable x2: floor(7.84)
+            int expectedElemental = hit * 12 * 4 / 200; // 12%, Vulnerable x2: floor(6.72)
             Assert.That(before - enemy.Health, Is.EqualTo((float)(hit + expectedElemental)));
         }
 
@@ -240,7 +238,6 @@ namespace Tests.PlayMode.Combat
             // Read while the projectile is alive: a networked property of a despawned projectile cannot be read.
             Assert.That(spy.LastRequest.HasElementalComponent, Is.False);
             Assert.That(spy.LastElement, Is.EqualTo(ImbueElement.None), "The shot carries no elemental part.");
-            Assert.That(spy.LastLevel, Is.Zero);
             Assert.That(spy.LastHit, Is.Not.Null, "The impact of the shot is recorded through its own resolver.");
 
             yield return WaitUntilRealtime(() => enemy.Health < before, () => "The projectile never hit the enemy.", 15f);
@@ -270,25 +267,22 @@ namespace Tests.PlayMode.Combat
             // Slow and long-lived, so it is still in flight when the copy is read.
             NetworkProjectile imbued = null;
             NetworkProjectile plain = null;
-            yield return InSlotSimulation(() => Assert.That(spawner.Spawn(StillShot(shooter, ImbueElement.Lightning, 3, config)).WasSpawned, Is.True));
+            yield return InSlotSimulation(() => Assert.That(spawner.Spawn(StillShot(shooter, ImbueElement.Lightning, config)).WasSpawned, Is.True));
             imbued = LatestProjectile();
-            yield return InSlotSimulation(() => Assert.That(spawner.Spawn(StillShot(shooter, ImbueElement.None, 0, config)).WasSpawned, Is.True));
+            yield return InSlotSimulation(() => Assert.That(spawner.Spawn(StillShot(shooter, ImbueElement.None, config)).WasSpawned, Is.True));
             plain = LatestProjectile(imbued);
 
             Assert.That(imbued.ElementalElement, Is.EqualTo(ImbueElement.Lightning));
-            Assert.That(imbued.ElementalLevel, Is.EqualTo(3));
             Assert.That(plain.ElementalElement, Is.EqualTo(ImbueElement.None));
-            Assert.That(plain.ElementalLevel, Is.Zero);
 
             // Fusion restores a migrated object by CopyStateFrom before Spawned(): copy the plain one onto a third, then the imbued one.
-            yield return InSlotSimulation(() => Assert.That(spawner.Spawn(StillShot(shooter, ImbueElement.None, 0, config)).WasSpawned, Is.True));
+            yield return InSlotSimulation(() => Assert.That(spawner.Spawn(StillShot(shooter, ImbueElement.None, config)).WasSpawned, Is.True));
             NetworkProjectile restored = LatestProjectile(imbued, plain);
             Assert.That(restored.ElementalElement, Is.EqualTo(ImbueElement.None), "Control: not copied yet.");
 
             yield return InSlotSimulation(() => restored.CopyStateFrom(imbued));
 
             Assert.That(restored.ElementalElement, Is.EqualTo(ImbueElement.Lightning));
-            Assert.That(restored.ElementalLevel, Is.EqualTo(3));
         }
 
         [UnityTest]
@@ -300,7 +294,7 @@ namespace Tests.PlayMode.Combat
             var swing = new AttackRequest(source.Character.Id, Vector2.zero, Vector2.right, 100);
             RangedAttackConfig config = AssetDatabase.LoadAssetAtPath<RangedAttackConfig>("Assets/Scriptable Objects/RangePlayerAttackConfig.asset");
             var imbued = new AttackExecutionParameters(30f, DamageType.Physical, 0.5f, 6f, 1f, 0.1f,
-                imbueElement: ImbueElement.Toxic, imbueLevel: 2);
+                imbueElement: ImbueElement.Toxic);
             MeleeAttackRelease melee = default;
             RangedAttackRelease ranged = default;
             Assert.That(melee.TryAccept(swing, imbued, 1, 0.02f), Is.True);
@@ -320,20 +314,16 @@ namespace Tests.PlayMode.Combat
             hand.Ranged = ranged;
             sourceHands.Set(2, hand);
 
-            Assert.That(((MeleeAttackRelease)pendingMelee.GetValue(restored.Combat)).ElementalLevel, Is.Zero, "Control: not copied yet.");
+            Assert.That(((MeleeAttackRelease)pendingMelee.GetValue(restored.Combat)).ElementalElement, Is.EqualTo(ImbueElement.None), "Control: not copied yet.");
             yield return InSlotSimulation(() => restored.Combat.CopyStateFrom(source.Combat));
 
             var copiedMelee = (MeleeAttackRelease)pendingMelee.GetValue(restored.Combat);
             var copiedRanged = (RangedAttackRelease)pendingRanged.GetValue(restored.Combat);
             var copiedHands = (NetworkArray<WeaponHandAttackState>)handAttacks.GetValue(restored.Combat);
             Assert.That(copiedMelee.ElementalElement, Is.EqualTo(ImbueElement.Toxic));
-            Assert.That(copiedMelee.ElementalLevel, Is.EqualTo(2));
             Assert.That(copiedRanged.ElementalElement, Is.EqualTo(ImbueElement.Toxic));
-            Assert.That(copiedRanged.ElementalLevel, Is.EqualTo(2));
             Assert.That(copiedHands[2].Melee.ElementalElement, Is.EqualTo(ImbueElement.Toxic));
-            Assert.That(copiedHands[2].Melee.ElementalLevel, Is.EqualTo(2));
             Assert.That(copiedHands[2].Ranged.ElementalElement, Is.EqualTo(ImbueElement.Toxic));
-            Assert.That(copiedHands[2].Ranged.ElementalLevel, Is.EqualTo(2));
             Assert.That(copiedMelee.ExecutionParameters.ImbueElement, Is.EqualTo(ImbueElement.Toxic), "A restored swing rebuilds its parameters with the imbuing.");
         }
 
@@ -354,18 +344,18 @@ namespace Tests.PlayMode.Combat
             _specterDriver.Target = specter;
             Assert.That(enemy.Health, Is.GreaterThan(40f), "Precondition: the hits below total at most 22.");
 
-            // Incorporeal (Persecucion): the physical hit passes through, and so does the Fire IV part riding on it.
+            // Incorporeal (Persecucion): the physical hit passes through, and so does the imbuing part riding on it.
             yield return MoveTo(specter, SpecterStateType.Persecucion);
             float before = enemy.Health;
-            DamageResult immune = enemy.ApplyDamage(Hit(enemy, 20f, DamageType.Physical, ImbueElement.Fire, 4));
+            DamageResult immune = enemy.ApplyDamage(Hit(enemy, 20f, DamageType.Physical, ImbueElement.Fire));
             Assert.That(immune.IsApplied, Is.True, immune.FailureReason.ToString());
             Assert.That(immune.AppliedDamage, Is.Zero);
             Assert.That(immune.ElementalDamage, Is.Zero);
             Assert.That(enemy.Health, Is.EqualTo(before));
 
-            // Manifested (Canalizacion): 20 + floor(2.8) = 22.
+            // Manifested (Canalizacion): 20 + floor(2.4) = 22.
             yield return MoveTo(specter, SpecterStateType.Canalizacion);
-            DamageResult vulnerable = enemy.ApplyDamage(Hit(enemy, 20f, DamageType.Physical, ImbueElement.Fire, 4));
+            DamageResult vulnerable = enemy.ApplyDamage(Hit(enemy, 20f, DamageType.Physical, ImbueElement.Fire));
             Assert.That(vulnerable.IsApplied, Is.True, vulnerable.FailureReason.ToString());
             Assert.That(vulnerable.AppliedDamage, Is.EqualTo(22f));
             Assert.That(vulnerable.ElementalDamage, Is.EqualTo(2f));
@@ -503,24 +493,24 @@ namespace Tests.PlayMode.Combat
 
         private static void Heal(EnemyCharacter enemy) => enemy.ApplyHealing(new HealRequest(100000f));
 
-        private static DamageRequest Hit(EnemyCharacter enemy, float amount, DamageType type, ImbueElement element, int level) =>
+        private static DamageRequest Hit(EnemyCharacter enemy, float amount, DamageType type, ImbueElement element) =>
             new(new EntityId(-1), enemy.Id, amount, type, Vector2.right, enemy.transform.position, 1,
-                elementalElement: element, elementalLevel: level);
+                elementalElement: element);
 
         // ---- records and equipment ----
 
-        private EquipmentUnitNetworkData WeaponRecord(LootDefinition weapon, ImbueElement element, int level)
+        private EquipmentUnitNetworkData WeaponRecord(LootDefinition weapon, ImbueElement element)
         {
             Assert.That(WeaponInstanceModifiers.TryCreate(default, default, weapon.WeaponDefinition.NaturalScalingAttribute, default,
-                new EquipmentImbue(element, level), out WeaponInstanceModifiers modifiers, out string error), Is.True, error);
+                new EquipmentImbue(element), out WeaponInstanceModifiers modifiers, out string error), Is.True, error);
             Assert.That(EquipmentUnitNetworkData.TryCreateWeapon(modifiers, weapon.WeaponDefinition.NaturalScalingAttribute, _catalog,
                 out EquipmentUnitNetworkData record, out error), Is.True, error);
             return record;
         }
 
-        private EquipmentUnitNetworkData PieceRecord(GemSocketPieceKind kind, ImbueElement element, int level)
+        private EquipmentUnitNetworkData PieceRecord(GemSocketPieceKind kind, ImbueElement element)
         {
-            Assert.That(EquipmentUnitNetworkData.TryCreate(kind, default, 0, new EquipmentImbue(element, level), _catalog,
+            Assert.That(EquipmentUnitNetworkData.TryCreate(kind, default, 0, new EquipmentImbue(element), _catalog,
                 out EquipmentUnitNetworkData record, out string error), Is.True, error);
             return record;
         }
@@ -663,10 +653,10 @@ namespace Tests.PlayMode.Combat
                 () => "The weapon never became ready again.", 15f);
         }
 
-        private ProjectileSpawnRequest StillShot(Avatar owner, ImbueElement element, int level, RangedAttackConfig config) =>
+        private ProjectileSpawnRequest StillShot(Avatar owner, ImbueElement element, RangedAttackConfig config) =>
             new(owner.Character.Id, new Vector2(0f, 5f), Vector2.up, 10f, DamageType.Physical, 0.01f, 60f, 6f, _runner.Tick,
                 projectilePrefab: config.ProjectilePrefab, impactLayerMask: config.ImpactLayerMask.value,
-                elementalElement: element, elementalLevel: level);
+                elementalElement: element);
 
         private static NetworkProjectile LatestProjectile(params NetworkProjectile[] known)
         {
@@ -741,7 +731,6 @@ namespace Tests.PlayMode.Combat
 
             /// <summary>What the projectile carried when it was spawned, captured while it was alive.</summary>
             public ImbueElement LastElement;
-            public int LastLevel;
 
             /// <summary>The impact of the last projectile, recorded through the resolver the projectile itself uses.</summary>
             public RecordingResolver LastHit;
@@ -756,7 +745,6 @@ namespace Tests.PlayMode.Combat
                     if (before.Contains(projectile)) continue;
                     LastProjectile = projectile;
                     LastElement = projectile.ElementalElement;
-                    LastLevel = projectile.ElementalLevel;
                     FieldInfo field = typeof(NetworkProjectile).GetField("_damageResolver", BindingFlags.Instance | BindingFlags.NonPublic);
                     Assert.That(field, Is.Not.Null, "NetworkProjectile no longer has a _damageResolver field.");
                     var inner = (IDamageResolver)field.GetValue(projectile);

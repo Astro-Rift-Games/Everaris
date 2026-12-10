@@ -152,7 +152,7 @@ namespace Tests.EditMode.Equipment
         public void Apply_ABackpackArmor_GainsExactlyOneSocketAndKeepsEveryOtherField()
         {
             // Sockets [gem, empty], armor level 2 and a Toxic 3 imbuing: only the socket count changes (word 0 bits 12-14).
-            EquipmentUnitNetworkData before = Piece("TEST_CHEST", 2, new[] { 0 }, armorLevel: 2, imbue: new EquipmentImbue(ImbueElement.Toxic, 3));
+            EquipmentUnitNetworkData before = Piece("TEST_CHEST", 2, new[] { 0 }, armorLevel: 2, imbue: new EquipmentImbue(ImbueElement.Toxic));
             State state = BackpackWithMaterials();
             state.Put(TargetSlot, ChestIndex, before);
             state.Request = SocketAltarRequest.ForBackpackTarget(TargetSlot, SocketAltarPaymentKind.Materials);
@@ -170,7 +170,7 @@ namespace Tests.EditMode.Equipment
             AssertSocket(sockets, 1, null);
             AssertSocket(sockets, 2, null);
             Assert.That(level, Is.EqualTo(2));
-            Assert.That(imbue, Is.EqualTo(new EquipmentImbue(ImbueElement.Toxic, 3)));
+            Assert.That(imbue, Is.EqualTo(new EquipmentImbue(ImbueElement.Toxic)));
             Assert.That(equipped, Is.EqualTo(default(EquipmentUnitNetworkData)), "a backpack target has no equipped output");
         }
 
@@ -190,7 +190,7 @@ namespace Tests.EditMode.Equipment
         [Test]
         public void Apply_AnEquippedTarget_ReturnsTheGrownRecordAndLeavesTheBackpackRecordsAlone()
         {
-            EquipmentUnitNetworkData before = Piece("TEST_CHEST", 2, new[] { 1 }, armorLevel: 3, imbue: new EquipmentImbue(ImbueElement.Fire, 1));
+            EquipmentUnitNetworkData before = Piece("TEST_CHEST", 2, new[] { 1 }, armorLevel: 3, imbue: new EquipmentImbue(ImbueElement.Fire));
             State state = BackpackWithMaterials();
             state.Request = SocketAltarRequest.ForEquippedTarget(ChestIndex, before, SocketAltarPaymentKind.Materials);
 
@@ -205,7 +205,7 @@ namespace Tests.EditMode.Equipment
             AssertSocket(sockets, 0, null);
             AssertSocket(sockets, 1, FortitudeId);
             Assert.That(level, Is.EqualTo(3));
-            Assert.That(imbue, Is.EqualTo(new EquipmentImbue(ImbueElement.Fire, 1)));
+            Assert.That(imbue, Is.EqualTo(new EquipmentImbue(ImbueElement.Fire)));
             for (int index = 0; index < state.Records.Length; index++)
                 Assert.That(state.Records[index], Is.EqualTo(state.OriginalRecords[index]), $"record {index}");
         }
@@ -213,7 +213,7 @@ namespace Tests.EditMode.Equipment
         [Test]
         public void Apply_AWeapon_KeepsItsScalingGemsAndImbuingAndGainsOneSocket()
         {
-            var imbue = new EquipmentImbue(ImbueElement.Ice, 2);
+            var imbue = new EquipmentImbue(ImbueElement.Ice);
             EquipmentUnitNetworkData before = Piece("TEST_SWORD", 2, new[] { 0, 1 }, imbue: imbue, grade: WeaponScalingGrade.D);
             State state = BackpackWithMaterials();
             state.Put(TargetSlot, IndexOf("TEST_SWORD"), before);
@@ -422,7 +422,7 @@ namespace Tests.EditMode.Equipment
         {
             // 139 alone is not enough; the Toxic 4 imbuing (+540) makes the instance worth far more than the template.
             State state = SacrificeScenario(sacrificeId: "TEST_GLOVES",
-                sacrificeRecord: Piece("TEST_GLOVES", 0, imbue: new EquipmentImbue(ImbueElement.Toxic, 4)));
+                sacrificeRecord: Piece("TEST_GLOVES", 0, imbue: new EquipmentImbue(ImbueElement.Toxic)));
 
             Assert.That(state.Apply(out _), Is.EqualTo(SocketAltarFailure.None));
             Assert.That(state.Slots[SacrificeSlot].IsEmpty, Is.True);
@@ -433,7 +433,7 @@ namespace Tests.EditMode.Equipment
         {
             // TEST_CHEST (100) with level 3 and a Toxic 3 imbuing is worth 100 + 60 + 180 = 340: enough for the 2nd socket (300),
             // not for the 4th (1000).
-            EquipmentUnitNetworkData offering = Piece("TEST_CHEST", 0, armorLevel: 3, imbue: new EquipmentImbue(ImbueElement.Toxic, 3));
+            EquipmentUnitNetworkData offering = Piece("TEST_CHEST", 0, armorLevel: 3, imbue: new EquipmentImbue(ImbueElement.Toxic));
 
             State second = SacrificeScenario("TEST_CHEST", offering, targetSockets: 1);
             Assert.That(second.Apply(out _), Is.EqualTo(SocketAltarFailure.None));
@@ -479,7 +479,7 @@ namespace Tests.EditMode.Equipment
         {
             // The chest in slot 9 is worth 300+ with level 3 and an imbuing, but it is the piece being unlocked.
             State state = Backpack();
-            state.Put(TargetSlot, ChestIndex, Piece("TEST_CHEST", 0, armorLevel: 3, imbue: new EquipmentImbue(ImbueElement.Toxic, 4)));
+            state.Put(TargetSlot, ChestIndex, Piece("TEST_CHEST", 0, armorLevel: 3, imbue: new EquipmentImbue(ImbueElement.Toxic)));
             state.Request = SocketAltarRequest.ForBackpackTarget(TargetSlot, SocketAltarPaymentKind.Sacrifice, TargetSlot);
 
             Assert.That(state.Apply(out _), Is.EqualTo(SocketAltarFailure.SacrificeIsTarget));

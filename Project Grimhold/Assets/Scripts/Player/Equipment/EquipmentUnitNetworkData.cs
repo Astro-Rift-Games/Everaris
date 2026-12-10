@@ -10,15 +10,18 @@ using Fusion;
 /// <item><term>Word 0</term><description>bits 0-2 primary attribute, 3-5 primary grade, 6-8 secondary attribute, 9-11 secondary grade
 /// (weapons only); 12-14 socket count 0..5; 15 reserved; 16-23 gem 1; 24-31 gem 2.</description></item>
 /// <item><term>Word 1</term><description>bits 0-7 gem 3; 8-15 gem 4; 16-23 gem 5; 24-25 armor upgrade level 0..3 (Helmet, Armor,
-/// Gloves and Boots only); 26-28 imbuing level (0 none, 1 to 4; 5 to 7 invalid); 29-30 imbuing element index (0 Fire, 1 Ice,
-/// 2 Lightning, 3 Toxic; must be 0 without a level); 31 reserved.</description></item>
+/// Gloves and Boots only); 26 imbuing present flag (1 when the unit is imbued; it is what tells a Fire imbuing, element index 0,
+/// from no imbuing); 27-28 reserved, must be 0 (they held the removed imbuing level: a former-layout record of level II to IV
+/// is refused, and one of level I, whose bits equal the present flag, reads as the same element without level, as the owner's
+/// migration decision keeps it); 29-30 imbuing element index (0 Fire, 1 Ice, 2 Lightning, 3 Toxic; must be 0
+/// without the present flag); 31 reserved.</description></item>
 /// </list>
 /// A gem field holds the gem's loot catalog index plus one (zero is an empty socket), so the highest carried index is 254 and the
 /// catalog must hold fewer than 256 entries. The record does not store its kind: the kind (and with it the socket maximum from
 /// <see cref="GemSocketRules"/>) is an argument of every encode and decode. Every rule rejects with an explicit error and never
 /// clamps or truncates. Gem to piece compatibility is not a transport rule: it is enforced when a gem is socketed. An imbuing
-/// is valid for a physical, non-training weapon, a shield and a Helmet, Armor, Gloves or Boots piece
-/// (<see cref="GemImbuingRules"/>); the record alone cannot tell a magic or training weapon, so <see cref="TryValidateFor"/>
+/// is valid for a non-training weapon, a shield and a Helmet, Armor, Gloves or Boots piece
+/// (<see cref="GemImbuingRules"/>); the record alone cannot tell a training weapon, so <see cref="TryValidateFor"/>
 /// (which holds the template) decides that and every storing owner calls it.
 /// </summary>
 public struct EquipmentUnitNetworkData : INetworkStruct, IEquatable<EquipmentUnitNetworkData>
@@ -34,11 +37,12 @@ public struct EquipmentUnitNetworkData : INetworkStruct, IEquatable<EquipmentUni
     private const int GemFieldMask = (1 << GemFieldBits) - 1;
     private const int ArmorLevelShift = 24;
     private const int ArmorLevelMask = 3;
-    private const int ImbueLevelShift = 26;
-    private const int ImbueLevelMask = 7;
+    private const int ImbuePresentBit = 1 << 26;
+    private const int ImbueReservedShift = 27;
+    private const int ImbueReservedMask = 3;
     private const int ImbueElementShift = 29;
     private const int ImbueElementMask = 3;
-    private const int ImbueBitsMask = (ImbueLevelMask << ImbueLevelShift) | (ImbueElementMask << ImbueElementShift);
+    private const int ImbueBitsMask = ImbuePresentBit | (ImbueReservedMask << ImbueReservedShift) | (ImbueElementMask << ImbueElementShift);
     private const int ReservedWord1 = 1 << 31;
 
     /// <summary>Highest gem catalog index the 8-bit index-plus-one field can carry (255 encoded).</summary>
@@ -55,41 +59,35 @@ public struct EquipmentUnitNetworkData : INetworkStruct, IEquatable<EquipmentUni
 
     /// <summary>
     /// The imbuing bits of the record as an <see cref="EquipmentImbue"/>, <see cref="EquipmentImbue.None"/> when absent. This is
-    /// the value the elemental combat reads from a State Authority slot record. It is a plain view: a record that carries
-    /// invalid bits (level 5 to 7, an element without a level) answers a value whose <see cref="EquipmentImbue.TryValidate"/>
-    /// fails, and every storing owner has already rejected such a record (<see cref="TryValidateFor"/>).
+    /// the value the elemental combat reads from a State Authority slot record. It is a plain view of the present flag and the
+    /// element bits: a record that also carries invalid bits (reserved bits, element bits without the flag) is not vouched for
+    /// here, and every storing owner has already rejected such a record (<see cref="TryValidateFor"/>, <see cref="TryGetImbue"/>).
     /// </summary>
-    public readonly EquipmentImbue Imbue
-    {
-        get
-        {
-            int level = (_word1 >> ImbueLevelShift) & ImbueLevelMask;
-            int index = (_word1 >> ImbueElementShift) & ImbueElementMask;
-            return level == 0 && index == 0 ? EquipmentImbue.None : new EquipmentImbue(ElementOf(index), level);
-        }
-    }
+    public readonly EquipmentImbue Imbue =>
+        (_word1 & ImbuePresentBit) == 0 ? EquipmentImbue.None : new EquipmentImbue(ElementOf((_word1 >> ImbueElementShift) & ImbueElementMask));
 
-    /// <summary>The validated imbuing of the record: absent is valid; an invalid level or element bits are rejected, never clamped.</summary>
+    /// <summary>
+    /// The validated imbuing of the record: absent is valid; element bits without the present flag and set reserved bits (the
+    /// removed imbuing level) are rejected, never clamped or ignored.
+    /// </summary>
     public readonly bool TryGetImbue(out EquipmentImbue imbue, out string error)
     {
         imbue = default;
         error = null;
         if (!HasImbue) return true;
-        EquipmentImbue raw = Imbue;
-        int level = (_word1 >> ImbueLevelShift) & ImbueLevelMask;
-        if (level == 0)
+        if (((_word1 >> ImbueReservedShift) & ImbueReservedMask) != 0)
         {
-            error = "Equipment unit record carries an imbuing element without a level.";
+            error = "Equipment unit record carries reserved imbuing bits (imbuings have no level).";
             return false;
         }
 
-        if (level > EquipmentImbue.MaxLevel)
+        if ((_word1 & ImbuePresentBit) == 0)
         {
-            error = $"Equipment unit record carries imbuing level {level}; an imbuing level is {EquipmentImbue.MinLevel} to {EquipmentImbue.MaxLevel}.";
+            error = "Equipment unit record carries an imbuing element without the imbuing flag.";
             return false;
         }
 
-        imbue = raw;
+        imbue = Imbue;
         return true;
     }
 
@@ -98,7 +96,7 @@ public struct EquipmentUnitNetworkData : INetworkStruct, IEquatable<EquipmentUni
 
     /// <summary>
     /// Encodes a weapon: its scaling, up to the weapon maximum of sockets and its elemental imbuing (carried by
-    /// <paramref name="modifiers"/>). Whether the template may be imbued (magic and training weapons may not) is decided by
+    /// <paramref name="modifiers"/>). Whether the template may be imbued (training weapons may not) is decided by
     /// <see cref="TryValidateFor"/> and <see cref="LootEntry.TryToUnitRecord"/>, which hold the template.
     /// </summary>
     public static bool TryCreateWeapon(in WeaponInstanceModifiers modifiers, CharacterAttribute naturalAttribute,
@@ -125,7 +123,7 @@ public struct EquipmentUnitNetworkData : INetworkStruct, IEquatable<EquipmentUni
 
     /// <summary>
     /// Encodes a shield or armor piece with its elemental imbuing (<see cref="EquipmentImbue.None"/> for none). The imbuing is
-    /// validated (a defined element, a level 1 to 4) and must be allowed for the kind; it never travels beside a level the kind
+    /// validated (a defined element) and must be allowed for the kind; it never travels beside a level the kind
     /// does not have. A weapon keeps its imbuing inside its <see cref="WeaponInstanceModifiers"/> (<see cref="TryCreateWeapon"/>).
     /// </summary>
     public static bool TryCreate(GemSocketPieceKind kind, in GemSocketSet sockets, int armorUpgradeLevel, EquipmentImbue imbue,
@@ -229,7 +227,7 @@ public struct EquipmentUnitNetworkData : INetworkStruct, IEquatable<EquipmentUni
         if (!decoded) return false;
         if (HasImbue && !GemImbuingRules.IsEligible(definition))
         {
-            error = $"'{definition.LootId.Value}' cannot carry an elemental imbuing (magic and training weapons are excluded).";
+            error = $"'{definition.LootId.Value}' cannot carry an elemental imbuing (training weapons are excluded).";
             return false;
         }
 
@@ -353,7 +351,7 @@ public struct EquipmentUnitNetworkData : INetworkStruct, IEquatable<EquipmentUni
         }
 
         if (!TryGetImbue(out EquipmentImbue decodedImbue, out error)) return false;
-        if (decodedImbue.IsPresent && !GemImbuingRules.IsEligiblePiece(kind, isMagicWeapon: false))
+        if (decodedImbue.IsPresent && !GemImbuingRules.IsEligiblePiece(kind))
         {
             error = $"Equipment unit record carries an elemental imbuing, but a {kind} cannot be imbued.";
             return false;
@@ -400,7 +398,7 @@ public struct EquipmentUnitNetworkData : INetworkStruct, IEquatable<EquipmentUni
         bits = 0;
         if (!imbue.TryValidate(out error)) return false;
         if (!imbue.IsPresent) return true;
-        if (!GemImbuingRules.IsEligiblePiece(kind, isMagicWeapon: false))
+        if (!GemImbuingRules.IsEligiblePiece(kind))
         {
             error = $"A {kind} cannot carry an elemental imbuing.";
             return false;
@@ -420,7 +418,7 @@ public struct EquipmentUnitNetworkData : INetworkStruct, IEquatable<EquipmentUni
             return false;
         }
 
-        bits = (imbue.Level << ImbueLevelShift) | (index << ImbueElementShift);
+        bits = ImbuePresentBit | (index << ImbueElementShift);
         return true;
     }
 

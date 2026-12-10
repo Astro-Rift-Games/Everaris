@@ -120,7 +120,7 @@ public sealed class ImbueGemRequestJsonTests
     public void TheResult_ParsesTheAuthoritativeListsAndTheOutcome()
     {
         const string body = "{\"stash\":[],\"loadout\":[],\"revision\":8,\"alreadySecured\":false," +
-            "\"imbue\":{\"element\":\"FIRE\",\"level\":2},\"replacedImbue\":{\"element\":\"ICE\",\"level\":4}," +
+            "\"imbue\":{\"element\":\"FIRE\"},\"replacedImbue\":{\"element\":\"ICE\"}," +
             "\"consumedGemInstanceId\":\"" + GemId + "\",\"goldSpent\":150,\"currency\":350}";
 
         var result = JsonConvert.DeserializeObject<GemOperationResult>(body);
@@ -131,21 +131,19 @@ public sealed class ImbueGemRequestJsonTests
         Assert.That(result.currency, Is.EqualTo(350));
         Assert.That(result.consumedGemInstanceId, Is.EqualTo(GemId));
         Assert.That(result.imbue.element, Is.EqualTo("FIRE"));
-        Assert.That(result.imbue.level, Is.EqualTo(2));
         Assert.That(result.replacedImbue.element, Is.EqualTo("ICE"));
-        Assert.That(result.replacedImbue.level, Is.EqualTo(4));
         Assert.That(result.imbue.TryToImbue(out EquipmentImbue applied, out string error), Is.True, error);
-        Assert.That(applied, Is.EqualTo(new EquipmentImbue(ImbueElement.Fire, 2)));
+        Assert.That(applied, Is.EqualTo(new EquipmentImbue(ImbueElement.Fire)));
     }
 
     [Test]
     public void TheResult_WithoutAReplacedImbuing_LeavesItNull_AndAReplayKeepsTheSameOutcome()
     {
         var first = JsonConvert.DeserializeObject<GemOperationResult>(
-            "{\"stash\":[],\"loadout\":[],\"revision\":8,\"imbue\":{\"element\":\"TOXIC\",\"level\":1},\"consumedGemInstanceId\":\"" + GemId + "\"," +
+            "{\"stash\":[],\"loadout\":[],\"revision\":8,\"imbue\":{\"element\":\"TOXIC\"},\"consumedGemInstanceId\":\"" + GemId + "\"," +
             "\"goldSpent\":50,\"currency\":50}");
         var replay = JsonConvert.DeserializeObject<GemOperationResult>(
-            "{\"stash\":[],\"loadout\":[],\"revision\":8,\"alreadySecured\":true,\"imbue\":{\"element\":\"TOXIC\",\"level\":1}," +
+            "{\"stash\":[],\"loadout\":[],\"revision\":8,\"alreadySecured\":true,\"imbue\":{\"element\":\"TOXIC\"}," +
             "\"consumedGemInstanceId\":\"" + GemId + "\",\"goldSpent\":50,\"currency\":50}");
 
         Assert.That(first.replacedImbue, Is.Null);
@@ -159,13 +157,12 @@ public sealed class ImbueGemRequestJsonTests
     public void TheResultOfAnEquippedPiece_ParsesItsPreparedEquipmentWithTheImbuing()
     {
         var result = JsonConvert.DeserializeObject<GemOperationResult>(
-            "{\"stash\":[],\"loadout\":[],\"revision\":5,\"imbue\":{\"element\":\"ICE\",\"level\":3},\"goldSpent\":350,\"currency\":10," +
+            "{\"stash\":[],\"loadout\":[],\"revision\":5,\"imbue\":{\"element\":\"ICE\"},\"goldSpent\":350,\"currency\":10," +
             "\"preparedEquipment\":{\"weaponSlot1\":null,\"weaponSlot2\":null,\"helmet\":null,\"armor\":{\"lootId\":\"placeholder_armor\"," +
-            "\"instance\":{\"instanceId\":\"" + PieceId + "\",\"modifiers\":{\"upgradeLevel\":0,\"imbue\":{\"element\":\"ICE\",\"level\":3}}}},\"gloves\":null,\"boots\":null}}");
+            "\"instance\":{\"instanceId\":\"" + PieceId + "\",\"modifiers\":{\"upgradeLevel\":0,\"imbue\":{\"element\":\"ICE\"}}}},\"gloves\":null,\"boots\":null}}");
 
         Assert.That(result.preparedEquipment.Get(EquipmentSlot.Armor), Is.EqualTo("placeholder_armor"));
         Assert.That(result.preparedEquipment.instances[EquipmentSlot.Armor].modifiers.imbue.element, Is.EqualTo("ICE"));
-        Assert.That(result.preparedEquipment.instances[EquipmentSlot.Armor].modifiers.imbue.level, Is.EqualTo(3));
     }
 
     [Test]

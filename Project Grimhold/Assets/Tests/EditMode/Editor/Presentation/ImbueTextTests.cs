@@ -1,6 +1,7 @@
 #if UNITY_EDITOR && UNITY_INCLUDE_TESTS
 using System;
 using System.Linq;
+using System.Text.RegularExpressions;
 using Grimhold.Backend;
 using NUnit.Framework;
 
@@ -14,7 +15,9 @@ namespace Tests.EditMode.Presentation
     {
         private static readonly MerchantGemOperation[] AllModes = Enum.GetValues(typeof(MerchantGemOperation)).Cast<MerchantGemOperation>().ToArray();
 
-        // --- Element, level and effect ---------------------------------------------------------------------------------
+        // --- Element and effect (an imbuing has no level, TASK-363 S2) -------------------------------------------------
+
+        private static readonly ImbueElement[] Elements = { ImbueElement.Fire, ImbueElement.Ice, ImbueElement.Lightning, ImbueElement.Toxic };
 
         [TestCase(ImbueElement.Fire, "Fuego")]
         [TestCase(ImbueElement.Ice, "Hielo")]
@@ -24,43 +27,80 @@ namespace Tests.EditMode.Presentation
         public void ElementName_IsTheSpanishName(ImbueElement element, string expected) =>
             Assert.That(ImbueText.ElementName(element), Is.EqualTo(expected));
 
-        [TestCase(1, "I")]
-        [TestCase(2, "II")]
-        [TestCase(3, "III")]
-        [TestCase(4, "IV")]
-        [TestCase(0, "")]
-        [TestCase(5, "")]
-        public void Roman_CoversTheFourLevelsAndNothingElse(int level, string expected) =>
-            Assert.That(ImbueText.Roman(level), Is.EqualTo(expected));
+        [TestCase(ImbueElement.Fire, "Fuego")]
+        [TestCase(ImbueElement.Ice, "Hielo")]
+        [TestCase(ImbueElement.Lightning, "Electricidad")]
+        [TestCase(ImbueElement.Toxic, "Tóxico")]
+        public void Name_IsJustTheElement_BecauseAnImbuingHasNoLevel(ImbueElement element, string expected) =>
+            Assert.That(ImbueText.Name(new EquipmentImbue(element)), Is.EqualTo(expected));
 
-        [Test]
-        public void Name_JoinsTheElementAndTheRomanLevel() =>
-            Assert.That(ImbueText.Name(new EquipmentImbue(ImbueElement.Fire, 2)), Is.EqualTo("Fuego II"));
-
-        [TestCase(ImbueElement.Fire, 1, true, "+5% de daño de Fuego")]
-        [TestCase(ImbueElement.Ice, 2, true, "+9% de daño de Hielo")]
-        [TestCase(ImbueElement.Lightning, 3, true, "+12% de daño de Electricidad")]
-        [TestCase(ImbueElement.Toxic, 4, true, "+14% de daño de Tóxico")]
-        [TestCase(ImbueElement.Fire, 1, false, "+5% de resistencia a Fuego")]
-        [TestCase(ImbueElement.Ice, 2, false, "+9% de resistencia a Hielo")]
-        [TestCase(ImbueElement.Lightning, 3, false, "+12% de resistencia a Electricidad")]
-        [TestCase(ImbueElement.Toxic, 4, false, "+14% de resistencia a Tóxico")]
-        public void Effect_IsDamageOnAWeapon_AndResistanceOnAShieldOrArmor(ImbueElement element, int level, bool weapon, string expected) =>
-            Assert.That(ImbueText.Effect(new EquipmentImbue(element, level), weapon), Is.EqualTo(expected));
-
-        [Test]
-        public void Line_ShowsTheImbuingAndItsEffect()
+        [TestCase(ImbueElement.Fire, "+12% de daño de Fuego", "+15% de resistencia a Fuego")]
+        [TestCase(ImbueElement.Ice, "+12% de daño de Hielo", "+15% de resistencia a Hielo")]
+        [TestCase(ImbueElement.Lightning, "+12% de daño de Electricidad", "+15% de resistencia a Electricidad")]
+        [TestCase(ImbueElement.Toxic, "+12% de daño de Tóxico", "+15% de resistencia a Tóxico")]
+        public void Effect_IsDamageOnAWeapon_AndResistanceOnAShieldOrArmor(ImbueElement element, string onWeapon, string onDefensivePiece)
         {
-            Assert.That(ImbueText.Line(new EquipmentImbue(ImbueElement.Fire, 2), true), Is.EqualTo("Fuego II (+9% de daño de Fuego)"));
-            Assert.That(ImbueText.Line(new EquipmentImbue(ImbueElement.Ice, 3), false), Is.EqualTo("Hielo III (+12% de resistencia a Hielo)"));
+            Assert.That(ImbueText.Effect(new EquipmentImbue(element), isWeapon: true), Is.EqualTo(onWeapon));
+            Assert.That(ImbueText.Effect(new EquipmentImbue(element), isWeapon: false), Is.EqualTo(onDefensivePiece));
+        }
+
+        [Test]
+        public void Effect_TakesItsPercentFromTheRules_NeverFromALiteralOfItsOwn()
+        {
+            var fire = new EquipmentImbue(ImbueElement.Fire);
+            Assert.That(ImbueText.Effect(fire, true), Does.StartWith($"+{GemImbuingRules.WeaponImbueDamagePercent * 100f:0}%"));
+            Assert.That(ImbueText.Effect(fire, false), Does.StartWith($"+{GemImbuingRules.DefensiveImbueResistance * 100f:0}%"));
+        }
+
+        [Test]
+        public void Line_ShowsTheElementAndItsEffect()
+        {
+            Assert.That(ImbueText.Line(new EquipmentImbue(ImbueElement.Fire), true), Is.EqualTo("Fuego (+12% de daño de Fuego)"));
+            Assert.That(ImbueText.Line(new EquipmentImbue(ImbueElement.Ice), false), Is.EqualTo("Hielo (+15% de resistencia a Hielo)"));
         }
 
         [Test]
         public void Line_OfAnAbsentOrInvalidImbuing_IsEmpty()
         {
-            Assert.That(ImbueText.Line(default, true), Is.Empty);
-            Assert.That(ImbueText.Line(new EquipmentImbue(ImbueElement.Fire, 9), true), Is.Empty, "an invalid level is never worded");
-            Assert.That(ImbueText.Line(new EquipmentImbue(ImbueElement.None, 2), false), Is.Empty);
+            var undefinedElement = new EquipmentImbue((ImbueElement)99);
+            Assert.That(undefinedElement.IsPresent, Is.True, "the fixture must be a present value that does not validate");
+            Assert.That(undefinedElement.TryValidate(out _), Is.False);
+
+            foreach (bool weapon in new[] { true, false })
+            {
+                Assert.That(ImbueText.Line(EquipmentImbue.None, weapon), Is.Empty, "absent");
+                Assert.That(ImbueText.Line(new EquipmentImbue(ImbueElement.None), weapon), Is.Empty, "no element is no imbuing");
+                Assert.That(ImbueText.Line(undefinedElement, weapon), Is.Empty, "an undefined element is never worded");
+                Assert.That(ImbueText.Name(undefinedElement), Is.Empty);
+                Assert.That(ImbueText.Effect(undefinedElement, weapon), Is.Empty);
+            }
+        }
+
+        [Test]
+        public void NoImbueText_CarriesALevel_ForAnyElementOrPieceKind()
+        {
+            var replaced = new EquipmentImbue(ImbueElement.Toxic);
+            foreach (ImbueElement element in Elements)
+            foreach (bool weapon in new[] { true, false })
+            {
+                var imbue = new EquipmentImbue(element);
+                ImbueCopyAssert.HasNoLevelWording(ImbueText.Name(imbue));
+                ImbueCopyAssert.HasNoLevelWording(ImbueText.Effect(imbue, weapon));
+                ImbueCopyAssert.HasNoLevelWording(ImbueText.Line(imbue, weapon));
+                ImbueCopyAssert.HasNoLevelWording(string.Join("\n",
+                    MerchantGemOperationText.ImbuePreviewLines(imbue, weapon, GemImbuingRules.ImbueGoldCost, "Gema", default)));
+                ImbueCopyAssert.HasNoLevelWording(string.Join("\n",
+                    MerchantGemOperationText.ImbuePreviewLines(imbue, weapon, GemImbuingRules.ImbueGoldCost, "Gema", replaced)));
+            }
+        }
+
+        [Test]
+        public void TheLevelDetector_FlagsNumeralsAndTheWordNivel_ButNotWordsThatStartWithI()
+        {
+            foreach (string leveled in new[] { "Fuego II", "Imbución de Hielo III (+12%)", "Hielo IV", "Fuego I", "el nivel de la imbución", "Nivel 2" })
+                Assert.That(ImbueCopyAssert.HasLevelWording(leveled), Is.True, leveled);
+            foreach (string clean in new[] { "Imbución elemental", "Inventario lleno", "Fuego (+15% de resistencia a Fuego)" })
+                Assert.That(ImbueCopyAssert.HasLevelWording(clean), Is.False, clean);
         }
 
         // --- Every mode has its own text (no mode falls into another one) -----------------------------------------------
@@ -154,7 +194,7 @@ namespace Tests.EditMode.Presentation
             Assert.That(MerchantGemOperationText.FailureMessage(BackendErrorUtility.GemNotElemental),
                 Is.EqualTo("La gema debe ser elemental: Fuego, Hielo, Electricidad o Tóxico"));
             Assert.That(MerchantGemOperationText.FailureMessage(BackendErrorUtility.ImbuePieceNotEligible),
-                Is.EqualTo("Esta pieza no se puede imbuir: solo armas físicas, escudos y armaduras"));
+                Is.EqualTo("Esta pieza no se puede imbuir: solo armas, escudos y armaduras, salvo las armas de entrenamiento"));
             Assert.That(MerchantGemOperationText.FailureMessage("GEM_NOT_ELEMENTAL"), Is.Not.EqualTo("No se pudo completar la operación. Vuelve a iniciar sesión o contacta con soporte."));
             Assert.That(MerchantGemOperationText.FailureMessage("IMBUE_PIECE_NOT_ELIGIBLE"), Is.Not.EqualTo("No se pudo completar la operación. Vuelve a iniciar sesión o contacta con soporte."));
         }
@@ -182,7 +222,7 @@ namespace Tests.EditMode.Presentation
             Assert.That(MerchantGemOperationText.ImbueBlockMessage(GemImbuingRules.Reason.NotElementalGem, 0),
                 Is.EqualTo("La gema debe ser elemental: Fuego, Hielo, Electricidad o Tóxico"));
             Assert.That(MerchantGemOperationText.ImbueBlockMessage(GemImbuingRules.Reason.PieceNotEligible, 0),
-                Is.EqualTo("Esta pieza no se puede imbuir: solo armas físicas, escudos y armaduras"));
+                Is.EqualTo("Esta pieza no se puede imbuir: solo armas, escudos y armaduras, salvo las armas de entrenamiento"));
             Assert.That(MerchantGemOperationText.ImbueBlockMessage(GemImbuingRules.Reason.InsufficientGold, 200), Is.EqualTo("Oro insuficiente: te faltan 200 Oro"));
             Assert.That(MerchantGemOperationText.ImbueBlockMessage(GemImbuingRules.Reason.MigrationRequired, 0),
                 Is.EqualTo("Tu inventario usa una versión antigua y no admite esta operación. Avisa al equipo."));
@@ -195,13 +235,13 @@ namespace Tests.EditMode.Presentation
         [Test]
         public void ImbuePreviewLines_ShowResultEffectCostAndTheConsumedGem()
         {
-            var lines = MerchantGemOperationText.ImbuePreviewLines(new EquipmentImbue(ImbueElement.Ice, 2), true, 150, "Esquirla de Hielo", default);
+            var lines = MerchantGemOperationText.ImbuePreviewLines(new EquipmentImbue(ImbueElement.Ice), true, 350, "Esquirla de Hielo", default);
 
             Assert.That(lines, Is.EqualTo(new[]
             {
-                "Resultado: Hielo II",
-                "Efecto: +9% de daño de Hielo",
-                "Costo: 150 Oro",
+                "Resultado: Hielo",
+                "Efecto: +12% de daño de Hielo",
+                "Costo: 350 Oro",
                 "Se consume: Esquirla de Hielo",
                 "La imbución dura hasta que la reemplaces o la pieza se destruya."
             }));
@@ -210,27 +250,43 @@ namespace Tests.EditMode.Presentation
         [Test]
         public void ImbuePreviewLines_OnAShieldOrArmor_SayResistance()
         {
-            var lines = MerchantGemOperationText.ImbuePreviewLines(new EquipmentImbue(ImbueElement.Toxic, 4), false, 700, "Tóxico Perfecta", default);
+            var lines = MerchantGemOperationText.ImbuePreviewLines(new EquipmentImbue(ImbueElement.Toxic), false, 350, "Gema de Tóxico", default);
 
-            Assert.That(lines[1], Is.EqualTo("Efecto: +14% de resistencia a Tóxico"));
+            Assert.That(lines[1], Is.EqualTo("Efecto: +15% de resistencia a Tóxico"));
         }
 
         [Test]
         public void ImbuePreviewLines_WarnThatAReplacedImbuingIsLostWithoutRefund()
         {
             var lines = MerchantGemOperationText.ImbuePreviewLines(
-                new EquipmentImbue(ImbueElement.Ice, 1), true, 50, "Fragmento de Hielo", new EquipmentImbue(ImbueElement.Fire, 3));
+                new EquipmentImbue(ImbueElement.Ice), true, 350, "Gema de Hielo", new EquipmentImbue(ImbueElement.Fire));
 
             Assert.That(lines, Is.EqualTo(new[]
             {
-                "Resultado: Hielo I",
-                "Efecto: +5% de daño de Hielo",
-                "Costo: 50 Oro",
-                "Se consume: Fragmento de Hielo",
+                "Resultado: Hielo",
+                "Efecto: +12% de daño de Hielo",
+                "Costo: 350 Oro",
+                "Se consume: Gema de Hielo",
                 "La imbución dura hasta que la reemplaces o la pieza se destruya.",
-                "Advertencia: reemplaza la imbución Fuego III; se pierden su elemento y nivel sin devolución."
+                "Advertencia: reemplaza la imbución de Fuego; se pierde su elemento sin devolución."
             }));
         }
+    }
+
+    /// <summary>
+    /// TASK-363 S2: an imbuing has no level, so no player-facing imbuing string may carry a Roman numeral (I to IV, as a whole
+    /// word) or the word "nivel". Shared by every presentation test that words an imbuing.
+    /// </summary>
+    internal static class ImbueCopyAssert
+    {
+        // Roman numerals are matched case-sensitively; a lower-case "i" or "ii" is never a numeral, "nivel" is matched in any case.
+        private static readonly Regex Numeral = new(@"\b(?:I{1,3}|IV)\b", RegexOptions.CultureInvariant);
+        private static readonly Regex Word = new(@"\bnivel(?:es)?\b", RegexOptions.IgnoreCase | RegexOptions.CultureInvariant);
+
+        public static bool HasLevelWording(string text) => text != null && (Numeral.IsMatch(text) || Word.IsMatch(text));
+
+        public static void HasNoLevelWording(string text) =>
+            Assert.That(HasLevelWording(text), Is.False, $"an imbuing has no level, but the copy reads: \"{text}\"");
     }
 }
 #endif

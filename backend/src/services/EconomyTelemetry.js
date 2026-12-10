@@ -139,15 +139,15 @@ function recordGemFusion(character, { inputLootId, outputLootId, gold }) {
 
 /**
  * Records a committed Blacksmith imbuing (TASK-348): the Gold sink and what was imbued,
- * { gemLootId, pieceLootId, element, level, gold, replaced } (`replaced`: the piece already carried an imbuing).
+ * { gemLootId, pieceLootId, element, gold, replaced } (`replaced`: the piece already carried an imbuing). An imbuing has no level (TASK-363).
  */
-function recordGemImbue(character, { gemLootId, pieceLootId, element, level, gold, replaced }) {
+function recordGemImbue(character, { gemLootId, pieceLootId, element, gold, replaced }) {
   return record({
     characterId: character._id,
     operation: 'gem_imbue',
     gold: [{ direction: 'spent', category: 'gem_imbue', amount: gold }],
     balanceAfter: character.inventory?.currency,
-    details: { gemLootId, pieceLootId, element, level, replaced }
+    details: { gemLootId, pieceLootId, element, replaced }
   });
 }
 

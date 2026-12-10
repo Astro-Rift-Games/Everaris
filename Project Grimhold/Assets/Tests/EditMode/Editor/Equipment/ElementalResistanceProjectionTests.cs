@@ -40,17 +40,17 @@ namespace Tests.EditMode.Equipment
         [TearDown]
         public void TearDown() => EquipmentTestContent.Cleanup();
 
-        private static EquipmentUnitNetworkData PieceRecord(GemSocketPieceKind kind, ImbueElement element, int level)
+        private static EquipmentUnitNetworkData PieceRecord(GemSocketPieceKind kind, ImbueElement element)
         {
-            Assert.That(EquipmentUnitNetworkData.TryCreate(kind, default, 0, new EquipmentImbue(element, level), Catalog,
+            Assert.That(EquipmentUnitNetworkData.TryCreate(kind, default, 0, new EquipmentImbue(element), Catalog,
                 out EquipmentUnitNetworkData record, out string error), Is.True, error);
             return record;
         }
 
-        private static EquipmentUnitNetworkData WeaponRecord(ImbueElement element, int level)
+        private static EquipmentUnitNetworkData WeaponRecord(ImbueElement element)
         {
             Assert.That(WeaponInstanceModifiers.TryCreate(default, default, CharacterAttribute.Strength, default,
-                new EquipmentImbue(element, level), out WeaponInstanceModifiers modifiers, out string error), Is.True, error);
+                new EquipmentImbue(element), out WeaponInstanceModifiers modifiers, out string error), Is.True, error);
             Assert.That(EquipmentUnitNetworkData.TryCreateWeapon(modifiers, CharacterAttribute.Strength, Catalog,
                 out EquipmentUnitNetworkData record, out error), Is.True, error);
             return record;
@@ -75,7 +75,7 @@ namespace Tests.EditMode.Equipment
         public void PlainPieces_GiveNoResistance()
         {
             _source.Equip(EquipmentSlot.Helmet, _helmet, default);
-            _source.Equip(EquipmentSlot.Armor, _armor, PieceRecord(GemSocketPieceKind.Chest, ImbueElement.None, 0));
+            _source.Equip(EquipmentSlot.Armor, _armor, PieceRecord(GemSocketPieceKind.Chest, ImbueElement.None));
             _source.Equip(EquipmentSlot.WeaponSetAOffHand, _shield, default);
 
             Assert.That(Project(WeaponSetSlot.SetA).Get(ImbueElement.Fire), Is.Zero);
@@ -87,24 +87,25 @@ namespace Tests.EditMode.Equipment
         [TestCase(ImbueElement.Toxic)]
         public void AnImbuedArmorPiece_GivesResistanceToItsElementOnly(ImbueElement element)
         {
-            _source.Equip(EquipmentSlot.Helmet, _helmet, PieceRecord(GemSocketPieceKind.Helmet, element, 3));
+            _source.Equip(EquipmentSlot.Helmet, _helmet, PieceRecord(GemSocketPieceKind.Helmet, element));
 
             ElementalResistanceSet set = Project(WeaponSetSlot.SetA);
 
             foreach (ImbueElement other in new[] { ImbueElement.Fire, ImbueElement.Ice, ImbueElement.Lightning, ImbueElement.Toxic })
-                Assert.That(set.Get(other), other == element ? Is.EqualTo(0.12f).Within(0.00001f) : Is.EqualTo(0f), other.ToString());
+                Assert.That(set.Get(other), other == element ? Is.EqualTo(0.15f).Within(0.00001f) : Is.EqualTo(0f), other.ToString());
         }
 
-        [TestCase(1, 0.14f)]
-        [TestCase(2, 0.2604f)]
-        [TestCase(3, 0.363944f)]
-        [TestCase(4, 0.45299184f)]
-        [TestCase(5, 0.5295729824f)]
+        // 1 - 0.85^n, written out (S4): each piece takes its 15% of what the previous ones left.
+        [TestCase(1, 0.15f)]
+        [TestCase(2, 0.2775f)]
+        [TestCase(3, 0.385875f)]
+        [TestCase(4, 0.47799375f)]
+        [TestCase(5, 0.5562946875f)]
         public void OneToFivePieces_OfTheSameElement_CombineMultiplicatively(int pieces, float expected)
         {
             // Four armor pieces and the shield of the active set: five is the most a character can wear.
             var slots = new[] { EquipmentSlot.Helmet, EquipmentSlot.Armor, EquipmentSlot.Gloves, EquipmentSlot.Boots, EquipmentSlot.WeaponSetAOffHand };
-            for (int index = 0; index < pieces; index++) EquipImbued(slots[index], ImbueElement.Fire, 4);
+            for (int index = 0; index < pieces; index++) EquipImbued(slots[index], ImbueElement.Fire);
 
             Assert.That(Project(WeaponSetSlot.SetA).Get(ImbueElement.Fire), Is.EqualTo(expected).Within(0.0001f));
         }
@@ -112,18 +113,18 @@ namespace Tests.EditMode.Equipment
         [Test]
         public void MixedElements_EachCountOnlyForItsOwn()
         {
-            EquipImbued(EquipmentSlot.Helmet, ImbueElement.Fire, 4);
-            EquipImbued(EquipmentSlot.Armor, ImbueElement.Fire, 3);
-            EquipImbued(EquipmentSlot.Gloves, ImbueElement.Ice, 2);
-            EquipImbued(EquipmentSlot.Boots, ImbueElement.Toxic, 1);
-            EquipImbued(EquipmentSlot.WeaponSetAOffHand, ImbueElement.Lightning, 4);
+            EquipImbued(EquipmentSlot.Helmet, ImbueElement.Fire);
+            EquipImbued(EquipmentSlot.Armor, ImbueElement.Fire);
+            EquipImbued(EquipmentSlot.Gloves, ImbueElement.Ice);
+            EquipImbued(EquipmentSlot.Boots, ImbueElement.Toxic);
+            EquipImbued(EquipmentSlot.WeaponSetAOffHand, ImbueElement.Lightning);
 
             ElementalResistanceSet set = Project(WeaponSetSlot.SetA);
 
-            Assert.That(set.Get(ImbueElement.Fire), Is.EqualTo(0.2432f).Within(0.0001f), "1 - 0.86 x 0.88");
-            Assert.That(set.Get(ImbueElement.Ice), Is.EqualTo(0.09f).Within(0.0001f));
-            Assert.That(set.Get(ImbueElement.Toxic), Is.EqualTo(0.05f).Within(0.0001f));
-            Assert.That(set.Get(ImbueElement.Lightning), Is.EqualTo(0.14f).Within(0.0001f));
+            Assert.That(set.Get(ImbueElement.Fire), Is.EqualTo(0.2775f).Within(0.0001f), "1 - 0.85 x 0.85");
+            Assert.That(set.Get(ImbueElement.Ice), Is.EqualTo(0.15f).Within(0.0001f));
+            Assert.That(set.Get(ImbueElement.Toxic), Is.EqualTo(0.15f).Within(0.0001f));
+            Assert.That(set.Get(ImbueElement.Lightning), Is.EqualTo(0.15f).Within(0.0001f));
         }
 
         // ---- the shield counts only in the active Weapon Set (A3) ------------------------------------------------------------------
@@ -131,21 +132,21 @@ namespace Tests.EditMode.Equipment
         [Test]
         public void AShield_CountsWhileItsSetIsActive_AndNotWhileTheOtherSetIs()
         {
-            EquipImbued(EquipmentSlot.WeaponSetAOffHand, ImbueElement.Ice, 4);
-            EquipImbued(EquipmentSlot.Helmet, ImbueElement.Ice, 1);
+            EquipImbued(EquipmentSlot.WeaponSetAOffHand, ImbueElement.Ice);
+            EquipImbued(EquipmentSlot.Helmet, ImbueElement.Ice);
 
-            Assert.That(Project(WeaponSetSlot.SetA, 1).Get(ImbueElement.Ice), Is.EqualTo(1f - 0.86f * 0.95f).Within(0.0001f), "Set A is active.");
-            Assert.That(Project(WeaponSetSlot.SetB, 2).Get(ImbueElement.Ice), Is.EqualTo(0.05f).Within(0.0001f), "Only the helmet: Set B is active.");
-            Assert.That(Project(WeaponSetSlot.None, 3).Get(ImbueElement.Ice), Is.EqualTo(0.05f).Within(0.0001f), "No active set: armor only.");
+            Assert.That(Project(WeaponSetSlot.SetA, 1).Get(ImbueElement.Ice), Is.EqualTo(1f - 0.85f * 0.85f).Within(0.0001f), "Set A is active.");
+            Assert.That(Project(WeaponSetSlot.SetB, 2).Get(ImbueElement.Ice), Is.EqualTo(0.15f).Within(0.0001f), "Only the helmet: Set B is active.");
+            Assert.That(Project(WeaponSetSlot.None, 3).Get(ImbueElement.Ice), Is.EqualTo(0.15f).Within(0.0001f), "No active set: armor only.");
         }
 
         [Test]
         public void AShieldInTheOtherSet_BecomesActiveWithTheSwitch()
         {
-            EquipImbued(EquipmentSlot.WeaponSetBOffHand, ImbueElement.Toxic, 3);
+            EquipImbued(EquipmentSlot.WeaponSetBOffHand, ImbueElement.Toxic);
 
             Assert.That(Project(WeaponSetSlot.SetA, 1).Get(ImbueElement.Toxic), Is.Zero);
-            Assert.That(Project(WeaponSetSlot.SetB, 1).Get(ImbueElement.Toxic), Is.EqualTo(0.12f).Within(0.0001f),
+            Assert.That(Project(WeaponSetSlot.SetB, 1).Get(ImbueElement.Toxic), Is.EqualTo(0.15f).Within(0.0001f),
                 "The same revision with another active set is another key.");
         }
 
@@ -153,9 +154,9 @@ namespace Tests.EditMode.Equipment
         public void AShieldInTheMainHand_IsStillTheShieldOfItsActiveSet()
         {
             // A shield is compatible with any hand slot, and the shield defense reads either hand of the active set.
-            EquipImbued(EquipmentSlot.WeaponSetAMainHand, ImbueElement.Fire, 2);
+            EquipImbued(EquipmentSlot.WeaponSetAMainHand, ImbueElement.Fire);
 
-            Assert.That(Project(WeaponSetSlot.SetA).Get(ImbueElement.Fire), Is.EqualTo(0.09f).Within(0.0001f));
+            Assert.That(Project(WeaponSetSlot.SetA).Get(ImbueElement.Fire), Is.EqualTo(0.15f).Within(0.0001f));
         }
 
         // ---- a weapon never gives resistance: its imbuing is damage ---------------------------------------------------------------------
@@ -163,7 +164,7 @@ namespace Tests.EditMode.Equipment
         [Test]
         public void AnImbuedWeaponInTheMainHand_GivesNoResistance()
         {
-            _source.Equip(EquipmentSlot.WeaponSetAMainHand, _weapon, WeaponRecord(ImbueElement.Fire, 4));
+            _source.Equip(EquipmentSlot.WeaponSetAMainHand, _weapon, WeaponRecord(ImbueElement.Fire));
 
             Assert.That(Project(WeaponSetSlot.SetA).Get(ImbueElement.Fire), Is.Zero);
         }
@@ -172,7 +173,7 @@ namespace Tests.EditMode.Equipment
         public void AnImbuedOneHandedWeaponInTheOffHand_GivesNoResistance()
         {
             // Only a shield counts in the off hand: a one-handed weapon there is a second weapon, not a defense.
-            _source.Equip(EquipmentSlot.WeaponSetAOffHand, _weapon, WeaponRecord(ImbueElement.Fire, 4));
+            _source.Equip(EquipmentSlot.WeaponSetAOffHand, _weapon, WeaponRecord(ImbueElement.Fire));
 
             Assert.That(Project(WeaponSetSlot.SetA).Get(ImbueElement.Fire), Is.Zero);
         }
@@ -182,7 +183,7 @@ namespace Tests.EditMode.Equipment
         [Test]
         public void ASteadyState_ReadsTheRecordsOnce_PerRevisionAndActiveSet()
         {
-            EquipImbued(EquipmentSlot.Helmet, ImbueElement.Fire, 2);
+            EquipImbued(EquipmentSlot.Helmet, ImbueElement.Fire);
             Project(WeaponSetSlot.SetA, 7);
             int reads = _source.RecordReads;
 
@@ -203,10 +204,10 @@ namespace Tests.EditMode.Equipment
         {
             Assert.That(Project(WeaponSetSlot.SetA, 1).Get(ImbueElement.Fire), Is.Zero);
 
-            EquipImbued(EquipmentSlot.Boots, ImbueElement.Fire, 4);
+            EquipImbued(EquipmentSlot.Boots, ImbueElement.Fire);
 
             Assert.That(Project(WeaponSetSlot.SetA, 1).Get(ImbueElement.Fire), Is.Zero, "The old revision is still cached.");
-            Assert.That(Project(WeaponSetSlot.SetA, 2).Get(ImbueElement.Fire), Is.EqualTo(0.14f).Within(0.0001f));
+            Assert.That(Project(WeaponSetSlot.SetA, 2).Get(ImbueElement.Fire), Is.EqualTo(0.15f).Within(0.0001f));
         }
 
         // ---- a record that cannot be read ------------------------------------------------------------------------------------------------
@@ -214,7 +215,7 @@ namespace Tests.EditMode.Equipment
         [Test]
         public void ARecordWithAnInvalidImbuing_FailsExplicitly_NamesTheSlot_AndIsNeverCached()
         {
-            // Level 5 in bits 26 to 28: a record no storing owner accepts.
+            // Bit 28 belongs to the removed imbuing level and stays reserved: a record no storing owner accepts.
             _source.Equip(EquipmentSlot.Gloves, _gloves, EquipmentUnitNetworkData.FromWords(0, 5 << 26));
 
             Assert.That(_projection.TryGet(_source, 1, WeaponSetSlot.SetA, out ElementalResistanceSet set, out string error), Is.False);
@@ -236,15 +237,15 @@ namespace Tests.EditMode.Equipment
 
         // ---- helpers ------------------------------------------------------------------------------------------------------------------------
 
-        private void EquipImbued(EquipmentSlot slot, ImbueElement element, int level)
+        private void EquipImbued(EquipmentSlot slot, ImbueElement element)
         {
             switch (slot)
             {
-                case EquipmentSlot.Helmet: _source.Equip(slot, _helmet, PieceRecord(GemSocketPieceKind.Helmet, element, level)); break;
-                case EquipmentSlot.Armor: _source.Equip(slot, _armor, PieceRecord(GemSocketPieceKind.Chest, element, level)); break;
-                case EquipmentSlot.Gloves: _source.Equip(slot, _gloves, PieceRecord(GemSocketPieceKind.Gloves, element, level)); break;
-                case EquipmentSlot.Boots: _source.Equip(slot, _boots, PieceRecord(GemSocketPieceKind.Boots, element, level)); break;
-                default: _source.Equip(slot, _shield, PieceRecord(GemSocketPieceKind.Shield, element, level)); break;
+                case EquipmentSlot.Helmet: _source.Equip(slot, _helmet, PieceRecord(GemSocketPieceKind.Helmet, element)); break;
+                case EquipmentSlot.Armor: _source.Equip(slot, _armor, PieceRecord(GemSocketPieceKind.Chest, element)); break;
+                case EquipmentSlot.Gloves: _source.Equip(slot, _gloves, PieceRecord(GemSocketPieceKind.Gloves, element)); break;
+                case EquipmentSlot.Boots: _source.Equip(slot, _boots, PieceRecord(GemSocketPieceKind.Boots, element)); break;
+                default: _source.Equip(slot, _shield, PieceRecord(GemSocketPieceKind.Shield, element)); break;
             }
         }
 

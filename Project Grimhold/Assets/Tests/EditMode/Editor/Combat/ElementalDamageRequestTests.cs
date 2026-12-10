@@ -8,15 +8,15 @@ using UnityEngine;
 namespace Tests.EditMode.Combat
 {
     /// <summary>
-    /// TASK-348 S3: the elemental component rides on <see cref="DamageRequest"/> as an element and a level, its base derives from the
+    /// TASK-348 S3: the elemental component rides on <see cref="DamageRequest"/> as an element (imbuings have no level), its base derives from the
     /// request's own amount, <see cref="DamageResult"/> reports the elemental part of the applied total, and the
     /// <see cref="DamageResolver"/> copy keeps it. A request without it is exactly the request of before.
     /// </summary>
     public sealed class ElementalDamageRequestTests
     {
-        private static DamageRequest Request(float amount = 100f, ImbueElement element = ImbueElement.None, int level = 0) =>
+        private static DamageRequest Request(float amount = 100f, ImbueElement element = ImbueElement.None) =>
             new(new EntityId(11), new EntityId(22), amount, DamageType.Physical, Vector2.right, new Vector2(2f, 3f), 7, 4f,
-                elementalElement: element, elementalLevel: level);
+                elementalElement: element);
 
         // ---- DamageRequest ---------------------------------------------------------------------------------------------------
 
@@ -27,51 +27,44 @@ namespace Tests.EditMode.Combat
 
             Assert.That(request.HasElementalComponent, Is.False);
             Assert.That(request.ElementalElement, Is.EqualTo(ImbueElement.None));
-            Assert.That(request.ElementalLevel, Is.Zero);
             Assert.That(request.ElementalBase, Is.Zero);
         }
 
-        [TestCase(ImbueElement.Fire, 1, 5f)]
-        [TestCase(ImbueElement.Ice, 2, 9f)]
-        [TestCase(ImbueElement.Lightning, 3, 12f)]
-        [TestCase(ImbueElement.Toxic, 4, 14f)]
-        public void ARequestWithAnImbuing_CarriesItsElementAndLevel_AndTheBaseIsTheAmountTimesThePercentage(
-            ImbueElement element, int level, float baseFor100)
+        [TestCase(ImbueElement.Fire)]
+        [TestCase(ImbueElement.Ice)]
+        [TestCase(ImbueElement.Lightning)]
+        [TestCase(ImbueElement.Toxic)]
+        public void ARequestWithAnImbuing_CarriesItsElement_AndTheBaseIsTheAmountTimesTheInterimPercentage(ImbueElement element)
         {
-            DamageRequest request = Request(100f, element, level);
+            DamageRequest request = Request(100f, element);
 
             Assert.That(request.HasElementalComponent, Is.True);
             Assert.That(request.ElementalElement, Is.EqualTo(element));
-            Assert.That(request.ElementalLevel, Is.EqualTo(level));
-            Assert.That(request.ElementalBase, Is.EqualTo(baseFor100).Within(0.0001f));
+            Assert.That(request.ElementalBase, Is.EqualTo(12f).Within(0.0001f), "Interim 12% (TASK-367 redefines it).");
         }
 
         [Test]
         public void TheElementalBase_FollowsTheAmountOfTheRequest()
         {
-            Assert.That(Request(40f, ImbueElement.Fire, 4).ElementalBase, Is.EqualTo(5.6f).Within(0.0001f));
-            Assert.That(Request(10f, ImbueElement.Fire, 4).ElementalBase, Is.EqualTo(1.4f).Within(0.0001f));
+            Assert.That(Request(40f, ImbueElement.Fire).ElementalBase, Is.EqualTo(4.8f).Within(0.0001f));
+            Assert.That(Request(10f, ImbueElement.Fire).ElementalBase, Is.EqualTo(1.2f).Within(0.0001f));
         }
 
-        [TestCase(ImbueElement.None, 3)]
-        [TestCase(ImbueElement.Fire, 0)]
-        [TestCase(ImbueElement.Fire, 5)]
-        [TestCase(ImbueElement.Fire, -1)]
-        [TestCase((ImbueElement)99, 2)]
-        public void APairThatIsNotAValidElementAndLevel_IsNoElementalComponentAtAll(ImbueElement element, int level)
+        [TestCase(ImbueElement.None)]
+        [TestCase((ImbueElement)99)]
+        public void AnElementThatIsNotDefined_IsNoElementalComponentAtAll(ImbueElement element)
         {
-            DamageRequest request = Request(100f, element, level);
+            DamageRequest request = Request(100f, element);
 
             Assert.That(request.HasElementalComponent, Is.False);
             Assert.That(request.ElementalElement, Is.EqualTo(ImbueElement.None), "Never half an imbuing.");
-            Assert.That(request.ElementalLevel, Is.Zero);
             Assert.That(request.ElementalBase, Is.Zero);
         }
 
         [Test]
         public void TheOtherFieldsOfTheRequest_AreUnchanged()
         {
-            DamageRequest request = Request(100f, ImbueElement.Ice, 2);
+            DamageRequest request = Request(100f, ImbueElement.Ice);
 
             Assert.That(request.Amount, Is.EqualTo(100f));
             Assert.That(request.DamageType, Is.EqualTo(DamageType.Physical));
@@ -140,11 +133,10 @@ namespace Tests.EditMode.Combat
                 var target = new Target();
                 registry.TryRegisterEntity(target.Id, target, Array.Empty<Collider2D>());
 
-                DamageResult result = resolver.Resolve(Request(100f, ImbueElement.Toxic, 3));
+                DamageResult result = resolver.Resolve(Request(100f, ImbueElement.Toxic));
 
                 Assert.That(result.IsApplied, Is.True);
                 Assert.That(target.LastRequest.ElementalElement, Is.EqualTo(ImbueElement.Toxic));
-                Assert.That(target.LastRequest.ElementalLevel, Is.EqualTo(3));
                 Assert.That(target.LastRequest.ElementalBase, Is.EqualTo(12f).Within(0.0001f));
                 Assert.That(target.LastRequest.Amount, Is.EqualTo(100f));
             }
@@ -199,13 +191,12 @@ namespace Tests.EditMode.Combat
                 };
                 resolver.FriendlyFireEnabled = () => true;
 
-                resolver.Resolve(Request(100f, ImbueElement.Fire, 4));
+                resolver.Resolve(Request(100f, ImbueElement.Fire));
 
                 Assert.That(target.LastRequest.IsAllyDirectDamage, Is.True);
                 Assert.That(target.LastRequest.Amount, Is.EqualTo(50f));
                 Assert.That(target.LastRequest.ElementalElement, Is.EqualTo(ImbueElement.Fire));
-                Assert.That(target.LastRequest.ElementalLevel, Is.EqualTo(4));
-                Assert.That(target.LastRequest.ElementalBase, Is.EqualTo(7f).Within(0.0001f), "14% of the scaled 50, not of the original 100.");
+                Assert.That(target.LastRequest.ElementalBase, Is.EqualTo(6f).Within(0.0001f), "12% of the scaled 50, not of the original 100.");
             }
             finally
             {
@@ -230,7 +221,7 @@ namespace Tests.EditMode.Combat
                 var target = new Target { Result = new DamageResult(new EntityId(22), true, 17f, 83f, false, DamageFailureReason.None, 5f) };
                 registry.TryRegisterEntity(target.Id, target, Array.Empty<Collider2D>());
 
-                DamageResult result = resolver.Resolve(Request(100f, ImbueElement.Ice, 1));
+                DamageResult result = resolver.Resolve(Request(100f, ImbueElement.Ice));
 
                 Assert.That(result.AppliedDamage, Is.EqualTo(17f));
                 Assert.That(result.ElementalDamage, Is.EqualTo(5f), "The resolver returns the target's result untouched.");

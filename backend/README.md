@@ -976,22 +976,24 @@ Game Design Doc 25 sección 10 (imbución), sección 11 y 12 (operaciones del He
 `GemImbuingRules.cs` y los fija `tests/gem.imbuing.parity.test.js`.
 
 El Herrero consume **una** gema elemental (Fuego `FIRE`, Hielo `ICE`, Electricidad `LIGHTNING`, Tóxico `TOXIC`) y aplica una única
-imbución a una instancia de equipamiento. El nivel y el Oro dependen del tamaño de la gema consumida; el elemento es el de la gema. El
-éxito es del 100 % y el efecto persiste en la instancia hasta que se reemplaza o se destruye.
+imbución a una instancia de equipamiento (TASK-363: la imbución **no tiene niveles**). El elemento es el de la gema; aplicar o reemplazar
+cuesta siempre 350 Oro más esa gema. El éxito es del 100 % y el efecto persiste en la instancia hasta que se reemplaza o se destruye.
 
-| Gema consumida | Nivel | Daño elemental / resistencia | Oro | ObjectValue (provisional, FIX-165) |
-| --- | --- | --- | --- | --- |
-| Fragmento | I | +5 % | 50 | 20 |
-| Esquirla | II | +9 % | 150 | 60 |
-| Gema | III | +12 % | 350 | 180 |
-| Perfecta | IV | +14 % | 700 | 540 |
+| Concepto | Valor |
+| --- | --- |
+| Oro por aplicar o reemplazar | 350 |
+| Gema consumida | una gema elemental del elemento elegido (una sola talla desde TASK-362) |
+| Resistencia de una pieza defensiva imbuida (escudo, armadura) | 15 % a su elemento; `n` piezas activas del mismo elemento dan `1 − 0,85^n`, con tope global del 75 % |
+| Daño elemental de un arma | provisional, 12 % hasta TASK-367 (`WEAPON_IMBUE_DAMAGE_PERCENT`); el backend no lo usa |
+| ObjectValue de la imbución (provisional, FIX-165) | 180 para los cuatro elementos |
 
 ### Modifier `imbue` (schema 6)
 
-`modifiers.imbue = { element, level }` con `element` uno de `FIRE`, `ICE`, `LIGHTNING`, `TOXIC` y `level` un entero de 1 a 4; sin `imbue` la
-pieza no está imbuida. Sólo lo admiten las **armas físicas** (cualquier arma que no sea mágica ni de entrenamiento), los escudos y las
-cuatro piezas de armadura (Helmet, Armor, Gloves, Boots), tanto en el shape almacenado como en el shape de resultado de Raid (mismo
-objeto, sin ids). Un arma mágica o un arma de entrenamiento con `imbue` es `400 INVALID_INVENTORY`; con schema menor que 6 la clave tampoco
+`modifiers.imbue = { element }` con `element` uno de `FIRE`, `ICE`, `LIGHTNING`, `TOXIC`; sin `imbue` la pieza no está
+imbuida. Una clave `level` (el shape anterior a TASK-363) es `400 INVALID_INVENTORY`: los documentos almacenados con ella se corrigen con
+`scripts/migrate_imbue_levels.js` (ver abajo). Lo admiten las **armas físicas y mágicas** (cualquier arma que no sea de entrenamiento), los
+escudos y las cuatro piezas de armadura (Helmet, Armor, Gloves, Boots), tanto en el shape almacenado como en el shape de resultado de Raid
+(mismo objeto, sin ids). Un arma de entrenamiento con `imbue` es `400 INVALID_INVENTORY`; con schema menor que 6 la clave tampoco
 existe (`400 INVALID_INVENTORY`). No ocupa ranuras ni cambia su compatibilidad. La forma canónica de cada pieza no cambia:
 
 | Pieza | Modifiers v6 con imbución |
@@ -1020,10 +1022,10 @@ La pieza se direcciona como en `extract`/`remove`: `pieceList` `stash` o `loadou
 
 | Campo | Contenido |
 | --- | --- |
-| `imbue` | `{ element, level }` que quedó en la pieza |
-| `replacedImbue` | `{ element, level }` anterior; sólo si la pieza ya tenía una imbución (se pierde sin devolución) |
+| `imbue` | `{ element }` que quedó en la pieza |
+| `replacedImbue` | `{ element }` anterior; sólo si la pieza ya tenía una imbución (se pierde sin devolución) |
 | `consumedGemInstanceId` | `instanceId` de la gema consumida |
-| `goldSpent` | Oro cobrado por el tamaño de la gema (50, 150, 350 o 700) |
+| `goldSpent` | Oro cobrado: siempre 350 |
 | `preparedEquipment` | Sólo si la pieza estaba equipada |
 
 La pieza conserva su `instanceId`, sus ranuras, sus gemas instaladas y sus escalados: sólo cambia `imbue`. Las operaciones de modificación
@@ -1041,17 +1043,17 @@ imbución está siempre permitido.
 | 409 | `INSTANCE_MISMATCH` | El slot no contiene esa instancia de una pieza de equipo |
 | 409 | `GEM_NOT_AVAILABLE` | Sin entrada de gema con ese slot, `lootId` e `instanceId` en esa lista |
 | 409 | `GEM_NOT_ELEMENTAL` | **Nuevo.** La gema no es de la familia elemental (convencional o especial) |
-| 409 | `IMBUE_PIECE_NOT_ELIGIBLE` | **Nuevo.** Arma mágica, arma de entrenamiento o pieza que no se puede imbuir |
-| 409 | `INSUFFICIENT_FUNDS` | Oro menor que el del tamaño de la gema |
+| 409 | `IMBUE_PIECE_NOT_ELIGIBLE` | **Nuevo.** Arma de entrenamiento o pieza que no se puede imbuir (un arma mágica sí se puede) |
+| 409 | `INSUFFICIENT_FUNDS` | Oro menor que 350 |
 | 409 | `REVISION_CONFLICT`, `RESERVATION_PENDING`, `TRANSACTION_ID_REUSED` | Como las demás operaciones de gemas |
 
 Orden de comprobaciones: DTO, schema, receipt (repetición), retención, revisión, reserva, pieza (`INSTANCE_MISMATCH`), gema
 (`GEM_NOT_AVAILABLE`, `GEM_NOT_ELEMENTAL`), pieza elegible (`IMBUE_PIECE_NOT_ELIGIBLE`), Oro. Ningún rechazo cambia listas, equipo, Oro,
 receipts ni revisión. Tras el primer commit se registra un evento de telemetría `gem_imbue` (sumidero de Oro `gem_imbue`, detalle
-`{ gemLootId, pieceLootId, element, level, replaced }`); una repetición o un rechazo no registran nada.
+`{ gemLootId, pieceLootId, element, replaced }`); una repetición o un rechazo no registran nada.
 
-**ObjectValue.** `objectValue(lootId, instance)` suma el valor del nivel de la imbución (20, 60, 180 o 540 por nivel I a IV), independiente del
-elemento; reemplazarla cambia el nivel, así que no acumula. Una pieza sin `imbue` vale exactamente lo de antes. La venta al comerciante y la
+**ObjectValue.** `objectValue(lootId, instance)` suma 180 por una imbución vigente, independiente del elemento; reemplazarla deja un
+solo 180, así que no acumula. Una pieza sin `imbue` vale exactamente lo de antes. La venta al comerciante y la
 telemetría usan esa misma función.
 
 ### Cutover (`INVENTORY_IMBUE_PROTOCOL_GATE`)
@@ -1066,6 +1068,23 @@ implica v5, y el flag solo no cambia nada. Con el gate activo se exige el header
 CLIENT_UPGRADE_REQUIRED`, mensaje "Inventory protocol 6 is required.") y un documento v6 (`409 INVENTORY_MIGRATION_REQUIRED`). Con el gate
 apagado el endpoint `gems/imbue` sigue existiendo pero responde `409 INVENTORY_MIGRATION_REQUIRED` a todo personaje que no sea v6, y un header 6 es
 válido con los gates anteriores.
+
+### Eliminación de los niveles (TASK-363)
+
+El shape almacenado cambió de `{ element, level }` a `{ element }` **sin subir** `inventorySchemaVersion` (los schemas 6 y 7 llevan el mismo shape).
+Decisión del owner: la pieza conserva su elemento (15 % de resistencia, 180 de ObjectValue) y no se devuelve nada. Un `{ element, level }`
+almacenado hace inválido todo el documento de inventario hasta migrarlo, así que se despliega en una sola ventana de mantenimiento el
+backend, los clientes y hosts de Unity que ya no conocen el nivel y la migración:
+
+```sh
+node scripts/migrate_imbue_levels.js --help
+node scripts/migrate_imbue_levels.js            # simulación (por defecto): no escribe
+node scripts/migrate_imbue_levels.js --apply    # quita `level` de cada imbuing
+```
+
+Cubre `characters` (stash, loadout, `pendingReservation`, buyback y equipo preparado) y `authoritativeextractionresults`; es idempotente; exige backup
+previo de ambas colecciones y sin tráfico activo, y aborta sin reparar un `imbue` que no sea exactamente `{ element, level 1..4 }`. Los recibos de
+imbuiciones pasadas conservan su resultado histórico.
 
 ### Migración explícita v5 → v6
 

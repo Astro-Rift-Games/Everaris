@@ -28,7 +28,7 @@ namespace Tests.EditMode.Presentation
         // --- Targets and candidates (S2) ---------------------------------------------------------------------------------
 
         [Test]
-        public void Targets_ListEquippedThenInventoryThenStash_OnlyPhysicalWeaponsShieldsAndArmor()
+        public void Targets_ListEquippedThenInventoryThenStash_WeaponsShieldsAndArmor_NeverATrainingWeapon()
         {
             var targets = _fx.Session.Targets();
 
@@ -39,11 +39,43 @@ namespace Tests.EditMode.Presentation
                 ("shield", GemPieceOperationRules.PieceLocation.Stash),
                 ("rapier", GemPieceOperationRules.PieceLocation.Stash)
             }));
-            Assert.That(targets.Select(t => t.LootId.Value), Has.None.EqualTo("magic_wand"), "magic weapons are never imbued");
             Assert.That(targets.Select(t => t.LootId.Value), Has.None.EqualTo("training_dagger"), "training weapons are never imbued");
             Assert.That(targets[0].EquipmentSlot, Is.EqualTo(EquipmentSlot.Armor));
             Assert.That(targets.Skip(1).Select(t => t.Slot), Is.EqualTo(new[] { ImbueFixture.RapierSlot, ImbueFixture.ShieldSlot, ImbueFixture.ImbuedRapierSlot }));
             _fx.AssertUnchanged();
+        }
+
+        [Test]
+        public void Targets_IncludeAMagicWeapon_S6()
+        {
+            _fx.AddMagicWand();
+
+            var targets = _fx.Session.Targets();
+
+            Assert.That(targets.Select(t => (t.LootId.Value, t.Location)), Is.EqualTo(new[]
+            {
+                ("heavy_armor_breastplate", GemPieceOperationRules.PieceLocation.Equipped),
+                ("rapier", GemPieceOperationRules.PieceLocation.Inventory),
+                ("magic_wand", GemPieceOperationRules.PieceLocation.Inventory),
+                ("shield", GemPieceOperationRules.PieceLocation.Stash),
+                ("rapier", GemPieceOperationRules.PieceLocation.Stash)
+            }));
+            Assert.That(targets.Select(t => t.LootId.Value), Has.None.EqualTo("training_dagger"), "training weapons are never imbued");
+        }
+
+        [Test]
+        public void Preview_AMagicWeapon_CanBeImbued_S6()
+        {
+            _fx.AddMagicWand();
+            _fx.Session.SelectPiece(_fx.Piece("magic_wand", ImbueFixture.WandSlot));
+            _fx.Session.SelectGem(_fx.Gem(ImbueFixture.FireGem));
+
+            var preview = _fx.Session.Preview();
+
+            Assert.That(preview.Reason, Is.EqualTo(GemImbuingRules.Reason.None));
+            Assert.That(preview.CanConfirm, Is.True);
+            Assert.That(preview.Result, Is.EqualTo(new EquipmentImbue(ImbueElement.Fire)));
+            Assert.That(preview.GoldCost, Is.EqualTo(350));
         }
 
         [Test]
@@ -82,7 +114,7 @@ namespace Tests.EditMode.Presentation
         }
 
         [Test]
-        public void Preview_AWeaponAndAnElementalGem_ShowsTheSingleSizeLevelThree_TheGold_AndTheConsumedGem()
+        public void Preview_AWeaponAndAnElementalGem_ShowsTheElement_TheFixedGold_AndTheConsumedGem()
         {
             _fx.Session.SelectPiece(_fx.Piece("rapier", ImbueFixture.RapierSlot));
             _fx.Session.SelectGem(_fx.Gem(ImbueFixture.FireGem));
@@ -91,8 +123,8 @@ namespace Tests.EditMode.Presentation
 
             Assert.That(preview.CanConfirm, Is.True);
             Assert.That(preview.Reason, Is.EqualTo(GemImbuingRules.Reason.None));
-            Assert.That(preview.Result, Is.EqualTo(new EquipmentImbue(ImbueElement.Fire, 3)));
-            Assert.That(preview.Rules.Percent, Is.EqualTo(0.12f));
+            Assert.That(preview.Result, Is.EqualTo(new EquipmentImbue(ImbueElement.Fire)));
+            Assert.That(preview.Rules.ObjectValue, Is.EqualTo(180));
             Assert.That(preview.GoldCost, Is.EqualTo(350));
             Assert.That(preview.Gold, Is.EqualTo(500));
             Assert.That(preview.IsWeapon, Is.True);
@@ -115,12 +147,12 @@ namespace Tests.EditMode.Presentation
 
             Assert.That(preview.CanConfirm, Is.True, "replacing is always allowed");
             Assert.That(preview.ReplacesExisting, Is.True);
-            Assert.That(preview.Replaced, Is.EqualTo(new EquipmentImbue(ImbueElement.Fire, 1)));
-            Assert.That(preview.Result, Is.EqualTo(new EquipmentImbue(ImbueElement.Ice, 3)));
+            Assert.That(preview.Replaced, Is.EqualTo(new EquipmentImbue(ImbueElement.Fire)));
+            Assert.That(preview.Result, Is.EqualTo(new EquipmentImbue(ImbueElement.Ice)));
 
             var shield = _fx.Session.Preview(_fx.Piece("shield", ImbueFixture.ShieldSlot), _fx.Gem(ImbueFixture.FireGem));
-            Assert.That(shield.Replaced, Is.EqualTo(new EquipmentImbue(ImbueElement.Ice, 3)));
-            Assert.That(shield.Result, Is.EqualTo(new EquipmentImbue(ImbueElement.Fire, 3)));
+            Assert.That(shield.Replaced, Is.EqualTo(new EquipmentImbue(ImbueElement.Ice)));
+            Assert.That(shield.Result, Is.EqualTo(new EquipmentImbue(ImbueElement.Fire)));
         }
 
         [Test]
@@ -134,7 +166,7 @@ namespace Tests.EditMode.Presentation
             Assert.That(preview.Reason, Is.EqualTo(GemImbuingRules.Reason.InsufficientGold));
             Assert.That(preview.GoldCost, Is.EqualTo(350));
             Assert.That(preview.MissingGold, Is.EqualTo(250));
-            Assert.That(preview.Result, Is.EqualTo(new EquipmentImbue(ImbueElement.Toxic, 3)), "the cost and the result stay visible");
+            Assert.That(preview.Result, Is.EqualTo(new EquipmentImbue(ImbueElement.Toxic)), "the cost and the result stay visible");
         }
 
         [Test]
@@ -149,9 +181,8 @@ namespace Tests.EditMode.Presentation
             Assert.That(preview.CanConfirm, Is.False);
         }
 
-        [TestCase("magic_wand")]
         [TestCase("training_dagger")]
-        public void Preview_AMagicOrTrainingWeapon_IsNotEligible_EvenThoughTheListNeverOffersIt(string loot)
+        public void Preview_ATrainingWeapon_IsNotEligible_EvenThoughTheListNeverOffersIt(string loot)
         {
             var target = _fx.UnlistedWeapon(loot);
 
@@ -177,7 +208,7 @@ namespace Tests.EditMode.Presentation
         [Test]
         public void Select_AnUnlistedPieceOrGem_IsRejected_AndSelectingChangesNothing()
         {
-            var wand = _fx.UnlistedWeapon("magic_wand");
+            var wand = _fx.UnlistedWeapon("training_dagger");
             var swiftness = new TownGemImbueSession.GemCandidate(InventoryList.Loadout, ImbueFixture.SwiftnessSlot,
                 new LootId(ImbueFixture.Swiftness), ImbueFixture.Hex(0x12));
 
@@ -357,7 +388,7 @@ namespace Tests.EditMode.Presentation
             _fx.Session.SelectGem(_fx.Gem(ImbueFixture.FireGem));
             _fx.Session.Begin();
             string transactionId = _fx.Session.Request.transactionId;
-            var imbued = new StashItem(piece.LootId, 1, ImbueFixture.RapierSlot, piece.Instance.WithImbue(new EquipmentImbue(ImbueElement.Fire, 2)));
+            var imbued = new StashItem(piece.LootId, 1, ImbueFixture.RapierSlot, piece.Instance.WithImbue(new EquipmentImbue(ImbueElement.Fire)));
             _fx.Remote.Replies.Enqueue(ImbueRemote.Reply.Success(_fx.Result(
                 loadout: _fx.Store.GetLoadout().Where(i => i.Slot != ImbueFixture.FireGemSlot && i.Slot != ImbueFixture.RapierSlot).Append(imbued),
                 stash: _fx.Store.GetStash(), revision: 8, currency: 350)));
@@ -369,7 +400,7 @@ namespace Tests.EditMode.Presentation
             Assert.That(_fx.Store.RemoteRevision, Is.EqualTo(8));
             Assert.That(_fx.Store.GetCurrency(), Is.EqualTo(350));
             Assert.That(_fx.Store.GetLoadout().Any(i => i.Slot == ImbueFixture.FireGemSlot), Is.False, "the elemental gem is consumed");
-            Assert.That(_fx.Store.GetLoadout().Single(i => i.Slot == ImbueFixture.RapierSlot).Instance.Imbue, Is.EqualTo(new EquipmentImbue(ImbueElement.Fire, 2)));
+            Assert.That(_fx.Store.GetLoadout().Single(i => i.Slot == ImbueFixture.RapierSlot).Instance.Imbue, Is.EqualTo(new EquipmentImbue(ImbueElement.Fire)));
             Assert.That(_fx.Store.GetLoadout().Single(i => i.Slot == ImbueFixture.RapierSlot).Instance.InstanceId, Is.EqualTo(piece.Instance.InstanceId),
                 "the piece keeps its identity");
             Assert.That(_fx.Session.Message, Is.EqualTo("Imbución aplicada; la gema se consumió."));
@@ -384,7 +415,7 @@ namespace Tests.EditMode.Presentation
             _fx.Session.SelectPiece(armor);
             _fx.Session.SelectGem(_fx.Gem(ImbueFixture.IceGem));
             _fx.Session.Begin();
-            var imbuedArmor = armor.Instance.WithImbue(new EquipmentImbue(ImbueElement.Ice, 1), GemSocketPieceKind.Chest);
+            var imbuedArmor = armor.Instance.WithImbue(new EquipmentImbue(ImbueElement.Ice), GemSocketPieceKind.Chest);
             var prepared = default(PreparedEquipmentLoadout).With(EquipmentSlot.Armor, armor.LootId, imbuedArmor);
             _fx.Remote.Replies.Enqueue(ImbueRemote.Reply.Success(_fx.Result(
                 loadout: _fx.Store.GetLoadout().Where(i => i.Slot != ImbueFixture.IceGemSlot), stash: _fx.Store.GetStash(),
@@ -392,7 +423,7 @@ namespace Tests.EditMode.Presentation
 
             await _fx.Session.ConfirmAsync();
 
-            Assert.That(_fx.Store.GetPreparedEquipment().GetInstance(EquipmentSlot.Armor).Imbue, Is.EqualTo(new EquipmentImbue(ImbueElement.Ice, 1)));
+            Assert.That(_fx.Store.GetPreparedEquipment().GetInstance(EquipmentSlot.Armor).Imbue, Is.EqualTo(new EquipmentImbue(ImbueElement.Ice)));
             Assert.That(_fx.Store.GetCurrency(), Is.EqualTo(450));
             Assert.That(_fx.Store.RemoteRevision, Is.EqualTo(8));
             Assert.That(_fx.Session.MessageKind, Is.EqualTo(UpgradeFeedbackKind.Success));
@@ -454,7 +485,7 @@ namespace Tests.EditMode.Presentation
         }
 
         [TestCase("GEM_NOT_ELEMENTAL", "La gema debe ser elemental: Fuego, Hielo, Electricidad o Tóxico")]
-        [TestCase("IMBUE_PIECE_NOT_ELIGIBLE", "Esta pieza no se puede imbuir: solo armas físicas, escudos y armaduras")]
+        [TestCase("IMBUE_PIECE_NOT_ELIGIBLE", "Esta pieza no se puede imbuir: solo armas, escudos y armaduras, salvo las armas de entrenamiento")]
         [TestCase("INSUFFICIENT_FUNDS", "Oro insuficiente para esta operación")]
         [TestCase("INSTANCE_MISMATCH", "El objeto ya no está disponible")]
         [TestCase("GEM_NOT_AVAILABLE", "El objeto ya no está disponible")]
@@ -495,7 +526,7 @@ namespace Tests.EditMode.Presentation
             Assert.That(_fx.Session.CanRetry, Is.True, _fx.Session.Message);
             Assert.That(_fx.Session.Message, Is.EqualTo(reconcileSucceeds ? MerchantGemOperationText.UnconfirmedMessage : MerchantGemOperationText.UnsyncedMessage));
 
-            var imbued = new StashItem(piece.LootId, 1, ImbueFixture.RapierSlot, piece.Instance.WithImbue(new EquipmentImbue(ImbueElement.Fire, 2)));
+            var imbued = new StashItem(piece.LootId, 1, ImbueFixture.RapierSlot, piece.Instance.WithImbue(new EquipmentImbue(ImbueElement.Fire)));
             _fx.Remote.Replies.Enqueue(ImbueRemote.Reply.Success(_fx.Result(
                 loadout: _fx.Store.GetLoadout().Where(i => i.Slot != ImbueFixture.FireGemSlot && i.Slot != ImbueFixture.RapierSlot).Append(imbued),
                 stash: _fx.Store.GetStash(), revision: 8, currency: 350, alreadySecured: true)));
@@ -579,7 +610,7 @@ namespace Tests.EditMode.Presentation
 
     /// <summary>
     /// Shared fixture of the imbuing tests: a schema 6 profile with 500 Gold at revision 7, an equipped armor piece, physical, magic
-    /// and training weapons, a shield (imbued Ice III), an imbued Stash rapier (Fire I), two elemental gems (Fire, Ice) in the Inventory, a
+    /// and training weapons, a shield (imbued Ice), an imbued Stash rapier (imbued Fire), two elemental gems (Fire, Ice) in the Inventory, a
     /// non-elemental one and a Toxic gem in the Stash (elementals have a single size, TASK-362).
     /// </summary>
     internal sealed class ImbueFixture : IDisposable
@@ -616,11 +647,10 @@ namespace Tests.EditMode.Presentation
             next.Loadout.Add(GemItem(IceGem, IceGemSlot, 0x11));
             next.Loadout.Add(GemItem(Swiftness, SwiftnessSlot, 0x12));
             next.Loadout.Add(new StashItem(new LootId("rapier"), 1, RapierSlot, Weapon("rapier", 0x101)));
-            next.Loadout.Add(new StashItem(new LootId("magic_wand"), 1, WandSlot, Weapon("magic_wand", 0x102)));
             next.Loadout.Add(new StashItem(new LootId("training_dagger"), 1, TrainingSlot, Weapon("training_dagger", 0x103)));
             next.Stash.Add(GemItem(ToxicGem, StashToxicGemSlot, 0x13));
-            next.Stash.Add(new StashItem(new LootId("shield"), 1, ShieldSlot, Shield(0x105, new EquipmentImbue(ImbueElement.Ice, 3))));
-            next.Stash.Add(new StashItem(new LootId("rapier"), 1, ImbuedRapierSlot, Weapon("rapier", 0x106, new EquipmentImbue(ImbueElement.Fire, 1))));
+            next.Stash.Add(new StashItem(new LootId("shield"), 1, ShieldSlot, Shield(0x105, new EquipmentImbue(ImbueElement.Ice))));
+            next.Stash.Add(new StashItem(new LootId("rapier"), 1, ImbuedRapierSlot, Weapon("rapier", 0x106, new EquipmentImbue(ImbueElement.Fire))));
             next.PreparedEquipment = default(PreparedEquipmentLoadout).With(EquipmentSlot.Armor, new LootId("heavy_armor_breastplate"), Armor(0x107));
             Assert.That(Repository.TrySave(next, out string error), Is.True, error);
             Store = new LocalProfileStore(Repository, Profile, Catalog);
@@ -659,6 +689,9 @@ namespace Tests.EditMode.Presentation
             return new TownGemPieceOperationSession.Target(item.LootId, item.Instance, GemPieceOperationRules.PieceLocation.Inventory, item.Slot, default,
                 GemSocketPieceKind.Weapon);
         }
+
+        /// <summary>A magic wand in the Inventory: imbuable like any weapon since TASK-363 (S6), so it stays out of the default fixture.</summary>
+        public void AddMagicWand() => Mutate(s => s.Loadout.Add(new StashItem(new LootId("magic_wand"), 1, WandSlot, Weapon("magic_wand", 0x102))));
 
         public void SetSchema(int schema) => Mutate(s => s.InventorySchemaVersion = schema);
 

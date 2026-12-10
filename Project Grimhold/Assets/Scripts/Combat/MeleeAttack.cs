@@ -332,8 +332,7 @@ public sealed class MeleeAttack : MonoBehaviour, IAttack
                     parameters.KnockbackForce,
                     empowerSourceId: empowerSourceId,
                     // The imbuing of the accepted swing: the elemental base derives from this request's own amount (TASK-348).
-                    elementalElement: parameters.ImbueElement,
-                    elementalLevel: parameters.ImbueLevel
+                    elementalElement: parameters.ImbueElement
                 );
 
                 // We do not depend on the Resolve result to decide if the attack was executed

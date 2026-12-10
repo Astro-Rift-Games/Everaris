@@ -45,11 +45,15 @@ namespace Tests.EditMode.Loot
         // PlayerCombatNetworkController.LastUtilityOffensiveTickPlusOne, written by State Authority at the accepted action:
         // 2086 -> 2087 (+1 word, +4 B). Measured.
         // TASK-348 T4: the player replicates the elemental part of a weapon swing or shot so an attack accepted before a Host
-        // Migration keeps its imbuing: the ElementalElement (one word) and ElementalLevel (one word) of ten networked attack
+        // Migration keeps its imbuing: the ElementalElement (one word) and ElementalLevel (one word, removed by TASK-363) of ten networked attack
         // release structs, PendingMeleeRelease and PendingRangedRelease plus the melee and ranged releases of the four HandAttacks
         // entries: 10 x 2 = +20 words, 2087 -> 2107 (+80 B). Measured. The container, enemy and pickup pins
         // are unchanged.
-        [TestCase("Assets/Prefabs/NetworkPlayer.prefab", 1289, 2107, 2107)]
+        // TASK-363: an imbuing has no level, so MeleeAttackRelease (now 10 words) and RangedAttackRelease (now 18 words) drop
+        // ElementalLevel and keep only ElementalElement: ten release structs lose one word each, -10 words. The audio commit
+        // b78728773 had already grown ObservedImpactSnapshot from 5 to 9 words (+4) without re-pinning, so the real base was 2111:
+        // 2111 -> 2101 (-10 words, -40 B). Measured. The container, enemy and pickup pins are unchanged.
+        [TestCase("Assets/Prefabs/NetworkPlayer.prefab", 1289, 2101, 2101)]
         [TestCase("Assets/Prefabs/LootContainer.prefab", 820, 1482, 1482)]
         [TestCase("Assets/Prefabs/Enemies/NetworkEnemy.prefab", 844, 1584, 1584)]
         [TestCase("Assets/Prefabs/LootPickup.prefab", 6, 28, 192)]

@@ -747,7 +747,7 @@ DamageRequest ──► IDamageResolver ──► IDamageable (ApplyDamage) ─�
 ```
 
 ### 1. `DamageRequest` & `DamageResult`
-* **`DamageRequest`**: A plain C# struct transporting attacker ID, target ID, effective damage amount, damage type, direction, hit point, and execution tick. A weapon hit of an imbued weapon also carries the element and level of its elemental component (see "Elemental damage component" below). Environmental hazard damage also carries `EnvironmentalHazardId`; after an accepted knockback `DamageResolver` records a player pusher for causal hazard attribution (`DownedAndReviveArchitecture.md` section 11.1). For player weapons, Equipment resolves that amount before configuring the attack executor; `DamageResolver` does not calculate weapon scaling.
+* **`DamageRequest`**: A plain C# struct transporting attacker ID, target ID, effective damage amount, damage type, direction, hit point, and execution tick. A weapon hit of an imbued weapon also carries the element of its elemental component (see "Elemental damage component" below). Environmental hazard damage also carries `EnvironmentalHazardId`; after an accepted knockback `DamageResolver` records a player pusher for causal hazard attribution (`DownedAndReviveArchitecture.md` section 11.1). For player weapons, Equipment resolves that amount before configuring the attack executor; `DamageResolver` does not calculate weapon scaling.
 * **`DamageResult`**: Communicates target ID, execution success, damage amount applied (the total, including any elemental part, which `ElementalDamage` reports separately), remaining health, fatal flag, and detailed failure reason.
 
 ### 2. `DamageResolver`
@@ -794,16 +794,17 @@ Doc 25 section 10. A hit of an imbued weapon (contract in [Item Instances sectio
 deals an elemental part **in addition to** its normal damage. The part is a separate component of the one hit: `DamageType` and the
 `Amount` pipeline are unchanged, and an unimbued weapon deals exactly the previous damage.
 
-* **Request.** `DamageRequest` carries `ElementalElement` and `ElementalLevel` (`HasElementalComponent` is derived). The elemental base
-  is derived, `ElementalBase = Amount x level percent` (5%, 9%, 12%, 14% for levels I to IV, `GemImbuingRules`), so everything that scales
+* **Request.** `DamageRequest` carries `ElementalElement` (`HasElementalComponent` is derived: an element is set). An imbuing has no
+  levels (TASK-363). The elemental base is derived, `ElementalBase = Amount x 12%` (`GemImbuingRules.WeaponImbueDamagePercent`, an interim
+  constant that keeps the effective behavior until TASK-367 redefines the weapon formula), so everything that scales
   `Amount` (empower, the ally multiplier of Friendly Fire) scales it too. `Amount` is the weapon hit damage already scaled by the
   attacker's attributes, before the target's mitigation.
 * **Result.** `DamageResult.AppliedDamage` is the **total** (mitigated base plus elemental part); `ElementalDamage` is the applied
   elemental part. Fatal interception, the Downed path, the friendly-fire clamp, contribution credit, aggro and damage feedback read the
   total. Knockback is unchanged. `OnDamageFullyMitigated` is keyed on the total, so a fully mitigated base with an elemental part is a hit.
 * **Who carries it.** Only weapon hits: melee (captured in `MeleeAttackRelease` when the attack is accepted) and projectiles (captured in
-  `RangedAttackRelease`, carried by `ProjectileSpawnRequest`, stored in two networked ints of `NetworkProjectile` and fixed at fire time).
-  `AttackExecutionParameters` holds the active weapon's element and level. Abilities, hazards, traps and enemy attacks never carry it
+  `RangedAttackRelease`, carried by `ProjectileSpawnRequest`, stored in a networked int of `NetworkProjectile` (the element) and fixed at fire time).
+  `AttackExecutionParameters` holds the active weapon's element. Abilities, hazards, traps and enemy attacks never carry it
   (weapon-linked abilities are FIX-163). `BreakableObject` ignores it.
 * **Target side.** Applied in `CharacterBase.ApplyDamage`: `total = mitigated base + CalculateElementalDamage`, with
   `D_elem = floor(ElementalBase x affinity x (1 - resistance))` (floor with a 1e-6 tolerance, Doc 09 section 8.3). The pure rules are
@@ -812,7 +813,7 @@ deals an elemental part **in addition to** its normal damage. The part is a sepa
     defaults to Normal and no prefab was changed; the values belong to Game Design (GD-28, FIX-162). An undefined affinity reads as
     Normal and logs. Enemies have no elemental resistance. An enemy whose state makes it immune to the hit's damage type takes no
     elemental part either: an imbued weapon cannot bypass a state immunity.
-  * *Players:* no innate affinity, PvP included. The resistance to an element is `1 - product(1 - level percent)` over the imbued Helmet,
+  * *Players:* no innate affinity, PvP included. The resistance to an element is `1 - product(1 - 15%)` (`1 - 0.85^n` for `n` pieces of one element, Doc 25 section 10) over the imbued Helmet,
     Armor, Gloves and Boots plus a shield in either hand of the **active** weapon set, capped at 75%
     (`EquippedElementalResistanceProjection`, cached by equipment revision and active set). If the projection cannot be read, no
     resistance applies.

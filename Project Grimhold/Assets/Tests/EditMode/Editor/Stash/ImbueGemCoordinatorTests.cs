@@ -22,8 +22,8 @@ public sealed class ImbueGemCoordinatorTests
     private const string IceGemInstance = "2123456789abcdef01234567";
     private const string FireGem = "GEM_FIRE_GEM";
     private const string IceGem = "GEM_ICE_GEM";
-    private const string Fire2 = "{\"element\":\"FIRE\",\"level\":2}";
-    private const string Ice4 = "{\"element\":\"ICE\",\"level\":4}";
+    private const string Fire2 = "{\"element\":\"FIRE\"}";
+    private const string Ice4 = "{\"element\":\"ICE\"}";
     private static readonly ProfileId Profile = new("49494949494949494949494949494949");
 
     private LootDefinitionCatalog _catalog;
@@ -137,7 +137,7 @@ public sealed class ImbueGemCoordinatorTests
         StashItem piece = _store.GetStash().Single();
         Assert.That(piece.Instance.InstanceId, Is.EqualTo(WeaponId), "The Blacksmith keeps the identity of the piece.");
         Assert.That(piece.Slot, Is.EqualTo(9));
-        Assert.That(piece.Instance.Imbue, Is.EqualTo(new EquipmentImbue(ImbueElement.Fire, 2)));
+        Assert.That(piece.Instance.Imbue, Is.EqualTo(new EquipmentImbue(ImbueElement.Fire)));
         Assert.That(piece.Instance.Modifiers.Value.GemSocketCount, Is.EqualTo(2), "The imbuing does not use a gem socket.");
     }
 
@@ -156,14 +156,14 @@ public sealed class ImbueGemCoordinatorTests
     public async Task Imbue_ReplacesThePreviousImbuing_WithoutAccumulatingIt()
     {
         UseSnapshot(Items(WeaponEntry(Ice4)), default);
-        Assert.That(_store.GetStash().Single().Instance.Imbue, Is.EqualTo(new EquipmentImbue(ImbueElement.Ice, 4)));
+        Assert.That(_store.GetStash().Single().Instance.Imbue, Is.EqualTo(new EquipmentImbue(ImbueElement.Ice)));
         var remote = new FakeRemote { Imbue = Done(Items(WeaponEntry(Fire2))) };
         remote.Imbue.replacedImbue = JsonConvert.DeserializeObject<EquipmentImbueData>(Ice4);
 
         var outcome = await Coordinator(remote).ImbueGemAsync(StoredRequest(), _store);
 
         Assert.That(outcome.IsSuccess, Is.True, outcome.RemoteErrorCode);
-        Assert.That(_store.GetStash().Single().Instance.Imbue, Is.EqualTo(new EquipmentImbue(ImbueElement.Fire, 2)));
+        Assert.That(_store.GetStash().Single().Instance.Imbue, Is.EqualTo(new EquipmentImbue(ImbueElement.Fire)));
     }
 
     [Test]
@@ -180,7 +180,7 @@ public sealed class ImbueGemCoordinatorTests
         var equipped = _store.GetPreparedEquipment();
         Assert.That(equipped.Get(EquipmentSlot.WeaponSetAMainHand).Value, Is.EqualTo("rapier"));
         Assert.That(equipped.GetInstance(EquipmentSlot.WeaponSetAMainHand).InstanceId, Is.EqualTo(WeaponId));
-        Assert.That(equipped.GetInstance(EquipmentSlot.WeaponSetAMainHand).Imbue, Is.EqualTo(new EquipmentImbue(ImbueElement.Fire, 2)));
+        Assert.That(equipped.GetInstance(EquipmentSlot.WeaponSetAMainHand).Imbue, Is.EqualTo(new EquipmentImbue(ImbueElement.Fire)));
         Assert.That(_store.RemoteRevision, Is.EqualTo(10));
         Assert.That(_store.GetCurrency(), Is.EqualTo(250));
     }
@@ -263,7 +263,7 @@ public sealed class ImbueGemCoordinatorTests
         Assert.That(second.RemoteErrorCode, Is.EqualTo("REVISION_CONFLICT"));
         Assert.That(remote.Calls, Is.EqualTo(new[] { "imbue" }), "The stale repeat never reaches the backend.");
         Assert.That(_store.GetCurrency(), Is.EqualTo(250), "Gold is debited once.");
-        Assert.That(_store.GetStash().Single().Instance.Imbue, Is.EqualTo(new EquipmentImbue(ImbueElement.Fire, 2)));
+        Assert.That(_store.GetStash().Single().Instance.Imbue, Is.EqualTo(new EquipmentImbue(ImbueElement.Fire)));
     }
 
     // ---- rejections --------------------------------------------------------------------------------------------------
@@ -391,7 +391,7 @@ public sealed class ImbueGemCoordinatorTests
 
         Assert.That(stored.success && equipped.success, Is.True);
         Assert.That(stored.data.imbue.element, Is.EqualTo("FIRE"));
-        Assert.That(stored.data.replacedImbue.level, Is.EqualTo(4));
+        Assert.That(stored.data.replacedImbue.element, Is.EqualTo("ICE"));
         Assert.That(server.Requests.Select(request => (request.Method, request.Path)), Is.EqualTo(new[]
         {
             ("POST", "/character/me/inventory/gems/imbue"), ("POST", "/character/me/inventory/gems/imbue")

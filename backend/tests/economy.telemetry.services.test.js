@@ -266,22 +266,22 @@ test('a confirmed imbuing emits one gem_imbue event with the Gold spent and what
   assert.deepEqual(goldOf(event), [{ direction: 'spent', category: 'gem_imbue', amount: 350 }]);
   assert.equal(event.goldSpent, 350); assert.equal(event.goldGenerated, 0); assert.equal(event.netGold, -350);
   assert.equal(event.balanceAfter, 650);
-  assert.deepEqual(event.details, { gemLootId: 'GEM_ICE_GEM', pieceLootId: 'arming_sword', element: 'ICE', level: 3, replaced: false });
+  assert.deepEqual(event.details, { gemLootId: 'GEM_ICE_GEM', pieceLootId: 'arming_sword', element: 'ICE', replaced: false });
 });
 
 test('replacing an imbuing is booked as replaced, and replaying the same imbuing transactionId does not emit again', async () => {
   const imbued = { slot: 20, lootId: 'arming_sword', amount: 1,
-    instance: { instanceId: IMBUED_SWORD_ID, modifiers: { gemSocketCount: 0, gems: [], imbue: { element: 'FIRE', level: 4 } } } };
+    instance: { instanceId: IMBUED_SWORD_ID, modifiers: { gemSocketCount: 0, gems: [], imbue: { element: 'FIRE' } } } };
   const { accountId } = await createCharacter({ schema: 6, pieces: [imbueGem('GEM_TOXIC_GEM'), imbued] });
   const ticket = imbueTicket({ instanceId: IMBUED_SWORD_ID, pieceSlot: 20, gem: { list: 'loadout', slot: 10, lootId: 'GEM_TOXIC_GEM', instanceId: IMBUE_GEM_ID } });
   const first = await InventoryService.imbueGem(accountId, ticket);
-  assert.deepEqual(first.replacedImbue, { element: 'FIRE', level: 4 });
+  assert.deepEqual(first.replacedImbue, { element: 'FIRE' });
   const replay = await InventoryService.imbueGem(accountId, ticket);
   assert.equal(replay.alreadySecured, true);
 
   const [event, ...rest] = await events();
   assert.equal(rest.length, 0);
-  assert.deepEqual(event.details, { gemLootId: 'GEM_TOXIC_GEM', pieceLootId: 'arming_sword', element: 'TOXIC', level: 3, replaced: true });
+  assert.deepEqual(event.details, { gemLootId: 'GEM_TOXIC_GEM', pieceLootId: 'arming_sword', element: 'TOXIC', replaced: true });
   assert.deepEqual(goldOf(event), [{ direction: 'spent', category: 'gem_imbue', amount: 350 }]);
 });
 
@@ -298,8 +298,9 @@ test('rejected imbuings emit nothing and leave currency and revision unchanged',
     await assertUnchanged(accountId, 1, 1000);
   });
   await t.test('IMBUE_PIECE_NOT_ELIGIBLE', async () => {
-    const staff = { slot: 20, lootId: 'magic_staff', amount: 1, instance: { instanceId: IMBUED_SWORD_ID, modifiers: { gemSocketCount: 0, gems: [] } } };
-    const { accountId } = await createCharacter({ schema: 6, pieces: [imbueGem(), staff] });
+    // Training weapons stay out; magic weapons are imbuable since TASK-363.
+    const trainingSword = { slot: 20, lootId: 'training_short_sword', amount: 1, instance: { instanceId: IMBUED_SWORD_ID } };
+    const { accountId } = await createCharacter({ schema: 6, pieces: [imbueGem(), trainingSword] });
     await assert.rejects(InventoryService.imbueGem(accountId, imbueTicket({ instanceId: IMBUED_SWORD_ID, pieceSlot: 20 })), { errorCode: 'IMBUE_PIECE_NOT_ELIGIBLE' });
     await assertUnchanged(accountId, 1, 1000);
   });

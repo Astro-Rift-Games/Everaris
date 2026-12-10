@@ -756,13 +756,12 @@
             }
           ],
           "imbue": {
-            "element": "FIRE",
-            "level": 2
+            "element": "FIRE"
           }
         }
       },
-      "objectValue": 300,
-      "saleValue": 300
+      "objectValue": 420,
+      "saleValue": 420
     },
     {
       "name": "weaponImbuedWithGem",
@@ -784,8 +783,7 @@
             null
           ],
           "imbue": {
-            "element": "ICE",
-            "level": 3
+            "element": "ICE"
           }
         }
       },
@@ -831,13 +829,12 @@
         "modifiers": {
           "upgradeLevel": 0,
           "imbue": {
-            "element": "TOXIC",
-            "level": 4
+            "element": "TOXIC"
           }
         }
       },
-      "objectValue": 685,
-      "saleValue": 685
+      "objectValue": 325,
+      "saleValue": 325
     },
     {
       "name": "weaponPlain",

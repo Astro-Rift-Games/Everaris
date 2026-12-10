@@ -86,12 +86,12 @@ namespace Tests.EditMode.Equipment
         public void ASet_KeepsOneCombinedResistancePerElement_AndOnlyTheMatchingElementCounts()
         {
             ElementalResistanceSet set = default;
-            set.Add(new EquipmentImbue(ImbueElement.Fire, 4));
-            set.Add(new EquipmentImbue(ImbueElement.Fire, 3));
-            set.Add(new EquipmentImbue(ImbueElement.Ice, 2));
+            set.Add(new EquipmentImbue(ImbueElement.Fire));
+            set.Add(new EquipmentImbue(ImbueElement.Fire));
+            set.Add(new EquipmentImbue(ImbueElement.Ice));
 
-            Assert.That(set.Get(ImbueElement.Fire), Is.EqualTo(0.2432f).Within(0.0001f), "1 - 0.86 x 0.88");
-            Assert.That(set.Get(ImbueElement.Ice), Is.EqualTo(0.09f).Within(0.0001f));
+            Assert.That(set.Get(ImbueElement.Fire), Is.EqualTo(0.2775f).Within(0.0001f), "1 - 0.85 x 0.85");
+            Assert.That(set.Get(ImbueElement.Ice), Is.EqualTo(0.15f).Within(0.0001f));
             Assert.That(set.Get(ImbueElement.Lightning), Is.Zero);
             Assert.That(set.Get(ImbueElement.Toxic), Is.Zero);
             Assert.That(set.Get(ImbueElement.None), Is.Zero);
@@ -114,24 +114,52 @@ namespace Tests.EditMode.Equipment
         {
             ElementalResistanceSet set = default;
             set.Add(EquipmentImbue.None);
-            set.Add(new EquipmentImbue(ImbueElement.Fire, 0));
-            set.Add(new EquipmentImbue(ImbueElement.Fire, 5));
-            set.Add(new EquipmentImbue(ImbueElement.None, 3));
+            set.Add(new EquipmentImbue(ImbueElement.None));
+            set.Add(new EquipmentImbue((ImbueElement)99));
             set.Add(ImbueElement.None, 0.5f);
 
             Assert.That(set.Get(ImbueElement.Fire), Is.Zero);
+            Assert.That(set.Get(ImbueElement.Ice), Is.Zero);
+            Assert.That(set.Get(ImbueElement.Lightning), Is.Zero);
+            Assert.That(set.Get(ImbueElement.Toxic), Is.Zero);
         }
 
-        [TestCase(1, 0.05f)]
-        [TestCase(2, 0.09f)]
-        [TestCase(3, 0.12f)]
-        [TestCase(4, 0.14f)]
-        public void ALevel_GivesItsTablePercentage_AsResistance(int level, float expected)
+        [TestCase(1)]
+        [TestCase(2)]
+        [TestCase(3)]
+        [TestCase(4)]
+        [TestCase(5)]
+        [TestCase(6)]
+        public void NActiveDefensivePiecesOfTheSameElement_GiveOneMinus085PowN_S4(int pieces)
         {
             ElementalResistanceSet set = default;
-            set.Add(new EquipmentImbue(ImbueElement.Lightning, level));
+            for (int index = 0; index < pieces; index++) set.Add(new EquipmentImbue(ImbueElement.Lightning));
 
-            Assert.That(set.Get(ImbueElement.Lightning), Is.EqualTo(expected).Within(0.00001f));
+            Assert.That(set.Get(ImbueElement.Lightning), Is.EqualTo(1f - (float)System.Math.Pow(0.85d, pieces)).Within(0.00001f));
+            Assert.That(set.Get(ImbueElement.Fire), Is.Zero, "Another element is untouched.");
+        }
+
+        [TestCase(1, 0.15f)]
+        [TestCase(2, 0.2775f)]
+        [TestCase(3, 0.385875f)]
+        [TestCase(5, 0.55629f)]
+        public void TheFormula_HasLiteralValues_NotComputedByTheCodeUnderTest(int pieces, float expected)
+        {
+            ElementalResistanceSet set = default;
+            for (int index = 0; index < pieces; index++) set.Add(new EquipmentImbue(ImbueElement.Ice));
+
+            Assert.That(set.Get(ImbueElement.Ice), Is.EqualTo(expected).Within(0.0001f));
+        }
+
+        [Test]
+        public void NineSameElementPieces_AreBoundedByTheSeventyFivePercentCap_S4()
+        {
+            ElementalResistanceSet set = default;
+            for (int index = 0; index < 9; index++) set.Add(new EquipmentImbue(ImbueElement.Toxic));
+
+            // 1 - 0.85^9 = 0.7684: the stacked value exceeds the cap and the read is bounded.
+            Assert.That(1f - (float)System.Math.Pow(0.85d, 9), Is.GreaterThan(GemImbuingRules.ElementalResistanceCap));
+            Assert.That(set.Get(ImbueElement.Toxic), Is.EqualTo(GemImbuingRules.ElementalResistanceCap));
         }
     }
 }

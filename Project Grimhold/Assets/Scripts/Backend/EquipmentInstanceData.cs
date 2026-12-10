@@ -58,7 +58,7 @@ namespace Grimhold.Backend
 
         /// <param name="pieceSockets">Backend inventory schema 5: sockets on every piece up to its maximum, and up to four on a
         /// weapon. False is the strict schema 4 contract (two weapon sockets, none on any other piece).</param>
-        /// <param name="imbue">Backend inventory schema 6: an elemental imbuing on a physical weapon, a shield or an armor piece.
+        /// <param name="imbue">Backend inventory schema 6: an elemental imbuing on a weapon, a shield or an armor piece.
         /// False rejects an <c>imbue</c> block explicitly instead of dropping it.</param>
         public bool TryToInstance(LootDefinition definition, bool requireIdentity, out EquipmentInstance instance, out string error,
             LootDefinitionCatalog catalog = null, bool requireGemIdentity = false, bool pieceSockets = false, bool imbue = false)
@@ -96,7 +96,7 @@ namespace Grimhold.Backend
                     return false;
                 if (parsed.HasImbue && !GemImbuingRules.IsEligible(definition))
                 {
-                    error = "A magic or training weapon cannot carry an elemental imbuing.";
+                    error = "A training weapon cannot carry an elemental imbuing.";
                     return false;
                 }
                 value = parsed;
@@ -144,7 +144,7 @@ namespace Grimhold.Backend
         }
     }
 
-    /// <summary>Strict reader of <see cref="EquipmentImbueData"/>: no extra keys, no missing keys, no numeric strings or fractions.</summary>
+    /// <summary>Strict reader of <see cref="EquipmentImbueData"/>: exactly an <c>element</c> string. A level or any other key fails the read.</summary>
     public sealed class EquipmentImbueJsonConverter : Newtonsoft.Json.JsonConverter<EquipmentImbueData>
     {
         public override EquipmentImbueData ReadJson(Newtonsoft.Json.JsonReader reader, Type objectType, EquipmentImbueData existingValue,
@@ -152,27 +152,21 @@ namespace Grimhold.Backend
         {
             if (reader.TokenType == Newtonsoft.Json.JsonToken.Null) return null;
             if (reader.TokenType != Newtonsoft.Json.JsonToken.StartObject)
-                throw new Newtonsoft.Json.JsonSerializationException("An imbuing must be an object with an element and a level.");
+                throw new Newtonsoft.Json.JsonSerializationException("An imbuing must be an object with an element.");
             var json = Newtonsoft.Json.Linq.JObject.Load(reader);
             foreach (var property in json.Properties())
-                if (property.Name != "element" && property.Name != "level")
-                    throw new Newtonsoft.Json.JsonSerializationException($"An imbuing holds only element and level, not '{property.Name}'.");
+                if (property.Name != "element")
+                    throw new Newtonsoft.Json.JsonSerializationException($"An imbuing holds only an element (it has no level), not '{property.Name}'.");
             var element = json["element"];
-            var level = json["level"];
-            if (element == null || element.Type != Newtonsoft.Json.Linq.JTokenType.String ||
-                level == null || level.Type != Newtonsoft.Json.Linq.JTokenType.Integer)
-                throw new Newtonsoft.Json.JsonSerializationException("An imbuing needs a string element and an integer level.");
-            long wireLevel = (long)level;
-            if (wireLevel < int.MinValue || wireLevel > int.MaxValue)
-                throw new Newtonsoft.Json.JsonSerializationException("The imbuing level is out of range.");
-            return new EquipmentImbueData { element = (string)element, level = (int)wireLevel };
+            if (element == null || element.Type != Newtonsoft.Json.Linq.JTokenType.String)
+                throw new Newtonsoft.Json.JsonSerializationException("An imbuing needs a string element.");
+            return new EquipmentImbueData { element = (string)element };
         }
 
         public override void WriteJson(Newtonsoft.Json.JsonWriter writer, EquipmentImbueData value, Newtonsoft.Json.JsonSerializer serializer)
         {
             writer.WriteStartObject();
             writer.WritePropertyName("element"); writer.WriteValue(value.element);
-            writer.WritePropertyName("level"); writer.WriteValue(value.level);
             writer.WriteEndObject();
         }
     }
@@ -201,21 +195,20 @@ namespace Grimhold.Backend
     }
 
     /// <summary>
-    /// Wire <c>modifiers.imbue</c> (schema 6): <c>{ element: "FIRE" | "ICE" | "LIGHTNING" | "TOXIC", level: 1..4 }</c>. The reader
-    /// is strict like the backend: an object with exactly those two keys, a string element and an integer level, else the
-    /// document is not read.
+    /// Wire <c>modifiers.imbue</c> (schema 6): <c>{ element: "FIRE" | "ICE" | "LIGHTNING" | "TOXIC" }</c> (TASK-363: imbuings have
+    /// no level). The reader is strict like the backend: an object with exactly the one <c>element</c> key and a string value, else
+    /// the document is not read; a stored <c>{ element, level }</c> is the removed shape and is refused, never read without its level.
     /// </summary>
     [Serializable]
     [Newtonsoft.Json.JsonConverter(typeof(EquipmentImbueJsonConverter))]
     public sealed class EquipmentImbueData
     {
         public string element;
-        public int level;
 
         public static EquipmentImbueData FromImbue(EquipmentImbue value) =>
-            !value.IsPresent ? null : new EquipmentImbueData { element = GemImbuingRules.GetElementToken(value.Element), level = value.Level };
+            !value.IsPresent ? null : new EquipmentImbueData { element = GemImbuingRules.GetElementToken(value.Element) };
 
-        /// <summary>The exact elemental token (case-sensitive) and an integer level 1..4; anything else is rejected, never corrected.</summary>
+        /// <summary>The exact elemental token (case-sensitive); anything else is rejected, never corrected.</summary>
         public bool TryToImbue(out EquipmentImbue value, out string error)
         {
             value = default;
@@ -224,7 +217,7 @@ namespace Grimhold.Backend
                 error = $"'{element}' is not an imbuing element (FIRE, ICE, LIGHTNING or TOXIC).";
                 return false;
             }
-            return EquipmentImbue.TryCreate(parsed, level, out value, out error);
+            return EquipmentImbue.TryCreate(parsed, out value, out error);
         }
     }
 
@@ -234,7 +227,7 @@ namespace Grimhold.Backend
     /// <c>{ upgradeLevel, gemSocketCount?, gems? }</c> for armor (the socket fields are omitted with 0 sockets, so a plain
     /// armor serializes exactly as before) and <c>{ gemSocketCount, gems }</c> alone for a shield. <c>upgradeLevel</c> is
     /// omitted for weapons so their JSON is unchanged. From inventory schema 6 (TASK-348) any of the shapes may end with the optional
-    /// <c>imbue { element, level }</c>; a shield without sockets that holds one is <c>{ imbue }</c> alone, and an absent
+    /// <c>imbue { element }</c>; a shield without sockets that holds one is <c>{ imbue }</c> alone, and an absent
     /// imbuing writes nothing.
     /// </summary>
     [Serializable]
@@ -307,7 +300,7 @@ namespace Grimhold.Backend
             }
             if (imbue == null)
             {
-                error = "An imbuing must be an object with an element and a level, not null.";
+                error = "An imbuing must be an object with an element, not null.";
                 return false;
             }
             return imbue.TryToImbue(out value, out error);

@@ -66,7 +66,7 @@ public sealed class MerchantShopGemTabTests
             {
                 new MerchantGemViewModel.Mode(MerchantGemOperation.Removal, "Destruir gemas", false),
                 new MerchantGemViewModel.Mode(MerchantGemOperation.Imbuing, "Imbuir", true)
-            }, MerchantGemOperation.Imbuing, "Imbución elemental", "Espada + Esquirla de Fuego", new[] { "Resultado: Fuego II" },
+            }, MerchantGemOperation.Imbuing, "Imbución elemental", "Espada + Esquirla de Fuego", new[] { "Resultado: Fuego" },
             Array.Empty<UpgradeCostLine>(), string.Empty, string.Empty, UpgradeFeedbackKind.None,
             MerchantGemViewModel.PrimaryAction.Begin, "Imbuir", true, true, false, false, false));
 
@@ -77,7 +77,7 @@ public sealed class MerchantShopGemTabTests
         Assert.That(labels[0].text, Is.EqualTo("Destruir gemas"));
         Assert.That(labels[1].text, Is.EqualTo("Imbuir"));
         Assert.That(Field<TMPro.TMP_Text>(panel, "_confirmLabel").text, Is.EqualTo("Imbuir"));
-        Assert.That(Field<TMPro.TMP_Text>(panel, "_previewText").text, Is.EqualTo("Resultado: Fuego II"));
+        Assert.That(Field<TMPro.TMP_Text>(panel, "_previewText").text, Is.EqualTo("Resultado: Fuego"));
     }
 
     [Test]

@@ -154,8 +154,8 @@ function planUpgrade({ merchant, operation, lootId, instance, inventorySchemaVer
 
 /**
  * Total ObjectValue of one instance (Doc 23 section 9.3, Doc 25 section 13): the template value, the scaling grade, the first-socket
- * bonus, the armor upgrade bonus, the imbuing and every installed gem. An imbuing adds the value of its level, whatever the
- * element (TASK-348); replacing it changes the level, so the value never accumulates. Each installed gem adds 100% of its
+ * bonus, the armor upgrade bonus, the imbuing and every installed gem. An imbuing adds a fixed 180 (TASK-363), whatever the
+ * element; replacing it swaps the element, so the value never accumulates. Each installed gem adds 100% of its
  * instance ObjectValue, with no multiplier (TASK-350), so removing the gems returns the value the piece had without them.
  * The NPC sale price, the NPC upgrade outcome and the economy telemetry all read this total.
  */

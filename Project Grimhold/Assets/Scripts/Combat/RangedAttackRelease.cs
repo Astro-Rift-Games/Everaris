@@ -25,7 +25,6 @@ public struct RangedAttackRelease : INetworkStruct
     // The weapon's elemental imbuing, committed at acceptance and carried into the spawn request: the shot keeps it whatever the
     // shooter equips during the wind-up or the flight (TASK-348). Primitives only; zero is no imbuing.
     public ImbueElement ElementalElement;
-    public int ElementalLevel;
 
     public bool TryAccept(in AttackRequest request, RangedAttackConfig config,
         in AttackExecutionParameters parameters, float deltaTime, float? releaseDelayOverrideSeconds = null)
@@ -54,8 +53,7 @@ public struct RangedAttackRelease : INetworkStruct
             DamageType = parameters.DamageType,
             Range = parameters.Range,
             Knockback = parameters.KnockbackForce,
-            ElementalElement = parameters.ImbueElement,
-            ElementalLevel = parameters.ImbueLevel
+            ElementalElement = parameters.ImbueElement
         };
         return true;
     }
@@ -71,7 +69,7 @@ public struct RangedAttackRelease : INetworkStruct
             !AttackTiming.IsFinite(SpawnOffset) || SpawnOffset < 0f) return false;
         request = new ProjectileSpawnRequest(owner, currentOrigin + Direction * SpawnOffset, Direction,
             Damage, DamageType, Speed, Lifetime, Range, tick, Knockback, Prefab, ImpactMask, weaponTag: weaponTag,
-            elementalElement: ElementalElement, elementalLevel: ElementalLevel);
+            elementalElement: ElementalElement);
         return request.TryValidate();
     }
 

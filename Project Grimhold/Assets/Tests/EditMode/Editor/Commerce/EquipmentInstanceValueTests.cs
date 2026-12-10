@@ -12,8 +12,8 @@ using UnityEditor;
 /// </summary>
 public sealed class EquipmentInstanceValueTests
 {
-    private static readonly EquipmentImbue Toxic4 = new(ImbueElement.Toxic, 4);
-    private static readonly EquipmentImbue Fire1 = new(ImbueElement.Fire, 1);
+    private static readonly EquipmentImbue ToxicImbue = new(ImbueElement.Toxic);
+    private static readonly EquipmentImbue FireImbue = new(ImbueElement.Fire);
 
     private LootDefinitionCatalog _catalog;
 
@@ -127,18 +127,18 @@ public sealed class EquipmentInstanceValueTests
     [Test]
     public void AnImbuedArmor_EqualsTheValueTheTownPreviewShows()
     {
-        EquipmentUnitNetworkData record = PieceRecord("heavy_armor_breastplate", Sockets(GemSocketPieceKind.Chest, 2), 2, Toxic4);
+        EquipmentUnitNetworkData record = PieceRecord("heavy_armor_breastplate", Sockets(GemSocketPieceKind.Chest, 2), 2, ToxicImbue);
 
         int value = ValueOf("heavy_armor_breastplate", record);
 
         Assert.That(value, Is.EqualTo(Previewed(NpcUpgradeOperation.ArmorLevel,
-            new NpcUpgradeSubject(Def("heavy_armor_breastplate"), null, 2, 2, imbue: Toxic4))));
+            new NpcUpgradeSubject(Def("heavy_armor_breastplate"), null, 2, 2, imbue: ToxicImbue))));
     }
 
     [Test]
     public void AnImbuedWeapon_EqualsTheValueTheTownPreviewShows()
     {
-        WeaponInstanceModifiers modifiers = Weapon("rapier", WeaponScalingGrade.D, Sockets(GemSocketPieceKind.Weapon, 1), Toxic4);
+        WeaponInstanceModifiers modifiers = Weapon("rapier", WeaponScalingGrade.D, Sockets(GemSocketPieceKind.Weapon, 1), ToxicImbue);
 
         int value = ValueOf("rapier", WeaponRecord("rapier", modifiers));
 
@@ -148,12 +148,12 @@ public sealed class EquipmentInstanceValueTests
     [Test]
     public void AnImbuedShield_EqualsTheValueTheTownPreviewShows()
     {
-        EquipmentUnitNetworkData record = PieceRecord("shield", Sockets(GemSocketPieceKind.Shield, 1), 0, Fire1);
+        EquipmentUnitNetworkData record = PieceRecord("shield", Sockets(GemSocketPieceKind.Shield, 1), 0, FireImbue);
 
         int value = ValueOf("shield", record);
 
         Assert.That(value, Is.EqualTo(Previewed(NpcUpgradeOperation.UnlockSocket,
-            new NpcUpgradeSubject(Def("shield"), null, 0, 1, imbue: Fire1))));
+            new NpcUpgradeSubject(Def("shield"), null, 0, 1, imbue: FireImbue))));
     }
 
     [Test]

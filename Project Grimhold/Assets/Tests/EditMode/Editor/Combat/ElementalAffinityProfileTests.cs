@@ -12,9 +12,9 @@ namespace Tests.EditMode.Combat
     /// </summary>
     public sealed class ElementalAffinityProfileTests
     {
-        private static DamageRequest Hit(ImbueElement element, int level, float amount = 100f, DamageType type = DamageType.Physical) =>
+        private static DamageRequest Hit(ImbueElement element, float amount = 100f, DamageType type = DamageType.Physical) =>
             new(new EntityId(11), new EntityId(22), amount, type, Vector2.right, Vector2.zero, 1,
-                elementalElement: element, elementalLevel: level);
+                elementalElement: element);
 
         [Test]
         public void ADefaultProfile_IsNormalForEveryElement()
@@ -24,7 +24,7 @@ namespace Tests.EditMode.Combat
             foreach (ImbueElement element in new[] { ImbueElement.Fire, ImbueElement.Ice, ImbueElement.Lightning, ImbueElement.Toxic })
             {
                 Assert.That(profile.GetAffinity(element), Is.EqualTo(ElementalAffinity.Normal), element.ToString());
-                Assert.That(profile.ResolveDamage(Hit(element, 3), false), Is.EqualTo(12f), $"{element}: 12% of 100, x1.");
+                Assert.That(profile.ResolveDamage(Hit(element), false), Is.EqualTo(12f), $"{element}: 12% of 100, x1.");
             }
         }
 
@@ -47,10 +47,10 @@ namespace Tests.EditMode.Combat
             var profile = new ElementalAffinityProfile(
                 ElementalAffinity.Vulnerable, ElementalAffinity.Resistant, ElementalAffinity.Immune, ElementalAffinity.Normal);
 
-            Assert.That(profile.ResolveDamage(Hit(ImbueElement.Fire, 3), false), Is.EqualTo(24f), "Vulnerable x2");
-            Assert.That(profile.ResolveDamage(Hit(ImbueElement.Ice, 3), false), Is.EqualTo(6f), "Resistant x0.5");
-            Assert.That(profile.ResolveDamage(Hit(ImbueElement.Lightning, 3), false), Is.Zero, "Immune x0");
-            Assert.That(profile.ResolveDamage(Hit(ImbueElement.Toxic, 3), false), Is.EqualTo(12f), "Normal x1");
+            Assert.That(profile.ResolveDamage(Hit(ImbueElement.Fire), false), Is.EqualTo(24f), "Vulnerable x2");
+            Assert.That(profile.ResolveDamage(Hit(ImbueElement.Ice), false), Is.EqualTo(6f), "Resistant x0.5");
+            Assert.That(profile.ResolveDamage(Hit(ImbueElement.Lightning), false), Is.Zero, "Immune x0");
+            Assert.That(profile.ResolveDamage(Hit(ImbueElement.Toxic), false), Is.EqualTo(12f), "Normal x1");
         }
 
         [Test]
@@ -58,27 +58,27 @@ namespace Tests.EditMode.Combat
         {
             var resistant = new ElementalAffinityProfile(default, ElementalAffinity.Resistant, default, default);
 
-            // 25 x 9% = 2.25 x 0.5 = 1.125 -> 1; and 10 x 5% x 0.5 = 0.25 -> 0.
-            Assert.That(resistant.ResolveDamage(Hit(ImbueElement.Ice, 2, 25f), false), Is.EqualTo(1f));
-            Assert.That(resistant.ResolveDamage(Hit(ImbueElement.Ice, 1, 10f), false), Is.Zero);
+            // 25 x 12% = 3 x 0.5 = 1.5 -> 1; and 10 x 12% x 0.5 = 0.6 -> 0.
+            Assert.That(resistant.ResolveDamage(Hit(ImbueElement.Ice, 25f), false), Is.EqualTo(1f));
+            Assert.That(resistant.ResolveDamage(Hit(ImbueElement.Ice, 10f), false), Is.Zero);
         }
 
         [Test]
         public void AnEnemy_HasNoResistance_SoTheBaseOfTheHitIsAllThereIs() =>
-            Assert.That(default(ElementalAffinityProfile).ResolveDamage(Hit(ImbueElement.Fire, 4, 100f), false), Is.EqualTo(14f));
+            Assert.That(default(ElementalAffinityProfile).ResolveDamage(Hit(ImbueElement.Fire, 100f), false), Is.EqualTo(12f));
 
         [Test]
         public void ARequestWithoutAnElementalComponent_ResolvesToZero() =>
-            Assert.That(default(ElementalAffinityProfile).ResolveDamage(Hit(ImbueElement.None, 0), false), Is.Zero);
+            Assert.That(default(ElementalAffinityProfile).ResolveDamage(Hit(ImbueElement.None), false), Is.Zero);
 
         [Test]
         public void WhenTheStateMakesTheEnemyImmuneToTheHit_TheElementalPartIsZeroToo()
         {
             var vulnerable = new ElementalAffinityProfile(ElementalAffinity.Vulnerable, default, default, default);
 
-            Assert.That(vulnerable.ResolveDamage(Hit(ImbueElement.Fire, 4), true), Is.Zero,
+            Assert.That(vulnerable.ResolveDamage(Hit(ImbueElement.Fire), true), Is.Zero,
                 "A4: an imbued weapon cannot bypass a state immunity, even against a Vulnerable element.");
-            Assert.That(vulnerable.ResolveDamage(Hit(ImbueElement.Fire, 4), false), Is.EqualTo(28f));
+            Assert.That(vulnerable.ResolveDamage(Hit(ImbueElement.Fire), false), Is.EqualTo(24f));
         }
 
         [Test]
@@ -89,7 +89,7 @@ namespace Tests.EditMode.Combat
             var broken = new ElementalAffinityProfile(default, (ElementalAffinity)9, default, default);
             Assert.That(broken.TryValidate(out error), Is.False);
             Assert.That(error, Does.Contain("affinity"));
-            Assert.That(broken.ResolveDamage(Hit(ImbueElement.Ice, 3), false), Is.EqualTo(12f), "An undefined affinity reads as Normal.");
+            Assert.That(broken.ResolveDamage(Hit(ImbueElement.Ice), false), Is.EqualTo(12f), "An undefined affinity reads as Normal.");
         }
 
         // ---- the Specter state immunity (A4) -----------------------------------------------------------------------------------

@@ -779,8 +779,8 @@ class InventoryService {
 
   /**
    * Blacksmith elemental imbuing (TASK-348, Doc 25 section 10, schema 6): consumes one elemental gem (stash or loadout) and gives
-   * the piece `modifiers.imbue` { element, level } by the gem size, for the Gold of that size. A previous imbuing is replaced with no
-   * refund (`replacedImbue`). The piece is addressed as in `extractGems` (stash, loadout or equipped) and keeps its instance id,
+   * the piece `modifiers.imbue` { element } (no level) for the fixed 350 Gold, on apply and on replace alike. A previous imbuing is replaced
+   * with no refund (`replacedImbue`); only the new element remains. The piece is addressed as in `extractGems` (stash, loadout or equipped) and keeps its instance id,
    * sockets, installed gems and upgrades; success is certain. Rejections change nothing and charge nothing.
    */
   static async imbueGem(accountId, body) {
@@ -809,7 +809,7 @@ class InventoryService {
           imbue: plan.imbue, ...(plan.replacedImbue === undefined ? {} : { replacedImbue: plan.replacedImbue }),
           consumedGemInstanceId: plan.consumedGemInstanceId, goldSpent: plan.gold } };
       }, (updated, outcome) => EconomyTelemetry.recordGemImbue(updated, { gemLootId: intent.gem.lootId, pieceLootId: imbued.pieceLootId,
-        element: outcome.imbue.element, level: outcome.imbue.level, gold: outcome.goldSpent, replaced: imbued.replaced }),
+        element: outcome.imbue.element, gold: outcome.goldSpent, replaced: imbued.replaced }),
       { minSchema: IMBUE_SCHEMA });
   }
 

@@ -133,7 +133,7 @@ public sealed class EquipmentInstance : IEquatable<EquipmentInstance>
     /// <summary>
     /// Admission gate: what the Raid record (<see cref="EquipmentUnitNetworkData"/>) can represent, which since TASK-344 T6a-4 is
     /// every piece up to its kind maximum (Weapon 4, Shield 4, Chest 5, Gloves 2, Helmet 1, Boots 2) plus the armor level, and
-    /// since TASK-348 T3 the elemental imbuing (word 1, bits 26 to 30). Whether a magic or training weapon may be imbued needs the
+    /// since TASK-348 T3 the elemental imbuing (word 1, bits 26 to 30). Whether a training weapon may be imbued needs the
     /// template, so <see cref="LootEntry.TryToUnitRecord"/> and <see cref="EquipmentUnitNetworkData.TryValidateFor"/> decide that. The
     /// kind of an armor piece is not known without its template, so the largest piece bounds a set here and
     /// <see cref="LootEntry.TryToUnitRecord"/> binds the real kind and maximum at the first catalog-aware step.
@@ -144,7 +144,7 @@ public sealed class EquipmentInstance : IEquatable<EquipmentInstance>
         if (HasImbue)
         {
             if (!Imbue.TryValidate(out error)) return false;
-            if (PieceKind is GemSocketPieceKind kind && !GemImbuingRules.IsEligiblePiece(kind, isMagicWeapon: false))
+            if (PieceKind is GemSocketPieceKind kind && !GemImbuingRules.IsEligiblePiece(kind))
             {
                 error = $"A {kind} cannot carry an elemental imbuing.";
                 return false;

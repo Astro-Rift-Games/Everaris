@@ -50,7 +50,7 @@ test('v5 -> v6 imbue migration CLI: dry-run by default, apply, version bump only
     stash: [sword(1, 1, [{ instanceId: id(2), lootId: SWIFT, origin: 'town' }, null]), armor(2, 3, 2), looseGem(5, 4), looseGem(6, 9, 'GEM_FIRE_GEM')],
     preparedEquipment: { ...emptyEquipment(), armor: { lootId: 'placeholder_armor', instance: armor(0, 5, 1).instance } } });
   const v4 = character(new mongoose.Types.ObjectId(), 'Old', { inventorySchemaVersion: 4, stash: [sword(0, 6, [null, null])] });
-  const v6 = character(new mongoose.Types.ObjectId(), 'Done', { inventorySchemaVersion: 6, stash: [sword(0, 7, [null, null, null, null], { element: 'ICE', level: 3 })] });
+  const v6 = character(new mongoose.Types.ObjectId(), 'Done', { inventorySchemaVersion: 6, stash: [sword(0, 7, [null, null, null, null], { element: 'ICE' })] });
   await characters.insertMany([v5, v4, v6]);
   const uri = `mongodb://${mongoose.connection.host}:${mongoose.connection.port}/${mongoose.connection.name}`;
   const last = output => JSON.parse(output.trim().split('\n').at(-1));
@@ -88,9 +88,9 @@ test('v5 -> v6 imbue migration CLI: dry-run by default, apply, version bump only
   assert.equal(old.status, 426);
   const imbued = await Inventory.imbueGem(accountId, { transactionId: 'after-v6', expectedRevision: 8, pieceList: 'stash', pieceSlot: 1, instanceId: id(1),
     gem: { list: 'stash', slot: 6, lootId: 'GEM_FIRE_GEM', instanceId: id(9) } });
-  assert.deepEqual(imbued.imbue, { element: 'FIRE', level: 3 }); assert.equal(imbued.currency, 150); assert.equal(imbued.revision, 9);
+  assert.deepEqual(imbued.imbue, { element: 'FIRE' }); assert.equal(imbued.currency, 150); assert.equal(imbued.revision, 9);
   const stored = await characters.findOne({ _id: v5._id });
-  assert.deepEqual(stored.inventory.stash.find(item => item.slot === 1).instance.modifiers, { gemSocketCount: 2, gems: [{ instanceId: id(2), lootId: SWIFT, origin: 'town' }, null], imbue: { element: 'FIRE', level: 3 } });
+  assert.deepEqual(stored.inventory.stash.find(item => item.slot === 1).instance.modifiers, { gemSocketCount: 2, gems: [{ instanceId: id(2), lootId: SWIFT, origin: 'town' }, null], imbue: { element: 'FIRE' } });
   assert.equal(stored.inventory.stash.some(item => item.lootId === 'GEM_FIRE_GEM'), false, 'the gem is consumed');
   for (const key of gates) process.env[key] = 'false';
 
@@ -100,7 +100,7 @@ test('v5 -> v6 imbue migration CLI: dry-run by default, apply, version bump only
   assert.deepEqual(await snapshot(), settled, 'a rerun changes neither data nor revision');
 
   // Invalid v5 data (an imbuing does not exist before v6) aborts that character unrepaired and the run exits 1, dry or applied.
-  const invalid = character(new mongoose.Types.ObjectId(), 'Broken', { inventorySchemaVersion: 5, stash: [sword(0, 8, [null], { element: 'FIRE', level: 1 })] });
+  const invalid = character(new mongoose.Types.ObjectId(), 'Broken', { inventorySchemaVersion: 5, stash: [sword(0, 8, [null], { element: 'FIRE' })] });
   await characters.insertOne(invalid);
   for (const args of [[], ['--apply']]) {
     const aborted = await cli(uri, args);

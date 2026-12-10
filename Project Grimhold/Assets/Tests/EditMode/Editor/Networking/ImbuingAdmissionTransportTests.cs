@@ -28,10 +28,10 @@ public sealed class ImbuingAdmissionTransportTests
     private const string Attributes = "\"characterAttributes\":{\"vitality\":5,\"resistance\":5,\"strength\":5,\"dexterity\":5,\"intelligence\":5,\"luck\":5,\"availablePoints\":0},\"preparedAbilities\":{}";
     private const string ReservationId = "0123456789abcdef0123456789abcdef";
 
-    private static readonly EquipmentImbue Fire1 = new(ImbueElement.Fire, 1);
-    private static readonly EquipmentImbue Ice2 = new(ImbueElement.Ice, 2);
-    private static readonly EquipmentImbue Lightning3 = new(ImbueElement.Lightning, 3);
-    private static readonly EquipmentImbue Toxic4 = new(ImbueElement.Toxic, 4);
+    private static readonly EquipmentImbue FireImbue = new(ImbueElement.Fire);
+    private static readonly EquipmentImbue IceImbue = new(ImbueElement.Ice);
+    private static readonly EquipmentImbue LightningImbue = new(ImbueElement.Lightning);
+    private static readonly EquipmentImbue ToxicImbue = new(ImbueElement.Toxic);
 
     // ---- helpers ------------------------------------------------------------------------------------------------------
 
@@ -65,9 +65,9 @@ public sealed class ImbuingAdmissionTransportTests
     }
 
     private static string ImbueText(EquipmentImbue imbue) =>
-        imbue.IsPresent ? GemImbuingRules.GetElementToken(imbue.Element) + ":" + imbue.Level : "-";
+        imbue.IsPresent ? GemImbuingRules.GetElementToken(imbue.Element) : "-";
 
-    /// <summary>The sockets, level and imbuing a record stands for, by the kind of its template: "level|gem,-,gem|ELEMENT:level".</summary>
+    /// <summary>The sockets, level and imbuing a record stands for, by the kind of its template: "level|gem,-,gem|ELEMENT".</summary>
     private static string Describe(LootDefinition definition, in EquipmentUnitNetworkData record)
     {
         GemSocketSet sockets;
@@ -103,7 +103,7 @@ public sealed class ImbuingAdmissionTransportTests
         var gems = modifiers["gems"] as JArray;
         string list = gems == null ? "" : string.Join(",", gems.Select(g =>
             g.Type == JTokenType.Null ? "-" : g.Type == JTokenType.String ? (string)g : (string)g["lootId"]));
-        string imbue = modifiers["imbue"] is JObject block ? (string)block["element"] + ":" + (int)block["level"] : "-";
+        string imbue = modifiers["imbue"] is JObject block ? (string)block["element"] : "-";
         return level + "|" + list + "|" + imbue;
     }
 
@@ -144,10 +144,10 @@ public sealed class ImbuingAdmissionTransportTests
 
     private static LootEntry[] ImbuedEntries() => new[]
     {
-        new LootEntry(new LootId("arming_sword"), 1, ImbuedWeapon(Fire1), isEquipmentUnit: true),                       // 1 set A main hand
-        new LootEntry(new LootId("shield"), 1, imbue: Ice2, pieceKind: GemSocketPieceKind.Shield),                      // 2 set A off hand
-        new LootEntry(new LootId("heavy_armor_breastplate"), 1, armorUpgradeLevel: 2, imbue: Toxic4, pieceKind: GemSocketPieceKind.Chest), // 3
-        new LootEntry(new LootId("heavy_armor_helmet"), 1, gemSockets: Sockets(GemSocketPieceKind.Helmet, 1), imbue: Lightning3),         // 4
+        new LootEntry(new LootId("arming_sword"), 1, ImbuedWeapon(FireImbue), isEquipmentUnit: true),                       // 1 set A main hand
+        new LootEntry(new LootId("shield"), 1, imbue: IceImbue, pieceKind: GemSocketPieceKind.Shield),                      // 2 set A off hand
+        new LootEntry(new LootId("heavy_armor_breastplate"), 1, armorUpgradeLevel: 2, imbue: ToxicImbue, pieceKind: GemSocketPieceKind.Chest), // 3
+        new LootEntry(new LootId("heavy_armor_helmet"), 1, gemSockets: Sockets(GemSocketPieceKind.Helmet, 1), imbue: LightningImbue),         // 4
         new LootEntry(new LootId("RES_WITHERED_BONE"), 5)
     };
 
@@ -241,16 +241,16 @@ public sealed class ImbuingAdmissionTransportTests
     }
 
     [Test]
-    public void AnImbuingOnAMagicOrTrainingWeapon_IsRejectedAtAdmissionWithAClearError()
+    public void AnImbuingOnATrainingWeapon_IsRejectedAtAdmissionWithAClearError()
     {
-        foreach (string lootId in new[] { "magic_wand", "magic_staff", "spell_book", "training_short_sword", "training_dagger", "training_wand" })
+        foreach (string lootId in new[] { "training_short_sword", "training_dagger", "training_wand" })
         {
-            Assert.That(Admit(Item(lootId, "{\"gemSocketCount\":0,\"gems\":[],\"imbue\":{\"element\":\"FIRE\",\"level\":1}}"),
+            Assert.That(Admit(Item(lootId, "{\"gemSocketCount\":0,\"gems\":[],\"imbue\":{\"element\":\"FIRE\"}}"),
                 "\"weaponSlot1\":\"arming_sword\"", out _), Is.False, lootId);
 
             // The same weapon, imbued, in a token that was assembled outside the ticket path.
             var entries = new[] { new LootEntry(new LootId("arming_sword"), 1, isEquipmentUnit: true),
-                new LootEntry(new LootId(lootId), 1, ImbuedWeapon(Fire1), isEquipmentUnit: true) };
+                new LootEntry(new LootId(lootId), 1, ImbuedWeapon(FireImbue), isEquipmentUnit: true) };
             Assert.That(RaidAdmissionDataCodec.TryEncode(Data(entries, (EquipmentSlot.WeaponSetAMainHand, 1)), out byte[] token), Is.True, lootId);
             Assert.That(RaidAdmissionDataCodec.TryDecode(token, Catalog, out RaidAdmissionData decoded), Is.True, lootId);
             Assert.That(decoded.TryProjectLoadout(Catalog, 30, out _, out _, out string error), Is.False, lootId);
@@ -259,13 +259,15 @@ public sealed class ImbuingAdmissionTransportTests
     }
 
     [Test]
-    public void AnImbuedPhysicalWeapon_IsAdmitted_WhileTheSameMagicWeaponWithoutAnImbuingStillIs()
+    public void AnImbuedWeapon_IsAdmitted_PhysicalOrMagic_S6()
     {
-        Assert.That(Admit(Item("arming_sword", "{\"gemSocketCount\":0,\"gems\":[],\"imbue\":{\"element\":\"FIRE\",\"level\":1}}") + "," +
-            Item("magic_wand", "{\"gemSocketCount\":0,\"gems\":[]}"), "\"weaponSlot1\":\"arming_sword\"", out RaidAdmissionData admission), Is.True);
+        Assert.That(Admit(Item("arming_sword", "{\"gemSocketCount\":0,\"gems\":[],\"imbue\":{\"element\":\"FIRE\"}}") + "," +
+            Item("magic_wand", "{\"gemSocketCount\":0,\"gems\":[],\"imbue\":{\"element\":\"ICE\"}}") + "," +
+            Item("magic_staff", "{\"gemSocketCount\":0,\"gems\":[]}"), "\"weaponSlot1\":\"arming_sword\"", out RaidAdmissionData admission), Is.True);
         Assert.That(admission.TryProjectLoadout(Catalog, 30, out LootEntry[] backpack, out _, out string error), Is.True, error);
-        Assert.That(Bind(backpack.Single(e => e.LootId.Value == "arming_sword")).Imbue, Is.EqualTo(Fire1));
-        Assert.That(Bind(backpack.Single(e => e.LootId.Value == "magic_wand")).HasImbue, Is.False);
+        Assert.That(Bind(backpack.Single(e => e.LootId.Value == "arming_sword")).Imbue, Is.EqualTo(FireImbue));
+        Assert.That(Bind(backpack.Single(e => e.LootId.Value == "magic_wand")).Imbue, Is.EqualTo(IceImbue), "A magic weapon carries its imbuing too.");
+        Assert.That(Bind(backpack.Single(e => e.LootId.Value == "magic_staff")).HasImbue, Is.False);
     }
 
     // ---- the admission token: version 14 only when a unit needs it -----------------------------------------------------------
@@ -292,20 +294,20 @@ public sealed class ImbuingAdmissionTransportTests
         Assert.That(bound.TryProjectLoadout(Catalog, 30, out LootEntry[] backpack, out LootEntry[] equipment, out string error), Is.True, error);
         Assert.That(equipment.Length, Is.EqualTo(3));
         Assert.That(backpack.Length, Is.EqualTo(2));
-        Assert.That(Bind(equipment.Single(e => e.LootId.Value == "shield")).Imbue, Is.EqualTo(Ice2));
-        Assert.That(Bind(equipment.Single(e => e.LootId.Value == "heavy_armor_breastplate")).Word1, Is.EqualTo(0x02000000 | 0x70000000));
-        Assert.That(Bind(backpack.Single(e => e.LootId.Value == "heavy_armor_helmet")).Imbue, Is.EqualTo(Lightning3));
+        Assert.That(Bind(equipment.Single(e => e.LootId.Value == "shield")).Imbue, Is.EqualTo(IceImbue));
+        Assert.That(Bind(equipment.Single(e => e.LootId.Value == "heavy_armor_breastplate")).Word1, Is.EqualTo(0x02000000 | 0x64000000), "Armor level 2, imbued flag (bit 26) and Toxic (index 3 in bits 29-30).");
+        Assert.That(Bind(backpack.Single(e => e.LootId.Value == "heavy_armor_helmet")).Imbue, Is.EqualTo(LightningImbue));
     }
 
     [Test]
     public void Version14_IsWrittenForAWeaponImbuingAlone()
     {
-        var entries = new[] { new LootEntry(new LootId("arming_sword"), 1, ImbuedWeapon(Toxic4, sockets: 3), isEquipmentUnit: true) };
+        var entries = new[] { new LootEntry(new LootId("arming_sword"), 1, ImbuedWeapon(ToxicImbue, sockets: 3), isEquipmentUnit: true) };
 
         Assert.That(RaidAdmissionDataCodec.TryEncode(Data(entries, (EquipmentSlot.WeaponSetAMainHand, 1)), out byte[] token), Is.True);
         Assert.That(token[0], Is.EqualTo(14));
         Assert.That(RaidAdmissionDataCodec.TryDecode(token, out RaidAdmissionData decoded), Is.True);
-        Assert.That(decoded.ReservedLoadout[0].Modifiers.Value.Imbue, Is.EqualTo(Toxic4));
+        Assert.That(decoded.ReservedLoadout[0].Modifiers.Value.Imbue, Is.EqualTo(ToxicImbue));
         Assert.That(decoded.ReservedLoadout[0].Modifiers.Value.GemSocketCount, Is.EqualTo(3));
     }
 
@@ -372,21 +374,22 @@ public sealed class ImbuingAdmissionTransportTests
     }
 
     [Test]
-    public void AnInvalidLevelOrElementInAToken_IsRejectedOnDecode()
+    public void AnInvalidElementOrALevelInAToken_IsRejectedOnDecode()
     {
         var entries = new[]
         {
             new LootEntry(new LootId("arming_sword"), 1, isEquipmentUnit: true),
-            new LootEntry(new LootId("shield"), 1, imbue: Ice2, pieceKind: GemSocketPieceKind.Shield)
+            new LootEntry(new LootId("shield"), 1, imbue: IceImbue, pieceKind: GemSocketPieceKind.Shield)
         };
         Assert.That(RaidAdmissionDataCodec.TryEncode(Data(entries, (EquipmentSlot.WeaponSetAMainHand, 1)), out byte[] token), Is.True);
         Encoding latin = Encoding.GetEncoding("ISO-8859-1");
         string text = latin.GetString(token);
-        Assert.That(text, Does.Contain("\"level\":2"));
-        Assert.That(text, Does.Contain("\"ICE\""));
+        Assert.That(text, Does.Contain("{\"element\":\"ICE\"}"), "The imbuing travels as an element alone.");
+        Assert.That(text, Does.Not.Contain("\"level\""));
 
-        Assert.That(RaidAdmissionDataCodec.TryDecode(latin.GetBytes(text.Replace("\"level\":2", "\"level\":7")), Catalog, out _), Is.False, "level 7");
-        Assert.That(RaidAdmissionDataCodec.TryDecode(latin.GetBytes(text.Replace("\"level\":2", "\"level\":0")), Catalog, out _), Is.False, "level 0");
+        // A token of the former build still carries the level: refused, never read with the level dropped.
+        Assert.That(RaidAdmissionDataCodec.TryDecode(latin.GetBytes(text.Replace("{\"element\":\"ICE\"}", "{\"element\":\"ICE\",\"level\":2}")), Catalog, out _), Is.False, "level 2");
+        Assert.That(RaidAdmissionDataCodec.TryDecode(latin.GetBytes(text.Replace("{\"element\":\"ICE\"}", "{\"element\":\"ICE\",\"level\":0}")), Catalog, out _), Is.False, "level 0");
         Assert.That(RaidAdmissionDataCodec.TryDecode(latin.GetBytes(text.Replace("\"ICE\"", "\"ICX\"")), Catalog, out _), Is.False, "element ICX");
         Assert.That(RaidAdmissionDataCodec.TryDecode(latin.GetBytes(text.Replace("\"ICE\"", "\"ice\"")), Catalog, out _), Is.False, "lowercase element");
         Assert.That(RaidAdmissionDataCodec.TryDecode(token, Catalog, out _), Is.True, "the untouched token still decodes");
@@ -395,7 +398,7 @@ public sealed class ImbuingAdmissionTransportTests
     [Test]
     public void AnInvalidImbuingValue_NeverEntersAToken_NorAValidAdmission()
     {
-        foreach (var invalid in new[] { new EquipmentImbue(ImbueElement.Fire, 7), new EquipmentImbue(ImbueElement.None, 2), new EquipmentImbue((ImbueElement)99, 1) })
+        foreach (var invalid in new[] { new EquipmentImbue((ImbueElement)99), new EquipmentImbue((ImbueElement)21 + 40) })
         {
             var entry = new LootEntry(new LootId("shield"), 1, imbue: invalid, pieceKind: GemSocketPieceKind.Shield);
 
@@ -408,9 +411,9 @@ public sealed class ImbuingAdmissionTransportTests
     [Test]
     public void ABoundShapeIsRejected_AShieldShapeOnArmorAndAnArmorShapeOnAShield()
     {
-        var shieldShapeOnArmor = new LootEntry(new LootId("heavy_armor_helmet"), 1, imbue: Fire1, pieceKind: GemSocketPieceKind.Shield);
-        var armorShapeOnShield = new LootEntry(new LootId("shield"), 1, imbue: Fire1, pieceKind: GemSocketPieceKind.Chest);
-        var unspecified = new LootEntry(new LootId("shield"), 1, imbue: Fire1);
+        var shieldShapeOnArmor = new LootEntry(new LootId("heavy_armor_helmet"), 1, imbue: FireImbue, pieceKind: GemSocketPieceKind.Shield);
+        var armorShapeOnShield = new LootEntry(new LootId("shield"), 1, imbue: FireImbue, pieceKind: GemSocketPieceKind.Chest);
+        var unspecified = new LootEntry(new LootId("shield"), 1, imbue: FireImbue);
 
         foreach (LootEntry entry in new[] { shieldShapeOnArmor, armorShapeOnShield })
         {
@@ -420,7 +423,7 @@ public sealed class ImbuingAdmissionTransportTests
             Assert.That(record.IsEmpty, Is.True);
         }
 
-        Assert.That(Bind(unspecified).Imbue, Is.EqualTo(Fire1), "An entry built without a shape binds to its template.");
+        Assert.That(Bind(unspecified).Imbue, Is.EqualTo(FireImbue), "An entry built without a shape binds to its template.");
     }
 
     // ---- the reservation aggregate ---------------------------------------------------------------------------------------------
@@ -431,14 +434,14 @@ public sealed class ImbuingAdmissionTransportTests
         string piece = new string('a', 23);
         var items = new List<StashItem>
         {
-            new StashItem(new LootId("arming_sword"), 1, 0, new EquipmentInstance(piece + "1", ImbuedWeapon(Fire1, 2))),
-            new StashItem(new LootId("arming_sword"), 1, 1, new EquipmentInstance(piece + "2", ImbuedWeapon(Ice2, 2))),
+            new StashItem(new LootId("arming_sword"), 1, 0, new EquipmentInstance(piece + "1", ImbuedWeapon(FireImbue, 2))),
+            new StashItem(new LootId("arming_sword"), 1, 1, new EquipmentInstance(piece + "2", ImbuedWeapon(IceImbue, 2))),
             new StashItem(new LootId("arming_sword"), 1, 2, new EquipmentInstance(piece + "3", ImbuedWeaponWithoutImbue(2))),
-            new StashItem(new LootId("shield"), 1, 3, new EquipmentInstance(piece + "4", null, 0, default, Fire1, GemSocketPieceKind.Shield)),
-            new StashItem(new LootId("shield"), 1, 4, new EquipmentInstance(piece + "5", null, 0, default, Ice2, GemSocketPieceKind.Shield)),
+            new StashItem(new LootId("shield"), 1, 3, new EquipmentInstance(piece + "4", null, 0, default, FireImbue, GemSocketPieceKind.Shield)),
+            new StashItem(new LootId("shield"), 1, 4, new EquipmentInstance(piece + "5", null, 0, default, IceImbue, GemSocketPieceKind.Shield)),
             new StashItem(new LootId("shield"), 1, 5, new EquipmentInstance(piece + "6")),
-            new StashItem(new LootId("heavy_armor_breastplate"), 1, 6, new EquipmentInstance(piece + "7", null, 2, default, Toxic4, GemSocketPieceKind.Chest)),
-            new StashItem(new LootId("heavy_armor_helmet"), 1, 7, new EquipmentInstance(piece + "8", null, 0, Sockets(GemSocketPieceKind.Helmet, 1), Lightning3)),
+            new StashItem(new LootId("heavy_armor_breastplate"), 1, 6, new EquipmentInstance(piece + "7", null, 2, default, ToxicImbue, GemSocketPieceKind.Chest)),
+            new StashItem(new LootId("heavy_armor_helmet"), 1, 7, new EquipmentInstance(piece + "8", null, 0, Sockets(GemSocketPieceKind.Helmet, 1), LightningImbue)),
             new StashItem(new LootId("RES_WITHERED_BONE"), 3, 8),
             new StashItem(new LootId("RES_WITHERED_BONE"), 2, 9)
         };
@@ -447,7 +450,7 @@ public sealed class ImbuingAdmissionTransportTests
 
         Assert.That(entries.Count, Is.EqualTo(9), "Nine units and the folded bone stack.");
         Assert.That(entries.Select(e => ImbueText(e.Imbue)), Is.EqualTo(new[]
-            { "FIRE:1", "ICE:2", "-", "FIRE:1", "ICE:2", "-", "TOXIC:4", "LIGHTNING:3", "-" }));
+            { "FIRE", "ICE", "-", "FIRE", "ICE", "-", "TOXIC", "LIGHTNING", "-" }));
         Assert.That(entries[3].PieceShape, Is.EqualTo(GemSocketPieceKind.Shield));
         Assert.That(entries[6].PieceShape, Is.EqualTo(GemSocketPieceKind.Chest));
         Assert.That(entries[6].ArmorUpgradeLevel, Is.EqualTo(2));
@@ -465,17 +468,17 @@ public sealed class ImbuingAdmissionTransportTests
     [Test]
     public void AnImbuedPreparedPiece_BecomesItsOwnUnitEntryWithItsImbuing()
     {
-        var instance = new EquipmentInstance(null, null, 0, default, Ice2, GemSocketPieceKind.Shield);
+        var instance = new EquipmentInstance(null, null, 0, default, IceImbue, GemSocketPieceKind.Shield);
         PreparedEquipmentLoadout prepared = default;
-        prepared = prepared.With(EquipmentSlot.WeaponSetAMainHand, new LootId("arming_sword"), new EquipmentInstance(null, ImbuedWeapon(Fire1)));
+        prepared = prepared.With(EquipmentSlot.WeaponSetAMainHand, new LootId("arming_sword"), new EquipmentInstance(null, ImbuedWeapon(FireImbue)));
         prepared = prepared.With(EquipmentSlot.WeaponSetAOffHand, new LootId("shield"), instance);
         var entries = new List<LootEntry>();
 
         Assert.That(RaidAdmissionData.TryAppendPreparedEquipment(entries, prepared, out int[] indices), Is.True);
 
         Assert.That(entries.Count, Is.EqualTo(2));
-        Assert.That(entries[0].Imbue, Is.EqualTo(Fire1));
-        Assert.That(entries[1].Imbue, Is.EqualTo(Ice2));
+        Assert.That(entries[0].Imbue, Is.EqualTo(FireImbue));
+        Assert.That(entries[1].Imbue, Is.EqualTo(IceImbue));
         Assert.That(entries[1].PieceShape, Is.EqualTo(GemSocketPieceKind.Shield));
         Assert.That(indices[Array.IndexOf(EquipmentSlotRules.AllSlots, EquipmentSlot.WeaponSetAOffHand)], Is.EqualTo(2));
     }
@@ -485,8 +488,8 @@ public sealed class ImbuingAdmissionTransportTests
     {
         Assert.That(ImbuedData().TryProjectLoadout(Catalog, 30, out LootEntry[] backpack, out LootEntry[] equipment, out string error), Is.True, error);
 
-        Assert.That(equipment.Select(e => ImbueText(e.Imbue)), Is.EquivalentTo(new[] { "FIRE:1", "ICE:2", "TOXIC:4" }));
-        Assert.That(backpack.Where(e => e.IsEquipmentUnit).Select(e => ImbueText(e.Imbue)), Is.EqualTo(new[] { "LIGHTNING:3" }));
+        Assert.That(equipment.Select(e => ImbueText(e.Imbue)), Is.EquivalentTo(new[] { "FIRE", "ICE", "TOXIC" }));
+        Assert.That(backpack.Where(e => e.IsEquipmentUnit).Select(e => ImbueText(e.Imbue)), Is.EqualTo(new[] { "LIGHTNING" }));
         Assert.That(equipment.Single(e => e.LootId.Value == "shield").PieceShape, Is.EqualTo(GemSocketPieceKind.Shield));
     }
 
@@ -497,15 +500,15 @@ public sealed class ImbuingAdmissionTransportTests
     {
         RaidCode.TryParse("123456", out RaidCode code);
         PreparedEquipmentLoadout prepared = default;
-        prepared = prepared.With(EquipmentSlot.WeaponSetAMainHand, new LootId("arming_sword"), new EquipmentInstance(null, ImbuedWeapon(Fire1, 2)));
+        prepared = prepared.With(EquipmentSlot.WeaponSetAMainHand, new LootId("arming_sword"), new EquipmentInstance(null, ImbuedWeapon(FireImbue, 2)));
         prepared = prepared.With(EquipmentSlot.WeaponSetAOffHand, new LootId("shield"),
-            new EquipmentInstance(null, null, 0, default, Ice2, GemSocketPieceKind.Shield));
+            new EquipmentInstance(null, null, 0, default, IceImbue, GemSocketPieceKind.Shield));
         prepared = prepared.With(EquipmentSlot.Armor, new LootId("heavy_armor_breastplate"),
-            new EquipmentInstance(null, null, 1, default, Toxic4, GemSocketPieceKind.Chest));
+            new EquipmentInstance(null, null, 1, default, ToxicImbue, GemSocketPieceKind.Chest));
         var items = new[]
         {
-            new LootEntry(new LootId("heavy_armor_helmet"), 1, imbue: Lightning3, pieceKind: GemSocketPieceKind.Helmet),
-            new LootEntry(new LootId("shield"), 1, imbue: Fire1, pieceKind: GemSocketPieceKind.Shield)
+            new LootEntry(new LootId("heavy_armor_helmet"), 1, imbue: LightningImbue, pieceKind: GemSocketPieceKind.Helmet),
+            new LootEntry(new LootId("shield"), 1, imbue: FireImbue, pieceKind: GemSocketPieceKind.Shield)
         };
 
         string raw = AuthoritativeRaidAdmissionTicketCodec.CreateTestTicket(new ProfileId("profile"), code, ReservationId, 1, 0,
@@ -514,13 +517,13 @@ public sealed class ImbuingAdmissionTransportTests
         Assert.That(AuthoritativeRaidAdmissionTicketCodec.TryDecode(raw, out AuthoritativeRaidAdmissionTicket ticket), Is.True);
         Assert.That(ticket.TryToRaidAdmissionData(out RaidAdmissionData admission, default, Catalog), Is.True);
         Assert.That(admission.TryProjectLoadout(Catalog, 30, out LootEntry[] backpack, out LootEntry[] equipment, out string error), Is.True, error);
-        Assert.That(equipment.Select(e => ImbueText(e.Imbue)), Is.EquivalentTo(new[] { "FIRE:1", "ICE:2", "TOXIC:4" }));
-        Assert.That(backpack.Select(e => ImbueText(e.Imbue)), Is.EquivalentTo(new[] { "LIGHTNING:3", "FIRE:1" }));
+        Assert.That(equipment.Select(e => ImbueText(e.Imbue)), Is.EquivalentTo(new[] { "FIRE", "ICE", "TOXIC" }));
+        Assert.That(backpack.Select(e => ImbueText(e.Imbue)), Is.EquivalentTo(new[] { "LIGHTNING", "FIRE" }));
         Assert.That(Bind(equipment.Single(e => e.LootId.Value == "arming_sword")).TryResolveWeapon(CharacterAttribute.Strength, Catalog,
             out WeaponInstanceModifiers weapon, out error), Is.True, error);
         Assert.That(weapon.GemSocketCount, Is.EqualTo(2));
-        Assert.That(weapon.Imbue, Is.EqualTo(Fire1));
-        Assert.That(ticket.PreparedEquipment.GetInstance(EquipmentSlot.WeaponSetAOffHand).Imbue, Is.EqualTo(Ice2));
+        Assert.That(weapon.Imbue, Is.EqualTo(FireImbue));
+        Assert.That(ticket.PreparedEquipment.GetInstance(EquipmentSlot.WeaponSetAOffHand).Imbue, Is.EqualTo(IceImbue));
     }
 
     // ---- the equipped-versus-admitted match ------------------------------------------------------------------------------------
@@ -584,10 +587,10 @@ public sealed class ImbuingAdmissionTransportTests
             (changedElement.SlotRecords[main].Word1 & ~(3 << 29)) | (1 << 29));
         Assert.That(changedElement.Matches(), Is.False, "Fire became Ice");
 
-        Spawned changedLevel = FaithfulSpawn(admission);
-        changedLevel.SlotRecords[armor] = EquipmentUnitNetworkData.FromWords(changedLevel.SlotRecords[armor].Word0,
-            (changedLevel.SlotRecords[armor].Word1 & ~(7 << 26)) | (1 << 26));
-        Assert.That(changedLevel.Matches(), Is.False, "level IV became level I");
+        Spawned unflagged = FaithfulSpawn(admission);
+        unflagged.SlotRecords[armor] = EquipmentUnitNetworkData.FromWords(unflagged.SlotRecords[armor].Word0,
+            unflagged.SlotRecords[armor].Word1 & ~(1 << 26));
+        Assert.That(unflagged.Matches(), Is.False, "the imbued flag was cleared and only the element bits were left");
     }
 
     [Test]
@@ -605,8 +608,8 @@ public sealed class ImbuingAdmissionTransportTests
         var entries = new[]
         {
             new LootEntry(new LootId("arming_sword"), 1, isEquipmentUnit: true),
-            new LootEntry(new LootId("shield"), 1, imbue: Fire1, pieceKind: GemSocketPieceKind.Shield),
-            new LootEntry(new LootId("shield"), 1, imbue: Ice2, pieceKind: GemSocketPieceKind.Shield)
+            new LootEntry(new LootId("shield"), 1, imbue: FireImbue, pieceKind: GemSocketPieceKind.Shield),
+            new LootEntry(new LootId("shield"), 1, imbue: IceImbue, pieceKind: GemSocketPieceKind.Shield)
         };
         Spawned swapped = FaithfulSpawn(Data(entries, (EquipmentSlot.WeaponSetAMainHand, 1)));
         Assert.That(swapped.Matches(), Is.True);
@@ -620,7 +623,7 @@ public sealed class ImbuingAdmissionTransportTests
         var imbued = new[]
         {
             new LootEntry(new LootId("arming_sword"), 1, isEquipmentUnit: true),
-            new LootEntry(new LootId("shield"), 1, imbue: Fire1, pieceKind: GemSocketPieceKind.Shield)
+            new LootEntry(new LootId("shield"), 1, imbue: FireImbue, pieceKind: GemSocketPieceKind.Shield)
         };
         var plain = new[]
         {
@@ -645,8 +648,8 @@ public sealed class ImbuingAdmissionTransportTests
         var entries = new[]
         {
             new LootEntry(new LootId("arming_sword"), 1, isEquipmentUnit: true),
-            new LootEntry(new LootId("shield"), 1, imbue: Fire1, pieceKind: GemSocketPieceKind.Shield),
-            new LootEntry(new LootId("shield"), 1, imbue: Fire1, pieceKind: GemSocketPieceKind.Shield)
+            new LootEntry(new LootId("shield"), 1, imbue: FireImbue, pieceKind: GemSocketPieceKind.Shield),
+            new LootEntry(new LootId("shield"), 1, imbue: FireImbue, pieceKind: GemSocketPieceKind.Shield)
         };
         RaidAdmissionData data = Data(entries, (EquipmentSlot.WeaponSetAMainHand, 1));
 
@@ -662,7 +665,7 @@ public sealed class ImbuingAdmissionTransportTests
     public void TheWorstCaseLoadout_OfThirtyEightFullySocketedAndImbuedUnits_FitsTheTicketAndTheTokenBounds()
     {
         const string gem = "GEM_MAGIC_PROTECTION_PERFECT";
-        const string imbue = ",\"imbue\":{\"element\":\"TOXIC\",\"level\":4}";
+        const string imbue = ",\"imbue\":{\"element\":\"TOXIC\"}";
         string weapon = "{\"primary\":{\"attribute\":\"strength\",\"grade\":\"S\"},\"secondary\":{\"attribute\":\"intelligence\",\"grade\":\"S\"}," +
             "\"gemSocketCount\":4,\"gems\":[\"" + gem + "\",\"" + gem + "\",\"" + gem + "\",\"" + gem + "\"]" + imbue + "}";
         string chest = "{\"upgradeLevel\":3,\"gemSocketCount\":5,\"gems\":[\"" + gem + "\",\"" + gem + "\",\"" + gem + "\",\"" + gem + "\",\"" + gem + "\"]" + imbue + "}";

@@ -7,15 +7,13 @@ using UnityEditor;
 namespace Tests.EditMode.Presentation
 {
     /// <summary>
-    /// TASK-348 T5 (S8): an equipment piece with an elemental imbuing shows one "Imbución" line with the element, the level in
-    /// Roman numerals and the effect (extra damage on a weapon, resistance on a shield or an armor piece); a piece without an
+    /// TASK-348 T5 (S8), TASK-363 (S2): an equipment piece with an elemental imbuing shows one "Imbución" line with the element and
+    /// the fixed effect, never a level (damage on a weapon, resistance on a shield or an armor piece); a piece without an
     /// imbuing renders exactly as it did before. The flat body and the structured details carry the same line.
     /// </summary>
     public sealed class EquipmentTooltipImbueLineTests
     {
         private const string InstanceId = "0123456789abcdef01234567";
-        private static readonly string[] RomanByLevel = { "", "I", "II", "III", "IV" };
-        private static readonly string[] PercentByLevel = { "", "5", "9", "12", "14" };
         private static readonly string NewLine = Environment.NewLine;
 
         private LootDefinitionCatalog _catalog;
@@ -34,14 +32,13 @@ namespace Tests.EditMode.Presentation
 
         // --- A weapon: damage -------------------------------------------------------------------------------------------
 
-        [Test, Combinatorial]
+        [Test]
         public void Weapon_ShowsTheImbuingAndItsExtraDamage_BetweenTheSocketsAndTheEffectiveDamage(
-            [Values(ImbueElement.Fire, ImbueElement.Ice, ImbueElement.Lightning, ImbueElement.Toxic)] ImbueElement element,
-            [Values(1, 2, 3, 4)] int level)
+            [Values(ImbueElement.Fire, ImbueElement.Ice, ImbueElement.Lightning, ImbueElement.Toxic)] ImbueElement element)
         {
-            string value = $"{Name(element)} {RomanByLevel[level]} (+{PercentByLevel[level]}% de daño de {Name(element)})";
+            string value = $"{Name(element)} (+12% de daño de {Name(element)})";
 
-            EquipmentTooltipPresentation presentation = BuildWeapon(new EquipmentImbue(element, level));
+            EquipmentTooltipPresentation presentation = BuildWeapon(new EquipmentImbue(element));
 
             Assert.That(presentation.Status, Is.EqualTo(EquipmentTooltipPresentationStatus.FunctionalStatistics));
             string[] lines = presentation.Body.Split(new[] { NewLine }, StringSplitOptions.None);
@@ -59,11 +56,11 @@ namespace Tests.EditMode.Presentation
         public void Weapon_ThroughTheModifiersOverload_AlsoShowsTheImbuing()
         {
             Assert.That(_catalog.TryGet("rapier", out LootDefinition definition), Is.True);
-            WeaponInstanceModifiers modifiers = WeaponModifiers(definition, new EquipmentImbue(ImbueElement.Fire, 2));
+            WeaponInstanceModifiers modifiers = WeaponModifiers(definition, new EquipmentImbue(ImbueElement.Fire));
 
             EquipmentTooltipPresentation presentation = EquipmentTooltipPresentationBuilder.Build(definition, modifiers, Attributes(), _catalog);
 
-            Assert.That(presentation.Body, Does.Contain("Imbución: Fuego II (+9% de daño de Fuego)"));
+            Assert.That(presentation.Body, Does.Contain("Imbución: Fuego (+12% de daño de Fuego)"));
         }
 
         [Test]
@@ -75,23 +72,40 @@ namespace Tests.EditMode.Presentation
             Assert.That(plain.Details.Properties.Select(p => p.Label), Has.None.EqualTo("Imbución"));
             string[] labels = plain.Details.Properties.Select(p => p.Label).ToArray();
             Assert.That(labels.Intersect(new[] { "Ranuras", "Daño efectivo" }), Is.EqualTo(new[] { "Ranuras", "Daño efectivo" }));
-            EquipmentTooltipPresentation imbued = BuildWeapon(new EquipmentImbue(ImbueElement.Ice, 1));
+            EquipmentTooltipPresentation imbued = BuildWeapon(new EquipmentImbue(ImbueElement.Ice));
             Assert.That(imbued.Details.Properties.Where(p => p.Label != "Imbución"), Is.EqualTo(plain.Details.Properties),
                 "the imbuing line is the only difference");
             Assert.That(imbued.Title, Is.EqualTo(plain.Title));
             Assert.That(imbued.Details.Value, Is.EqualTo(plain.Details.Value));
         }
 
+        [Test]
+        public void TheImbuingLine_NeverCarriesALevel_OnAnyPieceKindOrElement()
+        {
+            foreach (ImbueElement element in new[] { ImbueElement.Fire, ImbueElement.Ice, ImbueElement.Lightning, ImbueElement.Toxic })
+            {
+                var imbue = new EquipmentImbue(element);
+                foreach (EquipmentTooltipPresentation presentation in new[]
+                {
+                    BuildWeapon(imbue), BuildPiece("shield", GemSocketPieceKind.Shield, 2, imbue),
+                    BuildPiece("heavy_armor_breastplate", GemSocketPieceKind.Chest, 0, imbue)
+                })
+                {
+                    EquipmentTooltipProperty line = presentation.Details.Properties.Single(p => p.Label == "Imbución");
+                    ImbueCopyAssert.HasNoLevelWording(line.Value);
+                }
+            }
+        }
+
         // --- A shield and an armor piece: resistance ------------------------------------------------------------------------
 
-        [Test, Combinatorial]
+        [Test]
         public void Shield_ShowsTheImbuingAndItsResistance(
-            [Values(ImbueElement.Fire, ImbueElement.Ice, ImbueElement.Lightning, ImbueElement.Toxic)] ImbueElement element,
-            [Values(1, 2, 3, 4)] int level)
+            [Values(ImbueElement.Fire, ImbueElement.Ice, ImbueElement.Lightning, ImbueElement.Toxic)] ImbueElement element)
         {
-            string value = $"{Name(element)} {RomanByLevel[level]} (+{PercentByLevel[level]}% de resistencia a {Name(element)})";
+            string value = $"{Name(element)} (+15% de resistencia a {Name(element)})";
 
-            EquipmentTooltipPresentation presentation = BuildPiece("shield", GemSocketPieceKind.Shield, 2, new EquipmentImbue(element, level));
+            EquipmentTooltipPresentation presentation = BuildPiece("shield", GemSocketPieceKind.Shield, 2, new EquipmentImbue(element));
 
             string[] lines = presentation.Body.Split(new[] { NewLine }, StringSplitOptions.None);
             Assert.That(lines, Does.Contain("Imbución: " + value));
@@ -99,14 +113,13 @@ namespace Tests.EditMode.Presentation
             Assert.That(presentation.Details.Properties, Does.Contain(new EquipmentTooltipProperty("Imbución", value)));
         }
 
-        [Test, Combinatorial]
+        [Test]
         public void ArmorPiece_ShowsTheImbuingAndItsResistance(
-            [Values(ImbueElement.Fire, ImbueElement.Ice, ImbueElement.Lightning, ImbueElement.Toxic)] ImbueElement element,
-            [Values(1, 2, 3, 4)] int level)
+            [Values(ImbueElement.Fire, ImbueElement.Ice, ImbueElement.Lightning, ImbueElement.Toxic)] ImbueElement element)
         {
-            string value = $"{Name(element)} {RomanByLevel[level]} (+{PercentByLevel[level]}% de resistencia a {Name(element)})";
+            string value = $"{Name(element)} (+15% de resistencia a {Name(element)})";
 
-            EquipmentTooltipPresentation presentation = BuildPiece("heavy_armor_breastplate", GemSocketPieceKind.Chest, 2, new EquipmentImbue(element, level));
+            EquipmentTooltipPresentation presentation = BuildPiece("heavy_armor_breastplate", GemSocketPieceKind.Chest, 2, new EquipmentImbue(element));
 
             Assert.That(presentation.Body.Split(new[] { NewLine }, StringSplitOptions.None), Does.Contain("Imbución: " + value));
             Assert.That(presentation.Details.Properties, Does.Contain(new EquipmentTooltipProperty("Imbución", value)));
@@ -117,9 +130,9 @@ namespace Tests.EditMode.Presentation
         [TestCase("army_ranger_trousers", GemSocketPieceKind.Boots)]
         public void EveryOtherArmorKind_ShowsResistance(string loot, GemSocketPieceKind kind)
         {
-            EquipmentTooltipPresentation presentation = BuildPiece(loot, kind, 0, new EquipmentImbue(ImbueElement.Lightning, 3));
+            EquipmentTooltipPresentation presentation = BuildPiece(loot, kind, 0, new EquipmentImbue(ImbueElement.Lightning));
 
-            Assert.That(presentation.Body, Does.Contain("Imbución: Electricidad III (+12% de resistencia a Electricidad)"));
+            Assert.That(presentation.Body, Does.Contain("Imbución: Electricidad (+15% de resistencia a Electricidad)"));
         }
 
         [TestCase("shield", GemSocketPieceKind.Shield)]
@@ -129,9 +142,9 @@ namespace Tests.EditMode.Presentation
             Assert.That(_catalog.TryGet(loot, out LootDefinition definition), Is.True);
             string definitionOnly = EquipmentTooltipPresentationBuilder.Build(definition).Body;
 
-            EquipmentTooltipPresentation presentation = BuildPiece(loot, kind, 0, new EquipmentImbue(ImbueElement.Ice, 3));
+            EquipmentTooltipPresentation presentation = BuildPiece(loot, kind, 0, new EquipmentImbue(ImbueElement.Ice));
 
-            Assert.That(presentation.Body, Is.EqualTo(definitionOnly + NewLine + "Imbución: Hielo III (+12% de resistencia a Hielo)"));
+            Assert.That(presentation.Body, Is.EqualTo(definitionOnly + NewLine + "Imbución: Hielo (+15% de resistencia a Hielo)"));
             Assert.That(presentation.Body, Does.Not.Contain("Ranuras"));
         }
 

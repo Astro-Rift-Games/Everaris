@@ -285,7 +285,7 @@ namespace Grimhold.Backend
         private static void AddImbue(JObject json, WeaponInstanceModifiersData modifiers)
         {
             if (modifiers.imbue == null) return;
-            json["imbue"] = new JObject { ["element"] = modifiers.imbue.element, ["level"] = modifiers.imbue.level };
+            json["imbue"] = new JObject { ["element"] = modifiers.imbue.element };
         }
 
         private static JObject ScalingJson(WeaponScalingModifierData scaling) =>
