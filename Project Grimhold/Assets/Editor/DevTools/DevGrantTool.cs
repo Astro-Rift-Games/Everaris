@@ -29,6 +29,12 @@ public sealed class DevGrantTool
         _reread = reread;
     }
 
+    /// <summary>Warning shown when the Editor plays against a backend whose database this tool cannot write; null when it can.</summary>
+    public static string BackendTargetWarning(bool editorUsesLocalBackend) => editorUsesLocalBackend ? null :
+        "El Editor usa el backend desplegado (Render), pero esta herramienta solo escribe en la base local: " +
+        "los objetos no llegarán a tu personaje. Elige Grimhold > Backend > Use Local Backend, " +
+        "levanta el backend local (npm run dev en backend/) y vuelve a entrar con tu cuenta.";
+
     public static string[] BuildArguments(string username, string preset, IReadOnlyList<(string lootId, int amount)> items, int gold)
     {
         string user = username?.Trim() ?? string.Empty;

@@ -8,6 +8,9 @@ directly to your **local** MongoDB; it never touches backend code and refuses an
 - Backend dependencies installed (`cd backend && npm install`).
 - `MONGODB_URI` in the backend's local configuration pointing to `mongodb://localhost`, `127.0.0.1` or `[::1]`.
   `mongodb+srv://` and remote hosts are rejected before connecting.
+- The game must play against that same local backend: in Unity choose **Grimhold > Backend > Use Local Backend
+  (localhost:3000)** and run it (`cd backend && npm run dev`). With the Editor on the deployed backend (Render) a grant
+  succeeds in the local database but never reaches your character; the Editor window warns about it.
 - The account must exist (log in once from the game) and have a character whose inventory schema is migrated (v3 up to the backend's current schema; granted equipment and gems are created in that schema).
 
 ## Unity Editor window

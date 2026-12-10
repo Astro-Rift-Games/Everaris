@@ -47,6 +47,9 @@ public sealed class DevGrantToolWindow : EditorWindow
     {
         string characterId = SessionCharacterId();
         _scroll = EditorGUILayout.BeginScrollView(_scroll);
+        string targetWarning = DevGrantTool.BackendTargetWarning(
+            EditorPrefs.GetBool(Grimhold.Backend.BackendConfigurationProvider.EditorUseLocalPrefKey, false));
+        if (targetWarning != null) EditorGUILayout.HelpBox(targetWarning, MessageType.Warning);
         using (new EditorGUI.DisabledScope(_running))
         {
             if (characterId != null)

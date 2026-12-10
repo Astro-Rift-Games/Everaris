@@ -11,6 +11,17 @@ public sealed class DevGrantToolTests
 {
     private static readonly string RepoRoot = Path.GetFullPath(Path.Combine(Application.dataPath, "..", ".."));
 
+    // The script only writes the local MongoDB: with the Editor on the deployed backend a grant succeeds but never reaches the game.
+    [Test]
+    public void BackendTargetWarning_OnTheDeployedBackend_SaysTheItemsWillNotReachTheGame_AndHowToSwitch()
+    {
+        Assert.That(DevGrantTool.BackendTargetWarning(editorUsesLocalBackend: false), Is.EqualTo(
+            "El Editor usa el backend desplegado (Render), pero esta herramienta solo escribe en la base local: " +
+            "los objetos no llegarán a tu personaje. Elige Grimhold > Backend > Use Local Backend, " +
+            "levanta el backend local (npm run dev en backend/) y vuelve a entrar con tu cuenta."));
+        Assert.That(DevGrantTool.BackendTargetWarning(editorUsesLocalBackend: true), Is.Null);
+    }
+
     [Test]
     public void BuildArguments_MapsUserPresetItemsAndGold()
     {
