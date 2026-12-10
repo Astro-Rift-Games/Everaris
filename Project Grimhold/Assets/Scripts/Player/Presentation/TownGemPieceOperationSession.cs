@@ -106,8 +106,8 @@ public sealed class TownGemPieceOperationSession : IDisposable
     }
 
     /// <summary>
-    /// Equipped pieces first, then the Inventory, then the Stash. The Blacksmith never lists magic weapons (they are the
-    /// Arcanist's); every other piece that can hold sockets is listed even without gems, so its reason stays visible.
+    /// Equipped pieces first, then the Inventory, then the Stash. Both merchants list every piece that can hold sockets,
+    /// physical or magic (TASK-366), even without gems, so its reason stays visible.
     /// </summary>
     public IReadOnlyList<Target> Targets()
     {
@@ -132,8 +132,7 @@ public sealed class TownGemPieceOperationSession : IDisposable
                 GemPieceOperationRules.PreviewExtraction(target.GemCount, _store.GetLoadout().Count, target.Location);
             return new PiecePreview(Operation, extraction.Rejection, extraction.GemCount, extraction.AvailableSlots);
         }
-        GemPieceOperationRules.RemovalPreview removal = GemPieceOperationRules.PreviewRemoval(
-            target.Kind, MerchantSpecializationPolicy.IsMagicalWeapon(target.LootId.Value), target.GemCount);
+        GemPieceOperationRules.RemovalPreview removal = GemPieceOperationRules.PreviewRemoval(target.GemCount);
         return new PiecePreview(Operation, removal.Rejection, removal.GemCount, 0);
     }
 
@@ -236,7 +235,6 @@ public sealed class TownGemPieceOperationSession : IDisposable
         if (instance?.HasIdentity != true || !lootId.IsValid || _catalog == null || !_catalog.TryGet(lootId.Value, out LootDefinition definition) ||
             !GemSocketRules.TryGetPieceKind(definition.Category, out GemSocketPieceKind kind) ||
             (kind == GemSocketPieceKind.Weapon && definition.WeaponDefinition == null)) return;
-        if (Operation == MerchantGemOperation.Removal && MerchantSpecializationPolicy.IsMagicalWeapon(lootId.Value)) return;
         if (!seen.Add(instance.InstanceId)) return;
         targets.Add(new Target(lootId, instance, location, slot, equipmentSlot, kind));
     }

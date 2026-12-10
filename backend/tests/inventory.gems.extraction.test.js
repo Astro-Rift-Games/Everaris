@@ -9,7 +9,8 @@ const mongoose = require('mongoose');
 const Character = require('../src/models/Character');
 const Inventory = require('../src/services/InventoryService');
 const { EQUIPMENT_SLOTS } = require('../src/config/equipmentSlots');
-const { validInventory } = require('../src/services/ItemInstances');
+const { validInventory, socketedGemObjectValue } = require('../src/services/ItemInstances');
+const { objectValue } = require('../src/services/ItemUpgrades');
 
 const id = n => n.toString(16).padStart(24, '0');
 const accountId = new mongoose.Types.ObjectId().toString();
@@ -235,9 +236,17 @@ test('Arcanist gem extraction and Blacksmith gem removal', async t => {
     assert.ok(validInventory(stored.inventory));
   });
 
-  await t.test('S6: a magic weapon is rejected at the Blacksmith even when equipped', async () => {
-    const wand = weapon(0, 1, [socket(MANA, 20)], 'magic_wand'); equip('weaponSlot1', wand);
-    await rejected('removeGems', 'GEM_REMOVE_WRONG_MERCHANT', equippedRequest('weaponSlot1', wand));
+  await t.test('S6 (TASK-366): an equipped magic weapon loses every gem at the Blacksmith and stays equipped with its sockets, scaling and imbue', async () => {
+    const wand = weapon(0, 1, [socket(MANA, 20), null], 'magic_wand');
+    wand.instance.modifiers.imbue = { element: 'FIRE' };
+    stored.inventory.inventorySchemaVersion = 6; // an imbuing is valid from schema 6 (IMBUE_SCHEMA)
+    equip('weaponSlot1', wand);
+    const response = await Inventory.removeGems(accountId, equippedRequest('weaponSlot1', wand));
+    assert.equal(response.destroyedGemCount, 1);
+    assert.deepEqual(response.preparedEquipment.weaponSlot1, { lootId: 'magic_wand', instance: { instanceId: id(1), modifiers: {
+      primary: { attribute: 'intelligence', grade: 'D' }, gemSocketCount: 2, gems: [null, null], imbue: { element: 'FIRE' } } } });
+    assert.deepEqual(stored.inventory.preparedEquipment.weaponSlot1, response.preparedEquipment.weaponSlot1);
+    assert.ok(validInventory(stored.inventory));
   });
 
   await t.test('S5/S6: an equipment slot that is empty, holds another instance or is not a slot name is rejected without changes', async () => {
@@ -294,10 +303,36 @@ test('Arcanist gem extraction and Blacksmith gem removal', async t => {
     assert.ok(validInventory(stored.inventory));
   });
 
-  await t.test('S6: a magic weapon is rejected GEM_REMOVE_WRONG_MERCHANT (Arcanist piece) without changes', async () => {
-    const piece = weapon(2, 1, [socket(MANA, 20), null], 'magic_wand');
-    stored.inventory.loadout = [piece];
-    await rejected('removeGems', 'GEM_REMOVE_WRONG_MERCHANT', request('loadout', piece));
+  // TASK-366 (Doc 23 section 9, Doc 25 section 11): the Blacksmith destroys the gems of any compatible piece, physical or magic.
+  for (const pieceList of ['loadout', 'stash']) {
+    await t.test(`S6 (TASK-366): a magic weapon in the ${pieceList} loses every gem, keeps sockets, scaling, imbue and slot; its ObjectValue drops by the gems`, async () => {
+      const piece = weapon(2, 1, [socket(MANA, 20), null, socket(PERFECT, 21, 'dungeon', { secondaryEffect: 'MANA' })], 'magic_wand');
+      piece.instance.modifiers.imbue = { element: 'ICE' };
+      stored.inventory.inventorySchemaVersion = 6; // an imbuing is valid from schema 6 (IMBUE_SCHEMA)
+      stored.inventory[pieceList] = [piece];
+      const valueBefore = objectValue('magic_wand', piece.instance);
+      const gemsValue = piece.instance.modifiers.gems.reduce((sum, gem) => sum + socketedGemObjectValue(gem), 0);
+      const response = await Inventory.removeGems(accountId, request(pieceList, piece));
+      assert.equal(response.destroyedGemCount, 2);
+      const kept = response[pieceList][0];
+      assert.deepEqual(kept, { slot: 2, lootId: 'magic_wand', amount: 1, instance: { instanceId: id(1), modifiers: {
+        primary: { attribute: 'intelligence', grade: 'D' }, gemSocketCount: 3, gems: [null, null, null], imbue: { element: 'ICE' } } } });
+      assert.ok(gemsValue > 0);
+      assert.equal(objectValue('magic_wand', kept.instance), valueBefore - gemsValue, 'the ObjectValue loses exactly the destroyed gems');
+      assert.equal(stored.inventory.currency, 500, 'removal is free');
+      assert.equal(writes, 1); assert.equal(stored.appliedShopReceipts[0].type, 'remove_gems');
+      assert.ok(validInventory(stored.inventory));
+      assert.equal(JSON.stringify(stored.inventory).includes(id(20)), false, 'a removed gem is destroyed, not returned');
+    });
+  }
+
+  await t.test('S6 (TASK-366): a magic weapon removal replay changes nothing; a gemless magic weapon is still NO_GEMS_INSTALLED', async () => {
+    const piece = weapon(2, 1, [socket(MANA, 20)], 'magic_wand'); const empty = weapon(3, 2, [null], 'magic_wand');
+    stored.inventory.loadout = [piece, empty];
+    const first = await Inventory.removeGems(accountId, request('loadout', piece));
+    const replay = await Inventory.removeGems(accountId, request('loadout', piece));
+    assert.deepEqual(replay, { ...first, alreadySecured: true }); assert.equal(writes, 1);
+    await rejected('removeGems', 'NO_GEMS_INSTALLED', request('loadout', empty, { transactionId: 'r-2', expectedRevision: first.revision }));
   });
 
   await t.test('S6: a piece without installed gems is rejected NO_GEMS_INSTALLED', async () => {

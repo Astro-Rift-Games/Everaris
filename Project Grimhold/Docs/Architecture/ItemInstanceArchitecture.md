@@ -692,7 +692,7 @@ Doc 25 sections 5, 11 and 12. Three Town operations on the router, auth, `X-Grim
   instances) and the piece is destroyed with its upgrades and imbuement. Free. Allowed on any equipment piece, magic weapons included.
   A piece without installed gems is rejected (`NO_GEMS_INSTALLED`).
 - **Removal.** Destroys every installed gem; the piece keeps its place (equipped pieces stay equipped), `gemSocketCount` and upgrades.
-  Free. Only Blacksmith-owned pieces (physical weapons, shields, armor); a magic weapon is `GEM_REMOVE_WRONG_MERCHANT`. NPC upgrades
+  Free. Any compatible piece, physical or magic (TASK-366, Doc 23 section 9); the imbuement stays too. NPC upgrades
   still preserve installed gems (section 5.1).
 - **Capacity.** Fusion output and extracted gems always go to the loadout, never the stash. Fusion is rejected whole when the loadout
   cannot receive the result (each input leaving the loadout frees its slot). Extraction counts a freed slot only when the destroyed

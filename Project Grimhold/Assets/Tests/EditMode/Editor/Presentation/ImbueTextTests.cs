@@ -209,7 +209,8 @@ namespace Tests.EditMode.Presentation
         {
             Assert.That(MerchantGemOperationText.FailureMessage("INSUFFICIENT_FUNDS"), Is.EqualTo("Oro insuficiente para esta operación"));
             Assert.That(MerchantGemOperationText.FailureMessage("GEM_NOT_AVAILABLE"), Is.EqualTo("El objeto ya no está disponible"));
-            Assert.That(MerchantGemOperationText.FailureMessage("GEM_REMOVE_WRONG_MERCHANT"), Is.EqualTo("El Herrero no trabaja con armas mágicas"));
+            // TASK-366: the Blacksmith serves magic weapons; only an older backend still sends this code, so the copy stays neutral.
+            Assert.That(MerchantGemOperationText.FailureMessage("GEM_REMOVE_WRONG_MERCHANT"), Is.EqualTo("El Herrero no pudo quitar las gemas de esta pieza"));
             Assert.That(MerchantGemOperationText.FailureMessage("SOMETHING_ELSE"), Is.EqualTo("No se pudo completar la operación. Vuelve a iniciar sesión o contacta con soporte."));
         }
 

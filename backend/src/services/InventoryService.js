@@ -763,8 +763,8 @@ class InventoryService {
   }
 
   /**
-   * Blacksmith gem removal (TASK-347, Doc 25 section 11): destroys every installed gem; the piece keeps its place,
-   * sockets and upgrades, equipped or not. Free. Same addressing as `extractGems`; magic weapons are rejected GEM_REMOVE_WRONG_MERCHANT.
+   * Blacksmith gem removal (TASK-347, TASK-366, Doc 25 section 11): destroys every installed gem of any compatible piece, physical or
+   * magic; the piece keeps its place, sockets, upgrades and imbuing, equipped or not. Free. Same addressing as `extractGems`.
    */
   static async removeGems(accountId, body) {
     const { ticket, intent } = pieceOperationRequest('remove', body);

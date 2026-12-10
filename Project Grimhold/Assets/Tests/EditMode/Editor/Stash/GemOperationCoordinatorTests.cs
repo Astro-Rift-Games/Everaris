@@ -376,8 +376,9 @@ public sealed class GemOperationCoordinatorTests
     }
 
     [Test]
-    public async Task Removal_OfAMagicWeapon_IsRejectedByTheBackendAndChangesNothing()
+    public async Task Removal_RejectedAsWrongMerchantByAnOlderBackend_ChangesNothing()
     {
+        // TASK-366: the current backend serves magic weapons at the Blacksmith; a backend older than that still sends this code.
         var remote = new FakeRemote { RemoveError = new BackendError { error = BackendErrorUtility.GemRemoveWrongMerchant } };
 
         var outcome = await Coordinator(remote).RemoveGemsAsync(PieceRequest(), _store);

@@ -91,7 +91,8 @@ public static class MerchantGemOperationText
         BackendErrorUtility.GemFusionMismatch => "Las 3 gemas deben ser del mismo tipo y tamaño",
         BackendErrorUtility.GemFusionMaxSize => "Las gemas Perfectas, elementales y especiales no se pueden fusionar",
         BackendErrorUtility.NoGemsInstalled => "Esta pieza no tiene gemas instaladas",
-        BackendErrorUtility.GemRemoveWrongMerchant => "El Herrero no trabaja con armas mágicas",
+        // TASK-366: the Blacksmith serves magic weapons; only a backend older than that change still sends this code.
+        BackendErrorUtility.GemRemoveWrongMerchant => "El Herrero no pudo quitar las gemas de esta pieza",
         BackendErrorUtility.GemNotElemental => NotElementalMessage,
         BackendErrorUtility.ImbuePieceNotEligible => PieceNotImbuableMessage,
         "REVISION_CONFLICT" => "El inventario cambió. Prepara la operación de nuevo.",
@@ -165,7 +166,6 @@ public static class MerchantGemOperationText
         GemPieceOperationRules.Reason.NoGemsInstalled => "Esta pieza no tiene gemas instaladas",
         GemPieceOperationRules.Reason.InventoryFull =>
             $"Inventario lleno: libera espacio en el Inventario para recuperar las gemas (necesitas {(gems == 1 ? "1 espacio" : gems + " espacios")}, hay {availableSlots} libres).",
-        GemPieceOperationRules.Reason.WrongMerchant => "El Herrero no trabaja con armas mágicas",
         _ => string.Empty
     };
 

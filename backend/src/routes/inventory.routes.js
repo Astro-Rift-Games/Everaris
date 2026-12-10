@@ -71,7 +71,7 @@ router.post('/me/inventory/gems/extract', inventoryProtocol, async (req, res, ne
 });
 
 // POST /character/me/inventory/gems/remove (v4 and later; TASK-347, Doc 25 section 11; Blacksmith, free)
-// Body identical to extract. Every installed gem is destroyed; the piece stays in place, equipped or not (magic weapons: GEM_REMOVE_WRONG_MERCHANT).
+// Body identical to extract. Every installed gem is destroyed on any piece, physical or magic (TASK-366); the piece stays in place, equipped or not.
 router.post('/me/inventory/gems/remove', inventoryProtocol, async (req, res, next) => {
   try { res.json(await InventoryService.removeGems(req.accountId, req.body)); }
   catch (err) { next(err); }

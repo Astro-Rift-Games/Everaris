@@ -69,13 +69,14 @@ namespace Tests.EditMode.Presentation
         }
 
         [Test]
-        public void Targets_Blacksmith_NeverListsMagicWeapons()
+        public void Targets_Blacksmith_ListsMagicWeaponsLikeAnyOtherPiece()
         {
+            // TASK-366 (Doc 23 section 9, Doc 25 section 11): the Blacksmith destroys the gems of any compatible piece, physical or magic.
             Build(TownMerchantType.Blacksmith);
 
             Assert.That(_session.Operation, Is.EqualTo(MerchantGemOperation.Removal));
-            Assert.That(_session.Targets().Select(t => t.LootId.Value), Has.None.EqualTo("magic_wand"));
-            Assert.That(_session.Targets().Count, Is.EqualTo(4));
+            Assert.That(_session.Targets().Select(t => t.LootId.Value), Has.Exactly(1).EqualTo("magic_wand"));
+            Assert.That(_session.Targets().Count, Is.EqualTo(5));
         }
 
         [Test]
@@ -108,13 +109,12 @@ namespace Tests.EditMode.Presentation
         }
 
         [Test]
-        public void Removal_Preview_RejectsMagicWeapons_NoGems_AndAcceptsOtherPieces()
+        public void Removal_Preview_AcceptsMagicWeaponsAndOtherPieces_AndRejectsNoGems()
         {
             Build(TownMerchantType.Blacksmith);
-            var wand = new TownGemPieceOperationSession.Target(new LootId("magic_wand"), _store.GetLoadout().Single(i => i.Slot == WandSlot).Instance,
-                GemPieceOperationRules.PieceLocation.Inventory, WandSlot, default, GemSocketPieceKind.Weapon);
 
-            Assert.That(_session.Preview(wand).Reason, Is.EqualTo(GemPieceOperationRules.Reason.WrongMerchant), "magic weapons belong to the Arcanist");
+            Assert.That(_session.Preview(Target("magic_wand", WandSlot)).CanConfirm, Is.True, "the Blacksmith serves magic weapons too (TASK-366)");
+            Assert.That(_session.Preview(Target("magic_wand", WandSlot)).GemCount, Is.EqualTo(1));
             Assert.That(_session.Preview(Target("rapier", BareRapierSlot)).Reason, Is.EqualTo(GemPieceOperationRules.Reason.NoGemsInstalled));
             Assert.That(_session.Preview(Target("shield", ShieldSlot)).CanConfirm, Is.True);
             Assert.That(_session.Preview(Target("heavy_armor_breastplate", -1)).GemCount, Is.EqualTo(2));
@@ -126,10 +126,10 @@ namespace Tests.EditMode.Presentation
         public void Select_APieceThatIsNotListed_IsRejected_AndSelectingChangesNothing()
         {
             Build(TownMerchantType.Blacksmith);
-            var wand = new TownGemPieceOperationSession.Target(new LootId("magic_wand"), _store.GetLoadout().Single(i => i.Slot == WandSlot).Instance,
+            var stranger = new TownGemPieceOperationSession.Target(new LootId("magic_wand"), Weapon("magic_wand", 0x1FF, 1, Swiftness),
                 GemPieceOperationRules.PieceLocation.Inventory, WandSlot, default, GemSocketPieceKind.Weapon);
 
-            Assert.That(_session.Select(wand), Is.False);
+            Assert.That(_session.Select(stranger), Is.False, "a piece that is not in the profile is never listed");
             Assert.That(_session.HasSelection, Is.False);
             Assert.That(_session.Select(Target("shield", ShieldSlot)), Is.True);
             Assert.That(_session.HasSelection, Is.True);
@@ -314,7 +314,7 @@ namespace Tests.EditMode.Presentation
         }
 
         [TestCase("NO_GEMS_INSTALLED", "Esta pieza no tiene gemas instaladas")]
-        [TestCase("GEM_REMOVE_WRONG_MERCHANT", "El Herrero no trabaja con armas mágicas")]
+        [TestCase("GEM_REMOVE_WRONG_MERCHANT", "El Herrero no pudo quitar las gemas de esta pieza")]
         [TestCase("INVENTORY_FULL", "Inventario lleno: libera espacio en el Inventario para recibir las gemas.")]
         [TestCase("INSTANCE_MISMATCH", "El objeto ya no está disponible")]
         [TestCase("REVISION_CONFLICT", "El inventario cambió. Prepara la operación de nuevo.")]

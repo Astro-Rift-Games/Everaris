@@ -16,8 +16,6 @@ const { imbueOfGem } = require('../config/gemImbuing');
 const { getEquipmentTemplate } = require('../config/shopCatalog');
 const { LOOT_SECONDARY_CHANCE } = require('../config/gemRewards');
 const { ARMOR_CATEGORIES, createGem, plainModifiers, isImbuablePiece, gemOriginResolver } = require('./ItemInstances');
-const { normalizeLootId } = require('./InventoryLootIdNormalizer');
-const { MAGICAL_WEAPONS } = require('./CommerceRotationService');
 const { receiveItem } = require('./InventoryEntries');
 
 const FUSION_INPUT_COUNT = 3;
@@ -146,13 +144,10 @@ function planExtraction(piece, location, lists, version) {
 }
 
 /**
- * Blacksmith gem removal (Doc 25 section 11): every installed gem is destroyed; the piece keeps its place, sockets and
- * upgrades. Magic weapons belong to the Arcanist and are rejected. A piece without gems is rejected like extraction.
+ * Blacksmith gem removal (Doc 25 section 11, Doc 23 section 9, TASK-366): every installed gem is destroyed on any compatible
+ * piece, physical or magic; the piece keeps its place, sockets, upgrades and imbuing. A piece without gems is rejected like extraction.
  */
 function planGemRemoval(piece) {
-  if (MAGICAL_WEAPONS.includes(normalizeLootId(piece.lootId))) {
-    reject(409, 'GEM_REMOVE_WRONG_MERCHANT', 'Magic weapons are not served by the Blacksmith.');
-  }
   const gems = installedGems(piece);
   if (gems.length === 0) reject(409, 'NO_GEMS_INSTALLED', 'The piece has no installed gems to remove.');
   const modifiers = structuredClone(piece.instance.modifiers);

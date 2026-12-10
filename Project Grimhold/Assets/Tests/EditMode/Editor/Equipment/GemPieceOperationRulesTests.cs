@@ -97,50 +97,28 @@ namespace Tests.EditMode.Equipment
             Assert.That(preview.Rejection, Is.EqualTo(GemPieceOperationRules.Reason.NoGemsInstalled));
         }
 
-        [TestCase(GemSocketPieceKind.Weapon, false)]
-        [TestCase(GemSocketPieceKind.Shield, false)]
-        [TestCase(GemSocketPieceKind.Chest, false)]
-        [TestCase(GemSocketPieceKind.Gloves, false)]
-        [TestCase(GemSocketPieceKind.Boots, false)]
-        [TestCase(GemSocketPieceKind.Helmet, false)]
-        public void Removal_AtTheBlacksmith_AcceptsPiecesWithGems(GemSocketPieceKind kind, bool isMagicWeapon)
+        // TASK-366 (Doc 23 section 9, Doc 25 section 11): the Blacksmith serves any compatible piece, physical or magic, so
+        // removal depends only on the installed gems (magic weapons are covered end to end in TownGemPieceOperationSessionTests).
+        [TestCase(1)]
+        [TestCase(2)]
+        public void Removal_AtTheBlacksmith_AcceptsAnyPieceWithGems(int gems)
         {
-            GemPieceOperationRules.RemovalPreview preview = GemPieceOperationRules.PreviewRemoval(kind, isMagicWeapon, 2);
+            GemPieceOperationRules.RemovalPreview preview = GemPieceOperationRules.PreviewRemoval(gems);
 
             Assert.That(preview.CanRemove, Is.True);
             Assert.That(preview.Rejection, Is.EqualTo(GemPieceOperationRules.Reason.None));
-            Assert.That(preview.GemCount, Is.EqualTo(2));
+            Assert.That(preview.GemCount, Is.EqualTo(gems));
         }
 
-        [Test]
-        public void Removal_OfAMagicWeapon_IsRejectedAsWrongMerchant()
+        [TestCase(0)]
+        [TestCase(-1)]
+        public void Removal_WithoutInstalledGems_IsRejected(int gems)
         {
-            GemPieceOperationRules.RemovalPreview preview = GemPieceOperationRules.PreviewRemoval(GemSocketPieceKind.Weapon, true, 2);
-
-            Assert.That(preview.CanRemove, Is.False);
-            Assert.That(preview.Rejection, Is.EqualTo(GemPieceOperationRules.Reason.WrongMerchant));
-        }
-
-        [Test]
-        public void Removal_WithoutInstalledGems_IsRejected()
-        {
-            GemPieceOperationRules.RemovalPreview preview = GemPieceOperationRules.PreviewRemoval(GemSocketPieceKind.Chest, false, 0);
+            GemPieceOperationRules.RemovalPreview preview = GemPieceOperationRules.PreviewRemoval(gems);
 
             Assert.That(preview.CanRemove, Is.False);
             Assert.That(preview.Rejection, Is.EqualTo(GemPieceOperationRules.Reason.NoGemsInstalled));
-        }
-
-        [Test]
-        public void Removal_ChecksTheMerchantBeforeTheGems()
-        {
-            Assert.That(GemPieceOperationRules.PreviewRemoval(GemSocketPieceKind.Weapon, true, 0).Rejection,
-                Is.EqualTo(GemPieceOperationRules.Reason.WrongMerchant));
-        }
-
-        [Test]
-        public void Removal_IgnoresTheMagicFlagOnPiecesThatAreNotWeapons()
-        {
-            Assert.That(GemPieceOperationRules.PreviewRemoval(GemSocketPieceKind.Shield, true, 1).CanRemove, Is.True);
+            Assert.That(preview.GemCount, Is.Zero);
         }
     }
 }

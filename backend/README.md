@@ -805,8 +805,8 @@ debe coincidir (`409 INSTANCE_MISMATCH` si no). Una pieza equipada se retira de 
 `loadout` libera hueco del `loadout`; una de `stash` o equipada no. Sin hueco para todas las gemas se
 rechaza entera (`409 INVENTORY_FULL`). Una pieza sin gemas instaladas rechaza `409 NO_GEMS_INSTALLED` (suposición A2).
 
-**Quitar gemas.** Destruye todas las gemas instaladas; la pieza conserva su lugar (también equipada: no se desequipa), sus ranuras (`gemSocketCount`) y sus escalados. Gratis. Las armas
-mágicas son del Arcanista: `409 GEM_REMOVE_WRONG_MERCHANT`. Sin gemas, `409 NO_GEMS_INSTALLED`. Las mejoras NPC siguen conservando las gemas.
+**Quitar gemas.** Destruye todas las gemas instaladas; la pieza conserva su lugar (también equipada: no se desequipa), sus ranuras (`gemSocketCount`), sus escalados y su imbución. Gratis.
+Se aplica a cualquier pieza compatible, física o mágica (TASK-366, Doc 23 sección 9). Sin gemas, `409 NO_GEMS_INSTALLED`. Las mejoras NPC siguen conservando las gemas.
 
 | HTTP | Código | Condición |
 | --- | --- | --- |
@@ -819,7 +819,7 @@ mágicas son del Arcanista: `409 GEM_REMOVE_WRONG_MERCHANT`. Sin gemas, `409 NO_
 | 409 | `INSUFFICIENT_FUNDS` | Oro insuficiente para el tamaño de entrada |
 | 409 | `INVENTORY_FULL` | El `loadout` no puede recibir el resultado |
 | 409 | `INSTANCE_MISMATCH` | El slot no contiene esa pieza de equipo |
-| 409 | `NO_GEMS_INSTALLED` / `GEM_REMOVE_WRONG_MERCHANT` | Pieza sin gemas / arma mágica en el Herrero |
+| 409 | `NO_GEMS_INSTALLED` | Pieza sin gemas instaladas |
 | 409 | `REVISION_CONFLICT`, `RESERVATION_PENDING`, `TRANSACTION_ID_REUSED`, `INVENTORY_MIGRATION_REQUIRED` | Como install |
 
 Los rechazos no cambian listas, Oro, receipts ni revisión. Tests: `tests/inventory.gems.fusion.test.js`, `tests/inventory.gems.extraction.test.js`.

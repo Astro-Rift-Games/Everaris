@@ -14,9 +14,7 @@ public static class GemPieceOperationRules
         /// <summary>The piece holds no installed gem, so the operation would only destroy or touch the piece for nothing.</summary>
         NoGemsInstalled = 1,
         /// <summary>The Inventory cannot receive every recovered gem (extraction only; no partial recovery exists).</summary>
-        InventoryFull = 2,
-        /// <summary>The Blacksmith does not handle magic weapons.</summary>
-        WrongMerchant = 3
+        InventoryFull = 2
     }
 
     /// <summary>Arcanist extraction preview: how many gems come back and whether the Inventory can hold all of them.</summary>
@@ -78,16 +76,13 @@ public static class GemPieceOperationRules
     }
 
     /// <summary>
-    /// Blacksmith removal. Magic weapons belong to the Arcanist (<see cref="GemSocketRules.TryResolveUnlockMerchant"/>);
-    /// every other piece, including pieces without an NPC socket unlock such as helmets, is handled by the Blacksmith.
-    /// The merchant is checked before the installed gems.
+    /// Blacksmith removal. It applies to any compatible piece, physical or magic (Doc 23 section 9, Doc 25 section 11,
+    /// TASK-366), so only the installed gems decide it. Who unlocks the sockets of a piece is a separate rule
+    /// (<see cref="GemSocketRules.TryResolveUnlockMerchant"/>) and does not restrict removal.
     /// </summary>
-    public static RemovalPreview PreviewRemoval(GemSocketPieceKind kind, bool isMagicWeapon, int installedGemCount)
+    public static RemovalPreview PreviewRemoval(int installedGemCount)
     {
         int gems = Math.Max(0, installedGemCount);
-        if (GemSocketRules.TryResolveUnlockMerchant(kind, isMagicWeapon, out TownMerchantType merchant) &&
-            merchant == TownMerchantType.Arcanist)
-            return new RemovalPreview(Reason.WrongMerchant, gems);
         return new RemovalPreview(gems == 0 ? Reason.NoGemsInstalled : Reason.None, gems);
     }
 }
