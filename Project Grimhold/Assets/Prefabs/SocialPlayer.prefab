@@ -5938,6 +5938,7 @@ MonoBehaviour:
   _leftGloveVisual: {fileID: 6200000000000000002}
   _rightGloveVisual: {fileID: 6300000000000000002}
   _bootsVisual: {fileID: 6400000000000000002}
+  _defaultOutfit: {fileID: 11400000, guid: c912ea45475808d4e9b090f25f26dafc, type: 2}
 --- !u!114 &4936963319089582353
 MonoBehaviour:
   m_ObjectHideFlags: 0

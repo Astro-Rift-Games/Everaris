@@ -26,6 +26,9 @@ public sealed class PlayerArmorPresenter : MonoBehaviour
     [SerializeField] private SpriteRenderer _rightGloveVisual;
     [SerializeField] private SpriteRenderer _bootsVisual;
 
+    [Header("Default Outfit (visual-only fallback)")]
+    [SerializeField] private DefaultCharacterOutfit _defaultOutfit;
+
     private int _lastEquipmentRevision = -1;
     private IEquipmentVisualSource _visualSource;
     private bool _hasBoundVisualSource;
@@ -82,9 +85,10 @@ public sealed class PlayerArmorPresenter : MonoBehaviour
     private void ResolveEquipmentVisualConfigs()
     {
         _helmetConfig = GetVisualConfig(EquipmentSlot.Helmet);
-        _armorConfig = GetVisualConfig(EquipmentSlot.Armor);
+        // Armor and Boots fall back to the visual-only default outfit; an equipped config always wins.
+        _armorConfig = GetVisualConfig(EquipmentSlot.Armor) ?? GetDefaultOutfitBody();
         _glovesConfig = GetVisualConfig(EquipmentSlot.Gloves);
-        _bootsConfig = GetVisualConfig(EquipmentSlot.Boots);
+        _bootsConfig = GetVisualConfig(EquipmentSlot.Boots) ?? GetDefaultOutfitLegs();
 
         // Update presence and static properties (tints) based on config
         ApplyConfigToTarget(_helmetConfig, _helmetVisual);
@@ -119,6 +123,16 @@ public sealed class PlayerArmorPresenter : MonoBehaviour
             return definition.EquipmentVisualDefinition;
         }
         return null;
+    }
+
+    private EquipmentVisualDefinition GetDefaultOutfitBody()
+    {
+        return _defaultOutfit != null ? _defaultOutfit.BodyVisual : null;
+    }
+
+    private EquipmentVisualDefinition GetDefaultOutfitLegs()
+    {
+        return _defaultOutfit != null ? _defaultOutfit.LegsVisual : null;
     }
 
     private void ApplyConfigToTarget(EquipmentVisualDefinition config, SpriteRenderer target)

@@ -321,6 +321,289 @@ public class PlayerArmorPresenterTests
         Assert.That(source.ObservedEquipmentRevision, Is.Zero);
     }
 
+    // ---- Default villager outfit (visual-only fallback for the Armor and Boots layers) ----
+
+    private readonly System.Collections.Generic.List<Object> _outfitTestObjects =
+        new System.Collections.Generic.List<Object>();
+
+    [TearDown]
+    public void DestroyOutfitTestObjects()
+    {
+        foreach (Object created in _outfitTestObjects)
+        {
+            if (created != null)
+            {
+                Object.DestroyImmediate(created);
+            }
+        }
+
+        _outfitTestObjects.Clear();
+    }
+
+    [Test]
+    public void DefaultOutfit_WhenNothingIsEquipped_ShowsOutfitSpritesMappedFromTheCurrentBaseFrame()
+    {
+        OutfitRig rig = CreateOutfitRig(new StubVisualSource());
+
+        rig.BodyBase.sprite = rig.BaseBodyFrame;
+        rig.LegsBase.sprite = rig.BaseLegsFrame;
+        _presenter.InitializePresentation();
+
+        Assert.That(rig.ArmorVisual.enabled, Is.True);
+        Assert.That(rig.ArmorVisual.sprite, Is.SameAs(rig.OutfitBodyFrame));
+        Assert.That(rig.ArmorVisual.color, Is.EqualTo(Color.white));
+        Assert.That(rig.BootsVisual.enabled, Is.True);
+        Assert.That(rig.BootsVisual.sprite, Is.SameAs(rig.OutfitLegsFrame));
+        Assert.That(rig.BootsVisual.color, Is.EqualTo(Color.white));
+    }
+
+    [Test]
+    public void DefaultOutfit_FollowsTheAnimatedBaseFrameAndStaysAboveItsBasePart()
+    {
+        OutfitRig rig = CreateOutfitRig(new StubVisualSource());
+        rig.BodyBase.sprite = rig.BaseBodyFrame;
+        rig.LegsBase.sprite = rig.BaseLegsFrame;
+        _presenter.InitializePresentation();
+
+        rig.BodyBase.sprite = rig.BaseBodyFrame2;
+        rig.BodyBase.flipX = true;
+        rig.BodyBase.sortingOrder = 4;
+        _presenter.PresentFrame();
+
+        Assert.That(rig.ArmorVisual.sprite, Is.SameAs(rig.OutfitBodyFrame2));
+        Assert.That(rig.ArmorVisual.flipX, Is.True);
+        Assert.That(rig.ArmorVisual.sortingOrder, Is.EqualTo(5));
+    }
+
+    [Test]
+    public void DefaultOutfit_WhenABaseFrameHasNoOutfitArt_HidesTheLayerSoTheBaseBodyShows()
+    {
+        // Climb/Fall/Land have no outfit art: the unmapped frame must not draw a stale outfit frame.
+        OutfitRig rig = CreateOutfitRig(new StubVisualSource());
+        rig.BodyBase.sprite = rig.BaseBodyFrame;
+        _presenter.InitializePresentation();
+        Assert.That(rig.ArmorVisual.sprite, Is.SameAs(rig.OutfitBodyFrame));
+
+        rig.BodyBase.sprite = rig.UnmappedBaseBodyFrame;
+        _presenter.PresentFrame();
+
+        Assert.That(rig.ArmorVisual.sprite, Is.Null);
+    }
+
+    [Test]
+    public void DefaultOutfit_WhenArmorIsEquipped_TheEquippedConfigWinsOnlyForThatSlot()
+    {
+        var source = new StubVisualSource();
+        source.Equip(EquipmentSlot.Armor, CreateLootWithVisual(new EquipmentVisualDefinition(Color.red)));
+        OutfitRig rig = CreateOutfitRig(source);
+        rig.BodyBase.sprite = rig.BaseBodyFrame;
+        rig.LegsBase.sprite = rig.BaseLegsFrame;
+
+        _presenter.InitializePresentation();
+
+        Assert.That(rig.ArmorVisual.sprite, Is.SameAs(rig.BaseBodyFrame), "Equipped placeholder copies the base frame");
+        Assert.That(rig.ArmorVisual.color, Is.EqualTo(Color.red));
+        Assert.That(rig.BootsVisual.sprite, Is.SameAs(rig.OutfitLegsFrame), "Boots slot is empty: default outfit");
+    }
+
+    [Test]
+    public void DefaultOutfit_WhenBootsAreEquipped_TheEquippedConfigWinsOnlyForThatSlot()
+    {
+        var source = new StubVisualSource();
+        source.Equip(EquipmentSlot.Boots, CreateLootWithVisual(new EquipmentVisualDefinition(Color.blue)));
+        OutfitRig rig = CreateOutfitRig(source);
+        rig.BodyBase.sprite = rig.BaseBodyFrame;
+        rig.LegsBase.sprite = rig.BaseLegsFrame;
+
+        _presenter.InitializePresentation();
+
+        Assert.That(rig.BootsVisual.sprite, Is.SameAs(rig.BaseLegsFrame));
+        Assert.That(rig.BootsVisual.color, Is.EqualTo(Color.blue));
+        Assert.That(rig.ArmorVisual.sprite, Is.SameAs(rig.OutfitBodyFrame), "Armor slot is empty: default outfit");
+    }
+
+    [Test]
+    public void DefaultOutfit_WhenEquipmentChangesAtRuntime_SwitchesBetweenEquippedAndDefault()
+    {
+        var source = new StubVisualSource();
+        OutfitRig rig = CreateOutfitRig(source);
+        rig.BodyBase.sprite = rig.BaseBodyFrame;
+        _presenter.InitializePresentation();
+        Assert.That(rig.ArmorVisual.sprite, Is.SameAs(rig.OutfitBodyFrame));
+
+        source.Equip(EquipmentSlot.Armor, CreateLootWithVisual(new EquipmentVisualDefinition(Color.red)));
+        _presenter.PresentFrame();
+        Assert.That(rig.ArmorVisual.sprite, Is.SameAs(rig.BaseBodyFrame));
+        Assert.That(rig.ArmorVisual.color, Is.EqualTo(Color.red));
+
+        source.Unequip(EquipmentSlot.Armor);
+        _presenter.PresentFrame();
+        Assert.That(rig.ArmorVisual.enabled, Is.True);
+        Assert.That(rig.ArmorVisual.sprite, Is.SameAs(rig.OutfitBodyFrame));
+        Assert.That(rig.ArmorVisual.color, Is.EqualTo(Color.white));
+    }
+
+    [Test]
+    public void DefaultOutfit_WhenTheEquipmentSourceIsUnspawned_ShowsTheOutfitInsteadOfANakedBody()
+    {
+        var unspawned = _root.AddComponent<SocialPlayerArmorEquipmentNetworkSource>();
+        OutfitRig rig = CreateOutfitRig(unspawned);
+        rig.BodyBase.sprite = rig.BaseBodyFrame;
+        rig.LegsBase.sprite = rig.BaseLegsFrame;
+
+        _presenter.InitializePresentation();
+        _presenter.PresentFrame();
+
+        Assert.That(rig.ArmorVisual.enabled, Is.True);
+        Assert.That(rig.ArmorVisual.sprite, Is.SameAs(rig.OutfitBodyFrame));
+        Assert.That(rig.BootsVisual.enabled, Is.True);
+        Assert.That(rig.BootsVisual.sprite, Is.SameAs(rig.OutfitLegsFrame));
+    }
+
+    [Test]
+    public void DefaultOutfit_DoesNotTouchHelmetOrGloves_AndBaseHandsStillShow()
+    {
+        OutfitRig rig = CreateOutfitRig(new StubVisualSource());
+        _helmetVisual.enabled = true;
+        _leftGloveVisual.enabled = true;
+        _rightGloveVisual.enabled = true;
+
+        _presenter.InitializePresentation();
+
+        Assert.That(_helmetVisual.enabled, Is.False);
+        Assert.That(_leftGloveVisual.enabled, Is.False);
+        Assert.That(_rightGloveVisual.enabled, Is.False);
+        Assert.That(_leftHandBase.enabled, Is.True);
+        Assert.That(_rightHandBase.enabled, Is.True);
+        Assert.That(rig.ArmorVisual.enabled, Is.True, "Armor still gets the default outfit");
+    }
+
+    [Test]
+    public void DefaultOutfit_WhenNoOutfitIsAssigned_KeepsTheBodyUncovered()
+    {
+        OutfitRig rig = CreateOutfitRig(new StubVisualSource(), assignOutfit: false);
+        rig.ArmorVisual.enabled = true;
+        rig.BootsVisual.enabled = true;
+
+        _presenter.InitializePresentation();
+
+        Assert.That(rig.ArmorVisual.enabled, Is.False);
+        Assert.That(rig.BootsVisual.enabled, Is.False);
+    }
+
+    private OutfitRig CreateOutfitRig(IEquipmentVisualSource source, bool assignOutfit = true)
+    {
+        var rig = new OutfitRig
+        {
+            BodyBase = CreateRenderer("BodyBase"),
+            LegsBase = CreateRenderer("LegsBase"),
+            ArmorVisual = CreateRenderer("ArmorVisual"),
+            BootsVisual = CreateRenderer("BootsVisual"),
+            BaseBodyFrame = CreateSprite(),
+            BaseBodyFrame2 = CreateSprite(),
+            UnmappedBaseBodyFrame = CreateSprite(),
+            OutfitBodyFrame = CreateSprite(),
+            OutfitBodyFrame2 = CreateSprite(),
+            BaseLegsFrame = CreateSprite(),
+            OutfitLegsFrame = CreateSprite(),
+        };
+
+        SetPrivateField("_presenter", "_bodyBase", rig.BodyBase);
+        SetPrivateField("_presenter", "_legsBase", rig.LegsBase);
+        SetPrivateField("_presenter", "_armorVisual", rig.ArmorVisual);
+        SetPrivateField("_presenter", "_bootsVisual", rig.BootsVisual);
+
+        if (assignOutfit)
+        {
+            DefaultCharacterOutfit outfit = ScriptableObject.CreateInstance<DefaultCharacterOutfit>();
+            _outfitTestObjects.Add(outfit);
+            var serialized = new SerializedObject(outfit);
+            WriteMappings(serialized, "_bodyVisual",
+                (rig.BaseBodyFrame, rig.OutfitBodyFrame), (rig.BaseBodyFrame2, rig.OutfitBodyFrame2));
+            WriteMappings(serialized, "_legsVisual", (rig.BaseLegsFrame, rig.OutfitLegsFrame));
+            serialized.ApplyModifiedPropertiesWithoutUndo();
+            SetPrivateField("_presenter", "_defaultOutfit", outfit);
+        }
+
+        _presenter.BindEquipmentVisualSource(source);
+        return rig;
+    }
+
+    private static void WriteMappings(
+        SerializedObject outfit,
+        string visualField,
+        params (Sprite Base, Sprite Outfit)[] mappings)
+    {
+        outfit.FindProperty($"{visualField}._usesBaseSpritesAsPlaceholder").boolValue = false;
+        SerializedProperty entries = outfit.FindProperty($"{visualField}._spriteMappings");
+        entries.arraySize = mappings.Length;
+        for (int index = 0; index < mappings.Length; index++)
+        {
+            SerializedProperty entry = entries.GetArrayElementAtIndex(index);
+            entry.FindPropertyRelative("BaseSprite").objectReferenceValue = mappings[index].Base;
+            entry.FindPropertyRelative("EquipmentSprite").objectReferenceValue = mappings[index].Outfit;
+        }
+    }
+
+    private Sprite CreateSprite()
+    {
+        var texture = new Texture2D(2, 2);
+        Sprite sprite = Sprite.Create(texture, new Rect(0, 0, 2, 2), Vector2.zero);
+        _outfitTestObjects.Add(texture);
+        _outfitTestObjects.Add(sprite);
+        return sprite;
+    }
+
+    private LootDefinition CreateLootWithVisual(EquipmentVisualDefinition visual)
+    {
+        LootDefinition definition = ScriptableObject.CreateInstance<LootDefinition>();
+        _outfitTestObjects.Add(definition);
+        typeof(LootDefinition)
+            .GetField("_equipmentVisualDefinition", BindingFlags.NonPublic | BindingFlags.Instance)
+            .SetValue(definition, visual);
+        return definition;
+    }
+
+    private sealed class OutfitRig
+    {
+        public SpriteRenderer BodyBase;
+        public SpriteRenderer LegsBase;
+        public SpriteRenderer ArmorVisual;
+        public SpriteRenderer BootsVisual;
+        public Sprite BaseBodyFrame;
+        public Sprite BaseBodyFrame2;
+        public Sprite UnmappedBaseBodyFrame;
+        public Sprite OutfitBodyFrame;
+        public Sprite OutfitBodyFrame2;
+        public Sprite BaseLegsFrame;
+        public Sprite OutfitLegsFrame;
+    }
+
+    private sealed class StubVisualSource : IEquipmentVisualSource
+    {
+        private readonly System.Collections.Generic.Dictionary<EquipmentSlot, LootDefinition> _slots =
+            new System.Collections.Generic.Dictionary<EquipmentSlot, LootDefinition>();
+
+        public int ObservedEquipmentRevision { get; private set; }
+
+        public void Equip(EquipmentSlot slot, LootDefinition definition)
+        {
+            _slots[slot] = definition;
+            ObservedEquipmentRevision++;
+        }
+
+        public void Unequip(EquipmentSlot slot)
+        {
+            _slots.Remove(slot);
+            ObservedEquipmentRevision++;
+        }
+
+        public bool TryGetSlotDefinition(EquipmentSlot slot, out LootDefinition definition)
+        {
+            return _slots.TryGetValue(slot, out definition);
+        }
+    }
+
     private static SerializedObject LoadPrefabPresenter()
     {
         GameObject prefab = AssetDatabase.LoadAssetAtPath<GameObject>("Assets/Prefabs/NetworkPlayer.prefab");
