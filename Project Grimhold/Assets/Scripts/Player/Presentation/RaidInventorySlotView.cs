@@ -38,6 +38,11 @@ public sealed class RaidInventorySlotView : MonoBehaviour, IPointerClickHandler,
     // Optional: frame of the active weapon set; unconfigured views fall back to the selected sprite.
     [SerializeField] private Sprite _activeSprite;
 
+    // Optional: the ONE shared prefab of the enhancement effect layers over and around the item icon (element recolor, grade shine,
+    // gem twinkles and orbit, frame corners, socketing ring), drawn from RaidInventorySlotData.Enhancement. The layers are
+    // instantiated on demand, the first time this cell has something to draw, and kept; views without the prefab show none.
+    [SerializeField] private ItemEnhancementBadgeView _enhancementEffectsPrefab;
+
     [SerializeField]
     private Color _normalColor = new(0.12f, 0.12f, 0.14f, 0.95f);
 
@@ -55,6 +60,10 @@ public sealed class RaidInventorySlotView : MonoBehaviour, IPointerClickHandler,
 
     private LootId _lootId;
     private bool _isOccupied;
+    // The effect layers of this cell: null until it first shows an enhanced item or plays the socketing ceremony. Serialized only so a
+    // clone of a live cell (RaidLootPanelView.EnsureSlotCount) is remapped to the copy of the layers it received, never left unaware of
+    // them; the prefab assets keep it empty.
+    [SerializeField, HideInInspector] private ItemEnhancementBadgeView _enhancementEffects;
     private RaidLootSlotInteractionMode _interactionMode;
     private EquipmentTooltipPresentation _tooltip;
     // Empty, reserved and Quick Slot cells carry their information in the tooltip (L8): the cell shows no name.
@@ -64,6 +73,8 @@ public sealed class RaidInventorySlotView : MonoBehaviour, IPointerClickHandler,
     private EquipmentSlot _assignedEquipmentSlot;
     private bool _isDragging;
     private bool _isSelected;
+    // The caller picked this cell (SetInteraction with selected). _isSelected also marks the active weapon set, which is not a pick.
+    private bool _isPicked;
     private bool _isHovered;
     private DropHighlightState _dropHighlight;
     private float _transferPulseRemaining;
@@ -88,6 +99,19 @@ public sealed class RaidInventorySlotView : MonoBehaviour, IPointerClickHandler,
     public bool IsOccupied => _isOccupied;
     public bool IsTransferRestricted => _isTransferRestricted;
     public int SourceInventorySlotIndex => _slotData.SourceInventorySlotIndex;
+
+    /// <summary>The effect layers of this cell: null until the first enhanced item or ceremony creates them.</summary>
+    public ItemEnhancementBadgeView EnhancementBadge => _enhancementEffects;
+
+    /// <summary>
+    /// Plays the socketing ceremony on this cell (presentation only; the caller reports a CONFIRMED socket result). An empty cell has
+    /// nothing to put the ring around and creates nothing.
+    /// </summary>
+    public void PlayEnhancementApply(GemType gem)
+    {
+        if (!_isOccupied || !EnsureEnhancementEffects()) return;
+        _enhancementEffects.PlayApply(gem, _icon);
+    }
 
     private void Awake()
     {
@@ -143,8 +167,12 @@ public sealed class RaidInventorySlotView : MonoBehaviour, IPointerClickHandler,
 
         if (_amountText != null)
         {
-            _amountText.text = $"× {data.Amount}";
+            _amountText.text = data.ShowsAmount ? $"× {data.Amount}" : string.Empty;
         }
+
+        // Every present re-reads the item's state: a refreshed cell may now hold another instance of the same definition.
+        UpdateEnhancementHighlight();
+        ShowEnhancement(data.Enhancement);
     }
 
     public void PresentWeaponSetSlot(
@@ -196,9 +224,10 @@ public sealed class RaidInventorySlotView : MonoBehaviour, IPointerClickHandler,
         Present(in data);
         // Equipment cells show the icon only: no slot name, state or quantity (L8).
         if (_amountText != null) _amountText.text = string.Empty;
-        SetInteraction(
+        // The active weapon set is drawn selected, but nobody picked the cell: no enhancement highlight (hover aside).
+        ApplyInteraction(
             canUnequip ? RaidLootSlotInteractionMode.TransferWithContextMenu : RaidLootSlotInteractionMode.ReadOnly,
-            isActive);
+            isActive, picked: false);
         SetWeaponSetVisual(isActive, isInactiveSet);
     }
 
@@ -348,6 +377,7 @@ public sealed class RaidInventorySlotView : MonoBehaviour, IPointerClickHandler,
         {
             _amountText.text = string.Empty;
         }
+        if (_enhancementEffects != null) _enhancementEffects.Hide();
         SetInteraction(false, false);
     }
 
@@ -360,9 +390,12 @@ public sealed class RaidInventorySlotView : MonoBehaviour, IPointerClickHandler,
             selected);
     }
 
-    public void SetInteraction(RaidLootSlotInteractionMode mode, bool selected)
+    public void SetInteraction(RaidLootSlotInteractionMode mode, bool selected) => ApplyInteraction(mode, selected, selected);
+
+    private void ApplyInteraction(RaidLootSlotInteractionMode mode, bool selected, bool picked)
     {
         _isSelected = selected;
+        _isPicked = picked;
         _interactionMode = _isOccupied ? mode : RaidLootSlotInteractionMode.ReadOnly;
         if (_button != null)
         {
@@ -465,8 +498,41 @@ public sealed class RaidInventorySlotView : MonoBehaviour, IPointerClickHandler,
         RefreshBackground();
     }
 
+    // Hovered or picked by the player: the item gets its cream outline and its gem orbit. The active weapon set is neither. The
+    // states themselves (background, colors) are computed and drawn as before.
+    private void UpdateEnhancementHighlight()
+    {
+        if (_enhancementEffects != null) _enhancementEffects.SetHighlighted(_isOccupied && (_isHovered || _isPicked));
+    }
+
+    // A plain item or an empty cell never instantiates the layers; the first enhanced item does, once, and the cell keeps them.
+    private void ShowEnhancement(in EquipmentEnhancementState state)
+    {
+        if (_enhancementEffects == null)
+        {
+            if (_enhancementEffectsPrefab == null || !_enhancementEffectsPrefab.WouldShow(in state) || !EnsureEnhancementEffects()) return;
+        }
+
+        _enhancementEffects.Show(in state, _icon);
+    }
+
+    // Creates the layers of this cell the first time they are needed. False when the cell cannot show them (no prefab, no icon).
+    private bool EnsureEnhancementEffects()
+    {
+        if (_enhancementEffects != null) return true;
+        if (_enhancementEffectsPrefab == null || _icon == null) return false;
+        ItemEnhancementBadgeView effects = Instantiate(_enhancementEffectsPrefab, transform, false);
+        effects.name = _enhancementEffectsPrefab.name;
+        effects.AttachTo((RectTransform)transform, _icon);
+        _enhancementEffects = effects;
+        // A hover or a pick that happened before the layers existed applies as soon as they do.
+        UpdateEnhancementHighlight();
+        return true;
+    }
+
     private void RefreshBackground()
     {
+        UpdateEnhancementHighlight();
         if (_background == null) return;
         if (_emptySprite != null)
         {

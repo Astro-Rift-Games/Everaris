@@ -1,0 +1,25 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: b58d2c6388f6b2c4c93c65d69010275b, type: 3}
+  m_Name: ItemEnhancementBadgeStyle
+  m_EditorClassIdentifier: Assembly-CSharp::ItemEnhancementBadgeStyle
+  _frameCorners:
+  - {fileID: 21300000, guid: 3a657f8fe91f5ef4c8a80aac5513a139, type: 3}
+  - {fileID: 21300000, guid: c4b486e382591d64cbdf2955b8ecc34f, type: 3}
+  - {fileID: 21300000, guid: 2f4cc49eadbd2a1489df8de379ad17b9, type: 3}
+  _neutralFrameTint: {r: 0.906, g: 0.871, b: 0.788, a: 1}
+  _socketWeight: 1
+  _gradeWeight: 1
+  _armorLevelWeight: 2
+  _imbueWeight: 2
+  _tierThresholds: 010000000400000008000000i
+  _glowMaterial: {fileID: 2100000, guid: 24c5882ceab0be14595c9877262c9eda, type: 2}

@@ -1800,6 +1800,134 @@ namespace Tests.PlayMode.Presentation
             return record;
         }
 
+        // ---- socketing ceremony wiring (equipment enhancement visuals, S1-S4): State Authority's confirmed result -> the cell ----------
+
+        private static readonly LootId SocketChest = new("heavy_armor_breastplate");
+        private static readonly LootId SocketGem = new("GEM_FORTITUDE_FRAGMENT");
+        private static readonly LootId ElementalGem = new("GEM_FIRE_GEM");
+        private const int SocketChestSlot = 0;
+        private const int SocketGemSlot = 1;
+        private const int SocketElementalSlot = 2;
+
+        // A chest with two unlocked empty sockets, a Fortitude fragment and an elemental gem, in backpack slots 0, 1 and 2, on the
+        // receiver's own catalog (the presenter's socket session keeps the catalog it was bound with).
+        private IEnumerator SeedSocketableBackpack()
+        {
+            Assert.That(GemSocketSet.TryCreate(GemSocketPieceKind.Chest, 2, out GemSocketSet sockets, out string error), Is.True, error);
+            Assert.That(RaidParticipantId.TryCreate(1, out RaidParticipantId participant), Is.True);
+            var loadout = new System.Collections.Generic.List<LootEntry>
+            {
+                new(SocketChest, 1, null, true, sockets, 0), new(SocketGem, 1), new(ElementalGem, 1)
+            };
+            yield return UiTick(() => Assert.That(_uiReceiver.TryInitializeRaidLoadout(loadout, participant, out string e), Is.True, e));
+            InvokeMethod(_presenter, "RefreshPlayerPanel");
+        }
+
+        private RaidGemSocketSession SocketSession() => (RaidGemSocketSession)GetPresenterField(_presenter, "_raidGemSession");
+
+        private void DropGemOnTheChest(int gemSlot)
+        {
+            BeginUiDrag(gemSlot);
+            PlayerSlots()[SocketChestSlot].OnDrop(new PointerEventData(null) { button = PointerEventData.InputButton.Left });
+        }
+
+        private static ItemEnhancementGlow ApplyGlowOf(RaidInventorySlotView cell) =>
+            cell.EnhancementBadge.ApplyImage.GetComponent<ItemEnhancementGlow>();
+
+        // The cell creates its effects on demand: a cell that never held an enhanced item or played a ceremony has played no ring.
+        private static int ApplyVersionOf(RaidInventorySlotView cell) => cell.EnhancementBadge == null ? 0 : ApplyGlowOf(cell).Version;
+
+        private void AssertNoCeremonyOnAnyCell(string because)
+        {
+            foreach (RaidInventorySlotView cell in PlayerSlots())
+            {
+                if (cell.EnhancementBadge == null) continue;
+                Assert.That(cell.EnhancementBadge.IsApplyPlaying, Is.False, because);
+                Assert.That(cell.EnhancementBadge.ApplyImage.gameObject.activeSelf, Is.False, because);
+            }
+        }
+
+        [UnityTest, Category(PhysicalUiCategory)]
+        public IEnumerator PhysicalGemSocket_AConfirmedInstall_PlaysTheCeremonyOnceOnTheTargetCell_WithTheGemColor()
+        {
+            yield return BeginPhysicalUi();
+            yield return SeedSocketableBackpack();
+            RaidInventorySlotView target = PlayerSlots()[SocketChestSlot];
+            DropGemOnTheChest(SocketGemSlot);
+            Assert.That(SocketSession().IsConfirming, Is.True, SocketSession().Message);
+            AssertNoCeremonyOnAnyCell("a drop and a preview play nothing");
+            int before = ApplyVersionOf(target);
+
+            InvokeMethod(_presenter, "OnRaidGemConfirm");
+            yield return WaitForUi(() => target.EnhancementBadge != null && target.EnhancementBadge.IsApplyPlaying);
+
+            Assert.That(_uiReceiver.TryGetInventorySlot(SocketGemSlot, out LootInventorySlot gemSlot), Is.True);
+            Assert.That(gemSlot.IsEmpty, Is.True, "the install itself went through: the gem left its slot");
+            ItemEnhancementGlow glow = ApplyGlowOf(target);
+            Assert.That(glow.Version, Is.EqualTo(before + 1), "exactly once");
+            Assert.That(glow.Params.Mode, Is.EqualTo(ItemEnhancementFxMode.Apply));
+            Assert.That(target.EnhancementBadge.Profile.TryGetGemColor(GemType.Fortitude, out Color color), Is.True);
+            Assert.That(glow.Params.Color, Is.EqualTo(color), "tinted with the color of the socketed gem");
+            foreach (RaidInventorySlotView cell in PlayerSlots())
+            {
+                if (cell == target || cell.EnhancementBadge == null) continue;
+                Assert.That(cell.EnhancementBadge.IsApplyPlaying, Is.False, "no other cell plays it");
+            }
+        }
+
+        [UnityTest, Category(PhysicalUiCategory)]
+        public IEnumerator PhysicalGemSocket_ACancelledPreview_PlaysNoCeremony()
+        {
+            yield return BeginPhysicalUi();
+            yield return SeedSocketableBackpack();
+            DropGemOnTheChest(SocketGemSlot);
+            Assert.That(SocketSession().IsConfirming, Is.True, SocketSession().Message);
+
+            InvokeMethod(_presenter, "OnRaidGemCancel");
+            for (int frame = 0; frame < 5; frame++) yield return null;
+
+            Assert.That(SocketSession().IsConfirming, Is.False);
+            Assert.That(_uiReceiver.SocketRequestsSent, Is.Zero);
+            AssertNoCeremonyOnAnyCell("a cancelled socket plays nothing");
+            Assert.That(ApplyVersionOf(PlayerSlots()[SocketChestSlot]), Is.Zero);
+        }
+
+        [UnityTest, Category(PhysicalUiCategory)]
+        public IEnumerator PhysicalGemSocket_AnElementalGemDrop_IsRejectedAndPlaysNoCeremony()
+        {
+            yield return BeginPhysicalUi();
+            yield return SeedSocketableBackpack();
+
+            DropGemOnTheChest(SocketElementalSlot);
+            for (int frame = 0; frame < 5; frame++) yield return null;
+
+            Assert.That(SocketSession().IsConfirming, Is.False, "an elemental gem is imbued, never socketed: nothing opens");
+            Assert.That(_uiReceiver.SocketRequestsSent, Is.Zero);
+            AssertNoCeremonyOnAnyCell("a rejected drop plays nothing");
+        }
+
+        [UnityTest, Category(PhysicalUiCategory)]
+        public IEnumerator PhysicalGemSocket_AConfirmAfterDamage_IsRejectedAndPlaysNoCeremony()
+        {
+            yield return BeginPhysicalUi();
+            yield return SeedSocketableBackpack();
+            DropGemOnTheChest(SocketGemSlot);
+            Assert.That(SocketSession().IsConfirming, Is.True, SocketSession().Message);
+            var character = _uiReceiver.GetComponent<PlayerCharacter>();
+            yield return UiTick(() => character.ApplyDamage(new DamageRequest(new EntityId(int.MaxValue), character.Id, 1f,
+                DamageType.TrueDamage, Vector2.down, character.transform.position, _uiRunner.Tick)));
+            for (int frame = 0; frame < 3; frame++) yield return null;
+
+            InvokeMethod(_presenter, "OnRaidGemConfirm");
+            for (int frame = 0; frame < 5; frame++) yield return null;
+
+            Assert.That(SocketSession().IsConfirming, Is.False, "the damage closed the window");
+            Assert.That(_uiReceiver.SocketRequestsSent, Is.Zero, "nothing was sent");
+            AssertNoCeremonyOnAnyCell("a rejected socket plays nothing");
+            Assert.That(_uiReceiver.TryGetInventorySlot(SocketGemSlot, out LootInventorySlot gemSlot), Is.True);
+            Assert.That(gemSlot.IsEmpty, Is.False, "the gem is untouched");
+        }
+
         private WeaponInstanceModifiersNetworkData SocketedSwordData()
         {
             CharacterAttribute natural = Definition(UiSword).WeaponDefinition.NaturalScalingAttribute;

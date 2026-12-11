@@ -105,6 +105,70 @@ namespace Tests.EditMode.Presentation
             Assert.That(data.DisplayName, Is.EqualTo("Coin"));
         }
 
+        [Test]
+        public void Create_SingleUnitOfAnUnstackableDefinition_ShowsNoAmount()
+        {
+            RaidInventorySlotData data = RaidInventorySlotData.Create(new LootEntry(new LootId("coin"), 1), _definition, null);
+
+            Assert.That(_definition.StackMax, Is.EqualTo(1));
+            Assert.That(data.Amount, Is.EqualTo(1), "the quantity itself is unchanged");
+            Assert.That(data.ShowsAmount, Is.False, "an item that cannot stack has no count to show");
+        }
+
+        [Test]
+        public void Create_StackableDefinition_ShowsItsAmount_AlsoForOneUnit()
+        {
+            SetField("_stackMax", 20);
+
+            RaidInventorySlotData data = RaidInventorySlotData.Create(new LootEntry(new LootId("coin"), 1), _definition, null);
+
+            Assert.That(data.ShowsAmount, Is.True);
+        }
+
+        [Test]
+        public void Create_UnstackableDefinitionHoldingMoreThanOne_StillShowsItsAmount()
+        {
+            RaidInventorySlotData data = RaidInventorySlotData.Create(new LootEntry(new LootId("coin"), 3), _definition, null);
+
+            Assert.That(data.ShowsAmount, Is.True, "a real count above one is never hidden");
+        }
+
+        [Test]
+        public void Create_UnresolvedDefinition_ShowsItsAmount()
+        {
+            RaidInventorySlotData data = RaidInventorySlotData.Create(new LootEntry(new LootId("missing"), 1), null, _sprite);
+
+            Assert.That(data.ShowsAmount, Is.True, "stackability is unknown without a definition");
+        }
+
+        [Test]
+        public void EmptyData_ShowsNoAmount()
+        {
+            Assert.That(RaidInventorySlotData.Empty.ShowsAmount, Is.False);
+            Assert.That(RaidInventorySlotData.EmptyInventorySlot(3, 5).ShowsAmount, Is.False);
+        }
+
+        [Test]
+        public void InventorySlotAndContainerUnit_KeepTheAmountVisibilityThroughRename()
+        {
+            Assert.That(RaidParticipantId.TryCreate(2, out RaidParticipantId participant), Is.True);
+            Assert.That(RaidLootOrigin.TryCreatePlayer(participant, out RaidLootOrigin origin), Is.True);
+
+            RaidInventorySlotData single = RaidInventorySlotData.CreateInventorySlot(
+                new LootEntry(new LootId("coin"), 1), _definition, _sprite, 7, 19, origin);
+            RaidInventorySlotData unit = RaidInventorySlotData.CreateContainerUnit(_definition, _sprite, 0, default, null, null);
+            Assert.That(single.IsOccupied && unit.IsOccupied, Is.True);
+            Assert.That(single.ShowsAmount, Is.False);
+            Assert.That(single.WithDisplayName("Renamed").ShowsAmount, Is.False);
+            Assert.That(unit.ShowsAmount, Is.False);
+
+            SetField("_stackMax", 20);
+            RaidInventorySlotData stack = RaidInventorySlotData.CreateInventorySlot(
+                new LootEntry(new LootId("coin"), 1), _definition, _sprite, 7, 19, origin);
+            Assert.That(stack.ShowsAmount, Is.True);
+            Assert.That(stack.WithDisplayName("Renamed").ShowsAmount, Is.True);
+        }
+
         [TestCase(0)]
         [TestCase(19)]
         [TestCase(int.MinValue)]

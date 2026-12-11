@@ -30,6 +30,12 @@ public sealed class RaidGemSocketSession : IDisposable
     /// </summary>
     public event Action<string> Rejected;
 
+    /// <summary>
+    /// State Authority resolved the request WITHOUT failure: the gem is installed in the backpack piece at the slot (target slot, gem type).
+    /// The only trigger of the socketing ceremony; a drop, a cancel, a rejection or a failure never raises it.
+    /// </summary>
+    public event Action<int, GemType> Socketed;
+
     /// <summary>The preview and confirm window is open.</summary>
     public bool IsConfirming { get; private set; }
 
@@ -182,6 +188,7 @@ public sealed class RaidGemSocketSession : IDisposable
         _receiver.GemSocketResolved -= OnResolved;
         Changed = null;
         Rejected = null;
+        Socketed = null;
     }
 
     private void OnResolved(RaidGemSocketFailure failure)
@@ -192,6 +199,8 @@ public sealed class RaidGemSocketSession : IDisposable
         if (_disposed) return;
         Changed?.Invoke();
         if (failure != RaidGemSocketFailure.None) Rejected?.Invoke(Message);
+        else if (_catalog.TryGetByIndex(_request.GemCatalogIndex, out LootDefinition gem) && gem.GemDefinition != null)
+            Socketed?.Invoke(_request.TargetSlot, gem.GemDefinition.Type);
     }
 
     /// <summary>The piece and gem facts a rejection explains itself with, read from the previewed pair.</summary>

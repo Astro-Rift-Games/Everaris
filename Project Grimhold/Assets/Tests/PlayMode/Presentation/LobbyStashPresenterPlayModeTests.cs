@@ -978,6 +978,188 @@ namespace Tests.PlayMode.Presentation
             Assert.That(source.GetComponent<Button>().IsInteractable(), Is.True);
         }
 
+        // ---- socketing ceremony wiring (equipment enhancement visuals, S1-S4): presenter -> cell --------------------------
+
+        private static ItemEnhancementGlow ApplyGlowOf(RaidInventorySlotView cell) =>
+            cell.EnhancementBadge.ApplyImage.GetComponent<ItemEnhancementGlow>();
+
+        // The cell creates its effects on demand: a cell that never held an enhanced item or played a ceremony has played no ring.
+        private static int ApplyVersionOf(RaidInventorySlotView cell) => cell.EnhancementBadge == null ? 0 : ApplyGlowOf(cell).Version;
+
+        private RaidInventorySlotView[] AllStashCells() =>
+            StashPanel().GetComponentsInChildren<RaidInventorySlotView>(true)
+                .Concat(LoadoutPanel().GetComponentsInChildren<RaidInventorySlotView>(true)).ToArray();
+
+        private static void AssertNoCeremonyAnywhere(IEnumerable<RaidInventorySlotView> cells, string because)
+        {
+            foreach (RaidInventorySlotView cell in cells.Where(c => c.EnhancementBadge != null))
+            {
+                Assert.That(cell.EnhancementBadge.IsApplyPlaying, Is.False, because);
+                Assert.That(cell.EnhancementBadge.ApplyImage.gameObject.activeSelf, Is.False, because);
+            }
+        }
+
+        private static void AssertCeremonyOnlyOn(RaidInventorySlotView target, IEnumerable<RaidInventorySlotView> cells, GemType gem, int versionBefore)
+        {
+            Assert.That(target.EnhancementBadge.IsApplyPlaying, Is.True, "the ceremony plays on the cell of the piece the gem went into");
+            ItemEnhancementGlow glow = ApplyGlowOf(target);
+            Assert.That(glow.Version, Is.EqualTo(versionBefore + 1), "exactly once");
+            Assert.That(glow.Params.Mode, Is.EqualTo(ItemEnhancementFxMode.Apply));
+            Assert.That(target.EnhancementBadge.Profile.TryGetGemColor(gem, out Color color), Is.True);
+            Assert.That(glow.Params.Color, Is.EqualTo(color), "tinted with the color of the socketed gem");
+            AssertNoCeremonyAnywhere(cells.Where(c => c != target), "no other cell plays it");
+        }
+
+        [UnityTest]
+        public IEnumerator GemInstall_Confirmed_PlaysTheCeremonyOnceOnTheLoadoutCellOfThePiece_WithTheGemColor()
+        {
+            SeedGemScreen(); yield return null;
+            var source = StashPanel().GetComponentsInChildren<RaidInventorySlotView>(true)[2];
+            var target = LoadoutPanel().GetComponentsInChildren<RaidInventorySlotView>(true)[4];
+            RaidInventorySlotView[] cells = AllStashCells();
+            Drag(source, target);
+            var modal = _instance.GetComponentInChildren<GemInstallConfirmationView>(true);
+            Assert.That(modal.IsOpen, Is.True);
+            AssertNoCeremonyAnywhere(cells, "a drop and a preview play nothing");
+            int before = ApplyVersionOf(target);
+
+            modal.transform.Find("Modal/Confirm").GetComponent<Button>().onClick.Invoke();
+            for (int frame = 0; frame < 5; frame++) yield return null;
+
+            Assert.That(_store.GetLoadout().Single().Instance.Modifiers.Value.TryGetGemSocket(0, out var socket), Is.True);
+            Assert.That(socket.GemLootId, Is.EqualTo(new LootId("GEM_AGILITY_FRAGMENT")), "the install itself went through");
+            AssertCeremonyOnlyOn(target, cells, GemType.Agility, before);
+        }
+
+        [UnityTest]
+        public IEnumerator GemInstall_ACancelledPreview_PlaysNoCeremony()
+        {
+            SeedGemScreen(); yield return null;
+            var source = StashPanel().GetComponentsInChildren<RaidInventorySlotView>(true)[2];
+            var target = LoadoutPanel().GetComponentsInChildren<RaidInventorySlotView>(true)[4];
+            Drag(source, target);
+            var modal = _instance.GetComponentInChildren<GemInstallConfirmationView>(true);
+
+            modal.transform.Find("Modal/Cancel").GetComponent<Button>().onClick.Invoke();
+            for (int frame = 0; frame < 5; frame++) yield return null;
+
+            Assert.That(_remote.Calls, Is.Empty);
+            AssertNoCeremonyAnywhere(AllStashCells(), "a cancelled install plays nothing");
+            Assert.That(ApplyVersionOf(target), Is.Zero);
+        }
+
+        [UnityTest]
+        public IEnumerator GemInstall_RejectedByTheBackend_PlaysNoCeremony()
+        {
+            SeedGemScreen(); yield return null;
+            var source = StashPanel().GetComponentsInChildren<RaidInventorySlotView>(true)[2];
+            var target = LoadoutPanel().GetComponentsInChildren<RaidInventorySlotView>(true)[4];
+            _remote.InstallGemError = "INSTANCE_MISMATCH";
+            Drag(source, target);
+            var modal = _instance.GetComponentInChildren<GemInstallConfirmationView>(true);
+
+            modal.transform.Find("Modal/Confirm").GetComponent<Button>().onClick.Invoke();
+            for (int frame = 0; frame < 5; frame++) yield return null;
+
+            Assert.That(_remote.Calls, Is.EqualTo(new[] { "gem:Stash:2:Loadout:4" }), "the request was sent and refused");
+            Assert.That(_store.GetStash().Single().Amount, Is.EqualTo(2), "nothing was consumed");
+            AssertNoCeremonyAnywhere(AllStashCells(), "a rejected install plays nothing");
+            Assert.That(ApplyVersionOf(target), Is.Zero);
+        }
+
+        private sealed class TownGemScreen : System.IDisposable
+        {
+            public GameObject Town;
+            public RaidInventoryPresenter Presenter;
+            public RaidInventoryView View;
+            public TownGemInstallSession Session;
+            public LocalLoadoutInventoryReadSource Source;
+
+            public void Dispose()
+            {
+                if (Presenter != null) Presenter.Unbind();
+                Source?.Dispose();
+                Session?.Dispose();
+                if (Town != null) Object.DestroyImmediate(Town);
+            }
+        }
+
+        // The personal Town inventory (RaidInventoryPresenter in Town mode) with a gem at loadout slot 2 and a one-socket rapier at 4.
+        private TownGemScreen OpenTownGemScreen()
+        {
+            _catalog.TryGet("rapier", out var weapon);
+            WeaponInstanceModifiers.TryCreate(default, default, weapon.WeaponDefinition.NaturalScalingAttribute,
+                1, default, default, out var modifiers, out _);
+            CreateScreen(snapshot =>
+            {
+                snapshot.InventorySchemaVersion = 3;
+                snapshot.Loadout.Add(new StashItem(new LootId("GEM_AGILITY_FRAGMENT"), 2, 2));
+                snapshot.Loadout.Add(new StashItem(new LootId("rapier"), 1, 4,
+                    new EquipmentInstance("123456789012345678901234", modifiers)));
+            });
+            _instance.SetActive(false);
+            var context = _contextObject.GetComponent<ApplicationStashContext>();
+            var screen = new TownGemScreen { Source = new LocalLoadoutInventoryReadSource(context, context.ProfileId) };
+            screen.Session = new TownGemInstallSession(_store, context.GetTransferCoordinator(), _catalog);
+            screen.Town = Object.Instantiate(AssetDatabase.LoadAssetAtPath<GameObject>(
+                "Assets/Prefabs/UI/PlayerUI/RaidInventoryUI.prefab"), _canvasObject.transform);
+            var reader = _contextObject.AddComponent<PlayerInputReader>();
+            screen.Presenter = screen.Town.GetComponent<RaidInventoryPresenter>();
+            screen.View = screen.Town.GetComponent<RaidInventoryView>();
+            screen.Presenter.BindTown(screen.Source, screen.Source, new TownEquipmentMutationEndpoint(context.LoadoutService,
+                context.ProfileId, _catalog, () => true), reader, true, null,
+                context.GetTransferCoordinator(), () => true, screen.Source.ReadConfirmedAttributes, screen.Session);
+            screen.Presenter.ShowHosted();
+            return screen;
+        }
+
+        private static RaidInventorySlotView[] PlayerCells(RaidInventoryView view) =>
+            Enumerable.Range(0, view.PlayerPanel.AuthoredSlotCount).Select(view.PlayerPanel.GetAuthoredSlot).ToArray();
+
+        [UnityTest]
+        public IEnumerator TownPersonalInventory_AConfirmedGemInstall_PlaysTheCeremonyOnceOnThePiecesCell_WithTheGemColor()
+        {
+            using TownGemScreen screen = OpenTownGemScreen();
+            yield return null;
+            RaidInventorySlotView[] cells = PlayerCells(screen.View);
+            RaidInventorySlotView target = screen.View.PlayerPanel.GetAuthoredSlot(4);
+            Drag(screen.View.PlayerPanel.GetAuthoredSlot(2), target);
+            var modal = screen.Town.GetComponentInChildren<GemInstallConfirmationView>(true);
+            Assert.That(modal.IsOpen, Is.True);
+            AssertNoCeremonyAnywhere(cells, "a drop and a preview play nothing");
+            int before = ApplyVersionOf(target);
+
+            modal.transform.Find("Modal/Confirm").GetComponent<Button>().onClick.Invoke();
+            for (int frame = 0; frame < 5; frame++) yield return null;
+
+            Assert.That(_remote.Calls, Is.EqualTo(new[] { "gem:Loadout:2:Loadout:4" }));
+            AssertCeremonyOnlyOn(screen.View.PlayerPanel.GetAuthoredSlot(4), cells, GemType.Agility, before);
+        }
+
+        [UnityTest]
+        public IEnumerator TownPersonalInventory_ACancelledOrRejectedGemInstall_PlaysNoCeremony()
+        {
+            using TownGemScreen screen = OpenTownGemScreen();
+            yield return null;
+            RaidInventorySlotView[] cells = PlayerCells(screen.View);
+            RaidInventorySlotView target = screen.View.PlayerPanel.GetAuthoredSlot(4);
+            Drag(screen.View.PlayerPanel.GetAuthoredSlot(2), target);
+            var modal = screen.Town.GetComponentInChildren<GemInstallConfirmationView>(true);
+            modal.transform.Find("Modal/Cancel").GetComponent<Button>().onClick.Invoke();
+            for (int frame = 0; frame < 5; frame++) yield return null;
+            Assert.That(_remote.Calls, Is.Empty);
+            AssertNoCeremonyAnywhere(cells, "a cancelled install plays nothing");
+
+            _remote.InstallGemError = "INSTANCE_MISMATCH";
+            Drag(screen.View.PlayerPanel.GetAuthoredSlot(2), target);
+            modal.transform.Find("Modal/Confirm").GetComponent<Button>().onClick.Invoke();
+            for (int frame = 0; frame < 5; frame++) yield return null;
+
+            Assert.That(_remote.Calls, Is.EqualTo(new[] { "gem:Loadout:2:Loadout:4" }), "the request was sent and refused");
+            AssertNoCeremonyAnywhere(cells, "a rejected install plays nothing");
+            Assert.That(ApplyVersionOf(target), Is.Zero);
+        }
+
         private static List<string> ShownTexts(GemInstallConfirmationView modal) =>
             modal.GetComponentsInChildren<TMPro.TMP_Text>(false).Select(t => Regex.Replace(t.text, "<[^>]+>", string.Empty)).ToList();
 
@@ -1261,9 +1443,12 @@ namespace Tests.PlayMode.Presentation
                     revision = store.RemoteRevision + (results.Any(r => r.moved) ? 1 : 0)
                 }, default);
             }
+            /// <summary>A backend error code the gem install answers with instead of succeeding (null: it succeeds).</summary>
+            public string InstallGemError;
             public async Task<(bool success, MoveItemResult data, BackendError error)> InstallGemAsync(InstallGemRequest request)
             {
                 await Run($"gem:{request.gemList}:{request.gemSlot}:{request.weaponList}:{request.weaponSlot}");
+                if (InstallGemError != null) return (false, default, new BackendError { error = InstallGemError });
                 var store = GetComponent<ApplicationStashContext>().Store;
                 var catalog = store.LootCatalog;
                 catalog.TryGet(request.gemLootId, out var gem);

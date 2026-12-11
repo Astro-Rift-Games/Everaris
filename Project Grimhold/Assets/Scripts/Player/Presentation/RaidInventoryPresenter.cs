@@ -294,6 +294,7 @@ public sealed class RaidInventoryPresenter : MonoBehaviour
             _gemBinding = new TownGemInstallUIBinding(_gemSession, _view.GemInstallView);
             _gemBinding.BindPanel(_view.PlayerPanel, InventoryList.Loadout, () => 0);
             _gemSession.Changed += OnTownGemChanged;
+            _gemSession.Installed += OnTownGemInstalled;
             BindTownCells();
         }
         AttachQuickSlots(quickSlots);
@@ -323,6 +324,7 @@ public sealed class RaidInventoryPresenter : MonoBehaviour
         if (_gemSession != null)
         {
             _gemSession.Changed -= OnTownGemChanged;
+            _gemSession.Installed -= OnTownGemInstalled;
             _gemSession.Dispose(); _gemSession = null;
         }
         Unsubscribe();
@@ -1493,10 +1495,14 @@ public sealed class RaidInventoryPresenter : MonoBehaviour
         }
 
         _lootCatalog.TryGet(entry.LootId.Value, out LootDefinition definition);
-        return RaidInventorySlotData.Create(entry, definition, null,
+        RaidInventorySlotData data = RaidInventorySlotData.Create(entry, definition, null,
             _isRaidBinding ? null : prepared.GetInstance(slot),
             _isRaidBinding ? null : _readTownAttributes?.Invoke(), _lootCatalog,
             _isRaidBinding ? null : ResolveGemEffects(definition, prepared.GetInstance(slot)));
+        // Town reads its enhancement from the prepared instance; the Raid reads it from the replicated record of the slot.
+        return _isRaidBinding && _equipmentController.TryGetSlotRecord(slot, out EquipmentUnitNetworkData record)
+            ? data.WithEnhancementOf(record, definition, _lootCatalog)
+            : data;
     }
 
     private void OnDropTransportRejected(LootTransferTransportRejectionReason reason)
@@ -1984,12 +1990,41 @@ public sealed class RaidInventoryPresenter : MonoBehaviour
         var result = await _townSortCoordinator.MoveAsync(InventoryList.Loadout, source, InventoryList.Loadout, target, id);
         if (this != null && !result.IsSuccess) _view.ShowTransferFeedback("No se pudo mover el objeto");
     }
+    /// <summary>State Authority resolved a Raid socket request without failure: the ceremony plays on the target backpack cell.</summary>
+    private void OnRaidGemSocketed(int targetSlot, GemType gem) => PlayEnhancementApplyOnPlayerCell(targetSlot, gem);
+
+    /// <summary>The backend accepted a Town gem install: the ceremony plays on the loadout cell of the piece.</summary>
+    private void OnTownGemInstalled(InventoryList list, int slot, GemType gem)
+    {
+        if (list == InventoryList.Loadout) PlayEnhancementApplyOnPlayerCell(slot, gem);
+    }
+
+    // Raid cells carry the physical slot they show; the Town personal panel has no slot address, its cell index IS the loadout slot.
+    private void PlayEnhancementApplyOnPlayerCell(int slot, GemType gem)
+    {
+        RaidLootPanelView panel = _view != null ? _view.PlayerPanel : null;
+        if (panel == null) return;
+        if (!_isRaidBinding)
+        {
+            RaidInventorySlotView townCell = slot >= 0 && slot < panel.AuthoredSlotCount ? panel.GetAuthoredSlot(slot) : null;
+            if (townCell != null) townCell.PlayEnhancementApply(gem);
+            return;
+        }
+
+        for (int i = 0; i < panel.AuthoredSlotCount; i++)
+        {
+            RaidInventorySlotView cell = panel.GetAuthoredSlot(i);
+            if (cell != null && cell.SourceInventorySlotIndex == slot) { cell.PlayEnhancementApply(gem); return; }
+        }
+    }
+
     private void BindRaidGemSocketing(PlayerLootReceiver receiver)
     {
         if (_raidGemSession != null || receiver == null || _lootCatalog == null) return;
         _raidGemSession = new RaidGemSocketSession(receiver, _lootCatalog);
         _raidGemSession.Changed += OnRaidGemChanged;
         _raidGemSession.Rejected += OnRaidGemRejected;
+        _raidGemSession.Socketed += OnRaidGemSocketed;
         _raidGemView = _view != null ? _view.GemInstallView : null;
         if (_raidGemView != null)
         {
@@ -2025,6 +2060,7 @@ public sealed class RaidInventoryPresenter : MonoBehaviour
         if (_raidGemSession == null) return;
         _raidGemSession.Changed -= OnRaidGemChanged;
         _raidGemSession.Rejected -= OnRaidGemRejected;
+        _raidGemSession.Socketed -= OnRaidGemSocketed;
         _raidGemSession.Dispose();
         _raidGemSession = null;
     }
