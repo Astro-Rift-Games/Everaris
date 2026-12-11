@@ -4,32 +4,456 @@
 
 Release: Unreleased
 
-687 original commits; 687 canonical entries.
+690 original commits; 690 canonical entries.
 
 ## Canonical classification
 
-289 features; 194 bug fixes; 2 performance; 4 refactoring; 2 architecture & infrastructure; 92 documentation; 48 tests; 21 maintenance; 35 other changes
+292 features; 194 bug fixes; 2 performance; 4 refactoring; 2 architecture & infrastructure; 92 documentation; 48 tests; 21 maintenance; 35 other changes
 
 | System | Features | Fixes | Refactors / perf | Infrastructure | Secondary | Reverts / other |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: |
 | Abilities | 39 | 20 | 1 | 0 | 13 | 1 |
-| Art & Animation | 62 | 19 | 3 | 0 | 12 | 10 |
+| Art & Animation | 63 | 19 | 3 | 0 | 12 | 10 |
 | Audio | 30 | 6 | 0 | 0 | 8 | 10 |
-| Build & Tooling | 199 | 124 | 5 | 2 | 58 | 7 |
-| Combat | 120 | 55 | 2 | 0 | 36 | 3 |
-| Documentation | 89 | 67 | 1 | 0 | 36 | 2 |
-| Extraction | 47 | 41 | 2 | 0 | 14 | 5 |
+| Build & Tooling | 202 | 124 | 5 | 2 | 58 | 7 |
+| Combat | 122 | 55 | 2 | 0 | 36 | 3 |
+| Documentation | 90 | 67 | 1 | 0 | 36 | 2 |
+| Extraction | 48 | 41 | 2 | 0 | 14 | 5 |
 | Input | 4 | 2 | 0 | 1 | 3 | 2 |
-| Inventory & Loot | 159 | 101 | 4 | 2 | 45 | 6 |
+| Inventory & Loot | 160 | 101 | 4 | 2 | 45 | 6 |
 | Movement | 21 | 11 | 0 | 0 | 8 | 1 |
-| Networking & Sessions | 102 | 68 | 0 | 0 | 27 | 2 |
-| Persistence & Backend | 94 | 86 | 2 | 1 | 28 | 4 |
-| Tests | 242 | 167 | 5 | 2 | 68 | 4 |
-| UI | 74 | 41 | 2 | 0 | 22 | 9 |
+| Networking & Sessions | 103 | 68 | 0 | 0 | 27 | 2 |
+| Persistence & Backend | 95 | 86 | 2 | 1 | 28 | 4 |
+| Tests | 245 | 167 | 5 | 2 | 68 | 4 |
+| UI | 75 | 41 | 2 | 0 | 22 | 9 |
 | Unassigned | 2 | 5 | 1 | 0 | 36 | 2 |
-| World & Visibility | 84 | 38 | 2 | 0 | 13 | 16 |
+| World & Visibility | 86 | 38 | 2 | 0 | 13 | 16 |
 
 ## Original commit records
+
+### 414de657119a68b1001a6e74614d79bc50f8d5eb
+
+[414de657119a68b1001a6e74614d79bc50f8d5eb](https://github.com/Astro-Rift-Games/ProjectGrimhold/commit/414de657119a68b1001a6e74614d79bc50f8d5eb)
+
+Date: 2026-12-11T16:19:01-03:00 · Classification: Features (explicit) · Systems: Combat, World & Visibility, Art & Animation, Build & Tooling, Documentation, Tests
+
+Flags: primary or unclassified
+
+#### Original subject
+
+```text
+feat(vfx): make the vision fog react to light, attacks and magic
+```
+
+#### Original body
+
+```text
+Lights from props and registered Light2D sources now thin the fog and
+tint it with their own colour. Attacks, impacts and received hits inject
+short ring impulses (up to 8, about 0.7 s) that thin the fog and displace
+its noise. A source the viewer cannot see never moves the fog (Doc 24
+section 5); only the local player's own attack and received hit skip
+that gate.
+
+Hooks: melee impact, projectile and magic impact, attack release, received
+hit, each firing once per event. Settings: LightTint*, Impulse* in
+VisionFogSettings; the tint is capped at 1.0 so the Bloom threshold
+does not catch the fog.
+
+Tests: FogImpulseRulesTests (store, gate), FogImpulsesTests (single sink).
+Docs: VisibilityArchitecture (fog light reaction, impulses), ODD tracker.
+```
+
+#### Changed paths
+
+```text
+Project Grimhold/Assets/Art/Shaders/VisionFog.shader
+Project Grimhold/Assets/Scripts/Character/Presentation/DamageFeedbackPresenter.cs
+Project Grimhold/Assets/Scripts/Combat/Presentation/ProjectileImpactParticlePresenter.cs
+Project Grimhold/Assets/Scripts/Gameplay/Visibility/FogImpulseRules.cs
+Project Grimhold/Assets/Scripts/Gameplay/Visibility/FogImpulseRules.cs.meta
+Project Grimhold/Assets/Scripts/Gameplay/Visibility/FogImpulses.cs
+Project Grimhold/Assets/Scripts/Gameplay/Visibility/FogImpulses.cs.meta
+Project Grimhold/Assets/Scripts/Gameplay/Visibility/IFogImpulseSink.cs
+Project Grimhold/Assets/Scripts/Gameplay/Visibility/IFogImpulseSink.cs.meta
+Project Grimhold/Assets/Scripts/Gameplay/Visibility/VisionFogPresenter.cs
+Project Grimhold/Assets/Scripts/Gameplay/Visibility/VisionFogSettings.cs
+Project Grimhold/Assets/Scripts/Player/Presentation/MeleeImpactParticleEmitter.cs
+Project Grimhold/Assets/Scripts/Player/Presentation/PlayerAttackVfxPresenter.cs
+Project Grimhold/Assets/Tests/EditMode/Editor/Visibility/FogImpulseRulesTests.cs
+Project Grimhold/Assets/Tests/EditMode/Editor/Visibility/FogImpulseRulesTests.cs.meta
+Project Grimhold/Assets/Tests/EditMode/Editor/Visibility/FogImpulsesTests.cs
+Project Grimhold/Assets/Tests/EditMode/Editor/Visibility/FogImpulsesTests.cs.meta
+Project Grimhold/Docs/Architecture/VisibilityArchitecture.md
+odd/tasks/reactive-fog.md
+```
+
+#### Classification evidence
+
+- type → Features: feat
+- path → Combat: Project Grimhold/Assets/Scripts/Character/Presentation/DamageFeedbackPresenter.cs
+- path → Combat: Project Grimhold/Assets/Scripts/Combat/Presentation/ProjectileImpactParticlePresenter.cs
+- path → Combat: Project Grimhold/Assets/Scripts/Player/Presentation/PlayerAttackVfxPresenter.cs
+- message-term → Combat: projectile
+- path → World &amp; Visibility: Project Grimhold/Assets/Art/Shaders/VisionFog.shader
+- path → World &amp; Visibility: Project Grimhold/Assets/Scripts/Gameplay/Visibility/FogImpulseRules.cs
+- path → World &amp; Visibility: Project Grimhold/Assets/Scripts/Gameplay/Visibility/FogImpulseRules.cs.meta
+- path → World &amp; Visibility: Project Grimhold/Assets/Scripts/Gameplay/Visibility/FogImpulses.cs
+- path → World &amp; Visibility: Project Grimhold/Assets/Scripts/Gameplay/Visibility/FogImpulses.cs.meta
+- path → World &amp; Visibility: Project Grimhold/Assets/Scripts/Gameplay/Visibility/IFogImpulseSink.cs
+- path → World &amp; Visibility: Project Grimhold/Assets/Scripts/Gameplay/Visibility/IFogImpulseSink.cs.meta
+- path → World &amp; Visibility: Project Grimhold/Assets/Scripts/Gameplay/Visibility/VisionFogPresenter.cs
+- path → World &amp; Visibility: Project Grimhold/Assets/Scripts/Gameplay/Visibility/VisionFogSettings.cs
+- path → World &amp; Visibility: Project Grimhold/Assets/Tests/EditMode/Editor/Visibility/FogImpulseRulesTests.cs
+- path → World &amp; Visibility: Project Grimhold/Assets/Tests/EditMode/Editor/Visibility/FogImpulseRulesTests.cs.meta
+- path → World &amp; Visibility: Project Grimhold/Assets/Tests/EditMode/Editor/Visibility/FogImpulsesTests.cs
+- path → World &amp; Visibility: Project Grimhold/Assets/Tests/EditMode/Editor/Visibility/FogImpulsesTests.cs.meta
+- path → World &amp; Visibility: Project Grimhold/Docs/Architecture/VisibilityArchitecture.md
+- path → World &amp; Visibility: odd/tasks/reactive-fog.md
+- message-term → World &amp; Visibility: fog
+- path → Art &amp; Animation: Project Grimhold/Assets/Art/Shaders/VisionFog.shader
+- path → Build &amp; Tooling: Project Grimhold/Assets/Tests/EditMode/Editor/Visibility/FogImpulseRulesTests.cs
+- path → Build &amp; Tooling: Project Grimhold/Assets/Tests/EditMode/Editor/Visibility/FogImpulseRulesTests.cs.meta
+- path → Build &amp; Tooling: Project Grimhold/Assets/Tests/EditMode/Editor/Visibility/FogImpulsesTests.cs
+- path → Build &amp; Tooling: Project Grimhold/Assets/Tests/EditMode/Editor/Visibility/FogImpulsesTests.cs.meta
+- path → Documentation: Project Grimhold/Docs/Architecture/VisibilityArchitecture.md
+- path → Tests: Project Grimhold/Assets/Tests/EditMode/Editor/Visibility/FogImpulseRulesTests.cs
+- path → Tests: Project Grimhold/Assets/Tests/EditMode/Editor/Visibility/FogImpulseRulesTests.cs.meta
+- path → Tests: Project Grimhold/Assets/Tests/EditMode/Editor/Visibility/FogImpulsesTests.cs
+- path → Tests: Project Grimhold/Assets/Tests/EditMode/Editor/Visibility/FogImpulsesTests.cs.meta
+- message-term → Tests: Tests
+
+#### Diagnostics
+
+- No classification ambiguity detected.
+
+### 8972294854fd7cbaec9f87c5ed947c8e8ef30b62
+
+[8972294854fd7cbaec9f87c5ed947c8e8ef30b62](https://github.com/Astro-Rift-Games/ProjectGrimhold/commit/8972294854fd7cbaec9f87c5ed947c8e8ef30b62)
+
+Date: 2026-12-11T16:18:51-03:00 · Classification: Features (explicit) · Systems: World & Visibility, Build & Tooling, Tests
+
+Flags: primary or unclassified
+
+#### Original subject
+
+```text
+feat(vfx): let magic lights register as fog light sources
+```
+
+#### Original body
+
+```text
+Adds a small registry of plain Light2D sources that the vision fog can
+read, a per-light colour in FogLightSource, and a Select overload that
+writes a parallel tint array next to the light slots. ParticleDrivenLight2D
+registers its light while enabled, so the magic VFX lights become
+available to the fog without touching any prefab. Hidden sources
+contribute nothing.
+
+Not consumed by the presenter yet.
+Tests: VisionFogLightRulesTests (tints, hidden lights, caps),
+FogLightSourceRegistryTests (register, prune, visibility gate, lifecycle).
+```
+
+#### Changed paths
+
+```text
+Project Grimhold/Assets/Scripts/Gameplay/Visibility/FogLightSource.cs
+Project Grimhold/Assets/Scripts/Gameplay/Visibility/FogLightSourceRegistry.cs
+Project Grimhold/Assets/Scripts/Gameplay/Visibility/FogLightSourceRegistry.cs.meta
+Project Grimhold/Assets/Scripts/Gameplay/Visibility/VisionFogLightRules.cs
+Project Grimhold/Assets/Scripts/Presentation/ParticleDrivenLight2D.cs
+Project Grimhold/Assets/Tests/EditMode/Editor/Visibility/FogLightSourceRegistryTests.cs
+Project Grimhold/Assets/Tests/EditMode/Editor/Visibility/FogLightSourceRegistryTests.cs.meta
+Project Grimhold/Assets/Tests/EditMode/Editor/Visibility/VisionFogLightRulesTests.cs
+```
+
+#### Classification evidence
+
+- type → Features: feat
+- path → World &amp; Visibility: Project Grimhold/Assets/Scripts/Gameplay/Visibility/FogLightSource.cs
+- path → World &amp; Visibility: Project Grimhold/Assets/Scripts/Gameplay/Visibility/FogLightSourceRegistry.cs
+- path → World &amp; Visibility: Project Grimhold/Assets/Scripts/Gameplay/Visibility/FogLightSourceRegistry.cs.meta
+- path → World &amp; Visibility: Project Grimhold/Assets/Scripts/Gameplay/Visibility/VisionFogLightRules.cs
+- path → World &amp; Visibility: Project Grimhold/Assets/Tests/EditMode/Editor/Visibility/FogLightSourceRegistryTests.cs
+- path → World &amp; Visibility: Project Grimhold/Assets/Tests/EditMode/Editor/Visibility/FogLightSourceRegistryTests.cs.meta
+- path → World &amp; Visibility: Project Grimhold/Assets/Tests/EditMode/Editor/Visibility/VisionFogLightRulesTests.cs
+- message-term → World &amp; Visibility: fog
+- path → Build &amp; Tooling: Project Grimhold/Assets/Tests/EditMode/Editor/Visibility/FogLightSourceRegistryTests.cs
+- path → Build &amp; Tooling: Project Grimhold/Assets/Tests/EditMode/Editor/Visibility/FogLightSourceRegistryTests.cs.meta
+- path → Build &amp; Tooling: Project Grimhold/Assets/Tests/EditMode/Editor/Visibility/VisionFogLightRulesTests.cs
+- path → Tests: Project Grimhold/Assets/Tests/EditMode/Editor/Visibility/FogLightSourceRegistryTests.cs
+- path → Tests: Project Grimhold/Assets/Tests/EditMode/Editor/Visibility/FogLightSourceRegistryTests.cs.meta
+- path → Tests: Project Grimhold/Assets/Tests/EditMode/Editor/Visibility/VisionFogLightRulesTests.cs
+- message-term → Tests: Tests
+
+#### Diagnostics
+
+- No classification ambiguity detected.
+
+### 3ba40fc1b8b4b00bae7f764527241582b95a718b
+
+[3ba40fc1b8b4b00bae7f764527241582b95a718b](https://github.com/Astro-Rift-Games/ProjectGrimhold/commit/3ba40fc1b8b4b00bae7f764527241582b95a718b)
+
+Date: 2026-12-11T15:48:23-03:00 · Classification: Features (explicit) · Systems: Combat, Extraction, Inventory & Loot, Networking & Sessions, UI, Persistence & Backend, Build & Tooling, Tests
+
+Flags: primary or unclassified
+
+#### Original subject
+
+```text
+feat(equipment): add necklace imbue and weekly Arcanist offer (US-95)
+```
+
+#### Original body
+
+```text
+Two units of the necklace story: the Arcanist now offers one necklace a
+week (TASK-368), and a necklace can take a defensive elemental imbue
+(TASK-369). The inventory cell and tooltip are still to come, so a
+bought necklace is equipped from the loadout without its own slot art.
+
+Weekly offer. The backend draws one necklace from the pool of five with
+its own seed (grimhold_necklace_<weekId>), so the week's existing
+offers do not move; the rotation of six fixed weeks is pinned against
+the values produced before this change. The offer is listed only by the
+Arcanist at 120 to buy, 60 to sell, stock 1 per player per week, and it
+is bought through shopTrade. A necklace line that is not this week's
+offer is refused (404 ITEM_NOT_OFFERED) whether or not the request
+names a merchant: since the necklaces were priced, shopTrade sold any
+of them without limit. commerceConfig.json gains
+rotationCounts.necklaces and pools.necklaces, validated at load with no
+fallback, mirrored in TownCommerceConfiguration and compared id by id
+by the parity test.
+Unity lists the offer through the backend-driven path of the gem
+offers, reloads it after a purchase, lets a necklace be bought only at
+the Arcanist and sold only to the General merchant, and treats it as
+buy-back eligible.
+
+Imbue. A necklace is imbuable on both sides with or without its socket:
+350 Gold and one elemental gem, replacing without refund. Valid
+modifier shapes are none, { imbue }, { gemSocketCount: 1, gems } or
+both; never an upgrade level. Equipped, it gives the fixed 15%
+resistance to its element with either Weapon Set, stacking with armor
+as 1 - 0.85^n under the 75% cap, and it adds 180 to the ObjectValue
+(60 -> 240, 300 with its socket). The resistance is derived on every
+peer from the replicated unit record: no new networked state and no
+record layout change. Imbuing copy and the four elemental gem
+descriptions now list necklaces.
+
+To verify: the Unity exporter of the commerce configuration could not
+reproduce commerceConfig.json before this change either (it drops
+services and gemCatalog), so the backend file was edited by hand and
+must not be re-exported until that is fixed. The same shopTrade hole
+stays open for off-week weapons and armor.
+
+Tests: backend necklace.offer and necklace.imbue suites, the rotation
+baseline fixture, the regenerated imbue and gem-shop wire contracts and
+the config parity test; Unity NecklaceOffer*, NecklaceMerchantRules,
+NecklacePurchaseTransaction, NecklaceImbuing*, TownGemImbueNecklace and
+PlayMode damage, Raid state and admission-to-extraction cases. Not run:
+real multi-peer play, a multi-process Host Migration with an imbued
+necklace, and the Town shop against a live backend.
+
+Docs: backend/README.md (necklace offer) and
+odd/tasks/us-95-necklace-slot.md (L37-L43).
+```
+
+#### Changed paths
+
+```text
+Project Grimhold/Assets/Scriptable Objects/Commerce/TownCommerceConfiguration.asset
+Project Grimhold/Assets/Scriptable Objects/Loot/Definitions/GEM_FIRE_GEM.asset
+Project Grimhold/Assets/Scriptable Objects/Loot/Definitions/GEM_ICE_GEM.asset
+Project Grimhold/Assets/Scriptable Objects/Loot/Definitions/GEM_LIGHTNING_GEM.asset
+Project Grimhold/Assets/Scriptable Objects/Loot/Definitions/GEM_TOXIC_GEM.asset
+Project Grimhold/Assets/Scripts/Backend/EquipmentInstanceData.cs
+Project Grimhold/Assets/Scripts/Backend/InventoryDataTransferObjects.cs
+Project Grimhold/Assets/Scripts/Commerce/EquipmentBuybackEligibilityPolicy.cs
+Project Grimhold/Assets/Scripts/Commerce/MerchantGemOfferBook.cs
+Project Grimhold/Assets/Scripts/Commerce/MerchantSpecializationPolicy.cs
+Project Grimhold/Assets/Scripts/Commerce/MerchantTradePreview.cs
+Project Grimhold/Assets/Scripts/Commerce/TownCommerceConfiguration.cs
+Project Grimhold/Assets/Scripts/Gameplay/LootEntry.cs
+Project Grimhold/Assets/Scripts/Networking/AuthoritativeRaidAdmissionTicketCodec.cs
+Project Grimhold/Assets/Scripts/Networking/RaidAdmissionSnapshotMapper.cs
+Project Grimhold/Assets/Scripts/Player/Equipment/EquipmentUnitNetworkData.cs
+Project Grimhold/Assets/Scripts/Player/Equipment/EquippedElementalResistanceProjection.cs
+Project Grimhold/Assets/Scripts/Player/Equipment/GemImbuingRules.cs
+Project Grimhold/Assets/Scripts/Player/Presentation/GemSocketGuidance.cs
+Project Grimhold/Assets/Scripts/Player/Presentation/MerchantGemOperationText.cs
+Project Grimhold/Assets/Scripts/Player/Presentation/TownGemImbueSession.cs
+Project Grimhold/Assets/Scripts/Player/Presentation/TownMerchantTradeSession.cs
+Project Grimhold/Assets/Tests/EditMode/Editor/Commerce/BuybackLedgerTests.cs
+Project Grimhold/Assets/Tests/EditMode/Editor/Commerce/NecklaceMerchantRulesTests.cs
+Project Grimhold/Assets/Tests/EditMode/Editor/Commerce/NecklaceMerchantRulesTests.cs.meta
+Project Grimhold/Assets/Tests/EditMode/Editor/Commerce/NecklaceOfferSessionTests.cs
+Project Grimhold/Assets/Tests/EditMode/Editor/Commerce/NecklaceOfferSessionTests.cs.meta
+Project Grimhold/Assets/Tests/EditMode/Editor/Commerce/NecklaceOfferStateTests.cs
+Project Grimhold/Assets/Tests/EditMode/Editor/Commerce/NecklaceOfferStateTests.cs.meta
+Project Grimhold/Assets/Tests/EditMode/Editor/Commerce/TownCommerceConfigurationTests.cs
+Project Grimhold/Assets/Tests/EditMode/Editor/Equipment/GemImbuingRulesTests.cs
+Project Grimhold/Assets/Tests/EditMode/Editor/Equipment/ImbuingRecordTransportTests.cs
+Project Grimhold/Assets/Tests/EditMode/Editor/Equipment/NecklaceGemSocketTests.cs
+Project Grimhold/Assets/Tests/EditMode/Editor/Equipment/NecklaceImbuingTests.cs
+Project Grimhold/Assets/Tests/EditMode/Editor/Equipment/NecklaceImbuingTests.cs.meta
+Project Grimhold/Assets/Tests/EditMode/Editor/Equipment/NecklaceImbuingTransportTests.cs
+Project Grimhold/Assets/Tests/EditMode/Editor/Equipment/NecklaceImbuingTransportTests.cs.meta
+Project Grimhold/Assets/Tests/EditMode/Editor/Loot/GemCatalogAssetsTests.cs
+Project Grimhold/Assets/Tests/EditMode/Editor/Networking/ImbuingAdmissionTransportTests.cs
+Project Grimhold/Assets/Tests/EditMode/Editor/Presentation/GemSocketGuidanceTests.cs
+Project Grimhold/Assets/Tests/EditMode/Editor/Presentation/ImbueTextTests.cs
+Project Grimhold/Assets/Tests/EditMode/Editor/Presentation/MerchantGemOperationCopyTests.cs
+Project Grimhold/Assets/Tests/EditMode/Editor/Presentation/TownGemImbueNecklaceTests.cs
+Project Grimhold/Assets/Tests/EditMode/Editor/Presentation/TownGemImbueNecklaceTests.cs.meta
+Project Grimhold/Assets/Tests/EditMode/Editor/Presentation/TownGemImbueSessionTests.cs
+Project Grimhold/Assets/Tests/EditMode/Editor/Stash/NecklacePurchaseTransactionTests.cs
+Project Grimhold/Assets/Tests/EditMode/Editor/Stash/NecklacePurchaseTransactionTests.cs.meta
+Project Grimhold/Assets/Tests/PlayMode/ElementalDamagePipelinePlayModeTests.cs
+Project Grimhold/Assets/Tests/PlayMode/Loot/ImbuedUnitRaidStatePlayModeTests.cs
+Project Grimhold/Assets/Tests/PlayMode/PlayerEquipmentPlayModeTests.cs
+backend/README.md
+backend/src/config/commerceConfig.json
+backend/src/services/CommerceRotationService.js
+backend/src/services/InventoryService.js
+backend/src/services/ItemInstances.js
+backend/tests/commerce.config.parity.test.js
+backend/tests/fixtures/commerce-rotation-baseline.json
+backend/tests/fixtures/gem-shop-wire-contract.json
+backend/tests/fixtures/imbue-wire-contract.json
+backend/tests/gem.shop.catalog.test.js
+backend/tests/item.instances.imbue.test.js
+backend/tests/necklace.imbue.test.js
+backend/tests/necklace.offer.test.js
+backend/tests/necklace.sockets.test.js
+odd/tasks/us-95-necklace-slot.md
+```
+
+#### Classification evidence
+
+- type → Features: feat
+- path → Combat: Project Grimhold/Assets/Tests/PlayMode/ElementalDamagePipelinePlayModeTests.cs
+- message-term → Combat: Weapon
+- message-term → Extraction: extraction
+- path → Inventory &amp; Loot: Project Grimhold/Assets/Scriptable Objects/Loot/Definitions/GEM\_FIRE\_GEM.asset
+- path → Inventory &amp; Loot: Project Grimhold/Assets/Scriptable Objects/Loot/Definitions/GEM\_ICE\_GEM.asset
+- path → Inventory &amp; Loot: Project Grimhold/Assets/Scriptable Objects/Loot/Definitions/GEM\_LIGHTNING\_GEM.asset
+- path → Inventory &amp; Loot: Project Grimhold/Assets/Scriptable Objects/Loot/Definitions/GEM\_TOXIC\_GEM.asset
+- path → Inventory &amp; Loot: Project Grimhold/Assets/Scripts/Backend/EquipmentInstanceData.cs
+- path → Inventory &amp; Loot: Project Grimhold/Assets/Scripts/Backend/InventoryDataTransferObjects.cs
+- path → Inventory &amp; Loot: Project Grimhold/Assets/Scripts/Commerce/EquipmentBuybackEligibilityPolicy.cs
+- path → Inventory &amp; Loot: Project Grimhold/Assets/Scripts/Gameplay/LootEntry.cs
+- path → Inventory &amp; Loot: Project Grimhold/Assets/Scripts/Player/Equipment/EquipmentUnitNetworkData.cs
+- path → Inventory &amp; Loot: Project Grimhold/Assets/Scripts/Player/Equipment/EquippedElementalResistanceProjection.cs
+- path → Inventory &amp; Loot: Project Grimhold/Assets/Scripts/Player/Equipment/GemImbuingRules.cs
+- path → Inventory &amp; Loot: Project Grimhold/Assets/Tests/EditMode/Editor/Equipment/GemImbuingRulesTests.cs
+- path → Inventory &amp; Loot: Project Grimhold/Assets/Tests/EditMode/Editor/Equipment/ImbuingRecordTransportTests.cs
+- path → Inventory &amp; Loot: Project Grimhold/Assets/Tests/EditMode/Editor/Equipment/NecklaceGemSocketTests.cs
+- path → Inventory &amp; Loot: Project Grimhold/Assets/Tests/EditMode/Editor/Equipment/NecklaceImbuingTests.cs
+- path → Inventory &amp; Loot: Project Grimhold/Assets/Tests/EditMode/Editor/Equipment/NecklaceImbuingTests.cs.meta
+- path → Inventory &amp; Loot: Project Grimhold/Assets/Tests/EditMode/Editor/Equipment/NecklaceImbuingTransportTests.cs
+- path → Inventory &amp; Loot: Project Grimhold/Assets/Tests/EditMode/Editor/Equipment/NecklaceImbuingTransportTests.cs.meta
+- path → Inventory &amp; Loot: Project Grimhold/Assets/Tests/EditMode/Editor/Loot/GemCatalogAssetsTests.cs
+- path → Inventory &amp; Loot: Project Grimhold/Assets/Tests/PlayMode/Loot/ImbuedUnitRaidStatePlayModeTests.cs
+- path → Inventory &amp; Loot: Project Grimhold/Assets/Tests/PlayMode/PlayerEquipmentPlayModeTests.cs
+- path → Inventory &amp; Loot: backend/src/services/InventoryService.js
+- scope → Inventory &amp; Loot: equipment
+- message-term → Inventory &amp; Loot: equipment
+- path → Networking &amp; Sessions: Project Grimhold/Assets/Scripts/Networking/AuthoritativeRaidAdmissionTicketCodec.cs
+- path → Networking &amp; Sessions: Project Grimhold/Assets/Scripts/Networking/RaidAdmissionSnapshotMapper.cs
+- path → Networking &amp; Sessions: Project Grimhold/Assets/Scripts/Player/Presentation/TownGemImbueSession.cs
+- path → Networking &amp; Sessions: Project Grimhold/Assets/Scripts/Player/Presentation/TownMerchantTradeSession.cs
+- path → Networking &amp; Sessions: Project Grimhold/Assets/Tests/EditMode/Editor/Commerce/NecklaceOfferSessionTests.cs
+- path → Networking &amp; Sessions: Project Grimhold/Assets/Tests/EditMode/Editor/Commerce/NecklaceOfferSessionTests.cs.meta
+- path → Networking &amp; Sessions: Project Grimhold/Assets/Tests/EditMode/Editor/Networking/ImbuingAdmissionTransportTests.cs
+- path → Networking &amp; Sessions: Project Grimhold/Assets/Tests/EditMode/Editor/Presentation/TownGemImbueSessionTests.cs
+- message-term → Networking &amp; Sessions: Host Migration
+- message-term → UI: tooltip
+- path → Persistence &amp; Backend: Project Grimhold/Assets/Scripts/Backend/EquipmentInstanceData.cs
+- path → Persistence &amp; Backend: Project Grimhold/Assets/Scripts/Backend/InventoryDataTransferObjects.cs
+- path → Persistence &amp; Backend: backend/README.md
+- path → Persistence &amp; Backend: backend/src/config/commerceConfig.json
+- path → Persistence &amp; Backend: backend/src/services/CommerceRotationService.js
+- path → Persistence &amp; Backend: backend/src/services/InventoryService.js
+- path → Persistence &amp; Backend: backend/src/services/ItemInstances.js
+- path → Persistence &amp; Backend: backend/tests/commerce.config.parity.test.js
+- path → Persistence &amp; Backend: backend/tests/fixtures/commerce-rotation-baseline.json
+- path → Persistence &amp; Backend: backend/tests/fixtures/gem-shop-wire-contract.json
+- path → Persistence &amp; Backend: backend/tests/fixtures/imbue-wire-contract.json
+- path → Persistence &amp; Backend: backend/tests/gem.shop.catalog.test.js
+- path → Persistence &amp; Backend: backend/tests/item.instances.imbue.test.js
+- path → Persistence &amp; Backend: backend/tests/necklace.imbue.test.js
+- path → Persistence &amp; Backend: backend/tests/necklace.offer.test.js
+- path → Persistence &amp; Backend: backend/tests/necklace.sockets.test.js
+- message-term → Persistence &amp; Backend: backend
+- path → Build &amp; Tooling: Project Grimhold/Assets/Tests/EditMode/Editor/Commerce/BuybackLedgerTests.cs
+- path → Build &amp; Tooling: Project Grimhold/Assets/Tests/EditMode/Editor/Commerce/NecklaceMerchantRulesTests.cs
+- path → Build &amp; Tooling: Project Grimhold/Assets/Tests/EditMode/Editor/Commerce/NecklaceMerchantRulesTests.cs.meta
+- path → Build &amp; Tooling: Project Grimhold/Assets/Tests/EditMode/Editor/Commerce/NecklaceOfferSessionTests.cs
+- path → Build &amp; Tooling: Project Grimhold/Assets/Tests/EditMode/Editor/Commerce/NecklaceOfferSessionTests.cs.meta
+- path → Build &amp; Tooling: Project Grimhold/Assets/Tests/EditMode/Editor/Commerce/NecklaceOfferStateTests.cs
+- path → Build &amp; Tooling: Project Grimhold/Assets/Tests/EditMode/Editor/Commerce/NecklaceOfferStateTests.cs.meta
+- path → Build &amp; Tooling: Project Grimhold/Assets/Tests/EditMode/Editor/Commerce/TownCommerceConfigurationTests.cs
+- path → Build &amp; Tooling: Project Grimhold/Assets/Tests/EditMode/Editor/Equipment/GemImbuingRulesTests.cs
+- path → Build &amp; Tooling: Project Grimhold/Assets/Tests/EditMode/Editor/Equipment/ImbuingRecordTransportTests.cs
+- path → Build &amp; Tooling: Project Grimhold/Assets/Tests/EditMode/Editor/Equipment/NecklaceGemSocketTests.cs
+- path → Build &amp; Tooling: Project Grimhold/Assets/Tests/EditMode/Editor/Equipment/NecklaceImbuingTests.cs
+- path → Build &amp; Tooling: Project Grimhold/Assets/Tests/EditMode/Editor/Equipment/NecklaceImbuingTests.cs.meta
+- path → Build &amp; Tooling: Project Grimhold/Assets/Tests/EditMode/Editor/Equipment/NecklaceImbuingTransportTests.cs
+- path → Build &amp; Tooling: Project Grimhold/Assets/Tests/EditMode/Editor/Equipment/NecklaceImbuingTransportTests.cs.meta
+- path → Build &amp; Tooling: Project Grimhold/Assets/Tests/EditMode/Editor/Loot/GemCatalogAssetsTests.cs
+- path → Build &amp; Tooling: Project Grimhold/Assets/Tests/EditMode/Editor/Networking/ImbuingAdmissionTransportTests.cs
+- path → Build &amp; Tooling: Project Grimhold/Assets/Tests/EditMode/Editor/Presentation/GemSocketGuidanceTests.cs
+- path → Build &amp; Tooling: Project Grimhold/Assets/Tests/EditMode/Editor/Presentation/ImbueTextTests.cs
+- path → Build &amp; Tooling: Project Grimhold/Assets/Tests/EditMode/Editor/Presentation/MerchantGemOperationCopyTests.cs
+- path → Build &amp; Tooling: Project Grimhold/Assets/Tests/EditMode/Editor/Presentation/TownGemImbueNecklaceTests.cs
+- path → Build &amp; Tooling: Project Grimhold/Assets/Tests/EditMode/Editor/Presentation/TownGemImbueNecklaceTests.cs.meta
+- path → Build &amp; Tooling: Project Grimhold/Assets/Tests/EditMode/Editor/Presentation/TownGemImbueSessionTests.cs
+- path → Build &amp; Tooling: Project Grimhold/Assets/Tests/EditMode/Editor/Stash/NecklacePurchaseTransactionTests.cs
+- path → Build &amp; Tooling: Project Grimhold/Assets/Tests/EditMode/Editor/Stash/NecklacePurchaseTransactionTests.cs.meta
+- path → Tests: Project Grimhold/Assets/Tests/EditMode/Editor/Commerce/BuybackLedgerTests.cs
+- path → Tests: Project Grimhold/Assets/Tests/EditMode/Editor/Commerce/NecklaceMerchantRulesTests.cs
+- path → Tests: Project Grimhold/Assets/Tests/EditMode/Editor/Commerce/NecklaceMerchantRulesTests.cs.meta
+- path → Tests: Project Grimhold/Assets/Tests/EditMode/Editor/Commerce/NecklaceOfferSessionTests.cs
+- path → Tests: Project Grimhold/Assets/Tests/EditMode/Editor/Commerce/NecklaceOfferSessionTests.cs.meta
+- path → Tests: Project Grimhold/Assets/Tests/EditMode/Editor/Commerce/NecklaceOfferStateTests.cs
+- path → Tests: Project Grimhold/Assets/Tests/EditMode/Editor/Commerce/NecklaceOfferStateTests.cs.meta
+- path → Tests: Project Grimhold/Assets/Tests/EditMode/Editor/Commerce/TownCommerceConfigurationTests.cs
+- path → Tests: Project Grimhold/Assets/Tests/EditMode/Editor/Equipment/GemImbuingRulesTests.cs
+- path → Tests: Project Grimhold/Assets/Tests/EditMode/Editor/Equipment/ImbuingRecordTransportTests.cs
+- path → Tests: Project Grimhold/Assets/Tests/EditMode/Editor/Equipment/NecklaceGemSocketTests.cs
+- path → Tests: Project Grimhold/Assets/Tests/EditMode/Editor/Equipment/NecklaceImbuingTests.cs
+- path → Tests: Project Grimhold/Assets/Tests/EditMode/Editor/Equipment/NecklaceImbuingTests.cs.meta
+- path → Tests: Project Grimhold/Assets/Tests/EditMode/Editor/Equipment/NecklaceImbuingTransportTests.cs
+- path → Tests: Project Grimhold/Assets/Tests/EditMode/Editor/Equipment/NecklaceImbuingTransportTests.cs.meta
+- path → Tests: Project Grimhold/Assets/Tests/EditMode/Editor/Loot/GemCatalogAssetsTests.cs
+- path → Tests: Project Grimhold/Assets/Tests/EditMode/Editor/Networking/ImbuingAdmissionTransportTests.cs
+- path → Tests: Project Grimhold/Assets/Tests/EditMode/Editor/Presentation/GemSocketGuidanceTests.cs
+- path → Tests: Project Grimhold/Assets/Tests/EditMode/Editor/Presentation/ImbueTextTests.cs
+- path → Tests: Project Grimhold/Assets/Tests/EditMode/Editor/Presentation/MerchantGemOperationCopyTests.cs
+- path → Tests: Project Grimhold/Assets/Tests/EditMode/Editor/Presentation/TownGemImbueNecklaceTests.cs
+- path → Tests: Project Grimhold/Assets/Tests/EditMode/Editor/Presentation/TownGemImbueNecklaceTests.cs.meta
+- path → Tests: Project Grimhold/Assets/Tests/EditMode/Editor/Presentation/TownGemImbueSessionTests.cs
+- path → Tests: Project Grimhold/Assets/Tests/EditMode/Editor/Stash/NecklacePurchaseTransactionTests.cs
+- path → Tests: Project Grimhold/Assets/Tests/EditMode/Editor/Stash/NecklacePurchaseTransactionTests.cs.meta
+- path → Tests: Project Grimhold/Assets/Tests/PlayMode/ElementalDamagePipelinePlayModeTests.cs
+- path → Tests: Project Grimhold/Assets/Tests/PlayMode/Loot/ImbuedUnitRaidStatePlayModeTests.cs
+- path → Tests: Project Grimhold/Assets/Tests/PlayMode/PlayerEquipmentPlayModeTests.cs
+- path → Tests: backend/tests/commerce.config.parity.test.js
+- path → Tests: backend/tests/fixtures/commerce-rotation-baseline.json
+- path → Tests: backend/tests/fixtures/gem-shop-wire-contract.json
+- path → Tests: backend/tests/fixtures/imbue-wire-contract.json
+- path → Tests: backend/tests/gem.shop.catalog.test.js
+- path → Tests: backend/tests/item.instances.imbue.test.js
+- path → Tests: backend/tests/necklace.imbue.test.js
+- path → Tests: backend/tests/necklace.offer.test.js
+- path → Tests: backend/tests/necklace.sockets.test.js
+- message-term → Tests: test
+
+#### Diagnostics
+
+- No classification ambiguity detected.
 
 ### 7a93d2f506d6b58e62f80767940fcd4ebac42e12
 

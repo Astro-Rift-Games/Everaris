@@ -1,9 +1,9 @@
 {
   "schemaVersion": 1,
-  "rawCommits": 1564,
-  "canonicalEntries": 1561,
+  "rawCommits": 1567,
+  "canonicalEntries": 1564,
   "before": {
-    "Features": 605,
+    "Features": 608,
     "Documentation": 164,
     "Tests": 72,
     "Bug Fixes": 272,
@@ -13,7 +13,7 @@
     "Refactoring": 17
   },
   "after": {
-    "Features": 749,
+    "Features": 752,
     "Documentation": 182,
     "Tests": 77,
     "Bug Fixes": 288,
@@ -25,17 +25,17 @@
   },
   "systemCountsOverlap": true,
   "systems": {
-    "Combat": 532,
-    "Extraction": 228,
-    "Inventory & Loot": 633,
-    "Networking & Sessions": 455,
-    "UI": 417,
-    "Persistence & Backend": 400,
-    "Build & Tooling": 836,
-    "Tests": 1009,
-    "Art & Animation": 316,
-    "Documentation": 538,
-    "World & Visibility": 263,
+    "Combat": 534,
+    "World & Visibility": 265,
+    "Art & Animation": 317,
+    "Build & Tooling": 839,
+    "Documentation": 539,
+    "Tests": 1012,
+    "Extraction": 229,
+    "Inventory & Loot": 634,
+    "Networking & Sessions": 456,
+    "UI": 418,
+    "Persistence & Backend": 401,
     "Audio": 84,
     "Movement": 130,
     "Input": 40,
@@ -44,7 +44,7 @@
   },
   "canonical": {
     "sections": {
-      "Features": 748,
+      "Features": 751,
       "Documentation": 182,
       "Tests": 77,
       "Bug Fixes": 287,
@@ -55,17 +55,17 @@
       "Refactoring": 30
     },
     "systems": {
-      "Combat": 530,
-      "Extraction": 228,
-      "Inventory & Loot": 633,
-      "Networking & Sessions": 455,
-      "UI": 416,
-      "Persistence & Backend": 400,
-      "Build & Tooling": 834,
-      "Tests": 1007,
-      "Art & Animation": 313,
-      "Documentation": 536,
-      "World & Visibility": 261,
+      "Combat": 532,
+      "World & Visibility": 263,
+      "Art & Animation": 314,
+      "Build & Tooling": 837,
+      "Documentation": 537,
+      "Tests": 1010,
+      "Extraction": 229,
+      "Inventory & Loot": 634,
+      "Networking & Sessions": 456,
+      "UI": 417,
+      "Persistence & Backend": 401,
       "Audio": 84,
       "Movement": 130,
       "Input": 40,
@@ -79499,8 +79499,8 @@
       "title": "Unreleased",
       "version": "Unreleased",
       "tag": null,
-      "originalCommits": 687,
-      "canonicalEntries": 687
+      "originalCommits": 690,
+      "canonicalEntries": 690
     },
     {
       "key": "v0.5.0",
@@ -79544,6 +79544,1014 @@
     }
   ],
   "commits": [
+    {
+      "sha": "414de657119a68b1001a6e74614d79bc50f8d5eb",
+      "url": "https://github.com/Astro-Rift-Games/ProjectGrimhold/commit/414de657119a68b1001a6e74614d79bc50f8d5eb",
+      "subject": "feat(vfx): make the vision fog react to light, attacks and magic",
+      "body": "Lights from props and registered Light2D sources now thin the fog and\ntint it with their own colour. Attacks, impacts and received hits inject\nshort ring impulses (up to 8, about 0.7 s) that thin the fog and displace\nits noise. A source the viewer cannot see never moves the fog (Doc 24\nsection 5); only the local player's own attack and received hit skip\nthat gate.\n\nHooks: melee impact, projectile and magic impact, attack release, received\nhit, each firing once per event. Settings: LightTint*, Impulse* in\nVisionFogSettings; the tint is capped at 1.0 so the Bloom threshold\ndoes not catch the fog.\n\nTests: FogImpulseRulesTests (store, gate), FogImpulsesTests (single sink).\nDocs: VisibilityArchitecture (fog light reaction, impulses), ODD tracker.\n",
+      "date": "2026-12-11T16:19:01-03:00",
+      "files": [
+        "Project Grimhold/Assets/Art/Shaders/VisionFog.shader",
+        "Project Grimhold/Assets/Scripts/Character/Presentation/DamageFeedbackPresenter.cs",
+        "Project Grimhold/Assets/Scripts/Combat/Presentation/ProjectileImpactParticlePresenter.cs",
+        "Project Grimhold/Assets/Scripts/Gameplay/Visibility/FogImpulseRules.cs",
+        "Project Grimhold/Assets/Scripts/Gameplay/Visibility/FogImpulseRules.cs.meta",
+        "Project Grimhold/Assets/Scripts/Gameplay/Visibility/FogImpulses.cs",
+        "Project Grimhold/Assets/Scripts/Gameplay/Visibility/FogImpulses.cs.meta",
+        "Project Grimhold/Assets/Scripts/Gameplay/Visibility/IFogImpulseSink.cs",
+        "Project Grimhold/Assets/Scripts/Gameplay/Visibility/IFogImpulseSink.cs.meta",
+        "Project Grimhold/Assets/Scripts/Gameplay/Visibility/VisionFogPresenter.cs",
+        "Project Grimhold/Assets/Scripts/Gameplay/Visibility/VisionFogSettings.cs",
+        "Project Grimhold/Assets/Scripts/Player/Presentation/MeleeImpactParticleEmitter.cs",
+        "Project Grimhold/Assets/Scripts/Player/Presentation/PlayerAttackVfxPresenter.cs",
+        "Project Grimhold/Assets/Tests/EditMode/Editor/Visibility/FogImpulseRulesTests.cs",
+        "Project Grimhold/Assets/Tests/EditMode/Editor/Visibility/FogImpulseRulesTests.cs.meta",
+        "Project Grimhold/Assets/Tests/EditMode/Editor/Visibility/FogImpulsesTests.cs",
+        "Project Grimhold/Assets/Tests/EditMode/Editor/Visibility/FogImpulsesTests.cs.meta",
+        "Project Grimhold/Docs/Architecture/VisibilityArchitecture.md",
+        "odd/tasks/reactive-fog.md"
+      ],
+      "originalType": "feat",
+      "originalScope": "vfx",
+      "originalSection": "Features",
+      "breaking": false,
+      "reverts": null,
+      "section": "Features",
+      "confidence": "explicit",
+      "systems": [
+        "Combat",
+        "World & Visibility",
+        "Art & Animation",
+        "Build & Tooling",
+        "Documentation",
+        "Tests"
+      ],
+      "evidence": [
+        {
+          "source": "type",
+          "value": "feat",
+          "supports": "Features"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Scripts/Character/Presentation/DamageFeedbackPresenter.cs",
+          "supports": "Combat"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Scripts/Combat/Presentation/ProjectileImpactParticlePresenter.cs",
+          "supports": "Combat"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Scripts/Player/Presentation/PlayerAttackVfxPresenter.cs",
+          "supports": "Combat"
+        },
+        {
+          "source": "message-term",
+          "value": "projectile",
+          "supports": "Combat"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Art/Shaders/VisionFog.shader",
+          "supports": "World & Visibility"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Scripts/Gameplay/Visibility/FogImpulseRules.cs",
+          "supports": "World & Visibility"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Scripts/Gameplay/Visibility/FogImpulseRules.cs.meta",
+          "supports": "World & Visibility"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Scripts/Gameplay/Visibility/FogImpulses.cs",
+          "supports": "World & Visibility"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Scripts/Gameplay/Visibility/FogImpulses.cs.meta",
+          "supports": "World & Visibility"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Scripts/Gameplay/Visibility/IFogImpulseSink.cs",
+          "supports": "World & Visibility"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Scripts/Gameplay/Visibility/IFogImpulseSink.cs.meta",
+          "supports": "World & Visibility"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Scripts/Gameplay/Visibility/VisionFogPresenter.cs",
+          "supports": "World & Visibility"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Scripts/Gameplay/Visibility/VisionFogSettings.cs",
+          "supports": "World & Visibility"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/Visibility/FogImpulseRulesTests.cs",
+          "supports": "World & Visibility"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/Visibility/FogImpulseRulesTests.cs.meta",
+          "supports": "World & Visibility"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/Visibility/FogImpulsesTests.cs",
+          "supports": "World & Visibility"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/Visibility/FogImpulsesTests.cs.meta",
+          "supports": "World & Visibility"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Docs/Architecture/VisibilityArchitecture.md",
+          "supports": "World & Visibility"
+        },
+        {
+          "source": "path",
+          "value": "odd/tasks/reactive-fog.md",
+          "supports": "World & Visibility"
+        },
+        {
+          "source": "message-term",
+          "value": "fog",
+          "supports": "World & Visibility"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Art/Shaders/VisionFog.shader",
+          "supports": "Art & Animation"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/Visibility/FogImpulseRulesTests.cs",
+          "supports": "Build & Tooling"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/Visibility/FogImpulseRulesTests.cs.meta",
+          "supports": "Build & Tooling"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/Visibility/FogImpulsesTests.cs",
+          "supports": "Build & Tooling"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/Visibility/FogImpulsesTests.cs.meta",
+          "supports": "Build & Tooling"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Docs/Architecture/VisibilityArchitecture.md",
+          "supports": "Documentation"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/Visibility/FogImpulseRulesTests.cs",
+          "supports": "Tests"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/Visibility/FogImpulseRulesTests.cs.meta",
+          "supports": "Tests"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/Visibility/FogImpulsesTests.cs",
+          "supports": "Tests"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/Visibility/FogImpulsesTests.cs.meta",
+          "supports": "Tests"
+        },
+        {
+          "source": "message-term",
+          "value": "Tests",
+          "supports": "Tests"
+        }
+      ],
+      "diagnostics": [],
+      "generic": false,
+      "secondary": false
+    },
+    {
+      "sha": "8972294854fd7cbaec9f87c5ed947c8e8ef30b62",
+      "url": "https://github.com/Astro-Rift-Games/ProjectGrimhold/commit/8972294854fd7cbaec9f87c5ed947c8e8ef30b62",
+      "subject": "feat(vfx): let magic lights register as fog light sources",
+      "body": "Adds a small registry of plain Light2D sources that the vision fog can\nread, a per-light colour in FogLightSource, and a Select overload that\nwrites a parallel tint array next to the light slots. ParticleDrivenLight2D\nregisters its light while enabled, so the magic VFX lights become\navailable to the fog without touching any prefab. Hidden sources\ncontribute nothing.\n\nNot consumed by the presenter yet.\nTests: VisionFogLightRulesTests (tints, hidden lights, caps),\nFogLightSourceRegistryTests (register, prune, visibility gate, lifecycle).\n",
+      "date": "2026-12-11T16:18:51-03:00",
+      "files": [
+        "Project Grimhold/Assets/Scripts/Gameplay/Visibility/FogLightSource.cs",
+        "Project Grimhold/Assets/Scripts/Gameplay/Visibility/FogLightSourceRegistry.cs",
+        "Project Grimhold/Assets/Scripts/Gameplay/Visibility/FogLightSourceRegistry.cs.meta",
+        "Project Grimhold/Assets/Scripts/Gameplay/Visibility/VisionFogLightRules.cs",
+        "Project Grimhold/Assets/Scripts/Presentation/ParticleDrivenLight2D.cs",
+        "Project Grimhold/Assets/Tests/EditMode/Editor/Visibility/FogLightSourceRegistryTests.cs",
+        "Project Grimhold/Assets/Tests/EditMode/Editor/Visibility/FogLightSourceRegistryTests.cs.meta",
+        "Project Grimhold/Assets/Tests/EditMode/Editor/Visibility/VisionFogLightRulesTests.cs"
+      ],
+      "originalType": "feat",
+      "originalScope": "vfx",
+      "originalSection": "Features",
+      "breaking": false,
+      "reverts": null,
+      "section": "Features",
+      "confidence": "explicit",
+      "systems": [
+        "World & Visibility",
+        "Build & Tooling",
+        "Tests"
+      ],
+      "evidence": [
+        {
+          "source": "type",
+          "value": "feat",
+          "supports": "Features"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Scripts/Gameplay/Visibility/FogLightSource.cs",
+          "supports": "World & Visibility"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Scripts/Gameplay/Visibility/FogLightSourceRegistry.cs",
+          "supports": "World & Visibility"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Scripts/Gameplay/Visibility/FogLightSourceRegistry.cs.meta",
+          "supports": "World & Visibility"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Scripts/Gameplay/Visibility/VisionFogLightRules.cs",
+          "supports": "World & Visibility"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/Visibility/FogLightSourceRegistryTests.cs",
+          "supports": "World & Visibility"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/Visibility/FogLightSourceRegistryTests.cs.meta",
+          "supports": "World & Visibility"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/Visibility/VisionFogLightRulesTests.cs",
+          "supports": "World & Visibility"
+        },
+        {
+          "source": "message-term",
+          "value": "fog",
+          "supports": "World & Visibility"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/Visibility/FogLightSourceRegistryTests.cs",
+          "supports": "Build & Tooling"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/Visibility/FogLightSourceRegistryTests.cs.meta",
+          "supports": "Build & Tooling"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/Visibility/VisionFogLightRulesTests.cs",
+          "supports": "Build & Tooling"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/Visibility/FogLightSourceRegistryTests.cs",
+          "supports": "Tests"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/Visibility/FogLightSourceRegistryTests.cs.meta",
+          "supports": "Tests"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/Visibility/VisionFogLightRulesTests.cs",
+          "supports": "Tests"
+        },
+        {
+          "source": "message-term",
+          "value": "Tests",
+          "supports": "Tests"
+        }
+      ],
+      "diagnostics": [],
+      "generic": false,
+      "secondary": false
+    },
+    {
+      "sha": "3ba40fc1b8b4b00bae7f764527241582b95a718b",
+      "url": "https://github.com/Astro-Rift-Games/ProjectGrimhold/commit/3ba40fc1b8b4b00bae7f764527241582b95a718b",
+      "subject": "feat(equipment): add necklace imbue and weekly Arcanist offer (US-95)",
+      "body": "Two units of the necklace story: the Arcanist now offers one necklace a\nweek (TASK-368), and a necklace can take a defensive elemental imbue\n(TASK-369). The inventory cell and tooltip are still to come, so a\nbought necklace is equipped from the loadout without its own slot art.\n\nWeekly offer. The backend draws one necklace from the pool of five with\nits own seed (grimhold_necklace_<weekId>), so the week's existing\noffers do not move; the rotation of six fixed weeks is pinned against\nthe values produced before this change. The offer is listed only by the\nArcanist at 120 to buy, 60 to sell, stock 1 per player per week, and it\nis bought through shopTrade. A necklace line that is not this week's\noffer is refused (404 ITEM_NOT_OFFERED) whether or not the request\nnames a merchant: since the necklaces were priced, shopTrade sold any\nof them without limit. commerceConfig.json gains\nrotationCounts.necklaces and pools.necklaces, validated at load with no\nfallback, mirrored in TownCommerceConfiguration and compared id by id\nby the parity test.\nUnity lists the offer through the backend-driven path of the gem\noffers, reloads it after a purchase, lets a necklace be bought only at\nthe Arcanist and sold only to the General merchant, and treats it as\nbuy-back eligible.\n\nImbue. A necklace is imbuable on both sides with or without its socket:\n350 Gold and one elemental gem, replacing without refund. Valid\nmodifier shapes are none, { imbue }, { gemSocketCount: 1, gems } or\nboth; never an upgrade level. Equipped, it gives the fixed 15%\nresistance to its element with either Weapon Set, stacking with armor\nas 1 - 0.85^n under the 75% cap, and it adds 180 to the ObjectValue\n(60 -> 240, 300 with its socket). The resistance is derived on every\npeer from the replicated unit record: no new networked state and no\nrecord layout change. Imbuing copy and the four elemental gem\ndescriptions now list necklaces.\n\nTo verify: the Unity exporter of the commerce configuration could not\nreproduce commerceConfig.json before this change either (it drops\nservices and gemCatalog), so the backend file was edited by hand and\nmust not be re-exported until that is fixed. The same shopTrade hole\nstays open for off-week weapons and armor.\n\nTests: backend necklace.offer and necklace.imbue suites, the rotation\nbaseline fixture, the regenerated imbue and gem-shop wire contracts and\nthe config parity test; Unity NecklaceOffer*, NecklaceMerchantRules,\nNecklacePurchaseTransaction, NecklaceImbuing*, TownGemImbueNecklace and\nPlayMode damage, Raid state and admission-to-extraction cases. Not run:\nreal multi-peer play, a multi-process Host Migration with an imbued\nnecklace, and the Town shop against a live backend.\n\nDocs: backend/README.md (necklace offer) and\nodd/tasks/us-95-necklace-slot.md (L37-L43).\n",
+      "date": "2026-12-11T15:48:23-03:00",
+      "files": [
+        "Project Grimhold/Assets/Scriptable Objects/Commerce/TownCommerceConfiguration.asset",
+        "Project Grimhold/Assets/Scriptable Objects/Loot/Definitions/GEM_FIRE_GEM.asset",
+        "Project Grimhold/Assets/Scriptable Objects/Loot/Definitions/GEM_ICE_GEM.asset",
+        "Project Grimhold/Assets/Scriptable Objects/Loot/Definitions/GEM_LIGHTNING_GEM.asset",
+        "Project Grimhold/Assets/Scriptable Objects/Loot/Definitions/GEM_TOXIC_GEM.asset",
+        "Project Grimhold/Assets/Scripts/Backend/EquipmentInstanceData.cs",
+        "Project Grimhold/Assets/Scripts/Backend/InventoryDataTransferObjects.cs",
+        "Project Grimhold/Assets/Scripts/Commerce/EquipmentBuybackEligibilityPolicy.cs",
+        "Project Grimhold/Assets/Scripts/Commerce/MerchantGemOfferBook.cs",
+        "Project Grimhold/Assets/Scripts/Commerce/MerchantSpecializationPolicy.cs",
+        "Project Grimhold/Assets/Scripts/Commerce/MerchantTradePreview.cs",
+        "Project Grimhold/Assets/Scripts/Commerce/TownCommerceConfiguration.cs",
+        "Project Grimhold/Assets/Scripts/Gameplay/LootEntry.cs",
+        "Project Grimhold/Assets/Scripts/Networking/AuthoritativeRaidAdmissionTicketCodec.cs",
+        "Project Grimhold/Assets/Scripts/Networking/RaidAdmissionSnapshotMapper.cs",
+        "Project Grimhold/Assets/Scripts/Player/Equipment/EquipmentUnitNetworkData.cs",
+        "Project Grimhold/Assets/Scripts/Player/Equipment/EquippedElementalResistanceProjection.cs",
+        "Project Grimhold/Assets/Scripts/Player/Equipment/GemImbuingRules.cs",
+        "Project Grimhold/Assets/Scripts/Player/Presentation/GemSocketGuidance.cs",
+        "Project Grimhold/Assets/Scripts/Player/Presentation/MerchantGemOperationText.cs",
+        "Project Grimhold/Assets/Scripts/Player/Presentation/TownGemImbueSession.cs",
+        "Project Grimhold/Assets/Scripts/Player/Presentation/TownMerchantTradeSession.cs",
+        "Project Grimhold/Assets/Tests/EditMode/Editor/Commerce/BuybackLedgerTests.cs",
+        "Project Grimhold/Assets/Tests/EditMode/Editor/Commerce/NecklaceMerchantRulesTests.cs",
+        "Project Grimhold/Assets/Tests/EditMode/Editor/Commerce/NecklaceMerchantRulesTests.cs.meta",
+        "Project Grimhold/Assets/Tests/EditMode/Editor/Commerce/NecklaceOfferSessionTests.cs",
+        "Project Grimhold/Assets/Tests/EditMode/Editor/Commerce/NecklaceOfferSessionTests.cs.meta",
+        "Project Grimhold/Assets/Tests/EditMode/Editor/Commerce/NecklaceOfferStateTests.cs",
+        "Project Grimhold/Assets/Tests/EditMode/Editor/Commerce/NecklaceOfferStateTests.cs.meta",
+        "Project Grimhold/Assets/Tests/EditMode/Editor/Commerce/TownCommerceConfigurationTests.cs",
+        "Project Grimhold/Assets/Tests/EditMode/Editor/Equipment/GemImbuingRulesTests.cs",
+        "Project Grimhold/Assets/Tests/EditMode/Editor/Equipment/ImbuingRecordTransportTests.cs",
+        "Project Grimhold/Assets/Tests/EditMode/Editor/Equipment/NecklaceGemSocketTests.cs",
+        "Project Grimhold/Assets/Tests/EditMode/Editor/Equipment/NecklaceImbuingTests.cs",
+        "Project Grimhold/Assets/Tests/EditMode/Editor/Equipment/NecklaceImbuingTests.cs.meta",
+        "Project Grimhold/Assets/Tests/EditMode/Editor/Equipment/NecklaceImbuingTransportTests.cs",
+        "Project Grimhold/Assets/Tests/EditMode/Editor/Equipment/NecklaceImbuingTransportTests.cs.meta",
+        "Project Grimhold/Assets/Tests/EditMode/Editor/Loot/GemCatalogAssetsTests.cs",
+        "Project Grimhold/Assets/Tests/EditMode/Editor/Networking/ImbuingAdmissionTransportTests.cs",
+        "Project Grimhold/Assets/Tests/EditMode/Editor/Presentation/GemSocketGuidanceTests.cs",
+        "Project Grimhold/Assets/Tests/EditMode/Editor/Presentation/ImbueTextTests.cs",
+        "Project Grimhold/Assets/Tests/EditMode/Editor/Presentation/MerchantGemOperationCopyTests.cs",
+        "Project Grimhold/Assets/Tests/EditMode/Editor/Presentation/TownGemImbueNecklaceTests.cs",
+        "Project Grimhold/Assets/Tests/EditMode/Editor/Presentation/TownGemImbueNecklaceTests.cs.meta",
+        "Project Grimhold/Assets/Tests/EditMode/Editor/Presentation/TownGemImbueSessionTests.cs",
+        "Project Grimhold/Assets/Tests/EditMode/Editor/Stash/NecklacePurchaseTransactionTests.cs",
+        "Project Grimhold/Assets/Tests/EditMode/Editor/Stash/NecklacePurchaseTransactionTests.cs.meta",
+        "Project Grimhold/Assets/Tests/PlayMode/ElementalDamagePipelinePlayModeTests.cs",
+        "Project Grimhold/Assets/Tests/PlayMode/Loot/ImbuedUnitRaidStatePlayModeTests.cs",
+        "Project Grimhold/Assets/Tests/PlayMode/PlayerEquipmentPlayModeTests.cs",
+        "backend/README.md",
+        "backend/src/config/commerceConfig.json",
+        "backend/src/services/CommerceRotationService.js",
+        "backend/src/services/InventoryService.js",
+        "backend/src/services/ItemInstances.js",
+        "backend/tests/commerce.config.parity.test.js",
+        "backend/tests/fixtures/commerce-rotation-baseline.json",
+        "backend/tests/fixtures/gem-shop-wire-contract.json",
+        "backend/tests/fixtures/imbue-wire-contract.json",
+        "backend/tests/gem.shop.catalog.test.js",
+        "backend/tests/item.instances.imbue.test.js",
+        "backend/tests/necklace.imbue.test.js",
+        "backend/tests/necklace.offer.test.js",
+        "backend/tests/necklace.sockets.test.js",
+        "odd/tasks/us-95-necklace-slot.md"
+      ],
+      "originalType": "feat",
+      "originalScope": "equipment",
+      "originalSection": "Features",
+      "breaking": false,
+      "reverts": null,
+      "section": "Features",
+      "confidence": "explicit",
+      "systems": [
+        "Combat",
+        "Extraction",
+        "Inventory & Loot",
+        "Networking & Sessions",
+        "UI",
+        "Persistence & Backend",
+        "Build & Tooling",
+        "Tests"
+      ],
+      "evidence": [
+        {
+          "source": "type",
+          "value": "feat",
+          "supports": "Features"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/PlayMode/ElementalDamagePipelinePlayModeTests.cs",
+          "supports": "Combat"
+        },
+        {
+          "source": "message-term",
+          "value": "Weapon",
+          "supports": "Combat"
+        },
+        {
+          "source": "message-term",
+          "value": "extraction",
+          "supports": "Extraction"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Scriptable Objects/Loot/Definitions/GEM_FIRE_GEM.asset",
+          "supports": "Inventory & Loot"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Scriptable Objects/Loot/Definitions/GEM_ICE_GEM.asset",
+          "supports": "Inventory & Loot"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Scriptable Objects/Loot/Definitions/GEM_LIGHTNING_GEM.asset",
+          "supports": "Inventory & Loot"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Scriptable Objects/Loot/Definitions/GEM_TOXIC_GEM.asset",
+          "supports": "Inventory & Loot"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Scripts/Backend/EquipmentInstanceData.cs",
+          "supports": "Inventory & Loot"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Scripts/Backend/InventoryDataTransferObjects.cs",
+          "supports": "Inventory & Loot"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Scripts/Commerce/EquipmentBuybackEligibilityPolicy.cs",
+          "supports": "Inventory & Loot"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Scripts/Gameplay/LootEntry.cs",
+          "supports": "Inventory & Loot"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Scripts/Player/Equipment/EquipmentUnitNetworkData.cs",
+          "supports": "Inventory & Loot"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Scripts/Player/Equipment/EquippedElementalResistanceProjection.cs",
+          "supports": "Inventory & Loot"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Scripts/Player/Equipment/GemImbuingRules.cs",
+          "supports": "Inventory & Loot"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/Equipment/GemImbuingRulesTests.cs",
+          "supports": "Inventory & Loot"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/Equipment/ImbuingRecordTransportTests.cs",
+          "supports": "Inventory & Loot"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/Equipment/NecklaceGemSocketTests.cs",
+          "supports": "Inventory & Loot"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/Equipment/NecklaceImbuingTests.cs",
+          "supports": "Inventory & Loot"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/Equipment/NecklaceImbuingTests.cs.meta",
+          "supports": "Inventory & Loot"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/Equipment/NecklaceImbuingTransportTests.cs",
+          "supports": "Inventory & Loot"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/Equipment/NecklaceImbuingTransportTests.cs.meta",
+          "supports": "Inventory & Loot"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/Loot/GemCatalogAssetsTests.cs",
+          "supports": "Inventory & Loot"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/PlayMode/Loot/ImbuedUnitRaidStatePlayModeTests.cs",
+          "supports": "Inventory & Loot"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/PlayMode/PlayerEquipmentPlayModeTests.cs",
+          "supports": "Inventory & Loot"
+        },
+        {
+          "source": "path",
+          "value": "backend/src/services/InventoryService.js",
+          "supports": "Inventory & Loot"
+        },
+        {
+          "source": "scope",
+          "value": "equipment",
+          "supports": "Inventory & Loot"
+        },
+        {
+          "source": "message-term",
+          "value": "equipment",
+          "supports": "Inventory & Loot"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Scripts/Networking/AuthoritativeRaidAdmissionTicketCodec.cs",
+          "supports": "Networking & Sessions"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Scripts/Networking/RaidAdmissionSnapshotMapper.cs",
+          "supports": "Networking & Sessions"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Scripts/Player/Presentation/TownGemImbueSession.cs",
+          "supports": "Networking & Sessions"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Scripts/Player/Presentation/TownMerchantTradeSession.cs",
+          "supports": "Networking & Sessions"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/Commerce/NecklaceOfferSessionTests.cs",
+          "supports": "Networking & Sessions"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/Commerce/NecklaceOfferSessionTests.cs.meta",
+          "supports": "Networking & Sessions"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/Networking/ImbuingAdmissionTransportTests.cs",
+          "supports": "Networking & Sessions"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/Presentation/TownGemImbueSessionTests.cs",
+          "supports": "Networking & Sessions"
+        },
+        {
+          "source": "message-term",
+          "value": "Host Migration",
+          "supports": "Networking & Sessions"
+        },
+        {
+          "source": "message-term",
+          "value": "tooltip",
+          "supports": "UI"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Scripts/Backend/EquipmentInstanceData.cs",
+          "supports": "Persistence & Backend"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Scripts/Backend/InventoryDataTransferObjects.cs",
+          "supports": "Persistence & Backend"
+        },
+        {
+          "source": "path",
+          "value": "backend/README.md",
+          "supports": "Persistence & Backend"
+        },
+        {
+          "source": "path",
+          "value": "backend/src/config/commerceConfig.json",
+          "supports": "Persistence & Backend"
+        },
+        {
+          "source": "path",
+          "value": "backend/src/services/CommerceRotationService.js",
+          "supports": "Persistence & Backend"
+        },
+        {
+          "source": "path",
+          "value": "backend/src/services/InventoryService.js",
+          "supports": "Persistence & Backend"
+        },
+        {
+          "source": "path",
+          "value": "backend/src/services/ItemInstances.js",
+          "supports": "Persistence & Backend"
+        },
+        {
+          "source": "path",
+          "value": "backend/tests/commerce.config.parity.test.js",
+          "supports": "Persistence & Backend"
+        },
+        {
+          "source": "path",
+          "value": "backend/tests/fixtures/commerce-rotation-baseline.json",
+          "supports": "Persistence & Backend"
+        },
+        {
+          "source": "path",
+          "value": "backend/tests/fixtures/gem-shop-wire-contract.json",
+          "supports": "Persistence & Backend"
+        },
+        {
+          "source": "path",
+          "value": "backend/tests/fixtures/imbue-wire-contract.json",
+          "supports": "Persistence & Backend"
+        },
+        {
+          "source": "path",
+          "value": "backend/tests/gem.shop.catalog.test.js",
+          "supports": "Persistence & Backend"
+        },
+        {
+          "source": "path",
+          "value": "backend/tests/item.instances.imbue.test.js",
+          "supports": "Persistence & Backend"
+        },
+        {
+          "source": "path",
+          "value": "backend/tests/necklace.imbue.test.js",
+          "supports": "Persistence & Backend"
+        },
+        {
+          "source": "path",
+          "value": "backend/tests/necklace.offer.test.js",
+          "supports": "Persistence & Backend"
+        },
+        {
+          "source": "path",
+          "value": "backend/tests/necklace.sockets.test.js",
+          "supports": "Persistence & Backend"
+        },
+        {
+          "source": "message-term",
+          "value": "backend",
+          "supports": "Persistence & Backend"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/Commerce/BuybackLedgerTests.cs",
+          "supports": "Build & Tooling"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/Commerce/NecklaceMerchantRulesTests.cs",
+          "supports": "Build & Tooling"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/Commerce/NecklaceMerchantRulesTests.cs.meta",
+          "supports": "Build & Tooling"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/Commerce/NecklaceOfferSessionTests.cs",
+          "supports": "Build & Tooling"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/Commerce/NecklaceOfferSessionTests.cs.meta",
+          "supports": "Build & Tooling"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/Commerce/NecklaceOfferStateTests.cs",
+          "supports": "Build & Tooling"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/Commerce/NecklaceOfferStateTests.cs.meta",
+          "supports": "Build & Tooling"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/Commerce/TownCommerceConfigurationTests.cs",
+          "supports": "Build & Tooling"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/Equipment/GemImbuingRulesTests.cs",
+          "supports": "Build & Tooling"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/Equipment/ImbuingRecordTransportTests.cs",
+          "supports": "Build & Tooling"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/Equipment/NecklaceGemSocketTests.cs",
+          "supports": "Build & Tooling"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/Equipment/NecklaceImbuingTests.cs",
+          "supports": "Build & Tooling"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/Equipment/NecklaceImbuingTests.cs.meta",
+          "supports": "Build & Tooling"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/Equipment/NecklaceImbuingTransportTests.cs",
+          "supports": "Build & Tooling"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/Equipment/NecklaceImbuingTransportTests.cs.meta",
+          "supports": "Build & Tooling"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/Loot/GemCatalogAssetsTests.cs",
+          "supports": "Build & Tooling"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/Networking/ImbuingAdmissionTransportTests.cs",
+          "supports": "Build & Tooling"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/Presentation/GemSocketGuidanceTests.cs",
+          "supports": "Build & Tooling"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/Presentation/ImbueTextTests.cs",
+          "supports": "Build & Tooling"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/Presentation/MerchantGemOperationCopyTests.cs",
+          "supports": "Build & Tooling"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/Presentation/TownGemImbueNecklaceTests.cs",
+          "supports": "Build & Tooling"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/Presentation/TownGemImbueNecklaceTests.cs.meta",
+          "supports": "Build & Tooling"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/Presentation/TownGemImbueSessionTests.cs",
+          "supports": "Build & Tooling"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/Stash/NecklacePurchaseTransactionTests.cs",
+          "supports": "Build & Tooling"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/Stash/NecklacePurchaseTransactionTests.cs.meta",
+          "supports": "Build & Tooling"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/Commerce/BuybackLedgerTests.cs",
+          "supports": "Tests"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/Commerce/NecklaceMerchantRulesTests.cs",
+          "supports": "Tests"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/Commerce/NecklaceMerchantRulesTests.cs.meta",
+          "supports": "Tests"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/Commerce/NecklaceOfferSessionTests.cs",
+          "supports": "Tests"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/Commerce/NecklaceOfferSessionTests.cs.meta",
+          "supports": "Tests"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/Commerce/NecklaceOfferStateTests.cs",
+          "supports": "Tests"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/Commerce/NecklaceOfferStateTests.cs.meta",
+          "supports": "Tests"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/Commerce/TownCommerceConfigurationTests.cs",
+          "supports": "Tests"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/Equipment/GemImbuingRulesTests.cs",
+          "supports": "Tests"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/Equipment/ImbuingRecordTransportTests.cs",
+          "supports": "Tests"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/Equipment/NecklaceGemSocketTests.cs",
+          "supports": "Tests"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/Equipment/NecklaceImbuingTests.cs",
+          "supports": "Tests"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/Equipment/NecklaceImbuingTests.cs.meta",
+          "supports": "Tests"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/Equipment/NecklaceImbuingTransportTests.cs",
+          "supports": "Tests"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/Equipment/NecklaceImbuingTransportTests.cs.meta",
+          "supports": "Tests"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/Loot/GemCatalogAssetsTests.cs",
+          "supports": "Tests"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/Networking/ImbuingAdmissionTransportTests.cs",
+          "supports": "Tests"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/Presentation/GemSocketGuidanceTests.cs",
+          "supports": "Tests"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/Presentation/ImbueTextTests.cs",
+          "supports": "Tests"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/Presentation/MerchantGemOperationCopyTests.cs",
+          "supports": "Tests"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/Presentation/TownGemImbueNecklaceTests.cs",
+          "supports": "Tests"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/Presentation/TownGemImbueNecklaceTests.cs.meta",
+          "supports": "Tests"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/Presentation/TownGemImbueSessionTests.cs",
+          "supports": "Tests"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/Stash/NecklacePurchaseTransactionTests.cs",
+          "supports": "Tests"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/Stash/NecklacePurchaseTransactionTests.cs.meta",
+          "supports": "Tests"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/PlayMode/ElementalDamagePipelinePlayModeTests.cs",
+          "supports": "Tests"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/PlayMode/Loot/ImbuedUnitRaidStatePlayModeTests.cs",
+          "supports": "Tests"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/PlayMode/PlayerEquipmentPlayModeTests.cs",
+          "supports": "Tests"
+        },
+        {
+          "source": "path",
+          "value": "backend/tests/commerce.config.parity.test.js",
+          "supports": "Tests"
+        },
+        {
+          "source": "path",
+          "value": "backend/tests/fixtures/commerce-rotation-baseline.json",
+          "supports": "Tests"
+        },
+        {
+          "source": "path",
+          "value": "backend/tests/fixtures/gem-shop-wire-contract.json",
+          "supports": "Tests"
+        },
+        {
+          "source": "path",
+          "value": "backend/tests/fixtures/imbue-wire-contract.json",
+          "supports": "Tests"
+        },
+        {
+          "source": "path",
+          "value": "backend/tests/gem.shop.catalog.test.js",
+          "supports": "Tests"
+        },
+        {
+          "source": "path",
+          "value": "backend/tests/item.instances.imbue.test.js",
+          "supports": "Tests"
+        },
+        {
+          "source": "path",
+          "value": "backend/tests/necklace.imbue.test.js",
+          "supports": "Tests"
+        },
+        {
+          "source": "path",
+          "value": "backend/tests/necklace.offer.test.js",
+          "supports": "Tests"
+        },
+        {
+          "source": "path",
+          "value": "backend/tests/necklace.sockets.test.js",
+          "supports": "Tests"
+        },
+        {
+          "source": "message-term",
+          "value": "test",
+          "supports": "Tests"
+        }
+      ],
+      "diagnostics": [],
+      "generic": false,
+      "secondary": false
+    },
     {
       "sha": "7a93d2f506d6b58e62f80767940fcd4ebac42e12",
       "url": "https://github.com/Astro-Rift-Games/ProjectGrimhold/commit/7a93d2f506d6b58e62f80767940fcd4ebac42e12",
