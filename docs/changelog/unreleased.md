@@ -4,32 +4,584 @@
 
 Release: Unreleased
 
-681 original commits; 681 canonical entries.
+685 original commits; 685 canonical entries.
 
 ## Canonical classification
 
-285 features; 194 bug fixes; 2 performance; 4 refactoring; 2 architecture & infrastructure; 90 documentation; 48 tests; 21 maintenance; 35 other changes
+287 features; 194 bug fixes; 2 performance; 4 refactoring; 2 architecture & infrastructure; 92 documentation; 48 tests; 21 maintenance; 35 other changes
 
 | System | Features | Fixes | Refactors / perf | Infrastructure | Secondary | Reverts / other |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: |
 | Abilities | 39 | 20 | 1 | 0 | 13 | 1 |
-| Art & Animation | 59 | 19 | 3 | 0 | 12 | 10 |
+| Art & Animation | 61 | 19 | 3 | 0 | 12 | 10 |
 | Audio | 30 | 6 | 0 | 0 | 8 | 10 |
-| Build & Tooling | 195 | 124 | 5 | 2 | 58 | 7 |
-| Combat | 117 | 55 | 2 | 0 | 36 | 3 |
-| Documentation | 88 | 67 | 1 | 0 | 36 | 2 |
+| Build & Tooling | 197 | 124 | 5 | 2 | 58 | 7 |
+| Combat | 119 | 55 | 2 | 0 | 36 | 3 |
+| Documentation | 89 | 67 | 1 | 0 | 36 | 2 |
 | Extraction | 45 | 41 | 2 | 0 | 14 | 5 |
 | Input | 4 | 2 | 0 | 1 | 3 | 2 |
-| Inventory & Loot | 155 | 101 | 4 | 2 | 43 | 6 |
+| Inventory & Loot | 157 | 101 | 4 | 2 | 45 | 6 |
 | Movement | 21 | 11 | 0 | 0 | 8 | 1 |
-| Networking & Sessions | 99 | 68 | 0 | 0 | 27 | 2 |
-| Persistence & Backend | 91 | 86 | 2 | 1 | 28 | 4 |
-| Tests | 238 | 167 | 5 | 2 | 68 | 4 |
-| UI | 72 | 41 | 2 | 0 | 22 | 9 |
+| Networking & Sessions | 100 | 68 | 0 | 0 | 27 | 2 |
+| Persistence & Backend | 92 | 86 | 2 | 1 | 28 | 4 |
+| Tests | 240 | 167 | 5 | 2 | 68 | 4 |
+| UI | 73 | 41 | 2 | 0 | 22 | 9 |
 | Unassigned | 2 | 5 | 1 | 0 | 36 | 2 |
-| World & Visibility | 83 | 38 | 2 | 0 | 13 | 16 |
+| World & Visibility | 84 | 38 | 2 | 0 | 13 | 16 |
 
 ## Original commit records
+
+### 88af3c203309edbbdcb90ed1c2a0105d5fcf9d80
+
+[88af3c203309edbbdcb90ed1c2a0105d5fcf9d80](https://github.com/Astro-Rift-Games/ProjectGrimhold/commit/88af3c203309edbbdcb90ed1c2a0105d5fcf9d80)
+
+Date: 2026-12-11T10:22:55-03:00 · Classification: Documentation (explicit) · Systems: Inventory & Loot
+
+Flags: secondary
+
+#### Original subject
+
+```text
+docs(odd): record the merge and PlayMode comparison of the enhancement visuals
+```
+
+#### Original body
+
+```text
+
+```
+
+#### Changed paths
+
+```text
+odd/tasks/equipment-enhancement-visuals.md
+```
+
+#### Classification evidence
+
+- type → Documentation: docs
+- path → Inventory &amp; Loot: odd/tasks/equipment-enhancement-visuals.md
+
+#### Diagnostics
+
+- No classification ambiguity detected.
+
+### fe31e05e606385b8c6ba886624cc7d9a41a3e0f7
+
+[fe31e05e606385b8c6ba886624cc7d9a41a3e0f7](https://github.com/Astro-Rift-Games/ProjectGrimhold/commit/fe31e05e606385b8c6ba886624cc7d9a41a3e0f7)
+
+Date: 2026-12-11T09:30:55-03:00 · Classification: Documentation (explicit) · Systems: Inventory & Loot
+
+Flags: secondary
+
+#### Original subject
+
+```text
+docs(odd): record the T2 commit in the enhancement visuals tracker
+```
+
+#### Original body
+
+```text
+
+```
+
+#### Changed paths
+
+```text
+odd/tasks/equipment-enhancement-visuals.md
+```
+
+#### Classification evidence
+
+- type → Documentation: docs
+- path → Inventory &amp; Loot: odd/tasks/equipment-enhancement-visuals.md
+
+#### Diagnostics
+
+- No classification ambiguity detected.
+
+### 64a760397c07f8306b32f794cd3303c9450f558c
+
+[64a760397c07f8306b32f794cd3303c9450f558c](https://github.com/Astro-Rift-Games/ProjectGrimhold/commit/64a760397c07f8306b32f794cd3303c9450f558c)
+
+Date: 2026-12-11T09:30:45-03:00 · Classification: Features (explicit) · Systems: Combat, Inventory & Loot, Networking & Sessions, UI, Art & Animation, Build & Tooling, Documentation, Tests
+
+Flags: primary or unclassified
+
+#### Original subject
+
+```text
+feat(inventory): show gear enhancements as effects on item slots
+```
+
+#### Original body
+
+```text
+Stored and equipped gear looked the same in every slot with or without
+gems, imbues or upgrades. Slot cells now draw the instance state on the
+item itself, with no badges, icons, letters or numbers:
+- imbue: element recolor and pattern over the icon, outline, particles
+  and a faint aura behind it;
+- weapon scaling grade: shine sweep and stars;
+- socketed gems: twinkles in each gem's color, and an orbit of the gems
+  while the cell is hovered or picked;
+- overall tier and armor level: frame corner ornaments;
+- a one-shot ring in the gem color when a socket result is confirmed
+  (Raid socketing, Town personal inventory and Lobby stash).
+Items that cannot stack no longer show "x 1".
+
+Presentation only. RaidInventorySlotData computes an
+EquipmentEnhancementState in its factories (backpack slots keep their
+source unit record; Raid paperdoll cells read the replicated record),
+and RaidInventorySlotView draws it through ItemEnhancementBadgeView.
+One UI shader and one shared material: ItemEnhancementGlow packs the
+per-layer parameters in vertex data (UV1-UV3, normal, tangent), so
+cells batch and animate on the shader clock. The highlight follows
+hover or an explicit pick, not the active weapon set. The ceremony is
+driven by the new RaidGemSocketSession.Socketed and
+TownGemInstallSession.Installed events, raised for confirmed results
+only.
+
+The effect layers are created on demand: a cell instantiates the shared
+ItemEnhancementEffects prefab the first time it shows an enhanced item
+or plays the ceremony, then keeps and reuses it. Cells showing plain
+items add no GameObjects, so the HUD nested in NetworkPlayer keeps its
+previous size.
+
+Reviewers should verify:
+- the six slot prefabs change by exactly one line per cell
+  (_enhancementEffectsPrefab, 159 in total); the lines were inserted as
+  text to avoid unrelated re-serialization, so the next Editor save of
+  those prefabs will also write _enhancementEffects: {fileID: 0};
+- item icons must be whole, unpacked sprites; a sliced or packed icon
+  gets no item effects and logs one error per sprite;
+- lightning, toxic and part of the fire palette are constants in
+  EquipmentEnhancementUI.shader, not profile driven.
+
+Tests:
+- EditMode: ItemEnhancementBadgeRulesTests, ItemEnhancementFxRulesTests,
+  ItemEnhancementGlowTests, ItemEnhancementBadgeStyleTests,
+  ItemEnhancementBadgePrefabTests, ItemEnhancementIconRulesTests,
+  RaidInventorySlotEnhancementTests, GemApplyCeremonySessionTests;
+  additions to RaidInventorySlotDataTests and
+  InventorySlotLegibilityTests
+- PlayMode: RaidInventorySlotBadgeViewTests,
+  RaidInventorySlotLazyEffectsTests, ItemEnhancementGlowRenderTests,
+  RaidInventorySlotIconGuardTests, RaidPaperdollBadgePlayModeTests,
+  TownStashBadgePlayModeTests; ceremony cases added to
+  RaidInventoryPresenterInteractionTests and
+  LobbyStashPresenterPlayModeTests
+
+Not verified: a valid full PlayMode run (the last one was invalidated by
+Wwise voice starvation), real Host/Client socketing and the in-game
+look.
+
+Docs: RaidInventoryUIArchitecture.md (amount rule, effect layers).
+Tracker: odd/tasks/equipment-enhancement-visuals.md (T2).
+
+Player-Added: Gems, elemental imbues and upgrades now show as animated effects on your items in the inventory, stash and loot windows, and socketing a gem plays a short flourish.
+Player-Improved: Items that cannot stack no longer show a quantity in their slot.
+```
+
+#### Changed paths
+
+```text
+Project Grimhold/ArtSource/EnhancementUI/build_enhancement_ui.lua
+Project Grimhold/Assets/Art/Shaders/EquipmentEnhancementUI.mat
+Project Grimhold/Assets/Art/Shaders/EquipmentEnhancementUI.mat.meta
+Project Grimhold/Assets/Art/Shaders/EquipmentEnhancementUI.shader
+Project Grimhold/Assets/Art/Shaders/EquipmentEnhancementUI.shader.meta
+Project Grimhold/Assets/Art/UI/Enhancement.meta
+Project Grimhold/Assets/Art/UI/Enhancement/frame_corner_t1.png
+Project Grimhold/Assets/Art/UI/Enhancement/frame_corner_t1.png.meta
+Project Grimhold/Assets/Art/UI/Enhancement/frame_corner_t2.png
+Project Grimhold/Assets/Art/UI/Enhancement/frame_corner_t2.png.meta
+Project Grimhold/Assets/Art/UI/Enhancement/frame_corner_t3.png
+Project Grimhold/Assets/Art/UI/Enhancement/frame_corner_t3.png.meta
+Project Grimhold/Assets/Data/Presentation/ItemEnhancementBadgeStyle.asset
+Project Grimhold/Assets/Data/Presentation/ItemEnhancementBadgeStyle.asset.meta
+Project Grimhold/Assets/Prefabs/UI/ItemEnhancementEffects.prefab
+Project Grimhold/Assets/Prefabs/UI/ItemEnhancementEffects.prefab.meta
+Project Grimhold/Assets/Prefabs/UI/PlayerUI/ContainerLootPanel.prefab
+Project Grimhold/Assets/Prefabs/UI/PlayerUI/EquipmentPanel.prefab
+Project Grimhold/Assets/Prefabs/UI/PlayerUI/PlayerInventoryPanel.prefab
+Project Grimhold/Assets/Prefabs/UI/RaidInventoryScreen.prefab
+Project Grimhold/Assets/Prefabs/UI/RaidInventorySlot.prefab
+Project Grimhold/Assets/Prefabs/UI/StashInventory.prefab
+Project Grimhold/Assets/Scripts/Player/Presentation/Enhancement/ItemEnhancementBadge.cs
+Project Grimhold/Assets/Scripts/Player/Presentation/Enhancement/ItemEnhancementBadge.cs.meta
+Project Grimhold/Assets/Scripts/Player/Presentation/Enhancement/ItemEnhancementBadgeRules.cs
+Project Grimhold/Assets/Scripts/Player/Presentation/Enhancement/ItemEnhancementBadgeRules.cs.meta
+Project Grimhold/Assets/Scripts/Player/Presentation/Enhancement/ItemEnhancementBadgeStyle.cs
+Project Grimhold/Assets/Scripts/Player/Presentation/Enhancement/ItemEnhancementBadgeStyle.cs.meta
+Project Grimhold/Assets/Scripts/Player/Presentation/Enhancement/ItemEnhancementBadgeView.cs
+Project Grimhold/Assets/Scripts/Player/Presentation/Enhancement/ItemEnhancementBadgeView.cs.meta
+Project Grimhold/Assets/Scripts/Player/Presentation/Enhancement/ItemEnhancementFxParams.cs
+Project Grimhold/Assets/Scripts/Player/Presentation/Enhancement/ItemEnhancementFxParams.cs.meta
+Project Grimhold/Assets/Scripts/Player/Presentation/Enhancement/ItemEnhancementFxRules.cs
+Project Grimhold/Assets/Scripts/Player/Presentation/Enhancement/ItemEnhancementFxRules.cs.meta
+Project Grimhold/Assets/Scripts/Player/Presentation/Enhancement/ItemEnhancementGlow.cs
+Project Grimhold/Assets/Scripts/Player/Presentation/Enhancement/ItemEnhancementGlow.cs.meta
+Project Grimhold/Assets/Scripts/Player/Presentation/RaidGemSocketSession.cs
+Project Grimhold/Assets/Scripts/Player/Presentation/RaidInventoryPresenter.cs
+Project Grimhold/Assets/Scripts/Player/Presentation/RaidInventorySlotData.cs
+Project Grimhold/Assets/Scripts/Player/Presentation/RaidInventorySlotView.cs
+Project Grimhold/Assets/Scripts/Player/Presentation/TownGemInstallSession.cs
+Project Grimhold/Assets/Scripts/Stash/LobbyStashPresenter.cs
+Project Grimhold/Assets/Scripts/Stash/LobbyStashUI.cs
+Project Grimhold/Assets/Tests/EditMode/Editor/Presentation/Enhancement/GemApplyCeremonySessionTests.cs
+Project Grimhold/Assets/Tests/EditMode/Editor/Presentation/Enhancement/GemApplyCeremonySessionTests.cs.meta
+Project Grimhold/Assets/Tests/EditMode/Editor/Presentation/Enhancement/ItemEnhancementBadgePrefabTests.cs
+Project Grimhold/Assets/Tests/EditMode/Editor/Presentation/Enhancement/ItemEnhancementBadgePrefabTests.cs.meta
+Project Grimhold/Assets/Tests/EditMode/Editor/Presentation/Enhancement/ItemEnhancementBadgeRulesTests.cs
+Project Grimhold/Assets/Tests/EditMode/Editor/Presentation/Enhancement/ItemEnhancementBadgeRulesTests.cs.meta
+Project Grimhold/Assets/Tests/EditMode/Editor/Presentation/Enhancement/ItemEnhancementBadgeStyleTests.cs
+Project Grimhold/Assets/Tests/EditMode/Editor/Presentation/Enhancement/ItemEnhancementBadgeStyleTests.cs.meta
+Project Grimhold/Assets/Tests/EditMode/Editor/Presentation/Enhancement/ItemEnhancementFxRulesTests.cs
+Project Grimhold/Assets/Tests/EditMode/Editor/Presentation/Enhancement/ItemEnhancementFxRulesTests.cs.meta
+Project Grimhold/Assets/Tests/EditMode/Editor/Presentation/Enhancement/ItemEnhancementGlowTests.cs
+Project Grimhold/Assets/Tests/EditMode/Editor/Presentation/Enhancement/ItemEnhancementGlowTests.cs.meta
+Project Grimhold/Assets/Tests/EditMode/Editor/Presentation/Enhancement/ItemEnhancementIconRulesTests.cs
+Project Grimhold/Assets/Tests/EditMode/Editor/Presentation/Enhancement/ItemEnhancementIconRulesTests.cs.meta
+Project Grimhold/Assets/Tests/EditMode/Editor/Presentation/Enhancement/RaidInventorySlotEnhancementTests.cs
+Project Grimhold/Assets/Tests/EditMode/Editor/Presentation/Enhancement/RaidInventorySlotEnhancementTests.cs.meta
+Project Grimhold/Assets/Tests/EditMode/Editor/Presentation/InventorySlotLegibilityTests.cs
+Project Grimhold/Assets/Tests/EditMode/Editor/Presentation/RaidInventorySlotDataTests.cs
+Project Grimhold/Assets/Tests/PlayMode/Presentation/Enhancement/EnhancementItemFixture.cs
+Project Grimhold/Assets/Tests/PlayMode/Presentation/Enhancement/EnhancementItemFixture.cs.meta
+Project Grimhold/Assets/Tests/PlayMode/Presentation/Enhancement/ItemEnhancementGlowRenderTests.cs
+Project Grimhold/Assets/Tests/PlayMode/Presentation/Enhancement/ItemEnhancementGlowRenderTests.cs.meta
+Project Grimhold/Assets/Tests/PlayMode/Presentation/Enhancement/RaidInventorySlotBadgeViewTests.cs
+Project Grimhold/Assets/Tests/PlayMode/Presentation/Enhancement/RaidInventorySlotBadgeViewTests.cs.meta
+Project Grimhold/Assets/Tests/PlayMode/Presentation/Enhancement/RaidInventorySlotIconGuardTests.cs
+Project Grimhold/Assets/Tests/PlayMode/Presentation/Enhancement/RaidInventorySlotIconGuardTests.cs.meta
+Project Grimhold/Assets/Tests/PlayMode/Presentation/Enhancement/RaidInventorySlotLazyEffectsTests.cs
+Project Grimhold/Assets/Tests/PlayMode/Presentation/Enhancement/RaidInventorySlotLazyEffectsTests.cs.meta
+Project Grimhold/Assets/Tests/PlayMode/Presentation/Enhancement/RaidPaperdollBadgePlayModeTests.cs
+Project Grimhold/Assets/Tests/PlayMode/Presentation/Enhancement/RaidPaperdollBadgePlayModeTests.cs.meta
+Project Grimhold/Assets/Tests/PlayMode/Presentation/Enhancement/TownStashBadgePlayModeTests.cs
+Project Grimhold/Assets/Tests/PlayMode/Presentation/Enhancement/TownStashBadgePlayModeTests.cs.meta
+Project Grimhold/Assets/Tests/PlayMode/Presentation/LobbyStashPresenterPlayModeTests.cs
+Project Grimhold/Assets/Tests/PlayMode/Presentation/RaidInventoryPresenterInteractionTests.cs
+Project Grimhold/Docs/Architecture/RaidInventoryUIArchitecture.md
+odd/tasks/equipment-enhancement-visuals.md
+```
+
+#### Classification evidence
+
+- type → Features: feat
+- message-term → Combat: weapon
+- path → Inventory &amp; Loot: Project Grimhold/Assets/Art/Shaders/EquipmentEnhancementUI.mat
+- path → Inventory &amp; Loot: Project Grimhold/Assets/Art/Shaders/EquipmentEnhancementUI.mat.meta
+- path → Inventory &amp; Loot: Project Grimhold/Assets/Art/Shaders/EquipmentEnhancementUI.shader
+- path → Inventory &amp; Loot: Project Grimhold/Assets/Art/Shaders/EquipmentEnhancementUI.shader.meta
+- path → Inventory &amp; Loot: Project Grimhold/Assets/Prefabs/UI/PlayerUI/ContainerLootPanel.prefab
+- path → Inventory &amp; Loot: Project Grimhold/Assets/Prefabs/UI/PlayerUI/EquipmentPanel.prefab
+- path → Inventory &amp; Loot: Project Grimhold/Assets/Prefabs/UI/PlayerUI/PlayerInventoryPanel.prefab
+- path → Inventory &amp; Loot: Project Grimhold/Assets/Prefabs/UI/RaidInventoryScreen.prefab
+- path → Inventory &amp; Loot: Project Grimhold/Assets/Prefabs/UI/RaidInventorySlot.prefab
+- path → Inventory &amp; Loot: Project Grimhold/Assets/Prefabs/UI/StashInventory.prefab
+- path → Inventory &amp; Loot: Project Grimhold/Assets/Scripts/Player/Presentation/RaidInventoryPresenter.cs
+- path → Inventory &amp; Loot: Project Grimhold/Assets/Scripts/Player/Presentation/RaidInventorySlotData.cs
+- path → Inventory &amp; Loot: Project Grimhold/Assets/Scripts/Player/Presentation/RaidInventorySlotView.cs
+- path → Inventory &amp; Loot: Project Grimhold/Assets/Tests/EditMode/Editor/Presentation/Enhancement/RaidInventorySlotEnhancementTests.cs
+- path → Inventory &amp; Loot: Project Grimhold/Assets/Tests/EditMode/Editor/Presentation/Enhancement/RaidInventorySlotEnhancementTests.cs.meta
+- path → Inventory &amp; Loot: Project Grimhold/Assets/Tests/EditMode/Editor/Presentation/InventorySlotLegibilityTests.cs
+- path → Inventory &amp; Loot: Project Grimhold/Assets/Tests/EditMode/Editor/Presentation/RaidInventorySlotDataTests.cs
+- path → Inventory &amp; Loot: Project Grimhold/Assets/Tests/PlayMode/Presentation/Enhancement/RaidInventorySlotBadgeViewTests.cs
+- path → Inventory &amp; Loot: Project Grimhold/Assets/Tests/PlayMode/Presentation/Enhancement/RaidInventorySlotBadgeViewTests.cs.meta
+- path → Inventory &amp; Loot: Project Grimhold/Assets/Tests/PlayMode/Presentation/Enhancement/RaidInventorySlotIconGuardTests.cs
+- path → Inventory &amp; Loot: Project Grimhold/Assets/Tests/PlayMode/Presentation/Enhancement/RaidInventorySlotIconGuardTests.cs.meta
+- path → Inventory &amp; Loot: Project Grimhold/Assets/Tests/PlayMode/Presentation/Enhancement/RaidInventorySlotLazyEffectsTests.cs
+- path → Inventory &amp; Loot: Project Grimhold/Assets/Tests/PlayMode/Presentation/Enhancement/RaidInventorySlotLazyEffectsTests.cs.meta
+- path → Inventory &amp; Loot: Project Grimhold/Assets/Tests/PlayMode/Presentation/RaidInventoryPresenterInteractionTests.cs
+- path → Inventory &amp; Loot: Project Grimhold/Docs/Architecture/RaidInventoryUIArchitecture.md
+- path → Inventory &amp; Loot: odd/tasks/equipment-enhancement-visuals.md
+- scope → Inventory &amp; Loot: inventory
+- message-term → Inventory &amp; Loot: inventory
+- path → Networking &amp; Sessions: Project Grimhold/Assets/Scripts/Player/Presentation/RaidGemSocketSession.cs
+- path → Networking &amp; Sessions: Project Grimhold/Assets/Scripts/Player/Presentation/TownGemInstallSession.cs
+- path → Networking &amp; Sessions: Project Grimhold/Assets/Scripts/Stash/LobbyStashPresenter.cs
+- path → Networking &amp; Sessions: Project Grimhold/Assets/Scripts/Stash/LobbyStashUI.cs
+- path → Networking &amp; Sessions: Project Grimhold/Assets/Tests/EditMode/Editor/Presentation/Enhancement/GemApplyCeremonySessionTests.cs
+- path → Networking &amp; Sessions: Project Grimhold/Assets/Tests/EditMode/Editor/Presentation/Enhancement/GemApplyCeremonySessionTests.cs.meta
+- path → Networking &amp; Sessions: Project Grimhold/Assets/Tests/PlayMode/Presentation/LobbyStashPresenterPlayModeTests.cs
+- message-term → Networking &amp; Sessions: Lobby
+- path → UI: Project Grimhold/ArtSource/EnhancementUI/build\_enhancement\_ui.lua
+- path → UI: Project Grimhold/Assets/Art/Shaders/EquipmentEnhancementUI.mat
+- path → UI: Project Grimhold/Assets/Art/Shaders/EquipmentEnhancementUI.mat.meta
+- path → UI: Project Grimhold/Assets/Art/Shaders/EquipmentEnhancementUI.shader
+- path → UI: Project Grimhold/Assets/Art/Shaders/EquipmentEnhancementUI.shader.meta
+- path → UI: Project Grimhold/Assets/Art/UI/Enhancement.meta
+- path → UI: Project Grimhold/Assets/Art/UI/Enhancement/frame\_corner\_t1.png
+- path → UI: Project Grimhold/Assets/Art/UI/Enhancement/frame\_corner\_t1.png.meta
+- path → UI: Project Grimhold/Assets/Art/UI/Enhancement/frame\_corner\_t2.png
+- path → UI: Project Grimhold/Assets/Art/UI/Enhancement/frame\_corner\_t2.png.meta
+- path → UI: Project Grimhold/Assets/Art/UI/Enhancement/frame\_corner\_t3.png
+- path → UI: Project Grimhold/Assets/Art/UI/Enhancement/frame\_corner\_t3.png.meta
+- path → UI: Project Grimhold/Assets/Prefabs/UI/ItemEnhancementEffects.prefab
+- path → UI: Project Grimhold/Assets/Prefabs/UI/ItemEnhancementEffects.prefab.meta
+- path → UI: Project Grimhold/Assets/Prefabs/UI/PlayerUI/ContainerLootPanel.prefab
+- path → UI: Project Grimhold/Assets/Prefabs/UI/PlayerUI/EquipmentPanel.prefab
+- path → UI: Project Grimhold/Assets/Prefabs/UI/PlayerUI/PlayerInventoryPanel.prefab
+- path → UI: Project Grimhold/Assets/Prefabs/UI/RaidInventoryScreen.prefab
+- path → UI: Project Grimhold/Assets/Prefabs/UI/RaidInventorySlot.prefab
+- path → UI: Project Grimhold/Assets/Prefabs/UI/StashInventory.prefab
+- path → UI: Project Grimhold/Assets/Scripts/Stash/LobbyStashUI.cs
+- message-term → UI: UI
+- path → Art &amp; Animation: Project Grimhold/ArtSource/EnhancementUI/build\_enhancement\_ui.lua
+- path → Art &amp; Animation: Project Grimhold/Assets/Art/Shaders/EquipmentEnhancementUI.mat
+- path → Art &amp; Animation: Project Grimhold/Assets/Art/Shaders/EquipmentEnhancementUI.mat.meta
+- path → Art &amp; Animation: Project Grimhold/Assets/Art/Shaders/EquipmentEnhancementUI.shader
+- path → Art &amp; Animation: Project Grimhold/Assets/Art/Shaders/EquipmentEnhancementUI.shader.meta
+- path → Art &amp; Animation: Project Grimhold/Assets/Art/UI/Enhancement.meta
+- path → Art &amp; Animation: Project Grimhold/Assets/Art/UI/Enhancement/frame\_corner\_t1.png
+- path → Art &amp; Animation: Project Grimhold/Assets/Art/UI/Enhancement/frame\_corner\_t1.png.meta
+- path → Art &amp; Animation: Project Grimhold/Assets/Art/UI/Enhancement/frame\_corner\_t2.png
+- path → Art &amp; Animation: Project Grimhold/Assets/Art/UI/Enhancement/frame\_corner\_t2.png.meta
+- path → Art &amp; Animation: Project Grimhold/Assets/Art/UI/Enhancement/frame\_corner\_t3.png
+- path → Art &amp; Animation: Project Grimhold/Assets/Art/UI/Enhancement/frame\_corner\_t3.png.meta
+- message-term → Art &amp; Animation: sprites
+- path → Build &amp; Tooling: Project Grimhold/ArtSource/EnhancementUI/build\_enhancement\_ui.lua
+- path → Build &amp; Tooling: Project Grimhold/Assets/Tests/EditMode/Editor/Presentation/Enhancement/GemApplyCeremonySessionTests.cs
+- path → Build &amp; Tooling: Project Grimhold/Assets/Tests/EditMode/Editor/Presentation/Enhancement/GemApplyCeremonySessionTests.cs.meta
+- path → Build &amp; Tooling: Project Grimhold/Assets/Tests/EditMode/Editor/Presentation/Enhancement/ItemEnhancementBadgePrefabTests.cs
+- path → Build &amp; Tooling: Project Grimhold/Assets/Tests/EditMode/Editor/Presentation/Enhancement/ItemEnhancementBadgePrefabTests.cs.meta
+- path → Build &amp; Tooling: Project Grimhold/Assets/Tests/EditMode/Editor/Presentation/Enhancement/ItemEnhancementBadgeRulesTests.cs
+- path → Build &amp; Tooling: Project Grimhold/Assets/Tests/EditMode/Editor/Presentation/Enhancement/ItemEnhancementBadgeRulesTests.cs.meta
+- path → Build &amp; Tooling: Project Grimhold/Assets/Tests/EditMode/Editor/Presentation/Enhancement/ItemEnhancementBadgeStyleTests.cs
+- path → Build &amp; Tooling: Project Grimhold/Assets/Tests/EditMode/Editor/Presentation/Enhancement/ItemEnhancementBadgeStyleTests.cs.meta
+- path → Build &amp; Tooling: Project Grimhold/Assets/Tests/EditMode/Editor/Presentation/Enhancement/ItemEnhancementFxRulesTests.cs
+- path → Build &amp; Tooling: Project Grimhold/Assets/Tests/EditMode/Editor/Presentation/Enhancement/ItemEnhancementFxRulesTests.cs.meta
+- path → Build &amp; Tooling: Project Grimhold/Assets/Tests/EditMode/Editor/Presentation/Enhancement/ItemEnhancementGlowTests.cs
+- path → Build &amp; Tooling: Project Grimhold/Assets/Tests/EditMode/Editor/Presentation/Enhancement/ItemEnhancementGlowTests.cs.meta
+- path → Build &amp; Tooling: Project Grimhold/Assets/Tests/EditMode/Editor/Presentation/Enhancement/ItemEnhancementIconRulesTests.cs
+- path → Build &amp; Tooling: Project Grimhold/Assets/Tests/EditMode/Editor/Presentation/Enhancement/ItemEnhancementIconRulesTests.cs.meta
+- path → Build &amp; Tooling: Project Grimhold/Assets/Tests/EditMode/Editor/Presentation/Enhancement/RaidInventorySlotEnhancementTests.cs
+- path → Build &amp; Tooling: Project Grimhold/Assets/Tests/EditMode/Editor/Presentation/Enhancement/RaidInventorySlotEnhancementTests.cs.meta
+- path → Build &amp; Tooling: Project Grimhold/Assets/Tests/EditMode/Editor/Presentation/InventorySlotLegibilityTests.cs
+- path → Build &amp; Tooling: Project Grimhold/Assets/Tests/EditMode/Editor/Presentation/RaidInventorySlotDataTests.cs
+- path → Documentation: Project Grimhold/Docs/Architecture/RaidInventoryUIArchitecture.md
+- path → Tests: Project Grimhold/Assets/Tests/EditMode/Editor/Presentation/Enhancement/GemApplyCeremonySessionTests.cs
+- path → Tests: Project Grimhold/Assets/Tests/EditMode/Editor/Presentation/Enhancement/GemApplyCeremonySessionTests.cs.meta
+- path → Tests: Project Grimhold/Assets/Tests/EditMode/Editor/Presentation/Enhancement/ItemEnhancementBadgePrefabTests.cs
+- path → Tests: Project Grimhold/Assets/Tests/EditMode/Editor/Presentation/Enhancement/ItemEnhancementBadgePrefabTests.cs.meta
+- path → Tests: Project Grimhold/Assets/Tests/EditMode/Editor/Presentation/Enhancement/ItemEnhancementBadgeRulesTests.cs
+- path → Tests: Project Grimhold/Assets/Tests/EditMode/Editor/Presentation/Enhancement/ItemEnhancementBadgeRulesTests.cs.meta
+- path → Tests: Project Grimhold/Assets/Tests/EditMode/Editor/Presentation/Enhancement/ItemEnhancementBadgeStyleTests.cs
+- path → Tests: Project Grimhold/Assets/Tests/EditMode/Editor/Presentation/Enhancement/ItemEnhancementBadgeStyleTests.cs.meta
+- path → Tests: Project Grimhold/Assets/Tests/EditMode/Editor/Presentation/Enhancement/ItemEnhancementFxRulesTests.cs
+- path → Tests: Project Grimhold/Assets/Tests/EditMode/Editor/Presentation/Enhancement/ItemEnhancementFxRulesTests.cs.meta
+- path → Tests: Project Grimhold/Assets/Tests/EditMode/Editor/Presentation/Enhancement/ItemEnhancementGlowTests.cs
+- path → Tests: Project Grimhold/Assets/Tests/EditMode/Editor/Presentation/Enhancement/ItemEnhancementGlowTests.cs.meta
+- path → Tests: Project Grimhold/Assets/Tests/EditMode/Editor/Presentation/Enhancement/ItemEnhancementIconRulesTests.cs
+- path → Tests: Project Grimhold/Assets/Tests/EditMode/Editor/Presentation/Enhancement/ItemEnhancementIconRulesTests.cs.meta
+- path → Tests: Project Grimhold/Assets/Tests/EditMode/Editor/Presentation/Enhancement/RaidInventorySlotEnhancementTests.cs
+- path → Tests: Project Grimhold/Assets/Tests/EditMode/Editor/Presentation/Enhancement/RaidInventorySlotEnhancementTests.cs.meta
+- path → Tests: Project Grimhold/Assets/Tests/EditMode/Editor/Presentation/InventorySlotLegibilityTests.cs
+- path → Tests: Project Grimhold/Assets/Tests/EditMode/Editor/Presentation/RaidInventorySlotDataTests.cs
+- path → Tests: Project Grimhold/Assets/Tests/PlayMode/Presentation/Enhancement/EnhancementItemFixture.cs
+- path → Tests: Project Grimhold/Assets/Tests/PlayMode/Presentation/Enhancement/EnhancementItemFixture.cs.meta
+- path → Tests: Project Grimhold/Assets/Tests/PlayMode/Presentation/Enhancement/ItemEnhancementGlowRenderTests.cs
+- path → Tests: Project Grimhold/Assets/Tests/PlayMode/Presentation/Enhancement/ItemEnhancementGlowRenderTests.cs.meta
+- path → Tests: Project Grimhold/Assets/Tests/PlayMode/Presentation/Enhancement/RaidInventorySlotBadgeViewTests.cs
+- path → Tests: Project Grimhold/Assets/Tests/PlayMode/Presentation/Enhancement/RaidInventorySlotBadgeViewTests.cs.meta
+- path → Tests: Project Grimhold/Assets/Tests/PlayMode/Presentation/Enhancement/RaidInventorySlotIconGuardTests.cs
+- path → Tests: Project Grimhold/Assets/Tests/PlayMode/Presentation/Enhancement/RaidInventorySlotIconGuardTests.cs.meta
+- path → Tests: Project Grimhold/Assets/Tests/PlayMode/Presentation/Enhancement/RaidInventorySlotLazyEffectsTests.cs
+- path → Tests: Project Grimhold/Assets/Tests/PlayMode/Presentation/Enhancement/RaidInventorySlotLazyEffectsTests.cs.meta
+- path → Tests: Project Grimhold/Assets/Tests/PlayMode/Presentation/Enhancement/RaidPaperdollBadgePlayModeTests.cs
+- path → Tests: Project Grimhold/Assets/Tests/PlayMode/Presentation/Enhancement/RaidPaperdollBadgePlayModeTests.cs.meta
+- path → Tests: Project Grimhold/Assets/Tests/PlayMode/Presentation/Enhancement/TownStashBadgePlayModeTests.cs
+- path → Tests: Project Grimhold/Assets/Tests/PlayMode/Presentation/Enhancement/TownStashBadgePlayModeTests.cs.meta
+- path → Tests: Project Grimhold/Assets/Tests/PlayMode/Presentation/LobbyStashPresenterPlayModeTests.cs
+- path → Tests: Project Grimhold/Assets/Tests/PlayMode/Presentation/RaidInventoryPresenterInteractionTests.cs
+- message-term → Tests: Tests
+
+#### Diagnostics
+
+- No classification ambiguity detected.
+
+### 04b8942c812ee4027a57312d809f533e61b70c82
+
+[04b8942c812ee4027a57312d809f533e61b70c82](https://github.com/Astro-Rift-Games/ProjectGrimhold/commit/04b8942c812ee4027a57312d809f533e61b70c82)
+
+Date: 2026-12-10T23:13:56-03:00 · Classification: Features (explicit) · Systems: Combat, Inventory & Loot, World & Visibility, Persistence & Backend, Art & Animation, Build & Tooling, Tests
+
+Flags: primary or unclassified
+
+#### Original subject
+
+```text
+feat(vfx): show gear imbue, grade, gems and armor level on the avatar
+```
+
+#### Original body
+
+```text
+Equipped gear looked the same with or without gems, imbues or upgrades.
+Each worn piece (active main and off hand, helmet, armor, gloves, boots)
+now draws an additive overlay over its sprite, read from the replicated
+EquipmentUnitNetworkData, so every peer sees it:
+- imbue: rim and a particle aura in the element color;
+- weapon scaling grade: a shine sweep, stronger and more frequent with
+  higher grades;
+- socketed gems: glints in each gem's color, in socket order;
+- armor upgrade +1..+3: rim intensity per level.
+
+Presentation only. PlayerEquipmentEnhancementPresenter mirrors each base
+renderer every LateUpdate (order 300, after the weapon and armor
+presenters) and rebuilds looks only when EquipmentRevision or the active
+weapon set changes; values go through a MaterialPropertyBlock, so base
+materials (hit flash) are untouched. Records are decoded with the
+controller's own catalog through the new read-only
+PlayerWeaponEquipmentNetworkController.LootCatalog. Colors and
+intensities live in EquipmentEnhancementProfile.
+
+Reviewers should verify in NetworkPlayer.prefab:
+- 7 overlay children (same sorting layer and order as their base; inside
+  the player SortingGroup ties resolve by hierarchy, so a child draws
+  right after its base and below higher orders) and 2 aura particle
+  systems;
+- all 9 new renderers appended to EntityVisibilityPresenter._renderers,
+  so fog hides them on hidden proxies;
+- unrelated re-serialization defaults written by the Editor (PlayerAudio,
+  _LastDamageTickPlusOne, _wearsBreakableFloorAsHeavyAttack).
+
+Tests:
+- EquipmentEnhancementStateTests, EquipmentEnhancementRulesTests,
+  NetworkPlayerEnhancementWiringTests (EditMode)
+- PlayerEquipmentEnhancementPresenterTests,
+  EquipmentEnhancementSortingRenderTests (PlayMode)
+
+Tracker: odd/tasks/equipment-enhancement-visuals.md (T1).
+
+Player-Added: Gems, elemental imbues, weapon upgrades and armor upgrades now visibly glow on your character's gear, for you and for other players.
+```
+
+#### Changed paths
+
+```text
+Project Grimhold/Assets/Art/Shaders/EquipmentEnhancementSprite.mat
+Project Grimhold/Assets/Art/Shaders/EquipmentEnhancementSprite.mat.meta
+Project Grimhold/Assets/Art/Shaders/EquipmentEnhancementSprite.shader
+Project Grimhold/Assets/Art/Shaders/EquipmentEnhancementSprite.shader.meta
+Project Grimhold/Assets/Data/Presentation.meta
+Project Grimhold/Assets/Data/Presentation/EquipmentEnhancementProfile.asset
+Project Grimhold/Assets/Data/Presentation/EquipmentEnhancementProfile.asset.meta
+Project Grimhold/Assets/Prefabs/NetworkPlayer.prefab
+Project Grimhold/Assets/Scripts/Player/Combat/PlayerWeaponEquipmentNetworkController.cs
+Project Grimhold/Assets/Scripts/Player/Presentation/Enhancement.meta
+Project Grimhold/Assets/Scripts/Player/Presentation/Enhancement/EquipmentEnhancementLook.cs
+Project Grimhold/Assets/Scripts/Player/Presentation/Enhancement/EquipmentEnhancementLook.cs.meta
+Project Grimhold/Assets/Scripts/Player/Presentation/Enhancement/EquipmentEnhancementProfile.cs
+Project Grimhold/Assets/Scripts/Player/Presentation/Enhancement/EquipmentEnhancementProfile.cs.meta
+Project Grimhold/Assets/Scripts/Player/Presentation/Enhancement/EquipmentEnhancementRules.cs
+Project Grimhold/Assets/Scripts/Player/Presentation/Enhancement/EquipmentEnhancementRules.cs.meta
+Project Grimhold/Assets/Scripts/Player/Presentation/Enhancement/EquipmentEnhancementSortingRule.cs
+Project Grimhold/Assets/Scripts/Player/Presentation/Enhancement/EquipmentEnhancementSortingRule.cs.meta
+Project Grimhold/Assets/Scripts/Player/Presentation/Enhancement/EquipmentEnhancementState.cs
+Project Grimhold/Assets/Scripts/Player/Presentation/Enhancement/EquipmentEnhancementState.cs.meta
+Project Grimhold/Assets/Scripts/Player/Presentation/Enhancement/EquipmentEnhancementTarget.cs
+Project Grimhold/Assets/Scripts/Player/Presentation/Enhancement/EquipmentEnhancementTarget.cs.meta
+Project Grimhold/Assets/Scripts/Player/Presentation/Enhancement/EquipmentEnhancementTargetKind.cs
+Project Grimhold/Assets/Scripts/Player/Presentation/Enhancement/EquipmentEnhancementTargetKind.cs.meta
+Project Grimhold/Assets/Scripts/Player/Presentation/Enhancement/IEquipmentEnhancementSource.cs
+Project Grimhold/Assets/Scripts/Player/Presentation/Enhancement/IEquipmentEnhancementSource.cs.meta
+Project Grimhold/Assets/Scripts/Player/Presentation/Enhancement/NetworkEquipmentEnhancementSource.cs
+Project Grimhold/Assets/Scripts/Player/Presentation/Enhancement/NetworkEquipmentEnhancementSource.cs.meta
+Project Grimhold/Assets/Scripts/Player/Presentation/Enhancement/PlayerEquipmentEnhancementPresenter.cs
+Project Grimhold/Assets/Scripts/Player/Presentation/Enhancement/PlayerEquipmentEnhancementPresenter.cs.meta
+Project Grimhold/Assets/Tests/EditMode/Editor/Presentation/Enhancement.meta
+Project Grimhold/Assets/Tests/EditMode/Editor/Presentation/Enhancement/EquipmentEnhancementRulesTests.cs
+Project Grimhold/Assets/Tests/EditMode/Editor/Presentation/Enhancement/EquipmentEnhancementRulesTests.cs.meta
+Project Grimhold/Assets/Tests/EditMode/Editor/Presentation/Enhancement/EquipmentEnhancementStateTests.cs
+Project Grimhold/Assets/Tests/EditMode/Editor/Presentation/Enhancement/EquipmentEnhancementStateTests.cs.meta
+Project Grimhold/Assets/Tests/EditMode/Editor/Presentation/Enhancement/NetworkPlayerEnhancementWiringTests.cs
+Project Grimhold/Assets/Tests/EditMode/Editor/Presentation/Enhancement/NetworkPlayerEnhancementWiringTests.cs.meta
+Project Grimhold/Assets/Tests/PlayMode/Presentation/Enhancement.meta
+Project Grimhold/Assets/Tests/PlayMode/Presentation/Enhancement/EquipmentEnhancementSortingRenderTests.cs
+Project Grimhold/Assets/Tests/PlayMode/Presentation/Enhancement/EquipmentEnhancementSortingRenderTests.cs.meta
+Project Grimhold/Assets/Tests/PlayMode/Presentation/Enhancement/PlayerEquipmentEnhancementPresenterTests.cs
+Project Grimhold/Assets/Tests/PlayMode/Presentation/Enhancement/PlayerEquipmentEnhancementPresenterTests.cs.meta
+odd/tasks/equipment-enhancement-visuals.md
+```
+
+#### Classification evidence
+
+- type → Features: feat
+- path → Combat: Project Grimhold/Assets/Scripts/Player/Combat/PlayerWeaponEquipmentNetworkController.cs
+- message-term → Combat: weapon
+- path → Inventory &amp; Loot: Project Grimhold/Assets/Art/Shaders/EquipmentEnhancementSprite.mat
+- path → Inventory &amp; Loot: Project Grimhold/Assets/Art/Shaders/EquipmentEnhancementSprite.mat.meta
+- path → Inventory &amp; Loot: Project Grimhold/Assets/Art/Shaders/EquipmentEnhancementSprite.shader
+- path → Inventory &amp; Loot: Project Grimhold/Assets/Art/Shaders/EquipmentEnhancementSprite.shader.meta
+- path → Inventory &amp; Loot: Project Grimhold/Assets/Data/Presentation/EquipmentEnhancementProfile.asset
+- path → Inventory &amp; Loot: Project Grimhold/Assets/Data/Presentation/EquipmentEnhancementProfile.asset.meta
+- path → Inventory &amp; Loot: Project Grimhold/Assets/Scripts/Player/Combat/PlayerWeaponEquipmentNetworkController.cs
+- path → Inventory &amp; Loot: Project Grimhold/Assets/Scripts/Player/Presentation/Enhancement/EquipmentEnhancementLook.cs
+- path → Inventory &amp; Loot: Project Grimhold/Assets/Scripts/Player/Presentation/Enhancement/EquipmentEnhancementLook.cs.meta
+- path → Inventory &amp; Loot: Project Grimhold/Assets/Scripts/Player/Presentation/Enhancement/EquipmentEnhancementProfile.cs
+- path → Inventory &amp; Loot: Project Grimhold/Assets/Scripts/Player/Presentation/Enhancement/EquipmentEnhancementProfile.cs.meta
+- path → Inventory &amp; Loot: Project Grimhold/Assets/Scripts/Player/Presentation/Enhancement/EquipmentEnhancementRules.cs
+- path → Inventory &amp; Loot: Project Grimhold/Assets/Scripts/Player/Presentation/Enhancement/EquipmentEnhancementRules.cs.meta
+- path → Inventory &amp; Loot: Project Grimhold/Assets/Scripts/Player/Presentation/Enhancement/EquipmentEnhancementSortingRule.cs
+- path → Inventory &amp; Loot: Project Grimhold/Assets/Scripts/Player/Presentation/Enhancement/EquipmentEnhancementSortingRule.cs.meta
+- path → Inventory &amp; Loot: Project Grimhold/Assets/Scripts/Player/Presentation/Enhancement/EquipmentEnhancementState.cs
+- path → Inventory &amp; Loot: Project Grimhold/Assets/Scripts/Player/Presentation/Enhancement/EquipmentEnhancementState.cs.meta
+- path → Inventory &amp; Loot: Project Grimhold/Assets/Scripts/Player/Presentation/Enhancement/EquipmentEnhancementTarget.cs
+- path → Inventory &amp; Loot: Project Grimhold/Assets/Scripts/Player/Presentation/Enhancement/EquipmentEnhancementTarget.cs.meta
+- path → Inventory &amp; Loot: Project Grimhold/Assets/Scripts/Player/Presentation/Enhancement/EquipmentEnhancementTargetKind.cs
+- path → Inventory &amp; Loot: Project Grimhold/Assets/Scripts/Player/Presentation/Enhancement/EquipmentEnhancementTargetKind.cs.meta
+- path → Inventory &amp; Loot: Project Grimhold/Assets/Scripts/Player/Presentation/Enhancement/NetworkEquipmentEnhancementSource.cs
+- path → Inventory &amp; Loot: Project Grimhold/Assets/Scripts/Player/Presentation/Enhancement/NetworkEquipmentEnhancementSource.cs.meta
+- path → Inventory &amp; Loot: Project Grimhold/Assets/Scripts/Player/Presentation/Enhancement/PlayerEquipmentEnhancementPresenter.cs
+- path → Inventory &amp; Loot: Project Grimhold/Assets/Scripts/Player/Presentation/Enhancement/PlayerEquipmentEnhancementPresenter.cs.meta
+- path → Inventory &amp; Loot: Project Grimhold/Assets/Tests/EditMode/Editor/Presentation/Enhancement/EquipmentEnhancementRulesTests.cs
+- path → Inventory &amp; Loot: Project Grimhold/Assets/Tests/EditMode/Editor/Presentation/Enhancement/EquipmentEnhancementRulesTests.cs.meta
+- path → Inventory &amp; Loot: Project Grimhold/Assets/Tests/EditMode/Editor/Presentation/Enhancement/EquipmentEnhancementStateTests.cs
+- path → Inventory &amp; Loot: Project Grimhold/Assets/Tests/EditMode/Editor/Presentation/Enhancement/EquipmentEnhancementStateTests.cs.meta
+- path → Inventory &amp; Loot: Project Grimhold/Assets/Tests/PlayMode/Presentation/Enhancement/EquipmentEnhancementSortingRenderTests.cs
+- path → Inventory &amp; Loot: Project Grimhold/Assets/Tests/PlayMode/Presentation/Enhancement/EquipmentEnhancementSortingRenderTests.cs.meta
+- path → Inventory &amp; Loot: Project Grimhold/Assets/Tests/PlayMode/Presentation/Enhancement/PlayerEquipmentEnhancementPresenterTests.cs
+- path → Inventory &amp; Loot: Project Grimhold/Assets/Tests/PlayMode/Presentation/Enhancement/PlayerEquipmentEnhancementPresenterTests.cs.meta
+- path → Inventory &amp; Loot: odd/tasks/equipment-enhancement-visuals.md
+- message-term → Inventory &amp; Loot: equipment
+- message-term → World &amp; Visibility: fog
+- path → Persistence &amp; Backend: Project Grimhold/Assets/Data/Presentation/EquipmentEnhancementProfile.asset
+- path → Persistence &amp; Backend: Project Grimhold/Assets/Data/Presentation/EquipmentEnhancementProfile.asset.meta
+- path → Persistence &amp; Backend: Project Grimhold/Assets/Scripts/Player/Presentation/Enhancement/EquipmentEnhancementProfile.cs
+- path → Persistence &amp; Backend: Project Grimhold/Assets/Scripts/Player/Presentation/Enhancement/EquipmentEnhancementProfile.cs.meta
+- path → Art &amp; Animation: Project Grimhold/Assets/Art/Shaders/EquipmentEnhancementSprite.mat
+- path → Art &amp; Animation: Project Grimhold/Assets/Art/Shaders/EquipmentEnhancementSprite.mat.meta
+- path → Art &amp; Animation: Project Grimhold/Assets/Art/Shaders/EquipmentEnhancementSprite.shader
+- path → Art &amp; Animation: Project Grimhold/Assets/Art/Shaders/EquipmentEnhancementSprite.shader.meta
+- message-term → Art &amp; Animation: sprite
+- path → Build &amp; Tooling: Project Grimhold/Assets/Tests/EditMode/Editor/Presentation/Enhancement.meta
+- path → Build &amp; Tooling: Project Grimhold/Assets/Tests/EditMode/Editor/Presentation/Enhancement/EquipmentEnhancementRulesTests.cs
+- path → Build &amp; Tooling: Project Grimhold/Assets/Tests/EditMode/Editor/Presentation/Enhancement/EquipmentEnhancementRulesTests.cs.meta
+- path → Build &amp; Tooling: Project Grimhold/Assets/Tests/EditMode/Editor/Presentation/Enhancement/EquipmentEnhancementStateTests.cs
+- path → Build &amp; Tooling: Project Grimhold/Assets/Tests/EditMode/Editor/Presentation/Enhancement/EquipmentEnhancementStateTests.cs.meta
+- path → Build &amp; Tooling: Project Grimhold/Assets/Tests/EditMode/Editor/Presentation/Enhancement/NetworkPlayerEnhancementWiringTests.cs
+- path → Build &amp; Tooling: Project Grimhold/Assets/Tests/EditMode/Editor/Presentation/Enhancement/NetworkPlayerEnhancementWiringTests.cs.meta
+- path → Tests: Project Grimhold/Assets/Tests/EditMode/Editor/Presentation/Enhancement.meta
+- path → Tests: Project Grimhold/Assets/Tests/EditMode/Editor/Presentation/Enhancement/EquipmentEnhancementRulesTests.cs
+- path → Tests: Project Grimhold/Assets/Tests/EditMode/Editor/Presentation/Enhancement/EquipmentEnhancementRulesTests.cs.meta
+- path → Tests: Project Grimhold/Assets/Tests/EditMode/Editor/Presentation/Enhancement/EquipmentEnhancementStateTests.cs
+- path → Tests: Project Grimhold/Assets/Tests/EditMode/Editor/Presentation/Enhancement/EquipmentEnhancementStateTests.cs.meta
+- path → Tests: Project Grimhold/Assets/Tests/EditMode/Editor/Presentation/Enhancement/NetworkPlayerEnhancementWiringTests.cs
+- path → Tests: Project Grimhold/Assets/Tests/EditMode/Editor/Presentation/Enhancement/NetworkPlayerEnhancementWiringTests.cs.meta
+- path → Tests: Project Grimhold/Assets/Tests/PlayMode/Presentation/Enhancement.meta
+- path → Tests: Project Grimhold/Assets/Tests/PlayMode/Presentation/Enhancement/EquipmentEnhancementSortingRenderTests.cs
+- path → Tests: Project Grimhold/Assets/Tests/PlayMode/Presentation/Enhancement/EquipmentEnhancementSortingRenderTests.cs.meta
+- path → Tests: Project Grimhold/Assets/Tests/PlayMode/Presentation/Enhancement/PlayerEquipmentEnhancementPresenterTests.cs
+- path → Tests: Project Grimhold/Assets/Tests/PlayMode/Presentation/Enhancement/PlayerEquipmentEnhancementPresenterTests.cs.meta
+- message-term → Tests: Tests
+
+#### Diagnostics
+
+- No classification ambiguity detected.
 
 ### ecececcfb94b075b53b2c6c8ed66398fc750547a
 
