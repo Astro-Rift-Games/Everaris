@@ -40,9 +40,24 @@ Shader "Grimhold/Visibility/VisionFog"
             // Must match VisionFogLightRules.MaxLights. (x, y, radius, strength) per visible lit light.
             #define MAX_FOG_LIGHTS 16
             float4 _FogLights[MAX_FOG_LIGHTS];
+            // Parallel to _FogLights: (r, g, b, 1) tint of each light, in the shader's colour space.
+            float4 _FogLightColors[MAX_FOG_LIGHTS];
             float _FogLightCount;
             float _LightClearStrength;
             float _LightInnerRatio;
+            // 0 keeps the fog colour exactly as without lights; the glow is the lit mist left in tinted fog.
+            float _LightTintStrength;
+            float _LightTintGlow;
+
+            // Must match FogImpulseRules.MaxImpulses. (x, y, age seconds, power) per live impulse; age is set on the CPU.
+            #define MAX_FOG_IMPULSES 8
+            float4 _FogImpulses[MAX_FOG_IMPULSES];
+            float _FogImpulseCount;
+            float _ImpulseSpeed;
+            float _ImpulseWidth;
+            float _ImpulseDisplacement;
+            float _ImpulseClearStrength;
+            float _ImpulseDuration;
 
             CBUFFER_START(UnityPerMaterial)
                 float4 _FogColor;
@@ -108,7 +123,29 @@ Shader "Grimhold/Visibility/VisionFog"
                 if (_PixelsPerUnit > 0.0)
                     p = (floor(p * _PixelsPerUnit) + 0.5) / _PixelsPerUnit;
 
-                float2 noisePosition = p * _NoiseScale + _Time.y * _WindVelocity.xy * _NoiseScale;
+                // Impulses (attacks, impacts, magic): an expanding ring thins the fog and pushes its noise outward.
+                // Runs before the noise samples so the displacement moves both existing evaluations; no extra noise.
+                float pulseClear = 0.0;
+                float2 pulseDisplacement = 0.0;
+                int impulseCount = (int)_FogImpulseCount;
+                float impulseWidth = max(_ImpulseWidth, 1e-3);
+                for (int k = 0; k < MAX_FOG_IMPULSES; k++)
+                {
+                    if (k >= impulseCount)
+                        break;
+                    float4 impulse = _FogImpulses[k];
+                    float2 fromImpulse = p - impulse.xy;
+                    float dist = length(fromImpulse);
+                    float radius = impulse.z * _ImpulseSpeed;
+                    float envelope = impulse.w * saturate(1.0 - impulse.z / max(_ImpulseDuration, 1e-4));
+                    float ringOffset = dist - radius;
+                    float ring = exp(-(ringOffset * ringOffset) / (2.0 * impulseWidth * impulseWidth));
+                    float inner = 0.5 * saturate(1.0 - dist / (radius + 1e-4));
+                    pulseClear = max(pulseClear, saturate(envelope * (ring * 0.95 + inner)));
+                    pulseDisplacement += fromImpulse / max(dist, 1e-4) * (envelope * ring * _ImpulseDisplacement);
+                }
+
+                float2 noisePosition = (p + pulseDisplacement) * _NoiseScale + _Time.y * _WindVelocity.xy * _NoiseScale;
                 float noise1 = Fbm(noisePosition);
                 float noise2 = Fbm(noisePosition + float2(83.4, 129.7));
                 // Guard the initial no-viewer state, before a mask has been rendered.
@@ -121,6 +158,8 @@ Shader "Grimhold/Visibility/VisionFog"
                     max(_FarFogEnd, _FarFogStart + 1e-4), distance(p, _VisionOrigin.xy))) * _VisionClearStrength;
                 // Lights the viewer can see thin the fog around them (shared torchlight).
                 float lit = 0.0;
+                float3 tintSum = 0.0;
+                float tintWeight = 0.0;
                 int lightCount = (int)_FogLightCount;
                 for (int i = 0; i < MAX_FOG_LIGHTS; i++)
                 {
@@ -128,12 +167,24 @@ Shader "Grimhold/Visibility/VisionFog"
                         break;
                     float4 fogLight = _FogLights[i];
                     float reach = 1.0 - smoothstep(fogLight.z * _LightInnerRatio, fogLight.z, distance(p, fogLight.xy));
-                    lit = max(lit, reach * fogLight.w);
+                    float influence = reach * fogLight.w;
+                    lit = max(lit, influence);
+                    tintSum += _FogLightColors[i].rgb * influence;
+                    tintWeight += influence;
                 }
                 clear = max(clear, lit * _LightClearStrength * _VisionClearStrength);
+                clear = max(clear, pulseClear * _ImpulseClearStrength * _VisionClearStrength);
                 float alpha = _FogColor.a * lerp(1.0 - _NoiseStrength, 1.0, noise1)
                     * lerp(1.0, _InsideDensity, clear);
-                return half4(_FogColor.rgb, alpha);
+                // Lights tint the fog with their own colour; the lit mist (noise-modulated) keeps it from reading flat.
+                // Without a contributing light, or at _LightTintStrength 0, this leaves colour and alpha unchanged.
+                float tintMix = saturate(tintWeight) * _LightTintStrength * _VisionClearStrength;
+                float mist = lerp(0.55, 1.0, noise1);
+                // Capped at 1 per channel: the project Bloom threshold is 1.05, and the fog must never bloom.
+                float3 litTint = min(tintSum / max(tintWeight, 1e-4) * (1.0 + _LightTintGlow * mist), 1.0);
+                float3 rgb = lerp(_FogColor.rgb, litTint, tintMix);
+                alpha = saturate(alpha + tintMix * _LightTintGlow * 0.25 * mist);
+                return half4(rgb, alpha);
             }
             ENDHLSL
         }

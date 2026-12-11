@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using ProjectGrimhold.Gameplay.Visibility;
 using UnityEngine;
 
 /// <summary>
@@ -192,6 +193,10 @@ public sealed class PlayerAttackVfxPresenter : MonoBehaviour
     private void PresentAttack(AttackPerformedEvent attack, bool resumed)
     {
         CacheDependencies();
+        // One local fog pulse per attack event (not when a migration resumes it). Only the local player's own
+        // attack skips the visibility gate; a remote or hidden attacker is revealed by nothing (Doc 24 section 5).
+        if (!resumed && _presentationState.IsAlive && !_presentationState.IsDowned)
+            FogImpulses.Emit(attack.Origin, 0.5f, _presentationState.HasInputAuthority);
         WindupChargePresentation particles = attack.IsOffHand ? _offParticles : _mainParticles;
         if (_presentationState.IsAlive && !_presentationState.IsDowned &&
             _presentationState.TryGetWeaponByCatalogIndexPlusOne(attack.WeaponCatalogIndexPlusOne, out LootDefinition particleLoot) &&
