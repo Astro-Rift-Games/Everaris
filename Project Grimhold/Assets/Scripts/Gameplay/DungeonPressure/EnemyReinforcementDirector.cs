@@ -27,8 +27,12 @@ public sealed class EnemyReinforcementDirector : NetworkBehaviour
 
     private readonly List<Vector3> _playerPositionsCache = new List<Vector3>();
     private readonly List<Transform> _validPointsBuffer = new List<Transform>();
+    private readonly List<EnemySpawnCandidate<NetworkPrefabRef>> _plannedCandidates = new List<EnemySpawnCandidate<NetworkPrefabRef>>();
 
     public ReinforcementRejection LastRejection { get; private set; } = ReinforcementRejection.None;
+
+    /// <summary>The last wave the planner produced on State Authority (count and threat it expected to consume).</summary>
+    public ReinforcementPlan LastPlan { get; private set; }
 
     public override void Spawned()
     {
@@ -116,29 +120,40 @@ public sealed class EnemyReinforcementDirector : NetworkBehaviour
         var registry = _spawnManager.ReinforcementRegistry;
         bool hasValidPoints = registry != null && registry.Points != null && registry.Points.Length > 0;
 
-        var plan = ReinforcementSpawnPlanner.Plan(policy, capacityBudget, capacityGlobal, intervalElapsed, hasValidPoints);
+        if (!_spawnManager.TryGetEnemyCandidates(out var candidates))
+        {
+            SetRejectionReason(ReinforcementRejection.SpawnFailed);
+            return;
+        }
+
+        var plan = ReinforcementSpawnPlanner.Plan(
+            policy,
+            capacityBudget,
+            capacityGlobal,
+            intervalElapsed,
+            hasValidPoints,
+            candidates,
+            _spawnManager.DungeonEnvironment,
+            null,
+            _plannedCandidates);
+        LastPlan = plan;
 
         if (plan.Count > 0)
         {
             int spawnedCount = 0;
-            int remainingThreatBudget = capacityBudget;
-            for (int i = 0; i < plan.Count; i++)
+            int spawnedThreat = 0;
+            for (int i = 0; i < _plannedCandidates.Count; i++)
             {
-                if (remainingThreatBudget <= 0)
-                {
-                    break;
-                }
-
                 Transform spawnPoint = SelectSpawnPoint(policy.MinDistanceToPlayer);
                 if (spawnPoint != null)
                 {
                     bool disableLoot = DungeonPhaseResolver.GeneratesWithoutLoot(_pressureController.Phase);
-                    if (_spawnManager.TrySpawnReinforcement(Runner, spawnPoint, disableLoot, remainingThreatBudget, out int spawnedCost))
+                    if (_spawnManager.TrySpawnReinforcement(Runner, spawnPoint, disableLoot, _plannedCandidates[i], out int spawnedCost))
                     {
                         spawnedCount++;
+                        spawnedThreat += spawnedCost;
                         TotalSpawnsGenerated++;
-                        remainingThreatBudget -= spawnedCost;
-                        Debug.Log($"[EnemyReinforcementDirector] Spawned reinforcement at {spawnPoint.name} (cost {spawnedCost}).");
+                        Debug.Log($"[EnemyReinforcementDirector] Spawned reinforcement '{_plannedCandidates[i].EnemyId}' at {spawnPoint.name} (cost {spawnedCost}, wave {spawnedThreat}/{plan.PlannedThreatCost}).");
                     }
                     else
                     {

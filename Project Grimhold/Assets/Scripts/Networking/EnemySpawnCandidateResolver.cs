@@ -16,7 +16,7 @@ namespace Spawning
         {
             if (!prefabRef.IsValid)
             {
-                return new EnemySpawnCandidate<NetworkPrefabRef>(prefabRef, "unknown", 0, 1);
+                return UndefinedThreatCost(prefabRef, "unknown", 0, "the enemy prefab reference is invalid");
             }
 
             NetworkObject prefabObject = null;
@@ -38,12 +38,9 @@ namespace Spawning
                 return ResolveCandidateFromGameObject(prefabRef, prefabObject.gameObject);
             }
 
-            // Default fallback candidate
-            return new EnemySpawnCandidate<NetworkPrefabRef>(
-                prefabRef,
-                "enemy",
-                weight: 45,
-                threatCost: EnemyThreatCost.DefaultCost);
+            // The prefab could not be loaded: it stays selectable for room Encounters as before, but its configured
+            // cost is unknown, so it is never planned as a reinforcement.
+            return UndefinedThreatCost(prefabRef, "enemy", 45, $"its prefab ({prefabRef}) could not be loaded from the runner's prefab table");
         }
 
         public static EnemySpawnCandidate<T> ResolveCandidateFromGameObject<T>(
@@ -52,7 +49,7 @@ namespace Spawning
         {
             if (gameObject == null)
             {
-                return new EnemySpawnCandidate<T>(item, "unknown", 0, 1);
+                return UndefinedThreatCost(item, "unknown", 0, "the enemy prefab is missing");
             }
 
             if (gameObject.TryGetComponent<EnemySpawnMetadata>(out var metadata))
@@ -92,6 +89,20 @@ namespace Spawning
                 "enemy",
                 weight: 45,
                 threatCost: EnemyThreatCost.DefaultCost);
+        }
+
+        private static EnemySpawnCandidate<T> UndefinedThreatCost<T>(T item, string enemyId, int weight, string reason)
+        {
+            Debug.LogError(
+                $"[{nameof(EnemySpawnCandidateResolver)}] Enemy candidate '{item}': threat cost is undefined because {reason}. " +
+                "It is excluded from reinforcement planning instead of assuming a fixed cost.");
+            return new EnemySpawnCandidate<T>(
+                item,
+                enemyId,
+                weight,
+                EnemyThreatCost.DefaultCost,
+                requiredEnvironment: null,
+                hasDefinedThreatCost: false);
         }
     }
 }

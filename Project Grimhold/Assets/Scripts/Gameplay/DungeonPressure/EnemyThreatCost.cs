@@ -10,13 +10,6 @@ public static class EnemyThreatCost
         return DefaultCost;
     }
 
-    public static int GetCost(EnemyCharacter enemy)
-    {
-        if (enemy == null) return DefaultCost;
-        if (enemy.SpecterController != null) return SpecterCost;
-        return DefaultCost;
-    }
-
     public static int GetCost(string enemyId)
     {
         if (string.Equals(enemyId, "specter", StringComparison.OrdinalIgnoreCase))

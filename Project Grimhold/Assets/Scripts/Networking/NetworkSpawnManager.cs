@@ -877,7 +877,9 @@ public sealed class NetworkSpawnManager : NetworkRunnerCallbacksAdapter
         _raidPlayerPrefab = raidPlayerPrefab;
         _raidParticipantPrefab = raidParticipantPrefab;
         _enemyPrefabs = enemyPrefab;
-        RefreshEnemyCandidates();
+        // Candidates are resolved on first use (TryEnsureEnemyCandidates), once StartGame has given the runner its prefab
+        // table: resolving here would read no prefab and lose every configured threat cost, weight and environment (TASK-375).
+        _enemyCandidates = null;
         _startupContext = startupContext;
         _launchContext = launchContext;
 
@@ -4572,16 +4574,36 @@ public sealed class NetworkSpawnManager : NetworkRunnerCallbacksAdapter
         return false;
     }
 
-    internal bool TrySpawnReinforcement(NetworkRunner runner, Transform spawnPoint, bool disableLoot = false, int remainingThreatBudget = int.MaxValue)
+    /// <summary>
+    /// The enemy candidates the reinforcement planner chooses from (TASK-375), resolved on first use after StartGame.
+    /// False (with an error logged) when no enemy prefab is configured or the runner has no prefab table yet.
+    /// </summary>
+    internal bool TryGetEnemyCandidates(out IReadOnlyList<Spawning.EnemySpawnCandidate<NetworkPrefabRef>> candidates)
     {
-        return TrySpawnReinforcement(runner, spawnPoint, disableLoot, remainingThreatBudget, out _);
+        candidates = null;
+        if (!TryEnsureEnemyCandidates())
+        {
+            return false;
+        }
+
+        candidates = _enemyCandidates;
+        return true;
     }
 
-    internal bool TrySpawnReinforcement(NetworkRunner runner, Transform spawnPoint, bool disableLoot, int remainingThreatBudget, out int spawnedCost)
+    /// <summary>
+    /// Spawns one reinforcement of a candidate the planner already chose, so the threat it consumes is the one the plan
+    /// accounted for. <paramref name="spawnedCost"/> is that candidate's threat cost on success.
+    /// </summary>
+    internal bool TrySpawnReinforcement(
+        NetworkRunner runner,
+        Transform spawnPoint,
+        bool disableLoot,
+        Spawning.EnemySpawnCandidate<NetworkPrefabRef> plannedCandidate,
+        out int spawnedCost)
     {
         spawnedCost = 0;
         if (spawnPoint == null) return false;
-        return SpawnEnemyAtTransform(runner, spawnPoint, Spawning.EnemyPopulationOrigin.Reinforcement, disableLoot, remainingThreatBudget, out spawnedCost);
+        return SpawnSelectedEnemy(runner, spawnPoint, Spawning.EnemyPopulationOrigin.Reinforcement, disableLoot, plannedCandidate, 0, 0u, out spawnedCost);
     }
 
     private bool SpawnEnemyAtTransform(NetworkRunner runner, Transform spawnPoint, Spawning.EnemyPopulationOrigin origin, bool disableLoot = false)
@@ -4599,6 +4621,12 @@ public sealed class NetworkSpawnManager : NetworkRunnerCallbacksAdapter
 
         if (_enemyCandidates == null || _enemyCandidates.Length != _enemyPrefabs.Length)
         {
+            if (_runner == null || _runner.Config == null || _runner.Config.PrefabTable == null)
+            {
+                Debug.LogError("Cannot resolve enemy candidates: the runner has no prefab table yet. Enemy candidates resolve only after StartGame.", this);
+                return false;
+            }
+
             RefreshEnemyCandidates();
         }
 
@@ -4796,6 +4824,7 @@ public sealed class NetworkSpawnManager : NetworkRunnerCallbacksAdapter
                     if (instance.TryGetBehaviour(out EnemyCharacter character))
                     {
                         character.PopulationOrigin = origin;
+                        character.ThreatCost = selectedCandidate.ThreatCost;
                         if (encounterId > 0)
                         {
                             character.EncounterIdValue = encounterId;

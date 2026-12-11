@@ -53,9 +53,13 @@ namespace Tests.EditMode.Loot
         // ElementalLevel and keep only ElementalElement: ten release structs lose one word each, -10 words. The audio commit
         // b78728773 had already grown ObservedImpactSnapshot from 5 to 9 words (+4) without re-pinning, so the real base was 2111:
         // 2111 -> 2101 (-10 words, -40 B). Measured. The container, enemy and pickup pins are unchanged.
+        // TASK-375: EnemyCharacter replicates the threat cost it was spawned with (EnemyCharacter.ThreatCost, one int written
+        // before spawn by State Authority and restored by the state copy on Host Migration) so the population tracker discounts
+        // exactly what the reinforcement plan accounted for: enemy 1584 -> 1585 (+1 word, +4 B). Measured. The player,
+        // container and pickup pins are unchanged.
         [TestCase("Assets/Prefabs/NetworkPlayer.prefab", 1289, 2101, 2101)]
         [TestCase("Assets/Prefabs/LootContainer.prefab", 820, 1482, 1482)]
-        [TestCase("Assets/Prefabs/Enemies/NetworkEnemy.prefab", 844, 1584, 1584)]
+        [TestCase("Assets/Prefabs/Enemies/NetworkEnemy.prefab", 844, 1585, 1585)]
         [TestCase("Assets/Prefabs/LootPickup.prefab", 6, 28, 192)]
         public void ProductivePrefab_UsesMeasuredCompactBudget(
             string prefabPath,

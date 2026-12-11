@@ -13,6 +13,14 @@ public class EnemyCharacter : CharacterBase, IAbilityEnemyTarget
     [Networked]
     public EnemyPopulationOrigin PopulationOrigin { get; set; }
 
+    /// <summary>
+    /// Threat cost of the spawn candidate this enemy was spawned as (TASK-375). Set before spawn, restored by the state copy
+    /// on Host Migration; the population tracker discounts exactly this value. 0 means the enemy was not spawned through
+    /// the candidate path.
+    /// </summary>
+    [Networked]
+    public int ThreatCost { get; set; }
+
     /// <summary>Owning Encounter (EncounterId value), 0 when the enemy belongs to none. Set before spawn, stable across Host Migration.</summary>
     [Networked]
     public int EncounterIdValue { get; set; }
@@ -143,9 +151,28 @@ public class EnemyCharacter : CharacterBase, IAbilityEnemyTarget
             var spawnManager = Runner.GetComponent<NetworkSpawnManager>();
             if (spawnManager != null)
             {
-                spawnManager.PopulationTracker.Register(Object.Id.Raw, PopulationOrigin, EnemyThreatCost.GetCost(this));
+                spawnManager.PopulationTracker.Register(Object.Id.Raw, PopulationOrigin, ResolveRegisteredThreatCost());
             }
         }
+    }
+
+    /// <summary>
+    /// The cost this enemy consumes in the population tracker: the one it was spawned with. An enemy spawned outside the
+    /// candidate path (no cost set) is reported and falls back to the cost its own configuration resolves to.
+    /// </summary>
+    private int ResolveRegisteredThreatCost()
+    {
+        if (ThreatCost > 0)
+        {
+            return ThreatCost;
+        }
+
+        int resolved = EnemySpawnCandidateResolver.ResolveCandidateFromGameObject(this, gameObject).ThreatCost;
+        Debug.LogWarning(
+            $"{nameof(EnemyCharacter)} '{name}' has no spawn threat cost (spawned outside the enemy candidate path). " +
+            $"It registers the cost its configuration resolves to: {resolved}.",
+            this);
+        return resolved;
     }
 
     public override void Despawned(NetworkRunner runner, bool hasState)

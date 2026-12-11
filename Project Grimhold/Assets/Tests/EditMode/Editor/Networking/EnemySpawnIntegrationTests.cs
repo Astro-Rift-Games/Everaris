@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using NUnit.Framework;
 using Spawning;
 using UnityEngine;
+using UnityEngine.TestTools;
 using ProjectGrimhold.Gameplay.Enemies.Specter;
 
 namespace Grimhold.Tests.Networking
@@ -95,11 +96,43 @@ namespace Grimhold.Tests.Networking
                 Assert.That(candidate.Weight, Is.EqualTo(45));
                 Assert.That(candidate.ThreatCost, Is.EqualTo(1));
                 Assert.That(candidate.RequiredEnvironment, Is.Null);
+                Assert.That(candidate.HasDefinedThreatCost, Is.True, "The archetype default is the current configuration, not a missing cost.");
             }
             finally
             {
                 UnityEngine.Object.DestroyImmediate(go);
             }
+        }
+
+        [Test]
+        public void EnemySpawnCandidateResolver_ConfiguredEnemies_HaveADefinedThreatCost()
+        {
+            var specter = new GameObject("TestSpecterPrefab");
+            var authored = new GameObject("TestAuthoredEnemy");
+            try
+            {
+                specter.AddComponent<SpecterAIController>();
+                authored.AddComponent<EnemySpawnMetadata>().Configure("blood_golem", 20, 3);
+
+                Assert.That(EnemySpawnCandidateResolver.ResolveCandidateFromGameObject("specter_ref", specter).HasDefinedThreatCost, Is.True);
+                Assert.That(EnemySpawnCandidateResolver.ResolveCandidateFromGameObject("golem_ref", authored).HasDefinedThreatCost, Is.True);
+            }
+            finally
+            {
+                UnityEngine.Object.DestroyImmediate(specter);
+                UnityEngine.Object.DestroyImmediate(authored);
+            }
+        }
+
+        [Test]
+        public void EnemySpawnCandidateResolver_MissingPrefab_HasNoDefinedThreatCostAndLogsIt()
+        {
+            LogAssert.Expect(LogType.Error, new System.Text.RegularExpressions.Regex("threat cost.*undefined", System.Text.RegularExpressions.RegexOptions.IgnoreCase));
+
+            var candidate = EnemySpawnCandidateResolver.ResolveCandidateFromGameObject("missing_ref", null);
+
+            Assert.That(candidate.HasDefinedThreatCost, Is.False);
+            Assert.That(candidate.Weight, Is.EqualTo(0));
         }
 
         [Test]
