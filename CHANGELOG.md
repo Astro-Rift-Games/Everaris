@@ -65,6 +65,7 @@ What's new in Project Grimhold. Only changes included in published releases are 
 - Characters now wear simple villager clothes instead of appearing bare when no armor or boots are equipped.
 - Magic weapons can now be imbued at the Blacksmith.
 - The Arcanist now offers three regular gems and two elemental gems each week, one of each per player.
+- Drinking a Health or Mana Potion now plays a drinking animation.
 
 ### Improved
 

@@ -1,10 +1,10 @@
 {
   "schemaVersion": 1,
-  "rawCommits": 1552,
-  "canonicalEntries": 1549,
+  "rawCommits": 1553,
+  "canonicalEntries": 1550,
   "before": {
+    "Features": 600,
     "Bug Fixes": 269,
-    "Features": 599,
     "Tests": 71,
     "Documentation": 162,
     "Other Changes": 398,
@@ -13,8 +13,8 @@
     "Refactoring": 17
   },
   "after": {
+    "Features": 744,
     "Bug Fixes": 285,
-    "Features": 743,
     "Tests": 76,
     "Documentation": 180,
     "Other Changes": 197,
@@ -25,17 +25,17 @@
   },
   "systemCountsOverlap": true,
   "systems": {
-    "Combat": 528,
-    "Inventory & Loot": 623,
-    "Networking & Sessions": 448,
+    "Combat": 529,
+    "Movement": 130,
+    "Inventory & Loot": 624,
+    "Networking & Sessions": 449,
+    "Art & Animation": 313,
+    "Build & Tooling": 829,
+    "Documentation": 534,
+    "Tests": 1000,
     "Persistence & Backend": 396,
-    "Build & Tooling": 828,
-    "Documentation": 533,
-    "Tests": 999,
     "UI": 414,
     "Extraction": 226,
-    "Movement": 129,
-    "Art & Animation": 312,
     "World & Visibility": 260,
     "Input": 40,
     "Audio": 83,
@@ -44,8 +44,8 @@
   },
   "canonical": {
     "sections": {
+      "Features": 743,
       "Bug Fixes": 284,
-      "Features": 742,
       "Tests": 76,
       "Documentation": 180,
       "Other Changes": 196,
@@ -55,17 +55,17 @@
       "Refactoring": 30
     },
     "systems": {
-      "Combat": 526,
-      "Inventory & Loot": 623,
-      "Networking & Sessions": 448,
+      "Combat": 527,
+      "Movement": 130,
+      "Inventory & Loot": 624,
+      "Networking & Sessions": 449,
+      "Art & Animation": 310,
+      "Build & Tooling": 827,
+      "Documentation": 532,
+      "Tests": 998,
       "Persistence & Backend": 396,
-      "Build & Tooling": 826,
-      "Documentation": 531,
-      "Tests": 997,
       "UI": 413,
       "Extraction": 226,
-      "Movement": 129,
-      "Art & Animation": 309,
       "World & Visibility": 258,
       "Input": 40,
       "Audio": 83,
@@ -79499,8 +79499,8 @@
       "title": "Unreleased",
       "version": "Unreleased",
       "tag": null,
-      "originalCommits": 675,
-      "canonicalEntries": 675
+      "originalCommits": 676,
+      "canonicalEntries": 676
     },
     {
       "key": "v0.5.0",
@@ -79544,6 +79544,339 @@
     }
   ],
   "commits": [
+    {
+      "sha": "e9129b6945787a3d8038c3815edd94d8f14c91bb",
+      "url": "https://github.com/Astro-Rift-Games/ProjectGrimhold/commit/e9129b6945787a3d8038c3815edd94d8f14c91bb",
+      "subject": "feat(animation): animate the player drinking health and mana potions",
+      "body": "Potions had no use animation: consuming only swapped the held sprite.\nHealth and Mana Potion now play a Drink animation for the whole timed\nconsumption. The hand rises to the mouth, sips in a loop and lowers\nexactly when the replicated timer ends; damage interrupts it and hands\nthe main-hand layer back to locomotion. The hand is empty while drinking;\nconsumables without the opt-in keep showing their item in hand.\n\n- ConsumableDefinition.UseAnimation (None by default, Drink for both\n  potions) opts items in, since the consumption timer is shared with the\n  Arcane Detector and deployable installs.\n- PlayerConsumableNetworkController.TryGetConsumptionRemainingSeconds\n  reads the replicated ConsumptionTimer on the render timeline and is\n  exposed through IPlayerPresentationState; nothing new is networked.\n- PlayerAnimatorView seeks the code-driven RightHand.Consume state each\n  frame at the phase from ConsumableUseAnimationTiming (1 s clip: raise,\n  looping sip, lower).\n- Six Consume_Drink_* clips key only RightHandPivot/RightHand, authored by\n  ConsumableDrinkComposition (Grimhold/Author consumable drink animation).\n\nTests: ConsumableUseAnimationTimingTests, ConsumableUseAnimatorTests\n(opt-in, controller state, clips, runtime seek, interruption, empty\nhand), seam test, and a PlayMode countdown test on a real runner.\nDocs: PlayerCombatArchitecture consumable use presentation. Host/Client,\nproxy and Host Migration presentation still need manual validation.\n\nPlayer-Added: Drinking a Health or Mana Potion now plays a drinking animation.\n",
+      "date": "2026-12-10T23:16:07-03:00",
+      "files": [
+        "Project Grimhold/Assets/Animations/Player/Character.controller",
+        "Project Grimhold/Assets/Animations/Player/Consume.meta",
+        "Project Grimhold/Assets/Animations/Player/Consume/Consume_Drink_N.anim",
+        "Project Grimhold/Assets/Animations/Player/Consume/Consume_Drink_N.anim.meta",
+        "Project Grimhold/Assets/Animations/Player/Consume/Consume_Drink_NE.anim",
+        "Project Grimhold/Assets/Animations/Player/Consume/Consume_Drink_NE.anim.meta",
+        "Project Grimhold/Assets/Animations/Player/Consume/Consume_Drink_NW.anim",
+        "Project Grimhold/Assets/Animations/Player/Consume/Consume_Drink_NW.anim.meta",
+        "Project Grimhold/Assets/Animations/Player/Consume/Consume_Drink_S.anim",
+        "Project Grimhold/Assets/Animations/Player/Consume/Consume_Drink_S.anim.meta",
+        "Project Grimhold/Assets/Animations/Player/Consume/Consume_Drink_SE.anim",
+        "Project Grimhold/Assets/Animations/Player/Consume/Consume_Drink_SE.anim.meta",
+        "Project Grimhold/Assets/Animations/Player/Consume/Consume_Drink_SW.anim",
+        "Project Grimhold/Assets/Animations/Player/Consume/Consume_Drink_SW.anim.meta",
+        "Project Grimhold/Assets/Editor/AttackAnimationValidator/PreviewPlayerPresentationState.cs",
+        "Project Grimhold/Assets/Editor/ConsumableDrinkComposition.cs",
+        "Project Grimhold/Assets/Editor/ConsumableDrinkComposition.cs.meta",
+        "Project Grimhold/Assets/Scriptable Objects/HealthConsumableDefinition.asset",
+        "Project Grimhold/Assets/Scriptable Objects/ManaPotionDefinition.asset",
+        "Project Grimhold/Assets/Scripts/Gameplay/Consumables/ConsumableDefinition.cs",
+        "Project Grimhold/Assets/Scripts/Gameplay/Consumables/ConsumableUseAnimation.cs",
+        "Project Grimhold/Assets/Scripts/Gameplay/Consumables/ConsumableUseAnimation.cs.meta",
+        "Project Grimhold/Assets/Scripts/Player/Interaction/PlayerConsumableNetworkController.cs",
+        "Project Grimhold/Assets/Scripts/Player/Presentation/ConsumableUseAnimationTiming.cs",
+        "Project Grimhold/Assets/Scripts/Player/Presentation/ConsumableUseAnimationTiming.cs.meta",
+        "Project Grimhold/Assets/Scripts/Player/Presentation/IPlayerPresentationState.cs",
+        "Project Grimhold/Assets/Scripts/Player/Presentation/NetworkPlayerPresentationState.cs",
+        "Project Grimhold/Assets/Scripts/Player/Presentation/PlayerAnimatorView.cs",
+        "Project Grimhold/Assets/Scripts/Player/Presentation/PlayerWeaponPresenter.cs",
+        "Project Grimhold/Assets/Tests/EditMode/Editor/Player/Presentation/ConsumableUseAnimationTimingTests.cs",
+        "Project Grimhold/Assets/Tests/EditMode/Editor/Player/Presentation/ConsumableUseAnimationTimingTests.cs.meta",
+        "Project Grimhold/Assets/Tests/EditMode/Editor/Player/Presentation/ConsumableUseAnimatorTests.cs",
+        "Project Grimhold/Assets/Tests/EditMode/Editor/Player/Presentation/ConsumableUseAnimatorTests.cs.meta",
+        "Project Grimhold/Assets/Tests/EditMode/Editor/Player/Presentation/FakePlayerPresentationState.cs",
+        "Project Grimhold/Assets/Tests/EditMode/Editor/Player/Presentation/PlayerPresentationStateSeamTests.cs",
+        "Project Grimhold/Assets/Tests/PlayMode/TimedConsumablePlayModeTests.cs",
+        "Project Grimhold/Docs/Architecture/PlayerCombatArchitecture.md"
+      ],
+      "originalType": "feat",
+      "originalScope": "animation",
+      "originalSection": "Features",
+      "breaking": false,
+      "reverts": null,
+      "section": "Features",
+      "confidence": "explicit",
+      "systems": [
+        "Combat",
+        "Movement",
+        "Inventory & Loot",
+        "Networking & Sessions",
+        "Art & Animation",
+        "Build & Tooling",
+        "Documentation",
+        "Tests"
+      ],
+      "evidence": [
+        {
+          "source": "type",
+          "value": "feat",
+          "supports": "Features"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Editor/AttackAnimationValidator/PreviewPlayerPresentationState.cs",
+          "supports": "Combat"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Scriptable Objects/HealthConsumableDefinition.asset",
+          "supports": "Combat"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Scripts/Player/Presentation/PlayerWeaponPresenter.cs",
+          "supports": "Combat"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Docs/Architecture/PlayerCombatArchitecture.md",
+          "supports": "Combat"
+        },
+        {
+          "source": "message-term",
+          "value": "damage",
+          "supports": "Combat"
+        },
+        {
+          "source": "message-term",
+          "value": "locomotion",
+          "supports": "Movement"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Scripts/Player/Interaction/PlayerConsumableNetworkController.cs",
+          "supports": "Inventory & Loot"
+        },
+        {
+          "source": "message-term",
+          "value": "Host Migration",
+          "supports": "Networking & Sessions"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Animations/Player/Character.controller",
+          "supports": "Art & Animation"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Animations/Player/Consume.meta",
+          "supports": "Art & Animation"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Animations/Player/Consume/Consume_Drink_N.anim",
+          "supports": "Art & Animation"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Animations/Player/Consume/Consume_Drink_N.anim.meta",
+          "supports": "Art & Animation"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Animations/Player/Consume/Consume_Drink_NE.anim",
+          "supports": "Art & Animation"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Animations/Player/Consume/Consume_Drink_NE.anim.meta",
+          "supports": "Art & Animation"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Animations/Player/Consume/Consume_Drink_NW.anim",
+          "supports": "Art & Animation"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Animations/Player/Consume/Consume_Drink_NW.anim.meta",
+          "supports": "Art & Animation"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Animations/Player/Consume/Consume_Drink_S.anim",
+          "supports": "Art & Animation"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Animations/Player/Consume/Consume_Drink_S.anim.meta",
+          "supports": "Art & Animation"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Animations/Player/Consume/Consume_Drink_SE.anim",
+          "supports": "Art & Animation"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Animations/Player/Consume/Consume_Drink_SE.anim.meta",
+          "supports": "Art & Animation"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Animations/Player/Consume/Consume_Drink_SW.anim",
+          "supports": "Art & Animation"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Animations/Player/Consume/Consume_Drink_SW.anim.meta",
+          "supports": "Art & Animation"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Editor/AttackAnimationValidator/PreviewPlayerPresentationState.cs",
+          "supports": "Art & Animation"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Scripts/Gameplay/Consumables/ConsumableUseAnimation.cs",
+          "supports": "Art & Animation"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Scripts/Gameplay/Consumables/ConsumableUseAnimation.cs.meta",
+          "supports": "Art & Animation"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Scripts/Player/Presentation/ConsumableUseAnimationTiming.cs",
+          "supports": "Art & Animation"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Scripts/Player/Presentation/ConsumableUseAnimationTiming.cs.meta",
+          "supports": "Art & Animation"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Scripts/Player/Presentation/PlayerAnimatorView.cs",
+          "supports": "Art & Animation"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/Player/Presentation/ConsumableUseAnimationTimingTests.cs",
+          "supports": "Art & Animation"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/Player/Presentation/ConsumableUseAnimationTimingTests.cs.meta",
+          "supports": "Art & Animation"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/Player/Presentation/ConsumableUseAnimatorTests.cs",
+          "supports": "Art & Animation"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/Player/Presentation/ConsumableUseAnimatorTests.cs.meta",
+          "supports": "Art & Animation"
+        },
+        {
+          "source": "scope",
+          "value": "animation",
+          "supports": "Art & Animation"
+        },
+        {
+          "source": "message-term",
+          "value": "animation",
+          "supports": "Art & Animation"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Editor/AttackAnimationValidator/PreviewPlayerPresentationState.cs",
+          "supports": "Build & Tooling"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Editor/ConsumableDrinkComposition.cs",
+          "supports": "Build & Tooling"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Editor/ConsumableDrinkComposition.cs.meta",
+          "supports": "Build & Tooling"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/Player/Presentation/ConsumableUseAnimationTimingTests.cs",
+          "supports": "Build & Tooling"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/Player/Presentation/ConsumableUseAnimationTimingTests.cs.meta",
+          "supports": "Build & Tooling"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/Player/Presentation/ConsumableUseAnimatorTests.cs",
+          "supports": "Build & Tooling"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/Player/Presentation/ConsumableUseAnimatorTests.cs.meta",
+          "supports": "Build & Tooling"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/Player/Presentation/FakePlayerPresentationState.cs",
+          "supports": "Build & Tooling"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/Player/Presentation/PlayerPresentationStateSeamTests.cs",
+          "supports": "Build & Tooling"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Docs/Architecture/PlayerCombatArchitecture.md",
+          "supports": "Documentation"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/Player/Presentation/ConsumableUseAnimationTimingTests.cs",
+          "supports": "Tests"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/Player/Presentation/ConsumableUseAnimationTimingTests.cs.meta",
+          "supports": "Tests"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/Player/Presentation/ConsumableUseAnimatorTests.cs",
+          "supports": "Tests"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/Player/Presentation/ConsumableUseAnimatorTests.cs.meta",
+          "supports": "Tests"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/Player/Presentation/FakePlayerPresentationState.cs",
+          "supports": "Tests"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/EditMode/Editor/Player/Presentation/PlayerPresentationStateSeamTests.cs",
+          "supports": "Tests"
+        },
+        {
+          "source": "path",
+          "value": "Project Grimhold/Assets/Tests/PlayMode/TimedConsumablePlayModeTests.cs",
+          "supports": "Tests"
+        },
+        {
+          "source": "message-term",
+          "value": "Tests",
+          "supports": "Tests"
+        }
+      ],
+      "diagnostics": [],
+      "generic": false,
+      "secondary": false
+    },
     {
       "sha": "777dd95671cbc7f4459d3d9ec8b1685caaa74b28",
       "url": "https://github.com/Astro-Rift-Games/ProjectGrimhold/commit/777dd95671cbc7f4459d3d9ec8b1685caaa74b28",

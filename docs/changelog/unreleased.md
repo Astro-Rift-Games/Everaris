@@ -4,32 +4,179 @@
 
 Release: Unreleased
 
-675 original commits; 675 canonical entries.
+676 original commits; 676 canonical entries.
 
 ## Canonical classification
 
-283 features; 191 bug fixes; 2 performance; 4 refactoring; 2 architecture & infrastructure; 90 documentation; 47 tests; 21 maintenance; 35 other changes
+284 features; 191 bug fixes; 2 performance; 4 refactoring; 2 architecture & infrastructure; 90 documentation; 47 tests; 21 maintenance; 35 other changes
 
 | System | Features | Fixes | Refactors / perf | Infrastructure | Secondary | Reverts / other |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: |
 | Abilities | 39 | 20 | 1 | 0 | 13 | 1 |
-| Art & Animation | 58 | 19 | 3 | 0 | 12 | 10 |
+| Art & Animation | 59 | 19 | 3 | 0 | 12 | 10 |
 | Audio | 30 | 5 | 0 | 0 | 8 | 10 |
-| Build & Tooling | 193 | 122 | 5 | 2 | 58 | 7 |
-| Combat | 116 | 55 | 2 | 0 | 36 | 3 |
-| Documentation | 86 | 66 | 1 | 0 | 35 | 2 |
+| Build & Tooling | 194 | 122 | 5 | 2 | 58 | 7 |
+| Combat | 117 | 55 | 2 | 0 | 36 | 3 |
+| Documentation | 87 | 66 | 1 | 0 | 35 | 2 |
 | Extraction | 45 | 41 | 2 | 0 | 14 | 5 |
 | Input | 4 | 2 | 0 | 1 | 3 | 2 |
-| Inventory & Loot | 153 | 100 | 4 | 2 | 42 | 6 |
-| Movement | 20 | 11 | 0 | 0 | 8 | 1 |
-| Networking & Sessions | 97 | 67 | 0 | 0 | 26 | 2 |
+| Inventory & Loot | 154 | 100 | 4 | 2 | 42 | 6 |
+| Movement | 21 | 11 | 0 | 0 | 8 | 1 |
+| Networking & Sessions | 98 | 67 | 0 | 0 | 26 | 2 |
 | Persistence & Backend | 91 | 85 | 2 | 1 | 28 | 4 |
-| Tests | 236 | 164 | 5 | 2 | 67 | 4 |
+| Tests | 237 | 164 | 5 | 2 | 67 | 4 |
 | UI | 72 | 40 | 2 | 0 | 22 | 9 |
 | Unassigned | 2 | 5 | 1 | 0 | 36 | 2 |
 | World & Visibility | 82 | 38 | 2 | 0 | 12 | 16 |
 
 ## Original commit records
+
+### e9129b6945787a3d8038c3815edd94d8f14c91bb
+
+[e9129b6945787a3d8038c3815edd94d8f14c91bb](https://github.com/Astro-Rift-Games/ProjectGrimhold/commit/e9129b6945787a3d8038c3815edd94d8f14c91bb)
+
+Date: 2026-12-10T23:16:07-03:00 · Classification: Features (explicit) · Systems: Combat, Movement, Inventory & Loot, Networking & Sessions, Art & Animation, Build & Tooling, Documentation, Tests
+
+Flags: primary or unclassified
+
+#### Original subject
+
+```text
+feat(animation): animate the player drinking health and mana potions
+```
+
+#### Original body
+
+```text
+Potions had no use animation: consuming only swapped the held sprite.
+Health and Mana Potion now play a Drink animation for the whole timed
+consumption. The hand rises to the mouth, sips in a loop and lowers
+exactly when the replicated timer ends; damage interrupts it and hands
+the main-hand layer back to locomotion. The hand is empty while drinking;
+consumables without the opt-in keep showing their item in hand.
+
+- ConsumableDefinition.UseAnimation (None by default, Drink for both
+  potions) opts items in, since the consumption timer is shared with the
+  Arcane Detector and deployable installs.
+- PlayerConsumableNetworkController.TryGetConsumptionRemainingSeconds
+  reads the replicated ConsumptionTimer on the render timeline and is
+  exposed through IPlayerPresentationState; nothing new is networked.
+- PlayerAnimatorView seeks the code-driven RightHand.Consume state each
+  frame at the phase from ConsumableUseAnimationTiming (1 s clip: raise,
+  looping sip, lower).
+- Six Consume_Drink_* clips key only RightHandPivot/RightHand, authored by
+  ConsumableDrinkComposition (Grimhold/Author consumable drink animation).
+
+Tests: ConsumableUseAnimationTimingTests, ConsumableUseAnimatorTests
+(opt-in, controller state, clips, runtime seek, interruption, empty
+hand), seam test, and a PlayMode countdown test on a real runner.
+Docs: PlayerCombatArchitecture consumable use presentation. Host/Client,
+proxy and Host Migration presentation still need manual validation.
+
+Player-Added: Drinking a Health or Mana Potion now plays a drinking animation.
+```
+
+#### Changed paths
+
+```text
+Project Grimhold/Assets/Animations/Player/Character.controller
+Project Grimhold/Assets/Animations/Player/Consume.meta
+Project Grimhold/Assets/Animations/Player/Consume/Consume_Drink_N.anim
+Project Grimhold/Assets/Animations/Player/Consume/Consume_Drink_N.anim.meta
+Project Grimhold/Assets/Animations/Player/Consume/Consume_Drink_NE.anim
+Project Grimhold/Assets/Animations/Player/Consume/Consume_Drink_NE.anim.meta
+Project Grimhold/Assets/Animations/Player/Consume/Consume_Drink_NW.anim
+Project Grimhold/Assets/Animations/Player/Consume/Consume_Drink_NW.anim.meta
+Project Grimhold/Assets/Animations/Player/Consume/Consume_Drink_S.anim
+Project Grimhold/Assets/Animations/Player/Consume/Consume_Drink_S.anim.meta
+Project Grimhold/Assets/Animations/Player/Consume/Consume_Drink_SE.anim
+Project Grimhold/Assets/Animations/Player/Consume/Consume_Drink_SE.anim.meta
+Project Grimhold/Assets/Animations/Player/Consume/Consume_Drink_SW.anim
+Project Grimhold/Assets/Animations/Player/Consume/Consume_Drink_SW.anim.meta
+Project Grimhold/Assets/Editor/AttackAnimationValidator/PreviewPlayerPresentationState.cs
+Project Grimhold/Assets/Editor/ConsumableDrinkComposition.cs
+Project Grimhold/Assets/Editor/ConsumableDrinkComposition.cs.meta
+Project Grimhold/Assets/Scriptable Objects/HealthConsumableDefinition.asset
+Project Grimhold/Assets/Scriptable Objects/ManaPotionDefinition.asset
+Project Grimhold/Assets/Scripts/Gameplay/Consumables/ConsumableDefinition.cs
+Project Grimhold/Assets/Scripts/Gameplay/Consumables/ConsumableUseAnimation.cs
+Project Grimhold/Assets/Scripts/Gameplay/Consumables/ConsumableUseAnimation.cs.meta
+Project Grimhold/Assets/Scripts/Player/Interaction/PlayerConsumableNetworkController.cs
+Project Grimhold/Assets/Scripts/Player/Presentation/ConsumableUseAnimationTiming.cs
+Project Grimhold/Assets/Scripts/Player/Presentation/ConsumableUseAnimationTiming.cs.meta
+Project Grimhold/Assets/Scripts/Player/Presentation/IPlayerPresentationState.cs
+Project Grimhold/Assets/Scripts/Player/Presentation/NetworkPlayerPresentationState.cs
+Project Grimhold/Assets/Scripts/Player/Presentation/PlayerAnimatorView.cs
+Project Grimhold/Assets/Scripts/Player/Presentation/PlayerWeaponPresenter.cs
+Project Grimhold/Assets/Tests/EditMode/Editor/Player/Presentation/ConsumableUseAnimationTimingTests.cs
+Project Grimhold/Assets/Tests/EditMode/Editor/Player/Presentation/ConsumableUseAnimationTimingTests.cs.meta
+Project Grimhold/Assets/Tests/EditMode/Editor/Player/Presentation/ConsumableUseAnimatorTests.cs
+Project Grimhold/Assets/Tests/EditMode/Editor/Player/Presentation/ConsumableUseAnimatorTests.cs.meta
+Project Grimhold/Assets/Tests/EditMode/Editor/Player/Presentation/FakePlayerPresentationState.cs
+Project Grimhold/Assets/Tests/EditMode/Editor/Player/Presentation/PlayerPresentationStateSeamTests.cs
+Project Grimhold/Assets/Tests/PlayMode/TimedConsumablePlayModeTests.cs
+Project Grimhold/Docs/Architecture/PlayerCombatArchitecture.md
+```
+
+#### Classification evidence
+
+- type → Features: feat
+- path → Combat: Project Grimhold/Assets/Editor/AttackAnimationValidator/PreviewPlayerPresentationState.cs
+- path → Combat: Project Grimhold/Assets/Scriptable Objects/HealthConsumableDefinition.asset
+- path → Combat: Project Grimhold/Assets/Scripts/Player/Presentation/PlayerWeaponPresenter.cs
+- path → Combat: Project Grimhold/Docs/Architecture/PlayerCombatArchitecture.md
+- message-term → Combat: damage
+- message-term → Movement: locomotion
+- path → Inventory &amp; Loot: Project Grimhold/Assets/Scripts/Player/Interaction/PlayerConsumableNetworkController.cs
+- message-term → Networking &amp; Sessions: Host Migration
+- path → Art &amp; Animation: Project Grimhold/Assets/Animations/Player/Character.controller
+- path → Art &amp; Animation: Project Grimhold/Assets/Animations/Player/Consume.meta
+- path → Art &amp; Animation: Project Grimhold/Assets/Animations/Player/Consume/Consume\_Drink\_N.anim
+- path → Art &amp; Animation: Project Grimhold/Assets/Animations/Player/Consume/Consume\_Drink\_N.anim.meta
+- path → Art &amp; Animation: Project Grimhold/Assets/Animations/Player/Consume/Consume\_Drink\_NE.anim
+- path → Art &amp; Animation: Project Grimhold/Assets/Animations/Player/Consume/Consume\_Drink\_NE.anim.meta
+- path → Art &amp; Animation: Project Grimhold/Assets/Animations/Player/Consume/Consume\_Drink\_NW.anim
+- path → Art &amp; Animation: Project Grimhold/Assets/Animations/Player/Consume/Consume\_Drink\_NW.anim.meta
+- path → Art &amp; Animation: Project Grimhold/Assets/Animations/Player/Consume/Consume\_Drink\_S.anim
+- path → Art &amp; Animation: Project Grimhold/Assets/Animations/Player/Consume/Consume\_Drink\_S.anim.meta
+- path → Art &amp; Animation: Project Grimhold/Assets/Animations/Player/Consume/Consume\_Drink\_SE.anim
+- path → Art &amp; Animation: Project Grimhold/Assets/Animations/Player/Consume/Consume\_Drink\_SE.anim.meta
+- path → Art &amp; Animation: Project Grimhold/Assets/Animations/Player/Consume/Consume\_Drink\_SW.anim
+- path → Art &amp; Animation: Project Grimhold/Assets/Animations/Player/Consume/Consume\_Drink\_SW.anim.meta
+- path → Art &amp; Animation: Project Grimhold/Assets/Editor/AttackAnimationValidator/PreviewPlayerPresentationState.cs
+- path → Art &amp; Animation: Project Grimhold/Assets/Scripts/Gameplay/Consumables/ConsumableUseAnimation.cs
+- path → Art &amp; Animation: Project Grimhold/Assets/Scripts/Gameplay/Consumables/ConsumableUseAnimation.cs.meta
+- path → Art &amp; Animation: Project Grimhold/Assets/Scripts/Player/Presentation/ConsumableUseAnimationTiming.cs
+- path → Art &amp; Animation: Project Grimhold/Assets/Scripts/Player/Presentation/ConsumableUseAnimationTiming.cs.meta
+- path → Art &amp; Animation: Project Grimhold/Assets/Scripts/Player/Presentation/PlayerAnimatorView.cs
+- path → Art &amp; Animation: Project Grimhold/Assets/Tests/EditMode/Editor/Player/Presentation/ConsumableUseAnimationTimingTests.cs
+- path → Art &amp; Animation: Project Grimhold/Assets/Tests/EditMode/Editor/Player/Presentation/ConsumableUseAnimationTimingTests.cs.meta
+- path → Art &amp; Animation: Project Grimhold/Assets/Tests/EditMode/Editor/Player/Presentation/ConsumableUseAnimatorTests.cs
+- path → Art &amp; Animation: Project Grimhold/Assets/Tests/EditMode/Editor/Player/Presentation/ConsumableUseAnimatorTests.cs.meta
+- scope → Art &amp; Animation: animation
+- message-term → Art &amp; Animation: animation
+- path → Build &amp; Tooling: Project Grimhold/Assets/Editor/AttackAnimationValidator/PreviewPlayerPresentationState.cs
+- path → Build &amp; Tooling: Project Grimhold/Assets/Editor/ConsumableDrinkComposition.cs
+- path → Build &amp; Tooling: Project Grimhold/Assets/Editor/ConsumableDrinkComposition.cs.meta
+- path → Build &amp; Tooling: Project Grimhold/Assets/Tests/EditMode/Editor/Player/Presentation/ConsumableUseAnimationTimingTests.cs
+- path → Build &amp; Tooling: Project Grimhold/Assets/Tests/EditMode/Editor/Player/Presentation/ConsumableUseAnimationTimingTests.cs.meta
+- path → Build &amp; Tooling: Project Grimhold/Assets/Tests/EditMode/Editor/Player/Presentation/ConsumableUseAnimatorTests.cs
+- path → Build &amp; Tooling: Project Grimhold/Assets/Tests/EditMode/Editor/Player/Presentation/ConsumableUseAnimatorTests.cs.meta
+- path → Build &amp; Tooling: Project Grimhold/Assets/Tests/EditMode/Editor/Player/Presentation/FakePlayerPresentationState.cs
+- path → Build &amp; Tooling: Project Grimhold/Assets/Tests/EditMode/Editor/Player/Presentation/PlayerPresentationStateSeamTests.cs
+- path → Documentation: Project Grimhold/Docs/Architecture/PlayerCombatArchitecture.md
+- path → Tests: Project Grimhold/Assets/Tests/EditMode/Editor/Player/Presentation/ConsumableUseAnimationTimingTests.cs
+- path → Tests: Project Grimhold/Assets/Tests/EditMode/Editor/Player/Presentation/ConsumableUseAnimationTimingTests.cs.meta
+- path → Tests: Project Grimhold/Assets/Tests/EditMode/Editor/Player/Presentation/ConsumableUseAnimatorTests.cs
+- path → Tests: Project Grimhold/Assets/Tests/EditMode/Editor/Player/Presentation/ConsumableUseAnimatorTests.cs.meta
+- path → Tests: Project Grimhold/Assets/Tests/EditMode/Editor/Player/Presentation/FakePlayerPresentationState.cs
+- path → Tests: Project Grimhold/Assets/Tests/EditMode/Editor/Player/Presentation/PlayerPresentationStateSeamTests.cs
+- path → Tests: Project Grimhold/Assets/Tests/PlayMode/TimedConsumablePlayModeTests.cs
+- message-term → Tests: Tests
+
+#### Diagnostics
+
+- No classification ambiguity detected.
 
 ### 777dd95671cbc7f4459d3d9ec8b1685caaa74b28
 
