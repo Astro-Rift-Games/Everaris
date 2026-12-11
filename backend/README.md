@@ -920,7 +920,7 @@ ranuras y gemas existentes no cambian.
 | Pieza | Ranuras por NPC | Merchant |
 | --- | --- | --- |
 | Weapon (física) | 2 | `blacksmith` |
-| Weapon (mágica) | 2 | `arcanist` |
+| Weapon (mágica) | 2 | `blacksmith` |
 | Shield | 2 | `blacksmith` |
 | Armor (pechera) | 2 | `blacksmith` |
 | Gloves | 1 | `blacksmith` |
@@ -929,7 +929,8 @@ ranuras y gemas existentes no cambian.
 
 El resto de ranuras hasta el máximo de la pieza se desbloquea en el Altar de Dungeon, no aquí. Rechazos: `409 UPGRADE_SOCKET_LIMIT` (la pieza
 no tiene ranura de NPC pendiente: el casco siempre, o la cuenta de ranuras ya alcanza las de NPC aunque el máximo sea mayor),
-`422 UPGRADE_WRONG_MERCHANT`, `422 UPGRADE_NOT_ELIGIBLE`, `409 INSUFFICIENT_FUNDS` y los de siempre (revisión, reserva, idempotencia).
+`422 UPGRADE_WRONG_MERCHANT` (sólo el Herrero desbloquea ranuras, en cualquier pieza física o mágica; el Arcanista conserva el escalado de las armas mágicas y
+rechaza el desbloqueo), `422 UPGRADE_NOT_ELIGIBLE`, `409 INSUFFICIENT_FUNDS` y los de siempre (revisión, reserva, idempotencia).
 Una pieza que no es arma sólo guarda ranuras desde el schema 5: con un inventario menor se rechaza `409 INVENTORY_MIGRATION_REQUIRED`
 (un arma desbloquea en schema 3, 4 y 5). Forma resultante: pieza de armadura `{ upgradeLevel, gemSocketCount, gems }` (nivel 0 si no tenía),
 escudo `{ gemSocketCount, gems }`, arma como hasta ahora.

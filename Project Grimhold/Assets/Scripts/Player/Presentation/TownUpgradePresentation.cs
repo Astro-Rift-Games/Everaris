@@ -154,7 +154,5 @@ public sealed class TownUpgradePresentation : IMerchantUpgradeIntentions, IDispo
         return false;
     }
 
-    private IReadOnlyList<NpcUpgradeOperation> Operations(in TownUpgradeTarget target) =>
-        _catalog != null && _catalog.TryGet(target.LootId.Value, out var definition)
-            ? NpcUpgradeRules.OperationsFor(definition) : Array.Empty<NpcUpgradeOperation>();
+    private IReadOnlyList<NpcUpgradeOperation> Operations(in TownUpgradeTarget target) => _session.Operations(target);
 }

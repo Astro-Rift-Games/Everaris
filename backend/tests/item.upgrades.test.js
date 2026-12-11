@@ -56,14 +56,16 @@ test('S1: C is the NPC limit and B/A/S are never degraded or replaced', () => {
 });
 
 test('S2: first empty socket only when the weapon has none (TASK-344: 100 Gold, no materials)', () => {
-  const plan = planUpgrade({ merchant: 'arcanist', operation: 'first_socket', lootId: 'magic_sword', instance: scaled('C') });
+  const plan = planUpgrade({ merchant: 'blacksmith', operation: 'first_socket', lootId: 'magic_sword', instance: scaled('C') });
   assert.equal(plan.gold, 100);
   assert.deepEqual(plan.materials, {});
   assert.deepEqual(plan.modifiers, { primary: { attribute: 'strength', grade: 'C' }, gemSocketCount: 1, gems: [null] });
   for (const modifiers of [{ gemSocketCount: 1, gems: [null] }, { gemSocketCount: 2, gems: ['RES_RUBY_GEM', null] }]) {
-    rejects(() => planUpgrade({ merchant: 'arcanist', operation: 'first_socket', lootId: 'magic_sword', instance: weapon(modifiers) }),
+    rejects(() => planUpgrade({ merchant: 'blacksmith', operation: 'first_socket', lootId: 'magic_sword', instance: weapon(modifiers) }),
       'UPGRADE_SOCKET_EXISTS');
   }
+  rejects(() => planUpgrade({ merchant: 'arcanist', operation: 'first_socket', lootId: 'magic_sword', instance: scaled('C') }),
+    'UPGRADE_WRONG_MERCHANT');
 });
 
 test('S3: armor +0 → +3 transition costs with family basic material', () => {
@@ -165,7 +167,10 @@ test('S7: every NPC step raises ObjectValue by strictly less than its gold cost 
   };
   assert.ok(PHYSICAL_WEAPONS.length > 0 && MAGICAL_WEAPONS.length > 0 && ARMOR_POOL.length > 0);
   for (const lootId of PHYSICAL_WEAPONS) assert.equal(walk('blacksmith', lootId, ['primary_scaling', 'first_socket']), 4, lootId);
-  for (const lootId of MAGICAL_WEAPONS) assert.equal(walk('arcanist', lootId, ['primary_scaling', 'first_socket']), 4, lootId);
+  // Magic weapons: scaling at the Arcanist, sockets at the Blacksmith (TASK-385); the two walks add up to the same four steps.
+  for (const lootId of MAGICAL_WEAPONS) {
+    assert.equal(walk('arcanist', lootId, ['primary_scaling']) + walk('blacksmith', lootId, ['first_socket']), 4, lootId);
+  }
   for (const lootId of ARMOR_POOL) assert.equal(walk('blacksmith', lootId, ['armor_level']), 3, lootId);
 });
 

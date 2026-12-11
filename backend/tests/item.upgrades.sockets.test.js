@@ -22,7 +22,7 @@ const assertValidAt5 = (lootId, modifiers) =>
 // piece, template, merchant, NPC gold per socket (Doc 25 section 6: 1st 100, 2nd 250; Altar sockets are not NPC business).
 const PIECES = [
   ['weapon (physical)', 'arming_sword', 'blacksmith', [100, 250]],
-  ['weapon (magic)', 'magic_wand', 'arcanist', [100, 250]],
+  ['weapon (magic)', 'magic_wand', 'blacksmith', [100, 250]],
   ['shield', 'shield', 'blacksmith', [100, 250]],
   ['chest', 'heavy_armor_breastplate', 'blacksmith', [100, 250]],
   ['gloves', 'heavy_armor_gauntlets', 'blacksmith', [100]],
@@ -53,7 +53,7 @@ test('S3: each piece unlocks its NPC sockets in order for 100 then 250 Gold, no 
 test('S1/S3: the NPC never goes past its own sockets even when the piece maximum is higher (the rest is the Altar)', () => {
   const sockets = count => Array.from({ length: count }, () => null);
   // Weapons and shields carry only the socket fields; armor pieces also carry their upgrade level.
-  const cases = [['arming_sword', 'blacksmith', false, [2, 3, 4]], ['magic_wand', 'arcanist', false, [2, 3, 4]],
+  const cases = [['arming_sword', 'blacksmith', false, [2, 3, 4]], ['magic_wand', 'blacksmith', false, [2, 3, 4]],
     ['shield', 'blacksmith', false, [2, 3, 4]], ['heavy_armor_breastplate', 'blacksmith', true, [2, 3, 4, 5]],
     ['heavy_armor_gauntlets', 'blacksmith', true, [1, 2]], ['heavy_armor_leg_plate', 'blacksmith', true, [1, 2]],
     ['heavy_armor_helmet', 'blacksmith', true, [1]]];
@@ -98,15 +98,37 @@ test('S3: the first socket of a plain piece has the canonical schema 5 shape (ar
   assert.deepEqual(unlock('blacksmith', 'heavy_armor_gauntlets', { instanceId: id(1), modifiers: { upgradeLevel: 3 } }).modifiers,
     { upgradeLevel: 3, gemSocketCount: 1, gems: [null] });
   assert.deepEqual(unlock('blacksmith', 'shield', { instanceId: id(1) }).modifiers, { gemSocketCount: 1, gems: [null] });
-  assert.deepEqual(unlock('arcanist', 'magic_wand', { instanceId: id(1) }).modifiers, { gemSocketCount: 1, gems: [null] });
+  assert.deepEqual(unlock('blacksmith', 'magic_wand', { instanceId: id(1) }).modifiers, { gemSocketCount: 1, gems: [null] });
 });
 
-test('S3: Arcanist for magic weapons, Blacksmith for physical weapons and every other piece (Shield included)', () => {
+test('TASK-385 S1/S4: only the Blacksmith unlocks sockets, on every piece physical or magic; the Arcanist and the General reject with UPGRADE_WRONG_MERCHANT', () => {
   for (const [, lootId, merchant] of PIECES.filter(([, , , golds]) => golds.length > 0)) {
-    const wrong = merchant === 'blacksmith' ? 'arcanist' : 'blacksmith';
-    rejects(() => unlock(wrong, lootId, { instanceId: id(1) }), 'UPGRADE_WRONG_MERCHANT', 422);
+    assert.equal(merchant, 'blacksmith', `${lootId} has a single unlock merchant`);
+    rejects(() => unlock('arcanist', lootId, { instanceId: id(1) }), 'UPGRADE_WRONG_MERCHANT', 422);
     rejects(() => unlock('general', lootId, { instanceId: id(1) }), 'UPGRADE_WRONG_MERCHANT', 422);
   }
+});
+
+test('TASK-385 S1: a magic weapon unlocks its 1st socket for 100 Gold and its 2nd for 250 at the Blacksmith, keeping scaling and imbuing', () => {
+  for (const [lootId, attribute] of [['magic_wand', 'intelligence'], ['magic_sword', 'strength']]) {
+    const scaled = { primary: { attribute, grade: 'C' }, imbue: { element: 'FIRE' } };
+    const first = unlock('blacksmith', lootId, { instanceId: id(1), modifiers: structuredClone(scaled) });
+    assert.equal(first.gold, 100, lootId);
+    assert.deepEqual(first.materials, {}, lootId);
+    assert.deepEqual(first.modifiers, { ...scaled, gemSocketCount: 1, gems: [null] }, lootId);
+    const second = unlock('blacksmith', lootId, { instanceId: id(1), modifiers: first.modifiers });
+    assert.equal(second.gold, 250, lootId);
+    assert.deepEqual(second.modifiers, { ...scaled, gemSocketCount: 2, gems: [null, null] }, lootId);
+    rejects(() => unlock('blacksmith', lootId, { instanceId: id(1), modifiers: second.modifiers }), 'UPGRADE_SOCKET_LIMIT', 409);
+  }
+});
+
+test('TASK-385 S4: magic weapon scaling stays at the Arcanist, which never unlocks sockets; the Blacksmith never scales a magic weapon', () => {
+  const plain = { instanceId: id(1) };
+  assert.equal(unlock('arcanist', 'magic_wand', plain, SOCKETS_SCHEMA, 'primary_scaling').modifiers.primary.grade, 'E');
+  rejects(() => unlock('blacksmith', 'magic_wand', plain, SOCKETS_SCHEMA, 'primary_scaling'), 'UPGRADE_WRONG_MERCHANT', 422);
+  rejects(() => unlock('arcanist', 'magic_wand', plain), 'UPGRADE_WRONG_MERCHANT', 422);
+  rejects(() => unlock('arcanist', 'magic_wand', plain, SOCKETS_SCHEMA, 'first_socket'), 'UPGRADE_WRONG_MERCHANT', 422);
 });
 
 test('S3: only pieces of the equipment catalog are eligible', () => {
@@ -121,13 +143,13 @@ test('S6: non-weapon pieces can only hold sockets at schema 5; weapons unlock at
     }
     assert.equal(unlock('blacksmith', lootId, { instanceId: id(1) }, 5).gold, 100);
   }
-  for (const [lootId, merchant] of [['arming_sword', 'blacksmith'], ['magic_wand', 'arcanist']]) {
+  for (const [lootId, merchant] of [['arming_sword', 'blacksmith'], ['magic_wand', 'blacksmith']]) {
     for (const schema of [3, 4, 5]) assert.equal(unlock(merchant, lootId, { instanceId: id(1) }, schema).gold, 100);
   }
 });
 
 test('S3: first_socket is a backward-compatible alias of unlock_socket only for a weapon without sockets', () => {
-  for (const [lootId, merchant] of [['arming_sword', 'blacksmith'], ['magic_wand', 'arcanist'], ['zweihander', 'blacksmith']]) {
+  for (const [lootId, merchant] of [['arming_sword', 'blacksmith'], ['magic_wand', 'blacksmith'], ['zweihander', 'blacksmith']]) {
     const alias = unlock(merchant, lootId, { instanceId: id(1) }, 4, 'first_socket');
     assert.deepEqual(alias, unlock(merchant, lootId, { instanceId: id(1) }, 4));
     assert.equal(alias.gold, 100);

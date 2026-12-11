@@ -46,19 +46,19 @@ public static class GemSocketGuidance
     };
 
     /// <summary>
-    /// A piece with no unlocked socket: who unlocks the first ones (the NPC of <see cref="GemSocketRules.TryResolveUnlockMerchant"/>, if any)
-    /// and that the Dungeon Altar unlocks the rest.
+    /// A piece with no unlocked socket: who unlocks the first ones (the NPC of <see cref="GemSocketRules.TryResolveUnlockMerchant"/>, if any:
+    /// the Blacksmith, physical or magic) and that the Dungeon Altar unlocks the rest. The text does not
+    /// depend on the physical/magic split of a weapon: the Blacksmith unlocks both.
     /// </summary>
-    public static string NoUnlockedSockets(GemSocketPieceKind kind, bool isMagicalWeapon)
+    public static string NoUnlockedSockets(GemSocketPieceKind kind)
     {
         const string head = "Esta pieza no tiene ranuras desbloqueadas. ";
         int npc = GemSocketRules.NpcUnlockableSocketCount(kind);
-        if (npc == 0 || !GemSocketRules.TryResolveUnlockMerchant(kind, isMagicalWeapon, out TownMerchantType merchant))
+        if (npc == 0 || !GemSocketRules.TryResolveUnlockMerchant(kind, out _))
             return head + $"Se desbloquean en {AltarPointer}.";
 
-        string who = merchant == TownMerchantType.Arcanist ? "El Arcanista" : "El Herrero";
         string which = npc == 1 ? "la primera" : "las dos primeras";
-        return head + $"{who} desbloquea {which}; {AltarPointer}, las demás.";
+        return head + $"El Herrero desbloquea {which}; {AltarPointer}, las demás.";
     }
 
     /// <summary>A piece whose unlocked sockets all hold a gem: how to free one, and whether another can still be unlocked.</summary>

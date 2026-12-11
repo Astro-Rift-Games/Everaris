@@ -117,37 +117,21 @@ namespace Tests.EditMode.Equipment
             Assert.That(GemSocketRules.TryGetNextNpcUnlock(GemSocketPieceKind.Weapon, -1, out _, out _), Is.False);
         }
 
-        [Test]
-        public void TryResolveUnlockMerchant_MagicWeapon_IsArcanist()
-        {
-            Assert.That(GemSocketRules.TryResolveUnlockMerchant(GemSocketPieceKind.Weapon, true, out TownMerchantType merchant), Is.True);
-            Assert.That(merchant, Is.EqualTo(TownMerchantType.Arcanist));
-        }
-
-        [Test]
-        public void TryResolveUnlockMerchant_PhysicalWeapon_IsBlacksmith()
-        {
-            Assert.That(GemSocketRules.TryResolveUnlockMerchant(GemSocketPieceKind.Weapon, false, out TownMerchantType merchant), Is.True);
-            Assert.That(merchant, Is.EqualTo(TownMerchantType.Blacksmith));
-        }
-
+        [TestCase(GemSocketPieceKind.Weapon)]
         [TestCase(GemSocketPieceKind.Shield)]
         [TestCase(GemSocketPieceKind.Chest)]
         [TestCase(GemSocketPieceKind.Gloves)]
         [TestCase(GemSocketPieceKind.Boots)]
-        public void TryResolveUnlockMerchant_NonWeaponPiece_IsBlacksmithEvenWithTheMagicFlag(GemSocketPieceKind kind)
+        public void TryResolveUnlockMerchant_EveryUnlockablePiece_IsTheBlacksmith_PhysicalOrMagic(GemSocketPieceKind kind)
         {
-            Assert.That(GemSocketRules.TryResolveUnlockMerchant(kind, false, out TownMerchantType physical), Is.True);
-            Assert.That(physical, Is.EqualTo(TownMerchantType.Blacksmith));
-            Assert.That(GemSocketRules.TryResolveUnlockMerchant(kind, true, out TownMerchantType flagged), Is.True);
-            Assert.That(flagged, Is.EqualTo(TownMerchantType.Blacksmith));
+            Assert.That(GemSocketRules.TryResolveUnlockMerchant(kind, out TownMerchantType merchant), Is.True);
+            Assert.That(merchant, Is.EqualTo(TownMerchantType.Blacksmith));
         }
 
-        [TestCase(false)]
-        [TestCase(true)]
-        public void TryResolveUnlockMerchant_Helmet_HasNoNpcUnlock(bool isMagicWeapon)
+        [Test]
+        public void TryResolveUnlockMerchant_Helmet_HasNoNpcUnlock()
         {
-            Assert.That(GemSocketRules.TryResolveUnlockMerchant(GemSocketPieceKind.Helmet, isMagicWeapon, out TownMerchantType merchant), Is.False);
+            Assert.That(GemSocketRules.TryResolveUnlockMerchant(GemSocketPieceKind.Helmet, out TownMerchantType merchant), Is.False);
             Assert.That(merchant, Is.EqualTo(TownMerchantType.General));
         }
     }

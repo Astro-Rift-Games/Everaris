@@ -78,14 +78,14 @@ function planPrimaryScaling(modifiers) {
 }
 
 /**
- * Piece an `unlock_socket` may target and the merchant that serves it (Doc 25 section 6). Weapons keep the
- * physical/magic split of the other weapon upgrades; every other equipment piece resolves by its template category.
+ * Piece an `unlock_socket` may target and the merchant that serves it (Doc 25 section 6): the Blacksmith for every
+ * piece, physical or magic. Only the sellable or upgradable weapons of `itemKind` are eligible; every other equipment
+ * piece resolves by its template category. The weapon scaling merchant (`itemKind`) does not decide the unlock.
  */
 function socketTarget(lootId) {
-  const weapon = itemKind(lootId);
-  if (weapon?.kind === 'weapon') return { kind: 'weapon', merchant: resolveUnlockMerchant('weapon', weapon.merchant === 'arcanist') };
+  if (itemKind(lootId)?.kind === 'weapon') return { kind: 'weapon', merchant: resolveUnlockMerchant('weapon') };
   const kind = pieceKindOfCategory(getEquipmentTemplate(lootId)?.category);
-  return kind && kind !== 'weapon' ? { kind, merchant: resolveUnlockMerchant(kind, false) } : null;
+  return kind && kind !== 'weapon' ? { kind, merchant: resolveUnlockMerchant(kind) } : null;
 }
 
 /**
@@ -138,7 +138,9 @@ function planUpgrade({ merchant, operation, lootId, instance, inventorySchemaVer
   if (!kind || (kind.kind === 'armor') !== wantsArmor) {
     reject(422, 'UPGRADE_NOT_ELIGIBLE', `Item '${lootId}' does not support the '${operation}' upgrade.`);
   }
-  if (merchant !== kind.merchant) {
+  // first_socket is the weapon alias of unlock_socket, so its merchant is the unlock merchant, not the scaling one.
+  const expectedMerchant = operation === 'first_socket' ? resolveUnlockMerchant(kind.kind) : kind.merchant;
+  if (merchant !== expectedMerchant) {
     reject(422, 'UPGRADE_WRONG_MERCHANT', `Merchant '${merchant}' does not upgrade '${lootId}'.`);
   }
   if (wantsArmor) return planArmorLevel(lootId, instance.modifiers);

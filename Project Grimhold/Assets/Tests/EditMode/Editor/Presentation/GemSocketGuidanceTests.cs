@@ -61,19 +61,18 @@ namespace Tests.EditMode.Presentation
         }
 
         [Test]
-        public void NoUnlockedSockets_PointsToTheMerchantThatUnlocksThePiece_AndToTheAltarForTheRest()
+        public void NoUnlockedSockets_PointsToTheBlacksmith_ForPhysicalAndMagicWeapons_AndToTheAltarForTheRest()
         {
-            Assert.That(GemSocketGuidance.NoUnlockedSockets(GemSocketPieceKind.Weapon, isMagicalWeapon: false),
+            // One weapon text for physical and magic weapons alike: the Blacksmith unlocks both (TASK-385).
+            Assert.That(GemSocketGuidance.NoUnlockedSockets(GemSocketPieceKind.Weapon),
                 Is.EqualTo("Esta pieza no tiene ranuras desbloqueadas. El Herrero desbloquea las dos primeras; el Altar de la Dungeon, las demás."));
-            Assert.That(GemSocketGuidance.NoUnlockedSockets(GemSocketPieceKind.Weapon, isMagicalWeapon: true),
-                Is.EqualTo("Esta pieza no tiene ranuras desbloqueadas. El Arcanista desbloquea las dos primeras; el Altar de la Dungeon, las demás."));
-            Assert.That(GemSocketGuidance.NoUnlockedSockets(GemSocketPieceKind.Gloves, isMagicalWeapon: false),
+            Assert.That(GemSocketGuidance.NoUnlockedSockets(GemSocketPieceKind.Gloves),
                 Is.EqualTo("Esta pieza no tiene ranuras desbloqueadas. El Herrero desbloquea la primera; el Altar de la Dungeon, las demás."));
         }
 
         [Test]
         public void NoUnlockedSockets_OfAPieceNoNpcUnlocks_PointsOnlyToTheAltar() =>
-            Assert.That(GemSocketGuidance.NoUnlockedSockets(GemSocketPieceKind.Helmet, isMagicalWeapon: false),
+            Assert.That(GemSocketGuidance.NoUnlockedSockets(GemSocketPieceKind.Helmet),
                 Is.EqualTo("Esta pieza no tiene ranuras desbloqueadas. Se desbloquean en el Altar de la Dungeon."));
 
         [Test]
@@ -81,9 +80,10 @@ namespace Tests.EditMode.Presentation
         {
             foreach (GemSocketPieceKind kind in Kinds)
             {
-                string text = GemSocketGuidance.NoUnlockedSockets(kind, isMagicalWeapon: false);
+                string text = GemSocketGuidance.NoUnlockedSockets(kind);
                 bool npc = GemSocketRules.NpcUnlockableSocketCount(kind) > 0;
                 Assert.That(text.Contains("El Herrero"), Is.EqualTo(npc), $"{kind}: {text}");
+                Assert.That(text, Does.Not.Contain("Arcanista"), $"{kind}: no piece is unlocked at the Arcanist");
                 Assert.That(text, Does.Contain("Altar de la Dungeon"));
             }
         }
@@ -99,7 +99,7 @@ namespace Tests.EditMode.Presentation
 
         [Test]
         public void TheTwoSocketTexts_AreDifferent() =>
-            Assert.That(GemSocketGuidance.NoUnlockedSockets(GemSocketPieceKind.Weapon, false),
+            Assert.That(GemSocketGuidance.NoUnlockedSockets(GemSocketPieceKind.Weapon),
                 Is.Not.EqualTo(GemSocketGuidance.AllSocketsOccupied(GemSocketPieceKind.Weapon, 2)));
     }
 }

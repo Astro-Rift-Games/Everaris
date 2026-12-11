@@ -571,8 +571,9 @@ and Doc 25 section 6 (gem socket unlock, TASK-344). The Unity flow is section 5.
 { transactionId, expectedRevision, merchant, operation, instanceId, location, slot }
 ```
 
-- `merchant`: `blacksmith` (physical weapons, all armor and shields) or `arcanist` (magical weapons). Physical
-  weapons are the rotation pool plus `zweihander` and `long_bow`, which are upgradable but never offered in
+- `merchant`: for `primary_scaling` and `armor_level`, `blacksmith` (physical weapons, all armor and shields) or `arcanist`
+  (magical weapons); `unlock_socket` is always `blacksmith`, on every piece physical or magical (TASK-385, Doc 25 section 6).
+  Physical weapons are the rotation pool plus `zweihander` and `long_bow`, which are upgradable but never offered in
   the weekly rotation (`UPGRADE_ONLY_PHYSICAL_WEAPONS`).
 - `operation`: `primary_scaling` (none → E → D → C), `unlock_socket` (one more empty socket, see below;
   never installs or removes gems), `first_socket` (alias of `unlock_socket`, weapon only) or `armor_level`
@@ -622,7 +623,7 @@ in `GemSocketRules.cs` (`gem.sockets.parity.test.js`). Gold only, no materials:
 
 | Piece | NPC sockets (1st / 2nd Gold) | Merchant | Max (rest at the Dungeon Altar) |
 | --- | --- | --- | --- |
-| Weapon | 2 (100 / 250) | `arcanist` for magical weapons, otherwise `blacksmith` | 4 |
+| Weapon (physical or magical) | 2 (100 / 250) | `blacksmith` | 4 |
 | Shield | 2 (100 / 250) | `blacksmith` | 4 |
 | Armor (chest) | 2 (100 / 250) | `blacksmith` | 5 |
 | Gloves | 1 (100) | `blacksmith` | 2 |
@@ -637,6 +638,10 @@ in `GemSocketRules.cs` (`gem.sockets.parity.test.js`). Gold only, no materials:
   (`UPGRADE_SOCKET_LIMIT`), then Gold (`INSUFFICIENT_FUNDS`). The NPC never goes past its own sockets even when the piece
   maximum is higher. The sockets above the NPC count are unlocked only at the Dungeon Altar, a Raid operation that never runs on the
   backend (section 6.7); this operation never goes past its own sockets.
+- The unlock merchant is single-valued (`resolveUnlockMerchant(kind)`), so one unlock can never be charged at two NPCs. The Arcanist keeps
+  the scaling of magical weapons (`primary_scaling`) but gets `UPGRADE_WRONG_MERCHANT` for any `unlock_socket` or `first_socket`; the
+  Blacksmith gets it for `primary_scaling` on a magical weapon. The Unity listing is per operation: the Blacksmith lists a magical weapon
+  for the unlock only and the Arcanist lists it for the scaling only (`NpcUpgradeRules.OperationsFor(merchant, definition)`).
 - Pieces other than weapons only store sockets from schema 5; a weapon unlocks at schema 3, 4 or 5.
 - `first_socket` stays as a backward-compatible alias: it is `unlock_socket` only for a weapon with 0 sockets (100 Gold, no
   materials; the former 180 Gold plus Attunement Gem and Rune Fragments are gone) and otherwise gives `UPGRADE_SOCKET_EXISTS`;
@@ -1490,7 +1495,7 @@ The Town character sheet adds no row for them.
 ### 6.7 Dungeon socket Altar (TASK-349, as built)
 
 **Status: as built — TASK-349.** Doc 25 section 7: the Dungeon Altar is the second way to unlock sockets, for the sockets above what the
-Blacksmith and the Arcanist unlock (section 5.1). It happens inside the Raid, on the unit records of section 6.4, and it adds no field,
+Blacksmith unlocks (section 5.1). It happens inside the Raid, on the unit records of section 6.4, and it adds no field,
 schema or backend operation. This subsection owns the unlock rule, its cost and the two writes; the ritual, its reservation and its
 interruptions are in [Player Interaction, TASK-349](PlayerInteractionArchitecture.md#task-349-dungeon-socket-altar), the spawn roll is in
 [Raid Generation Lifecycle](RaidGenerationLifecycleArchitecture.md#dungeon-socket-altar-spawn-task-349), the Host Migration behavior is in

@@ -122,7 +122,7 @@ test('authoritative NPC upgrade HTTP contract', async t => {
 
   await t.test('UPG-05: the first_socket alias unlocks a weapon first socket for 100 Gold and no materials, only when it has none', async () => {
     await reset();
-    const res = await post(ticket({ merchant: 'arcanist', operation: 'first_socket', instanceId: WAND, slot: 2 }));
+    const res = await post(ticket({ merchant: 'blacksmith', operation: 'first_socket', instanceId: WAND, slot: 2 }));
     assert.equal(res.status, 200, JSON.stringify(res.body));
     assert.deepEqual(res.body.upgrade.instance, { instanceId: WAND, modifiers: { gemSocketCount: 1, gems: [null] } });
     assert.equal(res.body.currency, 900);
@@ -130,7 +130,7 @@ test('authoritative NPC upgrade HTTP contract', async t => {
     assert.equal(amountOf(res.body.loadout, 'RES_RUNE_FRAGMENT'), 23);
     assert.deepEqual(res.body.upgrade.materials, {});
     assert.equal(res.body.upgrade.objectValue, 130);
-    await unchanged(ticket({ transactionId: 'upg-9', expectedRevision: 1, merchant: 'arcanist', operation: 'first_socket',
+    await unchanged(ticket({ transactionId: 'upg-9', expectedRevision: 1, merchant: 'blacksmith', operation: 'first_socket',
       instanceId: WAND, slot: 2 }), 409, 'UPGRADE_SOCKET_EXISTS');
   });
 
@@ -209,16 +209,56 @@ test('authoritative NPC upgrade HTTP contract', async t => {
     await unchanged(unlock(SWORD, 0), 409, 'UPGRADE_SOCKET_LIMIT');
   });
 
-  await t.test('UPG-S3: Blacksmith for physical weapons and every non-weapon piece, Arcanist for magic weapons; wrong NPC changes nothing', async () => {
+  await t.test('TASK-385 S1/S4: the Blacksmith unlocks every piece, physical or magic; the Arcanist never does and a wrong NPC changes nothing', async () => {
     await reset5([unit(0, 'arming_sword', SWORD, noScaling()), unit(1, 'shield', SHIELD), unit(2, 'magic_wand', WAND, noScaling())]);
     await unchanged(unlock(SHIELD, 1, { merchant: 'arcanist' }), 422, 'UPGRADE_WRONG_MERCHANT');
     await unchanged(unlock(SWORD, 0, { merchant: 'arcanist' }), 422, 'UPGRADE_WRONG_MERCHANT');
-    await unchanged(unlock(WAND, 2, { merchant: 'blacksmith' }), 422, 'UPGRADE_WRONG_MERCHANT');
-    const wand = await post(unlock(WAND, 2, { merchant: 'arcanist' }));
+    await unchanged(unlock(WAND, 2, { merchant: 'arcanist' }), 422, 'UPGRADE_WRONG_MERCHANT');
+    const wand = await post(unlock(WAND, 2, { merchant: 'blacksmith' }));
     assert.equal(wand.status, 200, JSON.stringify(wand.body));
+    assert.equal(wand.body.currency, 900);
+    assert.deepEqual(wand.body.upgrade.instance.modifiers, { gemSocketCount: 1, gems: [null] });
     const shield = await post(unlock(SHIELD, 1, { transactionId: 'upg-2', expectedRevision: 1 }));
     assert.equal(shield.status, 200, JSON.stringify(shield.body));
     assert.equal(shield.body.currency, 800);
+  });
+
+  await t.test('TASK-385 S1: a magic weapon unlocks its 1st socket for 100 and its 2nd for 250 at the Blacksmith and never a 3rd; scaling and imbuing stay', async () => {
+    const modifiers = { primary: { attribute: 'intelligence', grade: 'D' }, imbue: { element: 'FIRE' }, gemSocketCount: 0, gems: [] };
+    // The imbuing is stored from schema 6.
+    await reset5([unit(0, 'magic_wand', WAND, modifiers)], { 'inventory.inventorySchemaVersion': 6 });
+    let res = await post(unlock(WAND, 0));
+    assert.equal(res.status, 200, JSON.stringify(res.body));
+    assert.equal(res.body.currency, 900);
+    assert.deepEqual(res.body.upgrade.materials, {});
+    res = await post(unlock(WAND, 0, { transactionId: 'upg-2', expectedRevision: 1 }));
+    assert.equal(res.status, 200, JSON.stringify(res.body));
+    assert.equal(res.body.currency, 650);
+    assert.deepEqual(res.body.upgrade.instance.modifiers, { ...modifiers, gemSocketCount: 2, gems: [null, null] });
+    assert.deepEqual((await storedUnit(WAND)).instance.modifiers, res.body.upgrade.instance.modifiers);
+    await unchanged(unlock(WAND, 0, { transactionId: 'upg-3', expectedRevision: 2 }), 409, 'UPGRADE_SOCKET_LIMIT');
+  });
+
+  await t.test('TASK-385 S3: a magic weapon at the Blacksmith without Gold, not available or without sockets left changes nothing; a replay is one debit', async () => {
+    await reset5([unit(0, 'magic_wand', WAND, noScaling())], { 'inventory.currency': 99 });
+    await unchanged(unlock(WAND, 0), 409, 'INSUFFICIENT_FUNDS');
+    await reset5([unit(0, 'magic_wand', WAND, { gemSocketCount: 1, gems: [null] })], { 'inventory.currency': 249 });
+    await unchanged(unlock(WAND, 0), 409, 'INSUFFICIENT_FUNDS');
+    await reset5([unit(0, 'magic_wand', WAND, noScaling())]);
+    await unchanged(unlock(id(77), 0), 409, 'INSTANCE_MISMATCH');
+    await unchanged(unlock(WAND, 5), 409, 'INSTANCE_MISMATCH');
+    await reset5([unit(0, 'magic_wand', WAND, { gemSocketCount: 2, gems: [null, null] })]);
+    await unchanged(unlock(WAND, 0), 409, 'UPGRADE_SOCKET_LIMIT');
+    await reset5([unit(0, 'magic_wand', WAND, noScaling())], { 'inventory.currency': 100 });
+    const first = await post(unlock(WAND, 0));
+    assert.equal(first.status, 200, JSON.stringify(first.body));
+    assert.equal(first.body.currency, 0);
+    const before = await Character.findOne({ accountId }).lean();
+    const replay = await post(unlock(WAND, 0, { expectedRevision: 9 }));
+    assert.equal(replay.status, 200, JSON.stringify(replay.body));
+    assert.equal(replay.body.alreadySecured, true);
+    assert.deepEqual(replay.body.upgrade, first.body.upgrade);
+    assert.deepEqual(await Character.findOne({ accountId }).lean(), before);
   });
 
   await t.test('UPG-S6: a non-weapon piece below schema 5 is rejected with INVENTORY_MIGRATION_REQUIRED; a weapon still unlocks at schema 4', async () => {

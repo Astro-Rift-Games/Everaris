@@ -89,11 +89,11 @@ public static class GemSocketRules
     }
 
     /// <summary>
-    /// Merchant that performs the NPC unlock: Arcanist for a magic weapon, Blacksmith for every other unlockable
-    /// piece. False (merchant General) when the piece has no NPC unlock (Helmet). The caller supplies the
-    /// physical/magical weapon split, see <see cref="MerchantSpecializationPolicy"/>.
+    /// Merchant that performs the NPC unlock: the Blacksmith for every unlockable piece, physical or magic (Doc 25
+    /// section 6). False (merchant General) when the piece has no NPC unlock (Helmet). The merchant is single-valued,
+    /// so an unlock is never charged at two NPCs; the Arcanist keeps the scaling of magic weapons but never unlocks sockets.
     /// </summary>
-    public static bool TryResolveUnlockMerchant(GemSocketPieceKind kind, bool isMagicWeapon, out TownMerchantType merchant)
+    public static bool TryResolveUnlockMerchant(GemSocketPieceKind kind, out TownMerchantType merchant)
     {
         if (NpcUnlockableSocketCount(kind) == 0)
         {
@@ -101,9 +101,7 @@ public static class GemSocketRules
             return false;
         }
 
-        merchant = kind == GemSocketPieceKind.Weapon && isMagicWeapon
-            ? TownMerchantType.Arcanist
-            : TownMerchantType.Blacksmith;
+        merchant = TownMerchantType.Blacksmith;
         return true;
     }
 }

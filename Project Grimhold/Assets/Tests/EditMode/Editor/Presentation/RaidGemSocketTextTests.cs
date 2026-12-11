@@ -62,7 +62,7 @@ namespace Tests.EditMode.Presentation
         [Test]
         public void Incompatible_WithTheGemCategory_NamesTheAllowedPieces()
         {
-            var offensive = new GemInstallFailureContext(GemSocketPieceKind.Helmet, false, 1, GemEffectCategory.Offensive);
+            var offensive = new GemInstallFailureContext(GemSocketPieceKind.Helmet, 1, GemEffectCategory.Offensive);
 
             Assert.That(RaidGemSocketSession.FailureMessage(RaidGemSocketFailure.Incompatible, offensive),
                 Is.EqualTo("Una gema Ofensiva solo se engarza en armas, escudos y guantes."));
@@ -72,8 +72,8 @@ namespace Tests.EditMode.Presentation
         [Test]
         public void NoFreeSocket_ToldApart_WhenThePieceHasNoUnlockedSocketsOrAllAreOccupied()
         {
-            var none = new GemInstallFailureContext(GemSocketPieceKind.Chest, false, 0, GemEffectCategory.Defensive);
-            var full = new GemInstallFailureContext(GemSocketPieceKind.Chest, false, 2, GemEffectCategory.Defensive);
+            var none = new GemInstallFailureContext(GemSocketPieceKind.Chest, 0, GemEffectCategory.Defensive);
+            var full = new GemInstallFailureContext(GemSocketPieceKind.Chest, 2, GemEffectCategory.Defensive);
 
             Assert.That(RaidGemSocketSession.FailureMessage(RaidGemSocketFailure.NoFreeSocket, none),
                 Is.EqualTo("Esta pieza no tiene ranuras desbloqueadas. El Herrero desbloquea las dos primeras; el Altar de la Dungeon, las demás."));

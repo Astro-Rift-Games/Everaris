@@ -41,12 +41,12 @@ public sealed class NpcUpgradePreviewTests
     [TestCase(TownMerchantType.Blacksmith, "long_bow", true)]
     [TestCase(TownMerchantType.Blacksmith, "heavy_armor_breastplate", true)]
     [TestCase(TownMerchantType.Blacksmith, "fire_mage_garb", true)]
-    [TestCase(TownMerchantType.Blacksmith, "magic_wand", false)]
+    [TestCase(TownMerchantType.Blacksmith, "magic_wand", true)]
     [TestCase(TownMerchantType.Arcanist, "magic_wand", true)]
     [TestCase(TownMerchantType.Arcanist, "rapier", false)]
     [TestCase(TownMerchantType.Arcanist, "heavy_armor_breastplate", false)]
     [TestCase(TownMerchantType.General, "rapier", false)]
-    public void ListingFilter_BlacksmithPhysicalAndArmor_ArcanistMagical(TownMerchantType merchant, string id, bool expected) =>
+    public void ListingFilter_BlacksmithEveryPiece_ArcanistMagicalWeaponsForScaling(TownMerchantType merchant, string id, bool expected) =>
         Assert.That(NpcUpgradeRules.IsUpgradableBy(merchant, Def(id)), Is.EqualTo(expected));
 
     [Test]
@@ -198,11 +198,13 @@ public sealed class NpcUpgradePreviewTests
     [Test]
     public void OperationsFor_WeaponsOfferScalingAndSocket_ArmorOffersLevelAndSocket()
     {
-        Assert.That(NpcUpgradeRules.OperationsFor(Def("rapier")),
+        Assert.That(NpcUpgradeRules.OperationsFor(TownMerchantType.Blacksmith, Def("rapier")),
             Is.EqualTo(new[] { NpcUpgradeOperation.PrimaryScaling, NpcUpgradeOperation.UnlockSocket }));
-        Assert.That(NpcUpgradeRules.OperationsFor(Def("heavy_armor_breastplate")),
+        Assert.That(NpcUpgradeRules.OperationsFor(TownMerchantType.Blacksmith, Def("heavy_armor_breastplate")),
             Is.EqualTo(new[] { NpcUpgradeOperation.ArmorLevel, NpcUpgradeOperation.UnlockSocket }));
-        Assert.That(NpcUpgradeRules.OperationsFor(Def("RES_RUNE_FRAGMENT")), Is.Empty);
+        Assert.That(NpcUpgradeRules.OperationsFor(TownMerchantType.Blacksmith, Def("RES_RUNE_FRAGMENT")), Is.Empty);
+        Assert.That(NpcUpgradeRules.OperationsFor(TownMerchantType.Arcanist, Def("magic_wand")),
+            Is.EqualTo(new[] { NpcUpgradeOperation.PrimaryScaling }));
     }
 }
 #endif

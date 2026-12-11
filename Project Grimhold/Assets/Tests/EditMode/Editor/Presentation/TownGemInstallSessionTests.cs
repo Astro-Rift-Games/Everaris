@@ -282,7 +282,7 @@ namespace Tests.EditMode.Presentation
             Assert.That(_remote.Calls, Is.EqualTo(1));
             Assert.That(_session.LocksMutations, Is.False);
             Assert.That(_session.Message, Is.EqualTo(TownGemInstallSession.FailureMessage(code, true,
-                new GemInstallFailureContext(GemSocketPieceKind.Weapon, false, 1, null))), "the rapier has one unlocked socket");
+                new GemInstallFailureContext(GemSocketPieceKind.Weapon, 1, null))), "the rapier has one unlocked socket");
             AssertUnchanged();
         }
 

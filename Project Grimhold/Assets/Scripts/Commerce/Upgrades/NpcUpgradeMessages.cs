@@ -7,8 +7,8 @@ public static class NpcUpgradeMessages
     /// <summary>Kept for the backend alias path (UPGRADE_SOCKET_EXISTS); the NPC unlocks up to two sockets, so the old "first only" copy no longer holds.</summary>
     public const string SocketExists = SocketLimit;
     public const string WrongMerchant = "Este mercader no mejora este objeto";
-    /// <summary>The current rule of Doc 25 section 6 as the merchants apply it: the Arcanist unlocks magic weapons, the Blacksmith every other piece.</summary>
-    public const string SocketWrongMerchant = "Este mercader no desbloquea las ranuras de esta pieza: las de las armas mágicas las desbloquea el Arcanista; las del resto, el Herrero.";
+    /// <summary>The rule of Doc 25 section 6 as the merchants apply it: only the Blacksmith unlocks sockets, on every piece physical or magic.</summary>
+    public const string SocketWrongMerchant = "Este mercader no desbloquea ranuras: las desbloquea el Herrero.";
     public const string MissingMaterialsStash = "Faltan materiales en el Inventario; los del Stash no se usan para mejorar.";
     public const string MigrationRequired = "Tu inventario usa una versión antigua y no admite esta operación. Avisa al equipo.";
 

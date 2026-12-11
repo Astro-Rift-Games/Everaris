@@ -167,7 +167,7 @@ public sealed class RaidGemSocketSession : IDisposable
         RaidGemSocketFailure.Incompatible => context.Category.HasValue
             ? GemSocketGuidance.Incompatible(context.Category.Value) : "Esta gema no es compatible con esta pieza",
         RaidGemSocketFailure.NoFreeSocket => !context.HasPiece ? "Esta pieza ya no tiene ranuras libres. Revisa sus ranuras y vuelve a intentarlo."
-            : context.UnlockedSockets == 0 ? GemSocketGuidance.NoUnlockedSockets(context.Kind, context.IsMagicalWeapon)
+            : context.UnlockedSockets == 0 ? GemSocketGuidance.NoUnlockedSockets(context.Kind)
             : GemSocketGuidance.AllSocketsOccupied(context.Kind, context.UnlockedSockets),
         RaidGemSocketFailure.NotAGem => "Esta gema no se puede engarzar",
         RaidGemSocketFailure.InvalidTarget => "Esta pieza no admite gemas",
@@ -200,7 +200,7 @@ public sealed class RaidGemSocketSession : IDisposable
         if (!GemSocketRules.TryGetPieceKind(target.Category, out GemSocketPieceKind kind)) return default;
         GemSocketCompatibilityRules.TryGetEffectCategory(gem.GemDefinition.Type, out GemEffectCategory category);
         GemInstallSocketCounter.TryCount(record, target, _catalog, out _, out int unlocked);
-        return new GemInstallFailureContext(kind, MerchantSpecializationPolicy.IsMagicalWeapon(target.Id), unlocked, category);
+        return new GemInstallFailureContext(kind, unlocked, category);
     }
 
     private bool Reject(RaidGemSocketFailure failure) => Reject(FailureMessage(failure));

@@ -68,10 +68,11 @@ namespace Tests.EditMode.Presentation
         private TownUpgradeTarget Target(LootId lootId) => _session.Targets().Single(t => t.LootId == lootId);
 
         [Test]
-        public void Targets_BlacksmithListsEquippedArmorAndInventoryPhysicalWeapons_Only()
+        public void Targets_BlacksmithListsEquippedArmorAndEveryInventoryWeapon_ArcanistOnlyTheMagicalOnes()
         {
             var targets = _session.Targets();
-            Assert.That(targets.Select(t => t.LootId.Value), Is.EquivalentTo(new[] { "heavy_armor_breastplate", "rapier" }));
+            Assert.That(targets.Select(t => t.LootId.Value), Is.EquivalentTo(new[] { "heavy_armor_breastplate", "rapier", "magic_wand" }),
+                "the Blacksmith lists the magic weapon for the socket unlock (TASK-385)");
             var armor = Target(_armor);
             Assert.That(armor.IsEquipped, Is.True);
             Assert.That(armor.EquipmentSlot, Is.EqualTo(EquipmentSlot.Armor));
@@ -433,7 +434,7 @@ namespace Tests.EditMode.Presentation
             var model = presentation.Current;
             Assert.That(model.Rows.Select(r => r.Title), Is.EqualTo(new[]
             {
-                $"{Name(_armor)} (Equipado)", Name(_rapier)
+                $"{Name(_armor)} (Equipado)", Name(_rapier), Name(_wand)
             }));
             Assert.That(model.HasSelection, Is.False);
             Assert.That(model.CanConfirm, Is.False);
@@ -606,7 +607,7 @@ namespace Tests.EditMode.Presentation
         {
             _store.ReconcileRemoteState(InventoryWith(currency: 0, runes: 1), null, _catalog, null);
             using var presentation = new TownUpgradePresentation(_session, _catalog);
-            Assert.That(presentation.Current.Rows.Select(r => r.IsAvailable), Is.EqualTo(new[] { false, false }));
+            Assert.That(presentation.Current.Rows.Select(r => r.IsAvailable), Is.EqualTo(new[] { false, false, false }));
             // A blocked row says why, in the words of the block reasons of its operations, one per line under "Bloqueado".
             foreach (var row in presentation.Current.Rows)
             {

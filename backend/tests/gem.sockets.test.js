@@ -62,18 +62,15 @@ test('nextNpcUnlock never offers a socket for a helmet and rejects a negative or
   assert.equal(sockets.nextNpcUnlock('weapon', 0.5), null);
 });
 
-test('resolveUnlockMerchant: Arcanist only for a magic weapon, Blacksmith for every other unlockable piece', () => {
-  assert.equal(sockets.resolveUnlockMerchant('weapon', true), 'arcanist');
-  assert.equal(sockets.resolveUnlockMerchant('weapon', false), 'blacksmith');
-  for (const kind of ['shield', 'chest', 'gloves', 'boots']) {
-    assert.equal(sockets.resolveUnlockMerchant(kind, false), 'blacksmith', kind);
-    assert.equal(sockets.resolveUnlockMerchant(kind, true), 'blacksmith', `${kind} ignores the magic flag`);
+test('resolveUnlockMerchant: the Blacksmith unlocks every unlockable piece, physical or magic (TASK-385 S1, Doc 25 section 6)', () => {
+  for (const kind of ['weapon', 'shield', 'chest', 'gloves', 'boots']) {
+    assert.equal(sockets.resolveUnlockMerchant(kind), 'blacksmith', kind);
   }
+  assert.equal(sockets.resolveUnlockMerchant.length, 1, 'the unlock merchant no longer depends on a physical/magic flag');
 });
 
 test('resolveUnlockMerchant returns null for the helmet, which has no NPC unlock', () => {
-  assert.equal(sockets.resolveUnlockMerchant('helmet', false), null);
-  assert.equal(sockets.resolveUnlockMerchant('helmet', true), null);
+  assert.equal(sockets.resolveUnlockMerchant('helmet'), null);
 });
 
 // TASK-344 T2 (S2): gem effect category by type and which pieces accept each category (Doc 25 sections 6 and 9).

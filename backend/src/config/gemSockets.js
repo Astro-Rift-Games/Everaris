@@ -8,7 +8,7 @@
  * Mirrors Project Grimhold/Assets/Scripts/Player/Equipment/GemSocketRules.cs; tests/gem.sockets.parity.test.js
  * keeps both tables aligned. A Necklace/Collar piece (Doc 25) is not modelled because no such equipment exists.
  *
- *   piece    max  NPC-unlockable (Herrero / Arcanista)
+ *   piece    max  NPC-unlockable (only the Herrero, physical or magic)
  *   weapon    4   2 (1st and 2nd)
  *   shield    4   2
  *   chest     5   2
@@ -106,13 +106,12 @@ function nextNpcUnlock(kind, currentSocketCount) {
 }
 
 /**
- * Merchant that performs the NPC unlock: the Arcanist for magic weapons, the Blacksmith for every other
- * unlockable piece, null when the piece has no NPC unlock (helmet). The caller supplies the physical/magical
- * weapon split.
+ * Merchant that performs the NPC unlock: the Blacksmith for every unlockable piece, physical or magic (Doc 25 section 6,
+ * TASK-385), null when the piece has no NPC unlock (helmet). The merchant is single-valued, so an unlock is never
+ * charged at two NPCs; the Arcanist keeps the scaling of magic weapons but never unlocks sockets.
  */
-function resolveUnlockMerchant(kind, isMagicWeapon) {
-  if (npcUnlockableSocketCount(kind) === 0) return null;
-  return kind === 'weapon' && isMagicWeapon === true ? 'arcanist' : 'blacksmith';
+function resolveUnlockMerchant(kind) {
+  return npcUnlockableSocketCount(kind) === 0 ? null : 'blacksmith';
 }
 
 /** Effect category of a socketable gem type (GEM_FAMILIES name), or null for elemental and unknown types. */

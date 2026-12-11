@@ -66,6 +66,10 @@ public sealed class TownUpgradeSession : IDisposable
         return targets;
     }
 
+    /// <summary>The operations this session's merchant offers on the target; a magic weapon is the unlock at the Blacksmith and the scaling at the Arcanist.</summary>
+    public IReadOnlyList<NpcUpgradeOperation> Operations(in TownUpgradeTarget target) =>
+        Resolve(target.LootId, out var definition) ? NpcUpgradeRules.OperationsFor(_merchant, definition) : Array.Empty<NpcUpgradeOperation>();
+
     public NpcUpgradePreview Preview(in TownUpgradeTarget target, NpcUpgradeOperation operation)
     {
         Resolve(target.LootId, out var definition);

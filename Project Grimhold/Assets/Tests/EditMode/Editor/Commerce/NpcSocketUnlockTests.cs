@@ -14,6 +14,7 @@ using UnityEngine;
 /// </summary>
 public sealed class NpcSocketUnlockTests
 {
+    private const string UnlockWrongMerchantMessage = "Este mercader no desbloquea ranuras: las desbloquea el Herrero.";
     private const string AltarMessage = "Las demás ranuras se desbloquean en el Altar de la Dungeon.";
     private const string MigrationMessage = "Tu inventario usa una versión antigua y no admite esta operación. Avisa al equipo.";
     private const string ShieldInstanceId = "423456789012345678901234";
@@ -41,8 +42,10 @@ public sealed class NpcSocketUnlockTests
 
     [TestCase(TownMerchantType.Blacksmith, "rapier", 0, 100)]
     [TestCase(TownMerchantType.Blacksmith, "rapier", 1, 250)]
-    [TestCase(TownMerchantType.Arcanist, "magic_wand", 0, 100)]
-    [TestCase(TownMerchantType.Arcanist, "magic_wand", 1, 250)]
+    [TestCase(TownMerchantType.Blacksmith, "magic_wand", 0, 100)]
+    [TestCase(TownMerchantType.Blacksmith, "magic_wand", 1, 250)]
+    [TestCase(TownMerchantType.Blacksmith, "magic_sword", 0, 100)]
+    [TestCase(TownMerchantType.Blacksmith, "magic_staff", 1, 250)]
     [TestCase(TownMerchantType.Blacksmith, "zweihander", 0, 100)]
     [TestCase(TownMerchantType.Blacksmith, "shield", 0, 100)]
     [TestCase(TownMerchantType.Blacksmith, "shield", 1, 250)]
@@ -67,6 +70,8 @@ public sealed class NpcSocketUnlockTests
     [TestCase("heavy_armor_leg_plate", 1)]
     [TestCase("rapier", 2)]
     [TestCase("rapier", 3)]
+    [TestCase("magic_wand", 2)]
+    [TestCase("magic_wand", 3)]
     [TestCase("shield", 2)]
     [TestCase("heavy_armor_breastplate", 2)]
     [TestCase("heavy_armor_breastplate", 4)]
@@ -82,7 +87,9 @@ public sealed class NpcSocketUnlockTests
     }
 
     [TestCase(TownMerchantType.Arcanist, "rapier")]
-    [TestCase(TownMerchantType.Blacksmith, "magic_wand")]
+    [TestCase(TownMerchantType.Arcanist, "magic_wand")]
+    [TestCase(TownMerchantType.Arcanist, "magic_sword")]
+    [TestCase(TownMerchantType.General, "magic_wand")]
     [TestCase(TownMerchantType.Arcanist, "shield")]
     [TestCase(TownMerchantType.Arcanist, "heavy_armor_gauntlets")]
     public void Unlock_AtTheWrongMerchant_IsBlocked(TownMerchantType merchant, string id)
@@ -91,7 +98,9 @@ public sealed class NpcSocketUnlockTests
 
         Assert.That(preview.CanConfirm, Is.False);
         Assert.That(preview.BlockReason, Is.EqualTo(NpcUpgradeBlockReason.WrongMerchant));
-        Assert.That(NpcUpgradeMessages.For(preview), Is.EqualTo("Este mercader no desbloquea las ranuras de esta pieza: las de las armas mágicas las desbloquea el Arcanista; las del resto, el Herrero."));
+        Assert.That(NpcUpgradeMessages.For(preview), Is.EqualTo(UnlockWrongMerchantMessage));
+        Assert.That(NpcUpgradeMessages.For(preview), Does.Not.Contain("Arcanista"), "no text routes the unlock to the Arcanist");
+        Assert.That(NpcUpgradeMessages.For(preview), Does.Not.Contain("mágicas"), "no text says the Blacksmith skips magic weapons");
     }
 
     // Backend precedence: eligibility, Helmet limit, merchant, schema, NPC limit, gold (ItemUpgrades.js unlock_socket).
@@ -99,19 +108,19 @@ public sealed class NpcSocketUnlockTests
     [TestCase(TownMerchantType.Arcanist, "shield", 2)]
     [TestCase(TownMerchantType.Arcanist, "heavy_armor_breastplate", 2)]
     [TestCase(TownMerchantType.Arcanist, "heavy_armor_gauntlets", 1)]
-    [TestCase(TownMerchantType.Blacksmith, "magic_wand", 2)]
+    [TestCase(TownMerchantType.Arcanist, "magic_wand", 2)]
     public void Unlock_AtTheWrongMerchant_ReportsTheMerchantBeforeTheNpcLimit(TownMerchantType merchant, string id, int sockets)
     {
         var preview = Preview(merchant, id, sockets, 9999);
 
         Assert.That(preview.BlockReason, Is.EqualTo(NpcUpgradeBlockReason.WrongMerchant));
-        Assert.That(NpcUpgradeMessages.For(preview), Is.EqualTo("Este mercader no desbloquea las ranuras de esta pieza: las de las armas mágicas las desbloquea el Arcanista; las del resto, el Herrero."));
+        Assert.That(NpcUpgradeMessages.For(preview), Is.EqualTo(UnlockWrongMerchantMessage));
     }
 
     [Test]
-    public void Unlock_MagicWeaponAtTwoSocketsAtTheArcanist_IsTheNpcLimit()
+    public void Unlock_MagicWeaponAtTwoSocketsAtTheBlacksmith_IsTheNpcLimit()
     {
-        var preview = Preview(TownMerchantType.Arcanist, "magic_wand", 2, 9999);
+        var preview = Preview(TownMerchantType.Blacksmith, "magic_wand", 2, 9999);
 
         Assert.That(preview.BlockReason, Is.EqualTo(NpcUpgradeBlockReason.LimitReached));
         Assert.That(NpcUpgradeMessages.For(preview), Is.EqualTo(AltarMessage));
@@ -127,11 +136,13 @@ public sealed class NpcSocketUnlockTests
         Assert.That(NpcUpgradeMessages.For(preview), Is.EqualTo(AltarMessage));
     }
 
-    [TestCase(0, 99, "Oro insuficiente: se requieren 100 Oro y tienes 99 Oro.")]
-    [TestCase(1, 249, "Oro insuficiente: se requieren 250 Oro y tienes 249 Oro.")]
-    public void Unlock_WithoutEnoughGold_IsBlockedWithTheExactAmounts(int sockets, int gold, string message)
+    [TestCase("shield", 0, 99, "Oro insuficiente: se requieren 100 Oro y tienes 99 Oro.")]
+    [TestCase("shield", 1, 249, "Oro insuficiente: se requieren 250 Oro y tienes 249 Oro.")]
+    [TestCase("magic_wand", 0, 99, "Oro insuficiente: se requieren 100 Oro y tienes 99 Oro.")]
+    [TestCase("magic_wand", 1, 249, "Oro insuficiente: se requieren 250 Oro y tienes 249 Oro.")]
+    public void Unlock_WithoutEnoughGold_IsBlockedWithTheExactAmounts(string id, int sockets, int gold, string message)
     {
-        var preview = Preview(TownMerchantType.Blacksmith, "shield", sockets, gold);
+        var preview = Preview(TownMerchantType.Blacksmith, id, sockets, gold);
 
         Assert.That(preview.BlockReason, Is.EqualTo(NpcUpgradeBlockReason.InsufficientGold));
         Assert.That(NpcUpgradeMessages.For(preview), Is.EqualTo(message));
@@ -179,17 +190,70 @@ public sealed class NpcSocketUnlockTests
     }
 
     [Test]
-    public void OperationsFor_EveryPieceOffersTheUnlock()
+    public void OperationsFor_TheBlacksmithOffersTheUnlockOnEveryPiece()
     {
-        Assert.That(NpcUpgradeRules.OperationsFor(Def("rapier")),
+        const TownMerchantType blacksmith = TownMerchantType.Blacksmith;
+        Assert.That(NpcUpgradeRules.OperationsFor(blacksmith, Def("rapier")),
             Is.EqualTo(new[] { NpcUpgradeOperation.PrimaryScaling, NpcUpgradeOperation.UnlockSocket }));
-        Assert.That(NpcUpgradeRules.OperationsFor(Def("shield")), Is.EqualTo(new[] { NpcUpgradeOperation.UnlockSocket }));
+        Assert.That(NpcUpgradeRules.OperationsFor(blacksmith, Def("shield")), Is.EqualTo(new[] { NpcUpgradeOperation.UnlockSocket }));
         foreach (string id in new[] { "heavy_armor_breastplate", "heavy_armor_gauntlets", "heavy_armor_leg_plate", "heavy_armor_helmet" })
-            Assert.That(NpcUpgradeRules.OperationsFor(Def(id)),
+            Assert.That(NpcUpgradeRules.OperationsFor(blacksmith, Def(id)),
                 Is.EqualTo(new[] { NpcUpgradeOperation.ArmorLevel, NpcUpgradeOperation.UnlockSocket }), id);
-        Assert.That(NpcUpgradeRules.IsUpgradableBy(TownMerchantType.Blacksmith, Def("shield")), Is.True);
+        Assert.That(NpcUpgradeRules.IsUpgradableBy(blacksmith, Def("shield")), Is.True);
         Assert.That(NpcUpgradeRules.IsUpgradableBy(TownMerchantType.Arcanist, Def("shield")), Is.False);
         Assert.That(NpcUpgradeRules.WireName(NpcUpgradeOperation.UnlockSocket), Is.EqualTo("unlock_socket"));
+    }
+
+    [TestCase("magic_wand")]
+    [TestCase("magic_sword")]
+    [TestCase("magic_staff")]
+    public void OperationsFor_MagicWeapon_BlacksmithUnlocksSocketsOnly_ArcanistScalesOnly(string id)
+    {
+        Assert.That(NpcUpgradeRules.OperationsFor(TownMerchantType.Blacksmith, Def(id)),
+            Is.EqualTo(new[] { NpcUpgradeOperation.UnlockSocket }), id);
+        Assert.That(NpcUpgradeRules.OperationsFor(TownMerchantType.Arcanist, Def(id)),
+            Is.EqualTo(new[] { NpcUpgradeOperation.PrimaryScaling }), id);
+        Assert.That(NpcUpgradeRules.OperationsFor(TownMerchantType.General, Def(id)), Is.Empty, id);
+        Assert.That(NpcUpgradeRules.IsUpgradableBy(TownMerchantType.Blacksmith, Def(id)), Is.True);
+        Assert.That(NpcUpgradeRules.IsUpgradableBy(TownMerchantType.Arcanist, Def(id)), Is.True);
+    }
+
+    [TestCase("rapier")]
+    [TestCase("heavy_armor_breastplate")]
+    [TestCase("shield")]
+    public void OperationsFor_TheArcanistOffersNothingOnPiecesItDoesNotScale(string id) =>
+        Assert.That(NpcUpgradeRules.OperationsFor(TownMerchantType.Arcanist, Def(id)), Is.Empty, id);
+
+    [Test]
+    public void Scaling_OfAMagicWeaponAtTheBlacksmith_StaysWrongMerchant()
+    {
+        var preview = NpcUpgradeRules.Preview(TownMerchantType.Blacksmith, NpcUpgradeOperation.PrimaryScaling,
+            new NpcUpgradeSubject(Def("magic_wand"), null, 0), 9999,
+            new Dictionary<string, int> { ["RES_RUNE_FRAGMENT"] = 9 }, new Dictionary<string, int>());
+
+        Assert.That(preview.BlockReason, Is.EqualTo(NpcUpgradeBlockReason.WrongMerchant));
+        Assert.That(NpcUpgradeMessages.For(preview), Is.EqualTo("Este mercader no mejora este objeto"));
+    }
+
+    [Test]
+    public void Scaling_OfAMagicWeaponAtTheArcanist_StaysAvailable()
+    {
+        var preview = NpcUpgradeRules.Preview(TownMerchantType.Arcanist, NpcUpgradeOperation.PrimaryScaling,
+            new NpcUpgradeSubject(Def("magic_wand"), null, 0), 9999,
+            new Dictionary<string, int> { ["RES_RUNE_FRAGMENT"] = 9 }, new Dictionary<string, int>());
+
+        Assert.That(preview.BlockReason, Is.EqualTo(NpcUpgradeBlockReason.None), NpcUpgradeMessages.For(preview));
+        Assert.That(preview.CanConfirm, Is.True);
+    }
+
+    [Test]
+    public void FailureMessage_WrongMerchantFromAnOlderBackend_IsNeutralAndNeverBlamesAMerchant()
+    {
+        string message = TownUpgradeSession.FailureMessage("UPGRADE_WRONG_MERCHANT");
+
+        Assert.That(message, Is.EqualTo(NpcUpgradeMessages.WrongMerchant));
+        Assert.That(message, Does.Not.Contain("Arcanista"));
+        Assert.That(message, Does.Not.Contain("mágicas"));
     }
 
     [Test]
@@ -327,6 +391,63 @@ public sealed class NpcSocketUnlockTests
 
         using var arcanist = new TownUpgradeSession(_store, _coordinator, _catalog, TownMerchantType.Arcanist);
         Assert.That(arcanist.Targets(), Is.Empty);
+    }
+
+    private const string WandInstanceId = "723456789012345678901234";
+
+    [Test]
+    public void Session_MagicWeaponAtTheBlacksmith_ListsItForTheUnlockOnly_AndSelectBuildsTheUnlockRequest()
+    {
+        BuildSession(TownMerchantType.Blacksmith, 5, 100, ("magic_wand", 3, new EquipmentInstance(WandInstanceId)));
+        var wand = Target("magic_wand");
+
+        Assert.That(_session.Operations(wand), Is.EqualTo(new[] { NpcUpgradeOperation.UnlockSocket }));
+        Assert.That(_session.Select(wand, NpcUpgradeOperation.UnlockSocket), Is.True, _session.Message);
+        Assert.That(_session.SelectedPreview.GoldRequired, Is.EqualTo(100));
+        Assert.That(_session.Request.merchant, Is.EqualTo("blacksmith"));
+        Assert.That(_session.Request.operation, Is.EqualTo("unlock_socket"));
+        Assert.That(_session.Request.instanceId, Is.EqualTo(WandInstanceId));
+        Assert.That(_session.Request.loadoutSlot, Is.EqualTo(3));
+        AssertStoreUntouched(100, 1);
+        _session.Cancel();
+
+        Assert.That(_session.Select(wand, NpcUpgradeOperation.PrimaryScaling), Is.False, "the Blacksmith never scales a magic weapon");
+        AssertStoreUntouched(100, 1);
+    }
+
+    [Test]
+    public void Session_MagicWeaponAtTheArcanist_IsListedForScalingOnly_AndTheUnlockIsRefusedWithoutSendingAnything()
+    {
+        BuildSession(TownMerchantType.Arcanist, 5, 1000, ("magic_wand", 3, new EquipmentInstance(WandInstanceId)));
+        var wand = Target("magic_wand");
+
+        Assert.That(_session.Operations(wand), Is.EqualTo(new[] { NpcUpgradeOperation.PrimaryScaling }));
+        Assert.That(_session.Select(wand, NpcUpgradeOperation.UnlockSocket), Is.False);
+
+        Assert.That(_session.Message, Is.EqualTo(UnlockWrongMerchantMessage));
+        Assert.That(_session.IsConfirming, Is.False);
+        Assert.That(_session.Request.transactionId, Is.Null);
+        AssertStoreUntouched(1000, 1);
+    }
+
+    [Test]
+    public async Task Session_MagicWeaponConfirmedAtTheBlacksmith_SendsTheUnlockOnce_AndARejectionLeavesTheProfileUntouched()
+    {
+        BuildSession(TownMerchantType.Blacksmith, 5, 100, ("magic_wand", 3, new EquipmentInstance(WandInstanceId)));
+        Assert.That(_session.Select(Target("magic_wand"), NpcUpgradeOperation.UnlockSocket), Is.True, _session.Message);
+        _remote.Error = new BackendError { error = "INSUFFICIENT_FUNDS" };
+
+        var pending = _session.ConfirmAsync();
+        await _session.ConfirmAsync();
+        _remote.Gate.SetResult(false);
+        await pending;
+
+        Assert.That(_remote.Calls, Is.EqualTo(1), "a second confirmation while pending sends nothing");
+        Assert.That(_remote.LastRequest.merchant, Is.EqualTo("blacksmith"));
+        Assert.That(_session.Message, Is.EqualTo("Oro insuficiente para esta mejora"));
+        Assert.That(_store.RemoteRevision, Is.EqualTo(7));
+        Assert.That(_store.GetCurrency(), Is.EqualTo(100));
+        Assert.That(_store.GetLoadout().Single().Instance, Is.EqualTo(new EquipmentInstance(WandInstanceId)));
     }
 
     [Test]

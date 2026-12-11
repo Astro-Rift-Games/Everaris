@@ -54,7 +54,7 @@ test('primary scaling steps match the backend plan for every NPC transition', ()
 test('socket unlock costs have one Unity source (GemSocketRules) and the backend alias charges the same Gold', () => {
   assert.doesNotMatch(source, /FirstSocketGold|FirstSocketMaterials/);
   assert.match(source, /GemSocketRules\./);
-  const plan = planUpgrade({ merchant: 'arcanist', operation: 'first_socket', lootId: 'magic_wand',
+  const plan = planUpgrade({ merchant: 'blacksmith', operation: 'first_socket', lootId: 'magic_wand',
     instance: weaponInstance('None') });
   assert.equal(plan.gold, npcUnlockGoldCost(1));
   assert.deepEqual(plan.materials, {});

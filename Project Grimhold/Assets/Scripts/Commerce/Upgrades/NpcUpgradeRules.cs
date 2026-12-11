@@ -4,7 +4,8 @@ using System.Collections.Generic;
 /// <summary>
 /// Client mirror of the Town NPC upgrade rules (Doc 23 §9, Doc 25 §6) used only to preview. The backend
 /// (backend/src/services/ItemUpgrades.js) stays authoritative; backend/tests/item.upgrades.parity.test.js
-/// keeps the tables below in parity. Socket unlock costs and merchants come from <see cref="GemSocketRules"/>.
+/// keeps the tables below in parity. Socket unlock costs and merchants come from <see cref="GemSocketRules"/>: the Blacksmith unlocks the
+/// sockets of every piece, physical or magic, while the Arcanist keeps the scaling of magic weapons.
 /// Previewing never mutates or reserves an instance.
 /// </summary>
 public static class NpcUpgradeRules
@@ -77,8 +78,10 @@ public static class NpcUpgradeRules
     };
 
     private static readonly NpcUpgradeOperation[] WeaponOperations = { NpcUpgradeOperation.PrimaryScaling, NpcUpgradeOperation.UnlockSocket };
+    private static readonly NpcUpgradeOperation[] ScalingOnlyOperations = { NpcUpgradeOperation.PrimaryScaling };
     private static readonly NpcUpgradeOperation[] ArmorOperations = { NpcUpgradeOperation.ArmorLevel, NpcUpgradeOperation.UnlockSocket };
     private static readonly NpcUpgradeOperation[] ShieldOperations = { NpcUpgradeOperation.UnlockSocket };
+    private static readonly NpcUpgradeOperation[] SocketOnlyOperations = { NpcUpgradeOperation.UnlockSocket };
 
     public static string WireName(NpcUpgradeOperation operation) => operation switch
     {
@@ -87,7 +90,11 @@ public static class NpcUpgradeRules
         _ => "armor_level"
     };
 
-    /// <summary>Which merchant upgrades the item, or null when no Town NPC does.</summary>
+    /// <summary>
+    /// Which merchant owns the scaling or level upgrade of the item, or null when no Town NPC upgrades it. Socket unlocks do not follow it:
+    /// the Blacksmith unlocks the sockets of every piece, including the magic weapons whose scaling belongs to the Arcanist
+    /// (<see cref="GemSocketRules.TryResolveUnlockMerchant"/>).
+    /// </summary>
     public static TownMerchantType? UpgradingMerchant(LootDefinition definition)
     {
         string id = definition?.Id;
@@ -102,12 +109,27 @@ public static class NpcUpgradeRules
         return IsArmorPiece(definition.Category) && ArmorBasicMaterial(id) != null ? TownMerchantType.Blacksmith : null;
     }
 
-    public static bool IsUpgradableBy(TownMerchantType merchant, LootDefinition definition) => UpgradingMerchant(definition) == merchant;
+    /// <summary>True when the merchant offers at least one operation on the item (see <see cref="OperationsFor"/>).</summary>
+    public static bool IsUpgradableBy(TownMerchantType merchant, LootDefinition definition) => OperationsFor(merchant, definition).Count > 0;
 
-    public static IReadOnlyList<NpcUpgradeOperation> OperationsFor(LootDefinition definition)
+    /// <summary>
+    /// The operations <paramref name="merchant"/> offers on the item. A weapon is scaled by its owner (Blacksmith: physical, Arcanist: magic)
+    /// while the Blacksmith unlocks the sockets of every weapon, so a magic weapon is listed at the Blacksmith for the unlock only and at the
+    /// Arcanist for the scaling only. Armor and shields are the Blacksmith's.
+    /// </summary>
+    public static IReadOnlyList<NpcUpgradeOperation> OperationsFor(TownMerchantType merchant, LootDefinition definition)
     {
-        if (UpgradingMerchant(definition) == null) return Array.Empty<NpcUpgradeOperation>();
-        if (definition.Category == LootCategory.Weapon) return WeaponOperations;
+        var owner = UpgradingMerchant(definition);
+        if (owner == null) return Array.Empty<NpcUpgradeOperation>();
+        if (definition.Category == LootCategory.Weapon)
+        {
+            bool scales = merchant == owner.Value;
+            bool unlocks = GemSocketRules.TryResolveUnlockMerchant(GemSocketPieceKind.Weapon, out var unlockMerchant) && unlockMerchant == merchant;
+            if (scales && unlocks) return WeaponOperations;
+            if (scales) return ScalingOnlyOperations;
+            return unlocks ? SocketOnlyOperations : Array.Empty<NpcUpgradeOperation>();
+        }
+        if (merchant != owner.Value) return Array.Empty<NpcUpgradeOperation>();
         return definition.Category == LootCategory.Shield ? ShieldOperations : ArmorOperations;
     }
 
@@ -258,7 +280,7 @@ public static class NpcUpgradeRules
             (isWeapon ? WeaponValue(baseValue, grade, sockets) : ArmorValue(baseValue, level)) + attachedValue;
 
         GemSocketRules.TryGetPieceKind(definition.Category, out var kind);
-        if (!GemSocketRules.TryResolveUnlockMerchant(kind, MerchantSpecializationPolicy.IsMagicalWeapon(definition.Id), out var unlockMerchant))
+        if (!GemSocketRules.TryResolveUnlockMerchant(kind, out var unlockMerchant))
             return NpcUpgradeBlockReason.LimitReached;
 
         bool hasNext = GemSocketRules.TryGetNextNpcUnlock(kind, sockets, out _, out gold);

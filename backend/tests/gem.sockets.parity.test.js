@@ -44,12 +44,12 @@ test('NPC unlock Gold per socket ordinal matches the backend table', () => {
   gold.forEach((value, index) => assert.equal(sockets.npcUnlockGoldCost(index + 1), value));
 });
 
-test('the unlock merchant rule matches the backend: Arcanist only for a magic weapon, none without NPC unlock', () => {
-  assert.match(rulesSource, /kind == GemSocketPieceKind\.Weapon && isMagicWeapon\s*\?\s*TownMerchantType\.Arcanist\s*:\s*TownMerchantType\.Blacksmith/);
-  assert.match(rulesSource, /NpcUnlockableSocketCount\(kind\) == 0\)\s*\{\s*merchant = TownMerchantType\.General;\s*return false;/);
-  assert.equal(sockets.resolveUnlockMerchant('weapon', true), 'arcanist');
-  assert.equal(sockets.resolveUnlockMerchant('weapon', false), 'blacksmith');
-  assert.equal(sockets.resolveUnlockMerchant('helmet', false), null);
+test('the unlock merchant rule matches the backend: the Blacksmith for every unlockable piece, none without NPC unlock (TASK-385)', () => {
+  assert.match(rulesSource, /TryResolveUnlockMerchant\(GemSocketPieceKind kind, out TownMerchantType merchant\)/);
+  assert.match(rulesSource, /NpcUnlockableSocketCount\(kind\) == 0\)\s*\{\s*merchant = TownMerchantType\.General;\s*return false;\s*\}\s*merchant = TownMerchantType\.Blacksmith;\s*return true;/);
+  assert.doesNotMatch(rulesSource, /TownMerchantType\.Arcanist/, 'GemSocketRules.cs must not route any unlock to the Arcanist');
+  for (const kind of ['weapon', 'shield', 'chest', 'gloves', 'boots']) assert.equal(sockets.resolveUnlockMerchant(kind), 'blacksmith', kind);
+  assert.equal(sockets.resolveUnlockMerchant('helmet'), null);
 });
 
 // TASK-344 T2: gem effect classification and piece compatibility tables (Doc 25 sections 6, 8 and 9).

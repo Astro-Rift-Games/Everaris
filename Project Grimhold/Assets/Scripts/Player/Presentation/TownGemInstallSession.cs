@@ -224,7 +224,7 @@ public sealed class TownGemInstallSession : IDisposable
         if (kind != GemSocketPieceKind.Weapon && _store.InventorySchemaVersion < ApplicationStashServiceBootstrapper.GemSocketsSchemaVersion)
             return "INVENTORY_MIGRATION_REQUIRED";
         GemSocketCompatibilityRules.TryGetEffectCategory(gemDefinition.GemDefinition.Type, out GemEffectCategory category);
-        _context = new GemInstallFailureContext(kind, MerchantSpecializationPolicy.IsMagicalWeapon(pieceDefinition.Id), piece.Instance.GemSocketCount, category);
+        _context = new GemInstallFailureContext(kind, piece.Instance.GemSocketCount, category);
         if (!GemSocketCompatibilityRules.CanSocket(gemDefinition.GemDefinition.Type, kind)) return "GEM_INCOMPATIBLE";
         if (piece.Instance.TryInstallGem(gemDefinition, gem.GemInstance, out installed, out var failure)) return null;
         return failure switch
@@ -310,7 +310,7 @@ public sealed class TownGemInstallSession : IDisposable
         "GEM_NOT_SOCKETABLE" => "Esta gema no se puede engarzar.",
         "GEM_INCOMPATIBLE" => context.Category.HasValue ? GemSocketGuidance.Incompatible(context.Category.Value) : "Esta gema no es compatible con esta pieza",
         "GEM_NO_SOCKETS" => context.HasPiece
-            ? GemSocketGuidance.NoUnlockedSockets(context.Kind, context.IsMagicalWeapon)
+            ? GemSocketGuidance.NoUnlockedSockets(context.Kind)
             : "Esta pieza no tiene ranuras desbloqueadas. Se desbloquean en el Herrero o en el Altar de la Dungeon.",
         "GEM_NO_EMPTY_SOCKET" => context.HasPiece
             ? GemSocketGuidance.AllSocketsOccupied(context.Kind, context.UnlockedSockets)
