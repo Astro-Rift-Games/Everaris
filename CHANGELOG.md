@@ -244,6 +244,7 @@ What's new in Project Grimhold. Only changes included in published releases are 
 - Weapons held in hand no longer cover your character's face, and the rapier thrust no longer reaches the eyes.
 - Weekly stock at the General Merchant is now your own: other players' purchases no longer use it up, and re-entering the Town no longer resets it.
 - The Blacksmith now removes the gems installed in magic weapons, as with any other equipment.
+- The Blacksmith now unlocks the first two gem sockets of magic weapons too; the Arcanist keeps improving their scaling.
 
 ### Balanced
 
@@ -253,6 +254,7 @@ What's new in Project Grimhold. Only changes included in published releases are 
 - Two weekly missions now reward a full-size elemental gem.
 - Imbuing at the Blacksmith now always costs 350 Gold plus one elemental gem, and each imbued shield or armor piece gives 15% resistance to its element.
 - The General Merchant sells up to 10 Rune Fragments per player each week, renewed on Monday.
+- Imbued weapons no longer add extra damage; their element now applies to the whole hit, so enemies weak to it take double and resistant ones take half.
 
 
 ## [0.5.0](https://github.com/Astro-Rift-Games/ProjectGrimhold/releases/tag/v0.5.0) - 2026-11-08
