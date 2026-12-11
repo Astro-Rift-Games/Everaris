@@ -61,6 +61,8 @@ public sealed class PlayerWeaponEquipmentNetworkController : NetworkBehaviour, I
     [Networked] private int ActiveWeaponSetSlotValue { get; set; }
     [Networked] private NetworkButtons PreviousButtons { get; set; }
     [Networked] public int EquipmentRevision { get; private set; }
+    /// <summary>The catalog this controller encodes its unit records with; read-only view for presentation that decodes them.</summary>
+    public LootDefinitionCatalog LootCatalog => _lootCatalog;
 
     private ICharacter _character;
     private PlayerRaidLootOriginState _raidOriginState;
