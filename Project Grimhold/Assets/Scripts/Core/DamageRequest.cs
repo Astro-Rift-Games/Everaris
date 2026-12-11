@@ -39,7 +39,7 @@ public readonly struct DamageRequest
     public bool BypassFriendlyFire { get; }
 
     /// <summary>
-    /// Element of the imbued weapon this hit comes from (TASK-348); <see cref="ImbueElement.None"/> for every other hit. Only a
+    /// Element of the imbued weapon this hit comes from (TASK-348); <see cref="ImbueElement.None"/> for every other hit. The hit keeps its amount: the target scales it by its affinity and resistance (TASK-367). Only a
     /// player weapon hit (melee or projectile) carries it: abilities, hazards, traps and enemies never do.
     /// </summary>
     public ImbueElement ElementalElement { get; }
@@ -48,13 +48,28 @@ public readonly struct DamageRequest
     public bool HasElementalComponent => ElementalElement != ImbueElement.None;
 
     /// <summary>
-    /// The elemental base of the hit: <see cref="Amount"/> times the weapon imbuing percentage, before the target's affinity and resistance.
-    /// It follows <see cref="Amount"/> on purpose, so every multiplier the hit gets after the attacker built it (Empower, the
-    /// friendly-fire multiplier of the resolver) scales the elemental component with it. Zero without an elemental component.
+    /// The same hit with another amount: every other field is copied as it is (no renormalization, no clamping), including the
+    /// knockback, which is not scaled with the amount. The target mitigates the elemental adjustment of an imbued hit on this copy.
     /// </summary>
-    public float ElementalBase => HasElementalComponent
-        ? ElementalDamageRules.GetElementalBase(Amount)
-        : 0f;
+    public DamageRequest WithAmount(float amount) => new DamageRequest(this, amount);
+
+    private DamageRequest(in DamageRequest source, float amount)
+    {
+        WeaponTag = source.WeaponTag;
+        AttackerId = source.AttackerId;
+        TargetId = source.TargetId;
+        Amount = amount;
+        IsAllyDirectDamage = source.IsAllyDirectDamage;
+        DamageType = source.DamageType;
+        Direction = source.Direction;
+        HitPoint = source.HitPoint;
+        SimulationTick = source.SimulationTick;
+        EmpowerSourceId = source.EmpowerSourceId;
+        KnockbackForce = source.KnockbackForce;
+        EnvironmentalHazardId = source.EnvironmentalHazardId;
+        BypassFriendlyFire = source.BypassFriendlyFire;
+        ElementalElement = source.ElementalElement;
+    }
 
     public DamageRequest(
         EntityId attackerId,

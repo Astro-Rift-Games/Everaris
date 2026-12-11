@@ -29,10 +29,6 @@ const IMBUE_OBJECT_VALUE = 180;
 // Doc 25 section 10: the resistance one imbued defensive piece (shield or armor) gives to its element.
 const DEFENSIVE_IMBUE_RESISTANCE = 0.15;
 
-// INTERIM (TASK-363 D3, until TASK-367 redefines the weapon elemental damage): the elemental damage percent of an imbued weapon. It is the former
-// level III percent, which every imbuing applied since TASK-362 already used, so combat keeps its effective behavior. Do not build on it.
-const WEAPON_IMBUE_DAMAGE_PERCENT = 0.12;
-
 // Doc 25 section 10: resistances combine multiplicatively and are bounded between 0% and 75%.
 const ELEMENTAL_RESISTANCE_CAP = 0.75;
 
@@ -61,7 +57,6 @@ module.exports = {
   IMBUE_GOLD_COST,
   IMBUE_OBJECT_VALUE,
   DEFENSIVE_IMBUE_RESISTANCE,
-  WEAPON_IMBUE_DAMAGE_PERCENT,
   ELEMENTAL_RESISTANCE_CAP,
   AFFINITY_MULTIPLIER,
   isImbueElement,

@@ -92,7 +92,7 @@ namespace Tests.EditMode.Presentation
             }));
             Assert.That(model.Rows.Select(r => r.Subtitle), Is.EqualTo(new[]
             {
-                "Sin imbución", "Sin imbución", "Imbución: Hielo (+15% de resistencia a Hielo)", "Imbución: Fuego (+12% de daño de Fuego)",
+                "Sin imbución", "Sin imbución", "Imbución: Hielo (+15% de resistencia a Hielo)", "Imbución: Fuego (el elemento se aplica a todo el daño del golpe, sin daño adicional)",
                 "Gema elemental · Inventario", "Gema elemental · Inventario", "Gema elemental · Stash"
             }));
             Assert.That(model.Rows[0].IsEquipped, Is.True);
@@ -120,7 +120,7 @@ namespace Tests.EditMode.Presentation
 
             var model = _presentation.Current;
             Assert.That(model.PreviewLines, Does.Contain("Resultado: Fuego"));
-            Assert.That(model.PreviewLines, Does.Contain("Efecto: +12% de daño de Fuego"));
+            Assert.That(model.PreviewLines, Does.Contain("Efecto: el elemento se aplica a todo el daño del golpe, sin daño adicional"));
             Assert.That(model.HasBlockReason, Is.False);
             Assert.That(model.CanPrimary, Is.True);
         }
@@ -240,7 +240,7 @@ namespace Tests.EditMode.Presentation
             Assert.That(model.PreviewLines, Is.EqualTo(new[]
             {
                 "Resultado: Fuego",
-                "Efecto: +12% de daño de Fuego",
+                "Efecto: el elemento se aplica a todo el daño del golpe, sin daño adicional",
                 "Costo: 350 Oro",
                 "Se consume: Gema de Fuego",
                 "La imbución dura hasta que la reemplaces o la pieza se destruya."
@@ -355,7 +355,7 @@ namespace Tests.EditMode.Presentation
             Assert.That(_presentation.Current.Feedback, Is.EqualTo(UpgradeFeedbackKind.Success));
             Assert.That(_presentation.Current.Rows.Count(r => r.IsSelected), Is.Zero);
             Assert.That(_presentation.Current.Rows.Select(r => r.LootId), Has.None.EqualTo(ImbueFixture.FireGem), "the consumed gem leaves the list");
-            Assert.That(_presentation.Current.Rows[1].Subtitle, Is.EqualTo("Imbución: Fuego (+12% de daño de Fuego)"));
+            Assert.That(_presentation.Current.Rows[1].Subtitle, Is.EqualTo("Imbución: Fuego (el elemento se aplica a todo el daño del golpe, sin daño adicional)"));
             Assert.That(_presentation.Current.Primary, Is.EqualTo(MerchantGemViewModel.PrimaryAction.Begin));
         }
 

@@ -17,7 +17,7 @@ namespace Tests.EditMode.Combat
     /// TASK-348 S3, the weapon side: the imbuing of the resolved weapon record rides in <see cref="AttackExecutionParameters"/>, the
     /// accepted swing or shot copies it with its damage, and it ends in the <see cref="DamageRequest"/> of the hit (melee) or in the
     /// <see cref="ProjectileSpawnRequest"/> of the projectile. Enemies, traps and abilities build their requests as before and never
-    /// carry it. Imbuings have no levels (TASK-363): the interim weapon percentage is 12%, written out, never computed by the code under test.
+    /// carry it. Imbuings have no levels (TASK-363) and add no damage (TASK-367): the hit amount reaches the request exactly as the weapon dealt it.
     /// </summary>
     public sealed class ElementalWeaponWiringTests
     {
@@ -224,9 +224,8 @@ namespace Tests.EditMode.Combat
             Assert.That(melee.Execute(new AttackRequest(new EntityId(1), Vector2.zero, Vector2.right, 10)).WasExecuted, Is.True);
 
             DamageRequest request = resolver.Single();
-            Assert.That(request.Amount, Is.EqualTo(40f), "The base part of the hit is untouched.");
+            Assert.That(request.Amount, Is.EqualTo(40f), "The imbuing adds nothing to the hit's own 40.");
             Assert.That(request.ElementalElement, Is.EqualTo(ImbueElement.Fire));
-            Assert.That(request.ElementalBase, Is.EqualTo(4.8f).Within(0.0001f), "12% of the hit's own 40.");
             Assert.That(request.KnockbackForce, Is.EqualTo(7f));
         }
 
@@ -240,13 +239,12 @@ namespace Tests.EditMode.Combat
             DamageRequest request = resolver.Single();
             Assert.That(request.Amount, Is.EqualTo(40f));
             Assert.That(request.HasElementalComponent, Is.False);
-            Assert.That(request.ElementalBase, Is.Zero);
             Assert.That(request.DamageType, Is.EqualTo(DamageType.Physical));
             Assert.That(request.KnockbackForce, Is.EqualTo(7f));
         }
 
         [Test]
-        public void TheMultiplierOfAnEmpoweredSwing_ScalesTheElementalBaseWithTheAmount()
+        public void TheMultiplierOfAnEmpoweredSwing_ScalesTheWholeHit_ImbuedOrNot()
         {
             MeleeAttack melee = CreateMelee(Imbued(ImbueElement.Toxic, 40f), out RecordingResolver resolver);
 
@@ -254,7 +252,7 @@ namespace Tests.EditMode.Combat
 
             DamageRequest request = resolver.Single();
             Assert.That(request.Amount, Is.EqualTo(60f));
-            Assert.That(request.ElementalBase, Is.EqualTo(7.2f).Within(0.0001f), "12% of the empowered 60, not of the unempowered 40.");
+            Assert.That(request.ElementalElement, Is.EqualTo(ImbueElement.Toxic), "The empowered hit keeps its element.");
         }
 
         [Test]
@@ -343,7 +341,7 @@ namespace Tests.EditMode.Combat
         }
 
         [UnityTest]
-        public IEnumerator RangedAcceptRelease_CopiesTheImbuing_AndTheMultiplierScalesTheDamageItIsDerivedFrom()
+        public IEnumerator RangedAcceptRelease_CopiesTheImbuing_AndTheMultiplierScalesTheWholeShot()
         {
             var spawner = new SpawnRecorder();
             yield return CreateRanged(Imbued(ImbueElement.Ice, 40f), spawner, attack =>
@@ -353,8 +351,6 @@ namespace Tests.EditMode.Combat
 
                 Assert.That(release.ElementalElement, Is.EqualTo(ImbueElement.Ice));
                 Assert.That(release.Damage, Is.EqualTo(60f));
-                Assert.That(ElementalDamageRules.GetElementalBase(release.Damage), Is.EqualTo(7.2f).Within(0.0001f),
-                    "12% of the empowered 60.");
             });
         }
 

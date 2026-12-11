@@ -177,7 +177,7 @@ namespace Tests.EditMode.Presentation
             Assert.That(lines, Is.EqualTo(new[]
             {
                 "Resultado: Hielo",
-                "Efecto: +12% de daño de Hielo",
+                "Efecto: el elemento se aplica a todo el daño del golpe, sin daño adicional",
                 "Costo: 350 Oro",
                 "Se consume: Gema de Hielo",
                 "La imbución dura hasta que la reemplaces o la pieza se destruya."

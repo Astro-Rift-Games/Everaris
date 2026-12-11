@@ -984,7 +984,7 @@ cuesta siempre 350 Oro más esa gema. El éxito es del 100 % y el efecto persist
 | Oro por aplicar o reemplazar | 350 |
 | Gema consumida | una gema elemental del elemento elegido (una sola talla desde TASK-362) |
 | Resistencia de una pieza defensiva imbuida (escudo, armadura) | 15 % a su elemento; `n` piezas activas del mismo elemento dan `1 − 0,85^n`, con tope global del 75 % |
-| Daño elemental de un arma | provisional, 12 % hasta TASK-367 (`WEAPON_IMBUE_DAMAGE_PERCENT`); el backend no lo usa |
+| Daño elemental de un arma | ninguno propio (TASK-367): la imbución asigna el elemento a todo el daño del golpe; el multiplicador de afinidad y resistencia lo aplica Unity y el backend no lo usa |
 | ObjectValue de la imbución (provisional, FIX-165) | 180 para los cuatro elementos |
 
 ### Modifier `imbue` (schema 6)

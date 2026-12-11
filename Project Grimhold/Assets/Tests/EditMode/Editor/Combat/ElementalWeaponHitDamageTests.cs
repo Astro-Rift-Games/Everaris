@@ -7,7 +7,7 @@ using UnityEngine;
 namespace Tests.EditMode.Combat
 {
     /// <summary>
-    /// TASK-348 S3: "Las armas no imbuidas no cambian su daño", and the base of the elemental part is the damage of the hit itself.
+    /// TASK-348 S3: "Las armas no imbuidas no cambian su daño", and the target adjusts that same hit damage (TASK-367).
     /// The hit damage of a weapon unit must not depend on what else its record carries. Before this task only the all-zero record took
     /// the template scaling, so a unit with sockets (and now with an imbuing) but no scaling modifier of its own decoded to zero
     /// scaling: whenever the template scales it dealt less than the same weapon without them. All current production weapons have
@@ -154,17 +154,19 @@ namespace Tests.EditMode.Combat
             Assert.That(Damage(_sword.WeaponDefinition, ownAndImbued), Is.EqualTo(GradeADamage));
         }
 
-        // ---- the elemental part is computed from that same damage -------------------------------------------------------------------------------
+        // ---- the target adjusts that same damage (TASK-367) ---------------------------------------------------------------------------------------
 
         [Test]
-        public void TheElementalBase_IsTheHitDamageTimesThePercentage_OfThatSameDamage()
+        public void TheTargetAdjustsTheWholeHitDamage_WithNoExtraComponent()
         {
             float plainHit = Damage(_scalingTemplate, default);
             float imbuedHit = Damage(_scalingTemplate, Record(imbue: new EquipmentImbue(ImbueElement.Fire)));
+            var request = new DamageRequest(new EntityId(1), new EntityId(2), imbuedHit, DamageType.Physical, Vector2.right, Vector2.zero, 1,
+                elementalElement: ImbueElement.Fire);
 
             Assert.That(imbuedHit, Is.EqualTo(plainHit));
-            Assert.That(ElementalDamageRules.GetElementalBase(imbuedHit), Is.EqualTo(34f * 0.12f).Within(0.0001f));
-            Assert.That(ElementalDamageRules.Resolve(imbuedHit, 1f, 0f), Is.EqualTo(4f), "floor(4.08)");
+            Assert.That(ElementalDamageRules.Adjust(request, ElementalDamageRules.GetMultiplier(1f, 0f)).Amount, Is.EqualTo(34f), "Normal x1 deals the weapon hit.");
+            Assert.That(ElementalDamageRules.Adjust(request, ElementalDamageRules.GetMultiplier(2f, 0f)).Amount, Is.EqualTo(68f), "Vulnerable x2 doubles the whole 34.");
         }
 
         // ---- a record that cannot be decoded -------------------------------------------------------------------------------------------------------

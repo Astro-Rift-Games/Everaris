@@ -1,7 +1,7 @@
 'use strict';
 
 // TASK-348 / TASK-363: the Unity imbuing rules mirror the backend imbuing config (Doc 25 sections 10 and 13): fixed 350 Gold, fixed 180 ObjectValue,
-// 15% resistance per defensive piece, the interim weapon percent (until TASK-367), the resistance cap, the affinity multipliers and the schema.
+// 15% resistance per defensive piece, the resistance cap, the affinity multipliers and the schema. A weapon imbuing has no damage percent (TASK-367).
 // There are no imbuing levels. The Unity side (GemImbuingRules.cs) is updated by TASK-363 T2: until it lands the constants below are missing there and this fails.
 // Parses GemImbuingRules.cs (plain `public const T Name = value;` declarations) and checks them against config/gemImbuing.js.
 const test = require('node:test');
@@ -27,7 +27,7 @@ test('the backend values are the Doc 25 fixed ones', () => {
   assert.equal(imbuing.IMBUE_GOLD_COST, 350);
   assert.equal(imbuing.IMBUE_OBJECT_VALUE, 180);
   assert.equal(imbuing.DEFENSIVE_IMBUE_RESISTANCE, 0.15);
-  assert.equal(imbuing.WEAPON_IMBUE_DAMAGE_PERCENT, 0.12);
+  assert.equal('WEAPON_IMBUE_DAMAGE_PERCENT' in imbuing, false, 'a weapon imbuing adds no damage percent (TASK-367)');
   assert.equal(imbuing.ELEMENTAL_RESISTANCE_CAP, 0.75);
   assert.equal(imbuing.IMBUE_SCHEMA, 6);
 });
@@ -44,8 +44,9 @@ test('the resistance of one imbued defensive piece matches the backend constant'
   assert.equal(floatConstant('DefensiveImbueResistance'), imbuing.DEFENSIVE_IMBUE_RESISTANCE);
 });
 
-test('the interim weapon elemental damage percent matches the backend constant (TASK-367 redefines it)', () => {
-  assert.equal(floatConstant('WeaponImbueDamagePercent'), imbuing.WEAPON_IMBUE_DAMAGE_PERCENT);
+test('neither side has a weapon imbuing damage percent: the element is assigned to the whole hit (TASK-367)', () => {
+  assert.equal('WEAPON_IMBUE_DAMAGE_PERCENT' in imbuing, false);
+  assert.doesNotMatch(source, /WeaponImbueDamagePercent/);
 });
 
 test('the resistance cap and the PvE affinity multipliers match the backend config', () => {

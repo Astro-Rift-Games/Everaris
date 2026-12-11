@@ -19,7 +19,8 @@ namespace Tests.EditMode.Equipment
             Assert.That(GemImbuingRules.ImbueGoldCost, Is.EqualTo(350));
             Assert.That(GemImbuingRules.ImbueObjectValue, Is.EqualTo(180));
             Assert.That(GemImbuingRules.DefensiveImbueResistance, Is.EqualTo(0.15f));
-            Assert.That(GemImbuingRules.WeaponImbueDamagePercent, Is.EqualTo(0.12f), "Interim until TASK-367 redefines the weapon damage.");
+            Assert.That(typeof(GemImbuingRules).GetField("WeaponImbueDamagePercent"), Is.Null,
+                "TASK-367: a weapon imbuing assigns its element to the whole hit and adds no damage fraction.");
             Assert.That(GemImbuingRules.ElementalResistanceCap, Is.EqualTo(0.75f));
             Assert.That(GemImbuingRules.VulnerableAffinityMultiplier, Is.EqualTo(2f));
             Assert.That(GemImbuingRules.NormalAffinityMultiplier, Is.EqualTo(1f));

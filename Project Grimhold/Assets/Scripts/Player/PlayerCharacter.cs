@@ -539,19 +539,15 @@ public sealed class PlayerCharacter : CharacterBase, IManaReceiver
     }
 
     /// <summary>
-    /// The elemental part of an imbued weapon hit against a player (PvP included): no innate affinity (x1) and the resistance of
-    /// the equipped imbued Helmet, Armor, Gloves, Boots and shield of the active Weapon Set for the hit's element, combined
-    /// multiplicatively and capped at 75% (Doc 25 section 10, TASK-348 assumptions A2 and A3). The equipment defense, the gem
-    /// protection, the shield block and the passive multiplier above never reduce it. A resistance that cannot resolve was already
-    /// reported by the Equipment controller, so no resistance applies rather than a default one.
+    /// The multiplier of an imbued weapon hit against a player (PvP included): no innate affinity (x1) and the resistance of the
+    /// equipped imbued Helmet, Armor, Gloves, Boots and shield of the active Weapon Set for the hit's element, combined
+    /// multiplicatively and capped at 75% (Doc 25 section 10, TASK-348 assumptions A2 and A3, TASK-367). It scales the whole hit
+    /// before the equipment defense, the gem protection, the shield block and the passive multiplier above, which then act once on the
+    /// adjusted amount. A resistance that cannot resolve was already reported by the Equipment controller, so no resistance applies
+    /// rather than a default one.
     /// </summary>
-    protected override float CalculateElementalDamage(in DamageRequest request)
+    protected override float ResolveElementalMultiplier(in DamageRequest request)
     {
-        if (!request.HasElementalComponent)
-        {
-            return 0f;
-        }
-
         float resistance = 0f;
         if (_equipmentController != null &&
             !_equipmentController.TryGetElementalResistance(request.ElementalElement, out resistance))
@@ -559,7 +555,7 @@ public sealed class PlayerCharacter : CharacterBase, IManaReceiver
             resistance = 0f;
         }
 
-        return ElementalDamageRules.Resolve(request, ElementalDamageRules.NormalAffinityMultiplier, resistance);
+        return ElementalDamageRules.GetMultiplier(ElementalDamageRules.NormalAffinityMultiplier, resistance);
     }
 
     protected override bool TryInterceptFatalDamage(in DamageRequest request)

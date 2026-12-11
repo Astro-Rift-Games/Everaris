@@ -4,7 +4,7 @@ using UnityEngine;
 /// <summary>
 /// The affinity of an enemy against each of the four elements (Doc 25 section 10, TASK-348 S4): serialized configuration on the
 /// enemy, Normal for every element until Game Design assigns values (GD-28, FIX-162). An enemy has affinity only: its resistance
-/// term is always zero.
+/// term is always zero. The profile answers the multiplier the whole imbued hit takes (TASK-367), never a damage amount.
 /// </summary>
 [Serializable]
 public struct ElementalAffinityProfile
@@ -33,6 +33,13 @@ public struct ElementalAffinityProfile
         _ => ElementalAffinity.Normal
     };
 
+    /// <summary>
+    /// The multiplier an imbued hit of this element takes on this enemy (Doc 25 section 10): its affinity multiplier, with no
+    /// resistance term (enemies have none). No element and an undefined affinity read as Normal (x1).
+    /// </summary>
+    public readonly float GetMultiplier(ImbueElement element) =>
+        ElementalDamageRules.GetMultiplier(ElementalDamageRules.GetAffinityMultiplier(GetAffinity(element)), 0f);
+
     /// <summary>Whether every element holds a defined affinity; an undefined one is a configuration error.</summary>
     public readonly bool TryValidate(out string error)
     {
@@ -44,26 +51,6 @@ public struct ElementalAffinityProfile
 
         error = null;
         return true;
-    }
-
-    /// <summary>
-    /// The elemental damage this profile lets through for one hit: the request's elemental base times the affinity multiplier, floored
-    /// (no resistance, enemies have none). <paramref name="isImmuneToHitByState"/> is true when the enemy's current state makes it
-    /// immune to the hit's damage type (the base part resolves to zero for a positive amount, as the Specter rules do while it is
-    /// incorporeal or fading): the elemental component is then zero too, so an imbued weapon cannot bypass a state immunity
-    /// (TASK-348 assumption A4).
-    /// </summary>
-    public readonly float ResolveDamage(in DamageRequest request, bool isImmuneToHitByState)
-    {
-        if (!request.HasElementalComponent || isImmuneToHitByState)
-        {
-            return 0f;
-        }
-
-        return ElementalDamageRules.Resolve(
-            request,
-            ElementalDamageRules.GetAffinityMultiplier(GetAffinity(request.ElementalElement)),
-            0f);
     }
 
     private static bool IsDefined(ElementalAffinity affinity) => Enum.IsDefined(typeof(ElementalAffinity), affinity);

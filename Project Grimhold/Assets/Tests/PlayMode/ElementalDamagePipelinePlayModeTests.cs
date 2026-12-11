@@ -14,11 +14,13 @@ using Object = UnityEngine.Object;
 namespace Tests.PlayMode.Combat
 {
     /// <summary>
-    /// TASK-348 S3 and S4 through the real avatar and the real enemy, on the State Authority: an imbued weapon hit applies the mitigated
-    /// base part plus a separate elemental part that no defense layer reduces; the same request without an imbuing applies exactly
-    /// what it always did. The hit is a <see cref="DamageRequest"/> carrying an element, as the weapon wiring builds it (the interim weapon percent is 12%, the defensive resistance 15% per piece).
+    /// TASK-367 S1 to S5 through the real avatar and the real enemy, on the State Authority: an imbued weapon hit has no extra damage
+    /// component. The target scales the whole hit by its affinity and its elemental resistance first, then the existing mitigation chain
+    /// (defense, gem protection, shield, passive multiplier) runs once on that adjusted amount; the damage type never changes, and the
+    /// same request without an imbuing applies exactly what it always did. The hit is a <see cref="DamageRequest"/> carrying an element,
+    /// as the weapon wiring builds it (the defensive resistance is 15% per piece, a fixed value).
     /// The fixture mirrors <c>GemCombatEffectsPlayModeTests</c> (player) and <c>KillExperienceSourcePlayModeTests</c> (enemy).
-    /// Hits of 40 keep every test well inside the player's Health; each test heals between hits.
+    /// Hits stay well inside the player's Health; each test heals between hits.
     /// </summary>
     public sealed class ElementalDamagePipelinePlayModeTests
     {
@@ -63,64 +65,70 @@ namespace Tests.PlayMode.Combat
             EquipmentTestContent.Cleanup();
         }
 
-        // ---- the player: base part plus elemental part ----
+        // ---- the player: S1, the imbuing adds no damage ----
 
         [UnityTest]
-        public IEnumerator AnImbuedHit_AppliesTheMitigatedBasePart_PlusAnElementalPartThatTheDefenseDoesNotReduce()
+        public IEnumerator AnImbuedHit_AgainstAPlayerWithoutResistance_DealsExactlyWhatThePlainHitDeals_FractionsIncluded()
+        {
+            yield return StartRaidPlayer();
+            yield return SyncInventory(Array.Empty<LootEntry>());
+
+            // No armor and no resistance: a player has no innate affinity (PvP included), so the multiplier is 1 and the hit is not touched.
+            // 34.5 is a fractional hit: nothing in the imbued path may floor or round it.
+            DamageResult plain = Apply(34.5f, ImbueElement.None);
+            Heal();
+            DamageResult fire = Apply(34.5f, ImbueElement.Fire);
+            Heal();
+            DamageResult toxic = Apply(34.5f, ImbueElement.Toxic);
+
+            Assert.That(plain.AppliedDamage, Is.EqualTo(34.5f).Within(0.001f), "Precondition: the plain hit lands whole.");
+            Assert.That(fire.AppliedDamage, Is.EqualTo(plain.AppliedDamage), "S1: Fire, no resistance, no extra component.");
+            Assert.That(toxic.AppliedDamage, Is.EqualTo(plain.AppliedDamage));
+            Assert.That(fire.IsFatal, Is.False);
+        }
+
+        [UnityTest]
+        public IEnumerator AnImbuedHit_ThroughTheEquipmentDefense_AppliesTheDefenseOnce_LikeThePlainHit()
         {
             yield return StartRaidPlayer();
             yield return SyncInventory(new[] { new LootEntry(_helmet.LootId, 1) });
             yield return EquipPlain(_helmet, EquipmentSlot.Helmet);
 
-            // The helmet defends 10 physical (constant 100): 40 -> floor(36.36) = 36. The imbuing is 12% of the hit's own 40 = floor(4.8) = 4,
-            // a player has no innate affinity (PvP included) and no resistance here: 36 + 4, not 40 x defense.
-            float before = _character.Health;
+            // The helmet defends 10 physical (constant 100): 40 -> floor(36.36) = 36, imbued or not: no x1 imbuing bypasses or doubles it.
+            DamageResult plain = Apply(40f, ImbueElement.None);
+            Heal();
+            float full = _character.Health;
             DamageResult imbued = Apply(40f, ImbueElement.Fire);
 
-            Assert.That(imbued.AppliedDamage, Is.EqualTo(40f), "The total is the base part plus the elemental part.");
-            Assert.That(imbued.ElementalDamage, Is.EqualTo(4f));
-            Assert.That(imbued.RemainingHealth, Is.EqualTo(before - 40f));
-            Assert.That(_character.Health, Is.EqualTo(before - 40f));
+            Assert.That(plain.AppliedDamage, Is.EqualTo(36f).Within(0.001f), "floor(40 x 100 / 110): the equipment defense alone.");
+            Assert.That(imbued.AppliedDamage, Is.EqualTo(plain.AppliedDamage));
+            Assert.That(imbued.RemainingHealth, Is.EqualTo(full - plain.AppliedDamage));
             Assert.That(imbued.IsFatal, Is.False);
-        }
-
-        [UnityTest]
-        public IEnumerator TheSameHitWithoutAnImbuing_AppliesExactlyThePreviousDamage()
-        {
-            yield return StartRaidPlayer();
-            yield return SyncInventory(new[] { new LootEntry(_helmet.LootId, 1) });
-            yield return EquipPlain(_helmet, EquipmentSlot.Helmet);
-
-            DamageResult plain = Apply(40f, ImbueElement.None);
-
-            Assert.That(plain.AppliedDamage, Is.EqualTo(36f), "floor(40 x 100 / 110): the equipment defense alone.");
-            Assert.That(plain.ElementalDamage, Is.Zero);
 
             Heal();
-            Assert.That(Apply(40f, DamageType.TrueDamage, ImbueElement.None).AppliedDamage, Is.EqualTo(40f), "True damage bypasses every layer.");
+            Assert.That(Apply(40f, DamageType.TrueDamage, ImbueElement.None).AppliedDamage, Is.EqualTo(40f).Within(0.001f), "True damage bypasses every layer.");
         }
 
         [UnityTest]
-        public IEnumerator AHitThatTheBasePartFullyMitigates_StillAppliesItsElementalPart()
+        public IEnumerator AnImbuedHitThatTheDefenseFullyMitigates_StaysFullyMitigated_AsThePlainHit()
         {
             yield return StartRaidPlayer();
             yield return SyncInventory(new[] { new LootEntry(_wallHelmet.LootId, 1) });
             yield return EquipPlain(_wallHelmet, EquipmentSlot.Helmet);
 
-            // 1000 physical defense: 10 -> floor(10 x 100 / 1100) = 0. The imbuing component is floor(1.2) = 1 and lands anyway.
+            // 1000 physical defense: 10 -> floor(10 x 100 / 1100) = 0 for the plain hit, and the imbuing no longer adds a component that lands anyway.
             Assert.That(Apply(10f, ImbueElement.None).AppliedDamage, Is.Zero, "Precondition: the plain hit is fully mitigated.");
             Heal();
             DamageResult imbued = Apply(10f, ImbueElement.Fire);
 
             Assert.That(imbued.IsApplied, Is.True);
-            Assert.That(imbued.AppliedDamage, Is.EqualTo(1f));
-            Assert.That(imbued.ElementalDamage, Is.EqualTo(1f));
+            Assert.That(imbued.AppliedDamage, Is.Zero);
         }
 
-        // ---- the player: resistance from the equipped imbued pieces (A2, A3) ----
+        // ---- the player: S3, the resistance reduces the hit before the defense, and the defense applies once (A2, A3) ----
 
         [UnityTest]
-        public IEnumerator AnImbuedArmorPiece_ReducesTheElementalPartOfItsElementOnly()
+        public IEnumerator AnImbuedArmorPiece_ResistsItsElementOnly_BeforeTheDefense_AndTheDefenseAppliesOnce()
         {
             yield return StartRaidPlayer();
             yield return SyncInventory(Array.Empty<LootEntry>());
@@ -132,15 +140,38 @@ namespace Tests.PlayMode.Combat
             Assert.That(_equipment.TryGetElementalResistance(ImbueElement.Ice, out float ice), Is.True);
             Assert.That(ice, Is.Zero);
 
-            // 50 physical through the helmet: floor(45.45) = 45 base, elemental 12% of 50 = 6. Fire x (1 - 0.15) = floor(5.1) = 5;
-            // the Ice hit has no resistance: 6.
+            // 50 physical through the 10-defense helmet (constant 100). Resistance first, defense once on the result:
+            //   Fire: 50 x 0.85 = 42.5 -> floor(42.5 x 100 / 110) = floor(38.64) = 38.
+            // The wrong orders and models each give another number: defense then resistance 45 x 0.85 = 38.25, the defense twice
+            // floor(38 x 100 / 110) = 34, and the old additive component 45 + 5 = 50.
             DamageResult fireHit = Apply(50f, ImbueElement.Fire);
-            Assert.That(fireHit.ElementalDamage, Is.EqualTo(5f));
-            Assert.That(fireHit.AppliedDamage, Is.EqualTo(50f));
+            Assert.That(fireHit.AppliedDamage, Is.EqualTo(38f).Within(0.001f));
             Heal();
+
+            // Ice is not resisted by a Fire piece: the plain defended amount, floor(45.45) = 45.
             DamageResult iceHit = Apply(50f, ImbueElement.Ice);
-            Assert.That(iceHit.ElementalDamage, Is.EqualTo(6f));
-            Assert.That(iceHit.AppliedDamage, Is.EqualTo(51f));
+            Assert.That(iceHit.AppliedDamage, Is.EqualTo(45f).Within(0.001f));
+            Heal();
+            Assert.That(Apply(50f, ImbueElement.None).AppliedDamage, Is.EqualTo(45f).Within(0.001f), "The plain twin.");
+        }
+
+        [UnityTest]
+        public IEnumerator AnImbuedMagicalHit_StaysMagical_SoItMeetsTheMagicalDefense()
+        {
+            yield return StartRaidPlayer();
+            yield return SyncInventory(Array.Empty<LootEntry>());
+            EquipmentUnitNetworkData fireHelmet = PieceRecord(GemSocketPieceKind.Helmet, ImbueElement.Fire);
+            yield return ReceiveUnit(_helmet, fireHelmet);
+            yield return EquipFromBackpack(_helmet, EquipmentSlot.Helmet, FindUnitSlot(_helmet, fireHelmet));
+
+            // The helmet has 1 magical defense (constant 100) and 10 physical. S4: the type of the hit does not change.
+            //   Ice (unresisted): floor(50 x 100 / 101) = 49, the magical defense; the physical one would give 45, true damage 50.
+            //   Fire: 42.5 -> floor(42.5 x 100 / 101) = floor(42.08) = 42.
+            Assert.That(Apply(50f, DamageType.Magical, ImbueElement.Ice).AppliedDamage, Is.EqualTo(49f).Within(0.001f));
+            Heal();
+            Assert.That(Apply(50f, DamageType.Magical, ImbueElement.Fire).AppliedDamage, Is.EqualTo(42f).Within(0.001f));
+            Heal();
+            Assert.That(Apply(50f, DamageType.Magical, ImbueElement.None).AppliedDamage, Is.EqualTo(49f).Within(0.001f), "The plain twin.");
         }
 
         [UnityTest]
@@ -164,10 +195,12 @@ namespace Tests.PlayMode.Combat
             Assert.That(_equipment.TryGetElementalResistance(ImbueElement.Toxic, out float toxic), Is.True);
             Assert.That(toxic, Is.Zero, "The Set B shield is not.");
 
-            // No armor: the base part is the 50 itself. Ice: floor(6 x 0.85) = 5; Toxic is not resisted: 6.
-            Assert.That(Apply(50f, ImbueElement.Ice).ElementalDamage, Is.EqualTo(5f));
+            // No armor and no block in progress, so the shield defends nothing else. Ice: 50 x 0.85 = 42.5; Toxic is not resisted: 50.
+            float iceDamage = Apply(50f, ImbueElement.Ice).AppliedDamage;
             Heal();
-            Assert.That(Apply(50f, ImbueElement.Toxic).ElementalDamage, Is.EqualTo(6f));
+            float toxicDamage = Apply(50f, ImbueElement.Toxic).AppliedDamage;
+            Assert.That(iceDamage, Is.EqualTo(42.5f).Within(0.01f));
+            Assert.That(toxicDamage, Is.EqualTo(50f).Within(0.001f));
         }
 
         [UnityTest]
@@ -181,56 +214,53 @@ namespace Tests.PlayMode.Combat
             Assert.That(fire, Is.Zero);
         }
 
-        // ---- the player: friendly fire, fatal interception and the Downed path use the total ----
+        // ---- the player: friendly fire, fatal interception and the Downed path take the adjusted hit ----
 
         [UnityTest]
-        public IEnumerator TheFriendlyFireClamp_AppliesToTheTotal_AndTheElementalPartIsWhatLandsBeyondTheBase()
+        public IEnumerator TheFriendlyFireClamp_StillKeepsOneHealth_OnAnImbuedHit()
         {
             yield return StartRaidPlayer();
             yield return SyncInventory(Array.Empty<LootEntry>());
             float health = _character.Health;
-            Assert.That(health, Is.GreaterThan(40f), "Precondition for the expected split below.");
 
-            // No armor: base = amount = Health - 5. The imbuing adds floor(0.12 x amount) >= 4. The ally clamp keeps 1 Health, so only
-            // Health - 1 lands: 4 beyond the base part, which is the elemental part that was applied.
-            DamageResult result = _character.ApplyDamage(new DamageRequest(new EntityId(-1), _character.Id, health - 5f,
+            DamageResult result = _character.ApplyDamage(new DamageRequest(new EntityId(-1), _character.Id, health + 300f,
                 DamageType.TrueDamage, Vector2.right, _character.transform.position, _runner.Tick, isAllyDirectDamage: true,
                 elementalElement: ImbueElement.Fire));
 
             Assert.That(result.IsApplied, Is.True, result.FailureReason.ToString());
             Assert.That(result.AppliedDamage, Is.EqualTo(health - 1f));
-            Assert.That(result.ElementalDamage, Is.EqualTo(4f));
             Assert.That(_character.Health, Is.EqualTo(1f));
             Assert.That(result.IsFatal, Is.False, "An ally hit never defeats.");
         }
 
         [UnityTest]
-        public IEnumerator AFatalImbuedHit_IsInterceptedWithTheTotal_AndTheDownedReserveTakesTheNextOne()
+        public IEnumerator AFatalImbuedHit_IsIntercepted_AndTheDownedReserveTakesTheResistedHit()
         {
             yield return StartRaidPlayer();
             yield return SyncInventory(Array.Empty<LootEntry>());
+            EquipmentUnitNetworkData fireHelmet = PieceRecord(GemSocketPieceKind.Helmet, ImbueElement.Fire);
+            yield return ReceiveUnit(_helmet, fireHelmet);
+            yield return EquipFromBackpack(_helmet, EquipmentSlot.Helmet, FindUnitSlot(_helmet, fireHelmet));
             float health = _character.Health;
-            Assert.That(health, Is.GreaterThan(40f), "Precondition for the expected split below.");
 
-            // Base = Health - 3 (no armor, true damage), the imbuing adds at least 3: the total reaches Health and Downed intercepts.
-            DamageResult fatal = _character.ApplyDamage(new DamageRequest(new EntityId(-1), _character.Id, health - 3f,
+            // True damage bypasses the defense, not the elemental multiplier of the imbuing (production weapon hits are physical or magical,
+            // so this is only a fixture to reach the Downed path with an exact number): Health + 50 resisted to 0.85 x is still fatal.
+            DamageResult fatal = _character.ApplyDamage(new DamageRequest(new EntityId(-1), _character.Id, health + 300f,
                 DamageType.TrueDamage, Vector2.right, _character.transform.position, _runner.Tick,
                 elementalElement: ImbueElement.Fire));
 
             Assert.That(fatal.IsApplied, Is.True, fatal.FailureReason.ToString());
             Assert.That(fatal.IsFatal, Is.False, "The defeat was deferred to Downed.");
             Assert.That(fatal.AppliedDamage, Is.EqualTo(health));
-            Assert.That(fatal.ElementalDamage, Is.EqualTo(3f));
             Assert.That(_character.IsDowned, Is.True);
 
-            // Downed: the reserve takes the total of the next hit, elemental part included (10 + floor(1.2) = 11).
-            DamageResult downed = _character.ApplyDamage(new DamageRequest(new EntityId(-1), _character.Id, 10f,
+            // Downed: the reserve takes the adjusted amount of the next hit, 20 x 0.85 = 17.
+            DamageResult downed = _character.ApplyDamage(new DamageRequest(new EntityId(-1), _character.Id, 20f,
                 DamageType.TrueDamage, Vector2.right, _character.transform.position, _runner.Tick,
                 elementalElement: ImbueElement.Fire));
 
             Assert.That(downed.IsApplied, Is.True, downed.FailureReason.ToString());
-            Assert.That(downed.AppliedDamage, Is.EqualTo(11f));
-            Assert.That(downed.ElementalDamage, Is.EqualTo(1f));
+            Assert.That(downed.AppliedDamage, Is.EqualTo(17f).Within(0.001f));
         }
 
         [UnityTest]
@@ -240,22 +270,20 @@ namespace Tests.PlayMode.Combat
             yield return SyncInventory(Array.Empty<LootEntry>());
             float health = _character.Health;
 
-            // Friendly-fire clamp: the same hit without an imbuing lands Health - 1 and carries no elemental part.
-            DamageResult ally = _character.ApplyDamage(new DamageRequest(new EntityId(-1), _character.Id, health + 50f,
+            // Friendly-fire clamp: the same hit without an imbuing lands Health - 1.
+            DamageResult ally = _character.ApplyDamage(new DamageRequest(new EntityId(-1), _character.Id, health + 300f,
                 DamageType.TrueDamage, Vector2.right, _character.transform.position, _runner.Tick, isAllyDirectDamage: true));
             Assert.That(ally.IsApplied, Is.True, ally.FailureReason.ToString());
             Assert.That(ally.AppliedDamage, Is.EqualTo(health - 1f));
-            Assert.That(ally.ElementalDamage, Is.Zero);
             Assert.That(ally.IsFatal, Is.False);
             Heal();
 
-            // Fatal interception: the total is the base part, Downed intercepts and the whole Health was applied.
-            DamageResult fatal = _character.ApplyDamage(new DamageRequest(new EntityId(-1), _character.Id, health + 50f,
+            // Fatal interception: Downed intercepts and the whole Health was applied.
+            DamageResult fatal = _character.ApplyDamage(new DamageRequest(new EntityId(-1), _character.Id, health + 300f,
                 DamageType.TrueDamage, Vector2.right, _character.transform.position, _runner.Tick));
             Assert.That(fatal.IsApplied, Is.True, fatal.FailureReason.ToString());
             Assert.That(fatal.IsFatal, Is.False);
             Assert.That(fatal.AppliedDamage, Is.EqualTo(health));
-            Assert.That(fatal.ElementalDamage, Is.Zero);
             Assert.That(_character.IsDowned, Is.True);
 
             // Downed reserve: exactly the 10 of the hit.
@@ -263,43 +291,65 @@ namespace Tests.PlayMode.Combat
                 DamageType.TrueDamage, Vector2.right, _character.transform.position, _runner.Tick));
             Assert.That(downed.IsApplied, Is.True, downed.FailureReason.ToString());
             Assert.That(downed.AppliedDamage, Is.EqualTo(10f));
-            Assert.That(downed.ElementalDamage, Is.Zero);
         }
 
-        // ---- the enemy: affinity (S4) ----
+        // ---- the enemy: S2, the affinity scales the whole hit before the mitigations ----
 
         [UnityTest]
-        public IEnumerator AnEnemy_TakesTheElementalPartByItsAffinity_AndNormalByDefault()
+        public IEnumerator AnEnemy_TakesTheWholeHitByItsAffinity_AndNormalByDefault()
         {
             yield return StartEnemyRunner();
             NetworkObject slime = SpawnEnemy(GreenSlimePrefabGuid, Vector3.zero);
             var enemy = slime.GetComponent<EnemyCharacter>();
-            Assert.That(enemy.Health, Is.GreaterThan(60f), "Precondition: the hits below total at most 49.");
+            Assert.That(enemy.Health, Is.GreaterThan(60f), "Precondition: the hits below total at most 60.");
 
-            // An untouched prefab reads Normal for every element: 40 + floor(4.8) = 44. No physical defense on an enemy.
-            DamageResult normal = ApplyToEnemy(enemy, 40f, ImbueElement.Fire);
-            Assert.That(normal.AppliedDamage, Is.EqualTo(44f));
-            Assert.That(normal.ElementalDamage, Is.EqualTo(4f));
+            // An untouched prefab reads Normal for every element (D5): the imbued hit deals what the plain one does. No physical defense on an enemy.
+            DamageResult plain = ApplyToEnemy(enemy, 30f, ImbueElement.None);
+            Heal(enemy);
+            DamageResult normal = ApplyToEnemy(enemy, 30f, ImbueElement.Fire);
+            Assert.That(plain.AppliedDamage, Is.EqualTo(30f), "Precondition: the plain hit.");
+            Assert.That(normal.AppliedDamage, Is.EqualTo(30f), "S1: Normal x1, nothing added.");
+
+            // S1 with a fractional hit on the enemy path too: 34.5 imbued deals exactly what 34.5 plain deals.
+            Heal(enemy);
+            DamageResult plainFraction = ApplyToEnemy(enemy, 34.5f, ImbueElement.None);
+            Heal(enemy);
+            DamageResult normalFraction = ApplyToEnemy(enemy, 34.5f, ImbueElement.Fire);
+            Assert.That(plainFraction.AppliedDamage, Is.EqualTo(34.5f).Within(0.001f), "Precondition: the plain fractional hit lands whole.");
+            Assert.That(normalFraction.AppliedDamage, Is.EqualTo(plainFraction.AppliedDamage));
 
             var profile = new ElementalAffinityProfile(
                 ElementalAffinity.Vulnerable, ElementalAffinity.Resistant, ElementalAffinity.Immune, ElementalAffinity.Normal);
             SetField(enemy, "_elementalAffinity", profile);
 
             Heal(enemy);
-            DamageResult vulnerable = ApplyToEnemy(enemy, 40f, ImbueElement.Fire);
-            Assert.That(vulnerable.ElementalDamage, Is.EqualTo(9f), "floor(4.8 x 2)");
-            Assert.That(vulnerable.AppliedDamage, Is.EqualTo(49f));
+            Assert.That(ApplyToEnemy(enemy, 30f, ImbueElement.Fire).AppliedDamage, Is.EqualTo(60f), "S2: Vulnerable x2 is the whole hit doubled.");
             Heal(enemy);
-            DamageResult resistant = ApplyToEnemy(enemy, 40f, ImbueElement.Ice);
-            Assert.That(resistant.ElementalDamage, Is.EqualTo(2f), "floor(4.8 x 0.5)");
-            Assert.That(resistant.AppliedDamage, Is.EqualTo(42f));
+            Assert.That(ApplyToEnemy(enemy, 30f, ImbueElement.Ice).AppliedDamage, Is.EqualTo(15f), "S2: Resistant halves it.");
             Heal(enemy);
-            DamageResult immune = ApplyToEnemy(enemy, 40f, ImbueElement.Lightning);
-            Assert.That(immune.ElementalDamage, Is.Zero, "Immune x0");
-            Assert.That(immune.AppliedDamage, Is.EqualTo(40f), "The base part is untouched by the affinity.");
+            Assert.That(ApplyToEnemy(enemy, 30f, ImbueElement.Toxic).AppliedDamage, Is.EqualTo(30f), "Normal x1");
             Heal(enemy);
-            DamageResult toxic = ApplyToEnemy(enemy, 40f, ImbueElement.Toxic);
-            Assert.That(toxic.ElementalDamage, Is.EqualTo(4f), "Normal x1");
+            // A fractional hit keeps its fraction through the affinity: 31 x 0.5.
+            Assert.That(ApplyToEnemy(enemy, 31f, ImbueElement.Ice).AppliedDamage, Is.EqualTo(15.5f).Within(0.001f));
+        }
+
+        [UnityTest]
+        public IEnumerator AnEnemyImmuneToTheElement_AcceptsTheHit_AndTakesNothing()
+        {
+            yield return StartEnemyRunner();
+            NetworkObject slime = SpawnEnemy(GreenSlimePrefabGuid, Vector3.zero);
+            var enemy = slime.GetComponent<EnemyCharacter>();
+            SetField(enemy, "_elementalAffinity", new ElementalAffinityProfile(default, default, ElementalAffinity.Immune, default));
+            float before = enemy.Health;
+
+            DamageResult immune = ApplyToEnemy(enemy, 30f, ImbueElement.Lightning);
+
+            Assert.That(immune.IsApplied, Is.True, "Immune x0 is an accepted, fully mitigated hit (D3).");
+            Assert.That(immune.FailureReason, Is.EqualTo(DamageFailureReason.None));
+            Assert.That(immune.AppliedDamage, Is.Zero);
+            Assert.That(immune.IsFatal, Is.False);
+            Assert.That(immune.RemainingHealth, Is.EqualTo(before));
+            Assert.That(enemy.Health, Is.EqualTo(before));
         }
 
         [UnityTest]
@@ -309,13 +359,12 @@ namespace Tests.PlayMode.Combat
             NetworkObject slime = SpawnEnemy(GreenSlimePrefabGuid, Vector3.zero);
             var enemy = slime.GetComponent<EnemyCharacter>();
             SetField(enemy, "_elementalAffinity", new ElementalAffinityProfile(
-                ElementalAffinity.Vulnerable, ElementalAffinity.Vulnerable, ElementalAffinity.Vulnerable, ElementalAffinity.Vulnerable));
+                ElementalAffinity.Immune, ElementalAffinity.Immune, ElementalAffinity.Immune, ElementalAffinity.Immune));
             float before = enemy.Health;
 
             DamageResult result = ApplyToEnemy(enemy, 40f, ImbueElement.None);
 
-            Assert.That(result.AppliedDamage, Is.EqualTo(40f));
-            Assert.That(result.ElementalDamage, Is.Zero);
+            Assert.That(result.AppliedDamage, Is.EqualTo(40f), "S5: the affinity never touches a plain hit, not even an Immune one.");
             Assert.That(result.RemainingHealth, Is.EqualTo(before - 40f));
         }
 

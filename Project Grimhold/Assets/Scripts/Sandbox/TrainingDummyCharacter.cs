@@ -3,7 +3,7 @@ using UnityEngine;
 
 /// <summary>
 /// Dev-only invulnerable target for ability testing. It accepts damage requests and
-/// reports the mitigated amount (elemental part included, Normal affinity) as applied, records them in <see cref="DamageLog"/>,
+/// reports the mitigated amount (an imbued hit adjusted with Normal affinity, x1) as applied, records them in <see cref="DamageLog"/>,
 /// but never changes Health and never dies.
 /// </summary>
 [DisallowMultipleComponent]
@@ -23,8 +23,7 @@ public sealed class TrainingDummyCharacter : CharacterBase, IAbilityEnemyTarget
         float mitigatedDamage,
         out DamageResult result)
     {
-        // The total includes the elemental part of an imbued weapon hit, resolved with the dummy's Normal affinity.
-        DamageLog.Record(mitigatedDamage, CalculateElementalDamage(request));
+        DamageLog.Record(mitigatedDamage);
         result = new DamageResult(Id, true, mitigatedDamage, Health, false, DamageFailureReason.None);
         return true;
     }

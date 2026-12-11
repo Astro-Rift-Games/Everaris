@@ -20,11 +20,8 @@ public static class GemImbuingRules
     /// <summary>Resistance to its element that each active imbued shield or armor piece gives (Doc 25 section 10).</summary>
     public const float DefensiveImbueResistance = 0.15f;
 
-    /// <summary>
-    /// Interim elemental damage fraction of an imbued weapon hit: the fraction every imbuing already had since TASK-362 made the
-    /// elemental gems single-sized. The weapon formula belongs to TASK-367, which replaces this constant.
-    /// </summary>
-    public const float WeaponImbueDamagePercent = 0.12f;
+    // A weapon imbuing has no damage percent (TASK-367): it assigns the element to the whole hit and adds nothing. The target scales
+    // the hit by the affinity and resistance below (ElementalDamageRules).
 
     // Resistances combine multiplicatively and are capped (Doc 25 section 10).
     public const float ElementalResistanceCap = 0.75f;

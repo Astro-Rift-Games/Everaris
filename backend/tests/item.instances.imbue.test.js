@@ -143,7 +143,7 @@ test('the schema constants and the imbuing config: element tokens from the catal
   assert.equal(imbuing.IMBUE_GOLD_COST, 350);
   assert.equal(imbuing.IMBUE_OBJECT_VALUE, 180);
   assert.equal(imbuing.DEFENSIVE_IMBUE_RESISTANCE, 0.15);
-  assert.equal(imbuing.WEAPON_IMBUE_DAMAGE_PERCENT, 0.12, 'interim weapon percent until TASK-367 redefines the weapon elemental damage');
+  assert.equal('WEAPON_IMBUE_DAMAGE_PERCENT' in imbuing, false, 'TASK-367: a weapon imbuing assigns the element to the whole hit and has no damage percent');
   assert.equal(imbuing.ELEMENTAL_RESISTANCE_CAP, 0.75);
   assert.deepEqual({ ...imbuing.AFFINITY_MULTIPLIER }, { vulnerable: 2, normal: 1, resistant: 0.5, immune: 0 });
   for (const removed of ['IMBUE_BY_GEM_SIZE', 'isImbueLevel', 'imbueLevelConfig']) assert.equal(removed in imbuing, false, `${removed} no longer exists: there are no imbuing levels`);

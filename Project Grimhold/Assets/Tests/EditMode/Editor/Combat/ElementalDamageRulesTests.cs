@@ -1,41 +1,23 @@
 #if UNITY_INCLUDE_TESTS
+using System;
 using NUnit.Framework;
+using ProjectGrimhold.Gameplay.Enemies.Specter;
 
 namespace Tests.EditMode.Combat
 {
     /// <summary>
-    /// TASK-348 S3 and S4, TASK-363 D3: the pure elemental damage rules. D_elem = floor(D_hit_base x percent x affinity x (1 - resistance)),
-    /// the floor of assumption A1. Imbuings have no levels: the percent is the single interim weapon constant (12%, until TASK-367
-    /// redefines the weapon damage). Expected values are written out literally and never computed by the rules under test.
+    /// TASK-367 S1 to S5, the pure rules of the whole-hit model (Doc 25 section 10): an imbued weapon hit has no extra component; its
+    /// amount becomes <c>D_adjusted = D_hit x affinity x (1 - resistance)</c> before the target's mitigations, and the damage type is
+    /// untouched. Expected values are written out literally and never computed by the rules under test. The order against the
+    /// target's mitigation chain is asserted where that chain lives, in <c>ElementalDamagePipelinePlayModeTests</c>.
     /// </summary>
     public sealed class ElementalDamageRulesTests
     {
-        // ---- the elemental base ------------------------------------------------------------------------------------------
-
-        [Test]
-        public void ElementalBase_IsTheHitAmountTimesTheInterimWeaponPercentage()
-        {
-            Assert.That(ElementalDamageRules.GetElementalBase(100f), Is.EqualTo(12f).Within(0.0001f));
-            Assert.That(ElementalDamageRules.GetElementalBase(25f), Is.EqualTo(3f).Within(0.0001f),
-                "The base is not rounded: the floor is the target's, after affinity and resistance.");
-            Assert.That(GemImbuingRules.WeaponImbueDamagePercent, Is.EqualTo(0.12f));
-        }
-
-        [TestCase(0f)]
-        [TestCase(-10f)]
-        [TestCase(float.NaN)]
-        [TestCase(float.PositiveInfinity)]
-        public void ElementalBase_OfAnInvalidHitAmount_IsZero(float amount) =>
-            Assert.That(ElementalDamageRules.GetElementalBase(amount), Is.Zero);
+        private static DamageRequest Hit(float amount, ImbueElement element, DamageType type = DamageType.Physical) =>
+            new(new EntityId(11), new EntityId(22), amount, type, UnityEngine.Vector2.right, UnityEngine.Vector2.zero, 1,
+                elementalElement: element);
 
         // ---- the affinity ----------------------------------------------------------------------------------------------------
-
-        [TestCase(ElementalAffinity.Vulnerable, 24f)]
-        [TestCase(ElementalAffinity.Normal, 12f)]
-        [TestCase(ElementalAffinity.Resistant, 6f)]
-        [TestCase(ElementalAffinity.Immune, 0f)]
-        public void Resolve_AppliesTheAffinityMultiplier_OfDoc25Section10(ElementalAffinity affinity, float expected) =>
-            Assert.That(ElementalDamageRules.Resolve(100f, ElementalDamageRules.GetAffinityMultiplier(affinity), 0f), Is.EqualTo(expected));
 
         [Test]
         public void TheAffinityMultipliers_AreTwo_One_Half_AndZero()
@@ -54,92 +36,134 @@ namespace Tests.EditMode.Combat
             Assert.That((int)ElementalAffinity.Normal, Is.Zero, "A prefab that never set the profile reads Normal for every element.");
         }
 
-        // ---- the floor ---------------------------------------------------------------------------------------------------------
+        // ---- the multiplier: affinity x (1 - resistance) --------------------------------------------------------------------------
 
-        [TestCase(9f, 1f)]    // 1.08
-        [TestCase(8f, 0f)]    // 0.96
-        [TestCase(37f, 4f)]   // 4.44
-        [TestCase(1f, 0f)]    // 0.12
-        public void Resolve_FloorsTheResult_NeverRoundsIt(float hit, float expected) =>
-            Assert.That(ElementalDamageRules.Resolve(hit, 1f, 0f), Is.EqualTo(expected));
+        [TestCase(2f, 0f, 2f)]    // Vulnerable
+        [TestCase(1f, 0f, 1f)]    // Normal, no resistance: the identity
+        [TestCase(0.5f, 0f, 0.5f)] // Resistant
+        [TestCase(0f, 0f, 0f)]    // Immune
+        public void GetMultiplier_OfAnAffinityAlone_IsTheAffinityMultiplier(float affinity, float resistance, float expected) =>
+            Assert.That(ElementalDamageRules.GetMultiplier(affinity, resistance), Is.EqualTo(expected));
 
-        [Test]
-        public void Resolve_NeverDropsAUnit_WhenTheDecimalProductIsAnExactInteger()
-        {
-            // Exact integers in decimal that a float or double product can leave a hair under.
-            Assert.That(ElementalDamageRules.Resolve(25f, 1f, 0f), Is.EqualTo(3f), "25 x 12%");
-            Assert.That(ElementalDamageRules.Resolve(50f, 1f, 0f), Is.EqualTo(6f), "50 x 12%");
-            Assert.That(ElementalDamageRules.Resolve(25f, 2f, 0f), Is.EqualTo(6f), "25 x 12% x 2");
-            Assert.That(ElementalDamageRules.Resolve(100f, 1f, 0.5f), Is.EqualTo(6f), "100 x 12% x 50%");
-        }
+        [TestCase(0.5f, 0.5f)]
+        [TestCase(0.75f, 0.25f)]
+        public void GetMultiplier_OfAResistanceAlone_IsOneMinusTheResistance(float resistance, float expected) =>
+            Assert.That(ElementalDamageRules.GetMultiplier(1f, resistance), Is.EqualTo(expected));
 
         [Test]
-        public void Resolve_MatchesExactIntegerArithmetic_ForEveryHitAmountAndAffinity()
-        {
-            // The same product in integers: amount x 12 x multiplier, over 100 (and 2 for the half multiplier).
-            for (int amount = 1; amount <= 400; amount++)
-            {
-                Assert.That(ElementalDamageRules.Resolve(amount, 1f, 0f), Is.EqualTo(amount * 12 / 100), $"{amount} Normal");
-                Assert.That(ElementalDamageRules.Resolve(amount, 2f, 0f), Is.EqualTo(amount * 12 * 2 / 100), $"{amount} Vulnerable");
-                Assert.That(ElementalDamageRules.Resolve(amount, 0.5f, 0f), Is.EqualTo(amount * 12 / 200), $"{amount} Resistant");
-                Assert.That(ElementalDamageRules.Resolve(amount, 0f, 0f), Is.Zero, $"{amount} Immune");
-            }
-        }
+        public void GetMultiplier_OfTheDefensiveImbuingResistance_IsEightyFivePercent() =>
+            Assert.That(ElementalDamageRules.GetMultiplier(1f, 0.15f), Is.EqualTo(0.85f).Within(0.000001f));
 
-        // ---- the resistance -------------------------------------------------------------------------------------------------------
-
-        [TestCase(0f, 12f)]
-        [TestCase(0.5f, 6f)]
-        [TestCase(0.75f, 3f)]
-        public void Resolve_ReducesTheResultByTheResistance(float resistance, float expected) =>
-            Assert.That(ElementalDamageRules.Resolve(100f, 1f, resistance), Is.EqualTo(expected));
-
-        [Test]
-        public void Resolve_ClampsAResistanceAboveTheCap_ToSeventyFivePercent() =>
-            Assert.That(ElementalDamageRules.Resolve(100f, 1f, 0.95f), Is.EqualTo(3f), "Never 0.6, never immune: the cap is 75%.");
+        [TestCase(0.95f)]
+        [TestCase(1f)]
+        [TestCase(5f)]
+        public void GetMultiplier_CapsTheResistanceAtSeventyFivePercent_NeverImmune(float resistance) =>
+            Assert.That(ElementalDamageRules.GetMultiplier(1f, resistance), Is.EqualTo(0.25f), "S3: the cap is 75%.");
 
         [TestCase(-0.5f)]
         [TestCase(float.NaN)]
-        public void Resolve_TreatsANegativeOrNonNumericResistance_AsNone(float resistance) =>
-            Assert.That(ElementalDamageRules.Resolve(100f, 1f, resistance), Is.EqualTo(12f));
+        public void GetMultiplier_TreatsANegativeOrNonNumericResistance_AsNone(float resistance) =>
+            Assert.That(ElementalDamageRules.GetMultiplier(1f, resistance), Is.EqualTo(1f));
 
         [Test]
-        public void Resolve_CombinesAffinityAndResistance_InOneProduct() =>
-            // 100 x 12% x 2 x (1 - 0.5) = 12
-            Assert.That(ElementalDamageRules.Resolve(100f, 2f, 0.5f), Is.EqualTo(12f));
-
-        // ---- zero and invalid inputs -------------------------------------------------------------------------------------------------
-
-        [TestCase(0f)]
-        [TestCase(-5f)]
-        [TestCase(float.NaN)]
-        [TestCase(float.PositiveInfinity)]
-        public void Resolve_OfAnInvalidHitAmount_IsZero(float hit) =>
-            Assert.That(ElementalDamageRules.Resolve(hit, 1f, 0f), Is.Zero);
+        public void GetMultiplier_CombinesAffinityAndResistance_InOneProduct() =>
+            // 2 x (1 - 0.5)
+            Assert.That(ElementalDamageRules.GetMultiplier(2f, 0.5f), Is.EqualTo(1f));
 
         [TestCase(-1f)]
         [TestCase(float.NaN)]
         [TestCase(float.PositiveInfinity)]
-        public void Resolve_OfAnInvalidAffinityMultiplier_IsZero(float multiplier) =>
-            Assert.That(ElementalDamageRules.Resolve(100f, multiplier, 0f), Is.Zero);
+        public void GetMultiplier_ReadsAnInvalidAffinityAsNormal_NeverAsImmune(float affinity)
+        {
+            // The whole hit rides on the multiplier now: a corrupt value must not erase it. Only a real Immune (0) does.
+            Assert.That(ElementalDamageRules.GetMultiplier(affinity, 0f), Is.EqualTo(1f));
+            Assert.That(ElementalDamageRules.GetMultiplier(affinity, 0.5f), Is.EqualTo(0.5f));
+        }
+
+        // ---- the adjusted hit -----------------------------------------------------------------------------------------------------
 
         [Test]
-        public void ARequestWithoutAnElementalComponent_ResolvesToZero()
+        public void ANormalAffinityWithoutResistance_LeavesTheAmountExactlyAsItWas_FractionalHitsIncluded()
         {
-            var plain = new DamageRequest(new EntityId(1), new EntityId(2), 100f, DamageType.Physical, UnityEngine.Vector2.right,
-                UnityEngine.Vector2.zero, 1);
+            // S1: no floor, no rounding. 34.5 comes out as 34.5 (and every other amount bit for bit).
+            float multiplier = ElementalDamageRules.GetMultiplier(1f, 0f);
+            Assert.That(multiplier, Is.EqualTo(1f));
+            foreach (float amount in new[] { 34.5f, 0.1f, 33.333f, 1f, 1e-3f, 12345.678f })
+            {
+                float adjusted = ElementalDamageRules.Adjust(Hit(amount, ImbueElement.Fire), multiplier).Amount;
 
-            Assert.That(ElementalDamageRules.Resolve(plain, 1f, 0f), Is.Zero);
+                Assert.That(BitConverter.SingleToInt32Bits(adjusted), Is.EqualTo(BitConverter.SingleToInt32Bits(amount)), amount.ToString("R"));
+            }
+        }
+
+        [TestCase(ElementalAffinity.Vulnerable, 60f)]
+        [TestCase(ElementalAffinity.Normal, 30f)]
+        [TestCase(ElementalAffinity.Resistant, 15f)]
+        [TestCase(ElementalAffinity.Immune, 0f)]
+        public void TheAffinity_ScalesTheWholeHit_OfDoc25Section10(ElementalAffinity affinity, float expected)
+        {
+            float multiplier = ElementalDamageRules.GetMultiplier(ElementalDamageRules.GetAffinityMultiplier(affinity), 0f);
+
+            Assert.That(ElementalDamageRules.Adjust(Hit(30f, ImbueElement.Ice), multiplier).Amount, Is.EqualTo(expected));
         }
 
         [Test]
-        public void ARequestWithAnElementalComponent_ResolvesFromItsOwnAmount()
+        public void TheAdjustment_DoesNotFloor_SoAHalvedOddHitKeepsItsFraction()
         {
-            var imbued = new DamageRequest(new EntityId(1), new EntityId(2), 100f, DamageType.Physical, UnityEngine.Vector2.right,
-                UnityEngine.Vector2.zero, 1, elementalElement: ImbueElement.Fire);
+            float resistant = ElementalDamageRules.GetMultiplier(0.5f, 0f);
 
-            Assert.That(ElementalDamageRules.Resolve(imbued, 1f, 0f), Is.EqualTo(12f));
-            Assert.That(ElementalDamageRules.Resolve(imbued, 2f, 0f), Is.EqualTo(24f));
+            Assert.That(ElementalDamageRules.Adjust(Hit(31f, ImbueElement.Fire), resistant).Amount, Is.EqualTo(15.5f));
+            Assert.That(ElementalDamageRules.Adjust(Hit(1f, ImbueElement.Fire), resistant).Amount, Is.EqualTo(0.5f), "A 1-point hit is not floored to nothing.");
+        }
+
+        [Test]
+        public void TheResistance_ReducesTheHitByOneMinusResistance_WithTheCap()
+        {
+            Assert.That(ElementalDamageRules.Adjust(Hit(100f, ImbueElement.Fire), ElementalDamageRules.GetMultiplier(1f, 0.5f)).Amount, Is.EqualTo(50f));
+            Assert.That(ElementalDamageRules.Adjust(Hit(100f, ImbueElement.Fire), ElementalDamageRules.GetMultiplier(1f, 0.75f)).Amount, Is.EqualTo(25f));
+            Assert.That(ElementalDamageRules.Adjust(Hit(100f, ImbueElement.Fire), ElementalDamageRules.GetMultiplier(1f, 0.95f)).Amount, Is.EqualTo(25f),
+                "Never 5, never immune: the cap is 75%.");
+        }
+
+        [Test]
+        public void TheDamageType_OfAnImbuedHit_NeverChanges()
+        {
+            foreach (DamageType type in new[] { DamageType.Physical, DamageType.Magical, DamageType.TrueDamage })
+            {
+                DamageRequest adjusted = ElementalDamageRules.Adjust(Hit(40f, ImbueElement.Toxic, type), 0.5f);
+
+                Assert.That(adjusted.DamageType, Is.EqualTo(type));
+                Assert.That(adjusted.Amount, Is.EqualTo(20f));
+                Assert.That(adjusted.ElementalElement, Is.EqualTo(ImbueElement.Toxic));
+            }
+        }
+
+        [Test]
+        public void AHitWithoutAnElementalComponent_IsNeverAdjusted_WhateverTheMultiplier()
+        {
+            DamageRequest plain = Hit(100f, ImbueElement.None);
+
+            Assert.That(ElementalDamageRules.Adjust(plain, 0f).Amount, Is.EqualTo(100f), "S5: Immune does not touch a plain hit.");
+            Assert.That(ElementalDamageRules.Adjust(plain, 2f).Amount, Is.EqualTo(100f));
+            Assert.That(ElementalDamageRules.Adjust(plain, 0.5f).Amount, Is.EqualTo(100f));
+        }
+
+        [TestCase(-1f)]
+        [TestCase(float.NaN)]
+        [TestCase(float.PositiveInfinity)]
+        public void AnInvalidMultiplier_LeavesTheHitAsItWas(float multiplier) =>
+            Assert.That(ElementalDamageRules.Adjust(Hit(40f, ImbueElement.Fire), multiplier).Amount, Is.EqualTo(40f));
+
+        // ---- the Specter state immunity holds on the adjusted hit --------------------------------------------------------------------
+
+        [TestCase(SpecterStateType.Persecucion, 0f)]     // incorporeal: the physical hit passes through, element or not
+        [TestCase(SpecterStateType.Desvanecimiento, 0f)] // fading: immune to everything
+        [TestCase(SpecterStateType.Canalizacion, 40f)]   // manifested: Vulnerable x2 of 20
+        public void ASpecter_KeepsItsStateImmunity_BecauseTheHitKeepsItsPhysicalType(SpecterStateType state, float expected)
+        {
+            DamageRequest adjusted = ElementalDamageRules.Adjust(Hit(20f, ImbueElement.Fire), 2f);
+
+            Assert.That(SpecterRules.CalculateMitigatedDamage(state, adjusted.Amount, adjusted.DamageType), Is.EqualTo(expected));
         }
 
         // ---- the validity of a component -----------------------------------------------------------------------------------------------
@@ -159,38 +183,13 @@ namespace Tests.EditMode.Combat
             // Fire is the first element: the presence check is the element, never a value that could be zero.
             foreach (ImbueElement element in new[] { ImbueElement.Fire, ImbueElement.Ice, ImbueElement.Lightning, ImbueElement.Toxic })
             {
-                var imbued = new DamageRequest(new EntityId(1), new EntityId(2), 100f, DamageType.Physical, UnityEngine.Vector2.right,
-                    UnityEngine.Vector2.zero, 1, elementalElement: element);
+                DamageRequest imbued = Hit(100f, element);
 
                 Assert.That(imbued.HasElementalComponent, Is.True, element.ToString());
                 Assert.That(imbued.ElementalElement, Is.EqualTo(element));
-                Assert.That(imbued.ElementalBase, Is.EqualTo(12f).Within(0.0001f), "The interim 12% of the hit's own amount.");
             }
 
-            var plain = new DamageRequest(new EntityId(1), new EntityId(2), 100f, DamageType.Physical, UnityEngine.Vector2.right, UnityEngine.Vector2.zero, 1);
-            Assert.That(plain.HasElementalComponent, Is.False);
-            Assert.That(plain.ElementalBase, Is.Zero);
-        }
-
-        // ---- the split of what was applied ----------------------------------------------------------------------------------------------
-
-        [TestCase(13f, 8f, 5f, 5f)]   // everything landed: the elemental part is the whole 5
-        [TestCase(10f, 8f, 5f, 2f)]   // Health ran out: the base part lands first, the elemental part takes the rest
-        [TestCase(8f, 8f, 5f, 0f)]    // only the base part landed
-        [TestCase(5f, 8f, 5f, 0f)]    // less than the base part landed
-        [TestCase(0f, 0f, 5f, 0f)]    // nothing landed
-        [TestCase(5f, 0f, 5f, 5f)]    // the base part was fully mitigated: it is all elemental
-        [TestCase(3f, 0f, 5f, 3f)]
-        [TestCase(13f, 8f, 0f, 0f)]   // no elemental damage
-        public void AppliedElementalPart_TakesWhatLandsBeyondTheBasePart(float applied, float baseDamage, float elemental, float expected) =>
-            Assert.That(ElementalDamageRules.AppliedElementalPart(applied, baseDamage, elemental), Is.EqualTo(expected).Within(0.0001f));
-
-        [Test]
-        public void AppliedElementalPart_NeverExceedsTheElementalDamage_OrTheAppliedTotal()
-        {
-            Assert.That(ElementalDamageRules.AppliedElementalPart(100f, 8f, 5f), Is.EqualTo(5f));
-            Assert.That(ElementalDamageRules.AppliedElementalPart(float.NaN, 8f, 5f), Is.Zero);
-            Assert.That(ElementalDamageRules.AppliedElementalPart(-4f, 8f, 5f), Is.Zero);
+            Assert.That(Hit(100f, ImbueElement.None).HasElementalComponent, Is.False);
         }
     }
 }

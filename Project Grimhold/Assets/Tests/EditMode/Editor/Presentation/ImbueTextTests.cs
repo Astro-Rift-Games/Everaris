@@ -34,28 +34,33 @@ namespace Tests.EditMode.Presentation
         public void Name_IsJustTheElement_BecauseAnImbuingHasNoLevel(ImbueElement element, string expected) =>
             Assert.That(ImbueText.Name(new EquipmentImbue(element)), Is.EqualTo(expected));
 
-        [TestCase(ImbueElement.Fire, "+12% de daño de Fuego", "+15% de resistencia a Fuego")]
-        [TestCase(ImbueElement.Ice, "+12% de daño de Hielo", "+15% de resistencia a Hielo")]
-        [TestCase(ImbueElement.Lightning, "+12% de daño de Electricidad", "+15% de resistencia a Electricidad")]
-        [TestCase(ImbueElement.Toxic, "+12% de daño de Tóxico", "+15% de resistencia a Tóxico")]
-        public void Effect_IsDamageOnAWeapon_AndResistanceOnAShieldOrArmor(ImbueElement element, string onWeapon, string onDefensivePiece)
+        // TASK-367: a weapon imbuing assigns its element to the whole hit and adds no damage, so its copy carries no percent.
+        private const string WeaponEffect = "el elemento se aplica a todo el daño del golpe, sin daño adicional";
+
+        [TestCase(ImbueElement.Fire, WeaponEffect, "+15% de resistencia a Fuego")]
+        [TestCase(ImbueElement.Ice, WeaponEffect, "+15% de resistencia a Hielo")]
+        [TestCase(ImbueElement.Lightning, WeaponEffect, "+15% de resistencia a Electricidad")]
+        [TestCase(ImbueElement.Toxic, WeaponEffect, "+15% de resistencia a Tóxico")]
+        public void Effect_AssignsTheElementToTheWholeHitOnAWeapon_AndIsResistanceOnAShieldOrArmor(ImbueElement element, string onWeapon, string onDefensivePiece)
         {
             Assert.That(ImbueText.Effect(new EquipmentImbue(element), isWeapon: true), Is.EqualTo(onWeapon));
             Assert.That(ImbueText.Effect(new EquipmentImbue(element), isWeapon: false), Is.EqualTo(onDefensivePiece));
         }
 
         [Test]
-        public void Effect_TakesItsPercentFromTheRules_NeverFromALiteralOfItsOwn()
+        public void Effect_OfAWeapon_PromisesNoDamageIncrease_AndOfADefensivePiece_TakesItsPercentFromTheRules()
         {
             var fire = new EquipmentImbue(ImbueElement.Fire);
-            Assert.That(ImbueText.Effect(fire, true), Does.StartWith($"+{GemImbuingRules.WeaponImbueDamagePercent * 100f:0}%"));
+            Assert.That(ImbueText.Effect(fire, true), Does.Not.Contain("%").And.Not.Contain("+"),
+                "The weapon imbuing adds no damage: no percent, no bonus.");
+            Assert.That(ImbueText.Effect(fire, true), Does.Contain("sin daño adicional"));
             Assert.That(ImbueText.Effect(fire, false), Does.StartWith($"+{GemImbuingRules.DefensiveImbueResistance * 100f:0}%"));
         }
 
         [Test]
         public void Line_ShowsTheElementAndItsEffect()
         {
-            Assert.That(ImbueText.Line(new EquipmentImbue(ImbueElement.Fire), true), Is.EqualTo("Fuego (+12% de daño de Fuego)"));
+            Assert.That(ImbueText.Line(new EquipmentImbue(ImbueElement.Fire), true), Is.EqualTo($"Fuego ({WeaponEffect})"));
             Assert.That(ImbueText.Line(new EquipmentImbue(ImbueElement.Ice), false), Is.EqualTo("Hielo (+15% de resistencia a Hielo)"));
         }
 
@@ -241,7 +246,7 @@ namespace Tests.EditMode.Presentation
             Assert.That(lines, Is.EqualTo(new[]
             {
                 "Resultado: Hielo",
-                "Efecto: +12% de daño de Hielo",
+                $"Efecto: {WeaponEffect}",
                 "Costo: 350 Oro",
                 "Se consume: Esquirla de Hielo",
                 "La imbución dura hasta que la reemplaces o la pieza se destruya."
@@ -265,7 +270,7 @@ namespace Tests.EditMode.Presentation
             Assert.That(lines, Is.EqualTo(new[]
             {
                 "Resultado: Hielo",
-                "Efecto: +12% de daño de Hielo",
+                $"Efecto: {WeaponEffect}",
                 "Costo: 350 Oro",
                 "Se consume: Gema de Hielo",
                 "La imbución dura hasta que la reemplaces o la pieza se destruya.",

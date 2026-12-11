@@ -446,7 +446,7 @@ public static class EquipmentTooltipPresentationBuilder
     }
 
     /// <summary>
-    /// The "Imbución" property of an imbued piece, such as "Fuego (+12% de daño de Fuego)" on a weapon or
+    /// The "Imbución" property of an imbued piece, such as "Fuego (el elemento se aplica a todo el daño del golpe, sin daño adicional)" on a weapon or
     /// "Hielo (+15% de resistencia a Hielo)" on a shield or an armor piece. A piece without an imbuing adds nothing.
     /// </summary>
     private static int FreeSockets(WeaponGemSocket[] sockets)

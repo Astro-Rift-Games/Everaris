@@ -747,8 +747,8 @@ DamageRequest ──► IDamageResolver ──► IDamageable (ApplyDamage) ─�
 ```
 
 ### 1. `DamageRequest` & `DamageResult`
-* **`DamageRequest`**: A plain C# struct transporting attacker ID, target ID, effective damage amount, damage type, direction, hit point, and execution tick. A weapon hit of an imbued weapon also carries the element of its elemental component (see "Elemental damage component" below). Environmental hazard damage also carries `EnvironmentalHazardId`; after an accepted knockback `DamageResolver` records a player pusher for causal hazard attribution (`DownedAndReviveArchitecture.md` section 11.1). For player weapons, Equipment resolves that amount before configuring the attack executor; `DamageResolver` does not calculate weapon scaling.
-* **`DamageResult`**: Communicates target ID, execution success, damage amount applied (the total, including any elemental part, which `ElementalDamage` reports separately), remaining health, fatal flag, and detailed failure reason.
+* **`DamageRequest`**: A plain C# struct transporting attacker ID, target ID, effective damage amount, damage type, direction, hit point, and execution tick. A weapon hit of an imbued weapon also carries its element; the target scales the whole hit by it (see "Elemental damage component" below). Environmental hazard damage also carries `EnvironmentalHazardId`; after an accepted knockback `DamageResolver` records a player pusher for causal hazard attribution (`DownedAndReviveArchitecture.md` section 11.1). For player weapons, Equipment resolves that amount before configuring the attack executor; `DamageResolver` does not calculate weapon scaling.
+* **`DamageResult`**: Communicates target ID, execution success, damage amount applied (the whole adjusted and mitigated hit; an imbued weapon hit has no separate elemental part), remaining health, fatal flag, and detailed failure reason.
 
 ### 2. `DamageResolver`
 A network component that validates damage rules:
@@ -788,37 +788,47 @@ Vital Drain, Trap and `enemyOnly` projectiles) is unchanged by Friendly Fire: it
 confirmed rival players, never teammates or the caster whatever the policy (see the single valid-target
 predicate in [Ability System Architecture](AbilitySystemArchitecture.md#single-valid-target-predicate)).
 
-### Elemental damage component (TASK-348)
+### Elemental damage component (TASK-348, TASK-367)
 
 Doc 25 section 10. A hit of an imbued weapon (contract in [Item Instances section 4.9](ItemInstanceArchitecture.md#49-schema-v6-elemental-imbuing-task-348))
-deals an elemental part **in addition to** its normal damage. The part is a separate component of the one hit: `DamageType` and the
-`Amount` pipeline are unchanged, and an unimbued weapon deals exactly the previous damage.
+carries an element and **no extra damage**: the imbuing assigns the element to the whole hit without raising its base damage or changing
+its physical or magical type. The target scales the hit once, before its mitigations:
+`D_adjusted = D_hit x affinity x (1 - resistance)`. An unimbued weapon deals exactly the previous damage.
 
 * **Request.** `DamageRequest` carries `ElementalElement` (`HasElementalComponent` is derived: an element is set). An imbuing has no
-  levels (TASK-363). The elemental base is derived, `ElementalBase = Amount x 12%` (`GemImbuingRules.WeaponImbueDamagePercent`, an interim
-  constant that keeps the effective behavior until TASK-367 redefines the weapon formula), so everything that scales
-  `Amount` (empower, the ally multiplier of Friendly Fire) scales it too. `Amount` is the weapon hit damage already scaled by the
-  attacker's attributes, before the target's mitigation.
-* **Result.** `DamageResult.AppliedDamage` is the **total** (mitigated base plus elemental part); `ElementalDamage` is the applied
-  elemental part. Fatal interception, the Downed path, the friendly-fire clamp, contribution credit, aggro and damage feedback read the
-  total. Knockback is unchanged. `OnDamageFullyMitigated` is keyed on the total, so a fully mitigated base with an elemental part is a hit.
+  levels (TASK-363) and no damage percent: `Amount` is the weapon hit damage already scaled by the attacker's attributes (and by empower
+  or the ally multiplier of Friendly Fire), before the target's adjustment. `DamageRequest.WithAmount` is the copy the target
+  mitigates; it carries every other field as it is (damage type, knockback, attacker, hazard id, weapon tag, ally and bypass flags,
+  element), and the knockback is not scaled with the amount.
+* **Result.** `DamageResult.AppliedDamage` is the whole adjusted and mitigated hit; there is no separate elemental part. Fatal
+  interception, the Downed path, the friendly-fire clamp, contribution credit, aggro and damage feedback read it. The original
+  request, not the adjusted copy, reaches `TryApplyAlternateDamage`, `TryInterceptFatalDamage`, `OnDamageFullyMitigated` and
+  `OnDamageApplied`.
 * **Who carries it.** Only weapon hits: melee (captured in `MeleeAttackRelease` when the attack is accepted) and projectiles (captured in
   `RangedAttackRelease`, carried by `ProjectileSpawnRequest`, stored in a networked int of `NetworkProjectile` (the element) and fixed at fire time).
-  `AttackExecutionParameters` holds the active weapon's element. Abilities, hazards, traps and enemy attacks never carry it
-  (weapon-linked abilities are FIX-163). `BreakableObject` ignores it.
-* **Target side.** Applied in `CharacterBase.ApplyDamage`: `total = mitigated base + CalculateElementalDamage`, with
-  `D_elem = floor(ElementalBase x affinity x (1 - resistance))` (floor with a 1e-6 tolerance, Doc 09 section 8.3). The pure rules are
-  `ElementalDamageRules` and `ElementalResistanceRules`.
-  * *Enemies:* serialized per-element `ElementalAffinityProfile` (Vulnerable x2, Normal x1, Resistant x0.5, Immune x0). Every element
-    defaults to Normal and no prefab was changed; the values belong to Game Design (GD-28, FIX-162). An undefined affinity reads as
-    Normal and logs. Enemies have no elemental resistance. An enemy whose state makes it immune to the hit's damage type takes no
-    elemental part either: an imbued weapon cannot bypass a state immunity.
-  * *Players:* no innate affinity, PvP included. The resistance to an element is `1 - product(1 - 15%)` (`1 - 0.85^n` for `n` pieces of one element, Doc 25 section 10) over the imbued Helmet,
+  `AttackExecutionParameters` holds the active weapon's element: only the active Weapon Set contributes its imbuing (the strategy is
+  configured from the weapon that becomes active). Abilities, hazards, traps and enemy attacks never carry it (weapon-linked abilities
+  are FIX-163). `BreakableObject` ignores it.
+* **Target side.** `CharacterBase.ApplyDamage` keeps its guards on the original request (State Authority, alive, `CanReceiveDamage`,
+  `Amount > 0`), then, for a hit with an element, builds the adjusted copy with `ElementalDamageRules.Adjust(request,
+  ResolveElementalMultiplier(request))` and runs `CalculateMitigatedDamage` **once** on it. The multiplier is
+  `ElementalDamageRules.GetMultiplier(affinityMultiplier, resistance)`, with the resistance capped at 75% (`ElementalResistanceRules.Cap`).
+  Nothing is floored by the adjustment: a Normal affinity without resistance returns the amount unchanged, fractional hits included, and
+  the existing mitigation chain keeps rounding where it did. An invalid affinity multiplier reads as Normal, never as Immune. An
+  adjusted amount of zero (Immune) is an accepted, fully mitigated hit (`IsApplied` true, no failure reason, no damage) that skips the
+  mitigation chain; `OnDamageFullyMitigated` still receives the original request. A hit without an element is mitigated as it always was.
+  * *Enemies:* serialized per-element `ElementalAffinityProfile` (Vulnerable x2, Normal x1, Resistant x0.5, Immune x0), exposed as
+    `GetMultiplier(element)`. Every element defaults to Normal and no prefab was changed; the values belong to Game Design (GD-28,
+    FIX-162). An undefined affinity reads as Normal and logs. Enemies have no elemental resistance. The hit keeps its damage type, so the
+    state immunity of an enemy (the incorporeal and fading states of the Specter in `SpecterRules.CalculateMitigatedDamage`) still
+    applies to the adjusted amount: an imbued weapon cannot bypass it.
+  * *Players:* no innate affinity (x1), PvP included. The resistance to an element is `1 - product(1 - 15%)` (`1 - 0.85^n` for `n` pieces of one element, Doc 25 section 10) over the imbued Helmet,
     Armor, Gloves and Boots plus a shield in either hand of the **active** weapon set, capped at 75%
     (`EquippedElementalResistanceProjection`, cached by equipment revision and active set). If the projection cannot be read, no
-    resistance applies.
-* **What never reduces it.** Physical and magic defense, gem protection (Protección Física/Mágica), shield block and the Sanctuary Heart
-  do not touch the elemental part; only affinity and elemental resistance do.
+    resistance applies. The resistance reduces the hit **before** the physical or magical defense, gem protection, shield block and
+    Sanctuary Heart, which then apply once to the adjusted amount (Doc 18 sections 4.2 and 4.4): the resistance is never counted twice.
+  * The adjustment applies to every damage type of a request that carries an element, `TrueDamage` included; production weapon hits are
+    physical or magical, so this only matters to fixtures.
 * **Follow-ups.** Weapon-linked abilities (FIX-163); enemy affinity values (GD-28, FIX-162); the weapon tooltip and Town statistics
   resolve the weapon scaling without the template fallback the Raid applies (Town shows lower damage than the Raid once a template
   scales; no weapon asset has a non-zero coefficient today), and the equipment tooltip shows the catalog value, not the instance value.

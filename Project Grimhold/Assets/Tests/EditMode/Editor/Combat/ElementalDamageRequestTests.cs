@@ -1,6 +1,7 @@
 #if UNITY_INCLUDE_TESTS
 using System;
 using System.Collections.Generic;
+using System.Linq;
 using System.Reflection;
 using NUnit.Framework;
 using UnityEngine;
@@ -8,9 +9,10 @@ using UnityEngine;
 namespace Tests.EditMode.Combat
 {
     /// <summary>
-    /// TASK-348 S3: the elemental component rides on <see cref="DamageRequest"/> as an element (imbuings have no level), its base derives from the
-    /// request's own amount, <see cref="DamageResult"/> reports the elemental part of the applied total, and the
-    /// <see cref="DamageResolver"/> copy keeps it. A request without it is exactly the request of before.
+    /// TASK-348 S3, TASK-367: the elemental component rides on <see cref="DamageRequest"/> as an element (imbuings have no level) and nothing
+    /// else: the hit amount is the damage, the target adjusts it, and the <see cref="DamageResolver"/> copy keeps both. A request without
+    /// an element is exactly the request of before. <see cref="DamageRequest.WithAmount"/> is the copy the target resolves its
+    /// mitigations on, so it must carry every other field.
     /// </summary>
     public sealed class ElementalDamageRequestTests
     {
@@ -27,27 +29,19 @@ namespace Tests.EditMode.Combat
 
             Assert.That(request.HasElementalComponent, Is.False);
             Assert.That(request.ElementalElement, Is.EqualTo(ImbueElement.None));
-            Assert.That(request.ElementalBase, Is.Zero);
         }
 
         [TestCase(ImbueElement.Fire)]
         [TestCase(ImbueElement.Ice)]
         [TestCase(ImbueElement.Lightning)]
         [TestCase(ImbueElement.Toxic)]
-        public void ARequestWithAnImbuing_CarriesItsElement_AndTheBaseIsTheAmountTimesTheInterimPercentage(ImbueElement element)
+        public void ARequestWithAnImbuing_CarriesItsElement_AndItsAmountIsTheWholeHit(ImbueElement element)
         {
             DamageRequest request = Request(100f, element);
 
             Assert.That(request.HasElementalComponent, Is.True);
             Assert.That(request.ElementalElement, Is.EqualTo(element));
-            Assert.That(request.ElementalBase, Is.EqualTo(12f).Within(0.0001f), "Interim 12% (TASK-367 redefines it).");
-        }
-
-        [Test]
-        public void TheElementalBase_FollowsTheAmountOfTheRequest()
-        {
-            Assert.That(Request(40f, ImbueElement.Fire).ElementalBase, Is.EqualTo(4.8f).Within(0.0001f));
-            Assert.That(Request(10f, ImbueElement.Fire).ElementalBase, Is.EqualTo(1.2f).Within(0.0001f));
+            Assert.That(request.Amount, Is.EqualTo(100f), "The imbuing adds no damage: S1.");
         }
 
         [TestCase(ImbueElement.None)]
@@ -58,7 +52,6 @@ namespace Tests.EditMode.Combat
 
             Assert.That(request.HasElementalComponent, Is.False);
             Assert.That(request.ElementalElement, Is.EqualTo(ImbueElement.None), "Never half an imbuing.");
-            Assert.That(request.ElementalBase, Is.Zero);
         }
 
         [Test]
@@ -75,48 +68,37 @@ namespace Tests.EditMode.Combat
             Assert.That(request.TargetId, Is.EqualTo(new EntityId(22)));
         }
 
-        // ---- DamageResult ----------------------------------------------------------------------------------------------------
+        // ---- WithAmount: the copy the target mitigates -----------------------------------------------------------------------------
 
         [Test]
-        public void AResultBuiltWithoutAnElementalPart_ReportsNone()
+        public void WithAmount_ChangesTheAmountAndNothingElse_ForEveryPropertyOfTheRequest()
         {
-            var result = new DamageResult(new EntityId(22), true, 10f, 90f, false, DamageFailureReason.None);
+            RaidParticipantId.TryCreate(3, out RaidParticipantId empowerSource);
+            var weaponTag = new WeaponAttackTag(EquipmentSlot.WeaponSetAMainHand, 5, 3, AttackType.Melee);
+            var original = new DamageRequest(new EntityId(11), new EntityId(22), 100f, DamageType.Magical, new Vector2(3f, 4f),
+                new Vector2(2f, 3f), 7, 4f, true, empowerSource, new EntityId(55), weaponTag, true, ImbueElement.Lightning);
 
-            Assert.That(result.ElementalDamage, Is.Zero);
-            Assert.That(default(DamageResult).ElementalDamage, Is.Zero);
-        }
+            DamageRequest copy = original.WithAmount(34.5f);
 
-        [Test]
-        public void AResultKeepsItsElementalPart_AsPartOfTheAppliedTotal()
-        {
-            var result = new DamageResult(new EntityId(22), true, 13f, 87f, true, DamageFailureReason.None, 5f);
+            Assert.That(copy.Amount, Is.EqualTo(34.5f));
+            PropertyInfo[] properties = typeof(DamageRequest).GetProperties(BindingFlags.Instance | BindingFlags.Public);
+            Assert.That(properties.Length, Is.GreaterThanOrEqualTo(13), "A new property of the request must be copied by WithAmount and listed here.");
+            foreach (PropertyInfo property in properties.Where(property => property.Name != nameof(DamageRequest.Amount)))
+            {
+                Assert.That(property.GetValue(copy), Is.EqualTo(property.GetValue(original)), property.Name);
+            }
 
-            Assert.That(result.AppliedDamage, Is.EqualTo(13f), "The applied damage is the total.");
-            Assert.That(result.ElementalDamage, Is.EqualTo(5f));
-            Assert.That(result.RemainingHealth, Is.EqualTo(87f));
-            Assert.That(result.IsFatal, Is.True);
-        }
-
-        [TestCase(-1f)]
-        [TestCase(float.NaN)]
-        [TestCase(float.PositiveInfinity)]
-        public void AResultNeverReportsAnInvalidElementalPart(float elemental) =>
-            Assert.That(new DamageResult(default, true, 13f, 87f, false, DamageFailureReason.None, elemental).ElementalDamage, Is.Zero);
-
-        [Test]
-        public void WithElementalDamage_ChangesOnlyTheElementalPart()
-        {
-            var result = new DamageResult(new EntityId(22), true, 13f, 87f, true, DamageFailureReason.None);
-
-            DamageResult copy = result.WithElementalDamage(5f);
-
-            Assert.That(copy.ElementalDamage, Is.EqualTo(5f));
-            Assert.That(copy.TargetId, Is.EqualTo(result.TargetId));
-            Assert.That(copy.IsApplied, Is.True);
-            Assert.That(copy.AppliedDamage, Is.EqualTo(13f));
-            Assert.That(copy.RemainingHealth, Is.EqualTo(87f));
-            Assert.That(copy.IsFatal, Is.True);
-            Assert.That(copy.FailureReason, Is.EqualTo(DamageFailureReason.None));
+            // The non-trivial ones, written out so a wrong copy cannot hide behind a default on both sides.
+            Assert.That(copy.IsAllyDirectDamage, Is.True);
+            Assert.That(copy.BypassFriendlyFire, Is.True);
+            Assert.That(copy.EmpowerSourceId, Is.EqualTo(empowerSource));
+            Assert.That(copy.EnvironmentalHazardId, Is.EqualTo(new EntityId(55)));
+            Assert.That(copy.WeaponTag, Is.EqualTo(weaponTag));
+            Assert.That(copy.DamageType, Is.EqualTo(DamageType.Magical));
+            Assert.That(copy.Direction.x, Is.EqualTo(0.6f).Within(0.0001f));
+            Assert.That(copy.KnockbackForce, Is.EqualTo(4f), "The knockback is not scaled with the amount.");
+            Assert.That(copy.ElementalElement, Is.EqualTo(ImbueElement.Lightning));
+            Assert.That(original.Amount, Is.EqualTo(100f), "The request is immutable.");
         }
 
         // ---- DamageResolver copy ---------------------------------------------------------------------------------------------
@@ -137,8 +119,7 @@ namespace Tests.EditMode.Combat
 
                 Assert.That(result.IsApplied, Is.True);
                 Assert.That(target.LastRequest.ElementalElement, Is.EqualTo(ImbueElement.Toxic));
-                Assert.That(target.LastRequest.ElementalBase, Is.EqualTo(12f).Within(0.0001f));
-                Assert.That(target.LastRequest.Amount, Is.EqualTo(100f));
+                Assert.That(target.LastRequest.Amount, Is.EqualTo(100f), "The resolver forwards the whole hit; the target adjusts it.");
             }
             finally { UnityEngine.Object.DestroyImmediate(root); }
         }
@@ -166,7 +147,7 @@ namespace Tests.EditMode.Combat
         }
 
         [Test]
-        public void TheAllyMultiplier_ScalesTheElementalBase_WithTheBasePart()
+        public void TheAllyMultiplier_ScalesTheWholeHit_AndTheElementRidesAlong()
         {
             var root = new GameObject("Resolver");
             var attackerObject = new GameObject("Attacker");
@@ -196,7 +177,7 @@ namespace Tests.EditMode.Combat
                 Assert.That(target.LastRequest.IsAllyDirectDamage, Is.True);
                 Assert.That(target.LastRequest.Amount, Is.EqualTo(50f));
                 Assert.That(target.LastRequest.ElementalElement, Is.EqualTo(ImbueElement.Fire));
-                Assert.That(target.LastRequest.ElementalBase, Is.EqualTo(6f).Within(0.0001f), "12% of the scaled 50, not of the original 100.");
+                Assert.That(target.LastRequest.DamageType, Is.EqualTo(DamageType.Physical));
             }
             finally
             {
@@ -206,7 +187,7 @@ namespace Tests.EditMode.Combat
         }
 
         [Test]
-        public void TheResolver_ReportsTheTargetsResult_WithItsElementalPart_ToTheFeedbackSink()
+        public void TheResolver_ReportsTheTargetsResult_AndTheImbuedRequest_ToTheFeedbackSink()
         {
             var root = new GameObject("Resolver");
             var attackerObject = new GameObject("Attacker");
@@ -218,16 +199,16 @@ namespace Tests.EditMode.Combat
                 var sink = attackerObject.AddComponent<Sink>();
                 sink.Id = new EntityId(11);
                 registry.TryRegisterEntity(sink.Id, sink, Array.Empty<Collider2D>());
-                var target = new Target { Result = new DamageResult(new EntityId(22), true, 17f, 83f, false, DamageFailureReason.None, 5f) };
+                var target = new Target { Result = new DamageResult(new EntityId(22), true, 17f, 83f, false, DamageFailureReason.None) };
                 registry.TryRegisterEntity(target.Id, target, Array.Empty<Collider2D>());
 
                 DamageResult result = resolver.Resolve(Request(100f, ImbueElement.Ice));
 
                 Assert.That(result.AppliedDamage, Is.EqualTo(17f));
-                Assert.That(result.ElementalDamage, Is.EqualTo(5f), "The resolver returns the target's result untouched.");
-                Assert.That(sink.LastEvent.Result.AppliedDamage, Is.EqualTo(17f), "Feedback reads the total.");
-                Assert.That(sink.LastEvent.Result.ElementalDamage, Is.EqualTo(5f));
+                Assert.That(result.RemainingHealth, Is.EqualTo(83f), "The resolver returns the target's result untouched.");
+                Assert.That(sink.LastEvent.Result.AppliedDamage, Is.EqualTo(17f), "Feedback reads the damage the target applied.");
                 Assert.That(sink.LastEvent.Request.ElementalElement, Is.EqualTo(ImbueElement.Ice));
+                Assert.That(sink.LastEvent.Request.Amount, Is.EqualTo(100f), "The request of the hit is the unadjusted one.");
             }
             finally
             {

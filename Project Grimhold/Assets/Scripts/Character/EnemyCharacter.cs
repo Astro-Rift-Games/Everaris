@@ -85,30 +85,13 @@ public class EnemyCharacter : CharacterBase, IAbilityEnemyTarget
     }
 
     /// <summary>
-    /// The elemental part of an imbued weapon hit takes this enemy's affinity and no resistance (enemies have none). While the
-    /// enemy's state makes it immune to the hit (the Specter's incorporeal and fading states resolve a positive amount to zero),
-    /// the elemental part is zero too, so an imbued weapon cannot bypass a state immunity (TASK-348 assumption A4).
+    /// The multiplier of an imbued weapon hit against this enemy: its affinity for the hit's element and no resistance (enemies have
+    /// none). It scales the whole hit before <see cref="CalculateMitigatedDamage"/>. The hit keeps its physical or magical type, so
+    /// the Specter state rules there still make it immune while incorporeal or fading: an imbued weapon cannot bypass a state
+    /// immunity (TASK-348 assumption A4, TASK-367).
     /// </summary>
-    protected override float CalculateElementalDamage(in DamageRequest request)
-    {
-        if (!request.HasElementalComponent)
-        {
-            return 0f;
-        }
-
-        bool immuneByState = _specterController != null &&
-            IsImmuneToHitByState(_specterController.CurrentState, request.Amount, request.DamageType);
-        return _elementalAffinity.ResolveDamage(request, immuneByState);
-    }
-
-    /// <summary>
-    /// Whether the Specter state rules make the enemy immune to a hit of this amount and damage type: they resolve a positive amount
-    /// to zero (incorporeal states against physical damage, the fading and dead states against everything).
-    /// </summary>
-    internal static bool IsImmuneToHitByState(
-        ProjectGrimhold.Gameplay.Enemies.Specter.SpecterStateType state, float amount, DamageType damageType) =>
-        amount > 0f &&
-        ProjectGrimhold.Gameplay.Enemies.Specter.SpecterRules.CalculateMitigatedDamage(state, amount, damageType) <= 0f;
+    protected override float ResolveElementalMultiplier(in DamageRequest request) =>
+        _elementalAffinity.GetMultiplier(request.ElementalElement);
 
     protected override void OnDamageFullyMitigated(in DamageRequest request)
     {

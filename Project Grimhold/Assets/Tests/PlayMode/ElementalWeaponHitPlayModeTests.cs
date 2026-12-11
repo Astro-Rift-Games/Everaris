@@ -86,10 +86,11 @@ namespace Tests.PlayMode.Combat
             (SpyResolver spy, StubQuery query) = InstallMeleeSpies(attacker);
             query.TargetId = enemy.Id;
 
-            // The interim 12% on a 30 hit: 3.6 x affinity, floored. Normal x1 = 3, Vulnerable x2 = 7, Resistant x0.5 = 1, Immune x0 = 0.
+            // The imbuing adds nothing: the 30 hit is scaled whole by the affinity. Normal x1 = 30, Vulnerable x2 = 60, Resistant x0.5 = 15,
+            // Immune x0 = 0 (accepted, nothing taken).
             ElementalAffinity[] affinities =
                 { ElementalAffinity.Normal, ElementalAffinity.Vulnerable, ElementalAffinity.Resistant, ElementalAffinity.Immune };
-            int[] multiplierTimesTwo = { 2, 4, 1, 0 };
+            float[] expectedDamage = { 30f, 60f, 15f, 0f };
             for (int index = 0; index < affinities.Length; index++)
             {
                 SetField(enemy, "_elementalAffinity", new ElementalAffinityProfile(affinities[index], default, default, default));
@@ -98,13 +99,11 @@ namespace Tests.PlayMode.Combat
 
                 yield return Swing(attacker, spy, EquipmentSlot.WeaponSetAMainHand);
 
-                int hit = Mathf.RoundToInt(spy.LastRequest.Amount);
-                Assert.That(hit, Is.EqualTo(30), "Precondition: the Arming Sword hit, imbued or not, is its 30 base damage.");
-                int expectedElemental = hit * 12 * multiplierTimesTwo[index] / 200;
+                Assert.That(Mathf.RoundToInt(spy.LastRequest.Amount), Is.EqualTo(30), "Precondition: the Arming Sword hit, imbued or not, is its 30 base damage.");
                 Assert.That(spy.LastRequest.ElementalElement, Is.EqualTo(ImbueElement.Fire), affinities[index].ToString());
-                Assert.That(spy.LastResult.ElementalDamage, Is.EqualTo((float)expectedElemental), affinities[index].ToString());
-                Assert.That(spy.LastResult.AppliedDamage, Is.EqualTo((float)(hit + expectedElemental)), affinities[index].ToString());
-                Assert.That(before - enemy.Health, Is.EqualTo((float)(hit + expectedElemental)), affinities[index].ToString());
+                Assert.That(spy.LastResult.IsApplied, Is.True, affinities[index].ToString());
+                Assert.That(spy.LastResult.AppliedDamage, Is.EqualTo(expectedDamage[index]), affinities[index].ToString());
+                Assert.That(before - enemy.Health, Is.EqualTo(expectedDamage[index]), affinities[index].ToString());
             }
         }
 
@@ -126,7 +125,7 @@ namespace Tests.PlayMode.Combat
 
             Assert.That(spy.LastRequest.HasElementalComponent, Is.False);
             Assert.That(spy.LastRequest.Amount, Is.EqualTo(30f));
-            Assert.That(spy.LastResult.ElementalDamage, Is.Zero);
+            Assert.That(spy.LastResult.AppliedDamage, Is.EqualTo(30f), "S5: not even a Vulnerable affinity touches a plain hit.");
             Assert.That(before - enemy.Health, Is.EqualTo(30f));
         }
 
@@ -176,12 +175,11 @@ namespace Tests.PlayMode.Combat
             Assert.That(victim.Combat.HasPendingAttackRelease, Is.False);
             Assert.That(attacker.Character.Health, Is.EqualTo(attackerBefore), "The attacker's health is unchanged.");
 
-            // The helmet defends 10 physical (constant 100): 30 -> floor(27.27) = 27. The imbuing is 3.6 x (1 - 0.15) = floor(3.06) = 3
-            // (the unresisted floor is 3 too: the resistance value above and the pipeline fixture are what tell the two apart).
+            // No affinity on a player (PvP, x1); the Fire resistance of the helmet reduces the whole hit first: 30 x 0.85 = 25.5, and the
+            // helmet defends that once (10 physical, constant 100): floor(25.5 x 100 / 110) = floor(23.18) = 23. The plain hit would be 27.
             Assert.That(spy.LastResult.IsApplied, Is.True, spy.LastResult.FailureReason.ToString());
-            Assert.That(spy.LastResult.ElementalDamage, Is.EqualTo(3f));
-            Assert.That(spy.LastResult.AppliedDamage, Is.EqualTo(30f));
-            Assert.That(before - victim.Character.Health, Is.EqualTo(30f));
+            Assert.That(spy.LastResult.AppliedDamage, Is.EqualTo(23f).Within(0.001f));
+            Assert.That(before - victim.Character.Health, Is.EqualTo(23f).Within(0.001f));
         }
 
         // ---- the projectile ----
@@ -212,10 +210,8 @@ namespace Tests.PlayMode.Combat
             shooter.Equipment.TryRequestUnequip(EquipmentSlot.WeaponSetAMainHand);
             yield return WaitUntilRealtime(() => enemy.Health < before, () => "The projectile never hit the enemy.", 15f);
 
-            int hit = Mathf.RoundToInt(spy.LastRequest.Damage);
-            Assert.That(hit, Is.EqualTo(28), "Precondition: the Long Bow hit is its 28 base damage.");
-            int expectedElemental = hit * 12 * 4 / 200; // 12%, Vulnerable x2: floor(6.72)
-            Assert.That(before - enemy.Health, Is.EqualTo((float)(hit + expectedElemental)));
+            Assert.That(Mathf.RoundToInt(spy.LastRequest.Damage), Is.EqualTo(28), "Precondition: the Long Bow hit is its 28 base damage.");
+            Assert.That(before - enemy.Health, Is.EqualTo(56f), "Vulnerable x2 on the whole 28 shot.");
         }
 
         [UnityTest]
@@ -247,7 +243,6 @@ namespace Tests.PlayMode.Combat
             Assert.That(spy.LastHit.LastRequest.HasElementalComponent, Is.False);
             Assert.That(spy.LastHit.LastResult.IsApplied, Is.True, spy.LastHit.LastResult.FailureReason.ToString());
             Assert.That(spy.LastHit.LastResult.AppliedDamage, Is.EqualTo(28f));
-            Assert.That(spy.LastHit.LastResult.ElementalDamage, Is.Zero);
             Assert.That(before - enemy.Health, Is.EqualTo(28f));
             Assert.That(enemy.Health, Is.EqualTo(before - 28f), "The remaining health is the previous one minus exactly 28.");
         }
@@ -330,7 +325,7 @@ namespace Tests.PlayMode.Combat
         // ---- A4 at ApplyDamage level: a Specter ----
 
         [UnityTest]
-        public IEnumerator AnImbuedHitOnASpecter_IsZeroInAStateImmuneToItsDamageType_AndBasePlusElementalInAVulnerableOne()
+        public IEnumerator AnImbuedHitOnASpecter_KeepsItsStateImmunity_BecauseTheHitKeepsItsDamageType()
         {
             LogAssert.ignoreFailingMessages = true;
             yield return StartRunner(withSpecterDriver: true);
@@ -342,24 +337,53 @@ namespace Tests.PlayMode.Combat
             // Keep the AI still: only the driver moves the state.
             specter.enabled = false;
             _specterDriver.Target = specter;
-            Assert.That(enemy.Health, Is.GreaterThan(40f), "Precondition: the hits below total at most 22.");
+            Assert.That(enemy.Health, Is.GreaterThan(40f), "Precondition: the hits below total at most 40.");
+            SetField(enemy, "_elementalAffinity", new ElementalAffinityProfile(ElementalAffinity.Vulnerable, default, default, default));
 
-            // Incorporeal (Persecucion): the physical hit passes through, and so does the imbuing part riding on it.
+            // Incorporeal (Persecucion): the physical hit passes through, whatever the element and the Vulnerable affinity of the Specter.
             yield return MoveTo(specter, SpecterStateType.Persecucion);
             float before = enemy.Health;
             DamageResult immune = enemy.ApplyDamage(Hit(enemy, 20f, DamageType.Physical, ImbueElement.Fire));
             Assert.That(immune.IsApplied, Is.True, immune.FailureReason.ToString());
             Assert.That(immune.AppliedDamage, Is.Zero);
-            Assert.That(immune.ElementalDamage, Is.Zero);
             Assert.That(enemy.Health, Is.EqualTo(before));
 
-            // Manifested (Canalizacion): 20 + floor(2.4) = 22.
+            // Manifested (Canalizacion): the hit is still physical and lands, scaled by the Vulnerable affinity: 20 x 2 = 40.
             yield return MoveTo(specter, SpecterStateType.Canalizacion);
             DamageResult vulnerable = enemy.ApplyDamage(Hit(enemy, 20f, DamageType.Physical, ImbueElement.Fire));
             Assert.That(vulnerable.IsApplied, Is.True, vulnerable.FailureReason.ToString());
-            Assert.That(vulnerable.AppliedDamage, Is.EqualTo(22f));
-            Assert.That(vulnerable.ElementalDamage, Is.EqualTo(2f));
-            Assert.That(enemy.Health, Is.EqualTo(before - 22f));
+            Assert.That(vulnerable.AppliedDamage, Is.EqualTo(40f));
+            Assert.That(enemy.Health, Is.EqualTo(before - 40f));
+
+            // An element the Specter has no affinity for leaves the hit as it was.
+            Heal(enemy);
+            DamageResult normal = enemy.ApplyDamage(Hit(enemy, 20f, DamageType.Physical, ImbueElement.Ice));
+            Assert.That(normal.AppliedDamage, Is.EqualTo(20f));
+        }
+
+        // ---- scope: only the active Weapon Set contributes its imbuing ----
+
+        [UnityTest]
+        public IEnumerator OnlyTheActiveWeaponSet_ContributesItsImbuing_ToTheHit()
+        {
+            Avatar attacker = null;
+            yield return StartWorld(a => attacker = a);
+            yield return SyncInventory(attacker, new[] { new LootEntry(_sword.LootId, 1) });
+            // The plain sword in Set A becomes the active set; the imbued one waits in Set B.
+            yield return EquipPlain(attacker, _sword, EquipmentSlot.WeaponSetAMainHand);
+            EquipmentUnitNetworkData fireSword = WeaponRecord(_sword, ImbueElement.Fire);
+            yield return EquipUnit(attacker, _sword, fireSword, EquipmentSlot.WeaponSetBMainHand);
+            Assert.That(attacker.Equipment.ActiveWeaponSetSlot, Is.EqualTo(WeaponSetSlot.SetA), "Precondition: Set A is active, Set B is not.");
+            EnemyCharacter enemy = SpawnStillEnemy(new Vector3(2f, 0f, 0f));
+            SetField(enemy, "_elementalAffinity", new ElementalAffinityProfile(ElementalAffinity.Vulnerable, default, default, default));
+            (SpyResolver spy, StubQuery query) = InstallMeleeSpies(attacker);
+            query.TargetId = enemy.Id;
+            float before = enemy.Health;
+
+            yield return Swing(attacker, spy, EquipmentSlot.WeaponSetAMainHand);
+
+            Assert.That(spy.LastRequest.HasElementalComponent, Is.False, "The imbued sword of the inactive set gives the active hit no element.");
+            Assert.That(before - enemy.Health, Is.EqualTo(30f), "A Vulnerable enemy would have taken 60 from an imbued hit.");
         }
 
         private IEnumerator MoveTo(SpecterAIController specter, SpecterStateType state)

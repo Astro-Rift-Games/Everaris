@@ -414,7 +414,7 @@ below live in `backend/src/config/gemImbuing.js`, mirrored in Unity `GemImbuingR
 | --- | --- |
 | Gold | 350 |
 | Resistance of an imbued shield or armor piece | 15% to its element; `n` active pieces of one element give `1 - 0.85^n`, capped at 75% (Doc 25 section 10) |
-| Elemental damage of an imbued weapon | interim 12% (`WEAPON_IMBUE_DAMAGE_PERCENT`, `GemImbuingRules.WeaponImbueDamagePercent`) until TASK-367 |
+| Elemental damage of an imbued weapon | none of its own (TASK-367): the imbuing assigns its element to the whole hit, which the target scales by affinity and resistance before its mitigations; no percent exists in Unity or the backend |
 | ObjectValue (provisional, FIX-165) | 180 for the four elements |
 
 | Piece | Canonical stored `modifiers` with an imbuing |

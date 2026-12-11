@@ -33,10 +33,10 @@ namespace Tests.EditMode.Presentation
         // --- A weapon: damage -------------------------------------------------------------------------------------------
 
         [Test]
-        public void Weapon_ShowsTheImbuingAndItsExtraDamage_BetweenTheSocketsAndTheEffectiveDamage(
+        public void Weapon_ShowsTheImbuingAndItsNoExtraDamageNote_BetweenTheSocketsAndTheEffectiveDamage(
             [Values(ImbueElement.Fire, ImbueElement.Ice, ImbueElement.Lightning, ImbueElement.Toxic)] ImbueElement element)
         {
-            string value = $"{Name(element)} (+12% de daño de {Name(element)})";
+            string value = $"{Name(element)} (el elemento se aplica a todo el daño del golpe, sin daño adicional)";
 
             EquipmentTooltipPresentation presentation = BuildWeapon(new EquipmentImbue(element));
 
@@ -60,7 +60,7 @@ namespace Tests.EditMode.Presentation
 
             EquipmentTooltipPresentation presentation = EquipmentTooltipPresentationBuilder.Build(definition, modifiers, Attributes(), _catalog);
 
-            Assert.That(presentation.Body, Does.Contain("Imbución: Fuego (+12% de daño de Fuego)"));
+            Assert.That(presentation.Body, Does.Contain("Imbución: Fuego (el elemento se aplica a todo el daño del golpe, sin daño adicional)"));
         }
 
         [Test]
